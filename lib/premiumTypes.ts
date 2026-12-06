@@ -112,11 +112,6 @@ export interface CompProperty {
   included: boolean;
 }
 
-export interface PriceTrendPoint {
-  year: number;
-  estimatedValue: number;
-}
-
 export function recalculateEstimateFromComps(comps: CompProperty[], subjectSqft: number): number | null {
   const included = comps.filter((c) => c.included);
   if (included.length === 0) return null;
@@ -144,17 +139,28 @@ export interface ScenarioOutput {
   projectedMonthlyNet: number;
 }
 
-const BASE_INTEREST_RATE = 6.5;
+// Fallback only -- used when the real Freddie Mac PMMS rate
+// (market_rate_history, see MicroMarketSensitivity.tsx) hasn't synced yet
+// for this request. Whenever a real rate is available it replaces this.
+const FALLBACK_BASE_INTEREST_RATE = 6.5;
+// No backend source exists for a property's actual rent or ownership cost
+// (no rent/cost columns, no estimate endpoint) -- these remain generic,
+// user-adjustable illustrative baselines. ScenarioBuilder.tsx discloses
+// this explicitly rather than presenting them as this property's numbers.
 const BASE_MONTHLY_RENT = 2400;
 const BASE_MONTHLY_COST = 2150;
 
-export function calculateScenarioOutcome(inputs: ScenarioInputs): ScenarioOutput {
-  const effectiveRate = BASE_INTEREST_RATE + inputs.interestRateDeltaPercent;
+export function calculateScenarioOutcome(
+  inputs: ScenarioInputs,
+  currentMortgageRatePercent: number | null = null,
+): ScenarioOutput {
+  const baseRate = currentMortgageRatePercent ?? FALLBACK_BASE_INTEREST_RATE;
+  const effectiveRate = baseRate + inputs.interestRateDeltaPercent;
   const occupancyFactor = inputs.occupancyRatePercent / 100;
   const marketFactor = 1 + inputs.marketAdjustmentPercent / 100;
 
   const adjustedRent = BASE_MONTHLY_RENT * occupancyFactor * marketFactor;
-  const rateAdjustedCost = BASE_MONTHLY_COST * (1 + (inputs.interestRateDeltaPercent / BASE_INTEREST_RATE) * 0.35);
+  const rateAdjustedCost = BASE_MONTHLY_COST * (1 + (inputs.interestRateDeltaPercent / baseRate) * 0.35);
   const projectedMonthlyNet = Math.round(adjustedRent - rateAdjustedCost);
 
   const holdingPenalty = Math.min(20, inputs.holdingPeriodYears * 1.5);
@@ -187,22 +193,9 @@ export function calculateScenarioOutcome(inputs: ScenarioInputs): ScenarioOutput
 // ---------------------------------------------------------------------------
 // Feature 5: Neighborhood & Market Analytics
 // ---------------------------------------------------------------------------
-
-export interface NeighborhoodScores {
-  walkScore: number;
-  transitScore: number;
-  schoolRating: number;
-  zoning: string;
-}
-
-export type InventoryLevel = "low" | "medium" | "high";
-
-export interface MarketVelocity {
-  medianDaysOnMarket: number;
-  daysOnMarketTrend: "rising" | "falling" | "stable";
-  inventoryLevel: InventoryLevel;
-  priceCutsPercent: number;
-}
+// Types moved to lib/api/client.ts (MarketVelocity, zod-validated) once
+// components/dashboard/NeighborhoodAnalytics.tsx started reading real
+// backend data instead of a hardcoded sample -- see that file.
 
 // ---------------------------------------------------------------------------
 // Max Feature: Dynamic Renovation ROI & Real-Time Material/Labor Cost Engine
@@ -327,11 +320,6 @@ export function calculateSellVsRent(inputs: CapitalDecisionInputs): CapitalDecis
 // ---------------------------------------------------------------------------
 // Max Feature: Hyper-Local Micro-Market Sensitivity & Rate Tracking
 // ---------------------------------------------------------------------------
-
-export interface RateTrackingPoint {
-  weekLabel: string;
-  ratePercent: number;
-}
 
 export interface MicroMarketSensitivity {
   sensitivityCoefficient: number; // how many % local prices move per 1% rate change, e.g. 1.4 = amplified, 0.6 = dampened

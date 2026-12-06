@@ -58,6 +58,15 @@ const SECTIONS: Section[] = [
     ],
   },
   {
+    heading: "EU/UK/EEA users — GDPR rights",
+    body: [
+      "If you are located in the European Union, European Economic Area, or United Kingdom, the EU/UK General Data Protection Regulation gives you additional, specific rights over your personal data: the right to access the data we hold about you, to have inaccurate data corrected, to have your data erased, to restrict or object to our processing of it, to receive your data in a portable format, and to withdraw consent at any time where processing relies on consent (such as marketing email). To exercise any of these rights, contact privacy@evalative.com.",
+      "Our legal basis for processing your data is: performance of our contract with you (generating evaluations, running your subscription), our legitimate interest in operating and improving the product, and your consent where you've opted into marketing communications.",
+      "If you believe we have not handled your data properly, you have the right to lodge a complaint with your local data protection authority. For users in Spain, this is the Agencia Española de Protección de Datos (AEPD, aepd.es).",
+      "Some of the infrastructure and service providers we use to operate Evalative are located outside the EU/EEA/UK. Where that's the case, we rely on their own GDPR-compliant safeguards (such as Standard Contractual Clauses) for the transfer.",
+    ],
+  },
+  {
     heading: "Cookies & analytics",
     body: [
       "We use essential cookies to keep you logged in, and basic analytics to understand aggregate usage of the site. We don't use third-party ad-tracking cookies.",

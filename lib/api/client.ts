@@ -1,0 +1,305 @@
+/**
+ * lib/api/client.ts
+ *
+ * Thin typed wrapper around the real evalative-backend FastAPI service
+ * (NEXT_PUBLIC_API_BASE_URL, see routes/properties.py there). Every
+ * response is validated with zod at this boundary -- per
+ * rules/ecc/typescript/coding-style.md's "Input Validation" and
+ * rules/ecc/react/patterns.md's data-fetching guidance -- so a backend
+ * contract change fails loudly here instead of silently rendering
+ * `undefined` deep in a dashboard component.
+ *
+ * Every call takes `getToken`, a Clerk `getToken` function (from
+ * `useAuth()` client-side, or `auth()` server-side) -- the backend's
+ * ClerkAuthMiddleware requires a real `Authorization: Bearer <session_jwt>`
+ * on every request (auth/clerk_middleware.py), so there is no anonymous
+ * path here to accidentally fall back to.
+ */
+
+import { z } from "zod";
+
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+
+export class ApiError extends Error {
+  readonly status: number;
+
+  constructor(status: number, message: string) {
+    super(message);
+    this.status = status;
+    this.name = "ApiError";
+  }
+}
+
+export type GetToken = () => Promise<string | null>;
+
+async function request<T>(
+  getToken: GetToken,
+  path: string,
+  schema: z.ZodType<T>,
+  init?: RequestInit,
+): Promise<T> {
+  if (!API_BASE_URL) {
+    throw new Error("NEXT_PUBLIC_API_BASE_URL is not configured.");
+  }
+
+  const token = await getToken();
+  if (!token) {
+    throw new ApiError(401, "No active session -- sign in again.");
+  }
+
+  const response = await fetch(`${API_BASE_URL}${path}`, {
+    ...init,
+    headers: {
+      ...init?.headers,
+      Authorization: `Bearer ${token}`,
+      ...(init?.body ? { "Content-Type": "application/json" } : {}),
+    },
+  });
+
+  if (!response.ok) {
+    const body = await response.text();
+    throw new ApiError(response.status, body || `Request to ${path} failed with ${response.status}`);
+  }
+
+  const json = await response.json();
+  const parsed = schema.safeParse(json);
+  if (!parsed.success) {
+    throw new Error(`Response from ${path} did not match the expected shape: ${parsed.error.message}`);
+  }
+  return parsed.data;
+}
+
+export const DataSyncStatusSchema = z.enum(["pending", "synced", "failed"]);
+
+export const PropertySchema = z.object({
+  id: z.string(),
+  address_line1: z.string(),
+  city: z.string(),
+  state: z.string(),
+  zip_code: z.string(),
+  data_sync_status: DataSyncStatusSchema,
+  primary_goal: z.string(),
+  // Self-reported, not Plaid-verified -- see routes/properties.py's
+  // UpdateMortgageInfoBody. null until the user has entered it via
+  // updateMortgageInfo below (every property starts this way).
+  estimated_mortgage_balance: z.coerce.number().nullable(),
+  estimated_mortgage_rate: z.coerce.number().nullable(),
+  // Real synced square footage (routes/properties.py's PropertyResponse) --
+  // null until the first data sync completes.
+  living_area_sqft: z.number().nullable(),
+});
+export type Property = z.infer<typeof PropertySchema>;
+
+export const ComparableSaleSchema = z.object({
+  formatted_address: z.string(),
+  listing_price: z.coerce.number().nullable(),
+  distance_miles: z.coerce.number().nullable(),
+  square_footage: z.number().nullable(),
+  bedrooms: z.number().nullable(),
+  bathrooms: z.coerce.number().nullable(),
+  days_on_market: z.number().nullable(),
+  listed_date: z.string().nullable(),
+  correlation: z.coerce.number().nullable(),
+});
+export type ComparableSale = z.infer<typeof ComparableSaleSchema>;
+
+export const MortgageRateSnapshotSchema = z.object({
+  rate_type: z.string(),
+  current_rate_percent: z.coerce.number().nullable(),
+  current_as_of: z.string().nullable(),
+  rate_30_days_ago_percent: z.coerce.number().nullable(),
+  change_30_days_percent: z.coerce.number().nullable(),
+});
+export type MortgageRateSnapshot = z.infer<typeof MortgageRateSnapshotSchema>;
+
+export const MarketVelocitySchema = z.object({
+  median_days_on_market: z.number().nullable(),
+  comp_count: z.number(),
+  estimated_inventory_level: z.enum(["low", "medium", "high"]).nullable(),
+});
+export type MarketVelocity = z.infer<typeof MarketVelocitySchema>;
+
+// Mirrors models/evaluation_schema.py's FormattedCard -- the AI-formatted
+// (or, when the AI layer is unavailable/unconfigured, deterministic
+// fallback-template) summary of a real evaluations.py result. Every
+// numeric substring in these four text fields is validated server-side
+// against the EvaluationOutput that produced it.
+export const FormattedCardSchema = z.object({
+  verdict_line: z.string(),
+  number_line: z.string(),
+  reason_text: z.string(),
+  next_step: z.string(),
+});
+
+export const EvaluationResponseSchema = z.object({
+  evaluation_id: z.string(),
+  scenario_type: z.enum(["renovation_roi", "sell_vs_rent", "rent_vs_buy", "refinance"]),
+  verdict: z.string(),
+  confidence_score: z.coerce.number(),
+  roi_percent: z.coerce.number().nullable(),
+  cost_estimate: z.coerce.number().nullable(),
+  value_added: z.coerce.number().nullable(),
+  key_driver: z.string(),
+  data_freshness_days: z.number(),
+  breakeven_years: z.coerce.number().nullable(),
+  projected_value_at_holding_period: z.coerce.number().nullable(),
+  calculation_version: z.string(),
+  card: FormattedCardSchema,
+});
+export type EvaluationResponse = z.infer<typeof EvaluationResponseSchema>;
+
+// Mirrors routes/evaluations.py's RunEvaluationBody. property_snapshot and
+// market_context are always loaded server-side from real data (the
+// property's real AVM value, real FHFA/market-rate history) -- these are
+// the only fields a user can actually override; there is no "purchase
+// price" or "home value" override because the engine never trusts a
+// client-supplied value for that.
+export interface RunEvaluationInput {
+  scenario_type: "renovation_roi" | "sell_vs_rent" | "rent_vs_buy" | "refinance";
+  renovation_category?: string;
+  renovation_budget_override?: number;
+  assumed_monthly_rent_override?: number;
+  holding_period_years_override?: number;
+}
+
+export const PropertyMarketDataSchema = z.object({
+  current_avm_value: z.coerce.number().nullable(),
+  current_avm_confidence: z.coerce.number().nullable(),
+  current_avm_as_of: z.string().nullable(),
+  comparables: z.array(ComparableSaleSchema),
+  mortgage_rate: MortgageRateSnapshotSchema,
+  market_velocity: MarketVelocitySchema,
+});
+export type PropertyMarketData = z.infer<typeof PropertyMarketDataSchema>;
+
+export interface CreatePropertyInput {
+  address_line1: string;
+  address_line2?: string;
+  city: string;
+  state: string;
+  zip_code: string;
+}
+
+// Mirrors routes/properties.py's UpdateConditionSurveyBody -- every field
+// is optional there (COALESCE'd against the existing row), so a partial
+// answer set (e.g. the user skips a question) is a valid request.
+export interface ConditionSurveyInput {
+  kitchen_condition?: string | null;
+  bathroom_condition?: string | null;
+  roof_age_years?: number | null;
+  hvac_age_years?: number | null;
+  occupancy_type?: string | null;
+  primary_goal?: string | null;
+}
+
+// Mirrors routes/properties.py's UpdateMortgageInfoBody -- both fields are
+// required there (unlike the condition survey's all-optional COALESCE
+// pattern), since a refinance evaluation needs both to be meaningful.
+export interface MortgageInfoInput {
+  estimated_mortgage_balance: number;
+  estimated_mortgage_rate: number;
+}
+
+export function listProperties(getToken: GetToken): Promise<Property[]> {
+  return request(getToken, "/properties", z.array(PropertySchema));
+}
+
+export function getProperty(getToken: GetToken, propertyId: string): Promise<Property> {
+  return request(getToken, `/properties/${propertyId}`, PropertySchema);
+}
+
+export function createProperty(getToken: GetToken, input: CreatePropertyInput): Promise<Property> {
+  return request(getToken, "/properties", PropertySchema, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function getPropertyMarketData(getToken: GetToken, propertyId: string): Promise<PropertyMarketData> {
+  return request(getToken, `/properties/${propertyId}/market-data`, PropertyMarketDataSchema);
+}
+
+export function runEvaluation(
+  getToken: GetToken,
+  propertyId: string,
+  input: RunEvaluationInput,
+): Promise<EvaluationResponse> {
+  return request(getToken, `/properties/${propertyId}/evaluations`, EvaluationResponseSchema, {
+    method: "POST",
+    body: JSON.stringify(input),
+  });
+}
+
+export function updateConditionSurvey(
+  getToken: GetToken,
+  propertyId: string,
+  input: ConditionSurveyInput,
+): Promise<Property> {
+  return request(getToken, `/properties/${propertyId}/condition-survey`, PropertySchema, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}
+
+// Mirrors routes/properties.py's DecisionJournalEntryResponse --
+// schema/004_decision_journal.sql's retention-engine record of every real
+// evaluation verdict ever shown. reconciliation_status stays "pending"
+// forever right now: the scheduled reconciliation job described in that
+// schema file hasn't been built yet, so actual_outcome_summary and
+// variance_from_prediction_pct are always null in practice today, not a
+// bug -- the UI should render them only when present.
+export const DecisionJournalEntrySchema = z.object({
+  id: z.string(),
+  scenario_type: z.enum(["renovation_roi", "sell_vs_rent", "rent_vs_buy", "refinance"]),
+  verdict_shown: z.string(),
+  card_verdict_line: z.string(),
+  card_number_line: z.string(),
+  card_reason_text: z.string(),
+  card_next_step: z.string(),
+  roi_percent_at_time: z.coerce.number().nullable(),
+  confidence_score_at_time: z.coerce.number().nullable(),
+  home_value_at_time: z.coerce.number().nullable(),
+  shown_at: z.string(),
+  reconciliation_status: z.enum(["pending", "reconciled", "insufficient_data", "user_dismissed"]),
+  actual_outcome_summary: z.string().nullable(),
+  variance_from_prediction_pct: z.coerce.number().nullable(),
+  reconciled_at: z.string().nullable(),
+});
+export type DecisionJournalEntry = z.infer<typeof DecisionJournalEntrySchema>;
+
+export function getDecisionJournal(getToken: GetToken, propertyId: string): Promise<DecisionJournalEntry[]> {
+  return request(getToken, `/properties/${propertyId}/decision-journal`, z.array(DecisionJournalEntrySchema));
+}
+
+// Returns raw PDF bytes, not JSON -- routes/properties.py's report.pdf
+// route (core/report_builder.py renders it). Deliberately NOT routed
+// through request<T>() above since there's no JSON schema to validate
+// here; the caller is responsible for turning the Blob into a download.
+export async function getDecisionJournalReportPdf(getToken: GetToken, propertyId: string): Promise<Blob> {
+  if (!API_BASE_URL) {
+    throw new Error("NEXT_PUBLIC_API_BASE_URL is not configured.");
+  }
+  const token = await getToken();
+  if (!token) {
+    throw new ApiError(401, "No active session -- sign in again.");
+  }
+  const response = await fetch(`${API_BASE_URL}/properties/${propertyId}/decision-journal/report.pdf`, {
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    const body = await response.text();
+    throw new ApiError(response.status, body || `Report request failed with ${response.status}`);
+  }
+  return response.blob();
+}
+
+export function updateMortgageInfo(
+  getToken: GetToken,
+  propertyId: string,
+  input: MortgageInfoInput,
+): Promise<Property> {
+  return request(getToken, `/properties/${propertyId}/mortgage-info`, PropertySchema, {
+    method: "PATCH",
+    body: JSON.stringify(input),
+  });
+}

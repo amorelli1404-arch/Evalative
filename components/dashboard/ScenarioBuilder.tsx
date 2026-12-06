@@ -31,7 +31,14 @@ function Slider({
   );
 }
 
-export default function ScenarioBuilder() {
+type Props = {
+  // Real Freddie Mac PMMS rate (market_rate_history, synced weekly) --
+  // null until it has synced, in which case calculateScenarioOutcome
+  // falls back to a disclosed generic rate instead.
+  currentMortgageRatePercent: number | null;
+};
+
+export default function ScenarioBuilder({ currentMortgageRatePercent }: Props) {
   const [inputs, setInputs] = useState<ScenarioInputs>({
     interestRateDeltaPercent: 0,
     holdingPeriodYears: 5,
@@ -39,11 +46,22 @@ export default function ScenarioBuilder() {
     occupancyRatePercent: 95,
   });
 
-  const output = useMemo(() => calculateScenarioOutcome(inputs), [inputs]);
+  const output = useMemo(
+    () => calculateScenarioOutcome(inputs, currentMortgageRatePercent),
+    [inputs, currentMortgageRatePercent],
+  );
   const update = <K extends keyof ScenarioInputs>(key: K, value: number) => setInputs((prev) => ({ ...prev, [key]: value }));
 
   return (
-    <div className="grid md:grid-cols-2 gap-10">
+    <div>
+      <p className="text-sm mb-8" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        {currentMortgageRatePercent !== null
+          ? `Starts from today's real 30-year rate (${currentMortgageRatePercent}%, Freddie Mac PMMS) plus the rate change slider below.`
+          : "Real rate data hasn't synced yet, so this starts from a generic placeholder rate."}
+        {" "}Rent and ownership cost are generic illustrative baselines, not this property's real figures -- we
+        don't have a real rent/cost estimate to start from yet.
+      </p>
+      <div className="grid md:grid-cols-2 gap-10">
       <div>
         <h3 className="text-lg mb-6" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
           Adjust the variables
@@ -56,7 +74,7 @@ export default function ScenarioBuilder() {
 
       <div>
         <h3 className="text-lg mb-6" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
-          Live outcome
+          Modeled outcome
         </h3>
         <div className="rounded-sm p-6 border" style={{ borderColor: COLORS.hairline }}>
           <div className="mb-5">
@@ -84,6 +102,7 @@ export default function ScenarioBuilder() {
         <p className="text-xs mt-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           Recalculates instantly as you move the sliders — this shows how sensitive your decision is to rate changes, market swings, and vacancy.
         </p>
+      </div>
       </div>
     </div>
   );
