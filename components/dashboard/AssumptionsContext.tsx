@@ -7,9 +7,27 @@
  * plus the values derived from them (financing, capital-decision inputs)
  * so no tab recomputes or re-asks for them. Numbers are remembered in this
  * browser so a returning user doesn't have to type them again.
+ *
+ * Optionally, a user can connect a real property (an address synced
+ * against the real evalative-backend service). When that sync completes,
+ * the real home value, living area, comparable sales and today's mortgage
+ * rate seed these same assumptions once -- the user can still edit any of
+ * them afterward, exactly like the sample-data flow. Everything else
+ * (price trend, neighborhood scores, rate history) has no real data
+ * source yet and stays sample data regardless of connection state; see
+ * PremiumDashboard's disclosure banner for exactly what's real.
  */
 
-import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useAuth } from "@clerk/nextjs";
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  type CreatePropertyInput,
+  type ComparableSale,
+  type Property,
+  type PropertyMarketData,
+  createProperty,
+} from "../../lib/api/client";
+import { useProperty, usePropertyMarketData } from "../../lib/api/hooks";
 import {
   DEFAULT_ASSUMPTIONS,
   calculateFinancing,
@@ -52,6 +70,7 @@ export const ASSUMPTION_GROUPS: { title: string; keys: AssumptionKey[] }[] = [
 ];
 
 const STORAGE_KEY = "evalative.dashboard.assumptions.v1";
+const PROPERTY_ID_STORAGE_KEY = "evalative.dashboard.propertyId.v1";
 
 function loadSaved(): PropertyAssumptions | null {
   try {
@@ -69,6 +88,44 @@ function loadSaved(): PropertyAssumptions | null {
   }
 }
 
+function loadSavedPropertyId(): string | null {
+  try {
+    return window.localStorage.getItem(PROPERTY_ID_STORAGE_KEY);
+  } catch {
+    return null;
+  }
+}
+
+/** Real comps from the backend's RentCast-derived data into the dashboard's shared CompProperty shape. */
+function toCompProperties(comparables: ComparableSale[]): CompProperty[] {
+  return comparables
+    .filter((c): c is ComparableSale & { listing_price: number; square_footage: number } =>
+      c.listing_price !== null && c.square_footage !== null
+    )
+    .map((c, i) => ({
+      id: `real-${i}`,
+      addressLabel: c.formatted_address,
+      salePrice: c.listing_price,
+      sqft: c.square_footage,
+      daysOnMarket: c.days_on_market ?? 0,
+      distanceMiles: c.distance_miles ?? 0,
+      saleDate: c.listed_date ?? "",
+      included: true,
+    }));
+}
+
+export interface ConnectedPropertyValue {
+  propertyId: string | null;
+  property: Property | undefined;
+  marketData: PropertyMarketData | undefined;
+  isConnecting: boolean;
+  isSyncing: boolean;
+  syncFailed: boolean;
+  connectError: string | null;
+  connect: (input: CreatePropertyInput) => Promise<void>;
+  disconnect: () => void;
+}
+
 interface AssumptionsValue {
   assumptions: PropertyAssumptions;
   setAssumption: (key: AssumptionKey, value: number) => void;
@@ -78,20 +135,32 @@ interface AssumptionsValue {
   capitalInputs: CapitalDecisionInputs;
   comps: CompProperty[];
   toggleComp: (id: string) => void;
+  connectedProperty: ConnectedPropertyValue;
 }
 
 const AssumptionsContext = createContext<AssumptionsValue | null>(null);
 
 export function AssumptionsProvider({ children }: { children: ReactNode }) {
+  const { getToken } = useAuth();
   const [assumptions, setAssumptions] = useState<PropertyAssumptions>(DEFAULT_ASSUMPTIONS);
   const [loaded, setLoaded] = useState(false);
   const [comps, setComps] = useState<CompProperty[]>(SAMPLE_COMPS);
+
+  const [propertyId, setPropertyId] = useState<string | null>(null);
+  const [isConnecting, setIsConnecting] = useState(false);
+  const [connectError, setConnectError] = useState<string | null>(null);
+  const seededForPropertyIdRef = useRef<string | null>(null);
+
+  const { property } = useProperty(propertyId ?? undefined);
+  const isSynced = property?.data_sync_status === "synced";
+  const { marketData } = usePropertyMarketData(propertyId ?? undefined, isSynced);
 
   // Read saved numbers after mount so server and client render the same
   // defaults first (no hydration mismatch).
   useEffect(() => {
     const saved = loadSaved();
     if (saved) setAssumptions(saved);
+    setPropertyId(loadSavedPropertyId());
     setLoaded(true);
   }, []);
 
@@ -104,6 +173,58 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
     }
   }, [assumptions, loaded]);
 
+  // Seed the shared numbers from the real synced property exactly once per
+  // connection -- after that, the user's own edits are the source of truth,
+  // same as the sample-data flow.
+  useEffect(() => {
+    if (!propertyId || !property || property.data_sync_status !== "synced" || !marketData) return;
+    if (seededForPropertyIdRef.current === propertyId) return;
+    seededForPropertyIdRef.current = propertyId;
+
+    setAssumptions((prev) => ({
+      ...prev,
+      ...(marketData.current_avm_value !== null ? { homeValue: marketData.current_avm_value } : {}),
+      ...(property.living_area_sqft !== null ? { livingAreaSqft: property.living_area_sqft } : {}),
+      ...(marketData.mortgage_rate.current_rate_percent !== null
+        ? { interestRatePercent: marketData.mortgage_rate.current_rate_percent }
+        : {}),
+    }));
+
+    const realComps = toCompProperties(marketData.comparables);
+    if (realComps.length > 0) setComps(realComps);
+  }, [propertyId, property, marketData]);
+
+  const connect = async (input: CreatePropertyInput) => {
+    setIsConnecting(true);
+    setConnectError(null);
+    try {
+      const created = await createProperty(getToken, input);
+      seededForPropertyIdRef.current = null;
+      setPropertyId(created.id);
+      try {
+        window.localStorage.setItem(PROPERTY_ID_STORAGE_KEY, created.id);
+      } catch {
+        // Storage blocked -- the connection still works for this session.
+      }
+    } catch (err) {
+      setConnectError(err instanceof Error ? err.message : "Could not connect that property.");
+    } finally {
+      setIsConnecting(false);
+    }
+  };
+
+  const disconnect = () => {
+    setPropertyId(null);
+    setConnectError(null);
+    seededForPropertyIdRef.current = null;
+    setComps(SAMPLE_COMPS);
+    try {
+      window.localStorage.removeItem(PROPERTY_ID_STORAGE_KEY);
+    } catch {
+      // Storage blocked -- disconnecting still works for this session.
+    }
+  };
+
   const value = useMemo<AssumptionsValue>(() => {
     const financingInputs = toFinancingInputs(assumptions);
     return {
@@ -115,8 +236,20 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
       capitalInputs: toCapitalInputs(assumptions),
       comps,
       toggleComp: (id) => setComps((prev) => prev.map((c) => (c.id === id ? { ...c, included: !c.included } : c))),
+      connectedProperty: {
+        propertyId,
+        property,
+        marketData,
+        isConnecting,
+        isSyncing: property?.data_sync_status === "pending",
+        syncFailed: property?.data_sync_status === "failed",
+        connectError,
+        connect,
+        disconnect,
+      },
     };
-  }, [assumptions, comps]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- connect/disconnect close over stable setters only
+  }, [assumptions, comps, propertyId, property, marketData, isConnecting, connectError]);
 
   return <AssumptionsContext.Provider value={value}>{children}</AssumptionsContext.Provider>;
 }

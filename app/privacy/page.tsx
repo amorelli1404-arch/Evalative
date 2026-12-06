@@ -58,6 +58,15 @@ const SECTIONS: Section[] = [
     ],
   },
   {
+    heading: "EU/UK/EEA users — GDPR rights",
+    body: [
+      "If you're in the EU, UK, or EEA, you have the right to access, rectify, erase, or restrict our processing of your personal data, to object to processing, and to receive your data in a portable format. Where we rely on your consent (for example, marketing email), you can withdraw it at any time without affecting processing done before the withdrawal.",
+      "Our legal basis for processing is: performance of our contract with you (generating evaluations, running your subscription), our legitimate interest in operating and improving the product, and your consent where noted above (marketing email).",
+      "If you believe we haven't handled your data properly, you have the right to lodge a complaint with your local data protection authority. For users in Spain, that's the Agencia Española de Protección de Datos (AEPD), aepd.es.",
+      "Where your data is transferred outside the EU/UK/EEA (for example, to infrastructure or payment providers), we rely on appropriate safeguards such as Standard Contractual Clauses.",
+    ],
+  },
+  {
     heading: "Cookies & analytics",
     body: [
       "We use essential cookies to keep you logged in, and basic analytics to understand aggregate usage of the site. We don't use third-party ad-tracking cookies.",

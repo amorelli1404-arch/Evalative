@@ -1,6 +1,8 @@
 "use client";
 
+import { useState } from "react";
 import { COLORS, FONT_FAMILY, SENTIMENT_STYLE, type VerdictSentiment } from "../../lib/design-tokens";
+import type { CreatePropertyInput } from "../../lib/api/client";
 import {
   PROJECT_TYPES,
   calculateProjectROI,
@@ -10,8 +12,8 @@ import {
   recalculateEstimateFromComps,
   type VerdictOutcome,
 } from "../../lib/premiumTypes";
-import { ASSUMPTION_GROUPS, AssumptionFields, useAssumptions } from "./AssumptionsContext";
-import { Eyebrow, SectionTitle, formatCurrency, formatSignedCurrency } from "./ui";
+import { ASSUMPTION_GROUPS, AssumptionFields, useAssumptions, type ConnectedPropertyValue } from "./AssumptionsContext";
+import { Eyebrow, Panel, SectionTitle, formatCurrency, formatSignedCurrency } from "./ui";
 import type { PanelProps, TabKey } from "./PremiumDashboard";
 
 const SCENARIO_SENTIMENT: Record<VerdictOutcome, VerdictSentiment> = {
@@ -29,6 +31,117 @@ interface Summary {
   sentiment: VerdictSentiment;
   tab: TabKey;
   locked?: boolean;
+}
+
+const US_STATE_PATTERN = /^[A-Za-z]{2}$/;
+const ZIP_PATTERN = /^\d{5}(-\d{4})?$/;
+
+function ConnectPropertyCard({ connectedProperty }: { connectedProperty: ConnectedPropertyValue }) {
+  const [addressLine1, setAddressLine1] = useState("");
+  const [city, setCity] = useState("");
+  const [state, setState] = useState("");
+  const [zipCode, setZipCode] = useState("");
+  const [formError, setFormError] = useState<string | null>(null);
+
+  const { propertyId, property, isConnecting, isSyncing, syncFailed, connectError, connect, disconnect } = connectedProperty;
+
+  const inputClass = "w-full px-3 py-2 text-sm rounded-sm border";
+  const inputStyle = { borderColor: COLORS.hairline, fontFamily: FONT_FAMILY.body };
+
+  if (propertyId && property) {
+    const address = `${property.address_line1}, ${property.city}, ${property.state} ${property.zip_code}`;
+    return (
+      <Panel tone={isSynced(property) ? "gold" : "plain"}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div>
+            <Eyebrow>Connected property</Eyebrow>
+            <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
+              {address}
+            </p>
+            <p className="text-xs mt-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              {isSyncing && "Syncing live home value, square footage, comps and today's mortgage rate — this can take a minute."}
+              {syncFailed && "We couldn't sync live data for this address. You can retry with a different address, or keep using the manual numbers below."}
+              {isSynced(property) && "Live home value, square footage, comparable sales and today's mortgage rate are seeded below. Edit any number and it's yours from here on."}
+            </p>
+          </div>
+          <button
+            onClick={disconnect}
+            className="no-print text-xs underline whitespace-nowrap"
+            style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}
+          >
+            Disconnect
+          </button>
+        </div>
+      </Panel>
+    );
+  }
+
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!addressLine1.trim() || !city.trim()) {
+      setFormError("Enter a street address and city.");
+      return;
+    }
+    if (!US_STATE_PATTERN.test(state.trim())) {
+      setFormError("State should be a 2-letter code, e.g. CA.");
+      return;
+    }
+    if (!ZIP_PATTERN.test(zipCode.trim())) {
+      setFormError("Enter a valid ZIP code.");
+      return;
+    }
+    setFormError(null);
+    const input: CreatePropertyInput = {
+      address_line1: addressLine1.trim(),
+      city: city.trim(),
+      state: state.trim().toUpperCase(),
+      zip_code: zipCode.trim(),
+    };
+    void connect(input);
+  };
+
+  return (
+    <Panel>
+      <Eyebrow className="mb-1">Connect your real property</Eyebrow>
+      <p className="text-sm mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        Enter your address to sync real home value, square footage, comparable sales and today's mortgage rate.
+        Everything below still works on sample numbers if you skip this.
+      </p>
+      <form onSubmit={handleSubmit} className="grid sm:grid-cols-2 gap-3">
+        <input
+          value={addressLine1}
+          onChange={(e) => setAddressLine1(e.target.value)}
+          placeholder="Street address"
+          className={`${inputClass} sm:col-span-2`}
+          style={inputStyle}
+        />
+        <input value={city} onChange={(e) => setCity(e.target.value)} placeholder="City" className={inputClass} style={inputStyle} />
+        <div className="grid grid-cols-2 gap-3">
+          <input value={state} onChange={(e) => setState(e.target.value)} placeholder="State" maxLength={2} className={inputClass} style={inputStyle} />
+          <input value={zipCode} onChange={(e) => setZipCode(e.target.value)} placeholder="ZIP" className={inputClass} style={inputStyle} />
+        </div>
+        <div className="sm:col-span-2 flex items-center gap-3">
+          <button
+            type="submit"
+            disabled={isConnecting}
+            className="px-5 py-2 rounded-sm text-sm font-medium disabled:opacity-60"
+            style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: "#FFFFFF" }}
+          >
+            {isConnecting ? "Connecting…" : "Connect property"}
+          </button>
+          {(formError || connectError) && (
+            <span className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>
+              {formError || connectError}
+            </span>
+          )}
+        </div>
+      </form>
+    </Panel>
+  );
+}
+
+function isSynced(property: { data_sync_status: string }): boolean {
+  return property.data_sync_status === "synced";
 }
 
 function SummaryCard({ summary, onNavigate }: { summary: Summary; onNavigate: (tab: TabKey) => void }) {
@@ -57,7 +170,7 @@ function SummaryCard({ summary, onNavigate }: { summary: Summary; onNavigate: (t
 }
 
 export default function DashboardOverview({ tier, onNavigate }: PanelProps) {
-  const { assumptions, financing, financingInputs, capitalInputs, comps, resetAssumptions } = useAssumptions();
+  const { assumptions, financing, financingInputs, capitalInputs, comps, resetAssumptions, connectedProperty } = useAssumptions();
 
   const cashFlow = financing.monthlyRentalYield;
   const compsValue = recalculateEstimateFromComps(comps, assumptions.livingAreaSqft);
@@ -133,6 +246,10 @@ export default function DashboardOverview({ tier, onNavigate }: PanelProps) {
 
   return (
     <div className="flex flex-col gap-10">
+      <div>
+        <ConnectPropertyCard connectedProperty={connectedProperty} />
+      </div>
+
       <div>
         <SectionTitle>Where you stand</SectionTitle>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4">

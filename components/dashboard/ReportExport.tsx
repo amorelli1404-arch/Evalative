@@ -1,32 +1,95 @@
 "use client";
 
 import { useState } from "react";
+import { useAuth } from "@clerk/nextjs";
 import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import { getDecisionJournalReportPdf } from "../../lib/api/client";
+import { useAssumptions } from "./AssumptionsContext";
 import { Eyebrow, Panel, SectionTitle } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
 export default function ReportExport({ onExport }: PanelProps) {
+  const { getToken } = useAuth();
+  const { connectedProperty } = useAssumptions();
   const [listingUrl, setListingUrl] = useState("");
   const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
+  const [isDownloading, setIsDownloading] = useState(false);
+  const [downloadError, setDownloadError] = useState<string | null>(null);
+
+  const isConnected = connectedProperty.property?.data_sync_status === "synced" && connectedProperty.propertyId !== null;
+
+  const handleDownloadRealReport = async () => {
+    if (!connectedProperty.propertyId) return;
+    setIsDownloading(true);
+    setDownloadError(null);
+    try {
+      const blob = await getDecisionJournalReportPdf(getToken, connectedProperty.propertyId);
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `evalative-report-${connectedProperty.propertyId}.pdf`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      setDownloadError(err instanceof Error ? err.message : "Could not download the report.");
+    } finally {
+      setIsDownloading(false);
+    }
+  };
 
   return (
     <div className="flex flex-col gap-8">
       <div>
         <SectionTitle className="mb-3">Export formal report</SectionTitle>
-        <p className="text-sm mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Prints the Overview — every verdict plus the numbers behind them — in a clean layout for co-buyers,
-          partners, or lenders.
-        </p>
-        <button
-          onClick={onExport}
-          className="px-6 py-3 rounded-sm text-sm font-medium"
-          style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: "#FFFFFF" }}
-        >
-          Export Formal Evaluation Report
-        </button>
-        <p className="text-xs mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Opens your browser&apos;s print dialog — choose &quot;Save as PDF&quot; as the destination.
-        </p>
+        {isConnected ? (
+          <>
+            <p className="text-sm mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              Downloads a real PDF of your connected property&apos;s Decision Journal — every real evaluation you&apos;ve
+              run and its verdict at the time. If you haven&apos;t run a real evaluation yet, it still includes the
+              property details with an empty journal.
+            </p>
+            <button
+              onClick={handleDownloadRealReport}
+              disabled={isDownloading}
+              className="px-6 py-3 rounded-sm text-sm font-medium disabled:opacity-60"
+              style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: "#FFFFFF" }}
+            >
+              {isDownloading ? "Preparing PDF…" : "Download Decision Journal (PDF)"}
+            </button>
+            {downloadError && (
+              <p className="text-xs mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>
+                {downloadError}
+              </p>
+            )}
+            <p className="text-xs mt-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              Prefer a snapshot of this dashboard&apos;s current tabs instead?{" "}
+              <button onClick={onExport} className="underline" style={{ fontFamily: FONT_FAMILY.body }}>
+                Print the Overview
+              </button>
+              .
+            </p>
+          </>
+        ) : (
+          <>
+            <p className="text-sm mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              Prints the Overview — every verdict plus the numbers behind them — in a clean layout for co-buyers,
+              partners, or lenders.
+            </p>
+            <button
+              onClick={onExport}
+              className="px-6 py-3 rounded-sm text-sm font-medium"
+              style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: "#FFFFFF" }}
+            >
+              Export Formal Evaluation Report
+            </button>
+            <p className="text-xs mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              Opens your browser&apos;s print dialog — choose &quot;Save as PDF&quot; as the destination. Connect a real
+              property on the Overview tab for a downloadable Decision Journal PDF instead.
+            </p>
+          </>
+        )}
       </div>
 
       <div>
