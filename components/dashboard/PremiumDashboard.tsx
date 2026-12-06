@@ -4,6 +4,7 @@ import { useState, type ComponentType } from "react";
 import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
 import { AssumptionsProvider, useAssumptions } from "./AssumptionsContext";
 import DashboardOverview from "./DashboardOverview";
+import RunEvaluation from "./RunEvaluation";
 import FinancialROIModeling from "./FinancialROIModeling";
 import ComparativeMarketAnalysis from "./ComparativeMarketAnalysis";
 import ScenarioBuilder from "./ScenarioBuilder";
@@ -17,6 +18,7 @@ export type DashboardTier = "pro" | "max";
 
 export type TabKey =
   | "overview"
+  | "evaluate"
   | "financial"
   | "cma"
   | "scenario"
@@ -35,6 +37,7 @@ export interface PanelProps {
 
 const TABS: { key: TabKey; label: string; maxOnly?: boolean; component: ComponentType<PanelProps> }[] = [
   { key: "overview", label: "Overview", component: DashboardOverview },
+  { key: "evaluate", label: "Run Evaluation", component: RunEvaluation },
   { key: "financial", label: "Financial & ROI", component: FinancialROIModeling },
   { key: "cma", label: "Market Analysis", component: ComparativeMarketAnalysis },
   { key: "scenario", label: "What-If Builder", component: ScenarioBuilder },
