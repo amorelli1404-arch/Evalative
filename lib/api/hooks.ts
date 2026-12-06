@@ -17,10 +17,12 @@ import {
   ApiError,
   type DecisionJournalEntry,
   type InvestmentMetrics,
+  type MarketIntelligence,
   type Property,
   type PropertyMarketData,
   getDecisionJournal,
   getInvestmentMetrics,
+  getMarketIntelligence,
   getProperty,
   getPropertyMarketData,
   listProperties,
@@ -72,6 +74,15 @@ export function useInvestmentMetrics(propertyId: string | undefined, isSynced: b
     },
   );
   return { metrics: data, error, isLoading };
+}
+
+export function useMarketIntelligence(propertyId: string | undefined, isSynced: boolean) {
+  const { getToken } = useAuth();
+  const { data, error, isLoading } = useSWR<MarketIntelligence>(
+    propertyId && isSynced ? ["properties:market-intelligence", propertyId] : null,
+    () => getMarketIntelligence(getToken, propertyId as string),
+  );
+  return { marketIntelligence: data, error, isLoading };
 }
 
 export function useDecisionJournal(propertyId: string | undefined) {

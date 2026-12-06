@@ -10,7 +10,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { InvestmentMetricsSchema } from "./client";
+import { InvestmentMetricsSchema, MarketIntelligenceSchema } from "./client";
 
 const VALID_PAYLOAD = {
   gross_rental_yield_pct: "8.00",
@@ -59,5 +59,73 @@ describe("InvestmentMetricsSchema", () => {
     const { noi_annual, ...withoutNoi } = VALID_PAYLOAD;
     const result = InvestmentMetricsSchema.safeParse(withoutNoi);
     expect(result.success).toBe(false);
+  });
+});
+
+// Guards GET /properties/{id}/market-intelligence's zod contract
+// (routes/market_intelligence.py's MarketIntelligenceResponse, Task 5) --
+// the has_sufficient_history flags are the one piece of real branching
+// logic the frontend must honor (never render a trend from <2 points).
+const MARKET_INTELLIGENCE_PAYLOAD = {
+  rental_comparables: [
+    {
+      formatted_address: "123 Main St, Austin, TX",
+      listing_rent: "2100.00",
+      distance_miles: "0.400",
+      square_footage: 1200,
+      bedrooms: 3,
+      bathrooms: "2.0",
+      days_on_market: 14,
+      listed_date: "2026-11-01",
+      correlation: "0.9200",
+      latitude: "30.267200",
+      longitude: "-97.743100",
+    },
+  ],
+  price_trend: {
+    state: "TX",
+    points: [
+      { quarter_end: "2026-06-30", index_value: "412.3400" },
+      { quarter_end: "2026-09-30", index_value: "415.1200" },
+    ],
+    source: "fhfa_hpi_state_nsa",
+    has_sufficient_history: true,
+  },
+  rental_trend: {
+    points: [],
+    has_sufficient_history: false,
+  },
+};
+
+describe("MarketIntelligenceSchema", () => {
+  it("parses a real backend response shape, coercing numeric strings", () => {
+    const result = MarketIntelligenceSchema.safeParse(MARKET_INTELLIGENCE_PAYLOAD);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.rental_comparables[0].listing_rent).toBe(2100);
+      expect(result.data.price_trend.points).toHaveLength(2);
+      expect(result.data.price_trend.has_sufficient_history).toBe(true);
+    }
+  });
+
+  it("accepts an empty rental trend with has_sufficient_history false", () => {
+    const result = MarketIntelligenceSchema.safeParse(MARKET_INTELLIGENCE_PAYLOAD);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.rental_trend.points).toHaveLength(0);
+      expect(result.data.rental_trend.has_sufficient_history).toBe(false);
+    }
+  });
+
+  it("accepts null latitude/longitude on a rental comparable RentCast didn't geocode", () => {
+    const payload = {
+      ...MARKET_INTELLIGENCE_PAYLOAD,
+      rental_comparables: [{ ...MARKET_INTELLIGENCE_PAYLOAD.rental_comparables[0], latitude: null, longitude: null }],
+    };
+    const result = MarketIntelligenceSchema.safeParse(payload);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.rental_comparables[0].latitude).toBeNull();
+    }
   });
 });

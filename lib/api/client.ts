@@ -105,6 +105,10 @@ export const ComparableSaleSchema = z.object({
   days_on_market: z.number().nullable(),
   listed_date: z.string().nullable(),
   correlation: z.coerce.number().nullable(),
+  // Real RentCast coordinates (schema/013_comparable_geo.sql) -- null for
+  // any comp RentCast didn't return coordinates for, never guessed.
+  latitude: z.coerce.number().nullable(),
+  longitude: z.coerce.number().nullable(),
 });
 export type ComparableSale = z.infer<typeof ComparableSaleSchema>;
 
@@ -176,6 +180,10 @@ export const PropertyMarketDataSchema = z.object({
   // render "range unavailable", never compute one on the client.
   current_avm_value_low: z.coerce.number().nullable(),
   current_avm_value_high: z.coerce.number().nullable(),
+  // Subject property's own coordinates, for centering the Market
+  // Intelligence tab's comparable-sales map (schema/013_comparable_geo.sql).
+  subject_latitude: z.coerce.number().nullable(),
+  subject_longitude: z.coerce.number().nullable(),
   comparables: z.array(ComparableSaleSchema),
   mortgage_rate: MortgageRateSnapshotSchema,
   market_velocity: MarketVelocitySchema,
@@ -212,6 +220,64 @@ export const InvestmentMetricsSchema = z.object({
   rent_estimate_as_of: z.string().nullable(),
 });
 export type InvestmentMetrics = z.infer<typeof InvestmentMetricsSchema>;
+
+// Mirrors routes/market_intelligence.py's MarketIntelligenceResponse (Task 5).
+// Deliberately separate from PropertyMarketDataSchema above -- this covers
+// the real data no other endpoint exposes yet (rental comparables, a
+// state-level FHFA price trend, a rental-estimate trend), while
+// PropertyMarketDataSchema keeps sale comparables, subject coordinates and
+// market_velocity. The Market Intelligence tab reads both.
+export const RentalComparableSchema = z.object({
+  formatted_address: z.string(),
+  listing_rent: z.coerce.number().nullable(),
+  distance_miles: z.coerce.number().nullable(),
+  square_footage: z.number().nullable(),
+  bedrooms: z.number().nullable(),
+  bathrooms: z.coerce.number().nullable(),
+  days_on_market: z.number().nullable(),
+  listed_date: z.string().nullable(),
+  correlation: z.coerce.number().nullable(),
+  latitude: z.coerce.number().nullable(),
+  longitude: z.coerce.number().nullable(),
+});
+export type RentalComparable = z.infer<typeof RentalComparableSchema>;
+
+export const PriceTrendPointSchema = z.object({
+  quarter_end: z.string(),
+  index_value: z.coerce.number(),
+});
+
+// FHFA's House Price Index is unitless -- only meaningful as a ratio within
+// the SAME state. This is a STATE-level trend, not specific to this
+// property's neighborhood; render it labeled as such.
+export const PriceTrendSchema = z.object({
+  state: z.string(),
+  points: z.array(PriceTrendPointSchema),
+  source: z.string(),
+  has_sufficient_history: z.boolean(),
+});
+export type PriceTrend = z.infer<typeof PriceTrendSchema>;
+
+export const RentalTrendPointSchema = z.object({
+  recorded_at: z.string(),
+  monthly_rent: z.coerce.number(),
+});
+
+// Sparse by design (rent_estimate_history starts empty for every existing
+// property) -- has_sufficient_history is false below 2 points. Render an
+// honest "not enough history yet" state rather than a 1-point "trend".
+export const RentalTrendSchema = z.object({
+  points: z.array(RentalTrendPointSchema),
+  has_sufficient_history: z.boolean(),
+});
+export type RentalTrend = z.infer<typeof RentalTrendSchema>;
+
+export const MarketIntelligenceSchema = z.object({
+  rental_comparables: z.array(RentalComparableSchema),
+  price_trend: PriceTrendSchema,
+  rental_trend: RentalTrendSchema,
+});
+export type MarketIntelligence = z.infer<typeof MarketIntelligenceSchema>;
 
 export interface CreatePropertyInput {
   address_line1: string;
@@ -267,6 +333,10 @@ export function getInvestmentMetrics(
 ): Promise<InvestmentMetrics> {
   const query = downPaymentPct !== undefined ? `?down_payment_pct=${downPaymentPct}` : "";
   return request(getToken, `/properties/${propertyId}/investment-metrics${query}`, InvestmentMetricsSchema);
+}
+
+export function getMarketIntelligence(getToken: GetToken, propertyId: string): Promise<MarketIntelligence> {
+  return request(getToken, `/properties/${propertyId}/market-intelligence`, MarketIntelligenceSchema);
 }
 
 export function runEvaluation(
