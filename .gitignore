@@ -30,6 +30,9 @@ yarn-error.log*
 # vercel
 .vercel
 
+# local Claude Code tooling config (dev-server launch config, local permissions)
+.claude/
+
 # typescript
 *.tsbuildinfo
 next-env.d.ts
