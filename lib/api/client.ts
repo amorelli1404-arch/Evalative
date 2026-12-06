@@ -339,6 +339,58 @@ export function getMarketIntelligence(getToken: GetToken, propertyId: string): P
   return request(getToken, `/properties/${propertyId}/market-intelligence`, MarketIntelligenceSchema);
 }
 
+// Mirrors routes/portfolio.py's PortfolioSummaryResponse (Task 6). Every
+// total_* field is null (never a fabricated $0) when none of the caller's
+// properties had the underlying data; the paired *_property_count field
+// says how many properties actually contributed to that total.
+export const PortfolioPropertySchema = z.object({
+  property_id: z.string(),
+  address_line1: z.string(),
+  city: z.string(),
+  state: z.string(),
+  zip_code: z.string(),
+  portfolio_group: z.string().nullable(),
+  data_sync_status: DataSyncStatusSchema,
+  current_value: z.coerce.number().nullable(),
+  mortgage_balance: z.coerce.number().nullable(),
+  estimated_equity: z.coerce.number().nullable(),
+  monthly_rent: z.coerce.number().nullable(),
+  monthly_mortgage_payment: z.coerce.number().nullable(),
+  monthly_net_cash_flow: z.coerce.number().nullable(),
+  gross_rental_yield_pct: z.coerce.number().nullable(),
+});
+export type PortfolioProperty = z.infer<typeof PortfolioPropertySchema>;
+
+export const PortfolioSummarySchema = z.object({
+  properties: z.array(PortfolioPropertySchema),
+  total_portfolio_value: z.coerce.number().nullable(),
+  total_portfolio_value_property_count: z.number(),
+  total_mortgage_balance: z.coerce.number().nullable(),
+  total_mortgage_balance_property_count: z.number(),
+  total_estimated_equity: z.coerce.number().nullable(),
+  total_estimated_equity_property_count: z.number(),
+  total_monthly_rental_income: z.coerce.number().nullable(),
+  total_monthly_rental_income_property_count: z.number(),
+  total_monthly_net_cash_flow: z.coerce.number().nullable(),
+  total_monthly_net_cash_flow_property_count: z.number(),
+});
+export type PortfolioSummary = z.infer<typeof PortfolioSummarySchema>;
+
+export function getPortfolio(getToken: GetToken): Promise<PortfolioSummary> {
+  return request(getToken, "/portfolio", PortfolioSummarySchema);
+}
+
+export function updatePortfolioGroup(
+  getToken: GetToken,
+  propertyId: string,
+  portfolioGroup: string | null,
+): Promise<PortfolioProperty> {
+  return request(getToken, `/properties/${propertyId}/portfolio-group`, PortfolioPropertySchema, {
+    method: "PATCH",
+    body: JSON.stringify({ portfolio_group: portfolioGroup }),
+  });
+}
+
 export function runEvaluation(
   getToken: GetToken,
   propertyId: string,

@@ -10,7 +10,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { InvestmentMetricsSchema, MarketIntelligenceSchema } from "./client";
+import { InvestmentMetricsSchema, MarketIntelligenceSchema, PortfolioSummarySchema } from "./client";
 
 const VALID_PAYLOAD = {
   gross_rental_yield_pct: "8.00",
@@ -126,6 +126,86 @@ describe("MarketIntelligenceSchema", () => {
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.rental_comparables[0].latitude).toBeNull();
+    }
+  });
+});
+
+// Guards GET /portfolio's zod contract (routes/portfolio.py's
+// PortfolioSummaryResponse, Task 6) -- the *_property_count fields are the
+// one piece of real logic the frontend must honor (never present a partial
+// sum as if it covered every property without disclosing the count).
+const PORTFOLIO_PAYLOAD = {
+  properties: [
+    {
+      property_id: "prop-1",
+      address_line1: "123 Main St",
+      city: "Austin",
+      state: "TX",
+      zip_code: "78701",
+      portfolio_group: "Rentals",
+      data_sync_status: "synced",
+      current_value: "300000.00",
+      mortgage_balance: "97200.00",
+      estimated_equity: "202800.00",
+      monthly_rent: "2000.00",
+      monthly_mortgage_payment: "300.00",
+      monthly_net_cash_flow: "827.50",
+      gross_rental_yield_pct: "8.00",
+    },
+  ],
+  total_portfolio_value: "300000.00",
+  total_portfolio_value_property_count: 1,
+  total_mortgage_balance: "97200.00",
+  total_mortgage_balance_property_count: 1,
+  total_estimated_equity: "202800.00",
+  total_estimated_equity_property_count: 1,
+  total_monthly_rental_income: "2000.00",
+  total_monthly_rental_income_property_count: 1,
+  total_monthly_net_cash_flow: "827.50",
+  total_monthly_net_cash_flow_property_count: 1,
+};
+
+describe("PortfolioSummarySchema", () => {
+  it("parses a real backend response shape, coercing numeric strings", () => {
+    const result = PortfolioSummarySchema.safeParse(PORTFOLIO_PAYLOAD);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.properties[0].estimated_equity).toBe(202800);
+      expect(result.data.total_portfolio_value_property_count).toBe(1);
+    }
+  });
+
+  it("accepts null totals with a zero property count -- the empty/all-missing-data portfolio", () => {
+    const emptyPayload = {
+      properties: [],
+      total_portfolio_value: null,
+      total_portfolio_value_property_count: 0,
+      total_mortgage_balance: null,
+      total_mortgage_balance_property_count: 0,
+      total_estimated_equity: null,
+      total_estimated_equity_property_count: 0,
+      total_monthly_rental_income: null,
+      total_monthly_rental_income_property_count: 0,
+      total_monthly_net_cash_flow: null,
+      total_monthly_net_cash_flow_property_count: 0,
+    };
+    const result = PortfolioSummarySchema.safeParse(emptyPayload);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.properties).toHaveLength(0);
+      expect(result.data.total_portfolio_value).toBeNull();
+    }
+  });
+
+  it("accepts a null portfolio_group for an ungrouped property", () => {
+    const payload = {
+      ...PORTFOLIO_PAYLOAD,
+      properties: [{ ...PORTFOLIO_PAYLOAD.properties[0], portfolio_group: null }],
+    };
+    const result = PortfolioSummarySchema.safeParse(payload);
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.properties[0].portfolio_group).toBeNull();
     }
   });
 });

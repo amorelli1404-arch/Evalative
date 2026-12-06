@@ -18,14 +18,18 @@ import {
   type DecisionJournalEntry,
   type InvestmentMetrics,
   type MarketIntelligence,
+  type PortfolioProperty,
+  type PortfolioSummary,
   type Property,
   type PropertyMarketData,
   getDecisionJournal,
   getInvestmentMetrics,
   getMarketIntelligence,
+  getPortfolio,
   getProperty,
   getPropertyMarketData,
   listProperties,
+  updatePortfolioGroup,
 } from "./client";
 
 const SYNC_POLL_INTERVAL_MS = 4000;
@@ -83,6 +87,19 @@ export function useMarketIntelligence(propertyId: string | undefined, isSynced: 
     () => getMarketIntelligence(getToken, propertyId as string),
   );
   return { marketIntelligence: data, error, isLoading };
+}
+
+export function usePortfolio() {
+  const { getToken } = useAuth();
+  const { data, error, isLoading, mutate } = useSWR<PortfolioSummary>("portfolio:summary", () => getPortfolio(getToken));
+
+  async function setPortfolioGroup(propertyId: string, portfolioGroup: string | null): Promise<PortfolioProperty> {
+    const updated = await updatePortfolioGroup(getToken, propertyId, portfolioGroup);
+    await mutate();
+    return updated;
+  }
+
+  return { portfolio: data, error, isLoading, refresh: mutate, setPortfolioGroup };
 }
 
 export function useDecisionJournal(propertyId: string | undefined) {
