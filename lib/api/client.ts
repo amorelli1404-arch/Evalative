@@ -87,6 +87,11 @@ export const PropertySchema = z.object({
   // Real synced square footage (routes/properties.py's PropertyResponse) --
   // null until the first data sync completes.
   living_area_sqft: z.number().nullable(),
+  // Subject property's own characteristics, synced from RentCast alongside
+  // living_area_sqft -- null until the first data sync completes.
+  bedrooms: z.number().nullable(),
+  bathrooms: z.coerce.number().nullable(),
+  year_built: z.number().nullable(),
 });
 export type Property = z.infer<typeof PropertySchema>;
 
@@ -166,6 +171,11 @@ export const PropertyMarketDataSchema = z.object({
   current_avm_value: z.coerce.number().nullable(),
   current_avm_confidence: z.coerce.number().nullable(),
   current_avm_as_of: z.string().nullable(),
+  // RentCast's own priceRangeLow/priceRangeHigh (scaled server-side for any
+  // condition adjustment). Both null whenever RentCast returned no range --
+  // render "range unavailable", never compute one on the client.
+  current_avm_value_low: z.coerce.number().nullable(),
+  current_avm_value_high: z.coerce.number().nullable(),
   comparables: z.array(ComparableSaleSchema),
   mortgage_rate: MortgageRateSnapshotSchema,
   market_velocity: MarketVelocitySchema,
