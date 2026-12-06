@@ -182,6 +182,37 @@ export const PropertyMarketDataSchema = z.object({
 });
 export type PropertyMarketData = z.infer<typeof PropertyMarketDataSchema>;
 
+// Mirrors routes/investment_metrics.py's InvestmentMetricsResponse. Every
+// figure here comes from real synced data (current_avm_value, the real
+// RentCast rent estimate, today's real mortgage rate) server-side -- the
+// endpoint itself refuses (409) rather than fabricate when either the AVM
+// sync or the rent-estimate sync hasn't completed yet, which this schema
+// deliberately does NOT model as nullable fields, since that refusal
+// surfaces as an ApiError the caller must handle, not a partial response.
+export const InvestmentMetricsSchema = z.object({
+  gross_rental_yield_pct: z.coerce.number(),
+  net_rental_yield_pct: z.coerce.number(),
+  cap_rate_pct: z.coerce.number(),
+  annual_operating_expenses: z.coerce.number(),
+  noi_annual: z.coerce.number(),
+  annual_debt_service: z.coerce.number(),
+  annual_cash_flow: z.coerce.number(),
+  dscr: z.coerce.number().nullable(),
+  total_cash_invested: z.coerce.number(),
+  cash_on_cash_return_pct: z.coerce.number(),
+  equity_buildup_holding_period: z.coerce.number(),
+  total_return_pct: z.coerce.number(),
+  irr_pct: z.coerce.number().nullable(),
+  holding_period_years: z.number(),
+  current_value_used: z.coerce.number(),
+  monthly_rent_used: z.coerce.number(),
+  mortgage_rate_used_pct: z.coerce.number(),
+  down_payment_pct_used: z.coerce.number(),
+  rent_estimate_confidence: z.coerce.number().nullable(),
+  rent_estimate_as_of: z.string().nullable(),
+});
+export type InvestmentMetrics = z.infer<typeof InvestmentMetricsSchema>;
+
 export interface CreatePropertyInput {
   address_line1: string;
   address_line2?: string;
@@ -227,6 +258,15 @@ export function createProperty(getToken: GetToken, input: CreatePropertyInput): 
 
 export function getPropertyMarketData(getToken: GetToken, propertyId: string): Promise<PropertyMarketData> {
   return request(getToken, `/properties/${propertyId}/market-data`, PropertyMarketDataSchema);
+}
+
+export function getInvestmentMetrics(
+  getToken: GetToken,
+  propertyId: string,
+  downPaymentPct?: number,
+): Promise<InvestmentMetrics> {
+  const query = downPaymentPct !== undefined ? `?down_payment_pct=${downPaymentPct}` : "";
+  return request(getToken, `/properties/${propertyId}/investment-metrics${query}`, InvestmentMetricsSchema);
 }
 
 export function runEvaluation(

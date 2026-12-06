@@ -7,6 +7,7 @@ import DashboardOverview from "./DashboardOverview";
 import RunEvaluation from "./RunEvaluation";
 import PropertyValuation from "./PropertyValuation";
 import InvestmentScenarioSimulator from "./InvestmentScenarioSimulator";
+import InvestmentMetrics from "./InvestmentMetrics";
 import FinancialROIModeling from "./FinancialROIModeling";
 import ComparativeMarketAnalysis from "./ComparativeMarketAnalysis";
 import ScenarioBuilder from "./ScenarioBuilder";
@@ -23,6 +24,7 @@ export type TabKey =
   | "evaluate"
   | "valuation"
   | "simulator"
+  | "metrics"
   | "financial"
   | "cma"
   | "scenario"
@@ -44,6 +46,7 @@ const TABS: { key: TabKey; label: string; maxOnly?: boolean; component: Componen
   { key: "evaluate", label: "Run Evaluation", component: RunEvaluation },
   { key: "valuation", label: "Valuation", component: PropertyValuation },
   { key: "simulator", label: "Scenario Simulator", component: InvestmentScenarioSimulator },
+  { key: "metrics", label: "Investment Metrics", component: InvestmentMetrics },
   { key: "financial", label: "Financial & ROI", component: FinancialROIModeling },
   { key: "cma", label: "Market Analysis", component: ComparativeMarketAnalysis },
   { key: "scenario", label: "What-If Builder", component: ScenarioBuilder },

@@ -14,10 +14,13 @@
 import { useAuth } from "@clerk/nextjs";
 import useSWR from "swr";
 import {
+  ApiError,
   type DecisionJournalEntry,
+  type InvestmentMetrics,
   type Property,
   type PropertyMarketData,
   getDecisionJournal,
+  getInvestmentMetrics,
   getProperty,
   getPropertyMarketData,
   listProperties,
@@ -54,6 +57,21 @@ export function usePropertyMarketData(propertyId: string | undefined, isSynced: 
     () => getPropertyMarketData(getToken, propertyId as string),
   );
   return { marketData: data, error, isLoading };
+}
+
+export function useInvestmentMetrics(propertyId: string | undefined, isSynced: boolean, downPaymentPct?: number) {
+  const { getToken } = useAuth();
+  const { data, error, isLoading } = useSWR<InvestmentMetrics>(
+    propertyId && isSynced ? ["properties:investment-metrics", propertyId, downPaymentPct] : null,
+    () => getInvestmentMetrics(getToken, propertyId as string, downPaymentPct),
+    {
+      // A 409 ("no rent estimate yet") is an expected, common steady
+      // state right after connecting -- not a transient failure worth
+      // SWR's default exponential-backoff retries.
+      shouldRetryOnError: (err) => !(err instanceof ApiError && err.status === 409),
+    },
+  );
+  return { metrics: data, error, isLoading };
 }
 
 export function useDecisionJournal(propertyId: string | undefined) {
