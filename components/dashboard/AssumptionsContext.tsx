@@ -58,10 +58,11 @@ export const ASSUMPTION_FIELDS: Record<AssumptionKey, { label: string; step: num
   annualAppreciationPercent: { label: "Appreciation (%/yr)", step: 0.1, min: -20 },
   holdingYears: { label: "Holding period (years)", step: 1, min: 1 },
   sellingCostPercent: { label: "Selling costs (%)", step: 0.5, min: 0 },
+  renovationBudget: { label: "Renovation budget ($)", step: 500, min: 0 },
 };
 
 export const ASSUMPTION_GROUPS: { title: string; keys: AssumptionKey[] }[] = [
-  { title: "The property", keys: ["homeValue", "livingAreaSqft", "monthlyRent"] },
+  { title: "The property", keys: ["homeValue", "livingAreaSqft", "monthlyRent", "renovationBudget"] },
   {
     title: "Financing & running costs",
     keys: ["interestRatePercent", "loanTermYears", "downPaymentPercent", "annualHoa", "annualInsurance", "annualMaintenancePercent", "annualPropertyTaxPercent"],

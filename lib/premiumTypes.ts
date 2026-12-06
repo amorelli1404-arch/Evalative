@@ -390,6 +390,12 @@ export interface PropertyAssumptions {
   annualAppreciationPercent: number;
   holdingYears: number;
   sellingCostPercent: number;
+  // Upfront renovation cash outlay for the Investment Scenario Simulator
+  // (Task 3) -- modeled as additional cash invested at purchase, not as a
+  // value-adding renovation (that's Run Evaluation's renovation_roi
+  // scenario, which runs against the real backend engine). Defaults to 0
+  // so every other existing tab's math is completely unaffected.
+  renovationBudget: number;
 }
 
 export const DEFAULT_ASSUMPTIONS: PropertyAssumptions = {
@@ -406,6 +412,7 @@ export const DEFAULT_ASSUMPTIONS: PropertyAssumptions = {
   annualAppreciationPercent: 4.2,
   holdingYears: 7,
   sellingCostPercent: 7,
+  renovationBudget: 0,
 };
 
 export function toFinancingInputs(a: PropertyAssumptions): FinancingInputs {
@@ -431,5 +438,187 @@ export function toCapitalInputs(a: PropertyAssumptions): CapitalDecisionInputs {
     annualAppreciationPercent: a.annualAppreciationPercent,
     holdingYears: a.holdingYears,
     sellingCostPercent: a.sellingCostPercent,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Task 3: Investment Scenario Simulator
+//
+// FINANCIAL MODEL DISCLOSURE (same discipline as backend core/roi_engine.py
+// and core/condition_adjustment.py): every number below comes from an
+// actual formula applied to the user's own editable inputs. The
+// optimistic/pessimistic case deltas are illustrative stress-test
+// adjustments, not a backtested or calibrated forecast -- same role as
+// ScenarioBuilder's existing slider ranges.
+// ---------------------------------------------------------------------------
+
+export interface InvestmentScenarioInputs {
+  purchasePrice: number;
+  renovationBudget: number;
+  interestRatePercent: number;
+  loanTermYears: number;
+  downPaymentPercent: number;
+  monthlyRent: number;
+  annualHoa: number;
+  annualInsurance: number;
+  annualMaintenancePercent: number;
+  annualPropertyTaxPercent: number;
+  sellingCostPercent: number;
+  holdingYears: number;
+  annualAppreciationPercent: number;
+}
+
+export interface InvestmentScenarioOutput {
+  monthlyCashFlow: number;
+  annualCashFlow: number;
+  totalCashInvested: number;
+  cashOnCashReturnPercent: number;
+  projectedValueAtExit: number;
+  remainingLoanBalanceAtExit: number;
+  totalEquityAtExit: number;
+  netSaleProceedsAtExit: number;
+  netProfit: number;
+  roiPercent: number;
+  // Years of cumulative rental cash flow alone (not counting eventual sale
+  // proceeds) needed to recoup totalCashInvested -- the simplest, most
+  // conservative break-even definition. Null when annual cash flow is <= 0,
+  // since cash flow alone would never recoup the investment.
+  breakevenYears: number | null;
+}
+
+export function toInvestmentScenarioInputs(a: PropertyAssumptions): InvestmentScenarioInputs {
+  return {
+    purchasePrice: a.homeValue,
+    renovationBudget: a.renovationBudget,
+    interestRatePercent: a.interestRatePercent,
+    loanTermYears: a.loanTermYears,
+    downPaymentPercent: a.downPaymentPercent,
+    monthlyRent: a.monthlyRent,
+    annualHoa: a.annualHoa,
+    annualInsurance: a.annualInsurance,
+    annualMaintenancePercent: a.annualMaintenancePercent,
+    annualPropertyTaxPercent: a.annualPropertyTaxPercent,
+    sellingCostPercent: a.sellingCostPercent,
+    holdingYears: a.holdingYears,
+    annualAppreciationPercent: a.annualAppreciationPercent,
+  };
+}
+
+/**
+ * Standard mortgage-amortization remaining-balance formula. Returns the
+ * loan's full original amount if no payments have been made yet, and 0
+ * once the term is fully paid off.
+ */
+export function calculateRemainingLoanBalance(
+  loanAmount: number,
+  annualRatePercent: number,
+  termYears: number,
+  yearsElapsed: number
+): number {
+  const monthlyRate = annualRatePercent / 100 / 12;
+  const totalPayments = termYears * 12;
+  const paymentsMade = Math.min(totalPayments, Math.max(0, yearsElapsed * 12));
+
+  if (monthlyRate === 0) {
+    return loanAmount * Math.max(0, 1 - paymentsMade / totalPayments);
+  }
+  const growth = Math.pow(1 + monthlyRate, totalPayments);
+  const growthElapsed = Math.pow(1 + monthlyRate, paymentsMade);
+  return Math.max(0, (loanAmount * (growth - growthElapsed)) / (growth - 1));
+}
+
+export function calculateInvestmentScenario(inputs: InvestmentScenarioInputs): InvestmentScenarioOutput {
+  const financing = calculateFinancing({
+    purchasePrice: inputs.purchasePrice,
+    interestRatePercent: inputs.interestRatePercent,
+    loanTermYears: inputs.loanTermYears,
+    downPaymentPercent: inputs.downPaymentPercent,
+    annualHoa: inputs.annualHoa,
+    annualInsurance: inputs.annualInsurance,
+    annualMaintenancePercent: inputs.annualMaintenancePercent,
+    annualPropertyTaxPercent: inputs.annualPropertyTaxPercent,
+    monthlyRentalEstimate: inputs.monthlyRent,
+  });
+
+  const downPayment = inputs.purchasePrice * (inputs.downPaymentPercent / 100);
+  const loanAmount = inputs.purchasePrice - downPayment;
+  // Renovation is modeled as additional cash paid at purchase, not financed
+  // into the mortgage -- see PropertyAssumptions.renovationBudget's own doc.
+  const totalCashInvested = downPayment + inputs.renovationBudget;
+
+  const monthlyCashFlow = financing.monthlyRentalYield;
+  const annualCashFlow = monthlyCashFlow * 12;
+  const cashOnCashReturnPercent = totalCashInvested > 0 ? (annualCashFlow / totalCashInvested) * 100 : 0;
+  const breakevenYears = annualCashFlow > 0 ? totalCashInvested / annualCashFlow : null;
+
+  const projectedValueAtExit = inputs.purchasePrice * Math.pow(1 + inputs.annualAppreciationPercent / 100, inputs.holdingYears);
+  const remainingLoanBalanceAtExit = calculateRemainingLoanBalance(
+    loanAmount, inputs.interestRatePercent, inputs.loanTermYears, inputs.holdingYears
+  );
+  const totalEquityAtExit = projectedValueAtExit - remainingLoanBalanceAtExit;
+  const sellingCostsAtExit = projectedValueAtExit * (inputs.sellingCostPercent / 100);
+  const netSaleProceedsAtExit = totalEquityAtExit - sellingCostsAtExit;
+
+  // Rent and costs are held constant across the holding period (same
+  // simplification core/roi_engine.py's calculate_sell_vs_rent and this
+  // file's own calculateSellVsRent/calculateRentVsBuy already make) --
+  // the Base/Optimistic/Pessimistic cases are what capture rent/cost
+  // uncertainty over time, not a year-by-year growth curve.
+  const cumulativeCashFlow = annualCashFlow * inputs.holdingYears;
+  const netProfit = netSaleProceedsAtExit + cumulativeCashFlow - totalCashInvested;
+  const roiPercent = totalCashInvested > 0 ? (netProfit / totalCashInvested) * 100 : 0;
+
+  return {
+    monthlyCashFlow,
+    annualCashFlow,
+    totalCashInvested,
+    cashOnCashReturnPercent,
+    projectedValueAtExit,
+    remainingLoanBalanceAtExit,
+    totalEquityAtExit,
+    netSaleProceedsAtExit,
+    netProfit,
+    roiPercent,
+    breakevenYears,
+  };
+}
+
+export type ScenarioCase = "pessimistic" | "base" | "optimistic";
+
+// Illustrative stress-test deltas applied on top of the user's own entered
+// assumptions -- not a calibrated forecast. Percentage-point deltas for
+// appreciation/rent (added directly); a percent-of-itself delta for costs
+// (maintenance + property tax), since those scale with the home's value
+// rather than being independent rates.
+export const OPTIMISTIC_APPRECIATION_DELTA_PP = 1.5;
+export const PESSIMISTIC_APPRECIATION_DELTA_PP = -1.5;
+export const OPTIMISTIC_RENT_DELTA_PCT = 5;
+export const PESSIMISTIC_RENT_DELTA_PCT = -5;
+export const OPTIMISTIC_COST_DELTA_PCT = -5;
+export const PESSIMISTIC_COST_DELTA_PCT = 5;
+
+function applyScenarioCase(inputs: InvestmentScenarioInputs, scenarioCase: ScenarioCase): InvestmentScenarioInputs {
+  if (scenarioCase === "base") return inputs;
+
+  const appreciationDeltaPp = scenarioCase === "optimistic" ? OPTIMISTIC_APPRECIATION_DELTA_PP : PESSIMISTIC_APPRECIATION_DELTA_PP;
+  const rentDeltaPct = scenarioCase === "optimistic" ? OPTIMISTIC_RENT_DELTA_PCT : PESSIMISTIC_RENT_DELTA_PCT;
+  const costDeltaPct = scenarioCase === "optimistic" ? OPTIMISTIC_COST_DELTA_PCT : PESSIMISTIC_COST_DELTA_PCT;
+
+  return {
+    ...inputs,
+    annualAppreciationPercent: inputs.annualAppreciationPercent + appreciationDeltaPp,
+    monthlyRent: inputs.monthlyRent * (1 + rentDeltaPct / 100),
+    annualMaintenancePercent: Math.max(0, inputs.annualMaintenancePercent * (1 + costDeltaPct / 100)),
+    annualPropertyTaxPercent: Math.max(0, inputs.annualPropertyTaxPercent * (1 + costDeltaPct / 100)),
+  };
+}
+
+export function calculateScenarioCases(
+  inputs: InvestmentScenarioInputs
+): Record<ScenarioCase, InvestmentScenarioOutput> {
+  return {
+    pessimistic: calculateInvestmentScenario(applyScenarioCase(inputs, "pessimistic")),
+    base: calculateInvestmentScenario(inputs),
+    optimistic: calculateInvestmentScenario(applyScenarioCase(inputs, "optimistic")),
   };
 }
