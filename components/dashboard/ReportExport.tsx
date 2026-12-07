@@ -46,9 +46,10 @@ export default function ReportExport({ onExport }: PanelProps) {
         {isConnected ? (
           <>
             <p className="text-sm mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-              Downloads a real PDF of your connected property&apos;s Decision Journal — every real evaluation you&apos;ve
-              run and its verdict at the time. If you haven&apos;t run a real evaluation yet, it still includes the
-              property details with an empty journal.
+              Downloads a full professional report for your connected property: executive summary, valuation,
+              comparable sales, investment metrics, scenario comparisons, confidence score, risk notes, data sources,
+              methodology, and your evaluation history. Any section without enough real data yet says so explicitly
+              instead of guessing.
             </p>
             <button
               onClick={handleDownloadRealReport}
