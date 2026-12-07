@@ -10,6 +10,7 @@ import InvestmentScenarioSimulator from "./InvestmentScenarioSimulator";
 import InvestmentMetrics from "./InvestmentMetrics";
 import MarketIntelligence from "./MarketIntelligence";
 import PortfolioManager from "./PortfolioManager";
+import AlertsManager from "./AlertsManager";
 import FinancialROIModeling from "./FinancialROIModeling";
 import ComparativeMarketAnalysis from "./ComparativeMarketAnalysis";
 import ScenarioBuilder from "./ScenarioBuilder";
@@ -29,6 +30,7 @@ export type TabKey =
   | "metrics"
   | "market_intelligence"
   | "portfolio"
+  | "alerts"
   | "financial"
   | "cma"
   | "scenario"
@@ -53,6 +55,7 @@ const TABS: { key: TabKey; label: string; maxOnly?: boolean; component: Componen
   { key: "metrics", label: "Investment Metrics", component: InvestmentMetrics },
   { key: "market_intelligence", label: "Market Intelligence", component: MarketIntelligence },
   { key: "portfolio", label: "Portfolio", component: PortfolioManager },
+  { key: "alerts", label: "Alerts", component: AlertsManager },
   { key: "financial", label: "Financial & ROI", component: FinancialROIModeling },
   { key: "cma", label: "Market Analysis", component: ComparativeMarketAnalysis },
   { key: "scenario", label: "What-If Builder", component: ScenarioBuilder },

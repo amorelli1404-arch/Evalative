@@ -465,6 +465,73 @@ export async function getDecisionJournalReportPdf(getToken: GetToken, propertyId
   return response.blob();
 }
 
+// Mirrors routes/alerts.py's AlertResponse (Task 8). Deliberately
+// pull-based -- is_triggered/current_value are computed live by the
+// backend on every GET /alerts call against already-synced data, not
+// pushed via email/notification. current_value is the percent change for
+// price_change/rent_change alerts, or the current mortgage rate for
+// mortgage_rate alerts.
+export const AlertSchema = z.object({
+  id: z.string(),
+  alert_type: z.enum(["price_change", "rent_change", "mortgage_rate"]),
+  property_id: z.string().nullable(),
+  direction: z.enum(["any", "at_or_below", "at_or_above"]),
+  threshold_pct: z.coerce.number().nullable(),
+  target_rate_pct: z.coerce.number().nullable(),
+  is_active: z.boolean(),
+  is_triggered: z.boolean(),
+  current_value: z.coerce.number().nullable(),
+});
+export type Alert = z.infer<typeof AlertSchema>;
+
+export function getAlerts(getToken: GetToken): Promise<Alert[]> {
+  return request(getToken, "/alerts", z.array(AlertSchema));
+}
+
+export function createPropertyAlert(
+  getToken: GetToken,
+  propertyId: string,
+  alertType: "price_change" | "rent_change",
+  thresholdPct: number,
+): Promise<Alert> {
+  return request(getToken, `/properties/${propertyId}/alerts`, AlertSchema, {
+    method: "POST",
+    body: JSON.stringify({ alert_type: alertType, threshold_pct: thresholdPct }),
+  });
+}
+
+export function createMortgageRateAlert(
+  getToken: GetToken,
+  targetRatePct: number,
+  direction: "at_or_below" | "at_or_above",
+): Promise<Alert> {
+  return request(getToken, "/alerts/mortgage-rate", AlertSchema, {
+    method: "POST",
+    body: JSON.stringify({ target_rate_pct: targetRatePct, direction }),
+  });
+}
+
+// 204 No Content -- deliberately not routed through request<T>() since
+// there is no JSON body to validate, same reasoning as
+// getDecisionJournalReportPdf above.
+export async function deleteAlert(getToken: GetToken, alertId: string): Promise<void> {
+  if (!API_BASE_URL) {
+    throw new Error("NEXT_PUBLIC_API_BASE_URL is not configured.");
+  }
+  const token = await getToken();
+  if (!token) {
+    throw new ApiError(401, "No active session -- sign in again.");
+  }
+  const response = await fetch(`${API_BASE_URL}/alerts/${alertId}`, {
+    method: "DELETE",
+    headers: { Authorization: `Bearer ${token}` },
+  });
+  if (!response.ok) {
+    const body = await response.text();
+    throw new ApiError(response.status, body || `Delete alert request failed with ${response.status}`);
+  }
+}
+
 export function updateMortgageInfo(
   getToken: GetToken,
   propertyId: string,

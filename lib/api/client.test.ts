@@ -10,7 +10,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import { InvestmentMetricsSchema, MarketIntelligenceSchema, PortfolioSummarySchema } from "./client";
+import { AlertSchema, InvestmentMetricsSchema, MarketIntelligenceSchema, PortfolioSummarySchema } from "./client";
 
 const VALID_PAYLOAD = {
   gross_rental_yield_pct: "8.00",
@@ -206,6 +206,69 @@ describe("PortfolioSummarySchema", () => {
     expect(result.success).toBe(true);
     if (result.success) {
       expect(result.data.properties[0].portfolio_group).toBeNull();
+    }
+  });
+});
+
+// Guards GET /alerts and POST /properties/{id}/alerts, POST
+// /alerts/mortgage-rate's shared AlertResponse shape (routes/alerts.py,
+// Task 8) -- current_value/threshold_pct/target_rate_pct/property_id are
+// each null for exactly one of the two alert shapes, which is the one
+// contract detail easy to get backwards on the frontend.
+describe("AlertSchema", () => {
+  it("parses a property-scoped price_change alert with a computed percent change", () => {
+    const result = AlertSchema.safeParse({
+      id: "alert-1",
+      alert_type: "price_change",
+      property_id: "prop-1",
+      direction: "any",
+      threshold_pct: "3.00",
+      target_rate_pct: null,
+      is_active: true,
+      is_triggered: true,
+      current_value: "4.20",
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.current_value).toBe(4.2);
+      expect(result.data.target_rate_pct).toBeNull();
+    }
+  });
+
+  it("parses a user-scoped mortgage_rate alert with a null property_id", () => {
+    const result = AlertSchema.safeParse({
+      id: "alert-2",
+      alert_type: "mortgage_rate",
+      property_id: null,
+      direction: "at_or_below",
+      threshold_pct: null,
+      target_rate_pct: "6.000",
+      is_active: true,
+      is_triggered: false,
+      current_value: "6.500",
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.property_id).toBeNull();
+      expect(result.data.target_rate_pct).toBe(6.0);
+    }
+  });
+
+  it("accepts a null current_value when no comparison data exists yet", () => {
+    const result = AlertSchema.safeParse({
+      id: "alert-3",
+      alert_type: "rent_change",
+      property_id: "prop-1",
+      direction: "any",
+      threshold_pct: "5.00",
+      target_rate_pct: null,
+      is_active: true,
+      is_triggered: false,
+      current_value: null,
+    });
+    expect(result.success).toBe(true);
+    if (result.success) {
+      expect(result.data.current_value).toBeNull();
     }
   });
 });

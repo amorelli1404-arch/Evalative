@@ -15,6 +15,7 @@ import { useAuth } from "@clerk/nextjs";
 import useSWR from "swr";
 import {
   ApiError,
+  type Alert,
   type DecisionJournalEntry,
   type InvestmentMetrics,
   type MarketIntelligence,
@@ -22,6 +23,10 @@ import {
   type PortfolioSummary,
   type Property,
   type PropertyMarketData,
+  createMortgageRateAlert,
+  createPropertyAlert,
+  deleteAlert,
+  getAlerts,
   getDecisionJournal,
   getInvestmentMetrics,
   getMarketIntelligence,
@@ -100,6 +105,28 @@ export function usePortfolio() {
   }
 
   return { portfolio: data, error, isLoading, refresh: mutate, setPortfolioGroup };
+}
+
+export function useAlerts() {
+  const { getToken } = useAuth();
+  const { data, error, isLoading, mutate } = useSWR<Alert[]>("alerts:list", () => getAlerts(getToken));
+
+  async function addPropertyAlert(propertyId: string, alertType: "price_change" | "rent_change", thresholdPct: number) {
+    await createPropertyAlert(getToken, propertyId, alertType, thresholdPct);
+    await mutate();
+  }
+
+  async function addMortgageRateAlert(targetRatePct: number, direction: "at_or_below" | "at_or_above") {
+    await createMortgageRateAlert(getToken, targetRatePct, direction);
+    await mutate();
+  }
+
+  async function removeAlert(alertId: string) {
+    await deleteAlert(getToken, alertId);
+    await mutate();
+  }
+
+  return { alerts: data, error, isLoading, refresh: mutate, addPropertyAlert, addMortgageRateAlert, removeAlert };
 }
 
 export function useDecisionJournal(propertyId: string | undefined) {
