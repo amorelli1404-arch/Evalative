@@ -151,7 +151,7 @@ function DashboardShell({ tier }: { tier: DashboardTier }) {
             style={{
               fontFamily: FONT_FAMILY.body,
               color: activeTab === tab.key ? COLORS.ink : COLORS.inkMuted,
-              borderBottom: activeTab === tab.key ? `2px solid ${COLORS.gold}` : "2px solid transparent",
+              borderBottom: activeTab === tab.key ? `2px solid ${COLORS.navy}` : "2px solid transparent",
               fontWeight: activeTab === tab.key ? 600 : 400,
             }}
           >

@@ -1,19 +1,35 @@
+// TASK 9 (Visual Redesign): retuned from the original ivory/gold editorial
+// palette to a "premium financial intelligence workspace" palette --
+// deep navy/charcoal accents on clean white surfaces, with verdict
+// sentiment colors read unambiguously as emerald/red/gold rather than the
+// previous muted olive/terracotta/amber. Scoped to the dashboard
+// (components/dashboard/*, the only consumer of these tokens) -- the
+// public marketing site (components/marketing/*) hardcodes its own,
+// deliberately distinct ivory-editorial brand palette and is untouched by
+// this retuning, since Tasks 1-8's "existing interface" was always the
+// dashboard, not the public site.
 export const COLORS = {
   paper: "#FFFFFF",
-  ink: "#1A1A1A",
-  inkMuted: "#5C5C5C",
-  hairline: "#E5E2DA",
+  ink: "#1B2635",
+  inkMuted: "#59667A",
+  hairline: "#DFE3E8",
+  // Saturated brand-accent navy for primary chrome moments (active nav,
+  // selection) -- distinct from `ink`'s neutral charcoal-navy text/border
+  // role, so the two serve clearly different jobs rather than being a
+  // single blurred "dark" token.
+  navy: "#1E3A6B",
+  navySoft: "#E5EBF5",
   gold: "#D4AF37",
   goldSoft: "#F7F0DD",
-  // Retained for verdict-sentiment coloring (favorable/caution/unfavorable) --
-  // the luxury redesign's neutral gold accent is for brand/CTA moments,
-  // not verdict semantics, so these three stay distinct from `gold`.
-  moss: "#3F6652",
-  mossSoft: "#E4EBE6",
+  // Verdict-sentiment coloring (favorable/caution/unfavorable), kept
+  // distinct from `gold`/`navy` (brand/CTA moments) and tuned to read
+  // unambiguously as emerald/gold/red per the Task 9 spec.
+  moss: "#1C6E4C",
+  mossSoft: "#E1F0E7",
   ochre: "#A87B2E",
   ochreSoft: "#F2E9DA",
-  clay: "#9C4A3C",
-  claySoft: "#F1E1DE",
+  clay: "#A5362B",
+  claySoft: "#F7E3E0",
   slate: "#55606B",
   slateSoft: "#E5E8EA",
 } as const;
