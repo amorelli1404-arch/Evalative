@@ -65,7 +65,7 @@ function CharacteristicsPanel({ property }: { property: Property }) {
     { label: "Bedrooms", value: property.bedrooms !== null ? String(property.bedrooms) : "—" },
     { label: "Bathrooms", value: property.bathrooms !== null ? String(property.bathrooms) : "—" },
     { label: "Year built", value: property.year_built !== null ? String(property.year_built) : "—" },
-    { label: "Living area", value: property.living_area_sqft !== null ? `${property.living_area_sqft.toLocaleString()} sqft` : "—" },
+    { label: "Living area", value: property.living_area_sqft !== null ? `${property.living_area_sqft.toLocaleString("en-US")} sqft` : "—" },
   ];
   return (
     <Panel>

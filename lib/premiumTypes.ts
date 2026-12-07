@@ -293,8 +293,8 @@ export function calculateRentVsBuy(inputs: CapitalDecisionInputs): CapitalDecisi
     confidenceScore,
     netAdvantage: Math.abs(netAdvantage),
     reasoning: netAdvantage > 0
-      ? `Buying saves an estimated $${Math.abs(netAdvantage).toLocaleString()} over ${inputs.holdingYears} years after accounting for appreciation and eventual selling costs.`
-      : `Renting saves an estimated $${Math.abs(netAdvantage).toLocaleString()} over ${inputs.holdingYears} years at these assumptions.`,
+      ? `Buying saves an estimated $${Math.abs(netAdvantage).toLocaleString("en-US")} over ${inputs.holdingYears} years after accounting for appreciation and eventual selling costs.`
+      : `Renting saves an estimated $${Math.abs(netAdvantage).toLocaleString("en-US")} over ${inputs.holdingYears} years at these assumptions.`,
   };
 }
 
@@ -323,8 +323,8 @@ export function calculateSellVsRent(inputs: CapitalDecisionInputs): CapitalDecis
     confidenceScore,
     netAdvantage: Math.abs(netAdvantage),
     reasoning: netAdvantage > 0
-      ? `Renting it out is projected to net $${Math.abs(netAdvantage).toLocaleString()} more than selling and reinvesting the proceeds over ${inputs.holdingYears} years.`
-      : `Selling and reinvesting the proceeds is projected to net $${Math.abs(netAdvantage).toLocaleString()} more than renting it out over ${inputs.holdingYears} years.`,
+      ? `Renting it out is projected to net $${Math.abs(netAdvantage).toLocaleString("en-US")} more than selling and reinvesting the proceeds over ${inputs.holdingYears} years.`
+      : `Selling and reinvesting the proceeds is projected to net $${Math.abs(netAdvantage).toLocaleString("en-US")} more than renting it out over ${inputs.holdingYears} years.`,
   };
 }
 

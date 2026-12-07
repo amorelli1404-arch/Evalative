@@ -64,7 +64,7 @@ export function computeMockEvaluation(
 
   const card: FormattedCard = {
     verdict_line: verdictLine,
-    number_line: `Est. $${valueAdded.toLocaleString()} value added vs. $${cost.toLocaleString()} cost (${roiPercent}% return)`,
+    number_line: `Est. $${valueAdded.toLocaleString("en-US")} value added vs. $${cost.toLocaleString("en-US")} cost (${roiPercent}% return)`,
     reason_text: reasonText,
     next_step: roiPercent >= 100 ? "Get 2-3 contractor quotes now to lock in current pricing." : "Revisit this evaluation after finishing higher-return projects first.",
     source_evaluation_calculation_version: "demo-1.0.0",
@@ -138,7 +138,7 @@ export function computeMockCapitalEvaluation(
 
   const card: FormattedCard = {
     verdict_line: copy.verdictLine,
-    number_line: `Est. $${result.netAdvantage.toLocaleString()} ${copy.numberSuffix} over ${SAMPLE_CAPITAL_INPUTS.holdingYears} years`,
+    number_line: `Est. $${result.netAdvantage.toLocaleString("en-US")} ${copy.numberSuffix} over ${SAMPLE_CAPITAL_INPUTS.holdingYears} years`,
     reason_text: result.reasoning,
     next_step: copy.nextStep,
     source_evaluation_calculation_version: "demo-1.0.0",

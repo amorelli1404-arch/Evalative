@@ -73,7 +73,7 @@ export default function ComparativeMarketAnalysis() {
                   </td>
                   <td className={cell} style={{ fontFamily: FONT_FAMILY.body }}>{comp.addressLabel}</td>
                   <td className={cell}>{formatCurrency(comp.salePrice)}</td>
-                  <td className={cell}>{comp.sqft.toLocaleString()}</td>
+                  <td className={cell}>{comp.sqft.toLocaleString("en-US")}</td>
                   <td className={cell}>${Math.round(comp.salePrice / comp.sqft)}</td>
                   <td className={cell} style={{ color: COLORS.inkMuted }}>{comp.daysOnMarket}d</td>
                   <td className={cell} style={{ color: COLORS.inkMuted }}>{comp.distanceMiles} mi</td>
@@ -91,7 +91,7 @@ export default function ComparativeMarketAnalysis() {
             </span>
             {estimatedValue !== null && (
               <p className="text-xs mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                Average price per sq ft of the included sales × your {assumptions.livingAreaSqft.toLocaleString()} sq ft.
+                Average price per sq ft of the included sales × your {assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft.
               </p>
             )}
           </Panel>
