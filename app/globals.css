@@ -45,3 +45,82 @@ a:focus-visible {
   outline: 2px solid #1B2635;
   outline-offset: 2px;
 }
+
+/* ---------------------------------------------------------------------
+ * Marketing motion system (components/marketing/* only)
+ *
+ * Shared easing/keyframes for the ivory/serif/gold public site: Ken Burns
+ * drift on PhotoCarousel's background photography, a scroll-reveal
+ * utility used by components/marketing/Reveal.tsx, and an underline-sweep
+ * link treatment. Everything here animates only `transform`, `opacity`,
+ * or `clip-path` (compositor-friendly) and is additionally gated in JS by
+ * each component checking `prefers-reduced-motion` directly -- this
+ * block's reduced-motion override above is a second line of defense, not
+ * the only one.
+ * --------------------------------------------------------------------- */
+:root {
+  --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+@keyframes kenburns-a {
+  0% { transform: scale(1.06) translate3d(0, 0, 0); }
+  100% { transform: scale(1.17) translate3d(-1.6%, -1.1%, 0); }
+}
+
+@keyframes kenburns-b {
+  0% { transform: scale(1.15) translate3d(1.4%, 1%, 0); }
+  100% { transform: scale(1.04) translate3d(0, -0.4%, 0); }
+}
+
+.reveal {
+  opacity: 0;
+  transform: translateY(28px);
+  transition: opacity 900ms var(--ease-editorial), transform 900ms var(--ease-editorial), clip-path 900ms var(--ease-editorial);
+}
+
+.reveal:not(.reveal--visible) {
+  will-change: opacity, transform;
+}
+
+.reveal--clip {
+  opacity: 1;
+  transform: none;
+  clip-path: inset(0 0 100% 0);
+}
+
+.reveal--fade {
+  transform: none;
+}
+
+.reveal--visible {
+  opacity: 1;
+  transform: translateY(0);
+  clip-path: inset(0 0 0% 0);
+}
+
+/* Underline-sweep hover treatment for inline text links -- the rule
+   grows from 0 to full width on hover/focus rather than just snapping
+   a color or a static border on, so it reads as a designed interaction. */
+.link-sweep {
+  position: relative;
+  text-decoration: none;
+}
+
+.link-sweep::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -2px;
+  width: 100%;
+  height: 1px;
+  background-color: currentColor;
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 450ms var(--ease-editorial);
+}
+
+.link-sweep:hover::after,
+.link-sweep:focus-visible::after {
+  transform: scaleX(1);
+  transform-origin: left;
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import Reveal from "./Reveal";
 
 interface Row {
   feature: string;
@@ -35,7 +36,7 @@ function CheckIcon() {
 export default function ComparisonMatrix() {
   return (
     <section className="w-full max-w-5xl mx-auto px-6 py-16 border-t" style={{ borderColor: COLORS.hairline }}>
-      <div className="text-center mb-10 max-w-2xl mx-auto">
+      <Reveal className="text-center mb-10 max-w-2xl mx-auto">
         <span
           className="text-xs uppercase tracking-wide block mb-2"
           style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted, letterSpacing: "0.1em" }}
@@ -45,9 +46,9 @@ export default function ComparisonMatrix() {
         <h2 style={{ fontFamily: FONT_FAMILY.display, fontSize: "28px", fontWeight: 600, color: COLORS.ink }}>
           Free real estate sites vs. Evalative
         </h2>
-      </div>
+      </Reveal>
 
-      <div className="overflow-x-auto -mx-6 px-6">
+      <Reveal delayMs={120} className="overflow-x-auto -mx-6 px-6">
         <table className="w-full min-w-[640px] border-collapse" style={{ borderSpacing: 0 }}>
           <caption className="sr-only">Feature comparison between free listing tools and Evalative</caption>
           <thead>
@@ -94,7 +95,7 @@ export default function ComparisonMatrix() {
             ))}
           </tbody>
         </table>
-      </div>
+      </Reveal>
     </section>
   );
 }

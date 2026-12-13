@@ -2,6 +2,7 @@
 
 import { useRef, useState, type KeyboardEvent } from "react";
 import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import Reveal from "./Reveal";
 import SampleReportModal from "./SampleReportModal";
 
 type ScenarioId = "buying" | "selling" | "renovating";
@@ -106,7 +107,7 @@ export default function InstantSampleReportPreview({ onGetStarted }: { onGetStar
 
   return (
     <section className="w-full max-w-4xl mx-auto px-6 py-16 border-t" style={{ borderColor: COLORS.hairline }}>
-      <div className="text-center mb-10 max-w-2xl mx-auto">
+      <Reveal className="text-center mb-10 max-w-2xl mx-auto">
         <span
           className="text-xs uppercase tracking-wide block mb-2"
           style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted, letterSpacing: "0.1em" }}
@@ -119,7 +120,7 @@ export default function InstantSampleReportPreview({ onGetStarted }: { onGetStar
         <p className="mt-3 text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           A real preview of the report format — no signup required to look.
         </p>
-      </div>
+      </Reveal>
 
       <div
         className="grid grid-cols-3 rounded-sm p-1 max-w-lg mx-auto mb-8"

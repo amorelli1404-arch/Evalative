@@ -2,6 +2,7 @@
 
 import { FONT_FAMILY } from "../../lib/design-tokens";
 import PhotoCarousel, { type CarouselSlide } from "./PhotoCarousel";
+import Reveal from "./Reveal";
 
 const SLIDES: CarouselSlide[] = [
   // Photo credit: Jakub Żerdzicki on Unsplash
@@ -14,30 +15,38 @@ export default function FoundingOffer({ onSeePricing }: { onSeePricing: () => vo
   return (
     <PhotoCarousel slides={SLIDES} minHeight="380px" overlayStrength="dark" slideDurationMs={7000}>
       <div className="max-w-xl mx-auto px-6 py-16 flex flex-col items-center text-center">
-        <span
-          className="text-xs uppercase tracking-wide px-3 py-1 rounded-sm mb-4"
-          style={{ backgroundColor: "rgba(245,244,239,0.15)", color: "#F5F4EF", fontFamily: FONT_FAMILY.mono }}
-        >
-          Founding member pricing
-        </span>
-        <h2
-          className="text-2xl sm:text-3xl leading-tight"
-          style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: "#F5F4EF" }}
-        >
-          We're opening this up before the public launch
-        </h2>
-        <p className="mt-4 text-base leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: "#E4E2D8" }}>
-          Join now as a founding member and your rate is locked in for as long as you stay subscribed —
-          even after prices go up for everyone else. This is the earliest and least expensive this
-          product will ever be.
-        </p>
-        <button
-          onClick={onSeePricing}
-          className="mt-7 px-7 py-3 rounded-sm text-sm font-medium"
-          style={{ backgroundColor: "#F5F4EF", color: "#1C1F1D", fontFamily: FONT_FAMILY.body }}
-        >
-          See founding member pricing
-        </button>
+        <Reveal>
+          <span
+            className="text-xs uppercase tracking-wide px-3 py-1 rounded-sm mb-4 inline-block"
+            style={{ backgroundColor: "rgba(245,244,239,0.15)", color: "#F5F4EF", fontFamily: FONT_FAMILY.mono }}
+          >
+            Founding member pricing
+          </span>
+        </Reveal>
+        <Reveal delayMs={120}>
+          <h2
+            className="text-2xl sm:text-3xl leading-tight"
+            style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: "#F5F4EF" }}
+          >
+            We're opening this up before the public launch
+          </h2>
+        </Reveal>
+        <Reveal delayMs={220}>
+          <p className="mt-4 text-base leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: "#E4E2D8" }}>
+            Join now as a founding member and your rate is locked in for as long as you stay subscribed —
+            even after prices go up for everyone else. This is the earliest and least expensive this
+            product will ever be.
+          </p>
+        </Reveal>
+        <Reveal delayMs={340}>
+          <button
+            onClick={onSeePricing}
+            className="mt-7 px-7 py-3 rounded-sm text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(0,0,0,0.3)] active:translate-y-0"
+            style={{ backgroundColor: "#F5F4EF", color: "#1C1F1D", fontFamily: FONT_FAMILY.body }}
+          >
+            See founding member pricing
+          </button>
+        </Reveal>
       </div>
     </PhotoCarousel>
   );

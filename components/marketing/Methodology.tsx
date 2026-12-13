@@ -1,6 +1,7 @@
 "use client";
 
 import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import Reveal from "./Reveal";
 
 interface DataSource {
   label: string;
@@ -53,7 +54,7 @@ const DATA_SOURCES: DataSource[] = [
 export default function Methodology() {
   return (
     <section className="w-full max-w-5xl mx-auto px-6 py-16">
-      <div className="text-center mb-12 max-w-2xl mx-auto">
+      <Reveal className="text-center mb-12 max-w-2xl mx-auto">
         <span
           className="text-xs uppercase tracking-wide block mb-2"
           style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted, letterSpacing: "0.1em" }}
@@ -67,12 +68,13 @@ export default function Methodology() {
           Every verdict is built from primary records, not a single scraped listing price. Here&apos;s what
           feeds it and how we score our own confidence in it.
         </p>
-      </div>
+      </Reveal>
 
       <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-10">
-        {DATA_SOURCES.map((source) => (
-          <div
+        {DATA_SOURCES.map((source, i) => (
+          <Reveal
             key={source.label}
+            delayMs={i * 90}
             className="flex flex-col items-center text-center gap-3 rounded-sm p-5 transition-transform duration-200 hover:-translate-y-0.5"
             style={{ backgroundColor: COLORS.mossSoft, border: `1px solid ${COLORS.hairline}` }}
           >
@@ -85,12 +87,12 @@ export default function Methodology() {
             <span className="text-xs leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink, fontWeight: 500 }}>
               {source.label}
             </span>
-          </div>
+          </Reveal>
         ))}
       </div>
 
       <div className="grid md:grid-cols-2 gap-6">
-        <div className="rounded-sm p-6" style={{ border: `1px solid ${COLORS.hairline}`, backgroundColor: "#FFFFFF" }}>
+        <Reveal className="rounded-sm p-6" style={{ border: `1px solid ${COLORS.hairline}`, backgroundColor: "#FFFFFF" }}>
           <div className="flex items-center gap-4 mb-4">
             <div className="relative w-16 h-16 shrink-0">
               <svg viewBox="0 0 36 36" className="w-16 h-16 -rotate-90">
@@ -128,9 +130,9 @@ export default function Methodology() {
             calculated from comparable-sale density nearby, how recently records were updated, and how much
             our scenario models agree with each other for that address.
           </p>
-        </div>
+        </Reveal>
 
-        <div className="rounded-sm p-6" style={{ border: `1px solid ${COLORS.hairline}`, backgroundColor: COLORS.ink }}>
+        <Reveal delayMs={140} className="rounded-sm p-6" style={{ border: `1px solid ${COLORS.hairline}`, backgroundColor: COLORS.ink }}>
           <span
             className="text-[11px] uppercase tracking-wide px-2 py-1 rounded-sm inline-block mb-4"
             style={{ backgroundColor: "rgba(245,244,239,0.12)", color: COLORS.goldSoft, fontFamily: FONT_FAMILY.mono }}
@@ -145,7 +147,7 @@ export default function Methodology() {
             an address. Our only revenue is your subscription, which is the only incentive we want
             shaping the verdict.
           </p>
-        </div>
+        </Reveal>
       </div>
     </section>
   );

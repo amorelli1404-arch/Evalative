@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import Reveal from "./Reveal";
 import SampleReportModal from "./SampleReportModal";
 
 interface SampleCard {
@@ -53,7 +54,7 @@ export default function SampleEvaluations({ onExploreAll }: { onExploreAll: () =
 
   return (
     <section className="w-full max-w-6xl mx-auto px-6 py-20">
-      <div className="flex items-end justify-between mb-10">
+      <Reveal className="flex items-end justify-between mb-10">
         <div>
           <span className="text-xs uppercase tracking-wide block mb-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.gold, letterSpacing: "0.1em" }}>
             Example verdicts
@@ -64,16 +65,16 @@ export default function SampleEvaluations({ onExploreAll }: { onExploreAll: () =
         </div>
         <button
           onClick={onExploreAll}
-          className="text-sm uppercase tracking-wide hidden sm:block"
-          style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink, letterSpacing: "0.05em", borderBottom: `1px solid ${COLORS.ink}` }}
+          className="link-sweep text-sm uppercase tracking-wide hidden sm:block"
+          style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink, letterSpacing: "0.05em" }}
         >
           Try it yourself →
         </button>
-      </div>
+      </Reveal>
 
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
-        {SAMPLES.map((card) => (
-          <div key={card.location} className="group cursor-default">
+        {SAMPLES.map((card, i) => (
+          <Reveal key={card.location} delayMs={i * 110} className="group cursor-default">
             <div className="relative w-full overflow-hidden rounded-sm mb-4" style={{ aspectRatio: "16 / 9" }}>
               <img
                 src={card.imageUrl}
@@ -110,7 +111,7 @@ export default function SampleEvaluations({ onExploreAll }: { onExploreAll: () =
                 {card.confidence} confidence
               </span>
             </div>
-          </div>
+          </Reveal>
         ))}
       </div>
 

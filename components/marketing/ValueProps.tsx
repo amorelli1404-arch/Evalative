@@ -1,6 +1,7 @@
 "use client";
 
 import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import Reveal from "./Reveal";
 
 const ITEMS = [
   {
@@ -21,15 +22,15 @@ export default function ValueProps() {
   return (
     <section className="w-full max-w-4xl mx-auto px-6 py-14 border-t" style={{ borderColor: COLORS.hairline }}>
       <div className="grid sm:grid-cols-3 gap-8">
-        {ITEMS.map((item) => (
-          <div key={item.title}>
+        {ITEMS.map((item, i) => (
+          <Reveal key={item.title} delayMs={i * 120}>
             <h3 className="text-base mb-2" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
               {item.title}
             </h3>
             <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
               {item.body}
             </p>
-          </div>
+          </Reveal>
         ))}
       </div>
     </section>

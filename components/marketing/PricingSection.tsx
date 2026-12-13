@@ -2,6 +2,7 @@
 
 import { PricingTable } from "@clerk/nextjs";
 import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import Reveal from "./Reveal";
 
 // Warm off-whites already used for the photo-overlay text and quiet table
 // rows elsewhere on the site -- reused here so the pricing band reads as
@@ -24,7 +25,7 @@ export default function PricingSection() {
       }}
     >
       <div className="w-full max-w-4xl mx-auto px-6 py-12">
-        <div className="flex flex-col items-center text-center mb-9">
+        <Reveal className="flex flex-col items-center text-center mb-9">
           <span
             className="text-[11px] uppercase block mb-3"
             style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ochre, letterSpacing: "0.14em" }}
@@ -38,7 +39,7 @@ export default function PricingSection() {
           <p className="text-[13px] mt-4 max-w-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
             Start free. Lock in founding member pricing for as long as you stay subscribed.
           </p>
-        </div>
+        </Reveal>
 
         <PricingTable
           newSubscriptionRedirectUrl="/dashboard"

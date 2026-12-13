@@ -70,7 +70,7 @@ export default function Header({ alwaysSolid = false }: { alwaysSolid?: boolean 
               key={link.href}
               href={link.href}
               aria-current={pathname === link.href ? "page" : undefined}
-              className="text-sm uppercase tracking-wide transition-colors"
+              className="link-sweep text-sm uppercase tracking-wide transition-colors"
               style={{ fontFamily: FONT_FAMILY.body, color: textColor, letterSpacing: "0.08em" }}
             >
               {link.label}
