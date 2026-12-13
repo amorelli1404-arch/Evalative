@@ -26,11 +26,31 @@ interface RevealProps {
 export default function Reveal({ children, delayMs = 0, variant = "rise", className = "", style, as = "div" }: RevealProps) {
   const { ref, isRevealed } = useScrollReveal<HTMLElement>();
   const Tag = as;
+  const transitionDelayStyle: CSSProperties = { transitionDelay: isRevealed ? `${delayMs}ms` : "0ms" };
+
+  // `variant="clip"`'s hidden resting state is `clip-path: inset(0 0 100% 0)`
+  // (app/globals.css .reveal--clip), which clips the box to zero visible
+  // area. Chromium's IntersectionObserver computes intersection against the
+  // post-clip-path visible region, so a target that is 100%-clipped by its
+  // own clip-path reports isIntersecting: false forever -- a structural
+  // deadlock if the observer watches that same clipped element. Observe an
+  // un-clipped outer wrapper instead, and apply the reveal--clip classes to
+  // an inner child that carries no observer ref of its own.
+  if (variant === "clip") {
+    const innerClasses = ["reveal", "reveal--clip", isRevealed ? "reveal--visible" : ""].filter(Boolean).join(" ");
+    return (
+      <Tag ref={ref as Ref<HTMLElement>} className={className} style={style}>
+        <div className={innerClasses} style={transitionDelayStyle}>
+          {children}
+        </div>
+      </Tag>
+    );
+  }
 
   const classes = ["reveal", `reveal--${variant}`, isRevealed ? "reveal--visible" : "", className].filter(Boolean).join(" ");
 
   return (
-    <Tag ref={ref as Ref<HTMLElement>} className={classes} style={{ ...style, transitionDelay: isRevealed ? `${delayMs}ms` : "0ms" }}>
+    <Tag ref={ref as Ref<HTMLElement>} className={classes} style={{ ...style, ...transitionDelayStyle }}>
       {children}
     </Tag>
   );

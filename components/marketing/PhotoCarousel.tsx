@@ -180,9 +180,12 @@ export default function PhotoCarousel({
         {slides.map((slide, i) => {
           if (mountedSlides.indexOf(i) === -1) return null;
           const isLead = priority && i === 0;
-          // React 18 only recognizes the lowercase attribute name; spreading it
-          // avoids the unknown-prop warning the camelCase form triggers.
-          const fetchPriorityAttr = priority ? { fetchpriority: isLead ? "high" : "low" } : {};
+          // React expects the camelCase prop name here -- spreading a lowercase
+          // `fetchpriority` key is what triggers the "Invalid DOM property"
+          // console warning, not what avoids it.
+          const fetchPriorityAttr: { fetchPriority?: "high" | "low" } = priority
+            ? { fetchPriority: isLead ? "high" : "low" }
+            : {};
           return (
             <div
               key={slide.url}
