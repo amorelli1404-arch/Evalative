@@ -1,0 +1,9 @@
+Archivo variable font (Archivo-Variable.woff2)
+
+Source: https://fonts.google.com/specimen/Archivo
+License: SIL Open Font License, Version 1.1
+License text: https://openfontlicense.org
+
+Self-hosted here (rather than fetched via next/font/google at build time)
+because Archivo's variable-font response intermittently crashes Next.js 14's
+Google Fonts build-time loader (upstream bug, fixed only in Next 16.4.3+).
