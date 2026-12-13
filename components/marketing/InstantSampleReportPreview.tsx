@@ -9,7 +9,7 @@ import { useScrollParallax } from "./useScrollParallax";
 
 const PARALLAX_AMPLITUDE_PX = 18;
 
-type ScenarioId = "buying" | "selling" | "renovating";
+type ScenarioId = "buying" | "selling" | "renovating" | "holiday_let";
 
 // Same licensed photos already used in Hero.tsx/about/page.tsx -- reused
 // here so switching scenarios crossfades to a photo that already reads as
@@ -21,6 +21,8 @@ const SCENARIO_PHOTOS: Record<ScenarioId, { url: string; alt: string }> = {
   selling: { url: "https://images.unsplash.com/photo-1613977257363-707ba9348227?auto=format&fit=crop&w=1600&q=80", alt: "A modern home with a swimming pool" },
   // Photo credit: Michael Brown (@vettexan) on Unsplash
   renovating: { url: "https://images.unsplash.com/photo-1757359056339-22968344cce6?auto=format&fit=crop&w=1600&q=80", alt: "A modern home at dusk" },
+  // Same photo as Destinations.tsx's "Austin, TX" tile -- reused rather than fetching a new one
+  holiday_let: { url: "https://images.unsplash.com/photo-1611005813863-6c1bc3d3908b?auto=format&fit=crop&w=1600&q=80", alt: "Downtown Austin, TX skyline" },
 };
 
 interface ScenarioReport {
@@ -81,6 +83,24 @@ const SCENARIOS: ScenarioReport[] = [
         "Your local market is appreciating faster than the national average.",
         "Material costs for this project type are trending down.",
         "Comparable recent remodels recouped 96%+ of project cost nearby.",
+      ],
+    },
+  },
+  {
+    id: "holiday_let",
+    tabLabel: "Holiday Let",
+    card: {
+      title: "Property evaluation",
+      subtitle: "Austin, TX — sample address",
+      verdictLabel: "Holiday Let Wins",
+      figureValue: "+$6,900",
+      figureCaption: "extra net income per year vs. long-term rent",
+      secondaryLine: "68% occupancy at an average nightly rate",
+      confidence: 81,
+      bullets: [
+        "Short-term rentals nearby average 68% occupancy at a strong nightly rate.",
+        "Cleaning, platform fees, and management run about 35% of gross income.",
+        "Check local short-term-rental permit rules before listing.",
       ],
     },
   },
