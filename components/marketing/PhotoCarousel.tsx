@@ -1,6 +1,8 @@
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
+import { useScrollParallax } from "./useScrollParallax";
 
 /**
  * components/marketing/PhotoCarousel.tsx
@@ -66,64 +68,6 @@ const KEN_BURNS_NAMES = ["kenburns-a", "kenburns-b"] as const;
 function buildSrcSet(url: string): string | undefined {
   if (!/[?&]w=\d+/.test(url)) return undefined;
   return SRCSET_WIDTHS.map((w) => `${url.replace(/([?&]w=)\d+/, `$1${w}`)} ${w}w`).join(", ");
-}
-
-function usePrefersReducedMotion(): boolean {
-  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
-
-  useEffect(() => {
-    const mediaQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
-    setPrefersReducedMotion(mediaQuery.matches);
-    const handler = (e: MediaQueryListEvent) => setPrefersReducedMotion(e.matches);
-    mediaQuery.addEventListener("change", handler);
-    return () => mediaQuery.removeEventListener("change", handler);
-  }, []);
-
-  return prefersReducedMotion;
-}
-
-/**
- * Shifts `layerRef`'s element opposite to how far its host section has
- * scrolled past the viewport center, via direct DOM mutation in a
- * rAF-batched scroll listener -- cheaper than driving the same transform
- * through React state on every scroll tick, and keeps the effect strictly
- * on the compositor thread (`transform` only).
- */
-function useScrollParallax(
-  sectionRef: React.RefObject<HTMLElement | null>,
-  layerRef: React.RefObject<HTMLDivElement | null>,
-  amplitude: number,
-  enabled: boolean,
-) {
-  useEffect(() => {
-    if (!enabled) return;
-    const section = sectionRef.current;
-    const layer = layerRef.current;
-    if (!section || !layer) return;
-
-    let frame = 0;
-    const update = () => {
-      frame = 0;
-      const rect = section.getBoundingClientRect();
-      const viewportHeight = window.innerHeight || document.documentElement.clientHeight;
-      const centerDelta = rect.top + rect.height / 2 - viewportHeight / 2;
-      const progress = Math.max(-1, Math.min(1, centerDelta / viewportHeight));
-      layer.style.transform = `translate3d(0, ${(progress * amplitude).toFixed(2)}px, 0)`;
-    };
-    const onScrollOrResize = () => {
-      if (frame) return;
-      frame = requestAnimationFrame(update);
-    };
-
-    update();
-    window.addEventListener("scroll", onScrollOrResize, { passive: true });
-    window.addEventListener("resize", onScrollOrResize);
-    return () => {
-      window.removeEventListener("scroll", onScrollOrResize);
-      window.removeEventListener("resize", onScrollOrResize);
-      if (frame) cancelAnimationFrame(frame);
-    };
-  }, [sectionRef, layerRef, amplitude, enabled]);
 }
 
 export default function PhotoCarousel({

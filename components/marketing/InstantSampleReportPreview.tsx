@@ -4,6 +4,10 @@ import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
 import Reveal from "./Reveal";
 import SampleReportModal from "./SampleReportModal";
+import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
+import { useScrollParallax } from "./useScrollParallax";
+
+const PARALLAX_AMPLITUDE_PX = 18;
 
 type ScenarioId = "buying" | "selling" | "renovating";
 
@@ -149,6 +153,11 @@ export default function InstantSampleReportPreview({ onGetStarted }: { onGetStar
   const [transitioning, setTransitioning] = useState(false);
   const [pdfModalOpen, setPdfModalOpen] = useState(false);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const sectionRef = useRef<HTMLElement | null>(null);
+  const photoLayerRef = useRef<HTMLDivElement | null>(null);
+  const prefersReducedMotion = usePrefersReducedMotion();
+
+  useScrollParallax(sectionRef, photoLayerRef, PARALLAX_AMPLITUDE_PX, !prefersReducedMotion);
 
   const active = SCENARIOS.find((s) => s.id === activeId)!;
 
@@ -175,7 +184,7 @@ export default function InstantSampleReportPreview({ onGetStarted }: { onGetStar
   };
 
   return (
-    <section className="w-full max-w-4xl mx-auto px-6 py-16 border-t" style={{ borderColor: COLORS.hairline }}>
+    <section ref={sectionRef} className="w-full max-w-4xl mx-auto px-6 py-16 border-t" style={{ borderColor: COLORS.hairline }}>
       <Reveal className="text-center mb-10 max-w-2xl mx-auto">
         <span
           className="text-xs uppercase tracking-wide block mb-2"
@@ -192,7 +201,11 @@ export default function InstantSampleReportPreview({ onGetStarted }: { onGetStar
       </Reveal>
 
       <div className="relative rounded-sm overflow-hidden px-4 pt-6 pb-8 sm:px-8 sm:pt-8 sm:pb-10">
-        <div className="absolute inset-0">
+        <div
+          ref={photoLayerRef}
+          className="absolute left-0 right-0"
+          style={{ top: -PARALLAX_AMPLITUDE_PX, bottom: -PARALLAX_AMPLITUDE_PX }}
+        >
           {SCENARIOS.map((s) => (
             <img
               key={s.id}
