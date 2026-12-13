@@ -622,3 +622,95 @@ export function calculateScenarioCases(
     optimistic: calculateInvestmentScenario(applyScenarioCase(inputs, "optimistic")),
   };
 }
+
+// ---------------------------------------------------------------------------
+// Investment verdict (Dashboard overview headline)
+// ---------------------------------------------------------------------------
+
+/**
+ * A single, top-level buy/avoid read on the property, synthesized from data
+ * every dashboard tab already fetches or computes -- never its own separate
+ * valuation. Deliberately price-delta-first rather than a multi-factor
+ * weighted score: a weighted blend of price, yield and confidence has no
+ * single correct set of weights and is hard to explain in one sentence,
+ * while "the estimated value is X% below/above the asking price" is exactly
+ * the "transparent evaluation criteria" a verdict like this needs. Rental
+ * yield is intentionally left out of the score itself -- the calling
+ * component shows it alongside as a separate caveat line instead of folding
+ * it into one opaque number.
+ */
+export type InvestmentVerdict = "strong_buy" | "buy" | "fair_value" | "overpriced" | "avoid";
+
+export const INVESTMENT_VERDICT_LABEL: Record<InvestmentVerdict, string> = {
+  strong_buy: "Strong Buy",
+  buy: "Buy",
+  fair_value: "Fair Value",
+  overpriced: "Overpriced",
+  avoid: "Avoid",
+};
+
+export interface InvestmentVerdictResult {
+  verdict: InvestmentVerdict;
+  /** (estimatedValue - askingPrice) / askingPrice * 100 -- positive means underpriced. */
+  deltaPercent: number;
+  /** True when low confidence capped what would otherwise have been a Strong Buy or Avoid. */
+  confidenceGated: boolean;
+  explanation: string;
+}
+
+const VERDICT_STRONG_THRESHOLD_PERCENT = 10;
+const VERDICT_MODERATE_THRESHOLD_PERCENT = 3;
+// Below this, the estimate is either a thin comps-only fallback or a
+// low-confidence AVM -- too uncertain to show a confident Strong Buy/Avoid.
+const VERDICT_LOW_CONFIDENCE_CUTOFF = 0.5;
+
+/**
+ * @param askingPrice What the property costs (PropertyAssumptions.homeValue).
+ * @param estimatedValue Best available market-value estimate: the real AVM
+ *   value when a property is connected and synced, else a comps-based
+ *   estimate (recalculateEstimateFromComps), else null if neither exists.
+ * @param confidence 0-1. Real AVM confidence when available; otherwise the
+ *   caller should pass a conservative derived value (e.g. based on comp
+ *   count) rather than a fabricated high number.
+ */
+export function calculateInvestmentVerdict(
+  askingPrice: number,
+  estimatedValue: number | null,
+  confidence: number | null
+): InvestmentVerdictResult {
+  if (estimatedValue === null || askingPrice <= 0) {
+    return {
+      verdict: "fair_value",
+      deltaPercent: 0,
+      confidenceGated: true,
+      explanation: "Not enough data yet to compare the asking price against an estimated value.",
+    };
+  }
+
+  const deltaPercent = Math.round(((estimatedValue - askingPrice) / askingPrice) * 1000) / 10;
+
+  let verdict: InvestmentVerdict;
+  if (deltaPercent >= VERDICT_STRONG_THRESHOLD_PERCENT) verdict = "strong_buy";
+  else if (deltaPercent >= VERDICT_MODERATE_THRESHOLD_PERCENT) verdict = "buy";
+  else if (deltaPercent > -VERDICT_MODERATE_THRESHOLD_PERCENT) verdict = "fair_value";
+  else if (deltaPercent > -VERDICT_STRONG_THRESHOLD_PERCENT) verdict = "overpriced";
+  else verdict = "avoid";
+
+  const isLowConfidence = confidence === null || confidence < VERDICT_LOW_CONFIDENCE_CUTOFF;
+  let confidenceGated = false;
+  if (isLowConfidence && verdict === "strong_buy") {
+    verdict = "buy";
+    confidenceGated = true;
+  } else if (isLowConfidence && verdict === "avoid") {
+    verdict = "overpriced";
+    confidenceGated = true;
+  }
+
+  const direction = deltaPercent >= 0 ? "below" : "above";
+  const magnitude = Math.abs(deltaPercent);
+  const explanation = `Estimated value is ${magnitude}% ${direction} the asking price${
+    confidenceGated ? ", capped by limited valuation confidence" : ""
+  }.`;
+
+  return { verdict, deltaPercent, confidenceGated, explanation };
+}
