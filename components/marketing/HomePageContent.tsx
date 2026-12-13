@@ -4,6 +4,7 @@ import { useRef, useState } from "react";
 import Header from "./Header";
 import Hero from "./Hero";
 import InstantSampleReportPreview from "./InstantSampleReportPreview";
+import LiveTourTeaser from "./LiveTourTeaser";
 import Methodology from "./Methodology";
 import SampleEvaluations from "./SampleEvaluations";
 import Destinations from "./Destinations";
@@ -39,6 +40,7 @@ export default function HomePageContent() {
         }}
       />
       <InstantSampleReportPreview onGetStarted={scrollToDemo} />
+      <LiveTourTeaser />
       <Methodology />
       <SampleEvaluations onExploreAll={scrollToDemo} />
       <Destinations />

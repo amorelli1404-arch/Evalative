@@ -147,3 +147,25 @@ a:focus-visible {
   padding: 4px 14px;
   transform: rotate(-2deg);
 }
+
+/* ---------------------------------------------------------------------
+ * Reference-design replication utilities (components/marketing/* only).
+ * Measured from evalative.lovable.app's computed styles: a gold accent
+ * line under key verdict figures, and a progressive scroll-reveal text
+ * treatment for long paragraphs (dim -> full ink as each line scrolls
+ * into the lower half of the viewport).
+ * --------------------------------------------------------------------- */
+.key-underline {
+  position: relative;
+}
+
+.key-underline::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: -0.2em;
+  width: 2.2em;
+  height: 3px;
+  background-color: #E4C77A;
+}
+

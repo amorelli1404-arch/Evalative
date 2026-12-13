@@ -6,7 +6,7 @@ import { COLORS, FONT_FAMILY } from "../../../lib/design-tokens";
 export default function SignInPage() {
   return (
     <main style={{ backgroundColor: COLORS.paper, minHeight: "100vh" }} className="flex flex-col items-center">
-      <Header alwaysSolid />
+      <Header />
 
       <section
         className="w-full max-w-md px-6 flex flex-col items-center"

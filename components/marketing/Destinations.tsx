@@ -1,6 +1,6 @@
 "use client";
 
-import { FONT_FAMILY } from "../../lib/design-tokens";
+import { MARKETING_COLORS, MARKETING_FONT } from "./tokens";
 import Reveal from "./Reveal";
 
 interface Destination {
@@ -29,37 +29,36 @@ const DESTINATIONS: Destination[] = [
 
 export default function Destinations() {
   return (
-    <section className="w-full max-w-6xl mx-auto px-6 py-20">
-      <Reveal className="mb-10 text-center">
-        <span className="text-xs uppercase tracking-wide block mb-2" style={{ fontFamily: FONT_FAMILY.body, color: "#D4AF37", letterSpacing: "0.1em" }}>
-          Coverage
-        </span>
-        <h2 style={{ fontFamily: FONT_FAMILY.display, fontSize: "32px", fontWeight: 600, color: "#1A1A1A" }}>
-          Markets we evaluate in
-        </h2>
-      </Reveal>
+    <section className="w-full" style={{ backgroundColor: MARKETING_COLORS.ivory }}>
+      <div className="max-w-6xl mx-auto px-6 md:px-10 py-20">
+        <Reveal className="mb-10">
+          <h2 style={{ fontFamily: MARKETING_FONT.sans, fontSize: "32px", fontWeight: 800, color: MARKETING_COLORS.ink }}>
+            Markets we evaluate in
+          </h2>
+        </Reveal>
 
-      <div className="grid sm:grid-cols-3 gap-6">
-        {DESTINATIONS.map((d, i) => (
-          <Reveal key={d.label} delayMs={i * 110} className="group relative overflow-hidden rounded-sm" style={{ aspectRatio: "3 / 4" }}>
-            <img
-              src={d.imageUrl}
-              alt={d.imageAlt}
-              loading="lazy"
-              decoding="async"
-              className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
-            />
-            <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,0.75) 100%)" }} />
-            <div className="absolute inset-0 flex items-end justify-center pb-6">
-              <span
-                className="text-xl font-semibold"
-                style={{ fontFamily: FONT_FAMILY.body, color: "#FFFFFF", letterSpacing: "0.03em" }}
-              >
-                {d.label}
-              </span>
-            </div>
-          </Reveal>
-        ))}
+        <div className="grid sm:grid-cols-3 gap-6">
+          {DESTINATIONS.map((d, i) => (
+            <Reveal key={d.label} delayMs={i * 110} className="group relative overflow-hidden" style={{ aspectRatio: "3 / 4", borderRadius: 2 }}>
+              <img
+                src={d.imageUrl}
+                alt={d.imageAlt}
+                loading="lazy"
+                decoding="async"
+                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
+              />
+              <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,0.75) 100%)" }} />
+              <div className="absolute inset-0 flex items-end justify-center pb-6">
+                <span
+                  className="text-xl font-semibold"
+                  style={{ fontFamily: MARKETING_FONT.sans, color: "#FFFFFF" }}
+                >
+                  {d.label}
+                </span>
+              </div>
+            </Reveal>
+          ))}
+        </div>
       </div>
     </section>
   );

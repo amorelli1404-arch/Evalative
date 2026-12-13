@@ -1,6 +1,6 @@
 "use client";
 
-import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import { MARKETING_COLORS, MARKETING_FONT } from "./tokens";
 import PhotoCarousel, { type CarouselSlide } from "./PhotoCarousel";
 import Reveal from "./Reveal";
 import { useScrollReveal } from "./useScrollReveal";
@@ -39,13 +39,13 @@ export default function NearbyMatchFeature({ onSeePricing }: { onSeePricing: () 
   const { ref: listRef, isRevealed: listRevealed } = useScrollReveal<HTMLUListElement>();
 
   return (
-    <section className="w-full max-w-5xl mx-auto px-6 py-14 border-t" style={{ borderColor: COLORS.hairline }}>
-      <div className="grid md:grid-cols-2 gap-10 items-center">
+    <section className="w-full" style={{ backgroundColor: MARKETING_COLORS.ivory }}>
+      <div className="max-w-5xl mx-auto px-6 md:px-10 py-16 grid md:grid-cols-2 gap-10 items-center">
         <div>
           <Reveal>
             <span
-              className="text-xs uppercase tracking-wide px-2 py-1 rounded-sm inline-block mb-4"
-              style={{ backgroundColor: COLORS.mossSoft, color: COLORS.moss, fontFamily: FONT_FAMILY.mono }}
+              className="text-xs font-semibold inline-block mb-4 px-2 py-1"
+              style={{ backgroundColor: MARKETING_COLORS.indigoSoft, color: MARKETING_COLORS.indigo, fontFamily: MARKETING_FONT.sans, borderRadius: 2 }}
             >
               Max exclusive
             </span>
@@ -53,15 +53,15 @@ export default function NearbyMatchFeature({ onSeePricing }: { onSeePricing: () 
           <Reveal delayMs={100}>
             <h2
               className="text-2xl sm:text-3xl leading-tight mb-4"
-              style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}
+              style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 800, color: MARKETING_COLORS.ink }}
             >
-              Nearby Match
+              Nearby match, in Max
             </h2>
           </Reveal>
           <Reveal delayMs={180}>
-            <p className="text-base leading-relaxed mb-6" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+            <p className="text-base leading-relaxed mb-6" style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.inkMuted }}>
               See what else is out there. Nearby Match surfaces homes and apartments close to you that fit
-              what you're actually looking for — so a sell, rent, or buy decision is never made in a vacuum.
+              what you&apos;re actually looking for — so a sell, rent, or buy decision is never made in a vacuum.
             </p>
           </Reveal>
           <ul ref={listRef} className="flex flex-col gap-3 mb-6">
@@ -70,12 +70,12 @@ export default function NearbyMatchFeature({ onSeePricing }: { onSeePricing: () 
                 key={feature}
                 className={`reveal reveal--rise flex items-start gap-2 text-sm${listRevealed ? " reveal--visible" : ""}`}
                 style={{
-                  fontFamily: FONT_FAMILY.body,
-                  color: COLORS.ink,
+                  fontFamily: MARKETING_FONT.sans,
+                  color: MARKETING_COLORS.ink,
                   transitionDelay: listRevealed ? `${260 + i * 90}ms` : "0ms",
                 }}
               >
-                <span style={{ color: COLORS.moss }}>+</span>
+                <span style={{ color: MARKETING_COLORS.indigo }}>+</span>
                 {feature}
               </li>
             ))}
@@ -83,19 +83,16 @@ export default function NearbyMatchFeature({ onSeePricing }: { onSeePricing: () 
           <Reveal delayMs={560}>
             <button
               onClick={onSeePricing}
-              className="px-6 py-3 rounded-sm text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_24px_rgba(27,38,53,0.3)] active:translate-y-0"
-              style={{ backgroundColor: COLORS.ink, color: COLORS.paper, fontFamily: FONT_FAMILY.body }}
+              className="px-6 py-3 text-sm font-semibold transition-colors duration-150"
+              style={{ backgroundColor: MARKETING_COLORS.navy, color: MARKETING_COLORS.cardIvory, fontFamily: MARKETING_FONT.sans, borderRadius: 2 }}
             >
-              Unlock with Max
+              Founding member pricing
             </button>
           </Reveal>
         </div>
 
         <Reveal delayMs={160} className="group">
-          <div
-            className="rounded-sm overflow-hidden transition-transform duration-500 ease-out group-hover:scale-[1.015]"
-            style={{ border: `1px solid ${COLORS.hairline}`, boxShadow: "0 18px 40px rgba(27,38,53,0.08)" }}
-          >
+          <div className="overflow-hidden" style={{ borderRadius: 2 }}>
             <PhotoCarousel
               slides={SLIDES}
               minHeight="360px"

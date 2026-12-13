@@ -18,7 +18,7 @@ import { COLORS } from "../../lib/design-tokens";
 export default function DashboardPage() {
   return (
     <main style={{ backgroundColor: COLORS.paper, minHeight: "100vh" }} className="flex flex-col items-center">
-      <Header alwaysSolid />
+      <Header />
       <div style={{ height: "80px" }} />
       <Protect
         condition={(has) => has({ plan: "max" })}

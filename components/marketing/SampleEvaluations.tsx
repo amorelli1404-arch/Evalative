@@ -1,51 +1,53 @@
 "use client";
 
 import { useState } from "react";
-import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import { MARKETING_COLORS, MARKETING_FONT } from "./tokens";
 import Reveal from "./Reveal";
 import SampleReportModal from "./SampleReportModal";
+import VerdictCard, { type VerdictCardData } from "./VerdictCard";
 
 interface SampleCard {
   imageUrl: string;
   imageAlt: string;
-  verdictLine: string;
-  numberLine: string;
-  scenarioType: string;
-  location: string;
-  confidence: string;
-  dataFreshness: string;
+  card: VerdictCardData;
 }
 
 const SAMPLES: SampleCard[] = [
   {
     imageUrl: "https://images.unsplash.com/photo-1757359056339-22968344cce6?auto=format&fit=crop&w=800&q=80",
     imageAlt: "A modern home at dusk",
-    verdictLine: "Worth it now",
-    numberLine: "+$18,400 value",
-    scenarioType: "Kitchen renovation",
-    location: "Springfield, OH",
-    confidence: "84%",
-    dataFreshness: "Updated 3d ago",
+    card: {
+      title: "Kitchen renovation",
+      subtitle: "Springfield, OH",
+      verdictLabel: "Worth It Now",
+      figureValue: "+$18,400",
+      figureCaption: "value added by the project",
+      confidence: 84,
+    },
   },
   {
     imageUrl: "https://images.unsplash.com/photo-1613977257363-707ba9348227?auto=format&fit=crop&w=800&q=80",
     imageAlt: "A modern home with a swimming pool",
-    verdictLine: "Rent it out",
-    numberLine: "+$41,200 vs. selling",
-    scenarioType: "Sell vs. rent",
-    location: "Austin, TX",
-    confidence: "79%",
-    dataFreshness: "Updated 1w ago",
+    card: {
+      title: "Holiday let vs. long-term rent",
+      subtitle: "Austin, TX",
+      verdictLabel: "Rent It Out",
+      figureValue: "+$41,200",
+      figureCaption: "vs. selling now",
+      confidence: 79,
+    },
   },
   {
     imageUrl: "https://images.unsplash.com/photo-1558036117-15d82a90b9b1?auto=format&fit=crop&w=800&q=80",
     imageAlt: "A family home at golden hour",
-    verdictLine: "Buying favored",
-    numberLine: "$212/mo cheaper",
-    scenarioType: "Rent vs. buy",
-    location: "Denver, CO",
-    confidence: "88%",
-    dataFreshness: "Updated 2d ago",
+    card: {
+      title: "Buy vs. rent",
+      subtitle: "Denver, CO",
+      verdictLabel: "Buying Favored",
+      figureValue: "$212/mo",
+      figureCaption: "cheaper than renting",
+      confidence: 88,
+    },
   },
 ];
 
@@ -53,79 +55,54 @@ export default function SampleEvaluations({ onExploreAll }: { onExploreAll: () =
   const [sampleReportOpen, setSampleReportOpen] = useState(false);
 
   return (
-    <section className="w-full max-w-6xl mx-auto px-6 py-20">
-      <Reveal className="flex items-end justify-between mb-10">
-        <div>
-          <span className="text-xs uppercase tracking-wide block mb-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.gold, letterSpacing: "0.1em" }}>
+    <section className="w-full" style={{ backgroundColor: MARKETING_COLORS.navy }}>
+      <div className="max-w-6xl mx-auto px-6 md:px-10 py-20">
+        <Reveal className="flex items-end justify-between mb-12 flex-wrap gap-4">
+          <h2 style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 800, fontSize: "32px", color: "#FFFFFF" }}>
             Example verdicts
-          </span>
-          <h2 style={{ fontFamily: FONT_FAMILY.display, fontSize: "32px", fontWeight: 600, color: COLORS.ink }}>
-            See what a real evaluation looks like
           </h2>
+          <button
+            onClick={onExploreAll}
+            className="text-sm underline underline-offset-2"
+            style={{ fontFamily: MARKETING_FONT.sans, color: "rgba(255,255,255,0.75)" }}
+          >
+            Try it yourself →
+          </button>
+        </Reveal>
+
+        <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
+          {SAMPLES.map((sample, i) => (
+            <Reveal key={sample.card.subtitle} delayMs={i * 110}>
+              <div className="relative">
+                <div className="relative w-full overflow-hidden" style={{ aspectRatio: "4 / 3", borderRadius: 2 }}>
+                  <img
+                    src={sample.imageUrl}
+                    alt={sample.imageAlt}
+                    loading="lazy"
+                    decoding="async"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="relative -mt-14 px-4">
+                  <VerdictCard data={sample.card} compact />
+                </div>
+              </div>
+            </Reveal>
+          ))}
         </div>
-        <button
-          onClick={onExploreAll}
-          className="link-sweep text-sm uppercase tracking-wide hidden sm:block"
-          style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink, letterSpacing: "0.05em" }}
-        >
-          Try it yourself →
-        </button>
-      </Reveal>
 
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-8">
-        {SAMPLES.map((card, i) => (
-          <Reveal key={card.location} delayMs={i * 110} className="group cursor-default">
-            <div className="relative w-full overflow-hidden rounded-sm mb-4" style={{ aspectRatio: "16 / 9" }}>
-              <img
-                src={card.imageUrl}
-                alt={card.imageAlt}
-                loading="lazy"
-                decoding="async"
-                className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
-              />
-              <span
-                className="absolute bottom-3 left-3 text-[10px] uppercase tracking-wide px-2 py-1 rounded-sm"
-                style={{ backgroundColor: "rgba(26,26,26,0.75)", color: "#FFFFFF", fontFamily: FONT_FAMILY.body, letterSpacing: "0.06em" }}
-              >
-                Example
-              </span>
-            </div>
+        <div className="flex justify-center mt-12">
+          <button
+            onClick={() => setSampleReportOpen(true)}
+            className="px-6 py-3 text-sm font-semibold transition-colors duration-150"
+            style={{ fontFamily: MARKETING_FONT.sans, color: "#FFFFFF", border: "1px solid rgba(255,255,255,0.3)", borderRadius: 2 }}
+          >
+            View full sample report
+          </button>
+        </div>
 
-            <div style={{ fontFamily: FONT_FAMILY.mono, fontSize: "22px", fontWeight: 600, color: COLORS.ink }}>
-              {card.numberLine}
-            </div>
-            <div className="text-sm mb-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-              {card.verdictLine} · {card.scenarioType}
-            </div>
-            <div className="text-sm mb-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-              {card.location}
-            </div>
-
-            <div className="flex items-center gap-4 pt-3" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-              <span className="flex items-center gap-1 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
-                {card.dataFreshness}
-              </span>
-              <span className="flex items-center gap-1 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4.5L6 21l1.5-7.5L2 9h7z" /></svg>
-                {card.confidence} confidence
-              </span>
-            </div>
-          </Reveal>
-        ))}
+        <SampleReportModal open={sampleReportOpen} onClose={() => setSampleReportOpen(false)} />
       </div>
-
-      <div className="flex justify-center mt-10">
-        <button
-          onClick={() => setSampleReportOpen(true)}
-          className="px-6 py-3 rounded-sm text-sm font-medium border transition-colors duration-150 hover:bg-black/5"
-          style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink, borderColor: COLORS.hairline }}
-        >
-          View Full Sample Report
-        </button>
-      </div>
-
-      <SampleReportModal open={sampleReportOpen} onClose={() => setSampleReportOpen(false)} />
     </section>
   );
 }

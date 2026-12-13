@@ -9,7 +9,7 @@ import { COLORS } from "../../lib/design-tokens";
 export default function DemoDashboardProPage() {
   return (
     <main style={{ backgroundColor: COLORS.paper, minHeight: "100vh" }} className="flex flex-col items-center">
-      <Header alwaysSolid />
+      <Header />
       <div style={{ height: "80px" }} />
       <PlanGate condition={(has) => has({ plan: "pro" }) || has({ plan: "max" })} planLabel="Pro">
         <PremiumDashboard tier="pro" />

@@ -84,7 +84,7 @@ const SECTIONS: Section[] = [
 export default function TermsPage() {
   return (
     <main style={{ backgroundColor: COLORS.paper, minHeight: "100vh" }} className="flex flex-col items-center">
-      <Header alwaysSolid />
+      <Header />
 
       <div className="w-full" style={{ backgroundColor: COLORS.ink, paddingTop: "88px" }}>
         <div className="max-w-2xl mx-auto px-6 py-16 text-center">
