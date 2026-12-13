@@ -5,6 +5,7 @@ import Header from "../../components/marketing/Header";
 import Footer from "../../components/marketing/Footer";
 import PhotoCarousel, { type CarouselSlide } from "../../components/marketing/PhotoCarousel";
 import Reveal from "../../components/marketing/Reveal";
+import WordReveal from "../../components/marketing/WordReveal";
 import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
 
 const SLIDES: CarouselSlide[] = [
@@ -54,11 +55,14 @@ export default function AboutPage() {
               About Evalative
             </span>
           </Reveal>
-          <Reveal variant="clip" delayMs={100}>
-            <h1 className="text-3xl sm:text-4xl leading-tight mb-4" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: "#F5F4EF" }}>
-              A straight answer on your biggest property decisions
-            </h1>
-          </Reveal>
+          <WordReveal
+            as="h1"
+            text="A straight answer on your biggest property decisions"
+            className="text-3xl sm:text-4xl leading-tight mb-4"
+            style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: "#F5F4EF" }}
+            baseDelayMs={100}
+            staggerMs={55}
+          />
           <Reveal delayMs={220}>
             <p className="text-base sm:text-lg" style={{ fontFamily: FONT_FAMILY.body, color: "#E4E2D8" }}>
               We run the numbers. We don&apos;t make money from what you decide.

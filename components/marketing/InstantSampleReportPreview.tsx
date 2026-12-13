@@ -1,11 +1,80 @@
 "use client";
 
-import { useRef, useState, type KeyboardEvent } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent } from "react";
 import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
 import Reveal from "./Reveal";
 import SampleReportModal from "./SampleReportModal";
 
 type ScenarioId = "buying" | "selling" | "renovating";
+
+// Same licensed photos already used in Hero.tsx/about/page.tsx -- reused
+// here so switching scenarios crossfades to a photo that already reads as
+// "this scenario" elsewhere on the site, instead of fetching new ones.
+const SCENARIO_PHOTOS: Record<ScenarioId, { url: string; alt: string }> = {
+  // Photo credit: Bailey Anselme (@pbanselme) on Unsplash
+  buying: { url: "https://images.unsplash.com/photo-1558036117-15d82a90b9b1?auto=format&fit=crop&w=1600&q=80", alt: "A family home at golden hour" },
+  // Photo credit: John Fornander (@johnfo) on Unsplash
+  selling: { url: "https://images.unsplash.com/photo-1613977257363-707ba9348227?auto=format&fit=crop&w=1600&q=80", alt: "A modern home with a swimming pool" },
+  // Photo credit: Michael Brown (@vettexan) on Unsplash
+  renovating: { url: "https://images.unsplash.com/photo-1757359056339-22968344cce6?auto=format&fit=crop&w=1600&q=80", alt: "A modern home at dusk" },
+};
+
+// Animates a confidence percentage in as a sweeping ring + counting number
+// instead of appearing as static text -- restarts from 0 whenever `value`
+// changes (switching scenarios), gated on prefers-reduced-motion so it
+// just renders the final value immediately for anyone who asked for less
+// motion.
+function ConfidenceRing({ value }: { value: number }) {
+  const [display, setDisplay] = useState(0);
+
+  useEffect(() => {
+    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    if (prefersReducedMotion) {
+      setDisplay(value);
+      return;
+    }
+    const durationMs = 700;
+    const start = performance.now();
+    let raf = 0;
+    const tick = (now: number) => {
+      const progress = Math.min(1, (now - start) / durationMs);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      setDisplay(Math.round(value * eased));
+      if (progress < 1) raf = requestAnimationFrame(tick);
+    };
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+  }, [value]);
+
+  const radius = 22;
+  const circumference = 2 * Math.PI * radius;
+  const offset = circumference * (1 - display / 100);
+
+  return (
+    <div className="relative shrink-0" style={{ width: 56, height: 56 }}>
+      <svg width="56" height="56" viewBox="0 0 56 56" style={{ transform: "rotate(-90deg)" }}>
+        <circle cx="28" cy="28" r={radius} fill="none" stroke={COLORS.hairline} strokeWidth="4" />
+        <circle
+          cx="28"
+          cy="28"
+          r={radius}
+          fill="none"
+          stroke={COLORS.moss}
+          strokeWidth="4"
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={offset}
+        />
+      </svg>
+      <div
+        className="absolute inset-0 flex items-center justify-center"
+        style={{ fontFamily: FONT_FAMILY.mono, fontSize: "13px", fontWeight: 600, color: COLORS.ink }}
+      >
+        {display}%
+      </div>
+    </div>
+  );
+}
 
 interface ScenarioReport {
   id: ScenarioId;
@@ -122,82 +191,105 @@ export default function InstantSampleReportPreview({ onGetStarted }: { onGetStar
         </p>
       </Reveal>
 
-      <div
-        className="grid grid-cols-3 rounded-sm p-1 max-w-lg mx-auto mb-8"
-        style={{ backgroundColor: COLORS.mossSoft }}
-        role="tablist"
-        aria-label="Choose a scenario"
-      >
-        {SCENARIOS.map((s, i) => (
-          <button
-            key={s.id}
-            ref={(el) => {
-              tabRefs.current[i] = el;
-            }}
-            id={`scenario-tab-${s.id}`}
-            role="tab"
-            aria-selected={activeId === s.id}
-            aria-controls="scenario-panel"
-            tabIndex={activeId === s.id ? 0 : -1}
-            onClick={() => handleTabChange(s.id)}
-            onKeyDown={(e) => handleTabKeyDown(e, i)}
-            className="px-3 py-2.5 rounded-sm text-xs sm:text-sm font-semibold uppercase tracking-wide transition-all duration-200"
-            style={{
-              fontFamily: FONT_FAMILY.body,
-              letterSpacing: "0.05em",
-              backgroundColor: activeId === s.id ? COLORS.ink : "transparent",
-              color: activeId === s.id ? "#FFFFFF" : COLORS.moss,
-              boxShadow: activeId === s.id ? "0 2px 8px rgba(0,0,0,0.15)" : "none",
-            }}
-          >
-            {s.tabLabel}
-          </button>
-        ))}
-      </div>
+      <div className="relative rounded-sm overflow-hidden px-4 pt-6 pb-8 sm:px-8 sm:pt-8 sm:pb-10">
+        <div className="absolute inset-0">
+          {SCENARIOS.map((s) => (
+            <img
+              key={s.id}
+              src={SCENARIO_PHOTOS[s.id].url}
+              alt={SCENARIO_PHOTOS[s.id].alt}
+              loading="lazy"
+              decoding="async"
+              className="absolute inset-0 w-full h-full object-cover"
+              style={{
+                opacity: activeId === s.id ? 1 : 0,
+                transition: "opacity 900ms var(--ease-editorial)",
+              }}
+            />
+          ))}
+          <div
+            className="absolute inset-0"
+            style={{ background: "linear-gradient(180deg, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.72) 45%, rgba(255,255,255,0.9) 100%)" }}
+          />
+        </div>
 
-      <div
-        id="scenario-panel"
-        role="tabpanel"
-        aria-labelledby={`scenario-tab-${activeId}`}
-        tabIndex={0}
-        className="w-full rounded-sm overflow-hidden transition-all duration-200 ease-in-out"
-        style={{
-          border: `1px solid ${COLORS.hairline}`,
-          backgroundColor: "#FFFFFF",
-          boxShadow: "0 8px 30px rgba(0,0,0,0.06)",
-          opacity: transitioning ? 0 : 1,
-          transform: transitioning ? "translateY(6px)" : "translateY(0)",
-        }}
-      >
-        <div style={{ height: "4px", backgroundColor: COLORS.moss }} />
-
-        <div className="px-6 sm:px-8 pt-6 pb-8">
-          <div className="flex items-center justify-between flex-wrap gap-2 mb-5">
-            <span className="text-xs uppercase tracking-wide" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
-              {active.scenarioType} · {active.location}
-            </span>
-            <span
-              className="text-[11px] uppercase tracking-wide px-2 py-1 rounded-sm"
-              style={{ backgroundColor: "rgba(26,26,26,0.06)", color: COLORS.inkMuted, fontFamily: FONT_FAMILY.mono }}
+        <div
+          className="relative grid grid-cols-3 rounded-sm p-1 max-w-lg mx-auto mb-8"
+          style={{ backgroundColor: COLORS.mossSoft }}
+          role="tablist"
+          aria-label="Choose a scenario"
+        >
+          {SCENARIOS.map((s, i) => (
+            <button
+              key={s.id}
+              ref={(el) => {
+                tabRefs.current[i] = el;
+              }}
+              id={`scenario-tab-${s.id}`}
+              role="tab"
+              aria-selected={activeId === s.id}
+              aria-controls="scenario-panel"
+              tabIndex={activeId === s.id ? 0 : -1}
+              onClick={() => handleTabChange(s.id)}
+              onKeyDown={(e) => handleTabKeyDown(e, i)}
+              className="px-3 py-2.5 rounded-sm text-xs sm:text-sm font-semibold uppercase tracking-wide transition-all duration-200"
+              style={{
+                fontFamily: FONT_FAMILY.body,
+                letterSpacing: "0.05em",
+                backgroundColor: activeId === s.id ? COLORS.ink : "transparent",
+                color: activeId === s.id ? "#FFFFFF" : COLORS.moss,
+                boxShadow: activeId === s.id ? "0 2px 8px rgba(0,0,0,0.15)" : "none",
+              }}
             >
-              Sample data
-            </span>
-          </div>
+              {s.tabLabel}
+            </button>
+          ))}
+        </div>
 
-          <h3 className="text-2xl sm:text-3xl mb-6" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
-            {active.verdict}
-          </h3>
+        <div
+          id="scenario-panel"
+          role="tabpanel"
+          aria-labelledby={`scenario-tab-${activeId}`}
+          tabIndex={0}
+          className="relative w-full rounded-sm overflow-hidden transition-all duration-200 ease-in-out"
+          style={{
+            border: `1px solid ${COLORS.hairline}`,
+            backgroundColor: "#FFFFFF",
+            boxShadow: "0 8px 30px rgba(0,0,0,0.06)",
+            opacity: transitioning ? 0 : 1,
+            transform: transitioning ? "translateY(6px)" : "translateY(0)",
+          }}
+        >
+          <div style={{ height: "4px", backgroundColor: COLORS.moss }} />
 
-          <div className="grid sm:grid-cols-3 gap-4 mb-6">
-            <div className="rounded-sm p-4" style={{ backgroundColor: COLORS.mossSoft }}>
-              <span className="text-[11px] uppercase tracking-wide block mb-1" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.moss }}>
-                Confidence Score
+          <div className="px-6 sm:px-8 pt-6 pb-8">
+            <div className="flex items-center justify-between flex-wrap gap-2 mb-5">
+              <span className="text-xs uppercase tracking-wide" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
+                {active.scenarioType} · {active.location}
               </span>
-              <span style={{ fontFamily: FONT_FAMILY.mono, fontSize: "22px", fontWeight: 600, color: COLORS.ink }}>
-                {active.confidence}
+              <span
+                className="text-[11px] uppercase tracking-wide px-2 py-1 rounded-sm"
+                style={{ backgroundColor: "rgba(26,26,26,0.06)", color: COLORS.inkMuted, fontFamily: FONT_FAMILY.mono }}
+              >
+                Sample data
               </span>
             </div>
-            <div className="rounded-sm p-4" style={{ backgroundColor: COLORS.mossSoft }}>
+
+            <h3
+              className="verdict-stamp text-xl sm:text-2xl mb-6"
+              style={{ fontFamily: FONT_FAMILY.display, fontWeight: 700, color: COLORS.moss }}
+            >
+              {active.verdict}
+            </h3>
+
+            <div className="grid sm:grid-cols-3 gap-4 mb-6">
+              <div className="rounded-sm p-4 flex items-center justify-between gap-3" style={{ backgroundColor: COLORS.mossSoft }}>
+                <span className="text-[11px] uppercase tracking-wide" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.moss }}>
+                  Confidence Score
+                </span>
+                <ConfidenceRing value={parseInt(active.confidence, 10) || 0} />
+              </div>
+              <div className="rounded-sm p-4" style={{ backgroundColor: COLORS.mossSoft }}>
               <span className="text-[11px] uppercase tracking-wide block mb-1" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.moss }}>
                 {active.metric2Label}
               </span>
@@ -247,6 +339,7 @@ export default function InstantSampleReportPreview({ onGetStarted }: { onGetStar
             </button>
           </div>
         </div>
+      </div>
       </div>
 
       <SampleReportModal open={pdfModalOpen} onClose={() => setPdfModalOpen(false)} initialTab="deep_dive" />

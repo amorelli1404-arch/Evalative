@@ -4,6 +4,7 @@ import { useState } from "react";
 import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
 import PhotoCarousel, { type CarouselSlide } from "./PhotoCarousel";
 import Reveal from "./Reveal";
+import WordReveal from "./WordReveal";
 
 const SLIDES: CarouselSlide[] = [
   { url: "https://images.unsplash.com/photo-1757359056339-22968344cce6?auto=format&fit=crop&w=1800&q=80", alt: "A modern home at dusk" },
@@ -24,14 +25,13 @@ export default function Hero({ onGetStarted }: { onGetStarted: (address: string,
   return (
     <PhotoCarousel slides={SLIDES} minHeight="100vh" overlayStrength="medium" slideDurationMs={6500} priority>
       <div className="max-w-3xl mx-auto px-6 flex flex-col items-center text-center" style={{ paddingTop: "140px", paddingBottom: "80px" }}>
-        <Reveal variant="clip">
-          <h1
-            className="text-5xl sm:text-6xl leading-tight mb-6"
-            style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: "#FFFFFF" }}
-          >
-            The ultimate independent property evaluation
-          </h1>
-        </Reveal>
+        <WordReveal
+          as="h1"
+          text="The ultimate independent property evaluation"
+          className="text-5xl sm:text-6xl leading-tight mb-6"
+          style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: "#FFFFFF" }}
+          staggerMs={55}
+        />
         <Reveal delayMs={140}>
           <p className="max-w-xl text-lg leading-relaxed mb-10" style={{ fontFamily: FONT_FAMILY.body, color: "#F0F0F0" }}>
             Short, data-driven verdicts on renovating, selling, renting, or buying — with no agent,

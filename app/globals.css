@@ -124,3 +124,26 @@ a:focus-visible {
   transform: scaleX(1);
   transform-origin: left;
 }
+
+/* Per-word stagger for headline reveals (components/marketing/WordReveal.tsx). */
+.word-reveal__word {
+  display: inline-block;
+  opacity: 0;
+  transform: translateY(0.4em);
+  transition: opacity 650ms var(--ease-editorial), transform 650ms var(--ease-editorial);
+  will-change: opacity, transform;
+}
+
+.word-reveal__word--visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Hand-stamped verdict badge (InstantSampleReportPreview, InteractiveDemo). */
+.verdict-stamp {
+  display: inline-block;
+  border: 2px solid currentColor;
+  border-radius: 2px;
+  padding: 4px 14px;
+  transform: rotate(-2deg);
+}
