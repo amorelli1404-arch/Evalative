@@ -47,6 +47,7 @@ export default function Header({ alwaysSolid = false }: { alwaysSolid?: boolean 
 
   const navLinks = [
     { href: "/", label: "Home" },
+    { href: "/tours", label: "Home Tours" },
     { href: "/pricing", label: "Pricing" },
     { href: "/about", label: "About" },
   ];

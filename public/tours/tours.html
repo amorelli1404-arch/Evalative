@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Evalative · Fly through your next home</title>
+<meta name="theme-color" content="#0B0C0E">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='9' fill='%23E8B04A'/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600&family=Instrument+Serif&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --black: #0B0C0E;
+    --white: #F2EFE9;
+    --accent: #E8B04A;
+    --hud: rgba(242, 239, 233, 0.85);
+    --ease: cubic-bezier(0.23, 1, 0.32, 1);
+  }
+  * { box-sizing: border-box; margin: 0; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; background: var(--black); color: var(--white); font-family: "DM Sans", system-ui, sans-serif; overflow: hidden; }
+  button { font: inherit; color: inherit; cursor: pointer; user-select: none; -webkit-user-select: none; }
+  button:active { transform: scale(0.97); }
+  button:focus-visible, a:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+
+  #scene { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; background: var(--black); }
+  body { user-select: none; -webkit-user-select: none; }
+
+  /* HUD: never blocks the scene */
+  #hud { position: fixed; inset: 0; pointer-events: none; opacity: 0; transition: opacity 600ms var(--ease); font-family: "JetBrains Mono", ui-monospace, monospace; font-size: 12px; letter-spacing: 0.06em; color: var(--hud); }
+  #hud.on { opacity: 1; }
+  .corner { position: absolute; width: 34px; height: 34px; border: 1px solid var(--hud); }
+  .corner.tl { top: 72px; left: 24px; border-right: 0; border-bottom: 0; }
+  .corner.tr { top: 72px; right: 24px; border-left: 0; border-bottom: 0; }
+  .corner.bl { bottom: 24px; left: 24px; border-right: 0; border-top: 0; }
+  .corner.br { bottom: 24px; right: 24px; border-left: 0; border-top: 0; }
+  .rec { position: absolute; top: 84px; left: 72px; display: flex; align-items: center; gap: 8px; }
+  .room { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); font-size: 13px; letter-spacing: .22em; text-shadow: 0 1px 3px rgba(0,0,0,.8); transition: opacity 260ms var(--ease), transform 260ms var(--ease); }
+  .room.swap { opacity: 0; transform: translate(-50%, 5px); }
+  .dot { width: 8px; height: 8px; border-radius: 50%; background: #E5484D; }
+  @keyframes blink { to { visibility: hidden; } }
+
+  .read { position: absolute; top: 84px; right: 72px; text-align: right; line-height: 1.5; }
+  .read, .rec { text-shadow: 0 1px 3px rgba(0,0,0,.85), 0 0 14px rgba(0,0,0,.55); }
+  .read b { display: block; font-family: "DM Sans", sans-serif; font-weight: 600; font-size: 26px; letter-spacing: 0; color: var(--white); font-variant-numeric: tabular-nums; }
+
+  /* Value tags: appear on whatever the drone is looking at */
+  #tag { position: fixed; left: 0; top: 0; pointer-events: none; opacity: 0; transition: opacity 200ms var(--ease); will-change: transform; }
+  #tag.on { opacity: 1; }
+  #tag .pin { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 0 3px rgba(11,12,14,.55); }
+  #tag .pin::after { content: ""; position: absolute; inset: -2px; border-radius: 50%; border: 2px solid var(--accent); animation: ring 1.6s var(--ease) infinite; }
+  @keyframes ring { from { transform: scale(1); opacity: .9; } to { transform: scale(3.2); opacity: 0; } }
+  #tag .line { position: absolute; left: 7px; top: -1px; width: 34px; height: 2px; background: var(--accent); transform-origin: left; }
+  #tag .label { position: absolute; left: 44px; top: -30px; white-space: nowrap; padding: 10px 14px 11px; border-radius: 12px; background: rgba(11,12,14,.86); border: 1px solid rgba(232,176,74,.55); opacity: 0; transform: translateX(-8px) scale(.96); transform-origin: left center; transition: transform 320ms var(--ease) 110ms, opacity 240ms var(--ease) 110ms; }
+  #tag.on .label { transform: none; opacity: 1; }
+  /* Tag entrance: the pin drops, the line draws out, then the label slides in */
+  #tag .pin { transform: translateY(-10px) scale(.5); transition: transform 300ms cubic-bezier(.34, 1.56, .64, 1); }
+  #tag.on .pin { transform: none; }
+  #tag .line { transform: scaleX(0); transform-origin: left center; transition: transform 220ms var(--ease) 60ms; }
+  #tag.on .line { transform: scaleX(1); }
+  #tag.flip .line { transform-origin: right center; }
+  #tag.flip .label { transform: translateX(8px) scale(.96); }
+  #tag.flip.on .label { transform: none; }
+  #tag.flip .line { left: auto; right: 7px; }
+  #tag.flip .label { left: auto; right: 44px; transform-origin: right center; }
+  #tag .name { font-size: 12px; color: rgba(242,239,233,.78); }
+  #tag .val { font-size: 26px; font-weight: 600; line-height: 1.1; margin-top: 2px; font-variant-numeric: tabular-nums; }
+  #tag.free .pin, #tag.free .line { display: none; }
+  #tag.free .label { left: 0; top: 0; right: auto; transform: translate(-50%, 6px); text-align: center; }
+  #tag.free.on .label { transform: translate(-50%, 0); }
+
+  #tag .pick { display: none; margin-top: 8px; padding: 6px 10px; border-radius: 8px; background: var(--accent); color: var(--black); font-size: 12px; font-weight: 600; text-align: center; }
+  body.manual #tag .label { pointer-events: auto; cursor: pointer; }
+  body.manual #tag .pick { display: block; }
+  #tag.picked .pick { background: var(--white); }
+  body.manual #scene { cursor: grab; touch-action: none; }
+  #help { position: fixed; left: 50%; bottom: 40px; transform: translateX(-50%); padding: 9px 16px; border-radius: 999px; background: rgba(11,12,14,.78); border: 1px solid rgba(242,239,233,.18); font-size: 13px; white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity 300ms var(--ease); }
+  body.manual #help { opacity: 1; }
+  body.manual .room { opacity: 0; }
+  #help b { color: var(--accent); font-weight: 500; }
+  #fwd { position: fixed; right: 24px; bottom: 40px; width: 72px; height: 72px; border-radius: 50%; border: 1px solid rgba(242,239,233,.4); background: rgba(11,12,14,.72); display: none; place-items: center; touch-action: none; }
+  #fwd svg { width: 28px; height: 28px; }
+  @media (pointer: coarse) { body.manual #fwd { display: grid; } #help .keys { display: none; } }
+  .chip[aria-pressed="true"] { background: var(--accent); color: var(--black); border-color: var(--accent); }
+  .dot { visibility: hidden; } body.recording .dot { visibility: visible; animation: blink 1s steps(2, start) infinite; }
+  /* Presenter mode: when the mouse rests, the buttons and cursor step aside (never fades the 3D canvas) */
+  body.idle .top.on { opacity: 0; pointer-events: none; }
+  body.idle, body.idle #scene { cursor: none; }
+  .keys-hint { margin-top: 18px; font-family: "JetBrains Mono", monospace; font-size: 11px; letter-spacing: .08em; color: rgba(242,239,233,.42); }
+  .keys-hint b { color: rgba(242,239,233,.75); font-weight: 500; }
+  @media (pointer: coarse) { .keys-hint { display: none; } }
+  #cut { position: fixed; inset: 0; background: var(--black); opacity: 0; pointer-events: none; transition: opacity 350ms linear; }
+
+  /* Grand total at the end of each lap */
+  #total { position: fixed; left: 50%; top: 42%; transform: translate(-50%, -50%) scale(.96); text-align: center; padding: 22px 34px 24px; border-radius: 20px; background: rgba(11,12,14,.86); border: 1px solid rgba(232,176,74,.55); pointer-events: none; opacity: 0; transition: opacity 400ms var(--ease), transform 400ms var(--ease); }
+  #total.on { opacity: 1; transform: translate(-50%, -50%); }
+  #total .tag { display: block; }
+  #total b { display: block; font-family: "Instrument Serif", serif; font-weight: 400; font-size: clamp(48px, 9vw, 84px); line-height: 1; margin: 8px 0 6px; font-variant-numeric: tabular-nums; }
+  #total span.sub { font-size: 13px; color: rgba(242,239,233,.72); }
+
+  /* Top bar */
+  .top { position: fixed; top: 16px; left: 16px; right: 16px; display: flex; justify-content: flex-end; align-items: center; pointer-events: none; opacity: 0; transition: opacity 400ms var(--ease); }
+  .top.on { opacity: 1; }
+  .brand { position: fixed; top: 14px; left: 50%; transform: translateX(-50%); font-family: "Instrument Serif", serif; font-size: 28px; line-height: 1; text-shadow: 0 1px 10px rgba(0,0,0,.7); }
+  .top .actions { display: flex; gap: 8px; pointer-events: auto; }
+  .chip { display: inline-flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(242,239,233,.28); background: rgba(11,12,14,.72); font-size: 13px; transition: transform 160ms var(--ease), border-color 160ms var(--ease); }
+  .chip:hover { border-color: var(--white); }
+  .chip svg { width: 16px; height: 16px; }
+
+  /* Listing card */
+  #card { position: fixed; left: 72px; bottom: 44px; width: min(320px, calc(100vw - 48px)); padding: 18px; border-radius: 16px; background: rgba(11,12,14,.84); border: 1px solid rgba(242,239,233,.16); opacity: 0; transform: translateY(12px); transition: opacity 400ms var(--ease), transform 400ms var(--ease); }
+  #card.on { opacity: 1; transform: none; }
+  .tag { font-family: "JetBrains Mono", monospace; font-size: 10px; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); }
+  .cardhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; }
+  .title { font-family: "Instrument Serif", serif; font-size: 30px; line-height: 1.05; margin-top: 6px; }
+  .toggle { width: 32px; height: 32px; border-radius: 50%; border: 1px solid rgba(242,239,233,.24); background: transparent; display: grid; place-items: center; flex: none; transition: transform 200ms var(--ease); }
+  .toggle svg { width: 16px; height: 16px; transition: transform 200ms var(--ease); }
+  #card.closed .toggle svg { transform: rotate(180deg); }
+  .body { overflow: hidden; }
+  #card.closed .body { display: none; }
+  .facts { display: flex; gap: 14px; margin: 14px 0 4px; font-size: 13px; color: rgba(242,239,233,.78); flex-wrap: wrap; }
+  .price { font-size: 22px; font-weight: 600; margin: 10px 0 14px; }
+  #book { width: 100%; height: 46px; border-radius: 12px; border: 0; background: var(--accent); color: var(--black); font-weight: 600; font-size: 15px; display: flex; align-items: center; justify-content: center; gap: 8px; transition: transform 160ms var(--ease), background 200ms var(--ease); }
+  #book.done { background: var(--white); cursor: default; }
+  #book svg { width: 18px; height: 18px; }
+  #book.done svg { animation: pop 420ms cubic-bezier(.34, 1.56, .64, 1); }
+  @keyframes pop { from { transform: scale(0); } to { transform: scale(1); } }
+
+  /* Credit */
+  #credit { position: fixed; top: 48px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-size: 11px; color: rgba(242,239,233,.72); text-shadow: 0 1px 2px rgba(0,0,0,.7); opacity: 0; transition: opacity 400ms var(--ease); }
+  #credit.on { opacity: 1; }
+  #credit a { color: inherit; }
+
+  /* Intro */
+  #intro { position: fixed; inset: 0; display: grid; place-items: center; background: var(--black); transition: opacity 700ms var(--ease); z-index: 10; }
+  #intro.off { opacity: 0; pointer-events: none; }
+  .introbox { text-align: center; padding: 24px; }
+  .introbox h1 { font-family: "Instrument Serif", serif; font-weight: 400; font-size: clamp(64px, 14vw, 148px); line-height: .95; letter-spacing: -0.02em; }
+  .introbox p { margin: 18px 0 36px; font-size: 18px; color: rgba(242,239,233,.72); }
+  #takeoff { height: 54px; padding: 0 30px; border-radius: 999px; border: 0; background: var(--accent); color: var(--black); font-weight: 600; font-size: 16px; display: inline-flex; align-items: center; gap: 10px; transition: transform 160ms var(--ease), opacity 200ms var(--ease); }
+  #takeoff:disabled { opacity: .5; cursor: progress; }
+  #takeoff svg { width: 18px; height: 18px; }
+  .bar { width: 180px; height: 2px; margin: 26px auto 0; background: rgba(242,239,233,.16); overflow: hidden; border-radius: 2px; }
+  .bar i { display: block; height: 100%; width: 100%; background: var(--accent); transform-origin: left; transform: scaleX(0); transition: transform 300ms var(--ease); }
+  .small { margin-top: 12px; font-family: "JetBrains Mono", monospace; font-size: 11px; letter-spacing: .08em; color: rgba(242,239,233,.5); }
+
+  /* Home picker on the intro screen */
+  .homes { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; max-width: 640px; margin: -18px auto 30px; }
+  .home-chip { display: inline-flex; align-items: center; height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid rgba(242,239,233,.24); color: rgba(242,239,233,.8); font-size: 13px; text-decoration: none; transition: border-color 160ms var(--ease), color 160ms var(--ease), background-color 160ms var(--ease); }
+  .home-chip:hover { border-color: var(--white); color: var(--white); }
+  .home-chip[aria-current="true"] { background: var(--accent); border-color: var(--accent); color: var(--black); font-weight: 600; }
+  @media (max-width: 640px) {
+    .rec { left: 24px; top: 124px; } .read { right: 24px; top: 120px; } .read b { font-size: 20px; }
+    .corner { display: none; }
+    #card { left: 12px; bottom: 16px; width: calc(100vw - 24px); padding: 14px; }
+    .title { font-size: 24px; }
+    #credit { top: 60px; font-size: 9.5px; }
+    .brand { top: 22px; font-size: 22px; }
+    .top { top: 14px; }
+    .chip span { display: none; } .chip { padding: 0 10px; } #record, #quality { display: none; } .brand { left: 16px; transform: none; } #credit { left: 16px; transform: none; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    * { animation-duration: 1ms !important; transition-duration: 1ms !important; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="scene" aria-label="Live 3D flight through the penthouse"></canvas>
+
+<div id="hud" aria-hidden="true">
+  <i class="corner tl"></i><i class="corner tr"></i><i class="corner bl"></i><i class="corner br"></i>
+  <div class="rec"><i class="dot"></i><span><span id="reclabel">LIVE</span> <span id="timer">00:00</span></span></div>
+  <div class="read"><span id="sumlabel">HOME VALUE SO FAR</span><b id="sum">$0</b></div>
+  <div class="room" id="room"></div>
+</div>
+
+<div id="cut" aria-hidden="true"></div>
+<div id="tag" aria-hidden="true"><i class="pin"></i><i class="line"></i><div class="label"><div class="name" id="tag-name"></div><div class="val" id="tag-val"></div><div class="pick" id="tag-pick">+ Add to my picks</div></div></div>
+<div id="help">Drag to look<span class="keys"> · <b>W A S D</b> to fly · <b>Q E</b> down / up</span> · tap a price tag to pick it</div>
+<button id="fwd" aria-label="Hold to fly forward"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></button>
+<div id="total" role="status"><span class="tag">Everything in this home</span><b id="total-val">$0</b><span class="sub"><span id="count"></span> items valued · demo estimates</span></div>
+
+<div class="top" id="top">
+  <div class="brand">Evalative</div>
+  <div class="actions">
+    <button class="chip" id="mode" aria-pressed="false" aria-label="Switch between autopilot and flying yourself"><span id="mode-label" style="display:inline">Fly it yourself</span></button>
+    <button class="chip" id="record" aria-pressed="false" aria-label="Record the flight as a video"><span id="record-label" style="display:inline">Record</span></button>
+    <button class="chip" id="quality" aria-pressed="false" aria-label="Picture quality: Auto. Click to change.">
+      <span id="quality-label" style="display:inline">Auto</span>
+    </button>
+    <button class="chip" id="mute" aria-label="Mute sound" aria-pressed="false">
+      <svg id="ico-on" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="M15.5 8.5a5 5 0 0 1 0 7"/><path d="M18.5 5.5a9 9 0 0 1 0 13"/></svg>
+      <svg id="ico-off" hidden viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H2v6h4l5 4z"/><path d="m22 9-6 6"/><path d="m16 9 6 6"/></svg>
+      <span id="mute-label">Sound on</span>
+    </button>
+  </div>
+</div>
+
+<section id="card" aria-label="Listing">
+  <div class="cardhead">
+    <div>
+      <div class="tag">Concept home · demo listing</div>
+      <div class="title" id="ls-title">Skyline Penthouse</div>
+    </div>
+    <button class="toggle" id="collapse" aria-label="Collapse listing" aria-expanded="true">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+    </button>
+  </div>
+  <div class="body">
+    <div class="facts" id="ls-facts"><span>41st floor</span><span>2 bedrooms</span><span>2,150 sq ft</span></div>
+    <div class="price" id="ls-price">$4,850,000</div>
+    <button id="book">Book a viewing</button>
+  </div>
+</section>
+
+<div id="credit">3D scene: <a href="https://superspl.at/scene/79758e9e" target="_blank" rel="noopener">Residence by Gezin Studio</a>, CC BY 4.0, via SuperSplat</div>
+
+<div id="intro">
+  <div class="introbox">
+    <h1>Evalative</h1>
+    <p>Fly through your next home.</p>
+    <div class="homes" id="homes" role="group" aria-label="Choose a home"></div>
+    <button id="takeoff" disabled>
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 3 19 12 5 21z"/></svg>
+      <span id="takeoff-label">Preparing drone…</span>
+    </button>
+    <div class="bar" role="progressbar" aria-label="Loading the 3D home" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="barfill"></i></div>
+    <div class="small" id="loadmsg">LOADING LIVE 3D SCENE</div>
+    <div class="keys-hint">PRESENTER KEYS · <b>F</b> FULL SCREEN · <b>P</b> PAUSE · <b>R</b> RESTART</div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var flying = false, elapsed = 0, muted = false;
+  window.evalativeFlying = function () { return flying; };
+  window.evalativeResetTimer = function () { elapsed = 0; $("timer").textContent = "00:00"; };
+  var coarse = window.matchMedia("(pointer: coarse)").matches;
+  function toggleFullscreen() {
+    if (document.fullscreenElement) { if (document.exitFullscreen) document.exitFullscreen().catch(function () {}); }
+    else if (document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
+  }
+  window.addEventListener("keydown", function (e) {
+    if (e.repeat || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "f" || e.key === "F") toggleFullscreen();
+  });
+  // Presenter mode: hide buttons and cursor after 2.5 s without the mouse moving (autopilot only).
+  var idleTimer = 0;
+  function wake() {
+    document.body.classList.remove("idle");
+    clearTimeout(idleTimer);
+    idleTimer = setTimeout(function () { if (flying && !document.body.classList.contains("manual")) document.body.classList.add("idle"); }, 2500);
+  }
+  ["pointermove", "pointerdown", "keydown", "touchstart"].forEach(function (n) { window.addEventListener(n, wake, { passive: true }); });
+  var ctx = null, master = null;
+
+  function startHum() {
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      ctx = new AC();
+      master = ctx.createGain();
+      master.gain.value = 0;
+      var lp = ctx.createBiquadFilter();
+      lp.type = "lowpass"; lp.frequency.value = 420;
+      [[92, "sawtooth", 0.5], [95.5, "sawtooth", 0.5], [184, "triangle", 0.25]].forEach(function (o) {
+        var osc = ctx.createOscillator(), g = ctx.createGain();
+        osc.type = o[1]; osc.frequency.value = o[0]; g.gain.value = o[2];
+        osc.connect(g); g.connect(lp); osc.start();
+      });
+      // Slow wobble so the hum feels alive.
+      var lfo = ctx.createOscillator(), lg = ctx.createGain();
+      lfo.frequency.value = 0.35; lg.gain.value = 60;
+      lfo.connect(lg); lg.connect(lp.frequency); lfo.start();
+      lp.connect(master); master.connect(ctx.destination);
+      master.gain.linearRampToValueAtTime(muted ? 0 : 0.035, ctx.currentTime + 1.5);
+    } catch (e) { /* sound is optional */ }
+  }
+
+  function setMuted(m) {
+    muted = m;
+    $("ico-on").hidden = m; $("ico-off").hidden = !m;
+    $("mute-label").textContent = m ? "Sound off" : "Sound on";
+    $("mute").setAttribute("aria-pressed", String(m));
+    if (master && ctx) master.gain.linearRampToValueAtTime(m ? 0 : 0.035, ctx.currentTime + 0.2);
+  }
+
+  $("takeoff").addEventListener("click", function () {
+    if (this.dataset.retry) { location.reload(); return; }
+    if (flying) return;
+    flying = true; elapsed = 0;
+    if (!coarse && document.documentElement.requestFullscreen) document.documentElement.requestFullscreen().catch(function () {});
+    $("intro").classList.add("off");
+    if (window.evalativeStart) window.evalativeStart();
+    ["hud", "top", "card", "credit"].forEach(function (id) { $(id).classList.add("on"); });
+    if (window.matchMedia("(max-width: 640px)").matches) collapse(true);
+    startHum();
+  });
+
+  $("mute").addEventListener("click", function () { setMuted(!muted); });
+
+  // Picture quality: Auto (adapts to this computer) -> Smooth (fewer pixels) -> Sharp (full resolution).
+  var QUALITY = ["auto", "smooth", "sharp"], qNames = { auto: "Auto", smooth: "Smooth", sharp: "Sharp" }, qAt = 0;
+  $("quality").addEventListener("click", function () {
+    qAt = (qAt + 1) % QUALITY.length;
+    var mode = QUALITY[qAt];
+    this.setAttribute("aria-pressed", String(mode !== "auto"));
+    this.setAttribute("aria-label", "Picture quality: " + qNames[mode] + ". Click to change.");
+    $("quality-label").textContent = qNames[mode];
+    if (window.evalativeQuality) window.evalativeQuality(mode);
+  });
+
+  function collapse(close) {
+    $("card").classList.toggle("closed", close);
+    $("collapse").setAttribute("aria-expanded", String(!close));
+    $("collapse").setAttribute("aria-label", close ? "Expand listing" : "Collapse listing");
+  }
+  $("collapse").addEventListener("click", function () { collapse(!$("card").classList.contains("closed")); });
+
+  $("book").addEventListener("click", function () {
+    var b = $("book");
+    if (b.classList.contains("done")) return;
+    b.classList.add("done"); b.disabled = true;
+    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg><span>We\'ll call you. Keep flying.</span>';
+  });
+
+  // Flight timer
+  setInterval(function () {
+    if (!flying || (window.evalativePaused && window.evalativePaused())) return;
+    var s = ++elapsed;
+    $("timer").textContent = String(Math.floor(s / 60)).padStart(2, "0") + ":" + String(s % 60).padStart(2, "0");
+  }, 1000);
+})();
+</script>
+<script type="module">
+// ---- The flight ------------------------------------------------------------
+// PATH: where the drone is (p) and what it looks at (t), in metres.
+// ITEMS: things worth money. "at" is the spot in the home the pin sticks to.
+// The tag for an item shows when the drone is close to it and it is on screen.
+// LAP: seconds for one full lap. Smaller number = faster drone.
+// ---- Homes: each is a real 3D scan with its own drone route and priced furniture ----
+const HOUSES = [
+{"id": "penthouse", "name": "Skyline Penthouse", "listing": {"title": "Skyline Penthouse", "facts": ["41st floor", "2 bedrooms", "2,150 sq ft"], "price": "$4,850,000"}, "credit": {"text": "3D scene: Residence by Gezin Studio, CC BY 4.0, via SuperSplat", "url": "https://superspl.at/scene/79758e9e"}, "scene": {"contentUrl": "https://d28zzqy0iyovbz.cloudfront.net/79758e9e/v1/lod-meta.json", "rotation": [0, 0, 180]}, "lap": 37, "path": [{"room": "LIVING ROOM", "p": [-5.97, 1.8, 6.14], "t": [-3.4, 0.8, 1.8]}, {"room": "LIVING ROOM", "p": [-5.26, 1.64, 5.12], "t": [-7.3, 1, 2.7]}, {"room": "LIVING ROOM", "p": [-4.2, 1.4, 3.6], "t": [-2.2, 0.6, 1.6]}, {"room": "WINDOW LOUNGE", "p": [-2.2, 1.4, 2.6], "t": [0.5, 1.3, 0.5]}, {"room": "DINING", "p": [-1.6, 1.4, 4.2], "t": [-1.2, 0.8, 7.5]}, {"room": "DINING", "p": [-2.6, 1.5, 5.6], "t": [-5.5, 0.9, 8]}, {"room": "KITCHEN", "p": [-4.6, 1.5, 5.8], "t": [-8, 1.2, 8.5], "fov": 72}, {"room": "HALLWAY", "p": [-6.3, 1.5, 5], "t": [-12, 1.3, 5], "pace": 1.8}, {"room": "HALLWAY", "p": [-8.8, 1.5, 5], "t": [-13, 1.3, 5], "pace": 1.8}, {"room": "HALLWAY", "p": [-11.2, 1.5, 4.9], "t": [-13, 1.2, 5.6]}, {"room": "BEDROOM", "p": [-12.3, 1.5, 5.3], "t": [-12.5, 1, 9]}, {"room": "BEDROOM", "p": [-12.35, 1.5, 6.6], "t": [-13.6, 0.7, 9.3]}, {"room": "BEDROOM", "p": [-12.5, 1.5, 7.8], "t": [-12.7, 1.3, 11]}], "items": [{"at": [-3, 0.7, 1.6], "name": "Italian leather sofa", "value": 12400}, {"at": [-5, 0.45, 2.2], "name": "Marble coffee table", "value": 3800}, {"at": [-0.9, 1.3, 1], "name": "Potted olive tree", "value": 950}, {"at": [-1.45, 0.95, 3.3], "name": "Walnut lounge chair", "value": 2900}, {"at": [-1.6, 0.8, 7.3], "name": "Dining table and 6 chairs", "value": 9600}, {"at": [-5.6, 1, 7.6], "name": "Stone kitchen island", "value": 18500}, {"at": [-13.7, 0.7, 8.4], "name": "King bed, linen set", "value": 6200, "only": "BEDROOM"}, {"at": [-6.24, 0.55, 1.19], "name": "Green accent chair", "value": 1750}, {"at": [-8.1, 1.3, 2.3], "name": "Cinema TV and media wall", "value": 7900}, {"at": [-1, 1.5, 2.6], "name": "Brass arc floor lamp", "value": 1300}, {"at": [-1.6, 2.1, 7.3], "name": "Brass globe chandelier", "value": 4200}, {"at": [-2.5, 1.6, 9], "name": "Framed art print", "value": 2600}]},
+{"id": "3f89bbd3", "name": "NJ Ranch Home", "listing": {"title": "NJ Ranch Home", "facts": ["Single-storey ranch", "3 bedrooms + office", "2,900 sq ft"], "price": "$849,000"}, "credit": {"text": "3D scene: NJ Ranch Home by luxury_scans, CC BY 4.0, via SuperSplat", "url": "https://superspl.at/scene/3f89bbd3"}, "scene": {"contentUrl": "https://d28zzqy0iyovbz.cloudfront.net/3f89bbd3/v1/lod-meta.json", "rotation": [0, 0, 180]}, "lap": 40, "path": [{"room": "LIVING ROOM", "p": [9.4, 6, 2.4], "t": [5, 0, -2.8], "pace": 1.3}, {"room": "LIVING ROOM", "p": [9.6, 2.8, -2.4], "t": [3.6, 0.6, -1]}, {"room": "LIVING ROOM", "p": [7.4, 1.75, -3], "t": [3, 0.7, 0]}, {"room": "LIVING ROOM", "p": [6.2, 1.6, -2.5], "t": [2.4, 1.2, -3.6]}, {"room": "LIVING ROOM", "p": [6.15, 1.55, -3.3], "t": [6.6, 1.2, -7.5]}, {"room": "KITCHEN", "p": [6.15, 1.55, -4.5], "t": [8.6, 1, -7.4]}, {"room": "KITCHEN", "p": [5.6, 1.55, -5], "t": [4.2, 0.95, -8.2]}, {"room": "DINING", "p": [3.6, 1.55, -4.8], "t": [0.8, 1.3, -7.2], "pace": 0.65}, {"room": "DINING", "p": [0.95, 1.6, -5.4], "t": [2.4, 1, -9.8]}, {"room": "FAMILY ROOM", "p": [0.9, 1.6, -9], "t": [3, 1, -12.6]}, {"room": "FAMILY ROOM", "p": [1.6, 1.7, -11.6], "t": [3.1, 1.3, -13.4], "fov": 72}, {"room": "FAMILY ROOM", "p": [2.2, 4.4, -11.4], "t": [9, 0.4, -10.4], "pace": 1.5}, {"room": "PRIMARY BATH", "p": [7.6, 4.5, -11.9], "t": [9.2, 0.5, -12.6], "pace": 1.7}, {"room": "PRIMARY BEDROOM", "p": [10.6, 4.7, -10.9], "t": [16, 2.4, -12]}, {"room": "PRIMARY BEDROOM", "p": [12.9, 1.75, -9.9], "t": [16.3, 0.8, -12]}], "items": [{"at": [7.45, 0.85, 0.45], "name": "Digital piano and stand", "value": 650}, {"at": [4.4, 0.75, 0.1], "name": "Charcoal sectional and ottoman", "value": 2600}, {"at": [5.4, 0.95, -5.4], "name": "Quartz island and 4 stools", "value": 6500}, {"at": [6.9, 0.92, -8.5], "name": "Farmhouse sink and faucet", "value": 1100}, {"at": [2.6, 2.3, -6.6], "name": "Lantern chandelier", "value": 450}, {"at": [2.6, 0.8, -6.6], "name": "Round table and 8 chairs", "value": 3400}, {"at": [0.3, 0.95, -6.6], "name": "Black sideboard", "value": 850}, {"at": [3.3, 0.85, -9.9], "name": "U-shaped sectional", "value": 3800}, {"at": [3.1, 1.65, -13.1], "name": "Gas fireplace, mantel and TV", "value": 4200}, {"at": [8.7, 0.55, -12.75], "name": "Freestanding soaking tub", "value": 2200, "only": "PRIMARY BATH"}, {"at": [14.9, 0.7, -11.9], "name": "King bed and bedding", "value": 2800, "only": "PRIMARY BEDROOM"}], "fly": {"s": 1, "y": [0.35, 6.5]}},
+{"id": "d567cdd3", "name": "Garden Villa", "listing": {"title": "Vikarabad Garden Villa", "facts": ["Pool & garden", "3 bedrooms", "3,200 sq ft"], "price": "$540,000"}, "credit": {"text": "3D scene: Villa House - Vikarabad by vikimedia, CC BY 4.0, via SuperSplat", "url": "https://superspl.at/scene/d567cdd3"}, "scene": {"contentUrl": "https://d28zzqy0iyovbz.cloudfront.net/d567cdd3/v1/lod-meta.json", "rotation": [0, 0, 180]}, "lap": 34, "path": [{"room": "LIVING ROOM", "p": [1.03, 0.75, 0.64], "t": [-0.67, -0.6, -3.16]}, {"room": "LIVING ROOM", "p": [1.97, 0.6, -1.46], "t": [-1.24, -0.6, -1.68]}, {"room": "LIVING ROOM", "p": [1.56, 0.55, -3.33], "t": [-1.98, -0.4, -3.11]}, {"room": "BAR", "p": [0.63, 0.55, -5.01], "t": [-2.67, -0.3, -5.62]}, {"room": "HALLWAY", "p": [-0.29, 0.55, -7.55], "t": [-1.75, -0.25, -11.59], "pace": 1.8}, {"room": "HALLWAY", "p": [-0.67, 0.55, -9.96], "t": [-2.62, -0.25, -13.72], "pace": 1.8}, {"room": "FOYER", "p": [-1.31, 0.55, -11.11], "t": [-4.89, -0.4, -12.05]}, {"room": "KITCHEN", "p": [-3.54, 0.55, -12.86], "t": [-6.11, -0.5, -15.43]}, {"room": "KITCHEN", "p": [-4.3, 0.6, -13.65], "t": [-6.99, -0.6, -15.22], "fov": 74}], "items": [{"name": "Linen three-seat sofa", "value": 4800, "at": [0.21, -0.25, -3.1]}, {"name": "Teak daybed, linen mattress", "value": 3200, "at": [-1.04, -0.4, -1.11]}, {"name": "Reclaimed teak coffee table", "value": 1400, "at": [0.59, -0.5, -1.67]}, {"name": "Handwoven rattan armchair", "value": 780, "at": [1.06, -0.3, -0.6]}, {"name": "Potted yucca palm", "value": 420, "at": [-1.78, 0.3, -3.45]}, {"name": "Carved teak bar and 2 stools", "value": 3900, "at": [-1.96, 0.05, -6.09]}, {"name": "Shaggy leather rug", "value": 650, "at": [-1.52, -0.98, -5.08]}, {"name": "Hand-painted mask collection", "value": 1800, "at": [-2.1, 1.15, -8.2]}, {"name": "Glass console, driftwood base", "value": 2600, "at": [-3.73, -0.2, -11.27]}, {"name": "Kitchen island and 2 leather stools", "value": 8600, "at": [-5.6, -0.15, -15.05]}, {"name": "Pink horse sculpture", "value": 1500, "at": [-7.9, -0.15, -13.1]}], "fly": {"s": 1, "y": [-0.62, 1.48]}},
+{"id": "e47d3c98", "name": "Mediterranean Villa", "listing": {"title": "Mediterranean Villa", "facts": ["Indoor pool & spa", "4 bedrooms", "4,200 sq ft"], "price": "$3,250,000"}, "credit": {"text": "3D scene: Luxury Villa Interior by havuzsalim, CC BY 4.0, via SuperSplat", "url": "https://superspl.at/scene/e47d3c98"}, "scene": {"contentUrl": "https://d28zzqy0iyovbz.cloudfront.net/e47d3c98/v1/lod-meta.json", "rotation": [0, 0, 180]}, "lap": 38, "path": [{"room": "LIVING ROOM", "p": [4.92, 0.12, -7.56], "t": [-1.47, -0.5, -7.57]}, {"room": "LIVING ROOM", "p": [2.43, 0.08, -5.71], "t": [-2.86, -0.35, -5.53]}, {"room": "DINING", "p": [0, 0.04, -4.05], "t": [-2.65, -0.7, -0.34]}, {"room": "DINING", "p": [0.08, 0.08, -1.67], "t": [-3.04, -0.5, 0.16]}, {"room": "KITCHEN", "p": [0.77, 0.1, -0.36], "t": [4.87, -0.45, 0.09], "fov": 74}, {"room": "KITCHEN", "p": [0.39, 0.07, -2.2], "t": [1.35, -0.6, -6.54], "pace": 1.5}, {"room": "LIVING ROOM", "p": [-0.67, 0.01, -5.41], "t": [-3.45, -0.45, -6.82]}, {"room": "LIVING ROOM", "p": [1, 0.02, -7.47], "t": [-0.72, -0.85, -11.35]}, {"room": "LIVING ROOM", "p": [1.2, -0.03, -9.47], "t": [1.78, -0.8, -13.2]}, {"room": "POOL HALL", "p": [1.37, -0.07, -10.84], "t": [1.61, -0.9, -14.75]}, {"room": "POOL HALL", "p": [1.25, -0.12, -12.64], "t": [-3.06, -1.1, -16.26], "pace": 1.3}, {"room": "POOL HALL", "p": [-1.63, -0.26, -14.35], "t": [-6.56, -1.3, -15.74], "pace": 0.8}, {"room": "POOL HALL", "p": [-2.94, -0.3, -14.56], "t": [-7.29, -1.5, -15.48], "pace": 0.6}], "items": [{"at": [0.67, 1.1, -7.61], "name": "Crystal sputnik chandelier", "value": 5900}, {"at": [1.85, -0.8, -7.45], "name": "Pedestal table and shag rug", "value": 1850}, {"at": [-0.01, -0.95, -8.07], "name": "White three-seat sofa", "value": 4600}, {"at": [-1.96, -0.92, -10.9], "name": "Pool-side sofa and armchair", "value": 5400}, {"at": [-2.51, -0.45, -4.38], "name": "Glass corner fireplace", "value": 9500}, {"at": [-3.66, -0.15, -5.67], "name": "65-inch TV and media unit", "value": 2100}, {"at": [-1.9, -0.75, -1.29], "name": "Dining table and 8 chairs", "value": 7200}, {"at": [-3, 0.6, 0.92], "name": "Original poppy oil painting", "value": 3400}, {"at": [2.57, -0.52, 0.1], "name": "Kitchen island, induction hob", "value": 22000}, {"at": [4.35, 0.2, -1.83], "name": "French-door fridge, twin ovens", "value": 8400}, {"at": [-0.78, -1.8, -15.21], "name": "Heated indoor pool", "value": 64000}, {"at": [-4.91, -1.72, -14.71], "name": "Jacuzzi hot tub", "value": 9800}], "fly": {"s": 1, "y": [-1.15, 0.9]}},
+{"id": "ef1dc612", "name": "The Grange Library", "listing": {"title": "Victorian Gothic Villa", "facts": ["Gothic Revival, 1844", "4 bedrooms", "Panelled library"], "price": "$3,450,000"}, "credit": {"text": "3D scene: The Grange Library by artfletch, CC BY 4.0, via SuperSplat", "url": "https://superspl.at/scene/ef1dc612"}, "scene": {"contentUrl": "https://d28zzqy0iyovbz.cloudfront.net/ef1dc612/v2/lod-meta.json", "rotation": [0, 0, 180]}, "lap": 36, "path": [{"room": "LIBRARY", "p": [-3.6, 6.1, -4.2], "t": [14, 5.6, -4.6]}, {"room": "LIBRARY", "p": [1.2, 6.1, -4.6], "t": [5, 3.6, -9.6]}, {"room": "LIBRARY", "p": [5.8, 6, -7.2], "t": [5.9, 5, -12], "pace": 0.7}, {"room": "LIBRARY", "p": [9.4, 5.9, -4.6], "t": [17, 4.8, -4.6]}, {"room": "LIBRARY", "p": [12.4, 5.9, -4.4], "t": [19.5, 4.6, -4.5]}, {"room": "LIBRARY", "p": [12.4, 5.9, -2.2], "t": [13.6, 3.4, 2.2]}, {"room": "LIBRARY", "p": [7.8, 5.9, -1.4], "t": [5, 3.4, 3]}, {"room": "LIBRARY", "p": [-3.2, 6, -3.6], "t": [-17, 5.6, -2], "pace": 1.6}, {"room": "DRAWING ROOM", "p": [-7.8, 6.2, -3.4], "t": [-11, 3.8, 1.8]}, {"room": "DRAWING ROOM", "p": [-11.2, 6.2, -2.8], "t": [-14.4, 8.4, 2]}, {"room": "DRAWING ROOM", "p": [-13.6, 6, -2.2], "t": [-16.5, 4.6, -7]}, {"room": "DRAWING ROOM", "p": [-16.3, 5.9, -0.3], "t": [-21.5, 5.4, 0], "fov": 74}, {"room": "DRAWING ROOM", "p": [-15.4, 6, 1.8], "t": [-16, 3.4, 6.8]}, {"room": "DRAWING ROOM", "p": [-16.9, 6.4, 0.9], "t": [-9, 6.9, -0.5]}], "items": [{"at": [2.6, 3.7, -6.65], "name": "Rose velvet club chair", "value": 2400}, {"at": [5.8, 5.4, -10.7], "name": "Heraldic Gothic chimneypiece", "value": 16000}, {"at": [8.3, 6.75, -9.7], "name": "Brass standard lamp", "value": 2400}, {"at": [16.3, 4.15, -4.3], "name": "Oak library table", "value": 6500}, {"at": [13.7, 3.8, -0.5], "name": "Red leather library chair", "value": 2800}, {"at": [6.2, 3.7, 1.6], "name": "Teal camelback sofa", "value": 4900}, {"at": [0.45, 5.3, 0.6], "name": "Octagonal table and brass lamp", "value": 2100}, {"at": [-8.8, 4.1, -1], "name": "Red velvet armchair", "value": 1900, "only": "DRAWING ROOM"}, {"at": [-13.1, 8.45, 0.1], "name": "Gilt Gothic chandelier", "value": 14500}, {"at": [-14.9, 3.7, -4.7], "name": "Silver damask sofa", "value": 6800}, {"at": [-20.1, 5.6, 0], "name": "Carved stone fireplace", "value": 24000}, {"at": [-15.5, 3.7, 4.9], "name": "Damask camelback sofa", "value": 6200}], "fly": {"s": 3, "y": [2.5, 9.5]}},
+{"id": "14b75b49", "name": "City Apartment", "listing": {"title": "Garden-Level Apartment", "facts": ["1 bed · 1 bath", "Private patio", "~600 sq ft"], "price": "$1,850/mo"}, "credit": {"text": "3D scene: Apartment by arku, CC BY 4.0, via SuperSplat", "url": "https://superspl.at/scene/14b75b49"}, "scene": {"contentUrl": "https://d28zzqy0iyovbz.cloudfront.net/14b75b49/v1/lod-meta.json", "rotation": [0, 0, 180]}, "lap": 40, "tagRange": 12, "path": [{"room": "KITCHEN", "p": [0.32, 2.0, -6.45], "t": [-4.4, -2.5, -16.46], "pace": 0.52}, {"room": "KITCHEN", "p": [-0.86, 2.0, -7.42], "t": [-3.45, -2.4, -16.79], "pace": 0.52}, {"room": "KITCHEN", "p": [-0.87, 1.9, -4.36], "t": [1.77, -1.0, -13.3], "pace": 1.04}, {"room": "OFFICE NOOK", "p": [-1.6, 1.6, -2.2], "t": [5.67, -1.5, -1.95], "pace": 0.65}, {"room": "OFFICE NOOK", "p": [-2.58, 1.5, -1.65], "t": [6.0, -1.6, -1.01], "pace": 0.65}, {"room": "OFFICE NOOK", "p": [-3.01, 1.4, -1.08], "t": [4.79, -2.5, 4.7], "pace": 1.04}, {"room": "ENTRY", "p": [-4.37, 1.4, -0.4], "t": [-6.2, -1.0, 12.71], "pace": 1.69}, {"room": "ENTRY", "p": [-8.38, 1.5, 0.24], "t": [-23.41, -0.5, -0.4], "pace": 2.34}, {"room": "LIVING ROOM", "p": [-12.96, 1.4, 0.76], "t": [-22.65, 0.5, -4.36], "pace": 1.69}, {"room": "LIVING ROOM", "p": [-14.67, 1.2, 3.47], "t": [-25.69, -3.5, 8.32], "pace": 1.69}, {"room": "LIVING ROOM", "p": [-19.24, 1.2, 5.57], "t": [-26.61, -2.5, 11.81], "pace": 1.04}, {"room": "LIVING ROOM", "p": [-16.77, 1.4, 5.35], "t": [-9.85, -1.5, 11.32], "pace": 1.56}, {"room": "LIVING ROOM", "p": [-11.26, 1.5, 2.61], "t": [-13.0, -1.5, 12.94], "pace": 1.95}, {"room": "LIVING ROOM", "p": [-7.29, 1.7, -1.19], "t": [-28.59, -2.5, 2.97], "pace": 1.95}], "items": [{"at": [2.38, -1.2, -15.2], "name": "Range and microwave", "value": 950, "only": "KITCHEN"}, {"at": [2.65, -1.0, -10.43], "name": "Stainless refrigerator", "value": 1100, "only": "KITCHEN"}, {"at": [6.1, -1.4, 2.98], "name": "Standing desk, monitor, laptop", "value": 1650, "only": "OFFICE NOOK"}, {"at": [1.89, -3.3, 5.48], "name": "Mesh office chair", "value": 220, "only": "OFFICE NOOK"}, {"at": [-22.21, 1.8, -4.62], "name": "75-inch TV and media console", "value": 1100, "only": "LIVING ROOM"}, {"at": [-20.96, -5.0, 6.69], "name": "Teal square ottoman", "value": 180, "only": "LIVING ROOM"}, {"at": [-25.68, -3.6, 9.9], "name": "Cream L-shaped sectional", "value": 1900, "only": "LIVING ROOM"}, {"at": [-12.01, -0.8, 9.95], "name": "Floor lamp and glass side table", "value": 160, "only": "LIVING ROOM"}], "fly": {"s": 5.4, "y": [-5.6, 3.5]}}
+];
+const HOME = HOUSES.find((h) => h.id === new URLSearchParams(location.search).get("home")) || HOUSES[0];
+const LAP = HOME.lap || 34;
+const FLY = HOME.fly || { s: 1, y: [0.35, 2.45] };   // manual flight: scene scale and height limits
+const HOLD = 3.8, CYCLE = LAP + HOLD;   // after the lap: hover in the bedroom while the total counts up
+const PATH = HOME.path;
+
+const ITEMS = HOME.items;
+
+const $ = (id) => document.getElementById(id);
+// Fill the page for the chosen home and build the home picker (each choice reloads the page with ?home=id).
+(function setupHome() {
+  $("ls-title").textContent = HOME.listing.title;
+  $("ls-facts").replaceChildren(...HOME.listing.facts.map((f) => { const sp = document.createElement("span"); sp.textContent = f; return sp; }));
+  $("ls-price").textContent = HOME.listing.price;
+  const cr = $("credit"); cr.textContent = "";
+  const a = document.createElement("a"); a.href = HOME.credit.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = HOME.credit.text;
+  cr.appendChild(a);
+  const box = $("homes");
+  HOUSES.forEach((h) => {
+    const b = document.createElement("a"); b.className = "home-chip"; b.textContent = h.name;
+    b.href = "?home=" + encodeURIComponent(h.id); if (h === HOME) b.setAttribute("aria-current", "true");
+    box.appendChild(b);
+  });
+  document.title = "Evalative · " + HOME.name;
+})();
+const usd = (n) => "$" + Math.round(n).toLocaleString("en-US");
+const debug = new URLSearchParams(location.search).has("debug");
+
+function countUp(el, from, to, ms = 700) {
+  const t0 = performance.now();
+  (function step(now) {
+    const k = Math.min(1, (now - t0) / ms), e = 1 - Math.pow(1 - k, 3);
+    el.textContent = usd(from + (to - from) * e);
+    if (k < 1) requestAnimationFrame(step);
+  })(t0);
+}
+
+// Smooth curve through the path points (Catmull-Rom). At the end the film cuts back to the start.
+function curve(key, u) {
+  const n = PATH.length, i = Math.min(Math.floor(u), n - 2), f = u - i, out = [0, 0, 0];
+  const at = (k) => PATH[Math.max(0, Math.min(n - 1, k))][key];
+  const a = at(i - 1), b = at(i), c = at(i + 1), d = at(i + 2);
+  for (let k = 0; k < 3; k++) {
+    out[k] = 0.5 * ((2 * b[k]) + (-a[k] + c[k]) * f + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * f * f + (-a[k] + 3 * b[k] - 3 * c[k] + d[k]) * f * f * f);
+  }
+  return out;
+}
+// Table of distance along the path, so the drone keeps one steady speed instead of rushing and stalling.
+const STEPS = 600, DIST = [0];
+for (let i = 1, prev = curve("p", 0); i <= STEPS; i++) {
+  const q = curve("p", (i / STEPS) * (PATH.length - 1));
+  DIST.push(DIST[i - 1] + Math.hypot(q[0] - prev[0], q[1] - prev[1], q[2] - prev[2]));
+  prev = q;
+}
+function uAt(fraction) {
+  const want = fraction * DIST[STEPS];
+  let i = 1; while (i < STEPS && DIST[i] < want) i++;
+  const f = (want - DIST[i - 1]) / Math.max(1e-6, DIST[i] - DIST[i - 1]);
+  return ((i - 1 + f) / STEPS) * (PATH.length - 1);
+}
+
+// Smart pacing: a timetable for the lap. The drone slows near priced furniture, moves briskly where
+// there is nothing to see (PATH "pace"), and never turns its head faster than TURN_MAX degrees a second.
+const TURN_MAX = 32, TIME = [0];
+(function buildTimetable() {
+  const U = (i) => (i / STEPS) * (PATH.length - 1);
+  const head = (i) => { const p = curve("p", U(i)), t = curve("t", U(i)); return Math.atan2(t[0] - p[0], t[2] - p[2]); };
+  let prevP = curve("p", 0), prevH = head(0);
+  for (let i = 1; i <= STEPS; i++) {
+    const u = U(i), p = curve("p", u), h = head(i);
+    const ds = Math.max(1e-4, Math.hypot(p[0] - prevP[0], p[1] - prevP[1], p[2] - prevP[2]));
+    let dmin = Infinity;
+    for (const it of ITEMS) dmin = Math.min(dmin, Math.hypot(it.at[0] - p[0], it.at[2] - p[2]));
+    const i0 = Math.min(Math.floor(u), PATH.length - 1), i1 = Math.min(i0 + 1, PATH.length - 1), f = u - i0;
+    const pace = (PATH[i0].pace || 1) * (1 - f) + (PATH[i1].pace || 1) * f;
+    let speed = (0.42 + 0.73 * (1 - Math.exp(-((dmin / 2) ** 2)))) * pace;
+    let dh = Math.abs(h - prevH); if (dh > Math.PI) dh = 2 * Math.PI - dh;
+    const dDeg = dh * 57.2958;
+    if (dDeg > 1e-4) speed = Math.min(speed, TURN_MAX * ds / dDeg * 0.9);
+    TIME.push(TIME[i - 1] + ds / speed);
+    prevP = p; prevH = h;
+  }
+  const k = LAP / TIME[STEPS];
+  for (let i = 0; i <= STEPS; i++) TIME[i] *= k;
+})();
+function uAtTime(sec) {
+  let i = 1; while (i < STEPS && TIME[i] < sec) i++;
+  const f = (sec - TIME[i - 1]) / Math.max(1e-6, TIME[i] - TIME[i - 1]);
+  return ((i - 1 + Math.max(0, Math.min(1, f))) / STEPS) * (PATH.length - 1);
+}
+window.evalativeTimetable = () => TIME;   // for tests
+
+// ---- Loading: real progress, and a way out if the internet fails -------------
+const SCENE_HOST = new URL(HOME.scene.contentUrl, location.href).host;
+let netStarted = 0, netDone = 0, lastNet = performance.now(), homeAt = 0, sceneReady = false, barShown = 0, failed = false;
+const loadT0 = performance.now();
+try {
+  new PerformanceObserver((list) => { for (const e of list.getEntries()) if (e.name.includes(SCENE_HOST)) { netDone++; lastNet = performance.now(); } })
+    .observe({ type: "resource", buffered: true });
+} catch (e) { /* older browser: the time cap below still unlocks take-off */ }
+const nativeFetch = window.fetch;
+window.fetch = function (input) { const u = typeof input === "string" ? input : (input && input.url) || ""; if (u.includes(SCENE_HOST)) { netStarted++; lastNet = performance.now(); } return nativeFetch.apply(this, arguments); };
+const nativeOpen = XMLHttpRequest.prototype.open;
+XMLHttpRequest.prototype.open = function (m, u) { if (String(u).includes(SCENE_HOST)) { netStarted++; lastNet = performance.now(); } return nativeOpen.apply(this, arguments); };
+function setBar(v) {
+  barShown = Math.max(barShown, Math.min(1, v));
+  $("barfill").style.transform = "scaleX(" + barShown.toFixed(3) + ")";
+  $("barfill").parentElement.setAttribute("aria-valuenow", String(Math.round(barShown * 100)));
+}
+function markReady() {
+  if (sceneReady || failed) return;
+  sceneReady = true; setBar(1);
+  $("takeoff").disabled = false; $("takeoff-label").textContent = "Take off"; $("loadmsg").textContent = "READY FOR TAKE-OFF";
+}
+const loadTimer = setInterval(() => {
+  if (sceneReady || failed) { clearInterval(loadTimer); return; }
+  const now = performance.now();
+  const target = netStarted > 0 ? 0.08 + 0.88 * (netDone / (netStarted + 1)) : Math.min(0.08, (now - loadT0) / 15000);
+  setBar(barShown + (target - barShown) * 0.35);
+  if (homeAt) {
+    const settled = netDone >= 7 && netDone >= netStarted && now - lastNet > 700;
+    if (settled || now - homeAt > 20000) markReady();      // never wait more than 20 s once the house is in
+    else $("loadmsg").textContent = "STREAMING THE HOUSE · " + Math.round(barShown * 100) + "%";
+  } else if (now - loadT0 > 35000) fail("THE 3D HOUSE IS TAKING TOO LONG. CHECK THE INTERNET AND TRY AGAIN.");
+}, 250);
+
+function fail(msg) {
+  failed = true;
+  $("loadmsg").textContent = msg;
+  const b = $("takeoff"); b.dataset.retry = "1"; b.disabled = false; $("takeoff-label").textContent = "Try again";
+}
+
+let pc;
+try { pc = await import("https://cdn.jsdelivr.net/npm/playcanvas@2.24.4/build/playcanvas.min.mjs"); }
+catch (e) { fail("COULD NOT LOAD THE 3D ENGINE. CHECK THE INTERNET CONNECTION."); throw e; }
+
+const canvas = $("scene");
+const app = new pc.Application(canvas, { graphicsDeviceOptions: { antialias: false } });
+app.setCanvasFillMode(pc.FILLMODE_FILL_WINDOW);
+app.setCanvasResolution(pc.RESOLUTION_AUTO);
+window.addEventListener("resize", () => app.resizeCanvas());
+const dpr = window.devicePixelRatio || 1;
+// Picture quality. Auto starts at 1 pixel per screen pixel and adjusts in the first seconds of flight:
+// a step down when frames drop below ~42 fps, a step up (at most a few times) when there is headroom.
+const LADDER = [0.6, 0.75, 0.9, 1, 1.25, 1.5, 2].filter((r) => r <= Math.max(1, Math.min(dpr, 2)) + 1e-6);
+let qMode = "auto", qIdx = LADDER.indexOf(1), qAcc = 0, qFrames = 0, qUps = 0, qLockUp = false, qFlyT = 0;
+function setRatio(r) { if (app.graphicsDevice.maxPixelRatio !== r) { app.graphicsDevice.maxPixelRatio = r; app.resizeCanvas(); } }
+window.evalativeQuality = (mode) => {
+  qMode = mode;
+  if (mode === "sharp") setRatio(Math.min(dpr, 2));
+  else if (mode === "smooth") setRatio(Math.min(dpr, 1) * 0.8);
+  else { qAcc = 0; qFrames = 0; setRatio(LADDER[qIdx]); }
+};
+window.evalativeQualityNow = () => ({ mode: qMode, ratio: app.graphicsDevice.maxPixelRatio });   // for tests
+let qLast = 0;
+function autoQuality(dt, flying) {
+  // Real time between frames (the engine caps dt, which would hide how slow a struggling laptop is).
+  const now = performance.now(), real = qLast ? (now - qLast) / 1000 : 0; qLast = now;
+  if (qMode !== "auto" || !flying || real <= 0 || real > 5) return;   // skip pauses like a hidden tab
+  qFlyT += real; qAcc += real; qFrames++;
+  if (qAcc < 2) return;
+  const fps = qFrames / qAcc; qAcc = 0; qFrames = 0;
+  if (fps < 42 && qIdx > 0) { qIdx--; if (qUps > 0) qLockUp = true; setRatio(LADDER[qIdx]); }
+  else if (fps > 57 && !qLockUp && qUps < 3 && qFlyT < 25 && qIdx < LADDER.length - 1) { qIdx++; qUps++; setRatio(LADDER[qIdx]); }
+}
+window.evalativeQuality("auto");
+try { app.scene.gsplat.splatBudget = 2000000; } catch (e) { /* older engine: ignore */ }
+
+const cam = new pc.Entity();
+cam.addComponent("camera", { clearColor: new pc.Color(0.04, 0.05, 0.06), fov: 80, nearClip: 0.05, farClip: 500 });
+app.root.addChild(cam);
+
+const asset = new pc.Asset("home", "gsplat", { url: HOME.scene.contentUrl });
+app.assets.add(asset);
+asset.on("error", () => fail("COULD NOT LOAD THE 3D SCENE. CHECK THE INTERNET CONNECTION."));
+asset.ready(() => {
+  const home = new pc.Entity("home");
+  home.addComponent("gsplat", { asset, unified: true });
+  home.setLocalEulerAngles(...(HOME.scene.rotation || [0, 0, 180]));
+  app.root.addChild(home);
+  homeAt = performance.now();   // the house is in; take-off unlocks once its first pieces have streamed
+});
+app.assets.load(asset);
+
+// ---- State ---------------------------------------------------------------
+let manual = false;                       // false = autopilot tour, true = you fly
+let clock = 0, lastLapT = 0, roomNow = "", current = -1, shownAt = 0, shownMs = 0;
+let lapT = 0, showTotal = false, paused = false, cutting = false, cardBox = null, cardAt = 0;
+let swapTo = null, swapAt = 0, roomTimer = 0;
+let yawT = 0, pitchT = 0;                            // fly mode: where the look is heading (smoothed toward)
+let fovNow = 80, roll = 0, prevHead = null;          // film camera: push-ins and banking
+let sum = 0; const seen = new Set();      // autopilot: everything the drone has shown this lap
+const picks = new Set();                  // manual: the things you chose
+const pos = new pc.Vec3(...PATH[0].p), look = new pc.Vec3(...PATH[0].t);   // smoothed camera
+const vel = new pc.Vec3(); let yaw = 0, pitch = 0;
+const keys = new Set(); let fwdHeld = false;
+const v = new pc.Vec3(), sp = new pc.Vec3(), want = new pc.Vec3();
+
+const picksTotal = () => [...picks].reduce((a, i) => a + ITEMS[i].value, 0);
+function refreshSum(from) {
+  $("sumlabel").textContent = manual ? "YOUR PICKS" : "HOME VALUE SO FAR";
+  countUp($("sum"), from, manual ? picksTotal() : sum);
+}
+function cut(then) { cutting = true; $("cut").style.opacity = 1; setTimeout(() => { then(); $("cut").style.opacity = 0; cutting = false; }, 380); }
+const recLabel = () => { $("reclabel").textContent = recorder ? "REC" : paused ? "PAUSED" : "LIVE"; };
+window.evalativePaused = () => paused;
+// Presenter keys (autopilot only): P pauses on the current shot, R restarts the tour from the first shot.
+window.addEventListener("keydown", (e) => {
+  if (e.repeat || e.ctrlKey || e.metaKey || e.altKey || manual || !window.evalativeFlying()) return;
+  const k = e.key.toLowerCase();
+  if (k === "p") { paused = !paused; recLabel(); }
+  if (k === "r") {
+    cut(() => {
+      window.evalativeStart(); paused = false; recLabel();
+      pos.set(...PATH[0].p); look.set(...PATH[0].t);
+      current = -2; swapTo = null; $("tag").classList.remove("on"); $("total").classList.remove("on");
+      if (window.evalativeResetTimer) window.evalativeResetTimer();
+    });
+  }
+});
+
+window.evalativeStart = () => { clock = 0; sum = 0; seen.clear(); lastLapT = 0; $("sum").textContent = usd(0); };
+window.evalativeSeek = (seconds) => { clock = seconds; };   // for rehearsing
+window.evalativeTime = () => clock;                        // for rehearsing and tests
+window.evalativeCamPos = () => [pos.x, pos.y, pos.z];      // for tests
+window.evalativeProbe = (i) => { const p3 = new pc.Vec3(...ITEMS[i].at), s3 = new pc.Vec3(); cam.camera.worldToScreen(p3, s3); const c = document.getElementById("card"); const r = c && c.classList.contains("on") ? c.getBoundingClientRect() : null; return { x: s3.x, y: s3.y, z: s3.z, d: p3.distance(cam.getPosition()), w: innerWidth, h: innerHeight, card: r && [r.left, r.top, r.right, r.bottom], room: document.getElementById("room").textContent, tag: document.getElementById("tag").classList.contains("on") ? document.getElementById("tag-name").textContent : "" }; };   // for tests
+
+// ---- Fly it yourself -------------------------------------------------------
+$("mode").addEventListener("click", () => {
+  const goManual = !manual;
+  $("mode").setAttribute("aria-pressed", String(goManual));
+  $("mode-label").textContent = goManual ? "Back to autopilot" : "Fly it yourself";
+  if (goManual) {
+    const f = cam.forward; yaw = yawT = Math.atan2(-f.x, -f.z); pitch = pitchT = Math.asin(Math.max(-1, Math.min(1, f.y)));
+    vel.set(0, 0, 0); manual = true; document.body.classList.add("manual");
+    $("total").classList.remove("on"); refreshSum(sum);
+  } else {
+    const u = uAtTime(Math.min(clock % CYCLE, LAP)), back = curve("p", u);
+    if (pos.distance(v.set(back[0], back[1], back[2])) < 2 * FLY.s) {
+      // Close to the tour route: glide back onto it instead of cutting to black.
+      const f = cam.forward; look.set(pos.x + f.x * 2, pos.y + f.y * 2, pos.z + f.z * 2);
+      manual = false; document.body.classList.remove("manual"); refreshSum(picksTotal());
+    } else {
+      cut(() => { manual = false; document.body.classList.remove("manual"); const u2 = uAtTime(Math.min(clock % CYCLE, LAP)); pos.set(...curve("p", u2)); look.set(...curve("t", u2)); refreshSum(picksTotal()); });
+    }
+  }
+  current = -2; swapTo = null;   // force the tag to refresh
+});
+window.addEventListener("keydown", (e) => {
+  keys.add(e.key.toLowerCase());
+  // Space flies up; it must never "press" the button that still has focus.
+  if (manual && e.key === " " && e.target && e.target.tagName === "BUTTON") e.preventDefault();
+});
+window.addEventListener("keyup", (e) => { if (manual && e.key === " " && e.target && e.target.tagName === "BUTTON") e.preventDefault(); });
+// A mouse or touch click should not leave focus on a button (keyboard users keep theirs).
+document.addEventListener("click", (e) => { const b = e.target.closest && e.target.closest("button"); if (b && e.detail > 0) b.blur(); }, true);
+window.addEventListener("keyup", (e) => { keys.delete(e.key.toLowerCase()); });
+window.addEventListener("blur", () => keys.clear());
+let drag = null;
+canvas.addEventListener("pointerdown", (e) => { if (!manual) return; drag = { x: e.clientX, y: e.clientY }; canvas.setPointerCapture(e.pointerId); });
+canvas.addEventListener("pointermove", (e) => {
+  if (!drag) return;
+  yawT -= (e.clientX - drag.x) * 0.0045; pitchT = Math.max(-1.2, Math.min(1.2, pitchT - (e.clientY - drag.y) * 0.0045));
+  drag = { x: e.clientX, y: e.clientY };
+});
+["pointerup", "pointercancel"].forEach((n) => canvas.addEventListener(n, () => { drag = null; }));
+$("fwd").addEventListener("pointerdown", (e) => { fwdHeld = true; $("fwd").setPointerCapture(e.pointerId); });
+["pointerup", "pointercancel"].forEach((n) => $("fwd").addEventListener(n, () => { fwdHeld = false; }));
+
+// Tap a price tag to pick that piece (manual mode).
+$("tag").addEventListener("click", () => {
+  if (!manual || current < 0) return;
+  const before = picksTotal();
+  if (picks.has(current)) picks.delete(current); else picks.add(current);
+  paintPick(); refreshSum(before);
+});
+function paintPick() {
+  const on = picks.has(current);
+  $("tag").classList.toggle("picked", on);
+  $("tag-pick").textContent = on ? "✓ Picked · tap to remove" : "+ Add to my picks";
+}
+
+// ---- Record a video of the flight -------------------------------------------
+let recorder = null;
+if (!canvas.captureStream || !window.MediaRecorder) $("record").hidden = true;
+$("record").addEventListener("click", () => {
+  if (recorder) { recorder.stop(); return; }
+  const chunks = [];
+  try { recorder = new MediaRecorder(canvas.captureStream(30)); } catch (e) { $("record").hidden = true; return; }
+  recorder.ondataavailable = (e) => { if (e.data.size) chunks.push(e.data); };
+  recorder.onstop = () => {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(chunks, { type: recorder.mimeType || "video/webm" }));
+    a.download = "evalative-flight.webm"; a.click();
+    recorder = null; document.body.classList.remove("recording");
+    $("record").setAttribute("aria-pressed", "false"); $("record-label").textContent = "Record"; recLabel();
+  };
+  recorder.start();
+  document.body.classList.add("recording");
+  $("record").setAttribute("aria-pressed", "true"); $("record-label").textContent = "Stop and save"; $("reclabel").textContent = "REC";
+});
+
+// ---- Every frame -----------------------------------------------------------
+app.on("update", (dt) => {
+  const flying = window.evalativeFlying();
+  autoQuality(dt, flying && !paused);
+  const w = window.innerWidth, h = window.innerHeight;
+
+  if (manual) {
+    // Your hands on the sticks: gentle acceleration so it glides instead of jerking.
+    const speed = (keys.has("shift") ? 3.4 : 1.7) * FLY.s;
+    const f = (keys.has("w") || keys.has("arrowup") || fwdHeld ? 1 : 0) - (keys.has("s") || keys.has("arrowdown") ? 1 : 0);
+    const r = (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0);
+    const up = (keys.has("e") || keys.has(" ") ? 1 : 0) - (keys.has("q") ? 1 : 0);
+    want.set((-Math.sin(yaw) * f + Math.cos(yaw) * r) * speed, up * speed * 0.6, (-Math.cos(yaw) * f - Math.sin(yaw) * r) * speed);
+    vel.lerp(vel, want, 1 - Math.exp(-dt * 5));
+    pos.x += vel.x * dt; pos.z += vel.z * dt; pos.y = Math.max(FLY.y[0], Math.min(FLY.y[1], pos.y + vel.y * dt));
+    cam.setPosition(pos);
+    const ls = 1 - Math.exp(-dt * 18);                   // look glides toward where you dragged
+    yaw += (yawT - yaw) * ls; pitch += (pitchT - pitch) * ls;
+    fovNow += (80 - fovNow) * (1 - Math.exp(-dt * 2)); cam.camera.fov = fovNow; roll = 0; prevHead = null;
+    if (cam.camera.nearClip !== 0.05) cam.camera.nearClip = 0.05;
+    cam.setEulerAngles(pitch * 57.2958, yaw * 57.2958, 0);
+  } else {
+    if (flying && !paused) clock += dt;
+    lapT = clock % CYCLE;
+    const u = uAtTime(Math.min(lapT, LAP));
+    if (cam.camera.nearClip !== 0.2) cam.camera.nearClip = 0.2;   // pieces brushing the lens are clipped, not smeared
+    const p = curve("p", u), t = curve("t", u);
+    if (lapT < lastLapT || !flying) { pos.set(p[0], p[1], p[2]); look.set(t[0], t[1], t[2]); }   // start of a lap: snap, no smear
+    // Ease the camera toward the path: this is what makes the turns feel buttery.
+    const k = 1 - Math.exp(-dt * 3.5);
+    pos.lerp(pos, v.set(p[0], p[1], p[2]), k); look.lerp(look, v.set(t[0], t[1], t[2]), k);
+    cam.setPosition(pos.x, pos.y + (lapT > LAP ? 0.012 * Math.sin(clock * 1.7) : 0), pos.z);   // gentle hover at the end
+    cam.lookAt(look);
+    // Film camera: slow push-in where a PATH point asks for it (fov), and a slight bank into turns.
+    const i0 = Math.min(Math.floor(u), PATH.length - 1), i1 = Math.min(i0 + 1, PATH.length - 1), fu = u - i0;
+    const fovGoal = (PATH[i0].fov || 80) * (1 - fu) + (PATH[i1].fov || 80) * fu;
+    fovNow += (fovGoal - fovNow) * (1 - Math.exp(-dt * 1.2)); cam.camera.fov = fovNow;
+    const head = Math.atan2(look.x - pos.x, look.z - pos.z);
+    if (prevHead !== null && dt > 0 && lapT >= lastLapT) {
+      let dh = head - prevHead; if (dh > Math.PI) dh -= 2 * Math.PI; if (dh < -Math.PI) dh += 2 * Math.PI;
+      const bankGoal = Math.max(-3, Math.min(3, (dh / dt) * 57.2958 * 0.08));
+      roll += (bankGoal - roll) * (1 - Math.exp(-dt * 3));
+    }
+    prevHead = head;
+    if (roll) cam.rotateLocal(0, 0, roll);
+    if (!flying) return;
+    if (!cutting) $("cut").style.opacity = (lapT < 0.4 || lapT > CYCLE - 0.5) && clock > 1 ? 1 : 0;
+    if (lapT < lastLapT) { sum = 0; seen.clear(); $("sum").textContent = usd(0); }   // new lap
+    lastLapT = lapT;
+    const room = PATH[Math.min(Math.round(u), PATH.length - 1)].room;
+    if (room !== roomNow) {
+      roomNow = room; const el = $("room");
+      el.classList.add("swap"); clearTimeout(roomTimer);
+      roomTimer = setTimeout(() => { el.textContent = roomNow; el.classList.remove("swap"); }, 200);
+    }
+    showTotal = lapT > LAP;
+    if (showTotal !== $("total").classList.contains("on")) {
+      $("total").classList.toggle("on", showTotal);
+      if (showTotal) { $("count").textContent = seen.size; countUp($("total-val"), 0, sum, 1600); }
+    }
+  }
+  if (!flying) return;
+
+  // Which piece is the drone looking at? The closest one on screen, preferring pieces not shown yet this lap.
+  let best = -1, bestS = Infinity;
+  const lim = manual ? 5.2 * FLY.s : (HOME.tagRange || 4.4), wideView = w / h > 1.2;
+  if (!cardBox || clock - cardAt > 0.5 || clock < cardAt) { const c = $("card"); cardBox = c.classList.contains("on") ? c.getBoundingClientRect() : null; cardAt = clock; }
+  for (let i = 0; i < ITEMS.length; i++) {
+    if (!manual && ITEMS[i].only && ITEMS[i].only !== roomNow) continue;   // not visible through walls
+    v.set(...ITEMS[i].at);
+    cam.camera.worldToScreen(v, sp);
+    const d = v.distance(pos);
+    let inView = sp.z > 0 && sp.x > w * 0.14 && sp.x < w * 0.86 && sp.y > h * 0.16 && sp.y < h * 0.86;
+    // never park a price tag underneath the listing card
+    if (inView && wideView && cardBox && sp.x - 10 < cardBox.right && sp.x + 260 > cardBox.left && sp.y + 40 > cardBox.top && sp.y - 34 < cardBox.bottom) inView = false;
+    if (inView && d < lim) {
+      const score = d + (!manual && seen.has(i) ? 2.5 : 0);
+      if (score < bestS) { best = i; bestS = score; }
+    }
+  }
+  if (!manual && (showTotal || lapT < 1)) best = -1;
+  const tag = $("tag");
+  const showTag = (i) => {
+    current = i; shownAt = clock; shownMs = performance.now();
+    tag.classList.add("on");
+    $("tag-name").textContent = ITEMS[i].name;
+    countUp($("tag-val"), 0, ITEMS[i].value);
+    paintPick();
+    if (!manual && !seen.has(i)) { seen.add(i); countUp($("sum"), sum, sum + ITEMS[i].value); sum += ITEMS[i].value; }
+  };
+  if (swapTo !== null) {
+    if (best === -1) { swapTo = null; current = -1; }                       // nothing to show any more
+    else if (performance.now() >= swapAt) { const i = swapTo; swapTo = null; showTag(i); }
+  } else if (best !== current && (best === -1 || current < 0 || clock - shownAt > 1.6 || (manual && performance.now() - shownMs > 400))) {
+    if (best === -1) { current = -1; tag.classList.remove("on"); }
+    else if (current >= 0) { tag.classList.remove("on"); swapTo = best; swapAt = performance.now() + 210; }   // fade out here, then draw in on the next piece
+    else showTag(best);
+  }
+  if (current >= 0) {
+    v.set(...ITEMS[current].at); cam.camera.worldToScreen(v, sp);
+    if (sp.z <= 0 || sp.x < -40 || sp.x > w + 40 || sp.y < -40 || sp.y > h + 40) { tag.classList.remove("on"); current = -1; }   // piece has left the screen
+  }
+  if (current >= 0) {
+    const wide = w / h > 1.2;
+    tag.classList.toggle("free", !wide);
+    tag.classList.toggle("flip", wide && sp.x > w * 0.58);
+    tag.style.transform = wide ? `translate3d(${sp.x.toFixed(1)}px,${sp.y.toFixed(1)}px,0)` : `translate3d(${Math.round(w / 2)}px,${Math.round(h * 0.24)}px,0)`;
+  }
+  if (debug) {
+    document.querySelectorAll(".dbg").forEach((e) => e.remove());
+    ITEMS.forEach((it) => { v.set(...it.at); cam.camera.worldToScreen(v, sp); if (sp.z < 0) return; const d = document.createElement("div"); d.className = "dbg"; d.textContent = it.name; d.style.cssText = `position:fixed;left:${sp.x}px;top:${sp.y}px;font:bold 11px monospace;color:#f0f;background:#000;z-index:99`; document.body.appendChild(d); });
+  }
+});
+app.start();
+window.evalativeReady = true;
+</script>
+</body>
+</html>
