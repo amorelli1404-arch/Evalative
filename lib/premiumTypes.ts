@@ -215,57 +215,6 @@ export interface MarketVelocity {
 }
 
 // ---------------------------------------------------------------------------
-// Max Feature: Dynamic Renovation ROI & Real-Time Material/Labor Cost Engine
-// ---------------------------------------------------------------------------
-
-export interface MaterialLaborBreakdown {
-  type: ProjectType;
-  label: string;
-  materialCostPercent: number; // % of total cost that's materials vs labor
-  materialCostIndexTrend: number; // signed % change over last 90 days
-  laborCostIndexTrend: number; // signed % change over last 90 days
-  adjustedRecoupRate: number; // recoup rate after applying current cost trends
-  adjustedValueAdded: number;
-  costEstimate: number;
-}
-
-/**
- * Applies a live-style cost index adjustment on top of the base recoup
- * rate: rising material/labor costs erode recoup rate (same renovation,
- * more expensive to build, same resale bump), falling costs improve it.
- * The 90-day trend inputs are illustrative -- see the component-level
- * comment for how this would connect to a real cost-index feed.
- */
-export function calculateDynamicRenovationROI(
-  type: ProjectType,
-  materialTrendPercent: number,
-  laborTrendPercent: number,
-  materialCostPercent: number = 55
-): MaterialLaborBreakdown {
-  const base = NATIONAL_ROI_BY_PROJECT[type];
-  const blendedTrend = (materialTrendPercent * (materialCostPercent / 100)) + (laborTrendPercent * (1 - materialCostPercent / 100));
-  // The resale bump a finished project earns doesn't change because
-  // materials or labor got pricier this quarter, so value added stays at
-  // the national baseline and only the cost moves. The recoup rate is then
-  // just value added / current cost: rising costs erode it, falling costs
-  // improve it.
-  const costEstimate = Math.round(base.baselineCost * (1 + blendedTrend / 100));
-  const adjustedValueAdded = Math.round(base.baselineCost * base.recoupRate);
-  const adjustedRecoupRate = costEstimate > 0 ? adjustedValueAdded / costEstimate : 0;
-
-  return {
-    type,
-    label: base.label,
-    materialCostPercent,
-    materialCostIndexTrend: materialTrendPercent,
-    laborCostIndexTrend: laborTrendPercent,
-    adjustedRecoupRate: Math.round(adjustedRecoupRate * 100) / 100,
-    adjustedValueAdded,
-    costEstimate,
-  };
-}
-
-// ---------------------------------------------------------------------------
 // Max Feature: Automated Capital Decision & Confidence-Scoring Engine
 // ---------------------------------------------------------------------------
 
