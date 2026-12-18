@@ -1,0 +1,172 @@
+"use client";
+
+/**
+ * components/dashboard/kitchen/KitchenRenovation.tsx
+ *
+ * The kitchen renovation view: photos, the user's assessment and
+ * measurements, renovation choices, a deterministic cost estimate, value
+ * impact, timeline, comparison and a printable report. It holds the state
+ * and passes it to the stage components; every figure is computed in
+ * lib/kitchenRenovation.
+ *
+ * Not built, and stated as such on screen: automatic photo analysis and
+ * generated before/after images. Both need a paid AI service.
+ */
+
+import { useEffect, useRef, useState } from "react";
+import { calculateKitchenEstimate, type EstimateAdjustments, type KitchenConfig, type KitchenMeasurements, type LineOverride } from "../../../lib/kitchenRenovation/estimate";
+import type { PriceId } from "../../../lib/kitchenRenovation/pricing";
+import { DEFAULT_ADJUSTMENTS, EMPTY_ASSESSMENT, SCOPE_PRESETS, matchScope, type KitchenAssessment } from "../../../lib/kitchenRenovation/presets";
+import { buildTimeline } from "../../../lib/kitchenRenovation/timeline";
+import { calculateValueImpact, classifyRemodel } from "../../../lib/kitchenRenovation/valueImpact";
+import { useAssumptions } from "../AssumptionsContext";
+import { COLORS, FONT_FAMILY } from "../theme";
+import { PrimaryButton, SectionTitle, SourceNote, formatCurrency } from "../ui";
+import KitchenEstimate from "./KitchenEstimate";
+import { AssessmentStage, ConfigStage, PhotoStage, type KitchenPhoto } from "./KitchenInputs";
+import { ComparisonPanel, MAX_SAVED_CONFIGURATIONS, TimelinePanel, ValueImpactPanel, weeksLabel, type SavedConfiguration } from "./KitchenOutcome";
+
+const STAGE_GAP = "mt-16 pt-12";
+const DIVIDER = { borderTop: `1px solid ${COLORS.hairline}` };
+type Overrides = Partial<Record<PriceId, LineOverride>>;
+
+function withOverride(current: Overrides, id: PriceId, next: LineOverride | undefined): Overrides {
+  const rest = Object.fromEntries(Object.entries(current).filter(([key]) => key !== id)) as Overrides;
+  return next === undefined ? rest : { ...rest, [id]: next };
+}
+
+/** A running total pinned to the bottom of the screen while the user changes choices further up. */
+function RunningTotal({ label, low, expected, high }: { label: string; low: number; expected: number; high: number }) {
+  return (
+    <div className="no-print fixed bottom-0 inset-x-0 z-20" style={{ backgroundColor: COLORS.raised, borderTop: `1px solid ${COLORS.lineStrong}` }} aria-hidden="true">
+      <div className="max-w-[1240px] mx-auto px-5 md:px-10 py-2.5 flex flex-wrap items-baseline justify-between gap-x-6">
+        <span className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{label} · expected</span>
+        <span className="text-sm tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
+          {formatCurrency(expected)}
+          <span style={{ color: COLORS.inkMuted }}> · {formatCurrency(low)}–{formatCurrency(high)}</span>
+        </span>
+      </div>
+    </div>
+  );
+}
+
+export default function KitchenRenovation() {
+  const { assumptions, connectedProperty } = useAssumptions();
+
+  const [photos, setPhotos] = useState<KitchenPhoto[]>([]);
+  const [description, setDescription] = useState("");
+  const [assessment, setAssessment] = useState<KitchenAssessment>(EMPTY_ASSESSMENT);
+  const [measurements, setMeasurements] = useState<KitchenMeasurements>({});
+  const [config, setConfig] = useState<KitchenConfig>(SCOPE_PRESETS.partial.config);
+  const [adjustments, setAdjustments] = useState<EstimateAdjustments>(DEFAULT_ADJUSTMENTS);
+  const [overrides, setOverrides] = useState<Overrides>({});
+  const [ownValue, setOwnValue] = useState<{ isEdited: boolean; value: number | undefined }>({ isEdited: false, value: undefined });
+  const [afterValue, setAfterValue] = useState<number | undefined>(undefined);
+  const [saved, setSaved] = useState<SavedConfiguration[]>([]);
+
+  // Object URLs keep each photo in memory until released, so release them
+  // when a photo is removed and when the view closes.
+  const photosRef = useRef<KitchenPhoto[]>([]);
+  useEffect(() => { photosRef.current = photos; }, [photos]);
+  useEffect(() => () => photosRef.current.forEach((photo) => URL.revokeObjectURL(photo.url)), []);
+
+  const removePhoto = (id: string) => {
+    photos.filter((photo) => photo.id === id).forEach((photo) => URL.revokeObjectURL(photo.url));
+    setPhotos((current) => current.filter((photo) => photo.id !== id));
+  };
+
+  const isConnected = connectedProperty.propertyId !== null;
+  const workspaceValue = assumptions.homeValue > 0 ? assumptions.homeValue : undefined;
+  const currentValue = ownValue.isEdited ? ownValue.value : workspaceValue;
+  const connectedNote = "From the connected property's home value in this workspace. Change it if you have a better figure.";
+  const sampleNote = "This is the sample property's value, not yours. Replace it with your property's value.";
+  const currentValueNote = ownValue.isEdited ? "Your own figure." : isConnected ? connectedNote : sampleNote;
+
+  const estimate = calculateKitchenEstimate(config, measurements, adjustments, overrides);
+  const timeline = buildTimeline(config);
+  const remodelClass = classifyRemodel(config);
+  const impact = calculateValueImpact({ currentValue: currentValue ?? null, renovationCost: estimate.expected.total, remodelClass, userAfterValue: afterValue });
+
+  const scope = matchScope(config);
+  const scopeLabel = scope === "custom" ? "Custom" : SCOPE_PRESETS[scope].label;
+  const hasCost = estimate.expected.total > 0;
+
+  const snapshot = (id: string, name: string): SavedConfiguration => ({
+    id, name, low: estimate.low.total, expected: estimate.expected.total, high: estimate.high.total,
+    weeks: weeksLabel(timeline), valueAdded: impact?.valueAdded ?? null, roiPercent: impact?.roiPercent ?? null,
+  });
+  const saveConfiguration = () => {
+    const letter = String.fromCharCode(65 + saved.length);
+    setSaved((current) => [...current, snapshot(`saved-${Date.now()}`, `${letter} · ${scopeLabel}`)].slice(0, MAX_SAVED_CONFIGURATIONS));
+  };
+
+  return (
+    <div className="pb-20">
+      <div className="mb-10">
+        <SectionTitle className="mb-2">Kitchen renovation</SectionTitle>
+        <p className="text-sm max-w-2xl leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+          Plan a kitchen renovation and see what it is likely to cost in the US, line by line, with the source of every price. Nothing here is generated by AI: you describe the kitchen, and the cost is arithmetic you can check.
+        </p>
+      </div>
+
+      <PhotoStage photos={photos} onAdd={(added) => setPhotos((current) => [...current, ...added])} onRemove={removePhoto} description={description} onDescription={setDescription} />
+
+      <div className={STAGE_GAP} style={DIVIDER}>
+        <AssessmentStage assessment={assessment} onAssessment={setAssessment} measurements={measurements} onMeasurements={setMeasurements} onApplyScope={setConfig} />
+      </div>
+
+      <div className={STAGE_GAP} style={DIVIDER}>
+        <ConfigStage config={config} onConfig={setConfig} />
+      </div>
+
+      <div className={STAGE_GAP} style={DIVIDER}>
+        <KitchenEstimate
+          estimate={estimate}
+          adjustments={adjustments}
+          onAdjustments={setAdjustments}
+          overrides={overrides}
+          onOverride={(id, next) => setOverrides((current) => withOverride(current, id, next))}
+        />
+      </div>
+
+      <div className={STAGE_GAP} style={DIVIDER}>
+        <ValueImpactPanel
+          impact={impact}
+          remodelClass={remodelClass}
+          currentValue={currentValue}
+          currentValueNote={currentValueNote}
+          onCurrentValue={(value) => setOwnValue({ isEdited: true, value })}
+          afterValue={afterValue}
+          onAfterValue={setAfterValue}
+          renovationCost={estimate.expected.total}
+        />
+        <div className="mt-12"><TimelinePanel timeline={timeline} /></div>
+        <div className="mt-12">
+          <ComparisonPanel
+            current={snapshot("current", `Now · ${scopeLabel}`)}
+            saved={saved}
+            hasCost={hasCost}
+            onSave={saveConfiguration}
+            onRemove={(id) => setSaved((current) => current.filter((item) => item.id !== id))}
+          />
+        </div>
+      </div>
+
+      <div className={`${STAGE_GAP} no-print`} style={DIVIDER}>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+          <PrimaryButton onClick={() => window.print()} disabled={!hasCost}>Print or save as PDF</PrimaryButton>
+          <p className="text-xs max-w-xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+            Prints this page as a report: photos, the estimate with every source, value impact, timeline and comparison. Choose &quot;Save as PDF&quot; in the print dialog.
+          </p>
+        </div>
+        <div className="mt-6">
+          <SourceNote>
+            Design visualisation (a generated before-and-after image of the renovated kitchen) is not available yet. It needs a paid image service and will be added only as a clearly labelled concept, never as a prediction of the finished result.
+          </SourceNote>
+        </div>
+      </div>
+
+      {hasCost && <RunningTotal label={scopeLabel} low={estimate.low.total} expected={estimate.expected.total} high={estimate.high.total} />}
+    </div>
+  );
+}

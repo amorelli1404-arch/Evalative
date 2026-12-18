@@ -1,0 +1,211 @@
+"use client";
+
+/**
+ * components/dashboard/kitchen/KitchenEstimate.tsx
+ *
+ * Stage 4: the estimate. Low / expected / high totals, where the money
+ * goes, an itemised breakdown in which every quantity and unit price can be
+ * replaced with the user's own, and a confidence reading that says what is
+ * missing. All arithmetic lives in lib/kitchenRenovation/estimate.ts.
+ */
+
+import type { EstimateAdjustments, EstimateLine, KitchenEstimate as Estimate, LineOverride } from "../../../lib/kitchenRenovation/estimate";
+import { PRICE_REGION, RETRIEVED_ON, type PriceId } from "../../../lib/kitchenRenovation/pricing";
+import { COLORS, FONT_FAMILY } from "../theme";
+import { Eyebrow, Figure, Meter, RangeField, SourceNote, StatRow, TextAction, formatCurrency, signedPercent } from "../ui";
+import { OptionalNumber, StageHeading, Warning } from "./controls";
+
+const CONFIDENCE_LABEL = { moderate: "Moderate", low: "Low", very_low: "Very low" } as const;
+const CONFIDENCE_COLOR = { moderate: COLORS.moss, low: COLORS.ochre, very_low: COLORS.clay } as const;
+const QUANTITY_SOURCE_LABEL: Record<EstimateLine["quantitySource"], string> = {
+  measured: "you measured", estimated: "estimated", fixed: "one job", override: "your figure", missing: "not measured",
+};
+
+function unitPrice(value: number): string {
+  return value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: value % 1 === 0 ? 0 : 2 });
+}
+
+interface LineRowProps {
+  line: EstimateLine;
+  override: LineOverride | undefined;
+  onOverride: (next: LineOverride | undefined) => void;
+}
+
+function LineRow({ line, override, onOverride }: LineRowProps) {
+  const isMissing = line.quantity === null;
+  const hasOverride = override?.quantity !== undefined || override?.unitPrice !== undefined;
+  const update = (patch: LineOverride) => {
+    const next = { ...override, ...patch };
+    onOverride(next.quantity === undefined && next.unitPrice === undefined ? undefined : next);
+  };
+  const priceRange = line.priceSource === "override" ? unitPrice(line.unitExpected) : `${unitPrice(line.unitLow)}–${unitPrice(line.unitHigh)}`;
+  const perUnit = line.unit === "job" ? "job" : line.unit;
+  const small = { fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted };
+
+  return (
+    <li className="py-4" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
+        <span className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{line.label}</span>
+        <span className="text-sm tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: isMissing ? COLORS.ochre : COLORS.ink }}>
+          {isMissing ? "needs a measurement" : formatCurrency(line.expected)}
+        </span>
+      </div>
+      <p className="mt-1 text-xs tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
+        {isMissing ? "—" : line.quantity?.toLocaleString("en-US")} {line.unit} ({QUANTITY_SOURCE_LABEL[line.quantitySource]}) × {priceRange} per {perUnit}
+        {!isMissing && <> · materials {formatCurrency(line.material)} · labour {formatCurrency(line.labor)}</>}
+      </p>
+      {line.quantityBasis && <p className="mt-1 text-[11px]" style={small}>Quantity: {line.quantityBasis}.</p>}
+      <p className="mt-1 text-[11px] leading-snug" style={small}>
+        {line.priceSource === "override" ? "Price: your own figure." : (
+          <>
+            Price:{" "}
+            {line.sourceUrl
+              ? <a href={line.sourceUrl} target="_blank" rel="noopener noreferrer" className="ws-link" style={{ color: COLORS.inkMuted }}>{line.sourceName}</a>
+              : line.sourceName}
+            {" "}({line.sourceDate})
+            {line.verification === "search" && <span style={{ color: COLORS.ochre }}> · reported by a search summary, source page not confirmed</span>}
+            {line.laborShareBasis === "assumption" && line.labor > 0 && " · materials/labour split is Evalative's assumption"}
+            {line.note && ` · ${line.note}`}
+          </>
+        )}
+      </p>
+      <div className="no-print mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-2">
+        {line.unit !== "job" && (
+          <span className="flex items-center gap-2 text-[11px]" style={small}>
+            Your quantity
+            <OptionalNumber compact label={`${line.label}: your quantity`} value={override?.quantity} onChange={(quantity) => update({ quantity })} />
+          </span>
+        )}
+        <span className="flex items-center gap-2 text-[11px]" style={small}>
+          Your price per {perUnit}
+          <OptionalNumber compact label={`${line.label}: your price`} value={override?.unitPrice} onChange={(price) => update({ unitPrice: price })} />
+        </span>
+        {hasOverride && <TextAction onClick={() => onOverride(undefined)} className="!text-xs">Reset</TextAction>}
+      </div>
+    </li>
+  );
+}
+
+function ScenarioColumn({ label, total, emphasised = false }: { label: string; total: number; emphasised?: boolean }) {
+  return (
+    <div className="py-5 md:pr-6" style={{ borderTop: `1px solid ${emphasised ? COLORS.moss : COLORS.hairline}` }}>
+      <Eyebrow>{label}</Eyebrow>
+      <Figure size={emphasised ? "xl" : "lg"} color={emphasised ? COLORS.ink : COLORS.inkMuted}>{formatCurrency(total)}</Figure>
+    </div>
+  );
+}
+
+interface KitchenEstimateProps {
+  estimate: Estimate;
+  adjustments: EstimateAdjustments;
+  onAdjustments: (next: EstimateAdjustments) => void;
+  overrides: Partial<Record<PriceId, LineOverride>>;
+  onOverride: (id: PriceId, next: LineOverride | undefined) => void;
+}
+
+function Totals({ estimate, adjustments, onAdjustments }: Pick<KitchenEstimateProps, "estimate" | "adjustments" | "onAdjustments">) {
+  return (
+    <>
+      <div className="grid md:grid-cols-[1fr_1.4fr_1fr] md:gap-x-6" aria-live="polite">
+        <ScenarioColumn label="Low" total={estimate.low.total} />
+        <ScenarioColumn label="Expected" total={estimate.expected.total} emphasised />
+        <ScenarioColumn label="High" total={estimate.high.total} />
+      </div>
+      <SourceNote>Low and high use the bottom and top of each price band for the chosen finish quality; expected uses the middle. All three include tax and contingency as set below.</SourceNote>
+
+      <div className="grid gap-x-12 gap-y-8 md:grid-cols-2 mt-10">
+        <div>
+          <Eyebrow>Where the expected cost goes</Eyebrow>
+          <StatRow label="Materials" value={formatCurrency(estimate.materials)} />
+          <StatRow label="Labour" value={formatCurrency(estimate.labor)} />
+          <StatRow label="Of which demolition and disposal" value={formatCurrency(estimate.demolition)} />
+          <StatRow label={`Sales tax on materials (${adjustments.salesTaxPercent}%)`} value={formatCurrency(estimate.expected.salesTax)} />
+          <StatRow label={`Contingency (${adjustments.contingencyPercent}%)`} value={formatCurrency(estimate.expected.contingency)} />
+          <StatRow label="Expected total" value={formatCurrency(estimate.expected.total)} strong />
+          <div className="mt-2">
+            <SourceNote>Materials and labour together equal the sum of the lines below. A general contractor&apos;s management fee is not included: no reliable published rate was found.</SourceNote>
+          </div>
+        </div>
+        <div className="no-print">
+          <Eyebrow className="mb-4">Adjust for your area and budget</Eyebrow>
+          <RangeField label="Local labour vs national" display={signedPercent(adjustments.localLaborPercent)} value={adjustments.localLaborPercent} min={-30} max={60} step={5} onChange={(value) => onAdjustments({ ...adjustments, localLaborPercent: value })} />
+          <RangeField label="Sales tax on materials" display={`${adjustments.salesTaxPercent}%`} value={adjustments.salesTaxPercent} min={0} max={12} step={0.25} onChange={(value) => onAdjustments({ ...adjustments, salesTaxPercent: value })} />
+          <RangeField label="Contingency" display={`${adjustments.contingencyPercent}%`} value={adjustments.contingencyPercent} min={0} max={25} step={1} onChange={(value) => onAdjustments({ ...adjustments, contingencyPercent: value })} />
+          <SourceNote>These three are your inputs, not data. Evalative has no state or city price table yet, so set labour to what you know of local rates; contingency starts at 10% as a planning assumption.</SourceNote>
+        </div>
+      </div>
+    </>
+  );
+}
+
+function Confidence({ estimate }: { estimate: Estimate }) {
+  const { confidence } = estimate;
+  const item = "text-xs";
+  return (
+    <div className="mt-10">
+      <Eyebrow>How sure is this · {CONFIDENCE_LABEL[confidence.level]} ({confidence.score}/100)</Eyebrow>
+      <Meter percent={confidence.score} thin color={CONFIDENCE_COLOR[confidence.level]} />
+      <ul className="mt-3 space-y-1">
+        {confidence.reasons.map((reason) => (
+          <li key={reason} className={item} style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{reason}</li>
+        ))}
+        {estimate.missing.map((missing) => (
+          <li key={missing} className={item} style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ochre }}>Not priced — {missing}</li>
+        ))}
+        {estimate.notes.map((note) => (
+          <li key={note} className={item} style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ochre }}>{note}</li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export default function KitchenEstimate({ estimate, adjustments, onAdjustments, overrides, onOverride }: KitchenEstimateProps) {
+  const hasWork = estimate.lines.length > 0;
+  const hasCost = estimate.expected.subtotal > 0;
+
+  return (
+    <section aria-label="Cost estimate">
+      <StageHeading number="04" title="Cost estimate">
+        Each line is a quantity multiplied by a published unit price. Prices are {PRICE_REGION} from consumer cost guides, read on {RETRIEVED_ON}. They are provisional: use them to plan, then get contractor quotes.
+      </StageHeading>
+
+      {!hasWork && <Warning>Nothing is selected to renovate yet. Choose a scope or individual items above.</Warning>}
+      {hasWork && !hasCost && <Warning>The selected work cannot be priced yet: enter the kitchen floor area and cabinet run in step 02.</Warning>}
+      {hasCost && estimate.missing.length > 0 && (
+        <div className="mb-6">
+          <Warning>
+            These totals leave out {estimate.missing.length} selected item{estimate.missing.length === 1 ? "" : "s"} that cannot be priced without a measurement. They are listed below; the real cost is higher.
+          </Warning>
+        </div>
+      )}
+      {hasCost && <Totals estimate={estimate} adjustments={adjustments} onAdjustments={onAdjustments} />}
+      {hasWork && <Confidence estimate={estimate} />}
+
+      {hasWork && (
+        <div className="mt-10">
+          <Eyebrow>Itemised breakdown · replace any quantity or price with your own</Eyebrow>
+          {estimate.categories.map((category) => (
+            <details key={category.category} open className="ws-disclosure" style={{ borderTop: `1px solid ${COLORS.lineStrong}` }}>
+              <summary className="cursor-pointer list-none flex flex-wrap items-baseline justify-between gap-x-6 py-3.5 select-none">
+                <span className="text-base inline-flex items-center gap-2" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
+                  <span className="ws-disclosure-mark no-print" aria-hidden="true" style={{ color: COLORS.inkMuted }}>+</span>
+                  {category.label}
+                </span>
+                <span className="text-sm tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
+                  {formatCurrency(category.expected)}
+                  <span className="hidden sm:inline" style={{ color: COLORS.inkMuted }}> · materials {formatCurrency(category.material)} · labour {formatCurrency(category.labor)}</span>
+                </span>
+              </summary>
+              <ul>
+                {category.lines.map((line) => (
+                  <LineRow key={line.id} line={line} override={overrides[line.id]} onOverride={(next) => onOverride(line.id, next)} />
+                ))}
+              </ul>
+            </details>
+          ))}
+        </div>
+      )}
+    </section>
+  );
+}

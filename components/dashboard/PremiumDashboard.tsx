@@ -18,6 +18,7 @@ import { AssumptionsProvider, useAssumptions } from "./AssumptionsContext";
 import CapitalDecisionEngine from "./CapitalDecisionEngine";
 import { InvestmentAnalysisView, RenovationView, ReturnScenariosView, VIEW_ANCHORS } from "./CombinedViews";
 import ComparativeMarketAnalysis from "./ComparativeMarketAnalysis";
+import KitchenRenovation from "./kitchen/KitchenRenovation";
 import DashboardOverview from "./DashboardOverview";
 import MarketIntelligence from "./MarketIntelligence";
 import MicroMarketSensitivity from "./MicroMarketSensitivity";
@@ -52,7 +53,8 @@ export type TabKey =
   | "compare"
   | "dynamic_renovation"
   | "capital_decision"
-  | "micro_market";
+  | "micro_market"
+  | "kitchen";
 
 export interface PanelProps {
   tier: DashboardTier;
@@ -116,6 +118,7 @@ const SECTIONS: Section[] = [
     label: "Renovation",
     views: [
       { key: "renovation", label: "Renovation return", Component: RenovationView },
+      { key: "kitchen", label: "Kitchen cost estimate", Component: KitchenRenovation },
     ],
   },
   {
