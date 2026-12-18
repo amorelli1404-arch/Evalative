@@ -16,7 +16,7 @@
  */
 
 import { useState } from "react";
-import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import { COLORS, FONT_FAMILY } from "./theme";
 import { ApiError, type InvestmentMetrics as InvestmentMetricsData } from "../../lib/api/client";
 import { useInvestmentMetrics } from "../../lib/api/hooks";
 import { useAssumptions } from "./AssumptionsContext";

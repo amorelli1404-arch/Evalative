@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import { COLORS, FONT_FAMILY } from "./theme";
 import { getDecisionJournalReportPdf } from "../../lib/api/client";
 import { useAssumptions } from "./AssumptionsContext";
 import { Eyebrow, Panel, SectionTitle } from "./ui";
@@ -55,7 +55,7 @@ export default function ReportExport({ onExport }: PanelProps) {
               onClick={handleDownloadRealReport}
               disabled={isDownloading}
               className="px-6 py-3 rounded-sm text-sm font-medium disabled:opacity-60"
-              style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: "#FFFFFF" }}
+              style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}
             >
               {isDownloading ? "Preparing PDF…" : "Download Decision Journal (PDF)"}
             </button>
@@ -81,7 +81,7 @@ export default function ReportExport({ onExport }: PanelProps) {
             <button
               onClick={onExport}
               className="px-6 py-3 rounded-sm text-sm font-medium"
-              style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: "#FFFFFF" }}
+              style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}
             >
               Export Formal Evaluation Report
             </button>

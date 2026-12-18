@@ -26,7 +26,7 @@
 
 import dynamic from "next/dynamic";
 import { useMemo } from "react";
-import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import { COLORS, FONT_FAMILY } from "./theme";
 import type { ComparableSale, PriceTrend, RentalTrend } from "../../lib/api/client";
 import { useMarketIntelligence, usePropertyMarketData } from "../../lib/api/hooks";
 import { useAssumptions } from "./AssumptionsContext";
@@ -97,7 +97,7 @@ function TrendLineChart({
   );
 }
 
-function PriceTrendPanel({ trend }: { trend: PriceTrend }) {
+export function PriceTrendPanel({ trend }: { trend: PriceTrend }) {
   return (
     <Panel>
       <div className="flex items-center justify-between mb-1">

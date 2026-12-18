@@ -5,7 +5,7 @@ import Header from "../../components/marketing/Header";
 import Footer from "../../components/marketing/Footer";
 import PremiumDashboard from "../../components/dashboard/PremiumDashboard";
 import PlanGate from "../../components/dashboard/PlanGate";
-import { COLORS } from "../../lib/design-tokens";
+import { COLORS } from "../../components/dashboard/theme";
 
 /**
  * app/dashboard/page.tsx
@@ -17,7 +17,7 @@ import { COLORS } from "../../lib/design-tokens";
  */
 export default function DashboardPage() {
   return (
-    <main style={{ backgroundColor: COLORS.paper, minHeight: "100vh" }} className="flex flex-col items-center">
+    <main style={{ backgroundColor: COLORS.canvas, minHeight: "100vh" }} className="flex flex-col items-center">
       <Header />
       <div style={{ height: "80px" }} />
       <Protect

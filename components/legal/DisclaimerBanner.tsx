@@ -4,7 +4,12 @@ import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
 
 interface DisclaimerBannerProps {
   variant: "compact" | "full";
+  /** Set inside the dark property workspace so the text keeps its contrast. */
+  onDark?: boolean;
 }
+
+const ON_DARK_MUTED = "#A6A096";
+const ON_DARK_LINE = "#2C3137";
 
 const COMPACT_TEXT = "Estimate only, not an appraisal. Not financial or investment advice.";
 
@@ -17,16 +22,18 @@ const FULL_TEXT =
   "Consult a licensed real estate professional, appraiser, or financial advisor before making " +
   "a property decision.";
 
-export default function DisclaimerBanner({ variant }: DisclaimerBannerProps) {
+export default function DisclaimerBanner({ variant, onDark = false }: DisclaimerBannerProps) {
+  const muted = onDark ? ON_DARK_MUTED : COLORS.inkMuted;
+  const line = onDark ? ON_DARK_LINE : COLORS.hairline;
   if (variant === "compact") {
     return (
-      <p className="text-[11px] leading-snug" style={{ color: COLORS.inkMuted, fontFamily: FONT_FAMILY.body }}>
+      <p className="text-[11px] leading-snug" style={{ color: muted, fontFamily: FONT_FAMILY.body }}>
         {COMPACT_TEXT}
       </p>
     );
   }
   return (
-    <div className="text-[12px] leading-relaxed p-3 rounded-sm border" style={{ color: COLORS.inkMuted, borderColor: COLORS.hairline, fontFamily: FONT_FAMILY.body }}>
+    <div className="text-[12px] leading-relaxed p-3 rounded-sm border" style={{ color: muted, borderColor: line, fontFamily: FONT_FAMILY.body }}>
       {FULL_TEXT}
     </div>
   );

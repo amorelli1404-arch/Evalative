@@ -17,7 +17,7 @@
 
 import "leaflet/dist/leaflet.css";
 import { CircleMarker, MapContainer, Popup, TileLayer } from "react-leaflet";
-import { COLORS } from "../../lib/design-tokens";
+import { COLORS } from "./theme";
 import type { ComparableSale, RentalComparable } from "../../lib/api/client";
 import { formatCurrency } from "./ui";
 

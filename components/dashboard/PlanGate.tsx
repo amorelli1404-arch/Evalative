@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { Protect } from "@clerk/nextjs";
-import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import { COLORS, FONT_FAMILY } from "./theme";
 
 export default function PlanGate({
   condition,
@@ -27,7 +27,7 @@ export default function PlanGate({
           <Link
             href="/pricing"
             className="inline-block px-6 py-3 rounded-sm text-sm font-medium"
-            style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: "#FFFFFF" }}
+            style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}
           >
             View plans
           </Link>

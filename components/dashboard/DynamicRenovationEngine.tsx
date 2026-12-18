@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import { COLORS, FONT_FAMILY } from "./theme";
 import { NATIONAL_ROI_BY_PROJECT, PROJECT_TYPES, calculateDynamicRenovationROI, type ProjectType } from "../../lib/premiumTypes";
 import { EngineHeader, Panel, RangeField, StatRow, formatCurrency, signedPercent } from "./ui";
 
@@ -30,7 +30,7 @@ export default function DynamicRenovationEngine() {
             style={{
               fontFamily: FONT_FAMILY.body,
               borderColor: selectedType === type ? COLORS.gold : COLORS.hairline,
-              backgroundColor: selectedType === type ? COLORS.goldSoft : "white",
+              backgroundColor: selectedType === type ? COLORS.goldSoft : COLORS.raised,
               color: COLORS.ink,
             }}
           >

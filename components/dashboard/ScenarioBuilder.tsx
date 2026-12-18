@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import { COLORS, FONT_FAMILY } from "./theme";
 import { calculateScenarioOutcome, type ScenarioInputs, type VerdictOutcome } from "../../lib/premiumTypes";
 import { useAssumptions } from "./AssumptionsContext";
 import { Eyebrow, Meter, Panel, RangeField, SectionTitle, formatSignedCurrency, signedPercent } from "./ui";

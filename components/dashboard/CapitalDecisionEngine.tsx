@@ -1,6 +1,6 @@
 "use client";
 
-import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import { COLORS, FONT_FAMILY } from "./theme";
 import { calculateRentVsBuy, calculateSellVsRent } from "../../lib/premiumTypes";
 import { AssumptionFields, useAssumptions } from "./AssumptionsContext";
 import { EngineHeader, Eyebrow, Meter, Panel, formatCurrency } from "./ui";

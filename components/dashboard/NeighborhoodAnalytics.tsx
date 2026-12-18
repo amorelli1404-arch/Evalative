@@ -1,6 +1,6 @@
 "use client";
 
-import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import { COLORS, FONT_FAMILY } from "./theme";
 import type { InventoryLevel, MarketVelocity } from "../../lib/premiumTypes";
 import { SAMPLE_NEIGHBORHOOD, SAMPLE_VELOCITY } from "../../lib/sampleData";
 import { Eyebrow, Meter, SectionTitle } from "./ui";

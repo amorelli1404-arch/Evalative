@@ -3,21 +3,31 @@
 /**
  * components/dashboard/PropertyValuation.tsx
  *
- * Task 2's dedicated valuation section: estimated value, low/high range,
- * confidence score, comparable sales and the subject property's own
- * characteristics -- all read straight from GET /properties/{id} and
- * GET /properties/{id}/market-data (routes/properties.py), never computed
- * or guessed client-side. Every figure is labeled with its source and
- * as-of date; a field the backend has no data for renders as "not
- * available," never a fabricated placeholder.
+ * The Valuation section: estimated value against asking price on the
+ * valuation spectrum, price per square foot, reliability and data
+ * coverage, the property's recorded characteristics, real comparable
+ * sales, and the real (state-level FHFA) price history when it exists.
+ *
+ * Real figures come straight from GET /properties/{id} and
+ * /properties/{id}/market-data (and /market-intelligence for history);
+ * before a property is synced the section still works on the labelled
+ * sample comparables via useValuationEvidence, and says so. A field the
+ * backend has no data for renders as "not available", never a placeholder.
  */
 
-import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
-import type { ComparableSale, Property, PropertyMarketData } from "../../lib/api/client";
+import type { ComparableSale, Property } from "../../lib/api/client";
+import { useMarketIntelligence } from "../../lib/api/hooks";
 import DisclaimerBanner from "../legal/DisclaimerBanner";
 import { useAssumptions } from "./AssumptionsContext";
-import { Eyebrow, Meter, Panel, SectionTitle, formatCurrency } from "./ui";
+import { PriceTrendPanel } from "./MarketIntelligence";
+import { COLORS, FONT_FAMILY } from "./theme";
+import { Disclosure, Eyebrow, Figure, Meter, SourceNote, TextAction, formatCurrency } from "./ui";
+import { useValuationEvidence, type ValuationEvidence } from "./useValuationEvidence";
+import ValuationSpectrum from "./ValuationSpectrum";
 import type { PanelProps } from "./PremiumDashboard";
+
+const DAY_MS = 86_400_000;
+const STALE_VALUATION_DAYS = 90;
 
 function formatDate(value: string | null): string {
   if (!value) return "unknown date";
@@ -26,9 +36,15 @@ function formatDate(value: string | null): string {
   return parsed.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
 }
 
+function daysSince(value: string | null): number | null {
+  if (!value) return null;
+  const t = new Date(value).getTime();
+  return Number.isNaN(t) ? null : Math.max(0, Math.floor((Date.now() - t) / DAY_MS));
+}
+
 function formatPricePerSqft(listingPrice: number | null, squareFootage: number | null): string {
   if (listingPrice === null || squareFootage === null || squareFootage === 0) return "—";
-  return `${formatCurrency(Math.round(listingPrice / squareFootage))}/sqft`;
+  return `${formatCurrency(Math.round(listingPrice / squareFootage))}`;
 }
 
 function formatSimilarity(correlation: number | null): string {
@@ -37,219 +53,245 @@ function formatSimilarity(correlation: number | null): string {
   return `${Math.round(pct)}%`;
 }
 
-function ValueRangeBar({ low, high, value }: { low: number; high: number; value: number }) {
-  const span = high - low;
-  const position = span > 0 ? ((Math.min(Math.max(value, low), high) - low) / span) * 100 : 50;
+function median(values: number[]): number | null {
+  if (values.length === 0) return null;
+  const sorted = [...values].sort((a, b) => a - b);
+  const mid = Math.floor(sorted.length / 2);
+  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
+}
+
+function PricePerSqft({ evidence, sqft, compMedianPerSqft }: { evidence: ValuationEvidence; sqft: number; compMedianPerSqft: number | null }) {
+  const rows = [
+    { label: "Asking price", value: sqft > 0 ? evidence.askingPrice / sqft : null },
+    { label: evidence.usingRealAvm ? "Estimated value" : "Comps estimate", value: evidence.estimatedValue !== null && sqft > 0 ? evidence.estimatedValue / sqft : null },
+    { label: "Median comparable", value: compMedianPerSqft },
+  ];
   return (
-    <div className="mt-2">
-      <div className="h-2 rounded-full w-full relative" style={{ backgroundColor: COLORS.hairline }}>
-        <div
-          className="absolute top-1/2 w-2.5 h-2.5 rounded-full -translate-y-1/2 -translate-x-1/2"
-          style={{ left: `${position}%`, backgroundColor: COLORS.gold, border: `2px solid ${COLORS.ink}` }}
-        />
+    <div>
+      <Eyebrow className="mb-3">Price per square foot</Eyebrow>
+      <div style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+        {rows.map((r) => (
+          <div key={r.label} className="flex justify-between items-baseline py-3" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
+            <span className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{r.label}</span>
+            <span className="text-xl" style={{ fontFamily: FONT_FAMILY.display, color: COLORS.ink }}>
+              {r.value !== null ? `${formatCurrency(Math.round(r.value))}` : "—"}
+              <span className="text-xs ml-1" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>/sq ft</span>
+            </span>
+          </div>
+        ))}
       </div>
-      <div className="flex justify-between mt-1.5">
-        <span className="text-xs" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
-          {formatCurrency(low)}
-        </span>
-        <span className="text-xs" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
-          {formatCurrency(high)}
-        </span>
+      <div className="mt-3">
+        <SourceNote>On {sqft.toLocaleString("en-US")} sq ft of living area.</SourceNote>
       </div>
     </div>
   );
 }
 
-function CharacteristicsPanel({ property }: { property: Property }) {
-  const items: { label: string; value: string }[] = [
+function Reliability({ evidence, compCount }: { evidence: ValuationEvidence; compCount: number }) {
+  const age = daysSince(evidence.asOf);
+  const confidencePct = evidence.confidence !== null ? Math.round(evidence.confidence * 100) : null;
+  const rows: { label: string; value: string; note?: string }[] = [
+    { label: "Valuation source", value: evidence.usingRealAvm ? "RentCast AVM" : evidence.isSampleData ? "Sample comparables" : "Real comparables" },
+    { label: "Comparable sales used", value: compCount > 0 ? String(compCount) : "None" },
+    {
+      label: "Data age",
+      value: age === null ? "—" : `${age} day${age === 1 ? "" : "s"}`,
+      note: age !== null && age > STALE_VALUATION_DAYS ? "Older than 90 days — treat with care." : undefined,
+    },
+  ];
+  return (
+    <div>
+      <Eyebrow className="mb-3">Reliability & coverage</Eyebrow>
+      <div className="flex items-baseline gap-3">
+        <Figure size="md">{confidencePct !== null ? `${confidencePct}%` : "—"}</Figure>
+        <span className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>model confidence</span>
+      </div>
+      <div className="mt-3 max-w-xs">
+        <Meter percent={confidencePct ?? 0} thin />
+      </div>
+      <dl className="mt-5" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+        {rows.map((r) => (
+          <div key={r.label} className="py-2.5" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
+            <div className="flex justify-between gap-4 text-sm" style={{ fontFamily: FONT_FAMILY.body }}>
+              <dt style={{ color: COLORS.inkMuted }}>{r.label}</dt>
+              <dd style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{r.value}</dd>
+            </div>
+            {r.note && <p className="text-[11px] mt-1" style={{ color: COLORS.ochre, fontFamily: FONT_FAMILY.body }}>{r.note}</p>}
+          </div>
+        ))}
+      </dl>
+      {confidencePct === null && (
+        <div className="mt-3">
+          <SourceNote>Confidence is only reported for a real automated valuation. Connect and sync a property to get one.</SourceNote>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function Characteristics({ property }: { property: Property }) {
+  const items = [
     { label: "Bedrooms", value: property.bedrooms !== null ? String(property.bedrooms) : "—" },
     { label: "Bathrooms", value: property.bathrooms !== null ? String(property.bathrooms) : "—" },
     { label: "Year built", value: property.year_built !== null ? String(property.year_built) : "—" },
-    { label: "Living area", value: property.living_area_sqft !== null ? `${property.living_area_sqft.toLocaleString("en-US")} sqft` : "—" },
+    { label: "Living area", value: property.living_area_sqft !== null ? `${property.living_area_sqft.toLocaleString("en-US")} sq ft` : "—" },
   ];
   return (
-    <Panel>
-      <Eyebrow className="mb-3">Property characteristics</Eyebrow>
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+    <div>
+      <Eyebrow className="mb-3">Recorded characteristics</Eyebrow>
+      <dl className="grid grid-cols-2 sm:grid-cols-4" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
         {items.map((item) => (
-          <div key={item.label}>
-            <span className="block text-[10px] uppercase tracking-wide mb-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-              {item.label}
-            </span>
-            <span className="text-sm" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
-              {item.value}
-            </span>
+          <div key={item.label} className="py-3 pr-4" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
+            <dt className="text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{item.label}</dt>
+            <dd className="text-base mt-0.5" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{item.value}</dd>
           </div>
         ))}
+      </dl>
+      <div className="mt-2">
+        <SourceNote>From public records via RentCast. &quot;—&quot; means RentCast reported no value, not a guess.</SourceNote>
       </div>
-      <p className="text-[11px] mt-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        Synced from public records via RentCast. Fields show "—" when RentCast did not report a value for this
-        property, not a guess.
-      </p>
-    </Panel>
+    </div>
   );
 }
 
 function ComparablesTable({ comparables }: { comparables: ComparableSale[] }) {
   if (comparables.length === 0) {
-    return (
-      <Panel>
-        <Eyebrow className="mb-1">Comparable sales</Eyebrow>
-        <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          No comparable sales found yet for this property.
-        </p>
-      </Panel>
-    );
+    return <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>No comparable sales found yet for this property.</p>;
   }
-
+  const headers = ["Address", "Price", "$/sq ft", "Distance", "Date", "Similarity"];
   return (
-    <Panel padding="p-0">
-      <div className="p-5 pb-3">
-        <Eyebrow className="mb-0">Comparable sales</Eyebrow>
-      </div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm" style={{ fontFamily: FONT_FAMILY.body }}>
-          <thead>
-            <tr className="border-t" style={{ borderColor: COLORS.hairline }}>
-              {["Address", "Sale price", "$/sqft", "Distance", "Sale date", "Similarity"].map((h) => (
-                <th
-                  key={h}
-                  className="text-left px-5 py-2 text-[10px] uppercase tracking-wide"
-                  style={{ color: COLORS.inkMuted, fontWeight: 500 }}
-                >
-                  {h}
-                </th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {comparables.map((comp, i) => (
-              <tr key={`${comp.formatted_address}-${i}`} className="border-t" style={{ borderColor: COLORS.hairline }}>
-                <td className="px-5 py-2.5" style={{ color: COLORS.ink }}>
-                  {comp.formatted_address}
-                </td>
-                <td className="px-5 py-2.5" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
-                  {comp.listing_price !== null ? formatCurrency(comp.listing_price) : "—"}
-                </td>
-                <td className="px-5 py-2.5" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
-                  {formatPricePerSqft(comp.listing_price, comp.square_footage)}
-                </td>
-                <td className="px-5 py-2.5" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
-                  {comp.distance_miles !== null ? `${comp.distance_miles.toFixed(1)} mi` : "—"}
-                </td>
-                <td className="px-5 py-2.5" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
-                  {comp.listed_date ? formatDate(comp.listed_date) : "—"}
-                </td>
-                <td className="px-5 py-2.5" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
-                  {formatSimilarity(comp.correlation)}
-                </td>
-              </tr>
+    <div className="overflow-x-auto" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+      <table className="w-full text-sm" style={{ fontFamily: FONT_FAMILY.body }}>
+        <thead>
+          <tr>
+            {headers.map((h, i) => (
+              <th key={h} className={`py-2.5 pr-4 text-[10.5px] uppercase font-medium ${i > 0 ? "text-right" : "text-left"}`} style={{ color: COLORS.inkMuted, letterSpacing: "0.1em" }}>
+                {h}
+              </th>
             ))}
-          </tbody>
-        </table>
+          </tr>
+        </thead>
+        <tbody>
+          {comparables.map((comp, i) => (
+            <tr key={`${comp.formatted_address}-${i}`} className="ws-row" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+              <td className="py-3 pr-4" style={{ color: COLORS.ink }}>{comp.formatted_address}</td>
+              <td className="py-3 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
+                {comp.listing_price !== null ? formatCurrency(comp.listing_price) : "—"}
+              </td>
+              <td className="py-3 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{formatPricePerSqft(comp.listing_price, comp.square_footage)}</td>
+              <td className="py-3 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
+                {comp.distance_miles !== null ? `${comp.distance_miles.toFixed(1)} mi` : "—"}
+              </td>
+              <td className="py-3 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{comp.listed_date ? formatDate(comp.listed_date) : "—"}</td>
+              <td className="py-3 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{formatSimilarity(comp.correlation)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+      <div className="mt-3">
+        <SourceNote>
+          Straight from RentCast&apos;s valuation response for this address, ordered by RentCast&apos;s own similarity score — nothing
+          here is estimated locally.
+        </SourceNote>
       </div>
-      <p className="text-[11px] px-5 py-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        Comparable sales come directly from RentCast's AVM response for this property. Similarity reflects
-        RentCast's own correlation score, ordered highest first — nothing here is estimated locally.
-      </p>
-    </Panel>
-  );
-}
-
-function ValuationPanels({ property, marketData }: { property: Property; marketData: PropertyMarketData }) {
-  const hasValue = marketData.current_avm_value !== null;
-  const hasRange = marketData.current_avm_value_low !== null && marketData.current_avm_value_high !== null;
-
-  return (
-    <div className="flex flex-col gap-5">
-      <Panel tone="gold">
-        <Eyebrow className="mb-1">Estimated value</Eyebrow>
-        {hasValue ? (
-          <span className="text-3xl block mb-1" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
-            {formatCurrency(marketData.current_avm_value as number)}
-          </span>
-        ) : (
-          <span className="text-sm block mb-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-            Not available yet.
-          </span>
-        )}
-
-        {hasValue && (
-          <>
-            {hasRange ? (
-              <>
-                <span className="text-xs block mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                  Likely range
-                </span>
-                <ValueRangeBar
-                  low={marketData.current_avm_value_low as number}
-                  high={marketData.current_avm_value_high as number}
-                  value={marketData.current_avm_value as number}
-                />
-              </>
-            ) : (
-              <p className="text-xs mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                Valuation range not available for this property.
-              </p>
-            )}
-
-            <div className="flex items-center gap-3 mt-4">
-              <span className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                Confidence
-              </span>
-              <div className="flex-1 max-w-[160px]">
-                <Meter percent={(marketData.current_avm_confidence ?? 0) * 100} thin />
-              </div>
-              <span className="text-xs" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
-                {marketData.current_avm_confidence !== null ? `${Math.round(marketData.current_avm_confidence * 100)}%` : "—"}
-              </span>
-            </div>
-            <p className="text-[11px] mt-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-              As of {formatDate(marketData.current_avm_as_of)} · modeled from public records and market data using
-              an automated valuation model (RentCast) — not an appraisal.
-            </p>
-          </>
-        )}
-      </Panel>
-
-      <CharacteristicsPanel property={property} />
-      <ComparablesTable comparables={marketData.comparables} />
-      <DisclaimerBanner variant="compact" />
     </div>
   );
 }
 
+function PriceHistory({ propertyId, isSynced }: { propertyId: string | undefined; isSynced: boolean }) {
+  const { marketIntelligence, isLoading, error } = useMarketIntelligence(propertyId, isSynced);
+  if (!isSynced) {
+    return (
+      <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        Price history appears once a real property is connected and synced. No trend is shown for the sample property
+        rather than a made-up one.
+      </p>
+    );
+  }
+  if (isLoading) return <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Loading price history…</p>;
+  if (error || !marketIntelligence) {
+    return <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>Could not load price history right now. Try again shortly.</p>;
+  }
+  return <PriceTrendPanel trend={marketIntelligence.price_trend} />;
+}
+
 export default function PropertyValuation({ onNavigate }: PanelProps) {
-  const { connectedProperty } = useAssumptions();
-  const isSynced = connectedProperty.property?.data_sync_status === "synced";
+  const { assumptions, comps, connectedProperty } = useAssumptions();
+  const evidence = useValuationEvidence();
+  const { property, marketData, propertyId } = connectedProperty;
+  const isSynced = property?.data_sync_status === "synced";
+
+  const realComps = isSynced && marketData ? marketData.comparables : [];
+  const realPerSqft = realComps
+    .filter((c) => c.listing_price !== null && c.square_footage !== null && c.square_footage > 0)
+    .map((c) => (c.listing_price as number) / (c.square_footage as number));
+  const samplePerSqft = comps.filter((c) => c.included && c.sqft > 0).map((c) => c.salePrice / c.sqft);
+  const compMedianPerSqft = median(isSynced ? realPerSqft : samplePerSqft);
+  const compCount = evidence.compRange?.count ?? 0;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <SectionTitle className="mb-1">Property valuation</SectionTitle>
-        <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Know what a property is actually worth before you commit — real value, range, comps and characteristics
-          for your connected property, with the source and age of every figure.
-        </p>
-      </div>
+    <div className="flex flex-col gap-16">
+      <header className="grid lg:grid-cols-12 gap-8 items-end">
+        <div className="lg:col-span-7">
+          <Eyebrow>Valuation</Eyebrow>
+          <h2 style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "clamp(1.9rem, 1.4rem + 1.4vw, 2.6rem)", lineHeight: 1.08, color: COLORS.ink }}>
+            Is the asking price supported by the evidence?
+          </h2>
+        </div>
+        <div className="lg:col-span-5">
+          <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{evidence.sourceLabel}</p>
+          {!isSynced && (
+            <TextAction onClick={() => onNavigate("overview")} className="mt-3 no-print">
+              Connect a real property
+            </TextAction>
+          )}
+        </div>
+      </header>
 
-      {!connectedProperty.propertyId || !isSynced || !connectedProperty.property || !connectedProperty.marketData ? (
-        <Panel>
-          <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-            Connect and sync a real property first — this section shows real valuation data for your actual
-            property, not sample numbers.
-          </p>
-          <button
-            onClick={() => onNavigate("overview")}
-            className="mt-3 text-xs underline"
-            style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}
-          >
-            Go to the Overview tab to connect a property
-          </button>
-        </Panel>
+      <section aria-label="Valuation spectrum">
+        <ValuationSpectrum evidence={evidence} />
+        <Disclosure summary="How to read the spectrum">
+          The diamond is the estimated market value; the shaded band is the automated valuation&apos;s own likely range
+          (only shown for a real, synced property). The green bar below the axis is the range your included
+          comparables imply — their lowest and highest price per square foot multiplied by this home&apos;s size. The
+          ring is your asking price, and the coloured segment between it and the estimate is the potential upside
+          (green) or downside (red).
+        </Disclosure>
+      </section>
+
+      <section className="grid lg:grid-cols-2 gap-12 lg:gap-16">
+        <PricePerSqft evidence={evidence} sqft={assumptions.livingAreaSqft} compMedianPerSqft={compMedianPerSqft} />
+        <Reliability evidence={evidence} compCount={compCount} />
+      </section>
+
+      {isSynced && property && marketData ? (
+        <>
+          <Characteristics property={property} />
+          <section>
+            <div className="flex flex-wrap items-baseline justify-between gap-3 mb-4">
+              <Eyebrow className="mb-0">Comparable sales · {marketData.comparables.length}</Eyebrow>
+              <TextAction onClick={() => onNavigate("cma")} className="no-print">Choose which comps count</TextAction>
+            </div>
+            <ComparablesTable comparables={marketData.comparables} />
+          </section>
+        </>
       ) : (
-        <ValuationPanels property={connectedProperty.property} marketData={connectedProperty.marketData} />
+        <section>
+          <Eyebrow>Comparable sales</Eyebrow>
+          <p className="text-sm max-w-2xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+            The estimate above uses {compCount} sample comparable{compCount === 1 ? "" : "s"}. You can include or exclude
+            each one in the comparables estimator; connect a property to replace them with real RentCast sales.
+          </p>
+          <TextAction onClick={() => onNavigate("cma")} className="mt-3 no-print">Open the comparables estimator</TextAction>
+        </section>
       )}
+
+      <section>
+        <Eyebrow className="mb-4">Historical price movement</Eyebrow>
+        <PriceHistory propertyId={propertyId ?? undefined} isSynced={isSynced} />
+      </section>
+
+      <DisclaimerBanner variant="compact" onDark />
     </div>
   );
 }

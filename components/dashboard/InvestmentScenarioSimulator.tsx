@@ -23,7 +23,7 @@ import {
   type ScenarioCase,
 } from "../../lib/premiumTypes";
 import { AssumptionFields, useAssumptions } from "./AssumptionsContext";
-import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import { COLORS, FONT_FAMILY } from "./theme";
 import { Eyebrow, Panel, SectionTitle, StatRow, formatCurrency, formatSignedCurrency } from "./ui";
 
 const SIMULATOR_KEYS = [

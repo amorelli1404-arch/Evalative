@@ -15,7 +15,7 @@
 
 import { useState } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { COLORS, FONT_FAMILY, KEY_DRIVER_LABEL, SENTIMENT_STYLE, VERDICT_SENTIMENT } from "../../lib/design-tokens";
+import { COLORS, FONT_FAMILY, KEY_DRIVER_LABEL, SENTIMENT_STYLE, VERDICT_SENTIMENT } from "./theme";
 import type { ScenarioType, Verdict } from "../../lib/types";
 import { ApiError, runEvaluation, updateMortgageInfo, type EvaluationResponse } from "../../lib/api/client";
 import DisclaimerBanner from "../legal/DisclaimerBanner";
@@ -169,7 +169,7 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
                   className="text-left rounded-sm border p-3"
                   style={{
                     borderColor: scenarioType === opt.value ? COLORS.gold : COLORS.hairline,
-                    backgroundColor: scenarioType === opt.value ? COLORS.goldSoft : "white",
+                    backgroundColor: scenarioType === opt.value ? COLORS.goldSoft : COLORS.raised,
                   }}
                 >
                   <span className="block text-sm font-medium" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
@@ -232,7 +232,7 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
               type="submit"
               disabled={isSubmitting}
               className="px-6 py-3 rounded-sm text-sm font-medium disabled:opacity-60"
-              style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: "#FFFFFF" }}
+              style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}
             >
               {isSubmitting ? "Calculating…" : "Run real evaluation"}
             </button>
@@ -267,7 +267,7 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
             </p>
 
             {needsMortgageInfo && (
-              <div className="rounded-sm border p-4 mb-4" style={{ borderColor: COLORS.hairline, backgroundColor: "white" }}>
+              <div className="rounded-sm border p-4 mb-4" style={{ borderColor: COLORS.hairline, backgroundColor: COLORS.raised }}>
                 <Eyebrow className="mb-2">Add your current mortgage to evaluate refinancing</Eyebrow>
                 <div className="grid sm:grid-cols-2 gap-3 mb-3">
                   <NumberField
@@ -289,7 +289,7 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
                   onClick={handleSaveMortgageAndRetry}
                   disabled={isSavingMortgage || mortgageBalance === "" || mortgageRate === ""}
                   className="px-4 py-2 rounded-sm text-xs font-medium disabled:opacity-60"
-                  style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: "#FFFFFF" }}
+                  style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}
                 >
                   {isSavingMortgage ? "Saving…" : "Save and re-run"}
                 </button>
@@ -318,7 +318,7 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
             >
               Download your Decision Journal as a PDF →
             </button>
-            <DisclaimerBanner variant="compact" />
+            <DisclaimerBanner variant="compact" onDark />
           </Panel>
         </div>
       )}

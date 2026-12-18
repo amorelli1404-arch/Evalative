@@ -1,24 +1,37 @@
 "use client";
 
-import { useState, type ComponentType } from "react";
-import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
-import { AssumptionsProvider, useAssumptions } from "./AssumptionsContext";
-import DashboardOverview from "./DashboardOverview";
-import RunEvaluation from "./RunEvaluation";
-import PropertyValuation from "./PropertyValuation";
-import InvestmentScenarioSimulator from "./InvestmentScenarioSimulator";
-import InvestmentMetrics from "./InvestmentMetrics";
-import MarketIntelligence from "./MarketIntelligence";
-import PortfolioManager from "./PortfolioManager";
+/**
+ * components/dashboard/PremiumDashboard.tsx
+ *
+ * The property workspace shell. Six sections -- Overview, Valuation,
+ * Investment, Market Research, Renovation & Scenarios, Reports -- each with
+ * a small set of views. Every view key (TabKey) from the previous tabbed
+ * dashboard still exists and still works with onNavigate, so no panel had
+ * to change how it links elsewhere; they are simply grouped by the
+ * question they answer. Max-only engines stay gated exactly as before.
+ */
+
+import { useRef, useState, type ComponentType } from "react";
 import AlertsManager from "./AlertsManager";
-import FinancialROIModeling from "./FinancialROIModeling";
-import ComparativeMarketAnalysis from "./ComparativeMarketAnalysis";
-import ScenarioBuilder from "./ScenarioBuilder";
-import ReportExport from "./ReportExport";
-import NeighborhoodAnalytics from "./NeighborhoodAnalytics";
-import DynamicRenovationEngine from "./DynamicRenovationEngine";
+import { AssumptionsProvider, useAssumptions } from "./AssumptionsContext";
 import CapitalDecisionEngine from "./CapitalDecisionEngine";
+import ComparativeMarketAnalysis from "./ComparativeMarketAnalysis";
+import DashboardOverview from "./DashboardOverview";
+import DynamicRenovationEngine from "./DynamicRenovationEngine";
+import InvestmentMetrics from "./InvestmentMetrics";
+import InvestmentModel from "./InvestmentModel";
+import InvestmentScenarioSimulator from "./InvestmentScenarioSimulator";
+import MarketIntelligence from "./MarketIntelligence";
 import MicroMarketSensitivity from "./MicroMarketSensitivity";
+import NeighborhoodAnalytics from "./NeighborhoodAnalytics";
+import PortfolioManager from "./PortfolioManager";
+import PropertyValuation from "./PropertyValuation";
+import RenovationROI from "./RenovationROI";
+import ReportExport from "./ReportExport";
+import RunEvaluation from "./RunEvaluation";
+import ScenarioBuilder from "./ScenarioBuilder";
+import { COLORS, FONT_FAMILY } from "./theme";
+import { Eyebrow } from "./ui";
 
 export type DashboardTier = "pro" | "max";
 
@@ -36,140 +49,264 @@ export type TabKey =
   | "scenario"
   | "neighborhood"
   | "export"
+  | "renovation"
   | "dynamic_renovation"
   | "capital_decision"
   | "micro_market";
 
-/** Every tab gets these, so any tab can jump to another or start an export. */
 export interface PanelProps {
   tier: DashboardTier;
   onNavigate: (tab: TabKey) => void;
   onExport: () => void;
 }
 
-const TABS: { key: TabKey; label: string; maxOnly?: boolean; component: ComponentType<PanelProps> }[] = [
-  { key: "overview", label: "Overview", component: DashboardOverview },
-  { key: "evaluate", label: "Run Evaluation", component: RunEvaluation },
-  { key: "valuation", label: "Valuation", component: PropertyValuation },
-  { key: "simulator", label: "Scenario Simulator", component: InvestmentScenarioSimulator },
-  { key: "metrics", label: "Investment Metrics", component: InvestmentMetrics },
-  { key: "market_intelligence", label: "Market Intelligence", component: MarketIntelligence },
-  { key: "portfolio", label: "Portfolio", component: PortfolioManager },
-  { key: "alerts", label: "Alerts", component: AlertsManager },
-  { key: "financial", label: "Financial & ROI", component: FinancialROIModeling },
-  { key: "cma", label: "Market Analysis", component: ComparativeMarketAnalysis },
-  { key: "scenario", label: "What-If Builder", component: ScenarioBuilder },
-  { key: "neighborhood", label: "Neighborhood", component: NeighborhoodAnalytics },
-  { key: "dynamic_renovation", label: "Renovation Engine", maxOnly: true, component: DynamicRenovationEngine },
-  { key: "capital_decision", label: "Capital Decision", maxOnly: true, component: CapitalDecisionEngine },
-  { key: "micro_market", label: "Rate Sensitivity", maxOnly: true, component: MicroMarketSensitivity },
-  { key: "export", label: "Export & Import", component: ReportExport },
+interface View {
+  key: TabKey;
+  label: string;
+  Component: ComponentType<PanelProps>;
+  maxOnly?: boolean;
+  /** Shown above the view: it runs on illustrative figures, not this property's data. */
+  sampleNote?: string;
+}
+
+interface Section {
+  key: string;
+  label: string;
+  views: View[];
+}
+
+const SECTIONS: Section[] = [
+  { key: "overview", label: "Overview", views: [{ key: "overview", label: "Overview", Component: DashboardOverview }] },
+  {
+    key: "valuation",
+    label: "Valuation",
+    views: [
+      { key: "valuation", label: "Evidence", Component: PropertyValuation },
+      { key: "cma", label: "Comparables estimator", Component: ComparativeMarketAnalysis },
+    ],
+  },
+  {
+    key: "investment",
+    label: "Investment",
+    views: [
+      { key: "financial", label: "Live model", Component: InvestmentModel },
+      { key: "metrics", label: "Real-data metrics", Component: InvestmentMetrics },
+    ],
+  },
+  {
+    key: "market",
+    label: "Market Research",
+    views: [
+      { key: "market_intelligence", label: "Local market", Component: MarketIntelligence },
+      {
+        key: "neighborhood",
+        label: "Neighbourhood",
+        Component: NeighborhoodAnalytics,
+        sampleNote: "Illustrative only — walkability, school and momentum figures here are sample values; no live neighbourhood feed is connected yet.",
+      },
+      {
+        key: "micro_market",
+        label: "Rate sensitivity",
+        Component: MicroMarketSensitivity,
+        maxOnly: true,
+        sampleNote: "Illustrative only — the 8-week rate history here is sample data, and the sensitivity coefficient is yours to set.",
+      },
+    ],
+  },
+  {
+    key: "scenarios",
+    label: "Renovation & Scenarios",
+    views: [
+      { key: "evaluate", label: "Run evaluation", Component: RunEvaluation },
+      { key: "simulator", label: "Return cases", Component: InvestmentScenarioSimulator },
+      { key: "scenario", label: "What-if", Component: ScenarioBuilder },
+      { key: "renovation", label: "Renovation ROI", Component: RenovationROI },
+      { key: "dynamic_renovation", label: "Cost-adjusted renovation", Component: DynamicRenovationEngine, maxOnly: true },
+      { key: "capital_decision", label: "Capital decisions", Component: CapitalDecisionEngine, maxOnly: true },
+    ],
+  },
+  {
+    key: "reports",
+    label: "Reports",
+    views: [
+      { key: "export", label: "Report & export", Component: ReportExport },
+      { key: "alerts", label: "History & alerts", Component: AlertsManager },
+      { key: "portfolio", label: "Portfolio", Component: PortfolioManager },
+    ],
+  },
 ];
+
+const VIEW_SECTION = Object.fromEntries(
+  SECTIONS.flatMap((section) => section.views.map((view) => [view.key, section])),
+) as Record<TabKey, Section>;
+
+const PRINT_DELAY_MS = 150;
 
 export default function PremiumDashboard({ tier }: { tier: DashboardTier }) {
   return (
     <AssumptionsProvider>
-      <DashboardShell tier={tier} />
+      <WorkspaceShell tier={tier} />
     </AssumptionsProvider>
   );
 }
 
-function DashboardShell({ tier }: { tier: DashboardTier }) {
+function WorkspaceContext() {
   const { connectedProperty } = useAssumptions();
-  const tabs = TABS.filter((t) => tier === "max" || !t.maxOnly);
-  const [activeTab, setActiveTab] = useState<TabKey>("overview");
-  const ActiveComponent = (tabs.find((t) => t.key === activeTab) ?? tabs[0]).component;
+  const { property } = connectedProperty;
+  const status = property?.data_sync_status;
+  const label = property ? `${property.address_line1}, ${property.city}` : "Sample property";
+  const state = !property ? "Illustrative figures" : status === "synced" ? "Live data" : status === "failed" ? "Sync failed" : "Syncing";
+  const dot = !property ? COLORS.ochre : status === "synced" ? COLORS.moss : status === "failed" ? COLORS.clay : COLORS.ochre;
+  return (
+    <span className="inline-flex items-center gap-2 min-w-0 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+      <span aria-hidden="true" className="inline-block rounded-full shrink-0" style={{ width: 6, height: 6, backgroundColor: dot }} />
+      <span className="truncate" style={{ color: COLORS.ink }}>{label}</span>
+      <span className="hidden sm:inline">· {state}</span>
+    </span>
+  );
+}
 
+function MaxUpsell() {
+  return (
+    <div className="py-16 max-w-xl">
+      <Eyebrow>Max</Eyebrow>
+      <h2 style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "2rem", lineHeight: 1.1, color: COLORS.ink }}>
+        This engine is part of the Max plan.
+      </h2>
+      <p className="mt-3 text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        Cost-adjusted renovation returns, confidence-scored capital decisions and rate-sensitivity tracking — built on the
+        same assumptions you&apos;re already using.
+      </p>
+      <a href="/pricing" className="ws-link inline-block mt-6 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
+        Compare plans
+      </a>
+    </div>
+  );
+}
+
+function SectionNav({ activeKey, onSelect }: { activeKey: string; onSelect: (tab: TabKey) => void }) {
+  return (
+    <nav aria-label="Workspace sections" className="ws-scroll no-print -mx-1 overflow-x-auto">
+      <ul className="flex gap-1 min-w-max">
+        {SECTIONS.map((section) => {
+          const isActive = section.key === activeKey;
+          return (
+            <li key={section.key}>
+              <button
+                type="button"
+                onClick={() => onSelect(section.views[0].key)}
+                aria-current={isActive ? "page" : undefined}
+                className="relative px-3 py-3.5 text-sm whitespace-nowrap transition-colors"
+                style={{ fontFamily: FONT_FAMILY.body, color: isActive ? COLORS.ink : COLORS.inkMuted, fontWeight: isActive ? 500 : 400 }}
+              >
+                {section.label}
+                <span
+                  aria-hidden="true"
+                  className="absolute left-3 right-3 bottom-0"
+                  style={{ height: 2, backgroundColor: COLORS.gold, transform: isActive ? "scaleX(1)" : "scaleX(0)", transformOrigin: "left", transition: "transform 250ms cubic-bezier(0.16,1,0.3,1)" }}
+                />
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+function ViewNav({ section, activeTab, tier, onSelect }: { section: Section; activeTab: TabKey; tier: DashboardTier; onSelect: (tab: TabKey) => void }) {
+  return (
+    <nav aria-label={`${section.label} views`} className="ws-scroll no-print mb-10 -mx-1 overflow-x-auto">
+      <ul className="flex gap-1 min-w-max px-1">
+        {section.views.map((view) => {
+          const isActive = view.key === activeTab;
+          const isViewLocked = view.maxOnly && tier !== "max";
+          return (
+            <li key={view.key}>
+              <button
+                type="button"
+                onClick={() => onSelect(view.key)}
+                aria-current={isActive ? "page" : undefined}
+                className="px-3 py-1.5 text-xs whitespace-nowrap transition-colors"
+                style={{
+                  fontFamily: FONT_FAMILY.body,
+                  color: isActive ? COLORS.canvas : COLORS.inkMuted,
+                  backgroundColor: isActive ? COLORS.ink : "transparent",
+                  border: `1px solid ${isActive ? COLORS.ink : COLORS.hairline}`,
+                }}
+              >
+                {view.label}
+                {view.maxOnly && (
+                  <span className="ml-1.5 text-[9px] uppercase" style={{ letterSpacing: "0.12em", color: isActive ? COLORS.canvas : isViewLocked ? COLORS.inkFaint : COLORS.gold }}>
+                    Max
+                  </span>
+                )}
+              </button>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+function WorkspaceShell({ tier }: { tier: DashboardTier }) {
+  const [activeTab, setActiveTab] = useState<TabKey>("overview");
+  const topRef = useRef<HTMLDivElement>(null);
+
+  const activeSection = VIEW_SECTION[activeTab];
+  const activeView = activeSection.views.find((v) => v.key === activeTab) as View;
+  const isLocked = Boolean(activeView.maxOnly) && tier !== "max";
+  const ActiveComponent = activeView.Component;
+
+  // Links deep inside a long view (e.g. the bottom of the Overview) should
+  // land at the top of the view they open, not mid-page.
   const navigate = (tab: TabKey) => {
     setActiveTab(tab);
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    const top = topRef.current;
+    if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: "start" });
   };
 
-  // The report is the Overview (it summarizes every tab), so switch to it
-  // and give React a moment to render before opening the print dialog.
   const exportReport = () => {
     setActiveTab("overview");
-    window.setTimeout(() => window.print(), 150);
+    window.setTimeout(() => window.print(), PRINT_DELAY_MS);
   };
 
-  const isLiveData = connectedProperty.property?.data_sync_status === "synced";
-
   return (
-    <div className="w-full max-w-5xl mx-auto px-6 py-10">
-      <div className="flex flex-wrap items-end justify-between gap-4 mb-4">
-        <div>
-          <span
-            className="inline-block text-[10px] uppercase tracking-wide px-2 py-1 rounded-sm mb-2"
-            style={{
-              backgroundColor: tier === "max" ? COLORS.goldSoft : COLORS.mossSoft,
-              color: COLORS.ink,
-              fontFamily: FONT_FAMILY.body,
-              letterSpacing: "0.06em",
-            }}
-          >
-            {tier === "max" ? "Max plan" : "Pro plan"}
-          </span>
-          <h1 className="text-3xl" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
-            Deep-dive dashboard
-          </h1>
+    <div className="ws-root w-full" style={{ minHeight: "100vh" }}>
+      <div ref={topRef} className="w-full" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
+        <div className="max-w-[1240px] mx-auto px-5 md:px-10">
+          <div className="no-print flex items-center justify-between gap-4 pt-5 pb-2">
+            <div className="flex items-center gap-3 min-w-0">
+              <span
+                className="text-[10px] uppercase px-1.5 py-0.5 shrink-0"
+                style={{ border: `1px solid ${tier === "max" ? COLORS.gold : COLORS.lineStrong}`, color: tier === "max" ? COLORS.gold : COLORS.inkMuted, fontFamily: FONT_FAMILY.body, letterSpacing: "0.14em" }}
+              >
+                {tier === "max" ? "Max" : "Pro"}
+              </span>
+              <WorkspaceContext />
+            </div>
+            <button type="button" onClick={exportReport} className="ws-link text-xs shrink-0" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              Print overview
+            </button>
+          </div>
+          <SectionNav activeKey={activeSection.key} onSelect={navigate} />
         </div>
-        <button
-          onClick={exportReport}
-          className="no-print px-5 py-2.5 rounded-sm text-sm font-medium"
-          style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: "#FFFFFF" }}
-        >
-          Export report (PDF)
-        </button>
       </div>
 
-      <div className="mb-8 rounded-sm px-4 py-3 border" style={{ borderColor: COLORS.hairline, backgroundColor: COLORS.slateSoft }}>
-        <p className="text-xs leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-          {isLiveData ? (
-            <>
-              <strong>How this works:</strong> home value, square footage, comparable sales and today&apos;s mortgage
-              rate below are <strong>live data</strong> for your connected property. Price trends, neighborhood
-              scores and rate history are still <strong>sample data</strong> for now. Edit any number and every tab
-              updates with it.
-            </>
-          ) : (
-            <>
-              <strong>How this works:</strong> enter your property&apos;s numbers once on the Overview tab and every
-              other tab updates with them. Comparable sales, price trends, neighborhood scores and rate history are
-              <strong> sample data</strong> for now, not figures for your property — connect your address on the
-              Overview tab to use real ones instead.
-            </>
-          )}
-        </p>
-      </div>
+      <div className="max-w-[1240px] mx-auto px-5 md:px-10 pt-8 pb-24">
+        {activeSection.views.length > 1 && <ViewNav section={activeSection} activeTab={activeTab} tier={tier} onSelect={navigate} />}
 
-      <div className="no-print flex flex-wrap gap-1 mb-8 border-b" style={{ borderColor: COLORS.hairline }}>
-        {tabs.map((tab) => (
-          <button
-            key={tab.key}
-            onClick={() => setActiveTab(tab.key)}
-            className="px-4 py-3 text-sm"
-            style={{
-              fontFamily: FONT_FAMILY.body,
-              color: activeTab === tab.key ? COLORS.ink : COLORS.inkMuted,
-              borderBottom: activeTab === tab.key ? `2px solid ${COLORS.navy}` : "2px solid transparent",
-              fontWeight: activeTab === tab.key ? 600 : 400,
-            }}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      <ActiveComponent tier={tier} onNavigate={navigate} onExport={exportReport} />
-
-      {tier === "pro" && (
-        <div className="no-print mt-12 rounded-sm p-5 border" style={{ borderColor: COLORS.gold, backgroundColor: COLORS.goldSoft }}>
-          <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-            <strong>Max</strong> unlocks 3 additional engines: real-time renovation cost adjustment, automated
-            capital decisions with confidence scoring, and hyper-local rate sensitivity tracking.
+        {activeView.sampleNote && !isLocked && (
+          <p role="note" className="mb-8 text-xs py-2.5 px-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ochre, backgroundColor: COLORS.ochreSoft, borderLeft: `2px solid ${COLORS.ochre}` }}>
+            {activeView.sampleNote}
           </p>
+        )}
+
+        <div key={activeTab} className="ws-enter">
+          {isLocked ? <MaxUpsell /> : <ActiveComponent tier={tier} onNavigate={navigate} onExport={exportReport} />}
         </div>
-      )}
+      </div>
     </div>
   );
 }

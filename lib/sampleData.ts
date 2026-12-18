@@ -12,7 +12,6 @@ import type {
   CompProperty,
   MarketVelocity,
   NeighborhoodScores,
-  PriceTrendPoint,
   RateTrackingPoint,
 } from "./premiumTypes";
 
@@ -22,15 +21,6 @@ export const SAMPLE_COMPS: CompProperty[] = [
   { id: "3", addressLabel: "0.3 mi away", salePrice: 437000, sqft: 1920, daysOnMarket: 9, distanceMiles: 0.3, saleDate: "2026-05-15", included: true },
   { id: "4", addressLabel: "0.6 mi away", salePrice: 392000, sqft: 1690, daysOnMarket: 31, distanceMiles: 0.6, saleDate: "2026-04-30", included: true },
   { id: "5", addressLabel: "0.5 mi away", salePrice: 451000, sqft: 2010, daysOnMarket: 18, distanceMiles: 0.5, saleDate: "2026-04-08", included: true },
-];
-
-export const SAMPLE_PRICE_TREND: PriceTrendPoint[] = [
-  { year: 2021, estimatedValue: 347000 },
-  { year: 2022, estimatedValue: 377000 },
-  { year: 2023, estimatedValue: 390000 },
-  { year: 2024, estimatedValue: 409000 },
-  { year: 2025, estimatedValue: 421000 },
-  { year: 2026, estimatedValue: 432000 },
 ];
 
 export const SAMPLE_NEIGHBORHOOD: NeighborhoodScores = {

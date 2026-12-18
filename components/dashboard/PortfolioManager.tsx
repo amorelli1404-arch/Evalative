@@ -17,7 +17,7 @@
  */
 
 import { useState } from "react";
-import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import { COLORS, FONT_FAMILY } from "./theme";
 import type { PortfolioProperty } from "../../lib/api/client";
 import { useDecisionJournal, usePortfolio } from "../../lib/api/hooks";
 import { Panel, SectionTitle, StatRow, formatCurrency, formatSignedCurrency } from "./ui";

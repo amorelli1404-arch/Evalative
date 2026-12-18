@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import { COLORS, FONT_FAMILY } from "./theme";
 import { calculateMicroMarketSensitivity, type RateTrackingPoint } from "../../lib/premiumTypes";
 import { SAMPLE_RATE_HISTORY } from "../../lib/sampleData";
 import { useAssumptions } from "./AssumptionsContext";

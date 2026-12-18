@@ -21,7 +21,7 @@
  */
 
 import { useState } from "react";
-import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import { COLORS, FONT_FAMILY } from "./theme";
 import type { Alert } from "../../lib/api/client";
 import { useAlerts, useDecisionJournal } from "../../lib/api/hooks";
 import { useAssumptions } from "./AssumptionsContext";
@@ -137,7 +137,7 @@ function AlertsSection({ tier }: PanelProps) {
               <button
                 onClick={handleAddPropertyAlert}
                 className="px-3 py-1.5 text-sm rounded-sm self-start"
-                style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: "#FFFFFF" }}
+                style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}
               >
                 Add alert
               </button>
@@ -173,7 +173,7 @@ function AlertsSection({ tier }: PanelProps) {
             <button
               onClick={handleAddRateAlert}
               className="px-3 py-1.5 text-sm rounded-sm self-start"
-              style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: "#FFFFFF" }}
+              style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}
             >
               Add alert
             </button>
