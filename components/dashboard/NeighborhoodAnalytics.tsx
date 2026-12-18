@@ -11,6 +11,7 @@
  * connected.
  */
 
+import { ErrorState, LoadingState } from "./states";
 import { COLORS, FONT_FAMILY } from "./theme";
 import type { MarketConditions, NeighborhoodStats, TrendSeries, ValuationReport } from "../../lib/api/client";
 import { useValuationReport } from "../../lib/api/hooks";
@@ -190,7 +191,7 @@ export default function NeighborhoodAnalytics({ onNavigate }: PanelProps) {
   const { assumptions, connectedProperty } = useAssumptions();
   const isSynced = connectedProperty.property?.data_sync_status === "synced";
   const propertyId = connectedProperty.propertyId ?? undefined;
-  const { valuationReport: report, error, isLoading } = useValuationReport(propertyId, isSynced);
+  const { valuationReport: report, error, isLoading, refresh } = useValuationReport(propertyId, isSynced);
 
   const header = (
     <header className="mb-10 max-w-3xl">
@@ -214,8 +215,8 @@ export default function NeighborhoodAnalytics({ onNavigate }: PanelProps) {
       </div>
     );
   }
-  if (isLoading) return <div>{header}<Muted>Loading neighbourhood data…</Muted></div>;
-  if (error || !report) return <div>{header}<Muted>Could not load neighbourhood data right now. Try again shortly.</Muted></div>;
+  if (isLoading) return <div>{header}<LoadingState label="Loading neighbourhood data" lines={5} /></div>;
+  if (error || !report) return <div>{header}<ErrorState message="Could not load neighbourhood data right now." onRetry={() => { void refresh(); }} /></div>;
 
   return <NeighborhoodReport report={report} homeValue={assumptions.homeValue} header={header} />;
 }

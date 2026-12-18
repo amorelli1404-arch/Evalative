@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { ErrorState, LoadingState } from "./states";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { calculateMicroMarketSensitivity } from "../../lib/premiumTypes";
 import type { MortgageRateHistory } from "../../lib/api/client";
@@ -51,7 +52,7 @@ export default function MicroMarketSensitivity({ onNavigate }: PanelProps) {
   const { assumptions, connectedProperty } = useAssumptions();
   const isSynced = connectedProperty.property?.data_sync_status === "synced";
   const propertyId = connectedProperty.propertyId ?? undefined;
-  const { valuationReport, error, isLoading } = useValuationReport(propertyId, isSynced);
+  const { valuationReport, error, isLoading, refresh } = useValuationReport(propertyId, isSynced);
   const rates = valuationReport?.mortgage_rates ?? null;
   const header = HEADER;
   const muted = (text: string) => (
@@ -67,8 +68,8 @@ export default function MicroMarketSensitivity({ onNavigate }: PanelProps) {
       </div>
     );
   }
-  if (isLoading) return <div>{header}{muted("Loading mortgage rate history…")}</div>;
-  if (error) return <div>{header}{muted("Could not load mortgage rate history right now. Try again shortly.")}</div>;
+  if (isLoading) return <div>{header}<LoadingState label="Loading mortgage rate history" lines={3} /></div>;
+  if (error) return <div>{header}<ErrorState message="Could not load mortgage rate history right now." onRetry={() => { void refresh(); }} /></div>;
   if (!rates || rates.points.length === 0) return <div>{header}{muted("No mortgage rate history has been loaded yet.")}</div>;
 
   return <RateTracking rates={rates} homeValue={assumptions.homeValue} />;

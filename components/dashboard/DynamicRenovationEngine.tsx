@@ -16,6 +16,7 @@ import { NATIONAL_ROI_BY_PROJECT, PROJECT_TYPES, type ProjectType } from "../../
 import { calculateCostAdjustedRenovation, describeCostDrift } from "../../lib/renovationCost";
 import { useAssumptions } from "./AssumptionsContext";
 import type { PanelProps } from "./PremiumDashboard";
+import { ErrorState, LoadingState } from "./states";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { Disclosure, EngineHeader, NumberField, Panel, SourceNote, StatRow, TextAction, formatCurrency } from "./ui";
 
@@ -118,7 +119,7 @@ export function CostAdjustedRenovation({ costs }: { costs: ConstructionCosts }) 
 export default function DynamicRenovationEngine({ onNavigate }: PanelProps) {
   const { connectedProperty } = useAssumptions();
   const isSynced = connectedProperty.property?.data_sync_status === "synced";
-  const { valuationReport, error, isLoading } = useValuationReport(connectedProperty.propertyId ?? undefined, isSynced);
+  const { valuationReport, error, isLoading, refresh } = useValuationReport(connectedProperty.propertyId ?? undefined, isSynced);
   const muted = (text: string) => <p className="text-sm max-w-2xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{text}</p>;
 
   if (!isSynced) {
@@ -130,8 +131,8 @@ export default function DynamicRenovationEngine({ onNavigate }: PanelProps) {
       </div>
     );
   }
-  if (isLoading) return <div>{HEADER}{muted("Loading the construction cost index…")}</div>;
-  if (error || !valuationReport) return <div>{HEADER}{muted("Could not load the construction cost index right now. Try again shortly.")}</div>;
+  if (isLoading) return <div>{HEADER}<LoadingState label="Loading the construction cost index" lines={3} /></div>;
+  if (error || !valuationReport) return <div>{HEADER}<ErrorState message="Could not load the construction cost index right now." onRetry={() => { void refresh(); }} /></div>;
   if (!valuationReport.construction_costs) return <div>{HEADER}{muted("The construction cost index has not been loaded yet.")}</div>;
   return <CostAdjustedRenovation costs={valuationReport.construction_costs} />;
 }

@@ -298,6 +298,20 @@ a:focus-visible {
   animation: ws-enter 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* Loading placeholders: a slow breath, not a shimmer sweep. */
+@keyframes ws-skeleton {
+  0%,
+  100% {
+    opacity: 0.45;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+.ws-skeleton {
+  animation: ws-skeleton 1600ms ease-in-out infinite both;
+}
+
 /* Opacity-only entrance for elements positioned with their own transform
    (e.g. centred spectrum labels) -- ws-enter's transform would override it. */
 @keyframes ws-fade {

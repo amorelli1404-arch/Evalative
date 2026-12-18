@@ -16,6 +16,7 @@ import { summarizeRentalComps } from "../../lib/rentalAnalytics";
 import { useAssumptions } from "./AssumptionsContext";
 import { RentalTrendPanel } from "./MarketIntelligence";
 import RentalStrategyComparison from "./RentalStrategyComparison";
+import { ErrorState, LoadingState } from "./states";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { Eyebrow, Figure, PrimaryButton, SourceNote, TextAction, formatCurrency } from "./ui";
 import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
@@ -89,7 +90,7 @@ function SourcedRentEvidence() {
   const { property, propertyId } = connectedProperty;
   const isSynced = property?.data_sync_status === "synced";
   const { metrics, error: metricsError } = useInvestmentMetrics(propertyId ?? undefined, isSynced, assumptions.downPaymentPercent);
-  const { marketIntelligence, isLoading, error } = useMarketIntelligence(propertyId ?? undefined, isSynced);
+  const { marketIntelligence, isLoading, error, refresh } = useMarketIntelligence(propertyId ?? undefined, isSynced);
 
   if (!isSynced) {
     return (
@@ -99,9 +100,9 @@ function SourcedRentEvidence() {
       </p>
     );
   }
-  if (isLoading) return <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Loading rental evidence…</p>;
+  if (isLoading) return <LoadingState label="Loading rental evidence" />;
   if (error || !marketIntelligence) {
-    return <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>Could not load rental evidence right now. Try again shortly.</p>;
+    return <ErrorState message="Could not load rental evidence right now." onRetry={() => { void refresh(); }} />;
   }
 
   const summary = summarizeRentalComps(marketIntelligence.rental_comparables, assumptions.livingAreaSqft);

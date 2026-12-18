@@ -21,6 +21,7 @@
  */
 
 import { useState } from "react";
+import { ErrorState, LoadingState } from "./states";
 import { COLORS, FONT_FAMILY } from "./theme";
 import type { Alert } from "../../lib/api/client";
 import { useAlerts, useDecisionJournal } from "../../lib/api/hooks";
@@ -70,7 +71,7 @@ function AlertRow({ alert, propertyAddress, onRemove }: { alert: Alert; property
 
 function AlertsSection({ tier }: PanelProps) {
   const { connectedProperty } = useAssumptions();
-  const { alerts, isLoading, error, addPropertyAlert, addMortgageRateAlert, removeAlert } = useAlerts();
+  const { alerts, isLoading, error, refresh, addPropertyAlert, addMortgageRateAlert, removeAlert } = useAlerts();
   const [propertyThreshold, setPropertyThreshold] = useState("3");
   const [propertyAlertType, setPropertyAlertType] = useState<"price_change" | "rent_change">("price_change");
   const [rateTarget, setRateTarget] = useState("6.0");
@@ -187,9 +188,9 @@ function AlertsSection({ tier }: PanelProps) {
 
       <Panel>
         {isLoading ? (
-          <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Loading your alerts…</p>
+          <LoadingState label="Loading your alerts" lines={3} />
         ) : error || !alerts ? (
-          <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>Could not load your alerts right now.</p>
+          <ErrorState message="Could not load your alerts right now." onRetry={() => { void refresh(); }} />
         ) : alerts.length === 0 ? (
           <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>No alerts set up yet.</p>
         ) : (
@@ -209,7 +210,7 @@ function AlertsSection({ tier }: PanelProps) {
 
 function ScenarioHistorySection() {
   const { connectedProperty } = useAssumptions();
-  const { entries, isLoading, error } = useDecisionJournal(connectedProperty.propertyId ?? undefined);
+  const { entries, isLoading, error, refresh } = useDecisionJournal(connectedProperty.propertyId ?? undefined);
 
   const grouped = (entries ?? []).reduce<Record<string, typeof entries>>((acc, entry) => {
     const key = entry.scenario_type;
@@ -234,9 +235,9 @@ function ScenarioHistorySection() {
           </p>
         </Panel>
       ) : isLoading ? (
-        <Panel><p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Loading…</p></Panel>
+        <LoadingState label="Loading evaluation history" lines={3} />
       ) : error ? (
-        <Panel><p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>Could not load evaluation history right now.</p></Panel>
+        <ErrorState message="Could not load evaluation history right now." onRetry={() => { void refresh(); }} />
       ) : Object.keys(grouped).length === 0 ? (
         <Panel><p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>No evaluations run on this property yet.</p></Panel>
       ) : (

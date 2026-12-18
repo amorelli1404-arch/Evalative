@@ -65,16 +65,16 @@ export function useProperty(propertyId: string | undefined) {
 
 export function usePropertyMarketData(propertyId: string | undefined, isSynced: boolean) {
   const { getToken } = useAuth();
-  const { data, error, isLoading } = useSWR<PropertyMarketData>(
+  const { data, error, isLoading, mutate } = useSWR<PropertyMarketData>(
     propertyId && isSynced ? ["properties:market-data", propertyId] : null,
     () => getPropertyMarketData(getToken, propertyId as string),
   );
-  return { marketData: data, error, isLoading };
+  return { marketData: data, error, isLoading, refresh: mutate };
 }
 
 export function useInvestmentMetrics(propertyId: string | undefined, isSynced: boolean, downPaymentPct?: number) {
   const { getToken } = useAuth();
-  const { data, error, isLoading } = useSWR<InvestmentMetrics>(
+  const { data, error, isLoading, mutate } = useSWR<InvestmentMetrics>(
     propertyId && isSynced ? ["properties:investment-metrics", propertyId, downPaymentPct] : null,
     () => getInvestmentMetrics(getToken, propertyId as string, downPaymentPct),
     {
@@ -84,25 +84,25 @@ export function useInvestmentMetrics(propertyId: string | undefined, isSynced: b
       shouldRetryOnError: (err) => !(err instanceof ApiError && err.status === 409),
     },
   );
-  return { metrics: data, error, isLoading };
+  return { metrics: data, error, isLoading, refresh: mutate };
 }
 
 export function useMarketIntelligence(propertyId: string | undefined, isSynced: boolean) {
   const { getToken } = useAuth();
-  const { data, error, isLoading } = useSWR<MarketIntelligence>(
+  const { data, error, isLoading, mutate } = useSWR<MarketIntelligence>(
     propertyId && isSynced ? ["properties:market-intelligence", propertyId] : null,
     () => getMarketIntelligence(getToken, propertyId as string),
   );
-  return { marketIntelligence: data, error, isLoading };
+  return { marketIntelligence: data, error, isLoading, refresh: mutate };
 }
 
 export function useValuationReport(propertyId: string | undefined, isSynced: boolean) {
   const { getToken } = useAuth();
-  const { data, error, isLoading } = useSWR<ValuationReport>(
+  const { data, error, isLoading, mutate } = useSWR<ValuationReport>(
     propertyId && isSynced ? ["properties:valuation-report", propertyId] : null,
     () => getValuationReport(getToken, propertyId as string),
   );
-  return { valuationReport: data, error, isLoading };
+  return { valuationReport: data, error, isLoading, refresh: mutate };
 }
 
 export function usePortfolio() {

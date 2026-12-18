@@ -16,6 +16,7 @@
  */
 
 import { useState } from "react";
+import { ErrorState, LoadingState } from "./states";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { ApiError, type InvestmentMetrics as InvestmentMetricsData } from "../../lib/api/client";
 import { useInvestmentMetrics } from "../../lib/api/hooks";
@@ -193,7 +194,7 @@ export default function InvestmentMetrics({ onNavigate }: PanelProps) {
   const isSynced = connectedProperty.property?.data_sync_status === "synced";
   const [downPaymentPct, setDownPaymentPct] = useState(20);
 
-  const { metrics, error, isLoading } = useInvestmentMetrics(
+  const { metrics, error, isLoading, refresh } = useInvestmentMetrics(
     connectedProperty.propertyId ?? undefined,
     isSynced,
     downPaymentPct,
@@ -214,11 +215,7 @@ export default function InvestmentMetrics({ onNavigate }: PanelProps) {
       {!connectedProperty.propertyId || !isSynced ? (
         <ConnectFirstPanel onNavigate={onNavigate} />
       ) : isLoading ? (
-        <Panel>
-          <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-            Loading real investment metrics…
-          </p>
-        </Panel>
+        <LoadingState label="Loading this property's investment metrics" lines={5} />
       ) : noRentEstimateYet ? (
         <Panel>
           <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
@@ -227,11 +224,7 @@ export default function InvestmentMetrics({ onNavigate }: PanelProps) {
           </p>
         </Panel>
       ) : error || !metrics ? (
-        <Panel>
-          <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-            Could not load investment metrics right now. Try again shortly.
-          </p>
-        </Panel>
+        <ErrorState message="Could not load investment metrics right now." onRetry={() => { void refresh(); }} />
       ) : (
         <MetricsPanels metrics={metrics} downPaymentPct={downPaymentPct} onDownPaymentChange={setDownPaymentPct} />
       )}

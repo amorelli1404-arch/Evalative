@@ -14,14 +14,15 @@ import { useProperties, usePortfolio } from "../../lib/api/hooks";
 import { buildComparisonRows } from "../../lib/propertyComparison";
 import { useAssumptions } from "./AssumptionsContext";
 import ComparisonBoard from "./ComparisonBoard";
+import { ErrorState, LoadingState } from "./states";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { Eyebrow, TextAction } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
 export default function PropertyComparison({ onNavigate }: PanelProps) {
   const { connectedProperty } = useAssumptions();
-  const { portfolio, isLoading: portfolioLoading, error: portfolioError } = usePortfolio();
-  const { properties, isLoading: propertiesLoading, error: propertiesError } = useProperties();
+  const { portfolio, isLoading: portfolioLoading, error: portfolioError, refresh: refreshPortfolio } = usePortfolio();
+  const { properties, isLoading: propertiesLoading, error: propertiesError, refresh: refreshProperties } = useProperties();
 
   const header = (
     <header className="grid lg:grid-cols-12 gap-8 items-end">
@@ -39,10 +40,10 @@ export default function PropertyComparison({ onNavigate }: PanelProps) {
   );
 
   if (portfolioLoading || propertiesLoading) {
-    return <div className="flex flex-col gap-10">{header}<p className="text-sm" style={{ color: COLORS.inkMuted, fontFamily: FONT_FAMILY.body }}>Loading your properties…</p></div>;
+    return <div className="flex flex-col gap-10">{header}<LoadingState label="Loading your properties" lines={5} /></div>;
   }
   if (portfolioError || propertiesError || !portfolio || !properties) {
-    return <div className="flex flex-col gap-10">{header}<p className="text-sm" style={{ color: COLORS.ink, fontFamily: FONT_FAMILY.body }}>Could not load your saved properties right now. Try again shortly.</p></div>;
+    return <div className="flex flex-col gap-10">{header}<ErrorState message="Could not load your saved properties right now." onRetry={() => { void refreshPortfolio(); void refreshProperties(); }} /></div>;
   }
 
   const rows = buildComparisonRows(portfolio.properties, properties);

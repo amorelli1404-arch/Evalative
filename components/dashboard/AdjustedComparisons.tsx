@@ -11,6 +11,7 @@
  * prices, not completed sales, and every label here says so.
  */
 
+import { ErrorState, LoadingState } from "./states";
 import { COLORS, FONT_FAMILY } from "./theme";
 import type { ValuationReport } from "../../lib/api/client";
 import { useValuationReport } from "../../lib/api/hooks";
@@ -145,9 +146,8 @@ export function AdjustedComparisonGrid({ sales }: { sales: SalesComparison }) {
 
 /** Container: loads the report for the connected property. */
 export default function AdjustedComparisons({ propertyId, isSynced }: { propertyId: string | undefined; isSynced: boolean }) {
-  const { valuationReport, error, isLoading } = useValuationReport(propertyId, isSynced);
-  const muted = (text: string) => <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{text}</p>;
-  if (isLoading) return muted("Loading the adjusted comparison…");
-  if (error || !valuationReport) return muted("Could not load the adjusted comparison right now. Try again shortly.");
+  const { valuationReport, error, isLoading, refresh } = useValuationReport(propertyId, isSynced);
+  if (isLoading) return <LoadingState label="Loading the adjusted comparison" />;
+  if (error || !valuationReport) return <ErrorState message="Could not load the adjusted comparison right now." onRetry={() => { void refresh(); }} />;
   return <AdjustedComparisonGrid sales={valuationReport.sales_comparison} />;
 }

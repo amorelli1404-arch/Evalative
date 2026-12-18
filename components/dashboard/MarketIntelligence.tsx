@@ -35,6 +35,7 @@ import { median, seriesChange } from "../../lib/chartScale";
 import TrendChart from "./charts/TrendChart";
 import MarketMapExplorer from "./MarketMapExplorer";
 import SellingSpeed from "./SellingSpeed";
+import { ErrorState, LoadingState } from "./states";
 import { Disclosure, Eyebrow, SourceNote, TextAction, formatCurrency } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
@@ -212,8 +213,8 @@ export default function MarketIntelligence({ onNavigate }: PanelProps) {
   const isSynced = connectedProperty.property?.data_sync_status === "synced";
   const propertyId = connectedProperty.propertyId ?? undefined;
 
-  const { marketData, error: marketDataError, isLoading: marketDataLoading } = usePropertyMarketData(propertyId, isSynced);
-  const { marketIntelligence, error: intelError, isLoading: intelLoading } = useMarketIntelligence(propertyId, isSynced);
+  const { marketData, error: marketDataError, isLoading: marketDataLoading, refresh: refreshMarketData } = usePropertyMarketData(propertyId, isSynced);
+  const { marketIntelligence, error: intelError, isLoading: intelLoading, refresh: refreshIntel } = useMarketIntelligence(propertyId, isSynced);
 
   const findings = useMemo(() => {
     if (!marketData || !marketIntelligence) return [];
@@ -237,10 +238,10 @@ export default function MarketIntelligence({ onNavigate }: PanelProps) {
   const body = (() => {
     if (!connectedProperty.propertyId || !isSynced) return <ConnectFirst onNavigate={onNavigate} />;
     if (marketDataLoading || intelLoading) {
-      return <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Loading market data…</p>;
+      return <LoadingState label="Loading market data" lines={5} />;
     }
     if (marketDataError || intelError || !marketData || !marketIntelligence) {
-      return <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>Could not load market data right now. Try again shortly.</p>;
+      return <ErrorState message="Could not load market data right now." onRetry={() => { void refreshMarketData(); void refreshIntel(); }} />;
     }
     return (
       <>

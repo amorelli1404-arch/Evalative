@@ -17,6 +17,7 @@
  */
 
 import { useState } from "react";
+import { ErrorState, LoadingState } from "./states";
 import { COLORS, FONT_FAMILY } from "./theme";
 import type { PortfolioProperty } from "../../lib/api/client";
 import { useDecisionJournal, usePortfolio } from "../../lib/api/hooks";
@@ -129,7 +130,7 @@ function ConnectFirstPanel({ onNavigate }: { onNavigate: PanelProps["onNavigate"
 }
 
 export default function PortfolioManager({ onNavigate }: PanelProps) {
-  const { portfolio, error, isLoading, setPortfolioGroup } = usePortfolio();
+  const { portfolio, error, isLoading, refresh, setPortfolioGroup } = usePortfolio();
 
   return (
     <div className="flex flex-col gap-6">
@@ -142,17 +143,9 @@ export default function PortfolioManager({ onNavigate }: PanelProps) {
       </div>
 
       {isLoading ? (
-        <Panel>
-          <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-            Loading your portfolio…
-          </p>
-        </Panel>
+        <LoadingState label="Loading your portfolio" lines={5} />
       ) : error || !portfolio ? (
-        <Panel>
-          <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-            Could not load your portfolio right now. Try again shortly.
-          </p>
-        </Panel>
+        <ErrorState message="Could not load your portfolio right now." onRetry={() => { void refresh(); }} />
       ) : portfolio.properties.length === 0 ? (
         <ConnectFirstPanel onNavigate={onNavigate} />
       ) : (
