@@ -1,8 +1,16 @@
-"use client";
-
 import Header from "../../components/marketing/Header";
 import Footer from "../../components/marketing/Footer";
-import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import { MARKETING_COLORS as C, MARKETING_FONT as F } from "../../components/marketing/tokens";
+import { Eyebrow, SectionTitle } from "../../components/marketing/ui";
+
+/**
+ * app/privacy/page.tsx
+ *
+ * Privacy Policy. Payments, refreshes and the decision journal are not
+ * live, so everything about them is written as future ("once paid plans
+ * open", "when refreshes launch"). The data-sources paragraph was already
+ * future tense and is kept as is. Page metadata lives in ./layout.tsx.
+ */
 
 interface Section {
   heading: string;
@@ -13,30 +21,30 @@ const SECTIONS: Section[] = [
   {
     heading: "Overview",
     body: [
-      "Evalative (\"we\", \"us\") provides automated property evaluation reports. This policy explains what information we collect when you use our site and subscription service, how we use it, and the choices you have. It applies to evalative.com and the app itself.",
+      "Evalative (\"we\", \"us\") provides automated property evaluations. It is a working prototype: today every figure is sample data on a fixed sample home. This policy explains what information we collect when you use our site and service, how we use it, and the choices you have. It applies to evalative.com and the app itself.",
     ],
   },
   {
     heading: "Information we collect",
     body: [
-      "Account information: your email address, and billing details handled by our payment processor (we do not store full card numbers ourselves).",
-      "Property information you submit: addresses you enter for evaluation, along with any condition survey answers you provide about a property.",
+      "Account information: your email address and the sign-in details handled by our sign-in provider. Once paid plans open, billing details will be handled by a payment processor, and we won't store full card numbers ourselves.",
+      "Property information you submit: details you enter about a property, such as an address or condition survey answers, where a feature asks for them.",
       "Usage data: pages viewed, features used, and general device/browser information, collected to keep the product working and to understand which features are actually useful.",
     ],
   },
   {
     heading: "How we use your information",
     body: [
-      "To generate and refresh your property evaluations and Decision Journal.",
-      "To operate your subscription: billing, renewals, and support requests.",
-      "To improve the product — understanding which scenarios, market areas, or features get used helps us prioritize what we build next.",
-      "To send you service updates. Marketing email (like the newsletter) is opt-in and can be unsubscribed from at any time.",
+      "To generate your property evaluations. When refreshes and the decision journal launch, also to refresh your evaluations and keep your journal.",
+      "To answer support requests and, once paid plans open, to run your subscription, including billing and renewals.",
+      "To improve the product: understanding which scenarios, market areas, or features get used helps us prioritize what we build next.",
+      "To send you service updates. Any marketing email would be opt-in, with an unsubscribe link in every message.",
     ],
   },
   {
-    heading: "What we never do",
+    heading: "How Evalative makes money",
     body: [
-      "We never sell the addresses you evaluate, or your contact information, to real estate agents, lenders, or other lead-gen buyers. That's not a side policy — it's the reason this product exists as a paid subscription instead of a free, ad- and lead-supported tool.",
+      "Evalative plans to earn money from subscriptions once paid plans open. We don't sell homes, loans or renovations, and we don't take commissions or referral fees.",
     ],
   },
   {
@@ -48,28 +56,28 @@ const SECTIONS: Section[] = [
   {
     heading: "Data retention",
     body: [
-      "We retain your account and evaluation history for as long as your account is active, so your Decision Journal stays intact. If you delete your account, we remove your personal information and submitted property data within a reasonable period, except where we're required to retain limited billing records for legal or tax purposes.",
+      "We retain your account and evaluation history for as long as your account is active. If you delete your account, we remove your personal information and submitted property data within a reasonable period, except, once paid plans open, limited billing records we're required to keep for legal or tax purposes.",
     ],
   },
   {
     heading: "Your rights & choices",
     body: [
-      "You can access, correct, or delete your account information at any time from your account settings, or by contacting us. Depending on where you live, you may have additional rights over your personal data under applicable privacy law — reach out and we'll help.",
+      "You can access, correct, or delete your account information at any time from your account settings, or by contacting us. Depending on where you live, you may have additional rights over your personal data under applicable privacy law. Reach out and we'll help.",
     ],
   },
   {
-    heading: "EU/UK/EEA users — GDPR rights",
+    heading: "EU/UK/EEA users: GDPR rights",
     body: [
       "If you're in the EU, UK, or EEA, you have the right to access, rectify, erase, or restrict our processing of your personal data, to object to processing, and to receive your data in a portable format. Where we rely on your consent (for example, marketing email), you can withdraw it at any time without affecting processing done before the withdrawal.",
-      "Our legal basis for processing is: performance of our contract with you (generating evaluations, running your subscription), our legitimate interest in operating and improving the product, and your consent where noted above (marketing email).",
+      "Our legal basis for processing is: performance of our contract with you (generating evaluations and, once paid plans open, running your subscription), our legitimate interest in operating and improving the product, and your consent where noted above (marketing email).",
       "If you believe we haven't handled your data properly, you have the right to lodge a complaint with your local data protection authority.",
-      "Where your data is transferred outside the EU/UK/EEA (for example, to infrastructure or payment providers), we rely on appropriate safeguards such as Standard Contractual Clauses.",
+      "Where your data is transferred outside the EU/UK/EEA (for example, to infrastructure providers, or to a payment processor once paid plans open), we rely on appropriate safeguards such as Standard Contractual Clauses.",
     ],
   },
   {
     heading: "Cookies & analytics",
     body: [
-      "We use essential cookies to keep you logged in, and basic analytics to understand aggregate usage of the site. We don't use third-party ad-tracking cookies.",
+      "We use essential cookies to keep you logged in. We don't run analytics or a newsletter today, and we don't use third-party ad-tracking cookies. If we add analytics, we'll update this policy first.",
     ],
   },
   {
@@ -84,7 +92,7 @@ const SECTIONS: Section[] = [
   },
   {
     heading: "Changes to this policy",
-    body: ["If we make material changes to this policy, we'll post the update here and adjust the date below."],
+    body: ["If we make material changes to this policy, we'll post the update here and adjust the date above."],
   },
   {
     heading: "Contact us",
@@ -94,43 +102,42 @@ const SECTIONS: Section[] = [
 
 export default function PrivacyPage() {
   return (
-    <main style={{ backgroundColor: COLORS.paper, minHeight: "100vh" }} className="flex flex-col items-center">
+    <>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:bg-white focus:px-4 focus:py-2">
+        Skip to content
+      </a>
       <Header />
-
-      <div className="w-full" style={{ backgroundColor: COLORS.ink, paddingTop: "88px" }}>
-        <div className="max-w-2xl mx-auto px-6 py-16 text-center">
-          <span className="text-xs uppercase tracking-wide mb-3 block" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.gold }}>
-            Legal
-          </span>
-          <h1 className="text-3xl sm:text-4xl leading-tight" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: "#FFFFFF" }}>
-            Privacy Policy
-          </h1>
-          <p className="mt-3 text-sm" style={{ fontFamily: FONT_FAMILY.mono, color: "#D8D6CC" }}>
-            Last updated: August 1, 2026
-          </p>
+      <main id="main" className="w-full" style={{ backgroundColor: C.white }}>
+        <div className="w-full" style={{ backgroundColor: C.ivory }}>
+          <div className="mx-auto w-full max-w-[760px] px-5 py-16 sm:px-8 md:py-20">
+            <Eyebrow>Legal</Eyebrow>
+            <SectionTitle as="h1" className="mt-5">
+              Privacy Policy
+            </SectionTitle>
+            <p className="mt-4" style={{ fontFamily: F.mono, fontSize: "13px", color: C.inkMuted }}>
+              Last updated: December 18, 2026
+            </p>
+          </div>
         </div>
-      </div>
 
-      <section className="w-full max-w-3xl px-6 py-16">
-        <div className="flex flex-col gap-10">
+        <div className="mx-auto flex w-full max-w-[760px] flex-col gap-10 px-5 py-14 sm:px-8 md:py-20">
           {SECTIONS.map((section) => (
-            <div key={section.heading}>
-              <h2 className="text-xl mb-3" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
+            <section key={section.heading}>
+              <h2 className="mb-3" style={{ fontFamily: F.display, fontSize: "22px", fontWeight: 600, lineHeight: 1.25, color: C.ink }}>
                 {section.heading}
               </h2>
-              <div className="flex flex-col gap-3">
+              <div className="flex max-w-[68ch] flex-col gap-3">
                 {section.body.map((para, i) => (
-                  <p key={i} className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+                  <p key={i} style={{ fontFamily: F.sans, fontSize: "16px", lineHeight: 1.7, color: C.inkMuted }}>
                     {para}
                   </p>
                 ))}
               </div>
-            </div>
+            </section>
           ))}
         </div>
-      </section>
-
+      </main>
       <Footer />
-    </main>
+    </>
   );
 }

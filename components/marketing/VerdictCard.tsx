@@ -1,39 +1,58 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { MARKETING_COLORS, MARKETING_FONT } from "./tokens";
 import { StatusTag, spacedFigure } from "./ui";
 
 /**
  * components/marketing/VerdictCard.tsx
  *
- * The floating "Property evaluation" card used across the reference
- * design (Hero, the scenario switcher, example verdicts, the final CTA):
- * an indigo-outlined verdict badge, a large figure with a gold
- * underline, a confidence ring, and a short "Why" list. One shared
- * component so the card looks identical everywhere it appears instead of
- * drifting across four hand-copied versions.
+ * The sample verdict card (the hero's floating card and any other place
+ * that shows a verdict): an outlined verdict badge, a large figure with a
+ * gold underline, a confidence ring and an optional short "Why" list. It
+ * always carries the "Sample data" tag. Feed it from lib/marketingSamples.ts;
+ * never hard-code a figure. `bullets` and `secondaryLine` are optional.
  */
 function ConfidenceRing({ value, size = 76 }: { value: number; size?: number }) {
-  const [display, setDisplay] = useState(0);
+  // Server render and first client render both show the real value, so the
+  // prerendered HTML never says "0%" and hydration matches. The count-up is
+  // an enhancement: it only runs when motion is allowed and the ring starts
+  // off-screen, so a visible ring (the hero card) never jumps back to 0.
+  const [display, setDisplay] = useState(value);
+  const ringRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReducedMotion) {
-      setDisplay(value);
-      return;
-    }
+    setDisplay(value);
+    const el = ringRef.current;
+    if (!el || typeof IntersectionObserver === "undefined") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const rect = el.getBoundingClientRect();
+    const visibleNow = rect.bottom > 0 && rect.top < window.innerHeight;
+    if (visibleNow) return;
+
+    setDisplay(0);
     const durationMs = 700;
-    const start = performance.now();
     let raf = 0;
-    const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / durationMs);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplay(Math.round(value * eased));
-      if (progress < 1) raf = requestAnimationFrame(tick);
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (!entries.some((e) => e.isIntersecting)) return;
+        observer.disconnect();
+        const start = performance.now();
+        const tick = (now: number) => {
+          const progress = Math.min(1, (now - start) / durationMs);
+          const eased = 1 - Math.pow(1 - progress, 3);
+          setDisplay(Math.round(value * eased));
+          if (progress < 1) raf = requestAnimationFrame(tick);
+        };
+        raf = requestAnimationFrame(tick);
+      },
+      { threshold: 0.5 },
+    );
+    observer.observe(el);
+    return () => {
+      observer.disconnect();
+      cancelAnimationFrame(raf);
     };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
   }, [value]);
 
   const radius = size / 2 - 6;
@@ -42,8 +61,8 @@ function ConfidenceRing({ value, size = 76 }: { value: number; size?: number }) 
   const c = size / 2;
 
   return (
-    <div className="relative shrink-0" style={{ width: size, height: size }}>
-      <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ transform: "rotate(-90deg)" }}>
+    <div ref={ringRef} className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={`${value}% confidence`}>
+      <svg aria-hidden="true" width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ transform: "rotate(-90deg)" }}>
         <circle cx={c} cy={c} r={radius} fill="none" stroke={MARKETING_COLORS.hairlineOnLight} strokeWidth="5" />
         <circle
           cx={c}
@@ -58,12 +77,13 @@ function ConfidenceRing({ value, size = 76 }: { value: number; size?: number }) 
         />
       </svg>
       <div
+        aria-hidden="true"
         className="absolute inset-0 flex flex-col items-center justify-center text-center"
         style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.ink }}
       >
         <span style={{ fontSize: size >= 64 ? "19px" : "13px", fontWeight: 700 }}>{display}%</span>
         {size >= 64 && (
-          <span style={{ fontSize: "8px", color: MARKETING_COLORS.inkMuted, letterSpacing: "0.02em" }}>confidence</span>
+          <span style={{ fontSize: "10px", color: MARKETING_COLORS.inkMuted, letterSpacing: "0.02em" }}>confidence</span>
         )}
       </div>
     </div>

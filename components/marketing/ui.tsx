@@ -72,7 +72,11 @@ const TONE_LABEL: Record<Tone, string> = {
   live: "Works today",
 };
 
-/** Honesty labels. Every illustrative figure on the site carries one. */
+/**
+ * Honesty labels. Every illustrative figure on the site carries one.
+ * No traffic-light colours: "live" is an ink dot (onDark on dark), the
+ * other tones a gold one. 12px mono so the label stays readable.
+ */
 export function StatusTag({ tone, onDark = false, children, className = "" }: { tone: Tone; onDark?: boolean; children?: ReactNode; className?: string }) {
   const live = tone === "live";
   const color = onDark ? (live ? C.onDark : C.gold) : live ? C.ink : C.goldText;
@@ -81,7 +85,7 @@ export function StatusTag({ tone, onDark = false, children, className = "" }: { 
       className={`inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap ${className}`}
       style={{
         fontFamily: F.mono,
-        fontSize: "11px",
+        fontSize: "12px",
         letterSpacing: "0.06em",
         textTransform: "uppercase",
         fontWeight: 500,
@@ -92,7 +96,7 @@ export function StatusTag({ tone, onDark = false, children, className = "" }: { 
         lineHeight: 1.4,
       }}
     >
-      <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: 999, background: live ? "#2F7D4F" : onDark ? C.gold : C.goldText }} />
+      <span aria-hidden="true" style={{ width: 6, height: 6, borderRadius: 999, background: live ? (onDark ? C.onDark : C.ink) : onDark ? C.gold : C.goldText }} />
       {children ?? TONE_LABEL[tone]}
     </span>
   );

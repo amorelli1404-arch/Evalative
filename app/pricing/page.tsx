@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useId, useState } from "react";
 import Link from "next/link";
 import Header from "../../components/marketing/Header";
 import Footer from "../../components/marketing/Footer";
 import PhotoCarousel, { type CarouselSlide } from "../../components/marketing/PhotoCarousel";
 import PricingSection from "../../components/marketing/PricingSection";
 import PlanHighlights from "../../components/marketing/PlanHighlights";
-import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import { MARKETING_COLORS as C, MARKETING_FONT as F } from "../../components/marketing/tokens";
+import { Eyebrow, buttonProps } from "../../components/marketing/ui";
 
 /**
  * app/pricing/page.tsx
@@ -16,8 +17,14 @@ import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
  * the homepage. Both exist deliberately: the homepage section captures
  * on-page conversion for visitors already reading through the landing
  * page, while this page gives pricing its own shareable URL and room for
- * the plan comparison, mission narrative and billing questions that don't
- * belong crammed into the homepage.
+ * the plan comparison, the reasoning behind the plans and billing
+ * questions.
+ *
+ * Honesty rules for this page: payments are not live, so nothing here can
+ * be bought. Every row that is not built yet carries a "Planned" tag (as
+ * in PricingSection), and the page makes no promises about money back,
+ * stopping a plan or future prices: billing terms will be published
+ * before anyone is charged.
  */
 
 const SLIDES: CarouselSlide[] = [
@@ -27,44 +34,67 @@ const SLIDES: CarouselSlide[] = [
   { url: "https://images.unsplash.com/photo-1757359056339-22968344cce6?auto=format&fit=crop&w=1800&q=80", alt: "A modern home at dusk" },
 ];
 
-const WARM_WASH = "#FAF8F2";
-const WARM_TEXT = "#F5F4EF";
-const WARM_TEXT_MUTED = "#D8D6CC";
+const REASSURANCES = [
+  "Nothing is charged today",
+  "Paid plans aren't on sale yet",
+  "Terms will be published before anyone is charged",
+  "No commissions or referral fees",
+];
 
-const REASSURANCES = ["No credit card to start", "Cancel in one click", "14-day refund on Pro"];
-
-// true renders a check, false a dash, a string is shown as-is. Prices are
-// deliberately absent: they live in Clerk and are shown by the PricingTable.
-type CompareValue = boolean | string;
+// true = part of the plan and explorable today in the sample dashboards;
+// false = not part of the plan; "planned" = part of the plan once built;
+// an object shows text, optionally marked planned. Prices are deliberately
+// absent here: they are shown once, in the PricingSection plan cards at
+// the top of this page.
+type CompareValue = boolean | "planned" | { text: string; planned?: boolean };
 
 const COMPARE_ROWS: { feature: string; free: CompareValue; pro: CompareValue; max: CompareValue }[] = [
-  { feature: "Evaluations", free: "3 total", pro: "Unlimited", max: "Unlimited" },
-  { feature: "Properties tracked", free: false, pro: "1", max: "Up to 5" },
-  { feature: "Monthly refreshes", free: false, pro: true, max: true },
-  { feature: "Full Decision Journal history", free: false, pro: true, max: true },
-  { feature: "Deep-dive dashboard", free: false, pro: true, max: true },
-  { feature: "Formal report export", free: false, pro: true, max: true },
-  { feature: "Renovation, capital decision & rate sensitivity engines", free: false, pro: false, max: true },
-  { feature: "Nearby Match", free: false, pro: false, max: true },
-  { feature: "Quarterly deep-dive report", free: false, pro: false, max: true },
-  { feature: "Early access to new features", free: false, pro: false, max: true },
+  {
+    feature: "Evaluations (sample data during the prototype)",
+    free: { text: "3 a month", planned: true },
+    pro: { text: "Unlimited", planned: true },
+    max: { text: "Unlimited", planned: true },
+  },
+  { feature: "Deep-dive dashboard (sample today)", free: false, pro: true, max: true },
+  { feature: "Financial and ROI modeling", free: false, pro: true, max: true },
+  { feature: "What-if scenario builder", free: false, pro: true, max: true },
+  { feature: "Capital decision engine with confidence scoring", free: false, pro: false, max: true },
+  { feature: "Properties tracked", free: false, pro: { text: "1", planned: true }, max: { text: "Up to 5", planned: true } },
+  { feature: "Monthly refreshes", free: false, pro: "planned", max: "planned" },
+  { feature: "Full Decision Journal history", free: false, pro: "planned", max: "planned" },
+  { feature: "PDF report export", free: false, pro: "planned", max: "planned" },
+  { feature: "Dynamic renovation ROI with material and labor costs", free: false, pro: false, max: "planned" },
+  { feature: "Rate sensitivity tracking", free: false, pro: false, max: "planned" },
+  { feature: "Nearby Match", free: false, pro: false, max: "planned" },
+  { feature: "Quarterly deep-dive report", free: false, pro: false, max: "planned" },
+  { feature: "Early access to new features", free: false, pro: false, max: "planned" },
 ];
+
+function isPlanned(value: CompareValue): boolean {
+  return value === "planned" || (typeof value === "object" && value.planned === true);
+}
+
+// A row is "Planned" as a whole when nothing in it exists yet.
+function rowIsPlanned(row: (typeof COMPARE_ROWS)[number]): boolean {
+  const cells = [row.free, row.pro, row.max].filter((v) => v !== false);
+  return cells.length > 0 && cells.every(isPlanned);
+}
 
 const PRINCIPLES: { title: string; body: string }[] = [
   {
-    title: "Advice for everyone",
+    title: "Independent by design",
     body:
-      "Good property advice has historically been reserved for people who could afford a financial advisor, or who happened to know someone in real estate willing to give it to them straight. Everyone else was left comparing contractor quotes on their own or trusting whichever agent picked up the phone first. We think that's backwards — the people making a single, high-stakes property decision are exactly the people who need this most, and they're the ones least likely to have a professional in their corner already.",
+      "We don't sell homes, loans or renovations, and we don't take commissions or referral fees. A clear, reasoned answer on a big property decision shouldn't depend on who you happen to know, so the plans are designed to be priced for an individual homeowner.",
   },
   {
-    title: "Priced to be kept",
+    title: "Try it before you pay",
     body:
-      "That's the whole reason the Free tier exists: three full evaluations, so you can judge the method before paying anything. And it's why founding member pricing is locked in for as long as you stay subscribed — we'd rather build something people keep paying for because it's genuinely useful, month after month, than price it high and hope no one notices.",
+      "That's why the Free plan exists: an account with no card needed, so you can judge the method first. Today it runs on the sample demo; a limit of 3 evaluations a month is planned for when real market data launches. Paid plans aren't on sale yet, and their terms will be published before anyone is charged.",
   },
   {
     title: "Built to stay with you",
     body:
-      "Persistence matters here too. A single evaluation is a snapshot; a decision like this deserves something that stays with you as the market shifts underneath it — checked in on monthly, not filed away and forgotten the week you got it.",
+      "A single evaluation is a snapshot. Pro and Max are designed to stay with you as the market shifts, with monthly refreshes and a decision journal on the roadmap, so a verdict can be checked again before you act.",
   },
 ];
 
@@ -72,75 +102,107 @@ const PRINCIPLES: { title: string; body: string }[] = [
 const BILLING_FAQ: { question: string; answer: string }[] = [
   {
     question: "Do I need a credit card to start?",
-    answer: "No. Free gives you three full evaluations with no credit card required.",
+    answer: "No. A free account needs no card. During the prototype, evaluations run on the sample demo; 3 evaluations a month are planned once real market data launches.",
   },
   {
-    question: "Can I cancel anytime?",
+    question: "Can I pay for Pro or Max today?",
     answer:
-      "Paid plans are not on sale yet, so there is nothing to cancel today. Cancellation terms will be published here before anyone is charged.",
+      "Not yet. Paid plans aren't on sale, so nothing is charged today. They will open once real market data and payments are in place.",
   },
   {
-    question: "Is there a refund if I don't like it?",
-    answer: "Refund terms will be published before paid plans go on sale. Nothing is charged today.",
+    question: "What will the billing terms be?",
+    answer:
+      "They aren't final yet. The full terms for paid plans, including how to stop a plan, will be published here before anyone is charged.",
   },
   {
     question: "Can I track multiple homes?",
-    answer: "That is the plan: Pro for one property, Max for several with a side-by-side view. It is not built yet.",
+    answer: "That is planned: Pro for one property, Max for up to five with a side-by-side view. It isn't built yet.",
   },
 ];
 
-function SectionHeading({ eyebrow, title }: { eyebrow: string; title: string }) {
+function SectionHeading({ eyebrow, title, id }: { eyebrow: string; title: string; id: string }) {
   return (
     <div className="flex flex-col items-center text-center mb-10">
-      <span className="text-[11px] uppercase block mb-3" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ochre, letterSpacing: "0.14em" }}>
-        {eyebrow}
-      </span>
-      <h2 style={{ fontFamily: FONT_FAMILY.display, fontSize: "24px", fontWeight: 600, color: COLORS.ink, lineHeight: 1.25 }}>
+      <Eyebrow className="mb-3">{eyebrow}</Eyebrow>
+      <h2 id={id} style={{ fontFamily: F.display, fontSize: "24px", fontWeight: 600, color: C.ink, lineHeight: 1.25 }}>
         {title}
       </h2>
-      <span className="block mt-4" style={{ width: "32px", height: "1px", backgroundColor: COLORS.gold }} />
+      <span aria-hidden="true" className="block mt-4" style={{ width: "32px", height: "1px", backgroundColor: C.gold }} />
     </div>
   );
 }
 
-function CompareCell({ value, checkColor }: { value: CompareValue; checkColor: string }) {
-  if (typeof value === "string") {
+function PlannedTag() {
+  return (
+    <span
+      className="whitespace-nowrap uppercase"
+      style={{ fontFamily: F.mono, fontSize: "12px", fontWeight: 500, letterSpacing: "0.06em", lineHeight: 1.3, color: C.goldText }}
+    >
+      Planned
+    </span>
+  );
+}
+
+function CompareCell({ value, showPlannedText }: { value: CompareValue; showPlannedText: boolean }) {
+  if (typeof value === "object") {
     return (
-      <span className="text-[13px] font-semibold" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-        {value}
+      <span className="inline-flex flex-col items-center gap-0.5">
+        <span className="text-[14px] font-semibold" style={{ fontFamily: F.sans, color: C.ink }}>
+          {value.text}
+        </span>
+        {value.planned && (showPlannedText ? <PlannedTag /> : <span className="sr-only">(planned)</span>)}
       </span>
+    );
+  }
+  if (value === "planned") {
+    // An open ring, not a check: planned features are not included yet.
+    return (
+      <svg width="16" height="16" viewBox="0 0 14 14" className="inline-block" role="img" aria-label="Planned">
+        <circle cx="7" cy="7" r="4.25" fill="none" stroke={C.inkMuted} strokeWidth="1.2" />
+      </svg>
     );
   }
   if (value) {
     return (
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={checkColor} strokeWidth="2" className="inline-block" role="img" aria-label="Included">
-        <path d="M5 13l4 4L19 7" />
+      <svg width="16" height="16" viewBox="0 0 14 14" className="inline-block" role="img" aria-label="Included">
+        <path d="m2.5 7.2 2.8 2.8 6.2-6.4" fill="none" stroke={C.goldText} strokeWidth="1.6" />
       </svg>
     );
   }
   return (
-    <span role="img" aria-label="Not included" style={{ fontFamily: FONT_FAMILY.mono, color: "#B5B1A6" }}>
+    <span role="img" aria-label="Not included" style={{ fontFamily: F.mono, color: C.inkMuted }}>
       –
     </span>
   );
 }
 
 function FaqRow({ question, answer, isOpen, onToggle }: { question: string; answer: string; isOpen: boolean; onToggle: () => void }) {
+  const answerId = useId();
   return (
-    <div style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-      <button onClick={onToggle} aria-expanded={isOpen} className="w-full flex items-center justify-between gap-4 py-4 text-left">
-        <span style={{ fontFamily: FONT_FAMILY.display, fontSize: "16px", fontWeight: 600, color: COLORS.ink }}>{question}</span>
-        <span
-          className="shrink-0 w-6 h-6 flex items-center justify-center transition-transform duration-200"
-          style={{ color: COLORS.ochre, transform: isOpen ? "rotate(45deg)" : "rotate(0deg)" }}
+    <div style={{ borderBottom: `1px solid ${C.hairlineOnLight}` }}>
+      <h3>
+        <button
+          type="button"
+          onClick={onToggle}
+          aria-expanded={isOpen}
+          aria-controls={answerId}
+          className="w-full min-h-[48px] flex items-center justify-between gap-4 py-4 text-left"
         >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-        </span>
-      </button>
-      <div className="overflow-hidden transition-all duration-300 ease-in-out" style={{ maxHeight: isOpen ? "240px" : "0px", opacity: isOpen ? 1 : 0 }}>
-        <p className="pb-4 pr-8" style={{ fontFamily: FONT_FAMILY.body, fontSize: "13px", lineHeight: 1.75, color: COLORS.inkMuted }}>
+          <span style={{ fontFamily: F.display, fontSize: "17px", fontWeight: 600, color: C.ink }}>{question}</span>
+          <span
+            aria-hidden="true"
+            className="shrink-0 w-6 h-6 flex items-center justify-center transition-transform duration-200"
+            style={{ color: C.goldText, transform: isOpen ? "rotate(45deg)" : "rotate(0deg)" }}
+          >
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </span>
+        </button>
+      </h3>
+      {/* `hidden` keeps a collapsed answer out of the accessibility tree too. */}
+      <div id={answerId} hidden={!isOpen}>
+        <p className="pb-4 pr-8" style={{ fontFamily: F.sans, fontSize: "15px", lineHeight: 1.7, color: C.inkMuted }}>
           {answer}
         </p>
       </div>
@@ -152,195 +214,213 @@ export default function PricingPage() {
   const [openFaq, setOpenFaq] = useState<number | null>(0);
 
   const scrollToPlans = () => document.getElementById("pricing")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const closingCta = buttonProps("gold", "mt-7 px-8");
 
   return (
-    <main style={{ backgroundColor: COLORS.paper, minHeight: "100vh" }} className="flex flex-col items-center">
+    <>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:bg-white focus:px-4 focus:py-2">
+        Skip to content
+      </a>
       <Header />
 
-      <PhotoCarousel slides={SLIDES} minHeight="400px" overlayStrength="medium" priority>
-        <div className="max-w-2xl mx-auto px-6 pt-28 pb-10 flex flex-col items-center text-center">
-          <span className="text-[11px] uppercase mb-3" style={{ fontFamily: FONT_FAMILY.mono, color: "#E4E2D8", letterSpacing: "0.14em" }}>
-            Pricing
-          </span>
-          <h1 className="text-3xl sm:text-4xl" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: WARM_TEXT, lineHeight: 1.25 }}>
-            Priced so the answer is worth more than what you paid for it
-          </h1>
-          <span className="block mt-5" style={{ width: "32px", height: "1px", backgroundColor: COLORS.gold }} />
-          <p className="mt-5 max-w-md text-sm sm:text-base leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: "#E4E2D8" }}>
-            Start free with three full evaluations. Upgrade only when you want it to keep watching the market for you.
-          </p>
-          <ul className="mt-7 flex flex-wrap items-center justify-center gap-2">
-            {REASSURANCES.map((item) => (
-              <li
-                key={item}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-[11px]"
-                style={{
-                  fontFamily: FONT_FAMILY.body,
-                  color: WARM_TEXT,
-                  backgroundColor: "rgba(245,244,239,0.12)",
-                  border: "1px solid rgba(245,244,239,0.22)",
-                }}
-              >
-                <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={COLORS.gold} strokeWidth="2.5" aria-hidden="true">
-                  <path d="M5 13l4 4L19 7" />
-                </svg>
-                {item}
-              </li>
-            ))}
-          </ul>
-        </div>
-      </PhotoCarousel>
-
-      <PricingSection />
-
-      {/* Plan comparison */}
-      <section className="w-full max-w-4xl px-6 pt-14 pb-10">
-        <SectionHeading eyebrow="At a glance" title="Compare the plans" />
-
-        <div className="overflow-x-auto -mx-6 px-6">
-          <table className="w-full min-w-[560px] border-collapse">
-            <caption className="sr-only">What the Free, Pro and Max plans include</caption>
-            <thead>
-              <tr>
-                <th scope="col" className="text-left pb-3 pr-4 w-[46%]">
-                  <span className="sr-only">Feature</span>
-                </th>
-                {["Free", "Pro"].map((plan) => (
-                  <th key={plan} scope="col" className="pb-3 px-3 text-center font-normal">
-                    <span className="text-[11px] uppercase" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted, letterSpacing: "0.14em" }}>
-                      {plan}
-                    </span>
-                  </th>
-                ))}
-                <th
-                  scope="col"
-                  className="py-3 px-3 text-center font-normal rounded-t-sm"
-                  style={{ backgroundColor: COLORS.ink }}
+      <main id="main" style={{ backgroundColor: C.white, minHeight: "100vh" }} className="flex flex-col items-center">
+        <PhotoCarousel slides={SLIDES} minHeight="400px" overlayStrength="medium" priority>
+          <div className="max-w-2xl mx-auto px-6 pt-28 pb-10 flex flex-col items-center text-center">
+            <span className="block uppercase mb-3" style={{ fontFamily: F.mono, fontSize: "12px", fontWeight: 500, color: C.onDark, letterSpacing: "0.14em" }}>
+              Pricing
+            </span>
+            <h1 className="text-3xl sm:text-4xl" style={{ fontFamily: F.display, fontWeight: 600, color: C.onDark, lineHeight: 1.25 }}>
+              Priced so the answer is worth more than what you paid for it
+            </h1>
+            <span aria-hidden="true" className="block mt-5" style={{ width: "32px", height: "1px", backgroundColor: C.gold }} />
+            <p className="mt-5 max-w-md text-sm sm:text-base leading-relaxed" style={{ fontFamily: F.sans, color: C.onDark }}>
+              Start free: sign-up works today and the sample demo is open to everyone. Pro and Max are designed to keep watching the
+              market for you; they will open once real market data and payments are in place.
+            </p>
+            <ul className="mt-7 flex flex-wrap items-center justify-center gap-2">
+              {REASSURANCES.map((item) => (
+                <li
+                  key={item}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-sm text-[12px]"
+                  style={{
+                    fontFamily: F.sans,
+                    color: C.onDark,
+                    backgroundColor: "rgba(20,22,20,0.45)",
+                    border: "1px solid rgba(247,245,239,0.28)",
+                  }}
                 >
-                  <span className="text-[11px] uppercase" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.gold, letterSpacing: "0.14em" }}>
-                    Max
-                  </span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {COMPARE_ROWS.map((row) => (
-                <tr key={row.feature} style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-                  <th scope="row" className="py-3.5 pr-4 text-left font-normal">
-                    <span className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-                      {row.feature}
+                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke={C.gold} strokeWidth="2.5" aria-hidden="true">
+                    <path d="M5 13l4 4L19 7" />
+                  </svg>
+                  {item}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </PhotoCarousel>
+
+        <PricingSection />
+
+        {/* Plan comparison */}
+        <section aria-labelledby="compare-title" className="w-full max-w-4xl px-6 pt-14 pb-10">
+          <SectionHeading id="compare-title" eyebrow="At a glance" title="Compare the plans" />
+
+          <div className="relative overflow-x-auto -mx-6 px-6">
+            <table className="w-full min-w-[560px] border-collapse">
+              <caption className="sr-only">
+                What the Free, Pro and Max plans include. Pro and Max are not on sale yet; rows marked Planned are not built yet.
+              </caption>
+              <thead>
+                <tr>
+                  <th scope="col" className="text-left pb-3 pr-4 w-[46%]">
+                    <span className="sr-only">Feature</span>
+                  </th>
+                  {["Free", "Pro"].map((plan) => (
+                    <th key={plan} scope="col" className="pb-3 px-3 text-center font-normal">
+                      <span className="text-[12px] uppercase" style={{ fontFamily: F.mono, color: C.inkMuted, letterSpacing: "0.14em" }}>
+                        {plan}
+                      </span>
+                    </th>
+                  ))}
+                  <th scope="col" className="py-3 px-3 text-center font-normal rounded-t-sm" style={{ backgroundColor: C.ink }}>
+                    <span className="text-[12px] uppercase" style={{ fontFamily: F.mono, color: C.gold, letterSpacing: "0.14em" }}>
+                      Max
                     </span>
                   </th>
-                  <td className="py-3.5 px-3 text-center">
-                    <CompareCell value={row.free} checkColor={COLORS.moss} />
-                  </td>
-                  <td className="py-3.5 px-3 text-center">
-                    <CompareCell value={row.pro} checkColor={COLORS.moss} />
-                  </td>
-                  <td className="py-3.5 px-3 text-center" style={{ backgroundColor: COLORS.goldSoft }}>
-                    <CompareCell value={row.max} checkColor={COLORS.ochre} />
-                  </td>
                 </tr>
+              </thead>
+              <tbody>
+                {COMPARE_ROWS.map((row) => {
+                  const planned = rowIsPlanned(row);
+                  return (
+                    <tr key={row.feature} style={{ borderTop: `1px solid ${C.hairlineOnLight}` }}>
+                      <th scope="row" className="py-3.5 pr-4 text-left font-normal">
+                        <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                          <span className="text-[14px]" style={{ fontFamily: F.sans, color: C.ink }}>
+                            {row.feature}
+                          </span>
+                          {planned && <PlannedTag />}
+                        </span>
+                      </th>
+                      <td className="py-3.5 px-3 text-center">
+                        <CompareCell value={row.free} showPlannedText={!planned} />
+                      </td>
+                      <td className="py-3.5 px-3 text-center">
+                        <CompareCell value={row.pro} showPlannedText={!planned} />
+                      </td>
+                      <td className="py-3.5 px-3 text-center" style={{ backgroundColor: C.goldSoft }}>
+                        <CompareCell value={row.max} showPlannedText={!planned} />
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          <p className="text-[13px] mt-5 leading-relaxed" style={{ fontFamily: F.sans, color: C.inkMuted }}>
+            Pro and Max aren&apos;t on sale yet. Checked rows can be explored today, on sample data, in the{" "}
+            <Link href="/demo-dashboard-pro" className="underline underline-offset-4" style={{ color: C.ink, textDecorationColor: C.gold }}>
+              sample Pro dashboard
+            </Link>{" "}
+            and the{" "}
+            <Link href="/demo-dashboard-max" className="underline underline-offset-4" style={{ color: C.ink, textDecorationColor: C.gold }}>
+              sample Max dashboard
+            </Link>
+            . Rows marked Planned are not built yet.
+          </p>
+        </section>
+
+        <PlanHighlights />
+
+        {/* Why the plans look like this */}
+        <section
+          aria-labelledby="thinking-title"
+          className="w-full border-t border-b"
+          style={{ borderColor: C.hairlineOnLight, background: `linear-gradient(180deg, ${C.ivory} 0%, ${C.white} 100%)` }}
+        >
+          <div className="w-full max-w-5xl mx-auto px-6 py-16">
+            <SectionHeading id="thinking-title" eyebrow="Our thinking" title="Why we priced it this way" />
+
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
+              {PRINCIPLES.map((principle, i) => (
+                <div
+                  key={principle.title}
+                  className="rounded-sm p-6"
+                  style={{ backgroundColor: C.white, border: `1px solid ${C.hairlineOnLight}`, boxShadow: "0 1px 2px rgba(26,26,26,0.03)" }}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="block mb-3"
+                    style={{ fontFamily: F.display, fontSize: "28px", fontWeight: 600, color: C.goldText, lineHeight: 1 }}
+                  >
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
+                  <h3 className="text-base mb-3" style={{ fontFamily: F.display, fontWeight: 600, color: C.ink }}>
+                    {principle.title}
+                  </h3>
+                  <p style={{ fontFamily: F.sans, fontSize: "14px", lineHeight: 1.75, color: C.inkMuted }}>{principle.body}</p>
+                </div>
               ))}
-            </tbody>
-          </table>
-        </div>
-      </section>
+            </div>
+          </div>
+        </section>
 
-      <PlanHighlights />
+        {/* Billing questions */}
+        <section aria-labelledby="billing-title" className="w-full max-w-2xl px-6 py-16">
+          <SectionHeading id="billing-title" eyebrow="Before you choose" title="Billing questions, answered" />
 
-      {/* Mission section */}
-      <section
-        className="w-full border-t border-b"
-        style={{ borderColor: COLORS.hairline, background: `linear-gradient(180deg, ${WARM_WASH} 0%, ${COLORS.paper} 100%)` }}
-      >
-        <div className="w-full max-w-5xl mx-auto px-6 py-16">
-          <SectionHeading eyebrow="Our thinking" title="Why we priced it this way" />
-
-          <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-            {PRINCIPLES.map((principle, i) => (
-              <div
-                key={principle.title}
-                className="rounded-sm p-6 transition-transform duration-200 hover:-translate-y-0.5"
-                style={{ backgroundColor: COLORS.paper, border: `1px solid ${COLORS.hairline}`, boxShadow: "0 1px 2px rgba(26,26,26,0.03)" }}
-              >
-                <span className="block mb-3" style={{ fontFamily: FONT_FAMILY.display, fontSize: "28px", fontWeight: 600, color: COLORS.gold, lineHeight: 1 }}>
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                <h3 className="text-base mb-3" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
-                  {principle.title}
-                </h3>
-                <p style={{ fontFamily: FONT_FAMILY.body, fontSize: "13px", lineHeight: 1.75, color: COLORS.inkMuted }}>
-                  {principle.body}
-                </p>
-              </div>
+          <div style={{ borderTop: `1px solid ${C.hairlineOnLight}` }}>
+            {BILLING_FAQ.map((item, i) => (
+              <FaqRow
+                key={item.question}
+                question={item.question}
+                answer={item.answer}
+                isOpen={openFaq === i}
+                onToggle={() => setOpenFaq(openFaq === i ? null : i)}
+              />
             ))}
           </div>
-        </div>
-      </section>
 
-      {/* Billing questions */}
-      <section className="w-full max-w-2xl px-6 py-16">
-        <SectionHeading eyebrow="Before you choose" title="Billing questions, answered" />
-
-        <div style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-          {BILLING_FAQ.map((item, i) => (
-            <FaqRow
-              key={item.question}
-              question={item.question}
-              answer={item.answer}
-              isOpen={openFaq === i}
-              onToggle={() => setOpenFaq(openFaq === i ? null : i)}
-            />
-          ))}
-        </div>
-
-        <p className="text-xs mt-6 text-center" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          More questions about the plans?{" "}
-          <Link
-            href="/faq"
-            className="underline underline-offset-4 transition-colors duration-150"
-            style={{ color: COLORS.ink, textDecorationColor: COLORS.gold }}
-          >
-            Read the full FAQ
-          </Link>
-        </p>
-      </section>
-
-      {/* Closing call to action */}
-      <section
-        className="w-full"
-        style={{
-          background: [
-            "radial-gradient(50% 80% at 50% 0%, rgba(212,175,55,0.18) 0%, rgba(212,175,55,0) 70%)",
-            "linear-gradient(160deg, #242424 0%, #111111 100%)",
-          ].join(", "),
-        }}
-      >
-        <div className="max-w-xl mx-auto px-6 py-16 flex flex-col items-center text-center">
-          <h2 className="text-2xl sm:text-3xl" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: WARM_TEXT, lineHeight: 1.3 }}>
-            Start with three free evaluations
-          </h2>
-          <p className="mt-4 text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: WARM_TEXT_MUTED }}>
-            No credit card required. If a paid plan earns its place, founding member pricing stays locked in for as long as you stay subscribed.
+          <p className="text-[13px] mt-6 text-center" style={{ fontFamily: F.sans, color: C.inkMuted }}>
+            More questions about the plans?{" "}
+            <Link
+              href="/faq"
+              className="inline-flex min-h-[44px] items-center underline underline-offset-4 transition-colors duration-150"
+              style={{ color: C.ink, textDecorationColor: C.gold }}
+            >
+              Read the full FAQ
+            </Link>
           </p>
-          <button
-            onClick={scrollToPlans}
-            className="mt-7 px-8 py-3 rounded-sm text-[11px] font-semibold uppercase transition-all duration-200 hover:-translate-y-0.5"
-            style={{
-              fontFamily: FONT_FAMILY.body,
-              letterSpacing: "0.1em",
-              color: COLORS.ink,
-              background: `linear-gradient(135deg, #E7C463 0%, ${COLORS.gold} 100%)`,
-              boxShadow: "0 2px 10px rgba(212,175,55,0.35)",
-            }}
-          >
-            Choose your plan
-          </button>
-        </div>
-      </section>
+        </section>
+
+        {/* Closing call to action */}
+        <section
+          aria-labelledby="closing-title"
+          className="mk-focus-dark w-full"
+          style={{
+            background: [
+              "radial-gradient(50% 80% at 50% 0%, rgba(212,175,55,0.14) 0%, rgba(212,175,55,0) 70%)",
+              `linear-gradient(160deg, #242424 0%, ${C.navy} 100%)`,
+            ].join(", "),
+          }}
+        >
+          <div className="max-w-xl mx-auto px-6 py-16 flex flex-col items-center text-center">
+            <h2 id="closing-title" className="text-2xl sm:text-3xl" style={{ fontFamily: F.display, fontWeight: 600, color: C.onDark, lineHeight: 1.3 }}>
+              Start free, no card needed
+            </h2>
+            <p className="mt-4 text-sm leading-relaxed" style={{ fontFamily: F.sans, color: C.onDarkMuted }}>
+              Free accounts work today; evaluations run on the sample demo during the prototype. Paid plans aren&apos;t on sale yet, and
+              their terms will be published before anyone is charged.
+            </p>
+            <button type="button" onClick={scrollToPlans} className={closingCta.className} style={closingCta.style}>
+              See the plans
+            </button>
+          </div>
+        </section>
+      </main>
 
       <Footer />
-    </main>
+    </>
   );
 }

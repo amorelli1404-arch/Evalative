@@ -1,5 +1,4 @@
-"use client";
-
+import Link from "next/link";
 import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
 import Reveal from "./Reveal";
 import { Eyebrow, SectionTitle } from "./ui";
@@ -7,74 +6,88 @@ import { Eyebrow, SectionTitle } from "./ui";
 /**
  * components/marketing/HomeFaq.tsx
  *
- * The trust questions, answered plainly. Native <details> so it works
- * without JavaScript and with every screen reader.
+ * The trust questions, answered plainly (design brief §2.13, fixes C14 to
+ * C16). Native <details> so it works without JavaScript and with every
+ * screen reader. Future features are worded as future: the validator,
+ * the language model and the data sources are not live yet.
  */
 const QA = [
   {
     q: "Is this an appraisal?",
-    a: "No. Evalative gives estimates to help you think a decision through. It is not an appraisal, it is not prepared by a licensed appraiser, and it is not financial, legal or tax advice.",
+    a: "No. Evalative gives estimates and scenario math, not an appraisal by a licensed appraiser, and not financial, legal or tax advice. Check big decisions with a licensed professional.",
   },
   {
     q: "How accurate is it?",
-    a: "We haven't published an accuracy test yet, so we won't quote a figure. The first test, comparing predictions with about 50 real sales, is next on the roadmap and will be shared openly.",
+    a: "We haven't published an accuracy test yet, so we won't quote a figure. The first test compares predictions with about 50 real sales; we'll describe the method before we run it and publish the results whatever they show.",
   },
   {
     q: "Does AI make up the numbers?",
-    a: "No. Formulas compute every number. A language model only writes the card around them, and a validator checks that the numbers in the text match the formulas. If they don't, a plain template is used instead.",
+    a: "No. Formulas compute every number. In the live version a language model will only write the card around them, and a validator will check that every number in the text matches the formulas. Today's demo doesn't use a language model at all; it uses plain templates.",
   },
   {
-    q: "Where will the data come from?",
-    a: "Public US sources: FRED, Zillow Research, the Redfin Data Center, the Bureau of Labor Statistics and the Census Bureau. They are being connected now; until then the demo runs on sample data.",
-  },
-  {
-    q: "What does “not enough data” mean?",
-    a: "When there isn't enough local information to support an answer, the card says so instead of showing a number it can't stand behind.",
+    q: "Where does the data come from?",
+    a: "The planned sources are public US data: FRED, Zillow Research, the Redfin Data Center, the Bureau of Labor Statistics and the Census Bureau. None is connected yet, so the demo runs on a fixed sample home.",
   },
   {
     q: "How does Evalative make money?",
-    a: "From subscriptions only. No commissions, no referral fees from agents, lenders or contractors, and your details are never sold.",
+    a: "From subscriptions, once paid plans open. We don't sell homes, loans or renovations, and we don't take commissions or referral fees.",
   },
   {
-    q: "When can I buy Pro or Max?",
-    a: "Once live data and payments are in place. Join the waitlist and you'll hear when they open. Nothing is charged before then.",
+    q: "What does \u201cnot enough data\u201d mean?",
+    a: "It's designed so that, when there isn't enough recent local data to support a number we'd stand behind, the card will say so instead of guessing. That check isn't built yet; today's demo runs on a fixed sample home.",
+  },
+  {
+    q: "Can I pay for Pro or Max today?",
+    a: "Not yet. Payments aren't live, so nothing is charged. You can explore the sample Pro and Max dashboards, and join the waitlist when it opens.",
+  },
+  {
+    q: "When is Refinance coming?",
+    a: "It's planned, and it is the last item on the roadmap. We'll list it under \u201cWorks today\u201d once you can actually use it.",
   },
 ];
 
 export default function HomeFaq() {
   return (
-    <section id="faq" aria-labelledby="faq-title" className="w-full" style={{ backgroundColor: C.ivory }}>
-      <div className="mx-auto grid w-full max-w-7xl gap-12 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20 lg:px-12">
-        <Reveal>
+    <section id="faq" aria-labelledby="faq-title" className="w-full" style={{ backgroundColor: C.white }}>
+      <div className="mx-auto w-full max-w-[1200px] px-5 py-[72px] sm:px-8 md:py-24 lg:px-12 xl:py-32">
+        <Reveal className="mx-auto max-w-[720px]">
           <Eyebrow>Questions</Eyebrow>
           <SectionTitle id="faq-title" className="mt-5">
             Straight answers.
           </SectionTitle>
-          <p className="mt-5" style={{ fontFamily: F.sans, fontSize: "15px", color: C.inkMuted }}>
-            More in the{" "}
-            <a href="/faq" className="underline underline-offset-2" style={{ color: C.ink }}>
-              full FAQ
-            </a>
-            .
-          </p>
-        </Reveal>
-        <Reveal delayMs={80}>
-          <div style={{ borderTop: `1px solid ${C.ink}` }}>
+
+          <div className="mt-10" style={{ borderTop: `1px solid ${C.ink}` }}>
             {QA.map((item) => (
               <details key={item.q} className="mk-faq group" style={{ borderBottom: `1px solid ${C.hairlineOnLight}` }}>
-                <summary className="mk-press flex min-h-[64px] cursor-pointer list-none items-center justify-between gap-6 py-4" style={{ fontFamily: F.sans, fontSize: "17px", fontWeight: 600, color: C.ink }}>
+                <summary
+                  className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-6 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A1A1A]"
+                  style={{ fontFamily: F.sans, fontSize: "17px", fontWeight: 600, lineHeight: 1.4, color: C.ink }}
+                >
                   {item.q}
-                  <span aria-hidden="true" className="mk-faq-icon relative h-4 w-4 shrink-0">
-                    <span className="absolute left-0 top-1/2 h-px w-4 -translate-y-1/2" style={{ background: C.ink }} />
-                    <span className="mk-faq-v absolute left-1/2 top-0 h-4 w-px -translate-x-1/2" style={{ background: C.ink }} />
-                  </span>
+                  <svg
+                    aria-hidden="true"
+                    width="16"
+                    height="16"
+                    viewBox="0 0 16 16"
+                    className="shrink-0 group-open:rotate-180 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.23,1,0.32,1)]"
+                  >
+                    <path d="m3 6 5 5 5-5" fill="none" stroke={C.ink} strokeWidth="1.5" />
+                  </svg>
                 </summary>
-                <p className="max-w-[640px] pb-6 pr-10" style={{ fontFamily: F.sans, fontSize: "15px", lineHeight: 1.7, color: C.inkMuted }}>
+                <p className="max-w-[65ch] pb-6 pr-10" style={{ fontFamily: F.sans, fontSize: "16px", lineHeight: 1.65, color: C.inkMuted }}>
                   {item.a}
                 </p>
               </details>
             ))}
           </div>
+
+          <Link
+            href="/faq"
+            className="link-sweep mt-8 inline-flex min-h-[44px] items-center text-[15px]"
+            style={{ fontFamily: F.sans, fontWeight: 600, color: C.ink }}
+          >
+            More questions →
+          </Link>
         </Reveal>
       </div>
     </section>

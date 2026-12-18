@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import HomePageContent from "../components/marketing/HomePageContent";
-import { SITE_NAME, SITE_SOCIAL_DESCRIPTION, SITE_TITLE } from "../lib/site";
+import { SITE_NAME, SITE_SOCIAL_DESCRIPTION, SITE_TITLE, SITE_STRUCTURED_DESCRIPTION } from "../lib/site";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -26,7 +26,7 @@ const STRUCTURED_DATA = {
     price: "0",
     priceCurrency: "USD",
   },
-  description: "Independent data-driven property evaluations for buying, selling, renting, or renovating.",
+  description: SITE_STRUCTURED_DESCRIPTION,
 };
 
 export default function HomePage() {

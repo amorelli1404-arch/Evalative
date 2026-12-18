@@ -5,10 +5,10 @@
 html,
 body {
   background-color: #FFFFFF;
-  /* Matches lib/design-tokens.ts's COLORS.ink (Task 9's navy-charcoal
-     retuning) -- this is only the base/fallback text color; every
-     dashboard and marketing component sets its own explicit color. */
-  color: #1B2635;
+  /* Brand ink (components/marketing/tokens.ts). This is only the
+     base/fallback text color; every dashboard and marketing component
+     sets its own explicit color. */
+  color: #1A1A1A;
 }
 
 * {
@@ -39,10 +39,15 @@ body {
   }
 }
 
+/* Focus ring: ink on light surfaces. Dark sections add .mk-focus-dark,
+   which switches the ring to gold (see below). */
 button:focus-visible,
 input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
 a:focus-visible {
-  outline: 2px solid #1B2635;
+  outline: 2px solid #1A1A1A;
   outline-offset: 2px;
 }
 
@@ -382,7 +387,7 @@ a:focus-visible {
   transform: none;
   box-shadow: none;
 }
-.mk-focus-dark :is(a, button, input, select):focus-visible {
+.mk-focus-dark :is(a, button, input, select, textarea, summary):focus-visible {
   outline-color: #D4AF37;
 }
 /* Content swap inside tab panels: the new content settles in quickly. */

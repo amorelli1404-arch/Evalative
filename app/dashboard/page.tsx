@@ -17,20 +17,24 @@ import { COLORS } from "../../components/dashboard/theme";
  */
 export default function DashboardPage() {
   return (
-    <main style={{ backgroundColor: COLORS.canvas, minHeight: "100vh" }} className="flex flex-col items-center">
+    <>
+      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:bg-white focus:px-4 focus:py-2">
+        Skip to content
+      </a>
       <Header />
-      <div style={{ height: "80px" }} />
-      <Protect
-        condition={(has) => has({ plan: "max" })}
-        fallback={
-          <PlanGate condition={(has) => has({ plan: "pro" })} planLabel="Pro">
-            <PremiumDashboard tier="pro" />
-          </PlanGate>
-        }
-      >
-        <PremiumDashboard tier="max" />
-      </Protect>
+      <main id="main" style={{ backgroundColor: COLORS.canvas, minHeight: "100vh" }} className="flex w-full flex-col items-center">
+        <Protect
+          condition={(has) => has({ plan: "max" })}
+          fallback={
+            <PlanGate condition={(has) => has({ plan: "pro" })} planLabel="Pro">
+              <PremiumDashboard tier="pro" />
+            </PlanGate>
+          }
+        >
+          <PremiumDashboard tier="max" />
+        </Protect>
+      </main>
       <Footer />
-    </main>
+    </>
   );
 }

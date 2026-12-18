@@ -2,68 +2,133 @@
 
 import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
 import Reveal from "./Reveal";
+import { DestinationsStrip } from "./Destinations";
+import { useScrollReveal } from "./useScrollReveal";
 import { Eyebrow, Lede, SectionTitle, StatusTag } from "./ui";
 
 /**
  * components/marketing/Methodology.tsx
  *
- * How a verdict is made: the engine design. Formulas compute every
- * number; the language model only writes the card; a validator checks
- * the text against the formula output. The data sources are planned, not
- * connected, and are labelled that way.
+ * How a verdict is made (design brief §2.7): the engine design. Formulas
+ * compute every number; in the live version a language model will only
+ * phrase the card, and a validator will check its numbers against the
+ * formula output. Neither the AI writing nor the validator runs today: the
+ * demo always uses a plain template. The data sources are planned, not
+ * connected. The tense of every step below is deliberate; keep it.
+ *
+ * Closes with the Destinations photo strip (Destinations.tsx).
  */
 
-const STEPS = [
+interface Step {
+  title: string;
+  body: string;
+  /** Not built yet: tagged "Coming next" and drawn with a hollow marker. */
+  next?: boolean;
+}
+
+const STEPS: Step[] = [
   {
-    title: "You answer a few plain questions",
-    body: "About the property and your plans. The address is used to place the home on a map, never to set a price.",
+    title: "You describe the home and your plans.",
+    body: "In the live version, the address will only locate the home and its local data. The demo doesn\u2019t look addresses up.",
   },
   {
-    title: "Formulas compute every number",
-    body: "Each decision has its own tested formulas. They produce every figure on the card. The AI never invents a number.",
+    title: "Formulas compute every figure.",
+    body: "Each decision has its own formulas, covered by automated tests. Their accuracy against real sales hasn\u2019t been tested yet; that test is on the roadmap.",
   },
   {
-    title: "AI writes the card, nothing more",
-    body: "A language model turns the result into four parts: the verdict, the number, the reason and the next step.",
+    title: "A confidence score is attached.",
+    body: "Confidence is designed to reflect how much recent local data supports the number. Below a minimum, the card will say \u201cnot enough data\u201d instead. In the demo, the score is a sample.",
   },
   {
-    title: "A validator checks the words",
-    body: "Every number in the text is matched against the formula output. On any mismatch, a plain template is used instead.",
+    title: "AI writes the four-part card.",
+    body: "The language model is designed to only phrase the result. It never sees an empty slot it could fill with a guess.",
+    next: true,
   },
   {
-    title: "Confidence, or “not enough data”",
-    body: "Each verdict carries a confidence score. When the data is too thin, it says so rather than showing a guess.",
+    title: "A validator will check the words.",
+    body: "Every number in the text will be matched against the formula output; on any mismatch, a plain template is used. Today the demo always uses the plain template.",
+    next: true,
   },
 ];
 
 const SOURCES = [
-  { name: "FRED", what: "Mortgage rates and economic series" },
-  { name: "Zillow Research", what: "Home value and rent indexes" },
-  { name: "Redfin Data Center", what: "Sales, prices and inventory" },
-  { name: "BLS", what: "Construction and material cost indexes" },
-  { name: "U.S. Census Bureau", what: "Housing and vacancy data" },
+  { name: "FRED", what: "Mortgage rates" },
+  { name: "Zillow Research", what: "Home price and rent indices" },
+  { name: "Redfin Data Center", what: "Market trends" },
+  { name: "BLS", what: "Construction costs" },
+  { name: "U.S. Census Bureau", what: "Housing characteristics" },
 ];
+
+function Timeline() {
+  // Observe the list itself (never the clipped rule), then draw the 1px ink
+  // rule top to bottom once. Without JS the rule is simply there; under
+  // reduced motion the global override makes the change instant.
+  const { ref, isRevealed } = useScrollReveal<HTMLOListElement>();
+  return (
+    <ol ref={ref} className="relative" aria-label="Five steps from your answers to a verdict">
+      <span
+        aria-hidden="true"
+        className={`reveal reveal--clip absolute bottom-2 left-[3px] top-2 w-px ${isRevealed ? "reveal--visible" : ""}`}
+        style={{ backgroundColor: C.ink, transitionDuration: "900ms" }}
+      />
+      {STEPS.map((s, i) => (
+        <Reveal as="li" key={s.title} delayMs={150 + i * 90} className="relative pb-10 pl-8 last:pb-0 sm:pl-10">
+          <span
+            aria-hidden="true"
+            className="absolute left-0 top-[6px] h-[7px] w-[7px]"
+            style={{ backgroundColor: s.next ? C.ivory : C.ink, border: `1px solid ${C.ink}` }}
+          />
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span style={{ fontFamily: F.mono, fontSize: "13px", fontWeight: 500, letterSpacing: "0.08em", color: s.next ? C.inkMuted : C.goldText, fontVariantNumeric: "tabular-nums" }}>
+              <span className="sr-only">Step </span>
+              {String(i + 1).padStart(2, "0")}
+            </span>
+            {s.next && <StatusTag tone="soon" />}
+          </div>
+          <h3 className="mt-3" style={{ fontFamily: F.display, fontSize: "clamp(1.375rem, 1.2rem + 0.6vw, 1.625rem)", fontWeight: 600, lineHeight: 1.2, color: C.ink, textWrap: "balance" }}>
+            {s.title}
+          </h3>
+          <p className="mt-2 max-w-[56ch]" style={{ fontFamily: F.sans, fontSize: "16px", lineHeight: 1.65, color: C.inkMuted, textWrap: "pretty" }}>
+            {s.body}
+          </p>
+        </Reveal>
+      ))}
+    </ol>
+  );
+}
 
 export default function Methodology() {
   return (
-    <section id="how-it-works" aria-labelledby="method-title" className="w-full" style={{ backgroundColor: C.white }}>
-      <div className="mx-auto grid w-full max-w-7xl gap-14 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-[0.95fr_1.05fr] lg:gap-20 lg:px-12">
-        <Reveal className="lg:sticky lg:top-28 lg:self-start">
-          <Eyebrow>How a verdict is made</Eyebrow>
-          <SectionTitle id="method-title" className="mt-5">
-            Formulas do the math. AI only writes it up.
-          </SectionTitle>
-          <Lede className="mt-5 max-w-[480px]">
-            Language models are good at explaining and bad at arithmetic, so Evalative never lets one decide a number.
-            This is the engine design; today&apos;s demo runs it on sample inputs while live data is connected.
-          </Lede>
+    <section id="how-it-works" aria-labelledby="method-title" className="w-full" style={{ backgroundColor: C.ivory }}>
+      <div className="mx-auto w-full max-w-[1200px] px-5 py-[72px] sm:px-8 md:py-24 lg:px-12 xl:py-32">
+        <div className="grid gap-12 lg:grid-cols-[0.95fr_1.05fr] lg:gap-x-20 lg:gap-y-12">
+          {/* Heading and lede: first on every screen size. */}
+          <Reveal className="lg:col-start-1 lg:row-start-1">
+            <Eyebrow>How a verdict is made</Eyebrow>
+            <SectionTitle id="method-title" className="mt-5">
+              Formulas do the math. <span style={{ color: C.inkMuted }}>AI will only write it up.</span>
+            </SectionTitle>
+            <Lede className="mt-5 max-w-[56ch]">
+              Language models explain well and calculate badly, so in Evalative they never decide a number. Below is the
+              engine design. Today&apos;s demo runs the formulas on a fixed sample home, with plain templates instead of AI
+              writing.
+            </Lede>
+          </Reveal>
 
-          <div className="mt-10">
-            <div className="flex items-center justify-between gap-3 pb-3" style={{ borderBottom: `1px solid ${C.ink}` }}>
-              <span style={{ fontFamily: F.mono, fontSize: "11px", letterSpacing: "0.12em", textTransform: "uppercase", color: C.ink }}>Public US data sources</span>
-              <StatusTag tone="soon">Being connected</StatusTag>
+          {/* Timeline: right column on desktop, second on mobile. */}
+          <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <Timeline />
+          </div>
+
+          {/* Planned data sources: under the heading on desktop, after the timeline on mobile. */}
+          <Reveal className="lg:col-start-1 lg:row-start-2 lg:self-start">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3" style={{ borderBottom: `1px solid ${C.ink}` }}>
+              <h3 id="method-sources-title" style={{ fontFamily: F.mono, fontSize: "12px", fontWeight: 500, letterSpacing: "0.1em", textTransform: "uppercase", color: C.ink }}>
+                Planned public US data sources
+              </h3>
+              <StatusTag tone="soon" />
             </div>
-            <ul>
+            <ul aria-labelledby="method-sources-title">
               {SOURCES.map((s) => (
                 <li key={s.name} className="flex items-baseline justify-between gap-4 py-3" style={{ borderBottom: `1px solid ${C.hairlineOnLight}` }}>
                   <span style={{ fontFamily: F.sans, fontSize: "15px", fontWeight: 600, color: C.ink }}>{s.name}</span>
@@ -73,30 +138,15 @@ export default function Methodology() {
                 </li>
               ))}
             </ul>
-          </div>
-        </Reveal>
+            <p className="mt-4" style={{ fontFamily: F.sans, fontSize: "13px", lineHeight: 1.5, color: C.inkMuted }}>
+              None of these is connected yet. Today&apos;s demo uses one fixed sample home.
+            </p>
+          </Reveal>
+        </div>
 
-        <ol className="relative">
-          {STEPS.map((s, i) => (
-            <Reveal as="li" key={s.title} delayMs={i * 60} className="relative grid grid-cols-[48px_1fr] gap-5 pb-10 last:pb-0 sm:grid-cols-[64px_1fr]">
-              <span className="relative flex flex-col items-center">
-                <span
-                  className="flex h-12 w-12 items-center justify-center sm:h-14 sm:w-14"
-                  style={{ border: `1px solid ${i === 1 ? C.gold : C.hairlineOnLight}`, backgroundColor: i === 1 ? C.goldSoft : C.white, borderRadius: 999, fontFamily: F.mono, fontSize: "14px", color: C.ink }}
-                >
-                  {String(i + 1).padStart(2, "0")}
-                </span>
-                {i < STEPS.length - 1 && <span aria-hidden="true" className="mt-2 w-px flex-1" style={{ backgroundColor: C.hairlineOnLight }} />}
-              </span>
-              <div className="pt-2 sm:pt-3">
-                <h3 style={{ fontFamily: F.display, fontSize: "24px", fontWeight: 600, lineHeight: 1.2, color: C.ink }}>{s.title}</h3>
-                <p className="mt-2 max-w-[520px]" style={{ fontFamily: F.sans, fontSize: "15px", lineHeight: 1.65, color: C.inkMuted }}>
-                  {s.body}
-                </p>
-              </div>
-            </Reveal>
-          ))}
-        </ol>
+        <Reveal className="mt-16 pt-10 md:mt-20" style={{ borderTop: `1px solid ${C.hairlineOnLight}` }}>
+          <DestinationsStrip />
+        </Reveal>
       </div>
     </section>
   );
