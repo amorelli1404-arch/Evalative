@@ -25,7 +25,6 @@
  * rather than a placeholder or a guess.
  */
 
-import dynamic from "next/dynamic";
 import { useMemo } from "react";
 import { COLORS, FONT_FAMILY } from "./theme";
 import type { ComparableSale, PriceTrend, RentalTrend } from "../../lib/api/client";
@@ -34,23 +33,9 @@ import { useAssumptions } from "./AssumptionsContext";
 import { MARKET_RULES, interpretMarket, type FindingTone, type MarketFinding } from "../../lib/marketInterpretation";
 import { median, seriesChange } from "../../lib/chartScale";
 import TrendChart from "./charts/TrendChart";
+import MarketMapExplorer from "./MarketMapExplorer";
 import { Disclosure, Eyebrow, SourceNote, TextAction, formatCurrency } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
-
-// Leaflet reads `window` at module load -- must never run during SSR.
-const ComparableSalesMap = dynamic(() => import("./ComparableSalesMap"), {
-  ssr: false,
-  loading: () => (
-    <div
-      className="flex items-center justify-center rounded-sm"
-      style={{ height: 360, backgroundColor: COLORS.slateSoft }}
-    >
-      <span className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        Loading map…
-      </span>
-    </div>
-  ),
-});
 
 const MAP_LEGEND = [
   { label: "This property", color: COLORS.gold },
@@ -282,7 +267,7 @@ export default function MarketIntelligence({ onNavigate }: PanelProps) {
 
         <section aria-label="Map">
           <div className="flex flex-wrap items-baseline justify-between gap-3 mb-3">
-            <Eyebrow className="mb-0">Comparables around this address</Eyebrow>
+            <Eyebrow className="mb-0">Listings around this address · select one to find it</Eyebrow>
             <div className="flex gap-4">
               {MAP_LEGEND.map((item) => (
                 <span key={item.label} className="flex items-center gap-1.5 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
@@ -293,7 +278,7 @@ export default function MarketIntelligence({ onNavigate }: PanelProps) {
             </div>
           </div>
           {hasSubjectCoords ? (
-            <ComparableSalesMap
+            <MarketMapExplorer
               subjectLatitude={marketData.subject_latitude as number}
               subjectLongitude={marketData.subject_longitude as number}
               saleComparables={marketData.comparables}

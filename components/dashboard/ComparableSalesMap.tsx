@@ -16,7 +16,8 @@
  */
 
 import "leaflet/dist/leaflet.css";
-import { CircleMarker, MapContainer, Popup, TileLayer } from "react-leaflet";
+import { useEffect } from "react";
+import { CircleMarker, MapContainer, Popup, TileLayer, useMap } from "react-leaflet";
 import { COLORS } from "./theme";
 import type { ComparableSale, RentalComparable } from "../../lib/api/client";
 import { formatCurrency } from "./ui";
@@ -26,29 +27,56 @@ interface ComparableSalesMapProps {
   subjectLongitude: number;
   saleComparables: ComparableSale[];
   rentalComparables: RentalComparable[];
+  /** Height in pixels; defaults to the standalone map's 360. */
+  height?: number;
+  /** A listing id as lib/mapListings.ts builds them ("sale-0", "rental-2"): drawn larger and brought into view. */
+  selectedId?: string | null;
+  onSelect?: (id: string) => void;
+}
+
+const SELECTED_RADIUS = 10;
+const DEFAULT_RADIUS = 6;
+
+/** Brings the selected listing into view without changing the zoom the user chose. */
+function PanToSelected({ position }: { position: [number, number] | null }) {
+  const map = useMap();
+  const latitude = position?.[0];
+  const longitude = position?.[1];
+  useEffect(() => {
+    if (latitude === undefined || longitude === undefined) return;
+    if (!map.getBounds().pad(-0.15).contains([latitude, longitude])) map.panTo([latitude, longitude]);
+  }, [map, latitude, longitude]);
+  return null;
 }
 
 export default function ComparableSalesMap({
-  subjectLatitude, subjectLongitude, saleComparables, rentalComparables,
+  subjectLatitude, subjectLongitude, saleComparables, rentalComparables, height = 360, selectedId = null, onSelect,
 }: ComparableSalesMapProps) {
-  const saleWithCoords = saleComparables.filter(
-    (c): c is ComparableSale & { latitude: number; longitude: number } => c.latitude !== null && c.longitude !== null,
-  );
-  const rentalWithCoords = rentalComparables.filter(
-    (c): c is RentalComparable & { latitude: number; longitude: number } => c.latitude !== null && c.longitude !== null,
-  );
+  // Ids come from each listing's place in the list it arrived in, so they match lib/mapListings.ts.
+  const saleWithCoords = saleComparables
+    .map((c, i) => ({ ...c, id: `sale-${i}` }))
+    .filter((c): c is ComparableSale & { id: string; latitude: number; longitude: number } => c.latitude !== null && c.longitude !== null);
+  const rentalWithCoords = rentalComparables
+    .map((c, i) => ({ ...c, id: `rental-${i}` }))
+    .filter((c): c is RentalComparable & { id: string; latitude: number; longitude: number } => c.latitude !== null && c.longitude !== null);
+  const selected = [...saleWithCoords, ...rentalWithCoords].find((c) => c.id === selectedId);
+  const markerStyle = (id: string, color: string) =>
+    id === selectedId
+      ? { color: COLORS.ink, fillColor: color, fillOpacity: 1, weight: 2.5 }
+      : { color, fillColor: color, fillOpacity: selectedId === null ? 0.7 : 0.45, weight: 1 };
 
   return (
     <MapContainer
       center={[subjectLatitude, subjectLongitude]}
       zoom={13}
-      style={{ height: 360, width: "100%", borderRadius: "2px" }}
+      style={{ height, width: "100%", borderRadius: "2px" }}
       scrollWheelZoom={false}
     >
       <TileLayer
         attribution='&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors'
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
+      <PanToSelected position={selected ? [selected.latitude, selected.longitude] : null} />
       <CircleMarker
         center={[subjectLatitude, subjectLongitude]}
         radius={9}
@@ -56,12 +84,13 @@ export default function ComparableSalesMap({
       >
         <Popup>Your property</Popup>
       </CircleMarker>
-      {saleWithCoords.map((c, i) => (
+      {saleWithCoords.map((c) => (
         <CircleMarker
-          key={`sale-${i}`}
+          key={c.id}
           center={[c.latitude, c.longitude]}
-          radius={6}
-          pathOptions={{ color: COLORS.moss, fillColor: COLORS.moss, fillOpacity: 0.7, weight: 1 }}
+          radius={c.id === selectedId ? SELECTED_RADIUS : DEFAULT_RADIUS}
+          pathOptions={markerStyle(c.id, COLORS.moss)}
+          eventHandlers={onSelect ? { click: () => onSelect(c.id) } : undefined}
         >
           <Popup>
             <strong>{c.formatted_address}</strong>
@@ -70,12 +99,13 @@ export default function ComparableSalesMap({
           </Popup>
         </CircleMarker>
       ))}
-      {rentalWithCoords.map((c, i) => (
+      {rentalWithCoords.map((c) => (
         <CircleMarker
-          key={`rental-${i}`}
+          key={c.id}
           center={[c.latitude, c.longitude]}
-          radius={6}
-          pathOptions={{ color: COLORS.ochre, fillColor: COLORS.ochre, fillOpacity: 0.7, weight: 1 }}
+          radius={c.id === selectedId ? SELECTED_RADIUS : DEFAULT_RADIUS}
+          pathOptions={markerStyle(c.id, COLORS.ochre)}
+          eventHandlers={onSelect ? { click: () => onSelect(c.id) } : undefined}
         >
           <Popup>
             <strong>{c.formatted_address}</strong>
