@@ -175,7 +175,7 @@ describe("confidence", () => {
 
     const derived = calculateKitchenEstimate({ ...RETAIN_ALL, worktop: "quartz", extras: { ...NO_EXTRAS, backsplash: true, wallPainting: true } }, MEASURED, NO_ADJUSTMENTS);
     expect(derived.confidence.reasons.join(" ")).toContain("derived from another measurement");
-    expect(derived.confidence.reasons.join(" ")).toContain("No local labour adjustment");
+    expect(derived.confidence.reasons.join(" ")).toContain("labour adjustment is set");
     expect(["moderate", "low", "very_low"]).toContain(derived.confidence.level);
   });
 });

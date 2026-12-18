@@ -267,3 +267,15 @@ describe("calculateMicroMarketSensitivity", () => {
     }
   });
 });
+
+describe("renovation recoup rates", () => {
+  it("uses the sourced national kitchen rates, split into minor and major remodels", async () => {
+    const { NATIONAL_ROI_BY_PROJECT: table, calculateProjectROI: roi } = await import("./premiumTypes");
+    const { NATIONAL_KITCHEN_RECOUP_RATE } = await import("./kitchenRenovation/valueImpact");
+    expect(table.kitchen_minor.recoupRate).toBe(NATIONAL_KITCHEN_RECOUP_RATE.minor);
+    expect(table.kitchen_major.recoupRate).toBe(NATIONAL_KITCHEN_RECOUP_RATE.major);
+    expect(roi("kitchen_minor")).toMatchObject({ costEstimate: 28000, valueAdded: 26880, roiPercent: 96 });
+    expect(roi("kitchen_major")).toMatchObject({ costEstimate: 82000, valueAdded: 47560, roiPercent: 58 });
+    expect(table.addition.sourced).toBe(false);
+  });
+});

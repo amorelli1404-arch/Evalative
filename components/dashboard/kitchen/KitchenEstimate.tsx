@@ -11,8 +11,9 @@
 
 import type { EstimateAdjustments, EstimateLine, KitchenEstimate as Estimate, LineOverride } from "../../../lib/kitchenRenovation/estimate";
 import { PRICE_REGION, RETRIEVED_ON, type PriceId } from "../../../lib/kitchenRenovation/pricing";
+import { STATE_CODES, STATE_TRADE_WAGES, STATE_WAGE_SOURCE, isStateCode, stateLaborAdjustmentPercent, type StateCode } from "../../../lib/kitchenRenovation/stateLabor";
 import { COLORS, FONT_FAMILY } from "../theme";
-import { Eyebrow, Figure, Meter, RangeField, SourceNote, StatRow, TextAction, formatCurrency, signedPercent } from "../ui";
+import { Eyebrow, Figure, INPUT_STYLE, Meter, RangeField, SourceNote, StatRow, TextAction, formatCurrency, signedPercent } from "../ui";
 import { OptionalNumber, StageHeading, Warning } from "./controls";
 
 const CONFIDENCE_LABEL = { moderate: "Moderate", low: "Low", very_low: "Very low" } as const;
@@ -101,9 +102,39 @@ interface KitchenEstimateProps {
   onAdjustments: (next: EstimateAdjustments) => void;
   overrides: Partial<Record<PriceId, LineOverride>>;
   onOverride: (id: PriceId, next: LineOverride | undefined) => void;
+  stateCode: StateCode | null;
+  /** Picking a state also sets the labour adjustment to that state's wage level. */
+  onState: (state: StateCode | null) => void;
 }
 
-function Totals({ estimate, adjustments, onAdjustments }: Pick<KitchenEstimateProps, "estimate" | "adjustments" | "onAdjustments">) {
+function StatePicker({ stateCode, onState, laborPercent }: { stateCode: StateCode | null; onState: (state: StateCode | null) => void; laborPercent: number }) {
+  const stateLevel = stateCode ? stateLaborAdjustmentPercent(stateCode) : null;
+  const isMoved = stateLevel !== null && stateLevel !== laborPercent;
+  return (
+    <div className="mb-5">
+      <label className="block">
+        <span className="text-[10.5px] uppercase block mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.14em", fontWeight: 500 }}>State</span>
+        <select
+          value={stateCode ?? ""}
+          onChange={(event) => onState(isStateCode(event.target.value) ? event.target.value : null)}
+          className="ws-input w-full border px-2.5 py-2 text-sm"
+          style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }}
+        >
+          <option value="">National average (no state)</option>
+          {STATE_CODES.map((code) => <option key={code} value={code}>{STATE_TRADE_WAGES[code].name}</option>)}
+        </select>
+      </label>
+      {stateCode && stateLevel !== null && (
+        <p className="mt-1.5 text-[11px] leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+          Construction wages in {STATE_TRADE_WAGES[stateCode].name} are {signedPercent(stateLevel)} against the national average (carpenters, electricians and plumbers; {STATE_WAGE_SOURCE}).
+          {isMoved && " You have moved the labour adjustment away from this level."}
+        </p>
+      )}
+    </div>
+  );
+}
+
+function Totals({ estimate, adjustments, onAdjustments, stateCode, onState }: Pick<KitchenEstimateProps, "estimate" | "adjustments" | "onAdjustments" | "stateCode" | "onState">) {
   return (
     <>
       <div className="grid md:grid-cols-[1fr_1.4fr_1fr] md:gap-x-6" aria-live="polite">
@@ -128,10 +159,11 @@ function Totals({ estimate, adjustments, onAdjustments }: Pick<KitchenEstimatePr
         </div>
         <div className="no-print">
           <Eyebrow className="mb-4">Adjust for your area and budget</Eyebrow>
-          <RangeField label="Local labour vs national" display={signedPercent(adjustments.localLaborPercent)} value={adjustments.localLaborPercent} min={-30} max={60} step={5} onChange={(value) => onAdjustments({ ...adjustments, localLaborPercent: value })} />
+          <StatePicker stateCode={stateCode} onState={onState} laborPercent={adjustments.localLaborPercent} />
+          <RangeField label="Local labour vs national" display={signedPercent(adjustments.localLaborPercent)} value={adjustments.localLaborPercent} min={-30} max={60} step={1} onChange={(value) => onAdjustments({ ...adjustments, localLaborPercent: value })} />
           <RangeField label="Sales tax on materials" display={`${adjustments.salesTaxPercent}%`} value={adjustments.salesTaxPercent} min={0} max={12} step={0.25} onChange={(value) => onAdjustments({ ...adjustments, salesTaxPercent: value })} />
           <RangeField label="Contingency" display={`${adjustments.contingencyPercent}%`} value={adjustments.contingencyPercent} min={0} max={25} step={1} onChange={(value) => onAdjustments({ ...adjustments, contingencyPercent: value })} />
-          <SourceNote>These three are your inputs, not data. Evalative has no state or city price table yet, so set labour to what you know of local rates; contingency starts at 10% as a planning assumption.</SourceNote>
+          <SourceNote>Choosing a state sets labour to that state&apos;s wage level. A wage is not a contractor&apos;s price and cities differ within a state, so move the slider if you know local rates. Material prices stay national. Sales tax and contingency are your inputs; contingency starts at 10% as a planning assumption.</SourceNote>
         </div>
       </div>
     </>
@@ -160,7 +192,7 @@ function Confidence({ estimate }: { estimate: Estimate }) {
   );
 }
 
-export default function KitchenEstimate({ estimate, adjustments, onAdjustments, overrides, onOverride }: KitchenEstimateProps) {
+export default function KitchenEstimate({ estimate, adjustments, onAdjustments, overrides, onOverride, stateCode, onState }: KitchenEstimateProps) {
   const hasWork = estimate.lines.length > 0;
   const hasCost = estimate.expected.subtotal > 0;
 
@@ -179,7 +211,7 @@ export default function KitchenEstimate({ estimate, adjustments, onAdjustments, 
           </Warning>
         </div>
       )}
-      {hasCost && <Totals estimate={estimate} adjustments={adjustments} onAdjustments={onAdjustments} />}
+      {hasCost && <Totals estimate={estimate} adjustments={adjustments} onAdjustments={onAdjustments} stateCode={stateCode} onState={onState} />}
       {hasWork && <Confidence estimate={estimate} />}
 
       {hasWork && (

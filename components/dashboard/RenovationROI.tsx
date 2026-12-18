@@ -42,6 +42,7 @@ export default function RenovationROI() {
                 <span className="block text-lg" style={{ fontFamily: FONT_FAMILY.display, color: COLORS.ink }}>{project.label}</span>
                 <span className="block text-xs mt-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
                   National recoup rate {Math.round(NATIONAL_ROI_BY_PROJECT[project.type].recoupRate * 100)}%
+                  {!NATIONAL_ROI_BY_PROJECT[project.type].sourced && <span style={{ color: COLORS.ochre }}> · rule of thumb, no published source</span>}
                 </span>
               </div>
               <div className="md:col-span-5">
@@ -73,7 +74,8 @@ export default function RenovationROI() {
       </div>
       <SourceNote>
         The vertical tick marks break-even (100%): projects to its right add more resale value than they cost. Recoup
-        rates are national averages, not local quotes — connect a real property for this address's own figures under Scenarios → Real-data evaluation.
+        rates and starting costs for the kitchen and bathroom projects are US national averages from Zonda&apos;s 2024 Cost vs. Value report; the two marked
+        &quot;rule of thumb&quot; have no published source. None are local quotes — connect a real property for this address's own figures under Scenarios → Real-data evaluation.
       </SourceNote>
     </div>
   );

@@ -35,7 +35,7 @@ function monthYear(iso: string): string {
 
 /** Presentational: one cost index reading. Exported so it can be shown with a captured response. */
 export function CostAdjustedRenovation({ costs }: { costs: ConstructionCosts }) {
-  const [selectedType, setSelectedType] = useState<ProjectType>("kitchen");
+  const [selectedType, setSelectedType] = useState<ProjectType>("kitchen_minor");
   const [prices2024, setPrices2024] = useState<Partial<Record<ProjectType, number>>>({});
   const price2024 = prices2024[selectedType] ?? NATIONAL_ROI_BY_PROJECT[selectedType].baselineCost;
   const result = calculateCostAdjustedRenovation(selectedType, price2024, costs.cost_multiplier_vs_2024);

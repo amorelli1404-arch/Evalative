@@ -10,9 +10,9 @@
  *   - "page":   the figure was read on the source page itself.
  *   - "search": the figure was reported by a web search summary and the
  *               source page could not be opened to confirm it.
- * No free, readable source of state- or metro-level construction prices
- * was found, so there is no built-in location table: the estimate takes a
- * local labour adjustment from the user instead (see estimate.ts).
+ * No free, readable source of state- or metro-level construction PRICES
+ * was found, so these stay national. Labour is adjusted by state wage
+ * levels (stateLabor.ts, BLS data) or by the user's own figure.
  *
  * To change a price, change it here with its source. Nothing else in the
  * app holds a renovation unit price.

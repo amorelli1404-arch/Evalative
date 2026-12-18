@@ -17,6 +17,7 @@ import { useEffect, useRef, useState } from "react";
 import { calculateKitchenEstimate, type EstimateAdjustments, type KitchenConfig, type KitchenMeasurements, type LineOverride } from "../../../lib/kitchenRenovation/estimate";
 import type { PriceId } from "../../../lib/kitchenRenovation/pricing";
 import { DEFAULT_ADJUSTMENTS, EMPTY_ASSESSMENT, SCOPE_PRESETS, matchScope, type KitchenAssessment } from "../../../lib/kitchenRenovation/presets";
+import { isStateCode, stateLaborAdjustmentPercent, type StateCode } from "../../../lib/kitchenRenovation/stateLabor";
 import { buildTimeline } from "../../../lib/kitchenRenovation/timeline";
 import { calculateValueImpact, classifyRemodel } from "../../../lib/kitchenRenovation/valueImpact";
 import { useAssumptions } from "../AssumptionsContext";
@@ -58,7 +59,16 @@ export default function KitchenRenovation() {
   const [assessment, setAssessment] = useState<KitchenAssessment>(EMPTY_ASSESSMENT);
   const [measurements, setMeasurements] = useState<KitchenMeasurements>({});
   const [config, setConfig] = useState<KitchenConfig>(SCOPE_PRESETS.partial.config);
-  const [adjustments, setAdjustments] = useState<EstimateAdjustments>(DEFAULT_ADJUSTMENTS);
+  // A connected property's state sets the starting labour level; the user can change either.
+  const propertyState = connectedProperty.property?.state ?? "";
+  const [stateCode, setStateCode] = useState<StateCode | null>(() => (isStateCode(propertyState) ? propertyState : null));
+  const [adjustments, setAdjustments] = useState<EstimateAdjustments>(() => (
+    isStateCode(propertyState) ? { ...DEFAULT_ADJUSTMENTS, localLaborPercent: stateLaborAdjustmentPercent(propertyState) } : DEFAULT_ADJUSTMENTS
+  ));
+  const chooseState = (next: StateCode | null) => {
+    setStateCode(next);
+    setAdjustments((current) => ({ ...current, localLaborPercent: next ? stateLaborAdjustmentPercent(next) : 0 }));
+  };
   const [overrides, setOverrides] = useState<Overrides>({});
   const [ownValue, setOwnValue] = useState<{ isEdited: boolean; value: number | undefined }>({ isEdited: false, value: undefined });
   const [afterValue, setAfterValue] = useState<number | undefined>(undefined);
@@ -125,6 +135,8 @@ export default function KitchenRenovation() {
           adjustments={adjustments}
           onAdjustments={setAdjustments}
           overrides={overrides}
+          stateCode={stateCode}
+          onState={chooseState}
           onOverride={(id, next) => setOverrides((current) => withOverride(current, id, next))}
         />
       </div>

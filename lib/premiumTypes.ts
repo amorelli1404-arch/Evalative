@@ -11,11 +11,13 @@
  * correct math on whatever numbers they're given.
  */
 
+import { NATIONAL_KITCHEN_RECOUP_RATE } from "./kitchenRenovation/valueImpact";
+
 // ---------------------------------------------------------------------------
 // Feature 1: Financial & ROI Modeling
 // ---------------------------------------------------------------------------
 
-export type ProjectType = "kitchen" | "bathroom" | "addition" | "curb_appeal";
+export type ProjectType = "kitchen_minor" | "kitchen_major" | "bathroom" | "addition" | "curb_appeal";
 
 export interface ProjectROI {
   type: ProjectType;
@@ -94,13 +96,23 @@ export function calculateFinancing(inputs: FinancingInputs): FinancingOutput {
   };
 }
 
-export const PROJECT_TYPES: ProjectType[] = ["kitchen", "bathroom", "addition", "curb_appeal"];
+export const PROJECT_TYPES: ProjectType[] = ["kitchen_minor", "kitchen_major", "bathroom", "addition", "curb_appeal"];
 
-export const NATIONAL_ROI_BY_PROJECT: Record<ProjectType, { label: string; recoupRate: number; baselineCost: number }> = {
-  kitchen: { label: "Kitchen Remodel", recoupRate: 0.78, baselineCost: 45000 },
-  bathroom: { label: "Bathroom Remodel", recoupRate: 0.71, baselineCost: 25000 },
-  addition: { label: "Room Addition", recoupRate: 0.65, baselineCost: 95000 },
-  curb_appeal: { label: "Curb Appeal (Exterior/Landscaping)", recoupRate: 1.02, baselineCost: 12000 },
+/**
+ * `sourced` marks figures transcribed from Zonda's 2024 Cost vs. Value
+ * report (US national averages) -- the same ones the backend evaluation
+ * engine uses (evalative-backend core/roi_engine.py). The kitchen recoup
+ * rates come from lib/kitchenRenovation/valueImpact.ts so the Renovation
+ * return page and the Kitchen cost estimate cannot disagree. Entries with
+ * `sourced: false` are rules of thumb with no recorded source; the UI
+ * labels them.
+ */
+export const NATIONAL_ROI_BY_PROJECT: Record<ProjectType, { label: string; recoupRate: number; baselineCost: number; sourced: boolean }> = {
+  kitchen_minor: { label: "Minor Kitchen Remodel", recoupRate: NATIONAL_KITCHEN_RECOUP_RATE.minor, baselineCost: 28000, sourced: true },
+  kitchen_major: { label: "Major Kitchen Remodel", recoupRate: NATIONAL_KITCHEN_RECOUP_RATE.major, baselineCost: 82000, sourced: true },
+  bathroom: { label: "Bathroom Remodel", recoupRate: 0.71, baselineCost: 25000, sourced: true },
+  addition: { label: "Room Addition", recoupRate: 0.65, baselineCost: 95000, sourced: false },
+  curb_appeal: { label: "Curb Appeal (Exterior/Landscaping)", recoupRate: 1.02, baselineCost: 12000, sourced: false },
 };
 
 export function calculateProjectROI(type: ProjectType, costOverride?: number): ProjectROI {

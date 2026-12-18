@@ -3,16 +3,16 @@ import { calculateCostAdjustedRenovation, describeCostDrift } from "./renovation
 
 describe("calculateCostAdjustedRenovation", () => {
   it("brings a 2024 price to today's cost with the BLS multiplier", () => {
-    const r = calculateCostAdjustedRenovation("kitchen", 45000, 1.1198);
+    const r = calculateCostAdjustedRenovation("kitchen_major", 45000, 1.1198);
     expect(r.todayCost).toBe(50391);
     expect(r.extraCostSince2024).toBe(5391);
   });
 
   it("keeps the resale bump at the national recoup rate on the 2024 price, so higher costs lower the recoup", () => {
-    const r = calculateCostAdjustedRenovation("kitchen", 45000, 1.1198);
-    expect(r.valueAdded).toBe(35100); // 45,000 x 78%
-    expect(r.recoupPercent).toBe(70); // 35,100 / 50,391
-    expect(r.nationalRecoupPercent).toBe(78);
+    const r = calculateCostAdjustedRenovation("kitchen_major", 45000, 1.1198);
+    expect(r.valueAdded).toBe(26100); // 45,000 x 58%
+    expect(r.recoupPercent).toBe(52); // 26,100 / 50,391
+    expect(r.nationalRecoupPercent).toBe(58);
   });
 
   it("returns zero recoup instead of NaN for a zero price", () => {
