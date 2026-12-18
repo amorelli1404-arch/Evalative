@@ -6,21 +6,19 @@
  * The property workspace shell. Nine sections -- Overview, Valuation,
  * Market Research, Investment Analysis, Rental Analysis, Renovation,
  * Scenarios, Comparisons, Reports -- each with a small set of views. Every view key (TabKey) from the previous tabbed
- * dashboard still exists and still works with onNavigate, so no panel had
- * to change how it links elsewhere; they are simply grouped by the
- * question they answer. Max-only engines stay gated exactly as before.
+ * dashboard still works with onNavigate, so no panel had to change how it
+ * links elsewhere. Keys whose view was merged into another (see
+ * CombinedViews) are VIEW_ALIASES: they open the merged view and scroll to
+ * their part of it. Max-only engines stay gated as before.
  */
 
 import { useRef, useState, type ComponentType } from "react";
 import AlertsManager from "./AlertsManager";
 import { AssumptionsProvider, useAssumptions } from "./AssumptionsContext";
 import CapitalDecisionEngine from "./CapitalDecisionEngine";
+import { InvestmentAnalysisView, RenovationView, ReturnScenariosView, VIEW_ANCHORS } from "./CombinedViews";
 import ComparativeMarketAnalysis from "./ComparativeMarketAnalysis";
 import DashboardOverview from "./DashboardOverview";
-import DynamicRenovationEngine from "./DynamicRenovationEngine";
-import InvestmentMetrics from "./InvestmentMetrics";
-import InvestmentModel from "./InvestmentModel";
-import InvestmentScenarioSimulator from "./InvestmentScenarioSimulator";
 import MarketIntelligence from "./MarketIntelligence";
 import MicroMarketSensitivity from "./MicroMarketSensitivity";
 import NeighborhoodAnalytics from "./NeighborhoodAnalytics";
@@ -28,10 +26,8 @@ import PortfolioManager from "./PortfolioManager";
 import PropertyComparison from "./PropertyComparison";
 import PropertyValuation from "./PropertyValuation";
 import RentalAnalysis from "./RentalAnalysis";
-import RenovationROI from "./RenovationROI";
 import ReportExport from "./ReportExport";
 import RunEvaluation from "./RunEvaluation";
-import ScenarioBuilder from "./ScenarioBuilder";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { Eyebrow } from "./ui";
 
@@ -111,8 +107,7 @@ const SECTIONS: Section[] = [
     key: "investment",
     label: "Investment Analysis",
     views: [
-      { key: "financial", label: "Live model", Component: InvestmentModel },
-      { key: "metrics", label: "Real-data metrics", Component: InvestmentMetrics },
+      { key: "financial", label: "Investment model", Component: InvestmentAnalysisView },
     ],
   },
   { key: "rental", label: "Rental Analysis", views: [{ key: "rental", label: "Rental analysis", Component: RentalAnalysis }] },
@@ -120,16 +115,14 @@ const SECTIONS: Section[] = [
     key: "renovation",
     label: "Renovation",
     views: [
-      { key: "renovation", label: "Renovation ROI", Component: RenovationROI },
-      { key: "dynamic_renovation", label: "Cost-adjusted renovation", Component: DynamicRenovationEngine, maxOnly: true },
+      { key: "renovation", label: "Renovation return", Component: RenovationView },
     ],
   },
   {
     key: "scenarios",
     label: "Scenarios",
     views: [
-      { key: "simulator", label: "Return cases", Component: InvestmentScenarioSimulator },
-      { key: "scenario", label: "What-if", Component: ScenarioBuilder },
+      { key: "simulator", label: "Return cases & what-if", Component: ReturnScenariosView },
       { key: "evaluate", label: "Real-data evaluation", Component: RunEvaluation },
       { key: "capital_decision", label: "Capital decisions", Component: CapitalDecisionEngine, maxOnly: true },
     ],
@@ -151,6 +144,13 @@ const SECTIONS: Section[] = [
     ],
   },
 ];
+
+/** Old view keys whose view now lives inside a merged one: open that view, then scroll to this part. */
+const VIEW_ALIASES: Partial<Record<TabKey, { view: TabKey; anchor: string }>> = {
+  metrics: { view: "financial", anchor: VIEW_ANCHORS.metrics },
+  dynamic_renovation: { view: "renovation", anchor: VIEW_ANCHORS.costAdjusted },
+  scenario: { view: "simulator", anchor: VIEW_ANCHORS.whatIf },
+};
 
 const VIEW_SECTION = Object.fromEntries(
   SECTIONS.flatMap((section) => section.views.map((view) => [view.key, section])),
@@ -278,9 +278,13 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
   // Links deep inside a long view (e.g. the bottom of the Overview) should
   // land at the top of the view they open, not mid-page.
   const navigate = (tab: TabKey) => {
-    setActiveTab(tab);
+    const alias = VIEW_ALIASES[tab];
+    setActiveTab(alias?.view ?? tab);
     const top = topRef.current;
     if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: "start" });
+    // The merged view renders on the next frame; its part may be absent
+    // (e.g. no synced property), in which case the top of the view is right.
+    if (alias) window.requestAnimationFrame(() => document.getElementById(alias.anchor)?.scrollIntoView({ block: "start" }));
   };
 
   const exportReport = () => {

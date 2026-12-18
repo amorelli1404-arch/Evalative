@@ -80,7 +80,8 @@ function Output({ label, value, note, color }: { label: string; value: string; n
 }
 
 export default function InvestmentModel({ onNavigate }: PanelProps) {
-  const { assumptions, resetAssumptions } = useAssumptions();
+  const { assumptions, resetAssumptions, connectedProperty } = useAssumptions();
+  const isSynced = connectedProperty.property?.data_sync_status === "synced";
   const metrics = useWorkspaceMetrics();
   const { acquisition, yields, baseCase } = metrics;
 
@@ -189,7 +190,11 @@ export default function InvestmentModel({ onNavigate }: PanelProps) {
           </div>
 
           <div className="no-print mt-8 flex flex-wrap gap-x-6 gap-y-2">
-            <TextAction onClick={() => onNavigate("metrics")}>Compare with real-data metrics</TextAction>
+            {isSynced ? (
+              <TextAction onClick={() => onNavigate("metrics")}>Compare with this property&apos;s synced data</TextAction>
+            ) : (
+              <TextAction onClick={() => onNavigate("overview")}>Connect a property for real-data metrics</TextAction>
+            )}
             <TextAction onClick={() => onNavigate("simulator")}>Optimistic & pessimistic cases</TextAction>
           </div>
         </section>
