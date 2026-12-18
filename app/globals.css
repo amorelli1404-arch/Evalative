@@ -72,27 +72,33 @@ a:focus-visible {
   100% { transform: scale(1.04) translate3d(0, -0.4%, 0); }
 }
 
+/* Content is hidden for its entrance only once JS is known to run
+   (app/layout.tsx adds .js to <html> before first paint), so the page
+   stays fully readable without JavaScript. */
 .reveal {
-  opacity: 0;
-  transform: translateY(28px);
-  transition: opacity 900ms var(--ease-editorial), transform 900ms var(--ease-editorial), clip-path 900ms var(--ease-editorial);
+  transition: opacity 700ms var(--ease-editorial), transform 700ms var(--ease-editorial), clip-path 700ms var(--ease-editorial);
 }
 
-.reveal:not(.reveal--visible) {
+.js .reveal {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+.js .reveal:not(.reveal--visible) {
   will-change: opacity, transform;
 }
 
-.reveal--clip {
+.js .reveal--clip {
   opacity: 1;
   transform: none;
   clip-path: inset(0 0 100% 0);
 }
 
-.reveal--fade {
+.js .reveal--fade {
   transform: none;
 }
 
-.reveal--visible {
+.js .reveal--visible {
   opacity: 1;
   transform: translateY(0);
   clip-path: inset(0 0 0% 0);

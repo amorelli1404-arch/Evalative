@@ -68,7 +68,7 @@ type Tone = "sample" | "demo" | "soon" | "live";
 const TONE_LABEL: Record<Tone, string> = {
   sample: "Sample data",
   demo: "Demo prices",
-  soon: "Coming soon",
+  soon: "Coming next",
   live: "Works today",
 };
 

@@ -36,16 +36,16 @@ export function computeMockEvaluation(
 
   if (roiPercent >= 100) {
     verdict = "renovate_now";
-    verdictLine = "🟢 Worth it right now";
-    reasonText = "Your local market is appreciating faster than the national average, which is boosting returns on this kind of project above what's typical elsewhere.";
+    verdictLine = "Worth it right now";
+    reasonText = "In this sample market, prices run above the national baseline, which lifts this project's return above its cost.";
   } else if (roiPercent >= 70) {
     verdict = "wait";
-    verdictLine = "🟡 Worth monitoring";
+    verdictLine = "Worth monitoring";
     reasonText = "This project returns a solid share of its cost, but it's close enough to the line that timing matters.";
   } else {
     verdict = "not_worth_it";
-    verdictLine = "🔴 Not worth it right now";
-    reasonText = "This project type typically doesn't return its full cost in your area right now.";
+    verdictLine = "Not worth it right now";
+    reasonText = "This project type typically doesn't return its full cost, even in this sample market.";
   }
 
   const evaluation: EvaluationOutput = {
@@ -84,25 +84,25 @@ const CAPITAL_VERDICT_COPY: Record<
   { verdictLine: string; numberSuffix: string; keyDriver: string; nextStep: string }
 > = {
   sell: {
-    verdictLine: "🟡 Selling looks favorable",
+    verdictLine: "Selling looks favorable",
     numberSuffix: "ahead by selling and reinvesting",
     keyDriver: "reinvested_sale_proceeds_outperform_rental_path",
     nextStep: "Ask 2-3 local agents for a listing-price opinion before you decide.",
   },
   rent_out: {
-    verdictLine: "🟢 Renting it out looks favorable",
+    verdictLine: "Renting it out looks favorable",
     numberSuffix: "ahead by renting it out",
     keyDriver: "rental_cash_flow_plus_appreciation_favors_holding",
     nextStep: "Get a rental estimate from a local property manager to confirm the rent assumption.",
   },
   buy: {
-    verdictLine: "🟢 Buying looks favorable",
+    verdictLine: "Buying looks favorable",
     numberSuffix: "ahead by buying",
     keyDriver: "buying_total_cost_favorable_over_holding_period",
     nextStep: "Get pre-approved so you know your real rate before making an offer.",
   },
   continue_renting: {
-    verdictLine: "🟡 Renting looks favorable for now",
+    verdictLine: "Renting looks favorable for now",
     numberSuffix: "ahead by continuing to rent",
     keyDriver: "renting_total_cost_favorable_or_comparable",
     nextStep: "Revisit this evaluation when rates or local prices move.",

@@ -25,7 +25,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${playfair.variable} ${montserrat.variable} ${plexMono.variable}`}>
+    <html lang="en" className={`${playfair.variable} ${montserrat.variable} ${plexMono.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Marks JS as available before first paint; scroll reveals only hide content when this is set. */}
+        <script dangerouslySetInnerHTML={{ __html: "document.documentElement.classList.add('js')" }} />
+      </head>
       <body className="font-body">
         <ClerkProvider
           appearance={{

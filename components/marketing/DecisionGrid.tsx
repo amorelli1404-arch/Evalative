@@ -69,7 +69,7 @@ export default function DecisionGrid() {
             >
               <div className="flex items-center justify-between gap-3">
                 <span style={{ fontFamily: F.mono, fontSize: "13px", color: d.soon ? "#8A8A8A" : C.goldText }}>{d.n}</span>
-                {d.soon && <StatusTag tone="soon" />}
+                {d.soon && <StatusTag tone="soon">Coming soon</StatusTag>}
               </div>
               <h3 className="mt-6" style={{ fontFamily: F.display, fontSize: "26px", fontWeight: 600, lineHeight: 1.15, color: d.soon ? C.inkMuted : C.ink }}>
                 {d.question}
