@@ -365,10 +365,10 @@ export function calculateMicroMarketSensitivity(
   const projectedLocalPriceImpactPercent = Math.round(-rateChange30dPercent * sensitivityCoefficient * 100) / 100;
   const interpretation =
     sensitivityCoefficient >= 1.2
-      ? "This micro-market historically overreacts to rate changes -- larger price swings than the national average."
+      ? "At this coefficient you are assuming this market reacts more strongly to rate changes than the national average. It is your assumption, not a measured history."
       : sensitivityCoefficient <= 0.8
-      ? "This micro-market historically dampens rate changes -- smaller price swings than the national average."
-      : "This micro-market historically tracks national rate sensitivity closely.";
+      ? "At this coefficient you are assuming this market reacts less to rate changes than the national average. It is your assumption, not a measured history."
+      : "At this coefficient you are assuming this market moves roughly in line with national rate sensitivity. It is your assumption, not a measured history.";
 
   return {
     sensitivityCoefficient,

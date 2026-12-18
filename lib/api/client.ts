@@ -339,6 +339,138 @@ export function getMarketIntelligence(getToken: GetToken, propertyId: string): P
   return request(getToken, `/properties/${propertyId}/market-intelligence`, MarketIntelligenceSchema);
 }
 
+// Mirrors routes/valuation_report.py's ValuationReportResponse (backend
+// branch feat/free-public-data-sources). Free public datasets: Census
+// Geocoder, FEMA flood zones, FHFA price indexes, Realtor.com ZIP market
+// data, BLS construction costs, Census ACS and Freddie Mac PMMS. Every
+// section is null (or an empty list) when its source has no data -- the
+// backend never fills a gap with sample numbers, and neither does the UI.
+const num = z.coerce.number();
+const numOrNull = z.coerce.number().nullable();
+
+const TrendSeriesSchema = z.object({
+  geography: z.string(),
+  points: z.array(z.object({ period_end: z.string(), index_value: num })),
+  yoy_change_pct: numOrNull,
+  annualized_5yr_pct: numOrNull,
+});
+export type TrendSeries = z.infer<typeof TrendSeriesSchema>;
+
+export const ValuationReportSchema = z.object({
+  location: z.object({
+    census_tract_geoid: z.string().nullable(),
+    county_fips: z.string().nullable(),
+    metro_code: z.string().nullable(),
+    metro_name: z.string().nullable(),
+    latitude: numOrNull,
+    longitude: numOrNull,
+  }),
+  flood: z.object({
+    lookup_status: z.string().nullable(),
+    zone: z.string().nullable(),
+    zone_subtype: z.string().nullable(),
+    in_special_flood_hazard_area: z.boolean().nullable(),
+    base_flood_elevation_ft: numOrNull,
+    flood_insurance_likely_required: z.boolean().nullable(),
+  }),
+  price_trend: z.object({
+    neighborhood: TrendSeriesSchema.nullable(),
+    metro: TrendSeriesSchema.nullable(),
+    attribution: z.string(),
+  }),
+  market_conditions: z
+    .object({
+      zip_code: z.string(),
+      as_of_month: z.string(),
+      median_listing_price: numOrNull,
+      median_listing_price_yoy_pct: numOrNull,
+      median_listing_price_per_sqft: numOrNull,
+      active_listing_count: numOrNull,
+      active_listing_count_yoy_pct: numOrNull,
+      median_days_on_market: numOrNull,
+      median_days_on_market_yoy_pct: numOrNull,
+      price_reduced_share: numOrNull,
+      pending_ratio: numOrNull,
+      low_sample_warning: z.boolean(),
+      conditions_label: z.string().nullable(),
+      conditions_signals: z.array(z.string()),
+      history: z.array(
+        z.object({
+          month: z.string(),
+          median_listing_price: numOrNull,
+          median_days_on_market: numOrNull,
+          active_listing_count: numOrNull,
+        }),
+      ),
+      attribution: z.string(),
+    })
+    .nullable(),
+  neighborhood: z
+    .object({
+      acs_year: num,
+      median_home_value: numOrNull,
+      median_household_income: numOrNull,
+      median_real_estate_taxes: numOrNull,
+      median_gross_rent: numOrNull,
+      owner_occupied_share: numOrNull,
+      effective_tax_rate_pct: numOrNull,
+      estimated_annual_property_tax: numOrNull,
+      attribution: z.string(),
+    })
+    .nullable(),
+  construction_costs: z
+    .object({
+      cost_multiplier_vs_2024: num,
+      materials_as_of: z.string(),
+      labor_as_of: z.string(),
+      attribution: z.string(),
+    })
+    .nullable(),
+  mortgage_rates: z
+    .object({
+      points: z.array(z.object({ week_ending: z.string(), rate_percent: num })),
+      current_rate_percent: num,
+      change_52w_pct_points: numOrNull,
+      attribution: z.string(),
+    })
+    .nullable(),
+  sales_comparison: z.object({
+    comparables: z.array(
+      z.object({
+        address: z.string(),
+        asking_price: num,
+        time_adjustment: num,
+        living_area_adjustment: num,
+        bedroom_adjustment: num,
+        bathroom_adjustment: num,
+        adjusted_price: num,
+        net_adjustment_pct: num,
+        gross_adjustment_pct: num,
+        within_adjustment_guidelines: z.boolean(),
+        weight: num,
+        distance_miles: numOrNull,
+        listed_date: z.string().nullable(),
+      }),
+    ),
+    indicated_value: numOrNull,
+    indicated_value_low: numOrNull,
+    indicated_value_high: numOrNull,
+    avm_value: numOrNull,
+    reconciled_value: numOrNull,
+    comp_weight_in_reconciliation: num,
+    time_adjustment_source: z.string().nullable(),
+    basis: z.string(),
+  }),
+});
+export type ValuationReport = z.infer<typeof ValuationReportSchema>;
+export type MarketConditions = NonNullable<ValuationReport["market_conditions"]>;
+export type NeighborhoodStats = NonNullable<ValuationReport["neighborhood"]>;
+export type MortgageRateHistory = NonNullable<ValuationReport["mortgage_rates"]>;
+
+export function getValuationReport(getToken: GetToken, propertyId: string): Promise<ValuationReport> {
+  return request(getToken, `/properties/${propertyId}/valuation-report`, ValuationReportSchema);
+}
+
 // Mirrors routes/portfolio.py's PortfolioSummaryResponse (Task 6). Every
 // total_* field is null (never a fabricated $0) when none of the caller's
 // properties had the underlying data; the paired *_property_count field

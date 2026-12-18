@@ -23,6 +23,7 @@ import {
   type PortfolioSummary,
   type Property,
   type PropertyMarketData,
+  type ValuationReport,
   createMortgageRateAlert,
   createPropertyAlert,
   deleteAlert,
@@ -33,6 +34,7 @@ import {
   getPortfolio,
   getProperty,
   getPropertyMarketData,
+  getValuationReport,
   listProperties,
   updatePortfolioGroup,
 } from "./client";
@@ -92,6 +94,15 @@ export function useMarketIntelligence(propertyId: string | undefined, isSynced: 
     () => getMarketIntelligence(getToken, propertyId as string),
   );
   return { marketIntelligence: data, error, isLoading };
+}
+
+export function useValuationReport(propertyId: string | undefined, isSynced: boolean) {
+  const { getToken } = useAuth();
+  const { data, error, isLoading } = useSWR<ValuationReport>(
+    propertyId && isSynced ? ["properties:valuation-report", propertyId] : null,
+    () => getValuationReport(getToken, propertyId as string),
+  );
+  return { valuationReport: data, error, isLoading };
 }
 
 export function usePortfolio() {

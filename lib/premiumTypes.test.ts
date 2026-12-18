@@ -12,6 +12,7 @@
 import { describe, expect, it } from "vitest";
 import {
   calculateFinancing,
+  calculateMicroMarketSensitivity,
   calculateInvestmentScenario,
   calculateInvestmentVerdict,
   calculateRemainingLoanBalance,
@@ -249,5 +250,20 @@ describe("vacancy, management and closing costs", () => {
     expect(f.monthlyVacancyLoss).toBeCloseTo(200, 6);
     expect(f.monthlyManagement).toBeCloseTo(180, 6);
     expect(f.monthlyRentalYield).toBeCloseTo(2000 - 200 - 180 - 100, 6);
+  });
+});
+
+describe("calculateMicroMarketSensitivity", () => {
+  it("projects the local price impact from the rate change and the user's coefficient", () => {
+    const r = calculateMicroMarketSensitivity(1.3, 7.15, -0.13);
+    expect(r.projectedLocalPriceImpactPercent).toBeCloseTo(0.17, 2);
+  });
+
+  it("describes the coefficient as the user's assumption, never as history", () => {
+    for (const coefficient of [0.5, 1.0, 1.5]) {
+      const text = calculateMicroMarketSensitivity(coefficient, 7, 0.1).interpretation;
+      expect(text).not.toMatch(/historically/i);
+      expect(text).toMatch(/you are assuming/i);
+    }
   });
 });
