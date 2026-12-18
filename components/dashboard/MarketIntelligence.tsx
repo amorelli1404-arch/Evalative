@@ -34,6 +34,7 @@ import { MARKET_RULES, interpretMarket, type FindingTone, type MarketFinding } f
 import { median, seriesChange } from "../../lib/chartScale";
 import TrendChart from "./charts/TrendChart";
 import MarketMapExplorer from "./MarketMapExplorer";
+import SellingSpeed from "./SellingSpeed";
 import { Disclosure, Eyebrow, SourceNote, TextAction, formatCurrency } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
@@ -263,6 +264,10 @@ export default function MarketIntelligence({ onNavigate }: PanelProps) {
             compCount={marketData.market_velocity.comp_count}
             inventoryLevel={marketData.market_velocity.estimated_inventory_level}
           />
+        </section>
+
+        <section aria-label="Time on the market">
+          <SellingSpeed comparables={marketData.comparables} medianDaysOnMarket={marketData.market_velocity.median_days_on_market} />
         </section>
 
         <section aria-label="Map">
