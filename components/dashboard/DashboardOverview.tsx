@@ -58,7 +58,7 @@ function useDecisionReads(tier: PanelProps["tier"]): DecisionRead[] {
 
   const reads: DecisionRead[] = [
     {
-      title: "Hold, rent or sell",
+      title: "If you already own it · hold, rent or sell",
       headline: scenario.verdictLabel,
       detail: `At 95% occupancy and today's rate the property nets ${formatSignedCurrency(scenario.projectedMonthlyNet)}/mo.`,
       sentiment: SCENARIO_SENTIMENT[scenario.verdict],
@@ -78,14 +78,14 @@ function useDecisionReads(tier: PanelProps["tier"]): DecisionRead[] {
     const sellVsRent = calculateSellVsRent(capitalInputs);
     reads.push(
       {
-        title: `Rent vs. buy · ${rentVsBuy.confidenceScore}% confidence`,
+        title: `If you would live in it · rent or buy · ${rentVsBuy.confidenceScore}% confidence`,
         headline: rentVsBuy.recommendedAction,
         detail: rentVsBuy.reasoning,
         sentiment: rentVsBuy.recommendedAction === "Buy" ? "favorable" : "caution",
         tab: "capital_decision",
       },
       {
-        title: `Sell vs. rent it out · ${sellVsRent.confidenceScore}% confidence`,
+        title: `If you already own it · sell or let it · ${sellVsRent.confidenceScore}% confidence`,
         headline: sellVsRent.recommendedAction,
         detail: sellVsRent.reasoning,
         sentiment: sellVsRent.recommendedAction === "Rent it out" ? "favorable" : "caution",
@@ -113,6 +113,10 @@ function DecisionReads({ reads, onNavigate }: { reads: DecisionRead[]; onNavigat
         <h2 id="decisions-title" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.75rem", lineHeight: 1.15, color: COLORS.ink }}>
           The next questions, already answered.
         </h2>
+        <p className="text-sm mt-3 leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+          The verdict above judges this as an investment purchase. Each read here answers a different question — whether
+          you would live in it, or already own it — so they can point another way.
+        </p>
       </div>
       <ul className="lg:col-span-8" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
         {reads.map((r) => {

@@ -73,7 +73,7 @@ export default function RenovationROI() {
       </div>
       <SourceNote>
         The vertical tick marks break-even (100%): projects to its right add more resale value than they cost. Recoup
-        rates are national averages, not local quotes — run a real evaluation for this address under Run evaluation.
+        rates are national averages, not local quotes — connect a real property for this address's own figures under Scenarios → Real-data evaluation.
       </SourceNote>
     </div>
   );
