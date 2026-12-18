@@ -47,8 +47,9 @@ export default function ReportExport({ onExport }: PanelProps) {
           <>
             <p className="text-sm mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
               Downloads a full professional report for your connected property: executive summary, valuation,
-              comparable sales, investment metrics, scenario comparisons, confidence score, risk notes, data sources,
-              methodology, and your evaluation history. Any section without enough real data yet says so explicitly
+              comparable sales, location and market evidence (FEMA flood zone, census tract figures, ZIP market
+              conditions, FHFA price trends and the adjusted comparison), investment metrics, scenario comparisons,
+              confidence score, risk notes, data sources, methodology, and your evaluation history. Any section without enough real data yet says so explicitly
               instead of guessing.
             </p>
             <button
