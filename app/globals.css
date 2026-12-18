@@ -378,6 +378,20 @@ a:focus-visible {
   transform-origin: 70% 40%;
 }
 
+/* Chart lines draw in once. The path carries pathLength="1", so one dash is the whole line. */
+@keyframes ws-draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+.ws-draw {
+  stroke-dasharray: 1;
+  animation: ws-draw 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
 /* Sidebar navigation rows. */
 .ws-nav-item {
   transition: color 150ms ease, background-color 150ms ease;
@@ -424,6 +438,7 @@ a:focus-visible {
   }
   .ws-enter,
   .ws-fade,
+  .ws-draw,
   .ws-hero-photo {
     animation: none !important;
   }

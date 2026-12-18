@@ -17,8 +17,10 @@
 
 import type { ComparableSale, Property } from "../../lib/api/client";
 import { useMarketIntelligence } from "../../lib/api/hooks";
+import { median } from "../../lib/chartScale";
 import DisclaimerBanner from "../legal/DisclaimerBanner";
 import { useAssumptions } from "./AssumptionsContext";
+import DistributionChart, { type DistributionDot, type DistributionMarker } from "./charts/DistributionChart";
 import { PriceTrendPanel } from "./MarketIntelligence";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { Disclosure, Eyebrow, Figure, Meter, SourceNote, TextAction, formatCurrency } from "./ui";
@@ -52,13 +54,6 @@ function formatSimilarity(correlation: number | null): string {
   if (correlation === null) return "—";
   const pct = correlation <= 1 ? correlation * 100 : correlation;
   return `${Math.round(pct)}%`;
-}
-
-function median(values: number[]): number | null {
-  if (values.length === 0) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
 function PricePerSqft({ evidence, sqft, compMedianPerSqft }: { evidence: ValuationEvidence; sqft: number; compMedianPerSqft: number | null }) {
@@ -199,21 +194,76 @@ function ComparablesTable({ comparables }: { comparables: ComparableSale[] }) {
   );
 }
 
+const perSqft = (value: number) => `${formatCurrency(Math.round(value))}/sq ft`;
+
+interface ComparableSpreadProps {
+  dots: DistributionDot[];
+  askingPerSqft: number | null;
+  medianPerSqft: number | null;
+  isSample: boolean;
+}
+
+/** Each comparable's price per square foot along one axis, with this home's asking price drawn through them. */
+function ComparableSpread({ dots, askingPerSqft, medianPerSqft, isSample }: ComparableSpreadProps) {
+  if (dots.length === 0) return null;
+  const markers: DistributionMarker[] = [
+    ...(askingPerSqft !== null ? [{ key: "asking", label: "Your asking price", value: askingPerSqft, color: COLORS.ink }] : []),
+    ...(medianPerSqft !== null ? [{ key: "median", label: "Median comparable", value: medianPerSqft, color: COLORS.gold, dashed: true }] : []),
+  ];
+  const below = askingPerSqft !== null ? dots.filter((d) => d.value < askingPerSqft).length : null;
+  const reading =
+    below === null
+      ? null
+      : below === 0
+        ? "Your asking price per square foot is below every comparable."
+        : below === dots.length
+          ? "Your asking price per square foot is above every comparable."
+          : `${below} of ${dots.length} comparables are priced below your asking price per square foot, ${dots.length - below} at or above it.`;
+
+  return (
+    <section aria-labelledby="comp-spread-title">
+      <div className="grid lg:grid-cols-12 gap-6 lg:gap-12 mb-6">
+        <div className="lg:col-span-5">
+          <Eyebrow>Comparable prices{isSample ? " · sample data" : ""}</Eyebrow>
+          <h3 id="comp-spread-title" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.5rem", lineHeight: 1.15, color: COLORS.ink }}>
+            Where this price sits among the comparables.
+          </h3>
+        </div>
+        {reading && (
+          <p className="lg:col-span-7 text-sm leading-relaxed self-end" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+            {reading} Price per square foot puts homes of different sizes on one scale.
+          </p>
+        )}
+      </div>
+      <DistributionChart dots={dots} markers={markers} metric="Price per square foot" formatValue={perSqft} formatTick={(v) => formatCurrency(Math.round(v))} />
+      <div className="mt-3">
+        <SourceNote>
+          {isSample
+            ? "One dot per included sample comparable. These are demonstration figures, not real listings."
+            : "One dot per RentCast comparable listing with a price and a size. Listing prices, not confirmed sale prices."}{" "}
+          Hover or tab to a dot for its details.
+        </SourceNote>
+      </div>
+    </section>
+  );
+}
+
 function PriceHistory({ propertyId, isSynced }: { propertyId: string | undefined; isSynced: boolean }) {
   const { marketIntelligence, isLoading, error } = useMarketIntelligence(propertyId, isSynced);
-  if (!isSynced) {
-    return (
-      <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        Price history appears once a real property is connected and synced. No trend is shown for the sample property
-        rather than a made-up one.
-      </p>
-    );
-  }
-  if (isLoading) return <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Loading price history…</p>;
-  if (error || !marketIntelligence) {
-    return <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>Could not load price history right now. Try again shortly.</p>;
-  }
-  return <PriceTrendPanel trend={marketIntelligence.price_trend} />;
+  const message = !isSynced
+    ? "Price history appears once a real property is connected and synced. No trend is shown for the sample property rather than a made-up one."
+    : isLoading
+      ? "Loading price history…"
+      : error || !marketIntelligence
+        ? "Could not load price history right now. Try again shortly."
+        : null;
+  if (message === null && marketIntelligence) return <PriceTrendPanel trend={marketIntelligence.price_trend} />;
+  return (
+    <>
+      <Eyebrow className="mb-4">Historical price movement</Eyebrow>
+      <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: isSynced && !isLoading ? COLORS.ink : COLORS.inkMuted }}>{message}</p>
+    </>
+  );
 }
 
 export default function PropertyValuation({ onNavigate }: PanelProps) {
@@ -228,6 +278,24 @@ export default function PropertyValuation({ onNavigate }: PanelProps) {
     .map((c) => (c.listing_price as number) / (c.square_footage as number));
   const samplePerSqft = comps.filter((c) => c.included && c.sqft > 0).map((c) => c.salePrice / c.sqft);
   const compMedianPerSqft = median(isSynced ? realPerSqft : samplePerSqft);
+  const spreadDots: DistributionDot[] = isSynced
+    ? realComps
+        .filter((c) => c.listing_price !== null && c.square_footage !== null && c.square_footage > 0)
+        .map((c, i) => ({
+          id: `${c.formatted_address}-${i}`,
+          label: c.formatted_address,
+          detail: `${formatCurrency(c.listing_price as number)} · ${(c.square_footage as number).toLocaleString("en-US")} sq ft`,
+          value: (c.listing_price as number) / (c.square_footage as number),
+        }))
+    : comps
+        .filter((c) => c.included && c.sqft > 0)
+        .map((c) => ({
+          id: c.id,
+          label: `Sample comparable · ${c.addressLabel}`,
+          detail: `${formatCurrency(c.salePrice)} · ${c.sqft.toLocaleString("en-US")} sq ft`,
+          value: c.salePrice / c.sqft,
+        }));
+  const askingPerSqft = assumptions.livingAreaSqft > 0 ? evidence.askingPrice / assumptions.livingAreaSqft : null;
   const compCount = evidence.compRange?.count ?? 0;
 
   return (
@@ -260,6 +328,8 @@ export default function PropertyValuation({ onNavigate }: PanelProps) {
         </Disclosure>
       </section>
 
+      <ComparableSpread dots={spreadDots} askingPerSqft={askingPerSqft} medianPerSqft={compMedianPerSqft} isSample={!isSynced} />
+
       <section className="grid lg:grid-cols-2 gap-12 lg:gap-16">
         <PricePerSqft evidence={evidence} sqft={assumptions.livingAreaSqft} compMedianPerSqft={compMedianPerSqft} />
         <Reliability evidence={evidence} compCount={compCount} />
@@ -291,8 +361,7 @@ export default function PropertyValuation({ onNavigate }: PanelProps) {
         </section>
       )}
 
-      <section>
-        <Eyebrow className="mb-4">Historical price movement</Eyebrow>
+      <section aria-label="Historical price movement">
         <PriceHistory propertyId={propertyId ?? undefined} isSynced={isSynced} />
       </section>
 
