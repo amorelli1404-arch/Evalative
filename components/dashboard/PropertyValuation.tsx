@@ -24,6 +24,7 @@ import { COLORS, FONT_FAMILY } from "./theme";
 import { Disclosure, Eyebrow, Figure, Meter, SourceNote, TextAction, formatCurrency } from "./ui";
 import { useValuationEvidence, type ValuationEvidence } from "./useValuationEvidence";
 import ValuationSpectrum from "./ValuationSpectrum";
+import AdjustedComparisons from "./AdjustedComparisons";
 import type { PanelProps } from "./PremiumDashboard";
 
 const DAY_MS = 86_400_000;
@@ -267,6 +268,10 @@ export default function PropertyValuation({ onNavigate }: PanelProps) {
       {isSynced && property && marketData ? (
         <>
           <Characteristics property={property} />
+          <section aria-label="Adjusted comparison">
+            <Eyebrow className="mb-4">Adjusted comparison · appraiser-style grid</Eyebrow>
+            <AdjustedComparisons propertyId={propertyId ?? undefined} isSynced={isSynced} />
+          </section>
           <section>
             <div className="flex flex-wrap items-baseline justify-between gap-3 mb-4">
               <Eyebrow className="mb-0">Comparable listings · {marketData.comparables.length}</Eyebrow>
