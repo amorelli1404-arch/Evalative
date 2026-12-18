@@ -22,6 +22,7 @@ import {
   type InvestmentScenarioOutput,
   type ScenarioCase,
 } from "../../lib/premiumTypes";
+import HoldingProjection from "./HoldingProjection";
 import MarketRealityCheck from "./MarketRealityCheck";
 import { AssumptionFields, useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
@@ -116,6 +117,8 @@ export default function InvestmentScenarioSimulator() {
           flow only, not eventual sale proceeds; renovation budget is modeled as cash paid at purchase, not financed.
         </p>
       </div>
+
+      <HoldingProjection />
     </div>
   );
 }

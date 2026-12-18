@@ -28,6 +28,8 @@ export function useElementWidth<T extends HTMLElement>(): [RefObject<T>, number]
 }
 
 const TOOLTIP_HALF_WIDTH = 84;
+/** Tooltips listing several series size to their rows; this is the room reserved for them at the chart edges. */
+const WIDE_TOOLTIP_HALF_WIDTH = 108;
 const TOOLTIP_GAP = 12;
 /** Below this much room above the point, the tooltip opens underneath it instead. */
 const TOOLTIP_FLIP_BELOW = 24;
@@ -38,11 +40,14 @@ interface ChartTooltipProps {
   y: number;
   chartWidth: number;
   title: string;
+  /** Sizes to its content instead of wrapping -- for one row per series. */
+  isWide?: boolean;
   children: ReactNode;
 }
 
-export function ChartTooltip({ x, y, chartWidth, title, children }: ChartTooltipProps) {
-  const left = Math.min(Math.max(x, TOOLTIP_HALF_WIDTH), Math.max(TOOLTIP_HALF_WIDTH, chartWidth - TOOLTIP_HALF_WIDTH));
+export function ChartTooltip({ x, y, chartWidth, title, isWide = false, children }: ChartTooltipProps) {
+  const halfWidth = isWide ? WIDE_TOOLTIP_HALF_WIDTH : TOOLTIP_HALF_WIDTH;
+  const left = Math.min(Math.max(x, halfWidth), Math.max(halfWidth, chartWidth - halfWidth));
   const opensBelow = y < TOOLTIP_FLIP_BELOW;
   return (
     <div
@@ -52,7 +57,8 @@ export function ChartTooltip({ x, y, chartWidth, title, children }: ChartTooltip
         top: opensBelow ? y + TOOLTIP_GAP : y - TOOLTIP_GAP,
         transform: `translate(-50%, ${opensBelow ? "0" : "-100%"})`,
         minWidth: 120,
-        maxWidth: TOOLTIP_HALF_WIDTH * 2,
+        width: isWide ? "max-content" : undefined,
+        maxWidth: isWide ? undefined : TOOLTIP_HALF_WIDTH * 2,
         backgroundColor: COLORS.raised,
         border: `1px solid ${COLORS.lineStrong}`,
         boxShadow: "0 8px 24px rgba(0,0,0,0.35)",

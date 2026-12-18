@@ -620,6 +620,11 @@ function applyScenarioCase(inputs: InvestmentScenarioInputs, scenarioCase: Scena
   };
 }
 
+/** The inputs a given case is calculated from: the user's own for "base", stress-shifted otherwise. */
+export function scenarioCaseInputs(inputs: InvestmentScenarioInputs, scenarioCase: ScenarioCase): InvestmentScenarioInputs {
+  return applyScenarioCase(inputs, scenarioCase);
+}
+
 export function calculateScenarioCases(
   inputs: InvestmentScenarioInputs
 ): Record<ScenarioCase, InvestmentScenarioOutput> {
