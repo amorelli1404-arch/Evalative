@@ -22,6 +22,7 @@ import {
   type InvestmentScenarioOutput,
   type ScenarioCase,
 } from "../../lib/premiumTypes";
+import MarketRealityCheck from "./MarketRealityCheck";
 import { AssumptionFields, useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { Eyebrow, Panel, SectionTitle, StatRow, formatCurrency, formatSignedCurrency } from "./ui";
@@ -97,6 +98,8 @@ export default function InvestmentScenarioSimulator() {
         <Eyebrow className="mb-3">Your inputs</Eyebrow>
         <AssumptionFields keys={[...SIMULATOR_KEYS]} className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4" />
       </div>
+
+      <MarketRealityCheck />
 
       <div>
         <Eyebrow className="mb-3">Projected outcomes at the end of your holding period</Eyebrow>
