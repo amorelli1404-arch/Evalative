@@ -11,6 +11,7 @@ import type { CompProperty, FinancingInputs } from "./premiumTypes";
 import {
   ASSESSMENT_MAX_POINTS,
   buildValuationSpectrum,
+  calculateAcquisitionCosts,
   calculateCompImpliedRange,
   calculateInvestmentAssessment,
   calculateYieldMetrics,
@@ -166,5 +167,43 @@ describe("calculateInvestmentAssessment", () => {
 
   it("factor maxima add up to 100", () => {
     expect(ASSESSMENT_MAX_POINTS.valuation + ASSESSMENT_MAX_POINTS.cashFlow + ASSESSMENT_MAX_POINTS.yield).toBe(100);
+  });
+});
+
+describe("operating analysis", () => {
+  it("includes vacancy and management in NOI and reports cap rate on price", () => {
+    const m = calculateYieldMetrics({ ...CASH_PURCHASE, vacancyPercent: 5, managementPercent: 10 });
+    // collected 34,200; management 3,420; opex 10,400 -> NOI 20,380
+    expect(m.vacancyLossAnnual).toBeCloseTo(1800, 6);
+    expect(m.managementAnnual).toBeCloseTo(3420, 6);
+    expect(m.effectiveGrossIncome).toBeCloseTo(34200, 6);
+    expect(m.noiAnnual).toBeCloseTo(20380, 6);
+    expect(m.capRatePercent).toBeCloseTo(5.095, 6);
+    expect(m.grossYieldPercent).toBeCloseTo(9, 6);
+  });
+
+  it("measures net yield against the total cost of acquisition when given", () => {
+    const m = calculateYieldMetrics(CASH_PURCHASE, 512000);
+    expect(m.capRatePercent).toBeCloseTo(6.4, 6);
+    expect(m.netYieldPercent).toBeCloseTo(5, 6);
+  });
+
+  it("finds the occupancy at which rent covers costs and the mortgage", () => {
+    // fixed costs 10,400/yr, no debt, 10% management: o = 10,400 / (36,000 * 0.9)
+    const m = calculateYieldMetrics({ ...CASH_PURCHASE, managementPercent: 10 });
+    expect(m.breakEvenOccupancyPercent).toBeCloseTo((10400 / 32400) * 100, 6);
+  });
+
+  it("has no break-even occupancy without rent", () => {
+    expect(calculateYieldMetrics({ ...CASH_PURCHASE, monthlyRentalEstimate: 0 }).breakEvenOccupancyPercent).toBeNull();
+  });
+
+  it("totals the capital required to buy", () => {
+    const c = calculateAcquisitionCosts({ purchasePrice: 400000, downPaymentPercent: 25, closingCostPercent: 3, renovationBudget: 20000 });
+    expect(c.downPayment).toBe(100000);
+    expect(c.closingCosts).toBe(12000);
+    expect(c.loanAmount).toBe(300000);
+    expect(c.totalCapitalRequired).toBe(132000);
+    expect(c.totalAcquisitionCost).toBe(432000);
   });
 });

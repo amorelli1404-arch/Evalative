@@ -66,7 +66,7 @@ export default function ComparableSalesMap({
           <Popup>
             <strong>{c.formatted_address}</strong>
             <br />
-            {c.listing_price !== null ? formatCurrency(c.listing_price) : "Price unavailable"} &middot; sale comp
+            {c.listing_price !== null ? formatCurrency(c.listing_price) : "Price unavailable"} &middot; listed price
           </Popup>
         </CircleMarker>
       ))}

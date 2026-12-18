@@ -11,6 +11,7 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  calculateFinancing,
   calculateInvestmentScenario,
   calculateInvestmentVerdict,
   calculateRemainingLoanBalance,
@@ -202,5 +203,51 @@ describe("calculateInvestmentVerdict", () => {
     const result = calculateInvestmentVerdict(0, 300000, HIGH_CONFIDENCE);
     expect(result.verdict).toBe("fair_value");
     expect(result.confidenceGated).toBe(true);
+  });
+});
+
+describe("vacancy, management and closing costs", () => {
+  const BASE: InvestmentScenarioInputs = {
+    purchasePrice: 300000,
+    renovationBudget: 0,
+    interestRatePercent: 0,
+    loanTermYears: 30,
+    downPaymentPercent: 100,
+    monthlyRent: 2000,
+    annualHoa: 0,
+    annualInsurance: 0,
+    annualMaintenancePercent: 0,
+    annualPropertyTaxPercent: 0,
+    sellingCostPercent: 0,
+    holdingYears: 10,
+    annualAppreciationPercent: 0,
+  };
+
+  it("leaves every result unchanged when the new inputs are omitted", () => {
+    const withZeros = calculateInvestmentScenario({ ...BASE, vacancyPercent: 0, managementPercent: 0, closingCostPercent: 0 });
+    expect(withZeros).toEqual(calculateInvestmentScenario(BASE));
+  });
+
+  it("deducts vacancy from rent, then management from the rent actually collected", () => {
+    // 2,000 rent, 5% vacancy -> 1,900 collected; 10% management on 1,900 = 190
+    const result = calculateInvestmentScenario({ ...BASE, vacancyPercent: 5, managementPercent: 10 });
+    expect(result.monthlyCashFlow).toBeCloseTo(1710, 6);
+  });
+
+  it("adds closing costs to the cash invested", () => {
+    const result = calculateInvestmentScenario({ ...BASE, closingCostPercent: 3 });
+    expect(result.totalCashInvested).toBeCloseTo(309000, 6);
+  });
+
+  it("keeps ownership costs free of vacancy and management (used by rent-vs-buy)", () => {
+    const f = calculateFinancing({
+      purchasePrice: 300000, interestRatePercent: 0, loanTermYears: 30, downPaymentPercent: 100,
+      annualHoa: 1200, annualInsurance: 0, annualMaintenancePercent: 0, annualPropertyTaxPercent: 0,
+      monthlyRentalEstimate: 2000, vacancyPercent: 10, managementPercent: 10,
+    });
+    expect(f.totalMonthlyCost).toBeCloseTo(100, 6);
+    expect(f.monthlyVacancyLoss).toBeCloseTo(200, 6);
+    expect(f.monthlyManagement).toBeCloseTo(180, 6);
+    expect(f.monthlyRentalYield).toBeCloseTo(2000 - 200 - 180 - 100, 6);
   });
 });

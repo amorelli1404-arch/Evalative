@@ -98,8 +98,8 @@ export default function FinancialOverview({ metrics, onNavigate }: { metrics: Wo
           }
           how={
             evidence.usingRealAvm
-              ? "RentCast's automated valuation model for this address, based on recent nearby sales and property records. It is an estimate, not an appraisal."
-              : "The average price per square foot of the comparable sales you've included, multiplied by this home's living area."
+              ? "RentCast's automated valuation model for this address, based on nearby market activity and property records. It is an estimate, not an appraisal."
+              : "The average price per square foot of the comparables you've included, multiplied by this home's living area."
           }
           onOpen={() => onNavigate("valuation")}
           openLabel="See the valuation evidence"
@@ -109,7 +109,7 @@ export default function FinancialOverview({ metrics, onNavigate }: { metrics: Wo
           figure={`${yields.grossYieldPercent.toFixed(1)}%`}
           context={
             <>
-              Gross, before costs. After tax, insurance, HOA and upkeep it&apos;s{" "}
+              Gross, before costs. Net of running costs{assumptions.vacancyPercent > 0 || assumptions.managementPercent > 0 ? ", vacancy and management" : ""} it&apos;s{" "}
               <span style={{ fontFamily: FONT_FAMILY.mono }}>{yields.netYieldPercent.toFixed(1)}%</span>.
               {realRent !== null && (
                 <span style={{ color: COLORS.inkMuted }}>
@@ -118,7 +118,7 @@ export default function FinancialOverview({ metrics, onNavigate }: { metrics: Wo
               )}
             </>
           }
-          how="Gross yield = 12 months of rent ÷ purchase price. Net yield subtracts property tax, insurance, HOA and maintenance from the rent first. Neither includes vacancy or management fees, or the mortgage."
+          how={`Gross yield = 12 months of rent ÷ purchase price. Net yield = net operating income (rent less ${assumptions.vacancyPercent}% vacancy, ${assumptions.managementPercent}% management, property tax, insurance, HOA and maintenance) ÷ total acquisition cost (price, closing costs and renovation). Neither includes the mortgage.`}
           onOpen={() => onNavigate("financial")}
           openLabel="Adjust rent & costs"
         />
@@ -128,11 +128,11 @@ export default function FinancialOverview({ metrics, onNavigate }: { metrics: Wo
           figureColor={cashFlow >= 0 ? COLORS.moss : COLORS.clay}
           context={
             <>
-              {formatCurrency(assumptions.monthlyRent)} rent against {formatCurrency(financing.totalMonthlyCost)} of mortgage,
-              tax, insurance, HOA and upkeep — {cashFlow >= 0 ? "the rent carries the property." : "you'd be topping it up each month."}
+              {formatCurrency(assumptions.monthlyRent)} rent against {formatCurrency(assumptions.monthlyRent - cashFlow)} of mortgage,
+              running costs{assumptions.vacancyPercent > 0 || assumptions.managementPercent > 0 ? ", vacancy and management" : ""} — {cashFlow >= 0 ? "the rent carries the property." : "you'd be topping it up each month."}
             </>
           }
-          how={`Rent minus the monthly mortgage payment (${formatCurrency(financing.monthlyMortgagePayment)}), property tax (${formatCurrency(financing.monthlyPropertyTax)}), insurance (${formatCurrency(financing.monthlyInsurance)}), HOA (${formatCurrency(financing.monthlyHoa)}) and maintenance (${formatCurrency(financing.monthlyMaintenance)}). Vacancy and management are not deducted.`}
+          how={`Rent minus the monthly mortgage payment (${formatCurrency(financing.monthlyMortgagePayment)}), property tax (${formatCurrency(financing.monthlyPropertyTax)}), insurance (${formatCurrency(financing.monthlyInsurance)}), HOA (${formatCurrency(financing.monthlyHoa)}) maintenance (${formatCurrency(financing.monthlyMaintenance)}), vacancy (${formatCurrency(financing.monthlyVacancyLoss)}) and management (${formatCurrency(financing.monthlyManagement)}).`}
           onOpen={() => onNavigate("financial")}
           openLabel="Open the investment model"
         />
@@ -146,7 +146,7 @@ export default function FinancialOverview({ metrics, onNavigate }: { metrics: Wo
               assuming {assumptions.annualAppreciationPercent}% a year appreciation and a sale at the end.
             </>
           }
-          how="Sale proceeds after selling costs and paying off the remaining loan, plus all rental cash flow over the hold, minus the cash you put in (down payment + renovation). Divided by that cash invested. Rent and costs are held flat; see Renovation & Scenarios for optimistic and pessimistic cases."
+          how="Sale proceeds after selling costs and paying off the remaining loan, plus all rental cash flow over the hold, minus the cash you put in (deposit, closing costs and renovation). Divided by that cash invested. Rent and costs are held flat; see Scenarios for optimistic and pessimistic cases. A projection, not a guaranteed outcome."
           onOpen={() => onNavigate("simulator")}
           openLabel="Compare scenarios"
         />

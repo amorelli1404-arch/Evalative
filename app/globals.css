@@ -298,6 +298,20 @@ a:focus-visible {
   animation: ws-enter 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* Opacity-only entrance for elements positioned with their own transform
+   (e.g. centred spectrum labels) -- ws-enter's transform would override it. */
+@keyframes ws-fade {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+.ws-fade {
+  animation: ws-fade 420ms ease-out both;
+}
+
 /* Interactive rows / tiles inside the workspace. */
 .ws-row {
   transition: background-color 150ms ease;

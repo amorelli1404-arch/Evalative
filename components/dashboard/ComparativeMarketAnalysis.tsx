@@ -5,7 +5,7 @@ import { recalculateEstimateFromComps } from "../../lib/premiumTypes";
 import { AssumptionFields, useAssumptions } from "./AssumptionsContext";
 import { Eyebrow, Panel, SectionTitle, formatCurrency } from "./ui";
 
-const HEADERS = ["Location", "Sale Price", "Sq Ft", "$/Sq Ft", "Days on Market", "Distance"];
+const HEADERS = ["Location", "Price", "Sq Ft", "$/Sq Ft", "Days on Market", "Distance"];
 
 export default function ComparativeMarketAnalysis() {
   const { assumptions, comps, toggleComp } = useAssumptions();
@@ -17,7 +17,7 @@ export default function ComparativeMarketAnalysis() {
     <div className="flex flex-col gap-10">
       <div>
         <div className="flex items-center justify-between mb-4">
-          <SectionTitle className="">Comparable sales</SectionTitle>
+          <SectionTitle className="">Comparables</SectionTitle>
           <span className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
             {includedCount} of {comps.length} included
           </span>
@@ -61,7 +61,7 @@ export default function ComparativeMarketAnalysis() {
             </span>
             {estimatedValue !== null && (
               <p className="text-xs mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                Average price per sq ft of the included sales × your {assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft.
+                Average price per sq ft of the included comparables × your {assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft.
               </p>
             )}
           </Panel>

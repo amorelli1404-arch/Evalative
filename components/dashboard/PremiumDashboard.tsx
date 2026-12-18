@@ -3,9 +3,9 @@
 /**
  * components/dashboard/PremiumDashboard.tsx
  *
- * The property workspace shell. Six sections -- Overview, Valuation,
- * Investment, Market Research, Renovation & Scenarios, Reports -- each with
- * a small set of views. Every view key (TabKey) from the previous tabbed
+ * The property workspace shell. Nine sections -- Overview, Valuation,
+ * Market Research, Investment Analysis, Rental Analysis, Renovation,
+ * Scenarios, Comparisons, Reports -- each with a small set of views. Every view key (TabKey) from the previous tabbed
  * dashboard still exists and still works with onNavigate, so no panel had
  * to change how it links elsewhere; they are simply grouped by the
  * question they answer. Max-only engines stay gated exactly as before.
@@ -25,7 +25,9 @@ import MarketIntelligence from "./MarketIntelligence";
 import MicroMarketSensitivity from "./MicroMarketSensitivity";
 import NeighborhoodAnalytics from "./NeighborhoodAnalytics";
 import PortfolioManager from "./PortfolioManager";
+import PropertyComparison from "./PropertyComparison";
 import PropertyValuation from "./PropertyValuation";
+import RentalAnalysis from "./RentalAnalysis";
 import RenovationROI from "./RenovationROI";
 import ReportExport from "./ReportExport";
 import RunEvaluation from "./RunEvaluation";
@@ -50,6 +52,8 @@ export type TabKey =
   | "neighborhood"
   | "export"
   | "renovation"
+  | "rental"
+  | "compare"
   | "dynamic_renovation"
   | "capital_decision"
   | "micro_market";
@@ -86,14 +90,6 @@ const SECTIONS: Section[] = [
     ],
   },
   {
-    key: "investment",
-    label: "Investment",
-    views: [
-      { key: "financial", label: "Live model", Component: InvestmentModel },
-      { key: "metrics", label: "Real-data metrics", Component: InvestmentMetrics },
-    ],
-  },
-  {
     key: "market",
     label: "Market Research",
     views: [
@@ -114,15 +110,38 @@ const SECTIONS: Section[] = [
     ],
   },
   {
-    key: "scenarios",
-    label: "Renovation & Scenarios",
+    key: "investment",
+    label: "Investment Analysis",
     views: [
-      { key: "evaluate", label: "Run evaluation", Component: RunEvaluation },
-      { key: "simulator", label: "Return cases", Component: InvestmentScenarioSimulator },
-      { key: "scenario", label: "What-if", Component: ScenarioBuilder },
+      { key: "financial", label: "Live model", Component: InvestmentModel },
+      { key: "metrics", label: "Real-data metrics", Component: InvestmentMetrics },
+    ],
+  },
+  { key: "rental", label: "Rental Analysis", views: [{ key: "rental", label: "Rental analysis", Component: RentalAnalysis }] },
+  {
+    key: "renovation",
+    label: "Renovation",
+    views: [
       { key: "renovation", label: "Renovation ROI", Component: RenovationROI },
       { key: "dynamic_renovation", label: "Cost-adjusted renovation", Component: DynamicRenovationEngine, maxOnly: true },
+    ],
+  },
+  {
+    key: "scenarios",
+    label: "Scenarios",
+    views: [
+      { key: "simulator", label: "Return cases", Component: InvestmentScenarioSimulator },
+      { key: "scenario", label: "What-if", Component: ScenarioBuilder },
+      { key: "evaluate", label: "Real-data evaluation", Component: RunEvaluation },
       { key: "capital_decision", label: "Capital decisions", Component: CapitalDecisionEngine, maxOnly: true },
+    ],
+  },
+  {
+    key: "compare",
+    label: "Comparisons",
+    views: [
+      { key: "compare", label: "Compare properties", Component: PropertyComparison },
+      { key: "portfolio", label: "Portfolio", Component: PortfolioManager },
     ],
   },
   {
@@ -131,7 +150,6 @@ const SECTIONS: Section[] = [
     views: [
       { key: "export", label: "Report & export", Component: ReportExport },
       { key: "alerts", label: "History & alerts", Component: AlertsManager },
-      { key: "portfolio", label: "Portfolio", Component: PortfolioManager },
     ],
   },
 ];

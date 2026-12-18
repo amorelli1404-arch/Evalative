@@ -20,34 +20,96 @@ import { calculateFinancing, calculateInvestmentVerdict, type CompProperty, type
 // ---------------------------------------------------------------------------
 
 export interface YieldMetrics {
+  /** Rent at full occupancy for a year. */
   annualRent: number;
-  /** Tax, insurance, HOA and maintenance -- not vacancy or management fees. */
+  vacancyLossAnnual: number;
+  /** Rent actually collected after vacancy. */
+  effectiveGrossIncome: number;
+  managementAnnual: number;
+  /** Tax, insurance, HOA and maintenance -- the fixed costs of owning, before the mortgage. */
   annualOperatingCosts: number;
+  /** Effective income - management - operating costs. Before mortgage payments. */
   noiAnnual: number;
   annualDebtService: number;
+  /** Full-occupancy rent / purchase price. Always before costs. */
   grossYieldPercent: number;
+  /** NOI / purchase price. */
+  capRatePercent: number;
+  /** NOI / total acquisition cost (price + closing + renovation) when given, else / price. */
   netYieldPercent: number;
   /** NOI / annual debt service; null when there is no mortgage. */
   dscr: number | null;
+  /**
+   * Occupancy at which collected rent (net of management) covers operating
+   * costs and the mortgage. Over 100% means it never breaks even. Null with no rent.
+   */
+  breakEvenOccupancyPercent: number | null;
 }
 
-export function calculateYieldMetrics(inputs: FinancingInputs): YieldMetrics {
+export function calculateYieldMetrics(inputs: FinancingInputs, totalAcquisitionCost?: number): YieldMetrics {
   const financing = calculateFinancing(inputs);
   const annualRent = inputs.monthlyRentalEstimate * 12;
+  const vacancyLossAnnual = financing.monthlyVacancyLoss * 12;
+  const effectiveGrossIncome = annualRent - vacancyLossAnnual;
+  const managementAnnual = financing.monthlyManagement * 12;
   const annualOperatingCosts =
     (financing.monthlyHoa + financing.monthlyInsurance + financing.monthlyMaintenance + financing.monthlyPropertyTax) * 12;
-  const noiAnnual = annualRent - annualOperatingCosts;
+  const noiAnnual = effectiveGrossIncome - managementAnnual - annualOperatingCosts;
   const annualDebtService = financing.monthlyMortgagePayment * 12;
   const hasPrice = inputs.purchasePrice > 0;
+  const yieldBase = totalAcquisitionCost !== undefined && totalAcquisitionCost > 0 ? totalAcquisitionCost : inputs.purchasePrice;
+  const managementShare = (inputs.managementPercent ?? 0) / 100;
+  const rentAfterManagement = annualRent * (1 - managementShare);
 
   return {
     annualRent,
+    vacancyLossAnnual,
+    effectiveGrossIncome,
+    managementAnnual,
     annualOperatingCosts,
     noiAnnual,
     annualDebtService,
     grossYieldPercent: hasPrice ? (annualRent / inputs.purchasePrice) * 100 : 0,
-    netYieldPercent: hasPrice ? (noiAnnual / inputs.purchasePrice) * 100 : 0,
+    capRatePercent: hasPrice ? (noiAnnual / inputs.purchasePrice) * 100 : 0,
+    netYieldPercent: yieldBase > 0 ? (noiAnnual / yieldBase) * 100 : 0,
     dscr: annualDebtService > 0 ? noiAnnual / annualDebtService : null,
+    breakEvenOccupancyPercent:
+      rentAfterManagement > 0 ? ((annualOperatingCosts + annualDebtService) / rentAfterManagement) * 100 : null,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Acquisition costs
+// ---------------------------------------------------------------------------
+
+export interface AcquisitionInput {
+  purchasePrice: number;
+  downPaymentPercent: number;
+  closingCostPercent: number;
+  renovationBudget: number;
+}
+
+export interface AcquisitionCosts {
+  downPayment: number;
+  loanAmount: number;
+  closingCosts: number;
+  renovationBudget: number;
+  /** Cash needed on day one: deposit + closing costs + renovation. */
+  totalCapitalRequired: number;
+  /** Everything the property costs to acquire and prepare: price + closing + renovation. */
+  totalAcquisitionCost: number;
+}
+
+export function calculateAcquisitionCosts(input: AcquisitionInput): AcquisitionCosts {
+  const downPayment = input.purchasePrice * (input.downPaymentPercent / 100);
+  const closingCosts = input.purchasePrice * (input.closingCostPercent / 100);
+  return {
+    downPayment,
+    loanAmount: input.purchasePrice - downPayment,
+    closingCosts,
+    renovationBudget: input.renovationBudget,
+    totalCapitalRequired: downPayment + closingCosts + input.renovationBudget,
+    totalAcquisitionCost: input.purchasePrice + closingCosts + input.renovationBudget,
   };
 }
 

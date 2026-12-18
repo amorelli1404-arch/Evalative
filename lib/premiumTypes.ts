@@ -35,6 +35,10 @@ export interface FinancingInputs {
   annualMaintenancePercent: number;
   annualPropertyTaxPercent: number;
   monthlyRentalEstimate: number;
+  /** Share of rent lost to empty months (%). Omitted = 0, the original behaviour. */
+  vacancyPercent?: number;
+  /** Management fee as a share of rent actually collected (%). Omitted = 0. */
+  managementPercent?: number;
 }
 
 export interface FinancingOutput {
@@ -44,7 +48,11 @@ export interface FinancingOutput {
   monthlyInsurance: number;
   monthlyMaintenance: number;
   monthlyPropertyTax: number;
+  /** Costs of owning (mortgage, HOA, insurance, upkeep, tax) -- no vacancy or management, so owner-occupier comparisons stay valid. */
   totalMonthlyCost: number;
+  monthlyVacancyLoss: number;
+  monthlyManagement: number;
+  /** Rent - vacancy - management - ownership costs: the landlord's monthly cash flow. */
   monthlyRentalYield: number;
   breakEven: boolean;
 }
@@ -67,7 +75,9 @@ export function calculateFinancing(inputs: FinancingInputs): FinancingOutput {
   const monthlyMaintenance = (inputs.purchasePrice * (inputs.annualMaintenancePercent / 100)) / 12;
   const monthlyPropertyTax = (inputs.purchasePrice * (inputs.annualPropertyTaxPercent / 100)) / 12;
   const totalMonthlyCost = monthlyMortgagePayment + monthlyHoa + monthlyInsurance + monthlyMaintenance + monthlyPropertyTax;
-  const monthlyRentalYield = inputs.monthlyRentalEstimate - totalMonthlyCost;
+  const monthlyVacancyLoss = inputs.monthlyRentalEstimate * ((inputs.vacancyPercent ?? 0) / 100);
+  const monthlyManagement = (inputs.monthlyRentalEstimate - monthlyVacancyLoss) * ((inputs.managementPercent ?? 0) / 100);
+  const monthlyRentalYield = inputs.monthlyRentalEstimate - monthlyVacancyLoss - monthlyManagement - totalMonthlyCost;
 
   return {
     loanAmount,
@@ -77,6 +87,8 @@ export function calculateFinancing(inputs: FinancingInputs): FinancingOutput {
     monthlyMaintenance,
     monthlyPropertyTax,
     totalMonthlyCost,
+    monthlyVacancyLoss,
+    monthlyManagement,
     monthlyRentalYield,
     breakEven: monthlyRentalYield >= 0,
   };
@@ -396,6 +408,12 @@ export interface PropertyAssumptions {
   // scenario, which runs against the real backend engine). Defaults to 0
   // so every other existing tab's math is completely unaffected.
   renovationBudget: number;
+  // Landlord costs added with the Investment Analysis section. Default 0 so
+  // every figure computed before they existed is unchanged until the user
+  // sets them.
+  vacancyPercent: number;
+  managementPercent: number;
+  closingCostPercent: number;
 }
 
 export const DEFAULT_ASSUMPTIONS: PropertyAssumptions = {
@@ -413,6 +431,9 @@ export const DEFAULT_ASSUMPTIONS: PropertyAssumptions = {
   holdingYears: 7,
   sellingCostPercent: 7,
   renovationBudget: 0,
+  vacancyPercent: 0,
+  managementPercent: 0,
+  closingCostPercent: 0,
 };
 
 export function toFinancingInputs(a: PropertyAssumptions): FinancingInputs {
@@ -426,6 +447,8 @@ export function toFinancingInputs(a: PropertyAssumptions): FinancingInputs {
     annualMaintenancePercent: a.annualMaintenancePercent,
     annualPropertyTaxPercent: a.annualPropertyTaxPercent,
     monthlyRentalEstimate: a.monthlyRent,
+    vacancyPercent: a.vacancyPercent,
+    managementPercent: a.managementPercent,
   };
 }
 
@@ -466,6 +489,10 @@ export interface InvestmentScenarioInputs {
   sellingCostPercent: number;
   holdingYears: number;
   annualAppreciationPercent: number;
+  vacancyPercent?: number;
+  managementPercent?: number;
+  /** Purchase taxes, legal and lender fees as % of price, paid in cash. Omitted = 0. */
+  closingCostPercent?: number;
 }
 
 export interface InvestmentScenarioOutput {
@@ -501,6 +528,9 @@ export function toInvestmentScenarioInputs(a: PropertyAssumptions): InvestmentSc
     sellingCostPercent: a.sellingCostPercent,
     holdingYears: a.holdingYears,
     annualAppreciationPercent: a.annualAppreciationPercent,
+    vacancyPercent: a.vacancyPercent,
+    managementPercent: a.managementPercent,
+    closingCostPercent: a.closingCostPercent,
   };
 }
 
@@ -538,13 +568,16 @@ export function calculateInvestmentScenario(inputs: InvestmentScenarioInputs): I
     annualMaintenancePercent: inputs.annualMaintenancePercent,
     annualPropertyTaxPercent: inputs.annualPropertyTaxPercent,
     monthlyRentalEstimate: inputs.monthlyRent,
+    vacancyPercent: inputs.vacancyPercent,
+    managementPercent: inputs.managementPercent,
   });
 
   const downPayment = inputs.purchasePrice * (inputs.downPaymentPercent / 100);
   const loanAmount = inputs.purchasePrice - downPayment;
   // Renovation is modeled as additional cash paid at purchase, not financed
   // into the mortgage -- see PropertyAssumptions.renovationBudget's own doc.
-  const totalCashInvested = downPayment + inputs.renovationBudget;
+  const closingCosts = inputs.purchasePrice * ((inputs.closingCostPercent ?? 0) / 100);
+  const totalCashInvested = downPayment + closingCosts + inputs.renovationBudget;
 
   const monthlyCashFlow = financing.monthlyRentalYield;
   const annualCashFlow = monthlyCashFlow * 12;

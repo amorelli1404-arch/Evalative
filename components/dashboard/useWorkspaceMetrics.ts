@@ -12,8 +12,10 @@
 
 import { calculateInvestmentScenario, toInvestmentScenarioInputs, type InvestmentScenarioOutput, type FinancingOutput } from "../../lib/premiumTypes";
 import {
+  calculateAcquisitionCosts,
   calculateInvestmentAssessment,
   calculateYieldMetrics,
+  type AcquisitionCosts,
   type InvestmentAssessment,
   type YieldMetrics,
 } from "../../lib/workspaceAnalytics";
@@ -22,6 +24,7 @@ import { useValuationEvidence, type ValuationEvidence } from "./useValuationEvid
 
 export interface WorkspaceMetrics {
   financing: FinancingOutput;
+  acquisition: AcquisitionCosts;
   yields: YieldMetrics;
   baseCase: InvestmentScenarioOutput;
   assessment: InvestmentAssessment;
@@ -32,7 +35,13 @@ export function useWorkspaceMetrics(): WorkspaceMetrics {
   const { assumptions, financing, financingInputs } = useAssumptions();
   const evidence = useValuationEvidence();
 
-  const yields = calculateYieldMetrics(financingInputs);
+  const acquisition = calculateAcquisitionCosts({
+    purchasePrice: assumptions.homeValue,
+    downPaymentPercent: assumptions.downPaymentPercent,
+    closingCostPercent: assumptions.closingCostPercent,
+    renovationBudget: assumptions.renovationBudget,
+  });
+  const yields = calculateYieldMetrics(financingInputs, acquisition.totalAcquisitionCost);
   const baseCase = calculateInvestmentScenario(toInvestmentScenarioInputs(assumptions));
   const assessment = calculateInvestmentAssessment({
     askingPrice: assumptions.homeValue,
@@ -45,5 +54,5 @@ export function useWorkspaceMetrics(): WorkspaceMetrics {
     dscr: yields.dscr,
   });
 
-  return { financing, yields, baseCase, assessment, evidence };
+  return { financing, acquisition, yields, baseCase, assessment, evidence };
 }

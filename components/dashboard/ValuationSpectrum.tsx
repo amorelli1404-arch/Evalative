@@ -87,7 +87,7 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
         {/* Estimate label + marker (above the axis). */}
         {s.estimatePct !== null && estimatedValue !== null && (
           <>
-            <div className="absolute ws-enter" style={{ top: 0, ...anchorStyle(s.estimatePct), whiteSpace: "nowrap" }}>
+            <div className="absolute ws-fade" style={{ top: 0, ...anchorStyle(s.estimatePct), whiteSpace: "nowrap" }}>
               <span className="block text-[10px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.gold, letterSpacing: "0.14em" }}>
                 {usingRealAvm ? "Estimated value" : "Comps estimate"}
               </span>
@@ -164,7 +164,7 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
           className="absolute"
           style={{ left: `${s.askingPct}%`, top: TRACK_Y - 5, width: 10, height: 10, transform: "translateX(-50%)", borderRadius: "50%", backgroundColor: COLORS.canvas, border: `2px solid ${COLORS.ink}` }}
         />
-        <div className="absolute ws-enter" style={{ top: TRACK_Y + 62, ...anchorStyle(s.askingPct), whiteSpace: "nowrap" }}>
+        <div className="absolute ws-fade" style={{ top: TRACK_Y + 62, ...anchorStyle(s.askingPct), whiteSpace: "nowrap" }}>
           <span className="text-[10px] uppercase mr-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.14em" }}>
             Asking
           </span>
@@ -185,7 +185,7 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
         />
         <LegendItem
           swatch={{ width: 14, height: 4, backgroundColor: COLORS.forest }}
-          label={hasComps ? `Comparables imply (${compRange.count} sales)` : "Comparables imply"}
+          label={hasComps ? `Comparables imply (${compRange.count} comparables)` : "Comparables imply"}
           value={hasComps ? `${formatCompactCurrency(compRange.low)} – ${formatCompactCurrency(compRange.high)}` : "No comparables included"}
         />
         <LegendItem

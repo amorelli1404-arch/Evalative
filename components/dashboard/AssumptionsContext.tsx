@@ -59,13 +59,17 @@ export const ASSUMPTION_FIELDS: Record<AssumptionKey, { label: string; step: num
   holdingYears: { label: "Holding period (years)", step: 1, min: 1 },
   sellingCostPercent: { label: "Selling costs (%)", step: 0.5, min: 0 },
   renovationBudget: { label: "Renovation budget ($)", step: 500, min: 0 },
+  vacancyPercent: { label: "Vacancy (% of rent)", step: 0.5, min: 0 },
+  managementPercent: { label: "Management (% of rent collected)", step: 0.5, min: 0 },
+  closingCostPercent: { label: "Closing costs (% of price)", step: 0.25, min: 0 },
 };
 
 export const ASSUMPTION_GROUPS: { title: string; keys: AssumptionKey[] }[] = [
-  { title: "The property", keys: ["homeValue", "livingAreaSqft", "monthlyRent", "renovationBudget"] },
+  { title: "The property", keys: ["homeValue", "livingAreaSqft", "monthlyRent", "renovationBudget", "closingCostPercent"] },
+  { title: "Financing", keys: ["interestRatePercent", "loanTermYears", "downPaymentPercent"] },
   {
-    title: "Financing & running costs",
-    keys: ["interestRatePercent", "loanTermYears", "downPaymentPercent", "annualHoa", "annualInsurance", "annualMaintenancePercent", "annualPropertyTaxPercent"],
+    title: "Running costs",
+    keys: ["annualHoa", "annualInsurance", "annualMaintenancePercent", "annualPropertyTaxPercent", "vacancyPercent", "managementPercent"],
   },
   { title: "Your plans", keys: ["annualAppreciationPercent", "holdingYears", "sellingCostPercent"] },
 ];
@@ -124,6 +128,8 @@ export interface ConnectedPropertyValue {
   syncFailed: boolean;
   connectError: string | null;
   connect: (input: CreatePropertyInput) => Promise<void>;
+  /** Make an already-saved property the one the workspace analyses. */
+  open: (propertyId: string) => void;
   disconnect: () => void;
 }
 
@@ -214,6 +220,19 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
     }
   };
 
+  const open = (id: string) => {
+    if (id === propertyId) return;
+    seededForPropertyIdRef.current = null;
+    setConnectError(null);
+    setComps(SAMPLE_COMPS);
+    setPropertyId(id);
+    try {
+      window.localStorage.setItem(PROPERTY_ID_STORAGE_KEY, id);
+    } catch {
+      // Storage blocked -- the switch still works for this session.
+    }
+  };
+
   const disconnect = () => {
     setPropertyId(null);
     setConnectError(null);
@@ -246,10 +265,11 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
         syncFailed: property?.data_sync_status === "failed",
         connectError,
         connect,
+        open,
         disconnect,
       },
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- connect/disconnect close over stable setters only
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- connect/open/disconnect close over stable setters and propertyId (listed)
   }, [assumptions, comps, propertyId, property, marketData, isConnecting, connectError]);
 
   return <AssumptionsContext.Provider value={value}>{children}</AssumptionsContext.Provider>;

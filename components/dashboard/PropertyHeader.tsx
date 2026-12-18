@@ -77,7 +77,7 @@ function Visual({ status }: { status: AnalysisStatus }) {
           className="absolute left-3 bottom-3 z-[400] text-[10px] uppercase px-2 py-1"
           style={{ backgroundColor: "rgba(20,22,26,0.85)", color: COLORS.ink, fontFamily: FONT_FAMILY.body, letterSpacing: "0.14em" }}
         >
-          Location · {md.comparables.length} comparable sales
+          Location · {md.comparables.length} comparables
         </span>
       </div>
     );
@@ -154,10 +154,15 @@ export default function PropertyHeader({ onNavigate }: { onNavigate: (tab: TabKe
           <div className="mt-8 pt-6" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
             <Eyebrow>Asking / purchase price</Eyebrow>
             <Figure size="xl">{formatCurrency(assumptions.homeValue)}</Figure>
+            {assumptions.livingAreaSqft > 0 && (
+              <p className="mt-1 text-sm" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
+                {formatCurrency(Math.round(assumptions.homeValue / assumptions.livingAreaSqft))} per sq ft
+              </p>
+            )}
             <div className="mt-3">
               <SourceNote>
                 {seededFromAvm
-                  ? "Seeded from the automated valuation — enter the real asking price under Investment to compare the two."
+                  ? "Seeded from the automated valuation — enter the real asking price under Investment Analysis to compare the two."
                   : "Your input. Every figure in the workspace is measured against this price."}
               </SourceNote>
             </div>
@@ -197,7 +202,7 @@ export default function PropertyHeader({ onNavigate }: { onNavigate: (tab: TabKe
 
       {evidence.status === "syncing" && (
         <p role="status" className="mt-6 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Syncing the automated valuation, square footage, comparable sales and today&apos;s mortgage rate — this can take
+          Syncing the automated valuation, square footage, comparable listings and today&apos;s mortgage rate — this can take
           a minute. Figures update automatically when it lands.
         </p>
       )}

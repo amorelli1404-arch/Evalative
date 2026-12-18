@@ -54,8 +54,8 @@ export function useValuationEvidence(): ValuationEvidence {
     : compEstimate === null
       ? "No comparables included -- include at least one, or connect a real property."
       : propertyId
-        ? `Implied by ${includedCount} real comparable sale${includedCount === 1 ? "" : "s"} -- no automated valuation for this address yet.`
-        : `Implied by ${includedCount} sample comparable sale${includedCount === 1 ? "" : "s"} -- connect a real property for a real valuation.`;
+        ? `Implied by ${includedCount} real comparable listing${includedCount === 1 ? "" : "s"} -- no automated valuation for this address yet.`
+        : `Implied by ${includedCount} sample comparable${includedCount === 1 ? "" : "s"} -- connect a real property for a real valuation.`;
 
   return {
     askingPrice: assumptions.homeValue,

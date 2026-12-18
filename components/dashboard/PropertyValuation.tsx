@@ -92,7 +92,7 @@ function Reliability({ evidence, compCount }: { evidence: ValuationEvidence; com
   const confidencePct = evidence.confidence !== null ? Math.round(evidence.confidence * 100) : null;
   const rows: { label: string; value: string; note?: string }[] = [
     { label: "Valuation source", value: evidence.usingRealAvm ? "RentCast AVM" : evidence.isSampleData ? "Sample comparables" : "Real comparables" },
-    { label: "Comparable sales used", value: compCount > 0 ? String(compCount) : "None" },
+    { label: "Comparables used", value: compCount > 0 ? String(compCount) : "None" },
     {
       label: "Data age",
       value: age === null ? "—" : `${age} day${age === 1 ? "" : "s"}`,
@@ -156,9 +156,9 @@ function Characteristics({ property }: { property: Property }) {
 
 function ComparablesTable({ comparables }: { comparables: ComparableSale[] }) {
   if (comparables.length === 0) {
-    return <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>No comparable sales found yet for this property.</p>;
+    return <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>No comparable listings found yet for this property.</p>;
   }
-  const headers = ["Address", "Price", "$/sq ft", "Distance", "Date", "Similarity"];
+  const headers = ["Address", "Listed price", "$/sq ft", "Distance", "Listed", "Similarity"];
   return (
     <div className="overflow-x-auto" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
       <table className="w-full text-sm" style={{ fontFamily: FONT_FAMILY.body }}>
@@ -190,8 +190,8 @@ function ComparablesTable({ comparables }: { comparables: ComparableSale[] }) {
       </table>
       <div className="mt-3">
         <SourceNote>
-          Straight from RentCast&apos;s valuation response for this address, ordered by RentCast&apos;s own similarity score — nothing
-          here is estimated locally.
+          Straight from RentCast&apos;s valuation response for this address, ordered by RentCast&apos;s own similarity score. Prices are
+          listing prices, not confirmed sale prices — nothing here is estimated locally.
         </SourceNote>
       </div>
     </div>
@@ -269,7 +269,7 @@ export default function PropertyValuation({ onNavigate }: PanelProps) {
           <Characteristics property={property} />
           <section>
             <div className="flex flex-wrap items-baseline justify-between gap-3 mb-4">
-              <Eyebrow className="mb-0">Comparable sales · {marketData.comparables.length}</Eyebrow>
+              <Eyebrow className="mb-0">Comparable listings · {marketData.comparables.length}</Eyebrow>
               <TextAction onClick={() => onNavigate("cma")} className="no-print">Choose which comps count</TextAction>
             </div>
             <ComparablesTable comparables={marketData.comparables} />
@@ -277,10 +277,10 @@ export default function PropertyValuation({ onNavigate }: PanelProps) {
         </>
       ) : (
         <section>
-          <Eyebrow>Comparable sales</Eyebrow>
+          <Eyebrow>Comparables</Eyebrow>
           <p className="text-sm max-w-2xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
             The estimate above uses {compCount} sample comparable{compCount === 1 ? "" : "s"}. You can include or exclude
-            each one in the comparables estimator; connect a property to replace them with real RentCast sales.
+            each one in the comparables estimator; connect a property to replace them with real RentCast comparable listings.
           </p>
           <TextAction onClick={() => onNavigate("cma")} className="mt-3 no-print">Open the comparables estimator</TextAction>
         </section>

@@ -3,9 +3,10 @@
 /**
  * components/dashboard/MarketIntelligence.tsx
  *
- * Task 5: a dedicated market intelligence section -- comparable sales map,
- * rental comparables, local price trends, rental trends, days on market,
- * housing inventory, and local market statistics. Combines TWO real
+ * Market Research -> Local market: an evidence-conditional market reading
+ * (lib/marketInterpretation), supply and selling speed, the comparables
+ * map and the state price index. Rental comparables and the rent trend
+ * live in the Rental Analysis section (RentalTrendPanel is exported for it). Combines TWO real
  * endpoints deliberately, rather than duplicating either:
  *   - GET /properties/{id}/market-data (usePropertyMarketData): subject
  *     coordinates, sale comparables, market_velocity (days on market /
@@ -30,7 +31,8 @@ import { COLORS, FONT_FAMILY } from "./theme";
 import type { ComparableSale, PriceTrend, RentalTrend } from "../../lib/api/client";
 import { useMarketIntelligence, usePropertyMarketData } from "../../lib/api/hooks";
 import { useAssumptions } from "./AssumptionsContext";
-import { Eyebrow, Panel, SectionTitle, StatRow, formatCurrency } from "./ui";
+import { MARKET_RULES, interpretMarket, type FindingTone, type MarketFinding } from "../../lib/marketInterpretation";
+import { Disclosure, Eyebrow, Panel, SectionTitle, SourceNote, TextAction, formatCurrency } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
 // Leaflet reads `window` at module load -- must never run during SSR.
@@ -55,10 +57,11 @@ function median(values: number[]): number | null {
   return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
 }
 
-function average(values: number[]): number | null {
-  if (values.length === 0) return null;
-  return values.reduce((sum, v) => sum + v, 0) / values.length;
-}
+const MAP_LEGEND = [
+  { label: "This property", color: COLORS.gold },
+  { label: "Comparable listing", color: COLORS.moss },
+  { label: "Rental listing", color: COLORS.ochre },
+];
 
 function TrendLineChart({
   points, color, formatValue,
@@ -129,7 +132,7 @@ export function PriceTrendPanel({ trend }: { trend: PriceTrend }) {
   );
 }
 
-function RentalTrendPanel({ trend }: { trend: RentalTrend }) {
+export function RentalTrendPanel({ trend }: { trend: RentalTrend }) {
   return (
     <Panel>
       <SectionTitle className="mb-1">Rental trend</SectionTitle>
@@ -154,7 +157,7 @@ function RentalTrendPanel({ trend }: { trend: RentalTrend }) {
   );
 }
 
-function LocalMarketStatsPanel({
+function LocalMarketStats({
   comparables, medianDaysOnMarket, compCount, inventoryLevel,
 }: {
   comparables: ComparableSale[];
@@ -166,170 +169,182 @@ function LocalMarketStatsPanel({
   const pricesPerSqft = comparables
     .filter((c) => c.listing_price !== null && c.square_footage !== null && c.square_footage > 0)
     .map((c) => (c.listing_price as number) / (c.square_footage as number));
-
   const medianPrice = median(prices);
-  const averagePricePerSqft = average(pricesPerSqft);
-
+  const medianPerSqft = median(pricesPerSqft);
+  const items = [
+    { label: "Median comparable price", value: medianPrice !== null ? formatCurrency(medianPrice) : "—" },
+    { label: "Median price per sq ft", value: medianPerSqft !== null ? `$${medianPerSqft.toFixed(0)}` : "—" },
+    { label: "Median days on market", value: medianDaysOnMarket !== null ? `${medianDaysOnMarket} days` : "—" },
+    { label: "Inventory (estimated)", value: inventoryLevel !== null ? inventoryLevel[0].toUpperCase() + inventoryLevel.slice(1) : "—" },
+  ];
   return (
-    <Panel>
-      <SectionTitle className="mb-1">Local market statistics</SectionTitle>
-      <p className="text-[11px] mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        Derived from your {compCount} real comparable sale{compCount === 1 ? "" : "s"} -- not a separate data feed.
+    <div>
+      <dl className="grid grid-cols-2 lg:grid-cols-4" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+        {items.map((item) => (
+          <div key={item.label} className="py-4 pr-4" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
+            <dt className="text-[10.5px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.1em" }}>{item.label}</dt>
+            <dd className="mt-1 text-2xl" style={{ fontFamily: FONT_FAMILY.display, color: COLORS.ink }}>{item.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="mt-3 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        From the {compCount} comparable listing{compCount === 1 ? "" : "s"} RentCast returned for this address — listing prices, not
+        confirmed sale prices. Absorption rate and transaction counts are not available from the connected sources.
       </p>
-      <StatRow label="Median comp sale price" value={medianPrice !== null ? formatCurrency(medianPrice) : "Not available"} />
-      <StatRow
-        label="Average price per sq ft"
-        value={averagePricePerSqft !== null ? `$${averagePricePerSqft.toFixed(0)}` : "Not available"}
-      />
-      <StatRow label="Median days on market" value={medianDaysOnMarket !== null ? `${medianDaysOnMarket} days` : "Not available"} />
-      <StatRow
-        label="Estimated inventory"
-        value={inventoryLevel !== null ? inventoryLevel[0].toUpperCase() + inventoryLevel.slice(1) : "Not available"}
-      />
-    </Panel>
+    </div>
   );
 }
 
-function ConnectFirstPanel({ onNavigate }: { onNavigate: PanelProps["onNavigate"] }) {
-  return (
-    <Panel>
-      <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-        Connect and sync a real property first -- market intelligence is built entirely from your actual property&apos;s
-        real comparables and market data, not sample numbers.
+const TONE_COLOR: Record<FindingTone, string> = {
+  positive: COLORS.moss,
+  neutral: COLORS.slate,
+  caution: COLORS.ochre,
+  risk: COLORS.clay,
+};
+
+function MarketReading({ findings }: { findings: MarketFinding[] }) {
+  if (findings.length === 0) {
+    return (
+      <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        Not enough market evidence for a reading yet.
       </p>
-      <button
-        onClick={() => onNavigate("overview")}
-        className="mt-3 text-xs underline"
-        style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}
-      >
-        Go to the Overview tab to connect a property
-      </button>
-    </Panel>
+    );
+  }
+  return (
+    <ol className="grid md:grid-cols-3 gap-x-10">
+      {findings.map((f) => (
+        <li key={f.key} className="py-5" style={{ borderTop: `2px solid ${TONE_COLOR[f.tone]}` }}>
+          <h3 className="text-xl leading-snug" style={{ fontFamily: FONT_FAMILY.display, color: COLORS.ink }}>{f.title}</h3>
+          <p className="mt-2 text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{f.meaning}</p>
+          <p className="mt-3 text-[11px]" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkFaint }}>{f.evidence}</p>
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function ConnectFirst({ onNavigate }: { onNavigate: PanelProps["onNavigate"] }) {
+  return (
+    <div className="max-w-xl">
+      <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
+        Market research is built only from a real property&apos;s synced data — comparable listings, days on market, inventory
+        and the state price index. Nothing is shown for the sample property rather than made-up statistics.
+      </p>
+      <TextAction onClick={() => onNavigate("overview")} className="mt-3">Connect a property on the Overview</TextAction>
+    </div>
   );
 }
 
 export default function MarketIntelligence({ onNavigate }: PanelProps) {
-  const { connectedProperty } = useAssumptions();
+  const { assumptions, connectedProperty } = useAssumptions();
   const isSynced = connectedProperty.property?.data_sync_status === "synced";
   const propertyId = connectedProperty.propertyId ?? undefined;
 
   const { marketData, error: marketDataError, isLoading: marketDataLoading } = usePropertyMarketData(propertyId, isSynced);
   const { marketIntelligence, error: intelError, isLoading: intelLoading } = useMarketIntelligence(propertyId, isSynced);
 
-  const hasSubjectCoords = marketData?.subject_latitude !== null && marketData?.subject_longitude !== null;
+  const findings = useMemo(() => {
+    if (!marketData || !marketIntelligence) return [];
+    const perSqft = marketData.comparables
+      .filter((c) => c.listing_price !== null && c.square_footage !== null && c.square_footage > 0)
+      .map((c) => (c.listing_price as number) / (c.square_footage as number));
+    return interpretMarket({
+      medianDaysOnMarket: marketData.market_velocity.median_days_on_market,
+      inventoryLevel: marketData.market_velocity.estimated_inventory_level,
+      priceIndex: marketIntelligence.price_trend.has_sufficient_history
+        ? marketIntelligence.price_trend.points.map((p) => ({ date: p.quarter_end, value: p.index_value }))
+        : [],
+      askingPrice: assumptions.homeValue,
+      compMedianPricePerSqft: median(perSqft),
+      subjectSqft: assumptions.livingAreaSqft,
+    });
+  }, [marketData, marketIntelligence, assumptions.homeValue, assumptions.livingAreaSqft]);
 
-  const legend = useMemo(
-    () => [
-      { label: "Your property", color: COLORS.gold },
-      { label: "Sale comp", color: COLORS.moss },
-      { label: "Rental comp", color: COLORS.ochre },
-    ],
-    [],
-  );
+  const hasSubjectCoords = marketData?.subject_latitude != null && marketData?.subject_longitude != null;
+
+  const body = (() => {
+    if (!connectedProperty.propertyId || !isSynced) return <ConnectFirst onNavigate={onNavigate} />;
+    if (marketDataLoading || intelLoading) {
+      return <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Loading market data…</p>;
+    }
+    if (marketDataError || intelError || !marketData || !marketIntelligence) {
+      return <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>Could not load market data right now. Try again shortly.</p>;
+    }
+    return (
+      <>
+        <section aria-label="Market reading">
+          <Eyebrow className="mb-4">What the evidence suggests</Eyebrow>
+          <MarketReading findings={findings} />
+          <Disclosure summary="How these readings are made">
+            Supply: low inventory with a median under {MARKET_RULES.fastSaleDays} days on market reads as tight; high inventory with
+            over {MARKET_RULES.slowSaleDays} days reads as favouring buyers; anything else is reported as mixed. Prices: the state
+            price index&apos;s change over the last four quarters — over +{MARKET_RULES.risingIndexPercent}% rising, under{" "}
+            {MARKET_RULES.fallingIndexPercent}% falling. Pricing: your asking price against the comparables&apos; median price per
+            sq ft × this home&apos;s size, called out beyond ±{MARKET_RULES.pricingBandPercent}%.
+          </Disclosure>
+        </section>
+
+        <section aria-label="Local market statistics">
+          <Eyebrow className="mb-4">Supply & selling speed</Eyebrow>
+          <LocalMarketStats
+            comparables={marketData.comparables}
+            medianDaysOnMarket={marketData.market_velocity.median_days_on_market}
+            compCount={marketData.market_velocity.comp_count}
+            inventoryLevel={marketData.market_velocity.estimated_inventory_level}
+          />
+        </section>
+
+        <section aria-label="Map">
+          <div className="flex flex-wrap items-baseline justify-between gap-3 mb-3">
+            <Eyebrow className="mb-0">Comparables around this address</Eyebrow>
+            <div className="flex gap-4">
+              {MAP_LEGEND.map((item) => (
+                <span key={item.label} className="flex items-center gap-1.5 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+                  <span className="inline-block w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
+                  {item.label}
+                </span>
+              ))}
+            </div>
+          </div>
+          {hasSubjectCoords ? (
+            <ComparableSalesMap
+              subjectLatitude={marketData.subject_latitude as number}
+              subjectLongitude={marketData.subject_longitude as number}
+              saleComparables={marketData.comparables}
+              rentalComparables={marketIntelligence.rental_comparables}
+            />
+          ) : (
+            <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              Coordinates aren&apos;t available for this property yet — the next sync adds them.
+            </p>
+          )}
+          <div className="mt-3 flex flex-wrap gap-x-6">
+            <TextAction onClick={() => onNavigate("valuation")}>Comparable listings in detail</TextAction>
+            <TextAction onClick={() => onNavigate("rental")}>Rental comparables & rent trend</TextAction>
+          </div>
+        </section>
+
+        <section aria-label="Price history">
+          <PriceTrendPanel trend={marketIntelligence.price_trend} />
+        </section>
+
+        <SourceNote>
+          Comparable listings, days on market and inventory: RentCast. Price index: FHFA House Price Index (state level). Map tiles
+          © OpenStreetMap contributors.
+        </SourceNote>
+      </>
+    );
+  })();
 
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <SectionTitle className="mb-1">Market intelligence</SectionTitle>
-        <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Comparable sales and rentals, local price and rent trends, and market velocity -- built from your
-          connected property&apos;s real synced data. Any metric without reliable data is shown as unavailable,
-          never estimated silently.
-        </p>
-      </div>
-
-      {!connectedProperty.propertyId || !isSynced ? (
-        <ConnectFirstPanel onNavigate={onNavigate} />
-      ) : marketDataLoading || intelLoading ? (
-        <Panel>
-          <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-            Loading real market intelligence…
-          </p>
-        </Panel>
-      ) : marketDataError || intelError || !marketData || !marketIntelligence ? (
-        <Panel>
-          <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-            Could not load market intelligence right now. Try again shortly.
-          </p>
-        </Panel>
-      ) : (
-        <>
-          <div>
-            <div className="flex items-center justify-between mb-3">
-              <SectionTitle className="mb-0">Comparable sales & rentals map</SectionTitle>
-              <div className="flex gap-3">
-                {legend.map((item) => (
-                  <span key={item.label} className="flex items-center gap-1.5 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                    <span className="inline-block w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
-                    {item.label}
-                  </span>
-                ))}
-              </div>
-            </div>
-            {hasSubjectCoords ? (
-              <ComparableSalesMap
-                subjectLatitude={marketData.subject_latitude as number}
-                subjectLongitude={marketData.subject_longitude as number}
-                saleComparables={marketData.comparables}
-                rentalComparables={marketIntelligence.rental_comparables}
-              />
-            ) : (
-              <Panel>
-                <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-                  Location coordinates are not available for this property yet -- the next sync cycle will add them.
-                </p>
-              </Panel>
-            )}
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-5">
-            <LocalMarketStatsPanel
-              comparables={marketData.comparables}
-              medianDaysOnMarket={marketData.market_velocity.median_days_on_market}
-              compCount={marketData.market_velocity.comp_count}
-              inventoryLevel={marketData.market_velocity.estimated_inventory_level}
-            />
-
-            <Panel>
-              <SectionTitle className="mb-1">Rental comparables</SectionTitle>
-              <p className="text-[11px] mb-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                Comparable rental listings used to derive your rent estimate.
-              </p>
-              {marketIntelligence.rental_comparables.length === 0 ? (
-                <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-                  No rental comparables available yet.
-                </p>
-              ) : (
-                <div className="flex flex-col gap-2 max-h-64 overflow-y-auto">
-                  {marketIntelligence.rental_comparables.map((comp, i) => (
-                    <div
-                      key={`${comp.formatted_address}-${i}`}
-                      className="flex justify-between gap-3 text-sm pb-2"
-                      style={{ borderBottom: `1px solid ${COLORS.hairline}`, fontFamily: FONT_FAMILY.body }}
-                    >
-                      <span style={{ color: COLORS.ink }}>{comp.formatted_address}</span>
-                      <span style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted, whiteSpace: "nowrap" }}>
-                        {comp.listing_rent !== null ? `${formatCurrency(comp.listing_rent)}/mo` : "—"}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </Panel>
-          </div>
-
-          <div className="grid md:grid-cols-2 gap-5">
-            <PriceTrendPanel trend={marketIntelligence.price_trend} />
-            <RentalTrendPanel trend={marketIntelligence.rental_trend} />
-          </div>
-
-          <p className="text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-            <Eyebrow className="mb-1 inline">Data sources</Eyebrow> Comparable sales and rentals, days on market and
-            inventory level come from RentCast. The price trend comes from FHFA&apos;s House Price Index. Map tiles
-            are &copy; OpenStreetMap contributors.
-          </p>
-        </>
-      )}
+    <div className="flex flex-col gap-14">
+      <header className="max-w-3xl">
+        <Eyebrow>Market research</Eyebrow>
+        <h2 style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "clamp(1.9rem, 1.4rem + 1.4vw, 2.6rem)", lineHeight: 1.08, color: COLORS.ink }}>
+          What is the market around this address doing?
+        </h2>
+      </header>
+      {body}
     </div>
   );
 }
