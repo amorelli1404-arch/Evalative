@@ -15,6 +15,7 @@ import { useState } from "react";
 import { ASSUMPTION_FIELDS, ASSUMPTION_GROUPS, AssumptionFields, useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
 import InvestmentBreakdown from "./InvestmentBreakdown";
+import MonthlyRentSplit from "./MonthlyRentSplit";
 import { Eyebrow, Figure, INPUT_STYLE, TextAction, formatCurrency, formatSignedCurrency } from "./ui";
 import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
 import type { PanelProps } from "./PremiumDashboard";
@@ -153,6 +154,8 @@ export default function InvestmentModel({ onNavigate }: PanelProps) {
               running costs, vacancy and management · {formatSignedCurrency(baseCase.annualCashFlow)} a year
             </p>
           </div>
+
+          <MonthlyRentSplit metrics={metrics} />
 
           <div className="grid grid-cols-2 sm:grid-cols-3">
             <Output label="Gross yield" value={`${yields.grossYieldPercent.toFixed(1)}%`} note="Full-occupancy rent ÷ price. Before any costs." />
