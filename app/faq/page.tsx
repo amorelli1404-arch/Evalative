@@ -14,22 +14,22 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "How is this different from an official appraisal?",
     answer:
-      "It isn't one, and we don't pretend it is. This is an automated estimate built from public records and market data, not a licensed appraiser's on-site inspection. It's meant to help you decide whether a decision is worth pursuing — not to satisfy a lender's or court's appraisal requirement.",
+      "It isn't one, and we don't pretend it is. This is an automated estimate, calculated by formulas from public market data, not a licensed appraiser's on-site inspection. During the prototype, figures shown are sample data. It's meant to help you decide whether a decision is worth pursuing — not to satisfy a lender's or court's appraisal requirement.",
   },
   {
     question: "How often does my property refresh?",
     answer:
-      "Pro and Max evaluations refresh monthly, pulling updated comparable sales, tax records, and current mortgage rates so your verdict reflects the market as it moves, not the day you signed up.",
+      "The plan is a monthly refresh for Pro and Max, with updated prices, rents and mortgage rates, so a verdict follows the market. That needs live data, which is being connected now. Today the demo runs on sample data.",
   },
   {
     question: "Can I track multiple homes?",
     answer:
-      "Pro covers one property. Max covers up to five, with a portfolio-level view so you can compare decisions across all of them side by side.",
+      "That is the plan: Pro for one property, Max for several with a side-by-side view. It is not built yet.",
   },
   {
     question: "Where does your data come from?",
     answer:
-      "Direct MLS feeds, tax assessor and deed records, local permit data, and current mortgage rate feeds. We combine primary public records rather than relying on a single scraped listing price.",
+      "The planned sources are public US datasets: FRED for mortgage rates, Zillow Research and the Redfin Data Center for prices and rents, BLS for construction costs and the U.S. Census Bureau for housing data. They are being connected now. Your address is used to locate the home, never to set a price. Until then, every figure on the site is sample data.",
   },
   {
     question: "Do you sell my address or contact info to agents or lenders?",
@@ -39,17 +39,17 @@ const FAQ_ITEMS: FaqItem[] = [
   {
     question: "What's included in Free vs. Pro vs. Max?",
     answer:
-      "Free gives you three full evaluations with no credit card required. Pro adds unlimited evaluations on one property, monthly refreshes, and your full Decision Journal history. Max covers up to five properties, adds Nearby Match and a quarterly deep-dive report, plus early access to new features.",
+      "Free: three evaluations, no credit card. Pro ($9.99/month, planned): financial and ROI modeling, comparative market analysis, a what-if scenario builder, report export and neighborhood analytics. Max ($19.99/month, planned): everything in Pro plus dynamic renovation ROI with material and labor costs, a capital decision engine with confidence scoring, and micro-market sensitivity and rate tracking. Paid plans are not on sale yet.",
   },
   {
     question: "Can I cancel anytime?",
     answer:
-      "Yes — cancellation is one click from your account settings, with no phone call or retention flow required. You'll keep access through the end of your current billing period.",
+      "Paid plans are not on sale yet, so there is nothing to cancel today. Cancellation terms will be published here before anyone is charged.",
   },
   {
     question: "Is there a refund if I don't like it?",
     answer:
-      "Pro subscriptions are covered by a 14-day full refund policy, so you can test it against your actual property risk-free.",
+      "Refund terms will be published before paid plans go on sale. Nothing is charged today.",
   },
 ];
 

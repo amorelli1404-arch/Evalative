@@ -1,14 +1,18 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import { useEffect, useRef, useState } from "react";
+import { MARKETING_COLORS as M, MARKETING_FONT } from "./tokens";
+
+// Marketing palette (ink, white, gold) mapped onto the names this file already uses.
+const COLORS = { ink: M.ink, inkMuted: M.inkMuted, hairline: M.hairlineOnLight, moss: M.goldText, mossSoft: M.goldSoft, gold: M.gold };
+const FONT_FAMILY = { display: MARKETING_FONT.display, body: MARKETING_FONT.sans, mono: MARKETING_FONT.mono };
 
 type TabId = "verdict" | "journal" | "deep_dive";
 
 const TABS: { id: TabId; label: string }[] = [
-  { id: "verdict", label: "The Verdict Card" },
-  { id: "journal", label: "Decision Journal" },
-  { id: "deep_dive", label: "Quarterly Deep-Dive PDF" },
+  { id: "verdict", label: "Verdict card" },
+  { id: "journal", label: "Decision journal (planned)" },
+  { id: "deep_dive", label: "Full report (planned)" },
 ];
 
 const JOURNAL_ENTRIES = [
@@ -21,7 +25,7 @@ const JOURNAL_ENTRIES = [
 const HOTSPOTS = [
   { id: 1, top: "18%", left: "12%", title: "Confidence Score", body: "84% confidence — derived from comparable-sale density, data recency, and cross-scenario model agreement for this address." },
   { id: 2, top: "42%", left: "68%", title: "Projected Value Added", body: "The modeled dollar value this decision adds, net of estimated project or transaction costs, compared to doing nothing." },
-  { id: 3, top: "72%", left: "20%", title: "Comparable Sales", body: "The three most recent, closest comparable sales used to ground this quarter's number — with distance and sale date shown." },
+  { id: 3, top: "72%", left: "20%", title: "Comparable Sales", body: "The closest recent comparable sales behind the number, with distance and sale date shown." },
 ];
 
 export default function SampleReportModal({
@@ -35,21 +39,36 @@ export default function SampleReportModal({
 }) {
   const [tab, setTab] = useState<TabId>(initialTab);
   const [activeHotspot, setActiveHotspot] = useState<number>(1);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
     setTab(initialTab);
+    const opener = document.activeElement as HTMLElement | null;
+    closeRef.current?.focus();
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") onCloseRef.current();
+      if (e.key === "Tab") {
+        // Keep keyboard focus inside the dialog.
+        const box = closeRef.current?.closest("[data-modal-box]");
+        const items = box ? Array.from(box.querySelectorAll<HTMLElement>("button, a[href], input, select, textarea, [tabindex]:not([tabindex='-1'])")) : [];
+        if (items.length === 0) return;
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      }
     };
     window.addEventListener("keydown", handleKey);
     document.body.style.overflow = "hidden";
     return () => {
       window.removeEventListener("keydown", handleKey);
       document.body.style.overflow = "";
+      opener?.focus?.();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, onClose]);
+  }, [open, initialTab]);
 
   if (!open) return null;
 
@@ -65,6 +84,7 @@ export default function SampleReportModal({
       onClick={onClose}
     >
       <div
+        data-modal-box
         className="w-full max-w-3xl max-h-[88vh] overflow-y-auto rounded-sm"
         style={{ backgroundColor: "#FFFFFF" }}
         onClick={(e) => e.stopPropagation()}
@@ -79,6 +99,7 @@ export default function SampleReportModal({
             </h2>
           </div>
           <button
+            ref={closeRef}
             onClick={onClose}
             aria-label="Close sample report"
             className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors duration-150 hover:bg-black/5"
@@ -116,7 +137,7 @@ export default function SampleReportModal({
               <div style={{ height: "3px", backgroundColor: COLORS.moss }} />
               <div className="px-5 pt-4 pb-5">
                 <h3 className="text-[20px] mb-3" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
-                  🟢 Worth it right now
+                  Worth it right now
                 </h3>
                 <div className="rounded-sm px-4 py-3 mb-4" style={{ backgroundColor: COLORS.mossSoft }}>
                   <span style={{ fontFamily: FONT_FAMILY.mono, fontSize: "15px", color: COLORS.ink }}>
@@ -133,7 +154,7 @@ export default function SampleReportModal({
                 <div className="flex items-center gap-4 pt-3" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
                   <span className="flex items-center gap-1 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
-                    Updated 3d ago
+                    Sample data
                   </span>
                   <span className="flex items-center gap-1 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4.5L6 21l1.5-7.5L2 9h7z" /></svg>
@@ -147,8 +168,8 @@ export default function SampleReportModal({
           {tab === "journal" && (
             <div className="max-w-lg mx-auto">
               <p className="text-sm mb-6" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                Every month, we re-run the numbers and log what changed — so you can see whether the
-                verdict still holds before you act on it.
+                Planned: Evalative re-runs the numbers each month and logs what changed, so you can see whether the
+                verdict still holds before you act on it. The timeline below is sample data.
               </p>
               <div className="flex flex-col">
                 {JOURNAL_ENTRIES.map((entry, i) => (
@@ -186,7 +207,7 @@ export default function SampleReportModal({
                 style={{ border: `1px solid ${COLORS.hairline}`, backgroundColor: "#FDFCF9" }}
               >
                 <span className="text-[9px] uppercase tracking-wide" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
-                  Q2 2026 Deep-Dive · 412 Maple St
+                  Sample full report · 412 Maple St
                 </span>
                 <div className="mt-3 h-3 rounded-sm" style={{ backgroundColor: COLORS.hairline, width: "70%" }} />
                 <div className="mt-2 h-2 rounded-sm" style={{ backgroundColor: COLORS.hairline, width: "45%" }} />
@@ -246,7 +267,7 @@ export default function SampleReportModal({
 
         <div className="px-6 pb-6 pt-2 text-center">
           <span className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-            Sample data shown for illustration — your report is built from your own property.
+            Sample data shown for illustration. Reports built from your own property are in development.
           </span>
         </div>
       </div>

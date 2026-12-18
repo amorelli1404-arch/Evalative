@@ -59,7 +59,7 @@ const PRINCIPLES: { title: string; body: string }[] = [
   {
     title: "Priced to be kept",
     body:
-      "That's the whole reason the Free tier exists with three real evaluations, not a watered-down demo. And it's why founding member pricing is locked in for as long as you stay subscribed — we'd rather build something people keep paying for because it's genuinely useful, month after month, than price it high and hope no one notices.",
+      "That's the whole reason the Free tier exists: three full evaluations, so you can judge the method before paying anything. And it's why founding member pricing is locked in for as long as you stay subscribed — we'd rather build something people keep paying for because it's genuinely useful, month after month, than price it high and hope no one notices.",
   },
   {
     title: "Built to stay with you",
@@ -77,15 +77,15 @@ const BILLING_FAQ: { question: string; answer: string }[] = [
   {
     question: "Can I cancel anytime?",
     answer:
-      "Yes — cancellation is one click from your account settings, with no phone call or retention flow required. You'll keep access through the end of your current billing period.",
+      "Paid plans are not on sale yet, so there is nothing to cancel today. Cancellation terms will be published here before anyone is charged.",
   },
   {
     question: "Is there a refund if I don't like it?",
-    answer: "Pro subscriptions are covered by a 14-day full refund policy, so you can test it against your actual property risk-free.",
+    answer: "Refund terms will be published before paid plans go on sale. Nothing is charged today.",
   },
   {
     question: "Can I track multiple homes?",
-    answer: "Pro covers one property. Max covers up to five, with a portfolio-level view so you can compare decisions across all of them side by side.",
+    answer: "That is the plan: Pro for one property, Max for several with a side-by-side view. It is not built yet.",
   },
 ];
 

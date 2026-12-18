@@ -1,77 +1,75 @@
 "use client";
 
 import Link from "next/link";
-import { MARKETING_COLORS, MARKETING_FONT } from "./tokens";
-import DisclaimerBanner from "../legal/DisclaimerBanner";
-import TrustBadges from "./TrustBadges";
+import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
+import Logo from "./Logo";
 
-const LINKS = [
-  { label: "About", href: "/about" },
-  { label: "Pricing", href: "/pricing" },
-  { label: "FAQ", href: "/faq" },
-  { label: "Terms", href: "/terms" },
-  { label: "Privacy", href: "/privacy" },
+const COLUMNS = [
+  {
+    title: "Product",
+    links: [
+      { label: "How it works", href: "/#how-it-works" },
+      { label: "Home tours", href: "/tours" },
+      { label: "Pricing", href: "/pricing" },
+      { label: "Roadmap", href: "/#roadmap" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { label: "About", href: "/about" },
+      { label: "FAQ", href: "/faq" },
+    ],
+  },
+  {
+    title: "Legal",
+    links: [
+      { label: "Terms", href: "/terms" },
+      { label: "Privacy", href: "/privacy" },
+    ],
+  },
 ];
-
-function LogoMark() {
-  return (
-    <div
-      className="w-8 h-8 flex items-center justify-center shrink-0"
-      style={{ backgroundColor: MARKETING_COLORS.navy, borderRadius: 6 }}
-    >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={MARKETING_COLORS.cardIvory} strokeWidth="2">
-        <path d="M3 11.5 12 4l9 7.5" />
-        <path d="M5 10v9h14v-9" />
-        <path d="M10 19v-5h4v5" />
-      </svg>
-    </div>
-  );
-}
 
 export default function Footer() {
   return (
-    <footer className="w-full" style={{ backgroundColor: MARKETING_COLORS.ivory }}>
-      <div className="max-w-6xl mx-auto px-6 md:px-10 py-14 flex flex-col sm:flex-row sm:items-start justify-between gap-8">
-        <div className="flex items-start gap-3 max-w-sm">
-          <LogoMark />
-          <div>
-            <span style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 700, fontSize: "16px", color: MARKETING_COLORS.ink }}>
-              Evalative
-            </span>
-            <p className="mt-1 text-sm leading-relaxed" style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.inkMuted }}>
-              Independent, data-driven evaluations of your property decisions.
-            </p>
-          </div>
+    <footer className="mk-focus-dark w-full" style={{ backgroundColor: C.navy }}>
+      <div className="mx-auto grid w-full max-w-7xl gap-12 px-5 pb-12 pt-16 sm:px-8 lg:grid-cols-[1.2fr_1fr] lg:px-12">
+        <div className="max-w-[420px]">
+          <Logo onDark />
+          <p className="mt-5" style={{ fontFamily: F.sans, fontSize: "15px", lineHeight: 1.65, color: C.onDarkMuted }}>
+            Independent, data-driven verdicts on renovating, selling, renting and buying a home in the United States.
+            Refinancing is coming next.
+          </p>
         </div>
-
-        <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-6 gap-y-2">
-          {LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="text-sm transition-colors duration-150"
-              style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.inkMuted }}
-            >
-              {link.label}
-            </Link>
+        <nav aria-label="Footer navigation" className="grid grid-cols-2 gap-8 sm:grid-cols-3">
+          {COLUMNS.map((col) => (
+            <div key={col.title}>
+              <p style={{ fontFamily: F.mono, fontSize: "11px", letterSpacing: "0.12em", textTransform: "uppercase", color: C.gold }}>{col.title}</p>
+              <ul className="mt-4 space-y-3">
+                {col.links.map((l) => (
+                  <li key={l.href}>
+                    <Link href={l.href} className="link-sweep text-[14px]" style={{ fontFamily: F.sans, color: C.onDark }}>
+                      {l.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
         </nav>
       </div>
 
-      <div style={{ borderTop: `1px solid ${MARKETING_COLORS.hairlineOnLight}` }}>
-        <div className="max-w-6xl mx-auto px-6 md:px-10 py-8">
-          <TrustBadges variant="light" />
-        </div>
-      </div>
-
-      <div style={{ borderTop: `1px solid ${MARKETING_COLORS.hairlineOnLight}` }}>
-        <div className="max-w-6xl mx-auto px-6 md:px-10 pt-6">
-          <DisclaimerBanner variant="full" />
-        </div>
-        <div className="max-w-6xl mx-auto px-6 md:px-10 py-6">
-          <span className="text-xs" style={{ fontFamily: MARKETING_FONT.mono, color: MARKETING_COLORS.inkMuted }}>
+      <div style={{ borderTop: `1px solid ${C.navyHairline}` }}>
+        <div className="mx-auto w-full max-w-7xl px-5 py-8 sm:px-8 lg:px-12">
+          <p className="max-w-[880px] text-[12px] leading-relaxed" style={{ fontFamily: F.sans, color: "#8C8C8C" }}>
+            Evalative provides estimates for information only. They are not appraisals, are not prepared by a licensed
+            appraiser and do not comply with USPAP. Evalative is not a registered investment adviser, appraiser or real
+            estate broker, and nothing on this site is financial, investment, legal or tax advice. Figures shown on this site
+            are sample data unless stated otherwise. Consult a licensed professional before making a property decision.
+          </p>
+          <p className="mt-6 text-[12px]" style={{ fontFamily: F.mono, color: "#8C8C8C" }}>
             © {new Date().getFullYear()} Evalative
-          </span>
+          </p>
         </div>
       </div>
     </footer>

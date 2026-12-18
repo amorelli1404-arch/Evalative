@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { MARKETING_COLORS, MARKETING_FONT } from "./tokens";
+import { StatusTag, spacedFigure } from "./ui";
 
 /**
  * components/marketing/VerdictCard.tsx
@@ -84,26 +85,13 @@ export default function VerdictCard({ data, compact = false }: { data: VerdictCa
   return (
     <div
       className="w-full"
-      style={{ backgroundColor: MARKETING_COLORS.cardIvory, borderRadius: 2, padding: compact ? "20px" : "28px", boxShadow: "0 2px 4px rgba(10,12,30,0.18), 0 30px 60px -24px rgba(10,12,30,0.55)" }}
+      style={{ backgroundColor: MARKETING_COLORS.cardIvory, borderRadius: 2, padding: compact ? "20px" : "28px", boxShadow: compact ? "0 1px 2px rgba(26,26,26,0.08), 0 14px 32px -20px rgba(26,26,26,0.35)" : "0 1px 2px rgba(26,26,26,0.12), 0 32px 64px -28px rgba(26,26,26,0.6)", border: `1px solid ${MARKETING_COLORS.hairlineOnLight}` }}
     >
       <div className="flex items-start justify-between gap-3 mb-1">
         <span style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 700, color: MARKETING_COLORS.ink, fontSize: compact ? "14px" : "16px" }}>
           {data.title}
         </span>
-        <span
-          className="shrink-0"
-          style={{
-            fontFamily: MARKETING_FONT.sans,
-            fontSize: "11px",
-            fontWeight: 600,
-            color: MARKETING_COLORS.indigo,
-            border: `1px solid ${MARKETING_COLORS.indigo}`,
-            borderRadius: 2,
-            padding: "2px 8px",
-          }}
-        >
-          Sample data
-        </span>
+        <StatusTag tone="sample" />
       </div>
       <p style={{ fontFamily: MARKETING_FONT.sans, fontSize: compact ? "12px" : "14px", color: MARKETING_COLORS.inkMuted }}>
         {data.subtitle}
@@ -115,9 +103,9 @@ export default function VerdictCard({ data, compact = false }: { data: VerdictCa
         className="inline-block mb-5"
         style={{
           fontFamily: MARKETING_FONT.sans,
-          fontWeight: 700,
-          color: MARKETING_COLORS.indigo,
-          border: `2px solid ${MARKETING_COLORS.indigo}`,
+          fontWeight: 600,
+          color: MARKETING_COLORS.ink,
+          border: `1.5px solid ${MARKETING_COLORS.ink}`,
           borderRadius: 2,
           padding: compact ? "6px 12px" : "10px 20px",
           fontSize: compact ? "14px" : "18px",
@@ -129,9 +117,9 @@ export default function VerdictCard({ data, compact = false }: { data: VerdictCa
       <div className="flex items-start justify-between gap-4 mb-2">
         <p
           className="key-underline"
-          style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 700, color: MARKETING_COLORS.ink, fontSize: compact ? "28px" : "40px", lineHeight: 1.05 }}
+          style={{ fontFamily: MARKETING_FONT.display, fontWeight: 600, color: MARKETING_COLORS.ink, fontSize: compact ? "30px" : "44px", lineHeight: 1.02, fontVariantNumeric: "lining-nums tabular-nums" }}
         >
-          {data.figureValue}
+          {spacedFigure(data.figureValue)}
         </p>
         {!compact && <ConfidenceRing value={data.confidence} />}
       </div>

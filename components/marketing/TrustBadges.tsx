@@ -17,7 +17,7 @@ function badgeIcon(path: JSX.Element) {
 
 const BADGES: Badge[] = [
   {
-    label: "Bank-Grade SSL Encryption",
+    label: "Encrypted HTTPS connection",
     icon: badgeIcon(<path d="M12 2 4 5v6c0 5 3.4 8.5 8 11 4.6-2.5 8-6 8-11V5z" />),
   },
   {
@@ -30,7 +30,7 @@ const BADGES: Badge[] = [
     ),
   },
   {
-    label: "Cancel anytime with 1 click",
+    label: "No card needed to try it",
     icon: badgeIcon(<><circle cx="12" cy="12" r="9" /><path d="m9 12 2 2 4-4" /></>),
   },
 ];

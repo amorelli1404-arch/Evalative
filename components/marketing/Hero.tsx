@@ -1,84 +1,137 @@
 "use client";
 
 import { useState } from "react";
-import { MARKETING_COLORS, MARKETING_FONT } from "./tokens";
-import PhotoCarousel, { type CarouselSlide } from "./PhotoCarousel";
+import Image from "next/image";
+import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
+import DepthStage from "./DepthStage";
 import Reveal from "./Reveal";
-import WordReveal from "./WordReveal";
 import VerdictCard, { type VerdictCardData } from "./VerdictCard";
+import { StatusTag } from "./ui";
 
-const SLIDES: CarouselSlide[] = [
-  // Photo credit: Michael Brown (@vettexan) on Unsplash
-  { url: "https://images.unsplash.com/photo-1757359056339-22968344cce6?auto=format&fit=crop&w=1800&q=80", alt: "A modern home at dusk" },
-  // Photo credit: John Fornander (@johnfo) on Unsplash
-  { url: "https://images.unsplash.com/photo-1613977257363-707ba9348227?auto=format&fit=crop&w=1800&q=80", alt: "A modern home with a swimming pool" },
-  // Photo credit: Bailey Anselme (@pbanselme) on Unsplash
-  { url: "https://images.unsplash.com/photo-1558036117-15d82a90b9b1?auto=format&fit=crop&w=1800&q=80", alt: "A family home at golden hour" },
-];
+// Photo: Michael Brown (@vettexan) on Unsplash (Unsplash License). Depth
+// map generated locally from the photo (public/hero/dusk-depth.jpg).
+const HERO_PHOTO = { small: "/hero/dusk-1280.jpg", large: "/hero/dusk-2400.jpg", depth: "/hero/dusk-depth.jpg", aspect: 2400 / 1354 };
 
-const SCENARIOS = [
-  { value: "renovation_evaluation", label: "Should I renovate?" },
-  { value: "sell_vs_rent", label: "Sell or rent it out?" },
-  { value: "rent_vs_buy", label: "Should I buy?" },
-];
+export const DECISIONS = [
+  { value: "renovation_evaluation", label: "Renovate now or wait" },
+  { value: "sell_vs_rent", label: "Sell or rent it out" },
+  { value: "rent_vs_buy", label: "Keep renting or buy" },
+  { value: "refinance", label: "Refinance (coming soon)", disabled: true },
+] as const;
 
 const HERO_CARD: VerdictCardData = {
-  title: "Property evaluation",
-  subtitle: "Denver, CO — sample address",
-  verdictLabel: "Buying Favored",
+  title: "Rent or buy",
+  subtitle: "Denver, CO · sample address",
+  verdictLabel: "Buying favored",
   figureValue: "+$18,900",
-  figureCaption: "projected equity over 3 years",
-  secondaryLine: "$212/mo cheaper than renting",
+  figureCaption: "projected equity after 3 years",
+  secondaryLine: "$212/mo less than renting",
   confidence: 88,
   bullets: [
-    "Local mortgage rates have eased 0.4 points this quarter.",
-    "Rent-to-price ratio in this ZIP currently favors buying.",
-    "Breakeven on closing costs lands at 3.2 years — within a typical stay.",
+    "Rent-to-price ratio in this ZIP favors buying.",
+    "Closing costs are recovered after 2.1 years.",
   ],
 };
 
 export default function Hero({ onGetStarted }: { onGetStarted: (address: string, scenario: string) => void }) {
   const [address, setAddress] = useState("");
-  const [scenario, setScenario] = useState(SCENARIOS[0].value);
+  const [scenario, setScenario] = useState<string>(DECISIONS[0].value);
 
   return (
-    <PhotoCarousel slides={SLIDES} minHeight="100vh" overlayStrength="medium" slideDurationMs={6500} priority>
-      <div className="relative w-full h-screen flex flex-col justify-end px-6 md:px-10">
-        {/* Floating verdict card -- desktop only, matching the reference's
-            asymmetric layout; mobile gets a plain link instead (below). */}
-        <div className="hidden lg:block absolute top-28 right-6 md:right-10 w-full max-w-sm">
-          <VerdictCard data={HERO_CARD} />
-        </div>
+    <section
+      aria-labelledby="hero-title"
+      className="relative w-full overflow-hidden"
+      style={{ backgroundColor: C.navy, minHeight: "max(640px, 100svh)" }}
+    >
+      {/* Photo layer: the <Image> is the first paint (LCP); the WebGL depth
+          layer fades in over it once loaded and never blocks it. */}
+      <div className="absolute inset-0" aria-hidden="true">
+        <Image
+          src={HERO_PHOTO.large}
+          alt=""
+          fill
+          priority
+          sizes="100vw"
+          quality={70}
+          className="object-cover"
+          style={{ objectPosition: "50% 50%" }}
+        />
+        <DepthStage
+          src={HERO_PHOTO.small}
+          srcLarge={HERO_PHOTO.large}
+          depth={HERO_PHOTO.depth}
+          aspect={HERO_PHOTO.aspect}
+          className="absolute inset-0 w-full h-full"
+        />
+        {/* Legibility: dark at the bottom-left where the copy sits, open sky
+            and lit windows left visible at the top-right. */}
+        <div
+          className="absolute inset-0"
+          style={{
+            background:
+              "linear-gradient(180deg, rgba(14,14,14,0.55) 0%, rgba(14,14,14,0.05) 26%, rgba(14,14,14,0.18) 52%, rgba(14,14,14,0.88) 100%), linear-gradient(90deg, rgba(14,14,14,0.62) 0%, rgba(14,14,14,0) 62%)",
+          }}
+        />
+        {/* Narrow screens put the copy over the brightest part of the photo. */}
+        <div className="absolute inset-0 lg:hidden" style={{ background: "linear-gradient(180deg, rgba(14,14,14,0.2) 0%, rgba(14,14,14,0.55) 35%, rgba(14,14,14,0.6) 100%)" }} />
+      </div>
 
-        <div className="max-w-2xl pb-8">
-          <WordReveal
-            as="h1"
-            text="The ultimate independent property evaluation"
-            className="text-5xl sm:text-6xl leading-[1.05] mb-6"
-            style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 800, color: "#FFFFFF" }}
-            staggerMs={55}
-          />
-          <Reveal delayMs={140}>
-            <p className="max-w-xl text-lg leading-relaxed" style={{ fontFamily: MARKETING_FONT.sans, color: "rgba(255,255,255,0.88)" }}>
-              Short, data-driven verdicts on renovating, selling, renting, or buying — with no agent,
-              lender, or commission behind the numbers.
-            </p>
+      <div className="relative mx-auto flex w-full max-w-7xl flex-col justify-end px-5 sm:px-8 lg:px-12" style={{ minHeight: "max(640px, 100svh)" }}>
+        <div className="hidden xl:block absolute right-12 top-32 w-[360px]">
+          <Reveal delayMs={700} variant="fade">
+            <VerdictCard data={HERO_CARD} />
           </Reveal>
         </div>
 
-        <Reveal delayMs={280} className="w-full pb-6">
+        <div className="max-w-[720px] pt-32 pb-8 sm:pb-10">
+          <div className="mk-hero-in" style={{ animationDelay: "60ms" }}>
+            <div className="mb-6 flex flex-wrap items-center gap-3">
+              <span style={{ fontFamily: F.mono, fontSize: "12px", letterSpacing: "0.14em", textTransform: "uppercase", color: C.gold }}>
+                Independent property decisions
+              </span>
+              <span aria-hidden="true" className="hidden sm:inline-block" style={{ width: 28, height: 1, background: "rgba(212,175,55,0.6)" }} />
+              <span style={{ fontFamily: F.mono, fontSize: "12px", letterSpacing: "0.14em", textTransform: "uppercase", color: C.onDarkMuted }}>
+                United States
+              </span>
+            </div>
+          </div>
+          <div className="mk-hero-in" style={{ animationDelay: "140ms" }}>
+            <h1
+              id="hero-title"
+              style={{
+                fontFamily: F.display,
+                fontWeight: 600,
+                fontSize: "clamp(2.6rem, 1.6rem + 4.4vw, 5.4rem)",
+                lineHeight: 1.02,
+                letterSpacing: "-0.018em",
+                color: C.onDark,
+                textWrap: "balance",
+              }}
+            >
+              The independent verdict on your biggest property decision.
+            </h1>
+          </div>
+          <div className="mk-hero-in" style={{ animationDelay: "240ms" }}>
+            <p className="mt-6 max-w-[560px]" style={{ fontFamily: F.sans, fontSize: "clamp(16px, 0.9rem + 0.35vw, 19px)", lineHeight: 1.6, color: "rgba(247,245,239,0.86)" }}>
+              Renovate or wait, sell or rent, rent or buy: Evalative turns the question into one clear answer, the
+              number behind it and your next step. No agent, lender or commission behind the math.
+            </p>
+          </div>
+        </div>
+
+        <div className="mk-hero-in w-full pb-5" style={{ animationDelay: "340ms" }}>
           <form
             role="search"
-            aria-label="Evaluate a property"
+            aria-label="Try a sample evaluation"
             onSubmit={(e) => {
               e.preventDefault();
-              onGetStarted(address, scenario);
+              onGetStarted(address.trim(), scenario);
             }}
-            className="w-full flex flex-col sm:flex-row items-stretch overflow-hidden"
-            style={{ backgroundColor: MARKETING_COLORS.cardIvory, borderRadius: 2, boxShadow: "0 12px 40px rgba(0,0,0,0.25)" }}
+            className="grid w-full grid-cols-1 overflow-hidden md:grid-cols-[1.4fr_1fr_auto]"
+            style={{ backgroundColor: C.white, borderRadius: 2, boxShadow: "0 24px 60px -20px rgba(0,0,0,0.55)" }}
           >
-            <div className="flex-1 px-5 py-4 sm:border-r" style={{ borderColor: MARKETING_COLORS.hairlineOnLight }}>
-              <label htmlFor="hero-address" className="block text-xs font-semibold mb-1" style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.ink }}>
+            <div className="px-5 py-3.5 md:border-r" style={{ borderColor: C.hairlineOnLight }}>
+              <label htmlFor="hero-address" className="block" style={{ fontFamily: F.mono, fontSize: "11px", letterSpacing: "0.1em", textTransform: "uppercase", color: C.inkMuted }}>
                 Property address
               </label>
               <input
@@ -86,48 +139,50 @@ export default function Hero({ onGetStarted }: { onGetStarted: (address: string,
                 name="address"
                 type="text"
                 autoComplete="street-address"
+                enterKeyHint="go"
                 value={address}
                 onChange={(e) => setAddress(e.target.value)}
-                placeholder="123 Maple St, Springfield"
-                className="w-full text-sm outline-none bg-transparent"
-                style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.ink }}
+                placeholder="1420 Maple Ave, Denver, CO"
+                className="mt-1 w-full bg-transparent outline-none placeholder:text-[#8A8A8A]"
+                style={{ fontFamily: F.sans, fontSize: "16px", color: C.ink }}
               />
             </div>
-            <div className="flex-1 px-5 py-4 sm:border-r" style={{ borderColor: MARKETING_COLORS.hairlineOnLight }}>
-              <label htmlFor="hero-scenario" className="block text-xs font-semibold mb-1" style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.ink }}>
-                Deciding
+            <div className="border-t px-5 py-3.5 md:border-t-0 md:border-r" style={{ borderColor: C.hairlineOnLight }}>
+              <label htmlFor="hero-scenario" className="block" style={{ fontFamily: F.mono, fontSize: "11px", letterSpacing: "0.1em", textTransform: "uppercase", color: C.inkMuted }}>
+                I&apos;m deciding
               </label>
               <select
                 id="hero-scenario"
                 name="scenario"
                 value={scenario}
                 onChange={(e) => setScenario(e.target.value)}
-                className="w-full text-sm outline-none bg-transparent"
-                style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.ink }}
+                className="mt-1 w-full cursor-pointer bg-transparent outline-none"
+                style={{ fontFamily: F.sans, fontSize: "16px", color: C.ink }}
               >
-                {SCENARIOS.map((s) => (
-                  <option key={s.value} value={s.value}>{s.label}</option>
+                {DECISIONS.map((d) => (
+                  <option key={d.value} value={d.value} disabled={"disabled" in d && d.disabled}>
+                    {d.label}
+                  </option>
                 ))}
               </select>
             </div>
             <button
               type="submit"
-              className="px-8 py-4 text-sm font-semibold transition-colors duration-150"
-              style={{ fontFamily: MARKETING_FONT.sans, backgroundColor: MARKETING_COLORS.navy, color: MARKETING_COLORS.cardIvory }}
+              className="mk-btn min-h-[56px] px-8 text-[15px] font-semibold"
+              style={{ fontFamily: F.sans, backgroundColor: C.gold, color: C.ink }}
             >
-              Evaluate
+              See a sample verdict
             </button>
           </form>
-        </Reveal>
-        <Reveal delayMs={400} className="pb-6 flex items-center gap-4 flex-wrap">
-          <span className="text-xs" style={{ fontFamily: MARKETING_FONT.mono, color: "rgba(255,255,255,0.75)" }}>
-            No account needed to try it
-          </span>
-          <span className="lg:hidden text-xs underline" style={{ fontFamily: MARKETING_FONT.mono, color: "#FFFFFF" }}>
-            See an instant sample report
-          </span>
-        </Reveal>
+        </div>
+
+        <div className="mk-hero-in flex flex-wrap items-center gap-x-5 gap-y-3 pb-8 sm:pb-10" style={{ animationDelay: "420ms" }}>
+          <StatusTag tone="sample" onDark>
+            Demo runs on sample data
+          </StatusTag>
+          <span style={{ fontFamily: F.sans, fontSize: "13px", color: C.onDarkMuted }}>No account needed. Live data is in development.</span>
+        </div>
       </div>
-    </PhotoCarousel>
+    </section>
   );
 }

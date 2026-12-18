@@ -1,109 +1,91 @@
 "use client";
 
-import { MARKETING_COLORS, MARKETING_FONT } from "./tokens";
-import PhotoCarousel, { type CarouselSlide } from "./PhotoCarousel";
+import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
 import Reveal from "./Reveal";
-import { useScrollReveal } from "./useScrollReveal";
+import { Button, Eyebrow, Lede, SectionTitle, StatusTag } from "./ui";
 
 /**
  * components/marketing/NearbyMatchFeature.tsx
  *
- * Showcase section for "Nearby Match" -- a Max-tier-exclusive feature
- * concept: surfacing comparable nearby properties (for sale or rent) that
- * match what the user is actually looking for, alongside their
- * evaluation. This is a MARKETING PREVIEW of the feature, not a wired-up
- * implementation -- no listings data source (MLS, Zillow-equivalent feed)
- * has been integrated in the backend yet. The three feature bullets below
- * describe the intended behavior; building it for real requires sourcing
- * an actual listings API, which is a separate, larger integration.
+ * "Nearby Match", a planned Max feature. No listings source is connected
+ * yet, so the section is labelled "Coming soon" and describes intent
+ * only. The visual is an illustrative mock, not live listings.
  */
-
-const SLIDES: CarouselSlide[] = [
-  // Photo credit: SnapSaga (@catauggie) on Unsplash
-  { url: "https://images.unsplash.com/photo-1714199523604-f4f01ae8e0ec?auto=format&fit=crop&w=1800&q=80", alt: "A tree-lined residential street" },
-  // Photo credit: Haberdoedas on Unsplash
-  { url: "https://images.unsplash.com/photo-1755103114153-eb0a66e3725a?auto=format&fit=crop&w=1800&q=80", alt: "A modern apartment building" },
+const FEATURES = [
+  "Homes and apartments near you that fit your budget and criteria",
+  "Your property compared with similar nearby listings",
+  "A short note when a strong match appears in your area",
 ];
 
-const FEATURES = [
-  "See homes and apartments near you that match your budget and criteria",
-  "Compare your property's value against similar nearby listings",
-  "Get notified when a strong match appears in your area",
+const MOCK = [
+  { label: "3 bd · 2 ba · 1,640 sq ft", d: "0.4 mi", fit: 92 },
+  { label: "3 bd · 2 ba · 1,710 sq ft", d: "0.9 mi", fit: 87 },
+  { label: "4 bd · 2 ba · 1,880 sq ft", d: "1.3 mi", fit: 74 },
 ];
 
 export default function NearbyMatchFeature({ onSeePricing }: { onSeePricing: () => void }) {
-  // The feature bullets are an <ul>/<li> list, so they can't each be
-  // wrapped in Reveal's own <div> without breaking list semantics --
-  // apply the same reveal classes directly to each <li>, staggered by
-  // index, driven by one shared observer on the list.
-  const { ref: listRef, isRevealed: listRevealed } = useScrollReveal<HTMLUListElement>();
-
   return (
-    <section className="w-full" style={{ backgroundColor: MARKETING_COLORS.ivory }}>
-      <div className="max-w-5xl mx-auto px-6 md:px-10 py-16 grid md:grid-cols-2 gap-10 items-center">
-        <div>
-          <Reveal>
-            <span
-              className="text-xs font-semibold inline-block mb-4 px-2 py-1"
-              style={{ backgroundColor: MARKETING_COLORS.indigoSoft, color: MARKETING_COLORS.indigo, fontFamily: MARKETING_FONT.sans, borderRadius: 2 }}
-            >
-              Max exclusive
-            </span>
-          </Reveal>
-          <Reveal delayMs={100}>
-            <h2
-              className="text-2xl sm:text-3xl leading-tight mb-4"
-              style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 800, color: MARKETING_COLORS.ink }}
-            >
-              Nearby match, in Max
-            </h2>
-          </Reveal>
-          <Reveal delayMs={180}>
-            <p className="text-base leading-relaxed mb-6" style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.inkMuted }}>
-              See what else is out there. Nearby Match surfaces homes and apartments close to you that fit
-              what you&apos;re actually looking for — so a sell, rent, or buy decision is never made in a vacuum.
-            </p>
-          </Reveal>
-          <ul ref={listRef} className="flex flex-col gap-3 mb-6">
-            {FEATURES.map((feature, i) => (
-              <li
-                key={feature}
-                className={`reveal reveal--rise flex items-start gap-2 text-sm${listRevealed ? " reveal--visible" : ""}`}
-                style={{
-                  fontFamily: MARKETING_FONT.sans,
-                  color: MARKETING_COLORS.ink,
-                  transitionDelay: listRevealed ? `${260 + i * 90}ms` : "0ms",
-                }}
-              >
-                <span style={{ color: MARKETING_COLORS.indigo }}>+</span>
-                {feature}
+    <section id="nearby-match" aria-labelledby="nearby-title" className="w-full" style={{ backgroundColor: C.white }}>
+      <div className="mx-auto grid w-full max-w-7xl items-center gap-12 px-5 py-20 sm:px-8 sm:py-28 lg:grid-cols-2 lg:gap-20 lg:px-12">
+        <Reveal>
+          <div className="flex flex-wrap items-center gap-3">
+            <Eyebrow>Nearby Match · Max</Eyebrow>
+            <StatusTag tone="soon" />
+          </div>
+          <SectionTitle id="nearby-title" className="mt-5">
+            See what else is out there before you decide.
+          </SectionTitle>
+          <Lede className="mt-5 max-w-[500px]">
+            A sell, rent or buy decision shouldn&apos;t be made in a vacuum. Nearby Match is planned for Max: it will show the
+            homes around you that fit what you&apos;re actually looking for.
+          </Lede>
+          <ul className="mt-8">
+            {FEATURES.map((f) => (
+              <li key={f} className="grid grid-cols-[20px_1fr] gap-3 py-3" style={{ borderTop: `1px solid ${C.hairlineOnLight}`, fontFamily: F.sans, fontSize: "15px", lineHeight: 1.55, color: C.ink }}>
+                <span aria-hidden="true" style={{ color: C.goldText, fontFamily: F.mono }}>+</span>
+                {f}
               </li>
             ))}
           </ul>
-          <Reveal delayMs={560}>
-            <button
-              onClick={onSeePricing}
-              className="px-6 py-3 text-sm font-semibold transition-colors duration-150"
-              style={{ backgroundColor: MARKETING_COLORS.navy, color: MARKETING_COLORS.cardIvory, fontFamily: MARKETING_FONT.sans, borderRadius: 2 }}
-            >
-              Founding member pricing
-            </button>
-          </Reveal>
-        </div>
-
-        <Reveal delayMs={160} className="group">
-          <div className="overflow-hidden" style={{ borderRadius: 2 }}>
-            <PhotoCarousel
-              slides={SLIDES}
-              minHeight="360px"
-              overlayStrength="light"
-              slideDurationMs={5000}
-              parallaxAmplitude={12}
-              sizes="(min-width: 768px) 50vw, 100vw"
-            >
-              <div />
-            </PhotoCarousel>
+          <div className="mt-8">
+            <Button variant="outlineLight" onClick={onSeePricing}>
+              See the Max plan
+            </Button>
           </div>
+        </Reveal>
+
+        <Reveal delayMs={120}>
+          <figure aria-label="Illustration of the planned Nearby Match panel" style={{ backgroundColor: C.ivory, border: `1px solid ${C.hairlineOnLight}`, borderRadius: 2, padding: "28px" }}>
+            <div className="flex items-center justify-between gap-3">
+              <span style={{ fontFamily: F.sans, fontSize: "14px", fontWeight: 600, color: C.ink }}>Matches near your home</span>
+              <StatusTag tone="soon">Preview</StatusTag>
+            </div>
+            <div className="relative mt-6 overflow-hidden" style={{ aspectRatio: "16 / 9", borderRadius: 2, backgroundColor: "#EFEBE1" }}>
+              <svg viewBox="0 0 320 180" className="absolute inset-0 h-full w-full" aria-hidden="true">
+                <g stroke="#DCD6C8" strokeWidth="1" fill="none">
+                  <path d="M0 40h320M0 95h320M0 150h320M60 0v180M150 0v180M250 0v180" />
+                  <path d="M0 120 C80 100 120 60 320 70" strokeWidth="6" stroke="#E6E1D4" />
+                </g>
+                <circle cx="150" cy="95" r="34" fill="rgba(212,175,55,0.12)" stroke="rgba(139,107,18,0.35)" strokeDasharray="3 4" />
+                <circle cx="150" cy="95" r="6" fill="#1A1A1A" />
+                <circle cx="172" cy="82" r="5" fill="#D4AF37" />
+                <circle cx="118" cy="118" r="5" fill="#D4AF37" />
+                <circle cx="205" cy="128" r="5" fill="#D4AF37" opacity="0.6" />
+              </svg>
+            </div>
+            <ul className="mt-5">
+              {MOCK.map((m) => (
+                <li key={m.label} className="grid grid-cols-[1fr_auto_auto] items-center gap-4 py-3" style={{ borderTop: `1px solid ${C.hairlineOnLight}` }}>
+                  <span style={{ fontFamily: F.sans, fontSize: "14px", color: C.ink }}>{m.label}</span>
+                  <span style={{ fontFamily: F.mono, fontSize: "12px", color: C.inkMuted }}>{m.d}</span>
+                  <span style={{ fontFamily: F.mono, fontSize: "12px", color: C.goldText }}>{m.fit}% fit</span>
+                </li>
+              ))}
+            </ul>
+            <figcaption className="mt-3 text-[12px]" style={{ fontFamily: F.sans, color: C.inkMuted }}>
+              Illustration of the planned feature. Not live listings.
+            </figcaption>
+          </figure>
         </Reveal>
       </div>
     </section>

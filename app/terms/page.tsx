@@ -20,7 +20,7 @@ const SECTIONS: Section[] = [
     heading: "2. What Evalative is — and isn't",
     body: [
       "Evalative provides automated, data-driven property evaluations covering renovation, sell-vs-rent, rent-vs-buy, and refinance scenarios. It is not an appraisal performed by a licensed appraiser and does not comply with USPAP. It is not personalized financial, investment, tax, or legal advice, and Evalative is not a registered investment advisor, licensed appraiser, or real estate broker.",
-      "Figures shown are modeled estimates based on public records and market data. They may differ from actual market value or actual outcomes. Always confirm significant decisions with a licensed real estate professional, appraiser, lender, or financial advisor before acting.",
+      "Figures shown are modeled estimates. During the prototype they are sample data unless stated otherwise. They may differ from actual market value or actual outcomes. Always confirm significant decisions with a licensed real estate professional, appraiser, lender, or financial advisor before acting.",
     ],
   },
   {

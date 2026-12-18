@@ -1,43 +1,42 @@
 "use client";
 
-import { MARKETING_COLORS, MARKETING_FONT } from "./tokens";
+import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
 import Reveal from "./Reveal";
+import { Eyebrow } from "./ui";
 
+/**
+ * components/marketing/ValueProps.tsx
+ *
+ * Dark statement section: independence. Stated as facts about how
+ * Evalative is paid, without criticising agents or lenders.
+ */
 const ITEMS = [
-  { title: "Subscription only", body: "You are the only customer — the verdict isn't shaped by what happens next." },
-  { title: "No agent referrals, ever", body: "Agents get paid when you sell. We don't, so we have no reason to push a sale." },
-  { title: "No lender kickbacks", body: "Lenders get paid when you refinance. That incentive never touches our numbers." },
-  { title: "We never sell your contact details", body: "Looking up an address doesn't put you on anyone's call list." },
+  { title: "No commissions", body: "Nothing is earned when you sell, buy, rent out or renovate, so no verdict leans toward a transaction." },
+  { title: "No referral fees", body: "Evalative does not take fees from agents, lenders or contractors for sending you their way." },
+  { title: "Your address stays private", body: "Looking up a property never puts you on a call list. Your details are not sold." },
+  { title: "One simple price", body: "Free to try. Paid plans will be a flat monthly fee, the same for everyone." },
 ];
 
 export default function ValueProps() {
   return (
-    <section className="w-full" style={{ backgroundColor: MARKETING_COLORS.navy }}>
-      <div className="max-w-6xl mx-auto px-6 md:px-10 py-20">
-        <Reveal className="max-w-2xl mb-12">
-          <span
-            className="text-xs uppercase tracking-wide block mb-3"
-            style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.gold, letterSpacing: "0.08em", fontWeight: 700 }}
+    <section id="independence" aria-labelledby="independence-title" className="mk-focus-dark w-full" style={{ backgroundColor: C.navy }}>
+      <div className="mx-auto w-full max-w-7xl px-5 py-24 sm:px-8 sm:py-32 lg:px-12">
+        <Reveal>
+          <Eyebrow onDark>Independent by design</Eyebrow>
+          <h2
+            id="independence-title"
+            className="mt-6 max-w-[980px]"
+            style={{ fontFamily: F.display, fontWeight: 500, fontSize: "clamp(2.2rem, 1.2rem + 3.6vw, 4.4rem)", lineHeight: 1.06, letterSpacing: "-0.015em", color: C.onDark, textWrap: "balance" }}
           >
-            No commission. No lead-gen.
-          </span>
-          <h2 style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 800, fontSize: "32px", lineHeight: 1.2, color: "#FFFFFF" }}>
-            Standard real estate sites make money when you act. We don&apos;t.
+            Your subscription is the only way we get paid. <span style={{ color: C.gold }}>So the answer has no one else to please.</span>
           </h2>
         </Reveal>
 
-        <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-0">
+        <div className="mt-16 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4" style={{ borderTop: `1px solid ${C.navyHairline}` }}>
           {ITEMS.map((item, i) => (
-            <Reveal
-              key={item.title}
-              delayMs={i * 100}
-              className="py-6 px-6 first:pl-0"
-              style={{ borderLeft: i === 0 ? "none" : `1px solid ${MARKETING_COLORS.navyHairline}` }}
-            >
-              <h3 className="mb-2" style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 700, fontSize: "15px", color: "#FFFFFF" }}>
-                {item.title}
-              </h3>
-              <p className="text-sm leading-relaxed" style={{ fontFamily: MARKETING_FONT.sans, color: "rgba(255,255,255,0.6)" }}>
+            <Reveal key={item.title} delayMs={i * 80} className="py-8 sm:pr-8 lg:pl-8 lg:first:pl-0" style={{ borderBottom: `1px solid ${C.navyHairline}` }}>
+              <h3 style={{ fontFamily: F.sans, fontWeight: 600, fontSize: "16px", color: C.onDark }}>{item.title}</h3>
+              <p className="mt-3" style={{ fontFamily: F.sans, fontSize: "15px", lineHeight: 1.65, color: C.onDarkMuted }}>
                 {item.body}
               </p>
             </Reveal>
