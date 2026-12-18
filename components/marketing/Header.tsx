@@ -1,49 +1,44 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SignedIn, SignedOut, SignInButton, SignUpButton, UserButton } from "@clerk/nextjs";
-import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import { MARKETING_COLORS, MARKETING_FONT } from "./tokens";
+
+function LogoMark() {
+  return (
+    <span
+      className="inline-flex items-center justify-center shrink-0"
+      style={{ width: 28, height: 28, borderRadius: 6, backgroundColor: MARKETING_COLORS.navy }}
+      aria-hidden="true"
+    >
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={MARKETING_COLORS.cardIvory} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+        <path d="M3 11 12 3l9 8" />
+        <path d="M5 10v10h14V10" />
+        <path d="M10 20v-6h4v6" />
+      </svg>
+    </span>
+  );
+}
 
 function SignUpCTA({ onClick }: { onClick?: () => void }) {
   return (
     <SignUpButton mode="modal">
       <button
         onClick={onClick}
-        className="group px-6 py-2.5 text-sm font-semibold uppercase tracking-wide rounded-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_20px_rgba(212,175,55,0.45)] active:translate-y-0"
-        style={{
-          fontFamily: FONT_FAMILY.body,
-          letterSpacing: "0.08em",
-          background: `linear-gradient(135deg, #E7C463 0%, ${COLORS.gold} 100%)`,
-          color: "#1A1A1A",
-          boxShadow: "0 2px 10px rgba(212,175,55,0.35)",
-        }}
+        className="px-5 py-2 text-sm font-semibold rounded-sm transition-colors"
+        style={{ fontFamily: MARKETING_FONT.sans, backgroundColor: MARKETING_COLORS.navy, color: MARKETING_COLORS.cardIvory }}
       >
-        <span className="inline-flex items-center gap-1.5">
-          Sign Up
-          <span className="inline-block transition-transform duration-200 group-hover:translate-x-0.5">→</span>
-        </span>
+        Try it now
       </button>
     </SignUpButton>
   );
 }
 
-export default function Header({ alwaysSolid = false }: { alwaysSolid?: boolean }) {
-  const [scrolled, setScrolled] = useState(alwaysSolid);
+export default function Header() {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const pathname = usePathname();
-
-  useEffect(() => {
-    if (alwaysSolid) return;
-    const handleScroll = () => setScrolled(window.scrollY > 40);
-    handleScroll();
-    window.addEventListener("scroll", handleScroll);
-    return () => window.removeEventListener("scroll", handleScroll);
-  }, [alwaysSolid]);
-
-  const isSolid = alwaysSolid || scrolled;
-  const textColor = isSolid ? COLORS.ink : "#FFFFFF";
 
   const navLinks = [
     { href: "/", label: "Home" },
@@ -54,42 +49,38 @@ export default function Header({ alwaysSolid = false }: { alwaysSolid?: boolean 
 
   return (
     <header
-      className="w-full fixed top-0 left-0 z-50 transition-all duration-300"
-      style={{
-        backgroundColor: isSolid ? "#FFFFFF" : "transparent",
-        boxShadow: isSolid ? "0 2px 12px rgba(0,0,0,0.08)" : "none",
-      }}
+      className="w-full sticky top-0 left-0 z-50"
+      style={{ backgroundColor: MARKETING_COLORS.ivory, borderBottom: `1px solid ${MARKETING_COLORS.hairlineOnLight}` }}
     >
-      <div className="flex items-center justify-between px-6 md:px-10 py-5">
-        <Link href="/" aria-label="Evalative home" style={{ fontFamily: FONT_FAMILY.display, fontSize: "22px", fontWeight: 600, color: textColor, letterSpacing: "0.02em" }}>
+      <div className="flex items-center justify-between px-6 md:px-10 py-4">
+        <Link href="/" aria-label="Evalative home" className="inline-flex items-center gap-2" style={{ fontFamily: MARKETING_FONT.sans, fontSize: "18px", fontWeight: 700, color: MARKETING_COLORS.ink }}>
+          <LogoMark />
           Evalative
         </Link>
 
-        <nav aria-label="Main navigation" className="hidden md:flex items-center gap-10">
-          {navLinks.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              aria-current={pathname === link.href ? "page" : undefined}
-              className="text-sm uppercase tracking-wide transition-colors"
-              style={{ fontFamily: FONT_FAMILY.body, color: textColor, letterSpacing: "0.08em" }}
-            >
-              {link.label}
-            </Link>
-          ))}
+        <nav aria-label="Main navigation" className="hidden md:flex items-center gap-8">
+          {navLinks.map((link) => {
+            const isActive = pathname === link.href;
+            return (
+              <Link
+                key={link.href}
+                href={link.href}
+                aria-current={isActive ? "page" : undefined}
+                className="text-sm transition-colors"
+                style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.ink, fontWeight: isActive ? 700 : 400 }}
+              >
+                {link.label}
+              </Link>
+            );
+          })}
         </nav>
 
-        <div className="hidden md:flex items-center gap-6">
+        <div className="hidden md:flex items-center gap-5">
           <SignedOut>
             <SignInButton mode="modal">
               <button
-                className="px-5 py-2 text-sm uppercase tracking-wide rounded-sm border transition-colors duration-150"
-                style={{
-                  fontFamily: FONT_FAMILY.body,
-                  letterSpacing: "0.08em",
-                  color: isSolid ? COLORS.ink : "#FFFFFF",
-                  borderColor: isSolid ? COLORS.ink : "#FFFFFF",
-                }}
+                className="text-sm transition-colors"
+                style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.ink, fontWeight: 500 }}
               >
                 Log In
               </button>
@@ -100,8 +91,8 @@ export default function Header({ alwaysSolid = false }: { alwaysSolid?: boolean 
             <Link
               href="/dashboard"
               aria-current={pathname === "/dashboard" ? "page" : undefined}
-              className="text-sm uppercase tracking-wide transition-colors"
-              style={{ fontFamily: FONT_FAMILY.body, color: textColor, letterSpacing: "0.08em" }}
+              className="text-sm"
+              style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.ink, fontWeight: 500 }}
             >
               Dashboard
             </Link>
@@ -116,22 +107,22 @@ export default function Header({ alwaysSolid = false }: { alwaysSolid?: boolean 
           aria-controls="mobile-menu"
           onClick={() => setMobileMenuOpen((v) => !v)}
         >
-          <span style={{ width: "22px", height: "2px", backgroundColor: textColor }} />
-          <span style={{ width: "22px", height: "2px", backgroundColor: textColor }} />
-          <span style={{ width: "22px", height: "2px", backgroundColor: textColor }} />
+          <span style={{ width: "22px", height: "2px", backgroundColor: MARKETING_COLORS.ink }} />
+          <span style={{ width: "22px", height: "2px", backgroundColor: MARKETING_COLORS.ink }} />
+          <span style={{ width: "22px", height: "2px", backgroundColor: MARKETING_COLORS.ink }} />
         </button>
       </div>
 
       {mobileMenuOpen && (
-        <nav id="mobile-menu" aria-label="Main navigation" className="md:hidden px-6 pb-6 flex flex-col gap-4" style={{ backgroundColor: "#FFFFFF" }}>
+        <nav id="mobile-menu" aria-label="Main navigation" className="md:hidden px-6 pb-6 flex flex-col gap-4" style={{ backgroundColor: MARKETING_COLORS.ivory }}>
           {navLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
               aria-current={pathname === link.href ? "page" : undefined}
               onClick={() => setMobileMenuOpen(false)}
-              className="text-sm uppercase tracking-wide py-2"
-              style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink, letterSpacing: "0.08em" }}
+              className="text-sm py-2"
+              style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.ink, fontWeight: pathname === link.href ? 700 : 400 }}
             >
               {link.label}
             </Link>
@@ -141,8 +132,8 @@ export default function Header({ alwaysSolid = false }: { alwaysSolid?: boolean 
               <SignInButton mode="modal">
                 <button
                   onClick={() => setMobileMenuOpen(false)}
-                  className="px-5 py-2 text-sm uppercase tracking-wide rounded-sm border"
-                  style={{ fontFamily: FONT_FAMILY.body, letterSpacing: "0.08em", color: COLORS.ink, borderColor: COLORS.ink }}
+                  className="px-5 py-2 text-sm rounded-sm border"
+                  style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.ink, borderColor: MARKETING_COLORS.ink }}
                 >
                   Log In
                 </button>
@@ -155,14 +146,14 @@ export default function Header({ alwaysSolid = false }: { alwaysSolid?: boolean 
               href="/dashboard"
               aria-current={pathname === "/dashboard" ? "page" : undefined}
               onClick={() => setMobileMenuOpen(false)}
-              className="text-sm uppercase tracking-wide py-2"
-              style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink, letterSpacing: "0.08em" }}
+              className="text-sm py-2"
+              style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.ink }}
             >
               Dashboard
             </Link>
             <div className="flex items-center gap-3">
               <UserButton afterSignOutUrl="/" />
-              <span className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
+              <span className="text-sm" style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.ink }}>
                 Account
               </span>
             </div>

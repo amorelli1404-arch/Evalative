@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import { Playfair_Display, Montserrat, IBM_Plex_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { ClerkProvider } from "@clerk/nextjs";
 import { COLORS } from "../lib/design-tokens";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_SOCIAL_DESCRIPTION, SITE_TITLE, SITE_URL } from "../lib/site";
@@ -8,6 +9,17 @@ import "./globals.css";
 const playfair = Playfair_Display({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-playfair", display: "swap" });
 const montserrat = Montserrat({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-montserrat", display: "swap" });
 const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex-mono", display: "swap" });
+// Marketing-site-only typeface (components/marketing/tokens.ts) -- the
+// dashboard keeps playfair/montserrat untouched. Self-hosted (public/fonts/archivo)
+// rather than next/font/google: Archivo is a variable font that intermittently
+// crashes Next 14's google-font loader at build time (upstream bug, fixed only
+// in Next 16.4.3+), so fetching it from Google at build time is unreliable.
+const archivo = localFont({
+  src: "../public/fonts/archivo/Archivo-Variable.woff2",
+  weight: "400 800",
+  variable: "--font-archivo",
+  display: "swap",
+});
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -25,7 +37,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${playfair.variable} ${montserrat.variable} ${plexMono.variable}`}>
+    <html lang="en" className={`${playfair.variable} ${montserrat.variable} ${plexMono.variable} ${archivo.variable}`}>
       <body className="font-body">
         <ClerkProvider
           appearance={{

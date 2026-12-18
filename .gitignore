@@ -36,3 +36,6 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# gan-design harness scratch (brief/rubric/iteration notes, not shipped code)
+/gan-harness/

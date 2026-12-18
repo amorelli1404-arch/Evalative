@@ -4,16 +4,19 @@ import { useState } from "react";
 import { COLORS, FONT_FAMILY, SENTIMENT_STYLE, type VerdictSentiment } from "../../lib/design-tokens";
 import type { CreatePropertyInput } from "../../lib/api/client";
 import {
+  INVESTMENT_VERDICT_LABEL,
   PROJECT_TYPES,
+  calculateInvestmentVerdict,
   calculateProjectROI,
   calculateRentVsBuy,
   calculateScenarioOutcome,
   calculateSellVsRent,
   recalculateEstimateFromComps,
+  type InvestmentVerdict,
   type VerdictOutcome,
 } from "../../lib/premiumTypes";
 import { ASSUMPTION_GROUPS, AssumptionFields, useAssumptions, type ConnectedPropertyValue } from "./AssumptionsContext";
-import { Eyebrow, Panel, SectionTitle, formatCurrency, formatSignedCurrency } from "./ui";
+import { Eyebrow, Meter, Panel, SectionTitle, formatCurrency, formatSignedCurrency } from "./ui";
 import type { PanelProps, TabKey } from "./PremiumDashboard";
 
 const SCENARIO_SENTIMENT: Record<VerdictOutcome, VerdictSentiment> = {
@@ -23,6 +26,80 @@ const SCENARIO_SENTIMENT: Record<VerdictOutcome, VerdictSentiment> = {
   wait: "caution",
   sell_now: "unfavorable",
 };
+
+const INVESTMENT_VERDICT_SENTIMENT: Record<InvestmentVerdict, VerdictSentiment> = {
+  strong_buy: "favorable",
+  buy: "favorable",
+  fair_value: "neutral",
+  overpriced: "caution",
+  avoid: "unfavorable",
+};
+
+/**
+ * The headline "should I buy this" read, built only from numbers the rest
+ * of the dashboard already fetches or computes: the real AVM value (when a
+ * property is connected and synced) or else the comps-based estimate, both
+ * already used elsewhere on this tab -- never a separate valuation of its
+ * own. See calculateInvestmentVerdict's doc comment for why it's price-delta
+ * first rather than a multi-factor score.
+ */
+function InvestmentVerdictBand({ onNavigate }: { onNavigate: (tab: TabKey) => void }) {
+  const { assumptions, comps, connectedProperty } = useAssumptions();
+  const isSynced = connectedProperty.property?.data_sync_status === "synced";
+  const avmValue = isSynced ? connectedProperty.marketData?.current_avm_value ?? null : null;
+  const avmConfidence = isSynced ? connectedProperty.marketData?.current_avm_confidence ?? null : null;
+  const compsValue = recalculateEstimateFromComps(comps, assumptions.livingAreaSqft);
+  const usingRealAvm = avmValue !== null;
+  const estimatedValue = usingRealAvm ? avmValue : compsValue;
+  const confidence = usingRealAvm ? avmConfidence : null;
+
+  const result = calculateInvestmentVerdict(assumptions.homeValue, estimatedValue, confidence);
+  const tone = SENTIMENT_STYLE[INVESTMENT_VERDICT_SENTIMENT[result.verdict]];
+  const includedComps = comps.filter((c) => c.included).length;
+
+  const sourceLabel = usingRealAvm
+    ? "Based on this property's real automated valuation (RentCast)."
+    : estimatedValue !== null
+      ? `Based on ${includedComps} comparable sale${includedComps === 1 ? "" : "s"}${
+          connectedProperty.propertyId ? " -- no automated valuation available yet for this property." : " of sample data -- connect a real property for a real valuation."
+        }`
+      : "Add at least one comparable sale, or connect a real property, to see a verdict.";
+
+  return (
+    <button
+      onClick={() => onNavigate(usingRealAvm ? "valuation" : "cma")}
+      className="w-full text-left rounded-sm border p-6 flex flex-col gap-3 transition-shadow hover:shadow-sm"
+      style={{ borderColor: COLORS.hairline, borderLeft: `4px solid ${tone.fg}`, backgroundColor: "white" }}
+    >
+      <Eyebrow>Investment verdict</Eyebrow>
+      <div className="flex flex-wrap items-baseline gap-3">
+        <span className="text-3xl" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 700, color: tone.fg }}>
+          {INVESTMENT_VERDICT_LABEL[result.verdict]}
+        </span>
+        <span className="text-sm" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
+          {formatCurrency(assumptions.homeValue)} asking · {estimatedValue !== null ? formatCurrency(estimatedValue) : "—"} estimated
+        </span>
+      </div>
+      <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{result.explanation}</p>
+      {confidence !== null && (
+        <div className="flex items-center gap-3 max-w-xs">
+          <span className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+            Confidence
+          </span>
+          <div className="flex-1">
+            <Meter percent={confidence * 100} thin />
+          </div>
+          <span className="text-xs" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
+            {Math.round(confidence * 100)}%
+          </span>
+        </div>
+      )}
+      <p className="text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        {sourceLabel}
+      </p>
+    </button>
+  );
+}
 
 interface Summary {
   title: string;
@@ -249,6 +326,8 @@ export default function DashboardOverview({ tier, onNavigate }: PanelProps) {
       <div>
         <ConnectPropertyCard connectedProperty={connectedProperty} />
       </div>
+
+      <InvestmentVerdictBand onNavigate={onNavigate} />
 
       <div>
         <SectionTitle>Where you stand</SectionTitle>

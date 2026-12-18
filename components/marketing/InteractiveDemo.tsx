@@ -4,7 +4,8 @@ import { forwardRef, useEffect, useState } from "react";
 import ConditionWizard from "../ConditionWizard";
 import DisclaimerBanner from "../legal/DisclaimerBanner";
 import { computeMockCapitalEvaluation, computeMockEvaluation } from "../../lib/mockEvaluation";
-import { COLORS, FONT_FAMILY, SENTIMENT_STYLE, VERDICT_SENTIMENT } from "../../lib/design-tokens";
+import { SENTIMENT_STYLE, VERDICT_SENTIMENT } from "../../lib/design-tokens";
+import { MARKETING_COLORS, MARKETING_FONT } from "./tokens";
 import type { ConditionSurveyAnswers } from "../../lib/types";
 
 type Step = "address" | "wizard" | "loading" | "dashboard";
@@ -53,15 +54,15 @@ const InteractiveDemo = forwardRef<HTMLDivElement, { prefill?: DemoPrefill | nul
   const sentiment = SENTIMENT_STYLE[VERDICT_SENTIMENT[evaluation.verdict]];
 
   return (
-    <section ref={ref} className="w-full py-14 px-4 border-t" style={{ borderColor: COLORS.hairline }}>
+    <section ref={ref} className="w-full py-20 px-4" style={{ backgroundColor: MARKETING_COLORS.ivory }}>
       <div className="max-w-md mx-auto mb-8 text-center">
-        <span className="text-xs uppercase tracking-wide block mb-2" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
+        <span className="text-xs uppercase tracking-wide block mb-2" style={{ fontFamily: MARKETING_FONT.mono, color: MARKETING_COLORS.inkMuted }}>
           Try it now
         </span>
-        <h2 style={{ fontFamily: FONT_FAMILY.display, fontSize: "22px", fontWeight: 600, color: COLORS.ink }}>
+        <h2 style={{ fontFamily: MARKETING_FONT.sans, fontSize: "22px", fontWeight: 600, color: MARKETING_COLORS.ink }}>
           See what a verdict looks like
         </h2>
-        <p className="mt-2 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        <p className="mt-2 text-sm" style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.inkMuted }}>
           This runs on sample data so you can see the format — no account needed.
         </p>
       </div>
@@ -74,28 +75,28 @@ const InteractiveDemo = forwardRef<HTMLDivElement, { prefill?: DemoPrefill | nul
               e.preventDefault();
               handleAddressSubmit();
             }}
-            className="w-full max-w-md rounded-sm border p-6"
-            style={{ backgroundColor: "white", borderColor: COLORS.hairline }}
+            className="w-full max-w-md rounded-none border p-6"
+            style={{ backgroundColor: "white", borderColor: MARKETING_COLORS.hairlineOnLight }}
           >
-            <h3 id="demo-address-heading" className="text-lg mb-1" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
+            <h3 id="demo-address-heading" className="text-lg mb-1" style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 600, color: MARKETING_COLORS.ink }}>
               Let&apos;s take a look at your property
             </h3>
-            <p className="text-sm mb-5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+            <p className="text-sm mb-5" style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.inkMuted }}>
               We&apos;ll pull public records automatically — just enter the address.
             </p>
             <div className="flex flex-col gap-3 mb-5">
               <label htmlFor="demo-address-line1" className="sr-only">Street address</label>
-              <input id="demo-address-line1" name="address-line1" type="text" required autoComplete="address-line1" placeholder="Street address" value={address.line1} onChange={(e) => setAddress({ ...address, line1: e.target.value })} className="w-full px-3 py-2 rounded-sm border text-sm" style={{ borderColor: COLORS.hairline }} />
+              <input id="demo-address-line1" name="address-line1" type="text" required autoComplete="address-line1" placeholder="Street address" value={address.line1} onChange={(e) => setAddress({ ...address, line1: e.target.value })} className="w-full px-3 py-2 rounded-none border text-sm" style={{ borderColor: MARKETING_COLORS.hairlineOnLight }} />
               <div className="flex gap-2">
                 <label htmlFor="demo-address-city" className="sr-only">City</label>
-                <input id="demo-address-city" name="city" type="text" required autoComplete="address-level2" placeholder="City" value={address.city} onChange={(e) => setAddress({ ...address, city: e.target.value })} className="flex-1 px-3 py-2 rounded-sm border text-sm" style={{ borderColor: COLORS.hairline }} />
+                <input id="demo-address-city" name="city" type="text" required autoComplete="address-level2" placeholder="City" value={address.city} onChange={(e) => setAddress({ ...address, city: e.target.value })} className="flex-1 px-3 py-2 rounded-none border text-sm" style={{ borderColor: MARKETING_COLORS.hairlineOnLight }} />
                 <label htmlFor="demo-address-state" className="sr-only">State</label>
-                <input id="demo-address-state" name="state" type="text" required autoComplete="address-level1" placeholder="State" maxLength={2} value={address.state} onChange={(e) => setAddress({ ...address, state: e.target.value.toUpperCase() })} className="w-16 px-3 py-2 rounded-sm border text-sm" style={{ borderColor: COLORS.hairline }} />
+                <input id="demo-address-state" name="state" type="text" required autoComplete="address-level1" placeholder="State" maxLength={2} value={address.state} onChange={(e) => setAddress({ ...address, state: e.target.value.toUpperCase() })} className="w-16 px-3 py-2 rounded-none border text-sm" style={{ borderColor: MARKETING_COLORS.hairlineOnLight }} />
                 <label htmlFor="demo-address-zip" className="sr-only">ZIP code</label>
-                <input id="demo-address-zip" name="zip" type="text" required inputMode="numeric" autoComplete="postal-code" placeholder="ZIP" value={address.zip} onChange={(e) => setAddress({ ...address, zip: e.target.value })} className="w-24 px-3 py-2 rounded-sm border text-sm" style={{ borderColor: COLORS.hairline }} />
+                <input id="demo-address-zip" name="zip" type="text" required inputMode="numeric" autoComplete="postal-code" placeholder="ZIP" value={address.zip} onChange={(e) => setAddress({ ...address, zip: e.target.value })} className="w-24 px-3 py-2 rounded-none border text-sm" style={{ borderColor: MARKETING_COLORS.hairlineOnLight }} />
               </div>
             </div>
-            <button type="submit" className="w-full py-2 rounded-sm text-sm font-medium" style={{ backgroundColor: COLORS.ink, color: COLORS.paper }}>
+            <button type="submit" className="w-full py-2 rounded-none text-sm font-medium" style={{ backgroundColor: MARKETING_COLORS.ink, color: MARKETING_COLORS.cardIvory }}>
               Continue
             </button>
           </form>
@@ -105,25 +106,25 @@ const InteractiveDemo = forwardRef<HTMLDivElement, { prefill?: DemoPrefill | nul
 
         {step === "loading" && (
           <div className="flex flex-col items-center gap-3 py-16">
-            <p className="text-xs uppercase tracking-wide" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
+            <p className="text-xs uppercase tracking-wide" style={{ fontFamily: MARKETING_FONT.mono, color: MARKETING_COLORS.inkMuted }}>
               Running the numbers...
             </p>
           </div>
         )}
 
         {step === "dashboard" && (
-          <div className="w-full max-w-md rounded-sm border overflow-hidden" style={{ backgroundColor: "white", borderColor: COLORS.hairline }}>
+          <div className="w-full max-w-md rounded-none border overflow-hidden" style={{ backgroundColor: "white", borderColor: MARKETING_COLORS.hairlineOnLight }}>
             <div style={{ height: "3px", backgroundColor: sentiment.fg }} />
             <div className="px-5 pt-4 pb-5">
-              <h2 className="text-[20px] mb-3" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
+              <h2 className="text-[20px] mb-3" style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 600, color: MARKETING_COLORS.ink }}>
                 {card.verdict_line}
               </h2>
-              <div className="rounded-sm px-4 py-3 mb-4" style={{ backgroundColor: sentiment.bg }}>
-                <span style={{ fontFamily: FONT_FAMILY.mono, fontSize: "15px", color: COLORS.ink }}>{card.number_line}</span>
+              <div className="rounded-none px-4 py-3 mb-4" style={{ backgroundColor: sentiment.bg }}>
+                <span style={{ fontFamily: MARKETING_FONT.mono, fontSize: "15px", color: MARKETING_COLORS.ink }}>{card.number_line}</span>
               </div>
-              <p className="text-sm mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{card.reason_text}</p>
-              <p className="text-sm mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Next: {card.next_step}</p>
-              <button onClick={() => { setAddress(EMPTY_ADDRESS); setInitialGoal(null); setStep("address"); }} className="text-sm underline" style={{ color: COLORS.inkMuted }}>
+              <p className="text-sm mb-4" style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.ink }}>{card.reason_text}</p>
+              <p className="text-sm mb-4" style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.inkMuted }}>Next: {card.next_step}</p>
+              <button onClick={() => { setAddress(EMPTY_ADDRESS); setInitialGoal(null); setStep("address"); }} className="text-sm underline" style={{ color: MARKETING_COLORS.inkMuted }}>
                 Start over
               </button>
               <div className="mt-4">

@@ -12,6 +12,7 @@
 import { describe, expect, it } from "vitest";
 import {
   calculateInvestmentScenario,
+  calculateInvestmentVerdict,
   calculateRemainingLoanBalance,
   calculateScenarioCases,
   type InvestmentScenarioInputs,
@@ -132,5 +133,74 @@ describe("calculateScenarioCases", () => {
     const cases = calculateScenarioCases(PROFITABLE_INPUT);
     expect(cases.optimistic.netProfit).toBeGreaterThan(cases.base.netProfit);
     expect(cases.base.netProfit).toBeGreaterThan(cases.pessimistic.netProfit);
+  });
+});
+
+describe("calculateInvestmentVerdict", () => {
+  const HIGH_CONFIDENCE = 0.9;
+
+  it("returns strong_buy when the estimate is at least 10% above asking, with high confidence", () => {
+    const result = calculateInvestmentVerdict(300000, 335000, HIGH_CONFIDENCE);
+    expect(result.verdict).toBe("strong_buy");
+    expect(result.deltaPercent).toBeCloseTo(11.7, 1);
+    expect(result.confidenceGated).toBe(false);
+  });
+
+  it("returns buy between 3% and 10% underpriced", () => {
+    const result = calculateInvestmentVerdict(300000, 315000, HIGH_CONFIDENCE);
+    expect(result.verdict).toBe("buy");
+  });
+
+  it("returns fair_value within +/-3%", () => {
+    const result = calculateInvestmentVerdict(300000, 305000, HIGH_CONFIDENCE);
+    expect(result.verdict).toBe("fair_value");
+  });
+
+  it("returns overpriced between 3% and 10% overpriced", () => {
+    const result = calculateInvestmentVerdict(300000, 285000, HIGH_CONFIDENCE);
+    expect(result.verdict).toBe("overpriced");
+  });
+
+  it("returns avoid when the asking price is at least 10% above the estimate, with high confidence", () => {
+    const result = calculateInvestmentVerdict(300000, 260000, HIGH_CONFIDENCE);
+    expect(result.verdict).toBe("avoid");
+    expect(result.confidenceGated).toBe(false);
+  });
+
+  it("caps a would-be strong_buy down to buy when confidence is low", () => {
+    const result = calculateInvestmentVerdict(300000, 335000, 0.3);
+    expect(result.verdict).toBe("buy");
+    expect(result.confidenceGated).toBe(true);
+  });
+
+  it("caps a would-be avoid up to overpriced when confidence is low", () => {
+    const result = calculateInvestmentVerdict(300000, 260000, 0.3);
+    expect(result.verdict).toBe("overpriced");
+    expect(result.confidenceGated).toBe(true);
+  });
+
+  it("caps a would-be strong_buy down to buy when confidence is null (no AVM, comps-only fallback)", () => {
+    const result = calculateInvestmentVerdict(300000, 335000, null);
+    expect(result.verdict).toBe("buy");
+    expect(result.confidenceGated).toBe(true);
+  });
+
+  it("does not gate fair_value or buy/overpriced even with low confidence", () => {
+    const fair = calculateInvestmentVerdict(300000, 302000, 0.1);
+    expect(fair.verdict).toBe("fair_value");
+    expect(fair.confidenceGated).toBe(false);
+  });
+
+  it("falls back to fair_value with confidenceGated when there is no estimate at all", () => {
+    const result = calculateInvestmentVerdict(300000, null, null);
+    expect(result.verdict).toBe("fair_value");
+    expect(result.confidenceGated).toBe(true);
+    expect(result.deltaPercent).toBe(0);
+  });
+
+  it("falls back to fair_value with confidenceGated when asking price is zero or negative", () => {
+    const result = calculateInvestmentVerdict(0, 300000, HIGH_CONFIDENCE);
+    expect(result.verdict).toBe("fair_value");
+    expect(result.confidenceGated).toBe(true);
   });
 });
