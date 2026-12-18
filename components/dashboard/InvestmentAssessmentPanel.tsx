@@ -85,7 +85,7 @@ function FindingList({ title, items, glyph, color, empty }: { title: string; ite
 
 const formatRate = (value: number) => `${value.toFixed(3).replace(/0$/, "")}%`;
 
-const LEVER_COPY: Record<VerdictChange["lever"], { label: string; format: (value: number) => string; bound: Record<VerdictChange["direction"], string> }> = {
+export const LEVER_COPY: Record<VerdictChange["lever"], { label: string; format: (value: number) => string; bound: Record<VerdictChange["direction"], string> }> = {
   price: { label: "Purchase price", format: formatCurrency, bound: { improves: "or less", weakens: "or more" } },
   rent: { label: "Monthly rent", format: (v) => `${formatCurrency(v)}/mo`, bound: { improves: "or more", weakens: "or less" } },
   rate: { label: "Mortgage rate", format: formatRate, bound: { improves: "or lower", weakens: "or higher" } },
