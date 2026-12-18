@@ -4,6 +4,7 @@
  * components/dashboard/DashboardOverview.tsx
  *
  * The workspace landing page: property header, investment assessment,
+ * the suggested analysis path,
  * the valuation spectrum, the four headline financials, and a ruled list
  * of the deeper decisions with their current read. It summarises; every
  * number links to the section that explains it.
@@ -17,6 +18,7 @@ import {
   calculateSellVsRent,
   type VerdictOutcome,
 } from "../../lib/premiumTypes";
+import AnalysisPath from "./AnalysisPath";
 import { useAssumptions } from "./AssumptionsContext";
 import FinancialOverview from "./FinancialOverview";
 import InvestmentAssessmentPanel from "./InvestmentAssessmentPanel";
@@ -143,7 +145,7 @@ function DecisionReads({ reads, onNavigate }: { reads: DecisionRead[]; onNavigat
   );
 }
 
-export default function DashboardOverview({ tier, onNavigate }: PanelProps) {
+export default function DashboardOverview({ tier, onNavigate, visitedSections = [] }: PanelProps) {
   const metrics = useWorkspaceMetrics();
   const reads = useDecisionReads(tier);
 
@@ -153,6 +155,10 @@ export default function DashboardOverview({ tier, onNavigate }: PanelProps) {
       <Rule />
       <div id={ASSESSMENT_ANCHOR} className="scroll-mt-24">
         <InvestmentAssessmentPanel assessment={metrics.assessment} changes={metrics.verdictChanges} />
+      </div>
+      <div className="no-print">
+        <Rule />
+        <AnalysisPath metrics={metrics} visitedSections={visitedSections} onNavigate={onNavigate} />
       </div>
       <Rule />
 

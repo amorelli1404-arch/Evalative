@@ -392,6 +392,15 @@ a:focus-visible {
   animation: ws-draw 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+/* Analysis path: the "next section" link nudges its arrow forward on hover/focus. */
+.ws-path-arrow {
+  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+.ws-path-next:hover .ws-path-arrow,
+.ws-path-next:focus-visible .ws-path-arrow {
+  transform: translateX(8px);
+}
+
 /* Sidebar navigation rows. */
 .ws-nav-item {
   transition: color 150ms ease, background-color 150ms ease;

@@ -29,6 +29,7 @@ import PropertyValuation from "./PropertyValuation";
 import RentalAnalysis from "./RentalAnalysis";
 import ReportExport from "./ReportExport";
 import RunEvaluation from "./RunEvaluation";
+import { ANALYSIS_PATH, nextPathStep, pathPosition } from "../../lib/analysisPath";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { Eyebrow } from "./ui";
 
@@ -60,6 +61,8 @@ export interface PanelProps {
   tier: DashboardTier;
   onNavigate: (tab: TabKey) => void;
   onExport: () => void;
+  /** Sections opened so far for the current property (keys of SECTIONS), for the analysis path. */
+  visitedSections?: readonly string[];
 }
 
 interface View {
@@ -247,7 +250,7 @@ const NAV_GROUPS: { label: string; sectionKeys: string[] }[] = [
 /** Height of the sticky site header (components/marketing/Header.tsx) the sidebar parks under. */
 const SITE_HEADER_HEIGHT_PX = 69;
 
-function SideNav({ activeSection, activeTab, tier, onSelect }: { activeSection: Section; activeTab: TabKey; tier: DashboardTier; onSelect: (tab: TabKey) => void }) {
+function SideNav({ activeSection, activeTab, tier, visitedSections, onSelect }: { activeSection: Section; activeTab: TabKey; tier: DashboardTier; visitedSections: readonly string[]; onSelect: (tab: TabKey) => void }) {
   return (
     <nav aria-label="Workspace sections" className="flex flex-col gap-6">
       {NAV_GROUPS.map((group) => (
@@ -256,6 +259,7 @@ function SideNav({ activeSection, activeTab, tier, onSelect }: { activeSection: 
           <ul>
             {SECTIONS.filter((section) => group.sectionKeys.includes(section.key)).map((section) => {
               const isActive = section.key === activeSection.key;
+              const isOpened = pathPosition(section.key) !== null && visitedSections.includes(section.key);
               return (
                 <li key={section.key}>
                   <button
@@ -263,10 +267,16 @@ function SideNav({ activeSection, activeTab, tier, onSelect }: { activeSection: 
                     onClick={() => onSelect(section.views[0].key)}
                     aria-current={isActive && section.views.length === 1 ? "page" : undefined}
                     aria-expanded={section.views.length > 1 ? isActive : undefined}
-                    className="ws-nav-item w-full text-left px-2 py-2 text-sm"
+                    className="ws-nav-item w-full text-left px-2 py-2 text-sm flex items-center justify-between gap-2"
                     style={{ fontFamily: FONT_FAMILY.body, color: isActive ? COLORS.ink : COLORS.inkMuted, fontWeight: isActive ? 500 : 400, boxShadow: isActive ? `inset 2px 0 0 ${COLORS.gold}` : "none" }}
                   >
                     {section.label}
+                    {isOpened && (
+                      <>
+                        <span aria-hidden="true" className="shrink-0 rounded-full" style={{ width: 5, height: 5, backgroundColor: COLORS.moss }} />
+                        <span className="sr-only"> (opened)</span>
+                      </>
+                    )}
                   </button>
                   {isActive && section.views.length > 1 && (
                     <ul className="ws-enter mt-0.5 mb-2 ml-2" style={{ borderLeft: `1px solid ${COLORS.hairline}` }}>
@@ -338,8 +348,31 @@ function ViewNav({ section, activeTab, tier, onSelect }: { section: Section; act
   );
 }
 
+/** The suggested next section, at the foot of every section on the analysis path. */
+function PathFooter({ sectionKey, onSelect }: { sectionKey: string; onSelect: (tab: TabKey) => void }) {
+  const next = nextPathStep(sectionKey);
+  if (!next) return null;
+  return (
+    <nav aria-label="Analysis path" className="no-print mt-20 pt-8" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+      <button type="button" onClick={() => onSelect(next.tab)} className="ws-path-next group w-full text-left flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
+        <span>
+          <span className="block text-[10.5px] uppercase mb-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.14em" }}>
+            {sectionKey === "overview" ? "Start the analysis" : "Next"} · step {pathPosition(next.sectionKey)} of {ANALYSIS_PATH.length} · {next.label}
+          </span>
+          <span className="block" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "clamp(1.5rem, 1.2rem + 1vw, 2rem)", lineHeight: 1.1, color: COLORS.ink }}>{next.question}</span>
+        </span>
+        <span aria-hidden="true" className="ws-path-arrow text-2xl pb-1" style={{ fontFamily: FONT_FAMILY.display, color: COLORS.gold }}>→</span>
+      </button>
+    </nav>
+  );
+}
+
 function WorkspaceShell({ tier }: { tier: DashboardTier }) {
   const [activeTab, setActiveTab] = useState<TabKey>("overview");
+  const { connectedProperty } = useAssumptions();
+  // Opened sections belong to one property: connecting another starts the path again.
+  const [visited, setVisited] = useState<{ propertyId: string | null; sectionKeys: string[] }>({ propertyId: null, sectionKeys: [] });
+  const visitedSections = visited.propertyId === connectedProperty.propertyId ? visited.sectionKeys : [];
   const topRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
 
@@ -352,7 +385,10 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
   // land at the top of the view they open, not mid-page.
   const navigate = (tab: TabKey) => {
     const alias = VIEW_ALIASES[tab];
-    setActiveTab(alias?.view ?? tab);
+    const target = alias?.view ?? tab;
+    setActiveTab(target);
+    const sectionKey = VIEW_SECTION[target].key;
+    if (!visitedSections.includes(sectionKey)) setVisited({ propertyId: connectedProperty.propertyId, sectionKeys: [...visitedSections, sectionKey] });
     // The top bar is hidden on wide screens, where the content column is the top of the view.
     const top = topRef.current?.offsetParent ? topRef.current : contentRef.current;
     if (top && top.getBoundingClientRect().top < SITE_HEADER_HEIGHT_PX) top.scrollIntoView({ block: "start" });
@@ -386,7 +422,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
           <span className="text-[10.5px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.14em" }}>Property workspace</span>
         </div>
         <div className="px-2 mt-2 mb-7 pb-6" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}><WorkspaceContext stacked /></div>
-        <SideNav activeSection={activeSection} activeTab={activeTab} tier={tier} onSelect={navigate} />
+        <SideNav activeSection={activeSection} activeTab={activeTab} tier={tier} visitedSections={visitedSections} onSelect={navigate} />
         <button type="button" onClick={exportReport} className="ws-link self-start mx-2 mt-auto text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           Print overview
         </button>
@@ -422,7 +458,8 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
           )}
 
           <div key={activeTab} className="ws-enter">
-            {isLocked ? <MaxUpsell /> : <ActiveComponent tier={tier} onNavigate={navigate} onExport={exportReport} />}
+            {isLocked ? <MaxUpsell /> : <ActiveComponent tier={tier} onNavigate={navigate} onExport={exportReport} visitedSections={visitedSections} />}
+            <PathFooter sectionKey={activeSection.key} onSelect={navigate} />
           </div>
         </div>
       </div>
