@@ -19,6 +19,7 @@ import RentalStrategyComparison from "./RentalStrategyComparison";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { Eyebrow, Figure, PrimaryButton, SourceNote, TextAction, formatCurrency } from "./ui";
 import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
+import YieldLadder from "./YieldLadder";
 import type { PanelProps } from "./PremiumDashboard";
 
 function formatDate(value: string | null): string {
@@ -195,6 +196,17 @@ export default function RentalAnalysis({ onNavigate }: PanelProps) {
           </p>
         </div>
       </header>
+
+      <section aria-labelledby="yield-ladder-title">
+        <div className="flex items-baseline gap-3 mb-2">
+          <Eyebrow className="mb-0">Yield breakdown</Eyebrow>
+          <span className="text-[10px] uppercase" style={{ color: COLORS.ochre, fontFamily: FONT_FAMILY.body, letterSpacing: "0.12em" }}>Modelled</span>
+        </div>
+        <h3 id="yield-ladder-title" className="mb-6" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.6rem", lineHeight: 1.15, color: COLORS.ink }}>
+          Where the rent goes before it reaches you.
+        </h3>
+        <YieldLadder metrics={metrics} />
+      </section>
 
       <section aria-label="Market rent evidence">
         <div className="flex items-baseline gap-3 mb-2">
