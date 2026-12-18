@@ -274,8 +274,12 @@ describe("renovation recoup rates", () => {
     const { NATIONAL_KITCHEN_RECOUP_RATE } = await import("./kitchenRenovation/valueImpact");
     expect(table.kitchen_minor.recoupRate).toBe(NATIONAL_KITCHEN_RECOUP_RATE.minor);
     expect(table.kitchen_major.recoupRate).toBe(NATIONAL_KITCHEN_RECOUP_RATE.major);
-    expect(roi("kitchen_minor")).toMatchObject({ costEstimate: 28000, valueAdded: 26880, roiPercent: 96 });
-    expect(roi("kitchen_major")).toMatchObject({ costEstimate: 82000, valueAdded: 47560, roiPercent: 58 });
-    expect(table.addition.sourced).toBe(false);
+    // Value added reproduces the published resale values to within rounding of the published rate.
+    expect(roi("kitchen_minor")).toMatchObject({ costEstimate: 27492, valueAdded: 26420, roiPercent: 96.1 });
+    expect(roi("kitchen_major")).toMatchObject({ costEstimate: 79982, valueAdded: 39591, roiPercent: 49.5 });
+    expect(roi("bathroom")).toMatchObject({ costEstimate: 25251, valueAdded: 18610, roiPercent: 73.7 });
+    expect(roi("addition")).toMatchObject({ costEstimate: 164649, valueAdded: 58450, roiPercent: 35.5 });
+    expect(roi("curb_appeal")).toMatchObject({ costEstimate: 9000, valueAdded: 9000, roiPercent: 100 });
+    for (const entry of Object.values(table)) expect(entry.source.url).toMatch(/^https:\/\//);
   });
 });

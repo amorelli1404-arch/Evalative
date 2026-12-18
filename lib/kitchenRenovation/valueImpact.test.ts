@@ -20,9 +20,9 @@ describe("classifyRemodel", () => {
 describe("calculateValueImpact", () => {
   test("applies the national recoup rate, never the full cost", () => {
     const impact = calculateValueImpact({ currentValue: 400000, renovationCost: 20000, remodelClass: "minor" });
-    expect(impact).toMatchObject({ basis: "national_recoup_rate", recoupRatePercent: 96, valueAdded: 19200, afterValue: 419200, netGain: -800, roiPercent: -4, costShareOfValuePercent: 5 });
+    expect(impact).toMatchObject({ basis: "national_recoup_rate", recoupRatePercent: 96.1, valueAdded: 19220, afterValue: 419220, netGain: -780, roiPercent: -3.9, costShareOfValuePercent: 5 });
     const major = calculateValueImpact({ currentValue: 400000, renovationCost: 50000, remodelClass: "major" });
-    expect(major).toMatchObject({ valueAdded: 29000, roiPercent: -42 });
+    expect(major).toMatchObject({ recoupRatePercent: 49.5, valueAdded: 24750, roiPercent: -50.5 });
   });
 
   test("ROI is (value added - cost) / cost when the user supplies the after value", () => {

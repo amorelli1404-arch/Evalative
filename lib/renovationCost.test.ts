@@ -9,10 +9,10 @@ describe("calculateCostAdjustedRenovation", () => {
   });
 
   it("keeps the resale bump at the national recoup rate on the 2024 price, so higher costs lower the recoup", () => {
-    const r = calculateCostAdjustedRenovation("kitchen_major", 45000, 1.1198);
-    expect(r.valueAdded).toBe(26100); // 45,000 x 58%
-    expect(r.recoupPercent).toBe(52); // 26,100 / 50,391
-    expect(r.nationalRecoupPercent).toBe(58);
+    const r = calculateCostAdjustedRenovation("kitchen_minor", 45000, 1.1198);
+    expect(r.valueAdded).toBe(43245); // 45,000 x 96.1%
+    expect(r.recoupPercent).toBe(86); // 43,245 / 50,391
+    expect(r.nationalRecoupPercent).toBe(96);
   });
 
   it("returns zero recoup instead of NaN for a zero price", () => {

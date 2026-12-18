@@ -4,10 +4,13 @@
  * What a kitchen renovation may do to the property's value. Evalative has
  * no local evidence of how much buyers pay for a renovated kitchen, so the
  * only built-in figure is the NATIONAL average share of cost recovered at
- * resale. It is the same figure Evalative's evaluation engine uses
- * (evalative-backend core/roi_engine.py NATIONAL_RECOUP_RATE_BY_CATEGORY,
- * transcribed there from Zonda's 2024 Cost vs. Value report) -- keep the
- * two in step. Spending is never assumed to turn into equal value, and the
+ * resale: Zonda's 2024 Cost vs. Value report, midrange minor and major
+ * kitchen remodels, read on 2026-12-18 at
+ * https://www.jlconline.com/cost-vs-value/2024/national/ (minor: $27,492
+ * cost, $26,406 resale value, 96.1%; major: $79,982, $39,587, 49.5%).
+ * NOTE: evalative-backend core/roi_engine.py holds 0.58 for the major
+ * remodel, which does not match that table and should be corrected there.
+ * Spending is never assumed to turn into equal value, and the
  * user's own after-renovation value, when given, replaces the average.
  */
 
@@ -15,8 +18,8 @@ import type { KitchenConfig } from "./estimate";
 
 export type RemodelClass = "minor" | "major";
 
-export const NATIONAL_KITCHEN_RECOUP_RATE: Record<RemodelClass, number> = { minor: 0.96, major: 0.58 };
-export const RECOUP_RATE_SOURCE = "Zonda 2024 Cost vs. Value report, US national average";
+export const NATIONAL_KITCHEN_RECOUP_RATE: Record<RemodelClass, number> = { minor: 0.961, major: 0.495 };
+export const RECOUP_RATE_SOURCE = "Zonda 2024 Cost vs. Value report, US national average for a midrange project";
 
 const NEW_CABINETS: readonly KitchenConfig["cabinets"][] = ["stock", "semi_custom", "custom"];
 
@@ -60,7 +63,7 @@ export function calculateValueImpact(input: ValueImpactInput): ValueImpact | nul
 
   return {
     basis: usesUserValue ? "user_after_value" : "national_recoup_rate",
-    recoupRatePercent: usesUserValue ? null : Math.round(rate * 100),
+    recoupRatePercent: usesUserValue ? null : Math.round(rate * 1000) / 10,
     valueAdded,
     afterValue: currentValue + valueAdded,
     roiPercent: Math.round((netGain / renovationCost) * 1000) / 10,

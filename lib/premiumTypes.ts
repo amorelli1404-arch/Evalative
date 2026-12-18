@@ -99,20 +99,33 @@ export function calculateFinancing(inputs: FinancingInputs): FinancingOutput {
 export const PROJECT_TYPES: ProjectType[] = ["kitchen_minor", "kitchen_major", "bathroom", "addition", "curb_appeal"];
 
 /**
- * `sourced` marks figures transcribed from Zonda's 2024 Cost vs. Value
- * report (US national averages) -- the same ones the backend evaluation
- * engine uses (evalative-backend core/roi_engine.py). The kitchen recoup
- * rates come from lib/kitchenRenovation/valueImpact.ts so the Renovation
- * return page and the Kitchen cost estimate cannot disagree. Entries with
- * `sourced: false` are rules of thumb with no recorded source; the UI
- * labels them.
+ * National recoup rates and typical project costs, each with its published
+ * source. Figures were read on the source pages on 2026-12-18:
+ *   - COST_VS_VALUE_2024: Zonda's 2024 Cost vs. Value report, US national
+ *     averages for midrange projects, as published by the Journal of Light
+ *     Construction. Resale value is estimated by real-estate professionals.
+ *   - OUTDOOR_FEATURES_2023: the NAR / NALP 2023 Remodeling Impact Report:
+ *     Outdoor Features. Costs are landscape professionals' estimates and
+ *     recovery is REALTORS' estimate -- opinion surveys, not sale records.
+ * The kitchen rates live in lib/kitchenRenovation/valueImpact.ts so this
+ * page and the Kitchen cost estimate cannot disagree.
  */
-export const NATIONAL_ROI_BY_PROJECT: Record<ProjectType, { label: string; recoupRate: number; baselineCost: number; sourced: boolean }> = {
-  kitchen_minor: { label: "Minor Kitchen Remodel", recoupRate: NATIONAL_KITCHEN_RECOUP_RATE.minor, baselineCost: 28000, sourced: true },
-  kitchen_major: { label: "Major Kitchen Remodel", recoupRate: NATIONAL_KITCHEN_RECOUP_RATE.major, baselineCost: 82000, sourced: true },
-  bathroom: { label: "Bathroom Remodel", recoupRate: 0.71, baselineCost: 25000, sourced: true },
-  addition: { label: "Room Addition", recoupRate: 0.65, baselineCost: 95000, sourced: false },
-  curb_appeal: { label: "Curb Appeal (Exterior/Landscaping)", recoupRate: 1.02, baselineCost: 12000, sourced: false },
+export const COST_VS_VALUE_2024 = { name: "Zonda 2024 Cost vs. Value report (national, midrange)", url: "https://www.jlconline.com/cost-vs-value/2024/national/" } as const;
+export const OUTDOOR_FEATURES_2023 = { name: "NAR / NALP 2023 Remodeling Impact Report: Outdoor Features (estimates by landscape professionals and REALTORS)", url: "https://www.nar.realtor/research-and-statistics/research-reports/remodeling-impact-report-outdoor-features" } as const;
+
+export interface ProjectBenchmark {
+  label: string;
+  recoupRate: number;
+  baselineCost: number;
+  source: { name: string; url: string };
+}
+
+export const NATIONAL_ROI_BY_PROJECT: Record<ProjectType, ProjectBenchmark> = {
+  kitchen_minor: { label: "Minor Kitchen Remodel", recoupRate: NATIONAL_KITCHEN_RECOUP_RATE.minor, baselineCost: 27492, source: COST_VS_VALUE_2024 },
+  kitchen_major: { label: "Major Kitchen Remodel", recoupRate: NATIONAL_KITCHEN_RECOUP_RATE.major, baselineCost: 79982, source: COST_VS_VALUE_2024 },
+  bathroom: { label: "Bathroom Remodel", recoupRate: 0.737, baselineCost: 25251, source: COST_VS_VALUE_2024 },
+  addition: { label: "Primary Suite Addition", recoupRate: 0.355, baselineCost: 164649, source: COST_VS_VALUE_2024 },
+  curb_appeal: { label: "Landscape Upgrade (Curb Appeal)", recoupRate: 1.0, baselineCost: 9000, source: OUTDOOR_FEATURES_2023 },
 };
 
 export function calculateProjectROI(type: ProjectType, costOverride?: number): ProjectROI {
@@ -120,7 +133,7 @@ export function calculateProjectROI(type: ProjectType, costOverride?: number): P
   const costEstimate = costOverride ?? base.baselineCost;
   const valueAdded = Math.round(costEstimate * base.recoupRate);
   // A zero or negative cost would divide by zero and render "NaN%".
-  const roiPercent = costEstimate > 0 ? Math.round((valueAdded / costEstimate) * 100) : 0;
+  const roiPercent = costEstimate > 0 ? Math.round((valueAdded / costEstimate) * 1000) / 10 : 0;
   return { type, label: base.label, costEstimate, valueAdded, roiPercent };
 }
 
