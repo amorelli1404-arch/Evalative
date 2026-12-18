@@ -169,7 +169,7 @@ export default function PremiumDashboard({ tier }: { tier: DashboardTier }) {
   );
 }
 
-function WorkspaceContext() {
+function WorkspaceContext({ stacked = false }: { stacked?: boolean }) {
   const { connectedProperty } = useAssumptions();
   const { property } = connectedProperty;
   const status = property?.data_sync_status;
@@ -177,10 +177,13 @@ function WorkspaceContext() {
   const state = !property ? "Illustrative figures" : status === "synced" ? "Live data" : status === "failed" ? "Sync failed" : "Syncing";
   const dot = !property ? COLORS.ochre : status === "synced" ? COLORS.moss : status === "failed" ? COLORS.clay : COLORS.ochre;
   return (
-    <span className="inline-flex items-center gap-2 min-w-0 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-      <span aria-hidden="true" className="inline-block rounded-full shrink-0" style={{ width: 6, height: 6, backgroundColor: dot }} />
-      <span className="truncate" style={{ color: COLORS.ink }}>{label}</span>
-      <span className="hidden sm:inline">· {state}</span>
+    <span className={`${stacked ? "flex flex-col gap-1" : "inline-flex items-center gap-2"} min-w-0 text-xs`} style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+      {stacked && <span className="text-sm leading-snug" style={{ color: COLORS.ink }}>{label}</span>}
+      <span className="inline-flex items-center gap-2 min-w-0">
+        <span aria-hidden="true" className="inline-block rounded-full shrink-0" style={{ width: 6, height: 6, backgroundColor: dot }} />
+        {!stacked && <span className="truncate" style={{ color: COLORS.ink }}>{label}</span>}
+        <span className={stacked ? undefined : "hidden sm:inline"}>{stacked ? state : `· ${state}`}</span>
+      </span>
     </span>
   );
 }
@@ -233,6 +236,72 @@ function SectionNav({ activeKey, onSelect }: { activeKey: string; onSelect: (tab
   );
 }
 
+/** How the sidebar groups the sections: where to start, then the analysis, then what to do with it. */
+const NAV_GROUPS: { label: string; sectionKeys: string[] }[] = [
+  { label: "Start here", sectionKeys: ["overview"] },
+  { label: "Analyse", sectionKeys: ["valuation", "market", "investment", "rental"] },
+  { label: "Plan", sectionKeys: ["renovation", "scenarios"] },
+  { label: "Compare and report", sectionKeys: ["compare", "reports"] },
+];
+
+/** Height of the sticky site header (components/marketing/Header.tsx) the sidebar parks under. */
+const SITE_HEADER_HEIGHT_PX = 69;
+
+function SideNav({ activeSection, activeTab, tier, onSelect }: { activeSection: Section; activeTab: TabKey; tier: DashboardTier; onSelect: (tab: TabKey) => void }) {
+  return (
+    <nav aria-label="Workspace sections" className="flex flex-col gap-6">
+      {NAV_GROUPS.map((group) => (
+        <div key={group.label}>
+          <span className="block px-2 mb-1.5 text-[10px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkFaint, letterSpacing: "0.16em" }}>{group.label}</span>
+          <ul>
+            {SECTIONS.filter((section) => group.sectionKeys.includes(section.key)).map((section) => {
+              const isActive = section.key === activeSection.key;
+              return (
+                <li key={section.key}>
+                  <button
+                    type="button"
+                    onClick={() => onSelect(section.views[0].key)}
+                    aria-current={isActive && section.views.length === 1 ? "page" : undefined}
+                    aria-expanded={section.views.length > 1 ? isActive : undefined}
+                    className="ws-nav-item w-full text-left px-2 py-2 text-sm"
+                    style={{ fontFamily: FONT_FAMILY.body, color: isActive ? COLORS.ink : COLORS.inkMuted, fontWeight: isActive ? 500 : 400, boxShadow: isActive ? `inset 2px 0 0 ${COLORS.gold}` : "none" }}
+                  >
+                    {section.label}
+                  </button>
+                  {isActive && section.views.length > 1 && (
+                    <ul className="ws-enter mt-0.5 mb-2 ml-2" style={{ borderLeft: `1px solid ${COLORS.hairline}` }}>
+                      {section.views.map((view) => {
+                        const isCurrent = view.key === activeTab;
+                        const isViewLocked = view.maxOnly && tier !== "max";
+                        return (
+                          <li key={view.key}>
+                            <button
+                              type="button"
+                              onClick={() => onSelect(view.key)}
+                              aria-current={isCurrent ? "page" : undefined}
+                              className="ws-nav-item w-full text-left pl-3 pr-2 py-1.5 text-[13px]"
+                              style={{ fontFamily: FONT_FAMILY.body, color: isCurrent ? COLORS.ink : COLORS.inkMuted }}
+                            >
+                              {view.label}
+                              {view.maxOnly && (
+                                <span className="ml-1.5 text-[9px] uppercase" style={{ letterSpacing: "0.12em", color: isViewLocked ? COLORS.inkFaint : COLORS.gold }}>Max</span>
+                              )}
+                            </button>
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
+    </nav>
+  );
+}
+
 function ViewNav({ section, activeTab, tier, onSelect }: { section: Section; activeTab: TabKey; tier: DashboardTier; onSelect: (tab: TabKey) => void }) {
   return (
     <nav aria-label={`${section.label} views`} className="ws-scroll no-print mb-10 -mx-1 overflow-x-auto">
@@ -272,6 +341,7 @@ function ViewNav({ section, activeTab, tier, onSelect }: { section: Section; act
 function WorkspaceShell({ tier }: { tier: DashboardTier }) {
   const [activeTab, setActiveTab] = useState<TabKey>("overview");
   const topRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
 
   const activeSection = VIEW_SECTION[activeTab];
   const activeView = activeSection.views.find((v) => v.key === activeTab) as View;
@@ -283,8 +353,9 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
   const navigate = (tab: TabKey) => {
     const alias = VIEW_ALIASES[tab];
     setActiveTab(alias?.view ?? tab);
-    const top = topRef.current;
-    if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: "start" });
+    // The top bar is hidden on wide screens, where the content column is the top of the view.
+    const top = topRef.current?.offsetParent ? topRef.current : contentRef.current;
+    if (top && top.getBoundingClientRect().top < SITE_HEADER_HEIGHT_PX) top.scrollIntoView({ block: "start" });
     // The merged view renders on the next frame; its part may be absent
     // (e.g. no synced property), in which case the top of the view is right.
     if (alias) window.requestAnimationFrame(() => document.getElementById(alias.anchor)?.scrollIntoView({ block: "start" }));
@@ -295,39 +366,64 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
     window.setTimeout(() => window.print(), PRINT_DELAY_MS);
   };
 
+  const badge = (
+    <span
+      className="text-[10px] uppercase px-1.5 py-0.5 shrink-0"
+      style={{ border: `1px solid ${tier === "max" ? COLORS.gold : COLORS.lineStrong}`, color: tier === "max" ? COLORS.gold : COLORS.inkMuted, fontFamily: FONT_FAMILY.body, letterSpacing: "0.14em" }}
+    >
+      {tier === "max" ? "Max" : "Pro"}
+    </span>
+  );
+
   return (
-    <div className="ws-root w-full" style={{ minHeight: "100vh" }}>
-      <div ref={topRef} className="w-full" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-        <div className="max-w-[1240px] mx-auto px-5 md:px-10">
-          <div className="no-print flex items-center justify-between gap-4 pt-5 pb-2">
-            <div className="flex items-center gap-3 min-w-0">
-              <span
-                className="text-[10px] uppercase px-1.5 py-0.5 shrink-0"
-                style={{ border: `1px solid ${tier === "max" ? COLORS.gold : COLORS.lineStrong}`, color: tier === "max" ? COLORS.gold : COLORS.inkMuted, fontFamily: FONT_FAMILY.body, letterSpacing: "0.14em" }}
-              >
-                {tier === "max" ? "Max" : "Pro"}
-              </span>
-              <WorkspaceContext />
-            </div>
-            <button type="button" onClick={exportReport} className="ws-link text-xs shrink-0" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-              Print overview
-            </button>
-          </div>
-          <SectionNav activeKey={activeSection.key} onSelect={navigate} />
+    <div className="ws-root w-full lg:grid lg:grid-cols-[236px_minmax(0,1fr)]" style={{ minHeight: "100vh" }}>
+      <aside
+        className="no-print hidden lg:flex flex-col sticky self-start overflow-y-auto ws-scroll px-4 py-6"
+        style={{ top: SITE_HEADER_HEIGHT_PX, height: `calc(100vh - ${SITE_HEADER_HEIGHT_PX}px)`, borderRight: `1px solid ${COLORS.hairline}` }}
+      >
+        <div className="flex items-center gap-2.5 px-2 mb-2">
+          {badge}
+          <span className="text-[10.5px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.14em" }}>Property workspace</span>
         </div>
-      </div>
+        <div className="px-2 mt-2 mb-7 pb-6" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}><WorkspaceContext stacked /></div>
+        <SideNav activeSection={activeSection} activeTab={activeTab} tier={tier} onSelect={navigate} />
+        <button type="button" onClick={exportReport} className="ws-link self-start mx-2 mt-auto text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+          Print overview
+        </button>
+      </aside>
 
-      <div className="max-w-[1240px] mx-auto px-5 md:px-10 pt-8 pb-24">
-        {activeSection.views.length > 1 && <ViewNav section={activeSection} activeTab={activeTab} tier={tier} onSelect={navigate} />}
+      <div className="min-w-0">
+        <div ref={topRef} className="scroll-mt-20 w-full lg:hidden" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
+          <div className="px-5 md:px-10">
+            <div className="no-print flex items-center justify-between gap-4 pt-5 pb-2">
+              <div className="flex items-center gap-3 min-w-0">
+                {badge}
+                <WorkspaceContext />
+              </div>
+              <button type="button" onClick={exportReport} className="ws-link text-xs shrink-0" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+                Print overview
+              </button>
+            </div>
+            <SectionNav activeKey={activeSection.key} onSelect={navigate} />
+          </div>
+        </div>
 
-        {activeView.sampleNote && !isLocked && (
-          <p role="note" className="mb-8 text-xs py-2.5 px-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ochre, backgroundColor: COLORS.ochreSoft, borderLeft: `2px solid ${COLORS.ochre}` }}>
-            {activeView.sampleNote}
-          </p>
-        )}
+        <div ref={contentRef} className="scroll-mt-20 max-w-[1240px] mx-auto px-5 md:px-10 pt-8 pb-24">
+          {activeSection.views.length > 1 && (
+            <div className="lg:hidden">
+              <ViewNav section={activeSection} activeTab={activeTab} tier={tier} onSelect={navigate} />
+            </div>
+          )}
 
-        <div key={activeTab} className="ws-enter">
-          {isLocked ? <MaxUpsell /> : <ActiveComponent tier={tier} onNavigate={navigate} onExport={exportReport} />}
+          {activeView.sampleNote && !isLocked && (
+            <p role="note" className="mb-8 text-xs py-2.5 px-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ochre, backgroundColor: COLORS.ochreSoft, borderLeft: `2px solid ${COLORS.ochre}` }}>
+              {activeView.sampleNote}
+            </p>
+          )}
+
+          <div key={activeTab} className="ws-enter">
+            {isLocked ? <MaxUpsell /> : <ActiveComponent tier={tier} onNavigate={navigate} onExport={exportReport} />}
+          </div>
         </div>
       </div>
     </div>

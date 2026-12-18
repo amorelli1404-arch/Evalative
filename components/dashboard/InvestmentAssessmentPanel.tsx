@@ -8,19 +8,24 @@
  * calculateInvestmentAssessment (lib/workspaceAnalytics.ts), which is
  * unit-tested and fed only by the shared assumptions and valuation
  * evidence. Visualised as a linear decision scale rather than a gauge.
+ * It closes with what would change the verdict: the nearest price, rent and
+ * rate at which the same assessment returns a different rating
+ * (lib/verdictSensitivity.ts).
  */
 
 import { ASSESSMENT_THRESHOLDS, type AssessmentRating, type AssessmentReliability, type InvestmentAssessment } from "../../lib/workspaceAnalytics";
+import { SENSITIVITY_RANGE, type VerdictChange } from "../../lib/verdictSensitivity";
+import AnimatedNumber from "./AnimatedNumber";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { Disclosure, Eyebrow, Meter } from "./ui";
+import { Disclosure, Eyebrow, Meter, formatCurrency } from "./ui";
 
-const RATING_COPY: Record<AssessmentRating, { label: string; color: string; line: string }> = {
+export const RATING_COPY: Record<AssessmentRating, { label: string; color: string; line: string }> = {
   buy: { label: "Buy", color: COLORS.moss, line: "The numbers support buying at this price." },
   hold: { label: "Hold", color: COLORS.ochre, line: "Workable, but not compelling at this price — negotiate, or keep watching." },
   avoid: { label: "Avoid", color: COLORS.clay, line: "At this price the numbers don't support the purchase." },
 };
 
-const RELIABILITY_COPY: Record<AssessmentReliability, { label: string; detail: string; color: string }> = {
+export const RELIABILITY_COPY: Record<AssessmentReliability, { label: string; detail: string; color: string }> = {
   high: { label: "High", detail: "Automated valuation confidence of 80% or more.", color: COLORS.moss },
   medium: { label: "Medium", detail: "Automated valuation confidence between 50% and 80%.", color: COLORS.ochre },
   low: { label: "Low", detail: "No automated valuation, or confidence below 50% — a Buy is capped at Hold.", color: COLORS.clay },
@@ -78,11 +83,95 @@ function FindingList({ title, items, glyph, color, empty }: { title: string; ite
   );
 }
 
-export default function InvestmentAssessmentPanel({ assessment }: { assessment: InvestmentAssessment }) {
+const formatRate = (value: number) => `${value.toFixed(3).replace(/0$/, "")}%`;
+
+const LEVER_COPY: Record<VerdictChange["lever"], { label: string; format: (value: number) => string; bound: Record<VerdictChange["direction"], string> }> = {
+  price: { label: "Purchase price", format: formatCurrency, bound: { improves: "or less", weakens: "or more" } },
+  rent: { label: "Monthly rent", format: (v) => `${formatCurrency(v)}/mo`, bound: { improves: "or more", weakens: "or less" } },
+  rate: { label: "Mortgage rate", format: formatRate, bound: { improves: "or lower", weakens: "or higher" } },
+};
+
+function distance(change: VerdictChange): string {
+  const gap = Math.abs(change.thresholdValue - change.currentValue);
+  const sign = change.thresholdValue > change.currentValue ? "+" : "−";
+  if (change.lever === "rate") return `${sign}${gap.toFixed(3).replace(/0$/, "")} points from ${change.currentValue.toFixed(2)}%`;
+  const percent = change.currentValue > 0 ? ` (${sign}${((gap / change.currentValue) * 100).toFixed(1)}%)` : "";
+  return `${sign}${formatCurrency(gap)}${percent} from ${LEVER_COPY[change.lever].format(change.currentValue)}`;
+}
+
+function ChangeList({ title, changes, empty }: { title: string; changes: VerdictChange[]; empty: string }) {
+  return (
+    <div>
+      <Eyebrow className="mb-3">{title}</Eyebrow>
+      {changes.length === 0 ? (
+        <p className="text-sm leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{empty}</p>
+      ) : (
+        <ul style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+          {changes.map((change) => {
+            const copy = LEVER_COPY[change.lever];
+            const result = RATING_COPY[change.resultingRating];
+            return (
+              <li key={change.lever} className="grid grid-cols-12 items-baseline gap-x-3 gap-y-0.5 py-3" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
+                <span className="col-span-12 sm:col-span-3 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{copy.label}</span>
+                <span className="col-span-8 sm:col-span-6">
+                  <span className="block text-base tabular-nums" style={{ fontFamily: FONT_FAMILY.display, color: COLORS.ink }}>
+                    <AnimatedNumber value={change.thresholdValue} format={copy.format} /> {copy.bound[change.direction]}
+                  </span>
+                  <span className="block text-[11px] mt-0.5" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{distance(change)}</span>
+                </span>
+                <span className="col-span-4 sm:col-span-3 text-xs text-right" style={{ fontFamily: FONT_FAMILY.body, color: result.color }}>
+                  reads as {result.label}
+                </span>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </div>
+  );
+}
+
+function VerdictChanges({ assessment, changes }: { assessment: InvestmentAssessment; changes: VerdictChange[] }) {
+  const improving = changes.filter((c) => c.direction === "improves");
+  const weakening = changes.filter((c) => c.direction === "weakens");
+  const { price, rent, rate } = SENSITIVITY_RANGE;
+  const range = `${price.maxPercent}% on price, ${rent.maxPercent}% on rent or ${rate.maxPoints} points on the rate`;
+  const improveEmpty =
+    assessment.rating === "buy"
+      ? "Already the top rating."
+      : assessment.isCapped
+        ? "The numbers already score as a Buy. Only stronger valuation evidence lifts the cap."
+        : `No single move within ${range} lifts it.`;
+  const weakenEmpty = assessment.rating === "avoid" ? "Already the lowest rating." : `No single move within ${range} drops it.`;
+
+  return (
+    <section aria-labelledby="verdict-changes-title" className="mt-12 pt-10" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+      <div className="grid lg:grid-cols-12 gap-8 lg:gap-14">
+        <div className="lg:col-span-4">
+          <Eyebrow>Sensitivity</Eyebrow>
+          <h3 id="verdict-changes-title" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.5rem", lineHeight: 1.15, color: COLORS.ink }}>
+            What would change the verdict.
+          </h3>
+          <p className="text-sm mt-3 leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+            Each line moves one input and holds everything else, then re-runs the same assessment. These are the nearest
+            values at which the rating changes, not forecasts.
+          </p>
+        </div>
+        <div className="lg:col-span-8 grid sm:grid-cols-2 gap-8">
+          <ChangeList title="Would improve it" changes={improving} empty={improveEmpty} />
+          <ChangeList title="Would weaken it" changes={weakening} empty={weakenEmpty} />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default function InvestmentAssessmentPanel({ assessment, changes }: { assessment: InvestmentAssessment; changes: VerdictChange[] }) {
   const rating = RATING_COPY[assessment.rating];
   const reliability = RELIABILITY_COPY[assessment.reliability];
 
   return (
+    <div>
     <section aria-labelledby="assessment-title" className="grid lg:grid-cols-12 gap-10 lg:gap-14">
       <div className="lg:col-span-5">
         <Eyebrow>Investment assessment</Eyebrow>
@@ -152,5 +241,7 @@ export default function InvestmentAssessmentPanel({ assessment }: { assessment: 
         </div>
       </div>
     </section>
+    <VerdictChanges assessment={assessment} changes={changes} />
+    </div>
   );
 }

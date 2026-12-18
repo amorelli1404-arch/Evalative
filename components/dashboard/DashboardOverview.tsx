@@ -20,7 +20,7 @@ import {
 import { useAssumptions } from "./AssumptionsContext";
 import FinancialOverview from "./FinancialOverview";
 import InvestmentAssessmentPanel from "./InvestmentAssessmentPanel";
-import PropertyHeader from "./PropertyHeader";
+import PropertyHeader, { ASSESSMENT_ANCHOR } from "./PropertyHeader";
 import { COLORS, FONT_FAMILY, SENTIMENT_STYLE, type VerdictSentiment } from "./theme";
 import { Eyebrow, SourceNote, TextAction, formatCurrency, formatSignedCurrency } from "./ui";
 import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
@@ -149,9 +149,11 @@ export default function DashboardOverview({ tier, onNavigate }: PanelProps) {
 
   return (
     <div>
-      <PropertyHeader onNavigate={onNavigate} />
+      <PropertyHeader assessment={metrics.assessment} onNavigate={onNavigate} />
       <Rule />
-      <InvestmentAssessmentPanel assessment={metrics.assessment} />
+      <div id={ASSESSMENT_ANCHOR} className="scroll-mt-24">
+        <InvestmentAssessmentPanel assessment={metrics.assessment} changes={metrics.verdictChanges} />
+      </div>
       <Rule />
 
       <section aria-labelledby="spectrum-title">
