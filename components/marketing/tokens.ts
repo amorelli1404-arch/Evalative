@@ -1,36 +1,51 @@
 // components/marketing/tokens.ts
 //
-// Design tokens for the public marketing site only, measured directly from
-// the reference design (evalative.lovable.app, the user's own prior build)
-// via computed styles: a single-family sans (Archivo, weight 650-800 for
-// headings), a navy/ivory base with indigo verdict accents and a gold
-// highlight, sharp 2px corners, and alternating dark/light section
-// backgrounds. Deliberately separate from lib/design-tokens.ts, which
-// belongs to the dashboard (Task 9's navy/charcoal/emerald palette) --
-// nothing here should be imported outside components/marketing/*.
+// Design tokens for the public marketing site (components/marketing/*).
+// Brand: white, ink #1A1A1A and gold #D4AF37, set in Playfair Display
+// (display), Montserrat (body) and IBM Plex Mono (figures).
+//
+// Contrast (WCAG 2.2, computed): ink on white 17.4:1, inkMuted on white
+// 6.5:1, gold on ink 8.3:1. Brand gold on white is only 2.1:1, so gold is
+// used on white for fills, rules and icons only; text in gold on a light
+// background uses goldText (5.0:1).
+//
+// The key names are kept from the previous palette so every marketing
+// component keeps compiling; `navy` now means "the dark surface".
 export const MARKETING_COLORS = {
-  // Section backgrounds, alternating light/dark down the page.
-  navy: "#1A2230",
-  navyHairline: "#1C2332",
-  ivory: "#ECEEE8",
-  // Card surfaces sit one shade lighter than the ivory page background.
-  cardIvory: "#FAFAF6",
-  // Body/heading text on light surfaces; same hex as `navy` so text and
-  // dark-section backgrounds read as one consistent "ink" color.
-  ink: "#1A2230",
-  inkMuted: "#5C6573",
-  hairlineOnLight: "#DADCD3",
-  // Verdict badges, stamp borders, scenario-switcher accents.
-  indigo: "#3A3F94",
-  indigoSoft: "#E4E5F3",
-  // Founding-member / Pro-tier highlight fill.
-  gold: "#E6C878",
-  // Decorative underline beneath key figures (verdict amounts).
-  goldLine: "#E4C77A",
+  // Dark surfaces (hero, statement sections, footer band).
+  navy: "#1A1A1A",
+  navyHairline: "#2E2E2E",
+  // Light surfaces: warm off-white alternates with pure white.
+  ivory: "#F8F6F1",
+  cardIvory: "#FFFFFF",
+  ink: "#1A1A1A",
+  inkMuted: "#5E5E5E",
+  hairlineOnLight: "#E4E0D6",
+  // Accents. `indigo` is the old name for "verdict accent" and now maps to
+  // the accessible text gold so badges and rings stay on brand.
+  indigo: "#7A5F12",
+  indigoSoft: "#F5EEDB",
+  gold: "#D4AF37",
+  goldLine: "#D4AF37",
+  goldText: "#7A5F12",
+  inputBorder: "#8A8A8A", // 3.4:1 on white, meets the 3:1 non-text contrast rule for form fields
+  goldSoft: "#F5EEDB",
+  // On dark surfaces.
+  onDark: "#F7F5EF",
+  onDarkMuted: "#A3A3A3",
   white: "#FFFFFF",
 } as const;
 
 export const MARKETING_FONT = {
-  sans: "var(--font-archivo)",
+  display: "var(--font-playfair)",
+  sans: "var(--font-montserrat)",
   mono: "var(--font-plex-mono)",
+} as const;
+
+// Motion: one easing family, exits faster than entrances.
+export const MARKETING_MOTION = {
+  ease: "cubic-bezier(0.23, 1, 0.32, 1)",
+  enterMs: 700,
+  exitMs: 240,
+  pressMs: 160,
 } as const;

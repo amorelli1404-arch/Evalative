@@ -5,10 +5,10 @@
 html,
 body {
   background-color: #FFFFFF;
-  /* Matches lib/design-tokens.ts's COLORS.ink (Task 9's navy-charcoal
-     retuning) -- this is only the base/fallback text color; every
-     dashboard and marketing component sets its own explicit color. */
-  color: #1B2635;
+  /* Brand ink (components/marketing/tokens.ts). This is only the
+     base/fallback text color; every dashboard and marketing component
+     sets its own explicit color. */
+  color: #1A1A1A;
 }
 
 * {
@@ -39,10 +39,15 @@ body {
   }
 }
 
+/* Focus ring: ink on light surfaces. Dark sections add .mk-focus-dark,
+   which switches the ring to gold (see below). */
 button:focus-visible,
 input:focus-visible,
+select:focus-visible,
+textarea:focus-visible,
+summary:focus-visible,
 a:focus-visible {
-  outline: 2px solid #1B2635;
+  outline: 2px solid #1A1A1A;
   outline-offset: 2px;
 }
 
@@ -72,27 +77,33 @@ a:focus-visible {
   100% { transform: scale(1.04) translate3d(0, -0.4%, 0); }
 }
 
+/* Content is hidden for its entrance only once JS is known to run
+   (app/layout.tsx adds .js to <html> before first paint), so the page
+   stays fully readable without JavaScript. */
 .reveal {
-  opacity: 0;
-  transform: translateY(28px);
-  transition: opacity 900ms var(--ease-editorial), transform 900ms var(--ease-editorial), clip-path 900ms var(--ease-editorial);
+  transition: opacity 700ms var(--ease-editorial), transform 700ms var(--ease-editorial), clip-path 700ms var(--ease-editorial);
 }
 
-.reveal:not(.reveal--visible) {
+.js .reveal {
+  opacity: 0;
+  transform: translateY(16px);
+}
+
+.js .reveal:not(.reveal--visible) {
   will-change: opacity, transform;
 }
 
-.reveal--clip {
+.js .reveal--clip {
   opacity: 1;
   transform: none;
   clip-path: inset(0 0 100% 0);
 }
 
-.reveal--fade {
+.js .reveal--fade {
   transform: none;
 }
 
-.reveal--visible {
+.js .reveal--visible {
   opacity: 1;
   transform: translateY(0);
   clip-path: inset(0 0 0% 0);
@@ -166,7 +177,7 @@ a:focus-visible {
   bottom: -0.2em;
   width: 2.2em;
   height: 3px;
-  background-color: #E4C77A;
+  background-color: #D4AF37;
 }
 
 
@@ -347,4 +358,77 @@ a:focus-visible {
 }
 .ws-scroll::-webkit-scrollbar {
   display: none;
+}
+
+/* ---------------------------------------------------------------------
+ * Marketing controls (components/marketing/ui.tsx and friends).
+ * Press feedback on every button, hover only where a real pointer can
+ * hover, no grey tap flash on mobile.
+ * --------------------------------------------------------------------- */
+.mk-btn,
+.mk-press {
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 200ms ease, color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+}
+.mk-btn:active,
+.mk-press:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .mk-btn:hover {
+    box-shadow: 0 10px 24px -12px rgba(26, 26, 26, 0.55);
+  }
+}
+.mk-btn:disabled {
+  cursor: not-allowed;
+  opacity: 0.55;
+  transform: none;
+  box-shadow: none;
+}
+.mk-focus-dark :is(a, button, input, select, textarea, summary):focus-visible {
+  outline-color: #D4AF37;
+}
+/* Content swap inside tab panels: the new content settles in quickly. */
+@keyframes mk-swap-in {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: none; }
+}
+.mk-swap {
+  animation: mk-swap-in 280ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.mk-bar {
+  transition: width 600ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+/* FAQ accordion (components/marketing/HomeFaq.tsx). */
+.mk-faq summary::-webkit-details-marker {
+  display: none;
+}
+.mk-faq-v {
+  transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
+}
+.mk-faq[open] .mk-faq-v {
+  transform: translateX(-50%) scaleY(0);
+}
+.mk-faq summary:active {
+  transform: none;
+}
+
+/* Hero copy: transform-only entrance that starts at first paint (no JS),
+   so the headline stays visible for LCP and without hydration. */
+@keyframes mk-hero-in {
+  from { transform: translateY(18px); }
+  to { transform: none; }
+}
+.mk-hero-in {
+  animation: mk-hero-in 900ms cubic-bezier(0.23, 1, 0.32, 1) both;
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk-hero-in { animation: none; }
+}
+
+/* Keep anchor targets and focused elements clear of the fixed header. */
+html {
+  scroll-padding-top: 88px;
 }

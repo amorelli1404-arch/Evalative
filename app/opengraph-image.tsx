@@ -28,7 +28,10 @@ export default function OpengraphImage() {
         <div style={{ display: "flex", fontSize: 116, fontWeight: 600, marginTop: 20 }}>Evalative</div>
         <div style={{ display: "flex", width: 96, height: 3, background: "#D4AF37", marginTop: 28 }} />
         <div style={{ display: "flex", fontSize: 36, lineHeight: 1.35, marginTop: 36, maxWidth: 900, color: "#D8D6CC" }}>
-          Data-driven verdicts on renovating, selling, renting, or buying — with no agent or lender commissions.
+          Independent, formula-built verdicts on renovating, selling, renting or buying a home.
+        </div>
+        <div style={{ display: "flex", fontSize: 24, lineHeight: 1.4, marginTop: 24, maxWidth: 900, color: "#A3A3A3" }}>
+          Working prototype on sample data. No commissions or referral fees.
         </div>
       </div>
     ),

@@ -1,28 +1,85 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import { useEffect, useRef, useState, type KeyboardEvent as ReactKeyboardEvent } from "react";
+import { createPortal } from "react-dom";
+import { SAMPLES } from "../../lib/marketingSamples";
+import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
+import { SAMPLE_PLACE, SampleCardParts, toCardContent } from "./SampleEvaluations";
+import { Eyebrow, StatusTag } from "./ui";
+
+/**
+ * components/marketing/SampleReportModal.tsx
+ *
+ * The sample report dialog opened from the verdict section. The Verdict tab
+ * shows the same canonical renovation sample as the section (from
+ * lib/marketingSamples.ts, computed by the demo engine). The Decision
+ * journal and Full report tabs describe planned features and are labelled
+ * as such; their illustrations carry no dated history and no invented
+ * figures.
+ *
+ * Behaviour: the dialog is portalled to <body>, and while it is open every
+ * other top-level child of <body> gets the `inert` attribute, so the page
+ * behind it can't be clicked, focused or read by a screen reader. Focus
+ * moves to the dialog heading on open, Tab is trapped inside the dialog,
+ * Escape and the backdrop close it, focus returns to the opener, and page
+ * scroll is locked while it is open.
+ */
 
 type TabId = "verdict" | "journal" | "deep_dive";
 
-const TABS: { id: TabId; label: string }[] = [
-  { id: "verdict", label: "The Verdict Card" },
-  { id: "journal", label: "Decision Journal" },
-  { id: "deep_dive", label: "Quarterly Deep-Dive PDF" },
+const TABS: { id: TabId; label: string; soon: boolean }[] = [
+  { id: "verdict", label: "Verdict", soon: false },
+  { id: "journal", label: "Decision journal", soon: true },
+  { id: "deep_dive", label: "Full report (PDF)", soon: true },
 ];
 
-const JOURNAL_ENTRIES = [
-  { month: "March 2026", equityChange: "Baseline", rate: "6.8%", note: "Initial verdict: Renovate now — kitchen remodel projected at 108% ROI." },
-  { month: "April 2026", equityChange: "+$3,100", rate: "6.7%", note: "Local comps ticked up. Verdict held steady." },
-  { month: "May 2026", equityChange: "+$2,400", rate: "6.9%", note: "Rate rose slightly; recoup margin narrowed but stayed favorable." },
-  { month: "June 2026", equityChange: "+$5,800", rate: "6.6%", note: "Rate dropped. Verdict reaffirmed with higher confidence (84% → 89%)." },
+const SAMPLE = SAMPLES.renovation_evaluation;
+
+// Month 1 restates the canonical sample; later rows are qualitative only,
+// so nothing here reads as real tracked history.
+const JOURNAL_ENTRIES: { month: string; note: string }[] = [
+  { month: "Month 1", note: `Starting verdict: ${SAMPLE.verdict}. ${SAMPLE.number} of the cost comes back as value; confidence ${SAMPLE.confidence}%.` },
+  { month: "Month 2", note: "Illustration: nearby sale prices move a little. The verdict holds." },
+  { month: "Month 3", note: "Illustration: a cost assumption changes. The margin narrows, and the verdict still holds." },
+  { month: "Month 4", note: "Illustration: the numbers are re-run again. The verdict is unchanged." },
 ];
 
-const HOTSPOTS = [
-  { id: 1, top: "18%", left: "12%", title: "Confidence Score", body: "84% confidence — derived from comparable-sale density, data recency, and cross-scenario model agreement for this address." },
-  { id: 2, top: "42%", left: "68%", title: "Projected Value Added", body: "The modeled dollar value this decision adds, net of estimated project or transaction costs, compared to doing nothing." },
-  { id: 3, top: "72%", left: "20%", title: "Comparable Sales", body: "The three most recent, closest comparable sales used to ground this quarter's number — with distance and sale date shown." },
+const HOTSPOTS: { id: number; top: string; left: string; title: string; body: string; soon: boolean }[] = [
+  {
+    id: 1,
+    top: "20%",
+    left: "16%",
+    title: "Confidence score",
+    body: "Sample confidence score. In the live product, confidence is designed to reflect how much recent local data supports the number; below a minimum, the card will say \u201cnot enough data\u201d.",
+    soon: false,
+  },
+  {
+    id: 2,
+    top: "42%",
+    left: "70%",
+    title: "The number",
+    body: `In this sample, ${SAMPLE.number} ${SAMPLE.numberCaption}, computed by the demo formulas on the sample home.`,
+    soon: false,
+  },
+  {
+    id: 3,
+    top: "74%",
+    left: "22%",
+    title: "Comparable sales",
+    body: "Planned: the comparable sales behind the number, once live sales data is connected.",
+    soon: true,
+  },
 ];
+
+const FOCUSABLE = "button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
+
+function PlannedLabel() {
+  return (
+    <span className="block" style={{ fontFamily: F.mono, fontSize: "11px", letterSpacing: "0.08em", textTransform: "uppercase", color: C.inkMuted }}>
+      Illustration of a planned feature
+    </span>
+  );
+}
 
 export default function SampleReportModal({
   open,
@@ -35,221 +92,304 @@ export default function SampleReportModal({
 }) {
   const [tab, setTab] = useState<TabId>(initialTab);
   const [activeHotspot, setActiveHotspot] = useState<number>(1);
+  const boxRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
     setTab(initialTab);
+    const opener = document.activeElement as HTMLElement | null;
+    headingRef.current?.focus();
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      // Keep keyboard focus inside the dialog.
+      const box = boxRef.current;
+      const items = box ? Array.from(box.querySelectorAll<HTMLElement>(FOCUSABLE)) : [];
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const current = document.activeElement as HTMLElement | null;
+      const inside = !!current && items.includes(current);
+      if (e.shiftKey && (current === first || !inside)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (current === last || !inside)) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener("keydown", handleKey);
+    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    // Make the rest of the page inert. Only elements we changed are restored,
+    // so anything that was already inert stays that way.
+    const backdrop = backdropRef.current;
+    const madeInert: Element[] = [];
+    Array.from(document.body.children).forEach((el) => {
+      if (el === backdrop || el.hasAttribute("inert")) return;
+      el.setAttribute("inert", "");
+      madeInert.push(el);
+    });
     return () => {
       window.removeEventListener("keydown", handleKey);
-      document.body.style.overflow = "";
+      document.body.style.overflow = prevOverflow;
+      // Remove inert before returning focus, or the opener can't take it.
+      madeInert.forEach((el) => el.removeAttribute("inert"));
+      opener?.focus?.();
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, onClose]);
+  }, [open, initialTab]);
 
-  if (!open) return null;
+  if (!open || typeof document === "undefined") return null;
 
-  const activeHotspotData = HOTSPOTS.find((h) => h.id === activeHotspot)!;
+  const activeHotspotData = HOTSPOTS.find((h) => h.id === activeHotspot) ?? HOTSPOTS[0];
 
-  return (
+  const onTabKey = (e: ReactKeyboardEvent<HTMLButtonElement>, i: number) => {
+    const n = TABS.length;
+    let next = i;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") next = (i + 1) % n;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = (i - 1 + n) % n;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = n - 1;
+    else return;
+    e.preventDefault();
+    setTab(TABS[next].id);
+    tabRefs.current[next]?.focus();
+  };
+
+  return createPortal(
     <div
+      ref={backdropRef}
       className="fixed inset-0 z-[100] flex items-center justify-center p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Sample report preview"
-      style={{ backgroundColor: "rgba(20,20,20,0.6)" }}
+      style={{ backgroundColor: "rgba(26,26,26,0.6)" }}
       onClick={onClose}
     >
       <div
-        className="w-full max-w-3xl max-h-[88vh] overflow-y-auto rounded-sm"
-        style={{ backgroundColor: "#FFFFFF" }}
+        ref={boxRef}
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="sample-report-title"
+        className="mk-swap max-h-[88vh] w-full max-w-3xl overflow-y-auto"
+        style={{ backgroundColor: C.white, borderRadius: 2, boxShadow: "0 24px 60px -20px rgba(0,0,0,.55)" }}
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="flex items-start justify-between px-6 pt-6 pb-2 sticky top-0 z-10" style={{ backgroundColor: "#FFFFFF" }}>
-          <div>
-            <span className="text-xs uppercase tracking-wide block mb-1" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
-              Sample report
-            </span>
-            <h2 style={{ fontFamily: FONT_FAMILY.display, fontSize: "22px", fontWeight: 600, color: COLORS.ink }}>
-              What you actually get
-            </h2>
+        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 px-6 pb-3 pt-6" style={{ backgroundColor: C.white }}>
+          <div className="min-w-0">
+            <Eyebrow>Sample report</Eyebrow>
+            <div className="mt-2 flex flex-wrap items-center gap-3">
+              <h2
+                id="sample-report-title"
+                ref={headingRef}
+                tabIndex={-1}
+                className="outline-none"
+                style={{ fontFamily: F.display, fontSize: "24px", fontWeight: 600, lineHeight: 1.2, color: C.ink }}
+              >
+                What a verdict looks like (sample)
+              </h2>
+              <StatusTag tone="sample" />
+            </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            aria-label="Close sample report"
-            className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors duration-150 hover:bg-black/5"
-            style={{ color: COLORS.ink }}
+            className="mk-press inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-2 px-3 text-[14px]"
+            style={{ fontFamily: F.sans, fontWeight: 600, color: C.ink, border: `1px solid ${C.hairlineOnLight}`, borderRadius: 2, backgroundColor: C.white }}
           >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
+            <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
+            Close
           </button>
         </div>
 
         <div className="px-6">
-          <div className="flex gap-1 overflow-x-auto border-b" style={{ borderColor: COLORS.hairline }}>
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setTab(t.id)}
-                className="px-3 py-3 text-xs sm:text-sm whitespace-nowrap transition-colors duration-150"
-                style={{
-                  fontFamily: FONT_FAMILY.body,
-                  color: tab === t.id ? COLORS.ink : COLORS.inkMuted,
-                  borderBottom: tab === t.id ? `2px solid ${COLORS.moss}` : "2px solid transparent",
-                  fontWeight: tab === t.id ? 600 : 400,
-                }}
-              >
-                {t.label}
-              </button>
-            ))}
+          <div role="tablist" aria-label="Sample report sections" className="flex gap-1 overflow-x-auto" style={{ borderBottom: `1px solid ${C.hairlineOnLight}` }}>
+            {TABS.map((t, i) => {
+              const active = tab === t.id;
+              return (
+                <button
+                  key={t.id}
+                  ref={(el) => {
+                    tabRefs.current[i] = el;
+                  }}
+                  id={`sample-report-tab-${t.id}`}
+                  role="tab"
+                  type="button"
+                  aria-selected={active}
+                  aria-controls="sample-report-panel"
+                  tabIndex={active ? 0 : -1}
+                  onClick={() => setTab(t.id)}
+                  onKeyDown={(e) => onTabKey(e, i)}
+                  className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap px-3 text-[14px]"
+                  style={{
+                    fontFamily: F.sans,
+                    fontWeight: active ? 600 : 500,
+                    color: active ? C.ink : C.inkMuted,
+                    borderBottom: active ? `2px solid ${C.ink}` : "2px solid transparent",
+                    marginBottom: -1,
+                  }}
+                >
+                  {t.label}
+                  {t.soon && <StatusTag tone="soon" />}
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <div className="px-6 py-6">
+        <div id="sample-report-panel" role="tabpanel" aria-labelledby={`sample-report-tab-${tab}`} tabIndex={0} className="px-6 py-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A1A1A]">
           {tab === "verdict" && (
-            <div className="max-w-md mx-auto rounded-sm overflow-hidden" style={{ border: `1px solid ${COLORS.hairline}` }}>
-              <div style={{ height: "3px", backgroundColor: COLORS.moss }} />
-              <div className="px-5 pt-4 pb-5">
-                <h3 className="text-[20px] mb-3" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
-                  🟢 Worth it right now
-                </h3>
-                <div className="rounded-sm px-4 py-3 mb-4" style={{ backgroundColor: COLORS.mossSoft }}>
-                  <span style={{ fontFamily: FONT_FAMILY.mono, fontSize: "15px", color: COLORS.ink }}>
-                    Est. $31,600 value added vs. $28,000 cost (113% return)
+            <div key="verdict" className="mk-swap mx-auto max-w-lg" style={{ border: `1px solid ${C.hairlineOnLight}`, borderRadius: 2 }}>
+              <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3" style={{ backgroundColor: C.ivory, borderBottom: `1px solid ${C.hairlineOnLight}` }}>
+                <div className="min-w-0">
+                  <span className="block" style={{ fontFamily: F.sans, fontSize: "14px", fontWeight: 600, color: C.ink }}>
+                    {SAMPLE.tab}
+                  </span>
+                  <span className="mt-0.5 block" style={{ fontFamily: F.mono, fontSize: "12px", color: C.inkMuted, fontVariantNumeric: "tabular-nums" }}>
+                    {SAMPLE_PLACE}
                   </span>
                 </div>
-                <p className="text-sm mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-                  Your local market is appreciating faster than the national average, which is boosting
-                  returns on this kind of project above what&apos;s typical elsewhere.
-                </p>
-                <p className="text-sm mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                  Next: Get 2-3 contractor quotes now to lock in current pricing.
-                </p>
-                <div className="flex items-center gap-4 pt-3" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-                  <span className="flex items-center gap-1 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
-                    Updated 3d ago
-                  </span>
-                  <span className="flex items-center gap-1 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4.5L6 21l1.5-7.5L2 9h7z" /></svg>
-                    84% confidence
-                  </span>
-                </div>
+                <StatusTag tone="sample" />
+              </div>
+              <div className="px-5 pb-1">
+                <SampleCardParts data={toCardContent(SAMPLE)} compact />
               </div>
             </div>
           )}
 
           {tab === "journal" && (
-            <div className="max-w-lg mx-auto">
-              <p className="text-sm mb-6" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                Every month, we re-run the numbers and log what changed — so you can see whether the
-                verdict still holds before you act on it.
+            <div key="journal" className="mk-swap mx-auto max-w-lg">
+              <div className="mb-4 flex flex-wrap gap-2">
+                <StatusTag tone="soon" />
+                <StatusTag tone="sample">Sample · planned feature</StatusTag>
+              </div>
+              <p className="mb-6 text-[15px] leading-relaxed" style={{ fontFamily: F.sans, color: C.ink }}>
+                Planned: Evalative will re-run the numbers each month and log what changed, so you can see whether a verdict still
+                holds before you act on it. Nothing is tracked today; the rows below illustrate the idea on the sample home.
               </p>
-              <div className="flex flex-col">
-                {JOURNAL_ENTRIES.map((entry, i) => (
-                  <div key={entry.month} className="flex gap-4">
-                    <div className="flex flex-col items-center">
-                      <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLORS.moss }} />
-                      {i < JOURNAL_ENTRIES.length - 1 && <div className="w-px flex-1" style={{ backgroundColor: COLORS.hairline }} />}
-                    </div>
-                    <div className="pb-6">
-                      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-1">
-                        <span className="text-sm font-semibold" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
+              <div className="p-5" style={{ backgroundColor: C.ivory, border: `1px dashed ${C.inputBorder}`, borderRadius: 2 }}>
+                <PlannedLabel />
+                <ol className="mt-4 flex flex-col">
+                  {JOURNAL_ENTRIES.map((entry, i) => (
+                    <li key={entry.month} className="flex gap-4">
+                      <div className="flex flex-col items-center" aria-hidden="true">
+                        <div className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: C.inkMuted }} />
+                        {i < JOURNAL_ENTRIES.length - 1 && <div className="w-px flex-1" style={{ backgroundColor: C.hairlineOnLight }} />}
+                      </div>
+                      <div className="pb-5">
+                        <span className="block text-[14px] font-semibold" style={{ fontFamily: F.sans, color: C.ink }}>
                           {entry.month}
                         </span>
-                        <span className="text-xs" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.moss }}>
-                          Equity {entry.equityChange}
-                        </span>
-                        <span className="text-xs" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
-                          Rate {entry.rate}
-                        </span>
+                        <p className="mt-1 text-[14px] leading-relaxed" style={{ fontFamily: F.sans, color: C.inkMuted, fontVariantNumeric: "tabular-nums" }}>
+                          {entry.note}
+                        </p>
                       </div>
-                      <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                        {entry.note}
-                      </p>
-                    </div>
-                  </div>
-                ))}
+                    </li>
+                  ))}
+                </ol>
               </div>
             </div>
           )}
 
           {tab === "deep_dive" && (
-            <div className="grid md:grid-cols-[1fr_260px] gap-6">
-              <div
-                className="relative rounded-sm mx-auto w-full max-w-sm aspect-[8.5/11] p-5"
-                style={{ border: `1px solid ${COLORS.hairline}`, backgroundColor: "#FDFCF9" }}
-              >
-                <span className="text-[9px] uppercase tracking-wide" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
-                  Q2 2026 Deep-Dive · 412 Maple St
-                </span>
-                <div className="mt-3 h-3 rounded-sm" style={{ backgroundColor: COLORS.hairline, width: "70%" }} />
-                <div className="mt-2 h-2 rounded-sm" style={{ backgroundColor: COLORS.hairline, width: "45%" }} />
-                <div className="mt-5 flex items-end gap-1.5 h-16">
-                  {[40, 55, 48, 70, 62, 80].map((h, i) => (
-                    <div key={i} className="flex-1 rounded-t-sm" style={{ height: `${h}%`, backgroundColor: COLORS.mossSoft }} />
-                  ))}
-                </div>
-                <div className="mt-5 flex flex-col gap-1.5">
-                  <div className="h-2 rounded-sm" style={{ backgroundColor: COLORS.hairline, width: "90%" }} />
-                  <div className="h-2 rounded-sm" style={{ backgroundColor: COLORS.hairline, width: "85%" }} />
-                  <div className="h-2 rounded-sm" style={{ backgroundColor: COLORS.hairline, width: "60%" }} />
-                </div>
-                <div className="mt-5 grid grid-cols-3 gap-1.5">
-                  {[0, 1, 2].map((i) => (
-                    <div key={i} className="h-8 rounded-sm" style={{ backgroundColor: COLORS.hairline }} />
-                  ))}
-                </div>
-
-                {HOTSPOTS.map((h) => (
-                  <button
-                    key={h.id}
-                    onClick={() => setActiveHotspot(h.id)}
-                    aria-label={`Show explanation for ${h.title}`}
-                    className="absolute w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold transition-transform duration-150 hover:scale-110"
-                    style={{
-                      top: h.top,
-                      left: h.left,
-                      backgroundColor: activeHotspot === h.id ? COLORS.moss : COLORS.gold,
-                      color: "#FFFFFF",
-                      fontFamily: FONT_FAMILY.mono,
-                      boxShadow: "0 2px 8px rgba(0,0,0,0.25)",
-                    }}
-                  >
-                    {h.id}
-                  </button>
-                ))}
+            <div key="deep_dive" className="mk-swap">
+              <div className="mb-4 flex flex-wrap gap-2">
+                <StatusTag tone="soon" />
               </div>
+              <p className="mb-6 max-w-[60ch] text-[15px] leading-relaxed" style={{ fontFamily: F.sans, color: C.ink }}>
+                Planned: a full report you can save as a PDF, with the inputs, the assumptions you can change, and the math behind the
+                verdict. Select a numbered marker to see what each part will show.
+              </p>
+              <div className="grid gap-6 md:grid-cols-[1fr_260px]">
+                <div
+                  className="relative mx-auto aspect-[8.5/11] w-full max-w-sm p-5"
+                  style={{ border: `1px dashed ${C.inputBorder}`, borderRadius: 2, backgroundColor: C.ivory }}
+                >
+                  <PlannedLabel />
+                  <div aria-hidden="true">
+                    <div className="mt-3 h-3" style={{ backgroundColor: C.hairlineOnLight, width: "70%", borderRadius: 2 }} />
+                    <div className="mt-2 h-2" style={{ backgroundColor: C.hairlineOnLight, width: "45%", borderRadius: 2 }} />
+                    <div className="mt-5 flex h-16 items-end gap-1.5">
+                      {[40, 55, 48, 70, 62, 80].map((h, i) => (
+                        <div key={i} className="flex-1" style={{ height: `${h}%`, backgroundColor: C.hairlineOnLight, borderRadius: "2px 2px 0 0" }} />
+                      ))}
+                    </div>
+                    <div className="mt-5 flex flex-col gap-1.5">
+                      <div className="h-2" style={{ backgroundColor: C.hairlineOnLight, width: "90%", borderRadius: 2 }} />
+                      <div className="h-2" style={{ backgroundColor: C.hairlineOnLight, width: "85%", borderRadius: 2 }} />
+                      <div className="h-2" style={{ backgroundColor: C.hairlineOnLight, width: "60%", borderRadius: 2 }} />
+                    </div>
+                    <div className="mt-5 grid grid-cols-3 gap-1.5">
+                      {[0, 1, 2].map((i) => (
+                        <div key={i} className="h-8" style={{ backgroundColor: C.hairlineOnLight, borderRadius: 2 }} />
+                      ))}
+                    </div>
+                  </div>
 
-              <div className="rounded-sm p-4" style={{ backgroundColor: COLORS.mossSoft, height: "fit-content" }}>
-                <span className="text-[11px] uppercase tracking-wide block mb-2" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.moss }}>
-                  Hotspot {activeHotspotData.id}
-                </span>
-                <h4 className="text-sm mb-2" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
-                  {activeHotspotData.title}
-                </h4>
-                <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-                  {activeHotspotData.body}
-                </p>
-                <p className="text-xs mt-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                  Tap another numbered marker to explore more of the page.
-                </p>
+                  {HOTSPOTS.map((h) => {
+                    const active = activeHotspot === h.id;
+                    return (
+                      <button
+                        key={h.id}
+                        type="button"
+                        onClick={() => setActiveHotspot(h.id)}
+                        aria-pressed={active}
+                        aria-label={`Marker ${h.id}: ${h.title}`}
+                        className="absolute flex h-11 w-11 -translate-x-1/2 -translate-y-1/2 items-center justify-center"
+                        style={{ top: h.top, left: h.left, borderRadius: 999 }}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className="flex h-7 w-7 items-center justify-center text-[12px] font-semibold"
+                          style={{
+                            borderRadius: 999,
+                            backgroundColor: active ? C.ink : C.gold,
+                            color: active ? C.white : C.ink,
+                            fontFamily: F.mono,
+                            boxShadow: "0 2px 8px rgba(26,26,26,0.25)",
+                          }}
+                        >
+                          {h.id}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+
+                <div className="p-4" style={{ backgroundColor: C.goldSoft, borderRadius: 2, height: "fit-content" }} aria-live="polite">
+                  <div className="mb-2 flex flex-wrap items-center gap-2">
+                    <span className="text-[12px] uppercase" style={{ fontFamily: F.mono, letterSpacing: "0.08em", color: C.goldText }}>
+                      Marker {activeHotspotData.id}
+                    </span>
+                    {activeHotspotData.soon && <StatusTag tone="soon" />}
+                  </div>
+                  <h3 className="mb-2 text-[16px]" style={{ fontFamily: F.display, fontWeight: 600, color: C.ink }}>
+                    {activeHotspotData.title}
+                  </h3>
+                  <p className="text-[14px] leading-relaxed" style={{ fontFamily: F.sans, color: C.ink }}>
+                    {activeHotspotData.body}
+                  </p>
+                </div>
               </div>
             </div>
           )}
         </div>
 
         <div className="px-6 pb-6 pt-2 text-center">
-          <span className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-            Sample data shown for illustration — your report is built from your own property.
+          <span className="text-[13px]" style={{ fontFamily: F.sans, color: C.inkMuted }}>
+            Sample data on a sample home. Reports built from your own property are planned and not available yet.
           </span>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

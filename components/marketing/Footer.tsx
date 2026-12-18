@@ -1,77 +1,112 @@
-"use client";
-
 import Link from "next/link";
-import { MARKETING_COLORS, MARKETING_FONT } from "./tokens";
-import DisclaimerBanner from "../legal/DisclaimerBanner";
-import TrustBadges from "./TrustBadges";
+import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
+import Logo from "./Logo";
+import { COPYRIGHT_YEAR } from "./roadmapData";
 
-const LINKS = [
-  { label: "About", href: "/about" },
-  { label: "Pricing", href: "/pricing" },
-  { label: "FAQ", href: "/faq" },
-  { label: "Terms", href: "/terms" },
-  { label: "Privacy", href: "/privacy" },
+/**
+ * components/marketing/Footer.tsx
+ *
+ * Shared footer (design brief §2.14). Rendered on every page, so the
+ * homepage anchors are written as "/#..." and work from anywhere. /tours
+ * is a static HTML rewrite, so it gets a plain <a> (hard navigation), not
+ * next/link. No contact details by founder decision.
+ *
+ * No hooks, so it can render as a server component. The copyright year is
+ * a constant (COPYRIGHT_YEAR in roadmapData.ts), never new Date(): the
+ * footer is also rendered inside prerendered client trees, and a computed
+ * year would cause a hydration mismatch after New Year.
+ */
+type FooterLink = { label: string; href: string; plain?: boolean };
+
+const COLUMNS: { title: string; links: FooterLink[] }[] = [
+  {
+    title: "Product",
+    links: [
+      { label: "Sample demo", href: "/#demo" },
+      { label: "Sample report", href: "/#verdict" },
+      { label: "Drone tours demo", href: "/tours", plain: true },
+      { label: "Pricing", href: "/#pricing" },
+    ],
+  },
+  {
+    title: "Method",
+    links: [
+      { label: "How a verdict is made", href: "/#how-it-works" },
+      { label: "Planned data sources", href: "/#how-it-works" },
+      { label: "What works today", href: "/#roadmap" },
+    ],
+  },
+  {
+    title: "Company",
+    links: [
+      { label: "About", href: "/about" },
+      { label: "Privacy", href: "/privacy" },
+      { label: "Terms", href: "/terms" },
+    ],
+  },
 ];
 
-function LogoMark() {
-  return (
-    <div
-      className="w-8 h-8 flex items-center justify-center shrink-0"
-      style={{ backgroundColor: MARKETING_COLORS.navy, borderRadius: 6 }}
-    >
-      <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke={MARKETING_COLORS.cardIvory} strokeWidth="2">
-        <path d="M3 11.5 12 4l9 7.5" />
-        <path d="M5 10v9h14v-9" />
-        <path d="M10 19v-5h4v5" />
-      </svg>
-    </div>
-  );
-}
+const linkClass = "link-sweep inline-flex min-h-[44px] items-center text-[14px]";
 
 export default function Footer() {
   return (
-    <footer className="w-full" style={{ backgroundColor: MARKETING_COLORS.ivory }}>
-      <div className="max-w-6xl mx-auto px-6 md:px-10 py-14 flex flex-col sm:flex-row sm:items-start justify-between gap-8">
-        <div className="flex items-start gap-3 max-w-sm">
-          <LogoMark />
-          <div>
-            <span style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 700, fontSize: "16px", color: MARKETING_COLORS.ink }}>
-              Evalative
-            </span>
-            <p className="mt-1 text-sm leading-relaxed" style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.inkMuted }}>
-              Independent, data-driven evaluations of your property decisions.
-            </p>
-          </div>
+    <footer className="mk-focus-dark w-full" style={{ backgroundColor: C.navy }}>
+      <div className="mx-auto grid w-full max-w-[1200px] gap-12 px-5 pb-12 pt-16 sm:px-8 lg:grid-cols-[1.2fr_1.5fr] lg:px-12">
+        <div className="max-w-[420px]">
+          <Logo onDark />
+          <p className="mt-5" style={{ fontFamily: F.sans, fontSize: "15px", lineHeight: 1.65, color: C.onDarkMuted }}>
+            Independent, formula-built verdicts on renovating, selling, renting and buying a home in the United States. Working prototype on sample data.
+            Refinancing is on the roadmap.
+          </p>
+          <span
+            className="mt-6 inline-block uppercase"
+            style={{ fontFamily: F.mono, fontSize: "12px", fontWeight: 500, letterSpacing: "0.06em", lineHeight: 1.3, color: C.gold, border: "1px solid rgba(212,175,55,0.45)", borderRadius: 2, padding: "3px 8px" }}
+          >
+            Prototype
+          </span>
         </div>
-
-        <nav aria-label="Footer navigation" className="flex flex-wrap gap-x-6 gap-y-2">
-          {LINKS.map((link) => (
-            <Link
-              key={link.href}
-              href={link.href}
-              className="text-sm transition-colors duration-150"
-              style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.inkMuted }}
-            >
-              {link.label}
-            </Link>
+        <nav aria-label="Footer" className="grid grid-cols-2 gap-x-8 gap-y-10 sm:grid-cols-3">
+          {COLUMNS.map((col) => (
+            <div key={col.title}>
+              <p className="uppercase" style={{ fontFamily: F.mono, fontSize: "12px", fontWeight: 500, letterSpacing: "0.12em", color: C.gold }}>
+                {col.title}
+              </p>
+              <ul className="mt-2">
+                {col.links.map((l) => (
+                  <li key={l.label}>
+                    {l.plain ? (
+                      <a href={l.href} className={linkClass} style={{ fontFamily: F.sans, color: C.onDark }}>
+                        {l.label}
+                      </a>
+                    ) : (
+                      <Link href={l.href} className={linkClass} style={{ fontFamily: F.sans, color: C.onDark }}>
+                        {l.label}
+                      </Link>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            </div>
           ))}
         </nav>
       </div>
 
-      <div style={{ borderTop: `1px solid ${MARKETING_COLORS.hairlineOnLight}` }}>
-        <div className="max-w-6xl mx-auto px-6 md:px-10 py-8">
-          <TrustBadges variant="light" />
-        </div>
-      </div>
-
-      <div style={{ borderTop: `1px solid ${MARKETING_COLORS.hairlineOnLight}` }}>
-        <div className="max-w-6xl mx-auto px-6 md:px-10 pt-6">
-          <DisclaimerBanner variant="full" />
-        </div>
-        <div className="max-w-6xl mx-auto px-6 md:px-10 py-6">
-          <span className="text-xs" style={{ fontFamily: MARKETING_FONT.mono, color: MARKETING_COLORS.inkMuted }}>
-            © {new Date().getFullYear()} Evalative
-          </span>
+      <div style={{ borderTop: `1px solid ${C.navyHairline}` }}>
+        <div className="mx-auto w-full max-w-[1200px] px-5 py-8 sm:px-8 lg:px-12">
+          <p className="max-w-[880px] text-[13px] leading-relaxed" style={{ fontFamily: F.sans, color: C.onDarkMuted }}>
+            Evalative is not a real-estate brokerage, lender or appraiser and does not provide financial, legal or tax advice.
+            Figures on this site are sample data on a sample home. Tour listings and prices are demo figures.
+          </p>
+          <p className="mt-4 max-w-[880px] text-[13px] leading-relaxed" style={{ fontFamily: F.sans, color: C.onDarkMuted }}>
+            Hero photo: Michael Brown on Unsplash. 3D scans via SuperSplat, CC BY 4.0 (see the{" "}
+            <a href="/tours" className="underline underline-offset-2" style={{ color: C.onDark }}>
+              tours demo
+            </a>
+            ).
+          </p>
+          <p className="mt-6 text-[12px]" style={{ fontFamily: F.mono, color: C.onDarkMuted }}>
+            © {COPYRIGHT_YEAR} Evalative
+          </p>
         </div>
       </div>
     </footer>

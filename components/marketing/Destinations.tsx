@@ -1,65 +1,81 @@
-"use client";
+import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
 
-import { MARKETING_COLORS, MARKETING_FONT } from "./tokens";
-import Reveal from "./Reveal";
+/**
+ * components/marketing/Destinations.tsx
+ *
+ * A compact three-photo strip that closes the "How a verdict is made"
+ * section (Methodology.tsx renders it). It used to be its own section;
+ * design brief §2.7 folds it into the method so the photos sit next to
+ * the sentence about local data and confidence.
+ *
+ * Photos are representative, not coverage claims, and the caption says so.
+ */
 
-interface Destination {
+interface Market {
   imageUrl: string;
   imageAlt: string;
   label: string;
 }
 
-const DESTINATIONS: Destination[] = [
+// Photos: Unsplash License (skyline photo 1611005813863; SnapSaga
+// @catauggie; Haberdoedas). Representative images, not coverage claims:
+// alt text never names a real city.
+const MARKETS: Market[] = [
   {
-    imageUrl: "https://images.unsplash.com/photo-1611005813863-6c1bc3d3908b?auto=format&fit=crop&w=1000&q=80",
-    imageAlt: "Downtown Austin, TX skyline",
-    label: "Austin, TX",
+    imageUrl: "https://images.unsplash.com/photo-1611005813863-6c1bc3d3908b",
+    imageAlt: "A downtown skyline (representative photo)",
+    label: "Fast-growing metros",
   },
   {
-    imageUrl: "https://images.unsplash.com/photo-1714199523604-f4f01ae8e0ec?auto=format&fit=crop&w=1000&q=80",
-    imageAlt: "A tree-lined suburban street",
-    label: "Suburban Markets",
+    imageUrl: "https://images.unsplash.com/photo-1714199523604-f4f01ae8e0ec",
+    imageAlt: "A tree-lined suburban street (representative photo)",
+    label: "Suburban neighborhoods",
   },
   {
-    imageUrl: "https://images.unsplash.com/photo-1755103114153-eb0a66e3725a?auto=format&fit=crop&w=1000&q=80",
-    imageAlt: "A modern apartment building",
-    label: "Growing Cities",
+    imageUrl: "https://images.unsplash.com/photo-1755103114153-eb0a66e3725a",
+    imageAlt: "A modern apartment building (representative photo)",
+    label: "City apartments",
   },
 ];
 
-export default function Destinations() {
-  return (
-    <section className="w-full" style={{ backgroundColor: MARKETING_COLORS.ivory }}>
-      <div className="max-w-6xl mx-auto px-6 md:px-10 py-20">
-        <Reveal className="mb-10">
-          <h2 style={{ fontFamily: MARKETING_FONT.sans, fontSize: "32px", fontWeight: 800, color: MARKETING_COLORS.ink }}>
-            Markets we evaluate in
-          </h2>
-        </Reveal>
+const src = (base: string, w: number) => `${base}?auto=format&fit=crop&w=${w}&h=${Math.round((w * 3) / 4)}&q=70`;
 
-        <div className="grid sm:grid-cols-3 gap-6">
-          {DESTINATIONS.map((d, i) => (
-            <Reveal key={d.label} delayMs={i * 110} className="group relative overflow-hidden" style={{ aspectRatio: "3 / 4", borderRadius: 2 }}>
+export const DESTINATIONS_CAPTION =
+  "Designed around public US price, rate and housing data (not connected yet). How confident a verdict can be will depend on how much local data exists. Photos are representative, not coverage claims.";
+
+export function DestinationsStrip({ className = "" }: { className?: string }) {
+  return (
+    <figure className={className}>
+      <ul className="grid grid-cols-1 gap-4 sm:grid-cols-3 sm:gap-6">
+        {MARKETS.map((m) => (
+          <li key={m.label}>
+            <div className="relative aspect-[4/3] overflow-hidden" style={{ borderRadius: 2, backgroundColor: C.hairlineOnLight }}>
               <img
-                src={d.imageUrl}
-                alt={d.imageAlt}
+                src={src(m.imageUrl, 800)}
+                srcSet={`${src(m.imageUrl, 480)} 480w, ${src(m.imageUrl, 800)} 800w, ${src(m.imageUrl, 1100)} 1100w`}
+                sizes="(min-width: 1200px) 370px, (min-width: 640px) 31vw, 100vw"
+                width={800}
+                height={600}
+                alt={m.imageAlt}
                 loading="lazy"
                 decoding="async"
-                className="absolute inset-0 w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-110"
+                className="absolute inset-0 h-full w-full object-cover"
               />
-              <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(0,0,0,0) 40%, rgba(0,0,0,0.75) 100%)" }} />
-              <div className="absolute inset-0 flex items-end justify-center pb-6">
-                <span
-                  className="text-xl font-semibold"
-                  style={{ fontFamily: MARKETING_FONT.sans, color: "#FFFFFF" }}
-                >
-                  {d.label}
-                </span>
-              </div>
-            </Reveal>
-          ))}
-        </div>
-      </div>
-    </section>
+            </div>
+            <span
+              className="mt-3 block"
+              style={{ fontFamily: F.mono, fontSize: "12px", fontWeight: 500, letterSpacing: "0.08em", textTransform: "uppercase", color: C.inkMuted }}
+            >
+              {m.label}
+            </span>
+          </li>
+        ))}
+      </ul>
+      <figcaption className="mt-6 max-w-[65ch]" style={{ fontFamily: F.sans, fontSize: "14px", lineHeight: 1.6, color: C.inkMuted, textWrap: "pretty" }}>
+        {DESTINATIONS_CAPTION}
+      </figcaption>
+    </figure>
   );
 }
+
+export default DestinationsStrip;

@@ -1,227 +1,203 @@
 "use client";
 
 import { useRef, useState, type KeyboardEvent } from "react";
-import { MARKETING_COLORS, MARKETING_FONT } from "./tokens";
+import { SAMPLES, SAMPLE_ORDER, type SampleDecision } from "../../lib/marketingSamples";
+import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
+import Reveal from "./Reveal";
 import SampleReportModal from "./SampleReportModal";
-import VerdictCard, { type VerdictCardData } from "./VerdictCard";
-import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
-import { useScrollParallax } from "./useScrollParallax";
+import { SAMPLE_PHOTOS, SAMPLE_PLACE, SampleCardParts, THIN_DATA_SAMPLE, toCardContent, type SampleCardContent } from "./SampleEvaluations";
+import { Button, Eyebrow, Lede, SectionTitle, StatusTag } from "./ui";
 
-const PARALLAX_AMPLITUDE_PX = 18;
+/**
+ * components/marketing/InstantSampleReportPreview.tsx
+ *
+ * "The verdict": the product's output format, a four-part card
+ * (VERDICT / THE NUMBER / THE REASON / THE NEXT STEP) plus a confidence
+ * score, on the sample home. Every figure comes from lib/marketingSamples.ts,
+ * which runs the same demo engine the interactive demo uses, so the numbers
+ * here always match what a visitor gets from the demo. A fourth tab shows
+ * how a refusal ("not enough data") looks.
+ *
+ * The former "Example verdicts" band (SampleEvaluations) is merged in: its
+ * photos are now the image header of each decision tab.
+ */
 
-type ScenarioId = "buying" | "selling" | "renovating" | "holiday_let";
+type TabId = SampleDecision | "thin_data";
 
-// Same licensed photos already used in Hero.tsx/about/page.tsx -- reused
-// here so switching scenarios crossfades to a photo that already reads as
-// "this scenario" elsewhere on the site, instead of fetching new ones.
-const SCENARIO_PHOTOS: Record<ScenarioId, { url: string; alt: string }> = {
-  // Photo credit: Bailey Anselme (@pbanselme) on Unsplash
-  buying: { url: "https://images.unsplash.com/photo-1558036117-15d82a90b9b1?auto=format&fit=crop&w=1600&q=80", alt: "A family home at golden hour" },
-  // Photo credit: John Fornander (@johnfo) on Unsplash
-  selling: { url: "https://images.unsplash.com/photo-1613977257363-707ba9348227?auto=format&fit=crop&w=1600&q=80", alt: "A modern home with a swimming pool" },
-  // Photo credit: Michael Brown (@vettexan) on Unsplash
-  renovating: { url: "https://images.unsplash.com/photo-1757359056339-22968344cce6?auto=format&fit=crop&w=1600&q=80", alt: "A modern home at dusk" },
-  // Same photo as Destinations.tsx's "Austin, TX" tile -- reused rather than fetching a new one
-  holiday_let: { url: "https://images.unsplash.com/photo-1611005813863-6c1bc3d3908b?auto=format&fit=crop&w=1600&q=80", alt: "Downtown Austin, TX skyline" },
-};
-
-interface ScenarioReport {
-  id: ScenarioId;
-  tabLabel: string;
-  card: VerdictCardData;
+interface Tab {
+  id: TabId;
+  label: string;
+  card: SampleCardContent;
+  photo: { src: string; alt: string } | null;
+  tag: string | null;
 }
 
-const SCENARIOS: ScenarioReport[] = [
-  {
-    id: "buying",
-    tabLabel: "Buying",
-    card: {
-      title: "Property evaluation",
-      subtitle: "Denver, CO — sample address",
-      verdictLabel: "Buying Favored",
-      figureValue: "+$18,900",
-      figureCaption: "projected equity over 3 years",
-      secondaryLine: "$212/mo cheaper than renting",
-      confidence: 88,
-      bullets: [
-        "Local mortgage rates have eased 0.4 points this quarter.",
-        "Rent-to-price ratio in this ZIP currently favors buying.",
-        "Breakeven on closing costs lands at 3.2 years — within a typical stay.",
-      ],
-    },
-  },
-  {
-    id: "selling",
-    tabLabel: "Selling",
-    card: {
-      title: "Property evaluation",
-      subtitle: "Austin, TX — sample address",
-      verdictLabel: "Rent It Out",
-      figureValue: "+$41,200",
-      figureCaption: "projected value vs. selling now over 3 years",
-      secondaryLine: "+$340/mo cash flow as a rental",
-      confidence: 79,
-      bullets: [
-        "Local rents are up 6% year-over-year.",
-        "Agent fees and closing costs would consume roughly 7% of your equity.",
-        "Rental income plus appreciation outpaces reinvested sale proceeds.",
-      ],
-    },
-  },
-  {
-    id: "renovating",
-    tabLabel: "Renovating",
-    card: {
-      title: "Property evaluation",
-      subtitle: "Springfield, OH — sample address",
-      verdictLabel: "Kitchen Renovation Worth It",
-      figureValue: "+$18,400",
-      figureCaption: "value added by the project",
-      secondaryLine: "11 months to recoup cost",
-      confidence: 84,
-      bullets: [
-        "Your local market is appreciating faster than the national average.",
-        "Material costs for this project type are trending down.",
-        "Comparable recent remodels recouped 96%+ of project cost nearby.",
-      ],
-    },
-  },
-  {
-    id: "holiday_let",
-    tabLabel: "Holiday Let",
-    card: {
-      title: "Property evaluation",
-      subtitle: "Austin, TX — sample address",
-      verdictLabel: "Holiday Let Wins",
-      figureValue: "+$6,900",
-      figureCaption: "extra net income per year vs. long-term rent",
-      secondaryLine: "68% occupancy at an average nightly rate",
-      confidence: 81,
-      bullets: [
-        "Short-term rentals nearby average 68% occupancy at a strong nightly rate.",
-        "Cleaning, platform fees, and management run about 35% of gross income.",
-        "Check local short-term-rental permit rules before listing.",
-      ],
-    },
-  },
+// Display order on this section: renovation first, refusal last. Every
+// engine decision in SAMPLE_ORDER is shown; anything not listed in
+// DISPLAY_FIRST keeps its SAMPLE_ORDER position after these.
+const DISPLAY_FIRST: SampleDecision[] = ["renovation_evaluation", "sell_vs_rent", "rent_vs_buy"];
+const ORDERED: SampleDecision[] = [
+  ...DISPLAY_FIRST.filter((id) => SAMPLE_ORDER.includes(id)),
+  ...SAMPLE_ORDER.filter((id) => !DISPLAY_FIRST.includes(id)),
 ];
 
+const TABS: Tab[] = [
+  ...ORDERED.map((id) => ({
+    id,
+    label: SAMPLES[id].tab,
+    card: toCardContent(SAMPLES[id]),
+    photo: SAMPLE_PHOTOS[id],
+    tag: null,
+  })),
+  { id: "thin_data", label: "Thin data", card: THIN_DATA_SAMPLE, photo: null, tag: "Planned · illustration of a refusal" },
+];
+
+function CardMedia({ tab }: { tab: Tab }) {
+  if (!tab.photo) {
+    return (
+      <div
+        className="flex aspect-video w-full flex-col items-center justify-center gap-3"
+        style={{
+          backgroundColor: C.ivory,
+          backgroundImage: `repeating-linear-gradient(135deg, transparent 0 14px, ${C.hairlineOnLight} 14px 15px)`,
+          borderBottom: `1px solid ${C.hairlineOnLight}`,
+        }}
+      >
+        <span aria-hidden="true" style={{ fontFamily: F.display, fontSize: "56px", lineHeight: 1, color: C.inkMuted }}>
+          {"\u2014"}
+        </span>
+        <span className="px-3 py-1" style={{ fontFamily: F.mono, fontSize: "12px", letterSpacing: "0.08em", textTransform: "uppercase", color: C.inkMuted, backgroundColor: C.ivory }}>
+          No verdict without enough data
+        </span>
+      </div>
+    );
+  }
+  return (
+    <figure className="relative m-0 aspect-video w-full overflow-hidden" style={{ backgroundColor: C.ivory, borderBottom: `1px solid ${C.hairlineOnLight}` }}>
+      <img src={tab.photo.src} alt={tab.photo.alt} width={900} height={506} loading="lazy" decoding="async" className="h-full w-full object-cover" />
+      <figcaption
+        className="absolute bottom-3 left-3 px-2 py-1"
+        style={{ fontFamily: F.mono, fontSize: "12px", letterSpacing: "0.06em", textTransform: "uppercase", color: C.onDark, backgroundColor: "rgba(26,26,26,0.82)", borderRadius: 2 }}
+      >
+        Representative photo
+      </figcaption>
+    </figure>
+  );
+}
+
 export default function InstantSampleReportPreview({ onGetStarted }: { onGetStarted: () => void }) {
-  const [activeId, setActiveId] = useState<ScenarioId>("buying");
-  const [pdfModalOpen, setPdfModalOpen] = useState(false);
+  const [activeId, setActiveId] = useState<TabId>(TABS[0].id);
+  const [reportOpen, setReportOpen] = useState(false);
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const sectionRef = useRef<HTMLElement | null>(null);
-  const photoLayerRef = useRef<HTMLDivElement | null>(null);
-  const prefersReducedMotion = usePrefersReducedMotion();
+  const tab = TABS.find((x) => x.id === activeId) ?? TABS[0];
 
-  useScrollParallax(sectionRef, photoLayerRef, PARALLAX_AMPLITUDE_PX, !prefersReducedMotion);
-
-  const active = SCENARIOS.find((s) => s.id === activeId)!;
-
-  const handleTabKeyDown = (e: KeyboardEvent<HTMLButtonElement>, index: number) => {
-    let nextIndex: number;
-    if (e.key === "ArrowDown") nextIndex = (index + 1) % SCENARIOS.length;
-    else if (e.key === "ArrowUp") nextIndex = (index - 1 + SCENARIOS.length) % SCENARIOS.length;
-    else if (e.key === "Home") nextIndex = 0;
-    else if (e.key === "End") nextIndex = SCENARIOS.length - 1;
+  const onTabKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
+    const n = TABS.length;
+    let next = i;
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") next = (i + 1) % n;
+    else if (e.key === "ArrowLeft" || e.key === "ArrowUp") next = (i - 1 + n) % n;
+    else if (e.key === "Home") next = 0;
+    else if (e.key === "End") next = n - 1;
     else return;
     e.preventDefault();
-    setActiveId(SCENARIOS[nextIndex].id);
-    tabRefs.current[nextIndex]?.focus();
+    setActiveId(TABS[next].id);
+    tabRefs.current[next]?.focus();
   };
 
   return (
-    <section ref={sectionRef} className="w-full" style={{ backgroundColor: MARKETING_COLORS.navy }}>
-      <div className="max-w-6xl mx-auto px-6 md:px-10 py-20 grid lg:grid-cols-2 gap-12 items-start">
-        <div>
-          <h2 style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 800, fontSize: "40px", lineHeight: 1.1, color: "#FFFFFF" }}>
-            Pick a decision.
-            <br />
-            See the verdict.
-          </h2>
-          <p className="mt-4 mb-10 max-w-sm" style={{ fontFamily: MARKETING_FONT.sans, fontSize: "15px", color: "rgba(255,255,255,0.6)" }}>
-            Four common decisions, each reduced to one answer and the evidence behind it.
-          </p>
+    <section id="verdict" aria-labelledby="verdict-title" className="w-full" style={{ backgroundColor: C.white }}>
+      <div className="mx-auto grid w-full max-w-[1200px] items-start gap-12 px-5 py-[72px] sm:px-8 md:py-24 lg:grid-cols-12 lg:gap-8 lg:px-12 xl:py-32">
+        <Reveal className="lg:sticky lg:top-28 lg:col-span-5">
+          <Eyebrow>The verdict</Eyebrow>
+          <SectionTitle id="verdict-title" className="mt-5">
+            One answer. <span style={{ color: C.inkMuted }}>The number behind it, the reason, and your next step.</span>
+          </SectionTitle>
+          <Lede className="mt-5 max-w-[56ch]">
+            Every evaluation ends in the same four-part card, with a confidence score. When the data is too thin, the card is
+            designed to say so instead of guessing.
+          </Lede>
+          <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <Button variant="ink" onClick={onGetStarted}>
+              Try the sample demo
+            </Button>
+            <Button variant="outlineLight" onClick={() => setReportOpen(true)} aria-haspopup="dialog">
+              Open the full sample report
+            </Button>
+          </div>
+        </Reveal>
 
-          <div role="tablist" aria-label="Choose a scenario" className="flex flex-col gap-3">
-            {SCENARIOS.map((s, i) => {
-              const isActive = activeId === s.id;
+        <Reveal delayMs={100} className="min-w-0 lg:col-span-6 lg:col-start-7">
+          <div role="tablist" aria-label="Sample decisions" className="-m-1 flex flex-wrap gap-2 p-1">
+            {TABS.map((x, i) => {
+              const active = x.id === activeId;
               return (
                 <button
-                  key={s.id}
+                  key={x.id}
                   ref={(el) => {
                     tabRefs.current[i] = el;
                   }}
-                  id={`scenario-tab-${s.id}`}
+                  id={`verdict-tab-${x.id}`}
                   role="tab"
-                  aria-selected={isActive}
-                  aria-controls="scenario-panel"
-                  tabIndex={isActive ? 0 : -1}
-                  onClick={() => setActiveId(s.id)}
-                  onKeyDown={(e) => handleTabKeyDown(e, i)}
-                  className="text-left transition-all duration-200"
+                  type="button"
+                  aria-selected={active}
+                  aria-controls="verdict-panel"
+                  tabIndex={active ? 0 : -1}
+                  onClick={() => setActiveId(x.id)}
+                  onKeyDown={(e) => onTabKey(e, i)}
+                  className="mk-press min-h-[44px] shrink-0 whitespace-nowrap px-4 text-[14px]"
                   style={{
-                    fontFamily: MARKETING_FONT.sans,
-                    fontWeight: 700,
-                    fontSize: "26px",
-                    color: isActive ? "#FFFFFF" : "rgba(255,255,255,0.35)",
-                    borderLeft: isActive ? `3px solid ${MARKETING_COLORS.gold}` : "3px solid transparent",
-                    paddingLeft: "16px",
+                    fontFamily: F.sans,
+                    fontWeight: 600,
+                    borderRadius: 2,
+                    color: active ? C.white : C.ink,
+                    backgroundColor: active ? C.ink : "transparent",
+                    border: `1px solid ${active ? C.ink : C.hairlineOnLight}`,
                   }}
                 >
-                  {s.tabLabel}
+                  {x.label}
                 </button>
               );
             })}
           </div>
-        </div>
-
-        <div className="relative">
-          <div className="relative h-[320px] sm:h-[420px] overflow-hidden" style={{ borderRadius: 2 }}>
-            <div ref={photoLayerRef} className="absolute left-0 right-0" style={{ top: -PARALLAX_AMPLITUDE_PX, bottom: -PARALLAX_AMPLITUDE_PX }}>
-              {SCENARIOS.map((s) => (
-                <img
-                  key={s.id}
-                  src={SCENARIO_PHOTOS[s.id].url}
-                  alt={SCENARIO_PHOTOS[s.id].alt}
-                  loading="lazy"
-                  decoding="async"
-                  className="absolute inset-0 w-full h-full object-cover"
-                  style={{ opacity: activeId === s.id ? 1 : 0, transition: "opacity 900ms var(--ease-editorial)" }}
-                />
-              ))}
-            </div>
-          </div>
+          <p className="mt-3 text-[13px]" style={{ fontFamily: F.sans, fontWeight: 500, color: C.inkMuted }}>
+            Refinance ·{" "}
+            <span style={{ fontFamily: F.mono, fontSize: "12px", letterSpacing: "0.06em", textTransform: "uppercase" }}>Coming soon</span>
+          </p>
 
           <div
-            id="scenario-panel"
+            id="verdict-panel"
             role="tabpanel"
-            aria-labelledby={`scenario-tab-${activeId}`}
+            aria-labelledby={`verdict-tab-${tab.id}`}
             tabIndex={0}
-            className="relative lg:absolute lg:top-16 lg:right-0 w-full lg:w-[380px] -mt-16 lg:mt-0 px-4 lg:px-0"
+            className="mt-5 overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A1A1A]"
+            style={{ backgroundColor: C.white, border: `1px solid ${C.hairlineOnLight}`, borderRadius: 2, boxShadow: "0 1px 2px rgba(26,26,26,0.06), 0 40px 80px -48px rgba(26,26,26,0.45)" }}
           >
-            <VerdictCard data={active.card} />
-            <div className="mt-4 flex flex-col sm:flex-row items-start sm:items-center gap-4" style={{ backgroundColor: MARKETING_COLORS.cardIvory, padding: "16px 28px", borderRadius: 2 }}>
-              <button
-                onClick={onGetStarted}
-                className="px-6 py-2.5 text-sm font-semibold transition-colors duration-150"
-                style={{ fontFamily: MARKETING_FONT.sans, backgroundColor: MARKETING_COLORS.navy, color: MARKETING_COLORS.cardIvory, borderRadius: 2 }}
-              >
-                Get your property report
-              </button>
-              <button
-                onClick={() => setPdfModalOpen(true)}
-                className="text-xs underline underline-offset-2"
-                style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.inkMuted }}
-              >
-                View as downloadable PDF report
-              </button>
+            <div key={tab.id} className="mk-swap">
+              <CardMedia tab={tab} />
+              <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 sm:px-8" style={{ backgroundColor: C.ivory, borderBottom: `1px solid ${C.hairlineOnLight}` }}>
+                <div className="min-w-0">
+                  <span className="block" style={{ fontFamily: F.sans, fontSize: "14px", fontWeight: 600, color: C.ink }}>
+                    {tab.label}
+                  </span>
+                  <span className="mt-0.5 block" style={{ fontFamily: F.mono, fontSize: "12px", color: C.inkMuted, fontVariantNumeric: "tabular-nums" }}>
+                    {SAMPLE_PLACE}
+                  </span>
+                </div>
+                <StatusTag tone="sample">{tab.tag ?? undefined}</StatusTag>
+              </div>
+
+              <div className="px-6 pb-2 sm:px-8">
+                <SampleCardParts data={tab.card} />
+              </div>
             </div>
+            <p className="px-6 py-4 text-[13px] sm:px-8" style={{ fontFamily: F.sans, lineHeight: 1.5, color: C.inkMuted, borderTop: `1px solid ${C.hairlineOnLight}` }}>
+              Sample data on a sample home. An estimate, not an appraisal or financial advice.
+            </p>
           </div>
-        </div>
+        </Reveal>
       </div>
 
-      <SampleReportModal open={pdfModalOpen} onClose={() => setPdfModalOpen(false)} initialTab="deep_dive" />
+      <SampleReportModal open={reportOpen} onClose={() => setReportOpen(false)} />
     </section>
   );
 }

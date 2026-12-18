@@ -1,137 +1,151 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { MARKETING_COLORS, MARKETING_FONT } from "./tokens";
+import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
 import Reveal from "./Reveal";
+import { DestinationsStrip } from "./Destinations";
+import { useScrollReveal } from "./useScrollReveal";
+import { Eyebrow, Lede, SectionTitle, StatusTag } from "./ui";
 
-interface DataSource {
-  label: string;
-  description: string;
+/**
+ * components/marketing/Methodology.tsx
+ *
+ * How a verdict is made (design brief §2.7): the engine design. Formulas
+ * compute every number; in the live version a language model will only
+ * phrase the card, and a validator will check its numbers against the
+ * formula output. Neither the AI writing nor the validator runs today: the
+ * demo always uses a plain template. The data sources are planned, not
+ * connected. The tense of every step below is deliberate; keep it.
+ *
+ * Closes with the Destinations photo strip (Destinations.tsx).
+ */
+
+interface Step {
+  title: string;
+  body: string;
+  /** Not built yet: tagged "Coming next" and drawn with a hollow marker. */
+  next?: boolean;
 }
 
-const DATA_SOURCES: DataSource[] = [
-  { label: "Direct MLS feeds", description: "Live listing and sale data, not a scraped cache." },
-  { label: "Tax assessor & deed records", description: "Public filings for every comparable sale nearby." },
-  { label: "Local permit data", description: "What renovations actually cost and recoup in this market." },
-  { label: "Current mortgage rate feeds", description: "Updated rate sheets, not a number from last quarter." },
+const STEPS: Step[] = [
+  {
+    title: "You describe the home and your plans.",
+    body: "In the live version, the address will only locate the home and its local data. The demo doesn\u2019t look addresses up.",
+  },
+  {
+    title: "Formulas compute every figure.",
+    body: "Each decision has its own formulas, covered by automated tests. Their accuracy against real sales hasn\u2019t been tested yet; that test is on the roadmap.",
+  },
+  {
+    title: "A confidence score is attached.",
+    body: "Confidence is designed to reflect how much recent local data supports the number. Below a minimum, the card will say \u201cnot enough data\u201d instead. In the demo, the score is a sample.",
+  },
+  {
+    title: "AI writes the four-part card.",
+    body: "The language model is designed to only phrase the result. It never sees an empty slot it could fill with a guess.",
+    next: true,
+  },
+  {
+    title: "A validator will check the words.",
+    body: "Every number in the text will be matched against the formula output; on any mismatch, a plain template is used. Today the demo always uses the plain template.",
+    next: true,
+  },
 ];
 
-function ConfidenceRing({ value }: { value: number }) {
-  const [display, setDisplay] = useState(0);
+const SOURCES = [
+  { name: "FRED", what: "Mortgage rates" },
+  { name: "Zillow Research", what: "Home price and rent indices" },
+  { name: "Redfin Data Center", what: "Market trends" },
+  { name: "BLS", what: "Construction costs" },
+  { name: "U.S. Census Bureau", what: "Housing characteristics" },
+];
 
-  useEffect(() => {
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReducedMotion) {
-      setDisplay(value);
-      return;
-    }
-    const durationMs = 700;
-    const start = performance.now();
-    let raf = 0;
-    const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / durationMs);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplay(Math.round(value * eased));
-      if (progress < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [value]);
-
-  const radius = 34;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference * (1 - display / 100);
-
+function Timeline() {
+  // Observe the list itself (never the clipped rule), then draw the 1px ink
+  // rule top to bottom once. Without JS the rule is simply there; under
+  // reduced motion the global override makes the change instant.
+  const { ref, isRevealed } = useScrollReveal<HTMLOListElement>();
   return (
-    <div className="relative shrink-0" style={{ width: 84, height: 84 }}>
-      <svg width="84" height="84" viewBox="0 0 84 84" style={{ transform: "rotate(-90deg)" }}>
-        <circle cx="42" cy="42" r={radius} fill="none" stroke={MARKETING_COLORS.hairlineOnLight} strokeWidth="5" />
-        <circle
-          cx="42"
-          cy="42"
-          r={radius}
-          fill="none"
-          stroke={MARKETING_COLORS.indigo}
-          strokeWidth="5"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-        />
-      </svg>
-      <div
-        className="absolute inset-0 flex items-center justify-center"
-        style={{ fontFamily: MARKETING_FONT.sans, fontSize: "20px", fontWeight: 700, color: MARKETING_COLORS.ink }}
-      >
-        {display}%
-      </div>
-    </div>
+    <ol ref={ref} className="relative" aria-label="Five steps from your answers to a verdict">
+      <span
+        aria-hidden="true"
+        className={`reveal reveal--clip absolute bottom-2 left-[3px] top-2 w-px ${isRevealed ? "reveal--visible" : ""}`}
+        style={{ backgroundColor: C.ink, transitionDuration: "900ms" }}
+      />
+      {STEPS.map((s, i) => (
+        <Reveal as="li" key={s.title} delayMs={150 + i * 90} className="relative pb-10 pl-8 last:pb-0 sm:pl-10">
+          <span
+            aria-hidden="true"
+            className="absolute left-0 top-[6px] h-[7px] w-[7px]"
+            style={{ backgroundColor: s.next ? C.ivory : C.ink, border: `1px solid ${C.ink}` }}
+          />
+          <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <span style={{ fontFamily: F.mono, fontSize: "13px", fontWeight: 500, letterSpacing: "0.08em", color: s.next ? C.inkMuted : C.goldText, fontVariantNumeric: "tabular-nums" }}>
+              <span className="sr-only">Step </span>
+              {String(i + 1).padStart(2, "0")}
+            </span>
+            {s.next && <StatusTag tone="soon" />}
+          </div>
+          <h3 className="mt-3" style={{ fontFamily: F.display, fontSize: "clamp(1.375rem, 1.2rem + 0.6vw, 1.625rem)", fontWeight: 600, lineHeight: 1.2, color: C.ink, textWrap: "balance" }}>
+            {s.title}
+          </h3>
+          <p className="mt-2 max-w-[56ch]" style={{ fontFamily: F.sans, fontSize: "16px", lineHeight: 1.65, color: C.inkMuted, textWrap: "pretty" }}>
+            {s.body}
+          </p>
+        </Reveal>
+      ))}
+    </ol>
   );
 }
 
 export default function Methodology() {
   return (
-    <section className="w-full" style={{ backgroundColor: MARKETING_COLORS.ivory }}>
-      <div className="max-w-6xl mx-auto px-6 md:px-10 py-20 grid lg:grid-cols-2 gap-12 items-start">
-        <Reveal>
-          <h2 style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 800, fontSize: "32px", lineHeight: 1.15, color: MARKETING_COLORS.ink }}>
-            Where the numbers will come from
-          </h2>
-          <p className="mt-4 mb-8 max-w-sm" style={{ fontFamily: MARKETING_FONT.sans, fontSize: "15px", color: MARKETING_COLORS.inkMuted }}>
-            Every verdict is built from primary records, not a single scraped listing price.
-          </p>
+    <section id="how-it-works" aria-labelledby="method-title" className="w-full" style={{ backgroundColor: C.ivory }}>
+      <div className="mx-auto w-full max-w-[1200px] px-5 py-[72px] sm:px-8 md:py-24 lg:px-12 xl:py-32">
+        <div className="grid gap-12 lg:grid-cols-[0.95fr_1.05fr] lg:gap-x-20 lg:gap-y-12">
+          {/* Heading and lede: first on every screen size. */}
+          <Reveal className="lg:col-start-1 lg:row-start-1">
+            <Eyebrow>How a verdict is made</Eyebrow>
+            <SectionTitle id="method-title" className="mt-5">
+              Formulas do the math. <span style={{ color: C.inkMuted }}>AI will only write it up.</span>
+            </SectionTitle>
+            <Lede className="mt-5 max-w-[56ch]">
+              Language models explain well and calculate badly, so in Evalative they never decide a number. Below is the
+              engine design. Today&apos;s demo runs the formulas on a fixed sample home, with plain templates instead of AI
+              writing.
+            </Lede>
+          </Reveal>
 
-          <div>
-            {DATA_SOURCES.map((source, i) => (
-              <div
-                key={source.label}
-                className="grid grid-cols-2 gap-6 py-4"
-                style={{ borderTop: i === 0 ? "none" : `1px solid ${MARKETING_COLORS.hairlineOnLight}` }}
-              >
-                <span style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 700, color: MARKETING_COLORS.ink, fontSize: "15px" }}>
-                  {source.label}
-                </span>
-                <span style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.inkMuted, fontSize: "14px" }}>
-                  {source.description}
-                </span>
-              </div>
-            ))}
+          {/* Timeline: right column on desktop, second on mobile. */}
+          <div className="lg:col-start-2 lg:row-span-2 lg:row-start-1">
+            <Timeline />
           </div>
-        </Reveal>
 
-        <Reveal delayMs={140} className="lg:sticky lg:top-24">
-          <div style={{ backgroundColor: MARKETING_COLORS.cardIvory, borderRadius: 2, padding: "32px", boxShadow: "0 2px 4px rgba(10,12,30,0.1), 0 30px 60px -24px rgba(10,12,30,0.25)" }}>
-            <div className="flex items-center gap-5 mb-4">
-              <ConfidenceRing value={84} />
-              <h3 style={{ fontFamily: MARKETING_FONT.sans, fontSize: "19px", fontWeight: 700, color: MARKETING_COLORS.ink }}>
-                How sure we are
+          {/* Planned data sources: under the heading on desktop, after the timeline on mobile. */}
+          <Reveal className="lg:col-start-1 lg:row-start-2 lg:self-start">
+            <div className="flex flex-wrap items-center justify-between gap-3 pb-3" style={{ borderBottom: `1px solid ${C.ink}` }}>
+              <h3 id="method-sources-title" style={{ fontFamily: F.mono, fontSize: "12px", fontWeight: 500, letterSpacing: "0.1em", textTransform: "uppercase", color: C.ink }}>
+                Planned public US data sources
               </h3>
+              <StatusTag tone="soon" />
             </div>
-            <p className="text-sm leading-relaxed" style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.inkMuted }}>
-              Every property gets a confidence score and margin of error, not just a single number — calculated
-              from comparable-sale density nearby, how recently records were updated, and how much our scenario
-              models agree with each other for that address.
+            <ul aria-labelledby="method-sources-title">
+              {SOURCES.map((s) => (
+                <li key={s.name} className="flex items-baseline justify-between gap-4 py-3" style={{ borderBottom: `1px solid ${C.hairlineOnLight}` }}>
+                  <span style={{ fontFamily: F.sans, fontSize: "15px", fontWeight: 600, color: C.ink }}>{s.name}</span>
+                  <span className="text-right" style={{ fontFamily: F.sans, fontSize: "14px", color: C.inkMuted }}>
+                    {s.what}
+                  </span>
+                </li>
+              ))}
+            </ul>
+            <p className="mt-4" style={{ fontFamily: F.sans, fontSize: "13px", lineHeight: 1.5, color: C.inkMuted }}>
+              None of these is connected yet. Today&apos;s demo uses one fixed sample home.
             </p>
+          </Reveal>
+        </div>
 
-            <div className="my-6" style={{ borderTop: `1px solid ${MARKETING_COLORS.hairlineOnLight}` }} />
-
-            <h4 style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 700, color: MARKETING_COLORS.ink, fontSize: "15px" }}>
-              Tracked monthly, not once
-            </h4>
-            <p className="mt-2 text-sm leading-relaxed" style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.inkMuted }}>
-              Your evaluation refreshes as local prices, rates, and material costs move — not a one-time number
-              that goes stale in a month.
-            </p>
-
-            <div className="my-6" style={{ borderTop: `1px solid ${MARKETING_COLORS.hairlineOnLight}` }} />
-
-            <h4 style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 700, color: MARKETING_COLORS.ink, fontSize: "15px" }}>
-              One verdict, not a spreadsheet
-            </h4>
-            <p className="mt-2 text-sm leading-relaxed" style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.inkMuted }}>
-              A single answer, the number behind it, and one next step. The full data is there if you want it —
-              never forced on you.
-            </p>
-          </div>
+        <Reveal className="mt-16 pt-10 md:mt-20" style={{ borderTop: `1px solid ${C.hairlineOnLight}` }}>
+          <DestinationsStrip />
         </Reveal>
       </div>
     </section>
