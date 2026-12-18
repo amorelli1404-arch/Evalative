@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildComparisonRows, rankProperties, type ComparablePropertySource } from "./propertyComparison";
+import { buildComparisonRows, rankProperties, type ComparablePropertySource, leadCounts, metricLeaders, type ComparisonRow } from "./propertyComparison";
 
 const base: Omit<ComparablePropertySource, "property_id" | "address_line1"> = {
   city: "Austin",
@@ -48,5 +48,69 @@ describe("rankProperties", () => {
     const before = rows.map((r) => r.id);
     rankProperties(rows, "grossYieldPercent");
     expect(rows.map((r) => r.id)).toEqual(before);
+  });
+});
+
+describe("metricLeaders", () => {
+  const base: ComparisonRow = {
+    id: "a", address: "1 A St", status: "synced", value: 400000, sqft: 2000, valuePerSqft: 200,
+    bedrooms: 3, bathrooms: 2, monthlyRent: 2400, grossYieldPercent: 7.2, monthlyCashFlow: 150, equity: 90000,
+  };
+  const other: ComparisonRow = {
+    ...base, id: "b", address: "2 B St", value: 500000, valuePerSqft: 250, monthlyRent: 2600,
+    grossYieldPercent: 6.2, monthlyCashFlow: -80, equity: 120000,
+  };
+
+  it("names the property with the best figure on each measure, respecting direction", () => {
+    const leaders = metricLeaders([base, other]);
+
+    expect(leaders.grossYieldPercent).toBe("a");
+    expect(leaders.monthlyCashFlow).toBe("a");
+    expect(leaders.valuePerSqft).toBe("a"); // lower is better
+    expect(leaders.value).toBe("b");
+    expect(leaders.monthlyRent).toBe("b");
+    expect(leaders.equity).toBe("b");
+  });
+
+  it("ignores missing figures instead of reading them as zero", () => {
+    const leaders = metricLeaders([{ ...base, monthlyCashFlow: null }, other]);
+
+    // Only one property has a cash-flow figure, so there is nothing to lead.
+    expect(leaders.monthlyCashFlow).toBeNull();
+  });
+
+  it("names no leader when the best figure is tied", () => {
+    const leaders = metricLeaders([base, { ...other, monthlyRent: 2400 }]);
+
+    expect(leaders.monthlyRent).toBeNull();
+  });
+
+  it("names no leader with fewer than two properties", () => {
+    expect(Object.values(metricLeaders([base])).every((id) => id === null)).toBe(true);
+    expect(Object.values(metricLeaders([])).every((id) => id === null)).toBe(true);
+  });
+});
+
+describe("leadCounts", () => {
+  it("lists, per property, the measures it leads, most leads first", () => {
+    const rows: ComparisonRow[] = [
+      { id: "a", address: "1 A St", status: "synced", value: 400000, sqft: 2000, valuePerSqft: 200, bedrooms: 3, bathrooms: 2, monthlyRent: 2400, grossYieldPercent: 7.2, monthlyCashFlow: 150, equity: 90000 },
+      { id: "b", address: "2 B St", status: "synced", value: 500000, sqft: 2000, valuePerSqft: 250, bedrooms: 3, bathrooms: 2, monthlyRent: 2600, grossYieldPercent: 6.2, monthlyCashFlow: 300, equity: 120000 },
+    ];
+
+    const counts = leadCounts(rows);
+
+    expect(counts.map((c) => c.id)).toEqual(["b", "a"]);
+    expect(counts[0].metrics).toEqual(["value", "monthlyCashFlow", "monthlyRent", "equity"]);
+    expect(counts[1].metrics).toEqual(["valuePerSqft", "grossYieldPercent"]);
+  });
+
+  it("keeps a property that leads nothing, with an empty list", () => {
+    const row: ComparisonRow = { id: "a", address: "1 A St", status: "synced", value: null, sqft: null, valuePerSqft: null, bedrooms: null, bathrooms: null, monthlyRent: null, grossYieldPercent: null, monthlyCashFlow: null, equity: null };
+
+    expect(leadCounts([row, { ...row, id: "b" }])).toEqual([
+      { id: "a", address: "1 A St", metrics: [] },
+      { id: "b", address: "1 A St", metrics: [] },
+    ]);
   });
 });

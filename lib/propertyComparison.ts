@@ -87,3 +87,34 @@ export function rankProperties(rows: ComparisonRow[], metric: RankMetric): Compa
     return sign * (av - bv);
   });
 }
+
+export const RANK_METRICS: RankMetric[] = ["value", "valuePerSqft", "grossYieldPercent", "monthlyCashFlow", "monthlyRent", "equity"];
+
+/**
+ * The property with the single best figure on each measure. Null when fewer
+ * than two properties have that figure (nothing to compare against) or when
+ * the best figure is shared -- a tie is not a lead.
+ */
+export function metricLeaders(rows: ComparisonRow[]): Record<RankMetric, string | null> {
+  const leaderFor = (metric: RankMetric): string | null => {
+    const withData = rankProperties(rows, metric).filter((row) => row[metric] !== null);
+    if (withData.length < 2 || withData[0][metric] === withData[1][metric]) return null;
+    return withData[0].id;
+  };
+  return Object.fromEntries(RANK_METRICS.map((metric) => [metric, leaderFor(metric)])) as Record<RankMetric, string | null>;
+}
+
+export interface LeadCount {
+  id: string;
+  address: string;
+  /** The measures this property leads, in RANK_METRICS order. */
+  metrics: RankMetric[];
+}
+
+/** Every property with the measures it leads, most leads first (original order kept between equals). */
+export function leadCounts(rows: ComparisonRow[]): LeadCount[] {
+  const leaders = metricLeaders(rows);
+  return rows
+    .map((row) => ({ id: row.id, address: row.address, metrics: RANK_METRICS.filter((metric) => leaders[metric] === row.id) }))
+    .sort((a, b) => b.metrics.length - a.metrics.length);
+}
