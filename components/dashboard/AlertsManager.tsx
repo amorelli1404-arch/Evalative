@@ -118,6 +118,7 @@ function AlertsSection({ tier }: PanelProps) {
           {propertyId ? (
             <div className="flex flex-col gap-2">
               <select
+                aria-label="What to watch"
                 value={propertyAlertType}
                 onChange={(e) => setPropertyAlertType(e.target.value as "price_change" | "rent_change")}
                 className="px-2 py-1.5 text-sm rounded-sm border"
@@ -128,6 +129,7 @@ function AlertsSection({ tier }: PanelProps) {
               </select>
               <div className="flex gap-2">
                 <input
+                  aria-label="Change threshold, percent"
                   type="number" min={0.1} step={0.1} value={propertyThreshold}
                   onChange={(e) => setPropertyThreshold(e.target.value)}
                   className="w-20 px-2 py-1.5 text-sm rounded-sm border"
@@ -154,6 +156,7 @@ function AlertsSection({ tier }: PanelProps) {
           <Eyebrow>Mortgage-rate alert</Eyebrow>
           <div className="flex flex-col gap-2">
             <select
+              aria-label="Rate direction"
               value={rateDirection}
               onChange={(e) => setRateDirection(e.target.value as "at_or_below" | "at_or_above")}
               className="px-2 py-1.5 text-sm rounded-sm border"
@@ -164,6 +167,7 @@ function AlertsSection({ tier }: PanelProps) {
             </select>
             <div className="flex gap-2">
               <input
+                aria-label="Target mortgage rate, percent"
                 type="number" min={0.1} step={0.125} value={rateTarget}
                 onChange={(e) => setRateTarget(e.target.value)}
                 className="w-20 px-2 py-1.5 text-sm rounded-sm border"

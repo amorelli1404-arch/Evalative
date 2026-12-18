@@ -249,6 +249,7 @@ const NAV_GROUPS: { label: string; sectionKeys: string[] }[] = [
 
 /** Height of the sticky site header (components/marketing/Header.tsx) the sidebar parks under. */
 const SITE_HEADER_HEIGHT_PX = 69;
+const CONTENT_ID = "workspace-content";
 
 function SideNav({ activeSection, activeTab, tier, visitedSections, onSelect }: { activeSection: Section; activeTab: TabKey; tier: DashboardTier; visitedSections: readonly string[]; onSelect: (tab: TabKey) => void }) {
   return (
@@ -413,6 +414,10 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
 
   return (
     <div className="ws-root w-full lg:grid lg:grid-cols-[236px_minmax(0,1fr)]" style={{ minHeight: "100vh" }}>
+      {/* Keyboard users can jump past the section list straight to the open section. */}
+      <a href={`#${CONTENT_ID}`} className="ws-skip no-print" style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}>
+        Skip to the section content
+      </a>
       <aside
         className="no-print hidden lg:flex flex-col sticky self-start overflow-y-auto ws-scroll px-4 py-6"
         style={{ top: SITE_HEADER_HEIGHT_PX, height: `calc(100vh - ${SITE_HEADER_HEIGHT_PX}px)`, borderRight: `1px solid ${COLORS.hairline}` }}
@@ -444,7 +449,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
           </div>
         </div>
 
-        <div ref={contentRef} className="scroll-mt-20 max-w-[1240px] mx-auto px-5 md:px-10 pt-8 pb-24">
+        <div ref={contentRef} id={CONTENT_ID} tabIndex={-1} className="scroll-mt-20 max-w-[1240px] mx-auto px-5 md:px-10 pt-8 pb-24" style={{ outline: "none" }}>
           {activeSection.views.length > 1 && (
             <div className="lg:hidden">
               <ViewNav section={activeSection} activeTab={activeTab} tier={tier} onSelect={navigate} />

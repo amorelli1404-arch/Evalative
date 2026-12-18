@@ -193,7 +193,21 @@ a:focus-visible {
 }
 
 .ws-root input::placeholder {
-  color: #6F6B64;
+  color: #928E86;
+}
+
+/* Skip link: off-screen until it takes keyboard focus. */
+.ws-skip {
+  position: fixed;
+  top: 80px;
+  left: 12px;
+  z-index: 60;
+  padding: 8px 14px;
+  font-size: 0.875rem;
+  transform: translateY(-400%);
+}
+.ws-skip:focus {
+  transform: translateY(0);
 }
 
 .ws-input:focus {

@@ -33,7 +33,8 @@ export const COLORS = {
   // Type.
   ink: "#EDE8DF",
   inkMuted: "#A6A096",
-  inkFaint: "#6F6B64",
+  // Lightest tone still readable as small text: 4.5:1 or better on canvas, paper and raised.
+  inkFaint: "#928E86",
   // Accents. `gold` is the primary accent (olive-brass), kept under its
   // legacy key so existing panels pick it up.
   gold: "#B9BC7A",
