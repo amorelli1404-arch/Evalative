@@ -86,7 +86,8 @@ export function EngineHeader({ title, description }: { title: string; descriptio
 
 export const INPUT_STYLE = {
   backgroundColor: COLORS.canvas,
-  borderColor: COLORS.lineStrong,
+  // At least 3:1 against the page, so the edge of a field can be found.
+  borderColor: COLORS.inkFaint,
   color: COLORS.ink,
 } as const;
 
@@ -200,8 +201,8 @@ export function Meter({ percent, thin = false, color = COLORS.gold }: { percent:
   // Scaled rather than resized (see .ws-grow-x), so a changing figure never triggers layout.
   const fill = { height, backgroundColor: color, "--ws-p": share } as CSSProperties;
   return (
-    <div className="w-full overflow-hidden" style={{ height, backgroundColor: COLORS.hairline }}>
-      <div className="ws-grow-x" style={fill} />
+    <div className="w-full overflow-hidden ws-print-band" style={{ height, backgroundColor: COLORS.hairline }}>
+      <div className="ws-grow-x ws-print-mark" style={fill} />
     </div>
   );
 }

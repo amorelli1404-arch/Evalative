@@ -35,8 +35,12 @@ const ComparableSalesMap = dynamic(() => import("./ComparableSalesMap"), {
 
 // Photo credit: Bailey Anselme (@pbanselme) on Unsplash -- Unsplash License.
 // Same licensed photograph the marketing site already uses.
+const photoUrl = (width: number) => `https://images.unsplash.com/photo-1558036117-15d82a90b9b1?auto=format&fit=crop&w=${width}&q=72`;
 const ILLUSTRATIVE_PHOTO = {
-  url: "https://images.unsplash.com/photo-1558036117-15d82a90b9b1?auto=format&fit=crop&w=1800&q=72",
+  url: photoUrl(1800),
+  srcSet: [640, 1080, 1800].map((width) => `${photoUrl(width)} ${width}w`).join(", "),
+  // Cropped to a 260px-high box on phones, where the height decides the width needed: 260 x 1.6.
+  sizes: "(min-width: 1024px) 1240px, max(100vw, 416px)",
   alt: "Illustrative photograph of a family home at golden hour",
 };
 
@@ -98,6 +102,8 @@ function Visual({ status }: { status: AnalysisStatus }) {
       {/* eslint-disable-next-line @next/next/no-img-element -- remote licensed photo, same pattern as components/marketing */}
       <img
         src={ILLUSTRATIVE_PHOTO.url}
+        srcSet={ILLUSTRATIVE_PHOTO.srcSet}
+        sizes={ILLUSTRATIVE_PHOTO.sizes}
         alt={ILLUSTRATIVE_PHOTO.alt}
         width={1800}
         height={1125}

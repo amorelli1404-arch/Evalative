@@ -163,7 +163,7 @@ function AlertsSection({ tier, onNavigate }: PanelProps) {
                   type="number" min={0.1} step={0.1} value={propertyThreshold}
                   onChange={(e) => setPropertyThreshold(e.target.value)}
                   className="w-20 px-2 py-1.5 text-sm rounded-sm border"
-                  style={{ borderColor: COLORS.hairline, fontFamily: FONT_FAMILY.mono }}
+                  style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.mono }}
                 />
                 <span className="text-sm self-center" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>% or more</span>
               </div>
@@ -191,7 +191,7 @@ function AlertsSection({ tier, onNavigate }: PanelProps) {
               value={rateDirection}
               onChange={(e) => setRateDirection(e.target.value as "at_or_below" | "at_or_above")}
               className="px-2 py-1.5 text-sm rounded-sm border"
-              style={{ borderColor: COLORS.hairline, fontFamily: FONT_FAMILY.body }}
+              style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }}
             >
               <option value="at_or_below">Falls to or below</option>
               <option value="at_or_above">Rises to or above</option>
@@ -202,7 +202,7 @@ function AlertsSection({ tier, onNavigate }: PanelProps) {
                 type="number" min={0.1} step={0.125} value={rateTarget}
                 onChange={(e) => setRateTarget(e.target.value)}
                 className="w-20 px-2 py-1.5 text-sm rounded-sm border"
-                style={{ borderColor: COLORS.hairline, fontFamily: FONT_FAMILY.mono }}
+                style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.mono }}
               />
               <span className="text-sm self-center" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>%</span>
             </div>

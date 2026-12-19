@@ -14,6 +14,7 @@ import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
 import type { ComparableSale, RentalComparable } from "../../lib/api/client";
 import { buildMapListings, filterMapListings, type ListingFilter, type MapListing } from "../../lib/mapListings";
+import { handleRadioKeys, radioTabIndex } from "./radioKeys";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { formatCurrency } from "./ui";
 import { useRelevanceContext } from "./usePropertyData";
@@ -103,8 +104,8 @@ export default function MarketMapExplorer({ subjectLatitude, subjectLongitude, s
           <span className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
             {shown.length} listing{shown.length === 1 ? "" : "s"} · nearest first
           </span>
-          <div role="radiogroup" aria-label="Show listings" className="flex gap-1">
-            {FILTERS.map((option) => {
+          <div role="radiogroup" onKeyDown={handleRadioKeys} aria-label="Show listings" className="flex gap-1">
+            {FILTERS.map((option, index) => {
               const isActive = option.key === filter;
               return (
                 <button
@@ -112,6 +113,7 @@ export default function MarketMapExplorer({ subjectLatitude, subjectLongitude, s
                   type="button"
                   role="radio"
                   aria-checked={isActive}
+                  tabIndex={radioTabIndex(isActive, index, true)}
                   onClick={() => handleFilter(option.key)}
                   className="px-2.5 py-1 text-xs transition-colors"
                   style={{ fontFamily: FONT_FAMILY.body, color: isActive ? COLORS.canvas : COLORS.inkMuted, backgroundColor: isActive ? COLORS.ink : "transparent", border: `1px solid ${isActive ? COLORS.ink : COLORS.hairline}` }}

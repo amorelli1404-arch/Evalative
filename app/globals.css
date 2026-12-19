@@ -28,7 +28,8 @@ body {
 
 /* Dashboard report export: print only the content, not site chrome or controls. */
 @media print {
-  header,
+  /* The site header; the workspace uses <header> for its own titles, which do print. */
+  header:not(.ws-root header),
   nav,
   footer,
   .no-print {
@@ -262,7 +263,7 @@ a:focus-visible {
   transition: border-color var(--ws-fast) ease;
 }
 .ws-input:hover:not(:focus):not(:disabled) {
-  border-color: var(--ws-ink-faint) !important;
+  border-color: var(--ws-ink-muted) !important;
 }
 .ws-input:focus {
   border-color: var(--ws-gold) !important;
@@ -673,6 +674,28 @@ a.ws-row:active,
     color: #111 !important;
     border-color: #ccc !important;
     box-shadow: none !important;
+  }
+  /* Drawn marks are background colours, so they need ink of their own: dark for a value, light for what it sits on. */
+  .ws-root .ws-print-mark,
+  .ws-root .ws-print-band {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .ws-root .ws-print-band {
+    background: #ddd !important;
+  }
+  .ws-root .ws-print-mark {
+    background: #555 !important;
+  }
+  /* On paper the choice made in a group of options shows by its outline. */
+  .ws-root [role="radio"][aria-checked="true"],
+  .ws-root [aria-pressed="true"] {
+    border: 2px solid #111 !important;
+    font-weight: 700;
+  }
+  /* The navigation column is hidden, so the page takes the full width. */
+  .ws-root {
+    display: block !important;
   }
 }
 

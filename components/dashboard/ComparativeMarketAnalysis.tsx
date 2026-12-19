@@ -6,11 +6,9 @@ import { recalculateEstimateFromComps, type CompProperty } from "../../lib/premi
 import { AssumptionFields, useAssumptions } from "./AssumptionsContext";
 import { DataTable, Eyebrow, Panel, SectionTitle, formatCurrency, formatEstimate, type DataTableColumn } from "./ui";
 
-const EXCLUDED_OPACITY = 0.45;
-
-/** The figures of a comparable left out of the estimate are dimmed, not hidden. */
+/** The figures of a comparable left out of the estimate are struck through, and still readable. */
 function dimmed(comp: CompProperty, content: ReactNode): ReactNode {
-  return <span style={{ opacity: comp.included ? 1 : EXCLUDED_OPACITY }}>{content}</span>;
+  return comp.included ? content : <span style={{ color: COLORS.inkMuted, textDecoration: "line-through" }}>{content}</span>;
 }
 
 function comparableColumns(onToggle: (id: string) => void): DataTableColumn<CompProperty>[] {
@@ -23,7 +21,10 @@ function comparableColumns(onToggle: (id: string) => void): DataTableColumn<Comp
       cell: (comp) => (
         <label className="flex items-center gap-3 cursor-pointer">
           <input type="checkbox" checked={comp.included} onChange={() => onToggle(comp.id)} aria-label={`Include ${comp.addressLabel} in the estimate`} style={{ accentColor: COLORS.gold }} />
-          {dimmed(comp, comp.addressLabel)}
+          <span>
+            {dimmed(comp, comp.addressLabel)}
+            {!comp.included && <span className="block text-xs mt-0.5" style={{ color: COLORS.inkMuted }}>Not included</span>}
+          </span>
         </label>
       ),
     },

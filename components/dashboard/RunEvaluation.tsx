@@ -20,7 +20,7 @@ import type { ScenarioType, Verdict } from "../../lib/types";
 import { describeRequestError, runEvaluation, updateMortgageInfo, type EvaluationResponse } from "../../lib/api/client";
 import DisclaimerBanner from "../legal/DisclaimerBanner";
 import { useAssumptions } from "./AssumptionsContext";
-import { Eyebrow, Meter, NumberField, Panel, SectionTitle } from "./ui";
+import { INPUT_STYLE, Eyebrow, Meter, NumberField, Panel, SectionTitle } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
 const SCENARIO_OPTIONS: { value: ScenarioType; label: string; description: string }[] = [
@@ -145,7 +145,7 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
   const needsMortgageInfo = result?.verdict === "insufficient_data" && result.key_driver === "missing_current_mortgage_data";
 
   const inputClass = "w-full px-3 py-2 text-sm rounded-sm border";
-  const inputStyle = { borderColor: COLORS.hairline, fontFamily: FONT_FAMILY.body };
+  const inputStyle = { ...INPUT_STYLE, fontFamily: FONT_FAMILY.body };
 
   return (
     <div className="flex flex-col gap-8">

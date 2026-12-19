@@ -8,6 +8,7 @@
 
 import { useEffect, useState, type ReactNode } from "react";
 import { formatNumberDraft, readNumberDraft } from "../../../lib/numberDraft";
+import { handleRadioKeys, radioTabIndex } from "../radioKeys";
 import { COLORS, FONT_FAMILY } from "../theme";
 import { INPUT_STYLE } from "../ui";
 
@@ -21,8 +22,8 @@ export function ChoiceGroup<T extends string>({
   label, value, choices, onChange,
 }: { label: string; value: T | null; choices: readonly Choice<T>[]; onChange: (value: T) => void }) {
   return (
-    <div role="radiogroup" aria-label={label} className="flex flex-wrap gap-1.5">
-      {choices.map((choice) => {
+    <div role="radiogroup" aria-label={label} onKeyDown={handleRadioKeys} className="flex flex-wrap gap-1.5">
+      {choices.map((choice, index) => {
         const isActive = choice.value === value;
         return (
           <button
@@ -30,6 +31,7 @@ export function ChoiceGroup<T extends string>({
             type="button"
             role="radio"
             aria-checked={isActive}
+            tabIndex={radioTabIndex(isActive, index, choices.some((c) => c.value === value))}
             onClick={() => onChange(choice.value)}
             className="px-3 py-2 text-[13px] border transition-colors"
             style={{

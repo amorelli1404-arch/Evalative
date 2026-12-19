@@ -207,8 +207,16 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
   const topRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const anchorFrameRef = useRef(0);
+  const shouldMoveFocusRef = useRef(false);
 
   useEffect(() => () => window.cancelAnimationFrame(anchorFrameRef.current), []);
+
+  // Opening a view from a control inside the old one removes that control, and the keyboard's place with it.
+  useEffect(() => {
+    if (!shouldMoveFocusRef.current) return;
+    shouldMoveFocusRef.current = false;
+    contentRef.current?.focus({ preventScroll: true });
+  }, [activeTab]);
 
   // A merged view may still be downloading when its key is opened, so look
   // for its part on each frame for a moment. The part can also be absent for
@@ -235,6 +243,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
     // An alias always resolves to a view in its own right, so every target has a component.
     const target = resolved.view as keyof typeof VIEW_COMPONENTS;
     window.cancelAnimationFrame(anchorFrameRef.current);
+    shouldMoveFocusRef.current = target !== activeTab && document.activeElement?.closest("[data-view-content]") != null;
     setActiveTab(target);
     if (!visitedViews.includes(target)) setVisited({ propertyId: connectedProperty.propertyId, views: [...visitedViews, target] });
     // The top bar is hidden on wide screens, where the content column is the top of the view.
@@ -295,12 +304,12 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
           </div>
         </div>
 
-        <div ref={contentRef} id={CONTENT_ID} tabIndex={-1} className="ws-anchor max-w-[1240px] mx-auto px-5 md:px-10 pt-8 pb-24" style={{ outline: "none" }}>
+        <div ref={contentRef} id={CONTENT_ID} tabIndex={-1} role="region" aria-label={viewOf(activeTab)?.label} className="ws-anchor max-w-[1240px] mx-auto px-5 md:px-10 pt-8 pb-24" style={{ outline: "none" }}>
           <ViewPills activeSection={activeSection} activeView={activeTab} tier={tier} onSelect={navigate} />
 
           <ConnectionNotice />
 
-          <div key={activeTab} className="ws-enter">
+          <div key={activeTab} data-view-content className="ws-enter">
             {/* A section that fails to render or download is replaced by an error with "Try again"; the rest of the workspace carries on. */}
             <SectionErrorBoundary>
               {isLocked ? <MaxUpsell /> : <ActiveComponent tier={tier} onNavigate={navigate} onExport={exportReport} visitedViews={visitedViews} />}

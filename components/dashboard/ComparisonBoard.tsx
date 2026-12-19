@@ -12,6 +12,7 @@
 
 import { useState } from "react";
 import { HIGHER_IS_BETTER, RANK_METRICS, leadCounts, metricLeaders, rankProperties, type ComparisonRow, type RankMetric } from "../../lib/propertyComparison";
+import { handleRadioKeys, radioTabIndex } from "./radioKeys";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { Eyebrow, SourceNote, TextAction, formatCurrency, formatSignedCurrency } from "./ui";
 
@@ -181,8 +182,8 @@ export default function ComparisonBoard({ rows, activeId, onOpen }: ComparisonTa
       <section aria-label="Ranking">
         <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
           <Eyebrow className="mb-0">Ranked by {metric.label.toLowerCase()} · {HIGHER_IS_BETTER[metric.key] ? "highest" : "lowest"} first</Eyebrow>
-          <div role="radiogroup" aria-label="Rank by" className="flex flex-wrap gap-1">
-            {METRICS.map((m) => {
+          <div role="radiogroup" onKeyDown={handleRadioKeys} aria-label="Rank by" className="flex flex-wrap gap-1">
+            {METRICS.map((m, index) => {
               const isActive = m.key === metricKey;
               return (
                 <button
@@ -190,6 +191,7 @@ export default function ComparisonBoard({ rows, activeId, onOpen }: ComparisonTa
                   type="button"
                   role="radio"
                   aria-checked={isActive}
+                  tabIndex={radioTabIndex(isActive, index, true)}
                   onClick={() => setMetricKey(m.key)}
                   className="px-2.5 py-1 text-xs transition-colors"
                   style={{

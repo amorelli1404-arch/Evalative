@@ -54,9 +54,9 @@ function DecisionScale({ score, color }: { score: number; color: string }) {
       </div>
       <div className="relative flex w-full" style={{ height: 10 }}>
         {zones.map((z) => (
-          <div key={z.label} style={{ width: `${z.to - z.from}%`, backgroundColor: z.tint, borderRight: z.to < 100 ? `1px solid ${COLORS.canvas}` : undefined }} />
+          <div key={z.label} className="ws-print-band" style={{ width: `${z.to - z.from}%`, backgroundColor: z.tint, borderRight: z.to < 100 ? `1px solid ${COLORS.canvas}` : undefined }} />
         ))}
-        <div className="absolute" style={{ left: `${score}%`, top: -6, width: 2, height: 22, transform: "translateX(-1px)", backgroundColor: color }} />
+        <div className="absolute ws-print-mark" style={{ left: `${score}%`, top: -6, width: 2, height: 22, transform: "translateX(-1px)", backgroundColor: color }} />
       </div>
       <div className="flex w-full mt-2 text-[10px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.14em" }}>
         {zones.map((z) => (

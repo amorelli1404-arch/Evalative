@@ -43,10 +43,10 @@ function BandEdgeLabels({ lowPct, highPct, low, high, top }: { lowPct: number; h
   );
 }
 
-function LegendItem({ swatch, label, value }: { swatch: CSSProperties; label: string; value: string }) {
+function LegendItem({ swatch, label, value, isBand = false }: { swatch: CSSProperties; label: string; value: string; isBand?: boolean }) {
   return (
     <div className="flex items-start gap-2.5 min-w-0">
-      <span aria-hidden="true" className="mt-1.5 shrink-0" style={swatch} />
+      <span aria-hidden="true" className={`mt-1.5 shrink-0 ${isBand ? "ws-print-band" : "ws-print-mark"}`} style={swatch} />
       <div className="min-w-0">
         <span className="block text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{label}</span>
         <span className="block text-sm" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{value}</span>
@@ -98,7 +98,7 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
               </span>
               <span className="block text-lg" style={{ fontFamily: FONT_FAMILY.display, color: COLORS.ink }}>{formatEstimate(estimatedValue)}</span>
             </div>
-            <div className="absolute" style={{ left: `${s.estimatePct}%`, top: 46, height: TRACK_Y - 46, width: 1, backgroundColor: COLORS.gold }} />
+            <div className="absolute ws-print-mark" style={{ left: `${s.estimatePct}%`, top: 46, height: TRACK_Y - 46, width: 1, backgroundColor: COLORS.gold }} />
           </>
         )}
 
@@ -107,7 +107,7 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
           <>
             <BandEdgeLabels lowPct={s.rangeLowPct as number} highPct={s.rangeHighPct as number} low={rangeLow} high={rangeHigh} top={TRACK_Y - 26} />
             <div
-              className="absolute"
+              className="absolute ws-print-band"
               style={{
                 left: `${s.rangeLowPct}%`,
                 width: `${(s.rangeHighPct as number) - (s.rangeLowPct as number)}%`,
@@ -122,12 +122,12 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
         )}
 
         {/* The axis. */}
-        <div className="absolute left-0 right-0" style={{ top: TRACK_Y, height: 1, backgroundColor: COLORS.lineStrong }} />
+        <div className="absolute left-0 right-0 ws-print-mark" style={{ top: TRACK_Y, height: 1, backgroundColor: COLORS.lineStrong }} />
 
         {/* Upside / downside segment between asking and estimate. */}
         {s.estimatePct !== null && (
           <div
-            className="absolute"
+            className="absolute ws-print-mark"
             style={{
               left: `${Math.min(s.askingPct, s.estimatePct)}%`,
               width: `${Math.abs(s.estimatePct - s.askingPct)}%`,
@@ -141,7 +141,7 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
         {/* Estimate diamond on the axis. */}
         {s.estimatePct !== null && (
           <div
-            className="absolute"
+            className="absolute ws-print-mark"
             style={{ left: `${s.estimatePct}%`, top: TRACK_Y - 5, width: 10, height: 10, transform: "translateX(-50%) rotate(45deg)", backgroundColor: COLORS.gold }}
           />
         )}
@@ -150,7 +150,7 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
         {hasComps && (
           <>
             <div
-              className="absolute"
+              className="absolute ws-print-mark"
               style={{
                 left: `${s.compLowPct}%`,
                 width: `${Math.max(0.6, (s.compHighPct as number) - (s.compLowPct as number))}%`,
@@ -164,9 +164,9 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
         )}
 
         {/* Asking marker + label (below the axis). */}
-        <div className="absolute" style={{ left: `${s.askingPct}%`, top: TRACK_Y, height: 62, width: 1, backgroundColor: COLORS.ink, opacity: 0.7 }} />
+        <div className="absolute ws-print-mark" style={{ left: `${s.askingPct}%`, top: TRACK_Y, height: 62, width: 1, backgroundColor: COLORS.ink, opacity: 0.7 }} />
         <div
-          className="absolute"
+          className="absolute ws-print-mark"
           style={{ left: `${s.askingPct}%`, top: TRACK_Y - 5, width: 10, height: 10, transform: "translateX(-50%)", borderRadius: "50%", backgroundColor: COLORS.canvas, border: `2px solid ${COLORS.ink}` }}
         />
         <div className="absolute ws-fade" style={{ top: TRACK_Y + 62, ...anchorStyle(s.askingPct), whiteSpace: "nowrap" }}>
@@ -185,6 +185,7 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
         />
         <LegendItem
           swatch={{ width: 14, height: 9, backgroundColor: TINT.goldBandStrong, borderLeft: `1px solid ${COLORS.gold}`, borderRight: `1px solid ${COLORS.gold}` }}
+          isBand
           label="Valuation range (AVM)"
           value={hasRange ? `${formatCompactCurrency(rangeLow)} – ${formatCompactCurrency(rangeHigh)}` : usingRealAvm ? "Not returned" : "Needs a connected property"}
         />
