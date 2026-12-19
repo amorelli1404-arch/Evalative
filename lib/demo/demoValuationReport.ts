@@ -9,9 +9,9 @@
  */
 
 import type { ValuationReport } from "../api/client";
-import { DEFAULT_ASSUMPTIONS, type CompProperty, type PropertyAssumptions } from "../premiumTypes";
+import { DEFAULT_ASSUMPTIONS, type PropertyAssumptions } from "../premiumTypes";
 import { MARKET_CONDITION_RULES } from "../publicMarketData";
-import { SAMPLE_COMPS } from "../sampleData";
+import { SAMPLE_COMPS, type SampleComp } from "../sampleData";
 import { median, roundDecimals, roundTo } from "./demoMath";
 import { buildDemoComparables } from "./demoMarketData";
 import {
@@ -86,7 +86,7 @@ function scaled(value: number | null, share: number, step: number): number | nul
   return value === null ? null : roundTo(value * share, step);
 }
 
-export function buildDemoMarketConditions(comps: CompProperty[] = SAMPLE_COMPS): DemoMarketConditions {
+export function buildDemoMarketConditions(comps: SampleComp[] = SAMPLE_COMPS): DemoMarketConditions {
   const M = DEMO_LISTING_MARKET;
   const medianPrice = median(comps.map((c) => c.salePrice));
   const medianPerSqft = median(comps.filter((c) => c.sqft > 0).map((c) => c.salePrice / c.sqft));
@@ -129,7 +129,7 @@ export function buildDemoMarketConditions(comps: CompProperty[] = SAMPLE_COMPS):
  * default property-tax assumption, and the estimated bill applies that rate
  * to the demo valuation -- the same derivation the backend uses.
  */
-export function buildDemoNeighbourhood(assumptions: PropertyAssumptions, comps: CompProperty[] = SAMPLE_COMPS): DemoNeighbourhood {
+export function buildDemoNeighbourhood(assumptions: PropertyAssumptions, comps: SampleComp[] = SAMPLE_COMPS): DemoNeighbourhood {
   const N = DEMO_NEIGHBOURHOOD_INPUTS;
   const taxRatePct = DEFAULT_ASSUMPTIONS.annualPropertyTaxPercent;
   const medianHomeValue = scaled(median(comps.map((c) => c.salePrice)), N.homeValueShareOfListings, PRICE_ROUNDING_STEP);
@@ -170,7 +170,7 @@ function buildDemoLocation(): ValuationReport["location"] {
   };
 }
 
-export function buildDemoValuationReport(assumptions: PropertyAssumptions, comps: CompProperty[] = SAMPLE_COMPS): ValuationReport {
+export function buildDemoValuationReport(assumptions: PropertyAssumptions, comps: SampleComp[] = SAMPLE_COMPS): ValuationReport {
   const estimate = demoValueEstimate(assumptions, comps);
   return {
     location: buildDemoLocation(),

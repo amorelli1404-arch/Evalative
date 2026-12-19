@@ -55,6 +55,9 @@ function LegendItem({ swatch, label, value }: { swatch: CSSProperties; label: st
   );
 }
 
+/** Below this the difference would print as 0.0%. */
+const LEVEL_WITHIN_PERCENT = 0.05;
+
 export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvidence }) {
   const { askingPrice, estimatedValue, rangeLow, rangeHigh, compRange, usingRealAvm } = evidence;
   const s = buildValuationSpectrum({
@@ -67,7 +70,8 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
   });
 
   const isUpside = (s.deltaAmount ?? 0) >= 0;
-  const deltaColor = isUpside ? COLORS.moss : COLORS.clay;
+  const isLevel = s.deltaPercent !== null && Math.abs(s.deltaPercent) < LEVEL_WITHIN_PERCENT;
+  const deltaColor = isLevel ? COLORS.inkMuted : isUpside ? COLORS.moss : COLORS.clay;
   const hasRange = s.rangeLowPct !== null && s.rangeHighPct !== null && rangeLow !== null && rangeHigh !== null;
   const hasComps = s.compLowPct !== null && s.compHighPct !== null && compRange !== null;
 
@@ -191,11 +195,11 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
         />
         <LegendItem
           swatch={{ width: 14, height: 3, backgroundColor: deltaColor }}
-          label={s.deltaAmount === null ? "Upside / downside" : isUpside ? "Potential upside" : "Potential downside"}
+          label={s.deltaAmount === null || isLevel ? "Upside / downside" : isUpside ? "Potential upside" : "Potential downside"}
           value={
             s.deltaAmount === null || s.deltaPercent === null
               ? "Needs an estimate"
-              : `${formatSignedCurrency(roundEstimate(estimatedValue ?? askingPrice) - askingPrice)} (${s.deltaPercent >= 0 ? "+" : "−"}${Math.abs(s.deltaPercent).toFixed(1)}%)`
+              : isLevel ? "Level with asking" : `${formatSignedCurrency(roundEstimate(s.deltaAmount))} (${s.deltaPercent >= 0 ? "+" : "−"}${Math.abs(s.deltaPercent).toFixed(1)}%)`
           }
         />
       </figcaption>

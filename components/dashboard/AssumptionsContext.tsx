@@ -105,8 +105,8 @@ function toCompProperties(comparables: ComparableSale[]): CompProperty[] {
       addressLabel: c.formatted_address,
       salePrice: c.listing_price,
       sqft: c.square_footage,
-      daysOnMarket: c.days_on_market ?? 0,
-      distanceMiles: c.distance_miles ?? 0,
+      daysOnMarket: c.days_on_market,
+      distanceMiles: c.distance_miles,
       saleDate: c.listed_date ?? "",
       included: true,
     }));

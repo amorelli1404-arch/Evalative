@@ -151,8 +151,9 @@ export interface CompProperty {
   addressLabel: string;
   salePrice: number;
   sqft: number;
-  daysOnMarket: number;
-  distanceMiles: number;
+  /** Null when the listing did not report it. */
+  daysOnMarket: number | null;
+  distanceMiles: number | null;
   saleDate: string;
   included: boolean;
 }

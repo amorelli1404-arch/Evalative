@@ -44,6 +44,7 @@ import {
   usePropertyMarketData,
   useValuationReport,
 } from "../../lib/api/hooks";
+import { isSampleComp } from "../../lib/sampleData";
 import { buildDemoAlerts, buildDemoDecisionJournal } from "../../lib/demo/demoAlerts";
 import { buildDemoInvestmentMetrics } from "../../lib/demo/demoInvestmentMetrics";
 import { buildDemoMarketData } from "../../lib/demo/demoMarketData";
@@ -134,7 +135,7 @@ export function usePropertyDataSource(): { source: DataSource; isDemo: boolean }
 export function useMarketDataSource(): SourcedData<PropertyMarketData> {
   const { assumptions, comps, realId, isSynced, source } = usePropertyScope();
   const real = usePropertyMarketData(realId, isSynced);
-  const demo = useMemo(() => (source === "demo" ? buildDemoMarketData(assumptions, comps) : undefined), [source, assumptions, comps]);
+  const demo = useMemo(() => (source === "demo" ? buildDemoMarketData(assumptions, comps.filter(isSampleComp)) : undefined), [source, assumptions, comps]);
   return pickSourced(source, { data: real.marketData, isLoading: real.isLoading, error: real.error, refresh: real.refresh }, demo);
 }
 
@@ -148,7 +149,7 @@ export function useMarketIntelligenceSource(): SourcedData<MarketIntelligence> {
 export function useValuationReportSource(): SourcedData<ValuationReport> {
   const { assumptions, comps, realId, isSynced, source } = usePropertyScope();
   const real = useValuationReport(realId, isSynced);
-  const demo = useMemo(() => (source === "demo" ? buildDemoValuationReport(assumptions, comps) : undefined), [source, assumptions, comps]);
+  const demo = useMemo(() => (source === "demo" ? buildDemoValuationReport(assumptions, comps.filter(isSampleComp)) : undefined), [source, assumptions, comps]);
   return pickSourced(source, { data: real.valuationReport, isLoading: real.isLoading, error: real.error, refresh: real.refresh }, demo);
 }
 

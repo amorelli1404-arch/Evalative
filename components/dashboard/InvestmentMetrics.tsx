@@ -22,7 +22,7 @@ import { useDebouncedValue } from "./useDebouncedValue";
 import { useInvestmentMetricsSource } from "./usePropertyData";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { ApiError, type InvestmentMetrics as InvestmentMetricsData } from "../../lib/api/client";
-import { Eyebrow, Panel, RangeField, SectionTitle, formatCurrency } from "./ui";
+import { Eyebrow, Panel, RangeField, SectionTitle, formatCurrency, formatEstimate } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
 /** Yields and rates are shown to two decimals here. */
@@ -45,11 +45,10 @@ function MetricStat({
   );
 }
 
-function MetricsPanels({ metrics, isDemo, downPaymentPct, onDownPaymentChange }: {
+function MetricsPanels({ metrics, isDemo, downPaymentPct }: {
   metrics: InvestmentMetricsData;
   isDemo: boolean;
   downPaymentPct: number;
-  onDownPaymentChange: (v: number) => void;
 }) {
   const cashFlowColor = metrics.annual_cash_flow >= 0 ? COLORS.moss : COLORS.clay;
 
@@ -58,23 +57,14 @@ function MetricsPanels({ metrics, isDemo, downPaymentPct, onDownPaymentChange }:
       <Panel tone="gold">
         <Eyebrow className="mb-3">Computed from</Eyebrow>
         <div className="grid sm:grid-cols-3 gap-4 mb-4">
-          <MetricStat label="Current value" value={formatCurrency(metrics.current_value_used)} definition={isDemo ? "Demo valuation, from the sample comparables." : "Current automated valuation."} />
+          <MetricStat label="Current value" value={formatEstimate(metrics.current_value_used)} definition={isDemo ? "Demo valuation, from the sample comparables." : "Current automated valuation."} />
           <MetricStat label="Monthly rent" value={formatCurrency(metrics.monthly_rent_used)} definition={isDemo ? "Demo rent estimate." : "RentCast long-term rent estimate."} />
           <MetricStat label="Mortgage rate" value={formatPercent(metrics.mortgage_rate_used_pct)} definition={isDemo ? "The rate in your own assumptions." : "Today's 30-year fixed rate."} />
         </div>
-        <RangeField
-          label="Down payment"
-          display={`${downPaymentPct}%`}
-          value={downPaymentPct}
-          min={0}
-          max={100}
-          step={5}
-          onChange={onDownPaymentChange}
-        />
         <p className="text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           {isDemo
-            ? "This is the only input you can change here. The value and rent above are demo figures."
-            : "This is the only input you can change here — every other figure above is synced data, not a hypothetical."}{" "}
+            ? "The down payment is the only input you can change here. The value and rent above are demo figures."
+            : "The down payment is the only input you can change here — every other figure above is synced data, not a hypothetical."}{" "}
           Rent estimate confidence:{" "}
           {metrics.rent_estimate_confidence !== null ? `${Math.round(metrics.rent_estimate_confidence * 100)}%` : "—"}.
         </p>
@@ -200,11 +190,17 @@ export default function InvestmentMetrics({ onNavigate }: PanelProps) {
           </p>
         </Panel>
       ) : (
+        <>
+        {/* Outside the figures below, so it stays put while they reload and when they cannot be worked out (no cash invested). */}
+        {sourced.source !== "none" && (
+          <RangeField label="Down payment" display={`${downPaymentPct}%`} value={downPaymentPct} min={0} max={100} step={5} onChange={setDownPaymentPct} />
+        )}
         <SourcedContent sourced={sourced} subject="investment metrics" lines={5} onNavigate={onNavigate}>
           {(metrics, isDemo) => (
-            <MetricsPanels metrics={metrics} isDemo={isDemo} downPaymentPct={downPaymentPct} onDownPaymentChange={setDownPaymentPct} />
+            <MetricsPanels metrics={metrics} isDemo={isDemo} downPaymentPct={downPaymentPct} />
           )}
         </SourcedContent>
+        </>
       )}
     </div>
   );

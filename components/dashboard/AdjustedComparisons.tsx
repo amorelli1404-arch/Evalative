@@ -18,7 +18,7 @@ import { formatPercent } from "../../lib/chartScale";
 import { COLORS, FONT_FAMILY } from "./theme";
 import type { ValuationReport } from "../../lib/api/client";
 import { SALES_COMPARISON_RULES as RULES, reconciliationShares, timeAdjustmentLabel, weightShares } from "../../lib/salesComparison";
-import { Disclosure, Eyebrow, Figure, SourceNote, formatCurrency } from "./ui";
+import { Disclosure, Eyebrow, Figure, SourceNote, formatCurrency, formatEstimate } from "./ui";
 
 type SalesComparison = ValuationReport["sales_comparison"];
 
@@ -36,15 +36,15 @@ function Reconciliation({ sales, isDemo }: { sales: SalesComparison; isDemo: boo
   const rows: { label: string; value: string; note?: string }[] = [
     {
       label: isDemo ? "Automated valuation (demo)" : "Automated valuation (RentCast)",
-      value: sales.avm_value !== null ? formatCurrency(sales.avm_value) : "Not available",
+      value: sales.avm_value !== null ? formatEstimate(sales.avm_value) : "Not available",
       note: `${shares.avmPercent}% of the reconciled value`,
     },
     {
       label: "Asking-price indicated value",
-      value: sales.indicated_value !== null ? formatCurrency(sales.indicated_value) : "Not available",
+      value: sales.indicated_value !== null ? formatEstimate(sales.indicated_value) : "Not available",
       note:
         sales.indicated_value_low !== null && sales.indicated_value_high !== null
-          ? `Adjusted range ${formatCurrency(sales.indicated_value_low)}–${formatCurrency(sales.indicated_value_high)} · ${shares.compsPercent}% of the reconciled value`
+          ? `Adjusted range ${formatEstimate(sales.indicated_value_low)}–${formatEstimate(sales.indicated_value_high)} · ${shares.compsPercent}% of the reconciled value`
           : `${shares.compsPercent}% of the reconciled value`,
     },
   ];
@@ -52,7 +52,7 @@ function Reconciliation({ sales, isDemo }: { sales: SalesComparison; isDemo: boo
     <div className="grid lg:grid-cols-12 gap-8 items-end">
       <div className="lg:col-span-5">
         <Eyebrow>Reconciled value</Eyebrow>
-        <Figure size="lg">{sales.reconciled_value !== null ? formatCurrency(sales.reconciled_value) : "Not available"}</Figure>
+        <Figure size="lg">{sales.reconciled_value !== null ? formatEstimate(sales.reconciled_value) : "Not available"}</Figure>
       </div>
       <div className="lg:col-span-7">
         {rows.map((r) => (
@@ -119,7 +119,7 @@ export function AdjustedComparisonGrid({ sales, isDemo = false }: { sales: Sales
     return (
       <p className="text-sm max-w-2xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
         No comparable listings with an asking price could be adjusted for this property yet, so the value rests on the automated
-        valuation alone{sales.avm_value !== null ? ` (${formatCurrency(sales.avm_value)})` : ""}.
+        valuation alone{sales.avm_value !== null ? ` (${formatEstimate(sales.avm_value)})` : ""}.
       </p>
     );
   }

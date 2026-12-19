@@ -268,7 +268,7 @@ function ComparableSpread({ dots, askingPerSqft, medianPerSqft, isSample }: Comp
         <SourceNote>
           {isSample
             ? "One dot per included sample comparable. These are demonstration figures, not real listings."
-            : "One dot per RentCast comparable listing with a price and a size. Listing prices, not confirmed sale prices."}{" "}
+            : "One dot per included RentCast comparable listing with a price and a size. Listing prices, not confirmed sale prices."}{" "}
           Hover or tab to a dot for its details.
         </SourceNote>
       </div>
@@ -288,33 +288,19 @@ function PriceHistory() {
 export default function PropertyValuation({ onNavigate }: PanelProps) {
   const { assumptions, comps, connectedProperty } = useAssumptions();
   const evidence = useValuationEvidence();
-  const { property, marketData } = connectedProperty;
+  const { property } = connectedProperty;
   const market = useMarketDataSource();
   const isSynced = property?.data_sync_status === "synced";
 
-  const realComps = isSynced && marketData ? marketData.comparables : [];
-  const realPerSqft = realComps
-    .filter((c) => c.listing_price !== null && c.square_footage !== null && c.square_footage > 0)
-    .map((c) => (c.listing_price as number) / (c.square_footage as number));
-  const samplePerSqft = comps.filter((c) => c.included && c.sqft > 0).map((c) => c.salePrice / c.sqft);
-  const compMedianPerSqft = median(isSynced ? realPerSqft : samplePerSqft);
-  const spreadDots: DistributionDot[] = isSynced
-    ? realComps
-        .filter((c) => c.listing_price !== null && c.square_footage !== null && c.square_footage > 0)
-        .map((c, i) => ({
-          id: `${c.formatted_address}-${i}`,
-          label: c.formatted_address,
-          detail: `${formatCurrency(c.listing_price as number)} · ${(c.square_footage as number).toLocaleString("en-US")} sq ft`,
-          value: (c.listing_price as number) / (c.square_footage as number),
-        }))
-    : comps
-        .filter((c) => c.included && c.sqft > 0)
-        .map((c) => ({
-          id: c.id,
-          label: `Sample comparable · ${c.addressLabel}`,
-          detail: `${formatCurrency(c.salePrice)} · ${c.sqft.toLocaleString("en-US")} sq ft`,
-          value: c.salePrice / c.sqft,
-        }));
+  // The comparables the user kept, so the median and the dots describe the same homes as the estimate.
+  const includedComps = comps.filter((c) => c.included && c.sqft > 0);
+  const compMedianPerSqft = median(includedComps.map((c) => c.salePrice / c.sqft));
+  const spreadDots: DistributionDot[] = includedComps.map((c) => ({
+    id: c.id,
+    label: evidence.isSampleData ? `Sample comparable · ${c.addressLabel}` : c.addressLabel,
+    detail: `${formatCurrency(c.salePrice)} · ${c.sqft.toLocaleString("en-US")} sq ft`,
+    value: c.salePrice / c.sqft,
+  }));
   const askingPerSqft = assumptions.livingAreaSqft > 0 ? evidence.askingPrice / assumptions.livingAreaSqft : null;
   const compCount = evidence.compRange?.count ?? 0;
 

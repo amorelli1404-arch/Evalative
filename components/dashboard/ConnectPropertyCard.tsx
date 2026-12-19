@@ -25,6 +25,9 @@ function validate(addressLine1: string, city: string, state: string, zipCode: st
   return null;
 }
 
+/** For links elsewhere on the page that lead to this form. */
+export const ADDRESS_INPUT_ID = "connect-property-address";
+
 export default function ConnectPropertyCard({ connectedProperty }: { connectedProperty: ConnectedPropertyValue }) {
   const [addressLine1, setAddressLine1] = useState("");
   const [city, setCity] = useState("");
@@ -64,6 +67,7 @@ export default function ConnectPropertyCard({ connectedProperty }: { connectedPr
           value={addressLine1}
           onChange={(e) => setAddressLine1(e.target.value)}
           placeholder="Street address"
+          id={ADDRESS_INPUT_ID}
           aria-label="Street address"
           autoComplete="address-line1"
           className={`${inputClass} col-span-6 md:col-span-3`}

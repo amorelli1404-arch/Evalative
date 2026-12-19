@@ -837,6 +837,16 @@ a.ws-row:active,
   color: #555555;
   font-size: 8pt;
 }
+.rp-chart {
+  display: block;
+  width: 100%;
+  max-width: 480pt;
+  margin-top: 12pt;
+  break-inside: avoid;
+  font-family: inherit;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
 .rp-table-wrap {
   margin-top: 14pt;
   overflow-x: auto;

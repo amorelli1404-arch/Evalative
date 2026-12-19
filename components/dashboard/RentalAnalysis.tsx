@@ -116,7 +116,7 @@ function RentEvidence({ marketIntelligence, isDemo }: { marketIntelligence: Mark
           note={
             rentEstimate !== null
               ? `As of ${formatDate(metrics?.rent_estimate_as_of ?? null)}${confidence !== null ? ` · ${Math.round(confidence * 100)}% confidence` : ""}.`
-              : rentMetrics.error ? "No rent estimate has synced for this address yet." : "Loading…"
+              : rentMetrics.error ? "No rent estimate has synced for this address yet." : rentMetrics.isLoading ? "Loading…" : "Not available with no cash invested."
           }
         />
         <SourcedFigure

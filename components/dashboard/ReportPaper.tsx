@@ -4,7 +4,7 @@
  * components/dashboard/ReportPaper.tsx
  *
  * The report as a document on white paper: a cover block, then the eight
- * numbered parts from lib/reportDocument.ts. It only renders text. The same
+ * numbered parts from lib/reportDocument.ts: text, tables and one static chart. The same
  * component is the on-screen preview and, through ReportPrintLayer, the only
  * thing on the printed page. Styles are the `rp-*` classes in globals.css;
  * it avoids header, nav and footer elements, which the print rules hide.
@@ -12,6 +12,7 @@
 
 import { Fragment, useEffect } from "react";
 import { createPortal } from "react-dom";
+import ReportValueChart from "./ReportValueChart";
 import type { ReportDocument, ReportSection, ReportTable } from "../../lib/reportDocument";
 
 /** Set on <html> while the report prints, so the print rules hide everything else. */
@@ -80,6 +81,7 @@ function PaperSection({ section }: { section: ReportSection }) {
           ))}
         </dl>
       )}
+      {section.chart && <ReportValueChart chart={section.chart} />}
       {section.tables.map((table) => <PaperTable key={table.caption} table={table} />)}
       {section.lists.map((list) => (
         <Fragment key={list.title}>

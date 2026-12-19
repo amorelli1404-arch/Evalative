@@ -19,27 +19,27 @@
 import { useState } from "react";
 import { formatPercent as formatChartPercent } from "../../lib/chartScale";
 import SourcedContent from "./SourcedContent";
+import { ADDRESS_INPUT_ID } from "./ConnectPropertyCard";
 import { describeRequestError } from "../../lib/api/client";
 import { useDecisionJournalSource, usePortfolioSource } from "./usePropertyData";
 import { COLORS, FONT_FAMILY } from "./theme";
 import type { PortfolioProperty, PortfolioSummary } from "../../lib/api/client";
-import { DataTable, INPUT_STYLE, Panel, SectionTitle, StatRow, formatCurrency, formatSignedCurrency, type DataTableColumn } from "./ui";
-import type { PanelProps } from "./PremiumDashboard";
+import { DataTable, INPUT_STYLE, Panel, SectionTitle, StatRow, formatCurrency, formatEstimate, formatSignedCurrency, type DataTableColumn } from "./ui";
 
 /** Yields and rates are shown to two decimals here. */
 const RATE_DECIMALS = 2;
 const formatPercent = (value: number): string => formatChartPercent(value, RATE_DECIMALS);
 
 function SummaryStat({
-  label, value, count, total,
-}: { label: string; value: number | null; count: number; total: number; }) {
+  label, value, count, total, format = formatCurrency,
+}: { label: string; value: number | null; count: number; total: number; format?: (value: number) => string }) {
   return (
     <div>
       <span className="block text-xs uppercase tracking-wide mb-1 lg:min-h-[2rem]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.05em" }}>
         {label}
       </span>
       <span className="text-xl block" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
-        {value !== null ? formatCurrency(value) : "Not available"}
+        {value !== null ? format(value) : "Not available"}
       </span>
       {value !== null && count < total && (
         <span className="text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
@@ -111,13 +111,14 @@ function CashFlow({ value }: { value: number | null }) {
 }
 
 const money = (value: number | null) => (value !== null ? formatCurrency(value) : "—");
+const estimate = (value: number | null) => (value !== null ? formatEstimate(value) : "—");
 
 function portfolioColumns(onGroupChange?: GroupChangeHandler): DataTableColumn<PortfolioProperty>[] {
   return [
     { key: "property", label: "Property", isRowHeader: true, minWidth: 220, cell: (p) => <PropertyName property={p} /> },
     { key: "group", label: "Group", minWidth: 130, color: COLORS.inkMuted, cell: (p) => (onGroupChange ? <GroupField property={p} onGroupChange={onGroupChange} /> : p.portfolio_group ?? "Ungrouped") },
-    { key: "value", label: "Current value", isNumeric: true, color: COLORS.ink, cell: (p) => money(p.current_value) },
-    { key: "equity", label: "Equity", isNumeric: true, color: COLORS.ink, cell: (p) => money(p.estimated_equity) },
+    { key: "value", label: "Current value", isNumeric: true, color: COLORS.ink, cell: (p) => estimate(p.current_value) },
+    { key: "equity", label: "Equity", isNumeric: true, color: COLORS.ink, cell: (p) => estimate(p.estimated_equity) },
     { key: "rent", label: "Monthly rent", isNumeric: true, cell: (p) => money(p.monthly_rent) },
     { key: "cashFlow", label: "Net cash flow", isNumeric: true, cell: (p) => <CashFlow value={p.monthly_net_cash_flow} /> },
     { key: "yield", label: "Gross yield", isNumeric: true, cell: (p) => (p.gross_rental_yield_pct !== null ? formatPercent(p.gross_rental_yield_pct) : "—") },
@@ -127,25 +128,10 @@ function portfolioColumns(onGroupChange?: GroupChangeHandler): DataTableColumn<P
 
 const PORTFOLIO_TABLE_MIN_WIDTH_PX = 900;
 
-function ConnectFirstPanel({ onNavigate }: { onNavigate: PanelProps["onNavigate"] }) {
-  return (
-    <Panel>
-      <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-        You haven&apos;t saved any properties yet. Connect an address and it will appear here.
-      </p>
-      <button
-        type="button"
-        onClick={() => onNavigate("properties")}
-        className="mt-3 text-xs underline"
-        style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}
-      >
-        Add a property
-      </button>
-    </Panel>
-  );
-}
+/** The address form sits above the portfolio on the same view. */
+const focusAddressForm = () => document.getElementById(ADDRESS_INPUT_ID)?.focus();
 
-export default function PortfolioManager({ onNavigate }: PanelProps) {
+export default function PortfolioManager() {
   const sourced = usePortfolioSource();
 
   return (
@@ -157,10 +143,14 @@ export default function PortfolioManager({ onNavigate }: PanelProps) {
         </p>
       </div>
 
-      <SourcedContent sourced={sourced} subject="your portfolio" lines={5} onNavigate={onNavigate}>
+      <SourcedContent sourced={sourced} subject="your portfolio" lines={5} onNavigate={focusAddressForm}>
         {(portfolio) =>
           portfolio.properties.length === 0 ? (
-            <ConnectFirstPanel onNavigate={onNavigate} />
+            <Panel>
+              <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
+                You haven&apos;t saved any properties yet. Add an address in the form above and it will appear here.
+              </p>
+            </Panel>
           ) : (
             <PortfolioSummaryView portfolio={portfolio} onGroupChange={sourced.canWrite ? sourced.setPortfolioGroup : undefined} />
           )
@@ -183,6 +173,7 @@ function PortfolioSummaryView({ portfolio, onGroupChange }: PortfolioSummaryView
             <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-5">
               <SummaryStat
                 label="Total portfolio value"
+                format={formatEstimate}
                 value={portfolio.total_portfolio_value}
                 count={portfolio.total_portfolio_value_property_count}
                 total={portfolio.properties.length}
@@ -195,6 +186,7 @@ function PortfolioSummaryView({ portfolio, onGroupChange }: PortfolioSummaryView
               />
               <SummaryStat
                 label="Total estimated equity"
+                format={formatEstimate}
                 value={portfolio.total_estimated_equity}
                 count={portfolio.total_estimated_equity_property_count}
                 total={portfolio.properties.length}

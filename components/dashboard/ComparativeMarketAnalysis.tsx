@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { recalculateEstimateFromComps, type CompProperty } from "../../lib/premiumTypes";
 import { AssumptionFields, useAssumptions } from "./AssumptionsContext";
-import { DataTable, Eyebrow, Panel, SectionTitle, formatCurrency, type DataTableColumn } from "./ui";
+import { DataTable, Eyebrow, Panel, SectionTitle, formatCurrency, formatEstimate, type DataTableColumn } from "./ui";
 
 const EXCLUDED_OPACITY = 0.45;
 
@@ -30,8 +30,8 @@ function comparableColumns(onToggle: (id: string) => void): DataTableColumn<Comp
     { key: "price", label: "Price", isNumeric: true, color: COLORS.ink, cell: (comp) => dimmed(comp, formatCurrency(comp.salePrice)) },
     { key: "sqft", label: "Sq ft", isNumeric: true, cell: (comp) => dimmed(comp, comp.sqft.toLocaleString("en-US")) },
     { key: "perSqft", label: "$/sq ft", isNumeric: true, cell: (comp) => dimmed(comp, comp.sqft > 0 ? `$${Math.round(comp.salePrice / comp.sqft)}` : "—") },
-    { key: "days", label: "Days on market", isNumeric: true, cell: (comp) => dimmed(comp, comp.daysOnMarket) },
-    { key: "distance", label: "Distance", isNumeric: true, cell: (comp) => dimmed(comp, `${comp.distanceMiles} mi`) },
+    { key: "days", label: "Days on market", isNumeric: true, cell: (comp) => dimmed(comp, comp.daysOnMarket ?? "—") },
+    { key: "distance", label: "Distance", isNumeric: true, cell: (comp) => dimmed(comp, comp.distanceMiles === null ? "—" : `${comp.distanceMiles.toFixed(1)} mi`) },
   ];
 }
 
@@ -58,7 +58,7 @@ export default function ComparativeMarketAnalysis() {
           <Panel tone="gold">
             <Eyebrow className="mb-1">Estimated value from included comps</Eyebrow>
             <span className="text-2xl" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
-              {estimatedValue !== null ? formatCurrency(estimatedValue) : "Include at least 1 comp"}
+              {estimatedValue !== null ? formatEstimate(estimatedValue) : "Include at least 1 comp"}
             </span>
             {estimatedValue !== null && (
               <p className="text-xs mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>

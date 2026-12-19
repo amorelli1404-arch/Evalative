@@ -269,6 +269,27 @@ describe("formatGeneratedOn", () => {
   });
 });
 
+describe("the valuation chart", () => {
+  const chartFor = (over: Partial<ReportInput["valuation"]>) => {
+    const base = input();
+    return buildReportDocument({ ...base, valuation: { ...base.valuation, ...over } }).sections.find((s) => s.id === "valuation")?.chart ?? null;
+  };
+
+  test("plots the same figures the rows print", () => {
+    expect(chartFor({})).toEqual({
+      estimate: { value: 440000, text: "Estimate $440,000" },
+      asking: { value: 425000, text: "Asking $425,000" },
+      range: { low: 420000, high: 460000, text: "Estimate range $420,000 to $460,000" },
+      description: "Estimate $440,000. Asking $425,000. Estimate range $420,000 to $460,000",
+    });
+  });
+
+  test("leaves out a range that was not returned, and the chart when there is no estimate", () => {
+    expect(chartFor({ rangeLow: null })?.range).toBeNull();
+    expect(chartFor({ estimatedValue: null })).toBeNull();
+  });
+});
+
 describe("reportTitle and reportFileName", () => {
   test("build a safe file name from the address and date", () => {
     expect(reportFileName("4521 Oak Hollow Dr, Unit #2", new Date(2026, 0, 5), false)).toBe("evalative-report-4521-oak-hollow-dr-unit-2-2026-01-05");

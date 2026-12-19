@@ -74,7 +74,9 @@ export default function DistributionChart({
   const baseline = top + rows * DOT_PITCH;
   const axisY = baseline + AXIS_GAP;
   const height = axisY + MARGIN.bottom;
-  const ticks = niceTicks(domain[0], domain[1], Math.max(2, Math.floor((innerRight - MARGIN.left) / PX_PER_TICK)));
+  // The padding can reach below zero, where a price or a number of days means nothing.
+  const isNonNegative = [...dots, ...markers].every((item) => item.value >= 0);
+  const ticks = niceTicks(domain[0], domain[1], Math.max(2, Math.floor((innerRight - MARGIN.left) / PX_PER_TICK))).filter((tick) => tick >= 0 || !isNonNegative);
   const yFor = (level: number) => baseline - DOT_RADIUS - level * DOT_PITCH;
 
   const activeIndex = dots.findIndex((d) => d.id === activeId);

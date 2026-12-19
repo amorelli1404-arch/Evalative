@@ -10,9 +10,9 @@
  */
 
 import type { ComparableSale, PropertyMarketData } from "../api/client";
-import type { CompProperty, PropertyAssumptions } from "../premiumTypes";
+import type { PropertyAssumptions } from "../premiumTypes";
 import { MARKET_CONDITION_RULES } from "../publicMarketData";
-import { SAMPLE_COMPS } from "../sampleData";
+import { SAMPLE_COMPS, type SampleComp } from "../sampleData";
 import { median, roundDecimals } from "./demoMath";
 import { buildDemoRateSnapshot } from "./demoRates";
 import { DEMO_AS_OF_DATE, DEMO_AVM_CONFIDENCE, DEMO_SUBJECT, DEMO_TODAY, demoValueEstimate, offsetCoordinates } from "./demoSubject";
@@ -53,7 +53,7 @@ export function demoListedDate(daysOnMarket: number): string {
   return new Date(DEMO_TODAY.getTime() - daysOnMarket * MS_PER_DAY).toISOString().slice(0, 10);
 }
 
-function toDemoComparable(comp: CompProperty, index: number, count: number): ComparableSale {
+function toDemoComparable(comp: SampleComp, index: number, count: number): ComparableSale {
   const layout = demoLayoutForSqft(comp.sqft);
   const position = offsetCoordinates(DEMO_SUBJECT.latitude, DEMO_SUBJECT.longitude, comp.distanceMiles, demoBearing(index, count));
   return {
@@ -78,11 +78,11 @@ export function demoInventoryLevel(medianDaysOnMarket: number | null): "low" | "
   return medianDaysOnMarket > MARKET_CONDITION_RULES.slowDomDays ? "high" : "medium";
 }
 
-export function buildDemoComparables(comps: CompProperty[] = SAMPLE_COMPS): ComparableSale[] {
+export function buildDemoComparables(comps: SampleComp[] = SAMPLE_COMPS): ComparableSale[] {
   return comps.map((comp, index) => toDemoComparable(comp, index, comps.length));
 }
 
-export function buildDemoMarketData(assumptions: PropertyAssumptions, comps: CompProperty[] = SAMPLE_COMPS): PropertyMarketData {
+export function buildDemoMarketData(assumptions: PropertyAssumptions, comps: SampleComp[] = SAMPLE_COMPS): PropertyMarketData {
   const estimate = demoValueEstimate(assumptions, comps);
   const medianDaysOnMarket = median(comps.map((c) => c.daysOnMarket));
   const hasValue = estimate.value !== null;

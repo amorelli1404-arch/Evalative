@@ -43,7 +43,12 @@ const VALUE_AND_LOAN_LINES: Record<string, { label: string; color: string; dashe
 
 const lineStyle = (key: string) => CASES.find((c) => c.key === key) ?? VALUE_AND_LOAN_LINES[key];
 
-const formatAxis = (value: number) => (value < 0 ? `−${formatCompactCurrency(-value)}` : formatCompactCurrency(value));
+/** Ticks can fall on 2,500 steps, which whole thousands would round to the wrong, uneven values. */
+function formatAxis(value: number): string {
+  const abs = Math.abs(value);
+  const isPartThousand = abs >= 1_000 && abs < 1_000_000 && abs % 1_000 !== 0;
+  return `${value < 0 ? "−" : ""}${isPartThousand ? `$${(abs / 1_000).toFixed(1)}k` : formatCompactCurrency(abs)}`;
+}
 const formatYearLabel = (year: number) => (year === 0 ? "Purchase" : `Year ${Number.isInteger(year) ? year : year.toFixed(1)}`);
 
 function breakEvenSentence(year: number | null, holdingYears: number): string {

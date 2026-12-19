@@ -52,6 +52,12 @@ function readSupply(e: MarketEvidence): MarketFinding | null {
   if (inv === "high" && slow) {
     return { key: "supply", tone: "positive", title: "A market that favours buyers", meaning: "Plenty of supply and slow sales usually mean more room to negotiate on price.", evidence };
   }
+  if (inv === null || dom === null) {
+    const meaning = dom === null
+      ? "Days on market was not reported, and inventory alone is not enough for a reading."
+      : "Inventory was not reported, and selling speed alone is not enough for a reading.";
+    return { key: "supply", tone: "neutral", title: "No clear supply signal", meaning, evidence };
+  }
   return {
     key: "supply",
     tone: "neutral",

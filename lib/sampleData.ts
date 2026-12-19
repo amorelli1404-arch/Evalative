@@ -12,7 +12,12 @@
 
 import type { CompProperty } from "./premiumTypes";
 
-export const SAMPLE_COMPS: CompProperty[] = [
+/** A sample comparable always states its distance and days on market; a real listing may not. */
+export type SampleComp = CompProperty & { daysOnMarket: number; distanceMiles: number };
+
+export const isSampleComp = (comp: CompProperty): comp is SampleComp => comp.daysOnMarket !== null && comp.distanceMiles !== null;
+
+export const SAMPLE_COMPS: SampleComp[] = [
   { id: "1", addressLabel: "0.2 mi away", salePrice: 418000, sqft: 1850, daysOnMarket: 14, distanceMiles: 0.2, saleDate: "2026-06-12", included: true },
   { id: "2", addressLabel: "0.4 mi away", salePrice: 405000, sqft: 1780, daysOnMarket: 22, distanceMiles: 0.4, saleDate: "2026-05-28", included: true },
   { id: "3", addressLabel: "0.3 mi away", salePrice: 437000, sqft: 1920, daysOnMarket: 9, distanceMiles: 0.3, saleDate: "2026-05-15", included: true },

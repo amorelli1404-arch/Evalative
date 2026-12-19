@@ -156,9 +156,9 @@ export default function PropertyHeader({ assessment, onNavigate }: PropertyHeade
 
   const specs = evidence.isSampleData
     ? DEMO_SUBJECT
-    : { bedrooms: property?.bedrooms, bathrooms: property?.bathrooms, yearBuilt: property?.year_built };
+    : { propertyType: property?.property_type, bedrooms: property?.bedrooms, bathrooms: property?.bathrooms, yearBuilt: property?.year_built };
   const characteristics = [
-    property?.property_type ?? null,
+    specs.propertyType ?? null,
     specs.bedrooms != null ? `${specs.bedrooms} bd` : null,
     specs.bathrooms != null ? `${specs.bathrooms} ba` : null,
     evidence.isStartingArea ? "Size not known yet" : `${assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft`,

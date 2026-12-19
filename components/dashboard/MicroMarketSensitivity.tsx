@@ -19,10 +19,13 @@ function signedPoints(value: number | null): string {
   return `${rounded >= 0 ? "+" : "−"}${Math.abs(rounded).toFixed(2)} pts`;
 }
 
+/** One percent of price for each point of rates: a plain starting point, not a measured figure. */
+const NEUTRAL_SENSITIVITY = 1;
+
 const HEADER = (
   <EngineHeader
     title="Micro-Market Sensitivity & Rate Tracking"
-    description="How much your specific market moves — up or down — for every 1% change in mortgage rates."
+    description="Test how a change in mortgage rates could move this home's price, using a sensitivity you choose."
   />
 );
 
@@ -48,7 +51,7 @@ export default function MicroMarketSensitivity({ onNavigate }: PanelProps) {
 
 /** Presentational: rate history + sensitivity lever. Exported so it can be shown with a captured response. */
 export function RateTracking({ rates, homeValue, isDemo = false }: { rates: MortgageRateHistory; homeValue: number; isDemo?: boolean }) {
-  const [sensitivityCoefficient, setSensitivityCoefficient] = useState(1.3);
+  const [sensitivityCoefficient, setSensitivityCoefficient] = useState(NEUTRAL_SENSITIVITY);
   const summary = summarizeRateHistory(rates.points);
   if (!summary) return null;
   const rateChange30d = summary.change4wPctPoints ?? 0;
@@ -80,11 +83,11 @@ export function RateTracking({ rates, homeValue, isDemo = false }: { rates: Mort
 
         <div>
           <RangeField
-            label="Local sensitivity coefficient" display={`${sensitivityCoefficient.toFixed(1)}x`}
+            label="Your assumption: % price change per 1 point of rates" display={`${sensitivityCoefficient.toFixed(1)}%`}
             value={sensitivityCoefficient} min={0.4} max={2.0} step={0.1} onChange={setSensitivityCoefficient}
           />
           <Panel tone="gold">
-            <Eyebrow className="mb-1">Projected local price impact</Eyebrow>
+            <Eyebrow className="mb-1">Price effect at your assumption</Eyebrow>
             <span className="text-2xl block" style={{ fontFamily: FONT_FAMILY.mono, color: impactColor }}>
               {signedPercent(result.projectedLocalPriceImpactPercent)}
             </span>
@@ -93,6 +96,9 @@ export function RateTracking({ rates, homeValue, isDemo = false }: { rates: Mort
             </span>
             <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
               {result.interpretation}
+            </p>
+            <p className="mt-2 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              {summary.change4wPctPoints === null ? "No 4-week rate change is available to apply yet." : `Applies the rate change of the last 4 weeks (${signedPoints(summary.change4wPctPoints)}).`}
             </p>
           </Panel>
         </div>

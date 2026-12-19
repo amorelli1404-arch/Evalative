@@ -23,6 +23,7 @@ import { roundDecimals, roundTo } from "./demoMath";
 
 export interface DemoSubject {
   readonly label: string;
+  readonly propertyType: string;
   readonly bedrooms: number;
   readonly bathrooms: number;
   readonly yearBuilt: number;
@@ -38,6 +39,7 @@ export interface DemoSubject {
 
 export const DEMO_SUBJECT: DemoSubject = {
   label: "Sample property",
+  propertyType: "Single-family home",
   bedrooms: 3,
   bathrooms: 2,
   yearBuilt: 1998,

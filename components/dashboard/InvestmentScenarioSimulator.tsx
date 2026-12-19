@@ -27,7 +27,7 @@ import HoldingProjection from "./HoldingProjection";
 import MarketRealityCheck from "./MarketRealityCheck";
 import { AssumptionFields, useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { Eyebrow, Panel, SectionTitle, StatRow, formatCurrency, formatSignedCurrency } from "./ui";
+import { Disclosure, Eyebrow, Panel, SectionTitle, StatRow, formatCurrency, formatSignedCurrency } from "./ui";
 
 const SIMULATOR_KEYS = [
   "homeValue",
@@ -41,6 +41,9 @@ const SIMULATOR_KEYS = [
   "holdingYears",
   "annualAppreciationPercent",
 ] as const;
+
+/** The rest of the running and one-off costs, folded away so the main inputs stay readable. */
+const MORE_COST_KEYS = ["loanTermYears", "closingCostPercent", "vacancyPercent", "managementPercent", "annualInsurance", "annualHoa"] as const;
 
 const CASE_LABEL: Record<ScenarioCase, string> = {
   pessimistic: "Pessimistic",
@@ -99,6 +102,9 @@ export default function InvestmentScenarioSimulator() {
       <div>
         <Eyebrow className="mb-3">Your inputs</Eyebrow>
         <AssumptionFields keys={[...SIMULATOR_KEYS]} className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4" />
+        <Disclosure summary="More costs and the loan term">
+          <AssumptionFields keys={[...MORE_COST_KEYS]} className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4" />
+        </Disclosure>
       </div>
 
       <MarketRealityCheck />

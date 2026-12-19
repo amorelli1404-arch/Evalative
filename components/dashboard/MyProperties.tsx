@@ -17,7 +17,7 @@ import ConnectPropertyCard from "./ConnectPropertyCard";
 import PortfolioManager from "./PortfolioManager";
 import { ErrorState, LoadingState, StatusDot } from "./states";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { DataTable, SectionHeader, TextAction, formatCurrency, formatSignedCurrency } from "./ui";
+import { DataTable, SectionHeader, TextAction, formatEstimate, formatSignedCurrency } from "./ui";
 import { usePortfolioSource, usePropertiesSource } from "./usePropertyData";
 import type { PanelProps } from "./PremiumDashboard";
 
@@ -59,7 +59,7 @@ function PropertyTable({ rows, onOpen }: { rows: PropertyListRow[]; onOpen: (row
             </span>
           ),
         },
-        { key: "value", label: "Estimated value", isNumeric: true, cell: (row) => (row.value === null ? "—" : formatCurrency(row.value)) },
+        { key: "value", label: "Estimated value", isNumeric: true, cell: (row) => (row.value === null ? "—" : formatEstimate(row.value)) },
         { key: "cashFlow", label: "Cash flow / mo", isNumeric: true, cell: (row) => (row.monthlyCashFlow === null ? "—" : formatSignedCurrency(row.monthlyCashFlow)) },
         {
           key: "action",
@@ -125,7 +125,7 @@ export default function MyProperties(props: PanelProps) {
       </section>
 
       <section id={WORKSPACE_ANCHORS.portfolio} aria-label="Portfolio" className="ws-anchor">
-        <PortfolioManager {...props} />
+        <PortfolioManager />
       </section>
     </div>
   );

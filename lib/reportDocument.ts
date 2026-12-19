@@ -87,6 +87,21 @@ export interface ReportTable {
   rows: string[][];
 }
 
+/** A figure on the value chart: where it sits, and the text printed for it. */
+export interface ReportChartPoint {
+  value: number;
+  text: string;
+}
+
+/** The valuation part's one chart: the asking price against the estimate and its range. */
+export interface ReportValueChart {
+  estimate: ReportChartPoint;
+  asking: ReportChartPoint;
+  range: { low: number; high: number; text: string } | null;
+  /** The whole chart as a sentence, for readers who cannot see it. */
+  description: string;
+}
+
 export interface ReportSection {
   id: ReportSectionId;
   /** 1-8, the order the parts print in. */
@@ -96,6 +111,7 @@ export interface ReportSection {
   demoTag: string | null;
   startsNewPage: boolean;
   rows: ReportRow[];
+  chart: ReportValueChart | null;
   tables: ReportTable[];
   lists: { title: string; items: string[] }[];
   notes: string[];
@@ -286,7 +302,7 @@ export function reportFileName(addressLine: string | null, generatedOn: Date, is
 // The eight parts
 // ---------------------------------------------------------------------------
 
-type SectionBody = Partial<Pick<ReportSection, "rows" | "tables" | "lists" | "notes">>;
+type SectionBody = Partial<Pick<ReportSection, "rows" | "chart" | "tables" | "lists" | "notes">>;
 
 function section(id: ReportSectionId, isDemo: boolean, body: SectionBody): ReportSection {
   return {
@@ -296,6 +312,7 @@ function section(id: ReportSectionId, isDemo: boolean, body: SectionBody): Repor
     demoTag: isDemo ? REPORT_DEMO_TAG : null,
     startsNewPage: NEW_PAGE_SECTIONS.indexOf(id) >= 0,
     rows: body.rows ?? [],
+    chart: body.chart ?? null,
     tables: body.tables ?? [],
     lists: (body.lists ?? []).filter((list) => list.items.length > 0),
     notes: body.notes ?? [],
@@ -321,11 +338,20 @@ function overviewSection(input: ReportInput, generatedOn: string): ReportSection
   });
 }
 
+function valueChart({ estimatedValue, rangeLow, rangeHigh, askingPrice }: ReportValuationInput): ReportValueChart | null {
+  if (estimatedValue === null || askingPrice <= 0) return null;
+  const range = rangeLow !== null && rangeHigh !== null ? { low: rangeLow, high: rangeHigh, text: `Estimate range ${money(rangeLow)} to ${money(rangeHigh)}` } : null;
+  const estimate = { value: estimatedValue, text: `Estimate ${money(estimatedValue)}` };
+  const asking = { value: askingPrice, text: `Asking ${money(askingPrice)}` };
+  return { estimate, asking, range, description: [estimate.text, asking.text, range?.text].filter(Boolean).join(". ") };
+}
+
 function valuationSection(input: ReportInput): ReportSection {
   const valuation = input.valuation;
   const hasRange = valuation.rangeLow !== null && valuation.rangeHigh !== null;
   const asOf = formatAsOf(valuation.asOf);
   return section("valuation", input.isDemo, {
+    chart: valueChart(valuation),
     rows: [
       { label: "Estimated value", value: money(valuation.estimatedValue) },
       { label: "Estimate range", value: hasRange ? `${money(valuation.rangeLow)} to ${money(valuation.rangeHigh)}` : NO_FIGURE },
