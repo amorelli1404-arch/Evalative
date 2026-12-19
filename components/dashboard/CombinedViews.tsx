@@ -47,7 +47,16 @@ function useIsSynced(): boolean {
 /** Investment Analysis: the editable model, plus the real-data metrics once a property is synced. */
 export function InvestmentAnalysisView(props: PanelProps) {
   const isSynced = useIsSynced();
-  if (!isSynced) return <InvestmentModel {...props} />;
+  if (!isSynced) {
+    return (
+      <>
+        <InvestmentModel {...props} />
+        <Part id={VIEW_ANCHORS.metrics} label="Investment metrics" showLabel={false}>
+          <InvestmentMetrics {...props} />
+        </Part>
+      </>
+    );
+  }
   return (
     <>
       <section id={VIEW_ANCHORS.metrics} aria-label="This property's synced data" className="scroll-mt-6">

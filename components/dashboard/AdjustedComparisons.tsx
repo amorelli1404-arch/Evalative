@@ -11,10 +11,11 @@
  * prices, not completed sales, and every label here says so.
  */
 
-import { ErrorState, LoadingState } from "./states";
+import SourcedContent from "./SourcedContent";
+import { DataTag } from "./states";
+import { useValuationReportSource } from "./usePropertyData";
 import { COLORS, FONT_FAMILY } from "./theme";
 import type { ValuationReport } from "../../lib/api/client";
-import { useValuationReport } from "../../lib/api/hooks";
 import { SALES_COMPARISON_RULES as RULES, reconciliationShares, timeAdjustmentLabel, weightShares } from "../../lib/salesComparison";
 import { Disclosure, Eyebrow, Figure, SourceNote, formatCurrency } from "./ui";
 
@@ -29,11 +30,11 @@ function adjColor(value: number): string {
   return value === 0 ? COLORS.inkFaint : value > 0 ? COLORS.moss : COLORS.clay;
 }
 
-function Reconciliation({ sales }: { sales: SalesComparison }) {
+function Reconciliation({ sales, isDemo }: { sales: SalesComparison; isDemo: boolean }) {
   const shares = reconciliationShares(sales);
   const rows: { label: string; value: string; note?: string }[] = [
     {
-      label: "Automated valuation (RentCast)",
+      label: isDemo ? "Automated valuation (demo)" : "Automated valuation (RentCast)",
       value: sales.avm_value !== null ? formatCurrency(sales.avm_value) : "Not available",
       note: `${shares.avmPercent}% of the reconciled value`,
     },
@@ -112,7 +113,7 @@ function Grid({ sales }: { sales: SalesComparison }) {
 }
 
 /** Presentational: one sales comparison section. Exported so it can be shown with a captured response. */
-export function AdjustedComparisonGrid({ sales }: { sales: SalesComparison }) {
+export function AdjustedComparisonGrid({ sales, isDemo = false }: { sales: SalesComparison; isDemo?: boolean }) {
   if (sales.comparables.length === 0) {
     return (
       <p className="text-sm max-w-2xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
@@ -123,7 +124,8 @@ export function AdjustedComparisonGrid({ sales }: { sales: SalesComparison }) {
   }
   return (
     <div className="flex flex-col gap-8">
-      <Reconciliation sales={sales} />
+      {isDemo && <DataTag kind="Demo data" className="self-start" />}
+      <Reconciliation sales={sales} isDemo={isDemo} />
       <Grid sales={sales} />
       <div>
         <SourceNote>{timeAdjustmentLabel(sales.time_adjustment_source)} Prices are asking prices, not completed sales.</SourceNote>
@@ -134,7 +136,7 @@ export function AdjustedComparisonGrid({ sales }: { sales: SalesComparison }) {
           costs don&apos;t scale with size). Bedrooms: {RULES.bedroomAdjustmentPercent}% per bedroom; bathrooms:{" "}
           {RULES.fullBathAdjustmentPercent}% per full bath. A listing whose adjustments exceed {RULES.netAdjustmentLimitPercent}%
           net or {RULES.grossAdjustmentLimitPercent}% gross (Fannie Mae&apos;s review thresholds) is kept but counts at{" "}
-          {RULES.overLimitWeightPercent}% weight. Weights favour RentCast&apos;s similarity score and nearness; up to{" "}
+          {RULES.overLimitWeightPercent}% weight. Weights favour the listing&apos;s similarity score and nearness; up to{" "}
           {RULES.maxCompsInGrid} listings are used. Because these are asking prices, the comparables never carry more than{" "}
           {RULES.maxCompReconciliationPercent}% of the reconciled value, and less when there are few of them or the automated
           valuation is confident. The adjustment rates are standard rules of thumb, not measured for this market.
@@ -144,10 +146,12 @@ export function AdjustedComparisonGrid({ sales }: { sales: SalesComparison }) {
   );
 }
 
-/** Container: loads the report for the connected property. */
-export default function AdjustedComparisons({ propertyId, isSynced }: { propertyId: string | undefined; isSynced: boolean }) {
-  const { valuationReport, error, isLoading, refresh } = useValuationReport(propertyId, isSynced);
-  if (isLoading) return <LoadingState label="Loading the adjusted comparison" />;
-  if (error || !valuationReport) return <ErrorState message="Could not load the adjusted comparison right now." onRetry={() => { void refresh(); }} />;
-  return <AdjustedComparisonGrid sales={valuationReport.sales_comparison} />;
+/** Container: the connected property's report, or labelled demo data when none is connected. */
+export default function AdjustedComparisons() {
+  const sourced = useValuationReportSource();
+  return (
+    <SourcedContent sourced={sourced} subject="the adjusted comparison">
+      {(report, isDemo) => <AdjustedComparisonGrid sales={report.sales_comparison} isDemo={isDemo} />}
+    </SourcedContent>
+  );
 }

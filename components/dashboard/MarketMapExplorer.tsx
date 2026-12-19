@@ -16,6 +16,8 @@ import type { ComparableSale, RentalComparable } from "../../lib/api/client";
 import { buildMapListings, filterMapListings, type ListingFilter, type MapListing } from "../../lib/mapListings";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { formatCurrency } from "./ui";
+import { useRelevanceContext } from "./usePropertyData";
+import { prefersReducedMotion, scrollBehaviorFor } from "../../lib/motion";
 
 const MAP_HEIGHT_PX = 440;
 
@@ -62,7 +64,7 @@ export default function MarketMapExplorer({ subjectLatitude, subjectLongitude, s
   const [filter, setFilter] = useState<ListingFilter>("all");
   const listRef = useRef<HTMLUListElement>(null);
 
-  const listings = buildMapListings(saleComparables, rentalComparables);
+  const listings = buildMapListings(saleComparables, rentalComparables, useRelevanceContext());
   const shown = filterMapListings(listings, filter);
   const showSales = filter !== "rental";
   const showRentals = filter !== "sale";
@@ -74,7 +76,7 @@ export default function MarketMapExplorer({ subjectLatitude, subjectLongitude, s
       const list = listRef.current;
       const row = list?.querySelector<HTMLElement>(`[data-listing-id="${id}"]`);
       // The list is the rows' offset parent (it is position: relative), so offsetTop is already measured from it.
-      if (list && row) list.scrollTo({ top: row.offsetTop - 8, behavior: "smooth" });
+      if (list && row) list.scrollTo({ top: row.offsetTop - 8, behavior: scrollBehaviorFor(prefersReducedMotion()) });
     });
   };
   const handleFilter = (next: ListingFilter) => {
@@ -147,8 +149,18 @@ export default function MarketMapExplorer({ subjectLatitude, subjectLongitude, s
                       <span aria-hidden="true" className="inline-block rounded-full" style={{ width: 6, height: 6, backgroundColor: kind.color }} />
                       <span style={{ color: kind.color }}>{kind.label}</span>
                       <span>{describe(listing)}</span>
+                      {listing.amountPerSqft !== null && (
+                        <span className="tabular-nums">
+                          ${listing.kind === "sale" ? Math.round(listing.amountPerSqft) : listing.amountPerSqft.toFixed(2)}/sq ft
+                        </span>
+                      )}
                       {!isMappable && <span style={{ color: COLORS.ochre }}>Not on the map: no coordinates returned</span>}
                     </span>
+                    {isSelected && listing.relevance && (
+                      <span className="col-span-12 text-[11px] leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+                        {listing.relevance.summary}
+                      </span>
+                    )}
                   </button>
                 </li>
               );

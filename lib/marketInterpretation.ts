@@ -90,7 +90,7 @@ function readPricing(e: MarketEvidence): MarketFinding | null {
   if (gap < -MARKET_RULES.pricingBandPercent) {
     return { key: "pricing", tone: "positive", title: "Asking price is below recent comparables", meaning: "Possible value — but check why: condition, location or a problem the comparables don't share.", evidence };
   }
-  return { key: "pricing", tone: "neutral", title: "Asking price is in line with comparables", meaning: "Priced close to what similar homes nearby are listed or sold at.", evidence };
+  return { key: "pricing", tone: "neutral", title: "Asking price is in line with comparables", meaning: "Priced close to what similar homes nearby are listed at.", evidence };
 }
 
 export function interpretMarket(evidence: MarketEvidence): MarketFinding[] {

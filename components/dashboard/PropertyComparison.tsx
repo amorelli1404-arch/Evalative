@@ -5,24 +5,24 @@
  *
  * Comparisons section: loads every property the user has saved and hands
  * the rows to ComparisonBoard (leaders, ranking, side-by-side table). Figures come only from
- * GET /portfolio and GET /properties; nothing is shown until the user has
- * actually saved properties, and a property without a figure shows "—"
- * and ranks last.
+ * GET /portfolio and GET /properties. If neither can be loaded and no property
+ * is connected, three labelled demo homes are compared instead; they cannot be
+ * opened. A property without a figure shows "—" and ranks last.
  */
 
-import { useProperties, usePortfolio } from "../../lib/api/hooks";
 import { buildComparisonRows } from "../../lib/propertyComparison";
 import { useAssumptions } from "./AssumptionsContext";
 import ComparisonBoard from "./ComparisonBoard";
-import { ErrorState, LoadingState } from "./states";
+import SourcedContent from "./SourcedContent";
+import { combineSources, usePortfolioSource, usePropertiesSource } from "./usePropertyData";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { Eyebrow, TextAction } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
 export default function PropertyComparison({ onNavigate }: PanelProps) {
   const { connectedProperty } = useAssumptions();
-  const { portfolio, isLoading: portfolioLoading, error: portfolioError, refresh: refreshPortfolio } = usePortfolio();
-  const { properties, isLoading: propertiesLoading, error: propertiesError, refresh: refreshProperties } = useProperties();
+  const portfolio = usePortfolioSource();
+  const sourced = { ...combineSources(portfolio, usePropertiesSource()), canWrite: portfolio.canWrite, liveError: portfolio.liveError };
 
   const header = (
     <header className="grid lg:grid-cols-12 gap-8 items-end">
@@ -39,35 +39,37 @@ export default function PropertyComparison({ onNavigate }: PanelProps) {
     </header>
   );
 
-  if (portfolioLoading || propertiesLoading) {
-    return <div className="flex flex-col gap-10">{header}<LoadingState label="Loading your properties" lines={5} /></div>;
-  }
-  if (portfolioError || propertiesError || !portfolio || !properties) {
-    return <div className="flex flex-col gap-10">{header}<ErrorState message="Could not load your saved properties right now." onRetry={() => { void refreshPortfolio(); void refreshProperties(); }} /></div>;
-  }
-
-  const rows = buildComparisonRows(portfolio.properties, properties);
-
-  if (rows.length < 2) {
-    return (
-      <div className="flex flex-col gap-10">
-        {header}
-        <div className="max-w-xl">
-          <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-            {rows.length === 0 ? "You haven't saved any properties yet." : "You've saved one property."} Comparisons need at least two —
-            connect another address on the Overview and it will appear here.
-          </p>
-          <TextAction onClick={() => onNavigate("overview")} className="mt-3">Connect a property</TextAction>
-        </div>
-      </div>
-    );
-  }
-
   return (
-    <div className="flex flex-col gap-14">
+    <div className="flex flex-col gap-10">
       {header}
+      <SourcedContent sourced={sourced} subject="your saved properties" lines={5} onNavigate={onNavigate}>
+        {({ first, second }, isDemo) => {
+          const rows = buildComparisonRows(first.properties, second);
+          if (rows.length < 2) return <TooFewProperties count={rows.length} onNavigate={onNavigate} />;
+          return (
+            <div className="flex flex-col gap-14">
+              <ComparisonBoard
+                rows={rows}
+                activeId={connectedProperty.propertyId}
+                // A demo home has no record to open, so the action is not offered.
+                onOpen={isDemo ? undefined : (id) => { connectedProperty.open(id); onNavigate("overview"); }}
+              />
+            </div>
+          );
+        }}
+      </SourcedContent>
+    </div>
+  );
+}
 
-      <ComparisonBoard rows={rows} activeId={connectedProperty.propertyId} onOpen={(id) => { connectedProperty.open(id); onNavigate("overview"); }} />
+function TooFewProperties({ count, onNavigate }: { count: number; onNavigate: PanelProps["onNavigate"] }) {
+  return (
+    <div className="max-w-xl">
+      <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
+        {count === 0 ? "You haven't saved any properties yet." : "You've saved one property."} Comparisons need at least two —
+        connect another address on the Overview and it will appear here.
+      </p>
+      <TextAction onClick={() => onNavigate("overview")} className="mt-3">Connect a property</TextAction>
     </div>
   );
 }

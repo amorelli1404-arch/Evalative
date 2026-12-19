@@ -49,7 +49,9 @@ import { buildDemoInvestmentMetrics } from "../../lib/demo/demoInvestmentMetrics
 import { buildDemoMarketData } from "../../lib/demo/demoMarketData";
 import { buildDemoMarketIntelligence } from "../../lib/demo/demoMarketIntelligence";
 import { buildDemoPortfolio, type DemoPropertyDetails } from "../../lib/demo/demoPortfolio";
+import { DEMO_SUBJECT, DEMO_TODAY } from "../../lib/demo/demoSubject";
 import { buildDemoValuationReport } from "../../lib/demo/demoValuationReport";
+import type { MapRelevanceContext } from "../../lib/mapListings";
 import {
   DEMO_EXPLANATION,
   DEMO_LABEL,
@@ -159,6 +161,37 @@ export function useInvestmentMetricsSource(downPaymentPct?: number): SourcedData
     [source, assumptions, downPaymentPct, comps],
   );
   return pickSourced(source, { data: real.metrics, isLoading: real.isLoading, error: real.error, refresh: real.refresh }, demo);
+}
+
+/** Two sources a section needs together: loading or failed if either is, and data only when both have arrived. */
+export function combineSources<A, B>(a: SourcedData<A>, b: SourcedData<B>): SourcedData<{ first: A; second: B }> {
+  const hasBoth = a.data !== undefined && b.data !== undefined;
+  return {
+    data: hasBoth ? { first: a.data as A, second: b.data as B } : undefined,
+    source: a.source,
+    isDemo: a.isDemo,
+    isLoading: a.isLoading || b.isLoading,
+    error: a.error ?? b.error,
+    refresh: () => Promise.all([a.refresh(), b.refresh()]),
+  };
+}
+
+/** What a listing is compared against when explaining why it is relevant: the connected home, or the demo one. */
+export function useRelevanceContext(): MapRelevanceContext {
+  const { assumptions, connectedProperty } = useAssumptions();
+  const { propertyId, property } = connectedProperty;
+  const isDemo = propertyId === null;
+  const sqft = assumptions.livingAreaSqft > 0 ? assumptions.livingAreaSqft : null;
+  const bedrooms = isDemo ? DEMO_SUBJECT.bedrooms : property?.bedrooms ?? null;
+  const bathrooms = isDemo ? DEMO_SUBJECT.bathrooms : property?.bathrooms ?? null;
+  return useMemo(
+    () => ({
+      subject: { sqft, bedrooms, bathrooms },
+      today: isDemo ? DEMO_TODAY : new Date(),
+      options: isDemo ? { similarityLabel: "Demo similarity" } : undefined,
+    }),
+    [sqft, bedrooms, bathrooms, isDemo],
+  );
 }
 
 /** Whether the two joined account lists are real, demo or withheld -- one answer for both, so they are never mixed. */

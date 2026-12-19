@@ -20,9 +20,11 @@ interface TrendChartProps {
   /** What the value is, for the tooltip and screen readers, e.g. "House price index". */
   metric: string;
   formatValue: (value: number) => string;
+  axisCaption?: string;
+  isDemo?: boolean;
 }
 
-export default function TrendChart({ points, color, metric, formatValue }: TrendChartProps) {
+export default function TrendChart({ points, color, metric, formatValue, axisCaption, isDemo }: TrendChartProps) {
   return (
     <LineChart
       labels={points.map((p) => p.label)}
@@ -30,6 +32,8 @@ export default function TrendChart({ points, color, metric, formatValue }: Trend
       metric={metric}
       formatValue={formatValue}
       hasAreaFill
+      axisCaption={axisCaption}
+      isDemo={isDemo}
     />
   );
 }

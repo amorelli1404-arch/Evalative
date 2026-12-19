@@ -11,14 +11,14 @@
 
 import { useState } from "react";
 import type { ValuationReport } from "../../lib/api/client";
-import { useValuationReport } from "../../lib/api/hooks";
+import SourcedContent from "./SourcedContent";
+import { useValuationReportSource } from "./usePropertyData";
 import { NATIONAL_ROI_BY_PROJECT, PROJECT_TYPES, type ProjectType } from "../../lib/premiumTypes";
 import { calculateCostAdjustedRenovation, describeCostDrift } from "../../lib/renovationCost";
-import { useAssumptions } from "./AssumptionsContext";
 import type { PanelProps } from "./PremiumDashboard";
-import { ErrorState, LoadingState } from "./states";
+import { endSentence } from "../../lib/sentence";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { Disclosure, EngineHeader, NumberField, Panel, SourceNote, StatRow, TextAction, formatCurrency } from "./ui";
+import { Disclosure, EngineHeader, NumberField, Panel, SourceNote, StatRow, formatCurrency } from "./ui";
 
 type ConstructionCosts = NonNullable<ValuationReport["construction_costs"]>;
 
@@ -101,7 +101,7 @@ export function CostAdjustedRenovation({ costs }: { costs: ConstructionCosts }) 
 
       <div className="mt-6">
         <SourceNote>
-          Cost index: materials as of {monthYear(costs.materials_as_of)}, labour as of {monthYear(costs.labor_as_of)}. {costs.attribution}.
+          Cost index: materials as of {monthYear(costs.materials_as_of)}, labour as of {monthYear(costs.labor_as_of)}. {endSentence(costs.attribution)}
         </SourceNote>
         <Disclosure summary="How this is calculated">
           Today&apos;s cost is your 2024 price × {costs.cost_multiplier_vs_2024.toFixed(4)}: the latest producer price index for
@@ -115,24 +115,21 @@ export function CostAdjustedRenovation({ costs }: { costs: ConstructionCosts }) 
   );
 }
 
-/** Container: loads the cost index through the connected property's report. */
+/** Container: the cost index from the connected property's report, or labelled demo data when none is connected. */
 export default function DynamicRenovationEngine({ onNavigate }: PanelProps) {
-  const { connectedProperty } = useAssumptions();
-  const isSynced = connectedProperty.property?.data_sync_status === "synced";
-  const { valuationReport, error, isLoading, refresh } = useValuationReport(connectedProperty.propertyId ?? undefined, isSynced);
-  const muted = (text: string) => <p className="text-sm max-w-2xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{text}</p>;
-
-  if (!isSynced) {
-    return (
-      <div>
-        {HEADER}
-        {muted("The construction cost index comes through a connected property's report, so nothing is shown for the sample property rather than made-up cost trends.")}
-        <TextAction onClick={() => onNavigate("overview")} className="mt-3 no-print">Connect a property on the Overview</TextAction>
-      </div>
-    );
-  }
-  if (isLoading) return <div>{HEADER}<LoadingState label="Loading the construction cost index" lines={3} /></div>;
-  if (error || !valuationReport) return <div>{HEADER}<ErrorState message="Could not load the construction cost index right now." onRetry={() => { void refresh(); }} /></div>;
-  if (!valuationReport.construction_costs) return <div>{HEADER}{muted("The construction cost index has not been loaded yet.")}</div>;
-  return <CostAdjustedRenovation costs={valuationReport.construction_costs} />;
+  const sourced = useValuationReportSource();
+  return (
+    <div>
+      {HEADER}
+      <SourcedContent sourced={sourced} subject="the construction cost index" lines={3} onNavigate={onNavigate}>
+        {(report) =>
+          report.construction_costs ? (
+            <CostAdjustedRenovation costs={report.construction_costs} />
+          ) : (
+            <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>The construction cost index has not been loaded yet.</p>
+          )
+        }
+      </SourcedContent>
+    </div>
+  );
 }

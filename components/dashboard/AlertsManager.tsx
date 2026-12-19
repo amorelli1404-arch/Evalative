@@ -21,10 +21,10 @@
  */
 
 import { useState } from "react";
-import { ErrorState, LoadingState } from "./states";
+import SourcedContent from "./SourcedContent";
+import { useAlertsSource, useDecisionJournalSource } from "./usePropertyData";
 import { COLORS, FONT_FAMILY } from "./theme";
-import type { Alert } from "../../lib/api/client";
-import { useAlerts, useDecisionJournal } from "../../lib/api/hooks";
+import type { Alert, DecisionJournalEntry } from "../../lib/api/client";
 import { useAssumptions } from "./AssumptionsContext";
 import { Panel, SectionTitle, Eyebrow } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
@@ -46,7 +46,7 @@ function describeAlert(alert: Alert, propertyAddress: string | undefined): strin
   return `Notify when ${address}'s ${what} moves by ${alert.threshold_pct}% or more`;
 }
 
-function AlertRow({ alert, propertyAddress, onRemove }: { alert: Alert; propertyAddress: string | undefined; onRemove: (id: string) => void }) {
+function AlertRow({ alert, propertyAddress, onRemove }: { alert: Alert; propertyAddress: string | undefined; onRemove?: (id: string) => void }) {
   return (
     <div className="flex items-center justify-between gap-3 py-2.5 border-t" style={{ borderColor: COLORS.hairline }}>
       <div>
@@ -62,16 +62,19 @@ function AlertRow({ alert, propertyAddress, onRemove }: { alert: Alert; property
           </span>
         )}
       </div>
-      <button onClick={() => onRemove(alert.id)} className="text-xs underline shrink-0" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        Remove
-      </button>
+      {onRemove && (
+        <button type="button" onClick={() => onRemove(alert.id)} className="text-xs underline shrink-0" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+          Remove
+        </button>
+      )}
     </div>
   );
 }
 
-function AlertsSection({ tier }: PanelProps) {
+function AlertsSection({ tier, onNavigate }: PanelProps) {
   const { connectedProperty } = useAssumptions();
-  const { alerts, isLoading, error, refresh, addPropertyAlert, addMortgageRateAlert, removeAlert } = useAlerts();
+  const sourced = useAlertsSource();
+  const { canWrite, addPropertyAlert, addMortgageRateAlert, removeAlert } = sourced;
   const [propertyThreshold, setPropertyThreshold] = useState("3");
   const [propertyAlertType, setPropertyAlertType] = useState<"price_change" | "rent_change">("price_change");
   const [rateTarget, setRateTarget] = useState("6.0");
@@ -107,12 +110,11 @@ function AlertsSection({ tier }: PanelProps) {
       <div>
         <SectionTitle className="mb-1">Alerts</SectionTitle>
         <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Checked live every time you open this tab against your real synced data -- no emails or push notifications
-          yet, just an honest status here.
+          Checked each time you open this page. There are no emails or push notifications yet.
         </p>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-4">
+      {canWrite && <div className="grid md:grid-cols-2 gap-4">
         <Panel padding="p-4">
           <Eyebrow>Market alert for your connected property</Eyebrow>
           {propertyId ? (
@@ -184,77 +186,74 @@ function AlertsSection({ tier }: PanelProps) {
             </button>
           </div>
         </Panel>
-      </div>
+      </div>}
 
       {formError && (
         <p className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>{formError}</p>
       )}
 
       <Panel>
-        {isLoading ? (
-          <LoadingState label="Loading your alerts" lines={3} />
-        ) : error || !alerts ? (
-          <ErrorState message="Could not load your alerts right now." onRetry={() => { void refresh(); }} />
-        ) : alerts.length === 0 ? (
-          <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>No alerts set up yet.</p>
-        ) : (
-          alerts.map((alert) => (
-            <AlertRow key={alert.id} alert={alert} propertyAddress={propertyAddress} onRemove={removeAlert} />
-          ))
-        )}
+        <SourcedContent sourced={sourced} subject="your alerts" lines={3} onNavigate={onNavigate}>
+          {(alerts, isDemo) =>
+            alerts.length === 0 ? (
+              <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>No alerts set up yet.</p>
+            ) : (
+              <>
+                {alerts.map((alert) => (
+                  <AlertRow key={alert.id} alert={alert} propertyAddress={isDemo ? "the sample property" : propertyAddress} onRemove={canWrite ? removeAlert : undefined} />
+                ))}
+              </>
+            )
+          }
+        </SourcedContent>
       </Panel>
       {tier === "pro" && (
         <p className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Available on every plan -- alerts are not a Max-only feature.
+          Alerts are available on every plan.
         </p>
       )}
     </div>
   );
 }
 
-function ScenarioHistorySection() {
-  const { connectedProperty } = useAssumptions();
-  const { entries, isLoading, error, refresh } = useDecisionJournal(connectedProperty.propertyId ?? undefined);
-
-  const grouped = (entries ?? []).reduce<Record<string, typeof entries>>((acc, entry) => {
-    const key = entry.scenario_type;
-    acc[key] = [...(acc[key] ?? []), entry];
-    return acc;
-  }, {});
-
+function ScenarioHistorySection({ onNavigate }: Pick<PanelProps, "onNavigate">) {
+  const sourced = useDecisionJournalSource();
   return (
     <div className="flex flex-col gap-4">
       <div>
         <SectionTitle className="mb-1">Scenario History</SectionTitle>
         <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Every real evaluation you&apos;ve run for this property, grouped by scenario so you can compare how the
-          verdict changed as the data changed. Re-run any scenario from the Run Evaluation tab any time -- it never
-          overwrites a past result.
+          Every evaluation run for this property, grouped by scenario, so you can see how the verdict changed as the data
+          changed. Running a scenario again never overwrites a past result.
         </p>
       </div>
-      {!connectedProperty.propertyId ? (
-        <Panel>
-          <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-            Connect a property on the Overview tab to see its scenario history.
-          </p>
-        </Panel>
-      ) : isLoading ? (
-        <LoadingState label="Loading evaluation history" lines={3} />
-      ) : error ? (
-        <ErrorState message="Could not load evaluation history right now." onRetry={() => { void refresh(); }} />
-      ) : Object.keys(grouped).length === 0 ? (
-        <Panel><p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>No evaluations run on this property yet.</p></Panel>
-      ) : (
-        Object.entries(grouped).map(([scenarioType, scenarioEntries]) => (
+      <SourcedContent sourced={sourced} subject="evaluation history" lines={3} onNavigate={onNavigate}>
+        {(entries) => <HistoryGroups entries={entries} />}
+      </SourcedContent>
+    </div>
+  );
+}
+
+function HistoryGroups({ entries }: { entries: DecisionJournalEntry[] }) {
+  const grouped = entries.reduce<Record<string, DecisionJournalEntry[]>>((acc, entry) => ({
+    ...acc,
+    [entry.scenario_type]: [...(acc[entry.scenario_type] ?? []), entry],
+  }), {});
+  if (entries.length === 0) {
+    return <Panel><p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>No evaluations run on this property yet.</p></Panel>;
+  }
+  return (
+    <div className="flex flex-col gap-4">
+      {Object.entries(grouped).map(([scenarioType, scenarioEntries]) => (
           <Panel key={scenarioType} padding="p-4">
             <Eyebrow>{SCENARIO_LABELS[scenarioType] ?? scenarioType}</Eyebrow>
-            {(scenarioEntries ?? []).length < 2 && (
+            {scenarioEntries.length < 2 && (
               <p className="text-xs mb-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                Only one evaluation so far -- re-run this scenario later to build a comparison.
+                Only one evaluation so far. Run this scenario again later to build a comparison.
               </p>
             )}
             <div className="flex flex-col gap-2">
-              {(scenarioEntries ?? []).map((entry) => (
+              {scenarioEntries.map((entry) => (
                 <div key={entry.id} className="flex justify-between gap-3 text-sm border-t pt-2" style={{ borderColor: COLORS.hairline, fontFamily: FONT_FAMILY.body }}>
                   <span style={{ color: COLORS.inkMuted }}>{new Date(entry.shown_at).toLocaleDateString()}</span>
                   <span style={{ color: COLORS.ink }}>{entry.card_verdict_line}</span>
@@ -263,8 +262,7 @@ function ScenarioHistorySection() {
               ))}
             </div>
           </Panel>
-        ))
-      )}
+        ))}
     </div>
   );
 }
@@ -273,7 +271,7 @@ export default function AlertsManager(props: PanelProps) {
   return (
     <div className="flex flex-col gap-10">
       <AlertsSection {...props} />
-      <ScenarioHistorySection />
+      <ScenarioHistorySection onNavigate={props.onNavigate} />
     </div>
   );
 }

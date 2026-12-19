@@ -21,9 +21,10 @@ interface SellingSpeedProps {
   comparables: ComparableSale[];
   /** The median the sync reported, so this chart and the statistic above it cannot disagree. */
   medianDaysOnMarket: number | null;
+  isDemo?: boolean;
 }
 
-export default function SellingSpeed({ comparables, medianDaysOnMarket }: SellingSpeedProps) {
+export default function SellingSpeed({ comparables, medianDaysOnMarket, isDemo = false }: SellingSpeedProps) {
   const summary = summarizeSellingSpeed(comparables.map((c) => c.days_on_market), MARKET_RULES);
 
   if (!summary) {
@@ -77,10 +78,10 @@ export default function SellingSpeed({ comparables, medianDaysOnMarket }: Sellin
           ))}
         </dl>
       </div>
-      <DistributionChart dots={dots} markers={markers} metric="Days on the market" formatValue={formatDays} formatTick={(value) => `${Math.round(value)}`} />
+      <DistributionChart dots={dots} markers={markers} metric="Days on the market" axisCaption="Days listed so far" isDemo={isDemo} formatValue={formatDays} formatTick={(value) => `${Math.round(value)}`} />
       <div className="mt-3">
         <SourceNote>
-          One dot per RentCast comparable listing that reports its days on market, from {formatDays(summary.shortest)} to {formatDays(summary.longest)}.
+          One dot per {isDemo ? "demo" : "RentCast"} comparable listing that reports its days on market, from {formatDays(summary.shortest)} to {formatDays(summary.longest)}.
           This is time listed so far, not time taken to sell. The {MARKET_RULES.fastSaleDays} and {MARKET_RULES.slowSaleDays} day marks are the ones
           the market reading above uses. Hover or tab to a dot for its details.
         </SourceNote>

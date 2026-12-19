@@ -28,14 +28,15 @@
 import { useMemo } from "react";
 import { COLORS, FONT_FAMILY } from "./theme";
 import type { ComparableSale, PriceTrend, RentalTrend } from "../../lib/api/client";
-import { useMarketIntelligence, usePropertyMarketData } from "../../lib/api/hooks";
 import { useAssumptions } from "./AssumptionsContext";
 import { MARKET_RULES, interpretMarket, type FindingTone, type MarketFinding } from "../../lib/marketInterpretation";
 import { median, seriesChange } from "../../lib/chartScale";
 import TrendChart from "./charts/TrendChart";
 import MarketMapExplorer from "./MarketMapExplorer";
 import SellingSpeed from "./SellingSpeed";
-import { ErrorState, LoadingState } from "./states";
+import SourcedContent from "./SourcedContent";
+import { SourceLine } from "./states";
+import { combineSources, useMarketDataSource, useMarketIntelligenceSource } from "./usePropertyData";
 import { Disclosure, Eyebrow, SourceNote, TextAction, formatCurrency } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
@@ -74,12 +75,12 @@ function TrendHeadline({ values, from, to, positiveIsGood }: { values: number[];
   );
 }
 
-export function PriceTrendPanel({ trend }: { trend: PriceTrend }) {
+export function PriceTrendPanel({ trend, isDemo = false }: { trend: PriceTrend; isDemo?: boolean }) {
   const points = trend.points.map((p) => ({ label: formatQuarter(p.quarter_end), value: p.index_value }));
   return (
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
-        <Eyebrow className="mb-0">House prices across {trend.state}</Eyebrow>
+        <Eyebrow className="mb-0">House prices across {isDemo ? "the state" : trend.state}</Eyebrow>
         <span className="text-[10.5px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.12em" }}>
           State level · quarterly
         </span>
@@ -87,7 +88,7 @@ export function PriceTrendPanel({ trend }: { trend: PriceTrend }) {
       {trend.has_sufficient_history ? (
         <>
           <TrendHeadline values={points.map((p) => p.value)} from={points[0].label} to={points[points.length - 1].label} />
-          <TrendChart points={points} color={COLORS.gold} metric={`House price index, ${trend.state}`} formatValue={(v) => v.toFixed(1)} />
+          <TrendChart points={points} color={COLORS.gold} metric={isDemo ? "House price index" : `House price index, ${trend.state}`} formatValue={(v) => v.toFixed(1)} axisCaption="Index level, not a price" isDemo={isDemo} />
         </>
       ) : (
         <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
@@ -95,16 +96,18 @@ export function PriceTrendPanel({ trend }: { trend: PriceTrend }) {
         </p>
       )}
       <div className="mt-3">
-        <SourceNote>
-          FHFA House Price Index for {trend.state}, a government series. It covers the whole state, not this
-          neighbourhood or ZIP code, and it is an index: read the movement, not the number as a price.
-        </SourceNote>
+        <SourceLine
+          source="FHFA House Price Index"
+          asOf={trend.points.length > 0 ? trend.points[trend.points.length - 1].quarter_end : null}
+          limitation="It covers a whole state, not this neighbourhood or ZIP code, and it is an index: read the movement, not the number as a price"
+          isDemo={isDemo}
+        />
       </div>
     </div>
   );
 }
 
-export function RentalTrendPanel({ trend }: { trend: RentalTrend }) {
+export function RentalTrendPanel({ trend, isDemo = false }: { trend: RentalTrend; isDemo?: boolean }) {
   const points = trend.points.map((p) => ({ label: formatShortDate(p.recorded_at), value: p.monthly_rent }));
   return (
     <div>
@@ -112,7 +115,7 @@ export function RentalTrendPanel({ trend }: { trend: RentalTrend }) {
       {trend.has_sufficient_history ? (
         <>
           <TrendHeadline values={points.map((p) => p.value)} from={points[0].label} to={points[points.length - 1].label} positiveIsGood />
-          <TrendChart points={points} color={COLORS.moss} metric="Estimated monthly rent" formatValue={formatCurrency} />
+          <TrendChart points={points} color={COLORS.moss} metric="Estimated monthly rent" formatValue={formatCurrency} axisCaption="Estimated rent, $ per month" isDemo={isDemo} />
         </>
       ) : (
         <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
@@ -121,22 +124,25 @@ export function RentalTrendPanel({ trend }: { trend: RentalTrend }) {
         </p>
       )}
       <div className="mt-3">
-        <SourceNote>
-          RentCast&apos;s rent estimate for this address, recorded at each sync. A trend needs at least two recordings;
-          nothing is extrapolated from one.
-        </SourceNote>
+        <SourceLine
+          source="RentCast"
+          asOf={trend.points.length > 0 ? trend.points[trend.points.length - 1].recorded_at : null}
+          limitation="The rent estimate is recorded at each sync; a trend needs at least two recordings and nothing is extrapolated from one"
+          isDemo={isDemo}
+        />
       </div>
     </div>
   );
 }
 
 function LocalMarketStats({
-  comparables, medianDaysOnMarket, compCount, inventoryLevel,
+  comparables, medianDaysOnMarket, compCount, inventoryLevel, isDemo,
 }: {
   comparables: ComparableSale[];
   medianDaysOnMarket: number | null;
   compCount: number;
   inventoryLevel: "low" | "medium" | "high" | null;
+  isDemo: boolean;
 }) {
   const prices = comparables.map((c) => c.listing_price).filter((p): p is number => p !== null);
   const pricesPerSqft = comparables
@@ -161,7 +167,7 @@ function LocalMarketStats({
         ))}
       </dl>
       <p className="mt-3 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        From the {compCount} comparable listing{compCount === 1 ? "" : "s"} RentCast returned for this address — listing prices, not
+        From the {compCount} comparable listing{compCount === 1 ? "" : "s"} {isDemo ? "in the demo data" : "RentCast returned for this address"} — listing prices, not
         confirmed sale prices. Absorption rate and transaction counts are not available from the connected sources.
       </p>
     </div>
@@ -196,25 +202,11 @@ function MarketReading({ findings }: { findings: MarketFinding[] }) {
   );
 }
 
-function ConnectFirst({ onNavigate }: { onNavigate: PanelProps["onNavigate"] }) {
-  return (
-    <div className="max-w-xl">
-      <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-        Market research is built only from a real property&apos;s synced data — comparable listings, days on market, inventory
-        and the state price index. Nothing is shown for the sample property rather than made-up statistics.
-      </p>
-      <TextAction onClick={() => onNavigate("overview")} className="mt-3">Connect a property on the Overview</TextAction>
-    </div>
-  );
-}
-
 export default function MarketIntelligence({ onNavigate }: PanelProps) {
-  const { assumptions, connectedProperty } = useAssumptions();
-  const isSynced = connectedProperty.property?.data_sync_status === "synced";
-  const propertyId = connectedProperty.propertyId ?? undefined;
-
-  const { marketData, error: marketDataError, isLoading: marketDataLoading, refresh: refreshMarketData } = usePropertyMarketData(propertyId, isSynced);
-  const { marketIntelligence, error: intelError, isLoading: intelLoading, refresh: refreshIntel } = useMarketIntelligence(propertyId, isSynced);
+  const { assumptions } = useAssumptions();
+  const sourced = combineSources(useMarketDataSource(), useMarketIntelligenceSource());
+  const marketData = sourced.data?.first;
+  const marketIntelligence = sourced.data?.second;
 
   const findings = useMemo(() => {
     if (!marketData || !marketIntelligence) return [];
@@ -233,18 +225,10 @@ export default function MarketIntelligence({ onNavigate }: PanelProps) {
     });
   }, [marketData, marketIntelligence, assumptions.homeValue, assumptions.livingAreaSqft]);
 
-  const hasSubjectCoords = marketData?.subject_latitude != null && marketData?.subject_longitude != null;
-
-  const body = (() => {
-    if (!connectedProperty.propertyId || !isSynced) return <ConnectFirst onNavigate={onNavigate} />;
-    if (marketDataLoading || intelLoading) {
-      return <LoadingState label="Loading market data" lines={5} />;
-    }
-    if (marketDataError || intelError || !marketData || !marketIntelligence) {
-      return <ErrorState message="Could not load market data right now." onRetry={() => { void refreshMarketData(); void refreshIntel(); }} />;
-    }
-    return (
-      <>
+  const body = (
+    <SourcedContent sourced={sourced} subject="market data" lines={5} onNavigate={onNavigate}>
+      {({ first: market, second: intelligence }, isDemo) => (
+      <div className="flex flex-col gap-14">
         <section aria-label="Market reading">
           <Eyebrow className="mb-4">What the evidence suggests</Eyebrow>
           <MarketReading findings={findings} />
@@ -260,15 +244,16 @@ export default function MarketIntelligence({ onNavigate }: PanelProps) {
         <section aria-label="Local market statistics">
           <Eyebrow className="mb-4">Supply & selling speed</Eyebrow>
           <LocalMarketStats
-            comparables={marketData.comparables}
-            medianDaysOnMarket={marketData.market_velocity.median_days_on_market}
-            compCount={marketData.market_velocity.comp_count}
-            inventoryLevel={marketData.market_velocity.estimated_inventory_level}
+            comparables={market.comparables}
+            medianDaysOnMarket={market.market_velocity.median_days_on_market}
+            compCount={market.market_velocity.comp_count}
+            inventoryLevel={market.market_velocity.estimated_inventory_level}
+            isDemo={isDemo}
           />
         </section>
 
         <section aria-label="Time on the market">
-          <SellingSpeed comparables={marketData.comparables} medianDaysOnMarket={marketData.market_velocity.median_days_on_market} />
+          <SellingSpeed comparables={market.comparables} medianDaysOnMarket={market.market_velocity.median_days_on_market} isDemo={isDemo} />
         </section>
 
         <section aria-label="Map">
@@ -283,16 +268,21 @@ export default function MarketIntelligence({ onNavigate }: PanelProps) {
               ))}
             </div>
           </div>
-          {hasSubjectCoords ? (
+          {market.subject_latitude !== null && market.subject_longitude !== null ? (
             <MarketMapExplorer
-              subjectLatitude={marketData.subject_latitude as number}
-              subjectLongitude={marketData.subject_longitude as number}
-              saleComparables={marketData.comparables}
-              rentalComparables={marketIntelligence.rental_comparables}
+              subjectLatitude={market.subject_latitude}
+              subjectLongitude={market.subject_longitude}
+              saleComparables={market.comparables}
+              rentalComparables={intelligence.rental_comparables}
             />
           ) : (
             <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
               Coordinates aren&apos;t available for this property yet — the next sync adds them.
+            </p>
+          )}
+          {isDemo && (
+            <p className="mt-3 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ochre }}>
+              Demo location. The pins are placed around a city centre to show how the map works; none is a real listing or address.
             </p>
           )}
           <div className="mt-3 flex flex-wrap gap-x-6">
@@ -302,16 +292,19 @@ export default function MarketIntelligence({ onNavigate }: PanelProps) {
         </section>
 
         <section aria-label="Price history">
-          <PriceTrendPanel trend={marketIntelligence.price_trend} />
+          <PriceTrendPanel trend={intelligence.price_trend} isDemo={isDemo} />
         </section>
 
         <SourceNote>
-          Comparable listings, days on market and inventory: RentCast. Price index: FHFA House Price Index (state level). Map tiles
-          © OpenStreetMap contributors.
+          {isDemo
+            ? "For a connected property, listings, days on market and inventory come from RentCast and the price index from FHFA."
+            : "Comparable listings, days on market and inventory: RentCast. Price index: FHFA House Price Index (state level)."}{" "}
+          Map tiles © OpenStreetMap contributors.
         </SourceNote>
-      </>
-    );
-  })();
+      </div>
+      )}
+    </SourcedContent>
+  );
 
   return (
     <div className="flex flex-col gap-14">

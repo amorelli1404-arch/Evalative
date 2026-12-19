@@ -114,14 +114,14 @@ const TABLE_METRICS: RankMetric[] = ["value", "valuePerSqft", "monthlyRent", "gr
 interface ComparisonTableProps {
   rows: ComparisonRow[];
   activeId: string | null;
-  onOpen: (id: string) => void;
+  onOpen?: (id: string) => void;
 }
 
 function ComparisonTable({ rows, activeId, onOpen }: ComparisonTableProps) {
   const leaders = metricLeaders(rows);
   const plainCell = (v: number | null, f: (n: number) => string) => (v === null ? "—" : f(v));
   return (
-    <div className="overflow-x-auto" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+    <div className="relative overflow-x-auto" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
       <table className="w-full text-sm" style={{ fontFamily: FONT_FAMILY.body }}>
         <thead>
           <tr>
@@ -157,9 +157,9 @@ function ComparisonTable({ rows, activeId, onOpen }: ComparisonTableProps) {
                 <td className="py-3 text-right whitespace-nowrap">
                   {isActive ? (
                     <span className="text-[10px] uppercase" style={{ color: COLORS.gold, letterSpacing: "0.12em", fontFamily: FONT_FAMILY.body }}>Open</span>
-                  ) : (
+                  ) : onOpen ? (
                     <TextAction onClick={() => onOpen(r.id)}>Analyse</TextAction>
-                  )}
+                  ) : null}
                 </td>
               </tr>
             );
@@ -214,11 +214,11 @@ export default function ComparisonBoard({ rows, activeId, onOpen }: ComparisonTa
         <div className="mt-3">
           <SourceNote>
             A gold figure is the best in its column (for price per square foot, the lowest).{" "}
-            Values are each property&apos;s RentCast automated valuation; rent is its RentCast rent estimate. Cash flow applies
+            {onOpen ? "Values are each property's RentCast automated valuation; rent is its RentCast rent estimate." : "These homes are invented examples."} Cash flow applies
             Evalative&apos;s standard allowances for management, vacancy, maintenance, tax and insurance plus the mortgage balance and
             rate you entered for that property — the same basis for every row, so it can differ from your own Investment Analysis
             model. &quot;—&quot; means that figure isn&apos;t available yet, and it ranks last.
-            Analyse a property to see its full assessment, valuation spectrum and scenarios.
+            {onOpen && " Analyse a property to see its full assessment, valuation spectrum and scenarios."}
           </SourceNote>
         </div>
       </section>

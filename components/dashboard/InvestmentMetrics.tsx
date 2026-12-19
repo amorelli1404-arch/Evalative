@@ -16,11 +16,11 @@
  */
 
 import { useState } from "react";
-import { ErrorState, LoadingState } from "./states";
+import SourcedContent from "./SourcedContent";
+import { useDebouncedValue } from "./useDebouncedValue";
+import { useInvestmentMetricsSource } from "./usePropertyData";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { ApiError, type InvestmentMetrics as InvestmentMetricsData } from "../../lib/api/client";
-import { useInvestmentMetrics } from "../../lib/api/hooks";
-import { useAssumptions } from "./AssumptionsContext";
 import { Eyebrow, Panel, RangeField, SectionTitle, formatCurrency } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
@@ -44,8 +44,9 @@ function MetricStat({
   );
 }
 
-function MetricsPanels({ metrics, downPaymentPct, onDownPaymentChange }: {
+function MetricsPanels({ metrics, isDemo, downPaymentPct, onDownPaymentChange }: {
   metrics: InvestmentMetricsData;
+  isDemo: boolean;
   downPaymentPct: number;
   onDownPaymentChange: (v: number) => void;
 }) {
@@ -56,9 +57,9 @@ function MetricsPanels({ metrics, downPaymentPct, onDownPaymentChange }: {
       <Panel tone="gold">
         <Eyebrow className="mb-3">Computed from</Eyebrow>
         <div className="grid sm:grid-cols-3 gap-4 mb-4">
-          <MetricStat label="Current value" value={formatCurrency(metrics.current_value_used)} definition="Real current AVM value." />
-          <MetricStat label="Monthly rent" value={formatCurrency(metrics.monthly_rent_used)} definition="Real RentCast long-term rent estimate." />
-          <MetricStat label="Mortgage rate" value={formatPercent(metrics.mortgage_rate_used_pct)} definition="Today's real 30-year-fixed rate." />
+          <MetricStat label="Current value" value={formatCurrency(metrics.current_value_used)} definition={isDemo ? "Demo valuation, from the sample comparables." : "Current automated valuation."} />
+          <MetricStat label="Monthly rent" value={formatCurrency(metrics.monthly_rent_used)} definition={isDemo ? "Demo rent estimate." : "RentCast long-term rent estimate."} />
+          <MetricStat label="Mortgage rate" value={formatPercent(metrics.mortgage_rate_used_pct)} definition={isDemo ? "The rate in your own assumptions." : "Today's 30-year fixed rate."} />
         </div>
         <RangeField
           label="Down payment"
@@ -70,8 +71,10 @@ function MetricsPanels({ metrics, downPaymentPct, onDownPaymentChange }: {
           onChange={onDownPaymentChange}
         />
         <p className="text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          This is the only input you can change here — every other figure above is real, synced data, not a
-          hypothetical. Rent estimate confidence:{" "}
+          {isDemo
+            ? "This is the only input you can change here. The value and rent above are demo figures."
+            : "This is the only input you can change here — every other figure above is synced data, not a hypothetical."}{" "}
+          Rent estimate confidence:{" "}
           {metrics.rent_estimate_confidence !== null ? `${Math.round(metrics.rent_estimate_confidence * 100)}%` : "—"}.
         </p>
       </Panel>
@@ -113,7 +116,7 @@ function MetricsPanels({ metrics, downPaymentPct, onDownPaymentChange }: {
           <MetricStat
             label="Annual debt service"
             value={formatCurrency(metrics.annual_debt_service)}
-            definition={`Mortgage payments at the ${downPaymentPct}% down payment above, a 30-year term and today's real rate.`}
+            definition={`Mortgage payments at the ${downPaymentPct}% down payment above, and the mortgage rate above.`}
           />
           <MetricStat
             label="Annual cash flow"
@@ -163,7 +166,7 @@ function MetricsPanels({ metrics, downPaymentPct, onDownPaymentChange }: {
         <p className="text-[11px] mt-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           Every figure on this tab assumes the property's value stays exactly where it is today — no appreciation,
           no depreciation. That is deliberate: it keeps this tab a read on cash flow and loan paydown alone,
-          computed from real data. For a projection that includes appreciation and lets you edit every assumption,
+          without a forecast. For a projection that includes appreciation and lets you edit every assumption,
           see the Scenario Simulator tab.
         </p>
       </Panel>
@@ -171,34 +174,10 @@ function MetricsPanels({ metrics, downPaymentPct, onDownPaymentChange }: {
   );
 }
 
-function ConnectFirstPanel({ onNavigate }: { onNavigate: PanelProps["onNavigate"] }) {
-  return (
-    <Panel>
-      <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-        Connect and sync a real property first — these metrics are computed from real data for your actual
-        property, not sample numbers.
-      </p>
-      <button
-        onClick={() => onNavigate("overview")}
-        className="mt-3 text-xs underline"
-        style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}
-      >
-        Go to the Overview tab to connect a property
-      </button>
-    </Panel>
-  );
-}
-
 export default function InvestmentMetrics({ onNavigate }: PanelProps) {
-  const { connectedProperty } = useAssumptions();
-  const isSynced = connectedProperty.property?.data_sync_status === "synced";
   const [downPaymentPct, setDownPaymentPct] = useState(20);
-
-  const { metrics, error, isLoading, refresh } = useInvestmentMetrics(
-    connectedProperty.propertyId ?? undefined,
-    isSynced,
-    downPaymentPct,
-  );
+  const sourced = useInvestmentMetricsSource(useDebouncedValue(downPaymentPct));
+  const { error } = sourced;
 
   const noRentEstimateYet = error instanceof ApiError && error.status === 409;
 
@@ -208,25 +187,23 @@ export default function InvestmentMetrics({ onNavigate }: PanelProps) {
         <SectionTitle className="mb-1">Investment metrics</SectionTitle>
         <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           The professional metrics investors actually use — yield, cap rate, cash-on-cash return, DSCR and IRR —
-          computed from real data for your connected property, clearly explained.
+          computed from the property&apos;s valuation and rent estimate, clearly explained.
         </p>
       </div>
 
-      {!connectedProperty.propertyId || !isSynced ? (
-        <ConnectFirstPanel onNavigate={onNavigate} />
-      ) : isLoading ? (
-        <LoadingState label="Loading this property's investment metrics" lines={5} />
-      ) : noRentEstimateYet ? (
+      {noRentEstimateYet ? (
         <Panel>
           <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
             No rent estimate is available for this property yet. The next sync cycle fetches one from RentCast
             automatically — this tab never substitutes a fabricated or assumed rent in its place.
           </p>
         </Panel>
-      ) : error || !metrics ? (
-        <ErrorState message="Could not load investment metrics right now." onRetry={() => { void refresh(); }} />
       ) : (
-        <MetricsPanels metrics={metrics} downPaymentPct={downPaymentPct} onDownPaymentChange={setDownPaymentPct} />
+        <SourcedContent sourced={sourced} subject="investment metrics" lines={5} onNavigate={onNavigate}>
+          {(metrics, isDemo) => (
+            <MetricsPanels metrics={metrics} isDemo={isDemo} downPaymentPct={downPaymentPct} onDownPaymentChange={setDownPaymentPct} />
+          )}
+        </SourcedContent>
       )}
     </div>
   );

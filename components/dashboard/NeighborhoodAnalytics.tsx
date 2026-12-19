@@ -6,18 +6,20 @@
  * Built only from GET /properties/{id}/valuation-report (free public data:
  * FEMA flood maps, Census ACS tract statistics, Realtor.com ZIP market data,
  * FHFA tract/metro price indexes). A section whose source returned nothing
- * says so -- there are no sample figures in this view. Walkability, transit,
+ * says so. With no property connected it shows labelled demo data. Walkability, transit,
  * school ratings and zoning are not shown: no free source for them is
  * connected.
  */
 
-import { ErrorState, LoadingState } from "./states";
+import SourcedContent from "./SourcedContent";
+import { SourceLine } from "./states";
+import { useValuationReportSource } from "./usePropertyData";
+import { endSentence } from "../../lib/sentence";
 import { COLORS, FONT_FAMILY } from "./theme";
 import type { MarketConditions, NeighborhoodStats, TrendSeries, ValuationReport } from "../../lib/api/client";
-import { useValuationReport } from "../../lib/api/hooks";
 import { MARKET_CONDITION_RULES, describeFloodZone, describeMarketConditions, describeMarketSignal, type FloodTone } from "../../lib/publicMarketData";
 import { useAssumptions } from "./AssumptionsContext";
-import { Disclosure, Eyebrow, SourceNote, TextAction, formatCurrency } from "./ui";
+import { Disclosure, Eyebrow, SourceNote, formatCurrency } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
 const FLOOD_TONE: Record<FloodTone, string> = {
@@ -64,8 +66,14 @@ function Muted({ children }: { children: React.ReactNode }) {
   return <p className="text-sm leading-relaxed max-w-2xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{children}</p>;
 }
 
-function FloodRisk({ flood }: { flood: ValuationReport["flood"] }) {
-  const reading = describeFloodZone(flood);
+const DEMO_FLOOD_READING = {
+  title: "Example reading: outside the high-risk flood area",
+  meaning:
+    "For a real address this comes from FEMA's flood map. A home inside the Special Flood Hazard Area usually needs flood insurance, which adds a running cost.",
+};
+
+function FloodRisk({ flood, isDemo }: { flood: ValuationReport["flood"]; isDemo: boolean }) {
+  const reading = isDemo ? { ...describeFloodZone(flood), ...DEMO_FLOOD_READING } : describeFloodZone(flood);
   return (
     <div className="pl-4" style={{ borderLeft: `2px solid ${FLOOD_TONE[reading.tone]}` }}>
       <p className="text-base mb-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink, fontWeight: 500 }}>{reading.title}</p>
@@ -75,12 +83,12 @@ function FloodRisk({ flood }: { flood: ValuationReport["flood"] }) {
           Base flood elevation: {flood.base_flood_elevation_ft} ft
         </p>
       )}
-      <div className="mt-2"><SourceNote>Source: FEMA National Flood Hazard Layer.</SourceNote></div>
+      <div className="mt-2"><SourceLine source="FEMA National Flood Hazard Layer" isDemo={isDemo} /></div>
     </div>
   );
 }
 
-function Demographics({ stats, homeValue }: { stats: NeighborhoodStats | null; homeValue: number }) {
+function Demographics({ stats, homeValue, isDemo }: { stats: NeighborhoodStats | null; homeValue: number; isDemo: boolean }) {
   if (!stats) {
     return <Muted>Census tract statistics are not available for this address yet.</Muted>;
   }
@@ -106,11 +114,12 @@ function Demographics({ stats, homeValue }: { stats: NeighborhoodStats | null; h
         </p>
       )}
       <Disclosure summary="About these figures">
-        Census American Community Survey 5-year estimates ({stats.acs_year}) for this home&apos;s census tract — owners&apos; own
+        {isDemo ? "The figures above are demo data. For a connected property they are " : ""}
+        Census American Community Survey 5-year estimates{isDemo ? "" : ` (${stats.acs_year})`} for this home&apos;s census tract — owners&apos; own
         estimates averaged over five years, so they lag the market. The effective tax rate is the tract&apos;s median tax bill ÷ its
         median home value; your actual bill depends on the assessed value and local exemptions.
       </Disclosure>
-      <div className="mt-2"><SourceNote>{stats.attribution}.</SourceNote></div>
+      <div className="mt-2"><SourceNote>{endSentence(stats.attribution)}</SourceNote></div>
     </>
   );
 }
@@ -163,7 +172,7 @@ function Momentum({ market }: { market: MarketConditions | null }) {
       )}
       <div className="mt-3">
         <SourceNote>
-          ZIP {market.zip_code}, {monthLabel(market.as_of_month)}. These are listing (asking) figures, not completed sales. {market.attribution}.
+          ZIP {market.zip_code}, {monthLabel(market.as_of_month)}. These are listing (asking) figures, not completed sales. {endSentence(market.attribution)}
         </SourceNote>
       </div>
     </>
@@ -188,10 +197,8 @@ function TrendLine({ label, series }: { label: string; series: TrendSeries | nul
 }
 
 export default function NeighborhoodAnalytics({ onNavigate }: PanelProps) {
-  const { assumptions, connectedProperty } = useAssumptions();
-  const isSynced = connectedProperty.property?.data_sync_status === "synced";
-  const propertyId = connectedProperty.propertyId ?? undefined;
-  const { valuationReport: report, error, isLoading, refresh } = useValuationReport(propertyId, isSynced);
+  const { assumptions } = useAssumptions();
+  const sourced = useValuationReportSource();
 
   const header = (
     <header className="mb-10 max-w-3xl">
@@ -203,38 +210,28 @@ export default function NeighborhoodAnalytics({ onNavigate }: PanelProps) {
     </header>
   );
 
-  if (!propertyId || !isSynced) {
-    return (
-      <div>
-        {header}
-        <Muted>
-          Neighbourhood research uses public records for a real address, so nothing is shown for the sample property rather than
-          made-up figures.
-        </Muted>
-        <TextAction onClick={() => onNavigate("overview")} className="mt-3">Connect a property on the Overview</TextAction>
-      </div>
-    );
-  }
-  if (isLoading) return <div>{header}<LoadingState label="Loading neighbourhood data" lines={5} /></div>;
-  if (error || !report) return <div>{header}<ErrorState message="Could not load neighbourhood data right now." onRetry={() => { void refresh(); }} /></div>;
-
-  return <NeighborhoodReport report={report} homeValue={assumptions.homeValue} header={header} />;
+  return (
+    <div>
+      {header}
+      <SourcedContent sourced={sourced} subject="neighbourhood data" lines={5} onNavigate={onNavigate}>
+        {(report, isDemo) => <NeighborhoodReport report={report} homeValue={assumptions.homeValue} isDemo={isDemo} />}
+      </SourcedContent>
+    </div>
+  );
 }
 
 /** Presentational: renders one valuation report. Exported so it can be shown with a captured response. */
-export function NeighborhoodReport({ report, homeValue, header }: { report: ValuationReport; homeValue: number; header?: React.ReactNode }) {
-
+export function NeighborhoodReport({ report, homeValue, isDemo = false }: { report: ValuationReport; homeValue: number; isDemo?: boolean }) {
   return (
     <div className="flex flex-col gap-12">
-      {header}
       <section aria-label="Flood risk">
         <Eyebrow className="mb-4">Flood risk</Eyebrow>
-        <FloodRisk flood={report.flood} />
+        <FloodRisk flood={report.flood} isDemo={isDemo} />
       </section>
 
       <section aria-label="Neighbourhood">
         <Eyebrow className="mb-4">The neighbourhood · census tract</Eyebrow>
-        <Demographics stats={report.neighborhood} homeValue={homeValue} />
+        <Demographics stats={report.neighborhood} homeValue={homeValue} isDemo={isDemo} />
       </section>
 
       <section aria-label="Market momentum">

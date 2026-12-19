@@ -17,10 +17,10 @@
  */
 
 import { useState } from "react";
-import { ErrorState, LoadingState } from "./states";
+import SourcedContent from "./SourcedContent";
+import { useDecisionJournalSource, usePortfolioSource } from "./usePropertyData";
 import { COLORS, FONT_FAMILY } from "./theme";
-import type { PortfolioProperty } from "../../lib/api/client";
-import { useDecisionJournal, usePortfolio } from "../../lib/api/hooks";
+import type { PortfolioProperty, PortfolioSummary } from "../../lib/api/client";
 import { Panel, SectionTitle, StatRow, formatCurrency, formatSignedCurrency } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
@@ -41,7 +41,7 @@ function SummaryStat({
       </span>
       {value !== null && count < total && (
         <span className="text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          From {count} of {total} propert{count === 1 ? "y" : "ies"} -- the rest are missing this data.
+          From {count} of {total} propert{total === 1 ? "y" : "ies"}; the rest are missing this data.
         </span>
       )}
     </div>
@@ -50,13 +50,13 @@ function SummaryStat({
 
 function PortfolioPropertyRow({
   property, onGroupChange,
-}: { property: PortfolioProperty; onGroupChange: (propertyId: string, group: string | null) => void }) {
+}: { property: PortfolioProperty; onGroupChange?: (propertyId: string, group: string | null) => void }) {
   const [groupDraft, setGroupDraft] = useState(property.portfolio_group ?? "");
-  const { entries: journalEntries, isLoading: journalLoading } = useDecisionJournal(property.property_id);
+  const { data: journalEntries, isLoading: journalLoading } = useDecisionJournalSource(property.property_id);
 
   const commitGroup = () => {
     const trimmed = groupDraft.trim();
-    if (trimmed === (property.portfolio_group ?? "")) return;
+    if (!onGroupChange || trimmed === (property.portfolio_group ?? "")) return;
     onGroupChange(property.property_id, trimmed.length > 0 ? trimmed : null);
   };
 
@@ -77,15 +77,18 @@ function PortfolioPropertyRow({
         )}
       </td>
       <td className="px-3 py-2">
-        <input
+        {!onGroupChange ? (
+          <span className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{property.portfolio_group ?? "Ungrouped"}</span>
+        ) : <input
           type="text"
+          aria-label={`Group for ${property.address_line1}`}
           value={groupDraft}
           onChange={(e) => setGroupDraft(e.target.value)}
           onBlur={commitGroup}
           placeholder="Ungrouped"
           className="w-full px-2 py-1 text-sm rounded-sm border"
           style={{ borderColor: COLORS.hairline, fontFamily: FONT_FAMILY.body, color: COLORS.ink }}
-        />
+        />}
       </td>
       <td className="px-3 py-2 text-sm text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
         {property.current_value !== null ? formatCurrency(property.current_value) : "—"}
@@ -115,8 +118,7 @@ function ConnectFirstPanel({ onNavigate }: { onNavigate: PanelProps["onNavigate"
   return (
     <Panel>
       <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-        Connect and sync at least one real property first -- your portfolio is built entirely from your actual
-        connected properties, not sample numbers.
+        You haven&apos;t saved any properties yet. Connect an address and it will appear here.
       </p>
       <button
         onClick={() => onNavigate("overview")}
@@ -130,26 +132,39 @@ function ConnectFirstPanel({ onNavigate }: { onNavigate: PanelProps["onNavigate"
 }
 
 export default function PortfolioManager({ onNavigate }: PanelProps) {
-  const { portfolio, error, isLoading, refresh, setPortfolioGroup } = usePortfolio();
+  const sourced = usePortfolioSource();
 
   return (
     <div className="flex flex-col gap-6">
       <div>
         <SectionTitle className="mb-1">Portfolio</SectionTitle>
         <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Every connected property at a glance -- total value, equity, rental income and cash flow, all derived
-          from your real saved properties.
+          Every saved property at a glance: total value, equity, rental income and cash flow.
         </p>
       </div>
 
-      {isLoading ? (
-        <LoadingState label="Loading your portfolio" lines={5} />
-      ) : error || !portfolio ? (
-        <ErrorState message="Could not load your portfolio right now." onRetry={() => { void refresh(); }} />
-      ) : portfolio.properties.length === 0 ? (
-        <ConnectFirstPanel onNavigate={onNavigate} />
-      ) : (
-        <>
+      <SourcedContent sourced={sourced} subject="your portfolio" lines={5} onNavigate={onNavigate}>
+        {(portfolio) =>
+          portfolio.properties.length === 0 ? (
+            <ConnectFirstPanel onNavigate={onNavigate} />
+          ) : (
+            <PortfolioSummaryView portfolio={portfolio} onGroupChange={sourced.canWrite ? sourced.setPortfolioGroup : undefined} />
+          )
+        }
+      </SourcedContent>
+    </div>
+  );
+}
+
+interface PortfolioSummaryViewProps {
+  portfolio: PortfolioSummary;
+  /** Left out for demo data, where nothing can be saved. */
+  onGroupChange?: (propertyId: string, group: string | null) => void;
+}
+
+function PortfolioSummaryView({ portfolio, onGroupChange }: PortfolioSummaryViewProps) {
+  return (
+        <div className="flex flex-col gap-6">
           <Panel tone="gold">
             <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-5">
               <SummaryStat
@@ -204,20 +219,19 @@ export default function PortfolioManager({ onNavigate }: PanelProps) {
                 </thead>
                 <tbody>
                   {portfolio.properties.map((property) => (
-                    <PortfolioPropertyRow key={property.property_id} property={property} onGroupChange={setPortfolioGroup} />
+                    <PortfolioPropertyRow key={property.property_id} property={property} onGroupChange={onGroupChange} />
                   ))}
                 </tbody>
               </table>
             </div>
-            <p className="text-[11px] mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-              Click a property&apos;s group field to label it (e.g. &quot;Rentals&quot;) -- saved as soon as you click
-              away.
-            </p>
+            {onGroupChange && (
+              <p className="text-[11px] mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+                Click a property&apos;s group field to label it (e.g. &quot;Rentals&quot;). It is saved as soon as you click away.
+              </p>
+            )}
           </div>
 
           <StatRow label="Properties in portfolio" value={portfolio.properties.length} strong />
-        </>
-      )}
-    </div>
+        </div>
   );
 }

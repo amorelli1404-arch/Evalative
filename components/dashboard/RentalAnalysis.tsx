@@ -6,19 +6,24 @@
  * Rental Analysis section. Sourced market information (RentCast's rent
  * estimate for this address, its rental comparables and the recorded rent
  * history) is kept visibly separate from modelled figures (the user's own
- * rent assumption and the short-let comparison). Without a synced property
- * the sourced half says so instead of showing sample rents.
+ * rent assumption and the short-let comparison). With no property connected
+ * the sourced half shows labelled demo data, which can never be copied into
+ * the user's model.
  */
 
-import type { RentalComparable } from "../../lib/api/client";
-import { useInvestmentMetrics, useMarketIntelligence } from "../../lib/api/hooks";
+import type { MarketIntelligence, RentalComparable } from "../../lib/api/client";
+import { explainComparable } from "../../lib/comparableRelevance";
+import { DEMO_SUBJECT } from "../../lib/demo/demoSubject";
 import { summarizeRentalComps } from "../../lib/rentalAnalytics";
 import { useAssumptions } from "./AssumptionsContext";
 import { RentalTrendPanel } from "./MarketIntelligence";
 import RentalStrategyComparison from "./RentalStrategyComparison";
-import { ErrorState, LoadingState } from "./states";
+import SourcedContent from "./SourcedContent";
+import { DataTag, SourceLine } from "./states";
+import { useDebouncedValue } from "./useDebouncedValue";
+import { useInvestmentMetricsSource, useMarketIntelligenceSource, useRelevanceContext } from "./usePropertyData";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { Eyebrow, Figure, PrimaryButton, SourceNote, TextAction, formatCurrency } from "./ui";
+import { Eyebrow, Figure, PrimaryButton, TextAction, formatCurrency } from "./ui";
 import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
 import YieldLadder from "./YieldLadder";
 import type { PanelProps } from "./PremiumDashboard";
@@ -39,7 +44,8 @@ function SourcedFigure({ label, value, note }: { label: string; value: string; n
   );
 }
 
-function RentalCompsTable({ comps, subjectBeds }: { comps: RentalComparable[]; subjectBeds: number | null }) {
+function RentalCompsTable({ comps, subjectBeds, isDemo }: { comps: RentalComparable[]; subjectBeds: number | null; isDemo: boolean }) {
+  const relevance = useRelevanceContext();
   if (comps.length === 0) {
     return <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>RentCast returned no rental comparables for this address.</p>;
   }
@@ -61,7 +67,12 @@ function RentalCompsTable({ comps, subjectBeds }: { comps: RentalComparable[]; s
             const similarity = c.correlation === null ? "—" : `${Math.round(c.correlation <= 1 ? c.correlation * 100 : c.correlation)}%`;
             return (
               <tr key={`${c.formatted_address}-${i}`} className="ws-row" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-                <td className="py-3 pr-4" style={{ color: COLORS.ink }}>{c.formatted_address}</td>
+                <td className="py-3 pr-4" style={{ color: COLORS.ink, minWidth: 220 }}>
+                  {c.formatted_address}
+                  <span className="block text-[11px] leading-snug mt-0.5" style={{ color: COLORS.inkMuted }}>
+                    {explainComparable(c, relevance.subject, relevance.today, relevance.options).summary}
+                  </span>
+                </td>
                 <td className="py-3 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{c.listing_rent !== null ? formatCurrency(c.listing_rent) : "—"}</td>
                 <td className="py-3 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{perSqft !== null ? `$${perSqft.toFixed(2)}` : "—"}</td>
                 <td className="py-3 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: bedsMatch ? COLORS.moss : COLORS.inkMuted }}>
@@ -76,34 +87,20 @@ function RentalCompsTable({ comps, subjectBeds }: { comps: RentalComparable[]; s
         </tbody>
       </table>
       <div className="mt-3">
-        <SourceNote>
-          Asking rents on RentCast rental listings near this address — advertised rents, not signed leases. Bedroom counts in green
-          match this property. Similarity is RentCast&apos;s own score.
-        </SourceNote>
+        <SourceLine
+          source="RentCast rental listings"
+          limitation="These are advertised rents, not signed leases. Bedroom counts in green match this property"
+          isDemo={isDemo}
+        />
       </div>
     </div>
   );
 }
 
-function SourcedRentEvidence() {
+function RentEvidence({ marketIntelligence, isDemo }: { marketIntelligence: MarketIntelligence; isDemo: boolean }) {
   const { assumptions, setAssumption, connectedProperty } = useAssumptions();
-  const { property, propertyId } = connectedProperty;
-  const isSynced = property?.data_sync_status === "synced";
-  const { metrics, error: metricsError } = useInvestmentMetrics(propertyId ?? undefined, isSynced, assumptions.downPaymentPercent);
-  const { marketIntelligence, isLoading, error, refresh } = useMarketIntelligence(propertyId ?? undefined, isSynced);
-
-  if (!isSynced) {
-    return (
-      <p className="text-sm max-w-2xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        Market rent evidence — RentCast&apos;s rent estimate, nearby rental listings and rent history — appears once a real property is
-        connected and synced. Until then the figures below run on your rent assumption of {formatCurrency(assumptions.monthlyRent)}/mo only.
-      </p>
-    );
-  }
-  if (isLoading) return <LoadingState label="Loading rental evidence" />;
-  if (error || !marketIntelligence) {
-    return <ErrorState message="Could not load rental evidence right now." onRetry={() => { void refresh(); }} />;
-  }
+  const rentMetrics = useInvestmentMetricsSource(useDebouncedValue(assumptions.downPaymentPercent));
+  const metrics = rentMetrics.data;
 
   const summary = summarizeRentalComps(marketIntelligence.rental_comparables, assumptions.livingAreaSqft);
   const rentEstimate = metrics?.monthly_rent_used ?? null;
@@ -113,12 +110,12 @@ function SourcedRentEvidence() {
     <div className="flex flex-col gap-12">
       <div className="grid sm:grid-cols-2 lg:grid-cols-4">
         <SourcedFigure
-          label="RentCast rent estimate"
+          label={isDemo ? "Rent estimate" : "RentCast rent estimate"}
           value={rentEstimate !== null ? `${formatCurrency(rentEstimate)}/mo` : "Not yet"}
           note={
             rentEstimate !== null
               ? `As of ${formatDate(metrics?.rent_estimate_as_of ?? null)}${confidence !== null ? ` · ${Math.round(confidence * 100)}% confidence` : ""}.`
-              : metricsError ? "No rent estimate has synced for this address yet." : "Loading…"
+              : rentMetrics.error ? "No rent estimate has synced for this address yet." : "Loading…"
           }
         />
         <SourcedFigure
@@ -138,7 +135,7 @@ function SourcedRentEvidence() {
         />
       </div>
 
-      {rentEstimate !== null && Math.round(rentEstimate) !== Math.round(assumptions.monthlyRent) && (
+      {!isDemo && rentEstimate !== null && Math.round(rentEstimate) !== Math.round(assumptions.monthlyRent) && (
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4 px-5" style={{ backgroundColor: COLORS.raised, borderLeft: `2px solid ${COLORS.gold}` }}>
           <p className="text-sm flex-1 min-w-[16rem]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
             Your model assumes {formatCurrency(assumptions.monthlyRent)}/mo — {assumptions.monthlyRent > rentEstimate ? "above" : "below"} RentCast&apos;s estimate by{" "}
@@ -150,11 +147,11 @@ function SourcedRentEvidence() {
 
       <section>
         <Eyebrow className="mb-4">Rental comparables · {marketIntelligence.rental_comparables.length}</Eyebrow>
-        <RentalCompsTable comps={marketIntelligence.rental_comparables} subjectBeds={property?.bedrooms ?? null} />
+        <RentalCompsTable comps={marketIntelligence.rental_comparables} subjectBeds={isDemo ? DEMO_SUBJECT.bedrooms : connectedProperty.property?.bedrooms ?? null} isDemo={isDemo} />
       </section>
 
       <section className="grid lg:grid-cols-2 gap-10">
-        <RentalTrendPanel trend={marketIntelligence.rental_trend} />
+        <RentalTrendPanel trend={marketIntelligence.rental_trend} isDemo={isDemo} />
         <div>
           <Eyebrow>Seasonal patterns & occupancy</Eyebrow>
           <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
@@ -171,6 +168,7 @@ export default function RentalAnalysis({ onNavigate }: PanelProps) {
   const metrics = useWorkspaceMetrics();
   const { assumptions } = useAssumptions();
   const { yields } = metrics;
+  const rentalEvidence = useMarketIntelligenceSource();
 
   return (
     <div className="flex flex-col gap-16">
@@ -212,9 +210,11 @@ export default function RentalAnalysis({ onNavigate }: PanelProps) {
       <section aria-label="Market rent evidence">
         <div className="flex items-baseline gap-3 mb-2">
           <Eyebrow className="mb-0">Market evidence</Eyebrow>
-          <span className="text-[10px] uppercase" style={{ color: COLORS.moss, fontFamily: FONT_FAMILY.body, letterSpacing: "0.12em" }}>Sourced · RentCast</span>
+          {rentalEvidence.source !== "none" && <DataTag kind={rentalEvidence.isDemo ? "Demo data" : "Sourced"} />}
         </div>
-        <SourcedRentEvidence />
+        <SourcedContent sourced={rentalEvidence} subject="rental evidence" onNavigate={onNavigate}>
+          {(evidence, isDemo) => <RentEvidence marketIntelligence={evidence} isDemo={isDemo} />}
+        </SourcedContent>
       </section>
 
       <section aria-label="Rental strategy comparison" style={{ borderTop: `1px solid ${COLORS.hairline}` }} className="pt-10">
