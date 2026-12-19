@@ -18,6 +18,10 @@ import {
   NO_FIGURE,
   SAMPLE_SCENARIO_SLOT,
   SCENARIO_ERROR_COPY,
+  SCENARIOS_STORAGE_KEY,
+  formatAssumption,
+  readScenarios,
+  writeScenarios,
   SCENARIO_METRICS,
   addScenario,
   buildScenarioComparison,
@@ -393,5 +397,42 @@ describe("a purchase with no cash invested", () => {
     expect(noCash.expectedAnnualReturnPercent).toBeNull();
     expect(noCash.totalReturnPercent).toBeNull();
     expect(byKey(diffScenarios(computeScenarioOutcome(BASE), noCash), "expectedAnnualReturnPercent").isBetter).toBeNull();
+  });
+});
+
+describe("formatAssumption", () => {
+  test("uses each input's own unit", () => {
+    expect(formatAssumption("interestRatePercent", 6.5)).toBe("6.50%");
+    expect(formatAssumption("annualAppreciationPercent", -2)).toBe("−2.00%");
+    expect(formatAssumption("monthlyRent", 2400)).toBe("$2,400");
+    expect(formatAssumption("loanTermYears", 30)).toBe("30");
+    expect(formatAssumption("homeValue", NaN)).toBe(NO_FIGURE);
+  });
+});
+
+describe("saved scenarios in the browser", () => {
+  const memory = (initial: string | null = null) => {
+    const data: { value: string | null } = { value: initial };
+    return { getItem: () => data.value, setItem: (_key: string, value: string) => { data.value = value; } };
+  };
+  const list = addScenario([], "Bigger deposit", { ...DEFAULT_ASSUMPTIONS, downPaymentPercent: 30 });
+
+  test("each property keeps its own list, and writing one leaves the others", () => {
+    const store = memory();
+    writeScenarios(store, null, list);
+    writeScenarios(store, "prop-a", []);
+
+    expect(SCENARIOS_STORAGE_KEY).toMatch(/v1$/);
+    expect(readScenarios(store, null)).toEqual(list);
+    expect(readScenarios(store, "prop-a")).toEqual([]);
+  });
+
+  test("corrupt or blocked storage reads as nothing saved, and a refused write is reported", () => {
+    const blocked = { getItem: () => { throw new Error("blocked"); }, setItem: () => { throw new Error("blocked"); } };
+
+    expect(readScenarios(memory("{oops"), null)).toEqual([]);
+    expect(readScenarios(memory("[1]"), null)).toEqual([]);
+    expect(readScenarios(blocked, null)).toEqual([]);
+    expect(writeScenarios(blocked, null, list)).toBe(false);
   });
 });

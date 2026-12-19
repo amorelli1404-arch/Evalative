@@ -20,6 +20,8 @@ import InvestmentModel from "./InvestmentModel";
 import InvestmentScenarioSimulator from "./InvestmentScenarioSimulator";
 import RenovationROI from "./RenovationROI";
 import ScenarioBuilder from "./ScenarioBuilder";
+import ScenarioComparison from "./ScenarioComparison";
+import { useSavedScenarios } from "./useSavedScenarios";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { Eyebrow } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
@@ -86,13 +88,17 @@ export function RenovationView(props: PanelProps) {
   );
 }
 
-/** Scenarios: base / optimistic / pessimistic returns, then a stress test of rate, rent and occupancy. */
+/** Scenarios: three return cases, a stress test of rate, rent and occupancy, then saved plans side by side. */
 export function ReturnScenariosView() {
+  const saved = useSavedScenarios();
   return (
     <>
       <InvestmentScenarioSimulator />
       <Part id={WORKSPACE_ANCHORS.whatIf} label="What if · stress-test rate, rent and occupancy">
-        <ScenarioBuilder />
+        <ScenarioBuilder onSave={saved.save} />
+      </Part>
+      <Part id="view-scenario-comparison" label="Scenario comparison">
+        <ScenarioComparison saved={saved} />
       </Part>
     </>
   );

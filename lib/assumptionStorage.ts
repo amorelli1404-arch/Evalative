@@ -124,3 +124,73 @@ export function writeAssumptions(store: AssumptionStore, propertyId: string | nu
     return false;
   }
 }
+
+// ---------------------------------------------------------------------------
+// Live figures: what a synced property last put into its assumptions
+// ---------------------------------------------------------------------------
+
+/** The assumptions a synced property supplies. */
+export const LIVE_FIGURE_KEYS = ["homeValue", "livingAreaSqft", "interestRatePercent"] as const;
+export type LiveFigures = Partial<Pick<PropertyAssumptions, (typeof LIVE_FIGURE_KEYS)[number]>>;
+
+const LIVE_FIGURES_STORAGE_KEY = "evalative.dashboard.liveFigures.v1";
+
+function toLiveFigures(raw: unknown): LiveFigures | null {
+  if (!isPlainObject(raw)) return null;
+  return LIVE_FIGURE_KEYS.reduce<LiveFigures>((picked, key) => {
+    const value = raw[key];
+    return typeof value === "number" && Number.isFinite(value) ? { ...picked, [key]: value } : picked;
+  }, {});
+}
+
+/** The live figures last applied to this property, or null when none have been. */
+export function readLiveFigures(store: AssumptionStore, propertyId: string): LiveFigures | null {
+  try {
+    return toLiveFigures(parseJson(store.getItem(`${LIVE_FIGURES_STORAGE_KEY}${PROPERTY_KEY_SEPARATOR}${encodeURIComponent(propertyId)}`) ?? ""));
+  } catch {
+    return null;
+  }
+}
+
+export function writeLiveFigures(store: AssumptionStore, propertyId: string, figures: LiveFigures): boolean {
+  try {
+    store.setItem(`${LIVE_FIGURES_STORAGE_KEY}${PROPERTY_KEY_SEPARATOR}${encodeURIComponent(propertyId)}`, JSON.stringify(figures));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/**
+ * The assumptions with fresh live figures put in. A figure the user has
+ * changed since it was last applied is theirs and stays; one they left alone
+ * follows the new data. With nothing applied before, every live figure goes in.
+ */
+export function applyLiveFigures(current: PropertyAssumptions, live: LiveFigures, lastApplied: LiveFigures | null): PropertyAssumptions {
+  return LIVE_FIGURE_KEYS.reduce<PropertyAssumptions>((next, key) => {
+    const value = live[key];
+    const applied = lastApplied?.[key];
+    const isUserEdit = applied !== undefined && current[key] !== applied;
+    return value === undefined || isUserEdit ? next : { ...next, [key]: value };
+  }, current);
+}
+
+/**
+ * Splits the single shared set an earlier version kept into one for the
+ * connected property and one for the sample. `sampleFigures` is what that
+ * version remembered of the sample before live data overwrote it; without it
+ * the sample goes back to the defaults. Null when there is nothing to split.
+ */
+export function splitSharedAssumptions(
+  store: AssumptionStore,
+  propertyId: string,
+  sampleFiguresRaw: string | null,
+  options: AssumptionParseOptions = {},
+): { property: PropertyAssumptions; sample: PropertyAssumptions } | null {
+  if (readAssumptions(store, propertyId, options) !== null) return null;
+  const shared = readAssumptions(store, null, options);
+  if (shared === null) return null;
+  const { homeValue, livingAreaSqft, interestRatePercent } = DEFAULT_ASSUMPTIONS;
+  const sampleFigures = toLiveFigures(parseJson(sampleFiguresRaw ?? "")) ?? { homeValue, livingAreaSqft, interestRatePercent };
+  return { property: shared, sample: { ...shared, ...sampleFigures } };
+}

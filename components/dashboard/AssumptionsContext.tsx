@@ -11,15 +11,16 @@
  * Optionally, a user can connect a real property (an address synced
  * against the real evalative-backend service). When that sync completes,
  * the real home value, living area, comparable sales and today's mortgage
- * rate seed these same assumptions once -- the user can still edit any of
- * them afterward, exactly like the sample-data flow. Everything else
+ * rate fill in these same assumptions -- the user can still edit any of
+ * them, and an edited figure is kept when the property syncs again. Each
+ * property, the sample included, keeps its own numbers in this browser. Everything else
  * (price trend, neighborhood scores, rate history) has no real data
  * source yet and stays sample data regardless of connection state; see
  * PremiumDashboard's disclosure banner for exactly what's real.
  */
 
 import { useAuth } from "@clerk/nextjs";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   type CreatePropertyInput,
   type ComparableSale,
@@ -41,6 +42,8 @@ import {
   type PropertyAssumptions,
 } from "../../lib/premiumTypes";
 import { SAMPLE_COMPS } from "../../lib/sampleData";
+import { applyLiveFigures, readLiveFigures, writeLiveFigures, type LiveFigures } from "../../lib/assumptionStorage";
+import { browserStore, usePersistedAssumptions } from "./usePersistedAssumptions";
 import { NumberField } from "./ui";
 
 type AssumptionKey = keyof PropertyAssumptions;
@@ -75,67 +78,10 @@ export const ASSUMPTION_GROUPS: { title: string; keys: AssumptionKey[] }[] = [
   { title: "Your plans", keys: ["annualAppreciationPercent", "holdingYears", "sellingCostPercent"] },
 ];
 
-const STORAGE_KEY = "evalative.dashboard.assumptions.v1";
-const PROPERTY_ID_STORAGE_KEY = "evalative.dashboard.propertyId.v1";
-const SAMPLE_SNAPSHOT_STORAGE_KEY = "evalative.dashboard.sampleAssumptions.v1";
-
-/** How long the numbers must rest before they are written to this browser. The screen never waits for this. */
-const PERSIST_DELAY_MS = 300;
-
-/** The assumptions a synced property overwrites with its own real figures. */
-const SEEDED_KEYS = ["homeValue", "livingAreaSqft", "interestRatePercent"] as const;
-type SeededValues = Partial<Pick<PropertyAssumptions, (typeof SEEDED_KEYS)[number]>>;
-
-function readStorage(key: string): string | null {
-  try {
-    return window.localStorage.getItem(key);
-  } catch {
-    // Storage blocked (private window etc.) -- the dashboard still works, it just won't remember.
-    return null;
-  }
-}
-
-function writeStorage(key: string, value: string | null): void {
-  try {
-    if (value === null) window.localStorage.removeItem(key);
-    else window.localStorage.setItem(key, value);
-  } catch {
-    // Storage blocked -- the change still applies for this session.
-  }
-}
-
-function loadSaved(): PropertyAssumptions | null {
-  try {
-    const raw = readStorage(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<Record<AssumptionKey, unknown>>;
-    const merged = { ...DEFAULT_ASSUMPTIONS };
-    for (const key of Object.keys(DEFAULT_ASSUMPTIONS) as AssumptionKey[]) {
-      const value = parsed[key];
-      if (typeof value === "number" && Number.isFinite(value)) merged[key] = Math.max(ASSUMPTION_FIELDS[key].min, value);
-    }
-    return merged;
-  } catch {
-    return null;
-  }
-}
-
-function loadSampleSnapshot(): SeededValues | null {
-  try {
-    const raw = readStorage(SAMPLE_SNAPSHOT_STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<Record<AssumptionKey, unknown>>;
-    return SEEDED_KEYS.reduce<SeededValues>((snapshot, key) => {
-      const value = parsed[key];
-      return typeof value === "number" && Number.isFinite(value) ? { ...snapshot, [key]: Math.max(ASSUMPTION_FIELDS[key].min, value) } : snapshot;
-    }, {});
-  } catch {
-    return null;
-  }
-}
+const READ_OPTIONS = { minimums: ASSUMPTION_FIELDS };
 
 /** The real figures a synced property puts into the shared assumptions. Absent ones are left alone. */
-export function seededValuesFrom(property: Property, marketData: PropertyMarketData): SeededValues {
+function liveFiguresFrom(property: Property, marketData: PropertyMarketData): LiveFigures {
   return {
     ...(marketData.current_avm_value !== null ? { homeValue: marketData.current_avm_value } : {}),
     ...(property.living_area_sqft !== null ? { livingAreaSqft: property.living_area_sqft } : {}),
@@ -143,22 +89,6 @@ export function seededValuesFrom(property: Property, marketData: PropertyMarketD
       ? { interestRatePercent: marketData.mortgage_rate.current_rate_percent }
       : {}),
   };
-}
-
-/**
- * What to remember of the sample property before real figures overwrite it:
- * the current value of each key about to be seeded. Values already
- * remembered win, so switching between real properties never records one
- * property's figure as the sample's.
- */
-export function snapshotBeforeSeeding(current: PropertyAssumptions, seeded: SeededValues, remembered: SeededValues | null): SeededValues {
-  const aboutToChange = SEEDED_KEYS.reduce<SeededValues>((picked, key) => (key in seeded ? { ...picked, [key]: current[key] } : picked), {});
-  return { ...aboutToChange, ...(remembered ?? {}) };
-}
-
-/** The assumptions with every real-property figure put back to what the sample property had. */
-export function restoreSampleAssumptions(current: PropertyAssumptions, snapshot: SeededValues | null): PropertyAssumptions {
-  return snapshot ? { ...current, ...snapshot } : current;
 }
 
 /** Real comps from the backend's RentCast-derived data into the dashboard's shared CompProperty shape. */
@@ -201,7 +131,7 @@ export interface ConnectedPropertyValue {
   connect: (input: CreatePropertyInput) => Promise<void>;
   /** Make an already-saved property the one the workspace analyses. */
   open: (propertyId: string) => void;
-  /** Return to the sample property, with the real property's figures taken back out of the assumptions. */
+  /** Return to the sample property and its own numbers. */
   disconnect: () => void;
 }
 
@@ -209,6 +139,9 @@ export interface ConnectedPropertyValue {
 export interface AssumptionsModelValue {
   assumptions: PropertyAssumptions;
   setAssumption: (key: AssumptionKey, value: number) => void;
+  /** Replace every number at once, e.g. with a saved scenario. */
+  applyAssumptions: (next: PropertyAssumptions) => void;
+  /** Back to the starting values, keeping the connected property's live figures. */
   resetAssumptions: () => void;
   financingInputs: FinancingInputs;
   financing: FinancingOutput;
@@ -226,154 +159,69 @@ interface AssumptionsValue extends AssumptionsModelValue {
 const AssumptionsContext = createContext<AssumptionsModelValue | null>(null);
 const ConnectedPropertyContext = createContext<ConnectedPropertyValue | null>(null);
 
-type SetAssumptions = Dispatch<SetStateAction<PropertyAssumptions>>;
-
-/** The shared numbers, read from this browser after mount and written back once they rest. */
-function usePersistedAssumptions(): [PropertyAssumptions, SetAssumptions] {
-  const [assumptions, setAssumptions] = useState<PropertyAssumptions>(DEFAULT_ASSUMPTIONS);
-  const [loaded, setLoaded] = useState(false);
-  const unsavedRef = useRef<PropertyAssumptions | null>(null);
-
-  // Read saved numbers after mount so server and client render the same
-  // defaults first (no hydration mismatch).
-  useEffect(() => {
-    const saved = loadSaved();
-    if (saved) setAssumptions(saved);
-    setLoaded(true);
-  }, []);
-
-  useEffect(() => {
-    const flush = () => {
-      if (unsavedRef.current === null) return;
-      writeStorage(STORAGE_KEY, JSON.stringify(unsavedRef.current));
-      unsavedRef.current = null;
-    };
-    // Closing or leaving the page must not lose the last edits.
-    window.addEventListener("pagehide", flush);
-    return () => {
-      window.removeEventListener("pagehide", flush);
-      flush();
-    };
-  }, []);
-
-  useEffect(() => {
-    if (!loaded) return;
-    unsavedRef.current = assumptions;
-    const timer = window.setTimeout(() => {
-      if (unsavedRef.current === null) return;
-      writeStorage(STORAGE_KEY, JSON.stringify(unsavedRef.current));
-      unsavedRef.current = null;
-    }, PERSIST_DELAY_MS);
-    return () => window.clearTimeout(timer);
-  }, [assumptions, loaded]);
-
-  return [assumptions, setAssumptions];
-}
-
 export function AssumptionsProvider({ children }: { children: ReactNode }) {
   const { getToken } = useAuth();
-  const [assumptions, setAssumptions] = usePersistedAssumptions();
+  const { propertyId, assumptions, setAssumptions, switchTo } = usePersistedAssumptions(READ_OPTIONS);
   const [comps, setComps] = useState<CompProperty[]>(SAMPLE_COMPS);
 
-  const [propertyId, setPropertyId] = useState<string | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
   const [connectError, setConnectError] = useState<string | null>(null);
   const seededForPropertyIdRef = useRef<string | null>(null);
-  /** The sample property's own values for the keys a real property has overwritten. */
-  const sampleSnapshotRef = useRef<SeededValues | null>(null);
   // Latest values for callbacks that must stay stable between renders.
-  const latestRef = useRef({ assumptions, propertyId, getToken });
+  const latestRef = useRef({ propertyId, getToken });
   useEffect(() => {
-    latestRef.current = { assumptions, propertyId, getToken };
+    latestRef.current = { propertyId, getToken };
   });
 
   const { property, error: propertyError, isValidating: isValidatingProperty, isSyncStalled, resumePolling } = useProperty(propertyId ?? undefined);
   const isSynced = property?.data_sync_status === "synced";
   const { marketData, error: marketDataLoadError, refresh: refreshMarketData } = usePropertyMarketData(propertyId ?? undefined, isSynced);
 
+  // Sample comparables are never evidence for a real address, so a property
+  // reopened from a past visit starts with none until its own arrive.
   useEffect(() => {
-    const savedId = readStorage(PROPERTY_ID_STORAGE_KEY);
-    const savedSnapshot = loadSampleSnapshot();
-    // A property connected before snapshots existed: its figures may already
-    // be in the saved numbers, so the sample defaults are what to go back to.
-    const legacySnapshot = SEEDED_KEYS.reduce<SeededValues>((picked, key) => ({ ...picked, [key]: DEFAULT_ASSUMPTIONS[key] }), {});
-    sampleSnapshotRef.current = savedSnapshot ?? (savedId ? legacySnapshot : null);
-    // Sample comparables are never evidence for a real address.
-    if (savedId) setComps([]);
-    setPropertyId(savedId);
-  }, []);
+    if (propertyId !== null && seededForPropertyIdRef.current !== propertyId) setComps([]);
+  }, [propertyId]);
 
-  // Seed the shared numbers from the real synced property exactly once per
-  // connection -- after that, the user's own edits are the source of truth,
-  // same as the sample-data flow. What the sample property had is remembered
-  // first, so disconnecting can put it back.
+  // Put the synced property's real figures into its numbers once per
+  // opening. A figure the user has changed since it last went in is kept.
   useEffect(() => {
     if (!propertyId || !property || property.data_sync_status !== "synced" || !marketData) return;
     if (seededForPropertyIdRef.current === propertyId) return;
     seededForPropertyIdRef.current = propertyId;
 
-    const seeded = seededValuesFrom(property, marketData);
-    const snapshot = snapshotBeforeSeeding(latestRef.current.assumptions, seeded, sampleSnapshotRef.current);
-    sampleSnapshotRef.current = snapshot;
-    writeStorage(SAMPLE_SNAPSHOT_STORAGE_KEY, JSON.stringify(snapshot));
-    setAssumptions((prev) => ({ ...prev, ...seeded }));
-
+    const live = liveFiguresFrom(property, marketData);
+    const lastApplied = readLiveFigures(browserStore, propertyId);
+    writeLiveFigures(browserStore, propertyId, { ...lastApplied, ...live });
+    setAssumptions((prev) => applyLiveFigures(prev, live, lastApplied));
     setComps(toCompProperties(marketData.comparables));
   }, [propertyId, property, marketData, setAssumptions]);
 
-  /** Leave the current property's figures behind: sample comps, and the sample's own seeded values. */
-  const clearRealFigures = useCallback(() => {
-    const snapshot = sampleSnapshotRef.current;
+  const show = useCallback((id: string | null) => {
     seededForPropertyIdRef.current = null;
     setConnectError(null);
-    setComps(SAMPLE_COMPS);
-    setAssumptions((prev) => restoreSampleAssumptions(prev, snapshot));
-  }, [setAssumptions]);
-
-  /**
-   * Records that nothing has been seeded yet, so a property that never syncs
-   * is not mistaken after a reload for one connected before snapshots existed.
-   */
-  const markUnseeded = useCallback(() => {
-    if (sampleSnapshotRef.current !== null) return;
-    sampleSnapshotRef.current = {};
-    writeStorage(SAMPLE_SNAPSHOT_STORAGE_KEY, "{}");
-  }, []);
+    setComps(id === null ? SAMPLE_COMPS : []);
+    switchTo(id);
+  }, [switchTo]);
 
   const connect = useCallback(async (input: CreatePropertyInput) => {
     setIsConnecting(true);
     setConnectError(null);
     try {
       const created = await createProperty(latestRef.current.getToken, input);
-      if (latestRef.current.propertyId !== null) clearRealFigures();
-      seededForPropertyIdRef.current = null;
-      markUnseeded();
-      setComps([]);
-      setPropertyId(created.id);
-      writeStorage(PROPERTY_ID_STORAGE_KEY, created.id);
+      show(created.id);
     } catch (err) {
       setConnectError(err instanceof Error ? err.message : "Could not connect that property.");
     } finally {
       setIsConnecting(false);
     }
-  }, [clearRealFigures, markUnseeded]);
+  }, [show]);
 
   const open = useCallback((id: string) => {
-    if (id === latestRef.current.propertyId) return;
-    clearRealFigures();
-    markUnseeded();
-    setComps([]);
-    setPropertyId(id);
-    writeStorage(PROPERTY_ID_STORAGE_KEY, id);
-  }, [clearRealFigures, markUnseeded]);
+    if (id !== latestRef.current.propertyId) show(id);
+  }, [show]);
 
-  const disconnect = useCallback(() => {
-    clearRealFigures();
-    sampleSnapshotRef.current = null;
-    setPropertyId(null);
-    writeStorage(PROPERTY_ID_STORAGE_KEY, null);
-    writeStorage(SAMPLE_SNAPSHOT_STORAGE_KEY, null);
-  }, [clearRealFigures]);
+  const disconnect = useCallback(() => show(null), [show]);
 
   const retryLoad = useCallback(() => {
     // A failure here is not lost: it comes back through the hooks' own error values.
@@ -382,7 +230,11 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
   }, [resumePolling, refreshMarketData]);
 
   const setAssumption = useCallback((key: AssumptionKey, v: number) => setAssumptions((prev) => ({ ...prev, [key]: v })), [setAssumptions]);
-  const resetAssumptions = useCallback(() => setAssumptions(DEFAULT_ASSUMPTIONS), [setAssumptions]);
+  const applyAssumptions = useCallback((next: PropertyAssumptions) => setAssumptions({ ...next }), [setAssumptions]);
+  const resetAssumptions = useCallback(() => {
+    const live = propertyId ? readLiveFigures(browserStore, propertyId) : null;
+    setAssumptions({ ...DEFAULT_ASSUMPTIONS, ...live });
+  }, [propertyId, setAssumptions]);
   const toggleComp = useCallback((id: string) => setComps((prev) => prev.map((c) => (c.id === id ? { ...c, included: !c.included } : c))), []);
 
   const model = useMemo<AssumptionsModelValue>(() => {
@@ -390,6 +242,7 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
     return {
       assumptions,
       setAssumption,
+      applyAssumptions,
       resetAssumptions,
       financingInputs,
       financing: calculateFinancing(financingInputs),
@@ -397,7 +250,7 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
       comps,
       toggleComp,
     };
-  }, [assumptions, comps, setAssumption, resetAssumptions, toggleComp]);
+  }, [assumptions, comps, setAssumption, applyAssumptions, resetAssumptions, toggleComp]);
 
   // Only a property that never loaded is a load failure; a failed background
   // re-read of one already on screen keeps showing what was loaded.

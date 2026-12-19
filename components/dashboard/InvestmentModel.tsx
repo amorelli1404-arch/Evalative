@@ -16,7 +16,8 @@ import { ASSUMPTION_FIELDS, ASSUMPTION_GROUPS, AssumptionFields, useAssumptions 
 import { COLORS, FONT_FAMILY } from "./theme";
 import InvestmentBreakdown from "./InvestmentBreakdown";
 import MonthlyRentSplit from "./MonthlyRentSplit";
-import { Eyebrow, Figure, INPUT_STYLE, TextAction, formatCurrency, formatSignedCurrency } from "./ui";
+import { Eyebrow, Figure, INPUT_STYLE, TextAction, formatCurrency, formatSignedCurrency, useNumberDraft } from "./ui";
+import CapitalVsReturn from "./CapitalVsReturn";
 import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
 import type { PanelProps } from "./PremiumDashboard";
 
@@ -36,6 +37,7 @@ function Lever({
   const { assumptions, setAssumption } = useAssumptions();
   const value = assumptions[leverKey];
   const field = ASSUMPTION_FIELDS[leverKey];
+  const draft = useNumberDraft({ value, min: field.min, onChange: (v) => setAssumption(leverKey, v) });
   return (
     <div className="py-4" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-2">
@@ -58,10 +60,9 @@ function Lever({
         <input
           type="number"
           aria-label={`${field.label} exact value`}
-          value={value}
           step={field.step}
           min={field.min}
-          onChange={(e) => setAssumption(leverKey, Math.max(field.min, parseFloat(e.target.value) || 0))}
+          {...draft}
           className="ws-input w-24 sm:w-28 shrink-0 px-2 py-1.5 text-sm border text-right"
           style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.mono }}
         />
@@ -139,7 +140,7 @@ export default function InvestmentModel({ onNavigate }: PanelProps) {
                 </div>
               ))}
               <button type="button" onClick={resetAssumptions} className="no-print ws-link self-start text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                Reset every assumption to the sample numbers
+                Reset every assumption to its starting value
               </button>
             </div>
           </details>
@@ -187,6 +188,8 @@ export default function InvestmentModel({ onNavigate }: PanelProps) {
             />
             <Output label="Capital required" value={formatCurrency(acquisition.totalCapitalRequired)} note="Deposit + closing costs + renovation." />
           </div>
+
+          <CapitalVsReturn summary={metrics.capitalReturn} />
 
           <div className="mt-8">
             <InvestmentBreakdown metrics={metrics} />

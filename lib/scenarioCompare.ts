@@ -413,3 +413,56 @@ export function formatMetricDelta(unit: ScenarioMetricUnit, delta: number | null
   // A difference between two percentages is in points, not percent.
   return unit === "percent" ? `${sign}${Math.abs(delta).toFixed(1)} pts` : `${sign}${magnitude(unit, delta)}`;
 }
+
+const PERCENT_KEYS: AssumptionKey[] = [
+  "interestRatePercent",
+  "downPaymentPercent",
+  "annualMaintenancePercent",
+  "annualPropertyTaxPercent",
+  "annualAppreciationPercent",
+  "sellingCostPercent",
+  "vacancyPercent",
+  "managementPercent",
+  "closingCostPercent",
+];
+const CURRENCY_KEYS: AssumptionKey[] = ["homeValue", "monthlyRent", "annualHoa", "annualInsurance", "renovationBudget"];
+
+/** An input's value for display, in its own unit: "6.50%", "$2,400", "30". */
+export function formatAssumption(key: AssumptionKey, value: number): string {
+  if (!Number.isFinite(value)) return NO_FIGURE;
+  if (PERCENT_KEYS.indexOf(key) >= 0) return `${value < 0 ? MINUS : ""}${Math.abs(value).toFixed(2)}%`;
+  if (CURRENCY_KEYS.indexOf(key) >= 0) return formatMetricValue("currency", value);
+  return value.toLocaleString("en-US", { maximumFractionDigits: 1 });
+}
+
+// ---------------------------------------------------------------------------
+// Storage: one map in this browser, a list of scenarios per property
+// ---------------------------------------------------------------------------
+
+export const SCENARIOS_STORAGE_KEY = "evalative.dashboard.scenarios.v1";
+
+function readScenarioMap(store: Pick<Storage, "getItem">): Record<string, unknown> {
+  try {
+    const parsed: unknown = JSON.parse(store.getItem(SCENARIOS_STORAGE_KEY) ?? "{}");
+    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? (parsed as Record<string, unknown>) : {};
+  } catch {
+    // Storage blocked or not JSON: there is nothing saved to show.
+    return {};
+  }
+}
+
+/** The scenarios saved for one property; null is the sample property. */
+export function readScenarios(store: Pick<Storage, "getItem">, propertyId: string | null): NamedScenario[] {
+  return parseSavedScenarios(readScenarioMap(store)[scenarioStorageSlot(propertyId)]);
+}
+
+/** Saves one property's list, leaving the others alone. False when the browser refused the write. */
+export function writeScenarios(store: Pick<Storage, "getItem" | "setItem">, propertyId: string | null, scenarios: NamedScenario[]): boolean {
+  try {
+    const next = { ...readScenarioMap(store), [scenarioStorageSlot(propertyId)]: scenarios };
+    store.setItem(SCENARIOS_STORAGE_KEY, JSON.stringify(next));
+    return true;
+  } catch {
+    return false;
+  }
+}

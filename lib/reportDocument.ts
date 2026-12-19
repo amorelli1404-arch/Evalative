@@ -21,6 +21,7 @@ import {
   NO_FIGURE,
   SCENARIO_METRICS,
   diffScenarios,
+  formatAssumption,
   formatMetricDelta,
   formatMetricValue,
   type AssumptionKey,
@@ -215,18 +216,6 @@ export interface ReportInput {
 
 const MINUS = "−";
 const WHOLE_DOLLAR_FLOOR = 10;
-const PERCENT_KEYS: AssumptionKey[] = [
-  "interestRatePercent",
-  "downPaymentPercent",
-  "annualMaintenancePercent",
-  "annualPropertyTaxPercent",
-  "annualAppreciationPercent",
-  "sellingCostPercent",
-  "vacancyPercent",
-  "managementPercent",
-  "closingCostPercent",
-];
-const CURRENCY_KEYS: AssumptionKey[] = ["homeValue", "monthlyRent", "annualHoa", "annualInsurance", "renovationBudget"];
 
 function money(value: number | null): string {
   return formatMetricValue("currency", value);
@@ -244,12 +233,6 @@ function percent(value: number | null, digits = 1): string {
 function signedPercent(value: number | null): string {
   if (value === null || !Number.isFinite(value)) return NO_FIGURE;
   return `${value < 0 ? MINUS : "+"}${Math.abs(value).toFixed(1)}%`;
-}
-
-function assumptionValue(key: AssumptionKey, value: number): string {
-  if (PERCENT_KEYS.indexOf(key) >= 0) return percent(value, 2);
-  if (CURRENCY_KEYS.indexOf(key) >= 0) return money(value);
-  return count(value);
 }
 
 function capitalise(text: string): string {
@@ -472,7 +455,7 @@ function assumptionsSection(input: ReportInput): ReportSection {
     caption: "Every figure the model was given",
     columns: provenance ? ["Assumption", "Value", "Source"] : ["Assumption", "Value"],
     rows: ASSUMPTION_KEYS.map((key) => {
-      const cells = [ASSUMPTION_LABEL[key], assumptionValue(key, input.assumptions[key])];
+      const cells = [ASSUMPTION_LABEL[key], formatAssumption(key, input.assumptions[key])];
       return provenance ? [...cells, capitalise(provenance[key])] : cells;
     }),
   };

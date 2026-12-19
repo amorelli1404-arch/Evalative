@@ -3,25 +3,45 @@
 /**
  * components/dashboard/HoldingProjection.tsx
  *
- * The scenario simulator's outcome, year by year: what selling would net at
- * each point of the holding period, under the same pessimistic / base /
+ * The scenario simulator's outcome, year by year: the net position if sold,
+ * rent collected, equity, or value against the loan, under the same pessimistic / base /
  * optimistic cases as the cards above it. All figures come from
  * lib/holdingProjection.ts (which re-runs the tested scenario engine for
  * each year); nothing is computed here.
  */
 
-import { breakEvenSaleYear, projectHolding } from "../../lib/holdingProjection";
+import { useState } from "react";
+import { HOLDING_VIEWS, breakEvenSaleYear, holdingSeries, holdingViewCrossesZero, projectHolding, type HoldingView } from "../../lib/holdingProjection";
 import { scenarioCaseInputs, toInvestmentScenarioInputs, type ScenarioCase } from "../../lib/premiumTypes";
 import { useAssumptions } from "./AssumptionsContext";
 import LineChart, { type LineSeries } from "./charts/LineChart";
+import { ChoiceGroup } from "./kitchen/controls";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { Eyebrow, SourceNote, formatCompactCurrency, formatSignedCurrency } from "./ui";
+import { Eyebrow, SourceNote, formatCompactCurrency, formatCurrency, formatSignedCurrency } from "./ui";
 
 const CASES: { key: ScenarioCase; label: string; color: string; dashed: boolean }[] = [
   { key: "base", label: "Base case", color: COLORS.gold, dashed: false },
   { key: "optimistic", label: "Optimistic", color: COLORS.moss, dashed: true },
   { key: "pessimistic", label: "Pessimistic", color: COLORS.clay, dashed: true },
 ];
+
+const VIEW_COPY: Record<HoldingView, { label: string; axis: string; explain: string }> = {
+  net_if_sold: {
+    label: "Net if sold",
+    axis: "Net position if sold, $",
+    explain: "Each point is the sale proceeds after selling costs and the loan, plus rent collected so far, minus the cash you put in.",
+  },
+  cash_flow: { label: "Rent to date", axis: "Cash flow to date, $", explain: "Each point is the rent left after the mortgage and every running cost, added up so far. No sale is assumed." },
+  equity: { label: "Equity", axis: "Equity, $", explain: "Each point is the projected value minus the remaining loan, before any selling costs." },
+  value_and_loan: { label: "Value and loan", axis: "Value and loan balance, $", explain: "The base case only. The gap between the two lines is your equity." },
+};
+
+const VALUE_AND_LOAN_LINES: Record<string, { label: string; color: string; dashed: boolean }> = {
+  propertyValue: { label: "Projected value", color: COLORS.gold, dashed: false },
+  loanBalance: { label: "Loan balance", color: COLORS.clay, dashed: true },
+};
+
+const lineStyle = (key: string) => CASES.find((c) => c.key === key) ?? VALUE_AND_LOAN_LINES[key];
 
 const formatAxis = (value: number) => (value < 0 ? `−${formatCompactCurrency(-value)}` : formatCompactCurrency(value));
 const formatYearLabel = (year: number) => (year === 0 ? "Purchase" : `Year ${Number.isInteger(year) ? year : year.toFixed(1)}`);
@@ -33,43 +53,46 @@ function breakEvenSentence(year: number | null, holdingYears: number): string {
 }
 
 export default function HoldingProjection() {
+  const [view, setView] = useState<HoldingView>("net_if_sold");
   const { assumptions } = useAssumptions();
   const inputs = toInvestmentScenarioInputs(assumptions);
   const projections = CASES.map((c) => ({ ...c, points: projectHolding(scenarioCaseInputs(inputs, c.key)) }));
   const base = projections[0].points;
   if (base.length < 2) return null;
 
-  const series: LineSeries[] = projections.map((p) => ({
-    key: p.key,
-    label: p.label,
-    color: p.color,
-    dashed: p.dashed,
-    values: p.points.map((point) => point.netIfSold),
-  }));
+  const series: LineSeries[] = holdingSeries(view, projections).map(({ key, values }) => {
+    const { label, color, dashed } = lineStyle(key);
+    return { key, label, color, dashed, values };
+  });
+  const formatValue = holdingViewCrossesZero(view) ? formatSignedCurrency : formatCurrency;
 
   return (
     <section aria-labelledby="holding-projection-title">
       <Eyebrow className="mb-3">Year by year</Eyebrow>
       <div className="grid lg:grid-cols-12 gap-4 lg:gap-12 mb-6">
         <h3 id="holding-projection-title" className="lg:col-span-5" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.5rem", lineHeight: 1.15, color: COLORS.ink }}>
-          What selling would net, at each year you could sell.
+          How your position builds over the hold.
         </h3>
         <p className="lg:col-span-7 text-sm leading-relaxed self-end" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          {breakEvenSentence(breakEvenSaleYear(base), assumptions.holdingYears)} Each point is the sale proceeds after
-          selling costs and the loan, plus rent collected so far, minus the cash you put in.
+          {view === "net_if_sold" && `${breakEvenSentence(breakEvenSaleYear(base), assumptions.holdingYears)} `}
+          {VIEW_COPY[view].explain}
         </p>
       </div>
 
-      <ul className="flex flex-wrap gap-x-8 gap-y-2 mb-4" aria-label="Net position at the end of the holding period">
-        {projections.map((p) => {
-          const end = p.points[p.points.length - 1].netIfSold;
+      <div className="no-print mb-6">
+        <ChoiceGroup label="What the chart shows" value={view} choices={HOLDING_VIEWS.map((value) => ({ value, label: VIEW_COPY[value].label }))} onChange={setView} />
+      </div>
+
+      <ul className="flex flex-wrap gap-x-8 gap-y-2 mb-4" aria-label={`${VIEW_COPY[view].label}, at the end of the holding period`}>
+        {series.map((p) => {
+          const end = p.values[p.values.length - 1];
           return (
             <li key={p.key} className="flex items-baseline gap-2 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
               <svg width="18" height="6" aria-hidden="true" className="self-center shrink-0">
                 <line x1="0" x2="18" y1="3" y2="3" stroke={p.color} strokeWidth="2" strokeDasharray={p.dashed ? "4 3" : undefined} />
               </svg>
               {p.label}
-              <span className="tabular-nums text-sm" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{formatSignedCurrency(end)}</span>
+              <span className="tabular-nums text-sm" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{formatValue(end)}</span>
             </li>
           );
         })}
@@ -78,16 +101,17 @@ export default function HoldingProjection() {
       <LineChart
         labels={base.map((point) => formatYearLabel(point.year))}
         series={series}
-        metric="Net position if sold"
-        formatValue={formatSignedCurrency}
+        metric={VIEW_COPY[view].label}
+        axisCaption={VIEW_COPY[view].axis}
+        formatValue={formatValue}
         formatTick={formatAxis}
-        hasZeroLine
+        hasZeroLine={holdingViewCrossesZero(view)}
       />
       <div className="mt-3">
         <SourceNote>
           A projection of your own inputs, not a forecast. Value grows at your entered appreciation rate; rent and
-          running costs are held level, as in the cards above. The line starts below zero because selling on day one
-          would still cost the selling fees and any renovation spend.
+          running costs are held level, as in the cards above.
+          {view === "net_if_sold" && " The line starts below zero because selling on day one would still cost the selling fees and any renovation spend."}
         </SourceNote>
       </div>
     </section>

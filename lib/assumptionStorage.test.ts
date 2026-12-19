@@ -1,6 +1,10 @@
 import { describe, expect, test } from "vitest";
 import {
   ASSUMPTIONS_STORAGE_KEY,
+  applyLiveFigures,
+  readLiveFigures,
+  splitSharedAssumptions,
+  writeLiveFigures,
   assumptionStorageKey,
   assumptionsForProperty,
   parseStoredAssumptions,
@@ -200,5 +204,59 @@ describe("when storage is blocked", () => {
   test("writing reports the failure rather than throwing", () => {
     expect(writeAssumptions(blockedStore, "prop-a", edited)).toBe(false);
     expect(writeAssumptions(memoryStore(), "prop-a", edited)).toBe(true);
+  });
+});
+
+describe("live figures", () => {
+  const live = { homeValue: 510000, interestRatePercent: 6.1 };
+
+  test("the first sync puts every live figure in and leaves the rest", () => {
+    const next = applyLiveFigures(edited, live, null);
+
+    expect(next).toEqual({ ...edited, ...live });
+  });
+
+  test("a figure the user changed survives the next sync; one left alone follows the data", () => {
+    const current = { ...DEFAULT_ASSUMPTIONS, homeValue: 495000, interestRatePercent: 6.1 };
+
+    const next = applyLiveFigures(current, { homeValue: 520000, interestRatePercent: 5.9 }, live);
+
+    expect(next.homeValue).toBe(495000);
+    expect(next.interestRatePercent).toBe(5.9);
+  });
+
+  test("are remembered per property, and bad stored values are ignored", () => {
+    const store = memoryStore();
+    writeLiveFigures(store, "prop-a", live);
+
+    expect(readLiveFigures(store, "prop-a")).toEqual(live);
+    expect(readLiveFigures(store, "prop-b")).toBeNull();
+    expect(readLiveFigures(memoryStore({ "evalative.dashboard.liveFigures.v1:x": '{"homeValue":"lots"}' }), "x")).toEqual({});
+    expect(readLiveFigures(blockedStore, "prop-a")).toBeNull();
+    expect(writeLiveFigures(blockedStore, "prop-a", live)).toBe(false);
+  });
+});
+
+describe("splitting the old shared set", () => {
+  const shared = { ...DEFAULT_ASSUMPTIONS, homeValue: 510000, monthlyRent: 3100 };
+  const store = () => memoryStore({ [ASSUMPTIONS_STORAGE_KEY]: serialiseAssumptions(shared) });
+
+  test("the property keeps what was on screen and the sample gets its own figures back", () => {
+    const split = splitSharedAssumptions(store(), "prop-a", '{"homeValue":440000}');
+
+    expect(split?.property).toEqual(shared);
+    expect(split?.sample).toEqual({ ...shared, homeValue: 440000 });
+  });
+
+  test("without remembered sample figures the sample goes back to the defaults", () => {
+    expect(splitSharedAssumptions(store(), "prop-a", null)?.sample.homeValue).toBe(DEFAULT_ASSUMPTIONS.homeValue);
+  });
+
+  test("does nothing once the property has its own set, or when nothing was saved", () => {
+    const done = store();
+    writeAssumptions(done, "prop-a", edited);
+
+    expect(splitSharedAssumptions(done, "prop-a", null)).toBeNull();
+    expect(splitSharedAssumptions(memoryStore(), "prop-a", null)).toBeNull();
   });
 });
