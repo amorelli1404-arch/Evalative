@@ -42,30 +42,31 @@ import {
   type PropertyAssumptions,
 } from "../../lib/premiumTypes";
 import { SAMPLE_COMPS } from "../../lib/sampleData";
-import { applyLiveFigures, readLiveFigures, writeLiveFigures, type LiveFigures } from "../../lib/assumptionStorage";
+import { excludeComps, readExcludedComps, writeExcludedComps } from "../../lib/compExclusions";
+import { applyLiveFigures, clampAssumptions, readLiveFigures, writeLiveFigures, type LiveFigures } from "../../lib/assumptionStorage";
 import { browserStore, usePersistedAssumptions } from "./usePersistedAssumptions";
 import { NumberField } from "./ui";
 
 type AssumptionKey = keyof PropertyAssumptions;
 
-export const ASSUMPTION_FIELDS: Record<AssumptionKey, { label: string; step: number; min: number }> = {
-  homeValue: { label: "Home value ($)", step: 5000, min: 0 },
+export const ASSUMPTION_FIELDS: Record<AssumptionKey, { label: string; step: number; min: number; max?: number }> = {
+  homeValue: { label: "Asking / purchase price ($)", step: 5000, min: 0 },
   livingAreaSqft: { label: "Living area (sq ft)", step: 50, min: 1 },
   monthlyRent: { label: "Market rent ($/mo)", step: 50, min: 0 },
-  interestRatePercent: { label: "Interest rate (%)", step: 0.1, min: 0 },
-  loanTermYears: { label: "Loan term (years)", step: 1, min: 1 },
-  downPaymentPercent: { label: "Down payment (%)", step: 1, min: 0 },
+  interestRatePercent: { label: "Interest rate (%)", step: 0.1, min: 0, max: 30 },
+  loanTermYears: { label: "Loan term (years)", step: 1, min: 1, max: 50 },
+  downPaymentPercent: { label: "Down payment (%)", step: 1, min: 0, max: 100 },
   annualHoa: { label: "Annual HOA ($)", step: 50, min: 0 },
   annualInsurance: { label: "Annual insurance ($)", step: 50, min: 0 },
-  annualMaintenancePercent: { label: "Maintenance (% of value/yr)", step: 0.1, min: 0 },
-  annualPropertyTaxPercent: { label: "Property tax (%/yr)", step: 0.1, min: 0 },
-  annualAppreciationPercent: { label: "Appreciation (%/yr)", step: 0.1, min: -20 },
-  holdingYears: { label: "Holding period (years)", step: 1, min: 1 },
-  sellingCostPercent: { label: "Selling costs (%)", step: 0.5, min: 0 },
+  annualMaintenancePercent: { label: "Maintenance (% of value/yr)", step: 0.1, min: 0, max: 100 },
+  annualPropertyTaxPercent: { label: "Property tax (%/yr)", step: 0.1, min: 0, max: 100 },
+  annualAppreciationPercent: { label: "Appreciation (%/yr)", step: 0.1, min: -20, max: 20 },
+  holdingYears: { label: "Holding period (years)", step: 1, min: 1, max: 40 },
+  sellingCostPercent: { label: "Selling costs (%)", step: 0.5, min: 0, max: 100 },
   renovationBudget: { label: "Renovation budget ($)", step: 500, min: 0 },
-  vacancyPercent: { label: "Vacancy (% of rent)", step: 0.5, min: 0 },
-  managementPercent: { label: "Management (% of rent collected)", step: 0.5, min: 0 },
-  closingCostPercent: { label: "Closing costs (% of price)", step: 0.25, min: 0 },
+  vacancyPercent: { label: "Vacancy (% of rent)", step: 0.5, min: 0, max: 100 },
+  managementPercent: { label: "Management (% of rent collected)", step: 0.5, min: 0, max: 100 },
+  closingCostPercent: { label: "Closing costs (% of price)", step: 0.25, min: 0, max: 100 },
 };
 
 export const ASSUMPTION_GROUPS: { title: string; keys: AssumptionKey[] }[] = [
@@ -78,7 +79,7 @@ export const ASSUMPTION_GROUPS: { title: string; keys: AssumptionKey[] }[] = [
   { title: "Your plans", keys: ["annualAppreciationPercent", "holdingYears", "sellingCostPercent"] },
 ];
 
-const READ_OPTIONS = { minimums: ASSUMPTION_FIELDS };
+const READ_OPTIONS = { limits: ASSUMPTION_FIELDS };
 
 /** The real figures a synced property puts into the shared assumptions. Absent ones are left alone. */
 function liveFiguresFrom(property: Property, marketData: PropertyMarketData): LiveFigures {
@@ -180,7 +181,8 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
   // Sample comparables are never evidence for a real address, so a property
   // reopened from a past visit starts with none until its own arrive.
   useEffect(() => {
-    if (propertyId !== null && seededForPropertyIdRef.current !== propertyId) setComps([]);
+    if (propertyId === null) setComps(excludeComps(SAMPLE_COMPS, readExcludedComps(browserStore, null)));
+    else if (seededForPropertyIdRef.current !== propertyId) setComps([]);
   }, [propertyId]);
 
   // Put the synced property's real figures into its numbers once per
@@ -194,13 +196,13 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
     const lastApplied = readLiveFigures(browserStore, propertyId);
     writeLiveFigures(browserStore, propertyId, { ...lastApplied, ...live });
     setAssumptions((prev) => applyLiveFigures(prev, live, lastApplied));
-    setComps(toCompProperties(marketData.comparables));
+    setComps(excludeComps(toCompProperties(marketData.comparables), readExcludedComps(browserStore, propertyId)));
   }, [propertyId, property, marketData, setAssumptions]);
 
   const show = useCallback((id: string | null) => {
     seededForPropertyIdRef.current = null;
     setConnectError(null);
-    setComps(id === null ? SAMPLE_COMPS : []);
+    setComps(id === null ? excludeComps(SAMPLE_COMPS, readExcludedComps(browserStore, null)) : []);
     switchTo(id);
   }, [switchTo]);
 
@@ -230,12 +232,16 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
   }, [resumePolling, refreshMarketData]);
 
   const setAssumption = useCallback((key: AssumptionKey, v: number) => setAssumptions((prev) => ({ ...prev, [key]: v })), [setAssumptions]);
-  const applyAssumptions = useCallback((next: PropertyAssumptions) => setAssumptions({ ...next }), [setAssumptions]);
+  const applyAssumptions = useCallback((next: PropertyAssumptions) => setAssumptions(clampAssumptions(next, ASSUMPTION_FIELDS)), [setAssumptions]);
   const resetAssumptions = useCallback(() => {
     const live = propertyId ? readLiveFigures(browserStore, propertyId) : null;
     setAssumptions({ ...DEFAULT_ASSUMPTIONS, ...live });
   }, [propertyId, setAssumptions]);
-  const toggleComp = useCallback((id: string) => setComps((prev) => prev.map((c) => (c.id === id ? { ...c, included: !c.included } : c))), []);
+  const toggleComp = useCallback((id: string) => {
+    const next = comps.map((c) => (c.id === id ? { ...c, included: !c.included } : c));
+    setComps(next);
+    writeExcludedComps(browserStore, propertyId, next);
+  }, [comps, propertyId]);
 
   const model = useMemo<AssumptionsModelValue>(() => {
     const financingInputs = toFinancingInputs(assumptions);
@@ -320,6 +326,7 @@ export function AssumptionFields({ keys, className = "grid grid-cols-2 gap-4" }:
           value={assumptions[key]}
           step={ASSUMPTION_FIELDS[key].step}
           min={ASSUMPTION_FIELDS[key].min}
+          max={ASSUMPTION_FIELDS[key].max}
           onChange={(v) => setAssumption(key, v)}
         />
       ))}

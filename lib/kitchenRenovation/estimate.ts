@@ -238,10 +238,13 @@ function buildLine(
       ? quantities[entry.quantityKey]
       : { value: 1, source: "fixed" };
 
-  const overridePrice = positive(override?.unitPrice);
+  // Zero is a real price: something already owned or given free.
+  const ownPrice = override?.unitPrice;
+  const overridePrice = ownPrice !== undefined && Number.isFinite(ownPrice) && ownPrice >= 0 ? ownPrice : null;
   const band = overridePrice !== null ? { low: overridePrice, expected: overridePrice, high: overridePrice } : tierBand(entry, tier);
 
-  const laborFactor = 1 + adjustments.localLaborPercent / 100;
+  // A price the user was quoted is already local.
+  const laborFactor = overridePrice !== null ? 1 : 1 + adjustments.localLaborPercent / 100;
   const priced = (unitPrice: number) => {
     const base = (resolved.value ?? 0) * unitPrice;
     const material = base * (1 - entry.laborShare);

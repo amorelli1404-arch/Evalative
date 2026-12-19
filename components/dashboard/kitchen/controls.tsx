@@ -6,7 +6,8 @@
  * Small inputs shared by the kitchen renovation screens.
  */
 
-import type { ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
+import { formatNumberDraft, readNumberDraft } from "../../../lib/numberDraft";
 import { COLORS, FONT_FAMILY } from "../theme";
 import { INPUT_STYLE } from "../ui";
 
@@ -58,10 +59,27 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
   );
 }
 
-/** A number the user may leave empty; empty reports `undefined`, never 0. */
+function readOptionalNumber(text: string, allowZero: boolean): number | undefined {
+  const parsed = readNumberDraft(text);
+  return parsed !== null && (parsed > 0 || (allowZero && parsed === 0)) ? parsed : undefined;
+}
+
+/**
+ * A number the user may leave empty; empty reports `undefined`. Zero counts as
+ * empty unless `allowZero`. The text being typed is kept, so "0.5" can be typed through "0".
+ */
 export function OptionalNumber({
-  label, unit, value, placeholder, onChange, compact = false,
-}: { label: string; unit?: string; value: number | undefined; placeholder?: string; onChange: (value: number | undefined) => void; compact?: boolean }) {
+  label, unit, value, placeholder, onChange, compact = false, allowZero = false,
+}: { label: string; unit?: string; value: number | undefined; placeholder?: string; onChange: (value: number | undefined) => void; compact?: boolean; allowZero?: boolean }) {
+  const shown = value === undefined ? "" : formatNumberDraft(value);
+  const [draft, setDraft] = useState(shown);
+  // A change from outside (a reset, a loaded plan) replaces the text.
+  useEffect(() => {
+    setDraft((current) => {
+      if (readOptionalNumber(current, allowZero) === value) return current;
+      return value === undefined ? "" : formatNumberDraft(value);
+    });
+  }, [value, allowZero]);
   const input = (
     <span className="flex items-center gap-2">
       <input
@@ -70,12 +88,13 @@ export function OptionalNumber({
         min={0}
         step="any"
         aria-label={compact ? label : undefined}
-        value={value ?? ""}
+        value={draft}
         placeholder={placeholder}
         onChange={(event) => {
-          const parsed = parseFloat(event.target.value);
-          onChange(Number.isFinite(parsed) && parsed > 0 ? parsed : undefined);
+          setDraft(event.target.value);
+          onChange(readOptionalNumber(event.target.value, allowZero));
         }}
+        onBlur={() => setDraft(shown)}
         className={`ws-input border px-2.5 text-sm ${compact ? "w-24 py-1.5" : "w-full py-2"}`}
         style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.mono }}
       />

@@ -31,11 +31,20 @@ export function assumptionStorageKey(propertyId: string | null | undefined): str
 export interface AssumptionParseOptions {
   /** Values for any field the saved set lacks or holds badly. Defaults to DEFAULT_ASSUMPTIONS. */
   defaults?: PropertyAssumptions;
-  /**
-   * Lowest allowed value per field; a saved value below it is raised to it.
-   * ASSUMPTION_FIELDS from AssumptionsContext can be passed as it is.
-   */
-  minimums?: Partial<Record<AssumptionKey, { min: number }>>;
+  /** Allowed range per field; a saved value outside it is moved to the nearest end. ASSUMPTION_FIELDS can be passed as it is. */
+  limits?: AssumptionLimits;
+}
+
+export type AssumptionLimits = Partial<Record<AssumptionKey, { min: number; max?: number }>>;
+
+/** Every figure pulled inside its field's range, so no saved set can carry one the inputs would refuse. */
+export function clampAssumptions(assumptions: PropertyAssumptions, limits: AssumptionLimits): PropertyAssumptions {
+  const keys = Object.keys(assumptions) as AssumptionKey[];
+  return keys.reduce<PropertyAssumptions>((clamped, key) => {
+    const limit = limits[key];
+    if (!limit) return clamped;
+    return { ...clamped, [key]: Math.min(limit.max ?? Infinity, Math.max(limit.min, assumptions[key])) };
+  }, assumptions);
 }
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
@@ -63,14 +72,13 @@ export function parseStoredAssumptions(raw: string | null | undefined, options: 
   if (!isPlainObject(parsed)) return null;
 
   const defaults = options.defaults ?? DEFAULT_ASSUMPTIONS;
-  const minimums = options.minimums ?? {};
   const keys = Object.keys(defaults) as AssumptionKey[];
-  return keys.reduce<PropertyAssumptions>((merged, key) => {
+  const merged = keys.reduce<PropertyAssumptions>((picked, key) => {
     const value = Object.prototype.hasOwnProperty.call(parsed, key) ? parsed[key] : undefined;
-    if (typeof value !== "number" || !Number.isFinite(value)) return merged;
-    const minimum = minimums[key]?.min;
-    return { ...merged, [key]: typeof minimum === "number" ? Math.max(minimum, value) : value };
+    if (typeof value !== "number" || !Number.isFinite(value)) return picked;
+    return { ...picked, [key]: value };
   }, { ...defaults });
+  return clampAssumptions(merged, options.limits ?? {});
 }
 
 /** The JSON written to storage: the known assumption fields only, in a stable order. */
@@ -164,13 +172,14 @@ export function writeLiveFigures(store: AssumptionStore, propertyId: string, fig
 /**
  * The assumptions with fresh live figures put in. A figure the user has
  * changed since it was last applied is theirs and stays; one they left alone
- * follows the new data. With nothing applied before, every live figure goes in.
+ * follows the new data. With nothing applied before, a figure that is no longer
+ * the starting default was typed while the property was syncing, so it stays too.
  */
 export function applyLiveFigures(current: PropertyAssumptions, live: LiveFigures, lastApplied: LiveFigures | null): PropertyAssumptions {
   return LIVE_FIGURE_KEYS.reduce<PropertyAssumptions>((next, key) => {
     const value = live[key];
-    const applied = lastApplied?.[key];
-    const isUserEdit = applied !== undefined && current[key] !== applied;
+    const baseline = lastApplied?.[key] ?? DEFAULT_ASSUMPTIONS[key];
+    const isUserEdit = current[key] !== baseline;
     return value === undefined || isUserEdit ? next : { ...next, [key]: value };
   }, current);
 }

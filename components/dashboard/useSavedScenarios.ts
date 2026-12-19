@@ -34,7 +34,19 @@ export function useSavedScenarios(): SavedScenarios {
   const [scenarios, setScenarios] = useState<NamedScenario[]>([]);
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
 
-  useEffect(() => setScenarios(readScenarios(browserStore, propertyId)), [propertyId]);
+  useEffect(() => {
+    const reload = () => setScenarios(readScenarios(browserStore, propertyId));
+    reload();
+    // Fires when another tab saves or removes one.
+    window.addEventListener("storage", reload);
+    return () => window.removeEventListener("storage", reload);
+  }, [propertyId]);
+
+  // Another tab may have changed the list since it was read; only a browser that cannot store relies on memory.
+  const latest = useCallback(
+    () => (storageWarning === null ? readScenarios(browserStore, propertyId) : scenarios),
+    [storageWarning, propertyId, scenarios],
+  );
 
   const replace = useCallback((next: NamedScenario[]) => {
     setScenarios(next);
@@ -42,13 +54,14 @@ export function useSavedScenarios(): SavedScenarios {
   }, [propertyId]);
 
   const save = useCallback((name: string, assumptions: PropertyAssumptions) => {
-    const error = scenarioAddError(scenarios, name);
+    const current = latest();
+    const error = scenarioAddError(current, name);
     if (error !== null) return SCENARIO_ERROR_COPY[error];
-    replace(addScenario(scenarios, name, assumptions));
+    replace(addScenario(current, name, assumptions));
     return null;
-  }, [scenarios, replace]);
+  }, [latest, replace]);
 
-  const remove = useCallback((id: string) => replace(removeScenario(scenarios, id)), [scenarios, replace]);
+  const remove = useCallback((id: string) => replace(removeScenario(latest(), id)), [latest, replace]);
 
   return { scenarios, save, remove, storageWarning };
 }

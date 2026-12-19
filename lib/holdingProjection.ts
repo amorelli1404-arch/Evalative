@@ -23,8 +23,12 @@ export interface HoldingYearPoint {
   netIfSold: number;
 }
 
-function holdingYearMarks(holdingYears: number): number[] {
-  if (!Number.isFinite(holdingYears) || holdingYears <= 0) return [0];
+/** Far past any real plan; stops a stray huge figure from building an endless chart. */
+const MAX_PROJECTED_YEARS = 100;
+
+function holdingYearMarks(requestedYears: number): number[] {
+  const holdingYears = Math.min(requestedYears, MAX_PROJECTED_YEARS);
+  if (!Number.isFinite(requestedYears) || holdingYears <= 0) return [0];
   const wholeYears = Array.from({ length: Math.floor(holdingYears) + 1 }, (_, year) => year);
   return Number.isInteger(holdingYears) ? wholeYears : [...wholeYears, holdingYears];
 }

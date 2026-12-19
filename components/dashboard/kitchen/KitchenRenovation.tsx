@@ -18,9 +18,11 @@ import { calculateKitchenEstimate, type EstimateAdjustments, type KitchenConfig,
 import type { PriceId } from "../../../lib/kitchenRenovation/pricing";
 import { DEFAULT_ADJUSTMENTS, EMPTY_ASSESSMENT, SCOPE_PRESETS, matchScope, type KitchenAssessment } from "../../../lib/kitchenRenovation/presets";
 import { isStateCode, stateLaborAdjustmentPercent, type StateCode } from "../../../lib/kitchenRenovation/stateLabor";
+import { readKitchenPlan, writeKitchenPlan, type KitchenPlan } from "../../../lib/kitchenRenovation/planStorage";
 import { buildTimeline } from "../../../lib/kitchenRenovation/timeline";
 import { calculateValueImpact, classifyRemodel } from "../../../lib/kitchenRenovation/valueImpact";
-import { useAssumptions } from "../AssumptionsContext";
+import { useAssumptions, useConnectedProperty } from "../AssumptionsContext";
+import { browserStore } from "../usePersistedAssumptions";
 import { COLORS, FONT_FAMILY } from "../theme";
 import { PrimaryButton, SectionTitle, SourceNote, formatCurrency } from "../ui";
 import KitchenEstimate from "./KitchenEstimate";
@@ -51,28 +53,46 @@ function RunningTotal({ label, low, expected, high }: { label: string; low: numb
   );
 }
 
+/** One plan per property: switching property opens that property's own plan. */
 export default function KitchenRenovation() {
+  const { propertyId } = useConnectedProperty();
+  return <KitchenPlanner key={propertyId ?? "sample"} />;
+}
+
+function KitchenPlanner() {
   const { assumptions, connectedProperty } = useAssumptions();
 
+  const { propertyId } = connectedProperty;
+  const [stored] = useState<KitchenPlan | null>(() => readKitchenPlan(browserStore, propertyId));
+
   const [photos, setPhotos] = useState<KitchenPhoto[]>([]);
-  const [description, setDescription] = useState("");
-  const [assessment, setAssessment] = useState<KitchenAssessment>(EMPTY_ASSESSMENT);
-  const [measurements, setMeasurements] = useState<KitchenMeasurements>({});
-  const [config, setConfig] = useState<KitchenConfig>(SCOPE_PRESETS.partial.config);
+  const [description, setDescription] = useState(stored?.description ?? "");
+  const [assessment, setAssessment] = useState<KitchenAssessment>(stored?.assessment ?? EMPTY_ASSESSMENT);
+  const [measurements, setMeasurements] = useState<KitchenMeasurements>(stored?.measurements ?? {});
+  const [config, setConfig] = useState<KitchenConfig>(stored?.config ?? SCOPE_PRESETS.partial.config);
   // A connected property's state sets the starting labour level; the user can change either.
   const propertyState = connectedProperty.property?.state ?? "";
-  const [stateCode, setStateCode] = useState<StateCode | null>(() => (isStateCode(propertyState) ? propertyState : null));
+  const [stateCode, setStateCode] = useState<StateCode | null>(() => (stored ? stored.stateCode : isStateCode(propertyState) ? propertyState : null));
   const [adjustments, setAdjustments] = useState<EstimateAdjustments>(() => (
-    isStateCode(propertyState) ? { ...DEFAULT_ADJUSTMENTS, localLaborPercent: stateLaborAdjustmentPercent(propertyState) } : DEFAULT_ADJUSTMENTS
+    stored ? stored.adjustments : isStateCode(propertyState) ? { ...DEFAULT_ADJUSTMENTS, localLaborPercent: stateLaborAdjustmentPercent(propertyState) } : DEFAULT_ADJUSTMENTS
   ));
   const chooseState = (next: StateCode | null) => {
     setStateCode(next);
     setAdjustments((current) => ({ ...current, localLaborPercent: next ? stateLaborAdjustmentPercent(next) : 0 }));
   };
-  const [overrides, setOverrides] = useState<Overrides>({});
-  const [ownValue, setOwnValue] = useState<{ isEdited: boolean; value: number | undefined }>({ isEdited: false, value: undefined });
-  const [afterValue, setAfterValue] = useState<number | undefined>(undefined);
-  const [saved, setSaved] = useState<SavedConfiguration[]>([]);
+  const [overrides, setOverrides] = useState<Overrides>(stored?.overrides ?? {});
+  const [ownValue, setOwnValue] = useState<{ isEdited: boolean; value?: number }>(stored?.ownValue ?? { isEdited: false });
+  const [afterValue, setAfterValue] = useState<number | undefined>(stored?.afterValue);
+  const [saved, setSaved] = useState<SavedConfiguration[]>(stored?.saved ?? []);
+
+  // Saved from the first change on, so an untouched plan still picks up the property's state when it loads.
+  const plan = JSON.stringify({ description, assessment, measurements, config, stateCode, adjustments, overrides, ownValue, afterValue, saved });
+  const lastWritten = useRef(plan);
+  useEffect(() => {
+    if (plan === lastWritten.current) return;
+    lastWritten.current = plan;
+    writeKitchenPlan(browserStore, propertyId, plan);
+  }, [propertyId, plan]);
 
   // Object URLs keep each photo in memory until released, so release them
   // when a photo is removed and when the view closes.

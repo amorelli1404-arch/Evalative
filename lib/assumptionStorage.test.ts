@@ -96,10 +96,10 @@ describe("parseStoredAssumptions", () => {
   });
 
   test("raises a value below its field minimum to the minimum, and leaves the rest alone", () => {
-    const minimums = { livingAreaSqft: { min: 1 }, annualAppreciationPercent: { min: -20 }, monthlyRent: { min: 0 } };
+    const limits = { livingAreaSqft: { min: 1 }, annualAppreciationPercent: { min: -20 }, monthlyRent: { min: 0 } };
     const raw = JSON.stringify({ livingAreaSqft: 0, annualAppreciationPercent: -35, monthlyRent: -10, annualHoa: -5 });
 
-    const parsed = parseStoredAssumptions(raw, { minimums });
+    const parsed = parseStoredAssumptions(raw, { limits });
 
     expect(parsed).toMatchObject({ livingAreaSqft: 1, annualAppreciationPercent: -20, monthlyRent: 0, annualHoa: -5 });
   });
@@ -188,10 +188,10 @@ describe("reading and writing per property", () => {
     expect(fresh).not.toBe(DEFAULT_ASSUMPTIONS);
   });
 
-  test("applies field minimums when reading", () => {
+  test("applies field limits when reading", () => {
     const store = memoryStore({ [`${ASSUMPTIONS_STORAGE_KEY}:prop-a`]: '{"loanTermYears":0}' });
 
-    expect(readAssumptions(store, "prop-a", { minimums: { loanTermYears: { min: 1 } } })?.loanTermYears).toBe(1);
+    expect(readAssumptions(store, "prop-a", { limits: { loanTermYears: { min: 1 } } })?.loanTermYears).toBe(1);
   });
 });
 
@@ -214,6 +214,21 @@ describe("live figures", () => {
     const next = applyLiveFigures(edited, live, null);
 
     expect(next).toEqual({ ...edited, ...live });
+  });
+
+  test("an asking price typed while the property was still syncing is kept", () => {
+    const next = applyLiveFigures({ ...DEFAULT_ASSUMPTIONS, homeValue: 399000 }, { homeValue: 520000, interestRatePercent: 5.9 }, null);
+
+    expect(next.homeValue).toBe(399000);
+    expect(next.interestRatePercent).toBe(5.9);
+  });
+
+  test("a saved figure above its field's limit is pulled back to it", () => {
+    const raw = JSON.stringify({ downPaymentPercent: 85000, holdingYears: 5000 });
+    const parsed = parseStoredAssumptions(raw, { limits: { downPaymentPercent: { min: 0, max: 100 }, holdingYears: { min: 1, max: 40 } } });
+
+    expect(parsed?.downPaymentPercent).toBe(100);
+    expect(parsed?.holdingYears).toBe(40);
   });
 
   test("a figure the user changed survives the next sync; one left alone follows the data", () => {

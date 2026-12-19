@@ -79,7 +79,7 @@ function LineRow({ line, override, onOverride }: LineRowProps) {
         )}
         <span className="flex items-center gap-2 text-[11px]" style={small}>
           Your price per {perUnit}
-          <OptionalNumber compact label={`${line.label}: your price`} value={override?.unitPrice} onChange={(price) => update({ unitPrice: price })} />
+          <OptionalNumber compact allowZero label={`${line.label}: your price`} value={override?.unitPrice} onChange={(price) => update({ unitPrice: price })} />
         </span>
         {hasOverride && <TextAction onClick={() => onOverride(undefined)} className="!text-xs">Reset</TextAction>}
       </div>

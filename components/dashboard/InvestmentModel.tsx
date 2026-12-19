@@ -38,7 +38,7 @@ function Lever({
   const { assumptions, setAssumption } = useAssumptions();
   const value = assumptions[leverKey];
   const field = ASSUMPTION_FIELDS[leverKey];
-  const draft = useNumberDraft({ value, min: field.min, onChange: (v) => setAssumption(leverKey, v) });
+  const draft = useNumberDraft({ value, min: field.min, max: field.max, onChange: (v) => setAssumption(leverKey, v) });
   return (
     <div className="py-4" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-2">
@@ -63,6 +63,7 @@ function Lever({
           aria-label={`${field.label} exact value`}
           step={field.step}
           min={field.min}
+          max={field.max}
           {...draft}
           className="ws-input w-24 sm:w-28 shrink-0 px-2 py-1.5 text-sm border text-right"
           style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.mono }}
