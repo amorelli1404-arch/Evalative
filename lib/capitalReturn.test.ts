@@ -14,7 +14,7 @@ import { calculateAcquisitionCosts } from "./workspaceAnalytics";
 const PROFITABLE: CapitalReturnScenario = {
   totalCashInvested: 100000,
   netSaleProceedsAtExit: 150000,
-  annualCashFlow: 5000,
+  cumulativeCashFlow: 50000,
   netProfit: 100000,
   roiPercent: 100,
 };
@@ -45,7 +45,7 @@ describe("summarizeCapitalReturn", () => {
   });
 
   test("shows rent that does not cover costs as a deduction from the sale proceeds", () => {
-    const summary = summarizeCapitalReturn({ ...PROFITABLE, annualCashFlow: -4000, netProfit: 10000, roiPercent: 10 }, 10);
+    const summary = summarizeCapitalReturn({ ...PROFITABLE, cumulativeCashFlow: -40000, netProfit: 10000, roiPercent: 10 }, 10);
 
     expect(summary?.rentalCashFlow).toBe(-40000);
     expect(summary?.totalReturned).toBe(110000);
@@ -56,15 +56,22 @@ describe("summarizeCapitalReturn", () => {
   });
 
   test("scales to the cash invested when less comes back than went in", () => {
-    const summary = summarizeCapitalReturn({ ...PROFITABLE, netSaleProceedsAtExit: 60000, annualCashFlow: 0, netProfit: -40000, roiPercent: -40 }, 5);
+    const summary = summarizeCapitalReturn({ ...PROFITABLE, netSaleProceedsAtExit: 60000, cumulativeCashFlow: 0, netProfit: -40000, roiPercent: -40 }, 5);
 
     expect(summary?.scaleMax).toBe(100000);
     expect(summary?.investedWidthPercent).toBe(100);
     expect(summary?.returnedWidthPercent).toBe(60);
   });
 
+  test("keeps a loss larger than both the cash and the gains inside the scale", () => {
+    const summary = summarizeCapitalReturn({ ...PROFITABLE, cumulativeCashFlow: -300000, netProfit: -250000, roiPercent: -250 }, 10);
+
+    expect(summary?.scaleMax).toBe(300000);
+    expect(summary?.segments.every((s) => s.widthPercent <= 100)).toBe(true);
+  });
+
   test("returns a zero-length bar, not a negative one, when nothing comes back at all", () => {
-    const summary = summarizeCapitalReturn({ ...PROFITABLE, netSaleProceedsAtExit: -20000, annualCashFlow: -1000, netProfit: -125000, roiPercent: -125 }, 5);
+    const summary = summarizeCapitalReturn({ ...PROFITABLE, netSaleProceedsAtExit: -20000, cumulativeCashFlow: -5000, netProfit: -125000, roiPercent: -125 }, 5);
 
     expect(summary?.totalReturned).toBe(-25000);
     expect(summary?.returnedWidthPercent).toBe(0);
@@ -133,10 +140,10 @@ describe("estimateAnnualReturnPercent", () => {
     expect(estimateAnnualReturnPercent({ cashOnCashReturnPercent: -2.1, totalCashInvested: 85000 })).toBe(-2.1);
   });
 
-  test("is null when no cash is invested, where the engine's 0 is only a placeholder", () => {
+  test("is null when no cash is invested, as the engine itself reports", () => {
     const scenario = calculateInvestmentScenario({ ...toInvestmentScenarioInputs(DEFAULT_ASSUMPTIONS), downPaymentPercent: 0 });
 
-    expect(scenario.cashOnCashReturnPercent).toBe(0);
+    expect(scenario.cashOnCashReturnPercent).toBeNull();
     expect(estimateAnnualReturnPercent(scenario)).toBeNull();
   });
 

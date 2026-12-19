@@ -54,7 +54,7 @@ const MAX_FEATURES: Feature[] = [
   },
   {
     title: "Automated Capital Decision Engine",
-    body: "Confidence-scored rent-vs-buy and sell-vs-rent recommendations from one set of assumptions.",
+    body: "Rent-vs-buy and sell-vs-rent recommendations, with the dollar gap between them, from one set of assumptions.",
   },
   {
     title: "Rate sensitivity tracking",

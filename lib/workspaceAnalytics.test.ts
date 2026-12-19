@@ -232,6 +232,17 @@ describe("assessment findings", () => {
   });
 });
 
+describe("cash-flow factor with no cash invested", () => {
+  const pointsFor = (monthlyCashFlow: number) =>
+    calculateInvestmentAssessment({ ...BASE_INPUT, cashOnCashPercent: null, monthlyCashFlow }).factors.find((f) => f.key === "cash_flow");
+
+  it("scores on whether rent covers the costs instead of dropping out", () => {
+    expect(pointsFor(-1180)?.points).toBe(0);
+    expect(pointsFor(250)?.points).toBe(35);
+    expect(pointsFor(-1180)?.measure).toBe("No cash invested, −$1,180/mo");
+  });
+});
+
 describe("rankAssessmentReasons", () => {
   it("orders factors by points won or lost against a neutral half score", () => {
     // valuation: delta +15% -> 35 of 35 (17.5 from neutral); cash: 2% -> 17.5 of 35 (0); yield: 4% -> 4.3 of 30 (10.7)
@@ -253,12 +264,12 @@ describe("rankAssessmentReasons", () => {
     expect(by).toEqual({ valuation: "for", cash_flow: "for", yield: "against" });
   });
 
-  it("builds the text from the factor's own label, measure and points", () => {
+  it("builds the text from the factor's own label, effect and measure", () => {
     const a = calculateInvestmentAssessment(BASE_INPUT);
 
     const cash = rankAssessmentReasons(a).find((r) => r.factorKey === "cash_flow");
 
-    expect(cash?.text).toBe("Cash-on-cash return 2.0% a year: 17.5 of 35 points");
+    expect(cash?.text).toBe("Cash-on-cash return lifts the score: 2.0% a year.");
   });
 
   it("keeps factor order when two factors are equally strong", () => {

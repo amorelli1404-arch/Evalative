@@ -24,7 +24,7 @@ import FinancialOverview from "./FinancialOverview";
 import InvestmentAssessmentPanel from "./InvestmentAssessmentPanel";
 import PropertyHeader, { ASSESSMENT_ANCHOR, formatDate } from "./PropertyHeader";
 import { COLORS, FONT_FAMILY, SENTIMENT_STYLE, type VerdictSentiment } from "./theme";
-import { Eyebrow, SourceNote, TextAction, formatCurrency, formatSignedCurrency } from "./ui";
+import { Eyebrow, SourceNote, TextAction, formatCurrency, formatPercent, formatSignedCurrency } from "./ui";
 import { usePreviousValuation } from "./usePreviousValuation";
 import type { ValuationEvidence } from "./useValuationEvidence";
 import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
@@ -53,58 +53,61 @@ function Rule() {
 
 function useDecisionReads(tier: PanelProps["tier"]): DecisionRead[] {
   const { assumptions, financingInputs, capitalInputs } = useAssumptions();
+  const occupancyRatePercent = 100 - assumptions.vacancyPercent;
   const scenario = calculateScenarioOutcome(
-    { interestRateDeltaPercent: 0, holdingPeriodYears: assumptions.holdingYears, marketAdjustmentPercent: 0, occupancyRatePercent: 95 },
+    { interestRateDeltaPercent: 0, holdingPeriodYears: assumptions.holdingYears, marketAdjustmentPercent: 0, occupancyRatePercent },
     financingInputs,
   );
   const bestProject = PROJECT_TYPES.map((type) => calculateProjectROI(type)).sort((a, b) => b.roiPercent - a.roiPercent)[0];
 
-  const reads: DecisionRead[] = [
-    {
+  const holdRentOrSell: DecisionRead = {
       title: "If you already own it · hold, rent or sell",
       headline: scenario.verdictLabel,
-      detail: `At 95% occupancy and today's rate the property nets ${formatSignedCurrency(scenario.projectedMonthlyNet)}/mo.`,
+      detail: `At ${formatPercent(occupancyRatePercent, 0)} occupancy and this mortgage rate the property nets ${formatSignedCurrency(scenario.projectedMonthlyNet)}/mo.`,
       sentiment: SCENARIO_SENTIMENT[scenario.verdict],
       tab: "scenario",
-    },
-    {
+  };
+  const bestRenovation: DecisionRead = {
       title: "Best-returning renovation",
       headline: `${bestProject.label} · ${bestProject.roiPercent}%`,
       detail: `Recoups about ${formatCurrency(bestProject.valueAdded)} of a ${formatCurrency(bestProject.costEstimate)} national-average cost.`,
       sentiment: bestProject.roiPercent >= 100 ? "favorable" : "caution",
       tab: tier === "max" ? "dynamic_renovation" : "renovation",
-    },
-  ];
+  };
 
   if (tier === "max") {
     const rentVsBuy = calculateRentVsBuy(capitalInputs);
     const sellVsRent = calculateSellVsRent(capitalInputs);
-    reads.push(
+    // Max answers the owner's question with the fuller sell-or-let comparison, so it is asked once.
+    return [
+      bestRenovation,
       {
-        title: `If you would live in it · rent or buy · ${rentVsBuy.confidenceScore}% confidence`,
+        title: `If you would live in it · rent or buy · ${formatCurrency(rentVsBuy.netAdvantage)} apart`,
         headline: rentVsBuy.recommendedAction,
         detail: rentVsBuy.reasoning,
         sentiment: rentVsBuy.recommendedAction === "Buy" ? "favorable" : "caution",
         tab: "capital_decision",
       },
       {
-        title: `If you already own it · sell or let it · ${sellVsRent.confidenceScore}% confidence`,
+        title: `If you already own it · sell or let it · ${formatCurrency(sellVsRent.netAdvantage)} apart`,
         headline: sellVsRent.recommendedAction,
         detail: sellVsRent.reasoning,
         sentiment: sellVsRent.recommendedAction === "Rent it out" ? "favorable" : "caution",
         tab: "capital_decision",
       },
-    );
-  } else {
-    reads.push({
+    ];
+  }
+  return [
+    holdRentOrSell,
+    bestRenovation,
+    {
       title: "Rent vs. buy · Sell vs. rent",
       headline: "Available on Max",
-      detail: "Confidence-scored reads on your two biggest capital decisions, from these same numbers.",
+      detail: "Which way your two biggest capital decisions point, and by how much, from these same numbers.",
       sentiment: "neutral",
       tab: "capital_decision",
-    });
-  }
-  return reads;
+    },
+  ];
 }
 
 function DecisionReads({ reads, onNavigate }: { reads: DecisionRead[]; onNavigate: (tab: TabKey) => void }) {

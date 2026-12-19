@@ -8,6 +8,7 @@
  * summarizeCapitalReturn (lib/capitalReturn.ts).
  */
 
+import type { CSSProperties } from "react";
 import type { CapitalReturnSegment, CapitalReturnSummary } from "../../lib/capitalReturn";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { Eyebrow, SourceNote, formatCurrency, formatSignedCurrency } from "./ui";
@@ -28,7 +29,7 @@ function Bar({ label, value, widthPercent, color }: { label: string; value: stri
         <span className="text-sm tabular-nums shrink-0" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{value}</span>
       </div>
       <div aria-hidden="true" style={{ height: 8, backgroundColor: COLORS.hairline }}>
-        <div className="ws-grow-x h-full" style={{ width: `${widthPercent}%`, backgroundColor: color }} />
+        <div className="ws-grow-x h-full" style={{ "--ws-p": widthPercent / 100, backgroundColor: color } as CSSProperties} />
       </div>
     </div>
   );

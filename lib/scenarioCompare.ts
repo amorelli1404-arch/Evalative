@@ -100,7 +100,7 @@ export function computeScenarioOutcome(assumptions: PropertyAssumptions): Scenar
     expectedAnnualReturnPercent: estimateAnnualReturnPercent(scenario),
     equityAtEndOfHold: scenario.totalEquityAtExit,
     projectedOutcome: scenario.netProfit,
-    totalReturnPercent: scenario.totalCashInvested > 0 ? scenario.roiPercent : null,
+    totalReturnPercent: scenario.roiPercent,
     projectedValueAtExit: scenario.projectedValueAtExit,
     netSaleProceedsAtExit: scenario.netSaleProceedsAtExit,
     breakevenYears: scenario.breakevenYears,

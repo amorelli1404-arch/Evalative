@@ -3,7 +3,7 @@
 import { COLORS, FONT_FAMILY } from "./theme";
 import { calculateRentVsBuy, calculateSellVsRent } from "../../lib/premiumTypes";
 import { AssumptionFields, useAssumptions } from "./AssumptionsContext";
-import { EngineHeader, Eyebrow, Meter, Panel, formatCurrency } from "./ui";
+import { EngineHeader, Eyebrow, Panel, formatCurrency } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
 export default function CapitalDecisionEngine({ onNavigate }: PanelProps) {
@@ -17,7 +17,7 @@ export default function CapitalDecisionEngine({ onNavigate }: PanelProps) {
     <div>
       <EngineHeader
         title="Automated Capital Decision Engine"
-        description="Confidence-scored recommendations across both major capital decisions, from one shared set of assumptions."
+        description="Which way each of the two big decisions points, and by how much, from one shared set of assumptions."
       />
 
       <div className="grid md:grid-cols-2 gap-4 mb-4">
@@ -43,10 +43,9 @@ export default function CapitalDecisionEngine({ onNavigate }: PanelProps) {
             <div className="text-2xl mb-2" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.moss }}>
               {result.recommendedAction}
             </div>
-            <div className="flex items-center gap-2 mb-4">
-              <div className="flex-1"><Meter percent={result.confidenceScore} thin /></div>
-              <span className="text-xs" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{result.confidenceScore}%</span>
-            </div>
+            <p className="text-sm mb-4 tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
+              {formatCurrency(result.netAdvantage)} ahead over {capitalInputs.holdingYears} {capitalInputs.holdingYears === 1 ? "year" : "years"}
+            </p>
             <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
               {result.reasoning}
             </p>

@@ -211,16 +211,16 @@ function signFor(value: number, hasPlus: boolean): string {
 }
 
 /** "6.8%" / "−0.4%"; `digits` decimal places. Values are already in percent, not fractions. */
-export function formatPercent(value: number, digits: number = DEFAULT_PERCENT_DIGITS): string {
-  if (!Number.isFinite(value)) return NO_VALUE;
+export function formatPercent(value: number | null, digits: number = DEFAULT_PERCENT_DIGITS): string {
+  if (value === null || !Number.isFinite(value)) return NO_VALUE;
   const rounded = Number(Math.abs(value).toFixed(digits));
   // A value that rounds to zero carries no sign: "0.0%", never "−0.0%".
   return `${rounded === 0 ? "" : signFor(value, false)}${rounded.toFixed(digits)}%`;
 }
 
 /** "+2.5%" / "−0.4%" / "0.0%" for changes. */
-export function formatSignedPercent(value: number, digits: number = DEFAULT_PERCENT_DIGITS): string {
-  if (!Number.isFinite(value)) return NO_VALUE;
+export function formatSignedPercent(value: number | null, digits: number = DEFAULT_PERCENT_DIGITS): string {
+  if (value === null || !Number.isFinite(value)) return NO_VALUE;
   const rounded = Number(Math.abs(value).toFixed(digits));
   return `${rounded === 0 ? "" : signFor(value, true)}${rounded.toFixed(digits)}%`;
 }

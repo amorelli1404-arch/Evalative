@@ -68,6 +68,11 @@ export function calculateMonthlyMortgagePayment(loanAmount: number, annualRatePe
   return loanAmount * (numerator / denominator);
 }
 
+/** Mortgage payments no longer due because the hold runs past the end of the loan. */
+function paymentsSavedAfterPayoff(monthlyPayment: number, holdingYears: number, loanTermYears: number): number {
+  return monthlyPayment * 12 * Math.max(0, holdingYears - loanTermYears);
+}
+
 export function calculateFinancing(inputs: FinancingInputs): FinancingOutput {
   const downPayment = inputs.purchasePrice * (inputs.downPaymentPercent / 100);
   const loanAmount = inputs.purchasePrice - downPayment;
@@ -178,7 +183,6 @@ export interface ScenarioInputs {
 export type VerdictOutcome = "sell_now" | "rent_out" | "hold" | "renovate_now" | "wait";
 
 export interface ScenarioOutput {
-  confidenceScore: number;
   verdict: VerdictOutcome;
   verdictLabel: string;
   projectedMonthlyNet: number;
@@ -187,17 +191,15 @@ export interface ScenarioOutput {
 /**
  * Stress-tests the user's own property: the mortgage is re-priced at the
  * shifted rate with the real amortization formula, and rent is scaled by
- * occupancy and the market adjustment.
+ * occupancy and the market adjustment, less the management fee. At the
+ * model's own vacancy and no shifts this is exactly its monthly cash flow.
  */
 export function calculateScenarioOutcome(inputs: ScenarioInputs, base: FinancingInputs): ScenarioOutput {
   const effectiveRate = Math.max(0, base.interestRatePercent + inputs.interestRateDeltaPercent);
   const monthlyCost = calculateFinancing({ ...base, interestRatePercent: effectiveRate }).totalMonthlyCost;
   const adjustedRent = base.monthlyRentalEstimate * (inputs.occupancyRatePercent / 100) * (1 + inputs.marketAdjustmentPercent / 100);
-  const projectedMonthlyNet = Math.round(adjustedRent - monthlyCost);
-
-  const holdingPenalty = Math.min(20, inputs.holdingPeriodYears * 1.5);
-  const volatilityPenalty = Math.abs(inputs.marketAdjustmentPercent) * 1.2;
-  const confidenceScore = Math.max(40, Math.round(88 - holdingPenalty - volatilityPenalty));
+  const rentAfterManagement = adjustedRent * (1 - (base.managementPercent ?? 0) / 100);
+  const projectedMonthlyNet = Math.round(rentAfterManagement - monthlyCost);
 
   let verdict: VerdictOutcome;
   let verdictLabel: string;
@@ -216,7 +218,7 @@ export function calculateScenarioOutcome(inputs: ScenarioInputs, base: Financing
     verdictLabel = "Hold steady";
   }
 
-  return { confidenceScore, verdict, verdictLabel, projectedMonthlyNet };
+  return { verdict, verdictLabel, projectedMonthlyNet };
 }
 
 // ---------------------------------------------------------------------------
@@ -250,6 +252,18 @@ export interface CapitalDecisionInputs {
   annualAppreciationPercent: number;
   holdingYears: number;
   sellingCostPercent: number; // agent commission + closing at eventual sale
+  /** Rent left after empty months and the management fee. A landlord's income; an owner-occupier has neither cost. */
+  monthlyRentCollected: number;
+  /** What is owed today, and what will still be owed at the end of the hold. */
+  loanBalanceNow: number;
+  loanBalanceAtExit: number;
+  /** Payments in monthlyOwnCost that stop once the loan is paid off within the hold. */
+  mortgagePaymentsSaved: number;
+}
+
+/** How far apart the two paths are, against the larger of them. Either can be zero or negative once loans are counted. */
+function relativeGap(advantage: number, a: number, b: number): number {
+  return Math.abs(advantage) / Math.max(1, Math.abs(a), Math.abs(b));
 }
 
 export interface CapitalDecisionOutput {
@@ -266,11 +280,14 @@ export function calculateRentVsBuy(inputs: CapitalDecisionInputs): CapitalDecisi
   const futureValue = inputs.homeValue * appreciationFactor;
   const equityGained = futureValue - inputs.homeValue;
   const sellingCosts = futureValue * (inputs.sellingCostPercent / 100);
-  const totalBuyCost = inputs.monthlyOwnCost * 12 * inputs.holdingYears - equityGained + sellingCosts;
+  // Principal paid off is kept as equity, so only the rest of each payment is a cost.
+  const principalRepaid = inputs.loanBalanceNow - inputs.loanBalanceAtExit;
+  const ownershipPayments = inputs.monthlyOwnCost * 12 * inputs.holdingYears - inputs.mortgagePaymentsSaved;
+  const totalBuyCost = ownershipPayments - principalRepaid - equityGained + sellingCosts;
 
   const netAdvantage = Math.round(totalRentCost - totalBuyCost);
   const recommendedAction = netAdvantage > 0 ? "Buy" : "Continue renting";
-  const magnitude = Math.abs(netAdvantage) / Math.max(totalRentCost, totalBuyCost);
+  const magnitude = relativeGap(netAdvantage, totalRentCost, totalBuyCost);
   const confidenceScore = Math.min(95, Math.round(60 + magnitude * 100));
 
   return {
@@ -279,28 +296,29 @@ export function calculateRentVsBuy(inputs: CapitalDecisionInputs): CapitalDecisi
     confidenceScore,
     netAdvantage: Math.abs(netAdvantage),
     reasoning: netAdvantage > 0
-      ? `Buying saves an estimated $${Math.abs(netAdvantage).toLocaleString("en-US")} over ${inputs.holdingYears} years after accounting for appreciation and eventual selling costs.`
+      ? `Buying saves an estimated $${Math.abs(netAdvantage).toLocaleString("en-US")} over ${inputs.holdingYears} years after appreciation, the loan you repay and eventual selling costs.`
       : `Renting saves an estimated $${Math.abs(netAdvantage).toLocaleString("en-US")} over ${inputs.holdingYears} years at these assumptions.`,
   };
 }
 
 export function calculateSellVsRent(inputs: CapitalDecisionInputs): CapitalDecisionOutput {
-  const netSaleProceeds = inputs.homeValue * (1 - inputs.sellingCostPercent / 100);
+  const netSaleProceeds = inputs.homeValue * (1 - inputs.sellingCostPercent / 100) - inputs.loanBalanceNow;
   const reinvestmentReturn = 5.0; // assumed alternative investment return, consistent with backend roi_engine.py's ALTERNATIVE_INVESTMENT_ANNUAL_RETURN_PCT
-  const sellPathValue = netSaleProceeds * Math.pow(1 + reinvestmentReturn / 100, inputs.holdingYears);
+  // A sale that does not clear the loan leaves a debt, not money to invest.
+  const sellPathValue = netSaleProceeds > 0 ? netSaleProceeds * Math.pow(1 + reinvestmentReturn / 100, inputs.holdingYears) : netSaleProceeds;
 
-  const annualNetRental = (inputs.monthlyRent - inputs.monthlyOwnCost) * 12;
+  const rentalCashFlow = (inputs.monthlyRentCollected - inputs.monthlyOwnCost) * 12 * inputs.holdingYears + inputs.mortgagePaymentsSaved;
   const appreciationFactor = Math.pow(1 + inputs.annualAppreciationPercent / 100, inputs.holdingYears);
   const futureValue = inputs.homeValue * appreciationFactor;
   // The rental path still sells eventually, so it pays selling costs too --
   // just on the appreciated value at the end of the holding period.
   // Leaving them out would bias every comparison toward renting it out.
   const futureSellingCosts = futureValue * (inputs.sellingCostPercent / 100);
-  const rentPathValue = annualNetRental * inputs.holdingYears + futureValue - futureSellingCosts;
+  const rentPathValue = rentalCashFlow + futureValue - futureSellingCosts - inputs.loanBalanceAtExit;
 
   const netAdvantage = Math.round(rentPathValue - sellPathValue);
   const recommendedAction = netAdvantage > 0 ? "Rent it out" : "Sell now";
-  const magnitude = Math.abs(netAdvantage) / Math.max(sellPathValue, rentPathValue);
+  const magnitude = relativeGap(netAdvantage, sellPathValue, rentPathValue);
   const confidenceScore = Math.min(95, Math.round(60 + magnitude * 100));
 
   return {
@@ -426,15 +444,20 @@ export function toFinancingInputs(a: PropertyAssumptions): FinancingInputs {
   };
 }
 
-/** Monthly cost of owning comes straight from the financing calculator. */
+/** Monthly cost of owning, rent collected and the loan come straight from the financing calculator. */
 export function toCapitalInputs(a: PropertyAssumptions): CapitalDecisionInputs {
+  const financing = calculateFinancing(toFinancingInputs(a));
   return {
     homeValue: a.homeValue,
     monthlyRent: a.monthlyRent,
-    monthlyOwnCost: calculateFinancing(toFinancingInputs(a)).totalMonthlyCost,
+    monthlyOwnCost: financing.totalMonthlyCost,
     annualAppreciationPercent: a.annualAppreciationPercent,
     holdingYears: a.holdingYears,
     sellingCostPercent: a.sellingCostPercent,
+    monthlyRentCollected: a.monthlyRent - financing.monthlyVacancyLoss - financing.monthlyManagement,
+    loanBalanceNow: financing.loanAmount,
+    loanBalanceAtExit: calculateRemainingLoanBalance(financing.loanAmount, a.interestRatePercent, a.loanTermYears, a.holdingYears),
+    mortgagePaymentsSaved: paymentsSavedAfterPayoff(financing.monthlyMortgagePayment, a.holdingYears, a.loanTermYears),
   };
 }
 
@@ -472,14 +495,18 @@ export interface InvestmentScenarioInputs {
 export interface InvestmentScenarioOutput {
   monthlyCashFlow: number;
   annualCashFlow: number;
+  /** Rental cash flow over the whole hold. Mortgage payments stop when the loan is paid off. */
+  cumulativeCashFlow: number;
   totalCashInvested: number;
-  cashOnCashReturnPercent: number;
+  /** Null when no cash is invested: there is nothing to measure a return against. */
+  cashOnCashReturnPercent: number | null;
   projectedValueAtExit: number;
   remainingLoanBalanceAtExit: number;
   totalEquityAtExit: number;
   netSaleProceedsAtExit: number;
   netProfit: number;
-  roiPercent: number;
+  /** Null when no cash is invested. */
+  roiPercent: number | null;
   // Years of cumulative rental cash flow alone (not counting eventual sale
   // proceeds) needed to recoup totalCashInvested -- the simplest, most
   // conservative break-even definition. Null when annual cash flow is <= 0,
@@ -555,7 +582,7 @@ export function calculateInvestmentScenario(inputs: InvestmentScenarioInputs): I
 
   const monthlyCashFlow = financing.monthlyRentalYield;
   const annualCashFlow = monthlyCashFlow * 12;
-  const cashOnCashReturnPercent = totalCashInvested > 0 ? (annualCashFlow / totalCashInvested) * 100 : 0;
+  const cashOnCashReturnPercent = totalCashInvested > 0 ? (annualCashFlow / totalCashInvested) * 100 : null;
   const breakevenYears = annualCashFlow > 0 ? totalCashInvested / annualCashFlow : null;
 
   const projectedValueAtExit = inputs.purchasePrice * Math.pow(1 + inputs.annualAppreciationPercent / 100, inputs.holdingYears);
@@ -571,13 +598,15 @@ export function calculateInvestmentScenario(inputs: InvestmentScenarioInputs): I
   // file's own calculateSellVsRent/calculateRentVsBuy already make) --
   // the Base/Optimistic/Pessimistic cases are what capture rent/cost
   // uncertainty over time, not a year-by-year growth curve.
-  const cumulativeCashFlow = annualCashFlow * inputs.holdingYears;
+  const cumulativeCashFlow = annualCashFlow * inputs.holdingYears
+    + paymentsSavedAfterPayoff(financing.monthlyMortgagePayment, inputs.holdingYears, inputs.loanTermYears);
   const netProfit = netSaleProceedsAtExit + cumulativeCashFlow - totalCashInvested;
-  const roiPercent = totalCashInvested > 0 ? (netProfit / totalCashInvested) * 100 : 0;
+  const roiPercent = totalCashInvested > 0 ? (netProfit / totalCashInvested) * 100 : null;
 
   return {
     monthlyCashFlow,
     annualCashFlow,
+    cumulativeCashFlow,
     totalCashInvested,
     cashOnCashReturnPercent,
     projectedValueAtExit,

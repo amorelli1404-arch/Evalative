@@ -17,7 +17,7 @@ import { computeScenarioOutcome, diffScenarios, formatMetricDelta, formatMetricV
 import { useAssumptions } from "./AssumptionsContext";
 import SaveScenarioForm from "./SaveScenarioForm";
 import { differenceTone } from "./ScenarioComparison";
-import { Eyebrow, Meter, Panel, RangeField, SectionTitle, signedPercent } from "./ui";
+import { Eyebrow, Panel, RangeField, SectionTitle, signedPercent } from "./ui";
 import type { SavedScenarios } from "./useSavedScenarios";
 
 const VERDICT_COLOR: Record<VerdictOutcome, string> = {
@@ -49,7 +49,8 @@ export default function ScenarioBuilder({ onSave }: { onSave: SavedScenarios["sa
 
   const stressed = stressToAssumptions(assumptions, inputs);
   const headline = diffScenarios(computeScenarioOutcome(assumptions), computeScenarioOutcome(stressed)).filter((diff) => diff.isHeadline);
-  const output = calculateScenarioOutcome(inputs, financingInputs);
+  // The verdict uses the same vacancy as the cash flow above it, never a kinder one.
+  const output = calculateScenarioOutcome({ ...inputs, occupancyRatePercent: 100 - stressed.vacancyPercent }, financingInputs);
   const effectiveRate = Math.max(0, assumptions.interestRatePercent + inputs.interestRateDeltaPercent);
 
   return (
@@ -109,18 +110,11 @@ export default function ScenarioBuilder({ onSave }: { onSave: SavedScenarios["sa
           })}
         </dl>
         <Panel padding="p-6">
-          <div className="mb-5">
+          <div>
             <Eyebrow>Hold, rent or sell</Eyebrow>
             <span className="text-2xl" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: VERDICT_COLOR[output.verdict] }}>
               {output.verdictLabel}
             </span>
-          </div>
-          <div>
-            <div className="flex justify-between mb-1">
-              <Eyebrow className="">Confidence score</Eyebrow>
-              <span className="text-sm" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{output.confidenceScore}%</span>
-            </div>
-            <Meter percent={output.confidenceScore} />
           </div>
         </Panel>
         <p className="text-xs mt-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>

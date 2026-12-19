@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { calculateInvestmentScenario, toInvestmentScenarioInputs } from "../../lib/premiumTypes";
 import { useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { SourceNote, StatRow, formatCurrency, formatSignedCurrency } from "./ui";
+import { SourceNote, StatRow, formatCurrency, formatSignedCurrency, formatSignedPercent } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 
 const PROJECTION_YEARS = [1, 3, 5, 10, 15, 20];
@@ -61,9 +61,9 @@ function Projection() {
                   <td className="py-2.5 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{formatCurrency(result.projectedValueAtExit)}</td>
                   <td className="py-2.5 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{formatCurrency(result.remainingLoanBalanceAtExit)}</td>
                   <td className="py-2.5 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{formatCurrency(result.totalEquityAtExit)}</td>
-                  <td className="py-2.5 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{formatSignedCurrency(result.annualCashFlow * year)}</td>
+                  <td className="py-2.5 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{formatSignedCurrency(result.cumulativeCashFlow)}</td>
                   <td className="py-2.5 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: result.netProfit >= 0 ? COLORS.moss : COLORS.clay }}>{formatSignedCurrency(result.netProfit)}</td>
-                  <td className="py-2.5 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{result.roiPercent >= 0 ? "+" : "−"}{Math.abs(result.roiPercent).toFixed(0)}%</td>
+                  <td className="py-2.5 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{formatSignedPercent(result.roiPercent, 0)}</td>
                 </tr>
               );
             })}

@@ -37,7 +37,7 @@ export function projectHolding(inputs: InvestmentScenarioInputs): HoldingYearPoi
       propertyValue: atYear.projectedValueAtExit,
       loanBalance: atYear.remainingLoanBalanceAtExit,
       equity: atYear.totalEquityAtExit,
-      cumulativeCashFlow: atYear.annualCashFlow * year,
+      cumulativeCashFlow: atYear.cumulativeCashFlow,
       netIfSold: atYear.netProfit,
     };
   });

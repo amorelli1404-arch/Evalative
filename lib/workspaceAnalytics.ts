@@ -238,7 +238,8 @@ export interface AssessmentInput {
   valuationConfidence: number | null;
   isSampleData: boolean;
   monthlyCashFlow: number;
-  cashOnCashPercent: number;
+  /** Null when no cash is invested; the factor is then scored on whether rent covers the costs. */
+  cashOnCashPercent: number | null;
   grossYieldPercent: number;
   dscr: number | null;
 }
@@ -297,9 +298,9 @@ function describeFindings(input: AssessmentInput, deltaPercent: number | null, r
   const risk = (key: AssessmentFindingKey, text: string) => findings.push({ key, direction: "against", text });
 
   if (deltaPercent !== null && deltaPercent >= NOTABLE_VALUE_GAP_PCT) {
-    positive("value_gap", `Asking price is ${formatPct(deltaPercent)} below the estimated market value.`);
+    positive("value_gap", `The estimated market value is ${formatPct(deltaPercent)} above the asking price.`);
   } else if (deltaPercent !== null && deltaPercent <= -NOTABLE_VALUE_GAP_PCT) {
-    risk("value_gap", `Asking price is ${formatPct(deltaPercent)} above the estimated market value.`);
+    risk("value_gap", `The estimated market value is ${formatPct(deltaPercent)} below the asking price.`);
   }
 
   if (input.monthlyCashFlow >= 0) {
@@ -327,6 +328,24 @@ function describeFindings(input: AssessmentInput, deltaPercent: number | null, r
   return findings;
 }
 
+/**
+ * With no cash invested there is no percentage to score, but leaving the
+ * factor out would rate a fully borrowed purchase above the same one with a
+ * deposit. So the sign of the cash flow decides: none, the 0% score, or full.
+ */
+function cashFlowPoints(input: AssessmentInput): number {
+  const max = ASSESSMENT_MAX_POINTS.cashFlow;
+  if (input.cashOnCashPercent !== null) return scaled(input.cashOnCashPercent, CASH_ON_CASH_FLOOR_PCT, CASH_ON_CASH_CEILING_PCT, max);
+  if (input.monthlyCashFlow === 0) return scaled(0, CASH_ON_CASH_FLOOR_PCT, CASH_ON_CASH_CEILING_PCT, max);
+  return input.monthlyCashFlow > 0 ? max : 0;
+}
+
+function cashFlowMeasure(input: AssessmentInput): string {
+  if (input.cashOnCashPercent !== null) return `${input.cashOnCashPercent.toFixed(1).replace("-", "−")}% a year`;
+  const monthly = Math.round(input.monthlyCashFlow);
+  return `No cash invested, ${monthly < 0 ? "−" : ""}$${Math.abs(monthly).toLocaleString("en-US")}/mo`;
+}
+
 export function calculateInvestmentAssessment(input: AssessmentInput): InvestmentAssessment {
   const deltaPercent =
     input.estimatedValue === null
@@ -347,9 +366,9 @@ export function calculateInvestmentAssessment(input: AssessmentInput): Investmen
     {
       key: "cash_flow",
       label: "Cash-on-cash return",
-      points: scaled(input.cashOnCashPercent, CASH_ON_CASH_FLOOR_PCT, CASH_ON_CASH_CEILING_PCT, ASSESSMENT_MAX_POINTS.cashFlow),
+      points: cashFlowPoints(input),
       maxPoints: ASSESSMENT_MAX_POINTS.cashFlow,
-      measure: `${input.cashOnCashPercent.toFixed(1).replace("-", "−")}% a year`,
+      measure: cashFlowMeasure(input),
     },
     {
       key: "yield",
@@ -401,7 +420,7 @@ export interface AssessmentReason {
   /** Points won or lost against a neutral half score. The ranking key. */
   weight: number;
   measure: string;
-  /** Ready-to-print line, e.g. "Cash-on-cash return -2.1% a year: 9 of 35 points". */
+  /** Ready-to-print line, e.g. "Cash-on-cash return pulls the score down: −2.1% a year." */
   text: string;
 }
 
@@ -416,20 +435,23 @@ export function rankAssessmentReasons(assessment: InvestmentAssessment): Assessm
   assessment.factors.forEach((factor, order) => {
     if (factor.points === null) return;
     const neutral = factor.maxPoints * NEUTRAL_SHARE;
+    const direction = factor.points >= neutral ? "for" : "against";
     const reason: AssessmentReason = {
       factorKey: factor.key,
       label: factor.label,
-      direction: factor.points >= neutral ? "for" : "against",
+      direction,
       points: factor.points,
       maxPoints: factor.maxPoints,
       weight: Math.abs(factor.points - neutral),
       measure: factor.measure,
-      text: `${factor.label} ${factor.measure}: ${factor.points} of ${factor.maxPoints} points`,
+      text: `${factor.label} ${EFFECT_COPY[direction]}: ${factor.measure}.`,
     };
     entries.push({ reason, order });
   });
   return entries.sort((a, b) => b.reason.weight - a.reason.weight || a.order - b.order).map((entry) => entry.reason);
 }
+
+const EFFECT_COPY = { for: "lifts the score", against: "pulls the score down" } as const;
 
 /** The strongest reasons behind the rating, at most `limit`. Fewer when factors had no data. */
 export function selectStrongestReasons(assessment: InvestmentAssessment, limit: number = STRONGEST_REASON_LIMIT): AssessmentReason[] {

@@ -14,12 +14,11 @@ import { VIEW_PATH, viewPathProgress, visitedStepKeys, type PathStepKey } from "
 import { PROJECT_TYPES, calculateProjectROI } from "../../lib/premiumTypes";
 import { useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { Eyebrow, formatCurrency, formatEstimate, formatSignedCurrency } from "./ui";
+import { Eyebrow, formatCurrency, formatEstimate, formatPercent, formatSignedCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 import type { TabKey } from "./PremiumDashboard";
 
 /** One decimal, with a true minus sign to match the currency figures beside it. */
-const formatPercent = (value: number) => `${value < 0 ? "−" : ""}${Math.abs(value).toFixed(1)}%`;
 
 /** The workspace's current one-line answer to each step's question. */
 function useStepFindings(metrics: WorkspaceMetrics): Record<PathStepKey, string> {
@@ -36,7 +35,7 @@ function useStepFindings(metrics: WorkspaceMetrics): Record<PathStepKey, string>
       evidence.status === "synced"
         ? "Comparable listings, the price trend and the neighbourhood around this address."
         : "Illustrative local figures until a real property is connected.",
-    investment: `${formatSignedCurrency(Math.round(baseCase.monthlyCashFlow))}/mo cash flow, ${formatPercent(baseCase.cashOnCashReturnPercent)} cash-on-cash.`,
+    investment: `${formatSignedCurrency(Math.round(baseCase.monthlyCashFlow))}/mo cash flow, ${baseCase.cashOnCashReturnPercent === null ? "no cash invested" : `${formatPercent(baseCase.cashOnCashReturnPercent)} cash-on-cash`}.`,
     rental: `${formatCurrency(assumptions.monthlyRent)}/mo rent, a ${yields.grossYieldPercent.toFixed(1)}% gross yield.`,
     renovation: `${bestProject.label} recoups the most: ${bestProject.roiPercent}% at national-average cost.`,
     scenarios: `${formatSignedCurrency(Math.round(baseCase.netProfit))} over ${assumptions.holdingYears} years on the base case.`,

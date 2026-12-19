@@ -17,7 +17,7 @@ import type { InvestmentScenarioOutput } from "./premiumTypes";
 
 export type CapitalReturnScenario = Pick<
   InvestmentScenarioOutput,
-  "totalCashInvested" | "netSaleProceedsAtExit" | "annualCashFlow" | "netProfit" | "roiPercent"
+  "totalCashInvested" | "netSaleProceedsAtExit" | "cumulativeCashFlow" | "netProfit" | "roiPercent"
 >;
 
 export interface CapitalReturnSegment {
@@ -58,19 +58,18 @@ const FULL_SCALE_PERCENT = 100;
  * figure is not a finite number.
  */
 export function summarizeCapitalReturn(scenario: CapitalReturnScenario, holdingYears: number): CapitalReturnSummary | null {
-  const { totalCashInvested, netSaleProceedsAtExit, annualCashFlow, netProfit, roiPercent } = scenario;
-  const figures = [totalCashInvested, netSaleProceedsAtExit, annualCashFlow, netProfit, roiPercent, holdingYears];
+  const { totalCashInvested, netSaleProceedsAtExit, cumulativeCashFlow: rentalCashFlow, netProfit, roiPercent } = scenario;
+  const figures = [totalCashInvested, netSaleProceedsAtExit, rentalCashFlow, netProfit, holdingYears];
   if (!figures.every((figure) => Number.isFinite(figure))) return null;
-  if (totalCashInvested <= 0 || holdingYears <= 0) return null;
+  if (totalCashInvested <= 0 || holdingYears <= 0 || roiPercent === null || !Number.isFinite(roiPercent)) return null;
 
-  // Same expression the scenario engine and projectHolding use for cash flow to date.
-  const rentalCashFlow = annualCashFlow * holdingYears;
   const parts: { key: CapitalReturnSegment["key"]; amount: number }[] = [
     { key: "sale_proceeds", amount: netSaleProceedsAtExit },
     { key: "rental_cash_flow", amount: rentalCashFlow },
   ];
   const gains = parts.reduce((sum, part) => sum + Math.max(0, part.amount), 0);
-  const scaleMax = Math.max(totalCashInvested, gains);
+  // A loss larger than both bars still has to fit on the scale.
+  const scaleMax = Math.max(totalCashInvested, gains, ...parts.map((part) => Math.abs(part.amount)));
   const onScale = (amount: number) => (Math.abs(amount) / scaleMax) * FULL_SCALE_PERCENT;
   const totalReturned = netSaleProceedsAtExit + rentalCashFlow;
 
@@ -125,12 +124,12 @@ export function calculateDayOneEquity(estimatedValue: number | null, loanBalance
  * return (a year's rental cash flow over the cash invested). It leaves out
  * appreciation and loan paydown on purpose -- those are in the total ROI over
  * the holding period, which is not an annual figure. Null when no cash is
- * invested, where the engine reports 0 only as a placeholder.
+ * invested.
  */
 export function estimateAnnualReturnPercent(
   scenario: Pick<InvestmentScenarioOutput, "cashOnCashReturnPercent" | "totalCashInvested">,
 ): number | null {
   if (!Number.isFinite(scenario.totalCashInvested) || scenario.totalCashInvested <= 0) return null;
-  if (!Number.isFinite(scenario.cashOnCashReturnPercent)) return null;
+  if (scenario.cashOnCashReturnPercent === null || !Number.isFinite(scenario.cashOnCashReturnPercent)) return null;
   return scenario.cashOnCashReturnPercent;
 }

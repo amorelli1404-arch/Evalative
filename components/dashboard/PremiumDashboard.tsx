@@ -184,7 +184,7 @@ function MaxUpsell() {
         This engine is part of the Max plan.
       </h2>
       <p className="mt-3 text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        Cost-adjusted renovation returns, confidence-scored capital decisions and rate-sensitivity tracking — built on the
+        Cost-adjusted renovation returns, side-by-side capital decisions and rate-sensitivity tracking — built on the
         same assumptions you&apos;re already using.
       </p>
       <a href="/pricing" className="ws-link inline-block mt-6 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>

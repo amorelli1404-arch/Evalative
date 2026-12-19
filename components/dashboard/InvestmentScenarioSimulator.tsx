@@ -111,6 +111,7 @@ export default function InvestmentScenarioSimulator() {
           <ScenarioCaseCard scenarioCase="optimistic" output={cases.optimistic} />
         </div>
         <p className="text-[11px] mt-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+          The renovation budget is counted as cash you put in. No added resale value is assumed for it.{" "}
           Optimistic/pessimistic cases shift appreciation by ±{OPTIMISTIC_APPRECIATION_DELTA_PP} percentage points
           (from −{Math.abs(PESSIMISTIC_APPRECIATION_DELTA_PP)} to +{OPTIMISTIC_APPRECIATION_DELTA_PP}), rent by ±
           {OPTIMISTIC_RENT_DELTA_PCT}%, and maintenance/property tax costs by ∓{OPTIMISTIC_COST_DELTA_PCT}% — an

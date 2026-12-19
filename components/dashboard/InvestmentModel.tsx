@@ -11,7 +11,7 @@
  * calculateYieldMetrics engines -- never computed inline here.
  */
 
-import { formatPercent } from "../../lib/chartScale";
+import { formatPercent, formatSignedPercent } from "../../lib/chartScale";
 import { useState } from "react";
 import { ASSUMPTION_FIELDS, ASSUMPTION_GROUPS, AssumptionFields, useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
@@ -163,7 +163,7 @@ export default function InvestmentModel({ onNavigate }: PanelProps) {
             <Output label="Gross yield" value={`${yields.grossYieldPercent.toFixed(1)}%`} note="Full-occupancy rent ÷ price. Before any costs." />
             <Output label="Net yield" value={formatPercent(yields.netYieldPercent)} note="Net operating income ÷ total acquisition cost." />
             <Output label="Cap rate" value={formatPercent(yields.capRatePercent)} note="Net operating income ÷ purchase price. Ignores financing." />
-            <Output label="Cash-on-cash" value={formatPercent(baseCase.cashOnCashReturnPercent)} note="Annual cash flow ÷ total capital you put in." color={baseCase.cashOnCashReturnPercent < 0 ? COLORS.clay : undefined} />
+            <Output label="Cash-on-cash" value={formatPercent(baseCase.cashOnCashReturnPercent)} note="Annual cash flow ÷ total capital you put in." color={baseCase.annualCashFlow < 0 ? COLORS.clay : undefined} />
             <Output
               label="Debt coverage"
               value={yields.dscr !== null ? `${yields.dscr.toFixed(2)}×` : "No loan"}
@@ -178,9 +178,9 @@ export default function InvestmentModel({ onNavigate }: PanelProps) {
             />
             <Output
               label={`Projected return · ${assumptions.holdingYears} yrs`}
-              value={`${baseCase.roiPercent >= 0 ? "+" : "−"}${Math.abs(baseCase.roiPercent).toFixed(0)}%`}
+              value={formatSignedPercent(baseCase.roiPercent, 0)}
               note={`${formatSignedCurrency(baseCase.netProfit)} net profit if sold then. Not guaranteed.`}
-              color={baseCase.roiPercent < 0 ? COLORS.clay : undefined}
+              color={baseCase.netProfit < 0 ? COLORS.clay : undefined}
             />
             <Output
               label="Payback"

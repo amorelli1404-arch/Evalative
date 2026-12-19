@@ -13,7 +13,7 @@
  */
 
 import type { ReactNode } from "react";
-import { formatPercent } from "../../lib/chartScale";
+import { formatPercent, formatSignedPercent } from "../../lib/chartScale";
 import { useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { Disclosure, Eyebrow, Figure, SourceNote, formatCurrency, formatEstimate, formatSignedCurrency } from "./ui";
@@ -49,7 +49,6 @@ function MetricRow({
   );
 }
 
-const formatSignedPercent = (value: number) => `${value >= 0 ? "+" : "−"}${Math.abs(value).toFixed(1)}%`;
 
 export default function FinancialOverview({ metrics, realRent, onNavigate }: { metrics: WorkspaceMetrics; realRent: number | null; onNavigate: (tab: TabKey) => void }) {
   const { assumptions } = useAssumptions();
@@ -165,8 +164,8 @@ export default function FinancialOverview({ metrics, realRent, onNavigate }: { m
         />
         <MetricRow
           label={`Potential return over ${assumptions.holdingYears} years`}
-          figure={`${baseCase.roiPercent >= 0 ? "+" : "−"}${Math.abs(baseCase.roiPercent).toFixed(0)}%`}
-          figureColor={baseCase.roiPercent >= 0 ? COLORS.ink : COLORS.clay}
+          figure={formatSignedPercent(baseCase.roiPercent, 0)}
+          figureColor={baseCase.netProfit >= 0 ? COLORS.ink : COLORS.clay}
           context={
             <>
               {formatSignedCurrency(baseCase.netProfit)} net profit on {formatCurrency(baseCase.totalCashInvested)} of cash invested,
