@@ -14,7 +14,7 @@ import { useState } from "react";
 import { NATIONAL_ROI_BY_PROJECT, PROJECT_TYPES, calculateProjectROI, type ProjectType } from "../../lib/premiumTypes";
 import RenovationStakes from "./RenovationStakes";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { Eyebrow, NumberField, SourceNote, formatCurrency } from "./ui";
+import { NumberField, SectionHeader, SourceNote, formatCurrency } from "./ui";
 
 export default function RenovationROI() {
   const [customCosts, setCustomCosts] = useState<Partial<Record<ProjectType, number>>>({});
@@ -23,16 +23,13 @@ export default function RenovationROI() {
 
   return (
     <div className="flex flex-col gap-10">
-      <header className="max-w-2xl">
-        <Eyebrow>Renovation return</Eyebrow>
-        <h2 style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "2rem", lineHeight: 1.1, color: COLORS.ink }}>
-          Which projects pay for themselves?
-        </h2>
-        <p className="mt-3 text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Value added at resale as a share of cost, using national-average recoup rates. Enter your own quote for any
-          project and its return updates.
-        </p>
-      </header>
+      <SectionHeader
+        className="max-w-3xl"
+        level="view"
+        eyebrow="Renovation return"
+        title="Which projects pay for themselves?"
+        description="Value added at resale as a share of cost, using national-average recoup rates. Enter your own quote for any project and its return updates."
+      />
 
       <div style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
         {projects.map((project) => {

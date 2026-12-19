@@ -16,7 +16,9 @@ export default function CapitalDecisionEngine({ onNavigate }: PanelProps) {
   return (
     <div>
       <EngineHeader
-        title="Automated Capital Decision Engine"
+        level="view"
+        eyebrow="Capital decisions"
+        title="Buy, sell or rent: which way do the numbers point?"
         description="Which way each of the two big decisions points, and by how much, from one shared set of assumptions."
       />
 
@@ -40,7 +42,7 @@ export default function CapitalDecisionEngine({ onNavigate }: PanelProps) {
         {results.map(({ title, result }) => (
           <Panel key={title}>
             <Eyebrow className="mb-3">{title}</Eyebrow>
-            <div className="text-2xl mb-2" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.moss }}>
+            <div className="text-2xl mb-2" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, color: COLORS.moss }}>
               {result.recommendedAction}
             </div>
             <p className="text-sm mb-4 tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>

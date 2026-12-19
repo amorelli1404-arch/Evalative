@@ -15,7 +15,7 @@ import { describeRequestError, getDecisionJournalReportPdf } from "../../lib/api
 import { useAssumptions } from "./AssumptionsContext";
 import ReportPaper, { ReportPrintLayer } from "./ReportPaper";
 import ReportSummarySheet from "./ReportSummarySheet";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { Eyebrow, PrimaryButton, SourceNote, TextAction } from "./ui";
 import { useDebouncedValue } from "./useDebouncedValue";
 import { useInvestmentMetricsSource } from "./usePropertyData";
@@ -89,7 +89,7 @@ export default function ReportExport({ onExport, onNavigate }: PanelProps) {
       <header className="grid lg:grid-cols-12 gap-8 items-end">
         <div className="lg:col-span-7">
           <Eyebrow>Reports</Eyebrow>
-          <h2 style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "clamp(1.9rem, 1.4rem + 1.4vw, 2.6rem)", lineHeight: 1.08, color: COLORS.ink }}>
+          <h2 style={{ ...TYPE.viewTitle, color: COLORS.ink }}>
             The decision, written down and ready to share.
           </h2>
         </div>

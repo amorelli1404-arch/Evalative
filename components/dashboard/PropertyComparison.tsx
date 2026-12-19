@@ -15,7 +15,7 @@ import { useAssumptions } from "./AssumptionsContext";
 import ComparisonBoard from "./ComparisonBoard";
 import SourcedContent from "./SourcedContent";
 import { combineSources, usePortfolioSource, usePropertiesSource } from "./usePropertyData";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { Eyebrow, TextAction } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
@@ -28,7 +28,7 @@ export default function PropertyComparison({ onNavigate }: PanelProps) {
     <header className="grid lg:grid-cols-12 gap-8 items-end">
       <div className="lg:col-span-7">
         <Eyebrow>Comparisons</Eyebrow>
-        <h2 style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "clamp(1.9rem, 1.4rem + 1.4vw, 2.6rem)", lineHeight: 1.08, color: COLORS.ink }}>
+        <h2 style={{ ...TYPE.viewTitle, color: COLORS.ink }}>
           Which of your properties is the better investment?
         </h2>
       </div>

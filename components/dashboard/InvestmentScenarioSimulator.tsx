@@ -27,7 +27,7 @@ import HoldingProjection from "./HoldingProjection";
 import MarketRealityCheck from "./MarketRealityCheck";
 import { AssumptionFields, useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { Disclosure, Eyebrow, Panel, SectionTitle, StatRow, formatCurrency, formatSignedCurrency } from "./ui";
+import { Disclosure, Eyebrow, Panel, SectionHeader, StatRow, formatCurrency, formatSignedCurrency } from "./ui";
 
 const SIMULATOR_KEYS = [
   "homeValue",
@@ -91,13 +91,13 @@ export default function InvestmentScenarioSimulator() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <SectionTitle className="mb-1">Investment scenario simulator</SectionTitle>
-        <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Model the full investment — purchase, renovation, financing and holding period — and see how it plays out
-          under a base, optimistic and pessimistic case. Every number is editable.
-        </p>
-      </div>
+      <SectionHeader
+        className="max-w-3xl"
+        level="view"
+        eyebrow="Return cases"
+        title="How could this deal play out?"
+        description="Model the full investment — purchase, renovation, financing and holding period — under a base, optimistic and pessimistic case. Every number is editable."
+      />
 
       <div>
         <Eyebrow className="mb-3">Your inputs</Eyebrow>

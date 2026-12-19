@@ -15,12 +15,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { COLORS, FONT_FAMILY, KEY_DRIVER_LABEL, SENTIMENT_STYLE, VERDICT_SENTIMENT } from "./theme";
+import { COLORS, FONT_FAMILY, KEY_DRIVER_LABEL, SENTIMENT_STYLE, TYPE, VERDICT_SENTIMENT } from "./theme";
 import type { ScenarioType, Verdict } from "../../lib/types";
 import { describeRequestError, runEvaluation, updateMortgageInfo, type EvaluationResponse } from "../../lib/api/client";
 import DisclaimerBanner from "../legal/DisclaimerBanner";
 import { useAssumptions } from "./AssumptionsContext";
-import { INPUT_STYLE, Eyebrow, Meter, NumberField, Panel, SectionTitle } from "./ui";
+import { INPUT_STYLE, Eyebrow, Meter, NumberField, Panel, PrimaryButton, SectionHeader, SectionTitle } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
 const SCENARIO_OPTIONS: { value: ScenarioType; label: string; description: string }[] = [
@@ -81,22 +81,25 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
 
   if (!propertyId || !isSynced) {
     return (
-      <div className="flex flex-col gap-4">
-        <SectionTitle>Run a real evaluation</SectionTitle>
-        <Panel>
-          <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-            Connect and sync a real property first — real evaluations run against your actual synced property data,
-            not sample numbers.
-          </p>
-          <button
-            type="button"
-            onClick={() => onNavigate("properties")}
-            className="mt-3 text-xs underline"
-            style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}
-          >
-            Connect a property
-          </button>
-        </Panel>
+      <div className="flex flex-col gap-8">
+        <SectionHeader
+          className="max-w-3xl"
+          level="view"
+          eyebrow="Real-data evaluation"
+          title="Put one question to your property's own data."
+          description="Evaluations use a connected property's synced data, never sample numbers. Connect one and it can answer any of these."
+        />
+        <dl style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+          {SCENARIO_OPTIONS.map((option) => (
+            <div key={option.value} className="grid sm:grid-cols-12 gap-x-8 gap-y-1 py-5" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
+              <dt className="sm:col-span-4" style={{ ...TYPE.subTitle, fontSize: "1.125rem", color: COLORS.ink }}>{option.label}</dt>
+              <dd className="sm:col-span-8" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{option.description}</dd>
+            </div>
+          ))}
+        </dl>
+        <div className="no-print">
+          <PrimaryButton onClick={() => onNavigate("properties")}>Connect a property</PrimaryButton>
+        </div>
       </div>
     );
   }
@@ -150,11 +153,13 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
   return (
     <div className="flex flex-col gap-8">
       <div>
-        <SectionTitle className="mb-1">Run a real evaluation</SectionTitle>
-        <p className="text-sm mb-6" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Submits to the same calculation engine every other evaluation on this platform uses, against your
-          connected property&apos;s real synced data. Every result here is saved to your Decision Journal.
-        </p>
+        <SectionHeader
+          className="mb-8 max-w-3xl"
+          level="view"
+          eyebrow="Real-data evaluation"
+          title="Put one question to your property's own data."
+          description="Runs on your connected property's synced data. Every result is saved to your Decision Journal."
+        />
 
         <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
           <div>

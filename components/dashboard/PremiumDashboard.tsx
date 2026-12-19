@@ -19,7 +19,7 @@ import { AssumptionsProvider, useConnectedProperty } from "./AssumptionsContext"
 import DashboardOverview from "./DashboardOverview";
 import SectionErrorBoundary from "./SectionErrorBoundary";
 import { LoadingState } from "./states";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { Eyebrow } from "./ui";
 import { PathFooter, SectionTabs, SideNav, ViewPills } from "./WorkspaceNavigation";
 
@@ -181,7 +181,7 @@ function MaxUpsell() {
   return (
     <div className="py-16 max-w-xl">
       <Eyebrow>Max</Eyebrow>
-      <h2 style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "2rem", lineHeight: 1.1, color: COLORS.ink }}>
+      <h2 style={{ ...TYPE.viewTitle, color: COLORS.ink }}>
         This engine is part of the Max plan.
       </h2>
       <p className="mt-3 text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>

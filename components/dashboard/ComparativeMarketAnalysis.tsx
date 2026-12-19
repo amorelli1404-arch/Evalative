@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { recalculateEstimateFromComps, type CompProperty } from "../../lib/premiumTypes";
 import { AssumptionFields, useAssumptions } from "./AssumptionsContext";
-import { DataTable, Eyebrow, Panel, SectionTitle, formatCurrency, formatEstimate, type DataTableColumn } from "./ui";
+import { DataTable, Eyebrow, Panel, SectionHeader, formatCurrency, formatEstimate, type DataTableColumn } from "./ui";
 
 /** The figures of a comparable left out of the estimate are struck through, and still readable. */
 function dimmed(comp: CompProperty, content: ReactNode): ReactNode {
@@ -44,12 +44,18 @@ export default function ComparativeMarketAnalysis() {
   return (
     <div className="flex flex-col gap-10">
       <div>
-        <div className="flex items-center justify-between mb-4">
-          <SectionTitle className="">Comparables</SectionTitle>
-          <span className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-            {includedCount} of {comps.length} included
-          </span>
-        </div>
+        <SectionHeader
+          className="mb-8"
+          level="view"
+          eyebrow="Comparables estimator"
+          title="What are similar homes priced at?"
+          description="Untick any home that isn't a fair match and the estimate updates."
+          action={
+            <span className="text-sm" aria-live="polite" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              {includedCount} of {comps.length} included
+            </span>
+          }
+        />
 
         <div className="mb-6">
           <DataTable caption="Comparables used for the estimate" columns={comparableColumns(toggleComp)} rows={comps} rowKey={(comp) => comp.id} />

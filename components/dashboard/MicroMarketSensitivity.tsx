@@ -24,7 +24,9 @@ const NEUTRAL_SENSITIVITY = 1;
 
 const HEADER = (
   <EngineHeader
-    title="Micro-Market Sensitivity & Rate Tracking"
+    level="view"
+    eyebrow="Rate sensitivity"
+    title="What if mortgage rates move?"
     description="Test how a change in mortgage rates could move this home's price, using a sensitivity you choose."
   />
 );

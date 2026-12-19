@@ -27,7 +27,7 @@ import { useAlertsSource, useDecisionJournalSource, usePropertiesSource } from "
 import { COLORS, FONT_FAMILY } from "./theme";
 import type { Alert, DecisionJournalEntry } from "../../lib/api/client";
 import { useAssumptions } from "./AssumptionsContext";
-import { INPUT_STYLE, Panel, SectionTitle, Eyebrow } from "./ui";
+import { INPUT_STYLE, Panel, SectionHeader, SectionTitle, Eyebrow } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
 // The backend's own limits.
@@ -251,7 +251,7 @@ function ScenarioHistorySection({ onNavigate }: Pick<PanelProps, "onNavigate">) 
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <SectionTitle className="mb-1">Scenario History</SectionTitle>
+        <SectionTitle className="mb-1">Scenario history</SectionTitle>
         <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           Every evaluation run for this property, grouped by scenario, so you can see how the verdict changed as the data
           changed. Running a scenario again never overwrites a past result.
@@ -299,7 +299,14 @@ function HistoryGroups({ entries }: { entries: DecisionJournalEntry[] }) {
 
 export default function AlertsManager(props: PanelProps) {
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-14">
+      <SectionHeader
+        className="max-w-3xl"
+        level="view"
+        eyebrow="History & alerts"
+        title="What are you watching, and what has changed?"
+        description="Alerts you set on value, rent or mortgage rates, and every evaluation you have run."
+      />
       <AlertsSection {...props} />
       <ScenarioHistorySection onNavigate={props.onNavigate} />
     </div>

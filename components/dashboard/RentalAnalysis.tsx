@@ -23,7 +23,7 @@ import SourcedContent from "./SourcedContent";
 import { DataTag, SourceLine } from "./states";
 import { useDebouncedValue } from "./useDebouncedValue";
 import { useInvestmentMetricsSource, useMarketIntelligenceSource, useRelevanceContext } from "./usePropertyData";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { Eyebrow, Figure, PrimaryButton, TextAction, formatCurrency } from "./ui";
 import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
 import YieldLadder from "./YieldLadder";
@@ -176,7 +176,7 @@ export default function RentalAnalysis({ onNavigate }: PanelProps) {
       <header className="grid lg:grid-cols-12 gap-8 items-end">
         <div className="lg:col-span-7">
           <Eyebrow>Rental analysis</Eyebrow>
-          <h2 style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "clamp(1.9rem, 1.4rem + 1.4vw, 2.6rem)", lineHeight: 1.08, color: COLORS.ink }}>
+          <h2 style={{ ...TYPE.viewTitle, color: COLORS.ink }}>
             What will it rent for, and which way should it be let?
           </h2>
         </div>

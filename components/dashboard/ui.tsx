@@ -43,7 +43,7 @@ export function formatCompactCurrency(value: number): string {
 
 export function SectionTitle({ children, className = "mb-4" }: { children: ReactNode; className?: string }) {
   return (
-    <h3 className={`text-xl ${className}`} style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink, letterSpacing: "-0.01em" }}>
+    <h3 className={`text-xl ${className}`} style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, color: COLORS.ink, letterSpacing: "-0.01em" }}>
       {children}
     </h3>
   );
@@ -72,14 +72,11 @@ export function MaxBadge() {
 }
 
 /** Title block for the Max-only engines: badge, heading and one-line description. */
-export function EngineHeader({ title, description }: { title: string; description: string }) {
+export function EngineHeader({ className = "mb-8", ...header }: Pick<SectionHeaderProps, "title" | "description" | "eyebrow" | "level" | "className">) {
   return (
-    <div className="mb-6">
-      <MaxBadge />
-      <SectionTitle className="mb-1">{title}</SectionTitle>
-      <p className="text-sm max-w-2xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        {description}
-      </p>
+    <div className={className}>
+      <div className="mb-2"><MaxBadge /></div>
+      <SectionHeader {...header} className="" />
     </div>
   );
 }

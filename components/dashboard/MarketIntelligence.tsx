@@ -26,7 +26,7 @@
  */
 
 import { useMemo } from "react";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import type { ComparableSale, PriceTrend, RentalTrend } from "../../lib/api/client";
 import { useAssumptions } from "./AssumptionsContext";
 import { MARKET_RULES, interpretMarket, type FindingTone, type MarketFinding } from "../../lib/marketInterpretation";
@@ -310,7 +310,7 @@ export default function MarketIntelligence({ onNavigate }: PanelProps) {
     <div className="flex flex-col gap-14">
       <header className="max-w-3xl">
         <Eyebrow>Market research</Eyebrow>
-        <h2 style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "clamp(1.9rem, 1.4rem + 1.4vw, 2.6rem)", lineHeight: 1.08, color: COLORS.ink }}>
+        <h2 style={{ ...TYPE.viewTitle, color: COLORS.ink }}>
           What is the market around this address doing?
         </h2>
       </header>

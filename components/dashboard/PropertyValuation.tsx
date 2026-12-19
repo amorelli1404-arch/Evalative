@@ -26,7 +26,7 @@ import { PriceTrendPanel } from "./MarketIntelligence";
 import SourcedContent from "./SourcedContent";
 import { DataTag, SourceLine } from "./states";
 import { useMarketDataSource, useMarketIntelligenceSource, useRelevanceContext } from "./usePropertyData";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { Disclosure, Eyebrow, Figure, Meter, SourceNote, TextAction, formatCurrency } from "./ui";
 import { useValuationEvidence, type ValuationEvidence } from "./useValuationEvidence";
 import ValuationSpectrum from "./ValuationSpectrum";
@@ -309,7 +309,7 @@ export default function PropertyValuation({ onNavigate }: PanelProps) {
       <header className="grid lg:grid-cols-12 gap-8 items-end">
         <div className="lg:col-span-7">
           <Eyebrow>Valuation</Eyebrow>
-          <h2 style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "clamp(1.9rem, 1.4rem + 1.4vw, 2.6rem)", lineHeight: 1.08, color: COLORS.ink }}>
+          <h2 style={{ ...TYPE.viewTitle, color: COLORS.ink }}>
             Is the asking price supported by the evidence?
           </h2>
         </div>

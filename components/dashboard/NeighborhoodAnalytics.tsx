@@ -20,7 +20,7 @@ import { COLORS, FONT_FAMILY } from "./theme";
 import type { MarketConditions, NeighborhoodStats, TrendSeries, ValuationReport } from "../../lib/api/client";
 import { MARKET_CONDITION_RULES, describeFloodZone, describeMarketConditions, describeMarketSignal, type FloodTone } from "../../lib/publicMarketData";
 import { useAssumptions } from "./AssumptionsContext";
-import { Disclosure, Eyebrow, SourceNote, formatCurrency } from "./ui";
+import { Disclosure, Eyebrow, SectionHeader, SourceNote, formatCurrency } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
 const FLOOD_TONE: Record<FloodTone, string> = {
@@ -202,13 +202,13 @@ export default function NeighborhoodAnalytics({ onNavigate }: PanelProps) {
   const sourced = useValuationReportSource();
 
   const header = (
-    <header className="mb-10 max-w-3xl">
-      <Eyebrow>Market research</Eyebrow>
-      <h2 className="text-3xl mb-3" style={{ fontFamily: FONT_FAMILY.display, color: COLORS.ink, fontWeight: 500 }}>
-        What is this neighbourhood like, and which way is it moving?
-      </h2>
-      <Muted>Flood risk, who lives here and what homes cost, and how fast the local market is selling — from free public records.</Muted>
-    </header>
+    <SectionHeader
+      className="mb-10 max-w-3xl"
+      level="view"
+      eyebrow="Market research"
+      title="What is this neighbourhood like, and which way is it moving?"
+      description="Flood risk, who lives here and what homes cost, and how fast the local market is selling — from free public records."
+    />
   );
 
   return (

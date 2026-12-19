@@ -14,7 +14,7 @@
 import { formatPercent, formatSignedPercent } from "../../lib/chartScale";
 import { useState } from "react";
 import { ASSUMPTION_FIELDS, ASSUMPTION_GROUPS, AssumptionFields, useAssumptions } from "./AssumptionsContext";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import InvestmentBreakdown from "./InvestmentBreakdown";
 import MonthlyRentSplit from "./MonthlyRentSplit";
 import { Eyebrow, Figure, INPUT_STYLE, TextAction, formatCurrency, formatSignedCurrency, useNumberDraft } from "./ui";
@@ -109,7 +109,7 @@ export default function InvestmentModel({ onNavigate }: PanelProps) {
       <header className="grid lg:grid-cols-12 gap-8 items-end">
         <div className="lg:col-span-7">
           <Eyebrow>Investment analysis</Eyebrow>
-          <h2 style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "clamp(1.9rem, 1.4rem + 1.4vw, 2.6rem)", lineHeight: 1.08, color: COLORS.ink }}>
+          <h2 style={{ ...TYPE.viewTitle, color: COLORS.ink }}>
             What does this deal return at your numbers?
           </h2>
         </div>
