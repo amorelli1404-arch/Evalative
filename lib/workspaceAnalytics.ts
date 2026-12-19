@@ -305,7 +305,7 @@ function describeFindings(input: AssessmentInput, deltaPercent: number | null, r
   if (input.monthlyCashFlow >= 0) {
     positive("cash_flow", "Rent covers the mortgage and running costs at these assumptions.");
   } else {
-    risk("cash_flow", "Rent does not cover the mortgage and running costs -- the property needs topping up every month.");
+    risk("cash_flow", "Rent does not cover the mortgage and running costs, so the property needs topping up every month.");
   }
 
   if (input.grossYieldPercent >= STRONG_GROSS_YIELD_PCT) {
@@ -319,7 +319,7 @@ function describeFindings(input: AssessmentInput, deltaPercent: number | null, r
   }
 
   if (reliability === "sample") {
-    risk("reliability", "These figures use sample data -- connect the real property before relying on them.");
+    risk("reliability", "These figures use sample data. Connect the real property before relying on them.");
   } else if (reliability === "low") {
     risk("reliability", "Valuation confidence is limited, so the price comparison may move as more data arrives.");
   }

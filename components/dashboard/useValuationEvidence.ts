@@ -69,10 +69,10 @@ export function useValuationEvidence(): ValuationEvidence {
     : compEstimate === null
       ? propertyId
         ? "No comparables available or included for this address, so no estimate is shown."
-        : "No comparables included -- include at least one, or connect a real property."
+        : "No comparables included. Include at least one, or connect a real property."
       : propertyId
-        ? `Implied by ${includedCount} real comparable listing${includedCount === 1 ? "" : "s"} -- no automated valuation for this address yet.`
-        : `Implied by ${includedCount} sample comparable${includedCount === 1 ? "" : "s"} -- connect a real property for a real valuation.`;
+        ? `Implied by ${includedCount} real comparable listing${includedCount === 1 ? "" : "s"}; no automated valuation for this address yet.`
+        : `Implied by ${includedCount} sample comparable${includedCount === 1 ? "" : "s"}. Connect a real property for a real valuation.`;
 
   const rawConfidence = usingRealAvm ? marketData?.current_avm_confidence ?? null : null;
 

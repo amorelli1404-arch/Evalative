@@ -551,7 +551,7 @@ a.ws-row:active,
 }
 @media (min-width: 1024px) {
   .ws-hero {
-    min-height: clamp(540px, 72vh, 700px);
+    min-height: clamp(440px, 56vh, 560px);
     display: flex;
     flex-direction: column;
     justify-content: flex-end;

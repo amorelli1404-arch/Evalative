@@ -15,7 +15,8 @@
  */
 
 import dynamic from "next/dynamic";
-import type { InvestmentAssessment } from "../../lib/workspaceAnalytics";
+import { prefersReducedMotion, scrollBehaviorFor } from "../../lib/motion";
+import { roundEstimate, type InvestmentAssessment } from "../../lib/workspaceAnalytics";
 import AnimatedNumber from "./AnimatedNumber";
 import { useAssumptions } from "./AssumptionsContext";
 import ConnectPropertyCard from "./ConnectPropertyCard";
@@ -46,7 +47,7 @@ const STATUS_COPY: Record<AnalysisStatus, { label: string; color: string }> = {
   synced: { label: "Live data · RentCast", color: COLORS.moss },
 };
 
-function formatDate(iso: string | null): string {
+export function formatDate(iso: string | null): string {
   if (!iso) return "—";
   const d = new Date(iso);
   return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
@@ -164,7 +165,7 @@ export default function PropertyHeader({ assessment, onNavigate }: PropertyHeade
   const askingNote = `${perSqFt}${seededFromAvm ? "seeded from the automated valuation; enter the real asking price under My Properties, Investment" : "your input"}`;
   const liveRate = marketData?.mortgage_rate.current_rate_percent != null ? " · live" : "";
 
-  const scrollToAssessment = () => document.getElementById(ASSESSMENT_ANCHOR)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const scrollToAssessment = () => document.getElementById(ASSESSMENT_ANCHOR)?.scrollIntoView({ behavior: scrollBehaviorFor(prefersReducedMotion()), block: "start" });
 
   return (
     <section aria-labelledby="property-title">
@@ -194,7 +195,7 @@ export default function PropertyHeader({ assessment, onNavigate }: PropertyHeade
 
             <div className="ws-hero-figures mt-8 pt-6 grid sm:grid-cols-3" style={{ borderTop: `1px solid ${COLORS.lineStrong}` }}>
               <HeadlineFigure label="Estimated value" note={valueNote(evidence)} delay={220}>
-                {evidence.estimatedValue === null ? "—" : <AnimatedNumber value={Math.round(evidence.estimatedValue)} format={formatCurrency} />}
+                {evidence.estimatedValue === null ? "—" : <AnimatedNumber value={roundEstimate(evidence.estimatedValue)} format={formatCurrency} />}
               </HeadlineFigure>
               <HeadlineFigure label="Asking / purchase price" note={askingNote} delay={300}>
                 <AnimatedNumber value={assumptions.homeValue} format={formatCurrency} />
@@ -219,6 +220,7 @@ export default function PropertyHeader({ assessment, onNavigate }: PropertyHeade
               <TextAction onClick={() => onNavigate("valuation")}>Valuation evidence</TextAction>
               <TextAction onClick={() => onNavigate("financial")}>Adjust assumptions</TextAction>
               <TextAction onClick={() => onNavigate("export")}>Reports</TextAction>
+              <TextAction onClick={() => onNavigate("properties")}>Switch property</TextAction>
               {propertyId && (
                 <button type="button" onClick={disconnect} className="ws-link text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
                   Disconnect
@@ -227,7 +229,7 @@ export default function PropertyHeader({ assessment, onNavigate }: PropertyHeade
             </div>
 
             <p className="ws-enter mt-5 text-[11px]" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted, animationDelay: "560ms" }}>
-              Valuation as of {formatDate(evidence.asOf)} · mortgage rate used {assumptions.interestRatePercent.toFixed(2)}%{liveRate}
+              {evidence.asOf ? `Valuation as of ${formatDate(evidence.asOf)} · mortgage rate used` : "Mortgage rate used"} {assumptions.interestRatePercent.toFixed(2)}%{liveRate}
             </p>
           </div>
         </div>
@@ -240,7 +242,7 @@ export default function PropertyHeader({ assessment, onNavigate }: PropertyHeade
         </p>
       )}
 
-      {evidence.status === "syncing" && (
+      {evidence.status === "syncing" && !connectedProperty.loadError && !connectedProperty.isSyncStalled && (
         <p role="status" className="mt-6 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           Syncing the automated valuation, square footage, comparable listings and today&apos;s mortgage rate — this can take
           a minute. Figures update automatically when it lands.

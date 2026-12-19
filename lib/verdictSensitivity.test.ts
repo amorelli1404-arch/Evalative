@@ -189,7 +189,7 @@ describe("listMissingInformation", () => {
     const items = listMissingInformation({ evidence: SAMPLE_EVIDENCE, assumptions: DEFAULT_ASSUMPTIONS });
 
     expect(keysOf(items)).toEqual(["no_property", "rent_unverified", "no_vacancy_allowance", "no_management_cost", "no_closing_costs"]);
-    expect(items[0].tab).toBe("overview");
+    expect(items[0].tab).toBe("properties");
   });
 
   test("reports a sync that is pending or failed instead of a missing property", () => {
@@ -264,7 +264,7 @@ describe("listMissingInformation", () => {
 });
 
 // Every tab a suggestion or a gap may point to must be a real view of the dashboard.
-const KNOWN_TABS = ["overview", "valuation", "cma", "financial", "rental", "simulator"];
+const KNOWN_TABS = ["properties", "valuation", "cma", "financial", "rental", "simulator"];
 
 describe("suggestNextAction", () => {
   const assessed = (assumptions: PropertyAssumptions, basis: ValuationBasis) => ({
@@ -276,7 +276,7 @@ describe("suggestNextAction", () => {
     const action = suggestNextAction({ ...assessed(DEFAULT_ASSUMPTIONS, SAMPLE_BASIS), missing: [], status: "sample" });
 
     expect(action.kind).toBe("connect_property");
-    expect(action.tab).toBe("overview");
+    expect(action.tab).toBe("properties");
     expect(action.change).toBeNull();
   });
 

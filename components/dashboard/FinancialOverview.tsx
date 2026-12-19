@@ -3,8 +3,9 @@
 /**
  * components/dashboard/FinancialOverview.tsx
  *
- * The Overview's four headline figures -- estimated market value, rental
- * yield, monthly cash flow, return over the holding period -- each with
+ * The Overview's financial snapshot -- estimated market value, rental yield,
+ * monthly cash flow, annual return on cash, equity on day one and return
+ * over the holding period -- each with
  * what it means here and how it was calculated. Every number comes from
  * useWorkspaceMetrics (the same engines the Investment section uses); the
  * only extra read is RentCast's real rent estimate, shown purely as a
@@ -12,10 +13,9 @@
  */
 
 import type { ReactNode } from "react";
-import { useInvestmentMetrics } from "../../lib/api/hooks";
 import { useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { Disclosure, Eyebrow, Figure, SourceNote, formatCurrency, formatSignedCurrency } from "./ui";
+import { Disclosure, Eyebrow, Figure, SourceNote, formatCurrency, formatEstimate, formatSignedCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 import type { TabKey } from "./PremiumDashboard";
 
@@ -33,11 +33,12 @@ function MetricRow({
   return (
     <div className="grid sm:grid-cols-12 gap-x-6 gap-y-2 py-6" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
       <div className="sm:col-span-7 order-2 sm:order-1">
-        <Eyebrow>{label}</Eyebrow>
+        <Eyebrow className="hidden sm:block mb-2">{label}</Eyebrow>
         <div className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{context}</div>
         <Disclosure summary="How it's calculated">{how}</Disclosure>
       </div>
       <div className="sm:col-span-5 order-1 sm:order-2 sm:text-right">
+        <Eyebrow className="sm:hidden mb-2">{label}</Eyebrow>
         <Figure size="lg" color={figureColor}>{figure}</Figure>
         <button type="button" onClick={onOpen} className="no-print ws-link mt-2 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           {openLabel}
@@ -47,11 +48,11 @@ function MetricRow({
   );
 }
 
-export default function FinancialOverview({ metrics, onNavigate }: { metrics: WorkspaceMetrics; onNavigate: (tab: TabKey) => void }) {
-  const { assumptions, connectedProperty } = useAssumptions();
-  const { financing, yields, baseCase, evidence } = metrics;
-  const isSynced = connectedProperty.property?.data_sync_status === "synced";
-  const { metrics: realMetrics } = useInvestmentMetrics(connectedProperty.propertyId ?? undefined, isSynced, assumptions.downPaymentPercent);
+const formatSignedPercent = (value: number) => `${value >= 0 ? "+" : "−"}${Math.abs(value).toFixed(1)}%`;
+
+export default function FinancialOverview({ metrics, realRent, onNavigate }: { metrics: WorkspaceMetrics; realRent: number | null; onNavigate: (tab: TabKey) => void }) {
+  const { assumptions } = useAssumptions();
+  const { financing, yields, baseCase, evidence, dayOneEquity, annualReturnPercent } = metrics;
 
   const valueDelta =
     evidence.estimatedValue !== null && assumptions.homeValue > 0
@@ -59,18 +60,17 @@ export default function FinancialOverview({ metrics, onNavigate }: { metrics: Wo
       : null;
 
   const cashFlow = baseCase.monthlyCashFlow;
-  const realRent = realMetrics?.monthly_rent_used ?? null;
 
   return (
     <section aria-labelledby="financial-overview-title" className="grid lg:grid-cols-12 gap-10 lg:gap-14">
       <div className="lg:col-span-4">
-        <Eyebrow>Financial overview</Eyebrow>
+        <Eyebrow>Financial snapshot</Eyebrow>
         <h2 id="financial-overview-title" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.75rem", lineHeight: 1.15, color: COLORS.ink }}>
           What this property earns, and what it&apos;s worth.
         </h2>
         <p className="mt-4 text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           Built from your price, rent and financing assumptions plus the valuation evidence. Change any assumption under
-          Investment and these four figures move with it.
+          Investment and these figures move with it.
         </p>
         <div className="mt-6">
           <SourceNote>
@@ -83,7 +83,7 @@ export default function FinancialOverview({ metrics, onNavigate }: { metrics: Wo
       <div className="lg:col-span-8" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
         <MetricRow
           label="Estimated market value"
-          figure={evidence.estimatedValue !== null ? formatCurrency(evidence.estimatedValue) : "—"}
+          figure={evidence.estimatedValue !== null ? formatEstimate(evidence.estimatedValue) : "—"}
           context={
             valueDelta === null ? (
               "Not enough evidence for an estimate yet."
@@ -128,13 +128,39 @@ export default function FinancialOverview({ metrics, onNavigate }: { metrics: Wo
           figureColor={cashFlow >= 0 ? COLORS.moss : COLORS.clay}
           context={
             <>
-              {formatCurrency(assumptions.monthlyRent)} rent against {formatCurrency(assumptions.monthlyRent - cashFlow)} of mortgage,
-              running costs{assumptions.vacancyPercent > 0 || assumptions.managementPercent > 0 ? ", vacancy and management" : ""} — {cashFlow >= 0 ? "the rent carries the property." : "you'd be topping it up each month."}
+              {formatCurrency(assumptions.monthlyRent)} rent against {formatCurrency(assumptions.monthlyRent - cashFlow)} of mortgage
+              {assumptions.vacancyPercent > 0 || assumptions.managementPercent > 0 ? ", running costs, vacancy and management" : " and running costs"} — {cashFlow >= 0 ? "the rent carries the property." : "you'd be topping it up each month."}
             </>
           }
           how={`Rent minus the monthly mortgage payment (${formatCurrency(financing.monthlyMortgagePayment)}), property tax (${formatCurrency(financing.monthlyPropertyTax)}), insurance (${formatCurrency(financing.monthlyInsurance)}), HOA (${formatCurrency(financing.monthlyHoa)}) maintenance (${formatCurrency(financing.monthlyMaintenance)}), vacancy (${formatCurrency(financing.monthlyVacancyLoss)}) and management (${formatCurrency(financing.monthlyManagement)}).`}
           onOpen={() => onNavigate("financial")}
           openLabel="Open the investment model"
+        />
+        <MetricRow
+          label="Annual return on your cash"
+          figure={annualReturnPercent === null ? "—" : formatSignedPercent(annualReturnPercent)}
+          figureColor={annualReturnPercent !== null && annualReturnPercent < 0 ? COLORS.clay : undefined}
+          context={
+            annualReturnPercent === null
+              ? "No cash goes in at these numbers, so there is no return on it to show."
+              : `${formatSignedCurrency(cashFlow * 12)} a year on ${formatCurrency(baseCase.totalCashInvested)} of cash, before any change in value.`
+          }
+          how="Twelve months of cash flow ÷ the cash you put in (deposit, closing costs and renovation). Also called cash-on-cash return. It leaves out appreciation and the loan you pay down."
+          onOpen={() => onNavigate("financial")}
+          openLabel="Open the investment model"
+        />
+        <MetricRow
+          label="Equity on day one"
+          figure={dayOneEquity === null ? "—" : formatEstimate(dayOneEquity.equity)}
+          figureColor={dayOneEquity !== null && dayOneEquity.equity < 0 ? COLORS.clay : undefined}
+          context={
+            dayOneEquity === null
+              ? "Needs a value estimate."
+              : `${dayOneEquity.equitySharePercent.toFixed(0)}% of the estimated value, after a ${formatCurrency(dayOneEquity.loanBalance)} loan.`
+          }
+          how="Estimated market value minus the loan on the day you buy. It moves with the estimate, so it is only as reliable as the valuation."
+          onOpen={() => onNavigate("financial")}
+          openLabel="Adjust the deposit"
         />
         <MetricRow
           label={`Potential return over ${assumptions.holdingYears} years`}

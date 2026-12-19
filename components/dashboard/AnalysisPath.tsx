@@ -14,7 +14,7 @@ import { VIEW_PATH, viewPathProgress, visitedStepKeys, type PathStepKey } from "
 import { PROJECT_TYPES, calculateProjectROI } from "../../lib/premiumTypes";
 import { useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { Eyebrow, formatCurrency, formatSignedCurrency } from "./ui";
+import { Eyebrow, formatCurrency, formatEstimate, formatSignedCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 import type { TabKey } from "./PremiumDashboard";
 
@@ -30,7 +30,7 @@ function useStepFindings(metrics: WorkspaceMetrics): Record<PathStepKey, string>
   return {
     valuation:
       evidence.estimatedValue !== null
-        ? `Estimated at ${formatCurrency(evidence.estimatedValue)} against ${formatCurrency(evidence.askingPrice)} asked.`
+        ? `Estimated at ${formatEstimate(evidence.estimatedValue)} against ${formatCurrency(evidence.askingPrice)} asked.`
         : "No value estimate is available yet.",
     market:
       evidence.status === "synced"

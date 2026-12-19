@@ -11,6 +11,7 @@
 
 import { useEffect, useState, type ChangeEvent, type CSSProperties, type ReactNode } from "react";
 import { formatNumberDraft, parseNumberDraft, settleNumberDraft, syncNumberDraft } from "../../lib/numberDraft";
+import { roundEstimate } from "../../lib/workspaceAnalytics";
 import { DataTag, type DataTagKind } from "./states";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 
@@ -20,6 +21,11 @@ export { formatChartValue, formatPercent, formatSignedPercent, type ChartValueFo
 
 export function formatCurrency(value: number): string {
   return value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+}
+
+/** An estimated value for display: rounded, so it does not claim precision an estimate does not have. */
+export function formatEstimate(value: number): string {
+  return formatCurrency(roundEstimate(value));
 }
 
 export function formatSignedCurrency(value: number): string {

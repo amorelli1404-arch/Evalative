@@ -29,7 +29,6 @@ import {
   type InvestmentScenarioOutput,
   type PropertyAssumptions,
 } from "../../lib/premiumTypes";
-import { compareValuations, type ValuationComparison } from "../../lib/valuationHistory";
 import {
   VERDICT_ASSUMPTION_KEYS,
   assessProperty,
@@ -55,16 +54,6 @@ import {
 } from "../../lib/workspaceAnalytics";
 import { useAssumptions } from "./AssumptionsContext";
 import { useValuationEvidence, type ValuationEvidence } from "./useValuationEvidence";
-
-/**
- * Fields a later stage may add to ValuationEvidence for the previous
- * valuation (real history for a connected property, or the labelled demo
- * entry for the sample). Until they exist the comparison is null.
- */
-interface PreviousValuationFields {
-  previousValue?: number | null;
-  previousAsOf?: string | null;
-}
 
 export interface WorkspaceMetrics {
   financing: FinancingOutput;
@@ -95,8 +84,6 @@ export interface WorkspaceMetrics {
   holdingProjection: HoldingYearPoint[];
   /** Cash put in against what comes back over the holding period; null when no cash is invested. */
   capitalReturn: CapitalReturnSummary | null;
-  /** Current against previous valuation; null when there is no previous one. */
-  valuationComparison: ValuationComparison | null;
 }
 
 /**
@@ -108,12 +95,12 @@ function useVerdictAssumptions(assumptions: PropertyAssumptions): PropertyAssump
   return useMemo(() => assumptions, VERDICT_ASSUMPTION_KEYS.map((key) => assumptions[key]));
 }
 
-export function useWorkspaceMetrics(): WorkspaceMetrics {
+/** `hasRentEstimate`: a live rent estimate exists for this address, so the rent is not listed as unchecked. */
+export function useWorkspaceMetrics({ hasRentEstimate = false }: { hasRentEstimate?: boolean } = {}): WorkspaceMetrics {
   const { assumptions, financing, connectedProperty } = useAssumptions();
   const evidence = useValuationEvidence();
   const { estimatedValue, confidence, isSampleData, status, usingRealAvm, askingPrice, rangeLow, rangeHigh } = evidence;
   const includedComps = evidence.compRange?.count ?? null;
-  const { previousValue = null, previousAsOf = null } = evidence as ValuationEvidence & PreviousValuationFields;
   const { marketData } = connectedProperty;
   const liveHomeValue = status === "synced" ? marketData?.current_avm_value ?? null : null;
   const liveRate = status === "synced" ? marketData?.mortgage_rate.current_rate_percent ?? null : null;
@@ -150,8 +137,9 @@ export function useWorkspaceMetrics(): WorkspaceMetrics {
           compRange: includedComps === null ? null : { count: includedComps },
         },
         assumptions: verdictInputs,
+        hasRentEstimate,
       }),
-    [status, askingPrice, estimatedValue, confidence, rangeLow, rangeHigh, usingRealAvm, includedComps, verdictInputs],
+    [status, askingPrice, estimatedValue, confidence, rangeLow, rangeHigh, usingRealAvm, includedComps, verdictInputs, hasRentEstimate],
   );
   const nextAction = useMemo(
     () => suggestNextAction({ assessment, changes: verdictChanges, missing: missingInformation, status }),
@@ -163,10 +151,6 @@ export function useWorkspaceMetrics(): WorkspaceMetrics {
   const annualReturnPercent = useMemo(() => estimateAnnualReturnPercent(baseCase), [baseCase]);
   const holdingProjection = useMemo(() => projectHolding(toInvestmentScenarioInputs(assumptions)), [assumptions]);
   const capitalReturn = useMemo(() => summarizeCapitalReturn(baseCase, assumptions.holdingYears), [baseCase, assumptions.holdingYears]);
-  const valuationComparison = useMemo(
-    () => compareValuations({ value: estimatedValue, asOf: evidence.asOf }, { value: previousValue, asOf: previousAsOf }),
-    [estimatedValue, evidence.asOf, previousValue, previousAsOf],
-  );
 
   return {
     financing,
@@ -186,6 +170,5 @@ export function useWorkspaceMetrics(): WorkspaceMetrics {
     annualReturnPercent,
     holdingProjection,
     capitalReturn,
-    valuationComparison,
   };
 }

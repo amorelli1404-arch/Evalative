@@ -3,11 +3,9 @@
 /**
  * components/dashboard/DashboardOverview.tsx
  *
- * The workspace landing page: property header, investment assessment,
- * the suggested analysis path,
- * the valuation spectrum, the four headline financials, and a ruled list
- * of the deeper decisions with their current read. It summarises; every
- * number links to the section that explains it.
+ * The workspace landing page, in the order a buyer asks: which property,
+ * what it is worth, what it earns, whether to buy it and why, then where to
+ * look next. It summarises; every number links to the view that explains it.
  */
 
 import {
@@ -20,11 +18,15 @@ import {
 } from "../../lib/premiumTypes";
 import AnalysisPath from "./AnalysisPath";
 import { useAssumptions } from "./AssumptionsContext";
+import { useDebouncedValue } from "./useDebouncedValue";
+import { useInvestmentMetricsSource } from "./usePropertyData";
 import FinancialOverview from "./FinancialOverview";
 import InvestmentAssessmentPanel from "./InvestmentAssessmentPanel";
-import PropertyHeader, { ASSESSMENT_ANCHOR } from "./PropertyHeader";
+import PropertyHeader, { ASSESSMENT_ANCHOR, formatDate } from "./PropertyHeader";
 import { COLORS, FONT_FAMILY, SENTIMENT_STYLE, type VerdictSentiment } from "./theme";
 import { Eyebrow, SourceNote, TextAction, formatCurrency, formatSignedCurrency } from "./ui";
+import { usePreviousValuation } from "./usePreviousValuation";
+import type { ValuationEvidence } from "./useValuationEvidence";
 import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
 import ValuationSpectrum from "./ValuationSpectrum";
 import type { PanelProps, TabKey } from "./PremiumDashboard";
@@ -142,27 +144,53 @@ function DecisionReads({ reads, onNavigate }: { reads: DecisionRead[]; onNavigat
   );
 }
 
+/** Source and date of the estimate, its confidence, and how it compares with the last one. */
+function ValuationNotes({ evidence }: { evidence: ValuationEvidence }) {
+  const comparison = usePreviousValuation(evidence);
+  const facts = [
+    { label: "Confidence", value: evidence.confidencePercent !== null ? `${evidence.confidencePercent}%` : "Not reported" },
+    { label: "Last updated", value: evidence.asOf ? formatDate(evidence.asOf) : evidence.isSampleData ? "Sample figures" : "No date reported" },
+    {
+      label: "Since the last valuation",
+      value: comparison
+        ? `${formatSignedCurrency(comparison.changeAmount)} (${comparison.changePercent >= 0 ? "+" : "−"}${Math.abs(comparison.changePercent).toFixed(1)}%)${comparison.previousAsOf ? ` since ${formatDate(comparison.previousAsOf)}` : ""}`
+        : "No earlier one to compare",
+    },
+  ];
+  return (
+    <>
+      <dl className="mt-8 grid sm:grid-cols-3 gap-x-8 gap-y-4">
+        {facts.map((fact) => (
+          <div key={fact.label}>
+            <dt className="text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{fact.label}</dt>
+            <dd className="text-sm mt-0.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{fact.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <div className="mt-4">
+        <SourceNote>{evidence.sourceLabel} An estimate, not an appraisal; shown to the nearest sensible round figure.</SourceNote>
+      </div>
+    </>
+  );
+}
+
 export default function DashboardOverview({ tier, onNavigate, visitedViews = [] }: PanelProps) {
-  const metrics = useWorkspaceMetrics();
+  const { assumptions } = useAssumptions();
+  const rentSource = useInvestmentMetricsSource(useDebouncedValue(assumptions.downPaymentPercent));
+  // Only a live estimate is worth comparing with; the demo one is derived from the same sample.
+  const realRent = rentSource.source === "live" ? rentSource.data?.monthly_rent_used ?? null : null;
+  const metrics = useWorkspaceMetrics({ hasRentEstimate: realRent !== null });
   const reads = useDecisionReads(tier);
 
   return (
     <div>
       <PropertyHeader assessment={metrics.assessment} onNavigate={onNavigate} />
       <Rule />
-      <div id={ASSESSMENT_ANCHOR} className="scroll-mt-24">
-        <InvestmentAssessmentPanel assessment={metrics.assessment} changes={metrics.verdictChanges} />
-      </div>
-      <div className="no-print">
-        <Rule />
-        <AnalysisPath metrics={metrics} visitedViews={visitedViews} onNavigate={onNavigate} />
-      </div>
-      <Rule />
 
       <section aria-labelledby="spectrum-title">
         <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
           <div>
-            <Eyebrow>Valuation spectrum</Eyebrow>
+            <Eyebrow>Valuation</Eyebrow>
             <h2 id="spectrum-title" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.75rem", lineHeight: 1.15, color: COLORS.ink }}>
               Where the asking price sits against the evidence.
             </h2>
@@ -170,13 +198,19 @@ export default function DashboardOverview({ tier, onNavigate, visitedViews = [] 
           <TextAction onClick={() => onNavigate("valuation")} className="no-print">Open valuation</TextAction>
         </div>
         <ValuationSpectrum evidence={metrics.evidence} />
-        <div className="mt-4">
-          <SourceNote>{metrics.evidence.sourceLabel}</SourceNote>
-        </div>
+        <ValuationNotes evidence={metrics.evidence} />
       </section>
 
       <Rule />
-      <FinancialOverview metrics={metrics} onNavigate={onNavigate} />
+      <FinancialOverview metrics={metrics} realRent={realRent} onNavigate={onNavigate} />
+      <Rule />
+      <div id={ASSESSMENT_ANCHOR} className="scroll-mt-24">
+        <InvestmentAssessmentPanel metrics={metrics} onNavigate={onNavigate} />
+      </div>
+      <div className="no-print">
+        <Rule />
+        <AnalysisPath metrics={metrics} visitedViews={visitedViews} onNavigate={onNavigate} />
+      </div>
       <Rule />
       <DecisionReads reads={reads} onNavigate={onNavigate} />
     </div>

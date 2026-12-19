@@ -308,13 +308,13 @@ const item = (key: MissingInformationKey, tab: TabKey, label: string, whyItMatte
 
 function missingPropertyData(evidence: EvidenceCompleteness): MissingInformationItem[] {
   if (evidence.status === "sample") {
-    return [item("no_property", "overview", "No property connected", "Every figure here describes a sample home, not the one you are considering.")];
+    return [item("no_property", "properties", "No property connected", "Every figure here describes a sample home, not the one you are considering.")];
   }
   if (evidence.status === "syncing") {
-    return [item("sync_pending", "overview", "Property data is still loading", "The valuation and comparables for this address have not arrived yet.")];
+    return [item("sync_pending", "properties", "Property data is still loading", "The valuation and comparables for this address have not arrived yet.")];
   }
   if (evidence.status === "failed") {
-    return [item("sync_failed", "overview", "Property data could not be loaded", "The valuation and comparables for this address are missing until the sync succeeds.")];
+    return [item("sync_failed", "properties", "Property data could not be loaded", "The valuation and comparables for this address are missing until the sync succeeds.")];
   }
   return [];
 }
@@ -365,7 +365,7 @@ function missingAssumptions(assumptions: PropertyAssumptions, hasRentEstimate: b
   if (assumptions.monthlyRent <= 0) {
     items.push(item("no_rent", "rental", "No rent entered", "Yield and cash flow cannot be judged without it."));
   } else if (!hasRentEstimate) {
-    items.push(item("rent_unverified", "rental", "Rent is your own figure", "It has not been checked against a rent estimate for this address."));
+    items.push(item("rent_unverified", "rental", "Rent has not been checked", "There is no rent estimate for this address to compare it with."));
   }
   for (const check of UNSET_COST_CHECKS) {
     if (assumptions[check.assumption] <= 0) items.push(item(check.key, "financial", check.label, check.whyItMatters));
@@ -424,19 +424,19 @@ const STATUS_ACTIONS: Partial<Record<EvidenceCompleteness["status"], NextAction>
   sample: {
     kind: "connect_property",
     text: "Connect the real address. This verdict describes a sample home.",
-    tab: "overview",
+    tab: "properties",
     change: null,
   },
   syncing: {
     kind: "wait_for_sync",
     text: "Wait for the property data to finish loading before relying on this verdict.",
-    tab: "overview",
+    tab: "properties",
     change: null,
   },
   failed: {
     kind: "retry_sync",
     text: "Reconnect the property. Its valuation and comparables could not be loaded.",
-    tab: "overview",
+    tab: "properties",
     change: null,
   },
 };

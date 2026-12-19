@@ -17,7 +17,8 @@
 import type { CSSProperties } from "react";
 import { buildValuationSpectrum } from "../../lib/workspaceAnalytics";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { formatCompactCurrency, formatCurrency, formatSignedCurrency } from "./ui";
+import { roundEstimate } from "../../lib/workspaceAnalytics";
+import { formatCompactCurrency, formatCurrency, formatEstimate, formatSignedCurrency } from "./ui";
 import type { ValuationEvidence } from "./useValuationEvidence";
 
 const EDGE_ALIGN_PCT = 12;
@@ -72,7 +73,7 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
 
   const ariaLabel = [
     `Asking price ${formatCurrency(askingPrice)}`,
-    estimatedValue !== null ? `estimated value ${formatCurrency(estimatedValue)}` : "no estimated value",
+    estimatedValue !== null ? `estimated value ${formatEstimate(estimatedValue)}` : "no estimated value",
     hasRange ? `valuation range ${formatCurrency(rangeLow)} to ${formatCurrency(rangeHigh)}` : null,
     hasComps ? `comparables imply ${formatCurrency(compRange.low)} to ${formatCurrency(compRange.high)}` : null,
   ]
@@ -91,7 +92,7 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
               <span className="block text-[10px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.gold, letterSpacing: "0.14em" }}>
                 {usingRealAvm ? "Estimated value" : "Comps estimate"}
               </span>
-              <span className="block text-lg" style={{ fontFamily: FONT_FAMILY.display, color: COLORS.ink }}>{formatCurrency(estimatedValue)}</span>
+              <span className="block text-lg" style={{ fontFamily: FONT_FAMILY.display, color: COLORS.ink }}>{formatEstimate(estimatedValue)}</span>
             </div>
             <div className="absolute" style={{ left: `${s.estimatePct}%`, top: 46, height: TRACK_Y - 46, width: 1, backgroundColor: COLORS.gold }} />
           </>
@@ -176,7 +177,7 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
         <LegendItem
           swatch={{ width: 9, height: 9, transform: "rotate(45deg)", backgroundColor: COLORS.gold }}
           label={usingRealAvm ? "Estimated market value" : "Comparables estimate"}
-          value={estimatedValue !== null ? formatCurrency(estimatedValue) : "Not available"}
+          value={estimatedValue !== null ? formatEstimate(estimatedValue) : "Not available"}
         />
         <LegendItem
           swatch={{ width: 14, height: 9, backgroundColor: "rgba(185, 188, 122, 0.3)", borderLeft: `1px solid ${COLORS.gold}`, borderRight: `1px solid ${COLORS.gold}` }}
@@ -194,7 +195,7 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
           value={
             s.deltaAmount === null || s.deltaPercent === null
               ? "Needs an estimate"
-              : `${formatSignedCurrency(s.deltaAmount)} (${s.deltaPercent >= 0 ? "+" : "−"}${Math.abs(s.deltaPercent).toFixed(1)}%)`
+              : `${formatSignedCurrency(roundEstimate(estimatedValue ?? askingPrice) - askingPrice)} (${s.deltaPercent >= 0 ? "+" : "−"}${Math.abs(s.deltaPercent).toFixed(1)}%)`
           }
         />
       </figcaption>

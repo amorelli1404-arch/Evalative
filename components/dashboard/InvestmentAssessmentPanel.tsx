@@ -8,16 +8,22 @@
  * calculateInvestmentAssessment (lib/workspaceAnalytics.ts), which is
  * unit-tested and fed only by the shared assumptions and valuation
  * evidence. Visualised as a linear decision scale rather than a gauge.
+ * Below it: the next step, what is missing and the inputs used (VerdictBasis).
  * It closes with what would change the verdict: the nearest price, rent and
  * rate at which the same assessment returns a different rating
  * (lib/verdictSensitivity.ts).
  */
 
-import { ASSESSMENT_THRESHOLDS, type AssessmentRating, type AssessmentReliability, type InvestmentAssessment } from "../../lib/workspaceAnalytics";
+import { ASSESSMENT_THRESHOLDS, type AssessmentRating, type AssessmentReliability, type AssessmentReason, type InvestmentAssessment } from "../../lib/workspaceAnalytics";
 import { SENSITIVITY_RANGE, type VerdictChange } from "../../lib/verdictSensitivity";
 import AnimatedNumber from "./AnimatedNumber";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { Disclosure, Eyebrow, Meter, formatCurrency } from "./ui";
+import VerdictBasis from "./VerdictBasis";
+import type { TabKey } from "./PremiumDashboard";
+import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
+
+const REASONS_SHOWN = 3;
 
 export const RATING_COPY: Record<AssessmentRating, { label: string; color: string; line: string }> = {
   buy: { label: "Buy", color: COLORS.moss, line: "The numbers support buying at this price." },
@@ -166,7 +172,33 @@ function VerdictChanges({ assessment, changes }: { assessment: InvestmentAssessm
   );
 }
 
-export default function InvestmentAssessmentPanel({ assessment, changes }: { assessment: InvestmentAssessment; changes: VerdictChange[] }) {
+/** The factors that moved the score furthest from neutral, whichever way they point. */
+function StrongestReasons({ reasons }: { reasons: AssessmentReason[] }) {
+  return (
+    <div>
+      <Eyebrow className="mb-3">{reasons.length < REASONS_SHOWN ? `Strongest reasons · only ${reasons.length} could be scored` : "Three strongest reasons"}</Eyebrow>
+      <ol className="flex flex-col gap-2.5">
+        {reasons.map((reason) => {
+          const isFor = reason.direction === "for";
+          return (
+            <li key={reason.factorKey} className="flex gap-3 text-sm leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
+              <span aria-hidden="true" style={{ fontFamily: FONT_FAMILY.mono, color: isFor ? COLORS.moss : COLORS.clay, width: 10, flexShrink: 0 }}>{isFor ? "+" : "−"}</span>
+              <span><span className="sr-only">{isFor ? "For: " : "Against: "}</span>{reason.text}</span>
+            </li>
+          );
+        })}
+      </ol>
+    </div>
+  );
+}
+
+interface InvestmentAssessmentPanelProps {
+  metrics: WorkspaceMetrics;
+  onNavigate: (tab: TabKey) => void;
+}
+
+export default function InvestmentAssessmentPanel({ metrics, onNavigate }: InvestmentAssessmentPanelProps) {
+  const { assessment, verdictChanges, strongestReasons, mainRisks, missingInformation, verdictAssumptions, nextAction } = metrics;
   const rating = RATING_COPY[assessment.rating];
   const reliability = RELIABILITY_COPY[assessment.reliability];
 
@@ -236,12 +268,14 @@ export default function InvestmentAssessmentPanel({ assessment, changes }: { ass
         </div>
 
         <div className="grid sm:grid-cols-2 gap-8">
-          <FindingList title="Working for it" items={assessment.positives} glyph="+" color={COLORS.moss} empty="Nothing stands out in its favour at these numbers." />
-          <FindingList title="Working against it" items={assessment.risks} glyph="−" color={COLORS.clay} empty="No material risks flagged at these numbers." />
+          <StrongestReasons reasons={strongestReasons} />
+          <FindingList title="Main risks" items={mainRisks.map((risk) => risk.text)} glyph="−" color={COLORS.clay} empty="No material risks flagged at these numbers." />
+          {assessment.positives.length > 0 && <FindingList title="Working for it" items={assessment.positives} glyph="+" color={COLORS.moss} empty="" />}
         </div>
       </div>
     </section>
-    <VerdictChanges assessment={assessment} changes={changes} />
+    <VerdictBasis nextAction={nextAction} missing={missingInformation} assumptions={verdictAssumptions} onNavigate={onNavigate} />
+    <VerdictChanges assessment={assessment} changes={verdictChanges} />
     </div>
   );
 }
