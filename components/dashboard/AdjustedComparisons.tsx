@@ -14,6 +14,7 @@
 import SourcedContent from "./SourcedContent";
 import { DataTag } from "./states";
 import { useValuationReportSource } from "./usePropertyData";
+import { formatPercent } from "../../lib/chartScale";
 import { COLORS, FONT_FAMILY } from "./theme";
 import type { ValuationReport } from "../../lib/api/client";
 import { SALES_COMPARISON_RULES as RULES, reconciliationShares, timeAdjustmentLabel, weightShares } from "../../lib/salesComparison";
@@ -100,7 +101,7 @@ function Grid({ sales }: { sales: SalesComparison }) {
               ))}
               <td className="py-3 pr-4 text-right" style={{ ...mono, color: COLORS.ink, fontWeight: 600 }}>{formatCurrency(c.adjusted_price)}</td>
               <td className="py-3 pr-4 text-right" style={{ ...mono, color: c.within_adjustment_guidelines ? COLORS.inkMuted : COLORS.ochre }}>
-                {c.net_adjustment_pct.toFixed(1)}% / {c.gross_adjustment_pct.toFixed(1)}%
+                {formatPercent(c.net_adjustment_pct)} / {c.gross_adjustment_pct.toFixed(1)}%
                 {!c.within_adjustment_guidelines && <span className="block text-[11px]" style={{ fontFamily: FONT_FAMILY.body }}>beyond guidelines</span>}
               </td>
               <td className="py-3 text-right" style={{ ...mono, color: COLORS.inkMuted }}>{shares[i]}%</td>

@@ -16,6 +16,7 @@
  */
 
 import { useState } from "react";
+import { formatPercent as formatChartPercent } from "../../lib/chartScale";
 import SourcedContent from "./SourcedContent";
 import { useDebouncedValue } from "./useDebouncedValue";
 import { useInvestmentMetricsSource } from "./usePropertyData";
@@ -24,9 +25,9 @@ import { ApiError, type InvestmentMetrics as InvestmentMetricsData } from "../..
 import { Eyebrow, Panel, RangeField, SectionTitle, formatCurrency } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
-function formatPercent(value: number): string {
-  return `${value.toFixed(2)}%`;
-}
+/** Yields and rates are shown to two decimals here. */
+const RATE_DECIMALS = 2;
+const formatPercent = (value: number): string => formatChartPercent(value, RATE_DECIMALS);
 
 function MetricStat({
   label, value, definition, color = COLORS.ink,

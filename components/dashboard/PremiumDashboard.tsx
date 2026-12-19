@@ -194,8 +194,6 @@ function MaxUpsell() {
   );
 }
 
-/** Height of the sticky site header (components/marketing/Header.tsx) the sidebar parks under. */
-const SITE_HEADER_HEIGHT_PX = 69;
 const CONTENT_ID = "workspace-content";
 
 function WorkspaceShell({ tier }: { tier: DashboardTier }) {
@@ -240,7 +238,8 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
     if (!visitedViews.includes(target)) setVisited({ propertyId: connectedProperty.propertyId, views: [...visitedViews, target] });
     // The top bar is hidden on wide screens, where the content column is the top of the view.
     const top = topRef.current?.offsetParent ? topRef.current : contentRef.current;
-    if (top && top.getBoundingClientRect().top < SITE_HEADER_HEIGHT_PX) top.scrollIntoView({ block: "start" });
+    // .ws-anchor keeps targets clear of the sticky site header; a top above that line is out of view.
+    if (top && top.getBoundingClientRect().top < parseFloat(window.getComputedStyle(top).scrollMarginTop)) top.scrollIntoView({ block: "start" });
     if (resolved.anchor) scrollToAnchorWhenReady(resolved.anchor);
   };
 
@@ -265,8 +264,8 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
         Skip to the section content
       </a>
       <aside
-        className="no-print hidden lg:flex flex-col sticky self-start overflow-y-auto ws-scroll px-4 py-6"
-        style={{ top: SITE_HEADER_HEIGHT_PX, height: `calc(100vh - ${SITE_HEADER_HEIGHT_PX}px)`, borderRight: `1px solid ${COLORS.hairline}` }}
+        className="no-print hidden lg:flex flex-col ws-sticky-top self-start overflow-y-auto ws-scroll px-4 py-6"
+        style={{ height: "calc(100vh - var(--ws-header-h))", borderRight: `1px solid ${COLORS.hairline}` }}
       >
         <div className="flex items-center gap-2.5 px-2 mb-2">
           {badge}
@@ -280,7 +279,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
       </aside>
 
       <div className="min-w-0">
-        <div ref={topRef} className="scroll-mt-20 w-full lg:hidden" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
+        <div ref={topRef} className="ws-anchor w-full lg:hidden" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
           <div className="px-5 md:px-10">
             <div className="no-print flex items-center justify-between gap-4 pt-5 pb-2">
               <div className="flex items-center gap-3 min-w-0">
@@ -295,7 +294,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
           </div>
         </div>
 
-        <div ref={contentRef} id={CONTENT_ID} tabIndex={-1} className="scroll-mt-20 max-w-[1240px] mx-auto px-5 md:px-10 pt-8 pb-24" style={{ outline: "none" }}>
+        <div ref={contentRef} id={CONTENT_ID} tabIndex={-1} className="ws-anchor max-w-[1240px] mx-auto px-5 md:px-10 pt-8 pb-24" style={{ outline: "none" }}>
           <ViewPills activeSection={activeSection} activeView={activeTab} tier={tier} onSelect={navigate} />
 
           <ConnectionNotice />

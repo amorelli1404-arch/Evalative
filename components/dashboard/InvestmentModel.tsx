@@ -11,6 +11,7 @@
  * calculateYieldMetrics engines -- never computed inline here.
  */
 
+import { formatPercent } from "../../lib/chartScale";
 import { useState } from "react";
 import { ASSUMPTION_FIELDS, ASSUMPTION_GROUPS, AssumptionFields, useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
@@ -160,9 +161,9 @@ export default function InvestmentModel({ onNavigate }: PanelProps) {
 
           <div className="grid grid-cols-2 sm:grid-cols-3">
             <Output label="Gross yield" value={`${yields.grossYieldPercent.toFixed(1)}%`} note="Full-occupancy rent ÷ price. Before any costs." />
-            <Output label="Net yield" value={`${yields.netYieldPercent.toFixed(1)}%`} note="Net operating income ÷ total acquisition cost." />
-            <Output label="Cap rate" value={`${yields.capRatePercent.toFixed(1)}%`} note="Net operating income ÷ purchase price. Ignores financing." />
-            <Output label="Cash-on-cash" value={`${baseCase.cashOnCashReturnPercent.toFixed(1)}%`} note="Annual cash flow ÷ total capital you put in." color={baseCase.cashOnCashReturnPercent < 0 ? COLORS.clay : undefined} />
+            <Output label="Net yield" value={formatPercent(yields.netYieldPercent)} note="Net operating income ÷ total acquisition cost." />
+            <Output label="Cap rate" value={formatPercent(yields.capRatePercent)} note="Net operating income ÷ purchase price. Ignores financing." />
+            <Output label="Cash-on-cash" value={formatPercent(baseCase.cashOnCashReturnPercent)} note="Annual cash flow ÷ total capital you put in." color={baseCase.cashOnCashReturnPercent < 0 ? COLORS.clay : undefined} />
             <Output
               label="Debt coverage"
               value={yields.dscr !== null ? `${yields.dscr.toFixed(2)}×` : "No loan"}

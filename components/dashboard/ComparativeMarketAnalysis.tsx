@@ -1,17 +1,44 @@
 "use client";
 
+import type { ReactNode } from "react";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { recalculateEstimateFromComps } from "../../lib/premiumTypes";
+import { recalculateEstimateFromComps, type CompProperty } from "../../lib/premiumTypes";
 import { AssumptionFields, useAssumptions } from "./AssumptionsContext";
-import { Eyebrow, Panel, SectionTitle, formatCurrency } from "./ui";
+import { DataTable, Eyebrow, Panel, SectionTitle, formatCurrency, type DataTableColumn } from "./ui";
 
-const HEADERS = ["Location", "Price", "Sq Ft", "$/Sq Ft", "Days on Market", "Distance"];
+const EXCLUDED_OPACITY = 0.45;
+
+/** The figures of a comparable left out of the estimate are dimmed, not hidden. */
+function dimmed(comp: CompProperty, content: ReactNode): ReactNode {
+  return <span style={{ opacity: comp.included ? 1 : EXCLUDED_OPACITY }}>{content}</span>;
+}
+
+function comparableColumns(onToggle: (id: string) => void): DataTableColumn<CompProperty>[] {
+  return [
+    {
+      key: "location",
+      label: "Comparable",
+      isRowHeader: true,
+      minWidth: 210,
+      cell: (comp) => (
+        <label className="flex items-center gap-3 cursor-pointer">
+          <input type="checkbox" checked={comp.included} onChange={() => onToggle(comp.id)} aria-label={`Include ${comp.addressLabel} in the estimate`} style={{ accentColor: COLORS.gold }} />
+          {dimmed(comp, comp.addressLabel)}
+        </label>
+      ),
+    },
+    { key: "price", label: "Price", isNumeric: true, color: COLORS.ink, cell: (comp) => dimmed(comp, formatCurrency(comp.salePrice)) },
+    { key: "sqft", label: "Sq ft", isNumeric: true, cell: (comp) => dimmed(comp, comp.sqft.toLocaleString("en-US")) },
+    { key: "perSqft", label: "$/sq ft", isNumeric: true, cell: (comp) => dimmed(comp, comp.sqft > 0 ? `$${Math.round(comp.salePrice / comp.sqft)}` : "—") },
+    { key: "days", label: "Days on market", isNumeric: true, cell: (comp) => dimmed(comp, comp.daysOnMarket) },
+    { key: "distance", label: "Distance", isNumeric: true, cell: (comp) => dimmed(comp, `${comp.distanceMiles} mi`) },
+  ];
+}
 
 export default function ComparativeMarketAnalysis() {
   const { assumptions, comps, toggleComp } = useAssumptions();
   const estimatedValue = recalculateEstimateFromComps(comps, assumptions.livingAreaSqft);
   const includedCount = comps.filter((c) => c.included).length;
-  const cell = "px-3 py-2 text-sm";
 
   return (
     <div className="flex flex-col gap-10">
@@ -23,34 +50,8 @@ export default function ComparativeMarketAnalysis() {
           </span>
         </div>
 
-        <div className="rounded-sm border overflow-x-auto mb-4" style={{ borderColor: COLORS.hairline }}>
-          <table className="w-full text-left">
-            <thead>
-              <tr style={{ backgroundColor: COLORS.hairline }}>
-                <th className="px-3 py-2 w-10" />
-                {HEADERS.map((h) => (
-                  <th key={h} className="px-3 py-2 text-[11px] uppercase tracking-wide font-normal" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                    {h}
-                  </th>
-                ))}
-              </tr>
-            </thead>
-            <tbody style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
-              {comps.map((comp) => (
-                <tr key={comp.id} style={{ borderTop: `1px solid ${COLORS.hairline}`, opacity: comp.included ? 1 : 0.4 }}>
-                  <td className="px-3 py-2">
-                    <input type="checkbox" checked={comp.included} onChange={() => toggleComp(comp.id)} aria-label={`Include comp ${comp.addressLabel}`} />
-                  </td>
-                  <td className={cell} style={{ fontFamily: FONT_FAMILY.body }}>{comp.addressLabel}</td>
-                  <td className={cell}>{formatCurrency(comp.salePrice)}</td>
-                  <td className={cell}>{comp.sqft.toLocaleString("en-US")}</td>
-                  <td className={cell}>${Math.round(comp.salePrice / comp.sqft)}</td>
-                  <td className={cell} style={{ color: COLORS.inkMuted }}>{comp.daysOnMarket}d</td>
-                  <td className={cell} style={{ color: COLORS.inkMuted }}>{comp.distanceMiles} mi</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+        <div className="mb-6">
+          <DataTable caption="Comparables used for the estimate" columns={comparableColumns(toggleComp)} rows={comps} rowKey={(comp) => comp.id} />
         </div>
 
         <div className="grid md:grid-cols-2 gap-4">

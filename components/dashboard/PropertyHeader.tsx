@@ -21,7 +21,7 @@ import AnimatedNumber from "./AnimatedNumber";
 import { useAssumptions } from "./AssumptionsContext";
 import ConnectPropertyCard from "./ConnectPropertyCard";
 import { RATING_COPY, RELIABILITY_COPY } from "./InvestmentAssessmentPanel";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS, FONT_FAMILY, TINT } from "./theme";
 import { Eyebrow, PrimaryButton, TextAction, formatCurrency } from "./ui";
 import { useValuationEvidence, type AnalysisStatus, type ValuationEvidence } from "./useValuationEvidence";
 import type { TabKey } from "./PremiumDashboard";
@@ -84,7 +84,7 @@ function Visual({ status }: { status: AnalysisStatus }) {
           saleComparables={md.comparables}
           rentalComparables={[]}
         />
-        <span className={`${caption} px-2 py-1`} style={{ ...captionStyle, backgroundColor: "rgba(20,22,26,0.85)" }}>
+        <span className={`${caption} px-2 py-1`} style={{ ...captionStyle, backgroundColor: TINT.canvasScrim }}>
           Location · {md.comparables.length} comparables
         </span>
       </>

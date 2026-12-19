@@ -38,7 +38,7 @@ export const MARKET_RULES = {
   quartersPerYear: 4,
 } as const;
 
-const pct = (v: number) => `${v >= 0 ? "+" : ""}${v.toFixed(1)}%`;
+const pct = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}%`;
 
 function readSupply(e: MarketEvidence): MarketFinding | null {
   const { inventoryLevel: inv, medianDaysOnMarket: dom } = e;

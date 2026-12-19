@@ -16,7 +16,7 @@ import type { PanelProps } from "./PremiumDashboard";
 function signedPoints(value: number | null): string {
   if (value === null) return "Not available";
   const rounded = Math.round(value * 100) / 100;
-  return `${rounded >= 0 ? "+" : ""}${rounded.toFixed(2)} pts`;
+  return `${rounded >= 0 ? "+" : "−"}${Math.abs(rounded).toFixed(2)} pts`;
 }
 
 const HEADER = (

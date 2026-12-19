@@ -17,23 +17,24 @@
  */
 
 import { useState } from "react";
+import { formatPercent as formatChartPercent } from "../../lib/chartScale";
 import SourcedContent from "./SourcedContent";
 import { useDecisionJournalSource, usePortfolioSource } from "./usePropertyData";
 import { COLORS, FONT_FAMILY } from "./theme";
 import type { PortfolioProperty, PortfolioSummary } from "../../lib/api/client";
-import { Panel, SectionTitle, StatRow, formatCurrency, formatSignedCurrency } from "./ui";
+import { DataTable, INPUT_STYLE, Panel, SectionTitle, StatRow, formatCurrency, formatSignedCurrency, type DataTableColumn } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
-function formatPercent(value: number): string {
-  return `${value.toFixed(2)}%`;
-}
+/** Yields and rates are shown to two decimals here. */
+const RATE_DECIMALS = 2;
+const formatPercent = (value: number): string => formatChartPercent(value, RATE_DECIMALS);
 
 function SummaryStat({
   label, value, count, total,
 }: { label: string; value: number | null; count: number; total: number; }) {
   return (
     <div>
-      <span className="block text-xs uppercase tracking-wide mb-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.05em" }}>
+      <span className="block text-xs uppercase tracking-wide mb-1 lg:min-h-[2rem]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.05em" }}>
         {label}
       </span>
       <span className="text-xl block" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
@@ -48,71 +49,71 @@ function SummaryStat({
   );
 }
 
-function PortfolioPropertyRow({
-  property, onGroupChange,
-}: { property: PortfolioProperty; onGroupChange?: (propertyId: string, group: string | null) => void }) {
+type GroupChangeHandler = (propertyId: string, group: string | null) => void;
+
+function GroupField({ property, onGroupChange }: { property: PortfolioProperty; onGroupChange: GroupChangeHandler }) {
   const [groupDraft, setGroupDraft] = useState(property.portfolio_group ?? "");
-  const { data: journalEntries, isLoading: journalLoading } = useDecisionJournalSource(property.property_id);
 
   const commitGroup = () => {
     const trimmed = groupDraft.trim();
-    if (!onGroupChange || trimmed === (property.portfolio_group ?? "")) return;
+    if (trimmed === (property.portfolio_group ?? "")) return;
     onGroupChange(property.property_id, trimmed.length > 0 ? trimmed : null);
   };
 
-  const cashFlowColor =
-    property.monthly_net_cash_flow === null ? COLORS.inkMuted : property.monthly_net_cash_flow >= 0 ? COLORS.moss : COLORS.clay;
-
   return (
-    <tr style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-      <td className="px-3 py-2.5 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-        {property.address_line1}, {property.city}, {property.state}
-        {property.data_sync_status !== "synced" && (
-          <span
-            className="ml-2 text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded-sm"
-            style={{ backgroundColor: COLORS.ochreSoft, color: COLORS.ochre, fontFamily: FONT_FAMILY.body }}
-          >
-            {property.data_sync_status === "pending" ? "Syncing" : property.data_sync_status}
-          </span>
-        )}
-      </td>
-      <td className="px-3 py-2">
-        {!onGroupChange ? (
-          <span className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{property.portfolio_group ?? "Ungrouped"}</span>
-        ) : <input
-          type="text"
-          aria-label={`Group for ${property.address_line1}`}
-          value={groupDraft}
-          onChange={(e) => setGroupDraft(e.target.value)}
-          onBlur={commitGroup}
-          placeholder="Ungrouped"
-          className="w-full px-2 py-1 text-sm rounded-sm border"
-          style={{ borderColor: COLORS.hairline, fontFamily: FONT_FAMILY.body, color: COLORS.ink }}
-        />}
-      </td>
-      <td className="px-3 py-2 text-sm text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
-        {property.current_value !== null ? formatCurrency(property.current_value) : "—"}
-      </td>
-      <td className="px-3 py-2 text-sm text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
-        {property.estimated_equity !== null ? formatCurrency(property.estimated_equity) : "—"}
-      </td>
-      <td className="px-3 py-2 text-sm text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
-        {property.monthly_rent !== null ? formatCurrency(property.monthly_rent) : "—"}
-      </td>
-      <td className="px-3 py-2 text-sm text-right" style={{ fontFamily: FONT_FAMILY.mono, color: cashFlowColor }}>
-        {property.monthly_net_cash_flow !== null ? formatSignedCurrency(property.monthly_net_cash_flow) : "—"}
-      </td>
-      <td className="px-3 py-2 text-sm text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
-        {property.gross_rental_yield_pct !== null ? formatPercent(property.gross_rental_yield_pct) : "—"}
-      </td>
-      <td className="px-3 py-2 text-sm text-right" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        {journalLoading ? "…" : `${journalEntries?.length ?? 0} evaluation${journalEntries?.length === 1 ? "" : "s"}`}
-      </td>
-    </tr>
+    <input
+      type="text"
+      aria-label={`Group for ${property.address_line1}`}
+      value={groupDraft}
+      onChange={(e) => setGroupDraft(e.target.value)}
+      onBlur={commitGroup}
+      placeholder="Ungrouped"
+      className="w-full px-2 py-1 text-sm border"
+      style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }}
+    />
   );
 }
 
-const HEADERS = ["Property", "Group", "Current value", "Equity", "Monthly rent", "Net cash flow", "Gross yield", "History"];
+function EvaluationCount({ propertyId }: { propertyId: string }) {
+  const { data: entries, isLoading } = useDecisionJournalSource(propertyId);
+  return <>{isLoading ? "…" : `${entries?.length ?? 0} evaluation${entries?.length === 1 ? "" : "s"}`}</>;
+}
+
+function PropertyName({ property }: { property: PortfolioProperty }) {
+  return (
+    <>
+      {property.address_line1}, {property.city}, {property.state}
+      {property.data_sync_status !== "synced" && (
+        <span className="ml-2 text-xs" style={{ color: COLORS.ochre }}>
+          {property.data_sync_status === "pending" ? "Syncing" : property.data_sync_status}
+        </span>
+      )}
+    </>
+  );
+}
+
+/** A net cash flow in green or red; a missing one as a plain dash. */
+function CashFlow({ value }: { value: number | null }) {
+  if (value === null) return <>—</>;
+  return <span style={{ color: value >= 0 ? COLORS.moss : COLORS.clay }}>{formatSignedCurrency(value)}</span>;
+}
+
+const money = (value: number | null) => (value !== null ? formatCurrency(value) : "—");
+
+function portfolioColumns(onGroupChange?: GroupChangeHandler): DataTableColumn<PortfolioProperty>[] {
+  return [
+    { key: "property", label: "Property", isRowHeader: true, minWidth: 220, cell: (p) => <PropertyName property={p} /> },
+    { key: "group", label: "Group", minWidth: 130, color: COLORS.inkMuted, cell: (p) => (onGroupChange ? <GroupField property={p} onGroupChange={onGroupChange} /> : p.portfolio_group ?? "Ungrouped") },
+    { key: "value", label: "Current value", isNumeric: true, color: COLORS.ink, cell: (p) => money(p.current_value) },
+    { key: "equity", label: "Equity", isNumeric: true, color: COLORS.ink, cell: (p) => money(p.estimated_equity) },
+    { key: "rent", label: "Monthly rent", isNumeric: true, cell: (p) => money(p.monthly_rent) },
+    { key: "cashFlow", label: "Net cash flow", isNumeric: true, cell: (p) => <CashFlow value={p.monthly_net_cash_flow} /> },
+    { key: "yield", label: "Gross yield", isNumeric: true, cell: (p) => (p.gross_rental_yield_pct !== null ? formatPercent(p.gross_rental_yield_pct) : "—") },
+    { key: "history", label: "History", isNumeric: true, cell: (p) => <EvaluationCount propertyId={p.property_id} /> },
+  ];
+}
+
+const PORTFOLIO_TABLE_MIN_WIDTH_PX = 900;
 
 function ConnectFirstPanel({ onNavigate }: { onNavigate: PanelProps["onNavigate"] }) {
   return (
@@ -160,7 +161,7 @@ export default function PortfolioManager({ onNavigate }: PanelProps) {
 interface PortfolioSummaryViewProps {
   portfolio: PortfolioSummary;
   /** Left out for demo data, where nothing can be saved. */
-  onGroupChange?: (propertyId: string, group: string | null) => void;
+  onGroupChange?: GroupChangeHandler;
 }
 
 function PortfolioSummaryView({ portfolio, onGroupChange }: PortfolioSummaryViewProps) {
@@ -203,28 +204,13 @@ function PortfolioSummaryView({ portfolio, onGroupChange }: PortfolioSummaryView
 
           <div>
             <SectionTitle className="mb-3">Properties</SectionTitle>
-            <div className="rounded-sm border overflow-x-auto" style={{ borderColor: COLORS.hairline }}>
-              <table className="w-full text-left">
-                <thead>
-                  <tr style={{ backgroundColor: COLORS.hairline }}>
-                    {HEADERS.map((h, i) => (
-                      <th
-                        key={h}
-                        className={`px-3 py-2 text-[11px] uppercase tracking-wide font-normal ${i >= 2 ? "text-right" : ""}`}
-                        style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}
-                      >
-                        {h}
-                      </th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {portfolio.properties.map((property) => (
-                    <PortfolioPropertyRow key={property.property_id} property={property} onGroupChange={onGroupChange} />
-                  ))}
-                </tbody>
-              </table>
-            </div>
+            <DataTable
+              caption="Saved properties"
+              columns={portfolioColumns(onGroupChange)}
+              rows={portfolio.properties}
+              rowKey={(p) => p.property_id}
+              minWidth={PORTFOLIO_TABLE_MIN_WIDTH_PX}
+            />
             {onGroupChange && (
               <p className="text-[11px] mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
                 Click a property&apos;s group field to label it (e.g. &quot;Rentals&quot;). It is saved as soon as you click away.

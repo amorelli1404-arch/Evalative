@@ -9,6 +9,7 @@
 
 import type { RenovationTimeline } from "../../../lib/kitchenRenovation/timeline";
 import { RECOUP_RATE_SOURCE, type RemodelClass, type ValueImpact } from "../../../lib/kitchenRenovation/valueImpact";
+import { formatPercent, formatSignedPercent } from "../../../lib/chartScale";
 import { COLORS, FONT_FAMILY } from "../theme";
 import { Eyebrow, Figure, SourceNote, StatRow, TextAction, formatCurrency, formatSignedCurrency } from "../ui";
 import { OptionalNumber, StageHeading, Warning } from "./controls";
@@ -53,7 +54,7 @@ function ImpactResult({ impact, remodelClass, currentValue, renovationCost }: Pi
     <div className="grid gap-x-12 gap-y-8 md:grid-cols-2 mt-8">
       <div>
         <Eyebrow>Return on the renovation</Eyebrow>
-        <Figure size="xl" color={roiColor}>{impact.roiPercent > 0 ? "+" : ""}{impact.roiPercent}%</Figure>
+        <Figure size="xl" color={roiColor}>{formatSignedPercent(impact.roiPercent)}</Figure>
         <p className="mt-3 text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{summary}</p>
       </div>
       <div>
@@ -203,7 +204,7 @@ export function ComparisonPanel({ current, saved, onSave, onRemove, hasCost }: C
                     <td className={cell} style={{ color: COLORS.inkMuted }}>{formatCurrency(row.high)}</td>
                     <td className={cell}>{row.weeks}</td>
                     <td className={cell}>{row.valueAdded === null ? "—" : formatSignedCurrency(row.valueAdded)}</td>
-                    <td className={cell}>{row.roiPercent === null ? "—" : `${row.roiPercent}%`}</td>
+                    <td className={cell}>{row.roiPercent === null ? "—" : formatPercent(row.roiPercent)}</td>
                     <td className="py-2.5 text-right no-print">
                       {!isCurrent && <TextAction onClick={() => onRemove(row.id)} className="!text-xs">Remove</TextAction>}
                     </td>

@@ -17,7 +17,7 @@
 import { ASSESSMENT_THRESHOLDS, type AssessmentRating, type AssessmentReliability, type AssessmentReason, type InvestmentAssessment } from "../../lib/workspaceAnalytics";
 import { SENSITIVITY_RANGE, type VerdictChange } from "../../lib/verdictSensitivity";
 import AnimatedNumber from "./AnimatedNumber";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS, FONT_FAMILY, TINT } from "./theme";
 import { Disclosure, Eyebrow, Meter, formatCurrency } from "./ui";
 import VerdictBasis from "./VerdictBasis";
 import type { TabKey } from "./PremiumDashboard";
@@ -40,9 +40,9 @@ export const RELIABILITY_COPY: Record<AssessmentReliability, { label: string; de
 
 function DecisionScale({ score, color }: { score: number; color: string }) {
   const zones = [
-    { from: 0, to: ASSESSMENT_THRESHOLDS.hold, label: "Avoid", tint: "rgba(217,120,108,0.22)" },
-    { from: ASSESSMENT_THRESHOLDS.hold, to: ASSESSMENT_THRESHOLDS.buy, label: "Hold", tint: "rgba(217,163,90,0.22)" },
-    { from: ASSESSMENT_THRESHOLDS.buy, to: 100, label: "Buy", tint: "rgba(127,174,136,0.22)" },
+    { from: 0, to: ASSESSMENT_THRESHOLDS.hold, label: "Avoid", tint: TINT.claySoft },
+    { from: ASSESSMENT_THRESHOLDS.hold, to: ASSESSMENT_THRESHOLDS.buy, label: "Hold", tint: TINT.ochreSoft },
+    { from: ASSESSMENT_THRESHOLDS.buy, to: 100, label: "Buy", tint: TINT.mossSoft },
   ];
   return (
     <div className="relative pt-7" role="img" aria-label={`Score ${score} out of 100`}>

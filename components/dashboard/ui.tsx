@@ -20,7 +20,7 @@ export { DATA_TAG_COLOR, DEMO_NOTICE_TEXT, DataTag, DemoNotice, SourceLine, Stat
 export { formatChartValue, formatPercent, formatSignedPercent, type ChartValueFormat } from "../../lib/chartScale";
 
 export function formatCurrency(value: number): string {
-  return value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+  return value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).replace("-", "−");
 }
 
 /** An estimated value for display: rounded, so it does not claim precision an estimate does not have. */

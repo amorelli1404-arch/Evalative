@@ -124,7 +124,7 @@ export default function MyProperties(props: PanelProps) {
         {!adding.allowed && <p role="status" className="mt-3 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{adding.reason}</p>}
       </section>
 
-      <section id={WORKSPACE_ANCHORS.portfolio} aria-label="Portfolio" className="scroll-mt-24">
+      <section id={WORKSPACE_ANCHORS.portfolio} aria-label="Portfolio" className="ws-anchor">
         <PortfolioManager {...props} />
       </section>
     </div>

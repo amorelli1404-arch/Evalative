@@ -204,7 +204,7 @@ export default function DashboardOverview({ tier, onNavigate, visitedViews = [] 
       <Rule />
       <FinancialOverview metrics={metrics} realRent={realRent} onNavigate={onNavigate} />
       <Rule />
-      <div id={ASSESSMENT_ANCHOR} className="scroll-mt-24">
+      <div id={ASSESSMENT_ANCHOR} className="ws-anchor">
         <InvestmentAssessmentPanel metrics={metrics} onNavigate={onNavigate} />
       </div>
       <div className="no-print">

@@ -12,6 +12,7 @@
  * (lib/premiumTypes.test.ts); nothing here is computed inline.
  */
 
+import { formatPercent } from "../../lib/chartScale";
 import {
   OPTIMISTIC_APPRECIATION_DELTA_PP,
   OPTIMISTIC_COST_DELTA_PCT,
@@ -67,11 +68,11 @@ function ScenarioCaseCard({ scenarioCase, output }: { scenarioCase: ScenarioCase
         {formatSignedCurrency(output.netProfit)}
       </span>
       <span className="text-xs block mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        Net profit at exit · {output.roiPercent.toFixed(1)}% ROI on cash invested
+        Net profit at exit · {formatPercent(output.roiPercent)} ROI on cash invested
       </span>
 
       <StatRow label="Monthly cash flow" value={`${formatSignedCurrency(output.monthlyCashFlow)}/mo`} color={output.monthlyCashFlow >= 0 ? COLORS.moss : COLORS.clay} />
-      <StatRow label="Cash-on-cash return" value={`${output.cashOnCashReturnPercent.toFixed(1)}%`} />
+      <StatRow label="Cash-on-cash return" value={formatPercent(output.cashOnCashReturnPercent)} />
       <StatRow label="Break-even (cash flow only)" value={formatYears(output.breakevenYears)} />
       <StatRow label="Cash invested" value={formatCurrency(output.totalCashInvested)} />
       <StatRow label="Projected value at exit" value={formatCurrency(output.projectedValueAtExit)} />
@@ -111,7 +112,7 @@ export default function InvestmentScenarioSimulator() {
         </div>
         <p className="text-[11px] mt-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           Optimistic/pessimistic cases shift appreciation by ±{OPTIMISTIC_APPRECIATION_DELTA_PP} percentage points
-          (from {PESSIMISTIC_APPRECIATION_DELTA_PP} to +{OPTIMISTIC_APPRECIATION_DELTA_PP}), rent by ±
+          (from −{Math.abs(PESSIMISTIC_APPRECIATION_DELTA_PP)} to +{OPTIMISTIC_APPRECIATION_DELTA_PP}), rent by ±
           {OPTIMISTIC_RENT_DELTA_PCT}%, and maintenance/property tax costs by ∓{OPTIMISTIC_COST_DELTA_PCT}% — an
           illustrative stress test of your own entered numbers, not a market forecast. Break-even counts rental cash
           flow only, not eventual sale proceeds; renovation budget is modeled as cash paid at purchase, not financed.

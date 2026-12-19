@@ -30,7 +30,7 @@ import { WORKSPACE_ANCHORS } from "../../lib/workspaceNav";
 /** One part of a merged view. `showLabel` is off when the part already has its own heading. */
 function Part({ id, label, children, showLabel = true }: { id: string; label: string; children: ReactNode; showLabel?: boolean }) {
   return (
-    <section id={id} aria-label={label} className="scroll-mt-6 mt-16 pt-12" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+    <section id={id} aria-label={label} className="ws-anchor mt-16 pt-12" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
       {showLabel && <Eyebrow>{label}</Eyebrow>}
       {children}
     </section>
@@ -58,7 +58,7 @@ export function InvestmentAnalysisView(props: PanelProps) {
   }
   return (
     <>
-      <section id={WORKSPACE_ANCHORS.metrics} aria-label="This property's synced data" className="scroll-mt-6">
+      <section id={WORKSPACE_ANCHORS.metrics} aria-label="This property's synced data" className="ws-anchor">
         <Eyebrow>This property&apos;s synced data</Eyebrow>
         <InvestmentMetrics {...props} />
       </section>

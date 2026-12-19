@@ -12,7 +12,7 @@
 
 import { LEVER_COPY, RATING_COPY, RELIABILITY_COPY } from "./InvestmentAssessmentPanel";
 import { useAssumptions } from "./AssumptionsContext";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS, FONT_FAMILY, SHADOW } from "./theme";
 import { Eyebrow, formatCurrency, formatSignedCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 
@@ -75,7 +75,7 @@ export default function ReportSummarySheet({ metrics }: { metrics: WorkspaceMetr
     <article
       aria-label="Report summary sheet"
       className="ws-enter relative px-6 py-7 sm:px-10 sm:py-10"
-      style={{ backgroundColor: COLORS.paper, border: `1px solid ${COLORS.hairline}`, boxShadow: "0 24px 60px rgba(0,0,0,0.32)" }}
+      style={{ backgroundColor: COLORS.paper, border: `1px solid ${COLORS.hairline}`, boxShadow: SHADOW.sheet }}
     >
       <span aria-hidden="true" className="absolute left-0 top-0 h-full" style={{ width: 3, backgroundColor: rating.color }} />
 

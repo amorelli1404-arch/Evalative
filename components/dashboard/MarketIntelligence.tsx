@@ -236,7 +236,7 @@ export default function MarketIntelligence({ onNavigate }: PanelProps) {
             Supply: low inventory with a median under {MARKET_RULES.fastSaleDays} days on market reads as tight; high inventory with
             over {MARKET_RULES.slowSaleDays} days reads as favouring buyers; anything else is reported as mixed. Prices: the state
             price index&apos;s change over the last four quarters — over +{MARKET_RULES.risingIndexPercent}% rising, under{" "}
-            {MARKET_RULES.fallingIndexPercent}% falling. Pricing: your asking price against the comparables&apos; median price per
+            −{Math.abs(MARKET_RULES.fallingIndexPercent)}% falling. Pricing: your asking price against the comparables&apos; median price per
             sq ft × this home&apos;s size, called out beyond ±{MARKET_RULES.pricingBandPercent}%.
           </Disclosure>
         </section>

@@ -8,11 +8,12 @@
  */
 
 import type { ValuationReport } from "../../lib/api/client";
-import { useValuationReport } from "../../lib/api/hooks";
 import { checkAppreciation, checkInterestRate, type AppreciationCheck, type RateCheck } from "../../lib/marketRealityCheck";
 import { useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
+import { DataTag } from "./states";
 import { Eyebrow, SourceNote } from "./ui";
+import { useValuationReportSource } from "./usePropertyData";
 
 const withFullStop = (text: string) => (/[.!?]$/.test(text.trim()) ? text.trim() : `${text.trim()}.`);
 const pct = (v: number) => `${v >= 0 ? "" : "−"}${Math.abs(v).toFixed(1)}%`;
@@ -44,8 +45,8 @@ function Verdict({ text, color }: { text: string; color: string }) {
 
 /** Presentational. Exported so it can be shown with a captured response. */
 export function MarketRealityPanel({
-  report, appreciationPercent, interestRatePercent,
-}: { report: ValuationReport; appreciationPercent: number; interestRatePercent: number }) {
+  report, appreciationPercent, interestRatePercent, isDemo = false,
+}: { report: ValuationReport; appreciationPercent: number; interestRatePercent: number; isDemo?: boolean }) {
   const metroName = report.location.metro_name ?? (report.price_trend.metro?.geography === "state" ? "This state" : "This metro area");
   const appreciation = checkAppreciation(appreciationPercent, {
     neighborhood: report.price_trend.neighborhood ? { ...report.price_trend.neighborhood, name: "This neighbourhood" } : null,
@@ -56,7 +57,10 @@ export function MarketRealityPanel({
 
   return (
     <section aria-label="Reality check">
-      <Eyebrow className="mb-3">Reality check · your assumptions against public data</Eyebrow>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-3">
+        <Eyebrow className="">{isDemo ? "Reality check · your assumptions against sample market figures" : "Reality check · your assumptions against public data"}</Eyebrow>
+        {isDemo && <DataTag kind="Demo data" />}
+      </div>
       <div className="grid md:grid-cols-2 gap-8">
         {appreciation && (
           <div>
@@ -73,7 +77,8 @@ export function MarketRealityPanel({
             <Row label="Range over the last 52 weeks" value={`${rate.low.toFixed(2)}% – ${rate.high.toFixed(2)}%`} />
             <Verdict {...RATE_VERDICT[rate.position]} />
             <SourceNote>
-              {withFullStop(report.mortgage_rates?.attribution ?? "")} A national average for borrowers with strong credit; your own quote can differ.
+              {withFullStop(report.mortgage_rates?.attribution ?? "")}{" "}
+              A national average for borrowers with strong credit; your own quote can differ.
             </SourceNote>
           </div>
         )}
@@ -82,17 +87,17 @@ export function MarketRealityPanel({
   );
 }
 
-/** Container: shows nothing until a connected property's report has loaded. */
+/** Container: shows nothing until a connected property's report has loaded; the sample property uses labelled demo figures. */
 export default function MarketRealityCheck() {
-  const { assumptions, connectedProperty } = useAssumptions();
-  const isSynced = connectedProperty.property?.data_sync_status === "synced";
-  const { valuationReport } = useValuationReport(connectedProperty.propertyId ?? undefined, isSynced);
+  const { assumptions } = useAssumptions();
+  const { data: valuationReport, isDemo } = useValuationReportSource();
   if (!valuationReport) return null;
   return (
     <MarketRealityPanel
       report={valuationReport}
       appreciationPercent={assumptions.annualAppreciationPercent}
       interestRatePercent={assumptions.interestRatePercent}
+      isDemo={isDemo}
     />
   );
 }

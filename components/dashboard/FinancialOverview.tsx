@@ -13,6 +13,7 @@
  */
 
 import type { ReactNode } from "react";
+import { formatPercent } from "../../lib/chartScale";
 import { useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { Disclosure, Eyebrow, Figure, SourceNote, formatCurrency, formatEstimate, formatSignedCurrency } from "./ui";
@@ -110,7 +111,7 @@ export default function FinancialOverview({ metrics, realRent, onNavigate }: { m
           context={
             <>
               Gross, before costs. Net of running costs{assumptions.vacancyPercent > 0 || assumptions.managementPercent > 0 ? ", vacancy and management" : ""} it&apos;s{" "}
-              <span style={{ fontFamily: FONT_FAMILY.mono }}>{yields.netYieldPercent.toFixed(1)}%</span>.
+              <span style={{ fontFamily: FONT_FAMILY.mono }}>{formatPercent(yields.netYieldPercent)}</span>.
               {realRent !== null && (
                 <span style={{ color: COLORS.inkMuted }}>
                   {" "}RentCast estimates {formatCurrency(realRent)}/mo for this address against your {formatCurrency(assumptions.monthlyRent)}.

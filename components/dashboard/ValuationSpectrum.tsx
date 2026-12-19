@@ -16,7 +16,7 @@
 
 import type { CSSProperties } from "react";
 import { buildValuationSpectrum } from "../../lib/workspaceAnalytics";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS, FONT_FAMILY, TINT } from "./theme";
 import { roundEstimate } from "../../lib/workspaceAnalytics";
 import { formatCompactCurrency, formatCurrency, formatEstimate, formatSignedCurrency } from "./ui";
 import type { ValuationEvidence } from "./useValuationEvidence";
@@ -109,7 +109,7 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
                 width: `${(s.rangeHighPct as number) - (s.rangeLowPct as number)}%`,
                 top: TRACK_Y - 8,
                 height: 16,
-                backgroundColor: "rgba(185, 188, 122, 0.16)",
+                backgroundColor: TINT.goldBand,
                 borderLeft: `1px solid ${COLORS.gold}`,
                 borderRight: `1px solid ${COLORS.gold}`,
               }}
@@ -180,7 +180,7 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
           value={estimatedValue !== null ? formatEstimate(estimatedValue) : "Not available"}
         />
         <LegendItem
-          swatch={{ width: 14, height: 9, backgroundColor: "rgba(185, 188, 122, 0.3)", borderLeft: `1px solid ${COLORS.gold}`, borderRight: `1px solid ${COLORS.gold}` }}
+          swatch={{ width: 14, height: 9, backgroundColor: TINT.goldBandStrong, borderLeft: `1px solid ${COLORS.gold}`, borderRight: `1px solid ${COLORS.gold}` }}
           label="Valuation range (AVM)"
           value={hasRange ? `${formatCompactCurrency(rangeLow)} – ${formatCompactCurrency(rangeHigh)}` : usingRealAvm ? "Not returned" : "Needs a connected property"}
         />

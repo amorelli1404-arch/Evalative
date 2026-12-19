@@ -15,6 +15,7 @@ import SourcedContent from "./SourcedContent";
 import { SourceLine } from "./states";
 import { useValuationReportSource } from "./usePropertyData";
 import { endSentence } from "../../lib/sentence";
+import { formatPercent, formatSignedPercent } from "../../lib/chartScale";
 import { COLORS, FONT_FAMILY } from "./theme";
 import type { MarketConditions, NeighborhoodStats, TrendSeries, ValuationReport } from "../../lib/api/client";
 import { MARKET_CONDITION_RULES, describeFloodZone, describeMarketConditions, describeMarketSignal, type FloodTone } from "../../lib/publicMarketData";
@@ -32,12 +33,12 @@ const FLOOD_TONE: Record<FloodTone, string> = {
 const NOT_AVAILABLE = "Not available";
 
 function pct(value: number | null, digits = 1): string {
-  return value === null ? NOT_AVAILABLE : `${value.toFixed(digits)}%`;
+  return value === null ? NOT_AVAILABLE : formatPercent(value, digits);
 }
 
 function signedPct(value: number | null): string | null {
   if (value === null) return null;
-  return `${value >= 0 ? "+" : ""}${value.toFixed(1)}% vs last year`;
+  return `${formatSignedPercent(value)} vs last year`;
 }
 
 function money(value: number | null): string {

@@ -15,6 +15,7 @@ import type { MarketIntelligence, RentalComparable } from "../../lib/api/client"
 import { explainComparable } from "../../lib/comparableRelevance";
 import { DEMO_SUBJECT } from "../../lib/demo/demoSubject";
 import { summarizeRentalComps } from "../../lib/rentalAnalytics";
+import { formatPercent } from "../../lib/chartScale";
 import { useAssumptions } from "./AssumptionsContext";
 import { RentalTrendPanel } from "./MarketIntelligence";
 import RentalStrategyComparison from "./RentalStrategyComparison";
@@ -186,7 +187,7 @@ export default function RentalAnalysis({ onNavigate }: PanelProps) {
           </div>
           <div>
             <Eyebrow className="mb-1">Net yield</Eyebrow>
-            <Figure size="md">{yields.netYieldPercent.toFixed(1)}%</Figure>
+            <Figure size="md">{formatPercent(yields.netYieldPercent)}</Figure>
           </div>
           <p className="col-span-2 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
             Modelled on {formatCurrency(assumptions.monthlyRent)}/mo. Gross is before any cost; net is after vacancy, management and running
