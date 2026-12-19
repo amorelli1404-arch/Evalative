@@ -16,6 +16,8 @@ import {
   ApiError,
   InvestmentMetricsSchema,
   MarketIntelligenceSchema,
+  describeErrorResponse,
+  describeRequestError,
   PortfolioSummarySchema,
   SYNC_POLL_INTERVAL_MS,
   SYNC_POLL_MAX_MS,
@@ -433,5 +435,27 @@ describe("fetchWithTimeout", () => {
     expect(init.body).toBe("{}");
     expect(init.headers).toEqual({ A: "b" });
     expect(init.signal).toBeInstanceOf(AbortSignal);
+  });
+});
+
+describe("describeErrorResponse", () => {
+  it("uses the backend's own sentence for a refused request", () => {
+    expect(describeErrorResponse(409, '{"detail":"No rent estimate yet."}')).toBe("No rent estimate yet.");
+  });
+
+  it("never shows a server error's body", () => {
+    expect(describeErrorResponse(500, '{"detail":"psycopg2 traceback"}')).toBe("The property service had a problem. Try again in a moment.");
+  });
+
+  it("falls back to a plain sentence when the detail is a list or the body is not JSON", () => {
+    expect(describeErrorResponse(422, '{"detail":[{"loc":["body"],"msg":"x"}]}')).toBe("Some of those details were not accepted. Check them and try again.");
+    expect(describeErrorResponse(404, "<html>")).toBe("That could not be found. It may have been removed.");
+  });
+});
+
+describe("describeRequestError", () => {
+  it("keeps a worded API error and hides a raw network one", () => {
+    expect(describeRequestError(new ApiError(409, "No rent estimate yet."))).toBe("No rent estimate yet.");
+    expect(describeRequestError(new TypeError("Failed to fetch"))).toBe("The property service could not be reached. Try again.");
   });
 });

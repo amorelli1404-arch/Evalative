@@ -16,6 +16,8 @@
 
 import dynamic from "next/dynamic";
 import { prefersReducedMotion, scrollBehaviorFor } from "../../lib/motion";
+import { DEMO_SUBJECT } from "../../lib/demo/demoSubject";
+import { DEFAULT_ASSUMPTIONS } from "../../lib/premiumTypes";
 import { roundEstimate, type InvestmentAssessment } from "../../lib/workspaceAnalytics";
 import AnimatedNumber from "./AnimatedNumber";
 import { useAssumptions } from "./AssumptionsContext";
@@ -152,18 +154,20 @@ export default function PropertyHeader({ assessment, onNavigate }: PropertyHeade
       ? "A demonstration home. Connect an address below to analyse a real one."
       : "Its details have not loaded yet.";
 
+  const specs = evidence.isSampleData
+    ? DEMO_SUBJECT
+    : { bedrooms: property?.bedrooms, bathrooms: property?.bathrooms, yearBuilt: property?.year_built };
   const characteristics = [
-    property?.bedrooms != null ? `${property.bedrooms} bd` : null,
-    property?.bathrooms != null ? `${property.bathrooms} ba` : null,
-    `${assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft`,
-    property?.year_built != null ? `Built ${property.year_built}` : null,
+    property?.property_type ?? null,
+    specs.bedrooms != null ? `${specs.bedrooms} bd` : null,
+    specs.bathrooms != null ? `${specs.bathrooms} ba` : null,
+    evidence.isStartingArea ? "Size not known yet" : `${assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft`,
+    specs.yearBuilt != null ? `Built ${specs.yearBuilt}` : null,
   ].filter((v): v is string => v !== null);
 
-  const seededFromAvm =
-    evidence.status === "synced" && marketData?.current_avm_value != null && marketData.current_avm_value === assumptions.homeValue;
-  const perSqFt = assumptions.livingAreaSqft > 0 ? `${formatCurrency(Math.round(assumptions.homeValue / assumptions.livingAreaSqft))} per sq ft · ` : "";
-  const askingNote = `${perSqFt}${seededFromAvm ? "seeded from the automated valuation; enter the real asking price under My Properties, Investment" : "your input"}`;
-  const liveRate = marketData?.mortgage_rate.current_rate_percent != null ? " · live" : "";
+  const perSqFt = assumptions.livingAreaSqft > 0 && !evidence.isStartingPrice && !evidence.isStartingArea ? `${formatCurrency(Math.round(assumptions.homeValue / assumptions.livingAreaSqft))} per sq ft · ` : "";
+  const askingNote = `${perSqFt}${evidence.isPriceFromValuation ? "filled in from the automated valuation; enter the real asking price under My Properties, Investment" : evidence.isStartingPrice ? "Starting figure, not entered. Set the real price under My Properties, Investment" : "your input"}`;
+  const liveRate = marketData?.mortgage_rate.current_rate_percent === assumptions.interestRatePercent ? " · live" : evidence.isSampleData ? "" : assumptions.interestRatePercent === DEFAULT_ASSUMPTIONS.interestRatePercent ? " · starting figure" : " · your input";
 
   const scrollToAssessment = () => document.getElementById(ASSESSMENT_ANCHOR)?.scrollIntoView({ behavior: scrollBehaviorFor(prefersReducedMotion()), block: "start" });
 
@@ -203,15 +207,15 @@ export default function PropertyHeader({ assessment, onNavigate }: PropertyHeade
               <HeadlineFigure
                 label="Investment verdict"
                 delay={380}
-                note={<>Score {assessment.score}/100 · valuation reliability <span style={{ color: reliability.color }}>{reliability.label.toLowerCase()}</span></>}
+                note={evidence.isStartingPrice ? "A verdict on the starting figure would not be about this home." : <>Score {assessment.score}/100 · valuation reliability <span style={{ color: reliability.color }}>{reliability.label.toLowerCase()}</span></>}
               >
-                <span style={{ color: rating.color }}>{rating.label}</span>
+                {evidence.isStartingPrice ? <span style={{ color: COLORS.inkMuted }}>Enter a price</span> : <span style={{ color: rating.color }}>{rating.label}</span>}
               </HeadlineFigure>
             </div>
 
             <p className="ws-enter mt-6 text-sm leading-relaxed max-w-xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink, animationDelay: "460ms" }}>
-              {rating.line}
-              {assessment.isCapped && " Capped from Buy because the valuation evidence is thin."}
+              {!evidence.isStartingPrice && rating.line}
+              {!evidence.isStartingPrice && assessment.isCapped && " Capped from Buy because the valuation evidence is thin."}
               {evidence.isSampleData && " These are sample figures, not a real address."}
             </p>
 
@@ -237,7 +241,7 @@ export default function PropertyHeader({ assessment, onNavigate }: PropertyHeade
 
       {evidence.status === "failed" && (
         <p role="status" className="mt-6 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>
-          We couldn&apos;t sync live data for this address. Disconnect to try a different one — everything below keeps
+          We couldn&apos;t sync live data for this address. Check again above, or disconnect to try a different one — everything below keeps
           working on your own numbers meanwhile.
         </p>
       )}

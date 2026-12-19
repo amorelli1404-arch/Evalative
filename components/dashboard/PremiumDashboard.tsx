@@ -154,15 +154,16 @@ function WorkspaceContext({ stacked = false }: { stacked?: boolean }) {
  * backend would sit on "Syncing" with no end.
  */
 function ConnectionNotice() {
-  const { loadError, isSyncStalled, isLoadingProperty, retryLoad, disconnect } = useConnectedProperty();
-  if (!loadError && !isSyncStalled) return null;
-  const message = loadError ?? "Syncing this property is taking longer than usual, so automatic checking has paused.";
+  const { property, loadError, isSyncStalled, isLoadingProperty, retryLoad, disconnect } = useConnectedProperty();
+  const hasSyncFailed = property?.data_sync_status === "failed";
+  if (!loadError && !isSyncStalled && !hasSyncFailed) return null;
+  const message = loadError ?? (hasSyncFailed ? "The last attempt to sync this property did not work. It may have been temporary." : null) ?? "Syncing this property is taking longer than usual, so automatic checking has paused.";
   const retryLabel = isLoadingProperty ? "Trying again…" : loadError ? "Try again" : "Check again";
   return (
     <div role="alert" className="no-print mb-8 max-w-2xl pl-4 py-1" style={{ borderLeft: `2px solid ${loadError ? COLORS.clay : COLORS.ochre}` }}>
       <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{message}</p>
       <p className="mt-1 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        The figures below are your own typed-in numbers, not live data for this property.
+        The figures below are typed-in or starting numbers, not live data for this property.
       </p>
       <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
         <button type="button" onClick={retryLoad} disabled={isLoadingProperty} className="ws-link text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>

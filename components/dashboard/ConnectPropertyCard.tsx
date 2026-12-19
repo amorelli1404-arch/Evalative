@@ -10,17 +10,17 @@
  */
 
 import { useState } from "react";
+import { STATE_CODES, STATE_TRADE_WAGES, isStateCode } from "../../lib/kitchenRenovation/stateLabor";
 import type { CreatePropertyInput } from "../../lib/api/client";
 import type { ConnectedPropertyValue } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { Eyebrow, INPUT_STYLE, PrimaryButton } from "./ui";
 
-const US_STATE_PATTERN = /^[A-Za-z]{2}$/;
 const ZIP_PATTERN = /^\d{5}(-\d{4})?$/;
 
 function validate(addressLine1: string, city: string, state: string, zipCode: string): string | null {
   if (!addressLine1.trim() || !city.trim()) return "Enter a street address and city.";
-  if (!US_STATE_PATTERN.test(state.trim())) return "State should be a 2-letter code, e.g. CA.";
+  if (!isStateCode(state)) return "Choose a state.";
   if (!ZIP_PATTERN.test(zipCode.trim())) return "Enter a valid ZIP code.";
   return null;
 }
@@ -42,7 +42,7 @@ export default function ConnectPropertyCard({ connectedProperty }: { connectedPr
     const input: CreatePropertyInput = {
       address_line1: addressLine1.trim(),
       city: city.trim(),
-      state: state.trim().toUpperCase(),
+      state,
       zip_code: zipCode.trim(),
     };
     void connect(input);
@@ -56,8 +56,8 @@ export default function ConnectPropertyCard({ connectedProperty }: { connectedPr
     <div className="no-print">
       <Eyebrow className="mb-1">Analyse a real property</Eyebrow>
       <p className="text-sm mb-4 max-w-xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        Enter an address to sync its automated valuation, size, comparable listings and today&apos;s mortgage rate. Until
-        then every figure in this workspace runs on a clearly-labelled sample property.
+        Enter an address to sync its automated valuation, size, comparable listings and today&apos;s mortgage rate.
+        {connectedProperty.propertyId === null && " Until then every figure in this workspace runs on a clearly-labelled sample property."}
       </p>
       <form onSubmit={handleSubmit} className="grid grid-cols-6 gap-2" aria-label="Connect a property">
         <input
@@ -78,16 +78,17 @@ export default function ConnectPropertyCard({ connectedProperty }: { connectedPr
           className={`${inputClass} col-span-6 sm:col-span-3 md:col-span-1`}
           style={inputStyle}
         />
-        <input
+        <select
           value={state}
           onChange={(e) => setState(e.target.value)}
-          placeholder="State"
           aria-label="State"
-          maxLength={2}
           autoComplete="address-level1"
           className={`${inputClass} col-span-3 sm:col-span-1`}
           style={inputStyle}
-        />
+        >
+          <option value="">State</option>
+          {STATE_CODES.map((code) => <option key={code} value={code}>{STATE_TRADE_WAGES[code].name}</option>)}
+        </select>
         <input
           value={zipCode}
           onChange={(e) => setZipCode(e.target.value)}

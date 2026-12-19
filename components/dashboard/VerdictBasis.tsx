@@ -25,7 +25,7 @@ const ORIGIN_COPY: Record<AssumptionOrigin, { label: string; color: string }> = 
 const ACTION_LABEL: Record<NextActionKind, string> = {
   connect_property: "Connect a property",
   wait_for_sync: "See the property",
-  retry_sync: "Reconnect it",
+  retry_sync: "Open My Properties",
   check_valuation: "Check the valuation",
   negotiate_price: "Try another price",
   verify_rent: "Check the rent",

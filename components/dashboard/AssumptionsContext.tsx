@@ -20,6 +20,7 @@
  */
 
 import { useAuth } from "@clerk/nextjs";
+import { useSWRConfig } from "swr";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   type CreatePropertyInput,
@@ -28,8 +29,9 @@ import {
   type PropertyMarketData,
   createProperty,
   describeLoadError,
+  describeRequestError,
 } from "../../lib/api/client";
-import { useProperty, usePropertyMarketData } from "../../lib/api/hooks";
+import { PORTFOLIO_KEY, PROPERTIES_KEY, useProperty, usePropertyMarketData } from "../../lib/api/hooks";
 import {
   DEFAULT_ASSUMPTIONS,
   calculateFinancing,
@@ -162,6 +164,7 @@ const ConnectedPropertyContext = createContext<ConnectedPropertyValue | null>(nu
 
 export function AssumptionsProvider({ children }: { children: ReactNode }) {
   const { getToken } = useAuth();
+  const { mutate } = useSWRConfig();
   const { propertyId, assumptions, setAssumptions, switchTo } = usePersistedAssumptions(READ_OPTIONS);
   const [comps, setComps] = useState<CompProperty[]>(SAMPLE_COMPS);
 
@@ -206,18 +209,33 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
     switchTo(id);
   }, [switchTo]);
 
+  const refreshLists = useCallback(() => {
+    // A failure here comes back through the lists' own error values.
+    mutate(PROPERTIES_KEY).catch(() => undefined);
+    mutate(PORTFOLIO_KEY).catch(() => undefined);
+  }, [mutate]);
+
+  // The saved lists show each property's sync state, so they are re-read when a sync finishes.
+  const currentStatus = property?.data_sync_status;
+  const previousStatusRef = useRef(currentStatus);
+  useEffect(() => {
+    if (previousStatusRef.current === "pending" && currentStatus !== undefined && currentStatus !== "pending") refreshLists();
+    previousStatusRef.current = currentStatus;
+  }, [currentStatus, refreshLists]);
+
   const connect = useCallback(async (input: CreatePropertyInput) => {
     setIsConnecting(true);
     setConnectError(null);
     try {
       const created = await createProperty(latestRef.current.getToken, input);
       show(created.id);
+      refreshLists();
     } catch (err) {
-      setConnectError(err instanceof Error ? err.message : "Could not connect that property.");
+      setConnectError(describeRequestError(err));
     } finally {
       setIsConnecting(false);
     }
-  }, [show]);
+  }, [show, refreshLists]);
 
   const open = useCallback((id: string) => {
     if (id !== latestRef.current.propertyId) show(id);

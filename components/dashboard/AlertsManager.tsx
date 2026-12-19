@@ -22,12 +22,23 @@
 
 import { useState } from "react";
 import SourcedContent from "./SourcedContent";
-import { useAlertsSource, useDecisionJournalSource } from "./usePropertyData";
+import { describeRequestError } from "../../lib/api/client";
+import { useAlertsSource, useDecisionJournalSource, usePropertiesSource } from "./usePropertyData";
 import { COLORS, FONT_FAMILY } from "./theme";
 import type { Alert, DecisionJournalEntry } from "../../lib/api/client";
 import { useAssumptions } from "./AssumptionsContext";
-import { Panel, SectionTitle, Eyebrow } from "./ui";
+import { INPUT_STYLE, Panel, SectionTitle, Eyebrow } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
+
+// The backend's own limits.
+const MAX_CHANGE_PERCENT = 100;
+const MAX_RATE_PERCENT = 25;
+
+/** The number typed, or null when it is empty, not a number, or outside 0 to `max`. */
+function readPercent(text: string, max: number): number | null {
+  const value = Number(text);
+  return text.trim() !== "" && Number.isFinite(value) && value > 0 && value <= max ? value : null;
+}
 
 const SCENARIO_LABELS: Record<string, string> = {
   renovation_roi: "Renovation ROI",
@@ -81,29 +92,46 @@ function AlertsSection({ tier, onNavigate }: PanelProps) {
   const [rateDirection, setRateDirection] = useState<"at_or_below" | "at_or_above">("at_or_below");
   const [formError, setFormError] = useState<string | null>(null);
 
+  const [isSaving, setIsSaving] = useState(false);
+  const { liveProperties } = usePropertiesSource();
+
   const propertyId = connectedProperty.propertyId;
   const propertyAddress = connectedProperty.property
     ? `${connectedProperty.property.address_line1}, ${connectedProperty.property.city}`
     : undefined;
 
-  const handleAddPropertyAlert = async () => {
-    if (!propertyId) return;
+  const addressOf = (alert: Alert): string => {
+    const saved = liveProperties?.find((property) => property.id === alert.property_id);
+    if (saved) return `${saved.address_line1}, ${saved.city}`;
+    return (alert.property_id === propertyId ? propertyAddress : undefined) ?? "another saved property";
+  };
+
+  const attempt = async (failure: string, change: () => Promise<unknown>) => {
     setFormError(null);
+    setIsSaving(true);
     try {
-      await addPropertyAlert(propertyId, propertyAlertType, parseFloat(propertyThreshold));
+      await change();
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Could not create the alert.");
+      setFormError(`${failure} ${describeRequestError(err)}`);
+    } finally {
+      setIsSaving(false);
     }
   };
 
-  const handleAddRateAlert = async () => {
-    setFormError(null);
-    try {
-      await addMortgageRateAlert(parseFloat(rateTarget), rateDirection);
-    } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Could not create the alert.");
-    }
+  const handleAddPropertyAlert = () => {
+    if (!propertyId) return;
+    const threshold = readPercent(propertyThreshold, MAX_CHANGE_PERCENT);
+    if (threshold === null) return setFormError(`Enter a change between 0.1% and ${MAX_CHANGE_PERCENT}%.`);
+    void attempt("The alert was not added.", () => addPropertyAlert(propertyId, propertyAlertType, threshold));
   };
+
+  const handleAddRateAlert = () => {
+    const target = readPercent(rateTarget, MAX_RATE_PERCENT);
+    if (target === null) return setFormError(`Enter a mortgage rate between 0.1% and ${MAX_RATE_PERCENT}%.`);
+    void attempt("The alert was not added.", () => addMortgageRateAlert(target, rateDirection));
+  };
+
+  const handleRemove = (id: string) => void attempt("The alert was not removed.", () => removeAlert(id));
 
   return (
     <div className="flex flex-col gap-4">
@@ -124,7 +152,7 @@ function AlertsSection({ tier, onNavigate }: PanelProps) {
                 value={propertyAlertType}
                 onChange={(e) => setPropertyAlertType(e.target.value as "price_change" | "rent_change")}
                 className="px-2 py-1.5 text-sm rounded-sm border"
-                style={{ borderColor: COLORS.hairline, fontFamily: FONT_FAMILY.body }}
+                style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }}
               >
                 <option value="price_change">Value change</option>
                 <option value="rent_change">Rent estimate change</option>
@@ -141,7 +169,8 @@ function AlertsSection({ tier, onNavigate }: PanelProps) {
               </div>
               <button
                 onClick={handleAddPropertyAlert}
-                className="px-3 py-1.5 text-sm rounded-sm self-start"
+                disabled={isSaving}
+                className="px-3 py-1.5 text-sm rounded-sm self-start disabled:opacity-60"
                 style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}
               >
                 Add alert
@@ -179,7 +208,8 @@ function AlertsSection({ tier, onNavigate }: PanelProps) {
             </div>
             <button
               onClick={handleAddRateAlert}
-              className="px-3 py-1.5 text-sm rounded-sm self-start"
+              disabled={isSaving}
+              className="px-3 py-1.5 text-sm rounded-sm self-start disabled:opacity-60"
               style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}
             >
               Add alert
@@ -189,7 +219,7 @@ function AlertsSection({ tier, onNavigate }: PanelProps) {
       </div>}
 
       {formError && (
-        <p className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>{formError}</p>
+        <p role="alert" className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>{formError}</p>
       )}
 
       <Panel>
@@ -200,7 +230,7 @@ function AlertsSection({ tier, onNavigate }: PanelProps) {
             ) : (
               <>
                 {alerts.map((alert) => (
-                  <AlertRow key={alert.id} alert={alert} propertyAddress={isDemo ? "the sample property" : propertyAddress} onRemove={canWrite ? removeAlert : undefined} />
+                  <AlertRow key={alert.id} alert={alert} propertyAddress={isDemo ? "the sample property" : addressOf(alert)} onRemove={canWrite ? handleRemove : undefined} />
                 ))}
               </>
             )

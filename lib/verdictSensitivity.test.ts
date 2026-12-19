@@ -175,14 +175,23 @@ const SAMPLE_EVIDENCE: EvidenceCompleteness = {
   usingRealAvm: false,
   compRange: { count: 5 },
 };
-const COMPLETE_ASSUMPTIONS: PropertyAssumptions = { ...DEFAULT_ASSUMPTIONS, vacancyPercent: 5, managementPercent: 8, closingCostPercent: 3 };
+const COMPLETE_ASSUMPTIONS: PropertyAssumptions = { ...DEFAULT_ASSUMPTIONS, monthlyRent: 2450, vacancyPercent: 5, managementPercent: 8, closingCostPercent: 3 };
 const keysOf = (items: MissingInformationItem[]) => items.map((i) => i.key);
 
 describe("listMissingInformation", () => {
   test("is empty when the property is synced, fully valued and every cost is entered", () => {
-    const items = listMissingInformation({ evidence: COMPLETE_EVIDENCE, assumptions: COMPLETE_ASSUMPTIONS, hasRentEstimate: true });
+    const items = listMissingInformation({ evidence: COMPLETE_EVIDENCE, assumptions: COMPLETE_ASSUMPTIONS, rentEstimate: 2500 });
 
     expect(items).toEqual([]);
+  });
+
+  test("says so when a real property still has the starting rent", () => {
+    const items = listMissingInformation({
+      evidence: COMPLETE_EVIDENCE, assumptions: { ...COMPLETE_ASSUMPTIONS, monthlyRent: DEFAULT_ASSUMPTIONS.monthlyRent }, rentEstimate: 1850,
+    });
+
+    expect(items.map((i) => i.label)).toEqual(["Rent is still the starting figure"]);
+    expect(items[0].whyItMatters).toContain("$1,850");
   });
 
   test("leads with the missing property for the sample, and flags the default zero costs", () => {
@@ -193,7 +202,7 @@ describe("listMissingInformation", () => {
   });
 
   test("reports a sync that is pending or failed instead of a missing property", () => {
-    const base = { assumptions: COMPLETE_ASSUMPTIONS, hasRentEstimate: true };
+    const base = { assumptions: COMPLETE_ASSUMPTIONS, rentEstimate: 2500 };
 
     const pending = listMissingInformation({ ...base, evidence: { ...SAMPLE_EVIDENCE, status: "syncing" } });
     const failed = listMissingInformation({ ...base, evidence: { ...SAMPLE_EVIDENCE, status: "failed" } });
@@ -205,7 +214,7 @@ describe("listMissingInformation", () => {
   test("says when a synced property has no automated valuation and the estimate rests on comparables", () => {
     const evidence: EvidenceCompleteness = { ...COMPLETE_EVIDENCE, usingRealAvm: false, confidence: null, rangeLow: null, rangeHigh: null };
 
-    const items = listMissingInformation({ evidence, assumptions: COMPLETE_ASSUMPTIONS, hasRentEstimate: true });
+    const items = listMissingInformation({ evidence, assumptions: COMPLETE_ASSUMPTIONS, rentEstimate: 2500 });
 
     expect(keysOf(items)).toEqual(["no_avm"]);
   });
@@ -213,7 +222,7 @@ describe("listMissingInformation", () => {
   test("flags an automated valuation that came without a range or a confidence", () => {
     const evidence: EvidenceCompleteness = { ...COMPLETE_EVIDENCE, rangeHigh: null, confidence: null };
 
-    const items = listMissingInformation({ evidence, assumptions: COMPLETE_ASSUMPTIONS, hasRentEstimate: true });
+    const items = listMissingInformation({ evidence, assumptions: COMPLETE_ASSUMPTIONS, rentEstimate: 2500 });
 
     expect(keysOf(items)).toEqual(["no_avm_range", "no_avm_confidence"]);
   });
@@ -221,7 +230,7 @@ describe("listMissingInformation", () => {
   test("flags no estimate at all, and too few comparables, when none are included", () => {
     const evidence: EvidenceCompleteness = { ...SAMPLE_EVIDENCE, status: "synced", estimatedValue: null, compRange: null };
 
-    const items = listMissingInformation({ evidence, assumptions: COMPLETE_ASSUMPTIONS, hasRentEstimate: true });
+    const items = listMissingInformation({ evidence, assumptions: COMPLETE_ASSUMPTIONS, rentEstimate: 2500 });
 
     expect(keysOf(items)).toEqual(["no_estimate", "few_comparables"]);
     expect(items.every((i) => i.tab === "cma")).toBe(true);
@@ -230,7 +239,7 @@ describe("listMissingInformation", () => {
   test("counts comparables against the documented minimum", () => {
     const at = { ...COMPLETE_EVIDENCE, compRange: { count: MIN_COMPARABLES_FOR_ESTIMATE } };
     const below = { ...COMPLETE_EVIDENCE, compRange: { count: MIN_COMPARABLES_FOR_ESTIMATE - 1 } };
-    const base = { assumptions: COMPLETE_ASSUMPTIONS, hasRentEstimate: true };
+    const base = { assumptions: COMPLETE_ASSUMPTIONS, rentEstimate: 2500 };
 
     expect(keysOf(listMissingInformation({ ...base, evidence: at }))).toEqual([]);
     expect(keysOf(listMissingInformation({ ...base, evidence: below }))).toEqual(["few_comparables"]);
@@ -239,7 +248,7 @@ describe("listMissingInformation", () => {
   test("notices an asking price that is still the automated valuation", () => {
     const evidence = { ...COMPLETE_EVIDENCE, askingPrice: COMPLETE_EVIDENCE.estimatedValue as number };
 
-    const items = listMissingInformation({ evidence, assumptions: COMPLETE_ASSUMPTIONS, hasRentEstimate: true });
+    const items = listMissingInformation({ evidence, assumptions: COMPLETE_ASSUMPTIONS, rentEstimate: 2500 });
 
     expect(keysOf(items)).toEqual(["asking_price_not_entered"]);
   });

@@ -13,7 +13,7 @@
 import { LEVER_COPY, RATING_COPY, RELIABILITY_COPY } from "./InvestmentAssessmentPanel";
 import { useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY, SHADOW } from "./theme";
-import { Eyebrow, formatCurrency, formatSignedCurrency } from "./ui";
+import { Eyebrow, formatCurrency, formatEstimate, formatSignedCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 
 const MAX_FINDINGS = 3;
@@ -61,13 +61,20 @@ export default function ReportSummarySheet({ metrics }: { metrics: WorkspaceMetr
   const rating = RATING_COPY[assessment.rating];
   const reliability = RELIABILITY_COPY[assessment.reliability];
 
-  const title = property ? property.address_line1 : "Sample property";
-  const subtitle = property ? `${property.city}, ${property.state} ${property.zip_code}` : "Demonstration figures, not a real address";
+  const title = property ? property.address_line1 : evidence.isSampleData ? "Sample property" : "Connected property";
+  const subtitle = property ? `${property.city}, ${property.state} ${property.zip_code}` : evidence.isSampleData
+      ? "Demonstration figures, not a real address"
+      : "Its details have not loaded yet.";
+  const priceNote = evidence.isPriceFromValuation
+    ? "Automated valuation; asking price not entered"
+    : evidence.isStartingPrice
+      ? "Starting figure, not entered"
+      : "Your input";
   const asOf = formatDate(evidence.asOf);
   const valueNote = evidence.isSampleData
     ? "Implied by sample comparables, not a real valuation"
     : evidence.rangeLow !== null && evidence.rangeHigh !== null
-      ? `Range ${formatCurrency(evidence.rangeLow)} to ${formatCurrency(evidence.rangeHigh)}`
+      ? `Range ${formatEstimate(evidence.rangeLow)} to ${formatEstimate(evidence.rangeHigh)}`
       : evidence.sourceLabel;
   const cashFlowColor = baseCase.monthlyCashFlow >= 0 ? COLORS.moss : COLORS.clay;
 
@@ -92,23 +99,27 @@ export default function ReportSummarySheet({ metrics }: { metrics: WorkspaceMetr
       <div className="mt-8 flex flex-wrap items-end gap-x-6 gap-y-2">
         <div>
           <Eyebrow className="mb-1">Verdict</Eyebrow>
-          <span className="block" style={{ fontFamily: FONT_FAMILY.display, fontSize: "clamp(2.6rem, 2rem + 2vw, 3.6rem)", lineHeight: 0.95, color: rating.color }}>{rating.label}</span>
+          <span className="block" style={{ fontFamily: FONT_FAMILY.display, fontSize: "clamp(2.6rem, 2rem + 2vw, 3.6rem)", lineHeight: 0.95, color: evidence.isStartingPrice ? COLORS.inkMuted : rating.color }}>{evidence.isStartingPrice ? "Enter a price" : rating.label}</span>
         </div>
         <p className="text-sm leading-snug pb-1 max-w-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Score {assessment.score}/100 · valuation reliability <span style={{ color: reliability.color }}>{reliability.label.toLowerCase()}</span>
-          <span className="block" style={{ color: COLORS.ink }}>{rating.line}</span>
+          {evidence.isStartingPrice ? "The price is still a starting figure, so a verdict would not be about this home." : (
+            <>
+              Score {assessment.score}/100 · valuation reliability <span style={{ color: reliability.color }}>{reliability.label.toLowerCase()}</span>
+              <span className="block" style={{ color: COLORS.ink }}>{rating.line}</span>
+            </>
+          )}
         </p>
       </div>
 
       <div className="mt-8 py-6 grid sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#2C3137]" style={{ borderTop: `1px solid ${COLORS.hairline}`, borderBottom: `1px solid ${COLORS.hairline}` }}>
-        <SheetFigure label="Estimated value" value={evidence.estimatedValue !== null ? formatCurrency(evidence.estimatedValue) : "Not available"} note={valueNote} />
-        <SheetFigure label="Asking / purchase price" value={formatCurrency(evidence.askingPrice)} note="Your input" />
+        <SheetFigure label="Estimated value" value={evidence.estimatedValue !== null ? formatEstimate(evidence.estimatedValue) : "Not available"} note={valueNote} />
+        <SheetFigure label="Asking / purchase price" value={formatCurrency(evidence.askingPrice)} note={priceNote} />
         <SheetFigure label="Monthly cash flow" value={`${formatSignedCurrency(Math.round(baseCase.monthlyCashFlow))}/mo`} note="After mortgage and running costs" color={cashFlowColor} />
       </div>
 
       <div className="mt-8 grid sm:grid-cols-2 gap-8">
         <Findings title="Strongest reasons" items={assessment.positives} marker="+" color={COLORS.moss} empty="Nothing counts in its favour at these assumptions." />
-        <Findings title="Main risks" items={assessment.risks} marker="−" color={COLORS.clay} empty="No specific risks flagged at these assumptions." />
+        <Findings title="Main risks" items={metrics.mainRisks.map((risk) => risk.text)} marker="−" color={COLORS.clay} empty="No specific risks flagged at these assumptions." />
       </div>
 
       {verdictChanges.length > 0 && (

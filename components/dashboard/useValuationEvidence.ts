@@ -25,7 +25,7 @@
  */
 
 import { toConfidenceFraction, toConfidencePercent } from "../../lib/confidenceScale";
-import { recalculateEstimateFromComps } from "../../lib/premiumTypes";
+import { DEFAULT_ASSUMPTIONS, recalculateEstimateFromComps } from "../../lib/premiumTypes";
 import { calculateCompImpliedRange, type CompImpliedRange } from "../../lib/workspaceAnalytics";
 import { useAssumptions } from "./AssumptionsContext";
 
@@ -45,6 +45,12 @@ export interface ValuationEvidence {
   compEstimate: number | null;
   usingRealAvm: boolean;
   isSampleData: boolean;
+  /** A real property is open but its price is still the untouched starting figure, so no verdict on it means anything. */
+  isStartingPrice: boolean;
+  /** The same for its living area. */
+  isStartingArea: boolean;
+  /** The price is still the automated valuation that was filled in, so it is not an asking price. */
+  isPriceFromValuation: boolean;
   status: AnalysisStatus;
   sourceLabel: string;
 }
@@ -88,6 +94,9 @@ export function useValuationEvidence(): ValuationEvidence {
     compEstimate,
     usingRealAvm,
     isSampleData: !propertyId,
+    isStartingPrice: Boolean(propertyId) && assumptions.homeValue === DEFAULT_ASSUMPTIONS.homeValue && avmValue !== assumptions.homeValue,
+    isStartingArea: Boolean(propertyId) && property?.living_area_sqft == null && assumptions.livingAreaSqft === DEFAULT_ASSUMPTIONS.livingAreaSqft,
+    isPriceFromValuation: usingRealAvm && avmValue === assumptions.homeValue,
     status,
     sourceLabel,
   };

@@ -219,7 +219,7 @@ export default function InvestmentAssessmentPanel({ metrics, onNavigate }: Inves
           </span>
         </div>
         <p className="mt-3 text-base leading-snug max-w-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-          {rating.line}
+          {metrics.evidence.isStartingPrice ? `This scores the starting price of ${formatCurrency(metrics.evidence.askingPrice)}, not this home. Enter the real price before relying on it.` : rating.line}
           {assessment.isCapped && " Capped from Buy because the valuation evidence is thin."}
         </p>
 

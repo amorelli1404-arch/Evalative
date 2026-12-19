@@ -32,7 +32,10 @@ export class ApiError extends Error {
 
 export type GetToken = () => Promise<string | null>;
 
-export const API_NOT_CONFIGURED_MESSAGE = "NEXT_PUBLIC_API_BASE_URL is not configured.";
+/** Thrown when NEXT_PUBLIC_API_BASE_URL is not set. Worded for the user, who may see it. */
+export const API_NOT_CONFIGURED_MESSAGE = "Live property data is not switched on yet.";
+const NO_SESSION_MESSAGE = "Your session has ended. Sign in again.";
+const UNEXPECTED_RESPONSE_MESSAGE = "The property service sent an answer this page could not read.";
 
 /** How long one request may wait for the backend to answer before it is abandoned. */
 export const REQUEST_TIMEOUT_MS = 15000;
@@ -69,11 +72,35 @@ export async function fetchWithTimeout(url: string, init: RequestInit = {}, time
   }
 }
 
+/** The backend's own sentence when it sent one for a 4xx, otherwise a plain one. Never a raw response body. */
+export function describeErrorResponse(status: number, body: string): string {
+  if (status >= SERVER_ERROR_MIN) return "The property service had a problem. Try again in a moment.";
+  try {
+    const parsed: unknown = JSON.parse(body);
+    if (typeof parsed === "object" && parsed !== null && "detail" in parsed && typeof parsed.detail === "string" && parsed.detail) return parsed.detail;
+  } catch {
+    // Not JSON: described by its status below.
+  }
+  if (status === STATUS_UNAUTHORISED || status === STATUS_FORBIDDEN) return "Your session could not be confirmed. Sign in again.";
+  if (status === STATUS_NOT_FOUND) return "That could not be found. It may have been removed.";
+  if (status === STATUS_UNPROCESSABLE) return "Some of those details were not accepted. Check them and try again.";
+  return "That request was not accepted.";
+}
+
+/** A plain sentence for any failed request, for showing beside the control that made it. */
+export function describeRequestError(err: unknown): string {
+  if (err instanceof ApiError) return err.message;
+  if (err instanceof Error && err.name === TIMEOUT_ERROR_NAME) return "The property service took too long to answer. Try again.";
+  if (err instanceof Error && (err.message === API_NOT_CONFIGURED_MESSAGE || err.message === UNEXPECTED_RESPONSE_MESSAGE)) return err.message;
+  return "The property service could not be reached. Try again.";
+}
+
 const CLIENT_ERROR_MIN = 400;
 const SERVER_ERROR_MIN = 500;
 const STATUS_UNAUTHORISED = 401;
 const STATUS_FORBIDDEN = 403;
 const STATUS_NOT_FOUND = 404;
+const STATUS_UNPROCESSABLE = 422;
 
 /**
  * Whether asking again could succeed. A 4xx (no session, not found, the
@@ -125,7 +152,7 @@ async function request<T>(
 
   const token = await getToken();
   if (!token) {
-    throw new ApiError(401, "No active session -- sign in again.");
+    throw new ApiError(401, NO_SESSION_MESSAGE);
   }
 
   const response = await fetchWithTimeout(`${API_BASE_URL}${path}`, {
@@ -139,13 +166,14 @@ async function request<T>(
 
   if (!response.ok) {
     const body = await response.text();
-    throw new ApiError(response.status, body || `Request to ${path} failed with ${response.status}`);
+    throw new ApiError(response.status, describeErrorResponse(response.status, body));
   }
 
   const json = await response.json();
   const parsed = schema.safeParse(json);
   if (!parsed.success) {
-    throw new Error(`Response from ${path} did not match the expected shape: ${parsed.error.message}`);
+    console.error(`Response from ${path} did not match the expected shape`, parsed.error);
+    throw new Error(UNEXPECTED_RESPONSE_MESSAGE);
   }
   return parsed.data;
 }
@@ -173,6 +201,8 @@ export const PropertySchema = z.object({
   bedrooms: z.number().nullable(),
   bathrooms: z.coerce.number().nullable(),
   year_built: z.number().nullable(),
+  // Optional: the backend does not send it yet.
+  property_type: z.string().nullable().optional(),
 });
 export type Property = z.infer<typeof PropertySchema>;
 
@@ -666,14 +696,14 @@ export async function getDecisionJournalReportPdf(getToken: GetToken, propertyId
   }
   const token = await getToken();
   if (!token) {
-    throw new ApiError(401, "No active session -- sign in again.");
+    throw new ApiError(401, NO_SESSION_MESSAGE);
   }
   const response = await fetch(`${API_BASE_URL}/properties/${propertyId}/decision-journal/report.pdf`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!response.ok) {
     const body = await response.text();
-    throw new ApiError(response.status, body || `Report request failed with ${response.status}`);
+    throw new ApiError(response.status, describeErrorResponse(response.status, body));
   }
   return response.blob();
 }
@@ -733,7 +763,7 @@ export async function deleteAlert(getToken: GetToken, alertId: string): Promise<
   }
   const token = await getToken();
   if (!token) {
-    throw new ApiError(401, "No active session -- sign in again.");
+    throw new ApiError(401, NO_SESSION_MESSAGE);
   }
   const response = await fetch(`${API_BASE_URL}/alerts/${alertId}`, {
     method: "DELETE",
@@ -741,7 +771,7 @@ export async function deleteAlert(getToken: GetToken, alertId: string): Promise<
   });
   if (!response.ok) {
     const body = await response.text();
-    throw new ApiError(response.status, body || `Delete alert request failed with ${response.status}`);
+    throw new ApiError(response.status, describeErrorResponse(response.status, body));
   }
 }
 

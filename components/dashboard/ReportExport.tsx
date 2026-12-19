@@ -11,12 +11,14 @@
 
 import { useCallback, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
-import { getDecisionJournalReportPdf } from "../../lib/api/client";
+import { describeRequestError, getDecisionJournalReportPdf } from "../../lib/api/client";
 import { useAssumptions } from "./AssumptionsContext";
 import ReportPaper, { ReportPrintLayer } from "./ReportPaper";
 import ReportSummarySheet from "./ReportSummarySheet";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { Eyebrow, PrimaryButton, SourceNote, TextAction } from "./ui";
+import { useDebouncedValue } from "./useDebouncedValue";
+import { useInvestmentMetricsSource } from "./usePropertyData";
 import { useReportDocument } from "./useReportDocument";
 import { useSavedScenarios } from "./useSavedScenarios";
 import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
@@ -42,8 +44,9 @@ function FormatHeading({ index, title }: { index: string; title: string }) {
 
 export default function ReportExport({ onExport, onNavigate }: PanelProps) {
   const { getToken } = useAuth();
-  const { connectedProperty } = useAssumptions();
-  const metrics = useWorkspaceMetrics();
+  const { assumptions, connectedProperty } = useAssumptions();
+  const rentSource = useInvestmentMetricsSource(useDebouncedValue(assumptions.downPaymentPercent));
+  const metrics = useWorkspaceMetrics({ rentEstimate: rentSource.source === "live" ? rentSource.data?.monthly_rent_used ?? null : null });
   const { scenarios } = useSavedScenarios();
   const [generatedOn, setGeneratedOn] = useState(() => new Date());
   const report = useReportDocument(metrics, scenarios, generatedOn);
@@ -75,7 +78,7 @@ export default function ReportExport({ onExport, onNavigate }: PanelProps) {
       link.remove();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setDownloadError(err instanceof Error ? err.message : "Could not download the report.");
+      setDownloadError(`The report could not be downloaded. ${describeRequestError(err)}`);
     } finally {
       setIsDownloading(false);
     }

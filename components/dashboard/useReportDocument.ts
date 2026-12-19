@@ -45,6 +45,7 @@ function describeProperty(property: Property | undefined, livingAreaSqft: number
     livingAreaSqft: livingAreaSqft > 0 ? livingAreaSqft : null,
     yearBuilt: property?.year_built ?? null,
     dataStatus: STATUS_COPY[status],
+    propertyType: property?.property_type ?? null,
   };
 }
 
@@ -66,12 +67,14 @@ export function useReportDocument(metrics: WorkspaceMetrics, saved: NamedScenari
   return buildReportDocument({
     generatedOn,
     isDemo,
-    property: describeProperty(property, assumptions.livingAreaSqft, relevance.subject.bedrooms, relevance.subject.bathrooms, evidence.status),
+    hasStartingFigures: evidence.isStartingPrice || evidence.isStartingArea,
+    property: describeProperty(property, evidence.isStartingArea ? 0 : assumptions.livingAreaSqft, relevance.subject.bedrooms, relevance.subject.bathrooms, evidence.status),
     valuation: {
       estimatedValue: rounded(evidence.estimatedValue),
       rangeLow: rounded(evidence.rangeLow),
       rangeHigh: rounded(evidence.rangeHigh),
       askingPrice: evidence.askingPrice,
+      askingPriceNote: evidence.isPriceFromValuation ? "Automated valuation; asking price not entered" : evidence.isStartingPrice ? "Starting figure, not entered" : undefined,
       deltaPercent: deltaPercent(evidence),
       sourceLabel: evidence.sourceLabel,
       asOf: evidence.asOf,

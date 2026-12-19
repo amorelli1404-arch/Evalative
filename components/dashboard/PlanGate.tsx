@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Protect } from "@clerk/nextjs";
+import { Protect, SignInButton, SignedIn, SignedOut } from "@clerk/nextjs";
 import { COLORS, FONT_FAMILY } from "./theme";
 
 export default function PlanGate({
@@ -18,6 +18,20 @@ export default function PlanGate({
       condition={condition}
       fallback={
         <div className="w-full max-w-xl mx-auto px-6 py-24 text-center">
+          <SignedOut>
+            <h1 className="text-2xl mb-3" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
+              Log in to open your dashboard
+            </h1>
+            <p className="text-sm mb-6" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              You are not signed in on this device.
+            </p>
+            <SignInButton mode="modal">
+              <button type="button" className="px-6 py-3 rounded-sm text-sm font-medium" style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}>
+                Log in
+              </button>
+            </SignInButton>
+          </SignedOut>
+          <SignedIn>
           <h1 className="text-2xl mb-3" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
             {planLabel} plan required
           </h1>
@@ -31,6 +45,7 @@ export default function PlanGate({
           >
             View plans
           </Link>
+          </SignedIn>
         </div>
       }
     >

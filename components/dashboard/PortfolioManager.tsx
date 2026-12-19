@@ -19,6 +19,7 @@
 import { useState } from "react";
 import { formatPercent as formatChartPercent } from "../../lib/chartScale";
 import SourcedContent from "./SourcedContent";
+import { describeRequestError } from "../../lib/api/client";
 import { useDecisionJournalSource, usePortfolioSource } from "./usePropertyData";
 import { COLORS, FONT_FAMILY } from "./theme";
 import type { PortfolioProperty, PortfolioSummary } from "../../lib/api/client";
@@ -49,28 +50,39 @@ function SummaryStat({
   );
 }
 
-type GroupChangeHandler = (propertyId: string, group: string | null) => void;
+type GroupChangeHandler = (propertyId: string, group: string | null) => Promise<unknown>;
 
 function GroupField({ property, onGroupChange }: { property: PortfolioProperty; onGroupChange: GroupChangeHandler }) {
   const [groupDraft, setGroupDraft] = useState(property.portfolio_group ?? "");
 
-  const commitGroup = () => {
+  const [error, setError] = useState<string | null>(null);
+
+  const commitGroup = async () => {
     const trimmed = groupDraft.trim();
     if (trimmed === (property.portfolio_group ?? "")) return;
-    onGroupChange(property.property_id, trimmed.length > 0 ? trimmed : null);
+    setError(null);
+    try {
+      await onGroupChange(property.property_id, trimmed.length > 0 ? trimmed : null);
+    } catch (err) {
+      setGroupDraft(property.portfolio_group ?? "");
+      setError(`Not saved. ${describeRequestError(err)}`);
+    }
   };
 
   return (
+    <>
     <input
       type="text"
       aria-label={`Group for ${property.address_line1}`}
       value={groupDraft}
       onChange={(e) => setGroupDraft(e.target.value)}
-      onBlur={commitGroup}
+      onBlur={() => { void commitGroup(); }}
       placeholder="Ungrouped"
       className="w-full px-2 py-1 text-sm border"
       style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }}
     />
+    {error && <span role="alert" className="block mt-1 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>{error}</span>}
+    </>
   );
 }
 

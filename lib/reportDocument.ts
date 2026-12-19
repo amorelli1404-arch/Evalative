@@ -68,8 +68,11 @@ const NEW_PAGE_SECTIONS: ReportSectionId[] = ["confidence", "scenarios"];
 export const REPORT_DISCLAIMER = "Estimate only, not an appraisal. Not financial or investment advice.";
 export const REPORT_DEMO_BANNER =
   "DEMONSTRATION REPORT — sample property and sample comparables, not a real address or valuation.";
+export const REPORT_STARTING_FIGURES_BANNER =
+  "INCOMPLETE — the price or size below is a starting figure, not this property's data. Enter the real one before relying on the verdict.";
 export const REPORT_DEMO_TAG = "Sample data";
 export const SAMPLE_PROPERTY_NAME = "Sample property";
+const UNNAMED_PROPERTY = "Connected property";
 const REPORT_BRAND = "Evalative";
 
 export interface ReportRow {
@@ -104,7 +107,7 @@ export interface ReportDocument {
   /** "Dec 19, 2026". */
   generatedOn: string;
   isDemo: boolean;
-  /** The demonstration banner for the cover; null for a real property. */
+  /** A warning for the cover: demonstration data, or starting figures not yet replaced. Null when neither applies. */
   banner: string | null;
   disclaimer: string;
   sections: ReportSection[];
@@ -125,6 +128,8 @@ export interface ReportPropertyInput {
   yearBuilt: number | null;
   /** e.g. "Synced", "Live data not synced". */
   dataStatus: string | null;
+  /** e.g. "Single Family"; left out of the report when unknown. */
+  propertyType?: string | null;
 }
 
 export interface ReportValuationInput {
@@ -132,6 +137,8 @@ export interface ReportValuationInput {
   rangeLow: number | null;
   rangeHigh: number | null;
   askingPrice: number;
+  /** Where the price came from, when it was not entered by the user. */
+  askingPriceNote?: string;
   /** (estimate - asking) / asking, already computed by the workspace; null without an estimate. */
   deltaPercent: number | null;
   sourceLabel: string;
@@ -197,6 +204,8 @@ export interface ReportInput {
   generatedOn: Date;
   /** True when no property is connected and the figures are demonstration data. */
   isDemo: boolean;
+  /** True when a real property's price or size is still the untouched starting figure. */
+  hasStartingFigures?: boolean;
   property: ReportPropertyInput;
   valuation: ReportValuationInput;
   confidence: ReportConfidenceInput;
@@ -250,7 +259,7 @@ export function formatGeneratedOn(generatedOn: Date): string {
 
 /** The document title, which browsers also offer as the saved PDF's name. */
 export function reportTitle(addressLine: string | null, isDemo: boolean): string {
-  const subject = addressLine && addressLine.trim() ? addressLine.trim() : SAMPLE_PROPERTY_NAME;
+  const subject = addressLine && addressLine.trim() ? addressLine.trim() : UNNAMED_PROPERTY;
   return isDemo ? `${REPORT_BRAND} demonstration report - ${SAMPLE_PROPERTY_NAME}` : `${REPORT_BRAND} report - ${subject}`;
 }
 
@@ -295,11 +304,12 @@ function section(id: ReportSectionId, isDemo: boolean, body: SectionBody): Repor
 
 function overviewSection(input: ReportInput, generatedOn: string): ReportSection {
   const property = input.property;
-  const address = input.isDemo ? SAMPLE_PROPERTY_NAME : property.addressLine ?? NO_FIGURE;
+  const address = input.isDemo ? SAMPLE_PROPERTY_NAME : property.addressLine ?? UNNAMED_PROPERTY;
   return section("overview", input.isDemo, {
     rows: [
       { label: "Property", value: address },
       { label: "Location", value: input.isDemo ? NO_FIGURE : property.locality ?? NO_FIGURE },
+      ...(property.propertyType ? [{ label: "Property type", value: property.propertyType }] : []),
       { label: "Bedrooms", value: count(property.bedrooms) },
       { label: "Bathrooms", value: count(property.bathrooms) },
       { label: "Living area", value: property.livingAreaSqft === null ? NO_FIGURE : `${count(property.livingAreaSqft)} sq ft` },
@@ -319,7 +329,7 @@ function valuationSection(input: ReportInput): ReportSection {
     rows: [
       { label: "Estimated value", value: money(valuation.estimatedValue) },
       { label: "Estimate range", value: hasRange ? `${money(valuation.rangeLow)} to ${money(valuation.rangeHigh)}` : NO_FIGURE },
-      { label: "Asking price", value: money(valuation.askingPrice) },
+      { label: "Asking price", value: money(valuation.askingPrice), note: valuation.askingPriceNote },
       { label: "Estimate against asking price", value: signedPercent(valuation.deltaPercent) },
       { label: "Basis", value: valuation.sourceLabel },
       { label: "Valuation as of", value: input.isDemo ? "Not applicable to sample data" : asOf ?? "date not reported" },
@@ -502,7 +512,7 @@ export function buildReportDocument(input: ReportInput): ReportDocument {
     fileName: reportFileName(input.property.addressLine, input.generatedOn, input.isDemo),
     generatedOn,
     isDemo: input.isDemo,
-    banner: input.isDemo ? REPORT_DEMO_BANNER : null,
+    banner: input.isDemo ? REPORT_DEMO_BANNER : input.hasStartingFigures ? REPORT_STARTING_FIGURES_BANNER : null,
     disclaimer: REPORT_DISCLAIMER,
     sections: [
       overviewSection(input, generatedOn),

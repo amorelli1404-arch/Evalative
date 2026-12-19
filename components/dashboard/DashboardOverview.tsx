@@ -182,7 +182,7 @@ export default function DashboardOverview({ tier, onNavigate, visitedViews = [] 
   const rentSource = useInvestmentMetricsSource(useDebouncedValue(assumptions.downPaymentPercent));
   // Only a live estimate is worth comparing with; the demo one is derived from the same sample.
   const realRent = rentSource.source === "live" ? rentSource.data?.monthly_rent_used ?? null : null;
-  const metrics = useWorkspaceMetrics({ hasRentEstimate: realRent !== null });
+  const metrics = useWorkspaceMetrics({ rentEstimate: realRent });
   const reads = useDecisionReads(tier);
 
   return (

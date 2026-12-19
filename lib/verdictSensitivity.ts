@@ -295,8 +295,8 @@ export interface MissingInformationItem {
 export interface MissingInformationInput {
   evidence: EvidenceCompleteness;
   assumptions: PropertyAssumptions;
-  /** True only when a rent estimate for this address exists to check the entered rent against. Defaults to false. */
-  hasRentEstimate?: boolean;
+  /** The live rent estimate for this address, to check the entered rent against. Null or omitted when there is none. */
+  rentEstimate?: number | null;
 }
 
 const item = (key: MissingInformationKey, tab: TabKey, label: string, whyItMatters: string): MissingInformationItem => ({
@@ -360,11 +360,14 @@ const UNSET_COST_CHECKS: { assumption: VerdictAssumptionKey; key: MissingInforma
   { assumption: "annualPropertyTaxPercent", key: "no_property_tax", label: "No property tax", whyItMatters: "Running costs leave out property tax." },
 ];
 
-function missingAssumptions(assumptions: PropertyAssumptions, hasRentEstimate: boolean): MissingInformationItem[] {
+function missingAssumptions(assumptions: PropertyAssumptions, rentEstimate: number | null, isRealProperty: boolean): MissingInformationItem[] {
   const items: MissingInformationItem[] = [];
   if (assumptions.monthlyRent <= 0) {
     items.push(item("no_rent", "rental", "No rent entered", "Yield and cash flow cannot be judged without it."));
-  } else if (!hasRentEstimate) {
+  } else if (isRealProperty && assumptions.monthlyRent === DEFAULT_ASSUMPTIONS.monthlyRent) {
+    const why = rentEstimate !== null ? `RentCast estimates ${dollars(rentEstimate)} a month for this address.` : "It was not set for this address.";
+    items.push(item("rent_unverified", "rental", "Rent is still the starting figure", why));
+  } else if (rentEstimate === null) {
     items.push(item("rent_unverified", "rental", "Rent has not been checked", "There is no rent estimate for this address to compare it with."));
   }
   for (const check of UNSET_COST_CHECKS) {
@@ -378,7 +381,7 @@ export function listMissingInformation(input: MissingInformationInput): MissingI
   return [
     ...missingPropertyData(input.evidence),
     ...missingValuationEvidence(input.evidence),
-    ...missingAssumptions(input.assumptions, input.hasRentEstimate ?? false),
+    ...missingAssumptions(input.assumptions, input.rentEstimate ?? null, input.evidence.status !== "sample"),
   ];
 }
 
@@ -435,7 +438,7 @@ const STATUS_ACTIONS: Partial<Record<EvidenceCompleteness["status"], NextAction>
   },
   failed: {
     kind: "retry_sync",
-    text: "Reconnect the property. Its valuation and comparables could not be loaded.",
+    text: "Check the property again. Its valuation and comparables could not be loaded.",
     tab: "properties",
     change: null,
   },

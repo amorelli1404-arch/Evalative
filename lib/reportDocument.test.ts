@@ -277,7 +277,7 @@ describe("reportTitle and reportFileName", () => {
   test("fall back to a generic name when there is no usable address", () => {
     expect(reportFileName(null, GENERATED, false)).toBe("evalative-report-property-2026-12-19");
     expect(reportFileName("///", GENERATED, false)).toBe("evalative-report-property-2026-12-19");
-    expect(reportTitle("  ", false)).toBe("Evalative report - Sample property");
+    expect(reportTitle("  ", false)).toBe("Evalative report - Connected property");
   });
 
   test("leave the date out rather than print an invalid one", () => {

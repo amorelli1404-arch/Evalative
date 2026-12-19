@@ -95,8 +95,8 @@ function useVerdictAssumptions(assumptions: PropertyAssumptions): PropertyAssump
   return useMemo(() => assumptions, VERDICT_ASSUMPTION_KEYS.map((key) => assumptions[key]));
 }
 
-/** `hasRentEstimate`: a live rent estimate exists for this address, so the rent is not listed as unchecked. */
-export function useWorkspaceMetrics({ hasRentEstimate = false }: { hasRentEstimate?: boolean } = {}): WorkspaceMetrics {
+/** `rentEstimate`: the live rent estimate for this address, so the rent is not listed as unchecked. */
+export function useWorkspaceMetrics({ rentEstimate = null }: { rentEstimate?: number | null } = {}): WorkspaceMetrics {
   const { assumptions, financing, connectedProperty } = useAssumptions();
   const evidence = useValuationEvidence();
   const { estimatedValue, confidence, isSampleData, status, usingRealAvm, askingPrice, rangeLow, rangeHigh } = evidence;
@@ -137,9 +137,9 @@ export function useWorkspaceMetrics({ hasRentEstimate = false }: { hasRentEstima
           compRange: includedComps === null ? null : { count: includedComps },
         },
         assumptions: verdictInputs,
-        hasRentEstimate,
+        rentEstimate,
       }),
-    [status, askingPrice, estimatedValue, confidence, rangeLow, rangeHigh, usingRealAvm, includedComps, verdictInputs, hasRentEstimate],
+    [status, askingPrice, estimatedValue, confidence, rangeLow, rangeHigh, usingRealAvm, includedComps, verdictInputs, rentEstimate],
   );
   const nextAction = useMemo(
     () => suggestNextAction({ assessment, changes: verdictChanges, missing: missingInformation, status }),

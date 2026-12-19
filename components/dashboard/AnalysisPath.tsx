@@ -34,7 +34,9 @@ function useStepFindings(metrics: WorkspaceMetrics): Record<PathStepKey, string>
     market:
       evidence.status === "synced"
         ? "Comparable listings, the price trend and the neighbourhood around this address."
-        : "Illustrative local figures until a real property is connected.",
+        : evidence.isSampleData
+          ? "Illustrative local figures until a real property is connected."
+          : "No local figures for this address yet.",
     investment: `${formatSignedCurrency(Math.round(baseCase.monthlyCashFlow))}/mo cash flow, ${baseCase.cashOnCashReturnPercent === null ? "no cash invested" : `${formatPercent(baseCase.cashOnCashReturnPercent)} cash-on-cash`}.`,
     rental: `${formatCurrency(assumptions.monthlyRent)}/mo rent, a ${yields.grossYieldPercent.toFixed(1)}% gross yield.`,
     renovation: `${bestProject.label} recoups the most: ${bestProject.roiPercent}% at national-average cost.`,

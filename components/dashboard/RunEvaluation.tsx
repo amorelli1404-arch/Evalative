@@ -13,11 +13,11 @@
  * instead of a fabricated result.
  */
 
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { COLORS, FONT_FAMILY, KEY_DRIVER_LABEL, SENTIMENT_STYLE, VERDICT_SENTIMENT } from "./theme";
 import type { ScenarioType, Verdict } from "../../lib/types";
-import { ApiError, runEvaluation, updateMortgageInfo, type EvaluationResponse } from "../../lib/api/client";
+import { describeRequestError, runEvaluation, updateMortgageInfo, type EvaluationResponse } from "../../lib/api/client";
 import DisclaimerBanner from "../legal/DisclaimerBanner";
 import { useAssumptions } from "./AssumptionsContext";
 import { Eyebrow, Meter, NumberField, Panel, SectionTitle } from "./ui";
@@ -42,12 +42,6 @@ const RENOVATION_CATEGORIES: { value: string; label: string }[] = [
   { value: "manufactured_stone_veneer", label: "Stone veneer siding" },
 ];
 
-function getErrorMessage(err: unknown): string {
-  if (err instanceof ApiError) return err.message;
-  if (err instanceof Error) return err.message;
-  return "Something went wrong running that evaluation.";
-}
-
 export default function RunEvaluation({ onNavigate }: PanelProps) {
   const { getToken } = useAuth();
   const { assumptions, connectedProperty } = useAssumptions();
@@ -57,13 +51,30 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
   const [renovationBudget, setRenovationBudget] = useState<number | "">("");
   const [monthlyRent, setMonthlyRent] = useState(assumptions.monthlyRent);
   const [holdingYears, setHoldingYears] = useState(assumptions.holdingYears);
-  const [mortgageBalance, setMortgageBalance] = useState<number | "">("");
-  const [mortgageRate, setMortgageRate] = useState<number | "">("");
+  // Null until edited, when the saved mortgage is shown instead.
+  const [editedBalance, setEditedBalance] = useState<number | null>(null);
+  const [editedRate, setEditedRate] = useState<number | null>(null);
 
   const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSavingMortgage, setIsSavingMortgage] = useState(false);
   const [result, setResult] = useState<EvaluationResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  const resultRef = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (result) resultRef.current?.focus();
+  }, [result]);
+
+  /** A result belongs to the inputs it was run with, so changing one takes it off the screen. */
+  const edit = <T,>(set: (value: T) => void) => (value: T) => {
+    setResult(null);
+    setError(null);
+    set(value);
+  };
+
+  const savedBalance = connectedProperty.property?.estimated_mortgage_balance ?? 0;
+  const savedRate = connectedProperty.property?.estimated_mortgage_rate ?? 0;
+  const mortgageBalance = editedBalance ?? savedBalance;
+  const mortgageRate = editedRate ?? savedRate;
 
   const isSynced = connectedProperty.property?.data_sync_status === "synced";
   const propertyId = connectedProperty.propertyId;
@@ -94,10 +105,14 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
     setIsSubmitting(true);
     setError(null);
     try {
-      const response = await runEvaluation(getToken, propertyId, input);
-      setResult(response);
+      const isMortgageEdited = mortgageBalance !== savedBalance || mortgageRate !== savedRate;
+      if (input.scenario_type === "refinance" && isMortgageEdited) {
+        await updateMortgageInfo(getToken, propertyId, { estimated_mortgage_balance: mortgageBalance, estimated_mortgage_rate: mortgageRate });
+        connectedProperty.retryLoad();
+      }
+      setResult(await runEvaluation(getToken, propertyId, input));
     } catch (err) {
-      setError(getErrorMessage(err));
+      setError(describeRequestError(err));
       setResult(null);
     } finally {
       setIsSubmitting(false);
@@ -113,34 +128,21 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
         renovation_budget_override: renovationBudget === "" ? undefined : renovationBudget,
       });
     } else if (scenarioType === "refinance") {
+      if ((mortgageBalance > 0) !== (mortgageRate > 0)) {
+        setError("Enter both the mortgage balance and its rate.");
+        return;
+      }
       void runWithInput({ scenario_type: "refinance" });
     } else {
       void runWithInput({
         scenario_type: scenarioType,
         assumed_monthly_rent_override: monthlyRent,
-        holding_period_years_override: holdingYears,
+        holding_period_years_override: Math.max(1, Math.round(holdingYears)),
       });
     }
   };
 
   const needsMortgageInfo = result?.verdict === "insufficient_data" && result.key_driver === "missing_current_mortgage_data";
-
-  const handleSaveMortgageAndRetry = async () => {
-    if (mortgageBalance === "" || mortgageRate === "") return;
-    setIsSavingMortgage(true);
-    setError(null);
-    try {
-      await updateMortgageInfo(getToken, propertyId, {
-        estimated_mortgage_balance: mortgageBalance,
-        estimated_mortgage_rate: mortgageRate,
-      });
-      await runWithInput({ scenario_type: "refinance" });
-    } catch (err) {
-      setError(getErrorMessage(err));
-    } finally {
-      setIsSavingMortgage(false);
-    }
-  };
 
   const inputClass = "w-full px-3 py-2 text-sm rounded-sm border";
   const inputStyle = { borderColor: COLORS.hairline, fontFamily: FONT_FAMILY.body };
@@ -154,19 +156,16 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
           connected property&apos;s real synced data. Every result here is saved to your Decision Journal.
         </p>
 
-        <form onSubmit={handleSubmit} className="flex flex-col gap-5">
+        <form noValidate onSubmit={handleSubmit} className="flex flex-col gap-5">
           <div>
             <Eyebrow className="mb-2">What do you want to know?</Eyebrow>
-            <div className="grid sm:grid-cols-2 gap-2">
+            <div role="group" aria-label="What do you want to know?" className="grid sm:grid-cols-2 gap-2">
               {SCENARIO_OPTIONS.map((opt) => (
                 <button
                   type="button"
                   key={opt.value}
-                  onClick={() => {
-                    setScenarioType(opt.value);
-                    setResult(null);
-                    setError(null);
-                  }}
+                  aria-pressed={scenarioType === opt.value}
+                  onClick={() => edit(setScenarioType)(opt.value)}
                   className="text-left rounded-sm border p-3"
                   style={{
                     borderColor: scenarioType === opt.value ? COLORS.gold : COLORS.hairline,
@@ -192,7 +191,7 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
                 </span>
                 <select
                   value={renovationCategory}
-                  onChange={(e) => setRenovationCategory(e.target.value)}
+                  onChange={(e) => edit(setRenovationCategory)(e.target.value)}
                   className={inputClass}
                   style={inputStyle}
                 >
@@ -209,24 +208,28 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
                 emptyValue={0}
                 step={500}
                 min={0}
-                onChange={(v) => setRenovationBudget(v === 0 ? "" : v)}
+                onChange={(v) => edit(setRenovationBudget)(v === 0 ? "" : v)}
               />
             </div>
           )}
 
           {(scenarioType === "sell_vs_rent" || scenarioType === "rent_vs_buy") && (
             <div className="grid sm:grid-cols-2 gap-3">
-              <NumberField label="Assumed market rent ($/mo)" value={monthlyRent} step={50} min={0} onChange={setMonthlyRent} />
-              <NumberField label="Holding period (years)" value={holdingYears} step={1} min={1} onChange={setHoldingYears} />
+              <NumberField label="Assumed market rent ($/mo)" value={monthlyRent} step={50} min={0} onChange={edit(setMonthlyRent)} />
+              <NumberField label="Holding period (years)" value={holdingYears} step={1} min={1} max={40} onChange={edit(setHoldingYears)} />
             </div>
           )}
 
           {scenarioType === "refinance" && (
-            <p className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-              Uses your current mortgage balance and rate if you&apos;ve entered them, and today&apos;s real 30-year
-              fixed rate for your market. If you haven&apos;t entered your current mortgage yet, you&apos;ll be asked
-              for it after submitting.
-            </p>
+            <div>
+              <div className="grid sm:grid-cols-2 gap-3 mb-3">
+                <NumberField label="Current mortgage balance ($)" value={mortgageBalance} emptyValue={0} step={1000} min={0} onChange={edit(setEditedBalance)} />
+                <NumberField label="Current mortgage rate (%)" value={mortgageRate} emptyValue={0} step={0.1} min={0} max={25} onChange={edit(setEditedRate)} />
+              </div>
+              <p className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+                Compared with today&apos;s 30-year fixed rate. Your mortgage is saved with this property when you run it.
+              </p>
+            </div>
           )}
 
           <div className="flex items-center gap-3">
@@ -239,7 +242,7 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
               {isSubmitting ? "Calculating…" : "Run real evaluation"}
             </button>
             {error && (
-              <span className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>
+              <span role="alert" className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>
                 {error}
               </span>
             )}
@@ -248,7 +251,7 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
       </div>
 
       {result && (
-        <div>
+        <div ref={resultRef} tabIndex={-1} role="region" aria-label="Result" style={{ outline: "none" }}>
           <SectionTitle>Result</SectionTitle>
           <Panel tone="gold">
             <Eyebrow>{result.card.verdict_line}</Eyebrow>
@@ -269,35 +272,9 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
             </p>
 
             {needsMortgageInfo && (
-              <div className="rounded-sm border p-4 mb-4" style={{ borderColor: COLORS.hairline, backgroundColor: COLORS.raised }}>
-                <Eyebrow className="mb-2">Add your current mortgage to evaluate refinancing</Eyebrow>
-                <div className="grid sm:grid-cols-2 gap-3 mb-3">
-                  <NumberField
-                    label="Current mortgage balance ($)"
-                    value={mortgageBalance === "" ? 0 : mortgageBalance}
-                    emptyValue={0}
-                    step={1000}
-                    min={0}
-                    onChange={(v) => setMortgageBalance(v === 0 ? "" : v)}
-                  />
-                  <NumberField
-                    label="Current mortgage rate (%)"
-                    value={mortgageRate === "" ? 0 : mortgageRate}
-                    emptyValue={0}
-                    step={0.1}
-                    min={0}
-                    onChange={(v) => setMortgageRate(v === 0 ? "" : v)}
-                  />
-                </div>
-                <button
-                  onClick={handleSaveMortgageAndRetry}
-                  disabled={isSavingMortgage || mortgageBalance === "" || mortgageRate === ""}
-                  className="px-4 py-2 rounded-sm text-xs font-medium disabled:opacity-60"
-                  style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}
-                >
-                  {isSavingMortgage ? "Saving…" : "Save and re-run"}
-                </button>
-              </div>
+              <p className="text-sm mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
+                Enter your current mortgage balance and rate above, then run it again.
+              </p>
             )}
 
             <div className="flex items-center gap-3 mb-2">

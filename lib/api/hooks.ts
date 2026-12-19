@@ -43,6 +43,10 @@ import {
   updatePortfolioGroup,
 } from "./client";
 
+/** Cache keys of the account-wide lists, for re-reading them after a change made elsewhere. */
+export const PROPERTIES_KEY = "properties:list";
+export const PORTFOLIO_KEY = "portfolio:summary";
+
 /** A failed request is asked again this many times, then the error stands until the user retries. */
 const ERROR_RETRY_COUNT = 2;
 /**
@@ -72,7 +76,7 @@ export const SWR_DEFAULTS: SWRConfiguration = {
 
 export function useProperties() {
   const { getToken } = useAuth();
-  const { data, error, isLoading, mutate } = useSWR<Property[]>("properties:list", () => listProperties(getToken));
+  const { data, error, isLoading, mutate } = useSWR<Property[]>(PROPERTIES_KEY, () => listProperties(getToken));
   return { properties: data, error, isLoading, refresh: mutate };
 }
 
@@ -172,7 +176,7 @@ export function useValuationReport(propertyId: string | undefined, isSynced: boo
 
 export function usePortfolio() {
   const { getToken } = useAuth();
-  const { data, error, isLoading, mutate } = useSWR<PortfolioSummary>("portfolio:summary", () => getPortfolio(getToken));
+  const { data, error, isLoading, mutate } = useSWR<PortfolioSummary>(PORTFOLIO_KEY, () => getPortfolio(getToken));
 
   async function setPortfolioGroup(propertyId: string, portfolioGroup: string | null): Promise<PortfolioProperty> {
     const updated = await updatePortfolioGroup(getToken, propertyId, portfolioGroup);
