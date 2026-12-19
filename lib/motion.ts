@@ -24,3 +24,48 @@ export function countAt(from: number, to: number, progress: number): number {
   const value = from + (to - from) * easeOutCubic(progress);
   return Number.isInteger(to) ? Math.round(value) : Math.round(value * 10) / 10;
 }
+
+/**
+ * Interface feedback (hover, press, open, enter) stays inside this band.
+ * app/globals.css mirrors these as --ws-fast / --ws-base / --ws-slow; the
+ * motion test fails if the two drift apart.
+ */
+export const DURATION_MS = { fast: 150, base: 200, slow: 250 } as const;
+export type MotionSpeed = keyof typeof DURATION_MS;
+
+/** `editorial` for things that move, `standard` for colour and opacity. */
+export const EASING = { editorial: "cubic-bezier(0.16, 1, 0.3, 1)", standard: "ease" } as const;
+
+/**
+ * One-shot data animations that are allowed to run longer than interface
+ * feedback: a figure counting to its value, a chart line drawing in and the
+ * opening photograph settling. Mirrored as --ws-draw / --ws-settle.
+ */
+export const COUNT_UP_MS = 400;
+export const DRAW_MS = 600;
+export const SETTLE_MS = 800;
+
+/** "opacity 150ms ease, transform 150ms ease" -- a CSS transition value for the given properties. */
+export function transitionFor(properties: string[], speed: MotionSpeed = "base", easing: string = EASING.standard): string {
+  return properties.map((property) => `${property} ${DURATION_MS[speed]}ms ${easing}`).join(", ");
+}
+
+/**
+ * Delay for the `index`-th item of a staggered entrance, capped so a long
+ * list never keeps its last rows waiting longer than `maxMs`.
+ */
+export function staggerDelayMs(index: number, stepMs: number, maxMs: number = DURATION_MS.base): number {
+  if (!Number.isFinite(index) || !Number.isFinite(stepMs)) return 0;
+  return Math.min(Math.max(0, maxMs), Math.max(0, index * stepMs));
+}
+
+/** The `behavior` for a scripted scroll: CSS cannot override an explicit "smooth" passed from JS. */
+export function scrollBehaviorFor(isReducedMotion: boolean): "auto" | "smooth" {
+  return isReducedMotion ? "auto" : "smooth";
+}
+
+/** Whether the reader has asked their system for reduced motion. False where there is no window. */
+export function prefersReducedMotion(): boolean {
+  if (typeof window === "undefined" || typeof window.matchMedia !== "function") return false;
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+}

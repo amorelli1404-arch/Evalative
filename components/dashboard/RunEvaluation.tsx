@@ -205,6 +205,7 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
               <NumberField
                 label="Your budget ($, optional — leave 0 to use a regional cost estimate)"
                 value={renovationBudget === "" ? 0 : renovationBudget}
+                emptyValue={0}
                 step={500}
                 min={0}
                 onChange={(v) => setRenovationBudget(v === 0 ? "" : v)}
@@ -273,6 +274,7 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
                   <NumberField
                     label="Current mortgage balance ($)"
                     value={mortgageBalance === "" ? 0 : mortgageBalance}
+                    emptyValue={0}
                     step={1000}
                     min={0}
                     onChange={(v) => setMortgageBalance(v === 0 ? "" : v)}
@@ -280,6 +282,7 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
                   <NumberField
                     label="Current mortgage rate (%)"
                     value={mortgageRate === "" ? 0 : mortgageRate}
+                    emptyValue={0}
                     step={0.1}
                     min={0}
                     onChange={(v) => setMortgageRate(v === 0 ? "" : v)}

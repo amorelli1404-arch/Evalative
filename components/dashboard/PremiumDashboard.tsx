@@ -12,26 +12,42 @@
  * their part of it. Max-only engines stay gated as before.
  */
 
-import { useRef, useState, type ComponentType } from "react";
-import AlertsManager from "./AlertsManager";
-import { AssumptionsProvider, useAssumptions } from "./AssumptionsContext";
-import CapitalDecisionEngine from "./CapitalDecisionEngine";
-import { InvestmentAnalysisView, RenovationView, ReturnScenariosView, VIEW_ANCHORS } from "./CombinedViews";
-import ComparativeMarketAnalysis from "./ComparativeMarketAnalysis";
-import KitchenRenovation from "./kitchen/KitchenRenovation";
-import DashboardOverview from "./DashboardOverview";
-import MarketIntelligence from "./MarketIntelligence";
-import MicroMarketSensitivity from "./MicroMarketSensitivity";
-import NeighborhoodAnalytics from "./NeighborhoodAnalytics";
-import PortfolioManager from "./PortfolioManager";
-import PropertyComparison from "./PropertyComparison";
-import PropertyValuation from "./PropertyValuation";
-import RentalAnalysis from "./RentalAnalysis";
-import ReportExport from "./ReportExport";
-import RunEvaluation from "./RunEvaluation";
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState, type ComponentType } from "react";
+import { SWRConfig } from "swr";
+import { SWR_DEFAULTS } from "../../lib/api/hooks";
 import { ANALYSIS_PATH, nextPathStep, pathPosition } from "../../lib/analysisPath";
+import { AssumptionsProvider, useConnectedProperty } from "./AssumptionsContext";
+import DashboardOverview from "./DashboardOverview";
+import SectionErrorBoundary from "./SectionErrorBoundary";
+import { LoadingState } from "./states";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { Eyebrow } from "./ui";
+import { VIEW_ANCHORS } from "./viewAnchors";
+
+/** Shown in a section's place while its code is being downloaded. */
+function SectionLoading() {
+  return <LoadingState label="Loading section" />;
+}
+
+// Only the Overview is needed at first paint, so it is the one view in the
+// first-load bundle. Every other view is downloaded when it is first opened.
+const AlertsManager = dynamic<PanelProps>(() => import("./AlertsManager"), { loading: SectionLoading });
+const CapitalDecisionEngine = dynamic<PanelProps>(() => import("./CapitalDecisionEngine"), { loading: SectionLoading });
+const ComparativeMarketAnalysis = dynamic<PanelProps>(() => import("./ComparativeMarketAnalysis"), { loading: SectionLoading });
+const InvestmentAnalysisView = dynamic<PanelProps>(() => import("./CombinedViews").then((m) => m.InvestmentAnalysisView), { loading: SectionLoading });
+const KitchenRenovation = dynamic<PanelProps>(() => import("./kitchen/KitchenRenovation"), { loading: SectionLoading });
+const MarketIntelligence = dynamic<PanelProps>(() => import("./MarketIntelligence"), { loading: SectionLoading });
+const MicroMarketSensitivity = dynamic<PanelProps>(() => import("./MicroMarketSensitivity"), { loading: SectionLoading });
+const NeighborhoodAnalytics = dynamic<PanelProps>(() => import("./NeighborhoodAnalytics"), { loading: SectionLoading });
+const PortfolioManager = dynamic<PanelProps>(() => import("./PortfolioManager"), { loading: SectionLoading });
+const PropertyComparison = dynamic<PanelProps>(() => import("./PropertyComparison"), { loading: SectionLoading });
+const PropertyValuation = dynamic<PanelProps>(() => import("./PropertyValuation"), { loading: SectionLoading });
+const RenovationView = dynamic<PanelProps>(() => import("./CombinedViews").then((m) => m.RenovationView), { loading: SectionLoading });
+const RentalAnalysis = dynamic<PanelProps>(() => import("./RentalAnalysis"), { loading: SectionLoading });
+const ReportExport = dynamic<PanelProps>(() => import("./ReportExport"), { loading: SectionLoading });
+const ReturnScenariosView = dynamic<PanelProps>(() => import("./CombinedViews").then((m) => m.ReturnScenariosView), { loading: SectionLoading });
+const RunEvaluation = dynamic<PanelProps>(() => import("./RunEvaluation"), { loading: SectionLoading });
 
 export type DashboardTier = "pro" | "max";
 
@@ -163,22 +179,37 @@ const VIEW_SECTION = Object.fromEntries(
 ) as Record<TabKey, Section>;
 
 const PRINT_DELAY_MS = 150;
+/** How long a deep link waits for its part of a lazily loaded view to appear before settling for the top. */
+const ANCHOR_WAIT_MS = 1500;
 
 export default function PremiumDashboard({ tier }: { tier: DashboardTier }) {
   return (
-    <AssumptionsProvider>
-      <WorkspaceShell tier={tier} />
-    </AssumptionsProvider>
+    // One request policy for everything inside, the provider's own hooks included.
+    <SWRConfig value={SWR_DEFAULTS}>
+      <AssumptionsProvider>
+        <WorkspaceShell tier={tier} />
+      </AssumptionsProvider>
+    </SWRConfig>
   );
 }
 
+/** Name, status word and dot colour for whatever the workspace is analysing right now. */
+function describeWorkspace(connected: ReturnType<typeof useConnectedProperty>): { label: string; state: string; dot: string } {
+  const { propertyId, property, loadError, isSyncStalled } = connected;
+  if (!property) {
+    if (!propertyId) return { label: "Sample property", state: "Illustrative figures", dot: COLORS.ochre };
+    if (loadError) return { label: "Connected property", state: "Could not load", dot: COLORS.clay };
+    return { label: "Connected property", state: "Loading", dot: COLORS.ochre };
+  }
+  const label = `${property.address_line1}, ${property.city}`;
+  const status = property.data_sync_status;
+  if (status === "synced") return { label, state: "Live data", dot: COLORS.moss };
+  if (status === "failed") return { label, state: "Sync failed", dot: COLORS.clay };
+  return { label, state: isSyncStalled ? "Sync delayed" : "Syncing", dot: COLORS.ochre };
+}
+
 function WorkspaceContext({ stacked = false }: { stacked?: boolean }) {
-  const { connectedProperty } = useAssumptions();
-  const { property } = connectedProperty;
-  const status = property?.data_sync_status;
-  const label = property ? `${property.address_line1}, ${property.city}` : "Sample property";
-  const state = !property ? "Illustrative figures" : status === "synced" ? "Live data" : status === "failed" ? "Sync failed" : "Syncing";
-  const dot = !property ? COLORS.ochre : status === "synced" ? COLORS.moss : status === "failed" ? COLORS.clay : COLORS.ochre;
+  const { label, state, dot } = describeWorkspace(useConnectedProperty());
   return (
     <span className={`${stacked ? "flex flex-col gap-1" : "inline-flex items-center gap-2"} min-w-0 text-xs`} style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
       {stacked && <span className="text-sm leading-snug" style={{ color: COLORS.ink }}>{label}</span>}
@@ -188,6 +219,35 @@ function WorkspaceContext({ stacked = false }: { stacked?: boolean }) {
         <span className={stacked ? undefined : "hidden sm:inline"}>{stacked ? state : `· ${state}`}</span>
       </span>
     </span>
+  );
+}
+
+/**
+ * Says so when the connected property cannot be loaded, or its sync has
+ * stopped being polled, and offers the two ways out: ask again, or go back
+ * to the sample property. Without it a saved property with an unreachable
+ * backend would sit on "Syncing" with no end.
+ */
+function ConnectionNotice() {
+  const { loadError, isSyncStalled, isLoadingProperty, retryLoad, disconnect } = useConnectedProperty();
+  if (!loadError && !isSyncStalled) return null;
+  const message = loadError ?? "Syncing this property is taking longer than usual, so automatic checking has paused.";
+  const retryLabel = isLoadingProperty ? "Trying again…" : loadError ? "Try again" : "Check again";
+  return (
+    <div role="alert" className="no-print mb-8 max-w-2xl pl-4 py-1" style={{ borderLeft: `2px solid ${loadError ? COLORS.clay : COLORS.ochre}` }}>
+      <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{message}</p>
+      <p className="mt-1 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        The figures below are your own typed-in numbers, not live data for this property.
+      </p>
+      <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
+        <button type="button" onClick={retryLoad} disabled={isLoadingProperty} className="ws-link text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
+          {retryLabel}
+        </button>
+        <button type="button" onClick={disconnect} className="ws-link text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+          Use the sample property
+        </button>
+      </div>
+    </div>
   );
 }
 
@@ -370,12 +430,29 @@ function PathFooter({ sectionKey, onSelect }: { sectionKey: string; onSelect: (t
 
 function WorkspaceShell({ tier }: { tier: DashboardTier }) {
   const [activeTab, setActiveTab] = useState<TabKey>("overview");
-  const { connectedProperty } = useAssumptions();
+  // The connection only: the shell and its navigation do not re-render when an assumption is edited.
+  const connectedProperty = useConnectedProperty();
   // Opened sections belong to one property: connecting another starts the path again.
   const [visited, setVisited] = useState<{ propertyId: string | null; sectionKeys: string[] }>({ propertyId: null, sectionKeys: [] });
   const visitedSections = visited.propertyId === connectedProperty.propertyId ? visited.sectionKeys : [];
   const topRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const anchorFrameRef = useRef(0);
+
+  useEffect(() => () => window.cancelAnimationFrame(anchorFrameRef.current), []);
+
+  // A merged view may still be downloading when its key is opened, so look
+  // for its part on each frame for a moment. The part can also be absent for
+  // good (e.g. no synced property), in which case the top of the view is right.
+  const scrollToAnchorWhenReady = (anchor: string) => {
+    const deadline = window.performance.now() + ANCHOR_WAIT_MS;
+    const attempt = () => {
+      const part = document.getElementById(anchor);
+      if (part) part.scrollIntoView({ block: "start" });
+      else if (window.performance.now() < deadline) anchorFrameRef.current = window.requestAnimationFrame(attempt);
+    };
+    anchorFrameRef.current = window.requestAnimationFrame(attempt);
+  };
 
   const activeSection = VIEW_SECTION[activeTab];
   const activeView = activeSection.views.find((v) => v.key === activeTab) as View;
@@ -387,15 +464,14 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
   const navigate = (tab: TabKey) => {
     const alias = VIEW_ALIASES[tab];
     const target = alias?.view ?? tab;
+    window.cancelAnimationFrame(anchorFrameRef.current);
     setActiveTab(target);
     const sectionKey = VIEW_SECTION[target].key;
     if (!visitedSections.includes(sectionKey)) setVisited({ propertyId: connectedProperty.propertyId, sectionKeys: [...visitedSections, sectionKey] });
     // The top bar is hidden on wide screens, where the content column is the top of the view.
     const top = topRef.current?.offsetParent ? topRef.current : contentRef.current;
     if (top && top.getBoundingClientRect().top < SITE_HEADER_HEIGHT_PX) top.scrollIntoView({ block: "start" });
-    // The merged view renders on the next frame; its part may be absent
-    // (e.g. no synced property), in which case the top of the view is right.
-    if (alias) window.requestAnimationFrame(() => document.getElementById(alias.anchor)?.scrollIntoView({ block: "start" }));
+    if (alias) scrollToAnchorWhenReady(alias.anchor);
   };
 
   const exportReport = () => {
@@ -462,8 +538,13 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
             </p>
           )}
 
+          <ConnectionNotice />
+
           <div key={activeTab} className="ws-enter">
-            {isLocked ? <MaxUpsell /> : <ActiveComponent tier={tier} onNavigate={navigate} onExport={exportReport} visitedSections={visitedSections} />}
+            {/* A section that fails to render or download is replaced by an error with "Try again"; the rest of the workspace carries on. */}
+            <SectionErrorBoundary>
+              {isLocked ? <MaxUpsell /> : <ActiveComponent tier={tier} onNavigate={navigate} onExport={exportReport} visitedSections={visitedSections} />}
+            </SectionErrorBoundary>
             <PathFooter sectionKey={activeSection.key} onSelect={navigate} />
           </div>
         </div>

@@ -6,13 +6,13 @@
  * Where a handful of values sit along one axis: one dot per item (stacked
  * when they would overlap) with reference lines drawn through them, such as
  * this property's own figure and the median. Every dot is a real item and
- * can be hovered or focused for its details -- nothing is binned or smoothed.
+ * can be hovered, focused or tapped for its details -- nothing is binned or
+ * smoothed. Interaction, tooltip and frame come from ./shared.
  */
 
-import { useState } from "react";
 import { linearScale, niceTicks, paddedDomain, stackLevels } from "../../../lib/chartScale";
 import { COLORS, FONT_FAMILY } from "../theme";
-import { AXIS_TEXT, ChartTooltip, useElementWidth } from "./shared";
+import { AXIS_TEXT, ChartFrame, ChartTooltip, MARK_TRANSITION, TooltipValue, useActiveMark, useElementWidth } from "./shared";
 
 export interface DistributionDot {
   id: string;
@@ -40,6 +40,10 @@ interface DistributionChartProps {
   /** Shorter form for the axis ticks; defaults to formatValue. */
   formatTick?: (value: number) => string;
   dotColor?: string;
+  /** What the axis measures, shown above the plot. Defaults to `metric`; pass "" to show none. */
+  axisCaption?: string;
+  /** Drawn from demonstration data: the chart carries a "Demo data" label. */
+  isDemo?: boolean;
 }
 
 const DOT_RADIUS = 6;
@@ -51,9 +55,13 @@ const DOMAIN_PADDING = 0.12;
 const PX_PER_TICK = 90;
 const STAGGER_MS = 45;
 
-export default function DistributionChart({ dots, markers, metric, formatValue, formatTick = formatValue, dotColor = COLORS.moss }: DistributionChartProps) {
+export default function DistributionChart({
+  dots, markers, metric, formatValue, formatTick = formatValue, dotColor = COLORS.moss, axisCaption = metric, isDemo = false,
+}: DistributionChartProps) {
   const [ref, width] = useElementWidth<HTMLDivElement>();
-  const [activeId, setActiveId] = useState<string | null>(null);
+  // Each dot is its own tab stop, so no arrow-key order is passed: Tab moves between dots.
+  const mark = useActiveMark<string>(ref);
+  const activeId = mark.active;
 
   const innerRight = Math.max(MARGIN.left + 1, width - MARGIN.right);
   const domain = paddedDomain([...dots.map((d) => d.value), ...markers.map((m) => m.value)], DOMAIN_PADDING);
@@ -71,10 +79,11 @@ export default function DistributionChart({ dots, markers, metric, formatValue, 
 
   const activeIndex = dots.findIndex((d) => d.id === activeId);
   const activeDot = activeIndex >= 0 ? dots[activeIndex] : null;
-  const summary = `${metric} for ${dots.length} item${dots.length === 1 ? "" : "s"}. ${markers.map((m) => `${m.label}: ${formatValue(m.value)}`).join(". ")}`;
+  const summary = `${isDemo ? "Demo data. " : ""}${metric} for ${dots.length} item${dots.length === 1 ? "" : "s"}. ${markers.map((m) => `${m.label}: ${formatValue(m.value)}`).join(". ")}`;
 
   return (
-    <div ref={ref} className="relative w-full" style={{ height }} role="group" aria-label={summary}>
+    <ChartFrame caption={axisCaption} isDemo={isDemo}>
+    <div ref={ref} className="relative w-full" style={{ height }} role="group" aria-label={summary} {...mark.containerProps}>
       {width > 0 && (
         <svg width={width} height={height} className="block" aria-hidden={dots.length === 0}>
           <line x1={MARGIN.left} x2={innerRight} y1={axisY} y2={axisY} stroke={COLORS.lineStrong} strokeWidth="1" />
@@ -112,14 +121,10 @@ export default function DistributionChart({ dots, markers, metric, formatValue, 
                 stroke={isActive ? COLORS.ink : COLORS.canvas}
                 strokeWidth={isActive ? 1.5 : 1}
                 className="ws-fade"
-                style={{ animationDelay: `${i * STAGGER_MS}ms`, cursor: "pointer", outline: "none", transition: "fill-opacity 150ms ease" }}
-                tabIndex={0}
+                style={{ animationDelay: `${i * STAGGER_MS}ms`, cursor: "pointer", outline: "none", transition: MARK_TRANSITION }}
                 role="img"
                 aria-label={`${dot.label}: ${formatValue(dot.value)}${dot.detail ? `, ${dot.detail}` : ""}`}
-                onPointerEnter={() => setActiveId(dot.id)}
-                onPointerLeave={() => setActiveId(null)}
-                onFocus={() => setActiveId(dot.id)}
-                onBlur={() => setActiveId(null)}
+                {...mark.markProps(dot.id)}
               />
             );
           })}
@@ -127,10 +132,11 @@ export default function DistributionChart({ dots, markers, metric, formatValue, 
       )}
       {width > 0 && activeDot && (
         <ChartTooltip x={xs[activeIndex]} y={yFor(levels[activeIndex]) - DOT_RADIUS} chartWidth={width} title={activeDot.label}>
-          <span className="block text-sm tabular-nums" style={{ fontFamily: FONT_FAMILY.mono }}>{formatValue(activeDot.value)}</span>
+          <TooltipValue value={formatValue(activeDot.value)} />
           {activeDot.detail && <span className="block text-[10.5px]" style={{ color: COLORS.inkMuted }}>{activeDot.detail}</span>}
         </ChartTooltip>
       )}
     </div>
+    </ChartFrame>
   );
 }

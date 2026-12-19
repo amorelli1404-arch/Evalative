@@ -11,8 +11,20 @@
  *   - otherwise -> the estimate implied by the included comparables (real
  *     RentCast comps once connected, the labelled sample set before).
  * Comparable-implied range is reported in both cases.
+ *
+ * Confidence scale: the backend sends the AVM confidence as a fraction from
+ * 0 to 1. `confidence` keeps that scale (the assessment maths depends on
+ * it); `confidencePercent` is the same reading as a whole number from 0 to
+ * 100. Print `confidencePercent` -- never multiply or round `confidence`
+ * in a component, which is how the header and the Valuation section came
+ * to disagree.
+ *
+ * This hook stays real-only: it never reads demo data. For the sample
+ * property it reports the comparable-implied estimate, which the demo
+ * automated valuation equals by construction.
  */
 
+import { toConfidenceFraction, toConfidencePercent } from "../../lib/confidenceScale";
 import { recalculateEstimateFromComps } from "../../lib/premiumTypes";
 import { calculateCompImpliedRange, type CompImpliedRange } from "../../lib/workspaceAnalytics";
 import { useAssumptions } from "./AssumptionsContext";
@@ -22,7 +34,10 @@ export type AnalysisStatus = "sample" | "syncing" | "failed" | "synced";
 export interface ValuationEvidence {
   askingPrice: number;
   estimatedValue: number | null;
+  /** AVM confidence as a fraction, 0-1 (the backend's scale). Null without a real AVM. */
   confidence: number | null;
+  /** The same confidence as a whole-number percentage, 0-100, ready to print. */
+  confidencePercent: number | null;
   rangeLow: number | null;
   rangeHigh: number | null;
   asOf: string | null;
@@ -52,15 +67,20 @@ export function useValuationEvidence(): ValuationEvidence {
   const sourceLabel = usingRealAvm
     ? "Automated valuation from RentCast for this address."
     : compEstimate === null
-      ? "No comparables included -- include at least one, or connect a real property."
+      ? propertyId
+        ? "No comparables available or included for this address, so no estimate is shown."
+        : "No comparables included -- include at least one, or connect a real property."
       : propertyId
         ? `Implied by ${includedCount} real comparable listing${includedCount === 1 ? "" : "s"} -- no automated valuation for this address yet.`
         : `Implied by ${includedCount} sample comparable${includedCount === 1 ? "" : "s"} -- connect a real property for a real valuation.`;
 
+  const rawConfidence = usingRealAvm ? marketData?.current_avm_confidence ?? null : null;
+
   return {
     askingPrice: assumptions.homeValue,
     estimatedValue: usingRealAvm ? avmValue : compEstimate,
-    confidence: usingRealAvm ? marketData?.current_avm_confidence ?? null : null,
+    confidence: toConfidenceFraction(rawConfidence),
+    confidencePercent: toConfidencePercent(rawConfidence),
     rangeLow: usingRealAvm ? marketData?.current_avm_value_low ?? null : null,
     rangeHigh: usingRealAvm ? marketData?.current_avm_value_high ?? null : null,
     asOf: usingRealAvm ? marketData?.current_avm_as_of ?? null : null,

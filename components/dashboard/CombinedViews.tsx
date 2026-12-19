@@ -13,7 +13,7 @@
  */
 
 import type { ReactNode } from "react";
-import { useAssumptions } from "./AssumptionsContext";
+import { useConnectedProperty } from "./AssumptionsContext";
 import DynamicRenovationEngine from "./DynamicRenovationEngine";
 import InvestmentMetrics from "./InvestmentMetrics";
 import InvestmentModel from "./InvestmentModel";
@@ -23,12 +23,10 @@ import ScenarioBuilder from "./ScenarioBuilder";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { Eyebrow } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
+import { VIEW_ANCHORS } from "./viewAnchors";
 
-export const VIEW_ANCHORS = {
-  metrics: "view-real-metrics",
-  costAdjusted: "view-cost-adjusted",
-  whatIf: "view-what-if",
-} as const;
+// The ids live in viewAnchors.ts so the shell can use them without loading these views.
+export { VIEW_ANCHORS };
 
 /** One part of a merged view. `showLabel` is off when the part already has its own heading. */
 function Part({ id, label, children, showLabel = true }: { id: string; label: string; children: ReactNode; showLabel?: boolean }) {
@@ -41,7 +39,8 @@ function Part({ id, label, children, showLabel = true }: { id: string; label: st
 }
 
 function useIsSynced(): boolean {
-  const { connectedProperty } = useAssumptions();
+  // Only the connection matters here, so editing an assumption does not re-render the merged view's frame.
+  const connectedProperty = useConnectedProperty();
   return connectedProperty.propertyId !== null && connectedProperty.property?.data_sync_status === "synced";
 }
 

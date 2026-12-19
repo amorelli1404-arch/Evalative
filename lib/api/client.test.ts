@@ -9,8 +9,23 @@
  * explicitly rather than relying on manual testing alone.
  */
 
-import { describe, expect, it } from "vitest";
-import { AlertSchema, InvestmentMetricsSchema, MarketIntelligenceSchema, PortfolioSummarySchema } from "./client";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import {
+  API_NOT_CONFIGURED_MESSAGE,
+  AlertSchema,
+  ApiError,
+  InvestmentMetricsSchema,
+  MarketIntelligenceSchema,
+  PortfolioSummarySchema,
+  SYNC_POLL_INTERVAL_MS,
+  SYNC_POLL_MAX_MS,
+  TIMEOUT_ERROR_NAME,
+  describeLoadError,
+  fetchWithTimeout,
+  isSyncStalled,
+  nextSyncPollInterval,
+  shouldRetryRequest,
+} from "./client";
 
 const VALID_PAYLOAD = {
   gross_rental_yield_pct: "8.00",
@@ -270,5 +285,153 @@ describe("AlertSchema", () => {
     if (result.success) {
       expect(result.data.current_value).toBeNull();
     }
+  });
+});
+
+describe("shouldRetryRequest", () => {
+  it("does not retry a 4xx response, which cannot fix itself", () => {
+    expect(shouldRetryRequest(new ApiError(401, "no session"))).toBe(false);
+    expect(shouldRetryRequest(new ApiError(404, "gone"))).toBe(false);
+    expect(shouldRetryRequest(new ApiError(409, "no rent estimate yet"))).toBe(false);
+    expect(shouldRetryRequest(new ApiError(499, "edge"))).toBe(false);
+  });
+
+  it("retries a 5xx response", () => {
+    expect(shouldRetryRequest(new ApiError(500, "boom"))).toBe(true);
+    expect(shouldRetryRequest(new ApiError(503, "down"))).toBe(true);
+  });
+
+  it("retries a network failure or any unknown error", () => {
+    expect(shouldRetryRequest(new TypeError("Failed to fetch"))).toBe(true);
+    expect(shouldRetryRequest("something odd")).toBe(true);
+  });
+
+  it("does not retry when the API address is not configured", () => {
+    expect(shouldRetryRequest(new Error(API_NOT_CONFIGURED_MESSAGE))).toBe(false);
+  });
+});
+
+describe("describeLoadError", () => {
+  it("says the property was not found for a 404", () => {
+    expect(describeLoadError(new ApiError(404, "{\"detail\":\"x\"}"))).toContain("could not be found");
+  });
+
+  it("asks the user to sign in again for a 401 or 403", () => {
+    expect(describeLoadError(new ApiError(401, ""))).toContain("Sign in again");
+    expect(describeLoadError(new ApiError(403, ""))).toContain("Sign in again");
+  });
+
+  it("never echoes the raw response body", () => {
+    const message = describeLoadError(new ApiError(500, "<html>stack trace</html>"));
+    expect(message).not.toContain("stack trace");
+    expect(message).toContain("returned an error");
+  });
+
+  it("names a timeout as taking too long", () => {
+    const timeout = new Error("timed out");
+    timeout.name = TIMEOUT_ERROR_NAME;
+    expect(describeLoadError(timeout)).toContain("took too long");
+  });
+
+  it("falls back to 'could not be reached' for a network failure or a non-error value", () => {
+    expect(describeLoadError(new TypeError("Failed to fetch"))).toContain("could not be reached");
+    expect(describeLoadError(undefined)).toContain("could not be reached");
+  });
+});
+
+describe("nextSyncPollInterval", () => {
+  it("polls at the sync interval while a sync is pending inside the window", () => {
+    expect(nextSyncPollInterval("pending", 0)).toBe(SYNC_POLL_INTERVAL_MS);
+    expect(nextSyncPollInterval("pending", SYNC_POLL_MAX_MS - 1)).toBe(SYNC_POLL_INTERVAL_MS);
+  });
+
+  it("stops once the sync has been pending for the whole window", () => {
+    expect(nextSyncPollInterval("pending", SYNC_POLL_MAX_MS)).toBe(0);
+    expect(nextSyncPollInterval("pending", SYNC_POLL_MAX_MS * 10)).toBe(0);
+  });
+
+  it("never polls a terminal status or a property that has not loaded", () => {
+    expect(nextSyncPollInterval("synced", 0)).toBe(0);
+    expect(nextSyncPollInterval("failed", 0)).toBe(0);
+    expect(nextSyncPollInterval(undefined, 0)).toBe(0);
+  });
+});
+
+describe("isSyncStalled", () => {
+  it("is true only for a pending sync at or past the window", () => {
+    expect(isSyncStalled("pending", SYNC_POLL_MAX_MS)).toBe(true);
+    expect(isSyncStalled("pending", SYNC_POLL_MAX_MS - 1)).toBe(false);
+    expect(isSyncStalled("synced", SYNC_POLL_MAX_MS)).toBe(false);
+    expect(isSyncStalled(undefined, SYNC_POLL_MAX_MS)).toBe(false);
+  });
+});
+
+describe("fetchWithTimeout", () => {
+  /** A fetch that never answers, and rejects like the real one when its signal aborts. */
+  function hangingFetch() {
+    return vi.fn((_url: string, init?: RequestInit) =>
+      new Promise<Response>((_resolve, reject) => {
+        init?.signal?.addEventListener("abort", () => reject(new Error("aborted")));
+      }),
+    );
+  }
+
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllGlobals();
+  });
+
+  it("returns the response when the backend answers in time", async () => {
+    const response = { ok: true } as Response;
+    vi.stubGlobal("fetch", vi.fn(() => Promise.resolve(response)));
+
+    const result = await fetchWithTimeout("https://api.test/x", {}, 1000);
+
+    expect(result).toBe(response);
+  });
+
+  it("rejects with a TimeoutError when the backend never answers", async () => {
+    vi.useFakeTimers();
+    vi.stubGlobal("fetch", hangingFetch());
+
+    const pending = fetchWithTimeout("https://api.test/x", {}, 5000);
+    const outcome = pending.then(() => null, (err: Error) => err);
+    await vi.advanceTimersByTimeAsync(5000);
+    const err = await outcome;
+
+    expect(err?.name).toBe(TIMEOUT_ERROR_NAME);
+    expect(err?.message).toContain("5 seconds");
+  });
+
+  it("passes a network failure through unchanged", async () => {
+    const failure = new TypeError("Failed to fetch");
+    vi.stubGlobal("fetch", vi.fn(() => Promise.reject(failure)));
+
+    await expect(fetchWithTimeout("https://api.test/x", {}, 1000)).rejects.toBe(failure);
+  });
+
+  it("still honours the caller's own abort signal, and does not call it a timeout", async () => {
+    vi.stubGlobal("fetch", hangingFetch());
+    const caller = new AbortController();
+
+    const pending = fetchWithTimeout("https://api.test/x", { signal: caller.signal }, 60000);
+    const outcome = pending.then(() => null, (err: Error) => err);
+    caller.abort();
+    const err = await outcome;
+
+    expect(err?.name).not.toBe(TIMEOUT_ERROR_NAME);
+  });
+
+  it("keeps the caller's method, headers and body", async () => {
+    const fetchMock = vi.fn((_url: string, _init?: RequestInit) => Promise.resolve({ ok: true } as Response));
+    vi.stubGlobal("fetch", fetchMock);
+
+    await fetchWithTimeout("https://api.test/x", { method: "POST", body: "{}", headers: { A: "b" } }, 1000);
+
+    const init = fetchMock.mock.calls[0][1] as RequestInit;
+    expect(init.method).toBe("POST");
+    expect(init.body).toBe("{}");
+    expect(init.headers).toEqual({ A: "b" });
+    expect(init.signal).toBeInstanceOf(AbortSignal);
   });
 });

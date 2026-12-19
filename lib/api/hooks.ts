@@ -12,9 +12,11 @@
  */
 
 import { useAuth } from "@clerk/nextjs";
-import useSWR from "swr";
+import { useCallback, useEffect, useRef, useState } from "react";
+import useSWR, { type SWRConfiguration } from "swr";
 import {
   ApiError,
+  SYNC_POLL_MAX_MS,
   type Alert,
   type DecisionJournalEntry,
   type InvestmentMetrics,
@@ -36,10 +38,37 @@ import {
   getPropertyMarketData,
   getValuationReport,
   listProperties,
+  nextSyncPollInterval,
+  shouldRetryRequest,
   updatePortfolioGroup,
 } from "./client";
 
-const SYNC_POLL_INTERVAL_MS = 4000;
+/** A failed request is asked again this many times, then the error stands until the user retries. */
+const ERROR_RETRY_COUNT = 2;
+/**
+ * Identical requests inside this window share one call. It must stay below
+ * SWR's error-retry delay (5 s and up), or a retry would be answered by the
+ * failure it is retrying.
+ */
+const DEDUPING_INTERVAL_MS = 4000;
+/** The sync poll runs every 4 s, so its own window has to be shorter than that. */
+const SYNC_POLL_DEDUPING_MS = 2000;
+
+/**
+ * The one request policy for the workspace, given to <SWRConfig> in
+ * PremiumDashboard: bounded retries, none for errors that cannot fix
+ * themselves, and no refetch every time the tab regains focus (this data
+ * changes daily at most). Coming back online still revalidates.
+ *
+ * keepPreviousData is deliberately left off: it would keep showing one
+ * property's figures under another property's key, and after disconnecting.
+ */
+export const SWR_DEFAULTS: SWRConfiguration = {
+  revalidateOnFocus: false,
+  dedupingInterval: DEDUPING_INTERVAL_MS,
+  errorRetryCount: ERROR_RETRY_COUNT,
+  shouldRetryOnError: shouldRetryRequest,
+};
 
 export function useProperties() {
   const { getToken } = useAuth();
@@ -49,18 +78,54 @@ export function useProperties() {
 
 export function useProperty(propertyId: string | undefined) {
   const { getToken } = useAuth();
-  const { data, error, isLoading, mutate } = useSWR<Property>(
+  // A polling window is one property id plus one attempt. The ref holds when
+  // the current one opened; the state holds which one has run out.
+  const pollWindowRef = useRef<{ key: string | null; startedAt: number }>({ key: null, startedAt: 0 });
+  const [pollAttempt, setPollAttempt] = useState(0);
+  const [stalledWindow, setStalledWindow] = useState<string | null>(null);
+  const windowKey = propertyId ? `${propertyId}:${pollAttempt}` : null;
+  // A window that has not been stamped yet (first render with data) has used none of its time.
+  const elapsedInWindow = () => (pollWindowRef.current.key === windowKey ? Date.now() - pollWindowRef.current.startedAt : 0);
+
+  const { data, error, isLoading, isValidating, mutate } = useSWR<Property>(
     propertyId ? ["properties:detail", propertyId] : null,
     () => getProperty(getToken, propertyId as string),
     {
+      dedupingInterval: SYNC_POLL_DEDUPING_MS,
       // Keep polling while the initial RentCast sync is still in flight
       // (tasks/celery_app.py's sync_property_data) -- stop once it lands
-      // on a terminal status so this isn't an indefinite poll.
+      // on a terminal status, or once it has been pending for
+      // SYNC_POLL_MAX_MS, so this is never an indefinite poll.
       refreshInterval: (latest) =>
-        latest && latest.data_sync_status === "pending" ? SYNC_POLL_INTERVAL_MS : 0,
+        stalledWindow !== null && stalledWindow === windowKey ? 0 : nextSyncPollInterval(latest?.data_sync_status, elapsedInWindow()),
     },
   );
-  return { property: data, error, isLoading, refresh: mutate };
+
+  const isPending = data?.data_sync_status === "pending";
+
+  useEffect(() => {
+    if (!windowKey || !isPending) return;
+    pollWindowRef.current = { key: windowKey, startedAt: Date.now() };
+    const timer = window.setTimeout(() => setStalledWindow(windowKey), SYNC_POLL_MAX_MS);
+    return () => window.clearTimeout(timer);
+  }, [windowKey, isPending]);
+
+  /** Read the property again and, if its sync is still pending, poll for another window. */
+  const resumePolling = useCallback(() => {
+    setPollAttempt((attempt) => attempt + 1);
+    return mutate();
+  }, [mutate]);
+
+  return {
+    property: data,
+    error,
+    isLoading,
+    isValidating,
+    refresh: mutate,
+    /** The sync has been pending for the whole polling window and polling has stopped. */
+    isSyncStalled: isPending && stalledWindow !== null && stalledWindow === windowKey,
+    resumePolling,
+  };
 }
 
 export function usePropertyMarketData(propertyId: string | undefined, isSynced: boolean) {

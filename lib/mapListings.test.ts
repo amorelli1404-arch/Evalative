@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { buildMapListings, filterMapListings, type ListingSource } from "./mapListings";
+import { amountPerSqft, buildMapListings, filterMapListings, type ListingSource } from "./mapListings";
 
 const sale = (over: Partial<ListingSource> & { listing_price?: number | null }): ListingSource & { listing_price: number | null } => ({
   formatted_address: "1 A St",
@@ -57,6 +57,63 @@ describe("buildMapListings", () => {
     const [listing] = buildMapListings([sale({})], []);
 
     expect(listing.position).toEqual({ latitude: 30.1, longitude: -97.7 });
+  });
+});
+
+describe("amount per square foot", () => {
+  test("is the listing price per sq ft for a sale and the monthly rent per sq ft for a rental", () => {
+    const listings = buildMapListings([sale({ listing_price: 400000, square_footage: 2000 })], [rental({ listing_rent: 2400, square_footage: 1500 })]);
+
+    expect(listings.find((l) => l.id === "sale-0")?.amountPerSqft).toBe(200);
+    expect(listings.find((l) => l.id === "rental-0")?.amountPerSqft).toBeCloseTo(1.6);
+  });
+
+  test("is null when the amount or the size is missing, never zero", () => {
+    const listings = buildMapListings([sale({ listing_price: null }), sale({ square_footage: null })], []);
+
+    expect(listings.map((l) => l.amountPerSqft)).toEqual([null, null]);
+  });
+
+  test("is null for a zero or negative size instead of Infinity", () => {
+    expect(amountPerSqft(400000, 0)).toBeNull();
+    expect(amountPerSqft(400000, -10)).toBeNull();
+    expect(amountPerSqft(Number.NaN, 2000)).toBeNull();
+  });
+});
+
+describe("relevance", () => {
+  const context = { subject: { sqft: 2000, bedrooms: 3, bathrooms: 2 }, today: new Date(2026, 11, 19) };
+
+  test("is null when no subject is supplied, as before", () => {
+    const [listing] = buildMapListings([sale({})], []);
+
+    expect(listing.relevance).toBeNull();
+  });
+
+  test("describes each listing against the subject when one is supplied", () => {
+    const [listing] = buildMapListings([sale({ listed_date: "2026-12-05", correlation: 0.94 })], [], context);
+
+    expect(listing.relevance?.tier).toBe("close");
+    expect(listing.relevance?.summary).toContain("0.5 mi away");
+    expect(listing.relevance?.summary).toContain("RentCast similarity 94%");
+  });
+
+  test("names fields the source does not carry as not reported", () => {
+    const [listing] = buildMapListings([sale({})], [], context);
+
+    expect(listing.relevance?.missing).toEqual(["recency", "similarity"]);
+  });
+
+  test("passes the similarity label through for demo listings", () => {
+    const [listing] = buildMapListings([sale({ correlation: 0.9 })], [], { ...context, options: { similarityLabel: "Demo similarity" } });
+
+    expect(listing.relevance?.summary).not.toContain("RentCast");
+  });
+
+  test("does not change the source listings", () => {
+    const source = Object.freeze(sale({}));
+
+    expect(() => buildMapListings([source], [], context)).not.toThrow();
   });
 });
 

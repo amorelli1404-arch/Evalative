@@ -1,5 +1,13 @@
 import { describe, expect, test } from "vitest";
-import { projectHolding, breakEvenSaleYear } from "./holdingProjection";
+import {
+  HOLDING_VIEWS,
+  breakEvenSaleYear,
+  holdingMetricSeries,
+  holdingSeries,
+  holdingViewCrossesZero,
+  projectHolding,
+  projectionYears,
+} from "./holdingProjection";
 import { calculateInvestmentScenario, calculateScenarioCases, scenarioCaseInputs, type InvestmentScenarioInputs } from "./premiumTypes";
 
 // Zero interest and zero appreciation keep every figure hand-checkable.
@@ -105,5 +113,70 @@ describe("breakEvenSaleYear", () => {
     const losing = projectHolding({ ...FLAT, monthlyRent: 500 });
 
     expect(breakEvenSaleYear(losing)).toBeNull();
+  });
+});
+
+describe("holdingMetricSeries", () => {
+  test("is one column of the projection, one value per year", () => {
+    const points = projectHolding(GROWING);
+
+    expect(projectionYears(points)).toEqual([0, 1, 2, 3, 4, 5, 6, 7]);
+    expect(holdingMetricSeries(points, "loanBalance")).toEqual(points.map((p) => p.loanBalance));
+    expect(holdingMetricSeries(points, "equity")).toEqual(points.map((p) => p.equity));
+    expect(holdingMetricSeries(points, "cumulativeCashFlow")).toEqual(points.map((p) => p.cumulativeCashFlow));
+  });
+
+  test("with no interest the loan falls by the same amount every year and cash flow builds evenly", () => {
+    const points = projectHolding(FLAT);
+
+    // loan 240,000 over 30 years = 8,000 a year; cash flow 2,000*12 - 1,200 - 3,000 - 3,000 - 8,000 = 8,800 a year
+    holdingMetricSeries(points, "loanBalance").forEach((value, year) => expect(value).toBeCloseTo(240000 - 8000 * year, 6));
+    holdingMetricSeries(points, "cumulativeCashFlow").forEach((value, year) => expect(value).toBeCloseTo(8800 * year, 6));
+    holdingMetricSeries(points, "equity").forEach((value, year) => expect(value).toBeCloseTo(60000 + 8000 * year, 6));
+  });
+
+  test("ends on the figures the scenario engine reports", () => {
+    const scenario = calculateInvestmentScenario(GROWING);
+    const points = projectHolding(GROWING);
+
+    expect(holdingMetricSeries(points, "equity").at(-1)).toBeCloseTo(scenario.totalEquityAtExit, 6);
+    expect(holdingMetricSeries(points, "loanBalance").at(-1)).toBeCloseTo(scenario.remainingLoanBalanceAtExit, 6);
+    expect(holdingMetricSeries(points, "cumulativeCashFlow").at(-1)).toBeCloseTo(scenario.annualCashFlow * GROWING.holdingYears, 6);
+  });
+
+  test("is empty for an empty projection", () => {
+    expect(holdingMetricSeries([], "equity")).toEqual([]);
+    expect(projectionYears([])).toEqual([]);
+  });
+});
+
+describe("holdingSeries", () => {
+  const cases = (["base", "optimistic", "pessimistic"] as const).map((key) => ({
+    key,
+    points: projectHolding(scenarioCaseInputs(GROWING, key)),
+  }));
+
+  test("gives one line per scenario case for net-if-sold, cash flow and equity", () => {
+    for (const [view, metric] of [["net_if_sold", "netIfSold"], ["cash_flow", "cumulativeCashFlow"], ["equity", "equity"]] as const) {
+      const series = holdingSeries(view, cases);
+
+      expect(series.map((s) => s.key)).toEqual(["base", "optimistic", "pessimistic"]);
+      series.forEach((s, i) => expect(s.values).toEqual(cases[i].points.map((p) => p[metric])));
+    }
+  });
+
+  test("gives value and loan balance for the first projection only, with equity as the gap between them", () => {
+    const [value, loan] = holdingSeries("value_and_loan", cases);
+
+    expect([value.key, loan.key]).toEqual(["propertyValue", "loanBalance"]);
+    value.values.forEach((v, i) => expect(v - loan.values[i]).toBeCloseTo(cases[0].points[i].equity, 6));
+  });
+
+  test("returns nothing when there is no projection to draw", () => {
+    for (const view of HOLDING_VIEWS) expect(holdingSeries(view, [])).toEqual([]);
+  });
+
+  test("asks for a zero line only on the views that can go negative", () => {
+    expect(HOLDING_VIEWS.filter(holdingViewCrossesZero)).toEqual(["net_if_sold", "cash_flow"]);
   });
 });

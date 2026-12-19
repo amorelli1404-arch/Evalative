@@ -5,14 +5,15 @@
  *
  * One or more series over a shared x axis: round-numbered gridlines, lines
  * that draw in, the latest points marked, and a crosshair with the exact
- * values under the pointer (or the arrow keys). It draws only the points it
- * is given -- no smoothing, no interpolation, no projection past the end.
+ * values under the pointer (or the arrow keys, or a tap). It draws only the
+ * points it is given -- no smoothing, no interpolation, no projection past
+ * the end. Interaction, tooltip and frame come from ./shared.
  */
 
-import { useState, type KeyboardEvent, type PointerEvent } from "react";
-import { labelIndexes, linearScale, nearestIndex, niceTicks, paddedDomain } from "../../../lib/chartScale";
-import { COLORS, FONT_FAMILY } from "../theme";
-import { AXIS_TEXT, ChartTooltip, useElementWidth } from "./shared";
+import { useState, type PointerEvent } from "react";
+import { labelIndexes, linearScale, nearestIndex, niceTicks, paddedDomain, toggleHiddenSeries } from "../../../lib/chartScale";
+import { COLORS, TINT } from "../theme";
+import { AXIS_TEXT, ChartFrame, ChartTooltip, SeriesToggle, TooltipValue, useActiveMark, useElementWidth } from "./shared";
 
 export interface LineSeries {
   key: string;
@@ -37,6 +38,14 @@ interface LineChartProps {
   hasZeroLine?: boolean;
   /** Soft fill under the first series. Only sensible with a single series. */
   hasAreaFill?: boolean;
+  /** What the y axis measures, shown above the plot. Defaults to `metric`; pass "" to show none. */
+  axisCaption?: string;
+  /** Drawn from demonstration data: the chart carries a "Demo data" label. */
+  isDemo?: boolean;
+  /** Turns the legend into switches so a series can be hidden and the axis rescales. Needs two or more series. */
+  hasSeriesToggle?: boolean;
+  /** Series that cannot be switched off (e.g. the base case). */
+  lockedSeriesKeys?: string[];
 }
 
 const MARGIN = { top: 14, right: 18, bottom: 28, left: 54 };
@@ -46,12 +55,23 @@ const MAX_X_LABELS = 7;
 const Y_TICK_TARGET = 4;
 const DOMAIN_PADDING = 0.12;
 
-export default function LineChart({ labels, series, metric, formatValue, formatTick = formatValue, hasZeroLine = false, hasAreaFill = false }: LineChartProps) {
+export default function LineChart({
+  labels, series: allSeries, metric, formatValue, formatTick = formatValue, hasZeroLine = false, hasAreaFill = false,
+  axisCaption = metric, isDemo = false, hasSeriesToggle = false, lockedSeriesKeys = [],
+}: LineChartProps) {
   const [ref, width] = useElementWidth<HTMLDivElement>();
-  const [active, setActive] = useState<number | null>(null);
-
+  const [hidden, setHidden] = useState<string[]>([]);
   const count = labels.length;
+  const mark = useActiveMark<number>(ref, labels.map((_, i) => i));
+
+  const allKeys = allSeries.map((s) => s.key);
+  const canToggle = hasSeriesToggle && allSeries.length > 1;
+  const shown = canToggle ? allSeries.filter((s) => hidden.indexOf(s.key) === -1) : allSeries;
+  // If the caller swaps its series so that every remaining one was hidden, show them all rather than nothing.
+  const series = shown.length > 0 ? shown : allSeries;
   if (count === 0 || series.length === 0) return null;
+  // The active point can outlive its data for a render when the series shrink.
+  const active = mark.active !== null && mark.active < count ? mark.active : null;
 
   const height = width > 0 && width < NARROW_CHART_PX ? 200 : 250;
   const innerRight = Math.max(MARGIN.left + 1, width - MARGIN.right);
@@ -76,32 +96,31 @@ export default function LineChart({ labels, series, metric, formatValue, formatT
   // A single series is already named after the metric; saying it twice helps nobody.
   const summary = `${isSingle ? "" : `${metric}. `}${seriesSummary}, over ${count} points.`;
 
-  const handlePointerMove = (event: PointerEvent<HTMLDivElement>) => {
-    const bounds = event.currentTarget.getBoundingClientRect();
-    setActive(nearestIndex(xs, event.clientX - bounds.left));
-  };
-  const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
-    const step = event.key === "ArrowRight" ? 1 : event.key === "ArrowLeft" ? -1 : 0;
-    if (step === 0) return;
-    event.preventDefault();
-    setActive((current) => Math.min(last, Math.max(0, (current ?? (step === 1 ? -1 : last + 1)) + step)));
-  };
+  const indexUnder = (event: PointerEvent<HTMLDivElement>) => nearestIndex(xs, event.clientX - event.currentTarget.getBoundingClientRect().left);
 
   const marked = active ?? last;
   const tooltipY = active !== null ? Math.min(...series.map((s) => yFor(s.values[active]))) : 0;
+  const legend = canToggle ? (
+    <SeriesToggle
+      items={allSeries.map((s) => ({ key: s.key, label: s.label, color: s.color, isDashed: s.dashed, isLocked: lockedSeriesKeys.indexOf(s.key) !== -1 }))}
+      hidden={hidden}
+      onToggle={(key) => setHidden((current) => toggleHiddenSeries(current, key, allKeys, lockedSeriesKeys))}
+    />
+  ) : undefined;
 
   return (
+    <ChartFrame caption={axisCaption} isDemo={isDemo} legend={legend}>
     <div
       ref={ref}
       className="relative w-full select-none"
       style={{ height, touchAction: "pan-y" }}
       tabIndex={0}
       role="group"
-      aria-label={`${summary} Use the left and right arrow keys to read each point.`}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={() => setActive(null)}
-      onBlur={() => setActive(null)}
-      onKeyDown={handleKeyDown}
+      aria-label={`${isDemo ? "Demo data. " : ""}${summary} Use the left and right arrow keys to read each point, Home and End for the first and last, Escape to close.`}
+      {...mark.containerProps}
+      onPointerMove={(event) => mark.scrub(indexUnder(event), event.pointerType)}
+      onPointerDown={(event) => mark.press(indexUnder(event), event.pointerType)}
+      onBlur={mark.clear}
     >
       {width > 0 && (
         <svg width={width} height={height} aria-hidden="true" className="block">
@@ -121,7 +140,7 @@ export default function LineChart({ labels, series, metric, formatValue, formatT
               {labels[i]}
             </text>
           ))}
-          {area && <path d={area} fill={primary.color} fillOpacity="0.07" className="ws-fade" />}
+          {area && <path d={area} fill={primary.color} fillOpacity={TINT.areaFill} className="ws-fade" />}
           {active !== null && <line x1={xs[active]} x2={xs[active]} y1={MARGIN.top} y2={innerBottom} stroke={COLORS.lineStrong} strokeWidth="1" />}
           {series.map((s) => (
             <path
@@ -143,22 +162,19 @@ export default function LineChart({ labels, series, metric, formatValue, formatT
         </svg>
       )}
       {width > 0 && active !== null && (
-        <ChartTooltip x={xs[active]} y={tooltipY} chartWidth={width} title={labels[active]} isWide={!isSingle}>
-          {isSingle ? (
+        <ChartTooltip
+          x={xs[active]}
+          y={tooltipY}
+          chartWidth={width}
+          title={labels[active]}
+          isWide={!isSingle}
+          rows={isSingle ? undefined : series.map((s) => ({ key: s.key, label: s.label, color: s.color, value: formatValue(s.values[active]) }))}
+        >
+          {isSingle && (
             <>
-              <span className="block text-sm tabular-nums" style={{ fontFamily: FONT_FAMILY.mono }}>{formatValue(primary.values[active])}</span>
+              <TooltipValue value={formatValue(primary.values[active])} />
               <span className="block text-[10.5px]" style={{ color: COLORS.inkMuted }}>{metric}</span>
             </>
-          ) : (
-            series.map((s) => (
-              <span key={s.key} className="flex items-baseline justify-between gap-4 whitespace-nowrap">
-                <span className="flex items-center gap-1.5 text-[10.5px]" style={{ color: COLORS.inkMuted }}>
-                  <span aria-hidden="true" className="inline-block" style={{ width: 8, height: 2, backgroundColor: s.color }} />
-                  {s.label}
-                </span>
-                <span className="tabular-nums" style={{ fontFamily: FONT_FAMILY.mono }}>{formatValue(s.values[active])}</span>
-              </span>
-            ))
           )}
         </ChartTooltip>
       )}
@@ -166,5 +182,6 @@ export default function LineChart({ labels, series, metric, formatValue, formatT
         {active !== null ? `${labels[active]}: ${series.map((s) => `${s.label} ${formatValue(s.values[active])}`).join(", ")}` : ""}
       </span>
     </div>
+    </ChartFrame>
   );
 }

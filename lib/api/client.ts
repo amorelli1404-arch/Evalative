@@ -32,6 +32,87 @@ export class ApiError extends Error {
 
 export type GetToken = () => Promise<string | null>;
 
+export const API_NOT_CONFIGURED_MESSAGE = "NEXT_PUBLIC_API_BASE_URL is not configured.";
+
+/** How long one request may wait for the backend to answer before it is abandoned. */
+export const REQUEST_TIMEOUT_MS = 15000;
+/** Writes get longer: giving up early on one the server accepted invites a duplicate. */
+export const WRITE_TIMEOUT_MS = 90000;
+export const TIMEOUT_ERROR_NAME = "TimeoutError";
+
+/**
+ * fetch that gives up after `timeoutMs` instead of hanging on an unreachable
+ * backend. A caller's own `init.signal` still aborts the request as before;
+ * only the timeout is reported as a TimeoutError.
+ */
+export async function fetchWithTimeout(url: string, init: RequestInit = {}, timeoutMs: number = REQUEST_TIMEOUT_MS): Promise<Response> {
+  const controller = new AbortController();
+  const upstream = init.signal ?? null;
+  const forwardAbort = () => controller.abort();
+  if (upstream?.aborted) controller.abort();
+  upstream?.addEventListener("abort", forwardAbort);
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (err) {
+    if (!timedOut) throw err;
+    const timeoutError = new Error(`The request timed out after ${Math.round(timeoutMs / 1000)} seconds.`);
+    timeoutError.name = TIMEOUT_ERROR_NAME;
+    throw timeoutError;
+  } finally {
+    clearTimeout(timer);
+    upstream?.removeEventListener("abort", forwardAbort);
+  }
+}
+
+const CLIENT_ERROR_MIN = 400;
+const SERVER_ERROR_MIN = 500;
+const STATUS_UNAUTHORISED = 401;
+const STATUS_FORBIDDEN = 403;
+const STATUS_NOT_FOUND = 404;
+
+/**
+ * Whether asking again could succeed. A 4xx (no session, not found, the
+ * expected 409) and a missing API address cannot fix themselves, so they are
+ * not retried; network failures, timeouts and 5xx are.
+ */
+export function shouldRetryRequest(err: unknown): boolean {
+  if (err instanceof ApiError) return !(err.status >= CLIENT_ERROR_MIN && err.status < SERVER_ERROR_MIN);
+  if (err instanceof Error && err.message === API_NOT_CONFIGURED_MESSAGE) return false;
+  return true;
+}
+
+/** A plain sentence for why a connected property could not be loaded. Never echoes a raw response body. */
+export function describeLoadError(err: unknown): string {
+  if (err instanceof ApiError) {
+    if (err.status === STATUS_NOT_FOUND) return "This property could not be found. It may have been removed.";
+    if (err.status === STATUS_UNAUTHORISED || err.status === STATUS_FORBIDDEN) return "Your session could not be confirmed. Sign in again to load this property.";
+    return "The property service returned an error, so this property could not be loaded.";
+  }
+  if (err instanceof Error && err.name === TIMEOUT_ERROR_NAME) return "The property service took too long to answer, so this property could not be loaded.";
+  return "The property service could not be reached, so this property could not be loaded.";
+}
+
+/** How often a property is re-read while its first sync is in flight. */
+export const SYNC_POLL_INTERVAL_MS = 4000;
+/** After this long on "pending" the poll stops and the workspace says the sync is taking longer than usual. */
+export const SYNC_POLL_MAX_MS = 180000;
+
+/** True once a sync has been pending for the whole polling window. */
+export function isSyncStalled(status: string | undefined, elapsedMs: number): boolean {
+  return status === "pending" && elapsedMs >= SYNC_POLL_MAX_MS;
+}
+
+/** The delay before the next sync poll, or 0 to stop: only a pending sync inside the window is polled. */
+export function nextSyncPollInterval(status: string | undefined, elapsedMs: number): number {
+  if (status !== "pending" || isSyncStalled(status, elapsedMs)) return 0;
+  return SYNC_POLL_INTERVAL_MS;
+}
+
 async function request<T>(
   getToken: GetToken,
   path: string,
@@ -39,7 +120,7 @@ async function request<T>(
   init?: RequestInit,
 ): Promise<T> {
   if (!API_BASE_URL) {
-    throw new Error("NEXT_PUBLIC_API_BASE_URL is not configured.");
+    throw new Error(API_NOT_CONFIGURED_MESSAGE);
   }
 
   const token = await getToken();
@@ -47,14 +128,14 @@ async function request<T>(
     throw new ApiError(401, "No active session -- sign in again.");
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetchWithTimeout(`${API_BASE_URL}${path}`, {
     ...init,
     headers: {
       ...init?.headers,
       Authorization: `Bearer ${token}`,
       ...(init?.body ? { "Content-Type": "application/json" } : {}),
     },
-  });
+  }, init?.method && init.method !== "GET" ? WRITE_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
 
   if (!response.ok) {
     const body = await response.text();
@@ -581,7 +662,7 @@ export function getDecisionJournal(getToken: GetToken, propertyId: string): Prom
 // here; the caller is responsible for turning the Blob into a download.
 export async function getDecisionJournalReportPdf(getToken: GetToken, propertyId: string): Promise<Blob> {
   if (!API_BASE_URL) {
-    throw new Error("NEXT_PUBLIC_API_BASE_URL is not configured.");
+    throw new Error(API_NOT_CONFIGURED_MESSAGE);
   }
   const token = await getToken();
   if (!token) {
@@ -648,7 +729,7 @@ export function createMortgageRateAlert(
 // getDecisionJournalReportPdf above.
 export async function deleteAlert(getToken: GetToken, alertId: string): Promise<void> {
   if (!API_BASE_URL) {
-    throw new Error("NEXT_PUBLIC_API_BASE_URL is not configured.");
+    throw new Error(API_NOT_CONFIGURED_MESSAGE);
   }
   const token = await getToken();
   if (!token) {

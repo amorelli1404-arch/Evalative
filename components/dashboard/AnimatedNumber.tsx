@@ -10,15 +10,10 @@
  */
 
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { countAt } from "../../lib/motion";
+import { COUNT_UP_MS, countAt, prefersReducedMotion } from "../../lib/motion";
 
-const DURATION_MS = 800;
 // The count starts before first paint in the browser; the server just renders the final value.
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
-
-function prefersReducedMotion(): boolean {
-  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
 
 export function useCountUp(value: number): number {
   const [shown, setShown] = useState(value);
@@ -35,7 +30,7 @@ export function useCountUp(value: number): number {
     let startedAt: number | null = null;
     const tick = (now: number) => {
       if (startedAt === null) startedAt = now;
-      const next = countAt(from, value, (now - startedAt) / DURATION_MS);
+      const next = countAt(from, value, (now - startedAt) / COUNT_UP_MS);
       shownRef.current = next;
       setShown(next);
       if (next !== value) frame = window.requestAnimationFrame(tick);

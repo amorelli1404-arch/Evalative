@@ -252,6 +252,15 @@ export interface AssessmentFactor {
   measure: string;
 }
 
+export type AssessmentFindingKey = "value_gap" | "cash_flow" | "yield" | "debt_cover" | "reliability";
+
+/** One plain-language finding behind the rating. `text` is the exact string in `positives` or `risks`. */
+export interface AssessmentFinding {
+  key: AssessmentFindingKey;
+  direction: "for" | "against";
+  text: string;
+}
+
 export interface InvestmentAssessment {
   score: number;
   rating: AssessmentRating;
@@ -261,6 +270,8 @@ export interface InvestmentAssessment {
   factors: AssessmentFactor[];
   positives: string[];
   risks: string[];
+  /** The same findings as `positives` and `risks`, in the same order, with the subject each one is about. */
+  findings: AssessmentFinding[];
 }
 
 function scaled(value: number, floor: number, ceiling: number, maxPoints: number): number {
@@ -280,39 +291,40 @@ function formatPct(value: number): string {
   return `${Math.abs(value).toFixed(1)}%`;
 }
 
-function describeFindings(input: AssessmentInput, deltaPercent: number | null, reliability: AssessmentReliability) {
-  const positives: string[] = [];
-  const risks: string[] = [];
+function describeFindings(input: AssessmentInput, deltaPercent: number | null, reliability: AssessmentReliability): AssessmentFinding[] {
+  const findings: AssessmentFinding[] = [];
+  const positive = (key: AssessmentFindingKey, text: string) => findings.push({ key, direction: "for", text });
+  const risk = (key: AssessmentFindingKey, text: string) => findings.push({ key, direction: "against", text });
 
   if (deltaPercent !== null && deltaPercent >= NOTABLE_VALUE_GAP_PCT) {
-    positives.push(`Asking price is ${formatPct(deltaPercent)} below the estimated market value.`);
+    positive("value_gap", `Asking price is ${formatPct(deltaPercent)} below the estimated market value.`);
   } else if (deltaPercent !== null && deltaPercent <= -NOTABLE_VALUE_GAP_PCT) {
-    risks.push(`Asking price is ${formatPct(deltaPercent)} above the estimated market value.`);
+    risk("value_gap", `Asking price is ${formatPct(deltaPercent)} above the estimated market value.`);
   }
 
   if (input.monthlyCashFlow >= 0) {
-    positives.push("Rent covers the mortgage and running costs at these assumptions.");
+    positive("cash_flow", "Rent covers the mortgage and running costs at these assumptions.");
   } else {
-    risks.push("Rent does not cover the mortgage and running costs -- the property needs topping up every month.");
+    risk("cash_flow", "Rent does not cover the mortgage and running costs -- the property needs topping up every month.");
   }
 
   if (input.grossYieldPercent >= STRONG_GROSS_YIELD_PCT) {
-    positives.push(`Gross yield of ${input.grossYieldPercent.toFixed(1)}% is strong for a long-term rental.`);
+    positive("yield", `Gross yield of ${input.grossYieldPercent.toFixed(1)}% is strong for a long-term rental.`);
   } else if (input.grossYieldPercent < WEAK_GROSS_YIELD_PCT) {
-    risks.push(`Gross yield of ${input.grossYieldPercent.toFixed(1)}% leaves little room for vacancies or repairs.`);
+    risk("yield", `Gross yield of ${input.grossYieldPercent.toFixed(1)}% leaves little room for vacancies or repairs.`);
   }
 
   if (input.dscr !== null && input.dscr < LENDER_MIN_DSCR) {
-    risks.push(`Debt coverage of ${input.dscr.toFixed(2)}× is below the ${LENDER_MIN_DSCR.toFixed(2)}× lenders typically want.`);
+    risk("debt_cover", `Debt coverage of ${input.dscr.toFixed(2)}× is below the ${LENDER_MIN_DSCR.toFixed(2)}× lenders typically want.`);
   }
 
   if (reliability === "sample") {
-    risks.push("These figures use sample data -- connect the real property before relying on them.");
+    risk("reliability", "These figures use sample data -- connect the real property before relying on them.");
   } else if (reliability === "low") {
-    risks.push("Valuation confidence is limited, so the price comparison may move as more data arrives.");
+    risk("reliability", "Valuation confidence is limited, so the price comparison may move as more data arrives.");
   }
 
-  return { positives, risks };
+  return findings;
 }
 
 export function calculateInvestmentAssessment(input: AssessmentInput): InvestmentAssessment {
@@ -358,9 +370,122 @@ export function calculateInvestmentAssessment(input: AssessmentInput): Investmen
   const isCapped = uncappedRating === "buy" && reliability === "low";
   const rating: AssessmentRating = isCapped ? "hold" : uncappedRating;
 
-  const { positives, risks } = describeFindings(input, deltaPercent, reliability);
+  const findings = describeFindings(input, deltaPercent, reliability);
+  const positives = findings.filter((f) => f.direction === "for").map((f) => f.text);
+  const risks = findings.filter((f) => f.direction === "against").map((f) => f.text);
 
-  return { score, rating, isCapped, reliability, factors, positives, risks };
+  return { score, rating, isCapped, reliability, factors, positives, risks, findings };
 }
 
 export const ASSESSMENT_THRESHOLDS = { buy: BUY_THRESHOLD, hold: HOLD_THRESHOLD } as const;
+
+// ---------------------------------------------------------------------------
+// Reading the assessment: strongest reasons and main risks
+//
+// Selections over what calculateInvestmentAssessment already returned. No
+// figure is recomputed here; the full lists stay on the assessment itself.
+// ---------------------------------------------------------------------------
+
+export const STRONGEST_REASON_LIMIT = 3;
+export const MAIN_RISK_LIMIT = 3;
+
+const NEUTRAL_SHARE = 0.5;
+
+export interface AssessmentReason {
+  factorKey: AssessmentFactor["key"];
+  label: string;
+  /** "for" when the factor earned at least half its points, otherwise "against". */
+  direction: "for" | "against";
+  points: number;
+  maxPoints: number;
+  /** Points won or lost against a neutral half score. The ranking key. */
+  weight: number;
+  measure: string;
+  /** Ready-to-print line, e.g. "Cash-on-cash return -2.1% a year: 9 of 35 points". */
+  text: string;
+}
+
+/**
+ * Every scored factor as a reason, strongest first. Strength is how far the
+ * factor sits from a neutral half score, in points, so a heavily weighted
+ * factor that went badly outranks a lightly weighted one that went well.
+ * Factors excluded for lack of data are left out; ties keep factor order.
+ */
+export function rankAssessmentReasons(assessment: InvestmentAssessment): AssessmentReason[] {
+  const entries: { reason: AssessmentReason; order: number }[] = [];
+  assessment.factors.forEach((factor, order) => {
+    if (factor.points === null) return;
+    const neutral = factor.maxPoints * NEUTRAL_SHARE;
+    const reason: AssessmentReason = {
+      factorKey: factor.key,
+      label: factor.label,
+      direction: factor.points >= neutral ? "for" : "against",
+      points: factor.points,
+      maxPoints: factor.maxPoints,
+      weight: Math.abs(factor.points - neutral),
+      measure: factor.measure,
+      text: `${factor.label} ${factor.measure}: ${factor.points} of ${factor.maxPoints} points`,
+    };
+    entries.push({ reason, order });
+  });
+  return entries.sort((a, b) => b.reason.weight - a.reason.weight || a.order - b.order).map((entry) => entry.reason);
+}
+
+/** The strongest reasons behind the rating, at most `limit`. Fewer when factors had no data. */
+export function selectStrongestReasons(assessment: InvestmentAssessment, limit: number = STRONGEST_REASON_LIMIT): AssessmentReason[] {
+  return rankAssessmentReasons(assessment).slice(0, Math.max(0, Math.floor(limit)));
+}
+
+/**
+ * Order in which risks are shown when there is only room for a few. Doubt
+ * about the figures themselves comes first, because it qualifies every other
+ * finding; then money leaving each month, then lender cover, price and yield.
+ */
+const RISK_PRIORITY: AssessmentFindingKey[] = ["reliability", "cash_flow", "debt_cover", "value_gap", "yield"];
+
+/** The risks that matter most, at most `limit`. The full list stays on `assessment.risks`. */
+export function selectMainRisks(assessment: InvestmentAssessment, limit: number = MAIN_RISK_LIMIT): AssessmentFinding[] {
+  return assessment.findings
+    .filter((finding) => finding.direction === "against")
+    .map((finding, order) => ({ finding, order }))
+    .sort((a, b) => RISK_PRIORITY.indexOf(a.finding.key) - RISK_PRIORITY.indexOf(b.finding.key) || a.order - b.order)
+    .slice(0, Math.max(0, Math.floor(limit)))
+    .map((entry) => entry.finding);
+}
+
+// ---------------------------------------------------------------------------
+// Rounding estimates
+// ---------------------------------------------------------------------------
+
+/**
+ * How coarsely an estimated dollar figure is shown, by its size. An estimate
+ * built from a handful of comparables or an automated model is not accurate
+ * to the dollar, so it is shown to roughly three significant figures:
+ *   under $10,000        -> nearest $100
+ *   $10,000 to $999,999  -> nearest $1,000
+ *   $1,000,000 and over  -> nearest $5,000
+ * Figures the user typed in (asking price, rent) are never rounded this way.
+ */
+export const ESTIMATE_ROUNDING_STEPS: readonly { below: number; step: number }[] = [
+  { below: 10_000, step: 100 },
+  { below: 1_000_000, step: 1_000 },
+  { below: Number.POSITIVE_INFINITY, step: 5_000 },
+];
+
+export function estimateRoundingStep(value: number): number {
+  const size = Math.abs(value);
+  const band = ESTIMATE_ROUNDING_STEPS.find((entry) => size < entry.below);
+  return (band ?? ESTIMATE_ROUNDING_STEPS[ESTIMATE_ROUNDING_STEPS.length - 1]).step;
+}
+
+/**
+ * An estimate rounded for display by ESTIMATE_ROUNDING_STEPS. Works for
+ * negative amounts (a shortfall or a fall in value) by rounding the size and
+ * keeping the sign. Display only: calculations keep the unrounded figure.
+ */
+export function roundEstimate(value: number): number {
+  if (!Number.isFinite(value)) return value;
+  const step = estimateRoundingStep(value);
+  const rounded = Math.round(Math.abs(value) / step) * step;
+  return value < 0 && rounded !== 0 ? -rounded : rounded;
+}

@@ -1,5 +1,10 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, test } from "vitest";
-import { countAt, easeOutCubic } from "./motion";
+import { COLORS, MOTION, SHADOW, TINT, TYPE, alpha } from "../components/dashboard/theme";
+import {
+  COUNT_UP_MS, DRAW_MS, DURATION_MS, EASING, SETTLE_MS, countAt, easeOutCubic, prefersReducedMotion, scrollBehaviorFor, staggerDelayMs, transitionFor,
+} from "./motion";
 
 describe("easeOutCubic", () => {
   test("starts at 0, ends at 1 and is clamped outside that range", () => {
@@ -40,5 +45,148 @@ describe("countAt", () => {
   test("shows the target straight away when either end is not a number", () => {
     expect(countAt(Number.NaN, 500, 0.3)).toBe(500);
     expect(countAt(0, Number.POSITIVE_INFINITY, 0.3)).toBe(Number.POSITIVE_INFINITY);
+  });
+});
+
+const FEEDBACK_MIN_MS = 150;
+const FEEDBACK_MAX_MS = 250;
+
+describe("motion tokens", () => {
+  test("every interface-feedback duration sits inside the 150-250ms band", () => {
+    // Arrange
+    const durations = [DURATION_MS.fast, DURATION_MS.base, DURATION_MS.slow];
+
+    // Assert
+    durations.forEach((ms) => {
+      expect(ms).toBeGreaterThanOrEqual(FEEDBACK_MIN_MS);
+      expect(ms).toBeLessThanOrEqual(FEEDBACK_MAX_MS);
+    });
+    expect(DURATION_MS.fast).toBeLessThan(DURATION_MS.base);
+    expect(DURATION_MS.base).toBeLessThan(DURATION_MS.slow);
+  });
+
+  test("the theme exposes the same numbers", () => {
+    expect([MOTION.fastMs, MOTION.baseMs, MOTION.slowMs]).toEqual([DURATION_MS.fast, DURATION_MS.base, DURATION_MS.slow]);
+    expect([MOTION.countUpMs, MOTION.drawMs, MOTION.settleMs]).toEqual([COUNT_UP_MS, DRAW_MS, SETTLE_MS]);
+  });
+});
+
+describe("transitionFor", () => {
+  test("builds one clause per property at the chosen speed", () => {
+    expect(transitionFor(["opacity", "transform"], "fast")).toBe("opacity 150ms ease, transform 150ms ease");
+  });
+
+  test("defaults to the base speed and accepts another easing", () => {
+    expect(transitionFor(["color"])).toBe("color 200ms ease");
+    expect(transitionFor(["transform"], "slow", EASING.editorial)).toBe("transform 250ms cubic-bezier(0.16, 1, 0.3, 1)");
+  });
+
+  test("is empty for no properties", () => {
+    expect(transitionFor([])).toBe("");
+  });
+});
+
+describe("staggerDelayMs", () => {
+  test("grows by the step and stops at the cap", () => {
+    expect(staggerDelayMs(0, 60)).toBe(0);
+    expect(staggerDelayMs(2, 60)).toBe(120);
+    expect(staggerDelayMs(9, 60)).toBe(DURATION_MS.base);
+    expect(staggerDelayMs(9, 60, 300)).toBe(300);
+  });
+
+  test("never returns a negative or non-numeric delay", () => {
+    expect(staggerDelayMs(-3, 60)).toBe(0);
+    expect(staggerDelayMs(Number.NaN, 60)).toBe(0);
+    expect(staggerDelayMs(2, 60, -10)).toBe(0);
+  });
+});
+
+describe("scrollBehaviorFor / prefersReducedMotion", () => {
+  test("scripted scrolls jump for readers who asked for reduced motion", () => {
+    expect(scrollBehaviorFor(true)).toBe("auto");
+    expect(scrollBehaviorFor(false)).toBe("smooth");
+  });
+
+  test("reports no preference where there is no window", () => {
+    expect(prefersReducedMotion()).toBe(false);
+  });
+});
+
+describe("alpha", () => {
+  test("turns a palette hex into an rgba() at the given opacity", () => {
+    expect(alpha("#D9786C", 0.22)).toBe("rgba(217, 120, 108, 0.22)");
+    expect(alpha("#14161a", 0.85)).toBe("rgba(20, 22, 26, 0.85)");
+  });
+
+  test("clamps the opacity to 0..1", () => {
+    expect(alpha("#000000", 4)).toBe("rgba(0, 0, 0, 1)");
+    expect(alpha("#000000", -1)).toBe("rgba(0, 0, 0, 0)");
+  });
+
+  test("returns anything that is not a six-digit hex unchanged", () => {
+    expect(alpha("#fff", 0.5)).toBe("#fff");
+    expect(alpha("var(--ws-ink)", 0.5)).toBe("var(--ws-ink)");
+  });
+
+  test("the named tints and shadows are derived from palette colours", () => {
+    expect(TINT.goldBand).toBe(alpha(COLORS.gold, 0.16));
+    expect(TINT.canvasScrim).toBe("rgba(20, 22, 26, 0.85)");
+    expect(SHADOW.popover).toBe("0 8px 24px rgba(0, 0, 0, 0.35)");
+  });
+});
+
+describe("type scale", () => {
+  test("display roles step down in size from view title to sub-title", () => {
+    expect(TYPE.sectionTitle.fontSize).toBe("1.75rem");
+    expect(TYPE.subTitle.fontSize).toBe("1.5rem");
+    expect(TYPE.viewTitle.fontWeight).toBe(TYPE.subTitle.fontWeight);
+  });
+
+  test("figures are tabular", () => {
+    expect(TYPE.figure.fontVariantNumeric).toContain("tabular-nums");
+    expect(TYPE.stat.fontVariantNumeric).toContain("tabular-nums");
+  });
+});
+
+describe("app/globals.css mirrors the tokens", () => {
+  const css = readFileSync(resolve(process.cwd(), "app/globals.css"), "utf8");
+  const cssVariable = (name: string): string | null => {
+    const match = new RegExp(`--${name}:\\s*([^;]+);`).exec(css);
+    return match ? match[1].trim() : null;
+  };
+
+  test("workspace colour variables equal the theme palette", () => {
+    // Arrange
+    const pairs: Array<[string, string]> = [
+      ["ws-canvas", COLORS.canvas], ["ws-paper", COLORS.paper], ["ws-hover", COLORS.hover], ["ws-raised", COLORS.raised],
+      ["ws-line", COLORS.hairline], ["ws-line-strong", COLORS.lineStrong], ["ws-ink", COLORS.ink], ["ws-ink-muted", COLORS.inkMuted],
+      ["ws-ink-faint", COLORS.inkFaint], ["ws-gold", COLORS.gold], ["ws-ochre", COLORS.ochre],
+    ];
+
+    // Assert
+    pairs.forEach(([name, hex]) => expect(cssVariable(name)).toBe(hex));
+  });
+
+  test("duration variables equal the motion tokens", () => {
+    expect(cssVariable("ws-fast")).toBe(`${DURATION_MS.fast}ms`);
+    expect(cssVariable("ws-base")).toBe(`${DURATION_MS.base}ms`);
+    expect(cssVariable("ws-slow")).toBe(`${DURATION_MS.slow}ms`);
+    expect(cssVariable("ws-draw")).toBe(`${DRAW_MS}ms`);
+    expect(cssVariable("ws-settle")).toBe(`${SETTLE_MS}ms`);
+  });
+
+  test("sticky offsets read one header-height variable", () => {
+    expect(cssVariable("ws-header-h")).toBe("69px");
+    expect(css).toContain("top: calc(var(--ws-header-h) + 11px)");
+    expect(css).toContain("scroll-margin-top: calc(var(--ws-header-h) + 16px)");
+  });
+
+  test("no workspace rule hardcodes a duration outside the tokens", () => {
+    // Arrange: everything from the workspace block onwards, comments removed.
+    const workspace = css.slice(css.indexOf("Property workspace")).replace(/\/\*[\s\S]*?\*\//g, "");
+    const withoutTokens = workspace.replace(/--ws-[a-z-]+:\s*\d+ms;/g, "");
+
+    // Assert
+    expect(withoutTokens).not.toMatch(/\d+ms/);
   });
 });

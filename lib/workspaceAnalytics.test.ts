@@ -15,6 +15,11 @@ import {
   calculateCompImpliedRange,
   calculateInvestmentAssessment,
   calculateYieldMetrics,
+  estimateRoundingStep,
+  rankAssessmentReasons,
+  roundEstimate,
+  selectMainRisks,
+  selectStrongestReasons,
   type AssessmentInput,
 } from "./workspaceAnalytics";
 
@@ -205,5 +210,156 @@ describe("operating analysis", () => {
     expect(c.loanAmount).toBe(300000);
     expect(c.totalCapitalRequired).toBe(132000);
     expect(c.totalAcquisitionCost).toBe(432000);
+  });
+});
+
+const WEAK_INPUT: AssessmentInput = {
+  ...BASE_INPUT,
+  estimatedValue: 340000,
+  cashOnCashPercent: -5,
+  grossYieldPercent: 4,
+  monthlyCashFlow: -600,
+  dscr: 0.8,
+};
+
+describe("assessment findings", () => {
+  it("carries the same findings as the positives and risks lists, in the same order", () => {
+    const a = calculateInvestmentAssessment({ ...WEAK_INPUT, grossYieldPercent: 8 });
+
+    expect(a.findings.filter((f) => f.direction === "for").map((f) => f.text)).toEqual(a.positives);
+    expect(a.findings.filter((f) => f.direction === "against").map((f) => f.text)).toEqual(a.risks);
+    expect(a.findings.length).toBe(a.positives.length + a.risks.length);
+  });
+});
+
+describe("rankAssessmentReasons", () => {
+  it("orders factors by points won or lost against a neutral half score", () => {
+    // valuation: delta +15% -> 35 of 35 (17.5 from neutral); cash: 2% -> 17.5 of 35 (0); yield: 4% -> 4.3 of 30 (10.7)
+    const a = calculateInvestmentAssessment({ ...BASE_INPUT, estimatedValue: 460000, grossYieldPercent: 4 });
+
+    const reasons = rankAssessmentReasons(a);
+
+    expect(reasons.map((r) => r.factorKey)).toEqual(["valuation", "yield", "cash_flow"]);
+    expect(reasons[0].weight).toBeCloseTo(17.5, 6);
+    expect(reasons[1].weight).toBeCloseTo(10.7, 6);
+    expect(reasons[2].weight).toBe(0);
+  });
+
+  it("marks a factor on or above half its points as for, and below as against", () => {
+    const a = calculateInvestmentAssessment({ ...BASE_INPUT, estimatedValue: 460000, grossYieldPercent: 4 });
+
+    const by = Object.fromEntries(rankAssessmentReasons(a).map((r) => [r.factorKey, r.direction]));
+
+    expect(by).toEqual({ valuation: "for", cash_flow: "for", yield: "against" });
+  });
+
+  it("builds the text from the factor's own label, measure and points", () => {
+    const a = calculateInvestmentAssessment(BASE_INPUT);
+
+    const cash = rankAssessmentReasons(a).find((r) => r.factorKey === "cash_flow");
+
+    expect(cash?.text).toBe("Cash-on-cash return 2.0% a year: 17.5 of 35 points");
+  });
+
+  it("keeps factor order when two factors are equally strong", () => {
+    // all three exactly neutral
+    const reasons = rankAssessmentReasons(calculateInvestmentAssessment(BASE_INPUT));
+
+    expect(reasons.map((r) => r.factorKey)).toEqual(["valuation", "cash_flow", "yield"]);
+  });
+
+  it("leaves out a factor that had no data", () => {
+    const a = calculateInvestmentAssessment({ ...BASE_INPUT, estimatedValue: null, valuationConfidence: null });
+
+    expect(rankAssessmentReasons(a).map((r) => r.factorKey)).toEqual(["cash_flow", "yield"]);
+  });
+
+  it("does not change the assessment it reads", () => {
+    const a = calculateInvestmentAssessment(WEAK_INPUT);
+    const before = JSON.stringify(a);
+
+    rankAssessmentReasons(a);
+    selectMainRisks(a);
+
+    expect(JSON.stringify(a)).toBe(before);
+  });
+});
+
+describe("selectStrongestReasons", () => {
+  it("returns at most three reasons by default", () => {
+    const a = calculateInvestmentAssessment(WEAK_INPUT);
+
+    expect(selectStrongestReasons(a)).toEqual(rankAssessmentReasons(a).slice(0, 3));
+  });
+
+  it("returns fewer than three when a factor could not be scored", () => {
+    const a = calculateInvestmentAssessment({ ...BASE_INPUT, estimatedValue: null, valuationConfidence: null });
+
+    expect(selectStrongestReasons(a)).toHaveLength(2);
+  });
+
+  it("honours a smaller limit and treats a negative one as none", () => {
+    const a = calculateInvestmentAssessment(WEAK_INPUT);
+
+    expect(selectStrongestReasons(a, 1)).toEqual([rankAssessmentReasons(a)[0]]);
+    expect(selectStrongestReasons(a, -2)).toEqual([]);
+  });
+});
+
+describe("selectMainRisks", () => {
+  it("puts doubt about the data first, then cash flow, debt cover, price and yield", () => {
+    const a = calculateInvestmentAssessment({ ...WEAK_INPUT, isSampleData: true });
+
+    const all = selectMainRisks(a, 10);
+
+    expect(all.map((r) => r.key)).toEqual(["reliability", "cash_flow", "debt_cover", "value_gap", "yield"]);
+    expect(all.map((r) => r.text).sort()).toEqual([...a.risks].sort());
+  });
+
+  it("limits the list to three by default while the full list stays on the assessment", () => {
+    const a = calculateInvestmentAssessment({ ...WEAK_INPUT, isSampleData: true });
+
+    expect(selectMainRisks(a).map((r) => r.key)).toEqual(["reliability", "cash_flow", "debt_cover"]);
+    expect(a.risks).toHaveLength(5);
+  });
+
+  it("is empty when nothing counts against the property", () => {
+    const a = calculateInvestmentAssessment({ ...BASE_INPUT, estimatedValue: 460000, cashOnCashPercent: 9, grossYieldPercent: 9, monthlyCashFlow: 400 });
+
+    expect(selectMainRisks(a)).toEqual([]);
+  });
+});
+
+describe("roundEstimate", () => {
+  it("rounds a typical home value to the nearest $1,000", () => {
+    expect(roundEstimate(432215)).toBe(432000);
+    expect(roundEstimate(432500)).toBe(433000);
+  });
+
+  it("rounds small amounts to the nearest $100 and seven-figure ones to the nearest $5,000", () => {
+    expect(roundEstimate(2449)).toBe(2400);
+    expect(roundEstimate(1237400)).toBe(1235000);
+  });
+
+  it("changes step exactly at the documented boundaries", () => {
+    expect(estimateRoundingStep(9999)).toBe(100);
+    expect(estimateRoundingStep(10000)).toBe(1000);
+    expect(estimateRoundingStep(999999)).toBe(1000);
+    expect(estimateRoundingStep(1000000)).toBe(5000);
+  });
+
+  it("rounds the size of a negative amount and keeps its sign", () => {
+    expect(roundEstimate(-7215)).toBe(-7200);
+    expect(roundEstimate(-432215)).toBe(-432000);
+  });
+
+  it("returns a plain zero, never minus zero, for amounts that round away", () => {
+    expect(Object.is(roundEstimate(-40), 0)).toBe(true);
+    expect(roundEstimate(0)).toBe(0);
+  });
+
+  it("passes through a value that is not a finite number", () => {
+    expect(roundEstimate(Number.NaN)).toBeNaN();
+    expect(roundEstimate(Number.POSITIVE_INFINITY)).toBe(Number.POSITIVE_INFINITY);
   });
 });

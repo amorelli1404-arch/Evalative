@@ -9,8 +9,14 @@
  * spaced small caps.
  */
 
-import type { ReactNode } from "react";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { useEffect, useState, type ChangeEvent, type CSSProperties, type ReactNode } from "react";
+import { formatNumberDraft, parseNumberDraft, settleNumberDraft, syncNumberDraft } from "../../lib/numberDraft";
+import { DataTag, type DataTagKind } from "./states";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
+
+// Provenance marks live in states.tsx; re-exported so sections import one module.
+export { DATA_TAG_COLOR, DEMO_NOTICE_TEXT, DataTag, DemoNotice, SourceLine, StatusDot, type DataTagKind, type SourceLineProps } from "./states";
+export { formatChartValue, formatPercent, formatSignedPercent, type ChartValueFormat } from "../../lib/chartScale";
 
 export function formatCurrency(value: number): string {
   return value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
@@ -39,8 +45,8 @@ export function SectionTitle({ children, className = "mb-4" }: { children: React
 export function Eyebrow({ children, className = "mb-2" }: { children: ReactNode; className?: string }) {
   return (
     <span
-      className={`block text-[10.5px] uppercase ${className}`}
-      style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.14em", fontWeight: 500 }}
+      className={`block ${className}`}
+      style={{ ...TYPE.eyebrow, color: COLORS.inkMuted }}
     >
       {children}
     </span>
@@ -77,21 +83,66 @@ export const INPUT_STYLE = {
   color: COLORS.ink,
 } as const;
 
+interface NumberDraftOptions {
+  value: number;
+  min: number;
+  max?: number;
+  /** Committed when the field is cleared, for optional fields. Without it, clearing keeps the last good value. */
+  emptyValue?: number;
+  onChange: (v: number) => void;
+}
+
+/**
+ * The text-while-typing behind a number input (rules in lib/numberDraft.ts).
+ * Spread the result onto an <input type="number">: the field can be cleared
+ * and retyped, the model only receives real numbers inside the limits, and
+ * leaving the field settles it on a valid value.
+ */
+export function useNumberDraft({ value, min, max, emptyValue, onChange }: NumberDraftOptions): {
+  value: string;
+  onChange: (event: ChangeEvent<HTMLInputElement>) => void;
+  onBlur: () => void;
+} {
+  const [draft, setDraft] = useState(() => formatNumberDraft(value));
+
+  // An outside change (slider, reset, loaded scenario) replaces the draft; the text being typed is kept.
+  useEffect(() => {
+    setDraft((current) => syncNumberDraft(current, value));
+  }, [value]);
+
+  return {
+    value: draft,
+    onChange: (event) => {
+      const text = event.target.value;
+      setDraft(text);
+      const isCleared = text.trim() === "" && emptyValue !== undefined;
+      const parsed = isCleared ? emptyValue : parseNumberDraft(text, { min, max });
+      if (parsed !== null && parsed !== value) onChange(parsed);
+    },
+    onBlur: () => {
+      const settled = settleNumberDraft(draft, { min, max }, value);
+      setDraft(formatNumberDraft(settled));
+      if (settled !== value) onChange(settled);
+    },
+  };
+}
+
 export function NumberField({
-  label, value, step, min, onChange,
-}: { label: string; value: number; step: number; min: number; onChange: (v: number) => void }) {
+  label, value, step, min, max, emptyValue, onChange,
+}: { label: string; value: number; step: number; min: number; max?: number; emptyValue?: number; onChange: (v: number) => void }) {
+  const draft = useNumberDraft({ value, min, max, emptyValue, onChange });
   return (
     <label className="block">
-      <span className="text-[10.5px] uppercase block mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.1em" }}>
+      <span className="block mb-1.5" style={{ ...TYPE.fieldLabel, fontWeight: 400, color: COLORS.inkMuted }}>
         {label}
       </span>
       <input
         type="number"
         step={step}
         min={min}
-        value={value}
-        onChange={(e) => onChange(Math.max(min, parseFloat(e.target.value) || 0))}
-        className="ws-input w-full px-2.5 py-2 text-sm border"
+        max={max}
+        {...draft}
+        className="ws-input w-full px-2.5 py-2 text-sm border tabular-nums"
         style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.mono }}
       />
     </label>
@@ -105,7 +156,7 @@ export function RangeField({
     <div className="mb-5">
       <div className="flex justify-between items-baseline mb-2">
         <Eyebrow className="">{label}</Eyebrow>
-        <span className="text-sm" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{display}</span>
+        <span className="text-sm tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{display}</span>
       </div>
       <input
         type="range" min={min} max={max} step={step} value={value}
@@ -131,16 +182,19 @@ export function StatRow({
       style={{ fontFamily: FONT_FAMILY.body, color: strong ? COLORS.ink : COLORS.inkMuted, fontWeight: strong ? 600 : 400, borderBottom: `1px solid ${COLORS.hairline}` }}
     >
       <span>{label}</span>
-      <span style={{ fontFamily: FONT_FAMILY.mono, color, fontWeight: 400 }}>{value}</span>
+      <span className="tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color, fontWeight: 400 }}>{value}</span>
     </div>
   );
 }
 
 export function Meter({ percent, thin = false, color = COLORS.gold }: { percent: number; thin?: boolean; color?: string }) {
   const height = thin ? 3 : 5;
+  const share = Number.isFinite(percent) ? Math.min(100, Math.max(0, percent)) / 100 : 0;
+  // Scaled rather than resized (see .ws-grow-x), so a changing figure never triggers layout.
+  const fill = { height, backgroundColor: color, "--ws-p": share } as CSSProperties;
   return (
-    <div className="w-full" style={{ height, backgroundColor: COLORS.hairline }}>
-      <div className="ws-grow" style={{ height, width: `${Math.min(100, Math.max(0, percent))}%`, backgroundColor: color }} />
+    <div className="w-full overflow-hidden" style={{ height, backgroundColor: COLORS.hairline }}>
+      <div className="ws-grow-x" style={fill} />
     </div>
   );
 }
@@ -162,11 +216,18 @@ export function Panel({
   );
 }
 
-/** A large editorial figure. */
+const FIGURE_SIZE = {
+  sm: TYPE.stat.fontSize,
+  md: "1.6rem",
+  lg: "clamp(2rem, 1.6rem + 1.6vw, 2.9rem)",
+  xl: "clamp(2.6rem, 2rem + 2.6vw, 4.25rem)",
+} as const;
+
+/** A large editorial figure. `sm` is the stat size for grids of figures. */
 export function Figure({
   children, size = "lg", color = COLORS.ink,
-}: { children: ReactNode; size?: "md" | "lg" | "xl"; color?: string }) {
-  const fontSize = size === "xl" ? "clamp(2.6rem, 2rem + 2.6vw, 4.25rem)" : size === "lg" ? "clamp(2rem, 1.6rem + 1.6vw, 2.9rem)" : "1.6rem";
+}: { children: ReactNode; size?: "sm" | "md" | "lg" | "xl"; color?: string }) {
+  const fontSize = FIGURE_SIZE[size];
   return (
     <span
       className="block tabular-nums"
@@ -216,17 +277,180 @@ export function TextAction({
 }
 
 export function PrimaryButton({
-  children, onClick, disabled = false, type = "button",
-}: { children: ReactNode; onClick?: () => void; disabled?: boolean; type?: "button" | "submit" }) {
+  children, onClick, disabled = false, type = "button", size = "md",
+}: { children: ReactNode; onClick?: () => void; disabled?: boolean; type?: "button" | "submit"; size?: "sm" | "md" }) {
   return (
     <button
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className="ws-primary px-5 py-2.5 text-sm font-medium disabled:opacity-50"
+      className={`ws-primary font-medium disabled:opacity-50 ${size === "sm" ? "px-3.5 py-2 text-xs" : "px-5 py-2.5 text-sm"}`}
       style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}
     >
       {children}
     </button>
+  );
+}
+
+interface SectionHeaderProps {
+  title: ReactNode;
+  /** Spaced small caps above the title. */
+  eyebrow?: ReactNode;
+  /** One or two plain sentences under the title. */
+  description?: ReactNode;
+  /** "view" for the title of a whole view, "section" inside one, "sub" for a part of a section. */
+  level?: "view" | "section" | "sub";
+  /** What kind of figures the section shows, tagged beside the eyebrow. */
+  tag?: DataTagKind;
+  /** A control aligned to the right of the title, e.g. a TextAction. */
+  action?: ReactNode;
+  id?: string;
+  className?: string;
+}
+
+/** The one heading block for views and sections, so titles share a scale and rhythm. */
+export function SectionHeader({ title, eyebrow, description, level = "section", tag, action, id, className = "mb-6" }: SectionHeaderProps) {
+  const Heading = level === "sub" ? "h3" : "h2";
+  const type = level === "view" ? TYPE.viewTitle : level === "section" ? TYPE.sectionTitle : TYPE.subTitle;
+  return (
+    <header className={className}>
+      {(eyebrow || tag) && (
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
+          {eyebrow && <Eyebrow className="">{eyebrow}</Eyebrow>}
+          {tag && <DataTag kind={tag} />}
+        </div>
+      )}
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
+        <Heading id={id} style={{ ...type, color: COLORS.ink }}>{title}</Heading>
+        {action}
+      </div>
+      {description && (
+        <p className="mt-3 max-w-2xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{description}</p>
+      )}
+    </header>
+  );
+}
+
+/* ---------------------------------------------------------------------
+ * Tables: hairline rules, no box, figures right-aligned in tabular mono.
+ * DataTable covers the common case; Th / Td / TableScroll are the same
+ * pieces for tables with markup of their own.
+ * ------------------------------------------------------------------ */
+
+const CELL_ALIGN = { left: "text-left", right: "text-right" } as const;
+
+/** Wraps a table so it scrolls sideways inside a labelled, keyboard-reachable region. */
+export function TableScroll({ label, children, className = "" }: { label: string; children: ReactNode; className?: string }) {
+  return (
+    <div className={`ws-table-scroll ${className}`} role="region" aria-label={label} tabIndex={0} style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+      {children}
+    </div>
+  );
+}
+
+interface CellProps {
+  children?: ReactNode;
+  /** Right-aligned; body cells also switch to tabular mono figures. */
+  isNumeric?: boolean;
+  minWidth?: number;
+  className?: string;
+}
+
+export function Th({ children, isNumeric = false, minWidth, className = "" }: CellProps) {
+  return (
+    <th scope="col" className={`py-2.5 pr-4 last:pr-0 ${CELL_ALIGN[isNumeric ? "right" : "left"]} ${className}`} style={{ ...TYPE.fieldLabel, color: COLORS.inkMuted, minWidth }}>
+      {children}
+    </th>
+  );
+}
+
+export function Td({
+  children, isNumeric = false, minWidth, className = "", color, label, isRowHeader = false,
+}: CellProps & { color?: string; /** Column name, shown beside the value when rows stack. */ label?: string; isRowHeader?: boolean }) {
+  const Cell = isRowHeader ? "th" : "td";
+  const figure: CSSProperties = isNumeric ? TYPE.figure : {};
+  return (
+    <Cell
+      scope={isRowHeader ? "row" : undefined}
+      data-label={label}
+      className={`py-3 pr-4 last:pr-0 font-normal ${CELL_ALIGN[isNumeric ? "right" : "left"]} ${isNumeric ? "whitespace-nowrap" : ""} ${className}`}
+      style={{ ...figure, color: color ?? (isNumeric && !isRowHeader ? COLORS.inkMuted : COLORS.ink), minWidth }}
+    >
+      {children}
+    </Cell>
+  );
+}
+
+export interface DataTableColumn<Row> {
+  key: string;
+  /** Plain column name: the header, and the label beside each value when rows stack. */
+  label: string;
+  /** Header content when it needs more than the plain label. */
+  header?: ReactNode;
+  isNumeric?: boolean;
+  /** The cell that names the row (usually the first); rendered as a row header. */
+  isRowHeader?: boolean;
+  minWidth?: number;
+  /** Text colour for the column's cells; defaults to ink for names and muted ink for figures. */
+  color?: string;
+  cell: (row: Row, index: number) => ReactNode;
+}
+
+interface DataTableProps<Row> {
+  /** Names the table for screen readers and labels its scroll region. */
+  caption: string;
+  columns: DataTableColumn<Row>[];
+  rows: Row[];
+  rowKey: (row: Row, index: number) => string;
+  /** Below 640px: keep the columns and scroll sideways, or stack each row as label / value pairs. */
+  mobile?: "scroll" | "stack";
+  /** Width the table keeps before it scrolls, so columns are never crushed. */
+  minWidth?: number;
+  /** Rows to pick out, e.g. the reader's own plan. */
+  isRowEmphasised?: (row: Row, index: number) => boolean;
+}
+
+const DEFAULT_TABLE_MIN_WIDTH_PX = 640;
+/** Narrower tables fit a phone without scrolling, so they carry no hint. */
+const MIN_COLUMNS_FOR_SCROLL_HINT = 4;
+
+export function DataTable<Row>({ caption, columns, rows, rowKey, mobile = "scroll", minWidth = DEFAULT_TABLE_MIN_WIDTH_PX, isRowEmphasised }: DataTableProps<Row>) {
+  const isStacked = mobile === "stack";
+  const table = (
+    <table className={`ws-table text-sm ${isStacked ? "ws-table--stack" : ""}`} style={{ fontFamily: FONT_FAMILY.body, minWidth: isStacked ? undefined : minWidth }}>
+      <caption className="sr-only">{caption}</caption>
+      <thead>
+        <tr>
+          {columns.map((column) => (
+            <Th key={column.key} isNumeric={column.isNumeric} minWidth={column.minWidth}>{column.header ?? column.label}</Th>
+          ))}
+        </tr>
+      </thead>
+      <tbody>
+        {rows.map((row, index) => {
+          const isEmphasised = isRowEmphasised ? isRowEmphasised(row, index) : false;
+          return (
+            <tr key={rowKey(row, index)} className="ws-row" style={{ borderTop: `1px solid ${COLORS.hairline}`, backgroundColor: isEmphasised ? COLORS.goldSoft : undefined }}>
+              {columns.map((column) => (
+                <Td key={column.key} label={column.label} isNumeric={column.isNumeric} isRowHeader={column.isRowHeader} minWidth={column.minWidth} color={column.color}>
+                  {column.cell(row, index)}
+                </Td>
+              ))}
+            </tr>
+          );
+        })}
+      </tbody>
+    </table>
+  );
+  if (isStacked) return <div style={{ borderTop: `1px solid ${COLORS.hairline}` }}>{table}</div>;
+  return (
+    <div>
+      {columns.length >= MIN_COLUMNS_FOR_SCROLL_HINT && (
+        <p className="ws-table-hint no-print mb-2" style={{ ...TYPE.caption, color: COLORS.inkFaint }}>
+          Scroll sideways for all {columns.length} columns
+        </p>
+      )}
+      <TableScroll label={caption}>{table}</TableScroll>
+    </div>
   );
 }

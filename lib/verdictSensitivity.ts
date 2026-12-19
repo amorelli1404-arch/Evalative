@@ -9,7 +9,9 @@
  * assessment returns a different rating.
  */
 
+import type { TabKey } from "../components/dashboard/PremiumDashboard";
 import {
+  DEFAULT_ASSUMPTIONS,
   calculateInvestmentScenario,
   toFinancingInputs,
   toInvestmentScenarioInputs,
@@ -163,4 +165,358 @@ export function findVerdictChanges(assumptions: PropertyAssumptions, basis: Valu
     }
   }
   return changes;
+}
+
+// ---------------------------------------------------------------------------
+// What the verdict rests on
+// ---------------------------------------------------------------------------
+
+/**
+ * The assumptions that can move the rating. The assessment reads only the
+ * price-vs-value gap, monthly cash flow, cash-on-cash return, gross yield and
+ * debt cover, so the holding period, appreciation, selling costs and living
+ * area are not here: they change the exit figures, not the verdict. Guarded
+ * by a test that moves every other assumption and expects the same score.
+ */
+export const VERDICT_ASSUMPTION_KEYS = [
+  "homeValue",
+  "monthlyRent",
+  "interestRatePercent",
+  "loanTermYears",
+  "downPaymentPercent",
+  "vacancyPercent",
+  "managementPercent",
+  "annualPropertyTaxPercent",
+  "annualInsurance",
+  "annualMaintenancePercent",
+  "annualHoa",
+  "closingCostPercent",
+  "renovationBudget",
+] as const;
+
+export type VerdictAssumptionKey = (typeof VERDICT_ASSUMPTION_KEYS)[number];
+export type AssumptionUnit = "currency" | "currency_per_month" | "currency_per_year" | "percent" | "years";
+/** "live" = still the figure seeded from the connected property's data; "default" = the untouched starting value. */
+export type AssumptionOrigin = "live" | "default" | "entered";
+
+const ASSUMPTION_UNITS: Record<VerdictAssumptionKey, AssumptionUnit> = {
+  homeValue: "currency",
+  monthlyRent: "currency_per_month",
+  interestRatePercent: "percent",
+  loanTermYears: "years",
+  downPaymentPercent: "percent",
+  vacancyPercent: "percent",
+  managementPercent: "percent",
+  annualPropertyTaxPercent: "percent",
+  annualInsurance: "currency_per_year",
+  annualMaintenancePercent: "percent",
+  annualHoa: "currency_per_year",
+  closingCostPercent: "percent",
+  renovationBudget: "currency",
+};
+
+export interface VerdictAssumption {
+  key: VerdictAssumptionKey;
+  value: number;
+  unit: AssumptionUnit;
+  origin: AssumptionOrigin;
+}
+
+/** Figures the connected property supplied, when it did. Null or omitted = nothing live for that input. */
+export interface LiveAssumptionSeeds {
+  homeValue?: number | null;
+  interestRatePercent?: number | null;
+}
+
+/**
+ * The inputs behind the verdict, in a fixed order, each marked as live data,
+ * an untouched default or the user's own figure. Labels belong to the UI
+ * (ASSUMPTION_FIELDS); this only says which inputs and where they came from.
+ */
+export function listVerdictAssumptions(assumptions: PropertyAssumptions, liveSeeds: LiveAssumptionSeeds = {}): VerdictAssumption[] {
+  const seeds: Partial<Record<VerdictAssumptionKey, number | null | undefined>> = liveSeeds;
+  return VERDICT_ASSUMPTION_KEYS.map((key) => {
+    const value = assumptions[key];
+    const seed = seeds[key];
+    const origin: AssumptionOrigin =
+      seed !== null && seed !== undefined && seed === value ? "live" : value === DEFAULT_ASSUMPTIONS[key] ? "default" : "entered";
+    return { key, value, unit: ASSUMPTION_UNITS[key], origin };
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Missing information
+//
+// Statements about what is absent or unverified in the evidence and the
+// assumptions. Every item is derived from a fact already in state; none
+// carries a figure of its own.
+// ---------------------------------------------------------------------------
+
+export const MIN_COMPARABLES_FOR_ESTIMATE = 3;
+
+/** The part of the valuation evidence these checks read. useValuationEvidence's result satisfies it. */
+export interface EvidenceCompleteness {
+  status: "sample" | "syncing" | "failed" | "synced";
+  askingPrice: number;
+  estimatedValue: number | null;
+  confidence: number | null;
+  rangeLow: number | null;
+  rangeHigh: number | null;
+  usingRealAvm: boolean;
+  compRange: { count: number } | null;
+}
+
+export type MissingInformationKey =
+  | "no_property"
+  | "sync_pending"
+  | "sync_failed"
+  | "no_estimate"
+  | "no_avm"
+  | "no_avm_range"
+  | "no_avm_confidence"
+  | "few_comparables"
+  | "asking_price_not_entered"
+  | "no_rent"
+  | "rent_unverified"
+  | "no_vacancy_allowance"
+  | "no_management_cost"
+  | "no_closing_costs"
+  | "no_insurance_cost"
+  | "no_property_tax";
+
+export interface MissingInformationItem {
+  key: MissingInformationKey;
+  label: string;
+  whyItMatters: string;
+  /** The section where it can be supplied or checked. */
+  tab: TabKey;
+}
+
+export interface MissingInformationInput {
+  evidence: EvidenceCompleteness;
+  assumptions: PropertyAssumptions;
+  /** True only when a rent estimate for this address exists to check the entered rent against. Defaults to false. */
+  hasRentEstimate?: boolean;
+}
+
+const item = (key: MissingInformationKey, tab: TabKey, label: string, whyItMatters: string): MissingInformationItem => ({
+  key,
+  label,
+  whyItMatters,
+  tab,
+});
+
+function missingPropertyData(evidence: EvidenceCompleteness): MissingInformationItem[] {
+  if (evidence.status === "sample") {
+    return [item("no_property", "overview", "No property connected", "Every figure here describes a sample home, not the one you are considering.")];
+  }
+  if (evidence.status === "syncing") {
+    return [item("sync_pending", "overview", "Property data is still loading", "The valuation and comparables for this address have not arrived yet.")];
+  }
+  if (evidence.status === "failed") {
+    return [item("sync_failed", "overview", "Property data could not be loaded", "The valuation and comparables for this address are missing until the sync succeeds.")];
+  }
+  return [];
+}
+
+function missingValuationEvidence(evidence: EvidenceCompleteness): MissingInformationItem[] {
+  const items: MissingInformationItem[] = [];
+  const includedComps = evidence.compRange?.count ?? 0;
+
+  if (evidence.estimatedValue === null) {
+    items.push(item("no_estimate", "cma", "No value estimate", "Without one the price cannot be judged, and that part of the score is left out."));
+  } else if (evidence.status === "synced" && !evidence.usingRealAvm) {
+    items.push(item("no_avm", "valuation", "No automated valuation for this address", "The estimate rests on the comparables alone."));
+  }
+  if (evidence.usingRealAvm && (evidence.rangeLow === null || evidence.rangeHigh === null)) {
+    items.push(item("no_avm_range", "valuation", "Valuation range not returned", "There is a single figure with no low and high to show how far it could be off."));
+  }
+  if (evidence.usingRealAvm && evidence.confidence === null) {
+    items.push(item("no_avm_confidence", "valuation", "Valuation confidence not returned", "The estimate is treated as low-reliability, which caps the rating at Hold."));
+  }
+  if (includedComps < MIN_COMPARABLES_FOR_ESTIMATE) {
+    items.push(
+      item(
+        "few_comparables",
+        "cma",
+        `Fewer than ${MIN_COMPARABLES_FOR_ESTIMATE} comparables included`,
+        "A range drawn from so few homes can move a long way when one more is added.",
+      ),
+    );
+  }
+  if (evidence.usingRealAvm && evidence.askingPrice === evidence.estimatedValue) {
+    items.push(
+      item("asking_price_not_entered", "financial", "Asking price not entered", "The price is still the automated valuation, so price and value agree by construction."),
+    );
+  }
+  return items;
+}
+
+const UNSET_COST_CHECKS: { assumption: VerdictAssumptionKey; key: MissingInformationKey; label: string; whyItMatters: string }[] = [
+  { assumption: "vacancyPercent", key: "no_vacancy_allowance", label: "No vacancy allowance", whyItMatters: "Cash flow assumes the home is let every month of the year." },
+  { assumption: "managementPercent", key: "no_management_cost", label: "No management cost", whyItMatters: "Right if you will manage it yourself; otherwise cash flow is overstated." },
+  { assumption: "closingCostPercent", key: "no_closing_costs", label: "No closing costs", whyItMatters: "Cash needed on day one, and the return on it, leave out purchase fees and taxes." },
+  { assumption: "annualInsurance", key: "no_insurance_cost", label: "No insurance cost", whyItMatters: "Running costs leave out the insurance premium." },
+  { assumption: "annualPropertyTaxPercent", key: "no_property_tax", label: "No property tax", whyItMatters: "Running costs leave out property tax." },
+];
+
+function missingAssumptions(assumptions: PropertyAssumptions, hasRentEstimate: boolean): MissingInformationItem[] {
+  const items: MissingInformationItem[] = [];
+  if (assumptions.monthlyRent <= 0) {
+    items.push(item("no_rent", "rental", "No rent entered", "Yield and cash flow cannot be judged without it."));
+  } else if (!hasRentEstimate) {
+    items.push(item("rent_unverified", "rental", "Rent is your own figure", "It has not been checked against a rent estimate for this address."));
+  }
+  for (const check of UNSET_COST_CHECKS) {
+    if (assumptions[check.assumption] <= 0) items.push(item(check.key, "financial", check.label, check.whyItMatters));
+  }
+  return items;
+}
+
+/** What is absent or unverified, most fundamental first: the property itself, then the valuation, then the inputs. */
+export function listMissingInformation(input: MissingInformationInput): MissingInformationItem[] {
+  return [
+    ...missingPropertyData(input.evidence),
+    ...missingValuationEvidence(input.evidence),
+    ...missingAssumptions(input.assumptions, input.hasRentEstimate ?? false),
+  ];
+}
+
+// ---------------------------------------------------------------------------
+// Suggested next action
+// ---------------------------------------------------------------------------
+
+export type NextActionKind =
+  | "connect_property"
+  | "wait_for_sync"
+  | "retry_sync"
+  | "check_valuation"
+  | "negotiate_price"
+  | "verify_rent"
+  | "review_financing"
+  | "stress_test"
+  | "fill_gap"
+  | "review_assumptions";
+
+export interface NextAction {
+  kind: NextActionKind;
+  /** Ready-to-print sentence. Any figure in it comes from `change`. */
+  text: string;
+  /** The section to open. Always an existing TabKey. */
+  tab: TabKey;
+  /** The sensitivity result the suggestion is built on, when there is one. */
+  change: VerdictChange | null;
+}
+
+export interface NextActionInput {
+  assessment: InvestmentAssessment;
+  changes: VerdictChange[];
+  missing: MissingInformationItem[];
+  status: EvidenceCompleteness["status"];
+}
+
+const RATING_LABEL: Record<AssessmentRating, string> = { buy: "Buy", hold: "Hold", avoid: "Avoid" };
+
+// Same output as formatCurrency in components/dashboard/ui.tsx, which a lib module cannot import.
+const dollars = (value: number): string => value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+
+const STATUS_ACTIONS: Partial<Record<EvidenceCompleteness["status"], NextAction>> = {
+  sample: {
+    kind: "connect_property",
+    text: "Connect the real address. This verdict describes a sample home.",
+    tab: "overview",
+    change: null,
+  },
+  syncing: {
+    kind: "wait_for_sync",
+    text: "Wait for the property data to finish loading before relying on this verdict.",
+    tab: "overview",
+    change: null,
+  },
+  failed: {
+    kind: "retry_sync",
+    text: "Reconnect the property. Its valuation and comparables could not be loaded.",
+    tab: "overview",
+    change: null,
+  },
+};
+
+function improvingActions(changes: VerdictChange[]): NextAction | null {
+  const improving = (lever: VerdictLever) => changes.find((c) => c.lever === lever && c.direction === "improves") ?? null;
+  const price = improving("price");
+  if (price) {
+    const gap = price.currentValue - price.thresholdValue;
+    return {
+      kind: "negotiate_price",
+      text: `Negotiate the price. It reads as ${RATING_LABEL[price.resultingRating]} at ${dollars(price.thresholdValue)} or less, ${dollars(gap)} below your price.`,
+      tab: "financial",
+      change: price,
+    };
+  }
+  const rent = improving("rent");
+  if (rent) {
+    return {
+      kind: "verify_rent",
+      text: `Check whether ${dollars(rent.thresholdValue)} a month is achievable. At that rent it reads as ${RATING_LABEL[rent.resultingRating]}.`,
+      tab: "rental",
+      change: rent,
+    };
+  }
+  const rate = improving("rate");
+  if (rate) {
+    return {
+      kind: "review_financing",
+      text: `Compare mortgage offers. At ${rate.thresholdValue}% or lower it reads as ${RATING_LABEL[rate.resultingRating]}.`,
+      tab: "financial",
+      change: rate,
+    };
+  }
+  return null;
+}
+
+function nearestWeakening(changes: VerdictChange[]): VerdictChange | null {
+  const relativeMove = (c: VerdictChange) => (c.currentValue === 0 ? Number.POSITIVE_INFINITY : Math.abs(c.thresholdValue - c.currentValue) / Math.abs(c.currentValue));
+  return changes
+    .filter((c) => c.direction === "weakens")
+    .reduce<VerdictChange | null>((nearest, c) => (nearest === null || relativeMove(c) < relativeMove(nearest) ? c : nearest), null);
+}
+
+/**
+ * One next step, chosen from the verdict and what would change it. Priority:
+ * get real data; then firm up a valuation too thin to support a Buy; then,
+ * for Hold or Avoid, the nearest change that lifts the rating (price first,
+ * being the lever a buyer controls); for Buy, test how far it holds; then
+ * the first gap in the information; otherwise review the assumptions.
+ */
+export function suggestNextAction(input: NextActionInput): NextAction {
+  const statusAction = STATUS_ACTIONS[input.status];
+  if (statusAction) return statusAction;
+
+  const { assessment, changes, missing } = input;
+  if (assessment.isCapped || assessment.reliability === "low") {
+    const reason = assessment.isCapped
+      ? "The valuation evidence is too thin to support a Buy."
+      : "The price comparison behind this verdict rests on limited valuation evidence.";
+    return { kind: "check_valuation", text: `Check the comparables. ${reason}`, tab: "valuation", change: null };
+  }
+  if (assessment.rating !== "buy") {
+    const improving = improvingActions(changes);
+    if (improving) return improving;
+  } else {
+    return {
+      kind: "stress_test",
+      text: "Stress-test it. See how the return holds up if rent, costs or growth turn out worse.",
+      tab: "simulator",
+      change: nearestWeakening(changes),
+    };
+  }
+  if (missing.length > 0) {
+    return { kind: "fill_gap", text: `Fill the gap: ${missing[0].label.toLowerCase()}. ${missing[0].whyItMatters}`, tab: missing[0].tab, change: null };
+  }
+  return {
+    kind: "review_assumptions",
+    text: "Review the assumptions. No price, rent or rate within reach changes this verdict.",
+    tab: "financial",
+    change: null,
+  };
 }

@@ -175,12 +175,60 @@ a:focus-visible {
  *
  * Graphite surfaces from components/dashboard/theme.ts. Motion is limited
  * to opacity/transform; the reduced-motion block above already neutralises
- * every transition here.
+ * every transition and animation here (it matches every element), and the
+ * workspace repeats that for its own classes at the end of this block.
+ *
+ * Tokens. The colours mirror COLORS in components/dashboard/theme.ts and
+ * the durations mirror DURATION_MS in lib/motion.ts -- lib/motion.test.ts
+ * fails if either drifts. They sit on :root so the workspace's fixed and
+ * out-of-shell pieces (skip link, plan gate) can read them too.
  * --------------------------------------------------------------------- */
+:root {
+  --ws-canvas: #14161A;
+  --ws-paper: #1A1D21;
+  --ws-hover: #1F2328;
+  --ws-raised: #22262B;
+  --ws-line: #2C3137;
+  --ws-line-strong: #3D434A;
+  --ws-ink: #EDE8DF;
+  --ws-ink-muted: #A6A096;
+  --ws-ink-faint: #928E86;
+  --ws-gold: #B9BC7A;
+  --ws-ochre: #D9A35A;
+
+  /* Interface feedback: 150-250ms. */
+  --ws-fast: 150ms;
+  --ws-base: 200ms;
+  --ws-slow: 250ms;
+  --ws-ease: var(--ease-editorial);
+  /* One-shot data animations, allowed to run longer than feedback. */
+  --ws-draw: 600ms;
+  --ws-settle: 800ms;
+  /* Ambient loading breath: slow on purpose, and it is not feedback. */
+  --ws-breath: 1600ms;
+
+  /* Height of the sticky site header above the workspace. Everything that
+     must clear it (sticky sidebar, anchor targets, skip link) reads this
+     one value; the header may overwrite it with its measured height. */
+  --ws-header-h: 69px;
+}
+
 .ws-root {
   color-scheme: dark;
-  background-color: #14161A;
-  color: #EDE8DF;
+  background-color: var(--ws-canvas);
+  color: var(--ws-ink);
+  /* Figures line up in columns and do not jitter as they change. */
+  font-variant-numeric: tabular-nums lining-nums;
+}
+
+/* Sticky pieces sit directly under the site header. */
+.ws-sticky-top {
+  position: sticky;
+  top: var(--ws-header-h);
+}
+/* Anchor targets stop clear of it. */
+.ws-anchor {
+  scroll-margin-top: calc(var(--ws-header-h) + 16px);
 }
 
 .ws-root button:focus-visible,
@@ -188,18 +236,18 @@ a:focus-visible {
 .ws-root select:focus-visible,
 .ws-root summary:focus-visible,
 .ws-root a:focus-visible {
-  outline: 2px solid #B9BC7A;
+  outline: 2px solid var(--ws-gold);
   outline-offset: 3px;
 }
 
 .ws-root input::placeholder {
-  color: #928E86;
+  color: var(--ws-ink-faint);
 }
 
 /* Skip link: off-screen until it takes keyboard focus. */
 .ws-skip {
   position: fixed;
-  top: 80px;
+  top: calc(var(--ws-header-h) + 11px);
   left: 12px;
   z-index: 60;
   padding: 8px 14px;
@@ -210,8 +258,14 @@ a:focus-visible {
   transform: translateY(0);
 }
 
+.ws-input {
+  transition: border-color var(--ws-fast) ease;
+}
+.ws-input:hover:not(:focus):not(:disabled) {
+  border-color: var(--ws-ink-faint) !important;
+}
 .ws-input:focus {
-  border-color: #B9BC7A !important;
+  border-color: var(--ws-gold) !important;
   outline: none;
 }
 
@@ -224,11 +278,11 @@ a:focus-visible {
 }
 .ws-range::-webkit-slider-runnable-track {
   height: 2px;
-  background: #3D434A;
+  background: var(--ws-line-strong);
 }
 .ws-range::-moz-range-track {
   height: 2px;
-  background: #3D434A;
+  background: var(--ws-line-strong);
 }
 .ws-range::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -236,18 +290,30 @@ a:focus-visible {
   height: 14px;
   margin-top: -6px;
   border-radius: 50%;
-  background: #EDE8DF;
-  border: 3px solid #B9BC7A;
-  transition: transform 150ms ease;
+  background: var(--ws-ink);
+  border: 3px solid var(--ws-gold);
+  transition: transform var(--ws-fast) ease;
 }
+/* Same 14px thumb as WebKit: Firefox sizes the thumb by its content box. */
 .ws-range::-moz-range-thumb {
-  width: 10px;
-  height: 10px;
+  box-sizing: border-box;
+  width: 14px;
+  height: 14px;
   border-radius: 50%;
-  background: #EDE8DF;
-  border: 3px solid #B9BC7A;
+  background: var(--ws-ink);
+  border: 3px solid var(--ws-gold);
+  transition: transform var(--ws-fast) ease;
+}
+.ws-range:hover::-webkit-slider-thumb {
+  transform: scale(1.12);
+}
+.ws-range:hover::-moz-range-thumb {
+  transform: scale(1.12);
 }
 .ws-range:active::-webkit-slider-thumb {
+  transform: scale(1.25);
+}
+.ws-range:active::-moz-range-thumb {
   transform: scale(1.25);
 }
 
@@ -266,14 +332,17 @@ a:focus-visible {
   background: currentColor;
   opacity: 0.35;
   transform-origin: left;
-  transition: opacity 200ms ease, transform 250ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: opacity var(--ws-base) ease, transform var(--ws-slow) var(--ws-ease);
 }
 .ws-link:hover::after {
   opacity: 1;
 }
+.ws-link:active {
+  opacity: 0.75;
+}
 
 .ws-primary {
-  transition: opacity 150ms ease, transform 150ms ease;
+  transition: opacity var(--ws-fast) ease, transform var(--ws-fast) ease;
 }
 .ws-primary:hover:not(:disabled) {
   opacity: 0.88;
@@ -288,14 +357,31 @@ a:focus-visible {
 .ws-disclosure-mark {
   display: inline-block;
   width: 10px;
-  transition: transform 200ms ease;
+  transition: transform var(--ws-base) ease;
+}
+.ws-disclosure summary {
+  transition: color var(--ws-fast) ease;
+}
+.ws-disclosure summary:hover {
+  color: var(--ws-ink) !important;
 }
 .ws-disclosure[open] .ws-disclosure-mark {
   transform: rotate(45deg);
 }
 
+/* Bars whose markup sets `width` (and, for the yield ladder, `left`) as a
+   percentage. Kept for those users; both edges ease together so a bar
+   never tears. New bars should use .ws-grow-x below instead. */
 .ws-grow {
-  transition: width 500ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: width var(--ws-slow) var(--ws-ease), left var(--ws-slow) var(--ws-ease);
+}
+/* Transform-based bar: full width, scaled from the left edge by --ws-p
+   (0..1), so growing it never triggers layout. Used by Meter in ui.tsx. */
+.ws-grow-x {
+  width: 100%;
+  transform: scaleX(var(--ws-p, 0));
+  transform-origin: left center;
+  transition: transform var(--ws-slow) var(--ws-ease);
 }
 
 @keyframes ws-enter {
@@ -309,7 +395,7 @@ a:focus-visible {
   }
 }
 .ws-enter {
-  animation: ws-enter 420ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: ws-enter var(--ws-slow) var(--ws-ease) both;
 }
 
 /* Loading placeholders: a slow breath, not a shimmer sweep. */
@@ -323,7 +409,7 @@ a:focus-visible {
   }
 }
 .ws-skeleton {
-  animation: ws-skeleton 1600ms ease-in-out infinite both;
+  animation: ws-skeleton var(--ws-breath) ease-in-out infinite both;
 }
 
 /* Opacity-only entrance for elements positioned with their own transform
@@ -337,15 +423,113 @@ a:focus-visible {
   }
 }
 .ws-fade {
-  animation: ws-fade 420ms ease-out both;
+  animation: ws-fade var(--ws-slow) ease-out both;
 }
 
 /* Interactive rows / tiles inside the workspace. */
 .ws-row {
-  transition: background-color 150ms ease;
+  transition: background-color var(--ws-fast) ease;
 }
 .ws-row:hover {
-  background-color: #1F2328;
+  background-color: var(--ws-hover);
+}
+/* Pressed: only rows that are themselves a control darken further. */
+button.ws-row:active,
+a.ws-row:active,
+[role="button"].ws-row:active {
+  background-color: var(--ws-raised);
+}
+
+/* Segmented controls, filter chips and choice buttons. The selected one is
+   styled by its component; this adds the missing hover and pressed states
+   to the others. */
+.ws-chip {
+  transition: color var(--ws-fast) ease, background-color var(--ws-fast) ease, border-color var(--ws-fast) ease, transform var(--ws-fast) ease;
+}
+.ws-chip:hover:not(:disabled):not([aria-checked="true"]):not([aria-current]):not([aria-selected="true"]) {
+  color: var(--ws-ink) !important;
+  border-color: var(--ws-ink-faint) !important;
+}
+.ws-chip:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
+/* Chart legend entries that switch a series on and off. */
+.ws-legend-toggle {
+  transition: opacity var(--ws-fast) ease;
+}
+.ws-legend-toggle:hover:not(:disabled) {
+  opacity: 0.8;
+}
+.ws-legend-toggle:active:not(:disabled) {
+  opacity: 0.65;
+}
+
+/* ---------------------------------------------------------------------
+ * Data tables (DataTable in components/dashboard/ui.tsx): hairline rules,
+ * no box. Two treatments below 640px, chosen per table:
+ *   scroll -- the table keeps its columns inside a labelled, focusable
+ *             region that scrolls sideways;
+ *   stack  -- each row becomes a block of label / value pairs.
+ * ------------------------------------------------------------------ */
+.ws-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.ws-table-scroll {
+  overflow-x: auto;
+}
+.ws-table-scroll:focus-visible {
+  outline: 2px solid var(--ws-gold);
+  outline-offset: 3px;
+}
+.ws-table-hint {
+  display: none;
+}
+@media (max-width: 639px) {
+  .ws-table-hint {
+    display: block;
+  }
+  .ws-table--stack,
+  .ws-table--stack tbody,
+  .ws-table--stack tr,
+  .ws-table--stack td,
+  .ws-table--stack th[scope="row"] {
+    display: block;
+    width: 100%;
+    min-width: 0 !important;
+  }
+  .ws-table--stack thead {
+    /* Still read by screen readers; each cell repeats its label visibly. */
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+  .ws-table--stack tr {
+    padding: 10px 0;
+  }
+  .ws-table--stack td,
+  .ws-table--stack th[scope="row"] {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 16px;
+    padding: 3px 0 !important;
+    text-align: right !important;
+    white-space: normal !important;
+  }
+  .ws-table--stack td::before,
+  .ws-table--stack th[scope="row"]::before {
+    content: attr(data-label);
+    flex: none;
+    text-align: left;
+    font-size: 10.5px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--ws-ink-muted);
+  }
 }
 
 /* Darken OpenStreetMap raster tiles to sit inside the graphite workspace.
@@ -354,7 +538,7 @@ a:focus-visible {
   filter: grayscale(1) invert(1) brightness(0.82) contrast(0.92);
 }
 .ws-root .leaflet-container {
-  background: #1A1D21;
+  background: var(--ws-paper);
 }
 
 /* ---------------------------------------------------------------------
@@ -383,12 +567,12 @@ a:focus-visible {
 }
 @media (min-width: 640px) {
   .ws-hero-figures > * + * {
-    border-left: 1px solid #3D434A;
+    border-left: 1px solid var(--ws-line-strong);
   }
 }
 @media (max-width: 639px) {
   .ws-hero-figures > * + * {
-    border-top: 1px solid #2C3137;
+    border-top: 1px solid var(--ws-line);
   }
 }
 @keyframes ws-hero-settle {
@@ -402,7 +586,7 @@ a:focus-visible {
   }
 }
 .ws-hero-photo {
-  animation: ws-hero-settle 1600ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: ws-hero-settle var(--ws-settle) var(--ws-ease) both;
   transform-origin: 70% 40%;
 }
 
@@ -417,12 +601,12 @@ a:focus-visible {
 }
 .ws-draw {
   stroke-dasharray: 1;
-  animation: ws-draw 1100ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: ws-draw var(--ws-draw) var(--ws-ease) both;
 }
 
 /* Analysis path: the "next section" link nudges its arrow forward on hover/focus. */
 .ws-path-arrow {
-  transition: transform 260ms cubic-bezier(0.16, 1, 0.3, 1);
+  transition: transform var(--ws-slow) var(--ws-ease);
 }
 .ws-path-next:hover .ws-path-arrow,
 .ws-path-next:focus-visible .ws-path-arrow {
@@ -431,11 +615,53 @@ a:focus-visible {
 
 /* Sidebar navigation rows. */
 .ws-nav-item {
-  transition: color 150ms ease, background-color 150ms ease;
+  transition: color var(--ws-fast) ease, background-color var(--ws-fast) ease;
 }
 .ws-nav-item:hover {
-  background-color: #1F2328;
-  color: #EDE8DF !important;
+  background-color: var(--ws-hover);
+  color: var(--ws-ink) !important;
+}
+.ws-nav-item:active {
+  background-color: var(--ws-raised);
+}
+
+/* Reduced motion, stated for the workspace's own classes as well as by the
+   universal rule at the top of this file: nothing here animates or eases,
+   and transforms used purely as hover/press feedback are dropped. */
+@media (prefers-reduced-motion: reduce) {
+  .ws-enter,
+  .ws-fade,
+  .ws-draw,
+  .ws-skeleton,
+  .ws-hero-photo {
+    animation: none !important;
+  }
+  .ws-skeleton {
+    opacity: 0.7;
+  }
+  .ws-grow,
+  .ws-grow-x,
+  .ws-row,
+  .ws-chip,
+  .ws-nav-item,
+  .ws-input,
+  .ws-link::after,
+  .ws-primary,
+  .ws-path-arrow,
+  .ws-disclosure-mark,
+  .ws-legend-toggle,
+  .ws-range::-webkit-slider-thumb,
+  .ws-range::-moz-range-thumb {
+    transition: none !important;
+  }
+  .ws-primary:active:not(:disabled),
+  .ws-chip:active:not(:disabled) {
+    transform: none;
+  }
+  .ws-path-next:hover .ws-path-arrow,
+  .ws-path-next:focus-visible .ws-path-arrow {
+    transform: none;
+  }
 }
 
 /* Print: browsers drop background colours, so flip the workspace to dark
@@ -478,6 +704,14 @@ a:focus-visible {
   .ws-draw,
   .ws-hero-photo {
     animation: none !important;
+  }
+  /* New in the foundations pass: a table prints whole rather than clipped
+     to its scroll region, and the "scroll sideways" hint is screen-only. */
+  .ws-table-scroll {
+    overflow: visible !important;
+  }
+  .ws-table-hint {
+    display: none !important;
   }
   /* Dark type cannot sit on the photograph, so the stage always stacks on paper. */
   .ws-hero {

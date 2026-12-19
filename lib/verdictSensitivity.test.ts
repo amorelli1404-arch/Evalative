@@ -1,6 +1,18 @@
 import { describe, expect, test } from "vitest";
-import { DEFAULT_ASSUMPTIONS } from "./premiumTypes";
-import { assessProperty, findVerdictChanges, type ValuationBasis } from "./verdictSensitivity";
+import { DEFAULT_ASSUMPTIONS, type PropertyAssumptions } from "./premiumTypes";
+import {
+  MIN_COMPARABLES_FOR_ESTIMATE,
+  VERDICT_ASSUMPTION_KEYS,
+  assessProperty,
+  findVerdictChanges,
+  listMissingInformation,
+  listVerdictAssumptions,
+  suggestNextAction,
+  type EvidenceCompleteness,
+  type MissingInformationItem,
+  type ValuationBasis,
+  type VerdictChange,
+} from "./verdictSensitivity";
 
 const SAMPLE_BASIS: ValuationBasis = { estimatedValue: 432215, confidence: null, isSampleData: true };
 const REAL_BASIS: ValuationBasis = { estimatedValue: 432215, confidence: 0.9, isSampleData: false };
@@ -78,5 +90,300 @@ describe("findVerdictChanges", () => {
     const improving = findVerdictChanges(strong, thin).filter((c) => c.direction === "improves");
 
     expect(improving).toEqual([]);
+  });
+});
+
+describe("VERDICT_ASSUMPTION_KEYS", () => {
+  test("every assumption left off the list leaves the score and rating untouched when it moves", () => {
+    const listed: readonly string[] = VERDICT_ASSUMPTION_KEYS;
+    const unlisted = (Object.keys(DEFAULT_ASSUMPTIONS) as (keyof PropertyAssumptions)[]).filter((key) => !listed.includes(key));
+    const baseline = assessProperty(DEFAULT_ASSUMPTIONS, REAL_BASIS).assessment;
+
+    expect(unlisted.sort()).toEqual(["annualAppreciationPercent", "holdingYears", "livingAreaSqft", "sellingCostPercent"]);
+    for (const key of unlisted) {
+      const moved = assessProperty({ ...DEFAULT_ASSUMPTIONS, [key]: DEFAULT_ASSUMPTIONS[key] * 2 + 1 }, REAL_BASIS).assessment;
+      expect(moved).toEqual(baseline);
+    }
+  });
+
+  test("every assumption on the list changes at least one figure the assessment is built from", () => {
+    const baseline = assessProperty(DEFAULT_ASSUMPTIONS, REAL_BASIS);
+
+    for (const key of VERDICT_ASSUMPTION_KEYS) {
+      const moved = assessProperty({ ...DEFAULT_ASSUMPTIONS, [key]: DEFAULT_ASSUMPTIONS[key] * 1.5 + 5 }, REAL_BASIS);
+      const changed =
+        moved.assessment.score !== baseline.assessment.score ||
+        moved.baseCase.cashOnCashReturnPercent !== baseline.baseCase.cashOnCashReturnPercent ||
+        moved.yields.dscr !== baseline.yields.dscr;
+      expect(changed, key).toBe(true);
+    }
+  });
+});
+
+describe("listVerdictAssumptions", () => {
+  test("lists each verdict input once, with its current value and unit", () => {
+    const list = listVerdictAssumptions(DEFAULT_ASSUMPTIONS);
+
+    expect(list.map((a) => a.key)).toEqual([...VERDICT_ASSUMPTION_KEYS]);
+    expect(list.find((a) => a.key === "homeValue")).toEqual({ key: "homeValue", value: 425000, unit: "currency", origin: "default" });
+    expect(list.find((a) => a.key === "monthlyRent")?.unit).toBe("currency_per_month");
+    expect(list.find((a) => a.key === "loanTermYears")?.unit).toBe("years");
+  });
+
+  test("marks a value the user changed as entered", () => {
+    const list = listVerdictAssumptions({ ...DEFAULT_ASSUMPTIONS, monthlyRent: 2650 });
+
+    expect(list.find((a) => a.key === "monthlyRent")?.origin).toBe("entered");
+    expect(list.find((a) => a.key === "downPaymentPercent")?.origin).toBe("default");
+  });
+
+  test("marks price and rate as live only while they still equal the figures the property supplied", () => {
+    const seeded = { ...DEFAULT_ASSUMPTIONS, homeValue: 512000, interestRatePercent: 6.82 };
+
+    const untouched = listVerdictAssumptions(seeded, { homeValue: 512000, interestRatePercent: 6.82 });
+    const edited = listVerdictAssumptions({ ...seeded, homeValue: 495000 }, { homeValue: 512000, interestRatePercent: 6.82 });
+
+    expect(untouched.find((a) => a.key === "homeValue")?.origin).toBe("live");
+    expect(untouched.find((a) => a.key === "interestRatePercent")?.origin).toBe("live");
+    expect(edited.find((a) => a.key === "homeValue")?.origin).toBe("entered");
+  });
+
+  test("treats a missing live figure as no live data", () => {
+    const list = listVerdictAssumptions(DEFAULT_ASSUMPTIONS, { homeValue: null });
+
+    expect(list.every((a) => a.origin !== "live")).toBe(true);
+  });
+});
+
+const COMPLETE_EVIDENCE: EvidenceCompleteness = {
+  status: "synced",
+  askingPrice: 410000,
+  estimatedValue: 432000,
+  confidence: 0.9,
+  rangeLow: 415000,
+  rangeHigh: 450000,
+  usingRealAvm: true,
+  compRange: { count: 5 },
+};
+const SAMPLE_EVIDENCE: EvidenceCompleteness = {
+  status: "sample",
+  askingPrice: 425000,
+  estimatedValue: 432215,
+  confidence: null,
+  rangeLow: null,
+  rangeHigh: null,
+  usingRealAvm: false,
+  compRange: { count: 5 },
+};
+const COMPLETE_ASSUMPTIONS: PropertyAssumptions = { ...DEFAULT_ASSUMPTIONS, vacancyPercent: 5, managementPercent: 8, closingCostPercent: 3 };
+const keysOf = (items: MissingInformationItem[]) => items.map((i) => i.key);
+
+describe("listMissingInformation", () => {
+  test("is empty when the property is synced, fully valued and every cost is entered", () => {
+    const items = listMissingInformation({ evidence: COMPLETE_EVIDENCE, assumptions: COMPLETE_ASSUMPTIONS, hasRentEstimate: true });
+
+    expect(items).toEqual([]);
+  });
+
+  test("leads with the missing property for the sample, and flags the default zero costs", () => {
+    const items = listMissingInformation({ evidence: SAMPLE_EVIDENCE, assumptions: DEFAULT_ASSUMPTIONS });
+
+    expect(keysOf(items)).toEqual(["no_property", "rent_unverified", "no_vacancy_allowance", "no_management_cost", "no_closing_costs"]);
+    expect(items[0].tab).toBe("overview");
+  });
+
+  test("reports a sync that is pending or failed instead of a missing property", () => {
+    const base = { assumptions: COMPLETE_ASSUMPTIONS, hasRentEstimate: true };
+
+    const pending = listMissingInformation({ ...base, evidence: { ...SAMPLE_EVIDENCE, status: "syncing" } });
+    const failed = listMissingInformation({ ...base, evidence: { ...SAMPLE_EVIDENCE, status: "failed" } });
+
+    expect(keysOf(pending)).toEqual(["sync_pending"]);
+    expect(keysOf(failed)).toEqual(["sync_failed"]);
+  });
+
+  test("says when a synced property has no automated valuation and the estimate rests on comparables", () => {
+    const evidence: EvidenceCompleteness = { ...COMPLETE_EVIDENCE, usingRealAvm: false, confidence: null, rangeLow: null, rangeHigh: null };
+
+    const items = listMissingInformation({ evidence, assumptions: COMPLETE_ASSUMPTIONS, hasRentEstimate: true });
+
+    expect(keysOf(items)).toEqual(["no_avm"]);
+  });
+
+  test("flags an automated valuation that came without a range or a confidence", () => {
+    const evidence: EvidenceCompleteness = { ...COMPLETE_EVIDENCE, rangeHigh: null, confidence: null };
+
+    const items = listMissingInformation({ evidence, assumptions: COMPLETE_ASSUMPTIONS, hasRentEstimate: true });
+
+    expect(keysOf(items)).toEqual(["no_avm_range", "no_avm_confidence"]);
+  });
+
+  test("flags no estimate at all, and too few comparables, when none are included", () => {
+    const evidence: EvidenceCompleteness = { ...SAMPLE_EVIDENCE, status: "synced", estimatedValue: null, compRange: null };
+
+    const items = listMissingInformation({ evidence, assumptions: COMPLETE_ASSUMPTIONS, hasRentEstimate: true });
+
+    expect(keysOf(items)).toEqual(["no_estimate", "few_comparables"]);
+    expect(items.every((i) => i.tab === "cma")).toBe(true);
+  });
+
+  test("counts comparables against the documented minimum", () => {
+    const at = { ...COMPLETE_EVIDENCE, compRange: { count: MIN_COMPARABLES_FOR_ESTIMATE } };
+    const below = { ...COMPLETE_EVIDENCE, compRange: { count: MIN_COMPARABLES_FOR_ESTIMATE - 1 } };
+    const base = { assumptions: COMPLETE_ASSUMPTIONS, hasRentEstimate: true };
+
+    expect(keysOf(listMissingInformation({ ...base, evidence: at }))).toEqual([]);
+    expect(keysOf(listMissingInformation({ ...base, evidence: below }))).toEqual(["few_comparables"]);
+  });
+
+  test("notices an asking price that is still the automated valuation", () => {
+    const evidence = { ...COMPLETE_EVIDENCE, askingPrice: COMPLETE_EVIDENCE.estimatedValue as number };
+
+    const items = listMissingInformation({ evidence, assumptions: COMPLETE_ASSUMPTIONS, hasRentEstimate: true });
+
+    expect(keysOf(items)).toEqual(["asking_price_not_entered"]);
+  });
+
+  test("reports no rent rather than unverified rent when none is entered, and each cost left at zero", () => {
+    const assumptions = { ...COMPLETE_ASSUMPTIONS, monthlyRent: 0, annualInsurance: 0, annualPropertyTaxPercent: 0 };
+
+    const items = listMissingInformation({ evidence: COMPLETE_EVIDENCE, assumptions });
+
+    expect(keysOf(items)).toEqual(["no_rent", "no_insurance_cost", "no_property_tax"]);
+  });
+
+  test("never states a dollar figure of its own", () => {
+    const items = listMissingInformation({
+      evidence: { ...SAMPLE_EVIDENCE, estimatedValue: null, compRange: null },
+      assumptions: { ...DEFAULT_ASSUMPTIONS, monthlyRent: 0 },
+    });
+
+    expect(items.length).toBeGreaterThan(0);
+    for (const i of items) expect(`${i.label} ${i.whyItMatters}`).not.toMatch(/\$/);
+  });
+});
+
+// Every tab a suggestion or a gap may point to must be a real view of the dashboard.
+const KNOWN_TABS = ["overview", "valuation", "cma", "financial", "rental", "simulator"];
+
+describe("suggestNextAction", () => {
+  const assessed = (assumptions: PropertyAssumptions, basis: ValuationBasis) => ({
+    assessment: assessProperty(assumptions, basis).assessment,
+    changes: findVerdictChanges(assumptions, basis),
+  });
+
+  test("asks for the real address first while the workspace shows the sample", () => {
+    const action = suggestNextAction({ ...assessed(DEFAULT_ASSUMPTIONS, SAMPLE_BASIS), missing: [], status: "sample" });
+
+    expect(action.kind).toBe("connect_property");
+    expect(action.tab).toBe("overview");
+    expect(action.change).toBeNull();
+  });
+
+  test("does not act on a verdict whose property data is still loading or failed to load", () => {
+    const input = { ...assessed(DEFAULT_ASSUMPTIONS, REAL_BASIS), missing: [] };
+
+    expect(suggestNextAction({ ...input, status: "syncing" }).kind).toBe("wait_for_sync");
+    expect(suggestNextAction({ ...input, status: "failed" }).kind).toBe("retry_sync");
+  });
+
+  test("sends a verdict capped by thin valuation evidence to the valuation section", () => {
+    const thin: ValuationBasis = { estimatedValue: 432215, confidence: 0.3, isSampleData: false };
+    const strong = { ...DEFAULT_ASSUMPTIONS, homeValue: 300000, monthlyRent: 3200 };
+
+    const action = suggestNextAction({ ...assessed(strong, thin), missing: [], status: "synced" });
+
+    expect(action.kind).toBe("check_valuation");
+    expect(action.tab).toBe("valuation");
+    expect(action.text).toContain("too thin to support a Buy");
+  });
+
+  test("does not mention a Buy when the evidence is thin but the verdict was not capped", () => {
+    const thin: ValuationBasis = { estimatedValue: 432215, confidence: 0.3, isSampleData: false };
+
+    const action = suggestNextAction({ ...assessed(DEFAULT_ASSUMPTIONS, thin), missing: [], status: "synced" });
+
+    expect(action.kind).toBe("check_valuation");
+    expect(action.text).not.toContain("Buy");
+  });
+
+  test("for an Avoid, suggests the price at which the same assessment reads better", () => {
+    const input = assessed(DEFAULT_ASSUMPTIONS, REAL_BASIS);
+    const price = input.changes.find((c) => c.lever === "price" && c.direction === "improves") as VerdictChange;
+
+    const action = suggestNextAction({ ...input, missing: [], status: "synced" });
+
+    expect(action.kind).toBe("negotiate_price");
+    expect(action.tab).toBe("financial");
+    expect(action.change).toBe(price);
+    expect(action.text).toContain(price.thresholdValue.toLocaleString("en-US"));
+    expect(action.text).toContain((DEFAULT_ASSUMPTIONS.homeValue - price.thresholdValue).toLocaleString("en-US"));
+    expect(assessProperty({ ...DEFAULT_ASSUMPTIONS, homeValue: price.thresholdValue }, REAL_BASIS).assessment.rating).toBe(price.resultingRating);
+  });
+
+  test("falls back to rent, then to the mortgage rate, when price is not among the improving changes", () => {
+    const input = assessed(DEFAULT_ASSUMPTIONS, REAL_BASIS);
+    const withoutPrice = input.changes.filter((c) => c.lever !== "price");
+    const rateOnly = input.changes.filter((c) => c.lever === "rate");
+
+    const rent = suggestNextAction({ assessment: input.assessment, changes: withoutPrice, missing: [], status: "synced" });
+    const rate = suggestNextAction({ assessment: input.assessment, changes: rateOnly, missing: [], status: "synced" });
+
+    expect(rent.kind).toBe("verify_rent");
+    expect(rent.tab).toBe("rental");
+    expect(rent.change?.lever).toBe("rent");
+    expect(rate.kind).toBe("review_financing");
+    expect(rate.change?.lever).toBe("rate");
+  });
+
+  test("for a Buy, suggests a stress test and carries the nearest change that would weaken it", () => {
+    const strong = { ...DEFAULT_ASSUMPTIONS, homeValue: 360000, monthlyRent: 3000 };
+    const input = assessed(strong, REAL_BASIS);
+    const weakening = input.changes.filter((c) => c.direction === "weakens");
+    const move = (c: VerdictChange) => Math.abs(c.thresholdValue - c.currentValue) / c.currentValue;
+
+    const action = suggestNextAction({ ...input, missing: [], status: "synced" });
+
+    expect(action.kind).toBe("stress_test");
+    expect(action.tab).toBe("simulator");
+    expect(action.change).not.toBeNull();
+    for (const c of weakening) expect(move(action.change as VerdictChange)).toBeLessThanOrEqual(move(c));
+  });
+
+  test("with nothing in reach that changes the verdict, points at the first gap in the information", () => {
+    const { assessment } = assessProperty(DEFAULT_ASSUMPTIONS, REAL_BASIS);
+    const missing = listMissingInformation({ evidence: COMPLETE_EVIDENCE, assumptions: DEFAULT_ASSUMPTIONS });
+
+    const action = suggestNextAction({ assessment, changes: [], missing, status: "synced" });
+
+    expect(action.kind).toBe("fill_gap");
+    expect(action.tab).toBe(missing[0].tab);
+    expect(action.text).toContain(missing[0].whyItMatters);
+  });
+
+  test("with no change in reach and nothing missing, suggests reviewing the assumptions", () => {
+    const { assessment } = assessProperty(DEFAULT_ASSUMPTIONS, REAL_BASIS);
+
+    const action = suggestNextAction({ assessment, changes: [], missing: [], status: "synced" });
+
+    expect(action.kind).toBe("review_assumptions");
+    expect(action.tab).toBe("financial");
+  });
+
+  test("only ever points at a section that exists", () => {
+    const strong = { ...DEFAULT_ASSUMPTIONS, homeValue: 360000, monthlyRent: 3000 };
+    const thin: ValuationBasis = { estimatedValue: 432215, confidence: 0.3, isSampleData: false };
+    const actions = [
+      suggestNextAction({ ...assessed(DEFAULT_ASSUMPTIONS, SAMPLE_BASIS), missing: [], status: "sample" }),
+      suggestNextAction({ ...assessed(DEFAULT_ASSUMPTIONS, REAL_BASIS), missing: [], status: "synced" }),
+      suggestNextAction({ ...assessed(strong, REAL_BASIS), missing: [], status: "synced" }),
+      suggestNextAction({ ...assessed(strong, thin), missing: [], status: "synced" }),
+    ];
+    const gaps = listMissingInformation({
+      evidence: { ...SAMPLE_EVIDENCE, estimatedValue: null, compRange: null },
+      assumptions: { ...DEFAULT_ASSUMPTIONS, monthlyRent: 0 },
+    });
+
+    for (const tab of [...actions.map((a) => a.tab), ...gaps.map((g) => g.tab)]) expect(KNOWN_TABS).toContain(tab);
   });
 });

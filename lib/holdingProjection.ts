@@ -48,3 +48,67 @@ export function breakEvenSaleYear(points: HoldingYearPoint[]): number | null {
   const first = points.find((point) => point.netIfSold >= 0);
   return first ? first.year : null;
 }
+
+// ---------------------------------------------------------------------------
+// Series for charts
+//
+// Selections over projectHolding's points, one value per year. Nothing is
+// recalculated: each series is a column of the projection.
+// ---------------------------------------------------------------------------
+
+export type HoldingMetric = "propertyValue" | "loanBalance" | "equity" | "cumulativeCashFlow" | "netIfSold";
+
+/** One metric across the projection, in year order. */
+export function holdingMetricSeries(points: readonly HoldingYearPoint[], metric: HoldingMetric): number[] {
+  return points.map((point) => point[metric]);
+}
+
+/** The years of a projection, for the x axis. */
+export function projectionYears(points: readonly HoldingYearPoint[]): number[] {
+  return points.map((point) => point.year);
+}
+
+export type HoldingView = "net_if_sold" | "cash_flow" | "equity" | "value_and_loan";
+
+export const HOLDING_VIEWS: readonly HoldingView[] = ["net_if_sold", "cash_flow", "equity", "value_and_loan"];
+
+/** A projection with the name it is drawn under, e.g. one per scenario case. */
+export interface NamedProjection {
+  key: string;
+  points: readonly HoldingYearPoint[];
+}
+
+export interface HoldingSeries {
+  /** For the first three views, the projection's key; for "value_and_loan", "propertyValue" or "loanBalance". */
+  key: string;
+  metric: HoldingMetric;
+  values: number[];
+}
+
+const VIEW_METRIC: Record<Exclude<HoldingView, "value_and_loan">, HoldingMetric> = {
+  net_if_sold: "netIfSold",
+  cash_flow: "cumulativeCashFlow",
+  equity: "equity",
+};
+
+/**
+ * The lines a holding-period chart draws for a view. "net_if_sold",
+ * "cash_flow" and "equity" give one line per projection passed in (the
+ * scenario cases). "value_and_loan" gives two lines for the first projection
+ * only -- its value and its loan balance, the gap between them being equity.
+ * Empty when there are no projections.
+ */
+export function holdingSeries(view: HoldingView, projections: readonly NamedProjection[]): HoldingSeries[] {
+  if (projections.length === 0) return [];
+  if (view === "value_and_loan") {
+    const { points } = projections[0];
+    return (["propertyValue", "loanBalance"] as const).map((metric) => ({ key: metric, metric, values: holdingMetricSeries(points, metric) }));
+  }
+  const metric = VIEW_METRIC[view];
+  return projections.map((projection) => ({ key: projection.key, metric, values: holdingMetricSeries(projection.points, metric) }));
+}
+
+/** Whether a view can go below zero, so the chart should draw a zero line. */
+export function holdingViewCrossesZero(view: HoldingView): boolean {
+  return view === "net_if_sold" || view === "cash_flow";
+}

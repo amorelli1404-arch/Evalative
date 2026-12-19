@@ -124,8 +124,10 @@ function HeadlineFigure({ label, children, note, delay }: { label: string; child
 }
 
 function valueNote(evidence: ValuationEvidence): string {
-  if (evidence.estimatedValue === null) return "Include a comparable, or connect a property, to get an estimate.";
-  if (evidence.usingRealAvm) return evidence.confidence !== null ? `Automated valuation · ${Math.round(evidence.confidence)}% confidence` : "Automated valuation";
+  if (evidence.estimatedValue === null) {
+    return evidence.isSampleData ? "Include a comparable, or connect a property, to get an estimate." : "No estimate for this address yet.";
+  }
+  if (evidence.usingRealAvm) return evidence.confidencePercent !== null ? `Automated valuation · ${evidence.confidencePercent}% confidence` : "Automated valuation";
   return evidence.isSampleData ? "Implied by sample comparables, not a real valuation" : "Implied by real comparable listings";
 }
 
@@ -142,10 +144,12 @@ export default function PropertyHeader({ assessment, onNavigate }: PropertyHeade
   const rating = RATING_COPY[assessment.rating];
   const reliability = RELIABILITY_COPY[assessment.reliability];
 
-  const title = property ? property.address_line1 : "Sample property";
+  const title = property ? property.address_line1 : evidence.isSampleData ? "Sample property" : "Connected property";
   const subtitle = property
     ? `${property.city}, ${property.state} ${property.zip_code}`
-    : "A demonstration home. Connect an address below to analyse a real one.";
+    : evidence.isSampleData
+      ? "A demonstration home. Connect an address below to analyse a real one."
+      : "Its details have not loaded yet.";
 
   const characteristics = [
     property?.bedrooms != null ? `${property.bedrooms} bd` : null,

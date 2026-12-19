@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { labelIndexes, linearScale, median, nearestIndex, niceTicks, paddedDomain, seriesChange, stackLevels } from "./chartScale";
+import {
+  blurMark, clearedMark, formatChartValue, formatPercent, formatSignedPercent, hoverMark, isMarkStepKey, isTouchPointer,
+  labelIndexes, leaveMark, linearScale, median, nearestIndex, niceTicks, paddedDomain, scrubMark, seriesChange, stackLevels,
+  stepActiveKey, tapMark, toggleHiddenSeries, type MarkState,
+} from "./chartScale";
 
 describe("median", () => {
   test("is null for no values, the middle for odd counts and the mean of the middle two for even", () => {
@@ -113,5 +117,186 @@ describe("stackLevels", () => {
 
   test("reuses a lower level as soon as there is room", () => {
     expect(stackLevels([0, 4, 12], 10)).toEqual([0, 1, 0]);
+  });
+});
+
+describe("active mark: hover, tap and leave", () => {
+  const nothing: MarkState<string> = clearedMark<string>();
+
+  test("hovering a mark shows it without pinning", () => {
+    expect(hoverMark(nothing, "a")).toEqual({ active: "a", isPinned: false });
+  });
+
+  test("hovering the mark that is already pinned keeps the pin", () => {
+    // Arrange
+    const pinned: MarkState<string> = { active: "a", isPinned: true };
+
+    // Act
+    const next = hoverMark(pinned, "a");
+
+    // Assert
+    expect(next).toBe(pinned);
+  });
+
+  test("hovering a different mark replaces a pinned one", () => {
+    expect(hoverMark({ active: "a", isPinned: true }, "b")).toEqual({ active: "b", isPinned: false });
+  });
+
+  test("a tap opens and pins a mark, and a second tap on it closes it", () => {
+    // Act
+    const opened = tapMark(nothing, "a");
+    const closed = tapMark(opened, "a");
+
+    // Assert
+    expect(opened).toEqual({ active: "a", isPinned: true });
+    expect(closed).toEqual({ active: null, isPinned: false });
+  });
+
+  test("a tap on a mark that is only hovered pins it rather than closing it", () => {
+    expect(tapMark({ active: "a", isPinned: false }, "a")).toEqual({ active: "a", isPinned: true });
+  });
+
+  test("a tap on another mark moves the pin", () => {
+    expect(tapMark({ active: "a", isPinned: true }, "b")).toEqual({ active: "b", isPinned: true });
+  });
+
+  test("the pointer leaving closes a hovered mark but not a pinned one", () => {
+    const pinned: MarkState<string> = { active: "a", isPinned: true };
+    expect(leaveMark({ active: "a", isPinned: false })).toEqual(nothing);
+    expect(leaveMark(pinned)).toBe(pinned);
+  });
+
+  test("scrubbing with a finger stays pinned; with a mouse it does not", () => {
+    expect(scrubMark(3, true)).toEqual({ active: 3, isPinned: true });
+    expect(scrubMark(3, false)).toEqual({ active: 3, isPinned: false });
+  });
+
+  test("focus leaving a mark closes only that mark", () => {
+    const showingB: MarkState<string> = { active: "b", isPinned: true };
+    expect(blurMark(showingB, "a")).toBe(showingB);
+    expect(blurMark(showingB, "b")).toEqual(nothing);
+  });
+
+  test("touch and pen count as tapping pointers, a mouse does not", () => {
+    expect(isTouchPointer("touch")).toBe(true);
+    expect(isTouchPointer("pen")).toBe(true);
+    expect(isTouchPointer("mouse")).toBe(false);
+    expect(isTouchPointer("")).toBe(false);
+  });
+});
+
+describe("stepActiveKey", () => {
+  const keys = [0, 1, 2, 3];
+
+  test("arrows move one mark and stop at the ends", () => {
+    expect(stepActiveKey(keys, 1, "ArrowRight")).toBe(2);
+    expect(stepActiveKey(keys, 1, "ArrowLeft")).toBe(0);
+    expect(stepActiveKey(keys, 3, "ArrowRight")).toBe(3);
+    expect(stepActiveKey(keys, 0, "ArrowLeft")).toBe(0);
+  });
+
+  test("from nothing, Right starts at the first mark and Left at the last", () => {
+    expect(stepActiveKey(keys, null, "ArrowRight")).toBe(0);
+    expect(stepActiveKey(keys, null, "ArrowLeft")).toBe(3);
+  });
+
+  test("Home and End jump to the first and last mark", () => {
+    expect(stepActiveKey(keys, 2, "Home")).toBe(0);
+    expect(stepActiveKey(keys, 1, "End")).toBe(3);
+  });
+
+  test("other keys and empty charts change nothing", () => {
+    expect(stepActiveKey(keys, 2, "Enter")).toBe(2);
+    expect(stepActiveKey([], null, "ArrowRight")).toBeNull();
+    expect(isMarkStepKey("Tab")).toBe(false);
+    expect(isMarkStepKey("End")).toBe(true);
+  });
+
+  test("a current mark that is no longer drawn is treated as nothing", () => {
+    expect(stepActiveKey(["a", "b"], "gone", "ArrowRight")).toBe("a");
+  });
+});
+
+describe("toggleHiddenSeries", () => {
+  const all = ["base", "optimistic", "pessimistic"];
+
+  test("hides a visible series and shows a hidden one, without mutating the input", () => {
+    // Arrange
+    const hidden: string[] = [];
+
+    // Act
+    const afterHide = toggleHiddenSeries(hidden, "optimistic", all);
+    const afterShow = toggleHiddenSeries(afterHide, "optimistic", all);
+
+    // Assert
+    expect(afterHide).toEqual(["optimistic"]);
+    expect(afterShow).toEqual([]);
+    expect(hidden).toEqual([]);
+  });
+
+  test("refuses to hide the last visible series", () => {
+    expect(toggleHiddenSeries(["optimistic", "pessimistic"], "base", all)).toEqual(["optimistic", "pessimistic"]);
+  });
+
+  test("refuses to hide a locked series but still lets it be shown", () => {
+    expect(toggleHiddenSeries([], "base", all, ["base"])).toEqual([]);
+    expect(toggleHiddenSeries(["base"], "base", all, ["base"])).toEqual([]);
+  });
+
+  test("ignores a key the chart does not have", () => {
+    expect(toggleHiddenSeries([], "unknown", all)).toEqual([]);
+  });
+});
+
+describe("formatPercent / formatSignedPercent", () => {
+  test("uses a true minus sign and one decimal by default", () => {
+    expect(formatPercent(6.84)).toBe("6.8%");
+    expect(formatPercent(-0.44)).toBe("\u22120.4%");
+    expect(formatPercent(12, 0)).toBe("12%");
+  });
+
+  test("never shows a signed zero", () => {
+    expect(formatPercent(-0.04)).toBe("0.0%");
+    expect(formatSignedPercent(0)).toBe("0.0%");
+    expect(formatSignedPercent(0.04)).toBe("0.0%");
+  });
+
+  test("signed form marks gains with a plus", () => {
+    expect(formatSignedPercent(2.5)).toBe("+2.5%");
+    expect(formatSignedPercent(-2.5)).toBe("\u22122.5%");
+  });
+
+  test("shows a dash when there is no number", () => {
+    expect(formatPercent(Number.NaN)).toBe("\u2014");
+    expect(formatSignedPercent(Number.POSITIVE_INFINITY)).toBe("\u2014");
+  });
+});
+
+describe("formatChartValue", () => {
+  test("currency is whole dollars with a true minus sign", () => {
+    expect(formatChartValue(425000, "currency")).toBe("$425,000");
+    expect(formatChartValue(-1920.4, "currency")).toBe("\u2212$1,920");
+    expect(formatChartValue(-0.3, "currency")).toBe("$0");
+  });
+
+  test("signed currency marks gains and losses, and leaves zero unsigned", () => {
+    expect(formatChartValue(1500, "signedCurrency")).toBe("+$1,500");
+    expect(formatChartValue(-1500, "signedCurrency")).toBe("\u2212$1,500");
+    expect(formatChartValue(0, "signedCurrency")).toBe("$0");
+  });
+
+  test("percent formats defer to the percent formatters", () => {
+    expect(formatChartValue(6.84, "percent")).toBe("6.8%");
+    expect(formatChartValue(-1.2, "signedPercent")).toBe("\u22121.2%");
+  });
+
+  test("plain numbers keep up to two decimals and a true minus sign", () => {
+    expect(formatChartValue(312.456, "number")).toBe("312.46");
+    expect(formatChartValue(-45, "number")).toBe("\u221245");
+  });
+
+  test("shows a dash for a missing value in every format", () => {
+    expect(formatChartValue(Number.NaN, "currency")).toBe("\u2014");
+    expect(formatChartValue(Number.NEGATIVE_INFINITY, "number")).toBe("\u2014");
   });
 });

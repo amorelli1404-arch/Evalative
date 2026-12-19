@@ -1,0 +1,532 @@
+/**
+ * lib/reportDocument.ts
+ *
+ * The printed report as data. buildReportDocument takes the figures the
+ * workspace already holds and lays them out as eight numbered parts of
+ * rows, tables and notes, so a print component only has to render text.
+ *
+ * Nothing is calculated here -- every figure arrives already computed and is
+ * only formatted. Nothing reads the clock: the generated-on date is an
+ * argument. When isDemo is true the document carries a banner and every
+ * part carries a tag, so no single page can be read as a real valuation.
+ * This builder never fetches or posts; a demo document is for the browser's
+ * print dialogue only and must not be sent to the backend PDF route.
+ */
+
+import type { FinancingOutput, PropertyAssumptions } from "./premiumTypes";
+import type { AcquisitionCosts, AssessmentFactor, YieldMetrics } from "./workspaceAnalytics";
+import {
+  ASSUMPTION_KEYS,
+  ASSUMPTION_LABEL,
+  NO_FIGURE,
+  SCENARIO_METRICS,
+  diffScenarios,
+  formatMetricDelta,
+  formatMetricValue,
+  type AssumptionKey,
+  type InputProvenance,
+  type ScenarioOutcome,
+} from "./scenarioCompare";
+import { formatAsOf, formatCalendarDate } from "./sourceMeta";
+
+export type ReportSectionId =
+  | "overview"
+  | "valuation"
+  | "confidence"
+  | "comparables"
+  | "financials"
+  | "scenarios"
+  | "assumptions"
+  | "verdict";
+
+export const REPORT_SECTION_TITLES: Record<ReportSectionId, string> = {
+  overview: "Property overview",
+  valuation: "Estimated valuation",
+  confidence: "Confidence and data limitations",
+  comparables: "Comparable evidence",
+  financials: "Financial breakdown",
+  scenarios: "Scenario comparison",
+  assumptions: "Supporting assumptions",
+  verdict: "Final verdict",
+};
+
+export const REPORT_SECTION_ORDER: ReportSectionId[] = [
+  "overview",
+  "valuation",
+  "confidence",
+  "comparables",
+  "financials",
+  "scenarios",
+  "assumptions",
+  "verdict",
+];
+
+/** Parts whose tables are long enough to start on a fresh page. */
+const NEW_PAGE_SECTIONS: ReportSectionId[] = ["comparables", "scenarios"];
+
+export const REPORT_DISCLAIMER = "Estimate only, not an appraisal. Not financial or investment advice.";
+export const REPORT_DEMO_BANNER =
+  "DEMONSTRATION REPORT — sample property and sample comparables, not a real address or valuation.";
+export const REPORT_DEMO_TAG = "Sample data";
+export const SAMPLE_PROPERTY_NAME = "Sample property";
+const REPORT_BRAND = "Evalative";
+
+export interface ReportRow {
+  label: string;
+  value: string;
+  note?: string;
+}
+
+export interface ReportTable {
+  caption: string;
+  columns: string[];
+  rows: string[][];
+}
+
+export interface ReportSection {
+  id: ReportSectionId;
+  /** 1-8, the order the parts print in. */
+  number: number;
+  title: string;
+  /** "Sample data" on every part of a demo report; null otherwise. */
+  demoTag: string | null;
+  startsNewPage: boolean;
+  rows: ReportRow[];
+  tables: ReportTable[];
+  lists: { title: string; items: string[] }[];
+  notes: string[];
+}
+
+export interface ReportDocument {
+  title: string;
+  fileName: string;
+  /** "Dec 19, 2026". */
+  generatedOn: string;
+  isDemo: boolean;
+  /** The demonstration banner for the cover; null for a real property. */
+  banner: string | null;
+  disclaimer: string;
+  sections: ReportSection[];
+}
+
+// ---------------------------------------------------------------------------
+// Inputs
+// ---------------------------------------------------------------------------
+
+export interface ReportPropertyInput {
+  /** Street address; null for the sample property. */
+  addressLine: string | null;
+  /** "Austin, TX 78704"; null when unknown. */
+  locality: string | null;
+  bedrooms: number | null;
+  bathrooms: number | null;
+  livingAreaSqft: number | null;
+  yearBuilt: number | null;
+  /** e.g. "Synced", "Live data not synced". */
+  dataStatus: string | null;
+}
+
+export interface ReportValuationInput {
+  estimatedValue: number | null;
+  rangeLow: number | null;
+  rangeHigh: number | null;
+  askingPrice: number;
+  /** (estimate - asking) / asking, already computed by the workspace; null without an estimate. */
+  deltaPercent: number | null;
+  sourceLabel: string;
+  asOf: string | null;
+}
+
+export interface ReportConfidenceInput {
+  reliabilityLabel: string;
+  reliabilityDetail: string;
+  /** 0-1 automated valuation confidence; null when there is none. */
+  confidence: number | null;
+  /** True when a Buy was capped at Hold by low reliability. */
+  isCapped: boolean;
+  limitations: string[];
+}
+
+export interface ReportComparable {
+  address: string;
+  /** Listing (asking) price or advertised rent -- never a confirmed sale price. */
+  price: number | null;
+  sqft: number | null;
+  distanceMiles: number | null;
+  daysOnMarket: number | null;
+  listedDate: string | null;
+  /** Whether the reader kept it in the estimate; null when that does not apply. */
+  included: boolean | null;
+  /** The summary from explainComparable; null when not available. */
+  relevance: string | null;
+}
+
+export interface ReportComparablesInput {
+  rows: ReportComparable[];
+  impliedLow: number | null;
+  impliedHigh: number | null;
+  sourceNote: string;
+}
+
+export interface ReportFinancialsInput {
+  monthlyRent: number;
+  acquisition: AcquisitionCosts;
+  financing: FinancingOutput;
+  yields: YieldMetrics;
+}
+
+export interface ReportScenarioColumn {
+  name: string;
+  outcome: ScenarioOutcome;
+}
+
+export interface ReportVerdictInput {
+  ratingLabel: string;
+  ratingLine: string;
+  score: number;
+  factors: AssessmentFactor[];
+  positives: string[];
+  risks: string[];
+  /** "What would change the verdict", already worded. */
+  changes: string[];
+}
+
+export interface ReportInput {
+  /** When the report is produced. Passed in; this module never reads the clock. */
+  generatedOn: Date;
+  /** True when no property is connected and the figures are demonstration data. */
+  isDemo: boolean;
+  property: ReportPropertyInput;
+  valuation: ReportValuationInput;
+  confidence: ReportConfidenceInput;
+  comparables: ReportComparablesInput;
+  financials: ReportFinancialsInput;
+  /** First column is the baseline the others are compared against. */
+  scenarios: { columns: ReportScenarioColumn[]; note: string | null };
+  assumptions: PropertyAssumptions;
+  /** Optional source of each assumption, from classifyAssumptions. */
+  assumptionProvenance?: Record<AssumptionKey, InputProvenance>;
+  verdict: ReportVerdictInput;
+}
+
+// ---------------------------------------------------------------------------
+// Formatting
+// ---------------------------------------------------------------------------
+
+const MINUS = "−";
+const WHOLE_DOLLAR_FLOOR = 10;
+const PERCENT_KEYS: AssumptionKey[] = [
+  "interestRatePercent",
+  "downPaymentPercent",
+  "annualMaintenancePercent",
+  "annualPropertyTaxPercent",
+  "annualAppreciationPercent",
+  "sellingCostPercent",
+  "vacancyPercent",
+  "managementPercent",
+  "closingCostPercent",
+];
+const CURRENCY_KEYS: AssumptionKey[] = ["homeValue", "monthlyRent", "annualHoa", "annualInsurance", "renovationBudget"];
+
+function money(value: number | null): string {
+  return formatMetricValue("currency", value);
+}
+
+function count(value: number | null): string {
+  return value === null || !Number.isFinite(value) ? NO_FIGURE : value.toLocaleString("en-US", { maximumFractionDigits: 1 });
+}
+
+function percent(value: number | null, digits = 1): string {
+  if (value === null || !Number.isFinite(value)) return NO_FIGURE;
+  return `${value < 0 ? MINUS : ""}${Math.abs(value).toFixed(digits)}%`;
+}
+
+function signedPercent(value: number | null): string {
+  if (value === null || !Number.isFinite(value)) return NO_FIGURE;
+  return `${value < 0 ? MINUS : "+"}${Math.abs(value).toFixed(1)}%`;
+}
+
+function assumptionValue(key: AssumptionKey, value: number): string {
+  if (PERCENT_KEYS.indexOf(key) >= 0) return percent(value, 2);
+  if (CURRENCY_KEYS.indexOf(key) >= 0) return money(value);
+  return count(value);
+}
+
+function capitalise(text: string): string {
+  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
+}
+
+/** "Dec 19, 2026", from the reader's local calendar date. */
+export function formatGeneratedOn(generatedOn: Date): string {
+  if (Number.isNaN(generatedOn.getTime())) return "date not available";
+  return formatCalendarDate({ year: generatedOn.getFullYear(), month: generatedOn.getMonth() + 1, day: generatedOn.getDate() });
+}
+
+/** The document title, which browsers also offer as the saved PDF's name. */
+export function reportTitle(addressLine: string | null, isDemo: boolean): string {
+  const subject = addressLine && addressLine.trim() ? addressLine.trim() : SAMPLE_PROPERTY_NAME;
+  return isDemo ? `${REPORT_BRAND} demonstration report - ${SAMPLE_PROPERTY_NAME}` : `${REPORT_BRAND} report - ${subject}`;
+}
+
+function slug(text: string): string {
+  return text.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+}
+
+function pad(value: number): string {
+  return value < 10 ? `0${value}` : String(value);
+}
+
+/**
+ * A safe file name without extension: "evalative-report-12-main-st-2026-12-19".
+ * A demo report is always named as one and never carries an address.
+ */
+export function reportFileName(addressLine: string | null, generatedOn: Date, isDemo: boolean): string {
+  const subject = isDemo ? "demo-report-sample-property" : `report-${slug(addressLine ?? "") || "property"}`;
+  if (Number.isNaN(generatedOn.getTime())) return `evalative-${subject}`;
+  const stamp = `${generatedOn.getFullYear()}-${pad(generatedOn.getMonth() + 1)}-${pad(generatedOn.getDate())}`;
+  return `evalative-${subject}-${stamp}`;
+}
+
+// ---------------------------------------------------------------------------
+// The eight parts
+// ---------------------------------------------------------------------------
+
+type SectionBody = Partial<Pick<ReportSection, "rows" | "tables" | "lists" | "notes">>;
+
+function section(id: ReportSectionId, isDemo: boolean, body: SectionBody): ReportSection {
+  return {
+    id,
+    number: REPORT_SECTION_ORDER.indexOf(id) + 1,
+    title: REPORT_SECTION_TITLES[id],
+    demoTag: isDemo ? REPORT_DEMO_TAG : null,
+    startsNewPage: NEW_PAGE_SECTIONS.indexOf(id) >= 0,
+    rows: body.rows ?? [],
+    tables: body.tables ?? [],
+    lists: (body.lists ?? []).filter((list) => list.items.length > 0),
+    notes: body.notes ?? [],
+  };
+}
+
+function overviewSection(input: ReportInput, generatedOn: string): ReportSection {
+  const property = input.property;
+  const address = input.isDemo ? SAMPLE_PROPERTY_NAME : property.addressLine ?? NO_FIGURE;
+  return section("overview", input.isDemo, {
+    rows: [
+      { label: "Property", value: address },
+      { label: "Location", value: input.isDemo ? NO_FIGURE : property.locality ?? NO_FIGURE },
+      { label: "Bedrooms", value: count(property.bedrooms) },
+      { label: "Bathrooms", value: count(property.bathrooms) },
+      { label: "Living area", value: property.livingAreaSqft === null ? NO_FIGURE : `${count(property.livingAreaSqft)} sq ft` },
+      { label: "Year built", value: property.yearBuilt === null ? NO_FIGURE : String(property.yearBuilt) },
+      { label: "Data status", value: input.isDemo ? "Demonstration data" : property.dataStatus ?? NO_FIGURE },
+      { label: "Report prepared", value: generatedOn },
+    ],
+    notes: [`${NO_FIGURE} means no value was reported. It is not a guess.`],
+  });
+}
+
+function valuationSection(input: ReportInput): ReportSection {
+  const valuation = input.valuation;
+  const hasRange = valuation.rangeLow !== null && valuation.rangeHigh !== null;
+  const asOf = formatAsOf(valuation.asOf);
+  return section("valuation", input.isDemo, {
+    rows: [
+      { label: "Estimated value", value: money(valuation.estimatedValue) },
+      { label: "Estimate range", value: hasRange ? `${money(valuation.rangeLow)} to ${money(valuation.rangeHigh)}` : NO_FIGURE },
+      { label: "Asking price", value: money(valuation.askingPrice) },
+      { label: "Estimate against asking price", value: signedPercent(valuation.deltaPercent) },
+      { label: "Basis", value: valuation.sourceLabel },
+      { label: "Valuation as of", value: input.isDemo ? "Not applicable to sample data" : asOf ?? "date not reported" },
+    ],
+  });
+}
+
+function confidenceSection(input: ReportInput): ReportSection {
+  const confidence = input.confidence;
+  const excluded = input.verdict.factors.filter((factor) => factor.points === null).map((factor) => `${factor.label}: excluded, no data.`);
+  const capped = confidence.isCapped ? ["The verdict was capped from Buy to Hold because valuation reliability is low."] : [];
+  const demo = input.isDemo ? ["These figures use the demonstration property, not a real address."] : [];
+  return section("confidence", input.isDemo, {
+    rows: [
+      { label: "Reliability", value: confidence.reliabilityLabel, note: confidence.reliabilityDetail },
+      { label: "Automated valuation confidence", value: confidence.confidence === null ? "Not available" : percent(confidence.confidence * 100, 0) },
+    ],
+    lists: [{ title: "Limitations", items: [...demo, ...capped, ...excluded, ...confidence.limitations] }],
+    notes: [REPORT_DISCLAIMER],
+  });
+}
+
+/** Whole dollars for a sale price per sq ft; cents for a rent per sq ft, which is a few dollars at most. */
+function pricePerSqft(value: number): string {
+  return value >= WHOLE_DOLLAR_FLOOR ? money(value) : `$${value.toFixed(2)}`;
+}
+
+function comparableRow(comp: ReportComparable): string[] {
+  const perSqft = comp.price !== null && comp.sqft !== null && comp.sqft > 0 ? pricePerSqft(comp.price / comp.sqft) : NO_FIGURE;
+  return [
+    comp.address,
+    money(comp.price),
+    count(comp.sqft),
+    perSqft,
+    comp.distanceMiles === null ? NO_FIGURE : `${comp.distanceMiles.toFixed(1)} mi`,
+    comp.daysOnMarket === null ? NO_FIGURE : String(comp.daysOnMarket),
+    formatAsOf(comp.listedDate) ?? NO_FIGURE,
+    comp.included === null ? NO_FIGURE : comp.included ? "Yes" : "No",
+    comp.relevance ?? NO_FIGURE,
+  ];
+}
+
+function comparablesSection(input: ReportInput): ReportSection {
+  const comparables = input.comparables;
+  const priceHeading = input.isDemo ? "Sample price" : "Listed price";
+  const hasRange = comparables.impliedLow !== null && comparables.impliedHigh !== null;
+  const table: ReportTable = {
+    caption: input.isDemo ? "Sample comparables" : "Comparable listings",
+    columns: ["Listing", priceHeading, "Sq ft", "$/sq ft", "Distance", "Days listed", "Listed", "In estimate", "Why it is relevant"],
+    rows: comparables.rows.map(comparableRow),
+  };
+  const limitation = input.isDemo
+    ? "Demonstration figures, not real listings."
+    : "Listing (asking) prices, not confirmed sale prices.";
+  return section("comparables", input.isDemo, {
+    rows: [
+      { label: "Comparables shown", value: String(comparables.rows.length) },
+      { label: "Range they imply", value: hasRange ? `${money(comparables.impliedLow)} to ${money(comparables.impliedHigh)}` : NO_FIGURE },
+    ],
+    tables: comparables.rows.length > 0 ? [table] : [],
+    notes: comparables.rows.length > 0 ? [comparables.sourceNote, limitation] : ["No comparables are available for this property.", limitation],
+  });
+}
+
+function monthly(value: number): string {
+  return formatMetricValue("currencyPerMonth", value);
+}
+
+function financialsSection(input: ReportInput): ReportSection {
+  const { acquisition, financing, yields, monthlyRent } = input.financials;
+  const cash: ReportTable = {
+    caption: "Cash needed at purchase",
+    columns: ["Item", "Amount"],
+    rows: [
+      ["Deposit", money(acquisition.downPayment)],
+      ["Closing costs", money(acquisition.closingCosts)],
+      ["Renovation", money(acquisition.renovationBudget)],
+      ["Total cash required", money(acquisition.totalCapitalRequired)],
+      ["Loan amount", money(acquisition.loanAmount)],
+    ],
+  };
+  const month: ReportTable = {
+    caption: "A typical month",
+    columns: ["Item", "Amount"],
+    rows: [
+      ["Rent at full occupancy", monthly(monthlyRent)],
+      ["Vacancy allowance", monthly(-financing.monthlyVacancyLoss)],
+      ["Management", monthly(-financing.monthlyManagement)],
+      ["Mortgage", monthly(-financing.monthlyMortgagePayment)],
+      ["Property tax", monthly(-financing.monthlyPropertyTax)],
+      ["Insurance", monthly(-financing.monthlyInsurance)],
+      ["HOA", monthly(-financing.monthlyHoa)],
+      ["Maintenance", monthly(-financing.monthlyMaintenance)],
+      ["Monthly cash flow", monthly(financing.monthlyRentalYield)],
+    ],
+  };
+  return section("financials", input.isDemo, {
+    rows: [
+      { label: "Gross yield", value: percent(yields.grossYieldPercent) },
+      { label: "Cap rate", value: percent(yields.capRatePercent) },
+      { label: "Net yield", value: percent(yields.netYieldPercent) },
+      { label: "Net operating income per year", value: money(yields.noiAnnual) },
+      { label: "Debt service coverage", value: formatMetricValue("ratio", yields.dscr), note: yields.dscr === null ? "No mortgage." : undefined },
+      { label: "Break-even occupancy", value: percent(yields.breakEvenOccupancyPercent) },
+    ],
+    tables: [cash, month],
+    notes: ["Model estimates calculated from the assumptions in part 7."],
+  });
+}
+
+function scenarioCell(columns: ReportScenarioColumn[], index: number, metricIndex: number): string {
+  const metric = SCENARIO_METRICS[metricIndex];
+  const value = formatMetricValue(metric.unit, columns[index].outcome[metric.key]);
+  if (index === 0) return value;
+  const diff = diffScenarios(columns[0].outcome, columns[index].outcome)[metricIndex];
+  return diff.direction === "same" || diff.delta === null ? value : `${value} (${formatMetricDelta(metric.unit, diff.delta)})`;
+}
+
+function scenariosSection(input: ReportInput): ReportSection {
+  const columns = input.scenarios.columns;
+  if (columns.length === 0) {
+    return section("scenarios", input.isDemo, { notes: ["No scenarios to compare."] });
+  }
+  const table: ReportTable = {
+    caption: columns.length > 1 ? `Each scenario against ${columns[0].name}` : columns[0].name,
+    columns: ["Result", ...columns.map((column) => column.name)],
+    rows: SCENARIO_METRICS.map((metric, metricIndex) => [metric.label, ...columns.map((_, index) => scenarioCell(columns, index, metricIndex))]),
+  };
+  const notes = ["Model estimates. Differences in brackets are against the first column."];
+  return section("scenarios", input.isDemo, { tables: [table], notes: input.scenarios.note ? [...notes, input.scenarios.note] : notes });
+}
+
+function assumptionsSection(input: ReportInput): ReportSection {
+  const provenance = input.assumptionProvenance;
+  const table: ReportTable = {
+    caption: "Every figure the model was given",
+    columns: provenance ? ["Assumption", "Value", "Source"] : ["Assumption", "Value"],
+    rows: ASSUMPTION_KEYS.map((key) => {
+      const cells = [ASSUMPTION_LABEL[key], assumptionValue(key, input.assumptions[key])];
+      return provenance ? [...cells, capitalise(provenance[key])] : cells;
+    }),
+  };
+  return section("assumptions", input.isDemo, {
+    tables: [table],
+    notes: ["Rent and costs are held constant across the holding period."],
+  });
+}
+
+function verdictSection(input: ReportInput): ReportSection {
+  const verdict = input.verdict;
+  const factors: ReportTable = {
+    caption: "How the score is made up",
+    columns: ["Factor", "Points", "Measure"],
+    rows: verdict.factors.map((factor) => [
+      factor.label,
+      factor.points === null ? "Excluded, no data" : `${factor.points} / ${factor.maxPoints}`,
+      factor.measure,
+    ]),
+  };
+  return section("verdict", input.isDemo, {
+    rows: [
+      { label: "Verdict", value: verdict.ratingLabel, note: verdict.ratingLine },
+      { label: "Score", value: `${Math.round(verdict.score)} / 100` },
+    ],
+    tables: verdict.factors.length > 0 ? [factors] : [],
+    lists: [
+      { title: "In its favour", items: verdict.positives },
+      { title: "Risks", items: verdict.risks },
+      { title: "What would change the verdict", items: verdict.changes },
+    ],
+    notes: [REPORT_DISCLAIMER],
+  });
+}
+
+/** The whole report, eight parts in order, ready for a print component to render. */
+export function buildReportDocument(input: ReportInput): ReportDocument {
+  const generatedOn = formatGeneratedOn(input.generatedOn);
+  return {
+    title: reportTitle(input.property.addressLine, input.isDemo),
+    fileName: reportFileName(input.property.addressLine, input.generatedOn, input.isDemo),
+    generatedOn,
+    isDemo: input.isDemo,
+    banner: input.isDemo ? REPORT_DEMO_BANNER : null,
+    disclaimer: REPORT_DISCLAIMER,
+    sections: [
+      overviewSection(input, generatedOn),
+      valuationSection(input),
+      confidenceSection(input),
+      comparablesSection(input),
+      financialsSection(input),
+      scenariosSection(input),
+      assumptionsSection(input),
+      verdictSection(input),
+    ],
+  };
+}

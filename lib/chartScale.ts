@@ -107,3 +107,137 @@ export function stackLevels(positions: number[], minGap: number): number[] {
   }
   return levels;
 }
+
+/* ---------------------------------------------------------------------
+ * Interaction: which mark of a chart is "active" (its tooltip is open).
+ * The React side lives in components/dashboard/charts/shared.tsx; the
+ * rules are here so they can be tested without a browser.
+ * ------------------------------------------------------------------ */
+
+export interface MarkState<K> {
+  /** The mark whose details are showing, or null for none. */
+  active: K | null;
+  /** Pinned marks stay open when the pointer leaves -- how a tap keeps a tooltip readable. */
+  isPinned: boolean;
+}
+
+export function clearedMark<K>(): MarkState<K> {
+  return { active: null, isPinned: false };
+}
+
+/** Touch and pen have no hover, so they open details by tapping instead. */
+export function isTouchPointer(pointerType: string): boolean {
+  return pointerType === "touch" || pointerType === "pen";
+}
+
+/** Pointer or focus arrives on a mark: show it. The mark already showing keeps its pin. */
+export function hoverMark<K>(state: MarkState<K>, key: K): MarkState<K> {
+  return state.active === key ? state : { active: key, isPinned: false };
+}
+
+/** A tap: opens and pins the mark, or closes it when it is the one already pinned. */
+export function tapMark<K>(state: MarkState<K>, key: K): MarkState<K> {
+  return state.isPinned && state.active === key ? clearedMark<K>() : { active: key, isPinned: true };
+}
+
+/** Pointer moves along a chart to another mark; a finger's position stays pinned after it lifts. */
+export function scrubMark<K>(key: K, isTouch: boolean): MarkState<K> {
+  return { active: key, isPinned: isTouch };
+}
+
+/** Pointer leaves: close, unless the mark was pinned by a tap. */
+export function leaveMark<K>(state: MarkState<K>): MarkState<K> {
+  return state.isPinned ? state : clearedMark<K>();
+}
+
+/** Focus leaves a mark: close it only if it is the one showing. */
+export function blurMark<K>(state: MarkState<K>, key: K): MarkState<K> {
+  return state.active === key ? clearedMark<K>() : state;
+}
+
+const STEP_KEYS = ["ArrowLeft", "ArrowRight", "Home", "End"];
+
+/** Whether a keyboard key moves between marks (and so should not also scroll the page). */
+export function isMarkStepKey(keyName: string): boolean {
+  return STEP_KEYS.indexOf(keyName) !== -1;
+}
+
+/**
+ * The mark a key press moves to, through `keys` in their drawn order.
+ * Arrows stop at the ends; from nothing, Right starts at the first mark and
+ * Left at the last. Any other key, or an empty chart, changes nothing.
+ */
+export function stepActiveKey<K>(keys: K[], current: K | null, keyName: string): K | null {
+  if (keys.length === 0 || !isMarkStepKey(keyName)) return current;
+  const last = keys.length - 1;
+  if (keyName === "Home") return keys[0];
+  if (keyName === "End") return keys[last];
+  const index = current === null ? -1 : keys.indexOf(current);
+  if (index === -1) return keyName === "ArrowRight" ? keys[0] : keys[last];
+  return keys[Math.min(last, Math.max(0, index + (keyName === "ArrowRight" ? 1 : -1)))];
+}
+
+/**
+ * The hidden-series list after toggling `key`. Showing is always allowed;
+ * hiding is refused for a locked series and for the last one still visible,
+ * so a chart can never be emptied. Returns a new array.
+ */
+export function toggleHiddenSeries(hidden: string[], key: string, allKeys: string[], lockedKeys: string[] = []): string[] {
+  if (allKeys.indexOf(key) === -1) return hidden;
+  if (hidden.indexOf(key) !== -1) return hidden.filter((k) => k !== key);
+  const visibleCount = allKeys.filter((k) => hidden.indexOf(k) === -1).length;
+  if (lockedKeys.indexOf(key) !== -1 || visibleCount <= 1) return hidden;
+  return [...hidden, key];
+}
+
+/* ---------------------------------------------------------------------
+ * Tooltip figures. One place decides how a currency or percentage reads
+ * in a chart: whole dollars, a true minus sign, a dash for no value.
+ * ------------------------------------------------------------------ */
+
+export type ChartValueFormat = "currency" | "signedCurrency" | "percent" | "signedPercent" | "number";
+
+const MINUS = "\u2212";
+export const NO_VALUE = "\u2014";
+const DEFAULT_PERCENT_DIGITS = 1;
+
+function wholeDollars(value: number): string {
+  return Math.abs(value).toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+}
+
+function signFor(value: number, hasPlus: boolean): string {
+  if (value < 0) return MINUS;
+  return hasPlus && value > 0 ? "+" : "";
+}
+
+/** "6.8%" / "−0.4%"; `digits` decimal places. Values are already in percent, not fractions. */
+export function formatPercent(value: number, digits: number = DEFAULT_PERCENT_DIGITS): string {
+  if (!Number.isFinite(value)) return NO_VALUE;
+  const rounded = Number(Math.abs(value).toFixed(digits));
+  // A value that rounds to zero carries no sign: "0.0%", never "−0.0%".
+  return `${rounded === 0 ? "" : signFor(value, false)}${rounded.toFixed(digits)}%`;
+}
+
+/** "+2.5%" / "−0.4%" / "0.0%" for changes. */
+export function formatSignedPercent(value: number, digits: number = DEFAULT_PERCENT_DIGITS): string {
+  if (!Number.isFinite(value)) return NO_VALUE;
+  const rounded = Number(Math.abs(value).toFixed(digits));
+  return `${rounded === 0 ? "" : signFor(value, true)}${rounded.toFixed(digits)}%`;
+}
+
+/** A tooltip figure in the workspace's house format; a dash when there is no number to show. */
+export function formatChartValue(value: number, format: ChartValueFormat): string {
+  if (!Number.isFinite(value)) return NO_VALUE;
+  switch (format) {
+    case "currency":
+      return `${Math.round(value) === 0 ? "" : signFor(value, false)}${wholeDollars(value)}`;
+    case "signedCurrency":
+      return `${Math.round(value) === 0 ? "" : signFor(value, true)}${wholeDollars(value)}`;
+    case "percent":
+      return formatPercent(value);
+    case "signedPercent":
+      return formatSignedPercent(value);
+    default:
+      return `${signFor(value, false)}${Math.abs(value).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
+  }
+}
