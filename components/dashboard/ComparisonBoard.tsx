@@ -216,7 +216,7 @@ export default function ComparisonBoard({ rows, activeId, onOpen }: ComparisonTa
             A gold figure is the best in its column (for price per square foot, the lowest).{" "}
             {onOpen ? "Values are each property's RentCast automated valuation; rent is its RentCast rent estimate." : "These homes are invented examples."} Cash flow applies
             Evalative&apos;s standard allowances for management, vacancy, maintenance, tax and insurance plus the mortgage balance and
-            rate you entered for that property — the same basis for every row, so it can differ from your own Investment Analysis
+            rate you entered for that property — the same basis for every row, so it can differ from your own Investment
             model. &quot;—&quot; means that figure isn&apos;t available yet, and it ranks last.
             {onOpen && " Analyse a property to see its full assessment, valuation spectrum and scenarios."}
           </SourceNote>

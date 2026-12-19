@@ -121,11 +121,12 @@ function ConnectFirstPanel({ onNavigate }: { onNavigate: PanelProps["onNavigate"
         You haven&apos;t saved any properties yet. Connect an address and it will appear here.
       </p>
       <button
-        onClick={() => onNavigate("overview")}
+        type="button"
+        onClick={() => onNavigate("properties")}
         className="mt-3 text-xs underline"
         style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}
       >
-        Go to the Overview tab to connect a property
+        Add a property
       </button>
     </Panel>
   );

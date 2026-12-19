@@ -66,7 +66,7 @@ export default function SourcedContent<T>({ sourced, subject, lines, onNavigate,
         <div className="mb-8 no-print">
           <DemoNotice>{isStandIn ? `Your own ${subject.replace(/^your /, "")} could not be loaded, so an example is shown. Nothing here is saved to your account.` : undefined}</DemoNotice>
           <div className="mt-2 ml-4 flex flex-wrap gap-x-6">
-            <TextAction onClick={() => onNavigate("overview")}>Connect a property</TextAction>
+            <TextAction onClick={() => onNavigate("properties")}>Connect a property</TextAction>
             {isStandIn && <TextAction onClick={() => { void sourced.refresh(); }}>Try loading mine again</TextAction>}
           </div>
         </div>

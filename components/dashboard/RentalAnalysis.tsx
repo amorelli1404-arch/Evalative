@@ -191,7 +191,7 @@ export default function RentalAnalysis({ onNavigate }: PanelProps) {
           <p className="col-span-2 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
             Modelled on {formatCurrency(assumptions.monthlyRent)}/mo. Gross is before any cost; net is after vacancy, management and running
             costs, on the total acquisition cost.{" "}
-            <TextAction onClick={() => onNavigate("financial")}>Adjust in Investment Analysis</TextAction>
+            <TextAction onClick={() => onNavigate("financial")}>Adjust in Investment</TextAction>
           </p>
         </div>
       </header>

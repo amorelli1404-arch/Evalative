@@ -43,7 +43,6 @@ interface DecisionRead {
   detail: string;
   sentiment: VerdictSentiment;
   tab: TabKey;
-  locked?: boolean;
 }
 
 function Rule() {
@@ -100,8 +99,7 @@ function useDecisionReads(tier: PanelProps["tier"]): DecisionRead[] {
       headline: "Available on Max",
       detail: "Confidence-scored reads on your two biggest capital decisions, from these same numbers.",
       sentiment: "neutral",
-      tab: "overview",
-      locked: true,
+      tab: "capital_decision",
     });
   }
   return reads;
@@ -128,8 +126,7 @@ function DecisionReads({ reads, onNavigate }: { reads: DecisionRead[]; onNavigat
               <button
                 type="button"
                 onClick={() => onNavigate(r.tab)}
-                disabled={r.locked}
-                className="ws-row w-full text-left grid sm:grid-cols-12 gap-x-6 gap-y-1 py-5 px-1 disabled:cursor-default"
+                className="ws-row w-full text-left grid sm:grid-cols-12 gap-x-6 gap-y-1 py-5 px-1"
               >
                 <span className="sm:col-span-4 text-xs pt-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{r.title}</span>
                 <span className="sm:col-span-8">
@@ -145,7 +142,7 @@ function DecisionReads({ reads, onNavigate }: { reads: DecisionRead[]; onNavigat
   );
 }
 
-export default function DashboardOverview({ tier, onNavigate, visitedSections = [] }: PanelProps) {
+export default function DashboardOverview({ tier, onNavigate, visitedViews = [] }: PanelProps) {
   const metrics = useWorkspaceMetrics();
   const reads = useDecisionReads(tier);
 
@@ -158,7 +155,7 @@ export default function DashboardOverview({ tier, onNavigate, visitedSections = 
       </div>
       <div className="no-print">
         <Rule />
-        <AnalysisPath metrics={metrics} visitedSections={visitedSections} onNavigate={onNavigate} />
+        <AnalysisPath metrics={metrics} visitedViews={visitedViews} onNavigate={onNavigate} />
       </div>
       <Rule />
 

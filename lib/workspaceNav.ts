@@ -78,9 +78,8 @@ export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
 ];
 
 /**
- * Element ids the aliases scroll to. The first three match VIEW_ANCHORS in
- * components/dashboard/CombinedViews.tsx; `portfolio` is the id the My
- * Properties view puts on its portfolio totals.
+ * Element ids the aliases scroll to. CombinedViews and MyProperties put them
+ * on the parts they name.
  */
 export const WORKSPACE_ANCHORS = {
   metrics: "view-real-metrics",

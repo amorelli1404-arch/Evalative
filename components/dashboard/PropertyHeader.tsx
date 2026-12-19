@@ -161,7 +161,7 @@ export default function PropertyHeader({ assessment, onNavigate }: PropertyHeade
   const seededFromAvm =
     evidence.status === "synced" && marketData?.current_avm_value != null && marketData.current_avm_value === assumptions.homeValue;
   const perSqFt = assumptions.livingAreaSqft > 0 ? `${formatCurrency(Math.round(assumptions.homeValue / assumptions.livingAreaSqft))} per sq ft · ` : "";
-  const askingNote = `${perSqFt}${seededFromAvm ? "seeded from the automated valuation; enter the real asking price under Investment Analysis" : "your input"}`;
+  const askingNote = `${perSqFt}${seededFromAvm ? "seeded from the automated valuation; enter the real asking price under My Properties, Investment" : "your input"}`;
   const liveRate = marketData?.mortgage_rate.current_rate_percent != null ? " · live" : "";
 
   const scrollToAssessment = () => document.getElementById(ASSESSMENT_ANCHOR)?.scrollIntoView({ behavior: "smooth", block: "start" });

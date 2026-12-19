@@ -78,11 +78,12 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
             not sample numbers.
           </p>
           <button
-            onClick={() => onNavigate("overview")}
+            type="button"
+            onClick={() => onNavigate("properties")}
             className="mt-3 text-xs underline"
             style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}
           >
-            Go to the Overview tab to connect a property
+            Connect a property
           </button>
         </Panel>
       </div>

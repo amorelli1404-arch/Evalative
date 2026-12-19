@@ -23,10 +23,7 @@ import ScenarioBuilder from "./ScenarioBuilder";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { Eyebrow } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
-import { VIEW_ANCHORS } from "./viewAnchors";
-
-// The ids live in viewAnchors.ts so the shell can use them without loading these views.
-export { VIEW_ANCHORS };
+import { WORKSPACE_ANCHORS } from "../../lib/workspaceNav";
 
 /** One part of a merged view. `showLabel` is off when the part already has its own heading. */
 function Part({ id, label, children, showLabel = true }: { id: string; label: string; children: ReactNode; showLabel?: boolean }) {
@@ -51,7 +48,7 @@ export function InvestmentAnalysisView(props: PanelProps) {
     return (
       <>
         <InvestmentModel {...props} />
-        <Part id={VIEW_ANCHORS.metrics} label="Investment metrics" showLabel={false}>
+        <Part id={WORKSPACE_ANCHORS.metrics} label="Investment metrics" showLabel={false}>
           <InvestmentMetrics {...props} />
         </Part>
       </>
@@ -59,7 +56,7 @@ export function InvestmentAnalysisView(props: PanelProps) {
   }
   return (
     <>
-      <section id={VIEW_ANCHORS.metrics} aria-label="This property's synced data" className="scroll-mt-6">
+      <section id={WORKSPACE_ANCHORS.metrics} aria-label="This property's synced data" className="scroll-mt-6">
         <Eyebrow>This property&apos;s synced data</Eyebrow>
         <InvestmentMetrics {...props} />
       </section>
@@ -76,7 +73,7 @@ export function RenovationView(props: PanelProps) {
     <>
       <RenovationROI />
       {props.tier === "max" ? (
-        <Part id={VIEW_ANCHORS.costAdjusted} label="Adjusted for today's construction costs" showLabel={false}>
+        <Part id={WORKSPACE_ANCHORS.costAdjusted} label="Adjusted for today's construction costs" showLabel={false}>
           <DynamicRenovationEngine {...props} />
         </Part>
       ) : (
@@ -94,7 +91,7 @@ export function ReturnScenariosView() {
   return (
     <>
       <InvestmentScenarioSimulator />
-      <Part id={VIEW_ANCHORS.whatIf} label="What if · stress-test rate, rent and occupancy">
+      <Part id={WORKSPACE_ANCHORS.whatIf} label="What if · stress-test rate, rent and occupancy">
         <ScenarioBuilder />
       </Part>
     </>

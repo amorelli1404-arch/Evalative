@@ -67,9 +67,9 @@ function TooFewProperties({ count, onNavigate }: { count: number; onNavigate: Pa
     <div className="max-w-xl">
       <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
         {count === 0 ? "You haven't saved any properties yet." : "You've saved one property."} Comparisons need at least two —
-        connect another address on the Overview and it will appear here.
+        connect another address and it will appear here.
       </p>
-      <TextAction onClick={() => onNavigate("overview")} className="mt-3">Connect a property</TextAction>
+      <TextAction onClick={() => onNavigate("properties")} className="mt-3">Connect a property</TextAction>
     </div>
   );
 }

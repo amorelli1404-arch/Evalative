@@ -149,7 +149,7 @@ function AlertsSection({ tier, onNavigate }: PanelProps) {
             </div>
           ) : (
             <p className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-              Connect a property on the Overview tab first.
+              Connect a property first, under My Properties.
             </p>
           )}
         </Panel>

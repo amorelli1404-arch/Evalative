@@ -167,7 +167,7 @@ function MetricsPanels({ metrics, isDemo, downPaymentPct, onDownPaymentChange }:
           Every figure on this tab assumes the property's value stays exactly where it is today — no appreciation,
           no depreciation. That is deliberate: it keeps this tab a read on cash flow and loan paydown alone,
           without a forecast. For a projection that includes appreciation and lets you edit every assumption,
-          see the Scenario Simulator tab.
+          see Scenarios.
         </p>
       </Panel>
     </div>

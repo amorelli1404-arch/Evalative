@@ -330,7 +330,7 @@ export default function PropertyValuation({ onNavigate }: PanelProps) {
         <div className="lg:col-span-5">
           <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{evidence.sourceLabel}</p>
           {!isSynced && (
-            <TextAction onClick={() => onNavigate("overview")} className="mt-3 no-print">
+            <TextAction onClick={() => onNavigate("properties")} className="mt-3 no-print">
               Connect a real property
             </TextAction>
           )}

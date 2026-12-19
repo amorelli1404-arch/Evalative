@@ -91,7 +91,7 @@ export default function ScenarioBuilder() {
           </div>
         </Panel>
         <p className="text-xs mt-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Starts from your property&apos;s numbers on the Overview tab. The mortgage is re-priced at the new rate, and rent is
+          Starts from your property&apos;s current numbers. The mortgage is re-priced at the new rate, and rent is
           scaled by the market adjustment and occupancy.
         </p>
       </div>
