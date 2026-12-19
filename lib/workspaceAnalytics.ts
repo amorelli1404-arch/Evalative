@@ -349,7 +349,7 @@ export function calculateInvestmentAssessment(input: AssessmentInput): Investmen
       label: "Cash-on-cash return",
       points: scaled(input.cashOnCashPercent, CASH_ON_CASH_FLOOR_PCT, CASH_ON_CASH_CEILING_PCT, ASSESSMENT_MAX_POINTS.cashFlow),
       maxPoints: ASSESSMENT_MAX_POINTS.cashFlow,
-      measure: `${input.cashOnCashPercent.toFixed(1)}% a year`,
+      measure: `${input.cashOnCashPercent.toFixed(1).replace("-", "−")}% a year`,
     },
     {
       key: "yield",

@@ -63,7 +63,7 @@ export const REPORT_SECTION_ORDER: ReportSectionId[] = [
 ];
 
 /** Parts whose tables are long enough to start on a fresh page. */
-const NEW_PAGE_SECTIONS: ReportSectionId[] = ["comparables", "scenarios"];
+const NEW_PAGE_SECTIONS: ReportSectionId[] = ["confidence", "scenarios"];
 
 export const REPORT_DISCLAIMER = "Estimate only, not an appraisal. Not financial or investment advice.";
 export const REPORT_DEMO_BANNER =
@@ -235,9 +235,12 @@ function signedPercent(value: number | null): string {
   return `${value < 0 ? MINUS : "+"}${Math.abs(value).toFixed(1)}%`;
 }
 
-function capitalise(text: string): string {
-  return `${text.charAt(0).toUpperCase()}${text.slice(1)}`;
-}
+/** The same words the Scenarios section uses for where an input came from. */
+const PROVENANCE_LABEL: Record<InputProvenance, string> = {
+  "market data": "Market data",
+  "model estimate": "Starting value",
+  "your assumption": "Your assumption",
+};
 
 /** "Dec 19, 2026", from the reader's local calendar date. */
 export function formatGeneratedOn(generatedOn: Date): string {
@@ -365,7 +368,7 @@ function comparablesSection(input: ReportInput): ReportSection {
   const hasRange = comparables.impliedLow !== null && comparables.impliedHigh !== null;
   const table: ReportTable = {
     caption: input.isDemo ? "Sample comparables" : "Comparable listings",
-    columns: ["Listing", priceHeading, "Sq ft", "$/sq ft", "Distance", "Days listed", "Listed", "In estimate", "Why it is relevant"],
+    columns: ["Listing", priceHeading, "Sq ft", "$/sq ft", "Distance", "Days listed", "Listed", "In range", "Why it is relevant"],
     rows: comparables.rows.map(comparableRow),
   };
   const limitation = input.isDemo
@@ -456,7 +459,7 @@ function assumptionsSection(input: ReportInput): ReportSection {
     columns: provenance ? ["Assumption", "Value", "Source"] : ["Assumption", "Value"],
     rows: ASSUMPTION_KEYS.map((key) => {
       const cells = [ASSUMPTION_LABEL[key], formatAssumption(key, input.assumptions[key])];
-      return provenance ? [...cells, capitalise(provenance[key])] : cells;
+      return provenance ? [...cells, PROVENANCE_LABEL[provenance[key]]] : cells;
     }),
   };
   return section("assumptions", input.isDemo, {

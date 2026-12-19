@@ -79,10 +79,10 @@ describe("buildReportDocument", () => {
     expect(REPORT_SECTION_ORDER).toHaveLength(8);
   });
 
-  test("starts the long tables on a fresh page", () => {
+  test("starts the evidence and the scenarios on a fresh page", () => {
     const doc = buildReportDocument(input());
 
-    expect(doc.sections.filter((s) => s.startsNewPage).map((s) => s.id)).toEqual(["comparables", "scenarios"]);
+    expect(doc.sections.filter((s) => s.startsNewPage).map((s) => s.id)).toEqual(["confidence", "scenarios"]);
   });
 
   test("carries the title, file name, prepared date and disclaimer", () => {
@@ -205,7 +205,7 @@ describe("buildReportDocument", () => {
     expect(plain.rows.filter((r) => r[0] === "Mortgage rate")[0][1]).toBe("6.50%");
     expect(sourced.columns).toEqual(["Assumption", "Value", "Source"]);
     expect(sourced.rows.filter((r) => r[0] === "Vacancy")[0]).toEqual(["Vacancy", "5.00%", "Your assumption"]);
-    expect(sourced.rows[0][2]).toBe("Model estimate");
+    expect(sourced.rows[0][2]).toBe("Starting value");
   });
 
   test("gives the verdict with its score, factors and non-empty lists only", () => {

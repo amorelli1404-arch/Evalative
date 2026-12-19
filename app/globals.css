@@ -723,3 +723,221 @@ a.ws-row:active,
     height: 260px !important;
   }
 }
+
+/* ---------------------------------------------------------------------
+ * The property report (components/dashboard/ReportPaper.tsx): a document on
+ * white paper, the same on screen as in print. Sizes are in points because
+ * it is read on a page.
+ * ------------------------------------------------------------------- */
+.rp {
+  background: #ffffff;
+  color: #1a1a1a;
+  font-family: var(--font-montserrat), sans-serif;
+  font-size: 9.5pt;
+  line-height: 1.5;
+  max-width: 210mm;
+  margin: 0 auto;
+  padding: clamp(20px, 5vw, 18mm) clamp(16px, 5vw, 16mm);
+}
+.rp h2,
+.rp h3 {
+  font-family: var(--font-playfair), serif;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.rp h2 {
+  font-size: 26pt;
+}
+.rp h3 {
+  font-size: 15pt;
+}
+.rp h4 {
+  margin: 14pt 0 4pt;
+  font-size: 9.5pt;
+  font-weight: 600;
+}
+.rp-brand {
+  display: flex;
+  justify-content: space-between;
+  gap: 12pt;
+  padding-bottom: 8pt;
+  border-bottom: 1.5pt solid #1a1a1a;
+  font-size: 8.5pt;
+}
+.rp-brand span:first-child {
+  font-weight: 600;
+}
+.rp-banner {
+  margin-top: 12pt;
+  padding: 7pt 9pt;
+  border: 1pt solid #8a5a12;
+  color: #6f470c;
+  font-size: 8.5pt;
+  font-weight: 600;
+}
+.rp-kicker {
+  margin: 26pt 0 4pt;
+  color: #555555;
+}
+.rp-location {
+  margin-top: 4pt;
+  color: #555555;
+}
+.rp-cover-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
+  gap: 12pt 18pt;
+  margin: 22pt 0 12pt;
+}
+.rp-cover-figures dt {
+  color: #555555;
+  font-size: 8pt;
+}
+.rp-cover-figures dd {
+  font-family: var(--font-playfair), serif;
+  font-size: 15pt;
+  line-height: 1.25;
+}
+.rp-section {
+  margin-top: 26pt;
+}
+.rp-section-head {
+  display: flex;
+  align-items: baseline;
+  gap: 8pt;
+  padding-bottom: 5pt;
+  border-bottom: 0.75pt solid #1a1a1a;
+  break-after: avoid;
+}
+.rp-number {
+  font-family: var(--font-plex-mono), monospace;
+  font-size: 9pt;
+  color: #555555;
+}
+.rp-tag {
+  margin-left: auto;
+  color: #6f470c;
+  font-size: 8pt;
+  font-weight: 600;
+  white-space: nowrap;
+}
+.rp-rows > div {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  gap: 12pt;
+  padding: 4.5pt 0;
+  border-bottom: 0.5pt solid #d5d5d5;
+  break-inside: avoid;
+}
+.rp-rows dt {
+  color: #555555;
+}
+.rp-row-note {
+  display: block;
+  color: #555555;
+  font-size: 8pt;
+}
+.rp-table-wrap {
+  margin-top: 14pt;
+  overflow-x: auto;
+}
+.rp-keep {
+  break-inside: avoid;
+}
+.rp-table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.rp-table-dense {
+  min-width: 640px;
+  font-size: 7.5pt;
+  line-height: 1.35;
+}
+.rp-table caption {
+  padding-bottom: 4pt;
+  text-align: left;
+  font-size: 9.5pt;
+  font-weight: 600;
+}
+.rp-table th,
+.rp-table td {
+  padding: 4pt 8pt 4pt 0;
+  border-bottom: 0.5pt solid #d5d5d5;
+  text-align: left;
+  vertical-align: top;
+  font-weight: 400;
+}
+.rp-table thead th {
+  border-bottom: 0.75pt solid #1a1a1a;
+  color: #555555;
+  font-size: 0.9em;
+  vertical-align: bottom;
+}
+.rp-table .rp-num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.rp-table th:last-child,
+.rp-table td:last-child {
+  padding-right: 0;
+}
+.rp-table tr {
+  break-inside: avoid;
+}
+.rp ul {
+  padding-left: 14pt;
+  list-style: disc;
+}
+.rp li {
+  padding: 1.5pt 0;
+  break-inside: avoid;
+}
+.rp-note {
+  margin-top: 8pt;
+  color: #555555;
+  font-size: 8pt;
+}
+
+/* The copy that prints sits directly under <body> and is never seen on screen. */
+.rp-print-layer {
+  display: none;
+}
+@page report {
+  margin: 16mm 15mm 18mm;
+  @bottom-left {
+    content: "Evalative. Estimate only, not an appraisal.";
+    font: 7.5pt sans-serif;
+    color: #555555;
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font: 7.5pt sans-serif;
+    color: #555555;
+  }
+}
+@media print {
+  html[data-printing-report] body > *:not(.rp-print-layer) {
+    display: none !important;
+  }
+  html[data-printing-report] .rp-print-layer {
+    display: block;
+    page: report;
+  }
+  .rp-print-layer .rp {
+    max-width: none;
+    padding: 0;
+  }
+  .rp-print-layer .rp-table-wrap {
+    overflow: visible;
+  }
+  .rp-print-layer .rp-table-dense {
+    min-width: 0;
+  }
+  .rp-print-layer .rp-new-page {
+    break-before: page;
+    margin-top: 0;
+  }
+  .rp-print-layer .rp-banner {
+    break-inside: avoid;
+  }
+}
