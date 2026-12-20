@@ -112,7 +112,7 @@ export default function ScenarioBuilder({ onSave }: { onSave: SavedScenarios["sa
         <Panel padding="p-6">
           <div>
             <Eyebrow>Hold, rent or sell</Eyebrow>
-            <span className="text-2xl" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: VERDICT_COLOR[output.verdict] }}>
+            <span className="text-2xl" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: VERDICT_COLOR[output.verdict] }}>
               {output.verdictLabel}
             </span>
           </div>

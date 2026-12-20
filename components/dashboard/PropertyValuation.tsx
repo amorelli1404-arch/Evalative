@@ -73,7 +73,7 @@ function PricePerSqft({ evidence, sqft, compMedianPerSqft }: { evidence: Valuati
         {rows.map((r) => (
           <div key={r.label} className="flex justify-between items-baseline py-3" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
             <span className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{r.label}</span>
-            <span className="text-xl" style={{ fontFamily: FONT_FAMILY.display, color: COLORS.ink }}>
+            <span className="text-xl" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>
               {r.value !== null ? `${formatCurrency(Math.round(r.value))}` : "—"}
               <span className="text-xs ml-1" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>/sq ft</span>
             </span>
@@ -187,7 +187,7 @@ function ComparablesTable({ comparables, isDemo }: { comparables: ComparableSale
         <thead>
           <tr>
             {headers.map((h, i) => (
-              <th key={h} className={`py-2.5 pr-4 text-[10.5px] uppercase font-medium ${i > 0 ? "text-right" : "text-left"}`} style={{ color: COLORS.inkMuted, letterSpacing: "0.1em" }}>
+              <th key={h} className={`py-2.5 pr-4 text-[11px] uppercase font-medium ${i > 0 ? "text-right" : "text-left"}`} style={{ color: COLORS.inkMuted, letterSpacing: "0.06em" }}>
                 {h}
               </th>
             ))}
@@ -236,7 +236,7 @@ function ComparableSpread({ dots, askingPerSqft, medianPerSqft, isSample }: Comp
   if (dots.length === 0) return null;
   const markers: DistributionMarker[] = [
     ...(askingPerSqft !== null ? [{ key: "asking", label: "Your asking price", value: askingPerSqft, color: COLORS.ink }] : []),
-    ...(medianPerSqft !== null ? [{ key: "median", label: "Median comparable", value: medianPerSqft, color: COLORS.gold, dashed: true }] : []),
+    ...(medianPerSqft !== null ? [{ key: "median", label: "Median comparable", value: medianPerSqft, color: COLORS.accent, dashed: true }] : []),
   ];
   const below = askingPerSqft !== null ? dots.filter((d) => d.value < askingPerSqft).length : null;
   const reading =
@@ -253,7 +253,7 @@ function ComparableSpread({ dots, askingPerSqft, medianPerSqft, isSample }: Comp
       <div className="grid lg:grid-cols-12 gap-6 lg:gap-12 mb-6">
         <div className="lg:col-span-5">
           <Eyebrow>Comparable prices{isSample ? " · sample data" : ""}</Eyebrow>
-          <h3 id="comp-spread-title" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.5rem", lineHeight: 1.15, color: COLORS.ink }}>
+          <h3 id="comp-spread-title" style={{ ...TYPE.subTitle, color: COLORS.ink }}>
             Where this price sits among the comparables.
           </h3>
         </div>

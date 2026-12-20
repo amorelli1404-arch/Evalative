@@ -12,7 +12,7 @@
 
 import { LEVER_COPY, RATING_COPY, RELIABILITY_COPY } from "./InvestmentAssessmentPanel";
 import { useAssumptions } from "./AssumptionsContext";
-import { COLORS, FONT_FAMILY, SHADOW } from "./theme";
+import { COLORS, FONT_FAMILY, SHADOW, TYPE } from "./theme";
 import { Eyebrow, formatCurrency, formatEstimate, formatSignedCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 
@@ -27,8 +27,8 @@ function formatDate(iso: string | null): string | null {
 function SheetFigure({ label, value, note, color = COLORS.ink }: { label: string; value: string; note: string; color?: string }) {
   return (
     <div className="py-4 sm:py-0 sm:px-5 first:pt-0 sm:first:pl-0 last:pb-0 sm:last:pr-0">
-      <span className="block text-[10px] uppercase mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.12em" }}>{label}</span>
-      <span className="block tabular-nums" style={{ fontFamily: FONT_FAMILY.display, fontSize: "1.55rem", lineHeight: 1.05, color }}>{value}</span>
+      <span className="block text-[11px] uppercase mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.08em" }}>{label}</span>
+      <span className="block tabular-nums" style={{ ...TYPE.stat, color }}>{value}</span>
       <span className="block text-[11px] mt-1.5 leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{note}</span>
     </div>
   );
@@ -87,19 +87,19 @@ export default function ReportSummarySheet({ metrics }: { metrics: WorkspaceMetr
       <span aria-hidden="true" className="absolute left-0 top-0 h-full" style={{ width: 3, backgroundColor: rating.color }} />
 
       <div className="flex flex-wrap items-baseline justify-between gap-2 pb-5 mb-7" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-        <span className="text-[10.5px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.16em" }}>Evalative · Property evaluation</span>
-        <span className="text-[10.5px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: evidence.isSampleData ? COLORS.ochre : COLORS.inkMuted, letterSpacing: "0.12em" }}>
+        <span className="text-[11px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.08em" }}>Evalative · Property evaluation</span>
+        <span className="text-[11px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: evidence.isSampleData ? COLORS.ochre : COLORS.inkMuted, letterSpacing: "0.08em" }}>
           {evidence.isSampleData ? "Sample data" : asOf ? `Valuation as of ${asOf}` : "Valuation date not available"}
         </span>
       </div>
 
-      <h3 style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "clamp(1.6rem, 1.3rem + 1vw, 2.1rem)", lineHeight: 1.1, color: COLORS.ink }}>{title}</h3>
+      <h3 style={{ ...TYPE.viewTitle, color: COLORS.ink }}>{title}</h3>
       <p className="mt-1.5 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{subtitle}</p>
 
       <div className="mt-8 flex flex-wrap items-end gap-x-6 gap-y-2">
         <div>
           <Eyebrow className="mb-1">Verdict</Eyebrow>
-          <span className="block" style={{ fontFamily: FONT_FAMILY.display, fontSize: "clamp(2.6rem, 2rem + 2vw, 3.6rem)", lineHeight: 0.95, color: evidence.isStartingPrice ? COLORS.inkMuted : rating.color }}>{evidence.isStartingPrice ? "Enter a price" : rating.label}</span>
+          <span className="block" style={{ ...TYPE.heroFigure, color: evidence.isStartingPrice ? COLORS.inkMuted : rating.color }}>{evidence.isStartingPrice ? "Enter a price" : rating.label}</span>
         </div>
         <p className="text-sm leading-snug pb-1 max-w-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           {evidence.isStartingPrice ? "The price is still a starting figure, so a verdict would not be about this home." : (
@@ -111,7 +111,7 @@ export default function ReportSummarySheet({ metrics }: { metrics: WorkspaceMetr
         </p>
       </div>
 
-      <div className="mt-8 py-6 grid sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[#2C3137]" style={{ borderTop: `1px solid ${COLORS.hairline}`, borderBottom: `1px solid ${COLORS.hairline}` }}>
+      <div className="mt-8 py-6 grid sm:grid-cols-3 divide-y sm:divide-y-0 sm:divide-x divide-[var(--ws-line)]" style={{ borderTop: `1px solid ${COLORS.hairline}`, borderBottom: `1px solid ${COLORS.hairline}` }}>
         <SheetFigure label="Estimated value" value={evidence.estimatedValue !== null ? formatEstimate(evidence.estimatedValue) : "Not available"} note={valueNote} />
         <SheetFigure label="Asking / purchase price" value={formatCurrency(evidence.askingPrice)} note={priceNote} />
         <SheetFigure label="Monthly cash flow" value={`${formatSignedCurrency(Math.round(baseCase.monthlyCashFlow))}/mo`} note="After mortgage and running costs" color={cashFlowColor} />

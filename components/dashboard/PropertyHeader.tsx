@@ -23,7 +23,7 @@ import AnimatedNumber from "./AnimatedNumber";
 import { useAssumptions } from "./AssumptionsContext";
 import ConnectPropertyCard from "./ConnectPropertyCard";
 import { RATING_COPY, RELIABILITY_COPY } from "./InvestmentAssessmentPanel";
-import { COLORS, FONT_FAMILY, TINT } from "./theme";
+import { COLORS, FONT_FAMILY, TINT, TYPE } from "./theme";
 import { Eyebrow, PrimaryButton, TextAction, formatCurrency } from "./ui";
 import { useValuationEvidence, type AnalysisStatus, type ValuationEvidence } from "./useValuationEvidence";
 import type { TabKey } from "./PremiumDashboard";
@@ -78,8 +78,8 @@ function Visual({ status }: { status: AnalysisStatus }) {
   const { connectedProperty } = useAssumptions();
   const md = connectedProperty.marketData;
   const hasCoords = status === "synced" && md?.subject_latitude != null && md?.subject_longitude != null;
-  const caption = "absolute right-4 bottom-3 z-[1000] text-[10px] uppercase";
-  const captionStyle = { color: COLORS.ink, fontFamily: FONT_FAMILY.body, letterSpacing: "0.14em" };
+  const caption = "absolute right-4 bottom-3 z-[1000] text-[11px] uppercase";
+  const captionStyle = { color: COLORS.ink, fontFamily: FONT_FAMILY.body, letterSpacing: "0.08em" };
 
   if (hasCoords && md) {
     return (
@@ -123,7 +123,7 @@ function HeadlineFigure({ label, children, note, delay }: { label: string; child
       <Eyebrow>{label}</Eyebrow>
       <span
         className="block tabular-nums"
-        style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "clamp(1.9rem, 1.3rem + 1.7vw, 2.9rem)", lineHeight: 1.02, letterSpacing: "-0.02em", color: COLORS.ink }}
+        style={{ ...TYPE.pageTitle, color: COLORS.ink }}
       >
         {children}
       </span>
@@ -196,7 +196,7 @@ export default function PropertyHeader({ assessment, onNavigate }: PropertyHeade
             <h1
               id="property-title"
               className="ws-enter"
-              style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "clamp(2.2rem, 1.4rem + 2.6vw, 3.9rem)", lineHeight: 1.0, letterSpacing: "-0.02em", color: COLORS.ink, animationDelay: "60ms" }}
+              style={{ ...TYPE.heroFigure, color: COLORS.ink, animationDelay: "60ms" }}
             >
               {title}
             </h1>

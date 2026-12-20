@@ -13,7 +13,7 @@ import { VIEW_PATH, isStepEntryView, nextViewStep, stepOfView, viewPathPosition,
 import { WORKSPACE_SECTIONS, type WorkspaceSection, type WorkspaceView } from "../../lib/workspaceNav";
 import type { DashboardTier, TabKey } from "./PremiumDashboard";
 import { StatusDot } from "./states";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 
 interface NavProps {
   activeSection: WorkspaceSection;
@@ -25,7 +25,7 @@ interface NavProps {
 function MaxMark({ view, tier, color }: { view: WorkspaceView; tier: DashboardTier; color?: string }) {
   if (!view.maxOnly) return null;
   return (
-    <span className="ml-1.5 text-[9px] uppercase" style={{ letterSpacing: "0.12em", color: color ?? (tier === "max" ? COLORS.gold : COLORS.inkFaint) }}>
+    <span className="ml-1.5 text-[11px] uppercase" style={{ letterSpacing: "0.08em", color: color ?? (tier === "max" ? COLORS.accent : COLORS.inkFaint) }}>
       Max
     </span>
   );
@@ -52,7 +52,7 @@ export function SideNav({ activeSection, activeView, tier, visitedViews, onSelec
                 aria-current={isActive && !hasViews ? "page" : undefined}
                 aria-expanded={hasViews ? isActive : undefined}
                 className="ws-nav-item w-full text-left px-3 py-2.5 text-[15px]"
-                style={{ fontFamily: FONT_FAMILY.body, color: isActive ? COLORS.ink : COLORS.inkMuted, fontWeight: isActive ? 500 : 400, boxShadow: isActive ? `inset 2px 0 0 ${COLORS.gold}` : "none" }}
+                style={{ fontFamily: FONT_FAMILY.body, color: isActive ? COLORS.ink : COLORS.inkMuted, fontWeight: isActive ? 500 : 400, boxShadow: isActive ? `inset 2px 0 0 ${COLORS.accent}` : "none" }}
               >
                 {section.label}
               </button>
@@ -110,7 +110,7 @@ export function SectionTabs({ activeSection, onSelect }: Pick<NavProps, "activeS
                 <span
                   aria-hidden="true"
                   className="absolute left-3 right-3 bottom-0"
-                  style={{ height: 2, backgroundColor: COLORS.gold, transform: isActive ? "scaleX(1)" : "scaleX(0)", transformOrigin: "left", transition: "transform 250ms cubic-bezier(0.16,1,0.3,1)" }}
+                  style={{ height: 2, backgroundColor: COLORS.accent, transform: isActive ? "scaleX(1)" : "scaleX(0)", transformOrigin: "left", transition: "transform 250ms cubic-bezier(0.16,1,0.3,1)" }}
                 />
               </button>
             </li>
@@ -162,12 +162,12 @@ export function PathFooter({ activeView, onSelect }: Pick<NavProps, "activeView"
     <nav aria-label="Analysis path" className="no-print mt-20 pt-8" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
       <button type="button" onClick={() => onSelect(next.tab)} className="ws-path-next group w-full text-left flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <span>
-          <span className="block text-[10.5px] uppercase mb-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.14em" }}>
+          <span className="block text-[11px] uppercase mb-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.08em" }}>
             {activeView === "overview" ? "Start the analysis" : "Next"} · step {viewPathPosition(next.tab)} of {VIEW_PATH.length} · {next.label}
           </span>
-          <span className="block" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "clamp(1.5rem, 1.2rem + 1vw, 2rem)", lineHeight: 1.1, color: COLORS.ink }}>{next.question}</span>
+          <span className="block" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>{next.question}</span>
         </span>
-        <span aria-hidden="true" className="ws-path-arrow text-2xl pb-1" style={{ fontFamily: FONT_FAMILY.display, color: COLORS.gold }}>→</span>
+        <span aria-hidden="true" className="ws-path-arrow text-2xl pb-1" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.accent }}>→</span>
       </button>
     </nav>
   );

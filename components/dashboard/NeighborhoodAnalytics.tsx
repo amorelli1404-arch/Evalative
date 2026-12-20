@@ -55,7 +55,7 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
   return (
     <div className="py-3" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
       <Eyebrow className="mb-1">{label}</Eyebrow>
-      <div className="text-xl tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: missing ? COLORS.inkFaint : COLORS.ink }}>
+      <div className="text-xl tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, fontWeight: 600, letterSpacing: "-0.02em", color: missing ? COLORS.inkFaint : COLORS.ink }}>
         {value}
       </div>
       {note && <p className="text-xs mt-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{note}</p>}

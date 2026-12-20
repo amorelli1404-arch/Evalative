@@ -16,7 +16,7 @@ import type { ReactNode } from "react";
 import { DEFAULT_ASSUMPTIONS } from "../../lib/premiumTypes";
 import { formatPercent, formatSignedPercent } from "../../lib/chartScale";
 import { useAssumptions } from "./AssumptionsContext";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { Disclosure, Eyebrow, Figure, SourceNote, formatCurrency, formatEstimate, formatSignedCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 import type { TabKey } from "./PremiumDashboard";
@@ -66,7 +66,7 @@ export default function FinancialOverview({ metrics, realRent, onNavigate }: { m
     <section aria-labelledby="financial-overview-title" className="grid lg:grid-cols-12 gap-10 lg:gap-14">
       <div className="lg:col-span-4">
         <Eyebrow>Financial snapshot</Eyebrow>
-        <h2 id="financial-overview-title" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.75rem", lineHeight: 1.15, color: COLORS.ink }}>
+        <h2 id="financial-overview-title" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>
           What this property earns, and what it&apos;s worth.
         </h2>
         <p className="mt-4 text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>

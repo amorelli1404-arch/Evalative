@@ -78,7 +78,7 @@ export type DataTagKind = "Sourced" | "Modelled" | "Your assumption" | "Demo dat
 export const DATA_TAG_COLOR: Record<DataTagKind, string> = {
   Sourced: COLORS.moss,
   Modelled: COLORS.slate,
-  "Your assumption": COLORS.gold,
+  "Your assumption": COLORS.accent,
   "Demo data": COLORS.ochre,
 };
 
@@ -93,7 +93,7 @@ export function DataTag({ kind, className = "" }: DataTagProps) {
   return (
     <span
       className={`inline-block whitespace-nowrap px-1.5 py-0.5 ${className}`}
-      style={{ ...TYPE.eyebrow, fontSize: "10px", lineHeight: 1.4, color, border: `1px solid ${color}` }}
+      style={{ ...TYPE.eyebrow, lineHeight: 1.4, color, border: `1px solid ${color}` }}
     >
       {kind}
     </span>

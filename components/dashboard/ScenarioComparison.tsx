@@ -28,7 +28,7 @@ import {
 } from "../../lib/scenarioCompare";
 import { useAssumptions } from "./AssumptionsContext";
 import SaveScenarioForm from "./SaveScenarioForm";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { DataTable, Disclosure, Eyebrow, SourceNote, TextAction, type DataTableColumn } from "./ui";
 import type { SavedScenarios } from "./useSavedScenarios";
 
@@ -147,7 +147,7 @@ export default function ScenarioComparison({ saved }: { saved: SavedScenarios })
 
   return (
     <div>
-      <h3 className="mb-2" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.5rem", lineHeight: 1.15, color: COLORS.ink }}>
+      <h3 className="mb-2" style={{ ...TYPE.subTitle, color: COLORS.ink }}>
         Compare plans side by side.
       </h3>
       <p className="text-sm mb-6 max-w-2xl leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>

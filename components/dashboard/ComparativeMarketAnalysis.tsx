@@ -20,7 +20,7 @@ function comparableColumns(onToggle: (id: string) => void): DataTableColumn<Comp
       minWidth: 210,
       cell: (comp) => (
         <label className="flex items-center gap-3 cursor-pointer">
-          <input type="checkbox" checked={comp.included} onChange={() => onToggle(comp.id)} aria-label={`Include ${comp.addressLabel} in the estimate`} style={{ accentColor: COLORS.gold }} />
+          <input type="checkbox" checked={comp.included} onChange={() => onToggle(comp.id)} aria-label={`Include ${comp.addressLabel} in the estimate`} style={{ accentColor: COLORS.accent }} />
           <span>
             {dimmed(comp, comp.addressLabel)}
             {!comp.included && <span className="block text-xs mt-0.5" style={{ color: COLORS.inkMuted }}>Not included</span>}
@@ -62,9 +62,9 @@ export default function ComparativeMarketAnalysis() {
         </div>
 
         <div className="grid md:grid-cols-2 gap-4">
-          <Panel tone="gold">
+          <Panel tone="accent">
             <Eyebrow className="mb-1">Estimated value from included comps</Eyebrow>
-            <span className="text-2xl" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
+            <span className="text-2xl" style={{ fontFamily: FONT_FAMILY.mono, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>
               {estimatedValue !== null ? formatEstimate(estimatedValue) : "Include at least 1 comp"}
             </span>
             {estimatedValue !== null && (

@@ -13,7 +13,7 @@
 import type { AssumptionOrigin, MissingInformationItem, NextAction, NextActionKind, VerdictAssumption } from "../../lib/verdictSensitivity";
 import { ASSUMPTION_FIELDS } from "./AssumptionsContext";
 import type { TabKey } from "./PremiumDashboard";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { Disclosure, Eyebrow, PrimaryButton, TextAction, formatCurrency } from "./ui";
 
 const ORIGIN_COPY: Record<AssumptionOrigin, { label: string; color: string }> = {
@@ -76,7 +76,7 @@ function AssumptionList({ assumptions }: { assumptions: VerdictAssumption[] }) {
             <dt className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{assumptionLabel(assumption.key)}</dt>
             <dd className="text-right">
               <span className="text-sm tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{formatAssumption(assumption)}</span>
-              <span className="block text-[10.5px]" style={{ fontFamily: FONT_FAMILY.body, color: origin.color }}>{origin.label}</span>
+              <span className="block text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: origin.color }}>{origin.label}</span>
             </dd>
           </div>
         );
@@ -98,7 +98,7 @@ export default function VerdictBasis({ nextAction, missing, assumptions, onNavig
     <section aria-label="What the verdict rests on" className="mt-12 pt-10 grid lg:grid-cols-12 gap-10 lg:gap-14" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
       <div className="lg:col-span-5">
         <Eyebrow>Next step</Eyebrow>
-        <p className="max-w-md" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.35rem", lineHeight: 1.25, color: COLORS.ink }}>
+        <p className="max-w-md" style={{ ...TYPE.subTitle, color: COLORS.ink }}>
           {nextAction.text}
         </p>
         <div className="no-print mt-5">

@@ -16,11 +16,11 @@ import { scenarioCaseInputs, toInvestmentScenarioInputs, type ScenarioCase } fro
 import { useAssumptions } from "./AssumptionsContext";
 import LineChart, { type LineSeries } from "./charts/LineChart";
 import { ChoiceGroup } from "./kitchen/controls";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { Eyebrow, SourceNote, formatCompactCurrency, formatCurrency, formatSignedCurrency } from "./ui";
 
 const CASES: { key: ScenarioCase; label: string; color: string; dashed: boolean }[] = [
-  { key: "base", label: "Base case", color: COLORS.gold, dashed: false },
+  { key: "base", label: "Base case", color: COLORS.accent, dashed: false },
   { key: "optimistic", label: "Optimistic", color: COLORS.moss, dashed: true },
   { key: "pessimistic", label: "Pessimistic", color: COLORS.clay, dashed: true },
 ];
@@ -37,7 +37,7 @@ const VIEW_COPY: Record<HoldingView, { label: string; axis: string; explain: str
 };
 
 const VALUE_AND_LOAN_LINES: Record<string, { label: string; color: string; dashed: boolean }> = {
-  propertyValue: { label: "Projected value", color: COLORS.gold, dashed: false },
+  propertyValue: { label: "Projected value", color: COLORS.accent, dashed: false },
   loanBalance: { label: "Loan balance", color: COLORS.clay, dashed: true },
 };
 
@@ -75,7 +75,7 @@ export default function HoldingProjection() {
     <section aria-labelledby="holding-projection-title">
       <Eyebrow className="mb-3">Year by year</Eyebrow>
       <div className="grid lg:grid-cols-12 gap-4 lg:gap-12 mb-6">
-        <h3 id="holding-projection-title" className="lg:col-span-5" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.5rem", lineHeight: 1.15, color: COLORS.ink }}>
+        <h3 id="holding-projection-title" className="lg:col-span-5" style={{ ...TYPE.subTitle, color: COLORS.ink }}>
           How your position builds over the hold.
         </h3>
         <p className="lg:col-span-7 text-sm leading-relaxed self-end" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>

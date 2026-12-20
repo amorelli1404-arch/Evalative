@@ -17,22 +17,22 @@ export default function PlanGate({
     <Protect
       condition={condition}
       fallback={
-        <div className="w-full max-w-xl mx-auto px-6 py-24 text-center">
+        <div className="ws-root w-full max-w-xl mx-auto px-6 py-24 text-center">
           <SignedOut>
-            <h1 className="text-2xl mb-3" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
+            <h1 className="text-2xl mb-3" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>
               Log in to open your dashboard
             </h1>
             <p className="text-sm mb-6" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
               You are not signed in on this device.
             </p>
             <SignInButton mode="modal">
-              <button type="button" className="px-6 py-3 rounded-sm text-sm font-medium" style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}>
+              <button type="button" className="px-6 py-3 text-sm font-medium" style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.accent, color: COLORS.canvas }}>
                 Log in
               </button>
             </SignInButton>
           </SignedOut>
           <SignedIn>
-          <h1 className="text-2xl mb-3" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
+          <h1 className="text-2xl mb-3" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>
             {planLabel} plan required
           </h1>
           <p className="text-sm mb-6" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
@@ -40,8 +40,8 @@ export default function PlanGate({
           </p>
           <Link
             href="/pricing"
-            className="inline-block px-6 py-3 rounded-sm text-sm font-medium"
-            style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}
+            className="inline-block px-6 py-3 text-sm font-medium"
+            style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.accent, color: COLORS.canvas }}
           >
             View plans
           </Link>

@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Playfair_Display, Montserrat, IBM_Plex_Mono } from "next/font/google";
+import { Playfair_Display, Montserrat, IBM_Plex_Mono, Inter } from "next/font/google";
 import localFont from "next/font/local";
 import { ClerkProvider } from "@clerk/nextjs";
 import { COLORS } from "../lib/design-tokens";
@@ -9,8 +9,11 @@ import "./globals.css";
 const playfair = Playfair_Display({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-playfair", display: "swap" });
 const montserrat = Montserrat({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-montserrat", display: "swap" });
 const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex-mono", display: "swap" });
+// The property workspace's typeface (components/dashboard/theme.ts). Fixed
+// weights, not the variable file: see the note on Archivo below.
+const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-inter", display: "swap" });
 // Marketing-site-only typeface (components/marketing/tokens.ts) -- the
-// dashboard keeps playfair/montserrat untouched. Self-hosted (public/fonts/archivo)
+// dashboard uses Inter. Self-hosted (public/fonts/archivo)
 // rather than next/font/google: Archivo is a variable font that intermittently
 // crashes Next 14's google-font loader at build time (upstream bug, fixed only
 // in Next 16.4.3+), so fetching it from Google at build time is unreliable.
@@ -37,7 +40,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${playfair.variable} ${montserrat.variable} ${plexMono.variable} ${archivo.variable}`}>
+    <html lang="en" className={`${playfair.variable} ${montserrat.variable} ${plexMono.variable} ${inter.variable} ${archivo.variable}`}>
       <body className="font-body">
         <ClerkProvider
           appearance={{

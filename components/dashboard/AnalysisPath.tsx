@@ -13,7 +13,7 @@
 import { VIEW_PATH, viewPathProgress, visitedStepKeys, type PathStepKey } from "../../lib/analysisPath";
 import { PROJECT_TYPES, calculateProjectROI } from "../../lib/premiumTypes";
 import { useAssumptions } from "./AssumptionsContext";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { Eyebrow, formatCurrency, formatEstimate, formatPercent, formatSignedCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 import type { TabKey } from "./PremiumDashboard";
@@ -62,7 +62,7 @@ export default function AnalysisPath({ metrics, visitedViews, onNavigate }: Anal
       <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
         <div>
           <Eyebrow>Analysis path · {progress.reviewed} of {progress.total} opened</Eyebrow>
-          <h2 id="analysis-path-title" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.75rem", lineHeight: 1.15, color: COLORS.ink }}>
+          <h2 id="analysis-path-title" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>
             {heading}
           </h2>
         </div>
@@ -76,16 +76,16 @@ export default function AnalysisPath({ metrics, visitedViews, onNavigate }: Anal
           const isVisited = openedSteps.includes(step.stepKey);
           const isNext = progress.next?.stepKey === step.stepKey;
           return (
-            <li key={step.stepKey} style={{ borderTop: `1px solid ${isNext ? COLORS.gold : COLORS.hairline}` }}>
+            <li key={step.stepKey} style={{ borderTop: `1px solid ${isNext ? COLORS.accent : COLORS.hairline}` }}>
               <button type="button" onClick={() => onNavigate(step.tab)} className="ws-row ws-path-step group w-full h-full text-left flex flex-col gap-1.5 pt-4 pb-6 px-1">
-                <span className="flex items-center justify-between gap-2 text-[10.5px] uppercase" style={{ fontFamily: FONT_FAMILY.body, letterSpacing: "0.12em", color: isNext ? COLORS.gold : COLORS.inkMuted }}>
+                <span className="flex items-center justify-between gap-2 text-[11px] uppercase" style={{ fontFamily: FONT_FAMILY.body, letterSpacing: "0.08em", color: isNext ? COLORS.accent : COLORS.inkMuted }}>
                   <span>
                     <span style={{ fontFamily: FONT_FAMILY.mono }}>{String(i + 1).padStart(2, "0")}</span> · {step.label}
                   </span>
                   {isVisited && <span style={{ color: COLORS.moss }}>Opened</span>}
                   {isNext && !isVisited && <span>Next</span>}
                 </span>
-                <span style={{ fontFamily: FONT_FAMILY.display, fontSize: "1.15rem", lineHeight: 1.2, color: COLORS.ink }}>{step.question}</span>
+                <span style={{ ...TYPE.subTitle, color: COLORS.ink }}>{step.question}</span>
                 <span className="text-xs leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{findings[step.stepKey]}</span>
               </button>
             </li>

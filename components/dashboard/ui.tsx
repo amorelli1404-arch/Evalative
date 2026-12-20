@@ -43,7 +43,7 @@ export function formatCompactCurrency(value: number): string {
 
 export function SectionTitle({ children, className = "mb-4" }: { children: ReactNode; className?: string }) {
   return (
-    <h3 className={`text-xl ${className}`} style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, color: COLORS.ink, letterSpacing: "-0.01em" }}>
+    <h3 className={className} style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>
       {children}
     </h3>
   );
@@ -63,8 +63,8 @@ export function Eyebrow({ children, className = "mb-2" }: { children: ReactNode;
 export function MaxBadge() {
   return (
     <span
-      className="inline-block text-[10px] uppercase px-2 py-1 mb-2"
-      style={{ border: `1px solid ${COLORS.gold}`, color: COLORS.gold, fontFamily: FONT_FAMILY.body, letterSpacing: "0.14em" }}
+      className="inline-block text-[11px] uppercase px-2 py-1 mb-2"
+      style={{ border: `1px solid ${COLORS.accent}`, color: COLORS.accent, fontFamily: FONT_FAMILY.body, letterSpacing: "0.08em" }}
     >
       Max
     </span>
@@ -192,7 +192,7 @@ export function StatRow({
   );
 }
 
-export function Meter({ percent, thin = false, color = COLORS.gold }: { percent: number; thin?: boolean; color?: string }) {
+export function Meter({ percent, thin = false, color = COLORS.accent }: { percent: number; thin?: boolean; color?: string }) {
   const height = thin ? 3 : 5;
   const share = Number.isFinite(percent) ? Math.min(100, Math.max(0, percent)) / 100 : 0;
   // Scaled rather than resized (see .ws-grow-x), so a changing figure never triggers layout.
@@ -206,14 +206,14 @@ export function Meter({ percent, thin = false, color = COLORS.gold }: { percent:
 
 export function Panel({
   children, tone = "plain", padding = "p-5",
-}: { children: ReactNode; tone?: "plain" | "gold"; padding?: string }) {
+}: { children: ReactNode; tone?: "plain" | "accent"; padding?: string }) {
   return (
     <div
       className={padding}
       style={
         tone === "plain"
           ? { border: `1px solid ${COLORS.hairline}`, backgroundColor: COLORS.paper }
-          : { backgroundColor: COLORS.goldSoft, borderTop: `1px solid ${COLORS.gold}` }
+          : { backgroundColor: COLORS.accentSoft, borderTop: `1px solid ${COLORS.accent}` }
       }
     >
       {children}
@@ -223,9 +223,9 @@ export function Panel({
 
 const FIGURE_SIZE = {
   sm: TYPE.stat.fontSize,
-  md: "1.6rem",
-  lg: "clamp(2rem, 1.6rem + 1.6vw, 2.9rem)",
-  xl: "clamp(2.6rem, 2rem + 2.6vw, 4.25rem)",
+  md: TYPE.figureLarge.fontSize,
+  lg: TYPE.heroFigure.fontSize,
+  xl: "clamp(2.25rem, 1.8rem + 1.8vw, 3.25rem)",
 } as const;
 
 /** A large editorial figure. `sm` is the stat size for grids of figures. */
@@ -236,7 +236,7 @@ export function Figure({
   return (
     <span
       className="block tabular-nums"
-      style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize, lineHeight: 1.02, letterSpacing: "-0.02em", color }}
+      style={{ ...TYPE.heroFigure, fontSize, color }}
     >
       {children}
     </span>
@@ -264,7 +264,7 @@ export function Disclosure({ summary, children }: { summary: string; children: R
 /** Small provenance line: where a number came from. */
 export function SourceNote({ children }: { children: ReactNode }) {
   return (
-    <p className="text-[11px] leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+    <p style={{ ...TYPE.source, color: COLORS.inkMuted }}>
       {children}
     </p>
   );
@@ -290,7 +290,7 @@ export function PrimaryButton({
       onClick={onClick}
       disabled={disabled}
       className={`ws-primary font-medium disabled:opacity-50 ${size === "sm" ? "px-3.5 py-2 text-xs" : "px-5 py-2.5 text-sm"}`}
-      style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}
+      style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.accent, color: COLORS.canvas }}
     >
       {children}
     </button>
@@ -435,7 +435,7 @@ export function DataTable<Row>({ caption, columns, rows, rowKey, mobile = "scrol
         {rows.map((row, index) => {
           const isEmphasised = isRowEmphasised ? isRowEmphasised(row, index) : false;
           return (
-            <tr key={rowKey(row, index)} className="ws-row" style={{ borderTop: `1px solid ${COLORS.hairline}`, backgroundColor: isEmphasised ? COLORS.goldSoft : undefined }}>
+            <tr key={rowKey(row, index)} className="ws-row" style={{ borderTop: `1px solid ${COLORS.hairline}`, backgroundColor: isEmphasised ? COLORS.accentSoft : undefined }}>
               {columns.map((column) => (
                 <Td key={column.key} label={column.label} isNumeric={column.isNumeric} isRowHeader={column.isRowHeader} minWidth={column.minWidth} color={column.color}>
                   {column.cell(row, index)}

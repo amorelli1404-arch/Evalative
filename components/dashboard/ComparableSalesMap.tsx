@@ -80,7 +80,7 @@ export default function ComparableSalesMap({
       <CircleMarker
         center={[subjectLatitude, subjectLongitude]}
         radius={9}
-        pathOptions={{ color: COLORS.ink, fillColor: COLORS.gold, fillOpacity: 1, weight: 2 }}
+        pathOptions={{ color: COLORS.ink, fillColor: COLORS.accent, fillOpacity: 1, weight: 2 }}
       >
         <Popup>Your property</Popup>
       </CircleMarker>

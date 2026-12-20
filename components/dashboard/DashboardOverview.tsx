@@ -23,7 +23,7 @@ import { useInvestmentMetricsSource } from "./usePropertyData";
 import FinancialOverview from "./FinancialOverview";
 import InvestmentAssessmentPanel from "./InvestmentAssessmentPanel";
 import PropertyHeader, { ASSESSMENT_ANCHOR, formatDate } from "./PropertyHeader";
-import { COLORS, FONT_FAMILY, SENTIMENT_STYLE, type VerdictSentiment } from "./theme";
+import { COLORS, FONT_FAMILY, SENTIMENT_STYLE, type VerdictSentiment, TYPE } from "./theme";
 import { Eyebrow, SourceNote, TextAction, formatCurrency, formatPercent, formatSignedCurrency } from "./ui";
 import { usePreviousValuation } from "./usePreviousValuation";
 import type { ValuationEvidence } from "./useValuationEvidence";
@@ -115,7 +115,7 @@ function DecisionReads({ reads, onNavigate }: { reads: DecisionRead[]; onNavigat
     <section aria-labelledby="decisions-title" className="grid lg:grid-cols-12 gap-10 lg:gap-14">
       <div className="lg:col-span-4">
         <Eyebrow>Further decisions</Eyebrow>
-        <h2 id="decisions-title" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.75rem", lineHeight: 1.15, color: COLORS.ink }}>
+        <h2 id="decisions-title" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>
           The next questions, already answered.
         </h2>
         <p className="text-sm mt-3 leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
@@ -135,7 +135,7 @@ function DecisionReads({ reads, onNavigate }: { reads: DecisionRead[]; onNavigat
               >
                 <span className="sm:col-span-4 text-xs pt-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{r.title}</span>
                 <span className="sm:col-span-8">
-                  <span className="block text-lg" style={{ fontFamily: FONT_FAMILY.display, color: tone.fg }}>{r.headline}</span>
+                  <span className="block text-lg" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: tone.fg }}>{r.headline}</span>
                   <span className="block text-sm mt-1 leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{r.detail}</span>
                 </span>
               </button>
@@ -194,7 +194,7 @@ export default function DashboardOverview({ tier, onNavigate, visitedViews = [] 
         <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
           <div>
             <Eyebrow>Valuation</Eyebrow>
-            <h2 id="spectrum-title" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.75rem", lineHeight: 1.15, color: COLORS.ink }}>
+            <h2 id="spectrum-title" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>
               Where the asking price sits against the evidence.
             </h2>
           </div>

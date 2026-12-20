@@ -43,8 +43,8 @@ function Column({
   return (
     <div className="py-2">
       <div className="flex items-baseline justify-between gap-3 mb-3">
-        <span className="text-lg" style={{ fontFamily: FONT_FAMILY.display, color: COLORS.ink }}>{title}</span>
-        <span className="text-[10px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.12em" }}>{tag}</span>
+        <span className="text-lg" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>{title}</span>
+        <span className="text-[11px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.08em" }}>{tag}</span>
       </div>
       {rows.map(([label, value]) => (
         <div key={label} className="flex justify-between gap-4 py-2 text-sm" style={{ borderBottom: `1px solid ${COLORS.hairline}`, fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
@@ -54,7 +54,7 @@ function Column({
       ))}
       <div className="flex justify-between items-baseline gap-4 pt-4">
         <span className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink, fontWeight: 500 }}>Annual cash flow</span>
-        <span className="text-2xl" style={{ fontFamily: FONT_FAMILY.display, color: cashFlow === null ? COLORS.inkFaint : cashFlow >= 0 ? COLORS.moss : COLORS.clay }}>
+        <span className="text-2xl" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: cashFlow === null ? COLORS.inkFaint : cashFlow >= 0 ? COLORS.moss : COLORS.clay }}>
           {cashFlow === null ? "—" : formatSignedCurrency(cashFlow)}
         </span>
       </div>

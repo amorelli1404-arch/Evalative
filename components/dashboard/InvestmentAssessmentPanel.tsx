@@ -17,7 +17,7 @@
 import { ASSESSMENT_THRESHOLDS, type AssessmentRating, type AssessmentReliability, type AssessmentReason, type InvestmentAssessment } from "../../lib/workspaceAnalytics";
 import { SENSITIVITY_RANGE, type VerdictChange } from "../../lib/verdictSensitivity";
 import AnimatedNumber from "./AnimatedNumber";
-import { COLORS, FONT_FAMILY, TINT } from "./theme";
+import { COLORS, FONT_FAMILY, TINT, TYPE } from "./theme";
 import { Disclosure, Eyebrow, Meter, formatCurrency } from "./ui";
 import VerdictBasis from "./VerdictBasis";
 import type { TabKey } from "./PremiumDashboard";
@@ -58,7 +58,7 @@ function DecisionScale({ score, color }: { score: number; color: string }) {
         ))}
         <div className="absolute ws-print-mark" style={{ left: `${score}%`, top: -6, width: 2, height: 22, transform: "translateX(-1px)", backgroundColor: color }} />
       </div>
-      <div className="flex w-full mt-2 text-[10px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.14em" }}>
+      <div className="flex w-full mt-2 text-[11px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.08em" }}>
         {zones.map((z) => (
           <span key={z.label} style={{ width: `${z.to - z.from}%` }} className="pl-1">
             {z.label}
@@ -120,7 +120,7 @@ function ChangeList({ title, changes, empty }: { title: string; changes: Verdict
               <li key={change.lever} className="grid grid-cols-12 items-baseline gap-x-3 gap-y-0.5 py-3" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
                 <span className="col-span-12 sm:col-span-3 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{copy.label}</span>
                 <span className="col-span-8 sm:col-span-6">
-                  <span className="block text-base tabular-nums" style={{ fontFamily: FONT_FAMILY.display, color: COLORS.ink }}>
+                  <span className="block text-base tabular-nums" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
                     <AnimatedNumber value={change.thresholdValue} format={copy.format} /> {copy.bound[change.direction]}
                   </span>
                   <span className="block text-[11px] mt-0.5" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{distance(change)}</span>
@@ -155,7 +155,7 @@ function VerdictChanges({ assessment, changes }: { assessment: InvestmentAssessm
       <div className="grid lg:grid-cols-12 gap-8 lg:gap-14">
         <div className="lg:col-span-4">
           <Eyebrow>Sensitivity</Eyebrow>
-          <h3 id="verdict-changes-title" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.5rem", lineHeight: 1.15, color: COLORS.ink }}>
+          <h3 id="verdict-changes-title" style={{ ...TYPE.subTitle, color: COLORS.ink }}>
             What would change the verdict.
           </h3>
           <p className="text-sm mt-3 leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
@@ -210,7 +210,7 @@ export default function InvestmentAssessmentPanel({ metrics, onNavigate }: Inves
         <h2 id="assessment-title" className="sr-only">Investment assessment</h2>
         <div className="flex items-baseline gap-4">
           <span
-            style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "clamp(3.5rem, 2.6rem + 3.5vw, 5.75rem)", lineHeight: 0.95, letterSpacing: "-0.03em", color: rating.color }}
+            style={{ ...TYPE.heroFigure, fontSize: "clamp(2.5rem, 2rem + 2.2vw, 3.75rem)", lineHeight: 1, color: rating.color }}
           >
             {rating.label}
           </span>

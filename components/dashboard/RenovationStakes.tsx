@@ -10,7 +10,7 @@
  */
 
 import { summarizeRenovationStakes, type RenovationStakeInput } from "../../lib/renovationStakes";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { Eyebrow, formatCurrency } from "./ui";
 
 const MIN_BAR_PERCENT = 1.5;
@@ -29,7 +29,7 @@ export default function RenovationStakes({ projects }: { projects: RenovationSta
       <div className="grid lg:grid-cols-12 gap-x-10 gap-y-3 items-end mb-6">
         <div className="lg:col-span-7">
           <Eyebrow>The same projects, in dollars</Eyebrow>
-          <h3 id="renovation-stakes-title" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.6rem", lineHeight: 1.15, color: COLORS.ink }}>
+          <h3 id="renovation-stakes-title" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>
             {headline}
           </h3>
         </div>
@@ -57,7 +57,7 @@ export default function RenovationStakes({ projects }: { projects: RenovationSta
                 </span>
               </div>
               <div className="mt-2 flex" style={{ width: `${costWidth}%`, height: 10 }} aria-hidden="true">
-                <div style={{ width: `${returnedShare}%`, backgroundColor: COLORS.gold }} />
+                <div style={{ width: `${returnedShare}%`, backgroundColor: COLORS.accent }} />
                 <div style={{ width: `${100 - returnedShare}%`, backgroundColor: COLORS.clay, opacity: 0.55 }} />
               </div>
             </li>
@@ -65,7 +65,7 @@ export default function RenovationStakes({ projects }: { projects: RenovationSta
         })}
       </ol>
       <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        <span className="flex items-center gap-1.5"><span aria-hidden="true" className="inline-block" style={{ width: 10, height: 6, backgroundColor: COLORS.gold }} />Returned at resale</span>
+        <span className="flex items-center gap-1.5"><span aria-hidden="true" className="inline-block" style={{ width: 10, height: 6, backgroundColor: COLORS.accent }} />Returned at resale</span>
         <span className="flex items-center gap-1.5"><span aria-hidden="true" className="inline-block" style={{ width: 10, height: 6, backgroundColor: COLORS.clay, opacity: 0.55 }} />Not recovered</span>
         <span>Uses the costs entered above and the same national recoup rates.</span>
       </p>

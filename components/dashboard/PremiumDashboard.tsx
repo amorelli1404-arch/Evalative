@@ -260,8 +260,8 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
 
   const badge = (
     <span
-      className="text-[10px] uppercase px-1.5 py-0.5 shrink-0"
-      style={{ border: `1px solid ${tier === "max" ? COLORS.gold : COLORS.lineStrong}`, color: tier === "max" ? COLORS.gold : COLORS.inkMuted, fontFamily: FONT_FAMILY.body, letterSpacing: "0.14em" }}
+      className="text-[11px] uppercase px-1.5 py-0.5 shrink-0"
+      style={{ border: `1px solid ${tier === "max" ? COLORS.accent : COLORS.lineStrong}`, color: tier === "max" ? COLORS.accent : COLORS.inkMuted, fontFamily: FONT_FAMILY.body, letterSpacing: "0.08em" }}
     >
       {tier === "max" ? "Max" : "Pro"}
     </span>
@@ -279,7 +279,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
       >
         <div className="flex items-center gap-2.5 px-2 mb-2">
           {badge}
-          <span className="text-[10.5px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.14em" }}>Property workspace</span>
+          <span className="text-[11px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.08em" }}>Property workspace</span>
         </div>
         <div className="px-2 mt-2 mb-7 pb-6" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}><WorkspaceContext stacked /></div>
         <SideNav activeSection={activeSection} activeView={activeTab} tier={tier} visitedViews={visitedViews} onSelect={navigate} />

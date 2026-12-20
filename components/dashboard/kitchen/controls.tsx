@@ -106,7 +106,7 @@ export function OptionalNumber({
   if (compact) return input;
   return (
     <label className="block">
-      <span className="text-[10.5px] uppercase block mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.1em" }}>{label}</span>
+      <span className="text-[11px] uppercase block mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.06em" }}>{label}</span>
       {input}
     </label>
   );

@@ -10,7 +10,7 @@
 
 import type { CSSProperties } from "react";
 import type { CapitalReturnSegment, CapitalReturnSummary } from "../../lib/capitalReturn";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { Eyebrow, SourceNote, formatCurrency, formatSignedCurrency } from "./ui";
 
 const SEGMENT_LABEL: Record<CapitalReturnSegment["key"], string> = {
@@ -19,7 +19,7 @@ const SEGMENT_LABEL: Record<CapitalReturnSegment["key"], string> = {
 };
 
 const segmentColor = (segment: CapitalReturnSegment) =>
-  segment.isDeduction ? COLORS.clay : segment.key === "sale_proceeds" ? COLORS.gold : COLORS.moss;
+  segment.isDeduction ? COLORS.clay : segment.key === "sale_proceeds" ? COLORS.accent : COLORS.moss;
 
 function Bar({ label, value, widthPercent, color }: { label: string; value: string; widthPercent: number; color: string }) {
   return (
@@ -41,7 +41,7 @@ export default function CapitalVsReturn({ summary }: { summary: CapitalReturnSum
   return (
     <section aria-labelledby="capital-return-title" className="mt-10">
       <Eyebrow className="mb-1">Cash in, cash out</Eyebrow>
-      <h3 id="capital-return-title" className="mb-4" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.35rem", lineHeight: 1.2, color: COLORS.ink }}>
+      <h3 id="capital-return-title" className="mb-4" style={{ ...TYPE.subTitle, color: COLORS.ink }}>
         {formatCurrency(cashInvested)} in, {formatCurrency(Math.abs(netProfit))} {netProfit >= 0 ? "profit" : "loss"} after {holdingYears} {holdingYears === 1 ? "year" : "years"}.
       </h3>
       <Bar label="Cash you put in" value={formatCurrency(cashInvested)} widthPercent={summary.investedWidthPercent} color={COLORS.ink} />

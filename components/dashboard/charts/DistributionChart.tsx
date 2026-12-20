@@ -103,7 +103,7 @@ export default function DistributionChart({
             return (
               <g key={marker.key} className="ws-fade">
                 <line x1={x} x2={x} y1={labelY + 5} y2={axisY} stroke={marker.color} strokeWidth="1.25" strokeDasharray={marker.dashed ? "3 3" : undefined} />
-                <text x={isRightHalf ? x - 6 : x + 6} y={labelY} textAnchor={isRightHalf ? "end" : "start"} fontSize="10.5" fontFamily={FONT_FAMILY.body} fill={marker.color}>
+                <text x={isRightHalf ? x - 6 : x + 6} y={labelY} textAnchor={isRightHalf ? "end" : "start"} fontSize="11" fontFamily={FONT_FAMILY.body} fill={marker.color}>
                   {marker.label} · {formatValue(marker.value)}
                 </text>
               </g>
@@ -135,7 +135,7 @@ export default function DistributionChart({
       {width > 0 && activeDot && (
         <ChartTooltip x={xs[activeIndex]} y={yFor(levels[activeIndex]) - DOT_RADIUS} chartWidth={width} title={activeDot.label}>
           <TooltipValue value={formatValue(activeDot.value)} />
-          {activeDot.detail && <span className="block text-[10.5px]" style={{ color: COLORS.inkMuted }}>{activeDot.detail}</span>}
+          {activeDot.detail && <span className="block text-[11px]" style={{ color: COLORS.inkMuted }}>{activeDot.detail}</span>}
         </ChartTooltip>
       )}
     </div>

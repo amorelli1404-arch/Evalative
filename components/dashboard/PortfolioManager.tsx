@@ -38,7 +38,7 @@ function SummaryStat({
       <span className="block text-xs uppercase tracking-wide mb-1 lg:min-h-[2rem]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.05em" }}>
         {label}
       </span>
-      <span className="text-xl block" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
+      <span className="text-xl block" style={{ fontFamily: FONT_FAMILY.mono, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>
         {value !== null ? format(value) : "Not available"}
       </span>
       {value !== null && count < total && (
@@ -169,7 +169,7 @@ interface PortfolioSummaryViewProps {
 function PortfolioSummaryView({ portfolio, onGroupChange }: PortfolioSummaryViewProps) {
   return (
         <div className="flex flex-col gap-6">
-          <Panel tone="gold">
+          <Panel tone="accent">
             <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-5">
               <SummaryStat
                 label="Total portfolio value"

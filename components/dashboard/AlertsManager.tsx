@@ -66,8 +66,8 @@ function AlertRow({ alert, propertyAddress, onRemove }: { alert: Alert; property
         </p>
         {alert.is_triggered && (
           <span
-            className="inline-block mt-1 text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded-sm"
-            style={{ backgroundColor: COLORS.goldSoft, color: COLORS.gold, fontFamily: FONT_FAMILY.body }}
+            className="inline-block mt-1 text-[11px] uppercase tracking-wide px-1.5 py-0.5"
+            style={{ backgroundColor: COLORS.accentSoft, color: COLORS.accent, fontFamily: FONT_FAMILY.body }}
           >
             Triggered{alert.current_value !== null ? ` -- current: ${alert.current_value}${alert.alert_type === "mortgage_rate" ? "%" : "% change"}` : ""}
           </span>
@@ -151,7 +151,7 @@ function AlertsSection({ tier, onNavigate }: PanelProps) {
                 aria-label="What to watch"
                 value={propertyAlertType}
                 onChange={(e) => setPropertyAlertType(e.target.value as "price_change" | "rent_change")}
-                className="px-2 py-1.5 text-sm rounded-sm border"
+                className="px-2 py-1.5 text-sm border"
                 style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }}
               >
                 <option value="price_change">Value change</option>
@@ -162,7 +162,7 @@ function AlertsSection({ tier, onNavigate }: PanelProps) {
                   aria-label="Change threshold, percent"
                   type="number" min={0.1} step={0.1} value={propertyThreshold}
                   onChange={(e) => setPropertyThreshold(e.target.value)}
-                  className="w-20 px-2 py-1.5 text-sm rounded-sm border"
+                  className="w-20 px-2 py-1.5 text-sm border"
                   style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.mono }}
                 />
                 <span className="text-sm self-center" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>% or more</span>
@@ -170,8 +170,8 @@ function AlertsSection({ tier, onNavigate }: PanelProps) {
               <button
                 onClick={handleAddPropertyAlert}
                 disabled={isSaving}
-                className="px-3 py-1.5 text-sm rounded-sm self-start disabled:opacity-60"
-                style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}
+                className="px-3 py-1.5 text-sm self-start disabled:opacity-60"
+                style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.accent, color: COLORS.canvas }}
               >
                 Add alert
               </button>
@@ -190,7 +190,7 @@ function AlertsSection({ tier, onNavigate }: PanelProps) {
               aria-label="Rate direction"
               value={rateDirection}
               onChange={(e) => setRateDirection(e.target.value as "at_or_below" | "at_or_above")}
-              className="px-2 py-1.5 text-sm rounded-sm border"
+              className="px-2 py-1.5 text-sm border"
               style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }}
             >
               <option value="at_or_below">Falls to or below</option>
@@ -201,7 +201,7 @@ function AlertsSection({ tier, onNavigate }: PanelProps) {
                 aria-label="Target mortgage rate, percent"
                 type="number" min={0.1} step={0.125} value={rateTarget}
                 onChange={(e) => setRateTarget(e.target.value)}
-                className="w-20 px-2 py-1.5 text-sm rounded-sm border"
+                className="w-20 px-2 py-1.5 text-sm border"
                 style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.mono }}
               />
               <span className="text-sm self-center" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>%</span>
@@ -209,8 +209,8 @@ function AlertsSection({ tier, onNavigate }: PanelProps) {
             <button
               onClick={handleAddRateAlert}
               disabled={isSaving}
-              className="px-3 py-1.5 text-sm rounded-sm self-start disabled:opacity-60"
-              style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}
+              className="px-3 py-1.5 text-sm self-start disabled:opacity-60"
+              style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.accent, color: COLORS.canvas }}
             >
               Add alert
             </button>

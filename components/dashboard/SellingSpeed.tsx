@@ -12,7 +12,7 @@ import type { ComparableSale } from "../../lib/api/client";
 import { MARKET_RULES } from "../../lib/marketInterpretation";
 import { summarizeSellingSpeed } from "../../lib/sellingSpeed";
 import DistributionChart, { type DistributionMarker } from "./charts/DistributionChart";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { Eyebrow, SourceNote, formatCurrency } from "./ui";
 
 const formatDays = (value: number) => `${Math.round(value)} day${Math.round(value) === 1 ? "" : "s"}`;
@@ -51,7 +51,7 @@ export default function SellingSpeed({ comparables, medianDaysOnMarket, isDemo =
   const markers: DistributionMarker[] = [
     { key: "fast", label: "Quick", value: MARKET_RULES.fastSaleDays, color: COLORS.inkFaint, dashed: true },
     { key: "slow", label: "Slow", value: MARKET_RULES.slowSaleDays, color: COLORS.inkFaint, dashed: true },
-    ...(medianDaysOnMarket !== null ? [{ key: "median", label: "Median", value: medianDaysOnMarket, color: COLORS.gold }] : []),
+    ...(medianDaysOnMarket !== null ? [{ key: "median", label: "Median", value: medianDaysOnMarket, color: COLORS.accent }] : []),
   ];
 
   const groups = [
@@ -65,14 +65,14 @@ export default function SellingSpeed({ comparables, medianDaysOnMarket, isDemo =
       <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 mb-6">
         <div>
           <Eyebrow>Time on the market · {summary.count} listing{summary.count === 1 ? "" : "s"}</Eyebrow>
-          <h3 style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.6rem", lineHeight: 1.15, color: COLORS.ink }}>
+          <h3 style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>
             How long nearby homes have been for sale.
           </h3>
         </div>
         <dl className="flex gap-8">
           {groups.map((group) => (
             <div key={group.label}>
-              <dd style={{ fontFamily: FONT_FAMILY.display, fontSize: "1.5rem", lineHeight: 1, color: COLORS.ink }}>{group.count}</dd>
+              <dd style={{ ...TYPE.stat, color: COLORS.ink }}>{group.count}</dd>
               <dt className="mt-1 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{group.label}</dt>
             </div>
           ))}

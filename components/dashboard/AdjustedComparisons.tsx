@@ -80,7 +80,7 @@ function Grid({ sales }: { sales: SalesComparison }) {
         <thead>
           <tr>
             {HEADERS.map((h, i) => (
-              <th key={h} scope="col" className={`py-2.5 pr-4 text-[10.5px] uppercase font-medium ${i > 0 ? "text-right" : "text-left"}`} style={{ color: COLORS.inkMuted, letterSpacing: "0.1em" }}>
+              <th key={h} scope="col" className={`py-2.5 pr-4 text-[11px] uppercase font-medium ${i > 0 ? "text-right" : "text-left"}`} style={{ color: COLORS.inkMuted, letterSpacing: "0.06em" }}>
                 {h}
               </th>
             ))}

@@ -189,7 +189,7 @@ export function ComparisonPanel({ current, saved, onSave, onRemove, hasCost }: C
             <thead>
               <tr style={{ borderBottom: `1px solid ${COLORS.lineStrong}` }}>
                 {COMPARISON_HEADINGS.map((heading) => (
-                  <th key={heading} scope="col" className="py-2 pr-4 text-[10.5px] uppercase font-medium whitespace-nowrap" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.1em" }}>{heading}</th>
+                  <th key={heading} scope="col" className="py-2 pr-4 text-[11px] uppercase font-medium whitespace-nowrap" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.06em" }}>{heading}</th>
                 ))}
               </tr>
             </thead>

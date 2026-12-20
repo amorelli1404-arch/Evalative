@@ -124,7 +124,7 @@ export function PhotoStage({
       {error && <p role="alert" className="mt-4 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>{error}</p>}
 
       <label className="block mt-6">
-        <span className="text-[10.5px] uppercase block mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.1em" }}>What you want to change (optional)</span>
+        <span className="text-[11px] uppercase block mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.06em" }}>What you want to change (optional)</span>
         <textarea
           value={description}
           onChange={(event) => onDescription(event.target.value)}
@@ -250,7 +250,7 @@ export function ConfigStage({ config, onConfig }: { config: KitchenConfig; onCon
           );
         })}
       </div>
-      <p aria-live="polite" className="mt-3 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: scope === "custom" ? COLORS.gold : COLORS.inkMuted }}>
+      <p aria-live="polite" className="mt-3 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: scope === "custom" ? COLORS.accent : COLORS.inkMuted }}>
         {scope === "custom" ? "Custom configuration: your choices no longer match a preset." : `${SCOPE_PRESETS[scope].label} selected.`}
       </p>
 

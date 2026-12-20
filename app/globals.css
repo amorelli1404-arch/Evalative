@@ -185,16 +185,16 @@ a:focus-visible {
  * out-of-shell pieces (skip link, plan gate) can read them too.
  * --------------------------------------------------------------------- */
 :root {
-  --ws-canvas: #14161A;
-  --ws-paper: #1A1D21;
-  --ws-hover: #1F2328;
-  --ws-raised: #22262B;
-  --ws-line: #2C3137;
-  --ws-line-strong: #3D434A;
-  --ws-ink: #EDE8DF;
-  --ws-ink-muted: #A6A096;
-  --ws-ink-faint: #928E86;
-  --ws-gold: #B9BC7A;
+  --ws-canvas: #0F1114;
+  --ws-paper: #15181C;
+  --ws-hover: #1A1E23;
+  --ws-raised: #1F2329;
+  --ws-line: #272C33;
+  --ws-line-strong: #3A414A;
+  --ws-ink: #E8EAED;
+  --ws-ink-muted: #A3A9B1;
+  --ws-ink-faint: #8A919A;
+  --ws-accent: #7DA7D9;
   --ws-ochre: #D9A35A;
 
   /* Interface feedback: 150-250ms. */
@@ -218,8 +218,10 @@ a:focus-visible {
   color-scheme: dark;
   background-color: var(--ws-canvas);
   color: var(--ws-ink);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   /* Figures line up in columns and do not jitter as they change. */
   font-variant-numeric: tabular-nums lining-nums;
+  -webkit-font-smoothing: antialiased;
 }
 
 /* Sticky pieces sit directly under the site header. */
@@ -237,7 +239,7 @@ a:focus-visible {
 .ws-root select:focus-visible,
 .ws-root summary:focus-visible,
 .ws-root a:focus-visible {
-  outline: 2px solid var(--ws-gold);
+  outline: 2px solid var(--ws-accent);
   outline-offset: 3px;
 }
 
@@ -266,7 +268,7 @@ a:focus-visible {
   border-color: var(--ws-ink-muted) !important;
 }
 .ws-input:focus {
-  border-color: var(--ws-gold) !important;
+  border-color: var(--ws-accent) !important;
   outline: none;
 }
 
@@ -292,7 +294,7 @@ a:focus-visible {
   margin-top: -6px;
   border-radius: 50%;
   background: var(--ws-ink);
-  border: 3px solid var(--ws-gold);
+  border: 3px solid var(--ws-accent);
   transition: transform var(--ws-fast) ease;
 }
 /* Same 14px thumb as WebKit: Firefox sizes the thumb by its content box. */
@@ -302,7 +304,7 @@ a:focus-visible {
   height: 14px;
   border-radius: 50%;
   background: var(--ws-ink);
-  border: 3px solid var(--ws-gold);
+  border: 3px solid var(--ws-accent);
   transition: transform var(--ws-fast) ease;
 }
 .ws-range:hover::-webkit-slider-thumb {
@@ -481,7 +483,7 @@ a.ws-row:active,
   overflow-x: auto;
 }
 .ws-table-scroll:focus-visible {
-  outline: 2px solid var(--ws-gold);
+  outline: 2px solid var(--ws-accent);
   outline-offset: 3px;
 }
 .ws-table-hint {
@@ -526,8 +528,8 @@ a.ws-row:active,
     content: attr(data-label);
     flex: none;
     text-align: left;
-    font-size: 10.5px;
-    letter-spacing: 0.1em;
+    font-size: 11px;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
     color: var(--ws-ink-muted);
   }
@@ -562,8 +564,8 @@ a.ws-row:active,
   }
   .ws-hero-scrim {
     background:
-      linear-gradient(90deg, rgba(20, 22, 26, 0.94) 0%, rgba(20, 22, 26, 0.86) 36%, rgba(20, 22, 26, 0.42) 62%, rgba(20, 22, 26, 0) 86%),
-      linear-gradient(0deg, rgba(20, 22, 26, 0.72) 0%, rgba(20, 22, 26, 0) 42%);
+      linear-gradient(90deg, rgba(15, 17, 20, 0.94) 0%, rgba(15, 17, 20, 0.86) 36%, rgba(15, 17, 20, 0.42) 62%, rgba(15, 17, 20, 0) 86%),
+      linear-gradient(0deg, rgba(15, 17, 20, 0.72) 0%, rgba(15, 17, 20, 0) 42%);
   }
 }
 @media (min-width: 640px) {

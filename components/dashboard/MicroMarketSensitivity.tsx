@@ -70,7 +70,7 @@ export function RateTracking({ rates, homeValue, isDemo = false }: { rates: Mort
           <div className="mb-4">
             <TrendChart
               points={rates.points.map((p) => ({ label: p.week_ending, value: p.rate_percent }))}
-              color={COLORS.gold}
+              color={COLORS.accent}
               metric="30-year fixed rate"
               axisCaption="Average rate, % a year"
               formatValue={(v) => `${v.toFixed(2)}%`}
@@ -88,9 +88,9 @@ export function RateTracking({ rates, homeValue, isDemo = false }: { rates: Mort
             label="Your assumption: % price change per 1 point of rates" display={`${sensitivityCoefficient.toFixed(1)}%`}
             value={sensitivityCoefficient} min={0.4} max={2.0} step={0.1} onChange={setSensitivityCoefficient}
           />
-          <Panel tone="gold">
+          <Panel tone="accent">
             <Eyebrow className="mb-1">Price effect at your assumption</Eyebrow>
-            <span className="text-2xl block" style={{ fontFamily: FONT_FAMILY.mono, color: impactColor }}>
+            <span className="text-2xl block" style={{ fontFamily: FONT_FAMILY.mono, fontWeight: 600, letterSpacing: "-0.02em", color: impactColor }}>
               {signedPercent(result.projectedLocalPriceImpactPercent)}
             </span>
             <span className="text-sm block mb-3" style={{ fontFamily: FONT_FAMILY.mono, color: impactColor }}>

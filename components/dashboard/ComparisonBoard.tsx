@@ -13,7 +13,7 @@
 import { useState } from "react";
 import { HIGHER_IS_BETTER, RANK_METRICS, leadCounts, metricLeaders, rankProperties, type ComparisonRow, type RankMetric } from "../../lib/propertyComparison";
 import { handleRadioKeys, radioTabIndex } from "./radioKeys";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { Eyebrow, SourceNote, TextAction, formatCurrency, formatSignedCurrency } from "./ui";
 
 interface MetricCopy {
@@ -47,7 +47,7 @@ function Leaders({ rows }: { rows: ComparisonRow[] }) {
       <div className="grid lg:grid-cols-12 gap-4 lg:gap-12 mb-6">
         <div className="lg:col-span-5">
           <Eyebrow>Where each one leads</Eyebrow>
-          <h3 id="comparison-leaders-title" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.5rem", lineHeight: 1.15, color: COLORS.ink }}>
+          <h3 id="comparison-leaders-title" style={{ ...TYPE.subTitle, color: COLORS.ink }}>
             {leadSentence(counts)}
           </h3>
         </div>
@@ -60,13 +60,13 @@ function Leaders({ rows }: { rows: ComparisonRow[] }) {
         {counts.map((entry, i) => (
           <li key={entry.id} className="ws-enter grid grid-cols-12 items-center gap-x-4 gap-y-2 py-4" style={{ borderBottom: `1px solid ${COLORS.hairline}`, animationDelay: `${i * 60}ms` }}>
             <span className="col-span-9 sm:col-span-4 text-sm truncate" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{entry.address}</span>
-            <span className="col-span-3 sm:col-span-2 sm:order-last text-right tabular-nums" style={{ fontFamily: FONT_FAMILY.display, fontSize: "1.4rem", lineHeight: 1, color: entry.metrics.length > 0 ? COLORS.ink : COLORS.inkFaint }}>
+            <span className="col-span-3 sm:col-span-2 sm:order-last text-right tabular-nums" style={{ ...TYPE.stat, color: entry.metrics.length > 0 ? COLORS.ink : COLORS.inkFaint }}>
               {entry.metrics.length}
               <span className="text-xs" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}> / {RANK_METRICS.length}</span>
             </span>
             <span aria-hidden="true" className="col-span-12 sm:col-span-2 flex gap-1">
               {RANK_METRICS.map((metric) => (
-                <span key={metric} className="h-1.5 flex-1" style={{ backgroundColor: entry.metrics.includes(metric) ? COLORS.gold : COLORS.hairline }} />
+                <span key={metric} className="h-1.5 flex-1" style={{ backgroundColor: entry.metrics.includes(metric) ? COLORS.accent : COLORS.hairline }} />
               ))}
             </span>
             <span className="col-span-12 sm:col-span-4 text-xs leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
@@ -96,7 +96,7 @@ function Ranking({ rows, metric }: { rows: ComparisonRow[]; metric: MetricCopy }
             <span className="col-span-5 sm:col-span-4 text-sm truncate" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{row.address}</span>
             <span className="col-span-3 sm:col-span-5 h-1.5 relative" style={{ backgroundColor: COLORS.hairline }}>
               {v !== null && (
-                <span key={metric.key} className="absolute inset-y-0 left-0 ws-grow" style={{ width: `${(Math.abs(v) / maxAbs) * 100}%`, backgroundColor: negative ? COLORS.clay : i === 0 ? COLORS.gold : COLORS.forest }} />
+                <span key={metric.key} className="absolute inset-y-0 left-0 ws-grow" style={{ width: `${(Math.abs(v) / maxAbs) * 100}%`, backgroundColor: negative ? COLORS.clay : i === 0 ? COLORS.accent : COLORS.forest }} />
               )}
             </span>
             <span className="col-span-3 sm:col-span-2 text-right text-sm tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: v === null ? COLORS.inkFaint : negative ? COLORS.clay : COLORS.ink }}>
@@ -127,7 +127,7 @@ function ComparisonTable({ rows, activeId, onOpen }: ComparisonTableProps) {
         <thead>
           <tr>
             {TABLE_HEADINGS.map((h, i) => (
-              <th key={h || i} scope="col" className={`py-2.5 pr-4 text-[10.5px] uppercase font-medium whitespace-nowrap ${i === 0 ? "text-left" : "text-right"}`} style={{ color: COLORS.inkMuted, letterSpacing: "0.1em" }}>{h}</th>
+              <th key={h || i} scope="col" className={`py-2.5 pr-4 text-[11px] uppercase font-medium whitespace-nowrap ${i === 0 ? "text-left" : "text-right"}`} style={{ color: COLORS.inkMuted, letterSpacing: "0.06em" }}>{h}</th>
             ))}
           </tr>
         </thead>
@@ -135,10 +135,10 @@ function ComparisonTable({ rows, activeId, onOpen }: ComparisonTableProps) {
           {rows.map((r) => {
             const isActive = r.id === activeId;
             return (
-              <tr key={r.id} className="ws-row" style={{ borderTop: `1px solid ${COLORS.hairline}`, backgroundColor: isActive ? COLORS.goldSoft : undefined }}>
+              <tr key={r.id} className="ws-row" style={{ borderTop: `1px solid ${COLORS.hairline}`, backgroundColor: isActive ? COLORS.accentSoft : undefined }}>
                 <th scope="row" className="py-3 pr-4 text-left font-normal min-w-[190px]" style={{ color: COLORS.ink }}>
                   {r.address}
-                  {r.status !== "synced" && <span className="ml-2 text-[10px] uppercase" style={{ color: COLORS.ochre, letterSpacing: "0.1em" }}>{r.status}</span>}
+                  {r.status !== "synced" && <span className="ml-2 text-[11px] uppercase" style={{ color: COLORS.ochre, letterSpacing: "0.06em" }}>{r.status}</span>}
                 </th>
                 <td className="py-3 pr-4 text-right whitespace-nowrap" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{r.bedrooms ?? "—"} · {r.bathrooms ?? "—"}</td>
                 <td className="py-3 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{plainCell(r.sqft, (n) => n.toLocaleString("en-US"))}</td>
@@ -148,8 +148,8 @@ function ComparisonTable({ rows, activeId, onOpen }: ComparisonTableProps) {
                   const isNegative = key === "monthlyCashFlow" && value !== null && value < 0;
                   const format = METRICS.find((m) => m.key === key)?.format ?? String;
                   return (
-                    <td key={key} className="py-3 pr-4 text-right whitespace-nowrap tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: isBest ? COLORS.gold : isNegative ? COLORS.clay : value === null ? COLORS.inkFaint : COLORS.ink }}>
-                      {isBest && <span aria-hidden="true" className="mr-1.5 inline-block align-middle" style={{ width: 5, height: 5, backgroundColor: COLORS.gold }} />}
+                    <td key={key} className="py-3 pr-4 text-right whitespace-nowrap tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: isBest ? COLORS.accent : isNegative ? COLORS.clay : value === null ? COLORS.inkFaint : COLORS.ink }}>
+                      {isBest && <span aria-hidden="true" className="mr-1.5 inline-block align-middle" style={{ width: 5, height: 5, backgroundColor: COLORS.accent }} />}
                       {value === null ? "—" : format(value)}
                       {isBest && <span className="sr-only"> (best)</span>}
                     </td>
@@ -157,7 +157,7 @@ function ComparisonTable({ rows, activeId, onOpen }: ComparisonTableProps) {
                 })}
                 <td className="py-3 text-right whitespace-nowrap">
                   {isActive ? (
-                    <span className="text-[10px] uppercase" style={{ color: COLORS.gold, letterSpacing: "0.12em", fontFamily: FONT_FAMILY.body }}>Open</span>
+                    <span className="text-[11px] uppercase" style={{ color: COLORS.accent, letterSpacing: "0.08em", fontFamily: FONT_FAMILY.body }}>Open</span>
                   ) : onOpen ? (
                     <TextAction onClick={() => onOpen(r.id)}>Analyse</TextAction>
                   ) : null}
@@ -215,7 +215,7 @@ export default function ComparisonBoard({ rows, activeId, onOpen }: ComparisonTa
         <ComparisonTable rows={rows} activeId={activeId} onOpen={onOpen} />
         <div className="mt-3">
           <SourceNote>
-            A gold figure is the best in its column (for price per square foot, the lowest).{" "}
+            A blue figure is the best in its column (for price per square foot, the lowest).{" "}
             {onOpen ? "Values are each property's RentCast automated valuation; rent is its RentCast rent estimate." : "These homes are invented examples."} Cash flow applies
             Evalative&apos;s standard allowances for management, vacancy, maintenance, tax and insurance plus the mortgage balance and
             rate you entered for that property — the same basis for every row, so it can differ from your own Investment

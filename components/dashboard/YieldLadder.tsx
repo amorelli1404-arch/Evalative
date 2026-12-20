@@ -11,7 +11,7 @@
 
 import { buildYieldLadder, type LeverageReading, type YieldStep } from "../../lib/yieldLadder";
 import { useAssumptions } from "./AssumptionsContext";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { Eyebrow, SourceNote, formatCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 
@@ -86,7 +86,7 @@ export default function YieldLadder({ metrics }: { metrics: WorkspaceMetrics }) 
             const isTotal = step.kind === "total";
             const low = Math.min(step.start, step.end);
             const high = Math.max(step.start, step.end);
-            const barColor = isTotal ? (step.key === "capRate" ? COLORS.gold : COLORS.ink) : COLORS.clay;
+            const barColor = isTotal ? (step.key === "capRate" ? COLORS.accent : COLORS.ink) : COLORS.clay;
             return (
               <li key={step.key} className="py-3" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
                 <div className="flex items-baseline justify-between gap-4">
@@ -118,7 +118,7 @@ export default function YieldLadder({ metrics }: { metrics: WorkspaceMetrics }) 
         {leverage && ladder.loanCostPercent !== null ? (
           <div className="pl-5" style={{ borderLeft: `2px solid ${leverage.color}` }}>
             <Eyebrow className="mb-2">Cap rate {formatPoints(capRate)} · loan cost {formatPoints(ladder.loanCostPercent)}</Eyebrow>
-            <p style={{ fontFamily: FONT_FAMILY.display, fontSize: "1.35rem", lineHeight: 1.2, color: COLORS.ink }}>{leverage.headline}</p>
+            <p style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>{leverage.headline}</p>
             <p className="mt-2 text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{leverage.body}</p>
           </div>
         ) : (

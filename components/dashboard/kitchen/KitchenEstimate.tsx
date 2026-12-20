@@ -113,7 +113,7 @@ function StatePicker({ stateCode, onState, laborPercent }: { stateCode: StateCod
   return (
     <div className="mb-5">
       <label className="block">
-        <span className="text-[10.5px] uppercase block mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.14em", fontWeight: 500 }}>State</span>
+        <span className="text-[11px] uppercase block mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.08em", fontWeight: 500 }}>State</span>
         <select
           value={stateCode ?? ""}
           onChange={(event) => onState(isStateCode(event.target.value) ? event.target.value : null)}

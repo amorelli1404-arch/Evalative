@@ -41,7 +41,7 @@ import { Disclosure, Eyebrow, SourceNote, TextAction, formatCurrency } from "./u
 import type { PanelProps } from "./PremiumDashboard";
 
 const MAP_LEGEND = [
-  { label: "This property", color: COLORS.gold },
+  { label: "This property", color: COLORS.accent },
   { label: "Comparable listing", color: COLORS.moss },
   { label: "Rental listing", color: COLORS.ochre },
 ];
@@ -64,7 +64,7 @@ function TrendHeadline({ values, from, to, positiveIsGood }: { values: number[];
   const color = positiveIsGood === undefined || change.percent === 0 ? COLORS.ink : rising === positiveIsGood ? COLORS.moss : COLORS.clay;
   return (
     <p className="flex flex-wrap items-baseline gap-x-3 mb-5">
-      <span className="tabular-nums" style={{ fontFamily: FONT_FAMILY.display, fontSize: "2rem", lineHeight: 1, color }}>
+      <span className="tabular-nums" style={{ ...TYPE.figureLarge, color }}>
         {rising ? "+" : change.percent < 0 ? "−" : ""}
         {Math.abs(change.percent).toFixed(1)}%
       </span>
@@ -81,14 +81,14 @@ export function PriceTrendPanel({ trend, isDemo = false }: { trend: PriceTrend; 
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
         <Eyebrow className="mb-0">House prices across {isDemo ? "the state" : trend.state}</Eyebrow>
-        <span className="text-[10.5px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.12em" }}>
+        <span className="text-[11px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.08em" }}>
           State level · quarterly
         </span>
       </div>
       {trend.has_sufficient_history ? (
         <>
           <TrendHeadline values={points.map((p) => p.value)} from={points[0].label} to={points[points.length - 1].label} />
-          <TrendChart points={points} color={COLORS.gold} metric={isDemo ? "House price index" : `House price index, ${trend.state}`} formatValue={(v) => v.toFixed(1)} axisCaption="Index level, not a price" isDemo={isDemo} />
+          <TrendChart points={points} color={COLORS.accent} metric={isDemo ? "House price index" : `House price index, ${trend.state}`} formatValue={(v) => v.toFixed(1)} axisCaption="Index level, not a price" isDemo={isDemo} />
         </>
       ) : (
         <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
@@ -161,8 +161,8 @@ function LocalMarketStats({
       <dl className="grid grid-cols-2 lg:grid-cols-4" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
         {items.map((item) => (
           <div key={item.label} className="py-4 pr-4" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-            <dt className="text-[10.5px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.1em" }}>{item.label}</dt>
-            <dd className="mt-1 text-2xl" style={{ fontFamily: FONT_FAMILY.display, color: COLORS.ink }}>{item.value}</dd>
+            <dt className="text-[11px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.06em" }}>{item.label}</dt>
+            <dd className="mt-1 text-2xl" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>{item.value}</dd>
           </div>
         ))}
       </dl>
@@ -193,7 +193,7 @@ function MarketReading({ findings }: { findings: MarketFinding[] }) {
     <ol className="grid md:grid-cols-3 gap-x-10">
       {findings.map((f) => (
         <li key={f.key} className="py-5" style={{ borderTop: `2px solid ${TONE_COLOR[f.tone]}` }}>
-          <h3 className="text-xl leading-snug" style={{ fontFamily: FONT_FAMILY.display, color: COLORS.ink }}>{f.title}</h3>
+          <h3 className="text-xl leading-snug" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>{f.title}</h3>
           <p className="mt-2 text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{f.meaning}</p>
           <p className="mt-3 text-[11px]" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkFaint }}>{f.evidence}</p>
         </li>

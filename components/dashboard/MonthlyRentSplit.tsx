@@ -51,7 +51,7 @@ export default function MonthlyRentSplit({ metrics }: { metrics: WorkspaceMetric
         {isShort && (
           <>
             <div className="absolute" style={{ left: `${allocation.rentShare * 100}%`, top: -8, bottom: -8, width: 2, backgroundColor: COLORS.clay }} />
-            <span className="absolute text-[10.5px] uppercase whitespace-nowrap" style={{ right: `${(1 - allocation.rentShare) * 100}%`, top: -22, paddingRight: 6, fontFamily: FONT_FAMILY.body, letterSpacing: "0.1em", color: COLORS.clay }}>
+            <span className="absolute text-[11px] uppercase whitespace-nowrap" style={{ right: `${(1 - allocation.rentShare) * 100}%`, top: -22, paddingRight: 6, fontFamily: FONT_FAMILY.body, letterSpacing: "0.06em", color: COLORS.clay }}>
               Rent ends here
             </span>
           </>

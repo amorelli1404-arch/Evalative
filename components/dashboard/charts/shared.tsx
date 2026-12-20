@@ -182,7 +182,7 @@ function TooltipRows({ rows }: { rows: TooltipRow[] }) {
     <>
       {rows.map((row) => (
         <span key={row.key} className="flex items-baseline justify-between gap-4 whitespace-nowrap">
-          <span className="flex items-center gap-1.5 text-[10.5px]" style={{ color: COLORS.inkMuted }}>
+          <span className="flex items-center gap-1.5 text-[11px]" style={{ color: COLORS.inkMuted }}>
             {row.color && <span aria-hidden="true" className="inline-block" style={{ width: 8, height: 2, backgroundColor: row.color }} />}
             {row.label}
           </span>
@@ -216,7 +216,7 @@ export function ChartTooltip({ x, y, chartWidth, title, isWide = false, rows, ch
         zIndex: 5,
       }}
     >
-      <span className="block text-[10.5px] mb-0.5" style={{ color: COLORS.inkMuted }}>{title}</span>
+      <span className="block text-[11px] mb-0.5" style={{ color: COLORS.inkMuted }}>{title}</span>
       {rows && <TooltipRows rows={rows} />}
       {children}
     </div>
@@ -226,7 +226,7 @@ export function ChartTooltip({ x, y, chartWidth, title, isWide = false, rows, ch
 /** One muted line above a chart saying what its axis measures, units included. */
 export function AxisCaption({ children }: { children: ReactNode }) {
   return (
-    <p className="text-[10.5px] leading-snug" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
+    <p className="text-[11px] leading-snug" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
       {children}
     </p>
   );
@@ -335,4 +335,4 @@ export function SeriesToggle({ items, hidden, onToggle, label = "Series shown" }
 /** Transition for a mark's own hover feedback (opacity, radius), inside the 150-250ms band. */
 export const MARK_TRANSITION = transitionFor(["fill-opacity", "opacity"], "fast");
 
-export const AXIS_TEXT = { fontSize: 10, fontFamily: FONT_FAMILY.mono, fill: COLORS.inkMuted } as const;
+export const AXIS_TEXT = { fontSize: 11, fontFamily: FONT_FAMILY.mono, fill: COLORS.inkMuted } as const;

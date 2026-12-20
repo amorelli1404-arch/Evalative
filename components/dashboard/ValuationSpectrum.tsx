@@ -31,7 +31,7 @@ function anchorStyle(pct: number): CSSProperties {
 }
 
 function BandEdgeLabels({ lowPct, highPct, low, high, top }: { lowPct: number; highPct: number; low: number; high: number; top: number }) {
-  const labelStyle: CSSProperties = { position: "absolute", top, fontFamily: FONT_FAMILY.mono, fontSize: 10.5, color: COLORS.inkMuted, whiteSpace: "nowrap" };
+  const labelStyle: CSSProperties = { position: "absolute", top, fontFamily: FONT_FAMILY.mono, fontSize: 11, color: COLORS.inkMuted, whiteSpace: "nowrap" };
   if (highPct - lowPct < MIN_LABELLED_BAND_PCT) {
     return <span style={{ ...labelStyle, ...anchorStyle((lowPct + highPct) / 2) }}>{`${formatCompactCurrency(low)}–${formatCompactCurrency(high)}`}</span>;
   }
@@ -93,12 +93,12 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
         {s.estimatePct !== null && estimatedValue !== null && (
           <>
             <div className="absolute ws-fade" style={{ top: 0, ...anchorStyle(s.estimatePct), whiteSpace: "nowrap" }}>
-              <span className="block text-[10px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.gold, letterSpacing: "0.14em" }}>
+              <span className="block text-[11px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.accent, letterSpacing: "0.08em" }}>
                 {usingRealAvm ? "Estimated value" : "Comps estimate"}
               </span>
-              <span className="block text-lg" style={{ fontFamily: FONT_FAMILY.display, color: COLORS.ink }}>{formatEstimate(estimatedValue)}</span>
+              <span className="block text-lg" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>{formatEstimate(estimatedValue)}</span>
             </div>
-            <div className="absolute ws-print-mark" style={{ left: `${s.estimatePct}%`, top: 46, height: TRACK_Y - 46, width: 1, backgroundColor: COLORS.gold }} />
+            <div className="absolute ws-print-mark" style={{ left: `${s.estimatePct}%`, top: 46, height: TRACK_Y - 46, width: 1, backgroundColor: COLORS.accent }} />
           </>
         )}
 
@@ -113,9 +113,9 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
                 width: `${(s.rangeHighPct as number) - (s.rangeLowPct as number)}%`,
                 top: TRACK_Y - 8,
                 height: 16,
-                backgroundColor: TINT.goldBand,
-                borderLeft: `1px solid ${COLORS.gold}`,
-                borderRight: `1px solid ${COLORS.gold}`,
+                backgroundColor: TINT.accentBand,
+                borderLeft: `1px solid ${COLORS.accent}`,
+                borderRight: `1px solid ${COLORS.accent}`,
               }}
             />
           </>
@@ -142,7 +142,7 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
         {s.estimatePct !== null && (
           <div
             className="absolute ws-print-mark"
-            style={{ left: `${s.estimatePct}%`, top: TRACK_Y - 5, width: 10, height: 10, transform: "translateX(-50%) rotate(45deg)", backgroundColor: COLORS.gold }}
+            style={{ left: `${s.estimatePct}%`, top: TRACK_Y - 5, width: 10, height: 10, transform: "translateX(-50%) rotate(45deg)", backgroundColor: COLORS.accent }}
           />
         )}
 
@@ -170,21 +170,21 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
           style={{ left: `${s.askingPct}%`, top: TRACK_Y - 5, width: 10, height: 10, transform: "translateX(-50%)", borderRadius: "50%", backgroundColor: COLORS.canvas, border: `2px solid ${COLORS.ink}` }}
         />
         <div className="absolute ws-fade" style={{ top: TRACK_Y + 62, ...anchorStyle(s.askingPct), whiteSpace: "nowrap" }}>
-          <span className="text-[10px] uppercase mr-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.14em" }}>
+          <span className="text-[11px] uppercase mr-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.08em" }}>
             Asking
           </span>
-          <span className="text-base" style={{ fontFamily: FONT_FAMILY.display, color: COLORS.ink }}>{formatCurrency(askingPrice)}</span>
+          <span className="text-base" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>{formatCurrency(askingPrice)}</span>
         </div>
       </div>
 
       <figcaption className="mt-6 pt-5 grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-4" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
         <LegendItem
-          swatch={{ width: 9, height: 9, transform: "rotate(45deg)", backgroundColor: COLORS.gold }}
+          swatch={{ width: 9, height: 9, transform: "rotate(45deg)", backgroundColor: COLORS.accent }}
           label={usingRealAvm ? "Estimated market value" : "Comparables estimate"}
           value={estimatedValue !== null ? formatEstimate(estimatedValue) : "Not available"}
         />
         <LegendItem
-          swatch={{ width: 14, height: 9, backgroundColor: TINT.goldBandStrong, borderLeft: `1px solid ${COLORS.gold}`, borderRight: `1px solid ${COLORS.gold}` }}
+          swatch={{ width: 14, height: 9, backgroundColor: TINT.accentBandStrong, borderLeft: `1px solid ${COLORS.accent}`, borderRight: `1px solid ${COLORS.accent}` }}
           isBand
           label="Valuation range (AVM)"
           value={hasRange ? `${formatCompactCurrency(rangeLow)} – ${formatCompactCurrency(rangeHigh)}` : usingRealAvm ? "Not returned" : "Needs a connected property"}

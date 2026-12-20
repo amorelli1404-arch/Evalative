@@ -147,7 +147,7 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
 
   const needsMortgageInfo = result?.verdict === "insufficient_data" && result.key_driver === "missing_current_mortgage_data";
 
-  const inputClass = "w-full px-3 py-2 text-sm rounded-sm border";
+  const inputClass = "w-full px-3 py-2 text-sm border";
   const inputStyle = { ...INPUT_STYLE, fontFamily: FONT_FAMILY.body };
 
   return (
@@ -171,10 +171,10 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
                   key={opt.value}
                   aria-pressed={scenarioType === opt.value}
                   onClick={() => edit(setScenarioType)(opt.value)}
-                  className="text-left rounded-sm border p-3"
+                  className="text-left border p-3"
                   style={{
-                    borderColor: scenarioType === opt.value ? COLORS.gold : COLORS.hairline,
-                    backgroundColor: scenarioType === opt.value ? COLORS.goldSoft : COLORS.raised,
+                    borderColor: scenarioType === opt.value ? COLORS.accent : COLORS.hairline,
+                    backgroundColor: scenarioType === opt.value ? COLORS.accentSoft : COLORS.raised,
                   }}
                 >
                   <span className="block text-sm font-medium" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
@@ -191,7 +191,7 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
           {scenarioType === "renovation_roi" && (
             <div className="grid sm:grid-cols-2 gap-3">
               <label className="block">
-                <span className="text-[10px] uppercase tracking-wide block mb-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+                <span className="text-[11px] uppercase tracking-wide block mb-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
                   Renovation
                 </span>
                 <select
@@ -241,8 +241,8 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-6 py-3 rounded-sm text-sm font-medium disabled:opacity-60"
-              style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}
+              className="px-6 py-3 text-sm font-medium disabled:opacity-60"
+              style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.accent, color: COLORS.canvas }}
             >
               {isSubmitting ? "Calculating…" : "Run real evaluation"}
             </button>
@@ -258,7 +258,7 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
       {result && (
         <div ref={resultRef} tabIndex={-1} role="region" aria-label="Result" style={{ outline: "none" }}>
           <SectionTitle>Result</SectionTitle>
-          <Panel tone="gold">
+          <Panel tone="accent">
             <Eyebrow>{result.card.verdict_line}</Eyebrow>
             <span
               className="text-2xl block mb-2"

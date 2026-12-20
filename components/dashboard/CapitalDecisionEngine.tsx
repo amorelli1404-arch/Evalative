@@ -24,9 +24,9 @@ export default function CapitalDecisionEngine({ onNavigate }: PanelProps) {
 
       <div className="grid md:grid-cols-2 gap-4 mb-4">
         <AssumptionFields keys={["homeValue", "monthlyRent", "annualAppreciationPercent", "holdingYears", "sellingCostPercent"]} />
-        <Panel tone="gold">
+        <Panel tone="accent">
           <Eyebrow className="mb-1">Monthly cost of owning</Eyebrow>
-          <span className="text-2xl block mb-2" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
+          <span className="text-2xl block mb-2" style={{ fontFamily: FONT_FAMILY.mono, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>
             {formatCurrency(capitalInputs.monthlyOwnCost)}
           </span>
           <p className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
@@ -42,7 +42,7 @@ export default function CapitalDecisionEngine({ onNavigate }: PanelProps) {
         {results.map(({ title, result }) => (
           <Panel key={title}>
             <Eyebrow className="mb-3">{title}</Eyebrow>
-            <div className="text-2xl mb-2" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, color: COLORS.moss }}>
+            <div className="text-2xl mb-2" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.moss }}>
               {result.recommendedAction}
             </div>
             <p className="text-sm mb-4 tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>

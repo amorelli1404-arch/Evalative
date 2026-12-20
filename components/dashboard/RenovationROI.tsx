@@ -37,7 +37,7 @@ export default function RenovationROI() {
           return (
             <div key={project.type} className="grid md:grid-cols-12 gap-x-8 gap-y-4 py-6 items-center" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
               <div className="md:col-span-4">
-                <span className="block text-lg" style={{ fontFamily: FONT_FAMILY.display, color: COLORS.ink }}>{project.label}</span>
+                <span className="block text-lg" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>{project.label}</span>
                 <span className="block text-xs mt-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
                   National recoup rate {Math.round(NATIONAL_ROI_BY_PROJECT[project.type].recoupRate * 1000) / 10}% ·{" "}
                   <a href={NATIONAL_ROI_BY_PROJECT[project.type].source.url} target="_blank" rel="noopener noreferrer" className="ws-link" style={{ color: COLORS.inkMuted }}>
@@ -47,7 +47,7 @@ export default function RenovationROI() {
               </div>
               <div className="md:col-span-5">
                 <div className="flex items-baseline justify-between mb-2">
-                  <span className="text-2xl" style={{ fontFamily: FONT_FAMILY.display, color: recoupsFully ? COLORS.moss : COLORS.ochre }}>
+                  <span className="text-2xl" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: recoupsFully ? COLORS.moss : COLORS.ochre }}>
                     {project.roiPercent}%
                   </span>
                   <span className="text-xs" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>

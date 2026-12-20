@@ -37,7 +37,7 @@ function FormatHeading({ index, title }: { index: string; title: string }) {
   return (
     <div className="flex items-baseline gap-3 mb-3">
       <span className="text-xs" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkFaint }}>{index}</span>
-      <h3 style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.3rem", lineHeight: 1.15, color: COLORS.ink }}>{title}</h3>
+      <h3 style={{ ...TYPE.subTitle, color: COLORS.ink }}>{title}</h3>
     </div>
   );
 }

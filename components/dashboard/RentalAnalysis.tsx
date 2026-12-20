@@ -57,7 +57,7 @@ function RentalCompsTable({ comps, subjectBeds, isDemo }: { comps: RentalCompara
         <thead>
           <tr>
             {headers.map((h, i) => (
-              <th key={h} className={`py-2.5 pr-4 text-[10.5px] uppercase font-medium ${i === 0 ? "text-left" : "text-right"}`} style={{ color: COLORS.inkMuted, letterSpacing: "0.1em" }}>{h}</th>
+              <th key={h} className={`py-2.5 pr-4 text-[11px] uppercase font-medium ${i === 0 ? "text-left" : "text-right"}`} style={{ color: COLORS.inkMuted, letterSpacing: "0.06em" }}>{h}</th>
             ))}
           </tr>
         </thead>
@@ -137,7 +137,7 @@ function RentEvidence({ marketIntelligence, isDemo }: { marketIntelligence: Mark
       </div>
 
       {!isDemo && rentEstimate !== null && Math.round(rentEstimate) !== Math.round(assumptions.monthlyRent) && (
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4 px-5" style={{ backgroundColor: COLORS.raised, borderLeft: `2px solid ${COLORS.gold}` }}>
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4 px-5" style={{ backgroundColor: COLORS.raised, borderLeft: `2px solid ${COLORS.accent}` }}>
           <p className="text-sm flex-1 min-w-[16rem]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
             Your model assumes {formatCurrency(assumptions.monthlyRent)}/mo — {assumptions.monthlyRent > rentEstimate ? "above" : "below"} RentCast&apos;s estimate by{" "}
             {formatCurrency(Math.abs(assumptions.monthlyRent - rentEstimate))}.
@@ -200,9 +200,9 @@ export default function RentalAnalysis({ onNavigate }: PanelProps) {
       <section aria-labelledby="yield-ladder-title">
         <div className="flex items-baseline gap-3 mb-2">
           <Eyebrow className="mb-0">Yield breakdown</Eyebrow>
-          <span className="text-[10px] uppercase" style={{ color: COLORS.ochre, fontFamily: FONT_FAMILY.body, letterSpacing: "0.12em" }}>Modelled</span>
+          <span className="text-[11px] uppercase" style={{ color: COLORS.ochre, fontFamily: FONT_FAMILY.body, letterSpacing: "0.08em" }}>Modelled</span>
         </div>
-        <h3 id="yield-ladder-title" className="mb-6" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.6rem", lineHeight: 1.15, color: COLORS.ink }}>
+        <h3 id="yield-ladder-title" className="mb-6" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>
           Where the rent goes before it reaches you.
         </h3>
         <YieldLadder metrics={metrics} />
@@ -221,7 +221,7 @@ export default function RentalAnalysis({ onNavigate }: PanelProps) {
       <section aria-label="Rental strategy comparison" style={{ borderTop: `1px solid ${COLORS.hairline}` }} className="pt-10">
         <div className="flex items-baseline gap-3 mb-6">
           <Eyebrow className="mb-0">Long-term vs short-term let</Eyebrow>
-          <span className="text-[10px] uppercase" style={{ color: COLORS.ochre, fontFamily: FONT_FAMILY.body, letterSpacing: "0.12em" }}>Modelled</span>
+          <span className="text-[11px] uppercase" style={{ color: COLORS.ochre, fontFamily: FONT_FAMILY.body, letterSpacing: "0.08em" }}>Modelled</span>
         </div>
         <RentalStrategyComparison metrics={metrics} />
       </section>

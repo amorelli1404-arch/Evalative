@@ -51,9 +51,9 @@ const CASE_LABEL: Record<ScenarioCase, string> = {
   optimistic: "Optimistic",
 };
 
-const CASE_TONE: Record<ScenarioCase, "plain" | "gold"> = {
+const CASE_TONE: Record<ScenarioCase, "plain" | "accent"> = {
   pessimistic: "plain",
-  base: "gold",
+  base: "accent",
   optimistic: "plain",
 };
 
@@ -67,7 +67,7 @@ function ScenarioCaseCard({ scenarioCase, output }: { scenarioCase: ScenarioCase
   return (
     <Panel tone={CASE_TONE[scenarioCase]}>
       <Eyebrow className="mb-2">{CASE_LABEL[scenarioCase]}</Eyebrow>
-      <span className="text-2xl block mb-1" style={{ fontFamily: FONT_FAMILY.mono, color: profitColor }}>
+      <span className="text-2xl block mb-1" style={{ fontFamily: FONT_FAMILY.mono, fontWeight: 600, letterSpacing: "-0.02em", color: profitColor }}>
         {formatSignedCurrency(output.netProfit)}
       </span>
       <span className="text-xs block mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>

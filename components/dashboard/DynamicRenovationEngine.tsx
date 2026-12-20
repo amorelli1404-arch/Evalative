@@ -56,11 +56,11 @@ export function CostAdjustedRenovation({ costs }: { costs: ConstructionCosts }) 
             type="button"
             aria-pressed={selectedType === type}
             onClick={() => setSelectedType(type)}
-            className="px-3 py-1.5 text-xs rounded-sm border"
+            className="px-3 py-1.5 text-xs border"
             style={{
               fontFamily: FONT_FAMILY.body,
-              borderColor: selectedType === type ? COLORS.gold : COLORS.hairline,
-              backgroundColor: selectedType === type ? COLORS.goldSoft : COLORS.raised,
+              borderColor: selectedType === type ? COLORS.accent : COLORS.hairline,
+              backgroundColor: selectedType === type ? COLORS.accentSoft : COLORS.raised,
               color: COLORS.ink,
             }}
           >
@@ -83,7 +83,7 @@ export function CostAdjustedRenovation({ costs }: { costs: ConstructionCosts }) 
           </p>
         </div>
 
-        <Panel tone="gold">
+        <Panel tone="accent">
           <StatRow label="Cost today" value={formatCurrency(result.todayCost)} strong />
           <StatRow
             label={result.extraCostSince2024 >= 0 ? "More than in 2024" : "Less than in 2024"}

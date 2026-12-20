@@ -69,7 +69,7 @@ function PropertyTable({ rows, onOpen }: { rows: PropertyListRow[]; onOpen: (row
             row.canOpen ? (
               <TextAction onClick={() => onOpen(row)}>Open<span className="sr-only"> {row.title}</span></TextAction>
             ) : (
-              <span className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.gold }}>Open now</span>
+              <span className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.accent }}>Open now</span>
             ),
         },
       ]}

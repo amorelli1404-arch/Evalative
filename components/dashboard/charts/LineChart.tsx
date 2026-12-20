@@ -173,7 +173,7 @@ export default function LineChart({
           {isSingle && (
             <>
               <TooltipValue value={formatValue(primary.values[active])} />
-              <span className="block text-[10.5px]" style={{ color: COLORS.inkMuted }}>{metric}</span>
+              <span className="block text-[11px]" style={{ color: COLORS.inkMuted }}>{metric}</span>
             </>
           )}
         </ChartTooltip>

@@ -35,7 +35,7 @@ function MetricStat({
   return (
     <div>
       <Eyebrow className="mb-1">{label}</Eyebrow>
-      <span className="text-xl block mb-1" style={{ fontFamily: FONT_FAMILY.mono, color }}>
+      <span className="text-xl block mb-1" style={{ fontFamily: FONT_FAMILY.mono, fontWeight: 600, letterSpacing: "-0.02em", color }}>
         {value}
       </span>
       <p className="text-[11px] leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
@@ -54,7 +54,7 @@ function MetricsPanels({ metrics, isDemo, downPaymentPct }: {
 
   return (
     <div className="flex flex-col gap-5">
-      <Panel tone="gold">
+      <Panel tone="accent">
         <Eyebrow className="mb-3">Computed from</Eyebrow>
         <div className="grid sm:grid-cols-3 gap-4 mb-4">
           <MetricStat label="Current value" value={formatEstimate(metrics.current_value_used)} definition={isDemo ? "Demo valuation, from the sample comparables." : "Current automated valuation."} />

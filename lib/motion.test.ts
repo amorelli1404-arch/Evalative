@@ -129,16 +129,16 @@ describe("alpha", () => {
   });
 
   test("the named tints and shadows are derived from palette colours", () => {
-    expect(TINT.goldBand).toBe(alpha(COLORS.gold, 0.16));
-    expect(TINT.canvasScrim).toBe("rgba(20, 22, 26, 0.85)");
+    expect(TINT.accentBand).toBe(alpha(COLORS.accent, 0.16));
+    expect(TINT.canvasScrim).toBe(alpha(COLORS.canvas, 0.85));
     expect(SHADOW.popover).toBe("0 8px 24px rgba(0, 0, 0, 0.35)");
   });
 });
 
 describe("type scale", () => {
   test("display roles step down in size from view title to sub-title", () => {
-    expect(TYPE.sectionTitle.fontSize).toBe("1.75rem");
-    expect(TYPE.subTitle.fontSize).toBe("1.5rem");
+    expect(parseFloat(TYPE.sectionTitle.fontSize)).toBeGreaterThan(parseFloat(TYPE.subTitle.fontSize));
+    expect(parseFloat(TYPE.figureLarge.fontSize)).toBeGreaterThan(parseFloat(TYPE.stat.fontSize));
     expect(TYPE.viewTitle.fontWeight).toBe(TYPE.subTitle.fontWeight);
   });
 
@@ -160,7 +160,7 @@ describe("app/globals.css mirrors the tokens", () => {
     const pairs: Array<[string, string]> = [
       ["ws-canvas", COLORS.canvas], ["ws-paper", COLORS.paper], ["ws-hover", COLORS.hover], ["ws-raised", COLORS.raised],
       ["ws-line", COLORS.hairline], ["ws-line-strong", COLORS.lineStrong], ["ws-ink", COLORS.ink], ["ws-ink-muted", COLORS.inkMuted],
-      ["ws-ink-faint", COLORS.inkFaint], ["ws-gold", COLORS.gold], ["ws-ochre", COLORS.ochre],
+      ["ws-ink-faint", COLORS.inkFaint], ["ws-accent", COLORS.accent], ["ws-ochre", COLORS.ochre],
     ];
 
     // Assert
