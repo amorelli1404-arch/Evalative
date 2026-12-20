@@ -52,7 +52,7 @@ export function SideNav({ activeSection, activeView, tier, visitedViews, onSelec
                 aria-current={isActive && !hasViews ? "page" : undefined}
                 aria-expanded={hasViews ? isActive : undefined}
                 className="ws-nav-item w-full text-left px-3 py-2.5 text-[15px]"
-                style={{ fontFamily: FONT_FAMILY.body, color: isActive ? COLORS.ink : COLORS.inkMuted, fontWeight: isActive ? 500 : 400, boxShadow: isActive ? `inset 2px 0 0 ${COLORS.accent}` : "none" }}
+                style={{ fontFamily: FONT_FAMILY.body, color: isActive ? COLORS.ink : COLORS.inkMuted, fontWeight: isActive ? 600 : 400, boxShadow: isActive ? `inset 2px 0 0 ${COLORS.accent}` : "none" }}
               >
                 {section.label}
               </button>
@@ -67,7 +67,7 @@ export function SideNav({ activeSection, activeView, tier, visitedViews, onSelec
                           onClick={() => onSelect(view.key)}
                           aria-current={isCurrent ? "page" : undefined}
                           className="ws-nav-item w-full text-left pl-3 pr-2 py-1.5 text-[13px] flex items-center justify-between gap-2"
-                          style={{ fontFamily: FONT_FAMILY.body, color: isCurrent ? COLORS.ink : COLORS.inkMuted }}
+                          style={{ fontFamily: FONT_FAMILY.body, color: isCurrent ? COLORS.ink : COLORS.inkMuted, fontWeight: isCurrent ? 600 : 400, marginLeft: -1, boxShadow: isCurrent ? `inset 2px 0 0 ${COLORS.accent}` : "none" }}
                         >
                           <span>{view.label}<MaxMark view={view} tier={tier} /></span>
                           {isOpened(view.key) && (
@@ -90,7 +90,7 @@ export function SideNav({ activeSection, activeView, tier, visitedViews, onSelec
   );
 }
 
-/** Narrow screens: the five sections as a row of tabs. */
+/** Narrow screens: the sections as a row of tabs. The open one is bolder and underlined, not only brighter. */
 export function SectionTabs({ activeSection, onSelect }: Pick<NavProps, "activeSection" | "onSelect">) {
   return (
     <nav aria-label="Workspace sections" className="ws-scroll no-print -mx-1 overflow-x-auto">
@@ -103,14 +103,14 @@ export function SectionTabs({ activeSection, onSelect }: Pick<NavProps, "activeS
                 type="button"
                 onClick={() => onSelect(section.views[0].key)}
                 aria-current={isActive ? "page" : undefined}
-                className="relative px-3 py-3.5 text-sm whitespace-nowrap transition-colors"
-                style={{ fontFamily: FONT_FAMILY.body, color: isActive ? COLORS.ink : COLORS.inkMuted, fontWeight: isActive ? 500 : 400 }}
+                className="ws-tab relative px-3 py-3.5 text-sm whitespace-nowrap"
+                style={{ fontFamily: FONT_FAMILY.body, color: isActive ? COLORS.ink : COLORS.inkMuted, fontWeight: isActive ? 600 : 400 }}
               >
                 {section.label}
                 <span
                   aria-hidden="true"
-                  className="absolute left-3 right-3 bottom-0"
-                  style={{ height: 2, backgroundColor: COLORS.accent, transform: isActive ? "scaleX(1)" : "scaleX(0)", transformOrigin: "left", transition: "transform 250ms cubic-bezier(0.16,1,0.3,1)" }}
+                  className="ws-tab-bar absolute left-3 right-3 bottom-0"
+                  style={{ height: 2, backgroundColor: COLORS.accent, transform: isActive ? "scaleX(1)" : "scaleX(0)" }}
                 />
               </button>
             </li>
@@ -121,12 +121,13 @@ export function SectionTabs({ activeSection, onSelect }: Pick<NavProps, "activeS
   );
 }
 
-/** Narrow screens: the open section's views. */
+/** Narrow screens: the open section's views. The open one is filled and bolder. */
 export function ViewPills({ activeSection, activeView, tier, onSelect }: NavProps) {
   if (activeSection.views.length < 2) return null;
   return (
-    <nav aria-label={`${activeSection.label} views`} className="ws-scroll no-print mb-10 -mx-1 overflow-x-auto lg:hidden">
-      <ul className="flex gap-1 min-w-max px-1">
+    <nav aria-label={`${activeSection.label} views`} className="ws-scroll no-print mb-9 -mx-1 overflow-x-auto lg:hidden">
+      {/* The padding leaves room for the focus ring, which the scrolling strip would otherwise clip. */}
+      <ul className="flex gap-1.5 min-w-max p-1.5">
         {activeSection.views.map((view) => {
           const isActive = view.key === activeView;
           return (
@@ -135,9 +136,10 @@ export function ViewPills({ activeSection, activeView, tier, onSelect }: NavProp
                 type="button"
                 onClick={() => onSelect(view.key)}
                 aria-current={isActive ? "page" : undefined}
-                className="px-3 py-2 text-xs whitespace-nowrap transition-colors"
+                className="ws-pill px-3 py-2 text-xs whitespace-nowrap"
                 style={{
                   fontFamily: FONT_FAMILY.body,
+                  fontWeight: isActive ? 600 : 400,
                   color: isActive ? COLORS.canvas : COLORS.inkMuted,
                   backgroundColor: isActive ? COLORS.ink : "transparent",
                   border: `1px solid ${isActive ? COLORS.ink : COLORS.hairline}`,

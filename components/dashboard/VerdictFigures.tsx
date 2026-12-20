@@ -10,11 +10,12 @@
  * cannot drift from the model. A figure that cannot be worked out says so.
  */
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { assessDataConfidence, CONFIDENCE_LEVEL_LABEL, type ConfidenceLevel, type DataConfidence, type MeasureRating } from "../../lib/dataConfidence";
 import { gradeRisk, RISK_GRADE_LABEL, type RiskAssessment, type RiskGrade } from "../../lib/riskGrade";
 import { useAssumptions } from "./AssumptionsContext";
 import { StatusDot } from "./states";
+import Term from "./Term";
 import { COLORS, SPACE, TYPE } from "./theme";
 import { Disclosure, Eyebrow, SectionHeader, TextAction, formatCurrency, formatPercent, formatSignedCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
@@ -26,7 +27,7 @@ const RATING_COLOR: Record<MeasureRating, string> = { good: COLORS.moss, fair: C
 const RATING_WORD: Record<MeasureRating, string> = { good: "Strong", fair: "Adequate", poor: "Weak", unknown: "Not known" };
 const RULE = `1px solid ${COLORS.hairline}`;
 
-function KeyFigure({ label, value, note, color = COLORS.ink }: { label: string; value: string; note: string; color?: string }) {
+function KeyFigure({ label, value, note, color = COLORS.ink }: { label: ReactNode; value: string; note: ReactNode; color?: string }) {
   return (
     <div className="py-5 pr-4 lg:px-5 lg:first:pl-0">
       <dt style={{ ...TYPE.eyebrow, color: COLORS.inkMuted }}>{label}</dt>
@@ -39,9 +40,9 @@ function KeyFigure({ label, value, note, color = COLORS.ink }: { label: string; 
 function RiskReasons({ risk }: { risk: RiskAssessment }) {
   return (
     <div>
-      <Eyebrow>Why the risk is {RISK_GRADE_LABEL[risk.grade].toLowerCase()}</Eyebrow>
+      <Eyebrow>Why the <Term term="riskGrade">risk</Term> is {RISK_GRADE_LABEL[risk.grade].toLowerCase()}</Eyebrow>
       {risk.factors.length === 0 ? (
-        <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>None of the five warning signs applies: cash flow, debt cover, price against value, loan size and vacancy allowance.</p>
+        <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>None of the five warning signs applies: cash flow, <Term term="dscr">debt cover</Term>, price against value, <Term term="ltv">loan size</Term> and <Term term="vacancyAllowance">vacancy allowance</Term>.</p>
       ) : (
         <ul>
           {risk.factors.map((factor) => (
@@ -64,7 +65,7 @@ function RiskReasons({ risk }: { risk: RiskAssessment }) {
 function ConfidenceMeasures({ confidence, isSampleData }: { confidence: DataConfidence; isSampleData: boolean }) {
   return (
     <div>
-      <Eyebrow>What the data confidence rests on</Eyebrow>
+      <Eyebrow>What the <Term term="dataConfidence">data confidence</Term> rests on</Eyebrow>
       {isSampleData && <p className="mb-2" style={{ ...TYPE.caption, color: COLORS.ochre }}>These are sample figures, so the measures below describe the sample, not a real address.</p>}
       <dl>
         {confidence.measures.map((measure) => (
@@ -134,10 +135,14 @@ export default function VerdictFigures({ metrics, realRent, onNavigate }: { metr
       />
       <dl className="grid grid-cols-2 lg:grid-cols-5 lg:divide-x" style={{ borderTop: RULE, borderBottom: RULE, borderColor: COLORS.hairline }}>
         <KeyFigure label="Price against value" value={differenceValue} note={differenceNote} color={difference !== null && difference > 0 ? COLORS.clay : difference !== null && difference < 0 ? COLORS.moss : COLORS.ink} />
-        <KeyFigure label="Gross rental yield" value={hasPrice ? formatPercent(yields.grossYieldPercent) : "Not available"} note={hasPrice ? `Net of costs: ${formatPercent(yields.netYieldPercent)}. ${realRent === null ? "Rent is your own figure." : "Rent checked against a live estimate."}` : "Needs the asking price."} />
+        <KeyFigure
+          label={<Term term="grossYield">Gross rental yield</Term>}
+          value={hasPrice ? formatPercent(yields.grossYieldPercent) : "Not available"}
+          note={hasPrice ? <><Term term="netYield">Net of costs</Term>: {formatPercent(yields.netYieldPercent)}. {realRent === null ? "Rent is your own figure." : "Rent checked against a live estimate."}</> : "Needs the asking price."}
+        />
         <KeyFigure label="Cash flow / month" value={hasPrice ? formatSignedCurrency(cashFlow) : "Not available"} note={hasPrice ? `After the mortgage and running costs: ${formatSignedCurrency(baseCase.annualCashFlow)} a year.` : "Needs the asking price."} color={!hasPrice ? COLORS.ink : cashFlow < 0 ? COLORS.clay : COLORS.moss} />
-        <KeyFigure label="Risk" value={hasPrice ? RISK_GRADE_LABEL[risk.grade] : "Not available"} note={hasPrice ? (risk.factors.length === 0 ? "No warning signs in the model." : `${risk.factors.length} warning sign${risk.factors.length === 1 ? "" : "s"}, listed below.`) : "Needs the asking price."} color={hasPrice ? RISK_COLOR[risk.grade] : COLORS.ink} />
-        <KeyFigure label="Data confidence" value={CONFIDENCE_LEVEL_LABEL[confidence.level]} note={confidence.level === "sample" ? "Illustrative figures, not a real address." : `From ${confidence.measuredCount} of ${confidence.measures.length} measures, listed below.`} color={LEVEL_COLOR[confidence.level]} />
+        <KeyFigure label={<Term term="riskGrade">Risk</Term>} value={hasPrice ? RISK_GRADE_LABEL[risk.grade] : "Not available"} note={hasPrice ? (risk.factors.length === 0 ? "No warning signs in the model." : `${risk.factors.length} warning sign${risk.factors.length === 1 ? "" : "s"}, listed below.`) : "Needs the asking price."} color={hasPrice ? RISK_COLOR[risk.grade] : COLORS.ink} />
+        <KeyFigure label={<Term term="dataConfidence">Data confidence</Term>} value={CONFIDENCE_LEVEL_LABEL[confidence.level]} note={confidence.level === "sample" ? "Illustrative figures, not a real address." : `From ${confidence.measuredCount} of ${confidence.measures.length} measures, listed below.`} color={LEVEL_COLOR[confidence.level]} />
       </dl>
       {difference !== null && evidence.rangeLow !== null && evidence.rangeHigh !== null && (
         <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>

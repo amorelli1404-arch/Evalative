@@ -398,7 +398,9 @@ a:focus-visible {
   }
 }
 .ws-enter {
-  animation: ws-enter var(--ws-slow) var(--ws-ease) both;
+  /* backwards: the end state is the element's own, so nothing is left applied
+     (a leftover transform would misplace fixed-position tooltips inside). */
+  animation: ws-enter var(--ws-slow) var(--ws-ease) backwards;
 }
 
 /* Loading placeholders: a slow breath, not a shimmer sweep. */
@@ -628,6 +630,78 @@ a.ws-row:active,
   background-color: var(--ws-raised);
 }
 
+/* A view replacing another in the content region: a short fade and a small
+   rise, opacity and transform only, faster than .ws-enter so switching views
+   never feels held up. */
+@keyframes ws-view-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.ws-view-enter {
+  /* backwards, not both: a transform left behind after the animation would
+     become the containing block for fixed-position tooltips inside the view. */
+  animation: ws-view-enter var(--ws-fast) var(--ws-ease) backwards;
+}
+
+/* Section tabs sit in a sideways-scrolling strip that would clip an outer
+   focus ring, so theirs is drawn just inside the tab. */
+.ws-root .ws-tab:focus-visible {
+  outline-offset: -2px;
+}
+.ws-tab,
+.ws-pill {
+  transition: color var(--ws-fast) ease, background-color var(--ws-fast) ease, border-color var(--ws-fast) ease;
+}
+.ws-tab:hover:not([aria-current]),
+.ws-pill:hover:not([aria-current]) {
+  color: var(--ws-ink) !important;
+}
+.ws-pill:hover:not([aria-current]) {
+  border-color: var(--ws-ink-faint) !important;
+}
+/* The bar under the open section's tab. */
+.ws-tab-bar {
+  transform-origin: left center;
+  transition: transform var(--ws-slow) var(--ws-ease);
+}
+
+/* Glossary terms (Term.tsx): a dotted underline that firms up when the
+   explanation is one hover or focus away. */
+.ws-term {
+  display: inline;
+}
+.ws-term-trigger {
+  text-decoration-color: var(--ws-ink-faint);
+  transition: text-decoration-color var(--ws-fast) ease;
+}
+.ws-term-trigger:hover,
+.ws-term-trigger:focus-visible {
+  text-decoration-color: var(--ws-accent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ws-view-enter {
+    animation: none !important;
+  }
+  .ws-tab,
+  .ws-pill,
+  .ws-tab-bar,
+  .ws-term-trigger {
+    transition: none !important;
+  }
+}
+@media print {
+  .ws-view-enter {
+    animation: none !important;
+  }
+}
+
 /* Reduced motion, stated for the workspace's own classes as well as by the
    universal rule at the top of this file: nothing here animates or eases,
    and transforms used purely as hover/press feedback are dropped. */
@@ -759,6 +833,7 @@ a.ws-row:active,
   color: #1a1a1a;
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   font-size: 9.5pt;
+  font-variant-numeric: tabular-nums;
   line-height: 1.5;
   max-width: 210mm;
   margin: 0 auto;
@@ -781,6 +856,8 @@ a.ws-row:active,
   margin: 14pt 0 4pt;
   font-size: 9.5pt;
   font-weight: 600;
+  break-after: avoid;
+  page-break-after: avoid;
 }
 .rp-brand {
   display: flex;
@@ -834,6 +911,12 @@ a.ws-row:active,
   padding-bottom: 5pt;
   border-bottom: 0.75pt solid #1a1a1a;
   break-after: avoid;
+  page-break-after: avoid;
+}
+/* The head and whatever follows it first (rows, a table or a lone note) stay on one page. */
+.rp-section-head + * {
+  break-before: avoid;
+  page-break-before: avoid;
 }
 .rp-number {
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
@@ -889,7 +972,12 @@ a.ws-row:active,
   font-size: 7.5pt;
   line-height: 1.35;
 }
+.rp-table thead {
+  display: table-header-group;
+}
 .rp-table caption {
+  break-after: avoid;
+  page-break-after: avoid;
   padding-bottom: 4pt;
   text-align: left;
   font-size: 9.5pt;
@@ -917,8 +1005,12 @@ a.ws-row:active,
 .rp-table td:last-child {
   padding-right: 0;
 }
-.rp-table tr {
+/* A long table may run on to the next page, but only between rows. */
+.rp-table tr,
+.rp-table th,
+.rp-table td {
   break-inside: avoid;
+  page-break-inside: avoid;
 }
 .rp ul {
   padding-left: 14pt;

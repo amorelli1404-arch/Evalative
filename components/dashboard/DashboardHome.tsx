@@ -18,7 +18,8 @@ import type { PortfolioSummary, ValuationReport } from "../../lib/api/client";
 import { useConnectedProperty } from "./AssumptionsContext";
 import ConnectPropertyCard, { ADDRESS_INPUT_ID } from "./ConnectPropertyCard";
 import { PropertyTable } from "./MyProperties";
-import { EmptyState, ErrorState, LoadingState, SourceLine, StatusDot, UnavailableState } from "./states";
+import { EmptyState, ErrorState, Skeleton, SkeletonShape, SourceLine, StatusDot, UnavailableState } from "./states";
+import Term from "./Term";
 import { COLORS, SPACE, TYPE } from "./theme";
 import { Eyebrow, PrimaryButton, SectionHeader, TextAction, formatCurrency, formatEstimate, formatSignedCurrency } from "./ui";
 import { useAlertsSource, useDecisionJournalSource, usePortfolioSource, usePropertiesSource, useValuationReportSource } from "./usePropertyData";
@@ -27,7 +28,7 @@ import type { PanelProps } from "./PremiumDashboard";
 const INSIGHT_COLOR: Record<AccountInsight["tone"], string> = { risk: COLORS.clay, caution: COLORS.ochre, neutral: COLORS.slate };
 const RULE = `1px solid ${COLORS.hairline}`;
 
-function Total({ label, value, note }: { label: string; value: string; note?: string }) {
+function Total({ label, value, note }: { label: React.ReactNode; value: string; note?: string }) {
   return (
     <div className="py-5 sm:px-6 first:pl-0">
       <dt style={{ ...TYPE.eyebrow, color: COLORS.inkMuted }}>{label}</dt>
@@ -50,7 +51,7 @@ function Totals({ portfolio }: { portfolio: PortfolioSummary }) {
       <Total label="Properties" value={String(total)} note={total === 1 ? "One saved property" : undefined} />
       <Total label="Estimated value" value={money(portfolio.total_portfolio_value, formatEstimate)} note={coverage(portfolio.total_portfolio_value_property_count, total)} />
       <Total label="Cash flow / month" value={money(portfolio.total_monthly_net_cash_flow, formatSignedCurrency)} note={coverage(portfolio.total_monthly_net_cash_flow_property_count, total)} />
-      <Total label="Estimated equity" value={money(portfolio.total_estimated_equity, formatEstimate)} note={coverage(portfolio.total_estimated_equity_property_count, total)} />
+      <Total label={<>Estimated <Term term="equity">equity</Term></>} value={money(portfolio.total_estimated_equity, formatEstimate)} note={coverage(portfolio.total_estimated_equity_property_count, total)} />
     </dl>
   );
 }
@@ -84,7 +85,7 @@ function Opportunities({ portfolio, onOpen, onCompare }: { portfolio: PortfolioS
       <SectionHeader id="opportunities-title" eyebrow="Opportunities" title="Which of your properties the numbers favour" action={ranked.length > 0 ? <TextAction onClick={onCompare}>Compare all</TextAction> : undefined} />
       {ranked.length === 0 ? (
         <EmptyState title="Add a second property to rank them">
-          Once two or more of your properties have synced, they are ranked here by rental yield. Only properties you add are ranked; there is no outside listings feed.
+          Once two or more of your properties have synced, they are ranked here by <Term term="grossYield">rental yield</Term>. Only properties you add are ranked; there is no outside listings feed.
         </EmptyState>
       ) : (
         <ol>
@@ -95,7 +96,7 @@ function Opportunities({ portfolio, onOpen, onCompare }: { portfolio: PortfolioS
                 <button type="button" onClick={() => onOpen(row.id)} className="ws-link text-left" style={{ ...TYPE.body, fontWeight: 500, color: COLORS.ink }}>{row.address}</button>
               </span>
               <span className="col-start-2 col-span-5 sm:col-start-auto sm:col-span-2 sm:text-right" style={{ ...TYPE.figure, color: COLORS.ink }}>
-                {formatPercent(row.grossYieldPercent)} <span style={{ color: COLORS.inkMuted }}>yield</span>
+                {formatPercent(row.grossYieldPercent)} <span style={{ color: COLORS.inkMuted }}><Term term="grossYield">yield</Term></span>
               </span>
               <span className="col-span-6 sm:col-span-3 text-right" style={{ ...TYPE.figure, color: row.monthlyCashFlow === null ? COLORS.inkFaint : row.monthlyCashFlow < 0 ? COLORS.clay : COLORS.moss }}>
                 {row.monthlyCashFlow === null ? "No cash-flow figure" : `${formatSignedCurrency(row.monthlyCashFlow)}/mo`}
@@ -104,7 +105,7 @@ function Opportunities({ portfolio, onOpen, onCompare }: { portfolio: PortfolioS
           ))}
         </ol>
       )}
-      {ranked.length > 0 && <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>Ranked by gross rental yield among your own synced properties. A ranking, not a recommendation.</p>}
+      {ranked.length > 0 && <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>Ranked by <Term term="grossYield">gross rental yield</Term> among your own synced properties. A ranking, not a recommendation.</p>}
     </section>
   );
 }
@@ -138,7 +139,7 @@ function Research({ onNavigate, hasProperty }: { onNavigate: PanelProps["onNavig
     <section aria-labelledby="research-title">
       <SectionHeader id="research-title" eyebrow="Recent research" title="Your latest evaluations" action={entries.length > 0 ? <TextAction onClick={() => onNavigate("alerts")}>Full history</TextAction> : undefined} />
       {journal.isLoading ? (
-        <LoadingState label="Loading your evaluations" lines={3} />
+        <Skeleton label="Loading your evaluations" variant="rows" rows={3} />
       ) : journal.source === "live" && journal.error ? (
         <ErrorState message="Your evaluation history could not be loaded right now." onRetry={() => { void journal.refresh(); }} />
       ) : entries.length === 0 ? (
@@ -208,7 +209,7 @@ function Market({ onNavigate, isSynced }: { onNavigate: PanelProps["onNavigate"]
         action={market ? <TextAction onClick={() => onNavigate("market_intelligence")}>Local market</TextAction> : undefined}
       />
       {report.isLoading ? (
-        <LoadingState label="Loading local market figures" lines={3} />
+        <Skeleton label="Loading local market figures" variant="rows" rows={3} />
       ) : market ? (
         <MarketRows market={market} />
       ) : (
@@ -262,7 +263,10 @@ export default function DashboardHome({ onNavigate }: PanelProps) {
       />
 
       {properties.isLoading ? (
-        <LoadingState label="Loading your properties" lines={4} />
+        <Skeleton label="Loading your properties">
+          <SkeletonShape variant="strip" columns={4} />
+          <SkeletonShape variant="table" rows={3} columns={5} />
+        </Skeleton>
       ) : isListUnavailable ? (
         <>
           <ErrorState message="Your saved properties could not be loaded right now." onRetry={() => { void properties.refresh(); void portfolio.refresh(); }} />

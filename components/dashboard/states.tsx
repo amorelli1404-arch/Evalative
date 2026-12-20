@@ -6,8 +6,9 @@
  * The two shared in-between states of a data-backed section: waiting for
  * the data, and failing to get it. Loading shows quiet placeholder bars in
  * roughly the shape of what is coming and announces itself to screen
- * readers; an error says what failed and, when the section can ask again,
- * offers to.
+ * readers (Skeleton when the result is a table, a figure strip or a list;
+ * LoadingState otherwise); an error says what failed and, when the section
+ * can ask again, offers to.
  *
  * It also holds the marks that say what KIND of figure the reader is
  * looking at -- sourced, modelled, their own assumption, or demonstration
@@ -41,6 +42,93 @@ export function LoadingState({ label, lines = 4 }: LoadingStateProps) {
           <div key={i} className="ws-skeleton" style={{ height: i === 0 ? 22 : 10, width: BAR_WIDTHS[i % BAR_WIDTHS.length], backgroundColor: COLORS.raised, animationDelay: `${i * STAGGER_MS}ms` }} />
         ))}
       </div>
+    </div>
+  );
+}
+
+/** How a skeleton is laid out: a strip of figures, a table of rows and columns, or a list of label and value rows. */
+export type SkeletonVariant = "strip" | "table" | "rows";
+
+interface SkeletonShapeProps {
+  variant: SkeletonVariant;
+  /** Table and list rows. */
+  rows?: number;
+  /** Figures in a strip, or columns in a table. */
+  columns?: number;
+}
+
+const SKELETON_RULE = `1px solid ${COLORS.hairline}`;
+const CELL_WIDTHS = ["64%", "48%", "72%", "40%", "56%"];
+
+function SkeletonBar({ width, height = 10, order }: { width: string; height?: number; order: number }) {
+  return <div className="ws-skeleton" style={{ width, height, backgroundColor: COLORS.raised, animationDelay: `${(order % BAR_WIDTHS.length) * STAGGER_MS}ms` }} />;
+}
+
+/**
+ * Placeholder bars in the shape of what is loading. Decorative: hidden from
+ * screen readers, so put it inside a Skeleton, which says what is loading.
+ */
+export function SkeletonShape({ variant, rows = 3, columns = 4 }: SkeletonShapeProps) {
+  if (variant === "strip") {
+    return (
+      <div aria-hidden="true" className="grid grid-cols-2 lg:grid-cols-4 gap-x-6" style={{ borderTop: SKELETON_RULE, borderBottom: SKELETON_RULE }}>
+        {Array.from({ length: columns }, (_, i) => (
+          <div key={i} className="flex flex-col gap-3 py-5">
+            <SkeletonBar width="52%" order={i} />
+            <SkeletonBar width="68%" height={24} order={i} />
+          </div>
+        ))}
+      </div>
+    );
+  }
+  if (variant === "rows") {
+    return (
+      <div aria-hidden="true">
+        {Array.from({ length: rows }, (_, i) => (
+          <div key={i} className="flex items-center justify-between gap-6 py-4" style={{ borderTop: SKELETON_RULE }}>
+            <SkeletonBar width={CELL_WIDTHS[i % CELL_WIDTHS.length]} order={i} />
+            <SkeletonBar width="18%" order={i} />
+          </div>
+        ))}
+      </div>
+    );
+  }
+  const template = { gridTemplateColumns: `2fr repeat(${Math.max(0, columns - 1)}, minmax(0, 1fr))` };
+  return (
+    <div aria-hidden="true">
+      <div className="hidden sm:grid gap-x-6 pb-3" style={template}>
+        {Array.from({ length: columns }, (_, c) => <SkeletonBar key={c} width="44%" height={8} order={c} />)}
+      </div>
+      {Array.from({ length: rows }, (_, r) => (
+        <div key={r} className="grid gap-x-6 py-4" style={{ ...template, borderTop: SKELETON_RULE }}>
+          {Array.from({ length: columns }, (_, c) => (
+            <div key={c} className={c === 0 ? undefined : "hidden sm:block"}>
+              <SkeletonBar width={c === 0 ? CELL_WIDTHS[r % CELL_WIDTHS.length] : "56%"} height={c === 0 ? 14 : 10} order={r} />
+            </div>
+          ))}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+interface SkeletonProps extends Partial<SkeletonShapeProps> {
+  /** What is loading, e.g. "Loading your properties". Announced, not shown. */
+  label: string;
+  /** One or more SkeletonShapes, when the content has several parts. Replaces `variant`. */
+  children?: ReactNode;
+}
+
+/**
+ * A loading state shaped like the table, figure strip or list that will
+ * replace it, so the page does not jump when the data arrives. The shapes
+ * are hidden from screen readers; the label is what gets announced.
+ */
+export function Skeleton({ label, variant = "rows", rows, columns, children }: SkeletonProps) {
+  return (
+    <div role="status" aria-live="polite" className="flex flex-col gap-10">
+      <span className="sr-only">{label}…</span>
+      {children ?? <SkeletonShape variant={variant} rows={rows} columns={columns} />}
     </div>
   );
 }

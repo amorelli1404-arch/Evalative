@@ -8,13 +8,18 @@
  * old keys that now open part of another view are a table in
  * lib/workspaceNav.ts; this file attaches a component to each view. Max-only
  * engines show the plan note instead on Pro.
+ *
+ * The open view is mirrored in the address as ?view=<key> (lib/viewUrl.ts),
+ * so a view can be linked to and back/forward move between views. The
+ * address is only read after mount, never while rendering.
  */
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState, type ComponentType } from "react";
+import { useEffect, useRef, useState, type ComponentType, type MutableRefObject } from "react";
 import { SWRConfig } from "swr";
 import { SWR_DEFAULTS } from "../../lib/api/hooks";
-import { resolveView, sectionOfView, viewOf, type WorkspaceSection } from "../../lib/workspaceNav";
+import { buildViewHref, viewFromSearch } from "../../lib/viewUrl";
+import { resolveView, sectionOfView, viewOf, type ResolvedView, type WorkspaceSection } from "../../lib/workspaceNav";
 import { AssumptionsProvider, useConnectedProperty } from "./AssumptionsContext";
 import DashboardHome from "./DashboardHome";
 import DashboardOverview from "./DashboardOverview";
@@ -85,7 +90,9 @@ export interface PanelProps {
 /** Old keys that open part of another view; see WORKSPACE_VIEW_ALIASES. */
 type AliasKey = "metrics" | "dynamic_renovation" | "scenario" | "portfolio";
 
-const VIEW_COMPONENTS: Record<Exclude<TabKey, AliasKey>, ComponentType<PanelProps>> = {
+type ViewKey = Exclude<TabKey, AliasKey>;
+
+const VIEW_COMPONENTS: Record<ViewKey, ComponentType<PanelProps>> = {
   home: DashboardHome,
   overview: DashboardOverview,
   properties: MyProperties,
@@ -200,13 +207,55 @@ function MaxUpsell() {
 
 const CONTENT_ID = "workspace-content";
 
+/**
+ * Puts the open view in the address bar. "push" adds a history entry, so
+ * Back returns to the view before; "replace" corrects the current entry.
+ * Next.js (14.1 and later) wraps these two History calls: given no state of
+ * its own it keeps its router state on the entry and updates the address it
+ * tracks, without asking the server for anything or remounting the page.
+ */
+function writeViewToUrl(view: ViewKey, mode: "push" | "replace") {
+  const { pathname, search, hash } = window.location;
+  const href = buildViewHref({ pathname, search, hash }, view);
+  if (href === `${pathname}${search}${hash}`) return;
+  if (mode === "push") window.history.pushState(null, "", href);
+  else window.history.replaceState(null, "", href);
+}
+
+// A merged view may still be downloading when its key is opened, so look
+// for its part on each frame for a moment. The part can also be absent for
+// good (e.g. no synced property), in which case the top of the view is right.
+function scrollToAnchorWhenReady(anchor: string, frameRef: MutableRefObject<number>) {
+  const deadline = window.performance.now() + ANCHOR_WAIT_MS;
+  const attempt = () => {
+    const part = document.getElementById(anchor);
+    if (part) part.scrollIntoView({ block: "start" });
+    else if (window.performance.now() < deadline) frameRef.current = window.requestAnimationFrame(attempt);
+  };
+  frameRef.current = window.requestAnimationFrame(attempt);
+}
+
+interface VisitedViews {
+  propertyId: string | null;
+  views: string[];
+}
+
+/** The views opened for `propertyId` with `view` added; the same object when it is already there. */
+function withVisited(visited: VisitedViews, propertyId: string | null, view: string): VisitedViews {
+  const views = visited.propertyId === propertyId ? visited.views : [];
+  if (views.includes(view)) return visited.propertyId === propertyId ? visited : { propertyId, views };
+  return { propertyId, views: [...views, view] };
+}
+
 function WorkspaceShell({ tier }: { tier: DashboardTier }) {
-  const [activeTab, setActiveTab] = useState<keyof typeof VIEW_COMPONENTS>("home");
+  // Always "home" on the server and at first paint; the address is read once mounted.
+  const [activeTab, setActiveTab] = useState<ViewKey>("home");
   // The connection only: the shell and its navigation do not re-render when an assumption is edited.
   const connectedProperty = useConnectedProperty();
   // Opened views belong to one property: connecting another starts the path again.
-  const [visited, setVisited] = useState<{ propertyId: string | null; views: string[] }>({ propertyId: null, views: [] });
-  const visitedViews = visited.propertyId === connectedProperty.propertyId ? visited.views : [];
+  const [visited, setVisited] = useState<VisitedViews>({ propertyId: null, views: [] });
+  const { propertyId } = connectedProperty;
+  const visitedViews = visited.propertyId === propertyId ? visited.views : [];
   const topRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const anchorFrameRef = useRef(0);
@@ -221,18 +270,24 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
     contentRef.current?.focus({ preventScroll: true });
   }, [activeTab]);
 
-  // A merged view may still be downloading when its key is opened, so look
-  // for its part on each frame for a moment. The part can also be absent for
-  // good (e.g. no synced property), in which case the top of the view is right.
-  const scrollToAnchorWhenReady = (anchor: string) => {
-    const deadline = window.performance.now() + ANCHOR_WAIT_MS;
-    const attempt = () => {
-      const part = document.getElementById(anchor);
-      if (part) part.scrollIntoView({ block: "start" });
-      else if (window.performance.now() < deadline) anchorFrameRef.current = window.requestAnimationFrame(attempt);
+  // The address decides the view: on arrival (a shared or reloaded link) and
+  // whenever Back or Forward moves through the views opened so far. An
+  // unknown ?view= opens the dashboard home and is tidied out of the address.
+  useEffect(() => {
+    const showViewFromUrl = () => {
+      const resolved: ResolvedView = viewFromSearch(window.location.search);
+      // An alias always resolves to a view in its own right, so every target has a component.
+      const target = resolved.view as ViewKey;
+      writeViewToUrl(target, "replace");
+      window.cancelAnimationFrame(anchorFrameRef.current);
+      setActiveTab(target);
+      if (target !== "home") setVisited((current) => withVisited(current, propertyId, target));
+      if (resolved.anchor) scrollToAnchorWhenReady(resolved.anchor, anchorFrameRef);
     };
-    anchorFrameRef.current = window.requestAnimationFrame(attempt);
-  };
+    showViewFromUrl();
+    window.addEventListener("popstate", showViewFromUrl);
+    return () => window.removeEventListener("popstate", showViewFromUrl);
+  }, [propertyId]);
 
   const activeSection = sectionOfView(activeTab) as WorkspaceSection;
   const isLocked = Boolean(viewOf(activeTab)?.maxOnly) && tier !== "max";
@@ -243,21 +298,22 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
   const navigate = (tab: TabKey) => {
     const resolved = resolveView(tab);
     if (!resolved) return;
-    // An alias always resolves to a view in its own right, so every target has a component.
-    const target = resolved.view as keyof typeof VIEW_COMPONENTS;
+    const target = resolved.view as ViewKey;
     window.cancelAnimationFrame(anchorFrameRef.current);
     shouldMoveFocusRef.current = target !== activeTab && document.activeElement?.closest("[data-view-content]") != null;
     setActiveTab(target);
-    if (!visitedViews.includes(target)) setVisited({ propertyId: connectedProperty.propertyId, views: [...visitedViews, target] });
+    writeViewToUrl(target, "push");
+    setVisited((current) => withVisited(current, propertyId, target));
     // The top bar is hidden on wide screens, where the content column is the top of the view.
     const top = topRef.current?.offsetParent ? topRef.current : contentRef.current;
     // .ws-anchor keeps targets clear of the sticky site header; a top above that line is out of view.
     if (top && top.getBoundingClientRect().top < parseFloat(window.getComputedStyle(top).scrollMarginTop)) top.scrollIntoView({ block: "start" });
-    if (resolved.anchor) scrollToAnchorWhenReady(resolved.anchor);
+    if (resolved.anchor) scrollToAnchorWhenReady(resolved.anchor, anchorFrameRef);
   };
 
   const exportReport = () => {
     setActiveTab("overview");
+    writeViewToUrl("overview", "push");
     window.setTimeout(() => window.print(), PRINT_DELAY_MS);
   };
 
@@ -312,7 +368,8 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
 
           <ConnectionNotice />
 
-          <div key={activeTab} data-view-content className="ws-enter">
+          {/* Keyed by view, so each view fades in once as it replaces the last (see .ws-view-enter). */}
+          <div key={activeTab} data-view-content className="ws-view-enter">
             {/* A section that fails to render or download is replaced by an error with "Try again"; the rest of the workspace carries on. */}
             <SectionErrorBoundary>
               {isLocked ? <MaxUpsell /> : <ActiveComponent tier={tier} onNavigate={navigate} onExport={exportReport} visitedViews={visitedViews} />}
