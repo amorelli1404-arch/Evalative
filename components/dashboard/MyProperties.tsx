@@ -15,6 +15,7 @@ import { WORKSPACE_ANCHORS } from "../../lib/workspaceNav";
 import { useConnectedProperty } from "./AssumptionsContext";
 import ConnectPropertyCard from "./ConnectPropertyCard";
 import PortfolioManager from "./PortfolioManager";
+import PropertyFactsEditor from "./PropertyFactsEditor";
 import { ErrorState, LoadingState, StatusDot } from "./states";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { DataTable, SectionHeader, TextAction, formatEstimate, formatSignedCurrency } from "./ui";
@@ -91,6 +92,14 @@ export default function MyProperties(props: PanelProps) {
   const adding = canAddProperty({ rows, isConnecting: connectedProperty.isConnecting });
   const isListUnavailable = properties.liveProperties === undefined && Boolean(properties.liveError);
 
+  const openProperty = connectedProperty.property;
+  const syncedFacts = {
+    propertyType: openProperty?.property_type,
+    bedrooms: openProperty?.bedrooms,
+    bathrooms: openProperty?.bathrooms,
+    yearBuilt: openProperty?.year_built,
+  };
+
   const openRow = (row: PropertyListRow) => {
     if (row.id === null) connectedProperty.disconnect();
     else connectedProperty.open(row.id);
@@ -122,6 +131,10 @@ export default function MyProperties(props: PanelProps) {
       <section aria-label="Add a property">
         <ConnectPropertyCard connectedProperty={connectedProperty} />
         {!adding.allowed && <p role="status" className="mt-3 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{adding.reason}</p>}
+      </section>
+
+      <section aria-labelledby="property-facts-title">
+        <PropertyFactsEditor propertyId={connectedProperty.propertyId} propertyLabel={openProperty?.address_line1} synced={syncedFacts} />
       </section>
 
       <section id={WORKSPACE_ANCHORS.portfolio} aria-label="Portfolio" className="ws-anchor">

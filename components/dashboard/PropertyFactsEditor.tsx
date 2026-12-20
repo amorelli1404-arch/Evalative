@@ -1,0 +1,238 @@
+"use client";
+
+/**
+ * components/dashboard/PropertyFactsEditor.tsx
+ *
+ * Where the user records facts the sync did not give for the property that
+ * is open: property type, bedrooms, bathrooms, year built, lot size, and a
+ * link to the listing kept as a reference. Saved in this browser only
+ * (lib/propertyFacts.ts); nothing is sent to Evalative and the listing link
+ * is never fetched -- it is only shown back as a link the user can follow.
+ *
+ * The sample property cannot be edited: with no property connected the form
+ * is replaced by one sentence.
+ */
+
+import { useState, type FormEvent } from "react";
+import {
+  EMPTY_FACTS_DRAFT,
+  FACT_LIMITS,
+  PROPERTY_TYPE_OPTIONS,
+  describeFacts,
+  draftFromFacts,
+  listingHostname,
+  mergeFacts,
+  normalizeListingUrl,
+  validateFactsDraft,
+  type EnteredFactKey,
+  type EnteredFacts,
+  type FactsDraft,
+  type MergedFactKey,
+  type SyncedFacts,
+} from "../../lib/propertyFacts";
+import { LoadingState } from "./states";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
+import { INPUT_STYLE, PrimaryButton, SectionHeader, TextAction } from "./ui";
+import { usePropertyFacts } from "./usePropertyFacts";
+
+const SECTION_TITLE_ID = "property-facts-title";
+const SAVED_MESSAGE = "Saved in this browser.";
+const CLEARED_MESSAGE = "Your entries for this property were removed from this browser.";
+const STORAGE_REFUSED_MESSAGE = "Not saved: this browser is blocking storage for this site.";
+const FIX_FIELDS_MESSAGE = "Not saved yet. Fix the marked fields and save again.";
+
+interface FieldSpec {
+  key: EnteredFactKey;
+  label: string;
+  hint: string;
+  inputMode?: "numeric" | "decimal" | "url";
+}
+
+const FIELDS: readonly FieldSpec[] = [
+  { key: "propertyType", label: "Property type", hint: "Leave on “Not entered” if you are not sure." },
+  { key: "bedrooms", label: "Bedrooms", hint: `A whole number, ${FACT_LIMITS.minRooms} to ${FACT_LIMITS.maxRooms}.`, inputMode: "numeric" },
+  { key: "bathrooms", label: "Bathrooms", hint: "Count a half bath as 0.5, for example 2.5.", inputMode: "decimal" },
+  { key: "yearBuilt", label: "Year built", hint: `Four digits, ${FACT_LIMITS.minYearBuilt} or later.`, inputMode: "numeric" },
+  { key: "lotSizeSqft", label: "Lot size (sq ft)", hint: "The land, not the living area. One acre is 43,560 sq ft.", inputMode: "decimal" },
+  { key: "listingUrl", label: "Listing link", hint: "Kept as a reference for you. Evalative does not read or import the listing.", inputMode: "url" },
+];
+
+interface FactFieldProps {
+  spec: FieldSpec;
+  value: string;
+  error: string | undefined;
+  /** What the sync supplied for this fact, as text, when it did. */
+  syncedText: string | undefined;
+  onChange: (value: string) => void;
+}
+
+function FactField({ spec, value, error, syncedText, onChange }: FactFieldProps) {
+  const inputId = `property-fact-${spec.key}`;
+  const hintId = `${inputId}-hint`;
+  const errorId = `${inputId}-error`;
+  const shared = {
+    id: inputId,
+    value,
+    "aria-describedby": error ? `${hintId} ${errorId}` : hintId,
+    "aria-invalid": error ? true : undefined,
+    className: "ws-input w-full px-2.5 py-2 text-sm border",
+    style: { ...INPUT_STYLE, fontFamily: FONT_FAMILY.body, borderColor: error ? COLORS.clay : INPUT_STYLE.borderColor },
+  } as const;
+
+  return (
+    <div className={spec.key === "listingUrl" ? "sm:col-span-2 lg:col-span-3" : ""}>
+      <label htmlFor={inputId} className="block mb-1.5" style={{ ...TYPE.fieldLabel, fontWeight: 400, color: COLORS.inkMuted }}>
+        {spec.label}
+      </label>
+      {spec.key === "propertyType" ? (
+        <select {...shared} onChange={(event) => onChange(event.target.value)}>
+          <option value="">Not entered</option>
+          {PROPERTY_TYPE_OPTIONS.map((option) => <option key={option} value={option}>{option}</option>)}
+        </select>
+      ) : (
+        <input
+          {...shared}
+          type="text"
+          inputMode={spec.inputMode}
+          autoComplete="off"
+          spellCheck={false}
+          maxLength={spec.key === "listingUrl" ? FACT_LIMITS.maxListingUrlLength : undefined}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      )}
+      <p id={hintId} className="mt-1.5" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+        {spec.hint}
+        {syncedText && ` The sync already supplies “${syncedText}”, and that is what the analysis shows.`}
+      </p>
+      {error && (
+        <p id={errorId} className="mt-1" style={{ ...TYPE.caption, color: COLORS.clay }}>
+          <span aria-hidden="true">! </span>{error}
+        </p>
+      )}
+    </div>
+  );
+}
+
+/** The saved listing link, shown by hostname. A link that is not plain http(s) is never rendered. */
+function ListingReference({ url }: { url: string | undefined }) {
+  const href = normalizeListingUrl(url);
+  const hostname = listingHostname(url);
+  if (href === null || hostname === null) return null;
+  return (
+    <p className="mt-6 max-w-2xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
+      Saved listing link:{" "}
+      <a href={href} target="_blank" rel="noopener noreferrer" className="ws-link" style={{ color: COLORS.ink }}>
+        {hostname}<span className="sr-only"> (opens in a new tab)</span>
+      </a>
+      . It opens the listing site in a new tab. Evalative does not read or import anything from it.
+    </p>
+  );
+}
+
+interface FactsFormProps {
+  savedFacts: EnteredFacts;
+  synced: SyncedFacts;
+  onSave: (facts: EnteredFacts) => boolean;
+  onClear: () => boolean;
+}
+
+function FactsForm({ savedFacts, synced, onSave, onClear }: FactsFormProps) {
+  const [draft, setDraft] = useState<FactsDraft>(() => draftFromFacts(savedFacts));
+  const [hasTriedToSave, setHasTriedToSave] = useState(false);
+  const [message, setMessage] = useState<{ text: string; isProblem: boolean } | null>(null);
+
+  const validation = validateFactsDraft(draft, new Date().getFullYear());
+  const errors = hasTriedToSave ? validation.errors : {};
+  const syncedText = new Map<MergedFactKey, string>(describeFacts(mergeFacts(synced, {})).map((line) => [line.key, line.text]));
+  const hasSomethingToClear = Object.keys(savedFacts).length > 0 || Object.values(draft).some((text) => text !== "");
+
+  const changeField = (key: EnteredFactKey, value: string) => {
+    setDraft((current) => ({ ...current, [key]: value }));
+    setMessage(null);
+  };
+
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    setHasTriedToSave(true);
+    if (!validation.isValid) {
+      setMessage({ text: FIX_FIELDS_MESSAGE, isProblem: true });
+      return;
+    }
+    const isSaved = onSave(validation.facts);
+    if (isSaved) setDraft(draftFromFacts(validation.facts));
+    setMessage(isSaved ? { text: SAVED_MESSAGE, isProblem: false } : { text: STORAGE_REFUSED_MESSAGE, isProblem: true });
+  };
+
+  const handleClear = () => {
+    const isCleared = onClear();
+    if (isCleared) {
+      setDraft(EMPTY_FACTS_DRAFT);
+      setHasTriedToSave(false);
+    }
+    setMessage(isCleared ? { text: CLEARED_MESSAGE, isProblem: false } : { text: STORAGE_REFUSED_MESSAGE, isProblem: true });
+  };
+
+  return (
+    <form onSubmit={handleSubmit} noValidate aria-labelledby={SECTION_TITLE_ID}>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5 max-w-4xl">
+        {FIELDS.map((spec) => (
+          <FactField
+            key={spec.key}
+            spec={spec}
+            value={draft[spec.key]}
+            error={errors[spec.key]}
+            syncedText={spec.key === "listingUrl" ? undefined : syncedText.get(spec.key)}
+            onChange={(value) => changeField(spec.key, value)}
+          />
+        ))}
+      </div>
+
+      <div className="no-print mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
+        <PrimaryButton type="submit">Save details</PrimaryButton>
+        {hasSomethingToClear && <TextAction onClick={handleClear}>Clear my entries</TextAction>}
+        <p role="status" className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: message?.isProblem ? COLORS.clay : COLORS.moss }}>
+          {message && <><span aria-hidden="true">{message.isProblem ? "! " : "✓ "}</span>{message.text}</>}
+        </p>
+      </div>
+
+      <ListingReference url={savedFacts.listingUrl} />
+    </form>
+  );
+}
+
+interface PropertyFactsEditorProps {
+  /** The connected property; null for the sample property, which cannot be edited. */
+  propertyId: string | null;
+  /** The property's street address, to say which home the details belong to. */
+  propertyLabel?: string | null;
+  /** What the sync supplied, so the form can say when an entry would not be used. */
+  synced?: SyncedFacts;
+}
+
+const NO_SYNCED_FACTS: SyncedFacts = {};
+
+export default function PropertyFactsEditor({ propertyId, propertyLabel = null, synced = NO_SYNCED_FACTS }: PropertyFactsEditorProps) {
+  const { facts, isLoaded, save, clear } = usePropertyFacts(propertyId);
+
+  return (
+    <div>
+      <SectionHeader
+        id={SECTION_TITLE_ID}
+        eyebrow="Property details"
+        title={propertyLabel ? `Details you know about ${propertyLabel}` : "Details you know about this property"}
+        description={propertyId
+          ? "Fill in what the sync did not give. These details are saved in this browser only: they are not sent to Evalative, do not follow you to another device, and are marked “You entered” wherever they appear. A synced value always takes the place of yours."
+          : undefined}
+      />
+      {!propertyId ? (
+        <p className="max-w-2xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
+          Connect a property first: the sample property&apos;s details are fixed and cannot be edited.
+        </p>
+      ) : !isLoaded ? (
+        <LoadingState label="Loading the details saved in this browser" lines={2} />
+      ) : (
+        <FactsForm key={propertyId} savedFacts={facts} synced={synced} onSave={save} onClear={clear} />
+      )}
+    </div>
+  );
+}

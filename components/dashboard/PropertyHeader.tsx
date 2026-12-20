@@ -18,13 +18,17 @@ import dynamic from "next/dynamic";
 import { prefersReducedMotion, scrollBehaviorFor } from "../../lib/motion";
 import { DEMO_SUBJECT } from "../../lib/demo/demoSubject";
 import { DEFAULT_ASSUMPTIONS } from "../../lib/premiumTypes";
+import { verdictCapSentence } from "../../lib/verdictCopy";
+import { askingPriceProvenance, describeFacts, livingAreaProvenance, mergeFacts, type FigureProvenance } from "../../lib/propertyFacts";
 import { roundEstimate, type InvestmentAssessment } from "../../lib/workspaceAnalytics";
 import AnimatedNumber from "./AnimatedNumber";
 import { useAssumptions } from "./AssumptionsContext";
 import ConnectPropertyCard from "./ConnectPropertyCard";
 import { RATING_COPY, RELIABILITY_COPY } from "./InvestmentAssessmentPanel";
+import ProvenanceTag from "./ProvenanceTag";
 import { COLORS, FONT_FAMILY, TINT, TYPE } from "./theme";
 import { Eyebrow, PrimaryButton, TextAction, formatCurrency } from "./ui";
+import { usePropertyFacts } from "./usePropertyFacts";
 import { useValuationEvidence, type AnalysisStatus, type ValuationEvidence } from "./useValuationEvidence";
 import type { TabKey } from "./PremiumDashboard";
 
@@ -59,14 +63,21 @@ export function formatDate(iso: string | null): string {
   return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
 }
 
-function Characteristics({ items }: { items: string[] }) {
+interface Characteristic {
+  text: string;
+  /** Where the fact came from. Left out for the sample property, whose facts are all illustrative. */
+  provenance?: FigureProvenance | null;
+}
+
+function Characteristics({ items }: { items: Characteristic[] }) {
   if (items.length === 0) return null;
   return (
-    <ul className="flex flex-wrap items-center gap-y-1 text-sm" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
+    <ul className="flex flex-wrap items-center gap-y-2 text-sm" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
       {items.map((item, i) => (
-        <li key={item} className="flex items-center">
+        <li key={item.text} className="flex items-center">
           {i > 0 && <span aria-hidden="true" className="mx-3 inline-block" style={{ width: 1, height: 12, backgroundColor: COLORS.lineStrong }} />}
-          {item}
+          {item.text}
+          {item.provenance && <ProvenanceTag kind={item.provenance.kind} label={item.provenance.label} className="ml-2" />}
         </li>
       ))}
     </ul>
@@ -117,10 +128,22 @@ function Visual({ status }: { status: AnalysisStatus }) {
   );
 }
 
-function HeadlineFigure({ label, children, note, delay }: { label: string; children: React.ReactNode; note: React.ReactNode; delay: number }) {
+interface HeadlineFigureProps {
+  label: string;
+  children: React.ReactNode;
+  note: React.ReactNode;
+  delay: number;
+  /** Where the figure came from; null when there is no figure to tag. */
+  provenance: FigureProvenance | null;
+}
+
+function HeadlineFigure({ label, children, note, delay, provenance }: HeadlineFigureProps) {
   return (
     <div className="ws-enter py-4 sm:py-0 sm:px-6 first:sm:pl-0" style={{ animationDelay: `${delay}ms` }}>
-      <Eyebrow>{label}</Eyebrow>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-1 mb-2">
+        <Eyebrow className="">{label}</Eyebrow>
+        {provenance && <ProvenanceTag kind={provenance.kind} label={provenance.label} />}
+      </div>
       <span
         className="block tabular-nums"
         style={{ ...TYPE.pageTitle, color: COLORS.ink }}
@@ -149,8 +172,10 @@ export default function PropertyHeader({ assessment, onNavigate }: PropertyHeade
   const { assumptions, connectedProperty } = useAssumptions();
   const evidence = useValuationEvidence();
   const { property, propertyId, disconnect, marketData } = connectedProperty;
+  const { facts: enteredFacts } = usePropertyFacts(propertyId);
   const status = STATUS_COPY[evidence.status];
   const rating = RATING_COPY[assessment.rating];
+  const capSentence = verdictCapSentence(assessment);
   const reliability = RELIABILITY_COPY[assessment.reliability];
 
   const title = property ? property.address_line1 : evidence.isSampleData ? "Sample property" : "Connected property";
@@ -160,16 +185,23 @@ export default function PropertyHeader({ assessment, onNavigate }: PropertyHeade
       ? "A demonstration home. Connect an address below to analyse a real one."
       : "Its details have not loaded yet.";
 
+  // The sample property shows DEMO_SUBJECT as it is, untagged; a real one shows what the sync
+  // gave, then what the user recorded for it in this browser, each marked with where it came from.
   const specs = evidence.isSampleData
     ? DEMO_SUBJECT
     : { propertyType: property?.property_type, bedrooms: property?.bedrooms, bathrooms: property?.bathrooms, yearBuilt: property?.year_built };
-  const characteristics = [
-    specs.propertyType ?? null,
-    specs.bedrooms != null ? `${specs.bedrooms} bd` : null,
-    specs.bathrooms != null ? `${specs.bathrooms} ba` : null,
-    evidence.isStartingArea ? "Size not known yet" : `${assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft`,
-    specs.yearBuilt != null ? `Built ${specs.yearBuilt}` : null,
-  ].filter((v): v is string => v !== null);
+  const factLines = describeFacts(mergeFacts(specs, evidence.isSampleData ? {} : enteredFacts)).map((line): Characteristic & { key: string } => ({
+    key: line.key,
+    text: line.text,
+    provenance: evidence.isSampleData ? null : { kind: line.provenance },
+  }));
+  const livingArea: Characteristic = {
+    text: evidence.isStartingArea ? "Size not known yet" : `${assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft`,
+    provenance: livingAreaProvenance({ isSampleData: evidence.isSampleData, isStartingArea: evidence.isStartingArea, syncedSqft: property?.living_area_sqft, usedSqft: assumptions.livingAreaSqft }),
+  };
+  // Living area keeps its place: after type, bedrooms and bathrooms, before the year built.
+  const isBeforeArea = (line: { key: string }) => line.key !== "yearBuilt" && line.key !== "lotSizeSqft";
+  const characteristics: Characteristic[] = [...factLines.filter(isBeforeArea), livingArea, ...factLines.filter((line) => !isBeforeArea(line))];
 
   const perSqFt = assumptions.livingAreaSqft > 0 && !evidence.isStartingPrice && !evidence.isStartingArea ? `${formatCurrency(Math.round(assumptions.homeValue / assumptions.livingAreaSqft))} per sq ft · ` : "";
   const askingNote = `${perSqFt}${evidence.isPriceFromValuation ? "filled in from the automated valuation; enter the real asking price under My Properties, Investment" : evidence.isStartingPrice ? "Starting figure, not entered. Set the real price under My Properties, Investment" : "your input"}`;
@@ -204,15 +236,16 @@ export default function PropertyHeader({ assessment, onNavigate }: PropertyHeade
             <div className="ws-enter" style={{ animationDelay: "150ms" }}><Characteristics items={characteristics} /></div>
 
             <div className="ws-hero-figures mt-8 pt-6 grid sm:grid-cols-3" style={{ borderTop: `1px solid ${COLORS.lineStrong}` }}>
-              <HeadlineFigure label="Estimated value" note={valueNote(evidence)} delay={220}>
+              <HeadlineFigure label="Estimated value" note={valueNote(evidence)} delay={220} provenance={evidence.estimatedValue === null ? null : { kind: "estimate" }}>
                 {evidence.estimatedValue === null ? "—" : <AnimatedNumber value={roundEstimate(evidence.estimatedValue)} format={formatCurrency} />}
               </HeadlineFigure>
-              <HeadlineFigure label="Asking / purchase price" note={askingNote} delay={300}>
+              <HeadlineFigure label="Asking / purchase price" note={askingNote} delay={300} provenance={askingPriceProvenance(evidence)}>
                 <AnimatedNumber value={assumptions.homeValue} format={formatCurrency} />
               </HeadlineFigure>
               <HeadlineFigure
                 label="Investment verdict"
                 delay={380}
+                provenance={evidence.isStartingPrice ? null : { kind: "estimate", label: "Modelled" }}
                 note={evidence.isStartingPrice ? "A verdict on the starting figure would not be about this home." : <>Score {assessment.score}/100 · valuation reliability <span style={{ color: reliability.color }}>{reliability.label.toLowerCase()}</span></>}
               >
                 {evidence.isStartingPrice ? <span style={{ color: COLORS.inkMuted }}>Enter a price</span> : <span style={{ color: rating.color }}>{rating.label}</span>}
@@ -221,7 +254,7 @@ export default function PropertyHeader({ assessment, onNavigate }: PropertyHeade
 
             <p className="ws-enter mt-6 text-sm leading-relaxed max-w-xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink, animationDelay: "460ms" }}>
               {!evidence.isStartingPrice && rating.line}
-              {!evidence.isStartingPrice && assessment.isCapped && " Capped from Buy because the valuation evidence is thin."}
+              {!evidence.isStartingPrice && capSentence !== null && ` ${capSentence}`}
               {evidence.isSampleData && " These are sample figures, not a real address."}
             </p>
 
