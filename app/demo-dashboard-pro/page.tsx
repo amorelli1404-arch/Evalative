@@ -1,16 +1,15 @@
 "use client";
 
-import Header from "../../components/marketing/Header";
+import WorkspaceTopBar, { WORKSPACE_HEADER_VARS } from "../../components/dashboard/WorkspaceTopBar";
 import Footer from "../../components/marketing/Footer";
 import PremiumDashboard from "../../components/dashboard/PremiumDashboard";
 import PlanGate from "../../components/dashboard/PlanGate";
-import { COLORS } from "../../lib/design-tokens";
+import { COLORS } from "../../components/dashboard/theme";
 
 export default function DemoDashboardProPage() {
   return (
-    <main style={{ backgroundColor: COLORS.paper, minHeight: "100vh" }} className="flex flex-col items-center">
-      <Header />
-      <div style={{ height: "80px" }} />
+    <main style={{ ...WORKSPACE_HEADER_VARS, backgroundColor: COLORS.canvas, minHeight: "100vh" }} className="flex flex-col items-center">
+      <WorkspaceTopBar />
       <PlanGate condition={(has) => has({ plan: "pro" }) || has({ plan: "max" })} planLabel="Pro">
         <PremiumDashboard tier="pro" />
       </PlanGate>
