@@ -407,6 +407,12 @@ export interface PropertyAssumptions {
   vacancyPercent: number;
   managementPercent: number;
   closingCostPercent: number;
+  // Year-on-year growth for the holding-period projection. Rent growth
+  // compounds the rent (and the vacancy and management that scale with it);
+  // cost inflation compounds HOA, insurance, maintenance and property tax.
+  // Default 0 so every figure computed before they existed is unchanged.
+  annualRentGrowthPercent: number;
+  annualCostInflationPercent: number;
 }
 
 export const DEFAULT_ASSUMPTIONS: PropertyAssumptions = {
@@ -427,6 +433,8 @@ export const DEFAULT_ASSUMPTIONS: PropertyAssumptions = {
   vacancyPercent: 0,
   managementPercent: 0,
   closingCostPercent: 0,
+  annualRentGrowthPercent: 0,
+  annualCostInflationPercent: 0,
 };
 
 export function toFinancingInputs(a: PropertyAssumptions): FinancingInputs {
@@ -491,12 +499,22 @@ export interface InvestmentScenarioInputs {
   managementPercent?: number;
   /** Purchase taxes, legal and lender fees as % of price, paid in cash. Omitted = 0. */
   closingCostPercent?: number;
+  /** Rent rises by this much each year of the hold (%). Omitted = 0: rent held at today's figure. */
+  annualRentGrowthPercent?: number;
+  /** HOA, insurance, maintenance and property tax rise by this much each year (%). Omitted = 0. */
+  annualCostInflationPercent?: number;
 }
 
 export interface InvestmentScenarioOutput {
+  /** YEAR ONE: the first year's cash flow per month, before any rent growth or cost inflation. */
   monthlyCashFlow: number;
+  /** YEAR ONE: monthlyCashFlow x 12. Later years differ when rent growth or cost inflation is set. */
   annualCashFlow: number;
-  /** Rental cash flow over the whole hold. Mortgage payments stop when the loan is paid off. */
+  /**
+   * Rental cash flow over the whole hold. Mortgage payments stop when the loan
+   * is paid off. Rent and running costs compound year by year at the rent
+   * growth and cost inflation rates; the mortgage payment is fixed.
+   */
   cumulativeCashFlow: number;
   totalCashInvested: number;
   /** Null when no cash is invested: there is nothing to measure a return against. */
@@ -511,7 +529,8 @@ export interface InvestmentScenarioOutput {
   // Years of cumulative rental cash flow alone (not counting eventual sale
   // proceeds) needed to recoup totalCashInvested -- the simplest, most
   // conservative break-even definition. Null when annual cash flow is <= 0,
-  // since cash flow alone would never recoup the investment.
+  // since cash flow alone would never recoup the investment. Measured on
+  // year-one cash flow, like cashOnCashReturnPercent.
   breakevenYears: number | null;
 }
 
@@ -533,6 +552,8 @@ export function toInvestmentScenarioInputs(a: PropertyAssumptions): InvestmentSc
     vacancyPercent: a.vacancyPercent,
     managementPercent: a.managementPercent,
     closingCostPercent: a.closingCostPercent,
+    annualRentGrowthPercent: a.annualRentGrowthPercent,
+    annualCostInflationPercent: a.annualCostInflationPercent,
   };
 }
 
@@ -559,6 +580,36 @@ export function calculateRemainingLoanBalance(
   return Math.max(0, (loanAmount * (growth - growthElapsed)) / (growth - 1));
 }
 
+/**
+ * How many year-one amounts a figure growing at `ratePercent` a year adds up
+ * to over the hold: 1 + (1+r) + (1+r)^2 + ..., with a final part-year counted
+ * for the share of it that is held. At 0% this is simply the years held.
+ */
+function compoundedYears(ratePercent: number, holdingYears: number): number {
+  const years = Math.max(0, holdingYears);
+  const wholeYears = Math.floor(years);
+  const growth = 1 + ratePercent / 100;
+  const whole = Array.from({ length: wholeYears }, (_, year) => Math.pow(growth, year)).reduce((sum, factor) => sum + factor, 0);
+  return whole + (years - wholeYears) * Math.pow(growth, wholeYears);
+}
+
+/**
+ * Cash flow over the hold when rent or running costs change from year to
+ * year. Year one is exactly the financing calculator's figures; each later
+ * year's rent after vacancy and management is the previous year's times
+ * (1 + rent growth), each later year's running costs the previous year's
+ * times (1 + cost inflation). The mortgage payment never changes and stops
+ * at the end of the loan term.
+ */
+function growingCumulativeCashFlow(inputs: InvestmentScenarioInputs, financing: FinancingOutput, rentGrowthPercent: number, costInflationPercent: number): number {
+  const yearOneRentCollected = (inputs.monthlyRent - financing.monthlyVacancyLoss - financing.monthlyManagement) * 12;
+  const yearOneRunningCosts = (financing.monthlyHoa + financing.monthlyInsurance + financing.monthlyMaintenance + financing.monthlyPropertyTax) * 12;
+  const mortgageYears = Math.min(Math.max(0, inputs.holdingYears), inputs.loanTermYears);
+  return yearOneRentCollected * compoundedYears(rentGrowthPercent, inputs.holdingYears)
+    - yearOneRunningCosts * compoundedYears(costInflationPercent, inputs.holdingYears)
+    - financing.monthlyMortgagePayment * 12 * mortgageYears;
+}
+
 export function calculateInvestmentScenario(inputs: InvestmentScenarioInputs): InvestmentScenarioOutput {
   const financing = calculateFinancing({
     purchasePrice: inputs.purchasePrice,
@@ -581,6 +632,9 @@ export function calculateInvestmentScenario(inputs: InvestmentScenarioInputs): I
   const closingCosts = inputs.purchasePrice * ((inputs.closingCostPercent ?? 0) / 100);
   const totalCashInvested = downPayment + closingCosts + inputs.renovationBudget;
 
+  // monthlyCashFlow, annualCashFlow, cash-on-cash and break-even are YEAR ONE
+  // figures: rent growth and cost inflation only change cumulativeCashFlow
+  // (and the net profit and ROI built on it).
   const monthlyCashFlow = financing.monthlyRentalYield;
   const annualCashFlow = monthlyCashFlow * 12;
   const cashOnCashReturnPercent = totalCashInvested > 0 ? (annualCashFlow / totalCashInvested) * 100 : null;
@@ -594,13 +648,18 @@ export function calculateInvestmentScenario(inputs: InvestmentScenarioInputs): I
   const sellingCostsAtExit = projectedValueAtExit * (inputs.sellingCostPercent / 100);
   const netSaleProceedsAtExit = totalEquityAtExit - sellingCostsAtExit;
 
-  // Rent and costs are held constant across the holding period (same
-  // simplification core/roi_engine.py's calculate_sell_vs_rent and this
-  // file's own calculateSellVsRent/calculateRentVsBuy already make) --
-  // the Base/Optimistic/Pessimistic cases are what capture rent/cost
-  // uncertainty over time, not a year-by-year growth curve.
-  const cumulativeCashFlow = annualCashFlow * inputs.holdingYears
-    + paymentsSavedAfterPayoff(financing.monthlyMortgagePayment, inputs.holdingYears, inputs.loanTermYears);
+  // With no rent growth and no cost inflation (the default), rent and costs
+  // are held constant across the holding period -- the same simplification
+  // core/roi_engine.py's calculate_sell_vs_rent and this file's own
+  // calculateSellVsRent/calculateRentVsBuy make -- and the original formula
+  // is used untouched, so those figures are identical to what they were
+  // before the two rates existed. Otherwise each year is compounded.
+  const rentGrowthPercent = inputs.annualRentGrowthPercent ?? 0;
+  const costInflationPercent = inputs.annualCostInflationPercent ?? 0;
+  const cumulativeCashFlow = rentGrowthPercent === 0 && costInflationPercent === 0
+    ? annualCashFlow * inputs.holdingYears
+      + paymentsSavedAfterPayoff(financing.monthlyMortgagePayment, inputs.holdingYears, inputs.loanTermYears)
+    : growingCumulativeCashFlow(inputs, financing, rentGrowthPercent, costInflationPercent);
   const netProfit = netSaleProceedsAtExit + cumulativeCashFlow - totalCashInvested;
   const roiPercent = totalCashInvested > 0 ? (netProfit / totalCashInvested) * 100 : null;
 

@@ -57,6 +57,8 @@ export const ASSUMPTION_LABEL: Record<AssumptionKey, string> = {
   vacancyPercent: "Vacancy",
   managementPercent: "Management fee",
   closingCostPercent: "Closing costs",
+  annualRentGrowthPercent: "Rent growth per year",
+  annualCostInflationPercent: "Cost inflation per year",
 };
 
 // ---------------------------------------------------------------------------
@@ -333,9 +335,16 @@ export function scenarioStorageSlot(propertyId: string | null | undefined): stri
   return propertyId ? `property:${propertyId}` : SAMPLE_SCENARIO_SLOT;
 }
 
+/** Inputs added after scenarios could first be saved. A scenario saved without one keeps loading, with the default (0). */
+const LATER_ASSUMPTION_KEYS: AssumptionKey[] = ["annualRentGrowthPercent", "annualCostInflationPercent"];
+
 function parseAssumptions(raw: unknown): PropertyAssumptions | null {
   if (typeof raw !== "object" || raw === null) return null;
-  const record = raw as Record<string, unknown>;
+  const saved = raw as Record<string, unknown>;
+  const record = LATER_ASSUMPTION_KEYS.reduce<Record<string, unknown>>(
+    (filled, key) => (filled[key] === undefined ? { ...filled, [key]: DEFAULT_ASSUMPTIONS[key] } : filled),
+    saved,
+  );
   const isComplete = ASSUMPTION_KEYS.every((key) => typeof record[key] === "number" && Number.isFinite(record[key] as number));
   if (!isComplete) return null;
   return ASSUMPTION_KEYS.reduce((result, key) => ({ ...result, [key]: record[key] as number }), {} as PropertyAssumptions);
@@ -424,6 +433,8 @@ const PERCENT_KEYS: AssumptionKey[] = [
   "vacancyPercent",
   "managementPercent",
   "closingCostPercent",
+  "annualRentGrowthPercent",
+  "annualCostInflationPercent",
 ];
 const CURRENCY_KEYS: AssumptionKey[] = ["homeValue", "monthlyRent", "annualHoa", "annualInsurance", "renovationBudget"];
 

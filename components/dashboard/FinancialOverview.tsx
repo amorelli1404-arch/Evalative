@@ -14,6 +14,7 @@
 
 import type { ReactNode } from "react";
 import { DEFAULT_ASSUMPTIONS } from "../../lib/premiumTypes";
+import { rentAndCostSentence } from "../../lib/growthCopy";
 import { formatPercent, formatSignedPercent } from "../../lib/chartScale";
 import { useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
@@ -173,7 +174,7 @@ export default function FinancialOverview({ metrics, realRent, onNavigate }: { m
               assuming {assumptions.annualAppreciationPercent}% a year appreciation and a sale at the end.
             </>
           }
-          how="Sale proceeds after selling costs and paying off the remaining loan, plus all rental cash flow over the hold, minus the cash you put in (deposit, closing costs and renovation). Divided by that cash invested. Rent and costs are held flat; see Scenarios for optimistic and pessimistic cases. A projection, not a guaranteed outcome."
+          how={`Sale proceeds after selling costs and paying off the remaining loan, plus all rental cash flow over the hold, minus the cash you put in (deposit, closing costs and renovation). Divided by that cash invested. ${rentAndCostSentence(assumptions)} See Scenarios for optimistic and pessimistic cases. A projection, not a guaranteed outcome.`}
           onOpen={() => onNavigate("simulator")}
           openLabel="Compare scenarios"
         />

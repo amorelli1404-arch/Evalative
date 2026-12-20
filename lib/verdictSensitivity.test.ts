@@ -99,7 +99,14 @@ describe("VERDICT_ASSUMPTION_KEYS", () => {
     const unlisted = (Object.keys(DEFAULT_ASSUMPTIONS) as (keyof PropertyAssumptions)[]).filter((key) => !listed.includes(key));
     const baseline = assessProperty(DEFAULT_ASSUMPTIONS, REAL_BASIS).assessment;
 
-    expect(unlisted.sort()).toEqual(["annualAppreciationPercent", "holdingYears", "livingAreaSqft", "sellingCostPercent"]);
+    expect(unlisted.sort()).toEqual([
+      "annualAppreciationPercent",
+      "annualCostInflationPercent",
+      "annualRentGrowthPercent",
+      "holdingYears",
+      "livingAreaSqft",
+      "sellingCostPercent",
+    ]);
     for (const key of unlisted) {
       const moved = assessProperty({ ...DEFAULT_ASSUMPTIONS, [key]: DEFAULT_ASSUMPTIONS[key] * 2 + 1 }, REAL_BASIS).assessment;
       expect(moved).toEqual(baseline);
@@ -394,5 +401,45 @@ describe("suggestNextAction", () => {
     });
 
     for (const tab of [...actions.map((a) => a.tab), ...gaps.map((g) => g.tab)]) expect(KNOWN_TABS).toContain(tab);
+  });
+});
+
+describe("sample data and the verdict", () => {
+  const STRONG: PropertyAssumptions = { ...DEFAULT_ASSUMPTIONS, homeValue: 300000, monthlyRent: 3200 };
+
+  test("a would-be Buy on the sample property is reported as hold, capped, with the sample reason", () => {
+    const real = assessProperty(STRONG, REAL_BASIS).assessment;
+
+    const sample = assessProperty(STRONG, SAMPLE_BASIS).assessment;
+
+    expect(real.rating).toBe("buy");
+    expect(sample.rating).toBe("hold");
+    expect(sample.isCapped).toBe(true);
+    expect(sample.capReason).toContain("sample data");
+    expect(sample.score).toBe(real.score);
+  });
+
+  test("no price, rent or rate move is reported as reaching Buy on the sample property", () => {
+    const changes = findVerdictChanges(DEFAULT_ASSUMPTIONS, SAMPLE_BASIS);
+
+    expect(changes.every((change) => change.resultingRating !== "buy")).toBe(true);
+  });
+
+  test("real data is unchanged: the same strong property is a Buy and not capped", () => {
+    const real = assessProperty(STRONG, REAL_BASIS).assessment;
+
+    expect(real.rating).toBe("buy");
+    expect(real.isCapped).toBe(false);
+    expect(real.capReason).toBeNull();
+  });
+
+  test("the next step for a sample-capped verdict gives the sample reason, not thin evidence", () => {
+    const assessed = assessProperty(STRONG, SAMPLE_BASIS);
+
+    const action = suggestNextAction({ assessment: assessed.assessment, changes: [], missing: [], status: "synced" });
+
+    expect(action.kind).toBe("check_valuation");
+    expect(action.text).toContain("sample data");
+    expect(action.text).not.toContain("too thin");
   });
 });

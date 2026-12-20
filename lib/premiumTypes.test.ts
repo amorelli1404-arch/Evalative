@@ -23,8 +23,12 @@ import {
   calculateInvestmentVerdict,
   calculateRemainingLoanBalance,
   calculateScenarioCases,
+  scenarioCaseInputs,
+  toInvestmentScenarioInputs,
   type InvestmentScenarioInputs,
 } from "./premiumTypes";
+import { parseStoredAssumptions } from "./assumptionStorage";
+import { parseSavedScenarios } from "./scenarioCompare";
 
 describe("calculateRemainingLoanBalance", () => {
   it("at 0% interest, balance declines linearly with payments made", () => {
@@ -337,5 +341,210 @@ describe("renovation recoup rates", () => {
     expect(roi("addition")).toMatchObject({ costEstimate: 164649, valueAdded: 58450, roiPercent: 35.5 });
     expect(roi("curb_appeal")).toMatchObject({ costEstimate: 9000, valueAdded: 9000, roiPercent: 100 });
     for (const entry of Object.values(table)) expect(entry.source.url).toMatch(/^https:\/\//);
+  });
+});
+
+describe("rent growth and cost inflation", () => {
+  // Bought for cash (no mortgage), no vacancy or management, HOA the only
+  // running cost: every year is rent minus $1,200 and can be added up by hand.
+  const CASH_BUY: InvestmentScenarioInputs = {
+    purchasePrice: 200000,
+    renovationBudget: 0,
+    interestRatePercent: 6,
+    loanTermYears: 30,
+    downPaymentPercent: 100,
+    monthlyRent: 1000,
+    annualHoa: 1200,
+    annualInsurance: 0,
+    annualMaintenancePercent: 0,
+    annualPropertyTaxPercent: 0,
+    sellingCostPercent: 0,
+    holdingYears: 2,
+    annualAppreciationPercent: 0,
+  };
+
+  // Half borrowed at 0% over 10 years: $100,000 / 120 payments = $10,000 a year.
+  const FINANCED: InvestmentScenarioInputs = {
+    ...CASH_BUY,
+    interestRatePercent: 0,
+    loanTermYears: 10,
+    downPaymentPercent: 50,
+    vacancyPercent: 10,
+    managementPercent: 10,
+  };
+
+  const INPUT_SETS: InvestmentScenarioInputs[] = [
+    CASH_BUY,
+    FINANCED,
+    toInvestmentScenarioInputsWithoutGrowth(DEFAULT_ASSUMPTIONS),
+    { ...FINANCED, interestRatePercent: 6.5, loanTermYears: 30, holdingYears: 7, annualAppreciationPercent: 4.2, closingCostPercent: 3, renovationBudget: 15000 },
+    { ...FINANCED, loanTermYears: 3, holdingYears: 12.5, annualInsurance: 1800, annualMaintenancePercent: 1, annualPropertyTaxPercent: 1.1 },
+  ];
+
+  function toInvestmentScenarioInputsWithoutGrowth(a: typeof DEFAULT_ASSUMPTIONS): InvestmentScenarioInputs {
+    return {
+      purchasePrice: a.homeValue, renovationBudget: a.renovationBudget, interestRatePercent: a.interestRatePercent,
+      loanTermYears: a.loanTermYears, downPaymentPercent: a.downPaymentPercent, monthlyRent: a.monthlyRent, annualHoa: a.annualHoa,
+      annualInsurance: a.annualInsurance, annualMaintenancePercent: a.annualMaintenancePercent,
+      annualPropertyTaxPercent: a.annualPropertyTaxPercent, sellingCostPercent: a.sellingCostPercent, holdingYears: a.holdingYears,
+      annualAppreciationPercent: a.annualAppreciationPercent, vacancyPercent: a.vacancyPercent, managementPercent: a.managementPercent,
+      closingCostPercent: a.closingCostPercent,
+    };
+  }
+
+  it("gives bit-for-bit the same output with the two rates omitted and with both at 0", () => {
+    for (const inputs of INPUT_SETS) {
+      // Arrange
+      const atZero = { ...inputs, annualRentGrowthPercent: 0, annualCostInflationPercent: 0 };
+
+      // Act
+      const omitted = calculateInvestmentScenario(inputs);
+      const zero = calculateInvestmentScenario(atZero);
+
+      // Assert: toStrictEqual on numbers is Object.is, so no rounding is forgiven.
+      expect(zero).toStrictEqual(omitted);
+      expect(calculateScenarioCases(atZero)).toStrictEqual(calculateScenarioCases(inputs));
+    }
+  });
+
+  it("keeps the original constant-rent formula for cumulative cash flow when both rates are 0", () => {
+    for (const inputs of INPUT_SETS) {
+      const result = calculateInvestmentScenario({ ...inputs, annualRentGrowthPercent: 0, annualCostInflationPercent: 0 });
+      const financing = calculateFinancing({
+        purchasePrice: inputs.purchasePrice, interestRatePercent: inputs.interestRatePercent, loanTermYears: inputs.loanTermYears,
+        downPaymentPercent: inputs.downPaymentPercent, annualHoa: inputs.annualHoa, annualInsurance: inputs.annualInsurance,
+        annualMaintenancePercent: inputs.annualMaintenancePercent, annualPropertyTaxPercent: inputs.annualPropertyTaxPercent,
+        monthlyRentalEstimate: inputs.monthlyRent, vacancyPercent: inputs.vacancyPercent, managementPercent: inputs.managementPercent,
+      });
+      const paymentsSaved = financing.monthlyMortgagePayment * 12 * Math.max(0, inputs.holdingYears - inputs.loanTermYears);
+
+      expect(result.cumulativeCashFlow).toBe(financing.monthlyRentalYield * 12 * inputs.holdingYears + paymentsSaved);
+    }
+  });
+
+  it("the shared assumptions start with both rates at 0 and pass them to the engine", () => {
+    expect(DEFAULT_ASSUMPTIONS.annualRentGrowthPercent).toBe(0);
+    expect(DEFAULT_ASSUMPTIONS.annualCostInflationPercent).toBe(0);
+    expect(toInvestmentScenarioInputs({ ...DEFAULT_ASSUMPTIONS, annualRentGrowthPercent: 3, annualCostInflationPercent: 2 })).toMatchObject({
+      annualRentGrowthPercent: 3,
+      annualCostInflationPercent: 2,
+    });
+  });
+
+  it("compounds rent by rent growth: 2 years at 3% on a cash purchase", () => {
+    // Year 1: 12,000 rent - 1,200 HOA = 10,800. Year 2: 12,360 - 1,200 = 11,160. Total 21,960.
+    const result = calculateInvestmentScenario({ ...CASH_BUY, annualRentGrowthPercent: 3 });
+
+    expect(result.cumulativeCashFlow).toBeCloseTo(21960, 6);
+  });
+
+  it("compounds running costs by cost inflation, vacancy and management with the rent, and holds the mortgage fixed", () => {
+    // Rent collected: 1,000 x 0.9 (vacancy) x 0.9 (management) = 810/mo = 9,720 a year.
+    // Year 1: 9,720 - 1,200 - 10,000 mortgage = -1,480.
+    // Year 2: 9,720 x 1.05 = 10,206; 1,200 x 1.02 = 1,224; 10,206 - 1,224 - 10,000 = -1,018.
+    // Total -2,498.
+    const result = calculateInvestmentScenario({ ...FINANCED, annualRentGrowthPercent: 5, annualCostInflationPercent: 2 });
+
+    expect(result.cumulativeCashFlow).toBeCloseTo(-2498, 6);
+  });
+
+  it("stops the mortgage at the end of the loan term while rent keeps growing", () => {
+    // 1-year loan at 0%: 100,000 repaid in year 1 only. 3 years at 10% rent growth, vacancy and management off.
+    // Rent: 12,000 + 13,200 + 14,520 = 39,720. HOA: 3 x 1,200 = 3,600. Mortgage: 100,000. Total -63,880.
+    const inputs = { ...FINANCED, vacancyPercent: 0, managementPercent: 0, loanTermYears: 1, holdingYears: 3, annualRentGrowthPercent: 10 };
+
+    const result = calculateInvestmentScenario(inputs);
+
+    expect(result.cumulativeCashFlow).toBeCloseTo(-63880, 6);
+  });
+
+  it("counts a final part-year for the share of it that is held", () => {
+    // 1.5 years at 10% rent growth: year 1 in full (12,000 - 1,200), then half of year 2 (13,200 - 1,200) / 2 = 6,000.
+    const result = calculateInvestmentScenario({ ...CASH_BUY, holdingYears: 1.5, annualRentGrowthPercent: 10 });
+
+    expect(result.cumulativeCashFlow).toBeCloseTo(16800, 6);
+  });
+
+  it("leaves the year-one figures alone and carries the growth into net profit and ROI", () => {
+    const flat = calculateInvestmentScenario(FINANCED);
+
+    const growing = calculateInvestmentScenario({ ...FINANCED, annualRentGrowthPercent: 5, annualCostInflationPercent: 2 });
+
+    expect(growing.monthlyCashFlow).toBe(flat.monthlyCashFlow);
+    expect(growing.annualCashFlow).toBe(flat.annualCashFlow);
+    expect(growing.cashOnCashReturnPercent).toBe(flat.cashOnCashReturnPercent);
+    expect(growing.breakevenYears).toBe(flat.breakevenYears);
+    expect(growing.netSaleProceedsAtExit).toBe(flat.netSaleProceedsAtExit);
+    expect(growing.netProfit - flat.netProfit).toBeCloseTo(growing.cumulativeCashFlow - flat.cumulativeCashFlow, 6);
+    expect(growing.roiPercent).toBeCloseTo((growing.netProfit / growing.totalCashInvested) * 100, 6);
+  });
+
+  it("cost inflation alone lowers cumulative cash flow and falling rent lowers it too", () => {
+    const flat = calculateInvestmentScenario(FINANCED).cumulativeCashFlow;
+
+    expect(calculateInvestmentScenario({ ...FINANCED, annualCostInflationPercent: 4 }).cumulativeCashFlow).toBeLessThan(flat);
+    expect(calculateInvestmentScenario({ ...FINANCED, annualRentGrowthPercent: -4 }).cumulativeCashFlow).toBeLessThan(flat);
+  });
+
+  it("does not change the inputs it is given", () => {
+    const inputs = Object.freeze({ ...FINANCED, annualRentGrowthPercent: 5, annualCostInflationPercent: 2 });
+
+    expect(() => calculateInvestmentScenario(inputs)).not.toThrow();
+  });
+
+  it("carries both rates into the optimistic and pessimistic cases unchanged", () => {
+    const inputs = { ...FINANCED, annualRentGrowthPercent: 5, annualCostInflationPercent: 2 };
+
+    expect(scenarioCaseInputs(inputs, "pessimistic")).toMatchObject({ annualRentGrowthPercent: 5, annualCostInflationPercent: 2 });
+    expect(scenarioCaseInputs(inputs, "optimistic")).toMatchObject({ annualRentGrowthPercent: 5, annualCostInflationPercent: 2 });
+  });
+});
+
+describe("assumptions saved before rent growth and cost inflation existed", () => {
+  const { annualRentGrowthPercent: _growth, annualCostInflationPercent: _inflation, ...OLD_SHAPE } = { ...DEFAULT_ASSUMPTIONS, monthlyRent: 2750, holdingYears: 9 };
+  void _growth;
+  void _inflation;
+
+  it("load with both rates at 0, never NaN or undefined", () => {
+    const loaded = parseStoredAssumptions(JSON.stringify(OLD_SHAPE));
+
+    expect(loaded).toEqual({ ...DEFAULT_ASSUMPTIONS, monthlyRent: 2750, holdingYears: 9 });
+    expect(loaded?.annualRentGrowthPercent).toBe(0);
+    expect(loaded?.annualCostInflationPercent).toBe(0);
+  });
+
+  it("replace a saved rate that is not a finite number with 0", () => {
+    const loaded = parseStoredAssumptions(JSON.stringify({ ...OLD_SHAPE, annualRentGrowthPercent: null, annualCostInflationPercent: "3" }));
+
+    expect(loaded?.annualRentGrowthPercent).toBe(0);
+    expect(loaded?.annualCostInflationPercent).toBe(0);
+  });
+
+  it("produce the same scenario as before the rates existed", () => {
+    const loaded = parseStoredAssumptions(JSON.stringify(OLD_SHAPE));
+    const { annualRentGrowthPercent: _g, annualCostInflationPercent: _c, ...inputsWithoutRates } = toInvestmentScenarioInputs({ ...DEFAULT_ASSUMPTIONS, monthlyRent: 2750, holdingYears: 9 });
+    void _g;
+    void _c;
+
+    const result = calculateInvestmentScenario(toInvestmentScenarioInputs(loaded ?? DEFAULT_ASSUMPTIONS));
+
+    expect(Number.isFinite(result.cumulativeCashFlow)).toBe(true);
+    expect(result).toStrictEqual(calculateInvestmentScenario(inputsWithoutRates));
+  });
+
+  it("a saved scenario without the rates still loads, with both at 0", () => {
+    const stored = [{ id: "scenario-1", name: "Old plan", assumptions: OLD_SHAPE }];
+
+    const scenarios = parseSavedScenarios(stored);
+
+    expect(scenarios).toHaveLength(1);
+    expect(scenarios[0].assumptions).toEqual({ ...DEFAULT_ASSUMPTIONS, monthlyRent: 2750, holdingYears: 9 });
+  });
+
+  it("a saved scenario missing an original input is still dropped", () => {
+    const { monthlyRent: _rent, ...withoutRent } = OLD_SHAPE;
+    void _rent;
+
+    expect(parseSavedScenarios([{ id: "scenario-1", name: "Broken", assumptions: withoutRent }])).toEqual([]);
   });
 });

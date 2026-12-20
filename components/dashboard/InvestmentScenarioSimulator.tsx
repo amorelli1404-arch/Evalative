@@ -41,6 +41,8 @@ const SIMULATOR_KEYS = [
   "sellingCostPercent",
   "holdingYears",
   "annualAppreciationPercent",
+  "annualRentGrowthPercent",
+  "annualCostInflationPercent",
 ] as const;
 
 /** The rest of the running and one-off costs, folded away so the main inputs stay readable. */

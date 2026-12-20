@@ -11,6 +11,7 @@
 
 import { RISK_SHOCKS, buildRiskScenarios, projectHorizons, type HorizonSnapshot, type RiskScenario } from "../../lib/riskScenarios";
 import { toInvestmentScenarioInputs } from "../../lib/premiumTypes";
+import { rentAndCostSentence } from "../../lib/growthCopy";
 import { useAssumptions } from "./AssumptionsContext";
 import { COLORS, SPACE, TYPE } from "./theme";
 import { DataTable, SectionHeader, SourceNote, formatCurrency, formatSignedCurrency, type DataTableColumn } from "./ui";
@@ -61,7 +62,7 @@ export default function RiskAndHorizons() {
           id="horizons-title"
           eyebrow="Projection"
           title="Where this stands after five and ten years"
-          description={`Your base case, at ${assumptions.annualAppreciationPercent}% growth in value a year. Rent and running costs are held at today's figures.`}
+          description={`Your base case, at ${assumptions.annualAppreciationPercent}% growth in value a year. ${rentAndCostSentence(assumptions)}`}
           tag="Modelled"
         />
         <DataTable caption="Base case after five and ten years" columns={HORIZON_COLUMNS} rows={horizons} rowKey={(row) => String(row.years)} mobile="stack" />

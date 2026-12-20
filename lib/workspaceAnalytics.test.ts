@@ -9,6 +9,7 @@
 import { describe, expect, it } from "vitest";
 import type { CompProperty, FinancingInputs } from "./premiumTypes";
 import {
+  ASSESSMENT_CAP_REASON,
   ASSESSMENT_MAX_POINTS,
   buildValuationSpectrum,
   calculateAcquisitionCosts,
@@ -372,5 +373,55 @@ describe("roundEstimate", () => {
   it("passes through a value that is not a finite number", () => {
     expect(roundEstimate(Number.NaN)).toBeNaN();
     expect(roundEstimate(Number.POSITIVE_INFINITY)).toBe(Number.POSITIVE_INFINITY);
+  });
+});
+
+describe("sample data caps a buy at hold", () => {
+  const WOULD_BE_BUY: AssessmentInput = { ...BASE_INPUT, estimatedValue: 460000, cashOnCashPercent: 9, grossYieldPercent: 9, monthlyCashFlow: 400 };
+
+  it("reports a would-be buy on sample data as hold, capped, with the sample reason and the same score", () => {
+    const real = calculateInvestmentAssessment(WOULD_BE_BUY);
+
+    const sample = calculateInvestmentAssessment({ ...WOULD_BE_BUY, isSampleData: true });
+
+    expect(real.rating).toBe("buy");
+    expect(sample.rating).toBe("hold");
+    expect(sample.isCapped).toBe(true);
+    expect(sample.capReason).toBe(ASSESSMENT_CAP_REASON.sample);
+    expect(sample.capReason).toContain("sample data");
+    expect(sample.score).toBe(real.score);
+    expect(sample.factors).toEqual(real.factors);
+  });
+
+  it("leaves a hold on sample data as it is, not capped", () => {
+    const sample = calculateInvestmentAssessment({ ...BASE_INPUT, isSampleData: true });
+
+    expect(sample.rating).toBe("hold");
+    expect(sample.isCapped).toBe(false);
+    expect(sample.capReason).toBeNull();
+  });
+
+  it("leaves an avoid on sample data as it is, not capped", () => {
+    const sample = calculateInvestmentAssessment({ ...WEAK_INPUT, isSampleData: true });
+
+    expect(sample.rating).toBe("avoid");
+    expect(sample.isCapped).toBe(false);
+    expect(sample.capReason).toBeNull();
+  });
+
+  it("leaves real data unchanged: a buy stays a buy and is not capped", () => {
+    const real = calculateInvestmentAssessment(WOULD_BE_BUY);
+
+    expect(real.rating).toBe("buy");
+    expect(real.isCapped).toBe(false);
+    expect(real.capReason).toBeNull();
+  });
+
+  it("gives the thin-valuation reason, not the sample one, when real data has low confidence", () => {
+    const thin = calculateInvestmentAssessment({ ...WOULD_BE_BUY, valuationConfidence: 0.3 });
+
+    expect(thin.rating).toBe("hold");
+    expect(thin.isCapped).toBe(true);
+    expect(thin.capReason).toBe(ASSESSMENT_CAP_REASON.low);
   });
 });

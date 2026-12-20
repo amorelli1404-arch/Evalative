@@ -17,6 +17,7 @@ import { ASSUMPTION_FIELDS, ASSUMPTION_GROUPS, AssumptionFields, useAssumptions 
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import InvestmentBreakdown from "./InvestmentBreakdown";
 import MonthlyRentSplit from "./MonthlyRentSplit";
+import PurchaseCostBreakdown from "./PurchaseCostBreakdown";
 import { Eyebrow, Figure, INPUT_STYLE, TextAction, formatCurrency, formatSignedCurrency, useNumberDraft } from "./ui";
 import CapitalVsReturn from "./CapitalVsReturn";
 import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
@@ -192,6 +193,8 @@ export default function InvestmentModel({ onNavigate }: PanelProps) {
           </div>
 
           <CapitalVsReturn summary={metrics.capitalReturn} />
+
+          <PurchaseCostBreakdown />
 
           <div className="mt-8">
             <InvestmentBreakdown metrics={metrics} />

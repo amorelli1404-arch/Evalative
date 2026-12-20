@@ -69,6 +69,8 @@ export const ASSUMPTION_FIELDS: Record<AssumptionKey, { label: string; step: num
   vacancyPercent: { label: "Vacancy (% of rent)", step: 0.5, min: 0, max: 100 },
   managementPercent: { label: "Management (% of rent collected)", step: 0.5, min: 0, max: 100 },
   closingCostPercent: { label: "Closing costs (% of price)", step: 0.25, min: 0, max: 100 },
+  annualRentGrowthPercent: { label: "Rent growth (%/yr)", step: 0.1, min: -20, max: 20 },
+  annualCostInflationPercent: { label: "Cost inflation (%/yr)", step: 0.1, min: -20, max: 20 },
 };
 
 export const ASSUMPTION_GROUPS: { title: string; keys: AssumptionKey[] }[] = [
@@ -78,7 +80,10 @@ export const ASSUMPTION_GROUPS: { title: string; keys: AssumptionKey[] }[] = [
     title: "Running costs",
     keys: ["annualHoa", "annualInsurance", "annualMaintenancePercent", "annualPropertyTaxPercent", "vacancyPercent", "managementPercent"],
   },
-  { title: "Your plans", keys: ["annualAppreciationPercent", "holdingYears", "sellingCostPercent"] },
+  {
+    title: "Your plans",
+    keys: ["annualAppreciationPercent", "annualRentGrowthPercent", "annualCostInflationPercent", "holdingYears", "sellingCostPercent"],
+  },
 ];
 
 const READ_OPTIONS = { limits: ASSUMPTION_FIELDS };

@@ -21,7 +21,7 @@ import { COLORS, FONT_FAMILY, TINT, TYPE } from "./theme";
 import { Disclosure, Eyebrow, Meter, formatCurrency } from "./ui";
 import VerdictBasis from "./VerdictBasis";
 import type { TabKey } from "./PremiumDashboard";
-import { VERDICT_CAP_NOTE, VERDICT_LINE, VERDICT_WORD } from "../../lib/verdictCopy";
+import { VERDICT_CAP_NOTE, VERDICT_LINE, VERDICT_WORD, verdictCapSentence } from "../../lib/verdictCopy";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 
 const REASONS_SHOWN = 3;
@@ -147,7 +147,9 @@ function VerdictChanges({ assessment, changes }: { assessment: InvestmentAssessm
     assessment.rating === "buy"
       ? "Already the top rating."
       : assessment.isCapped
-        ? "The numbers already score as a Buy. Only stronger valuation evidence lifts the cap."
+        ? assessment.reliability === "sample"
+          ? "The numbers already score as a Buy. Connecting a real property lifts the cap."
+          : "The numbers already score as a Buy. Only stronger valuation evidence lifts the cap."
         : `No single move within ${range} lifts it.`;
   const weakenEmpty = assessment.rating === "avoid" ? "Already the lowest rating." : `No single move within ${range} drops it.`;
 
@@ -221,7 +223,7 @@ export default function InvestmentAssessmentPanel({ metrics, onNavigate }: Inves
         </div>
         <p className="mt-3 text-base leading-snug max-w-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
           {metrics.evidence.isStartingPrice ? `This scores the starting price of ${formatCurrency(metrics.evidence.askingPrice)}, not this home. Enter the real price before relying on it.` : rating.line}
-          {assessment.isCapped && " Capped from Buy because the valuation evidence is thin."}
+          {verdictCapSentence(assessment) !== null && ` ${verdictCapSentence(assessment)}`}
         </p>
 
         <div className="mt-8 max-w-md">

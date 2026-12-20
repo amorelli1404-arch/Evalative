@@ -498,9 +498,7 @@ export function suggestNextAction(input: NextActionInput): NextAction {
 
   const { assessment, changes, missing } = input;
   if (assessment.isCapped || assessment.reliability === "low") {
-    const reason = assessment.isCapped
-      ? "The valuation evidence is too thin to support a Buy."
-      : "The price comparison behind this verdict rests on limited valuation evidence.";
+    const reason = assessment.capReason ?? "The price comparison behind this verdict rests on limited valuation evidence.";
     return { kind: "check_valuation", text: `Check the comparables. ${reason}`, tab: "valuation", change: null };
   }
   if (assessment.rating !== "buy") {

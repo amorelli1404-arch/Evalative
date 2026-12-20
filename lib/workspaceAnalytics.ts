@@ -265,8 +265,10 @@ export interface AssessmentFinding {
 export interface InvestmentAssessment {
   score: number;
   rating: AssessmentRating;
-  /** True when a buy was capped at hold by low valuation reliability. */
+  /** True when a buy was capped at hold: the valuation reliability is low, or the figures are sample data. The score is not changed. */
   isCapped: boolean;
+  /** Why the buy was capped, as a sentence; null when it was not. */
+  capReason: string | null;
   reliability: AssessmentReliability;
   factors: AssessmentFactor[];
   positives: string[];
@@ -286,6 +288,20 @@ function reliabilityOf(input: AssessmentInput): AssessmentReliability {
   if (input.valuationConfidence >= HIGH_CONFIDENCE) return "high";
   if (input.valuationConfidence >= MEDIUM_CONFIDENCE) return "medium";
   return "low";
+}
+
+/**
+ * Why a buy is reported as hold, by the reliability that caused it. A buy is
+ * only ever shown on real figures with a valuation that can carry it.
+ */
+export const ASSESSMENT_CAP_REASON: Record<"low" | "sample", string> = {
+  low: "The valuation evidence is too thin to support a Buy.",
+  sample: "These figures are sample data, not a real property, so they cannot support a Buy.",
+};
+
+function capReasonFor(uncappedRating: AssessmentRating, reliability: AssessmentReliability): string | null {
+  if (uncappedRating !== "buy") return null;
+  return reliability === "low" || reliability === "sample" ? ASSESSMENT_CAP_REASON[reliability] : null;
 }
 
 function formatPct(value: number): string {
@@ -386,14 +402,15 @@ export function calculateInvestmentAssessment(input: AssessmentInput): Investmen
 
   const reliability = reliabilityOf(input);
   const uncappedRating: AssessmentRating = score >= BUY_THRESHOLD ? "buy" : score >= HOLD_THRESHOLD ? "hold" : "avoid";
-  const isCapped = uncappedRating === "buy" && reliability === "low";
+  const capReason = capReasonFor(uncappedRating, reliability);
+  const isCapped = capReason !== null;
   const rating: AssessmentRating = isCapped ? "hold" : uncappedRating;
 
   const findings = describeFindings(input, deltaPercent, reliability);
   const positives = findings.filter((f) => f.direction === "for").map((f) => f.text);
   const risks = findings.filter((f) => f.direction === "against").map((f) => f.text);
 
-  return { score, rating, isCapped, reliability, factors, positives, risks, findings };
+  return { score, rating, isCapped, capReason, reliability, factors, positives, risks, findings };
 }
 
 export const ASSESSMENT_THRESHOLDS = { buy: BUY_THRESHOLD, hold: HOLD_THRESHOLD } as const;
