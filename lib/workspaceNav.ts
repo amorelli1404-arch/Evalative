@@ -1,7 +1,7 @@
 /**
  * lib/workspaceNav.ts
  *
- * The workspace's navigation as a pure key table: five sections, each an
+ * The workspace's navigation as a pure key table: six sections, each an
  * ordered list of views. It holds keys and labels only -- no components --
  * so the shell can attach a component to each view key and tests can check
  * that no existing view key (TabKey) is orphaned by the regrouping.
@@ -15,10 +15,13 @@ import type { TabKey } from "../components/dashboard/PremiumDashboard";
 /** The landing view of My Properties. New in the five-section layout, so it may not be in TabKey yet. */
 export const PROPERTIES_VIEW_KEY = "properties";
 
+/** The first screen: every saved property, what was researched last and what needs attention. */
+export const HOME_VIEW_KEY = "home";
+
 /** Every key the workspace can navigate to: the existing tab keys plus the My Properties landing view. */
 export type WorkspaceViewKey = TabKey | typeof PROPERTIES_VIEW_KEY;
 
-export type WorkspaceSectionKey = "overview" | "properties" | "market" | "scenarios" | "reports";
+export type WorkspaceSectionKey = "home" | "overview" | "properties" | "market" | "scenarios" | "reports";
 
 export interface WorkspaceView {
   key: WorkspaceViewKey;
@@ -34,7 +37,8 @@ export interface WorkspaceSection {
 }
 
 export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
-  { key: "overview", label: "Overview", views: [{ key: "overview", label: "Overview" }] },
+  { key: "home", label: "Dashboard", views: [{ key: HOME_VIEW_KEY, label: "Dashboard" }] },
+  { key: "overview", label: "Property analysis", views: [{ key: "overview", label: "Property analysis" }] },
   {
     key: "properties",
     label: "My Properties",
@@ -109,6 +113,7 @@ export type WorkspaceAliasKey = keyof typeof WORKSPACE_VIEW_ALIASES;
  * the table above is updated with it.
  */
 const TAB_KEY_COVERAGE: Record<Exclude<TabKey, typeof PROPERTIES_VIEW_KEY>, true> = {
+  home: true,
   overview: true,
   evaluate: true,
   valuation: true,

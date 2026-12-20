@@ -16,6 +16,7 @@ import { SWRConfig } from "swr";
 import { SWR_DEFAULTS } from "../../lib/api/hooks";
 import { resolveView, sectionOfView, viewOf, type WorkspaceSection } from "../../lib/workspaceNav";
 import { AssumptionsProvider, useConnectedProperty } from "./AssumptionsContext";
+import DashboardHome from "./DashboardHome";
 import DashboardOverview from "./DashboardOverview";
 import SectionErrorBoundary from "./SectionErrorBoundary";
 import { LoadingState } from "./states";
@@ -50,6 +51,7 @@ const RunEvaluation = dynamic<PanelProps>(() => import("./RunEvaluation"), { loa
 export type DashboardTier = "pro" | "max";
 
 export type TabKey =
+  | "home"
   | "overview"
   | "properties"
   | "evaluate"
@@ -84,6 +86,7 @@ export interface PanelProps {
 type AliasKey = "metrics" | "dynamic_renovation" | "scenario" | "portfolio";
 
 const VIEW_COMPONENTS: Record<Exclude<TabKey, AliasKey>, ComponentType<PanelProps>> = {
+  home: DashboardHome,
   overview: DashboardOverview,
   properties: MyProperties,
   valuation: PropertyValuation,
@@ -198,7 +201,7 @@ function MaxUpsell() {
 const CONTENT_ID = "workspace-content";
 
 function WorkspaceShell({ tier }: { tier: DashboardTier }) {
-  const [activeTab, setActiveTab] = useState<keyof typeof VIEW_COMPONENTS>("overview");
+  const [activeTab, setActiveTab] = useState<keyof typeof VIEW_COMPONENTS>("home");
   // The connection only: the shell and its navigation do not re-render when an assumption is edited.
   const connectedProperty = useConnectedProperty();
   // Opened views belong to one property: connecting another starts the path again.
@@ -284,7 +287,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
         <div className="px-2 mt-2 mb-7 pb-6" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}><WorkspaceContext stacked /></div>
         <SideNav activeSection={activeSection} activeView={activeTab} tier={tier} visitedViews={visitedViews} onSelect={navigate} />
         <button type="button" onClick={exportReport} className="ws-link self-start mx-2 mt-auto text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Print overview
+          Print analysis
         </button>
       </aside>
 
@@ -297,7 +300,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
                 <WorkspaceContext />
               </div>
               <button type="button" onClick={exportReport} className="ws-link text-xs shrink-0" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                Print overview
+                Print analysis
               </button>
             </div>
             <SectionTabs activeSection={activeSection} onSelect={navigate} />

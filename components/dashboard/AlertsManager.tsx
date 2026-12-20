@@ -20,6 +20,7 @@
  * it never overwrites one).
  */
 
+import { RESEARCH_LABELS } from "../../lib/dashboardHome";
 import { useState } from "react";
 import SourcedContent from "./SourcedContent";
 import { describeRequestError } from "../../lib/api/client";
@@ -40,12 +41,7 @@ function readPercent(text: string, max: number): number | null {
   return text.trim() !== "" && Number.isFinite(value) && value > 0 && value <= max ? value : null;
 }
 
-const SCENARIO_LABELS: Record<string, string> = {
-  renovation_roi: "Renovation ROI",
-  sell_vs_rent: "Sell vs. Rent",
-  rent_vs_buy: "Rent vs. Buy",
-  refinance: "Refinance",
-};
+const SCENARIO_LABELS: Record<string, string> = RESEARCH_LABELS;
 
 function describeAlert(alert: Alert, propertyAddress: string | undefined): string {
   if (alert.alert_type === "mortgage_rate") {

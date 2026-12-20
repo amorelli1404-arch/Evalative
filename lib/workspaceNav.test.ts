@@ -15,10 +15,10 @@ import {
 const allViewKeys = (): string[] => WORKSPACE_SECTIONS.flatMap((section) => section.views.map((view) => view.key as string));
 
 describe("WORKSPACE_SECTIONS", () => {
-  test("has the five sections in reading order", () => {
+  test("has the six sections in reading order", () => {
     const labels = WORKSPACE_SECTIONS.map((section) => section.label);
 
-    expect(labels).toEqual(["Overview", "My Properties", "Market Insights", "Scenarios", "Reports"]);
+    expect(labels).toEqual(["Dashboard", "Property analysis", "My Properties", "Market Insights", "Scenarios", "Reports"]);
   });
 
   test("gives every section a unique key and at least one view", () => {

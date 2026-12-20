@@ -45,6 +45,46 @@ export function LoadingState({ label, lines = 4 }: LoadingStateProps) {
   );
 }
 
+interface EmptyStateProps {
+  /** Names what belongs here, as an invitation. */
+  title: string;
+  /** One or two sentences on what will appear and how to make it appear. */
+  children: ReactNode;
+  /** A control that fills the space, e.g. a TextAction or PrimaryButton. */
+  action?: ReactNode;
+}
+
+/** A space with nothing in it yet: says what belongs there and how to fill it. */
+export function EmptyState({ title, children, action }: EmptyStateProps) {
+  return (
+    <div className="max-w-xl pl-4 py-1" style={{ borderLeft: `2px solid ${COLORS.lineStrong}` }}>
+      <p style={{ ...TYPE.subTitle, color: COLORS.ink }}>{title}</p>
+      <p className="mt-1.5" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{children}</p>
+      {action && <div className="mt-3">{action}</div>}
+    </div>
+  );
+}
+
+interface UnavailableStateProps {
+  /** What is missing, e.g. "Sold prices". */
+  what: string;
+  /** Why it is missing and what is shown instead, if anything. */
+  children: ReactNode;
+}
+
+/** Data the workspace has no source for. Said plainly, in place of an invented figure. */
+export function UnavailableState({ what, children }: UnavailableStateProps) {
+  return (
+    <div className="max-w-xl pl-4 py-1" style={{ borderLeft: `2px solid ${COLORS.slate}` }}>
+      <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
+        <span className="px-1.5 py-0.5" style={{ ...TYPE.eyebrow, lineHeight: 1.4, color: COLORS.slate, border: `1px solid ${COLORS.slate}` }}>Not available</span>
+        <span style={{ ...TYPE.body, fontWeight: 500, color: COLORS.ink }}>{what}</span>
+      </p>
+      <p className="mt-1.5" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{children}</p>
+    </div>
+  );
+}
+
 interface ErrorStateProps {
   /** What could not be loaded, as a full sentence. */
   message: string;

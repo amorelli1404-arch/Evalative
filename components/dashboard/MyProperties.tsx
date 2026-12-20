@@ -39,7 +39,7 @@ function PropertyName({ row }: { row: PropertyListRow }) {
   );
 }
 
-function PropertyTable({ rows, onOpen }: { rows: PropertyListRow[]; onOpen: (row: PropertyListRow) => void }) {
+export function PropertyTable({ rows, onOpen }: { rows: PropertyListRow[]; onOpen: (row: PropertyListRow) => void }) {
   return (
     <DataTable
       caption="Your properties"
