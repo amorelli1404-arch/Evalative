@@ -3,7 +3,7 @@
 /**
  * components/dashboard/ReportPaper.tsx
  *
- * The report as a document on white paper: a cover block, then the ten
+ * The report as a document on white paper: a cover block, then the thirteen
  * numbered parts from lib/reportDocument.ts: text, tables and one static chart. The same
  * component is the on-screen preview and, through ReportPrintLayer, the only
  * thing on the printed page. Styles are the `rp-*` classes in globals.css;
@@ -18,7 +18,7 @@ import type { ReportDocument, ReportSection, ReportTable } from "../../lib/repor
 /** Set on <html> while the report prints, so the print rules hide everything else. */
 const PRINTING_ATTRIBUTE = "data-printing-report";
 /** Columns holding sentences; every other column after the first is a figure. */
-const TEXT_COLUMNS = ["Why it is relevant", "Source", "Measure"];
+const TEXT_COLUMNS = ["Why it is relevant", "Source", "Measure", "Supplied by", "What it supplied", "As of"];
 /** Tables up to this many rows are kept on one page; longer ones may break between rows. */
 const KEEP_TOGETHER_ROWS = 12;
 /** Where the report's own summary block takes its figures from. */

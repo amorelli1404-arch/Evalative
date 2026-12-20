@@ -6,12 +6,14 @@
  * The printable report for whatever the workspace is analysing, built from
  * the same hooks the sections read, so it cannot disagree with them. The
  * layout and wording live in lib/reportDocument.ts; nothing is fetched or
- * sent here beyond what those sections already load.
+ * sent here beyond what those sections already load. The rental, market and
+ * sources parts take live data only: a hook whose source is "demo" or "none"
+ * contributes nothing, and the report says the figure is not available.
  */
 
-import type { Property } from "../../lib/api/client";
+import type { MortgageRateSnapshot, Property, ValuationReport } from "../../lib/api/client";
 import { buildReportDocument, type ReportDocument, type ReportPropertyInput } from "../../lib/reportDocument";
-import { reportComparables, reportScenarios } from "../../lib/reportInput";
+import { reportComparables, reportMarket, reportRental, reportScenarios, reportSources } from "../../lib/reportInput";
 import { toInvestmentScenarioInputs } from "../../lib/premiumTypes";
 import { RISK_GRADE_LABEL, gradeRisk } from "../../lib/riskGrade";
 import { buildRiskScenarios, projectHorizons } from "../../lib/riskScenarios";
@@ -20,7 +22,14 @@ import type { VerdictChange } from "../../lib/verdictSensitivity";
 import { buildValuationSpectrum, roundEstimate } from "../../lib/workspaceAnalytics";
 import { useAssumptions } from "./AssumptionsContext";
 import { LEVER_COPY, RATING_COPY, RELIABILITY_COPY } from "./InvestmentAssessmentPanel";
-import { useMarketDataSource, useRelevanceContext } from "./usePropertyData";
+import {
+  useInvestmentMetricsSource,
+  useMarketDataSource,
+  useMarketIntelligenceSource,
+  useRelevanceContext,
+  useValuationReportSource,
+  type SourcedData,
+} from "./usePropertyData";
 import type { AnalysisStatus, ValuationEvidence } from "./useValuationEvidence";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 
@@ -57,11 +66,32 @@ function deltaPercent(evidence: ValuationEvidence): number | null {
   return buildValuationSpectrum({ askingPrice, estimatedValue, rangeLow, rangeHigh, compLow: compRange?.low ?? null, compHigh: compRange?.high ?? null }).deltaPercent;
 }
 
+/** A hook's data only when it is real; demo and withheld data never reach the live-only parts of the report. */
+function liveOnly<T>(sourced: SourcedData<T>): T | undefined {
+  return sourced.source === "live" ? sourced.data : undefined;
+}
+
+/**
+ * The weekly rate series names its publisher, so it is preferred; the rate
+ * synced with the property is used otherwise, with no provider claimed for it.
+ */
+function mortgageRateFacts(synced: MortgageRateSnapshot | undefined, series: ValuationReport["mortgage_rates"] | undefined) {
+  if (series) {
+    const latest = series.points.length > 0 ? series.points[series.points.length - 1].week_ending : null;
+    return { ratePercent: series.current_rate_percent, asOf: latest, attribution: series.attribution };
+  }
+  return synced ? { ratePercent: synced.current_rate_percent, asOf: synced.current_as_of, attribution: null } : null;
+}
+
 export function useReportDocument(metrics: WorkspaceMetrics, saved: NamedScenario[], generatedOn: Date): ReportDocument {
   const { assumptions, comps, connectedProperty } = useAssumptions();
   const { property, marketData } = connectedProperty;
   const market = useMarketDataSource();
   const relevance = useRelevanceContext();
+  const liveMetrics = liveOnly(useInvestmentMetricsSource());
+  const liveIntelligence = liveOnly(useMarketIntelligenceSource());
+  const liveValuationReport = liveOnly(useValuationReportSource());
+  const liveListings = liveOnly(market)?.comparables ?? [];
   const { evidence, assessment } = metrics;
   const isDemo = evidence.isSampleData;
   const rating = RATING_COPY[assessment.rating];
@@ -76,6 +106,8 @@ export function useReportDocument(metrics: WorkspaceMetrics, saved: NamedScenari
     loanToValuePercent: assumptions.homeValue > 0 ? (metrics.acquisition.loanAmount / assumptions.homeValue) * 100 : null,
     vacancyPercent: assumptions.vacancyPercent,
   });
+
+  const rental = reportRental(assumptions.monthlyRent, liveMetrics, liveIntelligence?.rental_comparables);
 
   return buildReportDocument({
     generatedOn,
@@ -99,6 +131,7 @@ export function useReportDocument(metrics: WorkspaceMetrics, saved: NamedScenari
       reliabilityDetail: reliability.detail,
       confidence: evidence.confidence,
       isCapped: assessment.isCapped,
+      capReason: assessment.capReason,
       limitations: metrics.missingInformation.map((item) => `${item.label}. ${item.whyItMatters}`),
     },
     comparables: {
@@ -108,6 +141,17 @@ export function useReportDocument(metrics: WorkspaceMetrics, saved: NamedScenari
       sourceNote: isDemo ? "Source: Evalative demonstration set." : "Source: RentCast.",
     },
     financials: { monthlyRent: assumptions.monthlyRent, acquisition: metrics.acquisition, financing: metrics.financing, yields: metrics.yields },
+    rental,
+    market: reportMarket(liveValuationReport?.market_conditions),
+    sources: reportSources({
+      valuation: marketData ? { value: marketData.current_avm_value, asOf: marketData.current_avm_as_of } : null,
+      comparableCount: liveListings.length,
+      mortgageRate: mortgageRateFacts(marketData?.mortgage_rate, liveValuationReport?.mortgage_rates),
+      rentEstimate: liveMetrics && rental.rentEstimate !== null ? { asOf: liveMetrics.rent_estimate_as_of } : null,
+      market: liveValuationReport?.market_conditions
+        ? { asOfMonth: liveValuationReport.market_conditions.as_of_month, attribution: liveValuationReport.market_conditions.attribution }
+        : null,
+    }),
     scenarios: reportScenarios(assumptions, saved),
     assumptions,
     assumptionProvenance: classifyAssumptions(assumptions, {

@@ -109,8 +109,8 @@ export default function ReportExport({ onExport, onNavigate }: PanelProps) {
           <section aria-label="Property report">
             <FormatHeading index="01" title="Property report" />
             <p className="text-sm leading-relaxed mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-              The whole analysis as a document in ten parts: property, valuation, limitations, comparables, finances,
-              scenarios, five- and ten-year projection, risk, assumptions and verdict.{!isConnected && " Every part of a sample-property report is marked as sample data."}
+              The whole analysis as a document in thirteen parts: property, valuation, limitations, comparables, finances,
+              rental, scenarios, local market, five- and ten-year projection, risk, assumptions, sources and verdict.{!isConnected && " Every part of a sample-property report is marked as sample data."}
             </p>
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
               <PrimaryButton onClick={handlePrintReport} disabled={isPrinting}>Print or save as PDF</PrimaryButton>

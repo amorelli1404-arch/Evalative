@@ -2,17 +2,19 @@
  * lib/reportDocument.ts
  *
  * The printed report as data. buildReportDocument takes the figures the
- * workspace already holds and lays them out as ten numbered parts of
+ * workspace already holds and lays them out as thirteen numbered parts of
  * rows, tables and notes, so a print component only has to render text.
  *
  * Nothing is calculated here -- every figure arrives already computed and is
- * only formatted. Nothing reads the clock: the generated-on date is an
+ * only formatted. The rental, local market and sources parts are worded in
+ * lib/reportExtraParts.ts. Nothing reads the clock: the generated-on date is an
  * argument. When isDemo is true the document carries a banner and every
  * part carries a tag, so no single page can be read as a real valuation.
  * This builder never fetches or posts; a demo document is for the browser's
  * print dialogue only and must not be sent to the backend PDF route.
  */
 
+import { rentAndCostClause } from "./growthCopy";
 import type { FinancingOutput, PropertyAssumptions } from "./premiumTypes";
 import type { AcquisitionCosts, AssessmentFactor, YieldMetrics } from "./workspaceAnalytics";
 import {
@@ -30,6 +32,16 @@ import {
 } from "./scenarioCompare";
 import type { HorizonSnapshot, RiskScenario } from "./riskScenarios";
 import { formatAsOf, formatCalendarDate } from "./sourceMeta";
+import {
+  marketPartBody,
+  rentalPartBody,
+  sourcesPartBody,
+  type ReportMarketInput,
+  type ReportRentalInput,
+  type ReportSourceInput,
+} from "./reportExtraParts";
+
+export type { ReportMarketInput, ReportRentalInput, ReportSourceInput } from "./reportExtraParts";
 
 export type ReportSectionId =
   | "overview"
@@ -37,10 +49,13 @@ export type ReportSectionId =
   | "confidence"
   | "comparables"
   | "financials"
+  | "rental"
   | "scenarios"
+  | "market"
   | "projection"
   | "risk"
   | "assumptions"
+  | "sources"
   | "verdict";
 
 export const REPORT_SECTION_TITLES: Record<ReportSectionId, string> = {
@@ -49,10 +64,13 @@ export const REPORT_SECTION_TITLES: Record<ReportSectionId, string> = {
   confidence: "Confidence and data limitations",
   comparables: "Comparable evidence",
   financials: "Financial breakdown",
+  rental: "Rental analysis",
   scenarios: "Scenario comparison",
+  market: "Local market conditions",
   projection: "Five- and ten-year projection",
   risk: "Risk assessment",
   assumptions: "Supporting assumptions",
+  sources: "Sources and data freshness",
   verdict: "Final verdict",
 };
 
@@ -62,10 +80,13 @@ export const REPORT_SECTION_ORDER: ReportSectionId[] = [
   "confidence",
   "comparables",
   "financials",
+  "rental",
   "scenarios",
+  "market",
   "projection",
   "risk",
   "assumptions",
+  "sources",
   "verdict",
 ];
 
@@ -111,7 +132,7 @@ export interface ReportValueChart {
 
 export interface ReportSection {
   id: ReportSectionId;
-  /** 1-10, the order the parts print in. */
+  /** 1-13, the order the parts print in. */
   number: number;
   title: string;
   /** "Sample data" on every part of a demo report; null otherwise. */
@@ -175,6 +196,8 @@ export interface ReportConfidenceInput {
   confidence: number | null;
   /** True when a Buy was capped at Hold by low reliability. */
   isCapped: boolean;
+  /** Why a Buy was reported as Investigate; null when it was not capped. */
+  capReason: string | null;
   limitations: string[];
 }
 
@@ -243,6 +266,12 @@ export interface ReportInput {
   confidence: ReportConfidenceInput;
   comparables: ReportComparablesInput;
   financials: ReportFinancialsInput;
+  /** The live rent estimate and rental comparables the rent was checked against, where there are any. */
+  rental: ReportRentalInput;
+  /** ZIP-level listing figures from a live source; null when there are none. Never demo figures. */
+  market: ReportMarketInput | null;
+  /** The live data sources this report drew on. One left out prints as not available. */
+  sources: ReportSourceInput[];
   /** First column is the baseline the others are compared against. */
   scenarios: { columns: ReportScenarioColumn[]; note: string | null };
   /** The base case at fixed horizons (five and ten years). */
@@ -318,7 +347,7 @@ export function reportFileName(addressLine: string | null, generatedOn: Date, is
 }
 
 // ---------------------------------------------------------------------------
-// The ten parts
+// The thirteen parts
 // ---------------------------------------------------------------------------
 
 type SectionBody = Partial<Pick<ReportSection, "rows" | "chart" | "tables" | "lists" | "notes">>;
@@ -385,7 +414,7 @@ function valuationSection(input: ReportInput): ReportSection {
 function confidenceSection(input: ReportInput): ReportSection {
   const confidence = input.confidence;
   const excluded = input.verdict.factors.filter((factor) => factor.points === null).map((factor) => `${factor.label}: excluded, no data.`);
-  const capped = confidence.isCapped ? ["The verdict was capped from Buy to Investigate because valuation reliability is low."] : [];
+  const capped = confidence.isCapped ? [`The verdict was capped from Buy to Investigate.${confidence.capReason ? ` ${confidence.capReason}` : ""}`] : [];
   const demo = input.isDemo ? ["These figures use the demonstration property, not a real address."] : [];
   return section("confidence", input.isDemo, {
     rows: [
@@ -481,8 +510,25 @@ function financialsSection(input: ReportInput): ReportSection {
       { label: "Break-even occupancy", value: percent(yields.breakEvenOccupancyPercent) },
     ],
     tables: [cash, month],
-    notes: ["Model estimates calculated from the assumptions in part 7."],
+    notes: [`Model estimates calculated from the assumptions in part ${REPORT_SECTION_ORDER.indexOf("assumptions") + 1}.`],
   });
+}
+
+function rentalSection(input: ReportInput): ReportSection {
+  const { monthlyRent, yields, financing } = input.financials;
+  return section("rental", input.isDemo, rentalPartBody({ isDemo: input.isDemo, monthlyRent, yields, financing, assumptions: input.assumptions, rental: input.rental }));
+}
+
+function marketSection(input: ReportInput): ReportSection {
+  return section("market", input.isDemo, marketPartBody(input.isDemo, input.market));
+}
+
+function sourcesSection(input: ReportInput): ReportSection {
+  return section(
+    "sources",
+    input.isDemo,
+    sourcesPartBody({ isDemo: input.isDemo, sources: input.sources, assumptions: input.assumptions, provenance: input.assumptionProvenance }),
+  );
 }
 
 function scenarioCell(columns: ReportScenarioColumn[], index: number, metricIndex: number): string {
@@ -532,7 +578,7 @@ function projectionSection(input: ReportInput): ReportSection {
   return section("projection", input.isDemo, {
     tables: [table],
     notes: [
-      `Value grows at ${percent(input.assumptions.annualAppreciationPercent)} a year; rent and running costs are held at today's figures.`,
+      `Value grows at ${percent(input.assumptions.annualAppreciationPercent)} a year; ${rentAndCostClause(input.assumptions)}.`,
       "Net if sold is the sale price after selling costs and the loan, plus cash flow so far, minus the cash put in. A projection of the assumptions above, not a forecast.",
     ],
   });
@@ -573,7 +619,7 @@ function assumptionsSection(input: ReportInput): ReportSection {
   };
   return section("assumptions", input.isDemo, {
     tables: [table],
-    notes: ["Rent and costs are held constant across the holding period."],
+    notes: [`Across the holding period, ${rentAndCostClause(input.assumptions)}.`],
   });
 }
 
@@ -603,7 +649,7 @@ function verdictSection(input: ReportInput): ReportSection {
   });
 }
 
-/** The whole report, ten parts in order, ready for a print component to render. */
+/** The whole report, thirteen parts in order, ready for a print component to render. */
 export function buildReportDocument(input: ReportInput): ReportDocument {
   const generatedOn = formatGeneratedOn(input.generatedOn);
   return {
@@ -619,10 +665,13 @@ export function buildReportDocument(input: ReportInput): ReportDocument {
       confidenceSection(input),
       comparablesSection(input),
       financialsSection(input),
+      rentalSection(input),
       scenariosSection(input),
+      marketSection(input),
       projectionSection(input),
       riskSection(input),
       assumptionsSection(input),
+      sourcesSection(input),
       verdictSection(input),
     ],
   };

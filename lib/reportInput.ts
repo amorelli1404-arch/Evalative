@@ -1,17 +1,19 @@
 /**
  * lib/reportInput.ts
  *
- * Turns what the workspace holds into the two parts of ReportInput that need
- * a decision: the comparables table and the scenario columns. Pure, so both
- * are tested without a browser. The rest of the report is passed straight
- * through by components/dashboard/useReportDocument.ts.
+ * Turns what the workspace holds into the parts of ReportInput that need a
+ * decision: the comparables table, the scenario columns, the rental check,
+ * the local market figures and the list of sources. Pure, so all are tested
+ * without a browser. Callers pass live data only: anything undefined or null
+ * here is reported as not available, never filled in. The rest of the report
+ * is passed straight through by components/dashboard/useReportDocument.ts.
  */
 
-import type { ComparableSale } from "./api/client";
+import type { ComparableSale, InvestmentMetrics, MarketConditions, RentalComparable } from "./api/client";
 import { explainComparable } from "./comparableRelevance";
 import type { MapRelevanceContext } from "./mapListings";
 import type { CompProperty, PropertyAssumptions } from "./premiumTypes";
-import type { ReportComparable, ReportScenarioColumn } from "./reportDocument";
+import type { ReportComparable, ReportMarketInput, ReportRentalInput, ReportScenarioColumn, ReportSourceInput } from "./reportDocument";
 import { computeScenarioOutcome, stressToAssumptions, type NamedScenario } from "./scenarioCompare";
 
 /** The workspace's copy of a listing, matched on what identifies it; demo listings are relabelled, so they match by position. */
@@ -62,4 +64,71 @@ export function reportScenarios(assumptions: PropertyAssumptions, saved: NamedSc
     ],
     note: STANDARD_STRESS_NOTE,
   };
+}
+
+/** How far the rent used sits from an estimate, as a percentage of the estimate; null when there is no usable estimate. */
+export function rentGapPercent(rentUsed: number, estimate: number): number | null {
+  if (!Number.isFinite(rentUsed) || !Number.isFinite(estimate) || estimate <= 0) return null;
+  return ((rentUsed - estimate) / estimate) * 100;
+}
+
+/**
+ * The rent check for the rental part. `metrics` and `rentalComparables` must be
+ * live data or undefined; a comparable with no advertised rent is not counted.
+ */
+export function reportRental(monthlyRent: number, metrics: InvestmentMetrics | undefined, rentalComparables: RentalComparable[] | undefined): ReportRentalInput {
+  const hasEstimate = metrics !== undefined && Number.isFinite(metrics.monthly_rent_used) && metrics.monthly_rent_used > 0;
+  const rents = (rentalComparables ?? []).map((comp) => comp.listing_rent).filter((rent): rent is number => rent !== null && Number.isFinite(rent) && rent > 0);
+  return {
+    rentEstimate: hasEstimate
+      ? {
+          monthlyRent: metrics.monthly_rent_used,
+          asOf: metrics.rent_estimate_as_of,
+          confidence: metrics.rent_estimate_confidence,
+          rentUsedGapPercent: rentGapPercent(monthlyRent, metrics.monthly_rent_used),
+        }
+      : null,
+    comparables: rents.length > 0 ? { count: rents.length, lowRent: Math.min(...rents), highRent: Math.max(...rents) } : null,
+  };
+}
+
+/** The ZIP-level figures for the market part; null when the valuation report has none. Pass live data only. */
+export function reportMarket(conditions: MarketConditions | null | undefined): ReportMarketInput | null {
+  if (!conditions) return null;
+  return {
+    zipCode: conditions.zip_code,
+    asOfMonth: conditions.as_of_month,
+    medianListingPrice: conditions.median_listing_price,
+    medianListingPriceYoyPct: conditions.median_listing_price_yoy_pct,
+    activeListingCount: conditions.active_listing_count,
+    activeListingCountYoyPct: conditions.active_listing_count_yoy_pct,
+    medianDaysOnMarket: conditions.median_days_on_market,
+    medianDaysOnMarketYoyPct: conditions.median_days_on_market_yoy_pct,
+    isLowSample: conditions.low_sample_warning,
+    attribution: conditions.attribution,
+  };
+}
+
+/** What each live source returned, as far as the report needs to know. Null or undefined means it returned nothing. */
+export interface ReportSourceFacts {
+  valuation: { value: number | null; asOf: string | null } | null;
+  comparableCount: number;
+  mortgageRate: { ratePercent: number | null; asOf: string | null; attribution: string | null } | null;
+  rentEstimate: { asOf: string | null } | null;
+  market: { asOfMonth: string; attribution: string } | null;
+}
+
+export const VALUATION_PROVIDER = "RentCast";
+
+/** The sources that supplied something, in no particular order; the report lists the rest as not available. */
+export function reportSources(facts: ReportSourceFacts): ReportSourceInput[] {
+  const { valuation, mortgageRate, rentEstimate, market } = facts;
+  const used: (ReportSourceInput | null)[] = [
+    valuation && valuation.value !== null && valuation.value > 0 ? { id: "valuation", provider: VALUATION_PROVIDER, asOf: valuation.asOf } : null,
+    facts.comparableCount > 0 ? { id: "comparables", provider: VALUATION_PROVIDER, asOf: null } : null,
+    mortgageRate && mortgageRate.ratePercent !== null ? { id: "mortgage_rate", provider: mortgageRate.attribution, asOf: mortgageRate.asOf } : null,
+    rentEstimate ? { id: "rent_estimate", provider: VALUATION_PROVIDER, asOf: rentEstimate.asOf } : null,
+    market ? { id: "market", provider: market.attribution, asOf: market.asOfMonth } : null,
+  ];
+  return used.filter((source): source is ReportSourceInput => source !== null);
 }
