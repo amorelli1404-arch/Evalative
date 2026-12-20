@@ -21,28 +21,29 @@ import { COLORS, FONT_FAMILY, TINT, TYPE } from "./theme";
 import { Disclosure, Eyebrow, Meter, formatCurrency } from "./ui";
 import VerdictBasis from "./VerdictBasis";
 import type { TabKey } from "./PremiumDashboard";
+import { VERDICT_CAP_NOTE, VERDICT_LINE, VERDICT_WORD } from "../../lib/verdictCopy";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 
 const REASONS_SHOWN = 3;
 
 export const RATING_COPY: Record<AssessmentRating, { label: string; color: string; line: string }> = {
-  buy: { label: "Buy", color: COLORS.moss, line: "The numbers support buying at this price." },
-  hold: { label: "Hold", color: COLORS.ochre, line: "Workable, but not compelling at this price — negotiate, or keep watching." },
-  avoid: { label: "Avoid", color: COLORS.clay, line: "At this price the numbers don't support the purchase." },
+  buy: { label: VERDICT_WORD.buy, color: COLORS.moss, line: VERDICT_LINE.buy },
+  hold: { label: VERDICT_WORD.hold, color: COLORS.ochre, line: VERDICT_LINE.hold },
+  avoid: { label: VERDICT_WORD.avoid, color: COLORS.clay, line: VERDICT_LINE.avoid },
 };
 
 export const RELIABILITY_COPY: Record<AssessmentReliability, { label: string; detail: string; color: string }> = {
   high: { label: "High", detail: "Automated valuation confidence of 80% or more.", color: COLORS.moss },
   medium: { label: "Medium", detail: "Automated valuation confidence between 50% and 80%.", color: COLORS.ochre },
-  low: { label: "Low", detail: "No automated valuation, or confidence below 50% — a Buy is capped at Hold.", color: COLORS.clay },
+  low: { label: "Low", detail: `No automated valuation, or confidence below 50%: ${VERDICT_CAP_NOTE}.`, color: COLORS.clay },
   sample: { label: "Sample data", detail: "Figures use the demonstration property, not a real address.", color: COLORS.ochre },
 };
 
 function DecisionScale({ score, color }: { score: number; color: string }) {
   const zones = [
-    { from: 0, to: ASSESSMENT_THRESHOLDS.hold, label: "Avoid", tint: TINT.claySoft },
-    { from: ASSESSMENT_THRESHOLDS.hold, to: ASSESSMENT_THRESHOLDS.buy, label: "Hold", tint: TINT.ochreSoft },
-    { from: ASSESSMENT_THRESHOLDS.buy, to: 100, label: "Buy", tint: TINT.mossSoft },
+    { from: 0, to: ASSESSMENT_THRESHOLDS.hold, label: VERDICT_WORD.avoid, tint: TINT.claySoft },
+    { from: ASSESSMENT_THRESHOLDS.hold, to: ASSESSMENT_THRESHOLDS.buy, label: VERDICT_WORD.hold, tint: TINT.ochreSoft },
+    { from: ASSESSMENT_THRESHOLDS.buy, to: 100, label: VERDICT_WORD.buy, tint: TINT.mossSoft },
   ];
   return (
     <div className="relative pt-7" role="img" aria-label={`Score ${score} out of 100`}>
@@ -262,7 +263,7 @@ export default function InvestmentAssessmentPanel({ metrics, onNavigate }: Inves
             Each factor scores linearly between a floor and a ceiling: price vs. value from 15% above to 15% below the
             estimate (35 pts), cash-on-cash return from −6% to +10% a year (35 pts), gross yield from 3% to 10% (30 pts).
             A factor without data is left out and the rest rescaled to 100. {ASSESSMENT_THRESHOLDS.buy}+ reads as Buy,{" "}
-            {ASSESSMENT_THRESHOLDS.hold}–{ASSESSMENT_THRESHOLDS.buy - 1} as Hold, below {ASSESSMENT_THRESHOLDS.hold} as Avoid. These bands
+            {ASSESSMENT_THRESHOLDS.hold}–{ASSESSMENT_THRESHOLDS.buy - 1} as {VERDICT_WORD.hold}, below {ASSESSMENT_THRESHOLDS.hold} as {VERDICT_WORD.avoid}. These bands
             are Evalative&apos;s own judgment, not a market standard — change any assumption and the score follows.
           </Disclosure>
         </div>

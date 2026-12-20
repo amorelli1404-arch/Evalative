@@ -366,7 +366,7 @@ function valuationSection(input: ReportInput): ReportSection {
 function confidenceSection(input: ReportInput): ReportSection {
   const confidence = input.confidence;
   const excluded = input.verdict.factors.filter((factor) => factor.points === null).map((factor) => `${factor.label}: excluded, no data.`);
-  const capped = confidence.isCapped ? ["The verdict was capped from Buy to Hold because valuation reliability is low."] : [];
+  const capped = confidence.isCapped ? ["The verdict was capped from Buy to Investigate because valuation reliability is low."] : [];
   const demo = input.isDemo ? ["These figures use the demonstration property, not a real address."] : [];
   return section("confidence", input.isDemo, {
     rows: [

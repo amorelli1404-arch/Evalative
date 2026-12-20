@@ -135,7 +135,7 @@ describe("buildReportDocument", () => {
     expect(row(doc, "confidence", "Automated valuation confidence").value).toBe("Not available");
     expect(limitations).toContain("Valuation: excluded, no data.");
     expect(limitations).toContain("State-level price trend only.");
-    expect(limitations.some((item) => item.indexOf("capped from Buy to Hold") >= 0)).toBe(true);
+    expect(limitations.some((item) => item.indexOf("capped from Buy to Investigate") >= 0)).toBe(true);
     expect(part(doc, "confidence").notes).toContain(REPORT_DISCLAIMER);
   });
 

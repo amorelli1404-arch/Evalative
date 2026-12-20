@@ -10,6 +10,7 @@
  */
 
 import type { TabKey } from "../components/dashboard/PremiumDashboard";
+import { VERDICT_WORD } from "./verdictCopy";
 import {
   DEFAULT_ASSUMPTIONS,
   calculateInvestmentScenario,
@@ -332,7 +333,7 @@ function missingValuationEvidence(evidence: EvidenceCompleteness): MissingInform
     items.push(item("no_avm_range", "valuation", "Valuation range not returned", "There is a single figure with no low and high to show how far it could be off."));
   }
   if (evidence.usingRealAvm && evidence.confidence === null) {
-    items.push(item("no_avm_confidence", "valuation", "Valuation confidence not returned", "The estimate is treated as low-reliability, which caps the rating at Hold."));
+    items.push(item("no_avm_confidence", "valuation", "Valuation confidence not returned", "The estimate is treated as low-reliability, which caps the rating at Investigate."));
   }
   if (includedComps < MIN_COMPARABLES_FOR_ESTIMATE) {
     items.push(
@@ -418,7 +419,7 @@ export interface NextActionInput {
   status: EvidenceCompleteness["status"];
 }
 
-const RATING_LABEL: Record<AssessmentRating, string> = { buy: "Buy", hold: "Hold", avoid: "Avoid" };
+const RATING_LABEL = VERDICT_WORD;
 
 // Same output as formatCurrency in components/dashboard/ui.tsx, which a lib module cannot import.
 const dollars = (value: number): string => value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
