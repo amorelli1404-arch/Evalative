@@ -12,6 +12,9 @@
 import type { Property } from "../../lib/api/client";
 import { buildReportDocument, type ReportDocument, type ReportPropertyInput } from "../../lib/reportDocument";
 import { reportComparables, reportScenarios } from "../../lib/reportInput";
+import { toInvestmentScenarioInputs } from "../../lib/premiumTypes";
+import { RISK_GRADE_LABEL, gradeRisk } from "../../lib/riskGrade";
+import { buildRiskScenarios, projectHorizons } from "../../lib/riskScenarios";
 import { classifyAssumptions, type NamedScenario } from "../../lib/scenarioCompare";
 import type { VerdictChange } from "../../lib/verdictSensitivity";
 import { buildValuationSpectrum, roundEstimate } from "../../lib/workspaceAnalytics";
@@ -64,8 +67,20 @@ export function useReportDocument(metrics: WorkspaceMetrics, saved: NamedScenari
   const rating = RATING_COPY[assessment.rating];
   const reliability = RELIABILITY_COPY[assessment.reliability];
 
+  const scenarioInputs = toInvestmentScenarioInputs(assumptions);
+  const hasComparablePrice = !evidence.isStartingPrice && !evidence.isPriceFromValuation && evidence.estimatedValue !== null && evidence.estimatedValue > 0;
+  const risk = gradeRisk({
+    monthlyCashFlow: metrics.baseCase.monthlyCashFlow,
+    dscr: metrics.yields.dscr,
+    priceAboveValuePercent: hasComparablePrice ? ((assumptions.homeValue - (evidence.estimatedValue as number)) / (evidence.estimatedValue as number)) * 100 : null,
+    loanToValuePercent: assumptions.homeValue > 0 ? (metrics.acquisition.loanAmount / assumptions.homeValue) * 100 : null,
+    vacancyPercent: assumptions.vacancyPercent,
+  });
+
   return buildReportDocument({
     generatedOn,
+    projection: projectHorizons(scenarioInputs),
+    risk: { gradeLabel: RISK_GRADE_LABEL[risk.grade], reasons: risk.factors.map((factor) => factor.text), scenarios: buildRiskScenarios(scenarioInputs) },
     isDemo,
     hasStartingFigures: evidence.isStartingPrice || evidence.isStartingArea,
     property: describeProperty(property, evidence.isStartingArea ? 0 : assumptions.livingAreaSqft, relevance.subject.bedrooms, relevance.subject.bathrooms, evidence.status),

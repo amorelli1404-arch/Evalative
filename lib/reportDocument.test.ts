@@ -60,6 +60,18 @@ function input(over: Partial<ReportInput> = {}): ReportInput {
       note: null,
     },
     assumptions: ASSUMPTIONS,
+    projection: [
+      { years: 5, propertyValue: 460000, loanBalance: 300000, equity: 160000, cumulativeCashFlow: -12000, netIfSold: 31000, totalCashInvested: 90000 },
+      { years: 10, propertyValue: 530000, loanBalance: 270000, equity: 260000, cumulativeCashFlow: -24000, netIfSold: 118000, totalCashInvested: 90000 },
+    ],
+    risk: {
+      gradeLabel: "Moderate",
+      reasons: ["Rent falls $200 a month short of the costs."],
+      scenarios: [
+        { id: "rate_rise", title: "Mortgage rate 1 point higher", change: "6.5% becomes 7.5% for the whole loan.", monthlyCashFlow: -420, monthlyCashFlowChange: -220, annualCashFlowChange: -2640, netProfit: 20000, netProfitChange: -18000 },
+        { id: "value_fall", title: "Value 10% lower at sale", change: "The sale price is $50,000 lower.", monthlyCashFlow: -200, monthlyCashFlowChange: 0, annualCashFlowChange: 0, netProfit: -9000, netProfitChange: -47000 },
+      ],
+    },
     verdict: { ratingLabel: "Hold", ratingLine: "Workable, but not compelling.", score: 54.4, factors: FACTORS, positives: ["Value above asking."], risks: [], changes: ["Purchase price $410,000 or less."] },
     ...over,
   };
@@ -70,13 +82,13 @@ const row = (doc: ReportDocument, id: ReportSectionId, label: string) => part(do
 const allText = (doc: ReportDocument): string => JSON.stringify(doc);
 
 describe("buildReportDocument", () => {
-  test("lays out the eight parts in order, numbered 1 to 8", () => {
+  test("lays out the ten parts in order, numbered 1 to 10", () => {
     const doc = buildReportDocument(input());
 
     expect(doc.sections.map((s) => s.id)).toEqual(REPORT_SECTION_ORDER);
-    expect(doc.sections.map((s) => s.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8]);
+    expect(doc.sections.map((s) => s.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
     expect(doc.sections.map((s) => s.title)).toEqual(REPORT_SECTION_ORDER.map((id) => REPORT_SECTION_TITLES[id]));
-    expect(REPORT_SECTION_ORDER).toHaveLength(8);
+    expect(REPORT_SECTION_ORDER).toHaveLength(10);
   });
 
   test("starts the evidence and the scenarios on a fresh page", () => {
@@ -233,7 +245,7 @@ describe("buildReportDocument", () => {
 describe("a demonstration report", () => {
   const demo = buildReportDocument(input({ isDemo: true }));
 
-  test("carries the banner and tags every one of the eight parts", () => {
+  test("carries the banner and tags every one of the ten parts", () => {
     expect(demo.isDemo).toBe(true);
     expect(demo.banner).toBe(REPORT_DEMO_BANNER);
     expect(demo.sections.map((s) => s.demoTag)).toEqual(REPORT_SECTION_ORDER.map(() => REPORT_DEMO_TAG));
@@ -308,5 +320,41 @@ describe("reportTitle and reportFileName", () => {
   test("always name a demo report as one", () => {
     expect(reportFileName("12 Main St", GENERATED, true)).toBe("evalative-demo-report-sample-property-2026-12-19");
     expect(reportTitle("12 Main St", true)).toBe("Evalative demonstration report - Sample property");
+  });
+});
+
+describe("projection and risk parts", () => {
+  const doc = buildReportDocument(input());
+  const find = (id: string) => doc.sections.filter((s) => s.id === id)[0];
+
+  test("prints the five- and ten-year positions with signed cash figures", () => {
+    const table = find("projection").tables[0];
+
+    expect(table.rows[0]).toEqual(["5 years", "$460,000", "$300,000", "$160,000", "−$12,000", "+$31,000"]);
+    expect(table.rows[1][0]).toBe("10 years");
+  });
+
+  test("says so when there is no projection, without an empty table", () => {
+    const empty = buildReportDocument({ ...input(), projection: [] }).sections.filter((s) => s.id === "projection")[0];
+
+    expect(empty.tables).toEqual([]);
+    expect(empty.notes).toEqual(["No projection to show."]);
+  });
+
+  test("prints the risk grade, its reasons and the cost of each setback", () => {
+    const risk = find("risk");
+
+    expect(risk.rows[0].value).toBe("Moderate");
+    expect(risk.lists[0].items).toEqual(["Rent falls $200 a month short of the costs."]);
+    expect(risk.tables[0].rows[0]).toEqual(["Mortgage rate 1 point higher. 6.5% becomes 7.5% for the whole loan.", "−$220", "−$2,640", "−$18,000"]);
+    expect(risk.tables[0].rows[1][1]).toBe("No change");
+  });
+
+  test("a deal with no warning signs says so and lists no reasons", () => {
+    const calm = buildReportDocument({ ...input(), risk: { gradeLabel: "Low", reasons: [], scenarios: [] } }).sections.filter((s) => s.id === "risk")[0];
+
+    expect(calm.rows[0].note).toBe("None of the warning signs applies.");
+    expect(calm.lists).toEqual([]);
+    expect(calm.tables).toEqual([]);
   });
 });

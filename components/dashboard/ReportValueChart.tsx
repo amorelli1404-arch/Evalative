@@ -14,7 +14,7 @@ const INSET = 12;
 const AXIS_Y = 38;
 const DOMAIN_PADDING = 0.15;
 const INK = "#1a1a1a";
-const RANGE_FILL = "#d9cfae";
+const RANGE_FILL = "#c9daec";
 const MUTED = "#555555";
 /** Room a label needs on each side of its marker before it has to be anchored to one edge instead. */
 const LABEL_HALF_WIDTH = 62;

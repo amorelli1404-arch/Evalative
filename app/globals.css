@@ -757,7 +757,7 @@ a.ws-row:active,
 .rp {
   background: #ffffff;
   color: #1a1a1a;
-  font-family: var(--font-montserrat), sans-serif;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   font-size: 9.5pt;
   line-height: 1.5;
   max-width: 210mm;
@@ -766,8 +766,9 @@ a.ws-row:active,
 }
 .rp h2,
 .rp h3 {
-  font-family: var(--font-playfair), serif;
-  font-weight: 500;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
   line-height: 1.15;
 }
 .rp h2 {
@@ -795,8 +796,8 @@ a.ws-row:active,
 .rp-banner {
   margin-top: 12pt;
   padding: 7pt 9pt;
-  border: 1pt solid #8a5a12;
-  color: #6f470c;
+  border: 1pt solid #2b5c8a;
+  color: #234d75;
   font-size: 8.5pt;
   font-weight: 600;
 }
@@ -819,7 +820,7 @@ a.ws-row:active,
   font-size: 8pt;
 }
 .rp-cover-figures dd {
-  font-family: var(--font-playfair), serif;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   font-size: 15pt;
   line-height: 1.25;
 }
@@ -835,13 +836,13 @@ a.ws-row:active,
   break-after: avoid;
 }
 .rp-number {
-  font-family: var(--font-plex-mono), monospace;
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   font-size: 9pt;
   color: #555555;
 }
 .rp-tag {
   margin-left: auto;
-  color: #6f470c;
+  color: #234d75;
   font-size: 8pt;
   font-weight: 600;
   white-space: nowrap;

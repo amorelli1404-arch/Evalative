@@ -2,7 +2,7 @@
  * lib/reportDocument.ts
  *
  * The printed report as data. buildReportDocument takes the figures the
- * workspace already holds and lays them out as eight numbered parts of
+ * workspace already holds and lays them out as ten numbered parts of
  * rows, tables and notes, so a print component only has to render text.
  *
  * Nothing is calculated here -- every figure arrives already computed and is
@@ -28,6 +28,7 @@ import {
   type InputProvenance,
   type ScenarioOutcome,
 } from "./scenarioCompare";
+import type { HorizonSnapshot, RiskScenario } from "./riskScenarios";
 import { formatAsOf, formatCalendarDate } from "./sourceMeta";
 
 export type ReportSectionId =
@@ -37,6 +38,8 @@ export type ReportSectionId =
   | "comparables"
   | "financials"
   | "scenarios"
+  | "projection"
+  | "risk"
   | "assumptions"
   | "verdict";
 
@@ -47,6 +50,8 @@ export const REPORT_SECTION_TITLES: Record<ReportSectionId, string> = {
   comparables: "Comparable evidence",
   financials: "Financial breakdown",
   scenarios: "Scenario comparison",
+  projection: "Five- and ten-year projection",
+  risk: "Risk assessment",
   assumptions: "Supporting assumptions",
   verdict: "Final verdict",
 };
@@ -58,6 +63,8 @@ export const REPORT_SECTION_ORDER: ReportSectionId[] = [
   "comparables",
   "financials",
   "scenarios",
+  "projection",
+  "risk",
   "assumptions",
   "verdict",
 ];
@@ -104,7 +111,7 @@ export interface ReportValueChart {
 
 export interface ReportSection {
   id: ReportSectionId;
-  /** 1-8, the order the parts print in. */
+  /** 1-10, the order the parts print in. */
   number: number;
   title: string;
   /** "Sample data" on every part of a demo report; null otherwise. */
@@ -215,6 +222,15 @@ export interface ReportVerdictInput {
   changes: string[];
 }
 
+export interface ReportRiskInput {
+  /** "Low", "Moderate" or "High". */
+  gradeLabel: string;
+  /** The reasons behind the grade, already worded. Empty when no warning sign applies. */
+  reasons: string[];
+  /** The base case with one thing made worse at a time. */
+  scenarios: RiskScenario[];
+}
+
 export interface ReportInput {
   /** When the report is produced. Passed in; this module never reads the clock. */
   generatedOn: Date;
@@ -229,6 +245,9 @@ export interface ReportInput {
   financials: ReportFinancialsInput;
   /** First column is the baseline the others are compared against. */
   scenarios: { columns: ReportScenarioColumn[]; note: string | null };
+  /** The base case at fixed horizons (five and ten years). */
+  projection: HorizonSnapshot[];
+  risk: ReportRiskInput;
   assumptions: PropertyAssumptions;
   /** Optional source of each assumption, from classifyAssumptions. */
   assumptionProvenance?: Record<AssumptionKey, InputProvenance>;
@@ -299,7 +318,7 @@ export function reportFileName(addressLine: string | null, generatedOn: Date, is
 }
 
 // ---------------------------------------------------------------------------
-// The eight parts
+// The ten parts
 // ---------------------------------------------------------------------------
 
 type SectionBody = Partial<Pick<ReportSection, "rows" | "chart" | "tables" | "lists" | "notes">>;
@@ -488,6 +507,60 @@ function scenariosSection(input: ReportInput): ReportSection {
   return section("scenarios", input.isDemo, { tables: [table], notes: input.scenarios.note ? [...notes, input.scenarios.note] : notes });
 }
 
+function signedMoney(value: number): string {
+  if (!Number.isFinite(value)) return NO_FIGURE;
+  if (Math.round(value) === 0) return "No change";
+  return `${value < 0 ? MINUS : "+"}${money(Math.abs(value))}`;
+}
+
+function projectionSection(input: ReportInput): ReportSection {
+  if (input.projection.length === 0) {
+    return section("projection", input.isDemo, { notes: ["No projection to show."] });
+  }
+  const table: ReportTable = {
+    caption: "The base case if held for five and ten years",
+    columns: ["After", "Property value", "Loan left", "Equity", "Cash flow to date", "Net if sold"],
+    rows: input.projection.map((point) => [
+      `${point.years} years`,
+      money(point.propertyValue),
+      money(point.loanBalance),
+      money(point.equity),
+      signedMoney(point.cumulativeCashFlow),
+      signedMoney(point.netIfSold),
+    ]),
+  };
+  return section("projection", input.isDemo, {
+    tables: [table],
+    notes: [
+      `Value grows at ${percent(input.assumptions.annualAppreciationPercent)} a year; rent and running costs are held at today's figures.`,
+      "Net if sold is the sale price after selling costs and the loan, plus cash flow so far, minus the cash put in. A projection of the assumptions above, not a forecast.",
+    ],
+  });
+}
+
+function riskSection(input: ReportInput): ReportSection {
+  const risk = input.risk;
+  const table: ReportTable = {
+    caption: "What each setback would cost, one at a time, against the base case",
+    columns: ["If this happens", "Cash flow / month", "Cash flow / year", "Profit at sale"],
+    rows: risk.scenarios.map((scenario) => [
+      `${scenario.title}. ${scenario.change}`,
+      signedMoney(scenario.monthlyCashFlowChange),
+      signedMoney(scenario.annualCashFlowChange),
+      signedMoney(scenario.netProfitChange),
+    ]),
+  };
+  return section("risk", input.isDemo, {
+    rows: [{ label: "Risk grade", value: risk.gradeLabel, note: risk.reasons.length === 0 ? "None of the warning signs applies." : undefined }],
+    tables: risk.scenarios.length > 0 ? [table] : [],
+    lists: [{ title: "Why", items: risk.reasons }],
+    notes: [
+      "The grade counts five warning signs in the model and does not change the verdict score. Its thresholds are Evalative's own judgment, not a market standard.",
+      "The setbacks are fixed illustrations, not predictions, and can arrive together; the figures do not add them up.",
+    ],
+  });
+}
+
 function assumptionsSection(input: ReportInput): ReportSection {
   const provenance = input.assumptionProvenance;
   const table: ReportTable = {
@@ -530,7 +603,7 @@ function verdictSection(input: ReportInput): ReportSection {
   });
 }
 
-/** The whole report, eight parts in order, ready for a print component to render. */
+/** The whole report, ten parts in order, ready for a print component to render. */
 export function buildReportDocument(input: ReportInput): ReportDocument {
   const generatedOn = formatGeneratedOn(input.generatedOn);
   return {
@@ -547,6 +620,8 @@ export function buildReportDocument(input: ReportInput): ReportDocument {
       comparablesSection(input),
       financialsSection(input),
       scenariosSection(input),
+      projectionSection(input),
+      riskSection(input),
       assumptionsSection(input),
       verdictSection(input),
     ],
