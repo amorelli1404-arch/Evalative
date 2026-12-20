@@ -46,11 +46,11 @@ const SCENARIO_LABELS: Record<string, string> = RESEARCH_LABELS;
 function describeAlert(alert: Alert, propertyAddress: string | undefined): string {
   if (alert.alert_type === "mortgage_rate") {
     const verb = alert.direction === "at_or_below" ? "falls to or below" : "rises to or above";
-    return `Notify when the 30yr fixed rate ${verb} ${alert.target_rate_pct}%`;
+    return `Flag when the 30yr fixed rate ${verb} ${alert.target_rate_pct}%`;
   }
   const what = alert.alert_type === "price_change" ? "value" : "rent estimate";
   const address = propertyAddress ?? "this property";
-  return `Notify when ${address}'s ${what} moves by ${alert.threshold_pct}% or more`;
+  return `Flag when ${address}'s ${what} moves by ${alert.threshold_pct}% or more`;
 }
 
 function AlertRow({ alert, propertyAddress, onRemove }: { alert: Alert; propertyAddress: string | undefined; onRemove?: (id: string) => void }) {

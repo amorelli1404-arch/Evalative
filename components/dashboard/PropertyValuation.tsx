@@ -237,7 +237,7 @@ export default function PropertyValuation({ onNavigate }: PanelProps) {
           <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{evidence.sourceLabel}</p>
           {!isSynced && (
             <TextAction onClick={() => onNavigate("properties")} className="mt-3 no-print">
-              Connect a real property
+              {property ? "See sync status" : "Connect a real property"}
             </TextAction>
           )}
         </div>

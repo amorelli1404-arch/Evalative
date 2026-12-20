@@ -87,7 +87,7 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
           level="view"
           eyebrow="Real-data evaluation"
           title="Put one question to your property's own data."
-          description="Evaluations use a connected property's synced data, never sample numbers. Connect one and it can answer any of these."
+          description={propertyId ? "Evaluations use a property's synced data, never sample numbers. This property has not finished syncing, so they open once it has." : "Evaluations use a connected property's synced data, never sample numbers. Connect one and it can answer any of these."}
         />
         <dl style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
           {SCENARIO_OPTIONS.map((option) => (
@@ -98,7 +98,7 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
           ))}
         </dl>
         <div className="no-print">
-          <PrimaryButton onClick={() => onNavigate("properties")}>Connect a property</PrimaryButton>
+          <PrimaryButton onClick={() => onNavigate("properties")}>{propertyId ? "See sync status" : "Connect a property"}</PrimaryButton>
         </div>
       </div>
     );
@@ -302,7 +302,7 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
               className="no-print text-xs underline mt-3 mb-4 block"
               style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}
             >
-              Download your Decision Journal as a PDF →
+              Go to Reports to download your Decision Journal →
             </button>
             <DisclaimerBanner variant="compact" onDark />
           </Panel>

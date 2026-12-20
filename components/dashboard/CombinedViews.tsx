@@ -79,7 +79,7 @@ export function RenovationView(props: PanelProps) {
           <DynamicRenovationEngine {...props} />
         </Part>
       ) : (
-        <p className="mt-10 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        <p id={WORKSPACE_ANCHORS.costAdjusted} className="ws-anchor mt-10 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           Max adjusts these projects for today&apos;s construction costs, using the government cost index.{" "}
           <a href="/pricing" className="ws-link" style={{ color: COLORS.ink }}>Compare plans</a>
         </p>

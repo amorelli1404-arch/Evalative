@@ -280,8 +280,8 @@ export default function PropertyHeader({ assessment, onNavigate }: PropertyHeade
 
       {evidence.status === "failed" && (
         <p role="status" className="mt-6 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>
-          We couldn&apos;t sync live data for this address. Check again above, or disconnect to try a different one — everything below keeps
-          working on your own numbers meanwhile.
+          We couldn&apos;t sync live data for this address. Everything below keeps working on your own numbers; disconnect to try a
+          different address.
         </p>
       )}
 

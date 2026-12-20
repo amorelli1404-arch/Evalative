@@ -167,7 +167,7 @@ function ConnectionNotice() {
   const { property, loadError, isSyncStalled, isLoadingProperty, retryLoad, disconnect } = useConnectedProperty();
   const hasSyncFailed = property?.data_sync_status === "failed";
   if (!loadError && !isSyncStalled && !hasSyncFailed) return null;
-  const message = loadError ?? (hasSyncFailed ? "The last attempt to sync this property did not work. It may have been temporary." : null) ?? "Syncing this property is taking longer than usual, so automatic checking has paused.";
+  const message = loadError ?? (hasSyncFailed ? "Live data for this property could not be synced, and a sync cannot be restarted from here yet." : null) ?? "Syncing this property is taking longer than usual, so automatic checking has paused.";
   const retryLabel = isLoadingProperty ? "Trying again…" : loadError ? "Try again" : "Check again";
   return (
     <div role="alert" className="no-print mb-8 max-w-2xl pl-4 py-1" style={{ borderLeft: `2px solid ${loadError ? COLORS.clay : COLORS.ochre}` }}>
@@ -176,9 +176,12 @@ function ConnectionNotice() {
         The figures below are typed-in or starting numbers, not live data for this property.
       </p>
       <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
-        <button type="button" onClick={retryLoad} disabled={isLoadingProperty} className="ws-link text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-          {retryLabel}
-        </button>
+        {/* A failed sync is a stored result: asking again only re-reads it, so no retry is offered for it. */}
+        {(loadError || isSyncStalled) && (
+          <button type="button" onClick={retryLoad} disabled={isLoadingProperty} className="ws-link text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
+            {retryLabel}
+          </button>
+        )}
         <button type="button" onClick={disconnect} className="ws-link text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           Use the sample property
         </button>
@@ -311,9 +314,13 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
     if (resolved.anchor) scrollToAnchorWhenReady(resolved.anchor, anchorFrameRef);
   };
 
+  // Prints the property overview, then puts back the view the reader was on.
   const exportReport = () => {
+    const previous = activeTab;
     setActiveTab("overview");
-    writeViewToUrl("overview", "push");
+    if (previous !== "overview") {
+      window.addEventListener("afterprint", () => setActiveTab(previous), { once: true });
+    }
     window.setTimeout(() => window.print(), PRINT_DELAY_MS);
   };
 

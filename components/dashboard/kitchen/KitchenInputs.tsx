@@ -84,7 +84,7 @@ export function PhotoStage({
   return (
     <section aria-label="Photos">
       <StageHeading number="01" title="Photos of the kitchen">
-        Add photos, a floor plan and inspiration images to keep with this estimate and its printed report. They stay on this device: nothing is uploaded.
+        Add photos, a floor plan and inspiration images to print with this estimate. They are held only while this page is open: nothing is uploaded or saved, so add them again after leaving or reloading.
       </StageHeading>
       <Warning>
         Automatic photo analysis is not available yet, so nothing is detected from these images. You describe the kitchen yourself in the next step, and every measurement in the estimate is one you entered or one derived from it by a stated rule.

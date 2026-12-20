@@ -439,7 +439,7 @@ const STATUS_ACTIONS: Partial<Record<EvidenceCompleteness["status"], NextAction>
   },
   failed: {
     kind: "retry_sync",
-    text: "Check the property again. Its valuation and comparables could not be loaded.",
+    text: "This property's valuation and comparables could not be synced, so the verdict runs on your own numbers. Treat it as provisional.",
     tab: "properties",
     change: null,
   },

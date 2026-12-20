@@ -204,7 +204,7 @@ export default function InvestmentModel({ onNavigate }: PanelProps) {
             {isSynced ? (
               <TextAction onClick={() => onNavigate("metrics")}>Compare with this property&apos;s synced data</TextAction>
             ) : (
-              <TextAction onClick={() => onNavigate("properties")}>Connect a property for real-data metrics</TextAction>
+              <TextAction onClick={() => onNavigate("properties")}>{connectedProperty.propertyId ? "See this property's sync status" : "Connect a property for real-data metrics"}</TextAction>
             )}
             <TextAction onClick={() => onNavigate("simulator")}>Optimistic & pessimistic cases</TextAction>
           </div>

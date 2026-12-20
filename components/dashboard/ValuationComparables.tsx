@@ -67,10 +67,18 @@ function ComparablesMap({ comparables, latitude, longitude, selectedId, isDemo, 
 export default function ValuationComparables({ comparables, subjectLatitude, subjectLongitude, isDemo }: ValuationComparablesProps) {
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const tableRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<HTMLDivElement>(null);
   const relevance = useRelevanceContext();
   const rows = rowsFromComparableSales(comparables);
   const sourceById = new Map(rows.map((row, index) => [row.id, comparables[index]]));
   const hasMap = subjectLatitude !== null && subjectLongitude !== null && comparables.length > 0;
+
+  // Below the wide layout the map sits under the table, so bring it into view when a row asks to be shown on it.
+  const handleRowSelect = (id: string | null) => {
+    setSelectedId(id);
+    if (id === null) return;
+    window.requestAnimationFrame(() => mapRef.current?.scrollIntoView({ block: "nearest", behavior: scrollBehaviorFor(prefersReducedMotion()) }));
+  };
 
   const handleMarkerSelect = (id: string) => {
     setSelectedId(id);
@@ -101,7 +109,7 @@ export default function ValuationComparables({ comparables, subjectLatitude, sub
       rows={rows}
       renderNote={renderNote}
       selectedId={selectedId}
-      onSelect={hasMap ? setSelectedId : undefined}
+      onSelect={hasMap ? handleRowSelect : undefined}
       footer={
         <div>
           <SourceLine source="RentCast valuation response" limitation="Prices are listing prices, not confirmed sale prices" isDemo={isDemo} />
@@ -129,7 +137,7 @@ export default function ValuationComparables({ comparables, subjectLatitude, sub
   return (
     <div className="grid xl:grid-cols-12 gap-8">
       <div ref={tableRef} className="xl:col-span-7 min-w-0">{table}</div>
-      <div className="xl:col-span-5 min-w-0">
+      <div ref={mapRef} className="xl:col-span-5 min-w-0 ws-anchor">
         <ComparablesMap comparables={comparables} latitude={subjectLatitude} longitude={subjectLongitude} selectedId={selectedId} isDemo={isDemo} onSelect={handleMarkerSelect} />
       </div>
     </div>

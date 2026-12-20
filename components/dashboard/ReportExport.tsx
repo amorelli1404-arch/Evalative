@@ -151,7 +151,7 @@ export default function ReportExport({ onExport, onNavigate }: PanelProps) {
                 <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
                   Available once a real property is connected and synced. It is not generated for the sample property.
                 </p>
-                <TextAction onClick={() => onNavigate("properties")} className="mt-2">Connect a property</TextAction>
+                <TextAction onClick={() => onNavigate("properties")} className="mt-2">{connectedProperty.propertyId ? "See sync status" : "Connect a property"}</TextAction>
               </>
             )}
           </section>

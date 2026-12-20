@@ -44,7 +44,6 @@ export function CostAdjustedRenovation({ costs }: { costs: ConstructionCosts }) 
 
   return (
     <div>
-      {HEADER}
       <p className="text-base mb-6 max-w-2xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
         Remodelling materials and labour now cost {describeCostDrift(costs.cost_multiplier_vs_2024)}.
       </p>

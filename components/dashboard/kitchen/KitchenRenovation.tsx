@@ -189,7 +189,7 @@ function KitchenPlanner() {
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <PrimaryButton onClick={() => window.print()} disabled={!hasCost}>Print or save as PDF</PrimaryButton>
           <p className="text-xs max-w-xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-            Prints this page as a report: photos, the estimate with every source, value impact, timeline and comparison. Choose &quot;Save as PDF&quot; in the print dialog.
+            {!hasCost && "Needs a priced estimate first: enter the kitchen's measurements above. "}Prints this page as a report: photos, the estimate with every source, value impact, timeline and comparison. Choose &quot;Save as PDF&quot; in the print dialog.
           </p>
         </div>
         <div className="mt-6">
