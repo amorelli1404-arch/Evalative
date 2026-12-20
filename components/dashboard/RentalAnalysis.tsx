@@ -5,7 +5,7 @@
  *
  * Rental Analysis section. Sourced market information (RentCast's rent
  * estimate for this address, its rental comparables and the recorded rent
- * history) is kept visibly separate from modelled figures (the user's own
+ * history, with the advertised rents drawn as a distribution) is kept visibly separate from modelled figures (the user's own
  * rent assumption and the short-let comparison). With no property connected
  * the sourced half shows labelled demo data, which can never be copied into
  * the user's model.
@@ -19,6 +19,7 @@ import { formatPercent } from "../../lib/chartScale";
 import { useAssumptions } from "./AssumptionsContext";
 import { RentalTrendPanel } from "./MarketIntelligence";
 import RentalStrategyComparison from "./RentalStrategyComparison";
+import RentDistribution from "./RentDistribution";
 import SourcedContent from "./SourcedContent";
 import { DataTag, SourceLine } from "./states";
 import { useDebouncedValue } from "./useDebouncedValue";
@@ -145,6 +146,11 @@ function RentEvidence({ marketIntelligence, isDemo }: { marketIntelligence: Mark
           <PrimaryButton onClick={() => setAssumption("monthlyRent", Math.round(rentEstimate))}>Use {formatCurrency(rentEstimate)} in my model</PrimaryButton>
         </div>
       )}
+
+      <section aria-label="Spread of advertised rents">
+        <Eyebrow className="mb-4">Where this home&apos;s rent sits among the listings</Eyebrow>
+        <RentDistribution comps={marketIntelligence.rental_comparables} rentAssumption={assumptions.monthlyRent} rentEstimate={rentEstimate} isDemo={isDemo} />
+      </section>
 
       <section>
         <Eyebrow className="mb-4">Rental comparables · {marketIntelligence.rental_comparables.length}</Eyebrow>

@@ -5,7 +5,8 @@
  *
  * Market Research -> Local market: an evidence-conditional market reading
  * (lib/marketInterpretation), supply and selling speed, the comparables
- * map and the state price index. Rental comparables and the rent trend
+ * map, the ZIP code's monthly history (LocalMarketHistory) and the state
+ * price index. Rental comparables and the rent trend
  * live in the Rental Analysis section (RentalTrendPanel is exported for it). Combines TWO real
  * endpoints deliberately, rather than duplicating either:
  *   - GET /properties/{id}/market-data (usePropertyMarketData): subject
@@ -32,10 +33,11 @@ import { useAssumptions } from "./AssumptionsContext";
 import { MARKET_RULES, interpretMarket, type FindingTone, type MarketFinding } from "../../lib/marketInterpretation";
 import { median, seriesChange } from "../../lib/chartScale";
 import TrendChart from "./charts/TrendChart";
+import LocalMarketHistory from "./LocalMarketHistory";
 import MarketMapExplorer from "./MarketMapExplorer";
 import SellingSpeed from "./SellingSpeed";
 import SourcedContent from "./SourcedContent";
-import { SourceLine } from "./states";
+import { SourceLine, UnavailableState } from "./states";
 import { combineSources, useMarketDataSource, useMarketIntelligenceSource } from "./usePropertyData";
 import { Disclosure, Eyebrow, SourceNote, TextAction, formatCurrency } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
@@ -44,6 +46,13 @@ const MAP_LEGEND = [
   { label: "This property", color: COLORS.accent },
   { label: "Comparable listing", color: COLORS.moss },
   { label: "Rental listing", color: COLORS.ochre },
+];
+
+/** Area figures a reader would look for here that no connected source provides. Said plainly, never estimated. */
+const AREA_GAPS = [
+  { what: "Area rent trend", why: "No connected source reports how rents across this area have moved over time. The rent estimate history under Rental analysis is for this property only." },
+  { what: "Population", why: "No connected source reports how many people live in this area or how that is changing, so population growth is not part of any reading here." },
+  { what: "Employment", why: "No connected source reports local jobs or unemployment, so the strength of the local job market is not shown or assumed." },
 ];
 
 function formatQuarter(isoDate: string): string {
@@ -291,8 +300,21 @@ export default function MarketIntelligence({ onNavigate }: PanelProps) {
           </div>
         </section>
 
+        <section aria-label="Local market history">
+          <LocalMarketHistory />
+        </section>
+
         <section aria-label="Price history">
           <PriceTrendPanel trend={intelligence.price_trend} isDemo={isDemo} />
+        </section>
+
+        <section aria-label="Area rents, population and jobs">
+          <Eyebrow className="mb-4">Area rents, population & jobs</Eyebrow>
+          <div className="flex flex-col gap-5">
+            {AREA_GAPS.map((gap) => (
+              <UnavailableState key={gap.what} what={gap.what}>{gap.why}</UnavailableState>
+            ))}
+          </div>
         </section>
 
         <SourceNote>
