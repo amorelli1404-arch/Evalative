@@ -29,6 +29,7 @@ import { usePreviousValuation } from "./usePreviousValuation";
 import type { ValuationEvidence } from "./useValuationEvidence";
 import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
 import ValuationSpectrum from "./ValuationSpectrum";
+import VerdictFigures from "./VerdictFigures";
 import type { PanelProps, TabKey } from "./PremiumDashboard";
 
 const SCENARIO_SENTIMENT: Record<VerdictOutcome, VerdictSentiment> = {
@@ -188,6 +189,8 @@ export default function DashboardOverview({ tier, onNavigate, visitedViews = [] 
   return (
     <div>
       <PropertyHeader assessment={metrics.assessment} onNavigate={onNavigate} />
+      <Rule />
+      <VerdictFigures metrics={metrics} realRent={realRent} onNavigate={onNavigate} />
       <Rule />
 
       <section aria-labelledby="spectrum-title">
