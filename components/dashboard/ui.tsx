@@ -11,6 +11,7 @@
 
 import { useEffect, useState, type ChangeEvent, type CSSProperties, type ReactNode } from "react";
 import { formatNumberDraft, parseNumberDraft, settleNumberDraft, syncNumberDraft } from "../../lib/numberDraft";
+import { nextSortState, sortRows, type SortDirection, type SortState, type SortValue } from "../../lib/tableSort";
 import { roundEstimate } from "../../lib/workspaceAnalytics";
 import { DataTag, type DataTagKind } from "./states";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
@@ -399,6 +400,10 @@ export interface DataTableColumn<Row> {
   /** Text colour for the column's cells; defaults to ink for names and muted ink for figures. */
   color?: string;
   cell: (row: Row, index: number) => ReactNode;
+  /** Makes the column sortable: what a row sorts by. A row with no value (null) stays last in both directions. */
+  sortValue?: (row: Row) => SortValue;
+  /** The direction the first activation of the header sorts in; ascending unless set. */
+  sortFirstDirection?: SortDirection;
 }
 
 interface DataTableProps<Row> {
@@ -413,26 +418,75 @@ interface DataTableProps<Row> {
   minWidth?: number;
   /** Rows to pick out, e.g. the reader's own plan. */
   isRowEmphasised?: (row: Row, index: number) => boolean;
+  /** The sort the table opens with; its key must be a column that declares sortValue. Rows keep their given order without it. */
+  defaultSort?: SortState;
+}
+
+const SORT_MARK: Record<SortDirection | "none", string> = { ascending: "▲", descending: "▼", none: "↕" };
+
+interface SortableThProps {
+  label: string;
+  children: ReactNode;
+  isNumeric?: boolean;
+  minWidth?: number;
+  /** The direction this column is sorted in, or null when another column (or none) is. */
+  direction: SortDirection | null;
+  onSort: () => void;
+}
+
+/** A column header that sorts: a real button, the state on the th, and a mark whose shape gives the direction. */
+function SortableTh({ label, children, isNumeric = false, minWidth, direction, onSort }: SortableThProps) {
+  return (
+    <th scope="col" aria-sort={direction ?? "none"} className={`py-1 pr-4 last:pr-0 ${CELL_ALIGN[isNumeric ? "right" : "left"]}`} style={{ minWidth }}>
+      <button
+        type="button"
+        onClick={onSort}
+        title={`Sort by ${label}`}
+        className={`inline-flex items-center gap-1.5 py-1.5 ${isNumeric ? "flex-row-reverse" : ""}`}
+        style={{ ...TYPE.fieldLabel, color: direction === null ? COLORS.inkMuted : COLORS.ink }}
+      >
+        <span>{children}</span>
+        <span aria-hidden="true" style={{ fontSize: "11px", lineHeight: 1, color: direction === null ? COLORS.inkFaint : COLORS.accent }}>{SORT_MARK[direction ?? "none"]}</span>
+      </button>
+    </th>
+  );
 }
 
 const DEFAULT_TABLE_MIN_WIDTH_PX = 640;
 /** Narrower tables fit a phone without scrolling, so they carry no hint. */
 const MIN_COLUMNS_FOR_SCROLL_HINT = 4;
 
-export function DataTable<Row>({ caption, columns, rows, rowKey, mobile = "scroll", minWidth = DEFAULT_TABLE_MIN_WIDTH_PX, isRowEmphasised }: DataTableProps<Row>) {
+export function DataTable<Row>({ caption, columns, rows, rowKey, mobile = "scroll", minWidth = DEFAULT_TABLE_MIN_WIDTH_PX, isRowEmphasised, defaultSort }: DataTableProps<Row>) {
   const isStacked = mobile === "stack";
+  const [sort, setSort] = useState<SortState | null>(defaultSort ?? null);
+  // A table with no sortable column, or a sort on a column that is gone, shows its rows exactly as given.
+  const sortedBy = sort === null ? undefined : columns.find((column) => column.key === sort.key && column.sortValue);
+  const shownRows = sort !== null && sortedBy?.sortValue ? sortRows(rows, sortedBy.sortValue, sort.direction) : rows;
   const table = (
     <table className={`ws-table text-sm ${isStacked ? "ws-table--stack" : ""}`} style={{ fontFamily: FONT_FAMILY.body, minWidth: isStacked ? undefined : minWidth }}>
       <caption className="sr-only">{caption}</caption>
       <thead>
         <tr>
-          {columns.map((column) => (
-            <Th key={column.key} isNumeric={column.isNumeric} minWidth={column.minWidth}>{column.header ?? column.label}</Th>
-          ))}
+          {columns.map((column) =>
+            column.sortValue ? (
+              <SortableTh
+                key={column.key}
+                label={column.label}
+                isNumeric={column.isNumeric}
+                minWidth={column.minWidth}
+                direction={sort !== null && sortedBy?.key === column.key ? sort.direction : null}
+                onSort={() => setSort((current) => nextSortState(current, column.key, column.sortFirstDirection))}
+              >
+                {column.header ?? column.label}
+              </SortableTh>
+            ) : (
+              <Th key={column.key} isNumeric={column.isNumeric} minWidth={column.minWidth}>{column.header ?? column.label}</Th>
+            ),
+          )}
         </tr>
       </thead>
       <tbody>
-        {rows.map((row, index) => {
+        {shownRows.map((row, index) => {
           const isEmphasised = isRowEmphasised ? isRowEmphasised(row, index) : false;
           return (
             <tr key={rowKey(row, index)} className="ws-row" style={{ borderTop: `1px solid ${COLORS.hairline}`, backgroundColor: isEmphasised ? COLORS.accentSoft : undefined }}>

@@ -5,8 +5,8 @@
  *
  * The Valuation section: estimated value against asking price on the
  * valuation spectrum, price per square foot, reliability and data
- * coverage, the property's recorded characteristics, real comparable
- * sales, and the real (state-level FHFA) price history when it exists.
+ * coverage, the property's recorded characteristics, the comparable
+ * listings with their map (ValuationComparables), and the real (state-level FHFA) price history when it exists.
  *
  * Real figures come straight from GET /properties/{id} and
  * /properties/{id}/market-data (and /market-intelligence for history);
@@ -15,9 +15,7 @@
  * backend has no data for renders as "not available", never a placeholder.
  */
 
-import type { ComparableSale } from "../../lib/api/client";
 import { median } from "../../lib/chartScale";
-import { describeRelevanceRules, explainComparable } from "../../lib/comparableRelevance";
 import { DEMO_SUBJECT } from "../../lib/demo/demoSubject";
 import DisclaimerBanner from "../legal/DisclaimerBanner";
 import { useAssumptions } from "./AssumptionsContext";
@@ -25,10 +23,11 @@ import DistributionChart, { type DistributionDot, type DistributionMarker } from
 import { PriceTrendPanel } from "./MarketIntelligence";
 import SourcedContent from "./SourcedContent";
 import { DataTag, SourceLine } from "./states";
-import { useMarketDataSource, useMarketIntelligenceSource, useRelevanceContext } from "./usePropertyData";
+import { useMarketDataSource, useMarketIntelligenceSource } from "./usePropertyData";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { Disclosure, Eyebrow, Figure, Meter, SourceNote, TextAction, formatCurrency } from "./ui";
 import { useValuationEvidence, type ValuationEvidence } from "./useValuationEvidence";
+import ValuationComparables from "./ValuationComparables";
 import ValuationSpectrum from "./ValuationSpectrum";
 import AdjustedComparisons from "./AdjustedComparisons";
 import type { PanelProps } from "./PremiumDashboard";
@@ -36,28 +35,10 @@ import type { PanelProps } from "./PremiumDashboard";
 const DAY_MS = 86_400_000;
 const STALE_VALUATION_DAYS = 90;
 
-function formatDate(value: string | null): string {
-  if (!value) return "unknown date";
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
-}
-
 function daysSince(value: string | null): number | null {
   if (!value) return null;
   const t = new Date(value).getTime();
   return Number.isNaN(t) ? null : Math.max(0, Math.floor((Date.now() - t) / DAY_MS));
-}
-
-function formatPricePerSqft(listingPrice: number | null, squareFootage: number | null): string {
-  if (listingPrice === null || squareFootage === null || squareFootage === 0) return "—";
-  return `${formatCurrency(Math.round(listingPrice / squareFootage))}`;
-}
-
-function formatSimilarity(correlation: number | null): string {
-  if (correlation === null) return "—";
-  const pct = correlation <= 1 ? correlation * 100 : correlation;
-  return `${Math.round(pct)}%`;
 }
 
 function PricePerSqft({ evidence, sqft, compMedianPerSqft }: { evidence: ValuationEvidence; sqft: number; compMedianPerSqft: number | null }) {
@@ -156,67 +137,6 @@ function Characteristics({ property, isDemo }: { property: HomeFacts; isDemo: bo
       </dl>
       <div className="mt-2">
         <SourceLine source="Public records via RentCast" limitation="A dash means no value was reported" isDemo={isDemo} />
-      </div>
-    </div>
-  );
-}
-
-/** The listing, why it is comparable, and anything about it to be careful with. */
-function ComparableName({ comparable, relevance }: { comparable: ComparableSale; relevance: ReturnType<typeof useRelevanceContext> }) {
-  const { summary, cautions } = explainComparable(comparable, relevance.subject, relevance.today, relevance.options);
-  return (
-    <td className="py-3 pr-4" style={{ color: COLORS.ink, minWidth: 240 }}>
-      {comparable.formatted_address}
-      <span className="block text-[11px] leading-snug mt-0.5" style={{ color: COLORS.inkMuted }}>{summary}</span>
-      {cautions.length > 0 && (
-        <span className="block text-[11px] leading-snug mt-0.5" style={{ color: COLORS.ochre }}>Check: {cautions.map((c) => c.text).join(" · ")}</span>
-      )}
-    </td>
-  );
-}
-
-function ComparablesTable({ comparables, isDemo }: { comparables: ComparableSale[]; isDemo: boolean }) {
-  const relevance = useRelevanceContext();
-  if (comparables.length === 0) {
-    return <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>No comparable listings found yet for this property.</p>;
-  }
-  const headers = ["Address", "Listed price", "$/sq ft", "Distance", "Listed", "Similarity"];
-  return (
-    <div className="overflow-x-auto" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-      <table className="w-full text-sm" style={{ fontFamily: FONT_FAMILY.body }}>
-        <thead>
-          <tr>
-            {headers.map((h, i) => (
-              <th key={h} className={`py-2.5 pr-4 text-[11px] uppercase font-medium ${i > 0 ? "text-right" : "text-left"}`} style={{ color: COLORS.inkMuted, letterSpacing: "0.06em" }}>
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {comparables.map((comp, i) => (
-            <tr key={`${comp.formatted_address}-${i}`} className="ws-row" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-              <ComparableName comparable={comp} relevance={relevance} />
-              <td className="py-3 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
-                {comp.listing_price !== null ? formatCurrency(comp.listing_price) : "—"}
-              </td>
-              <td className="py-3 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{formatPricePerSqft(comp.listing_price, comp.square_footage)}</td>
-              <td className="py-3 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
-                {comp.distance_miles !== null ? `${comp.distance_miles.toFixed(1)} mi` : "—"}
-              </td>
-              <td className="py-3 pr-4 text-right whitespace-nowrap" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{comp.listed_date ? formatDate(comp.listed_date) : "—"}</td>
-              <td className="py-3 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{formatSimilarity(comp.correlation)}</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-      <div className="mt-3">
-        <SourceLine source="RentCast valuation response" limitation="Prices are listing prices, not confirmed sale prices" isDemo={isDemo} />
-        <Disclosure summary="How a listing's relevance is described">
-          <ul className="list-disc pl-5 flex flex-col gap-1">
-            {describeRelevanceRules(relevance.options).map((rule) => <li key={rule}>{rule}</li>)}
-          </ul>
-        </Disclosure>
       </div>
     </div>
   );
@@ -364,7 +284,7 @@ export default function PropertyValuation({ onNavigate }: PanelProps) {
                 </div>
                 <TextAction onClick={() => onNavigate("cma")} className="no-print">Choose which comps count</TextAction>
               </div>
-              <ComparablesTable comparables={data.comparables} isDemo={isDemo} />
+              <ValuationComparables comparables={data.comparables} subjectLatitude={data.subject_latitude} subjectLongitude={data.subject_longitude} isDemo={isDemo} />
             </section>
           </div>
         )}

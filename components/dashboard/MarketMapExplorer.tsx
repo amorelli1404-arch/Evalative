@@ -20,10 +20,11 @@ import { formatCurrency } from "./ui";
 import { useRelevanceContext } from "./usePropertyData";
 import { prefersReducedMotion, scrollBehaviorFor } from "../../lib/motion";
 
-const MAP_HEIGHT_PX = 440;
+export const MAP_HEIGHT_PX = 440;
 
 // Leaflet reads `window` at module load -- must never run during SSR.
-const ComparableSalesMap = dynamic(() => import("./ComparableSalesMap"), {
+// Exported so the valuation view's comparables use the same lazily loaded map.
+export const LazyComparableSalesMap = dynamic(() => import("./ComparableSalesMap"), {
   ssr: false,
   loading: () => (
     <div className="flex items-center justify-center" style={{ height: MAP_HEIGHT_PX, backgroundColor: COLORS.slateSoft }}>
@@ -88,7 +89,7 @@ export default function MarketMapExplorer({ subjectLatitude, subjectLongitude, s
   return (
     <div className="grid lg:grid-cols-12 gap-6 lg:gap-8">
       <div className="lg:col-span-7">
-        <ComparableSalesMap
+        <LazyComparableSalesMap
           subjectLatitude={subjectLatitude}
           subjectLongitude={subjectLongitude}
           saleComparables={showSales ? saleComparables : []}

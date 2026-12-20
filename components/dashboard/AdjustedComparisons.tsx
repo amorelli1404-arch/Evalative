@@ -18,7 +18,7 @@ import { formatPercent } from "../../lib/chartScale";
 import { COLORS, FONT_FAMILY } from "./theme";
 import type { ValuationReport } from "../../lib/api/client";
 import { SALES_COMPARISON_RULES as RULES, reconciliationShares, timeAdjustmentLabel, weightShares } from "../../lib/salesComparison";
-import { Disclosure, Eyebrow, Figure, SourceNote, formatCurrency, formatEstimate } from "./ui";
+import { DataTable, Disclosure, Eyebrow, Figure, SourceNote, formatCurrency, formatEstimate, type DataTableColumn } from "./ui";
 
 type SalesComparison = ValuationReport["sales_comparison"];
 
@@ -69,48 +69,73 @@ function Reconciliation({ sales, isDemo }: { sales: SalesComparison; isDemo: boo
   );
 }
 
-const HEADERS = ["Comparable listing", "Asking", "Market", "Size", "Beds", "Baths", "Adjusted", "Net / gross", "Weight"];
+type AdjustedComparable = SalesComparison["comparables"][number];
+/** One listing of the grid with its share of the indicated value, so the share travels with the row when sorted. */
+interface GridRow {
+  key: string;
+  comparable: AdjustedComparable;
+  weightPercent: number;
+}
+
+/** A signed adjustment: the sign is in the text, colour only supports it. */
+function adjustment(value: number) {
+  return <span style={{ color: adjColor(value) }}>{signedMoney(value)}</span>;
+}
+
+function adjustmentColumn(key: string, label: string, pick: (c: AdjustedComparable) => number): DataTableColumn<GridRow> {
+  return { key, label, isNumeric: true, sortValue: (row) => pick(row.comparable), cell: (row) => adjustment(pick(row.comparable)) };
+}
+
+const GRID_COLUMNS: DataTableColumn<GridRow>[] = [
+  {
+    key: "listing",
+    label: "Comparable listing",
+    isRowHeader: true,
+    minWidth: 200,
+    sortValue: (row) => row.comparable.address,
+    cell: ({ comparable: c }) => (
+      <>
+        {c.address}
+        <span className="block text-xs" style={{ color: COLORS.inkMuted }}>
+          {[c.distance_miles !== null ? `${c.distance_miles.toFixed(1)} mi` : null, c.listed_date ? `listed ${c.listed_date}` : null].filter(Boolean).join(" · ")}
+        </span>
+      </>
+    ),
+  },
+  { key: "asking", label: "Asking", isNumeric: true, color: COLORS.ink, sortValue: (row) => row.comparable.asking_price, cell: (row) => formatCurrency(row.comparable.asking_price) },
+  adjustmentColumn("market", "Market", (c) => c.time_adjustment),
+  adjustmentColumn("size", "Size", (c) => c.living_area_adjustment),
+  adjustmentColumn("beds", "Beds", (c) => c.bedroom_adjustment),
+  adjustmentColumn("baths", "Baths", (c) => c.bathroom_adjustment),
+  {
+    key: "adjusted",
+    label: "Adjusted",
+    isNumeric: true,
+    color: COLORS.ink,
+    sortValue: (row) => row.comparable.adjusted_price,
+    cell: (row) => <span style={{ fontWeight: 600 }}>{formatCurrency(row.comparable.adjusted_price)}</span>,
+  },
+  {
+    key: "netGross",
+    label: "Net / gross",
+    isNumeric: true,
+    // Sorted by gross adjustment: how much the listing had to be changed in total.
+    sortValue: (row) => row.comparable.gross_adjustment_pct,
+    sortFirstDirection: "descending",
+    cell: ({ comparable: c }) => (
+      <span style={{ color: c.within_adjustment_guidelines ? COLORS.inkMuted : COLORS.ochre }}>
+        {formatPercent(c.net_adjustment_pct)} / {c.gross_adjustment_pct.toFixed(1)}%
+        {!c.within_adjustment_guidelines && <span className="block text-[11px]" style={{ fontFamily: FONT_FAMILY.body }}>beyond guidelines</span>}
+      </span>
+    ),
+  },
+  { key: "weight", label: "Weight", isNumeric: true, sortValue: (row) => row.weightPercent, sortFirstDirection: "descending", cell: (row) => `${row.weightPercent}%` },
+];
 
 function Grid({ sales }: { sales: SalesComparison }) {
   const shares = weightShares(sales.comparables);
-  const mono = { fontFamily: FONT_FAMILY.mono };
-  return (
-    <div className="overflow-x-auto" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-      <table className="w-full text-sm whitespace-nowrap" style={{ fontFamily: FONT_FAMILY.body }}>
-        <thead>
-          <tr>
-            {HEADERS.map((h, i) => (
-              <th key={h} scope="col" className={`py-2.5 pr-4 text-[11px] uppercase font-medium ${i > 0 ? "text-right" : "text-left"}`} style={{ color: COLORS.inkMuted, letterSpacing: "0.06em" }}>
-                {h}
-              </th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {sales.comparables.map((c, i) => (
-            <tr key={`${c.address}-${i}`} className="ws-row" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-              <td className="py-3 pr-4 whitespace-normal" style={{ color: COLORS.ink, minWidth: 200 }}>
-                {c.address}
-                <span className="block text-xs" style={{ color: COLORS.inkMuted }}>
-                  {[c.distance_miles !== null ? `${c.distance_miles.toFixed(1)} mi` : null, c.listed_date ? `listed ${c.listed_date}` : null].filter(Boolean).join(" · ")}
-                </span>
-              </td>
-              <td className="py-3 pr-4 text-right" style={{ ...mono, color: COLORS.ink }}>{formatCurrency(c.asking_price)}</td>
-              {[c.time_adjustment, c.living_area_adjustment, c.bedroom_adjustment, c.bathroom_adjustment].map((v, j) => (
-                <td key={j} className="py-3 pr-4 text-right" style={{ ...mono, color: adjColor(v) }}>{signedMoney(v)}</td>
-              ))}
-              <td className="py-3 pr-4 text-right" style={{ ...mono, color: COLORS.ink, fontWeight: 600 }}>{formatCurrency(c.adjusted_price)}</td>
-              <td className="py-3 pr-4 text-right" style={{ ...mono, color: c.within_adjustment_guidelines ? COLORS.inkMuted : COLORS.ochre }}>
-                {formatPercent(c.net_adjustment_pct)} / {c.gross_adjustment_pct.toFixed(1)}%
-                {!c.within_adjustment_guidelines && <span className="block text-[11px]" style={{ fontFamily: FONT_FAMILY.body }}>beyond guidelines</span>}
-              </td>
-              <td className="py-3 text-right" style={{ ...mono, color: COLORS.inkMuted }}>{shares[i]}%</td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  );
+  const rows: GridRow[] = sales.comparables.map((comparable, index) => ({ key: `${comparable.address}-${index}`, comparable, weightPercent: shares[index] }));
+  return <DataTable caption="Comparable listings adjusted toward this home" columns={GRID_COLUMNS} rows={rows} rowKey={(row) => row.key} minWidth={880} />;
 }
 
 /** Presentational: one sales comparison section. Exported so it can be shown with a captured response. */
