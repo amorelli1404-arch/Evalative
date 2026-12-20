@@ -24,6 +24,7 @@ import {
   type ScenarioCase,
 } from "../../lib/premiumTypes";
 import HoldingProjection from "./HoldingProjection";
+import RiskAndHorizons from "./RiskAndHorizons";
 import MarketRealityCheck from "./MarketRealityCheck";
 import { AssumptionFields, useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
@@ -127,6 +128,7 @@ export default function InvestmentScenarioSimulator() {
       </div>
 
       <HoldingProjection />
+      <RiskAndHorizons />
     </div>
   );
 }
