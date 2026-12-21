@@ -36,9 +36,11 @@ export function formatSignedCurrency(value: number): string {
 /** "$432k" / "$1.25m" for axis labels where full figures would collide. */
 export function formatCompactCurrency(value: number): string {
   const abs = Math.abs(value);
+  // The minus goes before the dollar sign, as formatCurrency writes it: "−$100k", not "$-100k".
+  const sign = value < 0 ? "−" : "";
   // From 999,500 the thousands form would round up to "$1000k".
-  if (abs >= 999_500) return `$${(value / 1_000_000).toFixed(2)}m`;
-  if (abs >= 1_000) return `$${Math.round(value / 1_000)}k`;
+  if (abs >= 999_500) return `${sign}$${(abs / 1_000_000).toFixed(2)}m`;
+  if (abs >= 1_000) return `${sign}$${Math.round(abs / 1_000)}k`;
   return formatCurrency(value);
 }
 

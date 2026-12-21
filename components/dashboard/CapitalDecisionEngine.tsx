@@ -1,6 +1,7 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { motion } from "framer-motion";
+import { useMemo, useState, type ReactNode } from "react";
 import { COLORS, FONT_FAMILY } from "./theme";
 import {
   decideRefinance,
@@ -9,6 +10,8 @@ import {
   decideSellVsRent,
   refinanceInputsFrom,
   renovateVsSellInputsFrom,
+  type DecisionId,
+  type DecisionReport,
   type RefinanceInputs,
   type RenovateVsSellInputs,
 } from "../../lib/decisions";
@@ -17,6 +20,48 @@ import { AssumptionFields, useAssumptions } from "./AssumptionsContext";
 import DecisionReportCard from "./DecisionReportCard";
 import { EngineHeader, Eyebrow, INPUT_STYLE, NumberField, Panel, formatCurrency } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
+import { SLIDE_SPRING } from "./motion";
+import { TYPE } from "./theme";
+
+/** The four decisions as tiles: each shows its answer, and picking one opens it in full below. */
+function DecisionChooser({ reports, active, onSelect }: { reports: DecisionReport[]; active: DecisionId; onSelect: (id: DecisionId) => void }) {
+  return (
+    <div role="tablist" aria-label="Decisions" className="no-print grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+      {reports.map((report) => {
+        const isActive = report.id === active;
+        const answer = report.status === "ok" ? report.recommendation : "Needs more information";
+        const detail = report.status === "ok" ? `${formatCurrency(report.advantage)} ahead ${report.horizon}` : `${report.missing.length} figure${report.missing.length === 1 ? "" : "s"} missing`;
+        return (
+          <button
+            key={report.id}
+            type="button"
+            role="tab"
+            aria-selected={isActive}
+            aria-controls={`decision-panel-${report.id}`}
+            id={`decision-tab-${report.id}`}
+            onClick={() => onSelect(report.id)}
+            className="ws-card relative text-left p-4 flex flex-col gap-1"
+            style={{ backgroundColor: isActive ? COLORS.raised : COLORS.paper, border: `1px solid ${isActive ? COLORS.lineStrong : COLORS.hairline}`, borderRadius: 4 }}
+          >
+            {isActive && <motion.span layoutId="ws-decision-marker" aria-hidden="true" className="absolute left-0 right-0 top-0" style={{ height: 2, backgroundColor: COLORS.accent }} transition={SLIDE_SPRING} />}
+            <span style={{ ...TYPE.fieldLabel, color: isActive ? COLORS.accent : COLORS.inkFaint }}>{report.title}</span>
+            <span style={{ ...TYPE.body, fontWeight: 600, color: report.status === "ok" ? COLORS.ink : COLORS.ochre }}>{answer}</span>
+            <span style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{detail}</span>
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/** One decision's panel; closed ones are hidden on screen but still print. */
+function DecisionPanel({ id, active, children }: { id: DecisionId; active: DecisionId; children: ReactNode }) {
+  return (
+    <div role="tabpanel" id={`decision-panel-${id}`} aria-labelledby={`decision-tab-${id}`} className={id === active ? "ws-tabpanel" : "ws-tabpanel ws-tabpanel-closed"}>
+      {children}
+    </div>
+  );
+}
 
 const DEFAULT_MONTHS_OF_WORK = 3;
 
@@ -47,6 +92,7 @@ export default function CapitalDecisionEngine({ onNavigate }: PanelProps) {
   const editRenovation = (key: keyof RenovateVsSellInputs) => (value: number) => setRenovationEdits((edits) => ({ ...edits, [key]: value }));
   const editRefinance = (key: keyof RefinanceInputs) => (value: number) => setRefinanceEdits((edits) => ({ ...edits, [key]: value }));
   const benchmark = NATIONAL_ROI_BY_PROJECT[projectType];
+  const [activeDecision, setActiveDecision] = useState<DecisionId>("rent_vs_buy");
 
   return (
     <div>
@@ -73,10 +119,13 @@ export default function CapitalDecisionEngine({ onNavigate }: PanelProps) {
         </Panel>
       </div>
 
-      <div className="grid lg:grid-cols-2 gap-6">
-        <DecisionReportCard report={rentVsBuy} />
-        <DecisionReportCard report={sellVsRent} />
+      <DecisionChooser reports={[rentVsBuy, sellVsRent, renovateVsSell, refinanceReport]} active={activeDecision} onSelect={setActiveDecision} />
 
+      <div>
+        <DecisionPanel id="rent_vs_buy" active={activeDecision}><DecisionReportCard report={rentVsBuy} /></DecisionPanel>
+        <DecisionPanel id="sell_vs_rent" active={activeDecision}><DecisionReportCard report={sellVsRent} /></DecisionPanel>
+
+        <DecisionPanel id="renovate_vs_sell" active={activeDecision}>
         <DecisionReportCard report={renovateVsSell}>
           <label className="block mb-3">
             <span className="block mb-1.5 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
@@ -99,7 +148,7 @@ export default function CapitalDecisionEngine({ onNavigate }: PanelProps) {
               ))}
             </select>
           </label>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
             <NumberField label="Renovation cost ($)" value={renovation.renovationCost} step={1000} min={0} onChange={editRenovation("renovationCost")} />
             <NumberField label="Value the work adds ($)" value={renovation.valueAdded} step={1000} min={0} onChange={editRenovation("valueAdded")} />
             <NumberField label="Months of work" value={renovation.monthsOfWork} step={1} min={0} max={36} onChange={editRenovation("monthsOfWork")} />
@@ -110,9 +159,11 @@ export default function CapitalDecisionEngine({ onNavigate }: PanelProps) {
             Cost and value start from national averages for this project ({benchmark.source.name}). Replace them with a contractor&apos;s quote and a local agent&apos;s view.
           </p>
         </DecisionReportCard>
+        </DecisionPanel>
 
+        <DecisionPanel id="refinance" active={activeDecision}>
         <DecisionReportCard report={refinanceReport}>
-          <div className="grid grid-cols-2 gap-4">
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
             <NumberField label="Still owed ($)" value={refinance.balance} step={1000} min={0} onChange={editRefinance("balance")} />
             <NumberField label="Current rate (%)" value={refinance.currentRatePercent} step={0.125} min={0} max={25} onChange={editRefinance("currentRatePercent")} />
             <NumberField label="Years left" value={refinance.remainingYears} step={1} min={1} max={40} onChange={editRefinance("remainingYears")} />
@@ -133,6 +184,7 @@ export default function CapitalDecisionEngine({ onNavigate }: PanelProps) {
             The new rate starts at your current rate. Enter a lender&apos;s quote to see a real comparison.
           </p>
         </DecisionReportCard>
+        </DecisionPanel>
       </div>
     </div>
   );
