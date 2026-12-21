@@ -260,6 +260,8 @@ export interface CapitalDecisionInputs {
   loanBalanceAtExit: number;
   /** Payments in monthlyOwnCost that stop once the loan is paid off within the hold. */
   mortgagePaymentsSaved: number;
+  /** One-off costs of buying (closing costs). Omitted = 0, the original behaviour. Only rent-vs-buy pays them. */
+  purchaseClosingCosts?: number;
 }
 
 /** How far apart the two paths are, against the larger of them. Either can be zero or negative once loans are counted. */
@@ -275,7 +277,20 @@ export interface CapitalDecisionOutput {
   reasoning: string;
 }
 
-export function calculateRentVsBuy(inputs: CapitalDecisionInputs): CapitalDecisionOutput {
+/** Every figure the rent-vs-buy comparison is made of, so a breakdown and the verdict can never disagree. */
+export interface RentVsBuyBreakdown {
+  totalRentCost: number;
+  futureValue: number;
+  equityGained: number;
+  sellingCosts: number;
+  principalRepaid: number;
+  ownershipPayments: number;
+  closingCosts: number;
+  /** Net cost of buying: payments and one-off costs, less the principal repaid and the value gained. */
+  totalBuyCost: number;
+}
+
+export function rentVsBuyBreakdown(inputs: CapitalDecisionInputs): RentVsBuyBreakdown {
   const totalRentCost = inputs.monthlyRent * 12 * inputs.holdingYears;
   const appreciationFactor = Math.pow(1 + inputs.annualAppreciationPercent / 100, inputs.holdingYears);
   const futureValue = inputs.homeValue * appreciationFactor;
@@ -284,7 +299,13 @@ export function calculateRentVsBuy(inputs: CapitalDecisionInputs): CapitalDecisi
   // Principal paid off is kept as equity, so only the rest of each payment is a cost.
   const principalRepaid = inputs.loanBalanceNow - inputs.loanBalanceAtExit;
   const ownershipPayments = inputs.monthlyOwnCost * 12 * inputs.holdingYears - inputs.mortgagePaymentsSaved;
-  const totalBuyCost = ownershipPayments - principalRepaid - equityGained + sellingCosts;
+  const closingCosts = inputs.purchaseClosingCosts ?? 0;
+  const totalBuyCost = ownershipPayments - principalRepaid - equityGained + sellingCosts + closingCosts;
+  return { totalRentCost, futureValue, equityGained, sellingCosts, principalRepaid, ownershipPayments, closingCosts, totalBuyCost };
+}
+
+export function calculateRentVsBuy(inputs: CapitalDecisionInputs): CapitalDecisionOutput {
+  const { totalRentCost, totalBuyCost } = rentVsBuyBreakdown(inputs);
 
   const netAdvantage = Math.round(totalRentCost - totalBuyCost);
   const recommendedAction = netAdvantage > 0 ? "Buy" : "Continue renting";
@@ -302,11 +323,25 @@ export function calculateRentVsBuy(inputs: CapitalDecisionInputs): CapitalDecisi
   };
 }
 
-export function calculateSellVsRent(inputs: CapitalDecisionInputs): CapitalDecisionOutput {
-  const netSaleProceeds = inputs.homeValue * (1 - inputs.sellingCostPercent / 100) - inputs.loanBalanceNow;
-  const reinvestmentReturn = 5.0; // assumed alternative investment return, consistent with backend roi_engine.py's ALTERNATIVE_INVESTMENT_ANNUAL_RETURN_PCT
+/** Assumed yearly return on sale proceeds invested elsewhere; the backend's ALTERNATIVE_INVESTMENT_ANNUAL_RETURN_PCT. */
+export const REINVESTMENT_RETURN_PERCENT = 5.0;
+
+/** Every figure the sell-vs-rent comparison is made of. */
+export interface SellVsRentBreakdown {
+  sellingCostsNow: number;
+  netSaleProceeds: number;
+  sellPathValue: number;
+  rentalCashFlow: number;
+  futureValue: number;
+  futureSellingCosts: number;
+  rentPathValue: number;
+}
+
+export function sellVsRentBreakdown(inputs: CapitalDecisionInputs): SellVsRentBreakdown {
+  const sellingCostsNow = inputs.homeValue * (inputs.sellingCostPercent / 100);
+  const netSaleProceeds = inputs.homeValue - sellingCostsNow - inputs.loanBalanceNow;
   // A sale that does not clear the loan leaves a debt, not money to invest.
-  const sellPathValue = netSaleProceeds > 0 ? netSaleProceeds * Math.pow(1 + reinvestmentReturn / 100, inputs.holdingYears) : netSaleProceeds;
+  const sellPathValue = netSaleProceeds > 0 ? netSaleProceeds * Math.pow(1 + REINVESTMENT_RETURN_PERCENT / 100, inputs.holdingYears) : netSaleProceeds;
 
   const rentalCashFlow = (inputs.monthlyRentCollected - inputs.monthlyOwnCost) * 12 * inputs.holdingYears + inputs.mortgagePaymentsSaved;
   const appreciationFactor = Math.pow(1 + inputs.annualAppreciationPercent / 100, inputs.holdingYears);
@@ -316,6 +351,11 @@ export function calculateSellVsRent(inputs: CapitalDecisionInputs): CapitalDecis
   // Leaving them out would bias every comparison toward renting it out.
   const futureSellingCosts = futureValue * (inputs.sellingCostPercent / 100);
   const rentPathValue = rentalCashFlow + futureValue - futureSellingCosts - inputs.loanBalanceAtExit;
+  return { sellingCostsNow, netSaleProceeds, sellPathValue, rentalCashFlow, futureValue, futureSellingCosts, rentPathValue };
+}
+
+export function calculateSellVsRent(inputs: CapitalDecisionInputs): CapitalDecisionOutput {
+  const { sellPathValue, rentPathValue } = sellVsRentBreakdown(inputs);
 
   const netAdvantage = Math.round(rentPathValue - sellPathValue);
   const recommendedAction = netAdvantage > 0 ? "Rent it out" : "Sell now";
@@ -467,6 +507,7 @@ export function toCapitalInputs(a: PropertyAssumptions): CapitalDecisionInputs {
     loanBalanceNow: financing.loanAmount,
     loanBalanceAtExit: calculateRemainingLoanBalance(financing.loanAmount, a.interestRatePercent, a.loanTermYears, a.holdingYears),
     mortgagePaymentsSaved: paymentsSavedAfterPayoff(financing.monthlyMortgagePayment, a.holdingYears, a.loanTermYears),
+    purchaseClosingCosts: a.homeValue * (a.closingCostPercent / 100),
   };
 }
 

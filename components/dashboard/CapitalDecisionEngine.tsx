@@ -1,29 +1,64 @@
 "use client";
 
+import { useMemo, useState } from "react";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { calculateRentVsBuy, calculateSellVsRent } from "../../lib/premiumTypes";
+import {
+  decideRefinance,
+  decideRenovateVsSell,
+  decideRentVsBuy,
+  decideSellVsRent,
+  refinanceInputsFrom,
+  renovateVsSellInputsFrom,
+  type RefinanceInputs,
+  type RenovateVsSellInputs,
+} from "../../lib/decisions";
+import { NATIONAL_ROI_BY_PROJECT, PROJECT_TYPES, type ProjectType } from "../../lib/premiumTypes";
 import { AssumptionFields, useAssumptions } from "./AssumptionsContext";
-import { EngineHeader, Eyebrow, Panel, formatCurrency } from "./ui";
+import DecisionReportCard from "./DecisionReportCard";
+import { EngineHeader, Eyebrow, INPUT_STYLE, NumberField, Panel, formatCurrency } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
+const DEFAULT_MONTHS_OF_WORK = 3;
+
+/**
+ * The four decisions from one shared set of assumptions (lib/decisions.ts).
+ * Renovation and refinance need figures the shared assumptions do not hold;
+ * those start from the shared home, loan and published project costs, and
+ * only what the user actually changes is kept, so they keep following the
+ * shared figures everywhere else.
+ */
 export default function CapitalDecisionEngine({ onNavigate }: PanelProps) {
-  const { capitalInputs } = useAssumptions();
-  const results = [
-    { title: "Rent vs. Buy", result: calculateRentVsBuy(capitalInputs) },
-    { title: "Sell vs. Rent", result: calculateSellVsRent(capitalInputs) },
-  ];
+  const { assumptions, capitalInputs } = useAssumptions();
+  const [projectType, setProjectType] = useState<ProjectType>("kitchen_minor");
+  const [renovationEdits, setRenovationEdits] = useState<Partial<RenovateVsSellInputs>>({});
+  const [refinanceEdits, setRefinanceEdits] = useState<Partial<RefinanceInputs>>({});
+
+  const renovation = useMemo(
+    () => ({ ...renovateVsSellInputsFrom(assumptions, projectType, DEFAULT_MONTHS_OF_WORK), ...renovationEdits }),
+    [assumptions, projectType, renovationEdits],
+  );
+  const refinance = useMemo(() => ({ ...refinanceInputsFrom(assumptions), ...refinanceEdits }), [assumptions, refinanceEdits]);
+
+  const rentVsBuy = useMemo(() => decideRentVsBuy(assumptions), [assumptions]);
+  const sellVsRent = useMemo(() => decideSellVsRent(assumptions), [assumptions]);
+  const renovateVsSell = useMemo(() => decideRenovateVsSell(renovation), [renovation]);
+  const refinanceReport = useMemo(() => decideRefinance(refinance), [refinance]);
+
+  const editRenovation = (key: keyof RenovateVsSellInputs) => (value: number) => setRenovationEdits((edits) => ({ ...edits, [key]: value }));
+  const editRefinance = (key: keyof RefinanceInputs) => (value: number) => setRefinanceEdits((edits) => ({ ...edits, [key]: value }));
+  const benchmark = NATIONAL_ROI_BY_PROJECT[projectType];
 
   return (
     <div>
       <EngineHeader
         level="view"
         eyebrow="Capital decisions"
-        title="Buy, sell or rent: which way do the numbers point?"
-        description="Which way each of the two big decisions points, and by how much, from one shared set of assumptions."
+        title="Four decisions, one set of numbers"
+        description="Buy or rent, sell or rent out, renovate or sell as-is, refinance or not: what each costs, where it breaks even, and which way your figures point."
       />
 
-      <div className="grid md:grid-cols-2 gap-4 mb-4">
-        <AssumptionFields keys={["homeValue", "monthlyRent", "annualAppreciationPercent", "holdingYears", "sellingCostPercent"]} />
+      <div className="grid md:grid-cols-2 gap-4 mb-8">
+        <AssumptionFields keys={["homeValue", "monthlyRent", "annualAppreciationPercent", "holdingYears", "sellingCostPercent", "closingCostPercent"]} />
         <Panel tone="accent">
           <Eyebrow className="mb-1">Monthly cost of owning</Eyebrow>
           <span className="text-2xl block mb-2" style={{ fontFamily: FONT_FAMILY.mono, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>
@@ -38,21 +73,66 @@ export default function CapitalDecisionEngine({ onNavigate }: PanelProps) {
         </Panel>
       </div>
 
-      <div className="grid md:grid-cols-2 gap-6 mt-8">
-        {results.map(({ title, result }) => (
-          <Panel key={title}>
-            <Eyebrow className="mb-3">{title}</Eyebrow>
-            <div className="text-2xl mb-2" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.moss }}>
-              {result.recommendedAction}
-            </div>
-            <p className="text-sm mb-4 tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
-              {formatCurrency(result.netAdvantage)} ahead over {capitalInputs.holdingYears} {capitalInputs.holdingYears === 1 ? "year" : "years"}
-            </p>
-            <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-              {result.reasoning}
-            </p>
-          </Panel>
-        ))}
+      <div className="grid lg:grid-cols-2 gap-6">
+        <DecisionReportCard report={rentVsBuy} />
+        <DecisionReportCard report={sellVsRent} />
+
+        <DecisionReportCard report={renovateVsSell}>
+          <label className="block mb-3">
+            <span className="block mb-1.5 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              Project
+            </span>
+            <select
+              value={projectType}
+              onChange={(event) => {
+                setProjectType(event.target.value as ProjectType);
+                // A new project brings its own published cost and resale share.
+                setRenovationEdits(({ renovationCost: _cost, valueAdded: _value, ...rest }) => rest);
+              }}
+              className="ws-input w-full px-2.5 py-2 text-sm border"
+              style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }}
+            >
+              {PROJECT_TYPES.map((type) => (
+                <option key={type} value={type}>
+                  {NATIONAL_ROI_BY_PROJECT[type].label}
+                </option>
+              ))}
+            </select>
+          </label>
+          <div className="grid grid-cols-2 gap-4">
+            <NumberField label="Renovation cost ($)" value={renovation.renovationCost} step={1000} min={0} onChange={editRenovation("renovationCost")} />
+            <NumberField label="Value the work adds ($)" value={renovation.valueAdded} step={1000} min={0} onChange={editRenovation("valueAdded")} />
+            <NumberField label="Months of work" value={renovation.monthsOfWork} step={1} min={0} max={36} onChange={editRenovation("monthsOfWork")} />
+            <NumberField label="Carrying cost per month ($)" value={renovation.monthlyCarryingCost} step={50} min={0} onChange={editRenovation("monthlyCarryingCost")} />
+            <NumberField label="Still owed on the loan ($)" value={renovation.loanBalance} step={1000} min={0} onChange={editRenovation("loanBalance")} />
+          </div>
+          <p className="text-xs mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+            Cost and value start from national averages for this project ({benchmark.source.name}). Replace them with a contractor&apos;s quote and a local agent&apos;s view.
+          </p>
+        </DecisionReportCard>
+
+        <DecisionReportCard report={refinanceReport}>
+          <div className="grid grid-cols-2 gap-4">
+            <NumberField label="Still owed ($)" value={refinance.balance} step={1000} min={0} onChange={editRefinance("balance")} />
+            <NumberField label="Current rate (%)" value={refinance.currentRatePercent} step={0.125} min={0} max={25} onChange={editRefinance("currentRatePercent")} />
+            <NumberField label="Years left" value={refinance.remainingYears} step={1} min={1} max={40} onChange={editRefinance("remainingYears")} />
+            <NumberField label="New rate (%)" value={refinance.newRatePercent} step={0.125} min={0} max={25} onChange={editRefinance("newRatePercent")} />
+            <NumberField label="New term (years)" value={refinance.newTermYears} step={1} min={1} max={40} onChange={editRefinance("newTermYears")} />
+            <NumberField label="Refinancing fees ($)" value={refinance.closingCosts} step={250} min={0} onChange={editRefinance("closingCosts")} />
+            <NumberField label="Years you plan to stay" value={refinance.yearsPlanned} step={1} min={1} max={30} onChange={editRefinance("yearsPlanned")} />
+            <label className="flex items-center gap-2 text-sm self-end pb-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
+              <input
+                type="checkbox"
+                checked={refinance.rollCostsIntoLoan}
+                onChange={(event) => setRefinanceEdits((edits) => ({ ...edits, rollCostsIntoLoan: event.target.checked }))}
+              />
+              Add fees to the loan
+            </label>
+          </div>
+          <p className="text-xs mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+            The new rate starts at your current rate. Enter a lender&apos;s quote to see a real comparison.
+          </p>
+        </DecisionReportCard>
       </div>
     </div>
   );
