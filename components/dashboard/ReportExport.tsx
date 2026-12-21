@@ -107,6 +107,19 @@ export default function ReportExport({ onExport, onNavigate }: PanelProps) {
         </p>
       </header>
 
+      <section aria-labelledby="contractor-entry-title" className="ws-panel p-6 grid md:grid-cols-12 gap-4 items-center no-print">
+        <div className="md:col-span-9">
+          <Eyebrow>For contractors</Eyebrow>
+          <h3 id="contractor-entry-title" style={{ ...TYPE.subTitle, color: COLORS.ink }}>Contractor-ready renovation report</h3>
+          <p className="mt-1 text-sm leading-relaxed max-w-2xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+            A kitchen specification to send for quotes: scope by work package, materials and quantities, a preliminary cost range and a quotation table. It is built from your kitchen plan.
+          </p>
+        </div>
+        <div className="md:col-span-3 md:text-right">
+          <TextAction onClick={() => onNavigate("kitchen")}>Open the kitchen plan</TextAction>
+        </div>
+      </section>
+
       <div className="grid lg:grid-cols-12 gap-12 lg:gap-14 items-start">
         <div className="lg:col-span-7">
           <Eyebrow className="mb-4">Summary sheet · live preview</Eyebrow>

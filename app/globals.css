@@ -1138,3 +1138,161 @@ a.ws-row:active,
     break-inside: avoid;
   }
 }
+
+/* ---------------------------------------------------------------------
+ * The contractor-ready renovation specification
+ * (components/dashboard/contractor/ContractorDocument.tsx): an architectural
+ * document on white paper, the same on screen as in print. Archivo for
+ * headings, Inter for text, Plex Mono for references and quantities. One
+ * restrained blue for marks; provenance is carried by words, not colour.
+ * ------------------------------------------------------------------- */
+.cr {
+  --cr-ink: #16191d;
+  --cr-muted: #5a6068;
+  --cr-faint: #8a9099;
+  --cr-rule: #d9dce0;
+  --cr-mark: #1f5a85;
+  --cr-wash: #f4f6f8;
+  background: #ffffff;
+  color: var(--cr-ink);
+  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
+  font-size: 9pt;
+  line-height: 1.5;
+  font-variant-numeric: tabular-nums;
+  max-width: 216mm;
+  margin: 0 auto;
+  padding: clamp(20px, 5vw, 16mm) clamp(16px, 5vw, 15mm);
+}
+.cr h1,
+.cr h2,
+.cr h3,
+.cr h4 {
+  font-family: var(--font-archivo), var(--font-inter), ui-sans-serif, sans-serif;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  line-height: 1.15;
+  color: var(--cr-ink);
+}
+.cr h1 { font-size: 28pt; letter-spacing: -0.02em; }
+.cr h2 { font-size: 15pt; }
+.cr h3 { font-size: 11pt; margin: 14pt 0 4pt; break-after: avoid; page-break-after: avoid; }
+.cr h4 { font-size: 9pt; margin: 10pt 0 3pt; break-after: avoid; page-break-after: avoid; }
+.cr p + p { margin-top: 5pt; }
+.cr-mono { font-family: var(--font-plex-mono), ui-monospace, monospace; font-size: 0.92em; }
+.cr-muted { color: var(--cr-muted); }
+
+/* Cover: a brand rule, the title, the photographs, then a drawing-style title block. */
+.cr-cover { display: flex; flex-direction: column; min-height: 240mm; }
+.cr-brandline {
+  display: flex; justify-content: space-between; align-items: baseline; gap: 12pt;
+  padding-bottom: 7pt; border-bottom: 2pt solid var(--cr-ink); font-size: 8pt; letter-spacing: 0.08em; text-transform: uppercase;
+}
+.cr-brandline strong { font-family: var(--font-archivo), sans-serif; font-size: 10pt; letter-spacing: 0.02em; text-transform: none; }
+.cr-doc-kind { margin: 34pt 0 6pt; color: var(--cr-mark); font-size: 8pt; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
+.cr-cover-lede { margin-top: 8pt; max-width: 150mm; color: var(--cr-muted); font-size: 10.5pt; }
+.cr-cover-photos { display: grid; grid-template-columns: 2fr 1fr; gap: 4pt; margin-top: 22pt; }
+.cr-cover-photos img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cr-cover-photos > :first-child { grid-row: span 2; aspect-ratio: 4 / 3; }
+.cr-cover-photos > :not(:first-child) { aspect-ratio: 4 / 3; }
+.cr-cover-photos.cr-single { grid-template-columns: 1fr; }
+.cr-cover-photos.cr-single > :first-child { aspect-ratio: 16 / 9; grid-row: auto; }
+.cr-titleblock {
+  margin-top: auto; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr));
+  border: 1pt solid var(--cr-ink); break-inside: avoid;
+}
+.cr-titleblock > div { padding: 6pt 8pt; border-right: 0.5pt solid var(--cr-rule); border-bottom: 0.5pt solid var(--cr-rule); }
+.cr-titleblock > div:nth-child(4n) { border-right: 0; }
+.cr-titleblock .cr-wide { grid-column: span 2; }
+.cr-titleblock dt { color: var(--cr-faint); font-size: 6.5pt; letter-spacing: 0.1em; text-transform: uppercase; }
+.cr-titleblock dd { margin-top: 2pt; font-size: 9pt; }
+.cr-cover-notice { margin-top: 10pt; color: var(--cr-muted); font-size: 7.5pt; }
+
+/* Sections: a number in the margin column, a heavy rule, then content. */
+.cr-section { margin-top: 28pt; }
+.cr-section-head {
+  display: grid; grid-template-columns: 28pt minmax(0, 1fr) auto; align-items: baseline; gap: 8pt;
+  padding-bottom: 5pt; border-bottom: 1.25pt solid var(--cr-ink); break-after: avoid; page-break-after: avoid;
+}
+.cr-section-head + * { break-before: avoid; page-break-before: avoid; }
+.cr-num { font-family: var(--font-plex-mono), monospace; font-size: 9pt; color: var(--cr-mark); }
+.cr-section-tag { color: var(--cr-muted); font-size: 7.5pt; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; }
+.cr-section-body { margin-top: 10pt; }
+
+/* Key-value rows. */
+.cr-rows > div { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 5fr); gap: 12pt; padding: 4pt 0; border-bottom: 0.5pt solid var(--cr-rule); break-inside: avoid; }
+.cr-rows dt { color: var(--cr-muted); }
+
+/* Tables. */
+.cr-table-wrap { margin-top: 8pt; overflow-x: auto; }
+.cr-table { width: 100%; border-collapse: collapse; font-size: 8pt; line-height: 1.4; }
+.cr-table thead { display: table-header-group; }
+.cr-table th, .cr-table td { padding: 4pt 7pt 4pt 0; border-bottom: 0.5pt solid var(--cr-rule); text-align: left; vertical-align: top; font-weight: 400; }
+.cr-table thead th { border-bottom: 1pt solid var(--cr-ink); color: var(--cr-muted); font-size: 7pt; letter-spacing: 0.05em; text-transform: uppercase; vertical-align: bottom; }
+.cr-table .cr-n { text-align: right; white-space: nowrap; }
+.cr-table tfoot td { border-top: 1pt solid var(--cr-ink); border-bottom: 0; font-weight: 600; }
+.cr-table tr, .cr-table td, .cr-table th { break-inside: avoid; page-break-inside: avoid; }
+.cr-table-response td { height: 26pt; }
+.cr-table-response td.cr-blank { border-bottom: 0.5pt solid var(--cr-faint); }
+
+/* Provenance: a short word in small caps beside a figure. */
+.cr-src { display: inline-block; margin-left: 4pt; padding: 0 3pt; border: 0.5pt solid var(--cr-rule); color: var(--cr-muted); font-size: 6.5pt; letter-spacing: 0.06em; text-transform: uppercase; white-space: nowrap; vertical-align: 1pt; }
+.cr-src-user { border-color: #9bb5c9; color: var(--cr-mark); }
+.cr-src-contractor { border-style: dashed; }
+.cr-tbc { color: var(--cr-muted); font-style: italic; }
+
+/* Work packages. */
+/* A package may run over a page, but only between its parts; its title stays with what follows. */
+.cr-package { margin-top: 14pt; padding-top: 8pt; border-top: 0.5pt solid var(--cr-rule); }
+.cr-package-head { break-after: avoid; page-break-after: avoid; }
+.cr-package-head + p, .cr-package-grid { break-inside: avoid; }
+.cr-package-head { display: flex; align-items: baseline; gap: 8pt; }
+.cr-package-head .cr-num { font-size: 8pt; }
+.cr-package-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 4pt 18pt; margin-top: 5pt; }
+.cr-label { color: var(--cr-faint); font-size: 6.5pt; letter-spacing: 0.1em; text-transform: uppercase; }
+.cr ul { padding-left: 12pt; list-style: square; }
+.cr li { padding: 1pt 0; break-inside: avoid; }
+.cr li::marker { color: var(--cr-faint); }
+.cr-badge { display: inline-block; padding: 0 4pt; border: 0.75pt solid var(--cr-mark); color: var(--cr-mark); font-size: 6.5pt; letter-spacing: 0.08em; text-transform: uppercase; }
+
+/* Callouts and the checklist. */
+.cr-callout { margin-top: 10pt; padding: 7pt 9pt; background: var(--cr-wash); border-left: 2pt solid var(--cr-mark); font-size: 8.5pt; break-inside: avoid; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.cr-checklist { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 14pt; }
+.cr-checklist ul { list-style: none; padding: 0; }
+.cr-checklist li { display: grid; grid-template-columns: 10pt minmax(0, 1fr); gap: 5pt; }
+.cr-checklist li::before { content: ""; width: 7pt; height: 7pt; margin-top: 2.5pt; border: 0.75pt solid var(--cr-ink); }
+.cr-photos { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6pt; margin-top: 8pt; }
+.cr-photos figure { break-inside: avoid; }
+.cr-photos img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; display: block; }
+.cr-photos figcaption { margin-top: 2pt; color: var(--cr-muted); font-size: 7pt; }
+.cr-signoff { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18pt; margin-top: 18pt; break-inside: avoid; }
+.cr-signoff div { padding-top: 22pt; border-bottom: 0.75pt solid var(--cr-ink); color: var(--cr-muted); font-size: 7.5pt; }
+.cr-signoff span { display: block; margin-top: 3pt; }
+
+@media (max-width: 640px) {
+  .cr-titleblock { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .cr-package-grid, .cr-checklist, .cr-signoff { grid-template-columns: minmax(0, 1fr); }
+  .cr-photos { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+/* Print: the document alone, US Letter, a running header and numbered footer. */
+.cr-print-layer { display: none; }
+@page contractor {
+  size: letter;
+  margin: 17mm 15mm 18mm;
+  @top-left { content: "Renovation specification and quotation request"; font: 7pt sans-serif; color: #5a6068; }
+  @top-right { content: "Evalative"; font: 600 7pt sans-serif; color: #16191d; }
+  @bottom-left { content: "Preliminary specification and quotation request. Not a contract, design or inspection."; font: 6.5pt sans-serif; color: #5a6068; }
+  @bottom-right { content: "Page " counter(page) " of " counter(pages); font: 7pt sans-serif; color: #5a6068; }
+}
+@page contractor-cover {
+  size: letter;
+  margin: 15mm;
+}
+@media print {
+  html[data-printing-contractor] body > *:not(.cr-print-layer) { display: none !important; }
+  html[data-printing-contractor] .cr-print-layer { display: block; page: contractor; }
+  .cr-print-layer .cr { max-width: none; padding: 0; }
+  .cr-print-layer .cr-cover { page: contractor-cover; min-height: 248mm; break-after: page; }
+  .cr-print-layer .cr-table-wrap { overflow: visible; }
+  .cr-print-layer .cr-new-page { break-before: page; margin-top: 0; }
+}

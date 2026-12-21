@@ -13,7 +13,8 @@
  * generated before/after images. Both need a paid AI service.
  */
 
-import { useEffect, useRef, useState } from "react";
+import dynamic from "next/dynamic";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { calculateKitchenEstimate, type EstimateAdjustments, type KitchenConfig, type KitchenMeasurements, type LineOverride } from "../../../lib/kitchenRenovation/estimate";
 import type { PriceId } from "../../../lib/kitchenRenovation/pricing";
 import { DEFAULT_ADJUSTMENTS, EMPTY_ASSESSMENT, SCOPE_PRESETS, matchScope, type KitchenAssessment } from "../../../lib/kitchenRenovation/presets";
@@ -24,8 +25,11 @@ import { calculateValueImpact, classifyRemodel } from "../../../lib/kitchenRenov
 import { useAssumptions, useConnectedProperty } from "../AssumptionsContext";
 import { browserStore } from "../usePersistedAssumptions";
 import { COLORS, FONT_FAMILY } from "../theme";
-import { PrimaryButton, SectionHeader, SourceNote, formatCurrency } from "../ui";
+import { PrimaryButton, SectionHeader, SourceNote, TextAction, formatCurrency } from "../ui";
 import KitchenEstimate from "./KitchenEstimate";
+
+// The report builder is a large screen used once a plan is ready: load it on demand.
+const ContractorBuilder = dynamic(() => import("../contractor/ContractorBuilder"), { ssr: false });
 import { AssessmentStage, ConfigStage, PhotoStage, type KitchenPhoto } from "./KitchenInputs";
 import { ComparisonPanel, MAX_SAVED_CONFIGURATIONS, TimelinePanel, ValueImpactPanel, weeksLabel, type SavedConfiguration } from "./KitchenOutcome";
 
@@ -117,6 +121,9 @@ function KitchenPlanner() {
   const remodelClass = classifyRemodel(config);
   const impact = calculateValueImpact({ currentValue: currentValue ?? null, renovationCost: estimate.expected.total, remodelClass, userAfterValue: afterValue });
 
+  const [isReportOpen, setIsReportOpen] = useState(false);
+  const planForReport = useMemo(() => JSON.parse(plan) as KitchenPlan, [plan]);
+
   const scope = matchScope(config);
   const scopeLabel = scope === "custom" ? "Custom" : SCOPE_PRESETS[scope].label;
   const hasCost = estimate.expected.total > 0;
@@ -185,9 +192,42 @@ function KitchenPlanner() {
         </div>
       </div>
 
-      <div className={`${STAGE_GAP} no-print`} style={DIVIDER}>
+      <section aria-labelledby="contractor-report-title" className={`${STAGE_GAP} no-print`} style={DIVIDER}>
+        <div className="ws-panel p-6 md:p-8 grid md:grid-cols-12 gap-6 items-center" style={{ borderColor: "rgba(79,179,217,0.35)", backgroundImage: "linear-gradient(135deg, rgba(79,179,217,0.08), transparent 55%)" }}>
+          <div className="md:col-span-8">
+            <span className="block mb-2 text-[11px] uppercase tracking-[0.14em]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.accent }}>Ready to get quotes</span>
+            <h3 id="contractor-report-title" className="text-2xl" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>
+              Turn this plan into a contractor-ready specification
+            </h3>
+            <p className="mt-2 text-sm leading-relaxed max-w-2xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              A numbered document contractors can price from: scope of work by package, materials and quantities with where each figure came from, a preliminary cost range, a provisional timeline and a quotation table for them to fill in. Review and complete it before you download.
+            </p>
+          </div>
+          <div className="md:col-span-4 flex md:justify-end">
+            <PrimaryButton onClick={() => setIsReportOpen(true)}>Generate contractor-ready report</PrimaryButton>
+          </div>
+        </div>
+      </section>
+
+      {isReportOpen && (
+        <ContractorBuilder
+          plan={planForReport}
+          estimate={estimate}
+          timeline={timeline}
+          propertyId={propertyId}
+          defaultAddress={connectedProperty.property ? [connectedProperty.property.address_line1, connectedProperty.property.city, `${connectedProperty.property.state} ${connectedProperty.property.zip_code}`].filter(Boolean).join(", ") : undefined}
+          defaultPropertyType={connectedProperty.property?.property_type ?? undefined}
+          photos={photos}
+          onAddPhotos={(added) => setPhotos((current) => [...current, ...added])}
+          onRemovePhoto={removePhoto}
+          onMeasurements={setMeasurements}
+          onClose={() => setIsReportOpen(false)}
+        />
+      )}
+
+      <div className="mt-10 no-print">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <PrimaryButton onClick={() => window.print()} disabled={!hasCost}>Print or save as PDF</PrimaryButton>
+          <TextAction onClick={() => window.print()}>Print this page instead</TextAction>
           <p className="text-xs max-w-xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
             {!hasCost && "Needs a priced estimate first: enter the kitchen's measurements above. "}Prints this page as a report: photos, the estimate with every source, value impact, timeline and comparison. Choose &quot;Save as PDF&quot; in the print dialog.
           </p>
