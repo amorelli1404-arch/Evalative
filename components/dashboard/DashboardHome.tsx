@@ -16,6 +16,7 @@ import { ROLE_LABEL, placeWidgets, visibleWidgets, type HomeWidgetKey, type Work
 import { useConnectedProperty } from "./AssumptionsContext";
 import ConnectPropertyCard, { focusAddressForm } from "./ConnectPropertyCard";
 import { Attention, FirstRun, Market, Opportunities, Research } from "./home/AccountWidgets";
+import ContinueStrip from "./home/ContinueStrip";
 import CustomizePanel from "./home/CustomizePanel";
 import FollowUps from "./home/FollowUps";
 import { Clients, Renovation, Reports } from "./home/WorkWidgets";
@@ -29,7 +30,7 @@ import { PrimaryButton, SectionHeader, TextAction } from "./ui";
 import UpdatesPanel from "./UpdatesPanel";
 import { useAlertsSource, useNotificationsSource } from "./usePropertyData";
 import { useWorkspace } from "./workspace/WorkspaceProvider";
-import type { PanelProps } from "./PremiumDashboard";
+import type { PanelProps, TabKey } from "./PremiumDashboard";
 
 const SHOWN_PROPERTIES = 6;
 /** What the first screen still offers before there is a property to show. */
@@ -94,6 +95,11 @@ export default function DashboardHome({ onNavigate }: PanelProps) {
     openRecord(id);
     onNavigate("overview");
   };
+  // A null id (a mortgage-rate alert) keeps whichever property is open.
+  const openUpdate = (id: string | null, view: TabKey) => {
+    if (id !== null && !records.some((record) => record.id === id && record.isActive)) openRecord(id);
+    onNavigate(view);
+  };
   const exploreSample = () => {
     openRecord(null);
     onNavigate("overview");
@@ -103,7 +109,7 @@ export default function DashboardHome({ onNavigate }: PanelProps) {
     focusAddressForm();
   };
 
-  const hasUpdates = updates.source !== "none" || updates.isLoading || Boolean(updates.error);
+  const hasUpdates = updates.source !== "none" || updates.isLoading || Boolean(updates.error) || records.length > 0;
   const canShow = (key: HomeWidgetKey) => (key === "portfolio" ? portfolio !== null && portfolio.properties.length > 0 : key === "updates" ? hasUpdates : true);
   const visible = visibleWidgets(prefs.layouts[prefs.role]).filter(canShow);
   const placed = placeWidgets(isFirstRun ? FIRST_RUN_WIDGETS : visible);
@@ -113,9 +119,9 @@ export default function DashboardHome({ onNavigate }: PanelProps) {
       case "portfolio": return portfolio && <PortfolioPanel portfolio={portfolio} />;
       case "properties": return <Properties onNavigate={onNavigate} onOpen={openView} />;
       case "clients": return <Clients onNavigate={onNavigate} />;
-      case "attention": return <Attention insights={accountInsights(portfolio?.properties ?? [], alerts.source === "live" ? alerts.data ?? [] : [])} onNavigate={onNavigate} />;
+      case "attention": return <Attention insights={accountInsights(records, alerts.source === "live" ? alerts.data ?? [] : [])} onNavigate={onNavigate} />;
       case "followUps": return <FollowUps onOpenProperty={openById} />;
-      case "updates": return <UpdatesPanel />;
+      case "updates": return <UpdatesPanel onOpen={openUpdate} />;
       case "opportunities": return <Opportunities records={records} onOpen={openById} onCompare={() => onNavigate(records.some((record) => record.status === "own") ? "properties" : "compare")} />;
       case "renovation": return <Renovation onNavigate={onNavigate} />;
       case "research": return <Research onNavigate={onNavigate} hasProperty={connectedProperty.propertyId !== null} />;
@@ -151,6 +157,7 @@ export default function DashboardHome({ onNavigate }: PanelProps) {
         <>
           {isFirstRun && <FirstRun onExplore={exploreSample} onUseOwnFigures={() => onNavigate("properties")}><ConnectPropertyCard connectedProperty={connectedProperty} /></FirstRun>}
           {placed.length === 0 && <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>Every section is hidden. Choose Customize to bring some back.</p>}
+          {!isFirstRun && <ContinueStrip onNavigate={onNavigate} />}
           <div className="grid lg:grid-cols-2 gap-x-14 gap-y-14">
             {placed.map(({ key, isWide }) => (
               <Reveal key={key} className={`min-w-0 ${isWide ? "lg:col-span-2" : ""}`}>{renderWidget(key)}</Reveal>

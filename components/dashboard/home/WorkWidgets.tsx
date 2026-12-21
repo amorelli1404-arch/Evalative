@@ -4,22 +4,21 @@
  * components/dashboard/home/WorkWidgets.tsx
  *
  * Dashboard sections about the user's work: clients, renovation returns and
- * saved contractor reports.
+ * saved reports.
  */
 
-import { useAssumptions } from "../AssumptionsContext";
 import { useEffect, useState } from "react";
-import { listReportVersions } from "../../../lib/contractorReport";
-import { isLocalId } from "../../../lib/localPortfolio";
 import { NATIONAL_ROI_BY_PROJECT, PROJECT_TYPES, calculateProjectROI } from "../../../lib/premiumTypes";
 import { DEFAULT_PROPERTY_QUERY, NO_CLIENT, clientFilter } from "../../../lib/propertyQuery";
 import { groupByClient, type ClientSummary } from "../../../lib/propertyRecords";
+import { listSavedReports, reportView, type SavedReport } from "../../../lib/savedReports";
 import { formatAsOf } from "../../../lib/sourceMeta";
 import type { PanelProps } from "../PremiumDashboard";
 import { EmptyState } from "../states";
 import { COLORS, TYPE } from "../theme";
 import { DataTable, SectionHeader, TextAction, formatCurrency, formatEstimate } from "../ui";
 import { browserStore } from "../usePersistedAssumptions";
+import { useOpenProperty } from "../workspace/useOpenProperty";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 
 const RULE = `1px solid ${COLORS.hairline}`;
@@ -105,46 +104,35 @@ export function Renovation({ onNavigate }: NavigateProps) {
   );
 }
 
-interface SavedReport {
-  key: string;
-  propertyId: string | null;
-  title: string;
-  version: number;
-  savedAt: string;
-}
-
 export function Reports({ onNavigate }: NavigateProps) {
   const { records, openRecord } = useWorkspace();
-  const { connectedProperty } = useAssumptions();
+  const { id: openId } = useOpenProperty();
   const [reports, setReports] = useState<SavedReport[]>([]);
 
   useEffect(() => {
-    // Reports made without a connected property are stored under no id.
-    const ids = [null, ...records.filter((record) => !isLocalId(record.id)).map((record) => record.id)];
-    const found = ids.flatMap((id) => listReportVersions(browserStore, id).map((saved) => ({ key: `${id ?? "sample"}-${saved.version}`, propertyId: id, title: saved.report.title, version: saved.version, savedAt: saved.savedAt })));
-    setReports(found.sort((a, b) => b.savedAt.localeCompare(a.savedAt)).slice(0, SHOWN_REPORTS));
+    setReports(listSavedReports(browserStore, records).slice(0, SHOWN_REPORTS));
   }, [records]);
 
-  const openReport = (propertyId: string | null) => {
-    // A report under no property needs the connected one closed, or its own versions would show instead.
-    if (propertyId !== null || connectedProperty.propertyId !== null) openRecord(propertyId);
-    onNavigate("kitchen");
+  const openReport = (report: SavedReport) => {
+    // A report under no property needs the open one closed, or that one's versions would show instead.
+    if (report.propertyId !== openId) openRecord(report.propertyId);
+    onNavigate(reportView(report.kind));
   };
 
   return (
     <section aria-labelledby="reports-title">
       <SectionHeader id="reports-title" eyebrow="Reports" title="Saved reports" action={<TextAction onClick={() => onNavigate("export")}>Create a report</TextAction>} />
       {reports.length === 0 ? (
-        <EmptyState title="No contractor report saved yet" action={<TextAction onClick={() => onNavigate("kitchen")}>Start a kitchen report</TextAction>}>
-          Contractor reports you save are listed here with their version and date. A property report is made fresh each time you open it.
+        <EmptyState title="No report saved yet" action={<TextAction onClick={() => onNavigate("kitchen")}>Start a kitchen report</TextAction>}>
+          Property and contractor reports you save are listed here with their version and date.
         </EmptyState>
       ) : (
         <ul>
           {reports.map((report) => (
             <li key={report.key} className="flex items-baseline justify-between gap-4 py-3.5" style={{ borderTop: RULE }}>
               <span className="min-w-0">
-                <button type="button" onClick={() => openReport(report.propertyId)} className="ws-link text-left" style={{ ...TYPE.body, fontWeight: 500, color: COLORS.ink }}>{report.title}</button>
-                <span className="block" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{records.find((record) => record.id === report.propertyId)?.title ?? "No connected property"}</span>
+                <button type="button" onClick={() => openReport(report)} className="ws-link text-left" style={{ ...TYPE.body, fontWeight: 500, color: COLORS.ink }}>{report.title}</button>
+                <span className="block" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{report.propertyTitle ?? "No saved property"}</span>
               </span>
               <span className="shrink-0 text-right" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Version {report.version}<span className="block">{formatAsOf(report.savedAt)}</span></span>
             </li>
