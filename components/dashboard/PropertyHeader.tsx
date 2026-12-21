@@ -194,7 +194,7 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
   const subtitle = property
     ? `${property.city}, ${property.state} ${property.zip_code}`
     : evidence.isSampleData
-      ? "A demonstration home. Connect an address below to analyse a real one."
+      ? "A demonstration home. Connect an address below to analyze a real one."
       : "Its details have not loaded yet.";
 
   // The sample property shows DEMO_SUBJECT as it is, untagged; a real one shows what the sync

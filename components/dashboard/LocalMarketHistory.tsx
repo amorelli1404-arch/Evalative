@@ -5,7 +5,7 @@
  *
  * The local market history the valuation report already returns, drawn:
  * the ZIP code's monthly median asking price, homes for sale and days on
- * market, and the neighbourhood and metro price indexes side by side. One
+ * market, and the neighborhood and metro price indexes side by side. One
  * metric at a time, chosen with a radio group.
  *
  * Only a connected, synced property has this history. With no property
@@ -33,7 +33,7 @@ const VIEW_OPTIONS: { key: ViewKey; label: string }[] = [
   { key: "price", label: "Asking price" },
   { key: "listings", label: "Homes for sale" },
   { key: "days", label: "Days on market" },
-  { key: "index", label: "Neighbourhood vs wider area" },
+  { key: "index", label: "Neighborhood vs wider area" },
 ];
 
 const METRIC_COPY: Record<HistoryMetric, { name: string; caption: string; format: (v: number) => string; tick: (v: number) => string }> = {
@@ -100,8 +100,8 @@ function metricView(report: ValuationReport, metric: HistoryMetric): HistoryView
 function indexView(report: ValuationReport): HistoryView {
   const comparison = compareIndexSeries(report.price_trend.neighborhood?.points, report.price_trend.metro?.points);
   const wideLabel = report.price_trend.metro?.geography === "state" ? "The state" : report.location.metro_name ?? "The metro area";
-  const lineLabel: Record<IndexLine["key"], string> = { neighborhood: "This neighbourhood (census tract)", metro: wideLabel };
-  // Solid for the neighbourhood, dashed for the wider area: the two are told apart by line style, not hue.
+  const lineLabel: Record<IndexLine["key"], string> = { neighborhood: "This neighborhood (census tract)", metro: wideLabel };
+  // Solid for the neighborhood, dashed for the wider area: the two are told apart by line style, not hue.
   const series = comparison.lines.map((line) => ({
     key: line.key,
     label: lineLabel[line.key],
@@ -119,7 +119,7 @@ function indexView(report: ValuationReport): HistoryView {
     format: formatIndex,
     tick: (v) => v.toFixed(0),
     headline: comparison.lines.length > 0 ? changeHeadline(comparison.lines[0].changePercent, comparison.dates) : null,
-    unavailable: comparison.hasEnoughPoints ? null : `Fewer than ${MIN_HISTORY_POINTS} index periods came back for this neighbourhood and its wider area, so no trend is drawn.`,
+    unavailable: comparison.hasEnoughPoints ? null : `Fewer than ${MIN_HISTORY_POINTS} index periods came back for this neighborhood and its wider area, so no trend is drawn.`,
     source: {
       name: report.price_trend.attribution,
       asOf: comparison.dates.length > 0 ? comparison.dates[comparison.dates.length - 1] : null,

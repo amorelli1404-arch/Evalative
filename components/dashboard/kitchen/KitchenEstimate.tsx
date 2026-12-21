@@ -53,7 +53,7 @@ function LineRow({ line, override, onOverride }: LineRowProps) {
       </div>
       <p className="mt-1 text-xs tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
         {isMissing ? "—" : line.quantity?.toLocaleString("en-US")} {line.unit} ({QUANTITY_SOURCE_LABEL[line.quantitySource]}) × {priceRange} per {perUnit}
-        {!isMissing && <> · materials {formatCurrency(line.material)} · labour {formatCurrency(line.labor)}</>}
+        {!isMissing && <> · materials {formatCurrency(line.material)} · labor {formatCurrency(line.labor)}</>}
       </p>
       {line.quantityBasis && <p className="mt-1 text-[11px]" style={small}>Quantity: {line.quantityBasis}.</p>}
       <p className="mt-1 text-[11px] leading-snug" style={small}>
@@ -65,7 +65,7 @@ function LineRow({ line, override, onOverride }: LineRowProps) {
               : line.sourceName}
             {" "}({line.sourceDate})
             {line.verification === "search" && <span style={{ color: COLORS.ochre }}> · reported by a search summary, source page not confirmed</span>}
-            {line.laborShareBasis === "assumption" && line.labor > 0 && " · materials/labour split is Evalative's assumption"}
+            {line.laborShareBasis === "assumption" && line.labor > 0 && " · materials/labor split is Evalative's assumption"}
             {line.note && ` · ${line.note}`}
           </>
         )}
@@ -103,7 +103,7 @@ interface KitchenEstimateProps {
   overrides: Partial<Record<PriceId, LineOverride>>;
   onOverride: (id: PriceId, next: LineOverride | undefined) => void;
   stateCode: StateCode | null;
-  /** Picking a state also sets the labour adjustment to that state's wage level. */
+  /** Picking a state also sets the labor adjustment to that state's wage level. */
   onState: (state: StateCode | null) => void;
 }
 
@@ -127,7 +127,7 @@ function StatePicker({ stateCode, onState, laborPercent }: { stateCode: StateCod
       {stateCode && stateLevel !== null && (
         <p className="mt-1.5 text-[11px] leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           Construction wages in {STATE_TRADE_WAGES[stateCode].name} are {signedPercent(stateLevel)} against the national average (carpenters, electricians and plumbers; {STATE_WAGE_SOURCE}).
-          {isMoved && " You have moved the labour adjustment away from this level."}
+          {isMoved && " You have moved the labor adjustment away from this level."}
         </p>
       )}
     </div>
@@ -148,22 +148,22 @@ function Totals({ estimate, adjustments, onAdjustments, stateCode, onState }: Pi
         <div>
           <Eyebrow>Where the expected cost goes</Eyebrow>
           <StatRow label="Materials" value={formatCurrency(estimate.materials)} />
-          <StatRow label="Labour" value={formatCurrency(estimate.labor)} />
+          <StatRow label="Labor" value={formatCurrency(estimate.labor)} />
           <StatRow label="Of which demolition and disposal" value={formatCurrency(estimate.demolition)} />
           <StatRow label={`Sales tax on materials (${adjustments.salesTaxPercent}%)`} value={formatCurrency(estimate.expected.salesTax)} />
           <StatRow label={`Contingency (${adjustments.contingencyPercent}%)`} value={formatCurrency(estimate.expected.contingency)} />
           <StatRow label="Expected total" value={formatCurrency(estimate.expected.total)} strong />
           <div className="mt-2">
-            <SourceNote>Materials and labour together equal the sum of the lines below. A general contractor&apos;s management fee is not included: no reliable published rate was found.</SourceNote>
+            <SourceNote>Materials and labor together equal the sum of the lines below. A general contractor&apos;s management fee is not included: no reliable published rate was found.</SourceNote>
           </div>
         </div>
         <div className="no-print">
           <Eyebrow className="mb-4">Adjust for your area and budget</Eyebrow>
           <StatePicker stateCode={stateCode} onState={onState} laborPercent={adjustments.localLaborPercent} />
-          <RangeField label="Local labour vs national" display={signedPercent(adjustments.localLaborPercent)} value={adjustments.localLaborPercent} min={-30} max={60} step={1} onChange={(value) => onAdjustments({ ...adjustments, localLaborPercent: value })} />
+          <RangeField label="Local labor vs national" display={signedPercent(adjustments.localLaborPercent)} value={adjustments.localLaborPercent} min={-30} max={60} step={1} onChange={(value) => onAdjustments({ ...adjustments, localLaborPercent: value })} />
           <RangeField label="Sales tax on materials" display={`${adjustments.salesTaxPercent}%`} value={adjustments.salesTaxPercent} min={0} max={12} step={0.25} onChange={(value) => onAdjustments({ ...adjustments, salesTaxPercent: value })} />
           <RangeField label="Contingency" display={`${adjustments.contingencyPercent}%`} value={adjustments.contingencyPercent} min={0} max={25} step={1} onChange={(value) => onAdjustments({ ...adjustments, contingencyPercent: value })} />
-          <SourceNote>Choosing a state sets labour to that state&apos;s wage level. A wage is not a contractor&apos;s price and cities differ within a state, so move the slider if you know local rates. Material prices stay national. Sales tax and contingency are your inputs; contingency starts at 10% as a planning assumption.</SourceNote>
+          <SourceNote>Choosing a state sets labor to that state&apos;s wage level. A wage is not a contractor&apos;s price and cities differ within a state, so move the slider if you know local rates. Material prices stay national. Sales tax and contingency are your inputs; contingency starts at 10% as a planning assumption.</SourceNote>
         </div>
       </div>
     </>
@@ -216,7 +216,7 @@ export default function KitchenEstimate({ estimate, adjustments, onAdjustments, 
 
       {hasWork && (
         <div className="mt-10">
-          <Eyebrow>Itemised breakdown · replace any quantity or price with your own</Eyebrow>
+          <Eyebrow>Itemized breakdown · replace any quantity or price with your own</Eyebrow>
           {estimate.categories.map((category) => (
             <details key={category.category} open className="ws-disclosure" style={{ borderTop: `1px solid ${COLORS.lineStrong}` }}>
               <summary className="cursor-pointer list-none flex flex-wrap items-baseline justify-between gap-x-6 py-3.5 select-none">
@@ -226,7 +226,7 @@ export default function KitchenEstimate({ estimate, adjustments, onAdjustments, 
                 </span>
                 <span className="text-sm tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
                   {formatCurrency(category.expected)}
-                  <span className="hidden sm:inline" style={{ color: COLORS.inkMuted }}> · materials {formatCurrency(category.material)} · labour {formatCurrency(category.labor)}</span>
+                  <span className="hidden sm:inline" style={{ color: COLORS.inkMuted }}> · materials {formatCurrency(category.material)} · labor {formatCurrency(category.labor)}</span>
                 </span>
               </summary>
               <ul>

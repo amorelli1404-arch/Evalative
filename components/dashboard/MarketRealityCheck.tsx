@@ -49,7 +49,7 @@ export function MarketRealityPanel({
 }: { report: ValuationReport; appreciationPercent: number; interestRatePercent: number; isDemo?: boolean }) {
   const metroName = report.location.metro_name ?? (report.price_trend.metro?.geography === "state" ? "This state" : "This metro area");
   const appreciation = checkAppreciation(appreciationPercent, {
-    neighborhood: report.price_trend.neighborhood ? { ...report.price_trend.neighborhood, name: "This neighbourhood" } : null,
+    neighborhood: report.price_trend.neighborhood ? { ...report.price_trend.neighborhood, name: "This neighborhood" } : null,
     metro: report.price_trend.metro ? { ...report.price_trend.metro, name: metroName } : null,
   });
   const rate = checkInterestRate(interestRatePercent, report.mortgage_rates);

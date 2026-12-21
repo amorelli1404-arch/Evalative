@@ -6,7 +6,7 @@
  * Takes a price for each project in 2024 dollars and brings it to today's
  * cost with the BLS construction-cost multiplier from the valuation report,
  * then shows how much of today's cost the resale bump recovers. Replaces
- * the former hand-set "material / labour trend" sliders.
+ * the former hand-set "material / labor trend" sliders.
  */
 
 import { useState } from "react";
@@ -45,7 +45,7 @@ export function CostAdjustedRenovation({ costs }: { costs: ConstructionCosts }) 
   return (
     <div>
       <p className="text-base mb-6 max-w-2xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-        Remodelling materials and labour now cost {describeCostDrift(costs.cost_multiplier_vs_2024)}.
+        Remodelling materials and labor now cost {describeCostDrift(costs.cost_multiplier_vs_2024)}.
       </p>
 
       <div className="flex gap-2 mb-6 flex-wrap" role="group" aria-label="Project type">
@@ -100,12 +100,12 @@ export function CostAdjustedRenovation({ costs }: { costs: ConstructionCosts }) 
 
       <div className="mt-6">
         <SourceNote>
-          Cost index: materials as of {monthYear(costs.materials_as_of)}, labour as of {monthYear(costs.labor_as_of)}. {endSentence(costs.attribution)}
+          Cost index: materials as of {monthYear(costs.materials_as_of)}, labor as of {monthYear(costs.labor_as_of)}. {endSentence(costs.attribution)}
         </SourceNote>
         <Disclosure summary="How this is calculated">
           Today&apos;s cost is your 2024 price × {costs.cost_multiplier_vs_2024.toFixed(4)}: the latest producer price index for
           residential construction materials and the construction wage index, each compared with its 2024 average and blended
-          55% materials, 45% labour. The resale bump is the national recoup rate for this project (
+          55% materials, 45% labor. The resale bump is the national recoup rate for this project (
           {result.nationalRecoupPercent}%) applied to the 2024 price, on the assumption that buyers don&apos;t pay more for a
           finished project because it cost more to build. National figures, not quotes for this address.
         </Disclosure>

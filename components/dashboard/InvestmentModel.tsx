@@ -190,7 +190,7 @@ export default function InvestmentModel({ onNavigate }: PanelProps) {
               value={baseCase.breakevenYears !== null ? `${baseCase.breakevenYears.toFixed(1)} yrs` : "Never"}
               note="Years of cash flow alone to recover the capital invested."
             />
-            <Output label="Capital required" value={formatCurrency(acquisition.totalCapitalRequired)} note="Deposit + closing costs + renovation." />
+            <Output label="Capital required" value={formatCurrency(acquisition.totalCapitalRequired)} note="Down payment + closing costs + renovation." />
           </div>
 
           <CapitalVsReturn summary={metrics.capitalReturn} />

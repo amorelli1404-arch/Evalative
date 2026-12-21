@@ -73,7 +73,7 @@ export default function ReportPersonalisationForm({ state }: { state: ReportPers
 
       <SourceNote>
         {isKept
-          ? "Kept in this browser only. Your details appear on every report; notes belong to this property and stay private unless you tick the box."
+          ? "Kept in this browser only. Your details appear on every report; notes belong to this property and stay private unless you check the box."
           : "Your browser is not allowing these to be kept, so they apply to this visit only."}
       </SourceNote>
     </div>

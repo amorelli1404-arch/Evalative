@@ -93,8 +93,8 @@ export default function InvestmentBreakdown({ metrics }: { metrics: WorkspaceMet
         <StatRow label={`Closing costs (${assumptions.closingCostPercent}% — taxes, legal, lender fees)`} value={formatCurrency(acquisition.closingCosts)} />
         <StatRow label="Initial renovation" value={formatCurrency(acquisition.renovationBudget)} />
         <StatRow label="Total acquisition cost" value={formatCurrency(acquisition.totalAcquisitionCost)} strong />
-        <StatRow label={`Deposit (${assumptions.downPaymentPercent}%)`} value={formatCurrency(acquisition.downPayment)} />
-        <StatRow label="Total capital required (deposit + closing + renovation)" value={formatCurrency(acquisition.totalCapitalRequired)} strong />
+        <StatRow label={`Down payment (${assumptions.downPaymentPercent}%)`} value={formatCurrency(acquisition.downPayment)} />
+        <StatRow label="Total capital required (down payment + closing + renovation)" value={formatCurrency(acquisition.totalCapitalRequired)} strong />
         {assumptions.closingCostPercent === 0 && (
           <div className="mt-3">
             <SourceNote>Closing costs are set to 0%. Enter your own estimate under Every other assumption → The property.</SourceNote>

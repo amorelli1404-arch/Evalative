@@ -77,7 +77,7 @@ interface GridRow {
   weightPercent: number;
 }
 
-/** A signed adjustment: the sign is in the text, colour only supports it. */
+/** A signed adjustment: the sign is in the text, color only supports it. */
 function adjustment(value: number) {
   return <span style={{ color: adjColor(value) }}>{signedMoney(value)}</span>;
 }
@@ -162,7 +162,7 @@ export function AdjustedComparisonGrid({ sales, isDemo = false }: { sales: Sales
           costs don&apos;t scale with size). Bedrooms: {RULES.bedroomAdjustmentPercent}% per bedroom; bathrooms:{" "}
           {RULES.fullBathAdjustmentPercent}% per full bath. A listing whose adjustments exceed {RULES.netAdjustmentLimitPercent}%
           net or {RULES.grossAdjustmentLimitPercent}% gross (Fannie Mae&apos;s review thresholds) is kept but counts at{" "}
-          {RULES.overLimitWeightPercent}% weight. Weights favour the listing&apos;s similarity score and nearness; up to{" "}
+          {RULES.overLimitWeightPercent}% weight. Weights favor the listing&apos;s similarity score and nearness; up to{" "}
           {RULES.maxCompsInGrid} listings are used. Because these are asking prices, the comparables never carry more than{" "}
           {RULES.maxCompReconciliationPercent}% of the reconciled value, and less when there are few of them or the automated
           valuation is confident. The adjustment rates are standard rules of thumb, not measured for this market.

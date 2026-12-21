@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Market Research › Neighbourhood.
+ * Market Research › Neighborhood.
  *
  * Built only from GET /properties/{id}/valuation-report (free public data:
  * FEMA flood maps, Census ACS tract statistics, Realtor.com ZIP market data,
@@ -142,8 +142,8 @@ function Momentum({ market }: { market: MarketConditions | null }) {
             </ul>
           )}
           <Disclosure summary="How this reading is made">
-            Three signals from this ZIP&apos;s latest month: median days on market (under {MARKET_CONDITION_RULES.fastDomDays} favours
-            sellers, over {MARKET_CONDITION_RULES.slowDomDays} favours buyers), the share of listings with a price cut (under{" "}
+            Three signals from this ZIP&apos;s latest month: median days on market (under {MARKET_CONDITION_RULES.fastDomDays} favors
+            sellers, over {MARKET_CONDITION_RULES.slowDomDays} favors buyers), the share of listings with a price cut (under{" "}
             {MARKET_CONDITION_RULES.lowPriceCutSharePercent}% / over {MARKET_CONDITION_RULES.highPriceCutSharePercent}%), and pending
             sales ÷ active listings (above {MARKET_CONDITION_RULES.highPendingRatio} / below {MARKET_CONDITION_RULES.lowPendingRatio}).
             Two or more pointing the same way decide the reading; otherwise it is called balanced.
@@ -206,7 +206,7 @@ export default function NeighborhoodAnalytics({ onNavigate }: PanelProps) {
       className="mb-10 max-w-3xl"
       level="view"
       eyebrow="Market research"
-      title="What is this neighbourhood like, and which way is it moving?"
+      title="What is this neighborhood like, and which way is it moving?"
       description="Flood risk, who lives here and what homes cost, and how fast the local market is selling — from free public records."
     />
   );
@@ -214,7 +214,7 @@ export default function NeighborhoodAnalytics({ onNavigate }: PanelProps) {
   return (
     <div>
       {header}
-      <SourcedContent sourced={sourced} subject="neighbourhood data" lines={5} onNavigate={onNavigate}>
+      <SourcedContent sourced={sourced} subject="neighborhood data" lines={5} onNavigate={onNavigate}>
         {(report, isDemo) => <NeighborhoodReport report={report} homeValue={assumptions.homeValue} isDemo={isDemo} />}
       </SourcedContent>
     </div>
@@ -230,8 +230,8 @@ export function NeighborhoodReport({ report, homeValue, isDemo = false }: { repo
         <FloodRisk flood={report.flood} isDemo={isDemo} />
       </section>
 
-      <section aria-label="Neighbourhood">
-        <Eyebrow className="mb-4">The neighbourhood · census tract</Eyebrow>
+      <section aria-label="Neighborhood">
+        <Eyebrow className="mb-4">The neighborhood · census tract</Eyebrow>
         <Demographics stats={report.neighborhood} homeValue={homeValue} isDemo={isDemo} />
       </section>
 
@@ -243,7 +243,7 @@ export function NeighborhoodReport({ report, homeValue, isDemo = false }: { repo
       <section aria-label="Price trend">
         <Eyebrow className="mb-4">Home prices over time</Eyebrow>
         <div className="grid grid-cols-2 gap-x-8">
-          <TrendLine label="This neighbourhood (census tract)" series={report.price_trend.neighborhood} />
+          <TrendLine label="This neighborhood (census tract)" series={report.price_trend.neighborhood} />
           <TrendLine
             label={report.price_trend.metro?.geography === "state" ? "The state" : report.location.metro_name ?? "The metro area"}
             series={report.price_trend.metro}

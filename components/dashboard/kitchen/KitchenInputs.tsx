@@ -132,7 +132,7 @@ export function PhotoStage({
           maxLength={1000}
           className="ws-input w-full border px-3 py-2 text-sm"
           style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }}
-          placeholder="For example: keep the layout, replace the worktops, brighter lighting."
+          placeholder="For example: keep the layout, replace the countertops, brighter lighting."
         />
       </label>
     </section>
@@ -143,7 +143,7 @@ const CONDITION_CHOICES: readonly Choice<Condition>[] = [
   { value: "good", label: "Good" }, { value: "worn", label: "Worn" }, { value: "damaged", label: "Damaged" }, { value: "unknown", label: "Not sure" },
 ];
 const PART_LABELS: Record<AssessedPart, string> = {
-  cabinets: "Cabinet boxes", worktops: "Worktops", flooring: "Flooring", walls: "Walls and ceiling", plumbing: "Plumbing", electrical: "Electrical",
+  cabinets: "Cabinet boxes", worktops: "Countertops", flooring: "Flooring", walls: "Walls and ceiling", plumbing: "Plumbing", electrical: "Electrical",
 };
 
 export function AssessmentStage({
@@ -161,14 +161,14 @@ export function AssessmentStage({
   return (
     <section aria-label="Your kitchen">
       <StageHeading number="02" title="Your kitchen today">
-        Measure with a tape. Floor area and cabinet run drive most of the cost; leave worktop and backsplash empty to have them derived from the cabinet run.
+        Measure with a tape. Floor area and cabinet run drive most of the cost; leave countertop and backsplash empty to have them derived from the cabinet run.
       </StageHeading>
 
       <div className="grid gap-x-6 gap-y-5 grid-cols-2 md:grid-cols-3">
         <OptionalNumber label="Kitchen floor area" unit="sq ft" value={measurements.floorAreaSqFt} onChange={setMeasure("floorAreaSqFt")} />
         <OptionalNumber label="Cabinet run (base units)" unit="linear ft" value={measurements.cabinetRunFt} onChange={setMeasure("cabinetRunFt")} />
         <OptionalNumber label="Ceiling height" unit="ft" value={measurements.ceilingHeightFt} placeholder="8" onChange={setMeasure("ceilingHeightFt")} />
-        <OptionalNumber label="Worktop area" unit="sq ft" value={measurements.countertopAreaSqFt} placeholder="derived" onChange={setMeasure("countertopAreaSqFt")} />
+        <OptionalNumber label="Countertop area" unit="sq ft" value={measurements.countertopAreaSqFt} placeholder="derived" onChange={setMeasure("countertopAreaSqFt")} />
         <OptionalNumber label="Backsplash area" unit="sq ft" value={measurements.backsplashAreaSqFt} placeholder="derived" onChange={setMeasure("backsplashAreaSqFt")} />
         <OptionalNumber label="Light fixtures to fit" unit="fixtures" value={measurements.lightFixtures} onChange={setMeasure("lightFixtures")} />
       </div>
@@ -213,7 +213,7 @@ const QUALITY_CHOICES: readonly Choice<KitchenConfig["quality"]>[] = QUALITY_TIE
 const LAYOUT_CHOICES: readonly Choice<"keep" | "change">[] = [{ value: "keep", label: "Keep the layout" }, { value: "change", label: "Change the layout" }];
 const EXTRA_LABELS: Record<ExtraKey, { label: string; note?: string }> = {
   backsplash: { label: "New backsplash" },
-  sinkAndTap: { label: "New sink and tap" },
+  sinkAndTap: { label: "New sink and faucet" },
   appliances: { label: "New appliances" },
   lighting: { label: "New lighting", note: "Needs the number of fixtures." },
   plumbingRelocation: { label: "Move plumbing" },
@@ -261,8 +261,8 @@ export function ConfigStage({ config, onConfig }: { config: KitchenConfig; onCon
         <Field label="Cabinets">
           <ChoiceGroup label="Cabinets" value={config.cabinets} choices={CABINET_CHOICES} onChange={(cabinets) => onConfig({ ...config, cabinets })} />
         </Field>
-        <Field label="Worktops">
-          <ChoiceGroup label="Worktops" value={config.worktop} choices={WORKTOP_CHOICES} onChange={(worktop) => onConfig({ ...config, worktop })} />
+        <Field label="Countertops">
+          <ChoiceGroup label="Countertops" value={config.worktop} choices={WORKTOP_CHOICES} onChange={(worktop) => onConfig({ ...config, worktop })} />
         </Field>
         <Field label="Flooring">
           <ChoiceGroup label="Flooring" value={config.flooring} choices={FLOORING_CHOICES} onChange={(flooring) => onConfig({ ...config, flooring })} />

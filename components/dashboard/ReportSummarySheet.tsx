@@ -118,7 +118,7 @@ export default function ReportSummarySheet({ metrics }: { metrics: WorkspaceMetr
       </div>
 
       <div className="mt-8 grid sm:grid-cols-2 gap-8">
-        <Findings title="Strongest reasons" items={assessment.positives} marker="+" color={COLORS.moss} empty="Nothing counts in its favour at these assumptions." />
+        <Findings title="Strongest reasons" items={assessment.positives} marker="+" color={COLORS.moss} empty="Nothing counts in its favor at these assumptions." />
         <Findings title="Main risks" items={metrics.mainRisks.map((risk) => risk.text)} marker="−" color={COLORS.clay} empty="No specific risks flagged at these assumptions." />
       </div>
 

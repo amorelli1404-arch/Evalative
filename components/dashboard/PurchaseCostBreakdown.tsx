@@ -71,7 +71,7 @@ export default function PurchaseCostBreakdown() {
   const totalRow: Row = {
     key: "total",
     label: breakdown.isComplete ? "Cash needed at purchase" : "Cash needed at purchase, before closing costs",
-    basis: breakdown.isComplete ? "Deposit + closing costs + renovation" : "Deposit + renovation",
+    basis: breakdown.isComplete ? "Down payment + closing costs + renovation" : "Down payment + renovation",
     amount: breakdown.totalCashNeeded,
     sharePercent: breakdown.totalCashNeeded > 0 ? 100 : null,
     isTotal: true,

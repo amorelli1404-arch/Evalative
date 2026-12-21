@@ -154,7 +154,7 @@ export default function ScenarioComparison({ saved }: { saved: SavedScenarios })
         Save the numbers as they stand, change something, and the saved version stays here to compare against. Up to{" "}
         {MAX_SCENARIOS} per property, kept in this browser.
       </p>
-      <SaveScenarioForm id="save-current-scenario" label="Save the current model as" placeholder="e.g. 30% deposit" onSave={(name) => save(name, assumptions)} />
+      <SaveScenarioForm id="save-current-scenario" label="Save the current model as" placeholder="e.g. 30% down payment" onSave={(name) => save(name, assumptions)} />
       {storageWarning && <p role="alert" className="text-xs mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ochre }}>{storageWarning}</p>}
 
       {scenarios.length === 0 ? (

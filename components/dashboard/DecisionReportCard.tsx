@@ -50,7 +50,7 @@ function OptionColumn({ option, isRecommended }: { option: Option; isRecommended
       <div className="flex items-center gap-2">
         <span aria-hidden="true" style={{ width: 10, height: 2, backgroundColor: isRecommended ? OPTION_COLOR.recommended : OPTION_COLOR.other }} />
         <span style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>{option.label}</span>
-        {isRecommended && <span className="ml-auto" style={{ ...TYPE.fieldLabel, fontSize: "10px", color: COLORS.accent }}>Favoured</span>}
+        {isRecommended && <span className="ml-auto" style={{ ...TYPE.fieldLabel, fontSize: "10px", color: COLORS.accent }}>Favored</span>}
       </div>
       <dl className="mt-3 flex flex-col gap-1.5">
         {rows.map(([label, value]) => (

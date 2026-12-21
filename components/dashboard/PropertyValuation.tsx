@@ -249,7 +249,7 @@ export default function PropertyValuation({ onNavigate }: PanelProps) {
           The diamond is the estimated market value; the shaded band is the automated valuation&apos;s own likely range
           (only shown for a real, synced property). The green bar below the axis is the range your included
           comparables imply — their lowest and highest price per square foot multiplied by this home&apos;s size. The
-          ring is your asking price, and the coloured segment between it and the estimate is the potential upside
+          ring is your asking price, and the colored segment between it and the estimate is the potential upside
           (green) or downside (red).
         </Disclosure>
       </section>

@@ -3,8 +3,8 @@
 /**
  * components/dashboard/DashboardHome.tsx
  *
- * The first screen: the properties being analysed, which of them the
- * numbers favour, what was researched last, what needs attention and the
+ * The first screen: the properties being analyzed, which of them the
+ * numbers favor, what was researched last, what needs attention and the
  * local market around the open property. Everything shown is counted from
  * the account's real rows. Where there is nothing real to show, the space
  * says what belongs there (or that no source exists) instead of filling in.
@@ -65,7 +65,7 @@ function Opportunities({ portfolio, onOpen, onCompare }: { portfolio: PortfolioS
   const ranked = portfolio ? rankOpportunities(portfolio.properties) : [];
   return (
     <section aria-labelledby="opportunities-title">
-      <SectionHeader id="opportunities-title" eyebrow="Opportunities" title="Which of your properties the numbers favour" action={ranked.length > 0 ? <TextAction onClick={onCompare}>Compare all</TextAction> : undefined} />
+      <SectionHeader id="opportunities-title" eyebrow="Opportunities" title="Which of your properties the numbers favor" action={ranked.length > 0 ? <TextAction onClick={onCompare}>Compare all</TextAction> : undefined} />
       {ranked.length === 0 ? (
         <EmptyState title="Add a second property to rank them">
           Once two or more of your properties have synced, they are ranked here by <Term term="grossYield">rental yield</Term>. Only properties you add are ranked; there is no outside listings feed.
@@ -241,7 +241,7 @@ export default function DashboardHome({ onNavigate }: PanelProps) {
         level="view"
         eyebrow="Dashboard"
         title="Your property research"
-        description="Every property you are analysing, which the numbers favour and what has changed."
+        description="Every property you are analysing, which the numbers favor and what has changed."
         action={!isFirstRun && !isListUnavailable && !properties.isLoading && <span className="no-print"><PrimaryButton onClick={focusAddress}>Add a property</PrimaryButton></span>}
       />
 

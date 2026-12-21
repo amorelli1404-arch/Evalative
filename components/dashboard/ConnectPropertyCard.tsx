@@ -57,7 +57,7 @@ export default function ConnectPropertyCard({ connectedProperty }: { connectedPr
 
   return (
     <div className="no-print">
-      <Eyebrow className="mb-1">Analyse a real property</Eyebrow>
+      <Eyebrow className="mb-1">Analyze a real property</Eyebrow>
       <p className="text-sm mb-4 max-w-xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
         Enter an address to sync its automated valuation, size, comparable listings and today&apos;s mortgage rate.
         {connectedProperty.propertyId === null && " Until then every figure in this workspace runs on a clearly-labelled sample property."}

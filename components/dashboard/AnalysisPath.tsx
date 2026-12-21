@@ -33,7 +33,7 @@ function useStepFindings(metrics: WorkspaceMetrics): Record<PathStepKey, string>
         : "No value estimate is available yet.",
     market:
       evidence.status === "synced"
-        ? "Comparable listings, the price trend and the neighbourhood around this address."
+        ? "Comparable listings, the price trend and the neighborhood around this address."
         : evidence.isSampleData
           ? "Illustrative local figures until a real property is connected."
           : "No local figures for this address yet.",

@@ -108,7 +108,7 @@ export function PriceTrendPanel({ trend, isDemo = false }: { trend: PriceTrend; 
         <SourceLine
           source="FHFA House Price Index"
           asOf={trend.points.length > 0 ? trend.points[trend.points.length - 1].quarter_end : null}
-          limitation="It covers a whole state, not this neighbourhood or ZIP code, and it is an index: read the movement, not the number as a price"
+          limitation="It covers a whole state, not this neighborhood or ZIP code, and it is an index: read the movement, not the number as a price"
           isDemo={isDemo}
         />
       </div>
@@ -243,7 +243,7 @@ export default function MarketIntelligence({ onNavigate }: PanelProps) {
           <MarketReading findings={findings} />
           <Disclosure summary="How these readings are made">
             Supply: low inventory with a median under {MARKET_RULES.fastSaleDays} days on market reads as tight; high inventory with
-            over {MARKET_RULES.slowSaleDays} days reads as favouring buyers; anything else is reported as mixed. Prices: the state
+            over {MARKET_RULES.slowSaleDays} days reads as favoring buyers; anything else is reported as mixed. Prices: the state
             price index&apos;s change over the last four quarters — over +{MARKET_RULES.risingIndexPercent}% rising, under{" "}
             −{Math.abs(MARKET_RULES.fallingIndexPercent)}% falling. Pricing: your asking price against the comparables&apos; median price per
             sq ft × this home&apos;s size, called out beyond ±{MARKET_RULES.pricingBandPercent}%.
@@ -291,7 +291,7 @@ export default function MarketIntelligence({ onNavigate }: PanelProps) {
           )}
           {isDemo && (
             <p className="mt-3 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ochre }}>
-              Demo location. The pins are placed around a city centre to show how the map works; none is a real listing or address.
+              Demo location. The pins are placed around a city center to show how the map works; none is a real listing or address.
             </p>
           )}
           <div className="mt-3 flex flex-wrap gap-x-6">

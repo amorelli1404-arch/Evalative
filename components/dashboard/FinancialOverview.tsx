@@ -93,7 +93,7 @@ export default function FinancialOverview({ metrics, realRent, onNavigate }: { m
               <>
                 {Math.abs(valueDelta) < 0.05
                   ? "Level with your asking price."
-                  : `${Math.abs(valueDelta).toFixed(1)}% ${valueDelta > 0 ? "above" : "below"} your asking price — ${valueDelta > 0 ? "room in your favour" : "you'd be paying a premium"}.`}{" "}
+                  : `${Math.abs(valueDelta).toFixed(1)}% ${valueDelta > 0 ? "above" : "below"} your asking price — ${valueDelta > 0 ? "room in your favor" : "you'd be paying a premium"}.`}{" "}
                 <span style={{ color: COLORS.inkMuted }}>{evidence.sourceLabel}</span>
               </>
             )
@@ -147,7 +147,7 @@ export default function FinancialOverview({ metrics, realRent, onNavigate }: { m
               ? "No cash goes in at these numbers, so there is no return on it to show."
               : `${formatSignedCurrency(cashFlow * 12)} a year on ${formatCurrency(baseCase.totalCashInvested)} of cash, before any change in value.`
           }
-          how="Twelve months of cash flow ÷ the cash you put in (deposit, closing costs and renovation). Also called cash-on-cash return. It leaves out appreciation and the loan you pay down."
+          how="Twelve months of cash flow ÷ the cash you put in (down payment, closing costs and renovation). Also called cash-on-cash return. It leaves out appreciation and the loan you pay down."
           onOpen={() => onNavigate("financial")}
           openLabel="Open the investment model"
         />
@@ -162,7 +162,7 @@ export default function FinancialOverview({ metrics, realRent, onNavigate }: { m
           }
           how="Estimated market value minus the loan on the day you buy. It moves with the estimate, so it is only as reliable as the valuation."
           onOpen={() => onNavigate("financial")}
-          openLabel="Adjust the deposit"
+          openLabel="Adjust the down payment"
         />
         <MetricRow
           label={`Potential return over ${assumptions.holdingYears} years`}
@@ -174,7 +174,7 @@ export default function FinancialOverview({ metrics, realRent, onNavigate }: { m
               assuming {assumptions.annualAppreciationPercent}% a year appreciation and a sale at the end.
             </>
           }
-          how={`Sale proceeds after selling costs and paying off the remaining loan, plus all rental cash flow over the hold, minus the cash you put in (deposit, closing costs and renovation). Divided by that cash invested. ${rentAndCostSentence(assumptions)} See Scenarios for optimistic and pessimistic cases. A projection, not a guaranteed outcome.`}
+          how={`Sale proceeds after selling costs and paying off the remaining loan, plus all rental cash flow over the hold, minus the cash you put in (down payment, closing costs and renovation). Divided by that cash invested. ${rentAndCostSentence(assumptions)} See Scenarios for optimistic and pessimistic cases. A projection, not a guaranteed outcome.`}
           onOpen={() => onNavigate("simulator")}
           openLabel="Compare scenarios"
         />

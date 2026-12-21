@@ -5,7 +5,7 @@
  *
  * Compare two of the user's own photos of a room, before and after, with a
  * slider. Photos stay in this browser tab as object URLs: nothing is
- * uploaded, stored or analysed, and nothing is generated. When the tab
+ * uploaded, stored or analyzed, and nothing is generated. When the tab
  * closes they are gone.
  */
 
@@ -175,7 +175,7 @@ export default function BeforeAfterPhotos() {
           )}
           {error && <p role="alert" className="mt-2" style={{ ...TYPE.caption, color: COLORS.clay }}>{error}</p>}
           <p className="mt-3" style={{ ...TYPE.caption, color: COLORS.inkFaint }}>
-            Your photos stay in this browser tab. Nothing is uploaded, kept or analysed, and no image is generated; closing the tab clears them.
+            Your photos stay in this browser tab. Nothing is uploaded, kept or analyzed, and no image is generated; closing the tab clears them.
           </p>
         </div>
       </div>

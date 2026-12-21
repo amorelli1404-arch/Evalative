@@ -78,7 +78,7 @@ export default function RenovationROI() {
       <BeforeAfterPhotos />
       <RenovationStakes projects={projects} />
       <SourceNote>
-        The vertical tick marks break-even (100%): projects to its right add more resale value than they cost. Recoup
+        The vertical line marks break-even (100%): projects to its right add more resale value than they cost. Recoup
         rates and starting costs are published US national averages, named under each project. The landscape figure is an estimate by landscape
         professionals and REALTORS, not a record of sales. None are local quotes — connect a real property for this address's own figures under Scenarios → Real-data evaluation.
       </SourceNote>

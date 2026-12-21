@@ -70,7 +70,7 @@ function KitchenPlanner() {
   const [assessment, setAssessment] = useState<KitchenAssessment>(stored?.assessment ?? EMPTY_ASSESSMENT);
   const [measurements, setMeasurements] = useState<KitchenMeasurements>(stored?.measurements ?? {});
   const [config, setConfig] = useState<KitchenConfig>(stored?.config ?? SCOPE_PRESETS.partial.config);
-  // A connected property's state sets the starting labour level; the user can change either.
+  // A connected property's state sets the starting labor level; the user can change either.
   const propertyState = connectedProperty.property?.state ?? "";
   const [stateCode, setStateCode] = useState<StateCode | null>(() => (stored ? stored.stateCode : isStateCode(propertyState) ? propertyState : null));
   const [adjustments, setAdjustments] = useState<EstimateAdjustments>(() => (

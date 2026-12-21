@@ -57,7 +57,7 @@ function ComparablesMap({ comparables, latitude, longitude, selectedId, isDemo, 
       </p>
       {isDemo && (
         <p className="mt-2" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-          Demo location. The pins are placed around a city centre to show how the map works; none is a real listing or address.
+          Demo location. The pins are placed around a city center to show how the map works; none is a real listing or address.
         </p>
       )}
     </div>

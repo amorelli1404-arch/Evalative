@@ -4,7 +4,7 @@
  * components/dashboard/RenovationPlan.tsx
  *
  * Several renovation projects considered together (lib/renovationPlan.ts):
- * tick the ones being considered, set your own cost and value for each, add
+ * check the ones being considered, set your own cost and value for each, add
  * projects of your own, and see the totals, what drags the plan down, and
  * the best set for a budget. Kept in this browser per property.
  */
@@ -41,7 +41,7 @@ function browserStore(): Storage | null {
 }
 
 /**
- * What the ticked work takes out (cost plus carrying) against what it adds to
+ * What the checked work takes out (cost plus carrying) against what it adds to
  * the sale price, on one scale. Selling costs come off the added value; the
  * net figure beside it already counts them.
  */
@@ -129,7 +129,7 @@ export default function RenovationPlan() {
     <section aria-label="Renovation plan">
       <SectionHeader
         title="Your renovation plan"
-        description="Tick the projects you are considering and put in your own figures. The plan adds them up after selling costs and the cost of carrying the home while the work is done."
+        description="Check the projects you are considering and put in your own figures. The plan adds them up after selling costs and the cost of carrying the home while the work is done."
       />
 
       <div style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
@@ -208,7 +208,7 @@ export default function RenovationPlan() {
           {(summary.dragIds.length > 0 || summary.missedIds.length > 0 || summary.incompleteIds.length > 0) && (
             <ul className="text-sm list-disc pl-5 mt-4 space-y-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
               {summary.dragIds.length > 0 && <li>Loses money at sale: {summary.dragIds.map(labelOf).join(", ")}. Dropping it improves the plan.</li>}
-              {summary.missedIds.length > 0 && <li>Not ticked, but would add to the gain: {summary.missedIds.map(labelOf).join(", ")}.</li>}
+              {summary.missedIds.length > 0 && <li>Not checked, but would add to the gain: {summary.missedIds.map(labelOf).join(", ")}.</li>}
               {summary.incompleteIds.length > 0 && <li>Not counted until it has a cost and a value: {summary.incompleteIds.map(labelOf).join(", ")}.</li>}
             </ul>
           )}
@@ -228,7 +228,7 @@ export default function RenovationPlan() {
               <p className="text-sm leading-relaxed mb-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
                 {choice.ids.map(labelOf).join(" + ")}: {formatCurrency(choice.totalCost)} spent, {formatCurrency(choice.netGain)} ahead after selling costs, {formatCurrency(choice.left)} of the budget left.
               </p>
-              <TextAction onClick={() => update((current) => current.map((p) => ({ ...p, isSelected: choice.ids.includes(p.id) })))}>Tick exactly these</TextAction>
+              <TextAction onClick={() => update((current) => current.map((p) => ({ ...p, isSelected: choice.ids.includes(p.id) })))}>Check exactly these</TextAction>
             </>
           )}
           <p className="text-xs mt-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Every combination is checked. Carrying costs are not included here because they depend on how long the chosen work takes.</p>

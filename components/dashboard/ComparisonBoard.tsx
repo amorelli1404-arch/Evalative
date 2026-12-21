@@ -159,7 +159,7 @@ function ComparisonTable({ rows, activeId, onOpen }: ComparisonTableProps) {
                   {isActive ? (
                     <span className="text-[11px] uppercase" style={{ color: COLORS.accent, letterSpacing: "0.08em", fontFamily: FONT_FAMILY.body }}>Open</span>
                   ) : onOpen ? (
-                    <TextAction onClick={() => onOpen(r.id)}>Analyse</TextAction>
+                    <TextAction onClick={() => onOpen(r.id)}>Analyze</TextAction>
                   ) : null}
                 </td>
               </tr>
@@ -220,7 +220,7 @@ export default function ComparisonBoard({ rows, activeId, onOpen }: ComparisonTa
             Evalative&apos;s standard allowances for management, vacancy, maintenance, tax and insurance plus the mortgage balance and
             rate you entered for that property — the same basis for every row, so it can differ from your own Investment
             model. &quot;—&quot; means that figure isn&apos;t available yet, and it ranks last.
-            {onOpen && " Analyse a property to see its full assessment, valuation spectrum and scenarios."}
+            {onOpen && " Analyze a property to see its full assessment, valuation spectrum and scenarios."}
           </SourceNote>
         </div>
       </section>
