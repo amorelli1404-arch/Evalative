@@ -156,8 +156,8 @@ export default function ContractorDocument({
       </Section>
 
       {/* 02 Condition */}
-      <Section number={next()} title="Existing condition" tag="Homeowner-reported">
-        <div className="cr-table-wrap">
+      <Section number={next()} title="Existing condition" tag={report.condition.isReported ? "Homeowner-reported" : "Not reported"}>
+        {report.condition.isReported && <div className="cr-table-wrap">
           <table className="cr-table">
             <thead><tr><th scope="col">Element</th><th scope="col">Reported condition</th><th scope="col">Source</th></tr></thead>
             <tbody>
@@ -166,7 +166,7 @@ export default function ContractorDocument({
               ))}
             </tbody>
           </table>
-        </div>
+        </div>}
         <div className="cr-callout">{report.condition.note}</div>
         {photos.length > 0 && (
           <>

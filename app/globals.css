@@ -1095,6 +1095,47 @@ a.ws-row:active,
   font-size: 8pt;
 }
 
+/* "Prepared by" on the cover: a small ruled block, like a letterhead signature. */
+.rp-prepared-by {
+  margin-top: 16pt;
+  padding-top: 6pt;
+  border-top: 0.5pt solid #d5d5d5;
+  max-width: 70%;
+  line-height: 1.45;
+  break-inside: avoid;
+}
+.rp-prepared-by strong {
+  display: block;
+  margin-bottom: 2pt;
+  color: #1a1a1a;
+  font-size: 7.5pt;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.rp-prepared-by a {
+  color: #234d75;
+  text-decoration: underline;
+  text-underline-offset: 2pt;
+}
+/* The preparer's own notes: a section of their own, set apart from the analysis. */
+.rp-user-notes {
+  margin-top: 26pt;
+  padding: 10pt 12pt;
+  border: 0.75pt solid #d5d5d5;
+  border-left: 2pt solid #234d75;
+  break-inside: avoid;
+}
+.rp-user-notes h3 {
+  font-size: 12pt;
+}
+.rp-user-notes p + p {
+  margin-top: 5pt;
+}
+.rp-print-layer .rp-user-notes {
+  break-before: page;
+}
+
 /* The copy that prints sits directly under <body> and is never seen on screen. */
 .rp-print-layer {
   display: none;
