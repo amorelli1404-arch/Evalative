@@ -55,9 +55,9 @@ export function buildTimeline(config: KitchenConfig): RenovationTimeline {
   if (extras.island) drafts.push({ key: "island", label: "Island installation", minDays: 1, maxDays: 2, detail: "Set and fix the island once the floor and main cabinets are in." });
   if (config.worktop !== "retain") {
     if (SLAB_WORKTOPS.includes(config.worktop)) {
-      drafts.push({ key: "worktop_fabrication", label: "Worktop templating and fabrication", minDays: 5, maxDays: 15, isWaiting: true, detail: "Stone and porcelain slabs are measured after the cabinets are fixed, then cut off site." });
+      drafts.push({ key: "worktop_fabrication", label: "Countertop templating and fabrication", minDays: 5, maxDays: 15, isWaiting: true, detail: "Stone and porcelain slabs are measured after the cabinets are fixed, then cut off site." });
     }
-    drafts.push({ key: "worktops", label: "Worktop installation", minDays: 1, maxDays: 2, detail: "Fit the worktops, then the sink cut-out and joints." });
+    drafts.push({ key: "worktops", label: "Countertop installation", minDays: 1, maxDays: 2, detail: "Fit the countertops, then the sink cut-out and joints." });
   }
   if (extras.backsplash || extras.sinkAndTap || extras.lighting) {
     drafts.push({ key: "fit_out", label: "Backsplash, sink and lighting", minDays: 1, maxDays: 3, detail: "Tile the backsplash, connect the sink and faucet, fit the lights." });

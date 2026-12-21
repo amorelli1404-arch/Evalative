@@ -147,7 +147,7 @@ export type CostCategory =
 export const CATEGORY_LABELS: Record<CostCategory, string> = {
   demolition: "Demolition & disposal",
   cabinetry: "Cabinetry",
-  worktops: "Worktops",
+  worktops: "Countertops",
   flooring: "Flooring",
   walls: "Walls",
   plumbing: "Plumbing",
@@ -225,28 +225,28 @@ export const PRICE_TABLE = {
   },
   // Worktops (installed, per sq ft) -----------------------------------------
   worktopLaminate: {
-    label: "Laminate worktop", category: "worktops", unit: "sq ft", quantityKey: "countertopArea",
+    label: "Laminate countertop", category: "worktops", unit: "sq ft", quantityKey: "countertopArea",
     low: 15, high: 60, laborShare: 0.4, laborShareBasis: "assumption", source: "fixrCountertops",
   },
   worktopWood: {
-    label: "Wood (butcher block) worktop", category: "worktops", unit: "sq ft", quantityKey: "countertopArea",
+    label: "Wood (butcher block) countertop", category: "worktops", unit: "sq ft", quantityKey: "countertopArea",
     low: 30, high: 280, laborShare: 0.3, laborShareBasis: "assumption", source: "blockCountertops",
     note: "Standard edge-grain maple or oak sits around $60-$100; custom end-grain walnut reaches $200-$280.",
   },
   worktopQuartz: {
-    label: "Quartz worktop", category: "worktops", unit: "sq ft", quantityKey: "countertopArea",
+    label: "Quartz countertop", category: "worktops", unit: "sq ft", quantityKey: "countertopArea",
     low: 50, high: 150, laborShare: 0.25, laborShareBasis: "assumption", source: "inchCountertops",
   },
   worktopGranite: {
-    label: "Granite worktop", category: "worktops", unit: "sq ft", quantityKey: "countertopArea",
+    label: "Granite countertop", category: "worktops", unit: "sq ft", quantityKey: "countertopArea",
     low: 70, high: 230, laborShare: 0.25, laborShareBasis: "assumption", source: "blockCountertops",
   },
   worktopMarble: {
-    label: "Marble worktop", category: "worktops", unit: "sq ft", quantityKey: "countertopArea",
+    label: "Marble countertop", category: "worktops", unit: "sq ft", quantityKey: "countertopArea",
     low: 50, high: 200, laborShare: 0.25, laborShareBasis: "assumption", source: "fixrCountertops",
   },
   worktopPorcelain: {
-    label: "Porcelain slab worktop", category: "worktops", unit: "sq ft", quantityKey: "countertopArea",
+    label: "Porcelain slab countertop", category: "worktops", unit: "sq ft", quantityKey: "countertopArea",
     low: 50, high: 120, laborShare: 0.3, laborShareBasis: "assumption", source: "homeguidePorcelain",
   },
   // Flooring (installed, per sq ft) -----------------------------------------
