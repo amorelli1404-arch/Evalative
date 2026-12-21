@@ -1,7 +1,7 @@
 /**
  * lib/purchaseCosts.ts
  *
- * The cash needed on the day of purchase, line by line: the deposit, the
+ * The cash needed on the day of purchase, line by line: the down payment, the
  * closing costs and the renovation budget, each with its share of the total.
  * Every amount comes from calculateAcquisitionCosts, so the total here IS
  * its totalCapitalRequired -- the same "capital required" shown everywhere
@@ -32,7 +32,7 @@ export interface PurchaseCostLine {
 
 export interface PurchaseCostBreakdown {
   lines: PurchaseCostLine[];
-  /** Deposit + closing costs + renovation. Equal to calculateAcquisitionCosts(...).totalCapitalRequired. */
+  /** Down payment + closing costs + renovation. Equal to calculateAcquisitionCosts(...).totalCapitalRequired. */
   totalCashNeeded: number;
   /** False while closing costs are not entered: the total then leaves them out and is a minimum. */
   isComplete: boolean;
@@ -52,7 +52,7 @@ export function itemisePurchaseCosts(input: AcquisitionInput): PurchaseCostBreak
   const lines: PurchaseCostLine[] = [
     {
       key: "deposit",
-      label: "Deposit",
+      label: "Down payment",
       basis: `${input.downPaymentPercent}% of the purchase price`,
       amount: costs.downPayment,
       sharePercent: share(costs.downPayment, total),

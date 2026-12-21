@@ -482,7 +482,7 @@ function financialsSection(input: ReportInput): ReportSection {
     caption: "Cash needed at purchase",
     columns: ["Item", "Amount"],
     rows: [
-      ["Deposit", money(acquisition.downPayment)],
+      ["Down payment", money(acquisition.downPayment)],
       ["Closing costs", money(acquisition.closingCosts)],
       ["Renovation", money(acquisition.renovationBudget)],
       ["Total cash required", money(acquisition.totalCapitalRequired)],

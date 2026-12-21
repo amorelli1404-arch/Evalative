@@ -60,7 +60,7 @@ export function buildTimeline(config: KitchenConfig): RenovationTimeline {
     drafts.push({ key: "worktops", label: "Worktop installation", minDays: 1, maxDays: 2, detail: "Fit the worktops, then the sink cut-out and joints." });
   }
   if (extras.backsplash || extras.sinkAndTap || extras.lighting) {
-    drafts.push({ key: "fit_out", label: "Backsplash, sink and lighting", minDays: 1, maxDays: 3, detail: "Tile the backsplash, connect the sink and tap, fit the lights." });
+    drafts.push({ key: "fit_out", label: "Backsplash, sink and lighting", minDays: 1, maxDays: 3, detail: "Tile the backsplash, connect the sink and faucet, fit the lights." });
   }
   if (extras.appliances) drafts.push({ key: "appliances", label: "Appliances", minDays: 1, maxDays: 1, detail: "Deliver, place and connect the appliances." });
   if (drafts.length > 0) drafts.push({ key: "finishing", label: "Finishing", minDays: 1, maxDays: 3, detail: "Sealing, touch-ups, snagging and cleaning." });

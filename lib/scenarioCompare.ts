@@ -45,7 +45,7 @@ export const ASSUMPTION_LABEL: Record<AssumptionKey, string> = {
   monthlyRent: "Monthly rent",
   interestRatePercent: "Mortgage rate",
   loanTermYears: "Loan term (years)",
-  downPaymentPercent: "Deposit",
+  downPaymentPercent: "Down payment",
   annualHoa: "HOA per year",
   annualInsurance: "Insurance per year",
   annualMaintenancePercent: "Maintenance per year",
@@ -67,7 +67,7 @@ export const ASSUMPTION_LABEL: Record<AssumptionKey, string> = {
 
 export interface ScenarioOutcome {
   monthlyCashFlow: number;
-  /** Deposit + closing costs + renovation, paid in cash at purchase. */
+  /** Down payment + closing costs + renovation, paid in cash at purchase. */
   totalCashInvested: number;
   /** Cash-on-cash return: a year's rental cash flow over the cash invested. The engine's existing annual return figure. Null when no cash is invested. */
   expectedAnnualReturnPercent: number | null;

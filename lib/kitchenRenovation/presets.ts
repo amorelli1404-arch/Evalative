@@ -18,7 +18,7 @@ function extras(...on: ExtraKey[]): Record<ExtraKey, boolean> {
 export const SCOPE_PRESETS: Record<ScopeKey, { label: string; description: string; config: KitchenConfig }> = {
   cosmetic: {
     label: "Cosmetic refresh",
-    description: "Repaint cabinets and walls, new backsplash, sink and tap. Worktops and floor stay.",
+    description: "Repaint cabinets and walls, new backsplash, sink and faucet. Countertops and floor stay.",
     config: { quality: "standard", cabinets: "repaint", worktop: "retain", flooring: "retain", layoutChange: false, extras: extras("backsplash", "sinkAndTap", "wallPainting") },
   },
   partial: {
@@ -74,7 +74,7 @@ const SURFACES: readonly AssessedPart[] = ["cabinets", "worktops", "flooring"];
 /** A rule of thumb from the user's own checklist. Returns no scope until the main surfaces are rated. */
 export function suggestScope(assessment: KitchenAssessment): ScopeSuggestion {
   if (SURFACES.some((part) => assessment[part] === "unknown")) {
-    return { scope: null, reason: "Rate the cabinets, worktops and flooring to get a suggested scope." };
+    return { scope: null, reason: "Rate the cabinets, countertops and flooring to get a suggested scope." };
   }
   if (assessment.cabinets === "damaged") {
     return { scope: "complete", reason: "Damaged cabinet boxes cannot be repainted or refaced reliably, so a complete renovation is the usual route." };

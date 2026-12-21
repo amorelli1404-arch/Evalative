@@ -161,7 +161,7 @@ const NEW_CABINET_CHOICES: readonly CabinetChoice[] = ["stock", "semi_custom", "
 const MISSING_LABEL: Record<QuantityKey, string> = {
   floorArea: "the kitchen floor area",
   cabinetRun: "the length of the cabinet run",
-  countertopArea: "the worktop area",
+  countertopArea: "the countertop area",
   backsplashArea: "the backsplash area",
   wallArea: "the kitchen floor area (for the wall area)",
   ceilingArea: "the kitchen floor area (for the ceiling)",
@@ -193,12 +193,12 @@ export function resolveQuantities(m: KitchenMeasurements): Record<QuantityKey, R
     countertopArea: counter !== null
       ? { value: counter, source: "measured" }
       : run !== null
-        ? { value: round2(run * STANDARD_COUNTER_DEPTH_FT), source: "estimated", basis: "cabinet run x the standard 25.5 in worktop depth" }
+        ? { value: round2(run * STANDARD_COUNTER_DEPTH_FT), source: "estimated", basis: "cabinet run x the standard 25.5 in countertop depth" }
         : missing,
     backsplashArea: splash !== null
       ? { value: splash, source: "measured" }
       : run !== null
-        ? { value: round2(run * STANDARD_BACKSPLASH_HEIGHT_FT), source: "estimated", basis: "cabinet run x the standard 18 in gap between worktop and wall cabinets" }
+        ? { value: round2(run * STANDARD_BACKSPLASH_HEIGHT_FT), source: "estimated", basis: "cabinet run x the standard 18 in gap between countertop and wall cabinets" }
         : missing,
     wallArea: floor !== null
       ? {

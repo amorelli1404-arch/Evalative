@@ -199,7 +199,7 @@ export const PRICE_TABLE = {
   demolition: {
     label: "Strip out existing kitchen and dispose", category: "demolition", unit: "sq ft", quantityKey: "floorArea",
     low: 5, high: 12.5, laborShare: 0.9, laborShareBasis: "assumption", source: "homeguideDemolition",
-    note: "Applied to the kitchen floor area whenever cabinets, worktops or flooring are replaced.",
+    note: "Applied to the kitchen floor area whenever cabinets, countertops or flooring are replaced.",
   },
   // Cabinetry -------------------------------------------------------------
   cabinetsRepaint: {
@@ -290,9 +290,9 @@ export const PRICE_TABLE = {
   },
   // Plumbing ------------------------------------------------------------------
   sinkAndTap: {
-    label: "New sink and tap, fitted", category: "plumbing", unit: "job",
+    label: "New sink and faucet, installed", category: "plumbing", unit: "job",
     low: 600, high: 1060, laborShare: 0.55, laborShareBasis: "assumption", source: "inchKitchen",
-    note: "Sink $220-$300 plus plumbing, installation and hardware $380-$400, plus a tap fitted at $160-$360 (search summary).",
+    note: "Sink $220-$300 plus plumbing, installation and hardware $380-$400, plus a faucet installed at $160-$360 (search summary).",
   },
   plumbingRelocation: {
     label: "Move water or drain lines", category: "plumbing", unit: "job",
