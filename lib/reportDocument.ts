@@ -2,7 +2,7 @@
  * lib/reportDocument.ts
  *
  * The printed report as data. buildReportDocument takes the figures the
- * workspace already holds and lays them out as thirteen numbered parts of
+ * workspace already holds and lays them out as fourteen numbered parts of
  * rows, tables and notes, so a print component only has to render text.
  *
  * Nothing is calculated here -- every figure arrives already computed and is
@@ -16,6 +16,7 @@
 
 import { rentAndCostClause } from "./growthCopy";
 import type { FinancingOutput, PropertyAssumptions } from "./premiumTypes";
+import { decideRentVsBuy, decideSellVsRent, type DecisionReady } from "./decisions";
 import type { AcquisitionCosts, AssessmentFactor, YieldMetrics } from "./workspaceAnalytics";
 import {
   ASSUMPTION_KEYS,
@@ -55,6 +56,7 @@ export type ReportSectionId =
   | "projection"
   | "risk"
   | "assumptions"
+  | "decisions"
   | "sources"
   | "verdict";
 
@@ -66,6 +68,7 @@ export const REPORT_SECTION_TITLES: Record<ReportSectionId, string> = {
   financials: "Financial breakdown",
   rental: "Rental analysis",
   scenarios: "Scenario comparison",
+  decisions: "Buy, rent or sell",
   market: "Local market conditions",
   projection: "Five- and ten-year projection",
   risk: "Risk assessment",
@@ -86,6 +89,7 @@ export const REPORT_SECTION_ORDER: ReportSectionId[] = [
   "projection",
   "risk",
   "assumptions",
+  "decisions",
   "sources",
   "verdict",
 ];
@@ -132,7 +136,7 @@ export interface ReportValueChart {
 
 export interface ReportSection {
   id: ReportSectionId;
-  /** 1-13, the order the parts print in. */
+  /** 1-14, the order the parts print in. */
   number: number;
   title: string;
   /** "Sample data" on every part of a demo report; null otherwise. */
@@ -347,7 +351,7 @@ export function reportFileName(addressLine: string | null, generatedOn: Date, is
 }
 
 // ---------------------------------------------------------------------------
-// The thirteen parts
+// The fourteen parts
 // ---------------------------------------------------------------------------
 
 type SectionBody = Partial<Pick<ReportSection, "rows" | "chart" | "tables" | "lists" | "notes">>;
@@ -553,6 +557,51 @@ function scenariosSection(input: ReportInput): ReportSection {
   return section("scenarios", input.isDemo, { tables: [table], notes: input.scenarios.note ? [...notes, input.scenarios.note] : notes });
 }
 
+/**
+ * The two decisions that need nothing beyond the report's own assumptions
+ * (lib/decisions.ts): rent vs. buy and sell vs. rent out. Figures, sentences
+ * and risks are that module's, so the report and the Capital decisions view
+ * cannot disagree. Renovation and refinancing need figures this report does
+ * not hold, so they are named as not included rather than guessed. Placed after the assumptions so the
+ * part numbers other parts refer to (2, 4, 6, 8, 11) do not move.
+ */
+function decisionsSection(input: ReportInput): ReportSection {
+  const reports = [decideRentVsBuy(input.assumptions), decideSellVsRent(input.assumptions)];
+  const ready = reports.filter((report): report is DecisionReady => report.status === "ok");
+  const notes = reports.flatMap((report) =>
+    report.status === "insufficient_data" ? [`${report.title}: not enough information (${report.missing.join("; ")}).`] : [],
+  );
+  if (ready.length === 0) {
+    return section("decisions", input.isDemo, { notes });
+  }
+  const tables: ReportTable[] = ready.map((report) => ({
+    caption: `${report.title}, ${report.horizon}`,
+    columns: ["", ...report.options.map((option) => (option.key === report.recommendedKey ? `${option.label} (recommended)` : option.label))],
+    rows: [
+      ["Cash needed up front", ...report.options.map((option) => money(option.initialCapital))],
+      ["Paid out over the period", ...report.options.map((option) => money(option.totalCost))],
+      ["Monthly cash flow", ...report.options.map((option) => signedMoney(option.monthlyCashFlow))],
+      ...report.scenarios.map((scenario) => [
+        `${scenario.label} case`,
+        ...report.options.map((option) => (option.key === scenario.recommendedKey ? `Ahead by ${money(scenario.advantage)}` : "")),
+      ]),
+    ],
+  }));
+  return section("decisions", input.isDemo, {
+    rows: ready.flatMap((report) => [
+      { label: report.title, value: report.recommendation, note: report.explanation },
+      { label: "Break-even", value: report.breakEven.sentence },
+    ]),
+    tables,
+    lists: ready.map((report) => ({ title: `${report.title}: risks to weigh`, items: report.risks })),
+    notes: [
+      ...notes,
+      "The three cases are fixed shifts applied to the assumptions in this report, not forecasts.",
+      "Renovating before a sale and refinancing depend on quotes this report does not hold; they are worked out under Capital decisions and are not included here.",
+    ],
+  });
+}
+
 function signedMoney(value: number): string {
   if (!Number.isFinite(value)) return NO_FIGURE;
   if (Math.round(value) === 0) return "No change";
@@ -649,7 +698,7 @@ function verdictSection(input: ReportInput): ReportSection {
   });
 }
 
-/** The whole report, thirteen parts in order, ready for a print component to render. */
+/** The whole report, fourteen parts in order, ready for a print component to render. */
 export function buildReportDocument(input: ReportInput): ReportDocument {
   const generatedOn = formatGeneratedOn(input.generatedOn);
   return {
@@ -671,6 +720,7 @@ export function buildReportDocument(input: ReportInput): ReportDocument {
       projectionSection(input),
       riskSection(input),
       assumptionsSection(input),
+      decisionsSection(input),
       sourcesSection(input),
       verdictSection(input),
     ],

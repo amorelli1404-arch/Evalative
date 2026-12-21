@@ -3,7 +3,7 @@
 /**
  * components/dashboard/ReportPaper.tsx
  *
- * The report as a document on white paper: a cover block, then the thirteen
+ * The report as a document on white paper: a cover block, then the fourteen
  * numbered parts from lib/reportDocument.ts: text, tables and one static chart. The same
  * component is the on-screen preview and, through ReportPrintLayer, the only
  * thing on the printed page. Styles are the `rp-*` classes in globals.css;

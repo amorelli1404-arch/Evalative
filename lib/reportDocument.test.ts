@@ -16,6 +16,7 @@ import {
   type ReportInput,
   type ReportSectionId,
 } from "./reportDocument";
+import { decideRentVsBuy, decideSellVsRent } from "./decisions";
 
 const GENERATED = new Date(2026, 11, 19, 15, 30);
 const ASSUMPTIONS: PropertyAssumptions = { ...DEFAULT_ASSUMPTIONS, vacancyPercent: 5, managementPercent: 8, closingCostPercent: 3 };
@@ -105,13 +106,13 @@ const row = (doc: ReportDocument, id: ReportSectionId, label: string) => part(do
 const allText = (doc: ReportDocument): string => JSON.stringify(doc);
 
 describe("buildReportDocument", () => {
-  test("lays out the thirteen parts in order, numbered 1 to 13", () => {
+  test("lays out the fourteen parts in order, numbered 1 to 14", () => {
     const doc = buildReportDocument(input());
 
     expect(doc.sections.map((s) => s.id)).toEqual(REPORT_SECTION_ORDER);
-    expect(doc.sections.map((s) => s.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13]);
+    expect(doc.sections.map((s) => s.number)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14]);
     expect(doc.sections.map((s) => s.title)).toEqual(REPORT_SECTION_ORDER.map((id) => REPORT_SECTION_TITLES[id]));
-    expect(REPORT_SECTION_ORDER).toHaveLength(13);
+    expect(REPORT_SECTION_ORDER).toHaveLength(14);
   });
 
   test("puts rental after the finances, the market before the projection and the sources just before the verdict", () => {
@@ -284,7 +285,7 @@ describe("buildReportDocument", () => {
 describe("a demonstration report", () => {
   const demo = buildReportDocument(input({ isDemo: true }));
 
-  test("carries the banner and tags every one of the thirteen parts", () => {
+  test("carries the banner and tags every one of the fourteen parts", () => {
     expect(demo.isDemo).toBe(true);
     expect(demo.banner).toBe(REPORT_DEMO_BANNER);
     expect(demo.sections.map((s) => s.demoTag)).toEqual(REPORT_SECTION_ORDER.map(() => REPORT_DEMO_TAG));
@@ -542,5 +543,39 @@ describe("the sources part", () => {
     expect(JSON.stringify(sources)).not.toContain("RentCast");
     expect(JSON.stringify(sources)).not.toContain("Realtor.com");
     expect(sources.notes[0]).toBe("Every figure in this report is sample data. No live source was used.");
+  });
+});
+
+describe("the buy, rent or sell part", () => {
+  test("prints the same recommendation, advantage and break-even as the decision engine", () => {
+    const base = input();
+    const doc = buildReportDocument(base);
+    const decisions = part(doc, "decisions");
+    const rentVsBuy = decideRentVsBuy(base.assumptions);
+    const sellVsRent = decideSellVsRent(base.assumptions);
+    if (rentVsBuy.status !== "ok" || sellVsRent.status !== "ok") throw new Error("expected both decisions to be ready");
+
+    expect(decisions.number).toBe(12);
+    expect(row(doc, "decisions", "Rent vs. buy").value).toBe(rentVsBuy.recommendation);
+    expect(row(doc, "decisions", "Rent vs. buy").note).toBe(rentVsBuy.explanation);
+    expect(row(doc, "decisions", "Sell vs. rent out").value).toBe(sellVsRent.recommendation);
+    expect(decisions.rows.filter((r) => r.label === "Break-even").map((r) => r.value)).toEqual([rentVsBuy.breakEven.sentence, sellVsRent.breakEven.sentence]);
+    expect(decisions.tables).toHaveLength(2);
+    expect(decisions.tables[0].columns.filter((c) => c.includes("(recommended)"))).toHaveLength(1);
+    expect(decisions.tables[0].rows.map((r) => r[0])).toEqual(["Cash needed up front", "Paid out over the period", "Monthly cash flow", "Conservative case", "Expected case", "Optimistic case"]);
+    expect(decisions.tables[0].rows[4].join(" ")).toContain(rentVsBuy.advantage.toLocaleString("en-US"));
+    expect(decisions.notes.join(" ")).toContain("not forecasts");
+    expect(decisions.notes.join(" ")).toContain("not included here");
+  });
+
+  test("says what is missing instead of guessing", () => {
+    const base = input();
+    const doc = buildReportDocument({ ...base, assumptions: { ...base.assumptions, monthlyRent: 0 } });
+    const decisions = part(doc, "decisions");
+    expect(decisions.rows).toEqual([]);
+    expect(decisions.tables).toEqual([]);
+    expect(decisions.notes).toHaveLength(2);
+    expect(decisions.notes[0]).toContain("The monthly rent");
+    expect(JSON.stringify(decisions)).not.toMatch(/NaN|undefined|Infinity/);
   });
 });
