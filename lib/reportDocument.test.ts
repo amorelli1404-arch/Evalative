@@ -6,6 +6,8 @@ import {
   REPORT_DEMO_BANNER,
   REPORT_DEMO_TAG,
   REPORT_DISCLAIMER,
+  REPORT_OWN_BANNER,
+  REPORT_OWN_TAG,
   REPORT_SECTION_ORDER,
   REPORT_SECTION_TITLES,
   buildReportDocument,
@@ -279,6 +281,31 @@ describe("buildReportDocument", () => {
     buildReportDocument(original);
 
     expect(JSON.parse(JSON.stringify({ ...original, generatedOn: null }))).toEqual(copy);
+  });
+});
+
+describe("a report on a property kept in the browser", () => {
+  const own = buildReportDocument(input({ isDemo: true, ownProperty: { title: "77 Cedar Ln", locality: "Boise, ID" } }));
+
+  test("is named after the property and says which figures are the user's", () => {
+    expect(own.title).toBe("Evalative report - 77 Cedar Ln");
+    expect(own.fileName).toBe("evalative-report-77-cedar-ln-2026-12-19");
+    expect(own.banner).toBe(REPORT_OWN_BANNER);
+    expect(row(own, "overview", "Property").value).toBe("77 Cedar Ln");
+    expect(row(own, "overview", "Location").value).toBe("Boise, ID");
+    expect(own.sections.every((s) => s.demoTag === REPORT_OWN_TAG)).toBe(true);
+  });
+
+  test("still marks the comparables as samples and never calls the user's own figures sample data", () => {
+    expect(part(own, "comparables").tables[0].caption).toBe("Sample comparables");
+    expect(row(own, "rental", "Monthly rent used").note).toBeUndefined();
+    expect(allText(own)).not.toContain("Every figure in this report is sample data");
+    expect(allText(own)).not.toContain("demonstration property");
+  });
+
+  test("a connected property ignores it", () => {
+    const real = buildReportDocument(input({ ownProperty: { title: "77 Cedar Ln", locality: "Boise, ID" } }));
+    expect(allText(real)).not.toContain("77 Cedar Ln");
   });
 });
 

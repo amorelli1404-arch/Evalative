@@ -103,6 +103,9 @@ export const REPORT_DEMO_BANNER =
 export const REPORT_STARTING_FIGURES_BANNER =
   "INCOMPLETE — the price or size below is a starting figure, not this property's data. Enter the real one before relying on the verdict.";
 export const REPORT_DEMO_TAG = "Sample data";
+export const REPORT_OWN_BANNER =
+  "YOUR OWN FIGURES — price, rent and loan are the ones you entered. The comparables and estimated value are sample data, so the verdict is not a valuation of this property.";
+export const REPORT_OWN_TAG = "Your figures, sample comparables";
 export const SAMPLE_PROPERTY_NAME = "Sample property";
 const UNNAMED_PROPERTY = "Connected property";
 const REPORT_BRAND = "Evalative";
@@ -263,6 +266,8 @@ export interface ReportInput {
   generatedOn: Date;
   /** True when no property is connected and the figures are demonstration data. */
   isDemo: boolean;
+  /** With isDemo: a property the user keeps in this browser, whose own figures stand among sample comparables. */
+  ownProperty?: { title: string; locality: string } | null;
   /** True when a real property's price or size is still the untouched starting figure. */
   hasStartingFigures?: boolean;
   property: ReportPropertyInput;
@@ -373,17 +378,18 @@ function section(id: ReportSectionId, isDemo: boolean, body: SectionBody): Repor
 
 function overviewSection(input: ReportInput, generatedOn: string): ReportSection {
   const property = input.property;
-  const address = input.isDemo ? SAMPLE_PROPERTY_NAME : property.addressLine ?? UNNAMED_PROPERTY;
+  const own = input.isDemo ? input.ownProperty : null;
+  const address = own ? own.title : input.isDemo ? SAMPLE_PROPERTY_NAME : property.addressLine ?? UNNAMED_PROPERTY;
   return section("overview", input.isDemo, {
     rows: [
       { label: "Property", value: address },
-      { label: "Location", value: input.isDemo ? NO_FIGURE : property.locality ?? NO_FIGURE },
+      { label: "Location", value: own ? own.locality || NO_FIGURE : input.isDemo ? NO_FIGURE : property.locality ?? NO_FIGURE },
       ...(property.propertyType ? [{ label: "Property type", value: property.propertyType }] : []),
       { label: "Bedrooms", value: count(property.bedrooms) },
       { label: "Bathrooms", value: count(property.bathrooms) },
       { label: "Living area", value: property.livingAreaSqft === null ? NO_FIGURE : `${count(property.livingAreaSqft)} sq ft` },
       { label: "Year built", value: property.yearBuilt === null ? NO_FIGURE : String(property.yearBuilt) },
-      { label: "Data status", value: input.isDemo ? "Demonstration data" : property.dataStatus ?? NO_FIGURE },
+      { label: "Data status", value: own ? "Your own figures, sample comparables" : input.isDemo ? "Demonstration data" : property.dataStatus ?? NO_FIGURE },
       { label: "Report prepared", value: generatedOn },
     ],
     notes: [`${NO_FIGURE} means no value was reported. It is not a guess.`],
@@ -419,7 +425,7 @@ function confidenceSection(input: ReportInput): ReportSection {
   const confidence = input.confidence;
   const excluded = input.verdict.factors.filter((factor) => factor.points === null).map((factor) => `${factor.label}: excluded, no data.`);
   const capped = confidence.isCapped ? [`The verdict was capped from Buy to Investigate.${confidence.capReason ? ` ${confidence.capReason}` : ""}`] : [];
-  const demo = input.isDemo ? ["These figures use the demonstration property, not a real address."] : [];
+  const demo = input.isDemo ? [input.ownProperty ? "The estimated value comes from sample comparables, not from homes near this property." : "These figures use the demonstration property, not a real address."] : [];
   return section("confidence", input.isDemo, {
     rows: [
       { label: "Reliability", value: confidence.reliabilityLabel, note: confidence.reliabilityDetail },
@@ -520,7 +526,7 @@ function financialsSection(input: ReportInput): ReportSection {
 
 function rentalSection(input: ReportInput): ReportSection {
   const { monthlyRent, yields, financing } = input.financials;
-  return section("rental", input.isDemo, rentalPartBody({ isDemo: input.isDemo, monthlyRent, yields, financing, assumptions: input.assumptions, rental: input.rental }));
+  return section("rental", input.isDemo, rentalPartBody({ isDemo: input.isDemo, hasOwnFigures: Boolean(input.ownProperty), monthlyRent, yields, financing, assumptions: input.assumptions, rental: input.rental }));
 }
 
 function marketSection(input: ReportInput): ReportSection {
@@ -531,7 +537,7 @@ function sourcesSection(input: ReportInput): ReportSection {
   return section(
     "sources",
     input.isDemo,
-    sourcesPartBody({ isDemo: input.isDemo, sources: input.sources, assumptions: input.assumptions, provenance: input.assumptionProvenance }),
+    sourcesPartBody({ isDemo: input.isDemo, hasOwnFigures: Boolean(input.ownProperty), sources: input.sources, assumptions: input.assumptions, provenance: input.assumptionProvenance }),
   );
 }
 
@@ -701,28 +707,32 @@ function verdictSection(input: ReportInput): ReportSection {
 /** The whole report, fourteen parts in order, ready for a print component to render. */
 export function buildReportDocument(input: ReportInput): ReportDocument {
   const generatedOn = formatGeneratedOn(input.generatedOn);
+  const own = input.isDemo ? input.ownProperty ?? null : null;
+  const addressLine = own ? own.title : input.property.addressLine;
+  const isSampleProperty = input.isDemo && !own;
+  const sections = [
+    overviewSection(input, generatedOn),
+    valuationSection(input),
+    confidenceSection(input),
+    comparablesSection(input),
+    financialsSection(input),
+    rentalSection(input),
+    scenariosSection(input),
+    marketSection(input),
+    projectionSection(input),
+    riskSection(input),
+    assumptionsSection(input),
+    decisionsSection(input),
+    sourcesSection(input),
+    verdictSection(input),
+  ];
   return {
-    title: reportTitle(input.property.addressLine, input.isDemo),
-    fileName: reportFileName(input.property.addressLine, input.generatedOn, input.isDemo),
+    title: reportTitle(addressLine, isSampleProperty),
+    fileName: reportFileName(addressLine, input.generatedOn, isSampleProperty),
     generatedOn,
     isDemo: input.isDemo,
-    banner: input.isDemo ? REPORT_DEMO_BANNER : input.hasStartingFigures ? REPORT_STARTING_FIGURES_BANNER : null,
+    banner: own ? REPORT_OWN_BANNER : input.isDemo ? REPORT_DEMO_BANNER : input.hasStartingFigures ? REPORT_STARTING_FIGURES_BANNER : null,
     disclaimer: REPORT_DISCLAIMER,
-    sections: [
-      overviewSection(input, generatedOn),
-      valuationSection(input),
-      confidenceSection(input),
-      comparablesSection(input),
-      financialsSection(input),
-      rentalSection(input),
-      scenariosSection(input),
-      marketSection(input),
-      projectionSection(input),
-      riskSection(input),
-      assumptionsSection(input),
-      decisionsSection(input),
-      sourcesSection(input),
-      verdictSection(input),
-    ],
+    sections: own ? sections.map((part) => ({ ...part, demoTag: REPORT_OWN_TAG })) : sections,
   };
 }

@@ -128,6 +128,8 @@ function formatMonth(iso: string): string | null {
 
 export interface RentalPartInput {
   isDemo: boolean;
+  /** With isDemo: the price, rent and loan are the user's own; only the comparables are sample data. */
+  hasOwnFigures?: boolean;
   monthlyRent: number;
   yields: YieldMetrics;
   financing: FinancingOutput;
@@ -144,7 +146,7 @@ function gapSentence(gapPercent: number | null): string | undefined {
 function rentCheckRows(isDemo: boolean, estimate: ReportRentEstimate | null): ReportRow[] {
   if (isDemo) {
     return [
-      { label: "Checked against a live rent estimate", value: "No", note: "Sample data. The sample property has no live rent estimate." },
+      { label: "Checked against a live rent estimate", value: "No", note: "No live rent estimate without a connected property." },
       { label: "Live rent estimate", value: NOT_APPLICABLE_TO_SAMPLE },
     ];
   }
@@ -182,7 +184,7 @@ export function rentalPartBody(input: RentalPartInput): ExtraPartBody {
   const comparableNote = isDemo ? "Sample rental comparables, not real listings." : "Rental comparables are advertised rents, not signed leases.";
   return {
     rows: [
-      { label: "Monthly rent used", value: monthly(monthlyRent), note: isDemo ? "Sample figure." : undefined },
+      { label: "Monthly rent used", value: monthly(monthlyRent), note: isDemo && !input.hasOwnFigures ? "Sample figure." : undefined },
       ...rentCheckRows(isDemo, rental.rentEstimate),
       { label: "Gross yield", value: percent(yields.grossYieldPercent) },
       { label: "Net yield", value: percent(yields.netYieldPercent) },
@@ -246,6 +248,7 @@ function assumptionList(assumptions: PropertyAssumptions, provenance: Record<Ass
 
 export interface SourcesPartInput {
   isDemo: boolean;
+  hasOwnFigures?: boolean;
   sources: ReportSourceInput[];
   assumptions: PropertyAssumptions;
   provenance?: Record<AssumptionKey, InputProvenance>;
@@ -254,7 +257,7 @@ export interface SourcesPartInput {
 export function sourcesPartBody(input: SourcesPartInput): ExtraPartBody {
   const { isDemo, sources, assumptions, provenance } = input;
   const table: ReportTable = {
-    caption: isDemo ? "Where the figures come from: sample data throughout" : "Where the figures come from",
+    caption: isDemo && !input.hasOwnFigures ? "Where the figures come from: sample data throughout" : "Where the figures come from",
     columns: ["Data", "Supplied by", "What it supplied", "As of"],
     rows: REPORT_SOURCE_ORDER.map((id) => sourceRow(id, isDemo, sources.find((source) => source.id === id))),
   };
@@ -266,7 +269,9 @@ export function sourcesPartBody(input: SourcesPartInput): ExtraPartBody {
       ? ["None of the assumptions has been entered by hand."]
       : [];
   const sourceNote = isDemo
-    ? "Every figure in this report is sample data. No live source was used."
+    ? input.hasOwnFigures
+      ? "Price, rent and loan are the figures you entered; the comparables and the value they imply are sample data. No live source was used."
+      : "Every figure in this report is sample data. No live source was used."
     : "A source marked Not available supplied nothing to this report, and no figure was substituted for it.";
   return {
     tables: [table],
