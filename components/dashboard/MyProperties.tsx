@@ -6,11 +6,11 @@
  * The landing view of My Properties: every property the user can work on
  * (the sample one included), which one the workspace is analysing, a form to
  * add another, and the portfolio totals. Only real saved properties are
- * listed here; demo homes appear in the portfolio below, labelled, and can
+ * listed here (PropertyCollection); demo homes appear in the portfolio below, labelled, and can
  * never be opened.
  */
 
-import { buildPropertyList, canAddProperty, type PropertyListRow, type PropertyListStatus } from "../../lib/propertyList";
+import { buildPropertyList, canAddProperty } from "../../lib/propertyList";
 import { WORKSPACE_ANCHORS } from "../../lib/workspaceNav";
 import { useConnectedProperty } from "./AssumptionsContext";
 import ConnectPropertyCard from "./ConnectPropertyCard";
@@ -18,70 +18,18 @@ import PortfolioManager from "./PortfolioManager";
 import PropertyFactsEditor from "./PropertyFactsEditor";
 import PropertyManagement from "./PropertyManagement";
 import SavedProperties from "./SavedProperties";
-import { ErrorState, LoadingState, StatusDot } from "./states";
-import { COLORS, FONT_FAMILY } from "./theme";
-import { DataTable, SectionHeader, TextAction, formatEstimate, formatSignedCurrency } from "./ui";
+import PropertyCollection from "./PropertyCollection";
+import type { OpenRecord } from "./PropertyCards";
+import { ErrorState, LoadingState } from "./states";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
+import { SectionHeader, TextAction } from "./ui";
+import { useWorkspace } from "./workspace/WorkspaceProvider";
 import { usePortfolioSource, usePropertiesSource } from "./usePropertyData";
 import type { PanelProps } from "./PremiumDashboard";
 
-export const STATUS_COLOR: Record<PropertyListStatus, string> = {
-  sample: COLORS.ochre,
-  pending: COLORS.ochre,
-  synced: COLORS.moss,
-  failed: COLORS.clay,
-};
-
-function PropertyName({ row }: { row: PropertyListRow }) {
-  return (
-    <span className="block">
-      <span className="block" style={{ color: COLORS.ink }}>{row.title}</span>
-      <span className="block text-xs mt-0.5" style={{ color: COLORS.inkMuted }}>
-        {row.kind === "sample" ? "A demonstration home with figures you can change" : row.locality}
-      </span>
-    </span>
-  );
-}
-
-export function PropertyTable({ rows, onOpen }: { rows: PropertyListRow[]; onOpen: (row: PropertyListRow) => void }) {
-  return (
-    <DataTable
-      caption="Your properties"
-      rows={rows}
-      rowKey={(row) => row.id ?? "sample"}
-      mobile="stack"
-      isRowEmphasised={(row) => row.isActive}
-      columns={[
-        { key: "name", label: "Property", isRowHeader: true, cell: (row) => <PropertyName row={row} /> },
-        {
-          key: "status",
-          label: "Status",
-          cell: (row) => (
-            <span className="inline-flex items-center gap-2" style={{ color: COLORS.inkMuted }}>
-              <StatusDot color={STATUS_COLOR[row.status]} />
-              {row.statusLabel}
-            </span>
-          ),
-        },
-        { key: "value", label: "Estimated value", isNumeric: true, cell: (row) => (row.value === null ? "—" : formatEstimate(row.value)) },
-        { key: "cashFlow", label: "Cash flow / mo", isNumeric: true, cell: (row) => (row.monthlyCashFlow === null ? "—" : formatSignedCurrency(row.monthlyCashFlow)) },
-        {
-          key: "action",
-          label: "Open",
-          isNumeric: true,
-          cell: (row) =>
-            row.canOpen ? (
-              <TextAction onClick={() => onOpen(row)}>Open<span className="sr-only"> {row.title}</span></TextAction>
-            ) : (
-              <TextAction onClick={() => onOpen(row)}>View analysis<span className="sr-only"> of {row.title}, open now</span></TextAction>
-            ),
-        },
-      ]}
-    />
-  );
-}
-
 export default function MyProperties(props: PanelProps) {
   const connectedProperty = useConnectedProperty();
+  const workspace = useWorkspace();
   const properties = usePropertiesSource();
   const portfolio = usePortfolioSource();
 
@@ -102,9 +50,12 @@ export default function MyProperties(props: PanelProps) {
     yearBuilt: openProperty?.year_built,
   };
 
-  const openRow = (row: PropertyListRow) => {
-    if (row.id === null) connectedProperty.disconnect();
-    else connectedProperty.open(row.id);
+  const openRecord: OpenRecord = (record, view) => {
+    workspace.openRecord(record.id);
+    props.onNavigate(view);
+  };
+  const openSample = () => {
+    workspace.openRecord(null);
     props.onNavigate("overview");
   };
 
@@ -115,7 +66,7 @@ export default function MyProperties(props: PanelProps) {
           id="my-properties-title"
           level="view"
           eyebrow="My Properties"
-          title="Which property are you working on?"
+          title="Your properties"
           description="Open one and every section of the workspace switches to it."
         />
         {openProperty && connectedProperty.propertyId && (
@@ -127,15 +78,18 @@ export default function MyProperties(props: PanelProps) {
             />
           </div>
         )}
-        <PropertyTable rows={rows} onOpen={openRow} />
-        <div className="mt-4">
+        {workspace.records.length > 0 && <PropertyCollection onOpen={openRecord} />}
+        <div className={workspace.records.length > 0 ? "mt-4" : ""}>
           {properties.isLoading ? (
             <LoadingState label="Loading your saved properties" lines={2} />
           ) : isListUnavailable ? (
-            <ErrorState message="Your saved properties could not be loaded right now." onRetry={() => { void properties.refresh(); void portfolio.refresh(); }} />
+            <ErrorState message="The properties saved to your account could not be loaded right now." onRetry={() => { void properties.refresh(); void portfolio.refresh(); }} />
           ) : saved.length === 0 ? (
             <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Properties you add will be listed here.</p>
           ) : null}
+          <p className="mt-6" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
+            The sample property is a demonstration home with figures you can change. <TextAction onClick={openSample}>Open the sample</TextAction>
+          </p>
         </div>
       </section>
 

@@ -26,6 +26,9 @@ import {
 import type { PropertyAssumptions } from "../../lib/premiumTypes";
 import { ASSUMPTION_FIELDS } from "./AssumptionsContext";
 
+/** Announces a change to the other places on this page that list the same properties. */
+const LOCAL_CHANGED_EVENT = "evalative:local-properties-changed";
+
 const READ_OPTIONS = { limits: ASSUMPTION_FIELDS };
 
 function browserStore(): Storage | null {
@@ -40,8 +43,8 @@ export interface LocalPortfolio {
   properties: LocalProperty[];
   rows: LocalPortfolioRow[];
   totals: LocalPortfolioTotals;
-  /** Saves a new property. Returns why it could not be saved, or null. */
-  add: (name: string, location: string, assumptions: PropertyAssumptions) => string | null;
+  /** Saves a new property. Returns its id, or why it could not be saved. */
+  add: (name: string, location: string, assumptions: PropertyAssumptions) => { id: string } | { error: string };
   update: (id: string, assumptions: PropertyAssumptions) => void;
   remove: (id: string) => void;
   /** False when the browser refused to keep the list; it then lasts for this visit only. */
@@ -60,22 +63,32 @@ export function useLocalPortfolio(): LocalPortfolio {
     reload();
     // Fires when another tab changes the list.
     window.addEventListener("storage", reload);
-    return () => window.removeEventListener("storage", reload);
+    window.addEventListener(LOCAL_CHANGED_EVENT, reload);
+    return () => {
+      window.removeEventListener("storage", reload);
+      window.removeEventListener(LOCAL_CHANGED_EVENT, reload);
+    };
   }, []);
 
   const replace = useCallback((next: LocalProperty[]) => {
     setProperties(next);
     const store = browserStore();
-    setIsKept(store ? writeLocalProperties(store, next) : false);
+    const wasKept = store ? writeLocalProperties(store, next) : false;
+    setIsKept(wasKept);
+    // Only a stored list can be re-read; announcing a refused write would undo it here.
+    if (wasKept) window.dispatchEvent(new Event(LOCAL_CHANGED_EVENT));
   }, []);
 
   const add = useCallback(
     (name: string, location: string, assumptions: PropertyAssumptions) => {
       const error = saveError(properties, name);
-      if (error !== null) return SAVE_ERROR_COPY[error];
+      if (error !== null) return { error: SAVE_ERROR_COPY[error] };
       const seed = `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
-      replace(addLocalProperty(properties, { name, location, assumptions }, new Date(), seed));
-      return null;
+      const next = addLocalProperty(properties, { name, location, assumptions }, new Date(), seed);
+      replace(next);
+      const known = new Set(properties.map((property) => property.id));
+      const added = next.find((property) => !known.has(property.id));
+      return added ? { id: added.id } : { error: "The property could not be saved." };
     },
     [properties, replace],
   );

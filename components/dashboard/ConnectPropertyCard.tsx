@@ -27,6 +27,19 @@ function validate(addressLine1: string, city: string, state: string, zipCode: st
 
 /** For links elsewhere on the page that lead to this form. */
 export const ADDRESS_INPUT_ID = "connect-property-address";
+const ADDRESS_FORM_WAIT_MS = 2000;
+
+/** Puts the cursor in the address form once it is on the page; the view holding it may still be loading. */
+export function focusAddressForm(): void {
+  const deadline = window.performance.now() + ADDRESS_FORM_WAIT_MS;
+  const attempt = () => {
+    const field = document.getElementById(ADDRESS_INPUT_ID);
+    if (field) field.focus();
+    else if (window.performance.now() < deadline) window.requestAnimationFrame(attempt);
+  };
+  // After the frame that opens the view, which moves focus itself.
+  window.requestAnimationFrame(attempt);
+}
 
 export default function ConnectPropertyCard({ connectedProperty }: { connectedProperty: ConnectedPropertyValue }) {
   const [addressLine1, setAddressLine1] = useState("");

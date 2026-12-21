@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { Alert, DecisionJournalEntry, PortfolioProperty } from "./api/client";
+import type { PropertyRecord } from "./propertyRecords";
 import { accountInsights, rankOpportunities, recentResearch } from "./dashboardHome";
 
 function property(id: string, overrides: Partial<PortfolioProperty> = {}): PortfolioProperty {
@@ -22,27 +23,34 @@ function entry(id: string, shownAt: string): DecisionJournalEntry {
   };
 }
 
+function record(id: string, overrides: Partial<PropertyRecord> = {}): PropertyRecord {
+  return {
+    id, title: `${id} Main St`, locality: "Austin, TX", status: "synced", statusLabel: "Live data", value: 400000, monthlyCashFlow: 100, isActive: false, client: null,
+    propertyType: null, bedrooms: null, bathrooms: null, livingAreaSqft: null, equity: null, monthlyRent: 2400, grossYieldPercent: 6, valuedAt: null, movement: null, purchasePrice: null, ...overrides,
+  };
+}
+
 describe("rankOpportunities", () => {
-  test("ranks synced properties by gross yield, best first", () => {
-    const ranked = rankOpportunities([property("a", { gross_rental_yield_pct: 5 }), property("b", { gross_rental_yield_pct: 8 }), property("c", { gross_rental_yield_pct: 6.5 })]);
+  test("ranks properties by gross yield, best first", () => {
+    const ranked = rankOpportunities([record("a", { grossYieldPercent: 5 }), record("b", { grossYieldPercent: 8 }), record("c", { grossYieldPercent: 6.5 })]);
 
     expect(ranked.map((row) => row.id)).toEqual(["b", "c", "a"]);
   });
 
   test("is empty with one qualifying property: one home is not a ranking", () => {
-    expect(rankOpportunities([property("a")])).toEqual([]);
+    expect(rankOpportunities([record("a")])).toEqual([]);
   });
 
   test("leaves out properties that are not synced or have no yield, never reading them as zero", () => {
     const ranked = rankOpportunities([
-      property("a"), property("b", { gross_rental_yield_pct: null }), property("c", { data_sync_status: "pending" }), property("d", { gross_rental_yield_pct: 4 }),
+      record("a"), record("b", { grossYieldPercent: null }), record("c", { status: "pending" }), record("d", { grossYieldPercent: 4 }),
     ]);
 
     expect(ranked.map((row) => row.id)).toEqual(["a", "d"]);
   });
 
   test("shows at most three", () => {
-    const many = ["a", "b", "c", "d", "e"].map((id, index) => property(id, { gross_rental_yield_pct: index + 1 }));
+    const many = ["a", "b", "c", "d", "e"].map((id, index) => record(id, { grossYieldPercent: index + 1 }));
 
     expect(rankOpportunities(many)).toHaveLength(3);
   });

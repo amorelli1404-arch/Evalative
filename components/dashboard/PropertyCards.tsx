@@ -3,78 +3,167 @@
 /**
  * components/dashboard/PropertyCards.tsx
  *
- * Saved properties as cards on the dashboard home: status, estimated value,
- * cash flow and yield, with the whole card opening the property's analysis.
- * Figures come from the same rows as My Properties' table
- * (lib/propertyList.ts) plus the portfolio's yield; a missing figure is a
- * dash with its reason, never a stand-in. Cards rise in one after another
- * and lift slightly under the pointer.
+ * Properties as cards: the user's own photograph (or the house number, set
+ * like a number plate, when there is none), the value and how it has moved,
+ * what was paid, and the ways into the property. A figure that is not known
+ * is left out or said to be missing; nothing stands in for it, and no stock
+ * photograph is shown as if it were the home.
  */
 
-import { motion } from "framer-motion";
-import type { PortfolioProperty } from "../../lib/api/client";
-import { formatPercent } from "../../lib/chartScale";
-import type { PropertyListRow } from "../../lib/propertyList";
+import type { ReactNode } from "react";
+import { formatPercent, formatSignedPercent } from "../../lib/chartScale";
+import { houseNumber, type PropertyRecord } from "../../lib/propertyRecords";
+import { formatAsOf } from "../../lib/sourceMeta";
 import { Reveal } from "./motion";
-import { STATUS_COLOR } from "./MyProperties";
 import { StatusDot } from "./states";
-import { COLORS, TYPE } from "./theme";
-import { formatEstimate, formatSignedCurrency } from "./ui";
+import { COLORS, TYPE, alpha } from "./theme";
+import { formatCurrency, formatEstimate, formatSignedCurrency } from "./ui";
+import type { TabKey } from "./PremiumDashboard";
+import PhotoButton from "./workspace/PhotoButton";
+import { RECORD_STATUS_COLOR } from "./workspace/recordStatus";
+import { usePropertyPhoto } from "./workspace/usePropertyPhoto";
 
-function Metric({ label, children, color }: { label: string; children: React.ReactNode; color?: string }) {
+export type OpenRecord = (record: PropertyRecord, view: TabKey) => void;
+
+export function movementColor(change: number): string {
+  return change > 0 ? COLORS.moss : change < 0 ? COLORS.clay : COLORS.inkMuted;
+}
+
+/** "3 bd · 2 ba · 1,600 sq ft", from what is known. */
+function describe(record: PropertyRecord): string {
+  return [
+    record.propertyType,
+    record.bedrooms === null ? null : `${record.bedrooms} bd`,
+    record.bathrooms === null ? null : `${record.bathrooms} ba`,
+    record.livingAreaSqft === null ? null : `${record.livingAreaSqft.toLocaleString("en-US")} sq ft`,
+  ].filter(Boolean).join(" · ");
+}
+
+function NumberPlate({ title }: { title: string }) {
+  const number = houseNumber(title);
   return (
-    <span className="block min-w-0">
-      <span className="block" style={{ ...TYPE.fieldLabel, color: COLORS.inkFaint }}>{label}</span>
-      <span className="block mt-1 truncate" style={{ ...TYPE.figure, fontSize: "15px", fontWeight: 600, color: color ?? COLORS.ink }}>{children}</span>
+    <span aria-hidden="true" className="ws-plate absolute inset-0 flex items-center justify-center" style={{ backgroundColor: COLORS.raised }}>
+      <span style={{ ...TYPE.heroFigure, fontSize: number && number.length > 4 ? "56px" : "80px", fontWeight: 600, letterSpacing: "-0.045em", color: alpha(COLORS.ink, 0.2) }}>
+        {number ?? title.trim().charAt(0).toUpperCase()}
+      </span>
     </span>
   );
 }
 
-function Card({ row, yieldPercent, onOpen }: { row: PropertyListRow; yieldPercent: number | null; onOpen: () => void }) {
-  const cash = row.monthlyCashFlow;
+function valueCaption(record: PropertyRecord): string {
+  if (record.value === null) return record.status === "failed" ? "No value: the sync failed" : record.status === "pending" ? "No value until it syncs" : "No value yet";
+  if (record.status === "own") return "The price you entered";
+  const date = record.valuedAt ? formatAsOf(record.valuedAt) : null;
+  return date ? `Estimated value, ${date}` : "Estimated value";
+}
+
+function Movement({ record }: { record: PropertyRecord }) {
+  const { movement } = record;
+  if (!movement) return null;
+  const since = movement.since ? formatAsOf(movement.since) : null;
   return (
-    <motion.button
-      type="button"
-      onClick={onOpen}
-      whileHover={{ y: -3 }}
-      whileTap={{ scale: 0.985 }}
-      transition={{ type: "spring", stiffness: 420, damping: 32 }}
-      className="ws-panel ws-card group relative w-full h-full text-left p-5 flex flex-col"
-      style={{ backgroundColor: row.isActive ? COLORS.raised : COLORS.paper, border: `1px solid ${row.isActive ? COLORS.lineStrong : COLORS.hairline}` }}
-      aria-label={`${row.isActive ? "View the analysis of" : "Open"} ${row.title}${row.locality ? `, ${row.locality}` : ""}`}
-    >
-      <span className="flex items-center gap-2" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-        <StatusDot color={STATUS_COLOR[row.status]} />
-        {row.statusLabel}
-        {row.isActive && <span className="ml-auto uppercase text-[10.5px]" style={{ color: COLORS.accent, letterSpacing: "0.08em" }}>Open now</span>}
-      </span>
-      <span className="mt-4 flex items-baseline gap-3">
-        <span className="min-w-0 flex-1 truncate" style={{ ...TYPE.subTitle, color: COLORS.ink }}>{row.title}</span>
-        <span aria-hidden="true" className="ws-card-arrow shrink-0" style={{ color: COLORS.accent }}>→</span>
-      </span>
-      <span className="block truncate" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{row.locality || " "}</span>
-
-      <span className="mt-5 block" style={{ ...TYPE.figureLarge, color: row.value === null ? COLORS.inkFaint : COLORS.ink }}>
-        {row.value === null ? "—" : formatEstimate(row.value)}
-      </span>
-      <span style={{ ...TYPE.source, color: COLORS.inkFaint }}>{row.value === null ? (row.status === "failed" ? "No value: the sync failed" : "No value until it syncs") : "Estimated value"}</span>
-
-      {/* Spans, not a definition list: the whole card is one button, which may only hold phrasing content. */}
-      <span className="mt-auto pt-4 grid grid-cols-2 gap-4" style={{ borderTop: `1px solid ${COLORS.hairline}`, marginTop: "1.25rem" }}>
-        <Metric label="Cash flow / mo" color={cash === null ? COLORS.inkFaint : cash < 0 ? COLORS.clay : COLORS.moss}>{cash === null ? "—" : formatSignedCurrency(cash)}</Metric>
-        <Metric label="Gross yield" color={yieldPercent === null ? COLORS.inkFaint : undefined}>{yieldPercent === null ? "—" : formatPercent(yieldPercent)}</Metric>
-      </span>
-    </motion.button>
+    <span className="text-right" style={{ ...TYPE.figure, fontSize: "13px", fontWeight: 600, color: movementColor(movement.changeAmount) }}>
+      {formatSignedPercent(movement.changePercent)}
+      <span className="block" style={{ ...TYPE.caption, fontWeight: 400, color: COLORS.inkMuted }}>{since ? `since ${since}` : "at the last check"}</span>
+    </span>
   );
 }
 
-export default function PropertyCards({ rows, portfolio, onOpen }: { rows: PropertyListRow[]; portfolio: readonly PortfolioProperty[]; onOpen: (row: PropertyListRow) => void }) {
-  const yieldOf = (id: string | null) => portfolio.find((p) => p.property_id === id)?.gross_rental_yield_pct ?? null;
+function Fact({ label, children, color = COLORS.ink }: { label: string; children: ReactNode; color?: string }) {
   return (
-    <ul className="grid sm:grid-cols-2 xl:grid-cols-3 gap-4" aria-label="Your properties">
-      {rows.map((row, index) => (
-        <Reveal as="li" key={row.id ?? "sample"} index={index}>
-          <Card row={row} yieldPercent={yieldOf(row.id)} onOpen={() => onOpen(row)} />
+    <div className="flex items-baseline justify-between gap-3 py-1.5">
+      <dt style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{label}</dt>
+      <dd style={{ ...TYPE.figure, fontSize: "13px", fontWeight: 550, color }}>{children}</dd>
+    </div>
+  );
+}
+
+function Facts({ record }: { record: PropertyRecord }) {
+  const { monthlyCashFlow: cash, grossYieldPercent, purchasePrice, value } = record;
+  const sincePurchase = purchasePrice !== null && value !== null ? ((value - purchasePrice) / purchasePrice) * 100 : null;
+  if (cash === null && grossYieldPercent === null && purchasePrice === null) return null;
+  return (
+    <dl className="mt-4 pt-2.5" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+      {cash !== null && <Fact label="Cash flow" color={cash < 0 ? COLORS.clay : COLORS.moss}>{formatSignedCurrency(cash)}/mo</Fact>}
+      {grossYieldPercent !== null && <Fact label="Gross yield">{formatPercent(grossYieldPercent)}</Fact>}
+      {purchasePrice !== null && (
+        <Fact label="You paid">
+          {formatCurrency(purchasePrice)}
+          {sincePurchase !== null && <span className="ml-2" style={{ color: movementColor(sincePurchase) }}>{formatSignedPercent(sincePurchase)}</span>}
+        </Fact>
+      )}
+    </dl>
+  );
+}
+
+const QUICK_ACTIONS: { view: TabKey; label: string }[] = [
+  { view: "valuation", label: "Valuation" },
+  { view: "renovation", label: "Renovate" },
+  { view: "export", label: "Report" },
+];
+
+function Card({ record, isWide, onOpen }: { record: PropertyRecord; isWide: boolean; onOpen: OpenRecord }) {
+  const photo = usePropertyPhoto(record.id);
+  const detail = describe(record);
+  return (
+    <article
+      className={`ws-property ws-panel relative h-full overflow-hidden flex flex-col ${isWide ? "md:grid md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]" : ""}`}
+      style={{ borderColor: record.isActive ? COLORS.lineStrong : COLORS.hairline }}
+    >
+      <div className={`relative overflow-hidden ${isWide ? "aspect-[16/9] md:aspect-auto md:min-h-[300px]" : "aspect-[16/9]"}`}>
+        {photo.url ? (
+          // eslint-disable-next-line @next/next/no-img-element -- an object URL for a file in this browser
+          <img src={photo.url} alt={`Your photo of ${record.title}`} width={1400} height={788} className="ws-property-photo absolute inset-0 w-full h-full object-cover" />
+        ) : (
+          <NumberPlate title={record.title} />
+        )}
+        <span className="absolute left-3 top-3 inline-flex items-center gap-2 px-2.5 h-7" style={{ ...TYPE.caption, color: COLORS.ink, backgroundColor: alpha(COLORS.canvas, 0.78), borderRadius: "var(--ws-radius)" }}>
+          <StatusDot color={RECORD_STATUS_COLOR[record.status]} />
+          {record.statusLabel}{record.isActive && ", open now"}
+        </span>
+        {/* Above the card-wide link below, so it stays its own control. */}
+        <div className="absolute right-3 bottom-3 z-[2]"><PhotoButton photo={photo} title={record.title} /></div>
+      </div>
+
+      <div className={`flex flex-col flex-1 ${isWide ? "p-6 md:p-8" : "p-5"}`}>
+        <h3 style={{ ...TYPE.subTitle, color: COLORS.ink }}>
+          {/* Stretched over the whole card, so the photograph opens the property too. */}
+          <button type="button" onClick={() => onOpen(record, "overview")} className="ws-property-link text-left">{record.title}</button>
+        </h3>
+        <p className="mt-0.5" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{[record.locality, record.client].filter(Boolean).join(" · ") || "No location recorded"}</p>
+        {detail && <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{detail}</p>}
+
+        <div className="mt-5 flex items-start justify-between gap-4">
+          <p>
+            <span className="block" style={{ ...TYPE.figureLarge, fontSize: isWide ? "2.25rem" : TYPE.figureLarge.fontSize, color: record.value === null ? COLORS.inkFaint : COLORS.ink }}>
+              {record.value === null ? "—" : formatEstimate(record.value)}
+            </span>
+            <span className="block mt-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{valueCaption(record)}</span>
+          </p>
+          <Movement record={record} />
+        </div>
+        <Facts record={record} />
+
+        <div className="relative z-[2] mt-auto pt-4 -mx-2 flex flex-wrap gap-1 no-print">
+          {QUICK_ACTIONS.map((action) => (
+            <button key={action.view} type="button" onClick={() => onOpen(record, action.view)} className="ws-quick px-2 h-8" style={{ ...TYPE.caption, fontWeight: 500, color: COLORS.inkMuted, borderRadius: "var(--ws-radius)" }}>
+              {action.label}<span className="sr-only">: {record.title}</span>
+            </button>
+          ))}
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export default function PropertyCards({ records, onOpen }: { records: readonly PropertyRecord[]; onOpen: OpenRecord }) {
+  // One home fills the row, two share it, three or more settle into columns.
+  const columns = records.length === 1 ? "" : records.length === 2 || records.length === 4 ? "md:grid-cols-2" : "md:grid-cols-2 xl:grid-cols-3";
+  return (
+    <ul className={`grid gap-4 ${columns}`} aria-label="Your properties">
+      {records.map((record, index) => (
+        <Reveal as="li" key={record.id} index={index}>
+          <Card record={record} isWide={records.length === 1} onOpen={onOpen} />
         </Reveal>
       ))}
     </ul>

@@ -31,6 +31,8 @@ import { Eyebrow, PrimaryButton, TextAction, formatCurrency } from "./ui";
 import { usePropertyFacts } from "./usePropertyFacts";
 import { useValuationEvidence, type AnalysisStatus, type ValuationEvidence } from "./useValuationEvidence";
 import type { TabKey } from "./PremiumDashboard";
+import { usePropertyPhoto } from "./workspace/usePropertyPhoto";
+import { useWorkspace } from "./workspace/WorkspaceProvider";
 
 const ComparableSalesMap = dynamic(() => import("./ComparableSalesMap"), {
   ssr: false,
@@ -50,6 +52,8 @@ const ILLUSTRATIVE_PHOTO = {
 
 export const ASSESSMENT_ANCHOR = "view-assessment";
 
+/** A property kept in this browser: its price, rent and loan are the user's, the comparables around it are not. */
+const OWN_STATUS = { label: "Your figures · sample comparables", color: COLORS.accent };
 const STATUS_COPY: Record<AnalysisStatus, { label: string; color: string }> = {
   sample: { label: "Sample property · illustrative figures", color: COLORS.ochre },
   syncing: { label: "Syncing live data…", color: COLORS.ochre },
@@ -93,7 +97,7 @@ function Characteristics({ items }: { items: Characteristic[] }) {
 }
 
 /** Fills the stage: the real map when there is a location, the captioned photograph otherwise. */
-function Visual({ status }: { status: AnalysisStatus }) {
+function Visual({ status, userPhotoUrl }: { status: AnalysisStatus; userPhotoUrl: string | null }) {
   const { connectedProperty } = useAssumptions();
   const md = connectedProperty.marketData;
   const hasCoords = status === "synced" && md?.subject_latitude != null && md?.subject_longitude != null;
@@ -116,6 +120,11 @@ function Visual({ status }: { status: AnalysisStatus }) {
         </span>
       </>
     );
+  }
+
+  if (userPhotoUrl) {
+    // eslint-disable-next-line @next/next/no-img-element -- an object URL for a file in this browser
+    return <img src={userPhotoUrl} alt="Your photo of this property" width={1400} height={933} className="ws-hero-photo w-full h-full object-cover" />;
   }
 
   return (
@@ -185,21 +194,27 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
   const evidence = useValuationEvidence();
   const { property, propertyId, disconnect, marketData } = connectedProperty;
   const { facts: enteredFacts } = usePropertyFacts(propertyId);
-  const status = STATUS_COPY[evidence.status];
+  const activeRecord = useWorkspace().records.find((record) => record.isActive) ?? null;
+  const ownRecord = activeRecord?.status === "own" ? activeRecord : null;
+  const photo = usePropertyPhoto(activeRecord?.id ?? null);
+  const status = ownRecord ? OWN_STATUS : STATUS_COPY[evidence.status];
   const rating = RATING_COPY[assessment.rating];
   const capSentence = verdictCapSentence(assessment);
   const reliability = RELIABILITY_COPY[assessment.reliability];
 
-  const title = property ? property.address_line1 : evidence.isSampleData ? "Sample property" : "Connected property";
+  const title = property ? property.address_line1 : ownRecord ? ownRecord.title : evidence.isSampleData ? "Sample property" : "Connected property";
   const subtitle = property
     ? `${property.city}, ${property.state} ${property.zip_code}`
+    : ownRecord
+      ? `${ownRecord.locality ? `${ownRecord.locality}. ` : ""}Calculated from your own figures.`
     : evidence.isSampleData
       ? "A demonstration home. Connect an address below to analyze a real one."
       : "Its details have not loaded yet.";
 
+  // A property kept in this browser has no recorded details; the sample home's must not appear as its own.
   // The sample property shows DEMO_SUBJECT as it is, untagged; a real one shows what the sync
   // gave, then what the user recorded for it in this browser, each marked with where it came from.
-  const specs = evidence.isSampleData
+  const specs = ownRecord ? {} : evidence.isSampleData
     ? DEMO_SUBJECT
     : { propertyType: property?.property_type, bedrooms: property?.bedrooms, bathrooms: property?.bathrooms, yearBuilt: property?.year_built };
   const factLines = describeFacts(mergeFacts(specs, evidence.isSampleData ? {} : enteredFacts)).map((line): Characteristic & { key: string } => ({
@@ -209,7 +224,7 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
   }));
   const livingArea: Characteristic = {
     text: evidence.isStartingArea ? "Size not known yet" : `${assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft`,
-    provenance: livingAreaProvenance({ isSampleData: evidence.isSampleData, isStartingArea: evidence.isStartingArea, syncedSqft: property?.living_area_sqft, usedSqft: assumptions.livingAreaSqft }),
+    provenance: ownRecord ? { kind: "entered" } : livingAreaProvenance({ isSampleData: evidence.isSampleData, isStartingArea: evidence.isStartingArea, syncedSqft: property?.living_area_sqft, usedSqft: assumptions.livingAreaSqft }),
   };
   // Living area keeps its place: after type, bedrooms and bathrooms, before the year built.
   const isBeforeArea = (line: { key: string }) => line.key !== "yearBuilt" && line.key !== "lotSizeSqft";
@@ -233,7 +248,7 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
       {/* Text and visual side by side on wide screens, visual first on narrow ones: the map is never under the type. */}
       <div className="ws-hero ws-panel relative overflow-hidden" style={{ backgroundColor: COLORS.paper }}>
         <div className="ws-hero-visual ws-hero-frame relative overflow-hidden lg:order-2">
-          <Visual status={evidence.status} />
+          <Visual status={evidence.status} userPhotoUrl={photo.url} />
         </div>
 
         <div className="relative min-w-0 flex flex-col justify-end px-5 py-7 md:px-10 md:py-10 lg:order-1">
@@ -257,7 +272,7 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
               <HeadlineFigure label="Estimated value" note={valueNote(evidence)} delay={220} provenance={evidence.estimatedValue === null ? null : { kind: "estimate" }}>
                 {evidence.estimatedValue === null ? "—" : <AnimatedNumber value={roundEstimate(evidence.estimatedValue)} format={formatCurrency} />}
               </HeadlineFigure>
-              <HeadlineFigure label="Asking / purchase price" note={askingNote} delay={300} provenance={askingPriceProvenance(evidence)}>
+              <HeadlineFigure label="Asking / purchase price" note={askingNote} delay={300} provenance={ownRecord ? { kind: "entered" } : askingPriceProvenance(evidence)}>
                 <AnimatedNumber value={assumptions.homeValue} format={formatCurrency} />
               </HeadlineFigure>
               <HeadlineFigure
@@ -273,7 +288,7 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
             <p className="ws-enter mt-6 text-sm leading-relaxed max-w-xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink, animationDelay: "460ms" }}>
               {!evidence.isStartingPrice && rating.line}
               {!evidence.isStartingPrice && capSentence !== null && ` ${capSentence}`}
-              {evidence.isSampleData && " These are sample figures, not a real address."}
+              {evidence.isSampleData && (ownRecord ? " Your own figures, judged against sample comparables rather than real ones nearby." : " These are sample figures, not a real address.")}
             </p>
 
             <div className="ws-enter no-print mt-6 flex flex-wrap items-center gap-x-6 gap-y-3" style={{ animationDelay: "520ms" }}>

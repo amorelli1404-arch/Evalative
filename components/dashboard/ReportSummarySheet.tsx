@@ -10,6 +10,7 @@
  * Overview shows -- so the sheet cannot disagree with the analysis.
  */
 
+import { useWorkspace } from "./workspace/WorkspaceProvider";
 import { LEVER_COPY, RATING_COPY, RELIABILITY_COPY } from "./InvestmentAssessmentPanel";
 import { useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY, SHADOW, TYPE } from "./theme";
@@ -61,8 +62,9 @@ export default function ReportSummarySheet({ metrics }: { metrics: WorkspaceMetr
   const rating = RATING_COPY[assessment.rating];
   const reliability = RELIABILITY_COPY[assessment.reliability];
 
-  const title = property ? property.address_line1 : evidence.isSampleData ? "Sample property" : "Connected property";
-  const subtitle = property ? `${property.city}, ${property.state} ${property.zip_code}` : evidence.isSampleData
+  const ownRecord = useWorkspace().records.find((record) => record.isActive && record.status === "own") ?? null;
+  const title = property ? property.address_line1 : ownRecord ? ownRecord.title : evidence.isSampleData ? "Sample property" : "Connected property";
+  const subtitle = property ? `${property.city}, ${property.state} ${property.zip_code}` : ownRecord ? ownRecord.locality || "Calculated from the figures you saved" : evidence.isSampleData
       ? "Demonstration figures, not a real address"
       : "Its details have not loaded yet.";
   const priceNote = evidence.isPriceFromValuation
@@ -89,7 +91,7 @@ export default function ReportSummarySheet({ metrics }: { metrics: WorkspaceMetr
       <div className="flex flex-wrap items-baseline justify-between gap-2 pb-5 mb-7" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
         <span className="text-[11px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.08em" }}>Evalative · Property evaluation</span>
         <span className="text-[11px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: evidence.isSampleData ? COLORS.ochre : COLORS.inkMuted, letterSpacing: "0.08em" }}>
-          {evidence.isSampleData ? "Sample data" : asOf ? `Valuation as of ${asOf}` : "Valuation date not available"}
+          {ownRecord ? "Your figures, sample comparables" : evidence.isSampleData ? "Sample data" : asOf ? `Valuation as of ${asOf}` : "Valuation date not available"}
         </span>
       </div>
 

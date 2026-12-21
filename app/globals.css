@@ -955,6 +955,14 @@ a.ws-row:active,
   margin-top: 4pt;
   color: #555555;
 }
+.rp-cover-photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 3.4in;
+  margin-top: 16pt;
+  object-fit: cover;
+}
 .rp-cover-figures {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
@@ -1336,4 +1344,126 @@ a.ws-row:active,
   .cr-print-layer .cr-cover { page: contractor-cover; min-height: 248mm; break-after: page; }
   .cr-print-layer .cr-table-wrap { overflow: visible; }
   .cr-print-layer .cr-new-page { break-before: page; margin-top: 0; }
+}
+
+/* ---- Workspace shell: sidebar, switcher and the command menu ---- */
+.ws-switcher,
+.ws-icon-button,
+.ws-pin {
+  transition: background-color var(--ws-fast) ease, border-color var(--ws-fast) ease, color var(--ws-fast) ease, opacity var(--ws-fast) ease;
+}
+.ws-switcher:hover {
+  background-color: var(--ws-raised) !important;
+  border-color: var(--ws-line-strong) !important;
+}
+.ws-icon-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  flex: none;
+  border-radius: var(--ws-radius);
+  color: var(--ws-ink-muted);
+}
+.ws-icon-button:hover:not(:disabled),
+.ws-pin:hover:not(:disabled) {
+  background-color: var(--ws-line);
+  color: var(--ws-ink) !important;
+}
+.ws-icon-button:disabled {
+  opacity: 0.35;
+}
+/* Pins stay out of the way until the row is pointed at or reached by keyboard. */
+.ws-pin {
+  opacity: 0;
+}
+.ws-pinnable:hover .ws-pin,
+.ws-pin:focus-visible,
+.ws-pin[aria-pressed="true"] {
+  opacity: 1;
+}
+@media (hover: none) {
+  .ws-pin {
+    opacity: 1;
+  }
+}
+.ws-command {
+  width: min(600px, calc(100vw - 32px));
+  max-width: none;
+  margin: 12vh auto auto;
+  padding: 0;
+  overflow: hidden;
+  color: var(--ws-ink);
+  background-color: var(--ws-paper);
+  border: 1px solid var(--ws-line-strong);
+  border-radius: 8px;
+  box-shadow: 0 32px 80px -16px rgba(0, 0, 0, 0.7);
+}
+.ws-command::backdrop {
+  background-color: rgba(4, 6, 10, 0.62);
+}
+/* The dialog's own focus is the field; the ring would only outline the whole menu. */
+.ws-root .ws-command-input:focus-visible {
+  outline: none !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ws-command[open] {
+    animation: ws-command-in var(--ws-base) cubic-bezier(0.16, 1, 0.3, 1);
+  }
+  .ws-command[open]::backdrop {
+    animation: ws-fade var(--ws-base) ease-out;
+  }
+}
+@keyframes ws-command-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px) scale(0.985);
+  }
+}
+
+/* ---- Property cards ---- */
+.ws-property {
+  transition: border-color var(--ws-base) ease, transform var(--ws-slow) var(--ws-ease);
+}
+.ws-property:hover {
+  border-color: var(--ws-line-strong) !important;
+}
+.ws-property-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  border-radius: var(--ws-radius);
+}
+.ws-root .ws-property-link:focus-visible {
+  outline: none;
+}
+.ws-property-link:focus-visible::after {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: -2px;
+}
+.ws-property-photo,
+.ws-plate > span {
+  transition: transform var(--ws-slow) var(--ws-ease);
+}
+.ws-quick,
+.ws-photo-button {
+  transition: background-color var(--ws-fast) ease, color var(--ws-fast) ease;
+}
+.ws-quick:hover {
+  background-color: var(--ws-raised);
+  color: var(--ws-ink) !important;
+}
+.ws-photo-button:hover:not(:disabled) {
+  background-color: var(--ws-canvas) !important;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ws-property:hover {
+    transform: translateY(-2px);
+  }
+  .ws-property:hover .ws-property-photo,
+  .ws-property:hover .ws-plate > span {
+    transform: scale(1.035);
+  }
 }

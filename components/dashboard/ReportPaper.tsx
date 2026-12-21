@@ -10,9 +10,10 @@
  * it avoids header, nav and footer elements, which the print rules hide.
  */
 
-import { Fragment, useEffect } from "react";
+import { Fragment, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import ReportValueChart from "./ReportValueChart";
+import { NO_FIGURE } from "../../lib/scenarioCompare";
 import type { ReportDocument, ReportSection, ReportTable } from "../../lib/reportDocument";
 import type { ReportPersonalisation } from "../../lib/reportPersonalisation";
 
@@ -71,8 +72,8 @@ function PaperSection({ section }: { section: ReportSection }) {
       </div>
       {section.rows.length > 0 && (
         <dl className="rp-rows">
-          {section.rows.map((row) => (
-            <div key={row.label}>
+          {section.rows.map((row, index) => (
+            <div key={`${row.label}-${index}`}>
               <dt>{row.label}</dt>
               <dd>
                 {row.value}
@@ -105,7 +106,13 @@ function coverFigures(report: ReportDocument): { label: string; value: string }[
 /** A report, optionally with the user's own details and notes (lib/reportPersonalisation.ts). */
 type PaperReport = ReportDocument & { personalisation?: ReportPersonalisation };
 
-export default function ReportPaper({ report }: { report: PaperReport }) {
+interface ReportPaperProps {
+  report: PaperReport;
+  /** The user's own photo of the property, for the cover. */
+  photoUrl: string | null;
+}
+
+export default function ReportPaper({ report, photoUrl }: ReportPaperProps) {
   const preparedBy = report.personalisation?.preparedBy ?? [];
   const website = report.personalisation?.website ?? null;
   const userNotes = report.personalisation?.notes ?? [];
@@ -122,7 +129,11 @@ export default function ReportPaper({ report }: { report: PaperReport }) {
         {report.banner && <p className="rp-banner">{report.banner}</p>}
         <p className="rp-kicker">Property evaluation report</p>
         <h2>{property}</h2>
-        {!report.isDemo && <p className="rp-location">{location}</p>}
+        {location && location !== NO_FIGURE && <p className="rp-location">{location}</p>}
+        {photoUrl && (
+          // eslint-disable-next-line @next/next/no-img-element -- an object URL for a file in this browser
+          <img src={photoUrl} alt={`Photo of ${property ?? "the property"}`} width={1400} height={788} className="rp-cover-photo" />
+        )}
         <dl className="rp-cover-figures">
           {coverFigures(report).map((figure) => (
             <div key={figure.label}>
@@ -160,16 +171,24 @@ export default function ReportPaper({ report }: { report: PaperReport }) {
  * up when it closes. The page title is the report's file name meanwhile,
  * because browsers offer it as the name of the saved PDF.
  */
-export function ReportPrintLayer({ report, onDone }: { report: PaperReport; onDone: () => void }) {
+export function ReportPrintLayer({ report, photoUrl, onDone }: ReportPaperProps & { onDone: () => void }) {
   const { fileName } = report;
+  const layerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const root = document.documentElement;
     const previousTitle = document.title;
     root.setAttribute(PRINTING_ATTRIBUTE, "");
     document.title = fileName;
     window.addEventListener("afterprint", onDone);
-    const frame = window.requestAnimationFrame(() => window.print());
+    let isCancelled = false;
+    let frame = 0;
+    // The dialog freezes the page as it is, so the cover photo has to be decoded first. One that cannot be is left out by the browser.
+    const photo = layerRef.current?.querySelector("img");
+    void (photo ? photo.decode().catch(() => undefined) : Promise.resolve()).then(() => {
+      if (!isCancelled) frame = window.requestAnimationFrame(() => window.print());
+    });
     return () => {
+      isCancelled = true;
       window.cancelAnimationFrame(frame);
       window.removeEventListener("afterprint", onDone);
       root.removeAttribute(PRINTING_ATTRIBUTE);
@@ -177,5 +196,5 @@ export function ReportPrintLayer({ report, onDone }: { report: PaperReport; onDo
     };
   }, [fileName, onDone]);
 
-  return createPortal(<div className="rp-print-layer"><ReportPaper report={report} /></div>, document.body);
+  return createPortal(<div ref={layerRef} className="rp-print-layer"><ReportPaper report={report} photoUrl={photoUrl} /></div>, document.body);
 }

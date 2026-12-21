@@ -4,7 +4,8 @@
  * components/dashboard/PropertyFactsEditor.tsx
  *
  * Where the user records facts the sync did not give for the property that
- * is open: property type, bedrooms, bathrooms, year built, lot size, and a
+ * is open: property type, bedrooms, bathrooms, year built, lot size, the price
+ * they paid, and a
  * link to the listing kept as a reference. Saved in this browser only
  * (lib/propertyFacts.ts); nothing is sent to Evalative and the listing link
  * is never fetched -- it is only shown back as a link the user can follow.
@@ -54,6 +55,7 @@ const FIELDS: readonly FieldSpec[] = [
   { key: "bathrooms", label: "Bathrooms", hint: "Count a half bath as 0.5, for example 2.5.", inputMode: "decimal" },
   { key: "yearBuilt", label: "Year built", hint: `Four digits, ${FACT_LIMITS.minYearBuilt} or later.`, inputMode: "numeric" },
   { key: "lotSizeSqft", label: "Lot size (sq ft)", hint: "The land, not the living area. One acre is 43,560 sq ft.", inputMode: "decimal" },
+  { key: "purchasePrice", label: "What you paid ($)", hint: "Shown on the property's card beside today's estimate. Never used in the analysis.", inputMode: "decimal" },
   { key: "listingUrl", label: "Listing link", hint: "Kept as a reference for you. Evalative does not read or import the listing.", inputMode: "url" },
 ];
 
@@ -181,7 +183,7 @@ function FactsForm({ savedFacts, synced, onSave, onClear }: FactsFormProps) {
             spec={spec}
             value={draft[spec.key]}
             error={errors[spec.key]}
-            syncedText={spec.key === "listingUrl" ? undefined : syncedText.get(spec.key)}
+            syncedText={spec.key === "listingUrl" || spec.key === "purchasePrice" ? undefined : syncedText.get(spec.key)}
             onChange={(value) => changeField(spec.key, value)}
           />
         ))}

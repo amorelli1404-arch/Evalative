@@ -9,13 +9,14 @@
  * market data. Rules and arithmetic: lib/localPortfolio.ts.
  */
 
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { MAX_LOCAL_PROPERTIES, MAX_LOCATION_LENGTH, MAX_NAME_LENGTH, matchesSaved, type LocalPortfolioRow } from "../../lib/localPortfolio";
 import { leadCounts, type RankMetric } from "../../lib/propertyComparison";
 import { useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { DataTable, INPUT_STYLE, Panel, PrimaryButton, SectionHeader, SourceNote, StatRow, formatCurrency, formatPercent, formatSignedCurrency } from "./ui";
 import { useLocalPortfolio } from "./useLocalPortfolio";
+import { useWorkspace } from "./workspace/WorkspaceProvider";
 
 const METRIC_WORDS: Record<RankMetric, string> = {
   value: "highest value",
@@ -32,40 +33,35 @@ const signed = (value: number | null) => (value === null ? dash : formatSignedCu
 const percent = (value: number | null) => (value === null ? dash : formatPercent(value));
 
 export default function SavedProperties() {
-  const { assumptions, applyAssumptions, connectedProperty } = useAssumptions();
+  const { assumptions, connectedProperty } = useAssumptions();
+  const { records, openRecord, adoptOwnRecord } = useWorkspace();
   const portfolio = useLocalPortfolio();
   const [name, setName] = useState("");
   const [location, setLocation] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
-  const [pendingOpenId, setPendingOpenId] = useState<string | null>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
 
   const isOnSample = connectedProperty.propertyId === null;
 
-  // Opening from a connected property first returns to the sample workspace,
-  // so a saved snapshot never overwrites a connected property's own figures.
-  useEffect(() => {
-    if (pendingOpenId === null || !isOnSample) return;
-    const target = portfolio.properties.find((property) => property.id === pendingOpenId);
-    if (target) applyAssumptions(target.assumptions);
-    setPendingOpenId(null);
-  }, [pendingOpenId, isOnSample, portfolio.properties, applyAssumptions]);
-
-  const open = (id: string) => {
-    setPendingOpenId(id);
-    if (!isOnSample) connectedProperty.disconnect();
-  };
-
   const save = () => {
-    const error = portfolio.add(name, location, assumptions);
-    setFormError(error);
-    if (error === null) {
-      setName("");
-      setLocation("");
+    const result = portfolio.add(name, location, assumptions);
+    if ("error" in result) {
+      setFormError(result.error);
+      return;
     }
+    setFormError(null);
+    setName("");
+    setLocation("");
+    // On a connected property this is a copy; that property stays open.
+    if (isOnSample) adoptOwnRecord(result.id);
+  };
+  const replaceWithCurrent = (id: string) => {
+    portfolio.update(id, assumptions);
+    if (isOnSample) adoptOwnRecord(id);
   };
 
-  const showingId = isOnSample ? portfolio.properties.find((property) => matchesSaved(property, assumptions))?.id ?? null : null;
+  const showingId = records.find((record) => record.isActive && record.status === "own")?.id ?? null;
+  const hasUnsavedChanges = portfolio.properties.some((property) => property.id === showingId && !matchesSaved(property, assumptions));
   const leaders = leadCounts(portfolio.rows).filter((lead) => lead.metrics.length > 0);
   const { totals } = portfolio;
   const isFull = portfolio.properties.length >= MAX_LOCAL_PROPERTIES;
@@ -115,7 +111,7 @@ export default function SavedProperties() {
                   <span className="block">
                     <span className="block" style={{ color: COLORS.ink }}>{row.address}</span>
                     <span className="block text-xs mt-0.5" style={{ color: COLORS.inkMuted }}>
-                      {[row.location, row.id === showingId ? "in the workspace now" : "your figures"].filter(Boolean).join(" · ")}
+                      {[row.location, row.id === showingId ? (hasUnsavedChanges ? "in the workspace now, with unsaved changes" : "in the workspace now") : "your figures"].filter(Boolean).join(" · ")}
                     </span>
                   </span>
                 ),
@@ -133,8 +129,8 @@ export default function SavedProperties() {
                 isNumeric: true,
                 cell: (row) => (
                   <span className="inline-flex flex-wrap justify-end gap-x-3 gap-y-1 text-xs" style={{ fontFamily: FONT_FAMILY.body }}>
-                    {row.id !== showingId && <button type="button" className="ws-link" onClick={() => open(row.id)}>Open</button>}
-                    {row.id !== showingId && <button type="button" className="ws-link" onClick={() => portfolio.update(row.id, assumptions)}>Replace with current figures</button>}
+                    {row.id !== showingId && <button type="button" className="ws-link" onClick={() => openRecord(row.id)}>Open</button>}
+                    {(row.id !== showingId || hasUnsavedChanges) && <button type="button" className="ws-link" onClick={() => replaceWithCurrent(row.id)}>{row.id === showingId ? "Save changes" : "Replace with current figures"}</button>}
                     {confirmRemoveId === row.id ? (
                       <>
                         <button type="button" className="ws-link" style={{ color: COLORS.clay }} onClick={() => { portfolio.remove(row.id); setConfirmRemoveId(null); }}>Yes, remove</button>

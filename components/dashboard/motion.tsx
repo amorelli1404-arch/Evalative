@@ -18,8 +18,8 @@
  * tooltips inside a view.
  */
 
-import { MotionConfig, motion, type Transition } from "framer-motion";
-import type { ReactNode } from "react";
+import { MotionConfig, motion, useAnimate, type Transition } from "framer-motion";
+import { useEffect, useRef, type ReactNode } from "react";
 import { DURATION_MS, staggerDelayMs } from "../../lib/motion";
 
 /** The editorial curve from lib/motion.ts, as a Framer bezier. */
@@ -31,8 +31,8 @@ const seconds = (ms: number) => ms / 1000;
 export const SLIDE_SPRING: Transition = { type: "spring", stiffness: 520, damping: 42, mass: 0.9 };
 
 /** Step between staggered items, and the most any item waits. */
-const STAGGER_STEP_MS = 55;
-const STAGGER_MAX_MS = 330;
+const STAGGER_STEP_MS = 35;
+const STAGGER_MAX_MS = 180;
 
 export function WorkspaceMotion({ children }: { children: ReactNode }) {
   return (
@@ -42,14 +42,26 @@ export function WorkspaceMotion({ children }: { children: ReactNode }) {
   );
 }
 
-/** The open view. Keyed by the caller, so it remounts (and enters) on every view change. */
-export function ViewTransition({ children, ...rest }: { children: ReactNode } & Record<`data-${string}`, string | boolean>) {
+/**
+ * The open view. Keyed by the caller, so it remounts (and enters) on every
+ * view change. When only `subject` changes -- another property under the
+ * same view -- the content dips and returns in place, keeping its state.
+ */
+export function ViewTransition({ children, subject, ...rest }: { children: ReactNode; subject?: string } & Record<`data-${string}`, string | boolean>) {
+  const [scope, animate] = useAnimate<HTMLDivElement>();
+  const shown = useRef(subject);
+  useEffect(() => {
+    if (shown.current === subject) return;
+    shown.current = subject;
+    void animate(scope.current, { opacity: [0.25, 1] }, { duration: seconds(DURATION_MS.slow), ease: "easeOut" });
+  }, [animate, scope, subject]);
   return (
     <motion.div
       {...rest}
-      initial={{ opacity: 0, y: 10 }}
+      ref={scope}
+      initial={{ opacity: 0, y: 8 }}
       animate={{ opacity: 1, y: 0, transitionEnd: { transform: "none" } }}
-      transition={{ duration: seconds(DURATION_MS.slow + 70), ease: EASE_EDITORIAL }}
+      transition={{ duration: seconds(DURATION_MS.slow + 30), ease: EASE_EDITORIAL }}
     >
       {children}
     </motion.div>
@@ -68,7 +80,7 @@ export function Reveal({
       initial={{ opacity: 0, y: 14 }}
       whileInView={{ opacity: 1, y: 0, transitionEnd: { transform: "none" } }}
       viewport={{ once: true, margin: "0px 0px -8% 0px" }}
-      transition={{ duration: seconds(DURATION_MS.slow + 150), ease: EASE_EDITORIAL, delay: seconds(staggerDelayMs(index, STAGGER_STEP_MS, STAGGER_MAX_MS)) }}
+      transition={{ duration: seconds(DURATION_MS.slow + 50), ease: EASE_EDITORIAL, delay: seconds(staggerDelayMs(index, STAGGER_STEP_MS, STAGGER_MAX_MS)) }}
     >
       {children}
     </Component>

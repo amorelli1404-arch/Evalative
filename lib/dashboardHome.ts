@@ -8,7 +8,7 @@
  */
 
 import type { Alert, DecisionJournalEntry, PortfolioProperty } from "./api/client";
-import { buildComparisonRows, rankProperties, type ComparisonRow } from "./propertyComparison";
+import type { PropertyRecord } from "./propertyRecords";
 
 /** A ranking needs something to rank against. */
 export const MIN_PROPERTIES_TO_RANK = 2;
@@ -23,13 +23,13 @@ export const RESEARCH_LABELS: Record<DecisionJournalEntry["scenario_type"], stri
 };
 
 /**
- * The user's own synced properties with a rental yield, best yield first.
+ * The user's own properties with a rental yield, best yield first.
  * Empty when fewer than two qualify: one property is not a ranking.
  */
-export function rankOpportunities(properties: readonly PortfolioProperty[]): ComparisonRow[] {
-  const eligible = buildComparisonRows([...properties], []).filter((row) => row.status === "synced" && row.grossYieldPercent !== null);
+export function rankOpportunities(records: readonly PropertyRecord[]): PropertyRecord[] {
+  const eligible = records.filter((record) => (record.status === "synced" || record.status === "own") && record.grossYieldPercent !== null);
   if (eligible.length < MIN_PROPERTIES_TO_RANK) return [];
-  return rankProperties(eligible, "grossYieldPercent").slice(0, OPPORTUNITIES_SHOWN);
+  return [...eligible].sort((a, b) => (b.grossYieldPercent as number) - (a.grossYieldPercent as number)).slice(0, OPPORTUNITIES_SHOWN);
 }
 
 function timeOf(entry: DecisionJournalEntry): number {

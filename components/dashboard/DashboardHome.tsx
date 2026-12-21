@@ -3,284 +3,159 @@
 /**
  * components/dashboard/DashboardHome.tsx
  *
- * The first screen: the properties being analyzed, which of them the
- * numbers favor, what was researched last, what needs attention and the
- * local market around the open property. Everything shown is counted from
- * the account's real rows. Where there is nothing real to show, the space
- * says what belongs there (or that no source exists) instead of filling in.
+ * The first screen, laid out by the user: a homeowner or an agency default,
+ * then whichever sections they keep and in the order they choose
+ * (lib/workspacePrefs.ts). The sections are in ./home. One that has nothing
+ * to draw from (no portfolio, no signed-in account) takes no space.
  */
 
-import { accountInsights, rankOpportunities, recentResearch, RESEARCH_LABELS, type AccountInsight } from "../../lib/dashboardHome";
-import { formatPercent, formatSignedPercent } from "../../lib/chartScale";
-import { buildPropertyList, type PropertyListRow } from "../../lib/propertyList";
-import { formatAsOf } from "../../lib/sourceMeta";
-import type { PortfolioSummary, ValuationReport } from "../../lib/api/client";
+import { useState } from "react";
+import { accountInsights } from "../../lib/dashboardHome";
+import type { PropertyRecord } from "../../lib/propertyRecords";
+import { ROLE_LABEL, placeWidgets, visibleWidgets, type HomeWidgetKey, type WorkspaceRole } from "../../lib/workspacePrefs";
 import { useConnectedProperty } from "./AssumptionsContext";
-import ConnectPropertyCard, { ADDRESS_INPUT_ID } from "./ConnectPropertyCard";
+import ConnectPropertyCard, { focusAddressForm } from "./ConnectPropertyCard";
+import { Attention, FirstRun, Market, Opportunities, Research } from "./home/AccountWidgets";
+import CustomizePanel from "./home/CustomizePanel";
+import FollowUps from "./home/FollowUps";
+import { Clients, Renovation, Reports } from "./home/WorkWidgets";
 import { Reveal } from "./motion";
 import PortfolioPanel from "./PortfolioPanel";
-import PropertyCards from "./PropertyCards";
-import UpdatesPanel from "./UpdatesPanel";
-import { EmptyState, ErrorState, Skeleton, SkeletonShape, SourceLine, StatusDot, UnavailableState } from "./states";
-import Term from "./Term";
+import PropertyCards, { type OpenRecord } from "./PropertyCards";
+import { handleRadioKeys, radioTabIndex } from "./radioKeys";
+import { ErrorState, Skeleton, SkeletonShape } from "./states";
 import { COLORS, SPACE, TYPE } from "./theme";
-import { Eyebrow, PrimaryButton, SectionHeader, TextAction, formatCurrency, formatSignedCurrency } from "./ui";
-import { useAlertsSource, useDecisionJournalSource, usePortfolioSource, usePropertiesSource, useValuationReportSource } from "./usePropertyData";
+import { PrimaryButton, SectionHeader, TextAction } from "./ui";
+import UpdatesPanel from "./UpdatesPanel";
+import { useAlertsSource, useNotificationsSource } from "./usePropertyData";
+import { useWorkspace } from "./workspace/WorkspaceProvider";
 import type { PanelProps } from "./PremiumDashboard";
 
-const INSIGHT_COLOR: Record<AccountInsight["tone"], string> = { risk: COLORS.clay, caution: COLORS.ochre, neutral: COLORS.slate };
-const RULE = `1px solid ${COLORS.hairline}`;
+const SHOWN_PROPERTIES = 6;
+/** What the first screen still offers before there is a property to show. */
+const FIRST_RUN_WIDGETS: readonly HomeWidgetKey[] = ["renovation", "followUps"];
 
-function FirstRun({ onExplore, children }: { onExplore: () => void; children: React.ReactNode }) {
+const HEADING: Record<WorkspaceRole, { title: string; description: string }> = {
+  owner: { title: "Your properties today", description: "What they are worth, what has changed and what to do next." },
+  agency: { title: "Your client work today", description: "Every client\u2019s properties, what is waiting and what to follow up." },
+};
+
+function RoleSwitch() {
+  const { prefs, updatePrefs } = useWorkspace();
   return (
-    <section aria-labelledby="first-run-title" className="grid lg:grid-cols-12 gap-4">
-      <Reveal className="lg:col-span-8 ws-panel p-6 md:p-8" index={0}>
-        <div style={{ backgroundColor: "transparent" }}>
-          <Eyebrow>Your first property</Eyebrow>
-          <h3 id="first-run-title" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>Start with an address</h3>
-          <p className="mt-2 mb-6 max-w-xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
-            Add a US property and this screen fills with its valuation, rental return and risk. Nothing is shown here until it is real.
-          </p>
-          {children}
-        </div>
-      </Reveal>
-      <Reveal className="lg:col-span-4 ws-panel p-6 md:p-8 flex flex-col" index={1}>
-        <Eyebrow>No address yet?</Eyebrow>
-        <p style={{ ...TYPE.subTitle, color: COLORS.ink }}>See a complete analysis first</p>
-        <p className="mt-2 mb-6" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
-          The sample property walks through the verdict, comparables, cash flow and risks using illustrative figures you can change. Every figure is labelled as sample data.
-        </p>
-        <ul className="mb-6 flex flex-col gap-2.5" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-          {["Verdict: Buy, Investigate or Pass", "Value range against comparables", "Cash flow, yield and risk", "5- and 10-year projections"].map((line) => (
-            <li key={line} className="flex items-center gap-2.5"><span aria-hidden="true" style={{ width: 4, height: 4, backgroundColor: COLORS.accent, borderRadius: 1 }} />{line}</li>
-          ))}
-        </ul>
-        <span className="mt-auto"><TextAction onClick={onExplore}>Explore the sample analysis</TextAction></span>
-      </Reveal>
-    </section>
-  );
-}
-
-function Opportunities({ portfolio, onOpen, onCompare }: { portfolio: PortfolioSummary | null; onOpen: (id: string) => void; onCompare: () => void }) {
-  const ranked = portfolio ? rankOpportunities(portfolio.properties) : [];
-  return (
-    <section aria-labelledby="opportunities-title">
-      <SectionHeader id="opportunities-title" eyebrow="Opportunities" title="Which of your properties the numbers favor" action={ranked.length > 0 ? <TextAction onClick={onCompare}>Compare all</TextAction> : undefined} />
-      {ranked.length === 0 ? (
-        <EmptyState title="Add a second property to rank them">
-          Once two or more of your properties have synced, they are ranked here by <Term term="grossYield">rental yield</Term>. Only properties you add are ranked; there is no outside listings feed.
-        </EmptyState>
-      ) : (
-        <ol>
-          {ranked.map((row, index) => (
-            <li key={row.id} className="grid grid-cols-12 items-baseline gap-x-4 py-3.5" style={{ borderTop: RULE }}>
-              <span className="col-span-1" style={{ ...TYPE.figure, color: COLORS.inkFaint }}>{index + 1}</span>
-              <span className="col-span-11 sm:col-span-6 min-w-0">
-                <button type="button" onClick={() => onOpen(row.id)} className="ws-link text-left" style={{ ...TYPE.body, fontWeight: 500, color: COLORS.ink }}>{row.address}</button>
-              </span>
-              <span className="col-start-2 col-span-5 sm:col-start-auto sm:col-span-2 sm:text-right" style={{ ...TYPE.figure, color: COLORS.ink }}>
-                {formatPercent(row.grossYieldPercent)} <span style={{ color: COLORS.inkMuted }}><Term term="grossYield">yield</Term></span>
-              </span>
-              <span className="col-span-6 sm:col-span-3 text-right" style={{ ...TYPE.figure, color: row.monthlyCashFlow === null ? COLORS.inkFaint : row.monthlyCashFlow < 0 ? COLORS.clay : COLORS.moss }}>
-                {row.monthlyCashFlow === null ? "No cash-flow figure" : `${formatSignedCurrency(row.monthlyCashFlow)}/mo`}
-              </span>
-            </li>
-          ))}
-        </ol>
-      )}
-      {ranked.length > 0 && <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>Ranked by <Term term="grossYield">gross rental yield</Term> among your own synced properties. A ranking, not a recommendation.</p>}
-    </section>
-  );
-}
-
-function Attention({ insights, onNavigate }: { insights: AccountInsight[]; onNavigate: PanelProps["onNavigate"] }) {
-  return (
-    <section aria-labelledby="attention-title">
-      <SectionHeader id="attention-title" eyebrow="Insights" title="What needs your attention" />
-      {insights.length === 0 ? (
-        <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>Nothing right now. Triggered alerts, failed syncs and properties running at a loss are listed here.</p>
-      ) : (
-        <ul>
-          {insights.map((insight) => (
-            <li key={insight.id} className="flex items-baseline gap-3 py-3.5" style={{ borderTop: RULE }}>
-              <StatusDot color={INSIGHT_COLOR[insight.tone]} className="translate-y-[-2px]" />
-              <span className="flex-1" style={{ ...TYPE.body, color: COLORS.ink }}>{insight.text}</span>
-              <TextAction onClick={() => onNavigate(insight.target)}>{insight.actionLabel}</TextAction>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-function Research({ onNavigate, hasProperty }: { onNavigate: PanelProps["onNavigate"]; hasProperty: boolean }) {
-  const journal = useDecisionJournalSource();
-  // Example entries are for the sample analysis; this screen lists real research only.
-  const entries = journal.source === "live" && journal.data ? recentResearch(journal.data) : [];
-  return (
-    <section aria-labelledby="research-title">
-      <SectionHeader id="research-title" eyebrow="Recent research" title="Your latest evaluations" action={entries.length > 0 ? <TextAction onClick={() => onNavigate("alerts")}>Full history</TextAction> : undefined} />
-      {journal.isLoading ? (
-        <Skeleton label="Loading your evaluations" variant="rows" rows={3} />
-      ) : journal.source === "live" && journal.error ? (
-        <ErrorState message="Your evaluation history could not be loaded right now." onRetry={() => { void journal.refresh(); }} />
-      ) : entries.length === 0 ? (
-        <EmptyState
-          title="Evaluations you run are kept here"
-          action={hasProperty ? <TextAction onClick={() => onNavigate("evaluate")}>Run an evaluation</TextAction> : undefined}
-        >
-          {hasProperty ? "Put a question to the open property, such as renovate, refinance, or sell or rent, and the answer is saved with its date." : "Open one of your properties to see the evaluations run on it."}
-        </EmptyState>
-      ) : (
-        <ul>
-          {entries.map((entry) => (
-            <li key={entry.id} className="py-3.5" style={{ borderTop: RULE }}>
-              <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-                <span style={{ ...TYPE.eyebrow, color: COLORS.inkMuted }}>{RESEARCH_LABELS[entry.scenario_type]}</span>
-                <span style={{ ...TYPE.source, color: COLORS.inkFaint }}>{formatAsOf(entry.shown_at) ?? "Date not recorded"}</span>
-              </div>
-              <p className="mt-1" style={{ ...TYPE.body, fontWeight: 500, color: COLORS.ink }}>{entry.card_verdict_line}</p>
-              <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{entry.card_number_line}</p>
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
-  );
-}
-
-type MarketConditions = NonNullable<ValuationReport["market_conditions"]>;
-
-function MarketFigure({ label, value, change }: { label: string; value: string; change: number | null }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4 py-3.5" style={{ borderTop: RULE }}>
-      <dt style={{ ...TYPE.body, color: COLORS.inkMuted }}>{label}</dt>
-      <dd className="text-right">
-        <span style={{ ...TYPE.figure, fontWeight: 600, color: COLORS.ink }}>{value}</span>
-        <span className="ml-2.5" style={{ ...TYPE.figure, fontSize: "12px", color: COLORS.inkMuted }}>
-          {change === null ? "no yearly change reported" : `${formatSignedPercent(change)} on a year ago`}
-        </span>
-      </dd>
+    <div role="radiogroup" aria-label="Dashboard for" onKeyDown={handleRadioKeys} className="flex p-0.5" style={{ border: `1px solid ${COLORS.lineStrong}`, borderRadius: "var(--ws-radius)" }}>
+      {(Object.keys(ROLE_LABEL) as WorkspaceRole[]).map((role, index) => {
+        const isOn = prefs.role === role;
+        return (
+          <button key={role} type="button" role="radio" aria-checked={isOn} tabIndex={radioTabIndex(isOn, index, true)} onClick={() => updatePrefs((current) => ({ ...current, role }))} className="ws-quick px-3 h-8" style={{ ...TYPE.caption, fontWeight: isOn ? 600 : 450, color: isOn ? COLORS.ink : COLORS.inkMuted, backgroundColor: isOn ? COLORS.raised : undefined, borderRadius: "var(--ws-radius)" }}>
+            {ROLE_LABEL[role]}
+          </button>
+        );
+      })}
     </div>
   );
 }
 
-function MarketRows({ market }: { market: MarketConditions }) {
-  const count = (value: number | null) => (value === null ? "Not reported" : Math.round(value).toLocaleString("en-US"));
-  return (
-    <>
-      <dl>
-        <MarketFigure label="Median asking price" value={market.median_listing_price === null ? "Not reported" : formatCurrency(market.median_listing_price)} change={market.median_listing_price_yoy_pct} />
-        <MarketFigure label="Homes for sale" value={count(market.active_listing_count)} change={market.active_listing_count_yoy_pct} />
-        <MarketFigure label="Median days on market" value={count(market.median_days_on_market)} change={market.median_days_on_market_yoy_pct} />
-      </dl>
-      <SourceLine className="mt-3" source={market.attribution} asOf={market.as_of_month} limitation={market.low_sample_warning ? "Few listings in this ZIP code, so these move a lot month to month" : null} />
-    </>
-  );
+/** The open property first, then the most recently valued. */
+function leading(records: readonly PropertyRecord[]): PropertyRecord[] {
+  return [...records]
+    .sort((a, b) => Number(b.isActive) - Number(a.isActive) || (b.valuedAt ?? "").localeCompare(a.valuedAt ?? "") || (b.value ?? 0) - (a.value ?? 0))
+    .slice(0, SHOWN_PROPERTIES);
 }
 
-function Market({ onNavigate, isSynced }: { onNavigate: PanelProps["onNavigate"]; isSynced: boolean }) {
-  const report = useValuationReportSource();
-  const market = report.source === "live" ? report.data?.market_conditions ?? null : null;
+function Properties({ onNavigate, onOpen }: Pick<PanelProps, "onNavigate"> & { onOpen: OpenRecord }) {
+  const { records } = useWorkspace();
   return (
-    <section aria-labelledby="market-title">
+    <section aria-labelledby="properties-title">
       <SectionHeader
-        id="market-title"
-        eyebrow="Market movements"
-        title={market ? `Around ZIP code ${market.zip_code}` : "The market around your property"}
-        action={market ? <TextAction onClick={() => onNavigate("market_intelligence")}>Local market</TextAction> : undefined}
+        id="properties-title"
+        eyebrow="Properties"
+        title="Your portfolio"
+        action={<TextAction onClick={() => onNavigate("properties")}>{records.length > SHOWN_PROPERTIES ? `See all ${records.length}` : "Search and manage"}</TextAction>}
       />
-      {report.isLoading ? (
-        <Skeleton label="Loading local market figures" variant="rows" rows={3} />
-      ) : market ? (
-        <MarketRows market={market} />
-      ) : (
-        <UnavailableState what="Local market figures">
-          {isSynced
-            ? "No listing figures were returned for this property's ZIP code. Nothing is shown in their place."
-            : "These come from listing data for the ZIP code of a synced property. With none open, nothing is shown rather than national figures that say little about one street."}
-        </UnavailableState>
-      )}
+      <PropertyCards records={leading(records)} onOpen={onOpen} />
     </section>
   );
 }
 
 export default function DashboardHome({ onNavigate }: PanelProps) {
   const connectedProperty = useConnectedProperty();
-  const properties = usePropertiesSource();
-  const portfolio = usePortfolioSource();
+  const { prefs, records, portfolio, isLoading, isAccountUnavailable, refresh, openRecord } = useWorkspace();
   const alerts = useAlertsSource();
+  const updates = useNotificationsSource({ limit: 20 });
+  const [isCustomizing, setIsCustomizing] = useState(false);
 
-  const saved = properties.liveProperties ?? [];
-  const livePortfolio = portfolio.source === "live" && portfolio.data ? portfolio.data : null;
-  const liveAlerts = alerts.source === "live" && alerts.data ? alerts.data : [];
-  const rows = buildPropertyList({ properties: saved, portfolio: livePortfolio, activePropertyId: connectedProperty.propertyId, includeSample: false });
-  const insights = accountInsights(livePortfolio ? livePortfolio.properties : [], liveAlerts);
-  const isListUnavailable = properties.liveProperties === undefined && Boolean(properties.liveError);
-  const isFirstRun = !properties.isLoading && !isListUnavailable && saved.length === 0;
-  const isSynced = connectedProperty.property?.data_sync_status === "synced";
-
-  const openProperty = (id: string) => {
-    connectedProperty.open(id);
-    onNavigate("overview");
+  const isFirstRun = !isLoading && records.length === 0;
+  const openView: OpenRecord = (record, view) => {
+    openRecord(record.id);
+    onNavigate(view);
   };
-  const openRow = (row: PropertyListRow) => {
-    if (row.id !== null) openProperty(row.id);
+  const openById = (id: string) => {
+    openRecord(id);
+    onNavigate("overview");
   };
   const exploreSample = () => {
-    connectedProperty.disconnect();
+    openRecord(null);
     onNavigate("overview");
   };
-  const focusAddress = () => document.getElementById(ADDRESS_INPUT_ID)?.focus();
+  const addProperty = () => {
+    onNavigate("properties");
+    focusAddressForm();
+  };
+
+  const hasUpdates = updates.source !== "none" || updates.isLoading || Boolean(updates.error);
+  const canShow = (key: HomeWidgetKey) => (key === "portfolio" ? portfolio !== null && portfolio.properties.length > 0 : key === "updates" ? hasUpdates : true);
+  const visible = visibleWidgets(prefs.layouts[prefs.role]).filter(canShow);
+  const placed = placeWidgets(isFirstRun ? FIRST_RUN_WIDGETS : visible);
+
+  const renderWidget = (key: HomeWidgetKey) => {
+    switch (key) {
+      case "portfolio": return portfolio && <PortfolioPanel portfolio={portfolio} />;
+      case "properties": return <Properties onNavigate={onNavigate} onOpen={openView} />;
+      case "clients": return <Clients onNavigate={onNavigate} />;
+      case "attention": return <Attention insights={accountInsights(portfolio?.properties ?? [], alerts.source === "live" ? alerts.data ?? [] : [])} onNavigate={onNavigate} />;
+      case "followUps": return <FollowUps onOpenProperty={openById} />;
+      case "updates": return <UpdatesPanel />;
+      case "opportunities": return <Opportunities records={records} onOpen={openById} onCompare={() => onNavigate(records.some((record) => record.status === "own") ? "properties" : "compare")} />;
+      case "renovation": return <Renovation onNavigate={onNavigate} />;
+      case "research": return <Research onNavigate={onNavigate} hasProperty={connectedProperty.propertyId !== null} />;
+      case "market": return <Market onNavigate={onNavigate} isSynced={connectedProperty.property?.data_sync_status === "synced"} />;
+      case "reports": return <Reports onNavigate={onNavigate} />;
+    }
+  };
 
   return (
     <div className={SPACE.view}>
-      <SectionHeader
-        className=""
-        level="view"
-        eyebrow="Dashboard"
-        title="Your property research"
-        description="Every property you are analysing, which the numbers favor and what has changed."
-        action={!isFirstRun && !isListUnavailable && !properties.isLoading && <span className="no-print"><PrimaryButton onClick={focusAddress}>Add a property</PrimaryButton></span>}
-      />
+      <div>
+        <SectionHeader className="" level="view" title={HEADING[prefs.role].title} description={HEADING[prefs.role].description} />
+        <div className="no-print mt-6 flex flex-wrap items-center gap-3">
+          <RoleSwitch />
+          {!isFirstRun && !isLoading && (
+            <>
+              <button type="button" aria-expanded={isCustomizing} onClick={() => setIsCustomizing(!isCustomizing)} className="ws-quick inline-flex items-center gap-2 px-3 h-9" style={{ ...TYPE.caption, fontWeight: 500, color: COLORS.inkMuted, borderRadius: "var(--ws-radius)" }}>Customize</button>
+              <span className="flex-1" />
+              <PrimaryButton size="sm" onClick={addProperty}>Add a property</PrimaryButton>
+            </>
+          )}
+        </div>
+        {isCustomizing && !isFirstRun && <div className="mt-5"><CustomizePanel onClose={() => setIsCustomizing(false)} /></div>}
+      </div>
 
-      {properties.isLoading ? (
+      {isAccountUnavailable && <ErrorState message="The properties saved to your account could not be loaded right now." onRetry={refresh} />}
+      {isLoading ? (
         <Skeleton label="Loading your properties">
           <SkeletonShape variant="strip" columns={4} />
           <SkeletonShape variant="table" rows={3} columns={5} />
         </Skeleton>
-      ) : isListUnavailable ? (
-        <>
-          <ErrorState message="Your saved properties could not be loaded right now." onRetry={() => { void properties.refresh(); void portfolio.refresh(); }} />
-          <FirstRun onExplore={exploreSample}><ConnectPropertyCard connectedProperty={connectedProperty} /></FirstRun>
-        </>
-      ) : isFirstRun ? (
-        <FirstRun onExplore={exploreSample}><ConnectPropertyCard connectedProperty={connectedProperty} /></FirstRun>
       ) : (
         <>
-          {livePortfolio && livePortfolio.properties.length > 0 && (
-            <Reveal><PortfolioPanel portfolio={livePortfolio} /></Reveal>
-          )}
-          <section aria-labelledby="analysed-title">
-            <SectionHeader id="analysed-title" eyebrow="Properties" title="Being analysed" action={<TextAction onClick={() => onNavigate("properties")}>Manage properties</TextAction>} />
-            <PropertyCards rows={rows} portfolio={livePortfolio?.properties ?? []} onOpen={openRow} />
-          </section>
-          <Reveal className={SPACE.split}>
-            <div className="lg:col-span-7"><Opportunities portfolio={livePortfolio} onOpen={openProperty} onCompare={() => onNavigate("compare")} /></div>
-            <div className="lg:col-span-5 flex flex-col gap-14">
-              <Attention insights={insights} onNavigate={onNavigate} />
-              <UpdatesPanel />
-            </div>
-          </Reveal>
-          <Reveal className={SPACE.split}>
-            <div className="lg:col-span-7"><Research onNavigate={onNavigate} hasProperty={connectedProperty.propertyId !== null} /></div>
-            <div className="lg:col-span-5"><Market onNavigate={onNavigate} isSynced={isSynced} /></div>
-          </Reveal>
-          <Reveal as="section" className="ws-panel p-6 md:p-8">
-            <h3 className="sr-only">Add a property</h3>
-            <ConnectPropertyCard connectedProperty={connectedProperty} />
-          </Reveal>
+          {isFirstRun && <FirstRun onExplore={exploreSample} onUseOwnFigures={() => onNavigate("properties")}><ConnectPropertyCard connectedProperty={connectedProperty} /></FirstRun>}
+          {placed.length === 0 && <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>Every section is hidden. Choose Customize to bring some back.</p>}
+          <div className="grid lg:grid-cols-2 gap-x-14 gap-y-14">
+            {placed.map(({ key, isWide }) => (
+              <Reveal key={key} className={`min-w-0 ${isWide ? "lg:col-span-2" : ""}`}>{renderWidget(key)}</Reveal>
+            ))}
+          </div>
         </>
       )}
     </div>

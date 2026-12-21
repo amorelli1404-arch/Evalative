@@ -26,6 +26,9 @@ import { useReportPersonalisation } from "./useReportPersonalisation";
 import { useSavedScenarios } from "./useSavedScenarios";
 import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
 import type { PanelProps } from "./PremiumDashboard";
+import PhotoButton from "./workspace/PhotoButton";
+import { usePropertyPhoto } from "./workspace/usePropertyPhoto";
+import { useWorkspace } from "./workspace/WorkspaceProvider";
 
 const JOURNAL_CONTENTS = [
   "Executive summary and confidence score",
@@ -58,6 +61,8 @@ export default function ReportExport({ onExport, onNavigate }: PanelProps) {
     () => personaliseReport(baseReport, { branding: personalisation.result.branding, notes: personalisation.notes, includeNotes: personalisation.includeNotes }),
     [baseReport, personalisation.result.branding, personalisation.notes, personalisation.includeNotes],
   );
+  const openRecord = useWorkspace().records.find((record) => record.isActive) ?? null;
+  const photo = usePropertyPhoto(openRecord?.id ?? null);
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
   const finishPrinting = useCallback(() => setIsPrinting(false), []);
@@ -149,6 +154,12 @@ export default function ReportExport({ onExport, onNavigate }: PanelProps) {
             <p className="text-sm leading-relaxed mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
               Put your name or agency on the property report, and add your own notes. Anything left empty is simply not printed.
             </p>
+            {openRecord && (
+              <div className="flex flex-wrap items-center justify-between gap-3 mb-5">
+                <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{photo.url ? "Your photo is on the cover." : "Add a photo of the property for the cover."}</p>
+                <PhotoButton photo={photo} title={openRecord.title} />
+              </div>
+            )}
             <ReportPersonalisationForm state={personalisation} />
           </section>
 
@@ -204,11 +215,11 @@ export default function ReportExport({ onExport, onNavigate }: PanelProps) {
         {isPreviewOpen && (
           <div className="ws-enter">
             <Eyebrow className="mb-4">Property report · preview</Eyebrow>
-            <ReportPaper report={report} />
+            <ReportPaper report={report} photoUrl={photo.url} />
           </div>
         )}
       </div>
-      {isPrinting && <ReportPrintLayer report={report} onDone={finishPrinting} />}
+      {isPrinting && <ReportPrintLayer report={report} photoUrl={photo.url} onDone={finishPrinting} />}
     </div>
   );
 }

@@ -16,11 +16,11 @@
 import { useEffect, useState } from "react";
 import { clearPropertyFacts, readPropertyFacts, writePropertyFacts, type EnteredFacts, type FactStore } from "../../lib/propertyFacts";
 
-const FACTS_CHANGED_EVENT = "evalative:property-facts-changed";
+export const FACTS_CHANGED_EVENT = "evalative:property-facts-changed";
 const NO_FACTS: EnteredFacts = {};
 
 // Looked up per call: reading window.localStorage can itself throw when storage is blocked.
-const browserStore: FactStore = {
+export const factStore: FactStore = {
   getItem: (key) => window.localStorage.getItem(key),
   setItem: (key, value) => window.localStorage.setItem(key, value),
   removeItem: (key) => window.localStorage.removeItem(key),
@@ -40,7 +40,7 @@ export function usePropertyFacts(propertyId: string | null): PropertyFactsState 
   const [loaded, setLoaded] = useState<{ propertyId: string | null; facts: EnteredFacts } | null>(null);
 
   useEffect(() => {
-    const load = () => setLoaded({ propertyId, facts: readPropertyFacts(browserStore, propertyId, new Date().getFullYear()) });
+    const load = () => setLoaded({ propertyId, facts: readPropertyFacts(factStore, propertyId, new Date().getFullYear()) });
     load();
     if (!propertyId) return undefined;
     window.addEventListener(FACTS_CHANGED_EVENT, load);
@@ -60,7 +60,7 @@ export function usePropertyFacts(propertyId: string | null): PropertyFactsState 
   return {
     facts: isLoaded ? loaded.facts : NO_FACTS,
     isLoaded,
-    save: (facts) => announce(writePropertyFacts(browserStore, propertyId, facts, new Date().getFullYear())),
-    clear: () => announce(clearPropertyFacts(browserStore, propertyId)),
+    save: (facts) => announce(writePropertyFacts(factStore, propertyId, facts, new Date().getFullYear())),
+    clear: () => announce(clearPropertyFacts(factStore, propertyId)),
   };
 }

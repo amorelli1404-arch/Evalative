@@ -15,7 +15,7 @@
  */
 
 import dynamic from "next/dynamic";
-import { useEffect, useRef, useState, type ComponentType, type MutableRefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type ComponentType, type MutableRefObject } from "react";
 import { SWRConfig } from "swr";
 import { SWR_DEFAULTS } from "../../lib/api/hooks";
 import { buildViewHref, viewFromSearch } from "../../lib/viewUrl";
@@ -24,11 +24,16 @@ import { AssumptionsProvider, useConnectedProperty } from "./AssumptionsContext"
 import DashboardHome from "./DashboardHome";
 import DashboardOverview from "./DashboardOverview";
 import SectionErrorBoundary from "./SectionErrorBoundary";
-import { LoadingState } from "./states";
+import { LoadingState, StatusDot } from "./states";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { Eyebrow } from "./ui";
 import { ViewTransition, WorkspaceMotion } from "./motion";
-import { BottomTabBar, PathFooter, SideNav, ViewPills } from "./WorkspaceNavigation";
+import { BottomTabBar, PathFooter, ViewPills } from "./WorkspaceNavigation";
+import CommandMenu from "./workspace/CommandMenu";
+import Sidebar from "./workspace/Sidebar";
+import { Icon } from "./workspace/icons";
+import WorkspaceProvider, { useWorkspace } from "./workspace/WorkspaceProvider";
+import { focusAddressForm } from "./ConnectPropertyCard";
 
 /** Shown in a section's place while its code is being downloaded. */
 function SectionLoading() {
@@ -124,7 +129,9 @@ export default function PremiumDashboard({ tier }: { tier: DashboardTier }) {
     <SWRConfig value={SWR_DEFAULTS}>
       <AssumptionsProvider>
         <WorkspaceMotion>
-          <WorkspaceShell tier={tier} />
+          <WorkspaceProvider>
+            <WorkspaceShell tier={tier} />
+          </WorkspaceProvider>
         </WorkspaceMotion>
       </AssumptionsProvider>
     </SWRConfig>
@@ -144,20 +151,6 @@ function describeWorkspace(connected: ReturnType<typeof useConnectedProperty>): 
   if (status === "synced") return { label, state: "Live data", dot: COLORS.moss };
   if (status === "failed") return { label, state: "Sync failed", dot: COLORS.clay };
   return { label, state: isSyncStalled ? "Sync delayed" : "Syncing", dot: COLORS.ochre };
-}
-
-function WorkspaceContext({ stacked = false }: { stacked?: boolean }) {
-  const { label, state, dot } = describeWorkspace(useConnectedProperty());
-  return (
-    <span className={`${stacked ? "flex flex-col gap-1" : "inline-flex items-center gap-2"} min-w-0 text-xs`} style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-      {stacked && <span className="text-sm leading-snug" style={{ color: COLORS.ink }}>{label}</span>}
-      <span className="inline-flex items-center gap-2 min-w-0">
-        <span aria-hidden="true" className="inline-block rounded-full shrink-0" style={{ width: 6, height: 6, backgroundColor: dot }} />
-        {!stacked && <span className="truncate" style={{ color: COLORS.ink }}>{label}</span>}
-        <span className={stacked ? undefined : "hidden sm:inline"}>{stacked ? state : `· ${state}`}</span>
-      </span>
-    </span>
-  );
 }
 
 /**
@@ -258,6 +251,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
   const [activeTab, setActiveTab] = useState<ViewKey>("home");
   // The connection only: the shell and its navigation do not re-render when an assumption is edited.
   const connectedProperty = useConnectedProperty();
+  const { prefs, records, setCommandScope } = useWorkspace();
   // Opened views belong to one property: connecting another starts the path again.
   const [visited, setVisited] = useState<VisitedViews>({ propertyId: null, views: [] });
   const { propertyId } = connectedProperty;
@@ -327,6 +321,20 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
     window.setTimeout(() => window.print(), PRINT_DELAY_MS);
   };
 
+  // The menu keeps its list of commands between renders, so it is given functions that do not change.
+  const latest = useRef({ navigate, exportReport });
+  latest.current = { navigate, exportReport };
+  const goTo = useCallback((tab: TabKey) => latest.current.navigate(tab), []);
+  const print = useCallback(() => latest.current.exportReport(), []);
+  const addProperty = useCallback(() => {
+    latest.current.navigate("properties");
+    focusAddressForm();
+  }, []);
+
+  // A property kept in this browser is open when the workspace shows exactly its figures.
+  const ownRecord = propertyId === null ? records.find((record) => record.isActive) : undefined;
+  const openProperty = ownRecord ? { label: ownRecord.title, state: "Your figures", dot: COLORS.accent } : describeWorkspace(connectedProperty);
+
   const badge = (
     <span
       className="text-[11px] uppercase px-1.5 py-0.5 shrink-0"
@@ -337,48 +345,41 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
   );
 
   return (
-    <div className="ws-root w-full lg:grid lg:grid-cols-[236px_minmax(0,1fr)]" style={{ minHeight: "100vh" }}>
+    <div className={`ws-root w-full lg:grid ${prefs.isSidebarCollapsed ? "lg:grid-cols-[60px_minmax(0,1fr)]" : "lg:grid-cols-[244px_minmax(0,1fr)]"}`} style={{ minHeight: "100vh" }}>
       {/* Keyboard users can jump past the section list straight to the open section. */}
       <a href={`#${CONTENT_ID}`} className="ws-skip no-print" style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}>
         Skip to the section content
       </a>
-      <aside
-        className="no-print hidden lg:flex flex-col ws-sticky-top self-start overflow-y-auto ws-scroll px-4 py-6"
-        style={{ height: "calc(100vh - var(--ws-header-h))", borderRight: `1px solid ${COLORS.hairline}` }}
-      >
-        <div className="flex items-center gap-2.5 px-2 mb-2">
-          {badge}
-          <span className="text-[11px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.08em" }}>Property workspace</span>
-        </div>
-        <div className="px-2 mt-2 mb-7 pb-6" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}><WorkspaceContext stacked /></div>
-        <SideNav activeSection={activeSection} activeView={activeTab} tier={tier} visitedViews={visitedViews} onSelect={navigate} />
-        <button type="button" onClick={exportReport} className="ws-link self-start mx-2 mt-auto text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Print analysis
-        </button>
-      </aside>
+      <Sidebar activeSection={activeSection} activeView={activeTab} tier={tier} visitedViews={visitedViews} openProperty={openProperty} badge={badge} onSelect={navigate} onPrint={exportReport} />
+      <CommandMenu onNavigate={goTo} onAddProperty={addProperty} onPrint={print} />
 
       <div className="min-w-0">
         <div ref={topRef} className="ws-anchor w-full lg:hidden" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
           <div className="px-5 md:px-10">
-            <div className="no-print flex items-center justify-between gap-4 py-4">
-              <div className="flex items-center gap-3 min-w-0">
-                {badge}
-                <WorkspaceContext />
-              </div>
-              <button type="button" onClick={exportReport} className="ws-link text-xs shrink-0" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                Print analysis
+            <div className="no-print flex items-center gap-2 py-3">
+              <button type="button" onClick={() => setCommandScope("properties")} aria-label={`Switch property. Open now: ${openProperty.label}, ${openProperty.state}`} className="ws-switcher min-w-0 flex-1 md:flex-none md:w-80 flex items-center gap-2.5 px-3 py-2.5 text-left text-[13px]" style={{ fontFamily: FONT_FAMILY.body, border: `1px solid ${COLORS.hairline}`, borderRadius: "var(--ws-radius)", backgroundColor: COLORS.paper }}>
+                <StatusDot color={openProperty.dot} />
+                <span className="min-w-0">
+                  <span className="block truncate" style={{ fontWeight: 550, color: COLORS.ink }}>{openProperty.label}</span>
+                  <span className="block truncate text-[11px]" style={{ color: COLORS.inkMuted }}>{openProperty.state}</span>
+                </span>
+                <span className="ml-auto" style={{ color: COLORS.inkFaint }}><Icon name="switcher" size={16} /></span>
               </button>
+              <span className="hidden md:block flex-1" />
+              <button type="button" onClick={() => setCommandScope("all")} aria-label="Search the workspace" className="ws-icon-button" style={{ width: 40, height: 40 }}><Icon name="search" /></button>
+              <button type="button" onClick={exportReport} aria-label="Print the analysis" className="ws-icon-button" style={{ width: 40, height: 40 }}><Icon name="print" /></button>
+              {badge}
             </div>
           </div>
         </div>
 
         <div ref={contentRef} id={CONTENT_ID} tabIndex={-1} role="region" aria-label={viewOf(activeTab)?.label} className="ws-anchor max-w-[1240px] mx-auto px-5 md:px-10 pt-8 pb-36 lg:pb-24" style={{ outline: "none" }}>
-          <ViewPills activeSection={activeSection} activeView={activeTab} tier={tier} onSelect={navigate} />
+          <ViewPills activeSection={activeSection} activeView={activeTab} tier={tier} isSidebarCollapsed={prefs.isSidebarCollapsed} onSelect={navigate} />
 
           <ConnectionNotice />
 
           {/* Keyed by view, so each view rises and fades in once as it replaces the last. */}
-          <ViewTransition key={activeTab} data-view-content>
+          <ViewTransition key={activeTab} subject={propertyId ?? ownRecord?.id ?? "sample"} data-view-content>
             {/* A section that fails to render or download is replaced by an error with "Try again"; the rest of the workspace carries on. */}
             <SectionErrorBoundary>
               {isLocked ? <MaxUpsell /> : <ActiveComponent tier={tier} onNavigate={navigate} onExport={exportReport} visitedViews={visitedViews} />}
