@@ -7,11 +7,14 @@
  * takes, and a side-by-side of configurations the user has saved.
  */
 
+import { useRef, useState } from "react";
+import type { KitchenConfig } from "../../../lib/kitchenRenovation/estimate";
 import type { RenovationTimeline } from "../../../lib/kitchenRenovation/timeline";
 import { RECOUP_RATE_SOURCE, type RemodelClass, type ValueImpact } from "../../../lib/kitchenRenovation/valueImpact";
 import { formatPercent, formatSignedPercent } from "../../../lib/chartScale";
-import { COLORS, FONT_FAMILY } from "../theme";
-import { Eyebrow, Figure, SourceNote, StatRow, TextAction, formatCurrency, formatSignedCurrency } from "../ui";
+import { COLORS, FONT_FAMILY, TYPE } from "../theme";
+import { DataTable, Eyebrow, Figure, SourceNote, StatRow, TextAction, formatCurrency, formatSignedCurrency, type DataTableColumn } from "../ui";
+import { UseAction } from "./OptionComparison";
 import { OptionalNumber, StageHeading, Warning } from "./controls";
 
 export interface SavedConfiguration {
@@ -23,6 +26,8 @@ export interface SavedConfiguration {
   weeks: string;
   valueAdded: number | null;
   roiPercent: number | null;
+  /** The choices behind the figures. Missing on options saved by an earlier version. */
+  config?: KitchenConfig;
 }
 
 export function weeksLabel(timeline: RenovationTimeline): string {
@@ -39,6 +44,7 @@ interface ValueImpactPanelProps {
   afterValue: number | undefined;
   onAfterValue: (value: number | undefined) => void;
   renovationCost: number;
+  onOpenRenovation: () => void;
 }
 
 function ImpactResult({ impact, remodelClass, currentValue, renovationCost }: Pick<ValueImpactPanelProps, "remodelClass" | "currentValue" | "renovationCost"> & { impact: ValueImpact }) {
@@ -95,6 +101,12 @@ export function ValueImpactPanel(props: ValueImpactPanelProps) {
       {impact === null
         ? <div className="mt-6"><Warning>{missingMessage}</Warning></div>
         : <ImpactResult impact={impact} remodelClass={props.remodelClass} currentValue={currentValue} renovationCost={renovationCost} />}
+      {impact !== null && (
+        <div className="mt-6 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Before selling costs and the cost of holding the home; the renovation plan includes both.</p>
+          <span className="no-print"><TextAction className="!text-xs" onClick={props.onOpenRenovation}>Open the renovation plan</TextAction></span>
+        </div>
+      )}
     </section>
   );
 }
@@ -151,28 +163,102 @@ export function TimelinePanel({ timeline }: { timeline: RenovationTimeline }) {
   );
 }
 
-const COMPARISON_HEADINGS = ["Configuration", "Low", "Expected", "High", "Time", "Value added", "Return", ""];
 const MAX_SAVED_CONFIGURATIONS = 3;
 
-interface ComparisonPanelProps {
-  current: SavedConfiguration;
-  saved: SavedConfiguration[];
-  onSave: () => void;
-  onRemove: (id: string) => void;
-  hasCost: boolean;
+/** One row of the comparison: the choices on screen, or a saved option. */
+export interface ComparedOption {
+  id: string;
+  name: string;
+  /** The choices behind it in one line; null for an option saved before they were kept. */
+  finishes: string | null;
+  /** True for the choices on screen, and for a saved option with the same ones. */
+  isOpen: boolean;
+  /** Null when nothing in it can be priced without a measurement. */
+  low: number | null;
+  expected: number | null;
+  high: number | null;
+  /** Selected work these totals leave out. */
+  unpricedCount: number;
+  weeks: string;
+  valueAdded: number | null;
+  roiPercent: number | null;
 }
 
-export function ComparisonPanel({ current, saved, onSave, onRemove, hasCost }: ComparisonPanelProps) {
-  const rows = [...saved, current];
+interface ComparisonPanelProps {
+  current: ComparedOption;
+  saved: ComparedOption[];
+  onSave: () => void;
+  onOpen: (id: string) => void;
+  onRemove: (id: string) => void;
+  hasCost: boolean;
+  /** The user's own after-work value belongs to the choices on screen, not to the saved ones. */
+  hasOwnAfterValue: boolean;
+  /** Puts back the choices that opening an option replaced; null when there are none. */
+  onPutBack: (() => void) | null;
+}
+
+function OptionName({ option, isCurrent }: { option: ComparedOption; isCurrent: boolean }) {
+  return (
+    <span className="block" style={{ color: isCurrent ? COLORS.moss : COLORS.ink }}>
+      {option.name}
+      <span className="block" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{option.finishes ?? "Figures as saved. Its choices were not kept, so it cannot be opened."}</span>
+    </span>
+  );
+}
+
+function comparisonColumns({ current, onOpen, onRemove }: { current: ComparedOption; onOpen: (option: ComparedOption) => void; onRemove: (option: ComparedOption) => void }): DataTableColumn<ComparedOption>[] {
+  const money = (value: number | null) => (value === null ? "—" : formatCurrency(value));
+  return [
+    { key: "option", label: "Option", isRowHeader: true, minWidth: 260, cell: (row) => <OptionName option={row} isCurrent={row.id === current.id} /> },
+    {
+      key: "expected", label: "Expected", isNumeric: true, color: COLORS.ink,
+      cell: (row) => (
+        <span>
+          {row.expected === null ? <span style={{ color: COLORS.ochre }}>Needs a measurement</span> : formatCurrency(row.expected)}
+          {row.expected !== null && row.unpricedCount > 0 && <span className="block" style={{ ...TYPE.caption, color: COLORS.ochre }}>leaves out {row.unpricedCount} unmeasured</span>}
+        </span>
+      ),
+    },
+    { key: "low", label: "Low", isNumeric: true, cell: (row) => money(row.low) },
+    { key: "high", label: "High", isNumeric: true, cell: (row) => money(row.high) },
+    { key: "weeks", label: "Time", isNumeric: true, cell: (row) => row.weeks },
+    { key: "value", label: "Value added", isNumeric: true, cell: (row) => (row.valueAdded === null ? "—" : formatSignedCurrency(row.valueAdded)) },
+    { key: "return", label: "Return", isNumeric: true, cell: (row) => (row.roiPercent === null ? "—" : formatPercent(row.roiPercent)) },
+    {
+      key: "actions", label: "Actions",
+      cell: (row) => row.id === current.id ? <span style={{ ...TYPE.caption, color: COLORS.inkMuted }}>On screen</span> : (
+        <span className="no-print inline-flex flex-wrap gap-x-4 gap-y-1">
+          {row.finishes !== null && <UseAction isInUse={row.isOpen} inUseLabel="Open now" label="Open this one" about={row.name} onUse={() => onOpen(row)} />}
+          <TextAction onClick={() => onRemove(row)}>Remove<span className="sr-only"> {row.name}</span></TextAction>
+        </span>
+      ),
+    },
+  ];
+}
+
+export function ComparisonPanel({ current, saved, onSave, onOpen, onRemove, hasCost, hasOwnAfterValue, onPutBack }: ComparisonPanelProps) {
+  const [message, setMessage] = useState("");
+  const messageRef = useRef<HTMLParagraphElement>(null);
   const isFull = saved.length >= MAX_SAVED_CONFIGURATIONS;
-  const cell = "py-2.5 pr-4 text-sm tabular-nums whitespace-nowrap";
+  const columns = comparisonColumns({
+    current,
+    onOpen: (option) => {
+      onOpen(option.id);
+      setMessage(`${option.name} is open. The choices, estimate and value above are now for it.`);
+    },
+    onRemove: (option) => {
+      onRemove(option.id);
+      setMessage(`${option.name} was removed.`);
+      messageRef.current?.focus();
+    },
+  });
 
   return (
     <section aria-label="Compare configurations">
       <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 mb-3">
         <Eyebrow className="">Compare configurations</Eyebrow>
         <span className="no-print">
-          {hasCost && !isFull ? <TextAction onClick={onSave}>Save this configuration to compare</TextAction> : (
+          {hasCost && !isFull ? <TextAction onClick={() => { onSave(); setMessage("Saved to compare."); }}>Save this configuration to compare</TextAction> : (
             <span className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
               {isFull ? "Remove one to save another (three at most)." : "Needs a priced estimate first."}
             </span>
@@ -184,37 +270,31 @@ export function ComparisonPanel({ current, saved, onSave, onRemove, hasCost }: C
           Save a configuration, change the choices above, and the two appear side by side here.
         </p>
       ) : (
-        <div className="overflow-x-auto ws-scroll">
-          <table className="w-full text-left" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
-            <thead>
-              <tr style={{ borderBottom: `1px solid ${COLORS.lineStrong}` }}>
-                {COMPARISON_HEADINGS.map((heading) => (
-                  <th key={heading} scope="col" className="py-2 pr-4 text-[11px] uppercase font-medium whitespace-nowrap" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.06em" }}>{heading}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {rows.map((row) => {
-                const isCurrent = row.id === current.id;
-                return (
-                  <tr key={row.id} style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-                    <th scope="row" className="py-2.5 pr-4 text-sm font-normal whitespace-nowrap" style={{ fontFamily: FONT_FAMILY.body, color: isCurrent ? COLORS.moss : COLORS.ink }}>{row.name}</th>
-                    <td className={cell} style={{ color: COLORS.inkMuted }}>{formatCurrency(row.low)}</td>
-                    <td className={cell}>{formatCurrency(row.expected)}</td>
-                    <td className={cell} style={{ color: COLORS.inkMuted }}>{formatCurrency(row.high)}</td>
-                    <td className={cell}>{row.weeks}</td>
-                    <td className={cell}>{row.valueAdded === null ? "—" : formatSignedCurrency(row.valueAdded)}</td>
-                    <td className={cell}>{row.roiPercent === null ? "—" : formatPercent(row.roiPercent)}</td>
-                    <td className="py-2.5 text-right no-print">
-                      {!isCurrent && <TextAction onClick={() => onRemove(row.id)} className="!text-xs">Remove</TextAction>}
-                    </td>
-                  </tr>
-                );
-              })}
-            </tbody>
-          </table>
-        </div>
+        <>
+          <DataTable caption="Saved configurations and the one on screen" columns={columns} rows={[...saved, current]} rowKey={(row) => row.id} mobile="stack" isRowEmphasised={(row) => row.id === current.id} />
+          <div className="mt-3">
+            <SourceNote>
+              Saved options are worked out again with today&apos;s measurements, prices and home value.
+              {hasOwnAfterValue && " Your own value after the work applies only to the choices on screen. The saved options use the national average."}
+            </SourceNote>
+          </div>
+        </>
       )}
+      <div className="mt-2 flex flex-wrap items-baseline gap-x-4 gap-y-1 no-print">
+        <p ref={messageRef} role="status" tabIndex={-1} style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{message}</p>
+        {onPutBack && (
+          <TextAction
+            className="!text-xs"
+            onClick={() => {
+              onPutBack();
+              setMessage("Your earlier choices are back.");
+              messageRef.current?.focus();
+            }}
+          >
+            Put back the choices it replaced
+          </TextAction>
+        )}
+      </div>
     </section>
   );
 }

@@ -29,9 +29,25 @@ export interface KitchenPhoto {
 
 const MAX_PHOTOS = 12;
 const MAX_PHOTO_BYTES = 25 * 1024 * 1024;
-const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/heic", "image/heif"];
-const ACCEPTED_EXTENSIONS = /\.(jpe?g|png|heic|heif)$/i;
+const ACCEPTED_TYPES = ["image/jpeg", "image/png", "image/webp", "image/heic", "image/heif"];
+const ACCEPTED_EXTENSIONS = /\.(jpe?g|png|webp|heic|heif)$/i;
+export const PHOTO_ACCEPT = [...ACCEPTED_TYPES, ".heic", ".heif"].join(",");
 const PHOTO_KIND_LABELS: Record<PhotoKind, string> = { kitchen: "Kitchen photos", plan: "Floor plan", inspiration: "Inspiration" };
+
+/** The photos that can be attached, and why each of the others was left out. The caller releases the object URLs. */
+export function readPhotoFiles(kind: PhotoKind, files: readonly File[], attachedCount: number): { accepted: KitchenPhoto[]; problems: string[] } {
+  const room = MAX_PHOTOS - attachedCount;
+  const problems: string[] = [];
+  const accepted: KitchenPhoto[] = [];
+  files.forEach((file) => {
+    const isImage = ACCEPTED_TYPES.includes(file.type) || ACCEPTED_EXTENSIONS.test(file.name);
+    if (!isImage) problems.push(`${file.name} is not a JPG, PNG, WebP or HEIC image.`);
+    else if (file.size > MAX_PHOTO_BYTES) problems.push(`${file.name} is larger than 25 MB.`);
+    else if (accepted.length >= room) problems.push(`Only ${MAX_PHOTOS} photos can be attached; ${file.name} was left out.`);
+    else accepted.push({ id: `${Date.now()}-${file.name}-${accepted.length}`, url: URL.createObjectURL(file), name: file.name, kind });
+  });
+  return { accepted, problems };
+}
 
 function PhotoTile({ photo, onRemove }: { photo: KitchenPhoto; onRemove: () => void }) {
   const [cannotPreview, setCannotPreview] = useState(false);
@@ -67,16 +83,7 @@ export function PhotoStage({
 
   const handleFiles = (kind: PhotoKind, files: FileList | null) => {
     if (!files || files.length === 0) return;
-    const room = MAX_PHOTOS - photos.length;
-    const problems: string[] = [];
-    const accepted: KitchenPhoto[] = [];
-    Array.from(files).forEach((file) => {
-      const isImage = ACCEPTED_TYPES.includes(file.type) || ACCEPTED_EXTENSIONS.test(file.name);
-      if (!isImage) problems.push(`${file.name} is not a JPG, PNG or HEIC image.`);
-      else if (file.size > MAX_PHOTO_BYTES) problems.push(`${file.name} is larger than 25 MB.`);
-      else if (accepted.length >= room) problems.push(`Only ${MAX_PHOTOS} photos can be attached; ${file.name} was left out.`);
-      else accepted.push({ id: `${Date.now()}-${file.name}-${accepted.length}`, url: URL.createObjectURL(file), name: file.name, kind });
-    });
+    const { accepted, problems } = readPhotoFiles(kind, Array.from(files), photos.length);
     setError(problems.length > 0 ? problems.join(" ") : null);
     if (accepted.length > 0) onAdd(accepted);
   };
@@ -103,7 +110,7 @@ export function PhotoStage({
                 <input
                   ref={(node) => { inputRefs.current[kind] = node; }}
                   type="file"
-                  accept="image/jpeg,image/png,image/heic,image/heif,.heic,.heif"
+                  accept={PHOTO_ACCEPT}
                   multiple
                   hidden
                   aria-label={`Add ${PHOTO_KIND_LABELS[kind].toLowerCase()}`}
@@ -197,19 +204,19 @@ export function AssessmentStage({
   );
 }
 
-const CABINET_CHOICES: readonly Choice<CabinetChoice>[] = [
+export const CABINET_CHOICES: readonly Choice<CabinetChoice>[] = [
   { value: "retain", label: "Keep as is" }, { value: "repaint", label: "Repaint" }, { value: "reface", label: "Replace doors" },
   { value: "stock", label: "New stock" }, { value: "semi_custom", label: "New semi-custom" }, { value: "custom", label: "New custom" },
 ];
-const WORKTOP_CHOICES: readonly Choice<WorktopChoice>[] = [
+export const WORKTOP_CHOICES: readonly Choice<WorktopChoice>[] = [
   { value: "retain", label: "Keep as is" }, { value: "laminate", label: "Laminate" }, { value: "wood", label: "Wood" }, { value: "quartz", label: "Quartz" },
   { value: "granite", label: "Granite" }, { value: "marble", label: "Marble" }, { value: "porcelain", label: "Porcelain" },
 ];
-const FLOORING_CHOICES: readonly Choice<FlooringChoice>[] = [
+export const FLOORING_CHOICES: readonly Choice<FlooringChoice>[] = [
   { value: "retain", label: "Keep as is" }, { value: "ceramic", label: "Ceramic tile" }, { value: "porcelain", label: "Porcelain tile" },
   { value: "stone", label: "Natural stone" }, { value: "engineered_wood", label: "Engineered wood" }, { value: "vinyl", label: "Vinyl plank" },
 ];
-const QUALITY_CHOICES: readonly Choice<KitchenConfig["quality"]>[] = QUALITY_TIERS.map((tier) => ({ value: tier, label: QUALITY_LABELS[tier] }));
+export const QUALITY_CHOICES: readonly Choice<KitchenConfig["quality"]>[] = QUALITY_TIERS.map((tier) => ({ value: tier, label: QUALITY_LABELS[tier] }));
 const LAYOUT_CHOICES: readonly Choice<"keep" | "change">[] = [{ value: "keep", label: "Keep the layout" }, { value: "change", label: "Change the layout" }];
 const EXTRA_LABELS: Record<ExtraKey, { label: string; note?: string }> = {
   backsplash: { label: "New backsplash" },
@@ -222,6 +229,21 @@ const EXTRA_LABELS: Record<ExtraKey, { label: string; note?: string }> = {
   ceilingWork: { label: "Ceiling repair and repaint" },
   island: { label: "Add an island" },
 };
+
+const choiceLabel = <T extends string>(choices: readonly Choice<T>[], value: T) => choices.find((choice) => choice.value === value)?.label ?? value;
+
+/** The choices behind an option in one line, so saved options can be told apart. */
+export function finishesOf(config: KitchenConfig): string {
+  const extras = EXTRA_KEYS.filter((key) => config.extras[key]).length;
+  return [
+    `${choiceLabel(QUALITY_CHOICES, config.quality)} finish`,
+    `Cabinets: ${choiceLabel(CABINET_CHOICES, config.cabinets)}`,
+    `Countertops: ${choiceLabel(WORKTOP_CHOICES, config.worktop)}`,
+    `Flooring: ${choiceLabel(FLOORING_CHOICES, config.flooring)}`,
+    ...(config.layoutChange ? ["New layout"] : []),
+    ...(extras > 0 ? [`${extras} other item${extras === 1 ? "" : "s"}`] : []),
+  ].join(" · ");
+}
 
 export function ConfigStage({ config, onConfig }: { config: KitchenConfig; onConfig: (next: KitchenConfig) => void }) {
   const scope = matchScope(config);

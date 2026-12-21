@@ -17,20 +17,22 @@
 import { AnimatePresence, motion } from "framer-motion";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
+import { z } from "zod";
 import { buildContractorReport, listReportVersions, nextReportVersion, saveReportVersion } from "../../../lib/contractorReport";
 import { TO_BE_CONFIRMED, type ContractorIntake, type PackageEdits, type PackageId, type SavedReportVersion, type WorkPackage } from "../../../lib/contractorReport/types";
 import type { KitchenEstimate, KitchenMeasurements } from "../../../lib/kitchenRenovation/estimate";
 import type { KitchenPlan } from "../../../lib/kitchenRenovation/planStorage";
 import type { RenovationTimeline } from "../../../lib/kitchenRenovation/timeline";
+import { contractorDraftKey } from "../../../lib/propertySlots";
 import { EASE_EDITORIAL } from "../motion";
 import { COLORS, TYPE } from "../theme";
 import { INPUT_STYLE, PrimaryButton, TextAction, formatCurrency } from "../ui";
 import { browserStore } from "../usePersistedAssumptions";
-import type { KitchenPhoto } from "../kitchen/KitchenInputs";
+import { PHOTO_ACCEPT, readPhotoFiles, type KitchenPhoto, type PhotoKind } from "../kitchen/KitchenInputs";
+import { handleRadioKeys, radioTabIndex } from "../radioKeys";
 import ContractorDocument, { type DocumentAttachment, type DocumentPhoto } from "./ContractorDocument";
 
 const PRINTING_ATTRIBUTE = "data-printing-contractor";
-const DRAFT_KEY = "evalative.contractorReport.draft.v1";
 const MAX_ATTACHMENT_BYTES = 25 * 1024 * 1024;
 
 interface Draft {
@@ -40,24 +42,35 @@ interface Draft {
 }
 const EMPTY_DRAFT: Draft = { intake: {}, edits: {}, captions: {} };
 
-function draftKey(propertyId: string | null) {
-  return `${DRAFT_KEY}:${propertyId ? encodeURIComponent(propertyId) : "sample"}`;
-}
+// A damaged field is left blank instead of losing the whole draft.
+const text = z.string().optional().catch(undefined);
+const packageIds = z.array(z.custom<PackageId>((id) => typeof id === "string")).optional().catch(undefined);
+const draftSchema = z.object({
+  intake: z.object({
+    projectTitle: text, address: text, propertyType: text, area: text, objectives: text, finishQuality: text, preferredMaterials: text,
+    constraints: text, requirements: text, preparedFor: text, preparedBy: text,
+    budget: z.number().nullable().optional().catch(undefined),
+    contact: z.object({ email: text, phone: text, website: text }).optional().catch(undefined),
+  }).catch({}),
+  edits: z.object({ excluded: packageIds, optional: packageIds }).catch({}),
+  captions: z.record(z.string(), z.string()).catch({}),
+});
+
 function readDraft(propertyId: string | null): Draft {
   try {
-    const raw = browserStore.getItem(draftKey(propertyId));
-    if (!raw) return EMPTY_DRAFT;
-    const parsed = JSON.parse(raw) as Partial<Draft>;
-    return { intake: parsed.intake ?? {}, edits: parsed.edits ?? {}, captions: parsed.captions ?? {} };
+    const parsed = draftSchema.safeParse(JSON.parse(browserStore.getItem(contractorDraftKey(propertyId)) ?? "null"));
+    return parsed.success ? parsed.data : EMPTY_DRAFT;
   } catch {
     return EMPTY_DRAFT;
   }
 }
-function writeDraft(propertyId: string | null, draft: Draft) {
+/** False when storage refused: the draft still lives until the report is closed. */
+function writeDraft(propertyId: string | null, draft: Draft): boolean {
   try {
-    browserStore.setItem(draftKey(propertyId), JSON.stringify(draft));
+    browserStore.setItem(contractorDraftKey(propertyId), JSON.stringify(draft));
+    return true;
   } catch {
-    /* Storage full or blocked: the draft still lives for this visit. */
+    return false;
   }
 }
 
@@ -75,7 +88,7 @@ function Group({ number, title, hint, children, isOpen, onToggle }: { number: nu
           <span className="block" style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>{title}</span>
           <span className="block truncate" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{hint}</span>
         </span>
-        <span aria-hidden="true" style={{ color: COLORS.inkMuted, transform: isOpen ? "rotate(45deg)" : "none", transition: "transform 160ms ease" }}>+</span>
+        <span aria-hidden="true" style={{ color: COLORS.inkMuted, transform: isOpen ? "rotate(45deg)" : "none", transition: "transform var(--ws-fast) ease" }}>+</span>
       </button>
       <AnimatePresence initial={false}>
         {isOpen && (
@@ -128,6 +141,8 @@ function MeasureInput({ label, unit, value, onChange }: { label: string; unit: s
 type Inclusion = "included" | "optional" | "excluded";
 const INCLUSION_LABEL: Record<Inclusion, string> = { included: "Include", optional: "Optional", excluded: "Exclude" };
 
+const PHOTO_KIND_NOTE: Record<PhotoKind, string | null> = { kitchen: null, plan: "Floor plan", inspiration: "Inspiration" };
+
 /** Site protection and cleaning-and-handover belong to every job and cannot be left out. */
 const LOCKED_PACKAGES: PackageId[] = ["protection", "handover"];
 
@@ -143,12 +158,12 @@ function PackageRow({ pkg, state, onChange }: { pkg: WorkPackage; state: Inclusi
       {isLocked ? (
         <span style={{ ...TYPE.caption, color: COLORS.inkFaint }}>Always included</span>
       ) : (
-      <span role="radiogroup" aria-label={`${pkg.title}: include, optional or exclude`} className="inline-flex" style={{ border: `1px solid ${COLORS.lineStrong}`, borderRadius: 3 }}>
-        {(Object.keys(INCLUSION_LABEL) as Inclusion[]).map((option) => {
+      <span role="radiogroup" aria-label={`${pkg.title}: include, optional or exclude`} onKeyDown={handleRadioKeys} className="inline-flex" style={{ border: `1px solid ${COLORS.lineStrong}`, borderRadius: 3 }}>
+        {(Object.keys(INCLUSION_LABEL) as Inclusion[]).map((option, index) => {
           const isOn = option === state;
           return (
             <button
-              key={option} type="button" role="radio" aria-checked={isOn} onClick={() => onChange(option)}
+              key={option} type="button" role="radio" aria-checked={isOn} tabIndex={radioTabIndex(isOn, index, true)} onClick={() => onChange(option)}
               className="px-2.5 py-1"
               style={{ ...TYPE.caption, fontWeight: isOn ? 600 : 400, color: isOn ? COLORS.canvas : COLORS.inkMuted, backgroundColor: isOn ? (option === "excluded" ? COLORS.slate : COLORS.accent) : "transparent" }}
             >
@@ -165,21 +180,29 @@ function PackageRow({ pkg, state, onChange }: { pkg: WorkPackage; state: Inclusi
 /* ----------------------------------------------------------------- print */
 
 function PrintLayer({ fileName, children, onDone }: { fileName: string; children: ReactNode; onDone: () => void }) {
+  const layerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const root = document.documentElement;
     const previousTitle = document.title;
     root.setAttribute(PRINTING_ATTRIBUTE, "");
     document.title = fileName;
     window.addEventListener("afterprint", onDone);
-    const frame = window.requestAnimationFrame(() => window.print());
+    let isCancelled = false;
+    let frame = 0;
+    // The dialog freezes the page as it is, so every photo has to be decoded first. One that cannot be does not hold up the rest.
+    const images = Array.from(layerRef.current?.querySelectorAll("img") ?? []);
+    void Promise.all(images.map((image) => image.decode().catch(() => undefined))).then(() => {
+      if (!isCancelled) frame = window.requestAnimationFrame(() => window.print());
+    });
     return () => {
+      isCancelled = true;
       window.cancelAnimationFrame(frame);
       window.removeEventListener("afterprint", onDone);
       root.removeAttribute(PRINTING_ATTRIBUTE);
       document.title = previousTitle;
     };
   }, [fileName, onDone]);
-  return createPortal(<div className="cr-print-layer">{children}</div>, document.body);
+  return createPortal(<div ref={layerRef} className="cr-print-layer">{children}</div>, document.body);
 }
 
 /* ----------------------------------------------------------------- builder */
@@ -204,9 +227,16 @@ export default function ContractorBuilder({
 }: ContractorBuilderProps) {
   const [draft, setDraft] = useState<Draft>(() => {
     const stored = readDraft(propertyId);
-    return { ...stored, intake: { address: defaultAddress, propertyType: defaultPropertyType, ...stored.intake } };
+    return { ...stored, intake: { ...stored.intake, address: stored.intake.address ?? defaultAddress, propertyType: stored.intake.propertyType ?? defaultPropertyType } };
   });
-  useEffect(() => { writeDraft(propertyId, draft); }, [propertyId, draft]);
+  // Written from the first change on, so opening the report leaves nothing behind.
+  const lastDraft = useRef(draft);
+  const [isDraftRefused, setIsDraftRefused] = useState(false);
+  useEffect(() => {
+    if (draft === lastDraft.current) return;
+    lastDraft.current = draft;
+    setIsDraftRefused(!writeDraft(propertyId, draft));
+  }, [propertyId, draft]);
 
   const [attachments, setAttachments] = useState<DocumentAttachment[]>([]);
   const [open, setOpen] = useState<number>(1);
@@ -216,6 +246,7 @@ export default function ContractorBuilder({
   // Narrow screens show the form or the document, not both.
   const [isPreviewing, setIsPreviewing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [fileProblem, setFileProblem] = useState<string | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const docInput = useRef<HTMLInputElement>(null);
 
@@ -242,15 +273,19 @@ export default function ContractorBuilder({
     });
   const allPackages = [...report.packages, ...report.excludedPackages].sort((a, b) => a.number - b.number);
 
-  const docPhotos: DocumentPhoto[] = photos.filter((photo) => photo.url).map((photo) => ({ id: photo.id, url: photo.url, name: photo.name, caption: draft.captions[photo.id] ?? "" }));
+  const docPhotos: DocumentPhoto[] = photos.filter((photo) => photo.url).map((photo) => ({ id: photo.id, url: photo.url, name: photo.name, kind: photo.kind, caption: draft.captions[photo.id] ?? "" }));
 
   const addPhotos = (event: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files ?? []).filter((file) => file.type.startsWith("image/") && file.size <= MAX_ATTACHMENT_BYTES);
-    onAddPhotos(files.map((file, index) => ({ id: `cr-${Date.now()}-${index}`, url: URL.createObjectURL(file), name: file.name, kind: "kitchen" })));
+    const { accepted, problems } = readPhotoFiles("kitchen", Array.from(event.target.files ?? []), photos.length);
     event.target.value = "";
+    setFileProblem(problems.length > 0 ? problems.join(" ") : null);
+    if (accepted.length > 0) onAddPhotos(accepted);
   };
   const addDocuments = (event: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files ?? []).filter((file) => file.size <= MAX_ATTACHMENT_BYTES);
+    const chosen = Array.from(event.target.files ?? []);
+    const files = chosen.filter((file) => file.size <= MAX_ATTACHMENT_BYTES);
+    const refused = chosen.filter((file) => file.size > MAX_ATTACHMENT_BYTES);
+    setFileProblem(refused.length > 0 ? refused.map((file) => `${file.name} is larger than 25 MB.`).join(" ") : null);
     setAttachments((current) => [
       ...current,
       ...files.map((file, index) => ({ id: `doc-${Date.now()}-${index}`, name: file.name, detail: `${(file.name.split(".").pop() ?? "file").toUpperCase()} · ${sizeLabel(file.size)}` })),
@@ -302,10 +337,11 @@ export default function ContractorBuilder({
         <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
           <span className="lg:hidden"><TextAction onClick={() => setIsPreviewing(!isPreviewing)}>{isPreviewing ? "Edit" : "Preview"}</TextAction></span>
           {viewing ? <TextAction onClick={() => setViewing(null)}>Back to the draft</TextAction> : <TextAction onClick={saveVersion} disabled={!report.hasWork}>Save version {nextVersion}</TextAction>}
-          <PrimaryButton onClick={() => setIsPrinting(true)} disabled={!shown.hasWork}>Download PDF</PrimaryButton>
+          <PrimaryButton onClick={() => setIsPrinting(true)} disabled={!shown.hasWork}>Print or save as PDF</PrimaryButton>
           <button type="button" onClick={onClose} aria-label="Close the report" className="ws-link" style={{ ...TYPE.body, color: COLORS.inkMuted }}>Close</button>
         </div>
       </header>
+      {isDraftRefused && <p role="alert" className="px-5 lg:px-8 py-2" style={{ ...TYPE.caption, color: COLORS.clay, borderBottom: `1px solid ${COLORS.hairline}` }}>This browser did not save your last change, because its storage is full or blocked. Print the report before you close it.</p>}
       {notice && <p role="status" className="px-5 lg:px-8 py-2" style={{ ...TYPE.caption, color: COLORS.inkMuted, borderBottom: `1px solid ${COLORS.hairline}` }}>{notice}</p>}
 
       <div className="flex-1 min-h-0 grid lg:grid-cols-12">
@@ -365,6 +401,7 @@ export default function ContractorBuilder({
                 <figure key={photo.id} className="flex flex-col gap-1">
                   {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
                   <img src={photo.url} alt={photo.name} className="w-full object-cover" style={{ aspectRatio: "4 / 3", borderRadius: 2 }} />
+                  {PHOTO_KIND_NOTE[photo.kind] && <span style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{PHOTO_KIND_NOTE[photo.kind]}, not on the cover</span>}
                   <input
                     aria-label={`Caption for ${photo.name}`} placeholder="Caption" value={draft.captions[photo.id] ?? ""}
                     onChange={(event) => setDraft((current) => ({ ...current, captions: { ...current.captions, [photo.id]: event.target.value } }))}
@@ -378,8 +415,9 @@ export default function ContractorBuilder({
               <TextAction onClick={() => photoInput.current?.click()}>Add photos</TextAction>
               <TextAction onClick={() => docInput.current?.click()}>Add documents</TextAction>
             </div>
-            <input ref={photoInput} type="file" accept="image/*" multiple className="sr-only" tabIndex={-1} onChange={addPhotos} />
+            <input ref={photoInput} type="file" accept={PHOTO_ACCEPT} multiple className="sr-only" tabIndex={-1} onChange={addPhotos} />
             <input ref={docInput} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.dwg,.dxf,.txt,image/*" multiple className="sr-only" tabIndex={-1} onChange={addDocuments} />
+            {fileProblem && <p role="alert" style={{ ...TYPE.caption, color: COLORS.clay }}>{fileProblem}</p>}
             {attachments.length > 0 && (
               <ul className="flex flex-col gap-1.5">
                 {attachments.map((doc) => (

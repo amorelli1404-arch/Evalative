@@ -7,6 +7,7 @@
  * goes, an itemised breakdown in which every quantity and unit price can be
  * replaced with the user's own, and a confidence reading that says what is
  * missing. All arithmetic lives in lib/kitchenRenovation/estimate.ts.
+ * The budget panel sets that total against what the user wants to spend.
  */
 
 import type { EstimateAdjustments, EstimateLine, KitchenEstimate as Estimate, LineOverride } from "../../../lib/kitchenRenovation/estimate";
@@ -14,6 +15,7 @@ import { PRICE_REGION, RETRIEVED_ON, type PriceId } from "../../../lib/kitchenRe
 import { STATE_CODES, STATE_TRADE_WAGES, STATE_WAGE_SOURCE, isStateCode, stateLaborAdjustmentPercent, type StateCode } from "../../../lib/kitchenRenovation/stateLabor";
 import { COLORS, FONT_FAMILY } from "../theme";
 import { Eyebrow, Figure, INPUT_STYLE, Meter, RangeField, SourceNote, StatRow, TextAction, formatCurrency, signedPercent } from "../ui";
+import { UseAction } from "./OptionComparison";
 import { OptionalNumber, StageHeading, Warning } from "./controls";
 
 const CONFIDENCE_LABEL = { moderate: "Moderate", low: "Low", very_low: "Very low" } as const;
@@ -189,6 +191,57 @@ function Confidence({ estimate }: { estimate: Estimate }) {
         ))}
       </ul>
     </div>
+  );
+}
+
+function budgetSentence(estimate: Estimate, budget: number): string {
+  const { low, expected, high } = estimate;
+  if (budget >= high.total) return `Your budget covers the high end of this estimate, with ${formatCurrency(budget - high.total)} left.`;
+  if (budget >= expected.total) return `The expected cost is ${formatCurrency(budget - expected.total)} under your budget. The high end is ${formatCurrency(high.total - budget)} over it.`;
+  const over = `The expected cost is ${formatCurrency(expected.total - budget)} over your budget.`;
+  return budget >= low.total ? `${over} The low end fits within it.` : `${over} Even the low end is ${formatCurrency(low.total - budget)} over.`;
+}
+
+interface BudgetPanelProps {
+  estimate: Estimate;
+  budget: number | undefined;
+  onBudget: (budget: number | undefined) => void;
+  /** The renovation budget the investment figures use now. */
+  renovationBudget: number;
+  onUseCost: (cost: number) => void;
+  /** Said of the home that is open: what still has to be saved, or that this is the sample. */
+  useNote: string;
+}
+
+export function BudgetPanel({ estimate, budget, onBudget, renovationBudget, onUseCost, useNote }: BudgetPanelProps) {
+  const cost = estimate.expected.total;
+  const isPriced = cost > 0;
+  const color = budget !== undefined && isPriced && cost > budget ? COLORS.ochre : COLORS.ink;
+  const body = { fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted };
+  return (
+    <section aria-label="Your budget" className="mt-12 grid gap-x-12 gap-y-6 md:grid-cols-2">
+      <div>
+        <Eyebrow className="mb-4">Your budget</Eyebrow>
+        <div className="max-w-[16rem]"><OptionalNumber label="What you want to spend" unit="USD" value={budget} onChange={onBudget} /></div>
+        <p role="status" className="mt-3 text-sm leading-relaxed" style={{ ...body, color: budget === undefined || !isPriced ? COLORS.inkMuted : color }}>
+          {budget === undefined ? "Enter a budget to compare it with the estimate." : isPriced ? budgetSentence(estimate, budget) : "The comparison appears once the estimate has a cost."}
+        </p>
+        {budget !== undefined && isPriced && estimate.missing.length > 0 && (
+          <p className="mt-1 text-xs" style={{ ...body, color: COLORS.ochre }}>The estimate leaves out work that still needs a measurement, so the real cost is higher.</p>
+        )}
+      </div>
+      {isPriced && (
+        <div className="no-print">
+          <Eyebrow className="mb-4">In the investment figures</Eyebrow>
+          <StatRow label="Renovation budget used there now" value={formatCurrency(renovationBudget)} />
+          <StatRow label="Expected cost here" value={formatCurrency(cost)} />
+          <div className="mt-4">
+            <UseAction isPrimary isInUse={renovationBudget === cost} inUseLabel="This cost is the renovation budget now." label="Use this cost as the renovation budget" onUse={() => onUseCost(cost)} />
+          </div>
+          <div className="mt-3"><SourceNote>It replaces the renovation budget and adds to the cash needed. It does not follow later changes here. {useNote}</SourceNote></div>
+        </div>
+      )}
+    </section>
   );
 }
 

@@ -19,6 +19,8 @@ export interface DocumentPhoto {
   url: string;
   name: string;
   caption: string;
+  /** Only a photo of the kitchen itself may stand for it on the cover. */
+  kind: "kitchen" | "plan" | "inspiration";
 }
 
 export interface DocumentAttachment {
@@ -31,6 +33,26 @@ export interface DocumentAttachment {
 const usd = (value: number) => `$${Math.round(value).toLocaleString("en-US")}`;
 const range = (cost: CostRange) => `${usd(cost.low)} – ${usd(cost.high)}`;
 const SOURCE_SHORT: Record<FigureSource, string> = { user: "Homeowner", calculated: "Calculated", estimated: "Estimate", contractor: "Contractor to confirm" };
+
+/** Said under every picture that is not the kitchen itself. */
+const KIND_CAPTION: Record<Exclude<DocumentPhoto["kind"], "kitchen">, string> = { plan: "Floor plan", inspiration: "Inspiration, not this kitchen" };
+
+function PhotoGrid({ photos, prefix }: { photos: DocumentPhoto[]; prefix: string }) {
+  return (
+    <div className="cr-photos">
+      {photos.map((photo, index) => {
+        const kind = photo.kind === "kitchen" ? null : KIND_CAPTION[photo.kind];
+        return (
+          <figure key={photo.id}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
+            <img src={photo.url} alt={[kind, photo.caption || photo.name].filter(Boolean).join(": ")} />
+            <figcaption><span className="cr-mono">{prefix}{index + 1}</span> · {kind && <strong>{kind} · </strong>}{photo.caption || photo.name}</figcaption>
+          </figure>
+        );
+      })}
+    </div>
+  );
+}
 
 function Src({ source }: { source: FigureSource }) {
   return <span className={`cr-src cr-src-${source}`} title={FIGURE_SOURCE_LABELS[source]}>{SOURCE_SHORT[source]}</span>;
@@ -92,7 +114,9 @@ export default function ContractorDocument({
   const fieldValue = (label: string) => report.project.find((field) => field.label === label);
   const address = fieldValue("Property address");
   const area = fieldValue("Renovation area");
-  const coverPhotos = photos.slice(0, 3);
+  const kitchenPhotos = photos.filter((photo) => photo.kind === "kitchen");
+  const otherImages = photos.filter((photo) => photo.kind !== "kitchen");
+  const coverPhotos = kitchenPhotos.slice(0, 3);
   const included = report.packages.filter((pkg) => !pkg.optional);
   const optional = report.packages.filter((pkg) => pkg.optional);
   let n = 0;
@@ -168,18 +192,16 @@ export default function ContractorDocument({
           </table>
         </div>}
         <div className="cr-callout">{report.condition.note}</div>
-        {photos.length > 0 && (
+        {kitchenPhotos.length > 0 && (
           <>
             <h3>Photographs supplied by the homeowner</h3>
-            <div className="cr-photos">
-              {photos.map((photo, index) => (
-                <figure key={photo.id}>
-                  {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
-                  <img src={photo.url} alt={photo.caption || photo.name} />
-                  <figcaption><span className="cr-mono">P{index + 1}</span> · {photo.caption || photo.name}</figcaption>
-                </figure>
-              ))}
-            </div>
+            <PhotoGrid photos={kitchenPhotos} prefix="P" />
+          </>
+        )}
+        {otherImages.length > 0 && (
+          <>
+            <h3>Plans and inspiration images supplied by the homeowner</h3>
+            <PhotoGrid photos={otherImages} prefix="R" />
           </>
         )}
       </Section>

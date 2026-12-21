@@ -9,28 +9,32 @@
  * the best set for a budget. Kept in this browser per property.
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { calculateFinancing, toFinancingInputs } from "../../lib/premiumTypes";
 import {
+  DEFAULT_PLAN_SETTINGS,
+  MAX_MONTHS_OF_WORK,
   MAX_PLAN_PROJECTS,
   bestWithinBudget,
   customProject,
   defaultPlanProjects,
   planVerdict,
   readPlan,
+  readPlanSettings,
   summarisePlan,
   withCost,
   withValueAdded,
   writePlan,
+  writePlanSettings,
   type PlanProject,
+  type SavedPlanSettings,
 } from "../../lib/renovationPlan";
 import { useAssumptions } from "./AssumptionsContext";
 import { motion } from "framer-motion";
 import { EASE_EDITORIAL } from "./motion";
+import { useOpenProperty } from "./workspace/useOpenProperty";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { INPUT_STYLE, NumberField, Panel, PrimaryButton, SectionHeader, SourceNote, StatRow, TextAction, formatCurrency, formatSignedCurrency } from "./ui";
-
-const DEFAULT_MONTHS = 3;
 
 function browserStore(): Storage | null {
   try {
@@ -85,30 +89,34 @@ function MoneyBars({ cost, carrying, valueAdded, netGain }: { cost: number; carr
 }
 
 export default function RenovationPlan() {
-  const { assumptions, connectedProperty } = useAssumptions();
-  const propertyId = connectedProperty.propertyId;
+  const { assumptions } = useAssumptions();
+  const { id: propertyId } = useOpenProperty();
   const [projects, setProjects] = useState<PlanProject[]>(defaultPlanProjects);
-  const [monthsOfWork, setMonthsOfWork] = useState(DEFAULT_MONTHS);
-  const [budget, setBudget] = useState(0);
+  const [planSettings, setPlanSettings] = useState<SavedPlanSettings>(DEFAULT_PLAN_SETTINGS);
+  const { budget, monthsOfWork } = planSettings;
+  const [isSaveRefused, setIsSaveRefused] = useState(false);
   const [newLabel, setNewLabel] = useState("");
 
   // Read after mount (and when the property changes) so server and first browser render agree.
   useEffect(() => {
     const store = browserStore();
     setProjects(store ? readPlan(store, propertyId) : defaultPlanProjects());
+    setPlanSettings(store ? readPlanSettings(store, propertyId) : DEFAULT_PLAN_SETTINGS);
+    setIsSaveRefused(false);
   }, [propertyId]);
 
-  const update = useCallback(
-    (change: (current: PlanProject[]) => PlanProject[]) => {
-      setProjects((current) => {
-        const next = change(current);
-        const store = browserStore();
-        if (store) writePlan(store, propertyId, next);
-        return next;
-      });
-    },
-    [propertyId],
-  );
+  const update = (change: (current: PlanProject[]) => PlanProject[]) => {
+    const next = change(projects);
+    const store = browserStore();
+    setProjects(next);
+    setIsSaveRefused(store === null || !writePlan(store, propertyId, next));
+  };
+  const updateSettings = (change: Partial<SavedPlanSettings>) => {
+    const next = { ...planSettings, ...change };
+    const store = browserStore();
+    setPlanSettings(next);
+    setIsSaveRefused(store === null || !writePlanSettings(store, propertyId, next));
+  };
   const patch = (id: string, change: (project: PlanProject) => PlanProject) => update((current) => current.map((p) => (p.id === id ? change(p) : p)));
 
   const monthlyCarryingCost = useMemo(() => Math.round(calculateFinancing(toFinancingInputs(assumptions)).totalMonthlyCost), [assumptions]);
@@ -132,6 +140,12 @@ export default function RenovationPlan() {
         description="Check the projects you are considering and put in your own figures. The plan adds them up after selling costs and the cost of carrying the home while the work is done."
       />
 
+      {isSaveRefused && (
+        <p role="alert" className="mb-4" style={{ ...TYPE.caption, color: COLORS.clay }}>
+          This browser did not save your last change, because its storage is full or blocked. The plan stays on screen until you leave this view.
+        </p>
+      )}
+
       <div style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
         {projects.map((project) => {
           const result = resultOf(project.id);
@@ -143,7 +157,7 @@ export default function RenovationPlan() {
                 borderBottom: `1px solid ${COLORS.hairline}`,
                 borderLeft: `2px solid ${project.isSelected ? COLORS.accent : "transparent"}`,
                 backgroundColor: project.isSelected ? "rgba(79,179,217,0.06)" : "transparent",
-                transition: "background-color 160ms ease, border-color 160ms ease",
+                transition: "background-color var(--ws-fast) ease, border-color var(--ws-fast) ease",
               }}
             >
               <label className="md:col-span-4 flex items-center gap-3 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
@@ -203,7 +217,7 @@ export default function RenovationPlan() {
           <StatRow label="Left after selling and carrying costs" value={formatSignedCurrency(summary.netGain)} strong />
           <StatRow label="Return on the money spent" value={summary.returnPercent === null ? "—" : `${summary.returnPercent}%`} />
           <div className="mt-4 max-w-[12rem]">
-            <NumberField label="Months of work" value={monthsOfWork} step={1} min={0} max={36} onChange={setMonthsOfWork} />
+            <NumberField label="Months of work" value={monthsOfWork} step={1} min={0} max={MAX_MONTHS_OF_WORK} onChange={(value) => updateSettings({ monthsOfWork: value })} />
           </div>
           {(summary.dragIds.length > 0 || summary.missedIds.length > 0 || summary.incompleteIds.length > 0) && (
             <ul className="text-sm list-disc pl-5 mt-4 space-y-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
@@ -217,7 +231,7 @@ export default function RenovationPlan() {
         <Panel>
           <p className="text-sm mb-3" style={{ fontFamily: FONT_FAMILY.body, fontWeight: 600, color: COLORS.ink }}>Best use of a budget</p>
           <div className="max-w-[14rem] mb-3">
-            <NumberField label="Budget ($)" value={budget} step={1000} min={0} onChange={setBudget} />
+            <NumberField label="Budget ($)" value={budget} step={1000} min={0} onChange={(value) => updateSettings({ budget: value })} />
           </div>
           {budget <= 0 ? (
             <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Enter a budget to see which projects gain the most within it.</p>

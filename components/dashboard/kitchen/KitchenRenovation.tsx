@@ -9,29 +9,38 @@
  * and passes it to the stage components; every figure is computed in
  * lib/kitchenRenovation.
  *
- * Not built, and stated as such on screen: automatic photo analysis and
- * generated before/after images. Both need a paid AI service.
+ * The plan is kept in this browser for the home that is open, synced or the
+ * user's own. Not built, and stated as such on screen: automatic photo
+ * analysis and generated images. Both need a paid AI service.
  */
 
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { isSameConfig, nextOptionLetter } from "../../../lib/kitchenRenovation/compareOptions";
+import type { ColorKey, LookKey } from "../../../lib/kitchenRenovation/conceptBrief";
 import { calculateKitchenEstimate, type EstimateAdjustments, type KitchenConfig, type KitchenMeasurements, type LineOverride } from "../../../lib/kitchenRenovation/estimate";
 import type { PriceId } from "../../../lib/kitchenRenovation/pricing";
 import { DEFAULT_ADJUSTMENTS, EMPTY_ASSESSMENT, SCOPE_PRESETS, matchScope, type KitchenAssessment } from "../../../lib/kitchenRenovation/presets";
 import { isStateCode, stateLaborAdjustmentPercent, type StateCode } from "../../../lib/kitchenRenovation/stateLabor";
-import { readKitchenPlan, writeKitchenPlan, type KitchenPlan } from "../../../lib/kitchenRenovation/planStorage";
+import { hasPlanChoices, readKitchenPlan, writeKitchenPlan, type AfterPhotoKind, type KitchenPlan } from "../../../lib/kitchenRenovation/planStorage";
 import { buildTimeline } from "../../../lib/kitchenRenovation/timeline";
 import { calculateValueImpact, classifyRemodel } from "../../../lib/kitchenRenovation/valueImpact";
-import { useAssumptions, useConnectedProperty } from "../AssumptionsContext";
+import { useAssumptions } from "../AssumptionsContext";
+import BeforeAfterPhotos from "../BeforeAfterPhotos";
+import type { PanelProps } from "../PremiumDashboard";
 import { browserStore } from "../usePersistedAssumptions";
 import { COLORS, FONT_FAMILY } from "../theme";
 import { PrimaryButton, SectionHeader, SourceNote, TextAction, formatCurrency } from "../ui";
-import KitchenEstimate from "./KitchenEstimate";
+import { useOpenProperty, type OpenProperty } from "../workspace/useOpenProperty";
+import ConceptBrief from "./ConceptBrief";
+import KitchenEstimate, { BudgetPanel } from "./KitchenEstimate";
 
 // The report builder is a large screen used once a plan is ready: load it on demand.
 const ContractorBuilder = dynamic(() => import("../contractor/ContractorBuilder"), { ssr: false });
-import { AssessmentStage, ConfigStage, PhotoStage, type KitchenPhoto } from "./KitchenInputs";
-import { ComparisonPanel, MAX_SAVED_CONFIGURATIONS, TimelinePanel, ValueImpactPanel, weeksLabel, type SavedConfiguration } from "./KitchenOutcome";
+import { AssessmentStage, ConfigStage, PhotoStage, finishesOf, type KitchenPhoto } from "./KitchenInputs";
+import { ComparisonPanel, MAX_SAVED_CONFIGURATIONS, TimelinePanel, ValueImpactPanel, weeksLabel, type ComparedOption, type SavedConfiguration } from "./KitchenOutcome";
+import OptionComparison from "./OptionComparison";
+import { Warning } from "./controls";
 
 const STAGE_GAP = "mt-16 pt-12";
 const DIVIDER = { borderTop: `1px solid ${COLORS.hairline}` };
@@ -58,15 +67,44 @@ function RunningTotal({ label, low, expected, high }: { label: string; low: numb
 }
 
 /** One plan per property: switching property opens that property's own plan. */
-export default function KitchenRenovation() {
-  const { propertyId } = useConnectedProperty();
-  return <KitchenPlanner key={propertyId ?? "sample"} />;
+export default function KitchenRenovation({ onNavigate }: Pick<PanelProps, "onNavigate">) {
+  const home = useOpenProperty();
+  return <KitchenPlanner key={home.id ?? "sample"} home={home} onNavigate={onNavigate} />;
 }
 
-function KitchenPlanner() {
-  const { assumptions, connectedProperty } = useAssumptions();
+function scopeLabelOf(config: KitchenConfig): string {
+  const scope = matchScope(config);
+  return scope === "custom" ? "Custom" : SCOPE_PRESETS[scope].label;
+}
 
-  const { propertyId } = connectedProperty;
+/** The labor level the plan starts from: the home's state when it is known, national otherwise. */
+function startingArea(propertyState: string): Area {
+  return isStateCode(propertyState)
+    ? { stateCode: propertyState, adjustments: { ...DEFAULT_ADJUSTMENTS, localLaborPercent: stateLaborAdjustmentPercent(propertyState) } }
+    : { stateCode: null, adjustments: DEFAULT_ADJUSTMENTS };
+}
+
+/** Where a home's figure for today's value comes from, in words. */
+function valueNoteFor({ id, ownRecord }: OpenProperty): string {
+  if (ownRecord) return "The price you entered for this home.";
+  if (id !== null) return "From the connected property's home value in this workspace. Change it if you have a better figure.";
+  return "This is the sample property's value, not yours. Replace it with your property's value.";
+}
+
+function budgetNoteFor({ id, ownRecord }: OpenProperty): string {
+  if (ownRecord) return "To keep it with this home, use Save changes under My Properties.";
+  return id === null ? "This changes the sample property's figures only." : "";
+}
+
+interface Area {
+  stateCode: StateCode | null;
+  adjustments: EstimateAdjustments;
+}
+
+function KitchenPlanner({ home, onNavigate }: { home: OpenProperty } & Pick<PanelProps, "onNavigate">) {
+  const { assumptions, setAssumption, connectedProperty } = useAssumptions();
+
+  const propertyId = home.id;
   const [stored] = useState<KitchenPlan | null>(() => readKitchenPlan(browserStore, propertyId));
 
   const [photos, setPhotos] = useState<KitchenPhoto[]>([]);
@@ -74,29 +112,36 @@ function KitchenPlanner() {
   const [assessment, setAssessment] = useState<KitchenAssessment>(stored?.assessment ?? EMPTY_ASSESSMENT);
   const [measurements, setMeasurements] = useState<KitchenMeasurements>(stored?.measurements ?? {});
   const [config, setConfig] = useState<KitchenConfig>(stored?.config ?? SCOPE_PRESETS.partial.config);
-  // A connected property's state sets the starting labor level; the user can change either.
-  const propertyState = connectedProperty.property?.state ?? "";
-  const [stateCode, setStateCode] = useState<StateCode | null>(() => (stored ? stored.stateCode : isStateCode(propertyState) ? propertyState : null));
-  const [adjustments, setAdjustments] = useState<EstimateAdjustments>(() => (
-    stored ? stored.adjustments : isStateCode(propertyState) ? { ...DEFAULT_ADJUSTMENTS, localLaborPercent: stateLaborAdjustmentPercent(propertyState) } : DEFAULT_ADJUSTMENTS
-  ));
-  const chooseState = (next: StateCode | null) => {
-    setStateCode(next);
-    setAdjustments((current) => ({ ...current, localLaborPercent: next ? stateLaborAdjustmentPercent(next) : 0 }));
-  };
+  // A connected property's state sets the starting labor level, also when it loads after this
+  // view opened. From the user's first change to the plan on, the area is theirs.
+  const [ownArea, setOwnArea] = useState<Area | null>(stored && hasPlanChoices(stored) ? { stateCode: stored.stateCode, adjustments: stored.adjustments } : null);
+  const { stateCode, adjustments } = ownArea ?? startingArea(connectedProperty.property?.state ?? "");
+  const setAdjustments = (next: EstimateAdjustments) => setOwnArea({ stateCode, adjustments: next });
+  const chooseState = (next: StateCode | null) =>
+    setOwnArea({ stateCode: next, adjustments: { ...adjustments, localLaborPercent: next ? stateLaborAdjustmentPercent(next) : 0 } });
   const [overrides, setOverrides] = useState<Overrides>(stored?.overrides ?? {});
   const [ownValue, setOwnValue] = useState<{ isEdited: boolean; value?: number }>(stored?.ownValue ?? { isEdited: false });
   const [afterValue, setAfterValue] = useState<number | undefined>(stored?.afterValue);
   const [saved, setSaved] = useState<SavedConfiguration[]>(stored?.saved ?? []);
+  const [targetBudget, setTargetBudget] = useState<number | undefined>(stored?.targetBudget);
+  const [look, setLook] = useState<LookKey | undefined>(stored?.look);
+  const [colors, setColors] = useState<ColorKey | undefined>(stored?.colors);
+  // The sample's photos are not kept, so what one of them showed is not either.
+  const [afterPhotoKind, setAfterPhotoKind] = useState<AfterPhotoKind | undefined>(propertyId === null ? undefined : stored?.afterPhotoKind);
 
   // Saved from the first change on, so an untouched plan still picks up the property's state when it loads.
-  const plan = JSON.stringify({ description, assessment, measurements, config, stateCode, adjustments, overrides, ownValue, afterValue, saved });
-  const lastWritten = useRef(plan);
+  const choices = { description, assessment, measurements, config, overrides, ownValue, afterValue, saved, targetBudget, look, colors, afterPhotoKind: propertyId === null ? undefined : afterPhotoKind };
+  const plan = JSON.stringify({ ...choices, stateCode, adjustments });
+  const edits = JSON.stringify({ ...choices, ownArea });
+  const lastEdits = useRef(edits);
+  const [isSaveRefused, setIsSaveRefused] = useState(false);
   useEffect(() => {
-    if (plan === lastWritten.current) return;
-    lastWritten.current = plan;
-    writeKitchenPlan(browserStore, propertyId, plan);
-  }, [propertyId, plan]);
+    if (edits === lastEdits.current) return;
+    lastEdits.current = edits;
+    setIsSaveRefused(!writeKitchenPlan(browserStore, propertyId, plan));
+    // A plan that is saved holds its area, so a state that loads later must not move it.
+    setOwnArea((current) => current ?? { stateCode, adjustments });
+  }, [propertyId, plan, edits, stateCode, adjustments]);
 
   // Object URLs keep each photo in memory until released, so release them
   // when a photo is removed and when the view closes.
@@ -109,12 +154,9 @@ function KitchenPlanner() {
     setPhotos((current) => current.filter((photo) => photo.id !== id));
   };
 
-  const isConnected = connectedProperty.propertyId !== null;
   const workspaceValue = assumptions.homeValue > 0 ? assumptions.homeValue : undefined;
   const currentValue = ownValue.isEdited ? ownValue.value : workspaceValue;
-  const connectedNote = "From the connected property's home value in this workspace. Change it if you have a better figure.";
-  const sampleNote = "This is the sample property's value, not yours. Replace it with your property's value.";
-  const currentValueNote = ownValue.isEdited ? "Your own figure." : isConnected ? connectedNote : sampleNote;
+  const currentValueNote = ownValue.isEdited ? "Your own figure." : valueNoteFor(home);
 
   const estimate = calculateKitchenEstimate(config, measurements, adjustments, overrides);
   const timeline = buildTimeline(config);
@@ -124,18 +166,45 @@ function KitchenPlanner() {
   const [isReportOpen, setIsReportOpen] = useState(false);
   const planForReport = useMemo(() => JSON.parse(plan) as KitchenPlan, [plan]);
 
-  const scope = matchScope(config);
-  const scopeLabel = scope === "custom" ? "Custom" : SCOPE_PRESETS[scope].label;
+  const scopeLabel = scopeLabelOf(config);
   const hasCost = estimate.expected.total > 0;
 
-  const snapshot = (id: string, name: string): SavedConfiguration => ({
-    id, name, low: estimate.low.total, expected: estimate.expected.total, high: estimate.high.total,
-    weeks: weeksLabel(timeline), valueAdded: impact?.valueAdded ?? null, roiPercent: impact?.roiPercent ?? null,
-  });
-  const saveConfiguration = () => {
-    const letter = String.fromCharCode(65 + saved.length);
-    setSaved((current) => [...current, snapshot(`saved-${Date.now()}`, `${letter} · ${scopeLabel}`)].slice(0, MAX_SAVED_CONFIGURATIONS));
+  const outcomeOf = (option: KitchenConfig, userAfterValue: number | undefined): Omit<ComparedOption, "id" | "name" | "isOpen"> => {
+    const cost = calculateKitchenEstimate(option, measurements, adjustments, overrides);
+    const isPriced = cost.expected.total > 0 || cost.missing.length === 0;
+    const value = calculateValueImpact({ currentValue: currentValue ?? null, renovationCost: cost.expected.total, remodelClass: classifyRemodel(option), userAfterValue });
+    return {
+      finishes: finishesOf(option),
+      low: isPriced ? cost.low.total : null, expected: isPriced ? cost.expected.total : null, high: isPriced ? cost.high.total : null,
+      unpricedCount: cost.missing.length, weeks: weeksLabel(buildTimeline(option)),
+      valueAdded: value?.valueAdded ?? null, roiPercent: value?.roiPercent ?? null,
+    };
   };
+  const savedOptions = saved.map(({ config: option, ...figures }): ComparedOption => (
+    option ? { ...outcomeOf(option, undefined), id: figures.id, name: figures.name, isOpen: isSameConfig(option, config) } : { ...figures, finishes: null, isOpen: false, unpricedCount: 0 }
+  ));
+  const saveConfiguration = () => {
+    const option: SavedConfiguration = {
+      id: `saved-${Date.now()}`, name: `${nextOptionLetter(saved)} · ${scopeLabel}`, config,
+      low: estimate.low.total, expected: estimate.expected.total, high: estimate.high.total,
+      weeks: weeksLabel(timeline), valueAdded: impact?.valueAdded ?? null, roiPercent: impact?.roiPercent ?? null,
+    };
+    setSaved((current) => [...current, option].slice(0, MAX_SAVED_CONFIGURATIONS));
+  };
+  // The choices that opening a saved option replaced, until the user changes something else.
+  const [replaced, setReplaced] = useState<{ by: KitchenConfig; was: KitchenConfig } | null>(null);
+  const openConfiguration = (id: string) => {
+    const option = saved.find((item) => item.id === id)?.config;
+    if (!option) return;
+    setReplaced({ by: option, was: config });
+    setConfig(option);
+  };
+  const canPutBack = replaced !== null && isSameConfig(replaced.by, config);
+
+  const { property } = connectedProperty;
+  const address = home.ownRecord
+    ? [home.title, home.locality].filter(Boolean).join(", ")
+    : property ? [property.address_line1, property.city, `${property.state} ${property.zip_code}`].filter(Boolean).join(", ") : "";
 
   return (
     <div className="pb-20">
@@ -147,6 +216,12 @@ function KitchenPlanner() {
         description="Plan a kitchen renovation and see what it is likely to cost in the US, line by line, with the source of every price. Nothing here is generated by AI: you describe the kitchen, and the cost is arithmetic you can check."
       />
 
+      {isSaveRefused && (
+        <div className="mb-6" role="alert">
+          <Warning>This browser did not save your last change, because its storage is full or blocked. The plan stays on screen until you leave this view.</Warning>
+        </div>
+      )}
+
       <PhotoStage photos={photos} onAdd={(added) => setPhotos((current) => [...current, ...added])} onRemove={removePhoto} description={description} onDescription={setDescription} />
 
       <div className={STAGE_GAP} style={DIVIDER}>
@@ -155,6 +230,7 @@ function KitchenPlanner() {
 
       <div className={STAGE_GAP} style={DIVIDER}>
         <ConfigStage config={config} onConfig={setConfig} />
+        <OptionComparison config={config} onConfig={setConfig} measurements={measurements} adjustments={adjustments} overrides={overrides} />
       </div>
 
       <div className={STAGE_GAP} style={DIVIDER}>
@@ -166,6 +242,14 @@ function KitchenPlanner() {
           stateCode={stateCode}
           onState={chooseState}
           onOverride={(id, next) => setOverrides((current) => withOverride(current, id, next))}
+        />
+        <BudgetPanel
+          estimate={estimate}
+          budget={targetBudget}
+          onBudget={setTargetBudget}
+          renovationBudget={assumptions.renovationBudget}
+          onUseCost={(cost) => setAssumption("renovationBudget", cost)}
+          useNote={budgetNoteFor(home)}
         />
       </div>
 
@@ -179,17 +263,26 @@ function KitchenPlanner() {
           afterValue={afterValue}
           onAfterValue={setAfterValue}
           renovationCost={estimate.expected.total}
+          onOpenRenovation={() => onNavigate("renovation")}
         />
         <div className="mt-12"><TimelinePanel timeline={timeline} /></div>
         <div className="mt-12">
           <ComparisonPanel
-            current={snapshot("current", `Now · ${scopeLabel}`)}
-            saved={saved}
+            current={{ ...outcomeOf(config, afterValue), id: "current", name: `Now · ${scopeLabel}`, isOpen: true }}
+            saved={savedOptions}
             hasCost={hasCost}
+            hasOwnAfterValue={afterValue !== undefined}
             onSave={saveConfiguration}
+            onOpen={openConfiguration}
+            onPutBack={canPutBack ? () => { setConfig(replaced.was); setReplaced(null); } : null}
             onRemove={(id) => setSaved((current) => current.filter((item) => item.id !== id))}
           />
         </div>
+      </div>
+
+      <div className={`${STAGE_GAP} no-print flex flex-col gap-14`} style={DIVIDER}>
+        <BeforeAfterPhotos propertyId={propertyId} kind={afterPhotoKind} onKind={setAfterPhotoKind} />
+        <ConceptBrief config={config} description={description} look={look} onLook={setLook} colors={colors} onColors={setColors} />
       </div>
 
       <section aria-labelledby="contractor-report-title" className={`${STAGE_GAP} no-print`} style={DIVIDER}>
@@ -215,8 +308,8 @@ function KitchenPlanner() {
           estimate={estimate}
           timeline={timeline}
           propertyId={propertyId}
-          defaultAddress={connectedProperty.property ? [connectedProperty.property.address_line1, connectedProperty.property.city, `${connectedProperty.property.state} ${connectedProperty.property.zip_code}`].filter(Boolean).join(", ") : undefined}
-          defaultPropertyType={connectedProperty.property?.property_type ?? undefined}
+          defaultAddress={address || undefined}
+          defaultPropertyType={(home.ownRecord ? home.ownRecord.propertyType : property?.property_type) ?? undefined}
           photos={photos}
           onAddPhotos={(added) => setPhotos((current) => [...current, ...added])}
           onRemovePhoto={removePhoto}
@@ -233,9 +326,7 @@ function KitchenPlanner() {
           </p>
         </div>
         <div className="mt-6">
-          <SourceNote>
-            Design visualisation (a generated before-and-after image of the renovated kitchen) is not available yet. It needs a paid image service and will be added only as a clearly labelled concept, never as a prediction of the finished result.
-          </SourceNote>
+          <SourceNote>This plan is kept in this browser {home.id === null ? "for the sample property" : "for this home"}. Photos in step 01 are not kept.</SourceNote>
         </div>
       </div>
 
