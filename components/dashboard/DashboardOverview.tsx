@@ -16,7 +16,10 @@ import {
   calculateSellVsRent,
   type VerdictOutcome,
 } from "../../lib/premiumTypes";
+import { useRef, useState } from "react";
+import { prefersReducedMotion, scrollBehaviorFor } from "../../lib/motion";
 import AnalysisPath from "./AnalysisPath";
+import AnalysisTabs, { type AnalysisTab, type AnalysisTabKey } from "./AnalysisTabs";
 import { useAssumptions } from "./AssumptionsContext";
 import { useDebouncedValue } from "./useDebouncedValue";
 import { useInvestmentMetricsSource } from "./usePropertyData";
@@ -186,39 +189,74 @@ export default function DashboardOverview({ tier, onNavigate, visitedViews = [] 
   const metrics = useWorkspaceMetrics({ rentEstimate: realRent });
   const reads = useDecisionReads(tier);
 
+  const [tab, setTab] = useState<AnalysisTabKey>("verdict");
+  const headerRef = useRef<HTMLDivElement>(null);
+
+  // "See what drives the verdict": open the verdict part, then bring the assessment into view.
+  const showAssessment = () => {
+    setTab("verdict");
+    window.requestAnimationFrame(() =>
+      document.getElementById(ASSESSMENT_ANCHOR)?.scrollIntoView({ behavior: scrollBehaviorFor(prefersReducedMotion()), block: "start" }),
+    );
+  };
+
+  const tabs: AnalysisTab[] = [
+    {
+      key: "verdict",
+      label: "Verdict & risk",
+      content: (
+        <>
+          <VerdictFigures metrics={metrics} realRent={realRent} onNavigate={onNavigate} />
+          <Rule />
+          <div id={ASSESSMENT_ANCHOR} className="ws-anchor">
+            <InvestmentAssessmentPanel metrics={metrics} onNavigate={onNavigate} />
+          </div>
+        </>
+      ),
+    },
+    {
+      key: "valuation",
+      label: "Valuation",
+      content: (
+        <section aria-labelledby="spectrum-title">
+          <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
+            <div>
+              <Eyebrow>Valuation</Eyebrow>
+              <h2 id="spectrum-title" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>
+                Where the asking price sits against the evidence.
+              </h2>
+            </div>
+            <TextAction onClick={() => onNavigate("valuation")} className="no-print">Open the full valuation</TextAction>
+          </div>
+          <ValuationSpectrum evidence={metrics.evidence} />
+          <ValuationNotes evidence={metrics.evidence} />
+        </section>
+      ),
+    },
+    { key: "money", label: "Money", content: <FinancialOverview metrics={metrics} realRent={realRent} onNavigate={onNavigate} /> },
+    {
+      key: "next",
+      label: "Next steps",
+      content: (
+        <>
+          <div className="no-print">
+            <AnalysisPath metrics={metrics} visitedViews={visitedViews} onNavigate={onNavigate} />
+            <Rule />
+          </div>
+          <DecisionReads reads={reads} onNavigate={onNavigate} />
+        </>
+      ),
+    },
+  ];
+
   return (
     <div>
-      <PropertyHeader assessment={metrics.assessment} onNavigate={onNavigate} />
-      <Rule />
-      <VerdictFigures metrics={metrics} realRent={realRent} onNavigate={onNavigate} />
-      <Rule />
-
-      <section aria-labelledby="spectrum-title">
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
-          <div>
-            <Eyebrow>Valuation</Eyebrow>
-            <h2 id="spectrum-title" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>
-              Where the asking price sits against the evidence.
-            </h2>
-          </div>
-          <TextAction onClick={() => onNavigate("valuation")} className="no-print">Open valuation</TextAction>
-        </div>
-        <ValuationSpectrum evidence={metrics.evidence} />
-        <ValuationNotes evidence={metrics.evidence} />
-      </section>
-
-      <Rule />
-      <FinancialOverview metrics={metrics} realRent={realRent} onNavigate={onNavigate} />
-      <Rule />
-      <div id={ASSESSMENT_ANCHOR} className="ws-anchor">
-        <InvestmentAssessmentPanel metrics={metrics} onNavigate={onNavigate} />
+      <div ref={headerRef}>
+        <PropertyHeader assessment={metrics.assessment} onNavigate={onNavigate} onShowAssessment={showAssessment} />
       </div>
-      <div className="no-print">
-        <Rule />
-        <AnalysisPath metrics={metrics} visitedViews={visitedViews} onNavigate={onNavigate} />
+      <div className="mt-10">
+        <AnalysisTabs tabs={tabs} active={tab} onSelect={setTab} metrics={metrics} watchRef={headerRef} />
       </div>
-      <Rule />
-      <DecisionReads reads={reads} onNavigate={onNavigate} />
     </div>
   );
 }

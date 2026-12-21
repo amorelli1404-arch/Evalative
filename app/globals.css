@@ -256,6 +256,24 @@ a:focus-visible {
   }
 }
 
+/* Inside the analysis tabs, anchors also clear the sticky tab bar. */
+.ws-tabpanel .ws-anchor {
+  scroll-margin-top: calc(var(--ws-header-h) + 76px);
+}
+
+/* Analysis tabs: a closed part is hidden on screen but still prints, so the printed analysis is whole. */
+.ws-tabpanel-closed {
+  display: none;
+}
+@media print {
+  .ws-tabpanel-closed {
+    display: block !important;
+  }
+  .ws-tabpanel {
+    padding-top: 2rem !important;
+  }
+}
+
 /* A raised surface: Panel, the property header and other framed blocks. */
 .ws-panel {
   background-color: var(--ws-paper);

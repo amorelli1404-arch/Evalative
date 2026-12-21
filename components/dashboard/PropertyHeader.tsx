@@ -176,9 +176,11 @@ function valueNote(evidence: ValuationEvidence): string {
 interface PropertyHeaderProps {
   assessment: InvestmentAssessment;
   onNavigate: (tab: TabKey) => void;
+  /** Opens the part of the page holding the assessment and scrolls to it; without it the header scrolls itself. */
+  onShowAssessment?: () => void;
 }
 
-export default function PropertyHeader({ assessment, onNavigate }: PropertyHeaderProps) {
+export default function PropertyHeader({ assessment, onNavigate, onShowAssessment }: PropertyHeaderProps) {
   const { assumptions, connectedProperty } = useAssumptions();
   const evidence = useValuationEvidence();
   const { property, propertyId, disconnect, marketData } = connectedProperty;
@@ -217,7 +219,14 @@ export default function PropertyHeader({ assessment, onNavigate }: PropertyHeade
   const askingNote = `${perSqFt}${evidence.isPriceFromValuation ? "filled in from the automated valuation; enter the real asking price under My Properties, Investment" : evidence.isStartingPrice ? "Starting figure, not entered. Set the real price under My Properties, Investment" : "your input"}`;
   const liveRate = marketData?.mortgage_rate.current_rate_percent === assumptions.interestRatePercent ? " · live" : evidence.isSampleData ? "" : assumptions.interestRatePercent === DEFAULT_ASSUMPTIONS.interestRatePercent ? " · starting figure" : " · your input";
 
-  const scrollToAssessment = () => document.getElementById(ASSESSMENT_ANCHOR)?.scrollIntoView({ behavior: scrollBehaviorFor(prefersReducedMotion()), block: "start" });
+  // The assessment may sit in a tab that is not open; the page opens it first when it can.
+  const scrollToAssessment = () => {
+    if (onShowAssessment) {
+      onShowAssessment();
+      return;
+    }
+    document.getElementById(ASSESSMENT_ANCHOR)?.scrollIntoView({ behavior: scrollBehaviorFor(prefersReducedMotion()), block: "start" });
+  };
 
   return (
     <section aria-labelledby="property-title">
