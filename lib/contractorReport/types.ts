@@ -229,7 +229,8 @@ export interface ContractorReport {
   /** Prepared for / prepared by / contact, only the ones supplied. */
   parties: ReportField[];
   summary: string[];
-  condition: { rows: ConditionRow[]; note: string };
+  /** isReported is false when the homeowner rated nothing: print the note alone, without six "Not assessed" rows. */
+  condition: { rows: ConditionRow[]; isReported: boolean; note: string };
   /** Included and optional packages in build order, then nothing: excluded ones are in excludedPackages. */
   packages: WorkPackage[];
   excludedPackages: WorkPackage[];

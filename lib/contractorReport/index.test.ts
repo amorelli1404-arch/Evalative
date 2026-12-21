@@ -59,7 +59,7 @@ describe("packages", () => {
     const report = build(FULL);
     expect(ids(report)).toEqual([
       "protection", "removal", "layout", "plumbing", "electrical", "surface_prep", "flooring", "cabinets",
-      "island", "countertops", "backsplash", "sink_faucet", "appliances", "lighting", "painting", "handover",
+      "island", "countertops", "backsplash", "sink_faucet", "painting", "appliances", "lighting", "handover",
     ]);
     expect(report.packages.map((p) => p.number)).toEqual(Array.from({ length: 16 }, (_, i) => i + 1));
     expect(report.hasWork).toBe(true);
@@ -152,8 +152,8 @@ describe("cost", () => {
     expect(base.cost.subtotal.low - without.cost.subtotal.low).toBe(island.cost!.low);
     expect(without.cost.exclusions).toContain("Kitchen island: excluded by the homeowner.");
     expect(without.packages.map((p) => p.number)).toEqual(Array.from({ length: 15 }, (_, i) => i + 1));
-    // Countertops depended on the island; with it gone the link falls away rather than dangling.
-    expect(without.packages.find((p) => p.id === "countertops")!.dependsOn).toEqual([]);
+    // Countertops depended on the island; with it gone they wait on what the island waited on.
+    expect(without.packages.find((p) => p.id === "countertops")!.dependsOn).toEqual(["cabinets"]);
     expect(without.quotationRequest.responseRows.map((r) => r.title)).not.toContain("Kitchen island");
   });
 
@@ -166,6 +166,11 @@ describe("cost", () => {
     expect(base.cost.subtotal.expected - optional.cost.subtotal.expected).toBe(backsplash.cost!.expected);
     expect(optional.quotationRequest.responseRows.find((r) => r.title === "Backsplash")!.isOption).toBe(true);
     expect(optional.summary[1]).toContain("1 of them to be priced as an option");
+    // Base work never waits on an option: handover waited on lighting, now on what lighting waited on.
+    const lit = build(FULL, { edits: { optional: ["lighting"] } });
+    expect(lit.packages.find((p) => p.id === "handover")!.dependsOn).toEqual(["painting"]);
+    expect(lit.packages.find((p) => p.id === "lighting")!.dependsOn).toEqual(["painting"]);
+    for (const p of lit.packages) if (!p.optional) for (const d of p.dependsOn) expect(lit.packages.find((q) => q.id === d)!.optional).toBe(false);
   });
 
   it("protection and handover cannot be excluded or made optional; unknown ids are ignored", () => {
@@ -254,7 +259,7 @@ describe("quantities and provenance", () => {
 
   it("the materials schedule has one provisional row per material line and nothing for labor-only packages", () => {
     const rows = build(FULL).materialsSchedule;
-    expect(rows.map((r) => r.category)).toEqual(["Flooring", "Cabinetry", "Island", "Countertops", "Backsplash", "Sink and faucet", "Appliances", "Lighting", "Paint"]);
+    expect(rows.map((r) => r.category)).toEqual(["Flooring", "Cabinetry", "Island", "Countertops", "Backsplash", "Sink and faucet", "Paint", "Appliances", "Lighting"]);
     expect(rows.every((r) => r.provisional && r.quality === "Mid-range" && r.alternatives.length === 0 && r.finish === null)).toBe(true);
     expect(rows[3]).toMatchObject({ specification: "Quartz countertop", quantity: 42.5, unit: "sq ft", source: "calculated" });
   });
@@ -288,6 +293,10 @@ describe("the rest of the brief", () => {
   it("reports condition as the homeowner's own, with the not-inspected note", () => {
     const report = build(FULL, { plan: { assessment: { ...EMPTY_ASSESSMENT, cabinets: "worn", plumbing: "damaged" } } });
     expect(report.condition.note).toBe(NOT_INSPECTED_NOTE);
+    expect(report.condition.isReported).toBe(true);
+    const silent = build(FULL).condition;
+    expect(silent.isReported).toBe(false);
+    expect(silent.note).toMatch(/^Condition not reported by the homeowner; to be assessed on site\. Nothing was inspected/);
     expect(report.condition.rows).toHaveLength(6);
     expect(report.condition.rows.every((row) => row.source === "Homeowner-reported")).toBe(true);
     expect(report.condition.rows.find((row) => row.part === "cabinets")!.conditionLabel).toBe("Worn");

@@ -55,6 +55,8 @@ export const COST_BASIS =
 export const NOT_INSPECTED_NOTE =
   "Condition is as reported by the homeowner from a visual check. Nothing was inspected, opened up or tested, and hidden conditions (wiring, plumbing, subfloor, moisture, structure) are unknown.";
 
+export const CONDITION_NOT_REPORTED = "Condition not reported by the homeowner; to be assessed on site.";
+
 export const TIMELINE_NOTE =
   "Provisional. Durations are planning assumptions in working days, not a contractor's schedule. Ordering lead times, inspections and the contractor's availability are not included.";
 
@@ -395,6 +397,20 @@ function draftPackages(plan: KitchenPlan, estimate: KitchenEstimate): PackageDra
     });
   }
 
+  if (extras.wallPainting) {
+    add({
+      id: "painting",
+      title: "Painting",
+      description: "Paint the kitchen walls.",
+      work: ["Prime where needed and apply two finish coats to the walls.", "Protect new cabinets, countertops and floors while painting."],
+      materials: ["Primer and washable interior paint suited to kitchens."],
+      lineIds: ["wallPainting"],
+      hasQuality: true,
+      dependsOn: [drafts[drafts.length - 1].id],
+      toConfirm: ["Color and sheen.", "Whether trim, doors and windows are included; only walls are assumed."],
+    });
+  }
+
   if (extras.appliances) {
     add({
       id: "appliances",
@@ -422,22 +438,8 @@ function draftPackages(plan: KitchenPlan, estimate: KitchenEstimate): PackageDra
       materials: ["Light fixtures, lamps and controls."],
       lineIds: ["lighting"],
       hasQuality: true,
-      dependsOn: [extras.electricalUpgrade ? "electrical" : afterTops()],
+      dependsOn: [extras.wallPainting ? "painting" : extras.electricalUpgrade ? "electrical" : afterTops()],
       toConfirm: ["Fixture type and position.", "Whether new wiring or switches are needed for them; the electrical upgrade package covers that only where selected."],
-    });
-  }
-
-  if (extras.wallPainting) {
-    add({
-      id: "painting",
-      title: "Painting",
-      description: "Paint the kitchen walls.",
-      work: ["Prime where needed and apply two finish coats to the walls.", "Protect new cabinets, countertops and floors while painting."],
-      materials: ["Primer and washable interior paint suited to kitchens."],
-      lineIds: ["wallPainting"],
-      hasQuality: true,
-      dependsOn: [drafts[drafts.length - 1].id],
-      toConfirm: ["Color and sheen.", "Whether trim, doors and windows are included; only walls are assumed."],
     });
   }
 
@@ -665,6 +667,23 @@ export function buildContractorReport(input: BuildContractorReportInput): Contra
   const optionalIds = new Set((edits.optional ?? []).filter((id) => draftIds.has(id) && !fixed.includes(id) && !excludedIds.has(id)));
   const keptIds = new Set(drafts.filter((draft) => !excludedIds.has(draft.id)).map((draft) => draft.id));
 
+  // Base work never waits on a package that is excluded or only an option:
+  // the link passes through to whatever that package itself depended on.
+  const byId = new Map(drafts.map((draft) => [draft.id, draft]));
+  const isFirm = (id: PackageId) => keptIds.has(id) && !optionalIds.has(id);
+  const resolveDependencies = (draft: PackageDraft): PackageId[] => {
+    const found: PackageId[] = [];
+    const visit = (id: PackageId) => {
+      if (isFirm(id) || (optionalIds.has(id) && optionalIds.has(draft.id))) {
+        if (!found.includes(id)) found.push(id);
+        return;
+      }
+      for (const next of byId.get(id)?.dependsOn ?? []) visit(next);
+    };
+    for (const id of draft.dependsOn) visit(id);
+    return found;
+  };
+
   const linesOf = (draft: PackageDraft) => estimate.lines.filter((line) => draft.lineIds.includes(line.id));
   const toPackage = (draft: PackageDraft, number: number): WorkPackage => {
     const lines = linesOf(draft);
@@ -677,8 +696,7 @@ export function buildContractorReport(input: BuildContractorReportInput): Contra
       materials: draft.materials,
       quantities: lines.map(lineQuantity),
       quality: draft.hasQuality ? quality : null,
-      // A dependency on an excluded package falls away rather than pointing at nothing.
-      dependsOn: draft.dependsOn.filter((id) => keptIds.has(id)),
+      dependsOn: resolveDependencies(draft),
       toConfirm: [...draft.toConfirm, ...lines.filter((line) => line.quantity === null).map((line) => `${line.label}: quantity not measured; please measure and price.`)],
       cost: rangeOf(lines),
       optional: optionalIds.has(draft.id),
@@ -755,6 +773,8 @@ export function buildContractorReport(input: BuildContractorReportInput): Contra
     source: "Homeowner-reported",
   }));
 
+  const isReported = conditionRows.some((row) => row.condition !== "unknown");
+
   const budget = typeof intake.budget === "number" && Number.isFinite(intake.budget) && intake.budget > 0 ? money(intake.budget) : "";
   const contact = intake.contact ?? {};
   const parties = [
@@ -788,7 +808,11 @@ export function buildContractorReport(input: BuildContractorReportInput): Contra
     ],
     parties,
     summary,
-    condition: { rows: conditionRows, note: NOT_INSPECTED_NOTE },
+    condition: {
+      rows: conditionRows,
+      isReported,
+      note: isReported ? NOT_INSPECTED_NOTE : `${CONDITION_NOT_REPORTED} ${NOT_INSPECTED_NOTE.replace("Condition is as reported by the homeowner from a visual check. ", "")}`,
+    },
     packages,
     excludedPackages,
     materialsSchedule,
