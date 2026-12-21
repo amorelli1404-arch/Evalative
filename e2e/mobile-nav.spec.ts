@@ -5,15 +5,15 @@ test.beforeEach(({}, info) => {
   test.skip(!isMobileProject(info), "mobile only");
 });
 
-test("chapter label, menu groups and the 8-segment bar", async ({ page }) => {
+test("chapter label, menu groups and the 7-segment bar", async ({ page }) => {
   await page.goto("/");
   await scrollIntoChapter(page, "verdict", 300);
   const label = page.locator("[data-chapter-label]");
-  await expect(label).toHaveText(/04\/08\s*·\s*Get your verdict/);
+  await expect(label).toHaveText(/03\/07\s*·\s*Get your verdict/);
   await label.click();
   await expect(page.locator("#mobile-menu")).toBeVisible();
   await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest("[data-menu-chapters]")))).toBe(true);
-  await expect(page.locator("[data-chapter-bar] [data-bar-segment]")).toHaveCount(8);
+  await expect(page.locator("[data-chapter-bar] [data-bar-segment]")).toHaveCount(7);
 });
 
 for (const width of [1200, 900]) {

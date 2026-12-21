@@ -17,7 +17,7 @@ test("late GSAP never hides readable content", async ({ page }, info) => {
 
   const hiddenNow = () =>
     page.evaluate(() =>
-      Array.from(document.querySelectorAll<HTMLElement>("[data-line-reveal], [data-rise], [data-photo-reveal]"))
+      Array.from(document.querySelectorAll<HTMLElement>("[data-line-reveal], [data-rise]"))
         .filter((el) => {
           const cs = getComputedStyle(el);
           return cs.visibility === "hidden" || cs.opacity !== "1" || (cs.transform !== "none" && cs.transform !== "") || (cs.clipPath !== "none" && cs.clipPath !== "");
@@ -28,6 +28,7 @@ test("late GSAP never hides readable content", async ({ page }, info) => {
   await page.goto("/", { waitUntil: "domcontentloaded" });
   await page.waitForTimeout(800);
   const vh = await page.evaluate(() => window.innerHeight);
+  await page.evaluate(() => window.dispatchEvent(new Event("touchmove"))); // a real visitor's scroll
   await scrollToY(page, vh, 400);
   await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains("motion-ok"))).toBe(false);
   expect(await hiddenNow()).toEqual([]);
@@ -39,4 +40,28 @@ test("late GSAP never hides readable content", async ({ page }, info) => {
   await scrollThrough(page, 600, 60);
   expect(await page.evaluate(() => document.documentElement.classList.contains("motion-ready"))).toBe(false);
   expect(await hiddenNow()).toEqual([]);
+});
+
+// A deep link makes the browser jump down before GSAP is in. That is not the visitor scrolling past it:
+// motion may only be given up after the 2.5 s allowance (a slow device), never because of the jump.
+test("a #link does not switch the motion off", async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { motionLostAt: number | null };
+    w.motionLostAt = null;
+    let had = false;
+    new MutationObserver(() => {
+      const on = document.documentElement?.classList.contains("motion-ok");
+      if (on) had = true;
+      else if (had) w.motionLostAt ??= performance.now();
+    }).observe(document, { subtree: true, attributes: true, attributeFilter: ["class"] });
+  });
+  for (const url of ["/#pricing", "/?decision=rent_vs_buy#demo"]) {
+    await page.goto("about:blank");
+    await page.goto(url, { waitUntil: "load" });
+    await expect.poll(() => page.evaluate(() => window.scrollY / window.innerHeight)).toBeGreaterThan(1);
+    await page.waitForTimeout(1500);
+    const lostAt = await page.evaluate(() => (window as unknown as { motionLostAt: number | null }).motionLostAt);
+    if (lostAt !== null) expect(lostAt).toBeGreaterThan(2400);
+    else await expect(page.locator(".cinema-track")).toHaveAttribute("data-mode", /film|stills/);
+  }
 });

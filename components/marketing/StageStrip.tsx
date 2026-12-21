@@ -12,12 +12,11 @@ import { STAGE_FACTS } from "./roadmapData";
  * variant="cover" (v2 homepage, build-spec §1.3): the status ledger at the
  * foot of the hero, replacing the old 11px pill. It is not a section and
  * has no h2: a labelled group around a <dl> plus "Not financial advice"
- * and the "What works today" link. IBM Plex Mono 500, 12px, 0.06em,
- * uppercase; keys onDarkMuted, values onDark. It sits on a solid 72% ink
+ * and the "What works today" link. Sentence-case Montserrat 13px; keys
+ * onDarkMuted, values onDark. It sits on a solid 72% ink
  * strip with a hairline top rule, because onDarkMuted needs a near-black
- * background for 4.5:1 and the bare photo can't guarantee that. On desktop
- * it wraps to at most two lines; below 640px NEXT and UPDATED are left out
- * (the footer status line carries them).
+ * background for 4.5:1 and the bare photo can't guarantee that. The next
+ * milestone and the update date are in the footer status line.
  *
  * variant="band" (default): the old ivory band. It is no longer rendered
  * on the homepage but is kept compiling.
@@ -28,7 +27,7 @@ function fact(key: string, fallback: string): string {
   return STAGE_FACTS.find((f) => f.k.toLowerCase() === key.toLowerCase())?.v ?? fallback;
 }
 
-type LedgerItem = { k: string; v: string; desktopOnly?: boolean };
+type LedgerItem = { k: string; v: string };
 
 /** Cover ledger rows, in reading order. DATA and PHOTO are page facts, not company facts. */
 export function coverLedgerItems(): LedgerItem[] {
@@ -36,19 +35,15 @@ export function coverLedgerItems(): LedgerItem[] {
     { k: "Stage", v: fact("Stage", "Working prototype") },
     { k: "Data", v: "Sample home" },
     { k: "Payments", v: fact("Payments", "Not live yet") },
-    { k: "Next", v: fact("Next milestone", "Live public US data"), desktopOnly: true },
-    { k: "Updated", v: fact("Updated", ""), desktopOnly: true },
     { k: "Photo", v: "Illustrative" },
   ].filter((item) => item.v !== "");
 }
 
 const LEDGER_TEXT = {
-  fontFamily: F.mono,
-  fontSize: "12px",
+  fontFamily: F.sans,
+  fontSize: "13px",
   fontWeight: 500,
   lineHeight: 1.6,
-  letterSpacing: "0.06em",
-  textTransform: "uppercase",
 } as const;
 
 /** Separator: decorative, so screen readers hear one fact after another. */
@@ -80,28 +75,34 @@ function CoverLedger() {
       }}
     >
       <dl className="inline">
-        {items.map((item) => (
+        {items.map((item, i) => (
           <Fragment key={item.k}>
-            <div className={`sm:whitespace-nowrap ${item.desktopOnly ? "hidden sm:inline-block" : "inline sm:inline-block"}`}>
+            <div className="inline sm:inline-block sm:whitespace-nowrap">
               <dt className="inline" style={{ color: C.onDarkMuted }}>
                 {item.k}
                 {"\u00A0"}
               </dt>
               <dd className="inline" style={{ color: C.onDark }}>
                 {item.v}
-                <Dot />
+                <span className={i === items.length - 1 ? "sm:hidden lg:inline" : ""}>
+                  <Dot />
+                </span>
               </dd>
             </div>{" "}
           </Fragment>
         ))}
       </dl>
-      <span className="sm:inline-block sm:whitespace-nowrap" style={{ color: C.onDark }}>
+      {/* On its own line from 640 to 1023px, like the link below. */}
+      <span className="sm:block lg:inline-block lg:whitespace-nowrap" style={{ color: C.onDark }}>
         Not financial advice
-        <Dot />
+        <span className="hidden lg:inline">
+          <Dot />
+        </span>
       </span>{" "}
+      {/* Its own line below 1024px: in the flow it changed lines when the web font arrived. */}
       <a
         href="#works-today"
-        className="inline-flex min-h-[24px] items-center gap-1 whitespace-nowrap underline underline-offset-4"
+        className="flex min-h-[24px] w-fit items-center gap-1 whitespace-nowrap underline lg:inline-flex underline-offset-4"
         style={{ color: C.onDark, textDecorationColor: C.gold, textDecorationThickness: "1px" }}
       >
         What works today

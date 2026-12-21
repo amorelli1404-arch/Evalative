@@ -12,9 +12,12 @@ const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], var
 const MOTION_GATE_SCRIPT =
   "var d=document.documentElement;d.classList.add('js');" +
   "if(matchMedia('(prefers-reduced-motion: no-preference)').matches){d.classList.add('motion-ok');" +
-  "var off=function(){if(!d.classList.contains('motion-ready')){d.classList.remove('motion-ok');removeEventListener('scroll',chk)}};" +
-  "var chk=function(){if(d.classList.contains('motion-ready')){removeEventListener('scroll',chk);return}if(scrollY>innerHeight*0.5)off()};" +
-  "addEventListener('scroll',chk,{passive:true});setTimeout(off,location.hash?2500:8000);}";
+  "var user=0,jump=0,inputs=['wheel','touchmove','keydown','pointerdown'];" +
+  "var stop=function(){removeEventListener('scroll',chk);inputs.forEach(function(t){removeEventListener(t,mark)})};" +
+  "var off=function(){if(!d.classList.contains('motion-ready'))d.classList.remove('motion-ok');stop()};" +
+  "var mark=function(){user=1};" +
+  "var chk=function(){if(d.classList.contains('motion-ready'))return stop();if(scrollY<=innerHeight*0.5)return;if(user)off();else if(!jump)jump=setTimeout(off,2500)};" +
+  "addEventListener('scroll',chk,{passive:true});inputs.forEach(function(t){addEventListener(t,mark,{passive:true})});setTimeout(off,location.hash?2500:8000);}";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
@@ -37,8 +40,10 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         {/* Pre-paint motion gate and failsafe (build-spec §3.2). Adds .js; adds .motion-ok only when
             reduced motion is off. Every pre-hide rule in globals.css is scoped to .motion-ok, and
             components/marketing/motion/gsap.ts adds .motion-ready when GSAP arrives. If GSAP has not
-            arrived by the first scroll past half a viewport, or after 8 s (2.5 s with a hash), .motion-ok
-            is removed so all content shows and no pattern is built for the rest of the visit.
+            arrived by the visitor's first scroll past half a viewport, or after 8 s, .motion-ok is removed
+            so all content shows and no pattern is built for the rest of the visit. The browser's own
+            jump (a #link, a reload further down) is not the visitor scrolling: it allows 2.5 s, or
+            every deep link would lose its motion and the film.
             GSAP itself is never imported here. */}
         <script dangerouslySetInnerHTML={{ __html: MOTION_GATE_SCRIPT }} />
       </head>

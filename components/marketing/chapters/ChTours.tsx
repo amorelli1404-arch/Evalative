@@ -24,7 +24,7 @@
 
 import { useCallback, useState } from "react";
 import { MARKETING_COLORS as C, MARKETING_FONT as F } from "../tokens";
-import { buttonProps, StatusTag } from "../ui";
+import { buttonProps } from "../ui";
 import CinematicTour, { type TourState } from "../motion/CinematicTour";
 import { isModifiedClick, scrollToChapter } from "../ProgressRail";
 import ChapterFrame from "./ChapterFrame";
@@ -77,8 +77,8 @@ export default function ChTours() {
           <div className="grid gap-12 lg:grid-cols-12 lg:gap-8">
             <div className="lg:col-span-7">
               <p
-                className="m-0 uppercase"
-                style={{ fontFamily: F.mono, fontWeight: 500, fontSize: "12px", letterSpacing: "0.08em", lineHeight: 1.4, color: C.gold }}
+                className="m-0"
+                style={{ fontFamily: F.sans, fontWeight: 600, fontSize: "15px", lineHeight: 1.4, color: C.gold }}
               >
                 {TOUR_COPY.totalCaption}
               </p>
@@ -112,18 +112,6 @@ export default function ChTours() {
               >
                 {TOUR_COPY.disclaimer}
               </p>
-              <div className="mt-6 flex flex-wrap items-center gap-2">
-                <StatusTag tone="demo" onDark>
-                  {TOUR_COPY.endTags[0]}
-                </StatusTag>
-                <StatusTag tone="demo" onDark>
-                  {TOUR_COPY.endTags[1]}
-                </StatusTag>
-                <StatusTag tone="demo" onDark>
-                  {TOUR_COPY.endTags[2]}
-                </StatusTag>
-                <span style={{ fontFamily: F.sans, fontSize: "14px", lineHeight: 1.5, color: C.onDarkMuted }}>{TOUR_COPY.notPartOfVerdict}</span>
-              </div>
             </div>
 
             <div className="flex flex-col justify-end lg:col-span-5">

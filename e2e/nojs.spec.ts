@@ -1,18 +1,14 @@
 import { CHAPTER_IDS, expect, isMobileProject, test } from "./fixtures";
 
-// T14: without JS every chapter reads in full; 02 shows a photo above every row.
+// T14: without JS every chapter reads in full; 02 says the sample needs it.
 test.use({ javaScriptEnabled: false });
 
 test("no-JS homepage", async ({ page }, info) => {
   test.skip(isMobileProject(info), "desktop");
   await page.goto("/");
-  await expect(page.locator(".sticky-steps__stage")).toBeHidden();
-  const rows = page.locator("[data-decision-row]");
-  const n = await rows.count();
-  expect(n).toBe(4);
-  const inline = page.locator(".sticky-steps__inline");
-  expect(await inline.count()).toBe(4);
-  for (let i = 0; i < 4; i++) await expect(inline.nth(i)).toBeVisible();
+  await expect(page.locator("[data-decision-row]")).toHaveCount(4);
+  await expect(page.locator("#demo noscript p")).toBeVisible();
+  await expect(page.locator('[data-photo="kitchen"] img').first()).toBeVisible();
 
   await expect(page.locator(".cinema-static figure")).toHaveCount(3);
   await expect(page.locator('#tours a[href^="https://creativecommons.org/licenses/by/4.0"]').first()).toBeVisible();
@@ -21,7 +17,7 @@ test("no-JS homepage", async ({ page }, info) => {
     await expect(page.locator(`#${id}-title`)).toBeVisible();
   }
   const hidden = await page.evaluate(() =>
-    Array.from(document.querySelectorAll<HTMLElement>("[data-line-reveal], [data-rise], [data-photo-reveal]"))
+    Array.from(document.querySelectorAll<HTMLElement>("[data-line-reveal], [data-rise]"))
       .filter((el) => {
         const cs = getComputedStyle(el);
         return cs.visibility === "hidden" || cs.opacity !== "1";
@@ -37,6 +33,8 @@ test("no-JS rail numerals keep AA contrast", async ({ page }, info) => {
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await expect(page.locator("[data-progress-rail]")).toBeVisible();
+  // WebKit runs the backing's colour transition on load: measure once it has settled.
+  await expect.poll(() => page.locator("[data-rail-backing]").evaluate((el) => getComputedStyle(el).backgroundColor)).toBe("rgb(255, 255, 255)");
   const ratios = await page.evaluate(() => {
     const lum = (c: string) => {
       const [r, g, b] = (/rgba?\(([^)]+)\)/.exec(c)?.[1] ?? "0,0,0").split(/[ ,/]+/).filter(Boolean).map(Number);
@@ -50,10 +48,9 @@ test("no-JS rail numerals keep AA contrast", async ({ page }, info) => {
       return { backing, ratio: (Math.max(a, b) + 0.05) / (Math.min(a, b) + 0.05) };
     });
   });
-  expect(ratios).toHaveLength(8);
+  expect(ratios).toHaveLength(7);
   for (const r of ratios) {
-    // Solid white (WebKit may still report alpha 0.996 at the end of the colour transition).
-    expect(r.backing).toMatch(/^rgba?\(255, 255, 255(, 0?\.99\d*)?\)$/);
+    expect(r.backing).toBe("rgb(255, 255, 255)");
     expect(r.ratio).toBeGreaterThanOrEqual(4.5);
   }
 });

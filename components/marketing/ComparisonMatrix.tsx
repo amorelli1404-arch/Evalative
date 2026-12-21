@@ -8,7 +8,7 @@ import { useStaggerRise } from "./motion/StaggerRise";
 /**
  * components/marketing/ComparisonMatrix.tsx
  *
- * The comparison inside chapter 06 "Independent by design", re-skinned for
+ * The comparison inside chapter 05 "Independent by design", re-skinned for
  * ink (build-spec §1, §6 WP-E): its "How it's paid for" row is the bridge
  * from the independence statement. It keeps the inner id `compare`; the
  * old section headline is an h3.
@@ -46,7 +46,7 @@ const ROWS: Row[] = [
   },
 ];
 
-const colLabel = { fontFamily: F.mono, fontSize: "12px", letterSpacing: "0.08em", textTransform: "uppercase" as const, fontWeight: 500 };
+const colLabel = { fontFamily: F.sans, fontSize: "13px", lineHeight: 1.4, fontWeight: 600 };
 const GOLD_LINE = `1px solid ${C.gold}`;
 const ROW_LINE = `1px solid ${C.navyHairline}`;
 
@@ -65,7 +65,7 @@ export default function ComparisonMatrix({ className = "" }: { className?: strin
   useStaggerRise(rootRef);
 
   return (
-    <div id="compare" ref={rootRef} className={`mk-focus-dark w-full ${className}`} style={{ backgroundColor: C.navy }}>
+    <div id="compare" ref={rootRef} className={`mk-focus-dark w-full ${className}`}>
       <div className="mx-auto grid w-full max-w-[1200px] items-start gap-12 px-5 sm:px-8 lg:grid-cols-[0.8fr_1.2fr] lg:gap-20 lg:px-12">
         <div data-rise="">
           <h3

@@ -150,6 +150,8 @@ function paintedAt(rail: HTMLElement, x: number, y: number): Sample {
   };
   for (const el of hits) {
     if (!shown(el)) continue; // e.g. 01's ink backdrop before the window opens
+    // Backdrops take no pointer events, so the clear part of one is marked by hand (07's opener).
+    if (el.hasAttribute("data-clear-photo")) return "media";
     if (el instanceof HTMLImageElement || el instanceof HTMLVideoElement || el instanceof HTMLCanvasElement) return "media";
     const bg = parseColor(getComputedStyle(el).backgroundColor);
     if (bg && bg.alpha >= 0.5) return bg.lum < 0.2 ? "dark" : "light";
@@ -274,12 +276,12 @@ export default function ProgressRail() {
       aria-label="Chapters"
       data-progress-rail=""
       data-tone={dark ? "dark" : "light"}
-      className={`fixed left-4 top-1/2 z-40 hidden -translate-y-1/2 transition-opacity duration-[280ms] ease-ui print:!hidden min-[1440px]:left-7 xl:block ${dark ? "mk-focus-dark" : ""} ${visibility}`}
+      className={`photo-tones fixed left-4 top-1/2 z-40 hidden -translate-y-1/2 transition-opacity duration-[280ms] ease-ui print:!hidden min-[1440px]:left-7 xl:block ${dark ? "mk-focus-dark" : ""} ${visibility}`}
       style={{ visibility: dialogOpen ? "hidden" : undefined }}
     >
       {/* Inside the film the rail gets an ink backing so its numerals stay readable over any frame.
           Without JS the tone is never sampled, so the always-visible list sits on solid white
-          (inkMuted on white is 6.5:1) over the dark cover and 06's photo. */}
+          (inkMuted on white is 6.5:1) over the dark cover and 05's photo. */}
       <div
         data-rail-backing=""
         className="relative py-1 transition-colors duration-hover [html:not(.js)_&]:bg-white [html:not(.js)_&]:px-1"

@@ -13,13 +13,13 @@ export const ROADMAP_UPDATED = "Dec 2026";
 /**
  * True once NEXT_PUBLIC_WAITLIST_ENDPOINT is set (inlined at build time).
  * Until then the founding-list form is closed, so no call to action may
- * invite a join that can't be stored: chapters 07 and 08 say "See the
+ * invite a join that can't be stored: chapters 06 and 07 say "See the
  * founding list" instead of "Join the founding list" (build-spec §1).
  * WaitlistForm reads the same variable.
  */
 export const WAITLIST_OPEN = Boolean(process.env.NEXT_PUBLIC_WAITLIST_ENDPOINT);
 
-/** Label for the founding-list call to action in 07 and 08. */
+/** Label for the founding-list call to action in 06 and 07. */
 export const FOUNDING_LIST_CTA = WAITLIST_OPEN ? "Join the founding list" : "See the founding list";
 
 /**

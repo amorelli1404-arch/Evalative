@@ -8,7 +8,7 @@ import { useStaggerRise } from "./motion/StaggerRise";
 /**
  * components/marketing/ValueProps.tsx
  *
- * The statement and ledger of chapter 06 "Independent by design"
+ * The statement and ledger of chapter 05 "Independent by design"
  * (build-spec §1, §6 WP-E). The chapter wrapper (chapters/ChIndependence
  * .tsx) supplies the section, the full-bleed photo F with the opener (h2,
  * promise "No commissions, no referral fees, no stake in what you
@@ -55,7 +55,7 @@ export default function ValueProps({ className = "" }: { className?: string }) {
   useStaggerRise(rootRef);
 
   return (
-    <div ref={rootRef} className={`mk-focus-dark w-full ${className}`} style={{ backgroundColor: C.navy }}>
+    <div ref={rootRef} className={`mk-focus-dark w-full ${className}`}>
       <div className="mx-auto grid w-full max-w-[1200px] items-start gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:gap-8 lg:px-12">
         <div className="lg:col-span-6">
           <h3
@@ -78,20 +78,19 @@ export default function ValueProps({ className = "" }: { className?: string }) {
             className="mt-8 max-w-[56ch]"
             style={{ fontFamily: F.sans, fontSize: "17px", lineHeight: 1.65, color: C.onDarkMuted, textWrap: "pretty" }}
           >
-            We don&apos;t sell homes, loans or renovations, and we don&apos;t take commissions or referral fees. Agents, lenders
-            and contractors do valuable work; Evalative is the second opinion you check before you call them.
+            We don&apos;t sell homes, loans or renovations. Agents, lenders and contractors do valuable work; Evalative is the
+            second opinion you check before you call them.
           </p>
         </div>
 
-        <div className="p-6 sm:p-8 lg:col-span-5 lg:col-start-8" style={{ border: `1px solid ${C.navyHairline}`, borderRadius: 2 }}>
+        <div className="p-6 sm:p-8 lg:col-span-5 lg:col-start-8" style={{ border: "1px solid rgba(247,245,239,0.28)", borderRadius: 2 }}>
           {LEDGER.map((group, g) => {
             const headingId = `independence-ledger-${g}`;
             return (
-              <div key={group.label} className={g > 0 ? "mt-8 pt-8" : ""} style={g > 0 ? { borderTop: `1px solid ${C.navyHairline}` } : undefined}>
+              <div key={group.label} className={g > 0 ? "mt-8 pt-8" : ""} style={g > 0 ? { borderTop: "1px solid rgba(247,245,239,0.28)" } : undefined}>
                 <h4
                   id={headingId}
-                  className="uppercase"
-                  style={{ fontFamily: F.mono, fontSize: "12px", fontWeight: 500, letterSpacing: "0.1em", color: C.onDarkMuted }}
+                  style={{ fontFamily: F.sans, fontSize: "14px", fontWeight: 600, color: C.onDarkMuted }}
                 >
                   {group.label}
                 </h4>

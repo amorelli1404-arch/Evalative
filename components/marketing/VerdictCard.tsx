@@ -61,7 +61,8 @@ function ConfidenceRing({ value, size = 76 }: { value: number; size?: number }) 
   const c = size / 2;
 
   return (
-    <div ref={ringRef} className="relative shrink-0" style={{ width: size, height: size }} role="img" aria-label={`${value}% confidence`}>
+    <div ref={ringRef} className="flex shrink-0 flex-col items-center" role="img" aria-label={`${value}% confidence`}>
+      <div className="relative" style={{ width: size, height: size }}>
       <svg aria-hidden="true" width={size} height={size} viewBox={`0 0 ${size} ${size}`} style={{ transform: "rotate(-90deg)" }}>
         <circle cx={c} cy={c} r={radius} fill="none" stroke={MARKETING_COLORS.hairlineOnLight} strokeWidth="5" />
         <circle
@@ -78,14 +79,18 @@ function ConfidenceRing({ value, size = 76 }: { value: number; size?: number }) 
       </svg>
       <div
         aria-hidden="true"
-        className="absolute inset-0 flex flex-col items-center justify-center text-center"
+        className="absolute inset-0 flex items-center justify-center text-center"
         style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.ink }}
       >
         <span style={{ fontSize: size >= 64 ? "19px" : "13px", fontWeight: 700 }}>{display}%</span>
-        {size >= 64 && (
-          <span style={{ fontSize: "10px", color: MARKETING_COLORS.inkMuted, letterSpacing: "0.02em" }}>confidence</span>
-        )}
       </div>
+      </div>
+      {/* Under the ring, not inside it: the word is wider than the ring's opening. */}
+      {size >= 64 && (
+        <span aria-hidden="true" className="mt-1" style={{ fontFamily: MARKETING_FONT.sans, fontSize: "12px", lineHeight: 1.3, color: MARKETING_COLORS.inkMuted }}>
+          confidence
+        </span>
+      )}
     </div>
   );
 }

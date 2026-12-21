@@ -2,41 +2,74 @@
 
 // components/marketing/chapters/ChDecisions.tsx
 //
-// Chapter 02 "Choose your decision" (build-spec §1, §1.1 layout "sticky",
-// §6.1; numbering per the OWNER FINAL DECISIONS: the tour is 01).
+// Chapter 02 "Choose your decision": the decision picker and the sample in
+// one place. It replaced two chapters (the decision rows and "Try the
+// sample"), which asked the same question twice.
 //
 //   <section id="decisions" data-chapter="02" data-theme="ivory">
-//     12 columns from 1024px (JS): sticky photo panel in 1-6
-//       (kitchen -> farmhouse -> living room -> ink "Coming soon")
-//     opener + rows A-D in 7-12, each row 70svh
-//   Mobile / no JS: opener, then each row with its own photo above it.
+//     the photo behind the whole chapter crossfades to the decision the
+//       visitor points at, focuses or picks
+//     columns 1-5: opener (sticky); columns 6-12: InteractiveDemo
+//       (id="demo"): the four decisions; picking one opens its questions,
+//       then the verdict, in the same card
+//   Phones: the photo clear on top, then the opener and the card.
 //
-// The opener has no CTA (chapters.ts): each row's "Try this decision" is
-// the chapter's primary action and calls onTryDecision(goal). The wrapper
-// that owns the demo (HomePageContent) sets the prefill and scrolls to the
-// demo card; the demo then focuses its first answer (InteractiveDemo).
+// Never put overflow: hidden/auto on this section or the containers below:
+// it would break the sticky opener and photo (.chapter uses overflow-x: clip).
 //
-// Background: ivory. The ink end card of 01 sits directly above, so the
-// two never read as one block (no extra top rule needed).
-// Never put overflow: hidden/auto on this section or the container below:
-// it would break the sticky panel (.chapter uses overflow-x: clip).
+// Hand-off helpers for HomePageContent:
+//   setPrefill({ goal }); scrollToDemoCard(demoRef.current);
+// The demo focuses the first answer itself once the questions have rendered,
+// so the caller must not move focus.
 
-import type { HeroDecision } from "../Hero";
-import DecisionGrid from "../DecisionGrid";
+import { forwardRef, useState } from "react";
+import InteractiveDemo, { focusFirstDemoControl, type DemoPrefill, type Goal } from "../InteractiveDemo";
+import ChapterBackdrop, { IllustrativeChip } from "./ChapterBackdrop";
 import ChapterFrame from "./ChapterFrame";
 import ChapterIntro from "./ChapterIntro";
+import type { PhotoKey } from "./photos";
 
-export interface ChDecisionsProps {
-  onTryDecision: (goal: HeroDecision) => void;
+/** Scrolls the demo card ([data-demo-card] under `root`, else `root`) to the top of the viewport, below the header. */
+export function scrollToDemoCard(root: HTMLElement | null) {
+  if (!root || typeof window === "undefined") return;
+  const target = root.querySelector<HTMLElement>("[data-demo-card]") ?? root;
+  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  // html { scroll-padding-top: 88px } keeps it clear of the fixed header.
+  target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
 }
 
-export default function ChDecisions({ onTryDecision }: ChDecisionsProps) {
+/** Scroll to the demo card and focus its first control (the "Try the sample" actions). */
+export function startSample(root: HTMLElement | null) {
+  scrollToDemoCard(root);
+  focusFirstDemoControl(root);
+}
+
+const PHOTO: Record<Goal, PhotoKey> = {
+  renovation_evaluation: "kitchen",
+  sell_vs_rent: "farmhouse",
+  rent_vs_buy: "living",
+};
+const PHOTO_KEYS = Object.values(PHOTO);
+
+export interface ChDecisionsProps {
+  prefill: DemoPrefill | null;
+}
+
+/** The forwarded ref is the demo's root (it contains [data-demo-card]). */
+const ChDecisions = forwardRef<HTMLDivElement, ChDecisionsProps>(function ChDecisions({ prefill }, ref) {
+  const [picked, setPicked] = useState<Goal | null>(null);
+  const [preview, setPreview] = useState<Goal | null>(null);
   return (
-    <ChapterFrame id="decisions">
-      {/* Desktop with JS: no bottom padding; the Refinance row's own 70svh leaves the space (02 budget ≈ 3 viewports). */}
-      <div className="mx-auto w-full max-w-[1200px] px-5 py-[72px] sm:px-8 md:py-24 lg:px-12 lg:[html.js_&]:pb-0 lg:[html.js_&]:pt-[72px]">
-        <DecisionGrid onTryDecision={onTryDecision} intro={<ChapterIntro id="decisions" />} />
+    <ChapterFrame id="decisions" backdrop={<ChapterBackdrop photos={PHOTO_KEYS} active={PHOTO[picked ?? preview ?? "renovation_evaluation"]} />}>
+      <div className="photo-open photo-open--solo">
+        <IllustrativeChip />
+        <div className="mx-auto grid w-full max-w-[1200px] px-5 pb-[72px] pt-[46svh] sm:px-8 md:pb-24 lg:min-h-[100svh] lg:grid-cols-12 lg:items-start lg:gap-x-12 lg:px-12 lg:pt-[132px]">
+          <ChapterIntro id="decisions" className="lg:sticky lg:top-[132px] lg:col-span-5" />
+          <InteractiveDemo ref={ref} prefill={prefill} onGoalChange={setPicked} onPreview={setPreview} className="mt-10 min-w-0 lg:col-span-7 lg:mt-0" />
+        </div>
       </div>
     </ChapterFrame>
   );
-}
+});
+
+export default ChDecisions;

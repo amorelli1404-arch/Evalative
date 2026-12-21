@@ -2,13 +2,14 @@
 //
 // THE single source for the homepage chapters (build-spec §1, §6.1, and the
 // OWNER FINAL DECISIONS of 18 Dec 2026, which put the drone tour first).
-// The chapter number ("01"), the count ("of 08"), the rail labels, the
+// The chapter number ("01"), the count ("of 07"), the rail labels, the
 // header chapter label, the mobile menu list and every opener's text all
 // read from this array. Numbers come from ARRAY ORDER: to move a chapter,
 // move its entry (and swap the wrapper in HomePageContent).
 //
-// Order: cover (hero, unnumbered) -> 01 tours -> 02 decisions -> 03 demo
-// -> 04 verdict -> 05 how-it-works -> 06 independence -> 07 pricing -> 08 faq.
+// Order: cover (hero, unnumbered) -> 01 tours -> 02 decisions (with the
+// interactive sample, inner anchor #demo) -> 03 verdict -> 04 how-it-works
+// -> 05 independence -> 06 pricing -> 07 faq.
 //
 // Honesty: every promise line here is true today. The tour is a
 // computer-generated concept home with demo prices, never a real, scanned
@@ -19,7 +20,7 @@
 import type { PhotoKey } from "./photos";
 import { FOUNDING_LIST_CTA } from "../roadmapData";
 
-export type ChapterId = "decisions" | "demo" | "verdict" | "tours" | "how-it-works" | "independence" | "pricing" | "faq";
+export type ChapterId = "decisions" | "verdict" | "tours" | "how-it-works" | "independence" | "pricing" | "faq";
 export type ChapterTheme = "ivory" | "white" | "ink";
 export type ChapterLayout = "sticky" | "split" | "film" | "full" | "band";
 export type ChapterTagTone = "sample" | "demo" | "soon" | "live";
@@ -39,7 +40,7 @@ export interface ChapterDef {
   tags: { tone: ChapterTagTone; text?: string }[];
   /** The chapter's one primary action. onClick is supplied by the chapter wrapper. */
   cta?: { label: string; href?: string; plain?: boolean };
-  /** Where the primary action renders. "opener" (default) = inside ChapterIntro; "end" = the chapter's own closing block (01 end card, 08 closing band). */
+  /** Where the primary action renders. "opener" (default) = inside ChapterIntro; "end" = the chapter's own closing block (01 end card, 07 closing band). */
   ctaPlacement?: "opener" | "end";
 }
 
@@ -53,9 +54,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
     theme: "ivory",
     layout: "film",
     tags: [
-      { tone: "demo", text: "Demo" },
-      { tone: "demo", text: "Demo prices" },
-      { tone: "demo", text: "Computer-generated home" },
+      { tone: "demo", text: "Demo, computer-generated home" },
     ],
     // Rendered in the ink end card (#tours-end) after the film, as a plain <a> (hard navigation).
     cta: { label: "Fly it yourself", href: "/tours?home=penthouse", plain: true },
@@ -64,22 +63,12 @@ export const CHAPTERS: readonly ChapterDef[] = [
   {
     id: "decisions",
     name: "Choose your decision",
-    promise: "Four decisions, one method. Pick the one you're facing.",
+    promise: "Pick the one you're facing, answer one or two questions, and read a sample verdict right here. No account needed.",
     theme: "ivory",
     layout: "sticky",
     photo: "kitchen",
-    tags: [{ tone: "live", text: "Works today" }],
-    // No opener CTA: each decision row carries "Try this decision"; the Refinance row keeps "Coming soon".
-  },
-  {
-    id: "demo",
-    name: "Try the sample",
-    promise: "Answer one to three plain questions about our sample home. No account needed.",
-    theme: "white",
-    layout: "split",
-    photo: "bathroom",
-    tags: [{ tone: "live" }, { tone: "sample" }],
-    cta: { label: "Start the sample", href: "#demo" },
+    tags: [{ tone: "live", text: "Three work today" }],
+    // No opener CTA: the decision rows below it are the chapter's action (the inner anchor #demo is their card).
   },
   {
     id: "verdict",
@@ -88,7 +77,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
     theme: "ivory",
     layout: "split",
     photo: "facade",
-    tags: [{ tone: "sample" }],
+    tags: [], // the card below carries the "Sample data" tag, next to its figures
     // Opens SampleReportModal; the wrapper supplies onClick (rendered as a button).
     cta: { label: "Open the full sample report" },
   },
@@ -108,7 +97,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
   {
     id: "independence",
     name: "Independent by design",
-    promise: "No commissions, no referral fees, no stake in what you decide.",
+    promise: "No commissions and no referral fees.",
     theme: "ink",
     layout: "full",
     photo: "independence",
@@ -122,8 +111,8 @@ export const CHAPTERS: readonly ChapterDef[] = [
     theme: "ivory",
     layout: "split",
     photo: "lakeRoom",
-    tags: [{ tone: "soon", text: "Not on sale yet" }],
-    // One source of truth with 08's closing band: "Join" only when the form can store an email (build-spec §1, 07).
+    tags: [], // the promise says it, and the Pro and Max cards are tagged
+    // One source of truth with 07's closing band: "Join" only when the form can store an email (build-spec §1).
     cta: { label: FOUNDING_LIST_CTA, href: "#founding-list" },
   },
   {
@@ -142,7 +131,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
-/** Two-digit count, "08". */
+/** Two-digit count, "07". */
 export const CHAPTER_COUNT_LABEL: string = pad2(CHAPTERS.length);
 
 /** Zero-based position in CHAPTERS (-1 if unknown). */
@@ -165,7 +154,7 @@ export function chapterSrPrefix(id: ChapterId): string {
   return `Chapter ${chapterIndex(id) + 1}: `;
 }
 
-/** Header/rail label, "03/08 · Get your verdict". */
+/** Header/rail label, "03/07 · Get your verdict". */
 export function chapterLabel(id: ChapterId): string {
   return `${chapterNumber(id)}/${CHAPTER_COUNT_LABEL} · ${getChapter(id).name}`;
 }

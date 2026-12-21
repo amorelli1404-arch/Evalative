@@ -3,7 +3,7 @@
 // components/marketing/motion/CountUp.tsx
 //
 // Counts a FIXED sample figure up once (build-spec §3.4). Use only on fixed
-// sample figures: 04 THE NUMBER (first view of the default tab) and the
+// sample figures: 03 THE NUMBER (first view of the default tab) and the
 // tour end-card total. Never in the interactive demo, never on plan prices.
 //
 // The server renders the final value in both the aria-hidden digits and an

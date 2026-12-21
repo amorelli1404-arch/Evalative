@@ -3,12 +3,13 @@
 // The container every numbered chapter uses (build-spec §3.4 ChapterFrame,
 // motion.md §6.1). No motion of its own.
 //
-//   <section id="verdict" data-chapter="04" data-theme="ivory"
+//   <section id="verdict" data-chapter="03" data-theme="ivory"
 //            aria-labelledby="verdict-title" class="chapter">
 //     …ChapterIntro, the chapter body…
 //     <span id="verdict-end" data-chapter-end tabindex="-1"></span>
 //   </section>
 //
+// - With `backdrop`, the chapter's photo shows through a veil of that colour.
 // - The solid background comes from `.chapter[data-theme]` in globals.css
 //   (ivory #F8F6F1, white #FFFFFF, ink #1A1A1A; D5: no animated page
 //   background). `.chapter` also sets `overflow-x: clip` (never `hidden`:
@@ -31,11 +32,13 @@ export interface ChapterFrameProps {
   theme?: ChapterTheme;
   /** Render the `{id}-end` sentinel. Default true. */
   sentinel?: boolean;
+  /** <ChapterBackdrop/>: the photo behind the whole chapter. */
+  backdrop?: ReactNode;
   className?: string;
   style?: CSSProperties;
 }
 
-export default function ChapterFrame({ id, children, theme, sentinel = true, className = "", style }: ChapterFrameProps) {
+export default function ChapterFrame({ id, children, theme, sentinel = true, backdrop, className = "", style }: ChapterFrameProps) {
   const def = getChapter(id);
   const resolvedTheme = theme ?? def.theme;
   return (
@@ -45,9 +48,10 @@ export default function ChapterFrame({ id, children, theme, sentinel = true, cla
       data-theme={resolvedTheme}
       data-layout={def.layout}
       aria-labelledby={`${id}-title`}
-      className={`chapter ${resolvedTheme === "ink" ? "mk-focus-dark" : ""} ${className}`}
+      className={`chapter ${backdrop ? "chapter--photo" : ""} ${resolvedTheme === "ink" ? "mk-focus-dark" : ""} ${className}`}
       style={style}
     >
+      {backdrop}
       {children}
       {sentinel ? <span id={`${id}-end`} data-chapter-end="" tabIndex={-1} className="block h-0 outline-none" /> : null}
     </section>

@@ -70,7 +70,7 @@ function NavAnchor({
  * Homepage chapter navigation (build-spec §4.3, §4.4, D13):
  * - The menu-button pattern runs below 1280px (xl), where the desktop
  *   ProgressRail is not shown. There the header carries a centred chapter
- *   label ("03/08 · Try the sample", after the cover) that opens the menu
+ *   label ("03/07 · Get your verdict", after the cover) that opens the menu
  *   on its "On this page" group, and a 2px bar of 8 segments sits at the
  *   header's bottom edge.
  * - The bar is a sibling layer of the <header>, not a child, so it stays
@@ -372,7 +372,7 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
 /* ------------------------------------------------------------------ */
 
 /**
- * "03/08 · Try the sample", centred between the logo and the menu button
+ * "03/07 · Get your verdict", centred between the logo and the menu button
  * below 1280px. Fades in over 200ms after the cover; keeps the last label
  * while fading out. Opens the menu on "On this page".
  */
@@ -417,7 +417,7 @@ function ChapterLabel({
           <span className="shrink-0" style={{ fontFamily: F.mono, fontWeight: 500, fontSize: "12px", letterSpacing: "0.04em", fontVariantNumeric: "tabular-nums", color: C.goldText }}>
             {chapterNumber(id)}/{CHAPTER_COUNT_LABEL}
           </span>
-          {/* textContent reads "03/08 · Try the sample"; the flex gap does the visual spacing. */}
+          {/* textContent reads "03/07 · Get your verdict"; the flex gap does the visual spacing. */}
           <span className="shrink-0" style={{ fontFamily: F.sans, fontSize: "13px", color: C.inkMuted }}>
             {" · "}
           </span>
@@ -464,7 +464,7 @@ function ChapterBar({ visible, complete, headerHidden }: { visible: boolean; com
   );
 }
 
-/** Mobile menu on the homepage: "On this page" (01–08) and "More", then the CTA. */
+/** Mobile menu on the homepage: "On this page" (01–07) and "More", then the CTA. */
 function HomeMenu({
   active,
   onChapter,

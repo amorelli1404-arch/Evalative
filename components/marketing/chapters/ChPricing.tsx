@@ -2,13 +2,12 @@
 
 // components/marketing/chapters/ChPricing.tsx
 //
-// Chapter 07 "Plans and pricing" (build-spec §1, §6 WP-E). Ivory.
+// Chapter 06 "Plans and pricing" (build-spec §1, §6 WP-E). Ivory.
 //
 //   ChapterFrame #pricing
-//     split opener: ChapterIntro (columns 1-5; tag "Not on sale yet") + the
-//       lake-room photo (G, columns 6-12 at 4:3, bleeding right; 16:9 on
-//       top on mobile), with reveal and parallax.
-//     PricingSection body: old headline as h3, the three plan cards
+//     lake-room photo behind the whole chapter
+//     opener
+//     PricingSection body: the three plan cards
 //       (StaggerRise; prices never count), the compact Nearby Match card
 //       under Max (D8) and the payments footnote.
 //     FoundingOffer: the goldSoft closing panel (inner id "founding-list"),
@@ -22,9 +21,9 @@
 // back to the chapter top.
 
 import { useRef } from "react";
+import ChapterBackdrop from "./ChapterBackdrop";
 import ChapterFrame from "./ChapterFrame";
-import ChapterIntro from "./ChapterIntro";
-import ChapterPhoto from "./ChapterPhoto";
+import ChapterOpener from "./ChapterOpener";
 import PricingSection from "../PricingSection";
 import FoundingOffer from "../FoundingOffer";
 import { useStaggerRise } from "../motion/StaggerRise";
@@ -43,22 +42,16 @@ export default function ChPricing() {
   useStaggerRise(bodyRef);
 
   return (
-    <ChapterFrame id="pricing">
+    <ChapterFrame id="pricing" backdrop={<ChapterBackdrop photos={["lakeRoom"]} />}>
+      <ChapterOpener id="pricing" />
       {/* Bottom padding (not a margin on FoundingOffer): a margin would collapse out of the chapter. */}
-      <div className="mx-auto w-full max-w-[1200px] px-5 pb-[72px] sm:px-8 md:pb-24 lg:px-12 xl:pb-32">
-        <div className="grid items-center gap-y-10 pb-16 lg:min-h-[88svh] lg:grid-cols-12 lg:gap-x-12 lg:py-24">
-          <ChapterIntro id="pricing" className="lg:col-span-5 lg:col-start-1 lg:row-start-1" />
-          {/* Decorative photo (alt ""): visually first on mobile, right-hand bleed on desktop. */}
-          <div className="order-first -mx-5 sm:-mx-8 lg:order-none lg:col-span-7 lg:col-start-6 lg:row-start-1 lg:ml-0 lg:mr-[calc(-48px_-_max(0px,(100vw_-_1200px)/2))]">
-            <ChapterPhoto photo="lakeRoom" variant="split" />
+      <div className="photo-body">
+        <div className="mx-auto w-full max-w-[1200px] px-5 pb-[72px] pt-12 sm:px-8 md:pb-24 lg:px-12 lg:pt-16 xl:pb-32">
+          <div ref={bodyRef}>
+            <PricingSection variant="body" />
           </div>
+          <FoundingOffer onSeePricing={scrollToChapterTop} className="mt-16 md:mt-20" />
         </div>
-
-        <div ref={bodyRef} className="pt-4 lg:pt-8">
-          <PricingSection variant="body" />
-        </div>
-
-        <FoundingOffer onSeePricing={scrollToChapterTop} className="mt-16 md:mt-20" />
       </div>
     </ChapterFrame>
   );

@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { Fragment, useState } from "react";
 import Image from "next/image";
 import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
 import dynamic from "next/dynamic";
@@ -39,6 +39,8 @@ const HERO_CARD: VerdictCardData = {
   figureCaption: RENT_OR_BUY.numberCaption,
   confidence: RENT_OR_BUY.confidence,
 };
+
+const HEADLINE = ["The independent", "verdict on", "your biggest", "property decision."];
 
 export default function Hero({ onGetStarted }: { onGetStarted: (decision: HeroDecision) => void }) {
   const [decision, setDecision] = useState<HeroDecision>("renovation_evaluation");
@@ -88,15 +90,9 @@ export default function Hero({ onGetStarted }: { onGetStarted: (decision: HeroDe
             (card 320px at lg, 360px from xl, plus a 40px gap). */}
         <div className="max-w-[720px] pt-32 pb-8 sm:pb-10 lg:max-w-[min(720px,calc(100%_-_360px))] xl:max-w-[min(720px,calc(100%_-_400px))]">
           <div className="mk-hero-in" style={{ animationDelay: "0ms" }}>
-            <div className="mb-6 flex flex-wrap items-center gap-3">
-              <span style={{ fontFamily: F.mono, fontSize: "12px", letterSpacing: "0.14em", textTransform: "uppercase", color: C.gold }}>
-                Independent property decisions
-              </span>
-              <span aria-hidden="true" className="hidden sm:inline-block" style={{ width: 28, height: 1, background: "rgba(212,175,55,0.6)" }} />
-              <span style={{ fontFamily: F.mono, fontSize: "12px", letterSpacing: "0.14em", textTransform: "uppercase", color: C.onDarkMuted }}>
-                United States
-              </span>
-            </div>
+            <p className="mb-6" style={{ fontFamily: F.sans, fontSize: "clamp(12px, 3.6vw, 15px)", fontWeight: 600, color: C.gold }}>
+              Independent property decisions for US homes
+            </p>
           </div>
           <div className="mk-hero-in" style={{ animationDelay: "80ms" }}>
             <h1
@@ -108,10 +104,15 @@ export default function Hero({ onGetStarted }: { onGetStarted: (decision: HeroDe
                 lineHeight: 1.03,
                 letterSpacing: "-0.018em",
                 color: C.onDark,
-                textWrap: "balance",
               }}
             >
-              The independent verdict on your biggest property decision.
+              {/* Fixed lines: a late display font can't rewrap the headline and push the page. */}
+              {HEADLINE.map((line, i) => (
+                <Fragment key={line}>
+                  {i > 0 ? <br /> : null}
+                  {line}{" "}
+                </Fragment>
+              ))}
             </h1>
           </div>
           <div className="mk-hero-in" style={{ animationDelay: "160ms" }}>
@@ -141,7 +142,7 @@ export default function Hero({ onGetStarted }: { onGetStarted: (decision: HeroDe
               <legend className="mb-3" style={{ fontFamily: F.sans, fontSize: "14px", fontWeight: 600, color: C.ink }}>
                 What are you deciding?
               </legend>
-              <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
+              <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
                 {DECISIONS.map((d) => {
                   const id = `hero-decision-${d.value}`;
                   if (d.soon) {
@@ -149,8 +150,8 @@ export default function Hero({ onGetStarted }: { onGetStarted: (decision: HeroDe
                       <label key={d.value} htmlFor={id} className="relative block cursor-not-allowed">
                         <input id={id} type="radio" name="decision" value={d.value} disabled aria-disabled="true" className="peer sr-only" />
                         <span
-                          className="flex h-full min-h-[48px] items-center justify-center gap-2 px-3 py-2 text-center"
-                          style={{ fontFamily: F.sans, fontSize: "15px", fontWeight: 500, color: C.inkMuted, border: `1px dashed ${C.inputBorder}`, borderRadius: 2, backgroundColor: C.ivory }}
+                          className="flex h-full min-h-[48px] items-center justify-center gap-2 px-1.5 py-2 text-center sm:px-3"
+                          style={{ fontFamily: F.sans, fontSize: "clamp(13px, 3.6vw, 15px)", fontWeight: 500, color: C.inkMuted, border: `1px dashed ${C.inputBorder}`, borderRadius: 2, backgroundColor: C.ivory }}
                         >
                           {d.label}
                           <span
@@ -176,10 +177,10 @@ export default function Hero({ onGetStarted }: { onGetStarted: (decision: HeroDe
                         className="peer sr-only"
                       />
                       <span
-                        className="flex h-full min-h-[48px] items-center justify-center px-3 py-2 text-center transition-colors duration-200 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#1A1A1A]"
+                        className="flex h-full min-h-[48px] items-center justify-center px-1.5 py-2 text-center sm:px-3 transition-colors duration-200 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#1A1A1A]"
                         style={{
                           fontFamily: F.sans,
-                          fontSize: "15px",
+                          fontSize: "clamp(13px, 3.6vw, 15px)",
                           fontWeight: checked ? 600 : 500,
                           color: checked ? C.white : C.ink,
                           backgroundColor: checked ? C.ink : C.white,
@@ -202,7 +203,7 @@ export default function Hero({ onGetStarted }: { onGetStarted: (decision: HeroDe
               See a sample verdict
             </button>
           </form>
-          <p className="mt-3 lg:text-right" style={{ fontFamily: F.sans, fontSize: "13px", lineHeight: 1.5, color: C.onDarkMuted }}>
+          <p className="mt-3 lg:text-right" style={{ fontFamily: F.sans, fontSize: "clamp(11.5px, 3.2vw, 13px)", lineHeight: 1.5, color: C.onDarkMuted }}>
             No account needed · Runs on a sample home, not your address
           </p>
           {/* Quiet pointer to chapter 01, the drone tour directly below the cover. */}

@@ -7,7 +7,7 @@ import { buttonProps, StatusTag } from "./ui";
  * "Nearby Match", a planned Max feature (build-spec D8: kept).
  *
  * - `compact`: the small "Coming next" card that PricingSection renders
- *   under the Max card in chapter 07 (title, one line, the `soon` tag).
+ *   under the Max card in chapter 06 (title, one line, the `soon` tag).
  *   No figures, no illustration.
  * - default: the full spotlight with an illustrated map. The Roadmap
  *   section that rendered it is gone; it is kept for a possible feature page.

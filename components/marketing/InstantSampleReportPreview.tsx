@@ -24,7 +24,7 @@ const SampleReportModal = dynamic(() => import("./SampleReportModal"), { ssr: fa
 /**
  * components/marketing/InstantSampleReportPreview.tsx
  *
- * Body of chapter 04 "Get your verdict" (the chapter frame, opener and
+ * Body of chapter 03 "Get your verdict" (the chapter frame, opener and
  * photo live in chapters/ChVerdict.tsx). The product's output format: a
  * four-part card (VERDICT / THE NUMBER / THE REASON / THE NEXT STEP) plus a
  * confidence score, on the sample home. Every figure comes from
@@ -99,16 +99,16 @@ function CardMedia({ tab }: { tab: Tab }) {
       <Image src={tab.photo.src} alt={tab.photo.alt} fill sizes="(min-width:1024px) 40vw, 100vw" quality={60} {...samplePhotoImageProps(tab.photo)} />
       <figcaption
         className="absolute bottom-3 left-3 px-2 py-1"
-        style={{ fontFamily: F.mono, fontSize: "12px", letterSpacing: "0.06em", textTransform: "uppercase", color: C.onDark, backgroundColor: "rgba(26,26,26,0.82)", borderRadius: 2 }}
+        style={{ fontFamily: F.sans, fontSize: "12px", fontWeight: 500, color: C.onDark, backgroundColor: "rgba(26,26,26,0.82)", borderRadius: 2 }}
       >
-        Representative photo
+        Illustrative photo
       </figcaption>
     </figure>
   );
 }
 
 export interface InstantSampleReportPreviewProps {
-  /** "Try the sample": scroll to the demo (chapter 03). */
+  /** "Try the sample": scroll to the demo (chapter 02). */
   onGetStarted: () => void;
   /** Controlled dialog state (chapters/ChVerdict.tsx). Omit both to let this body own it. */
   reportOpen?: boolean;
@@ -153,16 +153,9 @@ export default function InstantSampleReportPreview({ onGetStarted, reportOpen, o
     <div ref={rootRef} className="w-full">
       <div className="mx-auto grid w-full max-w-[1200px] items-start gap-12 px-5 pb-[72px] pt-12 sm:px-8 md:pb-24 md:pt-16 lg:grid-cols-12 lg:gap-8 lg:px-12 xl:pb-32">
         <div className="lg:sticky lg:top-28 lg:col-span-5">
-          <h3
-            data-rise=""
-            style={{ fontFamily: F.display, fontWeight: 600, fontSize: "clamp(1.375rem, 1.2rem + 0.6vw, 1.625rem)", lineHeight: 1.2, color: C.ink, textWrap: "balance" }}
-          >
-            One answer. <span style={{ color: C.inkMuted }}>The number behind it, the reason, and your next step.</span>
-          </h3>
           <div data-rise="">
-            <Lede className="mt-4 max-w-[56ch]">
-              Every evaluation ends in the same four-part card, with a confidence score. When the data is too thin, the card is
-              designed to say so instead of guessing.
+            <Lede className="max-w-[56ch]">
+              Every card carries a confidence score. When the data is too thin, it is designed to say so instead of guessing.
             </Lede>
             <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
               <Button variant="outlineLight" onClick={onGetStarted}>
@@ -211,11 +204,6 @@ export default function InstantSampleReportPreview({ onGetStarted, reportOpen, o
               );
             })}
           </div>
-          <p data-rise="" className="mt-3 text-[13px]" style={{ fontFamily: F.sans, fontWeight: 500, color: C.inkMuted }}>
-            Refinance ·{" "}
-            <span style={{ fontFamily: F.mono, fontSize: "12px", letterSpacing: "0.06em", textTransform: "uppercase" }}>Coming soon</span>
-          </p>
-
           <div
             data-rise=""
             id="verdict-panel"

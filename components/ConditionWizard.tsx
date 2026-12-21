@@ -158,7 +158,7 @@ export default function ConditionWizard({ onComplete, initialGoal = null, onBack
       className={variant === "card" ? "w-full max-w-md border p-6" : "w-full"}
       style={variant === "card" ? { backgroundColor: C.white, borderColor: C.hairlineOnLight, borderRadius: 2 } : undefined}
     >
-      <p className="mb-2" style={{ fontFamily: F.mono, fontSize: "12px", letterSpacing: "0.08em", textTransform: "uppercase", color: C.inkMuted }}>
+      <p className="mb-2" style={{ fontFamily: F.sans, fontSize: "14px", lineHeight: 1.5, color: C.inkMuted }}>
         Question {index + 1} of {steps.length}
       </p>
       <h3

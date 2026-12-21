@@ -1,13 +1,13 @@
 "use client";
 
-import { forwardRef, useCallback, useEffect, useRef, useState } from "react";
+import { forwardRef, useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
 import ConditionWizard from "../ConditionWizard";
 import { computeMockCapitalEvaluation, computeMockEvaluation } from "../../lib/mockEvaluation";
 import { SAMPLES } from "../../lib/marketingSamples";
 import { DEFAULT_ASSUMPTIONS, toCapitalInputs } from "../../lib/premiumTypes";
 import type { ConditionSurveyAnswers, EvaluationOutput, FormattedCard } from "../../lib/types";
 import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
-import { Button, Lede, StatusTag } from "./ui";
+import { Button, StatusTag } from "./ui";
 import { SAMPLE_PLACE, SampleCardParts, toCardContent, type SampleCardContent } from "./SampleEvaluations";
 import dynamic from "next/dynamic";
 
@@ -17,26 +17,31 @@ const SampleReportModal = dynamic(() => import("./SampleReportModal"), { ssr: fa
 /**
  * components/marketing/InteractiveDemo.tsx
  *
- * Body of chapter 03 "Try the sample" (the chapter frame with id="demo",
- * the opener and the bathroom photo live in chapters/ChSample.tsx). The
- * demo always runs on one fixed sample home (DEFAULT_ASSUMPTIONS); it never
- * asks for or looks up an address. It is a form, so it is never pinned or
- * animated on scroll, and it never counts numbers up (D10).
+ * The interactive sample inside chapter 02 "Choose your decision"
+ * (chapters/ChDecisions.tsx supplies the frame, the opener and the photo
+ * panel). Its root carries the anchor id="demo". The demo always runs on one
+ * fixed sample home (DEFAULT_ASSUMPTIONS); it never asks for or looks up an
+ * address. It is a form, so it is never pinned or animated on scroll, and it
+ * never counts numbers up (D10).
  *
- * Flow: 1 Decision (chips) -> 2 Details (ConditionWizard) -> 3 Verdict.
- * A decision handed over from the hero or a "Try this decision" row (the
- * `prefill` prop, or ?decision=... in the URL) skips the chips. After a
- * hand-off through `prefill`, focus moves to the first answer of the first
- * question once it has rendered (the caller scrolls the card into view). The result is the same
- * four-part card the verdict section shows (SampleCardParts), fed by the
- * same engine (lib/mockEvaluation.ts via lib/marketingSamples.ts), so the
- * numbers always match the rest of the page.
+ * Flow, all in one card: the four decisions -> one or two questions
+ * (ConditionWizard: two for renovating, one for the others) -> the verdict.
+ * A decision handed over from the hero (the `prefill` prop) or by
+ * ?decision=... in the URL opens on the questions. After a hand-off through
+ * `prefill`, focus moves to the first answer once it has rendered (the
+ * caller scrolls the card into view). The result is the same four-part card
+ * the verdict section shows (SampleCardParts), fed by the same engine
+ * (lib/mockEvaluation.ts via lib/marketingSamples.ts), so the numbers always
+ * match the rest of the page.
  *
- * The demo needs JavaScript. Without it the section shows the decision step.
+ * Refinance is not built: its row says "Coming soon" and is not a link.
+ *
+ * The demo needs JavaScript. Without it the rows show, with a note
+ * pointing at the sample verdict below.
  */
 
 type Step = "decision" | "wizard" | "loading" | "result";
-type Goal = NonNullable<ConditionSurveyAnswers["primary_goal"]>;
+export type Goal = NonNullable<ConditionSurveyAnswers["primary_goal"]>;
 
 const GOALS: Goal[] = ["renovation_evaluation", "sell_vs_rent", "rent_vs_buy"];
 
@@ -46,6 +51,48 @@ const GOAL_LABEL: Record<Goal, string> = {
   sell_vs_rent: "Sell or rent it out",
   rent_vs_buy: "Keep renting or buy",
 };
+
+interface DecisionOption {
+  id: string;
+  /** Absent = not built yet. */
+  goal?: Goal;
+  question: string;
+  /** What the verdict tells you. */
+  gets: string;
+  /** What the formulas weigh; shown while the questions are open. */
+  weighs?: string;
+}
+
+const DECISIONS: DecisionOption[] = [
+  {
+    id: "renovate",
+    goal: "renovation_evaluation",
+    question: "Renovate now, or wait?",
+    gets: "The value a project adds against what it costs.",
+    weighs: "project cost, the share of it a project typically recovers, and your local price trend (a fixed sample value in the demo)",
+  },
+  {
+    id: "sell",
+    goal: "sell_vs_rent",
+    question: "Sell, or rent it out?",
+    gets: "Which path leaves you further ahead, and by how much.",
+    weighs: "sale proceeds after costs, rent after expenses, appreciation (a fixed sample value in the demo) and your time horizon",
+  },
+  {
+    id: "buy",
+    goal: "rent_vs_buy",
+    question: "Keep renting, or buy?",
+    gets: "Which costs less over your horizon, and by how much.",
+    weighs: "rent, purchase price, rate, down payment, taxes, insurance, upkeep and later selling costs",
+  },
+  {
+    id: "refinance",
+    question: "Refinance, or keep my rate?",
+    gets: "Planned, and last in our build order.",
+  },
+];
+
+const demoHref = (goal: Goal) => `/?decision=${goal}#demo`;
 
 const isGoal = (value: unknown): value is Goal => typeof value === "string" && (GOALS as string[]).includes(value);
 
@@ -183,39 +230,43 @@ function focusHeading(el: HTMLElement | null) {
   }
 }
 
-const monoLabel = { fontFamily: F.mono, fontSize: "12px", letterSpacing: "0.08em", textTransform: "uppercase" } as const;
+const smallLabel = { fontFamily: F.sans, fontSize: "13px", lineHeight: 1.4, color: C.inkMuted } as const;
 
-function SampleHomeCard() {
+/** The fixed inputs behind every verdict here, with the "Sample data" tag. */
+function SampleHomeFacts() {
   return (
-    <div className="mt-8 p-5 sm:p-6" style={{ backgroundColor: C.ivory, border: `1px solid ${C.hairlineOnLight}`, borderRadius: 2 }}>
+    <div className="mt-4 px-5 py-5 sm:px-6" style={{ backgroundColor: "rgba(255,255,255,0.92)", borderRadius: 2 }}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h3 style={{ fontFamily: F.sans, fontSize: "15px", fontWeight: 700, color: C.ink }}>Sample home</h3>
+        <h3 style={{ fontFamily: F.sans, fontSize: "15px", fontWeight: 600, color: C.ink }}>The sample home</h3>
         <StatusTag tone="sample" />
       </div>
-      <dl className="mt-4 grid grid-cols-2 gap-x-6 gap-y-3">
+      <dl className="mt-3 grid grid-cols-2 gap-x-6 gap-y-3 sm:grid-cols-3">
         {SAMPLE_FACTS.map(([k, v]) => (
           <div key={k} className="min-w-0">
-            <dt style={{ ...monoLabel, color: C.inkMuted }}>{k}</dt>
-            <dd className="mt-0.5" style={{ fontFamily: F.mono, fontSize: "15px", fontWeight: 500, color: C.ink, fontVariantNumeric: "tabular-nums" }}>
+            <dt style={smallLabel}>{k}</dt>
+            <dd className="mt-0.5" style={{ fontFamily: F.mono, fontSize: "14px", fontWeight: 500, color: C.ink, fontVariantNumeric: "tabular-nums" }}>
               {v}
             </dd>
           </div>
         ))}
       </dl>
-      <p className="mt-4" style={{ fontFamily: F.sans, fontSize: "13px", lineHeight: 1.5, color: C.inkMuted }}>
-        Fixed sample inputs, the same for every visitor. The demo doesn&apos;t look up addresses yet.
+      <p className="mt-3" style={{ ...smallLabel, lineHeight: 1.5 }}>
+        The same fixed inputs for every visitor. The demo doesn&apos;t look up addresses yet.
       </p>
     </div>
   );
 }
 
-const PROGRESS: { label: string; steps: Step[] }[] = [
-  { label: "Decision", steps: ["decision"] },
-  { label: "Details", steps: ["wizard"] },
-  { label: "Verdict", steps: ["loading", "result"] },
-];
+export interface InteractiveDemoProps {
+  prefill?: DemoPrefill | null;
+  /** The picked decision, or null while the four decisions show. */
+  onGoalChange?: (goal: Goal | null) => void;
+  /** The decision being pointed at or focused. */
+  onPreview?: (goal: Goal) => void;
+  className?: string;
+}
 
-const InteractiveDemo = forwardRef<HTMLDivElement, { prefill?: DemoPrefill | null }>(function InteractiveDemo({ prefill }, ref) {
+const InteractiveDemo = forwardRef<HTMLDivElement, InteractiveDemoProps>(function InteractiveDemo({ prefill, onGoalChange, onPreview, className = "" }, ref) {
   const [step, setStep] = useState<Step>("decision");
   const [goal, setGoal] = useState<Goal | null>(null);
   // Remounts the wizard on every new run so its answers start empty.
@@ -228,7 +279,8 @@ const InteractiveDemo = forwardRef<HTMLDivElement, { prefill?: DemoPrefill | nul
   const [focusRequest, setFocusRequest] = useState(0);
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const decisionHeadingRef = useRef<HTMLHeadingElement>(null);
+  // "Back" and "Start over" return focus to the decision that was open.
+  const lastGoal = useRef<Goal | null>(null);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const setRootRef = useCallback(
     (el: HTMLDivElement | null) => {
@@ -252,6 +304,7 @@ const InteractiveDemo = forwardRef<HTMLDivElement, { prefill?: DemoPrefill | nul
   const startWizard = useCallback(
     (next: Goal, moveFocus: boolean) => {
       clearTimer();
+      lastGoal.current = next;
       setGoal(next);
       setResult(null);
       setFocusWizard(moveFocus);
@@ -268,7 +321,11 @@ const InteractiveDemo = forwardRef<HTMLDivElement, { prefill?: DemoPrefill | nul
     if (isGoal(fromUrl)) startWizard(fromUrl, false);
   }, [startWizard]);
 
-  // Hand-off from the hero or a decision row: restart on the questions and
+  useEffect(() => {
+    onGoalChange?.(goal);
+  }, [goal, onGoalChange]);
+
+  // Hand-off from the hero: restart on the questions and
   // move focus to the first answer (the caller scrolls the card into view).
   useEffect(() => {
     if (prefill && isGoal(prefill.goal)) {
@@ -282,10 +339,10 @@ const InteractiveDemo = forwardRef<HTMLDivElement, { prefill?: DemoPrefill | nul
     focusFirstDemoControl(rootRef.current);
   }, [focusFirstControl]);
 
-  // Focus the decision or result heading after a visitor-initiated change.
+  // Focus the decision row or the result heading after a visitor-initiated change.
   useEffect(() => {
     if (focusRequest === 0) return;
-    if (step === "decision") focusHeading(decisionHeadingRef.current);
+    if (step === "decision") focusHeading(rootRef.current?.querySelector<HTMLElement>(`[data-decision-goal="${lastGoal.current ?? GOALS[0]}"]`) ?? null);
     else if (step === "result") focusHeading(resultHeadingRef.current);
   }, [focusRequest, step]);
 
@@ -315,94 +372,87 @@ const InteractiveDemo = forwardRef<HTMLDivElement, { prefill?: DemoPrefill | nul
     timerRef.current = setTimeout(show, 900);
   };
 
-  const activeProgress = PROGRESS.findIndex((p) => p.steps.includes(step));
+  const pick = (e: MouseEvent<HTMLAnchorElement>, next: Goal) => {
+    // Plain left click only; modified clicks keep the link's own behaviour (new tab with the decision open).
+    if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    startWizard(next, true);
+    // The questions replace the rows from the card's top: bring it back if it has scrolled away.
+    const card = rootRef.current?.querySelector<HTMLElement>("[data-demo-card]");
+    if (card && card.getBoundingClientRect().top < 72) card.scrollIntoView({ behavior: prefersReducedMotion() ? "auto" : "smooth", block: "start" });
+  };
+
+  const weighs = DECISIONS.find((d) => d.goal === goal)?.weighs;
 
   return (
-    <div ref={setRootRef} className="w-full">
-      <div className="mx-auto grid w-full max-w-[1200px] items-start gap-12 px-5 pb-[72px] pt-12 sm:px-8 md:pb-24 md:pt-16 lg:grid-cols-12 lg:gap-8 lg:px-12 xl:pb-32">
-        <div className="min-w-0 lg:col-span-5">
-          <h3
-            style={{ fontFamily: F.display, fontWeight: 600, fontSize: "clamp(1.375rem, 1.2rem + 0.6vw, 1.625rem)", lineHeight: 1.2, color: C.ink, textWrap: "balance" }}
-          >
-            Get a sample verdict <span style={{ color: C.inkMuted }}>in under a minute.</span>
-          </h3>
-          <Lede className="mt-4 max-w-[56ch]">
-            Pick a decision and answer one or two questions. No account needed. The demo runs on a fixed sample home, the same
-            one behind the sample verdicts on this page.
-          </Lede>
-          <SampleHomeCard />
-        </div>
-
-        <div className="min-w-0 lg:col-span-6 lg:col-start-7">
-          <div
-            data-demo-card
-            data-demo-goal={goal ?? ""}
-            data-demo-step={step}
-            className="w-full overflow-hidden"
-            style={{ backgroundColor: C.white, border: `1px solid ${C.hairlineOnLight}`, borderTop: `3px solid ${C.gold}`, borderRadius: 2, boxShadow: "0 1px 2px rgba(26,26,26,0.06), 0 40px 80px -48px rgba(26,26,26,0.45)" }}
-          >
-            <ol aria-label="Demo progress" className="flex flex-wrap gap-x-5 gap-y-1 px-6 py-4 sm:px-8" style={{ borderBottom: `1px solid ${C.hairlineOnLight}`, backgroundColor: C.ivory }}>
-              {PROGRESS.map((p, i) => {
-                const current = i === activeProgress;
-                return (
-                  <li
-                    key={p.label}
-                    aria-current={current ? "step" : undefined}
-                    style={{ ...monoLabel, fontWeight: current ? 600 : 500, color: current ? C.ink : C.inkMuted }}
-                  >
-                    <span style={{ color: current ? C.goldText : C.inkMuted }}>{i + 1}</span> {p.label}
-                  </li>
-                );
-              })}
-            </ol>
-
-            <div className="px-6 py-6 sm:px-8 sm:py-8">
-              {step === "decision" && (
-                <div>
-                  <h3
-                    id="demo-decision-heading"
-                    ref={decisionHeadingRef}
-                    tabIndex={-1}
-                    className="mb-5 outline-none"
-                    style={{ fontFamily: F.display, fontSize: "24px", lineHeight: 1.2, fontWeight: 600, color: C.ink }}
-                  >
-                    What are you deciding?
-                  </h3>
-                  <div role="group" aria-labelledby="demo-decision-heading" className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                    {GOALS.map((g) => (
-                      <button
-                        key={g}
-                        type="button"
-                        onClick={() => startWizard(g, true)}
-                        className="mk-press flex min-h-[48px] items-center justify-center px-4 py-2 text-center text-[15px]"
-                        style={{ fontFamily: F.sans, fontWeight: 500, color: C.ink, backgroundColor: C.white, border: `1px solid ${C.inputBorder}`, borderRadius: 2 }}
-                      >
-                        {GOAL_LABEL[g]}
-                      </button>
-                    ))}
-                    <div
-                      className="flex min-h-[48px] flex-wrap items-center justify-center gap-2 px-4 py-2 text-center text-[15px]"
-                      style={{ fontFamily: F.sans, fontWeight: 500, color: C.inkMuted, backgroundColor: C.ivory, border: `1px dashed ${C.inputBorder}`, borderRadius: 2 }}
+    <div ref={setRootRef} id="demo" className={`w-full scroll-mt-[88px] ${className}`}>
+      <div
+        data-demo-card
+        data-demo-goal={goal ?? ""}
+        data-demo-step={step}
+        className="w-full overflow-hidden"
+        style={{ backgroundColor: C.white, border: `1px solid ${C.hairlineOnLight}`, borderTop: `3px solid ${C.gold}`, borderRadius: 2, boxShadow: "0 1px 2px rgba(26,26,26,0.06), 0 40px 80px -48px rgba(26,26,26,0.45)" }}
+      >
+        {step === "decision" ? (
+          <ul aria-labelledby="decisions-title" className="mk-swap">
+            {DECISIONS.map((d, i) => {
+              const body = (
+                <>
+                  <span className="min-w-0 flex-1">
+                    <span
+                      className="block"
+                      style={{ fontFamily: F.display, fontSize: "clamp(1.25rem, 1.15rem + 0.4vw, 1.5rem)", fontWeight: 600, lineHeight: 1.25, color: d.goal ? C.ink : C.inkMuted }}
                     >
-                      Refinance
-                      <StatusTag tone="soon">Coming soon</StatusTag>
+                      {d.question}
+                    </span>
+                    <span className="mt-1 block" style={{ fontFamily: F.sans, fontSize: "14px", lineHeight: 1.5, color: C.inkMuted }}>
+                      {d.gets}
+                    </span>
+                  </span>
+                  {d.goal ? (
+                    <span aria-hidden="true" className="decision-row__arrow">
+                      &rarr;
+                    </span>
+                  ) : (
+                    <StatusTag tone="soon">Coming soon</StatusTag>
+                  )}
+                </>
+              );
+              const rule = i > 0 ? { borderTop: `1px solid ${C.hairlineOnLight}` } : undefined;
+              return (
+                <li key={d.id} data-decision-row={d.id} style={rule}>
+                  {d.goal ? (
+                    <a
+                      href={demoHref(d.goal)}
+                      data-decision-goal={d.goal}
+                      onClick={(e) => pick(e, d.goal as Goal)}
+                      onMouseEnter={() => onPreview?.(d.goal as Goal)}
+                      onFocus={() => onPreview?.(d.goal as Goal)}
+                      className="decision-row"
+                    >
+                      {body}
+                    </a>
+                  ) : (
+                    <div className="decision-row" style={{ backgroundColor: C.ivory }}>
+                      {body}
                     </div>
-                  </div>
-                  <p className="mt-4" style={{ fontFamily: F.sans, fontSize: "13px", lineHeight: 1.5, color: C.inkMuted }}>
-                    Refinance is planned; it&apos;s last in our build order.
+                  )}
+                </li>
+              );
+            })}
+          </ul>
+        ) : (
+          <div className="px-6 py-6 sm:px-8 sm:py-8">
+              {step === "wizard" && goal && (
+                <div key={wizardRun} className="mk-swap">
+                  <p className="mb-1" style={{ fontFamily: F.sans, fontSize: "15px", fontWeight: 600, color: C.ink }}>
+                    {GOAL_LABEL[goal]}
+                  </p>
+                  <ConditionWizard variant="plain" initialGoal={goal} focusHeadingOnMount={focusWizard} onBack={restart} onComplete={handleWizardComplete} />
+                  <p className="mt-4 pt-4" style={{ ...smallLabel, lineHeight: 1.55, borderTop: `1px solid ${C.hairlineOnLight}` }}>
+                    The formulas weigh {weighs}.
                   </p>
                 </div>
-              )}
-
-              {step === "wizard" && goal && (
-                <ConditionWizard
-                  key={wizardRun}
-                  variant="plain"
-                  initialGoal={goal}
-                  focusHeadingOnMount={focusWizard}
-                  onBack={restart}
-                  onComplete={handleWizardComplete}
-                />
               )}
 
               {/* Announces the loading message, then that the verdict is ready;
@@ -412,7 +462,7 @@ const InteractiveDemo = forwardRef<HTMLDivElement, { prefill?: DemoPrefill | nul
                 aria-live="polite"
                 aria-atomic="true"
                 className={step === "loading" ? "py-16 text-center" : "sr-only"}
-                style={step === "loading" ? { ...monoLabel, color: C.inkMuted } : undefined}
+                style={step === "loading" ? { ...smallLabel, fontSize: "15px" } : undefined}
               >
                 {step === "loading" ? "Running the formulas on the sample home\u2026" : step === "result" ? "Sample verdict ready." : ""}
               </div>
@@ -453,7 +503,7 @@ const InteractiveDemo = forwardRef<HTMLDivElement, { prefill?: DemoPrefill | nul
                       <dl className="grid grid-cols-1 gap-x-6 gap-y-2 sm:grid-cols-[minmax(0,180px)_1fr]">
                         {result.inputs.map(([k, v]) => (
                           <div key={k} className="contents">
-                            <dt style={{ ...monoLabel, color: C.inkMuted, paddingTop: 2 }}>{k}</dt>
+                            <dt style={{ ...smallLabel, paddingTop: 2 }}>{k}</dt>
                             <dd style={{ fontFamily: F.sans, fontSize: "14px", lineHeight: 1.5, color: C.ink }}>{v}</dd>
                           </div>
                         ))}
@@ -485,10 +535,17 @@ const InteractiveDemo = forwardRef<HTMLDivElement, { prefill?: DemoPrefill | nul
                   </div>
                 </article>
               )}
-            </div>
           </div>
-        </div>
+        )}
       </div>
+
+      <noscript>
+        <p className="mt-4" style={{ fontFamily: F.sans, fontSize: "14px", lineHeight: 1.5, color: C.ink }}>
+          The sample needs JavaScript. You can still read a <a href="#verdict" className="underline underline-offset-2">finished sample verdict</a> below.
+        </p>
+      </noscript>
+
+      <SampleHomeFacts />
 
       <SampleReportModal open={reportOpen} onClose={() => setReportOpen(false)} />
     </div>

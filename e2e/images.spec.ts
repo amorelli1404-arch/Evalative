@@ -36,7 +36,7 @@ async function checkImages(page: Page, dpr: number) {
 
   // Sharpness: the chosen srcset width covers the drawn width at this DPR,
   // capped at the master's own width (next/image never enlarges; e.g. the
-  // 06 portrait master is 1200 px wide by spec, so a 3x phone cannot get more).
+  // 05 portrait master is 1200 px wide by spec, so a 3x phone cannot get more).
   const soft = await page.evaluate(async (ratio) => {
     const masterWidth = async (src: string) => {
       const probe = new Image();
@@ -56,11 +56,7 @@ async function checkImages(page: Page, dpr: number) {
       // The served file is never wider than the master; the largest srcset entry is 3840.
       const natural = img.naturalWidth / img.naturalHeight;
       const drawn = Math.max(box.width, box.height * natural);
-      // 02's mobile rows request ≈2× their drawn width on purpose (sizes 128vw, §5.3 byte budget
-      // on 3× phones), so their sharpness target is the sizes cap, not the full cover-crop width.
-      const row = img.closest('[data-photo-variant="row"]') !== null && window.innerWidth < 1024;
-      const target = row ? Math.min(drawn, 1.28 * window.innerWidth) : drawn;
-      const need = Math.min(0.9 * target * ratio, 3840);
+      const need = Math.min(0.9 * drawn * ratio, 3840);
       if (w < need && w < (await masterWidth(src))) out.push(`${src} w=${w} needs ${Math.round(need)}`);
     }
     return out;

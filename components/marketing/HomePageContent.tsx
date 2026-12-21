@@ -6,8 +6,7 @@ import Hero, { type HeroDecision } from "./Hero";
 import ProgressRail, { scrollToChapter } from "./ProgressRail";
 import type { DemoPrefill } from "./InteractiveDemo";
 import ChTours from "./chapters/ChTours";
-import ChDecisions from "./chapters/ChDecisions";
-import ChSample, { scrollToDemoCard, startSample } from "./chapters/ChSample";
+import ChDecisions, { scrollToDemoCard, startSample } from "./chapters/ChDecisions";
 import ChVerdict from "./chapters/ChVerdict";
 import ChMethod from "./chapters/ChMethod";
 import ChIndependence from "./chapters/ChIndependence";
@@ -26,22 +25,21 @@ import Footer from "./Footer";
  * from the array order in chapters/chapters.ts):
  *   cover (Hero, ink, unnumbered, with the status ledger)
  *   01 tours         ChTours         ivory opener -> film -> ink end card
- *   02 decisions     ChDecisions     ivory, sticky photo scene
- *   03 demo          ChSample        white, the interactive sample
- *   04 verdict       ChVerdict       ivory, the four-part card
- *   05 how-it-works  ChMethod        white
- *   06 independence  ChIndependence  ink
- *   07 pricing       ChPricing       ivory (founding list last)
- *   08 faq           ChFaq           white (works today / coming next first)
+ *   02 decisions     ChDecisions     ivory, decision picker + sample (#demo)
+ *   03 verdict       ChVerdict       ivory, the four-part card
+ *   04 how-it-works  ChMethod        white
+ *   05 independence  ChIndependence  ink
+ *   06 pricing       ChPricing       ivory (founding list last)
+ *   07 faq           ChFaq           white (works today / coming next first)
  *   footer (ink)
  * Roadmap, Founder note and the small tours teaser are no longer on the
  * homepage; their facts live in the cover ledger, the FAQ's "What works
  * today" item and the footer status line.
  *
- * Hand-off to the demo (hero form, "Try this decision"): set the prefill
+ * Hand-off to the demo (hero form): set the prefill
  * and scroll the demo card into view. The demo focuses its first answer
  * itself once the questions have rendered, so focus is not moved here.
- * "Start the sample" style actions (no prefill) scroll and focus the
+ * "Try the sample" style actions (no prefill) scroll and focus the
  * first control. Without JS the hero form lands on /?decision=...#demo and
  * the demo reads the decision from the URL once JS has loaded.
  */
@@ -68,8 +66,7 @@ export default function HomePageContent() {
       <main id="main" className="w-full" style={{ backgroundColor: "#FFFFFF" }}>
         <Hero onGetStarted={handoff} />
         <ChTours />
-        <ChDecisions onTryDecision={handoff} />
-        <ChSample ref={demoRef} prefill={demoPrefill} />
+        <ChDecisions ref={demoRef} prefill={demoPrefill} />
         <ChVerdict onGetStarted={trySample} />
         <ChMethod onTrySample={trySample} />
         <ChIndependence onComparePlans={comparePlans} />

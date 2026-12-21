@@ -3,17 +3,17 @@
 import { useRef, type MouseEvent } from "react";
 import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
 import WaitlistForm from "./WaitlistForm";
-import { Eyebrow, Lede } from "./ui";
+import { Lede } from "./ui";
 import RuleDraw from "./motion/RuleDraw";
 import { useStaggerRise } from "./motion/StaggerRise";
 
 /**
  * components/marketing/FoundingOffer.tsx
  *
- * The closing panel of chapter 07 "Plans and pricing" (build-spec §1, §6
+ * The closing panel of chapter 06 "Plans and pricing" (build-spec §1, §6
  * WP-E): the waitlist for the paid plans on a goldSoft panel inside the
- * ivory chapter. It keeps the inner id `founding-list` (the 07 opener's
- * call to action and the 08 closing band point here). Nothing is charged,
+ * ivory chapter. It keeps the inner id `founding-list` (the 06 opener's
+ * call to action and the 07 closing band point here). Nothing is charged,
  * and no price or founding-member discount is promised (fix C22).
  *
  * The old keys photo is gone: the chapter's lake-room photo replaces it.
@@ -46,10 +46,8 @@ export default function FoundingOffer({ onSeePricing, className = "" }: { onSeeP
       <div className="grid gap-8 px-6 py-10 sm:px-10 sm:py-12 lg:grid-cols-12 lg:gap-12 lg:px-14 lg:py-16">
         <div className="lg:col-span-6">
           <div data-rise="">
-            <Eyebrow>Founding list</Eyebrow>
             <h3
               id="founding-title"
-              className="mt-4"
               style={{
                 fontFamily: F.display,
                 fontWeight: 600,

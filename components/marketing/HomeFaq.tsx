@@ -10,7 +10,7 @@ import { COMING_NEXT, ROADMAP_UPDATED, WORKS_TODAY, type RoadmapItem } from "./r
 /**
  * components/marketing/HomeFaq.tsx
  *
- * The body of chapter 08 "FAQ" (build-spec §1, §6 WP-E). The chapter
+ * The body of chapter 07 "FAQ" (build-spec §1, §6 WP-E). The chapter
  * wrapper (chapters/ChFaq.tsx) supplies the section, the h2, the sunset
  * band and the closing CTA band; this renders the questions.
  *

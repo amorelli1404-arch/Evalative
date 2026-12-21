@@ -12,7 +12,7 @@ test("rail hidden over the cover, tracks the active chapter, focuses headings", 
 
   await scrollIntoChapter(page, "verdict", 300);
   await expect(rail.locator('a[href="#verdict"]')).toHaveAttribute("aria-current", "location");
-  await expect(rail.locator('a[href="#verdict"]')).toContainText("04");
+  await expect(rail.locator('a[href="#verdict"]')).toContainText("03");
   await expect(rail).toHaveCSS("opacity", "1");
 
   await rail.locator('a[href="#independence"]').click();
@@ -42,6 +42,6 @@ test("tab order: header, then the rail, then main", async ({ page, browserName }
   const lastRail = where.lastIndexOf("rail");
   const firstMain = where.indexOf("main");
   expect(firstRail).toBeGreaterThan(lastHeader);
-  expect(lastRail - firstRail + 1).toBe(8);
+  expect(lastRail - firstRail + 1).toBe(7);
   expect(firstMain).toBeGreaterThan(lastRail);
 });

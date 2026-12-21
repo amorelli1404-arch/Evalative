@@ -1,7 +1,7 @@
 import { CHAPTER_IDS, expect, test } from "./fixtures";
 
-// T1: the cover plus 8 numbered chapters, in the owner's final order.
-test("eight chapters in order, h2 names match the rail labels", async ({ page }) => {
+// T1: the cover plus 7 numbered chapters, in the owner's final order.
+test("seven chapters in order, h2 names match the rail labels", async ({ page }) => {
   await page.goto("/");
 
   const chapters = await page.locator("[data-chapter]").evaluateAll((els) => els.map((el) => [el.id, el.getAttribute("data-chapter")]));

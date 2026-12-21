@@ -24,9 +24,9 @@ import { Eyebrow, Lede, SectionTitle, StatusTag, buttonProps } from "./ui";
  * - "section" (default): the stand-alone section at the top of /pricing,
  *   with its own h2 and the CSS Reveal. No GSAP import, so /pricing stays
  *   at +0 KB.
- * - "body": the body of homepage chapter 07 (chapters/ChPricing.tsx). The
- *   chapter opener carries the h2 and id="pricing"; the old headline drops
- *   to an h3; the cards carry data-rise for the chapter's StaggerRise; the
+ * - "body": the body of homepage chapter 06 (chapters/ChPricing.tsx). The
+ *   chapter opener carries the h2 and id="pricing"; there is no second
+ *   headline; the cards carry data-rise for the chapter's StaggerRise; the
  *   compact Nearby Match card sits under the Max card (build-spec D8).
  */
 
@@ -87,8 +87,8 @@ const PLANS: Plan[] = [
 function PlannedTag({ onDark }: { onDark: boolean }) {
   return (
     <span
-      className="shrink-0 whitespace-nowrap uppercase"
-      style={{ fontFamily: F.mono, fontSize: "12px", fontWeight: 500, letterSpacing: "0.06em", lineHeight: 1.3, color: onDark ? C.gold : C.goldText }}
+      className="shrink-0 whitespace-nowrap"
+      style={{ fontFamily: F.sans, fontSize: "13px", fontWeight: 600, lineHeight: 1.3, color: onDark ? C.gold : C.goldText }}
     >
       Planned
     </span>
@@ -125,17 +125,8 @@ function FeatureRow({ feature, onDark }: { feature: Feature; onDark: boolean }) 
 
 export default function PricingSection({ variant = "section" }: { variant?: "section" | "body" }) {
   const body = variant === "body";
-  const intro = body ? (
-    // Chapter 07 body: the chapter opener (ChPricing) carries the h2; the old headline drops to an h3.
-    <div className="grid gap-5 lg:grid-cols-2 lg:items-end lg:gap-6">
-      <h3 style={{ fontFamily: F.display, fontWeight: 600, fontSize: "clamp(1.375rem, 1.2rem + 0.6vw, 1.625rem)", lineHeight: 1.2, color: C.ink, textWrap: "balance" }}>
-        Simple plans. <span style={{ color: C.inkMuted }}>Nothing is charged today.</span>
-      </h3>
-      <Lede className="max-w-[56ch] lg:justify-self-end">
-        Payments aren&apos;t live yet. Free accounts work now on sample data; Pro and Max open after real market data and payments are in place.
-      </Lede>
-    </div>
-  ) : (
+  // Homepage body: the chapter opener (ChPricing) already says all of this, so no second headline.
+  const intro = body ? null : (
     <Reveal className="grid gap-6 lg:grid-cols-2 lg:items-end">
       <div>
         <Eyebrow>Pricing</Eyebrow>
@@ -150,7 +141,7 @@ export default function PricingSection({ variant = "section" }: { variant?: "sec
   );
 
   const cards = (
-    <div className={`grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6 ${body ? "mt-10" : "mt-12"}`}>
+    <div className={`grid grid-cols-1 gap-4 lg:grid-cols-3 lg:gap-6 ${body ? "" : "mt-12"}`}>
       {PLANS.map((p, i) => {
         const dark = p.id === "pro";
         const fg = dark ? C.onDark : C.ink;
@@ -226,7 +217,7 @@ export default function PricingSection({ variant = "section" }: { variant?: "sec
             </div>
           </>
         );
-        // Body (chapter 07): plain cards marked data-rise; ChPricing's StaggerRise brings them in.
+        // Body (chapter 06): plain cards marked data-rise; ChPricing's StaggerRise brings them in.
         // Section (/pricing): the old CSS Reveal, so that route never loads the GSAP stack.
         return body ? (
           <div key={p.id} data-rise="" className={cardClass} style={cardStyle}>
@@ -248,7 +239,7 @@ export default function PricingSection({ variant = "section" }: { variant?: "sec
   );
 
   const footnote = (
-    <p className="mt-8 uppercase" style={{ fontFamily: F.mono, fontSize: "12px", letterSpacing: "0.06em", lineHeight: 1.5, color: C.inkMuted }}>
+    <p className="mt-8" style={{ fontFamily: F.sans, fontSize: "14px", lineHeight: 1.5, color: C.inkMuted }}>
       Payments are not live. Terms will be published before anyone is charged, and nothing is charged without a clear checkout step.
     </p>
   );

@@ -36,8 +36,9 @@
 // loading it stays at $0 on the poster.
 //
 // Motion rules: the frame open/grow and the end recede are scrubbed (the
-// only scrubbed layer); text never scrubs. Overlays rise 8px + fade 0.6s
-// expo.out when they enter; beat text uses LineReveal, once. iOS/portrait:
+// only scrubbed layer); text never scrubs. Captions hold one place at the
+// bottom and swap one at a time (tourData BEATS), so they never cover a
+// price tag burned into the film. iOS/portrait:
 // no clip-path animation over the video (R15); an inner frame scales
 // 0.9 -> 1 with its radius 4px -> 0 instead. Never ScrollTrigger pin,
 // normalizeScroll, Lenis, autoplay or sound.
@@ -57,9 +58,8 @@
 
 import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { gsap, markMotionDone, motionAllowed, ScrollTrigger, useGSAP } from "./gsap";
+import { gsap, motionAllowed, ScrollTrigger, useGSAP } from "./gsap";
 import { heavyMediaAllowed } from "./useMotionOK";
-import LineReveal, { buildLineReveal } from "./LineReveal";
 import { EASE, MOTION_QUERY, SCROLL } from "./tokens";
 import {
   BEATS,
@@ -139,9 +139,6 @@ function setFlag(el: Element | null, name: string, on: boolean) {
   if (el.getAttribute(name) !== value) el.setAttribute(name, value);
 }
 
-/** Fraction of the viewport height under which a beat panel has faded out (keeps it clear of the HUD chips). */
-const BEAT_FADE_LINE = 0.35;
-
 /** "Demo prices · Concept home" that only ever breaks after the dot (portrait room chip). */
 const SUB_LABEL = TOUR_COPY.cornerLabel
   .split(" · ")
@@ -168,7 +165,6 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
   const totalRef = useRef<HTMLSpanElement>(null);
   const stageEndRef = useRef<HTMLDivElement>(null);
   const cueRef = useRef<HTMLParagraphElement>(null);
-  const beatsRef = useRef<HTMLDivElement>(null);
   const stillRefs = useRef<(HTMLDivElement | null)[]>([]);
 
   // Shared between the loader (effect) and the seek driver (GSAP build).
@@ -212,23 +208,6 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
     if (mode === "pending") return;
     const id = window.requestAnimationFrame(() => ScrollTrigger.refresh());
     return () => window.cancelAnimationFrame(id);
-  }, [mode]);
-
-  /* ---------------- Beat panels fade before they reach the HUD ---------------- */
-  useEffect(() => {
-    if (mode !== "film" && mode !== "stills") return;
-    const beats = beatsRef.current;
-    if (!beats || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(
-      (entries) =>
-        entries.forEach((e) => {
-          const line = e.rootBounds?.top ?? window.innerHeight * BEAT_FADE_LINE;
-          setFlag(e.target, "data-past", e.boundingClientRect.top < line);
-        }),
-      { rootMargin: `-${BEAT_FADE_LINE * 100}% 0px 0px 0px`, threshold: [0, 1] },
-    );
-    beats.querySelectorAll(".cinema-beat").forEach((el) => io.observe(el));
-    return () => io.disconnect();
   }, [mode]);
 
   /* ---------------- Loader (film mode) ---------------- */
@@ -379,6 +358,7 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
         const total = totalRef.current;
         if (!film || !stage || !frame || !backdrop || !scrim || !dim || !roomText || !total) return;
         const video = videoRef.current;
+        const beatEls = Array.from(film.querySelectorAll<HTMLElement>("[data-beat-panel]"));
         const stills = stillRefs.current.filter((el): el is HTMLDivElement => Boolean(el));
         const table = TOTALS[cut];
 
@@ -474,12 +454,11 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
           setOn(chipTotalRef.current, !ended);
           setOn(stageEndRef.current, p >= FILM_END + 0.005);
           setOn(cueRef.current, p <= 0.02);
-          // Beats only once the window is open, and none over the end card.
-          setFlag(film, "data-open", p >= WINDOW_OPEN_END);
-          setFlag(beatsRef.current, "data-ended", ended);
+          // One caption at a time (tourData BEATS), none before the window opens or over the end card.
+          beatEls.forEach((el, i) => setOn(el, p >= BEATS[i].from && p < BEATS[i].to));
         };
-        const onProgress = () => {
-          const p = state.p;
+        /** Puts the frame and the HUD in step with track progress p. */
+        const syncTo = (p: number) => {
           targetRef.current = videoTimeAt(p);
           if (mode === "film") seek();
           else applyTime(targetRef.current);
@@ -497,13 +476,16 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
             end: "bottom bottom",
             scrub: SCROLL.scrubSmooth,
             invalidateOnRefresh: true,
+            // A refresh moves the timeline with its events suppressed (a reload or a fast jump past
+            // the film), so onUpdate never runs: without this the scroll cue stayed on.
+            onRefresh: (self) => syncTo(self.progress),
             onToggle: (self) => {
               notify(self.isActive);
               frame.style.willChange = self.isActive ? "transform" : "";
             },
           },
         });
-        tl.to(state, { p: 1, duration: 1, onUpdate: onProgress }, 0);
+        tl.to(state, { p: 1, duration: 1, onUpdate: () => syncTo(state.p) }, 0);
         // Window opens: inset 16:9 frame (desktop clip-path) or 0.9 scale (portrait) -> full-bleed.
         tl.fromTo(
           film,
@@ -526,31 +508,6 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
         // A rebuild (film -> stills after a decode error, a resize) can happen anywhere on the
         // track: put the HUD flags (cue, chips, end card, beats) in step with the scroll at once.
         if (tl.scrollTrigger) setFlags(tl.scrollTrigger.progress);
-
-        // Beat panels rise 8px + fade once when they enter, and their text
-        // reveals line by line from the same trigger (so a panel is never
-        // empty on screen). Finished beats are never replayed on a rebuild.
-        film.querySelectorAll<HTMLElement>("[data-beat-panel]").forEach((panel) => {
-          const text = panel.querySelector<HTMLElement>("[data-line-reveal]");
-          if (text && !text.hasAttribute("data-motion-done")) buildLineReveal(text, { trigger: panel, start: "top 95%", delay: 0.1 });
-          if (panel.hasAttribute("data-motion-done")) return;
-          gsap.fromTo(
-            panel,
-            // opacity, never autoAlpha: visibility:hidden would drop the beat from the accessibility tree.
-            { opacity: 0, y: 8 },
-            {
-              opacity: 1,
-              y: 0,
-              duration: 0.6,
-              ease: EASE.enter.gsap,
-              scrollTrigger: { trigger: panel, start: "top 95%", once: true },
-              onComplete: () => {
-                gsap.set(panel, { clearProps: "transform,opacity" });
-                markMotionDone(panel);
-              },
-            },
-          );
-        });
 
         return () => {
           countTween?.kill();
@@ -660,17 +617,11 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
             </div>
           </div>
 
-          <div ref={beatsRef} className="cinema-beats" data-ended="false">
+          <div className="cinema-beats">
             {BEATS.map((beat) => (
-              <div key={beat.id} className="cinema-beat" style={{ "--beat-at": beat.at } as CSSProperties}>
-                <div className="cinema-beat__inner">
-                  <div className="cinema-beat__panel" data-beat-panel="">
-                    <p className="cinema-beat__text">
-                      <LineReveal text={beat.text} manual />
-                    </p>
-                  </div>
-                </div>
-              </div>
+              <p key={beat.id} className="cinema-beat" data-beat-panel="" data-on="false">
+                {beat.text}
+              </p>
             ))}
           </div>
         </div>
@@ -811,22 +762,13 @@ html.motion-ok .cinema-track[data-mode="pending"] .cinema-static,
 .cinema-stage-end__total{margin:8px 0 0;font-family:var(--font-playfair);font-weight:600;font-size:clamp(2.75rem, 2rem + 3vw, 4.5rem);line-height:1;color:#D4AF37;font-variant-numeric:tabular-nums}
 .cinema-stage-end__note{margin:12px 0 0;font-family:var(--font-plex-mono);font-weight:500;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#F7F5EF}
 
-/* Beats: normal flow over the stage (native scroll, never scrubbed). */
-.cinema-beats{position:relative;z-index:2;height:calc(var(--cin-screen) + var(--cin-travel));margin-top:calc(var(--cin-screen) * -1)}
-.cinema-beat{position:absolute;left:0;right:0;top:calc(var(--beat-at) * var(--cin-travel) + var(--cin-vh) * 70);transform:translateY(-50%)}
-.cinema-beat__inner{max-width:1200px;margin:0 auto;padding:0 20px}
-@media (min-width:640px){.cinema-beat__inner{padding:0 32px}}
-@media (min-width:1024px){.cinema-beat__inner{padding:0 48px}}
-.cinema-beat__panel{max-width:520px;background:rgba(14,14,14,.78);border:1px solid #2E2E2E;border-radius:2px;padding:20px 24px}
-.cinema-beat__text{margin:0;font-family:var(--font-montserrat);font-weight:500;font-size:17px;line-height:1.5;color:#F7F5EF;text-wrap:pretty}
-/* Beats show only once the window is open, fade before they reach the HUD chips, and clear for the end card.
-   Opacity only: the beats stay in the accessibility tree (they are the film's text alternative). */
-.cinema-beats{opacity:0;transition:opacity 400ms var(--ease-enter)}
-.cinema-film[data-open="true"] .cinema-beats{opacity:1}
-.cinema-film[data-open="true"] .cinema-beats[data-ended="true"]{opacity:0;transition:opacity 300ms var(--ease-ui)}
-.cinema-beat__inner{transition:opacity 300ms var(--ease-ui)}
-.cinema-beat[data-past="true"] .cinema-beat__inner{opacity:0}
-@media ${DESKTOP_MEDIA}{.cinema-beat__text{font-size:19px}}
+/* Captions: a sticky layer, one caption at a time at the bottom of the stage, clear of the burned-in price tags.
+   Opacity only: they stay in the accessibility tree (they are the film's text alternative).
+   The outgoing caption is gone before the next one starts (0.2 s out, 0.2 s delay in). */
+.cinema-beats{position:sticky;top:0;z-index:2;height:var(--cin-screen);margin-top:calc(var(--cin-screen) * -1);pointer-events:none}
+.cinema-beat{position:absolute;left:var(--cin-edge);right:var(--cin-edge);bottom:24px;margin:0;max-width:520px;background:rgba(14,14,14,.78);border:1px solid #2E2E2E;border-radius:2px;padding:16px 20px;font-family:var(--font-montserrat);font-weight:500;font-size:17px;line-height:1.5;color:#F7F5EF;text-wrap:pretty;opacity:0;transform:translateY(12px);transition:opacity 200ms ease-out,transform 0s linear 200ms}
+.cinema-beat[data-on="true"]{opacity:1;transform:none;transition:opacity 500ms var(--ease-enter) 200ms,transform 700ms var(--ease-enter) 200ms}
+@media ${DESKTOP_MEDIA}{.cinema-beat{right:auto;font-size:19px;padding:20px 24px}}
 
 /* Static 3-up (no JS, reduced motion, Save-Data / slow network). */
 .cinema-static__label{margin:0;font-family:var(--font-plex-mono);font-weight:500;font-size:12px;line-height:1.4;letter-spacing:.08em;text-transform:uppercase;color:#5E5E5E}

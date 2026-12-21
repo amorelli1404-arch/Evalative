@@ -113,3 +113,23 @@ test("film scrubs monotonically with the right rooms and totals", async ({ page,
   await expect(page.locator("[data-tour-end-total]")).toContainText(total);
   await expect(page.locator("[data-tour-end]")).toContainText(`${count} pieces`);
 });
+
+// One caption at a time, and never over a price tag burned into the film (tags stay above 75% of the frame).
+test("film captions never overlap and stay in the bottom quarter", async ({ page }) => {
+  await page.goto("/", { waitUntil: "load" });
+  const filmTop = await docTop(page, ".cinema-film");
+  const { filmH, vh } = await page.locator(".cinema-film").evaluate((el) => ({ filmH: el.getBoundingClientRect().height, vh: window.innerHeight }));
+  const seen = new Set<number>();
+  for (let i = 0; i <= 16; i++) {
+    await scrollToY(page, filmTop + (i / 16) * (filmH - vh), 1500);
+    const shown = await page.locator("[data-beat-panel]").evaluateAll((els) =>
+      els.map((el, n) => ({ n, top: el.getBoundingClientRect().top / window.innerHeight, on: Number(getComputedStyle(el).opacity) > 0.05 })).filter((b) => b.on),
+    );
+    expect(shown.length, `step ${i}`).toBeLessThanOrEqual(1);
+    for (const b of shown) {
+      seen.add(b.n);
+      expect(b.top).toBeGreaterThan(0.75);
+    }
+  }
+  expect(seen.size).toBe(4);
+});

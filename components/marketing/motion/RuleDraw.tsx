@@ -4,7 +4,7 @@
 //
 // Hairlines that draw themselves (build-spec §3.4, motion.md §6.12):
 // scaleX (or scaleY) 0 -> 1, 1.0s expo.out, once, start "top 85%".
-// The vertical variant can scrub instead (05 Methodology timeline): scaleY
+// The vertical variant can scrub instead (04 Methodology timeline): scaleY
 // tied to its container (default: the parent element) with scrub: true.
 // Reduced motion / failsafe / no JS: drawn.
 //

@@ -5,10 +5,9 @@
 // shared "house" finish are baked in); next/image makes every smaller size and
 // the AVIF/WebP files. width/height are the masters' real pixel sizes.
 //
-// Focal points are CSS object-position values. fpDesktop applies from 1024px
-// (split 4:3 box, the ~0.85:1 sticky panel, the 3.5:1 band, full-bleed 16:9);
-// fpMobile below 1024px (16:9 split photo, 4:5 rows, 1.15:1 band, 9:16).
-// All were checked on the masters at 16:9, 9:16, 4:3, 0.85:1 and 4:5.
+// Every photo is a full-height backdrop behind its chapter (ChapterBackdrop).
+// Focal points are CSS object-position values: fpDesktop applies from 1024px,
+// fpMobile below it (where the 9:16 master leaves almost nothing to shift).
 //
 // Every photo is a representative (illustrative) photo: never the sample
 // home, never captioned with a sample address, price or verdict. Credits:
@@ -20,7 +19,6 @@ export type PhotoKey =
   | "kitchen"
   | "farmhouse"
   | "living"
-  | "bathroom"
   | "facade"
   | "aerial"
   | "independence"
@@ -35,28 +33,24 @@ export interface ChapterPhotoAsset {
   fpDesktop: string;
   /** object-position below 1024px */
   fpMobile: string;
-  /** Visible chip text on the photo. */
-  caption: string;
-  /** Art-directed portrait master (06 only), for `(max-aspect-ratio: 3/4)`. */
-  mobile?: { src: string; width: number; height: number };
+  /** Portrait master (9:16) for `(max-aspect-ratio: 3/4)`. */
+  mobile: { src: string; width: number; height: number };
 }
 
-const CAPTION = "Illustrative photo";
+const portrait = (name: string) => ({ src: `/photos/${name}-mobile-1080x1920.jpg`, width: 1080, height: 1920 });
 
 export const PHOTOS: Record<PhotoKey, ChapterPhotoAsset> = {
   // B. Cat Han, Unsplash. 02 "Renovate or wait".
-  kitchen: { src: "/photos/kitchen-2400.jpg", width: 2400, height: 1600, fpDesktop: "42% 45%", fpMobile: "40% 50%", caption: CAPTION },
+  kitchen: { src: "/photos/kitchen-2400.jpg", width: 2400, height: 1600, fpDesktop: "42% 45%", fpMobile: "40% 50%", mobile: portrait("kitchen") },
   // C. GoodLifeConstruction, Unsplash. 02 "Sell or rent". Right 11% cropped (RV); doormat lettering softened.
-  farmhouse: { src: "/photos/farmhouse-2400.jpg", width: 2400, height: 1798, fpDesktop: "45% 50%", fpMobile: "58% 55%", caption: CAPTION },
+  farmhouse: { src: "/photos/farmhouse-2400.jpg", width: 2400, height: 1798, fpDesktop: "45% 50%", fpMobile: "58% 55%", mobile: portrait("farmhouse") },
   // D. Clay Banks, Unsplash, Callicoon, NY. 02 "Keep renting or buy".
-  living: { src: "/photos/living-2400.jpg", width: 2400, height: 1600, fpDesktop: "50% 50%", fpMobile: "50% 55%", caption: CAPTION },
-  // H1. GoodLifeConstruction, Unsplash. 03 "Try the sample".
-  bathroom: { src: "/photos/bathroom-2400.jpg", width: 2400, height: 1600, fpDesktop: "50% 50%", fpMobile: "55% 55%", caption: CAPTION },
-  // C-ru. Eric Ardito, Unsplash, Lake Nona, Orlando, FL. 04 "Get your verdict". Left 14% cropped ("Tyvek" wrap), warm grade.
-  facade: { src: "/photos/facade-2400.jpg", width: 2400, height: 2232, fpDesktop: "50% 55%", fpMobile: "50% 55%", caption: CAPTION },
-  // H2-ru. Avi Waxman, Unsplash, Glendale, AZ. 05 "How it works". 2:1; 2600px wide (from the 3737px original, AVIF budget).
-  aerial: { src: "/photos/aerial-2400.jpg", width: 2600, height: 1302, fpDesktop: "50% 50%", fpMobile: "50% 50%", caption: CAPTION },
-  // F. Alex Andrews, Pexels. 06 "Independent by design", full-bleed with its own warm grade.
+  living: { src: "/photos/living-2400.jpg", width: 2400, height: 1600, fpDesktop: "50% 50%", fpMobile: "50% 55%", mobile: portrait("living") },
+  // C-ru. Eric Ardito, Unsplash, Lake Nona, Orlando, FL. 03 "Get your verdict". Left 14% cropped ("Tyvek" wrap), warm grade.
+  facade: { src: "/photos/facade-2400.jpg", width: 2400, height: 2232, fpDesktop: "50% 55%", fpMobile: "50% 55%", mobile: portrait("facade") },
+  // H2-ru. Avi Waxman, Unsplash, Glendale, AZ. 04 "How it works". 2:1; 2600px wide (from the 3737px original, AVIF budget).
+  aerial: { src: "/photos/aerial-2400.jpg", width: 2600, height: 1302, fpDesktop: "50% 50%", fpMobile: "50% 50%", mobile: portrait("aerial") },
+  // F. Alex Andrews, Pexels. 05 "Independent by design", with its own warm grade.
   independence: {
     src: "/photos/independence-2400.jpg",
     width: 2400,
@@ -65,13 +59,12 @@ export const PHOTOS: Record<PhotoKey, ChapterPhotoAsset> = {
     // Used on the portrait master (9:16 crop centred on x 62% of the original)
     // and, on landscape phones, on the landscape master.
     fpMobile: "56% 55%",
-    caption: CAPTION,
     mobile: { src: "/photos/independence-mobile-1200x2134.jpg", width: 1200, height: 2134 },
   },
-  // G. Clay Banks, Unsplash, Roscoe, NY. 07 "Plans and pricing". Zoom crop x 0-69%, y 9-92% (canvas and rail gone).
-  lakeRoom: { src: "/photos/lake-room-2400.jpg", width: 2169, height: 1882, fpDesktop: "40% 58%", fpMobile: "48% 60%", caption: CAPTION },
-  // A-ru. Justin Wolff, Unsplash. 08 FAQ band. Desktop band is ~3.5:1, so y 28% keeps the sunset sky and the roofline.
-  sunsetBand: { src: "/photos/sunset-band-2400.jpg", width: 2400, height: 1597, fpDesktop: "55% 28%", fpMobile: "55% 55%", caption: CAPTION },
+  // G. Clay Banks, Unsplash, Roscoe, NY. 06 "Plans and pricing". Zoom crop x 0-69%, y 9-92% (canvas and rail gone).
+  lakeRoom: { src: "/photos/lake-room-2400.jpg", width: 2169, height: 1882, fpDesktop: "40% 58%", fpMobile: "48% 60%", mobile: portrait("lake-room") },
+  // A-ru. Justin Wolff, Unsplash. 07 FAQ. y 28% keeps the sunset sky and the roofline.
+  sunsetBand: { src: "/photos/sunset-band-2400.jpg", width: 2400, height: 1597, fpDesktop: "55% 28%", fpMobile: "55% 55%", mobile: portrait("sunset-band") },
 };
 
 /** Photographers named in the footer credit line (hero included). */
@@ -96,7 +89,7 @@ const link = (href: string, text: string) => createElement("a", { key: href, hre
 /** Plain-text version of the footer credit line (tests, meta, logs). */
 export const PHOTO_CREDIT_TEXT =
   "Photos: Michael Brown, Cat Han, GoodLifeConstruction, Clay Banks, Eric Ardito, Avi Waxman and Justin Wolff on Unsplash; " +
-  "Alex Andrews on Pexels. Representative photos, not the sample home; market photos are listed in credits. " +
+  "Alex Andrews on Pexels. Representative photos, not the sample home; sources are listed in credits. " +
   'Drone-tour film rendered from "Residence | A Place That Never Existed" by Gezin Studio, CC BY 4.0. ' +
   "Other 3D scenes in the tours demo are credited on that page.";
 
@@ -111,7 +104,7 @@ export const PHOTO_CREDIT_LINE: ReactNode = createElement(
   link(UNSPLASH_LICENSE, "Unsplash"),
   "; Alex Andrews on ",
   link(PEXELS_LICENSE, "Pexels"),
-  ". Representative photos, not the sample home; market photos are listed in ",
+  ". Representative photos, not the sample home; sources are listed in ",
   link(CREDITS_FILE, "credits"),
   '. Drone-tour film rendered from "Residence | A Place That Never Existed" by Gezin Studio, ',
   link(CC_BY_4, "CC BY 4.0"),

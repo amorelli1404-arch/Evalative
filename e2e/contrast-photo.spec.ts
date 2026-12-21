@@ -1,44 +1,124 @@
-import { expect, scrollElementToTop, test } from "./fixtures";
+import { expect, scrollToY, test } from "./fixtures";
+import type { Page } from "@playwright/test";
 
-// T9: text over 06's full-bleed photo keeps >= 4.5:1 (p95 luminance <= 0.16 under each text box).
-test("06 opener text sits on a dark enough scrim", async ({ page }) => {
-  await page.goto("/", { waitUntil: "load" });
-  await scrollElementToTop(page, "#independence", 0, 2500);
-  const intro = page.locator('[data-chapter-intro="independence"]');
-  await intro.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(2500);
+// T9: the chapter photos show through behind the text (globals.css "Chapter photo backdrops").
+// Every visible text in those chapters, and the progress rail over them, is measured against the
+// pixels actually behind it: WCAG AA (4.5:1, large text 3:1) on the worst 5% of each text box.
+test.use({ contextOptions: { reducedMotion: "reduce" } }); // final state: no reveal mid-flight
 
-  // Text boxes on the photo: numeral, "of 08", the h2 and the promise line (the CTA is a solid button).
-  const boxes = intro.locator("[data-numeral-roll], [aria-hidden] > span.uppercase, h2, p");
-  const count = await boxes.count();
-  expect(count).toBeGreaterThanOrEqual(4);
-  // Make every text transparent so the screenshot shows only the background.
-  await page.addStyleTag({ content: '[data-chapter-intro="independence"] *{color:transparent!important;text-shadow:none!important} [data-chapter-intro="independence"] [data-rule-draw], [data-chapter-intro="independence"] a, [data-chapter-intro="independence"] button{visibility:hidden!important}' });
-  await page.waitForTimeout(200);
+type Box = { text: string; x: number; y: number; w: number; h: number; lum: number; need: number };
 
-  for (let i = 0; i < count; i++) {
-    const box = await boxes.nth(i).boundingBox();
-    if (!box || box.width < 2 || box.height < 2) continue;
-    const png = await page.screenshot({ clip: box });
-    const p95 = await page.evaluate(async (b64) => {
-      const img = new Image();
-      img.src = `data:image/png;base64,${b64}`;
-      await img.decode();
-      const c = document.createElement("canvas");
-      c.width = img.naturalWidth;
-      c.height = img.naturalHeight;
-      const ctx = c.getContext("2d")!;
-      ctx.drawImage(img, 0, 0);
-      const d = ctx.getImageData(0, 0, c.width, c.height).data;
-      const lin = (v: number) => {
-        const s = v / 255;
-        return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
-      };
+async function measure(page: Page): Promise<string[]> {
+  const boxes = await page.evaluate(() => {
+    const lin = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+    const header = 76;
+    const out: { text: string; x: number; y: number; w: number; h: number; lum: number; need: number }[] = [];
+    for (const root of Array.from(document.querySelectorAll(".chapter--photo, [data-progress-rail]"))) {
+      const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+      for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+        const el = n.parentElement;
+        if (!el || !n.textContent?.trim() || el.closest("noscript, .sr-only, [aria-disabled=true]")) continue;
+        const cs = getComputedStyle(el);
+        if (cs.visibility === "hidden") continue;
+        let shown = 1;
+        for (let p: Element | null = el; p; p = p.parentElement) shown *= Number(getComputedStyle(p).opacity);
+        if (shown < 0.9) continue;
+        if (cs.color === "rgba(0, 0, 0, 0)") throw new Error(`transparent text colour read for "${n.textContent.trim().slice(0, 40)}"`);
+        const [r, g, b] = (/rgba?\(([^)]+)\)/.exec(cs.color)?.[1] ?? "0,0,0").split(/[ ,/]+/).filter(Boolean).map(Number);
+        const size = parseFloat(cs.fontSize);
+        const range = document.createRange();
+        range.selectNodeContents(n);
+        for (const q of Array.from(range.getClientRects())) {
+          // Clipped (a closed FAQ answer) or covered text is not on screen.
+          const hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
+          if (!hit || !(hit.contains(el) || el.contains(hit))) continue;
+          if (q.width < 3 || q.height < 3 || q.top < header || q.bottom > innerHeight || q.left < 0 || q.right > innerWidth) continue;
+          out.push({
+            text: n.textContent.trim().slice(0, 40),
+            x: q.left, y: q.top, w: q.width, h: q.height,
+            lum: 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b),
+            need: size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700) ? 3 : 4.5,
+          });
+        }
+      }
+    }
+    document.documentElement.classList.add("measure-bg");
+    return out;
+  });
+  const png = (await page.screenshot({ scale: "css" })).toString("base64");
+  return page.evaluate(async ({ boxes, png }: { boxes: Box[]; png: string }) => {
+    document.documentElement.classList.remove("measure-bg");
+    const img = new Image();
+    img.src = `data:image/png;base64,${png}`;
+    await img.decode();
+    const c = document.createElement("canvas");
+    c.width = img.naturalWidth;
+    c.height = img.naturalHeight;
+    const ctx = c.getContext("2d", { willReadFrequently: true })!;
+    ctx.drawImage(img, 0, 0);
+    const lin = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
+    const bad: string[] = [];
+    for (const b of boxes) {
+      const d = ctx.getImageData(Math.round(b.x), Math.round(b.y), Math.max(1, Math.round(b.w)), Math.max(1, Math.round(b.h))).data;
       const lum: number[] = [];
       for (let k = 0; k < d.length; k += 4) lum.push(0.2126 * lin(d[k]) + 0.7152 * lin(d[k + 1]) + 0.0722 * lin(d[k + 2]));
-      lum.sort((a, b) => a - b);
-      return lum[Math.floor(lum.length * 0.95)];
-    }, png.toString("base64"));
-    expect(p95, `text box ${i} p95 luminance`).toBeLessThanOrEqual(0.16);
+      lum.sort((p, q) => p - q);
+      const ratio = (bg: number) => (Math.max(bg, b.lum) + 0.05) / (Math.min(bg, b.lum) + 0.05);
+      const worst = Math.min(ratio(lum[Math.floor(lum.length * 0.05)]), ratio(lum[Math.floor(lum.length * 0.95)]));
+      if (worst < b.need) bad.push(`"${b.text}" ${worst.toFixed(2)}:1 (needs ${b.need}) at y ${Math.round(b.y)}`);
+    }
+    return bad;
+  }, { boxes, png });
+}
+
+/** The rail re-samples its tone in a timer. A reading during a switch compares the old text with the new backing, so it is taken again. */
+async function weakText(page: Page): Promise<string[]> {
+  const railState = () =>
+    page.evaluate(() => {
+      const rail = document.querySelector("[data-progress-rail]");
+      const backing = rail?.querySelector("[data-rail-backing]");
+      return rail && backing ? `${rail.getAttribute("data-tone")} ${getComputedStyle(backing).backgroundColor} ${getComputedStyle(rail).opacity}` : "";
+    });
+  for (let attempt = 0; ; attempt++) {
+    const before = await railState();
+    const bad = await measure(page);
+    if (before === (await railState()) || attempt === 4) return bad;
+    await page.waitForTimeout(250);
   }
+}
+
+test("every text over a chapter photo keeps AA contrast", async ({ page }) => {
+  test.slow();
+  await page.goto("/", { waitUntil: "load" });
+  await page.addStyleTag({
+    content:
+      ".measure-bg :is(.chapter--photo, [data-progress-rail]) *{color:transparent!important;-webkit-text-fill-color:transparent!important;text-decoration-color:transparent!important;text-shadow:none!important}" +
+      // Always off: WebKit otherwise still reports the hidden text's transparent colour on the next reading.
+      ":is(.chapter--photo, [data-progress-rail]) *{transition:none!important}",
+  });
+  const chapters = page.locator(".chapter--photo");
+  expect(await chapters.count()).toBe(6);
+  const bad: string[] = [];
+  for (let i = 0; i < 6; i++) {
+    const { id, top, height, vh } = await chapters.nth(i).evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return { id: el.id, top: r.top + scrollY, height: r.height, vh: innerHeight };
+    });
+    // Let the lazy photo arrive before measuring on it.
+    await scrollToY(page, top, 100);
+    await expect.poll(() => chapters.nth(i).locator(".chapter-backdrop img").evaluateAll((els) => els.every((e) => (e as HTMLImageElement).complete && (e as HTMLImageElement).naturalWidth > 0))).toBe(true);
+    for (let y = -vh * 0.4; y < height; y += vh * 0.55) {
+      await scrollToY(page, top + y, 380); // the rail samples its tone every 120 ms, then renders
+      for (const b of await weakText(page)) bad.push(`${id}: ${b}`);
+    }
+  }
+  // 02's other two photos.
+  for (const [row, photo] of [["sell", "farmhouse"], ["buy", "living"]]) {
+    await page.locator(`[data-decision-row="${row}"] a`).focus();
+    await expect(page.locator("#decisions [data-chapter-backdrop]")).toHaveAttribute("data-chapter-backdrop", photo);
+    const top = await page.locator("#decisions").evaluate((el) => el.getBoundingClientRect().top + scrollY);
+    await scrollToY(page, top, 600);
+    for (const b of await weakText(page)) bad.push(`decisions/${photo}: ${b}`);
+  }
+  expect(Array.from(new Set(bad))).toEqual([]);
 });

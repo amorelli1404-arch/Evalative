@@ -5,13 +5,13 @@
 // The opener text block every chapter uses (build-spec §1.1, chapters.md
 // §5.1, motion pattern ChapterIntro in build-spec §3.4):
 //
-//   03  ──── of 08           numeral + 48px hairline + count (aria-hidden)
+//   03  ──── of 07           numeral + 48px hairline + count (aria-hidden)
 //   Get your verdict         h2 id="{id}-title" tabIndex={-1}, sr-only "Chapter 4: "
 //   Read the four-part …     promise line (max 56ch)
 //   [SAMPLE DATA]            StatusTag(s)
 //   [ Open the full … ]      the one primary action
 //
-// Text comes from chapters.ts. The photo is a separate <ChapterPhoto/>
+// Text comes from chapters.ts. The photo is the chapter's <ChapterBackdrop/>
 // placed by the chapter wrapper (its layout differs per variant).
 //
 // Motion (one timeline, trigger = this block, start "top 80%", once):
@@ -37,7 +37,7 @@ export interface ChapterIntroProps {
   /** Text colours for a dark surface. Default: the chapter's theme is ink. */
   onDark?: boolean;
   /**
-   * The block sits on a scrimmed photo (06 `full`). The promise line then
+   * The block sits on a scrimmed photo (05 `full`). The promise line then
    * uses onDark (#F7F5EF), not onDarkMuted: the §5.4 scrim rule only
    * guarantees 4.5:1 for onDark. Default: layout is "full".
    */

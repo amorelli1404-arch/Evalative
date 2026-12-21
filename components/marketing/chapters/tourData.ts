@@ -326,17 +326,17 @@ export function stillIndexAt(v: number): number {
 /* ------------------------------------------------------------------ */
 
 /**
- * Text beats over the film. `at` is the progress p at which the beat's
- * panel sits at about 70% of the viewport height (it scrolls in natively;
- * text never scrubs). The beats layer only shows once the window has
- * opened (p >= WINDOW_OPEN_END), and each panel fades before it reaches the
- * HUD chips at the top.
+ * Captions over the film. Each one holds a fixed place at the bottom of the
+ * stage while the progress p is in [from, to). The ranges never overlap, so
+ * at most one caption is on screen, and the bottom edge is the one area the
+ * price tags burned into the film never use (portrait tags sit at 27% of the
+ * height, landscape tags stay above 75%).
  */
-export const BEATS: readonly { id: string; text: string; at: number }[] = [
-  { id: "beat-1", text: "Walk through a home before you walk in. Here's a demo.", at: 0.165 },
-  { id: "beat-2", text: "A virtual drone glides room to room through a computer\u2011generated 3D home.", at: 0.395 },
-  { id: "beat-3", text: "Each piece we tagged gets a price as it comes into view. These are demo prices.", at: 0.62 },
-  { id: "beat-4", text: "One pass. Every tagged piece priced.", at: 0.84 },
+export const BEATS: readonly { id: string; text: string; from: number; to: number }[] = [
+  { id: "beat-1", text: "Walk through a home before you walk in. Here's a demo.", from: 0.15, to: 0.36 },
+  { id: "beat-2", text: "A virtual drone glides room to room through a computer\u2011generated 3D home.", from: 0.38, to: 0.57 },
+  { id: "beat-3", text: "Each piece we tagged gets a price as it comes into view. These are demo prices.", from: 0.59, to: 0.76 },
+  { id: "beat-4", text: "One pass. Every tagged piece priced.", from: 0.78, to: 0.92 },
 ];
 
 export const TOUR_COPY = {
@@ -352,13 +352,11 @@ export const TOUR_COPY = {
   stageEndNote: "Demo prices on a concept home",
   /** End card statement (owner decision). */
   disclaimer: "Demo prices on a computer-generated concept home. Not a valuation, not a verdict.",
-  notPartOfVerdict: "Not part of any verdict.",
   cta: "Fly it yourself",
   // "large download" until the transfer size of /tours?home=penthouse is measured (build-spec §2.4 review fix).
   ctaNote: "Opens the interactive 3D demo · large download · Wi-Fi recommended",
   secondary: `See all ${TOUR_HOME_COUNT} demo homes`,
   handoff: "Next: choose your decision",
-  endTags: ["Demo", "Concept home", "Demo prices"] as const,
 } as const;
 
 /**

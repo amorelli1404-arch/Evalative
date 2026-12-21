@@ -43,7 +43,6 @@
 //   B-kitchen.jpg        Cat Han, Unsplash VgyN_CWXQVM          (6656x4437)
 //   C-farmhouse.jpg      GoodLifeConstruction, Unsplash MUiv6OcHoto (7008x4672)
 //   D-living.jpg         Clay Banks, Unsplash y8j0gmhtS-4       (3400x2267)
-//   H1-bathroom.jpg      GoodLifeConstruction, Unsplash p9A8tpM93Hk (7008x4672)
 //   C-ru-facade.jpg      Eric Ardito, Unsplash Z2WiPyxywQ0      (4330x3464)
 //   H2-ru-aerial.jpg     Avi Waxman, Unsplash ZdtOy25eNn4       (3737x1871)
 //   F-independence.jpg   Alex Andrews, Pexels 833192            (6043x3941)
@@ -90,7 +89,6 @@ const RECIPES = [
     detailSigma: 0.6,
   },
   { key: "living", source: "D-living.jpg", out: "living-2400.jpg" },
-  { key: "bathroom", source: "H1-bathroom.jpg", out: "bathroom-2400.jpg" },
   {
     key: "facade",
     source: "C-ru-facade.jpg",
@@ -148,6 +146,14 @@ const RECIPES = [
     crop: { x0: 0, x1: 0.638, y0: 0.09, y1: 0.92 },
   },
   { key: "sunsetBand", source: "A-ru-sunset.jpg", out: "sunset-band-2400.jpg" },
+  // Portrait masters (9:16) for the full-height chapter backdrops on phones.
+  { key: "kitchen", variant: "mobile", source: "B-kitchen.jpg", out: "kitchen-mobile-1080x1920.jpg", centerCrop: { cx: 0.42, aspect: 9 / 16 }, size: { width: 1080, height: 1920 } },
+  { key: "farmhouse", variant: "mobile", source: "C-farmhouse.jpg", out: "farmhouse-mobile-1080x1920.jpg", centerCrop: { cx: 0.5, aspect: 9 / 16 }, size: { width: 1080, height: 1920 }, soften: [{ x0: 0.398, x1: 0.462, y0: 0.774, y1: 0.806, sigma: 2, feather: 6 }], detailSigma: 0.5 },
+  { key: "living", variant: "mobile", source: "D-living.jpg", out: "living-mobile-1080x1920.jpg", centerCrop: { cx: 0.5, aspect: 9 / 16 }, size: { width: 1080, height: 1920 } },
+  { key: "facade", variant: "mobile", source: "C-ru-facade.jpg", out: "facade-mobile-1080x1920.jpg", centerCrop: { cx: 0.55, aspect: 9 / 16 }, size: { width: 1080, height: 1920 }, grade: [1.04, 1.0, 0.94] },
+  { key: "aerial", variant: "mobile", source: "H2-ru-aerial.jpg", out: "aerial-mobile-1080x1920.jpg", centerCrop: { cx: 0.5, aspect: 9 / 16 }, size: { width: 1080, height: 1920 }, detailSigma: 0.5 },
+  { key: "lakeRoom", variant: "mobile", source: "G-lake-room.jpg", out: "lake-room-mobile-1080x1920.jpg", centerCrop: { cx: 0.36, aspect: 9 / 16 }, size: { width: 1080, height: 1920 } },
+  { key: "sunsetBand", variant: "mobile", source: "A-ru-sunset.jpg", out: "sunset-band-mobile-1080x1920.jpg", centerCrop: { cx: 0.55, aspect: 9 / 16 }, size: { width: 1080, height: 1920 } },
 ];
 
 // ---------------------------------------------------------------------------
