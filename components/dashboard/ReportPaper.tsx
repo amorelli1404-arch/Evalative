@@ -14,6 +14,7 @@ import { Fragment, useEffect } from "react";
 import { createPortal } from "react-dom";
 import ReportValueChart from "./ReportValueChart";
 import type { ReportDocument, ReportSection, ReportTable } from "../../lib/reportDocument";
+import type { ReportPersonalisation } from "../../lib/reportPersonalisation";
 
 /** Set on <html> while the report prints, so the print rules hide everything else. */
 const PRINTING_ATTRIBUTE = "data-printing-report";
@@ -101,7 +102,13 @@ function coverFigures(report: ReportDocument): { label: string; value: string }[
   });
 }
 
-export default function ReportPaper({ report }: { report: ReportDocument }) {
+/** A report, optionally with the user's own details and notes (lib/reportPersonalisation.ts). */
+type PaperReport = ReportDocument & { personalisation?: ReportPersonalisation };
+
+export default function ReportPaper({ report }: { report: PaperReport }) {
+  const preparedBy = report.personalisation?.preparedBy ?? [];
+  const website = report.personalisation?.website ?? null;
+  const userNotes = report.personalisation?.notes ?? [];
   const overview = report.sections[0].rows;
   const property = overview.find((row) => row.label === "Property")?.value;
   const location = overview.find((row) => row.label === "Location")?.value;
@@ -124,9 +131,26 @@ export default function ReportPaper({ report }: { report: ReportDocument }) {
             </div>
           ))}
         </dl>
+        {preparedBy.length > 0 && (
+          <div className="rp-prepared-by rp-note">
+            <strong>Prepared by</strong>
+            {preparedBy.map((line) => (
+              <div key={line}>{line === website ? <a href={website} rel="noopener noreferrer nofollow">{line}</a> : line}</div>
+            ))}
+          </div>
+        )}
         <p className="rp-note">{report.disclaimer}</p>
       </div>
       {report.sections.map((section) => <PaperSection key={section.id} section={section} />)}
+      {userNotes.length > 0 && (
+        <section className="rp-user-notes">
+          <h3>Notes</h3>
+          <p className="rp-note">Added by the person who prepared this report. Not part of the analysis.</p>
+          {userNotes.map((paragraph, index) => (
+            <p key={index} style={{ whiteSpace: "pre-line" }}>{paragraph}</p>
+          ))}
+        </section>
+      )}
     </article>
   );
 }
@@ -136,7 +160,7 @@ export default function ReportPaper({ report }: { report: ReportDocument }) {
  * up when it closes. The page title is the report's file name meanwhile,
  * because browsers offer it as the name of the saved PDF.
  */
-export function ReportPrintLayer({ report, onDone }: { report: ReportDocument; onDone: () => void }) {
+export function ReportPrintLayer({ report, onDone }: { report: PaperReport; onDone: () => void }) {
   const { fileName } = report;
   useEffect(() => {
     const root = document.documentElement;

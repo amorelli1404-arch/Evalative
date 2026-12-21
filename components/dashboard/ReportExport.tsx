@@ -9,17 +9,20 @@
  * a connected, synced property) and a print of the Overview.
  */
 
-import { useCallback, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useAuth } from "@clerk/nextjs";
 import { describeRequestError, getDecisionJournalReportPdf } from "../../lib/api/client";
+import { personaliseReport } from "../../lib/reportPersonalisation";
 import { useAssumptions } from "./AssumptionsContext";
 import ReportPaper, { ReportPrintLayer } from "./ReportPaper";
+import ReportPersonalisationForm from "./ReportPersonalisationForm";
 import ReportSummarySheet from "./ReportSummarySheet";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { Eyebrow, PrimaryButton, SourceNote, TextAction } from "./ui";
 import { useDebouncedValue } from "./useDebouncedValue";
 import { useInvestmentMetricsSource } from "./usePropertyData";
 import { useReportDocument } from "./useReportDocument";
+import { useReportPersonalisation } from "./useReportPersonalisation";
 import { useSavedScenarios } from "./useSavedScenarios";
 import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
 import type { PanelProps } from "./PremiumDashboard";
@@ -49,7 +52,12 @@ export default function ReportExport({ onExport, onNavigate }: PanelProps) {
   const metrics = useWorkspaceMetrics({ rentEstimate: rentSource.source === "live" ? rentSource.data?.monthly_rent_used ?? null : null });
   const { scenarios } = useSavedScenarios();
   const [generatedOn, setGeneratedOn] = useState(() => new Date());
-  const report = useReportDocument(metrics, scenarios, generatedOn);
+  const baseReport = useReportDocument(metrics, scenarios, generatedOn);
+  const personalisation = useReportPersonalisation(connectedProperty.propertyId);
+  const report = useMemo(
+    () => personaliseReport(baseReport, { branding: personalisation.result.branding, notes: personalisation.notes, includeNotes: personalisation.includeNotes }),
+    [baseReport, personalisation.result.branding, personalisation.notes, personalisation.includeNotes],
+  );
   const [isPreviewOpen, setIsPreviewOpen] = useState(false);
   const [isPrinting, setIsPrinting] = useState(false);
   const finishPrinting = useCallback(() => setIsPrinting(false), []);
@@ -123,8 +131,16 @@ export default function ReportExport({ onExport, onNavigate }: PanelProps) {
             </div>
           </section>
 
+          <section aria-label="Your details and notes">
+            <FormatHeading index="02" title="Your details and notes" />
+            <p className="text-sm leading-relaxed mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              Put your name or agency on the property report, and add your own notes. Anything left empty is simply not printed.
+            </p>
+            <ReportPersonalisationForm state={personalisation} />
+          </section>
+
           <section aria-label="Decision Journal PDF">
-            <FormatHeading index="02" title="Decision Journal (PDF)" />
+            <FormatHeading index="03" title="Decision Journal (PDF)" />
             <p className="text-sm leading-relaxed mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
               The record kept for a connected property, with its location and market evidence and your past evaluations. A section without enough real data yet says so
               instead of guessing.
@@ -157,7 +173,7 @@ export default function ReportExport({ onExport, onNavigate }: PanelProps) {
           </section>
 
           <section aria-label="Printed overview">
-            <FormatHeading index="03" title="Printed overview" />
+            <FormatHeading index="04" title="Printed overview" />
             <p className="text-sm leading-relaxed mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
               A quick print of the Overview screen, with the verdict and the numbers behind it
               {isConnected ? "." : " — works for the sample property too."}
