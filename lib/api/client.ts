@@ -17,6 +17,7 @@
  */
 
 import { z } from "zod";
+import type { ReportDocument } from "../reportDocument";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -874,4 +875,130 @@ export function updateMortgageInfo(
     method: "PATCH",
     body: JSON.stringify(input),
   });
+}
+
+// ---------------------------------------------------------------------------
+// Saved and shared reports (routes/saved_reports.py)
+// ---------------------------------------------------------------------------
+
+/** Agency details shown on a report. Every field is optional. */
+export const ReportBrandingSchema = z.object({
+  agency_name: z.string().nullable().optional(),
+  contact_name: z.string().nullable().optional(),
+  phone: z.string().nullable().optional(),
+  email: z.string().nullable().optional(),
+  // The backend stores only http(s) addresses, so this is safe to link.
+  website: z.string().nullable().optional(),
+  license_number: z.string().nullable().optional(),
+});
+export type ReportBranding = z.infer<typeof ReportBrandingSchema>;
+
+// The server stores the document exactly as it was sent. Only what a screen
+// cannot do without is checked here; the rest is the frontend's own shape.
+const StoredReportDocumentSchema = z
+  .object({ title: z.string(), isDemo: z.boolean(), sections: z.array(z.unknown()) })
+  .passthrough()
+  .transform((document) => document as unknown as ReportDocument);
+
+export const SavedReportSummarySchema = z.object({
+  id: z.string(),
+  property_id: z.string().nullable(),
+  title: z.string(),
+  /** Private to the owner. Never part of the shared view. */
+  notes: z.string(),
+  branding: ReportBrandingSchema.nullable(),
+  is_shared: z.boolean(),
+  share_token: z.string().nullable(),
+  shared_at: z.string().nullable(),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+export type SavedReportSummary = z.infer<typeof SavedReportSummarySchema>;
+
+export const SavedReportSchema = SavedReportSummarySchema.extend({ document: StoredReportDocumentSchema });
+export type SavedReport = z.infer<typeof SavedReportSchema>;
+
+export const SharedReportSchema = z.object({
+  title: z.string(),
+  document: StoredReportDocumentSchema,
+  branding: ReportBrandingSchema.nullable(),
+  created_at: z.string(),
+  shared_at: z.string(),
+});
+export type SharedReport = z.infer<typeof SharedReportSchema>;
+
+export interface SaveReportInput {
+  property_id: string;
+  document: ReportDocument;
+  title?: string;
+  notes?: string;
+  branding?: ReportBranding | null;
+}
+
+/** A report on the sample property is never sent: the backend would refuse it. */
+export function canSaveReport(document: Pick<ReportDocument, "isDemo">, propertyId: string | null | undefined): propertyId is string {
+  return !document.isDemo && typeof propertyId === "string" && propertyId.length > 0;
+}
+
+export function saveReport(getToken: GetToken, input: SaveReportInput): Promise<SavedReport> {
+  return request(getToken, "/reports", SavedReportSchema, { method: "POST", body: JSON.stringify(input) });
+}
+
+/** Newest first, without the documents. */
+export function listSavedReports(getToken: GetToken, propertyId?: string): Promise<SavedReportSummary[]> {
+  const suffix = propertyId ? `?property_id=${encodeURIComponent(propertyId)}` : "";
+  return request(getToken, `/reports${suffix}`, z.array(SavedReportSummarySchema));
+}
+
+export function getSavedReport(getToken: GetToken, reportId: string): Promise<SavedReport> {
+  return request(getToken, `/reports/${reportId}`, SavedReportSchema);
+}
+
+/** Changes only the fields given. Pass branding: null to remove it. */
+export function updateSavedReport(
+  getToken: GetToken,
+  reportId: string,
+  changes: { title?: string; notes?: string; branding?: ReportBranding | null },
+): Promise<SavedReportSummary> {
+  return request(getToken, `/reports/${reportId}`, SavedReportSummarySchema, { method: "PATCH", body: JSON.stringify(changes) });
+}
+
+export function deleteSavedReport(getToken: GetToken, reportId: string): Promise<void> {
+  return deleteResource(getToken, `/reports/${reportId}`);
+}
+
+/** Turns the public link on. Already on: resolves with the same link. */
+export function shareSavedReport(getToken: GetToken, reportId: string): Promise<SavedReportSummary> {
+  return request(getToken, `/reports/${reportId}/share`, SavedReportSummarySchema, { method: "POST" });
+}
+
+/** Turns the public link off for good. Sharing again gives a different link. */
+export function unshareSavedReport(getToken: GetToken, reportId: string): Promise<SavedReportSummary> {
+  return request(getToken, `/reports/${reportId}/share`, SavedReportSummarySchema, { method: "DELETE" });
+}
+
+/** The address to hand out for a shared report, on this site. */
+export function sharedReportPath(shareToken: string): string {
+  return `/r/${encodeURIComponent(shareToken)}`;
+}
+
+/**
+ * The public view of a shared report. No session: the token is the key.
+ * Rejects with an ApiError of status 404, whose message is ready to show,
+ * when the link is not active.
+ */
+export async function getSharedReport(shareToken: string): Promise<SharedReport> {
+  if (!API_BASE_URL) {
+    throw new Error(API_NOT_CONFIGURED_MESSAGE);
+  }
+  const response = await fetchWithTimeout(`${API_BASE_URL}/shared-reports/${encodeURIComponent(shareToken)}`);
+  if (!response.ok) {
+    const body = await response.text();
+    throw new ApiError(response.status, describeErrorResponse(response.status, body));
+  }
+  const parsed = SharedReportSchema.safeParse(await response.json());
+  if (!parsed.success) {
+    throw new Error("This report could not be read.");
+  }
+  return parsed.data;
 }

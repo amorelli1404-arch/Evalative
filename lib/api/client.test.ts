@@ -20,6 +20,11 @@ import {
   describeRequestError,
   PortfolioSummarySchema,
   NotificationListSchema,
+  SavedReportSchema,
+  SavedReportSummarySchema,
+  SharedReportSchema,
+  canSaveReport,
+  sharedReportPath,
   PropertySchema,
   deleteProperty,
   propertySyncState,
@@ -560,5 +565,57 @@ describe("NotificationListSchema", () => {
   it("accepts an empty list and rejects an unknown kind", () => {
     expect(NotificationListSchema.parse({ unread_count: 0, notifications: [] }).notifications).toEqual([]);
     expect(NotificationListSchema.safeParse({ unread_count: 0, notifications: [{ ...PRICE, kind: "weather" }] }).success).toBe(false);
+  });
+});
+
+describe("saved reports", () => {
+  const SUMMARY = {
+    id: "r1",
+    property_id: "11111111-1111-1111-1111-111111111111",
+    title: "Listing pitch",
+    notes: "Seller wants 680k.",
+    branding: { agency_name: "Oak Realty", contact_name: null, phone: "512-555-0100", email: null, website: null, license_number: null },
+    is_shared: false,
+    share_token: null,
+    shared_at: null,
+    created_at: "2026-12-21T19:00:00Z",
+    updated_at: "2026-12-21T19:00:00Z",
+  };
+  const DOCUMENT = { title: "1 Test St", isDemo: false, generatedOn: "Dec 21, 2026", sections: [{ id: "verdict", title: "Verdict" }] };
+
+  it("reads a summary, with or without branding or a property", () => {
+    expect(SavedReportSummarySchema.parse(SUMMARY).branding?.agency_name).toBe("Oak Realty");
+    const bare = SavedReportSummarySchema.parse({ ...SUMMARY, branding: null, property_id: null });
+    expect(bare.branding).toBeNull();
+    expect(bare.property_id).toBeNull();
+  });
+
+  it("keeps every field of the stored document, not only the ones it checks", () => {
+    const parsed = SavedReportSchema.parse({ ...SUMMARY, document: DOCUMENT });
+    expect(parsed.document.generatedOn).toBe("Dec 21, 2026");
+    expect(parsed.document.sections).toHaveLength(1);
+  });
+
+  it("rejects a stored document with no sections list", () => {
+    expect(SavedReportSchema.safeParse({ ...SUMMARY, document: { title: "x", isDemo: false } }).success).toBe(false);
+  });
+
+  it("reads the public view, which has no notes or ids", () => {
+    const shared = SharedReportSchema.parse({
+      title: "Listing pitch", document: DOCUMENT, branding: null,
+      created_at: "2026-12-21T19:00:00Z", shared_at: "2026-12-21T19:05:00Z",
+    });
+    expect(Object.keys(shared).sort()).toEqual(["branding", "created_at", "document", "shared_at", "title"]);
+  });
+
+  it("only offers saving for a real, connected property", () => {
+    expect(canSaveReport({ isDemo: false }, "11111111-1111-1111-1111-111111111111")).toBe(true);
+    expect(canSaveReport({ isDemo: true }, "11111111-1111-1111-1111-111111111111")).toBe(false);
+    expect(canSaveReport({ isDemo: false }, null)).toBe(false);
+    expect(canSaveReport({ isDemo: false }, "")).toBe(false);
+  });
+
+  it("builds the address of a shared report on this site", () => {
+    expect(sharedReportPath("abc_DEF-123")).toBe("/r/abc_DEF-123");
   });
 });
