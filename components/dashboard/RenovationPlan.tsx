@@ -1,0 +1,190 @@
+"use client";
+
+/**
+ * components/dashboard/RenovationPlan.tsx
+ *
+ * Several renovation projects considered together (lib/renovationPlan.ts):
+ * tick the ones being considered, set your own cost and value for each, add
+ * projects of your own, and see the totals, what drags the plan down, and
+ * the best set for a budget. Kept in this browser per property.
+ */
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { calculateFinancing, toFinancingInputs } from "../../lib/premiumTypes";
+import {
+  MAX_PLAN_PROJECTS,
+  bestWithinBudget,
+  customProject,
+  defaultPlanProjects,
+  planVerdict,
+  readPlan,
+  summarisePlan,
+  withCost,
+  withValueAdded,
+  writePlan,
+  type PlanProject,
+} from "../../lib/renovationPlan";
+import { useAssumptions } from "./AssumptionsContext";
+import { COLORS, FONT_FAMILY } from "./theme";
+import { INPUT_STYLE, NumberField, Panel, PrimaryButton, SectionHeader, SourceNote, StatRow, TextAction, formatCurrency, formatSignedCurrency } from "./ui";
+
+const DEFAULT_MONTHS = 3;
+
+function browserStore(): Storage | null {
+  try {
+    return typeof window === "undefined" ? null : window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+export default function RenovationPlan() {
+  const { assumptions, connectedProperty } = useAssumptions();
+  const propertyId = connectedProperty.propertyId;
+  const [projects, setProjects] = useState<PlanProject[]>(defaultPlanProjects);
+  const [monthsOfWork, setMonthsOfWork] = useState(DEFAULT_MONTHS);
+  const [budget, setBudget] = useState(0);
+  const [newLabel, setNewLabel] = useState("");
+
+  // Read after mount (and when the property changes) so server and first browser render agree.
+  useEffect(() => {
+    const store = browserStore();
+    setProjects(store ? readPlan(store, propertyId) : defaultPlanProjects());
+  }, [propertyId]);
+
+  const update = useCallback(
+    (change: (current: PlanProject[]) => PlanProject[]) => {
+      setProjects((current) => {
+        const next = change(current);
+        const store = browserStore();
+        if (store) writePlan(store, propertyId, next);
+        return next;
+      });
+    },
+    [propertyId],
+  );
+  const patch = (id: string, change: (project: PlanProject) => PlanProject) => update((current) => current.map((p) => (p.id === id ? change(p) : p)));
+
+  const monthlyCarryingCost = useMemo(() => Math.round(calculateFinancing(toFinancingInputs(assumptions)).totalMonthlyCost), [assumptions]);
+  const settings = { sellingCostPercent: assumptions.sellingCostPercent, monthsOfWork, monthlyCarryingCost };
+  const summary = summarisePlan(projects, settings);
+  const resultOf = (id: string) => summary.projects.find((result) => result.id === id);
+  const labelOf = (id: string) => projects.find((p) => p.id === id)?.label ?? id;
+  const choice = bestWithinBudget(projects, budget, assumptions.sellingCostPercent);
+  const canAdd = projects.length < MAX_PLAN_PROJECTS;
+
+  const addProject = () => {
+    if (!canAdd) return;
+    update((current) => [...current, customProject(`own-${Date.now().toString(36)}`, newLabel)]);
+    setNewLabel("");
+  };
+
+  return (
+    <section aria-label="Renovation plan">
+      <SectionHeader
+        title="Your renovation plan"
+        description="Tick the projects you are considering and put in your own figures. The plan adds them up after selling costs and the cost of carrying the home while the work is done."
+      />
+
+      <div style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+        {projects.map((project) => {
+          const result = resultOf(project.id);
+          return (
+            <div key={project.id} className="grid md:grid-cols-12 gap-x-6 gap-y-3 py-4 items-end" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
+              <label className="md:col-span-4 flex items-center gap-3 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
+                <input type="checkbox" checked={project.isSelected} onChange={(event) => patch(project.id, (p) => ({ ...p, isSelected: event.target.checked }))} />
+                <span>
+                  <span className="block" style={{ fontWeight: 600 }}>{project.label}</span>
+                  <span className="block text-xs" style={{ color: COLORS.inkMuted }}>
+                    {project.basis === "national" ? "National survey figures" : "Your figures"}
+                  </span>
+                </span>
+              </label>
+              <div className="md:col-span-3">
+                <NumberField label="Cost ($)" value={project.cost} step={500} min={0} onChange={(value) => patch(project.id, (p) => withCost(p, value))} />
+              </div>
+              <div className="md:col-span-3">
+                <NumberField label="Adds to sale price ($)" value={project.valueAdded} step={500} min={0} onChange={(value) => patch(project.id, (p) => withValueAdded(p, value))} />
+              </div>
+              <div className="md:col-span-2 text-sm tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: !result?.isComplete ? COLORS.inkMuted : result.paysForItself ? COLORS.moss : COLORS.clay }}>
+                {result?.isComplete ? formatSignedCurrency(result.netGain) : "Enter both"}
+                {!project.type && (
+                  <button type="button" onClick={() => update((current) => current.filter((p) => p.id !== project.id))} className="ws-link block text-xs mt-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+                    Remove
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+
+      <div className="flex flex-wrap items-end gap-3 mt-4 mb-8">
+        <label className="block grow max-w-sm">
+          <span className="block mb-1.5 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Add a project of your own</span>
+          <input
+            type="text"
+            value={newLabel}
+            maxLength={60}
+            placeholder="New roof, flooring, paint…"
+            onChange={(event) => setNewLabel(event.target.value)}
+            onKeyDown={(event) => { if (event.key === "Enter") addProject(); }}
+            disabled={!canAdd}
+            className="ws-input w-full px-2.5 py-2 text-sm border"
+            style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }}
+          />
+        </label>
+        <PrimaryButton onClick={addProject} disabled={!canAdd}>Add</PrimaryButton>
+        {!canAdd && <span className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>A plan holds up to {MAX_PLAN_PROJECTS} projects.</span>}
+      </div>
+
+      <div className="grid lg:grid-cols-2 gap-6">
+        <Panel tone="accent">
+          <p className="text-sm leading-relaxed mb-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{planVerdict(summary)}</p>
+          <StatRow label="Total cost" value={formatCurrency(summary.totalCost)} />
+          <StatRow label="Added to sale price" value={formatCurrency(summary.totalValueAdded)} />
+          <StatRow label={`Carrying costs (${monthsOfWork} mo × ${formatCurrency(monthlyCarryingCost)})`} value={formatCurrency(summary.carryingCost)} />
+          <StatRow label="Left after selling and carrying costs" value={formatSignedCurrency(summary.netGain)} strong />
+          <StatRow label="Return on the money spent" value={summary.returnPercent === null ? "—" : `${summary.returnPercent}%`} />
+          <div className="mt-4 max-w-[12rem]">
+            <NumberField label="Months of work" value={monthsOfWork} step={1} min={0} max={36} onChange={setMonthsOfWork} />
+          </div>
+          {(summary.dragIds.length > 0 || summary.missedIds.length > 0 || summary.incompleteIds.length > 0) && (
+            <ul className="text-sm list-disc pl-5 mt-4 space-y-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
+              {summary.dragIds.length > 0 && <li>Loses money at sale: {summary.dragIds.map(labelOf).join(", ")}. Dropping it improves the plan.</li>}
+              {summary.missedIds.length > 0 && <li>Not ticked, but would add to the gain: {summary.missedIds.map(labelOf).join(", ")}.</li>}
+              {summary.incompleteIds.length > 0 && <li>Not counted until it has a cost and a value: {summary.incompleteIds.map(labelOf).join(", ")}.</li>}
+            </ul>
+          )}
+        </Panel>
+
+        <Panel>
+          <p className="text-sm mb-3" style={{ fontFamily: FONT_FAMILY.body, fontWeight: 600, color: COLORS.ink }}>Best use of a budget</p>
+          <div className="max-w-[14rem] mb-3">
+            <NumberField label="Budget ($)" value={budget} step={1000} min={0} onChange={setBudget} />
+          </div>
+          {budget <= 0 ? (
+            <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Enter a budget to see which projects gain the most within it.</p>
+          ) : choice.ids.length === 0 ? (
+            <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>No project that gains money at sale fits within {formatCurrency(budget)} at these figures.</p>
+          ) : (
+            <>
+              <p className="text-sm leading-relaxed mb-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
+                {choice.ids.map(labelOf).join(" + ")}: {formatCurrency(choice.totalCost)} spent, {formatCurrency(choice.netGain)} ahead after selling costs, {formatCurrency(choice.left)} of the budget left.
+              </p>
+              <TextAction onClick={() => update((current) => current.map((p) => ({ ...p, isSelected: choice.ids.includes(p.id) })))}>Tick exactly these</TextAction>
+            </>
+          )}
+          <p className="text-xs mt-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Every combination is checked. Carrying costs are not included here because they depend on how long the chosen work takes.</p>
+        </Panel>
+      </div>
+
+      <div className="mt-4">
+        <SourceNote>
+          Starting figures are published US national averages, not local quotes; replace them with a contractor&apos;s quote and a local agent&apos;s view of the value added.
+          Nothing here inspects the home: wiring, plumbing, damp and structure cannot be judged from a photo or a survey. Kept in this browser for this property.
+        </SourceNote>
+      </div>
+    </section>
+  );
+}

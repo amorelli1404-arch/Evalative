@@ -12,6 +12,7 @@
 
 import { useState } from "react";
 import { NATIONAL_ROI_BY_PROJECT, PROJECT_TYPES, calculateProjectROI, type ProjectType } from "../../lib/premiumTypes";
+import RenovationPlan from "./RenovationPlan";
 import RenovationStakes from "./RenovationStakes";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { NumberField, SectionHeader, SourceNote, formatCurrency } from "./ui";
@@ -72,6 +73,7 @@ export default function RenovationROI() {
           );
         })}
       </div>
+      <RenovationPlan />
       <RenovationStakes projects={projects} />
       <SourceNote>
         The vertical tick marks break-even (100%): projects to its right add more resale value than they cost. Recoup
