@@ -78,7 +78,7 @@ export default function SellingSpeed({ comparables, medianDaysOnMarket, isDemo =
           ))}
         </dl>
       </div>
-      <DistributionChart dots={dots} markers={markers} metric="Days on the market" axisCaption="Days listed so far" isDemo={isDemo} formatValue={formatDays} formatTick={(value) => `${Math.round(value)}`} />
+      <DistributionChart dots={dots} markers={markers} metric="Days on the market" axisCaption="Days listed so far" isDemo={isDemo} formatValue={formatDays} formatTick={(value) => `${Math.round(value)}`} tickStep={1} />
       <div className="mt-3">
         <SourceNote>
           One dot per {isDemo ? "demo" : "RentCast"} comparable listing that reports its days on market, from {formatDays(summary.shortest)} to {formatDays(summary.longest)}.

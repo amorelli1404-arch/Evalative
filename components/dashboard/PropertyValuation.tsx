@@ -183,7 +183,7 @@ function ComparableSpread({ dots, askingPerSqft, medianPerSqft, isSample }: Comp
           </p>
         )}
       </div>
-      <DistributionChart dots={dots} markers={markers} metric="Price per square foot" axisCaption="Listing price, $ per sq ft" isDemo={isSample} formatValue={perSqft} formatTick={(v) => formatCurrency(Math.round(v))} />
+      <DistributionChart dots={dots} markers={markers} metric="Price per square foot" axisCaption="Listing price, $ per sq ft" isDemo={isSample} formatValue={perSqft} formatTick={(v) => formatCurrency(Math.round(v))} tickStep={1} />
       <div className="mt-3">
         <SourceNote>
           {isSample

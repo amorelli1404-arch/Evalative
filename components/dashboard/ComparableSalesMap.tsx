@@ -27,8 +27,8 @@ interface ComparableSalesMapProps {
   subjectLongitude: number;
   saleComparables: ComparableSale[];
   rentalComparables: RentalComparable[];
-  /** Height in pixels; defaults to the standalone map's 360. */
-  height?: number;
+  /** Height in pixels or a CSS length ("100%" fills a framed panel); defaults to the standalone map's 360. */
+  height?: number | string;
   /** A listing id as lib/mapListings.ts builds them ("sale-0", "rental-2"): drawn larger and brought into view. */
   selectedId?: string | null;
   onSelect?: (id: string) => void;

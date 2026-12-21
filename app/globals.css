@@ -185,17 +185,17 @@ a:focus-visible {
  * out-of-shell pieces (skip link, plan gate) can read them too.
  * --------------------------------------------------------------------- */
 :root {
-  --ws-canvas: #0F1114;
-  --ws-paper: #15181C;
-  --ws-hover: #1A1E23;
-  --ws-raised: #1F2329;
-  --ws-line: #272C33;
-  --ws-line-strong: #3A414A;
-  --ws-ink: #E8EAED;
-  --ws-ink-muted: #A3A9B1;
-  --ws-ink-faint: #8A919A;
-  --ws-accent: #7DA7D9;
-  --ws-ochre: #D9A35A;
+  --ws-canvas: #0A0E14;
+  --ws-paper: #0F141B;
+  --ws-hover: #131922;
+  --ws-raised: #18202A;
+  --ws-line: #1F2833;
+  --ws-line-strong: #2E3A48;
+  --ws-ink: #E7ECF2;
+  --ws-ink-muted: #9DA8B6;
+  --ws-ink-faint: #808C9B;
+  --ws-accent: #4FB3D9;
+  --ws-ochre: #E0A85E;
 
   /* Interface feedback: 150-250ms. */
   --ws-fast: 150ms;
@@ -212,16 +212,46 @@ a:focus-visible {
      must clear it (sticky sidebar, anchor targets, skip link) reads this
      one value; the header may overwrite it with its measured height. */
   --ws-header-h: 69px;
+
+  /* Panels: a small, consistent corner and a soft lift off the canvas. */
+  --ws-radius: 4px;
+  --ws-shadow-panel: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 10px 30px -12px rgba(0, 0, 0, 0.55);
 }
 
 .ws-root {
   color-scheme: dark;
   background-color: var(--ws-canvas);
+  /* One faint cyan glow at the top of the workspace; the only gradient on the canvas. */
+  background-image: radial-gradient(1200px 520px at 18% -8%, rgba(79, 179, 217, 0.07), rgba(79, 179, 217, 0) 70%);
+  background-repeat: no-repeat;
   color: var(--ws-ink);
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   /* Figures line up in columns and do not jitter as they change. */
   font-variant-numeric: tabular-nums lining-nums;
   -webkit-font-smoothing: antialiased;
+}
+
+/* The phone tab bar clears the home indicator on notched phones. */
+.ws-bottom-bar {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+/* A raised surface: Panel, the property header and other framed blocks. */
+.ws-panel {
+  border-radius: var(--ws-radius);
+  box-shadow: var(--ws-shadow-panel);
+}
+@media print {
+  .ws-reveal {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+  .ws-panel {
+    box-shadow: none !important;
+  }
+  .ws-root {
+    background-image: none !important;
+  }
 }
 
 /* Sticky pieces sit directly under the site header. */
@@ -552,22 +582,20 @@ a.ws-row:active,
  * narrow ones. Only transform and opacity animate.
  * ------------------------------------------------------------------ */
 .ws-hero-visual {
-  height: 260px;
+  height: 240px;
 }
 @media (min-width: 1024px) {
   .ws-hero {
-    min-height: clamp(440px, 56vh, 560px);
-    display: flex;
-    flex-direction: column;
-    justify-content: flex-end;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 38%);
+    min-height: clamp(420px, 52vh, 540px);
   }
+  /* The visual is a framed plate inside the panel, not a full-bleed backdrop. */
   .ws-hero-visual {
     height: auto;
-  }
-  .ws-hero-scrim {
-    background:
-      linear-gradient(90deg, rgba(15, 17, 20, 0.94) 0%, rgba(15, 17, 20, 0.86) 36%, rgba(15, 17, 20, 0.42) 62%, rgba(15, 17, 20, 0) 86%),
-      linear-gradient(0deg, rgba(15, 17, 20, 0.72) 0%, rgba(15, 17, 20, 0) 42%);
+    margin: 14px 14px 14px 0;
+    border-radius: var(--ws-radius);
+    border: 1px solid var(--ws-line);
   }
 }
 @media (min-width: 640px) {
@@ -820,6 +848,7 @@ a.ws-row:active,
   .ws-hero-visual {
     position: relative !important;
     height: 260px !important;
+    margin: 0 !important;
   }
 }
 

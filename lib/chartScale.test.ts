@@ -2,8 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   blurMark, clearedMark, formatChartValue, formatPercent, formatSignedPercent, hoverMark, isMarkStepKey, isTouchPointer,
   labelIndexes, leaveMark, linearScale, median, nearestIndex, niceTicks, paddedDomain, scrubMark, seriesChange, stackLevels,
-  stepActiveKey, tapMark, toggleHiddenSeries, type MarkState,
-} from "./chartScale";
+  stepActiveKey, tapMark, toggleHiddenSeries, type MarkState, snapTicks } from "./chartScale";
 
 describe("median", () => {
   test("is null for no values, the middle for odd counts and the mean of the middle two for even", () => {
@@ -298,5 +297,20 @@ describe("formatChartValue", () => {
   test("shows a dash for a missing value in every format", () => {
     expect(formatChartValue(Number.NaN, "currency")).toBe("\u2014");
     expect(formatChartValue(Number.NEGATIVE_INFINITY, "number")).toBe("\u2014");
+  });
+});
+
+describe("snapTicks", () => {
+  test("moves fractional ticks onto whole steps and drops duplicates", () => {
+    expect(snapTicks([244, 244.2, 244.4, 244.6, 244.8, 245], 1, 243.9, 245.1)).toEqual([244, 245]);
+  });
+  test("leaves ticks already on the step alone", () => {
+    expect(snapTicks([0, 50, 100], 1, 0, 100)).toEqual([0, 50, 100]);
+  });
+  test("drops a snapped tick that falls outside the domain", () => {
+    expect(snapTicks([244.2, 244.8], 1, 244.1, 244.9)).toEqual([]);
+  });
+  test("a step that is not positive changes nothing", () => {
+    expect(snapTicks([1.5, 2.5], 0, 0, 3)).toEqual([1.5, 2.5]);
   });
 });

@@ -10,7 +10,7 @@
  * smoothed. Interaction, tooltip and frame come from ./shared.
  */
 
-import { linearScale, niceTicks, paddedDomain, stackLevels } from "../../../lib/chartScale";
+import { linearScale, niceTicks, paddedDomain, snapTicks, stackLevels } from "../../../lib/chartScale";
 import { COLORS, FONT_FAMILY } from "../theme";
 import { AXIS_TEXT, ChartFrame, ChartTooltip, MARK_TRANSITION, TooltipValue, useActiveMark, useElementWidth } from "./shared";
 
@@ -39,6 +39,8 @@ interface DistributionChartProps {
   formatValue: (value: number) => string;
   /** Shorter form for the axis ticks; defaults to formatValue. */
   formatTick?: (value: number) => string;
+  /** Snap axis ticks to multiples of this (1 for whole dollars) when the label rounds. */
+  tickStep?: number;
   dotColor?: string;
   /** What the axis measures, shown above the plot. Defaults to `metric`; pass "" to show none. */
   axisCaption?: string;
@@ -56,7 +58,7 @@ const PX_PER_TICK = 90;
 const STAGGER_MS = 45;
 
 export default function DistributionChart({
-  dots, markers, metric, formatValue, formatTick = formatValue, dotColor = COLORS.moss, axisCaption = metric, isDemo = false,
+  dots, markers, metric, formatValue, formatTick = formatValue, dotColor = COLORS.moss, axisCaption = metric, isDemo = false, tickStep,
 }: DistributionChartProps) {
   const [ref, width] = useElementWidth<HTMLDivElement>();
   // Each dot is its own tab stop, so no arrow-key order is passed: Tab moves between dots.
@@ -76,7 +78,9 @@ export default function DistributionChart({
   const height = axisY + MARGIN.bottom;
   // The padding can reach below zero, where a price or a number of days means nothing.
   const isNonNegative = [...dots, ...markers].every((item) => item.value >= 0);
-  const ticks = niceTicks(domain[0], domain[1], Math.max(2, Math.floor((innerRight - MARGIN.left) / PX_PER_TICK))).filter((tick) => tick >= 0 || !isNonNegative);
+  const rawTicks = niceTicks(domain[0], domain[1], Math.max(2, Math.floor((innerRight - MARGIN.left) / PX_PER_TICK))).filter((tick) => tick >= 0 || !isNonNegative);
+  // With a tickStep (e.g. whole dollars) a narrow domain cannot print the same rounded label twice.
+  const ticks = tickStep ? snapTicks(rawTicks, tickStep, domain[0], domain[1]) : rawTicks;
   const yFor = (level: number) => baseline - DOT_RADIUS - level * DOT_PITCH;
 
   const activeIndex = dots.findIndex((d) => d.id === activeId);

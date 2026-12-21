@@ -210,7 +210,7 @@ export function Panel({
 }: { children: ReactNode; tone?: "plain" | "accent"; padding?: string }) {
   return (
     <div
-      className={padding}
+      className={`ws-panel ${padding}`}
       style={
         tone === "plain"
           ? { border: `1px solid ${COLORS.hairline}`, backgroundColor: COLORS.paper }

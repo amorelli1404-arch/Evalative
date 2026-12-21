@@ -1,8 +1,8 @@
 /**
  * components/dashboard/theme.ts
  *
- * The property workspace's own identity: cool graphite surfaces, neutral
- * type, one steel-blue accent, emerald for gains, red for risk and amber
+ * The property workspace's own identity: layered midnight-navy surfaces,
+ * cool neutral type, one restrained cyan accent, emerald for gains, red for risk and amber
  * for caution and sample data. One typeface (Inter) with tabular figures.
  *
  * The rest of the site (marketing, pricing, auth pages) keeps
@@ -30,37 +30,37 @@ export const FONT_FAMILY = { display: INTER, body: INTER, mono: INTER } as const
 
 export const COLORS = {
   // Surfaces, darkest to lightest.
-  canvas: "#0F1114",
-  paper: "#15181C",
-  raised: "#1F2329",
+  canvas: "#0A0E14",
+  paper: "#0F141B",
+  raised: "#18202A",
   // Row and nav hover: one step up from `paper`, one below `raised`.
-  hover: "#1A1E23",
+  hover: "#131922",
   // Lines -- thin separators instead of boxed cards. Too faint to be the
   // only edge of a control; fields use `inkFaint`.
-  hairline: "#272C33",
-  lineStrong: "#3A414A",
+  hairline: "#1F2833",
+  lineStrong: "#2E3A48",
   // Type.
-  ink: "#E8EAED",
-  inkMuted: "#A3A9B1",
+  ink: "#E7ECF2",
+  inkMuted: "#9DA8B6",
   // Lightest tone still readable as small text: 4.5:1 or better on canvas, paper and raised.
-  inkFaint: "#8A919A",
+  inkFaint: "#808C9B",
   // The one brand colour: active navigation, focus, links, primary actions,
   // value ranges and the user's own assumptions. Never good or bad.
-  accent: "#7DA7D9",
-  accentSoft: "#18222E",
+  accent: "#4FB3D9",
+  accentSoft: "#0F2230",
   // Gains.
-  moss: "#5DB58A",
-  mossSoft: "#14251D",
+  moss: "#4FC08D",
+  mossSoft: "#10241B",
   // Fills and marks only: too dark for text.
-  forest: "#3F7F60",
+  forest: "#2F7A58",
   // Caution and sample data.
-  ochre: "#D9A35A",
-  ochreSoft: "#2A2114",
+  ochre: "#E0A85E",
+  ochreSoft: "#2A2013",
   // Risk.
-  clay: "#D9756B",
-  claySoft: "#2B1917",
-  slate: "#8F96A0",
-  slateSoft: "#1F2329",
+  clay: "#E47A70",
+  claySoft: "#2C1816",
+  slate: "#8E99A7",
+  slateSoft: "#18202A",
 } as const;
 
 export const SENTIMENT_STYLE: Record<VerdictSentiment, { fg: string; bg: string; label: string; symbol: string }> = {

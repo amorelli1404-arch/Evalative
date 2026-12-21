@@ -241,3 +241,16 @@ export function formatChartValue(value: number, format: ChartValueFormat): strin
       return `${signFor(value, false)}${Math.abs(value).toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
   }
 }
+
+/**
+ * Ticks moved onto multiples of `step` (e.g. whole dollars), duplicates
+ * dropped, kept inside [min, max]. A narrow domain makes niceTicks pick
+ * fractional ticks ($244.2, $244.4) that a whole-dollar label would print
+ * as "$244" twice; snapping moves the tick itself, so each label still sits
+ * at its own value on the axis.
+ */
+export function snapTicks(ticks: number[], step: number, min: number, max: number): number[] {
+  if (!(step > 0)) return ticks;
+  const snapped = ticks.map((tick) => Math.round(tick / step) * step).filter((tick) => tick >= min && tick <= max);
+  return snapped.filter((tick, index) => snapped.indexOf(tick) === index);
+}

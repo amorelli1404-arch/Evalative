@@ -71,15 +71,23 @@ interface Characteristic {
 
 function Characteristics({ items }: { items: Characteristic[] }) {
   if (items.length === 0) return null;
+  // When every fact has the same source, say so once at the end instead of after each fact.
+  const first = items[0].provenance;
+  const isShared = items.every((item) => item.provenance?.kind === first?.kind && item.provenance?.label === first?.label);
   return (
     <ul className="flex flex-wrap items-center gap-y-2 text-sm" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
       {items.map((item, i) => (
         <li key={item.text} className="flex items-center">
           {i > 0 && <span aria-hidden="true" className="mx-3 inline-block" style={{ width: 1, height: 12, backgroundColor: COLORS.lineStrong }} />}
           {item.text}
-          {item.provenance && <ProvenanceTag kind={item.provenance.kind} label={item.provenance.label} className="ml-2" />}
+          {!isShared && item.provenance && <ProvenanceTag kind={item.provenance.kind} label={item.provenance.label} className="ml-2" />}
         </li>
       ))}
+      {isShared && first && (
+        <li className="flex items-center ml-3">
+          <ProvenanceTag kind={first.kind} label={first.label} />
+        </li>
+      )}
     </ul>
   );
 }
@@ -100,8 +108,10 @@ function Visual({ status }: { status: AnalysisStatus }) {
           subjectLongitude={md.subject_longitude as number}
           saleComparables={md.comparables}
           rentalComparables={[]}
+          height="100%"
         />
-        <span className={`${caption} px-2 py-1`} style={{ ...captionStyle, backgroundColor: TINT.canvasScrim }}>
+        {/* Top right, clear of the zoom buttons (top left) and the map credit (bottom right). */}
+        <span className="absolute right-3 top-3 z-[1000] text-[11px] uppercase px-2 py-1" style={{ ...captionStyle, backgroundColor: TINT.canvasScrim }}>
           Location · {md.comparables.length} comparables
         </span>
       </>
@@ -146,7 +156,7 @@ function HeadlineFigure({ label, children, note, delay, provenance }: HeadlineFi
       </div>
       <span
         className="block tabular-nums"
-        style={{ ...TYPE.pageTitle, color: COLORS.ink }}
+        style={{ ...TYPE.pageTitle, fontSize: "clamp(1.5rem, 1.05rem + 1.05vw, 2.125rem)", color: COLORS.ink }}
       >
         {children}
       </span>
@@ -211,15 +221,14 @@ export default function PropertyHeader({ assessment, onNavigate }: PropertyHeade
 
   return (
     <section aria-labelledby="property-title">
-      <div className="ws-hero relative overflow-hidden" style={{ backgroundColor: COLORS.paper }}>
-        <div className="ws-hero-visual relative lg:absolute lg:inset-0">
+      {/* Text and visual side by side on wide screens, visual first on narrow ones: the map is never under the type. */}
+      <div className="ws-hero ws-panel relative overflow-hidden" style={{ backgroundColor: COLORS.paper }}>
+        <div className="ws-hero-visual ws-hero-frame relative overflow-hidden lg:order-2">
           <Visual status={evidence.status} />
         </div>
-        {/* Scrims keep the type readable; they ignore the pointer so the map underneath stays usable. */}
-        <div className="ws-hero-scrim hidden lg:block absolute inset-0 pointer-events-none z-[900]" aria-hidden="true" />
 
-        <div className="relative z-[1000] pointer-events-none lg:min-h-[inherit] flex flex-col justify-end px-5 py-7 md:px-10 md:py-10">
-          <div className="pointer-events-auto max-w-[760px]">
+        <div className="relative min-w-0 flex flex-col justify-end px-5 py-7 md:px-10 md:py-10 lg:order-1">
+          <div className="max-w-[760px]">
             <span className="ws-enter inline-flex items-center gap-2 text-[11px] mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.04em" }}>
               <span aria-hidden="true" className="inline-block rounded-full" style={{ width: 7, height: 7, backgroundColor: status.color }} />
               {status.label}

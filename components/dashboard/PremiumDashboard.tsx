@@ -27,7 +27,8 @@ import SectionErrorBoundary from "./SectionErrorBoundary";
 import { LoadingState } from "./states";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { Eyebrow } from "./ui";
-import { PathFooter, SectionTabs, SideNav, ViewPills } from "./WorkspaceNavigation";
+import { ViewTransition, WorkspaceMotion } from "./motion";
+import { BottomTabBar, PathFooter, SideNav, ViewPills } from "./WorkspaceNavigation";
 
 /** Shown in a section's place while its code is being downloaded. */
 function SectionLoading() {
@@ -122,7 +123,9 @@ export default function PremiumDashboard({ tier }: { tier: DashboardTier }) {
     // One request policy for everything inside, the provider's own hooks included.
     <SWRConfig value={SWR_DEFAULTS}>
       <AssumptionsProvider>
-        <WorkspaceShell tier={tier} />
+        <WorkspaceMotion>
+          <WorkspaceShell tier={tier} />
+        </WorkspaceMotion>
       </AssumptionsProvider>
     </SWRConfig>
   );
@@ -357,7 +360,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
       <div className="min-w-0">
         <div ref={topRef} className="ws-anchor w-full lg:hidden" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
           <div className="px-5 md:px-10">
-            <div className="no-print flex items-center justify-between gap-4 pt-5 pb-2">
+            <div className="no-print flex items-center justify-between gap-4 py-4">
               <div className="flex items-center gap-3 min-w-0">
                 {badge}
                 <WorkspaceContext />
@@ -366,25 +369,27 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
                 Print analysis
               </button>
             </div>
-            <SectionTabs activeSection={activeSection} onSelect={navigate} />
           </div>
         </div>
 
-        <div ref={contentRef} id={CONTENT_ID} tabIndex={-1} role="region" aria-label={viewOf(activeTab)?.label} className="ws-anchor max-w-[1240px] mx-auto px-5 md:px-10 pt-8 pb-24" style={{ outline: "none" }}>
+        <div ref={contentRef} id={CONTENT_ID} tabIndex={-1} role="region" aria-label={viewOf(activeTab)?.label} className="ws-anchor max-w-[1240px] mx-auto px-5 md:px-10 pt-8 pb-36 lg:pb-24" style={{ outline: "none" }}>
           <ViewPills activeSection={activeSection} activeView={activeTab} tier={tier} onSelect={navigate} />
 
           <ConnectionNotice />
 
-          {/* Keyed by view, so each view fades in once as it replaces the last (see .ws-view-enter). */}
-          <div key={activeTab} data-view-content className="ws-view-enter">
+          {/* Keyed by view, so each view rises and fades in once as it replaces the last. */}
+          <ViewTransition key={activeTab} data-view-content>
             {/* A section that fails to render or download is replaced by an error with "Try again"; the rest of the workspace carries on. */}
             <SectionErrorBoundary>
               {isLocked ? <MaxUpsell /> : <ActiveComponent tier={tier} onNavigate={navigate} onExport={exportReport} visitedViews={visitedViews} />}
             </SectionErrorBoundary>
             <PathFooter activeView={activeTab} onSelect={navigate} />
-          </div>
+          </ViewTransition>
         </div>
       </div>
+
+      {/* Narrow screens: the six sections stay one tap away at the bottom of the screen. */}
+      <BottomTabBar activeSection={activeSection} onSelect={navigate} />
     </div>
   );
 }
