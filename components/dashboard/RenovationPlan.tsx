@@ -25,7 +25,9 @@ import {
   type PlanProject,
 } from "../../lib/renovationPlan";
 import { useAssumptions } from "./AssumptionsContext";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { motion } from "framer-motion";
+import { EASE_EDITORIAL } from "./motion";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { INPUT_STYLE, NumberField, Panel, PrimaryButton, SectionHeader, SourceNote, StatRow, TextAction, formatCurrency, formatSignedCurrency } from "./ui";
 
 const DEFAULT_MONTHS = 3;
@@ -36,6 +38,50 @@ function browserStore(): Storage | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * What the ticked work takes out (cost plus carrying) against what it adds to
+ * the sale price, on one scale. Selling costs come off the added value; the
+ * net figure beside it already counts them.
+ */
+function MoneyBars({ cost, carrying, valueAdded, netGain }: { cost: number; carrying: number; valueAdded: number; netGain: number }) {
+  const out = cost + carrying;
+  const scale = Math.max(out, valueAdded, 1);
+  const width = (value: number) => `${(value / scale) * 100}%`;
+  const grow = { initial: { scaleX: 0 }, whileInView: { scaleX: 1 }, viewport: { once: true }, transition: { duration: 0.6, ease: EASE_EDITORIAL }, style: { transformOrigin: "left" } };
+  const rows = [
+    { label: "Money out", value: out, segments: [{ key: "cost", value: cost, color: COLORS.clay }, { key: "carrying", value: carrying, color: "rgba(228,122,112,0.45)" }] },
+    { label: "Added to sale price", value: valueAdded, segments: [{ key: "value", value: valueAdded, color: COLORS.moss }] },
+  ];
+  return (
+    <div className="mb-5">
+      <div className="flex items-baseline justify-between gap-4 mb-3">
+        <span style={{ ...TYPE.fieldLabel, color: COLORS.inkFaint }}>Left after selling and carrying costs</span>
+        <span style={{ ...TYPE.stat, color: netGain >= 0 ? COLORS.moss : COLORS.clay }}>{formatSignedCurrency(netGain)}</span>
+      </div>
+      <div className="flex flex-col gap-2.5">
+        {rows.map((row) => (
+          <div key={row.label}>
+            <div className="flex justify-between mb-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+              <span>{row.label}</span>
+              <span style={{ ...TYPE.figure, fontSize: "12px", color: COLORS.ink }}>{formatCurrency(row.value)}</span>
+            </div>
+            <div className="h-2.5 w-full" style={{ backgroundColor: COLORS.hairline, borderRadius: 2 }}>
+              <motion.div className="h-full flex" {...grow} style={{ ...grow.style, width: width(row.value) }}>
+                {row.segments.filter((segment) => segment.value > 0).map((segment) => (
+                  <span key={segment.key} className="h-full" style={{ width: `${(segment.value / Math.max(row.value, 1)) * 100}%`, backgroundColor: segment.color }} />
+                ))}
+              </motion.div>
+            </div>
+          </div>
+        ))}
+      </div>
+      <p className="mt-2" style={{ ...TYPE.caption, color: COLORS.inkFaint }}>
+        Money out is the work (solid) plus carrying the home while it is done (light).
+      </p>
+    </div>
+  );
 }
 
 export default function RenovationPlan() {
@@ -90,9 +136,18 @@ export default function RenovationPlan() {
         {projects.map((project) => {
           const result = resultOf(project.id);
           return (
-            <div key={project.id} className="grid md:grid-cols-12 gap-x-6 gap-y-3 py-4 items-end" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
+            <div
+              key={project.id}
+              className="grid md:grid-cols-12 gap-x-6 gap-y-3 py-4 px-3 items-end"
+              style={{
+                borderBottom: `1px solid ${COLORS.hairline}`,
+                borderLeft: `2px solid ${project.isSelected ? COLORS.accent : "transparent"}`,
+                backgroundColor: project.isSelected ? "rgba(79,179,217,0.06)" : "transparent",
+                transition: "background-color 160ms ease, border-color 160ms ease",
+              }}
+            >
               <label className="md:col-span-4 flex items-center gap-3 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-                <input type="checkbox" checked={project.isSelected} onChange={(event) => patch(project.id, (p) => ({ ...p, isSelected: event.target.checked }))} />
+                <input type="checkbox" className="h-4 w-4 shrink-0" style={{ accentColor: COLORS.accent }} checked={project.isSelected} onChange={(event) => patch(project.id, (p) => ({ ...p, isSelected: event.target.checked }))} />
                 <span>
                   <span className="block" style={{ fontWeight: 600 }}>{project.label}</span>
                   <span className="block text-xs" style={{ color: COLORS.inkMuted }}>
@@ -140,7 +195,8 @@ export default function RenovationPlan() {
 
       <div className="grid lg:grid-cols-2 gap-6">
         <Panel tone="accent">
-          <p className="text-sm leading-relaxed mb-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{planVerdict(summary)}</p>
+          <p className="mb-5" style={{ ...TYPE.subTitle, color: COLORS.ink }}>{planVerdict(summary)}</p>
+          {summary.selectedCount > 0 && <MoneyBars cost={summary.totalCost} carrying={summary.carryingCost} valueAdded={summary.totalValueAdded} netGain={summary.netGain} />}
           <StatRow label="Total cost" value={formatCurrency(summary.totalCost)} />
           <StatRow label="Added to sale price" value={formatCurrency(summary.totalValueAdded)} />
           <StatRow label={`Carrying costs (${monthsOfWork} mo × ${formatCurrency(monthlyCarryingCost)})`} value={formatCurrency(summary.carryingCost)} />
