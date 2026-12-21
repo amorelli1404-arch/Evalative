@@ -7,7 +7,7 @@
  * From those, the highest price each limit allows and which one binds.
  *
  * The ratios default to the widely used 28% / 36% guideline and are
- * adjustable: lenders and loan programmes differ, and this is not a loan
+ * adjustable: lenders and loan programs differ, and this is not a loan
  * approval. Mortgage insurance on a small down payment is not counted, and
  * is flagged whenever it would apply. Income, debts and cash are the user's
  * own figures; nothing is assumed for them.
@@ -169,7 +169,7 @@ export function assessAffordability(profile: AffordabilityProfile, loan: Afforda
       : `These figures do not support a purchase: ${limitWords[bindingLimit]} leave no room for a housing payment.`;
 
   const notes = [
-    `Ratios used: ${profile.frontRatioPercent}% of gross income for housing, ${profile.backRatioPercent}% for all debts. A common guideline, not a loan approval; lenders and loan programmes differ.`,
+    `Ratios used: ${profile.frontRatioPercent}% of gross income for housing, ${profile.backRatioPercent}% for all debts. A common guideline, not a loan approval; lenders and loan programs differ.`,
     "The housing payment counts principal, interest, property tax, insurance and HOA. Upkeep is not part of a lender's ratio.",
   ];
   if (loan.downPaymentPercent < MORTGAGE_INSURANCE_BELOW_PERCENT) {

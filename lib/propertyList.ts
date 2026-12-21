@@ -3,7 +3,7 @@
  *
  * Shapes the My Properties list: one row per saved property (GET /properties)
  * joined with its portfolio figures (GET /portfolio), plus the sample
- * property as a first row. It says which row is being analysed, what state
+ * property as a first row. It says which row is being analyzed, what state
  * each is in, and whether a row can be opened.
  *
  * One call takes ONE source. Pass either the real list or the demo list,
@@ -40,7 +40,7 @@ export interface PropertyListRow {
   value: number | null;
   /** Monthly net cash flow from the portfolio; null when it is unknown. */
   monthlyCashFlow: number | null;
-  /** The property the workspace is analysing now. */
+  /** The property the workspace is analyzing now. */
   isActive: boolean;
   /** A saved row from the demo list: for display only. */
   isDemo: boolean;
@@ -56,7 +56,7 @@ export interface PropertyListInput {
   properties: readonly Property[];
   /** Portfolio figures for the same source as `properties`; rows without a match keep null figures. */
   portfolio?: Pick<PortfolioSummary, "properties"> | null;
-  /** connectedProperty.propertyId: null while the sample property is being analysed. */
+  /** connectedProperty.propertyId: null while the sample property is being analyzed. */
   activePropertyId: string | null;
   /** True when `properties` and `portfolio` are the demo list. Defaults to false. */
   isDemo?: boolean;
@@ -135,7 +135,7 @@ export function buildPropertyList(input: PropertyListInput): PropertyListRow[] {
   return input.includeSample === false ? saved : [sampleRow(input.activePropertyId), ...saved];
 }
 
-/** The row being analysed now; null when the active property is not in the list (still loading, or deleted elsewhere). */
+/** The row being analyzed now; null when the active property is not in the list (still loading, or deleted elsewhere). */
 export function activeRow(rows: readonly PropertyListRow[]): PropertyListRow | null {
   const found = rows.filter((row) => row.isActive);
   return found.length > 0 ? found[0] : null;

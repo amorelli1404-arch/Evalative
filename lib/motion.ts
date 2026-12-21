@@ -33,7 +33,7 @@ export function countAt(from: number, to: number, progress: number): number {
 export const DURATION_MS = { fast: 150, base: 200, slow: 250 } as const;
 export type MotionSpeed = keyof typeof DURATION_MS;
 
-/** `editorial` for things that move, `standard` for colour and opacity. */
+/** `editorial` for things that move, `standard` for color and opacity. */
 export const EASING = { editorial: "cubic-bezier(0.16, 1, 0.3, 1)", standard: "ease" } as const;
 
 /**

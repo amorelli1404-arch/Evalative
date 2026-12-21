@@ -76,7 +76,7 @@ describe("formatNumberDraft", () => {
 });
 
 describe("isDraftOf / syncNumberDraft", () => {
-  test("recognises different spellings of the same number", () => {
+  test("recognizes different spellings of the same number", () => {
     expect(isDraftOf("1.", 1)).toBe(true);
     expect(isDraftOf("1.0", 1)).toBe(true);
     expect(isDraftOf("01", 1)).toBe(true);

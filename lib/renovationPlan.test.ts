@@ -32,10 +32,10 @@ describe("defaults", () => {
 
   it("a new cost keeps the survey's resale share until the user sets the value", () => {
     const bathroom = defaultPlanProjects()[2];
-    const dearer = withCost(bathroom, 40000);
-    expect(dearer.valueAdded).toBe(29480);
-    expect(dearer.basis).toBe("national");
-    const own = withValueAdded(dearer, 35000);
+    const pricier = withCost(bathroom, 40000);
+    expect(pricier.valueAdded).toBe(29480);
+    expect(pricier.basis).toBe("national");
+    const own = withValueAdded(pricier, 35000);
     expect(own.basis).toBe("own");
     expect(withCost(own, 50000).valueAdded).toBe(35000);
   });

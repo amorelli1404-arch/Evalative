@@ -15,7 +15,7 @@ describe("tooltipWidth", () => {
 });
 
 describe("placeTooltip", () => {
-  test("centres the tooltip under the word when there is room", () => {
+  test("centers the tooltip under the word when there is room", () => {
     // Arrange
     const anchor = { left: 600, top: 200, width: 100, height: 16 };
 

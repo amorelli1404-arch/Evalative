@@ -29,7 +29,7 @@ interface RentalTemplate {
   listedDate: string;
 }
 
-/** Six listings whose rent per square foot is centred on the sample figure (median factor 1.0). */
+/** Six listings whose rent per square foot is centered on the sample figure (median factor 1.0). */
 const RENTAL_TEMPLATES: readonly RentalTemplate[] = [
   { sizeFactor: 0.97, rentPerSqftFactor: 1.0, bedrooms: 3, bathrooms: 2, distanceMiles: 0.2, bearingDeg: 60, daysOnMarket: 12, listedDate: "2026-11-14" },
   { sizeFactor: 0.92, rentPerSqftFactor: 1.04, bedrooms: 3, bathrooms: 2, distanceMiles: 0.3, bearingDeg: 130, daysOnMarket: 9, listedDate: "2026-11-20" },

@@ -43,7 +43,7 @@ const ALLOWED_URL_PROTOCOLS = ["http:", "https:"];
 /**
  * The link as the browser understands it, or null unless it is a plain
  * http(s) address. The protocol is read from the parsed URL, so
- * "javascript:", "data:" and spellings the parser normalises into them are
+ * "javascript:", "data:" and spellings the parser normalizes into them are
  * all refused; addresses carrying a username or password are refused too,
  * since the hostname shown would not be the whole story.
  */

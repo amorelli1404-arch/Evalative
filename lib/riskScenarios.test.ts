@@ -37,7 +37,7 @@ describe("buildRiskScenarios", () => {
     expect(byId("rate_rise").netProfit).toBeCloseTo(shocked.netProfit, 6);
   });
 
-  test("dearer upkeep costs half the maintenance budget again", () => {
+  test("more expensive upkeep costs half the maintenance budget again", () => {
     expect(byId("upkeep_rise").annualCashFlowChange).toBeCloseTo(-0.5 * 0.01 * 400000, 6);
   });
 

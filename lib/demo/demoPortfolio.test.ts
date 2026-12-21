@@ -30,7 +30,7 @@ describe("buildDemoPortfolio", () => {
     });
   });
 
-  it("gives every row an id that is recognisably demo and matches its details row", () => {
+  it("gives every row an id that is recognizably demo and matches its details row", () => {
     portfolio.properties.forEach((p, i) => {
       expect(isDemoId(p.property_id)).toBe(true);
       expect(p.property_id).toBe(demoPropertyId(i));

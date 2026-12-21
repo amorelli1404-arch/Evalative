@@ -32,7 +32,7 @@ describe("interpretMarket", () => {
     expect(f[0].title).toMatch(/tight/i);
   });
 
-  it("reads high inventory with slow sales as a market favouring buyers", () => {
+  it("reads high inventory with slow sales as a market favoring buyers", () => {
     const f = interpretMarket({ ...NONE, inventoryLevel: "high", medianDaysOnMarket: 75 });
     expect(f[0].tone).toBe("positive");
     expect(f[0].title).toMatch(/buyers/i);

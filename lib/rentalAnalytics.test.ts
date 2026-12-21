@@ -23,7 +23,7 @@ describe("summarizeRentalComps", () => {
     { listing_rent: 2200, square_footage: null },
   ];
 
-  it("summarises rents and scales the median rent per sq ft to the subject", () => {
+  it("summarizes rents and scales the median rent per sq ft to the subject", () => {
     const s = summarizeRentalComps(comps, 1200);
     expect(s?.count).toBe(4);
     expect(s?.medianRent).toBe(2300);

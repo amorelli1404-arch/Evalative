@@ -81,7 +81,7 @@ describe("brandingLines", () => {
       "Jo Park, Acme Realty",
       "555-0100 · jo@acme.com",
       "https://acme.com",
-      "Licence CA 0123",
+      "License CA 0123",
     ]);
     expect(brandingLines({ agency_name: "Acme Realty" })).toEqual(["Acme Realty"]);
   });

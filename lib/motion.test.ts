@@ -128,7 +128,7 @@ describe("alpha", () => {
     expect(alpha("var(--ws-ink)", 0.5)).toBe("var(--ws-ink)");
   });
 
-  test("the named tints and shadows are derived from palette colours", () => {
+  test("the named tints and shadows are derived from palette colors", () => {
     expect(TINT.accentBand).toBe(alpha(COLORS.accent, 0.16));
     expect(TINT.canvasScrim).toBe(alpha(COLORS.canvas, 0.85));
     expect(SHADOW.popover).toBe("0 8px 24px rgba(0, 0, 0, 0.35)");
@@ -155,7 +155,7 @@ describe("app/globals.css mirrors the tokens", () => {
     return match ? match[1].trim() : null;
   };
 
-  test("workspace colour variables equal the theme palette", () => {
+  test("workspace color variables equal the theme palette", () => {
     // Arrange
     const pairs: Array<[string, string]> = [
       ["ws-canvas", COLORS.canvas], ["ws-paper", COLORS.paper], ["ws-hover", COLORS.hover], ["ws-raised", COLORS.raised],

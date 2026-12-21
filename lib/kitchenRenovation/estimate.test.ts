@@ -14,7 +14,7 @@ const NO_ADJUSTMENTS: EstimateAdjustments = { localLaborPercent: 0, salesTaxPerc
 const MEASURED: KitchenMeasurements = { floorAreaSqFt: 100, cabinetRunFt: 20 };
 
 describe("price table", () => {
-  test("every entry has a positive ordered range, a known source and a labour share between 0 and 1", () => {
+  test("every entry has a positive ordered range, a known source and a labor share between 0 and 1", () => {
     for (const [id, raw] of Object.entries(PRICE_TABLE)) {
       const entry: PriceEntry = raw;
       expect(entry.low, id).toBeGreaterThan(0);
@@ -85,17 +85,17 @@ describe("selectedPriceIds", () => {
 });
 
 describe("calculateKitchenEstimate", () => {
-  test("a line is quantity x unit price, split into materials and labour", () => {
+  test("a line is quantity x unit price, split into materials and labor", () => {
     const estimate = calculateKitchenEstimate({ ...RETAIN_ALL, worktop: "quartz" }, { ...MEASURED, countertopAreaSqFt: 40 }, NO_ADJUSTMENTS);
     const worktop = estimate.lines.find((line) => line.id === "worktopQuartz");
-    // 40 sq ft x $100 (mid-range band midpoint) = $4,000; 25% labour.
+    // 40 sq ft x $100 (mid-range band midpoint) = $4,000; 25% labor.
     expect(worktop).toMatchObject({ quantity: 40, unitExpected: 100, expected: 4000, material: 3000, labor: 1000, low: 3600, high: 4400 });
     // Demolition: 100 sq ft x $8.75 = $875.
     expect(estimate.demolition).toBe(875);
     expect(estimate.expected.total).toBe(4875);
   });
 
-  test("totals equal the sum of the lines, and materials + labour equal the subtotal", () => {
+  test("totals equal the sum of the lines, and materials + labor equal the subtotal", () => {
     const config: KitchenConfig = {
       quality: "premium", cabinets: "semi_custom", worktop: "granite", flooring: "porcelain", layoutChange: true,
       extras: { ...NO_EXTRAS, backsplash: true, sinkAndTap: true, appliances: true, wallPainting: true, island: true },
@@ -123,7 +123,7 @@ describe("calculateKitchenEstimate", () => {
     expect(quartz.expected.total - laminate.expected.total).toBe(lineDelta);
   });
 
-  test("the local labour adjustment changes labour only", () => {
+  test("the local labor adjustment changes labor only", () => {
     const base = calculateKitchenEstimate({ ...RETAIN_ALL, cabinets: "stock" }, MEASURED, NO_ADJUSTMENTS);
     const higher = calculateKitchenEstimate({ ...RETAIN_ALL, cabinets: "stock" }, MEASURED, { ...NO_ADJUSTMENTS, localLaborPercent: 20 });
     expect(higher.materials).toBe(base.materials);
@@ -133,7 +133,7 @@ describe("calculateKitchenEstimate", () => {
 
   test("sales tax applies to materials only and contingency to the taxed subtotal", () => {
     const estimate = calculateKitchenEstimate({ ...RETAIN_ALL, worktop: "quartz" }, { ...MEASURED, countertopAreaSqFt: 40 }, { localLaborPercent: 0, salesTaxPercent: 10, contingencyPercent: 10 });
-    // Materials: worktop 3,000 + demolition 87.5 -> 88; labour 1,000 + 787.5 -> 788.
+    // Materials: worktop 3,000 + demolition 87.5 -> 88; labor 1,000 + 787.5 -> 788.
     expect(estimate.expected.salesTax).toBe(Math.round(estimate.materials * 0.1));
     expect(estimate.expected.contingency).toBe(Math.round((estimate.expected.subtotal + estimate.expected.salesTax) * 0.1));
     expect(estimate.expected.total).toBe(estimate.expected.subtotal + estimate.expected.salesTax + estimate.expected.contingency);
@@ -175,7 +175,7 @@ describe("confidence", () => {
 
     const derived = calculateKitchenEstimate({ ...RETAIN_ALL, worktop: "quartz", extras: { ...NO_EXTRAS, backsplash: true, wallPainting: true } }, MEASURED, NO_ADJUSTMENTS);
     expect(derived.confidence.reasons.join(" ")).toContain("derived from another measurement");
-    expect(derived.confidence.reasons.join(" ")).toContain("labour adjustment is set");
+    expect(derived.confidence.reasons.join(" ")).toContain("labor adjustment is set");
     expect(["moderate", "low", "very_low"]).toContain(derived.confidence.level);
   });
 });

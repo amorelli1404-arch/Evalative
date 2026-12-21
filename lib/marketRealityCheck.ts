@@ -3,7 +3,7 @@
  *
  * Puts two of the user's own assumptions next to real public data from the
  * valuation report: annual appreciation vs FHFA price trends for the
- * neighbourhood (census tract) and the metro/state, and the mortgage rate
+ * neighborhood (census tract) and the metro/state, and the mortgage rate
  * vs Freddie Mac's weekly 30-year average and its 52-week range. Nothing
  * here changes the user's numbers; it only says where they sit.
  */
@@ -30,7 +30,7 @@ export interface AppreciationCheck {
 }
 
 function areaLabel(series: TrendSeriesLike): string {
-  return series.geography === "tract" ? "This neighbourhood" : series.name;
+  return series.geography === "tract" ? "This neighborhood" : series.name;
 }
 
 export function checkAppreciation(

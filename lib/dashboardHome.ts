@@ -2,7 +2,7 @@
  * lib/dashboardHome.ts
  *
  * What the dashboard's first screen says about the account as a whole:
- * which saved properties the numbers favour, what was researched last and
+ * which saved properties the numbers favor, what was researched last and
  * what needs attention. Every function takes ONE real source; nothing here
  * invents a figure, and a missing figure is left out rather than read as zero.
  */

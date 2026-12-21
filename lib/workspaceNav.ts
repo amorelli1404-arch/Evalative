@@ -56,7 +56,7 @@ export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
     label: "Market Insights",
     views: [
       { key: "market_intelligence", label: "Local market" },
-      { key: "neighborhood", label: "Neighbourhood" },
+      { key: "neighborhood", label: "Neighborhood" },
       { key: "micro_market", label: "Rate sensitivity", maxOnly: true },
     ],
   },

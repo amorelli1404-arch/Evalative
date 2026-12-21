@@ -55,7 +55,7 @@ function rounded(value: number | null): number | null {
   return value === null ? null : roundDecimals(value, PERCENT_DECIMALS);
 }
 
-function summarise(geography: string, points: DemoIndexPoint[], periodsPerYear: number): DemoTrendSeries {
+function summarize(geography: string, points: DemoIndexPoint[], periodsPerYear: number): DemoTrendSeries {
   const last = points[points.length - 1];
   const yearAgo = points[points.length - 1 - periodsPerYear];
   const fiveYearsAgo = points[points.length - 1 - periodsPerYear * FIVE_YEARS];
@@ -69,12 +69,12 @@ function summarise(geography: string, points: DemoIndexPoint[], periodsPerYear: 
 
 /** Quarterly metro-level series: 21 points, five years of history. */
 export function buildDemoMetroTrend(): DemoTrendSeries {
-  return summarise("metro", toPoints(METRO_QUARTER_ENDS, METRO_QUARTERLY_CHANGE_PERCENT), QUARTERS_PER_YEAR);
+  return summarize("metro", toPoints(METRO_QUARTER_ENDS, METRO_QUARTERLY_CHANGE_PERCENT), QUARTERS_PER_YEAR);
 }
 
-/** Annual neighbourhood-level series: 7 points. */
+/** Annual neighborhood-level series: 7 points. */
 export function buildDemoNeighbourhoodTrend(): DemoTrendSeries {
-  return summarise("tract", toPoints(NEIGHBOURHOOD_YEAR_ENDS, NEIGHBOURHOOD_ANNUAL_CHANGE_PERCENT), 1);
+  return summarize("tract", toPoints(NEIGHBOURHOOD_YEAR_ENDS, NEIGHBOURHOOD_ANNUAL_CHANGE_PERCENT), 1);
 }
 
 /** The demo area's yearly price growth (%), used to bring older listings to today's market. */

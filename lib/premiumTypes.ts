@@ -37,7 +37,7 @@ export interface FinancingInputs {
   annualMaintenancePercent: number;
   annualPropertyTaxPercent: number;
   monthlyRentalEstimate: number;
-  /** Share of rent lost to empty months (%). Omitted = 0, the original behaviour. */
+  /** Share of rent lost to empty months (%). Omitted = 0, the original behavior. */
   vacancyPercent?: number;
   /** Management fee as a share of rent actually collected (%). Omitted = 0. */
   managementPercent?: number;
@@ -260,7 +260,7 @@ export interface CapitalDecisionInputs {
   loanBalanceAtExit: number;
   /** Payments in monthlyOwnCost that stop once the loan is paid off within the hold. */
   mortgagePaymentsSaved: number;
-  /** One-off costs of buying (closing costs). Omitted = 0, the original behaviour. Only rent-vs-buy pays them. */
+  /** One-off costs of buying (closing costs). Omitted = 0, the original behavior. Only rent-vs-buy pays them. */
   purchaseClosingCosts?: number;
 }
 

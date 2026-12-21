@@ -269,7 +269,7 @@ describe("buildReportDocument", () => {
       ["Valuation", "Excluded, no data", "No estimate"],
       ["Cash flow", "12.5 / 35", "−$310/mo"],
     ]);
-    expect(verdict.lists.map((list) => list.title)).toEqual(["In its favour", "What would change the verdict"]);
+    expect(verdict.lists.map((list) => list.title)).toEqual(["In its favor", "What would change the verdict"]);
   });
 
   test("does not change its input", () => {

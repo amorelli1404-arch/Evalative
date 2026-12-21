@@ -3,7 +3,7 @@
  *
  * Turns the local market history the valuation report already returns into
  * chart series: the ZIP code's monthly asking price, homes for sale and days
- * on market, and the neighbourhood and metro price indexes side by side.
+ * on market, and the neighborhood and metro price indexes side by side.
  *
  * Nothing is filled in. A month with no figure is dropped, never read as
  * zero; a series with too few months is reported as such so the view can say
@@ -173,11 +173,11 @@ function rebasedLine(key: IndexLine["key"], points: readonly SeriesPoint[]): Ind
 }
 
 /**
- * The neighbourhood and metro price indexes on one axis. The two are
+ * The neighborhood and metro price indexes on one axis. The two are
  * published on different bases and at different intervals, so they are
  * compared only on the periods both report and each is rebased to 100 at
  * the first of those. When they share too few periods (or one is missing),
- * the longer usable index is returned on its own, neighbourhood first.
+ * the longer usable index is returned on its own, neighborhood first.
  */
 export function compareIndexSeries(neighborhood: readonly IndexPoint[] | null | undefined, metro: readonly IndexPoint[] | null | undefined): IndexComparison {
   const local = toSeriesPoints(neighborhood);

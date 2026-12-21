@@ -51,7 +51,7 @@ describe("the user's own price", () => {
     calculateKitchenEstimate(PLAN.config, PLAN.measurements, { ...DEFAULT_ADJUSTMENTS, localLaborPercent }, { sinkAndTap: { unitPrice } })
       .lines.find((entry) => entry.id === "sinkAndTap");
 
-  test("is not changed by the state labour level", () => {
+  test("is not changed by the state labor level", () => {
     expect(line(900, 35)?.expected).toBe(line(900, 0)?.expected);
     expect(line(900, 35)?.expected).toBe(900);
   });

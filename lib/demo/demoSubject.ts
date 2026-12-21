@@ -27,7 +27,7 @@ export interface DemoSubject {
   readonly bedrooms: number;
   readonly bathrooms: number;
   readonly yearBuilt: number;
-  /** An approximate city-centre point, not an address. */
+  /** An approximate city-center point, not an address. */
   readonly latitude: number;
   readonly longitude: number;
   readonly city: string;
@@ -101,7 +101,7 @@ export interface Coordinates {
 
 /**
  * A point `distanceMiles` from the origin on a compass bearing (0 = north,
- * 90 = east). Flat-earth approximation, which is accurate to a few metres
+ * 90 = east). Flat-earth approximation, which is accurate to a few meters
  * at the sub-mile distances the demo comparables use.
  */
 export function offsetCoordinates(latitude: number, longitude: number, distanceMiles: number, bearingDeg: number): Coordinates {

@@ -138,7 +138,7 @@ describe("diffScenarios", () => {
     expect(diff.isBetter).toBe(false);
   });
 
-  test("gives no delta and no judgement when one side has no figure", () => {
+  test("gives no delta and no judgment when one side has no figure", () => {
     const base = computeScenarioOutcome(withChange({ downPaymentPercent: 100 }));
     const other = computeScenarioOutcome(withChange({ monthlyRent: 0, downPaymentPercent: 100 }));
 

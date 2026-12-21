@@ -101,7 +101,7 @@ describe("demo price trends", () => {
     expect(metro.yoy_change_pct).toBeCloseTo(((last - yearAgo) / yearAgo) * 100, 2);
   });
 
-  it("gives the neighbourhood series annual points and both summary figures", () => {
+  it("gives the neighborhood series annual points and both summary figures", () => {
     const tract = buildDemoNeighbourhoodTrend();
 
     expect(tract.geography).toBe("tract");
@@ -127,7 +127,7 @@ describe("demo market conditions", () => {
 
   it("labels the market with codes the existing describers know", () => {
     expect(market.conditions_label).toBe("seller_favored");
-    expect(describeMarketConditions(market.conditions_label as string)).toBe("A market that favours sellers");
+    expect(describeMarketConditions(market.conditions_label as string)).toBe("A market that favors sellers");
     market.conditions_signals.forEach((signal) => expect(describeMarketSignal(signal)).toMatch(/—/));
   });
 
@@ -140,7 +140,7 @@ describe("demo market conditions", () => {
     expect(last.active_listing_count).toBe(market.active_listing_count);
   });
 
-  it("classifies a slow market with many price cuts as buyer favoured", () => {
+  it("classifies a slow market with many price cuts as buyer favored", () => {
     expect(classifyDemoMarket(90, 0.4, 0.1)).toEqual({
       label: "buyer_favored",
       signals: ["homes_sitting_longer", "many_price_cuts", "weak_pending_demand"],
@@ -153,7 +153,7 @@ describe("demo market conditions", () => {
   });
 });
 
-describe("demo neighbourhood", () => {
+describe("demo neighborhood", () => {
   const stats = buildDemoNeighbourhood(DEFAULT_ASSUMPTIONS);
 
   it("uses the sample property's property-tax assumption as the effective rate", () => {

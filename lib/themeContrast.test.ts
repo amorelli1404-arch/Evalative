@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { COLORS } from "../components/dashboard/theme";
 
-/** WCAG 2 relative luminance of a six-digit hex colour. */
+/** WCAG 2 relative luminance of a six-digit hex color. */
 function luminance(hex: string): number {
   const channel = (start: number): number => {
     const value = parseInt(hex.slice(start, start + 2), 16) / 255;
@@ -22,11 +22,11 @@ const GRAPHIC_MINIMUM = 3;
 describe("workspace palette contrast", () => {
   const textColours = { ink: COLORS.ink, inkMuted: COLORS.inkMuted, inkFaint: COLORS.inkFaint, accent: COLORS.accent, moss: COLORS.moss, ochre: COLORS.ochre, clay: COLORS.clay, slate: COLORS.slate };
 
-  test.each(Object.entries(textColours))("%s is readable as text on every surface", (_name, colour) => {
-    SURFACES.forEach((surface) => expect(contrast(colour, surface)).toBeGreaterThanOrEqual(TEXT_MINIMUM));
+  test.each(Object.entries(textColours))("%s is readable as text on every surface", (_name, color) => {
+    SURFACES.forEach((surface) => expect(contrast(color, surface)).toBeGreaterThanOrEqual(TEXT_MINIMUM));
   });
 
-  test("forest is a mark colour: clear as a graphic, too dark for text", () => {
+  test("forest is a mark color: clear as a graphic, too dark for text", () => {
     SURFACES.forEach((surface) => expect(contrast(COLORS.forest, surface)).toBeGreaterThanOrEqual(GRAPHIC_MINIMUM));
     expect(contrast(COLORS.forest, COLORS.raised)).toBeLessThan(TEXT_MINIMUM);
   });

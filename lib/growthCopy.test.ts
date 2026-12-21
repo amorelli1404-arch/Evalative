@@ -28,7 +28,7 @@ describe("rentAndCostClause", () => {
 });
 
 describe("rentAndCostSentence", () => {
-  it("capitalises the clause and ends it", () => {
+  it("capitalizes the clause and ends it", () => {
     expect(rentAndCostSentence({ annualRentGrowthPercent: 0, annualCostInflationPercent: 0 })).toBe("Rent and running costs are held at today's figures.");
   });
 });

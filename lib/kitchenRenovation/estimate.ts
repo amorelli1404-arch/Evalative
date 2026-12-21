@@ -44,7 +44,7 @@ export interface KitchenMeasurements {
 }
 
 export interface EstimateAdjustments {
-  /** Applied to the labour part of every line. 0 = national prices as published. */
+  /** Applied to the labor part of every line. 0 = national prices as published. */
   localLaborPercent: number;
   /** Applied to materials only. US sales tax varies by state and locality. */
   salesTaxPercent: number;
@@ -309,7 +309,7 @@ function assessConfidence(lines: EstimateLine[], missingCount: number, adjustmen
   }
   if (adjustments.localLaborPercent === 0) {
     score -= NO_LOCAL_ADJUSTMENT_PENALTY;
-    reasons.push("No state or local labour adjustment is set, so labour is priced at the national level.");
+    reasons.push("No state or local labor adjustment is set, so labor is priced at the national level.");
   }
 
   const capped = Math.max(0, Math.min(MAX_CONFIDENCE_SCORE, score));

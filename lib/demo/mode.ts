@@ -46,7 +46,7 @@ export function resolveDataSource(propertyId: string | null | undefined, syncSta
 }
 
 export interface AccountListState {
-  /** The property the workspace is analysing, or null for the sample property. */
+  /** The property the workspace is analyzing, or null for the sample property. */
   propertyId: string | null | undefined;
   /** True when the real request returned data -- an empty list counts as data. */
   hasRealData: boolean;

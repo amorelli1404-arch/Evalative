@@ -126,7 +126,7 @@ function total(rows: readonly PortfolioProperty[], pick: (row: PortfolioProperty
   };
 }
 
-function summarise(rows: PortfolioProperty[]): PortfolioSummary {
+function summarize(rows: PortfolioProperty[]): PortfolioSummary {
   const value = total(rows, (r) => r.current_value);
   const balance = total(rows, (r) => r.mortgage_balance);
   const equity = total(rows, (r) => r.estimated_equity);
@@ -153,9 +153,9 @@ function summarise(rows: PortfolioProperty[]): PortfolioSummary {
  */
 export function buildDemoPortfolio(assumptions: PropertyAssumptions, comps: CompProperty[] = SAMPLE_COMPS): DemoPortfolio {
   const baseValue = demoValueEstimate(assumptions, comps).value;
-  if (baseValue === null || baseValue <= 0) return { portfolio: summarise([]), properties: [] };
+  if (baseValue === null || baseValue <= 0) return { portfolio: summarize([]), properties: [] };
   const homes = DEMO_HOMES.map((profile, index) => buildHome(profile, index, baseValue, assumptions));
-  return { portfolio: summarise(homes.map((h) => h.row)), properties: homes.map((h) => h.details) };
+  return { portfolio: summarize(homes.map((h) => h.row)), properties: homes.map((h) => h.details) };
 }
 
 export function buildDemoPortfolioSummary(assumptions: PropertyAssumptions): PortfolioSummary {

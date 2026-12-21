@@ -2,7 +2,7 @@
  * lib/kitchenRenovation/stateLabor.ts
  *
  * How construction wages in each US state compare with the national
- * average, used as the starting point for the estimate's local labour
+ * average, used as the starting point for the estimate's local labor
  * adjustment.
  *
  * DATA. Mean hourly wages for carpenters (SOC 47-2031), electricians

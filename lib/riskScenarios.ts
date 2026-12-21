@@ -81,7 +81,7 @@ function buildShocks(base: InvestmentScenarioInputs, baseOutput: InvestmentScena
     },
     {
       id: "upkeep_rise",
-      title: `Upkeep ${RISK_SHOCKS.upkeepRisePercent}% dearer`,
+      title: `Upkeep ${RISK_SHOCKS.upkeepRisePercent}% more expensive`,
       change: `Maintenance goes from ${percent(base.annualMaintenancePercent)} to ${percent(base.annualMaintenancePercent * upkeepFactor)} of the price each year.`,
       output: run({ ...base, annualMaintenancePercent: base.annualMaintenancePercent * upkeepFactor }),
     },

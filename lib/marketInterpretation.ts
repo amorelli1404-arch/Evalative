@@ -50,7 +50,7 @@ function readSupply(e: MarketEvidence): MarketFinding | null {
     return { key: "supply", tone: "caution", title: "A tight market", meaning: "Few homes for sale and they sell quickly — expect competition and less room to negotiate.", evidence };
   }
   if (inv === "high" && slow) {
-    return { key: "supply", tone: "positive", title: "A market that favours buyers", meaning: "Plenty of supply and slow sales usually mean more room to negotiate on price.", evidence };
+    return { key: "supply", tone: "positive", title: "A market that favors buyers", meaning: "Plenty of supply and slow sales usually mean more room to negotiate on price.", evidence };
   }
   if (inv === null || dom === null) {
     const meaning = dom === null

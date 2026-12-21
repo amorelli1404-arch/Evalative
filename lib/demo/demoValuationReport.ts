@@ -2,7 +2,7 @@
  * lib/demo/demoValuationReport.ts
  *
  * Demo stand-in for GET /properties/{id}/valuation-report. Location-specific
- * sections (flood, price trend, market conditions, neighbourhood, sales
+ * sections (flood, price trend, market conditions, neighborhood, sales
  * comparison) are sized to the sample property and its demo listings; the
  * two national series (mortgage rates, construction costs) come from a
  * captured response. Every attribution string starts with "Demo data".
@@ -29,7 +29,7 @@ type DemoMarketConditions = NonNullable<ValuationReport["market_conditions"]>;
 type DemoNeighbourhood = NonNullable<ValuationReport["neighborhood"]>;
 
 export const DEMO_MARKET_CONDITIONS_ATTRIBUTION = `${DEMO_ATTRIBUTION_PREFIX} — illustrative local listing figures for the sample property, not a real ZIP code.`;
-export const DEMO_NEIGHBOURHOOD_ATTRIBUTION = `${DEMO_ATTRIBUTION_PREFIX} — illustrative neighbourhood figures for the sample property, not survey results.`;
+export const DEMO_NEIGHBOURHOOD_ATTRIBUTION = `${DEMO_ATTRIBUTION_PREFIX} — illustrative neighborhood figures for the sample property, not survey results.`;
 
 /** Listing-market inputs that have no counterpart in the sample comparables. */
 const DEMO_LISTING_MARKET = {
@@ -50,12 +50,12 @@ const DEMO_MARKET_HISTORY: readonly { month: string; priceShare: number; domShar
   { month: "2026-10-01", priceShare: 0.997, domShare: 1.0, listingShare: 1.02 },
 ];
 
-/** Neighbourhood inputs with no counterpart in the assumptions. */
+/** Neighborhood inputs with no counterpart in the assumptions. */
 const DEMO_NEIGHBOURHOOD_INPUTS = {
   acsYear: 2024,
   medianHouseholdIncome: 86000,
   ownerOccupiedShare: 0.64,
-  /** Neighbourhood median home value as a share of the median demo listing price. */
+  /** Neighborhood median home value as a share of the median demo listing price. */
   homeValueShareOfListings: 0.96,
   /** Median gross rent (all unit sizes) as a share of the demo rent for this home. */
   grossRentShareOfSubjectRent: 0.8,
@@ -125,7 +125,7 @@ export function buildDemoMarketConditions(comps: SampleComp[] = SAMPLE_COMPS): D
 }
 
 /**
- * Neighbourhood figures. The effective tax rate is the sample property's
+ * Neighborhood figures. The effective tax rate is the sample property's
  * default property-tax assumption, and the estimated bill applies that rate
  * to the demo valuation -- the same derivation the backend uses.
  */

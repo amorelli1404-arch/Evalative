@@ -1,7 +1,7 @@
 import { describe, expect, test } from "vitest";
 import { NATIONAL_TRADE_WAGES, STATE_CODES, STATE_TRADE_WAGES, isStateCode, stateLaborAdjustmentPercent } from "./stateLabor";
 
-describe("state labour adjustment", () => {
+describe("state labor adjustment", () => {
   test("covers the 50 states and DC with a positive wage for every trade", () => {
     expect(STATE_CODES).toHaveLength(51);
     for (const code of STATE_CODES) {
@@ -26,7 +26,7 @@ describe("state labour adjustment", () => {
     }
   });
 
-  test("recognises state codes and rejects anything else", () => {
+  test("recognizes state codes and rejects anything else", () => {
     expect(isStateCode("TX")).toBe(true);
     expect(isStateCode("tx")).toBe(false);
     expect(isStateCode("toString")).toBe(false);

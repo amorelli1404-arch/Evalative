@@ -31,7 +31,7 @@ export interface RelevanceSubject {
 }
 
 export const COMPARABLE_RELEVANCE_RULES = {
-  /** At or under this distance counts in the listing's favour. */
+  /** At or under this distance counts in the listing's favor. */
   nearMiles: 0.5,
   /** At or over this distance is a caution. */
   farMiles: 1.5,
@@ -45,13 +45,13 @@ export const COMPARABLE_RELEVANCE_RULES = {
   recentDays: 90,
   /** Listed this many days ago, or more, is a caution. */
   staleDays: 180,
-  /** RentCast similarity at or above this counts in the listing's favour. */
+  /** RentCast similarity at or above this counts in the listing's favor. */
   strongSimilarityPercent: 90,
   /** RentCast similarity below this is a caution. */
   weakSimilarityPercent: 70,
   /** Fewer described fields than this and no tier is given. */
   minFieldsForTier: 2,
-  /** Fields in favour needed, with no cautions, for the closest tier. */
+  /** Fields in favor needed, with no cautions, for the closest tier. */
   minSupportsForCloseTier: 3,
   /** This many cautions, or more, puts a listing in the loosest tier. */
   cautionsForLooseTier: 2,
@@ -205,7 +205,7 @@ function tierFor(supports: number, cautions: number, described: number): Relevan
   return "partial";
 }
 
-function summarise(lines: RelevanceLine[], options: RelevanceOptions): string {
+function summarize(lines: RelevanceLine[], options: RelevanceOptions): string {
   const described = lines.filter((line) => line.standing !== "missing");
   const absent = lines.filter((line) => line.standing === "missing");
   if (described.length === 0) return NO_RELEVANCE_DETAIL;
@@ -245,7 +245,7 @@ export function explainComparable(
     reasons,
     cautions,
     missing: absent.map((line) => line.key),
-    summary: summarise(lines, options),
+    summary: summarize(lines, options),
   };
 }
 
@@ -253,12 +253,12 @@ export function explainComparable(
 export function describeRelevanceRules(options: RelevanceOptions = {}): string[] {
   const rules = COMPARABLE_RELEVANCE_RULES;
   return [
-    `Distance: ${rules.nearMiles} mi or less counts in a listing's favour; ${rules.farMiles} mi or more is a caution.`,
+    `Distance: ${rules.nearMiles} mi or less counts in a listing's favor; ${rules.farMiles} mi or more is a caution.`,
     `Size: within ${rules.similarSizePercent}% of the subject counts as similar; ${rules.differentSizePercent}% or more apart is a caution.`,
-    `Bedrooms: the same count counts in its favour; any difference is a caution.`,
-    `Bathrooms: the same count counts in its favour; ${rules.bathroomGapForCaution} or more apart is a caution.`,
+    `Bedrooms: the same count counts in its favor; any difference is a caution.`,
+    `Bathrooms: the same count counts in its favor; ${rules.bathroomGapForCaution} or more apart is a caution.`,
     `Listed date: within ${rules.recentDays} days counts as recent; ${rules.staleDays} days or more is a caution.`,
-    `${fieldLabel("similarity", options)}: ${rules.strongSimilarityPercent}% or more counts in its favour; under ${rules.weakSimilarityPercent}% is a caution.`,
+    `${fieldLabel("similarity", options)}: ${rules.strongSimilarityPercent}% or more counts in its favor; under ${rules.weakSimilarityPercent}% is a caution.`,
     `A field the listing or the subject does not report is named as not reported. It is never treated as zero.`,
     `These are descriptions, not a score. They do not change any valuation or weighting.`,
   ];

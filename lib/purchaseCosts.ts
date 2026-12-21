@@ -44,7 +44,7 @@ function share(amount: number, total: number): number | null {
   return total > 0 ? (amount / total) * PERCENT : null;
 }
 
-/** The cash needed at purchase, itemised. Pure: the input is not changed. */
+/** The cash needed at purchase, itemized. Pure: the input is not changed. */
 export function itemisePurchaseCosts(input: AcquisitionInput): PurchaseCostBreakdown {
   const costs = calculateAcquisitionCosts(input);
   const total = costs.totalCapitalRequired;

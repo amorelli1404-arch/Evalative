@@ -3,7 +3,7 @@
  *
  * Hand-checkable cases for the local market history series: ordering,
  * dropping (never zeroing) missing months, change over the period, the
- * "too few points" rule and the neighbourhood / metro index comparison.
+ * "too few points" rule and the neighborhood / metro index comparison.
  */
 
 import { describe, expect, it } from "vitest";
@@ -241,7 +241,7 @@ describe("compareIndexSeries", () => {
     expect(comparison.isMissingSharedPeriods).toBe(false);
   });
 
-  it("draws the neighbourhood index alone when the metro index is missing", () => {
+  it("draws the neighborhood index alone when the metro index is missing", () => {
     // Arrange
     const noMetro = null;
 
@@ -254,7 +254,7 @@ describe("compareIndexSeries", () => {
     expect(comparison.isMissingSharedPeriods).toBe(false);
   });
 
-  it("falls back to the metro index when the two share too few periods and the neighbourhood one is short", () => {
+  it("falls back to the metro index when the two share too few periods and the neighborhood one is short", () => {
     // Arrange
     const shortTract = [{ period_end: "2024-12-31", index_value: 220 }, { period_end: "2025-12-31", index_value: 230 }];
 

@@ -11,7 +11,7 @@
  *   - "search": the figure was reported by a web search summary and the
  *               source page could not be opened to confirm it.
  * No free, readable source of state- or metro-level construction PRICES
- * was found, so these stay national. Labour is adjusted by state wage
+ * was found, so these stay national. Labor is adjusted by state wage
  * levels (stateLabor.ts, BLS data) or by the user's own figure.
  *
  * To change a price, change it here with its source. Nothing else in the
@@ -174,7 +174,7 @@ export interface PriceEntry {
   unit: PriceUnit;
   /** Which measured quantity multiplies the unit price; absent for "job" items (quantity 1). */
   quantityKey?: QuantityKey;
-  /** Published installed range (materials + labour) per unit, unless `materialsOnly`. */
+  /** Published installed range (materials + labor) per unit, unless `materialsOnly`. */
   low: number;
   high: number;
   /**
@@ -182,9 +182,9 @@ export interface PriceEntry {
    * of one range. When present it replaces the even five-band split.
    */
   tierRanges?: Record<QualityTier, readonly [number, number]>;
-  /** Share of the installed price that is labour. */
+  /** Share of the installed price that is labor. */
   laborShare: number;
-  /** "source": derived from the source's own labour figure. "assumption": Evalative's split, not sourced. */
+  /** "source": derived from the source's own labor figure. "assumption": Evalative's split, not sourced. */
   laborShareBasis: "source" | "assumption";
   source: PriceSourceId;
   note?: string;
@@ -253,7 +253,7 @@ export const PRICE_TABLE = {
   floorCeramic: {
     label: "Ceramic tile floor", category: "flooring", unit: "sq ft", quantityKey: "floorArea",
     low: 9, high: 25, laborShare: 0.45, laborShareBasis: "source", source: "inchTileFloor",
-    note: "Source gives $9-$25 installed for porcelain or floor-rated ceramic, of which labour is about $5-$9.",
+    note: "Source gives $9-$25 installed for porcelain or floor-rated ceramic, of which labor is about $5-$9.",
   },
   floorPorcelain: {
     label: "Porcelain tile floor", category: "flooring", unit: "sq ft", quantityKey: "floorArea",
@@ -281,7 +281,7 @@ export const PRICE_TABLE = {
   wallPainting: {
     label: "Paint walls", category: "walls", unit: "sq ft", quantityKey: "wallArea",
     low: 2, high: 6, laborShare: 0.7, laborShareBasis: "source", source: "homeadvisorPainting",
-    note: "Source gives $2-$6 with materials, of which labour is $1.50-$4.",
+    note: "Source gives $2-$6 with materials, of which labor is $1.50-$4.",
   },
   ceilingWork: {
     label: "Ceiling drywall repair and repaint", category: "walls", unit: "sq ft", quantityKey: "ceilingArea",

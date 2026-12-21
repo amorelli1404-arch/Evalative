@@ -2,7 +2,7 @@
  * lib/sampleData.ts
  *
  * Every placeholder figure the dashboard shows lives here, so it's obvious
- * what is example data. Neighbourhood scores, market velocity and rate
+ * what is example data. Neighborhood scores, market velocity and rate
  * history used to live here too; they now come from the backend's
  * /valuation-report endpoint (free public data), so only the sample comps
  * used before a property is connected remain. Figures are

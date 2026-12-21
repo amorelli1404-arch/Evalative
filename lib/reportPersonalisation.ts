@@ -27,7 +27,7 @@ export const BRANDING_LABELS: Record<BrandingField, string> = {
   phone: "Phone",
   email: "Email",
   website: "Website",
-  license_number: "Licence number",
+  license_number: "License number",
 };
 
 export const EMPTY_BRANDING_DRAFT: BrandingDraft = { agency_name: "", contact_name: "", phone: "", email: "", website: "", license_number: "" };
@@ -97,8 +97,8 @@ export function brandingLines(branding: ReportBranding | null | undefined): stri
   if (!branding) return [];
   const who = [branding.contact_name, branding.agency_name].filter(Boolean).join(", ");
   const reach = [branding.phone, branding.email].filter(Boolean).join(" · ");
-  const licence = branding.license_number ? `Licence ${branding.license_number}` : "";
-  return [who, reach, branding.website ?? "", licence].filter((line) => line !== "");
+  const license = branding.license_number ? `License ${branding.license_number}` : "";
+  return [who, reach, branding.website ?? "", license].filter((line) => line !== "");
 }
 
 /** Notes as typed, capped and split into paragraphs. Blank lines separate paragraphs; nothing else is changed. */

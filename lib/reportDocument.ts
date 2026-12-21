@@ -690,7 +690,7 @@ function verdictSection(input: ReportInput): ReportSection {
     ],
     tables: verdict.factors.length > 0 ? [factors] : [],
     lists: [
-      { title: "In its favour", items: verdict.positives },
+      { title: "In its favor", items: verdict.positives },
       { title: "Risks", items: verdict.risks },
       { title: "What would change the verdict", items: verdict.changes },
     ],

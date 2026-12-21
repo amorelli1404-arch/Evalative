@@ -64,8 +64,8 @@ describe("describeFloodZone", () => {
 
 describe("market condition wording", () => {
   it("translates the backend's condition codes into plain language", () => {
-    expect(describeMarketConditions("buyer_favored")).toBe("A market that favours buyers");
-    expect(describeMarketConditions("seller_favored")).toBe("A market that favours sellers");
+    expect(describeMarketConditions("buyer_favored")).toBe("A market that favors buyers");
+    expect(describeMarketConditions("seller_favored")).toBe("A market that favors sellers");
     expect(describeMarketConditions("balanced")).toBe("A balanced market");
   });
 

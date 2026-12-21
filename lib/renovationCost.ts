@@ -2,7 +2,7 @@
  * lib/renovationCost.ts
  *
  * Brings a renovation price expressed in 2024 dollars to today's cost
- * using the backend's construction-cost multiplier (BLS materials + labour
+ * using the backend's construction-cost multiplier (BLS materials + labor
  * indexes via FRED, blended 55/45 — core/local_market.py), then works out
  * how much of that cost the resale bump recovers.
  *

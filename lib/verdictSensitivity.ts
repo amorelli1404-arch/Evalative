@@ -92,8 +92,8 @@ interface LeverSearch {
   lever: VerdictLever;
   key: "homeValue" | "monthlyRent" | "interestRatePercent";
   steps: number;
-  /** Value `index` steps away from today in the favourable (+1) or unfavourable (-1) direction. */
-  valueAt: (index: number, favourable: 1 | -1) => number;
+  /** Value `index` steps away from today in the favorable (+1) or unfavourable (-1) direction. */
+  valueAt: (index: number, favorable: 1 | -1) => number;
 }
 
 function leverSearches(a: PropertyAssumptions): LeverSearch[] {
@@ -103,7 +103,7 @@ function leverSearches(a: PropertyAssumptions): LeverSearch[] {
       lever: "price",
       key: "homeValue",
       steps: Math.round(price.maxPercent / price.stepPercent),
-      // A lower price is the favourable direction.
+      // A lower price is the favorable direction.
       valueAt: (i, f) => Math.round((a.homeValue * (1 - (f * i * price.stepPercent) / 100)) / price.roundTo) * price.roundTo,
     },
     {
@@ -116,7 +116,7 @@ function leverSearches(a: PropertyAssumptions): LeverSearch[] {
       lever: "rate",
       key: "interestRatePercent",
       steps: Math.round(rate.maxPoints / rate.step),
-      // A lower rate is the favourable direction.
+      // A lower rate is the favorable direction.
       valueAt: (i, f) => Math.max(rate.floor, Math.round((a.interestRatePercent - f * i * rate.step) * 1000) / 1000),
     },
   ];
@@ -147,20 +147,20 @@ export function findVerdictChanges(assumptions: PropertyAssumptions, basis: Valu
   const currentRank = RATING_RANK[assessProperty(assumptions, basis).assessment.rating];
   const changes: VerdictChange[] = [];
 
-  for (const favourable of [1, -1] as const) {
+  for (const favorable of [1, -1] as const) {
     for (const search of leverSearches(assumptions)) {
       const ratingAt = (index: number): AssessmentRating =>
-        assessProperty({ ...assumptions, [search.key]: search.valueAt(index, favourable) }, basis).assessment.rating;
+        assessProperty({ ...assumptions, [search.key]: search.valueAt(index, favorable) }, basis).assessment.rating;
       const step = firstChangedStep(search.steps, (index) =>
-        favourable === 1 ? RATING_RANK[ratingAt(index)] > currentRank : RATING_RANK[ratingAt(index)] < currentRank,
+        favorable === 1 ? RATING_RANK[ratingAt(index)] > currentRank : RATING_RANK[ratingAt(index)] < currentRank,
       );
       if (step === null) continue;
       changes.push({
         lever: search.lever,
-        direction: favourable === 1 ? "improves" : "weakens",
+        direction: favorable === 1 ? "improves" : "weakens",
         currentValue: assumptions[search.key],
-        thresholdValue: search.valueAt(step, favourable),
-        previousValue: step === 1 ? assumptions[search.key] : search.valueAt(step - 1, favourable),
+        thresholdValue: search.valueAt(step, favorable),
+        previousValue: step === 1 ? assumptions[search.key] : search.valueAt(step - 1, favorable),
         resultingRating: ratingAt(step),
       });
     }

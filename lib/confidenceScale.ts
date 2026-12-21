@@ -14,7 +14,7 @@ const FRACTION_MAX = 1;
 const PERCENT_MAX = 100;
 
 /**
- * Normalises a confidence value to a 0-1 fraction. A value above 1 can only
+ * Normalizes a confidence value to a 0-1 fraction. A value above 1 can only
  * be a percentage (the backend never sends one, but an older payload or a
  * different provider scale might), so it is divided by 100 instead of being
  * shown as "8200%". Null, NaN and infinite values stay null.

@@ -96,9 +96,9 @@ export const MARKET_CONDITION_RULES = {
 const R = MARKET_CONDITION_RULES;
 
 const CONDITION_LABELS: Record<string, string> = {
-  seller_favored: "A market that favours sellers",
+  seller_favored: "A market that favors sellers",
   balanced: "A balanced market",
-  buyer_favored: "A market that favours buyers",
+  buyer_favored: "A market that favors buyers",
 };
 
 const SIGNAL_LABELS: Record<string, string> = {

@@ -74,7 +74,7 @@ describe("resolveAccountListSource", () => {
 });
 
 describe("demo ids", () => {
-  it("recognises ids created by lib/demo", () => {
+  it("recognizes ids created by lib/demo", () => {
     expect(isDemoId(`${DEMO_ID_PREFIX}property-1`)).toBe(true);
   });
 
@@ -99,7 +99,7 @@ describe("demo labels", () => {
     expect(DEMO_EXPLANATION).toMatch(/not real/);
   });
 
-  it("recognises a demo attribution by its prefix only", () => {
+  it("recognizes a demo attribution by its prefix only", () => {
     expect(isDemoAttribution("Demo data — illustrative")).toBe(true);
     expect(isDemoAttribution("Source: not Demo data")).toBe(false);
   });

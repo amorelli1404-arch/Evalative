@@ -1,7 +1,7 @@
 /**
  * lib/localPortfolio.ts
  *
- * Properties the user saves in this browser, so several can be analysed and
+ * Properties the user saves in this browser, so several can be analyzed and
  * compared before an account stores them. A saved property is a name, an
  * optional location and a snapshot of the workspace's figures
  * (PropertyAssumptions) -- the user's own numbers, never market data.

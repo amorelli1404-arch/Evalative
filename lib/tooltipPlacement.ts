@@ -1,7 +1,7 @@
 /**
  * lib/tooltipPlacement.ts
  *
- * Where a tooltip goes so that it stays on screen: centred under the word
+ * Where a tooltip goes so that it stays on screen: centered under the word
  * it explains, pulled in from either edge of the viewport, and flipped
  * above the word when there is no room below. Pure arithmetic in viewport
  * pixels, for a tooltip that is positioned with `position: fixed`.
@@ -46,8 +46,8 @@ export function tooltipWidth(viewportWidth: number): number {
  */
 export function placeTooltip(anchor: TooltipAnchor, tooltipHeight: number, viewport: TooltipViewport): TooltipPlacement {
   const width = tooltipWidth(viewport.width);
-  const centred = anchor.left + anchor.width / 2 - width / 2;
-  const left = clamp(centred, TOOLTIP_MARGIN, viewport.width - TOOLTIP_MARGIN - width);
+  const centered = anchor.left + anchor.width / 2 - width / 2;
+  const left = clamp(centered, TOOLTIP_MARGIN, viewport.width - TOOLTIP_MARGIN - width);
 
   const anchorBottom = anchor.top + anchor.height;
   const roomBelow = viewport.height - anchorBottom;

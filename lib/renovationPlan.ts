@@ -89,7 +89,7 @@ export function defaultPlanProjects(): PlanProject[] {
 
 /**
  * A new cost for a project. A survey project whose value was never edited
- * keeps the survey's resale share of the new cost (a dearer bathroom adds
+ * keeps the survey's resale share of the new cost (a more expensive bathroom adds
  * proportionally more); once the user has set the value themselves it is
  * left alone.
  */
