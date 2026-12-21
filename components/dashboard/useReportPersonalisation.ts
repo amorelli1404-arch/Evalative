@@ -60,14 +60,16 @@ export function useReportPersonalisation(propertyId: string | null): ReportPerso
     setNotesState(store ? readNotes(store, propertyId) : "");
   }, [propertyId]);
 
-  const setField = useCallback((field: BrandingField, value: string) => {
-    setDraft((current) => {
-      const next = { ...current, [field]: value };
+  // Storage is written outside the state updater: an updater must stay free of side effects.
+  const setField = useCallback(
+    (field: BrandingField, value: string) => {
+      const next = { ...draft, [field]: value };
+      setDraft(next);
       const store = browserStore();
       setIsKept(store ? writeBrandingDraft(store, next) : false);
-      return next;
-    });
-  }, []);
+    },
+    [draft],
+  );
 
   const setNotes = useCallback(
     (value: string) => {

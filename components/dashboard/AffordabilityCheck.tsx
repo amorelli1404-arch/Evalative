@@ -32,14 +32,16 @@ export default function AffordabilityCheck() {
     if (store) setProfile(readProfile(store));
   }, []);
 
-  const setField = useCallback((key: keyof AffordabilityProfile) => (value: number) => {
-    setProfile((current) => {
-      const next = { ...current, [key]: value };
+  // Storage is written outside the state updater: an updater must stay free of side effects.
+  const setField = useCallback(
+    (key: keyof AffordabilityProfile) => (value: number) => {
+      const next = { ...profile, [key]: value };
+      setProfile(next);
       const store = browserStore();
       if (store) writeProfile(store, next);
-      return next;
-    });
-  }, []);
+    },
+    [profile],
+  );
 
   const loan: AffordabilityLoan = useMemo(
     () => ({
