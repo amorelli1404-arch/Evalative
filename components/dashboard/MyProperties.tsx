@@ -16,6 +16,7 @@ import { useConnectedProperty } from "./AssumptionsContext";
 import ConnectPropertyCard from "./ConnectPropertyCard";
 import PortfolioManager from "./PortfolioManager";
 import PropertyFactsEditor from "./PropertyFactsEditor";
+import SavedProperties from "./SavedProperties";
 import { ErrorState, LoadingState, StatusDot } from "./states";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { DataTable, SectionHeader, TextAction, formatEstimate, formatSignedCurrency } from "./ui";
@@ -132,6 +133,8 @@ export default function MyProperties(props: PanelProps) {
         <ConnectPropertyCard connectedProperty={connectedProperty} />
         {!adding.allowed && <p role="status" className="mt-3 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{adding.reason}</p>}
       </section>
+
+      <SavedProperties />
 
       <section aria-labelledby="property-facts-title">
         <PropertyFactsEditor propertyId={connectedProperty.propertyId} propertyLabel={openProperty?.address_line1} synced={syncedFacts} />
