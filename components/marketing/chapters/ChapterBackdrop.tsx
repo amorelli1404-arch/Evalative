@@ -43,7 +43,8 @@ function Photo({ photo }: { photo: PhotoKey }) {
   const sizes = `(min-aspect-ratio: ${Math.round(ratio * 100)}/100) 100vw, ${Math.ceil(ratio * 75)}vw`;
   const common = { alt: "", fill: true, quality: 60 } as const;
   const { props } = getImageProps({ ...common, src: data.src, sizes });
-  const portrait = getImageProps({ ...common, src: data.mobile.src, sizes: "100vw" }).props.srcSet;
+  const upright = getImageProps({ ...common, src: data.mobile.src, sizes: "100vw" }).props;
+  const portrait = upright.srcSet ?? upright.src; // no srcSet when image optimisation is off
   return (
     <picture data-photo={photo}>
       <source media="(max-aspect-ratio: 3/4)" srcSet={portrait} sizes="100vw" />
