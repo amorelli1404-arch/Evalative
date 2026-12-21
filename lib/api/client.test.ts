@@ -19,6 +19,9 @@ import {
   describeErrorResponse,
   describeRequestError,
   PortfolioSummarySchema,
+  PropertySchema,
+  deleteProperty,
+  propertySyncState,
   SYNC_POLL_INTERVAL_MS,
   SYNC_POLL_MAX_MS,
   TIMEOUT_ERROR_NAME,
@@ -457,5 +460,69 @@ describe("describeRequestError", () => {
   it("keeps a worded API error and hides a raw network one", () => {
     expect(describeRequestError(new ApiError(409, "No rent estimate yet."))).toBe("No rent estimate yet.");
     expect(describeRequestError(new TypeError("Failed to fetch"))).toBe("The property service could not be reached. Try again.");
+  });
+});
+
+const PROPERTY_PAYLOAD = {
+  id: "11111111-1111-1111-1111-111111111111",
+  address_line1: "1 Sample St",
+  city: "Austin",
+  state: "TX",
+  zip_code: "78704",
+  data_sync_status: "synced",
+  primary_goal: "renovation_evaluation",
+  estimated_mortgage_balance: null,
+  estimated_mortgage_rate: null,
+  living_area_sqft: 1800,
+  bedrooms: 3,
+  bathrooms: "2.0",
+  year_built: 1985,
+};
+
+describe("PropertySchema sync fields", () => {
+  it("still accepts a property from a backend that does not send them", () => {
+    const parsed = PropertySchema.parse(PROPERTY_PAYLOAD);
+    expect(parsed.last_synced_at).toBeUndefined();
+    expect(parsed.last_sync_error).toBeUndefined();
+  });
+
+  it("reads the type, the last sync time and the last error when sent", () => {
+    const parsed = PropertySchema.parse({
+      ...PROPERTY_PAYLOAD,
+      property_type: "condo",
+      last_synced_at: "2026-12-01T03:00:00Z",
+      last_sync_error: "RentCast returned 503",
+    });
+    expect(parsed.property_type).toBe("condo");
+    expect(parsed.last_synced_at).toBe("2026-12-01T03:00:00Z");
+    expect(parsed.last_sync_error).toBe("RentCast returned 503");
+  });
+});
+
+describe("propertySyncState", () => {
+  it("is pending until the first sync finishes", () => {
+    expect(propertySyncState({ data_sync_status: "pending", last_sync_error: null })).toBe("pending");
+  });
+
+  it("is failed for a property that never synced", () => {
+    expect(propertySyncState({ data_sync_status: "failed", last_sync_error: "no match" })).toBe("failed");
+  });
+
+  it("is synced when the latest refresh worked, or the backend does not say", () => {
+    expect(propertySyncState({ data_sync_status: "synced", last_sync_error: null })).toBe("synced");
+    expect(propertySyncState({ data_sync_status: "synced" })).toBe("synced");
+  });
+
+  it("keeps the figures but flags a refresh that failed after a good sync", () => {
+    expect(propertySyncState({ data_sync_status: "synced", last_sync_error: "timeout" })).toBe("synced_refresh_failed");
+  });
+});
+
+describe("deleteProperty", () => {
+  it("refuses without a session instead of calling the backend", async () => {
+    const fetchSpy = vi.spyOn(globalThis, "fetch");
+    await expect(deleteProperty(async () => null, "abc")).rejects.toThrow();
+    expect(fetchSpy).not.toHaveBeenCalled();
+    fetchSpy.mockRestore();
   });
 });

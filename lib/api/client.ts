@@ -201,10 +201,33 @@ export const PropertySchema = z.object({
   bedrooms: z.number().nullable(),
   bathrooms: z.coerce.number().nullable(),
   year_built: z.number().nullable(),
-  // Optional: the backend does not send it yet.
+  // Optional: sent by backends from 2026-12-21 on; absent on older ones.
   property_type: z.string().nullable().optional(),
+  // When the figures were last refreshed, and why the latest attempt failed.
+  // A property that has synced before stays "synced" with its last good
+  // figures when a later refresh fails; last_sync_error is how to tell.
+  last_synced_at: z.string().nullable().optional(),
+  last_sync_error: z.string().nullable().optional(),
 });
 export type Property = z.infer<typeof PropertySchema>;
+
+/**
+ * What to show for a property's data:
+ *   "pending"                keep polling
+ *   "failed"                 never synced; offer "Sync again"
+ *   "synced"                 current figures
+ *   "synced_refresh_failed"  last good figures, with a note that the latest
+ *                            refresh did not work (dated by last_synced_at)
+ */
+export type PropertySyncState = "pending" | "failed" | "synced" | "synced_refresh_failed";
+
+export function propertySyncState(property: Pick<Property, "data_sync_status" | "last_sync_error">): PropertySyncState {
+  if (property.data_sync_status === "failed") return "failed";
+  if (property.data_sync_status === "synced") {
+    return property.last_sync_error ? "synced_refresh_failed" : "synced";
+  }
+  return "pending";
+}
 
 export const ComparableSaleSchema = z.object({
   formatted_address: z.string(),
@@ -757,7 +780,11 @@ export function createMortgageRateAlert(
 // 204 No Content -- deliberately not routed through request<T>() since
 // there is no JSON body to validate, same reasoning as
 // getDecisionJournalReportPdf above.
-export async function deleteAlert(getToken: GetToken, alertId: string): Promise<void> {
+export function deleteAlert(getToken: GetToken, alertId: string): Promise<void> {
+  return deleteResource(getToken, `/alerts/${alertId}`);
+}
+
+async function deleteResource(getToken: GetToken, path: string): Promise<void> {
   if (!API_BASE_URL) {
     throw new Error(API_NOT_CONFIGURED_MESSAGE);
   }
@@ -765,7 +792,7 @@ export async function deleteAlert(getToken: GetToken, alertId: string): Promise<
   if (!token) {
     throw new ApiError(401, NO_SESSION_MESSAGE);
   }
-  const response = await fetch(`${API_BASE_URL}/alerts/${alertId}`, {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
     method: "DELETE",
     headers: { Authorization: `Bearer ${token}` },
   });
@@ -773,6 +800,24 @@ export async function deleteAlert(getToken: GetToken, alertId: string): Promise<
     const body = await response.text();
     throw new ApiError(response.status, describeErrorResponse(response.status, body));
   }
+}
+
+/**
+ * Permanently removes a property and everything stored under it, and frees
+ * its plan slot. There is no undo: confirm with the user first.
+ */
+export function deleteProperty(getToken: GetToken, propertyId: string): Promise<void> {
+  return deleteResource(getToken, `/properties/${propertyId}`);
+}
+
+/**
+ * Asks the backend to sync a property again. Resolves with the property (a
+ * failed one comes back "pending": resume polling). Rejects with an ApiError
+ * of status 409, whose message is a sentence to show, when a sync is already
+ * queued or the figures are less than a day old.
+ */
+export function resyncProperty(getToken: GetToken, propertyId: string): Promise<Property> {
+  return request(getToken, `/properties/${propertyId}/resync`, PropertySchema, { method: "POST" });
 }
 
 export function updateMortgageInfo(
