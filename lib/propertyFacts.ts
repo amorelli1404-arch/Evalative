@@ -3,7 +3,7 @@
  *
  * Facts about a property that the user records by hand because the sync did
  * not supply them: property type, bedrooms, bathrooms, year built, lot size,
- * and a link to the listing kept as a reference only.
+ * what they paid for it, and a link to the listing kept as a reference only.
  *
  * They are remembered in this browser, one record per connected property,
  * and never sent anywhere. The sample property (no id) has no record and
@@ -35,6 +35,8 @@ export const FACT_LIMITS = {
   minYearBuilt: 1700,
   /** 1,000 acres in square feet: far above any home lot, low enough to catch a slipped digit. */
   maxLotSizeSqft: 43_560_000,
+  /** Far above any single home; catches a slipped digit. */
+  maxPurchasePrice: 1_000_000_000,
   maxListingUrlLength: 2048,
 } as const;
 
@@ -75,6 +77,7 @@ export function enteredFactsSchema(currentYear: number) {
     bathrooms: z.number().min(FACT_LIMITS.minRooms).max(FACT_LIMITS.maxRooms).multipleOf(FACT_LIMITS.bathroomStep).optional(),
     yearBuilt: z.number().int().min(FACT_LIMITS.minYearBuilt).max(currentYear).optional(),
     lotSizeSqft: z.number().positive().max(FACT_LIMITS.maxLotSizeSqft).optional(),
+    purchasePrice: z.number().positive().max(FACT_LIMITS.maxPurchasePrice).optional(),
     listingUrl: z.string().max(FACT_LIMITS.maxListingUrlLength).refine((value) => normalizeListingUrl(value) === value, "Not a plain http(s) address").optional(),
   });
 }
@@ -82,7 +85,7 @@ export function enteredFactsSchema(currentYear: number) {
 export type EnteredFacts = z.infer<ReturnType<typeof enteredFactsSchema>>;
 export type EnteredFactKey = keyof EnteredFacts;
 
-export const ENTERED_FACT_KEYS: readonly EnteredFactKey[] = ["propertyType", "bedrooms", "bathrooms", "yearBuilt", "lotSizeSqft", "listingUrl"];
+export const ENTERED_FACT_KEYS: readonly EnteredFactKey[] = ["propertyType", "bedrooms", "bathrooms", "yearBuilt", "lotSizeSqft", "purchasePrice", "listingUrl"];
 
 function isPlainObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -170,7 +173,7 @@ export function clearPropertyFacts(store: FactStore, propertyId: string | null |
 /** What the form holds while it is being typed in: text, with "" meaning "not entered". */
 export type FactsDraft = Record<EnteredFactKey, string>;
 
-export const EMPTY_FACTS_DRAFT: FactsDraft = { propertyType: "", bedrooms: "", bathrooms: "", yearBuilt: "", lotSizeSqft: "", listingUrl: "" };
+export const EMPTY_FACTS_DRAFT: FactsDraft = { propertyType: "", bedrooms: "", bathrooms: "", yearBuilt: "", lotSizeSqft: "", purchasePrice: "", listingUrl: "" };
 
 export function draftFromFacts(facts: EnteredFacts): FactsDraft {
   return ENTERED_FACT_KEYS.reduce<FactsDraft>((draft, key) => {
@@ -190,9 +193,9 @@ export interface FactsValidation {
 
 const PLAIN_NUMBER = /^\d+(\.\d+)?$/;
 
-/** A typed figure as a number; thousands separators are allowed. Null when it is not a plain, non-negative number. */
+/** A typed figure as a number; a leading dollar sign and thousands separators are allowed. Null when it is not a plain, non-negative number. */
 function parseFigure(text: string): number | null {
-  const cleaned = text.replace(/,/g, "");
+  const cleaned = text.trim().replace(/^\$/, "").replace(/,/g, "");
   return PLAIN_NUMBER.test(cleaned) ? Number(cleaned) : null;
 }
 
@@ -203,6 +206,7 @@ export function factErrorMessages(currentYear: number): Record<EnteredFactKey, s
     bathrooms: `Enter bathrooms from ${FACT_LIMITS.minRooms} to ${FACT_LIMITS.maxRooms}, in halves (for example 2.5).`,
     yearBuilt: `Enter a year from ${FACT_LIMITS.minYearBuilt} to ${currentYear}.`,
     lotSizeSqft: `Enter a lot size above 0 and up to ${FACT_LIMITS.maxLotSizeSqft.toLocaleString("en-US")} sq ft.`,
+    purchasePrice: `Enter what you paid, above $0 and up to $${FACT_LIMITS.maxPurchasePrice.toLocaleString("en-US")}.`,
     listingUrl: `Enter a full web address starting with http:// or https://, ${FACT_LIMITS.maxListingUrlLength.toLocaleString("en-US")} characters at most.`,
   };
 }

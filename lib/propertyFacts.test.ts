@@ -121,6 +121,11 @@ describe("validating the form", () => {
     expect(validateFactsDraft(draft({ bedrooms: "0" }), YEAR).facts).toEqual({ bedrooms: 0 });
   });
 
+  test("keeps a purchase price typed with separators and refuses zero", () => {
+    expect(validateFactsDraft(draft({ purchasePrice: "$310,000" }), YEAR).facts).toEqual({ purchasePrice: 310000 });
+    expect(validateFactsDraft(draft({ purchasePrice: "0" }), YEAR).facts?.purchasePrice).toBeUndefined();
+  });
+
   test.each(["-1", "21", "2.5", "three", "1e1", "0x3"])("rejects %s bedrooms", (bedrooms) => {
     const result = validateFactsDraft(draft({ bedrooms }), YEAR);
     expect(result.isValid).toBe(false);

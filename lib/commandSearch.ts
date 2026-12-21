@@ -1,0 +1,35 @@
+/**
+ * lib/commandSearch.ts
+ *
+ * Matching for the command menu. Every word typed must appear in the label
+ * or its keywords; a label that starts with the text ranks first, then a
+ * word in the label that does, then any other match. Equal matches keep the
+ * order they were given in.
+ */
+
+export interface CommandEntry {
+  id: string;
+  label: string;
+  /** Other words that should find it: the section, a city, a synonym. */
+  keywords?: string;
+}
+
+function score(entry: CommandEntry, words: string[], text: string): number | null {
+  const label = entry.label.toLowerCase();
+  const haystack = `${label} ${(entry.keywords ?? "").toLowerCase()}`;
+  if (!words.every((word) => haystack.includes(word))) return null;
+  if (label.startsWith(text)) return 0;
+  if (label.split(/[^a-z0-9]+/).some((part) => part.startsWith(words[0]))) return 1;
+  return label.includes(words[0]) ? 2 : 3;
+}
+
+export function searchCommands<T extends CommandEntry>(entries: readonly T[], query: string): T[] {
+  const text = query.trim().toLowerCase();
+  if (text === "") return [...entries];
+  const words = text.split(/\s+/);
+  return entries
+    .map((entry, index) => ({ entry, index, rank: score(entry, words, text) }))
+    .filter((match): match is { entry: T; index: number; rank: number } => match.rank !== null)
+    .sort((a, b) => a.rank - b.rank || a.index - b.index)
+    .map((match) => match.entry);
+}
