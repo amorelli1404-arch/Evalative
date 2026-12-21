@@ -1,21 +1,18 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import Header from "./Header";
-import Hero from "./Hero";
-import LiveTourTeaser from "./LiveTourTeaser";
-import StageStrip from "./StageStrip";
-import InstantSampleReportPreview from "./InstantSampleReportPreview";
-import DecisionGrid from "./DecisionGrid";
-import InteractiveDemo, { type DemoPrefill } from "./InteractiveDemo";
-import Methodology from "./Methodology";
-import ValueProps from "./ValueProps";
-import FounderNote from "./FounderNote";
-import Roadmap from "./Roadmap";
-import ComparisonMatrix from "./ComparisonMatrix";
-import FoundingOffer from "./FoundingOffer";
-import PricingSection from "./PricingSection";
-import HomeFaq from "./HomeFaq";
+import Hero, { type HeroDecision } from "./Hero";
+import ProgressRail, { scrollToChapter } from "./ProgressRail";
+import type { DemoPrefill } from "./InteractiveDemo";
+import ChTours from "./chapters/ChTours";
+import ChDecisions from "./chapters/ChDecisions";
+import ChSample, { scrollToDemoCard, startSample } from "./chapters/ChSample";
+import ChVerdict from "./chapters/ChVerdict";
+import ChMethod from "./chapters/ChMethod";
+import ChIndependence from "./chapters/ChIndependence";
+import ChPricing from "./chapters/ChPricing";
+import ChFaq from "./chapters/ChFaq";
 import Footer from "./Footer";
 
 /**
@@ -25,26 +22,41 @@ import Footer from "./Footer";
  * that page can stay a server component and export its own metadata
  * (canonical URL, link-preview tags) and structured data.
  *
- * Order (design brief §2.0): hero (ink) -> tours + company stage (ivory)
- * -> the verdict (white) -> decisions (ivory) -> demo -> method ->
- * independence (the one dark statement) -> comparison -> works today /
- * coming next -> pricing -> founding list -> FAQ.
+ * Order (build-spec §1 + OWNER FINAL DECISIONS, 18 Dec 2026; numbers come
+ * from the array order in chapters/chapters.ts):
+ *   cover (Hero, ink, unnumbered, with the status ledger)
+ *   01 tours         ChTours         ivory opener -> film -> ink end card
+ *   02 decisions     ChDecisions     ivory, sticky photo scene
+ *   03 demo          ChSample        white, the interactive sample
+ *   04 verdict       ChVerdict       ivory, the four-part card
+ *   05 how-it-works  ChMethod        white
+ *   06 independence  ChIndependence  ink
+ *   07 pricing       ChPricing       ivory (founding list last)
+ *   08 faq           ChFaq           white (works today / coming next first)
+ *   footer (ink)
+ * Roadmap, Founder note and the small tours teaser are no longer on the
+ * homepage; their facts live in the cover ledger, the FAQ's "What works
+ * today" item and the footer status line.
  *
- * Hero -> demo hand-off: the hero passes only the chosen decision; the demo
- * restarts with it picked. Without JS the hero form only lands on
- * /?decision=...#demo; once JS has loaded, the demo reads the decision
- * from the URL.
+ * Hand-off to the demo (hero form, "Try this decision"): set the prefill
+ * and scroll the demo card into view. The demo focuses its first answer
+ * itself once the questions have rendered, so focus is not moved here.
+ * "Start the sample" style actions (no prefill) scroll and focus the
+ * first control. Without JS the hero form lands on /?decision=...#demo and
+ * the demo reads the decision from the URL once JS has loaded.
  */
 export default function HomePageContent() {
   const demoRef = useRef<HTMLDivElement>(null);
   const [demoPrefill, setDemoPrefill] = useState<DemoPrefill | null>(null);
 
-  const scrollTo = (el: Element | null) => {
-    const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    el?.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
-  };
-  const scrollToDemo = () => scrollTo(demoRef.current);
-  const scrollToPricing = () => scrollTo(document.getElementById("pricing"));
+  const handoff = useCallback((goal: HeroDecision) => {
+    setDemoPrefill({ goal });
+    scrollToDemoCard(demoRef.current);
+  }, []);
+  const trySample = useCallback(() => startSample(demoRef.current), []);
+  const comparePlans = useCallback(() => {
+    scrollToChapter("pricing");
+  }, []);
 
   return (
     <>
@@ -52,29 +64,17 @@ export default function HomePageContent() {
         Skip to content
       </a>
       <Header overlay />
+      <ProgressRail />
       <main id="main" className="w-full" style={{ backgroundColor: "#FFFFFF" }}>
-        <Hero
-          onGetStarted={(goal) => {
-            setDemoPrefill({ goal });
-            // Below lg the section stacks its intro above the card, so scroll
-            // straight to the card: the focused question is then on screen.
-            const narrow = !window.matchMedia("(min-width: 1024px)").matches;
-            scrollTo(narrow ? demoRef.current?.querySelector("[data-demo-card]") ?? demoRef.current : demoRef.current);
-          }}
-        />
-        <LiveTourTeaser />
-        <StageStrip />
-        <InstantSampleReportPreview onGetStarted={scrollToDemo} />
-        <DecisionGrid />
-        <InteractiveDemo ref={demoRef} prefill={demoPrefill} />
-        <Methodology />
-        <ValueProps />
-        <FounderNote />
-        <ComparisonMatrix />
-        <Roadmap />
-        <PricingSection />
-        <FoundingOffer onSeePricing={scrollToPricing} />
-        <HomeFaq />
+        <Hero onGetStarted={handoff} />
+        <ChTours />
+        <ChDecisions onTryDecision={handoff} />
+        <ChSample ref={demoRef} prefill={demoPrefill} />
+        <ChVerdict onGetStarted={trySample} />
+        <ChMethod onTrySample={trySample} />
+        <ChIndependence onComparePlans={comparePlans} />
+        <ChPricing />
+        <ChFaq onTrySample={trySample} />
       </main>
       <Footer />
     </>

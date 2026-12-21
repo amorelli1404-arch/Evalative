@@ -125,7 +125,7 @@ export default function AboutPage() {
             ))}
           </div>
           <p className="mt-4" style={{ fontFamily: F.sans, fontSize: "15px", lineHeight: 1.6, color: C.inkMuted }}>
-            Refinance is planned. It&apos;s the last item on the roadmap.
+            Refinance is planned. It&apos;s last in our build order.
           </p>
         </section>
 

@@ -42,9 +42,12 @@ export const MARKETING_FONT = {
   mono: "var(--font-plex-mono)",
 } as const;
 
-// Motion: one easing family, exits faster than entrances.
+// Motion: one easing family, exits faster than entrances. `ease` is the UI
+// curve (hover, tabs, menus); `enter` is the reveal curve for media and
+// text. Full token set: components/marketing/motion/tokens.ts.
 export const MARKETING_MOTION = {
   ease: "cubic-bezier(0.23, 1, 0.32, 1)",
+  enter: "cubic-bezier(0.16, 1, 0.3, 1)",
   enterMs: 700,
   exitMs: 240,
   pressMs: 160,

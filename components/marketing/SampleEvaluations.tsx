@@ -1,14 +1,17 @@
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import type { MarketingSample, SampleDecision } from "../../lib/marketingSamples";
 import { SAMPLE_HOME } from "../../lib/marketingSamples";
 import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
+import { PHOTOS } from "./chapters/photos";
+import CountUp from "./motion/CountUp";
 
 /**
  * components/marketing/SampleEvaluations.tsx
  *
  * This used to be a separate "Example verdicts" band. It is now merged into
- * the verdict section (InstantSampleReportPreview.tsx), so this module only
- * holds the content that section and the sample report dialog share:
+ * the verdict chapter (InstantSampleReportPreview.tsx), so this module only
+ * holds the content that chapter, the demo and the sample report dialog
+ * share:
  *
  * - SAMPLE_PHOTOS: one representative photo per decision tab.
  * - THIN_DATA_SAMPLE: how a refusal ("not enough data") looks.
@@ -21,26 +24,38 @@ import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
 
 export interface SamplePhoto {
   src: string;
+  width: number;
+  height: number;
+  /** CSS object-position from 1024px up / below 1024px (photos.ts focal points). */
+  fpDesktop: string;
+  fpMobile: string;
   alt: string;
 }
 
-// Photos: Unsplash License. Credits: Michael Brown (@vettexan), John
-// Fornander (@johnfo), Bailey Anselme (@pbanselme). They are representative
-// only: the sample home is not a real address.
-export const SAMPLE_PHOTOS: Record<SampleDecision, SamplePhoto> = {
-  renovation_evaluation: {
-    src: "https://images.unsplash.com/photo-1757359056339-22968344cce6?auto=format&fit=crop&w=900&q=75",
-    alt: "Representative photo of a modern home at dusk. It is not the sample home.",
-  },
-  sell_vs_rent: {
-    src: "https://images.unsplash.com/photo-1613977257363-707ba9348227?auto=format&fit=crop&w=900&q=75",
-    alt: "Representative photo of a modern home with a swimming pool. It is not the sample home.",
-  },
-  rent_vs_buy: {
-    src: "https://images.unsplash.com/photo-1558036117-15d82a90b9b1?auto=format&fit=crop&w=900&q=75",
-    alt: "Representative photo of a family home at golden hour. It is not the sample home.",
-  },
+// Self-hosted chapter photos (build-spec §5.1 review fix R7), so each
+// decision keeps one photo across the page: the same kitchen, farmhouse and
+// living room as the "Choose your decision" chapter. Credits (Unsplash
+// License): Cat Han (kitchen), GoodLifeConstruction (farmhouse), Clay Banks
+// (living room); see public/hero/CREDITS.md. They are representative only:
+// the sample home is not a real address.
+const photo = (key: "kitchen" | "farmhouse" | "living", alt: string): SamplePhoto => {
+  const p = PHOTOS[key];
+  return { src: p.src, width: p.width, height: p.height, fpDesktop: p.fpDesktop, fpMobile: p.fpMobile, alt };
 };
+
+export const SAMPLE_PHOTOS: Record<SampleDecision, SamplePhoto> = {
+  renovation_evaluation: photo("kitchen", "Representative photo of a light kitchen with a large garden window. It is not the sample home."),
+  sell_vs_rent: photo("farmhouse", "Representative photo of a white board-and-batten home with a wooden front door. It is not the sample home."),
+  rent_vs_buy: photo("living", "Representative photo of a bright open-plan dining and living room. It is not the sample home."),
+};
+
+/** Style props for a next/image showing a SamplePhoto with its focal points (object-cover). */
+export function samplePhotoImageProps(p: SamplePhoto): { className: string; style: CSSProperties } {
+  return {
+    className: "object-cover [object-position:var(--fp-m)] lg:[object-position:var(--fp-d)]",
+    style: { "--fp-d": p.fpDesktop, "--fp-m": p.fpMobile } as CSSProperties,
+  };
+}
 
 const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 
@@ -86,12 +101,35 @@ function Part({ label, children }: { label: string; children: ReactNode }) {
 }
 
 /**
+ * Splits an engine figure such as "71%", "+$41,200" or "12.5%" into a
+ * CountUp value, prefix, suffix and decimals. Returns null for anything it
+ * cannot reproduce exactly (then the figure renders as plain text).
+ */
+export function parseSampleFigure(text: string): { value: number; prefix: string; suffix: string; decimals: number } | null {
+  const m = /^([+\-\u2212]?\$?)(\d{1,3}(?:,\d{3})*|\d+)(?:\.(\d+))?(%?)$/.exec(text);
+  if (!m) return null;
+  const decimals = m[3] ? m[3].length : 0;
+  const value = Number(`${m[2].replace(/,/g, "")}${m[3] ? `.${m[3]}` : ""}`);
+  if (!Number.isFinite(value)) return null;
+  const formatted = new Intl.NumberFormat("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(value);
+  if (`${m[1]}${formatted}${m[4]}` !== text) return null;
+  return { value, prefix: m[1], suffix: m[4], decimals };
+}
+
+/**
  * VERDICT / THE NUMBER / THE REASON / THE NEXT STEP / CONFIDENCE.
  * The confidence bar is rendered at its final width on the server, so
  * nobody ever sees a 0% bar before hydration.
+ *
+ * `countUp` (verdict chapter only, first view of the default tab): THE
+ * NUMBER counts up once when it scrolls into view (build-spec §3.4
+ * CountUp). The final value is server-rendered and read by screen readers.
+ * Never set it in the interactive demo (D10): a form's live result must
+ * read instantly.
  */
-export function SampleCardParts({ data, compact = false }: { data: SampleCardContent; compact?: boolean }) {
+export function SampleCardParts({ data, compact = false, countUp = false }: { data: SampleCardContent; compact?: boolean; countUp?: boolean }) {
   const refused = data.confidence === null;
+  const figure = countUp && !refused ? parseSampleFigure(data.number) : null;
   return (
     <div>
       <Part label="Verdict">
@@ -112,7 +150,19 @@ export function SampleCardParts({ data, compact = false }: { data: SampleCardCon
             fontVariantNumeric: "lining-nums tabular-nums",
           }}
         >
-          {refused ? <span aria-hidden="true">{data.number}</span> : data.number}
+          {refused ? (
+            <span aria-hidden="true">{data.number}</span>
+          ) : figure ? (
+            <CountUp
+              value={figure.value}
+              prefix={figure.prefix}
+              suffix={figure.suffix}
+              format={{ minimumFractionDigits: figure.decimals, maximumFractionDigits: figure.decimals }}
+              srText={data.number}
+            />
+          ) : (
+            data.number
+          )}
         </p>
         <p className="mt-4" style={{ fontFamily: F.sans, fontSize: "14px", lineHeight: 1.5, color: C.inkMuted }}>
           {data.numberCaption}

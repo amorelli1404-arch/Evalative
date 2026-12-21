@@ -3,9 +3,15 @@
 import { useState } from "react";
 import Image from "next/image";
 import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
-import DepthStage from "./DepthStage";
+import dynamic from "next/dynamic";
+import StageStrip from "./StageStrip";
+import { isModifiedClick, scrollToChapter } from "./ProgressRail";
 import VerdictCard, { type VerdictCardData } from "./VerdictCard";
 import { SAMPLES, SAMPLE_HOME } from "../../lib/marketingSamples";
+
+// Progressive enhancement over the poster (never the first paint, absolutely positioned): loaded
+// after hydration so its WebGL code stays out of the homepage's First Load JS.
+const DepthStage = dynamic(() => import("./DepthStage"), { ssr: false });
 
 // Photo: Michael Brown (@vettexan) on Unsplash (Unsplash License). Depth
 // map generated locally from the photo (public/hero/dusk-depth.jpg).
@@ -127,7 +133,8 @@ export default function Hero({ onGetStarted }: { onGetStarted: (decision: HeroDe
               e.preventDefault();
               onGetStarted(decision);
             }}
-            className="grid w-full grid-cols-1 gap-4 p-4 sm:p-5 lg:grid-cols-[1fr_auto] lg:items-end lg:gap-5"
+            // 1024–1279px: the four options get the full row and the button its own row, so no label wraps.
+            className="grid w-full grid-cols-1 gap-4 p-4 sm:p-5 lg:gap-5 xl:grid-cols-[1fr_auto] xl:items-end"
             style={{ backgroundColor: C.white, borderRadius: 2, boxShadow: "0 24px 60px -20px rgba(0,0,0,0.55)" }}
           >
             <fieldset className="min-w-0">
@@ -189,7 +196,7 @@ export default function Hero({ onGetStarted }: { onGetStarted: (decision: HeroDe
             </fieldset>
             <button
               type="submit"
-              className="mk-btn min-h-[52px] w-full px-8 text-[15px] font-semibold lg:w-auto"
+              className="mk-btn min-h-[52px] w-full px-8 text-[15px] font-semibold xl:w-auto"
               style={{ fontFamily: F.sans, backgroundColor: C.gold, color: C.ink, border: `1px solid ${C.gold}`, borderRadius: 2 }}
             >
               See a sample verdict
@@ -198,28 +205,26 @@ export default function Hero({ onGetStarted }: { onGetStarted: (decision: HeroDe
           <p className="mt-3 lg:text-right" style={{ fontFamily: F.sans, fontSize: "13px", lineHeight: 1.5, color: C.onDarkMuted }}>
             No account needed · Runs on a sample home, not your address
           </p>
+          {/* Quiet pointer to chapter 01, the drone tour directly below the cover. */}
+          <p className="mk-focus-dark mt-1 lg:text-right">
+            <a
+              href="#tours"
+              onClick={(e) => {
+                if (!isModifiedClick(e) && scrollToChapter("tours")) e.preventDefault();
+              }}
+              className="link-sweep inline-flex min-h-[44px] items-center gap-1.5"
+              style={{ fontFamily: F.sans, fontSize: "14px", fontWeight: 500, color: C.onDark }}
+            >
+              Watch the drone tour
+              <span aria-hidden="true">↓</span>
+            </a>
+          </p>
         </div>
 
-        <div className="mk-hero-in pb-8 pt-5 sm:pb-10" style={{ animationDelay: "240ms" }}>
-          <p
-            className="inline-flex max-w-full items-center px-4 py-1.5"
-            style={{
-              fontFamily: F.mono,
-              fontSize: "11px",
-              lineHeight: 1.5,
-              letterSpacing: "0.06em",
-              textTransform: "uppercase",
-              fontWeight: 500,
-              color: C.onDark,
-              backgroundColor: "rgba(26,26,26,0.62)",
-              border: "1px solid rgba(247,245,239,0.22)",
-              borderRadius: 999,
-              backdropFilter: "blur(6px)",
-              WebkitBackdropFilter: "blur(6px)",
-            }}
-          >
-            Prototype · Figures are sample data · Not financial advice
-          </p>
+        {/* Status ledger (build-spec §1.3): replaces the old 11px pill. Facts
+            from STAGE_FACTS; on a solid 72% ink strip for AA contrast. */}
+        <div className="mk-hero-in pb-8 pt-4 sm:pb-10" style={{ animationDelay: "240ms" }}>
+          <StageStrip variant="cover" />
         </div>
 
         {/* Floating sample card, from 1024px up. Placed after the copy in the

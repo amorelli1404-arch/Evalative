@@ -94,7 +94,7 @@ const PRINCIPLES: { title: string; body: string }[] = [
   {
     title: "Built to stay with you",
     body:
-      "A single evaluation is a snapshot. Pro and Max are designed to stay with you as the market shifts, with monthly refreshes and a decision journal on the roadmap, so a verdict can be checked again before you act.",
+      "A single evaluation is a snapshot. Pro and Max are designed to stay with you as the market shifts, with monthly refreshes and a decision journal planned, so a verdict can be checked again before you act.",
   },
 ];
 

@@ -64,7 +64,16 @@ a:focus-visible {
  * the only one.
  * --------------------------------------------------------------------- */
 :root {
-  --ease-editorial: cubic-bezier(0.16, 1, 0.3, 1);
+  /* v2 motion tokens (build-spec §3.3; TS mirror: components/marketing/motion/tokens.ts). */
+  --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-ui: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-editorial: var(--ease-enter); /* alias so existing .reveal/.link-sweep keep working */
+  --dur-press: 120ms;
+  --dur-hover: 200ms;
+  --dur-ui: 320ms;
+  --dur-text: 900ms;
+  --dur-media: 1400ms;
 }
 
 @keyframes kenburns-a {
@@ -127,7 +136,7 @@ a:focus-visible {
   background-color: currentColor;
   transform: scaleX(0);
   transform-origin: right;
-  transition: transform 450ms var(--ease-editorial);
+  transition: transform var(--dur-ui) var(--ease-ui);
 }
 
 .link-sweep:hover::after,
@@ -365,20 +374,43 @@ a:focus-visible {
  * Press feedback on every button, hover only where a real pointer can
  * hover, no grey tap flash on mobile.
  * --------------------------------------------------------------------- */
+/* CtaMotion (build-spec §3.4): colour 200ms, press scale(.98) 120ms; with a
+   fine pointer also a 1px hover lift and a 3px nudge on a trailing
+   .mk-arrow. Reduced motion keeps the colour changes only. */
 .mk-btn,
 .mk-press {
   -webkit-tap-highlight-color: transparent;
   touch-action: manipulation;
   user-select: none;
-  transition: transform 160ms cubic-bezier(0.23, 1, 0.32, 1), background-color 200ms ease, color 200ms ease, border-color 200ms ease, box-shadow 200ms ease;
+  transition: transform var(--dur-press) var(--ease-ui), background-color var(--dur-hover) var(--ease-ui), color var(--dur-hover) var(--ease-ui), border-color var(--dur-hover) var(--ease-ui), box-shadow var(--dur-hover) var(--ease-ui);
 }
 .mk-btn:active,
 .mk-press:active {
-  transform: scale(0.97);
+  transform: scale(0.98);
+}
+.mk-btn .mk-arrow {
+  display: inline-block;
+  transition: transform var(--dur-hover) var(--ease-ui);
 }
 @media (hover: hover) and (pointer: fine) {
   .mk-btn:hover {
+    transform: translateY(-1px);
     box-shadow: 0 10px 24px -12px rgba(26, 26, 26, 0.55);
+  }
+  .mk-btn:hover:active {
+    transform: translateY(-1px) scale(0.98);
+  }
+  .mk-btn:hover .mk-arrow {
+    transform: translateX(3px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .mk-btn:hover,
+  .mk-btn:active,
+  .mk-btn:hover:active,
+  .mk-press:active,
+  .mk-btn:hover .mk-arrow {
+    transform: none;
   }
 }
 .mk-btn:disabled {
@@ -391,12 +423,25 @@ a:focus-visible {
   outline-color: #D4AF37;
 }
 /* Content swap inside tab panels: the new content settles in quickly. */
+/* Tabs (CtaMotion): the outgoing panel fades out in 120ms (.mk-swap-out),
+   the incoming one fades in over 320ms with y 8 -> 0 (.mk-swap); a tab
+   underline slides with .mk-tab-underline. */
 @keyframes mk-swap-in {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(8px); }
   to { opacity: 1; transform: none; }
 }
+@keyframes mk-swap-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
 .mk-swap {
-  animation: mk-swap-in 280ms cubic-bezier(0.23, 1, 0.32, 1);
+  animation: mk-swap-in var(--dur-ui) var(--ease-ui);
+}
+.mk-swap-out {
+  animation: mk-swap-out var(--dur-press) var(--ease-ui) forwards;
+}
+.mk-tab-underline {
+  transition: transform var(--dur-ui) var(--ease-inout);
 }
 .mk-bar {
   transition: width 600ms cubic-bezier(0.23, 1, 0.32, 1);
@@ -431,4 +476,217 @@ a:focus-visible {
 /* Keep anchor targets and focused elements clear of the fixed header. */
 html {
   scroll-padding-top: 88px;
+}
+
+/* =====================================================================
+ * v2 homepage chapters and motion (build-spec §1, §3; WP-A)
+ * ===================================================================== */
+
+/* ChapterFrame: each chapter paints its own solid background (D5).
+   overflow-x: clip, never hidden: hidden/auto/scroll on an ancestor breaks
+   position: sticky (02 panel, 01 film stage). */
+.chapter {
+  position: relative;
+  overflow-x: clip;
+  /* No child margin may leak out of a chapter (it would show main's white between chapters). */
+  display: flow-root;
+}
+.chapter[data-theme="ivory"] {
+  background-color: #F8F6F1;
+  color: #1A1A1A;
+}
+.chapter[data-theme="white"] {
+  background-color: #FFFFFF;
+  color: #1A1A1A;
+}
+.chapter[data-theme="ink"] {
+  background-color: #1A1A1A;
+  color: #F7F5EF;
+}
+/* Chapter h2s take programmatic focus (rail click, skip links): no ring. */
+[data-chapter-title]:focus {
+  outline: none;
+}
+
+/* Pre-hide (build-spec §3.5). Scoped to html.motion-ok (set before first
+   paint only when reduced motion is off; the failsafe removes it), so with
+   no JS, reduced motion or a late/failed GSAP everything shows. An element
+   whose entrance has played gets [data-motion-done] and leaves these rules.
+   Never use these attributes inside the cover (LCP). */
+html.motion-ok [data-line-reveal]:not([data-motion-done]) {
+  visibility: hidden;
+}
+html.motion-ok [data-rise]:not([data-motion-done]) {
+  opacity: 0;
+  transform: translateY(24px);
+}
+html.motion-ok [data-photo-reveal]:not([data-motion-done]) {
+  clip-path: inset(10% 6% 10% 6%);
+}
+@media (max-width: 767px) {
+  html.motion-ok [data-photo-reveal]:not([data-motion-done]) {
+    clip-path: inset(6% 4% 6% 4%);
+  }
+}
+html.motion-ok [data-numeral-roll]:not([data-motion-done]) > span {
+  transform: translateY(100%);
+}
+html.motion-ok [data-rule-draw]:not([data-motion-done]) {
+  transform: scaleX(0);
+  transform-origin: left;
+}
+html.motion-ok [data-rule-draw="y"]:not([data-motion-done]) {
+  transform: scaleY(0);
+  transform-origin: top;
+}
+/* Anything that takes keyboard focus is shown at once, even mid-reveal
+   (WCAG 2.4.7 / 2.4.11; motion/gsap.ts also finishes its reveal on focusin). */
+html.motion-ok [data-rise]:focus-within,
+html.motion-ok [data-photo-reveal]:focus-within {
+  opacity: 1 !important;
+  transform: none !important;
+  clip-path: none !important;
+}
+@media print {
+  html.motion-ok [data-line-reveal],
+  html.motion-ok [data-rise],
+  html.motion-ok [data-photo-reveal],
+  html.motion-ok [data-numeral-roll] > span,
+  html.motion-ok [data-rule-draw] {
+    visibility: visible !important;
+    opacity: 1 !important;
+    transform: none !important;
+    clip-path: none !important;
+  }
+}
+
+/* LineReveal: the aria-hidden visual copy is a block so it measures
+   against the heading's width; its inner copy rises inside it. */
+[data-line-reveal] {
+  display: block;
+}
+.lr-line,
+.lr-line-mask {
+  display: block;
+}
+
+/* StickySteps (components/marketing/motion/StickySteps.tsx), chapter 02.
+   Mobile, and every width without JS (R14): each row shows its own photo,
+   no sticky panel. From 1024px with JS: 12 columns, sticky panel in 1-6,
+   rows in 7-12 (70svh each). */
+.sticky-steps__stage {
+  display: none;
+}
+.sticky-steps__inline {
+  display: block;
+  margin-bottom: 24px;
+}
+.sticky-steps__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.sticky-steps__panel {
+  position: sticky;
+  top: 68px;
+  height: calc(100svh - 68px);
+  overflow: hidden;
+}
+/* Below 1280px the header is 56px tall plus its 2px chapter bar (Header.tsx). */
+@media (max-width: 1279.98px) {
+  .sticky-steps__panel {
+    top: 58px;
+    height: calc(100svh - 58px);
+  }
+}
+.sticky-steps__layer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  visibility: hidden;
+}
+.sticky-steps__layer[data-active="true"] {
+  z-index: 1;
+  opacity: 1;
+  visibility: visible;
+}
+.sticky-steps__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+/* Without GSAP (reduced motion, failsafe) layers swap with a 150ms opacity
+   fade (D14): the incoming layer fades in on top, the old one goes after. */
+html:not(.motion-ok) .sticky-steps__layer {
+  transition: opacity 0s linear 150ms, visibility 0s linear 150ms;
+}
+html:not(.motion-ok) .sticky-steps__layer[data-active="true"] {
+  transition: opacity 150ms linear, visibility 0s linear 0s;
+}
+@media (prefers-reduced-motion: reduce) {
+  html .sticky-steps__layer[data-active="true"] {
+    transition-duration: 150ms, 0s !important;
+  }
+}
+.sticky-steps__body {
+  position: relative;
+  padding-left: 24px;
+}
+.sticky-steps__marker {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 2px;
+  background-color: #D4AF37;
+  transform: scaleY(0);
+  transform-origin: top;
+  transition: transform 600ms var(--ease-enter);
+}
+.sticky-steps__step[data-active="true"] .sticky-steps__marker {
+  transform: scaleY(1);
+}
+.sticky-steps__badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 16px;
+  border: 1px solid #1A1A1A;
+  border-radius: 2px;
+  font-family: var(--font-plex-mono);
+  font-weight: 500;
+  font-size: 13px;
+  color: #1A1A1A;
+  background-color: transparent;
+  transition: background-color var(--dur-hover) var(--ease-ui), color var(--dur-hover) var(--ease-ui);
+}
+.sticky-steps__step[data-active="true"] .sticky-steps__badge {
+  background-color: #1A1A1A;
+  color: #FFFFFF;
+}
+@media (min-width: 1024px) {
+  html.js .sticky-steps {
+    display: grid;
+    grid-template-columns: repeat(12, minmax(0, 1fr));
+    column-gap: 48px;
+  }
+  html.js .sticky-steps__stage {
+    display: block;
+    grid-column: 1 / span 6;
+  }
+  html.js .sticky-steps__rows {
+    grid-column: 7 / span 6;
+  }
+  html.js .sticky-steps__inline {
+    display: none;
+  }
+  html.js .sticky-steps__step {
+    min-height: 70svh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+  }
 }

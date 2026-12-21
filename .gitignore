@@ -39,3 +39,10 @@ next-env.d.ts
 
 # gan-design harness scratch (brief/rubric/iteration notes, not shipped code)
 /gan-harness/
+
+# original photo downloads for scripts/build-photos.mjs (large; masters in public/photos are committed)
+/assets-src/
+
+# Playwright output (e2e/)
+/test-results/
+/playwright-report/

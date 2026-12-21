@@ -99,7 +99,7 @@ const FAQ_ITEMS: FaqItem[] = [
   },
   {
     question: "When is Refinance coming?",
-    answer: "It's planned, and it's the last item on the roadmap. We'll list it under \u201cWorks today\u201d when it does.",
+    answer: "It's planned, and it's last in our build order. We'll list it under \u201cWorks today\u201d once you can actually use it.",
   },
 ];
 

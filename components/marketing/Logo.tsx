@@ -22,12 +22,26 @@ export function LogoMark({ color = "currentColor", size = 26 }: { color?: string
   );
 }
 
-export default function Logo({ color, onDark = false }: { color?: string; onDark?: boolean }) {
+export default function Logo({
+  color,
+  onDark = false,
+  compactBelow480 = false,
+}: {
+  color?: string;
+  onDark?: boolean;
+  /** Below 480px show only the mark (the wordmark stays for screen readers); the header uses it while its chapter label shows. */
+  compactBelow480?: boolean;
+}) {
   const c = color ?? (onDark ? "#F7F5EF" : "#1A1A1A");
   return (
     <span className="inline-flex items-center gap-2.5" style={{ color: c }}>
       <LogoMark color={onDark ? "#D4AF37" : c} />
-      <span style={{ fontFamily: F.display, fontWeight: 600, fontSize: "21px", letterSpacing: "0.01em", lineHeight: 1 }}>Evalative</span>
+      <span
+        className={compactBelow480 ? "max-[479px]:sr-only" : undefined}
+        style={{ fontFamily: F.display, fontWeight: 600, fontSize: "21px", letterSpacing: "0.01em", lineHeight: 1 }}
+      >
+        Evalative
+      </span>
     </span>
   );
 }

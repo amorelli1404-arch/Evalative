@@ -4,9 +4,13 @@ import { buttonProps, StatusTag } from "./ui";
 /**
  * components/marketing/NearbyMatchFeature.tsx
  *
- * "Nearby Match", a planned Max feature, shown as the full-width "Coming
- * next" spotlight card at the foot of the Roadmap section (design brief
- * §2.10). It is no longer a section of its own: Roadmap renders it.
+ * "Nearby Match", a planned Max feature (build-spec D8: kept).
+ *
+ * - `compact`: the small "Coming next" card that PricingSection renders
+ *   under the Max card in chapter 07 (title, one line, the `soon` tag).
+ *   No figures, no illustration.
+ * - default: the full spotlight with an illustrated map. The Roadmap
+ *   section that rendered it is gone; it is kept for a possible feature page.
  *
  * No listings source is connected, so nothing here describes a working
  * feature. The map and the match list are an illustration only; the
@@ -28,12 +32,34 @@ const MONO_LABEL = {
   lineHeight: 1.4,
 } as const;
 
-export function NearbyMatchSpotlight() {
+export function NearbyMatchSpotlight({ compact = false, className = "" }: { compact?: boolean; className?: string }) {
+  if (compact) {
+    return (
+      <article
+        id="nearby-match"
+        aria-labelledby="nearby-title"
+        className={`p-6 sm:p-8 ${className}`}
+        style={{ backgroundColor: C.white, border: `1px solid ${C.hairlineOnLight}`, borderRadius: 2 }}
+      >
+        <p style={{ ...MONO_LABEL, color: C.goldText }}>Max plan</p>
+        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h3 id="nearby-title" style={{ fontFamily: F.display, fontWeight: 600, fontSize: "22px", lineHeight: 1.2, color: C.ink }}>
+            Nearby Match
+          </h3>
+          <StatusTag tone="soon" />
+        </div>
+        <p className="mt-3" style={{ fontFamily: F.sans, fontSize: "15px", lineHeight: 1.6, color: C.inkMuted, textWrap: "pretty" }}>
+          Will set your verdict next to comparable homes around you, once a listings source is connected.
+        </p>
+      </article>
+    );
+  }
+
   return (
     <article
       id="nearby-match"
       aria-labelledby="nearby-title"
-      className="grid items-center gap-10 p-6 sm:p-8 lg:grid-cols-[1fr_1.1fr] lg:gap-16 lg:p-12"
+      className={`grid items-center gap-10 p-6 sm:p-8 lg:grid-cols-[1fr_1.1fr] lg:gap-16 lg:p-12 ${className}`}
       style={{ backgroundColor: C.white, border: `1px solid ${C.hairlineOnLight}`, borderRadius: 2 }}
     >
       <div>

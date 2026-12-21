@@ -7,19 +7,27 @@ import { SAMPLES } from "../../lib/marketingSamples";
 import { DEFAULT_ASSUMPTIONS, toCapitalInputs } from "../../lib/premiumTypes";
 import type { ConditionSurveyAnswers, EvaluationOutput, FormattedCard } from "../../lib/types";
 import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
-import { Button, Eyebrow, Lede, SectionTitle, StatusTag } from "./ui";
+import { Button, Lede, StatusTag } from "./ui";
 import { SAMPLE_PLACE, SampleCardParts, toCardContent, type SampleCardContent } from "./SampleEvaluations";
-import SampleReportModal from "./SampleReportModal";
+import dynamic from "next/dynamic";
+
+// Loaded on first open (it renders nothing while closed): keeps it out of the homepage's First Load JS.
+const SampleReportModal = dynamic(() => import("./SampleReportModal"), { ssr: false });
 
 /**
  * components/marketing/InteractiveDemo.tsx
  *
- * "Try it now" (white, id="demo"). The demo always runs on one fixed sample
- * home (DEFAULT_ASSUMPTIONS); it never asks for or looks up an address.
+ * Body of chapter 03 "Try the sample" (the chapter frame with id="demo",
+ * the opener and the bathroom photo live in chapters/ChSample.tsx). The
+ * demo always runs on one fixed sample home (DEFAULT_ASSUMPTIONS); it never
+ * asks for or looks up an address. It is a form, so it is never pinned or
+ * animated on scroll, and it never counts numbers up (D10).
  *
  * Flow: 1 Decision (chips) -> 2 Details (ConditionWizard) -> 3 Verdict.
- * A decision handed over from the hero (the `prefill` prop, or
- * ?decision=... in the URL) skips the chips. The result is the same
+ * A decision handed over from the hero or a "Try this decision" row (the
+ * `prefill` prop, or ?decision=... in the URL) skips the chips. After a
+ * hand-off through `prefill`, focus moves to the first answer of the first
+ * question once it has rendered (the caller scrolls the card into view). The result is the same
  * four-part card the verdict section shows (SampleCardParts), fed by the
  * same engine (lib/mockEvaluation.ts via lib/marketingSamples.ts), so the
  * numbers always match the rest of the page.
@@ -151,6 +159,18 @@ function renovationContent(evaluation: EvaluationOutput, card: FormattedCard, co
   };
 }
 
+/** Controls inside the demo card, in DOM order. The progress list holds none. */
+export const DEMO_CONTROL_SELECTOR = "button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]";
+
+/** Focuses the first control in the demo card ([data-demo-card]) under `root`, without scrolling. Returns whether it found one. */
+export function focusFirstDemoControl(root: ParentNode | null): boolean {
+  const card = root?.querySelector<HTMLElement>("[data-demo-card]");
+  const control = card?.querySelector<HTMLElement>(DEMO_CONTROL_SELECTOR);
+  if (!control) return false;
+  control.focus({ preventScroll: true });
+  return true;
+}
+
 const prefersReducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Focus a step heading without a scroll jump; bring it into view only if it is off screen. */
@@ -201,12 +221,23 @@ const InteractiveDemo = forwardRef<HTMLDivElement, { prefill?: DemoPrefill | nul
   // Remounts the wizard on every new run so its answers start empty.
   const [wizardRun, setWizardRun] = useState(0);
   const [focusWizard, setFocusWizard] = useState(false);
+  // Set by a prefill hand-off: focus the first answer once the wizard has rendered.
+  const [focusFirstControl, setFocusFirstControl] = useState(0);
   const [result, setResult] = useState<DemoResult | null>(null);
   const [reportOpen, setReportOpen] = useState(false);
   const [focusRequest, setFocusRequest] = useState(0);
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const decisionHeadingRef = useRef<HTMLHeadingElement>(null);
+  const rootRef = useRef<HTMLDivElement | null>(null);
+  const setRootRef = useCallback(
+    (el: HTMLDivElement | null) => {
+      rootRef.current = el;
+      if (typeof ref === "function") ref(el);
+      else if (ref) ref.current = el;
+    },
+    [ref]
+  );
   const resultHeadingRef = useRef<HTMLHeadingElement>(null);
 
   const clearTimer = useCallback(() => {
@@ -237,11 +268,19 @@ const InteractiveDemo = forwardRef<HTMLDivElement, { prefill?: DemoPrefill | nul
     if (isGoal(fromUrl)) startWizard(fromUrl, false);
   }, [startWizard]);
 
-  // Hand-off from the hero: restart on the questions and move focus there
-  // (the caller scrolls the page).
+  // Hand-off from the hero or a decision row: restart on the questions and
+  // move focus to the first answer (the caller scrolls the card into view).
   useEffect(() => {
-    if (prefill && isGoal(prefill.goal)) startWizard(prefill.goal, true);
+    if (prefill && isGoal(prefill.goal)) {
+      startWizard(prefill.goal, false);
+      setFocusFirstControl((n) => n + 1);
+    }
   }, [prefill, startWizard]);
+
+  useEffect(() => {
+    if (focusFirstControl === 0) return;
+    focusFirstDemoControl(rootRef.current);
+  }, [focusFirstControl]);
 
   // Focus the decision or result heading after a visitor-initiated change.
   useEffect(() => {
@@ -279,17 +318,15 @@ const InteractiveDemo = forwardRef<HTMLDivElement, { prefill?: DemoPrefill | nul
   const activeProgress = PROGRESS.findIndex((p) => p.steps.includes(step));
 
   return (
-    <section ref={ref} id="demo" aria-labelledby="demo-title" className="w-full" style={{ backgroundColor: C.white }}>
-      <div className="mx-auto grid w-full max-w-[1200px] items-start gap-12 px-5 py-[72px] sm:px-8 md:py-24 lg:grid-cols-12 lg:gap-8 lg:px-12 xl:py-32">
+    <div ref={setRootRef} className="w-full">
+      <div className="mx-auto grid w-full max-w-[1200px] items-start gap-12 px-5 pb-[72px] pt-12 sm:px-8 md:pb-24 md:pt-16 lg:grid-cols-12 lg:gap-8 lg:px-12 xl:pb-32">
         <div className="min-w-0 lg:col-span-5">
-          <div className="flex flex-wrap items-center gap-3">
-            <Eyebrow>Try it now</Eyebrow>
-            <StatusTag tone="sample" />
-          </div>
-          <SectionTitle id="demo-title" className="mt-5">
+          <h3
+            style={{ fontFamily: F.display, fontWeight: 600, fontSize: "clamp(1.375rem, 1.2rem + 0.6vw, 1.625rem)", lineHeight: 1.2, color: C.ink, textWrap: "balance" }}
+          >
             Get a sample verdict <span style={{ color: C.inkMuted }}>in under a minute.</span>
-          </SectionTitle>
-          <Lede className="mt-5 max-w-[56ch]">
+          </h3>
+          <Lede className="mt-4 max-w-[56ch]">
             Pick a decision and answer one or two questions. No account needed. The demo runs on a fixed sample home, the same
             one behind the sample verdicts on this page.
           </Lede>
@@ -299,7 +336,9 @@ const InteractiveDemo = forwardRef<HTMLDivElement, { prefill?: DemoPrefill | nul
         <div className="min-w-0 lg:col-span-6 lg:col-start-7">
           <div
             data-demo-card
-            className="w-full overflow-hidden lg:min-h-[520px]"
+            data-demo-goal={goal ?? ""}
+            data-demo-step={step}
+            className="w-full overflow-hidden"
             style={{ backgroundColor: C.white, border: `1px solid ${C.hairlineOnLight}`, borderTop: `3px solid ${C.gold}`, borderRadius: 2, boxShadow: "0 1px 2px rgba(26,26,26,0.06), 0 40px 80px -48px rgba(26,26,26,0.45)" }}
           >
             <ol aria-label="Demo progress" className="flex flex-wrap gap-x-5 gap-y-1 px-6 py-4 sm:px-8" style={{ borderBottom: `1px solid ${C.hairlineOnLight}`, backgroundColor: C.ivory }}>
@@ -350,7 +389,7 @@ const InteractiveDemo = forwardRef<HTMLDivElement, { prefill?: DemoPrefill | nul
                     </div>
                   </div>
                   <p className="mt-4" style={{ fontFamily: F.sans, fontSize: "13px", lineHeight: 1.5, color: C.inkMuted }}>
-                    Refinance is planned; it is the last item on the roadmap.
+                    Refinance is planned; it&apos;s last in our build order.
                   </p>
                 </div>
               )}
@@ -452,7 +491,7 @@ const InteractiveDemo = forwardRef<HTMLDivElement, { prefill?: DemoPrefill | nul
       </div>
 
       <SampleReportModal open={reportOpen} onClose={() => setReportOpen(false)} />
-    </section>
+    </div>
   );
 });
 

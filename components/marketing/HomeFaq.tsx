@@ -1,15 +1,33 @@
+"use client";
+
+import { useEffect, useRef } from "react";
 import Link from "next/link";
 import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
-import Reveal from "./Reveal";
-import { Eyebrow, SectionTitle } from "./ui";
+import { StatusTag } from "./ui";
+import { useStaggerRise } from "./motion/StaggerRise";
+import { COMING_NEXT, ROADMAP_UPDATED, WORKS_TODAY, type RoadmapItem } from "./roadmapData";
 
 /**
  * components/marketing/HomeFaq.tsx
+ *
+ * The body of chapter 08 "FAQ" (build-spec §1, §6 WP-E). The chapter
+ * wrapper (chapters/ChFaq.tsx) supplies the section, the h2, the sunset
+ * band and the closing CTA band; this renders the questions.
  *
  * The trust questions, answered plainly (design brief §2.13, fixes C14 to
  * C16). Native <details> so it works without JavaScript and with every
  * screen reader. Future features are worded as future: the validator,
  * the language model and the data sources are not live yet.
+ *
+ * The first item, "What works today, and what's next?", replaces the old
+ * Roadmap section. It renders WORKS_TODAY and COMING_NEXT from
+ * roadmapData.ts (never typed twice) with the "Updated" stamp. Anchors:
+ * #works-today on the <details>, plus the alias #roadmap just before it so
+ * old /#roadmap links still land somewhere true. When the URL hash is
+ * either of them, or a link to either is clicked, a script opens it.
+ *
+ * Motion: the items rise in as a group (StaggerRise). Reduced motion, the
+ * failsafe or no JS: final state.
  */
 const QA = [
   {
@@ -42,54 +60,150 @@ const QA = [
   },
   {
     q: "When is Refinance coming?",
-    a: "It's planned, and it is the last item on the roadmap. We'll list it under \u201cWorks today\u201d once you can actually use it.",
+    a: "It's planned, and it's last in our build order. We'll list it under \u201cWorks today\u201d once you can actually use it.",
   },
 ];
 
-export default function HomeFaq() {
+const WORKS_TODAY_ID = "works-today";
+const WORKS_TODAY_HASHES = new Set(["#works-today", "#roadmap"]);
+
+const SUMMARY_CLASS =
+  "flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-6 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A1A1A]";
+const SUMMARY_STYLE = { fontFamily: F.sans, fontSize: "17px", fontWeight: 600, lineHeight: 1.4, color: C.ink } as const;
+const ANSWER_STYLE = { fontFamily: F.sans, fontSize: "16px", lineHeight: 1.65, color: C.inkMuted } as const;
+
+function Chevron() {
   return (
-    <section id="faq" aria-labelledby="faq-title" className="w-full" style={{ backgroundColor: C.white }}>
-      <div className="mx-auto w-full max-w-[1200px] px-5 py-[72px] sm:px-8 md:py-24 lg:px-12 xl:py-32">
-        <Reveal className="mx-auto max-w-[720px]">
-          <Eyebrow>Questions</Eyebrow>
-          <SectionTitle id="faq-title" className="mt-5">
-            Straight answers.
-          </SectionTitle>
+    <svg
+      aria-hidden="true"
+      width="16"
+      height="16"
+      viewBox="0 0 16 16"
+      className="shrink-0 group-open:rotate-180 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.23,1,0.32,1)]"
+    >
+      <path d="m3 6 5 5 5-5" fill="none" stroke={C.ink} strokeWidth="1.5" />
+    </svg>
+  );
+}
 
-          <div className="mt-10" style={{ borderTop: `1px solid ${C.ink}` }}>
-            {QA.map((item) => (
-              <details key={item.q} className="mk-faq group" style={{ borderBottom: `1px solid ${C.hairlineOnLight}` }}>
-                <summary
-                  className="flex min-h-[56px] cursor-pointer list-none items-center justify-between gap-6 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A1A1A]"
-                  style={{ fontFamily: F.sans, fontSize: "17px", fontWeight: 600, lineHeight: 1.4, color: C.ink }}
-                >
-                  {item.q}
-                  <svg
-                    aria-hidden="true"
-                    width="16"
-                    height="16"
-                    viewBox="0 0 16 16"
-                    className="shrink-0 group-open:rotate-180 motion-safe:transition-transform motion-safe:duration-200 motion-safe:ease-[cubic-bezier(0.23,1,0.32,1)]"
-                  >
-                    <path d="m3 6 5 5 5-5" fill="none" stroke={C.ink} strokeWidth="1.5" />
-                  </svg>
-                </summary>
-                <p className="max-w-[65ch] pb-6 pr-10" style={{ fontFamily: F.sans, fontSize: "16px", lineHeight: 1.65, color: C.inkMuted }}>
-                  {item.a}
-                </p>
-              </details>
-            ))}
+function StatusList({ id, heading, tone, items }: { id: string; heading: string; tone: "live" | "soon"; items: RoadmapItem[] }) {
+  return (
+    <div>
+      {/* The status tag is the list's heading ("Works today" / "Coming next"). */}
+      <h3 id={id} className="pb-3" style={{ borderBottom: `1px solid ${C.ink}` }}>
+        <StatusTag tone={tone}>{heading}</StatusTag>
+      </h3>
+      <ul aria-labelledby={id}>
+        {items.map((item) => (
+          <li key={item.title} className="py-3" style={{ borderBottom: `1px solid ${C.hairlineOnLight}` }}>
+            <span className="block" style={{ fontFamily: F.sans, fontSize: "15px", fontWeight: 600, lineHeight: 1.45, color: C.ink }}>
+              {item.title}
+            </span>
+            <span className="mt-1 block" style={{ fontFamily: F.sans, fontSize: "14px", lineHeight: 1.6, color: C.inkMuted }}>
+              {item.body}
+            </span>
+            {item.href && item.linkLabel ? (
+              // Plain <a> on purpose: /tours must be a hard navigation, and the
+              // hash links stay on this page.
+              <a
+                href={item.href}
+                className="mt-1 inline-flex min-h-[44px] items-center gap-1 text-[14px] underline underline-offset-2"
+                style={{ fontFamily: F.sans, fontWeight: 600, color: C.ink }}
+              >
+                {item.linkLabel}
+                <span aria-hidden="true">&rarr;</span>
+              </a>
+            ) : null}
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export default function HomeFaq({ className = "" }: { className?: string }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  const worksTodayRef = useRef<HTMLDetailsElement>(null);
+  useStaggerRise(rootRef);
+
+  // Open "What works today" for #works-today and the #roadmap alias: on
+  // load, on hash changes, and on clicks of links to either (a click on a
+  // link to the current hash fires no hashchange).
+  useEffect(() => {
+    const open = () => {
+      const el = worksTodayRef.current;
+      if (el && !el.open) el.open = true;
+    };
+    const fromHash = () => {
+      if (WORKS_TODAY_HASHES.has(window.location.hash)) open();
+    };
+    const onClick = (event: MouseEvent) => {
+      const target = event.target instanceof Element ? event.target.closest("a[href]") : null;
+      if (!target) return;
+      const href = target.getAttribute("href") ?? "";
+      const hash = href.slice(href.indexOf("#"));
+      if (href.includes("#") && WORKS_TODAY_HASHES.has(hash)) open();
+    };
+    fromHash();
+    window.addEventListener("hashchange", fromHash);
+    document.addEventListener("click", onClick, true);
+    return () => {
+      window.removeEventListener("hashchange", fromHash);
+      document.removeEventListener("click", onClick, true);
+    };
+  }, []);
+
+  return (
+    <div ref={rootRef} className={className}>
+      <div style={{ borderTop: `1px solid ${C.ink}` }}>
+        {/* Alias for old /#roadmap links. Outside the <details> so it has a box to scroll to while closed. */}
+        <span id="roadmap" aria-hidden="true" className="block h-0" />
+        <details
+          id={WORKS_TODAY_ID}
+          ref={worksTodayRef}
+          data-rise=""
+          className="mk-faq group"
+          style={{ borderBottom: `1px solid ${C.hairlineOnLight}` }}
+        >
+          <summary className={SUMMARY_CLASS} style={SUMMARY_STYLE}>
+            What works today, and what&apos;s next?
+            <Chevron />
+          </summary>
+          <div className="pb-8 pr-0 sm:pr-10">
+            <p className="max-w-[65ch]" style={ANSWER_STYLE}>
+              Evalative is a working prototype. Here is what you can use today and what we&apos;re building next. Nothing
+              moves to &ldquo;Works today&rdquo; until you can actually use it.
+            </p>
+            <div className="mt-6 grid gap-8 md:grid-cols-2 md:gap-10">
+              <StatusList id="works-today-now" heading="Works today" tone="live" items={WORKS_TODAY} />
+              <StatusList id="works-today-next" heading="Coming next" tone="soon" items={COMING_NEXT} />
+            </div>
+            <p className="mt-5 uppercase" style={{ fontFamily: F.mono, fontSize: "12px", fontWeight: 500, letterSpacing: "0.08em", color: C.inkMuted }}>
+              Updated {ROADMAP_UPDATED}
+            </p>
           </div>
+        </details>
 
-          <Link
-            href="/faq"
-            className="link-sweep mt-8 inline-flex min-h-[44px] items-center text-[15px]"
-            style={{ fontFamily: F.sans, fontWeight: 600, color: C.ink }}
-          >
-            More questions →
-          </Link>
-        </Reveal>
+        {QA.map((item) => (
+          <details key={item.q} data-rise="" className="mk-faq group" style={{ borderBottom: `1px solid ${C.hairlineOnLight}` }}>
+            <summary className={SUMMARY_CLASS} style={SUMMARY_STYLE}>
+              {item.q}
+              <Chevron />
+            </summary>
+            <p className="max-w-[65ch] pb-6 pr-10" style={ANSWER_STYLE}>
+              {item.a}
+            </p>
+          </details>
+        ))}
       </div>
-    </section>
+
+      <Link
+        href="/faq"
+        className="link-sweep mt-8 inline-flex min-h-[44px] items-center text-[15px]"
+        style={{ fontFamily: F.sans, fontWeight: 600, color: C.ink }}
+      >
+        More questions →
+      </Link>
+    </div>
   );
 }
