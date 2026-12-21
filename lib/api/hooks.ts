@@ -21,6 +21,7 @@ import {
   type DecisionJournalEntry,
   type InvestmentMetrics,
   type MarketIntelligence,
+  type NotificationList,
   type PortfolioProperty,
   type PortfolioSummary,
   type Property,
@@ -33,15 +34,19 @@ import {
   getDecisionJournal,
   getInvestmentMetrics,
   getMarketIntelligence,
+  getNotifications,
   getPortfolio,
   getProperty,
   getPropertyMarketData,
   getValuationReport,
   listProperties,
+  markAllNotificationsRead,
+  markNotificationRead,
   nextSyncPollInterval,
   shouldRetryRequest,
   updatePortfolioGroup,
 } from "./client";
+import { withAllNotificationsRead, withNotificationRead } from "../notifications";
 
 /** Cache keys of the account-wide lists, for re-reading them after a change made elsewhere. */
 export const PROPERTIES_KEY = "properties:list";
@@ -207,6 +212,60 @@ export function useAlerts() {
   }
 
   return { alerts: data, error, isLoading, refresh: mutate, addPropertyAlert, addMortgageRateAlert, removeAlert };
+}
+
+/** How often an open dashboard re-reads notifications. The backend writes them once a day. */
+const NOTIFICATIONS_REFRESH_MS = 10 * 60 * 1000;
+
+/**
+ * The signed-in user's notifications. Makes no request at all until Clerk
+ * says someone is signed in, so a signed-out preview never calls the API.
+ * Marking read shows at once, then the list is re-read; if the server
+ * refuses, the list goes back to what it was and the call rejects.
+ */
+export function useNotifications(options: { limit?: number } = {}) {
+  const { getToken, isSignedIn } = useAuth();
+  const limit = options.limit;
+  const { data, error, isLoading, mutate } = useSWR<NotificationList>(
+    isSignedIn ? ["notifications:list", limit ?? null] : null,
+    () => getNotifications(getToken, { limit }),
+    { refreshInterval: NOTIFICATIONS_REFRESH_MS },
+  );
+
+  const markRead = useCallback(
+    async (notificationId: string) => {
+      const readAt = new Date().toISOString();
+      await mutate(
+        async (current) => {
+          await markNotificationRead(getToken, notificationId);
+          return current ? withNotificationRead(current, notificationId, readAt) : current;
+        },
+        {
+          optimisticData: (current) => (current ? withNotificationRead(current, notificationId, readAt) : (current as unknown as NotificationList)),
+          rollbackOnError: true,
+          revalidate: true,
+        },
+      );
+    },
+    [getToken, mutate],
+  );
+
+  const markAllRead = useCallback(async () => {
+    const readAt = new Date().toISOString();
+    await mutate(
+      async (current) => {
+        await markAllNotificationsRead(getToken);
+        return current ? withAllNotificationsRead(current, readAt) : current;
+      },
+      {
+        optimisticData: (current) => (current ? withAllNotificationsRead(current, readAt) : (current as unknown as NotificationList)),
+        rollbackOnError: true,
+        revalidate: true,
+      },
+    );
+  }, [getToken, mutate]);
+
+  return { notifications: data, error, isLoading, isEnabled: Boolean(isSignedIn), refresh: mutate, markRead, markAllRead };
 }
 
 export function useDecisionJournal(propertyId: string | undefined) {

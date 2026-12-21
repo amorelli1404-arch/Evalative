@@ -29,6 +29,7 @@ import type {
   DecisionJournalEntry,
   InvestmentMetrics,
   MarketIntelligence,
+  NotificationList,
   PortfolioSummary,
   Property,
   PropertyMarketData,
@@ -39,6 +40,7 @@ import {
   useDecisionJournal,
   useInvestmentMetrics,
   useMarketIntelligence,
+  useNotifications,
   usePortfolio,
   useProperties,
   usePropertyMarketData,
@@ -301,4 +303,35 @@ export function useDecisionJournalSource(propertyId?: string | null): SourcedLis
   const demo = useMemo(() => (showDemo ? buildDemoDecisionJournal(assumptions) : undefined), [showDemo, assumptions]);
   const real = { data: journal.entries, isLoading: journal.isLoading, error: journal.error, refresh: journal.refresh };
   return pickList(showDemo ? "demo" : source === "demo" ? "none" : source, real, demo);
+}
+
+/**
+ * The signed-in user's notifications (the backend's daily alert check).
+ * There is no demo version: a made-up "your value rose 4%" would be a fake
+ * result. So the source is "live" once real data has arrived and "none"
+ * otherwise, and when nobody is signed in no request is made at all.
+ */
+export interface NotificationsSource {
+  data: NotificationList | undefined;
+  source: "live" | "none";
+  isLoading: boolean;
+  error: unknown;
+  refresh: () => Promise<unknown>;
+  /** Shows as read at once, then re-reads. Rejects, and undoes the change, if the server refuses. */
+  markRead: (notificationId: string) => Promise<void>;
+  markAllRead: () => Promise<void>;
+}
+
+export function useNotificationsSource(options: { limit?: number } = {}): NotificationsSource {
+  const real = useNotifications(options);
+  const hasData = real.isEnabled && real.notifications !== undefined;
+  return {
+    data: hasData ? real.notifications : undefined,
+    source: hasData ? "live" : "none",
+    isLoading: real.isEnabled ? real.isLoading : false,
+    error: real.isEnabled ? real.error : undefined,
+    refresh: real.refresh,
+    markRead: real.markRead,
+    markAllRead: real.markAllRead,
+  };
 }
