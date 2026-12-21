@@ -6,7 +6,8 @@
  * The local market history the valuation report already returns, drawn:
  * the ZIP code's monthly median asking price, homes for sale and days on
  * market, and the neighborhood and metro price indexes side by side. One
- * metric at a time, chosen with a radio group.
+ * metric at a time, over a chosen period, or the last twelve months beside
+ * the same months a year earlier.
  *
  * Only a connected, synced property has this history. With no property
  * connected, while syncing, or when the source returned too few months, the
@@ -17,17 +18,36 @@
 import { useState } from "react";
 import type { ValuationReport } from "../../lib/api/client";
 import {
-  INDEX_BASE, MIN_HISTORY_POINTS, compareIndexSeries, formatMonthLabel, formatMonthName, metricSeries, monthStartDate,
-  type HistoryMetric, type IndexLine,
+  HISTORY_RANGES, INDEX_BASE, MIN_HISTORY_POINTS, compareIndexSeries, compareWithYearBefore, hasEnoughPoints, lastMonths, periodChangePercent, formatMonthLabel, formatMonthName, metricSeries, monthStartDate,
+  type HistoryMetric, type HistoryRange, type IndexLine, type IndexPoint, type SeriesPoint,
 } from "../../lib/marketHistory";
 import LineChart, { type LineSeries } from "./charts/LineChart";
 import { handleRadioKeys, radioTabIndex } from "./radioKeys";
 import { ErrorState, LoadingState, SourceLine, UnavailableState } from "./states";
 import { COLORS, FONT_FAMILY, SPACE, TYPE } from "./theme";
-import { DataTable, Disclosure, Eyebrow, formatCompactCurrency, formatCurrency, formatSignedPercent, type DataTableColumn } from "./ui";
+import { DataTable, Disclosure, Eyebrow, formatCompactCurrency, formatCurrency, formatPercent, formatSignedPercent, type DataTableColumn } from "./ui";
 import { useValuationReportSource } from "./usePropertyData";
 
 type ViewKey = HistoryMetric | "index";
+type Period = HistoryRange | "yearBefore";
+
+const PERIOD_LABEL: Record<Period, string> = { "1y": "1 year", "2y": "2 years", all: "All", yearBefore: "Against a year before" };
+
+/** The periods that can really be drawn: a shorter one must cut something off and still leave a trend. */
+function availablePeriods(points: readonly SeriesPoint[], canCompare: boolean): Period[] {
+  const ranges = (["1y", "2y"] as const).filter((range) => {
+    const cut = lastMonths(points, HISTORY_RANGES[range]);
+    return cut.length < points.length && hasEnoughPoints(cut);
+  });
+  return [...ranges, "all", ...(canCompare && hasEnoughPoints(compareWithYearBefore(points)) ? (["yearBefore"] as const) : [])];
+}
+
+const indexPoints = (points: readonly IndexPoint[] | null | undefined): SeriesPoint[] =>
+  [...(points ?? [])].map((point) => ({ date: point.period_end, value: point.index_value })).sort((a, b) => a.date.localeCompare(b.date));
+
+function cutIndex(points: readonly IndexPoint[] | null | undefined, range: HistoryRange): IndexPoint[] {
+  return lastMonths(indexPoints(points), HISTORY_RANGES[range]).map((point) => ({ period_end: point.date, index_value: point.value }));
+}
 
 const VIEW_OPTIONS: { key: ViewKey; label: string }[] = [
   { key: "price", label: "Asking price" },
@@ -67,11 +87,30 @@ function changeHeadline(changePercent: number | null, dates: string[]): string |
   return `${direction} ${formatSignedPercent(changePercent)} from ${formatMonthLabel(dates[0])} to ${formatMonthLabel(dates[dates.length - 1])}`;
 }
 
-function metricView(report: ValuationReport, metric: HistoryMetric): HistoryView {
+/** The last twelve months of a figure as a solid line over the same months a year earlier, dashed. */
+function withYearBefore(view: HistoryView, points: readonly SeriesPoint[]): HistoryView {
+  const pairs = compareWithYearBefore(points);
+  if (view.unavailable !== null || pairs.length === 0) return view;
+  const latest = pairs[pairs.length - 1];
+  const change = periodChangePercent([{ date: latest.date, value: latest.yearBefore }, { date: latest.date, value: latest.value }]);
+  const direction = change === null ? null : change > 0 ? "higher" : "lower";
+  return {
+    ...view,
+    labels: pairs.map((pair) => formatMonthLabel(pair.date)),
+    series: [
+      { ...view.series[0], label: "Last 12 months", values: pairs.map((pair) => pair.value) },
+      { key: "year-before", label: "A year before", color: COLORS.slate, dashed: true, values: pairs.map((pair) => pair.yearBefore) },
+    ],
+    headline: change === null ? null : change === 0 ? `Level with a year before in ${formatMonthLabel(latest.date)}` : `${formatPercent(Math.abs(change))} ${direction} in ${formatMonthLabel(latest.date)} than a year before`,
+  };
+}
+
+function metricView(report: ValuationReport, metric: HistoryMetric, period: Period): HistoryView {
   const copy = METRIC_COPY[metric];
   const market = report.market_conditions;
   const built = metricSeries(market?.history ?? [], metric);
-  const dates = built.points.map((p) => p.date);
+  const points = period === "yearBefore" ? built.points : lastMonths(built.points, HISTORY_RANGES[period]);
+  const dates = points.map((p) => p.date);
   const zip = market ? `ZIP code ${market.zip_code}` : "this ZIP code";
   const missing = built.missingCount > 0 ? ` ${built.missingCount} month${built.missingCount === 1 ? " has" : "s have"} no figure and ${built.missingCount === 1 ? "is" : "are"} left out, not counted as zero.` : "";
   const lowSample = market?.low_sample_warning ? " Few homes are listed here, so month-to-month moves can be noise." : "";
@@ -80,14 +119,14 @@ function metricView(report: ValuationReport, metric: HistoryMetric): HistoryView
     : built.hasEnoughPoints
       ? null
       : `The source returned ${built.points.length} month${built.points.length === 1 ? "" : "s"} with a figure for ${zip}; at least ${MIN_HISTORY_POINTS} are needed to show a trend.`;
-  return {
+  const view: HistoryView = {
     labels: dates.map(formatMonthLabel),
-    series: [{ key: metric, label: copy.name, color: COLORS.accent, values: built.points.map((p) => p.value) }],
+    series: [{ key: metric, label: copy.name, color: COLORS.accent, values: points.map((p) => p.value) }],
     metric: `${copy.name}, ${zip}, by month`,
     caption: `${copy.caption} · ${zip} · monthly`,
     format: copy.format,
     tick: copy.tick,
-    headline: changeHeadline(built.changePercent, dates),
+    headline: changeHeadline(periodChangePercent(points), dates),
     unavailable,
     source: market && {
       name: market.attribution,
@@ -95,10 +134,11 @@ function metricView(report: ValuationReport, metric: HistoryMetric): HistoryView
       limitation: `Monthly listing figures for ${zip}, latest month ${formatMonthName(market.as_of_month)}: asking prices and active listings, not completed sales.${missing}${lowSample}`,
     },
   };
+  return period === "yearBefore" ? withYearBefore(view, built.points) : view;
 }
 
-function indexView(report: ValuationReport): HistoryView {
-  const comparison = compareIndexSeries(report.price_trend.neighborhood?.points, report.price_trend.metro?.points);
+function indexView(report: ValuationReport, range: HistoryRange): HistoryView {
+  const comparison = compareIndexSeries(cutIndex(report.price_trend.neighborhood?.points, range), cutIndex(report.price_trend.metro?.points, range));
   const wideLabel = report.price_trend.metro?.geography === "state" ? "The state" : report.location.metro_name ?? "The metro area";
   const lineLabel: Record<IndexLine["key"], string> = { neighborhood: "This neighborhood (census tract)", metro: wideLabel };
   // Solid for the neighborhood, dashed for the wider area: the two are told apart by line style, not hue.
@@ -144,35 +184,50 @@ function FiguresTable({ view }: { view: HistoryView }) {
   return <DataTable caption={view.metric} columns={columns} rows={rows} rowKey={(row) => row.label} minWidth={TABLE_MIN_WIDTH_PX} />;
 }
 
+function ChipGroup<Key extends string>({ label, options, active, onChange }: { label: string; options: { key: Key; label: string }[]; active: Key; onChange: (key: Key) => void }) {
+  return (
+    <div role="radiogroup" aria-label={label} onKeyDown={handleRadioKeys} className="flex flex-wrap gap-1">
+      {options.map((option, index) => {
+        const isActive = option.key === active;
+        return (
+          <button
+            key={option.key}
+            type="button"
+            role="radio"
+            aria-checked={isActive}
+            tabIndex={radioTabIndex(isActive, index, true)}
+            onClick={() => onChange(option.key)}
+            className="ws-chip px-2.5 py-1.5 text-xs"
+            style={{ fontFamily: FONT_FAMILY.body, fontWeight: isActive ? 600 : 400, color: isActive ? COLORS.canvas : COLORS.inkMuted, backgroundColor: isActive ? COLORS.ink : "transparent", border: `1px solid ${isActive ? COLORS.ink : COLORS.lineStrong}`, borderRadius: "var(--ws-radius)" }}
+          >
+            {option.label}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
 function HistoryCharts({ report }: { report: ValuationReport }) {
   const hasIndex = report.price_trend.neighborhood !== null || report.price_trend.metro !== null;
   const options = VIEW_OPTIONS.filter((option) => option.key !== "index" || hasIndex);
   const [choice, setChoice] = useState<ViewKey>("price");
+  const [period, setPeriod] = useState<Period>("all");
   const active = options.some((option) => option.key === choice) ? choice : "price";
-  const view = active === "index" ? indexView(report) : metricView(report, active);
+  const history = active === "index"
+    ? indexPoints(report.price_trend.neighborhood?.points ?? report.price_trend.metro?.points)
+    : metricSeries(report.market_conditions?.history ?? [], active).points;
+  const periods = availablePeriods(history, active !== "index");
+  const shownPeriod = periods.includes(period) ? period : "all";
+  const view = active === "index" ? indexView(report, shownPeriod === "yearBefore" ? "all" : shownPeriod) : metricView(report, active, shownPeriod);
   const activeLabel = options.find((option) => option.key === active)?.label ?? "";
   const isComparison = view.series.length > 1;
 
   return (
     <div className={SPACE.stack}>
-      <div role="radiogroup" aria-label="Local market history: figure shown" onKeyDown={handleRadioKeys} className="flex flex-wrap gap-1">
-        {options.map((option, index) => {
-          const isActive = option.key === active;
-          return (
-            <button
-              key={option.key}
-              type="button"
-              role="radio"
-              aria-checked={isActive}
-              tabIndex={radioTabIndex(isActive, index, true)}
-              onClick={() => setChoice(option.key)}
-              className="ws-chip px-2.5 py-1.5 text-xs"
-              style={{ fontFamily: FONT_FAMILY.body, fontWeight: isActive ? 600 : 400, color: isActive ? COLORS.canvas : COLORS.inkMuted, backgroundColor: isActive ? COLORS.ink : "transparent", border: `1px solid ${isActive ? COLORS.ink : COLORS.inkFaint}` }}
-            >
-              {option.label}
-            </button>
-          );
-        })}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <ChipGroup label="Local market history: figure shown" options={options} active={active} onChange={setChoice} />
+        {periods.length > 1 && <ChipGroup label="Period" options={periods.map((key) => ({ key, label: PERIOD_LABEL[key] }))} active={shownPeriod} onChange={setPeriod} />}
       </div>
 
       {view.unavailable !== null ? (
@@ -181,12 +236,12 @@ function HistoryCharts({ report }: { report: ValuationReport }) {
         <div>
           {view.headline && (
             <p className="mb-4" style={{ ...TYPE.body, color: COLORS.ink }}>
-              {isComparison ? `${view.series[0].label}: ` : ""}{view.headline}
+              {active === "index" && isComparison ? `${view.series[0].label}: ` : ""}{view.headline}
             </p>
           )}
           {/* Keyed by the choice so a hidden series or an open point does not carry over to another figure. */}
           <LineChart
-            key={active}
+            key={`${active}-${shownPeriod}`}
             labels={view.labels}
             series={view.series}
             metric={view.metric}

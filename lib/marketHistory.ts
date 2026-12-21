@@ -137,6 +137,38 @@ export function metricSeries(history: readonly MarketHistoryRow[], metric: Histo
   };
 }
 
+/** How much of the history a chart shows, in months back from the latest reading. Null is all of it. */
+export const HISTORY_RANGES = { "1y": 12, "2y": 24, all: null } as const;
+export type HistoryRange = keyof typeof HISTORY_RANGES;
+
+const monthIndex = (date: string): number | null => {
+  const parts = parseDateParts(date);
+  return parts ? parts.year * MONTHS_PER_YEAR + parts.month - 1 : null;
+};
+
+/** The points no older than `months` before the latest one, both ends included. */
+export function lastMonths(points: readonly SeriesPoint[], months: number | null): SeriesPoint[] {
+  const latest = points.length > 0 ? monthIndex(points[points.length - 1].date) : null;
+  if (months === null || latest === null) return [...points];
+  return points.filter((point) => (monthIndex(point.date) ?? Number.NEGATIVE_INFINITY) >= latest - months);
+}
+
+export interface YearPair {
+  date: string;
+  value: number;
+  yearBefore: number;
+}
+
+/** Each of the last twelve months beside the same month a year earlier. A month missing from either year is left out. */
+export function compareWithYearBefore(points: readonly SeriesPoint[]): YearPair[] {
+  const byMonth = new Map(points.map((point) => [monthIndex(point.date), point.value]));
+  return lastMonths(points, MONTHS_PER_YEAR - 1).flatMap((point) => {
+    const index = monthIndex(point.date);
+    const yearBefore = index === null ? undefined : byMonth.get(index - MONTHS_PER_YEAR);
+    return yearBefore === undefined ? [] : [{ date: point.date, value: point.value, yearBefore }];
+  });
+}
+
 export interface IndexPoint {
   period_end: string;
   index_value: number;

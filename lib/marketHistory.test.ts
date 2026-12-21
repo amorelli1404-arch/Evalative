@@ -12,9 +12,11 @@ import {
   MIN_HISTORY_POINTS,
   cleanSeries,
   compareIndexSeries,
+  compareWithYearBefore,
   formatMonthLabel,
   formatMonthName,
   hasEnoughPoints,
+  lastMonths,
   metricSeries,
   monthStartDate,
   periodChangePercent,
@@ -280,5 +282,27 @@ describe("compareIndexSeries", () => {
     expect(none).toEqual({ dates: [], lines: [], hasEnoughPoints: false, isMissingSharedPeriods: false });
     expect(short.hasEnoughPoints).toBe(false);
     expect(short.lines[0].values).toEqual([INDEX_BASE]);
+  });
+});
+
+describe("periods", () => {
+  const months = Array.from({ length: 30 }, (_, i) => ({ date: `${2024 + Math.floor(i / 12)}-${String((i % 12) + 1).padStart(2, "0")}-01`, value: i }));
+
+  it("keeps the latest month and the same month a year before", () => {
+    const year = lastMonths(months, 12);
+    expect([year[0].date, year[year.length - 1].date, year.length]).toEqual(["2025-06-01", "2026-06-01", 13]);
+    expect(lastMonths(months, null)).toEqual(months);
+    expect(lastMonths([], 12)).toEqual([]);
+  });
+
+  it("pairs each of the last twelve months with a year earlier", () => {
+    const pairs = compareWithYearBefore(months);
+    expect(pairs).toHaveLength(12);
+    expect(pairs[0]).toEqual({ date: "2025-07-01", value: 18, yearBefore: 6 });
+    expect(pairs.every((pair) => pair.value - pair.yearBefore === 12)).toBe(true);
+  });
+
+  it("leaves out a month missing from the earlier year", () => {
+    expect(compareWithYearBefore(months.filter((point) => point.date !== "2024-07-01"))).toHaveLength(11);
   });
 });
