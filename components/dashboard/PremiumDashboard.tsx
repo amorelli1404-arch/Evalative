@@ -33,6 +33,8 @@ import CommandMenu from "./workspace/CommandMenu";
 import Sidebar from "./workspace/Sidebar";
 import { Icon } from "./workspace/icons";
 import WorkspaceProvider, { useWorkspace } from "./workspace/WorkspaceProvider";
+import { useOpenProperty } from "./workspace/useOpenProperty";
+import { useRecentActivity } from "./workspace/useRecentActivity";
 import { focusAddressForm } from "./ConnectPropertyCard";
 
 /** Shown in a section's place while its code is being downloaded. */
@@ -251,11 +253,12 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
   const [activeTab, setActiveTab] = useState<ViewKey>("home");
   // The connection only: the shell and its navigation do not re-render when an assumption is edited.
   const connectedProperty = useConnectedProperty();
-  const { prefs, records, setCommandScope } = useWorkspace();
+  const { prefs, setCommandScope } = useWorkspace();
+  const { id: openId, ownRecord } = useOpenProperty();
+  const { record: recordVisit } = useRecentActivity();
   // Opened views belong to one property: connecting another starts the path again.
   const [visited, setVisited] = useState<VisitedViews>({ propertyId: null, views: [] });
-  const { propertyId } = connectedProperty;
-  const visitedViews = visited.propertyId === propertyId ? visited.views : [];
+  const visitedViews = visited.propertyId === openId ? visited.views : [];
   const topRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const anchorFrameRef = useRef(0);
@@ -281,17 +284,27 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
       writeViewToUrl(target, "replace");
       window.cancelAnimationFrame(anchorFrameRef.current);
       setActiveTab(target);
-      if (target !== "home") setVisited((current) => withVisited(current, propertyId, target));
       if (resolved.anchor) scrollToAnchorWhenReady(resolved.anchor, anchorFrameRef);
     };
     showViewFromUrl();
     window.addEventListener("popstate", showViewFromUrl);
     return () => window.removeEventListener("popstate", showViewFromUrl);
-  }, [propertyId]);
+  }, []);
+
+  // Apart from the address: a home remembered from last time is only known after mount, and
+  // reading the address again then would cancel a scroll to part of a view.
+  useEffect(() => {
+    if (activeTab !== "home") setVisited((current) => withVisited(current, openId, activeTab));
+  }, [openId, activeTab]);
 
   const activeSection = sectionOfView(activeTab) as WorkspaceSection;
   const isLocked = Boolean(viewOf(activeTab)?.maxOnly) && tier !== "max";
   const ActiveComponent = VIEW_COMPONENTS[activeTab];
+
+  // Where to continue next time. An upsell is not somewhere to continue, and the sample is not the user's.
+  useEffect(() => {
+    if (openId !== null && !isLocked) recordVisit(openId, activeTab);
+  }, [openId, activeTab, isLocked, recordVisit]);
 
   // Links deep inside a long view (e.g. the bottom of the Overview) should
   // land at the top of the view they open, not mid-page.
@@ -303,7 +316,6 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
     shouldMoveFocusRef.current = target !== activeTab && document.activeElement?.closest("[data-view-content]") != null;
     setActiveTab(target);
     writeViewToUrl(target, "push");
-    setVisited((current) => withVisited(current, propertyId, target));
     // The top bar is hidden on wide screens, where the content column is the top of the view.
     const top = topRef.current?.offsetParent ? topRef.current : contentRef.current;
     // .ws-anchor keeps targets clear of the sticky site header; a top above that line is out of view.
@@ -331,8 +343,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
     focusAddressForm();
   }, []);
 
-  // A property kept in this browser is open when the workspace shows exactly its figures.
-  const ownRecord = propertyId === null ? records.find((record) => record.isActive) : undefined;
+  // A property kept in this browser is remembered by its id, so it stays open while its figures are edited.
   const openProperty = ownRecord ? { label: ownRecord.title, state: "Your figures", dot: COLORS.accent } : describeWorkspace(connectedProperty);
 
   const badge = (
@@ -379,7 +390,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
           <ConnectionNotice />
 
           {/* Keyed by view, so each view rises and fades in once as it replaces the last. */}
-          <ViewTransition key={activeTab} subject={propertyId ?? ownRecord?.id ?? "sample"} data-view-content>
+          <ViewTransition key={activeTab} subject={openId ?? "sample"} data-view-content>
             {/* A section that fails to render or download is replaced by an error with "Try again"; the rest of the workspace carries on. */}
             <SectionErrorBoundary>
               {isLocked ? <MaxUpsell /> : <ActiveComponent tier={tier} onNavigate={navigate} onExport={exportReport} visitedViews={visitedViews} />}

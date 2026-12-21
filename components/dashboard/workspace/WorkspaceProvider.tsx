@@ -13,13 +13,14 @@
  */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { isLocalId, matchesSaved } from "../../../lib/localPortfolio";
+import { isLocalId, matchesSaved, readLocalProperties } from "../../../lib/localPortfolio";
+import { clearOwnDraft, readOwnDraft, withMemoryFallback, writeOwnDraft } from "../../../lib/ownDraft";
 import { readPropertyFacts, type EnteredFacts } from "../../../lib/propertyFacts";
 import { buildPropertyRecords, ownRecords, recordPortfolioValues, type PropertyRecord } from "../../../lib/propertyRecords";
 import { readValuationHistory, writeValuationHistory, type ValuationHistory } from "../../../lib/valuationHistory";
 import { DEFAULT_PREFS, WORKSPACE_PREFS_KEY, parsePrefs, type WorkspacePrefs } from "../../../lib/workspacePrefs";
 import type { PortfolioSummary } from "../../../lib/api/client";
-import { useAssumptions } from "../AssumptionsContext";
+import { ASSUMPTION_FIELDS, useAssumptions } from "../AssumptionsContext";
 import { useLocalPortfolio } from "../useLocalPortfolio";
 import { browserStore } from "../usePersistedAssumptions";
 import { FACTS_CHANGED_EVENT, factStore } from "../usePropertyFacts";
@@ -38,7 +39,11 @@ export interface WorkspaceValue {
   /** The account's properties could not be read. Ones kept in this browser are still listed. */
   isAccountUnavailable: boolean;
   refresh: () => void;
-  /** Makes a property the one the workspace has open. Null opens the sample property. */
+  /**
+   * Makes a property the one the workspace has open. Null opens the sample
+   * property. Unsaved changes to a browser-kept property are set aside and
+   * come back when it is opened again.
+   */
   openRecord: (id: string | null) => void;
   /** Says the figures on screen are now this browser-kept property's, after saving them under it. */
   adoptOwnRecord: (id: string) => void;
@@ -55,6 +60,10 @@ export function useWorkspace(): WorkspaceValue {
 }
 
 const NO_HISTORY: ValuationHistory = [];
+const DRAFT_OPTIONS = { limits: ASSUMPTION_FIELDS };
+
+/** Where unsaved changes to browser-kept properties are set aside; use this same store to clear one. */
+export const ownDraftStore = withMemoryFallback(factStore);
 
 function readFacts(id: string): EnteredFacts {
   return readPropertyFacts(factStore, id, new Date().getFullYear());
@@ -99,6 +108,18 @@ function usePrefs() {
 
 /** The browser-kept property whose figures sit in the sample workspace. */
 const OPEN_OWN_KEY = "evalative.workspace.openOwn.v1";
+
+/** The saved version of it those figures were last seen beside, as id and time. */
+const SEEN_SAVED_KEY = "evalative.workspace.openOwnSeen.v1";
+const seenMark = (id: string, savedAt: string): string => `${id}|${savedAt}`;
+
+function readSeenMark(): string | null {
+  try {
+    return browserStore.getItem(SEEN_SAVED_KEY);
+  } catch {
+    return null;
+  }
+}
 
 /**
  * Remembered by id: two properties can hold the same figures, and editing one
@@ -148,11 +169,14 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
   const factsVersion = useFactsVersion();
   const [history, setHistory] = useState<ValuationHistory>(NO_HISTORY);
   const [commandScope, setCommandScope] = useState<CommandScope | null>(null);
+  /** A browser-kept property (or the sample, null) on its way in; see the effect below. */
+  const [pending, setPending] = useState<{ ownId: string | null } | null>(null);
 
   const saved = properties.liveProperties;
   const portfolio = portfolioSource.source === "live" ? portfolioSource.data ?? null : null;
   const notices = notifications.data?.notifications;
-  const activeOwnId = propertyId === null && own.properties.some((property) => property.id === ownId) ? ownId : null;
+  // While another one is being opened, the remembered id is already out of date.
+  const activeOwnId = propertyId === null && pending === null && own.properties.some((property) => property.id === ownId) ? ownId : null;
   // The second half covers figures opened before the id was remembered.
   const isSampleReplaced = ownId !== null || own.properties.some((property) => matchesSaved(property, assumptions));
 
@@ -161,7 +185,11 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
     // eslint-disable-next-line react-hooks/exhaustive-deps -- factsVersion says when the stored details behind readFacts changed
     [saved, portfolio, propertyId, history, notices, factsVersion],
   );
-  const records = useMemo(() => [...accountRecords, ...ownRecords(own.rows, activeOwnId)], [accountRecords, own.rows, activeOwnId]);
+  const records = useMemo(
+    () => [...accountRecords, ...ownRecords(own.rows, activeOwnId, readFacts)],
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- as above
+    [accountRecords, own.rows, activeOwnId, factsVersion],
+  );
 
   // Remember today's values, so the next visit can say how they moved.
   useEffect(() => {
@@ -171,13 +199,31 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
     setHistory((current) => (JSON.stringify(current) === JSON.stringify(updated) ? current : updated));
   }, [accountRecords]);
 
+  // The provider's own functions change with every edit; the latest are called through a ref.
+  const ownSavedAt = own.properties.find((property) => property.id === ownId)?.savedAt ?? null;
+  const latest = { open, disconnect, propertyId, assumptions, ownId, ownSavedAt, refreshProperties: properties.refresh, refreshPortfolio: portfolioSource.refresh };
+  const actions = useRef(latest);
+  actions.current = latest;
+
+  // A property can be saved over while an account property is open; the figures in the
+  // sample workspace are then old. The mark is stored, so a reload in between does not hide it.
+  const seen = useRef<string | null>(null);
+  const isSlotCurrent = useCallback(() => {
+    const { ownId: id, ownSavedAt: savedAt } = actions.current;
+    const mark = seen.current ?? readSeenMark();
+    if (id === null || savedAt === null || mark === null || !mark.startsWith(`${id}|`)) return true;
+    return mark === seenMark(id, savedAt);
+  }, []);
+
   // A property kept in this browser opens in the sample workspace, so its figures
   // never overwrite a connected property's: leave that one first, then apply.
+  // The one being left has its unsaved changes set aside; they are put back when it returns.
   // Opening the sample again puts its own figures back if a property had replaced them.
-  const [pending, setPending] = useState<{ ownId: string | null } | null>(null);
   useEffect(() => {
     if (pending === null || propertyId !== null) return;
     setPending(null);
+    const leaving = ownId === pending.ownId ? undefined : own.properties.find((property) => property.id === ownId);
+    if (leaving && isSlotCurrent()) writeOwnDraft(ownDraftStore, leaving, actions.current.assumptions);
     if (pending.ownId === null) {
       if (isSampleReplaced) resetAssumptions();
       rememberOwnId(null);
@@ -185,13 +231,42 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
     }
     const target = own.properties.find((property) => property.id === pending.ownId);
     if (!target) return;
-    applyAssumptions(target.assumptions);
+    applyAssumptions(readOwnDraft(ownDraftStore, target, DRAFT_OPTIONS) ?? target.assumptions);
     rememberOwnId(target.id);
-  }, [pending, propertyId, own.properties, isSampleReplaced, applyAssumptions, resetAssumptions, rememberOwnId]);
+  }, [pending, propertyId, ownId, own.properties, isSampleReplaced, isSlotCurrent, applyAssumptions, resetAssumptions, rememberOwnId]);
 
-  // The provider's own functions change with every edit; the latest are called through a ref.
-  const actions = useRef({ open, disconnect, propertyId, refreshProperties: properties.refresh, refreshPortfolio: portfolioSource.refresh });
-  actions.current = { open, disconnect, propertyId, refreshProperties: properties.refresh, refreshPortfolio: portfolioSource.refresh };
+  // Leaving an account property by any route brings the sample workspace back, so its figures are checked here:
+  // a home removed meanwhile must not show as the sample, and one saved over must show what was saved.
+  const wasConnected = useRef(false);
+  useEffect(() => {
+    if (propertyId !== null) {
+      wasConnected.current = true;
+      return;
+    }
+    const hasJustLeft = wasConnected.current;
+    wasConnected.current = false;
+    if (pending !== null || ownId === null) return;
+    const home = own.properties.find((property) => property.id === ownId);
+    if (home) {
+      if (hasJustLeft && !isSlotCurrent()) applyAssumptions(home.assumptions);
+      return;
+    }
+    // The list is read after mount: only the stored one can say that the home is gone.
+    const isRemoved = own.isKept && !readLocalProperties(browserStore, DRAFT_OPTIONS).some((property) => property.id === ownId);
+    if (!isRemoved) return;
+    resetAssumptions();
+    rememberOwnId(null);
+  }, [propertyId, pending, ownId, own.properties, own.isKept, isSlotCurrent, applyAssumptions, resetAssumptions, rememberOwnId]);
+  // After the effects above, which still need to know what was seen before.
+  useEffect(() => {
+    if (propertyId !== null || ownId === null || ownSavedAt === null) return;
+    seen.current = seenMark(ownId, ownSavedAt);
+    try {
+      browserStore.setItem(SEEN_SAVED_KEY, seen.current);
+    } catch {
+      // Still right for this visit.
+    }
+  }, [propertyId, ownId, ownSavedAt]);
 
   const openRecord = useCallback((id: string | null) => {
     const current = actions.current;
@@ -201,8 +276,17 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
       return;
     }
     if (current.propertyId !== null) current.disconnect();
-    setPending({ ownId: id });
-  }, []);
+    // Its figures, saved or not, are still in the sample workspace: reapplying the saved ones would lose the changes.
+    const isStillThere = id !== null && id === current.ownId && isSlotCurrent();
+    setPending(isStillThere ? null : { ownId: id });
+  }, [isSlotCurrent]);
+  const adoptOwnRecord = useCallback((id: string) => {
+    // The figures on screen are saved under this property now, so neither it nor the one they came from has changes waiting.
+    const previousId = actions.current.ownId;
+    if (previousId !== null) clearOwnDraft(ownDraftStore, previousId);
+    clearOwnDraft(ownDraftStore, id);
+    rememberOwnId(id);
+  }, [rememberOwnId]);
   const refresh = useCallback(() => {
     void actions.current.refreshProperties();
     void actions.current.refreshPortfolio();
@@ -211,8 +295,8 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
   const isAccountUnavailable = saved === undefined && Boolean(properties.liveError);
   const isLoading = properties.isLoading && saved === undefined && !isAccountUnavailable;
   const value = useMemo<WorkspaceValue>(
-    () => ({ prefs, updatePrefs, records, portfolio, isLoading, isAccountUnavailable, refresh, openRecord, adoptOwnRecord: rememberOwnId, commandScope, setCommandScope }),
-    [prefs, updatePrefs, records, portfolio, isLoading, isAccountUnavailable, refresh, openRecord, rememberOwnId, commandScope],
+    () => ({ prefs, updatePrefs, records, portfolio, isLoading, isAccountUnavailable, refresh, openRecord, adoptOwnRecord, commandScope, setCommandScope }),
+    [prefs, updatePrefs, records, portfolio, isLoading, isAccountUnavailable, refresh, openRecord, adoptOwnRecord, commandScope],
   );
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }

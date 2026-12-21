@@ -54,6 +54,7 @@ import {
 } from "../../lib/workspaceAnalytics";
 import { useAssumptions } from "./AssumptionsContext";
 import { useValuationEvidence, type ValuationEvidence } from "./useValuationEvidence";
+import { useOpenProperty } from "./workspace/useOpenProperty";
 
 export interface WorkspaceMetrics {
   financing: FinancingOutput;
@@ -99,6 +100,8 @@ function useVerdictAssumptions(assumptions: PropertyAssumptions): PropertyAssump
 export function useWorkspaceMetrics({ rentEstimate = null }: { rentEstimate?: number | null } = {}): WorkspaceMetrics {
   const { assumptions, financing, connectedProperty } = useAssumptions();
   const evidence = useValuationEvidence();
+  // A home kept in this browser: its figures are the user's, the comparables around it are samples.
+  const hasOwnFigures = useOpenProperty().ownRecord !== null;
   const { estimatedValue, confidence, isSampleData, status, usingRealAvm, askingPrice, rangeLow, rangeHigh } = evidence;
   const includedComps = evidence.compRange?.count ?? null;
   const { marketData } = connectedProperty;
@@ -138,12 +141,14 @@ export function useWorkspaceMetrics({ rentEstimate = null }: { rentEstimate?: nu
         },
         assumptions: verdictInputs,
         rentEstimate,
+        hasOwnFigures,
       }),
-    [status, askingPrice, estimatedValue, confidence, rangeLow, rangeHigh, usingRealAvm, includedComps, verdictInputs, rentEstimate],
+    [status, askingPrice, estimatedValue, confidence, rangeLow, rangeHigh, usingRealAvm, includedComps, verdictInputs, rentEstimate, hasOwnFigures],
   );
+  const { monthlyCashFlow } = core.baseCase;
   const nextAction = useMemo(
-    () => suggestNextAction({ assessment, changes: verdictChanges, missing: missingInformation, status }),
-    [assessment, verdictChanges, missingInformation, status],
+    () => suggestNextAction({ assessment, changes: verdictChanges, missing: missingInformation, status, ownFigures: hasOwnFigures ? { monthlyCashFlow, isStarting: evidence.isStartingPrice } : undefined }),
+    [assessment, verdictChanges, missingInformation, status, hasOwnFigures, monthlyCashFlow],
   );
 
   const { acquisition, yields, baseCase } = core;

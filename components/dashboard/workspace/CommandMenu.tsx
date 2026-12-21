@@ -3,8 +3,8 @@
 /**
  * components/dashboard/workspace/CommandMenu.tsx
  *
- * Search across the workspace: every view, every property and a few actions,
- * from Ctrl+K (or Cmd+K) or the sidebar. Limited to properties it is also the
+ * Search across the workspace: every view, property and saved report and a few
+ * actions, from Ctrl+K (or Cmd+K) or the sidebar. Limited to properties it is also the
  * property switcher. A native modal <dialog> keeps focus inside and hands it
  * back on close; the list follows the combobox pattern, so focus stays in
  * the field while the arrow keys move the choice.
@@ -12,18 +12,26 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { searchCommands, type CommandEntry } from "../../../lib/commandSearch";
+import { resolveRecent } from "../../../lib/recentActivity";
+import { listSavedReports, reportView } from "../../../lib/savedReports";
+import { formatAsOf } from "../../../lib/sourceMeta";
 import { ROLE_LABEL } from "../../../lib/workspacePrefs";
-import { WORKSPACE_SECTIONS } from "../../../lib/workspaceNav";
+import { WORKSPACE_SECTIONS, viewOf } from "../../../lib/workspaceNav";
 import { StatusDot } from "../states";
 import { COLORS, TYPE } from "../theme";
 import { formatEstimate } from "../ui";
 import type { TabKey } from "../PremiumDashboard";
+import { browserStore } from "../usePersistedAssumptions";
 import { Icon, type IconName } from "./icons";
 import { RECORD_STATUS_COLOR } from "./recordStatus";
+import { useOpenProperty } from "./useOpenProperty";
+import { useRecentActivity } from "./useRecentActivity";
 import { useWorkspace, type CommandScope } from "./WorkspaceProvider";
 
 interface Command extends CommandEntry {
-  group: "Properties" | "Go to" | "Actions";
+  group: "Recent" | "Properties" | "Go to" | "Reports" | "Actions";
+  /** Offered only before anything is typed, or only as a result. Always, when left out. */
+  only?: "browsing" | "results";
   detail?: string;
   icon?: IconName;
   dot?: string;
@@ -36,11 +44,56 @@ interface CommandMenuProps {
   onPrint: () => void;
 }
 
+/** How many of each are listed before anything is typed; every report can be found by typing. */
+const RECENT_SHOWN = 4;
+const REPORTS_SHOWN = 4;
+
 const LIST_ID = "ws-command-list";
 const optionId = (index: number) => `ws-command-${index}`;
 
+/** The homes worked on last, each opening on the view it was left on. */
+function useRecentCommands(onNavigate: CommandMenuProps["onNavigate"]): Command[] {
+  const { records, openRecord } = useWorkspace();
+  const { recent } = useRecentActivity();
+  return useMemo(
+    () =>
+      resolveRecent(recent, records).slice(0, RECENT_SHOWN).map(({ visit, record }): Command => ({
+        // Its own id: the same home is also listed under Properties.
+        id: `recent:${record.id}`, group: "Recent", only: "browsing", label: record.title, detail: viewOf(visit.view)?.label, dot: RECORD_STATUS_COLOR[record.status],
+        run: () => {
+          if (!record.isActive) openRecord(record.id);
+          onNavigate(visit.view);
+        },
+      })),
+    [recent, records, openRecord, onNavigate],
+  );
+}
+
+/** Reports saved in this browser. Read when the menu opens, which is never while the server renders. */
+function useReportCommands(onNavigate: CommandMenuProps["onNavigate"]): Command[] {
+  const { records, openRecord } = useWorkspace();
+  const { id: openId } = useOpenProperty();
+  return useMemo(
+    () =>
+      listSavedReports(browserStore, records).map((report, index): Command => ({
+        id: `report:${report.key}`, group: "Reports", only: index < REPORTS_SHOWN ? undefined : "results",
+        // Reports often share a title; the home tells them apart.
+        label: report.propertyTitle === null || report.title.includes(report.propertyTitle) ? report.title : `${report.title}, ${report.propertyTitle}`,
+        keywords: `${report.propertyTitle ?? ""} ${report.kind} report`,
+        detail: `Version ${report.version}, ${formatAsOf(report.savedAt) ?? "date not recorded"}`, icon: "reports",
+        run: () => {
+          if (report.propertyId !== openId) openRecord(report.propertyId);
+          onNavigate(reportView(report.kind));
+        },
+      })),
+    [records, openRecord, openId, onNavigate],
+  );
+}
+
 function useCommands(scope: CommandScope, { onNavigate, onAddProperty, onPrint }: CommandMenuProps): Command[] {
   const { records, openRecord, prefs, updatePrefs } = useWorkspace();
+  const recent = useRecentCommands(onNavigate);
+  const reports = useReportCommands(onNavigate);
   return useMemo(() => {
     const properties: Command[] = [
       ...records.map((record): Command => ({
@@ -60,14 +113,16 @@ function useCommands(scope: CommandScope, { onNavigate, onAddProperty, onPrint }
     );
     const otherRole = prefs.role === "owner" ? "agency" : "owner";
     return [
+      ...recent,
       ...properties.slice(0, -1),
       ...views,
+      ...reports,
       properties[properties.length - 1],
       { id: "action:print", group: "Actions", label: "Print the analysis", keywords: "pdf export", icon: "print", run: onPrint },
       { id: "action:role", group: "Actions", label: `Switch to the ${ROLE_LABEL[otherRole].toLowerCase()} dashboard`, keywords: "layout role", icon: "home", run: () => { updatePrefs((p) => ({ ...p, role: otherRole })); onNavigate("home"); } },
       { id: "action:sidebar", group: "Actions", label: prefs.isSidebarCollapsed ? "Expand the sidebar" : "Collapse the sidebar", icon: "sidebar", run: () => updatePrefs((p) => ({ ...p, isSidebarCollapsed: !p.isSidebarCollapsed })) },
     ];
-  }, [records, openRecord, prefs.role, prefs.isSidebarCollapsed, updatePrefs, scope, onNavigate, onAddProperty, onPrint]);
+  }, [records, openRecord, prefs.role, prefs.isSidebarCollapsed, updatePrefs, scope, onNavigate, onAddProperty, onPrint, recent, reports]);
 }
 
 function Palette({ scope, onClose, ...actions }: CommandMenuProps & { scope: CommandScope; onClose: () => void }) {
@@ -75,7 +130,8 @@ function Palette({ scope, onClose, ...actions }: CommandMenuProps & { scope: Com
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLUListElement>(null);
   const commands = useCommands(scope, actions);
-  const found = searchCommands(commands, query);
+  const isBrowsing = query.trim() === "";
+  const found = searchCommands(commands.filter((command) => command.only !== (isBrowsing ? "results" : "browsing")), query);
   const current = Math.min(active, Math.max(0, found.length - 1));
 
   useEffect(() => {
@@ -109,8 +165,8 @@ function Palette({ scope, onClose, ...actions }: CommandMenuProps & { scope: Com
           aria-controls={LIST_ID}
           aria-activedescendant={found.length > 0 ? optionId(current) : undefined}
           aria-autocomplete="list"
-          aria-label={scope === "properties" ? "Find a property" : "Search properties, views and actions"}
-          placeholder={scope === "properties" ? "Find a property" : "Search properties, views and actions"}
+          aria-label={scope === "properties" ? "Find a property" : "Search properties, reports and views"}
+          placeholder={scope === "properties" ? "Find a property" : "Search properties, reports and views"}
           value={query}
           onChange={(event) => { setQuery(event.target.value); setActive(0); }}
           onKeyDown={onKeyDown}
@@ -122,7 +178,7 @@ function Palette({ scope, onClose, ...actions }: CommandMenuProps & { scope: Com
       <ul ref={listRef} id={LIST_ID} role="listbox" aria-label="Results" className="ws-scroll overflow-y-auto p-2" style={{ maxHeight: "min(420px, 56vh)" }}>
         {found.map((command, index) => (
           <li key={command.id} role="presentation">
-            {query.trim() === "" && command.group !== found[index - 1]?.group && (
+            {isBrowsing && command.group !== found[index - 1]?.group && (
               <span aria-hidden="true" className="block px-3 pt-3 pb-1.5" style={{ ...TYPE.caption, color: COLORS.inkFaint }}>{command.group}</span>
             )}
             <div

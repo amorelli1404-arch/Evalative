@@ -28,6 +28,7 @@ import { toConfidenceFraction, toConfidencePercent } from "../../lib/confidenceS
 import { DEFAULT_ASSUMPTIONS, recalculateEstimateFromComps } from "../../lib/premiumTypes";
 import { calculateCompImpliedRange, type CompImpliedRange } from "../../lib/workspaceAnalytics";
 import { useAssumptions } from "./AssumptionsContext";
+import { useOpenProperty } from "./workspace/useOpenProperty";
 
 export type AnalysisStatus = "sample" | "syncing" | "failed" | "synced";
 
@@ -58,6 +59,7 @@ export interface ValuationEvidence {
 export function useValuationEvidence(): ValuationEvidence {
   const { assumptions, comps, connectedProperty } = useAssumptions();
   const { propertyId, property, marketData, syncFailed } = connectedProperty;
+  const isOwn = useOpenProperty().ownRecord !== null;
 
   const isSynced = property?.data_sync_status === "synced";
   // Anything connected but neither synced nor failed is still syncing
@@ -82,6 +84,10 @@ export function useValuationEvidence(): ValuationEvidence {
 
   const rawConfidence = usingRealAvm ? marketData?.current_avm_confidence ?? null : null;
 
+  // Saved without being touched, a browser-kept home still carries the model's starting figures.
+  // One of them alone can be a real price, so both the price and the rent have to be untouched.
+  const isUntouchedOwn = isOwn && assumptions.homeValue === DEFAULT_ASSUMPTIONS.homeValue && assumptions.monthlyRent === DEFAULT_ASSUMPTIONS.monthlyRent;
+
   return {
     askingPrice: assumptions.homeValue,
     estimatedValue: usingRealAvm ? avmValue : compEstimate,
@@ -94,8 +100,8 @@ export function useValuationEvidence(): ValuationEvidence {
     compEstimate,
     usingRealAvm,
     isSampleData: !propertyId,
-    isStartingPrice: Boolean(propertyId) && assumptions.homeValue === DEFAULT_ASSUMPTIONS.homeValue && avmValue !== assumptions.homeValue,
-    isStartingArea: Boolean(propertyId) && property?.living_area_sqft == null && assumptions.livingAreaSqft === DEFAULT_ASSUMPTIONS.livingAreaSqft,
+    isStartingPrice: isUntouchedOwn || (Boolean(propertyId) && assumptions.homeValue === DEFAULT_ASSUMPTIONS.homeValue && avmValue !== assumptions.homeValue),
+    isStartingArea: (Boolean(propertyId) || isOwn) && property?.living_area_sqft == null && assumptions.livingAreaSqft === DEFAULT_ASSUMPTIONS.livingAreaSqft,
     isPriceFromValuation: usingRealAvm && avmValue === assumptions.homeValue,
     status,
     sourceLabel,

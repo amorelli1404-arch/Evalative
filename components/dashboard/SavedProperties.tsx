@@ -7,16 +7,24 @@
  * under a name, open one back into the workspace, and compare them all.
  * These are the user's own figures -- labelled as such, never as synced or
  * market data. Rules and arithmetic: lib/localPortfolio.ts.
+ *
+ * Removing one also removes everything else this browser keeps for it
+ * (lib/propertySlots.ts, lib/photoStore.ts), so the confirmation lists it.
  */
 
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { MAX_LOCAL_PROPERTIES, MAX_LOCATION_LENGTH, MAX_NAME_LENGTH, matchesSaved, type LocalPortfolioRow } from "../../lib/localPortfolio";
+import { clearOwnDraft } from "../../lib/ownDraft";
+import { deletePropertyPhotos } from "../../lib/photoStore";
 import { leadCounts, type RankMetric } from "../../lib/propertyComparison";
+import { clearPropertyFacts } from "../../lib/propertyFacts";
+import { copySampleWork, hasSlotWork, removePropertySlots } from "../../lib/propertySlots";
 import { useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { DataTable, INPUT_STYLE, Panel, PrimaryButton, SectionHeader, SourceNote, StatRow, formatCurrency, formatPercent, formatSignedCurrency } from "./ui";
+import { DataTable, INPUT_STYLE, Panel, PrimaryButton, SectionHeader, SourceNote, StatRow, TextAction, formatCurrency, formatPercent, formatSignedCurrency } from "./ui";
 import { useLocalPortfolio } from "./useLocalPortfolio";
-import { useWorkspace } from "./workspace/WorkspaceProvider";
+import { factStore } from "./usePropertyFacts";
+import { ownDraftStore, useWorkspace } from "./workspace/WorkspaceProvider";
 
 const METRIC_WORDS: Record<RankMetric, string> = {
   value: "highest value",
@@ -32,16 +40,79 @@ const money = (value: number | null) => (value === null ? dash : formatCurrency(
 const signed = (value: number | null) => (value === null ? dash : formatSignedCurrency(value));
 const percent = (value: number | null) => (value === null ? dash : formatPercent(value));
 
+const inWords = (items: readonly string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
+const BODY = { fontFamily: FONT_FAMILY.body, color: COLORS.ink } as const;
+
+/** Asks before a removal and says what goes with it. */
+function RemoveConfirmation({ name, isOpen, onConfirm, onCancel }: { name: string; isOpen: boolean; onConfirm: () => void; onCancel: () => void }) {
+  const titleId = useId();
+  const textId = useId();
+  const keepRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => { keepRef.current?.focus(); }, []);
+  return (
+    <div role="group" aria-labelledby={titleId} aria-describedby={textId} className="mb-4">
+      <Panel>
+        <p id={titleId} className="text-sm mb-1" style={{ ...BODY, fontWeight: 600 }}>Remove {name}?</p>
+        <p id={textId} className="text-sm mb-3" style={{ ...BODY, color: COLORS.inkMuted }}>
+          Everything this browser keeps for this home goes too: its figures and any unsaved changes, the details you entered, photos, scenarios, kitchen and renovation plans, notes, contractor report drafts and saved reports. Follow-ups you wrote about it stay on your dashboard. This cannot be undone.
+          {isOpen ? " The workspace then goes back to the sample property." : ""}
+        </p>
+        <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm" style={BODY}>
+          <button type="button" className="ws-link" style={{ color: COLORS.clay }} aria-describedby={textId} onClick={onConfirm}>Yes, remove</button>
+          <button ref={keepRef} type="button" className="ws-link" onClick={onCancel}>Keep</button>
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
+/** Offers work done in the sample workspace to a home that has none of its own. */
+function EarlierWorkOffer({ propertyId, name, onDone }: { propertyId: string; name: string; onDone: (message: string) => void }) {
+  // Read after mount: the server cannot know what this browser holds.
+  const [isOffered, setIsOffered] = useState(false);
+  useEffect(() => {
+    setIsOffered(!hasSlotWork(factStore, propertyId) && hasSlotWork(factStore, null));
+  }, [propertyId]);
+  if (!isOffered) return null;
+
+  const bringIn = () => {
+    const { copied, failed } = copySampleWork(factStore, propertyId);
+    // With nothing copied the offer stays, so the user can try again.
+    setIsOffered(copied.length === 0 && failed.length > 0);
+    const refused = failed.length > 0 ? `This browser could not store the ${inWords(failed)}. It may be blocking storage or out of space.` : "";
+    onDone([copied.length > 0 ? `Copied to ${name}: ${inWords(copied)}.` : "", refused].filter(Boolean).join(" "));
+  };
+  return (
+    <div className="mb-4">
+      <Panel>
+        <TextAction onClick={bringIn}>Bring in scenarios, plans and notes made earlier</TextAction>
+        <p className="text-xs mt-2" style={{ ...BODY, color: COLORS.inkMuted }}>
+          {name} has none of its own yet. The earlier ones were made in the sample workspace and may belong to another home, so check them after copying. The originals stay with the sample property.
+        </p>
+      </Panel>
+    </div>
+  );
+}
+
 export default function SavedProperties() {
-  const { assumptions, connectedProperty } = useAssumptions();
+  const { assumptions, applyAssumptions, connectedProperty } = useAssumptions();
   const { records, openRecord, adoptOwnRecord } = useWorkspace();
   const portfolio = useLocalPortfolio();
   const [name, setName] = useState("");
   const [location, setLocation] = useState("");
   const [formError, setFormError] = useState<string | null>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
+  const [status, setStatus] = useState("");
+  const statusRef = useRef<HTMLParagraphElement>(null);
+  const removeButtonId = useId();
 
   const isOnSample = connectedProperty.propertyId === null;
+
+  /** Says what happened, and takes the focus from a control that is about to disappear. */
+  const announce = (message: string) => {
+    setStatus(message);
+    statusRef.current?.focus();
+  };
 
   const save = () => {
     const result = portfolio.add(name, location, assumptions);
@@ -58,10 +129,37 @@ export default function SavedProperties() {
   const replaceWithCurrent = (id: string) => {
     portfolio.update(id, assumptions);
     if (isOnSample) adoptOwnRecord(id);
+    setStatus("");
   };
 
   const showingId = records.find((record) => record.isActive && record.status === "own")?.id ?? null;
-  const hasUnsavedChanges = portfolio.properties.some((property) => property.id === showingId && !matchesSaved(property, assumptions));
+  const showing = portfolio.properties.find((property) => property.id === showingId);
+  const hasUnsavedChanges = showing !== undefined && !matchesSaved(showing, assumptions);
+  const confirming = portfolio.properties.find((property) => property.id === confirmRemoveId);
+
+  const undoChanges = () => {
+    if (!showing) return;
+    applyAssumptions(showing.assumptions);
+    clearOwnDraft(ownDraftStore, showing.id);
+    announce(`${showing.name} is back to its saved figures.`);
+  };
+  const cancelRemove = () => {
+    document.getElementById(`${removeButtonId}-${confirmRemoveId}`)?.focus();
+    setConfirmRemoveId(null);
+  };
+  const remove = async (id: string, propertyName: string) => {
+    setConfirmRemoveId(null);
+    announce(`Removing ${propertyName}.`);
+    portfolio.remove(id);
+    // Its figures must not stay on screen as if they were the sample's.
+    if (id === showingId) openRecord(null);
+    const cleared = [removePropertySlots(factStore, id), clearOwnDraft(ownDraftStore, id), clearPropertyFacts(factStore, id), await deletePropertyPhotos(id)];
+    setStatus(
+      cleared.every(Boolean)
+        ? `${propertyName} was removed, with its photos, plans, notes and reports. Follow-ups you wrote about it stay on your dashboard.`
+        : `${propertyName} was removed from the list, but this browser did not allow some of its photos, plans or notes to be deleted. Clearing this site's data in the browser settings removes them.`,
+    );
+  };
   const leaders = leadCounts(portfolio.rows).filter((lead) => lead.metrics.length > 0);
   const { totals } = portfolio;
   const isFull = portfolio.properties.length >= MAX_LOCAL_PROPERTIES;
@@ -89,6 +187,12 @@ export default function SavedProperties() {
         {isFull ? ` Up to ${MAX_LOCAL_PROPERTIES} properties can be kept; remove one to add another.` : ""}
       </p>
       {formError && <p role="alert" className="text-xs mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>{formError}</p>}
+
+      <p ref={statusRef} role="status" tabIndex={-1} className={status === "" ? "sr-only" : "text-sm mb-4"} style={BODY}>{status}</p>
+      {showing && <EarlierWorkOffer key={showing.id} propertyId={showing.id} name={showing.name} onDone={announce} />}
+      {confirming && (
+        <RemoveConfirmation key={`remove-${confirming.id}`} name={confirming.name} isOpen={confirming.id === showingId} onConfirm={() => void remove(confirming.id, confirming.name)} onCancel={cancelRemove} />
+      )}
 
       {portfolio.rows.length === 0 ? (
         <Panel>
@@ -131,14 +235,8 @@ export default function SavedProperties() {
                   <span className="inline-flex flex-wrap justify-end gap-x-3 gap-y-1 text-xs" style={{ fontFamily: FONT_FAMILY.body }}>
                     {row.id !== showingId && <button type="button" className="ws-link" onClick={() => openRecord(row.id)}>Open</button>}
                     {(row.id !== showingId || hasUnsavedChanges) && <button type="button" className="ws-link" onClick={() => replaceWithCurrent(row.id)}>{row.id === showingId ? "Save changes" : "Replace with current figures"}</button>}
-                    {confirmRemoveId === row.id ? (
-                      <>
-                        <button type="button" className="ws-link" style={{ color: COLORS.clay }} onClick={() => { portfolio.remove(row.id); setConfirmRemoveId(null); }}>Yes, remove</button>
-                        <button type="button" className="ws-link" onClick={() => setConfirmRemoveId(null)}>Keep</button>
-                      </>
-                    ) : (
-                      <button type="button" className="ws-link" onClick={() => setConfirmRemoveId(row.id)}>Remove</button>
-                    )}
+                    {row.id === showingId && hasUnsavedChanges && <button type="button" className="ws-link" onClick={undoChanges}>Undo changes</button>}
+                    <button type="button" id={`${removeButtonId}-${row.id}`} className="ws-link" onClick={() => setConfirmRemoveId(row.id)}>Remove<span className="sr-only"> {row.address}</span></button>
                   </span>
                 ),
               },
@@ -187,7 +285,7 @@ export default function SavedProperties() {
           {portfolio.isKept
             ? "Kept in this browser only: not synced, not backed up, and not visible on another device."
             : "Your browser is not allowing these to be kept, so the list lasts for this visit only."}{" "}
-          Every figure is calculated from the numbers you saved, not from market data. Opening a saved property replaces the figures in the sample workspace.
+          Every figure is calculated from the numbers you saved, not from market data. Opening a saved property replaces the figures in the sample workspace. Changes you have not saved are set aside and come back when you open that property again.
         </SourceNote>
       </div>
     </section>

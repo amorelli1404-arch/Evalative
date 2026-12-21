@@ -10,8 +10,10 @@
  * (lib/propertyFacts.ts); nothing is sent to Evalative and the listing link
  * is never fetched -- it is only shown back as a link the user can follow.
  *
- * The sample property cannot be edited: with no property connected the form
- * is replaced by one sentence.
+ * It works for a synced property and for one kept in this browser, which has
+ * no sync to fill anything in. The sample property cannot be edited: the form
+ * is replaced by one sentence. Living area is not a field here because it is
+ * one of the workspace's own figures.
  */
 
 import { useState, type FormEvent } from "react";
@@ -55,7 +57,7 @@ const FIELDS: readonly FieldSpec[] = [
   { key: "bathrooms", label: "Bathrooms", hint: "Count a half bath as 0.5, for example 2.5.", inputMode: "decimal" },
   { key: "yearBuilt", label: "Year built", hint: `Four digits, ${FACT_LIMITS.minYearBuilt} or later.`, inputMode: "numeric" },
   { key: "lotSizeSqft", label: "Lot size (sq ft)", hint: "The land, not the living area. One acre is 43,560 sq ft.", inputMode: "decimal" },
-  { key: "purchasePrice", label: "What you paid ($)", hint: "Shown on the property's card beside today's estimate. Never used in the analysis.", inputMode: "decimal" },
+  { key: "purchasePrice", label: "What you paid ($)", hint: "Shown on the property's card beside its value. Never used in the analysis.", inputMode: "decimal" },
   { key: "listingUrl", label: "Listing link", hint: "Kept as a reference for you. Evalative does not read or import the listing.", inputMode: "url" },
 ];
 
@@ -203,17 +205,24 @@ function FactsForm({ savedFacts, synced, onSave, onClear }: FactsFormProps) {
 }
 
 interface PropertyFactsEditorProps {
-  /** The connected property; null for the sample property, which cannot be edited. */
+  /** The open property, synced or kept in this browser; null for the sample property, which cannot be edited. */
   propertyId: string | null;
   /** The property's street address, to say which home the details belong to. */
   propertyLabel?: string | null;
   /** What the sync supplied, so the form can say when an entry would not be used. */
   synced?: SyncedFacts;
+  /** The property is kept in this browser, so there is no sync to speak of. */
+  isOwnHome?: boolean;
 }
 
 const NO_SYNCED_FACTS: SyncedFacts = {};
+const KEPT_HERE = "saved in this browser only: they are not sent to Evalative, do not follow you to another device, and are marked “You entered” wherever they appear.";
+const DESCRIPTION = {
+  own: `Add what you know about this home. These details are ${KEPT_HERE} Living area is changed with your other figures, under Investment.`,
+  synced: `Fill in what the sync did not give. These details are ${KEPT_HERE} A synced value always takes the place of yours.`,
+} as const;
 
-export default function PropertyFactsEditor({ propertyId, propertyLabel = null, synced = NO_SYNCED_FACTS }: PropertyFactsEditorProps) {
+export default function PropertyFactsEditor({ propertyId, propertyLabel = null, synced = NO_SYNCED_FACTS, isOwnHome = false }: PropertyFactsEditorProps) {
   const { facts, isLoaded, save, clear } = usePropertyFacts(propertyId);
 
   return (
@@ -222,13 +231,11 @@ export default function PropertyFactsEditor({ propertyId, propertyLabel = null, 
         id={SECTION_TITLE_ID}
         eyebrow="Property details"
         title={propertyLabel ? `Details you know about ${propertyLabel}` : "Details you know about this property"}
-        description={propertyId
-          ? "Fill in what the sync did not give. These details are saved in this browser only: they are not sent to Evalative, do not follow you to another device, and are marked “You entered” wherever they appear. A synced value always takes the place of yours."
-          : undefined}
+        description={propertyId ? DESCRIPTION[isOwnHome ? "own" : "synced"] : undefined}
       />
       {!propertyId ? (
         <p className="max-w-2xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
-          Connect a property first: the sample property&apos;s details are fixed and cannot be edited.
+          The sample property&apos;s details are fixed. Open a property you connected, or one saved with your own figures, to record its details here.
         </p>
       ) : !isLoaded ? (
         <LoadingState label="Loading the details saved in this browser" lines={2} />

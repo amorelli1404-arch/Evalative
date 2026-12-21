@@ -3,14 +3,14 @@
 /**
  * components/dashboard/useSavedScenarios.ts
  *
- * The named scenarios saved in this browser for the open property. The list
- * rules (limit, names) and the storage format live in lib/scenarioCompare.ts.
+ * The named scenarios saved in this browser for the open property, synced or
+ * kept in this browser. The list rules (limit, names) and the storage format live in lib/scenarioCompare.ts.
  */
 
 import { useCallback, useEffect, useState } from "react";
 import type { PropertyAssumptions } from "../../lib/premiumTypes";
 import { SCENARIO_ERROR_COPY, addScenario, readScenarios, removeScenario, scenarioAddError, writeScenarios, type NamedScenario } from "../../lib/scenarioCompare";
-import { useConnectedProperty } from "./AssumptionsContext";
+import { useOpenProperty } from "./workspace/useOpenProperty";
 
 const NOT_REMEMBERED = "Kept for now, but this browser is blocking storage, so it will be gone after a reload.";
 
@@ -29,14 +29,19 @@ const browserStore = {
   setItem: (key: string, value: string) => window.localStorage.setItem(key, value),
 };
 
+const NONE: NamedScenario[] = [];
+
 export function useSavedScenarios(): SavedScenarios {
-  const { propertyId } = useConnectedProperty();
-  const [scenarios, setScenarios] = useState<NamedScenario[]>([]);
+  const { id: propertyId } = useOpenProperty();
+  // Held with the property they were read for, so another home's are never shown while this one's load.
+  const [loaded, setLoaded] = useState<{ propertyId: string | null; scenarios: NamedScenario[] }>({ propertyId: null, scenarios: NONE });
+  const scenarios = loaded.propertyId === propertyId ? loaded.scenarios : NONE;
   const [storageWarning, setStorageWarning] = useState<string | null>(null);
 
   useEffect(() => {
-    const reload = () => setScenarios(readScenarios(browserStore, propertyId));
+    const reload = () => setLoaded({ propertyId, scenarios: readScenarios(browserStore, propertyId) });
     reload();
+    setStorageWarning(null);
     // Fires when another tab saves or removes one.
     window.addEventListener("storage", reload);
     return () => window.removeEventListener("storage", reload);
@@ -49,7 +54,7 @@ export function useSavedScenarios(): SavedScenarios {
   );
 
   const replace = useCallback((next: NamedScenario[]) => {
-    setScenarios(next);
+    setLoaded({ propertyId, scenarios: next });
     setStorageWarning(writeScenarios(browserStore, propertyId, next) ? null : NOT_REMEMBERED);
   }, [propertyId]);
 
@@ -57,7 +62,7 @@ export function useSavedScenarios(): SavedScenarios {
     const current = latest();
     const error = scenarioAddError(current, name);
     if (error !== null) return SCENARIO_ERROR_COPY[error];
-    replace(addScenario(current, name, assumptions));
+    replace(addScenario(current, name, assumptions, new Date().toISOString()));
     return null;
   }, [latest, replace]);
 

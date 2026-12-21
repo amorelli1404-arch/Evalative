@@ -23,6 +23,7 @@ import type { OpenRecord } from "./PropertyCards";
 import { ErrorState, LoadingState } from "./states";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { SectionHeader, TextAction } from "./ui";
+import { useOpenProperty } from "./workspace/useOpenProperty";
 import { useWorkspace } from "./workspace/WorkspaceProvider";
 import { usePortfolioSource, usePropertiesSource } from "./usePropertyData";
 import type { PanelProps } from "./PremiumDashboard";
@@ -30,6 +31,7 @@ import type { PanelProps } from "./PremiumDashboard";
 export default function MyProperties(props: PanelProps) {
   const connectedProperty = useConnectedProperty();
   const workspace = useWorkspace();
+  const open = useOpenProperty();
   const properties = usePropertiesSource();
   const portfolio = usePortfolioSource();
 
@@ -74,7 +76,7 @@ export default function MyProperties(props: PanelProps) {
             <PropertyManagement
               property={openProperty}
               onChanged={() => { connectedProperty.retryLoad(); void properties.refresh(); }}
-              onRemoved={() => { connectedProperty.disconnect(); void properties.refresh(); void portfolio.refresh(); }}
+              onRemoved={() => { workspace.openRecord(null); void properties.refresh(); void portfolio.refresh(); }}
             />
           </div>
         )}
@@ -101,7 +103,7 @@ export default function MyProperties(props: PanelProps) {
       <SavedProperties />
 
       <section aria-labelledby="property-facts-title">
-        <PropertyFactsEditor propertyId={connectedProperty.propertyId} propertyLabel={openProperty?.address_line1} synced={syncedFacts} />
+        <PropertyFactsEditor propertyId={open.id} propertyLabel={open.title} synced={syncedFacts} isOwnHome={open.ownRecord !== null} />
       </section>
 
       <section id={WORKSPACE_ANCHORS.portfolio} aria-label="Portfolio" className="ws-anchor">
