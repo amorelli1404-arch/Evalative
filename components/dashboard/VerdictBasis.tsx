@@ -10,7 +10,7 @@
  * changes whenever they do.
  */
 
-import type { AssumptionOrigin, MissingInformationItem, NextAction, NextActionKind, VerdictAssumption } from "../../lib/verdictSensitivity";
+import { NEXT_ACTION_LABEL, type AssumptionOrigin, type MissingInformationItem, type NextAction, type VerdictAssumption } from "../../lib/verdictSensitivity";
 import { ASSUMPTION_FIELDS } from "./AssumptionsContext";
 import type { TabKey } from "./PremiumDashboard";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
@@ -20,19 +20,6 @@ const ORIGIN_COPY: Record<AssumptionOrigin, { label: string; color: string }> = 
   live: { label: "Live data", color: COLORS.moss },
   entered: { label: "You entered", color: COLORS.ink },
   default: { label: "Starting value", color: COLORS.ochre },
-};
-
-const ACTION_LABEL: Record<NextActionKind, string> = {
-  connect_property: "Connect a property",
-  wait_for_sync: "See sync status",
-  retry_sync: "Open My Properties",
-  check_valuation: "Check the valuation",
-  negotiate_price: "Try another price",
-  verify_rent: "Check the rent",
-  review_financing: "Review the financing",
-  stress_test: "Test the downside",
-  fill_gap: "Fill this in",
-  review_assumptions: "Review the inputs",
 };
 
 function formatAssumption({ value, unit }: VerdictAssumption): string {
@@ -102,7 +89,7 @@ export default function VerdictBasis({ nextAction, missing, assumptions, onNavig
           {nextAction.text}
         </p>
         <div className="no-print mt-5">
-          <PrimaryButton onClick={() => onNavigate(nextAction.tab)}>{ACTION_LABEL[nextAction.kind]}</PrimaryButton>
+          <PrimaryButton onClick={() => onNavigate(nextAction.tab)}>{NEXT_ACTION_LABEL[nextAction.kind]}</PrimaryButton>
         </div>
       </div>
       <div className="lg:col-span-7">

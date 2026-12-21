@@ -16,7 +16,8 @@ import { describeRelevanceRules, explainComparable } from "../../lib/comparableR
 import { rowsFromComparableSales, type ComparableRow } from "../../lib/comparableRows";
 import { prefersReducedMotion, scrollBehaviorFor } from "../../lib/motion";
 import ComparablesTable from "./ComparablesTable";
-import { LazyComparableSalesMap, MAP_HEIGHT_PX } from "./MarketMapExplorer";
+import { buildMapListings, listingsKey } from "../../lib/mapListings";
+import { DEMO_SUBJECT_LABEL, LazyComparableSalesMap, MAP_HEIGHT_PX } from "./MarketMapExplorer";
 import { SourceLine, StatusDot, UnavailableState } from "./states";
 import { COLORS, TYPE } from "./theme";
 import { Disclosure } from "./ui";
@@ -49,9 +50,10 @@ function ComparablesMap({ comparables, latitude, longitude, selectedId, isDemo, 
         height={MAP_HEIGHT_PX}
         selectedId={selectedId}
         onSelect={onSelect}
+        subjectLabel={isDemo ? DEMO_SUBJECT_LABEL : undefined}
       />
       <p className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-        <span className="inline-flex items-center gap-1.5"><StatusDot color={COLORS.accent} size={9} />This home</span>
+        <span className="inline-flex items-center gap-1.5"><StatusDot color={COLORS.accent} size={9} />{isDemo ? DEMO_SUBJECT_LABEL : "This home"}</span>
         <span className="inline-flex items-center gap-1.5"><StatusDot color={COLORS.moss} />Comparable listing</span>
         <span>The listing you pick is drawn larger, with a light outline.</span>
       </p>
@@ -65,7 +67,11 @@ function ComparablesMap({ comparables, latitude, longitude, selectedId, isDemo, 
 }
 
 export default function ValuationComparables({ comparables, subjectLatitude, subjectLongitude, isDemo }: ValuationComparablesProps) {
-  const [selectedId, setSelectedId] = useState<string | null>(null);
+  // Ids are positions in the returned list, so the choice only counts for the listings it was made from.
+  const [selection, setSelection] = useState<{ id: string; key: string } | null>(null);
+  const key = listingsKey(buildMapListings(comparables, []));
+  const selectedId = selection?.key === key ? selection.id : null;
+  const setSelectedId = (id: string | null) => setSelection(id === null ? null : { id, key });
   const tableRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<HTMLDivElement>(null);
   const relevance = useRelevanceContext();

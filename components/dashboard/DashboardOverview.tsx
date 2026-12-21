@@ -16,21 +16,26 @@ import {
   calculateSellVsRent,
   type VerdictOutcome,
 } from "../../lib/premiumTypes";
+import { NEXT_ACTION_LABEL } from "../../lib/verdictSensitivity";
 import { useRef, useState } from "react";
 import { prefersReducedMotion, scrollBehaviorFor } from "../../lib/motion";
 import AnalysisPath from "./AnalysisPath";
 import AnalysisTabs, { type AnalysisTab, type AnalysisTabKey } from "./AnalysisTabs";
 import { useAssumptions } from "./AssumptionsContext";
+import ClosestComparables from "./ClosestComparables";
+import { Market } from "./home/AccountWidgets";
+import OpportunityList from "./OpportunityList";
+import ValuationHistoryChart from "./ValuationHistoryChart";
 import { useDebouncedValue } from "./useDebouncedValue";
 import { useInvestmentMetricsSource } from "./usePropertyData";
 import FinancialOverview from "./FinancialOverview";
 import InvestmentAssessmentPanel from "./InvestmentAssessmentPanel";
 import PropertyHeader, { ASSESSMENT_ANCHOR, formatDate } from "./PropertyHeader";
 import { COLORS, FONT_FAMILY, SENTIMENT_STYLE, type VerdictSentiment, TYPE } from "./theme";
-import { Eyebrow, SourceNote, TextAction, formatCurrency, formatPercent, formatSignedCurrency } from "./ui";
+import { Eyebrow, PrimaryButton, SourceNote, TextAction, formatCurrency, formatPercent, formatSignedCurrency } from "./ui";
 import { usePreviousValuation } from "./usePreviousValuation";
 import type { ValuationEvidence } from "./useValuationEvidence";
-import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
+import { useWorkspaceMetrics, type WorkspaceMetrics } from "./useWorkspaceMetrics";
 import ValuationSpectrum from "./ValuationSpectrum";
 import VerdictFigures from "./VerdictFigures";
 import type { PanelProps, TabKey } from "./PremiumDashboard";
@@ -93,7 +98,7 @@ function useDecisionReads(tier: PanelProps["tier"]): DecisionRead[] {
         tab: "capital_decision",
       },
       {
-        title: `If you already own it · sell or let it · ${formatCurrency(sellVsRent.netAdvantage)} apart`,
+        title: `If you already own it · sell or rent it out · ${formatCurrency(sellVsRent.netAdvantage)} apart`,
         headline: sellVsRent.recommendedAction,
         detail: sellVsRent.reasoning,
         sentiment: sellVsRent.recommendedAction === "Rent it out" ? "favorable" : "caution",
@@ -181,6 +186,40 @@ function ValuationNotes({ evidence }: { evidence: ValuationEvidence }) {
   );
 }
 
+/** What only a connected address can show: how its value moved, the nearest listings and its local market. */
+function AroundTheProperty({ evidence, onNavigate }: { evidence: ValuationEvidence; onNavigate: (tab: TabKey) => void }) {
+  const { propertyId } = useAssumptions().connectedProperty;
+  if (propertyId === null) {
+    return (
+      <p className="mt-10 max-w-2xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
+        Value history, nearby listings and local market figures need a connected address.{" "}
+        <TextAction onClick={() => onNavigate("properties")} className="no-print">Connect an address</TextAction>
+      </p>
+    );
+  }
+  const isSynced = evidence.status === "synced";
+  return (
+    <div className="mt-14 flex flex-col gap-14">
+      <ValuationHistoryChart propertyId={propertyId} evidence={evidence} />
+      {isSynced && <ClosestComparables onNavigate={onNavigate} />}
+      {isSynced && <Market onNavigate={onNavigate} isSynced />}
+    </div>
+  );
+}
+
+/** The one suggested step. Left out of the print, where the verdict part already gives it. */
+function NextStep({ action, onNavigate }: { action: WorkspaceMetrics["nextAction"]; onNavigate: (tab: TabKey) => void }) {
+  return (
+    <section aria-labelledby="next-step-title" className="no-print">
+      <Eyebrow>Next step</Eyebrow>
+      <h2 id="next-step-title" className="max-w-2xl" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>{action.text}</h2>
+      <div className="mt-5">
+        <PrimaryButton onClick={() => onNavigate(action.tab)}>{NEXT_ACTION_LABEL[action.kind]}</PrimaryButton>
+      </div>
+    </section>
+  );
+}
+
 export default function DashboardOverview({ tier, onNavigate, visitedViews = [] }: PanelProps) {
   const { assumptions } = useAssumptions();
   const rentSource = useInvestmentMetricsSource(useDebouncedValue(assumptions.downPaymentPercent));
@@ -230,6 +269,7 @@ export default function DashboardOverview({ tier, onNavigate, visitedViews = [] 
           </div>
           <ValuationSpectrum evidence={metrics.evidence} />
           <ValuationNotes evidence={metrics.evidence} />
+          <AroundTheProperty evidence={metrics.evidence} onNavigate={onNavigate} />
         </section>
       ),
     },
@@ -239,6 +279,9 @@ export default function DashboardOverview({ tier, onNavigate, visitedViews = [] 
       label: "Next steps",
       content: (
         <>
+          <NextStep action={metrics.nextAction} onNavigate={onNavigate} />
+          <OpportunityList metrics={metrics} onNavigate={onNavigate} />
+          <Rule />
           <div className="no-print">
             <AnalysisPath metrics={metrics} visitedViews={visitedViews} onNavigate={onNavigate} />
             <Rule />

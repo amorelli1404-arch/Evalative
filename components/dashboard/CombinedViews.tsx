@@ -22,6 +22,7 @@ import RenovationROI from "./RenovationROI";
 import ScenarioBuilder from "./ScenarioBuilder";
 import ScenarioComparison from "./ScenarioComparison";
 import { useSavedScenarios } from "./useSavedScenarios";
+import { useOpenProperty } from "./workspace/useOpenProperty";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { Eyebrow } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
@@ -37,6 +38,11 @@ function Part({ id, label, children, showLabel = true }: { id: string; label: st
   );
 }
 
+/** Remounts a model when another home opens, so slider ranges and stress tests do not carry over. */
+function useHomeKey(): string {
+  return useOpenProperty().id ?? "sample";
+}
+
 function useIsSynced(): boolean {
   // Only the connection matters here, so editing an assumption does not re-render the merged view's frame.
   const connectedProperty = useConnectedProperty();
@@ -46,10 +52,11 @@ function useIsSynced(): boolean {
 /** Investment Analysis: the editable model, plus the real-data metrics once a property is synced. */
 export function InvestmentAnalysisView(props: PanelProps) {
   const isSynced = useIsSynced();
+  const homeKey = useHomeKey();
   if (!isSynced) {
     return (
       <>
-        <InvestmentModel {...props} />
+        <InvestmentModel key={homeKey} {...props} />
         <Part id={WORKSPACE_ANCHORS.metrics} label="Investment metrics" showLabel={false}>
           <InvestmentMetrics {...props} />
         </Part>
@@ -63,7 +70,7 @@ export function InvestmentAnalysisView(props: PanelProps) {
         <InvestmentMetrics {...props} />
       </section>
       <Part id="view-model" label="Your model · move the levers">
-        <InvestmentModel {...props} />
+        <InvestmentModel key={homeKey} {...props} />
       </Part>
     </>
   );
@@ -73,7 +80,7 @@ export function InvestmentAnalysisView(props: PanelProps) {
 export function RenovationView(props: PanelProps) {
   return (
     <>
-      <RenovationROI />
+      <RenovationROI onNavigate={props.onNavigate} />
       {props.tier === "max" ? (
         <Part id={WORKSPACE_ANCHORS.costAdjusted} label="Adjusted for today's construction costs" showLabel={false}>
           <DynamicRenovationEngine {...props} />
@@ -91,11 +98,12 @@ export function RenovationView(props: PanelProps) {
 /** Scenarios: three return cases, a stress test of rate, rent and occupancy, then saved plans side by side. */
 export function ReturnScenariosView() {
   const saved = useSavedScenarios();
+  const homeKey = useHomeKey();
   return (
     <>
-      <InvestmentScenarioSimulator />
+      <InvestmentScenarioSimulator key={homeKey} />
       <Part id={WORKSPACE_ANCHORS.whatIf} label="What if · stress-test rate, rent and occupancy">
-        <ScenarioBuilder onSave={saved.save} />
+        <ScenarioBuilder key={homeKey} onSave={saved.save} />
       </Part>
       <Part id="view-scenario-comparison" label="Scenario comparison">
         <ScenarioComparison saved={saved} />

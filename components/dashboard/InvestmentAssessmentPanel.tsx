@@ -14,7 +14,7 @@
  * (lib/verdictSensitivity.ts).
  */
 
-import { ASSESSMENT_THRESHOLDS, type AssessmentRating, type AssessmentReliability, type AssessmentReason, type InvestmentAssessment } from "../../lib/workspaceAnalytics";
+import { ASSESSMENT_MAX_POINTS, ASSESSMENT_THRESHOLDS, type AssessmentRating, type AssessmentReliability, type AssessmentReason, type InvestmentAssessment } from "../../lib/workspaceAnalytics";
 import { SENSITIVITY_RANGE, type VerdictChange } from "../../lib/verdictSensitivity";
 import AnimatedNumber from "./AnimatedNumber";
 import { COLORS, FONT_FAMILY, TINT, TYPE } from "./theme";
@@ -23,8 +23,11 @@ import VerdictBasis from "./VerdictBasis";
 import type { TabKey } from "./PremiumDashboard";
 import { VERDICT_CAP_NOTE, VERDICT_LINE, VERDICT_WORD, verdictCapSentence } from "../../lib/verdictCopy";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
+import { useOpenProperty } from "./workspace/useOpenProperty";
 
 const REASONS_SHOWN = 3;
+const TOTAL_POINTS = Object.values(ASSESSMENT_MAX_POINTS).reduce((sum, points) => sum + points, 0);
+const OWN_RELIABILITY_DETAIL = "Your price is compared with sample comparables, not real homes nearby.";
 
 export const RATING_COPY: Record<AssessmentRating, { label: string; color: string; line: string }> = {
   buy: { label: VERDICT_WORD.buy, color: COLORS.moss, line: VERDICT_LINE.buy },
@@ -138,7 +141,7 @@ function ChangeList({ title, changes, empty }: { title: string; changes: Verdict
   );
 }
 
-function VerdictChanges({ assessment, changes }: { assessment: InvestmentAssessment; changes: VerdictChange[] }) {
+function VerdictChanges({ assessment, changes, isOwnFigures }: { assessment: InvestmentAssessment; changes: VerdictChange[]; isOwnFigures: boolean }) {
   const improving = changes.filter((c) => c.direction === "improves");
   const weakening = changes.filter((c) => c.direction === "weakens");
   const { price, rent, rate } = SENSITIVITY_RANGE;
@@ -165,6 +168,11 @@ function VerdictChanges({ assessment, changes }: { assessment: InvestmentAssessm
             Each line moves one input and holds everything else, then re-runs the same assessment. These are the nearest
             values at which the rating changes, not forecasts.
           </p>
+          {isOwnFigures && (
+            <p className="mt-3" style={{ ...TYPE.caption, color: COLORS.ochre }}>
+              {ASSESSMENT_MAX_POINTS.valuation} of the {TOTAL_POINTS} points compare your price with sample comparables, so the values here, the price above all, are illustrative.
+            </p>
+          )}
         </div>
         <div className="lg:col-span-8 grid sm:grid-cols-2 gap-8">
           <ChangeList title="Would improve it" changes={improving} empty={improveEmpty} />
@@ -204,6 +212,7 @@ export default function InvestmentAssessmentPanel({ metrics, onNavigate }: Inves
   const { assessment, verdictChanges, strongestReasons, mainRisks, missingInformation, verdictAssumptions, nextAction } = metrics;
   const rating = RATING_COPY[assessment.rating];
   const reliability = RELIABILITY_COPY[assessment.reliability];
+  const isOwnFigures = useOpenProperty().ownRecord !== null;
 
   return (
     <div>
@@ -237,7 +246,7 @@ export default function InvestmentAssessmentPanel({ metrics, onNavigate }: Inves
             {reliability.label}
           </span>
         </div>
-        <p className="mt-1 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{reliability.detail}</p>
+        <p className="mt-1 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{isOwnFigures ? OWN_RELIABILITY_DETAIL : reliability.detail}</p>
       </div>
 
       <div className="lg:col-span-7 flex flex-col gap-10">
@@ -278,7 +287,7 @@ export default function InvestmentAssessmentPanel({ metrics, onNavigate }: Inves
       </div>
     </section>
     <VerdictBasis nextAction={nextAction} missing={missingInformation} assumptions={verdictAssumptions} onNavigate={onNavigate} />
-    <VerdictChanges assessment={assessment} changes={verdictChanges} />
+    <VerdictChanges assessment={assessment} changes={verdictChanges} isOwnFigures={isOwnFigures} />
     </div>
   );
 }

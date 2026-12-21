@@ -17,9 +17,10 @@
 
 import "leaflet/dist/leaflet.css";
 import { useEffect } from "react";
-import { CircleMarker, MapContainer, Popup, TileLayer, useMap } from "react-leaflet";
+import { CircleMarker, MapContainer, Popup, TileLayer, useMap, useMapEvents } from "react-leaflet";
 import { COLORS } from "./theme";
 import type { ComparableSale, RentalComparable } from "../../lib/api/client";
+import { prefersReducedMotion } from "../../lib/motion";
 import { formatCurrency } from "./ui";
 
 interface ComparableSalesMapProps {
@@ -31,7 +32,10 @@ interface ComparableSalesMapProps {
   height?: number | string;
   /** A listing id as lib/mapListings.ts builds them ("sale-0", "rental-2"): drawn larger and brought into view. */
   selectedId?: string | null;
+  /** When given, the caller shows the chosen listing itself, so listings open no popup on the map. */
   onSelect?: (id: string) => void;
+  /** What the marker in the middle is. Say so when it is a demo location. */
+  subjectLabel?: string;
 }
 
 const SELECTED_RADIUS = 10;
@@ -44,13 +48,27 @@ function PanToSelected({ position }: { position: [number, number] | null }) {
   const longitude = position?.[1];
   useEffect(() => {
     if (latitude === undefined || longitude === undefined) return;
-    if (!map.getBounds().pad(-0.15).contains([latitude, longitude])) map.panTo([latitude, longitude]);
+    if (!map.getBounds().pad(-0.15).contains([latitude, longitude])) map.panTo([latitude, longitude], { animate: !prefersReducedMotion() });
   }, [map, latitude, longitude]);
   return null;
 }
 
+/** Room kept around an open popup's marker, in pixels: half the popup's width at the sides, its height above. */
+const POPUP_ROOM = { paddingTopLeft: [160, 110], paddingBottomRight: [160, 20] } satisfies Record<string, [number, number]>;
+
+/** Leaflet always glides to fit a popup. With reduced motion that is switched off, so the map is moved in one step instead. */
+function StepToPopup() {
+  const map = useMapEvents({
+    popupopen: ({ popup }) => {
+      const position = popup.getLatLng();
+      if (position && prefersReducedMotion()) map.panInside(position, { ...POPUP_ROOM, animate: false });
+    },
+  });
+  return null;
+}
+
 export default function ComparableSalesMap({
-  subjectLatitude, subjectLongitude, saleComparables, rentalComparables, height = 360, selectedId = null, onSelect,
+  subjectLatitude, subjectLongitude, saleComparables, rentalComparables, height = 360, selectedId = null, onSelect, subjectLabel = "Your property",
 }: ComparableSalesMapProps) {
   // Ids come from each listing's place in the list it arrived in, so they match lib/mapListings.ts.
   const saleWithCoords = saleComparables
@@ -60,6 +78,7 @@ export default function ComparableSalesMap({
     .map((c, i) => ({ ...c, id: `rental-${i}` }))
     .filter((c): c is RentalComparable & { id: string; latitude: number; longitude: number } => c.latitude !== null && c.longitude !== null);
   const selected = [...saleWithCoords, ...rentalWithCoords].find((c) => c.id === selectedId);
+  const canAnimate = !prefersReducedMotion();
   const markerStyle = (id: string, color: string) =>
     id === selectedId
       ? { color: COLORS.ink, fillColor: color, fillOpacity: 1, weight: 2.5 }
@@ -77,12 +96,13 @@ export default function ComparableSalesMap({
         url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png"
       />
       <PanToSelected position={selected ? [selected.latitude, selected.longitude] : null} />
+      <StepToPopup />
       <CircleMarker
         center={[subjectLatitude, subjectLongitude]}
         radius={9}
         pathOptions={{ color: COLORS.ink, fillColor: COLORS.accent, fillOpacity: 1, weight: 2 }}
       >
-        <Popup>Your property</Popup>
+        <Popup autoPan={canAnimate}>{subjectLabel}</Popup>
       </CircleMarker>
       {saleWithCoords.map((c) => (
         <CircleMarker
@@ -92,11 +112,11 @@ export default function ComparableSalesMap({
           pathOptions={markerStyle(c.id, COLORS.moss)}
           eventHandlers={onSelect ? { click: () => onSelect(c.id) } : undefined}
         >
-          <Popup>
+          {!onSelect && <Popup autoPan={canAnimate}>
             <strong>{c.formatted_address}</strong>
             <br />
-            {c.listing_price !== null ? formatCurrency(c.listing_price) : "Price unavailable"} &middot; listed price
-          </Popup>
+            {c.listing_price !== null ? formatCurrency(c.listing_price) : "Price unavailable"} &middot; asking price
+          </Popup>}
         </CircleMarker>
       ))}
       {rentalWithCoords.map((c) => (
@@ -107,11 +127,11 @@ export default function ComparableSalesMap({
           pathOptions={markerStyle(c.id, COLORS.ochre)}
           eventHandlers={onSelect ? { click: () => onSelect(c.id) } : undefined}
         >
-          <Popup>
+          {!onSelect && <Popup autoPan={canAnimate}>
             <strong>{c.formatted_address}</strong>
             <br />
             {c.listing_rent !== null ? `${formatCurrency(c.listing_rent)}/mo` : "Rent unavailable"} &middot; rental comp
-          </Popup>
+          </Popup>}
         </CircleMarker>
       ))}
     </MapContainer>

@@ -28,25 +28,28 @@
 
 import { useMemo } from "react";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
-import type { ComparableSale, PriceTrend, RentalTrend } from "../../lib/api/client";
+import type { ComparableSale, PriceTrend, RentalTrend, ValuationReport } from "../../lib/api/client";
 import { useAssumptions } from "./AssumptionsContext";
 import { MARKET_RULES, interpretMarket, type FindingTone, type MarketFinding } from "../../lib/marketInterpretation";
-import { median, seriesChange } from "../../lib/chartScale";
+import { formatPercent, median, seriesChange } from "../../lib/chartScale";
+import { formatMonthName, monthStartDate } from "../../lib/marketHistory";
 import TrendChart from "./charts/TrendChart";
 import LocalMarketHistory from "./LocalMarketHistory";
-import MarketMapExplorer from "./MarketMapExplorer";
+import MarketMapExplorer, { DEMO_SUBJECT_LABEL } from "./MarketMapExplorer";
 import SellingSpeed from "./SellingSpeed";
 import SourcedContent from "./SourcedContent";
 import { SourceLine, UnavailableState } from "./states";
-import { combineSources, useMarketDataSource, useMarketIntelligenceSource } from "./usePropertyData";
+import { combineSources, useMarketDataSource, useMarketIntelligenceSource, useValuationReportSource } from "./usePropertyData";
 import { Disclosure, Eyebrow, SourceNote, TextAction, formatCurrency } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
-const MAP_LEGEND = [
-  { label: "This property", color: COLORS.accent },
-  { label: "Comparable listing", color: COLORS.moss },
+const mapLegend = (isDemo: boolean) => [
+  { label: isDemo ? DEMO_SUBJECT_LABEL : "This property", color: COLORS.accent },
+  { label: "Sale listing", color: COLORS.moss },
   { label: "Rental listing", color: COLORS.ochre },
 ];
+
+const PERCENT = 100;
 
 /** Area figures a reader would look for here that no connected source provides. Said plainly, never estimated. */
 const AREA_GAPS = [
@@ -183,6 +186,29 @@ function LocalMarketStats({
   );
 }
 
+type MarketConditions = NonNullable<ValuationReport["market_conditions"]>;
+
+/** One line on the ZIP code around the listings, from its own monthly source. Only for a connected property. */
+function ZipContext({ market, onOpen }: { market: MarketConditions; onOpen: () => void }) {
+  const priceCuts = market.price_reduced_share === null
+    ? "the share of listings with a price cut was not reported"
+    : `${formatPercent(market.price_reduced_share * PERCENT, 0)} of listings had a price cut`;
+  return (
+    <div className="mt-5">
+      <p style={{ ...TYPE.body, color: COLORS.ink }}>
+        Across ZIP code {market.zip_code}, {formatMonthName(market.as_of_month)}: {priceCuts}.
+      </p>
+      <SourceLine
+        className="mt-1"
+        source={market.attribution}
+        asOf={monthStartDate(market.as_of_month)}
+        limitation={market.low_sample_warning ? "Few homes are listed here, so treat this figure with caution" : null}
+      />
+      <TextAction className="mt-2" onClick={onOpen}>More about this ZIP code</TextAction>
+    </div>
+  );
+}
+
 const TONE_COLOR: Record<FindingTone, string> = {
   positive: COLORS.moss,
   neutral: COLORS.slate,
@@ -214,6 +240,8 @@ function MarketReading({ findings }: { findings: MarketFinding[] }) {
 export default function MarketIntelligence({ onNavigate }: PanelProps) {
   const { assumptions } = useAssumptions();
   const sourced = combineSources(useMarketDataSource(), useMarketIntelligenceSource());
+  const report = useValuationReportSource();
+  const zipMarket = report.source === "live" ? report.data?.market_conditions ?? null : null;
   const marketData = sourced.data?.first;
   const marketIntelligence = sourced.data?.second;
 
@@ -267,9 +295,9 @@ export default function MarketIntelligence({ onNavigate }: PanelProps) {
 
         <section aria-label="Map">
           <div className="flex flex-wrap items-baseline justify-between gap-3 mb-3">
-            <Eyebrow className="mb-0">Listings around this address · select one to find it</Eyebrow>
-            <div className="flex gap-4">
-              {MAP_LEGEND.map((item) => (
+            <Eyebrow className="mb-0">Listings around this address · select one for details</Eyebrow>
+            <div className="flex flex-wrap gap-x-4 gap-y-1">
+              {mapLegend(isDemo).map((item) => (
                 <span key={item.label} className="flex items-center gap-1.5 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
                   <span className="inline-block w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
                   {item.label}
@@ -283,17 +311,20 @@ export default function MarketIntelligence({ onNavigate }: PanelProps) {
               subjectLongitude={market.subject_longitude}
               saleComparables={market.comparables}
               rentalComparables={intelligence.rental_comparables}
+              isDemo={isDemo}
             />
           ) : (
             <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
               Coordinates aren&apos;t available for this property yet — the next sync adds them.
             </p>
           )}
+          <p className="mt-3" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Every price is an asking price; no sold prices are available.</p>
           {isDemo && (
             <p className="mt-3 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ochre }}>
               Demo location. The pins are placed around a city center to show how the map works; none is a real listing or address.
             </p>
           )}
+          {zipMarket && <ZipContext market={zipMarket} onOpen={() => onNavigate("neighborhood")} />}
           <div className="mt-3 flex flex-wrap gap-x-6">
             <TextAction onClick={() => onNavigate("valuation")}>Comparable listings in detail</TextAction>
             <TextAction onClick={() => onNavigate("rental")}>Rental comparables & rent trend</TextAction>

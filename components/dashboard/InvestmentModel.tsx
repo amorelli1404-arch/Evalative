@@ -3,8 +3,8 @@
 /**
  * components/dashboard/InvestmentModel.tsx
  *
- * The Investment section's live model. Four levers (price, rent, rate,
- * down payment) plus every other assumption write straight into the
+ * The Investment section's live model. Six levers (price, rent, rate,
+ * down payment, vacancy, management) plus every other assumption write straight into the
  * shared AssumptionsContext, so this view, the Overview and every other
  * section move together. Outputs come from useWorkspaceMetrics -- the
  * tested calculateFinancing / calculateInvestmentScenario /
@@ -12,68 +12,20 @@
  */
 
 import { formatPercent, formatSignedPercent } from "../../lib/chartScale";
-import { useState } from "react";
-import { ASSUMPTION_FIELDS, ASSUMPTION_GROUPS, AssumptionFields, useAssumptions } from "./AssumptionsContext";
+import { ASSUMPTION_GROUPS, AssumptionFields, useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import AffordabilityCheck from "./AffordabilityCheck";
 import InvestmentBreakdown from "./InvestmentBreakdown";
+import Lever, { type LeverKey } from "./Lever";
 import MonthlyRentSplit from "./MonthlyRentSplit";
 import PurchaseCostBreakdown from "./PurchaseCostBreakdown";
-import { Eyebrow, Figure, INPUT_STYLE, TextAction, formatCurrency, formatSignedCurrency, useNumberDraft } from "./ui";
+import { Eyebrow, Figure, TextAction, formatCurrency, formatSignedCurrency } from "./ui";
 import CapitalVsReturn from "./CapitalVsReturn";
 import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
 import type { PanelProps } from "./PremiumDashboard";
 
-type LeverKey = "homeValue" | "monthlyRent" | "interestRatePercent" | "downPaymentPercent" | "vacancyPercent" | "managementPercent";
-
-const RATE_BOUNDS = { min: 2, max: 10, step: 0.125 };
-const DOWN_BOUNDS = { min: 0, max: 100, step: 5 };
-const VACANCY_BOUNDS = { min: 0, max: 25, step: 0.5 };
-const MANAGEMENT_BOUNDS = { min: 0, max: 20, step: 0.5 };
-const PRICE_SLIDER_SPREAD = 0.4;
-const RENT_SLIDER_SPREAD = 0.6;
+const MODEL_LEVERS: readonly LeverKey[] = ["homeValue", "monthlyRent", "interestRatePercent", "downPaymentPercent", "vacancyPercent", "managementPercent"];
 const LENDER_MIN_DSCR = 1.2;
-
-function Lever({
-  leverKey, display, min, max, step,
-}: { leverKey: LeverKey; display: string; min: number; max: number; step: number }) {
-  const { assumptions, setAssumption } = useAssumptions();
-  const value = assumptions[leverKey];
-  const field = ASSUMPTION_FIELDS[leverKey];
-  const draft = useNumberDraft({ value, min: field.min, max: field.max, onChange: (v) => setAssumption(leverKey, v) });
-  return (
-    <div className="py-4" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-2">
-        <label htmlFor={`lever-${leverKey}`} className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-          {field.label.replace(/ \(.*\)$/, "")}
-        </label>
-        <span className="text-lg" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>{display}</span>
-      </div>
-      <div className="flex items-center gap-3">
-        <input
-          id={`lever-${leverKey}`}
-          type="range"
-          min={min}
-          max={max}
-          step={step}
-          value={Math.min(max, Math.max(min, value))}
-          onChange={(e) => setAssumption(leverKey, parseFloat(e.target.value))}
-          className="ws-range flex-1 min-w-0"
-        />
-        <input
-          type="number"
-          aria-label={`${field.label} exact value`}
-          step={field.step}
-          min={field.min}
-          max={field.max}
-          {...draft}
-          className="ws-input w-24 sm:w-28 shrink-0 px-2 py-1.5 text-sm border text-right"
-          style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.mono }}
-        />
-      </div>
-    </div>
-  );
-}
 
 function Output({ label, value, note, color }: { label: string; value: string; note: string; color?: string }) {
   return (
@@ -91,19 +43,6 @@ export default function InvestmentModel({ onNavigate }: PanelProps) {
   const metrics = useWorkspaceMetrics();
   const { acquisition, yields, baseCase } = metrics;
 
-  // Slider ranges are fixed around the values present when the model opens,
-  // so the thumb doesn't jump as the range would otherwise rescale mid-drag.
-  // The number box beside each slider accepts any value.
-  const [priceBounds] = useState(() => ({
-    min: Math.round((assumptions.homeValue * (1 - PRICE_SLIDER_SPREAD)) / 5000) * 5000,
-    max: Math.round((assumptions.homeValue * (1 + PRICE_SLIDER_SPREAD)) / 5000) * 5000,
-  }));
-  const [rentBounds] = useState(() => ({
-    min: Math.round((assumptions.monthlyRent * (1 - RENT_SLIDER_SPREAD)) / 50) * 50,
-    max: Math.round((assumptions.monthlyRent * (1 + RENT_SLIDER_SPREAD)) / 50) * 50,
-  }));
-
-  const downPayment = assumptions.homeValue * (assumptions.downPaymentPercent / 100);
   const cashFlowColor = baseCase.monthlyCashFlow >= 0 ? COLORS.moss : COLORS.clay;
 
   return (
@@ -124,12 +63,7 @@ export default function InvestmentModel({ onNavigate }: PanelProps) {
       <div className="grid lg:grid-cols-12 gap-10 lg:gap-16">
         <section aria-label="Assumptions" className="lg:col-span-5 min-w-0">
           <Eyebrow className="mb-0">Levers</Eyebrow>
-          <Lever leverKey="homeValue" display={formatCurrency(assumptions.homeValue)} min={priceBounds.min} max={priceBounds.max} step={5000} />
-          <Lever leverKey="monthlyRent" display={`${formatCurrency(assumptions.monthlyRent)}/mo`} min={rentBounds.min} max={rentBounds.max} step={25} />
-          <Lever leverKey="interestRatePercent" display={`${assumptions.interestRatePercent.toFixed(3).replace(/0+$/, "").replace(/\.$/, "")}%`} {...RATE_BOUNDS} />
-          <Lever leverKey="downPaymentPercent" display={`${assumptions.downPaymentPercent}% · ${formatCurrency(downPayment)}`} {...DOWN_BOUNDS} />
-          <Lever leverKey="vacancyPercent" display={`${assumptions.vacancyPercent}%`} {...VACANCY_BOUNDS} />
-          <Lever leverKey="managementPercent" display={`${assumptions.managementPercent}%`} {...MANAGEMENT_BOUNDS} />
+          {MODEL_LEVERS.map((key) => <Lever key={key} leverKey={key} />)}
 
           <details className="ws-disclosure mt-6">
             <summary className="cursor-pointer list-none flex items-center gap-2 text-sm select-none" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
@@ -176,7 +110,7 @@ export default function InvestmentModel({ onNavigate }: PanelProps) {
             <Output
               label="Break-even occupancy"
               value={yields.breakEvenOccupancyPercent === null ? "—" : yields.breakEvenOccupancyPercent > 100 ? "Never" : `${yields.breakEvenOccupancyPercent.toFixed(0)}%`}
-              note={yields.breakEvenOccupancyPercent !== null && yields.breakEvenOccupancyPercent > 100 ? "Even fully let, rent doesn't cover costs and the mortgage." : "Share of the year it must be let to cover costs and the mortgage."}
+              note={yields.breakEvenOccupancyPercent !== null && yields.breakEvenOccupancyPercent > 100 ? "Even fully rented, rent doesn't cover costs and the mortgage." : "Share of the year it must be let to cover costs and the mortgage."}
               color={yields.breakEvenOccupancyPercent !== null && yields.breakEvenOccupancyPercent > 100 ? COLORS.clay : undefined}
             />
             <Output
@@ -186,11 +120,11 @@ export default function InvestmentModel({ onNavigate }: PanelProps) {
               color={baseCase.netProfit < 0 ? COLORS.clay : undefined}
             />
             <Output
-              label="Payback"
+              label="Payback from rent alone"
               value={baseCase.breakevenYears !== null ? `${baseCase.breakevenYears.toFixed(1)} yrs` : "Never"}
               note="Years of cash flow alone to recover the capital invested."
             />
-            <Output label="Capital required" value={formatCurrency(acquisition.totalCapitalRequired)} note="Down payment + closing costs + renovation." />
+            <Output label="Cash you put in" value={formatCurrency(acquisition.totalCapitalRequired)} note="Down payment + closing costs + renovation." />
           </div>
 
           <CapitalVsReturn summary={metrics.capitalReturn} />
@@ -211,7 +145,7 @@ export default function InvestmentModel({ onNavigate }: PanelProps) {
             ) : (
               <TextAction onClick={() => onNavigate("properties")}>{connectedProperty.propertyId ? "See this property's sync status" : "Connect a property for real-data metrics"}</TextAction>
             )}
-            <TextAction onClick={() => onNavigate("simulator")}>Optimistic & pessimistic cases</TextAction>
+            <TextAction onClick={() => onNavigate("simulator")}>Conservative, expected and optimistic cases</TextAction>
           </div>
         </section>
       </div>

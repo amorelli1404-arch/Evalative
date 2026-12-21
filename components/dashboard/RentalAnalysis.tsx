@@ -183,7 +183,7 @@ export default function RentalAnalysis({ onNavigate }: PanelProps) {
         <div className="lg:col-span-7">
           <Eyebrow>Rental analysis</Eyebrow>
           <h2 style={{ ...TYPE.viewTitle, color: COLORS.ink }}>
-            What will it rent for, and which way should it be let?
+            What will it rent for, and how should it be rented?
           </h2>
         </div>
         <div className="lg:col-span-5 grid grid-cols-2 gap-6">

@@ -13,10 +13,13 @@
  * before a property is synced the section still works on the labelled
  * sample comparables via useValuationEvidence, and says so. A field the
  * backend has no data for renders as "not available", never a placeholder.
+ * A home kept in this browser shows the details the user entered for it,
+ * never the sample home's.
  */
 
 import { median } from "../../lib/chartScale";
 import { DEMO_SUBJECT } from "../../lib/demo/demoSubject";
+import { livingAreaProvenance, mergeFacts, type FactProvenance, type SyncedFacts } from "../../lib/propertyFacts";
 import DisclaimerBanner from "../legal/DisclaimerBanner";
 import { useAssumptions } from "./AssumptionsContext";
 import DistributionChart, { type DistributionDot, type DistributionMarker } from "./charts/DistributionChart";
@@ -31,6 +34,9 @@ import ValuationComparables from "./ValuationComparables";
 import ValuationSpectrum from "./ValuationSpectrum";
 import AdjustedComparisons from "./AdjustedComparisons";
 import type { PanelProps } from "./PremiumDashboard";
+import ProvenanceTag from "./ProvenanceTag";
+import { usePropertyFacts } from "./usePropertyFacts";
+import { useOpenProperty } from "./workspace/useOpenProperty";
 
 const DAY_MS = 86_400_000;
 const STALE_VALUATION_DAYS = 90;
@@ -110,35 +116,62 @@ function Reliability({ evidence, compCount }: { evidence: ValuationEvidence; com
   );
 }
 
-interface HomeFacts {
-  bedrooms: number | null;
-  bathrooms: number | null;
-  year_built: number | null;
-  living_area_sqft: number | null;
+interface HomeFact {
+  label: string;
+  /** Null when nobody has reported it. */
+  value: string | null;
+  isEntered: boolean;
 }
 
-function Characteristics({ property, isDemo }: { property: HomeFacts; isDemo: boolean }) {
-  const items = [
-    { label: "Bedrooms", value: property.bedrooms !== null ? String(property.bedrooms) : "—" },
-    { label: "Bathrooms", value: property.bathrooms !== null ? String(property.bathrooms) : "—" },
-    { label: "Year built", value: property.year_built !== null ? String(property.year_built) : "—" },
-    { label: "Living area", value: property.living_area_sqft !== null ? `${property.living_area_sqft.toLocaleString("en-US")} sq ft` : "—" },
+type HomeKind = "sample" | "own" | "connected";
+
+/** The open home's characteristics: the sync's first, then what the user entered. The sample home's are shown for the sample only. */
+function useHomeFacts(kind: HomeKind): HomeFact[] {
+  const { assumptions, connectedProperty } = useAssumptions();
+  const { property } = connectedProperty;
+  const { isStartingArea } = useValuationEvidence();
+  const { facts: entered } = usePropertyFacts(useOpenProperty().id);
+
+  const reported: SyncedFacts = kind === "sample" ? DEMO_SUBJECT : { bedrooms: property?.bedrooms, bathrooms: property?.bathrooms, yearBuilt: property?.year_built };
+  const { bedrooms, bathrooms, yearBuilt } = mergeFacts(reported, kind === "sample" ? {} : entered);
+  const line = (label: string, fact: { value: number | null; provenance: FactProvenance }): HomeFact => ({ label, value: fact.value === null ? null : String(fact.value), isEntered: fact.provenance === "entered" });
+
+  const syncedSqft = kind === "connected" ? property?.living_area_sqft ?? null : null;
+  const sqft = syncedSqft ?? (isStartingArea ? null : assumptions.livingAreaSqft);
+  const isAreaEntered = (kind === "own" && sqft !== null) || livingAreaProvenance({ isSampleData: kind === "sample", isStartingArea, syncedSqft, usedSqft: sqft ?? 0 })?.kind === "entered";
+  return [
+    line("Bedrooms", bedrooms),
+    line("Bathrooms", bathrooms),
+    line("Year built", yearBuilt),
+    { label: "Living area", value: sqft === null ? null : `${sqft.toLocaleString("en-US")} sq ft`, isEntered: isAreaEntered },
   ];
+}
+
+function Characteristics({ kind, onNavigate }: { kind: HomeKind; onNavigate: PanelProps["onNavigate"] }) {
+  const items = useHomeFacts(kind);
+  const hasGap = items.some((item) => item.value === null);
   return (
-    <div>
-      <Eyebrow className="mb-3">Recorded characteristics</Eyebrow>
+    <section aria-label="Characteristics">
+      <Eyebrow className="mb-3">{kind === "own" ? "What you entered about this home" : "Recorded characteristics"}</Eyebrow>
       <dl className="grid grid-cols-2 sm:grid-cols-4" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
         {items.map((item) => (
           <div key={item.label} className="py-3 pr-4" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
             <dt className="text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{item.label}</dt>
-            <dd className="text-base mt-0.5" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{item.value}</dd>
+            <dd className="text-base mt-0.5" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
+              {item.value ?? <><span aria-hidden="true">—</span><span className="sr-only">Not recorded</span></>}
+              {/* An own home's facts are all the user's, which the heading says once. */}
+              {kind === "connected" && item.isEntered && <span className="block mt-1"><ProvenanceTag kind="entered" /></span>}
+            </dd>
           </div>
         ))}
       </dl>
       <div className="mt-2">
-        <SourceLine source="Public records via RentCast" limitation="A dash means no value was reported" isDemo={isDemo} />
+        {kind === "own"
+          ? <SourceNote>Your own entries, kept in this browser. A dash means you have not entered it.</SourceNote>
+          : <SourceLine source="Public records via RentCast" limitation="A dash means no value was reported" isDemo={kind === "sample"} />}
       </div>
-    </div>
+      {hasGap && kind !== "sample" && <TextAction onClick={() => onNavigate("properties")} className="no-print mt-3">Add the missing details</TextAction>}
+    </section>
   );
 }
 
@@ -210,6 +243,7 @@ export default function PropertyValuation({ onNavigate }: PanelProps) {
   const evidence = useValuationEvidence();
   const { property } = connectedProperty;
   const market = useMarketDataSource();
+  const isOwnHome = useOpenProperty().ownRecord !== null;
   const isSynced = property?.data_sync_status === "synced";
 
   // The comparables the user kept, so the median and the dots describe the same homes as the estimate.
@@ -261,17 +295,13 @@ export default function PropertyValuation({ onNavigate }: PanelProps) {
         <Reliability evidence={evidence} compCount={compCount} />
       </section>
 
+      {/* Outside the sample block below: these are the user's, not sample figures. */}
+      {isOwnHome && <Characteristics kind="own" onNavigate={onNavigate} />}
+
       <SourcedContent sourced={market} subject="comparable listings" onNavigate={onNavigate}>
         {(data, isDemo) => (
           <div className="flex flex-col gap-16">
-            <Characteristics
-              property={
-                isDemo
-                  ? { bedrooms: DEMO_SUBJECT.bedrooms, bathrooms: DEMO_SUBJECT.bathrooms, year_built: DEMO_SUBJECT.yearBuilt, living_area_sqft: assumptions.livingAreaSqft }
-                  : property ?? { bedrooms: null, bathrooms: null, year_built: null, living_area_sqft: null }
-              }
-              isDemo={isDemo}
-            />
+            {!isOwnHome && <Characteristics kind={isDemo ? "sample" : "connected"} onNavigate={onNavigate} />}
             <section aria-label="Adjusted comparison">
               <Eyebrow className="mb-4">Adjusted comparison · appraiser-style grid</Eyebrow>
               <AdjustedComparisons />

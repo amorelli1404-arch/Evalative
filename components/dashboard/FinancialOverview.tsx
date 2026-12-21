@@ -170,11 +170,11 @@ export default function FinancialOverview({ metrics, realRent, onNavigate }: { m
           figureColor={baseCase.netProfit >= 0 ? COLORS.ink : COLORS.clay}
           context={
             <>
-              {formatSignedCurrency(baseCase.netProfit)} net profit on {formatCurrency(baseCase.totalCashInvested)} of cash invested,
-              assuming {assumptions.annualAppreciationPercent}% a year appreciation and a sale at the end.
+              Expected case: {formatSignedCurrency(baseCase.netProfit)} net profit before tax on {formatCurrency(baseCase.totalCashInvested)} of cash invested,
+              assuming {formatPercent(assumptions.annualAppreciationPercent)} a year appreciation and a sale at the end.
             </>
           }
-          how={`Sale proceeds after selling costs and paying off the remaining loan, plus all rental cash flow over the hold, minus the cash you put in (down payment, closing costs and renovation). Divided by that cash invested. ${rentAndCostSentence(assumptions)} See Scenarios for optimistic and pessimistic cases. A projection, not a guaranteed outcome.`}
+          how={`Sale proceeds after selling costs and paying off the remaining loan, plus all rental cash flow over the hold, minus the cash you put in (down payment, closing costs and renovation). Divided by that cash invested. ${rentAndCostSentence(assumptions)} See Scenarios for the conservative and optimistic cases. A projection, not a guaranteed outcome.`}
           onOpen={() => onNavigate("simulator")}
           openLabel="Compare scenarios"
         />

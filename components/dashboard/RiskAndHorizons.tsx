@@ -11,6 +11,7 @@
 
 import { RISK_SHOCKS, buildRiskScenarios, projectHorizons, type HorizonSnapshot, type RiskScenario } from "../../lib/riskScenarios";
 import { toInvestmentScenarioInputs } from "../../lib/premiumTypes";
+import { formatPercent } from "../../lib/chartScale";
 import { rentAndCostSentence } from "../../lib/growthCopy";
 import { useAssumptions } from "./AssumptionsContext";
 import { COLORS, SPACE, TYPE } from "./theme";
@@ -62,10 +63,10 @@ export default function RiskAndHorizons() {
           id="horizons-title"
           eyebrow="Projection"
           title="Where this stands after five and ten years"
-          description={`Your base case, at ${assumptions.annualAppreciationPercent}% growth in value a year. ${rentAndCostSentence(assumptions)}`}
+          description={`Your expected case, at ${formatPercent(assumptions.annualAppreciationPercent)} growth in value a year. ${rentAndCostSentence(assumptions)}`}
           tag="Modelled"
         />
-        <DataTable caption="Base case after five and ten years" columns={HORIZON_COLUMNS} rows={horizons} rowKey={(row) => String(row.years)} mobile="stack" />
+        <DataTable caption="Expected case after five and ten years" columns={HORIZON_COLUMNS} rows={horizons} rowKey={(row) => String(row.years)} mobile="stack" />
         <SourceNote>
           Net if sold is the sale price after selling costs and the loan, plus cash flow so far, minus the {formatCurrency(horizons[0].totalCashInvested)} put in. A projection of your own assumptions, not a forecast.
         </SourceNote>
@@ -76,10 +77,10 @@ export default function RiskAndHorizons() {
           id="risk-scenarios-title"
           eyebrow="Risk"
           title="What each setback would cost"
-          description={`One thing made worse at a time, measured against your base case over the ${assumptions.holdingYears}-year holding period.`}
+          description={`One thing made worse at a time, measured against your expected case over the ${assumptions.holdingYears}-year holding period.`}
           tag="Modelled"
         />
-        <DataTable caption="Cost of each setback against the base case" columns={RISK_COLUMNS} rows={scenarios} rowKey={(row) => row.id} mobile="stack" minWidth={760} />
+        <DataTable caption="Cost of each setback against the expected case" columns={RISK_COLUMNS} rows={scenarios} rowKey={(row) => row.id} mobile="stack" minWidth={760} />
         <SourceNote>
           The sizes are fixed illustrations, not predictions: {RISK_SHOCKS.ratePoints} point on the rate, {RISK_SHOCKS.rentFallPercent}% off the rent, {RISK_SHOCKS.emptyMonths} more empty months, {RISK_SHOCKS.upkeepRisePercent}% on upkeep and {RISK_SHOCKS.valueFallPercent}% off the sale value. Setbacks can arrive together; these figures do not add them up.
         </SourceNote>

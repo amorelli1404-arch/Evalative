@@ -6,15 +6,16 @@
  * The workspace's opening stage: the property, what it is worth, what it
  * costs and the verdict, over a full-width visual.
  *
- * The backend stores no listing photos and no building geometry, so the
- * visual is honest about that: a synced property with coordinates gets a
- * real, interactive map of its location and comparables; anything else gets
- * an architectural photograph captioned as illustrative. Nothing here
- * pretends to be the property itself, and there is no 3D model because
- * there is no real model to show.
+ * The visual is the user's own photograph when they have added one (kept in
+ * this browser). A synced property with coordinates also has a real,
+ * interactive map of its location and comparables, and a switch between the
+ * two. With neither, an architectural photograph stands in, captioned as
+ * illustrative: the backend stores no listing photos and no building
+ * geometry, so nothing here pretends to be the property itself.
  */
 
 import dynamic from "next/dynamic";
+import { useState } from "react";
 import { prefersReducedMotion, scrollBehaviorFor } from "../../lib/motion";
 import { DEMO_SUBJECT } from "../../lib/demo/demoSubject";
 import { DEFAULT_ASSUMPTIONS } from "../../lib/premiumTypes";
@@ -26,13 +27,15 @@ import { useAssumptions } from "./AssumptionsContext";
 import ConnectPropertyCard from "./ConnectPropertyCard";
 import { RATING_COPY, RELIABILITY_COPY } from "./InvestmentAssessmentPanel";
 import ProvenanceTag from "./ProvenanceTag";
+import { handleRadioKeys, radioTabIndex } from "./radioKeys";
 import { COLORS, FONT_FAMILY, TINT, TYPE } from "./theme";
-import { Eyebrow, PrimaryButton, TextAction, formatCurrency } from "./ui";
+import { Eyebrow, PrimaryButton, TextAction, formatCurrency, formatEstimate } from "./ui";
 import { usePropertyFacts } from "./usePropertyFacts";
 import { useValuationEvidence, type AnalysisStatus, type ValuationEvidence } from "./useValuationEvidence";
 import type { TabKey } from "./PremiumDashboard";
+import PhotoButton from "./workspace/PhotoButton";
+import { useOpenProperty } from "./workspace/useOpenProperty";
 import { usePropertyPhoto } from "./workspace/usePropertyPhoto";
-import { useWorkspace } from "./workspace/WorkspaceProvider";
 
 const ComparableSalesMap = dynamic(() => import("./ComparableSalesMap"), {
   ssr: false,
@@ -96,53 +99,92 @@ function Characteristics({ items }: { items: Characteristic[] }) {
   );
 }
 
-/** Fills the stage: the real map when there is a location, the captioned photograph otherwise. */
-function Visual({ status, userPhotoUrl }: { status: AnalysisStatus; userPhotoUrl: string | null }) {
-  const { connectedProperty } = useAssumptions();
-  const md = connectedProperty.marketData;
-  const hasCoords = status === "synced" && md?.subject_latitude != null && md?.subject_longitude != null;
-  const caption = "absolute right-4 bottom-3 z-[1000] text-[11px] uppercase";
-  const captionStyle = { color: COLORS.ink, fontFamily: FONT_FAMILY.body, letterSpacing: "0.08em" };
+const PLATE_LABEL = { color: COLORS.ink, fontFamily: FONT_FAMILY.body, letterSpacing: "0.08em" };
+const VISUAL_VIEWS = { photo: "Photo", map: "Map" } as const;
+type VisualView = keyof typeof VISUAL_VIEWS;
 
-  if (hasCoords && md) {
-    return (
-      <>
-        <ComparableSalesMap
-          subjectLatitude={md.subject_latitude as number}
-          subjectLongitude={md.subject_longitude as number}
-          saleComparables={md.comparables}
-          rentalComparables={[]}
-          height="100%"
-        />
-        {/* Top right, clear of the zoom buttons (top left) and the map credit (bottom right). */}
-        <span className="absolute right-3 top-3 z-[1000] text-[11px] uppercase px-2 py-1" style={{ ...captionStyle, backgroundColor: TINT.canvasScrim }}>
-          Location · {md.comparables.length} comparables
-        </span>
-      </>
-    );
-  }
+function VisualSwitch({ view, onChange }: { view: VisualView; onChange: (view: VisualView) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Show the photo or the map" onKeyDown={handleRadioKeys} className="no-print flex p-0.5" style={{ backgroundColor: TINT.canvasScrim, border: `1px solid ${COLORS.lineStrong}`, borderRadius: "var(--ws-radius)" }}>
+      {(Object.keys(VISUAL_VIEWS) as VisualView[]).map((key, index) => (
+        <button
+          key={key}
+          type="button"
+          role="radio"
+          aria-checked={view === key}
+          tabIndex={radioTabIndex(view === key, index, true)}
+          onClick={() => onChange(key)}
+          className="ws-chip px-3 h-8"
+          style={{ ...TYPE.caption, borderRadius: "var(--ws-radius)", color: view === key ? COLORS.ink : COLORS.inkMuted, backgroundColor: view === key ? COLORS.raised : "transparent" }}
+        >
+          {VISUAL_VIEWS[key]}
+        </button>
+      ))}
+    </div>
+  );
+}
 
-  if (userPhotoUrl) {
-    // eslint-disable-next-line @next/next/no-img-element -- an object URL for a file in this browser
-    return <img src={userPhotoUrl} alt="Your photo of this property" width={1400} height={933} className="ws-hero-photo w-full h-full object-cover" />;
-  }
+function IllustrativePhoto() {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- remote licensed photo, same pattern as components/marketing
+    <img
+      src={ILLUSTRATIVE_PHOTO.url}
+      srcSet={ILLUSTRATIVE_PHOTO.srcSet}
+      sizes={ILLUSTRATIVE_PHOTO.sizes}
+      alt={ILLUSTRATIVE_PHOTO.alt}
+      width={1800}
+      height={1125}
+      loading="eager"
+      fetchPriority="high"
+      className="ws-hero-photo w-full h-full object-cover"
+      style={{ filter: "saturate(0.78) brightness(0.9)" }}
+    />
+  );
+}
+
+/**
+ * Fills the stage: the user's photo first, then the real map when there is a
+ * location, then the captioned photograph. Each is laid over the frame, so
+ * switching never changes its size. Key it by property: the choice of view
+ * belongs to one home.
+ */
+function Visual({ status, propertyId, title }: { status: AnalysisStatus; propertyId: string | null; title: string }) {
+  const { marketData } = useAssumptions().connectedProperty;
+  const photo = usePropertyPhoto(propertyId);
+  const [choice, setChoice] = useState<VisualView>("photo");
+  const latitude = marketData?.subject_latitude ?? null;
+  const longitude = marketData?.subject_longitude ?? null;
+  const hasMap = status === "synced" && marketData && latitude !== null && longitude !== null;
+  const showsMap = hasMap && (photo.url === null || choice === "map");
 
   return (
     <>
-      {/* eslint-disable-next-line @next/next/no-img-element -- remote licensed photo, same pattern as components/marketing */}
-      <img
-        src={ILLUSTRATIVE_PHOTO.url}
-        srcSet={ILLUSTRATIVE_PHOTO.srcSet}
-        sizes={ILLUSTRATIVE_PHOTO.sizes}
-        alt={ILLUSTRATIVE_PHOTO.alt}
-        width={1800}
-        height={1125}
-        loading="eager"
-        fetchPriority="high"
-        className="ws-hero-photo w-full h-full object-cover"
-        style={{ filter: "saturate(0.78) brightness(0.9)" }}
-      />
-      <span className={caption} style={{ ...captionStyle, opacity: 0.85 }}>Illustrative photograph — not this property</span>
+      <div className="absolute inset-0">
+        {showsMap ? (
+          <ComparableSalesMap subjectLatitude={latitude} subjectLongitude={longitude} saleComparables={marketData.comparables} rentalComparables={[]} height="100%" />
+        ) : photo.url ? (
+          // eslint-disable-next-line @next/next/no-img-element -- an object URL for a file in this browser
+          <img src={photo.url} alt={`Your photo of ${title}`} width={1400} height={933} className="ws-hero-photo w-full h-full object-cover" />
+        ) : (
+          <IllustrativePhoto />
+        )}
+      </div>
+      {/* Top right, clear of the map's zoom buttons (top left) and its credit (bottom right). */}
+      <div className="absolute right-3 top-3 z-[1000] flex flex-col items-end gap-2 max-w-[calc(100%-4.5rem)]">
+        {hasMap && photo.url && <VisualSwitch view={choice} onChange={setChoice} />}
+        {showsMap && (
+          <span className="text-[11px] uppercase px-2 py-1" style={{ ...PLATE_LABEL, backgroundColor: TINT.canvasScrim }}>
+            Location · {marketData.comparables.length} comparables
+          </span>
+        )}
+        {!showsMap && !photo.url && (
+          <span className="text-[11px] uppercase px-2 py-1 text-right" style={{ ...PLATE_LABEL, backgroundColor: TINT.canvasScrim }}>Illustrative photograph, not this property</span>
+        )}
+      </div>
+      {/* Replace and Remove act on the photo, so they are offered while it is the thing on screen. */}
+      {propertyId !== null && !(showsMap && photo.url) && (
+        <div className="absolute left-3 bottom-3 z-[1000]"><PhotoButton photo={photo} title={title} /></div>
+      )}
     </>
   );
 }
@@ -178,7 +220,11 @@ function valueNote(evidence: ValuationEvidence): string {
   if (evidence.estimatedValue === null) {
     return evidence.isSampleData ? "Include a comparable, or connect a property, to get an estimate." : "No estimate for this address yet.";
   }
-  if (evidence.usingRealAvm) return evidence.confidencePercent !== null ? `Automated valuation · ${evidence.confidencePercent}% confidence` : "Automated valuation";
+  if (evidence.usingRealAvm) {
+    const range = evidence.rangeLow !== null && evidence.rangeHigh !== null ? `Likely range ${formatEstimate(evidence.rangeLow)} to ${formatEstimate(evidence.rangeHigh)}` : null;
+    const confidence = evidence.confidencePercent !== null ? `${evidence.confidencePercent}% confidence` : null;
+    return [range, "Automated valuation", confidence].filter(Boolean).join(" · ");
+  }
   return evidence.isSampleData ? "Implied by sample comparables, not a real valuation" : "Implied by real comparable listings";
 }
 
@@ -193,10 +239,8 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
   const { assumptions, connectedProperty } = useAssumptions();
   const evidence = useValuationEvidence();
   const { property, propertyId, disconnect, marketData } = connectedProperty;
-  const { facts: enteredFacts } = usePropertyFacts(propertyId);
-  const activeRecord = useWorkspace().records.find((record) => record.isActive) ?? null;
-  const ownRecord = activeRecord?.status === "own" ? activeRecord : null;
-  const photo = usePropertyPhoto(activeRecord?.id ?? null);
+  const { id: openId, ownRecord } = useOpenProperty();
+  const { facts: enteredFacts } = usePropertyFacts(openId);
   const status = ownRecord ? OWN_STATUS : STATUS_COPY[evidence.status];
   const rating = RATING_COPY[assessment.rating];
   const capSentence = verdictCapSentence(assessment);
@@ -211,20 +255,21 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
       ? "A demonstration home. Connect an address below to analyze a real one."
       : "Its details have not loaded yet.";
 
-  // A property kept in this browser has no recorded details; the sample home's must not appear as its own.
+  // A property kept in this browser has only what the user entered; the sample home's details must not appear as its own.
   // The sample property shows DEMO_SUBJECT as it is, untagged; a real one shows what the sync
   // gave, then what the user recorded for it in this browser, each marked with where it came from.
+  const isSampleHome = evidence.isSampleData && !ownRecord;
   const specs = ownRecord ? {} : evidence.isSampleData
     ? DEMO_SUBJECT
     : { propertyType: property?.property_type, bedrooms: property?.bedrooms, bathrooms: property?.bathrooms, yearBuilt: property?.year_built };
-  const factLines = describeFacts(mergeFacts(specs, evidence.isSampleData ? {} : enteredFacts)).map((line): Characteristic & { key: string } => ({
+  const factLines = describeFacts(mergeFacts(specs, isSampleHome ? {} : enteredFacts)).map((line): Characteristic & { key: string } => ({
     key: line.key,
     text: line.text,
-    provenance: evidence.isSampleData ? null : { kind: line.provenance },
+    provenance: isSampleHome ? null : { kind: line.provenance },
   }));
   const livingArea: Characteristic = {
     text: evidence.isStartingArea ? "Size not known yet" : `${assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft`,
-    provenance: ownRecord ? { kind: "entered" } : livingAreaProvenance({ isSampleData: evidence.isSampleData, isStartingArea: evidence.isStartingArea, syncedSqft: property?.living_area_sqft, usedSqft: assumptions.livingAreaSqft }),
+    provenance: ownRecord ? (evidence.isStartingArea ? null : { kind: "entered" }) : livingAreaProvenance({ isSampleData: evidence.isSampleData, isStartingArea: evidence.isStartingArea, syncedSqft: property?.living_area_sqft, usedSqft: assumptions.livingAreaSqft }),
   };
   // Living area keeps its place: after type, bedrooms and bathrooms, before the year built.
   const isBeforeArea = (line: { key: string }) => line.key !== "yearBuilt" && line.key !== "lotSizeSqft";
@@ -247,8 +292,8 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
     <section aria-labelledby="property-title">
       {/* Text and visual side by side on wide screens, visual first on narrow ones: the map is never under the type. */}
       <div className="ws-hero ws-panel relative overflow-hidden" style={{ backgroundColor: COLORS.paper }}>
-        <div className="ws-hero-visual ws-hero-frame relative overflow-hidden lg:order-2">
-          <Visual status={evidence.status} userPhotoUrl={photo.url} />
+        <div className="ws-hero-visual ws-hero-frame isolate relative overflow-hidden lg:order-2">
+          <Visual key={openId ?? "sample"} status={evidence.status} propertyId={openId} title={title} />
         </div>
 
         <div className="relative min-w-0 flex flex-col justify-end px-5 py-7 md:px-10 md:py-10 lg:order-1">

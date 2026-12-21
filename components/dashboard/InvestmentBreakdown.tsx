@@ -11,6 +11,7 @@
 
 import type { ReactNode } from "react";
 import { calculateInvestmentScenario, toInvestmentScenarioInputs } from "../../lib/premiumTypes";
+import { formatPercent } from "../../lib/chartScale";
 import { rentAndCostClause } from "../../lib/growthCopy";
 import { useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
@@ -73,7 +74,7 @@ function Projection() {
       </div>
       <div className="mt-3">
         <SourceNote>
-          A projection, not a forecast: value grows at your {assumptions.annualAppreciationPercent}% a year, {rentAndCostClause(assumptions)},
+          A projection, not a forecast: value grows at your {formatPercent(assumptions.annualAppreciationPercent)} a year, {rentAndCostClause(assumptions)},
           and each row assumes a sale that year after {assumptions.sellingCostPercent}% selling costs. Returns are not guaranteed.
         </SourceNote>
       </div>

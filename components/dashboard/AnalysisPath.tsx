@@ -40,7 +40,7 @@ function useStepFindings(metrics: WorkspaceMetrics): Record<PathStepKey, string>
     investment: `${formatSignedCurrency(Math.round(baseCase.monthlyCashFlow))}/mo cash flow, ${baseCase.cashOnCashReturnPercent === null ? "no cash invested" : `${formatPercent(baseCase.cashOnCashReturnPercent)} cash-on-cash`}.`,
     rental: `${formatCurrency(assumptions.monthlyRent)}/mo rent, a ${yields.grossYieldPercent.toFixed(1)}% gross yield.`,
     renovation: `${bestProject.label} recoups the most: ${bestProject.roiPercent}% at national-average cost.`,
-    scenarios: `${formatSignedCurrency(Math.round(baseCase.netProfit))} over ${assumptions.holdingYears} years on the base case.`,
+    scenarios: `${formatSignedCurrency(Math.round(baseCase.netProfit))} over ${assumptions.holdingYears} years on the expected case.`,
     reports: "A summary sheet, the full PDF and a printable overview.",
   };
 }

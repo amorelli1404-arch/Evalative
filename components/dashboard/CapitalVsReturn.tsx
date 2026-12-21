@@ -55,7 +55,7 @@ export default function CapitalVsReturn({ summary }: { summary: CapitalReturnSum
         />
       ))}
       <div className="mt-2">
-        <SourceNote>A model estimate from your inputs: the base case, sold at the end of the hold.</SourceNote>
+        <SourceNote>A model estimate from your inputs: the expected case, sold at the end of the hold.</SourceNote>
       </div>
     </section>
   );

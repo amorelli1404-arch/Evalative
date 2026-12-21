@@ -4,14 +4,16 @@
  * components/dashboard/HoldingProjection.tsx
  *
  * The scenario simulator's outcome, year by year: the net position if sold,
- * rent collected, equity, or value against the loan, under the same pessimistic / base /
- * optimistic cases as the cards above it. All figures come from
+ * rent collected, equity, or value against the loan, under the same conservative /
+ * expected / optimistic cases as the cards above it. All figures come from
  * lib/holdingProjection.ts (which re-runs the tested scenario engine for
  * each year); nothing is computed here.
  */
 
 import { useState } from "react";
-import { HOLDING_VIEWS, breakEvenSaleYear, holdingSeries, holdingViewCrossesZero, projectHolding, type HoldingView } from "../../lib/holdingProjection";
+import { HOLDING_VIEWS, breakEvenSaleYear, breakEvenSaleYearBeyondHold, holdingSeries, holdingViewCrossesZero, projectHolding, type HoldingView } from "../../lib/holdingProjection";
+import { CASE_LABEL, type CaseSpread } from "../../lib/caseSpread";
+import { rentAndCostSentence } from "../../lib/growthCopy";
 import { scenarioCaseInputs, toInvestmentScenarioInputs, type ScenarioCase } from "../../lib/premiumTypes";
 import { useAssumptions } from "./AssumptionsContext";
 import LineChart, { type LineSeries } from "./charts/LineChart";
@@ -20,9 +22,9 @@ import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { Eyebrow, SourceNote, formatCompactCurrency, formatCurrency, formatSignedCurrency } from "./ui";
 
 const CASES: { key: ScenarioCase; label: string; color: string; dashed: boolean }[] = [
-  { key: "base", label: "Base case", color: COLORS.accent, dashed: false },
-  { key: "optimistic", label: "Optimistic", color: COLORS.moss, dashed: true },
-  { key: "pessimistic", label: "Pessimistic", color: COLORS.clay, dashed: true },
+  { key: "base", label: CASE_LABEL.base, color: COLORS.accent, dashed: false },
+  { key: "optimistic", label: CASE_LABEL.optimistic, color: COLORS.moss, dashed: true },
+  { key: "pessimistic", label: CASE_LABEL.pessimistic, color: COLORS.clay, dashed: true },
 ];
 
 const VIEW_COPY: Record<HoldingView, { label: string; axis: string; explain: string }> = {
@@ -33,7 +35,7 @@ const VIEW_COPY: Record<HoldingView, { label: string; axis: string; explain: str
   },
   cash_flow: { label: "Rent to date", axis: "Cash flow to date, $", explain: "Each point is the rent left after the mortgage and every running cost, added up so far. No sale is assumed." },
   equity: { label: "Equity", axis: "Equity, $", explain: "Each point is the projected value minus the remaining loan, before any selling costs." },
-  value_and_loan: { label: "Value and loan", axis: "Value and loan balance, $", explain: "The base case only. The gap between the two lines is your equity." },
+  value_and_loan: { label: "Value and loan", axis: "Value and loan balance, $", explain: "The expected case only. The gap between the two lines is your equity." },
 };
 
 const VALUE_AND_LOAN_LINES: Record<string, { label: string; color: string; dashed: boolean }> = {
@@ -51,20 +53,26 @@ function formatAxis(value: number): string {
 }
 const formatYearLabel = (year: number) => (year === 0 ? "Purchase" : `Year ${Number.isInteger(year) ? year : year.toFixed(1)}`);
 
-function breakEvenSentence(year: number | null, holdingYears: number): string {
-  if (year === null) return `On your base case, selling does not get back to break-even at any point in the ${holdingYears}-year holding period.`;
-  if (year === 0) return "On your base case, the position is ahead from the day of purchase.";
-  return `On your base case, selling first gets back to break-even in year ${Number.isInteger(year) ? year : year.toFixed(1)}.`;
+function breakEvenSentence(year: number | null, laterYear: number | null, holdingYears: number): string {
+  if (year === null) {
+    const inHold = `On the expected case, selling does not get back to break-even at any point in the ${holdingYears}-year holding period.`;
+    return laterYear === null ? inHold : `${inHold} Held for longer, it would in year ${laterYear}.`;
+  }
+  if (year === 0) return "On the expected case, the position is ahead from the day of purchase.";
+  return `On the expected case, selling first gets back to break-even in year ${Number.isInteger(year) ? year : year.toFixed(1)}.`;
 }
 
-export default function HoldingProjection() {
+/** `spread` is how far the outer cases sit from the inputs, as chosen beside the cards. */
+export default function HoldingProjection({ spread }: { spread?: CaseSpread }) {
   const [view, setView] = useState<HoldingView>("net_if_sold");
   const { assumptions } = useAssumptions();
   const inputs = toInvestmentScenarioInputs(assumptions);
-  const projections = CASES.map((c) => ({ ...c, points: projectHolding(scenarioCaseInputs(inputs, c.key)) }));
+  const projections = CASES.map((c) => ({ ...c, points: projectHolding(scenarioCaseInputs(inputs, c.key, spread)) }));
   const base = projections[0].points;
   if (base.length < 2) return null;
 
+  const breakEvenYear = breakEvenSaleYear(base);
+  const laterYear = breakEvenYear === null ? breakEvenSaleYearBeyondHold(inputs) : null;
   const series: LineSeries[] = holdingSeries(view, projections).map(({ key, values }) => {
     const { label, color, dashed } = lineStyle(key);
     return { key, label, color, dashed, values };
@@ -79,7 +87,7 @@ export default function HoldingProjection() {
           How your position builds over the hold.
         </h3>
         <p className="lg:col-span-7 text-sm leading-relaxed self-end" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          {view === "net_if_sold" && `${breakEvenSentence(breakEvenSaleYear(base), assumptions.holdingYears)} `}
+          {view === "net_if_sold" && `${breakEvenSentence(breakEvenYear, laterYear, assumptions.holdingYears)} `}
           {VIEW_COPY[view].explain}
         </p>
       </div>
@@ -114,8 +122,8 @@ export default function HoldingProjection() {
       />
       <div className="mt-3">
         <SourceNote>
-          A projection of your own inputs, not a forecast. Value grows at your entered appreciation rate; rent and
-          running costs are held level, as in the cards above.
+          A projection of your own inputs, not a forecast. Value grows at your entered appreciation rate.{" "}
+          {rentAndCostSentence(assumptions)}
           {view === "net_if_sold" && " The line starts below zero because selling on day one would still cost the selling fees and any renovation spend."}
         </SourceNote>
       </div>
