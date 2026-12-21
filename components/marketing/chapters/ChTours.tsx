@@ -70,7 +70,7 @@ export default function ChTours() {
         data-theme="ink"
         data-tour-end=""
         tabIndex={-1}
-        className="mk-focus-dark outline-none"
+        className="ink-glow mk-focus-dark outline-none"
         style={{ backgroundColor: C.ink, color: C.onDark }}
       >
         <div className="mx-auto w-full max-w-[1200px] px-5 py-[72px] sm:px-8 md:py-24 lg:px-12">

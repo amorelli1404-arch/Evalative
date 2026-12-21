@@ -55,10 +55,9 @@ export const PHOTOS: Record<PhotoKey, ChapterPhotoAsset> = {
     src: "/photos/independence-2400.jpg",
     width: 2400,
     height: 1565,
-    fpDesktop: "60% 60%",
-    // Used on the portrait master (9:16 crop centred on x 62% of the original)
-    // and, on landscape phones, on the landscape master.
-    fpMobile: "56% 55%",
+    // Centred: BackdropWord's sky outline assumes it. The portrait master is a 9:16 crop centred on x 62%.
+    fpDesktop: "50% 50%",
+    fpMobile: "50% 50%",
     mobile: { src: "/photos/independence-mobile-1200x2134.jpg", width: 1200, height: 2134 },
   },
   // G. Clay Banks, Unsplash, Roscoe, NY. 06 "Plans and pricing". Zoom crop x 0-69%, y 9-92% (canvas and rail gone).

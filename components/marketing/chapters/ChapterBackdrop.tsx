@@ -16,10 +16,11 @@
 //
 // Phones get a 9:16 master (<picture>, below aspect 3:4). Decorative: alt ""
 // and aria-hidden. Motion: the photo settles from 1.1 to 1 while the chapter
-// scrolls in; none with reduced motion, the failsafe or no JS.
+// scrolls in, or from `zoom.from` (04 pulls back from a few roofs to the whole
+// neighbourhood); none with reduced motion, the failsafe or no JS.
 
 import { getImageProps } from "next/image";
-import { useRef, type CSSProperties } from "react";
+import { useRef, type CSSProperties, type ReactNode } from "react";
 import { gsap, useMotionPattern } from "../motion/gsap";
 import { PHOTOS, type PhotoKey } from "./photos";
 
@@ -27,7 +28,13 @@ export interface ChapterBackdropProps {
   /** One photo, or several that crossfade to `active`. */
   photos: readonly PhotoKey[];
   active?: PhotoKey;
+  /** Entrance scale, its fixed point, and where it settles (chapter top, in % of the screen). */
+  zoom?: { from: number; origin: string; settle: string };
+  /** Drawn on the photo and scaled with it (05's <BackdropWord/>). */
+  children?: ReactNode;
 }
+
+const SETTLE = { from: 1.1, origin: "50% 50%", settle: "0%" };
 
 function Photo({ photo }: { photo: PhotoKey }) {
   const data = PHOTOS[photo];
@@ -50,7 +57,7 @@ function Photo({ photo }: { photo: PhotoKey }) {
   );
 }
 
-export default function ChapterBackdrop({ photos, active = photos[0] }: ChapterBackdropProps) {
+export default function ChapterBackdrop({ photos, active = photos[0], zoom = SETTLE, children }: ChapterBackdropProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const scaleRef = useRef<HTMLDivElement>(null);
 
@@ -59,8 +66,8 @@ export default function ChapterBackdrop({ photos, active = photos[0] }: ChapterB
     if (!box) return;
     gsap.fromTo(
       box,
-      { scale: 1.1 },
-      { scale: 1, ease: "none", scrollTrigger: { trigger: rootRef.current, start: "top bottom", end: "top top", scrub: true } },
+      { scale: zoom.from, transformOrigin: zoom.origin },
+      { scale: 1, ease: zoom === SETTLE ? "none" : "power1.out", scrollTrigger: { trigger: rootRef.current, start: "top bottom", end: `top ${zoom.settle}`, scrub: true } },
     );
   });
 
@@ -77,6 +84,7 @@ export default function ChapterBackdrop({ photos, active = photos[0] }: ChapterB
               <Photo key={p} photo={p} />
             ),
           )}
+          {children}
         </div>
       </div>
     </div>

@@ -146,7 +146,7 @@ export default function PricingSection({ variant = "section" }: { variant?: "sec
         const dark = p.id === "pro";
         const fg = dark ? C.onDark : C.ink;
         const muted = dark ? C.onDarkMuted : C.inkMuted;
-        const cardClass = `flex flex-col p-6 sm:p-8 ${dark ? "mk-focus-dark" : ""}`;
+        const cardClass = `flex flex-col p-6 sm:p-8 ${dark ? "ink-glow mk-focus-dark" : ""}`;
         const cardStyle = {
           backgroundColor: dark ? C.ink : C.white,
           border: `1px solid ${dark ? C.ink : C.hairlineOnLight}`,

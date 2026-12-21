@@ -629,7 +629,7 @@ html.motion-ok .backdrop-layer {
   background: linear-gradient(180deg, rgb(var(--veil) / 0) 0, rgb(var(--veil) / 0) 26svh, rgb(var(--veil) / 0.84) 49svh, rgb(var(--veil) / var(--veil-body)) 100%);
 }
 .photo-open--low::before {
-  background: linear-gradient(180deg, rgb(var(--veil) / 0.42) 0, rgb(var(--veil) / 0.7) 42%, rgb(var(--veil) / var(--veil-body)) 75%);
+  background: linear-gradient(180deg, rgb(var(--veil) / 0.3) 0, rgb(var(--veil) / 0.34) 37%, rgb(var(--veil) / 0.74) 48%, rgb(var(--veil) / var(--veil-body)) 75%);
 }
 @media (min-width: 1024px) {
   /* The text side is veiled, the photo clears to the right; the foot hands over to .photo-body. */
@@ -643,6 +643,14 @@ html.motion-ok .backdrop-layer {
   .photo-open:not(.photo-open--top, .photo-open--solo)::after {
     background: linear-gradient(180deg, rgb(var(--veil) / 0) 50%, rgb(var(--veil) / calc(var(--veil-body) * 0.35)) 72%, rgb(var(--veil) / var(--veil-body)) calc(100% - 72px));
   }
+  /* 05: dark from the bottom left, so the sky, the word in it and the house stay clear;
+     the first gradient is for the progress rail over the bright clouds. */
+  .photo-open--low:not(.photo-open--top)::before {
+    background:
+      linear-gradient(90deg, rgb(var(--veil) / 0.74) 0, rgb(var(--veil) / 0.68) 64px, rgb(var(--veil) / 0) 240px),
+      radial-gradient(95% 78% at 0% 100%, rgb(var(--veil) / 0.92) 0, rgb(var(--veil) / 0.84) 52%, rgb(var(--veil) / 0) 100%),
+      linear-gradient(180deg, rgb(var(--veil) / 0.3) 0, rgb(var(--veil) / 0.12) 30%, rgb(var(--veil) / 0.3) 100%);
+  }
   .photo-open--top::before {
     background: linear-gradient(180deg, rgb(var(--veil) / 0) 0, rgb(var(--veil) / 0) 30svh, rgb(var(--veil) / 0.84) 56svh, rgb(var(--veil) / var(--veil-body)) 100%);
   }
@@ -650,6 +658,36 @@ html.motion-ok .backdrop-layer {
 @media print {
   .chapter-backdrop {
     display: none;
+  }
+}
+
+/* The word behind 05's house (BackdropWord): only while its scroll motion can move it out of the way. */
+.backdrop-word {
+  opacity: 0;
+  transition: opacity 600ms var(--ease-enter);
+}
+html.motion-ok.motion-ready .backdrop-word[data-backdrop-word="ready"] {
+  opacity: 1;
+}
+
+/* Ink surfaces: a low gold light from one corner and film grain (01's end card, the Pro plan). */
+.ink-glow {
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 1 0 0 0 0 1 0 0 0 0 1 0 0 0 .55 -.18'/%3E%3C/filter%3E%3Crect width='180' height='180' filter='url(%23n)' opacity='.2'/%3E%3C/svg%3E"),
+    radial-gradient(75% 90% at 100% 0%, rgb(212 175 55 / 0.26) 0, rgb(212 175 55 / 0.1) 38%, rgb(212 175 55 / 0) 72%);
+}
+
+/* Progress rail: numerals lean out near the pointer. */
+[data-rail-numeral] {
+  transition: transform 200ms var(--ease-ui), color 200ms var(--ease-ui);
+}
+@media (hover: hover) {
+  [data-progress-rail] li:hover [data-rail-numeral] {
+    transform: translateX(4px);
+  }
+  [data-progress-rail] li:hover + li [data-rail-numeral],
+  [data-progress-rail] li:has(+ li:hover) [data-rail-numeral] {
+    transform: translateX(2px);
   }
 }
 

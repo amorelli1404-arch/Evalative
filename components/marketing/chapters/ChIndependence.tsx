@@ -6,7 +6,7 @@
 // chapters, over the dark farmhouse photo.
 //
 //   ChapterFrame #independence (ink, mk-focus-dark)
-//     farmhouse photo behind the whole chapter
+//     farmhouse photo behind the whole chapter, "No stake." in its sky
 //     opener: a full screen, text bottom-left on the darkest part of the veil
 //     ValueProps body: statement (LineReveal) + ledger (StaggerRise)
 //     ComparisonMatrix (inner id "compare")
@@ -15,6 +15,7 @@
 // default jump and calls onComparePlans (HomePageContent scrolls to 06).
 // Without JS it is a plain #pricing link.
 
+import BackdropWord from "./BackdropWord";
 import ChapterBackdrop from "./ChapterBackdrop";
 import ChapterFrame from "./ChapterFrame";
 import ChapterIntro from "./ChapterIntro";
@@ -23,7 +24,14 @@ import ComparisonMatrix from "../ComparisonMatrix";
 
 export default function ChIndependence({ onComparePlans }: { onComparePlans: () => void }) {
   return (
-    <ChapterFrame id="independence" backdrop={<ChapterBackdrop photos={["independence"]} />}>
+    <ChapterFrame
+      id="independence"
+      backdrop={
+        <ChapterBackdrop photos={["independence"]}>
+          <BackdropWord>No stake.</BackdropWord>
+        </ChapterBackdrop>
+      }
+    >
       <div className="photo-open photo-open--low flex min-h-[100svh] items-end">
         <div className="mx-auto w-full max-w-[1200px] px-5 pb-16 pt-40 sm:px-8 lg:px-12 lg:pb-24">
           <ChapterIntro id="independence" onCtaClick={() => onComparePlans()} className="max-w-[640px]" />

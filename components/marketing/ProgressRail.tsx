@@ -315,7 +315,7 @@ export default function ProgressRail() {
                   />
                   <span
                     data-rail-numeral=""
-                    className="relative transition-colors duration-hover"
+                    className="relative"
                     style={{
                       fontFamily: F.mono,
                       fontSize: "12px",
