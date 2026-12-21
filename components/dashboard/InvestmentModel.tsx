@@ -15,6 +15,7 @@ import { formatPercent, formatSignedPercent } from "../../lib/chartScale";
 import { useState } from "react";
 import { ASSUMPTION_FIELDS, ASSUMPTION_GROUPS, AssumptionFields, useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
+import AffordabilityCheck from "./AffordabilityCheck";
 import InvestmentBreakdown from "./InvestmentBreakdown";
 import MonthlyRentSplit from "./MonthlyRentSplit";
 import PurchaseCostBreakdown from "./PurchaseCostBreakdown";
@@ -195,6 +196,10 @@ export default function InvestmentModel({ onNavigate }: PanelProps) {
           <CapitalVsReturn summary={metrics.capitalReturn} />
 
           <PurchaseCostBreakdown />
+
+          <div className="mt-10">
+            <AffordabilityCheck />
+          </div>
 
           <div className="mt-8">
             <InvestmentBreakdown metrics={metrics} />
