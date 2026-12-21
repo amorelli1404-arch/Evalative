@@ -441,6 +441,9 @@ a:focus-visible {
 .ws-disclosure[open] .ws-disclosure-mark {
   transform: rotate(45deg);
 }
+.ws-disclosure[open] > :not(summary) {
+  animation: ws-fade var(--ws-base) ease-out both;
+}
 
 /* Bars whose markup sets `width` (and, for the yield ladder, `left`) as a
    percentage. Kept for those users; both edges ease together so a bar
@@ -627,7 +630,7 @@ a.ws-row:active,
 @media (min-width: 1024px) {
   .ws-hero {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 38%);
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 44%);
     min-height: clamp(420px, 52vh, 540px);
   }
   /* The visual is a framed plate inside the panel, not a full-bleed backdrop. */
@@ -776,6 +779,7 @@ a.ws-row:active,
 @media (prefers-reduced-motion: reduce) {
   .ws-enter,
   .ws-fade,
+  .ws-disclosure[open] > :not(summary),
   .ws-draw,
   .ws-skeleton,
   .ws-hero-photo {
@@ -868,6 +872,7 @@ a.ws-row:active,
   }
   .ws-enter,
   .ws-fade,
+  .ws-disclosure[open] > :not(summary),
   .ws-draw,
   .ws-hero-photo {
     animation: none !important;
@@ -1142,6 +1147,53 @@ a.ws-row:active,
 }
 .rp-print-layer .rp-user-notes {
   break-before: page;
+}
+
+/* What the preparer chose to leave out, their note on a part, and their photographs. */
+.rp-omitted {
+  font-weight: 600;
+  color: #1a1a1a;
+}
+.rp-section-note {
+  margin-top: 12pt;
+  padding: 7pt 10pt;
+  border-left: 2pt solid #234d75;
+  break-inside: avoid;
+}
+.rp-section-note strong {
+  display: block;
+  margin-bottom: 2pt;
+  font-size: 8pt;
+  font-weight: 600;
+}
+.rp-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 12pt;
+  margin-top: 10pt;
+}
+.rp-gallery-grid figure {
+  margin: 0;
+  break-inside: avoid;
+  page-break-inside: avoid;
+}
+.rp-gallery-grid img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 3.2in;
+  object-fit: contain;
+}
+.rp-gallery-grid .rp-note {
+  margin-top: 3pt;
+}
+.rp-print-layer .rp-kitchen,
+.rp-print-layer .rp-gallery {
+  break-before: page;
+  margin-top: 0;
+}
+.rp-print-layer .rp-gallery-grid {
+  grid-template-columns: 1fr 1fr;
 }
 
 /* The copy that prints sits directly under <body> and is never seen on screen. */

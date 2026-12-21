@@ -12,7 +12,8 @@
  */
 
 import type { MortgageRateSnapshot, Property, ValuationReport } from "../../lib/api/client";
-import { useWorkspace } from "./workspace/WorkspaceProvider";
+import { useOpenProperty } from "./workspace/useOpenProperty";
+import { usePropertyFacts } from "./usePropertyFacts";
 import { buildReportDocument, type ReportDocument, type ReportPropertyInput } from "../../lib/reportDocument";
 import { reportComparables, reportMarket, reportRental, reportScenarios, reportSources } from "../../lib/reportInput";
 import { toInvestmentScenarioInputs } from "../../lib/premiumTypes";
@@ -95,7 +96,8 @@ export function useReportDocument(metrics: WorkspaceMetrics, saved: NamedScenari
   const liveListings = liveOnly(market)?.comparables ?? [];
   const { evidence, assessment } = metrics;
   const isDemo = evidence.isSampleData;
-  const ownRecord = useWorkspace().records.find((record) => record.isActive && record.status === "own") ?? null;
+  const ownRecord = useOpenProperty().ownRecord;
+  const { facts } = usePropertyFacts(ownRecord?.id ?? null);
   const rating = RATING_COPY[assessment.rating];
   const reliability = RELIABILITY_COPY[assessment.reliability];
 
@@ -120,8 +122,8 @@ export function useReportDocument(metrics: WorkspaceMetrics, saved: NamedScenari
     hasStartingFigures: evidence.isStartingPrice || evidence.isStartingArea,
     property: {
       ...describeProperty(property, evidence.isStartingArea ? 0 : assumptions.livingAreaSqft, relevance.subject.bedrooms, relevance.subject.bathrooms, evidence.status),
-      // The sample home's rooms and age are not this property's.
-      ...(ownRecord ? { propertyType: null, bedrooms: null, bathrooms: null, yearBuilt: null } : {}),
+      // The sample home's rooms and age are not this property's; the user's own entries are.
+      ...(ownRecord ? { propertyType: facts.propertyType ?? null, bedrooms: facts.bedrooms ?? null, bathrooms: facts.bathrooms ?? null, yearBuilt: facts.yearBuilt ?? null } : {}),
     },
     valuation: {
       estimatedValue: rounded(evidence.estimatedValue),

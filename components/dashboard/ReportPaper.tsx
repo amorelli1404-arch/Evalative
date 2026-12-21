@@ -6,7 +6,8 @@
  * The report as a document on white paper: a cover block, then the fourteen
  * numbered parts from lib/reportDocument.ts: text, tables and one static chart. The same
  * component is the on-screen preview and, through ReportPrintLayer, the only
- * thing on the printed page. Styles are the `rp-*` classes in globals.css;
+ * thing on the printed page. Parts the preparer left out are named on the
+ * cover; their own notes, photos and kitchen plan are marked as such. Styles are the `rp-*` classes in globals.css;
  * it avoids header, nav and footer elements, which the print rules hide.
  */
 
@@ -15,7 +16,10 @@ import { createPortal } from "react-dom";
 import ReportValueChart from "./ReportValueChart";
 import { NO_FIGURE } from "../../lib/scenarioCompare";
 import type { ReportDocument, ReportSection, ReportTable } from "../../lib/reportDocument";
+import type { ReportKitchen } from "../../lib/reportKitchen";
+import { coverFigures, omittedLine, sectionNote, visibleSections, type ReportLayout } from "../../lib/reportLayout";
 import type { ReportPersonalisation } from "../../lib/reportPersonalisation";
+import type { ShownGalleryPhoto } from "./workspace/usePropertyGallery";
 
 /** Set on <html> while the report prints, so the print rules hide everything else. */
 const PRINTING_ATTRIBUTE = "data-printing-report";
@@ -23,13 +27,8 @@ const PRINTING_ATTRIBUTE = "data-printing-report";
 const TEXT_COLUMNS = ["Why it is relevant", "Source", "Measure", "Supplied by", "What it supplied", "As of"];
 /** Tables up to this many rows are kept on one page; longer ones may break between rows. */
 const KEEP_TOGETHER_ROWS = 12;
-/** Where the report's own summary block takes its figures from. */
-const COVER_ROWS: { section: ReportSection["id"]; label: string }[] = [
-  { section: "valuation", label: "Estimated value" },
-  { section: "valuation", label: "Asking price" },
-  { section: "verdict", label: "Verdict" },
-  { section: "confidence", label: "Reliability" },
-];
+/** How long printing waits for photos to decode. One that never settles must not block the dialog. */
+const PHOTO_WAIT_MS = 5000;
 
 function PaperTable({ table }: { table: ReportTable }) {
   const isText = (column: string, index: number) => index === 0 || TEXT_COLUMNS.includes(column);
@@ -62,7 +61,7 @@ function PaperTable({ table }: { table: ReportTable }) {
   );
 }
 
-function PaperSection({ section }: { section: ReportSection }) {
+function PaperSection({ section, note }: { section: ReportSection; note: string | null }) {
   return (
     <section className={section.startsNewPage ? "rp-section rp-new-page" : "rp-section"}>
       <div className="rp-section-head">
@@ -91,34 +90,87 @@ function PaperSection({ section }: { section: ReportSection }) {
           <ul>{list.items.map((item) => <li key={item}>{item}</li>)}</ul>
         </Fragment>
       ))}
-      {section.notes.map((note) => <p key={note} className="rp-note">{note}</p>)}
+      {section.notes.map((line) => <p key={line} className="rp-note">{line}</p>)}
+      {note && (
+        <div className="rp-section-note">
+          <strong>Note from the person who prepared this report</strong>
+          <p style={{ whiteSpace: "pre-line" }}>{note}</p>
+        </div>
+      )}
     </section>
   );
 }
 
-function coverFigures(report: ReportDocument): { label: string; value: string }[] {
-  return COVER_ROWS.flatMap(({ section, label }) => {
-    const row = report.sections.find((s) => s.id === section)?.rows.find((r) => r.label === label);
-    return row ? [{ label, value: row.value }] : [];
-  });
+/** The preparer's kitchen plan. It has no part number, because it is not part of the analysis. */
+function PaperKitchen({ kitchen }: { kitchen: ReportKitchen }) {
+  const rows = [
+    { label: "Scope", value: kitchen.scope },
+    { label: "Low", value: kitchen.low },
+    { label: "Expected", value: kitchen.expected },
+    { label: "High", value: kitchen.high },
+    { label: "Time to complete", value: kitchen.weeks },
+  ];
+  return (
+    <section className="rp-section rp-kitchen">
+      <div className="rp-section-head">
+        <h3>Addendum: kitchen plan</h3>
+        <span className="rp-tag">{kitchen.priceTag}</span>
+      </div>
+      <dl className="rp-rows">
+        {rows.map((row) => (
+          <div key={row.label}>
+            <dt>{row.label}</dt>
+            <dd>{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <h4>Work included</h4>
+      <ul>{kitchen.items.map((item) => <li key={item}>{item}</li>)}</ul>
+      {kitchen.notes.map((line) => <p key={line} className="rp-note">{line}</p>)}
+      <p className="rp-note">This plan is separate from the numbered parts. They use the renovation budget listed in the assumptions, which can differ from this estimate.</p>
+    </section>
+  );
+}
+
+function PaperGallery({ photos }: { photos: ShownGalleryPhoto[] }) {
+  return (
+    <section className="rp-section rp-gallery">
+      <div className="rp-section-head"><h3>Photographs</h3></div>
+      <p className="rp-note">Photographs supplied by the person who prepared this report. Not part of the analysis.</p>
+      <div className="rp-gallery-grid">
+        {photos.map((photo, index) => (
+          <figure key={photo.id}>
+            {/* eslint-disable-next-line @next/next/no-img-element -- an object URL for a file in this browser */}
+            <img src={photo.url} alt={photo.caption || `Photograph ${index + 1}`} />
+            {photo.caption && <figcaption className="rp-note">{photo.caption}</figcaption>}
+          </figure>
+        ))}
+      </div>
+    </section>
+  );
 }
 
 /** A report, optionally with the user's own details and notes (lib/reportPersonalisation.ts). */
 type PaperReport = ReportDocument & { personalisation?: ReportPersonalisation };
 
-interface ReportPaperProps {
+export interface ReportPaperProps {
   report: PaperReport;
+  layout: ReportLayout;
+  /** The kitchen plan to print at the end; null leaves it out. */
+  kitchen: ReportKitchen | null;
+  photos: ShownGalleryPhoto[];
   /** The user's own photo of the property, for the cover. */
   photoUrl: string | null;
 }
 
-export default function ReportPaper({ report, photoUrl }: ReportPaperProps) {
+export default function ReportPaper({ report, layout, kitchen, photos, photoUrl }: ReportPaperProps) {
   const preparedBy = report.personalisation?.preparedBy ?? [];
   const website = report.personalisation?.website ?? null;
   const userNotes = report.personalisation?.notes ?? [];
   const overview = report.sections[0].rows;
   const property = overview.find((row) => row.label === "Property")?.value;
   const location = overview.find((row) => row.label === "Location")?.value;
+  const omitted = omittedLine(layout);
   return (
     <article className="rp" aria-label={report.title}>
       <div className="rp-cover">
@@ -151,8 +203,11 @@ export default function ReportPaper({ report, photoUrl }: ReportPaperProps) {
           </div>
         )}
         <p className="rp-note">{report.disclaimer}</p>
+        {omitted && <p className="rp-note rp-omitted">{omitted}</p>}
       </div>
-      {report.sections.map((section) => <PaperSection key={section.id} section={section} />)}
+      {visibleSections(report, layout).map((section) => <PaperSection key={section.id} section={section} note={sectionNote(layout, section.id)} />)}
+      {kitchen && <PaperKitchen kitchen={kitchen} />}
+      {photos.length > 0 && <PaperGallery photos={photos} />}
       {userNotes.length > 0 && (
         <section className="rp-user-notes">
           <h3>Notes</h3>
@@ -166,13 +221,20 @@ export default function ReportPaper({ report, photoUrl }: ReportPaperProps) {
   );
 }
 
+/** Settles once every image is decoded, has failed, or has taken too long. A failed one is left to the browser. */
+function whenPhotosAreReady(layer: HTMLElement | null): Promise<unknown> {
+  const images = Array.from(layer?.querySelectorAll("img") ?? []);
+  const decoded = Promise.all(images.map((image) => image.decode().catch(() => undefined)));
+  return Promise.race([decoded, new Promise((resolve) => window.setTimeout(resolve, PHOTO_WAIT_MS))]);
+}
+
 /**
  * Puts the report straight under <body>, opens the print dialogue, and cleans
  * up when it closes. The page title is the report's file name meanwhile,
  * because browsers offer it as the name of the saved PDF.
  */
-export function ReportPrintLayer({ report, photoUrl, onDone }: ReportPaperProps & { onDone: () => void }) {
-  const { fileName } = report;
+export function ReportPrintLayer({ onDone, ...paper }: ReportPaperProps & { onDone: () => void }) {
+  const { fileName } = paper.report;
   const layerRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const root = document.documentElement;
@@ -182,9 +244,8 @@ export function ReportPrintLayer({ report, photoUrl, onDone }: ReportPaperProps 
     window.addEventListener("afterprint", onDone);
     let isCancelled = false;
     let frame = 0;
-    // The dialog freezes the page as it is, so the cover photo has to be decoded first. One that cannot be is left out by the browser.
-    const photo = layerRef.current?.querySelector("img");
-    void (photo ? photo.decode().catch(() => undefined) : Promise.resolve()).then(() => {
+    // The dialog freezes the page as it is, so every photo has to be decoded first.
+    void whenPhotosAreReady(layerRef.current).then(() => {
       if (!isCancelled) frame = window.requestAnimationFrame(() => window.print());
     });
     return () => {
@@ -196,5 +257,5 @@ export function ReportPrintLayer({ report, photoUrl, onDone }: ReportPaperProps 
     };
   }, [fileName, onDone]);
 
-  return createPortal(<div ref={layerRef} className="rp-print-layer"><ReportPaper report={report} photoUrl={photoUrl} /></div>, document.body);
+  return createPortal(<div ref={layerRef} className="rp-print-layer"><ReportPaper {...paper} /></div>, document.body);
 }
