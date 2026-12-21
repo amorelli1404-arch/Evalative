@@ -14,6 +14,7 @@
 import type { Notification, PortfolioSummary, Property } from "./api/client";
 import type { EnteredFacts } from "./propertyFacts";
 import type { LocalPortfolioRow } from "./localPortfolio";
+import { DEFAULT_ASSUMPTIONS } from "./premiumTypes";
 import { buildPropertyList, PROPERTY_STATUS_LABELS } from "./propertyList";
 import { compareValuations, recordValuation, type ValuationHistory } from "./valuationHistory";
 
@@ -120,9 +121,13 @@ export function buildPropertyRecords(input: PropertyRecordInput): PropertyRecord
     });
 }
 
-/** The properties kept in this browser, as records. Their value is the price the user entered, so it has no valuation date or movement. */
-export function ownRecords(rows: readonly LocalPortfolioRow[], activeId: string | null): PropertyRecord[] {
-  return rows.map((row) => ({
+/**
+ * The properties kept in this browser, as records. Their value is the price
+ * the user entered, so it has no valuation date or movement. `factsOf` adds
+ * the details the user typed in for each; without it they are missing.
+ */
+export function ownRecords(rows: readonly LocalPortfolioRow[], activeId: string | null, factsOf?: (propertyId: string) => EnteredFacts): PropertyRecord[] {
+  return rows.map((row) => ({ row, facts: factsOf?.(row.id) ?? {} })).map(({ row, facts }) => ({
     id: row.id,
     title: row.address,
     locality: row.location,
@@ -132,16 +137,17 @@ export function ownRecords(rows: readonly LocalPortfolioRow[], activeId: string 
     monthlyCashFlow: row.monthlyCashFlow,
     isActive: row.id === activeId,
     client: null,
-    propertyType: null,
-    bedrooms: null,
-    bathrooms: null,
-    livingAreaSqft: row.sqft,
+    propertyType: facts.propertyType ?? null,
+    bedrooms: facts.bedrooms ?? null,
+    bathrooms: facts.bathrooms ?? null,
+    // The model's starting size is not something the user said about this home.
+    livingAreaSqft: row.sqft === DEFAULT_ASSUMPTIONS.livingAreaSqft ? null : row.sqft,
     equity: row.equity,
     monthlyRent: row.monthlyRent,
     grossYieldPercent: row.grossYieldPercent,
     valuedAt: null,
     movement: null,
-    purchasePrice: null,
+    purchasePrice: facts.purchasePrice ?? null,
   }));
 }
 

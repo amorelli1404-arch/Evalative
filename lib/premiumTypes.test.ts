@@ -25,6 +25,13 @@ import {
   calculateScenarioCases,
   scenarioCaseInputs,
   toInvestmentScenarioInputs,
+  OPTIMISTIC_APPRECIATION_DELTA_PP,
+  OPTIMISTIC_COST_DELTA_PCT,
+  OPTIMISTIC_RENT_DELTA_PCT,
+  PESSIMISTIC_APPRECIATION_DELTA_PP,
+  PESSIMISTIC_COST_DELTA_PCT,
+  PESSIMISTIC_RENT_DELTA_PCT,
+  STANDARD_CASE_SPREAD,
   type InvestmentScenarioInputs,
 } from "./premiumTypes";
 import { parseStoredAssumptions } from "./assumptionStorage";
@@ -195,6 +202,42 @@ describe("calculateScenarioCases", () => {
     const cases = calculateScenarioCases(PROFITABLE_INPUT);
     expect(cases.optimistic.netProfit).toBeGreaterThan(cases.base.netProfit);
     expect(cases.base.netProfit).toBeGreaterThan(cases.pessimistic.netProfit);
+  });
+
+  /** The cases as they were worked out before the spread could be chosen. */
+  const shiftedByConstants = (appreciation: number, rent: number, cost: number): InvestmentScenarioInputs => ({
+    ...PROFITABLE_INPUT,
+    annualAppreciationPercent: PROFITABLE_INPUT.annualAppreciationPercent + appreciation,
+    monthlyRent: PROFITABLE_INPUT.monthlyRent * (1 + rent / 100),
+    annualMaintenancePercent: PROFITABLE_INPUT.annualMaintenancePercent * (1 + cost / 100),
+    annualPropertyTaxPercent: PROFITABLE_INPUT.annualPropertyTaxPercent * (1 + cost / 100),
+  });
+
+  it("gives the original three cases with no spread, and with the standard one", () => {
+    const original = {
+      pessimistic: calculateInvestmentScenario(shiftedByConstants(PESSIMISTIC_APPRECIATION_DELTA_PP, PESSIMISTIC_RENT_DELTA_PCT, PESSIMISTIC_COST_DELTA_PCT)),
+      base: calculateInvestmentScenario(PROFITABLE_INPUT),
+      optimistic: calculateInvestmentScenario(shiftedByConstants(OPTIMISTIC_APPRECIATION_DELTA_PP, OPTIMISTIC_RENT_DELTA_PCT, OPTIMISTIC_COST_DELTA_PCT)),
+    };
+    expect(calculateScenarioCases(PROFITABLE_INPUT)).toStrictEqual(original);
+    expect(calculateScenarioCases(PROFITABLE_INPUT, STANDARD_CASE_SPREAD)).toStrictEqual(original);
+  });
+
+  it("makes all three cases equal when the spread is zero", () => {
+    const cases = calculateScenarioCases(PROFITABLE_INPUT, { appreciationPoints: 0, rentPercent: 0, costPercent: 0 });
+    expect(cases.pessimistic).toStrictEqual(cases.base);
+    expect(cases.optimistic).toStrictEqual(cases.base);
+  });
+
+  it("applies the chosen spread and never takes rent or costs below zero", () => {
+    const chosen = scenarioCaseInputs(PROFITABLE_INPUT, "pessimistic", { appreciationPoints: 3, rentPercent: 10, costPercent: 20 });
+    expect(chosen.annualAppreciationPercent).toBe(1);
+    expect(chosen.monthlyRent).toBeCloseTo(2520, 6);
+    expect(chosen.annualMaintenancePercent).toBeCloseTo(1.2, 6);
+
+    const extreme = { appreciationPoints: 0, rentPercent: 150, costPercent: 150 };
+    expect(scenarioCaseInputs(PROFITABLE_INPUT, "optimistic", extreme)).toMatchObject({ annualMaintenancePercent: 0, annualPropertyTaxPercent: 0 });
+    expect(scenarioCaseInputs(PROFITABLE_INPUT, "pessimistic", extreme).monthlyRent).toBe(0);
   });
 });
 

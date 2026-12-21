@@ -7,7 +7,7 @@
  * invents a figure, and a missing figure is left out rather than read as zero.
  */
 
-import type { Alert, DecisionJournalEntry, PortfolioProperty } from "./api/client";
+import type { Alert, DecisionJournalEntry } from "./api/client";
 import type { PropertyRecord } from "./propertyRecords";
 
 /** A ranking needs something to rank against. */
@@ -59,33 +59,37 @@ function plural(count: number, one: string, many: string): string {
 }
 
 /**
- * Plain statements about the account, each one counted from real rows:
- * alerts that have triggered, properties whose sync failed or is still
+ * Plain statements about the user's properties, each one counted from real
+ * rows: alerts that have triggered, properties whose sync failed or is still
  * running, and properties that cost more each month than they bring in.
+ * Homes kept in this browser count too, on the figures the user entered.
  */
-export function accountInsights(properties: readonly PortfolioProperty[], alerts: readonly Alert[]): AccountInsight[] {
+export function accountInsights(records: readonly PropertyRecord[], alerts: readonly Alert[]): AccountInsight[] {
   const insights: AccountInsight[] = [];
   const triggered = alerts.filter((alert) => alert.is_active && alert.is_triggered).length;
   if (triggered > 0) {
     insights.push({ id: "alerts", tone: "caution", text: `${triggered} ${plural(triggered, "alert has", "alerts have")} been triggered.`, target: "alerts", actionLabel: "Review alerts" });
   }
-  const failed = properties.filter((property) => property.data_sync_status === "failed").length;
+  const failed = records.filter((record) => record.status === "failed").length;
   if (failed > 0) {
     insights.push({ id: "failed", tone: "risk", text: `${failed} ${plural(failed, "property", "properties")} could not be synced, so ${plural(failed, "its", "their")} figures are missing.`, target: "properties", actionLabel: "See which" });
   }
-  const pending = properties.filter((property) => property.data_sync_status === "pending").length;
+  const pending = records.filter((record) => record.status === "pending").length;
   if (pending > 0) {
     insights.push({ id: "pending", tone: "neutral", text: `${pending} ${plural(pending, "property is", "properties are")} still syncing.`, target: "properties", actionLabel: "See which" });
   }
-  const withCashFlow = properties.filter((property) => property.monthly_net_cash_flow !== null);
-  const negative = withCashFlow.filter((property) => (property.monthly_net_cash_flow as number) < 0).length;
+  const withCashFlow = records.filter((record) => record.monthlyCashFlow !== null);
+  const losses = withCashFlow.filter((record) => (record.monthlyCashFlow as number) < 0);
+  const negative = losses.length;
   if (negative > 0) {
+    const ownLosses = losses.filter((record) => record.status === "own").length;
     insights.push({
       id: "cash-flow",
       tone: "risk",
-      text: `${negative} of ${withCashFlow.length} ${plural(withCashFlow.length, "property", "properties")} with a cash-flow figure ${plural(negative, "costs", "cost")} more each month than ${plural(negative, "it brings", "they bring")} in.`,
-      target: "compare",
-      actionLabel: "Compare them",
+      text: `${negative} of ${withCashFlow.length} ${plural(withCashFlow.length, "property", "properties")} with a cash-flow figure ${plural(negative, "costs", "cost")} more each month than ${plural(negative, "it brings", "they bring")} in${ownLosses === negative ? ", on your figures" : ""}.`,
+      // The comparison leaves out homes kept in this browser; the property list has them all.
+      target: ownLosses > 0 ? "properties" : "compare",
+      actionLabel: ownLosses > 0 ? "See which" : "Compare them",
     });
   }
   return insights;

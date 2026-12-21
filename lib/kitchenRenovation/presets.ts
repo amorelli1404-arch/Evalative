@@ -23,12 +23,12 @@ export const SCOPE_PRESETS: Record<ScopeKey, { label: string; description: strin
   },
   partial: {
     label: "Partial renovation",
-    description: "New cabinet fronts, quartz worktops, vinyl floor and lighting. Cabinet boxes and layout stay.",
+    description: "New cabinet fronts, quartz countertops, vinyl floor and lighting. Cabinet boxes and layout stay.",
     config: { quality: "mid_range", cabinets: "reface", worktop: "quartz", flooring: "vinyl", layoutChange: false, extras: extras("backsplash", "sinkAndTap", "wallPainting", "lighting") },
   },
   complete: {
     label: "Complete renovation",
-    description: "New semi-custom cabinets, quartz worktops, tile floor, appliances and rewiring, same layout.",
+    description: "New semi-custom cabinets, quartz countertops, tile floor, appliances and rewiring, same layout.",
     config: { quality: "mid_range", cabinets: "semi_custom", worktop: "quartz", flooring: "porcelain", layoutChange: false, extras: extras("backsplash", "sinkAndTap", "appliances", "lighting", "wallPainting", "electricalUpgrade") },
   },
   premium: {

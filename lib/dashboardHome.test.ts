@@ -1,15 +1,7 @@
 import { describe, expect, test } from "vitest";
-import type { Alert, DecisionJournalEntry, PortfolioProperty } from "./api/client";
+import type { Alert, DecisionJournalEntry } from "./api/client";
 import type { PropertyRecord } from "./propertyRecords";
 import { accountInsights, rankOpportunities, recentResearch } from "./dashboardHome";
-
-function property(id: string, overrides: Partial<PortfolioProperty> = {}): PortfolioProperty {
-  return {
-    property_id: id, address_line1: `${id} Main St`, city: "Austin", state: "TX", zip_code: "78701", portfolio_group: null,
-    data_sync_status: "synced", current_value: 400000, mortgage_balance: null, estimated_equity: null, monthly_rent: 2400,
-    monthly_mortgage_payment: null, monthly_net_cash_flow: 100, gross_rental_yield_pct: 6, ...overrides,
-  };
-}
 
 function alert(id: string, overrides: Partial<Alert> = {}): Alert {
   return { id, alert_type: "price_change", property_id: "a", direction: "any", threshold_pct: 5, target_rate_pct: null, is_active: true, is_triggered: false, current_value: null, ...overrides };
@@ -73,7 +65,7 @@ describe("recentResearch", () => {
 
 describe("accountInsights", () => {
   test("says nothing when there is nothing to report", () => {
-    expect(accountInsights([property("a")], [alert("1")])).toEqual([]);
+    expect(accountInsights([record("a")], [alert("1")])).toEqual([]);
   });
 
   test("counts triggered alerts that are still active", () => {
@@ -85,15 +77,38 @@ describe("accountInsights", () => {
   });
 
   test("reports failed and pending syncs separately", () => {
-    const insights = accountInsights([property("a", { data_sync_status: "failed" }), property("b", { data_sync_status: "pending" }), property("c", { data_sync_status: "pending" })], []);
+    const insights = accountInsights([record("a", { status: "failed", monthlyCashFlow: null }), record("b", { status: "pending", monthlyCashFlow: null }), record("c", { status: "pending", monthlyCashFlow: null })], []);
 
     expect(insights.map((insight) => insight.id)).toEqual(["failed", "pending"]);
     expect(insights[1].text).toBe("2 properties are still syncing.");
   });
 
   test("counts negative cash flow only among properties that have a figure", () => {
-    const insights = accountInsights([property("a", { monthly_net_cash_flow: -200 }), property("b", { monthly_net_cash_flow: null }), property("c", { monthly_net_cash_flow: 50 })], []);
+    const insights = accountInsights([record("a", { monthlyCashFlow: -200 }), record("b", { monthlyCashFlow: null }), record("c", { monthlyCashFlow: 50 })], []);
 
     expect(insights[0].text).toBe("1 of 2 properties with a cash-flow figure costs more each month than it brings in.");
+    expect(insights[0].target).toBe("compare");
+  });
+
+  test("a home kept in this browser that runs at a loss is counted, on the user's figures", () => {
+    const [insight] = accountInsights([record("local-1", { status: "own", monthlyCashFlow: -80 })], []);
+
+    expect(insight.text).toBe("1 of 1 property with a cash-flow figure costs more each month than it brings in, on your figures.");
+    expect(insight.target).toBe("properties");
+    expect(insight.actionLabel).toBe("See which");
+  });
+
+  test("a mix of account and own losses opens the property list, without calling them all the user's figures", () => {
+    const [insight] = accountInsights([record("a", { monthlyCashFlow: -200 }), record("local-1", { status: "own", monthlyCashFlow: -80 })], []);
+
+    expect(insight.text).toBe("2 of 2 properties with a cash-flow figure cost more each month than they bring in.");
+    expect(insight.target).toBe("properties");
+  });
+
+  test("an own home that breaks even or has no figure is not a loss, and leaves account losses in the comparison", () => {
+    const own = [record("local-1", { status: "own", monthlyCashFlow: 0 }), record("local-2", { status: "own", monthlyCashFlow: null })];
+
+    expect(accountInsights(own, [])).toEqual([]);
+    expect(accountInsights([record("a", { monthlyCashFlow: -200 }), ...own], [])[0].target).toBe("compare");
   });
 });

@@ -298,6 +298,8 @@ export interface MissingInformationInput {
   assumptions: PropertyAssumptions;
   /** The live rent estimate for this address, to check the entered rent against. Null or omitted when there is none. */
   rentEstimate?: number | null;
+  /** The home is the user's own, kept in this browser: only its comparables are samples. */
+  hasOwnFigures?: boolean;
 }
 
 const item = (key: MissingInformationKey, tab: TabKey, label: string, whyItMatters: string): MissingInformationItem => ({
@@ -307,7 +309,10 @@ const item = (key: MissingInformationKey, tab: TabKey, label: string, whyItMatte
   tab,
 });
 
-function missingPropertyData(evidence: EvidenceCompleteness): MissingInformationItem[] {
+function missingPropertyData(evidence: EvidenceCompleteness, hasOwnFigures: boolean): MissingInformationItem[] {
+  if (evidence.status === "sample" && hasOwnFigures) {
+    return [item("no_property", "properties", "No address connected", "The comparables are samples, so your price has not been checked against real homes nearby.")];
+  }
   if (evidence.status === "sample") {
     return [item("no_property", "properties", "No property connected", "Every figure here describes a sample home, not the one you are considering.")];
   }
@@ -354,7 +359,7 @@ function missingValuationEvidence(evidence: EvidenceCompleteness): MissingInform
 }
 
 const UNSET_COST_CHECKS: { assumption: VerdictAssumptionKey; key: MissingInformationKey; label: string; whyItMatters: string }[] = [
-  { assumption: "vacancyPercent", key: "no_vacancy_allowance", label: "No vacancy allowance", whyItMatters: "Cash flow assumes the home is let every month of the year." },
+  { assumption: "vacancyPercent", key: "no_vacancy_allowance", label: "No vacancy allowance", whyItMatters: "Cash flow assumes the home is rented every month of the year." },
   { assumption: "managementPercent", key: "no_management_cost", label: "No management cost", whyItMatters: "Right if you will manage it yourself; otherwise cash flow is overstated." },
   { assumption: "closingCostPercent", key: "no_closing_costs", label: "No closing costs", whyItMatters: "Cash needed on day one, and the return on it, leave out purchase fees and taxes." },
   { assumption: "annualInsurance", key: "no_insurance_cost", label: "No insurance cost", whyItMatters: "Running costs leave out the insurance premium." },
@@ -380,7 +385,7 @@ function missingAssumptions(assumptions: PropertyAssumptions, rentEstimate: numb
 /** What is absent or unverified, most fundamental first: the property itself, then the valuation, then the inputs. */
 export function listMissingInformation(input: MissingInformationInput): MissingInformationItem[] {
   return [
-    ...missingPropertyData(input.evidence),
+    ...missingPropertyData(input.evidence, input.hasOwnFigures ?? false),
     ...missingValuationEvidence(input.evidence),
     ...missingAssumptions(input.assumptions, input.rentEstimate ?? null, input.evidence.status !== "sample"),
   ];
@@ -402,9 +407,23 @@ export type NextActionKind =
   | "fill_gap"
   | "review_assumptions";
 
+/** What the button beside each suggestion says. */
+export const NEXT_ACTION_LABEL: Record<NextActionKind, string> = {
+  connect_property: "Connect a property",
+  wait_for_sync: "See sync status",
+  retry_sync: "Open My Properties",
+  check_valuation: "Check the valuation",
+  negotiate_price: "Try another price",
+  verify_rent: "Check the rent",
+  review_financing: "Review the financing",
+  stress_test: "Test the downside",
+  fill_gap: "Fill this in",
+  review_assumptions: "Review the inputs",
+};
+
 export interface NextAction {
   kind: NextActionKind;
-  /** Ready-to-print sentence. Any figure in it comes from `change`. */
+  /** Ready-to-print sentence. Any figure in it comes from `change`, or from the user's own cash flow. */
   text: string;
   /** The section to open. Always an existing TabKey. */
   tab: TabKey;
@@ -417,6 +436,8 @@ export interface NextActionInput {
   changes: VerdictChange[];
   missing: MissingInformationItem[];
   status: EvidenceCompleteness["status"];
+  /** Set for a home kept in this browser: its figures are the user's, but the comparables around it are samples. */
+  ownFigures?: { monthlyCashFlow: number; isStarting?: boolean };
 }
 
 const RATING_LABEL = VERDICT_WORD;
@@ -444,6 +465,24 @@ const STATUS_ACTIONS: Partial<Record<EvidenceCompleteness["status"], NextAction>
     change: null,
   },
 };
+
+/**
+ * The step for a home on the user's own figures. The verdict compares the
+ * price with sample comparables, so nothing here rests on it: only the cash
+ * flow, which is the user's own arithmetic.
+ */
+function ownFiguresAction({ monthlyCashFlow, isStarting }: { monthlyCashFlow: number; isStarting?: boolean }): NextAction {
+  if (isStarting) {
+    return { kind: "review_assumptions", text: "Enter this home's price and rent. Both are still the model's starting figures.", tab: "financial", change: null };
+  }
+  const monthly = Math.round(monthlyCashFlow);
+  const limit = "The comparables here are samples, so the price has not been checked against real homes.";
+  if (monthly < 0) {
+    return { kind: "review_assumptions", text: `Review the rent and costs. Your figures leave this home ${dollars(-monthly)} short each month. ${limit}`, tab: "financial", change: null };
+  }
+  const reading = monthly === 0 ? "Your figures just cover the monthly costs." : `Your figures leave ${dollars(monthly)} a month after costs.`;
+  return { kind: "stress_test", text: `Stress-test it. ${reading} ${limit}`, tab: "simulator", change: null };
+}
 
 function improvingActions(changes: VerdictChange[]): NextAction | null {
   const improving = (lever: VerdictLever) => changes.find((c) => c.lever === lever && c.direction === "improves") ?? null;
@@ -487,12 +526,13 @@ function nearestWeakening(changes: VerdictChange[]): VerdictChange | null {
 
 /**
  * One next step, chosen from the verdict and what would change it. Priority:
- * get real data; then firm up a valuation too thin to support a Buy; then,
+ * get real data (or, on the user's own figures, act on their cash flow); then firm up a valuation too thin to support a Buy; then,
  * for Hold or Avoid, the nearest change that lifts the rating (price first,
  * being the lever a buyer controls); for Buy, test how far it holds; then
  * the first gap in the information; otherwise review the assumptions.
  */
 export function suggestNextAction(input: NextActionInput): NextAction {
+  if (input.status === "sample" && input.ownFigures) return ownFiguresAction(input.ownFigures);
   const statusAction = STATUS_ACTIONS[input.status];
   if (statusAction) return statusAction;
 

@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { calculateKitchenEstimate } from "./estimate";
-import { readKitchenPlan, writeKitchenPlan, type KitchenPlan } from "./planStorage";
+import { hasPlanChoices, readKitchenPlan, writeAfterPhotoKind, writeKitchenPlan, type KitchenPlan } from "./planStorage";
 import { DEFAULT_ADJUSTMENTS, EMPTY_ASSESSMENT, SCOPE_PRESETS } from "./presets";
 
 function memoryStore() {
@@ -43,6 +43,72 @@ describe("kitchen plan storage", () => {
   test("is null when storage is blocked or holds something else", () => {
     expect(readKitchenPlan({ getItem: () => { throw new Error("blocked"); }, setItem: () => undefined }, null)).toBeNull();
     expect(readKitchenPlan({ getItem: () => "{oops", setItem: () => undefined }, null)).toBeNull();
+  });
+});
+
+describe("fields added later", () => {
+  const FULL: KitchenPlan = {
+    ...PLAN,
+    targetBudget: 40000,
+    look: "modern",
+    colors: "white",
+    afterPhotoKind: "inspiration",
+    saved: [{ ...PLAN.saved[0], config: SCOPE_PRESETS.cosmetic.config }],
+  };
+
+  test("a plan saved before them loads with every old value and none of the new ones", () => {
+    const store = memoryStore();
+    writeKitchenPlan(store, "a", JSON.stringify(PLAN));
+    const plan = readKitchenPlan(store, "a");
+    expect(plan).toEqual(PLAN);
+    expect(plan?.targetBudget).toBeUndefined();
+    expect(plan?.saved[0].config).toBeUndefined();
+  });
+
+  test("they round trip, separately for each home", () => {
+    const store = memoryStore();
+    writeKitchenPlan(store, "local-a", JSON.stringify(FULL));
+    writeKitchenPlan(store, "local-b", JSON.stringify({ ...FULL, targetBudget: 9000, look: "traditional" }));
+    expect(readKitchenPlan(store, "local-a")).toEqual(FULL);
+    expect(readKitchenPlan(store, "local-b")).toMatchObject({ targetBudget: 9000, look: "traditional" });
+  });
+
+  test("an invalid one is dropped without losing the plan", () => {
+    const store = memoryStore();
+    const damaged = { ...FULL, targetBudget: -5, look: "gothic", colors: 7, afterPhotoKind: "real", saved: [{ ...PLAN.saved[0], config: { quality: "gold" } }] };
+    writeKitchenPlan(store, "a", JSON.stringify(damaged));
+    expect(readKitchenPlan(store, "a")).toEqual(PLAN);
+  });
+});
+
+describe("the kind of the second photo", () => {
+  test("is added to the home's plan without changing it", () => {
+    const store = memoryStore();
+    writeKitchenPlan(store, "a", JSON.stringify(PLAN));
+    expect(writeAfterPhotoKind(store, "a", "concept")).toBe(true);
+    expect(readKitchenPlan(store, "a")).toEqual({ ...PLAN, afterPhotoKind: "concept" });
+    expect(writeAfterPhotoKind(store, "a", undefined)).toBe(true);
+    expect(readKitchenPlan(store, "a")).toEqual(PLAN);
+  });
+
+  test("on its own is not a plan the user has started", () => {
+    const store = memoryStore();
+    writeAfterPhotoKind(store, "a", "finished");
+    expect(readKitchenPlan(store, "a")?.afterPhotoKind).toBe("finished");
+    expect(hasPlanChoices(readKitchenPlan(store, "a"))).toBe(false);
+    expect(hasPlanChoices(null)).toBe(false);
+    expect(hasPlanChoices(PLAN)).toBe(true);
+  });
+
+  test("clearing it where there is no plan writes nothing", () => {
+    const store = memoryStore();
+    expect(writeAfterPhotoKind(store, "a", undefined)).toBe(true);
+    expect(readKitchenPlan(store, "a")).toBeNull();
+  });
+
+  test("reports a refused write", () => {
+    const blocked = { getItem: () => null, setItem: () => { throw new Error("full"); } };
+    expect(writeAfterPhotoKind(blocked, "a", "finished")).toBe(false);
   });
 });
 

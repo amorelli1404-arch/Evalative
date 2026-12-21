@@ -1,9 +1,13 @@
 /**
  * lib/photoStore.ts
  *
- * One photograph per property, chosen by the user and kept in this browser
- * (IndexedDB). It is resized before it is stored and is never uploaded.
+ * The user's photographs of a property, kept in this browser (IndexedDB):
+ * one cover, a small captioned gallery, and a before and after of a room.
+ * Each is resized before it is stored and is never uploaded.
  * Browser only: call from effects and event handlers.
+ *
+ * All of them share the one original store under keys made from the
+ * property's id, so the database never needs an upgrade.
  */
 
 const DB_NAME = "evalative-photos";
@@ -74,4 +78,67 @@ export async function writePhoto(propertyId: string, photo: Blob): Promise<void>
 }
 export async function deletePhoto(propertyId: string): Promise<void> {
   await withStore("readwrite", (store) => store.delete(propertyId));
+}
+
+export type RoomPhotoSide = "before" | "after";
+
+/** The key a room photo is kept under. Use it as the id for readPhoto, writePhoto and deletePhoto, and never for the sample property. */
+export const roomPhotoKey = (propertyId: string, side: RoomPhotoSide): string => `${propertyId}:room-${side}`;
+const galleryKey = (propertyId: string): string => `${propertyId}:gallery`;
+
+export const MAX_GALLERY_PHOTOS = 8;
+
+export interface GalleryPhoto {
+  id: string;
+  blob: Blob;
+  caption: string;
+}
+
+function parseGalleryPhoto(raw: unknown): GalleryPhoto | null {
+  if (typeof raw !== "object" || raw === null) return null;
+  const { id, blob, caption } = raw as Record<string, unknown>;
+  if (typeof id !== "string" || id === "" || !(blob instanceof Blob)) return null;
+  return { id, blob, caption: typeof caption === "string" ? caption : "" };
+}
+
+/** The stored gallery. Damaged and repeated entries are dropped; a photo without a readable caption keeps its place. */
+export function parseGallery(raw: unknown): GalleryPhoto[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .map(parseGalleryPhoto)
+    .filter((photo): photo is GalleryPhoto => photo !== null)
+    .filter((photo, index, all) => all.findIndex((other) => other.id === photo.id) === index)
+    .slice(0, MAX_GALLERY_PHOTOS);
+}
+
+/** Empty when there are none or the browser blocks the store. Never rejects. */
+export async function readGallery(propertyId: string): Promise<GalleryPhoto[]> {
+  try {
+    return parseGallery(await withStore<unknown>("readonly", (store) => store.get(galleryKey(propertyId))));
+  } catch {
+    return [];
+  }
+}
+
+/** Replaces the gallery. Resolves with false when the browser refused; never rejects, so check the answer. */
+export async function writeGallery(propertyId: string, photos: readonly GalleryPhoto[]): Promise<boolean> {
+  try {
+    await withStore("readwrite", (store) => store.put(photos.slice(0, MAX_GALLERY_PHOTOS), galleryKey(propertyId)));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Removes the cover, the gallery and the room photos together, or none of them. False when the browser refused; never rejects. */
+export async function deletePropertyPhotos(propertyId: string): Promise<boolean> {
+  try {
+    await withStore("readwrite", (store) => {
+      [galleryKey(propertyId), roomPhotoKey(propertyId, "before"), roomPhotoKey(propertyId, "after")].forEach((key) => store.delete(key));
+      return store.delete(propertyId);
+    });
+    return true;
+  } catch {
+    return false;
+  }
 }

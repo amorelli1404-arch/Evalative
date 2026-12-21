@@ -190,7 +190,7 @@ export function rentalPartBody(input: RentalPartInput): ExtraPartBody {
       { label: "Net yield", value: percent(yields.netYieldPercent) },
       { label: "Vacancy allowance", value: `${percent(assumptions.vacancyPercent)} of rent, ${monthly(financing.monthlyVacancyLoss)}` },
       { label: "Management allowance", value: `${percent(assumptions.managementPercent)}, ${monthly(financing.monthlyManagement)}` },
-      { label: "Break-even occupancy", value: percent(yields.breakEvenOccupancyPercent), note: "The share of the year the home must be let to cover its costs." },
+      { label: "Break-even occupancy", value: percent(yields.breakEvenOccupancyPercent), note: "The share of the year the home must be rented to cover its costs." },
       ...rentalComparableRows(isDemo, rental.comparables),
     ],
     notes: ["Yields and allowances are model estimates from the rent and assumptions in this report.", comparableNote],

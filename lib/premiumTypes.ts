@@ -734,34 +734,52 @@ export const PESSIMISTIC_RENT_DELTA_PCT = -5;
 export const OPTIMISTIC_COST_DELTA_PCT = -5;
 export const PESSIMISTIC_COST_DELTA_PCT = 5;
 
-function applyScenarioCase(inputs: InvestmentScenarioInputs, scenarioCase: ScenarioCase): InvestmentScenarioInputs {
+/** How far the two outer cases sit from the user's own inputs, the same distance each way. */
+export interface CaseSpread {
+  /** Percentage points a year added to or taken from appreciation. */
+  appreciationPoints: number;
+  /** Percent of the entered rent. */
+  rentPercent: number;
+  /** Percent of the entered maintenance and property tax rates. */
+  costPercent: number;
+}
+
+/** The spread every case uses unless the user chooses another. */
+export const STANDARD_CASE_SPREAD: CaseSpread = {
+  appreciationPoints: OPTIMISTIC_APPRECIATION_DELTA_PP,
+  rentPercent: OPTIMISTIC_RENT_DELTA_PCT,
+  costPercent: Math.abs(OPTIMISTIC_COST_DELTA_PCT),
+};
+
+/** The inputs a given case is calculated from: the user's own for "base", stress-shifted otherwise. */
+export function scenarioCaseInputs(
+  inputs: InvestmentScenarioInputs,
+  scenarioCase: ScenarioCase,
+  spread: CaseSpread = STANDARD_CASE_SPREAD,
+): InvestmentScenarioInputs {
   if (scenarioCase === "base") return inputs;
 
-  const appreciationDeltaPp = scenarioCase === "optimistic" ? OPTIMISTIC_APPRECIATION_DELTA_PP : PESSIMISTIC_APPRECIATION_DELTA_PP;
-  const rentDeltaPct = scenarioCase === "optimistic" ? OPTIMISTIC_RENT_DELTA_PCT : PESSIMISTIC_RENT_DELTA_PCT;
-  const costDeltaPct = scenarioCase === "optimistic" ? OPTIMISTIC_COST_DELTA_PCT : PESSIMISTIC_COST_DELTA_PCT;
+  const direction = scenarioCase === "optimistic" ? 1 : -1;
+  const rentFactor = 1 + (direction * spread.rentPercent) / 100;
+  const costFactor = 1 + (-direction * spread.costPercent) / 100;
 
   return {
     ...inputs,
-    annualAppreciationPercent: inputs.annualAppreciationPercent + appreciationDeltaPp,
-    monthlyRent: inputs.monthlyRent * (1 + rentDeltaPct / 100),
-    annualMaintenancePercent: Math.max(0, inputs.annualMaintenancePercent * (1 + costDeltaPct / 100)),
-    annualPropertyTaxPercent: Math.max(0, inputs.annualPropertyTaxPercent * (1 + costDeltaPct / 100)),
+    annualAppreciationPercent: inputs.annualAppreciationPercent + direction * spread.appreciationPoints,
+    monthlyRent: Math.max(0, inputs.monthlyRent * rentFactor),
+    annualMaintenancePercent: Math.max(0, inputs.annualMaintenancePercent * costFactor),
+    annualPropertyTaxPercent: Math.max(0, inputs.annualPropertyTaxPercent * costFactor),
   };
 }
 
-/** The inputs a given case is calculated from: the user's own for "base", stress-shifted otherwise. */
-export function scenarioCaseInputs(inputs: InvestmentScenarioInputs, scenarioCase: ScenarioCase): InvestmentScenarioInputs {
-  return applyScenarioCase(inputs, scenarioCase);
-}
-
 export function calculateScenarioCases(
-  inputs: InvestmentScenarioInputs
+  inputs: InvestmentScenarioInputs,
+  spread: CaseSpread = STANDARD_CASE_SPREAD,
 ): Record<ScenarioCase, InvestmentScenarioOutput> {
   return {
-    pessimistic: calculateInvestmentScenario(applyScenarioCase(inputs, "pessimistic")),
+    pessimistic: calculateInvestmentScenario(scenarioCaseInputs(inputs, "pessimistic", spread)),
     base: calculateInvestmentScenario(inputs),
-    optimistic: calculateInvestmentScenario(applyScenarioCase(inputs, "optimistic")),
+    optimistic: calculateInvestmentScenario(scenarioCaseInputs(inputs, "optimistic", spread)),
   };
 }
 

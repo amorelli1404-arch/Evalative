@@ -15,6 +15,7 @@ import {
   previousValuation,
   readValuationHistory,
   recordValuation,
+  valuationSeries,
   writeValuationHistory,
   type ValuationHistory,
 } from "./valuationHistory";
@@ -143,6 +144,34 @@ describe("compareValuations", () => {
     expect(compareValuations({ value: 420000, asOf: null }, { value: null, asOf: null })).toBeNull();
     expect(compareValuations({ value: 420000, asOf: null }, { value: 0, asOf: null })).toBeNull();
     expect(compareValuations({ value: Number.NaN, asOf: null }, { value: 420000, asOf: null })).toBeNull();
+  });
+});
+
+describe("valuationSeries", () => {
+  test("holds one property's valuations, oldest first, and no other property's", () => {
+    const history: ValuationHistory = [DECEMBER, { propertyId: "p2", value: 610000, asOf: "2026-07-01" }, JUNE, SEPTEMBER];
+
+    expect(valuationSeries(history, "p1")).toEqual([
+      { date: JUNE.asOf, value: JUNE.value },
+      { date: SEPTEMBER.asOf, value: SEPTEMBER.value },
+      { date: DECEMBER.asOf, value: DECEMBER.value },
+    ]);
+  });
+
+  test("counts a run of equal values once, at its first date, and keeps a value that comes back later", () => {
+    const history: ValuationHistory = [JUNE, { ...JUNE, asOf: "2026-06-04" }, SEPTEMBER, { ...JUNE, asOf: "2026-10-01" }];
+
+    expect(valuationSeries(history, "p1").map((point) => point.date)).toEqual(["2026-06-01", "2026-09-01", "2026-10-01"]);
+  });
+
+  test("drops entries with an unreadable date or no usable value", () => {
+    const history: ValuationHistory = [{ ...JUNE, asOf: "not a date" }, { ...JUNE, value: 0 }, SEPTEMBER];
+
+    expect(valuationSeries(history, "p1")).toEqual([{ date: SEPTEMBER.asOf, value: SEPTEMBER.value }]);
+  });
+
+  test("is empty without a property", () => {
+    expect(valuationSeries([JUNE], null)).toEqual([]);
   });
 });
 

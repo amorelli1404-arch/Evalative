@@ -53,6 +53,18 @@ export function breakEvenSaleYear(points: HoldingYearPoint[]): number | null {
   return first ? first.year : null;
 }
 
+const MAX_BREAK_EVEN_YEARS = 40;
+
+/**
+ * The first year AFTER the holding period in which selling would return the
+ * cash put in, for a plan that has not got there by its end. Null when no
+ * year up to `maxYears` does.
+ */
+export function breakEvenSaleYearBeyondHold(inputs: InvestmentScenarioInputs, maxYears: number = MAX_BREAK_EVEN_YEARS): number | null {
+  const later = projectHolding({ ...inputs, holdingYears: maxYears }).filter((point) => point.year > inputs.holdingYears);
+  return breakEvenSaleYear(later);
+}
+
 // ---------------------------------------------------------------------------
 // Series for charts
 //

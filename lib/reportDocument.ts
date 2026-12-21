@@ -619,7 +619,7 @@ function projectionSection(input: ReportInput): ReportSection {
     return section("projection", input.isDemo, { notes: ["No projection to show."] });
   }
   const table: ReportTable = {
-    caption: "The base case if held for five and ten years",
+    caption: "The expected case if held for five and ten years",
     columns: ["After", "Property value", "Loan left", "Equity", "Cash flow to date", "Net if sold"],
     rows: input.projection.map((point) => [
       `${point.years} years`,
@@ -642,7 +642,7 @@ function projectionSection(input: ReportInput): ReportSection {
 function riskSection(input: ReportInput): ReportSection {
   const risk = input.risk;
   const table: ReportTable = {
-    caption: "What each setback would cost, one at a time, against the base case",
+    caption: "What each setback would cost, one at a time, against the expected case",
     columns: ["If this happens", "Cash flow / month", "Cash flow / year", "Profit at sale"],
     rows: risk.scenarios.map((scenario) => [
       `${scenario.title}. ${scenario.change}`,

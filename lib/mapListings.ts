@@ -11,14 +11,19 @@
  * supplies the subject property, the same factual relevance description the
  * comparable tables use. Both are null when the fields behind them are
  * missing -- neither is ever estimated.
+ *
+ * Every amount is an asking price or asking rent. The source reports no
+ * sold price, no earlier price and no listing status.
  */
 
+import { median } from "./chartScale";
 import {
   explainComparable,
   type ComparableRelevance,
   type RelevanceOptions,
   type RelevanceSubject,
 } from "./comparableRelevance";
+import { parseCalendarDate } from "./sourceMeta";
 
 export interface ListingSource {
   formatted_address: string;
@@ -28,8 +33,9 @@ export interface ListingSource {
   bathrooms: number | null;
   latitude: number | null;
   longitude: number | null;
-  /** Present on real RentCast listings; only read for the relevance description. */
+  /** Present on real RentCast listings; absent ones read as not reported. */
   listed_date?: string | null;
+  days_on_market?: number | null;
   correlation?: number | null;
 }
 
@@ -60,12 +66,24 @@ export interface MapListing {
   amountPerSqft: number | null;
   /** Why the listing is comparable to the subject; null when no subject was supplied. */
   relevance: ComparableRelevance | null;
+  /** Null when not reported; a real zero is kept. */
+  daysOnMarket: number | null;
+  /** The ISO date as the source gave it; null when missing or not a date. */
+  listedDate: string | null;
 }
+
+/** Fewer priced listings than this and a median says little, so none is given. */
+export const MIN_LISTINGS_FOR_MEDIAN = 3;
+const PERCENT = 100;
 
 /** Amount divided by floor area; null when either is missing or the area is not positive. */
 export function amountPerSqft(amount: number | null, sqft: number | null): number | null {
   if (amount === null || sqft === null || !Number.isFinite(amount) || !Number.isFinite(sqft) || sqft <= 0) return null;
   return amount / sqft;
+}
+
+function daysOrNull(days: number | null | undefined): number | null {
+  return typeof days === "number" && Number.isFinite(days) && days >= 0 ? days : null;
 }
 
 function toRelevance(source: ListingSource, context: MapRelevanceContext | undefined): ComparableRelevance | null {
@@ -93,6 +111,8 @@ function toListing(
     position: source.latitude !== null && source.longitude !== null ? { latitude: source.latitude, longitude: source.longitude } : null,
     amountPerSqft: amountPerSqft(amount, source.square_footage),
     relevance: toRelevance(source, context),
+    daysOnMarket: daysOrNull(source.days_on_market),
+    listedDate: parseCalendarDate(source.listed_date) ? source.listed_date ?? null : null,
   };
 }
 
@@ -115,4 +135,34 @@ export function buildMapListings(
 
 export function filterMapListings(listings: MapListing[], filter: ListingFilter): MapListing[] {
   return filter === "all" ? listings : listings.filter((listing) => listing.kind === filter);
+}
+
+export interface MedianSqftDifference {
+  /** Median asking price per sq ft of the sale listings, this one included. */
+  median: number;
+  /** Signed: positive when this listing asks more per sq ft than the median. */
+  differencePercent: number;
+  /** Sale listings with both a price and a size. */
+  count: number;
+}
+
+const hasPricePerSqft = (listing: MapListing): listing is MapListing & { amountPerSqft: number } =>
+  listing.kind === "sale" && listing.amountPerSqft !== null && listing.amountPerSqft > 0;
+
+/** A sale listing's asking price per sq ft against the median of the sale listings; null for a rental or when too few report both parts. */
+export function medianSqftDifference(listing: MapListing, listings: readonly MapListing[]): MedianSqftDifference | null {
+  if (!hasPricePerSqft(listing)) return null;
+  const amounts = listings.filter(hasPricePerSqft).map((l) => l.amountPerSqft);
+  if (amounts.length < MIN_LISTINGS_FOR_MEDIAN) return null;
+  const middle = median(amounts);
+  if (middle === null) return null;
+  return { median: middle, differencePercent: ((listing.amountPerSqft - middle) / middle) * PERCENT, count: amounts.length };
+}
+
+/**
+ * Identifies one returned set of listings. Ids are only positions in it, so
+ * a selection is remembered with this key and dropped when the key changes.
+ */
+export function listingsKey(listings: readonly Pick<MapListing, "id" | "address" | "amount">[]): string {
+  return JSON.stringify(listings.map(({ id, address, amount }) => [id, address, amount]));
 }

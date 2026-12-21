@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { DEFAULT_ASSUMPTIONS } from "./premiumTypes";
 import type { Notification, PortfolioSummary, Property } from "./api/client";
 import type { LocalPortfolioRow } from "./localPortfolio";
 import { buildPropertyRecords, groupByClient, houseNumber, ownRecords, recordPortfolioValues, valueMovement, type PropertyRecord } from "./propertyRecords";
@@ -45,10 +46,26 @@ describe("buildPropertyRecords", () => {
 });
 
 describe("ownRecords", () => {
-  test("marks browser-kept properties as the user's figures, without a valuation date", () => {
-    const row = { id: "local-1", address: "5 Elm", location: "Reno, NV", savedAt: "2026-12-01", value: 300000, sqft: 1200, monthlyRent: 1800, grossYieldPercent: 7.2, monthlyCashFlow: -20, equity: 60000 } as unknown as LocalPortfolioRow;
+  const row = { id: "local-1", address: "5 Elm", location: "Reno, NV", savedAt: "2026-12-01", value: 300000, sqft: 1200, monthlyRent: 1800, grossYieldPercent: 7.2, monthlyCashFlow: -20, equity: 60000 } as unknown as LocalPortfolioRow;
 
-    expect(ownRecords([row], "local-1")[0]).toMatchObject({ status: "own", value: 300000, valuedAt: null, movement: null, isActive: true });
+  test("marks browser-kept properties as the user's figures, without a valuation date", () => {
+    expect(ownRecords([row], "local-1")[0]).toMatchObject({ status: "own", value: 300000, valuedAt: null, movement: null, isActive: true, bedrooms: null, purchasePrice: null });
+  });
+
+  test("adds the details the user entered for that home, and leaves the others missing", () => {
+    const factsOf = (id: string) => (id === "local-1" ? { propertyType: "Condo" as const, bedrooms: 3, purchasePrice: 280000 } : {});
+
+    const [first, second] = ownRecords([row, { ...row, id: "local-2" }], null, factsOf);
+
+    expect(first).toMatchObject({ propertyType: "Condo", bedrooms: 3, bathrooms: null, purchasePrice: 280000, value: 300000 });
+    expect(second).toMatchObject({ propertyType: null, bedrooms: null, purchasePrice: null });
+  });
+
+  test("leaves out a size that is still the model's starting figure", () => {
+    const [untouched, entered] = ownRecords([{ ...row, sqft: DEFAULT_ASSUMPTIONS.livingAreaSqft }, row], null);
+
+    expect(untouched.livingAreaSqft).toBeNull();
+    expect(entered.livingAreaSqft).toBe(1200);
   });
 });
 

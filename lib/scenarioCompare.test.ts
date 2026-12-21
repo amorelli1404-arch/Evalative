@@ -341,6 +341,16 @@ describe("parseSavedScenarios", () => {
     expect(parseSavedScenarios([valid, { ...valid }, { ...valid, id: "scenario-9" }])).toEqual([valid]);
     expect(parseSavedScenarios(many)).toHaveLength(MAX_SCENARIOS);
   });
+
+  test("keeps a readable save date, and keeps the scenario when the date is missing or unreadable", () => {
+    const savedAt = "2026-12-21T20:00:00.000Z";
+    const [dated] = JSON.parse(JSON.stringify(addScenario([], "A", BASE, savedAt)));
+
+    expect(parseSavedScenarios([dated])).toEqual([{ ...valid, savedAt }]);
+    expect(parseSavedScenarios([valid])).toEqual([valid]);
+    expect(parseSavedScenarios([{ ...valid, savedAt: "last week" }])[0]).not.toHaveProperty("savedAt");
+    expect(parseSavedScenarios([{ ...valid, savedAt: 5 }])).toEqual([valid]);
+  });
 });
 
 describe("stressToAssumptions", () => {

@@ -1,16 +1,20 @@
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_PLAN_SETTINGS,
   bestWithinBudget,
   customProject,
   defaultPlanProjects,
+  planSettingsKey,
   planStorageKey,
   planVerdict,
   projectResult,
   readPlan,
+  readPlanSettings,
   summarisePlan,
   withCost,
   withValueAdded,
   writePlan,
+  writePlanSettings,
   type PlanProject,
 } from "./renovationPlan";
 
@@ -163,5 +167,27 @@ describe("storage", () => {
     const blocked = { getItem: () => { throw new Error("x"); }, setItem: () => { throw new Error("x"); } };
     expect(readPlan(blocked, "p1")).toEqual(defaultPlanProjects());
     expect(writePlan(blocked, "p1", [])).toBe(false);
+  });
+
+  it("round-trips the budget and months of work per property", () => {
+    const store = memory();
+    expect(writePlanSettings(store, "p1", { budget: 45000, monthsOfWork: 5 })).toBe(true);
+    expect(readPlanSettings(store, "p1")).toEqual({ budget: 45000, monthsOfWork: 5 });
+    expect(readPlanSettings(store, "p2")).toEqual(DEFAULT_PLAN_SETTINGS);
+    expect(readPlanSettings(store, null)).toEqual(DEFAULT_PLAN_SETTINGS);
+    expect(planSettingsKey("p1")).not.toBe(planStorageKey("p1"));
+  });
+
+  it("keeps the good setting when the other is junk, and defaults on damaged data", () => {
+    const read = (raw: string) => readPlanSettings(memory({ [planSettingsKey("p1")]: raw }), "p1");
+    expect(read(JSON.stringify({ budget: "lots", monthsOfWork: 0 }))).toEqual({ ...DEFAULT_PLAN_SETTINGS, monthsOfWork: 0 });
+    expect(read(JSON.stringify({ budget: 100, monthsOfWork: 400 }))).toEqual({ ...DEFAULT_PLAN_SETTINGS, budget: 100 });
+    ["{oops", "null", "[]", "7"].forEach((raw) => expect(read(raw)).toEqual(DEFAULT_PLAN_SETTINGS));
+  });
+
+  it("reports settings the browser refuses to store", () => {
+    const blocked = { getItem: () => { throw new Error("x"); }, setItem: () => { throw new Error("x"); } };
+    expect(readPlanSettings(blocked, "p1")).toEqual(DEFAULT_PLAN_SETTINGS);
+    expect(writePlanSettings(blocked, "p1", DEFAULT_PLAN_SETTINGS)).toBe(false);
   });
 });

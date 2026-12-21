@@ -35,6 +35,8 @@ export interface NamedScenario {
   id: string;
   name: string;
   assumptions: PropertyAssumptions;
+  /** ISO time it was saved. Scenarios saved before this was recorded have none. */
+  savedAt?: string;
 }
 
 export const ASSUMPTION_KEYS = Object.keys(DEFAULT_ASSUMPTIONS) as AssumptionKey[];
@@ -315,9 +317,10 @@ export function nextScenarioId(scenarios: NamedScenario[]): string {
  * A new list with the snapshot appended. Returns the list unchanged (as a
  * new array) when scenarioAddError reports a problem.
  */
-export function addScenario(scenarios: NamedScenario[], name: string, assumptions: PropertyAssumptions): NamedScenario[] {
+export function addScenario(scenarios: NamedScenario[], name: string, assumptions: PropertyAssumptions, savedAt?: string): NamedScenario[] {
   if (scenarioAddError(scenarios, name) !== null) return scenarios.slice();
-  return [...scenarios, { id: nextScenarioId(scenarios), name: normaliseName(name), assumptions: { ...assumptions } }];
+  const added: NamedScenario = { id: nextScenarioId(scenarios), name: normaliseName(name), assumptions: { ...assumptions }, ...(savedAt === undefined ? {} : { savedAt }) };
+  return [...scenarios, added];
 }
 
 /** A new list with one scenario renamed. Unchanged when the id is unknown or the name is not usable. */
@@ -360,7 +363,8 @@ export function parseSavedScenarios(raw: unknown): NamedScenario[] {
     if (typeof record.id !== "string" || typeof record.name !== "string" || assumptions === null) return kept;
     const isRepeat = kept.some((scenario) => scenario.id === record.id);
     if (isRepeat || scenarioNameError(kept, record.name) !== null) return kept;
-    return [...kept, { id: record.id, name: normaliseName(record.name), assumptions }];
+    const savedAt = typeof record.savedAt === "string" && !Number.isNaN(Date.parse(record.savedAt)) ? { savedAt: record.savedAt } : {};
+    return [...kept, { id: record.id, name: normaliseName(record.name), assumptions, ...savedAt }];
   }, []);
 }
 
@@ -472,6 +476,20 @@ export function writeScenarios(store: Pick<Storage, "getItem" | "setItem">, prop
   try {
     const next = { ...readScenarioMap(store), [scenarioStorageSlot(propertyId)]: scenarios };
     store.setItem(SCENARIOS_STORAGE_KEY, JSON.stringify(next));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** Removes one property's list, leaving the others and the sample's alone. False without an id or when the browser refused. */
+export function clearScenarios(store: Pick<Storage, "getItem" | "setItem">, propertyId: string): boolean {
+  if (propertyId === "") return false;
+  const saved = readScenarioMap(store);
+  const slot = scenarioStorageSlot(propertyId);
+  if (!Object.prototype.hasOwnProperty.call(saved, slot)) return true;
+  try {
+    store.setItem(SCENARIOS_STORAGE_KEY, JSON.stringify(Object.fromEntries(Object.entries(saved).filter(([key]) => key !== slot))));
     return true;
   } catch {
     return false;

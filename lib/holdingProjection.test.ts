@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   HOLDING_VIEWS,
   breakEvenSaleYear,
+  breakEvenSaleYearBeyondHold,
   holdingMetricSeries,
   holdingSeries,
   holdingViewCrossesZero,
@@ -113,6 +114,28 @@ describe("breakEvenSaleYear", () => {
     const losing = projectHolding({ ...FLAT, monthlyRent: 500 });
 
     expect(breakEvenSaleYear(losing)).toBeNull();
+  });
+});
+
+describe("breakEvenSaleYearBeyondHold", () => {
+  test("finds the year when the hold is too short to get there", () => {
+    const full = breakEvenSaleYear(projectHolding({ ...GROWING, holdingYears: 40 })) as number;
+    expect(full).toBeGreaterThan(1);
+
+    expect(breakEvenSaleYearBeyondHold({ ...GROWING, holdingYears: 1 })).toBe(full);
+  });
+
+  test("only looks past the hold", () => {
+    expect(breakEvenSaleYearBeyondHold(GROWING)).toBe(GROWING.holdingYears + 1);
+  });
+
+  test("is null when no year up to the limit gets there", () => {
+    expect(breakEvenSaleYearBeyondHold({ ...FLAT, monthlyRent: 500 })).toBeNull();
+    const slow = { ...GROWING, annualAppreciationPercent: 1, holdingYears: 1 };
+    const reached = breakEvenSaleYearBeyondHold(slow) as number;
+    expect(reached).toBeGreaterThan(2);
+    expect(breakEvenSaleYearBeyondHold(slow, reached - 1)).toBeNull();
+    expect(breakEvenSaleYearBeyondHold({ ...GROWING, holdingYears: 40 })).toBeNull();
   });
 });
 

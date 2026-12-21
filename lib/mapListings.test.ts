@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { amountPerSqft, buildMapListings, filterMapListings, type ListingSource } from "./mapListings";
+import { MIN_LISTINGS_FOR_MEDIAN, amountPerSqft, buildMapListings, filterMapListings, listingsKey, medianSqftDifference, type ListingSource } from "./mapListings";
 
 const sale = (over: Partial<ListingSource> & { listing_price?: number | null }): ListingSource & { listing_price: number | null } => ({
   formatted_address: "1 A St",
@@ -127,5 +127,77 @@ describe("filterMapListings", () => {
   test("returns only the chosen kind", () => {
     expect(filterMapListings(listings, "sale").map((l) => l.kind)).toEqual(["sale"]);
     expect(filterMapListings(listings, "rental").map((l) => l.kind)).toEqual(["rental"]);
+  });
+});
+
+describe("days on market and listed date", () => {
+  test("are carried when the source reports them", () => {
+    const [listing] = buildMapListings([sale({ days_on_market: 14, listed_date: "2026-12-05" })], []);
+
+    expect(listing).toMatchObject({ daysOnMarket: 14, listedDate: "2026-12-05" });
+  });
+
+  test("stay null when missing, never zero", () => {
+    const [absent, empty] = buildMapListings([sale({}), sale({ days_on_market: null, listed_date: null })], []);
+
+    expect(absent).toMatchObject({ daysOnMarket: null, listedDate: null });
+    expect(empty).toMatchObject({ daysOnMarket: null, listedDate: null });
+  });
+
+  test("keep a real zero and drop values that cannot be right", () => {
+    const listings = buildMapListings([sale({ days_on_market: 0, listed_date: "soon" }), sale({ days_on_market: -3, listed_date: "" })], []);
+
+    expect(listings.map((l) => l.daysOnMarket)).toEqual([0, null]);
+    expect(listings.map((l) => l.listedDate)).toEqual([null, null]);
+  });
+});
+
+describe("medianSqftDifference", () => {
+  const priced = (price: number | null, sqft: number | null = 1000) => sale({ listing_price: price, square_footage: sqft });
+  const byId = (listings: ReturnType<typeof buildMapListings>, id: string) => listings.find((l) => l.id === id)!;
+
+  test("compares a sale listing with the median of the sale listings", () => {
+    const listings = buildMapListings([priced(200000), priced(250000), priced(300000)], []);
+
+    expect(medianSqftDifference(byId(listings, "sale-2"), listings)).toEqual({ median: 250, differencePercent: 20, count: 3 });
+    expect(medianSqftDifference(byId(listings, "sale-0"), listings)?.differencePercent).toBe(-20);
+  });
+
+  test("is null with fewer than three priced listings", () => {
+    const listings = buildMapListings([priced(200000), priced(250000), priced(null)], []);
+
+    expect(MIN_LISTINGS_FOR_MEDIAN).toBe(3);
+    expect(medianSqftDifference(byId(listings, "sale-0"), listings)).toBeNull();
+  });
+
+  test("ignores rentals, both in the median and as the listing asked about", () => {
+    const listings = buildMapListings([priced(200000), priced(250000), priced(300000)], [rental({}), rental({})]);
+
+    expect(medianSqftDifference(byId(listings, "sale-1"), listings)).toEqual({ median: 250, differencePercent: 0, count: 3 });
+    expect(medianSqftDifference(byId(listings, "rental-0"), listings)).toBeNull();
+  });
+
+  test("ignores listings with a zero area or a zero price", () => {
+    const listings = buildMapListings([priced(200000), priced(250000), priced(300000), priced(900000, 0), priced(0)], []);
+
+    expect(medianSqftDifference(byId(listings, "sale-1"), listings)?.count).toBe(3);
+    expect(medianSqftDifference(byId(listings, "sale-3"), listings)).toBeNull();
+    expect(medianSqftDifference(byId(listings, "sale-4"), listings)).toBeNull();
+  });
+});
+
+describe("listingsKey", () => {
+  test("is the same for the same listings rebuilt", () => {
+    expect(listingsKey(buildMapListings([sale({})], [rental({})]))).toBe(listingsKey(buildMapListings([sale({})], [rental({})])));
+  });
+
+  test("changes when an id would point at a different listing", () => {
+    const [a, b] = [sale({ formatted_address: "1 A St" }), sale({ formatted_address: "2 B St" })];
+
+    expect(listingsKey(buildMapListings([a, b], []))).not.toBe(listingsKey(buildMapListings([b, a], [])));
+  });
+
+  test("changes when a listing's price changes", () => {
+    expect(listingsKey(buildMapListings([sale({})], []))).not.toBe(listingsKey(buildMapListings([sale({ listing_price: 390000 })], [])));
   });
 });

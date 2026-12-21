@@ -261,3 +261,44 @@ export function writePlan(store: PlanStore, propertyId: string | null | undefine
     return false;
   }
 }
+
+const SETTINGS_PREFIX = "evalative.renovation.settings.v1";
+export const MAX_MONTHS_OF_WORK = 36;
+
+/** What the user set for the whole plan. */
+export interface SavedPlanSettings {
+  /** Zero means no budget entered. */
+  budget: number;
+  monthsOfWork: number;
+}
+
+export const DEFAULT_PLAN_SETTINGS: SavedPlanSettings = { budget: 0, monthsOfWork: 3 };
+
+export function planSettingsKey(propertyId: string | null | undefined): string {
+  return `${SETTINGS_PREFIX}:${propertyId ? propertyId : "sample"}`;
+}
+
+/** The saved budget and months of work; a missing or unusable one takes its starting value. */
+export function readPlanSettings(store: PlanStore, propertyId: string | null | undefined): SavedPlanSettings {
+  try {
+    const parsed: unknown = JSON.parse(store.getItem(planSettingsKey(propertyId)) ?? "null");
+    if (typeof parsed !== "object" || parsed === null) return DEFAULT_PLAN_SETTINGS;
+    const { budget, monthsOfWork } = parsed as Record<string, unknown>;
+    return {
+      budget: typeof budget === "number" && valid(budget) ? budget : DEFAULT_PLAN_SETTINGS.budget,
+      monthsOfWork: typeof monthsOfWork === "number" && valid(monthsOfWork) && monthsOfWork <= MAX_MONTHS_OF_WORK ? monthsOfWork : DEFAULT_PLAN_SETTINGS.monthsOfWork,
+    };
+  } catch {
+    return DEFAULT_PLAN_SETTINGS;
+  }
+}
+
+/** Returns false when storage refused the write. */
+export function writePlanSettings(store: PlanStore, propertyId: string | null | undefined, settings: SavedPlanSettings): boolean {
+  try {
+    store.setItem(planSettingsKey(propertyId), JSON.stringify({ budget: settings.budget, monthsOfWork: settings.monthsOfWork }));
+    return true;
+  } catch {
+    return false;
+  }
+}

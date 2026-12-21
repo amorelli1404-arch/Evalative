@@ -12,6 +12,8 @@
  * passed straight to compareValuations and never recorded.
  */
 
+import { cleanSeries, type SeriesPoint } from "./marketHistory";
+
 export interface ValuationRecord {
   propertyId: string;
   value: number;
@@ -77,6 +79,17 @@ export function previousValuation(history: ValuationHistory, propertyId: string 
   if (currentTime === null) return null;
   const earlier = entriesFor(history, propertyId).filter((record) => (timeOf(record.asOf) as number) < currentTime);
   return earlier.length > 0 ? earlier[earlier.length - 1] : null;
+}
+
+/**
+ * One property's valuations for a chart, oldest first. The same valuation can
+ * be recorded under two dates (when it was made and when it was synced), so a
+ * value equal to the one before it is not a new point.
+ */
+export function valuationSeries(history: ValuationHistory, propertyId: string | null): SeriesPoint[] {
+  if (!propertyId) return [];
+  const mine = history.filter((record) => record.propertyId === propertyId).map((record) => ({ date: record.asOf, value: record.value }));
+  return cleanSeries(mine, false).filter((point, index, all) => index === 0 || point.value !== all[index - 1].value);
 }
 
 export interface ValuationPoint {

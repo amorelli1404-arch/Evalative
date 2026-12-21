@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import { DEFAULT_ASSUMPTIONS, type PropertyAssumptions } from "./premiumTypes";
 import {
   MIN_COMPARABLES_FOR_ESTIMATE,
+  NEXT_ACTION_LABEL,
   VERDICT_ASSUMPTION_KEYS,
   assessProperty,
   findVerdictChanges,
@@ -218,6 +219,14 @@ describe("listMissingInformation", () => {
     expect(keysOf(failed)).toEqual(["sync_failed"]);
   });
 
+  test("does not say an own home's figures describe the sample, only that its comparables do", () => {
+    const [first] = listMissingInformation({ evidence: SAMPLE_EVIDENCE, assumptions: COMPLETE_ASSUMPTIONS, hasOwnFigures: true });
+
+    expect(first.key).toBe("no_property");
+    expect(first.whyItMatters).toContain("samples");
+    expect(first.whyItMatters).not.toContain("describes a sample home");
+  });
+
   test("says when a synced property has no automated valuation and the estimate rests on comparables", () => {
     const evidence: EvidenceCompleteness = { ...COMPLETE_EVIDENCE, usingRealAvm: false, confidence: null, rangeLow: null, rangeHigh: null };
 
@@ -294,6 +303,52 @@ describe("suggestNextAction", () => {
     expect(action.kind).toBe("connect_property");
     expect(action.tab).toBe("properties");
     expect(action.change).toBeNull();
+  });
+
+  test("keeps the plain sample wording when no own figures are given", () => {
+    const action = suggestNextAction({ ...assessed(DEFAULT_ASSUMPTIONS, SAMPLE_BASIS), missing: [], status: "sample" });
+
+    expect(action.text).toBe("Connect the real address. This verdict describes a sample home.");
+  });
+
+  test.each([
+    { monthlyCashFlow: -412.4, kind: "review_assumptions", tab: "financial", says: "$412 short" },
+    { monthlyCashFlow: -0.3, kind: "stress_test", tab: "simulator", says: "just cover" },
+    { monthlyCashFlow: 0, kind: "stress_test", tab: "simulator", says: "just cover" },
+    { monthlyCashFlow: 250, kind: "stress_test", tab: "simulator", says: "$250" },
+  ])("for a home on the user's own figures, reads only its cash flow ($monthlyCashFlow)", ({ monthlyCashFlow, kind, tab, says }) => {
+    const input = assessed(DEFAULT_ASSUMPTIONS, SAMPLE_BASIS);
+
+    const action = suggestNextAction({ ...input, missing: [], status: "sample", ownFigures: { monthlyCashFlow } });
+
+    expect(action).toMatchObject({ kind, tab, change: null });
+    expect(action.text).toContain(says);
+    expect(action.text).toContain("comparables here are samples");
+  });
+
+  test("asks for the price and rent while both are still starting figures", () => {
+    const action = suggestNextAction({ ...assessed(DEFAULT_ASSUMPTIONS, SAMPLE_BASIS), missing: [], status: "sample", ownFigures: { monthlyCashFlow: -900, isStarting: true } });
+
+    expect(action.kind).toBe("review_assumptions");
+    expect(action.text).toContain("starting figures");
+    expect(action.text).not.toMatch(/your figures|\$/i);
+  });
+
+  test("never turns own figures into a price, rent or rate target", () => {
+    const input = assessed(DEFAULT_ASSUMPTIONS, SAMPLE_BASIS);
+    expect(input.changes.length).toBeGreaterThan(0);
+
+    for (const monthlyCashFlow of [-900, 0, 900]) {
+      const action = suggestNextAction({ ...input, missing: [], status: "sample", ownFigures: { monthlyCashFlow } });
+      expect(["negotiate_price", "verify_rent", "review_financing"]).not.toContain(action.kind);
+      for (const change of input.changes) expect(action.text).not.toContain(change.thresholdValue.toLocaleString("en-US"));
+    }
+  });
+
+  test("has a button label for the action it returns", () => {
+    const action = suggestNextAction({ ...assessed(DEFAULT_ASSUMPTIONS, REAL_BASIS), missing: [], status: "synced" });
+
+    expect(NEXT_ACTION_LABEL[action.kind]).toBe("Try another price");
   });
 
   test("does not act on a verdict whose property data is still loading or failed to load", () => {
