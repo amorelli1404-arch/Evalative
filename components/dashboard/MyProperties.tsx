@@ -16,6 +16,7 @@ import { useConnectedProperty } from "./AssumptionsContext";
 import ConnectPropertyCard from "./ConnectPropertyCard";
 import PortfolioManager from "./PortfolioManager";
 import PropertyFactsEditor from "./PropertyFactsEditor";
+import PropertyManagement from "./PropertyManagement";
 import SavedProperties from "./SavedProperties";
 import { ErrorState, LoadingState, StatusDot } from "./states";
 import { COLORS, FONT_FAMILY } from "./theme";
@@ -117,6 +118,15 @@ export default function MyProperties(props: PanelProps) {
           title="Which property are you working on?"
           description="Open one and every section of the workspace switches to it."
         />
+        {openProperty && connectedProperty.propertyId && (
+          <div className="mb-6">
+            <PropertyManagement
+              property={openProperty}
+              onChanged={() => { connectedProperty.retryLoad(); void properties.refresh(); }}
+              onRemoved={() => { connectedProperty.disconnect(); void properties.refresh(); void portfolio.refresh(); }}
+            />
+          </div>
+        )}
         <PropertyTable rows={rows} onOpen={openRow} />
         <div className="mt-4">
           {properties.isLoading ? (
