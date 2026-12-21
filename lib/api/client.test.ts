@@ -19,6 +19,7 @@ import {
   describeErrorResponse,
   describeRequestError,
   PortfolioSummarySchema,
+  NotificationListSchema,
   PropertySchema,
   deleteProperty,
   propertySyncState,
@@ -524,5 +525,40 @@ describe("deleteProperty", () => {
     await expect(deleteProperty(async () => null, "abc")).rejects.toThrow();
     expect(fetchSpy).not.toHaveBeenCalled();
     fetchSpy.mockRestore();
+  });
+});
+
+describe("NotificationListSchema", () => {
+  // The shape FastAPI sends: decimals arrive as strings.
+  const PRICE = {
+    id: "n1",
+    kind: "price_change",
+    property_id: "11111111-1111-1111-1111-111111111111",
+    title: "Estimated value up 4.2%",
+    body: "12 Oak Ave: the estimate moved from $650,000 to $677,300 (+4.2%) at the latest refresh. Your alert is set at 3%.",
+    previous_value: "650000.000",
+    current_value: "677300.000",
+    change_pct: "4.200",
+    created_at: "2026-12-21T06:30:00Z",
+    read_at: null,
+  };
+
+  it("reads decimal strings as numbers", () => {
+    const parsed = NotificationListSchema.parse({ unread_count: 1, notifications: [PRICE] });
+    expect(parsed.notifications[0].current_value).toBe(677300);
+    expect(parsed.notifications[0].change_pct).toBe(4.2);
+  });
+
+  it("keeps a rate notification's missing figures as null, not zero", () => {
+    const rate = { ...PRICE, kind: "mortgage_rate", property_id: null, previous_value: null, change_pct: null, current_value: "5.900" };
+    const parsed = NotificationListSchema.parse({ unread_count: 0, notifications: [rate] });
+    expect(parsed.notifications[0].previous_value).toBeNull();
+    expect(parsed.notifications[0].change_pct).toBeNull();
+    expect(parsed.notifications[0].property_id).toBeNull();
+  });
+
+  it("accepts an empty list and rejects an unknown kind", () => {
+    expect(NotificationListSchema.parse({ unread_count: 0, notifications: [] }).notifications).toEqual([]);
+    expect(NotificationListSchema.safeParse({ unread_count: 0, notifications: [{ ...PRICE, kind: "weather" }] }).success).toBe(false);
   });
 });

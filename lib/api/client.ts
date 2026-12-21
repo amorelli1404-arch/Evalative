@@ -750,6 +750,51 @@ export const AlertSchema = z.object({
 });
 export type Alert = z.infer<typeof AlertSchema>;
 
+// What the backend's daily alert check recorded (routes/notifications.py).
+// title and body are finished sentences; the three figures are there for a
+// chart or a reformat, in dollars (or percent, for a mortgage rate).
+export const NotificationSchema = z.object({
+  id: z.string(),
+  kind: z.enum(["price_change", "rent_change", "mortgage_rate"]),
+  property_id: z.string().nullable(),
+  title: z.string(),
+  body: z.string(),
+  previous_value: z.coerce.number().nullable(),
+  current_value: z.coerce.number(),
+  change_pct: z.coerce.number().nullable(),
+  created_at: z.string(),
+  read_at: z.string().nullable(),
+});
+export type Notification = z.infer<typeof NotificationSchema>;
+
+export const NotificationListSchema = z.object({
+  unread_count: z.number(),
+  notifications: z.array(NotificationSchema),
+});
+export type NotificationList = z.infer<typeof NotificationListSchema>;
+
+/** Newest first. unread_count is the total unread, not only those returned. */
+export function getNotifications(
+  getToken: GetToken,
+  options: { limit?: number; unreadOnly?: boolean } = {},
+): Promise<NotificationList> {
+  const query = new URLSearchParams();
+  if (options.limit !== undefined) query.set("limit", String(options.limit));
+  if (options.unreadOnly) query.set("unread_only", "true");
+  const suffix = query.toString() ? `?${query}` : "";
+  return request(getToken, `/notifications${suffix}`, NotificationListSchema);
+}
+
+export function markNotificationRead(getToken: GetToken, notificationId: string): Promise<Notification> {
+  return request(getToken, `/notifications/${notificationId}/read`, NotificationSchema, { method: "POST" });
+}
+
+/** Resolves with how many were marked. */
+export async function markAllNotificationsRead(getToken: GetToken): Promise<number> {
+  const result = await request(getToken, "/notifications/read-all", z.object({ marked_read: z.number() }), { method: "POST" });
+  return result.marked_read;
+}
+
 export function getAlerts(getToken: GetToken): Promise<Alert[]> {
   return request(getToken, "/alerts", z.array(AlertSchema));
 }
