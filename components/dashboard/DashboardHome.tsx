@@ -17,63 +17,46 @@ import { formatAsOf } from "../../lib/sourceMeta";
 import type { PortfolioSummary, ValuationReport } from "../../lib/api/client";
 import { useConnectedProperty } from "./AssumptionsContext";
 import ConnectPropertyCard, { ADDRESS_INPUT_ID } from "./ConnectPropertyCard";
-import { PropertyTable } from "./MyProperties";
+import { Reveal } from "./motion";
+import PortfolioPanel from "./PortfolioPanel";
+import PropertyCards from "./PropertyCards";
+import UpdatesPanel from "./UpdatesPanel";
 import { EmptyState, ErrorState, Skeleton, SkeletonShape, SourceLine, StatusDot, UnavailableState } from "./states";
 import Term from "./Term";
 import { COLORS, SPACE, TYPE } from "./theme";
-import { Eyebrow, PrimaryButton, SectionHeader, TextAction, formatCurrency, formatEstimate, formatSignedCurrency } from "./ui";
+import { Eyebrow, PrimaryButton, SectionHeader, TextAction, formatCurrency, formatSignedCurrency } from "./ui";
 import { useAlertsSource, useDecisionJournalSource, usePortfolioSource, usePropertiesSource, useValuationReportSource } from "./usePropertyData";
 import type { PanelProps } from "./PremiumDashboard";
 
 const INSIGHT_COLOR: Record<AccountInsight["tone"], string> = { risk: COLORS.clay, caution: COLORS.ochre, neutral: COLORS.slate };
 const RULE = `1px solid ${COLORS.hairline}`;
 
-function Total({ label, value, note }: { label: React.ReactNode; value: string; note?: string }) {
-  return (
-    <div className="py-5 sm:px-6 first:pl-0">
-      <dt style={{ ...TYPE.eyebrow, color: COLORS.inkMuted }}>{label}</dt>
-      <dd className="mt-2" style={{ ...TYPE.figureLarge, color: COLORS.ink }}>{value}</dd>
-      {note && <dd className="mt-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{note}</dd>}
-    </div>
-  );
-}
-
-/** "From 2 of 3 properties" when a total leaves some out; nothing when it covers them all. */
-function coverage(count: number, total: number): string | undefined {
-  return count < total ? `From ${count} of ${total} properties` : undefined;
-}
-
-function Totals({ portfolio }: { portfolio: PortfolioSummary }) {
-  const total = portfolio.properties.length;
-  const money = (value: number | null, format: (value: number) => string) => (value === null ? "Not available" : format(value));
-  return (
-    <dl className="grid grid-cols-2 lg:grid-cols-4 sm:divide-x" style={{ borderTop: RULE, borderBottom: RULE, borderColor: COLORS.hairline }}>
-      <Total label="Properties" value={String(total)} note={total === 1 ? "One saved property" : undefined} />
-      <Total label="Estimated value" value={money(portfolio.total_portfolio_value, formatEstimate)} note={coverage(portfolio.total_portfolio_value_property_count, total)} />
-      <Total label="Cash flow / month" value={money(portfolio.total_monthly_net_cash_flow, formatSignedCurrency)} note={coverage(portfolio.total_monthly_net_cash_flow_property_count, total)} />
-      <Total label={<>Estimated <Term term="equity">equity</Term></>} value={money(portfolio.total_estimated_equity, formatEstimate)} note={coverage(portfolio.total_estimated_equity_property_count, total)} />
-    </dl>
-  );
-}
-
 function FirstRun({ onExplore, children }: { onExplore: () => void; children: React.ReactNode }) {
   return (
-    <section aria-labelledby="first-run-title" className={SPACE.split} style={{ borderTop: RULE, paddingTop: "2.5rem" }}>
-      <div className="lg:col-span-7">
-        <h3 id="first-run-title" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>Start with an address</h3>
-        <p className="mt-2 mb-6 max-w-xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
-          Add a US property and this screen fills with its valuation, rental return and risk. Nothing is shown here until it is real.
-        </p>
-        {children}
-      </div>
-      <div className="lg:col-span-5 lg:pl-10" style={{ borderLeft: RULE }}>
+    <section aria-labelledby="first-run-title" className="grid lg:grid-cols-12 gap-4">
+      <Reveal className="lg:col-span-8 ws-panel p-6 md:p-8" index={0}>
+        <div style={{ backgroundColor: "transparent" }}>
+          <Eyebrow>Your first property</Eyebrow>
+          <h3 id="first-run-title" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>Start with an address</h3>
+          <p className="mt-2 mb-6 max-w-xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
+            Add a US property and this screen fills with its valuation, rental return and risk. Nothing is shown here until it is real.
+          </p>
+          {children}
+        </div>
+      </Reveal>
+      <Reveal className="lg:col-span-4 ws-panel p-6 md:p-8 flex flex-col" index={1}>
         <Eyebrow>No address yet?</Eyebrow>
         <p style={{ ...TYPE.subTitle, color: COLORS.ink }}>See a complete analysis first</p>
-        <p className="mt-2 mb-4" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
+        <p className="mt-2 mb-6" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
           The sample property walks through the verdict, comparables, cash flow and risks using illustrative figures you can change. Every figure is labelled as sample data.
         </p>
-        <TextAction onClick={onExplore}>Explore the sample analysis</TextAction>
-      </div>
+        <ul className="mb-6 flex flex-col gap-2.5" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+          {["Verdict: Buy, Investigate or Pass", "Value range against comparables", "Cash flow, yield and risk", "5- and 10-year projections"].map((line) => (
+            <li key={line} className="flex items-center gap-2.5"><span aria-hidden="true" style={{ width: 4, height: 4, backgroundColor: COLORS.accent, borderRadius: 1 }} />{line}</li>
+          ))}
+        </ul>
+        <span className="mt-auto"><TextAction onClick={onExplore}>Explore the sample analysis</TextAction></span>
+      </Reveal>
     </section>
   );
 }
@@ -276,22 +259,28 @@ export default function DashboardHome({ onNavigate }: PanelProps) {
         <FirstRun onExplore={exploreSample}><ConnectPropertyCard connectedProperty={connectedProperty} /></FirstRun>
       ) : (
         <>
-          {livePortfolio && livePortfolio.properties.length > 0 && <Totals portfolio={livePortfolio} />}
+          {livePortfolio && livePortfolio.properties.length > 0 && (
+            <Reveal><PortfolioPanel portfolio={livePortfolio} /></Reveal>
+          )}
           <section aria-labelledby="analysed-title">
             <SectionHeader id="analysed-title" eyebrow="Properties" title="Being analysed" action={<TextAction onClick={() => onNavigate("properties")}>Manage properties</TextAction>} />
-            <PropertyTable rows={rows} onOpen={openRow} />
+            <PropertyCards rows={rows} portfolio={livePortfolio?.properties ?? []} onOpen={openRow} />
           </section>
-          <div className={SPACE.split}>
+          <Reveal className={SPACE.split}>
             <div className="lg:col-span-7"><Opportunities portfolio={livePortfolio} onOpen={openProperty} onCompare={() => onNavigate("compare")} /></div>
-            <div className="lg:col-span-5"><Attention insights={insights} onNavigate={onNavigate} /></div>
-          </div>
-          <div className={SPACE.split}>
+            <div className="lg:col-span-5 flex flex-col gap-14">
+              <Attention insights={insights} onNavigate={onNavigate} />
+              <UpdatesPanel />
+            </div>
+          </Reveal>
+          <Reveal className={SPACE.split}>
             <div className="lg:col-span-7"><Research onNavigate={onNavigate} hasProperty={connectedProperty.propertyId !== null} /></div>
             <div className="lg:col-span-5"><Market onNavigate={onNavigate} isSynced={isSynced} /></div>
-          </div>
-          <section aria-label="Add a property" style={{ borderTop: RULE, paddingTop: "2.5rem" }}>
+          </Reveal>
+          <Reveal as="section" className="ws-panel p-6 md:p-8">
+            <h3 className="sr-only">Add a property</h3>
             <ConnectPropertyCard connectedProperty={connectedProperty} />
-          </section>
+          </Reveal>
         </>
       )}
     </div>

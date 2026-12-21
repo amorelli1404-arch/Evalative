@@ -22,7 +22,7 @@ import { DataTable, SectionHeader, TextAction, formatEstimate, formatSignedCurre
 import { usePortfolioSource, usePropertiesSource } from "./usePropertyData";
 import type { PanelProps } from "./PremiumDashboard";
 
-const STATUS_COLOR: Record<PropertyListStatus, string> = {
+export const STATUS_COLOR: Record<PropertyListStatus, string> = {
   sample: COLORS.ochre,
   pending: COLORS.ochre,
   synced: COLORS.moss,

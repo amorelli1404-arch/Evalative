@@ -236,8 +236,30 @@ a:focus-visible {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
+/* Property cards: the arrow leans toward the property on hover. */
+.ws-card-arrow {
+  transition: transform var(--ws-base) var(--ws-ease);
+}
+.ws-card:hover .ws-card-arrow,
+.ws-card:focus-visible .ws-card-arrow {
+  transform: translateX(3px);
+}
+.ws-card {
+  transition: border-color var(--ws-fast) ease, background-color var(--ws-fast) ease;
+}
+.ws-card:hover {
+  border-color: var(--ws-line-strong) !important;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-card-arrow {
+    transition: none;
+  }
+}
+
 /* A raised surface: Panel, the property header and other framed blocks. */
 .ws-panel {
+  background-color: var(--ws-paper);
+  border: 1px solid var(--ws-line);
   border-radius: var(--ws-radius);
   box-shadow: var(--ws-shadow-panel);
 }
