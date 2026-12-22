@@ -8,8 +8,12 @@
 // duration-hover / duration-ui.
 //
 // Forbidden (motion.md §5.2): back / elastic / bounce eases, springs with
-// overshoot, rotation, blur over 8px, char-by-char effects, scramble,
-// magnetic or cursor-follow effects, horizontal scroll, sound.
+// overshoot, rotation, blur over 8px, char-by-char effects, scramble, sound,
+// and anything that takes the scroll wheel away from the visitor.
+//
+// Asked for by the owner since, and kept small: buttons that lean a few pixels
+// towards the pointer (light/layer.ts), the pointer's own ring, and the room
+// slider, which moves on its arrows, a swipe or the keys, never by itself.
 //
 // Plain data only: safe to import from server or client code.
 

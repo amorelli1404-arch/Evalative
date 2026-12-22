@@ -103,11 +103,15 @@ export function useCoverMotion(rootRef: RefObject<HTMLDivElement>) {
       tl.fromTo(word, { opacity: 1, y: 0 }, { opacity: 0, y: -28, duration: 0.4 }, 0.12);
     }
 
-    // With the keyboard one can come back to a control the chapter already lies over.
+    // With the keyboard one can come back to a control the chapter already lies over, or reach
+    // the status line while it is still below the window (browsers don't scroll to it: it is sticky).
     const next = act.nextElementSibling;
     const onFocus = (e: FocusEvent) => {
-      const control = (e.target as HTMLElement).getBoundingClientRect();
-      if (next && next.getBoundingClientRect().top < control.bottom + 8) window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+      const control = e.target as HTMLElement;
+      const foot = () => control.getBoundingClientRect().bottom + 8;
+      const to = (top: number) => window.scrollTo({ top, behavior: "instant" as ScrollBehavior });
+      if (next && next.getBoundingClientRect().top < foot()) to(0);
+      if (control.matches(":focus-visible") && foot() > window.innerHeight) to(window.scrollY + foot() - window.innerHeight);
     };
     act.addEventListener("focusin", onFocus);
 

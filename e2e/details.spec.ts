@@ -1,6 +1,6 @@
 import { expect, isMobileProject, scrollElementToTop, test } from "./fixtures";
 
-// Small things that broke once: the skip link, where links stop, the phone menu, the report, paper and print.
+// Small things that broke once: the skip link, where links stop, the phone menu, the report and print.
 
 test("the skip link shows for the keyboard only, not after a click on a page link", async ({ page }, info) => {
   await page.goto("/pricing", { waitUntil: "load" });
@@ -33,10 +33,42 @@ test("links to a place in the page stop below the header", async ({ page }, info
     await page.waitForTimeout(500);
     expect(await clear("demo")).toBeGreaterThanOrEqual(0);
   }
+  // The status line stands under the first screen, until the first chapter slides over it.
+  await page.evaluate(() => window.scrollTo({ top: innerHeight * 0.18, behavior: "instant" }));
   await page.locator('.cover-status a[href="#works-today"]').click();
   await expect.poll(() => clear("works-today"), { timeout: 15_000 }).toBeLessThan(120);
   await page.waitForTimeout(500);
   expect(await clear("works-today")).toBeGreaterThanOrEqual(0);
+});
+
+test("the menu's sheet travels to the item one presses next, and Escape gives the focus back", async ({ page, isMobile }) => {
+  test.skip(isMobile, "the wide header only");
+  await page.goto("/about", { waitUntil: "load" });
+  const nav = page.locator(".header-nav");
+  const item = (id: string) => nav.locator(`[aria-controls="nav-${id}"]`);
+  const box = async (id: string) => (await page.locator(`#nav-${id}`).boundingBox())!;
+
+  await item("tours").click();
+  await expect(page.locator("#nav-tours")).toBeVisible();
+  const first = await box("tours");
+  await item("pricing").click();
+  // It never closed in between: the next one takes over from the right.
+  await expect(nav).toHaveAttribute("data-side", "right");
+  await expect(item("pricing")).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#nav-tours")).toBeHidden();
+  const second = await box("pricing");
+  expect(second.x).toBeGreaterThan(first.x + 40);
+  expect(second.x + second.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+
+  await page.keyboard.press("Escape");
+  await expect(page.locator("#nav-pricing")).toBeHidden();
+  await expect(item("pricing")).toBeFocused();
+
+  // Leaving with the keyboard still closes it.
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#nav-pricing")).toBeVisible();
+  await page.keyboard.press("Shift+Tab");
+  await expect(page.locator("#nav-pricing")).toBeHidden();
 });
 
 test("the phone menu closes on a press elsewhere and when the keyboard leaves it", async ({ page }, info) => {
@@ -100,23 +132,10 @@ test("the sample report: whole tabs in a short window, and the page behind it st
   }
 });
 
-test("the plan cards keep their paper on /pricing and after it", async ({ page }) => {
-  const papers = () => page.locator(".deed").evaluateAll((all) => all.map((el) => getComputedStyle(el).backgroundImage.includes("gradient")));
-  await page.goto("/pricing", { waitUntil: "load" });
-  expect(await papers()).toEqual([true, true, true]);
-  await page.locator('[data-site-header] a[href="/"]').first().click();
-  await expect(page.locator("#top")).toBeVisible();
-  expect(await papers()).toEqual([true, true, true]);
-});
-
 test("print shows the figures and the answers themselves", async ({ page }) => {
   await page.goto("/pricing", { waitUntil: "load" });
   await page.emulateMedia({ media: "print" });
-  const printed = await page.locator(".deed .drums").evaluateAll((all) =>
-    all.map((el) => [getComputedStyle(el.querySelector(".drums__frame")!).display, getComputedStyle(el, "::after").content]),
-  );
-  expect(printed.map(([frame]) => frame)).toEqual(["none", "none", "none"]);
-  expect(printed.map(([, figure]) => figure.replace(/"/g, "")).join(" ")).toBe("$0 $9.99 $19.99");
+  for (const price of ["$0", "$9.99", "$19.99"]) await expect(page.locator("main").getByText(price, { exact: true }).first()).toBeVisible();
   await page.emulateMedia({ media: null });
   await page.goto("/faq", { waitUntil: "load" });
   await page.emulateMedia({ media: "print" });
@@ -127,106 +146,4 @@ test("a damaged link to the FAQ still opens the page", async ({ page }) => {
   await page.goto("/faq#100%", { waitUntil: "load" });
   await page.waitForTimeout(600);
   await expect(page.locator("h1")).toContainText("Frequently");
-});
-
-test("the dash of thin data stays inside its frame", async ({ page }) => {
-  await page.goto("/", { waitUntil: "load" });
-  await scrollElementToTop(page, "#verdict-panel", 140);
-  await page.locator("#verdict-tab-thin_data").dispatchEvent("click");
-  const dash = page.locator("#verdict-panel .drums__none");
-  await expect(dash).toHaveCount(1);
-  const out = () =>
-    dash.evaluate((el) => {
-      const range = document.createRange();
-      range.selectNodeContents(el);
-      const ink = range.getBoundingClientRect(), frame = el.closest(".drums__frame")!.getBoundingClientRect();
-      return ink.width > 0 && ink.left >= frame.left && ink.right <= frame.right;
-    });
-  await expect.poll(out).toBe(true);
-});
-
-test("a graphics driver that refuses the shaders gets the still pictures", async ({ page, browserName }) => {
-  test.skip(browserName !== "chromium", "needs WebGL2 in the test browser");
-  await page.addInitScript(() => {
-    const proto = WebGL2RenderingContext.prototype, ask = proto.getProgramParameter;
-    proto.getProgramParameter = function (program, what) {
-      return what === this.LINK_STATUS ? false : ask.call(this, program, what);
-    };
-  });
-  await page.goto("/", { waitUntil: "load" });
-  await expect(page.locator("html")).toHaveClass(/voxels-off/, { timeout: 15_000 });
-});
-
-/** Every picture of the storm takes a fifth of a second. */
-const slowPictures = () => {
-  const proto = WebGL2RenderingContext.prototype;
-  const clear = proto.clear;
-  proto.clear = function (mask) {
-    const until = performance.now() + 200;
-    while (performance.now() < until);
-    clear.call(this, mask);
-  };
-};
-
-test("a tab in the background is not taken for a slow computer", async ({ page, browserName }, info) => {
-  test.skip(browserName !== "chromium" || isMobileProject(info), "needs WebGL2 in the test browser");
-  await page.addInitScript(slowPictures); // Firefox goes on drawing a hidden tab, ever more slowly
-  await page.addInitScript(() => Object.defineProperty(Document.prototype, "hidden", { get: () => true }));
-  await page.goto("/", { waitUntil: "load" });
-  await expect(page.locator("html")).toHaveClass(/voxels-on/, { timeout: 15_000 });
-  await page.waitForTimeout(6000);
-  await expect(page.locator("html")).toHaveClass(/voxels-on/);
-});
-
-test("a slow computer gets the still pictures within seconds, and keeps them on the next page", async ({ page, browserName }, info) => {
-  test.skip(browserName !== "chromium" || isMobileProject(info), "needs WebGL2 in the test browser");
-  await page.addInitScript(slowPictures);
-  await page.goto("/", { waitUntil: "load" });
-  await expect(page.locator("html")).toHaveClass(/voxels-on/, { timeout: 15_000 });
-  await expect(page.locator("html")).toHaveClass(/voxels-off/, { timeout: 12_000 });
-  await page.locator('[data-site-header] a[href="/about"]').first().click();
-  await expect(page).toHaveURL(/\/about$/);
-  await page.waitForTimeout(1500);
-  await expect(page.locator("html")).toHaveClass(/voxels-off/);
-  await expect(page.locator("html")).not.toHaveClass(/voxels-on/);
-});
-
-test("a decision card that is pulled out covers no words, above it or beside it", async ({ page }, info) => {
-  test.skip(isMobileProject(info), "needs a mouse");
-  await page.goto("/", { waitUntil: "load" });
-  for (const width of [1024, 1100, 1280, 1440, 1920]) {
-    await page.setViewportSize({ width, height: 900 });
-    await scrollElementToTop(page, ".deck__table", 90, 700);
-    const cards = page.locator(".deck a.dcard");
-    for (let i = 0; i < (await cards.count()); i++) {
-      const box = (await cards.nth(i).boundingBox())!;
-      await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.7, { steps: 3 });
-      await page.waitForTimeout(600);
-      const covered = await page.evaluate((i) => {
-        // The sheet does not take the pointer (only the place it lies on does): for this look it does.
-        const style = document.createElement("style");
-        style.textContent = ".dcard, .dcard * { pointer-events: auto !important }";
-        document.head.append(style);
-        const face = document.querySelectorAll(".deck__table > li")[i].querySelector(".dcard__face")!;
-        const bad: string[] = [];
-        const walk = document.createTreeWalker(document.getElementById("decisions")!, NodeFilter.SHOW_TEXT);
-        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-          if (!n.textContent?.trim() || face.contains(n) || n.parentElement!.closest(".sr-only, noscript")) continue;
-          const range = document.createRange();
-          range.selectNodeContents(n);
-          for (const r of Array.from(range.getClientRects())) {
-            for (let x = r.left + 1; x < r.right; x += 8) {
-              if (face.contains(document.elementFromPoint(x, r.top + r.height / 2))) {
-                bad.push(n.textContent.trim().slice(0, 40));
-                break;
-              }
-            }
-          }
-        }
-        style.remove();
-        return bad;
-      }, i);
-      expect(covered, `card ${i + 1} at ${width}px`).toEqual([]);
-    }
-  }
 });

@@ -17,12 +17,6 @@ async function measure(page: Page, roots = ".chapter--photo, .ink-glow, [data-pr
       for (let n = walk.nextNode(); n; n = walk.nextNode()) {
         const el = n.parentElement;
         if (!el || !n.textContent?.trim() || el.closest("noscript, .sr-only, [aria-disabled=true]")) continue;
-        // Of a drum (DrumNumber) only the face that is turned to the reader counts.
-        const face = el.closest(".drums__face");
-        if (face) {
-          const v = (name: string) => Number(getComputedStyle(face).getPropertyValue(name));
-          if (v("--at") % 10 !== v("--n")) continue;
-        }
         const cs = getComputedStyle(el);
         if (cs.visibility === "hidden") continue;
         let shown = 1;
@@ -37,19 +31,10 @@ async function measure(page: Page, roots = ".chapter--photo, .ink-glow, [data-pr
           // Clipped (a closed FAQ answer) or covered text is not on screen.
           const hit = document.elementFromPoint(q.left + q.width / 2, q.top + q.height / 2);
           if (!hit || !(hit.contains(el) || el.contains(hit))) continue;
-          // A line box is taller than its figure: on a drum it would take in the dark slot around the ring.
-          // The figures stand in the middle of the window, so that band is what counts.
-          const slot = el.closest(".drums__frame")?.querySelector(".drums__window")?.getBoundingClientRect();
-          const top = slot ? slot.top + slot.height * 0.2 : q.top;
-          const tall = slot ? slot.height * 0.6 : q.height;
-          // And a point is wider than the gap it stands in: its own box, not the rings beside it.
-          const own = slot ? el.getBoundingClientRect() : q;
-          const x = Math.max(q.left, own.left);
-          const w = Math.min(q.right, own.right) - x;
           if (q.width < 3 || q.height < 3 || q.top < header || q.bottom > innerHeight || q.left < 0 || q.right > innerWidth) continue;
           out.push({
             text: n.textContent.trim().slice(0, 40),
-            x, y: top, w, h: tall,
+            x: q.left, y: q.top, w: q.width, h: q.height,
             lum: 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b),
             need: size >= 24 || (size >= 18.66 && Number(cs.fontWeight) >= 700) ? 3 : 4.5,
           });

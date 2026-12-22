@@ -260,3 +260,14 @@ test("every header control takes the pointer over its whole width, on the cover 
   await expect(header).not.toHaveAttribute("data-top", "");
   await expect.poll(covered).toEqual([]);
 });
+
+test("the status line under the first screen comes into view for the keyboard", async ({ page }, info) => {
+  test.skip(isMobileProject(info), "a keyboard");
+  await page.goto("/", { waitUntil: "load" });
+  await expect(page.locator(".cover-act[data-stays]")).toBeAttached();
+  const link = page.locator('.cover-status a[href="#works-today"]');
+  await page.getByRole("link", { name: "How the verdict is made" }).focus();
+  for (let i = 0; i < 6 && !(await link.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Tab");
+  await expect(link).toBeFocused();
+  await expect(link).toBeInViewport({ ratio: 1 });
+});

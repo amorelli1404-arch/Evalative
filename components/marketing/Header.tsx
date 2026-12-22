@@ -440,6 +440,24 @@ const CLOSE_AFTER = 220;
 const WARM_FOR = 300; // just closed: the next one opens at once
 
 /**
+ * The next sheet starts at the size and place the last one has on the screen
+ * this moment (it may still be on its way) and grows into its own (nav.css).
+ */
+function carry(from: MenuId, to: MenuId) {
+  const last = document.getElementById(`nav-${from}`);
+  const next = document.getElementById(`nav-${to}`);
+  if (!last || !next) return;
+  const plate = getComputedStyle(last, "::before");
+  const px = (v: string) => parseFloat(v) || 0;
+  const left = last.offsetLeft + px(plate.left);
+  const right = last.offsetLeft + last.offsetWidth - px(plate.right);
+  const foot = last.offsetHeight - px(plate.bottom);
+  next.style.setProperty("--from-left", `${left - next.offsetLeft}px`);
+  next.style.setProperty("--from-right", `${next.offsetLeft + next.offsetWidth - right}px`);
+  next.style.setProperty("--from-foot", `${next.offsetHeight - foot}px`);
+}
+
+/**
  * Disclosure navigation (WAI-ARIA APG): each of the first three items is a
  * button that shows a plain list of links. A mouse opens it by resting on it,
  * a click, tap, Enter or Space at once. A click on a sheet that hovering
@@ -466,6 +484,7 @@ function MainNav({
   const byHover = useRef(false);
   const closedAt = useRef(-1e6);
   const blocked = useRef<MenuId | null>(null);
+  const byKey = useRef(false);
   // The sheets (and their pictures) are laid out once someone comes near.
   const [warm, setWarm] = useState(false);
   // Which side the next sheet's content comes from; null: the sheet itself comes down.
@@ -478,6 +497,7 @@ function MainNav({
       if (sheet && !id) closedAt.current = performance.now();
       byHover.current = hover;
       if (id !== sheet) setSide(sheet && id ? (order(id) > order(sheet) ? "right" : "left") : null);
+      if (sheet && id && id !== sheet) carry(sheet, id);
       setWarm(true);
       onSheet(id);
     },
@@ -569,11 +589,14 @@ function MainNav({
   };
 
   const onBlur = (e: FocusEvent) => {
-    const to = e.relatedTarget as Node | null;
+    const to = e.relatedTarget as HTMLElement | null;
+    // Pressing a neighbour moves the focus first: its click then changes the sheet.
+    if (!byKey.current && to?.dataset.menu) return;
     if (sheet && to && !button(sheet)?.closest("li")?.contains(to)) show(null);
   };
 
   const onKeyDown = (e: ReactKeyboardEvent) => {
+    byKey.current = true;
     if (!["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
     const nav = navRef.current;
     const at = document.activeElement as HTMLElement | null;
@@ -618,7 +641,10 @@ function MainNav({
       data-warm={warm ? "" : undefined}
       data-side={side ?? undefined}
       onPointerEnter={() => setWarm(true)}
-      onPointerDown={() => setWarm(true)}
+      onPointerDown={() => {
+        byKey.current = false;
+        setWarm(true);
+      }}
       onPointerLeave={rest}
       onFocus={() => setWarm(true)}
       onBlur={onBlur}

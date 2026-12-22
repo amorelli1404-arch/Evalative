@@ -56,6 +56,22 @@ Paths are inside `components/marketing/` unless they start with another folder.
 | | [Disclosure navigation](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/), WAI-ARIA Authoring Practices Guide | W3C Software License | A site menu is a button and a plain list of links. | Same menus and the phone menu |
 | | [Chapter Rail](https://www.reactbits.dev/micro/chapter-rail), React Bits | MIT + Commons Clause | Progress cut into the chapters' real parts. | The seven segments on the bar on phones: `Header.tsx` |
 
+## From the MotionSites library
+
+All 825 designs in the [MotionSites](https://motionsites.ai) library were looked through on 22 Dec 2026; 24 went to three judges (looks, first-time visitor, building and upkeep). The score is their average out of 10. Only the idea is taken: no code, picture or video from the library is in this repository. "Premium" designs were seen as previews only.
+
+| Score | Design | Idea | Where |
+|---|---|---|---|
+| 9.0 | Skylevel (`floor-picker`), premium | One plain slider moves one large figure, one line of words and the lit part of the picture. | For the demo's own inputs, not built |
+| 8.8 | [Halden](https://motionsites.ai/?prompt=atlas-nav) | One sheet serves the whole menu: it travels to the next item and takes its size while the content moves on; the photo follows the row one points at. | Built: `Header.tsx`, `nav.css` |
+| 8.3 | [Cumulus](https://motionsites.ai/?prompt=nimbus-pricing), premium | Prices as open type on hairlines, one line on who each plan is for. | Pricing, in work |
+| 8.0 | [Solarly](https://motionsites.ai/?prompt=lumen-roof-hero) | A two-part switch under one house, each half with its own answer. | Not built: we have no honest before-and-after photo |
+| 8.0 | [Lume](https://motionsites.ai/?prompt=pet-diagnostics) | Our column of the comparison is one raised strip from head to last row. | The comparison in "Independent by design" |
+| 7.7 | [Aeris](https://motionsites.ai/?prompt=infinity-zoom) | A small card names the room that comes next. | For the room slides, not built |
+| 7.5 | [Driftbar](https://motionsites.ai/?prompt=macos-widget) | The large name at the page's end sinks into the haze. | Page end, in work |
+| 7.5 | [Cutora](https://motionsites.ai/?prompt=cutora) | A city at golden hour, one calm sheet with the form. | Sign-in and sign-up, in work |
+| 6.7 | [Verane](https://motionsites.ai/?prompt=skyline-homes) | One tower crosses the large name between two letters. | Our cover did this already |
+
 ## Rules we worked by
 
 | Score | Reference | Licence | What we took | Where it is |

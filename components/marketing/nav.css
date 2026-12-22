@@ -459,19 +459,44 @@ html.js .nav-top--plain {
   color: var(--sheet-soft);
   text-wrap: pretty;
 }
+/* Each sheet stands under its own item, as wide as it needs. */
 .nav-sheet {
+  --w: 820px;
+  --shift: -60px;
   position: absolute;
   z-index: 0;
   top: calc(100% + 10px);
   left: 50%;
-  width: 820px;
-  margin-left: -410px;
-  padding: 26px 28px 18px;
+  width: var(--w);
+  margin-left: calc(var(--w) / -2 + var(--shift));
+  padding: 27px 29px 19px;
+  border: 0;
+  background: none;
+  box-shadow: none;
   transform-origin: 50% 0;
   opacity: 0;
   visibility: hidden;
   transform: translateY(-10px) scale(0.98);
   transition: transform 160ms var(--ease-ui), opacity 120ms linear, visibility 0s 160ms;
+}
+#nav-how {
+  --w: 780px;
+  --shift: -30px;
+}
+#nav-pricing {
+  --w: 800px;
+  --shift: 44px;
+}
+/* The glass itself: a layer of its own, so it can grow from the last sheet's size. */
+.nav-sheet::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  border: 1px solid var(--bar-line);
+  border-radius: 20px;
+  background-color: var(--sheet-bg);
+  box-shadow: 0 30px 70px -20px rgb(6 2 5 / 0.7);
 }
 .header-nav:not([data-warm]) .nav-sheet {
   display: none; /* and its pictures are not fetched */
@@ -487,19 +512,25 @@ html.js .nav-top--plain {
   flex-direction: column;
   isolation: isolate;
 }
-/* From one item to the next the sheet stays where it is and its content moves on. */
+/* From one item to the next the glass travels and takes the new size while the content moves on. */
 .header-nav[data-side] .nav-sheet {
   transition: none;
   transform: none;
 }
+.header-nav[data-side] .nav-sheet[data-open]::before {
+  animation: glass-travel 380ms var(--ease-ui);
+}
+@keyframes glass-travel {
+  from { inset: 0 var(--from-right, 0px) var(--from-foot, 0px) var(--from-left, 0px); }
+}
 .header-nav[data-side] .nav-sheet:not([data-open]) {
   z-index: 1;
   opacity: 1;
-  border-color: transparent;
-  background: none;
-  box-shadow: none;
   pointer-events: none;
   transition: visibility 0s 140ms;
+}
+.header-nav[data-side] .nav-sheet:not([data-open])::before {
+  opacity: 0;
 }
 .header-nav[data-side] .nav-sheet:not([data-open]) .nav-sheet__in {
   opacity: 0;
@@ -891,6 +922,7 @@ html.js .nav-top--plain {
 /* ---- Exceptions -------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   .site-header :is(.header-pill, .nav-sheet, .nav-sheet__in, .nav-glide, .nav-chevron, .nav-photo img, .header-running > span),
+  .site-header .nav-sheet::before,
   .menu-sheet {
     animation: none !important;
     transition: none !important;
