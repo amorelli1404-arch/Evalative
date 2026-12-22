@@ -97,7 +97,11 @@ function bakery(onShape: () => void) {
   };
 }
 
+/** This computer was too slow for it: the other pages of this visit begin with the still pictures. */
+let tooSlow = false;
+
 export function startStorm({ canvas, root, onReady, onFail }: StormOptions): Storm | null {
+  if (tooSlow) return null;
   const engine = createEngine(canvas);
   if (!engine) return null;
   const phone = window.matchMedia("(max-width: 767px), (pointer: coarse)").matches;
@@ -120,7 +124,11 @@ export function startStorm({ canvas, root, onReady, onFail }: StormOptions): Sto
   let scrolled = window.scrollY;
   let dirty = true;
   let shown = false;
-  let slow = 0;
+  // Real time, not the steps of the springs (hand.dt is cut off when frames come late).
+  let before = 0; // the last frame, 0 after a pause
+  let began = 0; // when it was ready
+  let late = 0; // seconds of slow frames, of late
+  let drew = false; // the last frame drew a picture
   const flock = FLOCK.concat(FLOCK).slice(0, phone ? 7 : 14);
 
   const kitchen = bakery(() => wake());
@@ -150,7 +158,33 @@ export function startStorm({ canvas, root, onReady, onFail }: StormOptions): Sto
   const placed: Placed[] = [];
 
   const step = (): boolean => {
+    const now = performance.now();
+    const more = frame(before ? (now - before) / 1000 : 0, now - began > 1200);
+    before = more ? now : 0;
+    return more;
+  };
+
+  /** `gap`: real seconds since the last frame, 0 after a pause. `settled`: the page has had time to load. */
+  const frame = (gap: number, settled: boolean): boolean => {
     if (dead) return false;
+    // The last picture took too long, again and again: fewer pixels first, then the still pictures.
+    if (drew && gap && settled && ready && !force) {
+      late = gap > 0.045 ? late + Math.min(gap, 0.4) : Math.max(0, late - gap / 2);
+      if (late > 1.1) {
+        late = 0;
+        // A third of the pixels helps a little, not a lot.
+        if (density > 0.8 && gap < 0.13) {
+          density *= 0.6;
+          size();
+        } else {
+          tooSlow = true;
+          stop();
+          onFail();
+          return false;
+        }
+      }
+    }
+    drew = false;
     const dt = hand.dt;
     const y = window.scrollY;
     const moving = Math.abs(y - scrolled) > 0.5;
@@ -312,24 +346,11 @@ export function startStorm({ canvas, root, onReady, onFail }: StormOptions): Sto
       );
       shown = placed.length > 0;
       dirty = false;
-      // Slow frames in a row: fewer pixels first, then the still pictures.
-      if (!force && ready && busy && clock > 4) {
-        slow = dt > 0.045 ? slow + 1 : Math.max(0, slow - 0.5);
-        if (slow > 24) {
-          slow = 0;
-          if (density > 0.8) {
-            density *= 0.6;
-            size();
-          } else {
-            stop();
-            onFail();
-            return false;
-          }
-        }
-      }
+      drew = true;
     }
     if (!ready && (kitchen.idle() || clock > 2.5)) {
       ready = true;
+      began = performance.now();
       open = window.scrollY < height * 0.5 ? 1 : 0;
       onReady();
       return true;

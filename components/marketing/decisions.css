@@ -73,11 +73,7 @@
   position: relative;
   transform-style: preserve-3d;
   transform: translate3d(var(--aside), 0, calc((3 - var(--i)) * 9px)) rotateZ(var(--turn));
-  z-index: calc(4 - var(--i)); /* the same order where depth is not drawn: print, and browsers without 3D */
-}
-.deck__table > li:focus-within,
-.deck__table > li:hover {
-  z-index: 6;
+  z-index: calc(4 - var(--i)); /* the same order where depth is not drawn (print, browsers without 3D): a card never lies on the words of the one above */
 }
 .deck__table > li + li {
   margin-top: -34px;

@@ -22,7 +22,8 @@ export function useSeen(ref: RefObject<HTMLElement>, share = 0.35) {
         watch.disconnect();
         el.dataset.seen = "";
       },
-      { threshold: [0, 0.1, 0.2, share, 0.6] },
+      // What lies above the window counts as seen: nothing waits, hidden, for someone who raced past it.
+      { threshold: [0, 0.1, 0.2, share, 0.6], rootMargin: "1000000px 0px 0px 0px" },
     );
     watch.observe(el);
     return () => watch.disconnect();

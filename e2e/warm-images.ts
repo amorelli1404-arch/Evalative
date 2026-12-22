@@ -10,8 +10,8 @@ import type { FullConfig } from "@playwright/test";
  * own, so this is about `next start` only.
  */
 const PAGES = ["/", "/pricing", "/about", "/faq", "/demo", "/privacy", "/terms"];
-/** No test window is wider than this. */
-const WIDEST = 1920;
+/** Only Chromium (AVIF) is measured on a sharper screen, which takes the sizes above this one. */
+const WIDE = 1920;
 const AT_ONCE = 4;
 
 export default async function warmImages(config: FullConfig) {
@@ -21,8 +21,10 @@ export default async function warmImages(config: FullConfig) {
     const html = await (await fetch(base + page)).text();
     (html.match(/\/_next\/image\?url=[^" ]+/g) ?? []).forEach((u) => urls.add(u.replace(/&amp;/g, "&")));
   }
-  const used = Array.from(urls).filter((url) => Number(/&w=(\d+)/.exec(url)?.[1]) <= WIDEST);
-  const queue = used.flatMap((url) => ["image/avif,image/webp", "image/webp"].map((accept) => ({ url, accept })));
+  const queue = Array.from(urls).flatMap((url) => {
+    const wide = Number(/&w=(\d+)/.exec(url)?.[1]) > WIDE;
+    return ["image/avif,image/webp", "image/webp"].slice(0, wide ? 1 : 2).map((accept) => ({ url, accept }));
+  });
   const missing: string[] = [];
   const work = async () => {
     for (let job = queue.pop(); job; job = queue.pop()) {

@@ -126,3 +126,24 @@ test("a graphics driver that refuses the shaders gets the still pictures", async
   await page.goto("/", { waitUntil: "load" });
   await expect(page.locator("html")).toHaveClass(/voxels-off/, { timeout: 15_000 });
 });
+
+test("a slow computer gets the still pictures within seconds, and keeps them on the next page", async ({ page, browserName }, info) => {
+  test.skip(browserName !== "chromium" || isMobileProject(info), "needs WebGL2 in the test browser");
+  await page.addInitScript(() => {
+    // Every picture of the storm takes a fifth of a second.
+    const proto = WebGL2RenderingContext.prototype, clear = proto.clear;
+    proto.clear = function (mask) {
+      const until = performance.now() + 200;
+      while (performance.now() < until);
+      clear.call(this, mask);
+    };
+  });
+  await page.goto("/", { waitUntil: "load" });
+  await expect(page.locator("html")).toHaveClass(/voxels-on/, { timeout: 15_000 });
+  await expect(page.locator("html")).toHaveClass(/voxels-off/, { timeout: 12_000 });
+  await page.locator('[data-site-header] a[href="/about"]').first().click();
+  await expect(page).toHaveURL(/\/about$/);
+  await page.waitForTimeout(1500);
+  await expect(page.locator("html")).toHaveClass(/voxels-off/);
+  await expect(page.locator("html")).not.toHaveClass(/voxels-on/);
+});
