@@ -19,14 +19,14 @@ import { useCallback, useEffect, useRef, useState, type ComponentType, type Muta
 import { SWRConfig } from "swr";
 import { SWR_DEFAULTS } from "../../lib/api/hooks";
 import { buildViewHref, viewFromSearch } from "../../lib/viewUrl";
-import { resolveView, sectionOfView, viewOf, type ResolvedView, type WorkspaceSection } from "../../lib/workspaceNav";
+import { resolveView, sectionOfView, viewDirection, viewOf, type ResolvedView, type WorkspaceSection } from "../../lib/workspaceNav";
 import { AssumptionsProvider, useConnectedProperty } from "./AssumptionsContext";
 import DashboardHome from "./DashboardHome";
 import DashboardOverview from "./DashboardOverview";
 import SectionErrorBoundary from "./SectionErrorBoundary";
 import { LoadingState, StatusDot } from "./states";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
-import { Eyebrow } from "./ui";
+import { Eyebrow, TextAction } from "./ui";
 import { ViewTransition, WorkspaceMotion } from "./motion";
 import { STAGE_SLOT_ID } from "./home/stage/StageBackdrop";
 import WorkspaceTopBar from "./WorkspaceTopBar";
@@ -192,7 +192,7 @@ function ConnectionNotice() {
   return (
     <div role="alert" className="no-print mb-8 max-w-2xl pl-4 py-1" style={{ borderLeft: `2px solid ${loadError ? COLORS.clay : COLORS.ochre}` }}>
       <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{message}</p>
-      <p className="mt-1 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+      <p className="mt-1 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
         The figures below are typed-in or starting numbers, not live data for this property.
       </p>
       <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
@@ -275,7 +275,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
   const [activeTab, setActiveTab] = useState<ViewKey>("home");
   // The connection only: the shell and its navigation do not re-render when an assumption is edited.
   const connectedProperty = useConnectedProperty();
-  const { prefs, updatePrefs, setCommandScope } = useWorkspace();
+  const { prefs, updatePrefs, setCommandScope, saveProblem, setSaveProblem } = useWorkspace();
   const { id: openId, ownRecord } = useOpenProperty();
   const { record: recordVisit } = useRecentActivity();
   useRecordEnteredValues();
@@ -321,6 +321,10 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
     if (activeTab !== "home") setVisited((current) => withVisited(current, openId, activeTab));
   }, [openId, activeTab]);
 
+  const lastTab = useRef<ViewKey>(activeTab);
+  const side = viewDirection(lastTab.current, activeTab);
+  const enterFrom = side === "other" ? "below" : side;
+  useEffect(() => { lastTab.current = activeTab; }, [activeTab]);
   const activeSection = sectionOfView(activeTab) as WorkspaceSection;
   const isLocked = Boolean(viewOf(activeTab)?.maxOnly) && tier !== "max";
   const ActiveComponent = VIEW_COMPONENTS[activeTab];
@@ -372,7 +376,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
 
   const badge = (
     <span
-      className="ws-over-photo text-[11px] uppercase px-1.5 py-0.5 shrink-0"
+      className="ws-over-photo text-[13px] px-1.5 py-0.5 shrink-0"
       style={{ borderRadius: 5, border: `1px solid ${tier === "max" ? COLORS.accent : COLORS.lineStrong}`, color: tier === "max" ? COLORS.accent : COLORS.inkMuted, fontFamily: FONT_FAMILY.body, letterSpacing: "0.08em" }}
     >
       {tier === "max" ? "Max" : "Pro"}
@@ -404,13 +408,13 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
                 <StatusDot color={openProperty.dot} />
                 <span className="min-w-0">
                   <span className="block truncate" style={{ fontWeight: 550, color: COLORS.ink }}>{openProperty.label}</span>
-                  <span className="block truncate text-[11px]" style={{ color: COLORS.inkMuted }}>{openProperty.state}</span>
+                  <span className="block truncate text-[13px]" style={{ color: COLORS.inkMuted }}>{openProperty.state}</span>
                 </span>
                 <span className="ml-auto" style={{ color: COLORS.inkFaint }}><Icon name="switcher" size={16} /></span>
               </button>
               <span className="hidden md:block flex-1" />
-              <button type="button" onClick={() => setCommandScope("all")} aria-label="Search the workspace" className="ws-icon-button ws-over-photo" style={{ width: 40, height: 40 }}><Icon name="search" /></button>
-              <button type="button" onClick={exportReport} aria-label="Print the analysis" className="ws-icon-button ws-over-photo" style={{ width: 40, height: 40 }}><Icon name="print" /></button>
+              <button type="button" onClick={() => setCommandScope("all")} aria-label="Search the workspace" className="ws-icon-button ws-over-photo" style={{ width: 44, height: 44 }}><Icon name="search" /></button>
+              <button type="button" onClick={exportReport} aria-label="Print the analysis" className="ws-icon-button ws-over-photo" style={{ width: 44, height: 44 }}><Icon name="print" /></button>
               {badge}
             </div>
           </div>
@@ -420,9 +424,15 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
           <ViewPills activeSection={activeSection} activeView={activeTab} tier={tier} isSidebarCollapsed={prefs.isSidebarCollapsed} onSelect={navigate} />
 
           <ConnectionNotice />
+          {saveProblem && (
+            <div role="alert" className="ws-panel no-print mb-6 p-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2" style={{ ...TYPE.body, color: COLORS.clay }}>
+              {saveProblem}
+              <TextAction onClick={() => { setSaveProblem(null); contentRef.current?.focus({ preventScroll: true }); }}>Close</TextAction>
+            </div>
+          )}
 
-          {/* Keyed by view, so each view rises and fades in once as it replaces the last. */}
-          <ViewTransition key={activeTab} subject={openId ?? "sample"} data-view-content>
+          {/* Keyed by view, so each slides in once, from the side it lies on. */}
+          <ViewTransition key={activeTab} from={enterFrom} subject={openId ?? "sample"} data-view-content>
             {/* A section that fails to render or download is replaced by an error with "Try again"; the rest of the workspace carries on. */}
             <SectionErrorBoundary>
               {isLocked ? <MaxUpsell /> : <ActiveComponent tier={tier} onNavigate={navigate} onExport={exportReport} visitedViews={visitedViews} />}

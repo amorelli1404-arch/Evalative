@@ -9,6 +9,7 @@ import {
   resolveView,
   sectionByKey,
   sectionOfView,
+  viewDirection,
   viewOf,
 } from "./workspaceNav";
 
@@ -175,5 +176,18 @@ describe("isWorkspaceViewKey", () => {
     expect(isWorkspaceViewKey("Overview")).toBe(false);
     expect(isWorkspaceViewKey("__proto__")).toBe(false);
     expect(isWorkspaceViewKey("hasOwnProperty")).toBe(false);
+  });
+});
+
+describe("viewDirection", () => {
+  test("follows the order of the views inside a section", () => {
+    expect(viewDirection("valuation", "rental")).toBe("right");
+    expect(viewDirection("rental", "valuation")).toBe("left");
+  });
+
+  test("has no side for another section, the same view or an unknown one", () => {
+    expect(viewDirection("home", "valuation")).toBe("other");
+    expect(viewDirection("rental", "rental")).toBe("other");
+    expect(viewDirection("rental", "nowhere")).toBe("other");
   });
 });

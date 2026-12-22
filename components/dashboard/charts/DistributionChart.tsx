@@ -55,6 +55,8 @@ const MARGIN = { right: 16, bottom: 26, left: 16 };
 const AXIS_GAP = 12;
 const DOMAIN_PADDING = 0.12;
 const PX_PER_TICK = 90;
+/** Average width of a character in a marker label, on the wide side. */
+const LABEL_CHAR_PX = 7;
 const STAGGER_MS = 45;
 
 export default function DistributionChart({
@@ -104,11 +106,15 @@ export default function DistributionChart({
             const x = xFor(marker.value);
             const isRightHalf = x > (MARGIN.left + innerRight) / 2;
             const labelY = i * MARKER_LABEL_ROW + 11;
+            const label = `${marker.label} \u00b7 ${formatValue(marker.value)}`;
+            // Pulled inward where the chart is too narrow for the label beside its line.
+            const labelWidth = Math.min(width, label.length * LABEL_CHAR_PX);
+            const labelX = isRightHalf ? Math.max(x - 6, labelWidth) : Math.min(x + 6, width - labelWidth);
             return (
               <g key={marker.key} className="ws-fade">
                 <line x1={x} x2={x} y1={labelY + 5} y2={axisY} stroke={marker.color} strokeWidth="1.25" strokeDasharray={marker.dashed ? "3 3" : undefined} />
-                <text x={isRightHalf ? x - 6 : x + 6} y={labelY} textAnchor={isRightHalf ? "end" : "start"} fontSize="11" fontFamily={FONT_FAMILY.body} fill={marker.color}>
-                  {marker.label} · {formatValue(marker.value)}
+                <text x={labelX} y={labelY} textAnchor={isRightHalf ? "end" : "start"} fontSize="13" fontFamily={FONT_FAMILY.body} fill={marker.color}>
+                  {label}
                 </text>
               </g>
             );
@@ -139,7 +145,7 @@ export default function DistributionChart({
       {width > 0 && activeDot && (
         <ChartTooltip x={xs[activeIndex]} y={yFor(levels[activeIndex]) - DOT_RADIUS} chartWidth={width} title={activeDot.label}>
           <TooltipValue value={formatValue(activeDot.value)} />
-          {activeDot.detail && <span className="block text-[11px]" style={{ color: COLORS.inkMuted }}>{activeDot.detail}</span>}
+          {activeDot.detail && <span className="block text-[13px]" style={{ color: COLORS.inkMuted }}>{activeDot.detail}</span>}
         </ChartTooltip>
       )}
     </div>

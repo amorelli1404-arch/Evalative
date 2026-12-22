@@ -127,6 +127,22 @@ export function listedDateSortValue(listedDate: string | null): number | null {
   return Number.isNaN(time) ? null : time;
 }
 
+/** Nearest first; a listing with no distance reported comes last. */
+export function nearestFirst(rows: readonly ComparableRow[]): ComparableRow[] {
+  const distance = (row: ComparableRow) => row.distanceMiles ?? Number.MAX_VALUE;
+  return [...rows].sort((a, b) => distance(a) - distance(b));
+}
+
+/** One line on a listing: how far, its rooms and size, and how long it has been up. */
+export function describeListing(row: ComparableRow): string {
+  return [
+    row.distanceMiles === null ? "Distance not reported" : `${row.distanceMiles.toFixed(1)} mi away`,
+    formatBedsBaths(row.bedrooms, row.bathrooms),
+    row.sqft === null ? null : `${row.sqft.toLocaleString("en-US")} sq ft`,
+    row.daysOnMarket === null ? null : `${row.daysOnMarket} ${row.daysOnMarket === 1 ? "day" : "days"} on the market`,
+  ].filter(Boolean).join(" · ");
+}
+
 /** "3 bd · 2 ba", with whichever part was reported; null when neither was. */
 export function formatBedsBaths(bedrooms: number | null | undefined, bathrooms: number | null | undefined): string | null {
   const parts = [

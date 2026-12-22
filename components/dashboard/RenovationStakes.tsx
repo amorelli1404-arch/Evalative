@@ -49,7 +49,7 @@ export default function RenovationStakes({ projects }: { projects: RenovationSta
             <li key={row.type} className="py-4" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1">
                 <span className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{row.label}</span>
-                <span className="text-xs tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
+                <span className="text-[13px] tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
                   {formatCurrency(row.valueAdded)} back of {formatCurrency(row.costEstimate)} ·{" "}
                   <span style={{ color: row.notRecovered > 0 ? COLORS.clay : COLORS.moss }}>
                     {row.notRecovered > 0 ? `${formatCurrency(row.notRecovered)} not recovered` : row.gain > 0 ? `${formatCurrency(row.gain)} ahead` : "breaks even"}
@@ -64,7 +64,7 @@ export default function RenovationStakes({ projects }: { projects: RenovationSta
           );
         })}
       </ol>
-      <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+      <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
         <span className="flex items-center gap-1.5"><span aria-hidden="true" className="inline-block" style={{ width: 10, height: 6, backgroundColor: COLORS.accent }} />Returned at resale</span>
         <span className="flex items-center gap-1.5"><span aria-hidden="true" className="inline-block" style={{ width: 10, height: 6, backgroundColor: COLORS.clay, opacity: 0.55 }} />Not recovered</span>
         <span>Uses the costs entered above and the same national recoup rates.</span>

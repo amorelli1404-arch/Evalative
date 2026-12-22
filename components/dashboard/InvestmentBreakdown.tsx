@@ -46,7 +46,7 @@ function Projection() {
           <thead>
             <tr>
               {headers.map((h, i) => (
-                <th key={h} className={`pb-2 pr-4 text-[11px] uppercase font-medium ${i === 0 ? "text-left" : "text-right"}`} style={{ color: COLORS.inkMuted, letterSpacing: "0.06em" }}>
+                <th key={h} className={`pb-2 pr-4 text-[13px] font-medium ${i === 0 ? "text-left" : "text-right"}`} style={{ color: COLORS.inkMuted }}>
                   {h}
                 </th>
               ))}
@@ -58,7 +58,7 @@ function Projection() {
               return (
                 <tr key={year} className="ws-row" style={{ borderTop: `1px solid ${COLORS.hairline}`, backgroundColor: isHold ? COLORS.accentSoft : undefined }}>
                   <td className="py-2.5 pr-4" style={{ color: COLORS.ink }}>
-                    {year} yr{year === 1 ? "" : "s"}{isHold && <span className="ml-2 text-[11px] uppercase" style={{ color: COLORS.accent, letterSpacing: "0.08em" }}>Your plan</span>}
+                    {year} yr{year === 1 ? "" : "s"}{isHold && <span className="ml-2 text-[13px]" style={{ color: COLORS.accent }}>Your plan</span>}
                   </td>
                   <td className="py-2.5 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{formatCurrency(result.projectedValueAtExit)}</td>
                   <td className="py-2.5 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{formatCurrency(result.remainingLoanBalanceAtExit)}</td>

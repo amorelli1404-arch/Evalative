@@ -28,7 +28,7 @@ interface NavProps {
 function MaxMark({ view, tier, color }: { view: WorkspaceView; tier: DashboardTier; color?: string }) {
   if (!view.maxOnly) return null;
   return (
-    <span className="ml-1.5 text-[11px] uppercase" style={{ letterSpacing: "0.08em", color: color ?? (tier === "max" ? COLORS.accent : COLORS.inkFaint) }}>
+    <span className="ml-1.5 text-[13px]" style={{ color: color ?? (tier === "max" ? COLORS.accent : COLORS.inkFaint) }}>
       Max
     </span>
   );
@@ -65,7 +65,7 @@ export function BottomTabBar({ activeSection, onSelect }: Pick<NavProps, "active
                   <motion.span layoutId="ws-bottom-marker" aria-hidden="true" className="absolute top-0 left-1/2 -translate-x-1/2" style={{ width: 28, height: 2, backgroundColor: COLORS.accent, borderRadius: 1 }} transition={SLIDE_SPRING} />
                 )}
                 <Icon name={section.key} size={22} strokeWidth={isActive ? 1.9 : 1.6} />
-                <span className="text-[10.5px] leading-none" style={{ fontWeight: isActive ? 600 : 500, color: isActive ? COLORS.ink : COLORS.inkMuted }}>{SHORT_LABEL[section.key]}</span>
+                <span className="text-[clamp(10.5px,3.2vw,13px)] leading-none" style={{ fontWeight: isActive ? 600 : 500, color: isActive ? COLORS.ink : COLORS.inkMuted }}>{SHORT_LABEL[section.key]}</span>
               </motion.button>
             </li>
           );
@@ -90,7 +90,7 @@ export function ViewPills({ activeSection, activeView, tier, isSidebarCollapsed,
                 type="button"
                 onClick={() => onSelect(view.key)}
                 aria-current={isActive ? "page" : undefined}
-                className="ws-pill relative px-3 py-2 text-xs whitespace-nowrap"
+                className="ws-pill relative px-3 py-2 text-[13px] whitespace-nowrap"
                 style={{
                   fontFamily: FONT_FAMILY.body,
                   fontWeight: isActive ? 600 : 400,
@@ -122,7 +122,7 @@ export function PathFooter({ activeView, onSelect }: Pick<NavProps, "activeView"
     <nav aria-label="Analysis path" className="no-print mt-20 pt-8" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
       <button type="button" onClick={() => onSelect(next.tab)} className="ws-path-next group w-full text-left flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
         <span>
-          <span className="block text-[11px] uppercase mb-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.08em" }}>
+          <span className="block text-[13px] mb-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
             {activeView === "overview" ? "Start the analysis" : "Next"} · step {viewPathPosition(next.tab)} of {VIEW_PATH.length} · {next.label}
           </span>
           <span className="block" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>{next.question}</span>

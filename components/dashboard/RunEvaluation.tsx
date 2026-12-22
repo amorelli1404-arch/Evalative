@@ -180,7 +180,7 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
                   <span className="block text-sm font-medium" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
                     {opt.label}
                   </span>
-                  <span className="block text-xs mt-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+                  <span className="block text-[13px] mt-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
                     {opt.description}
                   </span>
                 </button>
@@ -191,7 +191,7 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
           {scenarioType === "renovation_roi" && (
             <div className="grid sm:grid-cols-2 gap-3">
               <label className="block">
-                <span className="text-[11px] uppercase tracking-wide block mb-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+                <span className="text-[13px] block mb-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
                   Renovation
                 </span>
                 <select
@@ -231,7 +231,7 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
                 <NumberField label="Current mortgage balance ($)" value={mortgageBalance} emptyValue={0} step={1000} min={0} onChange={edit(setEditedBalance)} />
                 <NumberField label="Current mortgage rate (%)" value={mortgageRate} emptyValue={0} step={0.1} min={0} max={25} onChange={edit(setEditedRate)} />
               </div>
-              <p className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              <p className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
                 Compared with today&apos;s 30-year fixed rate. Your mortgage is saved with this property when you run it.
               </p>
             </div>
@@ -247,7 +247,7 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
               {isSubmitting ? "Calculating…" : "Run real evaluation"}
             </button>
             {error && (
-              <span role="alert" className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>
+              <span role="alert" className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>
                 {error}
               </span>
             )}
@@ -269,7 +269,7 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
             <p className="text-sm leading-relaxed mb-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
               {result.card.reason_text}
             </p>
-            <p className="text-xs mb-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+            <p className="text-[13px] mb-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
               Why: {KEY_DRIVER_LABEL[result.key_driver] ?? result.key_driver}
             </p>
             <p className="text-sm font-medium mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
@@ -283,23 +283,23 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
             )}
 
             <div className="flex items-center gap-3 mb-2">
-              <span className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              <span className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
                 Confidence
               </span>
               <div className="flex-1 max-w-[160px]">
                 <Meter percent={Number(result.confidence_score) * 100} thin />
               </div>
-              <span className="text-xs" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
+              <span className="text-[13px]" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
                 {Math.round(Number(result.confidence_score) * 100)}%
               </span>
             </div>
-            <p className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+            <p className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
               Data as of {result.data_freshness_days} day{result.data_freshness_days === 1 ? "" : "s"} ago · calculation v
               {result.calculation_version} · saved to your Decision Journal (evaluation {result.evaluation_id.slice(0, 8)})
             </p>
             <button
               onClick={() => onNavigate("export")}
-              className="no-print text-xs underline mt-3 mb-4 block"
+              className="no-print text-[13px] underline mt-3 mb-4 block"
               style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}
             >
               Go to Reports to download your Decision Journal →

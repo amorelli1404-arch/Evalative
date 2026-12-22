@@ -39,11 +39,14 @@ export const EASING = { editorial: "cubic-bezier(0.16, 1, 0.3, 1)", standard: "e
 /**
  * One-shot data animations that are allowed to run longer than interface
  * feedback: a figure counting to its value, a chart line drawing in and the
- * opening photograph settling. Mirrored as --ws-draw / --ws-settle.
+ * first screen settling into place. Mirrored as --ws-draw / --ws-settle.
  */
 export const COUNT_UP_MS = 400;
 export const DRAW_MS = 600;
-export const SETTLE_MS = 800;
+export const SETTLE_MS = 500;
+
+/** Anything that travels to a new place: a view, the next home, a panel. Mirrored as --ws-slide. */
+export const SLIDE_MS = 320;
 
 /** "opacity 150ms ease, transform 150ms ease" -- a CSS transition value for the given properties. */
 export function transitionFor(properties: string[], speed: MotionSpeed = "base", easing: string = EASING.standard): string {

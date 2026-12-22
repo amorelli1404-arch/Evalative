@@ -112,7 +112,7 @@ export default function MarketMapExplorer({ subjectLatitude, subjectLongitude, s
       ) : (
         <div className="lg:col-span-5 flex flex-col min-w-0" style={{ maxHeight: MAP_HEIGHT_PX }}>
           <div className="flex flex-wrap items-center justify-between gap-3 pb-3" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-            <span role="status" className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+            <span role="status" className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
               {shown.length} listing{shown.length === 1 ? "" : "s"} · nearest first
             </span>
             <div role="radiogroup" onKeyDown={handleRadioKeys} aria-label="Show listings" className="flex gap-1">
@@ -126,7 +126,7 @@ export default function MarketMapExplorer({ subjectLatitude, subjectLongitude, s
                     aria-checked={isActive}
                     tabIndex={radioTabIndex(isActive, index, true)}
                     onClick={() => setFilter(option.key)}
-                    className="px-2.5 py-1 text-xs transition-colors"
+                    className="px-2.5 py-1 text-[13px] transition-colors"
                     style={{ fontFamily: FONT_FAMILY.body, color: isActive ? COLORS.canvas : COLORS.inkMuted, backgroundColor: isActive ? COLORS.ink : "transparent", border: `1px solid ${isActive ? COLORS.ink : COLORS.hairline}` }}
                   >
                     {option.label}
@@ -154,7 +154,7 @@ export default function MarketMapExplorer({ subjectLatitude, subjectLongitude, s
                       <span className="col-span-4 text-right text-sm tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: listing.amount !== null ? COLORS.ink : COLORS.inkFaint }}>
                         {listing.amount !== null ? `${formatCurrency(listing.amount)}${kind.unit}` : "—"}
                       </span>
-                      <span className="col-span-12 flex flex-wrap items-center gap-x-2 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+                      <span className="col-span-12 flex flex-wrap items-center gap-x-2 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
                         <span aria-hidden="true" className="inline-block rounded-full" style={{ width: 6, height: 6, backgroundColor: kind.color }} />
                         <span style={{ color: kind.color }}>{kind.label}</span>
                         <span>{describe(listing)}</span>

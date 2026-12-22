@@ -61,7 +61,7 @@ export default function ScenarioBuilder({ onSave }: { onSave: SavedScenarios["sa
           <button
             type="button"
             onClick={() => setMoved({})}
-            className="ws-link text-xs"
+            className="ws-link text-[13px]"
             style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}
           >
             Reset
@@ -100,10 +100,10 @@ export default function ScenarioBuilder({ onSave }: { onSave: SavedScenarios["sa
             const tone = differenceTone(diff.isBetter);
             return (
               <div key={diff.key} className="flex items-baseline justify-between gap-4 py-2.5" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-                <dt className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{diff.label}</dt>
+                <dt className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{diff.label}</dt>
                 <dd className="text-right shrink-0">
                   <span className="block text-sm tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{formatMetricValue(diff.unit, diff.other)}</span>
-                  <span className="block text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: tone.color }}>{formatMetricDelta(diff.unit, diff.delta)}{tone.word}</span>
+                  <span className="block text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: tone.color }}>{formatMetricDelta(diff.unit, diff.delta)}{tone.word}</span>
                 </dd>
               </div>
             );
@@ -117,7 +117,7 @@ export default function ScenarioBuilder({ onSave }: { onSave: SavedScenarios["sa
             </span>
           </div>
         </Panel>
-        <p className="text-xs mt-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        <p className="text-[13px] mt-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           Starts from your current numbers and leaves them unchanged. The mortgage is re-priced at the new rate, rent
           moves by the market adjustment, and empty time can raise your vacancy figure but never lower it.
         </p>

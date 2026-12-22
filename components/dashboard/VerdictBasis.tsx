@@ -42,7 +42,7 @@ function MissingList({ items, onNavigate }: { items: MissingInformationItem[]; o
         <li key={item.key} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1 py-3" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
           <span className="min-w-0 flex-1 basis-64">
             <span className="block text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{item.label}</span>
-            <span className="block text-xs mt-0.5 leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{item.whyItMatters}</span>
+            <span className="block text-[13px] mt-0.5 leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{item.whyItMatters}</span>
           </span>
           <TextAction onClick={() => onNavigate(item.tab)} className="no-print">
             Review<span className="sr-only">: {item.label}</span>
@@ -60,10 +60,10 @@ function AssumptionList({ assumptions }: { assumptions: VerdictAssumption[] }) {
         const origin = ORIGIN_COPY[assumption.origin];
         return (
           <div key={assumption.key} className="flex items-baseline justify-between gap-4 py-2" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-            <dt className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{assumptionLabel(assumption.key)}</dt>
+            <dt className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{assumptionLabel(assumption.key)}</dt>
             <dd className="text-right">
               <span className="text-sm tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{formatAssumption(assumption)}</span>
-              <span className="block text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: origin.color }}>{origin.label}</span>
+              <span className="block text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: origin.color }}>{origin.label}</span>
             </dd>
           </div>
         );

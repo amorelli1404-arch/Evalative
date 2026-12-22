@@ -22,10 +22,11 @@ import {
   type HistoryMetric, type HistoryRange, type IndexLine, type IndexPoint, type SeriesPoint,
 } from "../../lib/marketHistory";
 import LineChart, { type LineSeries } from "./charts/LineChart";
+import { METRIC_COPY } from "./marketMetrics";
 import { handleRadioKeys, radioTabIndex } from "./radioKeys";
 import { ErrorState, LoadingState, SourceLine, UnavailableState } from "./states";
 import { COLORS, FONT_FAMILY, SPACE, TYPE } from "./theme";
-import { DataTable, Disclosure, Eyebrow, formatCompactCurrency, formatCurrency, formatPercent, formatSignedPercent, type DataTableColumn } from "./ui";
+import { DataTable, Disclosure, Eyebrow, formatPercent, formatSignedPercent, type DataTableColumn } from "./ui";
 import { useValuationReportSource } from "./usePropertyData";
 
 type ViewKey = HistoryMetric | "index";
@@ -55,12 +56,6 @@ const VIEW_OPTIONS: { key: ViewKey; label: string }[] = [
   { key: "days", label: "Days on market" },
   { key: "index", label: "Neighborhood vs wider area" },
 ];
-
-const METRIC_COPY: Record<HistoryMetric, { name: string; caption: string; format: (v: number) => string; tick: (v: number) => string }> = {
-  price: { name: "Median asking price", caption: "Median asking price, $", format: formatCurrency, tick: formatCompactCurrency },
-  listings: { name: "Homes for sale", caption: "Homes listed for sale", format: (v) => Math.round(v).toLocaleString("en-US"), tick: (v) => Math.round(v).toLocaleString("en-US") },
-  days: { name: "Median days on market", caption: "Median days on the market", format: (v) => `${Math.round(v)} days`, tick: (v) => `${Math.round(v)}` },
-};
 
 const TABLE_MIN_WIDTH_PX = 320;
 const formatIndex = (value: number) => value.toFixed(1);
@@ -197,7 +192,7 @@ function ChipGroup<Key extends string>({ label, options, active, onChange }: { l
             aria-checked={isActive}
             tabIndex={radioTabIndex(isActive, index, true)}
             onClick={() => onChange(option.key)}
-            className="ws-chip px-2.5 py-1.5 text-xs"
+            className="ws-chip px-2.5 py-1.5 text-[13px]"
             style={{ fontFamily: FONT_FAMILY.body, fontWeight: isActive ? 600 : 400, color: isActive ? COLORS.canvas : COLORS.inkMuted, backgroundColor: isActive ? COLORS.ink : "transparent", border: `1px solid ${isActive ? COLORS.ink : COLORS.lineStrong}`, borderRadius: "var(--ws-radius)" }}
           >
             {option.label}

@@ -110,7 +110,7 @@ export default function CapitalDecisionEngine({ onNavigate }: PanelProps) {
           <span className="text-2xl block mb-2" style={{ fontFamily: FONT_FAMILY.mono, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>
             {formatCurrency(capitalInputs.monthlyOwnCost)}
           </span>
-          <p className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+          <p className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
             Mortgage, tax, insurance, HOA and maintenance, calculated from your financing numbers.{" "}
             <button onClick={() => onNavigate("financial")} className="underline">
               Edit financing
@@ -128,7 +128,7 @@ export default function CapitalDecisionEngine({ onNavigate }: PanelProps) {
         <DecisionPanel id="renovate_vs_sell" active={activeDecision}>
         <DecisionReportCard report={renovateVsSell}>
           <label className="block mb-3">
-            <span className="block mb-1.5 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+            <span className="block mb-1.5 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
               Project
             </span>
             <select
@@ -155,7 +155,7 @@ export default function CapitalDecisionEngine({ onNavigate }: PanelProps) {
             <NumberField label="Carrying cost per month ($)" value={renovation.monthlyCarryingCost} step={50} min={0} onChange={editRenovation("monthlyCarryingCost")} />
             <NumberField label="Still owed on the loan ($)" value={renovation.loanBalance} step={1000} min={0} onChange={editRenovation("loanBalance")} />
           </div>
-          <p className="text-xs mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+          <p className="text-[13px] mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
             Cost and value start from national averages for this project ({benchmark.source.name}). Replace them with a contractor&apos;s quote and a local agent&apos;s view.
           </p>
         </DecisionReportCard>
@@ -180,7 +180,7 @@ export default function CapitalDecisionEngine({ onNavigate }: PanelProps) {
               Add fees to the loan
             </label>
           </div>
-          <p className="text-xs mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+          <p className="text-[13px] mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
             The new rate starts at your current rate. Enter a lender&apos;s quote to see a real comparison.
           </p>
         </DecisionReportCard>

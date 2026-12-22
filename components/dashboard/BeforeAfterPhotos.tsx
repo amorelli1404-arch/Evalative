@@ -112,7 +112,7 @@ function PhotoSlot({ side, url, isBusy, onPick, onClear }: PhotoSlotProps) {
   );
 }
 
-const TAG_STYLE = { ...TYPE.fieldLabel, fontSize: "10px", color: COLORS.ink, backgroundColor: alpha(COLORS.canvas, 0.82), borderRadius: 2 } as const;
+const TAG_STYLE = { ...TYPE.fieldLabel, fontSize: "13px", color: COLORS.ink, backgroundColor: alpha(COLORS.canvas, 0.82), borderRadius: 2 } as const;
 
 /** The two photos stacked; dragging (or the arrow keys) moves the divide. */
 function Comparison({ before, after, kind }: { before: string; after: string; kind: AfterPhotoKind }) {

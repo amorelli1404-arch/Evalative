@@ -78,7 +78,7 @@ export default function AnalysisPath({ metrics, visitedViews, onNavigate }: Anal
           return (
             <li key={step.stepKey} style={{ borderTop: `1px solid ${isNext ? COLORS.accent : COLORS.hairline}` }}>
               <button type="button" onClick={() => onNavigate(step.tab)} className="ws-row ws-path-step group w-full h-full text-left flex flex-col gap-1.5 pt-4 pb-6 px-1">
-                <span className="flex items-center justify-between gap-2 text-[11px] uppercase" style={{ fontFamily: FONT_FAMILY.body, letterSpacing: "0.08em", color: isNext ? COLORS.accent : COLORS.inkMuted }}>
+                <span className="flex items-center justify-between gap-2 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: isNext ? COLORS.accent : COLORS.inkMuted }}>
                   <span>
                     <span style={{ fontFamily: FONT_FAMILY.mono }}>{String(i + 1).padStart(2, "0")}</span> · {step.label}
                   </span>
@@ -86,7 +86,7 @@ export default function AnalysisPath({ metrics, visitedViews, onNavigate }: Anal
                   {isNext && !isVisited && <span>Next</span>}
                 </span>
                 <span style={{ ...TYPE.subTitle, color: COLORS.ink }}>{step.question}</span>
-                <span className="text-xs leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{findings[step.stepKey]}</span>
+                <span className="text-[13px] leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{findings[step.stepKey]}</span>
               </button>
             </li>
           );

@@ -66,7 +66,7 @@ export function Eyebrow({ children, className = "mb-2" }: { children: ReactNode;
 export function MaxBadge() {
   return (
     <span
-      className="inline-block text-[11px] uppercase px-2 py-1 mb-2"
+      className="inline-block text-[13px] px-2 py-1 mb-2"
       style={{ border: `1px solid ${COLORS.accent}`, color: COLORS.accent, fontFamily: FONT_FAMILY.body, letterSpacing: "0.08em" }}
     >
       Max
@@ -251,13 +251,13 @@ export function Disclosure({ summary, children }: { summary: string; children: R
   return (
     <details className="ws-disclosure mt-3">
       <summary
-        className="cursor-pointer list-none text-xs inline-flex items-center gap-1.5 select-none"
-        style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}
+        className="cursor-pointer list-none inline-flex items-center gap-1.5 min-h-[40px] select-none"
+        style={{ ...TYPE.caption, color: COLORS.inkMuted }}
       >
         <span className="ws-disclosure-mark" aria-hidden="true">+</span>
         {summary}
       </summary>
-      <div className="mt-2 text-xs leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+      <div className="mt-1 pb-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
         {children}
       </div>
     </details>
@@ -298,7 +298,7 @@ export function PrimaryButton({
       type={type}
       onClick={onClick}
       disabled={disabled}
-      className={`ws-primary font-medium disabled:opacity-50 ${size === "sm" ? "px-3.5 py-2 text-xs" : "px-5 py-2.5 text-sm"}`}
+      className={`ws-primary font-medium disabled:opacity-50 ${size === "sm" ? "px-4 min-h-[40px] text-sm" : "px-5 min-h-[44px] text-[15px]"}`}
       style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.accent, color: COLORS.canvas }}
     >
       {children}
@@ -454,7 +454,7 @@ function SortableTh({ label, children, isNumeric = false, minWidth, direction, o
         style={{ ...TYPE.fieldLabel, color: direction === null ? COLORS.inkMuted : COLORS.ink }}
       >
         <span>{children}</span>
-        <span aria-hidden="true" style={{ fontSize: "11px", lineHeight: 1, color: direction === null ? COLORS.inkFaint : COLORS.accent }}>{SORT_MARK[direction ?? "none"]}</span>
+        <span aria-hidden="true" style={{ fontSize: "13px", lineHeight: 1, color: direction === null ? COLORS.inkFaint : COLORS.accent }}>{SORT_MARK[direction ?? "none"]}</span>
       </button>
     </th>
   );

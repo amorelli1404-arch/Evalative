@@ -133,7 +133,7 @@ export default function VerdictFigures({ metrics, realRent, onNavigate }: { metr
         title="The figures the decision rests on."
         action={<span className="no-print"><TextAction onClick={() => onNavigate("financial")}>Adjust assumptions</TextAction></span>}
       />
-      <dl className="grid grid-cols-2 lg:grid-cols-5 lg:divide-x" style={{ borderTop: RULE, borderBottom: RULE, borderColor: COLORS.hairline }}>
+      <dl className="grid grid-cols-2 lg:grid-cols-5 lg:divide-x lg:divide-[color:var(--ws-line)]" style={{ borderTop: RULE, borderBottom: RULE, borderColor: COLORS.hairline }}>
         <KeyFigure label="Price against value" value={differenceValue} note={differenceNote} color={difference !== null && difference > 0 ? COLORS.clay : difference !== null && difference < 0 ? COLORS.moss : COLORS.ink} />
         <KeyFigure
           label={<Term term="grossYield">Gross rental yield</Term>}

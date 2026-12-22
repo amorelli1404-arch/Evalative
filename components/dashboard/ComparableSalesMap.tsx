@@ -55,6 +55,21 @@ function PanToSelected({ position }: { position: [number, number] | null }) {
   return null;
 }
 
+/** Leaflet measures itself only when the window resizes. A map shown again after being hidden needs measuring too. */
+function MeasureWhenShown() {
+  const map = useMap();
+  useEffect(() => {
+    if (typeof ResizeObserver === "undefined") return;
+    const observer = new ResizeObserver(([entry]) => {
+      // While hidden it has no size, and measuring then would move the center.
+      if (entry.contentRect.width > 0 && entry.contentRect.height > 0) map.invalidateSize({ animate: false });
+    });
+    observer.observe(map.getContainer());
+    return () => observer.disconnect();
+  }, [map]);
+  return null;
+}
+
 /** Widest a popup's content may be, in pixels. */
 const POPUP_WIDTH = { full: 300, compact: 150 } as const;
 /** Room kept around an open popup's marker, in pixels: half the popup's width at the sides, its height above. */
@@ -106,6 +121,7 @@ export default function ComparableSalesMap({
       />
       <PanToSelected position={selected ? [selected.latitude, selected.longitude] : null} />
       <StepToPopup size={size} />
+      <MeasureWhenShown />
       <CircleMarker
         center={[subjectLatitude, subjectLongitude]}
         radius={9}

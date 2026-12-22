@@ -43,7 +43,7 @@ function MetricRow({
       <div className="sm:col-span-5 order-1 sm:order-2 sm:text-right">
         <Eyebrow className="sm:hidden mb-2">{label}</Eyebrow>
         <Figure size="lg" color={figureColor}>{figure}</Figure>
-        <button type="button" onClick={onOpen} className="no-print ws-link mt-2 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        <button type="button" onClick={onOpen} className="no-print ws-link mt-2 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           {openLabel}
         </button>
       </div>

@@ -64,7 +64,7 @@ export default function RiskAndHorizons() {
           eyebrow="Projection"
           title="Where this stands after five and ten years"
           description={`Your expected case, at ${formatPercent(assumptions.annualAppreciationPercent)} growth in value a year. ${rentAndCostSentence(assumptions)}`}
-          tag="Modelled"
+          tag="Modeled"
         />
         <DataTable caption="Expected case after five and ten years" columns={HORIZON_COLUMNS} rows={horizons} rowKey={(row) => String(row.years)} mobile="stack" />
         <SourceNote>
@@ -78,7 +78,7 @@ export default function RiskAndHorizons() {
           eyebrow="Risk"
           title="What each setback would cost"
           description={`One thing made worse at a time, measured against your expected case over the ${assumptions.holdingYears}-year holding period.`}
-          tag="Modelled"
+          tag="Modeled"
         />
         <DataTable caption="Cost of each setback against the expected case" columns={RISK_COLUMNS} rows={scenarios} rowKey={(row) => row.id} mobile="stack" minWidth={760} />
         <SourceNote>

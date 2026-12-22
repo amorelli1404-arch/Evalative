@@ -5,7 +5,7 @@
  *
  * Rental Analysis section. Sourced market information (RentCast's rent
  * estimate for this address, its rental comparables and the recorded rent
- * history, with the advertised rents drawn as a distribution) is kept visibly separate from modelled figures (the user's own
+ * history, with the advertised rents drawn as a distribution) is kept visibly separate from modeled figures (the user's own
  * rent assumption and the short-let comparison). With no property connected
  * the sourced half shows labelled demo data, which can never be copied into
  * the user's model.
@@ -41,7 +41,7 @@ function SourcedFigure({ label, value, note }: { label: string; value: string; n
     <div className="py-5 pr-6" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
       <Eyebrow className="mb-1">{label}</Eyebrow>
       <Figure size="md">{value}</Figure>
-      <p className="mt-1.5 text-[11px] leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{note}</p>
+      <p className="mt-1.5 text-[13px] leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{note}</p>
     </div>
   );
 }
@@ -58,7 +58,7 @@ function RentalCompsTable({ comps, subjectBeds, isDemo }: { comps: RentalCompara
         <thead>
           <tr>
             {headers.map((h, i) => (
-              <th key={h} className={`py-2.5 pr-4 text-[11px] uppercase font-medium ${i === 0 ? "text-left" : "text-right"}`} style={{ color: COLORS.inkMuted, letterSpacing: "0.06em" }}>{h}</th>
+              <th key={h} className={`py-2.5 pr-4 text-[13px] font-medium ${i === 0 ? "text-left" : "text-right"}`} style={{ color: COLORS.inkMuted }}>{h}</th>
             ))}
           </tr>
         </thead>
@@ -71,7 +71,7 @@ function RentalCompsTable({ comps, subjectBeds, isDemo }: { comps: RentalCompara
               <tr key={`${c.formatted_address}-${i}`} className="ws-row" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
                 <td className="py-3 pr-4" style={{ color: COLORS.ink, minWidth: 220 }}>
                   {c.formatted_address}
-                  <span className="block text-[11px] leading-snug mt-0.5" style={{ color: COLORS.inkMuted }}>
+                  <span className="block text-[13px] leading-snug mt-0.5" style={{ color: COLORS.inkMuted }}>
                     {explainComparable(c, relevance.subject, relevance.today, relevance.options).summary}
                   </span>
                 </td>
@@ -140,7 +140,7 @@ function RentEvidence({ marketIntelligence, isDemo }: { marketIntelligence: Mark
       {!isDemo && rentEstimate !== null && Math.round(rentEstimate) !== Math.round(assumptions.monthlyRent) && (
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4 px-5" style={{ backgroundColor: COLORS.raised, borderLeft: `2px solid ${COLORS.accent}` }}>
           <p className="text-sm flex-1 min-w-[16rem]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-            Your model assumes {formatCurrency(assumptions.monthlyRent)}/mo — {assumptions.monthlyRent > rentEstimate ? "above" : "below"} RentCast&apos;s estimate by{" "}
+            Your model assumes {formatCurrency(assumptions.monthlyRent)}/mo, {assumptions.monthlyRent > rentEstimate ? "above" : "below"} RentCast&apos;s estimate by{" "}
             {formatCurrency(Math.abs(assumptions.monthlyRent - rentEstimate))}.
           </p>
           <PrimaryButton onClick={() => setAssumption("monthlyRent", Math.round(rentEstimate))}>Use {formatCurrency(rentEstimate)} in my model</PrimaryButton>
@@ -195,8 +195,8 @@ export default function RentalAnalysis({ onNavigate }: PanelProps) {
             <Eyebrow className="mb-1">Net yield</Eyebrow>
             <Figure size="md">{formatPercent(yields.netYieldPercent)}</Figure>
           </div>
-          <p className="col-span-2 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-            Modelled on {formatCurrency(assumptions.monthlyRent)}/mo. Gross is before any cost; net is after vacancy, management and running
+          <p className="col-span-2 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+            Modeled on {formatCurrency(assumptions.monthlyRent)}/mo. Gross is before any cost; net is after vacancy, management and running
             costs, on the total acquisition cost.{" "}
             <TextAction onClick={() => onNavigate("financial")}>Adjust in Investment</TextAction>
           </p>
@@ -206,7 +206,7 @@ export default function RentalAnalysis({ onNavigate }: PanelProps) {
       <section aria-labelledby="yield-ladder-title">
         <div className="flex items-baseline gap-3 mb-2">
           <Eyebrow className="mb-0">Yield breakdown</Eyebrow>
-          <span className="text-[11px] uppercase" style={{ color: COLORS.ochre, fontFamily: FONT_FAMILY.body, letterSpacing: "0.08em" }}>Modelled</span>
+          <span className="text-[13px]" style={{ color: COLORS.ochre, fontFamily: FONT_FAMILY.body }}>Modeled</span>
         </div>
         <h3 id="yield-ladder-title" className="mb-6" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>
           Where the rent goes before it reaches you.
@@ -227,7 +227,7 @@ export default function RentalAnalysis({ onNavigate }: PanelProps) {
       <section aria-label="Rental strategy comparison" style={{ borderTop: `1px solid ${COLORS.hairline}` }} className="pt-10">
         <div className="flex items-baseline gap-3 mb-6">
           <Eyebrow className="mb-0">Long-term vs short-term let</Eyebrow>
-          <span className="text-[11px] uppercase" style={{ color: COLORS.ochre, fontFamily: FONT_FAMILY.body, letterSpacing: "0.08em" }}>Modelled</span>
+          <span className="text-[13px]" style={{ color: COLORS.ochre, fontFamily: FONT_FAMILY.body }}>Modeled</span>
         </div>
         <RentalStrategyComparison metrics={metrics} />
       </section>

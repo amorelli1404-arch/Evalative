@@ -35,14 +35,14 @@ function SummaryStat({
 }: { label: string; value: number | null; count: number; total: number; format?: (value: number) => string }) {
   return (
     <div>
-      <span className="block text-xs uppercase tracking-wide mb-1 lg:min-h-[2rem]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.05em" }}>
+      <span className="block text-[13px] leading-4 mb-1 lg:min-h-[2rem]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
         {label}
       </span>
       <span className="text-xl block" style={{ fontFamily: FONT_FAMILY.mono, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>
         {value !== null ? format(value) : "Not available"}
       </span>
       {value !== null && count < total && (
-        <span className="text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        <span className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           From {count} of {total} propert{total === 1 ? "y" : "ies"}; the rest are missing this data.
         </span>
       )}
@@ -81,7 +81,7 @@ function GroupField({ property, onGroupChange }: { property: PortfolioProperty; 
       className="w-full px-2 py-1 text-sm border"
       style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }}
     />
-    {error && <span role="alert" className="block mt-1 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>{error}</span>}
+    {error && <span role="alert" className="block mt-1 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>{error}</span>}
     </>
   );
 }
@@ -96,7 +96,7 @@ function PropertyName({ property }: { property: PortfolioProperty }) {
     <>
       {property.address_line1}, {property.city}, {property.state}
       {property.data_sync_status !== "synced" && (
-        <span className="ml-2 text-xs" style={{ color: COLORS.ochre }}>
+        <span className="ml-2 text-[13px]" style={{ color: COLORS.ochre }}>
           {property.data_sync_status === "pending" ? "Syncing" : property.data_sync_status}
         </span>
       )}
@@ -216,7 +216,7 @@ function PortfolioSummaryView({ portfolio, onGroupChange }: PortfolioSummaryView
               minWidth={PORTFOLIO_TABLE_MIN_WIDTH_PX}
             />
             {onGroupChange && (
-              <p className="text-[11px] mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              <p className="text-[13px] mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
                 Click a property&apos;s group field to label it (e.g. &quot;Rentals&quot;). It is saved as soon as you click away.
               </p>
             )}

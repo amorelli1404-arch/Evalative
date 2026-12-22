@@ -23,7 +23,7 @@ import AnalysisPath from "./AnalysisPath";
 import AnalysisTabs, { type AnalysisTab, type AnalysisTabKey } from "./AnalysisTabs";
 import { useAssumptions } from "./AssumptionsContext";
 import ClosestComparables from "./ClosestComparables";
-import { Market } from "./home/AccountWidgets";
+import LocalMarket from "./home/LocalMarket";
 import OpportunityList from "./OpportunityList";
 import ValuationHistoryChart from "./ValuationHistoryChart";
 import { useDebouncedValue } from "./useDebouncedValue";
@@ -142,7 +142,7 @@ function DecisionReads({ reads, onNavigate }: { reads: DecisionRead[]; onNavigat
                 onClick={() => onNavigate(r.tab)}
                 className="ws-row w-full text-left grid sm:grid-cols-12 gap-x-6 gap-y-1 py-5 px-1"
               >
-                <span className="sm:col-span-4 text-xs pt-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{r.title}</span>
+                <span className="sm:col-span-4 text-[13px] pt-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{r.title}</span>
                 <span className="sm:col-span-8">
                   <span className="block text-lg" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: tone.fg }}>{r.headline}</span>
                   <span className="block text-sm mt-1 leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{r.detail}</span>
@@ -174,7 +174,7 @@ function ValuationNotes({ evidence }: { evidence: ValuationEvidence }) {
       <dl className="mt-8 grid sm:grid-cols-3 gap-x-8 gap-y-4">
         {facts.map((fact) => (
           <div key={fact.label}>
-            <dt className="text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{fact.label}</dt>
+            <dt className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{fact.label}</dt>
             <dd className="text-sm mt-0.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{fact.value}</dd>
           </div>
         ))}
@@ -202,7 +202,7 @@ function AroundTheProperty({ evidence, onNavigate }: { evidence: ValuationEviden
     <div className="mt-14 flex flex-col gap-14">
       <ValuationHistoryChart propertyId={propertyId} evidence={evidence} />
       {isSynced && <ClosestComparables onNavigate={onNavigate} />}
-      {isSynced && <Market onNavigate={onNavigate} isSynced />}
+      {isSynced && <LocalMarket onNavigate={onNavigate} isSynced />}
     </div>
   );
 }

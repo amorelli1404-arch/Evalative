@@ -48,7 +48,7 @@ export default function ComparativeMarketAnalysis() {
               {estimatedValue !== null ? formatEstimate(estimatedValue) : "Include at least 1 comp"}
             </span>
             {estimatedValue !== null && (
-              <p className="text-xs mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              <p className="text-[13px] mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
                 Average price per sq ft of the included comparables × your {assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft.
               </p>
             )}

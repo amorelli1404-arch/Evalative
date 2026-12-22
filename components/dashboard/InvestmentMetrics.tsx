@@ -38,7 +38,7 @@ function MetricStat({
       <span className="text-xl block mb-1" style={{ fontFamily: FONT_FAMILY.mono, fontWeight: 600, letterSpacing: "-0.02em", color }}>
         {value}
       </span>
-      <p className="text-[11px] leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+      <p className="text-[13px] leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
         {definition}
       </p>
     </div>
@@ -61,7 +61,7 @@ function MetricsPanels({ metrics, isDemo, downPaymentPct }: {
           <MetricStat label="Monthly rent" value={formatCurrency(metrics.monthly_rent_used)} definition={isDemo ? "Demo rent estimate." : "RentCast long-term rent estimate."} />
           <MetricStat label="Mortgage rate" value={formatPercent(metrics.mortgage_rate_used_pct)} definition={isDemo ? "The rate in your own assumptions." : "Today's 30-year fixed rate."} />
         </div>
-        <p className="text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        <p className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           {isDemo
             ? "The down payment is the only input you can change here. The value and rent above are demo figures."
             : "The down payment is the only input you can change here — every other figure above is synced data, not a hypothetical."}{" "}
@@ -154,7 +154,7 @@ function MetricsPanels({ metrics, isDemo, downPaymentPct }: {
             definition="Internal rate of return on the cash flow and exit-equity series, assuming no price appreciation."
           />
         </div>
-        <p className="text-[11px] mt-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        <p className="text-[13px] mt-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           Every figure on this tab assumes the property's value stays exactly where it is today — no appreciation,
           no depreciation. That is deliberate: it keeps this tab a read on cash flow and loan paydown alone,
           without a forecast. For a projection that includes appreciation and lets you edit every assumption,

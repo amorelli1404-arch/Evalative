@@ -99,7 +99,7 @@ export function RateTracking({ rates, homeValue, isDemo = false }: { rates: Mort
             <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
               {result.interpretation}
             </p>
-            <p className="mt-2 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+            <p className="mt-2 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
               {summary.change4wPctPoints === null ? "No 4-week rate change is available to apply yet." : `Applies the rate change of the last 4 weeks (${signedPoints(summary.change4wPctPoints)}).`}
             </p>
           </Panel>

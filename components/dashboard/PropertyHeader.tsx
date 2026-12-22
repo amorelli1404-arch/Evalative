@@ -173,12 +173,12 @@ function Visual({ status, propertyId, title }: { status: AnalysisStatus; propert
       <div className="absolute right-3 top-3 z-[1000] flex flex-col items-end gap-2 max-w-[calc(100%-4.5rem)]">
         {hasMap && photo.url && <VisualSwitch view={choice} onChange={setChoice} />}
         {showsMap && (
-          <span className="text-[11px] uppercase px-2 py-1" style={{ ...PLATE_LABEL, backgroundColor: TINT.canvasScrim }}>
+          <span className="text-[13px] px-2 py-1" style={{ ...PLATE_LABEL, backgroundColor: TINT.canvasScrim }}>
             Location · {marketData.comparables.length} comparables
           </span>
         )}
         {!showsMap && !photo.url && (
-          <span className="text-[11px] uppercase px-2 py-1 text-right" style={{ ...PLATE_LABEL, backgroundColor: TINT.canvasScrim }}>Illustrative photograph, not this property</span>
+          <span className="text-[13px] px-2 py-1 text-right" style={{ ...PLATE_LABEL, backgroundColor: TINT.canvasScrim }}>Illustrative photograph, not this property</span>
         )}
       </div>
       {/* Replace and Remove act on the photo, so they are offered while it is the thing on screen. */}
@@ -211,7 +211,7 @@ function HeadlineFigure({ label, children, note, delay, provenance }: HeadlineFi
       >
         {children}
       </span>
-      <span className="block mt-2 text-xs leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{note}</span>
+      <span className="block mt-2 text-[13px] leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{note}</span>
     </div>
   );
 }
@@ -298,7 +298,7 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
 
         <div className="relative min-w-0 flex flex-col justify-end px-5 py-7 md:px-10 md:py-10 lg:order-1">
           <div className="max-w-[760px]">
-            <span className="ws-enter inline-flex items-center gap-2 text-[11px] mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.04em" }}>
+            <span className="ws-enter inline-flex items-center gap-2 text-[13px] mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.04em" }}>
               <span aria-hidden="true" className="inline-block rounded-full" style={{ width: 7, height: 7, backgroundColor: status.color }} />
               {status.label}
             </span>
@@ -323,7 +323,7 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
               <HeadlineFigure
                 label="Investment verdict"
                 delay={380}
-                provenance={evidence.isStartingPrice ? null : { kind: "estimate", label: "Modelled" }}
+                provenance={evidence.isStartingPrice ? null : { kind: "estimate", label: "Modeled" }}
                 note={evidence.isStartingPrice ? "A verdict on the starting figure would not be about this home." : <>Score {assessment.score}/100 · valuation reliability <span style={{ color: reliability.color }}>{reliability.label.toLowerCase()}</span></>}
               >
                 {evidence.isStartingPrice ? <span style={{ color: COLORS.inkMuted }}>Enter a price</span> : <span style={{ color: rating.color }}>{rating.label}</span>}
@@ -349,7 +349,7 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
               )}
             </div>
 
-            <p className="ws-enter mt-5 text-[11px]" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted, animationDelay: "560ms" }}>
+            <p className="ws-enter mt-5 text-[13px]" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted, animationDelay: "560ms" }}>
               {evidence.asOf ? `Valuation as of ${formatDate(evidence.asOf)} · mortgage rate used` : "Mortgage rate used"} {assumptions.interestRatePercent.toFixed(2)}%{liveRate}
             </p>
           </div>

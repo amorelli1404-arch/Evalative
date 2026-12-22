@@ -5,7 +5,7 @@
  *
  * Long-term let vs short-term let, side by side. The long-term column uses
  * the shared assumptions (rent, vacancy, management); the short-term column
- * is modelled purely from inputs the user types here -- no short-term
+ * is modeled purely from inputs the user types here -- no short-term
  * rental data source is connected, so the inputs start empty rather than
  * pretending to know local nightly rates or occupancy.
  */
@@ -44,7 +44,7 @@ function Column({
     <div className="py-2">
       <div className="flex items-baseline justify-between gap-3 mb-3">
         <span className="text-lg" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>{title}</span>
-        <span className="text-[11px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.08em" }}>{tag}</span>
+        <span className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{tag}</span>
       </div>
       {rows.map(([label, value]) => (
         <div key={label} className="flex justify-between gap-4 py-2 text-sm" style={{ borderBottom: `1px solid ${COLORS.hairline}`, fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
@@ -107,7 +107,7 @@ export default function RentalStrategyComparison({ metrics }: { metrics: Workspa
           />
           <Column
             title="Short-term let"
-            tag="Modelled from your inputs"
+            tag="Modeled from your inputs"
             muted={!strReady}
             rows={[
               ["Booking revenue", strReady ? `${formatCurrency(shortTerm.grossRevenue)}/yr` : "—"],

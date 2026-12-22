@@ -20,8 +20,9 @@ export interface PropertyPhoto {
   remove: () => Promise<string | null>;
 }
 
-export function usePropertyPhoto(propertyId: string | null): PropertyPhoto {
-  const [shown, setShown] = useState<{ propertyId: string; url: string } | null>(null);
+/** `isRead` says whether this browser has answered yet; until then a null url says nothing. */
+export function usePropertyPhoto(propertyId: string | null): PropertyPhoto & { isRead: boolean } {
+  const [shown, setShown] = useState<{ propertyId: string; url: string | null } | null>(null);
 
   useEffect(() => {
     if (propertyId === null) return undefined;
@@ -33,7 +34,7 @@ export function usePropertyPhoto(propertyId: string | null): PropertyPhoto {
       if (!isCurrent) return;
       if (url) URL.revokeObjectURL(url);
       url = photo ? URL.createObjectURL(photo) : null;
-      setShown(url ? { propertyId, url } : null);
+      setShown({ propertyId, url });
     };
     const onChange = (event: Event) => {
       if ((event as CustomEvent<string>).detail === propertyId) void load();
@@ -72,5 +73,6 @@ export function usePropertyPhoto(propertyId: string | null): PropertyPhoto {
   }, [propertyId]);
 
   // A photo belongs to the property it was read for, never to the one opened since.
-  return { url: shown !== null && shown.propertyId === propertyId ? shown.url : null, save, remove };
+  const isRead = propertyId === null || shown?.propertyId === propertyId;
+  return { url: shown !== null && shown.propertyId === propertyId ? shown.url : null, isRead, save, remove };
 }

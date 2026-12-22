@@ -39,7 +39,7 @@ function SectionRow({ id, number, state }: { id: ReportSectionId; number: number
             {isLocked && <span id={reasonId} style={QUIET}> · always printed</span>}
           </span>
         </label>
-        <button type="button" aria-expanded={isNoteOpen} aria-controls={noteId} onClick={() => setIsNoteOpen((open) => !open)} className="ws-link shrink-0 text-xs py-1.5" style={TEXT}>
+        <button type="button" aria-expanded={isNoteOpen} aria-controls={noteId} onClick={() => setIsNoteOpen((open) => !open)} className="ws-link shrink-0 text-[13px] py-1.5" style={TEXT}>
           {isNoteOpen ? "Close note" : hasNote ? "Edit note" : "Add a note"}
           <span className="sr-only"> on {title}</span>
         </button>
@@ -90,7 +90,7 @@ export default function ReportSectionsForm({ state, kitchen, onOpenKitchen }: Re
           {kitchen
             ? `${kitchen.scope}, ${kitchen.expected} expected. ${kitchen.priceTag}.`
             : "There is no kitchen plan with a priced item here yet. "}
-          {!kitchen && <TextAction onClick={onOpenKitchen} className="!text-xs">Open the kitchen plan</TextAction>}
+          {!kitchen && <TextAction onClick={onOpenKitchen}>Open the kitchen plan</TextAction>}
         </p>
       </div>
 

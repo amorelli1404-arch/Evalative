@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import { COLORS, MOTION, SHADOW, TINT, TYPE, alpha } from "../components/dashboard/theme";
 import {
-  COUNT_UP_MS, DRAW_MS, DURATION_MS, EASING, SETTLE_MS, countAt, easeOutCubic, prefersReducedMotion, scrollBehaviorFor, staggerDelayMs, transitionFor,
+  COUNT_UP_MS, DRAW_MS, DURATION_MS, EASING, SETTLE_MS, SLIDE_MS, countAt, easeOutCubic, prefersReducedMotion, scrollBehaviorFor, staggerDelayMs, transitionFor,
 } from "./motion";
 
 describe("easeOutCubic", () => {
@@ -67,7 +67,7 @@ describe("motion tokens", () => {
 
   test("the theme exposes the same numbers", () => {
     expect([MOTION.fastMs, MOTION.baseMs, MOTION.slowMs]).toEqual([DURATION_MS.fast, DURATION_MS.base, DURATION_MS.slow]);
-    expect([MOTION.countUpMs, MOTION.drawMs, MOTION.settleMs]).toEqual([COUNT_UP_MS, DRAW_MS, SETTLE_MS]);
+    expect([MOTION.countUpMs, MOTION.drawMs, MOTION.settleMs, MOTION.slideMs]).toEqual([COUNT_UP_MS, DRAW_MS, SETTLE_MS, SLIDE_MS]);
   });
 });
 
@@ -173,6 +173,7 @@ describe("app/globals.css mirrors the tokens", () => {
     expect(cssVariable("ws-slow")).toBe(`${DURATION_MS.slow}ms`);
     expect(cssVariable("ws-draw")).toBe(`${DRAW_MS}ms`);
     expect(cssVariable("ws-settle")).toBe(`${SETTLE_MS}ms`);
+    expect(cssVariable("ws-slide")).toBe(`${SLIDE_MS}ms`);
   });
 
   test("sticky offsets read one header-height variable", () => {

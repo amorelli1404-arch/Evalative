@@ -205,6 +205,14 @@ export function viewOf(key: string): WorkspaceView | null {
   return resolved ? VIEW_INDEX[resolved.view].view : null;
 }
 
+/** Which way a view lies from the one before it: beside it within a section, by their order there, or in another section. */
+export function viewDirection(from: string, to: string): "left" | "right" | "other" {
+  const section = sectionOfView(to);
+  if (from === to || section === null || section !== sectionOfView(from)) return "other";
+  const at = (key: string) => section.views.findIndex((view) => view.key === resolveView(key)?.view);
+  return at(to) === at(from) ? "other" : at(to) > at(from) ? "right" : "left";
+}
+
 /** The section with this key. Null for an unknown key. */
 export function sectionByKey(sectionKey: string): WorkspaceSection | null {
   const found = WORKSPACE_SECTIONS.filter((section) => section.key === sectionKey);

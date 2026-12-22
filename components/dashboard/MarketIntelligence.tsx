@@ -80,7 +80,7 @@ function TrendHeadline({ values, from, to, positiveIsGood }: { values: number[];
         {rising ? "+" : change.percent < 0 ? "−" : ""}
         {Math.abs(change.percent).toFixed(1)}%
       </span>
-      <span className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+      <span className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
         {from} to {to}
       </span>
     </p>
@@ -93,7 +93,7 @@ export function PriceTrendPanel({ trend, isDemo = false }: { trend: PriceTrend; 
     <div>
       <div className="flex flex-wrap items-baseline justify-between gap-2 mb-4">
         <Eyebrow className="mb-0">House prices across {isDemo ? "the state" : trend.state}</Eyebrow>
-        <span className="text-[11px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.08em" }}>
+        <span className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           State level · quarterly
         </span>
       </div>
@@ -173,12 +173,12 @@ function LocalMarketStats({
       <dl className="grid grid-cols-2 lg:grid-cols-4" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
         {items.map((item) => (
           <div key={item.label} className="py-4 pr-4" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-            <dt className="text-[11px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.06em" }}>{item.label}</dt>
+            <dt className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{item.label}</dt>
             <dd className="mt-1 text-2xl" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>{item.value}</dd>
           </div>
         ))}
       </dl>
-      <p className="mt-3 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+      <p className="mt-3 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
         From the {compCount} comparable listing{compCount === 1 ? "" : "s"} {isDemo ? "in the demo data" : "RentCast returned for this address"} — listing prices, not
         confirmed sale prices. Absorption rate and transaction counts are not available from the connected sources.
       </p>
@@ -230,7 +230,7 @@ function MarketReading({ findings }: { findings: MarketFinding[] }) {
         <li key={f.key} className="py-5" style={{ borderTop: `2px solid ${TONE_COLOR[f.tone]}` }}>
           <h3 className="text-xl leading-snug" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>{f.title}</h3>
           <p className="mt-2 text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{f.meaning}</p>
-          <p className="mt-3 text-[11px]" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkFaint }}>{f.evidence}</p>
+          <p className="mt-3 text-[13px] first-letter:uppercase" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkFaint }}>{f.evidence}</p>
         </li>
       ))}
     </ol>
@@ -298,7 +298,7 @@ export default function MarketIntelligence({ onNavigate }: PanelProps) {
             <Eyebrow className="mb-0">Listings around this address · select one for details</Eyebrow>
             <div className="flex flex-wrap gap-x-4 gap-y-1">
               {mapLegend(isDemo).map((item) => (
-                <span key={item.label} className="flex items-center gap-1.5 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+                <span key={item.label} className="flex items-center gap-1.5 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
                   <span className="inline-block w-2.5 h-2.5 rounded-full" style={{ backgroundColor: item.color }} />
                   {item.label}
                 </span>
@@ -320,7 +320,7 @@ export default function MarketIntelligence({ onNavigate }: PanelProps) {
           )}
           <p className="mt-3" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Every price is an asking price; no sold prices are available.</p>
           {isDemo && (
-            <p className="mt-3 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ochre }}>
+            <p className="mt-3 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ochre }}>
               Demo location. The pins are placed around a city center to show how the map works; none is a real listing or address.
             </p>
           )}

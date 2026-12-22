@@ -11,7 +11,7 @@
  * can ask again, offers to.
  *
  * It also holds the marks that say what KIND of figure the reader is
- * looking at -- sourced, modelled, their own assumption, or demonstration
+ * looking at -- sourced, modeled, their own assumption, or demonstration
  * data -- so a demo figure is labelled the same way wherever it appears and
  * is never attributed to a real provider.
  */
@@ -184,7 +184,7 @@ export function ErrorState({ message, onRetry }: ErrorStateProps) {
   return (
     <div role="alert" className="max-w-2xl pl-4 py-1" style={{ borderLeft: `2px solid ${COLORS.clay}` }}>
       <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{message}</p>
-      <p className="mt-1 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+      <p className="mt-1 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
         Nothing is shown in its place rather than a guess.
       </p>
       {onRetry && (
@@ -201,11 +201,11 @@ export function ErrorState({ message, onRetry }: ErrorStateProps) {
  * ------------------------------------------------------------------ */
 
 /** The four kinds of figure the workspace shows. The words are the label; colour only supports them. */
-export type DataTagKind = "Sourced" | "Modelled" | "Your assumption" | "Demo data";
+export type DataTagKind = "Sourced" | "Modeled" | "Your assumption" | "Demo data";
 
 export const DATA_TAG_COLOR: Record<DataTagKind, string> = {
   Sourced: COLORS.moss,
-  Modelled: COLORS.slate,
+  Modeled: COLORS.slate,
   "Your assumption": COLORS.accent,
   "Demo data": COLORS.ochre,
 };

@@ -48,9 +48,9 @@ interface LineChartProps {
   lockedSeriesKeys?: string[];
 }
 
-const MARGIN = { top: 14, right: 18, bottom: 28, left: 54 };
+const MARGIN = { top: 14, right: 18, bottom: 32, left: 64 };
 const NARROW_CHART_PX = 480;
-const PX_PER_X_LABEL = 80;
+const PX_PER_X_LABEL = 96;
 const MAX_X_LABELS = 7;
 const Y_TICK_TARGET = 4;
 const DOMAIN_PADDING = 0.12;
@@ -157,7 +157,7 @@ export default function LineChart({
             />
           ))}
           {series.map((s) => (
-            <circle key={s.key} cx={xs[marked]} cy={yFor(s.values[marked])} r={active === null ? 4 : 4.5} fill={s.color} stroke={COLORS.canvas} strokeWidth="2" className={active === null ? "ws-fade" : undefined} />
+            <circle key={s.key} cx={xs[marked]} cy={yFor(s.values[marked])} r={active === null ? 4 : 4.5} fill={s.color} stroke={COLORS.canvas} strokeWidth="2" className={active === null ? "ws-in-fade" : undefined} style={active === null ? { animationDelay: "var(--ws-draw)" } : undefined} />
           ))}
         </svg>
       )}
@@ -173,7 +173,7 @@ export default function LineChart({
           {isSingle && (
             <>
               <TooltipValue value={formatValue(primary.values[active])} />
-              <span className="block text-[11px]" style={{ color: COLORS.inkMuted }}>{metric}</span>
+              <span className="block text-[13px]" style={{ color: COLORS.inkMuted }}>{metric}</span>
             </>
           )}
         </ChartTooltip>

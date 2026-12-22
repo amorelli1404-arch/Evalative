@@ -58,7 +58,7 @@ function Stat({ label, value, note }: { label: string; value: string; note?: str
       <div className="text-xl tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, fontWeight: 600, letterSpacing: "-0.02em", color: missing ? COLORS.inkFaint : COLORS.ink }}>
         {value}
       </div>
-      {note && <p className="text-xs mt-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{note}</p>}
+      {note && <p className="text-[13px] mt-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{note}</p>}
     </div>
   );
 }
@@ -80,7 +80,7 @@ function FloodRisk({ flood, isDemo }: { flood: ValuationReport["flood"]; isDemo:
       <p className="text-base mb-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink, fontWeight: 500 }}>{reading.title}</p>
       <Muted>{reading.meaning}</Muted>
       {flood.base_flood_elevation_ft !== null && (
-        <p className="text-xs mt-2" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
+        <p className="text-[13px] mt-2" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
           Base flood elevation: {flood.base_flood_elevation_ft} ft
         </p>
       )}
@@ -167,7 +167,7 @@ function Momentum({ market }: { market: MarketConditions | null }) {
         <Stat label="Pending ÷ active listings" value={market.pending_ratio === null ? NOT_AVAILABLE : market.pending_ratio.toFixed(2)} />
       </div>
       {market.low_sample_warning && (
-        <p className="text-xs mt-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ochre }}>
+        <p className="text-[13px] mt-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ochre }}>
           Realtor.com flags this ZIP&apos;s figures as based on few listings — treat them with caution.
         </p>
       )}

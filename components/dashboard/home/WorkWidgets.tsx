@@ -67,7 +67,7 @@ export function Clients({ onNavigate, records }: NavigateProps & { records: read
             { key: "count", label: "Properties", isNumeric: true, cell: (client) => client.records.length },
             {
               key: "value", label: "Combined value", isNumeric: true, color: COLORS.ink,
-              cell: (client) => (client.totalValue === null ? "—" : <>{formatEstimate(client.totalValue)}{client.valuedCount < client.records.length && <span style={{ color: COLORS.inkMuted }}> from {client.valuedCount}</span>}</>),
+              cell: (client) => (client.totalValue === null ? "Not known" : <>{formatEstimate(client.totalValue)}{client.valuedCount < client.records.length && <span style={{ color: COLORS.inkMuted }}> from {client.valuedCount}</span>}</>),
             },
             { key: "state", label: "Progress", color: COLORS.inkMuted, cell: clientState },
           ]}

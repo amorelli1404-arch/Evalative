@@ -53,7 +53,7 @@ const JOURNAL_CONTENTS = [
 function FormatHeading({ index, title }: { index: string; title: string }) {
   return (
     <div className="flex items-baseline gap-3 mb-3">
-      <span className="text-xs" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkFaint }}>{index}</span>
+      <span className="text-[13px]" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkFaint }}>{index}</span>
       <h3 style={{ ...TYPE.subTitle, color: COLORS.ink }}>{title}</h3>
     </div>
   );
@@ -98,7 +98,7 @@ function DecisionJournal({ index, onNavigate }: { index: string } & Pick<PanelPr
       <ol className="mb-5" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
         {JOURNAL_CONTENTS.map((entry, i) => (
           <li key={entry} className="flex gap-3 py-2.5 text-sm leading-snug" style={{ borderBottom: `1px solid ${COLORS.hairline}`, fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-            <span className="shrink-0 text-xs pt-0.5" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkFaint }}>{String(i + 1).padStart(2, "0")}</span>
+            <span className="shrink-0 text-[13px] pt-0.5" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkFaint }}>{String(i + 1).padStart(2, "0")}</span>
             {entry}
           </li>
         ))}
@@ -109,7 +109,7 @@ function DecisionJournal({ index, onNavigate }: { index: string } & Pick<PanelPr
             {isDownloading ? "Preparing PDF…" : "Download the Decision Journal"}
           </PrimaryButton>
           {downloadError && (
-            <p role="alert" className="text-xs mt-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>{downloadError}</p>
+            <p role="alert" className="text-[13px] mt-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>{downloadError}</p>
           )}
         </>
       ) : (

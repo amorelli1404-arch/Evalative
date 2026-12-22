@@ -143,7 +143,7 @@ function ScenarioCaseCard({ scenarioCase, inputs, output }: { scenarioCase: Scen
       <span className="text-2xl block mb-1" style={{ fontFamily: FONT_FAMILY.mono, fontWeight: 600, letterSpacing: "-0.02em", color: signColor(output.netProfit) }}>
         {formatSignedCurrency(output.netProfit)}
       </span>
-      <span className="text-xs block mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+      <span className="text-[13px] block mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
         Net profit at exit, before tax · {formatPercent(output.roiPercent)} return on cash invested
       </span>
 

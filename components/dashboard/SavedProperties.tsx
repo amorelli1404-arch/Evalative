@@ -89,7 +89,7 @@ function EarlierWorkOffer({ propertyId, name, onDone }: { propertyId: string; na
     <div className="mb-4">
       <Panel>
         <TextAction onClick={bringIn}>Bring in scenarios, plans and notes made earlier</TextAction>
-        <p className="text-xs mt-2" style={{ ...BODY, color: COLORS.inkMuted }}>
+        <p className="text-[13px] mt-2" style={{ ...BODY, color: COLORS.inkMuted }}>
           {name} has none of its own yet. The earlier ones were made in the sample workspace and may belong to another home, so check them after copying. The originals stay with the sample property.
         </p>
       </Panel>
@@ -192,20 +192,20 @@ export default function SavedProperties() {
 
       <div className="flex flex-wrap items-end gap-3 mb-2">
         <label className="block grow max-w-xs">
-          <span className="block mb-1.5 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Name or address</span>
+          <span className="block mb-1.5 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Name or address</span>
           <input type="text" value={name} maxLength={MAX_NAME_LENGTH} disabled={isFull} onChange={(event) => setName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") save(); }} className="ws-input w-full px-2.5 py-2 text-sm border" style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }} />
         </label>
         <label className="block grow max-w-xs">
-          <span className="block mb-1.5 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>City and state (optional)</span>
+          <span className="block mb-1.5 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>City and state (optional)</span>
           <input type="text" value={location} maxLength={MAX_LOCATION_LENGTH} disabled={isFull} onChange={(event) => setLocation(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") save(); }} className="ws-input w-full px-2.5 py-2 text-sm border" style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }} />
         </label>
         <PrimaryButton onClick={save} disabled={isFull}>Save the current figures</PrimaryButton>
       </div>
-      <p className="text-xs mb-6" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+      <p className="text-[13px] mb-6" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
         Saves {formatCurrency(assumptions.homeValue)} at {formatCurrency(assumptions.monthlyRent)}/mo rent and every other figure now in the workspace.
         {isFull ? ` Up to ${MAX_LOCAL_PROPERTIES} properties can be kept; remove one to add another.` : ""}
       </p>
-      {formError && <p role="alert" className="text-xs mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>{formError}</p>}
+      {formError && <p role="alert" className="text-[13px] mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>{formError}</p>}
 
       <p ref={statusRef} role="status" tabIndex={-1} className={status === "" ? "sr-only" : "text-sm mb-4"} style={BODY}>{status}</p>
       {showing && <EarlierWorkOffer key={showing.id} propertyId={showing.id} name={showing.name} onDone={announce} />}
@@ -233,7 +233,7 @@ export default function SavedProperties() {
                 cell: (row) => (
                   <span className="block">
                     <span className="block" style={{ color: COLORS.ink }}>{row.address}</span>
-                    <span className="block text-xs mt-0.5" style={{ color: COLORS.inkMuted }}>
+                    <span className="block text-[13px] mt-0.5" style={{ color: COLORS.inkMuted }}>
                       {[row.location, row.id === showingId ? (hasUnsavedChanges ? "in the workspace now, with unsaved changes" : "in the workspace now") : "your figures", !isKnown(row, "price") && "no price entered", !isKnown(row, "rent") && "no rent entered"].filter(Boolean).join(" · ")}
                     </span>
                   </span>
@@ -251,7 +251,7 @@ export default function SavedProperties() {
                 label: "Actions",
                 isNumeric: true,
                 cell: (row) => (
-                  <span className="inline-flex flex-wrap justify-end gap-x-3 gap-y-1 text-xs" style={{ fontFamily: FONT_FAMILY.body }}>
+                  <span className="inline-flex flex-wrap justify-end gap-x-3 gap-y-1 text-[13px]" style={{ fontFamily: FONT_FAMILY.body }}>
                     {row.id !== showingId && <button type="button" className="ws-link" onClick={() => openRecord(row.id)}>Open</button>}
                     {(row.id !== showingId || hasUnsavedChanges) && <button type="button" className="ws-link" onClick={() => replaceWithCurrent(row.id)}>{row.id === showingId ? "Save changes" : "Replace with current figures"}</button>}
                     {row.id === showingId && hasUnsavedChanges && <button type="button" className="ws-link" onClick={undoChanges}>Undo changes</button>}

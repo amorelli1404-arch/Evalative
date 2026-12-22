@@ -50,7 +50,7 @@ function OptionColumn({ option, isRecommended }: { option: Option; isRecommended
       <div className="flex items-center gap-2">
         <span aria-hidden="true" style={{ width: 10, height: 2, backgroundColor: isRecommended ? OPTION_COLOR.recommended : OPTION_COLOR.other }} />
         <span style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>{option.label}</span>
-        {isRecommended && <span className="ml-auto" style={{ ...TYPE.fieldLabel, fontSize: "10px", color: COLORS.accent }}>Favored</span>}
+        {isRecommended && <span className="ml-auto" style={{ ...TYPE.fieldLabel, fontSize: "13px", color: COLORS.accent }}>Favored</span>}
       </div>
       <dl className="mt-3 flex flex-col gap-1.5">
         {rows.map(([label, value]) => (
@@ -116,7 +116,7 @@ export default function DecisionReportCard({ report, children }: { report: Decis
           {formatCurrency(report.advantage)} ahead {report.horizon}
         </span>
         {report.isCloseCall && (
-          <span className="px-2 py-0.5" style={{ ...TYPE.fieldLabel, fontSize: "10px", color: COLORS.ochre, border: `1px solid ${COLORS.ochre}`, borderRadius: 2 }}>Close call</span>
+          <span className="px-2 py-0.5" style={{ ...TYPE.fieldLabel, fontSize: "13px", color: COLORS.ochre, border: `1px solid ${COLORS.ochre}`, borderRadius: 2 }}>Close call</span>
         )}
       </div>
       <p className="mt-3 max-w-prose" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{report.explanation}</p>

@@ -28,9 +28,9 @@ function formatDate(iso: string | null): string | null {
 function SheetFigure({ label, value, note, color = COLORS.ink }: { label: string; value: string; note: string; color?: string }) {
   return (
     <div className="py-4 sm:py-0 sm:px-5 first:pt-0 sm:first:pl-0 last:pb-0 sm:last:pr-0">
-      <span className="block text-[11px] uppercase mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.08em" }}>{label}</span>
+      <span className="block text-[13px] mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{label}</span>
       <span className="block tabular-nums" style={{ ...TYPE.stat, color }}>{value}</span>
-      <span className="block text-[11px] mt-1.5 leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{note}</span>
+      <span className="block text-[13px] mt-1.5 leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{note}</span>
     </div>
   );
 }
@@ -89,8 +89,8 @@ export default function ReportSummarySheet({ metrics }: { metrics: WorkspaceMetr
       <span aria-hidden="true" className="absolute left-0 top-0 h-full" style={{ width: 3, backgroundColor: rating.color }} />
 
       <div className="flex flex-wrap items-baseline justify-between gap-2 pb-5 mb-7" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-        <span className="text-[11px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.08em" }}>Evalative · Property evaluation</span>
-        <span className="text-[11px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: evidence.isSampleData ? COLORS.ochre : COLORS.inkMuted, letterSpacing: "0.08em" }}>
+        <span className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Evalative · Property evaluation</span>
+        <span className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: evidence.isSampleData ? COLORS.ochre : COLORS.inkMuted }}>
           {ownRecord ? "Your figures, sample comparables" : evidence.isSampleData ? "Sample data" : asOf ? `Valuation as of ${asOf}` : "Valuation date not available"}
         </span>
       </div>
@@ -142,7 +142,7 @@ export default function ReportSummarySheet({ metrics }: { metrics: WorkspaceMetr
         </div>
       )}
 
-      <p className="mt-9 pt-5 text-[11px] leading-snug" style={{ borderTop: `1px solid ${COLORS.hairline}`, fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+      <p className="mt-9 pt-5 text-[13px] leading-snug" style={{ borderTop: `1px solid ${COLORS.hairline}`, fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
         Estimate only, not an appraisal. Not financial or investment advice.
       </p>
     </article>

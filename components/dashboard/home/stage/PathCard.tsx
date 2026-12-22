@@ -4,12 +4,13 @@
  * components/dashboard/home/stage/PathCard.tsx
  *
  * Where the home has been and ten years ahead, in one chart: automated
- * valuations seen in this browser as a solid line, then a dotted one worked
+ * values seen in this browser as a solid line, then a dotted one worked
  * out from today's figures (lib/valuePath.ts) at a growth rate the reader
  * can move. Dotted always means it has not happened.
  */
 
 import { useEffect, useState } from "react";
+import { homeStatement } from "../../../../lib/homeStatement";
 import { niceTicks } from "../../../../lib/chartScale";
 import { DEFAULT_ASSUMPTIONS, type PropertyAssumptions } from "../../../../lib/premiumTypes";
 import type { PropertyRecord } from "../../../../lib/propertyRecords";
@@ -17,28 +18,33 @@ import type { SeriesPoint } from "../../../../lib/marketHistory";
 import { formatAsOf } from "../../../../lib/sourceMeta";
 import { buildStagePath } from "../../../../lib/stagePath";
 import { PATH_YEARS, projectValuePath } from "../../../../lib/valuePath";
-import { readValuationHistory, valuationSeries } from "../../../../lib/valuationHistory";
+import { readEnteredPrices, valueHistory } from "../../../../lib/monitoring";
+import { readValuationHistory } from "../../../../lib/valuationHistory";
 import { useElementWidth } from "../../charts/shared";
-import { handleRadioKeys, radioTabIndex } from "../../radioKeys";
+import SlidingTabs from "../../SlidingTabs";
 import { COLORS, TYPE } from "../../theme";
-import { TextAction, formatCompactCurrency, formatEstimate, formatSignedCurrency } from "../../ui";
+import { TextAction, formatCompactCurrency, formatCurrency, formatEstimate, formatSignedCurrency } from "../../ui";
 import { factStore } from "../../usePropertyFacts";
-import { Icon, type IconName } from "../../workspace/icons";
+import PathTable from "./PathTable";
 import { StageLabel } from "./StageLabel";
 
+type PathView = "chart" | "table";
+const VIEWS = [{ key: "chart", label: "Chart" }, { key: "table", label: "Table" }] as const;
 type PathTab = "value" | "equity" | "cash";
-const TABS: readonly { key: PathTab; label: string; icon: IconName }[] = [
-  { key: "value", label: "Value", icon: "home" },
-  { key: "equity", label: "Equity", icon: "key" },
-  { key: "cash", label: "Cash flow", icon: "cash" },
+const TABS: readonly { key: PathTab; label: string }[] = [
+  { key: "value", label: "Value" },
+  { key: "equity", label: "Equity" },
+  { key: "cash", label: "Cash flow" },
 ];
 /** The slider's usual reach; a saved rate outside it stretches the end it passes. */
 const GROWTH = { min: -5, max: 10, step: 0.1 } as const;
-const HEIGHT = 148;
-const INSET = { left: 46, right: 12, top: 10, bottom: 22 } as const;
+const HEIGHT = 180;
+const INSET = { left: 60, right: 12, top: 10, bottom: 26 } as const;
 const WAYPOINT_EVERY = 5;
 /** The recorded part needs this much room for a date beside "Today". */
-const DATE_LABEL_ROOM = 130;
+const DATE_LABEL_ROOM = 150;
+/** Less than this between two year labels and only the last is written. */
+const YEAR_LABEL_ROOM = 90;
 const Y_TICKS = 3;
 
 const NO_PAST: SeriesPoint[] = [];
@@ -81,13 +87,21 @@ function PathChart({ past, ahead, year, onYear, valueText }: ChartProps) {
           <circle cx={mark.x} cy={mark.y} r={6} fill={COLORS.ink} stroke={COLORS.gold} strokeWidth={3} />
           {path.recordedFrom && start.x - box.left >= DATE_LABEL_ROOM && <text x={box.left} y={HEIGHT - 5} style={text}>{formatAsOf(path.recordedFrom)}</text>}
           <text x={start.x} y={HEIGHT - 5} textAnchor={path.recorded ? "middle" : "start"} style={text}>Today</text>
-          {path.points.map((point, index) => (index > 0 && index % WAYPOINT_EVERY === 0 ? <text key={index} x={point.x} y={HEIGHT - 5} textAnchor={index === path.points.length - 1 ? "end" : "middle"} style={text}>Year {index}</text> : null))}
+          {path.points.map((point, index) => (index > 0 && index % WAYPOINT_EVERY === 0 && (index === path.points.length - 1 || last.x - point.x >= YEAR_LABEL_ROOM) ? <text key={index} x={point.x} y={HEIGHT - 5} textAnchor={index === path.points.length - 1 ? "end" : "middle"} style={text}>Year {index}</text> : null))}
         </svg>
       )}
       {/* The chart is read with a slider laid over the years ahead, so touch, mouse and keyboard all work. */}
       <input type="range" min={0} max={ahead.length - 1} step={1} value={year} onChange={(event) => onYear(Number(event.target.value))} aria-label="Year on the chart" aria-valuetext={valueText} className="ws-scrub no-print" style={{ left: start.x, width: Math.max(0, last.x - start.x) }} />
     </div>
   );
+}
+
+/** What to add for the tabs that cannot be drawn. An account home's costs are modeled, so its cash flow waits on the rent or the mortgage. */
+function missingFigures(record: PropertyRecord, path: { equity: number[] | null; cashFlow: number[] | null }): string[] {
+  const needsMortgage = path.equity === null;
+  if (path.cashFlow !== null) return needsMortgage ? ["Equity needs what you owe on this home."] : [];
+  if (record.monthlyRent === null) return [...(needsMortgage ? ["Equity needs what you owe on this home."] : []), "Cash flow needs a rent."];
+  return [needsMortgage ? "Equity and cash flow need what you owe on this home." : "Cash flow is not known for this home yet."];
 }
 
 interface PathCardProps {
@@ -100,14 +114,16 @@ interface PathCardProps {
 export default function PathCard({ record, assumptions, onAddFigures }: PathCardProps) {
   const basis = assumptions ?? DEFAULT_ASSUMPTIONS;
   const [chosen, setChosen] = useState<PathTab>("value");
+  const [view, setView] = useState<PathView>("chart");
   const [year, setYear] = useState(PATH_YEARS);
   const [growth, setGrowth] = useState(basis.annualAppreciationPercent);
   const [past, setPast] = useState<SeriesPoint[]>(NO_PAST);
   useEffect(() => setGrowth(basis.annualAppreciationPercent), [basis.annualAppreciationPercent]);
-  useEffect(() => setPast(valuationSeries(readValuationHistory(factStore), record.id)), [record.id, record.value]);
+  useEffect(() => setPast(valueHistory(record.id, readValuationHistory(factStore), readEnteredPrices(factStore, record.id)).map((point) => ({ date: point.at, value: point.value }))), [record.id, record.value]);
 
-  const { value } = record;
-  const cardProps = { "aria-labelledby": "path-title", className: "ws-glass ws-stage-card ws-stage-path ws-in-up", style: { animationDelay: "var(--ws-base)" } } as const;
+  // The same rounded value and equity as the statement and the dial.
+  const { value, yours } = homeStatement(record);
+  const cardProps = { "aria-labelledby": "path-title", className: "ws-glass ws-stage-card ws-stage-path ws-in-up ws-home-part", style: { animationDelay: "calc(var(--ws-step) * 2)" } } as const;
   if (value === null) {
     return (
       <section {...cardProps}>
@@ -118,59 +134,62 @@ export default function PathCard({ record, assumptions, onAddFigures }: PathCard
     );
   }
 
-  const path = projectValuePath({ value, equity: record.equity, monthlyCashFlow: record.monthlyCashFlow, growthPercent: growth, interestRatePercent: basis.interestRatePercent, loanTermYears: basis.loanTermYears });
+  const savedRate = record.loanRatePercent ?? null;
+  const interestRatePercent = savedRate !== null && savedRate > 0 ? savedRate : basis.interestRatePercent;
+  const isSavedRate = interestRatePercent === savedRate;
+  const path = projectValuePath({ value, equity: yours, monthlyCashFlow: record.monthlyCashFlow, growthPercent: growth, interestRatePercent, loanTermYears: basis.loanTermYears });
   const series: Record<PathTab, number[] | null> = { value: path.value, equity: path.equity, cash: path.cashFlow };
   const active = series[chosen] === null ? "value" : chosen;
   const ahead = series[active] ?? path.value;
   const shown = ahead[year];
-  const shownText = active !== "cash" ? formatEstimate(shown) : shown === 0 ? "$0" : formatSignedCurrency(shown);
+  const shownText = active !== "cash" ? (active === "equity" && year === 0 ? formatCurrency(shown) : formatEstimate(shown)) : shown === 0 ? "$0" : formatSignedCurrency(shown);
   const when = active === "cash" ? totalLabel(year) : yearLabel(year);
   const hasPast = active === "value" && past.length > 1;
-  const terms = `${basis.loanTermYears} years from today at ${basis.interestRatePercent.toFixed(2)}%${assumptions === null ? " (the model\u2019s starting terms, not your loan)" : ""}`;
+  const rateBasis = isSavedRate ? ", the rate you saved" : "";
+  const termBasis = assumptions !== null ? "" : isSavedRate ? " The length is the model\u2019s starting one, not your loan\u2019s." : " These are the model\u2019s starting terms, not your loan.";
+  const owedNote = `less what is owed, assuming it is paid off over ${basis.loanTermYears} years from today at ${interestRatePercent.toFixed(2)}%${rateBasis}.${termBasis}`;
+  const pastBasis = record.status === "own" ? "prices you saved" : "automated valuations seen in this browser";
+  const missing = missingFigures(record, path);
   const note = {
-    value: `Dotted: today's value growing ${growth.toFixed(1)}% a year. An illustration, not a forecast.${hasPast ? ` Solid: automated valuations seen in this browser since ${formatAsOf(past[0].date)}, on a wider time scale.` : ""}`,
-    equity: `Dotted: the value growing ${growth.toFixed(1)}% a year, less what is owed, assuming it is paid off over ${terms}. An illustration, not a forecast.`,
+    value: `Dotted: today's value growing ${growth.toFixed(1)}% a year. An illustration, not a forecast.${hasPast ? ` Solid: ${pastBasis} since ${formatAsOf(past[0].date)}, on a wider time scale.` : ""}`,
+    equity: `Dotted: the value growing ${growth.toFixed(1)}% a year, ${owedNote} An illustration, not a forecast.`,
     cash: "Dotted: this month's cash flow added up, with rent and costs held where they are today. An illustration, not a forecast.",
   }[active];
+  const tableNote = `Today\u2019s value growing ${growth.toFixed(1)}% a year.${path.equity === null ? "" : ` Equity is that value, ${owedNote}`}${path.cashFlow === null ? "" : " Cash flow is today\u2019s, added up."} An illustration, not a forecast.`;
 
   return (
     <section {...cardProps}>
       <StageLabel
         id="path-title"
-        action={(
-          <p className="flex items-center gap-4" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
-            {hasPast && <span className="flex items-center gap-1.5"><span aria-hidden="true" className="ws-print-mark w-4 h-[3px]" style={{ backgroundColor: COLORS.ink, borderRadius: 2 }} />Recorded</span>}
-            <span className="flex items-center gap-1.5"><span aria-hidden="true" className="ws-print-dotted w-4" style={{ borderTop: `2px dotted ${COLORS.goldLight}` }} />Projected</span>
-          </p>
-        )}
+        action={<SlidingTabs label="Ten years ahead as" options={VIEWS} active={view} onChange={setView} />}
       >
         Ten years ahead
       </StageLabel>
       <div className="mt-2 flex flex-wrap items-end justify-between gap-x-6 gap-y-2">
-        <p className="flex items-baseline gap-2">
+        {view === "table" ? <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Projected, at the growth you choose</p> : <p className="flex items-baseline gap-2">
           <span style={{ ...TYPE.figureLarge, color: active === "cash" && shown !== 0 ? (shown < 0 ? COLORS.clay : COLORS.moss) : COLORS.ink }}>{shownText}</span>
           <span style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{when}</span>
-        </p>
-        {active !== "cash" && (
+        </p>}
+        {(view === "table" || active !== "cash") && (
           <label className="no-print flex items-center gap-2.5" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
             Growth
-            <input type="range" min={Math.min(GROWTH.min, basis.annualAppreciationPercent)} max={Math.max(GROWTH.max, basis.annualAppreciationPercent)} step={GROWTH.step} value={growth} onChange={(event) => setGrowth(Number(event.target.value))} aria-valuetext={`${growth.toFixed(1)}% a year`} className="ws-range w-[110px]" />
-            <span className="w-10 text-right" style={{ ...TYPE.figure, fontWeight: 600, color: COLORS.ink }}>{growth.toFixed(1)}%</span>
+            <input type="range" min={Math.min(GROWTH.min, basis.annualAppreciationPercent)} max={Math.max(GROWTH.max, basis.annualAppreciationPercent)} step={GROWTH.step} value={growth} onChange={(event) => setGrowth(Number(event.target.value))} aria-valuetext={`${growth.toFixed(1)}% a year`} className="ws-range w-[130px]" />
+            <span className="w-12 text-right" style={{ ...TYPE.figure, fontWeight: 600, color: COLORS.ink }}>{growth.toFixed(1)}%</span>
           </label>
         )}
       </div>
-      <PathChart key={active} past={active === "value" ? past : NO_PAST} ahead={ahead} year={year} onYear={setYear} valueText={`${shownText} ${when}`} />
-      <div role="radiogroup" aria-label="What the chart shows" onKeyDown={handleRadioKeys} className="ws-stage-well no-print mt-3 grid grid-cols-3 gap-1 p-1">
-        {TABS.map(({ key, label, icon }, index) => {
-          const isOn = key === active;
-          return (
-            <button key={key} type="button" role="radio" aria-checked={isOn} disabled={series[key] === null} title={series[key] === null ? "Needs figures this home does not have yet" : undefined} tabIndex={radioTabIndex(isOn, index, true)} onClick={() => setChosen(key)} className="ws-stage-tab" style={{ ...TYPE.caption, fontWeight: isOn ? 650 : 500 }}>
-              <Icon name={icon} size={14} />{label}
-            </button>
-          );
-        })}
-      </div>
-      <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>{note}</p>
+      {view === "table" ? <PathTable path={path} /> : (
+        <>
+          <PathChart key={active} past={active === "value" ? past : NO_PAST} ahead={ahead} year={year} onYear={setYear} valueText={`${shownText} ${when}`} />
+          <p className="mt-2 flex items-center gap-4" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
+            {hasPast && <span className="flex items-center gap-1.5"><span aria-hidden="true" className="ws-print-mark w-4 h-[3px]" style={{ backgroundColor: COLORS.ink, borderRadius: 2 }} />Recorded</span>}
+            <span className="flex items-center gap-1.5"><span aria-hidden="true" className="ws-print-dotted w-4" style={{ borderTop: `2px dotted ${COLORS.goldLight}` }} />Projected</span>
+          </p>
+        </>
+      )}
+      {view === "chart" && <SlidingTabs label="What the chart shows" options={TABS.map((tab) => ({ ...tab, isDisabled: series[tab.key] === null }))} active={active} onChange={setChosen} className="mt-3" />}
+      {missing.length > 0 && <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>{missing.join(" ")}</p>}
+      <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>{view === "table" ? tableNote : note}</p>
     </section>
   );
 }

@@ -51,7 +51,7 @@ export default function MonthlyRentSplit({ metrics }: { metrics: WorkspaceMetric
         {isShort && (
           <>
             <div className="absolute" style={{ left: `${allocation.rentShare * 100}%`, top: -8, bottom: -8, width: 2, backgroundColor: COLORS.clay }} />
-            <span className="absolute text-[11px] uppercase whitespace-nowrap" style={{ right: `${(1 - allocation.rentShare) * 100}%`, top: -22, paddingRight: 6, fontFamily: FONT_FAMILY.body, letterSpacing: "0.06em", color: COLORS.clay }}>
+            <span className="absolute text-[13px] whitespace-nowrap" style={{ right: `${(1 - allocation.rentShare) * 100}%`, top: -22, paddingRight: 6, fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>
               Rent ends here
             </span>
           </>
@@ -60,7 +60,7 @@ export default function MonthlyRentSplit({ metrics }: { metrics: WorkspaceMetric
       <dl className="mt-5 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3">
         {allocation.segments.map((segment) => (
           <div key={segment.key}>
-            <dt className="flex items-center gap-1.5 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+            <dt className="flex items-center gap-1.5 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
               <span aria-hidden="true" className="inline-block shrink-0" style={{ width: 8, height: 8, backgroundColor: OUTGOING_COPY[segment.key].color }} />
               {OUTGOING_COPY[segment.key].label}
             </dt>
@@ -68,7 +68,7 @@ export default function MonthlyRentSplit({ metrics }: { metrics: WorkspaceMetric
           </div>
         ))}
         <div>
-          <dt className="flex items-center gap-1.5 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+          <dt className="flex items-center gap-1.5 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
             <span aria-hidden="true" className="inline-block shrink-0" style={{ width: 8, height: 8, backgroundColor: isShort ? COLORS.clay : COLORS.moss }} />
             {isShort ? "Short each month" : "Left each month"}
           </dt>

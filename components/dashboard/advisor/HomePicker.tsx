@@ -36,7 +36,7 @@ export default function HomePicker({ onAddHome }: { onAddHome: () => void }) {
       {isAccountUnavailable && <p className="mt-2" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>The homes in your account could not be loaded. The ones kept in this browser are listed.</p>}
       {homes.length === 0 && !isLoading && id === null && (
         <p className="mt-2 max-w-xl" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-          You have not added a home yet, so answers describe the sample property. <TextAction className="!text-xs" onClick={onAddHome}>Add your home</TextAction>
+          You have not added a home yet, so answers describe the sample property. <TextAction onClick={onAddHome}>Add your home</TextAction>
         </p>
       )}
     </div>

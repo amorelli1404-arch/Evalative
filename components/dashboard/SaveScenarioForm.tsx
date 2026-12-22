@@ -33,7 +33,7 @@ export default function SaveScenarioForm({ id, label, placeholder, onSave }: Sav
 
   return (
     <form onSubmit={handleSubmit} noValidate className="no-print">
-      <label htmlFor={id} className="block text-xs mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{label}</label>
+      <label htmlFor={id} className="block text-[13px] mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{label}</label>
       <div className="flex flex-wrap gap-3">
         <input
           id={id}
@@ -52,7 +52,7 @@ export default function SaveScenarioForm({ id, label, placeholder, onSave }: Sav
         />
         <PrimaryButton type="submit" size="sm">Save scenario</PrimaryButton>
       </div>
-      <p id={`${id}-message`} role="status" className="mt-1.5 text-xs min-h-[1rem]" style={{ fontFamily: FONT_FAMILY.body, color: message?.isError ? COLORS.clay : COLORS.moss }}>
+      <p id={`${id}-message`} role="status" className="mt-1.5 text-[13px] min-h-[1rem]" style={{ fontFamily: FONT_FAMILY.body, color: message?.isError ? COLORS.clay : COLORS.moss }}>
         {message?.text}
       </p>
     </form>

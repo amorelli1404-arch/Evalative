@@ -53,7 +53,7 @@ function MetricCell({ column, metric }: { column: ScenarioColumn; metric: Scenar
     <span className="block">
       <span className="block" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{formatMetricValue(metric.unit, column.outcome[metric.key])}</span>
       {diff && diff.delta !== null && (
-        <span className="block text-[11px] mt-0.5" style={{ fontFamily: FONT_FAMILY.body, color: tone.color }}>
+        <span className="block text-[13px] mt-0.5" style={{ fontFamily: FONT_FAMILY.body, color: tone.color }}>
           {formatMetricDelta(metric.unit, diff.delta)}{tone.word}
         </span>
       )}
@@ -72,9 +72,9 @@ function ChangedInputs({ column, onLoad, onRemove }: { column: ScenarioColumn; o
         </span>
       </div>
       {column.changedInputs.length === 0 ? (
-        <p className="mt-1 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Same inputs as the current model.</p>
+        <p className="mt-1 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Same inputs as the current model.</p>
       ) : (
-        <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           {column.changedInputs.map((input) => (
             <li key={input.key}>
               {input.label}: <span style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{formatAssumption(input.key, input.to)}</span>{" "}
@@ -104,11 +104,11 @@ function InputSources() {
           return (
             <div key={key}>
               <Eyebrow className="mb-1">{title}</Eyebrow>
-              <p className="text-[11px] mb-2">{PROVENANCE_DESCRIPTION[key]}</p>
+              <p className="text-[13px] mb-2">{PROVENANCE_DESCRIPTION[key]}</p>
               {inputs.length === 0 ? (
-                <p className="text-xs">None right now.</p>
+                <p className="text-[13px]">None right now.</p>
               ) : (
-                <ul className="flex flex-col gap-1 text-xs">
+                <ul className="flex flex-col gap-1 text-[13px]">
                   {inputs.map((input) => (
                     <li key={input} className="flex justify-between gap-3">
                       {ASSUMPTION_LABEL[input]}
@@ -155,7 +155,7 @@ export default function ScenarioComparison({ saved }: { saved: SavedScenarios })
         {MAX_SCENARIOS} per property, kept in this browser.
       </p>
       <SaveScenarioForm id="save-current-scenario" label="Save the current model as" placeholder="e.g. 30% down payment" onSave={(name) => save(name, assumptions)} />
-      {storageWarning && <p role="alert" className="text-xs mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ochre }}>{storageWarning}</p>}
+      {storageWarning && <p role="alert" className="text-[13px] mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ochre }}>{storageWarning}</p>}
 
       {scenarios.length === 0 ? (
         <p className="mt-2 py-6 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, borderTop: `1px solid ${COLORS.hairline}`, borderBottom: `1px solid ${COLORS.hairline}` }}>

@@ -21,17 +21,17 @@ export function StageChip({ children, isWarm = false }: { children: ReactNode; i
 export function StageTitle({ children, id }: { children: string; id?: string }) {
   return (
     <h2 id={id} className="break-words" style={{ ...TYPE.stageName, color: COLORS.ink }}>
-      <span key={children} className="ws-stage-title block">{children}</span>
+      <span key={children} className="ws-stage-title ws-home-part block">{children}</span>
     </h2>
   );
 }
 
 function Pager({ title, index, count, onStep }: { title: string; index: number; count: number; onStep: (step: 1 | -1) => void }) {
   return (
-    <div role="group" aria-label="Your properties" className="ws-glass no-print inline-flex items-center h-8 px-1" style={{ borderRadius: "var(--ws-radius)" }}>
-      <button type="button" onClick={() => onStep(-1)} aria-label="Show the previous property" className="ws-icon-button" style={{ width: 28, height: 28, color: COLORS.ink }}><span className="rotate-180 inline-flex"><Icon name="chevron" size={15} /></span></button>
+    <div role="group" aria-label="Your properties" className="ws-glass no-print inline-flex items-center px-1" style={{ borderRadius: "var(--ws-radius)" }}>
+      <button type="button" onClick={() => onStep(-1)} aria-label="Show the previous property" className="ws-icon-button" style={{ width: 44, height: 44, color: COLORS.ink }}><span className="rotate-180 inline-flex"><Icon name="chevron" size={18} /></span></button>
       <span role="status" aria-atomic="true" className="px-1" style={{ ...TYPE.caption, color: COLORS.ink }}><span className="sr-only">{title}, </span>{index + 1} of {count}</span>
-      <button type="button" onClick={() => onStep(1)} aria-label="Show the next property" className="ws-icon-button" style={{ width: 28, height: 28, color: COLORS.ink }}><Icon name="chevron" size={15} /></button>
+      <button type="button" onClick={() => onStep(1)} aria-label="Show the next property" className="ws-icon-button" style={{ width: 44, height: 44, color: COLORS.ink }}><Icon name="chevron" size={18} /></button>
     </div>
   );
 }
@@ -58,14 +58,14 @@ export default function StageHeader({ record, photo, index, count, onStep, onOpe
         <span>{record.locality || "No location recorded"}</span>
       </p>
       <StageTitle id="stage-title">{record.title}</StageTitle>
-      <div className="ws-in-up mt-4 flex flex-wrap items-center gap-2" style={{ animationDelay: "var(--ws-base)" }}>
+      <div className="ws-in-up mt-4 flex flex-wrap items-center gap-2">
         {detail && <StageChip isWarm><Icon name="home" size={14} />{detail}</StageChip>}
         <StageChip><StatusDot color={RECORD_STATUS_COLOR[record.status]} />{record.statusLabel}{record.isActive && ", open now"}</StageChip>
         {count > 1 && <Pager title={record.title} index={index} count={count} onStep={onStep} />}
         {!photo.url && <span className="no-print"><StageChip>Illustrative photo, not this home</StageChip></span>}
         <PhotoButton key={record.id} photo={photo} title={record.title} />
       </div>
-      <div className="ws-in-up no-print mt-5 flex flex-wrap items-center gap-x-6 gap-y-3" style={{ animationDelay: "var(--ws-slow)" }}>
+      <div className="ws-in-up no-print mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
         <PrimaryButton onClick={() => onOpen(record, "overview")}>Open the analysis</PrimaryButton>
         {isOwn
           ? <TextAction onClick={() => onOpen(record, "financial")}>{needsFigures ? "Add your figures" : "Change your figures"}</TextAction>

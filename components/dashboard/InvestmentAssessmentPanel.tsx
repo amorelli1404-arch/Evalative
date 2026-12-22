@@ -51,8 +51,8 @@ function DecisionScale({ score, color }: { score: number; color: string }) {
   return (
     <div className="relative pt-7" role="img" aria-label={`Score ${score} out of 100`}>
       <div
-        className="absolute ws-enter"
-        style={{ left: `${score}%`, top: 0, transform: "translateX(-50%)", fontFamily: FONT_FAMILY.mono, fontSize: 12, color }}
+        className="absolute ws-fade"
+        style={{ left: `${score}%`, top: 0, transform: "translateX(-50%)", fontFamily: FONT_FAMILY.mono, fontSize: 13, color }}
       >
         {score}
       </div>
@@ -62,7 +62,7 @@ function DecisionScale({ score, color }: { score: number; color: string }) {
         ))}
         <div className="absolute ws-print-mark" style={{ left: `${score}%`, top: -6, width: 2, height: 22, transform: "translateX(-1px)", backgroundColor: color }} />
       </div>
-      <div className="flex w-full mt-2 text-[11px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.08em" }}>
+      <div className="flex w-full mt-2 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
         {zones.map((z) => (
           <span key={z.label} style={{ width: `${z.to - z.from}%` }} className="pl-1">
             {z.label}
@@ -122,14 +122,14 @@ function ChangeList({ title, changes, empty }: { title: string; changes: Verdict
             const result = RATING_COPY[change.resultingRating];
             return (
               <li key={change.lever} className="grid grid-cols-12 items-baseline gap-x-3 gap-y-0.5 py-3" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-                <span className="col-span-12 sm:col-span-3 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{copy.label}</span>
+                <span className="col-span-12 sm:col-span-3 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{copy.label}</span>
                 <span className="col-span-8 sm:col-span-6">
                   <span className="block text-base tabular-nums" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
                     <AnimatedNumber value={change.thresholdValue} format={copy.format} /> {copy.bound[change.direction]}
                   </span>
-                  <span className="block text-[11px] mt-0.5" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{distance(change)}</span>
+                  <span className="block text-[13px] mt-0.5" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{distance(change)}</span>
                 </span>
-                <span className="col-span-4 sm:col-span-3 text-xs text-right" style={{ fontFamily: FONT_FAMILY.body, color: result.color }}>
+                <span className="col-span-4 sm:col-span-3 text-[13px] text-right" style={{ fontFamily: FONT_FAMILY.body, color: result.color }}>
                   reads as {result.label}
                 </span>
               </li>
@@ -239,14 +239,14 @@ export default function InvestmentAssessmentPanel({ metrics, onNavigate }: Inves
           <DecisionScale score={assessment.score} color={rating.color} />
         </div>
 
-        <div className="mt-8 flex items-center gap-3 text-xs" style={{ fontFamily: FONT_FAMILY.body }}>
+        <div className="mt-8 flex items-center gap-3 text-[13px]" style={{ fontFamily: FONT_FAMILY.body }}>
           <span style={{ color: COLORS.inkMuted }}>Valuation reliability</span>
           <span className="inline-flex items-center gap-1.5" style={{ color: reliability.color }}>
             <span aria-hidden="true" className="inline-block rounded-full" style={{ width: 6, height: 6, backgroundColor: reliability.color }} />
             {reliability.label}
           </span>
         </div>
-        <p className="mt-1 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{isOwnFigures ? OWN_RELIABILITY_DETAIL : reliability.detail}</p>
+        <p className="mt-1 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{isOwnFigures ? OWN_RELIABILITY_DETAIL : reliability.detail}</p>
       </div>
 
       <div className="lg:col-span-7 flex flex-col gap-10">
@@ -256,15 +256,15 @@ export default function InvestmentAssessmentPanel({ metrics, onNavigate }: Inves
             {assessment.factors.map((f) => (
               <div key={f.key} className="grid grid-cols-12 items-center gap-3 py-3" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
                 <span className="col-span-5 sm:col-span-4 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{f.label}</span>
-                <span className="col-span-7 sm:col-span-3 text-xs text-right sm:text-left" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{f.measure}</span>
+                <span className="col-span-7 sm:col-span-3 text-[13px] text-right sm:text-left" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{f.measure}</span>
                 <div className="col-span-9 sm:col-span-4">
                   {f.points === null ? (
-                    <span className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Excluded — no data</span>
+                    <span className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Excluded — no data</span>
                   ) : (
                     <Meter percent={(f.points / f.maxPoints) * 100} thin color={COLORS.ink} />
                   )}
                 </div>
-                <span className="col-span-3 sm:col-span-1 text-xs text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
+                <span className="col-span-3 sm:col-span-1 text-[13px] text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
                   {f.points === null ? "—" : `${Math.round(f.points)}/${f.maxPoints}`}
                 </span>
               </div>

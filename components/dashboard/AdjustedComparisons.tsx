@@ -61,7 +61,7 @@ function Reconciliation({ sales, isDemo }: { sales: SalesComparison; isDemo: boo
               <span>{r.label}</span>
               <span style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{r.value}</span>
             </div>
-            {r.note && <p className="text-xs mt-0.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{r.note}</p>}
+            {r.note && <p className="text-[13px] mt-0.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{r.note}</p>}
           </div>
         ))}
       </div>
@@ -96,7 +96,7 @@ const GRID_COLUMNS: DataTableColumn<GridRow>[] = [
     cell: ({ comparable: c }) => (
       <>
         {c.address}
-        <span className="block text-xs" style={{ color: COLORS.inkMuted }}>
+        <span className="block text-[13px]" style={{ color: COLORS.inkMuted }}>
           {[c.distance_miles !== null ? `${c.distance_miles.toFixed(1)} mi` : null, c.listed_date ? `listed ${c.listed_date}` : null].filter(Boolean).join(" · ")}
         </span>
       </>
@@ -125,7 +125,7 @@ const GRID_COLUMNS: DataTableColumn<GridRow>[] = [
     cell: ({ comparable: c }) => (
       <span style={{ color: c.within_adjustment_guidelines ? COLORS.inkMuted : COLORS.ochre }}>
         {formatPercent(c.net_adjustment_pct)} / {c.gross_adjustment_pct.toFixed(1)}%
-        {!c.within_adjustment_guidelines && <span className="block text-[11px]" style={{ fontFamily: FONT_FAMILY.body }}>beyond guidelines</span>}
+        {!c.within_adjustment_guidelines && <span className="block text-[13px]" style={{ fontFamily: FONT_FAMILY.body }}>beyond guidelines</span>}
       </span>
     ),
   },

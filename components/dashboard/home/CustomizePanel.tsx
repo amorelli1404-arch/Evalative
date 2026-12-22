@@ -49,7 +49,7 @@ export default function CustomizePanel({ onClose }: { onClose: () => void }) {
     updatePrefs((current) => ({ ...current, layouts: { ...current.layouts, [current.role]: edit(current.layouts[current.role]) } }));
 
   return (
-    <section aria-label="Customize the dashboard" className="ws-enter ws-panel no-print p-5 md:p-6">
+    <section aria-label="Customize the dashboard" className="ws-panel no-print p-5 md:p-6">
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
         <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>Sections on your {ROLE_LABEL[role].toLowerCase()} dashboard. Changes apply right away and are kept in this browser.</p>
         <div className="flex items-center gap-4">

@@ -65,15 +65,15 @@ export default function HomeWelcome({ headingRef, onOpenProfile, children }: Hom
   const intro = isLoading || !isReady ? null : homeIntro({ records, isAccountUnavailable, previousAt, newCount: countNewSince(orderUpdates(notifications, feed.items), previousAt) });
 
   return (
-    <header className="ws-glass ws-stage-card ws-in-up">
+    <header className="ws-glass ws-stage-card ws-in-left">
       <Eyebrow className="">{visit ? `${greeting(visit.now.getHours())}, ${formatDay(visit.now)}` : "Welcome"}</Eyebrow>
       <h2 ref={headingRef} tabIndex={-1} className="mt-2.5 break-words" style={{ ...TYPE.homeName, color: COLORS.ink, outline: "none" }}>
         {/* Keyed, so the name makes its own entrance when it takes the neutral heading's place. */}
-        <span key={title} className="ws-enter block">{title}</span>
+        <span key={title} className="ws-fade block">{title}</span>
       </h2>
       {isReady && !isFullName(name) && <p className="mt-2 no-print"><TextAction onClick={onOpenProfile}>Add your full name</TextAction></p>}
       <p className="mt-2" style={{ ...TYPE.body, color: COLORS.inkMuted, minHeight: `${TYPE.body.lineHeight}em` }}>
-        {intro && <span className="ws-enter block">{intro}</span>}
+        {intro && <span className="ws-fade block">{intro}</span>}
       </p>
       <div className="no-print mt-4">{children}</div>
     </header>

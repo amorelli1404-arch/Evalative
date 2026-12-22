@@ -57,7 +57,7 @@ function RunningTotal({ label, low, expected, high }: { label: string; low: numb
   return (
     <div className="no-print fixed bottom-0 inset-x-0 z-20" style={{ backgroundColor: COLORS.raised, borderTop: `1px solid ${COLORS.lineStrong}` }} aria-hidden="true">
       <div className="max-w-[1240px] mx-auto px-5 md:px-10 py-2.5 flex flex-wrap items-baseline justify-between gap-x-6">
-        <span className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{label} · expected</span>
+        <span className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{label} · expected</span>
         <span className="text-sm tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
           {formatCurrency(expected)}
           <span style={{ color: COLORS.inkMuted }}> · {formatCurrency(low)}–{formatCurrency(high)}</span>
@@ -292,7 +292,7 @@ function KitchenPlanner({ home, onNavigate }: { home: OpenProperty } & Pick<Pane
       <section aria-labelledby="contractor-report-title" className={`${STAGE_GAP} no-print`} style={DIVIDER}>
         <div className="ws-panel p-6 md:p-8 grid md:grid-cols-12 gap-6 items-center" style={{ borderColor: alpha(COLORS.accent, 0.35) }}>
           <div className="md:col-span-8">
-            <span className="block mb-2 text-[11px] uppercase tracking-[0.14em]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.accent }}>Ready to get quotes</span>
+            <span className="block mb-2 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.accent }}>Ready to get quotes</span>
             <h3 id="contractor-report-title" className="text-2xl" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>
               Turn this plan into a contractor-ready specification
             </h3>
@@ -325,7 +325,7 @@ function KitchenPlanner({ home, onNavigate }: { home: OpenProperty } & Pick<Pane
       <div className="mt-10 no-print">
         <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
           <TextAction onClick={() => window.print()}>Print this page instead</TextAction>
-          <p className="text-xs max-w-xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+          <p className="text-[13px] max-w-xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
             {!hasCost && "Needs a priced estimate first: enter the kitchen's measurements above. "}Prints this page as a report: photos, the estimate with every source, value impact, timeline and comparison. Choose &quot;Save as PDF&quot; in the print dialog.
           </p>
         </div>

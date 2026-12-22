@@ -206,7 +206,11 @@ a:focus-visible {
   --ws-ease: var(--ease-editorial);
   /* One-shot data animations, allowed to run longer than feedback. */
   --ws-draw: 600ms;
-  --ws-settle: 800ms;
+  --ws-settle: 500ms;
+  /* Anything that travels: a view, the next home, a panel. */
+  --ws-slide: 320ms;
+  /* Between one panel starting to move and the next. */
+  --ws-step: 60ms;
   /* Ambient loading breath: slow on purpose, and it is not feedback. */
   --ws-breath: 1600ms;
 
@@ -278,13 +282,14 @@ a:focus-visible {
   padding-bottom: env(safe-area-inset-bottom);
 }
 
-/* Property cards: the arrow leans toward the property on hover. */
+/* Property cards: the arrow and the edge firm up on hover. */
 .ws-card-arrow {
-  transition: transform var(--ws-base) var(--ws-ease);
+  transition: opacity var(--ws-fast) ease;
+  opacity: 0.7;
 }
 .ws-card:hover .ws-card-arrow,
 .ws-card:focus-visible .ws-card-arrow {
-  transform: translateX(3px);
+  opacity: 1;
 }
 .ws-card {
   transition: border-color var(--ws-fast) ease, background-color var(--ws-fast) ease;
@@ -384,48 +389,38 @@ a:focus-visible {
 .ws-range {
   -webkit-appearance: none;
   appearance: none;
-  height: 18px;
+  height: 28px;
   background: transparent;
 }
 .ws-range::-webkit-slider-runnable-track {
-  height: 2px;
-  background: var(--ws-line-strong);
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ws-ink-faint);
 }
 .ws-range::-moz-range-track {
-  height: 2px;
-  background: var(--ws-line-strong);
+  height: 4px;
+  border-radius: 2px;
+  background: var(--ws-ink-faint);
 }
 .ws-range::-webkit-slider-thumb {
   -webkit-appearance: none;
-  width: 14px;
-  height: 14px;
-  margin-top: -6px;
+  width: 22px;
+  height: 22px;
+  margin-top: -9px;
   border-radius: 50%;
   background: var(--ws-ink);
   border: 3px solid var(--ws-accent);
   transition: transform var(--ws-fast) ease;
 }
-/* Same 14px thumb as WebKit: Firefox sizes the thumb by its content box. */
+/* Same 22px thumb as WebKit: Firefox sizes the thumb by its content box. */
 .ws-range::-moz-range-thumb {
   box-sizing: border-box;
-  width: 14px;
-  height: 14px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
   background: var(--ws-ink);
   border: 3px solid var(--ws-accent);
   transition: transform var(--ws-fast) ease;
-}
-.ws-range:hover::-webkit-slider-thumb {
-  transform: scale(1.12);
-}
-.ws-range:hover::-moz-range-thumb {
-  transform: scale(1.12);
-}
-.ws-range:active::-webkit-slider-thumb {
-  transform: scale(1.25);
-}
-.ws-range:active::-moz-range-thumb {
-  transform: scale(1.25);
 }
 
 /* Text actions: underline that sweeps in from the left. */
@@ -445,6 +440,13 @@ a:focus-visible {
   transform-origin: left;
   transition: opacity var(--ws-base) ease, transform var(--ws-slow) var(--ws-ease);
 }
+/* Easier to hit without moving the text around it. Kept to half the smallest
+   gap between wrapped rows, so it never covers the action above or below. */
+.ws-link::before {
+  content: "";
+  position: absolute;
+  inset: -2px 0;
+}
 .ws-link:hover::after {
   opacity: 1;
 }
@@ -453,10 +455,10 @@ a:focus-visible {
 }
 
 .ws-primary {
-  transition: opacity var(--ws-fast) ease, transform var(--ws-fast) ease;
+  transition: background-color var(--ws-fast) ease, transform var(--ws-fast) ease;
 }
 .ws-primary:hover:not(:disabled) {
-  opacity: 0.88;
+  background-color: #A9CEE1 !important;
 }
 .ws-primary:active:not(:disabled) {
   transform: translateY(1px);
@@ -481,6 +483,22 @@ a:focus-visible {
 }
 .ws-disclosure[open] > :not(summary) {
   animation: ws-fade var(--ws-base) ease-out both;
+}
+/* Slides open and shut where the browser can; elsewhere it simply opens. */
+@supports (interpolate-size: allow-keywords) {
+  .ws-disclosure {
+    interpolate-size: allow-keywords;
+  }
+  .ws-disclosure::details-content {
+    height: 0;
+    overflow: clip;
+    /* Room for the focus ring of a control at the edge. */
+    overflow-clip-margin: 6px;
+    transition: height var(--ws-slow) var(--ws-ease), content-visibility var(--ws-slow) allow-discrete;
+  }
+  .ws-disclosure[open]::details-content {
+    height: auto;
+  }
 }
 
 /* Bars whose markup sets `width` (and, for the yield ladder, `left`) as a
@@ -641,9 +659,7 @@ a.ws-row:active,
     content: attr(data-label);
     flex: none;
     text-align: left;
-    font-size: 11px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
+    font-size: 13px;
     color: var(--ws-ink-muted);
   }
 }
@@ -730,14 +746,12 @@ a.ws-row:active,
 
 /* ---------------------------------------------------------------------
  * The first screen: a home's photograph behind the whole frame, with the
- * sidebar, the top bar and the home's figures as dark glass over it.
+ * sidebar, the top bar and the home's figures as solid dark panels over it.
  * ------------------------------------------------------------------- */
 :root {
   --ws-stage-h: 62vh;
-  /* The photo glides once, slowly, then rests. */
-  --ws-glide: 4500ms;
-  /* Dark enough that small muted type stays readable over a white wall in the sun. */
-  --ws-glass: rgba(15, 21, 27, 0.86);
+  /* Solid enough that small muted type stays readable over a white wall in the sun. */
+  --ws-glass: rgba(15, 21, 27, 0.95);
 }
 @media (min-width: 1280px) {
   :root {
@@ -764,8 +778,10 @@ main:has(.ws-backdrop) {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transform-origin: 50% 60%;
-  animation: ws-glide var(--ws-glide) var(--ws-ease) backwards;
+  /* A new photo fades in over the last one, which stays underneath. */
+  position: absolute;
+  inset: 0;
+  animation: ws-in-fade var(--ws-slide) ease backwards;
 }
 .ws-backdrop-scrim {
   position: absolute;
@@ -797,23 +813,12 @@ main:has(.ws-backdrop) {
     background-image: linear-gradient(to bottom, rgba(12, 18, 23, 0.56) 0, rgba(12, 18, 23, 0.56) 290px, rgba(12, 18, 23, 0) 460px);
   }
 }
-@keyframes ws-glide {
-  from {
-    opacity: 0;
-    transform: scale(1.09) translateY(1.5%);
-  }
-  18% {
-    opacity: 1;
-  }
-}
 
 .ws-glass,
 .ws-frame:has(.ws-backdrop) .ws-sidebar,
 .ws-frame:has(.ws-backdrop) .ws-bar-panel {
   background-color: var(--ws-glass);
-  border: 1px solid rgba(238, 241, 243, 0.1);
-  -webkit-backdrop-filter: blur(16px) saturate(1.2);
-  backdrop-filter: blur(16px) saturate(1.2);
+  border: 1px solid rgba(238, 241, 243, 0.12);
 }
 /* Small controls that lie straight on the photo on narrow screens. */
 .ws-frame:has(.ws-backdrop) .ws-pill:not([aria-current]),
@@ -878,7 +883,7 @@ main:has(.ws-backdrop) {
 @media (min-width: 1280px) {
   .ws-stage {
     display: grid;
-    grid-template-columns: minmax(250px, 280px) minmax(0, 1fr) minmax(270px, 296px);
+    grid-template-columns: minmax(270px, 304px) minmax(0, 1fr) minmax(290px, 320px);
     grid-template-rows: 1fr auto;
     min-height: var(--ws-stage-h);
   }
@@ -908,6 +913,31 @@ main:has(.ws-backdrop) {
     grid-column: 1 / 3;
     max-width: 420px;
   }
+}
+
+/* The first screen and the statement under it. */
+.ws-stage-group {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ws-gap);
+}
+.ws-stage-group[data-enter="next"] > .ws-statement {
+  animation: ws-in-side var(--ws-slide) var(--ws-ease) backwards;
+}
+.ws-stage-group[data-enter="previous"] > .ws-statement {
+  animation: ws-in-left var(--ws-slide) var(--ws-ease) backwards;
+}
+/* A row that is empty takes no gap of its own. */
+.ws-flush--empty {
+  margin-top: calc(var(--ws-gap) * -1);
+}
+/* The arrow of a row that opens in place. */
+.ws-turn {
+  display: inline-flex;
+  transition: transform var(--ws-slow) var(--ws-ease);
+}
+.ws-turn[data-open="true"] {
+  transform: rotate(180deg);
 }
 
 /* Set into a glass panel: a row, a reading, the tab bar. */
@@ -955,8 +985,9 @@ main:has(.ws-backdrop) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  position: relative;
   gap: 7px;
-  height: 34px;
+  min-height: 44px;
   border-radius: var(--ws-radius);
   color: var(--ws-ink-muted);
   transition: background-color var(--ws-fast) ease, color var(--ws-fast) ease;
@@ -965,12 +996,15 @@ main:has(.ws-backdrop) {
   color: var(--ws-ink);
 }
 .ws-stage-tab[aria-checked="true"] {
-  background-color: var(--ws-gold-light);
   color: var(--ws-canvas);
 }
-.ws-stage-tab:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
+/* The marker of a SlidingTabs group: one solid block that slides to the choice. */
+.ws-tab-marker {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  border-radius: var(--ws-radius);
+  background-color: var(--ws-gold-light);
 }
 
 /* The slider that reads the chart lies unseen over the plot; the plot shows its focus. */
@@ -991,24 +1025,29 @@ main:has(.ws-backdrop) {
   outline-offset: 3px;
 }
 
-/* The entrance: the name out of a blur, panels up from below and in from the right. */
+/* The entrance, once per visit: each column slides in from its own side and the chart from below. */
 @keyframes ws-stage-title {
   from {
     opacity: 0;
-    filter: blur(10px);
-    transform: translateY(18px);
+    transform: translateY(12px);
   }
 }
 @keyframes ws-in-up {
   from {
     opacity: 0;
-    transform: translateY(26px);
+    transform: translateY(16px);
   }
 }
 @keyframes ws-in-side {
   from {
     opacity: 0;
-    transform: translateX(34px);
+    transform: translateX(24px);
+  }
+}
+@keyframes ws-in-left {
+  from {
+    opacity: 0;
+    transform: translateX(-24px);
   }
 }
 @keyframes ws-in-fade {
@@ -1025,8 +1064,25 @@ main:has(.ws-backdrop) {
 .ws-in-side {
   animation: ws-in-side var(--ws-settle) var(--ws-ease) backwards;
 }
+.ws-in-left {
+  animation: ws-in-left var(--ws-settle) var(--ws-ease) backwards;
+}
 .ws-in-fade {
   animation: ws-in-fade var(--ws-settle) ease backwards;
+}
+/* Back on the dashboard, or stepping: only what belongs to the home moves, the way the reader went. */
+.ws-stage:not([data-enter="first"]) :is(.ws-in-up, .ws-in-side, .ws-in-left, .ws-stage-title, .ws-stage-crumbs) {
+  animation: none;
+}
+.ws-stage[data-enter="next"] .ws-home-part {
+  animation: ws-in-side var(--ws-slide) var(--ws-ease) backwards !important;
+}
+.ws-stage[data-enter="previous"] .ws-home-part {
+  animation: ws-in-left var(--ws-slide) var(--ws-ease) backwards !important;
+}
+/* Parts of an analysis slide in as they are opened. */
+.ws-tabpanel-body {
+  animation: ws-in-side var(--ws-slide) var(--ws-ease) backwards;
 }
 .ws-print-photo {
   display: none;
@@ -1036,10 +1092,20 @@ main:has(.ws-backdrop) {
   .ws-stage-title,
   .ws-in-up,
   .ws-in-side,
+  .ws-in-left,
   .ws-in-fade,
+  .ws-tabpanel-body,
+  .ws-stage[data-enter] .ws-home-part,
   .ws-dial {
     animation: none !important;
   }
+  .ws-disclosure::details-content {
+    transition: none;
+  }
+  .ws-stage-group[data-enter] > .ws-statement {
+    animation: none !important;
+  }
+  .ws-turn,
   .ws-stage-tab {
     transition: none;
   }
@@ -1054,6 +1120,7 @@ main:has(.ws-backdrop) {
     display: block;
   }
   .ws-property,
+  .ws-statement,
   .ws-stage-header,
   .ws-stage-card {
     margin-bottom: 12px;
@@ -1091,6 +1158,9 @@ main:has(.ws-backdrop) {
   }
   .ws-stage-title,
   .ws-in-up,
+  .ws-in-left,
+  .ws-tabpanel-body,
+  .ws-stage[data-enter] .ws-home-part,
   .ws-in-side,
   .ws-in-fade,
   .ws-dial {
@@ -1889,8 +1959,8 @@ main:has(.ws-backdrop) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 32px;
-  height: 32px;
+  width: 40px;
+  height: 40px;
   flex: none;
   border-radius: var(--ws-radius);
   color: var(--ws-ink-muted);

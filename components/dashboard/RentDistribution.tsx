@@ -18,7 +18,7 @@ import { MIN_RENTS_FOR_DISTRIBUTION, hasEnoughRents, rentDistributionDots, rentP
 import DistributionChart, { type DistributionMarker } from "./charts/DistributionChart";
 import { SourceLine, StatusDot, UnavailableState } from "./states";
 import { COLORS, TYPE } from "./theme";
-import { formatCompactCurrency, formatCurrency, formatPercent } from "./ui";
+import { formatCurrency, formatPercent } from "./ui";
 
 interface RentDistributionProps {
   comps: RentalComparable[];
@@ -90,7 +90,7 @@ export default function RentDistribution({ comps, rentAssumption, rentEstimate, 
         markers={markers}
         metric="Advertised monthly rent"
         formatValue={formatCurrency}
-        formatTick={formatCompactCurrency}
+        formatTick={formatCurrency}
         axisCaption="Advertised rent, $ per month"
         isDemo={isDemo}
       />

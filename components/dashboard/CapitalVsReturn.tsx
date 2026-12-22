@@ -25,7 +25,7 @@ function Bar({ label, value, widthPercent, color }: { label: string; value: stri
   return (
     <div className="py-2.5">
       <div className="flex items-baseline justify-between gap-4 mb-1.5">
-        <span className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{label}</span>
+        <span className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{label}</span>
         <span className="text-sm tabular-nums shrink-0" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{value}</span>
       </div>
       <div aria-hidden="true" style={{ height: 8, backgroundColor: COLORS.hairline }}>

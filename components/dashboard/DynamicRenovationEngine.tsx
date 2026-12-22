@@ -55,7 +55,7 @@ export function CostAdjustedRenovation({ costs }: { costs: ConstructionCosts }) 
             type="button"
             aria-pressed={selectedType === type}
             onClick={() => setSelectedType(type)}
-            className="px-3 py-1.5 text-xs border"
+            className="px-3 py-1.5 text-[13px] border"
             style={{
               fontFamily: FONT_FAMILY.body,
               borderColor: selectedType === type ? COLORS.accent : COLORS.hairline,
@@ -77,7 +77,7 @@ export function CostAdjustedRenovation({ costs }: { costs: ConstructionCosts }) 
             min={0}
             onChange={(v) => setPrices2024((prev) => ({ ...prev, [selectedType]: v }))}
           />
-          <p className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+          <p className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
             Prefilled with a national rule-of-thumb cost, not a quote. Replace it with a 2024 quote or price you trust.
           </p>
         </div>

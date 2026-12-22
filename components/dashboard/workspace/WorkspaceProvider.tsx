@@ -41,7 +41,11 @@ export interface WorkspaceValue {
   isLoading: boolean;
   /** The account's properties could not be read. Ones kept in this browser are still listed. */
   isAccountUnavailable: boolean;
-  refresh: () => void;
+  /** Settles once both have answered; a failed reload is not thrown. */
+  refresh: () => Promise<void>;
+  /** Something that was not saved, said wherever the user is by now; null when there is nothing to say. */
+  saveProblem: string | null;
+  setSaveProblem: (problem: string | null) => void;
   /**
    * Makes a property the one the workspace has open. Null opens the sample
    * property. Unsaved changes to a browser-kept property are set aside and
@@ -190,6 +194,7 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
   const { ownId, rememberOwnId } = useOpenOwnId();
   const factsVersion = useFactsVersion();
   const [history, setHistory] = useState<ValuationHistory>(NO_HISTORY);
+  const [saveProblem, setSaveProblem] = useState<string | null>(null);
   const [commandScope, setCommandScope] = useState<CommandScope | null>(null);
   /** A browser-kept property (or the sample, null) on its way in; see the effect below. */
   const [pending, setPending] = useState<{ ownId: string | null } | null>(null);
@@ -309,16 +314,16 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
     clearOwnDraft(ownDraftStore, id);
     rememberOwnId(id);
   }, [rememberOwnId]);
-  const refresh = useCallback(() => {
-    void actions.current.refreshProperties();
-    void actions.current.refreshPortfolio();
+  const refresh = useCallback(async () => {
+    // A failure here is not lost: it comes back through the hooks' own error values.
+    await Promise.allSettled([actions.current.refreshProperties(), actions.current.refreshPortfolio()]);
   }, []);
 
   const isAccountUnavailable = saved === undefined && Boolean(properties.liveError);
   const isLoading = properties.isLoading && saved === undefined && !isAccountUnavailable;
   const value = useMemo<WorkspaceValue>(
-    () => ({ prefs, updatePrefs, records, portfolio, isLoading, isAccountUnavailable, refresh, openRecord, adoptOwnRecord, commandScope, setCommandScope }),
-    [prefs, updatePrefs, records, portfolio, isLoading, isAccountUnavailable, refresh, openRecord, adoptOwnRecord, commandScope],
+    () => ({ prefs, updatePrefs, records, portfolio, isLoading, isAccountUnavailable, refresh, saveProblem, setSaveProblem, openRecord, adoptOwnRecord, commandScope, setCommandScope }),
+    [prefs, updatePrefs, records, portfolio, isLoading, isAccountUnavailable, refresh, saveProblem, openRecord, adoptOwnRecord, commandScope],
   );
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }

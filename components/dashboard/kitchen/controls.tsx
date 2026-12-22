@@ -54,7 +54,7 @@ export function Field({ label, hint, children }: { label: string; hint?: string;
     <div className="py-4" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 mb-2.5">
         <span className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink, fontWeight: 500 }}>{label}</span>
-        {hint && <span className="text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{hint}</span>}
+        {hint && <span className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{hint}</span>}
       </div>
       {children}
     </div>
@@ -100,13 +100,13 @@ export function OptionalNumber({
         className={`ws-input border px-2.5 text-sm ${compact ? "w-24 py-1.5" : "w-full py-2"}`}
         style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.mono }}
       />
-      {unit && <span className="text-xs shrink-0" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{unit}</span>}
+      {unit && <span className="text-[13px] shrink-0" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{unit}</span>}
     </span>
   );
   if (compact) return input;
   return (
     <label className="block">
-      <span className="text-[11px] uppercase block mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.06em" }}>{label}</span>
+      <span className="text-[13px] block mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{label}</span>
       {input}
     </label>
   );
@@ -118,7 +118,7 @@ export function CheckRow({ label, checked, onChange, note }: { label: string; ch
       <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="mt-1" style={{ accentColor: COLORS.forest }} />
       <span>
         <span className="block text-sm" style={{ fontFamily: FONT_FAMILY.body, color: checked ? COLORS.ink : COLORS.inkMuted }}>{label}</span>
-        {note && <span className="block text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{note}</span>}
+        {note && <span className="block text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{note}</span>}
       </span>
     </label>
   );
@@ -128,7 +128,7 @@ export function CheckRow({ label, checked, onChange, note }: { label: string; ch
 export function StageHeading({ number, title, children }: { number: string; title: string; children?: ReactNode }) {
   return (
     <header className="mb-6">
-      <span className="block text-[11px] mb-2" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.moss, letterSpacing: "0.08em" }}>{number}</span>
+      <span className="block text-[13px] mb-2" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.moss, letterSpacing: "0.08em" }}>{number}</span>
       <h3 className="text-2xl" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink, letterSpacing: "-0.01em" }}>{title}</h3>
       {children && <p className="mt-2 text-sm max-w-2xl leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{children}</p>}
     </header>
@@ -137,7 +137,7 @@ export function StageHeading({ number, title, children }: { number: string; titl
 
 export function Warning({ children }: { children: ReactNode }) {
   return (
-    <p role="note" className="text-xs py-2.5 px-3 leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ochre, backgroundColor: COLORS.ochreSoft, borderLeft: `2px solid ${COLORS.ochre}` }}>
+    <p role="note" className="text-[13px] py-2.5 px-3 leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ochre, backgroundColor: COLORS.ochreSoft, borderLeft: `2px solid ${COLORS.ochre}` }}>
       {children}
     </p>
   );

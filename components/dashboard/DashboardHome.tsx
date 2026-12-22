@@ -21,21 +21,22 @@ import { setupDisplay } from "../../lib/setupSession";
 import { ROLE_LABEL, placeWidgets, visibleWidgets, type HomeWidgetKey, type WorkspaceRole } from "../../lib/workspacePrefs";
 import { useAssumptions } from "./AssumptionsContext";
 import ConnectPropertyCard, { focusAddressForm } from "./ConnectPropertyCard";
-import { Attention, FirstRun, Market, Opportunities, Research } from "./home/AccountWidgets";
+import { Attention, FirstRun, Opportunities, Research } from "./home/AccountWidgets";
 import ContinueStrip from "./home/ContinueStrip";
 import CustomizePanel from "./home/CustomizePanel";
 import Decisions from "./home/Decisions";
 import FollowUps from "./home/FollowUps";
+import LocalMarket from "./home/LocalMarket";
 import HomeWelcome from "./home/HomeWelcome";
 import FigureTiles from "./home/FigureTiles";
 import PropertyStage from "./home/PropertyStage";
 import { Clients, Renovation, Reports } from "./home/WorkWidgets";
-import { Reveal } from "./motion";
+import { Collapse, Reveal } from "./motion";
 import { SelectField } from "./personal/fields";
 import { useSetupSession } from "./personal/useSetupSession";
 import PortfolioPanel from "./PortfolioPanel";
 import PropertyCards, { type OpenRecord } from "./PropertyCards";
-import { handleRadioKeys, radioTabIndex } from "./radioKeys";
+import SlidingTabs from "./SlidingTabs";
 import { ErrorState, LoadingState, Skeleton, SkeletonShape } from "./states";
 import { COLORS, TYPE } from "./theme";
 import { PrimaryButton, SectionHeader, TextAction } from "./ui";
@@ -57,20 +58,11 @@ const FIRST_RUN_WIDGETS: readonly HomeWidgetKey[] = ["renovation", "followUps"];
 /** Sections made of panels themselves, so they are not put inside another. */
 const HAS_OWN_PANELS: readonly HomeWidgetKey[] = ["portfolio", "properties"];
 
+const ROLES = (Object.keys(ROLE_LABEL) as WorkspaceRole[]).map((key) => ({ key, label: ROLE_LABEL[key] }));
+
 function RoleSwitch() {
   const { prefs, updatePrefs } = useWorkspace();
-  return (
-    <div role="radiogroup" aria-label="Dashboard for" onKeyDown={handleRadioKeys} className="flex p-1" style={{ backgroundColor: COLORS.canvas, borderRadius: "var(--ws-radius)" }}>
-      {(Object.keys(ROLE_LABEL) as WorkspaceRole[]).map((role, index) => {
-        const isOn = prefs.role === role;
-        return (
-          <button key={role} type="button" role="radio" aria-checked={isOn} tabIndex={radioTabIndex(isOn, index, true)} onClick={() => updatePrefs((current) => ({ ...current, role }))} className="ws-quick px-2.5 h-7" style={{ ...TYPE.caption, fontWeight: isOn ? 600 : 450, color: isOn ? COLORS.ink : COLORS.inkMuted, backgroundColor: isOn ? COLORS.raised : undefined, borderRadius: "calc(var(--ws-radius) - 3px)" }}>
-            {ROLE_LABEL[role]}
-          </button>
-        );
-      })}
-    </div>
-  );
+  return <SlidingTabs label="Dashboard for" options={ROLES} active={prefs.role} onChange={(role) => updatePrefs((current) => ({ ...current, role }))} className="w-full" />;
 }
 
 function Properties({ records, leadId, onNavigate, onOpen }: Pick<PanelProps, "onNavigate"> & { records: readonly PropertyRecord[]; leadId: string | null; onOpen: OpenRecord }) {
@@ -183,7 +175,7 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
       case "renovation": return <Renovation onNavigate={onNavigate} />;
       case "decisions": return <Decisions records={records} lead={lead} tier={tier} onOpen={openAt} />;
       case "research": return <Research onNavigate={onNavigate} hasProperty={connectedProperty.propertyId !== null} />;
-      case "market": return <Market onNavigate={onNavigate} isSynced={connectedProperty.property?.data_sync_status === "synced"} />;
+      case "market": return <LocalMarket onNavigate={onNavigate} isSynced={connectedProperty.property?.data_sync_status === "synced"} />;
       case "reports": return <Reports onNavigate={onNavigate} />;
     }
   };
@@ -191,8 +183,8 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
   const welcome = (
     <HomeWelcome headingRef={headingRef} onOpenProfile={() => onNavigate("profile")}>
       <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
-        {!isFirstRun && !isLoading && <PrimaryButton size="sm" onClick={addProperty}>Add a property</PrimaryButton>}
-        {!isFirstRun && !isLoading && <button type="button" aria-expanded={isCustomizing} onClick={() => setIsCustomizing(!isCustomizing)} className="ws-quick inline-flex items-center px-2.5 h-8" style={{ ...TYPE.caption, fontWeight: 500, color: COLORS.inkMuted, borderRadius: "var(--ws-radius)" }}>Customize</button>}
+        {!isFirstRun && !isLoading && <PrimaryButton onClick={addProperty}>Add a property</PrimaryButton>}
+        {!isFirstRun && !isLoading && <button type="button" aria-expanded={isCustomizing} onClick={() => setIsCustomizing(!isCustomizing)} className="ws-quick inline-flex items-center px-3 min-h-[44px]" style={{ ...TYPE.caption, fontWeight: 500, color: COLORS.inkMuted, borderRadius: "var(--ws-radius)" }}>Customize</button>}
         <RoleSwitch />
       </div>
     </HomeWelcome>
@@ -203,8 +195,8 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
       <PropertyStage records={orderForHome(records, profile.primaryPropertyId)} leadId={lead?.id ?? null} isLoading={!isFirstRun} assumptionsOf={assumptionsOf} marketOf={marketOf} marketError={connectedProperty.marketDataError} onOpen={openView} onManage={() => onNavigate("properties")} onAddAddress={addProperty}>
         {welcome}
       </PropertyStage>
-      <div className={isCustomizing || notice !== "" ? "" : "sr-only"}>
-        {isCustomizing && !isFirstRun && <CustomizePanel onClose={() => setIsCustomizing(false)} />}
+      <div className={`ws-flush ${isCustomizing || notice !== "" ? "" : "ws-flush--empty"}`}>
+        <Collapse isOpen={isCustomizing && !isFirstRun} className="no-print"><CustomizePanel onClose={() => setIsCustomizing(false)} /></Collapse>
         <p ref={noticeRef} role="status" tabIndex={-1} className={notice === "" ? "sr-only" : "px-1 py-2"} style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{notice}</p>
       </div>
 

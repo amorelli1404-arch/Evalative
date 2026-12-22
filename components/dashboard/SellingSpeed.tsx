@@ -73,7 +73,7 @@ export default function SellingSpeed({ comparables, medianDaysOnMarket, isDemo =
           {groups.map((group) => (
             <div key={group.label}>
               <dd style={{ ...TYPE.stat, color: COLORS.ink }}>{group.count}</dd>
-              <dt className="mt-1 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{group.label}</dt>
+              <dt className="mt-1 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{group.label}</dt>
             </div>
           ))}
         </dl>

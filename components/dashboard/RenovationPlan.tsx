@@ -69,7 +69,7 @@ function MoneyBars({ cost, carrying, valueAdded, netGain }: { cost: number; carr
           <div key={row.label}>
             <div className="flex justify-between mb-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
               <span>{row.label}</span>
-              <span style={{ ...TYPE.figure, fontSize: "12px", color: COLORS.ink }}>{formatCurrency(row.value)}</span>
+              <span style={{ ...TYPE.figure, fontSize: "13px", color: COLORS.ink }}>{formatCurrency(row.value)}</span>
             </div>
             <div className="h-2.5 w-full" style={{ backgroundColor: COLORS.hairline, borderRadius: 2 }}>
               <motion.div className="h-full flex" {...grow} style={{ ...grow.style, width: width(row.value) }}>
@@ -164,7 +164,7 @@ export default function RenovationPlan() {
                 <input type="checkbox" className="h-4 w-4 shrink-0" style={{ accentColor: COLORS.accent }} checked={project.isSelected} onChange={(event) => patch(project.id, (p) => ({ ...p, isSelected: event.target.checked }))} />
                 <span>
                   <span className="block" style={{ fontWeight: 600 }}>{project.label}</span>
-                  <span className="block text-xs" style={{ color: COLORS.inkMuted }}>
+                  <span className="block text-[13px]" style={{ color: COLORS.inkMuted }}>
                     {project.basis === "national" ? "National survey figures" : "Your figures"}
                   </span>
                 </span>
@@ -178,7 +178,7 @@ export default function RenovationPlan() {
               <div className="md:col-span-2 text-sm tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: !result?.isComplete ? COLORS.inkMuted : result.paysForItself ? COLORS.moss : COLORS.clay }}>
                 {result?.isComplete ? formatSignedCurrency(result.netGain) : "Enter both"}
                 {!project.type && (
-                  <button type="button" onClick={() => update((current) => current.filter((p) => p.id !== project.id))} className="ws-link block text-xs mt-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+                  <button type="button" onClick={() => update((current) => current.filter((p) => p.id !== project.id))} className="ws-link block text-[13px] mt-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
                     Remove
                   </button>
                 )}
@@ -190,7 +190,7 @@ export default function RenovationPlan() {
 
       <div className="flex flex-wrap items-end gap-3 mt-4 mb-8">
         <label className="block grow max-w-sm">
-          <span className="block mb-1.5 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Add a project of your own</span>
+          <span className="block mb-1.5 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Add a project of your own</span>
           <input
             type="text"
             value={newLabel}
@@ -204,7 +204,7 @@ export default function RenovationPlan() {
           />
         </label>
         <PrimaryButton onClick={addProject} disabled={!canAdd}>Add</PrimaryButton>
-        {!canAdd && <span className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>A plan holds up to {MAX_PLAN_PROJECTS} projects.</span>}
+        {!canAdd && <span className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>A plan holds up to {MAX_PLAN_PROJECTS} projects.</span>}
       </div>
 
       <div className="grid lg:grid-cols-2 gap-6">
@@ -245,7 +245,7 @@ export default function RenovationPlan() {
               <TextAction onClick={() => update((current) => current.map((p) => ({ ...p, isSelected: choice.ids.includes(p.id) })))}>Check exactly these</TextAction>
             </>
           )}
-          <p className="text-xs mt-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Every combination is checked. Carrying costs are not included here because they depend on how long the chosen work takes.</p>
+          <p className="text-[13px] mt-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Every combination is checked. Carrying costs are not included here because they depend on how long the chosen work takes.</p>
         </Panel>
       </div>
 

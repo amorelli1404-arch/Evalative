@@ -31,7 +31,7 @@ function anchorStyle(pct: number): CSSProperties {
 }
 
 function BandEdgeLabels({ lowPct, highPct, low, high, top }: { lowPct: number; highPct: number; low: number; high: number; top: number }) {
-  const labelStyle: CSSProperties = { position: "absolute", top, fontFamily: FONT_FAMILY.mono, fontSize: 11, color: COLORS.inkMuted, whiteSpace: "nowrap" };
+  const labelStyle: CSSProperties = { position: "absolute", top, fontFamily: FONT_FAMILY.mono, fontSize: 13, color: COLORS.inkMuted, whiteSpace: "nowrap" };
   if (highPct - lowPct < MIN_LABELLED_BAND_PCT) {
     return <span style={{ ...labelStyle, ...anchorStyle((lowPct + highPct) / 2) }}>{`${formatCompactCurrency(low)}–${formatCompactCurrency(high)}`}</span>;
   }
@@ -48,7 +48,7 @@ function LegendItem({ swatch, label, value, isBand = false }: { swatch: CSSPrope
     <div className="flex items-start gap-2.5 min-w-0">
       <span aria-hidden="true" className={`mt-1.5 shrink-0 ${isBand ? "ws-print-band" : "ws-print-mark"}`} style={swatch} />
       <div className="min-w-0">
-        <span className="block text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{label}</span>
+        <span className="block text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{label}</span>
         <span className="block text-sm" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{value}</span>
       </div>
     </div>
@@ -93,7 +93,7 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
         {s.estimatePct !== null && estimatedValue !== null && (
           <>
             <div className="absolute ws-fade" style={{ top: 0, ...anchorStyle(s.estimatePct), whiteSpace: "nowrap" }}>
-              <span className="block text-[11px] uppercase" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.accent, letterSpacing: "0.08em" }}>
+              <span className="block text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.accent }}>
                 {usingRealAvm ? "Estimated value" : "Comps estimate"}
               </span>
               <span className="block text-lg" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>{formatEstimate(estimatedValue)}</span>
@@ -170,7 +170,7 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
           style={{ left: `${s.askingPct}%`, top: TRACK_Y - 5, width: 10, height: 10, transform: "translateX(-50%)", borderRadius: "50%", backgroundColor: COLORS.canvas, border: `2px solid ${COLORS.ink}` }}
         />
         <div className="absolute ws-fade" style={{ top: TRACK_Y + 62, ...anchorStyle(s.askingPct), whiteSpace: "nowrap" }}>
-          <span className="text-[11px] uppercase mr-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.08em" }}>
+          <span className="text-[13px] mr-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
             Asking
           </span>
           <span className="text-base" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>{formatCurrency(askingPrice)}</span>

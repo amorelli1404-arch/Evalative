@@ -21,7 +21,7 @@ export {
   type VerdictSentiment,
 } from "../../lib/design-tokens";
 import type { VerdictSentiment } from "../../lib/design-tokens";
-import { COUNT_UP_MS, DRAW_MS, DURATION_MS, EASING, SETTLE_MS } from "../../lib/motion";
+import { COUNT_UP_MS, DRAW_MS, DURATION_MS, EASING, SETTLE_MS, SLIDE_MS } from "../../lib/motion";
 
 /**
  * The workspace's typefaces by role, so a call site says what the text is: a
@@ -118,7 +118,7 @@ export const RADIUS = { dot: "50%" } as const;
 
 /** Headings are weight 600 with tight tracking; labels 500; running text 400. */
 const DISPLAY = { fontFamily: FONT_FAMILY.display, fontWeight: 600 } as const;
-const LABEL = { fontFamily: FONT_FAMILY.body, fontSize: "11px", fontWeight: 500, textTransform: "uppercase" } as const;
+const LABEL = { fontFamily: FONT_FAMILY.body, fontSize: "13px", fontWeight: 600, letterSpacing: 0 } as const;
 const TABULAR = "tabular-nums lining-nums";
 
 /**
@@ -148,16 +148,16 @@ export const TYPE = {
   stat: { ...DISPLAY, fontSize: "1.375rem", lineHeight: 1.1, letterSpacing: "-0.02em", fontVariantNumeric: TABULAR },
   /** A figure in running text, a table cell or a tooltip. */
   figure: { fontFamily: FONT_FAMILY.mono, fontVariantNumeric: TABULAR },
-  /** Spaced small caps above a figure or section. */
-  eyebrow: { ...LABEL, letterSpacing: "0.08em" },
-  /** Form-field labels and table headers: the eyebrow, set a little tighter. */
-  fieldLabel: { ...LABEL, letterSpacing: "0.06em" },
+  /** The short label above a figure or section. */
+  eyebrow: LABEL,
+  /** Form-field labels and table headers. */
+  fieldLabel: LABEL,
   /** Body copy. */
-  body: { fontFamily: FONT_FAMILY.body, fontSize: "0.875rem", lineHeight: 1.6 },
+  body: { fontFamily: FONT_FAMILY.body, fontSize: "0.9375rem", lineHeight: 1.6 },
   /** Supporting text under a figure or heading. */
-  caption: { fontFamily: FONT_FAMILY.body, fontSize: "12px", lineHeight: 1.45 },
+  caption: { fontFamily: FONT_FAMILY.body, fontSize: "14px", lineHeight: 1.45 },
   /** Where a figure comes from and when: source lines and notes. */
-  source: { fontFamily: FONT_FAMILY.body, fontSize: "11px", lineHeight: 1.45, letterSpacing: "0.01em" },
+  source: { fontFamily: FONT_FAMILY.body, fontSize: "13px", lineHeight: 1.45 },
 } as const;
 
 /**
@@ -191,6 +191,7 @@ export const MOTION = {
   countUpMs: COUNT_UP_MS,
   drawMs: DRAW_MS,
   settleMs: SETTLE_MS,
+  slideMs: SLIDE_MS,
   ease: EASING.standard,
   easeEditorial: EASING.editorial,
 } as const;

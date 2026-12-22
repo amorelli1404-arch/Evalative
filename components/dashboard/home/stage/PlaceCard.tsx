@@ -3,21 +3,27 @@
 /**
  * components/dashboard/home/stage/PlaceCard.tsx
  *
- * The home on the map with the listings its valuation was compared with.
+ * The home on the map with the listings its valuation was compared with, or
+ * the nearest of them as a list.
  * Only for the open, synced home, whose location is known: nothing is put on
  * a map by guesswork, so any other home says what it needs instead.
  */
 
 import dynamic from "next/dynamic";
-import type { CSSProperties, ReactNode } from "react";
+import { useState, type CSSProperties, type ReactNode } from "react";
 import type { PropertyMarketData } from "../../../../lib/api/client";
 import type { PropertyRecord } from "../../../../lib/propertyRecords";
 import { useElementWidth } from "../../charts/shared";
 import type { OpenRecord } from "../../PropertyCards";
+import SlidingTabs from "../../SlidingTabs";
 import { LoadingState } from "../../states";
 import { COLORS, TYPE } from "../../theme";
 import { TextAction } from "../../ui";
+import NearbyList from "./NearbyList";
 import { StageLabel } from "./StageLabel";
+
+type PlaceView = "map" | "list";
+const VIEWS = [{ key: "map", label: "Map" }, { key: "list", label: "List" }] as const;
 
 const ComparableSalesMap = dynamic(() => import("../../ComparableSalesMap"), { ssr: false, loading: () => <div className="p-4"><LoadingState label="Loading the map" /></div> });
 
@@ -46,19 +52,30 @@ interface PlaceCardProps {
 export default function PlaceCard({ record, market, marketError, onOpen, onAddAddress }: PlaceCardProps) {
   const latitude = market?.subject_latitude ?? null;
   const longitude = market?.subject_longitude ?? null;
+  const [view, setView] = useState<PlaceView>("map");
+  const hasListings = market !== null && market.comparables.length > 0;
   const placed = market !== null && latitude !== null && longitude !== null;
   return (
-    <section aria-labelledby="place-title" className="ws-glass ws-stage-card ws-in-up flex flex-col" style={{ animationDelay: "var(--ws-slow)" }}>
-      <StageLabel id="place-title" action={placed ? <TextAction onClick={() => onOpen(record, "cma")} className="!text-xs">Compare</TextAction> : undefined}>Similar homes nearby</StageLabel>
+    <section aria-labelledby="place-title" className="ws-glass ws-stage-card ws-in-left ws-home-part flex flex-col" style={{ animationDelay: "var(--ws-step)" }}>
+      <StageLabel id="place-title" action={placed || hasListings ? <TextAction onClick={() => onOpen(record, "cma")}>Compare</TextAction> : undefined}>Similar homes nearby</StageLabel>
+      {placed && hasListings && <SlidingTabs label="Similar homes as" options={VIEWS} active={view} onChange={setView} className="mt-3" />}
       {placed ? (
+        <>
+        {/* Hidden, not removed, so the map keeps its place. */}
+        <div hidden={view === "list"}>
         <PlaceMap>
           <ComparableSalesMap subjectLatitude={latitude} subjectLongitude={longitude} saleComparables={market.comparables} rentalComparables={[]} height="100%" subjectLabel={record.title} isCompact />
         </PlaceMap>
+        </div>
+        {view === "list" && <NearbyList comparables={market.comparables} />}
+        </>
+      ) : hasListings ? (
+        <NearbyList comparables={market.comparables} />
       ) : (
         <div className="mt-3">
           <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{missingReason(record, market !== null, marketError)}</p>
-          {record.status === "own" && <p className="no-print mt-2"><TextAction onClick={onAddAddress} className="!text-xs">Add an address</TextAction></p>}
-          {record.status === "synced" && !record.isActive && <p className="no-print mt-2"><TextAction onClick={() => onOpen(record, "overview")} className="!text-xs">Open this home</TextAction></p>}
+          {record.status === "own" && <p className="no-print mt-2"><TextAction onClick={onAddAddress}>Add an address</TextAction></p>}
+          {record.status === "synced" && !record.isActive && <p className="no-print mt-2"><TextAction onClick={() => onOpen(record, "overview")}>Open this home</TextAction></p>}
         </div>
       )}
     </section>

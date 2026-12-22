@@ -97,7 +97,7 @@ export default function MyProperties(props: PanelProps) {
 
       <section aria-label="Add a property">
         <ConnectPropertyCard connectedProperty={connectedProperty} />
-        {!adding.allowed && <p role="status" className="mt-3 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{adding.reason}</p>}
+        {!adding.allowed && <p role="status" className="mt-3 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{adding.reason}</p>}
       </section>
 
       <SavedProperties />

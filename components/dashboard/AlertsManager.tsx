@@ -62,7 +62,7 @@ function AlertRow({ alert, propertyAddress, onRemove }: { alert: Alert; property
         </p>
         {alert.is_triggered && (
           <span
-            className="inline-block mt-1 text-[11px] uppercase tracking-wide px-1.5 py-0.5"
+            className="inline-block mt-1 text-[13px] px-1.5 py-0.5"
             style={{ backgroundColor: COLORS.accentSoft, color: COLORS.accent, fontFamily: FONT_FAMILY.body }}
           >
             Triggered{alert.current_value !== null ? ` -- current: ${alert.current_value}${alert.alert_type === "mortgage_rate" ? "%" : "% change"}` : ""}
@@ -70,7 +70,7 @@ function AlertRow({ alert, propertyAddress, onRemove }: { alert: Alert; property
         )}
       </div>
       {onRemove && (
-        <button type="button" onClick={() => onRemove(alert.id)} className="text-xs underline shrink-0" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        <button type="button" onClick={() => onRemove(alert.id)} className="text-[13px] underline shrink-0" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           Remove
         </button>
       )}
@@ -173,7 +173,7 @@ function AlertsSection({ tier, onNavigate }: PanelProps) {
               </button>
             </div>
           ) : (
-            <p className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+            <p className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
               Connect a property first, under My Properties.
             </p>
           )}
@@ -215,7 +215,7 @@ function AlertsSection({ tier, onNavigate }: PanelProps) {
       </div>}
 
       {formError && (
-        <p role="alert" className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>{formError}</p>
+        <p role="alert" className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>{formError}</p>
       )}
 
       <Panel>
@@ -234,7 +234,7 @@ function AlertsSection({ tier, onNavigate }: PanelProps) {
         </SourcedContent>
       </Panel>
       {tier === "pro" && (
-        <p className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        <p className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           Alerts are available on every plan.
         </p>
       )}
@@ -274,7 +274,7 @@ function HistoryGroups({ entries }: { entries: DecisionJournalEntry[] }) {
           <Panel key={scenarioType} padding="p-4">
             <Eyebrow>{SCENARIO_LABELS[scenarioType] ?? scenarioType}</Eyebrow>
             {scenarioEntries.length < 2 && (
-              <p className="text-xs mb-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              <p className="text-[13px] mb-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
                 Only one evaluation so far. Run this scenario again later to build a comparison.
               </p>
             )}

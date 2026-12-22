@@ -100,7 +100,7 @@ export default function HoldingProjection({ spread }: { spread?: CaseSpread }) {
         {series.map((p) => {
           const end = p.values[p.values.length - 1];
           return (
-            <li key={p.key} className="flex items-baseline gap-2 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+            <li key={p.key} className="flex items-baseline gap-2 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
               <svg width="18" height="6" aria-hidden="true" className="self-center shrink-0">
                 <line x1="0" x2="18" y1="3" y2="3" stroke={p.color} strokeWidth="2" strokeDasharray={p.dashed ? "4 3" : undefined} />
               </svg>

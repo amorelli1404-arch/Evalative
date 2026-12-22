@@ -167,7 +167,7 @@ function Sections({ activeSection, activeView, tier, visitedViews, onSelect, isC
                           hasMarker={isCurrent}
                           trailing={
                             <span className="flex items-center gap-2" style={{ marginRight: prefs.pinned.includes(view.key) ? 22 : 4 }}>
-                              {view.maxOnly && <span style={{ ...TYPE.caption, fontSize: "11px", color: tier === "max" ? COLORS.accent : COLORS.inkFaint }}>Max</span>}
+                              {view.maxOnly && <span style={{ ...TYPE.caption, fontSize: "13px", color: tier === "max" ? COLORS.accent : COLORS.inkFaint }}>Max</span>}
                               {isOpened(view.key) && <><StatusDot color={COLORS.moss} size={5} /><span className="sr-only"> (opened)</span></>}
                             </span>
                           }

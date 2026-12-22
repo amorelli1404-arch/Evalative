@@ -43,7 +43,7 @@ function UpliftResult({ uplift }: { uplift: ProjectUplift }) {
   }
   return (
     <div>
-      <DataTag kind="Modelled" />
+      <DataTag kind="Modeled" />
       <div className="mt-2"><Figure size="sm">{formatEstimate(uplift.valueAdded)}</Figure></div>
       <p className="mt-2" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
         National average, not a promise. It applies {uplift.recoupPercent}%, the published share of cost returned at sale for “{uplift.typeLabel}”, to this project&apos;s expected total of {formatCurrency(uplift.cost)}. Your home and market may differ.

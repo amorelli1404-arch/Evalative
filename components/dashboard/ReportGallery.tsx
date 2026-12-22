@@ -44,7 +44,7 @@ function GalleryItem({ photo, number, onCaption, onRemove }: GalleryItemProps) {
             style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }}
           />
         </label>
-        <button type="button" onClick={onRemove} className="ws-link mt-1.5 text-xs" style={ACTION}>
+        <button type="button" onClick={onRemove} className="ws-link mt-1.5 text-[13px]" style={ACTION}>
           Remove<span className="sr-only"> photo {number}</span>
         </button>
       </div>

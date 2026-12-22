@@ -32,7 +32,7 @@ function Output({ label, value, note, color }: { label: string; value: string; n
     <div className="py-5 pr-4" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
       <Eyebrow className="mb-1">{label}</Eyebrow>
       <Figure size="md" color={color}>{value}</Figure>
-      <p className="mt-1.5 text-[11px] leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{note}</p>
+      <p className="mt-1.5 text-[13px] leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{note}</p>
     </div>
   );
 }
@@ -77,7 +77,7 @@ export default function InvestmentModel({ onNavigate }: PanelProps) {
                   <AssumptionFields keys={group.keys} className="grid grid-cols-2 gap-3" />
                 </div>
               ))}
-              <button type="button" onClick={resetAssumptions} className="no-print ws-link self-start text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              <button type="button" onClick={resetAssumptions} className="no-print ws-link self-start text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
                 Reset every assumption to its starting value
               </button>
             </div>

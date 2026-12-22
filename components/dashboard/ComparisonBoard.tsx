@@ -62,14 +62,14 @@ function Leaders({ rows }: { rows: ComparisonRow[] }) {
             <span className="col-span-9 sm:col-span-4 text-sm truncate" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{entry.address}</span>
             <span className="col-span-3 sm:col-span-2 sm:order-last text-right tabular-nums" style={{ ...TYPE.stat, color: entry.metrics.length > 0 ? COLORS.ink : COLORS.inkFaint }}>
               {entry.metrics.length}
-              <span className="text-xs" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}> / {RANK_METRICS.length}</span>
+              <span className="text-[13px]" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}> / {RANK_METRICS.length}</span>
             </span>
             <span aria-hidden="true" className="col-span-12 sm:col-span-2 flex gap-1">
               {RANK_METRICS.map((metric) => (
                 <span key={metric} className="h-1.5 flex-1" style={{ backgroundColor: entry.metrics.includes(metric) ? COLORS.accent : COLORS.hairline }} />
               ))}
             </span>
-            <span className="col-span-12 sm:col-span-4 text-xs leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+            <span className="col-span-12 sm:col-span-4 text-[13px] leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
               {entry.metrics.length > 0 ? entry.metrics.map((metric) => METRIC_LABEL[metric]).join(" · ") : "Leads on none"}
             </span>
           </li>
@@ -127,7 +127,7 @@ function ComparisonTable({ rows, activeId, onOpen }: ComparisonTableProps) {
         <thead>
           <tr>
             {TABLE_HEADINGS.map((h, i) => (
-              <th key={h || i} scope="col" className={`py-2.5 pr-4 text-[11px] uppercase font-medium whitespace-nowrap ${i === 0 ? "text-left" : "text-right"}`} style={{ color: COLORS.inkMuted, letterSpacing: "0.06em" }}>{h}</th>
+              <th key={h || i} scope="col" className={`py-2.5 pr-4 text-[13px] font-medium whitespace-nowrap ${i === 0 ? "text-left" : "text-right"}`} style={{ color: COLORS.inkMuted }}>{h}</th>
             ))}
           </tr>
         </thead>
@@ -138,7 +138,7 @@ function ComparisonTable({ rows, activeId, onOpen }: ComparisonTableProps) {
               <tr key={r.id} className="ws-row" style={{ borderTop: `1px solid ${COLORS.hairline}`, backgroundColor: isActive ? COLORS.accentSoft : undefined }}>
                 <th scope="row" className="py-3 pr-4 text-left font-normal min-w-[190px]" style={{ color: COLORS.ink }}>
                   {r.address}
-                  {r.status !== "synced" && <span className="ml-2 text-[11px] uppercase" style={{ color: COLORS.ochre, letterSpacing: "0.06em" }}>{r.status}</span>}
+                  {r.status !== "synced" && <span className="ml-2 text-[13px]" style={{ color: COLORS.ochre }}>{r.status.charAt(0).toUpperCase() + r.status.slice(1)}</span>}
                 </th>
                 <td className="py-3 pr-4 text-right whitespace-nowrap" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{r.bedrooms ?? "—"} · {r.bathrooms ?? "—"}</td>
                 <td className="py-3 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{plainCell(r.sqft, (n) => n.toLocaleString("en-US"))}</td>
@@ -157,7 +157,7 @@ function ComparisonTable({ rows, activeId, onOpen }: ComparisonTableProps) {
                 })}
                 <td className="py-3 text-right whitespace-nowrap">
                   {isActive ? (
-                    <span className="text-[11px] uppercase" style={{ color: COLORS.accent, letterSpacing: "0.08em", fontFamily: FONT_FAMILY.body }}>Open</span>
+                    <span className="text-[13px]" style={{ color: COLORS.accent, fontFamily: FONT_FAMILY.body }}>Open</span>
                   ) : onOpen ? (
                     <TextAction onClick={() => onOpen(r.id)}>Analyze</TextAction>
                   ) : null}
@@ -193,7 +193,7 @@ export default function ComparisonBoard({ rows, activeId, onOpen }: ComparisonTa
                   aria-checked={isActive}
                   tabIndex={radioTabIndex(isActive, index, true)}
                   onClick={() => setMetricKey(m.key)}
-                  className="px-2.5 py-1 text-xs transition-colors"
+                  className="px-2.5 py-1 text-[13px] transition-colors"
                   style={{
                     fontFamily: FONT_FAMILY.body,
                     color: isActive ? COLORS.canvas : COLORS.inkMuted,

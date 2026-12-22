@@ -5,37 +5,26 @@
 import type { ReactNode } from "react";
 import type { PropertyMarketData } from "../../../../lib/api/client";
 import { formatAsOf } from "../../../../lib/sourceMeta";
-import { pointOnDial } from "../../../../lib/stagePath";
 import type { PropertyRecord } from "../../../../lib/propertyRecords";
+import { homeStatement } from "../../../../lib/homeStatement";
 import { ownedShare } from "../../../../lib/valuePath";
 import AnimatedNumber from "../../AnimatedNumber";
 import { COLORS, TYPE } from "../../theme";
-import { TextAction, formatEstimate } from "../../ui";
+import { TextAction, formatCurrency } from "../../ui";
 import { Icon, type IconName } from "../../workspace/icons";
 import { StageLabel } from "./StageLabel";
 
 const RADIUS = 98;
 const CENTER = { x: 120, y: 116 } as const;
 const ARC = `M ${CENTER.x - RADIUS} ${CENTER.y} A ${RADIUS} ${RADIUS} 0 0 1 ${CENTER.x + RADIUS} ${CENTER.y}`;
-const LINE = { fill: "none", strokeWidth: 22, strokeLinecap: "round", pathLength: 100 } as const;
+const LINE = { fill: "none", strokeWidth: 22, strokeLinecap: "butt", pathLength: 100 } as const;
 
 function Dial({ share }: { share: number | null }) {
-  const end = pointOnDial(share ?? 0, RADIUS, CENTER.x, CENTER.y);
   return (
     <svg aria-hidden="true" viewBox="0 0 240 132" className="block w-full">
-      <defs>
-        <linearGradient id="stage-dial" gradientUnits="userSpaceOnUse" x1={CENTER.x - RADIUS} y1="0" x2={CENTER.x + RADIUS} y2="0">
-          <stop offset="0" stopColor={COLORS.goldLight} />
-          <stop offset="0.6" stopColor={COLORS.gold} />
-        </linearGradient>
-      </defs>
       <path d={ARC} {...LINE} stroke={COLORS.lineStrong} />
       {share !== null && (
-        <>
-          {share > 0 && <path d={ARC} {...LINE} stroke="url(#stage-dial)" strokeDasharray={`${share} 200`} className="ws-dial" />}
-          <circle cx={CENTER.x - RADIUS} cy={CENTER.y} r="6" fill={COLORS.ink} />
-          <circle cx={end.x} cy={end.y} r="6" fill={COLORS.ink} className="ws-in-fade" style={{ animationDelay: "var(--ws-draw)" }} />
-        </>
+          share > 0 && <path d={ARC} {...LINE} stroke={COLORS.gold} strokeDasharray={`${share} 200`} className="ws-dial" />
       )}
     </svg>
   );
@@ -74,7 +63,7 @@ function Readings({ record, market }: { record: PropertyRecord; market: Property
 function Side({ children, value, align }: { children: ReactNode; value: string; align: "left" | "right" }) {
   return (
     <p className={align === "right" ? "text-right" : ""} style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-      <span className="block" style={{ ...TYPE.figure, fontSize: "14px", fontWeight: 600, color: COLORS.ink }}>{value}</span>{children}
+      <span className="block" style={{ ...TYPE.figure, fontSize: "16px", fontWeight: 600, color: COLORS.ink }}>{value}</span>{children}
     </p>
   );
 }
@@ -82,9 +71,10 @@ function Side({ children, value, align }: { children: ReactNode; value: string; 
 export default function OwnershipGauge({ record, market, onAddFigures }: { record: PropertyRecord; market: PropertyMarketData | null; onAddFigures: () => void }) {
   const { value, equity } = record;
   const share = ownedShare(value, equity);
+  const { owed, yours } = homeStatement(record);
   const isOwn = record.status === "own";
   return (
-    <section aria-labelledby="gauge-title" className="ws-glass ws-stage-card ws-in-side">
+    <section aria-labelledby="gauge-title" className="ws-glass ws-stage-card ws-in-side ws-home-part">
       <StageLabel id="gauge-title">How much is yours</StageLabel>
       <div className="relative mx-auto mt-3 w-full max-w-[250px]">
         <Dial share={share} />
@@ -95,14 +85,14 @@ export default function OwnershipGauge({ record, market, onAddFigures }: { recor
           {share !== null && <span className="sr-only"> of this home is yours</span>}
         </p>
       </div>
-      {share !== null && value !== null && equity !== null ? (
+      {share !== null && owed !== null && yours !== null ? (
         <div className="mt-3 flex justify-between gap-3">
-          <Side value={formatEstimate(equity)} align="left">yours</Side>
-          <Side value={formatEstimate(Math.max(0, value - equity))} align="right">still owed</Side>
+          <Side value={formatCurrency(yours)} align="left">yours</Side>
+          <Side value={formatCurrency(Math.max(0, owed))} align="right">still owed</Side>
         </div>
       ) : (
         <p className="mt-3" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-          {isOwn ? <>Needs {value === null ? "a price and " : ""}your down payment. <TextAction onClick={onAddFigures} className="!text-xs">Add your figures</TextAction></> : "Shown once this home has a value and a mortgage balance."}
+          {isOwn ? <>Needs {value === null ? "a price and " : ""}your down payment. <TextAction onClick={onAddFigures}>Add your figures</TextAction></> : value === null ? "Shown once this home has a value." : "Shown once you add your mortgage in the statement below."}
         </p>
       )}
       <Readings record={record} market={market} />

@@ -3,9 +3,9 @@
 /**
  * components/dashboard/AnimatedNumber.tsx
  *
- * A figure that counts to its value when it first appears and again
- * whenever the value changes, so a recalculation is visible rather than an
- * instant swap. People who ask their system for reduced motion get the
+ * A figure that counts from its old value to its new one when it changes, so
+ * a recalculation is visible rather than an instant swap. It first appears
+ * at its real value: counting up from zero would show figures that were never true. People who ask their system for reduced motion get the
  * final number immediately.
  */
 
@@ -17,7 +17,7 @@ const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffe
 
 export function useCountUp(value: number): number {
   const [shown, setShown] = useState(value);
-  const shownRef = useRef(0);
+  const shownRef = useRef(value);
 
   useBeforePaint(() => {
     if (prefersReducedMotion() || !Number.isFinite(value)) {
@@ -26,6 +26,7 @@ export function useCountUp(value: number): number {
       return undefined;
     }
     const from = shownRef.current;
+    if (from === value) return undefined;
     let frame = 0;
     let startedAt: number | null = null;
     const tick = (now: number) => {

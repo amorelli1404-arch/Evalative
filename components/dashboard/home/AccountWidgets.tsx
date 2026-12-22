@@ -4,24 +4,22 @@
  * components/dashboard/home/AccountWidgets.tsx
  *
  * Dashboard sections about the account's properties: the first-run screen,
- * the yield ranking, what needs attention, recent evaluations and the local
- * market. Everything shown is counted from real rows; where there is nothing
+ * the yield ranking, what needs attention and recent evaluations. Everything shown is counted from real rows; where there is nothing
  * real to show, the section says what belongs there.
  */
 
 import type { ReactNode } from "react";
-import type { ValuationReport } from "../../../lib/api/client";
-import { formatPercent, formatSignedPercent } from "../../../lib/chartScale";
+import { formatPercent } from "../../../lib/chartScale";
 import { RESEARCH_LABELS, rankOpportunities, recentResearch, type AccountInsight } from "../../../lib/dashboardHome";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import { formatAsOf } from "../../../lib/sourceMeta";
 import { Reveal } from "../motion";
 import type { PanelProps } from "../PremiumDashboard";
-import { EmptyState, ErrorState, Skeleton, SourceLine, StatusDot, UnavailableState } from "../states";
+import { EmptyState, ErrorState, Skeleton, StatusDot } from "../states";
 import Term from "../Term";
 import { COLORS, TYPE } from "../theme";
-import { Eyebrow, SectionHeader, TextAction, formatCurrency, formatSignedCurrency } from "../ui";
-import { useDecisionJournalSource, useValuationReportSource } from "../usePropertyData";
+import { Eyebrow, SectionHeader, TextAction, formatSignedCurrency } from "../ui";
+import { useDecisionJournalSource } from "../usePropertyData";
 
 const INSIGHT_COLOR: Record<AccountInsight["tone"], string> = { risk: COLORS.clay, caution: COLORS.ochre, neutral: COLORS.slate };
 const RULE = `1px solid ${COLORS.hairline}`;
@@ -137,61 +135,6 @@ export function Research({ onNavigate, hasProperty }: { onNavigate: PanelProps["
             </li>
           ))}
         </ul>
-      )}
-    </section>
-  );
-}
-
-type MarketConditions = NonNullable<ValuationReport["market_conditions"]>;
-
-function MarketFigure({ label, value, change }: { label: string; value: string; change: number | null }) {
-  return (
-    <div className="flex items-baseline justify-between gap-4 py-3.5" style={{ borderTop: RULE }}>
-      <dt style={{ ...TYPE.body, color: COLORS.inkMuted }}>{label}</dt>
-      <dd className="text-right">
-        <span style={{ ...TYPE.figure, fontWeight: 600, color: COLORS.ink }}>{value}</span>
-        <span className="ml-2.5" style={{ ...TYPE.figure, fontSize: "12px", color: COLORS.inkMuted }}>
-          {change === null ? "no yearly change reported" : `${formatSignedPercent(change)} on a year ago`}
-        </span>
-      </dd>
-    </div>
-  );
-}
-
-function MarketRows({ market }: { market: MarketConditions }) {
-  const count = (value: number | null) => (value === null ? "Not reported" : Math.round(value).toLocaleString("en-US"));
-  return (
-    <>
-      <dl>
-        <MarketFigure label="Median asking price" value={market.median_listing_price === null ? "Not reported" : formatCurrency(market.median_listing_price)} change={market.median_listing_price_yoy_pct} />
-        <MarketFigure label="Homes for sale" value={count(market.active_listing_count)} change={market.active_listing_count_yoy_pct} />
-        <MarketFigure label="Median days on market" value={count(market.median_days_on_market)} change={market.median_days_on_market_yoy_pct} />
-      </dl>
-      <SourceLine className="mt-3" source={market.attribution} asOf={market.as_of_month} limitation={market.low_sample_warning ? "Few listings in this ZIP code, so these move a lot month to month" : null} />
-    </>
-  );
-}
-
-export function Market({ onNavigate, isSynced }: { onNavigate: PanelProps["onNavigate"]; isSynced: boolean }) {
-  const report = useValuationReportSource();
-  const market = report.source === "live" ? report.data?.market_conditions ?? null : null;
-  return (
-    <section aria-labelledby="market-title">
-      <SectionHeader
-        id="market-title"
-        title={market ? `Around ZIP code ${market.zip_code}` : "The market around your property"}
-        action={market ? <TextAction onClick={() => onNavigate("market_intelligence")}>Local market</TextAction> : undefined}
-      />
-      {report.isLoading ? (
-        <Skeleton label="Loading local market figures" variant="rows" rows={3} />
-      ) : market ? (
-        <MarketRows market={market} />
-      ) : (
-        <UnavailableState what="Local market figures">
-          {isSynced
-            ? "No listing figures were returned for this property's ZIP code. Nothing is shown in their place."
-            : "These come from listing data for the ZIP code of a synced property. With none open, nothing is shown rather than national figures that say little about one street."}
-        </UnavailableState>
       )}
     </section>
   );

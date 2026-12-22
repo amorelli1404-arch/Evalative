@@ -54,14 +54,14 @@ function PhotoTile({ photo, onRemove }: { photo: KitchenPhoto; onRemove: () => v
   return (
     <figure className="relative" style={{ border: `1px solid ${COLORS.hairline}`, backgroundColor: COLORS.paper }}>
       {cannotPreview ? (
-        <div className="flex items-center justify-center text-center px-2 text-[11px]" style={{ aspectRatio: "4 / 3", fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        <div className="flex items-center justify-center text-center px-2 text-[13px]" style={{ aspectRatio: "4 / 3", fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           This browser cannot preview this file type. The photo is still attached.
         </div>
       ) : (
         // eslint-disable-next-line @next/next/no-img-element -- a local object URL, not an optimisable remote image
         <img src={photo.url} alt={photo.name} width={400} height={300} className="w-full object-cover block" style={{ aspectRatio: "4 / 3" }} onError={() => setCannotPreview(true)} />
       )}
-      <figcaption className="flex items-center justify-between gap-2 px-2 py-1.5 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+      <figcaption className="flex items-center justify-between gap-2 px-2 py-1.5 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
         <span className="truncate">{photo.name}</span>
         <button type="button" onClick={onRemove} className="ws-link shrink-0 no-print" style={{ color: COLORS.ink }} aria-label={`Remove ${photo.name}`}>Remove</button>
       </figcaption>
@@ -118,7 +118,7 @@ export function PhotoStage({
                 />
               </div>
               {own.length === 0 ? (
-                <p className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkFaint }}>None added.</p>
+                <p className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkFaint }}>None added.</p>
               ) : (
                 <div className="grid grid-cols-2 gap-2">
                   {own.map((photo) => <PhotoTile key={photo.id} photo={photo} onRemove={() => onRemove(photo.id)} />)}
@@ -128,10 +128,10 @@ export function PhotoStage({
           );
         })}
       </div>
-      {error && <p role="alert" className="mt-4 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>{error}</p>}
+      {error && <p role="alert" className="mt-4 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>{error}</p>}
 
       <label className="block mt-6">
-        <span className="text-[11px] uppercase block mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.06em" }}>What you want to change (optional)</span>
+        <span className="text-[13px] block mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>What you want to change (optional)</span>
         <textarea
           value={description}
           onChange={(event) => onDescription(event.target.value)}
@@ -267,12 +267,12 @@ export function ConfigStage({ config, onConfig }: { config: KitchenConfig; onCon
               style={{ backgroundColor: isActive ? COLORS.mossSoft : COLORS.canvas, boxShadow: isActive ? `inset 0 2px 0 ${COLORS.moss}` : "none" }}
             >
               <span className="block text-sm mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink, fontWeight: 600 }}>{SCOPE_PRESETS[key].label}</span>
-              <span className="block text-xs leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{SCOPE_PRESETS[key].description}</span>
+              <span className="block text-[13px] leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{SCOPE_PRESETS[key].description}</span>
             </button>
           );
         })}
       </div>
-      <p aria-live="polite" className="mt-3 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: scope === "custom" ? COLORS.accent : COLORS.inkMuted }}>
+      <p aria-live="polite" className="mt-3 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: scope === "custom" ? COLORS.accent : COLORS.inkMuted }}>
         {scope === "custom" ? "Custom configuration: your choices no longer match a preset." : `${SCOPE_PRESETS[scope].label} selected.`}
       </p>
 

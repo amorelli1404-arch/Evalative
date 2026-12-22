@@ -120,7 +120,7 @@ export default function ConnectPropertyCard({ connectedProperty }: { connectedPr
             {isConnecting ? "Connecting…" : "Connect property"}
           </PrimaryButton>
           {message && (
-            <span role="alert" className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>
+            <span role="alert" className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>
               {message}
             </span>
           )}

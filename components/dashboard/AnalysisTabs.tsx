@@ -18,8 +18,9 @@ import { formatPercent } from "../../lib/chartScale";
 import { roundEstimate } from "../../lib/workspaceAnalytics";
 import { useAssumptions } from "./AssumptionsContext";
 import { RATING_COPY } from "./InvestmentAssessmentPanel";
-import { EASE_EDITORIAL, SLIDE_SPRING } from "./motion";
-import { COLORS, TYPE, alpha } from "./theme";
+import { DURATION_MS } from "../../lib/motion";
+import { EASE_EDITORIAL, SLIDE_SPRING, seconds } from "./motion";
+import { COLORS, TYPE } from "./theme";
 import { formatCurrency, formatSignedCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 
@@ -34,7 +35,7 @@ export interface AnalysisTab {
 function KeyFigure({ label, value, color }: { label: string; value: string; color?: string }) {
   return (
     <span className="flex flex-col items-end leading-tight">
-      <span style={{ ...TYPE.fieldLabel, fontSize: "10px", color: COLORS.inkFaint }}>{label}</span>
+      <span style={{ ...TYPE.fieldLabel, fontSize: "13px", color: COLORS.inkFaint }}>{label}</span>
       <span style={{ ...TYPE.figure, fontSize: "14px", fontWeight: 600, color: color ?? COLORS.ink }}>{value}</span>
     </span>
   );
@@ -97,7 +98,7 @@ export default function AnalysisTabs({
     <div>
       <div
         className="ws-analysis-bar no-print sticky z-[50] -mx-4 md:-mx-6 lg:mx-0 px-4 md:px-6 lg:px-0 flex items-center justify-between gap-6"
-        style={{ top: "var(--ws-header-h)", backgroundColor: alpha(COLORS.canvas, 0.94), backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", borderBottom: `1px solid ${COLORS.hairline}` }}
+        style={{ top: "var(--ws-header-h)", backgroundColor: COLORS.canvas, borderBottom: `1px solid ${COLORS.hairline}` }}
       >
         <div role="tablist" aria-label="Parts of the analysis" onKeyDown={onKeyDown} className="ws-scroll flex gap-1 overflow-x-auto -mx-1">
           {tabs.map((tab) => {
@@ -124,7 +125,7 @@ export default function AnalysisTabs({
         </div>
         <AnimatePresence>
           {isHeaderGone && (
-            <motion.div key="figures" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.2, ease: EASE_EDITORIAL }}>
+            <motion.div key="figures" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: seconds(DURATION_MS.base), ease: EASE_EDITORIAL }}>
               <BarFigures metrics={metrics} />
             </motion.div>
           )}
@@ -143,13 +144,8 @@ export default function AnalysisTabs({
             className={isActive ? "ws-tabpanel pt-12 lg:pt-16" : "ws-tabpanel ws-tabpanel-closed pt-12 lg:pt-16"}
             style={{ outline: "none" }}
           >
-            {isActive ? (
-              <motion.div key={tab.key} initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0, transitionEnd: { transform: "none" } }} transition={{ duration: 0.3, ease: EASE_EDITORIAL }}>
-                {tab.content}
-              </motion.div>
-            ) : (
-              tab.content
-            )}
+            {/* The same element open or closed, so nothing typed in a part is lost by leaving it. */}
+            <div className="ws-tabpanel-body">{tab.content}</div>
           </div>
         );
       })}

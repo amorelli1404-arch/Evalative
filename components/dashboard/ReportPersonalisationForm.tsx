@@ -27,7 +27,7 @@ export default function ReportPersonalisationForm({ state }: { state: ReportPers
           const errorId = `report-branding-${field}-error`;
           return (
             <label key={field} className="block">
-              <span className="block mb-1.5 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              <span className="block mb-1.5 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
                 {BRANDING_LABELS[field]}
               </span>
               <input
@@ -44,7 +44,7 @@ export default function ReportPersonalisationForm({ state }: { state: ReportPers
                 style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }}
               />
               {error && (
-                <span id={errorId} role="alert" className="block text-xs mt-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>
+                <span id={errorId} role="alert" className="block text-[13px] mt-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>
                   {error} It is left off the report.
                 </span>
               )}
@@ -54,7 +54,7 @@ export default function ReportPersonalisationForm({ state }: { state: ReportPers
       </div>
 
       <label className="block mb-2">
-        <span className="block mb-1.5 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        <span className="block mb-1.5 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           Your notes on this property
         </span>
         <textarea

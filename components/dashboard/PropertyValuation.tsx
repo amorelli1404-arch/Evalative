@@ -62,7 +62,7 @@ function PricePerSqft({ evidence, sqft, compMedianPerSqft }: { evidence: Valuati
             <span className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{r.label}</span>
             <span className="text-xl" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>
               {r.value !== null ? `${formatCurrency(Math.round(r.value))}` : "—"}
-              <span className="text-xs ml-1" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>/sq ft</span>
+              <span className="text-[13px] ml-1" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>/sq ft</span>
             </span>
           </div>
         ))}
@@ -91,7 +91,7 @@ function Reliability({ evidence, compCount }: { evidence: ValuationEvidence; com
       <Eyebrow className="mb-3">Reliability & coverage</Eyebrow>
       <div className="flex items-baseline gap-3">
         <Figure size="md">{confidencePct !== null ? `${confidencePct}%` : "—"}</Figure>
-        <span className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>model confidence</span>
+        <span className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>model confidence</span>
       </div>
       <div className="mt-3 max-w-xs">
         <Meter percent={confidencePct ?? 0} thin />
@@ -103,7 +103,7 @@ function Reliability({ evidence, compCount }: { evidence: ValuationEvidence; com
               <dt style={{ color: COLORS.inkMuted }}>{r.label}</dt>
               <dd style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{r.value}</dd>
             </div>
-            {r.note && <p className="text-[11px] mt-1" style={{ color: COLORS.ochre, fontFamily: FONT_FAMILY.body }}>{r.note}</p>}
+            {r.note && <p className="text-[13px] mt-1" style={{ color: COLORS.ochre, fontFamily: FONT_FAMILY.body }}>{r.note}</p>}
           </div>
         ))}
       </dl>
@@ -156,7 +156,7 @@ function Characteristics({ kind, onNavigate }: { kind: HomeKind; onNavigate: Pan
       <dl className="grid grid-cols-2 sm:grid-cols-4" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
         {items.map((item) => (
           <div key={item.label} className="py-3 pr-4" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-            <dt className="text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{item.label}</dt>
+            <dt className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{item.label}</dt>
             <dd className="text-base mt-0.5" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
               {item.value ?? <><span aria-hidden="true">—</span><span className="sr-only">Not recorded</span></>}
               {/* An own home's facts are all the user's, which the heading says once. */}

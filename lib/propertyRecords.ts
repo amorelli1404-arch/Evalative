@@ -53,6 +53,8 @@ export interface PropertyRecord {
   /** When the value was last refreshed. */
   valuedAt: string | null;
   movement: ValueMovement | null;
+  /** The interest rate the user saved for their mortgage, percent a year; never the market rate. */
+  loanRatePercent?: number | null;
   /** Typed in by the user; never estimated. */
   purchasePrice: number | null;
   /** For an "own" record: figures equal to the model's starting ones that the user did type. */
@@ -122,6 +124,7 @@ export function buildPropertyRecords(input: PropertyRecordInput): PropertyRecord
         grossYieldPercent: figures?.gross_rental_yield_pct ?? null,
         valuedAt: row.value === null ? null : property?.last_synced_at ?? dates.sort((a, b) => timeOf(b) - timeOf(a))[0] ?? null,
         movement: valueMovement(row.id, row.value, input.history, input.notifications),
+        loanRatePercent: property?.estimated_mortgage_rate ?? null,
         purchasePrice: facts.purchasePrice ?? null,
       };
     });

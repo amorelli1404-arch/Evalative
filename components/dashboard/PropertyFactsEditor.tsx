@@ -57,7 +57,7 @@ const FIELDS: readonly FieldSpec[] = [
   { key: "bathrooms", label: "Bathrooms", hint: "Count a half bath as 0.5, for example 2.5.", inputMode: "decimal" },
   { key: "yearBuilt", label: "Year built", hint: `Four digits, ${FACT_LIMITS.minYearBuilt} or later.`, inputMode: "numeric" },
   { key: "lotSizeSqft", label: "Lot size (sq ft)", hint: "The land, not the living area. One acre is 43,560 sq ft.", inputMode: "decimal" },
-  { key: "purchasePrice", label: "What you paid ($)", hint: "Shown on the property's card beside its value. Never used in the analysis.", inputMode: "decimal" },
+  { key: "purchasePrice", label: "What you paid ($)", hint: "Compared with today's value on your dashboard. Never used in the analysis.", inputMode: "decimal" },
   { key: "listingUrl", label: "Listing link", hint: "Kept as a reference for you. Evalative does not read or import the listing.", inputMode: "url" },
 ];
 

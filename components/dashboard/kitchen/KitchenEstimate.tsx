@@ -53,12 +53,12 @@ function LineRow({ line, override, onOverride }: LineRowProps) {
           {isMissing ? "needs a measurement" : formatCurrency(line.expected)}
         </span>
       </div>
-      <p className="mt-1 text-xs tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
+      <p className="mt-1 text-[13px] tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
         {isMissing ? "—" : line.quantity?.toLocaleString("en-US")} {line.unit} ({QUANTITY_SOURCE_LABEL[line.quantitySource]}) × {priceRange} per {perUnit}
         {!isMissing && <> · materials {formatCurrency(line.material)} · labor {formatCurrency(line.labor)}</>}
       </p>
-      {line.quantityBasis && <p className="mt-1 text-[11px]" style={small}>Quantity: {line.quantityBasis}.</p>}
-      <p className="mt-1 text-[11px] leading-snug" style={small}>
+      {line.quantityBasis && <p className="mt-1 text-[13px]" style={small}>Quantity: {line.quantityBasis}.</p>}
+      <p className="mt-1 text-[13px] leading-snug" style={small}>
         {line.priceSource === "override" ? "Price: your own figure." : (
           <>
             Price:{" "}
@@ -74,16 +74,16 @@ function LineRow({ line, override, onOverride }: LineRowProps) {
       </p>
       <div className="no-print mt-2.5 flex flex-wrap items-center gap-x-5 gap-y-2">
         {line.unit !== "job" && (
-          <span className="flex items-center gap-2 text-[11px]" style={small}>
+          <span className="flex items-center gap-2 text-[13px]" style={small}>
             Your quantity
             <OptionalNumber compact label={`${line.label}: your quantity`} value={override?.quantity} onChange={(quantity) => update({ quantity })} />
           </span>
         )}
-        <span className="flex items-center gap-2 text-[11px]" style={small}>
+        <span className="flex items-center gap-2 text-[13px]" style={small}>
           Your price per {perUnit}
           <OptionalNumber compact allowZero label={`${line.label}: your price`} value={override?.unitPrice} onChange={(price) => update({ unitPrice: price })} />
         </span>
-        {hasOverride && <TextAction onClick={() => onOverride(undefined)} className="!text-xs">Reset</TextAction>}
+        {hasOverride && <TextAction onClick={() => onOverride(undefined)}>Reset</TextAction>}
       </div>
     </li>
   );
@@ -115,7 +115,7 @@ function StatePicker({ stateCode, onState, laborPercent }: { stateCode: StateCod
   return (
     <div className="mb-5">
       <label className="block">
-        <span className="text-[11px] uppercase block mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.08em", fontWeight: 500 }}>State</span>
+        <span className="text-[13px] block mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, fontWeight: 500 }}>State</span>
         <select
           value={stateCode ?? ""}
           onChange={(event) => onState(isStateCode(event.target.value) ? event.target.value : null)}
@@ -127,7 +127,7 @@ function StatePicker({ stateCode, onState, laborPercent }: { stateCode: StateCod
         </select>
       </label>
       {stateCode && stateLevel !== null && (
-        <p className="mt-1.5 text-[11px] leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        <p className="mt-1.5 text-[13px] leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           Construction wages in {STATE_TRADE_WAGES[stateCode].name} are {signedPercent(stateLevel)} against the national average (carpenters, electricians and plumbers; {STATE_WAGE_SOURCE}).
           {isMoved && " You have moved the labor adjustment away from this level."}
         </p>
@@ -174,7 +174,7 @@ function Totals({ estimate, adjustments, onAdjustments, stateCode, onState }: Pi
 
 function Confidence({ estimate }: { estimate: Estimate }) {
   const { confidence } = estimate;
-  const item = "text-xs";
+  const item = "text-[13px]";
   return (
     <div className="mt-10">
       <Eyebrow>How sure is this · {CONFIDENCE_LABEL[confidence.level]} ({confidence.score}/100)</Eyebrow>
@@ -227,7 +227,7 @@ export function BudgetPanel({ estimate, budget, onBudget, renovationBudget, onUs
           {budget === undefined ? "Enter a budget to compare it with the estimate." : isPriced ? budgetSentence(estimate, budget) : "The comparison appears once the estimate has a cost."}
         </p>
         {budget !== undefined && isPriced && estimate.missing.length > 0 && (
-          <p className="mt-1 text-xs" style={{ ...body, color: COLORS.ochre }}>The estimate leaves out work that still needs a measurement, so the real cost is higher.</p>
+          <p className="mt-1 text-[13px]" style={{ ...body, color: COLORS.ochre }}>The estimate leaves out work that still needs a measurement, so the real cost is higher.</p>
         )}
       </div>
       {isPriced && (

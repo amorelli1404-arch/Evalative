@@ -9,13 +9,14 @@
  * ask. The panels are given only figures that are really known.
  */
 
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import type { PropertyMarketData } from "../../../lib/api/client";
 import type { PropertyAssumptions } from "../../../lib/premiumTypes";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import type { OpenRecord } from "../PropertyCards";
 import { COLORS, TYPE } from "../theme";
 import { usePropertyPhoto } from "../workspace/usePropertyPhoto";
+import HomeStatement from "./HomeStatement";
 import HomeFacts from "./stage/HomeFacts";
 import OwnershipGauge from "./stage/OwnershipGauge";
 import PathCard from "./stage/PathCard";
@@ -40,6 +41,9 @@ interface PropertyStageProps {
   children: ReactNode;
 }
 
+/** The entrance plays once per visit; coming back to the dashboard is not an arrival. */
+let hasEntered = false;
+
 /** Where the home's name goes, before there is a home to name. */
 function EmptyHeader({ isLoading }: { isLoading: boolean }) {
   return (
@@ -57,6 +61,8 @@ function EmptyHeader({ isLoading }: { isLoading: boolean }) {
 
 /** One component for every state, so the photo and the greeting stay put when the homes arrive. */
 export default function PropertyStage({ records, leadId, isLoading, assumptionsOf, marketOf, marketError, onOpen, onManage, onAddAddress, children }: PropertyStageProps) {
+  const [enter, setEnter] = useState<"first" | "again" | "next" | "previous">(hasEntered ? "again" : "first");
+  useEffect(() => { hasEntered = true; }, []);
   // Stepping lasts until another home is put first.
   const [stepped, setStepped] = useState<{ leadId: string | null; id: string } | null>(null);
   const shownId = stepped !== null && stepped.leadId === leadId && records.some((record) => record.id === stepped.id) ? stepped.id : leadId;
@@ -64,10 +70,14 @@ export default function PropertyStage({ records, leadId, isLoading, assumptionsO
   const record: PropertyRecord | undefined = records[index];
   const photo = usePropertyPhoto(record?.id ?? null);
   const market = record ? marketOf(record) : null;
-  const step = (by: 1 | -1) => setStepped({ leadId, id: records[(index + by + records.length) % records.length].id });
+  const step = (by: 1 | -1) => {
+    setEnter(by === 1 ? "next" : "previous");
+    setStepped({ leadId, id: records[(index + by + records.length) % records.length].id });
+  };
   return (
-    <div role="region" aria-label={record?.title ?? "Your property"} className={`ws-stage ${record ? "" : "ws-stage--empty"}`}>
-      <StageBackdrop photoUrl={photo.url} />
+    <div role="region" aria-label={record?.title ?? "Your property"} data-enter={enter} className="ws-stage-group">
+    <div data-enter={enter} className={`ws-stage ${record ? "" : "ws-stage--empty"}`}>
+      <StageBackdrop photoUrl={photo.url} isRead={photo.isRead} />
       {/* On paper the photo sits in the page; only the user's own is printed. */}
       {/* eslint-disable-next-line @next/next/no-img-element -- a file in this browser */}
       {record && photo.url && <img src={photo.url} alt={`Your photo of ${record.title}`} className="ws-print-photo" />}
@@ -82,9 +92,11 @@ export default function PropertyStage({ records, leadId, isLoading, assumptionsO
       {record && (
         <div className="ws-stage-right">
           <OwnershipGauge key={`gauge-${record.id}`} record={record} market={market} onAddFigures={() => onOpen(record, "financial")} />
-          <HomeFacts key={`facts-${record.id}`} record={record} market={market} onOpen={onOpen} />
+          <HomeFacts key={`facts-${record.id}`} record={record} onOpen={onOpen} />
         </div>
       )}
+    </div>
+    {record && <HomeStatement key={`statement-${record.id}`} record={record} market={market} onOpen={onOpen} />}
     </div>
   );
 }

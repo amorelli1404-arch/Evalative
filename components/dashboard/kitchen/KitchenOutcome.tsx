@@ -104,7 +104,7 @@ export function ValueImpactPanel(props: ValueImpactPanelProps) {
       {impact !== null && (
         <div className="mt-6 flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Before selling costs and the cost of holding the home; the renovation plan includes both.</p>
-          <span className="no-print"><TextAction className="!text-xs" onClick={props.onOpenRenovation}>Open the renovation plan</TextAction></span>
+          <span className="no-print"><TextAction onClick={props.onOpenRenovation}>Open the renovation plan</TextAction></span>
         </div>
       )}
     </section>
@@ -129,10 +129,10 @@ export function TimelinePanel({ timeline }: { timeline: RenovationTimeline }) {
           <li key={phase.key} className="grid gap-x-6 gap-y-1.5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] py-3" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
             <div>
               <span className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-                <span className="mr-2 text-[11px]" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkFaint }}>{String(index + 1).padStart(2, "0")}</span>
+                <span className="mr-2 text-[13px]" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkFaint }}>{String(index + 1).padStart(2, "0")}</span>
                 {phase.label}
               </span>
-              <span className="block text-[11px] mt-0.5 leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{phase.detail}</span>
+              <span className="block text-[13px] mt-0.5 leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{phase.detail}</span>
             </div>
             <div>
               <div className="relative w-full" style={{ height: 6, backgroundColor: COLORS.hairline }} aria-hidden="true">
@@ -147,7 +147,7 @@ export function TimelinePanel({ timeline }: { timeline: RenovationTimeline }) {
                   }}
                 />
               </div>
-              <span className="block mt-1.5 text-[11px] tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: phase.isWaiting ? COLORS.ochre : COLORS.inkMuted }}>
+              <span className="block mt-1.5 text-[13px] tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: phase.isWaiting ? COLORS.ochre : COLORS.inkMuted }}>
                 {daysLabel(phase.minDays, phase.maxDays)}
                 {phase.isWaiting && " · waiting, not site work"}
                 {index > 0 && ` · after ${timeline.phases[index - 1].label.toLowerCase()}`}
@@ -259,7 +259,7 @@ export function ComparisonPanel({ current, saved, onSave, onOpen, onRemove, hasC
         <Eyebrow className="">Compare configurations</Eyebrow>
         <span className="no-print">
           {hasCost && !isFull ? <TextAction onClick={() => { onSave(); setMessage("Saved to compare."); }}>Save this configuration to compare</TextAction> : (
-            <span className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+            <span className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
               {isFull ? "Remove one to save another (three at most)." : "Needs a priced estimate first."}
             </span>
           )}
@@ -284,7 +284,7 @@ export function ComparisonPanel({ current, saved, onSave, onOpen, onRemove, hasC
         <p ref={messageRef} role="status" tabIndex={-1} style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{message}</p>
         {onPutBack && (
           <TextAction
-            className="!text-xs"
+           
             onClick={() => {
               onPutBack();
               setMessage("Your earlier choices are back.");
