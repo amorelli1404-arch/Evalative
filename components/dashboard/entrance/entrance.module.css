@@ -21,6 +21,7 @@
 .rising {
   position: fixed;
   inset: 0;
+  right: var(--entrance-bar-width, 0px);
   z-index: 201;
   height: 100vh;
   height: 100dvh;

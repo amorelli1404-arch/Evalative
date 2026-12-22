@@ -47,11 +47,11 @@ export const SCENE = {
   aside: track([[0, 0], [1.4, 0.12], [3, 0.4], [5, 0.4], [6.4, 0]]),
   /** 0: loose strands of light. 1: the finished house. */
   build: track([[0.5, 0], [1.6, 0.3], [3.7, 1]]),
-  /** Walls start to hide what is behind them. */
-  solid: track([[2.9, 0], [4, 1]]),
-  windows: track([[3.4, 0], [4.8, 1]]),
+  /** Real walls, roof and garden take the place of the lines, from the ground up. */
+  real: track([[2.5, 0], [4, 1]]),
+  windows: track([[2.9, 0], [4.2, 1]]),
   door: track([[6.7, 0], [8, 1]]),
-  light: track([[6.7, 0], [8, 0.55], [9.2, 1.5], [10, 1.7]]),
+  light: track([[6.7, 0.25], [8, 0.7], [9.2, 1.5], [10, 1.7]]),
 } as const;
 
 /** The dashboard itself: leaning back below the screen, then up and straight. */

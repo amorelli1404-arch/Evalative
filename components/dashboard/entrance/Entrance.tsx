@@ -6,8 +6,8 @@
  * The way in: strands of light build a house, the door opens, and the real
  * dashboard rises out of the light at the end of the hall. Scrolling plays
  * it forward and back; a button plays it by itself; "Skip" is always there.
- * Once per visit (lib/entrance/gate.ts), and not at all with reduced motion
- * or without WebGL2. The dashboard is mounted and loading underneath from
+ * Once per visit (lib/entrance/gate.ts), and not at all with reduced motion,
+ * without WebGL2 or on a computer too slow to draw it. The dashboard is mounted and loading underneath from
  * the start, so nobody waits for this.
  */
 
@@ -62,12 +62,22 @@ function unlockNow() {
   pendingUnlock = null;
 }
 
+const BAR_WIDTH = "--entrance-bar-width";
+const keepBarRoom = () => { document.documentElement.style.scrollbarGutter = "stable"; };
+
 function lockPage(): () => void {
   unlockNow();
   const { style } = document.documentElement;
   const before = { overflow: style.overflow, scrollbarGutter: style.scrollbarGutter, backgroundColor: style.backgroundColor };
   Object.assign(style, { overflow: "hidden", scrollbarGutter: "stable", backgroundColor: COLORS.canvas });
-  return () => { pendingUnlock = { timer: window.setTimeout(unlockNow, SETTLE_SCROLL_MS), unlock: () => Object.assign(style, before) }; };
+  // The picture runs to the edge of the window; the dashboard leaves its scroll bar's room, so nothing shifts when that returns.
+  const barWidth = window.innerWidth - document.documentElement.clientWidth;
+  style.scrollbarGutter = before.scrollbarGutter;
+  style.setProperty(BAR_WIDTH, `${barWidth}px`);
+  return () => {
+    keepBarRoom();
+    pendingUnlock = { timer: window.setTimeout(unlockNow, SETTLE_SCROLL_MS), unlock: () => { Object.assign(style, before); style.removeProperty(BAR_WIDTH); } };
+  };
 }
 
 function canPlay(): boolean {
@@ -147,6 +157,7 @@ export default function Entrance({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     if (phase !== "leaving") return undefined;
+    keepBarRoom();
     const timer = window.setTimeout(finish, LEAVE_MS);
     return () => window.clearTimeout(timer);
   }, [phase, finish]);
@@ -213,7 +224,16 @@ export default function Entrance({ children }: { children: ReactNode }) {
         finish();
         return;
       }
-      drawn.draw({ at, seconds, grown: GROW_IN(seconds) });
+      try {
+        if (!drawn.draw({ at, seconds, grown: GROW_IN(seconds) })) {
+          skip();
+          return;
+        }
+      } catch (error) {
+        console.error("The entrance could not go on, so the dashboard opens.", error);
+        finish();
+        return;
+      }
       placeText(welcomeRef.current, TEXT.welcome, at);
       placeText(figuresRef.current, TEXT.figures, at);
       placeText(doorRef.current, TEXT.door, at);
