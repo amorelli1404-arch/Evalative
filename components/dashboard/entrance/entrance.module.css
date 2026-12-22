@@ -1,0 +1,194 @@
+/* The way in to the dashboard (Entrance.tsx). Three layers: the drawing, the dashboard rising in front of it, and the words over both. */
+.stage {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  background: var(--ws-canvas, #0C1217);
+}
+.stage canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+.frame {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  outline: none;
+}
+/* One screen of the real dashboard. As a transformed box it also holds the parts of it that are fixed to the screen. */
+.rising {
+  position: fixed;
+  inset: 0;
+  z-index: 201;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+  opacity: 0;
+  visibility: hidden;
+  background: #0C1217;
+  transform-origin: 50% 0;
+  will-change: transform, opacity;
+}
+.scroller {
+  position: fixed;
+  inset: 0;
+  z-index: 202;
+  overflow-y: scroll;
+  overflow-x: hidden;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  outline: none;
+  color: #EEF1F3;
+}
+.scroller::-webkit-scrollbar {
+  display: none;
+}
+.words {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
+}
+.moment {
+  position: absolute;
+  left: clamp(22px, 5vw, 84px);
+  max-width: min(540px, calc(100vw - 44px));
+  top: 50%;
+  translate: 0 -50%;
+}
+.figures {
+  max-width: min(400px, calc(100vw - 44px));
+}
+.door {
+  left: 50%;
+  top: auto;
+  bottom: 9vh;
+  translate: -50% 0;
+  width: min(620px, calc(100vw - 44px));
+  text-align: center;
+  text-shadow: 0 0 24px #0C1217, 0 0 8px #0C1217;
+}
+.moment h1,
+.moment h2 {
+  font-family: var(--font-cormorant), Georgia, serif;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+  line-height: 1.06;
+  text-wrap: balance;
+  overflow-wrap: anywhere;
+}
+.moment h1 {
+  font-size: clamp(42px, 5vw, 76px);
+}
+.moment h2 {
+  font-size: clamp(34px, 3.7vw, 54px);
+}
+.moment p {
+  margin-top: 18px;
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-size: clamp(16px, 1.2vw, 18px);
+  line-height: 1.6;
+  color: #C3CCD3;
+}
+.arrive > * {
+  animation: arrive 700ms cubic-bezier(0.16, 1, 0.3, 1) backwards;
+}
+.arrive > :nth-child(2) {
+  animation-delay: 180ms;
+}
+.arrive > :nth-child(3) {
+  animation-delay: 320ms;
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: translateY(18px);
+  }
+}
+.actions {
+  margin-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 20px;
+}
+.enter,
+.skip {
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 9px;
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.enter {
+  background: #F9DFAE;
+  color: #0C1217;
+}
+.enter:hover {
+  background: #FFE9BF;
+}
+.hint {
+  font-family: var(--font-inter), system-ui, sans-serif;
+  font-size: 15px;
+  color: #C3CCD3;
+}
+.skip {
+  position: absolute;
+  top: max(20px, env(safe-area-inset-top));
+  right: clamp(16px, 3vw, 40px);
+  z-index: 1;
+  border: 1px solid #3A4955;
+  background: rgba(12, 18, 23, 0.82);
+  color: #EEF1F3;
+}
+.skip:hover {
+  border-color: #8D9AA5;
+}
+.enter:focus-visible,
+.skip:focus-visible {
+  outline: 2px solid #8FBCD4;
+  outline-offset: 3px;
+}
+/* The words go under the house where there is no room beside it. */
+@media (max-aspect-ratio: 1/1) {
+  .moment:not(.door) {
+    top: auto;
+    bottom: 7vh;
+    translate: none;
+  }
+}
+/* A phone on its side. */
+@media (max-height: 480px) {
+  .moment h1,
+  .moment h2 {
+    font-size: 34px;
+  }
+  .moment p {
+    margin-top: 10px;
+  }
+  .moment:not(.door) {
+    max-width: 44vw;
+  }
+  .actions {
+    margin-top: 16px;
+  }
+}
+@media print {
+  .stage,
+  .scroller {
+    display: none;
+  }
+  .rising {
+    position: static;
+    height: auto;
+    overflow: visible;
+    opacity: 1 !important;
+    visibility: visible !important;
+    transform: none !important;
+  }
+}

@@ -25,11 +25,11 @@ export default function DashboardPage() {
           condition={(has) => has({ plan: "max" })}
           fallback={
             <PlanGate condition={(has) => has({ plan: "pro" })} planLabel="Pro">
-              <PremiumDashboard tier="pro" />
+              <PremiumDashboard tier="pro" hasEntrance />
             </PlanGate>
           }
         >
-          <PremiumDashboard tier="max" />
+          <PremiumDashboard tier="max" hasEntrance />
         </Protect>
       </AccountRequests>
       <WorkspaceFooter />

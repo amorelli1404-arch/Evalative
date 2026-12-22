@@ -23,6 +23,7 @@ import { resolveView, sectionOfView, viewDirection, viewOf, type ResolvedView, t
 import { AssumptionsProvider, useConnectedProperty } from "./AssumptionsContext";
 import DashboardHome from "./DashboardHome";
 import DashboardOverview from "./DashboardOverview";
+import Entrance from "./entrance/Entrance";
 import SectionErrorBoundary from "./SectionErrorBoundary";
 import { LoadingState, StatusDot } from "./states";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
@@ -145,7 +146,14 @@ const PRINT_DELAY_MS = 150;
 /** How long a deep link waits for its part of a lazily loaded view to appear before settling for the top. */
 const ANCHOR_WAIT_MS = 1500;
 
-export default function PremiumDashboard({ tier }: { tier: DashboardTier }) {
+interface PremiumDashboardProps {
+  tier: DashboardTier;
+  /** Opens through the house (entrance/Entrance.tsx) the first time in a visit. */
+  hasEntrance?: boolean;
+}
+
+export default function PremiumDashboard({ tier, hasEntrance = false }: PremiumDashboardProps) {
+  const shell = <WorkspaceShell tier={tier} />;
   return (
     // One request policy for everything inside, the provider's own hooks included.
     <SWRConfig value={SWR_DEFAULTS}>
@@ -153,7 +161,7 @@ export default function PremiumDashboard({ tier }: { tier: DashboardTier }) {
         <WorkspaceMotion>
           <WorkspaceProvider>
             <ProfileProvider>
-              <WorkspaceShell tier={tier} />
+              {hasEntrance ? <Entrance>{shell}</Entrance> : shell}
             </ProfileProvider>
           </WorkspaceProvider>
         </WorkspaceMotion>
