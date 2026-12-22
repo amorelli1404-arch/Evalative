@@ -10,17 +10,20 @@
 import { useState, type FormEvent } from "react";
 import { MAX_SCENARIO_NAME_LENGTH } from "../../lib/scenarioCompare";
 import { COLORS, FONT_FAMILY } from "./theme";
+import { SecondaryButton } from "./cards";
 import { INPUT_STYLE, PrimaryButton } from "./ui";
 
 interface SaveScenarioFormProps {
   id: string;
   label: string;
   placeholder: string;
+  /** A quieter button, where another save on the page is the main one. */
+  isSecondary?: boolean;
   /** Returns why it could not be saved, or null. */
   onSave: (name: string) => string | null;
 }
 
-export default function SaveScenarioForm({ id, label, placeholder, onSave }: SaveScenarioFormProps) {
+export default function SaveScenarioForm({ id, label, placeholder, isSecondary = false, onSave }: SaveScenarioFormProps) {
   const [name, setName] = useState("");
   const [message, setMessage] = useState<{ text: string; isError: boolean } | null>(null);
 
@@ -31,6 +34,7 @@ export default function SaveScenarioForm({ id, label, placeholder, onSave }: Sav
     if (error === null) setName("");
   };
 
+  const Button = isSecondary ? SecondaryButton : PrimaryButton;
   return (
     <form onSubmit={handleSubmit} noValidate className="no-print">
       <label htmlFor={id} className="block text-[13px] mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{label}</label>
@@ -50,7 +54,7 @@ export default function SaveScenarioForm({ id, label, placeholder, onSave }: Sav
           className="ws-input flex-1 min-w-[12rem] max-w-sm px-3 py-2 text-sm border"
           style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }}
         />
-        <PrimaryButton type="submit" size="sm">Save scenario</PrimaryButton>
+        <Button type="submit" size="sm">Save scenario</Button>
       </div>
       <p id={`${id}-message`} role="status" className="mt-1.5 text-[13px] min-h-[1rem]" style={{ fontFamily: FONT_FAMILY.body, color: message?.isError ? COLORS.clay : COLORS.moss }}>
         {message?.text}

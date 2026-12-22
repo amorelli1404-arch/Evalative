@@ -11,8 +11,12 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { EMPTY_PROFILE, assessAffordability, readProfile, writeProfile, type AffordabilityLoan, type AffordabilityProfile } from "../../lib/affordability";
 import { useAssumptions } from "./AssumptionsContext";
-import { COLORS, FONT_FAMILY } from "./theme";
-import { Disclosure, NumberField, Panel, SectionHeader, SourceNote, StatRow, formatCurrency } from "./ui";
+import { Card, Notice } from "./cards";
+import { Disclosure, NumberField, SourceNote, StatRow, formatCurrency } from "./ui";
+import { useDebouncedValue } from "./useDebouncedValue";
+
+/** Read out once the figures have settled, not on every digit. */
+const ANNOUNCE_DELAY_MS = 1000;
 
 function browserStore(): Storage | null {
   try {
@@ -20,6 +24,43 @@ function browserStore(): Storage | null {
   } catch {
     return null;
   }
+}
+
+interface AssessedFitProps {
+  result: Exclude<ReturnType<typeof assessAffordability>, { status: "insufficient_data" }>;
+  profile: AffordabilityProfile;
+  setField: (key: keyof AffordabilityProfile) => (value: number) => void;
+}
+
+function AssessedFit({ result, profile, setField }: AssessedFitProps) {
+  return (
+    <>
+      <Notice tone={result.fits ? "positive" : "negative"} title={result.summary} className="mb-3">
+        {result.shortfalls.length > 0 && (
+          <ul className="list-disc pl-5 space-y-1">
+            {result.shortfalls.map((line) => <li key={line}>{line}</li>)}
+          </ul>
+        )}
+      </Notice>
+      <StatRow label="Housing payment for this home" value={`${formatCurrency(result.housingPayment)}/mo`} />
+      <StatRow label="Most the ratios allow" value={`${formatCurrency(result.maxHousingPayment)}/mo`} />
+      <StatRow label="Housing as a share of income" value={`${result.frontRatioPercent}% (limit ${profile.frontRatioPercent}%)`} />
+      <StatRow label="All debts as a share of income" value={`${result.backRatioPercent}% (limit ${profile.backRatioPercent}%)`} />
+      <StatRow label="Cash needed on day one" value={formatCurrency(result.cashNeeded)} />
+      <StatRow label="Highest price your income supports" value={formatCurrency(result.maxPriceByIncome)} />
+      <StatRow label="Highest price your cash supports" value={result.maxPriceByCash === null ? "No cash needed" : formatCurrency(result.maxPriceByCash)} />
+      <StatRow label="Highest price overall" value={formatCurrency(result.maxPrice)} strong />
+      <Disclosure summary="Lender ratios and what is counted">
+        <div className="grid grid-cols-2 gap-4 max-w-sm mb-3">
+          <NumberField label="Housing limit (%)" value={profile.frontRatioPercent} step={1} min={1} max={100} onChange={setField("frontRatioPercent")} />
+          <NumberField label="All-debt limit (%)" value={profile.backRatioPercent} step={1} min={1} max={100} onChange={setField("backRatioPercent")} />
+        </div>
+        <ul className="list-disc pl-5 space-y-1">
+          {result.notes.map((note) => <li key={note}>{note}</li>)}
+        </ul>
+      </Disclosure>
+    </>
+  );
 }
 
 export default function AffordabilityCheck() {
@@ -57,59 +98,32 @@ export default function AffordabilityCheck() {
     [assumptions],
   );
   const result = assessAffordability(profile, loan);
+  const announcement = useDebouncedValue(result.status === "insufficient_data" ? "" : result.summary, ANNOUNCE_DELAY_MS);
 
   return (
-    <section aria-label="Affordability">
-      <SectionHeader
-        level="sub"
-        title="Can you afford it?"
-        description="Your income, debts and cash against this home's price and loan, the way a lender looks at it."
-      />
-      <div className="grid sm:grid-cols-3 gap-4 mb-4">
+    <Card
+      titleId="affordability-title"
+      title="Can you afford it?"
+      description="Your income, debts and cash against this home's price and loan, the way a lender looks at it."
+    >
+      <p role="status" className="sr-only no-print">{announcement}</p>
+      <div className="grid sm:grid-cols-3 lg:grid-cols-1 xl:grid-cols-3 gap-4 mb-4 items-end">
         <NumberField label="Income before tax ($/year)" value={profile.annualIncome} step={1000} min={0} onChange={setField("annualIncome")} />
         <NumberField label="Other debt payments ($/month)" value={profile.monthlyDebts} step={50} min={0} onChange={setField("monthlyDebts")} />
         <NumberField label="Cash available ($)" value={profile.cashAvailable} step={1000} min={0} onChange={setField("cashAvailable")} />
       </div>
-
       {result.status === "insufficient_data" ? (
-        <Panel>
-          <p className="text-sm mb-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>Enter these to see whether this home fits:</p>
-          <ul className="text-sm list-disc pl-5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        <Notice title="Enter these to see whether this home fits">
+          <ul className="list-disc pl-5">
             {result.missing.map((item) => <li key={item}>{item}</li>)}
           </ul>
-        </Panel>
+        </Notice>
       ) : (
-        <Panel tone={result.fits ? "accent" : "plain"}>
-          <p className="text-sm leading-relaxed mb-3" style={{ fontFamily: FONT_FAMILY.body, fontWeight: 600, color: result.fits ? COLORS.moss : COLORS.clay }}>
-            {result.summary}
-          </p>
-          {result.shortfalls.length > 0 && (
-            <ul className="text-sm list-disc pl-5 mb-3 space-y-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-              {result.shortfalls.map((line) => <li key={line}>{line}</li>)}
-            </ul>
-          )}
-          <StatRow label="Housing payment for this home" value={`${formatCurrency(result.housingPayment)}/mo`} />
-          <StatRow label="Most the ratios allow" value={`${formatCurrency(result.maxHousingPayment)}/mo`} />
-          <StatRow label="Housing as a share of income" value={`${result.frontRatioPercent}% (limit ${profile.frontRatioPercent}%)`} />
-          <StatRow label="All debts as a share of income" value={`${result.backRatioPercent}% (limit ${profile.backRatioPercent}%)`} />
-          <StatRow label="Cash needed on day one" value={formatCurrency(result.cashNeeded)} />
-          <StatRow label="Highest price your income supports" value={formatCurrency(result.maxPriceByIncome)} />
-          <StatRow label="Highest price your cash supports" value={result.maxPriceByCash === null ? "No cash needed" : formatCurrency(result.maxPriceByCash)} />
-          <StatRow label="Highest price overall" value={formatCurrency(result.maxPrice)} strong />
-          <Disclosure summary="Lender ratios and what is counted">
-            <div className="grid grid-cols-2 gap-4 max-w-sm mb-3">
-              <NumberField label="Housing limit (%)" value={profile.frontRatioPercent} step={1} min={1} max={100} onChange={setField("frontRatioPercent")} />
-              <NumberField label="All-debt limit (%)" value={profile.backRatioPercent} step={1} min={1} max={100} onChange={setField("backRatioPercent")} />
-            </div>
-            <ul className="list-disc pl-5 space-y-1">
-              {result.notes.map((note) => <li key={note}>{note}</li>)}
-            </ul>
-          </Disclosure>
-        </Panel>
+        <AssessedFit result={result} profile={profile} setField={setField} />
       )}
       <div className="mt-3">
         <SourceNote>Your income, debts and cash are kept in this browser only. Price, rate, down payment, tax, insurance and closing costs come from the assumptions on this page.</SourceNote>
       </div>
-    </section>
+    </Card>
   );
 }

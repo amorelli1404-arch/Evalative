@@ -11,13 +11,14 @@
  */
 
 import { useState } from "react";
-import { COLORS, FONT_FAMILY } from "./theme";
 import { calculateScenarioOutcome, type PropertyAssumptions, type ScenarioInputs, type VerdictOutcome } from "../../lib/premiumTypes";
-import { computeScenarioOutcome, diffScenarios, formatMetricDelta, formatMetricValue, stressToAssumptions } from "../../lib/scenarioCompare";
+import { computeScenarioOutcome, diffScenarios, formatMetricDelta, formatMetricValue, stressToAssumptions, type ScenarioMetricDiff } from "../../lib/scenarioCompare";
 import { useAssumptions } from "./AssumptionsContext";
+import { Card, SecondaryButton } from "./cards";
 import SaveScenarioForm from "./SaveScenarioForm";
 import { differenceTone } from "./ScenarioComparison";
-import { Eyebrow, Panel, RangeField, SectionTitle, signedPercent } from "./ui";
+import { COLORS, TYPE } from "./theme";
+import { DataTable, Disclosure, RangeField, signedPercent, type DataTableColumn } from "./ui";
 import type { SavedScenarios } from "./useSavedScenarios";
 
 const VERDICT_COLOR: Record<VerdictOutcome, string> = {
@@ -30,6 +31,28 @@ const VERDICT_COLOR: Record<VerdictOutcome, string> = {
 
 const MIN_OCCUPANCY_PERCENT = 80;
 const MAX_HOLDING_YEARS = 10;
+/** Three columns, few enough to fit a phone without scrolling. */
+const TABLE_MIN_WIDTH_PX = 280;
+
+const RESULT_COLUMNS: DataTableColumn<ScenarioMetricDiff>[] = [
+  { key: "outcome", label: "Outcome", isRowHeader: true, cell: (diff) => diff.label },
+  { key: "model", label: "Current model", isNumeric: true, cell: (diff) => formatMetricValue(diff.unit, diff.base) },
+  {
+    key: "stressed",
+    label: "Stress test",
+    isNumeric: true,
+    color: COLORS.ink,
+    cell: (diff) => {
+      const tone = differenceTone(diff.isBetter);
+      return (
+        <>
+          <span className="block">{formatMetricValue(diff.unit, diff.other)}</span>
+          <span className="block mt-0.5" style={{ ...TYPE.source, color: tone.color }}>{formatMetricDelta(diff.unit, diff.delta)}{tone.word}</span>
+        </>
+      );
+    },
+  },
+];
 
 /** Sliders at rest describe the current model, so nothing differs until one is moved. */
 function atRest(assumptions: PropertyAssumptions): ScenarioInputs {
@@ -41,90 +64,80 @@ function atRest(assumptions: PropertyAssumptions): ScenarioInputs {
   };
 }
 
+interface VariablesProps {
+  inputs: ScenarioInputs;
+  assumptions: PropertyAssumptions;
+  onMove: <K extends keyof ScenarioInputs>(key: K, value: number) => void;
+}
+
+function Variables({ inputs, assumptions, onMove }: VariablesProps) {
+  const effectiveRate = Math.max(0, assumptions.interestRatePercent + inputs.interestRateDeltaPercent);
+  return (
+    <div role="group" aria-label="Adjust the variables">
+      <RangeField
+        label={`Interest rate change (→ ${effectiveRate.toFixed(2)}%)`}
+        display={signedPercent(inputs.interestRateDeltaPercent)}
+        value={inputs.interestRateDeltaPercent} min={-2} max={2} step={0.25}
+        onChange={(v) => onMove("interestRateDeltaPercent", v)}
+      />
+      <RangeField
+        label="Holding period"
+        display={`${inputs.holdingPeriodYears} yrs`}
+        value={inputs.holdingPeriodYears} min={1} max={Math.max(MAX_HOLDING_YEARS, assumptions.holdingYears)} step={1}
+        onChange={(v) => onMove("holdingPeriodYears", v)}
+      />
+      <RangeField
+        label="Market rent adjustment"
+        display={signedPercent(inputs.marketAdjustmentPercent)}
+        value={inputs.marketAdjustmentPercent} min={-10} max={10} step={1}
+        onChange={(v) => onMove("marketAdjustmentPercent", v)}
+      />
+      <RangeField
+        label="Occupancy rate"
+        display={`${inputs.occupancyRatePercent}%`}
+        value={inputs.occupancyRatePercent} min={MIN_OCCUPANCY_PERCENT} max={100} step={1}
+        onChange={(v) => onMove("occupancyRatePercent", v)}
+      />
+    </div>
+  );
+}
+
 export default function ScenarioBuilder({ onSave }: { onSave: SavedScenarios["save"] }) {
   const { assumptions, financingInputs } = useAssumptions();
   const [moved, setMoved] = useState<Partial<ScenarioInputs>>({});
   const inputs: ScenarioInputs = { ...atRest(assumptions), ...moved };
-  const update = <K extends keyof ScenarioInputs>(key: K, value: number) => setMoved((prev) => ({ ...prev, [key]: value }));
 
   const stressed = stressToAssumptions(assumptions, inputs);
   const headline = diffScenarios(computeScenarioOutcome(assumptions), computeScenarioOutcome(stressed)).filter((diff) => diff.isHeadline);
   // The verdict uses the same vacancy as the cash flow above it, never a kinder one.
   const output = calculateScenarioOutcome({ ...inputs, occupancyRatePercent: 100 - stressed.vacancyPercent }, financingInputs);
-  const effectiveRate = Math.max(0, assumptions.interestRatePercent + inputs.interestRateDeltaPercent);
 
   return (
-    <div className="grid md:grid-cols-2 gap-10">
-      <div>
-        <div className="flex items-baseline justify-between mb-6">
-          <SectionTitle className="">Adjust the variables</SectionTitle>
-          <button
-            type="button"
-            onClick={() => setMoved({})}
-            className="ws-link text-[13px]"
-            style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}
-          >
-            Reset
-          </button>
-        </div>
-        <RangeField
-          label={`Interest rate change (→ ${effectiveRate.toFixed(2)}%)`}
-          display={signedPercent(inputs.interestRateDeltaPercent)}
-          value={inputs.interestRateDeltaPercent} min={-2} max={2} step={0.25}
-          onChange={(v) => update("interestRateDeltaPercent", v)}
-        />
-        <RangeField
-          label="Holding period"
-          display={`${inputs.holdingPeriodYears} yrs`}
-          value={inputs.holdingPeriodYears} min={1} max={Math.max(MAX_HOLDING_YEARS, assumptions.holdingYears)} step={1}
-          onChange={(v) => update("holdingPeriodYears", v)}
-        />
-        <RangeField
-          label="Market rent adjustment"
-          display={signedPercent(inputs.marketAdjustmentPercent)}
-          value={inputs.marketAdjustmentPercent} min={-10} max={10} step={1}
-          onChange={(v) => update("marketAdjustmentPercent", v)}
-        />
-        <RangeField
-          label="Occupancy rate"
-          display={`${inputs.occupancyRatePercent}%`}
-          value={inputs.occupancyRatePercent} min={MIN_OCCUPANCY_PERCENT} max={100} step={1}
-          onChange={(v) => update("occupancyRatePercent", v)}
-        />
-      </div>
-
-      <div>
-        <SectionTitle className="mb-6">Against your current model</SectionTitle>
-        <dl className="mb-6" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-          {headline.map((diff) => {
-            const tone = differenceTone(diff.isBetter);
-            return (
-              <div key={diff.key} className="flex items-baseline justify-between gap-4 py-2.5" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-                <dt className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{diff.label}</dt>
-                <dd className="text-right shrink-0">
-                  <span className="block text-sm tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{formatMetricValue(diff.unit, diff.other)}</span>
-                  <span className="block text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: tone.color }}>{formatMetricDelta(diff.unit, diff.delta)}{tone.word}</span>
-                </dd>
-              </div>
-            );
-          })}
-        </dl>
-        <Panel padding="p-6">
-          <div>
-            <Eyebrow>Hold, rent or sell</Eyebrow>
-            <span className="text-2xl" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: VERDICT_COLOR[output.verdict] }}>
-              {output.verdictLabel}
-            </span>
+    <Card
+      titleId="what-if-title"
+      title="What if rates, rent or occupancy change?"
+      description="A stress test that starts from your current numbers and leaves them unchanged."
+      action={<SecondaryButton className="no-print" onClick={() => setMoved({})}>Reset the stress test</SecondaryButton>}
+    >
+      <div className="grid lg:grid-cols-2 gap-x-10 gap-y-4">
+        <div className="min-w-0">
+          <Variables inputs={inputs} assumptions={assumptions} onMove={(key, value) => setMoved((prev) => ({ ...prev, [key]: value }))} />
+          <div className="flex items-baseline justify-between gap-4 p-3" style={{ backgroundColor: COLORS.inset, borderRadius: "var(--ws-radius)" }}>
+            <span style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Hold, rent or sell</span>
+            <span className="text-right" style={{ ...TYPE.subTitle, color: VERDICT_COLOR[output.verdict] }}>{output.verdictLabel}</span>
           </div>
-        </Panel>
-        <p className="text-[13px] mt-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Starts from your current numbers and leaves them unchanged. The mortgage is re-priced at the new rate, rent
-          moves by the market adjustment, and empty time can raise your vacancy figure but never lower it.
-        </p>
-        <div className="mt-6">
-          <SaveScenarioForm id="save-stress-scenario" label="Save this stress test as" placeholder="e.g. Rates up 1 point" onSave={(name) => onSave(name, stressed)} />
+          <Disclosure summary="How the stress test works">
+            The mortgage is re-priced at the new rate, rent moves by the market adjustment, and empty time can raise your vacancy figure
+            but never lower it.
+          </Disclosure>
+        </div>
+        <div className="min-w-0">
+          <DataTable caption="The stress test against your current model" columns={RESULT_COLUMNS} rows={headline} rowKey={(diff) => diff.key} minWidth={TABLE_MIN_WIDTH_PX} />
+          <div className="mt-4">
+            <SaveScenarioForm id="save-stress-scenario" label="Save this stress test as" placeholder="e.g. Rates up 1 point" isSecondary onSave={(name) => onSave(name, stressed)} />
+          </div>
         </div>
       </div>
-    </div>
+    </Card>
   );
 }

@@ -7,25 +7,28 @@
  * rent collected, equity, or value against the loan, under the same conservative /
  * expected / optimistic cases as the cards above it. All figures come from
  * lib/holdingProjection.ts (which re-runs the tested scenario engine for
- * each year); nothing is computed here.
+ * each year); nothing is computed here. Every point lies ahead, so the chart
+ * is labelled as projected.
  */
 
 import { useState } from "react";
 import { HOLDING_VIEWS, breakEvenSaleYear, breakEvenSaleYearBeyondHold, holdingSeries, holdingViewCrossesZero, projectHolding, type HoldingView } from "../../lib/holdingProjection";
 import { CASE_LABEL, type CaseSpread } from "../../lib/caseSpread";
+import { formatAxisCurrency } from "../../lib/chartPlot";
 import { rentAndCostSentence } from "../../lib/growthCopy";
 import { scenarioCaseInputs, toInvestmentScenarioInputs, type ScenarioCase } from "../../lib/premiumTypes";
 import { useAssumptions } from "./AssumptionsContext";
+import { Card } from "./cards";
+import { CASE_STYLE } from "./caseStyle";
 import LineChart, { type LineSeries } from "./charts/LineChart";
-import { ChoiceGroup } from "./kitchen/controls";
-import { COLORS, FONT_FAMILY, TYPE } from "./theme";
-import { Eyebrow, SourceNote, formatCompactCurrency, formatCurrency, formatSignedCurrency } from "./ui";
+import { SeriesToggle } from "./charts/shared";
+import SlidingTabs from "./SlidingTabs";
+import { COLORS, SPACE, TYPE } from "./theme";
+import { SourceNote, formatCurrency, formatSignedCurrency } from "./ui";
 
-const CASES: { key: ScenarioCase; label: string; color: string; dashed: boolean }[] = [
-  { key: "base", label: CASE_LABEL.base, color: COLORS.accent, dashed: false },
-  { key: "optimistic", label: CASE_LABEL.optimistic, color: COLORS.moss, dashed: true },
-  { key: "pessimistic", label: CASE_LABEL.pessimistic, color: COLORS.clay, dashed: true },
-];
+/** The expected case first: it is the one drawn solid and read out before the others. */
+const CASE_ORDER: readonly ScenarioCase[] = ["base", "optimistic", "pessimistic"];
+const CASES = CASE_ORDER.map((key) => ({ key, label: CASE_LABEL[key], color: CASE_STYLE[key].color, dashed: CASE_STYLE[key].isDashed }));
 
 const VIEW_COPY: Record<HoldingView, { label: string; axis: string; explain: string }> = {
   net_if_sold: {
@@ -45,12 +48,8 @@ const VALUE_AND_LOAN_LINES: Record<string, { label: string; color: string; dashe
 
 const lineStyle = (key: string) => CASES.find((c) => c.key === key) ?? VALUE_AND_LOAN_LINES[key];
 
-/** Ticks can fall on 2,500 steps, which whole thousands would round to the wrong, uneven values. */
-function formatAxis(value: number): string {
-  const abs = Math.abs(value);
-  const isPartThousand = abs >= 1_000 && abs < 1_000_000 && abs % 1_000 !== 0;
-  return `${value < 0 ? "−" : ""}${isPartThousand ? `$${(abs / 1_000).toFixed(1)}k` : formatCompactCurrency(abs)}`;
-}
+const VIEW_TABS = HOLDING_VIEWS.map((key) => ({ key, label: VIEW_COPY[key].label }));
+
 const formatYearLabel = (year: number) => (year === 0 ? "Purchase" : `Year ${Number.isInteger(year) ? year : year.toFixed(1)}`);
 
 function breakEvenSentence(year: number | null, laterYear: number | null, holdingYears: number): string {
@@ -79,54 +78,45 @@ export default function HoldingProjection({ spread }: { spread?: CaseSpread }) {
   });
   const formatValue = holdingViewCrossesZero(view) ? formatSignedCurrency : formatCurrency;
 
+  const last = base.length - 1;
+
   return (
-    <section aria-labelledby="holding-projection-title">
-      <Eyebrow className="mb-3">Year by year</Eyebrow>
-      <div className="grid lg:grid-cols-12 gap-4 lg:gap-12 mb-6">
-        <h3 id="holding-projection-title" className="lg:col-span-5" style={{ ...TYPE.subTitle, color: COLORS.ink }}>
-          How your position builds over the hold.
-        </h3>
-        <p className="lg:col-span-7 text-sm leading-relaxed self-end" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          {view === "net_if_sold" && `${breakEvenSentence(breakEvenYear, laterYear, assumptions.holdingYears)} `}
-          {VIEW_COPY[view].explain}
-        </p>
+    <Card
+      titleId="holding-projection-title"
+      title="Year by year: how your position builds over the hold"
+      tag="Modeled"
+      description={breakEvenSentence(breakEvenYear, laterYear, assumptions.holdingYears)}
+    >
+      <div className={SPACE.stack}>
+        {/* The legend keeps its own row, so the chart stays where it is whichever view is open. */}
+        <div className="flex flex-col items-start gap-3">
+          <SlidingTabs label="What the chart shows" options={VIEW_TABS} active={view} onChange={setView} className="w-full sm:w-auto max-sm:grid-flow-row max-sm:grid-cols-2" />
+          <SeriesToggle
+            label={`${VIEW_COPY[view].label}, at the end of the holding period (${formatYearLabel(base[last].year)})`}
+            items={series.map((item) => ({ key: item.key, label: item.label, color: item.color, isDashed: item.dashed, value: formatValue(item.values[last]) }))}
+          />
+        </div>
+        <LineChart
+          labels={base.map((point) => formatYearLabel(point.year))}
+          series={series}
+          metric={VIEW_COPY[view].label}
+          axisCaption={VIEW_COPY[view].axis}
+          formatValue={formatValue}
+          formatTick={formatAxisCurrency}
+          hasZeroLine={holdingViewCrossesZero(view)}
+          isProjected
+          hasTable
+          pointName="Year"
+        />
+        <div>
+          <p className="mb-1" style={{ ...TYPE.caption, color: COLORS.ink }}>{VIEW_COPY[view].explain}</p>
+          <SourceNote>
+            A projection of your own inputs, not a forecast. Value grows at your entered appreciation rate.{" "}
+            {rentAndCostSentence(assumptions)}
+            {view === "net_if_sold" && " The line starts below zero because selling on day one would still cost the selling fees and any renovation spend."}
+          </SourceNote>
+        </div>
       </div>
-
-      <div className="no-print mb-6">
-        <ChoiceGroup label="What the chart shows" value={view} choices={HOLDING_VIEWS.map((value) => ({ value, label: VIEW_COPY[value].label }))} onChange={setView} />
-      </div>
-
-      <ul className="flex flex-wrap gap-x-8 gap-y-2 mb-4" aria-label={`${VIEW_COPY[view].label}, at the end of the holding period`}>
-        {series.map((p) => {
-          const end = p.values[p.values.length - 1];
-          return (
-            <li key={p.key} className="flex items-baseline gap-2 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-              <svg width="18" height="6" aria-hidden="true" className="self-center shrink-0">
-                <line x1="0" x2="18" y1="3" y2="3" stroke={p.color} strokeWidth="2" strokeDasharray={p.dashed ? "4 3" : undefined} />
-              </svg>
-              {p.label}
-              <span className="tabular-nums text-sm" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{formatValue(end)}</span>
-            </li>
-          );
-        })}
-      </ul>
-
-      <LineChart
-        labels={base.map((point) => formatYearLabel(point.year))}
-        series={series}
-        metric={VIEW_COPY[view].label}
-        axisCaption={VIEW_COPY[view].axis}
-        formatValue={formatValue}
-        formatTick={formatAxis}
-        hasZeroLine={holdingViewCrossesZero(view)}
-      />
-      <div className="mt-3">
-        <SourceNote>
-          A projection of your own inputs, not a forecast. Value grows at your entered appreciation rate.{" "}
-          {rentAndCostSentence(assumptions)}
-          {view === "net_if_sold" && " The line starts below zero because selling on day one would still cost the selling fees and any renovation spend."}
-        </SourceNote>
-      </div>
-    </section>
+    </Card>
   );
 }

@@ -1,0 +1,64 @@
+/* The input form answers to the room it is given, not to the window: beside the results it is a column, on a phone the full width. */
+.form {
+  container-type: inline-size;
+}
+
+/* Each tab is at least as wide as its word, so none touches its marker on the narrowest phone. */
+.form .groupTabs {
+  grid-auto-columns: minmax(max-content, 1fr);
+  margin-bottom: 16px;
+}
+
+.groupTabs button {
+  padding-inline: 4px;
+}
+
+.columns {
+  display: grid;
+  column-gap: 32px;
+}
+
+.box {
+  width: 140px;
+}
+
+/* One group at a time where they would otherwise stack. */
+@container (max-width: 599px) {
+  .unchosen {
+    display: none;
+  }
+}
+
+@container (min-width: 600px) {
+  .groupTabs {
+    display: none;
+  }
+
+  .columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@container (min-width: 740px) {
+  .box {
+    width: 160px;
+  }
+}
+
+/* Paper has no tabs to press: every group is printed. */
+@media print {
+  .unchosen {
+    display: block;
+  }
+}
+
+/* Two cards side by side where both have room; one on its own fills the row. */
+.pair {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+}
+
+.pair > * {
+  flex: 1 1 460px;
+}

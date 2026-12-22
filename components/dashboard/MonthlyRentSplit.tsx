@@ -8,18 +8,59 @@
  * are the monthly figures from calculateFinancing via useWorkspaceMetrics.
  */
 
-import { allocateMonthlyRent, type OutgoingKey } from "../../lib/rentAllocation";
+import type { CSSProperties } from "react";
+import { allocateMonthlyRent, type OutgoingKey, type RentAllocation } from "../../lib/rentAllocation";
 import { useAssumptions } from "./AssumptionsContext";
-import { COLORS, FONT_FAMILY } from "./theme";
-import { Eyebrow, formatCurrency } from "./ui";
+import { Card } from "./cards";
+import { COLORS, TYPE, inkFill } from "./theme";
+import { formatCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 
-const OUTGOING_COPY: Record<OutgoingKey, { label: string; color: string }> = {
-  mortgage: { label: "Mortgage", color: COLORS.ink },
-  runningCosts: { label: "Tax, insurance, HOA, upkeep", color: COLORS.inkMuted },
-  management: { label: "Management", color: COLORS.ochre },
-  vacancy: { label: "Vacancy", color: COLORS.inkFaint },
+/** Each part has a gray of its own for paper. */
+const OUTGOING_COPY: Record<OutgoingKey, { label: string; color: string; ink: string }> = {
+  mortgage: { label: "Mortgage", color: COLORS.ink, ink: "#111" },
+  runningCosts: { label: "Tax, insurance, HOA, upkeep", color: COLORS.slate, ink: "#555" },
+  management: { label: "Management", color: COLORS.ochre, ink: "#888" },
+  vacancy: { label: "Vacancy", color: COLORS.lineStrong, ink: "#b4b4b4" },
 };
+const LEFT_INK = "#d6d6d6";
+const SHORT_INK = "#111";
+
+const segmentStyle = (share: number, { color, ink }: { color: string; ink: string }): CSSProperties => ({ width: `${share * 100}%`, ...inkFill(color, ink), borderRight: `2px solid ${COLORS.paper}` });
+
+function RentBar({ allocation, summary }: { allocation: RentAllocation; summary: string }) {
+  const isShort = allocation.shortfall > 0;
+  return (
+    <div className={`relative ${isShort ? "pt-6" : ""}`} role="img" aria-label={summary}>
+      <div className="flex overflow-hidden" style={{ height: 16, borderRadius: 4 }}>
+        {allocation.segments.map((segment) => (
+          <div key={segment.key} className="ws-grow ws-print-ink" style={segmentStyle(segment.share, OUTGOING_COPY[segment.key])} />
+        ))}
+        {!isShort && <div className="ws-grow ws-print-ink" style={{ width: `${(allocation.surplus / allocation.scale) * 100}%`, ...inkFill(COLORS.moss, LEFT_INK) }} />}
+      </div>
+      {isShort && (
+        <>
+          <div className="ws-print-ink absolute" style={{ left: `${allocation.rentShare * 100}%`, top: 4, bottom: -6, width: 2, ...inkFill(COLORS.clay, SHORT_INK) }} />
+          <span className="absolute top-0 whitespace-nowrap" style={{ ...TYPE.source, right: `${(1 - allocation.rentShare) * 100}%`, paddingRight: 6, color: COLORS.clay }}>
+            Rent ends here
+          </span>
+        </>
+      )}
+    </div>
+  );
+}
+
+function Amount({ label, color, ink, amount, isResult = false }: { label: string; color: string; ink: string; amount: number; isResult?: boolean }) {
+  return (
+    <div className="flex items-baseline justify-between gap-4 py-2" style={{ borderTop: `1px solid ${isResult ? COLORS.lineStrong : COLORS.hairline}` }}>
+      <dt className="flex items-center gap-2" style={{ ...TYPE.caption, fontWeight: isResult ? 600 : 400, color: isResult ? COLORS.ink : COLORS.inkMuted }}>
+        <span aria-hidden="true" className="ws-print-ink inline-block shrink-0" style={{ width: 9, height: 9, borderRadius: 2, ...inkFill(color, ink) }} />
+        {label}
+      </dt>
+      <dd className="tabular-nums" style={{ ...TYPE.caption, fontWeight: isResult ? 600 : 500, color: isResult ? color : COLORS.ink }}>{formatCurrency(amount)}</dd>
+    </div>
+  );
+}
 
 export default function MonthlyRentSplit({ metrics }: { metrics: WorkspaceMetrics }) {
   const { assumptions } = useAssumptions();
@@ -34,47 +75,24 @@ export default function MonthlyRentSplit({ metrics }: { metrics: WorkspaceMetric
   if (!allocation) return null;
 
   const isShort = allocation.shortfall > 0;
-  const summary = isShort
-    ? `Outgoings of ${formatCurrency(allocation.totalOutgoings)} against ${formatCurrency(assumptions.monthlyRent)} of rent: ${formatCurrency(allocation.shortfall)} short each month.`
-    : `Outgoings of ${formatCurrency(allocation.totalOutgoings)} against ${formatCurrency(assumptions.monthlyRent)} of rent: ${formatCurrency(allocation.surplus)} left each month.`;
+  const outcome = isShort ? `${formatCurrency(allocation.shortfall)} short each month.` : `${formatCurrency(allocation.surplus)} left each month.`;
+  const summary = `Outgoings of ${formatCurrency(allocation.totalOutgoings)} against ${formatCurrency(assumptions.monthlyRent)} of rent: ${outcome}`;
 
   return (
-    <section aria-label="Where a month's rent goes" className="py-6" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-      <Eyebrow>Where a month&apos;s rent goes</Eyebrow>
-      <div className="relative mt-5" role="img" aria-label={summary}>
-        <div className="flex" style={{ height: 14 }}>
-          {allocation.segments.map((segment) => (
-            <div key={segment.key} className="ws-grow" style={{ width: `${segment.share * 100}%`, backgroundColor: OUTGOING_COPY[segment.key].color, borderRight: `2px solid ${COLORS.canvas}` }} />
-          ))}
-          {!isShort && <div className="ws-grow" style={{ width: `${(allocation.surplus / allocation.scale) * 100}%`, backgroundColor: COLORS.moss }} />}
-        </div>
-        {isShort && (
-          <>
-            <div className="absolute" style={{ left: `${allocation.rentShare * 100}%`, top: -8, bottom: -8, width: 2, backgroundColor: COLORS.clay }} />
-            <span className="absolute text-[13px] whitespace-nowrap" style={{ right: `${(1 - allocation.rentShare) * 100}%`, top: -22, paddingRight: 6, fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>
-              Rent ends here
-            </span>
-          </>
-        )}
-      </div>
-      <dl className="mt-5 grid grid-cols-2 sm:grid-cols-3 gap-x-6 gap-y-3">
+    <Card titleId="rent-split-title" title="Where a month's rent goes" description={summary}>
+      <RentBar allocation={allocation} summary={summary} />
+      <dl className="mt-4">
         {allocation.segments.map((segment) => (
-          <div key={segment.key}>
-            <dt className="flex items-center gap-1.5 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-              <span aria-hidden="true" className="inline-block shrink-0" style={{ width: 8, height: 8, backgroundColor: OUTGOING_COPY[segment.key].color }} />
-              {OUTGOING_COPY[segment.key].label}
-            </dt>
-            <dd className="mt-0.5 text-sm tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{formatCurrency(segment.amount)}</dd>
-          </div>
+          <Amount key={segment.key} {...OUTGOING_COPY[segment.key]} amount={segment.amount} />
         ))}
-        <div>
-          <dt className="flex items-center gap-1.5 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-            <span aria-hidden="true" className="inline-block shrink-0" style={{ width: 8, height: 8, backgroundColor: isShort ? COLORS.clay : COLORS.moss }} />
-            {isShort ? "Short each month" : "Left each month"}
-          </dt>
-          <dd className="mt-0.5 text-sm tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: isShort ? COLORS.clay : COLORS.moss }}>{formatCurrency(isShort ? allocation.shortfall : allocation.surplus)}</dd>
-        </div>
+        <Amount
+          isResult
+          label={isShort ? "Short each month" : "Left each month"}
+          color={isShort ? COLORS.clay : COLORS.moss}
+          ink={isShort ? SHORT_INK : LEFT_INK}
+          amount={isShort ? allocation.shortfall : allocation.surplus}
+        />
       </dl>
-    </section>
+    </Card>
   );
 }

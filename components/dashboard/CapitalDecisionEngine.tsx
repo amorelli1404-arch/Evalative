@@ -1,8 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { useMemo, useState, type ReactNode } from "react";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { useMemo, useState, type KeyboardEvent, type ReactNode } from "react";
 import {
   decideRefinance,
   decideRenovateVsSell,
@@ -17,16 +16,34 @@ import {
 } from "../../lib/decisions";
 import { NATIONAL_ROI_BY_PROJECT, PROJECT_TYPES, type ProjectType } from "../../lib/premiumTypes";
 import { AssumptionFields, useAssumptions } from "./AssumptionsContext";
+import { Card, ChangingFigure, StatGrid, StatTile } from "./cards";
 import DecisionReportCard from "./DecisionReportCard";
-import { EngineHeader, Eyebrow, INPUT_STYLE, NumberField, Panel, formatCurrency } from "./ui";
+import { MARKER_MOVE } from "./motion";
 import type { PanelProps } from "./PremiumDashboard";
-import { SLIDE_SPRING } from "./motion";
-import { TYPE } from "./theme";
+import { DataTag } from "./states";
+import { COLORS, SPACE, TYPE } from "./theme";
+import { EngineHeader, INPUT_STYLE, NumberField, TextAction, formatCurrency } from "./ui";
+import { useOpenProperty } from "./workspace/useOpenProperty";
+
+const TAB_STEP: Record<string, number> = { ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1 };
+
+/** Arrow keys move along the decisions, wrapping at the ends, and open the one they land on. */
+function handleTabKeys(event: KeyboardEvent<HTMLElement>): void {
+  const step = TAB_STEP[event.key];
+  if (!step) return;
+  const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]'));
+  const current = tabs.findIndex((tab) => tab === document.activeElement);
+  if (current < 0) return;
+  event.preventDefault();
+  const next = tabs[(current + step + tabs.length) % tabs.length];
+  next.focus();
+  next.click();
+}
 
 /** The four decisions as tiles: each shows its answer, and picking one opens it in full below. */
 function DecisionChooser({ reports, active, onSelect }: { reports: DecisionReport[]; active: DecisionId; onSelect: (id: DecisionId) => void }) {
   return (
-    <div role="tablist" aria-label="Decisions" className="no-print grid grid-cols-2 lg:grid-cols-4 gap-3 mb-6">
+    <div role="tablist" aria-label="Decisions" onKeyDown={handleTabKeys} className="no-print grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
       {reports.map((report) => {
         const isActive = report.id === active;
         const answer = report.status === "ok" ? report.recommendation : "Needs more information";
@@ -39,14 +56,16 @@ function DecisionChooser({ reports, active, onSelect }: { reports: DecisionRepor
             aria-selected={isActive}
             aria-controls={`decision-panel-${report.id}`}
             id={`decision-tab-${report.id}`}
+            tabIndex={isActive ? 0 : -1}
             onClick={() => onSelect(report.id)}
-            className="ws-card relative text-left p-4 flex flex-col gap-1"
-            style={{ backgroundColor: isActive ? COLORS.raised : COLORS.paper, border: `1px solid ${isActive ? COLORS.lineStrong : COLORS.hairline}`, borderRadius: 4 }}
+            className="ws-panel ws-lift relative flex items-start text-left p-4"
           >
-            {isActive && <motion.span layoutId="ws-decision-marker" aria-hidden="true" className="absolute left-0 right-0 top-0" style={{ height: 2, backgroundColor: COLORS.accent }} transition={SLIDE_SPRING} />}
-            <span style={{ ...TYPE.fieldLabel, color: isActive ? COLORS.accent : COLORS.inkFaint }}>{report.title}</span>
-            <span style={{ ...TYPE.body, fontWeight: 600, color: report.status === "ok" ? COLORS.ink : COLORS.ochre }}>{answer}</span>
-            <span style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{detail}</span>
+            {isActive && <motion.span layoutId="ws-decision-marker" aria-hidden="true" className="ws-tab-marker" style={{ borderRadius: "calc(var(--ws-radius-panel) - 1px)" }} transition={MARKER_MOVE} />}
+            <span className="relative flex flex-col gap-1">
+              <span style={{ ...TYPE.fieldLabel, color: isActive ? COLORS.accent : COLORS.inkMuted }}>{report.title}</span>
+              <span style={{ ...TYPE.subTitle, color: report.status === "ok" ? COLORS.ink : COLORS.ochre }}>{answer}</span>
+              <span style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{detail}</span>
+            </span>
           </button>
         );
       })}
@@ -65,6 +84,105 @@ function DecisionPanel({ id, active, children }: { id: DecisionId; active: Decis
 
 const DEFAULT_MONTHS_OF_WORK = 3;
 
+/** Bottom-aligned, so a label that wraps does not push its field out of the row. */
+const FIELD_GRID = "grid grid-cols-2 gap-x-3 gap-y-4 md:gap-x-4 items-end";
+
+/** The figures all four decisions read, with what owning costs a month beside them. */
+function SharedFigures({ onNavigate }: Pick<PanelProps, "onNavigate">) {
+  const { capitalInputs } = useAssumptions();
+  return (
+    <Card titleId="decision-figures-title" title="The figures all four share">
+      <div className="grid lg:grid-cols-12 gap-4 lg:gap-6">
+        <div className="lg:col-span-8 min-w-0">
+          <AssumptionFields keys={["homeValue", "monthlyRent", "annualAppreciationPercent", "holdingYears", "sellingCostPercent", "closingCostPercent"]} className={`${FIELD_GRID} sm:grid-cols-3`} />
+        </div>
+        <StatGrid className="lg:col-span-4">
+          <StatTile
+            isMain
+            label="Monthly cost of owning"
+            tag={<DataTag kind="Modeled" />}
+            detail={
+              <>
+                Mortgage, tax, insurance, HOA and maintenance, calculated from your financing numbers.{" "}
+                <TextAction onClick={() => onNavigate("financial")}>Edit financing</TextAction>
+              </>
+            }
+          >
+            <ChangingFigure value={capitalInputs.monthlyOwnCost} format={formatCurrency} />
+          </StatTile>
+        </StatGrid>
+      </div>
+    </Card>
+  );
+}
+
+interface RenovationFieldsProps {
+  projectType: ProjectType;
+  onProjectChange: (type: ProjectType) => void;
+  inputs: RenovateVsSellInputs;
+  edit: (key: keyof RenovateVsSellInputs) => (value: number) => void;
+}
+
+function RenovationFields({ projectType, onProjectChange, inputs, edit }: RenovationFieldsProps) {
+  return (
+    <>
+      <div className={`${FIELD_GRID} sm:grid-cols-3`}>
+        <label className="block col-span-2 sm:col-span-1 min-w-0">
+          <span className="block mb-1.5" style={{ ...TYPE.fieldLabel, fontWeight: 400, color: COLORS.inkMuted }}>Project</span>
+          <select value={projectType} onChange={(event) => onProjectChange(event.target.value as ProjectType)} className="ws-input w-full px-3 h-11 border" style={{ ...INPUT_STYLE, ...TYPE.body }}>
+            {PROJECT_TYPES.map((type) => (
+              <option key={type} value={type}>{NATIONAL_ROI_BY_PROJECT[type].label}</option>
+            ))}
+          </select>
+        </label>
+        <NumberField label="Renovation cost ($)" value={inputs.renovationCost} step={1000} min={0} onChange={edit("renovationCost")} />
+        <NumberField label="Value the work adds ($)" value={inputs.valueAdded} step={1000} min={0} onChange={edit("valueAdded")} />
+        <NumberField label="Months of work" value={inputs.monthsOfWork} step={1} min={0} max={36} onChange={edit("monthsOfWork")} />
+        <NumberField label="Carrying cost per month ($)" value={inputs.monthlyCarryingCost} step={50} min={0} onChange={edit("monthlyCarryingCost")} />
+        <NumberField label="Still owed on the loan ($)" value={inputs.loanBalance} step={1000} min={0} onChange={edit("loanBalance")} />
+      </div>
+      <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
+        Cost and value start from national averages for this project ({NATIONAL_ROI_BY_PROJECT[projectType].source.name}). Replace them with a contractor&apos;s quote and a local agent&apos;s view.
+      </p>
+    </>
+  );
+}
+
+interface RefinanceFieldsProps {
+  inputs: RefinanceInputs;
+  edit: (key: keyof RefinanceInputs) => (value: number) => void;
+  onRollCostsChange: (isRolled: boolean) => void;
+}
+
+function RefinanceFields({ inputs, edit, onRollCostsChange }: RefinanceFieldsProps) {
+  return (
+    <>
+      <div className={`${FIELD_GRID} sm:grid-cols-4`}>
+        <NumberField label="Still owed ($)" value={inputs.balance} step={1000} min={0} onChange={edit("balance")} />
+        <NumberField label="Current rate (%)" value={inputs.currentRatePercent} step={0.125} min={0} max={25} onChange={edit("currentRatePercent")} />
+        <NumberField label="Years left" value={inputs.remainingYears} step={1} min={1} max={40} onChange={edit("remainingYears")} />
+        <NumberField label="New rate (%)" value={inputs.newRatePercent} step={0.125} min={0} max={25} onChange={edit("newRatePercent")} />
+        <NumberField label="New term (years)" value={inputs.newTermYears} step={1} min={1} max={40} onChange={edit("newTermYears")} />
+        <NumberField label="Refinancing fees ($)" value={inputs.closingCosts} step={250} min={0} onChange={edit("closingCosts")} />
+        <NumberField label="Years you plan to stay" value={inputs.yearsPlanned} step={1} min={1} max={30} onChange={edit("yearsPlanned")} />
+        <label className="flex items-center gap-2.5 h-11 cursor-pointer" style={{ ...TYPE.caption, color: COLORS.ink }}>
+          <input
+            type="checkbox"
+            className="flex-none"
+            style={{ width: 18, height: 18, accentColor: COLORS.accent }}
+            checked={inputs.rollCostsIntoLoan}
+            onChange={(event) => onRollCostsChange(event.target.checked)}
+          />
+          Add fees to the loan
+        </label>
+      </div>
+      <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
+        The new rate starts at your current rate. Enter a lender&apos;s quote to see a real comparison.
+      </p>
+    </>
+  );
+}
+
 /**
  * The four decisions from one shared set of assumptions (lib/decisions.ts).
  * Renovation and refinance need figures the shared assumptions do not hold;
@@ -72,8 +190,8 @@ const DEFAULT_MONTHS_OF_WORK = 3;
  * only what the user actually changes is kept, so they keep following the
  * shared figures everywhere else.
  */
-export default function CapitalDecisionEngine({ onNavigate }: PanelProps) {
-  const { assumptions, capitalInputs } = useAssumptions();
+function DecisionEngine({ onNavigate }: PanelProps) {
+  const { assumptions } = useAssumptions();
   const [projectType, setProjectType] = useState<ProjectType>("kitchen_minor");
   const [renovationEdits, setRenovationEdits] = useState<Partial<RenovateVsSellInputs>>({});
   const [refinanceEdits, setRefinanceEdits] = useState<Partial<RefinanceInputs>>({});
@@ -91,101 +209,44 @@ export default function CapitalDecisionEngine({ onNavigate }: PanelProps) {
 
   const editRenovation = (key: keyof RenovateVsSellInputs) => (value: number) => setRenovationEdits((edits) => ({ ...edits, [key]: value }));
   const editRefinance = (key: keyof RefinanceInputs) => (value: number) => setRefinanceEdits((edits) => ({ ...edits, [key]: value }));
-  const benchmark = NATIONAL_ROI_BY_PROJECT[projectType];
+  const changeProject = (type: ProjectType) => {
+    setProjectType(type);
+    // A new project brings its own published cost and resale share.
+    setRenovationEdits(({ renovationCost: _cost, valueAdded: _value, ...rest }) => rest);
+  };
   const [activeDecision, setActiveDecision] = useState<DecisionId>("rent_vs_buy");
 
   return (
-    <div>
+    <div className={SPACE.block}>
       <EngineHeader
+        className=""
         level="view"
         eyebrow="Capital decisions"
         title="Four decisions, one set of numbers"
         description="Buy or rent, sell or rent out, renovate or sell as-is, refinance or not: what each costs, where it breaks even, and which way your figures point."
       />
-
-      <div className="grid md:grid-cols-2 gap-4 mb-8">
-        <AssumptionFields keys={["homeValue", "monthlyRent", "annualAppreciationPercent", "holdingYears", "sellingCostPercent", "closingCostPercent"]} />
-        <Panel tone="accent">
-          <Eyebrow className="mb-1">Monthly cost of owning</Eyebrow>
-          <span className="text-2xl block mb-2" style={{ fontFamily: FONT_FAMILY.mono, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>
-            {formatCurrency(capitalInputs.monthlyOwnCost)}
-          </span>
-          <p className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-            Mortgage, tax, insurance, HOA and maintenance, calculated from your financing numbers.{" "}
-            <button onClick={() => onNavigate("financial")} className="underline">
-              Edit financing
-            </button>
-          </p>
-        </Panel>
-      </div>
-
+      <SharedFigures onNavigate={onNavigate} />
       <DecisionChooser reports={[rentVsBuy, sellVsRent, renovateVsSell, refinanceReport]} active={activeDecision} onSelect={setActiveDecision} />
 
       <div>
         <DecisionPanel id="rent_vs_buy" active={activeDecision}><DecisionReportCard report={rentVsBuy} /></DecisionPanel>
         <DecisionPanel id="sell_vs_rent" active={activeDecision}><DecisionReportCard report={sellVsRent} /></DecisionPanel>
-
         <DecisionPanel id="renovate_vs_sell" active={activeDecision}>
-        <DecisionReportCard report={renovateVsSell}>
-          <label className="block mb-3">
-            <span className="block mb-1.5 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-              Project
-            </span>
-            <select
-              value={projectType}
-              onChange={(event) => {
-                setProjectType(event.target.value as ProjectType);
-                // A new project brings its own published cost and resale share.
-                setRenovationEdits(({ renovationCost: _cost, valueAdded: _value, ...rest }) => rest);
-              }}
-              className="ws-input w-full px-2.5 py-2 text-sm border"
-              style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }}
-            >
-              {PROJECT_TYPES.map((type) => (
-                <option key={type} value={type}>
-                  {NATIONAL_ROI_BY_PROJECT[type].label}
-                </option>
-              ))}
-            </select>
-          </label>
-          <div className="grid grid-cols-2 sm:grid-cols-3 gap-4">
-            <NumberField label="Renovation cost ($)" value={renovation.renovationCost} step={1000} min={0} onChange={editRenovation("renovationCost")} />
-            <NumberField label="Value the work adds ($)" value={renovation.valueAdded} step={1000} min={0} onChange={editRenovation("valueAdded")} />
-            <NumberField label="Months of work" value={renovation.monthsOfWork} step={1} min={0} max={36} onChange={editRenovation("monthsOfWork")} />
-            <NumberField label="Carrying cost per month ($)" value={renovation.monthlyCarryingCost} step={50} min={0} onChange={editRenovation("monthlyCarryingCost")} />
-            <NumberField label="Still owed on the loan ($)" value={renovation.loanBalance} step={1000} min={0} onChange={editRenovation("loanBalance")} />
-          </div>
-          <p className="text-[13px] mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-            Cost and value start from national averages for this project ({benchmark.source.name}). Replace them with a contractor&apos;s quote and a local agent&apos;s view.
-          </p>
-        </DecisionReportCard>
+          <DecisionReportCard report={renovateVsSell}>
+            <RenovationFields projectType={projectType} onProjectChange={changeProject} inputs={renovation} edit={editRenovation} />
+          </DecisionReportCard>
         </DecisionPanel>
-
         <DecisionPanel id="refinance" active={activeDecision}>
-        <DecisionReportCard report={refinanceReport}>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
-            <NumberField label="Still owed ($)" value={refinance.balance} step={1000} min={0} onChange={editRefinance("balance")} />
-            <NumberField label="Current rate (%)" value={refinance.currentRatePercent} step={0.125} min={0} max={25} onChange={editRefinance("currentRatePercent")} />
-            <NumberField label="Years left" value={refinance.remainingYears} step={1} min={1} max={40} onChange={editRefinance("remainingYears")} />
-            <NumberField label="New rate (%)" value={refinance.newRatePercent} step={0.125} min={0} max={25} onChange={editRefinance("newRatePercent")} />
-            <NumberField label="New term (years)" value={refinance.newTermYears} step={1} min={1} max={40} onChange={editRefinance("newTermYears")} />
-            <NumberField label="Refinancing fees ($)" value={refinance.closingCosts} step={250} min={0} onChange={editRefinance("closingCosts")} />
-            <NumberField label="Years you plan to stay" value={refinance.yearsPlanned} step={1} min={1} max={30} onChange={editRefinance("yearsPlanned")} />
-            <label className="flex items-center gap-2 text-sm self-end pb-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-              <input
-                type="checkbox"
-                checked={refinance.rollCostsIntoLoan}
-                onChange={(event) => setRefinanceEdits((edits) => ({ ...edits, rollCostsIntoLoan: event.target.checked }))}
-              />
-              Add fees to the loan
-            </label>
-          </div>
-          <p className="text-[13px] mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-            The new rate starts at your current rate. Enter a lender&apos;s quote to see a real comparison.
-          </p>
-        </DecisionReportCard>
+          <DecisionReportCard report={refinanceReport}>
+            <RefinanceFields inputs={refinance} edit={editRefinance} onRollCostsChange={(isRolled) => setRefinanceEdits((edits) => ({ ...edits, rollCostsIntoLoan: isRolled }))} />
+          </DecisionReportCard>
         </DecisionPanel>
       </div>
     </div>
   );
+}
+
+/** Keyed on the open home, so a loan or a project cost typed for one home never decides another's. */
+export default function CapitalDecisionEngine(props: PanelProps) {
+  return <DecisionEngine key={useOpenProperty().id ?? "sample"} {...props} />;
 }

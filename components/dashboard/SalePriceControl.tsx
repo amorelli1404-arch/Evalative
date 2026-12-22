@@ -14,8 +14,9 @@ import { useEffect, useId, useState } from "react";
 import { formatNumberDraft, readNumberDraft, syncNumberDraft } from "../../lib/numberDraft";
 import { followSalePrice, salePriceLimits, salePriceSlider, solveSalePrice, type SalePriceTarget } from "../../lib/salePrice";
 import { ASSUMPTION_FIELDS, useAssumptionsModel } from "./AssumptionsContext";
-import { COLORS, FONT_FAMILY, TYPE } from "./theme";
-import { INPUT_STYLE, formatCurrency, formatSignedPercent } from "./ui";
+import { FieldRow, UnitInput } from "./Lever";
+import { COLORS, TYPE } from "./theme";
+import { formatCurrency, formatSignedPercent, rangeFill } from "./ui";
 
 const RATE_FIELD = ASSUMPTION_FIELDS.annualAppreciationPercent;
 const RATE_LIMITS = { min: RATE_FIELD.min, max: RATE_FIELD.max ?? Infinity };
@@ -89,9 +90,9 @@ export default function SalePriceControl({ projectedValue }: { projectedValue: n
 
   if (limits === null || slider === null) {
     return (
-      <div className="py-4" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-        <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>Selling price</p>
-        <p className="mt-2" style={{ ...TYPE.source, color: COLORS.inkMuted }}>Enter a purchase price first.</p>
+      <div>
+        <p style={{ ...TYPE.caption, fontWeight: 500, color: COLORS.ink }}>Selling price</p>
+        <p className="mt-0.5" style={{ ...TYPE.source, color: COLORS.inkMuted }}>Enter a purchase price first.</p>
       </div>
     );
   }
@@ -99,28 +100,17 @@ export default function SalePriceControl({ projectedValue }: { projectedValue: n
   const message = refusal ?? (unreachablePrice === null
     ? null
     : `${formatCurrency(unreachablePrice)} is out of reach at this purchase price and holding period, so value growth has not been changed to match it.`);
+  const shown = Math.min(slider.max, Math.max(slider.min, salePrice));
 
   return (
-    <div className="py-4" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-2">
-        <label htmlFor={id} className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>Selling price</label>
-        <span className="text-lg" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>{formatCurrency(salePrice)}</span>
-      </div>
-      <div className="flex items-center gap-3">
-        <input
+    <FieldRow
+      boxId={id}
+      label="Selling price"
+      caption={<span className="tabular-nums" style={{ color: COLORS.ink }}>{formatCurrency(salePrice)}</span>}
+      box={
+        <UnitInput
           id={id}
-          type="range"
-          min={slider.min}
-          max={slider.max}
-          step={slider.step}
-          value={Math.min(slider.max, Math.max(slider.min, salePrice))}
-          aria-valuetext={formatCurrency(salePrice)}
-          aria-describedby={`${id}-note`}
-          onChange={(event) => apply(parseFloat(event.target.value))}
-          className="ws-range flex-1 min-w-0"
-        />
-        <input
-          type="number"
+          prefix="$"
           aria-label="Selling price ($) exact value"
           aria-describedby={`${id}-note`}
           // Whole steps are counted from here; settle() enforces the exact range.
@@ -135,14 +125,28 @@ export default function SalePriceControl({ projectedValue }: { projectedValue: n
           }}
           onBlur={settle}
           onKeyDown={(event) => { if (event.key === "Enter") settle(); }}
-          className="ws-input w-24 sm:w-28 shrink-0 px-2 py-1.5 text-sm border text-right"
-          style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.mono }}
         />
-      </div>
-      <p id={`${id}-note`} className="mt-2" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
+      }
+      slider={
+        <input
+          type="range"
+          min={slider.min}
+          max={slider.max}
+          step={slider.step}
+          value={shown}
+          aria-label="Selling price"
+          aria-valuetext={formatCurrency(salePrice)}
+          aria-describedby={`${id}-note`}
+          onChange={(event) => apply(parseFloat(event.target.value))}
+          className="ws-range w-full"
+          style={rangeFill(shown, slider.min, slider.max)}
+        />
+      }
+    >
+      <p id={`${id}-note`} className="mt-1" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
         Equals {formatSignedPercent(appreciationPercent, 2)} a year in value growth; this also changes the other views.
       </p>
-      <p role="status" className={message ? "mt-2" : ""} style={{ ...TYPE.caption, color: COLORS.ochre }}>{message}</p>
-    </div>
+      <p role="status" className={message ? "mt-1" : ""} style={{ ...TYPE.caption, color: COLORS.ochre }}>{message}</p>
+    </FieldRow>
   );
 }

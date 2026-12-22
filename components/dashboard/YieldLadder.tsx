@@ -11,8 +11,9 @@
 
 import { buildYieldLadder, type LeverageReading, type YieldStep } from "../../lib/yieldLadder";
 import { useAssumptions } from "./AssumptionsContext";
-import { COLORS, FONT_FAMILY, TYPE } from "./theme";
-import { Eyebrow, SourceNote, formatCurrency } from "./ui";
+import { Notice, type Tone } from "./cards";
+import { COLORS, FONT_FAMILY, inkFill } from "./theme";
+import { SourceNote, formatCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 
 const STEP_LABEL: Record<YieldStep["key"], string> = {
@@ -28,21 +29,21 @@ const STEP_NOTE: Partial<Record<YieldStep["key"], string>> = {
   capRate: "What is left before the mortgage",
 };
 
-const LEVERAGE_COPY: Record<LeverageReading, { headline: string; body: string; color: string }> = {
+const LEVERAGE_COPY: Record<LeverageReading, { headline: string; body: string; tone: Tone }> = {
   positive: {
     headline: "The property earns more than the loan costs.",
     body: "Borrowing raises the return on the cash you put in.",
-    color: COLORS.moss,
+    tone: "positive",
   },
   neutral: {
     headline: "The property earns about what the loan costs.",
     body: "Borrowing neither helps nor hurts the return on your cash by much.",
-    color: COLORS.ochre,
+    tone: "warning",
   },
   negative: {
     headline: "The property earns less than the loan costs.",
     body: "Borrowing lowers the return on the cash you put in; the purchase leans on price growth rather than rent.",
-    color: COLORS.clay,
+    tone: "negative",
   },
 };
 
@@ -79,7 +80,7 @@ export default function YieldLadder({ metrics }: { metrics: WorkspaceMetrics }) 
   const leverage = ladder.leverage !== null ? LEVERAGE_COPY[ladder.leverage] : null;
 
   return (
-    <div className="grid lg:grid-cols-12 gap-x-12 gap-y-8">
+    <div className="grid lg:grid-cols-12 gap-x-10 gap-y-6">
       <div className="lg:col-span-8">
         <ol aria-label="Yield, step by step, as a percentage of the purchase price">
           {ladder.steps.map((step) => {
@@ -98,9 +99,9 @@ export default function YieldLadder({ metrics }: { metrics: WorkspaceMetrics }) 
                     {isTotal ? formatPoints(step.percent) : `−${step.percent.toFixed(1)} pts`}
                   </span>
                 </div>
-                <div className="relative mt-2" style={{ height: isTotal ? 10 : 6, backgroundColor: COLORS.raised }} aria-hidden="true">
-                  <div className="ws-grow absolute inset-y-0" style={{ left: `${position(low)}%`, width: `${Math.max(position(high) - position(low), 0.4)}%`, backgroundColor: barColor, opacity: isTotal ? 1 : 0.75 }} />
-                  {loanLeft !== null && <div className="absolute" style={{ left: `${loanLeft}%`, top: -4, bottom: -4, width: 1, backgroundColor: COLORS.ochre }} />}
+                <div className="ws-print-band relative mt-2" style={{ height: isTotal ? 10 : 6, borderRadius: 3, backgroundColor: COLORS.raised }} aria-hidden="true">
+                  <div className="ws-grow ws-print-ink absolute inset-y-0" style={{ ...inkFill(barColor, isTotal ? "#444" : "#888"), left: `${position(low)}%`, width: `${Math.max(position(high) - position(low), 0.4)}%`, borderRadius: 3, opacity: isTotal ? 1 : 0.75 }} />
+                  {loanLeft !== null && <div className="ws-print-ink absolute" style={{ left: `${loanLeft}%`, top: -4, bottom: -4, width: 1, ...inkFill(COLORS.ochre, "#000") }} />}
                 </div>
               </li>
             );
@@ -108,7 +109,7 @@ export default function YieldLadder({ metrics }: { metrics: WorkspaceMetrics }) 
         </ol>
         {ladder.loanCostPercent !== null && (
           <p className="mt-3 flex items-center gap-2 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-            <span aria-hidden="true" className="inline-block" style={{ width: 1, height: 12, backgroundColor: COLORS.ochre }} />
+            <span aria-hidden="true" className="ws-print-ink inline-block" style={{ width: 1, height: 12, ...inkFill(COLORS.ochre, "#000") }} />
             Loan cost {formatPoints(ladder.loanCostPercent)}: a year of mortgage payments as a share of the {formatCurrency(financing.loanAmount)} borrowed.
           </p>
         )}
@@ -116,11 +117,10 @@ export default function YieldLadder({ metrics }: { metrics: WorkspaceMetrics }) 
 
       <div className="lg:col-span-4">
         {leverage && ladder.loanCostPercent !== null ? (
-          <div className="pl-5" style={{ borderLeft: `2px solid ${leverage.color}` }}>
-            <Eyebrow className="mb-2">Cap rate {formatPoints(capRate)} · loan cost {formatPoints(ladder.loanCostPercent)}</Eyebrow>
-            <p style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>{leverage.headline}</p>
-            <p className="mt-2 text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{leverage.body}</p>
-          </div>
+          <Notice tone={leverage.tone} title={leverage.headline}>
+            <p>{leverage.body}</p>
+            <p className="mt-1.5 tabular-nums">Cap rate {formatPoints(capRate)} · loan cost {formatPoints(ladder.loanCostPercent)}</p>
+          </Notice>
         ) : (
           <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
             With no loan in the model there is no borrowing cost to set the cap rate against.

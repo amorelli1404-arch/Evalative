@@ -12,9 +12,12 @@
 
 import { purchaseCostsFromAssumptions, type PurchaseCostLine } from "../../lib/purchaseCosts";
 import { useAssumptions } from "./AssumptionsContext";
-import { COLORS } from "./theme";
+import { Card } from "./cards";
+import { COLORS, TYPE } from "./theme";
 import { UnavailableState } from "./states";
-import { DataTable, SectionHeader, SourceNote, formatCurrency, type DataTableColumn } from "./ui";
+import { DataTable, SourceNote, formatCurrency, type DataTableColumn } from "./ui";
+import { useValuationEvidence } from "./useValuationEvidence";
+import { useIsSampleHome } from "./workspace/useOpenProperty";
 
 interface Row {
   key: string;
@@ -28,7 +31,8 @@ interface Row {
 
 const NOT_ENTERED = "Not entered";
 const NO_SHARE = "—";
-const TABLE_MIN_WIDTH_PX = 520;
+/** Three columns, few enough to fit a phone without scrolling. */
+const TABLE_MIN_WIDTH_PX = 280;
 
 function toRow(line: PurchaseCostLine): Row {
   return {
@@ -46,9 +50,13 @@ const COLUMNS: DataTableColumn<Row>[] = [
     key: "label",
     label: "Cost",
     isRowHeader: true,
-    cell: (row) => <span style={{ fontWeight: row.isTotal ? 600 : 400 }}>{row.label}</span>,
+    cell: (row) => (
+      <>
+        <span className="block" style={{ fontWeight: row.isTotal ? 600 : 400 }}>{row.label}</span>
+        <span className="block mt-0.5" style={{ ...TYPE.source, fontWeight: 400, color: COLORS.inkMuted }}>{row.basis}</span>
+      </>
+    ),
   },
-  { key: "basis", label: "How it is worked out", cell: (row) => row.basis },
   {
     key: "amount",
     label: "Amount",
@@ -65,9 +73,11 @@ const COLUMNS: DataTableColumn<Row>[] = [
 ];
 
 export default function PurchaseCostBreakdown() {
-  const { assumptions, connectedProperty } = useAssumptions();
+  const { assumptions } = useAssumptions();
   const breakdown = purchaseCostsFromAssumptions(assumptions);
-  const isSample = connectedProperty.propertyId === null;
+  const isSample = useIsSampleHome();
+  const { isStartingPrice } = useValuationEvidence();
+  const basis = isSample ? "the sample property's price and your inputs" : isStartingPrice ? "a starting price, not one entered for this home, and your inputs" : "the purchase price and your inputs";
   const totalRow: Row = {
     key: "total",
     label: breakdown.isComplete ? "Cash needed at purchase" : "Cash needed at purchase, before closing costs",
@@ -78,38 +88,32 @@ export default function PurchaseCostBreakdown() {
   };
 
   return (
-    <section aria-labelledby="purchase-costs-title" className="mt-10">
-      <SectionHeader
-        id="purchase-costs-title"
-        level="sub"
-        eyebrow="Cash needed at purchase"
-        tag={isSample ? "Demo data" : "Your assumption"}
-        title={`${formatCurrency(breakdown.totalCashNeeded)} ${breakdown.isComplete ? "to buy" : "to buy, before closing costs"}`}
-        className="mb-4"
-      />
+    <Card
+      titleId="purchase-costs-title"
+      title={`${formatCurrency(breakdown.totalCashNeeded)} ${breakdown.isComplete ? "to buy" : "to buy, before closing costs"}`}
+      tag={isSample ? "Demo data" : isStartingPrice ? "Modeled" : "Your assumption"}
+      description="Cash needed at purchase, and how each part is worked out."
+    >
       <DataTable
         caption="Cash needed at purchase, by cost"
         columns={COLUMNS}
         rows={[...breakdown.lines.map(toRow), totalRow]}
         rowKey={(row) => row.key}
-        mobile="stack"
         minWidth={TABLE_MIN_WIDTH_PX}
-        isRowEmphasised={(row) => row.isTotal}
       />
       {!breakdown.isComplete && (
         <div className="mt-4">
           <UnavailableState what="Closing costs">
             You have not entered closing costs yet, so the total leaves them out and the real figure will be higher. Add your own
-            estimate under Every other assumption, in The property.
+            estimate in Your inputs, under Purchase.
           </UnavailableState>
         </div>
       )}
       <div className="mt-3">
         <SourceNote>
-          {isSample ? "Worked out from the sample property's price and your inputs. " : "Worked out from the purchase price and your inputs. "}
-          Closing costs are the percentage you enter, not a quote: ask your lender and title company for the actual fees.
+          Worked out from {basis}. Closing costs are the percentage you enter, not a quote: ask your lender and title company for the actual fees.
         </SourceNote>
       </div>
-    </section>
+    </Card>
   );
 }

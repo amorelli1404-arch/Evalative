@@ -10,8 +10,9 @@
 
 import type { CSSProperties } from "react";
 import type { CapitalReturnSegment, CapitalReturnSummary } from "../../lib/capitalReturn";
-import { COLORS, FONT_FAMILY, TYPE } from "./theme";
-import { Eyebrow, SourceNote, formatCurrency, formatSignedCurrency } from "./ui";
+import { Card } from "./cards";
+import { COLORS, FONT_FAMILY } from "./theme";
+import { SourceNote, formatCurrency, formatSignedCurrency } from "./ui";
 
 const SEGMENT_LABEL: Record<CapitalReturnSegment["key"], string> = {
   sale_proceeds: "Sale proceeds, after the loan and selling costs",
@@ -28,8 +29,8 @@ function Bar({ label, value, widthPercent, color }: { label: string; value: stri
         <span className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{label}</span>
         <span className="text-sm tabular-nums shrink-0" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{value}</span>
       </div>
-      <div aria-hidden="true" style={{ height: 8, backgroundColor: COLORS.hairline }}>
-        <div className="ws-grow-x h-full" style={{ "--ws-p": widthPercent / 100, backgroundColor: color } as CSSProperties} />
+      <div aria-hidden="true" className="ws-print-band" style={{ height: 8, backgroundColor: COLORS.hairline }}>
+        <div className="ws-grow-x ws-print-mark h-full" style={{ "--ws-p": widthPercent / 100, backgroundColor: color } as CSSProperties} />
       </div>
     </div>
   );
@@ -39,11 +40,11 @@ export default function CapitalVsReturn({ summary }: { summary: CapitalReturnSum
   if (summary === null) return null;
   const { holdingYears, cashInvested, netProfit, segments } = summary;
   return (
-    <section aria-labelledby="capital-return-title" className="mt-10">
-      <Eyebrow className="mb-1">Cash in, cash out</Eyebrow>
-      <h3 id="capital-return-title" className="mb-4" style={{ ...TYPE.subTitle, color: COLORS.ink }}>
-        {formatCurrency(cashInvested)} in, {formatCurrency(Math.abs(netProfit))} {netProfit >= 0 ? "profit" : "loss"} after {holdingYears} {holdingYears === 1 ? "year" : "years"}.
-      </h3>
+    <Card
+      titleId="capital-return-title"
+      title="Cash in, cash out"
+      description={`${formatCurrency(cashInvested)} in, ${formatCurrency(Math.abs(netProfit))} ${netProfit >= 0 ? "profit" : "loss"} after ${holdingYears} ${holdingYears === 1 ? "year" : "years"}.`}
+    >
       <Bar label="Cash you put in" value={formatCurrency(cashInvested)} widthPercent={summary.investedWidthPercent} color={COLORS.ink} />
       {segments.map((segment) => (
         <Bar
@@ -57,6 +58,6 @@ export default function CapitalVsReturn({ summary }: { summary: CapitalReturnSum
       <div className="mt-2">
         <SourceNote>A model estimate from your inputs: the expected case, sold at the end of the hold.</SourceNote>
       </div>
-    </section>
+    </Card>
   );
 }
