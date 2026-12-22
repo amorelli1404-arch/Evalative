@@ -143,47 +143,34 @@ export default function ChapterIntro({
   const muted = dark ? C.onDarkMuted : C.inkMuted;
 
   return (
-    <div ref={rootRef} data-chapter-intro={id} className={className}>
+    <div ref={rootRef} data-chapter-intro={id} data-quiet="" className={className}>
       <div className="flex items-center gap-3" aria-hidden="true">
         <span
           data-numeral-roll=""
           className="inline-block overflow-hidden"
-          style={{
-            fontFamily: F.mono,
-            fontWeight: 500,
-            fontVariantNumeric: "tabular-nums",
-            fontSize: "clamp(2.25rem, 1.8rem + 2vw, 3.5rem)",
-            lineHeight: 1,
-            letterSpacing: "-0.02em",
-            color: dark ? C.gold : C.goldText,
-          }}
+          style={{ fontFamily: F.display, fontWeight: 700, fontVariantNumeric: "lining-nums tabular-nums", fontSize: "clamp(1.75rem, 1.5rem + 1vw, 2.25rem)", lineHeight: 1.1, color: dark ? C.gold : C.goldText }}
         >
           <span className="inline-block">{chapterNumber(id)}</span>
         </span>
         <span
           data-rule-draw="x"
           className="block h-px w-12 shrink-0"
-          style={{ transformOrigin: "left", backgroundColor: dark ? "rgba(212,175,55,0.45)" : "rgba(26,26,26,0.45)" }}
+          style={{ transformOrigin: "left", backgroundColor: dark ? "rgba(212,175,55,0.6)" : "rgba(26,26,26,0.45)" }}
         />
-        <span
-          className="uppercase"
-          style={{ fontFamily: F.mono, fontWeight: 500, fontSize: "12px", lineHeight: 1.3, letterSpacing: "0.08em", color: muted }}
-        >
-          of {CHAPTER_COUNT_LABEL}
-        </span>
+        <span style={{ fontFamily: F.sans, fontWeight: 500, fontSize: "14px", lineHeight: 1.3, color: muted }}>of {CHAPTER_COUNT_LABEL}</span>
       </div>
 
       <h2
         id={`${id}-title`}
         tabIndex={-1}
         data-chapter-title=""
-        className="mt-4"
+        className="solid mt-4"
         style={{
           fontFamily: F.display,
-          fontWeight: statement ? 500 : 600,
-          fontSize: statement ? "clamp(2.25rem, 1.5rem + 2.2vw, 3.6rem)" : "clamp(2rem, 1.35rem + 2.6vw, 3.25rem)",
-          lineHeight: 1.08,
-          letterSpacing: statement ? "-0.015em" : "-0.01em",
+          fontWeight: 700,
+          fontSize: statement ? "clamp(2.75rem, 1.5rem + 4.6vw, 5.75rem)" : "clamp(2.5rem, 1.5rem + 3.4vw, 4.5rem)",
+          lineHeight: 1.02,
+          letterSpacing: "-0.015em",
           color: dark ? C.onDark : C.ink,
           textWrap: "balance",
         }}
@@ -198,11 +185,11 @@ export default function ChapterIntro({
         style={{
           fontFamily: F.sans,
           fontWeight: 400,
-          fontSize: "17px",
-          lineHeight: 1.65,
-          maxWidth: "56ch",
+          fontSize: "clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem)",
+          lineHeight: 1.6,
+          maxWidth: "46ch",
           textWrap: "pretty",
-          color: dark ? (onPhoto ? C.onDark : C.onDarkMuted) : C.inkMuted,
+          color: dark ? C.onDark : C.inkMuted,
         }}
       >
         {def.promise}

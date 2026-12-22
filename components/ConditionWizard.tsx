@@ -16,7 +16,10 @@ import type { ConditionSurveyAnswers } from "../lib/types";
  *   caller can return to its own decision step.
  * - Every question change moves focus to the question heading; set
  *   `focusHeadingOnMount` to also focus it when the wizard first appears.
- * - `variant="plain"` drops the outer card when the caller already draws one.
+ * - `variant="plain"` drops the outer card when the caller already draws one:
+ *   the homepage's punch card (components/marketing/decisions.css). There an
+ *   answer is a hole punched next to it. One sees it go through, then the
+ *   next question comes; a second press in that moment counts instead.
  */
 
 type Goal = ConditionSurveyAnswers["primary_goal"];
@@ -62,6 +65,24 @@ const KITCHEN_STEP: WizardStep = { key: "kitchen_condition", question: "When was
 function stepsForGoal(goal: Goal, skipGoal: boolean): WizardStep[] {
   const steps = goal === "sell_vs_rent" || goal === "rent_vs_buy" ? [GOAL_STEP, OCCUPANCY_STEP] : [GOAL_STEP, OCCUPANCY_STEP, KITCHEN_STEP];
   return skipGoal ? steps.slice(1) : steps;
+}
+
+const PUNCH_MS = 190;
+
+/** The answers on the punch card: a perforated disc next to each, which falls out when it is picked. */
+function PunchList({ options, selected, onSelect, labelledBy }: Parameters<typeof ChoiceList>[0]) {
+  return (
+    <div role="group" aria-labelledby={labelledBy} className="punches">
+      {options.map((opt) => (
+        <button key={opt.value} type="button" aria-pressed={selected === opt.value} onClick={() => onSelect(opt.value)} className="punch">
+          <span aria-hidden="true" className="punch__hole">
+            <i />
+          </span>
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  );
 }
 
 function ChoiceList({
@@ -120,6 +141,18 @@ export default function ConditionWizard({ onComplete, initialGoal = null, onBack
   const shownIndex = useRef<number | null>(null);
   const focusOnMount = useRef(focusHeadingOnMount);
 
+  const punching = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // The first question comes with its card; only the ones after it come in by themselves.
+  const moved = useRef(false);
+  const plain = variant === "plain";
+
+  useEffect(
+    () => () => {
+      if (punching.current !== null) clearTimeout(punching.current);
+    },
+    []
+  );
+
   const steps = stepsForGoal(answers.primary_goal, skipGoal);
   const index = Math.min(stepIndex, steps.length - 1);
   const currentStep = steps[index];
@@ -138,14 +171,22 @@ export default function ConditionWizard({ onComplete, initialGoal = null, onBack
     const updated = { ...answers, [currentStep.key]: value } as ConditionSurveyAnswers;
     setAnswers(updated);
     const updatedSteps = stepsForGoal(updated.primary_goal, skipGoal);
-    if (index >= updatedSteps.length - 1) {
-      onComplete(updated);
-    } else {
-      setStepIndex(index + 1);
-    }
+    const goOn = () => {
+      punching.current = null;
+      if (index >= updatedSteps.length - 1) {
+        onComplete(updated);
+      } else {
+        moved.current = true;
+        setStepIndex(index + 1);
+      }
+    };
+    if (punching.current !== null) clearTimeout(punching.current);
+    if (plain && document.documentElement.classList.contains("motion-ok")) punching.current = setTimeout(goOn, PUNCH_MS);
+    else goOn();
   };
 
   const handleBack = () => {
+    if (punching.current !== null) clearTimeout(punching.current);
     if (index > 0) setStepIndex(index - 1);
     else onBack?.();
   };
@@ -153,10 +194,31 @@ export default function ConditionWizard({ onComplete, initialGoal = null, onBack
 
   const headingId = `condition-wizard-q-${currentStep.key}`;
 
+  if (plain) {
+    return (
+      <div className="w-full">
+        <div key={currentStep.key} className={moved.current ? "mk-swap" : undefined}>
+          <p className="ask__count">
+            Question {index + 1} of {steps.length}
+          </p>
+          <h3 id={headingId} ref={headingRef} tabIndex={-1} className="ask">
+            {currentStep.question}
+          </h3>
+          <PunchList options={currentStep.options} selected={answers[currentStep.key]} onSelect={handleSelect} labelledBy={headingId} />
+        </div>
+        {showBack && (
+          <button type="button" onClick={handleBack} className="ask__back">
+            <span aria-hidden="true">{"\u2190"}&nbsp;</span>Back
+          </button>
+        )}
+      </div>
+    );
+  }
+
   return (
     <div
-      className={variant === "card" ? "w-full max-w-md border p-6" : "w-full"}
-      style={variant === "card" ? { backgroundColor: C.white, borderColor: C.hairlineOnLight, borderRadius: 2 } : undefined}
+      className="w-full max-w-md border p-6"
+      style={{ backgroundColor: C.white, borderColor: C.hairlineOnLight, borderRadius: 2 }}
     >
       <p className="mb-2" style={{ fontFamily: F.sans, fontSize: "14px", lineHeight: 1.5, color: C.inkMuted }}>
         Question {index + 1} of {steps.length}

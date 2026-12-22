@@ -22,6 +22,8 @@ import { FOUNDING_LIST_CTA } from "../roadmapData";
 
 export type ChapterId = "decisions" | "verdict" | "tours" | "how-it-works" | "independence" | "pricing" | "faq";
 export type ChapterTheme = "ivory" | "white" | "ink";
+/** From the sunset on the cover to first light in the footer. */
+export type ChapterHour = "ember" | "dusk" | "blue" | "night" | "deep" | "late" | "dawn";
 export type ChapterLayout = "sticky" | "split" | "film" | "full" | "band";
 export type ChapterTagTone = "sample" | "demo" | "soon" | "live";
 
@@ -31,8 +33,10 @@ export interface ChapterDef {
   name: string;
   /** "What you do here" line under the h2. */
   promise: string;
-  /** Background of the chapter (its opener). 01 tours: ivory opener, then the film, then an ink end card. */
+  /** Dark or light, for the text, the header and the rail. */
   theme: ChapterTheme;
+  /** The hour of the evening: the chapter's colour (evening.css). */
+  hour: ChapterHour;
   layout: ChapterLayout;
   /** Opening photo (photos.ts, WP-B). 02 decisions uses three photos; this is the first. 01 tours has none (the film is its picture). */
   photo?: PhotoKey;
@@ -51,7 +55,8 @@ export const CHAPTERS: readonly ChapterDef[] = [
     name: "Virtual drone tours",
     promise:
       "Fly a virtual drone through a computer-generated concept home and watch demo prices land on the furniture. A preview feature, separate from your verdict.",
-    theme: "ivory",
+    theme: "ink",
+    hour: "ember",
     layout: "film",
     tags: [
       { tone: "demo", text: "Demo, computer-generated home" },
@@ -64,7 +69,8 @@ export const CHAPTERS: readonly ChapterDef[] = [
     id: "decisions",
     name: "Choose your decision",
     promise: "Pick the one you're facing, answer one or two questions, and read a sample verdict right here. No account needed.",
-    theme: "ivory",
+    theme: "ink",
+    hour: "dusk",
     layout: "sticky",
     photo: "kitchen",
     tags: [{ tone: "live", text: "Three work today" }],
@@ -74,7 +80,8 @@ export const CHAPTERS: readonly ChapterDef[] = [
     id: "verdict",
     name: "Get your verdict",
     promise: "Read the four-part card: the verdict, the number behind it, the reason and your next step.",
-    theme: "ivory",
+    theme: "ink",
+    hour: "blue",
     layout: "split",
     photo: "facade",
     tags: [], // the card below carries the "Sample data" tag, next to its figures
@@ -85,9 +92,10 @@ export const CHAPTERS: readonly ChapterDef[] = [
     id: "how-it-works",
     name: "How it works",
     promise: "Formulas compute every number. In the live version, AI will only write the words around them.",
-    theme: "white",
+    theme: "ink",
+    hour: "night",
     layout: "split",
-    photo: "aerial",
+    photo: "city",
     tags: [
       { tone: "live", text: "Formulas work today" },
       { tone: "soon", text: "Live data coming next" },
@@ -99,6 +107,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
     name: "Independent by design",
     promise: "No commissions and no referral fees.",
     theme: "ink",
+    hour: "deep",
     layout: "full",
     photo: "independence",
     tags: [],
@@ -108,9 +117,10 @@ export const CHAPTERS: readonly ChapterDef[] = [
     id: "pricing",
     name: "Plans and pricing",
     promise: "Free works today on the sample home. Pro and Max aren't on sale yet; nothing is charged.",
-    theme: "ivory",
+    theme: "ink",
+    hour: "late",
     layout: "split",
-    photo: "lakeRoom",
+    photo: "lakeHouse",
     tags: [], // the promise says it, and the Pro and Max cards are tagged
     // One source of truth with 07's closing band: "Join" only when the form can store an email (build-spec §1).
     cta: { label: FOUNDING_LIST_CTA, href: "#founding-list" },
@@ -119,9 +129,10 @@ export const CHAPTERS: readonly ChapterDef[] = [
     id: "faq",
     name: "FAQ",
     promise: "Straight answers about accuracy, AI, data and money.",
-    theme: "white",
+    theme: "ivory",
+    hour: "dawn",
     layout: "band",
-    photo: "sunsetBand",
+    photo: "dawn",
     tags: [],
     // Rendered in the closing CTA band at the end of the chapter.
     cta: { label: "Try the sample", href: "#demo" },

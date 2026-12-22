@@ -7,19 +7,19 @@ import {
   type CapitalDecisionInputs,
 } from "./premiumTypes";
 
-const NATIONAL_BASELINE_COST: Record<string, number> = {
+export const NATIONAL_BASELINE_COST: Record<string, number> = {
   minor_kitchen_remodel: 28000,
   major_kitchen_remodel: 82000,
   bathroom_remodel: 25000,
 };
 
-const NATIONAL_RECOUP_RATE: Record<string, number> = {
+export const NATIONAL_RECOUP_RATE: Record<string, number> = {
   minor_kitchen_remodel: 0.96,
   major_kitchen_remodel: 0.58,
   bathroom_remodel: 0.71,
 };
 
-const LOCAL_MARKET_MULTIPLIER = 1.13;
+export const LOCAL_MARKET_MULTIPLIER = 1.13;
 
 export function computeMockEvaluation(
   category: string,

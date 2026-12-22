@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { getImageProps } from "next/image";
 import { useRef, useState, type CSSProperties } from "react";
 import type { SampleDecision } from "../../lib/marketingSamples";
+import HouseSlot from "./voxels/HouseSlot";
 import CornerDetails from "./cover/CornerDetails";
 import SampleCard from "./cover/SampleCard";
 import { PHOTO, PLACEHOLDER, SKY_OUTLINE } from "./cover/skyline";
@@ -85,9 +86,16 @@ export default function Hero({ onGetStarted }: { onGetStarted: (decision: HeroDe
         <SunsetStage photoRef={photoRef} wordRef={wordRef} />
       </div>
 
+      {/* The street the storm builds as the page opens. */}
+      <div className="cover-street">
+        <HouseSlot house="victorian" hour="sunset" early yaw={0.12} />
+        <HouseSlot house="craftsman" hour="sunset" early />
+        <HouseSlot house="colonial" hour="sunset" early yaw={-0.1} />
+      </div>
+
       <div className="cover-screen">
         <CornerDetails />
-        <div className="cover-copy">
+        <div className="cover-copy" data-quiet="">
           <h1 id="hero-title">
             {/* Fixed lines: no word is ever left alone on the last one. */}
             {HEADLINE.map((line) => (

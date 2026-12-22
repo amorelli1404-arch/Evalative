@@ -2,15 +2,15 @@
 
 // components/marketing/chapters/ChMethod.tsx
 //
-// Chapter 04 "How it works". White, over the aerial street-grid photo.
+// Chapter 04 "How it works". Night, over the lights of Los Angeles.
 //
 //   ChapterFrame #how-it-works
-//     aerial photo behind the whole chapter; it pulls back from a few roofs
-//       (03 ends on one house) to the whole neighbourhood
-//     opener
-//     Methodology body (the five-step timeline with a scrubbed vertical
-//       RuleDraw, the planned data sources with "None of these is
-//       connected yet").
+//     the city behind the whole chapter; it pulls back from a few streets
+//       (03 ends on one house) to the whole basin
+//     opener, with the first model of the body already standing in it
+//     Methodology body (the five steps beside the model that is rebuilt for
+//       each, the planned data sources with "None of these is connected
+//       yet").
 //
 // Primary action "See it on the sample home" (#demo): ChapterIntro prevents
 // the default jump and calls onTrySample, which scrolls to the demo card
@@ -22,17 +22,17 @@ import ChapterFrame from "./ChapterFrame";
 import ChapterOpener from "./ChapterOpener";
 import Methodology from "../Methodology";
 
-/** The street grid is the busiest photo on the page, so its body text gets a denser veil. */
-const VEIL = { "--veil-body": 0.88 } as CSSProperties;
+/** The text lies on paper and wood here, so the city may show through a thinner veil. */
+const VEIL = { "--veil-body": 0.7 } as CSSProperties;
 
 const PULL_BACK = { from: 2.2, origin: "44% 62%", settle: "-20%" };
 
 export default function ChMethod({ onTrySample }: { onTrySample: () => void }) {
   return (
-    <ChapterFrame id="how-it-works" backdrop={<ChapterBackdrop photos={["aerial"]} zoom={PULL_BACK} />} style={VEIL}>
+    <ChapterFrame id="how-it-works" backdrop={<ChapterBackdrop photos={["city"]} zoom={PULL_BACK} />} style={VEIL}>
       <ChapterOpener id="how-it-works" onCtaClick={() => onTrySample()} />
       <div className="photo-body">
-        <Methodology className="pb-[72px] pt-12 md:pb-24 lg:pt-16 xl:pb-32" />
+        <Methodology />
       </div>
     </ChapterFrame>
   );

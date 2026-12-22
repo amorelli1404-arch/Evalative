@@ -5,7 +5,7 @@ import { createPortal } from "react-dom";
 import { SAMPLES } from "../../lib/marketingSamples";
 import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
 import { SAMPLE_PLACE, SampleCardParts, toCardContent } from "./SampleEvaluations";
-import { Eyebrow, StatusTag } from "./ui";
+import { buttonProps, StatusTag } from "./ui";
 
 /**
  * components/marketing/SampleReportModal.tsx
@@ -75,7 +75,7 @@ const FOCUSABLE = "button:not([disabled]), a[href], input:not([disabled]), selec
 
 function PlannedLabel() {
   return (
-    <span className="block" style={{ fontFamily: F.mono, fontSize: "11px", letterSpacing: "0.08em", textTransform: "uppercase", color: C.inkMuted }}>
+    <span className="block" style={{ fontFamily: F.sans, fontSize: "13px", fontWeight: 600, color: "#735412" }}>
       Illustration of a planned feature
     </span>
   );
@@ -168,8 +168,8 @@ export default function SampleReportModal({
   return createPortal(
     <div
       ref={backdropRef}
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
-      style={{ backgroundColor: "rgba(26,26,26,0.6)" }}
+      className="evening-dialog fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6"
+      style={{ backgroundColor: "rgb(12 8 12 / 0.78)" }}
       onClick={onClose}
     >
       <div
@@ -177,32 +177,23 @@ export default function SampleReportModal({
         role="dialog"
         aria-modal="true"
         aria-labelledby="sample-report-title"
-        className="mk-swap max-h-[88vh] w-full max-w-3xl overflow-y-auto"
-        style={{ backgroundColor: C.white, borderRadius: 2, boxShadow: "0 24px 60px -20px rgba(0,0,0,.55)" }}
+        className="report-dialog paper w-full max-w-[860px]"
         onClick={(e) => e.stopPropagation()}
       >
-        <div className="sticky top-0 z-10 flex items-start justify-between gap-4 px-6 pb-3 pt-6" style={{ backgroundColor: C.white }}>
-          <div className="min-w-0">
-            <Eyebrow>Sample report</Eyebrow>
-            <div className="mt-2 flex flex-wrap items-center gap-3">
-              <h2
-                id="sample-report-title"
-                ref={headingRef}
-                tabIndex={-1}
-                className="outline-none"
-                style={{ fontFamily: F.display, fontSize: "24px", fontWeight: 600, lineHeight: 1.2, color: C.ink }}
-              >
-                What a verdict looks like (sample)
-              </h2>
-              <StatusTag tone="sample" />
-            </div>
+        <div className="flex items-start justify-between gap-4 px-6 pt-6 sm:px-9 sm:pt-8">
+          <div className="flex min-w-0 flex-wrap items-center gap-x-4 gap-y-2">
+            <h2
+              id="sample-report-title"
+              ref={headingRef}
+              tabIndex={-1}
+              className="outline-none"
+              style={{ fontFamily: F.display, fontSize: "clamp(1.5rem, 1.2rem + 1.4vw, 2.125rem)", fontWeight: 700, lineHeight: 1.1, letterSpacing: "-0.01em", color: C.ink }}
+            >
+              What a verdict looks like (sample)
+            </h2>
+            <StatusTag tone="sample" />
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="mk-press inline-flex min-h-[44px] min-w-[44px] shrink-0 items-center justify-center gap-2 px-3 text-[14px]"
-            style={{ fontFamily: F.sans, fontWeight: 600, color: C.ink, border: `1px solid ${C.hairlineOnLight}`, borderRadius: 2, backgroundColor: C.white }}
-          >
+          <button type="button" onClick={onClose} {...buttonProps("outlineLight", "!min-h-[44px] !px-4 shrink-0")}>
             <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
               <path d="M6 6l12 12M18 6L6 18" />
             </svg>
@@ -210,79 +201,61 @@ export default function SampleReportModal({
           </button>
         </div>
 
-        <div className="px-6">
-          <div role="tablist" aria-label="Sample report sections" className="flex gap-1 overflow-x-auto" style={{ borderBottom: `1px solid ${C.hairlineOnLight}` }}>
-            {TABS.map((t, i) => {
-              const active = tab === t.id;
-              return (
-                <button
-                  key={t.id}
-                  ref={(el) => {
-                    tabRefs.current[i] = el;
-                  }}
-                  id={`sample-report-tab-${t.id}`}
-                  role="tab"
-                  type="button"
-                  aria-selected={active}
-                  aria-controls="sample-report-panel"
-                  tabIndex={active ? 0 : -1}
-                  onClick={() => setTab(t.id)}
-                  onKeyDown={(e) => onTabKey(e, i)}
-                  className="inline-flex min-h-[44px] shrink-0 items-center gap-2 whitespace-nowrap px-3 text-[14px]"
-                  style={{
-                    fontFamily: F.sans,
-                    fontWeight: active ? 600 : 500,
-                    color: active ? C.ink : C.inkMuted,
-                    borderBottom: active ? `2px solid ${C.ink}` : "2px solid transparent",
-                    marginBottom: -1,
-                  }}
-                >
-                  {t.label}
-                  {t.soon && <StatusTag tone="soon" />}
-                </button>
-              );
-            })}
-          </div>
+        <div role="tablist" aria-label="Sample report sections" className="report-tabs px-6 sm:px-9">
+          {TABS.map((t, i) => {
+            const active = tab === t.id;
+            return (
+              <button
+                key={t.id}
+                ref={(el) => {
+                  tabRefs.current[i] = el;
+                }}
+                id={`sample-report-tab-${t.id}`}
+                role="tab"
+                type="button"
+                aria-selected={active}
+                aria-controls="sample-report-panel"
+                tabIndex={active ? 0 : -1}
+                onClick={() => setTab(t.id)}
+                onKeyDown={(e) => onTabKey(e, i)}
+              >
+                {t.label}
+                {t.soon && <span className="report-tabs__soon">coming next</span>}
+              </button>
+            );
+          })}
         </div>
+        <hr className="groove mx-6 sm:mx-9" />
 
-        <div id="sample-report-panel" role="tabpanel" aria-labelledby={`sample-report-tab-${tab}`} tabIndex={0} className="px-6 py-6 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A1A1A]">
+        <div className="report-scroll">
+        <div id="sample-report-panel" role="tabpanel" aria-labelledby={`sample-report-tab-${tab}`} tabIndex={0} className="report-panel px-6 py-7 focus-visible:outline focus-visible:outline-2 focus-visible:-outline-offset-4 focus-visible:outline-[#1A1A1A] sm:px-9">
           {tab === "verdict" && (
-            <div key="verdict" className="mk-swap mx-auto max-w-lg" style={{ border: `1px solid ${C.hairlineOnLight}`, borderRadius: 2 }}>
-              <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-3" style={{ backgroundColor: C.ivory, borderBottom: `1px solid ${C.hairlineOnLight}` }}>
-                <div className="min-w-0">
-                  <span className="block" style={{ fontFamily: F.sans, fontSize: "14px", fontWeight: 600, color: C.ink }}>
-                    {SAMPLE.tab}
-                  </span>
-                  <span className="mt-0.5 block" style={{ fontFamily: F.mono, fontSize: "12px", color: C.inkMuted, fontVariantNumeric: "tabular-nums" }}>
-                    {SAMPLE_PLACE}
-                  </span>
-                </div>
-                <StatusTag tone="sample" />
-              </div>
-              <div className="px-5 pb-1">
-                <SampleCardParts data={toCardContent(SAMPLE)} compact />
-              </div>
+            <div key="verdict" className="mk-swap">
+              <p className="mb-6" style={{ fontFamily: F.sans, fontSize: "14px", fontWeight: 500, color: "#4a4038" }}>
+                {SAMPLE.tab}. {SAMPLE_PLACE}
+              </p>
+              <SampleCardParts data={toCardContent(SAMPLE)} compact />
             </div>
           )}
 
           {tab === "journal" && (
-            <div key="journal" className="mk-swap mx-auto max-w-lg">
+            <div key="journal" className="mk-swap max-w-2xl">
               <div className="mb-4 flex flex-wrap gap-2">
                 <StatusTag tone="soon" />
-                <StatusTag tone="sample">Sample · planned feature</StatusTag>
+                <StatusTag tone="sample">Sample of a planned feature</StatusTag>
               </div>
               <p className="mb-6 text-[15px] leading-relaxed" style={{ fontFamily: F.sans, color: C.ink }}>
                 Planned: Evalative will re-run the numbers each month and log what changed, so you can see whether a verdict still
                 holds before you act on it. Nothing is tracked today; the rows below illustrate the idea on the sample home.
               </p>
-              <div className="p-5" style={{ backgroundColor: C.ivory, border: `1px dashed ${C.inputBorder}`, borderRadius: 2 }}>
+              <div className="p-5" style={{ border: "1.5px dashed #a58a58", borderRadius: 3 }}>
                 <PlannedLabel />
                 <ol className="mt-4 flex flex-col">
                   {JOURNAL_ENTRIES.map((entry, i) => (
                     <li key={entry.month} className="flex gap-4">
                       <div className="flex flex-col items-center" aria-hidden="true">
                         <div className="mt-1.5 h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: C.inkMuted }} />
-                        {i < JOURNAL_ENTRIES.length - 1 && <div className="w-px flex-1" style={{ backgroundColor: C.hairlineOnLight }} />}
+                        {i < JOURNAL_ENTRIES.length - 1 && <div className="w-px flex-1" style={{ backgroundColor: "#dccaa3" }} />}
                       </div>
                       <div className="pb-5">
                         <span className="block text-[14px] font-semibold" style={{ fontFamily: F.sans, color: C.ink }}>
@@ -311,25 +284,25 @@ export default function SampleReportModal({
               <div className="grid gap-6 md:grid-cols-[1fr_260px]">
                 <div
                   className="relative mx-auto aspect-[8.5/11] w-full max-w-sm p-5"
-                  style={{ border: `1px dashed ${C.inputBorder}`, borderRadius: 2, backgroundColor: C.ivory }}
+                  style={{ border: "1.5px dashed #a58a58", borderRadius: 3 }}
                 >
                   <PlannedLabel />
                   <div aria-hidden="true">
-                    <div className="mt-3 h-3" style={{ backgroundColor: C.hairlineOnLight, width: "70%", borderRadius: 2 }} />
-                    <div className="mt-2 h-2" style={{ backgroundColor: C.hairlineOnLight, width: "45%", borderRadius: 2 }} />
+                    <div className="mt-3 h-3" style={{ backgroundColor: "#dccaa3", width: "70%", borderRadius: 2 }} />
+                    <div className="mt-2 h-2" style={{ backgroundColor: "#dccaa3", width: "45%", borderRadius: 2 }} />
                     <div className="mt-5 flex h-16 items-end gap-1.5">
                       {[40, 55, 48, 70, 62, 80].map((h, i) => (
-                        <div key={i} className="flex-1" style={{ height: `${h}%`, backgroundColor: C.hairlineOnLight, borderRadius: "2px 2px 0 0" }} />
+                        <div key={i} className="flex-1" style={{ height: `${h}%`, backgroundColor: "#dccaa3", borderRadius: "2px 2px 0 0" }} />
                       ))}
                     </div>
                     <div className="mt-5 flex flex-col gap-1.5">
-                      <div className="h-2" style={{ backgroundColor: C.hairlineOnLight, width: "90%", borderRadius: 2 }} />
-                      <div className="h-2" style={{ backgroundColor: C.hairlineOnLight, width: "85%", borderRadius: 2 }} />
-                      <div className="h-2" style={{ backgroundColor: C.hairlineOnLight, width: "60%", borderRadius: 2 }} />
+                      <div className="h-2" style={{ backgroundColor: "#dccaa3", width: "90%", borderRadius: 2 }} />
+                      <div className="h-2" style={{ backgroundColor: "#dccaa3", width: "85%", borderRadius: 2 }} />
+                      <div className="h-2" style={{ backgroundColor: "#dccaa3", width: "60%", borderRadius: 2 }} />
                     </div>
                     <div className="mt-5 grid grid-cols-3 gap-1.5">
                       {[0, 1, 2].map((i) => (
-                        <div key={i} className="h-8" style={{ backgroundColor: C.hairlineOnLight, borderRadius: 2 }} />
+                        <div key={i} className="h-8" style={{ backgroundColor: "#dccaa3", borderRadius: 2 }} />
                       ))}
                     </div>
                   </div>
@@ -353,7 +326,7 @@ export default function SampleReportModal({
                             borderRadius: 999,
                             backgroundColor: active ? C.ink : C.gold,
                             color: active ? C.white : C.ink,
-                            fontFamily: F.mono,
+                            fontFamily: F.sans,
                             boxShadow: "0 2px 8px rgba(26,26,26,0.25)",
                           }}
                         >
@@ -364,9 +337,9 @@ export default function SampleReportModal({
                   })}
                 </div>
 
-                <div className="p-4" style={{ backgroundColor: C.goldSoft, borderRadius: 2, height: "fit-content" }} aria-live="polite">
+                <div className="p-4" style={{ borderLeft: "2px solid #b8892f", height: "fit-content" }} aria-live="polite">
                   <div className="mb-2 flex flex-wrap items-center gap-2">
-                    <span className="text-[12px] uppercase" style={{ fontFamily: F.mono, letterSpacing: "0.08em", color: C.goldText }}>
+                    <span className="text-[13px]" style={{ fontFamily: F.sans, fontWeight: 600, color: "#735412" }}>
                       Marker {activeHotspotData.id}
                     </span>
                     {activeHotspotData.soon && <StatusTag tone="soon" />}
@@ -383,10 +356,11 @@ export default function SampleReportModal({
           )}
         </div>
 
-        <div className="px-6 pb-6 pt-2 text-center">
-          <span className="text-[13px]" style={{ fontFamily: F.sans, color: C.inkMuted }}>
+        <div className="px-6 pb-7 sm:px-9">
+          <span className="text-[13px]" style={{ fontFamily: F.sans, color: "#4a4038" }}>
             Sample data on a sample home. Reports built from your own property are planned and not available yet.
           </span>
+        </div>
         </div>
       </div>
     </div>,

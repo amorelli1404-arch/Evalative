@@ -15,8 +15,10 @@ import {
   type SampleCardContent,
   type SamplePhoto,
 } from "./SampleEvaluations";
-import { useStaggerRise } from "./motion/StaggerRise";
-import { Button, Lede, StatusTag } from "./ui";
+import CalcTape from "./cards/CalcTape";
+import { useSeen } from "./cards/useSeen";
+import { TAPES } from "../../lib/calcTape";
+import { Button, StatusTag } from "./ui";
 
 // Loaded on first open (it renders nothing while closed): keeps it out of the homepage's First Load JS.
 const SampleReportModal = dynamic(() => import("./SampleReportModal"), { ssr: false });
@@ -32,11 +34,11 @@ const SampleReportModal = dynamic(() => import("./SampleReportModal"), { ssr: fa
  * demo uses, so the numbers here always match what a visitor gets from the
  * demo. A fourth tab shows how a refusal ("not enough data") looks.
  *
- * - The old section headline is now an h3 under the chapter opener.
- * - THE NUMBER counts up once on the first view of the default tab
- *   (CountUp); later tab switches swap with the opacity fade (.mk-swap)
- *   and show final figures. Reduced motion / no JS: final figures.
- * - The left column and the tab row rise in (StaggerRise).
+ * - A paper sheet with index tabs; a photo print clipped to its corner. On a
+ *   tab change it turns over its edge and comes back with the next verdict.
+ * - THE NUMBER is on drums, the score on a gauge; both move once, when the
+ *   sheet is first seen. Reduced motion / no JS: final figures, still.
+ * - Beside it, the adding machine prints the working (lib/calcTape.ts).
  * - The sample report dialog is controlled by the chapter wrapper when it
  *   passes `reportOpen` / `onReportOpenChange` (the opener's primary
  *   action opens it); otherwise this body keeps its own state.
@@ -74,35 +76,18 @@ const TABS: Tab[] = [
   { id: "thin_data", label: "Thin data", card: THIN_DATA_SAMPLE, photo: null, tag: "Planned · illustration of a refusal" },
 ];
 
-function CardMedia({ tab }: { tab: Tab }) {
-  if (!tab.photo) {
-    return (
-      <div
-        className="flex aspect-video w-full flex-col items-center justify-center gap-3"
-        style={{
-          backgroundColor: C.ivory,
-          backgroundImage: `repeating-linear-gradient(135deg, transparent 0 14px, ${C.hairlineOnLight} 14px 15px)`,
-          borderBottom: `1px solid ${C.hairlineOnLight}`,
-        }}
-      >
-        <span aria-hidden="true" style={{ fontFamily: F.display, fontSize: "56px", lineHeight: 1, color: C.inkMuted }}>
-          {"\u2014"}
-        </span>
-        <span className="px-3 py-1" style={{ fontFamily: F.mono, fontSize: "12px", letterSpacing: "0.08em", textTransform: "uppercase", color: C.inkMuted, backgroundColor: C.ivory }}>
-          No verdict without enough data
-        </span>
-      </div>
-    );
-  }
+/** The photo print clipped to the sheet; for the refusal, an empty frame. */
+function Print({ tab }: { tab: Tab }) {
   return (
-    <figure className="relative m-0 aspect-video w-full overflow-hidden" style={{ backgroundColor: C.ivory, borderBottom: `1px solid ${C.hairlineOnLight}` }}>
-      <Image src={tab.photo.src} alt={tab.photo.alt} fill sizes="(min-width:1024px) 40vw, 100vw" quality={60} {...samplePhotoImageProps(tab.photo)} />
-      <figcaption
-        className="absolute bottom-3 left-3 px-2 py-1"
-        style={{ fontFamily: F.sans, fontSize: "12px", fontWeight: 500, color: C.onDark, backgroundColor: "rgba(26,26,26,0.82)", borderRadius: 2 }}
-      >
-        Illustrative photo
-      </figcaption>
+    <figure className="print">
+      <div style={{ backgroundColor: "#e9dcc0" }}>
+        {tab.photo ? (
+          <Image src={tab.photo.src} alt={tab.photo.alt} fill sizes="(min-width:1024px) 300px, 60vw" quality={60} {...samplePhotoImageProps(tab.photo)} />
+        ) : (
+          <span aria-hidden="true" className="absolute inset-3" style={{ border: "2px dashed #a58a58" }} />
+        )}
+      </div>
+      <figcaption>{tab.photo ? "Illustrative photo" : "No verdict without enough data"}</figcaption>
     </figure>
   );
 }
@@ -117,8 +102,8 @@ export interface InstantSampleReportPreviewProps {
 
 export default function InstantSampleReportPreview({ onGetStarted, reportOpen, onReportOpenChange }: InstantSampleReportPreviewProps) {
   const [activeId, setActiveId] = useState<TabId>(TABS[0].id);
-  // THE NUMBER counts up only on the first view of the default tab.
-  const [switched, setSwitched] = useState(false);
+  // What the sheet shows: it changes while the sheet stands on its edge.
+  const [shownId, setShownId] = useState<TabId>(TABS[0].id);
   const [ownReportOpen, setOwnReportOpen] = useState(false);
   const controlled = reportOpen !== undefined;
   const isReportOpen = controlled ? reportOpen : ownReportOpen;
@@ -127,13 +112,38 @@ export default function InstantSampleReportPreview({ onGetStarted, reportOpen, o
     onReportOpenChange?.(open);
   };
   const tabRefs = useRef<(HTMLButtonElement | null)[]>([]);
-  const rootRef = useRef<HTMLDivElement>(null);
-  useStaggerRise(rootRef);
-  const tab = TABS.find((x) => x.id === activeId) ?? TABS[0];
+  const turnRef = useRef<HTMLDivElement>(null);
+  const seenRef = useRef<HTMLDivElement>(null);
+  const turning = useRef<Animation | null>(null);
+  const swap = useRef(0);
+  useSeen(seenRef);
+  const tab = TABS.find((x) => x.id === shownId) ?? TABS[0];
 
+  /** The sheet turns to its edge, takes the next verdict, and turns back: forwards for a tab to the right. */
   const select = (id: TabId) => {
-    if (id !== activeId) setSwitched(true);
+    if (id === activeId) return;
+    const way = TABS.findIndex((x) => x.id === id) > TABS.findIndex((x) => x.id === activeId) ? 1 : -1;
     setActiveId(id);
+    const el = turnRef.current;
+    turning.current?.cancel();
+    window.clearTimeout(swap.current);
+    if (!el?.animate || !document.documentElement.classList.contains("motion-ok")) {
+      setShownId(id);
+      return;
+    }
+    // One animation that always ends face up; the content changes while the sheet is on its edge.
+    const turn = (deg: number) => `rotateY(${way * deg}deg)`;
+    turning.current = el.animate(
+      [
+        { transform: turn(0), easing: "cubic-bezier(0.45, 0, 0.9, 0.55)" },
+        { transform: turn(-90), offset: 0.235 },
+        { transform: turn(90), offset: 0.235, easing: "cubic-bezier(0.2, 0.7, 0.25, 1)" },
+        { transform: turn(-6), offset: 0.72, easing: "ease-in-out" },
+        { transform: turn(0) },
+      ],
+      { duration: 800 },
+    );
+    swap.current = window.setTimeout(() => setShownId(id), 188);
   };
 
   const onTabKey = (e: KeyboardEvent<HTMLButtonElement>, i: number) => {
@@ -150,29 +160,10 @@ export default function InstantSampleReportPreview({ onGetStarted, reportOpen, o
   };
 
   return (
-    <div ref={rootRef} className="w-full">
-      <div className="mx-auto grid w-full max-w-[1200px] items-start gap-12 px-5 pb-[72px] pt-12 sm:px-8 md:pb-24 md:pt-16 lg:grid-cols-12 lg:gap-8 lg:px-12 xl:pb-32">
-        <div className="lg:sticky lg:top-28 lg:col-span-5">
-          <div data-rise="">
-            <Lede className="max-w-[56ch]">
-              Every card carries a confidence score. When the data is too thin, it is designed to say so instead of guessing.
-            </Lede>
-            <div className="mt-8 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
-              <Button variant="outlineLight" onClick={onGetStarted}>
-                Try the sample
-              </Button>
-              {/* In the chapter the opener's primary action opens the report; standalone, this body offers it. */}
-              {controlled ? null : (
-                <Button variant="outlineLight" onClick={() => setReportOpen(true)} aria-haspopup="dialog">
-                  Open the full sample report
-                </Button>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div className="min-w-0 lg:col-span-6 lg:col-start-7">
-          <div data-rise="" role="tablist" aria-label="Sample decisions" className="-m-1 flex flex-wrap gap-2 p-1">
+    <div className="mx-auto w-full max-w-[1200px] px-5 pb-[88px] pt-6 sm:px-8 md:pb-28 lg:px-12 xl:pb-36">
+      <div className="grid items-start gap-x-12 gap-y-14 lg:grid-cols-12">
+        <div className="min-w-0 lg:order-2 lg:col-span-8">
+          <div role="tablist" aria-label="Sample decisions" className="index-tabs">
             {TABS.map((x, i) => {
               const active = x.id === activeId;
               return (
@@ -189,51 +180,60 @@ export default function InstantSampleReportPreview({ onGetStarted, reportOpen, o
                   tabIndex={active ? 0 : -1}
                   onClick={() => select(x.id)}
                   onKeyDown={(e) => onTabKey(e, i)}
-                  className="mk-press min-h-[44px] shrink-0 whitespace-nowrap px-4 text-[14px]"
-                  style={{
-                    fontFamily: F.sans,
-                    fontWeight: 600,
-                    borderRadius: 2,
-                    color: active ? C.white : C.ink,
-                    backgroundColor: active ? C.ink : "transparent",
-                    border: `1px solid ${active ? C.ink : C.hairlineOnLight}`,
-                  }}
                 >
                   {x.label}
                 </button>
               );
             })}
           </div>
-          <div
-            data-rise=""
-            id="verdict-panel"
-            role="tabpanel"
-            aria-labelledby={`verdict-tab-${tab.id}`}
-            tabIndex={0}
-            className="mt-5 overflow-hidden focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1A1A1A]"
-            style={{ backgroundColor: C.white, border: `1px solid ${C.hairlineOnLight}`, borderRadius: 2, boxShadow: "0 1px 2px rgba(26,26,26,0.06), 0 40px 80px -48px rgba(26,26,26,0.45)" }}
-          >
-            <div key={tab.id} className="mk-swap">
-              <CardMedia tab={tab} />
-              <div className="flex flex-wrap items-center justify-between gap-3 px-6 py-4 sm:px-8" style={{ backgroundColor: C.ivory, borderBottom: `1px solid ${C.hairlineOnLight}` }}>
-                <div className="min-w-0">
-                  <span className="block" style={{ fontFamily: F.sans, fontSize: "14px", fontWeight: 600, color: C.ink }}>
-                    {tab.label}
-                  </span>
-                  <span className="mt-0.5 block" style={{ fontFamily: F.mono, fontSize: "12px", color: C.inkMuted, fontVariantNumeric: "tabular-nums" }}>
-                    {SAMPLE_PLACE}
-                  </span>
+          <div style={{ perspective: "1800px" }}>
+            <div ref={turnRef} style={{ transformStyle: "preserve-3d" }}>
+              <div ref={seenRef} className="needs-seen">
+                <div
+                  id="verdict-panel"
+                  role="tabpanel"
+                  aria-labelledby={`verdict-tab-${activeId}`}
+                  tabIndex={0}
+                  data-tilt="2.5"
+                  data-lit=""
+                  className="paper has-print px-6 pb-7 pt-7 outline-none focus-visible:outline focus-visible:outline-[3px] focus-visible:outline-offset-4 focus-visible:outline-[#D4AF37] sm:px-10 sm:pb-9 sm:pt-9"
+                >
+                  <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 pb-6 sm:pr-[250px]">
+                    <p style={{ fontFamily: F.sans, fontSize: "14px", fontWeight: 500, color: "#4a4038" }}>{SAMPLE_PLACE}</p>
+                    <StatusTag tone="sample">{tab.tag ?? undefined}</StatusTag>
+                  </div>
+                  <div className="mb-7 w-[62%] sm:absolute sm:-right-3 sm:top-3 sm:mb-0 sm:w-[238px] xl:-right-8">
+                    <Print tab={tab} />
+                  </div>
+                  <SampleCardParts data={tab.card} play />
+                  <p className="mt-7 text-[13px]" style={{ fontFamily: F.sans, lineHeight: 1.5, color: "#4a4038" }}>
+                    Sample data on a sample home. An estimate, not an appraisal or financial advice.
+                  </p>
                 </div>
-                <StatusTag tone="sample">{tab.tag ?? undefined}</StatusTag>
-              </div>
-
-              <div className="px-6 pb-2 sm:px-8">
-                <SampleCardParts data={tab.card} countUp={!switched && tab.id === TABS[0].id} />
               </div>
             </div>
-            <p className="px-6 py-4 text-[13px] sm:px-8" style={{ fontFamily: F.sans, lineHeight: 1.5, color: C.inkMuted, borderTop: `1px solid ${C.hairlineOnLight}` }}>
-              Sample data on a sample home. An estimate, not an appraisal or financial advice.
-            </p>
+          </div>
+        </div>
+
+        <div className="lg:sticky lg:top-28 lg:order-1 lg:col-span-4">
+          {tab.id === "thin_data" ? (
+            <CalcTape id={tab.id} title="How the number was made" lines={[]} note="Nothing to add up. With too few sales nearby, the formulas stop here." />
+          ) : (
+            <CalcTape id={tab.id} title="How the number was made" lines={TAPES[tab.id]} note="Sample inputs. The formulas are the ones in the demo." />
+          )}
+          <p className="mt-8 max-w-[40ch]" data-quiet="" style={{ fontFamily: F.sans, fontSize: "17px", lineHeight: 1.6, color: C.onDark, textWrap: "pretty" }}>
+            Every card carries a confidence score. When the data is too thin, it is designed to say so instead of guessing.
+          </p>
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+            <Button variant="outlineDark" onClick={onGetStarted}>
+              Try the sample
+            </Button>
+            {/* In the chapter the opener's primary action opens the report; standalone, this body offers it. */}
+            {controlled ? null : (
+              <Button variant="outlineDark" onClick={() => setReportOpen(true)} aria-haspopup="dialog">
+                Open the full sample report
+              </Button>
+            )}
           </div>
         </div>
       </div>

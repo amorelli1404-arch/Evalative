@@ -13,6 +13,10 @@ import ChIndependence from "./chapters/ChIndependence";
 import ChPricing from "./chapters/ChPricing";
 import ChFaq from "./chapters/ChFaq";
 import Footer from "./Footer";
+import BackToTop from "./light/BackToTop";
+import LightLayer from "./light/LightLayer";
+import VoxelLayer from "./voxels/VoxelLayer";
+import "./evening.css";
 
 /**
  * components/marketing/HomePageContent.tsx
@@ -63,17 +67,22 @@ export default function HomePageContent() {
       </a>
       <Header overlay />
       <ProgressRail />
-      <main id="main" className="w-full" style={{ backgroundColor: "#FFFFFF" }}>
-        <Hero onGetStarted={handoff} />
-        <ChTours />
-        <ChDecisions ref={demoRef} prefill={demoPrefill} />
-        <ChVerdict onGetStarted={trySample} />
-        <ChMethod onTrySample={trySample} />
-        <ChIndependence onComparePlans={comparePlans} />
-        <ChPricing />
-        <ChFaq onTrySample={trySample} />
-      </main>
-      <Footer />
+      <div className="evening">
+        <VoxelLayer />
+        <main id="main" className="w-full">
+          <Hero onGetStarted={handoff} />
+          <ChTours />
+          <ChDecisions ref={demoRef} prefill={demoPrefill} />
+          <ChVerdict onGetStarted={trySample} />
+          <ChMethod onTrySample={trySample} />
+          <ChIndependence onComparePlans={comparePlans} />
+          <ChPricing />
+          <ChFaq onTrySample={trySample} />
+        </main>
+        <Footer />
+      </div>
+      <BackToTop />
+      <LightLayer />
     </>
   );
 }

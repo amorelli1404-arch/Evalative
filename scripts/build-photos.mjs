@@ -11,10 +11,9 @@
 //   node scripts/build-photos.mjs --out=/tmp/x     # write elsewhere (compare backends)
 //
 // What it does for every master (build-spec §5.1 / §5.2):
-//   1. crop (the honesty and rights crops: no RV, no "Tyvek" lettering, no
-//      canvas artwork), 2. resize to 2400px wide (or the cropped width if it
-//      is narrower; the 2:1 aerial is 2600px wide, see its recipe), 3. soften
-//      small regions that carry readable text (the farmhouse doormat),
+//   1. crop (the honesty and rights crops), 2. resize to 2400px wide (or the cropped width if it
+//      is narrower), 3. soften
+//      small regions that carry readable text, or clone them over (a house number),
 //   3b. an optional whole-frame softening (`detailSigma`) where the AVIF
 //      byte budget needs it, 4. the per-photo grade, 5. the shared "house" finish
 //      (saturation x0.92, then linear [1.02, 1.0, 0.97]) on every photo
@@ -39,15 +38,16 @@
 //   when it is not installed in this repo.
 //
 // Sources (download originals into assets-src/photos/ with these names; the
-// URLs and licences are in public/hero/CREDITS.md):
-//   B-kitchen.jpg        Cat Han, Unsplash VgyN_CWXQVM          (6656x4437)
-//   C-farmhouse.jpg      GoodLifeConstruction, Unsplash MUiv6OcHoto (7008x4672)
-//   D-living.jpg         Clay Banks, Unsplash y8j0gmhtS-4       (3400x2267)
-//   C-ru-facade.jpg      Eric Ardito, Unsplash Z2WiPyxywQ0      (4330x3464)
-//   H2-ru-aerial.jpg     Avi Waxman, Unsplash ZdtOy25eNn4       (3737x1871)
-//   F-independence.jpg   Alex Andrews, Pexels 833192            (6043x3941)
-//   G-lake-room.jpg      Clay Banks, Unsplash _E5vVhe6eK8       (3400x2267)
-//   A-ru-sunset.jpg      Justin Wolff, Unsplash photo-1756435292384 (6048x4024)
+// URLs and licences are in public/hero/CREDITS.md). One evening, chapter by chapter:
+//   J-kitchen-evening.jpg    Jonathan Ikemura, Unsplash 4LJMOpAHEIc   02
+//   K-farmhouse-evening.jpg  Clay Banks, Unsplash yqozBsi5ioc         02
+//   L-dining-malibu.jpg      Roberto Nickson, Unsplash tleCJiDOri0    02
+//   M-shingle-dusk.jpg       Naomi August, Unsplash wI55e75C5TY       03
+//   N-la-night.jpg           Kevin Wu, Unsplash uhpjHyt6A4s           04
+//   F-independence.jpg       Alex Andrews, Pexels 833192              05
+//   O-lake-house.jpg         Clay Banks, Unsplash wk7tGHSxSoM         06
+//   P-long-beach-dawn.jpg    Logan Voss, Unsplash pd_sOWFYvnA         07
+//   Q-la-sunrise.jpg         Martin Adams, Unsplash pTCcJSBOTxY       footer
 
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
@@ -62,65 +62,38 @@ const PHOTOS_TS = path.join(ROOT, "components", "marketing", "chapters", "photos
 const JPEG_QUALITY = 82;
 const MASTER_WIDTH = 2400;
 
-// One finish for the whole set, so listing-HDR, editorial daylight and the
-// Florida sky read as one family (build-spec §5.1, review fix R8).
+// One finish for the whole set, so photos by nine people read as one evening.
 const SHARED_FINISH = { saturation: 0.92, linear: [1.02, 1.0, 0.97] };
 
 // Crops are fractions of the ORIGINAL frame: x0..x1, y0..y1.
 // `soften` regions are fractions of the original frame too; the blur is
 // blended in with a `feather`-pixel ramp so no hard-edged box shows.
-/** Brightness x1.15 then gamma 1.1 (v' = 255 * (v * 1.15 / 255) ^ (1 / 1.1)), per channel. */
-const LIFT_06 = { brightness: 1.15, gamma: 1.1 };
+/** Brightness then gamma (v' = 255 * (v * brightness / 255) ^ (1 / gamma)), per channel: day for night. */
+const NIGHT_05 = { brightness: 0.86, gamma: 0.74 };
+
+const PORTRAIT = { size: { width: 1080, height: 1920 } };
+const upright = (cx) => ({ variant: "mobile", centerCrop: { cx, aspect: 9 / 16 }, ...PORTRAIT });
+
+// The house number on the porch post is a real address: cloned over with the plain post below it.
+const NO_NUMBER = [{ x0: 0.4147, x1: 0.4247, y0: 0.6205, y1: 0.6435, dy: 0.0235 }];
+
+// Evening grades: the daylight in these two rooms goes down, the lamps stay.
+const LAMPS = { brightness: 0.92, gamma: 0.74 };
 
 const RECIPES = [
-  { key: "kitchen", source: "B-kitchen.jpg", out: "kitchen-2400.jpg" },
-  {
-    key: "farmhouse",
-    source: "C-farmhouse.jpg",
-    out: "farmhouse-2400.jpg",
-    // Keep x 0-89%: the RV with brand lettering sits at x ~93.7-100%.
-    crop: { x0: 0, x1: 0.89, y0: 0, y1: 1 },
-    // The doormat's script lettering is legible at 2400px; blur just the mat.
-    soften: [{ x0: 0.398, x1: 0.462, y0: 0.774, y1: 0.806, sigma: 3.5, feather: 10 }],
-    // Foliage and board-and-batten detail from the 7008px original pushed the
-    // AVIF over the §5.3 budget (183 KB at w=1920, 297 KB at the 2400 slot);
-    // a 0.6px softening at master scale brings it to ~141/206 KB and is not
-    // visible at the sizes next/image serves.
-    detailSigma: 0.6,
-  },
-  { key: "living", source: "D-living.jpg", out: "living-2400.jpg" },
-  {
-    key: "facade",
-    source: "C-ru-facade.jpg",
-    out: "facade-2400.jpg",
-    // Keep x 14-100%: the neighbouring build carries a readable "Tyvek"
-    // trademark wrap at x 0-11% (and a small yard sign at x ~2%).
-    crop: { x0: 0.14, x1: 1, y0: 0, y1: 1 },
-    // Warm the cyan Florida sky.
-    grade: [1.04, 1.0, 0.94],
-  },
-  {
-    key: "aerial",
-    source: "H2-ru-aerial.jpg",
-    out: "aerial-2400.jpg",
-    // Very wide (2:1), 3737x1871 original. The spec asked for the full
-    // original width so a 4:3 box has enough pixels, but at 3737px the AVIF
-    // that next/image serves for the w=3840 srcset slot (picked by every
-    // retina laptop) is ~350 KB, over the 240 KB budget (§5.3, T13). 2600px
-    // (1302px tall) still covers the 4:3 split box at 1440x900 @2x (drawn
-    // ~2490x1245 device px) and serves ~217 KB with the softening below.
-    maxWidth: 2600,
-    detailSigma: 0.6,
-  },
+  { key: "kitchen", source: "J-kitchen-evening.jpg", out: "kitchen-evening-2400.jpg", grade: [1.05, 0.98, 0.88], lift: LAMPS },
+  { key: "farmhouse", source: "K-farmhouse-evening.jpg", out: "farmhouse-evening-2400.jpg", clone: NO_NUMBER, detailSigma: 0.6 },
+  { key: "living", source: "L-dining-malibu.jpg", out: "dining-malibu-2400.jpg", grade: [1.02, 0.98, 0.98], lift: { brightness: 0.96, gamma: 0.86 } },
+  { key: "facade", source: "M-shingle-dusk.jpg", out: "shingle-dusk-2400.jpg", crop: { x0: 0, x1: 1, y0: 0, y1: 0.86 }, detailSigma: 0.7, lift: { brightness: 1.12, gamma: 1.08 } },
+  // The lowest quarter is black hillside.
+  { key: "city", source: "N-la-night.jpg", out: "la-night-2400.jpg", crop: { x0: 0, x1: 1, y0: 0, y1: 0.78 }, detailSigma: 0.5 },
   {
     key: "independence",
     source: "F-independence.jpg",
     out: "independence-2400.jpg",
-    grade: [1.04, 1.0, 0.95],
-    // Lift after the warm grade (review): the master read near-black (mean luma
-    // ~40/255), a foreboding mood for "Independent by design". The text boxes
-    // sit on the chapter's own gradients, so T9's luminance rule still holds.
-    lift: LIFT_06,
+    grade: [1.03, 0.92, 1.04],
+    // An overcast day, graded to the middle of our night.
+    lift: NIGHT_05,
     finish: false, // own grade only
   },
   {
@@ -131,29 +104,22 @@ const RECIPES = [
     // A 9:16 crop of the full height, centred on x 62% of the original.
     centerCrop: { cx: 0.62, aspect: 1200 / 2134 },
     size: { width: 1200, height: 2134 },
-    grade: [1.04, 1.0, 0.95],
-    lift: LIFT_06,
+    grade: [1.03, 0.92, 1.04],
+    lift: NIGHT_05,
     finish: false,
   },
-  {
-    key: "lakeRoom",
-    source: "G-lake-room.jpg",
-    out: "lake-room-2400.jpg",
-    // Zoom crop x 0-63.8%, y 9-92%: the right-wall canvas (left edge x ~71.7%)
-    // and its brass hanging rail (from x ~69.8%) must be fully gone; the
-    // review also moved the right edge in from 69% so the dark sculpture and
-    // its side table (from x ~64.5%) are not cut in half at the 07 bleed edge.
-    crop: { x0: 0, x1: 0.638, y0: 0.09, y1: 0.92 },
-  },
-  { key: "sunsetBand", source: "A-ru-sunset.jpg", out: "sunset-band-2400.jpg" },
+  { key: "lakeHouse", source: "O-lake-house.jpg", out: "lake-house-2400.jpg", detailSigma: 0.7, grade: [1.0, 0.95, 0.98], lift: { brightness: 0.95, gamma: 0.8 } },
+  { key: "dawn", source: "P-long-beach-dawn.jpg", out: "long-beach-dawn-2400.jpg", crop: { x0: 0, x1: 1, y0: 0.1, y1: 1 }, detailSigma: 0.5, grade: [1.08, 1.0, 0.93], lift: { brightness: 1.08, gamma: 1.12 } },
+  { key: "sunrise", source: "Q-la-sunrise.jpg", out: "la-sunrise-3000.jpg", maxWidth: 3000 },
   // Portrait masters (9:16) for the full-height chapter backdrops on phones.
-  { key: "kitchen", variant: "mobile", source: "B-kitchen.jpg", out: "kitchen-mobile-1080x1920.jpg", centerCrop: { cx: 0.42, aspect: 9 / 16 }, size: { width: 1080, height: 1920 } },
-  { key: "farmhouse", variant: "mobile", source: "C-farmhouse.jpg", out: "farmhouse-mobile-1080x1920.jpg", centerCrop: { cx: 0.5, aspect: 9 / 16 }, size: { width: 1080, height: 1920 }, soften: [{ x0: 0.398, x1: 0.462, y0: 0.774, y1: 0.806, sigma: 2, feather: 6 }], detailSigma: 0.5 },
-  { key: "living", variant: "mobile", source: "D-living.jpg", out: "living-mobile-1080x1920.jpg", centerCrop: { cx: 0.5, aspect: 9 / 16 }, size: { width: 1080, height: 1920 } },
-  { key: "facade", variant: "mobile", source: "C-ru-facade.jpg", out: "facade-mobile-1080x1920.jpg", centerCrop: { cx: 0.55, aspect: 9 / 16 }, size: { width: 1080, height: 1920 }, grade: [1.04, 1.0, 0.94] },
-  { key: "aerial", variant: "mobile", source: "H2-ru-aerial.jpg", out: "aerial-mobile-1080x1920.jpg", centerCrop: { cx: 0.5, aspect: 9 / 16 }, size: { width: 1080, height: 1920 }, detailSigma: 0.5 },
-  { key: "lakeRoom", variant: "mobile", source: "G-lake-room.jpg", out: "lake-room-mobile-1080x1920.jpg", centerCrop: { cx: 0.36, aspect: 9 / 16 }, size: { width: 1080, height: 1920 } },
-  { key: "sunsetBand", variant: "mobile", source: "A-ru-sunset.jpg", out: "sunset-band-mobile-1080x1920.jpg", centerCrop: { cx: 0.55, aspect: 9 / 16 }, size: { width: 1080, height: 1920 } },
+  { key: "kitchen", source: "J-kitchen-evening.jpg", out: "kitchen-evening-mobile-1080x1920.jpg", ...upright(0.4), grade: [1.05, 0.98, 0.88], lift: LAMPS },
+  { key: "farmhouse", source: "K-farmhouse-evening.jpg", out: "farmhouse-evening-mobile-1080x1920.jpg", ...upright(0.5), clone: NO_NUMBER, detailSigma: 0.5 },
+  { key: "living", source: "L-dining-malibu.jpg", out: "dining-malibu-mobile-1080x1920.jpg", ...upright(0.62), grade: [1.02, 0.98, 0.98], lift: { brightness: 0.96, gamma: 0.86 } },
+  { key: "facade", source: "M-shingle-dusk.jpg", out: "shingle-dusk-mobile-1080x1920.jpg", ...upright(0.49), detailSigma: 0.5, lift: { brightness: 1.12, gamma: 1.08 } },
+  { key: "city", source: "N-la-night.jpg", out: "la-night-mobile-1080x1920.jpg", ...upright(0.28), detailSigma: 0.4 },
+  { key: "lakeHouse", source: "O-lake-house.jpg", out: "lake-house-mobile-1080x1920.jpg", ...upright(0.52), detailSigma: 0.5, grade: [1.0, 0.95, 0.98], lift: { brightness: 0.95, gamma: 0.8 } },
+  { key: "dawn", source: "P-long-beach-dawn.jpg", out: "long-beach-dawn-mobile-1080x1920.jpg", ...upright(0.34), detailSigma: 0.4, grade: [1.08, 1.0, 0.93], lift: { brightness: 1.08, gamma: 1.12 } },
+  { key: "sunrise", source: "Q-la-sunrise.jpg", out: "la-sunrise-mobile-1080x1280.jpg", variant: "mobile", centerCrop: { cx: 0.55, aspect: 1080 / 1280 }, size: { width: 1080, height: 1280 } },
 ];
 
 // ---------------------------------------------------------------------------
@@ -223,6 +189,12 @@ function plan(recipe) {
     return { left, top, width: right - left, height: bottom - top, sigma: r.sigma, feather: r.feather ?? 8 };
   });
 
+  const clone = (recipe.clone ?? []).map((r) => {
+    const left = Math.round((r.x0 * W - rect.left) * sx);
+    const top = Math.round((r.y0 * H - rect.top) * sy);
+    return { left, top, width: Math.round((r.x1 - r.x0) * W * sx), height: Math.round((r.y1 - r.y0) * H * sy), from: top + Math.round(r.dy * H * sy) };
+  });
+
   return {
     key: recipe.key,
     variant: recipe.variant ?? "default",
@@ -233,6 +205,7 @@ function plan(recipe) {
     width: outW,
     height: outH,
     soften,
+    clone,
     detailSigma: recipe.detailSigma ?? 0,
     grade: recipe.grade ?? null,
     lift: recipe.lift ?? null,
@@ -268,7 +241,14 @@ async function buildWithSharp(sharp, p) {
     .raw()
     .toBuffer({ resolveWithObject: true });
 
-  // 3. soften small text regions.
+  // 3. soften small text regions, clone over others.
+  for (const r of p.clone) {
+    const patch = await raw(data, info).extract({ left: r.left, top: r.from, width: r.width, height: r.height }).raw().toBuffer();
+    ({ data, info } = await raw(data, info)
+      .composite([{ input: patch, raw: { width: r.width, height: r.height, channels: info.channels }, left: r.left, top: r.top }])
+      .raw()
+      .toBuffer({ resolveWithObject: true }));
+  }
   for (const r of p.soften) {
     const blurred = await raw(data, info).extract({ left: r.left, top: r.top, width: r.width, height: r.height }).blur(r.sigma).raw().toBuffer();
     const alpha = Buffer.alloc(r.width * r.height);
@@ -289,7 +269,7 @@ async function buildWithSharp(sharp, p) {
 
   // 4. per-photo grade, 5. shared finish (each step its own pass, so the order is fixed).
   if (p.grade) ({ data, info } = await raw(data, info).linear(p.grade, [0, 0, 0]).raw().toBuffer({ resolveWithObject: true }));
-  // 4b. optional lift (independence only). A lookup table, so both backends match exactly.
+  // 4b. optional lift or darkening. A lookup table, so both backends match exactly.
   if (p.lift) {
     const lut = new Uint8Array(256);
     for (let v = 0; v < 256; v++) lut[v] = Math.round(255 * Math.min(1, (v * p.lift.brightness) / 255) ** (1 / p.lift.gamma));
@@ -347,6 +327,8 @@ for p in json.load(sys.stdin):
     r = p["rect"]
     im = im.crop((r["left"], r["top"], r["left"] + r["width"], r["top"] + r["height"]))
     im = im.resize((p["width"], p["height"]), Image.LANCZOS)
+    for c in p["clone"]:
+        im.paste(im.crop((c["left"], c["from"], c["left"] + c["width"], c["from"] + c["height"])), (c["left"], c["top"]))
     for s in p["soften"]:
         box = (s["left"], s["top"], s["left"] + s["width"], s["top"] + s["height"])
         w, h = s["width"], s["height"]

@@ -1,15 +1,28 @@
 "use client";
 
-import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FocusEvent,
+  type KeyboardEvent as ReactKeyboardEvent,
+  type MouseEvent,
+  type PointerEvent,
+  type ReactNode,
+  type RefObject,
+} from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
-import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
 import Logo from "./Logo";
-import { CHAPTERS, CHAPTER_COUNT_LABEL, chapterIndex, chapterLabel, chapterNumber, getChapter, type ChapterId } from "./chapters/chapters";
+import { CHAPTERS, CHAPTER_COUNT_LABEL, chapterIndex, chapterLabel, chapterNumber, getChapter, type ChapterHour, type ChapterId } from "./chapters/chapters";
 import { useActiveChapter, useActiveChapterId, useOverFooter } from "./chapters/useActiveChapter";
 import { chapterIdFromHref, isModifiedClick, scrollToChapter, useCinemaActive } from "./ProgressRail";
-import "./cover/pill.css";
+import { FOUNDING_LIST_CTA } from "./roadmapData";
+import "./nav.css";
 
 /**
  * Homepage anchors are written as "/#..." so they work from every page.
@@ -17,14 +30,16 @@ import "./cover/pill.css";
  * navigation), never next/link.
  *
  * Five items in page order (build-spec §4.4). "Drone tours" is chapter 01,
- * right after the cover (owner's final decision).
+ * right after the cover (owner's final decision). The first three open a
+ * sheet; without JS they are plain links to their chapter.
  */
-type NavLink = { href: string; label: string; plain?: boolean };
+type MenuId = "tours" | "how" | "pricing";
+type NavItem = { href: string; label: string; menu?: MenuId };
 
-const NAV_LINKS: NavLink[] = [
-  { href: "/#tours", label: "Drone tours" },
-  { href: "/#how-it-works", label: "How it works" },
-  { href: "/#pricing", label: "Pricing" },
+const NAV_ITEMS: NavItem[] = [
+  { href: "/#tours", label: "Drone tours", menu: "tours" },
+  { href: "/#how-it-works", label: "How it works", menu: "how" },
+  { href: "/#pricing", label: "Pricing", menu: "pricing" },
   { href: "/#faq", label: "FAQ" },
   { href: "/about", label: "About" },
 ];
@@ -36,55 +51,38 @@ const CTA_LABEL = "Try the sample";
 const DESKTOP_QUERY = "(min-width: 1280px)";
 const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
 
-function NavAnchor({
-  link,
-  className,
-  style,
-  onClick,
-  current,
-}: {
-  link: NavLink;
-  className: string;
-  style: CSSProperties;
-  onClick?: (e: MouseEvent<HTMLAnchorElement>) => void;
-  current: boolean;
-}) {
-  const common = { className, style, onClick, "aria-current": current ? ("page" as const) : undefined };
-  return link.plain ? (
-    <a href={link.href} {...common}>
-      {link.label}
-    </a>
-  ) : (
-    <Link href={link.href} {...common}>
-      {link.label}
-    </Link>
-  );
-}
+type Follow = (e: MouseEvent<HTMLAnchorElement>, href: string) => void;
 
 /**
  * components/marketing/Header.tsx (shared by every page)
  *
- * `overlay` (homepage only): over the cover the header is a floating ink pill
- * with the name, the links and "Log in". After 24px of scroll it opens out
- * into the white full-width bar, where "Try the sample" appears: the cover has
- * its own button, so there is never a second one next to it. The parts only
- * move by transform (cover/pill.css), so nothing is laid out again. Every
- * other page renders the solid sticky header.
+ * One object from the cover to the footer: a long pill of smoked glass in a
+ * brass rim (nav.css). `overlay` (homepage only): on the cover it holds the
+ * name, the links and "Log in". After 24px of scroll the same pill grows to
+ * the page's width and gains the tower, the running chapter name and "Try the
+ * sample". Its colour is the hour of the chapter that passes under it, and
+ * from first light (07, the footer) it is paper. Every other page has the
+ * paper one. The parts only move by transform and clip-path.
+ *
+ * "Try the sample" is an outline until the cover's own button has left the
+ * screen: never two filled buttons at once.
+ *
+ * The sheets (MainNav) are disclosures: a button and a plain list of links.
  *
  * Homepage chapter navigation (build-spec §4.3, §4.4, D13):
  * - The menu-button pattern runs below 1280px (xl), where the desktop
- *   ProgressRail is not shown. There the header carries a centred chapter
- *   label ("03/07 · Get your verdict", after the cover) that opens the menu
- *   on its "On this page" group, and a 2px bar of 8 segments sits at the
- *   header's bottom edge.
+ *   ProgressRail is not shown. There the pill carries a centred chapter
+ *   label ("03/07 Get your verdict", after the cover) that opens the menu
+ *   on its "On this page" group, and a bar of 7 segments sits on its
+ *   lower edge.
  * - The bar is a sibling layer of the <header>, not a child, so it stays
- *   pinned at top: 0 when the header slides away.
+ *   pinned at the top when the header slides away.
  * - Inside the 01 film track (CinematicTour's `evalative:cinema` event)
  *   the header hides on scroll down and shows on scroll up, at every
  *   width; never under reduced motion, with the menu open, or while focus
  *   is inside it.
- * - The nav link of the active chapter keeps its link-sweep underline open
- *   (visual only; aria-current stays "page" for real pages).
+ * - The nav item of the active chapter keeps its brass mark (visual only;
+ *   aria-current stays "page" for real pages).
  *
  * The auth cluster has a fixed width so Clerk's late client render can't
  * shift the nav (design brief §2.15). Clerk's SignUpButton lives in the
@@ -93,6 +91,7 @@ function NavAnchor({
 export default function Header({ overlay = false }: { overlay?: boolean }) {
   const home = overlay;
   const [open, setOpen] = useState(false);
+  const [sheet, setSheet] = useState<MenuId | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const [hiddenByScroll, setHiddenByScroll] = useState(false);
   const pathname = usePathname();
@@ -106,6 +105,8 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
   const overFooter = useOverFooter();
   const cinema = useCinemaActive();
   const active = home ? activeId : null;
+  const hour = useHourUnderBar(home);
+  const coverButtonGone = useCoverButtonGone(home);
 
   useEffect(() => {
     if (!overlay) return;
@@ -175,18 +176,18 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
     return () => mq.removeEventListener("change", onChange);
   }, [open]);
 
-  /** On the homepage, chapter links scroll smoothly and focus the chapter's h2. */
-  const onChapterLinkClick = (e: MouseEvent<HTMLAnchorElement>, href: string, afterwards?: () => void) => {
-    if (!home || isModifiedClick(e)) return;
-    const id = chapterIdFromHref(href);
-    if (!id) return;
-    afterwards?.();
-    if (scrollToChapter(id)) e.preventDefault();
-  };
+  /** On the homepage, links to a place on it scroll there smoothly and move focus to it. */
+  const follow = useCallback<Follow>(
+    (e, href) => {
+      if (!home || isModifiedClick(e) || !href.includes("#")) return;
+      if (scrollToChapter(href.slice(href.indexOf("#") + 1))) e.preventDefault();
+    },
+    [home],
+  );
 
-  const solid = !overlay || scrolled || open;
-  const ink = solid ? C.ink : C.onDark;
-  const hidden = hiddenByScroll && !open;
+  const pill = overlay && !scrolled && !open;
+  const paper = !home || hour === "dawn";
+  const hidden = hiddenByScroll && !open && !sheet;
   const showChapterUi = home && active !== null && !overFooter;
 
   return (
@@ -194,24 +195,26 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
       <header
         data-site-header=""
         data-hidden={hidden ? "" : undefined}
-        data-pill={solid ? undefined : ""}
-        className={`${overlay ? "fixed" : "sticky"} left-0 top-0 z-50 w-full ${solid ? "" : "mk-focus-dark"}`}
+        data-pill={pill ? "" : undefined}
+        data-tone={paper ? "paper" : "ink"}
+        data-hour={home ? hour : undefined}
+        data-sheet={sheet ?? undefined}
+        className={`site-header ${overlay ? "fixed" : "sticky"} left-0 top-0 z-50 w-full ${paper ? "" : "mk-focus-dark"}`}
         onFocusCapture={() => setHiddenByScroll(false)}
-        style={{
-          // Opaque when solid (not translucent), transparent over the hero.
-          // 0.998 looks white, but keeps Chrome without a GPU from cropping the cover's WebGL layer under it.
-          backgroundColor: solid ? (overlay ? "rgba(255,255,255,0.998)" : C.white) : "rgba(255,255,255,0)",
-          borderBottom: `1px solid ${solid ? C.hairlineOnLight : "rgba(255,255,255,0)"}`,
-          transform: hidden ? "translateY(-100%)" : "none",
-          transition: "background-color 200ms ease, border-color 200ms ease, transform var(--dur-ui) var(--ease-ui)",
-        }}
       >
-        <div className="header-row relative mx-auto flex h-14 w-full max-w-[1200px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-12 xl:h-[68px] xl:gap-6">
-          {overlay ? <span aria-hidden="true" className="header-pill" /> : null}
-          <Link href="/" aria-label="Evalative home" className="header-logo mk-press relative inline-flex min-h-[44px] shrink-0 items-center">
-            {/* Phones: the mark alone while the chapter label shows, so the label fits on one line. */}
-            <Logo onDark={!solid} compactBelow480={home && showChapterUi} />
-          </Link>
+        <div className="header-row">
+          <span aria-hidden="true" className="header-pill" data-lit="">
+            <span className="header-pill__rim" />
+            <span className="header-pill__face" />
+          </span>
+
+          <div className="header-lead">
+            <Link href="/" aria-label="Evalative home" className="header-logo mk-press">
+              {/* Phones: the mark alone while the chapter label shows, so the label fits on one line. */}
+              <Logo onDark={!paper} compactBelow480={home && showChapterUi} />
+            </Link>
+            {home ? <RunningHead active={active} visible={showChapterUi && !pill} /> : null}
+          </div>
 
           {home ? (
             <ChapterLabel
@@ -223,46 +226,26 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
             />
           ) : null}
 
-          <nav aria-label="Main" className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-[32px] xl:flex">
-            {NAV_LINKS.map((link) => {
-              const current = !link.href.includes("#") && pathname === link.href;
-              const chapter = home ? chapterIdFromHref(link.href) : null;
-              const held = chapter !== null && chapter === active;
-              return (
-                <NavAnchor
-                  key={link.href}
-                  link={link}
-                  current={current}
-                  onClick={(e) => onChapterLinkClick(e, link.href)}
-                  className={`link-sweep inline-flex min-h-[44px] items-center whitespace-nowrap text-[14px] ${held ? "after:!origin-left after:!scale-x-100" : ""}`}
-                  style={{ fontFamily: F.sans, color: ink, fontWeight: current ? 600 : 500, transition: "color 200ms ease" }}
-                />
-              );
-            })}
-          </nav>
+          <MainNav pathname={pathname} active={active} sheet={sheet} onSheet={setSheet} follow={follow} />
 
-          <div className="header-account hidden shrink-0 items-center gap-4 xl:flex">
+          <div className="header-account">
             {/* Fixed-width auth slot: empty until Clerk loads, same width after. */}
-            <div className="flex w-[160px] items-center justify-end gap-4">
+            <div className="header-auth">
               <SignedOut>
                 <SignInButton mode="modal">
-                  <button type="button" className="link-sweep inline-flex min-h-[44px] items-center text-[14px]" style={{ fontFamily: F.sans, color: ink, fontWeight: 500 }}>
+                  <button type="button" className="header-link">
                     Log in
                   </button>
                 </SignInButton>
               </SignedOut>
               <SignedIn>
-                <Link href="/dashboard" className="link-sweep inline-flex min-h-[44px] items-center text-[14px]" style={{ fontFamily: F.sans, color: ink, fontWeight: 500 }}>
+                <Link href="/dashboard" className="header-link">
                   Dashboard
                 </Link>
                 <UserButton afterSignOutUrl="/" />
               </SignedIn>
             </div>
-            <Link
-              href={CTA_HREF}
-              className="header-cta mk-btn inline-flex min-h-[44px] w-[148px] items-center justify-center whitespace-nowrap text-[14px] font-semibold"
-              style={{ fontFamily: F.sans, borderRadius: 2, backgroundColor: C.ink, color: C.white, border: `1px solid ${C.ink}` }}
-            >
+            <Link href={CTA_HREF} className="header-cta mk-btn" data-filled={coverButtonGone ? "" : undefined} onClick={(e) => follow(e, CTA_HREF)}>
               {CTA_LABEL}
             </Link>
           </div>
@@ -270,95 +253,76 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
           <button
             ref={toggleRef}
             type="button"
-            className="header-menu mk-press relative -mr-2 flex h-11 w-11 shrink-0 flex-col items-center justify-center gap-[5px] xl:hidden"
+            className="header-menu mk-press"
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             aria-controls="mobile-menu"
             onClick={() => (open ? closeMenu(true) : openMenu(toggleRef.current, false))}
           >
-            <span aria-hidden="true" style={{ width: 22, height: 1.5, background: ink, transition: "transform 200ms ease", transform: open ? "translateY(6.5px) rotate(45deg)" : "none" }} />
-            <span aria-hidden="true" style={{ width: 22, height: 1.5, background: ink, transition: "opacity 150ms ease", opacity: open ? 0 : 1 }} />
-            <span aria-hidden="true" style={{ width: 22, height: 1.5, background: ink, transition: "transform 200ms ease", transform: open ? "translateY(-6.5px) rotate(-45deg)" : "none" }} />
+            <span aria-hidden="true" />
+            <span aria-hidden="true" />
+            <span aria-hidden="true" />
           </button>
         </div>
 
         {open && (
-          <nav
-            id="mobile-menu"
-            ref={menuRef}
-            aria-label="Main"
-            className="max-h-[calc(100dvh-56px)] overflow-y-auto xl:hidden"
-            style={{ backgroundColor: C.white, borderTop: `1px solid ${C.hairlineOnLight}` }}
-          >
-            <div className="mx-auto flex w-full max-w-[1200px] flex-col px-5 pb-6 sm:px-8 lg:px-12">
-              {home ? (
-                <HomeMenu
-                  active={active}
-                  onChapter={(e, id) => onChapterLinkClick(e, `#${id}`, () => closeMenu(false))}
-                  onLeave={() => closeMenu(false)}
-                />
-              ) : (
-                NAV_LINKS.map((link) => {
-                  const current = !link.href.includes("#") && pathname === link.href;
-                  return (
-                    <NavAnchor
-                      key={link.href}
-                      link={link}
-                      current={current}
-                      onClick={() => closeMenu(false)}
-                      className="flex min-h-[48px] items-center text-[16px]"
-                      style={{ fontFamily: F.sans, color: C.ink, fontWeight: current ? 600 : 500, borderBottom: `1px solid ${C.hairlineOnLight}` }}
-                    />
-                  );
-                })
-              )}
-              <div className="mt-5 grid grid-cols-2 gap-3">
-                {home ? null : (
-                  <>
-                    <SignedOut>
-                      <SignInButton mode="modal">
-                        <button
-                          type="button"
-                          onClick={() => closeMenu(false)}
-                          className="mk-btn min-h-[48px] text-[15px] font-semibold"
-                          style={{ fontFamily: F.sans, color: C.ink, border: `1px solid ${C.ink}`, borderRadius: 2 }}
-                        >
-                          Log in
-                        </button>
-                      </SignInButton>
-                    </SignedOut>
-                    <SignedIn>
-                      <Link
-                        href="/dashboard"
-                        onClick={() => closeMenu(false)}
-                        className="mk-btn inline-flex min-h-[48px] items-center justify-center text-[15px] font-semibold"
-                        style={{ fontFamily: F.sans, color: C.ink, border: `1px solid ${C.ink}`, borderRadius: 2 }}
-                      >
-                        Dashboard
-                      </Link>
-                    </SignedIn>
-                  </>
-                )}
-                <Link
-                  href={CTA_HREF}
-                  onClick={() => closeMenu(false)}
-                  className={`mk-btn inline-flex min-h-[48px] items-center justify-center text-[15px] font-semibold ${home ? "col-span-2" : "col-start-2"}`}
-                  style={{ fontFamily: F.sans, color: C.white, backgroundColor: C.ink, border: `1px solid ${C.ink}`, borderRadius: 2 }}
-                >
-                  {CTA_LABEL}
-                </Link>
-              </div>
+          <nav id="mobile-menu" ref={menuRef} aria-label="Main" className="nav-stock menu-sheet" data-lenis-prevent="">
+            {home ? (
+              <HomeMenu
+                active={active}
+                onChapter={(e, id) => {
+                  if (!isModifiedClick(e)) closeMenu(false);
+                  follow(e, `#${id}`);
+                }}
+                onLeave={() => closeMenu(false)}
+              />
+            ) : (
+              <ul className="menu-list">
+                {NAV_ITEMS.map((item) => (
+                  <li key={item.href}>
+                    <Link href={item.href} aria-current={item.href === pathname ? "page" : undefined} onClick={() => closeMenu(false)} className="menu-row">
+                      {item.label}
+                    </Link>
+                  </li>
+                ))}
+              </ul>
+            )}
+            <div className="menu-foot">
               {home ? null : (
-                <SignedIn>
-                  <div className="mt-4 flex min-h-[44px] items-center gap-3">
-                    <UserButton afterSignOutUrl="/" />
-                    <span className="text-[14px]" style={{ fontFamily: F.sans, color: C.ink }}>
-                      Account
-                    </span>
-                  </div>
-                </SignedIn>
+                <>
+                  <SignedOut>
+                    <SignInButton mode="modal">
+                      <button type="button" onClick={() => closeMenu(false)} className="menu-button">
+                        Log in
+                      </button>
+                    </SignInButton>
+                  </SignedOut>
+                  <SignedIn>
+                    <Link href="/dashboard" onClick={() => closeMenu(false)} className="menu-button">
+                      Dashboard
+                    </Link>
+                  </SignedIn>
+                </>
               )}
+              <Link
+                href={CTA_HREF}
+                onClick={(e) => {
+                  closeMenu(false);
+                  follow(e, CTA_HREF);
+                }}
+                className="menu-button menu-button--filled"
+              >
+                {CTA_LABEL}
+              </Link>
             </div>
+            {home ? null : (
+              <SignedIn>
+                <div className="menu-user">
+                  <UserButton afterSignOutUrl="/" />
+                  <span>Account</span>
+                </div>
+              </SignedIn>
+            )}
           </nav>
         )}
       </header>
@@ -369,11 +333,564 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
 }
 
 /* ------------------------------------------------------------------ */
-/* Homepage pieces                                                     */
+/* The evening under the bar                                           */
+/* ------------------------------------------------------------------ */
+
+/** The hour of the chapter that is passing under the bar; "sunset" on the cover, "dawn" over the footer. */
+function useHourUnderBar(on: boolean): ChapterHour | "sunset" {
+  const [hour, setHour] = useState<ChapterHour | "sunset">("sunset");
+  useEffect(() => {
+    if (!on || !("IntersectionObserver" in window)) return;
+    const places = Array.from(document.querySelectorAll<HTMLElement>("[data-chapter][data-hour], [data-site-footer]"));
+    const under = new Set<Element>();
+    // One thin strip at the height of the bar.
+    const watch = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((e) => (e.isIntersecting ? under.add(e.target) : under.delete(e.target)));
+        const at = places.filter((el) => under.has(el)).pop();
+        setHour(!at ? "sunset" : ((at.dataset.hour as ChapterHour | undefined) ?? "dawn"));
+      },
+      { rootMargin: "-5% 0px -94% 0px" },
+    );
+    places.forEach((el) => watch.observe(el));
+    return () => watch.disconnect();
+  }, [on]);
+  return hour;
+}
+
+/** True once the cover's own button is off the screen (and everywhere there is none). */
+function useCoverButtonGone(on: boolean): boolean {
+  const [gone, setGone] = useState(!on);
+  useEffect(() => {
+    const button = on ? document.querySelector("#top .cover-button") : null;
+    if (!button || !("IntersectionObserver" in window)) {
+      setGone(true);
+      return;
+    }
+    const watch = new IntersectionObserver((entries) => setGone(!entries[entries.length - 1].isIntersecting));
+    watch.observe(button);
+    return () => watch.disconnect();
+  }, [on]);
+  return gone;
+}
+
+/* ------------------------------------------------------------------ */
+/* Main navigation with its three sheets                               */
+/* ------------------------------------------------------------------ */
+
+const OPEN_AFTER = 200; // ms a mouse has to rest on an item
+const SWITCH_AFTER = 70; // to a neighbour while a sheet is open: long enough to cross it on the way down
+const CLOSE_AFTER = 220;
+const WARM_FOR = 300; // just closed: the next one opens at once
+
+/**
+ * Disclosure navigation (WAI-ARIA APG): each of the first three items is a
+ * button that shows a plain list of links. A mouse opens it by resting on it,
+ * a click, tap, Enter or Space at once. A click on a sheet that hovering
+ * opened keeps it open; the next click closes it. Escape closes and returns
+ * focus; so does leaving it, scrolling on, or pressing elsewhere. Arrow keys
+ * move along the bar and through the links, as an extra.
+ */
+function MainNav({
+  pathname,
+  active,
+  sheet,
+  onSheet,
+  follow,
+}: {
+  pathname: string | null;
+  active: ChapterId | null;
+  sheet: MenuId | null;
+  onSheet: (id: MenuId | null) => void;
+  follow: Follow;
+}) {
+  const navRef = useRef<HTMLElement>(null);
+  const glideRef = useRef<HTMLSpanElement>(null);
+  const timer = useRef(0);
+  const byHover = useRef(false);
+  const closedAt = useRef(-1e6);
+  const blocked = useRef<MenuId | null>(null);
+  // The sheets (and their pictures) are laid out once someone comes near.
+  const [warm, setWarm] = useState(false);
+  // Which side the next sheet's content comes from; null: the sheet itself comes down.
+  const [side, setSide] = useState<"left" | "right" | null>(null);
+
+  const order = (id: MenuId | null) => NAV_ITEMS.findIndex((n) => n.menu === id);
+  const show = useCallback(
+    (id: MenuId | null, hover = false) => {
+      window.clearTimeout(timer.current);
+      if (sheet && !id) closedAt.current = performance.now();
+      byHover.current = hover;
+      if (id !== sheet) setSide(sheet && id ? (order(id) > order(sheet) ? "right" : "left") : null);
+      setWarm(true);
+      onSheet(id);
+    },
+    [sheet, onSheet],
+  );
+  const later = (ms: number, id: MenuId | null) => {
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => show(id, true), ms);
+  };
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  const button = (id: MenuId) => navRef.current?.querySelector<HTMLButtonElement>(`[aria-controls="nav-${id}"]`) ?? null;
+
+  // While a sheet is open: Escape, a press elsewhere, or scrolling on closes it.
+  useEffect(() => {
+    if (!sheet) return;
+    const from = window.scrollY;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      const inside = navRef.current?.contains(document.activeElement);
+      blocked.current = sheet;
+      show(null);
+      if (inside) button(sheet)?.focus();
+    };
+    const onPress = (e: globalThis.PointerEvent) => {
+      if (!navRef.current?.contains(e.target as Node)) show(null);
+    };
+    const onScroll = () => {
+      if (Math.abs(window.scrollY - from) > 140) show(null);
+    };
+    window.addEventListener("keydown", onKey);
+    window.addEventListener("pointerdown", onPress);
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      window.removeEventListener("pointerdown", onPress);
+      window.removeEventListener("scroll", onScroll);
+    };
+  }, [sheet, show]);
+
+  /** The light that rests on the item being pointed at and slides to the next. */
+  const glide = (el: HTMLElement | null) => {
+    const g = glideRef.current;
+    if (!g) return;
+    if (!el) {
+      delete g.dataset.on;
+      return;
+    }
+    const place = () => {
+      g.style.setProperty("--l", `${el.offsetLeft}px`);
+      g.style.setProperty("--r", `${el.offsetLeft + el.offsetWidth}px`);
+    };
+    if (g.dataset.on === undefined) {
+      // It lights up where it is needed; it does not come from where it went out.
+      g.style.transition = "none";
+      place();
+      void g.offsetWidth;
+      g.style.transition = "";
+    }
+    place();
+    g.dataset.on = "";
+  };
+  // It stays on the item whose sheet is open.
+  const rest = () => glide(sheet ? button(sheet) : null);
+  useEffect(() => {
+    if (sheet) glide(button(sheet));
+    else if (!navRef.current?.matches(":hover")) glide(null);
+  }, [sheet]);
+
+  const onEnter = (e: PointerEvent, id: MenuId) => {
+    if (e.pointerType !== "mouse" || blocked.current === id) return;
+    if (sheet === id) window.clearTimeout(timer.current);
+    else if (sheet) later(SWITCH_AFTER, id);
+    else later(performance.now() - closedAt.current < WARM_FOR ? 0 : OPEN_AFTER, id);
+  };
+  const onLeave = (e: PointerEvent) => {
+    if (e.pointerType !== "mouse") return;
+    blocked.current = null;
+    window.clearTimeout(timer.current);
+    if (sheet && byHover.current) later(CLOSE_AFTER, null);
+  };
+  const onToggle = (id: MenuId) => {
+    if (sheet !== id) show(id);
+    else if (byHover.current) byHover.current = false;
+    else {
+      blocked.current = id;
+      show(null);
+    }
+  };
+
+  const onBlur = (e: FocusEvent) => {
+    const to = e.relatedTarget as Node | null;
+    if (sheet && to && !button(sheet)?.closest("li")?.contains(to)) show(null);
+  };
+
+  const onKeyDown = (e: ReactKeyboardEvent) => {
+    if (!["ArrowLeft", "ArrowRight", "ArrowDown", "ArrowUp", "Home", "End"].includes(e.key)) return;
+    const nav = navRef.current;
+    const at = document.activeElement as HTMLElement | null;
+    if (!nav || !at) return;
+    const panel = at.closest<HTMLElement>(".nav-sheet");
+    const focus = (list: HTMLElement[], i: number) => list[Math.max(0, Math.min(list.length - 1, i))]?.focus();
+    if (panel) {
+      const links = Array.from(panel.querySelectorAll<HTMLElement>("a"));
+      const i = links.indexOf(at);
+      e.preventDefault();
+      if (e.key === "Home") focus(links, 0);
+      else if (e.key === "End") focus(links, links.length - 1);
+      else if (e.key === "ArrowUp" && i === 0 && sheet) button(sheet)?.focus();
+      else focus(links, i + (e.key === "ArrowDown" || e.key === "ArrowRight" ? 1 : -1));
+      return;
+    }
+    const id = at.dataset.menu as MenuId | undefined;
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      if (!id || e.key === "ArrowUp") return;
+      e.preventDefault();
+      if (sheet !== id) show(id);
+      // The sheet is there from its first frame on.
+      requestAnimationFrame(() => requestAnimationFrame(() => document.querySelector<HTMLElement>(`#nav-${id} a`)?.focus()));
+      return;
+    }
+    const tops = Array.from(nav.querySelectorAll<HTMLElement>(".nav-top")).filter((el) => el.offsetWidth > 0);
+    const i = tops.indexOf(at);
+    e.preventDefault();
+    focus(tops, e.key === "Home" ? 0 : e.key === "End" ? tops.length - 1 : i + (e.key === "ArrowRight" ? 1 : -1));
+  };
+
+  const pick: Follow = (e, href) => {
+    if (!isModifiedClick(e)) show(null);
+    follow(e, href);
+  };
+
+  return (
+    <nav
+      ref={navRef}
+      aria-label="Main"
+      className="header-nav"
+      data-warm={warm ? "" : undefined}
+      data-side={side ?? undefined}
+      onPointerEnter={() => setWarm(true)}
+      onPointerDown={() => setWarm(true)}
+      onPointerLeave={rest}
+      onFocus={() => setWarm(true)}
+      onBlur={onBlur}
+      onKeyDown={onKeyDown}
+    >
+      <span ref={glideRef} aria-hidden="true" className="nav-glide" />
+      <ul>
+        {NAV_ITEMS.map((item) => {
+          const chapter = chapterIdFromHref(item.href);
+          const held = chapter !== null && chapter === active;
+          const current = pathname === item.href || (item.menu === "pricing" && pathname === "/pricing");
+          const { menu } = item;
+          if (!menu)
+            return (
+              <li key={item.href}>
+                <Link
+                  href={item.href}
+                  className="nav-top"
+                  aria-current={pathname === item.href ? "page" : undefined}
+                  data-held={held || current ? "" : undefined}
+                  onPointerEnter={(e) => e.pointerType === "mouse" && glide(e.currentTarget)}
+                  onClick={(e) => pick(e, item.href)}
+                >
+                  {item.label}
+                </Link>
+              </li>
+            );
+          const isOpen = sheet === menu;
+          return (
+            <li key={item.href} onPointerEnter={(e) => onEnter(e, menu)} onPointerLeave={onLeave}>
+              {/* Without JS: the way to the chapter itself. */}
+              <a href={item.href} className="nav-top nav-top--plain">
+                {item.label}
+              </a>
+              <button
+                type="button"
+                className="nav-top nav-top--button"
+                data-menu={menu}
+                data-held={held || current ? "" : undefined}
+                aria-expanded={isOpen}
+                aria-controls={`nav-${menu}`}
+                onPointerEnter={(e) => e.pointerType === "mouse" && glide(e.currentTarget)}
+                onClick={() => onToggle(menu)}
+              >
+                {item.label}
+                <span aria-hidden="true" className="nav-chevron" />
+              </button>
+              <div id={`nav-${menu}`} className="nav-stock nav-sheet" data-lit="" data-open={isOpen ? "" : undefined}>
+                <div className="nav-sheet__in">{SHEETS[menu](pick)}</div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+    </nav>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* What is on the sheets                                               */
 /* ------------------------------------------------------------------ */
 
 /**
- * "03/07 · Get your verdict", centred between the logo and the menu button
+ * House fronts in cubes, one character to a cube, in the colours the storm
+ * builds with. The windows are numbered: on the "How it works" sheet the one
+ * belonging to a link lights up with it; on "Pricing" only the house that
+ * works today has its lights on.
+ */
+const PAINT: Record<string, string> = {
+  r: "#b9522b", // roof
+  e: "#8d3a20", // eaves
+  k: "#8a5a45", // chimney
+  w: "#f0dfc0", // wall
+  t: "#fffaf0", // trim
+  d: "#6b2a16", // door
+  g: "#7d8444", // hedge
+  s: "#cdb98f", // step
+};
+const DARK = "#4b3a46";
+
+const HOUSES = {
+  four: [
+    "..........rr..........",
+    "....kk...rrrr.........",
+    "....kk..rrrrrr........",
+    "....kk.rrrrrrrr.......",
+    "....kkrrrrrrrrrr......",
+    "....krrrrrrrrrrrr.....",
+    "....rrrrrrrrrrrrrr....",
+    "...eeeeeeeeeeeeeeee...",
+    "....wwwwwwwwwwwwww....",
+    "....w1111wwww2222w....",
+    "....w1111wwww2222w....",
+    "....w1111wwww2222w....",
+    "....wwwwwwwwwwwwww....",
+    "...tttttttttttttttt...",
+    "....w3333wddw4444w....",
+    "....w3333wddw4444w....",
+    ".gg.w3333wddw4444w.gg.",
+    "ggggwwwwwwddwwwwwwgggg",
+    "ggggggggssssssgggggggg",
+  ],
+  free: ["....rr....", "...rrrr...", "..rrrrrr..", ".eeeeeeee.", "..wwwwww..", "..w11ddw..", "..w11ddw..", "g.wwwddw.g", "ggggssgggg"],
+  pro: [
+    "......rr......",
+    ".kk..rrrr.....",
+    ".kk.rrrrrr....",
+    ".kkrrrrrrrr...",
+    ".krrrrrrrrrr..",
+    ".eeeeeeeeeeee.",
+    "..w11wwww22w..",
+    "..w11wwww22w..",
+    "..wwwwwwwwww..",
+    "..w33wddw44w..",
+    "..w33wddw44w..",
+    "g.wwwwddwwww.g",
+    "gggggssssggggg",
+  ],
+  max: [
+    ".......rr.........",
+    "..kk..rrrr........",
+    "..kk.rrrrrr..rr...",
+    "..kkrrrrrrrrrrrr..",
+    "..krrrrrrrrrrrrrr.",
+    ".eeeeeeeeeeeeeeee.",
+    "..w11ww22ww33www..",
+    "..w11ww22ww33www..",
+    "..wwwwwwwwwwwwww..",
+    ".tttttttttttttttt.",
+    "..w11ww22ww33www..",
+    "..w11ww22ww33www..",
+    "..wwwwwwwwwwwwww..",
+    "..w44wwddwwtttttt.",
+    "..w44wwddwwtddddt.",
+    "g.wwwwwddwwtddddt.",
+    "gggggggsssssssssgg",
+  ],
+} as const;
+type HouseFront = keyof typeof HOUSES;
+
+/** One path per colour, and one of the whole outline. */
+function pathsOf(rows: readonly string[]) {
+  const paths: Record<string, string> = { all: "" };
+  rows.forEach((row, y) => {
+    row.replace(/(.)\1*/g, (run, ch: string, x: number) => {
+      if (ch !== ".") paths[ch] = `${paths[ch] ?? ""}M${x} ${y}h${run.length}v1h-${run.length}z`;
+      return run;
+    });
+    row.replace(/[^.]+/g, (run, x: number) => {
+      paths.all += `M${x} ${y}h${run.length}v1h-${run.length}z`;
+      return run;
+    });
+  });
+  return { paths, width: rows[0].length, height: rows.length };
+}
+const FRONTS = Object.fromEntries(Object.entries(HOUSES).map(([k, rows]) => [k, pathsOf(rows)])) as Record<HouseFront, ReturnType<typeof pathsOf>>;
+
+function HouseFrontArt({ house, cell, lit = false }: { house: HouseFront; cell: number; lit?: boolean }) {
+  const { paths, width, height } = FRONTS[house];
+  return (
+    <svg className="nav-house" aria-hidden="true" data-lights={lit ? "on" : undefined} width={width * cell + 5} height={height * cell + 4} viewBox={`0 0 ${width + 5 / cell} ${height + 4 / cell}`}>
+      <defs>
+        <pattern id={`cubes-${house}`} width="1" height="1" patternUnits="userSpaceOnUse">
+          <path d="M0 0h1v.13h-.87v.87h-.13z" fill="#fff" opacity=".3" />
+          <path d="M1 0v1h-1v-.13h.87v-.87z" fill="#2a1208" opacity=".24" />
+        </pattern>
+      </defs>
+      {/* It is as thick as a cube. */}
+      {[0.55, 0.4, 0.25, 0.1].map((o) => (
+        <path key={o} d={paths.all} transform={`translate(${o} ${o * 0.72})`} fill={o > 0.2 ? "#4a2212" : "#7a4021"} />
+      ))}
+      {Object.entries(paths).map(([ch, d]) =>
+        ch === "all" ? null : <path key={ch} d={d} fill={PAINT[ch] ?? DARK} className={/\d/.test(ch) ? `nav-window nav-window--${ch}` : undefined} />,
+      )}
+      <path d={paths.all} fill={`url(#cubes-${house})`} />
+    </svg>
+  );
+}
+
+/** The homes of the /tours demo that have a picture (public/tours-preview), without the demo's own panels on it. */
+const HOMES = [
+  { id: "3f89bbd3", name: "NJ Ranch Home", by: "luxury_scans", src: "/tours-preview/ranch.jpg", at: "45% 55%", zoom: 2.46 },
+  { id: "e47d3c98", name: "Mediterranean Villa", by: "havuzsalim", src: "/tours-preview/villa-pool.jpg", at: "72% 53%", zoom: 2.2 },
+  { id: "ef1dc612", name: "The Grange Library", by: "artfletch", src: "/tours-preview/library.jpg", at: "100% 67%", zoom: 1.83 },
+];
+
+/** A line for each of the four parts of the answer: the shortest true version of the chapter's own promise. */
+const PARTS: { id: ChapterId; line: string }[] = [
+  { id: "decisions", line: "Renovate, sell, or keep renting. Three work today, no account needed." },
+  { id: "verdict", line: "The verdict, the number behind it, the reason and your next step." },
+  { id: "how-it-works", line: "Formulas compute every number." },
+  { id: "independence", line: "No commissions and no referral fees." },
+];
+
+const PLANS: { house: HouseFront; cell: number; name: string; price: string; per?: string; note: string; href: string }[] = [
+  { house: "free", cell: 7, name: "Free", price: "$0", note: "Works today on the sample home", href: "/#demo" },
+  { house: "pro", cell: 7, name: "Pro", price: "$9.99", per: "/mo", note: "Not on sale yet. See the sample dashboard", href: "/demo-dashboard-pro" },
+  { house: "max", cell: 7, name: "Max", price: "$19.99", per: "/mo", note: "Not on sale yet. See the sample dashboard", href: "/demo-dashboard-max" },
+];
+
+const SHEETS: Record<MenuId, (pick: Follow) => ReactNode> = {
+  tours: (pick) => (
+    <>
+      <div className="nav-tours">
+        <Link href="/#tours" onClick={(e) => pick(e, "/#tours")} className="nav-film">
+          <span className="nav-print">
+            <Image src="/media/tour/stills/tour-still-living-v1.jpg" alt="" width={1600} height={900} sizes="300px" quality={60} />
+          </span>
+          <span className="nav-title">The filmed fly-through</span>
+          <span className="nav-line">Scroll a virtual drone through a computer-generated concept home.</span>
+        </Link>
+        <div>
+          <p className="nav-label" id="nav-homes">
+            Fly one yourself
+          </p>
+          <ul aria-labelledby="nav-homes">
+            {HOMES.map((h) => (
+              <li key={h.id}>
+                {/* Plain <a>: /tours is a rewrite to a static page. */}
+                <a href={`/tours?home=${h.id}`} className="nav-home">
+                  <span className="nav-home__photo">
+                    <Image src={h.src} alt="" width={640} height={360} sizes="260px" quality={60} style={{ transformOrigin: h.at, "--zoom": h.zoom } as CSSProperties} />
+                  </span>
+                  <span>
+                    <span className="nav-name">{h.name}</span>
+                    <span className="nav-line">3D scene by {h.by}</span>
+                  </span>
+                </a>
+              </li>
+            ))}
+          </ul>
+        </div>
+      </div>
+      <SheetFoot note="Demo prices. Scenes under CC BY 4.0, large downloads.">
+        <a href="/tours" className="nav-more">
+          See all demo homes
+        </a>
+      </SheetFoot>
+    </>
+  ),
+  how: (pick) => (
+    <>
+      <div className="nav-how">
+        <HouseFrontArt house="four" cell={10} />
+        <ul>
+          {PARTS.map((p, i) => (
+            <li key={p.id}>
+              <Link href={`/#${p.id}`} onClick={(e) => pick(e, `/#${p.id}`)} className="nav-part" data-window={i + 1}>
+                <span className="nav-title">{getChapter(p.id).name}</span>
+                <span className="nav-line">{p.line}</span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </div>
+      <SheetFoot note="A working prototype on sample data.">
+        <Link href="/#works-today" onClick={(e) => pick(e, "/#works-today")} className="nav-more">
+          What works today
+        </Link>
+      </SheetFoot>
+    </>
+  ),
+  pricing: (pick) => (
+    <>
+      <ul className="nav-plans">
+        {PLANS.map((p) => (
+          <li key={p.name}>
+            <Link href={p.href} onClick={(e) => pick(e, p.href)} className="nav-plan">
+              <HouseFrontArt house={p.house} cell={p.cell} lit={p.name === "Free"} />
+              <span className="nav-name">{p.name}</span>
+              <span className="nav-price">
+                {p.price}
+                {p.per ? <small>{p.per}</small> : null}
+              </span>
+              <span className="nav-line">{p.note}</span>
+            </Link>
+          </li>
+        ))}
+      </ul>
+      <SheetFoot note="Nothing is charged today.">
+        <Link href="/#pricing" onClick={(e) => pick(e, "/#pricing")} className="nav-more">
+          Plans and pricing
+        </Link>
+        <Link href="/pricing" onClick={(e) => pick(e, "/pricing")} className="nav-more">
+          Compare every feature
+        </Link>
+        <Link href="/#founding-list" onClick={(e) => pick(e, "/#founding-list")} className="nav-more">
+          {FOUNDING_LIST_CTA}
+        </Link>
+      </SheetFoot>
+    </>
+  ),
+};
+
+function SheetFoot({ note, children }: { note: string; children: ReactNode }) {
+  return (
+    <div className="nav-foot">
+      {children}
+      <p>{note}</p>
+    </div>
+  );
+}
+
+/* ------------------------------------------------------------------ */
+/* Homepage pieces                                                     */
+/* ------------------------------------------------------------------ */
+
+/** The chapter's name beside the logo, as at the head of a book's page. The rail and the headings say it to screen readers. */
+function RunningHead({ active, visible }: { active: ChapterId | null; visible: boolean }) {
+  const id = useLastChapter(active);
+  return (
+    <span aria-hidden="true" className="header-running" data-on={visible ? "" : undefined}>
+      {id ? <span key={id}>{getChapter(id).name}</span> : null}
+    </span>
+  );
+}
+
+/** The active chapter, or the last one while its label fades out. */
+function useLastChapter(active: ChapterId | null): ChapterId | null {
+  const [shownId, setShownId] = useState<ChapterId | null>(active);
+  useEffect(() => {
+    if (active) setShownId(active);
+  }, [active]);
+  return active ?? shownId;
+}
+
+/**
+ * "03/07 Get your verdict", centred between the logo and the menu button
  * below 1280px. Fades in over 200ms after the cover; keeps the last label
  * while fading out. Opens the menu on "On this page".
  */
@@ -390,42 +907,28 @@ function ChapterLabel({
   expanded: boolean;
   onOpen: () => void;
 }) {
-  const [shownId, setShownId] = useState<ChapterId | null>(active);
-  useEffect(() => {
-    if (active) setShownId(active);
-  }, [active]);
-  const id = active ?? shownId;
-
+  const id = useLastChapter(active);
   return (
-    <div className="flex min-w-0 flex-1 justify-center xl:hidden">
+    <div className="header-label">
       {id ? (
         <button
           ref={buttonRef}
           type="button"
           data-chapter-label=""
+          data-on={visible ? "" : undefined}
           aria-expanded={expanded}
           aria-controls="mobile-menu"
           aria-label={`${chapterLabel(id)}, open the chapter list`}
           onClick={onOpen}
-          className="mk-press inline-flex min-h-[44px] min-w-0 max-w-full items-center gap-1.5 px-2"
-          style={{
-            opacity: visible ? 1 : 0,
-            visibility: visible ? "visible" : "hidden",
-            transition: "opacity 200ms var(--ease-ui), visibility 200ms",
-            color: C.ink,
-          }}
+          className="mk-press"
         >
-          <span className="shrink-0" style={{ fontFamily: F.mono, fontWeight: 500, fontSize: "12px", letterSpacing: "0.04em", fontVariantNumeric: "tabular-nums", color: C.goldText }}>
+          <span className="header-label__count">
             {chapterNumber(id)}/{CHAPTER_COUNT_LABEL}
           </span>
-          {/* textContent reads "03/07 · Get your verdict"; the flex gap does the visual spacing. */}
-          <span className="shrink-0" style={{ fontFamily: F.sans, fontSize: "13px", color: C.inkMuted }}>
-            {" · "}
-          </span>
+          {/* textContent reads "03/07 · Get your verdict"; the gap does the visual spacing. */}
+          <span className="sr-only">{" · "}</span>
           {/* One line: below 480px the logo drops its wordmark to make room (ellipsis only as a last resort). */}
-          <span className="min-w-0 truncate whitespace-nowrap text-left" style={{ fontFamily: F.sans, fontWeight: 500, fontSize: "13px", lineHeight: 1.15 }}>
-            {getChapter(id).name}
-          </span>
+          <span className="header-label__name">{getChapter(id).name}</span>
         </button>
       ) : null}
     </div>
@@ -433,31 +936,21 @@ function ChapterLabel({
 }
 
 /**
- * The 2px progress bar (8 segments, 2px gaps; aria-hidden). Done segments
- * are gold, the active one fills with scaleX(progress), upcoming ones are
- * hairline. Its own fixed layer at the header's bottom edge, moved to
- * top: 0 while the header is hidden. Below 1280px only.
+ * The progress bar on the pill's lower edge (7 segments; aria-hidden). Done
+ * segments are brass, the active one fills with scaleX(progress). Its own
+ * fixed layer, moved to the top of the screen while the header is hidden.
+ * Below 1280px only.
  */
 function ChapterBar({ visible, complete, headerHidden }: { visible: boolean; complete: boolean; headerHidden: boolean }) {
   const { active, progress } = useActiveChapter();
   const activeIndex = complete ? CHAPTERS.length : active ? chapterIndex(active) : -1;
   return (
-    <div
-      aria-hidden="true"
-      data-chapter-bar=""
-      className="pointer-events-none fixed inset-x-0 z-50 flex gap-[2px] print:hidden xl:hidden"
-      style={{
-        top: headerHidden ? 0 : 55,
-        height: 2,
-        opacity: visible ? 1 : 0,
-        transition: "opacity 200ms var(--ease-ui), top var(--dur-ui) var(--ease-ui)",
-      }}
-    >
+    <div aria-hidden="true" data-chapter-bar="" data-on={visible ? "" : undefined} data-up={headerHidden ? "" : undefined} className="chapter-bar">
       {CHAPTERS.map((ch, i) => {
         const fill = i < activeIndex ? 1 : i === activeIndex ? progress : 0;
         return (
-          <span key={ch.id} data-bar-segment="" className="relative h-full flex-1 overflow-hidden" style={{ backgroundColor: C.hairlineOnLight }}>
-            <span className="absolute inset-0 origin-left" style={{ backgroundColor: C.gold, transform: `scaleX(${fill})` }} />
+          <span key={ch.id} data-bar-segment="">
+            <span style={{ transform: `scaleX(${fill})` }} />
           </span>
         );
       })}
@@ -475,38 +968,24 @@ function HomeMenu({
   onChapter: (e: MouseEvent<HTMLAnchorElement>, id: ChapterId) => void;
   onLeave: () => void;
 }) {
-  const groupTitle = "mt-5 mb-1 uppercase";
-  const groupTitleStyle: CSSProperties = { fontFamily: F.mono, fontSize: "12px", fontWeight: 500, letterSpacing: "0.12em", color: C.goldText };
-  const row = "flex min-h-[48px] items-center text-[16px]";
-  const rowStyle: CSSProperties = { fontFamily: F.sans, color: C.ink, borderBottom: `1px solid ${C.hairlineOnLight}` };
-
+  const at = active ? chapterIndex(active) : -1;
   return (
     <>
       <div role="group" aria-labelledby="menu-on-this-page" data-menu-chapters="">
-        <p id="menu-on-this-page" className={groupTitle} style={groupTitleStyle}>
+        <p id="menu-on-this-page" className="nav-label">
           On this page
         </p>
-        <ol>
-          {CHAPTERS.map((ch) => {
+        <ol className="menu-list">
+          {CHAPTERS.map((ch, i) => {
             const current = ch.id === active;
             return (
-              <li key={ch.id}>
-                <a
-                  href={`#${ch.id}`}
-                  aria-current={current ? "location" : undefined}
-                  onClick={(e) => onChapter(e, ch.id)}
-                  className={`${row} gap-3`}
-                  style={{ ...rowStyle, fontWeight: current ? 600 : 500 }}
-                >
-                  <span
-                    className="inline-flex w-7 shrink-0"
-                    style={{ fontFamily: F.mono, fontSize: "12px", fontWeight: 500, fontVariantNumeric: "tabular-nums", color: current ? C.ink : C.goldText }}
-                  >
-                    {chapterNumber(ch.id)}
-                  </span>
+              <li key={ch.id} style={{ "--i": i } as CSSProperties}>
+                <a href={`#${ch.id}`} aria-current={current ? "location" : undefined} onClick={(e) => onChapter(e, ch.id)} className="menu-row">
+                  <span className="menu-row__number">{chapterNumber(ch.id)}</span>
                   <span className="sr-only">{"\u00A0"}</span>
                   <span className="min-w-0">{ch.name}</span>
-                  {current ? <span aria-hidden="true" className="ml-auto block h-[2px] w-6 shrink-0" style={{ backgroundColor: C.gold }} /> : null}
+                  {/* Its window is lit once one has been there. */}
+                  <span aria-hidden="true" className="pane" data-lit-pane={i <= at ? "" : undefined} />
                 </a>
               </li>
             );
@@ -514,41 +993,42 @@ function HomeMenu({
         </ol>
       </div>
 
+      <hr className="nav-groove" />
       <div role="group" aria-labelledby="menu-more">
-        <p id="menu-more" className={groupTitle} style={groupTitleStyle}>
+        <p id="menu-more" className="nav-label">
           More
         </p>
-        <ul>
+        <ul className="menu-more">
           <li>
-            <a href="/tours" onClick={onLeave} className={row} style={{ ...rowStyle, fontWeight: 500 }}>
+            <a href="/tours" onClick={onLeave}>
               Drone tour demo
             </a>
           </li>
           <li>
-            <Link href="/about" onClick={onLeave} className={row} style={{ ...rowStyle, fontWeight: 500 }}>
+            <Link href="/about" onClick={onLeave}>
               About
             </Link>
           </li>
           <li>
             <SignedOut>
               <SignInButton mode="modal">
-                <button type="button" onClick={onLeave} className={`${row} w-full text-left`} style={{ ...rowStyle, fontWeight: 500 }}>
+                <button type="button" onClick={onLeave}>
                   Log in
                 </button>
               </SignInButton>
             </SignedOut>
             <SignedIn>
-              <Link href="/dashboard" onClick={onLeave} className={row} style={{ ...rowStyle, fontWeight: 500 }}>
+              <Link href="/dashboard" onClick={onLeave}>
                 Dashboard
               </Link>
-              <div className="flex min-h-[48px] items-center gap-3" style={{ borderBottom: `1px solid ${C.hairlineOnLight}` }}>
-                <UserButton afterSignOutUrl="/" />
-                <span className="text-[14px]" style={{ fontFamily: F.sans, color: C.ink }}>
-                  Account
-                </span>
-              </div>
             </SignedIn>
           </li>
+          <SignedIn>
+            <li className="menu-user">
+              <UserButton afterSignOutUrl="/" />
+              <span>Account</span>
+            </li>
+          </SignedIn>
         </ul>
       </div>
     </>

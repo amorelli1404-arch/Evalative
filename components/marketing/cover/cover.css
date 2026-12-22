@@ -196,6 +196,27 @@ html.motion-ok .cover-card {
   }
 }
 
+/* Three small houses in the foreground, between the copy and the card. */
+.cover-street {
+  display: none;
+}
+@media (min-width: 1180px) and (min-height: 640px) {
+  .cover-street {
+    position: absolute;
+    z-index: 0;
+    right: calc(var(--edge) + 372px + 24px);
+    top: calc(var(--screen) - clamp(24px, 4.4svh, 44px) - 148px);
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    align-items: end;
+    width: min(100vw - var(--edge) * 2 - 372px - 470px - 48px, 640px);
+    height: 148px;
+  }
+  .cover-street .house-slot {
+    height: 100%;
+  }
+}
+
 .cover-copy h1 {
   font-size: min(6vw, clamp(1.4375rem, 1rem + 1vw, 2.125rem)); /* 6vw: three lines stay three lines on a 320px phone */
   font-weight: 700;

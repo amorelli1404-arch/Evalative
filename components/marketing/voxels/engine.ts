@@ -30,6 +30,20 @@ export interface Frame {
   pointer: readonly [number, number, number];
   /** Middle and reach of the storm. */
   storm: readonly [number, number, number, number];
+  /** Where text stands (middle x, y, half width, half height): the storm blows around it. At most QUIET. */
+  quiet: readonly (readonly [number, number, number, number])[];
+}
+
+export const QUIET = 6;
+
+/** 0 inside a quiet place, 1 well outside (the shader does the same for every cube). */
+export function calmAt(quiet: Frame["quiet"], x: number, y: number, margin: number): number {
+  let free = 1;
+  for (const [cx, cy, hw, hh] of quiet) {
+    const d = Math.hypot(Math.max(0, Math.abs(x - cx) - hw), Math.max(0, Math.abs(y - cy) - hh)) / margin;
+    free = Math.min(free, d >= 1 ? 1 : d * d * (3 - 2 * d));
+  }
+  return free;
 }
 
 export interface Placed {
@@ -72,6 +86,8 @@ uniform vec4 uHouse;     // scale, gather, height in cells, seed
 uniform vec4 uStorm;     // centre x, y, reach x, y
 uniform vec2 uTime;      // time, grain
 uniform vec4 uPart;
+uniform vec4 uQuiet[6];
+uniform int uQuiets;
 uniform vec3 uSunDir;
 uniform float uEvening;
 out vec3 vPaint;
@@ -129,6 +145,12 @@ void main() {
   float grain = uTime.y * mix(.35, 1.35, h.x * h.x);
   float size = mix(grain * smoothstep(0., .22, gather - h.y * .1), uHouse.x * 1.004, smoothstep(0., 1., t));
   if (hidden) size = 0.;
+  if (away > .001) {
+    vec2 seen = middle.xy * uView.z / (uView.z - middle.z);
+    float free = 1.;
+    for (int i = 0; i < uQuiets; i++) free = min(free, smoothstep(0., 54., length(max(abs(seen - uQuiet[i].xy) - uQuiet[i].zw, 0.))));
+    size *= mix(1., free, min(1., away * 6.));
+  }
   vec3 axis = normalize(h.yzw - .5 + vec3(.01));
   vec3 normal = facing(face);
   float tumble = away * (h.x * 9. + uTime.x * (h.y * 2. + .6));
@@ -378,6 +400,9 @@ export function createEngine(canvas: HTMLCanvasElement): Engine | null {
       gl.uniform3f(main.u("uView"), frame.width, tall, DISTANCE);
       gl.uniform3f(main.u("uPointer"), frame.pointer[0], frame.pointer[1], frame.pointer[2]);
       gl.uniform3f(main.u("uSunDir"), SUN[0], SUN[1], SUN[2]);
+      const quiet = frame.quiet.slice(0, QUIET);
+      gl.uniform1i(main.u("uQuiets"), quiet.length);
+      if (quiet.length) gl.uniform4fv(main.u("uQuiet"), quiet.flat());
       for (const h of houses) {
         if (h.gather <= 0.002) continue;
         const s = h.storm ?? frame.storm;

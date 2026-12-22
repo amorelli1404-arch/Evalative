@@ -75,7 +75,7 @@ const TONE_LABEL: Record<Tone, string> = {
 /**
  * Honesty labels. Every illustrative figure on the site carries one.
  * No traffic-light colours: "live" is an ink dot (onDark on dark), the
- * other tones a gold one. 12px mono so the label stays readable.
+ * other tones a gold one.
  */
 export function StatusTag({ tone, onDark = false, children, className = "" }: { tone: Tone; onDark?: boolean; children?: ReactNode; className?: string }) {
   const live = tone === "live";
@@ -84,11 +84,9 @@ export function StatusTag({ tone, onDark = false, children, className = "" }: { 
     <span
       className={`inline-flex items-center gap-1.5 shrink-0 whitespace-nowrap ${className}`}
       style={{
-        fontFamily: F.mono,
-        fontSize: "12px",
-        letterSpacing: "0.06em",
-        textTransform: "uppercase",
-        fontWeight: 500,
+        fontFamily: F.sans,
+        fontSize: "13px",
+        fontWeight: 600,
         color,
         border: `1px solid ${onDark ? "rgba(212,175,55,0.45)" : live ? C.hairlineOnLight : "rgba(139,107,18,0.35)"}`,
         borderRadius: 2,
@@ -105,7 +103,7 @@ export function StatusTag({ tone, onDark = false, children, className = "" }: { 
 type ButtonVariant = "gold" | "ink" | "outlineLight" | "outlineDark";
 
 const BUTTON_STYLE: Record<ButtonVariant, CSSProperties> = {
-  gold: { backgroundColor: C.gold, color: C.ink, border: `1px solid ${C.gold}` },
+  gold: {}, // globals.css .mk-btn--gold (evening.css gives it an edge on the homepage)
   ink: { backgroundColor: C.ink, color: C.white, border: `1px solid ${C.ink}` },
   outlineLight: { backgroundColor: "transparent", color: C.ink, border: `1px solid ${C.ink}` },
   outlineDark: { backgroundColor: "transparent", color: C.onDark, border: "1px solid rgba(247,245,239,0.45)" },
@@ -113,8 +111,8 @@ const BUTTON_STYLE: Record<ButtonVariant, CSSProperties> = {
 
 export function buttonProps(variant: ButtonVariant, extra = "") {
   return {
-    className: `mk-btn inline-flex items-center justify-center gap-2 px-6 min-h-[48px] text-[15px] font-semibold ${extra}`,
-    style: { ...BUTTON_STYLE[variant], fontFamily: F.sans, borderRadius: 2 } as CSSProperties,
+    className: `mk-btn mk-btn--${variant} rounded-[2px] inline-flex items-center justify-center gap-2 px-6 min-h-[48px] text-[15px] font-semibold ${extra}`,
+    style: { ...BUTTON_STYLE[variant], fontFamily: F.sans } as CSSProperties,
   };
 }
 

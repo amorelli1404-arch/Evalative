@@ -1,0 +1,386 @@
+/* The evening (components/marketing/HomePageContent.tsx).
+
+   The cover ends with the sun behind the trees. Below it the page is the rest
+   of that evening: dusk (01, 02), night (03 to 06), first light (07, footer).
+   What one reads stands on paper that the last light still reaches; the photos
+   stay visible behind it, and the pixel storm blows between the two.
+
+   Layers, all inside .evening:
+     0  chapter colour, photo, veils
+     1  .storm, the one canvas of the storm
+     2  everything one reads or presses */
+
+.evening,
+.evening-dialog {
+  /* The sunset's own colours, taken from the cover photo. (Dialogs are children of <body>.) */
+  --ground: #100a07;
+  --ember: #e06a26;
+  --glow: #ffb566;
+  --plum: #2a1622;
+  --night: #100f18;
+  --gold: #d4af37;
+  --brass: #b8892f;
+  --ink: #1a1a1a;
+  --paper: #fbf5e9;
+  --paper-2: #f3ead8;
+  --paper-edge: #d9c7a4;
+  --on-night: #f7f1e6;
+  --on-night-soft: #d8cdc0;
+}
+.evening {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--ground);
+}
+
+/* ---- Layers ---------------------------------------------------------- */
+.storm {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  overflow: clip;
+  pointer-events: none;
+}
+.storm canvas {
+  display: block;
+  will-change: transform;
+}
+html:not(.voxels-on) .storm canvas {
+  visibility: hidden;
+}
+.evening .chapter--photo {
+  isolation: auto;
+}
+.evening .chapter {
+  background-color: transparent;
+}
+.evening .chapter-backdrop {
+  z-index: 0;
+  background-color: rgb(var(--veil));
+}
+.evening .photo-open::before,
+.evening .photo-open::after {
+  z-index: 0;
+}
+.evening .photo-open > *,
+.evening .photo-body > *,
+.cover-corners,
+.cover-copy,
+.cover-status {
+  z-index: 2;
+}
+:where(.evening .photo-open > :not([class*="absolute"])),
+:where(.evening .photo-body > *),
+.cover-copy {
+  position: relative;
+}
+.cover-card-slot {
+  z-index: 2;
+}
+
+/* ---- The hours ------------------------------------------------------- */
+.evening .chapter[data-hour="ember"] { --veil: 24 12 10; }
+.evening .chapter[data-hour="dusk"] { --veil: 34 18 28; }
+.evening .chapter[data-hour="blue"] { --veil: 22 17 32; }
+.evening .chapter[data-hour="night"] { --veil: 14 14 22; }
+.evening .chapter[data-hour="deep"] { --veil: 10 11 17; }
+.evening .chapter[data-hour="late"] { --veil: 20 17 28; }
+.evening .chapter[data-hour="dawn"] { --veil: 250 240 228; }
+
+/* ---- Houses of cubes --------------------------------------------------- */
+:where(.house-slot) {
+  position: relative; /* a place may set its own */
+  pointer-events: none;
+}
+.house-slot img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  object-position: 50% 100%;
+}
+/* Only where no cubes will come (display none: the picture is not even fetched). */
+html.motion-ok:not(.voxels-off) .house-slot img {
+  display: none;
+}
+@media print {
+  .storm,
+  .house-slot {
+    display: none;
+  }
+}
+
+/* ---- Paper ------------------------------------------------------------- */
+/* Thick cotton stock: fibres in the sheet, a cut edge one can see, and a
+   shadow that falls away from the light (--lx, --ly from motion/Tilt, -1..1). */
+.paper {
+  --lx: 0;
+  --ly: -0.4;
+  position: relative;
+  border-radius: 5px;
+  color: var(--ink);
+  background-color: var(--paper);
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .62' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .46 0 0 0 0 .32 0 0 0 0 .16 0 0 0 .42 -.17'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.34'/%3E%3C/svg%3E"),
+    radial-gradient(120% 90% at calc(50% + var(--lx) * 40%) calc(50% + var(--ly) * 40%), #fffcf5 0, rgb(255 252 245 / 0) 60%);
+  box-shadow:
+    inset 0 0 0 1px rgb(255 255 255 / 0.65),
+    inset 0 -1px 0 rgb(122 84 32 / 0.16),
+    calc(var(--lx) * -1px) 1px 0 #efe3cb,
+    calc(var(--lx) * -2px) 2px 0 #e4d4b5,
+    calc(var(--lx) * -3px) 3px 0 #d8c49f,
+    calc(var(--lx) * -4px) 4px 0 #b99c68,
+    calc(var(--lx) * -14px) calc(18px - var(--ly) * 12px) 26px -8px rgb(4 2 6 / 0.5),
+    calc(var(--lx) * -34px) calc(46px - var(--ly) * 26px) 70px -16px rgb(4 2 6 / 0.58);
+}
+@media print {
+  .paper {
+    box-shadow: none;
+    background-image: none;
+  }
+}
+/* A groove pressed into the sheet instead of a grey line. */
+.groove {
+  height: 2px;
+  border: 0;
+  background: linear-gradient(180deg, rgb(110 78 34 / 0.34) 0 1px, rgb(255 255 255 / 0.9) 1px 2px);
+}
+
+/* ---- The visitor's light ------------------------------------------------- */
+@media (hover: hover) and (pointer: fine) {
+  html:has(.evening) body {
+    cursor: url("/cursors/house.png") 9 2, auto;
+    cursor: image-set(url("/cursors/house.png") 1x, url("/cursors/house@2x.png") 2x) 9 2, auto;
+  }
+  html:has(.evening) :is(a[href], button:not(:disabled), summary, label, select, [role="tab"], [role="button"]) {
+    cursor: url("/cursors/house-lit.png") 9 2, pointer;
+    cursor: image-set(url("/cursors/house-lit.png") 1x, url("/cursors/house-lit@2x.png") 2x) 9 2, pointer;
+  }
+  html:has(.evening) :is(input:not([type="radio"], [type="checkbox"], [type="range"]), textarea) {
+    cursor: text;
+  }
+}
+.hand-light {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+.hand-light > div {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+}
+.hand-light__pool {
+  width: 460px;
+  height: 460px;
+  margin: -230px 0 0 -230px;
+  background: radial-gradient(closest-side, rgb(255 190 104 / 0.2), rgb(255 160 80 / 0.07) 48%, rgb(255 150 70 / 0));
+  mix-blend-mode: screen;
+}
+.hand-light__ring {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin: -19px 0 0 -19px;
+  border: 1.5px solid rgb(212 175 55 / 0.9);
+  border-radius: 50%;
+  transition: background-color 200ms var(--ease-ui), border-color 200ms var(--ease-ui);
+}
+.hand-light__ring[data-state="press"] {
+  background-color: rgb(255 205 120 / 0.16);
+  border-color: #ffd98c;
+}
+.hand-light__ring[data-state="say"] {
+  background-color: rgb(20 12 9 / 0.78);
+}
+.hand-light__ring span {
+  max-width: 84px;
+  font: 600 12px/1.25 var(--font-montserrat);
+  text-align: center;
+  color: #fff6e4;
+  opacity: 0;
+  transition: opacity 140ms linear;
+}
+.hand-light__ring[data-state="say"] span {
+  opacity: 1;
+}
+@media (forced-colors: active) {
+  .hand-light {
+    display: none;
+  }
+}
+
+/* Light on a surface: a soft fall on the sheet and a bright line along the near edge. */
+[data-lit] {
+  --sx: 50%;
+  --sy: 0px;
+  --s: 0;
+}
+[data-lit]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--s);
+  background: radial-gradient(260px circle at var(--sx) var(--sy), rgb(255 206 120 / 0.95), rgb(224 150 60 / 0.4) 45%, transparent 75%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+[data-tilt] {
+  transform-style: preserve-3d;
+  will-change: rotate;
+}
+
+/* Back to the start of the evening. */
+.to-top {
+  position: fixed;
+  right: clamp(14px, 2vw, 28px);
+  bottom: clamp(14px, 2vw, 28px);
+  z-index: 45;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background-color: #fbf5e9;
+  box-shadow: 0 1px 0 #e4d4b5, 0 3px 0 #b99c68, 0 16px 28px -10px rgb(4 2 6 / 0.6);
+  opacity: 0;
+  visibility: hidden;
+  scale: 0.86;
+  transition: opacity 220ms var(--ease-ui), scale 320ms var(--ease-ui), visibility 0s 220ms;
+}
+.to-top[data-shown="true"] {
+  opacity: 1;
+  visibility: visible;
+  scale: 1;
+  transition-delay: 0s;
+}
+.to-top:active {
+  scale: 0.95;
+}
+.to-top svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+}
+.to-top__track {
+  stroke: #e2d3b6;
+  stroke-width: 2;
+}
+.to-top__read {
+  stroke: #b8892f;
+  stroke-width: 2.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--read, 0));
+  rotate: -90deg;
+  transform-origin: 50% 50%;
+}
+.to-top__sun {
+  fill: #e8892f;
+  transform: translateY(calc(var(--read, 0) * 15px));
+  transition: transform 420ms var(--ease-ui);
+}
+.to-top__horizon {
+  stroke: #1a1a1a;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+@media (hover: hover) and (pointer: fine) {
+  .to-top:hover .to-top__sun {
+    transform: translateY(-1px);
+  }
+}
+.to-top:focus-visible {
+  outline: 2px solid #d4af37;
+  outline-offset: 4px;
+}
+
+/* Buttons. The gold one is a struck brass key with an edge one can see: it
+   rises to the pointer, goes down at once and comes back slowly. */
+:is(.evening, .evening-dialog) .mk-btn {
+  border-radius: 999px;
+}
+:is(.evening, .evening-dialog) .mk-btn--gold,
+.evening .cover-button {
+  --up: 4px;
+  position: relative;
+  border-color: transparent;
+  background: linear-gradient(180deg, #e8c964, #d4af37 48%, #c9a130);
+  transform: translateY(calc(var(--up) * -1));
+  box-shadow:
+    inset 0 1px 0 rgb(255 248 220 / 0.85),
+    inset 0 0 0 1px rgb(122 84 20 / 0.22),
+    0 var(--up) 0 #8a6420,
+    0 calc(var(--up) + 1px) 0 #5f4412,
+    0 calc(var(--up) * 3 + 6px) 22px -6px rgb(4 2 6 / 0.6);
+  transition: transform 520ms cubic-bezier(0.3, 0.7, 0.4, 1), box-shadow 520ms cubic-bezier(0.3, 0.7, 0.4, 1), background-color var(--dur-hover) var(--ease-ui);
+}
+/* The place one presses does not move with the face. */
+:is(.evening, .evening-dialog) .mk-btn--gold::after,
+.evening .cover-button::after {
+  content: "";
+  position: absolute;
+  inset: -2px 0 -7px;
+  border-radius: inherit;
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.evening, .evening-dialog) .mk-btn--gold:hover,
+  .evening .cover-button:hover {
+    --up: 6px;
+    transform: translateY(calc(var(--up) * -1));
+    transition-duration: 240ms;
+    transition-timing-function: cubic-bezier(0.3, 0.7, 0.4, 1.5);
+  }
+}
+:is(.evening, .evening-dialog) .mk-btn--gold:active,
+:is(.evening, .evening-dialog) .mk-btn--gold:hover:active,
+.evening .cover-button:active,
+.evening .cover-button:hover:active {
+  --up: 1px;
+  transform: translateY(-1px);
+  transition-duration: 40ms;
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.evening, .evening-dialog) .mk-btn--gold,
+  .evening .cover-button {
+    transform: translateY(-4px) !important;
+  }
+}
+
+/* Chapter titles are cut from the same block as the word on the cover: they
+   run back towards the sun, which stands lower from chapter to chapter. */
+.solid {
+  --fx: -1;
+  --fy: 0.8;
+  --edge-1: #d99a45;
+  --edge-2: #a8541f;
+  --edge-3: #6b2a16;
+  text-shadow:
+    calc(var(--fx) * 0.012em) calc(var(--fy) * 0.012em) 0 var(--edge-1),
+    calc(var(--fx) * 0.024em) calc(var(--fy) * 0.024em) 0 var(--edge-1),
+    calc(var(--fx) * 0.036em) calc(var(--fy) * 0.036em) 0 var(--edge-2),
+    calc(var(--fx) * 0.048em) calc(var(--fy) * 0.048em) 0 var(--edge-2),
+    calc(var(--fx) * 0.06em) calc(var(--fy) * 0.06em) 0 var(--edge-3),
+    calc(var(--fx) * 0.2em) calc(var(--fy) * 0.2em) 0.24em rgb(0 0 0 / 0.4);
+}
+.chapter[data-hour="dusk"] .solid { --fx: -1; --fy: 0.62; }
+.chapter[data-hour="blue"] .solid { --fx: -1; --fy: 0.44; --edge-1: #cf8f52; --edge-2: #8a4030; --edge-3: #4d2130; }
+.chapter[data-hour="night"] .solid,
+.chapter[data-hour="deep"] .solid { --fx: -0.9; --fy: 0.3; --edge-1: #b98a4c; --edge-2: #6d4a3c; --edge-3: #3a2a38; }
+.chapter[data-hour="late"] .solid { --fx: 0.9; --fy: 0.3; --edge-1: #c08d58; --edge-2: #7a4a40; --edge-3: #43293a; }
+.chapter[data-hour="dawn"] .solid { --fx: 1; --fy: 0.62; --edge-1: #e3b56a; --edge-2: #c98f4a; --edge-3: #a96f38; text-shadow:
+    calc(var(--fx) * 0.012em) calc(var(--fy) * 0.012em) 0 var(--edge-1),
+    calc(var(--fx) * 0.024em) calc(var(--fy) * 0.024em) 0 var(--edge-1),
+    calc(var(--fx) * 0.036em) calc(var(--fy) * 0.036em) 0 var(--edge-2),
+    calc(var(--fx) * 0.05em) calc(var(--fy) * 0.05em) 0 var(--edge-3); }
+@media print {
+  .solid { text-shadow: none; }
+}

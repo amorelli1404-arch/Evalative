@@ -5,8 +5,9 @@
 // real address. The front looks at +z; the ground is y 0 to 2.
 
 import { Grid, hash } from "./grid";
+import type { HouseName } from "./names";
 
-export type HouseName = "craftsman" | "farmhouse" | "brownstone" | "midcentury" | "ranch" | "colonial" | "victorian" | "cottage";
+export type { HouseName };
 
 const W = 48;
 const H = 46;

@@ -413,6 +413,11 @@ a:focus-visible {
     transform: none;
   }
 }
+.mk-btn--gold {
+  border: 1px solid #D4AF37;
+  background-color: #D4AF37;
+  color: #1A1A1A;
+}
 .mk-btn:disabled {
   cursor: not-allowed;
   opacity: 0.55;

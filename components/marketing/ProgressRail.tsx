@@ -43,6 +43,7 @@ import { useEffect, useRef, useState, type MouseEvent, type RefObject } from "re
 import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
 import { CHAPTERS, chapterIndex, chapterNumber, isChapterId, type ChapterId } from "./chapters/chapters";
 import { useActiveChapter } from "./chapters/useActiveChapter";
+import { flyTo } from "./light/scroll";
 
 const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -89,7 +90,8 @@ export function scrollToChapter(id: string, { pushHash = true }: { pushHash?: bo
   if (pushHash && window.location.hash !== `#${id}`) {
     window.history.pushState(window.history.state, "", `#${id}`);
   }
-  section.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  if (reduce) section.scrollIntoView({ block: "start" });
+  else void flyTo(section, 0);
   focusAfterScroll(document.getElementById(`${id}-title`) ?? section);
   return true;
 }

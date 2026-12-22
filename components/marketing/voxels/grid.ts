@@ -87,6 +87,14 @@ export class Grid {
     return this.paints.length - 1;
   }
 
+  /** Takes a paint over from another grid. */
+  reuse(paint: Paint): number {
+    const have = this.paints.indexOf(paint);
+    if (have >= 0) return have;
+    this.paints.push(paint);
+    return this.paints.length - 1;
+  }
+
   at(x: number, y: number, z: number): number {
     return x < 0 || y < 0 || z < 0 || x >= this.w || y >= this.h || z >= this.d ? 0 : this.cells[x + this.w * (z + this.d * y)];
   }
@@ -281,8 +289,8 @@ export class Grid {
     return free;
   }
 
-  /** The same thing at a third of the size, for the small houses in the storm. */
-  small(by = 3): Grid {
+  /** The same thing in coarser cubes, for the small houses in the storm. */
+  small(by = 2): Grid {
     const g = new Grid(Math.ceil(this.w / by), Math.ceil(this.h / by), Math.ceil(this.d / by));
     g.paints.length = 0;
     g.paints.push(...this.paints);

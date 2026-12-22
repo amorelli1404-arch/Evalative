@@ -1,0 +1,510 @@
+/* Chapter 04 (Methodology.tsx): the model, the five sheets, the key rack.
+   Paper itself is in evening.css.
+
+   The numeral of a step stands behind the storm (z 0), the model is built in
+   front of it (z 1), the sheet lies over both (z 2). So .method and its boxes
+   must not make a stacking context of their own. */
+
+.evening .photo-body > .method {
+  z-index: auto;
+}
+.method {
+  padding: 56px 0 88px;
+}
+.method-walk,
+.rack {
+  position: relative;
+  width: calc(100% - 40px);
+  max-width: 1104px;
+  margin-inline: auto;
+}
+.method-lede,
+.method-pose,
+.rack {
+  z-index: 2;
+}
+.method-lede {
+  position: relative;
+  max-width: 34ch;
+  margin: 0;
+  font: 500 clamp(1.1875rem, 1.05rem + 0.6vw, 1.5rem) / 1.5 var(--font-montserrat);
+  color: #f7f1e6;
+  text-wrap: pretty;
+}
+.method-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* ---- The numeral, cut from the block of the cover's word and lit from the street below --- */
+.method-numeral {
+  position: absolute;
+  z-index: 0;
+  font: 700 var(--numeral) / 0.8 var(--font-playfair);
+  font-variant-numeric: lining-nums;
+  color: #2a1a20;
+  text-shadow:
+    -0.0034em 0.0018em 0 #ffd08a,
+    -0.0068em 0.0036em 0 #eeb169,
+    -0.0103em 0.0054em 0 #dd9248,
+    -0.0137em 0.0072em 0 #d0823d,
+    -0.0171em 0.0090em 0 #c57939,
+    -0.0205em 0.0108em 0 #bb6f36,
+    -0.0239em 0.0126em 0 #b06632,
+    -0.0274em 0.0144em 0 #a55d2f,
+    -0.0308em 0.0162em 0 #9a532b,
+    -0.0342em 0.0180em 0 #8f4a28,
+    -0.0376em 0.0198em 0 #854325,
+    -0.0410em 0.0216em 0 #7c3e24,
+    -0.0445em 0.0234em 0 #733923,
+    -0.0479em 0.0252em 0 #6a3422,
+    -0.0513em 0.0270em 0 #613020,
+    -0.0547em 0.0288em 0 #582b1f,
+    -0.0581em 0.0306em 0 #4f261e,
+    -0.0616em 0.0324em 0 #46211d,
+    -0.0650em 0.0342em 0 #3d1d1b,
+    -0.0684em 0.0360em 0 #34181a,
+    -0.1em 0.09em 0.09em rgb(4 2 6 / 0.55);
+}
+.method-numeral[data-next] {
+  color: transparent;
+  -webkit-text-stroke: 2px rgb(247 241 230 / 0.6);
+  text-shadow: none;
+}
+
+/* ---- The model ------------------------------------------------------------- */
+.method-model {
+  position: relative;
+  width: 100%;
+  aspect-ratio: 1;
+}
+.method-track {
+  display: none;
+}
+.method-own {
+  position: relative;
+  width: min(82%, 300px);
+  margin: 0 auto -26px;
+  --numeral: 250px;
+}
+.method-own .method-numeral {
+  right: -13%;
+  top: 0;
+}
+.method-step {
+  position: relative;
+  padding-top: 64px;
+}
+
+/* ---- The sheets ------------------------------------------------------------ */
+.method-pose {
+  position: relative;
+}
+.method-sheet {
+  padding: 28px 26px 30px;
+}
+.method-step__label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  min-height: 28px;
+  margin: 0;
+  font: 600 15px/1.4 var(--font-montserrat);
+  color: #735412;
+}
+.method-step__title {
+  margin: 10px 0 0;
+  font: 700 clamp(1.75rem, 1.35rem + 1.7vw, 2.625rem) / 1.08 var(--font-playfair);
+  letter-spacing: -0.012em;
+  color: #1a1a1a;
+  text-wrap: balance;
+}
+.method-step__body {
+  margin: 16px 0 0;
+  font: 400 clamp(1rem, 0.95rem + 0.2vw, 1.0625rem) / 1.65 var(--font-montserrat);
+  color: #4a4038;
+  text-wrap: pretty;
+}
+/* Not built yet: no paper, only where the sheet will be. */
+.draft {
+  position: relative;
+  background-color: rgb(14 14 22 / 0.5);
+}
+.draft :is(.method-step__label, .method-step__title) {
+  color: #f7f1e6;
+}
+.draft .method-step__body {
+  color: #d8cdc0;
+}
+.draft__lines,
+.draft__lines svg {
+  overflow: visible;
+}
+.draft__lines {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  fill: none;
+  stroke: rgb(247 241 230 / 0.72);
+  stroke-width: 1.5;
+}
+.draft__lines rect {
+  stroke-dasharray: 9 6;
+}
+.draft__lines svg {
+  stroke: rgb(247 241 230 / 0.42);
+}
+.draft > :not(svg) {
+  position: relative;
+}
+
+@media (min-width: 640px) and (max-width: 767px), (min-width: 640px) and (max-height: 559px) {
+  .method-step {
+    display: grid;
+    grid-template-columns: 1fr 0.7fr;
+    align-items: center;
+    gap: 24px;
+  }
+  .method-own {
+    order: 2;
+    width: 100%;
+    margin: 0;
+  }
+}
+
+/* One model for all five steps: it stays, the sheets pass beside it. */
+@media (min-width: 768px) and (min-height: 560px) {
+  .method-walk {
+    --stage: min(40vw, 580px, calc(100svh - 170px));
+    --numeral: calc(var(--stage) * 0.86);
+    width: calc(100% - 64px);
+  }
+  .method-own {
+    display: none;
+  }
+  .method-track {
+    position: absolute;
+    display: block;
+    inset: 0 0 0 auto;
+    width: var(--stage);
+  }
+  .method-stage {
+    position: sticky;
+    top: calc((100svh - var(--stage)) / 2 + 26px);
+    z-index: 0;
+  }
+  .method-track .method-numeral {
+    right: -8%;
+    top: -3%;
+    transition: transform 620ms var(--ease-enter), opacity 260ms linear;
+  }
+  .method-track .method-numeral:not([data-when="now"]) {
+    opacity: 0;
+  }
+  html.motion-ok .method-track .method-numeral[data-when="after"] {
+    transform: translateY(26%);
+  }
+  html.motion-ok .method-track .method-numeral[data-when="before"] {
+    transform: translateY(-26%);
+  }
+  .method-lede,
+  .method-step {
+    width: calc(100% - var(--stage) - clamp(20px, 4vw, 64px));
+    max-width: 520px;
+  }
+  .method-step {
+    display: grid;
+    align-content: center;
+    min-height: min(76svh, 660px);
+    padding: 24px 0;
+  }
+  .method-sheet {
+    padding: 34px 36px 38px;
+  }
+  /* The index: a sheet stands up as it comes to be read, the others lean back. */
+  html.motion-ok .method[data-live] .method-pose {
+    transition: transform 800ms var(--ease-enter);
+  }
+  html.motion-ok .method[data-live] .method-step[data-when="after"] .method-pose {
+    transform: perspective(1100px) translateZ(-130px) rotateX(-20deg);
+  }
+  html.motion-ok .method[data-live] .method-step[data-when="before"] .method-pose {
+    transform: perspective(1100px) translateZ(-130px) rotateX(20deg);
+  }
+  .method-sheet.paper::before {
+    content: "";
+    position: absolute;
+    inset: 0 0 -4px;
+    z-index: 1;
+    border-radius: inherit;
+    background-color: #0e0e16;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 500ms linear;
+  }
+  html.motion-ok .method[data-live] .method-step:not([data-when="now"]) .method-sheet.paper::before {
+    opacity: 0.34;
+  }
+}
+
+/* It already stands in the opener, over the city. */
+@media (min-width: 1024px) and (min-height: 560px) {
+  .method-walk {
+    --stage: min(42vw, 580px, calc(100svh - 170px));
+    width: calc(100% - 96px);
+  }
+  .method-track {
+    top: -86svh;
+  }
+}
+
+/* ---- The key rack ---------------------------------------------------------- */
+.rack {
+  margin-top: 88px;
+  padding: 26px 20px 30px;
+  border-radius: 7px;
+  color: #f7f1e6;
+  background-color: #2f1b10;
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='300'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0045 .11' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .06 0 0 0 0 .025 0 0 0 0 .01 1.9 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='900' height='300' filter='url(%23w)'/%3E%3C/svg%3E"),
+    linear-gradient(174deg, #573620 0, #40261a 38%, #2b1810 100%);
+  box-shadow:
+    inset 0 2px 0 rgb(255 214 160 / 0.3),
+    inset 0 0 0 1px rgb(255 196 130 / 0.07),
+    inset 0 -14px 22px -12px rgb(0 0 0 / 0.6),
+    0 3px 0 #2a170d,
+    0 9px 0 #180c06,
+    0 10px 0 #0d0603,
+    0 34px 44px -12px rgb(2 1 4 / 0.8),
+    0 70px 90px -30px rgb(2 1 4 / 0.7);
+}
+.rack__title {
+  margin: 0;
+  font: 700 clamp(1.5rem, 1.2rem + 1.2vw, 2.125rem) / 1.15 var(--font-playfair);
+  letter-spacing: -0.01em;
+  color: #f7f1e6;
+  text-wrap: balance;
+}
+/* A slip of paper pinned over the edge of the board. */
+.rack__none {
+  position: relative;
+  width: fit-content;
+  margin: 18px 0 4px;
+  padding: 13px 20px 14px;
+  border-radius: 2px;
+  font: 700 18px/1.35 var(--font-montserrat);
+  color: #1a1a1a;
+  background: #fbf5e9;
+  box-shadow: 0 1px 0 #e4d4b5, 0 2px 3px rgb(4 2 6 / 0.5), 0 14px 20px -8px rgb(4 2 6 / 0.7);
+  rotate: -1.2deg;
+}
+.rack__none::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -5px;
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 34% 28%, #ff9d6e, #b8401f 45%, #5e1a0c);
+  box-shadow: 1px 5px 4px rgb(4 2 6 / 0.45);
+}
+.rack__hooks {
+  display: grid;
+  gap: 6px;
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.rack__hooks li,
+.rack__today {
+  display: grid;
+  grid-template-columns: 74px minmax(0, 1fr);
+  align-items: center;
+  gap: 16px;
+}
+.hook-place {
+  position: relative;
+  width: 74px;
+  height: 112px;
+}
+.hook {
+  position: absolute;
+  left: 50%;
+  top: 0;
+  width: 38px;
+  margin-left: -19px;
+  overflow: visible;
+}
+.key-ghost {
+  position: absolute;
+  left: 50%;
+  top: 19px;
+  width: 40px;
+  margin-left: -20px;
+  overflow: visible;
+  fill: rgb(12 5 2 / 0.32);
+  stroke: rgb(247 226 190 / 0.62);
+  stroke-width: 2;
+  stroke-dasharray: 5 4;
+}
+.rack__label {
+  margin: 0;
+  width: fit-content;
+  padding: 8px 14px 9px;
+  border-radius: 2px;
+  color: #1a1a1a;
+  background: #e9dcc0;
+  box-shadow: inset 0 0 0 1px rgb(122 84 32 / 0.22), 0 1px 2px rgb(4 2 6 / 0.6);
+}
+.rack__label strong,
+.rack__label span {
+  display: block;
+}
+.rack__label strong {
+  font: 600 15px/1.3 var(--font-montserrat);
+}
+.rack__label span {
+  margin-top: 1px;
+  font: 500 13px/1.35 var(--font-montserrat);
+  color: #4a4038;
+}
+.rack__today {
+  margin-top: 14px;
+}
+.key {
+  position: absolute;
+  left: 50%;
+  top: 19px;
+  width: 44px;
+  margin-left: -22px;
+  transform-origin: 50% 12%;
+  filter: drop-shadow(3px 7px 4px rgb(2 1 4 / 0.6));
+}
+.key svg {
+  display: block;
+  overflow: visible;
+}
+/* Hung up a moment ago. */
+html.motion-ok .needs-seen:not([data-seen]) .key {
+  transform: rotate(24deg);
+}
+html.motion-ok .needs-seen[data-seen] .key {
+  transition: transform 2400ms linear(0, 0.36 5%, 1.05 11%, 1.52 17%, 1.6 20%, 1.42 26%, 0.98 33%, 0.72 40%, 0.7 44%, 0.88 52%, 1.1 60%, 1.14 65%, 1.02 75%, 0.95 82%, 0.98 91%, 1) 300ms;
+}
+.rack__tag {
+  position: relative;
+  margin: 0;
+  padding: 13px 18px 14px 36px;
+  font: 600 15px/1.4 var(--font-montserrat);
+  color: #1a1a1a;
+  background: #fbf5e9;
+  clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 calc(100% - 18px), 0 18px);
+}
+.rack__tag::before {
+  content: "";
+  position: absolute;
+  left: 13px;
+  top: 50%;
+  width: 10px;
+  height: 10px;
+  margin-top: -5px;
+  border-radius: 50%;
+  background: #2b1810;
+  box-shadow: 0 0 0 2.5px #b98a4c;
+}
+
+@media (min-width: 768px) {
+  .rack {
+    width: calc(100% - 64px);
+    padding: 32px 34px 36px;
+  }
+  .rack__none {
+    position: absolute;
+    right: 30px;
+    top: -20px;
+    margin: 0;
+    padding: 18px 28px 20px;
+    font-size: 21px;
+    rotate: 1.4deg;
+  }
+  .rack__title {
+    max-width: 14ch;
+  }
+  .rack__hooks {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0 14px;
+    margin-top: 30px;
+  }
+  .rack__hooks li {
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-content: start;
+    gap: 12px;
+    text-align: center;
+  }
+  .rack__label {
+    width: 100%;
+    padding: 9px 8px 10px;
+  }
+  .rack__today {
+    margin-top: 26px;
+  }
+}
+@media (min-width: 1024px) {
+  .rack {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 216px;
+    column-gap: 40px;
+    width: calc(100% - 96px);
+    margin-top: 120px;
+    padding: 36px 40px 40px;
+  }
+  .rack__title,
+  .rack__hooks {
+    grid-column: 1;
+  }
+  .rack__title {
+    max-width: none;
+  }
+  .rack__today {
+    grid-column: 2;
+    grid-row: 2;
+    grid-template-columns: minmax(0, 1fr);
+    justify-items: center;
+    align-content: start;
+    gap: 12px;
+    margin-top: 34px;
+  }
+  .hook-place {
+    height: 128px;
+  }
+  .hook {
+    width: 44px;
+    margin-left: -22px;
+  }
+  .key-ghost,
+  .key {
+    top: 23px;
+    width: 46px;
+    margin-left: -23px;
+  }
+  .key {
+    width: 50px;
+    margin-left: -25px;
+  }
+}
+@media print {
+  .method-track,
+  .method-own,
+  .rack svg {
+    display: none;
+  }
+  .draft :is(.method-step__label, .method-step__title, .method-step__body),
+  .method-lede,
+  .rack__title {
+    color: #1a1a1a;
+  }
+}

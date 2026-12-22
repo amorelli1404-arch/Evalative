@@ -2,22 +2,23 @@
 
 // components/marketing/chapters/ChPricing.tsx
 //
-// Chapter 06 "Plans and pricing" (build-spec §1, §6 WP-E). Ivory.
+// Chapter 06 "Plans and pricing" (build-spec §1, §6 WP-E). Late evening: the
+// windows are lit.
 //
 //   ChapterFrame #pricing
-//     lake-room photo behind the whole chapter
+//     lake-house photo behind the whole chapter
 //     opener
-//     PricingSection body: the three plan cards
-//       (StaggerRise; prices never count), the compact Nearby Match card
-//       under Max (D8) and the payments footnote.
-//     FoundingOffer: the goldSoft closing panel (inner id "founding-list"),
+//     PricingSection body: a street of three plots, a house and a deed on
+//       each (prices never count), the Nearby Match rider under Max (D8)
+//       and the payments note beside the prices.
+//     FoundingOffer: the sealed envelope (inner id "founding-list"),
 //       always the last thing in the chapter (the conversion point).
 //
 // Primary action: chapters.ts computes the label from
 // NEXT_PUBLIC_WAITLIST_ENDPOINT (the same rule as roadmapData's
 // WAITLIST_OPEN): "Join the founding list" only when the form can store an
 // email, otherwise "See the founding list". It is a plain #founding-list
-// link, so it works without JS. "Compare the plans" in the panel scrolls
+// link, so it works without JS. "Compare the plans" on the envelope scrolls
 // back to the chapter top.
 
 import { useRef } from "react";
@@ -37,20 +38,21 @@ function scrollToChapterTop() {
 
 export default function ChPricing() {
   const bodyRef = useRef<HTMLDivElement>(null);
-  // The plan cards and the Nearby card carry data-rise (PricingSection "body"
-  // variant); PricingSection itself stays GSAP-free for /pricing.
+  // The payments note and the rider carry data-rise; the deeds have their own
+  // entrance (pricing.css). PricingSection itself stays GSAP-free for /pricing.
   useStaggerRise(bodyRef);
 
   return (
-    <ChapterFrame id="pricing" backdrop={<ChapterBackdrop photos={["lakeRoom"]} />}>
+    <ChapterFrame id="pricing" backdrop={<ChapterBackdrop photos={["lakeHouse"]} />}>
       <ChapterOpener id="pricing" />
-      {/* Bottom padding (not a margin on FoundingOffer): a margin would collapse out of the chapter. */}
       <div className="photo-body">
-        <div className="mx-auto w-full max-w-[1200px] px-5 pb-[72px] pt-12 sm:px-8 md:pb-24 lg:px-12 lg:pt-16 xl:pb-32">
+        {/* street-wrap: not a layer of its own, so the lots can lie under the storm (pricing.css).
+            Bottom padding (not a margin on FoundingOffer): a margin would collapse out of the chapter. */}
+        <div className="street-wrap mx-auto w-full max-w-[1200px] px-5 pb-[88px] pt-6 sm:px-8 md:pb-28 lg:px-12 xl:pb-36">
           <div ref={bodyRef}>
             <PricingSection variant="body" />
           </div>
-          <FoundingOffer onSeePricing={scrollToChapterTop} className="mt-16 md:mt-20" />
+          <FoundingOffer onSeePricing={scrollToChapterTop} className="mt-20 md:mt-28" />
         </div>
       </div>
     </ChapterFrame>

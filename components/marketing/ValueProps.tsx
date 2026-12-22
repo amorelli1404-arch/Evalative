@@ -1,18 +1,18 @@
 "use client";
 
 import { useRef } from "react";
-import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
+import { useSeen } from "./cards/useSeen";
 import LineReveal from "./motion/LineReveal";
 import { useStaggerRise } from "./motion/StaggerRise";
+import HouseSlot from "./voxels/HouseSlot";
+import "./independence.css";
 
 /**
  * components/marketing/ValueProps.tsx
  *
- * The statement and ledger of chapter 05 "Independent by design"
- * (build-spec §1, §6 WP-E). The chapter wrapper (chapters/ChIndependence
- * .tsx) supplies the section, the full-bleed photo F with the opener (h2,
- * promise "No commissions, no referral fees, no stake in what you
- * decide.", "Compare plans") and, after this, the comparison, all on ink.
+ * The statement and the ledger of chapter 05 "Independent by design". The
+ * chapter wrapper (chapters/ChIndependence.tsx) supplies the section, the
+ * photo with the opener and, after this, the comparison.
  *
  * Independence is stated as a fact about Evalative, never as a criticism
  * of agents, lenders or contractors, and in words that stay true under a
@@ -24,11 +24,13 @@ import { useStaggerRise } from "./motion/StaggerRise";
  * The "not enough data" refusal is not built in the engine yet, so its row
  * is worded as design intent, not as something that happens today.
  *
+ * The two sentences weigh the same: one over each pan of the scales, which
+ * stay level between a home and a heap of coins. In front of them lies the
+ * ledger, open at two pages.
+ *
  * Motion: the statement rises line by line (LineReveal: an sr-only copy is
- * read, only an aria-hidden copy is split); the ledger rows rise in as a
- * group (StaggerRise). Reduced motion, the failsafe or no JS: final state.
- * The root paints ink itself so the block stays readable wherever it is
- * rendered.
+ * read, only an aria-hidden copy is moved); the ledger opens once, when first
+ * seen. Reduced motion, the failsafe or no JS: final state.
  */
 
 const LEDGER: { label: string; rows: string[] }[] = [
@@ -42,74 +44,54 @@ const LEDGER: { label: string; rows: string[] }[] = [
   },
 ];
 
-function GoldCheck() {
+/** Ticked by hand, so no two are the same. The row's text carries the meaning. */
+const TICKS = [
+  "M3 15.5c2 1.5 4 4 5.5 7C12 15 17 8 25 3",
+  "M4 14c2 2 3.5 4.5 4.5 7.5C12.5 14 18.5 7.5 26 4.5",
+  "M3 13.5c2.5 1.5 4.5 4.5 6 8C13 13 17.5 6.5 24 2.5",
+];
+
+function Tick({ n }: { n: number }) {
   return (
-    <svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 14 14" fill="none" className="shrink-0">
-      <path d="M2.5 7.4 5.6 10.4 11.5 3.8" stroke={C.gold} strokeWidth="1.6" strokeLinecap="square" />
+    <svg className="ledger__tick" viewBox="0 0 28 26" aria-hidden="true" focusable="false">
+      <path d={TICKS[n % TICKS.length]} />
     </svg>
   );
 }
 
 export default function ValueProps({ className = "" }: { className?: string }) {
   const rootRef = useRef<HTMLDivElement>(null);
+  const bookRef = useRef<HTMLDivElement>(null);
   useStaggerRise(rootRef);
+  useSeen(bookRef);
 
   return (
-    <div ref={rootRef} className={`mk-focus-dark w-full ${className}`}>
-      <div className="mx-auto grid w-full max-w-[1200px] items-start gap-12 px-5 sm:px-8 lg:grid-cols-12 lg:gap-8 lg:px-12">
-        <div className="lg:col-span-6">
-          <h3
-            id="independence-statement"
-            style={{
-              fontFamily: F.display,
-              fontWeight: 500,
-              fontSize: "clamp(1.75rem, 1.3rem + 1.6vw, 2.625rem)",
-              lineHeight: 1.12,
-              letterSpacing: "-0.01em",
-              color: C.onDark,
-              textWrap: "balance",
-            }}
-          >
-            <LineReveal text="Evalative has no stake in what you decide." />{" "}
-            <LineReveal text="So the answer has no one else to please." className="text-[#D4AF37]" />
-          </h3>
-          <p
-            data-rise=""
-            className="mt-8 max-w-[56ch]"
-            style={{ fontFamily: F.sans, fontSize: "17px", lineHeight: 1.65, color: C.onDarkMuted, textWrap: "pretty" }}
-          >
-            We don&apos;t sell homes, loans or renovations. Agents, lenders and contractors do valuable work; Evalative is the
-            second opinion you check before you call them.
-          </p>
-        </div>
+    <div ref={rootRef} className={`stake ${className}`}>
+      <h3 id="independence-statement" className="stake__words" data-quiet="">
+        <LineReveal text="Evalative has no stake in what you decide." />{" "}
+        <LineReveal text="So the answer has no one else to please." />
+      </h3>
+      <p data-rise="" className="stake__more" data-quiet="">
+        <span>We don&apos;t sell homes, loans or renovations.</span>{" "}
+        <span>
+          Agents, lenders and contractors do valuable work; Evalative is the second opinion you check before you call them.
+        </span>
+      </p>
 
-        <div className="p-6 sm:p-8 lg:col-span-5 lg:col-start-8" style={{ border: "1px solid rgba(247,245,239,0.28)", borderRadius: 2 }}>
+      <HouseSlot house="scales" hour="night" yaw={0.12} className="stake__scales" />
+
+      <div ref={bookRef} className="ledger needs-seen">
+        <div className="ledger__book" data-tilt="1.5">
           {LEDGER.map((group, g) => {
             const headingId = `independence-ledger-${g}`;
             return (
-              <div key={group.label} className={g > 0 ? "mt-8 pt-8" : ""} style={g > 0 ? { borderTop: "1px solid rgba(247,245,239,0.28)" } : undefined}>
-                <h4
-                  id={headingId}
-                  style={{ fontFamily: F.sans, fontSize: "14px", fontWeight: 600, color: C.onDarkMuted }}
-                >
-                  {group.label}
-                </h4>
-                <ul aria-labelledby={headingId} className="mt-3">
-                  {group.rows.map((row) => (
-                    <li
-                      key={row}
-                      data-rise=""
-                      className="flex items-center gap-3 py-3"
-                      style={{ fontFamily: F.sans, fontSize: "15px", lineHeight: 1.5, color: C.onDark }}
-                    >
+              <div key={group.label} className="ledger__page">
+                <h4 id={headingId}>{group.label}</h4>
+                <ul aria-labelledby={headingId}>
+                  {group.rows.map((row, i) => (
+                    <li key={row}>
+                      <Tick n={i + g} />
                       <span>{row}</span>
-                      {/* Dotted leader to the check. Decorative; the row text carries the meaning. */}
-                      <span
-                        aria-hidden="true"
-                        className="min-w-[24px] flex-1 self-end"
-                        style={{ borderBottom: `1px dotted ${C.onDarkMuted}`, opacity: 0.5, marginBottom: "0.4em" }}
-                      />
-                      <GoldCheck />
                     </li>
                   ))}
                 </ul>

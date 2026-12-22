@@ -24,7 +24,11 @@
 //   inner block itself and may mark it with its own data-theme.
 
 import type { CSSProperties, ReactNode } from "react";
-import { chapterNumber, getChapter, type ChapterId, type ChapterTheme } from "./chapters";
+import { chapterNumber, getChapter, type ChapterHour, type ChapterId, type ChapterTheme } from "./chapters";
+import "../street.css";
+
+/** Hours that begin behind a street of lit houses (street.css): from dusk to the last of the night. */
+const STREET: readonly ChapterHour[] = ["dusk", "blue", "night", "deep", "late"];
 
 export interface ChapterFrameProps {
   id: ChapterId;
@@ -46,12 +50,20 @@ export default function ChapterFrame({ id, children, theme, sentinel = true, bac
       id={id}
       data-chapter={chapterNumber(id)}
       data-theme={resolvedTheme}
+      data-hour={def.hour}
       data-layout={def.layout}
       aria-labelledby={`${id}-title`}
       className={`chapter ${backdrop ? "chapter--photo" : ""} ${resolvedTheme === "ink" ? "mk-focus-dark" : ""} ${className}`}
       style={style}
     >
       {backdrop}
+      {STREET.includes(def.hour) ? (
+        <div className="chapter-street" aria-hidden="true">
+          <span className="chapter-street__far" />
+          <span className="chapter-street__near" />
+          <span className="chapter-street__lit" />
+        </div>
+      ) : null}
       {children}
       {sentinel ? <span id={`${id}-end`} data-chapter-end="" tabIndex={-1} className="block h-0 outline-none" /> : null}
     </section>

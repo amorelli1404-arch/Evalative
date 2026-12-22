@@ -1,9 +1,12 @@
-import type { CSSProperties, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import type { MarketingSample, SampleDecision } from "../../lib/marketingSamples";
 import { SAMPLE_HOME } from "../../lib/marketingSamples";
-import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
+import { MARKETING_FONT as F } from "./tokens";
 import { PHOTOS } from "./chapters/photos";
-import CountUp from "./motion/CountUp";
+import Dial from "./cards/Dial";
+import Seal from "./cards/Seal";
+import DrumNumber from "./numbers/DrumNumber";
+import "./cards/cards.css";
 
 /**
  * components/marketing/SampleEvaluations.tsx
@@ -34,9 +37,9 @@ export interface SamplePhoto {
 
 // Self-hosted chapter photos (build-spec §5.1 review fix R7), so each
 // decision keeps one photo across the page: the same kitchen, farmhouse and
-// living room as the "Choose your decision" chapter. Credits (Unsplash
-// License): Cat Han (kitchen), GoodLifeConstruction (farmhouse), Clay Banks
-// (living room); see public/hero/CREDITS.md. They are representative only:
+// dining room as the "Choose your decision" chapter. Credits (Unsplash
+// License): Jonathan Ikemura (kitchen), Clay Banks (farmhouse), Roberto
+// Nickson (dining room); see public/hero/CREDITS.md. They are representative only:
 // the sample home is not a real address.
 const photo = (key: "kitchen" | "farmhouse" | "living", alt: string): SamplePhoto => {
   const p = PHOTOS[key];
@@ -44,9 +47,9 @@ const photo = (key: "kitchen" | "farmhouse" | "living", alt: string): SamplePhot
 };
 
 export const SAMPLE_PHOTOS: Record<SampleDecision, SamplePhoto> = {
-  renovation_evaluation: photo("kitchen", "Representative photo of a light kitchen with a large garden window. It is not the sample home."),
-  sell_vs_rent: photo("farmhouse", "Representative photo of a white board-and-batten home with a wooden front door. It is not the sample home."),
-  rent_vs_buy: photo("living", "Representative photo of a bright open-plan dining and living room. It is not the sample home."),
+  renovation_evaluation: photo("kitchen", "Representative photo of a kitchen in the evening, three lamps lit over a long stone island. It is not the sample home."),
+  sell_vs_rent: photo("farmhouse", "Representative photo of a white clapboard house at dusk with its porch lit and a red front door. It is not the sample home."),
+  rent_vs_buy: photo("living", "Representative photo of a dining room at sunset with a wide window on the ocean. It is not the sample home."),
 };
 
 /** Style props for a next/image showing a SamplePhoto with its focal points (object-cover). */
@@ -59,8 +62,8 @@ export function samplePhotoImageProps(p: SamplePhoto): { className: string; styl
 
 const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 
-/** "Sample home · $425,000 · 7-year horizon", from the demo assumptions. */
-export const SAMPLE_PLACE = `${SAMPLE_HOME.label} · ${usd(SAMPLE_HOME.value)} · ${SAMPLE_HOME.years}-year horizon`;
+/** "Sample home, $425,000, 7-year horizon", from the demo assumptions. */
+export const SAMPLE_PLACE = `${SAMPLE_HOME.label}, ${usd(SAMPLE_HOME.value)}, ${SAMPLE_HOME.years}-year horizon`;
 
 /** Card content shape shared by the engine samples and the refusal example. */
 export interface SampleCardContent {
@@ -89,115 +92,67 @@ export function toCardContent(s: MarketingSample): SampleCardContent {
   return { verdict: s.verdict, number: s.number, numberCaption: s.numberCaption, reason: s.reason, next: s.next, confidence: s.confidence };
 }
 
-function Part({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <div className="grid grid-cols-1 gap-1.5 py-4 sm:grid-cols-[132px_1fr] sm:gap-6" style={{ borderTop: `1px solid ${C.hairlineOnLight}` }}>
-      <span style={{ fontFamily: F.mono, fontSize: "12px", fontWeight: 500, letterSpacing: "0.08em", lineHeight: 1.3, textTransform: "uppercase", color: C.goldText, paddingTop: 3 }}>
-        {label}
-      </span>
-      <div>{children}</div>
-    </div>
-  );
-}
-
 /**
- * Splits an engine figure such as "71%", "+$41,200" or "12.5%" into a
- * CountUp value, prefix, suffix and decimals. Returns null for anything it
- * cannot reproduce exactly (then the figure renders as plain text).
- */
-export function parseSampleFigure(text: string): { value: number; prefix: string; suffix: string; decimals: number } | null {
-  const m = /^([+\-\u2212]?\$?)(\d{1,3}(?:,\d{3})*|\d+)(?:\.(\d+))?(%?)$/.exec(text);
-  if (!m) return null;
-  const decimals = m[3] ? m[3].length : 0;
-  const value = Number(`${m[2].replace(/,/g, "")}${m[3] ? `.${m[3]}` : ""}`);
-  if (!Number.isFinite(value)) return null;
-  const formatted = new Intl.NumberFormat("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals }).format(value);
-  if (`${m[1]}${formatted}${m[4]}` !== text) return null;
-  return { value, prefix: m[1], suffix: m[4], decimals };
-}
-
-/**
- * VERDICT / THE NUMBER / THE REASON / THE NEXT STEP / CONFIDENCE.
- * The confidence bar is rendered at its final width on the server, so
- * nobody ever sees a 0% bar before hydration.
+ * The four parts and the confidence score, as they stand on the sheet
+ * (cards/cards.css). The figure is on drums, the score on a gauge.
  *
- * `countUp` (verdict chapter only, first view of the default tab): THE
- * NUMBER counts up once when it scrolls into view (build-spec §3.4
- * CountUp). The final value is server-rendered and read by screen readers.
- * Never set it in the interactive demo (D10): a form's live result must
- * read instantly.
+ * `play` (verdict chapter only): the drums turn and the needle swings once,
+ * when first seen. Never in the interactive demo (D10): a live result must
+ * read at once.
  */
-export function SampleCardParts({ data, compact = false, countUp = false }: { data: SampleCardContent; compact?: boolean; countUp?: boolean }) {
+export function SampleCardParts({ data, compact = false, play = false }: { data: SampleCardContent; compact?: boolean; play?: boolean }) {
   const refused = data.confidence === null;
-  const figure = countUp && !refused ? parseSampleFigure(data.number) : null;
   return (
-    <div>
-      <Part label="Verdict">
-        <p style={{ fontFamily: F.display, fontSize: compact ? "24px" : "clamp(26px, 1.3rem + 1vw, 34px)", fontWeight: 600, lineHeight: 1.15, color: C.ink, textWrap: "balance" }}>
-          {data.verdict}
+    <div className={compact ? "parts--compact" : undefined}>
+      <span className="parts__label">Verdict</span>
+      <p className="parts__verdict">{data.verdict}</p>
+
+      <div className="mt-5">
+        <span className="parts__label">The number</span>
+        <p className="parts__drums">
+          <DrumNumber value={data.number} label={refused ? data.numberCaption : undefined} play={play} />
         </p>
-      </Part>
-      <Part label="The number">
-        <p
-          className={refused ? "inline-block" : "key-underline inline-block"}
-          style={{
-            fontFamily: F.mono,
-            fontWeight: 500,
-            fontSize: compact ? "36px" : "clamp(2.25rem, 1.8rem + 2vw, 3.5rem)",
-            lineHeight: 1,
-            letterSpacing: "-0.02em",
-            color: refused ? C.inkMuted : C.ink,
-            fontVariantNumeric: "lining-nums tabular-nums",
-          }}
-        >
-          {refused ? (
-            <span aria-hidden="true">{data.number}</span>
-          ) : figure ? (
-            <CountUp
-              value={figure.value}
-              prefix={figure.prefix}
-              suffix={figure.suffix}
-              format={{ minimumFractionDigits: figure.decimals, maximumFractionDigits: figure.decimals }}
-              srText={data.number}
-            />
-          ) : (
-            data.number
-          )}
-        </p>
-        <p className="mt-4" style={{ fontFamily: F.sans, fontSize: "14px", lineHeight: 1.5, color: C.inkMuted }}>
+        <p className="parts__caption" aria-hidden={refused || undefined}>
           {data.numberCaption}
         </p>
-      </Part>
-      <Part label="The reason">
-        <p style={{ fontFamily: F.sans, fontSize: "15px", lineHeight: 1.6, color: C.ink }}>{data.reason}</p>
-      </Part>
-      <Part label="The next step">
-        <p style={{ fontFamily: F.sans, fontSize: "15px", lineHeight: 1.6, color: C.ink }}>{data.next}</p>
-      </Part>
-      <Part label="Confidence">
-        {data.confidence === null ? (
-          <p style={{ fontFamily: F.sans, fontSize: "15px", fontWeight: 600, lineHeight: 1.5, color: C.ink }}>{data.confidenceNote}</p>
-        ) : (
-          <>
-            <div className="flex items-center gap-4">
-              <div
-                className="h-[6px] flex-1 overflow-hidden"
-                style={{ backgroundColor: C.goldSoft, borderRadius: 2 }}
-                role="img"
-                aria-label={`Sample confidence: ${data.confidence} out of 100`}
-              >
-                <div className="mk-bar h-full" style={{ width: `${data.confidence}%`, backgroundColor: C.gold }} />
-              </div>
-              <span aria-hidden="true" style={{ fontFamily: F.mono, fontSize: "15px", fontWeight: 500, color: C.ink, fontVariantNumeric: "tabular-nums" }}>
-                {data.confidence}%
-              </span>
-            </div>
-            <p className="mt-2" style={{ fontFamily: F.sans, fontSize: "13px", lineHeight: 1.5, color: C.inkMuted }}>
-              Below a set minimum, the card is designed to give no verdict at all.
+      </div>
+
+      <hr className="groove my-6" />
+
+      <div className="parts__pair">
+        <div>
+          <span className="parts__label">The reason</span>
+          <p className="parts__text">{data.reason}</p>
+        </div>
+        <div>
+          <span className="parts__label">The next step</span>
+          <p className="parts__text">{data.next}</p>
+        </div>
+      </div>
+
+      <hr className="groove my-6" />
+
+      <div className="parts__foot">
+        {data.confidence === null ? null : <Dial value={data.confidence} />}
+        <div>
+          <span className="parts__label">Confidence</span>
+          {data.confidence === null ? (
+            <p className="parts__text" style={{ fontWeight: 600 }}>
+              {data.confidenceNote}
             </p>
-          </>
-        )}
-      </Part>
+          ) : (
+            <>
+              <p aria-hidden="true" style={{ fontFamily: F.display, fontSize: "30px", fontWeight: 700, lineHeight: 1.2, fontVariantNumeric: "lining-nums" }}>
+                {data.confidence}%
+              </p>
+              <p className="mt-1" style={{ fontFamily: F.sans, fontSize: "13px", lineHeight: 1.5, color: "#4a4038" }}>
+                Below a set minimum, the card is designed to give no verdict at all.
+              </p>
+            </>
+          )}
+        </div>
+        {refused ? null : <Seal />}
+      </div>
     </div>
   );
 }

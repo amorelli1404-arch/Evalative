@@ -1,14 +1,15 @@
 import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
 import { buttonProps, StatusTag } from "./ui";
+import "./pricing.css";
 
 /**
  * components/marketing/NearbyMatchFeature.tsx
  *
  * "Nearby Match", a planned Max feature (build-spec D8: kept).
  *
- * - `compact`: the small "Coming next" card that PricingSection renders
- *   under the Max card in chapter 06 (title, one line, the `soon` tag).
- *   No figures, no illustration.
+ * - `compact`: the "Coming next" slip that PricingSection tucks under the
+ *   Max deed in chapter 06, like a rider to a contract (title, one line, the
+ *   `soon` tag). No figures, no illustration.
  * - default: the full spotlight with an illustrated map. The Roadmap
  *   section that rendered it is gone; it is kept for a possible feature page.
  *
@@ -23,32 +24,20 @@ const MOCK = [
   { label: "4 bd · 2 ba · 1,880 sq ft", d: "1.3 mi", fit: 74 },
 ];
 
-const MONO_LABEL = {
-  fontFamily: F.mono,
-  fontSize: "12px",
-  fontWeight: 500,
-  letterSpacing: "0.08em",
-  textTransform: "uppercase",
-  lineHeight: 1.4,
-} as const;
+const LABEL = { fontFamily: F.sans, fontSize: "14px", fontWeight: 600, lineHeight: 1.4 } as const;
 
 export function NearbyMatchSpotlight({ compact = false, className = "" }: { compact?: boolean; className?: string }) {
   if (compact) {
     return (
-      <article
-        id="nearby-match"
-        aria-labelledby="nearby-title"
-        className={`p-6 sm:p-8 ${className}`}
-        style={{ backgroundColor: C.white, border: `1px solid ${C.hairlineOnLight}`, borderRadius: 2 }}
-      >
-        <p style={{ ...MONO_LABEL, color: C.goldText }}>Max plan</p>
-        <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-2">
-          <h3 id="nearby-title" style={{ fontFamily: F.display, fontWeight: 600, fontSize: "22px", lineHeight: 1.2, color: C.ink }}>
-            Nearby Match
-          </h3>
+      <article id="nearby-match" aria-labelledby="nearby-title" className={`rider ${className}`}>
+        <p className="deed__label" style={{ color: "#735412" }}>
+          Max plan
+        </p>
+        <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-2">
+          <h3 id="nearby-title">Nearby Match</h3>
           <StatusTag tone="soon" />
         </div>
-        <p className="mt-3" style={{ fontFamily: F.sans, fontSize: "15px", lineHeight: 1.6, color: C.inkMuted, textWrap: "pretty" }}>
+        <p className="mt-3" style={{ fontSize: "15px", lineHeight: 1.6, color: "#4a4038", textWrap: "pretty" }}>
           Will set your verdict next to comparable homes around you, once a listings source is connected.
         </p>
       </article>
@@ -63,7 +52,7 @@ export function NearbyMatchSpotlight({ compact = false, className = "" }: { comp
       style={{ backgroundColor: C.white, border: `1px solid ${C.hairlineOnLight}`, borderRadius: 2 }}
     >
       <div>
-        <p style={{ ...MONO_LABEL, color: C.goldText }}>Max plan</p>
+        <p style={{ ...LABEL, color: C.goldText }}>Max plan</p>
         <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2">
           <h3
             id="nearby-title"
@@ -86,7 +75,7 @@ export function NearbyMatchSpotlight({ compact = false, className = "" }: { comp
       </div>
 
       <figure style={{ backgroundColor: C.ivory, border: `1px solid ${C.hairlineOnLight}`, borderRadius: 2, padding: "24px" }}>
-        <figcaption style={{ ...MONO_LABEL, color: C.inkMuted }}>Illustration of a planned feature. Not live listings.</figcaption>
+        <figcaption style={{ ...LABEL, color: C.inkMuted }}>Illustration of a planned feature. Not live listings.</figcaption>
         <p className="mt-4" style={{ fontFamily: F.sans, fontSize: "14px", fontWeight: 600, color: C.ink }}>
           Matches near a home (illustration)
         </p>
