@@ -66,7 +66,7 @@ const PRO_FEATURES: Feature[] = [
 const MAX_FEATURES: Feature[] = [
   {
     title: "Capital decision engine",
-    body: "Confidence-scored rent-vs-buy and sell-vs-rent recommendations from one set of assumptions.",
+    body: "Rent-vs-buy and sell-vs-rent recommendations, with the dollar gap between them, from one set of assumptions.",
     status: "sample",
   },
   {

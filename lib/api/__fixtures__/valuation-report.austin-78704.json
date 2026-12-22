@@ -1,0 +1,432 @@
+{
+  "location": {
+    "census_tract_geoid": "48453001311",
+    "county_fips": "48453",
+    "metro_code": "12420",
+    "metro_name": "Austin-Round Rock-San Marcos, TX Metro Area",
+    "latitude": "30.253506",
+    "longitude": "-97.748281"
+  },
+  "flood": {
+    "lookup_status": "no_mapped_hazard",
+    "zone": null,
+    "zone_subtype": null,
+    "in_special_flood_hazard_area": null,
+    "base_flood_elevation_ft": null,
+    "flood_insurance_likely_required": null
+  },
+  "price_trend": {
+    "neighborhood": {
+      "geography": "tract",
+      "points": [
+        {
+          "period_end": "2003-12-31",
+          "index_value": "100.00"
+        },
+        {
+          "period_end": "2004-12-31",
+          "index_value": "107.93"
+        },
+        {
+          "period_end": "2005-12-31",
+          "index_value": "100.30"
+        },
+        {
+          "period_end": "2006-12-31",
+          "index_value": "137.47"
+        },
+        {
+          "period_end": "2008-12-31",
+          "index_value": "147.76"
+        },
+        {
+          "period_end": "2009-12-31",
+          "index_value": "173.72"
+        },
+        {
+          "period_end": "2010-12-31",
+          "index_value": "171.38"
+        },
+        {
+          "period_end": "2011-12-31",
+          "index_value": "162.22"
+        },
+        {
+          "period_end": "2012-12-31",
+          "index_value": "190.94"
+        },
+        {
+          "period_end": "2013-12-31",
+          "index_value": "201.67"
+        }
+      ],
+      "yoy_change_pct": "5.62",
+      "annualized_5yr_pct": "6.42"
+    },
+    "metro": {
+      "geography": "metro",
+      "points": [
+        {
+          "period_end": "2020-12-31",
+          "index_value": "377.09"
+        },
+        {
+          "period_end": "2021-03-31",
+          "index_value": "393.50"
+        },
+        {
+          "period_end": "2021-06-30",
+          "index_value": "439.21"
+        },
+        {
+          "period_end": "2021-09-30",
+          "index_value": "484.43"
+        },
+        {
+          "period_end": "2021-12-31",
+          "index_value": "500.56"
+        },
+        {
+          "period_end": "2022-03-31",
+          "index_value": "524.66"
+        },
+        {
+          "period_end": "2022-06-30",
+          "index_value": "570.80"
+        },
+        {
+          "period_end": "2022-09-30",
+          "index_value": "567.41"
+        },
+        {
+          "period_end": "2022-12-31",
+          "index_value": "534.44"
+        },
+        {
+          "period_end": "2023-03-31",
+          "index_value": "525.82"
+        },
+        {
+          "period_end": "2023-06-30",
+          "index_value": "519.02"
+        },
+        {
+          "period_end": "2023-09-30",
+          "index_value": "514.64"
+        },
+        {
+          "period_end": "2023-12-31",
+          "index_value": "500.04"
+        },
+        {
+          "period_end": "2024-03-31",
+          "index_value": "509.67"
+        },
+        {
+          "period_end": "2024-06-30",
+          "index_value": "506.22"
+        },
+        {
+          "period_end": "2024-09-30",
+          "index_value": "506.61"
+        },
+        {
+          "period_end": "2024-12-31",
+          "index_value": "498.80"
+        },
+        {
+          "period_end": "2025-03-31",
+          "index_value": "505.29"
+        },
+        {
+          "period_end": "2025-06-30",
+          "index_value": "504.90"
+        },
+        {
+          "period_end": "2025-09-30",
+          "index_value": "504.35"
+        },
+        {
+          "period_end": "2025-12-31",
+          "index_value": "502.05"
+        },
+        {
+          "period_end": "2026-03-31",
+          "index_value": "501.40"
+        },
+        {
+          "period_end": "2026-06-30",
+          "index_value": "505.61"
+        },
+        {
+          "period_end": "2026-09-30",
+          "index_value": "493.20"
+        }
+      ],
+      "yoy_change_pct": "-2.21",
+      "annualized_5yr_pct": "0.36"
+    },
+    "attribution": "This product uses FHFA Data but is neither endorsed nor certified by FHFA."
+  },
+  "market_conditions": {
+    "zip_code": "78704",
+    "as_of_month": "2026-11-01",
+    "median_listing_price": "728000.00",
+    "median_listing_price_yoy_pct": "-8.89",
+    "median_listing_price_per_sqft": "510.00",
+    "active_listing_count": 295,
+    "active_listing_count_yoy_pct": "-7.97",
+    "median_days_on_market": "88.0",
+    "median_days_on_market_yoy_pct": "3.24",
+    "price_reduced_share": "0.2063",
+    "pending_ratio": "0.1749",
+    "low_sample_warning": false,
+    "conditions_label": "buyer_favored",
+    "conditions_signals": [
+      "homes_sitting_longer",
+      "weak_pending_demand"
+    ],
+    "history": [
+      {
+        "month": "2026-11-01",
+        "median_listing_price": "728000.00",
+        "median_days_on_market": "88.0",
+        "active_listing_count": 295
+      }
+    ],
+    "attribution": "Market data: Realtor.com Economic Research"
+  },
+  "neighborhood": null,
+  "construction_costs": {
+    "cost_multiplier_vs_2024": "1.1198",
+    "materials_as_of": "2026-11-01",
+    "labor_as_of": "2026-11-01",
+    "attribution": "Source: U.S. Bureau of Labor Statistics (via FRED)"
+  },
+  "mortgage_rates": {
+    "points": [
+      {
+        "week_ending": "2025-12-23",
+        "rate_percent": "6.180"
+      },
+      {
+        "week_ending": "2025-12-30",
+        "rate_percent": "6.150"
+      },
+      {
+        "week_ending": "2026-01-07",
+        "rate_percent": "6.160"
+      },
+      {
+        "week_ending": "2026-01-14",
+        "rate_percent": "6.060"
+      },
+      {
+        "week_ending": "2026-01-21",
+        "rate_percent": "6.090"
+      },
+      {
+        "week_ending": "2026-01-28",
+        "rate_percent": "6.100"
+      },
+      {
+        "week_ending": "2026-02-04",
+        "rate_percent": "6.110"
+      },
+      {
+        "week_ending": "2026-02-11",
+        "rate_percent": "6.090"
+      },
+      {
+        "week_ending": "2026-02-18",
+        "rate_percent": "6.010"
+      },
+      {
+        "week_ending": "2026-02-25",
+        "rate_percent": "5.980"
+      },
+      {
+        "week_ending": "2026-03-04",
+        "rate_percent": "6.000"
+      },
+      {
+        "week_ending": "2026-03-11",
+        "rate_percent": "6.110"
+      },
+      {
+        "week_ending": "2026-03-18",
+        "rate_percent": "6.220"
+      },
+      {
+        "week_ending": "2026-03-25",
+        "rate_percent": "6.380"
+      },
+      {
+        "week_ending": "2026-04-01",
+        "rate_percent": "6.460"
+      },
+      {
+        "week_ending": "2026-04-08",
+        "rate_percent": "6.370"
+      },
+      {
+        "week_ending": "2026-04-15",
+        "rate_percent": "6.300"
+      },
+      {
+        "week_ending": "2026-04-22",
+        "rate_percent": "6.230"
+      },
+      {
+        "week_ending": "2026-04-29",
+        "rate_percent": "6.300"
+      },
+      {
+        "week_ending": "2026-05-06",
+        "rate_percent": "6.370"
+      },
+      {
+        "week_ending": "2026-05-13",
+        "rate_percent": "6.360"
+      },
+      {
+        "week_ending": "2026-05-20",
+        "rate_percent": "6.510"
+      },
+      {
+        "week_ending": "2026-05-27",
+        "rate_percent": "6.530"
+      },
+      {
+        "week_ending": "2026-06-03",
+        "rate_percent": "6.480"
+      },
+      {
+        "week_ending": "2026-06-10",
+        "rate_percent": "6.520"
+      },
+      {
+        "week_ending": "2026-06-17",
+        "rate_percent": "6.470"
+      },
+      {
+        "week_ending": "2026-06-24",
+        "rate_percent": "6.490"
+      },
+      {
+        "week_ending": "2026-07-01",
+        "rate_percent": "6.430"
+      },
+      {
+        "week_ending": "2026-07-08",
+        "rate_percent": "6.490"
+      },
+      {
+        "week_ending": "2026-07-15",
+        "rate_percent": "6.550"
+      },
+      {
+        "week_ending": "2026-07-22",
+        "rate_percent": "6.580"
+      },
+      {
+        "week_ending": "2026-07-29",
+        "rate_percent": "6.660"
+      },
+      {
+        "week_ending": "2026-08-05",
+        "rate_percent": "6.690"
+      },
+      {
+        "week_ending": "2026-08-12",
+        "rate_percent": "6.670"
+      },
+      {
+        "week_ending": "2026-08-19",
+        "rate_percent": "6.650"
+      },
+      {
+        "week_ending": "2026-08-26",
+        "rate_percent": "6.660"
+      },
+      {
+        "week_ending": "2026-09-02",
+        "rate_percent": "6.710"
+      },
+      {
+        "week_ending": "2026-09-09",
+        "rate_percent": "6.760"
+      },
+      {
+        "week_ending": "2026-09-16",
+        "rate_percent": "6.950"
+      },
+      {
+        "week_ending": "2026-09-23",
+        "rate_percent": "7.030"
+      },
+      {
+        "week_ending": "2026-09-30",
+        "rate_percent": "7.280"
+      },
+      {
+        "week_ending": "2026-10-07",
+        "rate_percent": "7.400"
+      },
+      {
+        "week_ending": "2026-10-14",
+        "rate_percent": "7.400"
+      },
+      {
+        "week_ending": "2026-10-21",
+        "rate_percent": "7.320"
+      },
+      {
+        "week_ending": "2026-10-28",
+        "rate_percent": "7.240"
+      },
+      {
+        "week_ending": "2026-11-04",
+        "rate_percent": "7.180"
+      },
+      {
+        "week_ending": "2026-11-11",
+        "rate_percent": "7.110"
+      },
+      {
+        "week_ending": "2026-11-18",
+        "rate_percent": "7.280"
+      },
+      {
+        "week_ending": "2026-11-24",
+        "rate_percent": "7.210"
+      },
+      {
+        "week_ending": "2026-12-02",
+        "rate_percent": "7.210"
+      },
+      {
+        "week_ending": "2026-12-09",
+        "rate_percent": "7.230"
+      },
+      {
+        "week_ending": "2026-12-16",
+        "rate_percent": "7.150"
+      }
+    ],
+    "current_rate_percent": "7.150",
+    "change_52w_pct_points": "0.970",
+    "attribution": "Source: Freddie Mac Primary Mortgage Market Survey"
+  },
+  "sales_comparison": {
+    "comparables": [],
+    "indicated_value": null,
+    "indicated_value_low": null,
+    "indicated_value_high": null,
+    "avm_value": null,
+    "reconciled_value": null,
+    "comp_weight_in_reconciliation": "0",
+    "time_adjustment_source": "fhfa_metro_quarterly",
+    "basis": "asking_prices"
+  }
+}

@@ -3,46 +3,85 @@
 /**
  * components/dashboard/PremiumDashboard.tsx
  *
- * The property workspace shell. Nine sections -- Overview, Valuation,
- * Market Research, Investment Analysis, Rental Analysis, Renovation,
- * Scenarios, Comparisons, Reports -- each with a small set of views. Every
- * view key (TabKey) from the previous tabbed dashboard still exists and
- * still works with onNavigate, so no panel had to change how it links
- * elsewhere; they are simply grouped by the question they answer. Max-only
- * engines stay gated exactly as before.
+ * The property workspace shell: the AssumptionsProvider, the five-section
+ * navigation and whichever view is open. The sections, their views and the
+ * old keys that now open part of another view are a table in
+ * lib/workspaceNav.ts; this file attaches a component to each view. Max-only
+ * engines show the plan note instead on Pro.
  *
- * The sections stay in reach: their bar is sticky under the header's pill
- * (.ws-bar in workspace.css), at every width.
+ * The open view is mirrored in the address as ?view=<key> (lib/viewUrl.ts),
+ * so a view can be linked to and back/forward move between views. The
+ * address is only read after mount, never while rendering.
  */
 
-import { useEffect, useRef, useState, type ComponentType } from "react";
-import AlertsManager from "./AlertsManager";
-import { AssumptionsProvider, useAssumptions } from "./AssumptionsContext";
-import CapitalDecisionEngine from "./CapitalDecisionEngine";
-import ComparativeMarketAnalysis from "./ComparativeMarketAnalysis";
+import dynamic from "next/dynamic";
+import { useCallback, useEffect, useRef, useState, type ComponentType, type MutableRefObject } from "react";
+import { SWRConfig } from "swr";
+import { SWR_DEFAULTS } from "../../lib/api/hooks";
+import { buildViewHref, viewFromSearch } from "../../lib/viewUrl";
+import { showWidget } from "../../lib/workspacePrefs";
+import { resolveView, sectionOfView, viewDirection, viewOf, type ResolvedView, type WorkspaceSection } from "../../lib/workspaceNav";
+import { AssumptionsProvider, useConnectedProperty } from "./AssumptionsContext";
+import DashboardHome from "./DashboardHome";
 import DashboardOverview from "./DashboardOverview";
-import DynamicRenovationEngine from "./DynamicRenovationEngine";
-import InvestmentMetrics from "./InvestmentMetrics";
-import InvestmentModel from "./InvestmentModel";
-import InvestmentScenarioSimulator from "./InvestmentScenarioSimulator";
-import MarketIntelligence from "./MarketIntelligence";
-import MicroMarketSensitivity from "./MicroMarketSensitivity";
-import NeighborhoodAnalytics from "./NeighborhoodAnalytics";
-import PortfolioManager from "./PortfolioManager";
-import PropertyComparison from "./PropertyComparison";
-import PropertyValuation from "./PropertyValuation";
-import RentalAnalysis from "./RentalAnalysis";
-import RenovationROI from "./RenovationROI";
-import ReportExport from "./ReportExport";
-import RunEvaluation from "./RunEvaluation";
-import ScenarioBuilder from "./ScenarioBuilder";
+import Entrance from "./entrance/Entrance";
+import SectionErrorBoundary from "./SectionErrorBoundary";
+import { Card, Notice, SecondaryButton } from "./cards";
+import { LoadingState, StatusDot } from "./states";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { PlanBadge, TextAction, ViewHeader, choiceProps, planned } from "./ui";
+import { ViewTransition, WorkspaceMotion } from "./motion";
+import { STAGE_SLOT_ID } from "./home/stage/StageBackdrop";
+import WorkspaceTopBar from "./WorkspaceTopBar";
+import { BottomTabBar, PathFooter, ViewPills } from "./WorkspaceNavigation";
+import CommandMenu from "./workspace/CommandMenu";
+import Sidebar from "./workspace/Sidebar";
+import { Icon } from "./workspace/icons";
+import ProfileProvider from "./workspace/ProfileProvider";
+import WorkspaceProvider, { useWorkspace } from "./workspace/WorkspaceProvider";
+import { useOpenProperty } from "./workspace/useOpenProperty";
+import { keepFieldClear } from "./workspace/keepFieldClear";
+import { useOpenForPrint } from "./workspace/useOpenForPrint";
+import { useSidebarRail } from "./workspace/useSidebarRail";
+import { useRecentActivity } from "./workspace/useRecentActivity";
+import { useRecordEnteredValues } from "./monitoring/useRecordEnteredValues";
+import { useMonthlySnapshot } from "./monthly/useMonthlySnapshot";
+import { focusAddressForm } from "./ConnectPropertyCard";
+
+/** Shown in a section's place while its code is being downloaded. */
+function SectionLoading() {
+  return <LoadingState label="Loading section" />;
+}
+
+// Only the Overview is needed at first paint, so it is the one view in the
+// first-load bundle. Every other view is downloaded when it is first opened.
+const AlertsManager = dynamic<PanelProps>(() => import("./AlertsManager"), { loading: SectionLoading });
+const CapitalDecisionEngine = dynamic<PanelProps>(() => import("./CapitalDecisionEngine"), { loading: SectionLoading });
+const ComparativeMarketAnalysis = dynamic<PanelProps>(() => import("./ComparativeMarketAnalysis"), { loading: SectionLoading });
+const InvestmentAnalysisView = dynamic<PanelProps>(() => import("./CombinedViews").then((m) => m.InvestmentAnalysisView), { loading: SectionLoading });
+const KitchenRenovation = dynamic<PanelProps>(() => import("./kitchen/KitchenRenovation"), { loading: SectionLoading });
+const MarketIntelligence = dynamic<PanelProps>(() => import("./MarketIntelligence"), { loading: SectionLoading });
+const MicroMarketSensitivity = dynamic<PanelProps>(() => import("./MicroMarketSensitivity"), { loading: SectionLoading });
+const MyProperties = dynamic<PanelProps>(() => import("./MyProperties"), { loading: SectionLoading });
+const NeighborhoodAnalytics = dynamic<PanelProps>(() => import("./NeighborhoodAnalytics"), { loading: SectionLoading });
+const PropertyComparison = dynamic<PanelProps>(() => import("./PropertyComparison"), { loading: SectionLoading });
+const PropertyValuation = dynamic<PanelProps>(() => import("./PropertyValuation"), { loading: SectionLoading });
+const RenovationView = dynamic<PanelProps>(() => import("./CombinedViews").then((m) => m.RenovationView), { loading: SectionLoading });
+const RentalAnalysis = dynamic<PanelProps>(() => import("./RentalAnalysis"), { loading: SectionLoading });
+const ReportExport = dynamic<PanelProps>(() => import("./ReportExport"), { loading: SectionLoading });
+const ReturnScenariosView = dynamic<PanelProps>(() => import("./CombinedViews").then((m) => m.ReturnScenariosView), { loading: SectionLoading });
+const RunEvaluation = dynamic<PanelProps>(() => import("./RunEvaluation"), { loading: SectionLoading });
+const AdvisorView = dynamic<PanelProps>(() => import("./advisor/AdvisorView"), { loading: SectionLoading });
+const MonitoringView = dynamic<PanelProps>(() => import("./monitoring/MonitoringView"), { loading: SectionLoading });
+const ProfileView = dynamic<PanelProps>(() => import("./personal/ProfileView"), { loading: SectionLoading });
+const RenovationProjects = dynamic<PanelProps>(() => import("./projects/RenovationProjects"), { loading: SectionLoading });
+const MonthlyReportView = dynamic<PanelProps>(() => import("./monthly/MonthlyReportView"), { loading: SectionLoading });
 
 export type DashboardTier = "pro" | "max";
 
 export type TabKey =
+  | "home"
   | "overview"
+  | "properties"
   | "evaluate"
   | "valuation"
   | "simulator"
@@ -60,269 +99,357 @@ export type TabKey =
   | "compare"
   | "dynamic_renovation"
   | "capital_decision"
-  | "micro_market";
+  | "micro_market"
+  | "kitchen"
+  | "advisor"
+  | "monitoring"
+  | "profile"
+  | "projects"
+  | "monthly";
 
 export interface PanelProps {
   tier: DashboardTier;
   onNavigate: (tab: TabKey) => void;
   onExport: () => void;
+  /** Views opened so far for the current property, for the analysis path. */
+  visitedViews?: readonly string[];
 }
 
-interface View {
-  key: TabKey;
-  label: string;
-  Component: ComponentType<PanelProps>;
-  maxOnly?: boolean;
-  /** Shown above the view: it runs on illustrative figures, not this property's data. */
-  sampleNote?: string;
-}
+/** Old keys that open part of another view; see WORKSPACE_VIEW_ALIASES. */
+type AliasKey = "metrics" | "dynamic_renovation" | "scenario" | "portfolio";
 
-interface Section {
-  key: string;
-  label: string;
-  views: View[];
-}
+type ViewKey = Exclude<TabKey, AliasKey>;
 
-const SECTIONS: Section[] = [
-  { key: "overview", label: "Overview", views: [{ key: "overview", label: "Overview", Component: DashboardOverview }] },
-  {
-    key: "valuation",
-    label: "Valuation",
-    views: [
-      { key: "valuation", label: "Evidence", Component: PropertyValuation },
-      { key: "cma", label: "Comparables estimator", Component: ComparativeMarketAnalysis },
-    ],
-  },
-  {
-    key: "market",
-    label: "Market Research",
-    views: [
-      { key: "market_intelligence", label: "Local market", Component: MarketIntelligence },
-      {
-        key: "neighborhood",
-        label: "Neighborhood",
-        Component: NeighborhoodAnalytics,
-        sampleNote: "Illustrative only: walkability, school and momentum figures here are sample values; no live neighborhood feed is connected yet.",
-      },
-      {
-        key: "micro_market",
-        label: "Rate sensitivity",
-        Component: MicroMarketSensitivity,
-        maxOnly: true,
-        sampleNote: "Illustrative only: the 8-week rate history here is sample data, and the sensitivity coefficient is yours to set.",
-      },
-    ],
-  },
-  {
-    key: "investment",
-    label: "Investment Analysis",
-    views: [
-      { key: "financial", label: "Investment model", Component: InvestmentModel },
-      { key: "metrics", label: planned("Property metrics"), Component: InvestmentMetrics },
-    ],
-  },
-  { key: "rental", label: "Rental Analysis", views: [{ key: "rental", label: "Rental analysis", Component: RentalAnalysis }] },
-  {
-    key: "renovation",
-    label: "Renovation",
-    views: [
-      { key: "renovation", label: "Renovation ROI", Component: RenovationROI },
-      { key: "dynamic_renovation", label: "Cost-adjusted renovation", Component: DynamicRenovationEngine, maxOnly: true },
-    ],
-  },
-  {
-    key: "scenarios",
-    label: "Scenarios",
-    views: [
-      { key: "simulator", label: "Return cases", Component: InvestmentScenarioSimulator },
-      { key: "scenario", label: "What-if", Component: ScenarioBuilder },
-      { key: "evaluate", label: planned("Property evaluation"), Component: RunEvaluation },
-      { key: "capital_decision", label: "Capital decisions", Component: CapitalDecisionEngine, maxOnly: true },
-    ],
-  },
-  {
-    key: "compare",
-    label: "Comparisons",
-    views: [
-      { key: "compare", label: "Compare properties", Component: PropertyComparison },
-      { key: "portfolio", label: "Portfolio", Component: PortfolioManager },
-    ],
-  },
-  {
-    key: "reports",
-    label: "Reports",
-    views: [
-      { key: "export", label: "Report and export", Component: ReportExport },
-      { key: "alerts", label: "History and alerts", Component: AlertsManager },
-    ],
-  },
-];
-
-const VIEW_SECTION = Object.fromEntries(
-  SECTIONS.flatMap((section) => section.views.map((view) => [view.key, section])),
-) as Record<TabKey, Section>;
+const VIEW_COMPONENTS: Record<ViewKey, ComponentType<PanelProps>> = {
+  home: DashboardHome,
+  overview: DashboardOverview,
+  properties: MyProperties,
+  valuation: PropertyValuation,
+  cma: ComparativeMarketAnalysis,
+  financial: InvestmentAnalysisView,
+  rental: RentalAnalysis,
+  compare: PropertyComparison,
+  market_intelligence: MarketIntelligence,
+  neighborhood: NeighborhoodAnalytics,
+  micro_market: MicroMarketSensitivity,
+  simulator: ReturnScenariosView,
+  renovation: RenovationView,
+  kitchen: KitchenRenovation,
+  evaluate: RunEvaluation,
+  capital_decision: CapitalDecisionEngine,
+  export: ReportExport,
+  alerts: AlertsManager,
+  advisor: AdvisorView,
+  monitoring: MonitoringView,
+  profile: ProfileView,
+  projects: RenovationProjects,
+  monthly: MonthlyReportView,
+};
 
 const PRINT_DELAY_MS = 150;
+/** How long a deep link waits for its part of a lazily loaded view to appear before settling for the top. */
+const ANCHOR_WAIT_MS = 1500;
 
-export default function PremiumDashboard({ tier }: { tier: DashboardTier }) {
+interface PremiumDashboardProps {
+  tier: DashboardTier;
+  /** Opens through the house (entrance/Entrance.tsx) the first time in a visit. */
+  hasEntrance?: boolean;
+}
+
+export default function PremiumDashboard({ tier, hasEntrance = false }: PremiumDashboardProps) {
+  const shell = <WorkspaceShell tier={tier} />;
   return (
-    <AssumptionsProvider>
-      <WorkspaceShell tier={tier} />
-    </AssumptionsProvider>
+    // One request policy for everything inside, the provider's own hooks included.
+    <SWRConfig value={SWR_DEFAULTS}>
+      <AssumptionsProvider>
+        <WorkspaceMotion>
+          <WorkspaceProvider>
+            <ProfileProvider>
+              {hasEntrance ? <Entrance>{shell}</Entrance> : shell}
+            </ProfileProvider>
+          </WorkspaceProvider>
+        </WorkspaceMotion>
+      </AssumptionsProvider>
+    </SWRConfig>
   );
 }
 
-function WorkspaceContext({ asHeading }: { asHeading: boolean }) {
-  const { connectedProperty } = useAssumptions();
-  const { property } = connectedProperty;
-  const status = property?.data_sync_status;
-  const label = property ? `${property.address_line1}, ${property.city}` : "Sample property";
-  const state = !property ? "Illustrative figures" : status === "synced" ? "Live data" : status === "failed" ? "Sync failed" : "Syncing";
-  const dot = !property ? COLORS.ochre : status === "synced" ? COLORS.moss : status === "failed" ? COLORS.clay : COLORS.ochre;
-  // The Overview names the property in its own h1; every other view is a chapter of it.
-  const Name = asHeading ? "h1" : "span";
+/** Name, status word and dot colour for whatever the workspace is analysing right now. */
+function describeWorkspace(connected: ReturnType<typeof useConnectedProperty>): { label: string; state: string; dot: string } {
+  const { propertyId, property, loadError, isSyncStalled } = connected;
+  if (!property) {
+    if (!propertyId) return { label: "Sample property", state: "Illustrative figures", dot: COLORS.ochre };
+    if (loadError) return { label: "Connected property", state: "Could not load", dot: COLORS.clay };
+    return { label: "Connected property", state: "Loading", dot: COLORS.ochre };
+  }
+  const label = `${property.address_line1}, ${property.city}`;
+  const status = property.data_sync_status;
+  if (status === "synced") return { label, state: "Live data", dot: COLORS.moss };
+  if (status === "failed") return { label, state: "Sync failed", dot: COLORS.clay };
+  return { label, state: isSyncStalled ? "Sync delayed" : "Syncing", dot: COLORS.ochre };
+}
+
+/**
+ * Says so when the connected property cannot be loaded, or its sync has
+ * stopped being polled, and offers the two ways out: ask again, or go back
+ * to the sample property. Both can take the notice away with the button
+ * just pressed, so the page then takes the focus (onUsed). Without it a saved property with an unreachable
+ * backend would sit on "Syncing" with no end.
+ */
+function ConnectionNotice({ onManage, onUsed }: { onManage: (() => void) | null; onUsed: () => void }) {
+  const { property, loadError, canRetryLoad, isSyncStalled, isLoadingProperty, retryLoad, disconnect } = useConnectedProperty();
+  const hasSyncFailed = property?.data_sync_status === "failed";
+  if (!loadError && !isSyncStalled && !hasSyncFailed) return null;
+  const message = loadError ?? (hasSyncFailed ? "Live data for this property could not be synced." : null) ?? "Syncing this property is taking longer than usual, so automatic checking has paused.";
+  const retryLabel = isLoadingProperty ? "Trying again…" : loadError ? "Try again" : "Check again";
   return (
-    <div className="flex min-w-0 items-center gap-2.5 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-      <Name className="truncate font-semibold" style={{ color: COLORS.ink }}>{label}</Name>
-      <span className="inline-flex shrink-0 items-center gap-2">
-        <span aria-hidden="true" className="inline-block rounded-full" style={{ width: 7, height: 7, backgroundColor: dot }} />
-        {/* On the narrowest phones the name comes first; the note above says what the sample is. */}
-        <span className={property ? undefined : "max-[359px]:sr-only"}>{state}</span>
-      </span>
-    </div>
+    <Notice
+      role="alert"
+      tone={loadError ? "negative" : "warning"}
+      title={message}
+      className="no-print mb-4"
+      actions={
+        <>
+          {/* A failed sync is a stored result: asking again only re-reads it. My Properties can start the sync itself again. */}
+          {hasSyncFailed && !loadError && onManage && <SecondaryButton onClick={() => { onManage(); onUsed(); }}>Sync again in My Properties</SecondaryButton>}
+          {((loadError && canRetryLoad) || isSyncStalled) && <SecondaryButton onClick={retryLoad} isBusy={isLoadingProperty}>{retryLabel}</SecondaryButton>}
+          <SecondaryButton onClick={() => { disconnect(); onUsed(); }}>Use the sample property</SecondaryButton>
+        </>
+      }
+    >
+      The figures below are typed-in or starting numbers, not live data for this property. Everything still works on your own numbers.
+    </Notice>
   );
 }
 
 function MaxUpsell() {
   return (
-    <div className="max-w-3xl pt-6 pb-10">
-      <ViewHeader title="This engine is part of the Max plan." badge={<PlanBadge plan="Max" className="mb-3" />} />
-      <p className="mt-4 max-w-xl text-[15px] leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        Cost-adjusted renovation returns, confidence-scored capital decisions and rate-sensitivity tracking, built on the
-        same assumptions you&apos;re already using.
-      </p>
-      <a href="/pricing" className="ws-link mt-5 inline-flex text-[15px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-        Compare plans
-      </a>
-    </div>
+    <Card title="This engine is part of the Max plan" titleId="max-upsell-title" headingLevel={2} description="Cost-adjusted renovation returns, side-by-side capital decisions and rate-sensitivity tracking, built on the same assumptions you're already using.">
+      <a href="/pricing" className="ws-primary inline-flex items-center justify-center px-4 min-h-[44px] text-[15px]" style={{ fontWeight: 600, color: COLORS.canvas, backgroundColor: COLORS.accent }}>Compare plans</a>
+    </Card>
   );
 }
 
-function SectionNav({ activeKey, onSelect }: { activeKey: string; onSelect: (tab: TabKey) => void }) {
-  const listRef = useRef<HTMLUListElement>(null);
+const CONTENT_ID = "workspace-content";
 
-  // On a phone the row is longer than the screen: keep the open section in it.
-  useEffect(() => {
-    const list = listRef.current;
-    const item = list?.querySelector<HTMLElement>("[aria-current]");
-    if (!list || !item) return;
-    list.scrollLeft = item.offsetLeft - (list.clientWidth - item.offsetWidth) / 2;
-  }, [activeKey]);
-
-  return (
-    <nav aria-label="Workspace sections" className="no-print">
-      <ul ref={listRef} className="ws-tabs">
-        {SECTIONS.map((section) => (
-          <li key={section.key}>
-            <button type="button" onClick={() => onSelect(section.views[0].key)} aria-current={section.key === activeKey ? "page" : undefined} className="ws-tab" data-label={section.label}>
-              {section.label}
-            </button>
-          </li>
-        ))}
-      </ul>
-    </nav>
-  );
+/**
+ * Puts the open view in the address bar. "push" adds a history entry, so
+ * Back returns to the view before; "replace" corrects the current entry.
+ * Next.js (14.1 and later) wraps these two History calls: given no state of
+ * its own it keeps its router state on the entry and updates the address it
+ * tracks, without asking the server for anything or remounting the page.
+ */
+function writeViewToUrl(view: ViewKey, mode: "push" | "replace") {
+  const { pathname, search, hash } = window.location;
+  const href = buildViewHref({ pathname, search, hash }, view);
+  if (href === `${pathname}${search}${hash}`) return;
+  if (mode === "push") window.history.pushState(null, "", href);
+  else window.history.replaceState(null, "", href);
 }
 
-function ViewNav({ section, activeTab, tier, onSelect }: { section: Section; activeTab: TabKey; tier: DashboardTier; onSelect: (tab: TabKey) => void }) {
-  return (
-    <nav aria-label={`${section.label} views`} className="no-print mb-8 lg:mb-10">
-      <ul className="flex flex-wrap gap-2">
-        {section.views.map((view) => {
-          const isActive = view.key === activeTab;
-          const isViewLocked = view.maxOnly && tier !== "max";
-          return (
-            <li key={view.key}>
-              <button type="button" onClick={() => onSelect(view.key)} aria-current={isActive ? "page" : undefined} {...choiceProps(isActive)}>
-                {view.label}
-                {view.maxOnly && (
-                  <span className="ml-2 text-[13px] font-semibold" style={{ color: isActive ? "#735412" : isViewLocked ? COLORS.inkFaint : COLORS.gold }}>
-                    Max
-                  </span>
-                )}
-              </button>
-            </li>
-          );
-        })}
-      </ul>
-    </nav>
-  );
+// A merged view may still be downloading when its key is opened, so look
+// for its part on each frame for a moment. The part can also be absent for
+// good (e.g. no synced property), in which case the top of the view is right.
+function scrollToAnchorWhenReady(anchor: string, frameRef: MutableRefObject<number>) {
+  const deadline = window.performance.now() + ANCHOR_WAIT_MS;
+  const attempt = () => {
+    const part = document.getElementById(anchor);
+    if (part) part.scrollIntoView({ block: "start" });
+    else if (window.performance.now() < deadline) frameRef.current = window.requestAnimationFrame(attempt);
+  };
+  frameRef.current = window.requestAnimationFrame(attempt);
+}
+
+interface VisitedViews {
+  propertyId: string | null;
+  views: string[];
+}
+
+/** The views opened for `propertyId` with `view` added; the same object when it is already there. */
+function withVisited(visited: VisitedViews, propertyId: string | null, view: string): VisitedViews {
+  const views = visited.propertyId === propertyId ? visited.views : [];
+  if (views.includes(view)) return visited.propertyId === propertyId ? visited : { propertyId, views };
+  return { propertyId, views: [...views, view] };
 }
 
 function WorkspaceShell({ tier }: { tier: DashboardTier }) {
-  const [activeTab, setActiveTab] = useState<TabKey>("overview");
+  // Always "home" on the server and at first paint; the address is read once mounted.
+  const [activeTab, setActiveTab] = useState<ViewKey>("home");
+  // The connection only: the shell and its navigation do not re-render when an assumption is edited.
+  const connectedProperty = useConnectedProperty();
+  const { setCommandScope, saveProblem, setSaveProblem, updatePrefs } = useWorkspace();
+  const { id: openId, ownRecord } = useOpenProperty();
+  const { record: recordVisit } = useRecentActivity();
+  useRecordEnteredValues();
+  useMonthlySnapshot();
+  // Opened views belong to one property: connecting another starts the path again.
+  const [visited, setVisited] = useState<VisitedViews>({ propertyId: null, views: [] });
+  const visitedViews = visited.propertyId === openId ? visited.views : [];
   const topRef = useRef<HTMLDivElement>(null);
-  const barRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  useOpenForPrint(contentRef);
+  const anchorFrameRef = useRef(0);
+  const shouldMoveFocusRef = useRef(false);
 
-  const activeSection = VIEW_SECTION[activeTab];
-  const activeView = activeSection.views.find((v) => v.key === activeTab) as View;
-  const isLocked = Boolean(activeView.maxOnly) && tier !== "max";
-  const ActiveComponent = activeView.Component;
+  useEffect(() => () => window.cancelAnimationFrame(anchorFrameRef.current), []);
+
+  // Opening a view from a control inside the old one removes that control, and the keyboard's place with it.
+  useEffect(() => {
+    if (!shouldMoveFocusRef.current) return;
+    shouldMoveFocusRef.current = false;
+    contentRef.current?.focus({ preventScroll: true });
+  }, [activeTab]);
+
+  // The address decides the view: on arrival (a shared or reloaded link) and
+  // whenever Back or Forward moves through the views opened so far. An
+  // unknown ?view= opens the dashboard home and is tidied out of the address.
+  useEffect(() => {
+    const showViewFromUrl = () => {
+      const resolved: ResolvedView = viewFromSearch(window.location.search);
+      // An alias always resolves to a view in its own right, so every target has a component.
+      const target = resolved.view as ViewKey;
+      writeViewToUrl(target, "replace");
+      window.cancelAnimationFrame(anchorFrameRef.current);
+      setActiveTab(target);
+      if (resolved.anchor) scrollToAnchorWhenReady(resolved.anchor, anchorFrameRef);
+    };
+    showViewFromUrl();
+    window.addEventListener("popstate", showViewFromUrl);
+    return () => window.removeEventListener("popstate", showViewFromUrl);
+  }, []);
+
+  // Apart from the address: a home remembered from last time is only known after mount, and
+  // reading the address again then would cancel a scroll to part of a view.
+  useEffect(() => {
+    if (activeTab !== "home") setVisited((current) => withVisited(current, openId, activeTab));
+  }, [openId, activeTab]);
+
+  const lastTab = useRef<ViewKey>(activeTab);
+  const side = viewDirection(lastTab.current, activeTab);
+  const enterFrom = side === "other" ? "below" : side;
+  useEffect(() => { lastTab.current = activeTab; }, [activeTab]);
+  const activeSection = sectionOfView(activeTab) as WorkspaceSection;
+  const isLocked = Boolean(viewOf(activeTab)?.maxOnly) && tier !== "max";
+  const ActiveComponent = VIEW_COMPONENTS[activeTab];
+
+  // Where to continue next time. An upsell is not somewhere to continue, and the sample is not the user's.
+  useEffect(() => {
+    if (openId !== null && !isLocked) recordVisit(openId, activeTab);
+  }, [openId, activeTab, isLocked, recordVisit]);
 
   // Links deep inside a long view (e.g. the bottom of the Overview) should
-  // land at the top of the view they open, not mid-page: where the bar has
-  // just met the header.
+  // land at the top of the view they open, not mid-page.
   const navigate = (tab: TabKey) => {
-    const content = contentRef.current;
-    // The link that was pressed goes away with its view; the keyboard goes on from the new one.
-    if (tab !== activeTab && content?.contains(document.activeElement)) content.focus({ preventScroll: true });
-    setActiveTab(tab);
-    const top = topRef.current?.getBoundingClientRect().top ?? 0;
-    const headerHeight = barRef.current ? parseFloat(getComputedStyle(barRef.current).top) || 0 : 0;
-    if (top < headerHeight) window.scrollTo({ top: window.scrollY + top - headerHeight, behavior: "auto" });
+    const resolved = resolveView(tab);
+    if (!resolved) return;
+    const target = resolved.view as ViewKey;
+    window.cancelAnimationFrame(anchorFrameRef.current);
+    shouldMoveFocusRef.current = target !== activeTab && document.activeElement?.closest("[data-view-content]") != null;
+    setActiveTab(target);
+    writeViewToUrl(target, "push");
+    // The top bar is hidden on wide screens, where the content column is the top of the view.
+    const top = topRef.current?.offsetParent ? topRef.current : contentRef.current;
+    // .ws-anchor keeps targets clear of the sticky site header; a top above that line is out of view.
+    if (top && top.getBoundingClientRect().top < parseFloat(window.getComputedStyle(top).scrollMarginTop)) top.scrollIntoView({ block: "start" });
+    if (resolved.anchor) scrollToAnchorWhenReady(resolved.anchor, anchorFrameRef);
   };
 
+  // Prints the property overview, then puts back the view the reader was on.
   const exportReport = () => {
+    const previous = activeTab;
     setActiveTab("overview");
+    if (previous !== "overview") {
+      window.addEventListener("afterprint", () => setActiveTab(previous), { once: true });
+    }
     window.setTimeout(() => window.print(), PRINT_DELAY_MS);
   };
 
+  // The menu keeps its list of commands between renders, so it is given functions that do not change.
+  const latest = useRef({ navigate, exportReport });
+  latest.current = { navigate, exportReport };
+  const goTo = useCallback((tab: TabKey) => latest.current.navigate(tab), []);
+  const print = useCallback(() => latest.current.exportReport(), []);
+  const addProperty = useCallback(() => {
+    latest.current.navigate("properties");
+    focusAddressForm();
+  }, []);
+
+  const { hasSidebar, isRail, toggleRail } = useSidebarRail();
+  // A property kept in this browser is remembered by its id, so it stays open while its figures are edited.
+  const openProperty = ownRecord ? { label: ownRecord.title, state: "Your figures", dot: COLORS.accent } : describeWorkspace(connectedProperty);
+
+  const badge = (
+    <span
+      className="ws-over-photo text-[13px] px-1.5 py-0.5 shrink-0"
+      style={{ borderRadius: 5, border: `1px solid ${tier === "max" ? COLORS.accent : COLORS.lineStrong}`, color: tier === "max" ? COLORS.accent : COLORS.inkMuted, fontFamily: FONT_FAMILY.body, letterSpacing: "0.08em" }}
+    >
+      {tier === "max" ? "Max" : "Pro"}
+    </span>
+  );
+
+  const focusContent = () => contentRef.current?.focus({ preventScroll: true });
+
   return (
-    <div className="ws-root">
-      <div>
-        <div className="ws-wrap no-print flex items-center justify-between gap-4 pt-3">
-          <div className="flex min-w-0 items-center gap-3">
-            <PlanBadge plan={tier === "max" ? "Max" : "Pro"} />
-            <WorkspaceContext asHeading={activeTab !== "overview"} />
+    <div className="ws-root ws-frame ws-frame-width w-full" data-sidebar={isRail ? "rail" : "open"} style={{ minHeight: "100vh" }}>
+      {/* Keyboard users can jump past the section list straight to the open section. */}
+      <div id={STAGE_SLOT_ID} className="no-print contents" />
+      <a href={`#${CONTENT_ID}`} className="ws-skip no-print" style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}>
+        Skip to the section content
+      </a>
+      <Sidebar isCollapsed={isRail} activeSection={activeSection} activeView={activeTab} tier={tier} visitedViews={visitedViews} openProperty={openProperty} onSelect={navigate} onPrint={exportReport} />
+      <CommandMenu onNavigate={goTo} onAddProperty={addProperty} onPrint={print} isSidebarCollapsed={isRail} onToggleSidebar={hasSidebar ? toggleRail : null} />
+
+      <div className="min-w-0">
+        <WorkspaceTopBar
+          workspace={{
+            isSidebarCollapsed: isRail,
+            onToggleSidebar: toggleRail,
+            onSearch: () => setCommandScope("all"),
+            onShowUpdates: () => updatePrefs((current) => ({ ...current, layouts: { ...current.layouts, [current.role]: showWidget(current.layouts[current.role], "updates") } })),
+          }}
+        />
+        <div ref={topRef} className="ws-anchor w-full lg:hidden" >
+          <div className="px-4 md:px-6">
+            <div className="no-print flex items-center gap-2 py-3">
+              <button type="button" onClick={() => setCommandScope("properties")} aria-label={`Switch property. Open now: ${openProperty.label}, ${openProperty.state}`} className="ws-switcher min-w-0 flex-1 md:flex-none md:w-80 flex items-center gap-2.5 px-3 py-2.5 text-left text-[13px]" style={{ fontFamily: FONT_FAMILY.body, border: `1px solid ${COLORS.hairline}`, borderRadius: "var(--ws-radius)", backgroundColor: COLORS.paper }}>
+                <StatusDot color={openProperty.dot} />
+                <span className="min-w-0">
+                  <span className="block truncate" style={{ fontWeight: 550, color: COLORS.ink }}>{openProperty.label}</span>
+                  <span className="block truncate text-[13px]" style={{ color: COLORS.inkMuted }}>{openProperty.state}</span>
+                </span>
+                <span className="ml-auto" style={{ color: COLORS.inkFaint }}><Icon name="switcher" size={16} /></span>
+              </button>
+              <span className="hidden md:block flex-1" />
+              <button type="button" onClick={() => setCommandScope("all")} aria-label="Search the workspace" className="ws-icon-button ws-over-photo" style={{ width: 44, height: 44 }}><Icon name="search" /></button>
+              <button type="button" onClick={exportReport} aria-label="Print the analysis" className="ws-icon-button ws-over-photo" style={{ width: 44, height: 44 }}><Icon name="print" /></button>
+              {badge}
+            </div>
           </div>
-          {/* On a phone this row belongs to the property; Reports prints as well. */}
-          <div className="hidden shrink-0 sm:block">
-            <TextAction onClick={exportReport} muted>Print overview</TextAction>
-          </div>
+        </div>
+
+        <div ref={contentRef} id={CONTENT_ID} onFocus={keepFieldClear} tabIndex={-1} role="region" aria-label={viewOf(activeTab)?.label} className={`ws-anchor px-4 md:px-6 lg:px-0 pt-3 ${activeTab === "home" ? "lg:pt-0" : "lg:pt-1"} pb-28 lg:pb-16 print:!pb-0`} style={{ outline: "none" }}>
+          <ViewPills activeSection={activeSection} activeView={activeTab} tier={tier} isSidebarCollapsed={isRail} onSelect={navigate} />
+
+          {/* The property overview shows the address as its heading; every other view is named here. */}
+          {activeTab !== "overview" && <h1 className="sr-only">{viewOf(activeTab)?.label}</h1>}
+          <ConnectionNotice onManage={activeTab === "properties" ? null : () => navigate("properties")} onUsed={focusContent} />
+          {saveProblem && (
+            <Notice role="alert" tone="negative" title={saveProblem} className="no-print mb-4" actions={<SecondaryButton onClick={() => { setSaveProblem(null); focusContent(); }}>Close</SecondaryButton>} />
+          )}
+
+          {/* Keyed by view, so each slides in once, from the side it lies on. */}
+          <ViewTransition key={activeTab} from={enterFrom} subject={openId ?? "sample"} data-view-content>
+            {/* A section that fails to render or download is replaced by an error with "Try again"; the rest of the workspace carries on. */}
+            <SectionErrorBoundary>
+              {isLocked ? <MaxUpsell /> : <ActiveComponent tier={tier} onNavigate={navigate} onExport={exportReport} visitedViews={visitedViews} />}
+            </SectionErrorBoundary>
+            <PathFooter activeView={activeTab} onSelect={navigate} />
+          </ViewTransition>
         </div>
       </div>
 
-      <div ref={topRef} />
-      <div ref={barRef} className="ws-bar">
-        <div className="ws-wrap">
-          <SectionNav activeKey={activeSection.key} onSelect={navigate} />
-        </div>
-      </div>
-
-      <div ref={contentRef} tabIndex={-1} aria-label={activeSection.label} role="group" className="ws-content ws-wrap pt-8 lg:pt-10">
-        {activeSection.views.length > 1 && <ViewNav section={activeSection} activeTab={activeTab} tier={tier} onSelect={navigate} />}
-
-        {activeView.sampleNote && !isLocked && (
-          <p role="note" className="mb-8 max-w-3xl rounded-sm py-3 px-4 text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink, backgroundColor: COLORS.ochreSoft }}>
-            {activeView.sampleNote}
-          </p>
-        )}
-
-        <div key={activeTab} className="ws-enter">
-          {isLocked ? <MaxUpsell /> : <ActiveComponent tier={tier} onNavigate={navigate} onExport={exportReport} />}
-        </div>
-      </div>
+      {/* Narrow screens: the six sections stay one tap away at the bottom of the screen. */}
+      <BottomTabBar activeSection={activeSection} onSelect={navigate} />
     </div>
   );
 }

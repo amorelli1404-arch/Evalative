@@ -3,126 +3,78 @@
 /**
  * components/dashboard/InvestmentScenarioSimulator.tsx
  *
- * Task 3: editable investment inputs (purchase price, renovation budget,
- * mortgage rate, down payment, rental income, maintenance, taxes, selling
- * costs, holding period, appreciation) producing net profit, ROI, monthly
- * cash flow, cash-on-cash return, break-even and total equity, each
- * shown for a Base, Optimistic and Pessimistic case. All math lives in
- * lib/premiumTypes.ts's calculateScenarioCases, which is unit-tested
- * (lib/premiumTypes.test.ts); nothing here is computed inline.
- *
- * One table, because the point is the comparison: a row is a measure, a
- * column is a case. On a phone the name of a measure stands above its three
- * figures (.ws-cases in workspace.css).
+ * The live simulator: the model's inputs beside the results they lead to,
+ * then the same deal as three cases, year by year, with one thing gone wrong
+ * at a time, and against public data. Every figure comes from lib/; nothing
+ * is computed inline. All results are before tax.
  */
 
-import {
-  OPTIMISTIC_APPRECIATION_DELTA_PP,
-  OPTIMISTIC_COST_DELTA_PCT,
-  OPTIMISTIC_RENT_DELTA_PCT,
-  PESSIMISTIC_APPRECIATION_DELTA_PP,
-  calculateScenarioCases,
-  toInvestmentScenarioInputs,
-  type InvestmentScenarioOutput,
-  type ScenarioCase,
-} from "../../lib/premiumTypes";
-import { AssumptionFields, useAssumptions } from "./AssumptionsContext";
-import { COLORS } from "./theme";
-import { SectionTitle, SourceNote, ViewHeader, formatCurrency, formatSignedCurrency } from "./ui";
+import { useMemo } from "react";
+import { prefersReducedMotion, scrollBehaviorFor } from "../../lib/motion";
+import { scenarioMatching } from "../../lib/modelInputs";
+import { toInvestmentScenarioInputs } from "../../lib/premiumTypes";
+import type { NamedScenario } from "../../lib/scenarioCompare";
+import { useAssumptions } from "./AssumptionsContext";
+import HoldingProjection from "./HoldingProjection";
+import MarketRealityCheck from "./MarketRealityCheck";
+import ModelWorkspace from "./ModelWorkspace";
+import { Horizons, Setbacks } from "./RiskAndHorizons";
+import ScenarioCases from "./ScenarioCases";
+import { SAVE_CURRENT_FIELD_ID, SCENARIO_COMPARISON_ID } from "./ScenarioComparison";
+import styles from "./modelInputs.module.css";
+import { COLORS, SPACE, TYPE } from "./theme";
+import { SectionHeader, TextAction } from "./ui";
+import { useCaseSpread } from "./useCaseSpread";
+import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
 
-const SIMULATOR_KEYS = [
-  "homeValue",
-  "renovationBudget",
-  "interestRatePercent",
-  "downPaymentPercent",
-  "monthlyRent",
-  "annualMaintenancePercent",
-  "annualPropertyTaxPercent",
-  "sellingCostPercent",
-  "holdingYears",
-  "annualAppreciationPercent",
-] as const;
+/** Shows the saved scenarios and puts the cursor in the field that names a new one. */
+function goToScenarioComparison() {
+  document.getElementById(SCENARIO_COMPARISON_ID)?.scrollIntoView({ block: "start", behavior: scrollBehaviorFor(prefersReducedMotion()) });
+  document.getElementById(SAVE_CURRENT_FIELD_ID)?.focus({ preventScroll: true });
+}
 
-const CASE_LABEL: Record<ScenarioCase, string> = {
-  pessimistic: "Pessimistic",
-  base: "Base case",
-  optimistic: "Optimistic",
-};
-
-const CASES: ScenarioCase[] = ["pessimistic", "base", "optimistic"];
-
-const tone = (v: number) => (v >= 0 ? COLORS.moss : COLORS.clay);
-const percent = (v: number) => `${v < 0 ? "−" : ""}${Math.abs(v).toFixed(1)}%`;
-
-const MEASURES: { label: string; value: (o: InvestmentScenarioOutput) => string; color?: (o: InvestmentScenarioOutput) => string; strong?: boolean }[] = [
-  { label: "ROI on cash invested", value: (o) => percent(o.roiPercent) },
-  { label: "Monthly cash flow", value: (o) => `${formatSignedCurrency(o.monthlyCashFlow)}/mo`, color: (o) => tone(o.monthlyCashFlow) },
-  { label: "Cash-on-cash return", value: (o) => percent(o.cashOnCashReturnPercent) },
-  { label: "Break-even (cash flow alone)", value: (o) => (o.breakevenYears === null ? "Never" : `${o.breakevenYears.toFixed(1)} yrs`) },
-  { label: "Cash invested", value: (o) => formatCurrency(o.totalCashInvested) },
-  { label: "Projected value at exit", value: (o) => formatCurrency(o.projectedValueAtExit) },
-  { label: "Total equity at exit", value: (o) => formatCurrency(o.totalEquityAtExit) },
-  { label: "Net sale proceeds", value: (o) => formatCurrency(o.netSaleProceedsAtExit), strong: true },
-];
-
-/** The roles are spelled out because the phone layout takes the table's display away. */
-function CasesTable({ cases }: { cases: Record<ScenarioCase, InvestmentScenarioOutput> }) {
+/** Whether the numbers on screen are kept under a name, and the way to do it. */
+function SavedStatus({ scenarios }: { scenarios: readonly NamedScenario[] }) {
+  const { assumptions } = useAssumptions();
+  const match = scenarioMatching(assumptions, scenarios);
   return (
-    <table role="table" className="ws-cases" aria-label="Pessimistic, base and optimistic case">
-      <thead role="rowgroup">
-        <tr role="row">
-          <th role="columnheader" scope="col" className="ws-cases__name">Net profit at exit</th>
-          {CASES.map((c) => (
-            <th role="columnheader" scope="col" key={c} data-base={c === "base" ? "" : undefined}>
-              <span className="ws-cases__case">{CASE_LABEL[c]}</span>
-              <span className="ws-cases__profit" style={{ color: tone(cases[c].netProfit) }}>{formatSignedCurrency(cases[c].netProfit)}</span>
-            </th>
-          ))}
-        </tr>
-      </thead>
-      <tbody role="rowgroup">
-        {MEASURES.map((m) => (
-          <tr role="row" key={m.label} data-strong={m.strong ? "" : undefined}>
-            <th role="rowheader" scope="row" className="ws-cases__name">{m.label}</th>
-            {CASES.map((c) => (
-              <td role="cell" key={c} data-base={c === "base" ? "" : undefined} style={{ color: m.color?.(cases[c]) }}>{m.value(cases[c])}</td>
-            ))}
-          </tr>
-        ))}
-      </tbody>
-    </table>
+    <div className="no-print flex flex-wrap items-center justify-between gap-x-4 gap-y-1">
+      <p className="min-w-0 break-words" style={{ ...TYPE.source, color: match ? COLORS.moss : COLORS.inkMuted }}>
+        {match ? `Saved as "${match.name}"` : "Not saved as a scenario"}
+      </p>
+      <TextAction onClick={goToScenarioComparison}>{match ? "Compare scenarios" : "Save or compare"}</TextAction>
+    </div>
   );
 }
 
-export default function InvestmentScenarioSimulator() {
+export default function InvestmentScenarioSimulator({ scenarios }: { scenarios: readonly NamedScenario[] }) {
   const { assumptions } = useAssumptions();
-  const cases = calculateScenarioCases(toInvestmentScenarioInputs(assumptions));
+  const metrics = useWorkspaceMetrics();
+  const spreadControl = useCaseSpread();
+  const inputs = useMemo(() => toInvestmentScenarioInputs(assumptions), [assumptions]);
 
   return (
-    <div className="flex flex-col gap-12">
-      <ViewHeader title="How does it play out if things go well, or badly?">
-        Model the full investment (purchase, renovation, financing and holding period) and see how it plays out
-        under a base, optimistic and pessimistic case. Every number is editable.
-      </ViewHeader>
-
-      <section>
-        <SectionTitle className="mb-1">At the end of your holding period</SectionTitle>
-        <CasesTable cases={cases} />
-        <div className="mt-4">
-          <SourceNote>
-            Optimistic and pessimistic cases shift appreciation by ±{OPTIMISTIC_APPRECIATION_DELTA_PP} percentage points
-            (from {String(PESSIMISTIC_APPRECIATION_DELTA_PP).replace("-", "−")} to +{OPTIMISTIC_APPRECIATION_DELTA_PP}), rent by ±
-            {OPTIMISTIC_RENT_DELTA_PCT}%, and maintenance and property tax costs by ∓{Math.abs(OPTIMISTIC_COST_DELTA_PCT)}%. This is an
-            illustrative stress test of your own entered numbers, not a market forecast. Break-even counts rental cash
-            flow only, not eventual sale proceeds; the renovation budget is modeled as cash paid at purchase, not financed.
-          </SourceNote>
+    <div className={SPACE.view}>
+      <SectionHeader
+        className="max-w-3xl"
+        level="view"
+        eyebrow="Investment simulator"
+        title="How could this deal play out?"
+        description="Change an input and the profit, cash flow, yields, break-even and all three cases follow at once."
+      />
+      <ModelWorkspace metrics={metrics} resultsFooter={<SavedStatus scenarios={scenarios} />} />
+      <ScenarioCases inputs={inputs} spreadControl={spreadControl} />
+      <div className={SPACE.stack}>
+        <div className="grid xl:grid-cols-[minmax(0,1.9fr)_minmax(0,1fr)] gap-4">
+          <HoldingProjection spread={spreadControl.spread} />
+          <Horizons inputs={inputs} />
         </div>
-      </section>
-
-      <section>
-        <SectionTitle>Your inputs</SectionTitle>
-        <AssumptionFields keys={[...SIMULATOR_KEYS]} className="grid grid-cols-2 gap-x-4 gap-y-5 lg:grid-cols-5" />
-      </section>
+        {/* The reality check renders nothing until public data has loaded; the setbacks then take the full row. */}
+        <div className={styles.pair}>
+          <Setbacks inputs={inputs} />
+          <MarketRealityCheck />
+        </div>
+      </div>
     </div>
   );
 }

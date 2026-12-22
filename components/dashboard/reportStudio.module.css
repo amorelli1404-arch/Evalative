@@ -1,0 +1,125 @@
+/* The report page (ReportExport.tsx, monthly/MonthlyReportView.tsx): the document, and the settings that shape it. */
+.studio {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+}
+.sheet {
+  max-width: 210mm;
+  margin-inline: auto;
+}
+/* Room at the sides for a focus ring, which the scrolling edge would cut. */
+.groups {
+  margin-inline: -6px;
+  padding-inline: 6px;
+}
+.groupButton {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  /* Reaches into the side room of .groups, so the focus ring stands clear of the words. */
+  width: calc(100% + 12px);
+  min-height: 48px;
+  margin-inline: -6px;
+  padding-inline: 6px;
+  text-align: left;
+}
+/* The folding box clips its sides while it moves; the same side room keeps the focus rings inside it whole. */
+.groupBody {
+  margin-inline: -6px;
+  padding-inline: 6px;
+}
+.chevron {
+  flex: none;
+  display: inline-flex;
+  color: var(--ws-ink-faint);
+  transition: transform var(--ws-base) var(--ws-ease-layout);
+}
+.groupButton[aria-expanded="true"] .chevron {
+  transform: rotate(90deg);
+}
+.groups .groupButton:focus-visible,
+.groups .noteButton:focus-visible {
+  outline-offset: -2px;
+}
+.groupButton:hover .chevron {
+  color: var(--ws-ink);
+}
+
+/* The settings come first in the page, so the print button is the first thing reached; wide screens set them on the right. */
+@media (min-width: 1280px) {
+  .studio {
+    grid-template-columns: minmax(0, 1fr) 408px;
+    align-items: start;
+  }
+  .settings {
+    grid-column: 2;
+    grid-row: 1;
+    position: sticky;
+    top: calc(var(--ws-header-h) + 4px);
+    display: flex;
+    flex-direction: column;
+    max-height: calc(100vh - var(--ws-header-h) - 16px);
+  }
+  .preview {
+    grid-column: 1;
+    grid-row: 1;
+  }
+  /* Only the settings scroll; the print button stays put above them. */
+  .groups {
+    min-height: 0;
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ws-line-strong) transparent;
+  }
+}
+
+/* A check mark large enough to see and to hit. */
+.check {
+  appearance: none;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  border: 1.5px solid var(--ws-ink-faint);
+  border-radius: 6px;
+  background: var(--ws-canvas) center / 14px no-repeat;
+  cursor: pointer;
+  transition: background-color var(--ws-fast) ease, border-color var(--ws-fast) ease;
+}
+.check:hover:not(:disabled) {
+  border-color: var(--ws-ink);
+}
+.check:checked {
+  border-color: var(--ws-accent);
+  background-color: var(--ws-accent);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 14 14' fill='none' stroke='%230B1118' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m2.8 7.4 2.8 2.8 5.6-6'/%3E%3C/svg%3E");
+}
+/* Checked and out of reach: a section that always prints. */
+.check:disabled {
+  cursor: default;
+  border-color: var(--ws-line-strong);
+}
+.check:disabled:checked {
+  background-color: var(--ws-ink-faint);
+  border-color: var(--ws-ink-faint);
+}
+.noteButton {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 40px;
+  padding-inline: 6px;
+  margin-right: -6px;
+  color: var(--ws-ink-muted);
+  transition: color var(--ws-fast) ease;
+}
+.noteButton:hover {
+  color: var(--ws-ink);
+}
+@media (prefers-reduced-motion: reduce) {
+  .chevron,
+  .check,
+  .noteButton {
+    transition: none;
+  }
+}

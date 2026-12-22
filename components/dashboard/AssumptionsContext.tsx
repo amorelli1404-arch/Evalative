@@ -11,23 +11,28 @@
  * Optionally, a user can connect a real property (an address synced
  * against the real evalative-backend service). When that sync completes,
  * the real home value, living area, comparable sales and today's mortgage
- * rate seed these same assumptions once -- the user can still edit any of
- * them afterward, exactly like the sample-data flow. Everything else
+ * rate fill in these same assumptions -- the user can still edit any of
+ * them, and an edited figure is kept when the property syncs again. Each
+ * property, the sample included, keeps its own numbers in this browser. Everything else
  * (price trend, neighborhood scores, rate history) has no real data
  * source yet and stays sample data regardless of connection state; see
  * PremiumDashboard's disclosure banner for exactly what's real.
  */
 
 import { useAuth } from "@clerk/nextjs";
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useSWRConfig } from "swr";
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   type CreatePropertyInput,
   type ComparableSale,
   type Property,
   type PropertyMarketData,
   createProperty,
+  describeLoadError,
+  shouldRetryRequest,
+  describeRequestError,
 } from "../../lib/api/client";
-import { useProperty, usePropertyMarketData } from "../../lib/api/hooks";
+import { PORTFOLIO_KEY, PROPERTIES_KEY, useProperty, usePropertyMarketData } from "../../lib/api/hooks";
 import {
   DEFAULT_ASSUMPTIONS,
   calculateFinancing,
@@ -40,65 +45,48 @@ import {
   type PropertyAssumptions,
 } from "../../lib/premiumTypes";
 import { SAMPLE_COMPS } from "../../lib/sampleData";
-import { NumberField, explainFailure } from "./ui";
+import { excludeComps, readExcludedComps, writeExcludedComps } from "../../lib/compExclusions";
+import { applyLiveFigures, clampAssumptions, readLiveFigures, writeLiveFigures, type LiveFigures } from "../../lib/assumptionStorage";
+import { browserStore, usePersistedAssumptions } from "./usePersistedAssumptions";
+import { NumberField } from "./ui";
 
 type AssumptionKey = keyof PropertyAssumptions;
 
-export const ASSUMPTION_FIELDS: Record<AssumptionKey, { label: string; step: number; min: number }> = {
-  homeValue: { label: "Home value ($)", step: 5000, min: 0 },
+export const ASSUMPTION_FIELDS: Record<AssumptionKey, { label: string; step: number; min: number; max?: number }> = {
+  homeValue: { label: "Asking / purchase price ($)", step: 5000, min: 0 },
   livingAreaSqft: { label: "Living area (sq ft)", step: 50, min: 1 },
   monthlyRent: { label: "Market rent ($/mo)", step: 50, min: 0 },
-  interestRatePercent: { label: "Interest rate (%)", step: 0.1, min: 0 },
-  loanTermYears: { label: "Loan term (years)", step: 1, min: 1 },
-  downPaymentPercent: { label: "Down payment (%)", step: 1, min: 0 },
+  interestRatePercent: { label: "Interest rate (%)", step: 0.1, min: 0, max: 30 },
+  loanTermYears: { label: "Loan term (years)", step: 1, min: 1, max: 50 },
+  downPaymentPercent: { label: "Down payment (%)", step: 1, min: 0, max: 100 },
   annualHoa: { label: "Annual HOA ($)", step: 50, min: 0 },
   annualInsurance: { label: "Annual insurance ($)", step: 50, min: 0 },
-  annualMaintenancePercent: { label: "Maintenance (% of value/yr)", step: 0.1, min: 0 },
-  annualPropertyTaxPercent: { label: "Property tax (%/yr)", step: 0.1, min: 0 },
-  annualAppreciationPercent: { label: "Appreciation (%/yr)", step: 0.1, min: -20 },
-  holdingYears: { label: "Holding period (years)", step: 1, min: 1 },
-  sellingCostPercent: { label: "Selling costs (%)", step: 0.5, min: 0 },
+  annualMaintenancePercent: { label: "Maintenance (% of value/yr)", step: 0.1, min: 0, max: 100 },
+  annualPropertyTaxPercent: { label: "Property tax (%/yr)", step: 0.1, min: 0, max: 100 },
+  annualAppreciationPercent: { label: "Appreciation (%/yr)", step: 0.1, min: -20, max: 20 },
+  holdingYears: { label: "Holding period (years)", step: 1, min: 1, max: 40 },
+  sellingCostPercent: { label: "Selling costs (%)", step: 0.5, min: 0, max: 100 },
   renovationBudget: { label: "Renovation budget ($)", step: 500, min: 0 },
-  vacancyPercent: { label: "Vacancy (% of rent)", step: 0.5, min: 0 },
-  managementPercent: { label: "Management (% of rent collected)", step: 0.5, min: 0 },
-  closingCostPercent: { label: "Closing costs (% of price)", step: 0.25, min: 0 },
+  vacancyPercent: { label: "Vacancy (% of rent)", step: 0.5, min: 0, max: 100 },
+  managementPercent: { label: "Management (% of rent collected)", step: 0.5, min: 0, max: 100 },
+  closingCostPercent: { label: "Closing costs (% of price)", step: 0.25, min: 0, max: 100 },
+  annualRentGrowthPercent: { label: "Rent growth (%/yr)", step: 0.1, min: -20, max: 20 },
+  annualCostInflationPercent: { label: "Cost inflation (%/yr)", step: 0.1, min: -20, max: 20 },
 };
 
-export const ASSUMPTION_GROUPS: { title: string; keys: AssumptionKey[] }[] = [
-  { title: "The property", keys: ["homeValue", "livingAreaSqft", "monthlyRent", "renovationBudget", "closingCostPercent"] },
-  { title: "Financing", keys: ["interestRatePercent", "loanTermYears", "downPaymentPercent"] },
-  {
-    title: "Running costs",
-    keys: ["annualHoa", "annualInsurance", "annualMaintenancePercent", "annualPropertyTaxPercent", "vacancyPercent", "managementPercent"],
-  },
-  { title: "Your plans", keys: ["annualAppreciationPercent", "holdingYears", "sellingCostPercent"] },
-];
+const UNTOUCHED: { typed: ReadonlySet<AssumptionKey>; isReset: boolean } = { typed: new Set(), isReset: false };
 
-const STORAGE_KEY = "evalative.dashboard.assumptions.v1";
-const PROPERTY_ID_STORAGE_KEY = "evalative.dashboard.propertyId.v1";
+const READ_OPTIONS = { limits: ASSUMPTION_FIELDS };
 
-function loadSaved(): PropertyAssumptions | null {
-  try {
-    const raw = window.localStorage.getItem(STORAGE_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw) as Partial<Record<AssumptionKey, unknown>>;
-    const merged = { ...DEFAULT_ASSUMPTIONS };
-    for (const key of Object.keys(DEFAULT_ASSUMPTIONS) as AssumptionKey[]) {
-      const value = parsed[key];
-      if (typeof value === "number" && Number.isFinite(value)) merged[key] = Math.max(ASSUMPTION_FIELDS[key].min, value);
-    }
-    return merged;
-  } catch {
-    return null;
-  }
-}
-
-function loadSavedPropertyId(): string | null {
-  try {
-    return window.localStorage.getItem(PROPERTY_ID_STORAGE_KEY);
-  } catch {
-    return null;
-  }
+/** The real figures a synced property puts into the shared assumptions. Absent ones are left alone. */
+function liveFiguresFrom(property: Property, marketData: PropertyMarketData): LiveFigures {
+  return {
+    ...(marketData.current_avm_value !== null ? { homeValue: marketData.current_avm_value } : {}),
+    ...(property.living_area_sqft !== null ? { livingAreaSqft: property.living_area_sqft } : {}),
+    ...(marketData.mortgage_rate.current_rate_percent !== null
+      ? { interestRatePercent: marketData.mortgage_rate.current_rate_percent }
+      : {}),
+  };
 }
 
 /** Real comps from the backend's RentCast-derived data into the dashboard's shared CompProperty shape. */
@@ -112,8 +100,8 @@ function toCompProperties(comparables: ComparableSale[]): CompProperty[] {
       addressLabel: c.formatted_address,
       salePrice: c.listing_price,
       sqft: c.square_footage,
-      daysOnMarket: c.days_on_market ?? 0,
-      distanceMiles: c.distance_miles ?? 0,
+      daysOnMarket: c.days_on_market,
+      distanceMiles: c.distance_miles,
       saleDate: c.listed_date ?? "",
       included: true,
     }));
@@ -125,165 +113,247 @@ export interface ConnectedPropertyValue {
   marketData: PropertyMarketData | undefined;
   isConnecting: boolean;
   isSyncing: boolean;
+  /** The sync failed, or the connected property could not be loaded at all (see loadError). */
   syncFailed: boolean;
   connectError: string | null;
+  /** Why the connected property could not be loaded (backend unreachable, removed, signed out), else null. */
+  loadError: string | null;
+  /** False when asking again could not change the answer (removed, signed out, the service is not switched on). */
+  canRetryLoad: boolean;
+  /** Why the synced property's market data could not be loaded, else null. */
+  marketDataError: string | null;
+  /** A request for the connected property is in flight and nothing has loaded yet (first load or a retry). */
+  isLoadingProperty: boolean;
+  /** The sync has been pending longer than the polling window; polling has stopped until retryLoad. */
+  isSyncStalled: boolean;
+  /** Ask the backend for the connected property (and its market data) again. */
+  retryLoad: () => void;
   connect: (input: CreatePropertyInput) => Promise<void>;
   /** Make an already-saved property the one the workspace analyses. */
   open: (propertyId: string) => void;
+  /** Return to the sample property and its own numbers. */
   disconnect: () => void;
 }
 
-interface AssumptionsValue {
+/** The typed-in numbers and what is derived from them. Changes on every edit. */
+export interface AssumptionsModelValue {
   assumptions: PropertyAssumptions;
   setAssumption: (key: AssumptionKey, value: number) => void;
+  /** Replace every number at once, e.g. with a saved scenario. */
+  applyAssumptions: (next: PropertyAssumptions) => void;
+  /** Whether the user set this figure by hand since the set on screen was loaded. */
+  wasTyped: (key: AssumptionKey) => boolean;
+  /** Whether the set was put back to the starting values since it was loaded. */
+  wasReset: () => boolean;
+  /** Back to the starting values, keeping the connected property's live figures. */
   resetAssumptions: () => void;
   financingInputs: FinancingInputs;
   financing: FinancingOutput;
   capitalInputs: CapitalDecisionInputs;
   comps: CompProperty[];
   toggleComp: (id: string) => void;
+}
+
+interface AssumptionsValue extends AssumptionsModelValue {
   connectedProperty: ConnectedPropertyValue;
 }
 
-const AssumptionsContext = createContext<AssumptionsValue | null>(null);
+// Two contexts, so the shell and navigation (which only care which property
+// is connected) do not re-render on every slider tick.
+const AssumptionsContext = createContext<AssumptionsModelValue | null>(null);
+const ConnectedPropertyContext = createContext<ConnectedPropertyValue | null>(null);
 
 export function AssumptionsProvider({ children }: { children: ReactNode }) {
-  const { getToken } = useAuth();
-  const [assumptions, setAssumptions] = useState<PropertyAssumptions>(DEFAULT_ASSUMPTIONS);
-  const [loaded, setLoaded] = useState(false);
+  const { getToken, isLoaded, userId } = useAuth();
+  const { mutate } = useSWRConfig();
+  const { propertyId, assumptions, setAssumptions, switchTo } = usePersistedAssumptions(READ_OPTIONS, isLoaded ? userId ?? null : undefined);
   const [comps, setComps] = useState<CompProperty[]>(SAMPLE_COMPS);
 
-  const [propertyId, setPropertyId] = useState<string | null>(null);
   const [isConnecting, setIsConnecting] = useState(false);
   const [connectError, setConnectError] = useState<string | null>(null);
   const seededForPropertyIdRef = useRef<string | null>(null);
+  // Latest values for callbacks that must stay stable between renders.
+  const latestRef = useRef({ propertyId, getToken });
+  useEffect(() => {
+    latestRef.current = { propertyId, getToken };
+  });
 
-  const { property } = useProperty(propertyId ?? undefined);
+  const { property, error: propertyError, isValidating: isValidatingProperty, isSyncStalled, resumePolling } = useProperty(propertyId ?? undefined);
   const isSynced = property?.data_sync_status === "synced";
-  const { marketData } = usePropertyMarketData(propertyId ?? undefined, isSynced);
+  const { marketData, error: marketDataLoadError, refresh: refreshMarketData } = usePropertyMarketData(propertyId ?? undefined, isSynced);
 
-  // Read saved numbers after mount so server and client render the same
-  // defaults first (no hydration mismatch).
+  // Sample comparables are never evidence for a real address, so a property
+  // reopened from a past visit starts with none until its own arrive.
   useEffect(() => {
-    const saved = loadSaved();
-    if (saved) setAssumptions(saved);
-    setPropertyId(loadSavedPropertyId());
-    setLoaded(true);
-  }, []);
+    if (propertyId === null) setComps(excludeComps(SAMPLE_COMPS, readExcludedComps(browserStore, null)));
+    else if (seededForPropertyIdRef.current !== propertyId) setComps([]);
+  }, [propertyId]);
 
-  useEffect(() => {
-    if (!loaded) return;
-    try {
-      window.localStorage.setItem(STORAGE_KEY, JSON.stringify(assumptions));
-    } catch {
-      // Storage blocked (private window etc.) -- the dashboard still works, it just won't remember.
-    }
-  }, [assumptions, loaded]);
-
-  // Seed the shared numbers from the real synced property exactly once per
-  // connection -- after that, the user's own edits are the source of truth,
-  // same as the sample-data flow.
+  // Put the synced property's real figures into its numbers once per
+  // opening. A figure the user has changed since it last went in is kept.
   useEffect(() => {
     if (!propertyId || !property || property.data_sync_status !== "synced" || !marketData) return;
     if (seededForPropertyIdRef.current === propertyId) return;
     seededForPropertyIdRef.current = propertyId;
 
-    setAssumptions((prev) => ({
-      ...prev,
-      ...(marketData.current_avm_value !== null ? { homeValue: marketData.current_avm_value } : {}),
-      ...(property.living_area_sqft !== null ? { livingAreaSqft: property.living_area_sqft } : {}),
-      ...(marketData.mortgage_rate.current_rate_percent !== null
-        ? { interestRatePercent: marketData.mortgage_rate.current_rate_percent }
-        : {}),
-    }));
+    const live = liveFiguresFrom(property, marketData);
+    const lastApplied = readLiveFigures(browserStore, propertyId);
+    writeLiveFigures(browserStore, propertyId, { ...lastApplied, ...live });
+    setAssumptions((prev) => applyLiveFigures(prev, live, lastApplied));
+    setComps(excludeComps(toCompProperties(marketData.comparables), readExcludedComps(browserStore, propertyId)));
+  }, [propertyId, property, marketData, setAssumptions]);
 
-    const realComps = toCompProperties(marketData.comparables);
-    if (realComps.length > 0) setComps(realComps);
-  }, [propertyId, property, marketData]);
+  const show = useCallback((id: string | null) => {
+    seededForPropertyIdRef.current = null;
+    setConnectError(null);
+    setComps(id === null ? excludeComps(SAMPLE_COMPS, readExcludedComps(browserStore, null)) : []);
+    switchTo(id);
+  }, [switchTo]);
 
-  const connect = async (input: CreatePropertyInput) => {
+  const refreshLists = useCallback(() => {
+    // A failure here comes back through the lists' own error values.
+    mutate(PROPERTIES_KEY).catch(() => undefined);
+    mutate(PORTFOLIO_KEY).catch(() => undefined);
+  }, [mutate]);
+
+  // The saved lists show each property's sync state, so they are re-read when a sync finishes.
+  const currentStatus = property?.data_sync_status;
+  const previousStatusRef = useRef(currentStatus);
+  useEffect(() => {
+    if (previousStatusRef.current === "pending" && currentStatus !== undefined && currentStatus !== "pending") refreshLists();
+    previousStatusRef.current = currentStatus;
+  }, [currentStatus, refreshLists]);
+
+  const connect = useCallback(async (input: CreatePropertyInput) => {
     setIsConnecting(true);
     setConnectError(null);
     try {
-      const created = await createProperty(getToken, input);
-      seededForPropertyIdRef.current = null;
-      setPropertyId(created.id);
-      try {
-        window.localStorage.setItem(PROPERTY_ID_STORAGE_KEY, created.id);
-      } catch {
-        // Storage blocked -- the connection still works for this session.
-      }
+      const created = await createProperty(latestRef.current.getToken, input);
+      show(created.id);
+      refreshLists();
     } catch (err) {
-      setConnectError(explainFailure(err, "Could not connect that property."));
+      setConnectError(describeRequestError(err));
     } finally {
       setIsConnecting(false);
     }
-  };
+  }, [show, refreshLists]);
 
-  const open = (id: string) => {
-    if (id === propertyId) return;
-    seededForPropertyIdRef.current = null;
-    setConnectError(null);
-    setComps(SAMPLE_COMPS);
-    setPropertyId(id);
-    try {
-      window.localStorage.setItem(PROPERTY_ID_STORAGE_KEY, id);
-    } catch {
-      // Storage blocked -- the switch still works for this session.
-    }
-  };
+  const open = useCallback((id: string) => {
+    if (id !== latestRef.current.propertyId) show(id);
+  }, [show]);
 
-  const disconnect = () => {
-    setPropertyId(null);
-    setConnectError(null);
-    seededForPropertyIdRef.current = null;
-    setComps(SAMPLE_COMPS);
-    try {
-      window.localStorage.removeItem(PROPERTY_ID_STORAGE_KEY);
-    } catch {
-      // Storage blocked -- disconnecting still works for this session.
-    }
-  };
+  const disconnect = useCallback(() => show(null), [show]);
 
-  const value = useMemo<AssumptionsValue>(() => {
+  const retryLoad = useCallback(() => {
+    // A failure here is not lost: it comes back through the hooks' own error values.
+    resumePolling().catch(() => undefined);
+    refreshMarketData().catch(() => undefined);
+  }, [resumePolling, refreshMarketData]);
+
+  // Only read when figures are saved, so it never has to redraw anything.
+  const handledRef = useRef<{ typed: ReadonlySet<AssumptionKey>; isReset: boolean }>(UNTOUCHED);
+  useEffect(() => {
+    handledRef.current = UNTOUCHED;
+  }, [propertyId]);
+  const wasTyped = useCallback((key: AssumptionKey) => handledRef.current.typed.has(key), []);
+  const wasReset = useCallback(() => handledRef.current.isReset, []);
+  const setAssumption = useCallback((key: AssumptionKey, v: number) => {
+    handledRef.current = { ...handledRef.current, typed: new Set([...Array.from(handledRef.current.typed), key]) };
+    setAssumptions((prev) => ({ ...prev, [key]: v }));
+  }, [setAssumptions]);
+  const applyAssumptions = useCallback((next: PropertyAssumptions) => {
+    handledRef.current = UNTOUCHED;
+    setAssumptions(clampAssumptions(next, ASSUMPTION_FIELDS));
+  }, [setAssumptions]);
+  const resetAssumptions = useCallback(() => {
+    const live = propertyId ? readLiveFigures(browserStore, propertyId) : null;
+    handledRef.current = { typed: new Set(), isReset: true };
+    setAssumptions({ ...DEFAULT_ASSUMPTIONS, ...live });
+  }, [propertyId, setAssumptions]);
+  const toggleComp = useCallback((id: string) => {
+    const next = comps.map((c) => (c.id === id ? { ...c, included: !c.included } : c));
+    setComps(next);
+    writeExcludedComps(browserStore, propertyId, next);
+  }, [comps, propertyId]);
+
+  const model = useMemo<AssumptionsModelValue>(() => {
     const financingInputs = toFinancingInputs(assumptions);
     return {
       assumptions,
-      setAssumption: (key, v) => setAssumptions((prev) => ({ ...prev, [key]: v })),
-      resetAssumptions: () => setAssumptions(DEFAULT_ASSUMPTIONS),
+      setAssumption,
+      applyAssumptions,
+      resetAssumptions,
+      wasTyped,
+      wasReset,
       financingInputs,
       financing: calculateFinancing(financingInputs),
       capitalInputs: toCapitalInputs(assumptions),
       comps,
-      toggleComp: (id) => setComps((prev) => prev.map((c) => (c.id === id ? { ...c, included: !c.included } : c))),
-      connectedProperty: {
-        propertyId,
-        property,
-        marketData,
-        isConnecting,
-        isSyncing: property?.data_sync_status === "pending",
-        syncFailed: property?.data_sync_status === "failed",
-        connectError,
-        connect,
-        open,
-        disconnect,
-      },
+      toggleComp,
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- connect/open/disconnect close over stable setters and propertyId (listed)
-  }, [assumptions, comps, propertyId, property, marketData, isConnecting, connectError]);
+  }, [assumptions, comps, setAssumption, applyAssumptions, resetAssumptions, wasTyped, wasReset, toggleComp]);
 
-  return <AssumptionsContext.Provider value={value}>{children}</AssumptionsContext.Provider>;
+  // Only a property that never loaded is a load failure; a failed background
+  // re-read of one already on screen keeps showing what was loaded.
+  const loadError = propertyId && !property && propertyError ? describeLoadError(propertyError) : null;
+  const canRetryLoad = loadError === null || shouldRetryRequest(propertyError);
+  const marketDataError = propertyId && isSynced && !marketData && marketDataLoadError ? describeLoadError(marketDataLoadError) : null;
+  const syncStatus = property?.data_sync_status;
+  const isLoadingProperty = propertyId !== null && !property && isValidatingProperty;
+
+  const connectedProperty = useMemo<ConnectedPropertyValue>(() => ({
+    propertyId,
+    property,
+    marketData,
+    isConnecting,
+    isSyncing: syncStatus === "pending",
+    syncFailed: syncStatus === "failed" || loadError !== null,
+    connectError,
+    loadError,
+    canRetryLoad,
+    marketDataError,
+    isLoadingProperty,
+    isSyncStalled,
+    retryLoad,
+    connect,
+    open,
+    disconnect,
+  }), [propertyId, property, marketData, isConnecting, syncStatus, connectError, loadError, canRetryLoad, marketDataError, isLoadingProperty, isSyncStalled, retryLoad, connect, open, disconnect]);
+
+  return (
+    <ConnectedPropertyContext.Provider value={connectedProperty}>
+      <AssumptionsContext.Provider value={model}>{children}</AssumptionsContext.Provider>
+    </ConnectedPropertyContext.Provider>
+  );
 }
 
-export function useAssumptions(): AssumptionsValue {
+const OUTSIDE_PROVIDER_MESSAGE = "must be used inside <AssumptionsProvider>";
+
+/** The typed-in numbers and their derived values, without the connection. */
+export function useAssumptionsModel(): AssumptionsModelValue {
   const ctx = useContext(AssumptionsContext);
-  if (!ctx) throw new Error("useAssumptions must be used inside <AssumptionsProvider>");
+  if (!ctx) throw new Error(`useAssumptionsModel ${OUTSIDE_PROVIDER_MESSAGE}`);
   return ctx;
+}
+
+/** Which property is connected and how its sync stands. Does not change when an assumption is edited. */
+export function useConnectedProperty(): ConnectedPropertyValue {
+  const ctx = useContext(ConnectedPropertyContext);
+  if (!ctx) throw new Error(`useConnectedProperty ${OUTSIDE_PROVIDER_MESSAGE}`);
+  return ctx;
+}
+
+/** Everything at once, in the shape every section already uses. */
+export function useAssumptions(): AssumptionsValue {
+  const model = useContext(AssumptionsContext);
+  const connectedProperty = useContext(ConnectedPropertyContext);
+  if (!model || !connectedProperty) throw new Error(`useAssumptions ${OUTSIDE_PROVIDER_MESSAGE}`);
+  return useMemo(() => ({ ...model, connectedProperty }), [model, connectedProperty]);
 }
 
 /** Editable inputs for any subset of the shared assumptions. */
 export function AssumptionFields({ keys, className = "grid grid-cols-2 gap-4" }: { keys: AssumptionKey[]; className?: string }) {
-  const { assumptions, setAssumption } = useAssumptions();
+  const { assumptions, setAssumption } = useAssumptionsModel();
   return (
     <div className={className}>
       {keys.map((key) => (
@@ -293,6 +363,7 @@ export function AssumptionFields({ keys, className = "grid grid-cols-2 gap-4" }:
           value={assumptions[key]}
           step={ASSUMPTION_FIELDS[key].step}
           min={ASSUMPTION_FIELDS[key].min}
+          max={ASSUMPTION_FIELDS[key].max}
           onChange={(v) => setAssumption(key, v)}
         />
       ))}

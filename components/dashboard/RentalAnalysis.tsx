@@ -5,23 +5,34 @@
  *
  * Rental Analysis section. Sourced market information (RentCast's rent
  * estimate for this address, its rental comparables and the recorded rent
- * history) is kept visibly separate from modelled figures (the user's own
- * rent assumption and the short-term comparison). Without a synced property
- * the sourced half says so instead of showing sample rents.
+ * history, with the advertised rents drawn as a distribution) is kept visibly
+ * separate from modeled figures (the user's own rent assumption, the yield
+ * and the short-let comparison). With no property connected
+ * the sourced half shows labelled demo data, which can never be copied into
+ * the user's model.
  */
 
-import type { RentalComparable } from "../../lib/api/client";
-import { useInvestmentMetrics, useMarketIntelligence } from "../../lib/api/hooks";
+import type { MarketIntelligence, RentalComparable } from "../../lib/api/client";
+import { explainComparable } from "../../lib/comparableRelevance";
+import { DEMO_SUBJECT } from "../../lib/demo/demoSubject";
 import { summarizeRentalComps } from "../../lib/rentalAnalytics";
+import { formatPercent } from "../../lib/chartScale";
 import { useAssumptions } from "./AssumptionsContext";
+import { Card, ChangingFigure, Notice, StatGrid, StatTile } from "./cards";
+import { ProvenanceMark, useInputProvenance } from "./Lever";
 import { RentalTrendPanel } from "./MarketIntelligence";
 import RentalStrategyComparison from "./RentalStrategyComparison";
-import { COLORS, FONT_FAMILY } from "./theme";
-import {
-  Eyebrow, Figure, PrimaryButton, SectionTitle, SourceNote, Stat, Stats, TableScroll, Td, Text, TextAction, Th,
-  ViewHeader, cannotLoad, formatCurrency,
-} from "./ui";
+import RentDistribution from "./RentDistribution";
+import SourcedContent from "./SourcedContent";
+import { DataTag, SourceLine, UnavailableState } from "./states";
+import { useDebouncedValue } from "./useDebouncedValue";
+import { useInvestmentMetricsSource, useMarketIntelligenceSource, useRelevanceContext } from "./usePropertyData";
+import { COLORS, SPACE, TYPE } from "./theme";
+import { DataTable, PrimaryButton, SectionHeader, TextAction, formatCurrency, type DataTableColumn } from "./ui";
+import { useValuationEvidence } from "./useValuationEvidence";
 import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
+import { useIsSampleHome } from "./workspace/useOpenProperty";
+import YieldLadder from "./YieldLadder";
 import type { PanelProps } from "./PremiumDashboard";
 
 function formatDate(value: string | null): string {
@@ -30,178 +41,215 @@ function formatDate(value: string | null): string {
   return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
 }
 
-function RentalCompsTable({ comps, subjectBeds }: { comps: RentalComparable[]; subjectBeds: number | null }) {
-  if (comps.length === 0) return <Text>RentCast returned no rental comparables for this address.</Text>;
-  const headers = ["Address", "Rent", "$/sq ft/mo", "Beds", "Baths", "Size", "Distance", "Similarity"];
+const NONE = "—";
+/** Keeps the address readable while a phone still shows the rent beside it, before any scrolling sideways. */
+const COMPS_TABLE_MIN_WIDTH_PX = 640;
+const COMPS_ADDRESS_MIN_WIDTH_PX = 180;
+const COMPS_FIGURE_MIN_WIDTH_PX = 100;
+
+function similarityOf({ correlation }: RentalComparable): string {
+  if (correlation === null) return NONE;
+  return `${Math.round(correlation <= 1 ? correlation * 100 : correlation)}%`;
+}
+
+function rentPerSqftOf({ listing_rent: rent, square_footage: size }: RentalComparable): string {
+  return rent !== null && size ? `$${(rent / size).toFixed(2)}` : NONE;
+}
+
+function compColumns(subjectBeds: number | null, summaryOf: (comp: RentalComparable) => string): DataTableColumn<RentalComparable>[] {
+  const matchesBeds = (comp: RentalComparable) => subjectBeds !== null && comp.bedrooms === subjectBeds;
+  return [
+    {
+      key: "address",
+      label: "Address",
+      isRowHeader: true,
+      minWidth: COMPS_ADDRESS_MIN_WIDTH_PX,
+      cell: (comp) => (
+        <>
+          {comp.formatted_address}
+          <span className="block mt-0.5" style={{ ...TYPE.source, color: COLORS.inkMuted }}>{summaryOf(comp)}</span>
+        </>
+      ),
+    },
+    { key: "rent", label: "Rent", isNumeric: true, color: COLORS.ink, cell: (comp) => (comp.listing_rent !== null ? formatCurrency(comp.listing_rent) : NONE) },
+    { key: "perSqft", label: "$/sq ft/mo", isNumeric: true, minWidth: COMPS_FIGURE_MIN_WIDTH_PX, cell: rentPerSqftOf },
+    {
+      key: "rooms",
+      label: "Beds · baths",
+      isNumeric: true,
+      minWidth: COMPS_FIGURE_MIN_WIDTH_PX,
+      cell: (comp) => (
+        <span style={matchesBeds(comp) ? { color: COLORS.moss, fontWeight: 600 } : undefined}>
+          {comp.bedrooms ?? NONE} · {comp.bathrooms ?? NONE}
+        </span>
+      ),
+    },
+    { key: "size", label: "Size", isNumeric: true, cell: (comp) => (comp.square_footage ? `${comp.square_footage.toLocaleString("en-US")} sq ft` : NONE) },
+    { key: "distance", label: "Distance", isNumeric: true, cell: (comp) => (comp.distance_miles !== null ? `${comp.distance_miles.toFixed(1)} mi` : NONE) },
+    { key: "similarity", label: "Similarity", isNumeric: true, cell: similarityOf },
+  ];
+}
+
+function RentalComps({ comps, subjectBeds, isDemo }: { comps: RentalComparable[]; subjectBeds: number | null; isDemo: boolean }) {
+  const relevance = useRelevanceContext();
+  if (comps.length === 0) {
+    return <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>RentCast returned no rental comparables for this address.</p>;
+  }
   return (
     <>
-      <TableScroll label="Rental comparables">
-        <table className="text-sm" style={{ fontFamily: FONT_FAMILY.body }}>
-          <thead>
-            <tr>
-              {headers.map((h, i) => (
-                <Th key={h} align={i === 0 ? "left" : "right"}>{h}</Th>
-              ))}
-            </tr>
-          </thead>
-          <tbody>
-            {comps.map((c, i) => {
-              const perSqft = c.listing_rent !== null && c.square_footage ? c.listing_rent / c.square_footage : null;
-              const bedsMatch = subjectBeds !== null && c.bedrooms === subjectBeds;
-              const similarity = c.correlation === null ? "—" : `${Math.round(c.correlation <= 1 ? c.correlation * 100 : c.correlation)}%`;
-              return (
-                <tr key={`${c.formatted_address}-${i}`} className="ws-row">
-                  <Td align="left" color={COLORS.ink}>{c.formatted_address}</Td>
-                  <Td color={COLORS.ink}>{c.listing_rent !== null ? formatCurrency(c.listing_rent) : "—"}</Td>
-                  <Td>{perSqft !== null ? `$${perSqft.toFixed(2)}` : "—"}</Td>
-                  <Td color={bedsMatch ? COLORS.moss : undefined}>
-                    {bedsMatch && <span className="mr-1.5 font-semibold">Same</span>}
-                    {c.bedrooms ?? "—"}
-                  </Td>
-                  <Td>{c.bathrooms ?? "—"}</Td>
-                  <Td>{c.square_footage ? `${c.square_footage.toLocaleString("en-US")} sq ft` : "—"}</Td>
-                  <Td>{c.distance_miles !== null ? `${c.distance_miles.toFixed(1)} mi` : "—"}</Td>
-                  <Td>{similarity}</Td>
-                </tr>
-              );
-            })}
-          </tbody>
-        </table>
-      </TableScroll>
-      <div className="mt-3">
-        <SourceNote>
-          Asking rents on RentCast rental listings near this address. They are advertised rents, not signed leases. &quot;Same&quot; marks
-          a bedroom count that matches this property. Similarity is RentCast&apos;s own score.
-        </SourceNote>
-      </div>
+      <DataTable
+        caption="Rental comparables"
+        columns={compColumns(subjectBeds, (comp) => explainComparable(comp, relevance.subject, relevance.today, relevance.options).summary)}
+        rows={comps}
+        rowKey={(comp, index) => `${comp.formatted_address}-${index}`}
+        minWidth={COMPS_TABLE_MIN_WIDTH_PX}
+      />
+      <SourceLine
+        className="mt-3"
+        source="RentCast rental listings"
+        limitation="These are advertised rents, not signed leases. Bedroom counts in green match this property"
+        isDemo={isDemo}
+      />
     </>
   );
 }
 
-function SourcedRentEvidence() {
-  const { assumptions, setAssumption, connectedProperty } = useAssumptions();
-  const { property, propertyId } = connectedProperty;
-  const isSynced = property?.data_sync_status === "synced";
-  const { metrics, error: metricsError } = useInvestmentMetrics(propertyId ?? undefined, isSynced, assumptions.downPaymentPercent);
-  const { marketIntelligence, isLoading, error } = useMarketIntelligence(propertyId ?? undefined, isSynced);
+interface RentFiguresProps {
+  marketIntelligence: MarketIntelligence;
+  isDemo: boolean;
+  rentEstimate: number | null;
+  /** When the estimate is from and how sure it is, or why there is none. */
+  estimateNote: string;
+}
 
-  if (!isSynced) {
-    return (
-      <Text>
-        Market rent evidence (RentCast&apos;s rent estimate, nearby rental listings and rent history) appears once a real property is
-        connected and synced. Until then the figures below run on your rent assumption of {formatCurrency(assumptions.monthlyRent)}/mo only.
-      </Text>
-    );
-  }
-  if (isLoading && !error) return <Text>Loading rental evidence…</Text>;
-  if (error || !marketIntelligence) return <Text tone="ink">{cannotLoad("rental evidence", error)}</Text>;
-
+function RentFigures({ marketIntelligence, isDemo, rentEstimate, estimateNote }: RentFiguresProps) {
+  const { assumptions } = useAssumptions();
+  const { isStartingArea } = useValuationEvidence();
   const summary = summarizeRentalComps(marketIntelligence.rental_comparables, assumptions.livingAreaSqft);
+  const impliedRent = isStartingArea ? null : summary?.impliedRent ?? null;
+  return (
+    <StatGrid label="Rent evidence" minWidth={210}>
+      <StatTile label={isDemo ? "Rent estimate" : "RentCast rent estimate"} detail={estimateNote}>
+        {rentEstimate !== null ? `${formatCurrency(rentEstimate)}/mo` : "Not yet"}
+      </StatTile>
+      <StatTile
+        label="Comparable rents"
+        detail={summary ? `Median ${formatCurrency(summary.medianRent)} across ${summary.count} listing${summary.count === 1 ? "" : "s"}.` : "No rental listings returned."}
+      >
+        {summary ? `${formatCurrency(summary.lowRent)}–${formatCurrency(summary.highRent)}` : "None"}
+      </StatTile>
+      <StatTile label="Rent per sq ft" detail="Median of listings that report their size.">
+        {summary?.medianRentPerSqft != null ? `$${summary.medianRentPerSqft.toFixed(2)}/mo` : NONE}
+      </StatTile>
+      <StatTile label="Implied for this home" detail={isStartingArea ? "Needs this home's living area, which is not known yet." : `Median rent per sq ft × ${assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft.`}>
+        {impliedRent !== null ? `${formatCurrency(impliedRent)}/mo` : NONE}
+      </StatTile>
+    </StatGrid>
+  );
+}
+
+/** Offers the sourced estimate when the model uses another rent. */
+function EstimateOffer({ rentEstimate }: { rentEstimate: number }) {
+  const { assumptions, setAssumption } = useAssumptions();
+  if (Math.round(rentEstimate) === Math.round(assumptions.monthlyRent)) return null;
+  return (
+    <Notice
+      title={
+        <span>
+          Your model assumes {formatCurrency(assumptions.monthlyRent)}/mo, {assumptions.monthlyRent > rentEstimate ? "above" : "below"} RentCast&apos;s estimate by{" "}
+          {formatCurrency(Math.abs(assumptions.monthlyRent - rentEstimate))}.
+        </span>
+      }
+      actions={<PrimaryButton size="sm" onClick={() => setAssumption("monthlyRent", Math.round(rentEstimate))}>Use {formatCurrency(rentEstimate)} in my model</PrimaryButton>}
+    />
+  );
+}
+
+function RentEvidence({ marketIntelligence, isDemo }: { marketIntelligence: MarketIntelligence; isDemo: boolean }) {
+  const { assumptions, connectedProperty } = useAssumptions();
+  const rentMetrics = useInvestmentMetricsSource(useDebouncedValue(assumptions.downPaymentPercent));
+  const metrics = rentMetrics.data;
+  const comps = marketIntelligence.rental_comparables;
   const rentEstimate = metrics?.monthly_rent_used ?? null;
   const confidence = metrics?.rent_estimate_confidence ?? null;
+  const missingNote = rentMetrics.error ? "No rent estimate has synced for this address yet." : rentMetrics.isLoading ? "Loading…" : "Not available with no cash invested.";
+  const estimateNote = rentEstimate === null
+    ? missingNote
+    : `As of ${formatDate(metrics?.rent_estimate_as_of ?? null)}${confidence !== null ? ` · ${Math.round(confidence * 100)}% confidence` : ""}.`;
 
   return (
-    <div className="flex flex-col gap-12">
-      <Stats across={4}>
-        <Stat
-          label="RentCast rent estimate"
-          value={rentEstimate !== null ? `${formatCurrency(rentEstimate)}/mo` : "Not yet"}
-          note={
-            rentEstimate !== null
-              ? `As of ${formatDate(metrics?.rent_estimate_as_of ?? null)}${confidence !== null ? `, ${Math.round(confidence * 100)}% confidence` : ""}.`
-              : metricsError ? "No rent estimate has synced for this address yet." : "Loading…"
-          }
-        />
-        <Stat
-          label="Comparable rents"
-          value={summary ? `${formatCurrency(summary.lowRent)} to ${formatCurrency(summary.highRent)}` : "None"}
-          note={summary ? `Median ${formatCurrency(summary.medianRent)} across ${summary.count} listing${summary.count === 1 ? "" : "s"}.` : "No rental listings returned."}
-        />
-        <Stat
-          label="Rent per sq ft"
-          value={summary?.medianRentPerSqft != null ? `$${summary.medianRentPerSqft.toFixed(2)}/mo` : "Not available"}
-          note="Median of listings that report their size."
-        />
-        <Stat
-          label="Implied for this home"
-          value={summary?.impliedRent != null ? `${formatCurrency(summary.impliedRent)}/mo` : "Not available"}
-          note={`Median rent per sq ft × ${assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft.`}
-        />
-      </Stats>
+    <div className={SPACE.stack}>
+      <RentFigures marketIntelligence={marketIntelligence} isDemo={isDemo} rentEstimate={rentEstimate} estimateNote={estimateNote} />
+      {!isDemo && rentEstimate !== null && <EstimateOffer rentEstimate={rentEstimate} />}
 
-      {rentEstimate !== null && Math.round(rentEstimate) !== Math.round(assumptions.monthlyRent) && (
-        <div className="ws-plate flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-md p-6 sm:px-7">
-          <Text tone="ink" className="min-w-0 flex-1 basis-[16rem]">
-            Your model assumes {formatCurrency(assumptions.monthlyRent)}/mo, {formatCurrency(Math.abs(assumptions.monthlyRent - rentEstimate))}{" "}
-            {assumptions.monthlyRent > rentEstimate ? "above" : "below"} RentCast&apos;s estimate.
-          </Text>
-          <PrimaryButton onClick={() => setAssumption("monthlyRent", Math.round(rentEstimate))}>Use {formatCurrency(rentEstimate)} in my model</PrimaryButton>
-        </div>
-      )}
+      <Card titleId="rent-spread-title" title="Where this home&apos;s rent sits among the listings">
+        <RentDistribution comps={comps} rentAssumption={assumptions.monthlyRent} rentEstimate={rentEstimate} isDemo={isDemo} />
+      </Card>
 
-      <section>
-        <SectionTitle>Rental comparables ({marketIntelligence.rental_comparables.length})</SectionTitle>
-        <RentalCompsTable comps={marketIntelligence.rental_comparables} subjectBeds={property?.bedrooms ?? null} />
-      </section>
+      <Card titleId="rental-comps-title" title={`Rental comparables · ${comps.length}`}>
+        <RentalComps comps={comps} subjectBeds={isDemo ? DEMO_SUBJECT.bedrooms : connectedProperty.property?.bedrooms ?? null} isDemo={isDemo} />
+      </Card>
 
-      <section className="grid items-start gap-10 lg:grid-cols-2">
-        <RentalTrendPanel trend={marketIntelligence.rental_trend} />
-        <div>
-          <SectionTitle className="mb-2">Seasonal patterns and occupancy</SectionTitle>
-          <Text>
-            Not available. Evalative has no occupancy or seasonal booking data source yet, so it doesn&apos;t estimate them.
-            Vacancy in your model is your own assumption.
-          </Text>
-        </div>
-      </section>
+      <Card>
+        <RentalTrendPanel trend={marketIntelligence.rental_trend} isDemo={isDemo} />
+      </Card>
+
+      <UnavailableState what="Seasonal patterns & occupancy">
+        Evalative has no occupancy or seasonal booking data source yet, so it doesn&apos;t estimate them.
+        Vacancy in your model is your own assumption.
+      </UnavailableState>
     </div>
   );
 }
 
-/** Where the figures of a part come from, beside its title. */
-function Origin({ title, children }: { title: string; children: string }) {
-  return (
-    <div className="mb-4 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-      <SectionTitle size="lg" className="">{title}</SectionTitle>
-      <span className="text-sm font-semibold" style={{ color: COLORS.inkMuted, fontFamily: FONT_FAMILY.body }}>{children}</span>
-    </div>
-  );
-}
-
-export default function RentalAnalysis({ onNavigate }: PanelProps) {
-  const metrics = useWorkspaceMetrics();
+function YieldSummary({ onNavigate }: PanelProps) {
+  const { yields } = useWorkspaceMetrics();
   const { assumptions } = useAssumptions();
-  const { yields } = metrics;
+  const rentProvenance = useInputProvenance().monthlyRent;
+  const isSampleHome = useIsSampleHome();
+  return (
+    <StatGrid label="Yield on your figures" minWidth={220}>
+      <StatTile label="Rent in your model" tag={isSampleHome && rentProvenance !== "your assumption" ? <DataTag kind="Demo data" /> : <ProvenanceMark provenance={rentProvenance} />} detail={<TextAction onClick={() => onNavigate("financial")}>Adjust in Investment</TextAction>}>
+        <ChangingFigure value={assumptions.monthlyRent} format={(value) => `${formatCurrency(value)}/mo`} />
+      </StatTile>
+      <StatTile label="Gross yield" detail="Before any cost, on the purchase price.">
+        {yields.grossYieldPercent.toFixed(1)}%
+      </StatTile>
+      <StatTile label="Net yield" detail="After vacancy, management and running costs, on the total acquisition cost.">
+        {formatPercent(yields.netYieldPercent)}
+      </StatTile>
+    </StatGrid>
+  );
+}
+
+export default function RentalAnalysis(props: PanelProps) {
+  const metrics = useWorkspaceMetrics();
+  const rentalEvidence = useMarketIntelligenceSource();
 
   return (
-    <div className="flex flex-col gap-14 lg:gap-16">
-      <ViewHeader title="What will it rent for, and which way should you rent it out?">
-        <div className="grid grid-cols-2 gap-6">
-          <div>
-            <Eyebrow className="mb-1">Gross yield</Eyebrow>
-            <Figure size="md">{yields.grossYieldPercent.toFixed(1)}%</Figure>
-          </div>
-          <div>
-            <Eyebrow className="mb-1">Net yield</Eyebrow>
-            <Figure size="md">{yields.netYieldPercent.toFixed(1)}%</Figure>
-          </div>
+    <div className={SPACE.view}>
+      <div>
+        <SectionHeader level="view" eyebrow="Rental analysis" title="What will it rent for, and how should it be rented?" />
+        <YieldSummary {...props} />
+      </div>
+
+      <Card titleId="yield-ladder-title" title="Yield breakdown: where the rent goes before it reaches you" tag="Modeled">
+        <YieldLadder metrics={metrics} />
+      </Card>
+
+      <section aria-labelledby="rent-evidence-title">
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-4">
+          <h2 id="rent-evidence-title" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>Market evidence</h2>
+          {rentalEvidence.source !== "none" && <DataTag kind={rentalEvidence.isDemo ? "Demo data" : "Sourced"} />}
         </div>
-        <p className="mt-3 text-sm leading-relaxed">
-          Modeled on {formatCurrency(assumptions.monthlyRent)}/mo. Gross is before any cost; net is after vacancy, management and running
-          costs, on the total acquisition cost.{" "}
-          <TextAction inline onClick={() => onNavigate("financial")}>Adjust in Investment Analysis</TextAction>
-        </p>
-      </ViewHeader>
-
-      <section aria-label="Market rent evidence">
-        <Origin title="Market evidence">Sourced from RentCast</Origin>
-        <SourcedRentEvidence />
+        <SourcedContent sourced={rentalEvidence} subject="rental evidence" onNavigate={props.onNavigate}>
+          {(evidence, isDemo) => <RentEvidence marketIntelligence={evidence} isDemo={isDemo} />}
+        </SourcedContent>
       </section>
 
-      <section aria-label="Rental strategy comparison" style={{ borderTop: `1px solid ${COLORS.hairline}` }} className="pt-10 lg:pt-12">
-        <Origin title="Long-term or short-term rental">Modeled, not sourced</Origin>
+      <Card titleId="rental-strategy-title" title="Long-term vs short-term let" tag="Modeled">
         <RentalStrategyComparison metrics={metrics} />
-      </section>
+      </Card>
     </div>
   );
 }

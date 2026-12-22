@@ -8,9 +8,9 @@ interface DisclaimerBannerProps {
   onDark?: boolean;
 }
 
-// The workspace's inkMuted and hairline (components/dashboard/theme.ts).
-const ON_DARK_MUTED = "#C9BDAF";
-const ON_DARK_LINE = "#3B302B";
+/** The workspace's own variables (app/globals.css), so the banner follows its palette and typeface. */
+const ON_DARK_MUTED = "var(--ws-ink-muted)";
+const ON_DARK_LINE = "var(--ws-line)";
 
 const COMPACT_TEXT = "Estimate only, not an appraisal. Not financial or investment advice.";
 
@@ -26,15 +26,16 @@ const FULL_TEXT =
 export default function DisclaimerBanner({ variant, onDark = false }: DisclaimerBannerProps) {
   const muted = onDark ? ON_DARK_MUTED : COLORS.inkMuted;
   const line = onDark ? ON_DARK_LINE : COLORS.hairline;
+  const fontFamily = onDark ? "inherit" : FONT_FAMILY.body;
   if (variant === "compact") {
     return (
-      <p className="text-[13px] leading-normal" style={{ color: muted, fontFamily: FONT_FAMILY.body }}>
+      <p className="text-[13px] leading-normal" style={{ color: muted, fontFamily }}>
         {COMPACT_TEXT}
       </p>
     );
   }
   return (
-    <div className="text-[13px] leading-relaxed p-4 rounded-sm border" style={{ color: muted, borderColor: line, fontFamily: FONT_FAMILY.body }}>
+    <div className="text-[13px] leading-relaxed p-4 rounded-sm border" style={{ color: muted, borderColor: line, fontFamily }}>
       {FULL_TEXT}
     </div>
   );

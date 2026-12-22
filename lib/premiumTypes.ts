@@ -11,11 +11,13 @@
  * correct math on whatever numbers they're given.
  */
 
+import { NATIONAL_KITCHEN_RECOUP_RATE } from "./kitchenRenovation/valueImpact";
+
 // ---------------------------------------------------------------------------
 // Feature 1: Financial & ROI Modeling
 // ---------------------------------------------------------------------------
 
-export type ProjectType = "kitchen" | "bathroom" | "addition" | "curb_appeal";
+export type ProjectType = "kitchen_minor" | "kitchen_major" | "bathroom" | "addition" | "curb_appeal";
 
 export interface ProjectROI {
   type: ProjectType;
@@ -35,7 +37,7 @@ export interface FinancingInputs {
   annualMaintenancePercent: number;
   annualPropertyTaxPercent: number;
   monthlyRentalEstimate: number;
-  /** Share of rent lost to empty months (%). Omitted = 0, the original behaviour. */
+  /** Share of rent lost to empty months (%). Omitted = 0, the original behavior. */
   vacancyPercent?: number;
   /** Management fee as a share of rent actually collected (%). Omitted = 0. */
   managementPercent?: number;
@@ -99,13 +101,36 @@ export function calculateFinancing(inputs: FinancingInputs): FinancingOutput {
   };
 }
 
-export const PROJECT_TYPES: ProjectType[] = ["kitchen", "bathroom", "addition", "curb_appeal"];
+export const PROJECT_TYPES: ProjectType[] = ["kitchen_minor", "kitchen_major", "bathroom", "addition", "curb_appeal"];
 
-export const NATIONAL_ROI_BY_PROJECT: Record<ProjectType, { label: string; recoupRate: number; baselineCost: number }> = {
-  kitchen: { label: "Kitchen Remodel", recoupRate: 0.78, baselineCost: 45000 },
-  bathroom: { label: "Bathroom Remodel", recoupRate: 0.71, baselineCost: 25000 },
-  addition: { label: "Room Addition", recoupRate: 0.65, baselineCost: 95000 },
-  curb_appeal: { label: "Curb Appeal (Exterior/Landscaping)", recoupRate: 1.02, baselineCost: 12000 },
+/**
+ * National recoup rates and typical project costs, each with its published
+ * source. Figures were read on the source pages on 2026-12-18:
+ *   - COST_VS_VALUE_2024: Zonda's 2024 Cost vs. Value report, US national
+ *     averages for midrange projects, as published by the Journal of Light
+ *     Construction. Resale value is estimated by real-estate professionals.
+ *   - OUTDOOR_FEATURES_2023: the NAR / NALP 2023 Remodeling Impact Report:
+ *     Outdoor Features. Costs are landscape professionals' estimates and
+ *     recovery is REALTORS' estimate -- opinion surveys, not sale records.
+ * The kitchen rates live in lib/kitchenRenovation/valueImpact.ts so this
+ * page and the Kitchen cost estimate cannot disagree.
+ */
+export const COST_VS_VALUE_2024 = { name: "Zonda 2024 Cost vs. Value report (national, midrange)", url: "https://www.jlconline.com/cost-vs-value/2024/national/" } as const;
+export const OUTDOOR_FEATURES_2023 = { name: "NAR / NALP 2023 Remodeling Impact Report: Outdoor Features (estimates by landscape professionals and REALTORS)", url: "https://www.nar.realtor/research-and-statistics/research-reports/remodeling-impact-report-outdoor-features" } as const;
+
+export interface ProjectBenchmark {
+  label: string;
+  recoupRate: number;
+  baselineCost: number;
+  source: { name: string; url: string };
+}
+
+export const NATIONAL_ROI_BY_PROJECT: Record<ProjectType, ProjectBenchmark> = {
+  kitchen_minor: { label: "Minor Kitchen Remodel", recoupRate: NATIONAL_KITCHEN_RECOUP_RATE.minor, baselineCost: 27492, source: COST_VS_VALUE_2024 },
+  kitchen_major: { label: "Major Kitchen Remodel", recoupRate: NATIONAL_KITCHEN_RECOUP_RATE.major, baselineCost: 79982, source: COST_VS_VALUE_2024 },
+  bathroom: { label: "Bathroom Remodel", recoupRate: 0.737, baselineCost: 25251, source: COST_VS_VALUE_2024 },
+  addition: { label: "Primary Suite Addition", recoupRate: 0.355, baselineCost: 164649, source: COST_VS_VALUE_2024 },
+  curb_appeal: { label: "Landscape Upgrade (Curb Appeal)", recoupRate: 1.0, baselineCost: 9000, source: OUTDOOR_FEATURES_2023 },
 };
 
 export function calculateProjectROI(type: ProjectType, costOverride?: number): ProjectROI {
@@ -113,7 +138,7 @@ export function calculateProjectROI(type: ProjectType, costOverride?: number): P
   const costEstimate = costOverride ?? base.baselineCost;
   const valueAdded = Math.round(costEstimate * base.recoupRate);
   // A zero or negative cost would divide by zero and render "NaN%".
-  const roiPercent = costEstimate > 0 ? Math.round((valueAdded / costEstimate) * 100) : 0;
+  const roiPercent = costEstimate > 0 ? Math.round((valueAdded / costEstimate) * 1000) / 10 : 0;
   return { type, label: base.label, costEstimate, valueAdded, roiPercent };
 }
 
@@ -126,8 +151,9 @@ export interface CompProperty {
   addressLabel: string;
   salePrice: number;
   sqft: number;
-  daysOnMarket: number;
-  distanceMiles: number;
+  /** Null when the listing did not report it. */
+  daysOnMarket: number | null;
+  distanceMiles: number | null;
   saleDate: string;
   included: boolean;
 }
@@ -158,7 +184,6 @@ export interface ScenarioInputs {
 export type VerdictOutcome = "sell_now" | "rent_out" | "hold" | "renovate_now" | "wait";
 
 export interface ScenarioOutput {
-  confidenceScore: number;
   verdict: VerdictOutcome;
   verdictLabel: string;
   projectedMonthlyNet: number;
@@ -167,17 +192,15 @@ export interface ScenarioOutput {
 /**
  * Stress-tests the user's own property: the mortgage is re-priced at the
  * shifted rate with the real amortization formula, and rent is scaled by
- * occupancy and the market adjustment.
+ * occupancy and the market adjustment, less the management fee. At the
+ * model's own vacancy and no shifts this is exactly its monthly cash flow.
  */
 export function calculateScenarioOutcome(inputs: ScenarioInputs, base: FinancingInputs): ScenarioOutput {
   const effectiveRate = Math.max(0, base.interestRatePercent + inputs.interestRateDeltaPercent);
   const monthlyCost = calculateFinancing({ ...base, interestRatePercent: effectiveRate }).totalMonthlyCost;
   const adjustedRent = base.monthlyRentalEstimate * (inputs.occupancyRatePercent / 100) * (1 + inputs.marketAdjustmentPercent / 100);
-  const projectedMonthlyNet = Math.round(adjustedRent - monthlyCost);
-
-  const holdingPenalty = Math.min(20, inputs.holdingPeriodYears * 1.5);
-  const volatilityPenalty = Math.abs(inputs.marketAdjustmentPercent) * 1.2;
-  const confidenceScore = Math.max(40, Math.round(88 - holdingPenalty - volatilityPenalty));
+  const rentAfterManagement = adjustedRent * (1 - (base.managementPercent ?? 0) / 100);
+  const projectedMonthlyNet = Math.round(rentAfterManagement - monthlyCost);
 
   let verdict: VerdictOutcome;
   let verdictLabel: string;
@@ -196,7 +219,7 @@ export function calculateScenarioOutcome(inputs: ScenarioInputs, base: Financing
     verdictLabel = "Hold steady";
   }
 
-  return { confidenceScore, verdict, verdictLabel, projectedMonthlyNet };
+  return { verdict, verdictLabel, projectedMonthlyNet };
 }
 
 // ---------------------------------------------------------------------------
@@ -217,57 +240,6 @@ export interface MarketVelocity {
   daysOnMarketTrend: "rising" | "falling" | "stable";
   inventoryLevel: InventoryLevel;
   priceCutsPercent: number;
-}
-
-// ---------------------------------------------------------------------------
-// Max Feature: Dynamic Renovation ROI & Real-Time Material/Labor Cost Engine
-// ---------------------------------------------------------------------------
-
-export interface MaterialLaborBreakdown {
-  type: ProjectType;
-  label: string;
-  materialCostPercent: number; // % of total cost that's materials vs labor
-  materialCostIndexTrend: number; // signed % change over last 90 days
-  laborCostIndexTrend: number; // signed % change over last 90 days
-  adjustedRecoupRate: number; // recoup rate after applying current cost trends
-  adjustedValueAdded: number;
-  costEstimate: number;
-}
-
-/**
- * Applies a live-style cost index adjustment on top of the base recoup
- * rate: rising material/labor costs erode recoup rate (same renovation,
- * more expensive to build, same resale bump), falling costs improve it.
- * The 90-day trend inputs are illustrative -- see the component-level
- * comment for how this would connect to a real cost-index feed.
- */
-export function calculateDynamicRenovationROI(
-  type: ProjectType,
-  materialTrendPercent: number,
-  laborTrendPercent: number,
-  materialCostPercent: number = 55
-): MaterialLaborBreakdown {
-  const base = NATIONAL_ROI_BY_PROJECT[type];
-  const blendedTrend = (materialTrendPercent * (materialCostPercent / 100)) + (laborTrendPercent * (1 - materialCostPercent / 100));
-  // The resale bump a finished project earns doesn't change because
-  // materials or labor got pricier this quarter, so value added stays at
-  // the national baseline and only the cost moves. The recoup rate is then
-  // just value added / current cost: rising costs erode it, falling costs
-  // improve it.
-  const costEstimate = Math.round(base.baselineCost * (1 + blendedTrend / 100));
-  const adjustedValueAdded = Math.round(base.baselineCost * base.recoupRate);
-  const adjustedRecoupRate = costEstimate > 0 ? adjustedValueAdded / costEstimate : 0;
-
-  return {
-    type,
-    label: base.label,
-    materialCostPercent,
-    materialCostIndexTrend: materialTrendPercent,
-    laborCostIndexTrend: laborTrendPercent,
-    adjustedRecoupRate: Math.round(adjustedRecoupRate * 100) / 100,
-    adjustedValueAdded,
-    costEstimate,
-  };
 }
 
 // ---------------------------------------------------------------------------
@@ -426,10 +398,10 @@ export function calculateMicroMarketSensitivity(
   const projectedLocalPriceImpactPercent = Math.round(-rateChange30dPercent * sensitivityCoefficient * 100) / 100;
   const interpretation =
     sensitivityCoefficient >= 1.2
-      ? "This micro-market historically overreacts to rate changes -- larger price swings than the national average."
+      ? "At this coefficient you are assuming this market reacts more strongly to rate changes than the national average. It is your assumption, not a measured history."
       : sensitivityCoefficient <= 0.8
-      ? "This micro-market historically dampens rate changes -- smaller price swings than the national average."
-      : "This micro-market historically tracks national rate sensitivity closely.";
+      ? "At this coefficient you are assuming this market reacts less to rate changes than the national average. It is your assumption, not a measured history."
+      : "At this coefficient you are assuming this market moves roughly in line with national rate sensitivity. It is your assumption, not a measured history.";
 
   return {
     sensitivityCoefficient,
@@ -475,6 +447,12 @@ export interface PropertyAssumptions {
   vacancyPercent: number;
   managementPercent: number;
   closingCostPercent: number;
+  // Year-on-year growth for the holding-period projection. Rent growth
+  // compounds the rent (and the vacancy and management that scale with it);
+  // cost inflation compounds HOA, insurance, maintenance and property tax.
+  // Default 0 so every figure computed before they existed is unchanged.
+  annualRentGrowthPercent: number;
+  annualCostInflationPercent: number;
 }
 
 export const DEFAULT_ASSUMPTIONS: PropertyAssumptions = {
@@ -495,6 +473,8 @@ export const DEFAULT_ASSUMPTIONS: PropertyAssumptions = {
   vacancyPercent: 0,
   managementPercent: 0,
   closingCostPercent: 0,
+  annualRentGrowthPercent: 0,
+  annualCostInflationPercent: 0,
 };
 
 export function toFinancingInputs(a: PropertyAssumptions): FinancingInputs {
@@ -560,23 +540,38 @@ export interface InvestmentScenarioInputs {
   managementPercent?: number;
   /** Purchase taxes, legal and lender fees as % of price, paid in cash. Omitted = 0. */
   closingCostPercent?: number;
+  /** Rent rises by this much each year of the hold (%). Omitted = 0: rent held at today's figure. */
+  annualRentGrowthPercent?: number;
+  /** HOA, insurance, maintenance and property tax rise by this much each year (%). Omitted = 0. */
+  annualCostInflationPercent?: number;
 }
 
 export interface InvestmentScenarioOutput {
+  /** YEAR ONE: the first year's cash flow per month, before any rent growth or cost inflation. */
   monthlyCashFlow: number;
+  /** YEAR ONE: monthlyCashFlow x 12. Later years differ when rent growth or cost inflation is set. */
   annualCashFlow: number;
+  /**
+   * Rental cash flow over the whole hold. Mortgage payments stop when the loan
+   * is paid off. Rent and running costs compound year by year at the rent
+   * growth and cost inflation rates; the mortgage payment is fixed.
+   */
+  cumulativeCashFlow: number;
   totalCashInvested: number;
-  cashOnCashReturnPercent: number;
+  /** Null when no cash is invested: there is nothing to measure a return against. */
+  cashOnCashReturnPercent: number | null;
   projectedValueAtExit: number;
   remainingLoanBalanceAtExit: number;
   totalEquityAtExit: number;
   netSaleProceedsAtExit: number;
   netProfit: number;
-  roiPercent: number;
+  /** Null when no cash is invested. */
+  roiPercent: number | null;
   // Years of cumulative rental cash flow alone (not counting eventual sale
   // proceeds) needed to recoup totalCashInvested -- the simplest, most
   // conservative break-even definition. Null when annual cash flow is <= 0,
-  // since cash flow alone would never recoup the investment.
+  // since cash flow alone would never recoup the investment. Measured on
+  // year-one cash flow, like cashOnCashReturnPercent.
   breakevenYears: number | null;
 }
 
@@ -598,6 +593,8 @@ export function toInvestmentScenarioInputs(a: PropertyAssumptions): InvestmentSc
     vacancyPercent: a.vacancyPercent,
     managementPercent: a.managementPercent,
     closingCostPercent: a.closingCostPercent,
+    annualRentGrowthPercent: a.annualRentGrowthPercent,
+    annualCostInflationPercent: a.annualCostInflationPercent,
   };
 }
 
@@ -624,6 +621,36 @@ export function calculateRemainingLoanBalance(
   return Math.max(0, (loanAmount * (growth - growthElapsed)) / (growth - 1));
 }
 
+/**
+ * How many year-one amounts a figure growing at `ratePercent` a year adds up
+ * to over the hold: 1 + (1+r) + (1+r)^2 + ..., with a final part-year counted
+ * for the share of it that is held. At 0% this is simply the years held.
+ */
+function compoundedYears(ratePercent: number, holdingYears: number): number {
+  const years = Math.max(0, holdingYears);
+  const wholeYears = Math.floor(years);
+  const growth = 1 + ratePercent / 100;
+  const whole = Array.from({ length: wholeYears }, (_, year) => Math.pow(growth, year)).reduce((sum, factor) => sum + factor, 0);
+  return whole + (years - wholeYears) * Math.pow(growth, wholeYears);
+}
+
+/**
+ * Cash flow over the hold when rent or running costs change from year to
+ * year. Year one is exactly the financing calculator's figures; each later
+ * year's rent after vacancy and management is the previous year's times
+ * (1 + rent growth), each later year's running costs the previous year's
+ * times (1 + cost inflation). The mortgage payment never changes and stops
+ * at the end of the loan term.
+ */
+function growingCumulativeCashFlow(inputs: InvestmentScenarioInputs, financing: FinancingOutput, rentGrowthPercent: number, costInflationPercent: number): number {
+  const yearOneRentCollected = (inputs.monthlyRent - financing.monthlyVacancyLoss - financing.monthlyManagement) * 12;
+  const yearOneRunningCosts = (financing.monthlyHoa + financing.monthlyInsurance + financing.monthlyMaintenance + financing.monthlyPropertyTax) * 12;
+  const mortgageYears = Math.min(Math.max(0, inputs.holdingYears), inputs.loanTermYears);
+  return yearOneRentCollected * compoundedYears(rentGrowthPercent, inputs.holdingYears)
+    - yearOneRunningCosts * compoundedYears(costInflationPercent, inputs.holdingYears)
+    - financing.monthlyMortgagePayment * 12 * mortgageYears;
+}
+
 export function calculateInvestmentScenario(inputs: InvestmentScenarioInputs): InvestmentScenarioOutput {
   const financing = calculateFinancing({
     purchasePrice: inputs.purchasePrice,
@@ -646,9 +673,12 @@ export function calculateInvestmentScenario(inputs: InvestmentScenarioInputs): I
   const closingCosts = inputs.purchasePrice * ((inputs.closingCostPercent ?? 0) / 100);
   const totalCashInvested = downPayment + closingCosts + inputs.renovationBudget;
 
+  // monthlyCashFlow, annualCashFlow, cash-on-cash and break-even are YEAR ONE
+  // figures: rent growth and cost inflation only change cumulativeCashFlow
+  // (and the net profit and ROI built on it).
   const monthlyCashFlow = financing.monthlyRentalYield;
   const annualCashFlow = monthlyCashFlow * 12;
-  const cashOnCashReturnPercent = totalCashInvested > 0 ? (annualCashFlow / totalCashInvested) * 100 : 0;
+  const cashOnCashReturnPercent = totalCashInvested > 0 ? (annualCashFlow / totalCashInvested) * 100 : null;
   const breakevenYears = annualCashFlow > 0 ? totalCashInvested / annualCashFlow : null;
 
   const projectedValueAtExit = inputs.purchasePrice * Math.pow(1 + inputs.annualAppreciationPercent / 100, inputs.holdingYears);
@@ -659,18 +689,25 @@ export function calculateInvestmentScenario(inputs: InvestmentScenarioInputs): I
   const sellingCostsAtExit = projectedValueAtExit * (inputs.sellingCostPercent / 100);
   const netSaleProceedsAtExit = totalEquityAtExit - sellingCostsAtExit;
 
-  // Rent and costs are held constant across the holding period (same
-  // simplification core/roi_engine.py's calculate_sell_vs_rent and this
-  // file's own calculateSellVsRent/calculateRentVsBuy already make) --
-  // the Base/Optimistic/Pessimistic cases are what capture rent/cost
-  // uncertainty over time, not a year-by-year growth curve.
-  const cumulativeCashFlow = annualCashFlow * inputs.holdingYears;
+  // With no rent growth and no cost inflation (the default), rent and costs
+  // are held constant across the holding period -- the same simplification
+  // core/roi_engine.py's calculate_sell_vs_rent and this file's own
+  // calculateSellVsRent/calculateRentVsBuy make -- and the original formula
+  // is used untouched, so those figures are identical to what they were
+  // before the two rates existed. Otherwise each year is compounded.
+  const rentGrowthPercent = inputs.annualRentGrowthPercent ?? 0;
+  const costInflationPercent = inputs.annualCostInflationPercent ?? 0;
+  const cumulativeCashFlow = rentGrowthPercent === 0 && costInflationPercent === 0
+    ? annualCashFlow * inputs.holdingYears
+      + paymentsSavedAfterPayoff(financing.monthlyMortgagePayment, inputs.holdingYears, inputs.loanTermYears)
+    : growingCumulativeCashFlow(inputs, financing, rentGrowthPercent, costInflationPercent);
   const netProfit = netSaleProceedsAtExit + cumulativeCashFlow - totalCashInvested;
-  const roiPercent = totalCashInvested > 0 ? (netProfit / totalCashInvested) * 100 : 0;
+  const roiPercent = totalCashInvested > 0 ? (netProfit / totalCashInvested) * 100 : null;
 
   return {
     monthlyCashFlow,
     annualCashFlow,
+    cumulativeCashFlow,
     totalCashInvested,
     cashOnCashReturnPercent,
     projectedValueAtExit,
@@ -697,29 +734,52 @@ export const PESSIMISTIC_RENT_DELTA_PCT = -5;
 export const OPTIMISTIC_COST_DELTA_PCT = -5;
 export const PESSIMISTIC_COST_DELTA_PCT = 5;
 
-function applyScenarioCase(inputs: InvestmentScenarioInputs, scenarioCase: ScenarioCase): InvestmentScenarioInputs {
+/** How far the two outer cases sit from the user's own inputs, the same distance each way. */
+export interface CaseSpread {
+  /** Percentage points a year added to or taken from appreciation. */
+  appreciationPoints: number;
+  /** Percent of the entered rent. */
+  rentPercent: number;
+  /** Percent of the entered maintenance and property tax rates. */
+  costPercent: number;
+}
+
+/** The spread every case uses unless the user chooses another. */
+export const STANDARD_CASE_SPREAD: CaseSpread = {
+  appreciationPoints: OPTIMISTIC_APPRECIATION_DELTA_PP,
+  rentPercent: OPTIMISTIC_RENT_DELTA_PCT,
+  costPercent: Math.abs(OPTIMISTIC_COST_DELTA_PCT),
+};
+
+/** The inputs a given case is calculated from: the user's own for "base", stress-shifted otherwise. */
+export function scenarioCaseInputs(
+  inputs: InvestmentScenarioInputs,
+  scenarioCase: ScenarioCase,
+  spread: CaseSpread = STANDARD_CASE_SPREAD,
+): InvestmentScenarioInputs {
   if (scenarioCase === "base") return inputs;
 
-  const appreciationDeltaPp = scenarioCase === "optimistic" ? OPTIMISTIC_APPRECIATION_DELTA_PP : PESSIMISTIC_APPRECIATION_DELTA_PP;
-  const rentDeltaPct = scenarioCase === "optimistic" ? OPTIMISTIC_RENT_DELTA_PCT : PESSIMISTIC_RENT_DELTA_PCT;
-  const costDeltaPct = scenarioCase === "optimistic" ? OPTIMISTIC_COST_DELTA_PCT : PESSIMISTIC_COST_DELTA_PCT;
+  const direction = scenarioCase === "optimistic" ? 1 : -1;
+  const rentFactor = 1 + (direction * spread.rentPercent) / 100;
+  const costFactor = 1 + (-direction * spread.costPercent) / 100;
 
   return {
     ...inputs,
-    annualAppreciationPercent: inputs.annualAppreciationPercent + appreciationDeltaPp,
-    monthlyRent: inputs.monthlyRent * (1 + rentDeltaPct / 100),
-    annualMaintenancePercent: Math.max(0, inputs.annualMaintenancePercent * (1 + costDeltaPct / 100)),
-    annualPropertyTaxPercent: Math.max(0, inputs.annualPropertyTaxPercent * (1 + costDeltaPct / 100)),
+    annualAppreciationPercent: inputs.annualAppreciationPercent + direction * spread.appreciationPoints,
+    monthlyRent: Math.max(0, inputs.monthlyRent * rentFactor),
+    annualMaintenancePercent: Math.max(0, inputs.annualMaintenancePercent * costFactor),
+    annualPropertyTaxPercent: Math.max(0, inputs.annualPropertyTaxPercent * costFactor),
   };
 }
 
 export function calculateScenarioCases(
-  inputs: InvestmentScenarioInputs
+  inputs: InvestmentScenarioInputs,
+  spread: CaseSpread = STANDARD_CASE_SPREAD,
 ): Record<ScenarioCase, InvestmentScenarioOutput> {
   return {
-    pessimistic: calculateInvestmentScenario(applyScenarioCase(inputs, "pessimistic")),
+    pessimistic: calculateInvestmentScenario(scenarioCaseInputs(inputs, "pessimistic", spread)),
     base: calculateInvestmentScenario(inputs),
-    optimistic: calculateInvestmentScenario(applyScenarioCase(inputs, "optimistic")),
+    optimistic: calculateInvestmentScenario(scenarioCaseInputs(inputs, "optimistic", spread)),
   };
 }
 

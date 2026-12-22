@@ -1,60 +1,113 @@
 "use client";
 
+/**
+ * Renovation › cost-adjusted renovation.
+ *
+ * Takes a price for each project in 2024 dollars and brings it to today's
+ * cost with the BLS construction-cost multiplier from the valuation report,
+ * then shows how much of today's cost the resale bump recovers. Replaces
+ * the former hand-set "material / labor trend" sliders.
+ */
+
 import { useState } from "react";
-import { COLORS } from "./theme";
-import { NATIONAL_ROI_BY_PROJECT, PROJECT_TYPES, calculateDynamicRenovationROI, type ProjectType } from "../../lib/premiumTypes";
-import { EngineHeader, Panel, RangeField, SectionTitle, SourceNote, StatRow, choiceProps, formatCurrency, signedPercent } from "./ui";
+import type { ValuationReport } from "../../lib/api/client";
+import SourcedContent from "./SourcedContent";
+import { useValuationReportSource } from "./usePropertyData";
+import { NATIONAL_ROI_BY_PROJECT, PROJECT_TYPES, type ProjectType } from "../../lib/premiumTypes";
+import { calculateCostAdjustedRenovation, describeCostDrift } from "../../lib/renovationCost";
+import type { PanelProps } from "./PremiumDashboard";
+import { endSentence } from "../../lib/sentence";
+import { Card, ChangingFigure, StatGrid, StatTile } from "./cards";
+import { ChoiceGroup, type Choice } from "./kitchen/controls";
+import { COLORS, TYPE } from "./theme";
+import { Disclosure, EngineHeader, NumberField, SourceNote, formatCurrency } from "./ui";
 
-export default function DynamicRenovationEngine() {
-  const [selectedType, setSelectedType] = useState<ProjectType>("kitchen");
-  const [materialTrend, setMaterialTrend] = useState(2.5);
-  const [laborTrend, setLaborTrend] = useState(1.2);
+type ConstructionCosts = NonNullable<ValuationReport["construction_costs"]>;
 
-  const result = calculateDynamicRenovationROI(selectedType, materialTrend, laborTrend);
-  const base = NATIONAL_ROI_BY_PROJECT[selectedType];
-  const netCost = result.costEstimate - result.adjustedValueAdded;
+const PROJECT_CHOICES: readonly Choice<ProjectType>[] = PROJECT_TYPES.map((type) => ({ value: type, label: NATIONAL_ROI_BY_PROJECT[type].label }));
+
+const HEADER = (
+  <EngineHeader
+    title="Cost-adjusted renovation"
+    description="What a project costs today compared with 2024, from the government's construction cost indexes, and how much of that cost a sale is estimated to return."
+    className="mb-4"
+  />
+);
+
+function monthYear(iso: string): string {
+  const d = new Date(`${iso}T00:00:00`);
+  return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
+}
+
+/** Presentational: one cost index reading. Exported so it can be shown with a captured response. */
+export function CostAdjustedRenovation({ costs }: { costs: ConstructionCosts }) {
+  const [selectedType, setSelectedType] = useState<ProjectType>("kitchen_minor");
+  const [prices2024, setPrices2024] = useState<Partial<Record<ProjectType, number>>>({});
+  const price2024 = prices2024[selectedType] ?? NATIONAL_ROI_BY_PROJECT[selectedType].baselineCost;
+  const result = calculateCostAdjustedRenovation(selectedType, price2024, costs.cost_multiplier_vs_2024);
+  const outOfPocket = result.todayCost - result.valueAdded;
 
   return (
+    <Card titleId="cost-adjusted-title" title={`Remodeling materials and labor now cost ${describeCostDrift(costs.cost_multiplier_vs_2024)}`}>
+      <ChoiceGroup label="Project type" value={selectedType} choices={PROJECT_CHOICES} onChange={setSelectedType} />
+
+      <div className="mt-5 grid lg:grid-cols-12 gap-x-6 gap-y-5 items-start">
+        <div className="lg:col-span-4">
+          <NumberField
+            label="Price for this project in 2024 dollars ($)"
+            value={price2024}
+            step={500}
+            min={0}
+            onChange={(v) => setPrices2024((prev) => ({ ...prev, [selectedType]: v }))}
+          />
+          <p className="mt-2" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
+            Prefilled with a national rule-of-thumb cost, not a quote. Replace it with a 2024 quote or price you trust.
+          </p>
+        </div>
+
+        <StatGrid isPaired label="At today's construction costs" className="lg:col-span-8">
+          <StatTile label="Share of today's cost recovered" isMain>{result.recoupPercent}%</StatTile>
+          <StatTile label="Cost today" detail={`${formatCurrency(Math.abs(result.extraCostSince2024))} ${result.extraCostSince2024 >= 0 ? "more than in 2024" : "less than in 2024"}`}>
+            <ChangingFigure value={result.todayCost} format={formatCurrency} />
+          </StatTile>
+          <StatTile label="Value added at resale"><ChangingFigure value={result.valueAdded} format={formatCurrency} /></StatTile>
+          <StatTile label={outOfPocket > 0 ? "Out of pocket after resale" : "Gain after resale"} tone={outOfPocket > 0 ? "negative" : "positive"}>
+            <ChangingFigure value={Math.abs(outOfPocket)} format={formatCurrency} />
+          </StatTile>
+        </StatGrid>
+      </div>
+
+      <div className="mt-4">
+        <SourceNote>
+          Cost index: materials as of {monthYear(costs.materials_as_of)}, labor as of {monthYear(costs.labor_as_of)}. {endSentence(costs.attribution)}
+        </SourceNote>
+        <Disclosure summary="How this is calculated">
+          Today&apos;s cost is your 2024 price × {costs.cost_multiplier_vs_2024.toFixed(4)}: the latest producer price index for
+          residential construction materials and the construction wage index, each compared with its 2024 average and blended
+          55% materials, 45% labor. The value added at resale is the national recoup rate for this project (
+          {result.nationalRecoupPercent}%) applied to the 2024 price, on the assumption that buyers don&apos;t pay more for a
+          finished project because it cost more to build. National figures, not quotes for this address.
+        </Disclosure>
+      </div>
+    </Card>
+  );
+}
+
+/** Container: the cost index from the connected property's report, or labelled demo data when none is connected. */
+export default function DynamicRenovationEngine({ onNavigate }: PanelProps) {
+  const sourced = useValuationReportSource();
+  return (
     <div>
-      <EngineHeader
-        title="Dynamic renovation ROI engine"
-        description="Recoup rates adjusted for current material and labor cost movement, not the static national average."
-      />
-
-      <div role="group" aria-label="Project" className="mb-10 flex flex-wrap gap-2">
-        {PROJECT_TYPES.map((type) => (
-          <button key={type} type="button" onClick={() => setSelectedType(type)} aria-pressed={selectedType === type} {...choiceProps(selectedType === type)}>
-            {NATIONAL_ROI_BY_PROJECT[type].label}
-          </button>
-        ))}
-      </div>
-
-      <div className="grid items-start gap-x-14 gap-y-10 md:grid-cols-2">
-        <section>
-          <SectionTitle>Cost movement</SectionTitle>
-          <RangeField
-            label="Material cost index, 90-day trend" display={signedPercent(materialTrend)}
-            value={materialTrend} min={-8} max={8} step={0.5} onChange={setMaterialTrend}
-          />
-          <RangeField
-            label="Labor cost index, 90-day trend" display={signedPercent(laborTrend)}
-            value={laborTrend} min={-8} max={8} step={0.5} onChange={setLaborTrend}
-          />
-          <SourceNote>National baseline recoup rate for this project: {Math.round(base.recoupRate * 100)}%</SourceNote>
-        </section>
-
-        <Panel tone="gold">
-          <SectionTitle className="mb-2">{base.label}</SectionTitle>
-          <StatRow label="Adjusted recoup rate" value={`${Math.round(result.adjustedRecoupRate * 100)}%`} strong />
-          <StatRow label="Current cost estimate" value={formatCurrency(result.costEstimate)} />
-          <StatRow label="Value added at resale" value={formatCurrency(result.adjustedValueAdded)} strong />
-          <StatRow
-            label={netCost > 0 ? "Out of pocket after resale bump" : "Gain after resale bump"}
-            value={formatCurrency(Math.abs(netCost))}
-            color={netCost > 0 ? COLORS.clay : COLORS.moss}
-          />
-        </Panel>
-      </div>
+      {HEADER}
+      <SourcedContent sourced={sourced} subject="the construction cost index" lines={3} onNavigate={onNavigate}>
+        {(report) =>
+          report.construction_costs ? (
+            <CostAdjustedRenovation costs={report.construction_costs} />
+          ) : (
+            <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>The construction cost index has not been loaded yet.</p>
+          )
+        }
+      </SourcedContent>
     </div>
   );
 }

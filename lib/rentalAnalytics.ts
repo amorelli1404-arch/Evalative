@@ -110,7 +110,7 @@ export interface StrategyOutcome {
 export interface StrategyComparison {
   longTerm: StrategyOutcome;
   shortTerm: StrategyOutcome;
-  /** shortTerm - longTerm annual cash flow. Positive favours the short let. */
+  /** shortTerm - longTerm annual cash flow. Positive favors the short let. */
   difference: number;
 }
 

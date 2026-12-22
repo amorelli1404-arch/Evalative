@@ -17,6 +17,7 @@
  */
 
 import { z } from "zod";
+import type { ReportDocument } from "../reportDocument";
 
 const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
 
@@ -32,6 +33,115 @@ export class ApiError extends Error {
 
 export type GetToken = () => Promise<string | null>;
 
+/** Thrown when NEXT_PUBLIC_API_BASE_URL is not set. Worded for the user, who may see it. */
+export const API_NOT_CONFIGURED_MESSAGE = "Live property data is not switched on yet.";
+const NO_SESSION_MESSAGE = "Your session has ended. Sign in again.";
+const UNEXPECTED_RESPONSE_MESSAGE = "The property service sent an answer this page could not read.";
+
+/** How long one request may wait for the backend to answer before it is abandoned. */
+export const REQUEST_TIMEOUT_MS = 15000;
+/** Writes get longer: giving up early on one the server accepted invites a duplicate. */
+export const WRITE_TIMEOUT_MS = 90000;
+export const TIMEOUT_ERROR_NAME = "TimeoutError";
+
+/**
+ * fetch that gives up after `timeoutMs` instead of hanging on an unreachable
+ * backend. A caller's own `init.signal` still aborts the request as before;
+ * only the timeout is reported as a TimeoutError.
+ */
+export async function fetchWithTimeout(url: string, init: RequestInit = {}, timeoutMs: number = REQUEST_TIMEOUT_MS): Promise<Response> {
+  const controller = new AbortController();
+  const upstream = init.signal ?? null;
+  const forwardAbort = () => controller.abort();
+  if (upstream?.aborted) controller.abort();
+  upstream?.addEventListener("abort", forwardAbort);
+  let timedOut = false;
+  const timer = setTimeout(() => {
+    timedOut = true;
+    controller.abort();
+  }, timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (err) {
+    if (!timedOut) throw err;
+    const timeoutError = new Error(`The request timed out after ${Math.round(timeoutMs / 1000)} seconds.`);
+    timeoutError.name = TIMEOUT_ERROR_NAME;
+    throw timeoutError;
+  } finally {
+    clearTimeout(timer);
+    upstream?.removeEventListener("abort", forwardAbort);
+  }
+}
+
+/** The backend's own sentence when it sent one for a 4xx, otherwise a plain one. Never a raw response body. */
+export function describeErrorResponse(status: number, body: string): string {
+  if (status >= SERVER_ERROR_MIN) return "The property service had a problem. Try again in a moment.";
+  try {
+    const parsed: unknown = JSON.parse(body);
+    if (typeof parsed === "object" && parsed !== null && "detail" in parsed && typeof parsed.detail === "string" && parsed.detail) return parsed.detail;
+  } catch {
+    // Not JSON: described by its status below.
+  }
+  if (status === STATUS_UNAUTHORISED || status === STATUS_FORBIDDEN) return "Your session could not be confirmed. Sign in again.";
+  if (status === STATUS_NOT_FOUND) return "That could not be found. It may have been removed.";
+  if (status === STATUS_UNPROCESSABLE) return "Some of those details were not accepted. Check them and try again.";
+  return "That request was not accepted.";
+}
+
+/** A plain sentence for any failed request, for showing beside the control that made it. */
+export function describeRequestError(err: unknown): string {
+  if (err instanceof ApiError) return err.message;
+  if (err instanceof Error && err.name === TIMEOUT_ERROR_NAME) return "The property service took too long to answer. Try again.";
+  if (err instanceof Error && (err.message === API_NOT_CONFIGURED_MESSAGE || err.message === UNEXPECTED_RESPONSE_MESSAGE)) return err.message;
+  return "The property service could not be reached. Try again.";
+}
+
+const CLIENT_ERROR_MIN = 400;
+const SERVER_ERROR_MIN = 500;
+const STATUS_UNAUTHORISED = 401;
+const STATUS_FORBIDDEN = 403;
+const STATUS_NOT_FOUND = 404;
+const STATUS_UNPROCESSABLE = 422;
+
+/**
+ * Whether asking again could succeed. A 4xx (no session, not found, the
+ * expected 409) and a missing API address cannot fix themselves, so they are
+ * not retried; network failures, timeouts and 5xx are.
+ */
+export function shouldRetryRequest(err: unknown): boolean {
+  if (err instanceof ApiError) return !(err.status >= CLIENT_ERROR_MIN && err.status < SERVER_ERROR_MIN);
+  if (err instanceof Error && err.message === API_NOT_CONFIGURED_MESSAGE) return false;
+  return true;
+}
+
+/** A plain sentence for why a connected property could not be loaded. Never echoes a raw response body. */
+export function describeLoadError(err: unknown): string {
+  if (err instanceof ApiError) {
+    if (err.status === STATUS_NOT_FOUND) return "This property could not be found. It may have been removed.";
+    if (err.status === STATUS_UNAUTHORISED || err.status === STATUS_FORBIDDEN) return "Your session could not be confirmed. Sign in again to load this property.";
+    return "The property service returned an error, so this property could not be loaded.";
+  }
+  if (err instanceof Error && err.message === API_NOT_CONFIGURED_MESSAGE) return "Properties saved to an account are not available yet, so this one could not be loaded.";
+  if (err instanceof Error && err.name === TIMEOUT_ERROR_NAME) return "The property service took too long to answer, so this property could not be loaded.";
+  return "The property service could not be reached, so this property could not be loaded.";
+}
+
+/** How often a property is re-read while its first sync is in flight. */
+export const SYNC_POLL_INTERVAL_MS = 4000;
+/** After this long on "pending" the poll stops and the workspace says the sync is taking longer than usual. */
+export const SYNC_POLL_MAX_MS = 180000;
+
+/** True once a sync has been pending for the whole polling window. */
+export function isSyncStalled(status: string | undefined, elapsedMs: number): boolean {
+  return status === "pending" && elapsedMs >= SYNC_POLL_MAX_MS;
+}
+
+/** The delay before the next sync poll, or 0 to stop: only a pending sync inside the window is polled. */
+export function nextSyncPollInterval(status: string | undefined, elapsedMs: number): number {
+  if (status !== "pending" || isSyncStalled(status, elapsedMs)) return 0;
+  return SYNC_POLL_INTERVAL_MS;
+}
+
 async function request<T>(
   getToken: GetToken,
   path: string,
@@ -39,32 +149,33 @@ async function request<T>(
   init?: RequestInit,
 ): Promise<T> {
   if (!API_BASE_URL) {
-    throw new Error("NEXT_PUBLIC_API_BASE_URL is not configured.");
+    throw new Error(API_NOT_CONFIGURED_MESSAGE);
   }
 
   const token = await getToken();
   if (!token) {
-    throw new ApiError(401, "No active session -- sign in again.");
+    throw new ApiError(401, NO_SESSION_MESSAGE);
   }
 
-  const response = await fetch(`${API_BASE_URL}${path}`, {
+  const response = await fetchWithTimeout(`${API_BASE_URL}${path}`, {
     ...init,
     headers: {
       ...init?.headers,
       Authorization: `Bearer ${token}`,
       ...(init?.body ? { "Content-Type": "application/json" } : {}),
     },
-  });
+  }, init?.method && init.method !== "GET" ? WRITE_TIMEOUT_MS : REQUEST_TIMEOUT_MS);
 
   if (!response.ok) {
     const body = await response.text();
-    throw new ApiError(response.status, body || `Request to ${path} failed with ${response.status}`);
+    throw new ApiError(response.status, describeErrorResponse(response.status, body));
   }
 
   const json = await response.json();
   const parsed = schema.safeParse(json);
   if (!parsed.success) {
-    throw new Error(`Response from ${path} did not match the expected shape: ${parsed.error.message}`);
+    console.error(`Response from ${path} did not match the expected shape`, parsed.error);
+    throw new Error(UNEXPECTED_RESPONSE_MESSAGE);
   }
   return parsed.data;
 }
@@ -92,8 +203,33 @@ export const PropertySchema = z.object({
   bedrooms: z.number().nullable(),
   bathrooms: z.coerce.number().nullable(),
   year_built: z.number().nullable(),
+  // Optional: sent by backends from 2026-12-21 on; absent on older ones.
+  property_type: z.string().nullable().optional(),
+  // When the figures were last refreshed, and why the latest attempt failed.
+  // A property that has synced before stays "synced" with its last good
+  // figures when a later refresh fails; last_sync_error is how to tell.
+  last_synced_at: z.string().nullable().optional(),
+  last_sync_error: z.string().nullable().optional(),
 });
 export type Property = z.infer<typeof PropertySchema>;
+
+/**
+ * What to show for a property's data:
+ *   "pending"                keep polling
+ *   "failed"                 never synced; offer "Sync again"
+ *   "synced"                 current figures
+ *   "synced_refresh_failed"  last good figures, with a note that the latest
+ *                            refresh did not work (dated by last_synced_at)
+ */
+export type PropertySyncState = "pending" | "failed" | "synced" | "synced_refresh_failed";
+
+export function propertySyncState(property: Pick<Property, "data_sync_status" | "last_sync_error">): PropertySyncState {
+  if (property.data_sync_status === "failed") return "failed";
+  if (property.data_sync_status === "synced") {
+    return property.last_sync_error ? "synced_refresh_failed" : "synced";
+  }
+  return "pending";
+}
 
 export const ComparableSaleSchema = z.object({
   formatted_address: z.string(),
@@ -339,6 +475,138 @@ export function getMarketIntelligence(getToken: GetToken, propertyId: string): P
   return request(getToken, `/properties/${propertyId}/market-intelligence`, MarketIntelligenceSchema);
 }
 
+// Mirrors routes/valuation_report.py's ValuationReportResponse (backend
+// branch feat/free-public-data-sources). Free public datasets: Census
+// Geocoder, FEMA flood zones, FHFA price indexes, Realtor.com ZIP market
+// data, BLS construction costs, Census ACS and Freddie Mac PMMS. Every
+// section is null (or an empty list) when its source has no data -- the
+// backend never fills a gap with sample numbers, and neither does the UI.
+const num = z.coerce.number();
+const numOrNull = z.coerce.number().nullable();
+
+const TrendSeriesSchema = z.object({
+  geography: z.string(),
+  points: z.array(z.object({ period_end: z.string(), index_value: num })),
+  yoy_change_pct: numOrNull,
+  annualized_5yr_pct: numOrNull,
+});
+export type TrendSeries = z.infer<typeof TrendSeriesSchema>;
+
+export const ValuationReportSchema = z.object({
+  location: z.object({
+    census_tract_geoid: z.string().nullable(),
+    county_fips: z.string().nullable(),
+    metro_code: z.string().nullable(),
+    metro_name: z.string().nullable(),
+    latitude: numOrNull,
+    longitude: numOrNull,
+  }),
+  flood: z.object({
+    lookup_status: z.string().nullable(),
+    zone: z.string().nullable(),
+    zone_subtype: z.string().nullable(),
+    in_special_flood_hazard_area: z.boolean().nullable(),
+    base_flood_elevation_ft: numOrNull,
+    flood_insurance_likely_required: z.boolean().nullable(),
+  }),
+  price_trend: z.object({
+    neighborhood: TrendSeriesSchema.nullable(),
+    metro: TrendSeriesSchema.nullable(),
+    attribution: z.string(),
+  }),
+  market_conditions: z
+    .object({
+      zip_code: z.string(),
+      as_of_month: z.string(),
+      median_listing_price: numOrNull,
+      median_listing_price_yoy_pct: numOrNull,
+      median_listing_price_per_sqft: numOrNull,
+      active_listing_count: numOrNull,
+      active_listing_count_yoy_pct: numOrNull,
+      median_days_on_market: numOrNull,
+      median_days_on_market_yoy_pct: numOrNull,
+      price_reduced_share: numOrNull,
+      pending_ratio: numOrNull,
+      low_sample_warning: z.boolean(),
+      conditions_label: z.string().nullable(),
+      conditions_signals: z.array(z.string()),
+      history: z.array(
+        z.object({
+          month: z.string(),
+          median_listing_price: numOrNull,
+          median_days_on_market: numOrNull,
+          active_listing_count: numOrNull,
+        }),
+      ),
+      attribution: z.string(),
+    })
+    .nullable(),
+  neighborhood: z
+    .object({
+      acs_year: num,
+      median_home_value: numOrNull,
+      median_household_income: numOrNull,
+      median_real_estate_taxes: numOrNull,
+      median_gross_rent: numOrNull,
+      owner_occupied_share: numOrNull,
+      effective_tax_rate_pct: numOrNull,
+      estimated_annual_property_tax: numOrNull,
+      attribution: z.string(),
+    })
+    .nullable(),
+  construction_costs: z
+    .object({
+      cost_multiplier_vs_2024: num,
+      materials_as_of: z.string(),
+      labor_as_of: z.string(),
+      attribution: z.string(),
+    })
+    .nullable(),
+  mortgage_rates: z
+    .object({
+      points: z.array(z.object({ week_ending: z.string(), rate_percent: num })),
+      current_rate_percent: num,
+      change_52w_pct_points: numOrNull,
+      attribution: z.string(),
+    })
+    .nullable(),
+  sales_comparison: z.object({
+    comparables: z.array(
+      z.object({
+        address: z.string(),
+        asking_price: num,
+        time_adjustment: num,
+        living_area_adjustment: num,
+        bedroom_adjustment: num,
+        bathroom_adjustment: num,
+        adjusted_price: num,
+        net_adjustment_pct: num,
+        gross_adjustment_pct: num,
+        within_adjustment_guidelines: z.boolean(),
+        weight: num,
+        distance_miles: numOrNull,
+        listed_date: z.string().nullable(),
+      }),
+    ),
+    indicated_value: numOrNull,
+    indicated_value_low: numOrNull,
+    indicated_value_high: numOrNull,
+    avm_value: numOrNull,
+    reconciled_value: numOrNull,
+    comp_weight_in_reconciliation: num,
+    time_adjustment_source: z.string().nullable(),
+    basis: z.string(),
+  }),
+});
+export type ValuationReport = z.infer<typeof ValuationReportSchema>;
+export type MarketConditions = NonNullable<ValuationReport["market_conditions"]>;
+export type NeighborhoodStats = NonNullable<ValuationReport["neighborhood"]>;
+export type MortgageRateHistory = NonNullable<ValuationReport["mortgage_rates"]>;
+
+export function getValuationReport(getToken: GetToken, propertyId: string): Promise<ValuationReport> {
+  return request(getToken, `/properties/${propertyId}/valuation-report`, ValuationReportSchema);
+}
+
 // Mirrors routes/portfolio.py's PortfolioSummaryResponse (Task 6). Every
 // total_* field is null (never a fabricated $0) when none of the caller's
 // properties had the underlying data; the paired *_property_count field
@@ -449,18 +717,18 @@ export function getDecisionJournal(getToken: GetToken, propertyId: string): Prom
 // here; the caller is responsible for turning the Blob into a download.
 export async function getDecisionJournalReportPdf(getToken: GetToken, propertyId: string): Promise<Blob> {
   if (!API_BASE_URL) {
-    throw new Error("NEXT_PUBLIC_API_BASE_URL is not configured.");
+    throw new Error(API_NOT_CONFIGURED_MESSAGE);
   }
   const token = await getToken();
   if (!token) {
-    throw new ApiError(401, "No active session -- sign in again.");
+    throw new ApiError(401, NO_SESSION_MESSAGE);
   }
   const response = await fetch(`${API_BASE_URL}/properties/${propertyId}/decision-journal/report.pdf`, {
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!response.ok) {
     const body = await response.text();
-    throw new ApiError(response.status, body || `Report request failed with ${response.status}`);
+    throw new ApiError(response.status, describeErrorResponse(response.status, body));
   }
   return response.blob();
 }
@@ -483,6 +751,51 @@ export const AlertSchema = z.object({
   current_value: z.coerce.number().nullable(),
 });
 export type Alert = z.infer<typeof AlertSchema>;
+
+// What the backend's daily alert check recorded (routes/notifications.py).
+// title and body are finished sentences; the three figures are there for a
+// chart or a reformat, in dollars (or percent, for a mortgage rate).
+export const NotificationSchema = z.object({
+  id: z.string(),
+  kind: z.enum(["price_change", "rent_change", "mortgage_rate"]),
+  property_id: z.string().nullable(),
+  title: z.string(),
+  body: z.string(),
+  previous_value: z.coerce.number().nullable(),
+  current_value: z.coerce.number(),
+  change_pct: z.coerce.number().nullable(),
+  created_at: z.string(),
+  read_at: z.string().nullable(),
+});
+export type Notification = z.infer<typeof NotificationSchema>;
+
+export const NotificationListSchema = z.object({
+  unread_count: z.number(),
+  notifications: z.array(NotificationSchema),
+});
+export type NotificationList = z.infer<typeof NotificationListSchema>;
+
+/** Newest first. unread_count is the total unread, not only those returned. */
+export function getNotifications(
+  getToken: GetToken,
+  options: { limit?: number; unreadOnly?: boolean } = {},
+): Promise<NotificationList> {
+  const query = new URLSearchParams();
+  if (options.limit !== undefined) query.set("limit", String(options.limit));
+  if (options.unreadOnly) query.set("unread_only", "true");
+  const suffix = query.toString() ? `?${query}` : "";
+  return request(getToken, `/notifications${suffix}`, NotificationListSchema);
+}
+
+export function markNotificationRead(getToken: GetToken, notificationId: string): Promise<Notification> {
+  return request(getToken, `/notifications/${notificationId}/read`, NotificationSchema, { method: "POST" });
+}
+
+/** Resolves with how many were marked. */
+export async function markAllNotificationsRead(getToken: GetToken): Promise<number> {
+  const result = await request(getToken, "/notifications/read-all", z.object({ marked_read: z.number() }), { method: "POST" });
+  return result.marked_read;
+}
 
 export function getAlerts(getToken: GetToken): Promise<Alert[]> {
   return request(getToken, "/alerts", z.array(AlertSchema));
@@ -514,22 +827,44 @@ export function createMortgageRateAlert(
 // 204 No Content -- deliberately not routed through request<T>() since
 // there is no JSON body to validate, same reasoning as
 // getDecisionJournalReportPdf above.
-export async function deleteAlert(getToken: GetToken, alertId: string): Promise<void> {
+export function deleteAlert(getToken: GetToken, alertId: string): Promise<void> {
+  return deleteResource(getToken, `/alerts/${alertId}`);
+}
+
+async function deleteResource(getToken: GetToken, path: string): Promise<void> {
   if (!API_BASE_URL) {
-    throw new Error("NEXT_PUBLIC_API_BASE_URL is not configured.");
+    throw new Error(API_NOT_CONFIGURED_MESSAGE);
   }
   const token = await getToken();
   if (!token) {
-    throw new ApiError(401, "No active session -- sign in again.");
+    throw new ApiError(401, NO_SESSION_MESSAGE);
   }
-  const response = await fetch(`${API_BASE_URL}/alerts/${alertId}`, {
+  const response = await fetch(`${API_BASE_URL}${path}`, {
     method: "DELETE",
     headers: { Authorization: `Bearer ${token}` },
   });
   if (!response.ok) {
     const body = await response.text();
-    throw new ApiError(response.status, body || `Delete alert request failed with ${response.status}`);
+    throw new ApiError(response.status, describeErrorResponse(response.status, body));
   }
+}
+
+/**
+ * Permanently removes a property and everything stored under it, and frees
+ * its plan slot. There is no undo: confirm with the user first.
+ */
+export function deleteProperty(getToken: GetToken, propertyId: string): Promise<void> {
+  return deleteResource(getToken, `/properties/${propertyId}`);
+}
+
+/**
+ * Asks the backend to sync a property again. Resolves with the property (a
+ * failed one comes back "pending": resume polling). Rejects with an ApiError
+ * of status 409, whose message is a sentence to show, when a sync is already
+ * queued or the figures are less than a day old.
+ */
+export function resyncProperty(getToken: GetToken, propertyId: string): Promise<Property> {
+  return request(getToken, `/properties/${propertyId}/resync`, PropertySchema, { method: "POST" });
 }
 
 export function updateMortgageInfo(
@@ -541,4 +876,130 @@ export function updateMortgageInfo(
     method: "PATCH",
     body: JSON.stringify(input),
   });
+}
+
+// ---------------------------------------------------------------------------
+// Saved and shared reports (routes/saved_reports.py)
+// ---------------------------------------------------------------------------
+
+/** Agency details shown on a report. Every field is optional. */
+export const ReportBrandingSchema = z.object({
+  agency_name: z.string().nullable().optional(),
+  contact_name: z.string().nullable().optional(),
+  phone: z.string().nullable().optional(),
+  email: z.string().nullable().optional(),
+  // The backend stores only http(s) addresses, so this is safe to link.
+  website: z.string().nullable().optional(),
+  license_number: z.string().nullable().optional(),
+});
+export type ReportBranding = z.infer<typeof ReportBrandingSchema>;
+
+// The server stores the document exactly as it was sent. Only what a screen
+// cannot do without is checked here; the rest is the frontend's own shape.
+const StoredReportDocumentSchema = z
+  .object({ title: z.string(), isDemo: z.boolean(), sections: z.array(z.unknown()) })
+  .passthrough()
+  .transform((document) => document as unknown as ReportDocument);
+
+export const SavedReportSummarySchema = z.object({
+  id: z.string(),
+  property_id: z.string().nullable(),
+  title: z.string(),
+  /** Private to the owner. Never part of the shared view. */
+  notes: z.string(),
+  branding: ReportBrandingSchema.nullable(),
+  is_shared: z.boolean(),
+  share_token: z.string().nullable(),
+  shared_at: z.string().nullable(),
+  created_at: z.string(),
+  updated_at: z.string(),
+});
+export type SavedReportSummary = z.infer<typeof SavedReportSummarySchema>;
+
+export const SavedReportSchema = SavedReportSummarySchema.extend({ document: StoredReportDocumentSchema });
+export type SavedReport = z.infer<typeof SavedReportSchema>;
+
+export const SharedReportSchema = z.object({
+  title: z.string(),
+  document: StoredReportDocumentSchema,
+  branding: ReportBrandingSchema.nullable(),
+  created_at: z.string(),
+  shared_at: z.string(),
+});
+export type SharedReport = z.infer<typeof SharedReportSchema>;
+
+export interface SaveReportInput {
+  property_id: string;
+  document: ReportDocument;
+  title?: string;
+  notes?: string;
+  branding?: ReportBranding | null;
+}
+
+/** A report on the sample property is never sent: the backend would refuse it. */
+export function canSaveReport(document: Pick<ReportDocument, "isDemo">, propertyId: string | null | undefined): propertyId is string {
+  return !document.isDemo && typeof propertyId === "string" && propertyId.length > 0;
+}
+
+export function saveReport(getToken: GetToken, input: SaveReportInput): Promise<SavedReport> {
+  return request(getToken, "/reports", SavedReportSchema, { method: "POST", body: JSON.stringify(input) });
+}
+
+/** Newest first, without the documents. */
+export function listSavedReports(getToken: GetToken, propertyId?: string): Promise<SavedReportSummary[]> {
+  const suffix = propertyId ? `?property_id=${encodeURIComponent(propertyId)}` : "";
+  return request(getToken, `/reports${suffix}`, z.array(SavedReportSummarySchema));
+}
+
+export function getSavedReport(getToken: GetToken, reportId: string): Promise<SavedReport> {
+  return request(getToken, `/reports/${reportId}`, SavedReportSchema);
+}
+
+/** Changes only the fields given. Pass branding: null to remove it. */
+export function updateSavedReport(
+  getToken: GetToken,
+  reportId: string,
+  changes: { title?: string; notes?: string; branding?: ReportBranding | null },
+): Promise<SavedReportSummary> {
+  return request(getToken, `/reports/${reportId}`, SavedReportSummarySchema, { method: "PATCH", body: JSON.stringify(changes) });
+}
+
+export function deleteSavedReport(getToken: GetToken, reportId: string): Promise<void> {
+  return deleteResource(getToken, `/reports/${reportId}`);
+}
+
+/** Turns the public link on. Already on: resolves with the same link. */
+export function shareSavedReport(getToken: GetToken, reportId: string): Promise<SavedReportSummary> {
+  return request(getToken, `/reports/${reportId}/share`, SavedReportSummarySchema, { method: "POST" });
+}
+
+/** Turns the public link off for good. Sharing again gives a different link. */
+export function unshareSavedReport(getToken: GetToken, reportId: string): Promise<SavedReportSummary> {
+  return request(getToken, `/reports/${reportId}/share`, SavedReportSummarySchema, { method: "DELETE" });
+}
+
+/** The address to hand out for a shared report, on this site. */
+export function sharedReportPath(shareToken: string): string {
+  return `/r/${encodeURIComponent(shareToken)}`;
+}
+
+/**
+ * The public view of a shared report. No session: the token is the key.
+ * Rejects with an ApiError of status 404, whose message is ready to show,
+ * when the link is not active.
+ */
+export async function getSharedReport(shareToken: string): Promise<SharedReport> {
+  if (!API_BASE_URL) {
+    throw new Error(API_NOT_CONFIGURED_MESSAGE);
+  }
+  const response = await fetchWithTimeout(`${API_BASE_URL}/shared-reports/${encodeURIComponent(shareToken)}`);
+  if (!response.ok) {
+    const body = await response.text();
+    throw new ApiError(response.status, describeErrorResponse(response.status, body));
+  }
+  const parsed = SharedReportSchema.safeParse(await response.json());
+  if (!parsed.success) {
+    throw new Error("This report could not be read.");
+  }
+  return parsed.data;
 }

@@ -5,7 +5,7 @@ import { CLERK_APPEARANCE } from "../lib/clerk-appearance";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_SOCIAL_DESCRIPTION, SITE_TITLE, SITE_URL } from "../lib/site";
 import "./globals.css";
 
-// Both typefaces are in the repository (public/fonts, latin, one variable file each, SIL OFL), so a
+// Every typeface is in the repository (public/fonts, latin, SIL OFL), so a
 // build never waits for Google: next/font/google 14 fails whenever Google answers with a font address
 // that has no file ending, which happens now and then.
 // Cormorant Garamond: the letters of the logo, for every heading.
@@ -21,6 +21,32 @@ const montserrat = localFont({
   weight: "400 700",
   variable: "--font-montserrat",
   display: "swap",
+});
+
+// The property workspace's typefaces (components/dashboard/theme.ts): Inter for everything read or
+// compared, Plex Mono and Archivo in the contractor's report. Not preloaded, so the public pages never fetch them.
+const inter = localFont({
+  src: "../public/fonts/inter/Inter-latin.woff2",
+  weight: "400 700",
+  variable: "--font-inter",
+  display: "swap",
+  preload: false,
+});
+const plexMono = localFont({
+  src: [
+    { path: "../public/fonts/plex-mono/IBMPlexMono-400-latin.woff2", weight: "400" },
+    { path: "../public/fonts/plex-mono/IBMPlexMono-500-latin.woff2", weight: "500" },
+  ],
+  variable: "--font-plex-mono",
+  display: "swap",
+  preload: false,
+});
+const archivo = localFont({
+  src: "../public/fonts/archivo/Archivo-Variable.woff2",
+  weight: "400 800",
+  variable: "--font-archivo",
+  display: "swap",
+  preload: false,
 });
 
 const MOTION_GATE_SCRIPT =
@@ -48,7 +74,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${cormorant.variable} ${montserrat.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${cormorant.variable} ${montserrat.variable} ${inter.variable} ${plexMono.variable} ${archivo.variable}`} suppressHydrationWarning>
       <head>
         {/* Pre-paint motion gate and failsafe (build-spec §3.2). Adds .js; adds .motion-ok only when
             reduced motion is off. Every pre-hide rule in globals.css is scoped to .motion-ok, and

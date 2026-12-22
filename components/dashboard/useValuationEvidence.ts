@@ -11,18 +11,35 @@
  *   - otherwise -> the estimate implied by the included comparables (real
  *     RentCast comps once connected, the labelled sample set before).
  * Comparable-implied range is reported in both cases.
+ *
+ * Confidence scale: the backend sends the AVM confidence as a fraction from
+ * 0 to 1. `confidence` keeps that scale (the assessment maths depends on
+ * it); `confidencePercent` is the same reading as a whole number from 0 to
+ * 100. Print `confidencePercent` -- never multiply or round `confidence`
+ * in a component, which is how the header and the Valuation section came
+ * to disagree.
+ *
+ * This hook stays real-only: it never reads demo data. For the sample
+ * property it reports the comparable-implied estimate, which the demo
+ * automated valuation equals by construction.
  */
 
-import { recalculateEstimateFromComps } from "../../lib/premiumTypes";
+import { toConfidenceFraction, toConfidencePercent } from "../../lib/confidenceScale";
+import { isFigureEntered } from "../../lib/enteredFigures";
+import { DEFAULT_ASSUMPTIONS, recalculateEstimateFromComps } from "../../lib/premiumTypes";
 import { calculateCompImpliedRange, type CompImpliedRange } from "../../lib/workspaceAnalytics";
 import { useAssumptions } from "./AssumptionsContext";
+import { useOpenProperty } from "./workspace/useOpenProperty";
 
 export type AnalysisStatus = "sample" | "syncing" | "failed" | "synced";
 
 export interface ValuationEvidence {
   askingPrice: number;
   estimatedValue: number | null;
+  /** AVM confidence as a fraction, 0-1 (the backend's scale). Null without a real AVM. */
   confidence: number | null;
+  /** The same confidence as a whole-number percentage, 0-100, ready to print. */
+  confidencePercent: number | null;
   rangeLow: number | null;
   rangeHigh: number | null;
   asOf: string | null;
@@ -30,6 +47,12 @@ export interface ValuationEvidence {
   compEstimate: number | null;
   usingRealAvm: boolean;
   isSampleData: boolean;
+  /** A real property is open but its price is still the untouched starting figure, so no verdict on it means anything. */
+  isStartingPrice: boolean;
+  /** The same for its living area. */
+  isStartingArea: boolean;
+  /** The price is still the automated valuation that was filled in, so it is not an asking price. */
+  isPriceFromValuation: boolean;
   status: AnalysisStatus;
   sourceLabel: string;
 }
@@ -37,6 +60,8 @@ export interface ValuationEvidence {
 export function useValuationEvidence(): ValuationEvidence {
   const { assumptions, comps, connectedProperty } = useAssumptions();
   const { propertyId, property, marketData, syncFailed } = connectedProperty;
+  const { ownRecord } = useOpenProperty();
+  const isOwn = ownRecord !== null;
 
   const isSynced = property?.data_sync_status === "synced";
   // Anything connected but neither synced nor failed is still syncing
@@ -49,18 +74,28 @@ export function useValuationEvidence(): ValuationEvidence {
   const compRange = calculateCompImpliedRange(comps, assumptions.livingAreaSqft);
   const includedCount = compRange?.count ?? 0;
 
+  const isStartingArea = (Boolean(propertyId) || isOwn) && property?.living_area_sqft == null && !isFigureEntered("livingAreaSqft", assumptions.livingAreaSqft, ownRecord?.confirmed);
+  const scaledTo = isStartingArea ? ", scaled to a starting size because the living area is not known" : "";
   const sourceLabel = usingRealAvm
     ? "Automated valuation from RentCast for this address."
     : compEstimate === null
-      ? "No comparables included. Include at least one, or connect a real property."
+      ? propertyId
+        ? "No comparables available or included for this address, so no estimate is shown."
+        : "No comparables included. Include at least one, or connect a real property."
       : propertyId
-        ? `Implied by ${includedCount} real comparable listing${includedCount === 1 ? "" : "s"}. No automated valuation for this address yet.`
-        : `Implied by ${includedCount} sample comparable${includedCount === 1 ? "" : "s"}. Connect a real property for a real valuation.`;
+        ? `Implied by ${includedCount} real comparable listing${includedCount === 1 ? "" : "s"}${scaledTo}; no automated valuation for this address yet.`
+        : `Implied by ${includedCount} sample comparable${includedCount === 1 ? "" : "s"}${scaledTo}. Connect a real property for a real valuation.`;
+
+  const rawConfidence = usingRealAvm ? marketData?.current_avm_confidence ?? null : null;
+
+  // Saved without a price, a browser-kept home still carries the model's starting one.
+  const isUntouchedOwn = isOwn && !isFigureEntered("homeValue", assumptions.homeValue, ownRecord.confirmed);
 
   return {
     askingPrice: assumptions.homeValue,
     estimatedValue: usingRealAvm ? avmValue : compEstimate,
-    confidence: usingRealAvm ? marketData?.current_avm_confidence ?? null : null,
+    confidence: toConfidenceFraction(rawConfidence),
+    confidencePercent: toConfidencePercent(rawConfidence),
     rangeLow: usingRealAvm ? marketData?.current_avm_value_low ?? null : null,
     rangeHigh: usingRealAvm ? marketData?.current_avm_value_high ?? null : null,
     asOf: usingRealAvm ? marketData?.current_avm_as_of ?? null : null,
@@ -68,6 +103,9 @@ export function useValuationEvidence(): ValuationEvidence {
     compEstimate,
     usingRealAvm,
     isSampleData: !propertyId,
+    isStartingPrice: isUntouchedOwn || (Boolean(propertyId) && assumptions.homeValue === DEFAULT_ASSUMPTIONS.homeValue && avmValue !== assumptions.homeValue),
+    isStartingArea,
+    isPriceFromValuation: usingRealAvm && avmValue === assumptions.homeValue,
     status,
     sourceLabel,
   };

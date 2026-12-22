@@ -3,11 +3,13 @@
 /**
  * components/dashboard/MarketIntelligence.tsx
  *
- * Market Research, Local market: an evidence-conditional market reading
- * (lib/marketInterpretation), supply and selling speed, the comparables
- * map and the state price index. Rental comparables and the rent trend
- * live in the Rental Analysis section (RentalTrendPanel is exported for it). Combines TWO real
- * endpoints deliberately, rather than duplicating either:
+ * Market Research -> Local market, from the address outward: the figures of
+ * the listings around it, what they suggest and how long they have been for
+ * sale, the listings themselves on a map, the ZIP code month by month
+ * (LocalMarketHistory), and last the state's price index in a card of its
+ * own, so a state-wide movement is never read as this neighborhood's.
+ *
+ * Combines TWO real endpoints deliberately, rather than duplicating either:
  *   - GET /properties/{id}/market-data (usePropertyMarketData): subject
  *     coordinates, sale comparables, market_velocity (days on market /
  *     inventory) -- already fetched elsewhere in this dashboard.
@@ -15,282 +17,232 @@
  *     rental comparables, the state-level FHFA price trend, and the
  *     rental-estimate trend -- real data no other tab exposes.
  *
- * "Local market statistics" below are computed client-side from this
- * property's own real sale comparables (median/average price, average
- * $/sqft) -- derived from already-fetched real data, never fabricated.
- *
- * Every section follows Task 5's "clearly distinguish real, estimated and
- * unavailable information" requirement: a metric with no reliable data
- * renders an explicit "not available" / "not enough history yet" state
- * rather than a placeholder or a guess.
+ * The medians are computed client-side from this property's own sale
+ * comparables, never fabricated. A metric with no reliable data says so
+ * rather than showing a placeholder or a guess.
  */
 
-import dynamic from "next/dynamic";
 import { useMemo } from "react";
-import { COLORS, FONT_FAMILY } from "./theme";
-import type { ComparableSale, PriceTrend, RentalTrend } from "../../lib/api/client";
-import { useMarketIntelligence, usePropertyMarketData } from "../../lib/api/hooks";
+import type { MarketConditions, MarketIntelligence as MarketIntelligenceData, PropertyMarketData } from "../../lib/api/client";
+import { formatPercent, median } from "../../lib/chartScale";
+import { formatMonthName, monthStartDate } from "../../lib/marketHistory";
+import { MARKET_RULES, interpretMarket, type MarketFinding } from "../../lib/marketInterpretation";
+import { farthestMiles, groupFindingsByArea } from "../../lib/marketOverview";
 import { useAssumptions } from "./AssumptionsContext";
-import { MARKET_RULES, interpretMarket, type FindingTone, type MarketFinding } from "../../lib/marketInterpretation";
-import LineChart from "./LineChart";
-import {
-  Disclosure, NothingYet, Panel, SectionTitle, SourceNote, Stat, Stats, Text, TextAction, ViewHeader,
-  CONNECT_LABEL, HAS_DATA_SERVICE, cannotLoad, formatCurrency, goToConnectForm, plainSentence,
-} from "./ui";
+import { Card, StatGrid, StatTile } from "./cards";
+import LocalMarketHistory from "./LocalMarketHistory";
+import MarketMapExplorer, { DEMO_MAP_NOTE } from "./MarketMapExplorer";
+import { Finding, MissingFigure, ScopeTag } from "./marketParts";
+import { PriceTrendPanel } from "./MarketTrends";
 import type { PanelProps } from "./PremiumDashboard";
+import SellingSpeed from "./SellingSpeed";
+import SourcedContent from "./SourcedContent";
+import { Skeleton, SkeletonShape, SourceLine, UnavailableState } from "./states";
+import { COLORS, SPACE, TYPE } from "./theme";
+import { Disclosure, SectionHeader, SourceNote, TextAction, formatCurrency } from "./ui";
+import { combineSources, useMarketDataSource, useMarketIntelligenceSource, useValuationReportSource } from "./usePropertyData";
 
-// Leaflet reads `window` at module load -- must never run during SSR.
-const ComparableSalesMap = dynamic(() => import("./ComparableSalesMap"), {
-  ssr: false,
-  loading: () => (
-    <div
-      className="flex items-center justify-center rounded"
-      style={{ height: 360, backgroundColor: COLORS.paper }}
-    >
-      <span className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        Loading map…
-      </span>
-    </div>
-  ),
-});
+export { PriceTrendPanel, RentalTrendPanel } from "./MarketTrends";
 
-function median(values: number[]): number | null {
-  if (values.length === 0) return null;
-  const sorted = [...values].sort((a, b) => a - b);
-  const mid = Math.floor(sorted.length / 2);
-  return sorted.length % 2 === 1 ? sorted[mid] : (sorted[mid - 1] + sorted[mid]) / 2;
-}
+const PERCENT = 100;
 
-/** The same three marks as on the map: they differ in shape, not only in colour. */
-const MAP_LEGEND = [
-  { label: "This property", style: { backgroundColor: COLORS.gold, boxShadow: `inset 0 0 0 2px ${COLORS.ink}` } },
-  { label: "Comparable listing", style: { backgroundColor: COLORS.forest } },
-  { label: "Rental listing", style: { boxShadow: `inset 0 0 0 2px ${COLORS.ink}` } },
+/** Area figures a reader would look for here that no connected source provides. Said plainly, never estimated. */
+const AREA_GAPS = [
+  { what: "Area rent trend", why: "No connected source reports how rents across this area have moved over time. The rent estimate history under Rental analysis is for this property only." },
+  { what: "Population", why: "No connected source reports how many people live in this area or how that is changing, so population growth is not part of any reading here." },
+  { what: "Employment", why: "No connected source reports local jobs or unemployment, so the strength of the local job market is not shown or assumed." },
 ];
 
-/** "2025-06-30" as "Jun 2025". */
-function monthLabel(date: string): string {
-  const d = new Date(`${date.slice(0, 10)}T00:00:00Z`);
-  return Number.isNaN(d.getTime()) ? date : d.toLocaleDateString("en-US", { year: "numeric", month: "short", timeZone: "UTC" });
+const countOf = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
+
+function pricesPerSqft(comparables: PropertyMarketData["comparables"]): number[] {
+  return comparables.flatMap((c) => (c.listing_price !== null && c.square_footage !== null && c.square_footage > 0 ? [c.listing_price / c.square_footage] : []));
 }
 
-export function PriceTrendPanel({ trend }: { trend: PriceTrend }) {
-  return (
-    <Panel>
-      <SectionTitle className="mb-1">Price trend across {trend.state}</SectionTitle>
-      <Text className="mb-5">
-        FHFA&apos;s quarterly House Price Index for {trend.state}: a real government data series, but state-wide,
-        not specific to your neighborhood or ZIP code. The line shows relative movement only; the underlying index
-        value is unitless.
-      </Text>
-      {trend.has_sufficient_history ? (
-        <LineChart
-          name={`FHFA House Price Index, ${trend.state}, by quarter`}
-          points={trend.points.map((p) => ({ label: monthLabel(p.quarter_end), value: p.index_value }))}
-          formatValue={(v) => v.toFixed(2)}
-        />
-      ) : (
-        <Text tone="ink">Not enough FHFA history is loaded yet for {trend.state} to show a trend.</Text>
-      )}
-    </Panel>
-  );
+/** The area the listings really cover: how many there are and how far out the last one is. */
+function listingsArea(comparables: PropertyMarketData["comparables"]): string {
+  const miles = farthestMiles(comparables.map((c) => c.distance_miles));
+  return `${countOf(comparables.length, "sale listing")}${miles === null ? "" : `, up to ${miles.toFixed(1)} mi away`}`;
 }
 
-export function RentalTrendPanel({ trend }: { trend: RentalTrend }) {
-  return (
-    <Panel>
-      <SectionTitle className="mb-1">Rent trend</SectionTitle>
-      <Text className="mb-5">
-        Your property&apos;s own real rent estimate, recorded at every sync. This starts empty for every property
-        and only grows over time. A trend needs at least two real snapshots, so nothing here is extrapolated from
-        a single data point.
-      </Text>
-      {trend.has_sufficient_history ? (
-        <LineChart
-          name="Monthly rent estimate at each sync"
-          points={trend.points.map((p) => ({ label: monthLabel(p.recorded_at), value: p.monthly_rent }))}
-          formatValue={formatCurrency}
-        />
-      ) : (
-        <Text tone="ink">
-          Not enough history yet. Rent estimates are recorded on every sync cycle, so this will build up over
-          time.{trend.points.length === 1 && ` Current estimate: ${formatCurrency(trend.points[0].monthly_rent)}.`}
-        </Text>
-      )}
-    </Panel>
-  );
-}
-
-function LocalMarketStats({
-  comparables, medianDaysOnMarket, compCount, inventoryLevel,
-}: {
-  comparables: ComparableSale[];
-  medianDaysOnMarket: number | null;
-  compCount: number;
-  inventoryLevel: "low" | "medium" | "high" | null;
-}) {
-  const prices = comparables.map((c) => c.listing_price).filter((p): p is number => p !== null);
-  const pricesPerSqft = comparables
-    .filter((c) => c.listing_price !== null && c.square_footage !== null && c.square_footage > 0)
-    .map((c) => (c.listing_price as number) / (c.square_footage as number));
+function LocalFigures({ market, isDemo }: { market: PropertyMarketData; isDemo: boolean }) {
+  const { median_days_on_market: days, estimated_inventory_level: inventory, comp_count: compCount } = market.market_velocity;
+  const prices = market.comparables.map((c) => c.listing_price).filter((p): p is number => p !== null);
+  const perSqft = pricesPerSqft(market.comparables);
   const medianPrice = median(prices);
-  const medianPerSqft = median(pricesPerSqft);
-  const missing = "Not available";
+  const medianPerSqft = median(perSqft);
   return (
-    <div>
-      <Stats across={4}>
-        <Stat label="Median comparable price" value={medianPrice !== null ? formatCurrency(medianPrice) : missing} />
-        <Stat label="Median price per sq ft" value={medianPerSqft !== null ? `$${medianPerSqft.toFixed(0)}` : missing} />
-        <Stat label="Median days on market" value={medianDaysOnMarket !== null ? `${medianDaysOnMarket} days` : missing} />
-        <Stat label="Inventory (estimated)" value={inventoryLevel !== null ? inventoryLevel[0].toUpperCase() + inventoryLevel.slice(1) : missing} />
-      </Stats>
-      <div className="mt-3">
-        <SourceNote>
-          From the {compCount} comparable listing{compCount === 1 ? "" : "s"} RentCast returned for this address. These are listing
-          prices, not confirmed sale prices. Absorption rate and transaction counts are not available from the connected sources.
-        </SourceNote>
-      </div>
+    <Card titleId="local-figures-title" title="Listings around this address" tag={isDemo ? "Demo data" : undefined} action={<ScopeTag>{listingsArea(market.comparables)}</ScopeTag>}>
+      <StatGrid isPaired label="Listings around this address">
+        <StatTile label="Median comparable price" detail={`Asking, from ${countOf(prices.length, "listing")}`}>
+          {medianPrice !== null ? formatCurrency(medianPrice) : <MissingFigure />}
+        </StatTile>
+        <StatTile label="Median price per sq ft" detail={`Asking, from ${perSqft.length} with a size`}>
+          {medianPerSqft !== null ? `$${medianPerSqft.toFixed(0)}` : <MissingFigure />}
+        </StatTile>
+        <StatTile label="Median days on market" detail="Time listed so far">
+          {days !== null ? `${days} day${days === 1 ? "" : "s"}` : <MissingFigure />}
+        </StatTile>
+        <StatTile label="Inventory (estimated)" detail="Low, medium or high">
+          {inventory !== null ? inventory[0].toUpperCase() + inventory.slice(1) : <MissingFigure />}
+        </StatTile>
+      </StatGrid>
+      <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
+        From the {countOf(compCount, "comparable listing")} {isDemo ? "in the demo data" : "RentCast returned for this address"}. These are listing prices, not
+        confirmed sale prices. Absorption rate and transaction counts are not available from the connected sources.
+      </p>
+    </Card>
+  );
+}
+
+function ReadingRules() {
+  return (
+    <Disclosure summary="How these readings are made">
+      <ul className="list-disc pl-5 flex flex-col gap-1">
+        <li>
+          Supply: low inventory with a median under {MARKET_RULES.fastSaleDays} days on market reads as tight; high inventory with over{" "}
+          {MARKET_RULES.slowSaleDays} days reads as favoring buyers; anything else is reported as mixed.
+        </li>
+        <li>
+          Prices: the state price index&apos;s change over the last four quarters. Over +{MARKET_RULES.risingIndexPercent}% reads as rising, under{" "}
+          −{Math.abs(MARKET_RULES.fallingIndexPercent)}% as falling. It is shown in the state card below.
+        </li>
+        <li>
+          Pricing: your asking price against the comparables&apos; median price per sq ft × this home&apos;s size, called out beyond ±{MARKET_RULES.pricingBandPercent}%.
+        </li>
+      </ul>
+    </Disclosure>
+  );
+}
+
+function LocalReading({ findings }: { findings: MarketFinding[] }) {
+  return (
+    <Card titleId="market-reading-title" title="What the listings suggest" className="h-full">
+      {findings.length === 0 ? (
+        <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>Not enough market evidence for a reading yet.</p>
+      ) : (
+        <ol className="flex flex-col gap-4">
+          {findings.map((finding, index) => (
+            <li key={finding.key} className={index > 0 ? "pt-4" : undefined} style={{ borderTop: index > 0 ? `1px solid ${COLORS.hairline}` : undefined }}>
+              <Finding finding={finding} />
+            </li>
+          ))}
+        </ol>
+      )}
+      <ReadingRules />
+    </Card>
+  );
+}
+
+/** One line on the ZIP code around the listings, from its own monthly source. Only for a connected property. */
+function ZipContext({ market, onOpen }: { market: MarketConditions; onOpen: () => void }) {
+  const priceCuts = market.price_reduced_share === null
+    ? "the share of listings with a price cut was not reported"
+    : `${formatPercent(market.price_reduced_share * PERCENT, 0)} of listings had a price cut`;
+  return (
+    <div className="mt-4 pt-4" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+      <p style={{ ...TYPE.body, color: COLORS.ink }}>
+        Across ZIP code {market.zip_code}, {formatMonthName(market.as_of_month)}: {priceCuts}.
+      </p>
+      <SourceLine
+        className="mt-1"
+        source={market.attribution}
+        asOf={monthStartDate(market.as_of_month)}
+        limitation={market.low_sample_warning ? "Few homes are listed here, so treat this figure with caution" : null}
+      />
+      <TextAction className="no-print mt-2" onClick={onOpen}>More about this ZIP code</TextAction>
     </div>
   );
 }
 
-const TONE_COLOR: Record<FindingTone, string> = {
-  positive: COLORS.moss,
-  neutral: COLORS.slate,
-  caution: COLORS.ochre,
-  risk: COLORS.clay,
-};
-
-function MarketReading({ findings }: { findings: MarketFinding[] }) {
-  if (findings.length === 0) return <Text>Not enough market evidence for a reading yet.</Text>;
+function ListingsCard({ market, intelligence, isDemo, onNavigate }: { market: PropertyMarketData; intelligence: MarketIntelligenceData; isDemo: boolean; onNavigate: PanelProps["onNavigate"] }) {
   return (
-    <ol className="grid gap-x-10 md:grid-cols-3">
-      {findings.map((f) => (
-        <li key={f.key} className="relative py-5 pl-6" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-          <span aria-hidden="true" className="ws-mark absolute left-0 top-[30px] h-2.5 w-2.5 rounded-full" style={{ backgroundColor: TONE_COLOR[f.tone] }} />
-          <h4 className="text-xl leading-snug" style={{ fontFamily: FONT_FAMILY.body, fontWeight: 600, color: COLORS.ink }}>{f.title}</h4>
-          <Text className="mt-2">{plainSentence(f.meaning)}</Text>
-          <p className="mt-3 text-[13px] leading-normal" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkFaint }}>{f.evidence.charAt(0).toUpperCase() + f.evidence.slice(1)}</p>
-        </li>
-      ))}
-    </ol>
+    <Card titleId="market-map-title" title="Map and listings" tag={isDemo ? "Demo data" : undefined} description="Asking prices only; no sold prices are available. Select a listing or its marker.">
+      <MarketMapExplorer
+        subjectLatitude={market.subject_latitude}
+        subjectLongitude={market.subject_longitude}
+        saleComparables={market.comparables}
+        rentalComparables={intelligence.rental_comparables}
+        isDemo={isDemo}
+      />
+      <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>The source does not report a listing&apos;s property type or its status, so neither is shown.</p>
+      {isDemo && <p className="mt-1" style={{ ...TYPE.caption, color: COLORS.ochre }}>{DEMO_MAP_NOTE}</p>}
+      <div className="no-print mt-3 flex flex-wrap gap-x-6">
+        <TextAction onClick={() => onNavigate("valuation")}>Comparable listings in detail</TextAction>
+        <TextAction onClick={() => onNavigate("rental")}>Rental comparables and rent trend</TextAction>
+      </div>
+    </Card>
   );
 }
 
-function ConnectFirst({ onNavigate }: { onNavigate: PanelProps["onNavigate"] }) {
+function useMarketFindings(market: PropertyMarketData | undefined, intelligence: MarketIntelligenceData | undefined) {
+  const { homeValue, livingAreaSqft } = useAssumptions().assumptions;
+  return useMemo(() => {
+    if (!market || !intelligence) return groupFindingsByArea([]);
+    return groupFindingsByArea(interpretMarket({
+      medianDaysOnMarket: market.market_velocity.median_days_on_market,
+      inventoryLevel: market.market_velocity.estimated_inventory_level,
+      priceIndex: intelligence.price_trend.has_sufficient_history
+        ? intelligence.price_trend.points.map((p) => ({ date: p.quarter_end, value: p.index_value }))
+        : [],
+      askingPrice: homeValue,
+      compMedianPricePerSqft: median(pricesPerSqft(market.comparables)),
+      subjectSqft: livingAreaSqft,
+    }));
+  }, [market, intelligence, homeValue, livingAreaSqft]);
+}
+
+function MarketSkeleton() {
   return (
-    <NothingYet action={CONNECT_LABEL} onAction={() => goToConnectForm(onNavigate)}>
-      {HAS_DATA_SERVICE
-        ? "Market research is built only from a connected property's synced data: comparable listings, days on market, inventory and the state price index. For the sample property nothing is shown rather than made-up statistics."
-        : "Planned. Market research will be built only from a connected property's synced data: comparable listings, days on market, inventory and the state price index. For the sample property nothing is shown rather than made-up statistics."}
-    </NothingYet>
+    <Skeleton label="Loading market data">
+      <SkeletonShape variant="strip" columns={4} />
+      <SkeletonShape variant="chart" />
+      <SkeletonShape variant="rows" rows={5} />
+    </Skeleton>
   );
 }
 
 export default function MarketIntelligence({ onNavigate }: PanelProps) {
-  const { assumptions, connectedProperty } = useAssumptions();
-  const isSynced = connectedProperty.property?.data_sync_status === "synced";
-  const propertyId = connectedProperty.propertyId ?? undefined;
-
-  const { marketData, error: marketDataError, isLoading: marketDataLoading } = usePropertyMarketData(propertyId, isSynced);
-  const { marketIntelligence, error: intelError, isLoading: intelLoading } = useMarketIntelligence(propertyId, isSynced);
-
-  const findings = useMemo(() => {
-    if (!marketData || !marketIntelligence) return [];
-    const perSqft = marketData.comparables
-      .filter((c) => c.listing_price !== null && c.square_footage !== null && c.square_footage > 0)
-      .map((c) => (c.listing_price as number) / (c.square_footage as number));
-    return interpretMarket({
-      medianDaysOnMarket: marketData.market_velocity.median_days_on_market,
-      inventoryLevel: marketData.market_velocity.estimated_inventory_level,
-      priceIndex: marketIntelligence.price_trend.has_sufficient_history
-        ? marketIntelligence.price_trend.points.map((p) => ({ date: p.quarter_end, value: p.index_value }))
-        : [],
-      askingPrice: assumptions.homeValue,
-      compMedianPricePerSqft: median(perSqft),
-      subjectSqft: assumptions.livingAreaSqft,
-    });
-  }, [marketData, marketIntelligence, assumptions.homeValue, assumptions.livingAreaSqft]);
-
-  const hasSubjectCoords = marketData?.subject_latitude != null && marketData?.subject_longitude != null;
-
-  const body = (() => {
-    if (!connectedProperty.propertyId || !isSynced) return <ConnectFirst onNavigate={onNavigate} />;
-    const error = marketDataError ?? intelError;
-    if (!error && (marketDataLoading || intelLoading)) {
-      return <Text>Loading market data…</Text>;
-    }
-    if (error || !marketData || !marketIntelligence) {
-      return <Text tone="ink">{cannotLoad("market data", error)}</Text>;
-    }
-    return (
-      <>
-        <section aria-label="Market reading">
-          <SectionTitle className="mb-4">What the evidence suggests</SectionTitle>
-          <MarketReading findings={findings} />
-          <Disclosure summary="How these readings are made">
-            Supply: low inventory with a median under {MARKET_RULES.fastSaleDays} days on market reads as tight; high inventory with
-            over {MARKET_RULES.slowSaleDays} days reads as favoring buyers; anything else is reported as mixed. Prices: the state
-            price index&apos;s change over the last four quarters, over +{MARKET_RULES.risingIndexPercent}% rising, under{" "}
-            {MARKET_RULES.fallingIndexPercent}% falling. Pricing: your asking price against the comparables&apos; median price per
-            sq ft × this home&apos;s size, called out beyond ±{MARKET_RULES.pricingBandPercent}%.
-          </Disclosure>
-        </section>
-
-        <section aria-label="Local market statistics">
-          <SectionTitle className="mb-1">Supply and selling speed</SectionTitle>
-          <LocalMarketStats
-            comparables={marketData.comparables}
-            medianDaysOnMarket={marketData.market_velocity.median_days_on_market}
-            compCount={marketData.market_velocity.comp_count}
-            inventoryLevel={marketData.market_velocity.estimated_inventory_level}
-          />
-        </section>
-
-        <section aria-label="Map">
-          <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-8 gap-y-2">
-            <SectionTitle className="">Comparables around this address</SectionTitle>
-            <div className="flex flex-wrap gap-x-5 gap-y-1">
-              {MAP_LEGEND.map((item) => (
-                <span key={item.label} className="flex items-center gap-1.5 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                  <span aria-hidden="true" className="inline-block h-3 w-3 rounded-full" style={item.style} />
-                  {item.label}
-                </span>
-              ))}
-            </div>
-          </div>
-          {hasSubjectCoords ? (
-            <ComparableSalesMap
-              subjectLatitude={marketData.subject_latitude as number}
-              subjectLongitude={marketData.subject_longitude as number}
-              saleComparables={marketData.comparables}
-              rentalComparables={marketIntelligence.rental_comparables}
-            />
-          ) : (
-            <Text>Coordinates aren&apos;t available for this property yet. The next sync adds them.</Text>
-          )}
-          <div className="mt-3 flex flex-wrap gap-x-6">
-            <TextAction onClick={() => onNavigate("valuation")}>Comparable listings in detail</TextAction>
-            <TextAction onClick={() => onNavigate("rental")}>Rental comparables and rent trend</TextAction>
-          </div>
-        </section>
-
-        <section aria-label="Price history">
-          <PriceTrendPanel trend={marketIntelligence.price_trend} />
-        </section>
-
-        <SourceNote>
-          Comparable listings, days on market and inventory: RentCast. Price index: FHFA House Price Index (state level). Map tiles
-          © OpenStreetMap contributors.
-        </SourceNote>
-      </>
-    );
-  })();
+  const sourced = combineSources(useMarketDataSource(), useMarketIntelligenceSource());
+  const report = useValuationReportSource();
+  const zipMarket = report.source === "live" ? report.data?.market_conditions ?? null : null;
+  const findings = useMarketFindings(sourced.data?.first, sourced.data?.second);
 
   return (
-    <div className="flex flex-col gap-12 lg:gap-14">
-      <ViewHeader title="What is the market around this address doing?" />
-      {body}
+    <div>
+      <SectionHeader level="view" eyebrow="Market research" title="What is the market around this address doing?" />
+      {sourced.isLoading ? <MarketSkeleton /> : (
+        <SourcedContent sourced={sourced} subject="market data" onNavigate={onNavigate}>
+          {({ first: market, second: intelligence }, isDemo) => (
+            <div className={SPACE.stack}>
+              <LocalFigures market={market} isDemo={isDemo} />
+              <div className={`${SPACE.cards} xl:grid-cols-12`}>
+                <div className="min-w-0 xl:col-span-5"><LocalReading findings={findings.nearby} /></div>
+                <div className="min-w-0 xl:col-span-7">
+                  <SellingSpeed comparables={market.comparables} medianDaysOnMarket={market.market_velocity.median_days_on_market} isDemo={isDemo} />
+                </div>
+              </div>
+              <ListingsCard market={market} intelligence={intelligence} isDemo={isDemo} onNavigate={onNavigate} />
+              <LocalMarketHistory>
+                {zipMarket && <ZipContext market={zipMarket} onOpen={() => onNavigate("neighborhood")} />}
+              </LocalMarketHistory>
+              <PriceTrendPanel trend={intelligence.price_trend} isDemo={isDemo} finding={findings.state} />
+              <section aria-labelledby="market-gaps-title" className="mt-4">
+                <h3 id="market-gaps-title" className="mb-3" style={{ ...TYPE.subTitle, color: COLORS.ink }}>Area rents, population and jobs</h3>
+                <div className={`${SPACE.cards} lg:grid-cols-3`}>
+                  {AREA_GAPS.map((gap) => <UnavailableState key={gap.what} what={gap.what}>{gap.why}</UnavailableState>)}
+                </div>
+              </section>
+              <SourceNote>
+                {isDemo
+                  ? "For a connected property, listings, days on market and inventory come from RentCast and the price index from FHFA."
+                  : "Comparable listings, days on market and inventory: RentCast. Price index: FHFA House Price Index (state level)."}{" "}
+                Map tiles © OpenStreetMap contributors.
+              </SourceNote>
+            </div>
+          )}
+        </SourcedContent>
+      )}
     </div>
   );
 }

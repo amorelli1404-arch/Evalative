@@ -32,7 +32,7 @@ describe("interpretMarket", () => {
     expect(f[0].title).toMatch(/tight/i);
   });
 
-  it("reads high inventory with slow sales as a market favouring buyers", () => {
+  it("reads high inventory with slow sales as a market favoring buyers", () => {
     const f = interpretMarket({ ...NONE, inventoryLevel: "high", medianDaysOnMarket: 75 });
     expect(f[0].tone).toBe("positive");
     expect(f[0].title).toMatch(/buyers/i);
@@ -41,6 +41,13 @@ describe("interpretMarket", () => {
   it("does not over-read mixed supply signals", () => {
     const f = interpretMarket({ ...NONE, inventoryLevel: "low", medianDaysOnMarket: 70 });
     expect(f[0].tone).toBe("neutral");
+  });
+
+  it("names the missing figure instead of claiming the two disagree", () => {
+    const noDays = interpretMarket({ ...NONE, inventoryLevel: "low", medianDaysOnMarket: null });
+    const noInventory = interpretMarket({ ...NONE, inventoryLevel: null, medianDaysOnMarket: 18 });
+    expect(noDays[0].meaning).toMatch(/^Days on market was not reported/);
+    expect(noInventory[0].meaning).toMatch(/^Inventory was not reported/);
   });
 
   it("measures the year-on-year change in the price index", () => {

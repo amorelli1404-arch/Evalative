@@ -3,78 +3,79 @@
 /**
  * components/dashboard/RenovationROI.tsx
  *
- * Renovation return by project type: national-average recoup rates
- * (NATIONAL_ROI_BY_PROJECT) applied to a cost the user can override per
- * project, via calculateProjectROI. Moved here unchanged from the former
- * Financial & ROI tab, whose financing calculator now lives in the
- * Investment model.
+ * Renovation return: every project compared on what it costs and how much
+ * of that a sale is estimated to return, the plan the checked ones make up,
+ * and two photos of the room. Starting figures are the published national
+ * averages (NATIONAL_ROI_BY_PROJECT); the plan and photos belong to the
+ * home that is open.
  */
 
-import { useState } from "react";
-import { NATIONAL_ROI_BY_PROJECT, PROJECT_TYPES, calculateProjectROI, type ProjectType } from "../../lib/premiumTypes";
-import { COLORS, FONT_FAMILY } from "./theme";
-import { Figure, HAS_DATA_SERVICE, NumberField, SourceNote, ViewHeader, formatCurrency } from "./ui";
+import { useEffect, useState } from "react";
+import { readKitchenPlan, writeAfterPhotoKind, type AfterPhotoKind } from "../../lib/kitchenRenovation/planStorage";
+import BeforeAfterPhotos from "./BeforeAfterPhotos";
+import RenovationComparison from "./RenovationComparison";
+import RenovationPlan from "./RenovationPlan";
+import { Notice } from "./cards";
+import { SectionHeader, SourceNote } from "./ui";
+import { useRenovationPlan } from "./useRenovationPlan";
+import { browserStore } from "./usePersistedAssumptions";
+import type { PanelProps } from "./PremiumDashboard";
+import { useOpenProperty } from "./workspace/useOpenProperty";
 
-export default function RenovationROI() {
-  const [customCosts, setCustomCosts] = useState<Partial<Record<ProjectType, number>>>({});
-  const projects = PROJECT_TYPES.map((type) => calculateProjectROI(type, customCosts[type])).sort((a, b) => b.roiPercent - a.roiPercent);
-  const maxRoi = Math.max(...projects.map((p) => p.roiPercent), 100);
+/** What the second photo shows, kept with the home's kitchen plan so both renovation views agree. The sample keeps nothing. */
+function useAfterPhotoKind(propertyId: string | null) {
+  const [kind, setKind] = useState<AfterPhotoKind | undefined>(undefined);
+  const [problem, setProblem] = useState<string | null>(null);
+  useEffect(() => {
+    setKind(propertyId === null ? undefined : readKitchenPlan(browserStore, propertyId)?.afterPhotoKind);
+  }, [propertyId]);
+  const change = (next: AfterPhotoKind | undefined) => {
+    setKind(next);
+    const isKept = propertyId === null || writeAfterPhotoKind(browserStore, propertyId, next);
+    setProblem(isKept ? null : "This browser did not save what the second photo shows, because its storage is full or blocked.");
+  };
+  return { kind, change, problem };
+}
 
-  const breakEven = `${(100 / maxRoi) * 100}%`;
+type RenovationROIProps = Partial<Pick<PanelProps, "onNavigate">>;
+
+export default function RenovationROI(props: RenovationROIProps) {
+  const { id } = useOpenProperty();
+  return <RenovationReturn key={id ?? "sample"} propertyId={id} {...props} />;
+}
+
+function RenovationReturn({ propertyId, onNavigate }: RenovationROIProps & { propertyId: string | null }) {
+  const photoKind = useAfterPhotoKind(propertyId);
+  const plan = useRenovationPlan(propertyId);
 
   return (
-    <div className="flex flex-col gap-8 lg:gap-10">
-      <ViewHeader title="Which projects pay for themselves?">
-        Value added at resale as a share of cost, using national-average recoup rates. Enter your own quote for any
-        project and its return updates.
-      </ViewHeader>
+    <div className="flex flex-col gap-6">
+      <SectionHeader
+        className=""
+        level="view"
+        eyebrow="Renovation return"
+        title="How much of the cost comes back at sale?"
+        description="Each project's estimated cost beside what a sale is estimated to return. Recovering the cost is not a profit, and no recovery is guaranteed."
+      />
 
-      <div style={{ fontFamily: FONT_FAMILY.body }}>
-        {/* Names the mark that runs through every bar below. */}
-        <div aria-hidden="true" className="hidden gap-x-8 pb-2 md:grid md:grid-cols-12" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-          <div className="relative h-5 md:col-span-5 md:col-start-5">
-            <span className="absolute whitespace-nowrap text-[13px] font-semibold" style={{ left: breakEven, transform: "translateX(-50%)", color: COLORS.inkMuted }}>
-              Pays for itself
-            </span>
-          </div>
-        </div>
-        {projects.map((project) => {
-          const recoupsFully = project.roiPercent >= 100;
-          return (
-            <div key={project.type} className="grid items-center gap-x-8 gap-y-4 py-6 md:grid-cols-12" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-              <div className="md:col-span-4">
-                <h3 className="text-lg leading-snug" style={{ fontFamily: FONT_FAMILY.body, fontWeight: 600, color: COLORS.ink }}>{project.label}</h3>
-                <p className="mt-1 text-[13px]" style={{ color: COLORS.inkMuted }}>
-                  National recoup rate {Math.round(NATIONAL_ROI_BY_PROJECT[project.type].recoupRate * 100)}%
-                </p>
-              </div>
-              <div className="md:col-span-5">
-                <div className="mb-2 flex items-baseline justify-between gap-4">
-                  <Figure size="md" color={recoupsFully ? COLORS.moss : COLORS.ochre}>{project.roiPercent}%</Figure>
-                  <span className="text-sm" style={{ color: COLORS.inkMuted }}>{formatCurrency(project.valueAdded)} added</span>
-                </div>
-                <div className="relative w-full" style={{ height: 6, borderRadius: 6, backgroundColor: COLORS.hairline }}>
-                  <div className="ws-grow" style={{ height: 6, borderRadius: 6, width: `${(project.roiPercent / maxRoi) * 100}%`, backgroundColor: recoupsFully ? COLORS.moss : COLORS.ochre }} />
-                  <div className="absolute" style={{ left: breakEven, top: -5, width: 2, height: 16, marginLeft: -1, backgroundColor: COLORS.ink, boxShadow: `0 0 0 2px ${COLORS.canvas}` }} title="Break-even (100%)" />
-                </div>
-              </div>
-              <div className="md:col-span-3">
-                <NumberField
-                  label="Your cost estimate ($)"
-                  value={project.costEstimate}
-                  step={500}
-                  min={0}
-                  onChange={(v) => setCustomCosts((prev) => ({ ...prev, [project.type]: v }))}
-                />
-              </div>
-            </div>
-          );
-        })}
+      {plan.isSaveRefused && (
+        <Notice tone="negative" role="alert" title="This browser did not save your last change">
+          Its storage is full or blocked. The plan stays on screen until you leave this view.
+        </Notice>
+      )}
+
+      <div className="flex flex-col gap-4">
+        <RenovationComparison plan={plan} onOpenKitchen={onNavigate ? () => onNavigate("kitchen") : undefined} />
+        <RenovationPlan plan={plan} />
+        <SourceNote>
+          Starting costs and recovery rates are published US national averages, named under each project, not local quotes: replace them with a
+          contractor&apos;s quote and a local agent&apos;s view of the value added. The landscape figure is an estimate by landscape professionals
+          and REALTORS, not a record of sales. Connect a real property for this address&apos;s own figures under Scenarios, Real-data evaluation.
+          Nothing here inspects the home: wiring, plumbing, damp and structure cannot be judged from a photo or a survey. Kept in this browser for this property.
+        </SourceNote>
       </div>
-      <SourceNote>
-        The vertical tick marks break-even (100%): projects to its right add more resale value than they cost. Recoup
-        rates are national averages, not local quotes.{HAS_DATA_SERVICE ? " Run an evaluation for this address under Scenarios, Property evaluation." : ""}
-      </SourceNote>
+
+      <BeforeAfterPhotos propertyId={propertyId} kind={photoKind.kind} onKind={photoKind.change} kindProblem={photoKind.problem} />
     </div>
   );
 }

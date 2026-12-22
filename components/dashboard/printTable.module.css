@@ -1,0 +1,19 @@
+/* A table with more columns than a sheet of paper has room for at its screen size. */
+@media print {
+  .fitsPaper table,
+  .fitsPaper th,
+  .fitsPaper td {
+    min-width: 0 !important;
+  }
+  .fitsPaper th,
+  .fitsPaper td {
+    padding-right: 6px !important;
+    font-size: 8.5pt !important;
+  }
+  .fitsPaper input {
+    width: 100% !important;
+    padding: 0 !important;
+    border: 0 !important;
+    font-size: inherit !important;
+  }
+}

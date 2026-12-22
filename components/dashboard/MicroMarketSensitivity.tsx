@@ -1,60 +1,106 @@
 "use client";
 
 import { useState } from "react";
-import { COLORS, FONT_FAMILY } from "./theme";
+import SourcedContent from "./SourcedContent";
+import TrendChart from "./charts/TrendChart";
+import { useValuationReportSource } from "./usePropertyData";
+import { endSentence } from "../../lib/sentence";
+import { Card, Notice, TONE, signTone } from "./cards";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { calculateMicroMarketSensitivity } from "../../lib/premiumTypes";
-import { SAMPLE_RATE_HISTORY } from "../../lib/sampleData";
+import type { MortgageRateHistory } from "../../lib/api/client";
+import { summarizeRateHistory } from "../../lib/publicMarketData";
+import { formatAsOf } from "../../lib/sourceMeta";
 import { useAssumptions } from "./AssumptionsContext";
-import LineChart from "./LineChart";
-import { EngineHeader, Eyebrow, Figure, Panel, RangeField, SectionTitle, StatRow, Text, formatSignedCurrency, plainSentence, signedPercent } from "./ui";
+import { EngineHeader, RangeField, SourceNote, StatRow, formatSignedCurrency, signedPercent } from "./ui";
+import type { PanelProps } from "./PremiumDashboard";
 
-const RATE_POINTS = SAMPLE_RATE_HISTORY.map((p) => ({
-  label: p.weekLabel === "now" ? "Now" : `${parseInt(p.weekLabel, 10)} weeks ago`,
-  value: p.ratePercent,
-}));
+function signedPoints(value: number | null): string {
+  if (value === null) return "Not available";
+  const rounded = Math.round(value * 100) / 100;
+  return `${rounded >= 0 ? "+" : "−"}${Math.abs(rounded).toFixed(2)} pts`;
+}
 
-export default function MicroMarketSensitivity() {
+/** "Dec 23, 25": short enough that the dates under the chart do not run into each other. */
+function formatWeek(isoDate: string): string {
+  const date = new Date(isoDate);
+  return Number.isNaN(date.getTime()) ? isoDate : date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "2-digit", timeZone: "UTC" });
+}
+
+/** One percent of price for each point of rates: a plain starting point, not a measured figure. */
+const NEUTRAL_SENSITIVITY = 1;
+
+const HEADER = (
+  <EngineHeader
+    level="view"
+    eyebrow="Rate sensitivity"
+    title="What if mortgage rates move?"
+    description="Test how a change in mortgage rates could move this home's price, using a sensitivity you choose."
+  />
+);
+
+export default function MicroMarketSensitivity({ onNavigate }: PanelProps) {
   const { assumptions } = useAssumptions();
-  const [sensitivityCoefficient, setSensitivityCoefficient] = useState(1.3);
-  const currentRate = SAMPLE_RATE_HISTORY[SAMPLE_RATE_HISTORY.length - 1].ratePercent;
-  const rateChange30d = Math.round((currentRate - SAMPLE_RATE_HISTORY[SAMPLE_RATE_HISTORY.length - 5].ratePercent) * 100) / 100;
-
-  const result = calculateMicroMarketSensitivity(sensitivityCoefficient, currentRate, rateChange30d);
-  const dollarImpact = Math.round(assumptions.homeValue * (result.projectedLocalPriceImpactPercent / 100));
-  const impactColor = result.projectedLocalPriceImpactPercent >= 0 ? COLORS.moss : COLORS.clay;
+  const sourced = useValuationReportSource();
 
   return (
     <div>
-      <EngineHeader
-        title="Micro-market sensitivity and rate tracking"
-        description="How much your specific market moves, up or down, for every 1% change in mortgage rates."
-      />
+      {HEADER}
+      <SourcedContent sourced={sourced} subject="mortgage rate history" lines={3} onNavigate={onNavigate}>
+        {({ mortgage_rates: rates }, isDemo) =>
+          rates && rates.points.length > 0 ? (
+            <RateTracking rates={rates} homeValue={assumptions.homeValue} isDemo={isDemo} />
+          ) : (
+            <Notice title="No mortgage rate history has been loaded yet" />
+          )
+        }
+      </SourcedContent>
+    </div>
+  );
+}
 
-      <div className="grid gap-x-14 gap-y-12 lg:grid-cols-2">
-        <section>
-          <SectionTitle className="mb-1">30-year fixed rate, last 8 weeks</SectionTitle>
-          <LineChart name="30-year fixed rate by week" points={RATE_POINTS} formatValue={(v) => `${v.toFixed(2)}%`} surface={COLORS.canvas} />
-          <div className="mt-6">
-            <StatRow label="Current rate" value={`${currentRate}%`} />
-            <StatRow label="30-day change" value={signedPercent(rateChange30d)} color={rateChange30d < 0 ? COLORS.moss : COLORS.clay} />
-          </div>
-        </section>
+/** Presentational: rate history + sensitivity lever. Exported so it can be shown with a captured response. */
+export function RateTracking({ rates, homeValue, isDemo = false }: { rates: MortgageRateHistory; homeValue: number; isDemo?: boolean }) {
+  const [sensitivityCoefficient, setSensitivityCoefficient] = useState(NEUTRAL_SENSITIVITY);
+  const summary = summarizeRateHistory(rates.points);
+  if (!summary) return null;
+  const rateChange30d = summary.change4wPctPoints ?? 0;
+  const result = calculateMicroMarketSensitivity(sensitivityCoefficient, summary.currentRatePercent, rateChange30d);
+  const dollarImpact = Math.round(homeValue * (result.projectedLocalPriceImpactPercent / 100));
+  const impactColor = TONE[signTone(dollarImpact)].fg;
+  const changeColor = (v: number | null) => (v === null ? COLORS.inkMuted : v < 0 ? COLORS.moss : COLORS.clay);
 
-        <section>
-          <RangeField
-            label="Local sensitivity coefficient" display={`${sensitivityCoefficient.toFixed(1)}×`}
-            value={sensitivityCoefficient} min={0.4} max={2.0} step={0.1} onChange={setSensitivityCoefficient}
+  return (
+    <div className="grid lg:grid-cols-2 gap-4 items-start">
+      <Card titleId="rate-history-title" title="30-year fixed rate" description={`The national average over the last ${rates.points.length} weeks.`}>
+        <div className="mb-4">
+          <TrendChart
+            points={rates.points.map((p) => ({ label: formatWeek(p.week_ending), value: p.rate_percent }))}
+            color={COLORS.accent}
+            metric="30-year fixed rate"
+            axisCaption="Average rate, % a year"
+            formatValue={(v) => `${v.toFixed(2)}%`}
+            isDemo={isDemo}
           />
-          <Panel tone="gold">
-            <Eyebrow className="mb-1">Projected local price impact</Eyebrow>
-            <Figure color={impactColor}>{signedPercent(result.projectedLocalPriceImpactPercent)}</Figure>
-            <p className="mb-4 mt-1 text-[15px] font-semibold" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-              About {formatSignedCurrency(dollarImpact)} on your home
-            </p>
-            <Text>{plainSentence(result.interpretation)}</Text>
-          </Panel>
-        </section>
-      </div>
+        </div>
+        <StatRow label={`Current rate (week ending ${formatAsOf(summary.latestWeek) ?? summary.latestWeek})`} value={`${summary.currentRatePercent.toFixed(2)}%`} />
+        <StatRow label="Change over 4 weeks" value={signedPoints(summary.change4wPctPoints)} color={changeColor(summary.change4wPctPoints)} />
+        <StatRow label={`Change over ${rates.points.length} weeks`} value={signedPoints(summary.change52wPctPoints)} color={changeColor(summary.change52wPctPoints)} />
+        <div className="mt-3"><SourceNote>{endSentence(rates.attribution)}</SourceNote></div>
+      </Card>
+
+      <Card titleId="rate-effect-title" title="Price effect at your assumption" tag="Your assumption">
+        <RangeField
+          label="% price change per 1 point of rates" display={`${sensitivityCoefficient.toFixed(1)}%`}
+          value={sensitivityCoefficient} min={0.4} max={2.0} step={0.1} onChange={setSensitivityCoefficient}
+        />
+        <p style={{ ...TYPE.heroFigure, color: impactColor }}>{signedPercent(result.projectedLocalPriceImpactPercent)}</p>
+        <p className="mt-1 tabular-nums" style={{ ...TYPE.body, fontFamily: FONT_FAMILY.mono, color: impactColor }}>≈ {formatSignedCurrency(dollarImpact)} on your home</p>
+        <p className="mt-3" style={{ ...TYPE.body, color: COLORS.ink }}>{result.interpretation}</p>
+        <p className="mt-2" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
+          {summary.change4wPctPoints === null ? "No 4-week rate change is available to apply yet." : `Applies the rate change of the last 4 weeks (${signedPoints(summary.change4wPctPoints)}).`}
+        </p>
+      </Card>
     </div>
   );
 }

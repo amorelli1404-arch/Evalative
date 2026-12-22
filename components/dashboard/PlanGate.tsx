@@ -1,19 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { Protect } from "@clerk/nextjs";
-import "../marketing/evening.css";
+import { Protect, SignInButton, SignedIn, SignedOut } from "@clerk/nextjs";
+import WorkspaceTopBar from "./WorkspaceTopBar";
 import { COLORS, FONT_FAMILY } from "./theme";
-import "./workspace.css";
 
-/**
- * components/dashboard/PlanGate.tsx
- *
- * Gates the real /dashboard by Clerk plan. Paid plans are not on sale yet,
- * so the fallback says so plainly and points to the public sample
- * dashboards (/demo-dashboard-pro, /demo-dashboard-max are not gated).
- * The message stands on the same dark sheet as the assessment does.
- */
 export default function PlanGate({
   condition,
   planLabel,
@@ -26,29 +17,39 @@ export default function PlanGate({
   return (
     <Protect
       condition={condition}
-      fallback={
-        <div className="ws-root ws-gate ws-wrap">
-          <div className="ws-sheet">
-            <h1>{planLabel} plan required</h1>
-            <p className="ws-sheet__text">
-              Paid plans aren&apos;t on sale yet. You can explore the sample dashboards in the meantime.
+      fallback={<>
+        <WorkspaceTopBar />
+        <div className="ws-root w-full max-w-xl mx-auto px-6 py-24 text-center">
+          <SignedOut>
+            <h1 className="text-2xl mb-3" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>
+              Log in to open your dashboard
+            </h1>
+            <p className="text-sm mb-6" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              You are not signed in on this device.
             </p>
-            <hr />
-            <div className="flex flex-wrap items-center gap-x-7 gap-y-3">
-              <Link
-                href="/demo-dashboard-pro"
-                className="inline-flex min-h-[48px] items-center rounded-full px-6 text-[15px] font-semibold"
-                style={{ fontFamily: FONT_FAMILY.body, backgroundColor: "#d4af37", color: "#1a1a1a" }}
-              >
-                Explore the sample dashboards
-              </Link>
-              <Link href="/#pricing" className="ws-link inline-flex min-h-[44px] items-center text-[15px] font-semibold" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-                See plans
-              </Link>
-            </div>
-          </div>
+            <SignInButton mode="modal">
+              <button type="button" className="ws-primary px-6 py-3 text-sm font-medium" style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.accent, color: COLORS.canvas }}>
+                Log in
+              </button>
+            </SignInButton>
+          </SignedOut>
+          <SignedIn>
+          <h1 className="text-2xl mb-3" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>
+            {planLabel} plan required
+          </h1>
+          <p className="text-sm mb-6" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+            Subscribe to unlock this dashboard.
+          </p>
+          <Link
+            href="/pricing"
+            className="ws-primary inline-block px-6 py-3 text-sm font-medium"
+            style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.accent, color: COLORS.canvas }}
+          >
+            View plans
+          </Link>
+          </SignedIn>
         </div>
-      }
+      </>}
     >
       {children}
     </Protect>

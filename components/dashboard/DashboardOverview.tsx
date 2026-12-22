@@ -3,11 +3,9 @@
 /**
  * components/dashboard/DashboardOverview.tsx
  *
- * The workspace landing page: the property and its assessment on one sheet,
- * what the score is made of, the valuation spectrum, the four headline
- * financials, and a ruled list of the deeper decisions with their current
- * read. It summarises; every
- * number links to the section that explains it.
+ * The workspace landing page, in the order a buyer asks: which property,
+ * what it is worth, what it earns, whether to buy it and why, then where to
+ * look next. It summarises; every number links to the view that explains it.
  */
 
 import {
@@ -18,13 +16,29 @@ import {
   calculateSellVsRent,
   type VerdictOutcome,
 } from "../../lib/premiumTypes";
+import { NEXT_ACTION_LABEL } from "../../lib/verdictSensitivity";
+import { useRef, useState } from "react";
+import { prefersReducedMotion, scrollBehaviorFor } from "../../lib/motion";
+import AnalysisPath from "./AnalysisPath";
+import AnalysisTabs, { type AnalysisTab, type AnalysisTabKey } from "./AnalysisTabs";
 import { useAssumptions } from "./AssumptionsContext";
+import ClosestComparables from "./ClosestComparables";
+import LocalMarket from "./home/LocalMarket";
+import OpportunityList from "./OpportunityList";
+import ValuationHistoryChart from "./ValuationHistoryChart";
+import { useDebouncedValue } from "./useDebouncedValue";
+import { useInvestmentMetricsSource } from "./usePropertyData";
 import FinancialOverview from "./FinancialOverview";
 import InvestmentAssessmentPanel from "./InvestmentAssessmentPanel";
-import PropertyHeader from "./PropertyHeader";
-import { COLORS, FONT_FAMILY, SENTIMENT_STYLE, type VerdictSentiment } from "./theme";
-import { SectionTitle, SourceNote, TextAction, formatCurrency, formatSignedCurrency } from "./ui";
-import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
+import PropertyHeader, { ASSESSMENT_ANCHOR, formatDate } from "./PropertyHeader";
+import { COLORS, SENTIMENT_STYLE, type VerdictSentiment, TYPE } from "./theme";
+import { Eyebrow, PrimaryButton, SectionHeader, SourceNote, TextAction, formatCurrency, formatPercent, formatSignedCurrency } from "./ui";
+import { Card, SecondaryButton, StatGrid, StatTile } from "./cards";
+import { EmptyState } from "./states";
+import { usePreviousValuation } from "./usePreviousValuation";
+import type { ValuationEvidence } from "./useValuationEvidence";
+import { useWorkspaceMetrics, type WorkspaceMetrics } from "./useWorkspaceMetrics";
+import StartingSizeNote from "./StartingSizeNote";
 import ValuationSpectrum from "./ValuationSpectrum";
 import type { PanelProps, TabKey } from "./PremiumDashboard";
 
@@ -42,127 +56,235 @@ interface DecisionRead {
   detail: string;
   sentiment: VerdictSentiment;
   tab: TabKey;
-  locked?: boolean;
-}
-
-function Rule() {
-  return <hr className="my-12 lg:my-16 border-0" style={{ height: 1, backgroundColor: COLORS.hairline }} />;
 }
 
 function useDecisionReads(tier: PanelProps["tier"]): DecisionRead[] {
   const { assumptions, financingInputs, capitalInputs } = useAssumptions();
+  const occupancyRatePercent = 100 - assumptions.vacancyPercent;
   const scenario = calculateScenarioOutcome(
-    { interestRateDeltaPercent: 0, holdingPeriodYears: assumptions.holdingYears, marketAdjustmentPercent: 0, occupancyRatePercent: 95 },
+    { interestRateDeltaPercent: 0, holdingPeriodYears: assumptions.holdingYears, marketAdjustmentPercent: 0, occupancyRatePercent },
     financingInputs,
   );
   const bestProject = PROJECT_TYPES.map((type) => calculateProjectROI(type)).sort((a, b) => b.roiPercent - a.roiPercent)[0];
 
-  const reads: DecisionRead[] = [
-    {
-      title: "Hold, rent or sell",
+  const holdRentOrSell: DecisionRead = {
+      title: "If you already own it · hold, rent or sell",
       headline: scenario.verdictLabel,
-      detail: `At 95% occupancy and today's rate the property nets ${formatSignedCurrency(scenario.projectedMonthlyNet)}/mo.`,
+      detail: `At ${formatPercent(occupancyRatePercent, 0)} occupancy and this mortgage rate the property nets ${formatSignedCurrency(scenario.projectedMonthlyNet)}/mo.`,
       sentiment: SCENARIO_SENTIMENT[scenario.verdict],
       tab: "scenario",
-    },
-    {
+  };
+  const bestRenovation: DecisionRead = {
       title: "Best-returning renovation",
-      headline: `${bestProject.label}, ${bestProject.roiPercent}%`,
+      headline: `${bestProject.label} · ${bestProject.roiPercent}%`,
       detail: `Recoups about ${formatCurrency(bestProject.valueAdded)} of a ${formatCurrency(bestProject.costEstimate)} national-average cost.`,
       sentiment: bestProject.roiPercent >= 100 ? "favorable" : "caution",
       tab: tier === "max" ? "dynamic_renovation" : "renovation",
-    },
-  ];
+  };
 
   if (tier === "max") {
     const rentVsBuy = calculateRentVsBuy(capitalInputs);
     const sellVsRent = calculateSellVsRent(capitalInputs);
-    reads.push(
+    // Max answers the owner's question with the fuller sell-or-let comparison, so it is asked once.
+    return [
+      bestRenovation,
       {
-        title: `Rent vs. buy, ${rentVsBuy.confidenceScore}% confidence`,
+        title: `If you would live in it · rent or buy · ${formatCurrency(rentVsBuy.netAdvantage)} apart`,
         headline: rentVsBuy.recommendedAction,
         detail: rentVsBuy.reasoning,
         sentiment: rentVsBuy.recommendedAction === "Buy" ? "favorable" : "caution",
         tab: "capital_decision",
       },
       {
-        title: `Sell vs. rent it out, ${sellVsRent.confidenceScore}% confidence`,
+        title: `If you already own it · sell or rent it out · ${formatCurrency(sellVsRent.netAdvantage)} apart`,
         headline: sellVsRent.recommendedAction,
         detail: sellVsRent.reasoning,
         sentiment: sellVsRent.recommendedAction === "Rent it out" ? "favorable" : "caution",
         tab: "capital_decision",
       },
-    );
-  } else {
-    reads.push({
-      title: "Rent vs. buy, and sell vs. rent",
-      headline: "Available on Max",
-      detail: "Confidence-scored reads on your two biggest capital decisions, from these same numbers.",
-      sentiment: "neutral",
-      tab: "overview",
-      locked: true,
-    });
+    ];
   }
-  return reads;
+  return [
+    holdRentOrSell,
+    bestRenovation,
+    {
+      title: "Rent vs. buy · Sell vs. rent",
+      headline: "Available on Max",
+      detail: "Which way your two biggest capital decisions point, and by how much, from these same numbers.",
+      sentiment: "neutral",
+      tab: "capital_decision",
+    },
+  ];
 }
 
 function DecisionReads({ reads, onNavigate }: { reads: DecisionRead[]; onNavigate: (tab: TabKey) => void }) {
   return (
-    <section aria-labelledby="decisions-title" className="grid lg:grid-cols-12 gap-8 lg:gap-14">
-      <div className="lg:col-span-4">
-        <SectionTitle id="decisions-title" size="lg" className="">The next questions, already answered.</SectionTitle>
-      </div>
-      <ul className="lg:col-span-8" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-        {reads.map((r) => {
-          const tone = SENTIMENT_STYLE[r.sentiment];
-          return (
-            <li key={r.title} style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-              <button
-                type="button"
-                onClick={() => onNavigate(r.tab)}
-                disabled={r.locked}
-                className="ws-row -mx-2 w-[calc(100%+16px)] rounded-sm text-left grid sm:grid-cols-12 gap-x-6 gap-y-1 py-5 px-2 disabled:cursor-default"
-              >
-                <span className="sm:col-span-4 text-sm pt-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{r.title}</span>
-                <span className="sm:col-span-8">
-                  <span className="block text-xl leading-snug" style={{ fontFamily: FONT_FAMILY.body, fontWeight: 600, color: tone.fg }}>{r.headline}</span>
-                  <span className="block text-[15px] mt-1.5 leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{r.detail}</span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
+    <section aria-labelledby="decisions-title">
+      <SectionHeader
+        id="decisions-title"
+        title="The next questions, already answered."
+        description="The verdict judges this as an investment purchase. Each read here answers a different question, whether you would live in it or already own it, so they can point another way."
+        className="mb-4"
+      />
+      <ul className="grid gap-4 md:grid-cols-3">
+        {reads.map((read) => (
+          <li key={read.title} className="min-w-0">
+            <button type="button" onClick={() => onNavigate(read.tab)} className="ws-panel ws-lift flex h-full w-full flex-col p-4 text-left md:p-5">
+              <span style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{read.title}</span>
+              <span className="mt-1.5" style={{ ...TYPE.subTitle, color: SENTIMENT_STYLE[read.sentiment].fg }}>{read.headline}</span>
+              <span className="mt-1.5" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{read.detail}</span>
+            </button>
+          </li>
+        ))}
       </ul>
     </section>
   );
 }
 
-export default function DashboardOverview({ tier, onNavigate }: PanelProps) {
-  const metrics = useWorkspaceMetrics();
+function valuationSource(evidence: ValuationEvidence): { name: string; detail: string } {
+  if (evidence.usingRealAvm) return { name: "Automated valuation", detail: "RentCast, for this address" };
+  if (evidence.estimatedValue === null) return { name: "None yet", detail: "No valuation or comparable listings so far" };
+  return { name: "Comparables", detail: evidence.isSampleData ? "Sample listings, not a real valuation" : "Real listings near this address" };
+}
+
+function confidenceDetail({ confidencePercent, usingRealAvm }: ValuationEvidence): string {
+  if (confidencePercent !== null) return "Reported by the valuation model";
+  return usingRealAvm ? "This valuation came without one" : "Only an automated valuation reports one";
+}
+
+/** How sure the estimate is, how old it is, and how it compares with the last one. */
+function ValuationNotes({ evidence }: { evidence: ValuationEvidence }) {
+  const comparison = usePreviousValuation(evidence);
+  const source = valuationSource(evidence);
+  return (
+    <>
+      <StatGrid isPaired label="About the estimate" className="mt-5">
+        <StatTile label="Source" detail={source.detail}>
+          <span style={TYPE.subTitle}>{source.name}</span>
+        </StatTile>
+        <StatTile label="Model confidence" detail={confidenceDetail(evidence)}>
+          <span style={TYPE.subTitle}>{evidence.confidencePercent !== null ? `${evidence.confidencePercent}%` : "Not reported"}</span>
+        </StatTile>
+        <StatTile label="Last updated" detail={evidence.asOf ? "The date the valuation is as of" : undefined}>
+          <span style={TYPE.subTitle}>{evidence.asOf ? formatDate(evidence.asOf) : evidence.isSampleData ? "Sample figures" : "No date reported"}</span>
+        </StatTile>
+        <StatTile label="Since the last valuation" detail={comparison?.previousAsOf ? `Since ${formatDate(comparison.previousAsOf)}` : undefined}>
+          <span style={TYPE.subTitle}>
+            {comparison ? `${formatSignedCurrency(comparison.changeAmount)} (${comparison.changePercent >= 0 ? "+" : "−"}${Math.abs(comparison.changePercent).toFixed(1)}%)` : "No earlier one"}
+          </span>
+        </StatTile>
+      </StatGrid>
+      <div className="mt-3">
+        <SourceNote>{evidence.sourceLabel} An estimate, not an appraisal; shown to the nearest sensible round figure.</SourceNote>
+      </div>
+    </>
+  );
+}
+
+/** What only a connected address can show: how its value moved, the nearest listings and its local market. */
+function AroundTheProperty({ evidence, onNavigate }: { evidence: ValuationEvidence; onNavigate: (tab: TabKey) => void }) {
+  const { propertyId } = useAssumptions().connectedProperty;
+  if (propertyId === null) {
+    return (
+      <EmptyState title="Value history, nearby listings and local figures" action={<SecondaryButton onClick={() => onNavigate("properties")} className="no-print">Connect an address</SecondaryButton>}>
+        These describe a real place, so they appear once an address is connected.
+      </EmptyState>
+    );
+  }
+  const isSynced = evidence.status === "synced";
+  return (
+    <>
+      <ValuationHistoryChart propertyId={propertyId} evidence={evidence} />
+      {isSynced && <ClosestComparables onNavigate={onNavigate} />}
+      {isSynced && <div className="ws-panel p-4 md:p-6"><LocalMarket onNavigate={onNavigate} isSynced /></div>}
+    </>
+  );
+}
+
+/** The one suggested step. Left out of the print, where the verdict part already gives it. */
+function NextStep({ action, onNavigate }: { action: WorkspaceMetrics["nextAction"]; onNavigate: (tab: TabKey) => void }) {
+  return (
+    <section aria-labelledby="next-step-title" className="ws-panel no-print flex flex-wrap items-center justify-between gap-x-8 gap-y-4 p-4 md:p-6">
+      <div className="min-w-0 flex-1 basis-72">
+        <Eyebrow>Next step</Eyebrow>
+        <h2 id="next-step-title" className="max-w-3xl" style={{ ...TYPE.subTitle, lineHeight: 1.45, color: COLORS.ink }}>{action.text}</h2>
+      </div>
+      <PrimaryButton onClick={() => onNavigate(action.tab)}>{NEXT_ACTION_LABEL[action.kind]}</PrimaryButton>
+    </section>
+  );
+}
+
+export default function DashboardOverview({ tier, onNavigate, visitedViews = [] }: PanelProps) {
+  const { assumptions } = useAssumptions();
+  const rentSource = useInvestmentMetricsSource(useDebouncedValue(assumptions.downPaymentPercent));
+  // Only a live estimate is worth comparing with; the demo one is derived from the same sample.
+  const realRent = rentSource.source === "live" ? rentSource.data?.monthly_rent_used ?? null : null;
+  const metrics = useWorkspaceMetrics({ rentEstimate: realRent });
   const reads = useDecisionReads(tier);
+
+  const [tab, setTab] = useState<AnalysisTabKey>("verdict");
+  const headerRef = useRef<HTMLDivElement>(null);
+
+  // "See what drives the verdict": open the verdict part, then bring the assessment into view.
+  const showAssessment = () => {
+    setTab("verdict");
+    window.requestAnimationFrame(() =>
+      document.getElementById(ASSESSMENT_ANCHOR)?.scrollIntoView({ behavior: scrollBehaviorFor(prefersReducedMotion()), block: "start" }),
+    );
+  };
+
+  const tabs: AnalysisTab[] = [
+    {
+      key: "verdict",
+      label: "Verdict & risk",
+      content: (
+        <div id={ASSESSMENT_ANCHOR} className="ws-anchor">
+          <InvestmentAssessmentPanel metrics={metrics} realRent={realRent} onNavigate={onNavigate} />
+        </div>
+      ),
+    },
+    {
+      key: "valuation",
+      label: "Valuation",
+      content: (
+        <div className="grid gap-6">
+          <Card
+            title="Where the asking price sits against the evidence"
+            titleId="spectrum-title"
+            headingLevel={2}
+            action={<TextAction onClick={() => onNavigate("valuation")} className="no-print">Open the full valuation</TextAction>}
+          >
+            <ValuationSpectrum evidence={metrics.evidence} />
+            <StartingSizeNote evidence={metrics.evidence} sqft={assumptions.livingAreaSqft} onNavigate={onNavigate} />
+            <ValuationNotes evidence={metrics.evidence} />
+          </Card>
+          <AroundTheProperty evidence={metrics.evidence} onNavigate={onNavigate} />
+        </div>
+      ),
+    },
+    { key: "money", label: "Money", content: <FinancialOverview metrics={metrics} realRent={realRent} onNavigate={onNavigate} /> },
+    {
+      key: "next",
+      label: "Next steps",
+      content: (
+        <div className="grid gap-8">
+          <NextStep action={metrics.nextAction} onNavigate={onNavigate} />
+          <OpportunityList metrics={metrics} onNavigate={onNavigate} />
+          <AnalysisPath metrics={metrics} visitedViews={visitedViews} onNavigate={onNavigate} />
+          <DecisionReads reads={reads} onNavigate={onNavigate} />
+        </div>
+      ),
+    },
+  ];
 
   return (
     <div>
-      <PropertyHeader onNavigate={onNavigate} />
-      <Rule />
-      <InvestmentAssessmentPanel assessment={metrics.assessment} />
-      <Rule />
-
-      <section aria-labelledby="spectrum-title">
-        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2 mb-10">
-          <SectionTitle id="spectrum-title" size="lg" className="">Where the asking price sits against the evidence.</SectionTitle>
-          <TextAction onClick={() => onNavigate("valuation")} className="no-print">Open valuation</TextAction>
-        </div>
-        <ValuationSpectrum evidence={metrics.evidence} />
-        <div className="mt-5">
-          <SourceNote>{metrics.evidence.sourceLabel}</SourceNote>
-        </div>
-      </section>
-
-      <Rule />
-      <FinancialOverview metrics={metrics} onNavigate={onNavigate} />
-      <Rule />
-      <DecisionReads reads={reads} onNavigate={onNavigate} />
+      <div ref={headerRef}>
+        <PropertyHeader assessment={metrics.assessment} onNavigate={onNavigate} onShowAssessment={showAssessment} />
+      </div>
+      <div className="mt-3">
+        <AnalysisTabs tabs={tabs} active={tab} onSelect={setTab} metrics={metrics} watchRef={headerRef} />
+      </div>
     </div>
   );
 }

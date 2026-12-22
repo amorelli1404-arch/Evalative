@@ -1,0 +1,90 @@
+/* The chart kit's own motion and focus. Durations, curves and colors are the workspace's, from app/globals.css. */
+
+.plot {
+  position: relative;
+  width: 100%;
+  border-radius: calc(var(--ws-radius) - 2px);
+  touch-action: pan-y;
+  user-select: none;
+}
+.plot:focus-visible {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: 4px;
+}
+.layer {
+  position: absolute;
+  inset: 0;
+  display: block;
+  overflow: visible;
+}
+
+/* What was recorded is drawn along its dates, once. */
+@keyframes trace {
+  from {
+    clip-path: inset(-8px 100% -8px 0);
+  }
+  to {
+    clip-path: inset(-8px -8px -8px 0);
+  }
+}
+.trace {
+  animation: trace var(--ws-draw) var(--ws-ease) backwards;
+}
+/* A projection comes up whole: drawing it along the years would show it as something that happened. */
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
+.appear {
+  animation: appear var(--ws-draw) ease-out backwards;
+}
+
+/* A grid line keeps its value, so it travels with the scale; a new one fades in. */
+.tick {
+  transition: transform var(--ws-chart) var(--ws-ease);
+  animation: appear var(--ws-chart) ease backwards;
+}
+/* A mark that stands for the same thing before and after a change slides to its new place. */
+.mark {
+  transition: transform var(--ws-chart) var(--ws-ease), fill-opacity var(--ws-fast) ease;
+}
+
+.tooltip {
+  border-radius: calc(var(--ws-radius) - 2px);
+  animation: appear var(--ws-fast) ease backwards;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .trace,
+  .appear,
+  .tick,
+  .tooltip {
+    animation: none;
+  }
+  .tick,
+  .mark {
+    transition: none;
+  }
+}
+@media print {
+  .trace,
+  .appear,
+  .tick {
+    animation: none;
+  }
+  .layer {
+    max-width: 100%;
+  }
+  .layer text {
+    fill: currentColor;
+  }
+  /* Drawn for a dark page: on paper the grid would come out darker than the zero line. */
+  .grid {
+    stroke: currentColor;
+    stroke-opacity: 0.18;
+  }
+  .zero {
+    stroke: currentColor;
+  }
+}

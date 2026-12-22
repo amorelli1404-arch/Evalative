@@ -1,9 +1,12 @@
 "use client";
 
 import { Protect } from "@clerk/nextjs";
+import AccountRequests from "../../components/dashboard/AccountRequests";
+import { LoadingTopBar } from "../../components/dashboard/WorkspaceTopBar";
+import WorkspaceFooter from "../../components/dashboard/WorkspaceFooter";
 import PremiumDashboard from "../../components/dashboard/PremiumDashboard";
 import PlanGate from "../../components/dashboard/PlanGate";
-import WorkspacePage from "../../components/dashboard/WorkspacePage";
+import { COLORS } from "../../components/dashboard/theme";
 
 /**
  * app/dashboard/page.tsx
@@ -15,17 +18,21 @@ import WorkspacePage from "../../components/dashboard/WorkspacePage";
  */
 export default function DashboardPage() {
   return (
-    <WorkspacePage>
-      <Protect
-        condition={(has) => has({ plan: "max" })}
-        fallback={
-          <PlanGate condition={(has) => has({ plan: "pro" })} planLabel="Pro">
-            <PremiumDashboard tier="pro" />
-          </PlanGate>
-        }
-      >
-        <PremiumDashboard tier="max" />
-      </Protect>
-    </WorkspacePage>
+    <main style={{ backgroundColor: COLORS.canvas, minHeight: "100vh" }} className="flex flex-col items-center">
+      <AccountRequests>
+        <LoadingTopBar />
+        <Protect
+          condition={(has) => has({ plan: "max" })}
+          fallback={
+            <PlanGate condition={(has) => has({ plan: "pro" })} planLabel="Pro">
+              <PremiumDashboard tier="pro" hasEntrance />
+            </PlanGate>
+          }
+        >
+          <PremiumDashboard tier="max" hasEntrance />
+        </Protect>
+      </AccountRequests>
+      <WorkspaceFooter />
+    </main>
   );
 }

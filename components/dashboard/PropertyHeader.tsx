@@ -3,189 +3,381 @@
 /**
  * components/dashboard/PropertyHeader.tsx
  *
- * The top of the workspace, in the language of the homepage's cover: a
- * photograph, and on it one dark sheet with the property, the verdict with
- * its score, and the price everything else is measured against.
+ * The compact block every analysis opens with: which property this is and
+ * where its data comes from, what it is worth, what it costs, the verdict,
+ * and the one thing to do next, with a photograph or map beside it.
  *
- * The backend stores no listing photos, so the visual is honest about
- * that: a synced property with coordinates gets a real map of its actual
- * location and comparables; anything else gets an architectural photograph
- * captioned as illustrative -- never presented as the property itself.
+ * The visual is the user's own photograph when they have added one (kept in
+ * this browser). A synced property with coordinates also has a real,
+ * interactive map of its location and comparables, and a switch between the
+ * two. With neither, an architectural photograph stands in, captioned as
+ * illustrative: the backend stores no listing photos and no building
+ * geometry, so nothing here pretends to be the property itself.
  */
 
 import dynamic from "next/dynamic";
-import Image from "next/image";
-import { PHOTOS } from "../marketing/chapters/photos";
-import "../marketing/evening.css";
+import { useState } from "react";
+import { prefersReducedMotion, scrollBehaviorFor } from "../../lib/motion";
+import { DEMO_SUBJECT } from "../../lib/demo/demoSubject";
+import { DEFAULT_ASSUMPTIONS } from "../../lib/premiumTypes";
+import { verdictCapSentence } from "../../lib/verdictCopy";
+import { askingPriceProvenance, describeFacts, livingAreaProvenance, mergeFacts, type FigureProvenance } from "../../lib/propertyFacts";
+import { roundEstimate, type InvestmentAssessment } from "../../lib/workspaceAnalytics";
+import AnimatedNumber from "./AnimatedNumber";
 import { useAssumptions } from "./AssumptionsContext";
-import ConnectPropertyCard from "./ConnectPropertyCard";
-import { AssessmentVerdict } from "./InvestmentAssessmentPanel";
-import { COLORS, FONT_FAMILY } from "./theme";
-import { HAS_DATA_SERVICE, TextAction, formatCurrency } from "./ui";
-import type { AnalysisStatus } from "./useValuationEvidence";
-import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
+import ConnectPropertyCard, { focusAddressForm } from "./ConnectPropertyCard";
+import { RATING_COPY, RELIABILITY_COPY } from "./InvestmentAssessmentPanel";
+import ProvenanceTag from "./ProvenanceTag";
+import { handleRadioKeys, radioTabIndex } from "./radioKeys";
+import { StatusDot } from "./states";
+import { COLORS, TINT, TYPE, alpha } from "./theme";
+import { FitFigure, Notice, SecondaryButton } from "./cards";
+import { Collapse } from "./motion";
+import { PrimaryButton, TextAction, formatCompactCurrency, formatCurrency } from "./ui";
+import { usePropertyFacts } from "./usePropertyFacts";
+import { useValuationEvidence, type AnalysisStatus, type ValuationEvidence } from "./useValuationEvidence";
 import type { TabKey } from "./PremiumDashboard";
+import PhotoButton from "./workspace/PhotoButton";
+import { useOpenProperty } from "./workspace/useOpenProperty";
+import { usePropertyPhoto } from "./workspace/usePropertyPhoto";
 
 const ComparableSalesMap = dynamic(() => import("./ComparableSalesMap"), {
   ssr: false,
   loading: () => <div className="w-full h-full" style={{ backgroundColor: COLORS.paper }} />,
 });
 
-/** The sample needs none: its name and the line under it say what it is. */
-const STATUS_COPY: Record<Exclude<AnalysisStatus, "sample">, { label: string; color: string }> = {
-  syncing: { label: "Syncing live data…", color: COLORS.ochre },
-  failed: { label: "Live sync failed, using your numbers", color: COLORS.clay },
-  synced: { label: "Live data from RentCast", color: COLORS.moss },
+// Photo credit: Bailey Anselme (@pbanselme) on Unsplash -- Unsplash License.
+// Same licensed photograph the marketing site already uses.
+const photoUrl = (width: number) => `https://images.unsplash.com/photo-1558036117-15d82a90b9b1?auto=format&fit=crop&w=${width}&q=72`;
+const ILLUSTRATIVE_PHOTO = {
+  url: photoUrl(1800),
+  srcSet: [480, 800, 1080, 1800].map((width) => `${photoUrl(width)} ${width}w`).join(", "),
+  // About a third of the page on wide screens; a low band across the top on phones.
+  sizes: "(min-width: 1024px) 520px, 100vw",
+  alt: "Illustrative photograph of a family home at golden hour",
 };
 
-function formatDate(iso: string | null): string {
-  if (!iso) return "Not available";
+export const ASSESSMENT_ANCHOR = "view-assessment";
+
+/** A property kept in this browser: its price, rent and loan are the user's, the comparables around it are not. */
+const OWN_STATUS = { label: "Your figures · sample comparables", color: COLORS.accent };
+const STATUS_COPY: Record<AnalysisStatus, { label: string; color: string }> = {
+  sample: { label: "Sample property · illustrative figures", color: COLORS.ochre },
+  syncing: { label: "Syncing live data…", color: COLORS.ochre },
+  failed: { label: "Live sync failed · using your numbers", color: COLORS.clay },
+  synced: { label: "Live data · RentCast", color: COLORS.moss },
+};
+
+export function formatDate(iso: string | null): string {
+  if (!iso) return "—";
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "Not available" : d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
 }
 
-function Visual({ status }: { status: AnalysisStatus }) {
-  const { connectedProperty } = useAssumptions();
-  const md = connectedProperty.marketData;
-  const hasCoords = status === "synced" && md?.subject_latitude != null && md?.subject_longitude != null;
+interface Characteristic {
+  text: string;
+  /** Where the fact came from. Left out for the sample property, whose facts are all illustrative. */
+  provenance?: FigureProvenance | null;
+}
 
-  if (hasCoords && md) {
-    return (
-      <figure className="ws-visual ws-visual--map">
-        <ComparableSalesMap
-          subjectLatitude={md.subject_latitude as number}
-          subjectLongitude={md.subject_longitude as number}
-          saleComparables={md.comparables}
-          rentalComparables={[]}
-        />
-        <figcaption>Location and {md.comparables.length} comparables</figcaption>
-      </figure>
-    );
-  }
-
+function Characteristics({ place, items }: { place: string; items: Characteristic[] }) {
+  // When every fact has the same source, say so once at the end instead of after each fact.
+  const first = items[0]?.provenance;
+  const isShared = items.every((item) => item.provenance?.kind === first?.kind && item.provenance?.label === first?.label);
   return (
-    <figure className="ws-visual">
-      {/* One of the site's own photos (credits: public/hero/CREDITS.md). */}
-      <Image
-        src={PHOTOS.farmhouse.src}
-        alt="A white farmhouse with a porch, in the evening"
-        width={PHOTOS.farmhouse.width}
-        height={PHOTOS.farmhouse.height}
-        sizes="(min-width: 1240px) 1160px, 100vw"
-        quality={60}
-        priority
-      />
-      <figcaption>Illustrative photograph, not this property</figcaption>
-    </figure>
+    // Each fact carries the rule on its left. The list is shifted by one rule and clipped, so a wrapped line never starts with one.
+    <div className="overflow-hidden">
+    <ul className="-ml-[11px] flex flex-wrap items-center gap-y-1" style={{ ...TYPE.body, lineHeight: 1.45, color: COLORS.inkMuted }}>
+      <li className="pl-[11px] pr-2.5">{place}</li>
+      {items.map((item) => (
+        <li key={item.text} className="relative flex items-center pl-[11px] pr-2.5">
+          <span aria-hidden="true" className="absolute left-0" style={{ width: 1, height: 12, backgroundColor: COLORS.lineStrong }} />
+          {item.text}
+          {!isShared && item.provenance && <ProvenanceTag kind={item.provenance.kind} label={item.provenance.label} className="ml-2" />}
+        </li>
+      ))}
+      {isShared && first && (
+        <li className="flex items-center pl-[11px]">
+          <ProvenanceTag kind={first.kind} label={first.label} />
+        </li>
+      )}
+    </ul>
+    </div>
   );
 }
 
-export default function PropertyHeader({ onNavigate }: { onNavigate: (tab: TabKey) => void }) {
-  const { assumptions, connectedProperty } = useAssumptions();
-  const { evidence, assessment } = useWorkspaceMetrics();
-  const { property, propertyId, disconnect, marketData } = connectedProperty;
-  const status = evidence.status === "sample" ? null : STATUS_COPY[evidence.status];
+const PLATE_LABEL = { ...TYPE.fieldLabel, fontWeight: 500, color: COLORS.ink, backgroundColor: TINT.canvasScrim, borderRadius: 6 };
+const VISUAL_VIEWS = { photo: "Photo", map: "Map" } as const;
+type VisualView = keyof typeof VISUAL_VIEWS;
 
-  const title = property ? property.address_line1 : "Sample property";
+function VisualSwitch({ view, onChange }: { view: VisualView; onChange: (view: VisualView) => void }) {
+  return (
+    <div role="radiogroup" aria-label="Show the photo or the map" onKeyDown={handleRadioKeys} className="no-print flex p-0.5" style={{ backgroundColor: TINT.canvasScrim, border: `1px solid ${COLORS.lineStrong}`, borderRadius: "var(--ws-radius)" }}>
+      {(Object.keys(VISUAL_VIEWS) as VisualView[]).map((key, index) => (
+        <button
+          key={key}
+          type="button"
+          role="radio"
+          aria-checked={view === key}
+          tabIndex={radioTabIndex(view === key, index, true)}
+          onClick={() => onChange(key)}
+          className="ws-chip px-3 h-8"
+          style={{ ...TYPE.caption, borderRadius: "var(--ws-radius)", color: view === key ? COLORS.ink : COLORS.inkMuted, backgroundColor: view === key ? COLORS.raised : "transparent" }}
+        >
+          {VISUAL_VIEWS[key]}
+        </button>
+      ))}
+    </div>
+  );
+}
+
+function IllustrativePhoto() {
+  return (
+    // eslint-disable-next-line @next/next/no-img-element -- remote licensed photo, same pattern as components/marketing
+    <img
+      src={ILLUSTRATIVE_PHOTO.url}
+      srcSet={ILLUSTRATIVE_PHOTO.srcSet}
+      sizes={ILLUSTRATIVE_PHOTO.sizes}
+      alt={ILLUSTRATIVE_PHOTO.alt}
+      width={1800}
+      height={1125}
+      loading="eager"
+      fetchPriority="high"
+      className="ws-hero-photo w-full h-full object-cover"
+      style={{ filter: "saturate(0.78) brightness(0.9)" }}
+    />
+  );
+}
+
+/**
+ * Fills the stage: the user's photo first, then the real map when there is a
+ * location, then the captioned photograph. Each is laid over the frame, so
+ * switching never changes its size. Key it by property: the choice of view
+ * belongs to one home.
+ */
+function Visual({ status, propertyId, title }: { status: AnalysisStatus; propertyId: string | null; title: string }) {
+  const { marketData } = useAssumptions().connectedProperty;
+  const photo = usePropertyPhoto(propertyId);
+  const [choice, setChoice] = useState<VisualView>("photo");
+  const latitude = marketData?.subject_latitude ?? null;
+  const longitude = marketData?.subject_longitude ?? null;
+  const hasMap = status === "synced" && marketData && latitude !== null && longitude !== null;
+  const showsMap = hasMap && (photo.url === null || choice === "map");
+
+  return (
+    <>
+      <div className="absolute inset-0">
+        {showsMap ? (
+          <ComparableSalesMap subjectLatitude={latitude} subjectLongitude={longitude} saleComparables={marketData.comparables} rentalComparables={[]} height="100%" />
+        ) : photo.url ? (
+          // eslint-disable-next-line @next/next/no-img-element -- an object URL for a file in this browser
+          <img src={photo.url} alt={`Your photo of ${title}`} width={1400} height={933} className="ws-hero-photo w-full h-full object-cover" />
+        ) : (
+          <IllustrativePhoto />
+        )}
+      </div>
+      {/* Top right, clear of the map's zoom buttons (top left) and its credit (bottom right). */}
+      <div className="absolute right-3 top-3 z-[1000] flex flex-col items-end gap-2" style={{ maxWidth: showsMap ? "calc(100% - 4.5rem)" : "calc(100% - 1.5rem)" }}>
+        {hasMap && photo.url && <VisualSwitch view={choice} onChange={setChoice} />}
+        {showsMap && (
+          <span className="px-2 py-1" style={PLATE_LABEL}>
+            Location · {marketData.comparables.length} comparables
+          </span>
+        )}
+        {!showsMap && !photo.url && (
+          <span className="px-2 py-1 text-right" style={PLATE_LABEL}>Illustrative photograph, not this property</span>
+        )}
+      </div>
+      {/* Replace and Remove act on the photo, so they are offered while it is the thing on screen. */}
+      {propertyId !== null && !(showsMap && photo.url) && (
+        <div className={`absolute left-3 z-[1000] ${showsMap ? "bottom-7 lg:max-xl:bottom-11" : "bottom-3"}`}><PhotoButton photo={photo} title={title} /></div>
+      )}
+    </>
+  );
+}
+
+interface HeadlineFigureProps {
+  label: string;
+  children: React.ReactNode;
+  note: React.ReactNode;
+  /** Where the figure came from; null when there is no figure to tag. */
+  provenance: FigureProvenance | null;
+  /** The verdict's own color, which sets its cell apart from the two prices. */
+  tint?: string;
+}
+
+function HeadlineFigure({ label, children, note, provenance, tint }: HeadlineFigureProps) {
+  return (
+    <div className="ws-hero-figure min-w-0" style={tint ? { backgroundColor: alpha(tint, 0.1), borderColor: alpha(tint, 0.4) } : undefined}>
+      <dt className="flex flex-wrap items-center gap-x-2 gap-y-1" style={{ ...TYPE.fieldLabel, color: COLORS.inkMuted }}>
+        {label}
+        {provenance && <ProvenanceTag kind={provenance.kind} label={provenance.label} className={provenance.kind === "estimate" && !provenance.label ? "ws-hero-tag-spare" : undefined} />}
+      </dt>
+      <dd className="mt-1 tabular-nums" style={{ ...TYPE.heroFigure, fontSize: "clamp(1.625rem, 1.2rem + 0.95vw, 2.125rem)", color: COLORS.ink }}>{children}</dd>
+      <dd className="mt-1" style={{ ...TYPE.source, lineHeight: 1.4, color: COLORS.inkMuted }}>{note}</dd>
+    </div>
+  );
+}
+
+function valueNote(evidence: ValuationEvidence): string {
+  if (evidence.estimatedValue === null) {
+    return evidence.isSampleData ? "Include a comparable, or connect a property, to get an estimate." : "No estimate for this address yet.";
+  }
+  if (evidence.usingRealAvm) {
+    const range = evidence.rangeLow !== null && evidence.rangeHigh !== null ? `${formatCompactCurrency(evidence.rangeLow)} to ${formatCompactCurrency(evidence.rangeHigh)}` : null;
+    const confidence = evidence.confidencePercent !== null ? `${evidence.confidencePercent}% confidence` : null;
+    return ["Automated valuation", range, confidence].filter(Boolean).join(" · ");
+  }
+  const source = evidence.isSampleData ? "Implied by sample comparables" : "Implied by real comparable listings";
+  // The comparables are scaled by the living area, so one nobody has entered is named.
+  if (evidence.isStartingArea) return `${source}, scaled to a starting size`;
+  return evidence.isSampleData ? `${source}, not a real valuation` : source;
+}
+
+interface PropertyHeaderProps {
+  assessment: InvestmentAssessment;
+  onNavigate: (tab: TabKey) => void;
+  /** Opens the part of the page holding the assessment and scrolls to it; without it the header scrolls itself. */
+  onShowAssessment?: () => void;
+}
+
+export default function PropertyHeader({ assessment, onNavigate, onShowAssessment }: PropertyHeaderProps) {
+  const { assumptions, connectedProperty } = useAssumptions();
+  const evidence = useValuationEvidence();
+  const { property, propertyId, disconnect, marketData } = connectedProperty;
+  const { id: openId, ownRecord } = useOpenProperty();
+  const { facts: enteredFacts } = usePropertyFacts(openId);
+  const status = ownRecord ? OWN_STATUS : STATUS_COPY[evidence.status];
+  const rating = RATING_COPY[assessment.rating];
+  const capSentence = evidence.isStartingPrice ? null : verdictCapSentence(assessment, ownRecord !== null);
+  const reliability = RELIABILITY_COPY[assessment.reliability];
+
+  const title = property ? property.address_line1 : ownRecord ? ownRecord.title : evidence.isSampleData ? "Sample property" : "Connected property";
   const subtitle = property
     ? `${property.city}, ${property.state} ${property.zip_code}`
-    : `A demonstration home with illustrative figures.${HAS_DATA_SERVICE ? " Connect an address below to analyze a real one." : ""}`;
+    : ownRecord
+      ? ownRecord.locality || "Calculated from your own figures"
+    : evidence.isSampleData
+      ? "A demonstration home"
+      : "Its details have not loaded yet.";
 
-  const characteristics = [
-    property?.bedrooms != null ? `${property.bedrooms} bd` : null,
-    property?.bathrooms != null ? `${property.bathrooms} ba` : null,
-    `${assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft`,
-    property?.year_built != null ? `Built ${property.year_built}` : null,
-  ].filter((v): v is string => v !== null);
+  // A property kept in this browser has only what the user entered; the sample home's details must not appear as its own.
+  // The sample property shows DEMO_SUBJECT as it is, untagged; a real one shows what the sync
+  // gave, then what the user recorded for it in this browser, each marked with where it came from.
+  const isSampleHome = evidence.isSampleData && !ownRecord;
+  const specs = ownRecord ? {} : evidence.isSampleData
+    ? DEMO_SUBJECT
+    : { propertyType: property?.property_type, bedrooms: property?.bedrooms, bathrooms: property?.bathrooms, yearBuilt: property?.year_built };
+  const factLines = describeFacts(mergeFacts(specs, isSampleHome ? {} : enteredFacts)).map((line): Characteristic & { key: string } => ({
+    key: line.key,
+    text: line.text,
+    provenance: isSampleHome ? null : { kind: line.provenance },
+  }));
+  const livingArea: Characteristic = {
+    text: evidence.isStartingArea ? "Size not known yet" : `${assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft`,
+    provenance: ownRecord ? (evidence.isStartingArea ? null : { kind: "entered" }) : livingAreaProvenance({ isSampleData: evidence.isSampleData, isStartingArea: evidence.isStartingArea, syncedSqft: property?.living_area_sqft, usedSqft: assumptions.livingAreaSqft }),
+  };
+  // Living area keeps its place: after type, bedrooms and bathrooms, before the year built.
+  const isBeforeArea = (line: { key: string }) => line.key !== "yearBuilt" && line.key !== "lotSizeSqft";
+  const characteristics: Characteristic[] = [...factLines.filter(isBeforeArea), livingArea, ...factLines.filter((line) => !isBeforeArea(line))];
 
-  const seededFromAvm =
-    evidence.status === "synced" && marketData?.current_avm_value != null && marketData.current_avm_value === assumptions.homeValue;
+  // The note under the figure says the rest; a longer tag would push the figure out of line with the two beside it.
+  const askingProvenance = askingPriceProvenance({ ...evidence, isSampleData: evidence.isSampleData && ownRecord === null });
+  const perSqFt = assumptions.livingAreaSqft > 0 && !evidence.isStartingPrice && !evidence.isStartingArea ? `${formatCurrency(Math.round(assumptions.homeValue / assumptions.livingAreaSqft))} per sq ft · ` : "";
+  const askingNote = `${perSqFt}${evidence.isPriceFromValuation ? "filled in from the valuation, not the real asking price" : evidence.isStartingPrice ? "Starting figure, not entered yet" : isSampleHome && assumptions.homeValue === DEFAULT_ASSUMPTIONS.homeValue ? "sample price" : perSqFt ? "your input" : "Your input"}`;
+  const liveRate = marketData?.mortgage_rate.current_rate_percent === assumptions.interestRatePercent ? " · live" : evidence.isSampleData ? "" : assumptions.interestRatePercent === DEFAULT_ASSUMPTIONS.interestRatePercent ? " · starting figure" : " · your input";
+
+  // The assessment may sit in a tab that is not open; the page opens it first when it can.
+  const scrollToAssessment = () => {
+    if (onShowAssessment) {
+      onShowAssessment();
+      return;
+    }
+    document.getElementById(ASSESSMENT_ANCHOR)?.scrollIntoView({ behavior: scrollBehaviorFor(prefersReducedMotion()), block: "start" });
+  };
+
+  // One thing to do next, for the state this property is in. Everything else is a second choice.
+  const [isFormOpen, setIsFormOpen] = useState(false);
+  const isSample = propertyId === null && ownRecord === null;
+  const openForm = () => {
+    setIsFormOpen(true);
+    focusAddressForm();
+  };
+  const primary = isSample
+    ? { label: "Analyze your own property", run: openForm }
+    : evidence.isStartingPrice
+      ? { label: "Enter the asking price", run: () => onNavigate("financial") }
+      : { label: "See what drives the verdict", run: scrollToAssessment };
 
   return (
     <section aria-labelledby="property-title">
-      <div className="ws-desk">
-        <div className="ws-sheet">
-          {status && (
-            <p className="ws-sheet__status" style={{ color: status.color }}>
-              <span aria-hidden="true" style={{ backgroundColor: status.color }} />
-              {status.label}
-            </p>
-          )}
-          <h1 id="property-title">{title}</h1>
-          <p className="ws-sheet__text">{subtitle}</p>
-          <ul className="ws-sheet__facts">
-            {characteristics.map((item) => (
-              <li key={item}>{item}</li>
-            ))}
-          </ul>
-
-          <hr />
-          <AssessmentVerdict assessment={assessment} />
-          <hr />
-
-          <div className="ws-price">
-            <div>
-              <p className="ws-sheet__label">Asking or purchase price</p>
-              <p className="ws-price__figure">{formatCurrency(assumptions.homeValue)}</p>
-            </div>
-            <div className="ws-sheet__text">
-              {assumptions.livingAreaSqft > 0 && (
-                <p className="ws-price__each">{formatCurrency(Math.round(assumptions.homeValue / assumptions.livingAreaSqft))} per sq ft</p>
-              )}
-              <p>
-                {seededFromAvm
-                  ? "Seeded from the automated valuation. Enter the real asking price under Investment Analysis to compare the two."
-                  : "Your input. Every figure in the workspace is measured against this price."}
-              </p>
-            </div>
-          </div>
+      {/* Text and visual side by side on wide screens, visual first on narrow ones: the map is never under the type. */}
+      <div className="ws-hero ws-panel relative overflow-hidden">
+        <div className="ws-hero-visual isolate relative overflow-hidden lg:order-2">
+          <Visual key={openId ?? "sample"} status={evidence.status} propertyId={openId} title={title} />
         </div>
 
-        <Visual status={evidence.status} />
-        <div className="ws-beside">
-          <dl className="flex flex-wrap gap-x-12 gap-y-4 text-sm" style={{ fontFamily: FONT_FAMILY.body }}>
-            <div>
-              <dt style={{ color: COLORS.inkMuted }}>Valuation as of</dt>
-              <dd className="mt-1 text-base font-semibold" style={{ color: COLORS.ink }}>{formatDate(evidence.asOf)}</dd>
+        <div className="ws-hero-text relative min-w-0 p-4 md:px-5 lg:order-1">
+          <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-1">
+            <p className="flex flex-wrap items-center gap-x-2" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+              <StatusDot color={status.color} size={8} />
+              <span style={{ fontWeight: 600, color: COLORS.ink }}>{status.label}</span>
+              {evidence.asOf && <span>Valued {formatDate(evidence.asOf)}</span>}
+              <span>Mortgage rate {assumptions.interestRatePercent.toFixed(2)}%{liveRate}</span>
+            </p>
+            <div className="no-print flex items-center gap-4">
+              {/* On a phone the property chooser sits right above this, so the second way to it is left out. */}
+              <span className="hidden sm:inline"><TextAction onClick={() => onNavigate("properties")}>Switch property</TextAction></span>
+              {propertyId && <TextAction onClick={disconnect}>Disconnect</TextAction>}
             </div>
-            <div>
-              <dt style={{ color: COLORS.inkMuted }}>Mortgage rate used</dt>
-              <dd className="mt-1 text-base font-semibold" style={{ color: COLORS.ink }}>
-                {assumptions.interestRatePercent.toFixed(2)}%{marketData?.mortgage_rate.current_rate_percent != null ? ", live" : ""}
-              </dd>
-            </div>
+          </div>
+
+          <h1 id="property-title" className="mt-1 break-words" style={{ ...TYPE.pageTitle, color: COLORS.ink }}>{title}</h1>
+          <div className="mt-1"><Characteristics place={subtitle} items={characteristics} /></div>
+
+          <dl className="ws-hero-figures mt-3">
+            <HeadlineFigure label="Estimated value" note={valueNote(evidence)} provenance={evidence.estimatedValue === null ? null : { kind: "estimate", label: evidence.isSampleData ? "Sample" : undefined }}>
+              {evidence.estimatedValue === null ? "—" : <FitFigure text={formatCurrency(roundEstimate(evidence.estimatedValue))}><AnimatedNumber value={roundEstimate(evidence.estimatedValue)} format={formatCurrency} /></FitFigure>}
+            </HeadlineFigure>
+            <HeadlineFigure label="Asking price" note={askingNote} provenance={evidence.isPriceFromValuation && askingProvenance ? { kind: askingProvenance.kind } : askingProvenance}>
+              <FitFigure text={formatCurrency(assumptions.homeValue)}><AnimatedNumber value={assumptions.homeValue} format={formatCurrency} /></FitFigure>
+            </HeadlineFigure>
+            <HeadlineFigure
+              label="Verdict"
+              tint={evidence.isStartingPrice ? COLORS.slate : rating.color}
+              provenance={evidence.isStartingPrice ? null : { kind: "estimate", label: "Modeled" }}
+              note={evidence.isStartingPrice ? "A verdict on the starting figure would not be about this home." : <>Score {assessment.score}/100 · valuation reliability <span style={{ color: reliability.color }}>{reliability.label.toLowerCase()}</span></>}
+            >
+              {evidence.isStartingPrice ? <span style={{ color: COLORS.inkMuted }}>Not yet</span> : <span style={{ color: rating.color }}>{rating.label}</span>}
+            </HeadlineFigure>
           </dl>
-          <div className="no-print flex flex-wrap content-start gap-x-6 gap-y-1">
-            <TextAction onClick={() => onNavigate("financial")}>Adjust assumptions</TextAction>
-            <TextAction onClick={() => onNavigate("valuation")}>Valuation evidence</TextAction>
-            <TextAction onClick={() => onNavigate("export")}>Reports</TextAction>
-            {propertyId && (
-              <TextAction onClick={disconnect} muted>
-                Disconnect
-              </TextAction>
-            )}
+
+          <p className="mt-2.5 max-w-3xl" style={{ ...TYPE.body, lineHeight: 1.5, color: COLORS.ink }}>
+            {evidence.isStartingPrice ? "Enter the asking price to get a verdict on this home." : rating.line}
+            {capSentence !== null && ` ${capSentence}`}
+            {/* The reason for a cap already says so. */}
+            {evidence.isSampleData && capSentence === null && (ownRecord ? " Your own figures, judged against sample comparables rather than real ones nearby." : " These are sample figures, not a real address.")}
+          </p>
+
+          <div className="no-print mt-3 flex flex-wrap items-center gap-2">
+            <PrimaryButton size="sm" onClick={primary.run}>{primary.label}</PrimaryButton>
+            {primary.run !== scrollToAssessment && <SecondaryButton onClick={scrollToAssessment}>What drives the verdict</SecondaryButton>}
+            <SecondaryButton onClick={() => onNavigate("financial")}>Adjust assumptions</SecondaryButton>
+            <SecondaryButton onClick={() => onNavigate("export")}>Reports</SecondaryButton>
           </div>
         </div>
       </div>
 
-      {evidence.status === "failed" && (
-        <p role="status" className="mt-8 max-w-3xl text-[15px] leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>
-          We couldn&apos;t sync live data for this address. Disconnect to try a different one. Everything below keeps
-          working on your own numbers meanwhile.
-        </p>
+      {isSample && (
+        <Collapse isOpen={isFormOpen}>
+          <div className="ws-panel mt-3 p-4 md:p-5"><ConnectPropertyCard connectedProperty={connectedProperty} /></div>
+        </Collapse>
       )}
 
-      {evidence.status === "syncing" && (
-        <p role="status" className="mt-8 max-w-3xl text-[15px] leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Syncing the automated valuation, square footage, comparable listings and today&apos;s mortgage rate. This can take
-          a minute. Figures update automatically when it lands.
-        </p>
-      )}
-
-      {!propertyId && (
-        <div className="relative z-[2] mt-14 lg:mt-16">
-          <ConnectPropertyCard connectedProperty={connectedProperty} />
-        </div>
+      {evidence.status === "syncing" && !connectedProperty.loadError && !connectedProperty.isSyncStalled && (
+        <Notice role="status" tone="accent" title="Syncing live data for this address" className="mt-3">
+          The automated valuation, size, comparable listings and today&apos;s mortgage rate can take a minute. The figures update on their own when they arrive.
+        </Notice>
       )}
     </section>
   );

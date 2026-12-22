@@ -5,152 +5,193 @@
  *
  * Task 6: the Portfolio Manager. Reads GET /portfolio (routes/portfolio.py),
  * which aggregates every property the signed-in user owns from real
- * current-state data only: no new vendor API calls, no hypothetical
+ * current-state data only -- no new vendor API calls, no hypothetical
  * numbers. Unlike every other tab in this dashboard, this one is NOT
- * scoped to AssumptionsContext's single "connected property"; it shows
+ * scoped to AssumptionsContext's single "connected property" -- it shows
  * the whole portfolio at once, which is the point of the feature.
  *
  * "Track historical evaluation results" (the last Task 6 requirement) is
  * satisfied by reusing the existing (previously unconsumed anywhere in
- * the frontend) useDecisionJournal hook per property: a real evaluation
+ * the frontend) useDecisionJournal hook per property -- a real evaluation
  * count, not a new data source.
  */
 
 import { useState } from "react";
-import { COLORS, FONT_FAMILY } from "./theme";
-import type { PortfolioProperty } from "../../lib/api/client";
-import { useDecisionJournal, usePortfolio } from "../../lib/api/hooks";
-import { CONNECT_LABEL, HAS_DATA_SERVICE, INPUT_STYLE, NothingYet, Panel, SectionTitle, SourceNote, Stat, Stats, StatRow, TableScroll, Td, Text, Th, ViewHeader, cannotLoad, formatCurrency, formatSignedCurrency, goToConnectForm } from "./ui";
-import type { PanelProps } from "./PremiumDashboard";
+import { formatPercent as formatChartPercent } from "../../lib/chartScale";
+import SourcedContent from "./SourcedContent";
+import { ADDRESS_INPUT_ID } from "./ConnectPropertyCard";
+import { describeRequestError } from "../../lib/api/client";
+import { useDecisionJournalSource, usePortfolioSource } from "./usePropertyData";
+import { Card, StatGrid, StatTile, signTone } from "./cards";
+import { EmptyState, Skeleton, SkeletonShape } from "./states";
+import { COLORS, TYPE } from "./theme";
+import type { PortfolioProperty, PortfolioSummary } from "../../lib/api/client";
+import { DataTable, INPUT_STYLE, formatCurrency, formatEstimate, formatSignedCurrency, type DataTableColumn } from "./ui";
+import printTable from "./printTable.module.css";
 
-function formatPercent(value: number): string {
-  return `${value < 0 ? "−" : ""}${Math.abs(value).toFixed(2)}%`;
+/** Yields and rates are shown to two decimals here. */
+const RATE_DECIMALS = 2;
+const formatPercent = (value: number): string => formatChartPercent(value, RATE_DECIMALS);
+
+/** How many properties a total is counted from, when that is not all of them. */
+function coverage(value: number | null, count: number, total: number): string | undefined {
+  if (value === null || count >= total) return undefined;
+  return `From ${count} of ${total} propert${total === 1 ? "y" : "ies"}; the rest are missing this data.`;
 }
 
-function SummaryStat({
-  label, value, count, total,
-}: { label: string; value: number | null; count: number; total: number; }) {
-  return (
-    <Stat
-      label={label}
-      value={value === null ? "Not available" : value < 0 ? formatSignedCurrency(value) : formatCurrency(value)}
-      note={value !== null && count < total ? `From ${count} of ${total} properties. The rest are missing this data.` : undefined}
-    />
-  );
-}
+type GroupChangeHandler = (propertyId: string, group: string | null) => Promise<unknown>;
 
-function PortfolioPropertyRow({
-  property, onGroupChange,
-}: { property: PortfolioProperty; onGroupChange: (propertyId: string, group: string | null) => void }) {
+function GroupField({ property, onGroupChange }: { property: PortfolioProperty; onGroupChange: GroupChangeHandler }) {
   const [groupDraft, setGroupDraft] = useState(property.portfolio_group ?? "");
-  const { entries: journalEntries, isLoading: journalLoading } = useDecisionJournal(property.property_id);
+  const [error, setError] = useState<string | null>(null);
 
-  const commitGroup = () => {
+  const commitGroup = async () => {
     const trimmed = groupDraft.trim();
     if (trimmed === (property.portfolio_group ?? "")) return;
-    onGroupChange(property.property_id, trimmed.length > 0 ? trimmed : null);
+    setError(null);
+    try {
+      await onGroupChange(property.property_id, trimmed.length > 0 ? trimmed : null);
+    } catch (err) {
+      setGroupDraft(property.portfolio_group ?? "");
+      setError(`Not saved. ${describeRequestError(err)}`);
+    }
   };
 
-  const cashFlowColor =
-    property.monthly_net_cash_flow === null ? COLORS.inkMuted : property.monthly_net_cash_flow >= 0 ? COLORS.moss : COLORS.clay;
-
-  const address = `${property.address_line1}, ${property.city}, ${property.state}`;
   return (
-    <tr className="ws-row">
-      <Td align="left" color={COLORS.ink}>
-        {address}
-        {property.data_sync_status !== "synced" && (
-          <span className="ml-2 rounded-sm px-1.5 py-0.5 text-[13px] font-semibold" style={{ backgroundColor: COLORS.ochreSoft, color: COLORS.ochre }}>
-            {property.data_sync_status === "pending" ? "Syncing" : property.data_sync_status}
-          </span>
-        )}
-      </Td>
-      <td className="py-2 pr-5">
-        <input
-          type="text"
-          value={groupDraft}
-          onChange={(e) => setGroupDraft(e.target.value)}
-          onBlur={commitGroup}
-          placeholder="Ungrouped"
-          aria-label={`Group for ${address}`}
-          className="ws-input w-36 border px-2.5"
-          style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }}
-        />
-      </td>
-      <Td color={COLORS.ink}>{property.current_value !== null ? formatCurrency(property.current_value) : "—"}</Td>
-      <Td>{property.estimated_equity !== null ? formatCurrency(property.estimated_equity) : "—"}</Td>
-      <Td>{property.monthly_rent !== null ? formatCurrency(property.monthly_rent) : "—"}</Td>
-      <Td color={cashFlowColor}>{property.monthly_net_cash_flow !== null ? formatSignedCurrency(property.monthly_net_cash_flow) : "—"}</Td>
-      <Td color={COLORS.ink}>{property.gross_rental_yield_pct !== null ? formatPercent(property.gross_rental_yield_pct) : "—"}</Td>
-      <Td>{journalLoading ? "…" : `${journalEntries?.length ?? 0} evaluation${journalEntries?.length === 1 ? "" : "s"}`}</Td>
-    </tr>
+    <>
+    <input
+      type="text"
+      aria-label={`Group for ${property.address_line1}`}
+      value={groupDraft}
+      onChange={(e) => setGroupDraft(e.target.value)}
+      onBlur={() => { void commitGroup(); }}
+      placeholder="Ungrouped"
+      className="ws-input w-full min-w-[120px] px-2.5 h-10 border"
+      style={{ ...INPUT_STYLE, ...TYPE.caption }}
+    />
+    {error && <span role="alert" className="block mt-1" style={{ ...TYPE.source, color: COLORS.clay }}>{error}</span>}
+    </>
   );
 }
 
-const HEADERS = ["Property", "Group", "Current value", "Equity", "Monthly rent", "Net cash flow", "Gross yield", "History"];
+function EvaluationCount({ propertyId }: { propertyId: string }) {
+  const { data: entries, isLoading } = useDecisionJournalSource(propertyId);
+  return <>{isLoading ? "…" : `${entries?.length ?? 0} evaluation${entries?.length === 1 ? "" : "s"}`}</>;
+}
 
-export default function PortfolioManager({ onNavigate }: PanelProps) {
-  const { portfolio, error, isLoading, setPortfolioGroup } = usePortfolio();
-  const total = portfolio?.properties.length ?? 0;
-
+function PropertyName({ property }: { property: PortfolioProperty }) {
   return (
-    <div className="flex flex-col gap-10">
-      <ViewHeader title="Your portfolio at a glance">
-        {HAS_DATA_SERVICE
-          ? "Every connected property: total value, equity, rental income and cash flow, all derived from the properties you've saved."
-          : "Planned. The total value, equity, rental income and cash flow of every property you connect will stand here together."}
-      </ViewHeader>
-
-      {isLoading && !error ? (
-        <Text>Loading your portfolio…</Text>
-      ) : error || !portfolio ? (
-        <NothingYet>{cannotLoad("your portfolio", error)}</NothingYet>
-      ) : total === 0 ? (
-        <NothingYet action={CONNECT_LABEL} onAction={() => goToConnectForm(onNavigate)}>
-          Connect and sync at least one real property first. Your portfolio is built entirely from your actual
-          connected properties, not sample numbers.
-        </NothingYet>
-      ) : (
-        <>
-          <Panel tone="gold">
-            <Stats>
-              <SummaryStat label="Total portfolio value" value={portfolio.total_portfolio_value} count={portfolio.total_portfolio_value_property_count} total={total} />
-              <SummaryStat label="Total mortgage balance" value={portfolio.total_mortgage_balance} count={portfolio.total_mortgage_balance_property_count} total={total} />
-              <SummaryStat label="Total estimated equity" value={portfolio.total_estimated_equity} count={portfolio.total_estimated_equity_property_count} total={total} />
-              <SummaryStat label="Total monthly rental income" value={portfolio.total_monthly_rental_income} count={portfolio.total_monthly_rental_income_property_count} total={total} />
-              <SummaryStat label="Total monthly net cash flow" value={portfolio.total_monthly_net_cash_flow} count={portfolio.total_monthly_net_cash_flow_property_count} total={total} />
-            </Stats>
-          </Panel>
-
-          <section>
-            <SectionTitle>Properties</SectionTitle>
-            <TableScroll label="Properties in your portfolio">
-              <table className="text-sm" style={{ fontFamily: FONT_FAMILY.body }}>
-                <thead>
-                  <tr>
-                    {HEADERS.map((h, i) => (
-                      <Th key={h} align={i >= 2 ? "right" : "left"}>{h}</Th>
-                    ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {portfolio.properties.map((property) => (
-                    <PortfolioPropertyRow key={property.property_id} property={property} onGroupChange={setPortfolioGroup} />
-                  ))}
-                </tbody>
-              </table>
-            </TableScroll>
-            <div className="mt-3">
-              <SourceNote>
-                Click a property&apos;s group field to label it (e.g. &quot;Rentals&quot;). It is saved as soon as you click
-                away.
-              </SourceNote>
-            </div>
-          </section>
-
-          <StatRow label="Properties in portfolio" value={total} strong />
-        </>
+    <>
+      {property.address_line1}, {property.city}, {property.state}
+      {property.data_sync_status !== "synced" && (
+        <span className="ml-2 whitespace-nowrap" style={{ ...TYPE.source, color: COLORS.ochre }}>
+          {property.data_sync_status === "pending" ? "Syncing" : "Sync failed"}
+        </span>
       )}
+    </>
+  );
+}
+
+/** A net cash flow in green or red; a missing one as a plain dash. */
+function CashFlow({ value }: { value: number | null }) {
+  if (value === null) return <>—</>;
+  return <span style={{ color: value >= 0 ? COLORS.moss : COLORS.clay }}>{formatSignedCurrency(value)}</span>;
+}
+
+const money = (value: number | null) => (value !== null ? formatCurrency(value) : "—");
+const estimate = (value: number | null) => (value !== null ? formatEstimate(value) : "—");
+
+function portfolioColumns(onGroupChange?: GroupChangeHandler): DataTableColumn<PortfolioProperty>[] {
+  return [
+    { key: "property", label: "Property", isRowHeader: true, minWidth: 220, cell: (p) => <PropertyName property={p} /> },
+    { key: "group", label: "Group", minWidth: 130, color: COLORS.inkMuted, cell: (p) => (onGroupChange ? <GroupField property={p} onGroupChange={onGroupChange} /> : p.portfolio_group ?? "Ungrouped") },
+    { key: "value", label: "Current value", isNumeric: true, color: COLORS.ink, cell: (p) => estimate(p.current_value) },
+    { key: "equity", label: "Equity", isNumeric: true, color: COLORS.ink, cell: (p) => estimate(p.estimated_equity) },
+    { key: "rent", label: "Monthly rent", isNumeric: true, cell: (p) => money(p.monthly_rent) },
+    { key: "cashFlow", label: "Net cash flow", isNumeric: true, cell: (p) => <CashFlow value={p.monthly_net_cash_flow} /> },
+    { key: "yield", label: "Gross yield", isNumeric: true, cell: (p) => (p.gross_rental_yield_pct !== null ? formatPercent(p.gross_rental_yield_pct) : "—") },
+    { key: "history", label: "History", isNumeric: true, cell: (p) => <EvaluationCount propertyId={p.property_id} /> },
+  ];
+}
+
+const PORTFOLIO_TABLE_MIN_WIDTH_PX = 900;
+
+/** The address form sits above the portfolio on the same view. */
+const focusAddressForm = () => document.getElementById(ADDRESS_INPUT_ID)?.focus();
+
+/** All six totals on one row on a laptop, and two to a row on most phones. */
+const STAT_MIN_WIDTH_PX = 150;
+
+const LOADING = (
+  <Skeleton label="Loading your portfolio">
+    <SkeletonShape variant="strip" columns={5} />
+    <SkeletonShape variant="table" rows={3} columns={6} />
+  </Skeleton>
+);
+
+export default function PortfolioManager() {
+  const sourced = usePortfolioSource();
+  return (
+    <Card titleId="portfolio-title" title="Portfolio" description="Every saved property at a glance: total value, equity, rental income and cash flow.">
+      <SourcedContent sourced={sourced} subject="your portfolio" skeleton={LOADING} onNavigate={focusAddressForm}>
+        {(portfolio) =>
+          portfolio.properties.length === 0 ? (
+            <EmptyState title="You have not saved any properties yet">Add an address in the form above and it will appear here.</EmptyState>
+          ) : (
+            <PortfolioSummaryView portfolio={portfolio} onGroupChange={sourced.canWrite ? sourced.setPortfolioGroup : undefined} />
+          )
+        }
+      </SourcedContent>
+    </Card>
+  );
+}
+
+function PortfolioTotals({ portfolio }: { portfolio: PortfolioSummary }) {
+  const total = portfolio.properties.length;
+  const cashFlow = portfolio.total_monthly_net_cash_flow;
+  const figures = [
+    { label: "Total portfolio value", value: portfolio.total_portfolio_value, count: portfolio.total_portfolio_value_property_count, format: formatEstimate },
+    { label: "Total mortgage balance", value: portfolio.total_mortgage_balance, count: portfolio.total_mortgage_balance_property_count, format: formatCurrency },
+    { label: "Total estimated equity", value: portfolio.total_estimated_equity, count: portfolio.total_estimated_equity_property_count, format: formatEstimate },
+    { label: "Total monthly rental income", value: portfolio.total_monthly_rental_income, count: portfolio.total_monthly_rental_income_property_count, format: formatCurrency },
+  ];
+  return (
+    <StatGrid label="Your portfolio in total" minWidth={STAT_MIN_WIDTH_PX}>
+      <StatTile label="Properties in portfolio">{total}</StatTile>
+      {figures.map(({ label, value, count, format }) => (
+        <StatTile key={label} label={label} detail={coverage(value, count, total)}>{value === null ? "Not available" : format(value)}</StatTile>
+      ))}
+      <StatTile label="Total monthly net cash flow" tone={cashFlow === null ? "neutral" : signTone(cashFlow)} detail={coverage(cashFlow, portfolio.total_monthly_net_cash_flow_property_count, total)}>
+        {cashFlow === null ? "Not available" : formatSignedCurrency(cashFlow)}
+      </StatTile>
+    </StatGrid>
+  );
+}
+
+interface PortfolioSummaryViewProps {
+  portfolio: PortfolioSummary;
+  /** Left out for demo data, where nothing can be saved. */
+  onGroupChange?: GroupChangeHandler;
+}
+
+function PortfolioSummaryView({ portfolio, onGroupChange }: PortfolioSummaryViewProps) {
+  return (
+    <div className="flex flex-col gap-6">
+      <PortfolioTotals portfolio={portfolio} />
+      <div className={printTable.fitsPaper}>
+        <DataTable
+          caption="Saved properties"
+          columns={portfolioColumns(onGroupChange)}
+          rows={portfolio.properties}
+          rowKey={(p) => p.property_id}
+          minWidth={PORTFOLIO_TABLE_MIN_WIDTH_PX}
+        />
+        {onGroupChange && (
+          <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
+            Click a property&apos;s group field to label it (e.g. &quot;Rentals&quot;). It is saved as soon as you click away.
+          </p>
+        )}
+      </div>
     </div>
   );
 }

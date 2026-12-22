@@ -1,133 +1,147 @@
 "use client";
 
-import { useState } from "react";
-import { useAuth } from "@clerk/nextjs";
-import { COLORS, FONT_FAMILY } from "./theme";
-import { getDecisionJournalReportPdf } from "../../lib/api/client";
-import { useAssumptions } from "./AssumptionsContext";
-import { HAS_DATA_SERVICE, INPUT_STYLE, Panel, PrimaryButton, SectionTitle, SourceNote, Text, TextAction, ViewHeader, explainFailure } from "./ui";
-import type { PanelProps } from "./PremiumDashboard";
+/**
+ * components/dashboard/ReportExport.tsx
+ *
+ * Reports: the property report as it will print, beside the settings that
+ * shape it, and below them the other documents that can be taken away. The
+ * report is laid out in the browser, for the sample property too.
+ *
+ * It can be shaped per home: which sections print, notes, photos and the
+ * kitchen plan. Copies of it can be kept in this browser.
+ */
 
-export default function ReportExport({ onExport }: PanelProps) {
-  const { getToken } = useAuth();
-  const { connectedProperty } = useAssumptions();
-  const [listingUrl, setListingUrl] = useState("");
-  const [uploadedFileName, setUploadedFileName] = useState<string | null>(null);
-  const [isDownloading, setIsDownloading] = useState(false);
-  const [downloadError, setDownloadError] = useState<string | null>(null);
+import { useCallback, useMemo, useRef, useState } from "react";
+import { personaliseReport } from "../../lib/reportPersonalisation";
+import { versionFileName, type SavedPropertyReport } from "../../lib/reportVersions";
+import { useAssumptions } from "./AssumptionsContext";
+import type { PanelProps } from "./PremiumDashboard";
+import ReportOtherDocuments from "./ReportOtherDocuments";
+import { ReportPrintLayer, type ReportPaperProps } from "./ReportPaper";
+import ReportPreview from "./ReportPreview";
+import ReportSettings from "./ReportSettings";
+import ReportVersions from "./ReportVersions";
+import styles from "./reportStudio.module.css";
+import { SectionHeader } from "./ui";
+import { useDebouncedValue } from "./useDebouncedValue";
+import { useInvestmentMetricsSource, useMarketIntelligenceSource, useValuationReportSource } from "./usePropertyData";
+import { useReportDocument } from "./useReportDocument";
+import { useReportKitchen, useReportLayout } from "./useReportLayout";
+import { useReportPersonalisation } from "./useReportPersonalisation";
+import { useSavedScenarios } from "./useSavedScenarios";
+import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
+import { useOpenProperty } from "./workspace/useOpenProperty";
+import { usePropertyGallery } from "./workspace/usePropertyGallery";
+import { usePropertyPhoto } from "./workspace/usePropertyPhoto";
+
+/** A saved copy as it was: its own text, and no photos. */
+function versionPaper(saved: SavedPropertyReport): ReportPaperProps {
+  return { report: { ...saved.report, fileName: versionFileName(saved) }, layout: saved.layout, kitchen: saved.kitchen, photos: [], photoUrl: null };
+}
+
+/** The report as it stands now, or a saved copy of it. */
+type PaperChoice = "current" | SavedPropertyReport;
+
+/** The report of the open home, with the user's own details, and whether its evidence is still on its way. */
+function useCurrentReport(propertyId: string | null) {
+  const { assumptions, connectedProperty } = useAssumptions();
+  const rentSource = useInvestmentMetricsSource(useDebouncedValue(assumptions.downPaymentPercent));
+  const metrics = useWorkspaceMetrics({ rentEstimate: rentSource.source === "live" ? rentSource.data?.monthly_rent_used ?? null : null });
+  const intelligenceSource = useMarketIntelligenceSource();
+  const valuationReportSource = useValuationReportSource();
+  const { scenarios } = useSavedScenarios();
+  const [generatedOn, setGeneratedOn] = useState(() => new Date());
+  const baseReport = useReportDocument(metrics, scenarios, generatedOn);
+  const personalisation = useReportPersonalisation(propertyId);
+  const { result: { branding }, notes, includeNotes } = personalisation;
+  const report = useMemo(() => personaliseReport(baseReport, { branding, notes, includeNotes }), [baseReport, branding, notes, includeNotes]);
 
   const isConnected = connectedProperty.property?.data_sync_status === "synced" && connectedProperty.propertyId !== null;
+  const isLoadingProperty = connectedProperty.propertyId !== null && !connectedProperty.property;
+  // A copy saved while evidence is still on its way would say for good that it was not available.
+  const isLoadingEvidence = isConnected && (
+    (!connectedProperty.marketData && connectedProperty.marketDataError === null)
+    || [rentSource, intelligenceSource, valuationReportSource].some((source) => source.isLoading && source.data === undefined && source.error === undefined)
+  );
+  return { report, personalisation, isLoading: isLoadingProperty || isLoadingEvidence, refreshDate: () => setGeneratedOn(new Date()) };
+}
 
-  const handleDownloadRealReport = async () => {
-    if (!connectedProperty.propertyId) return;
-    setIsDownloading(true);
-    setDownloadError(null);
-    try {
-      const blob = await getDecisionJournalReportPdf(getToken, connectedProperty.propertyId);
-      const url = URL.createObjectURL(blob);
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `evalative-report-${connectedProperty.propertyId}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
-    } catch (err) {
-      setDownloadError(explainFailure(err, "Could not download the report."));
-    } finally {
-      setIsDownloading(false);
-    }
+/** Starts afresh for each home, so nothing chosen for one is printed for another. */
+export default function ReportExport(props: PanelProps) {
+  const { id } = useOpenProperty();
+  return <ReportStudio key={id ?? "sample"} {...props} />;
+}
+
+function ReportStudio({ onExport, onNavigate }: PanelProps) {
+  const { id, ownRecord, title } = useOpenProperty();
+  const { report, personalisation, isLoading, refreshDate } = useCurrentReport(id);
+  const layoutState = useReportLayout(id);
+  const plannedKitchen = useReportKitchen(id);
+  const photo = usePropertyPhoto(id);
+  const gallery = usePropertyGallery(id);
+
+  const { layout } = layoutState;
+  const entry = { report, layout, kitchen: layout.includeKitchen ? plannedKitchen : null };
+  const paperFor = (choice: PaperChoice): ReportPaperProps => (choice === "current" ? { ...entry, photos: gallery.photos, photoUrl: photo.url } : versionPaper(choice));
+
+  const [viewed, setViewed] = useState<SavedPropertyReport | null>(null);
+  const [printing, setPrinting] = useState<PaperChoice | null>(null);
+  const isPrinting = printing !== null;
+  const finishPrinting = useCallback(() => setPrinting(null), []);
+  /** The control that opened a saved copy, which gets the keyboard's place back when it closes. */
+  const openerRef = useRef<Element | null>(null);
+
+  const print = (choice: PaperChoice) => {
+    if (choice === "current") refreshDate();
+    setPrinting(choice);
+  };
+  const closeVersion = () => {
+    setViewed(null);
+    if (openerRef.current instanceof HTMLElement) openerRef.current.focus();
+  };
+  const toggleVersion = (saved: SavedPropertyReport) => {
+    if (viewed?.version === saved.version) return closeVersion();
+    openerRef.current = document.activeElement;
+    setViewed(saved);
   };
 
+  const sampleNotice = id === null ? "Every section of a sample-property report is marked as sample data." : ownRecord ? "Every section says that the comparables are sample data." : "";
+  const versions = id !== null && (
+    <ReportVersions propertyId={id} entry={entry} canSave={!isLoading} onRefreshDate={refreshDate} viewedVersion={viewed?.version ?? null} onToggleView={toggleVersion} onPrint={print} isPrinting={isPrinting} />
+  );
+
   return (
-    <div className="flex flex-col gap-14">
-      <section className="flex flex-col items-start gap-6">
-        <div className="w-full">
-          <ViewHeader title="Take it to the people you decide with">
-            {isConnected ? (
-              <>
-                Downloads a full professional report for your connected property: executive summary, valuation,
-                comparable sales, investment metrics, scenario comparisons, confidence score, risk notes, data sources,
-                methodology, and your evaluation history. Any section without enough real data yet says so explicitly
-                instead of guessing.
-              </>
-            ) : (
-              <>
-                Prints the Overview, every verdict plus the numbers behind them, in a clean layout for co-buyers,
-                partners, or lenders.
-              </>
-            )}
-          </ViewHeader>
-        </div>
-        {isConnected ? (
-          <>
-            <PrimaryButton onClick={handleDownloadRealReport} disabled={isDownloading}>
-              {isDownloading ? "Preparing PDF…" : "Download Decision Journal (PDF)"}
-            </PrimaryButton>
-            {downloadError && (
-              <p role="alert" className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>{downloadError}</p>
-            )}
-            <SourceNote>
-              Prefer a snapshot of this dashboard&apos;s current tabs instead?{" "}
-              <TextAction inline onClick={onExport}>Print the Overview</TextAction>.
-            </SourceNote>
-          </>
-        ) : (
-          <>
-            <PrimaryButton onClick={onExport}>Export formal evaluation report</PrimaryButton>
-            <SourceNote>
-              Opens your browser&apos;s print dialog. Choose &quot;Save as PDF&quot; as the destination.{" "}
-              {HAS_DATA_SERVICE
-                ? "Connect a property on the Overview tab for a downloadable Decision Journal PDF instead."
-                : "Every figure in it belongs to the sample property."}
-            </SourceNote>
-          </>
-        )}
-      </section>
-
-      <section>
-        <SectionTitle>Data integrations</SectionTitle>
-        <div className="grid gap-5 md:grid-cols-2">
-          <Panel>
-            <label htmlFor="listing-url" className="mb-1 block text-base font-semibold" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-              Import from a Zillow or Redfin link
-            </label>
-            <Text className="mb-4">Coming soon. For now, enter the listing&apos;s numbers under Investment Analysis.</Text>
-            <div className="flex gap-3">
-              <input
-                id="listing-url"
-                value={listingUrl}
-                onChange={(e) => setListingUrl(e.target.value)}
-                placeholder="https://www.zillow.com/homedetails/..."
-                className="ws-input min-w-0 flex-1 border px-3"
-                style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }}
-              />
-              <span title="Not yet connected: requires a backend listing-import integration">
-                <PrimaryButton disabled>Import</PrimaryButton>
-              </span>
-            </div>
-          </Panel>
-
-          <Panel>
-            <label htmlFor="property-documents" className="mb-1 block text-base font-semibold" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-              Upload property documents
-            </label>
-            <Text className="mb-4">Not connected yet: a file you choose stays on your device and is not processed.</Text>
-            <input
-              id="property-documents"
-              type="file"
-              onChange={(e) => setUploadedFileName(e.target.files?.[0]?.name ?? null)}
-              className="ws-file w-full text-sm"
-              style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}
-            />
-            {uploadedFileName && (
-              <div className="mt-3">
-                <SourceNote>Selected: {uploadedFileName} (not yet processed: storage and parsing backend not connected)</SourceNote>
-              </div>
-            )}
-          </Panel>
-        </div>
-      </section>
+    <div className="flex flex-col gap-8">
+      <SectionHeader
+        level="view"
+        className=""
+        eyebrow="Reports"
+        title="The decision, written down and ready to share"
+        description="For a co-buyer, a partner or a lender. The report is your analysis as it stands now, and changes whenever you change an assumption."
+      />
+      <div className={styles.studio}>
+        <ReportSettings
+          report={report}
+          layoutState={layoutState}
+          kitchen={entry.kitchen}
+          plannedKitchen={plannedKitchen}
+          personalisation={personalisation}
+          photo={photo}
+          gallery={gallery}
+          home={id === null ? null : { title: title ?? "this property" }}
+          viewed={viewed}
+          versions={versions}
+          onPrint={() => print(viewed ?? "current")}
+          isPrinting={isPrinting}
+          isLoadingEvidence={isLoading}
+          sampleNotice={sampleNotice}
+          onOpenKitchen={() => onNavigate("kitchen")}
+          onOpenProperties={() => onNavigate("properties")}
+        />
+        <ReportPreview paper={paperFor(viewed ?? "current")} viewed={viewed} onCloseVersion={closeVersion} />
+      </div>
+      <ReportOtherDocuments onNavigate={onNavigate} onExport={onExport} />
+      {printing !== null && <ReportPrintLayer {...paperFor(printing)} onDone={finishPrinting} />}
     </div>
   );
 }
