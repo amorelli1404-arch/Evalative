@@ -90,7 +90,7 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
               <span className="block text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.gold }}>
                 {usingRealAvm ? "Estimated value" : "Comparables estimate"}
               </span>
-              <span className="block text-lg" style={{ fontFamily: FONT_FAMILY.display, color: COLORS.ink }}>{formatCurrency(estimatedValue)}</span>
+              <span className="block text-lg" style={{ fontFamily: FONT_FAMILY.body, fontWeight: 600, color: COLORS.ink }}>{formatCurrency(estimatedValue)}</span>
             </div>
             <div className="ws-mark absolute" style={{ left: `${s.estimatePct}%`, top: 46, height: TRACK_Y - 46, width: 1, backgroundColor: COLORS.gold }} />
           </>
@@ -169,7 +169,7 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
           <span className="text-[13px] mr-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
             Asking
           </span>
-          <span className="text-base" style={{ fontFamily: FONT_FAMILY.display, color: COLORS.ink }}>{formatCurrency(askingPrice)}</span>
+          <span className="text-base" style={{ fontFamily: FONT_FAMILY.body, fontWeight: 600, color: COLORS.ink }}>{formatCurrency(askingPrice)}</span>
         </div>
       </div>
 

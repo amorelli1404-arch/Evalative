@@ -54,7 +54,7 @@ function Column({
       ))}
       <div className="flex items-baseline justify-between gap-4 pt-4">
         <span className="text-[15px] font-semibold" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>Annual cash flow</span>
-        <span className="text-2xl" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: cashFlow === null ? COLORS.inkFaint : cashFlow >= 0 ? COLORS.moss : COLORS.clay }}>
+        <span className="text-[30px] leading-none" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, color: cashFlow === null ? COLORS.inkFaint : cashFlow >= 0 ? COLORS.moss : COLORS.clay }}>
           {cashFlow === null ? "Not yet" : formatSignedCurrency(cashFlow)}
         </span>
       </div>

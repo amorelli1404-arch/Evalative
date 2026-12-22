@@ -4,7 +4,7 @@
    --ratio     width / height of the photo (or of its upright crop)
    --base      where the name stands, as a share of the photo's height
    --left      the photo is moved sideways so that the tallest tower (centre at
-               0.8382) stands in the notch between "v" and "e", 0.379 of the
+               0.8382) stands in the notch between "v" and "e", 0.372 of the
                name's width right of its middle, and the antenna beside the "t":
                the towers stand in front of the name and hide none of it
    --copy      room the copy needs at the foot of the first screen
@@ -45,13 +45,13 @@
   --width: max(105vw, calc(var(--screen) * var(--ratio) * 1.04));
   --height: calc(var(--width) / var(--ratio));
   --word: min(95vw, calc(var(--screen) * 1.9));
-  --left: clamp(calc(100vw - var(--width)), calc(50vw + var(--word) * 0.379 - var(--width) * 0.8382), 0px);
+  --left: clamp(calc(100vw - var(--width)), calc(50vw + var(--word) * 0.372 - var(--width) * 0.8382), 0px);
   --base: 0.442;
-  --copy: 236px;
+  --copy: calc(var(--headline) * 3.66 + 126px); /* three lines, the button, the space around them */
   --head: 80px;
   /* The photo is lifted until the name on its line stands right under the menu. */
   --top: max(calc(var(--screen) - var(--height)), min(0px, calc(var(--head) + var(--word) * 0.2117 - var(--height) * var(--base))));
-  --word-x: clamp(2.5vw, calc(var(--left) + var(--width) * 0.8382 - var(--word) * 0.879), calc(97.5vw - var(--word)));
+  --word-x: clamp(2.5vw, calc(var(--left) + var(--width) * 0.8382 - var(--word) * 0.872), calc(97.5vw - var(--word)));
   --edge: clamp(20px, 3.4vw, 48px);
   --headline: min(6vw, clamp(1.4375rem, 1rem + 1vw, 2.125rem)); /* 6vw: three lines stay three lines on a 320px phone */
   --ground: #100a07;

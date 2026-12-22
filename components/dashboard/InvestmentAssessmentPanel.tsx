@@ -4,7 +4,7 @@
  * components/dashboard/InvestmentAssessmentPanel.tsx
  *
  * The Overview's decision, in two parts. AssessmentVerdict is the answer: the
- * rating, the score on its gauge and the reliability, on the sheet at the top
+ * rating, the score on its scale and the reliability, on the sheet at the top
  * of the page (PropertyHeader.tsx). The default export is what stands behind
  * it: the three scored factors, and the positives/risks they produced. All
  * from calculateInvestmentAssessment (lib/workspaceAnalytics.ts), which is
@@ -12,24 +12,24 @@
  */
 
 import { ASSESSMENT_THRESHOLDS, type AssessmentRating, type AssessmentReliability, type InvestmentAssessment } from "../../lib/workspaceAnalytics";
-import { COLORS, FONT_FAMILY, SHEET } from "./theme";
+import ScoreScale from "./ScoreScale";
+import { COLORS, FONT_FAMILY } from "./theme";
 import { Disclosure, Meter, SectionTitle, plainSentence } from "./ui";
-import VerdictDial from "./VerdictDial";
 
 const RATING_COPY: Record<AssessmentRating, { label: string; color: string; line: string }> = {
-  buy: { label: "Buy", color: SHEET.moss, line: "The numbers support buying at this price." },
-  hold: { label: "Hold", color: SHEET.ochre, line: "Workable, but not compelling at this price. Negotiate, or keep watching." },
-  avoid: { label: "Avoid", color: SHEET.clay, line: "At this price the numbers don't support the purchase." },
+  buy: { label: "Buy", color: COLORS.moss, line: "The numbers support buying at this price." },
+  hold: { label: "Hold", color: COLORS.ochre, line: "Workable, but not compelling at this price. Negotiate, or keep watching." },
+  avoid: { label: "Avoid", color: COLORS.clay, line: "At this price the numbers don't support the purchase." },
 };
 
 const RELIABILITY_COPY: Record<AssessmentReliability, { label: string; detail: string; color: string }> = {
-  high: { label: "High", detail: "Automated valuation confidence of 80% or more.", color: SHEET.moss },
-  medium: { label: "Medium", detail: "Automated valuation confidence between 50% and 80%.", color: SHEET.ochre },
-  low: { label: "Low", detail: "No automated valuation, or confidence below 50%, so a Buy is capped at Hold.", color: SHEET.clay },
-  sample: { label: "Sample data", detail: "Figures use the demonstration property, not a real address.", color: SHEET.ochre },
+  high: { label: "High", detail: "Automated valuation confidence of 80% or more.", color: COLORS.moss },
+  medium: { label: "Medium", detail: "Automated valuation confidence between 50% and 80%.", color: COLORS.ochre },
+  low: { label: "Low", detail: "No automated valuation, or confidence below 50%, so a Buy is capped at Hold.", color: COLORS.clay },
+  sample: { label: "Sample data", detail: "Figures use the demonstration property, not a real address.", color: COLORS.ochre },
 };
 
-/** The answer, on paper. */
+/** The answer. */
 export function AssessmentVerdict({ assessment }: { assessment: InvestmentAssessment }) {
   const rating = RATING_COPY[assessment.rating];
   const reliability = RELIABILITY_COPY[assessment.reliability];
@@ -48,7 +48,7 @@ export function AssessmentVerdict({ assessment }: { assessment: InvestmentAssess
           Valuation reliability: <strong style={{ color: reliability.color }}>{reliability.label}.</strong> {reliability.detail}
         </p>
       </div>
-      <VerdictDial score={assessment.score} />
+      <ScoreScale score={assessment.score} />
     </section>
   );
 }

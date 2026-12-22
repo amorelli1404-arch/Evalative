@@ -50,7 +50,7 @@ function Lever({
         <label htmlFor={`lever-${leverKey}`} className="text-[15px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
           {field.label.replace(/ \(.*\)$/, "")}
         </label>
-        <span className="text-lg leading-snug" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>{display}</span>
+        <span className="text-lg leading-snug" style={{ fontFamily: FONT_FAMILY.body, fontWeight: 600, color: COLORS.ink }}>{display}</span>
       </div>
       <div className="flex items-center gap-3">
         <input

@@ -168,7 +168,7 @@ function MarketReading({ findings }: { findings: MarketFinding[] }) {
       {findings.map((f) => (
         <li key={f.key} className="relative py-5 pl-6" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
           <span aria-hidden="true" className="ws-mark absolute left-0 top-[30px] h-2.5 w-2.5 rounded-full" style={{ backgroundColor: TONE_COLOR[f.tone] }} />
-          <h4 className="text-xl leading-snug" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 700, color: COLORS.ink }}>{f.title}</h4>
+          <h4 className="text-xl leading-snug" style={{ fontFamily: FONT_FAMILY.body, fontWeight: 600, color: COLORS.ink }}>{f.title}</h4>
           <Text className="mt-2">{plainSentence(f.meaning)}</Text>
           <p className="mt-3 text-[13px] leading-normal" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkFaint }}>{f.evidence.charAt(0).toUpperCase() + f.evidence.slice(1)}</p>
         </li>

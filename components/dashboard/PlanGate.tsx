@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { Protect } from "@clerk/nextjs";
 import "../marketing/evening.css";
-import { FONT_FAMILY, SHEET } from "./theme";
+import { COLORS, FONT_FAMILY } from "./theme";
 import "./workspace.css";
 
 /**
@@ -12,7 +12,7 @@ import "./workspace.css";
  * Gates the real /dashboard by Clerk plan. Paid plans are not on sale yet,
  * so the fallback says so plainly and points to the public sample
  * dashboards (/demo-dashboard-pro, /demo-dashboard-max are not gated).
- * The message lies on the same sheet of paper as the assessment does.
+ * The message stands on the same dark sheet as the assessment does.
  */
 export default function PlanGate({
   condition,
@@ -28,21 +28,21 @@ export default function PlanGate({
       condition={condition}
       fallback={
         <div className="ws-root ws-gate ws-wrap">
-          <div className="paper ws-sheet">
+          <div className="ws-sheet">
             <h1>{planLabel} plan required</h1>
             <p className="ws-sheet__text">
               Paid plans aren&apos;t on sale yet. You can explore the sample dashboards in the meantime.
             </p>
-            <hr className="groove" />
+            <hr />
             <div className="flex flex-wrap items-center gap-x-7 gap-y-3">
               <Link
                 href="/demo-dashboard-pro"
                 className="inline-flex min-h-[48px] items-center rounded-full px-6 text-[15px] font-semibold"
-                style={{ fontFamily: FONT_FAMILY.body, backgroundColor: SHEET.ink, color: "#FBF5E9" }}
+                style={{ fontFamily: FONT_FAMILY.body, backgroundColor: "#d4af37", color: "#1a1a1a" }}
               >
                 Explore the sample dashboards
               </Link>
-              <Link href="/#pricing" className="ws-link inline-flex min-h-[44px] items-center text-[15px] font-semibold" style={{ fontFamily: FONT_FAMILY.body, color: SHEET.ink }}>
+              <Link href="/#pricing" className="ws-link inline-flex min-h-[44px] items-center text-[15px] font-semibold" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
                 See plans
               </Link>
             </div>

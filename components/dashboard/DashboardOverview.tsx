@@ -125,7 +125,7 @@ function DecisionReads({ reads, onNavigate }: { reads: DecisionRead[]; onNavigat
               >
                 <span className="sm:col-span-4 text-sm pt-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{r.title}</span>
                 <span className="sm:col-span-8">
-                  <span className="block text-xl leading-snug" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 700, color: tone.fg }}>{r.headline}</span>
+                  <span className="block text-xl leading-snug" style={{ fontFamily: FONT_FAMILY.body, fontWeight: 600, color: tone.fg }}>{r.headline}</span>
                   <span className="block text-[15px] mt-1.5 leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{r.detail}</span>
                 </span>
               </button>

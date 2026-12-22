@@ -3,10 +3,9 @@
 /**
  * components/dashboard/PropertyHeader.tsx
  *
- * The top of the workspace, and the one place where the homepage's materials
- * lie on the desk: a sheet of paper with the property, the verdict with its
- * score on a brass gauge, and the price everything else is measured against
- * on the drums of an adding machine. Beside it, where the home is.
+ * The top of the workspace, in the language of the homepage's cover: a
+ * photograph, and on it one dark sheet with the property, the verdict with
+ * its score, and the price everything else is measured against.
  *
  * The backend stores no listing photos, so the visual is honest about
  * that: a synced property with coordinates gets a real map of its actual
@@ -17,12 +16,11 @@
 import dynamic from "next/dynamic";
 import Image from "next/image";
 import { PHOTOS } from "../marketing/chapters/photos";
-import DrumNumber from "../marketing/numbers/DrumNumber";
 import "../marketing/evening.css";
 import { useAssumptions } from "./AssumptionsContext";
 import ConnectPropertyCard from "./ConnectPropertyCard";
 import { AssessmentVerdict } from "./InvestmentAssessmentPanel";
-import { COLORS, FONT_FAMILY, SHEET } from "./theme";
+import { COLORS, FONT_FAMILY } from "./theme";
 import { HAS_DATA_SERVICE, TextAction, formatCurrency } from "./ui";
 import type { AnalysisStatus } from "./useValuationEvidence";
 import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
@@ -35,9 +33,9 @@ const ComparableSalesMap = dynamic(() => import("./ComparableSalesMap"), {
 
 /** The sample needs none: its name and the line under it say what it is. */
 const STATUS_COPY: Record<Exclude<AnalysisStatus, "sample">, { label: string; color: string }> = {
-  syncing: { label: "Syncing live data…", color: SHEET.ochre },
-  failed: { label: "Live sync failed, using your numbers", color: SHEET.clay },
-  synced: { label: "Live data from RentCast", color: SHEET.moss },
+  syncing: { label: "Syncing live data…", color: COLORS.ochre },
+  failed: { label: "Live sync failed, using your numbers", color: COLORS.clay },
+  synced: { label: "Live data from RentCast", color: COLORS.moss },
 };
 
 function formatDate(iso: string | null): string {
@@ -73,7 +71,7 @@ function Visual({ status }: { status: AnalysisStatus }) {
         alt="A white farmhouse with a porch, in the evening"
         width={PHOTOS.farmhouse.width}
         height={PHOTOS.farmhouse.height}
-        sizes="(min-width: 1024px) 560px, 100vw"
+        sizes="(min-width: 1240px) 1160px, 100vw"
         quality={60}
       />
       <figcaption>Illustrative photograph, not this property</figcaption>
@@ -105,7 +103,7 @@ export default function PropertyHeader({ onNavigate }: { onNavigate: (tab: TabKe
   return (
     <section aria-labelledby="property-title">
       <div className="ws-desk">
-        <div className="paper ws-sheet">
+        <div className="ws-sheet">
           {status && (
             <p className="ws-sheet__status" style={{ color: status.color }}>
               <span aria-hidden="true" style={{ backgroundColor: status.color }} />
@@ -120,16 +118,14 @@ export default function PropertyHeader({ onNavigate }: { onNavigate: (tab: TabKe
             ))}
           </ul>
 
-          <hr className="groove" />
+          <hr />
           <AssessmentVerdict assessment={assessment} />
-          <hr className="groove" />
+          <hr />
 
           <div className="ws-price">
             <div>
               <p className="ws-sheet__label">Asking or purchase price</p>
-              <DrumNumber value={formatCurrency(assumptions.homeValue)} play={false} className="ws-price__drums" />
-              {/* The drums are made of backgrounds, and a printer leaves those out. */}
-              <p className="ws-price__print">{formatCurrency(assumptions.homeValue)}</p>
+              <p className="ws-price__figure">{formatCurrency(assumptions.homeValue)}</p>
             </div>
             <div className="ws-sheet__text">
               {assumptions.livingAreaSqft > 0 && (
@@ -144,9 +140,9 @@ export default function PropertyHeader({ onNavigate }: { onNavigate: (tab: TabKe
           </div>
         </div>
 
+        <Visual status={evidence.status} />
         <div className="ws-beside">
-          <Visual status={evidence.status} />
-          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm" style={{ fontFamily: FONT_FAMILY.body }}>
+          <dl className="flex flex-wrap gap-x-12 gap-y-4 text-sm" style={{ fontFamily: FONT_FAMILY.body }}>
             <div>
               <dt style={{ color: COLORS.inkMuted }}>Valuation as of</dt>
               <dd className="mt-1 text-base font-semibold" style={{ color: COLORS.ink }}>{formatDate(evidence.asOf)}</dd>

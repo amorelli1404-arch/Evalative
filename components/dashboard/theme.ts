@@ -2,14 +2,13 @@
  * components/dashboard/theme.ts
  *
  * The property workspace's own palette: the homepage's evening
- * (components/marketing/evening.css) after the lamps are on. Warm night for
- * the ground, the wood of the plates for what lies on it, cotton paper for
- * what is pressed, brass for the one thing that is chosen.
+ * (components/marketing/evening.css) with the lamps on. Warm night for the
+ * ground, one step lighter for what lies on it, off-white for what is
+ * pressed, gold for the one thing that is chosen.
  *
  * Deliberately exposes the SAME keys as lib/design-tokens.ts's COLORS
  * (paper, ink, gold, moss, clay, ...) so every dashboard panel re-skins by
- * changing one import, with no logic touched. SHEET below is the same for
- * what stands on paper: the assessment, the one sheet of the workspace.
+ * changing one import, with no logic touched.
  *
  * Contrast (WCAG 2.2) on `canvas` / on `raised`: ink 16.8 / 14.1,
  * inkMuted 10.2 / 8.6, inkFaint 6.4 / 5.4, gold 10.4 / 8.8, moss 10.3 / 8.6,
@@ -23,13 +22,15 @@
  */
 
 export {
-  FONT_FAMILY,
   KEY_DRIVER_LABEL,
   VERDICT_LABEL,
   VERDICT_SENTIMENT,
   type VerdictSentiment,
 } from "../../lib/design-tokens";
-import type { VerdictSentiment } from "../../lib/design-tokens";
+import { FONT_FAMILY as SITE_FONTS, type VerdictSentiment } from "../../lib/design-tokens";
+
+/** `display` is the logo's typeface: for headings and large figures, 28px and up. */
+export const FONT_FAMILY = { ...SITE_FONTS, display: "var(--font-cormorant)" } as const;
 
 export const COLORS = {
   // Surfaces, darkest to lightest.
@@ -43,7 +44,7 @@ export const COLORS = {
   ink: "#F7F1E6",
   inkMuted: "#C9BDAF",
   inkFaint: "#A1948A",
-  // Accents. `gold` is the brand's brass; used for what is chosen and for the
+  // Accents. `gold` is used for what is chosen and for the
   // estimate, not as decoration.
   gold: "#E0BD5A",
   goldSoft: "#2C2114",
@@ -60,16 +61,6 @@ export const COLORS = {
   claySoft: "#331A14",
   slate: "#B5ABA0",
   slateSoft: "#2A201D",
-} as const;
-
-/** On cotton paper (.paper). Contrast there: ink 16.0, muted 9.3, label 6.4, moss 6.0, ochre 5.9, clay 6.3. */
-export const SHEET = {
-  ink: "#1A1A1A",
-  inkMuted: "#4A4038",
-  label: "#735412",
-  moss: "#1F6A52",
-  ochre: "#8A5200",
-  clay: "#A3341A",
 } as const;
 
 export const SENTIMENT_STYLE: Record<VerdictSentiment, { fg: string; bg: string; label: string; symbol: string }> = {

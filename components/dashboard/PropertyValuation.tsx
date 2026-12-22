@@ -77,7 +77,7 @@ function PricePerSqft({ evidence, sqft, compMedianPerSqft }: { evidence: Valuati
           <span className="text-[15px]" style={{ color: COLORS.inkMuted }}>{r.label}</span>
           {r.value !== null ? (
             <span className="text-[13px]" style={{ color: COLORS.inkMuted }}>
-              <span className="mr-1.5 text-xl" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>{formatCurrency(Math.round(r.value))}</span>
+              <span className="mr-1.5 text-xl" style={{ fontFamily: FONT_FAMILY.body, fontWeight: 600, color: COLORS.ink }}>{formatCurrency(Math.round(r.value))}</span>
               per sq ft
             </span>
           ) : (

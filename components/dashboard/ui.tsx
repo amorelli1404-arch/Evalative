@@ -83,7 +83,7 @@ export function ViewHeader({ title, badge, children }: { title: string; badge?: 
       <div className={children ? "lg:col-span-7" : "lg:col-span-9"}>
         {badge}
         <h2
-          style={{ fontFamily: FONT_FAMILY.display, fontWeight: 700, fontSize: "clamp(1.75rem, 1.35rem + 1.5vw, 2.6rem)", lineHeight: 1.1, letterSpacing: "-0.01em", color: COLORS.ink, textWrap: "balance" }}
+          style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "clamp(2.125rem, 1.6rem + 1.9vw, 3.25rem)", lineHeight: 1.05, letterSpacing: "-0.01em", color: COLORS.ink, textWrap: "balance" }}
         >
           {title}
         </h2>
@@ -103,8 +103,8 @@ export function SectionTitle({ children, id, size = "md", className = "mb-4" }: 
   return (
     <Tag
       id={id}
-      className={`${size === "lg" ? "text-[26px] leading-tight sm:text-[30px]" : "text-[21px] leading-snug"} ${className}`}
-      style={{ fontFamily: FONT_FAMILY.display, fontWeight: 700, color: COLORS.ink, letterSpacing: "-0.005em", textWrap: "balance" }}
+      className={`${size === "lg" ? "text-[30px] leading-tight sm:text-[36px]" : "text-[18px] leading-snug"} ${className}`}
+      style={{ fontFamily: size === "lg" ? FONT_FAMILY.display : FONT_FAMILY.body, fontWeight: size === "lg" ? 500 : 600, color: COLORS.ink, letterSpacing: "-0.005em", textWrap: "balance" }}
     >
       {children}
     </Tag>
@@ -120,7 +120,7 @@ export function Eyebrow({ children, className = "mb-2" }: { children: ReactNode;
   );
 }
 
-/** A small brass plate with the plan's name. */
+/** The plan's name. */
 export function PlanBadge({ plan, className = "" }: { plan: "Pro" | "Max"; className?: string }) {
   return (
     <span
@@ -194,7 +194,7 @@ export function NumberField({
   );
 }
 
-/** Fills the slider's groove up to its thumb (workspace.css). */
+/** Fills the slider's track up to its thumb (workspace.css). */
 export function rangeFill(value: number, min: number, max: number): CSSProperties {
   const share = max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : 0;
   return { "--at": share.toFixed(4) } as CSSProperties;
@@ -267,9 +267,9 @@ export function Panel({
 export function Figure({
   children, size = "lg", color = COLORS.ink,
 }: { children: ReactNode; size?: "md" | "lg" | "xl"; color?: string }) {
-  const fontSize = size === "xl" ? "clamp(2.6rem, 2rem + 2.6vw, 4.25rem)" : size === "lg" ? "clamp(2rem, 1.6rem + 1.4vw, 2.75rem)" : "1.65rem";
+  const fontSize = size === "xl" ? "clamp(3rem, 2.3rem + 3vw, 4.75rem)" : size === "lg" ? "clamp(2.375rem, 1.9rem + 1.6vw, 3.25rem)" : "2rem";
   return (
-    <span className="block" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, fontSize, lineHeight: 1.06, letterSpacing: "-0.01em", color }}>
+    <span className="block" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize, lineHeight: 1.02, letterSpacing: "-0.01em", color }}>
       {children}
     </span>
   );

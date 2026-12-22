@@ -12,7 +12,7 @@ test("rail hidden over the cover, tracks the active chapter, focuses headings", 
 
   await scrollIntoChapter(page, "verdict", 300);
   await expect(rail.locator('a[href="#verdict"]')).toHaveAttribute("aria-current", "location");
-  await expect(rail.locator('a[href="#verdict"]')).toContainText("03");
+  await expect(rail.locator('a[href="#verdict"]')).toContainText("3");
   await expect(rail).toHaveCSS("opacity", "1");
 
   await rail.locator('a[href="#independence"]').click();
@@ -30,9 +30,13 @@ test("the rail never sits on the cover's headline or button", async ({ page }) =
     await scrollToY(page, y, 340); // the rail fades for 280 ms
     const { opacity, gap } = await page.evaluate(() => {
       const rail = document.querySelector("[data-progress-rail]")!;
+      // The cover stays: what one sees of its copy ends where the first chapter begins.
+      const copy = document.querySelector(".cover-copy")!.getBoundingClientRect();
+      const chapter = document.querySelector("#tours")!.getBoundingClientRect().top;
+      const seen = Math.min(copy.bottom, chapter);
       return {
         opacity: Number(getComputedStyle(rail).opacity),
-        gap: rail.getBoundingClientRect().top - document.querySelector(".cover-copy")!.getBoundingClientRect().bottom,
+        gap: seen > copy.top ? rail.getBoundingClientRect().top - seen : 1,
       };
     });
     if (opacity > 0.05 && gap < 0) seen.push(`scroll ${y}: ${Math.round(gap)}px`);

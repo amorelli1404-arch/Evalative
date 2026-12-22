@@ -43,7 +43,7 @@ export default function RenovationROI() {
           return (
             <div key={project.type} className="grid items-center gap-x-8 gap-y-4 py-6 md:grid-cols-12" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
               <div className="md:col-span-4">
-                <h3 className="text-lg leading-snug" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 700, color: COLORS.ink }}>{project.label}</h3>
+                <h3 className="text-lg leading-snug" style={{ fontFamily: FONT_FAMILY.body, fontWeight: 600, color: COLORS.ink }}>{project.label}</h3>
                 <p className="mt-1 text-[13px]" style={{ color: COLORS.inkMuted }}>
                   National recoup rate {Math.round(NATIONAL_ROI_BY_PROJECT[project.type].recoupRate * 100)}%
                 </p>
