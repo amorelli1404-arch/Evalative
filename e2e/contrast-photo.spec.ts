@@ -174,13 +174,16 @@ test("the three steps of the method keep AA contrast while the scene holds still
 // The cover's small text stands straight on the photo, with no veil: corners, headline, link and the glass card.
 test.describe("the cover", () => {
   test.use(still);
-  for (const [width, height] of [[1440, 900], [1920, 1080], [1280, 720], [1024, 768], [820, 1180], [390, 844], [375, 667], [360, 640], [320, 568], [844, 390]] as const) {
+  for (const [width, height] of [[1440, 900], [1920, 1080], [1280, 720], [1024, 768], [820, 1180], [390, 844], [375, 667], [360, 640], [320, 568], [844, 390], [480, 270], [320, 256]] as const) {
     test(`every text on the cover keeps AA contrast at ${width}x${height}`, async ({ page }) => {
       await page.setViewportSize({ width, height });
       await page.goto("/", { waitUntil: "load" });
-      await page.addStyleTag({ content: ".measure-bg .cover *{color:transparent!important;text-decoration-color:transparent!important}.cover *{transition:none!important}" });
+      await page.addStyleTag({ content: ".measure-bg .cover *{color:transparent!important;text-decoration-color:transparent!important}.cover *{transition:none!important}" +
+          // The corner's lines come with motion only; here they are measured too, without the menu on them.
+          "[data-site-header]{display:none!important}.cover-corners{display:block!important}" });
       await expect.poll(() => page.locator("#top .cover-box img").evaluateAll((all) => all.length === 1 && all.every((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0))).toBe(true);
       expect(await measure(page, ".cover", 0)).toEqual([]);
+      expect(measured).toBeGreaterThan(5);
     });
   }
 });
@@ -195,7 +198,7 @@ test.describe("the last page", () => {
       await page.addStyleTag({ content: HIDE_TEXT + ".measure-bg .last *{color:transparent!important;text-decoration-color:transparent!important}.last *{transition:none!important}" });
       const { top, end } = await page.locator(".last").evaluate((el) => ({ top: el.getBoundingClientRect().top + scrollY, end: document.documentElement.scrollHeight - innerHeight }));
       await scrollToY(page, top, 200);
-      await expect.poll(() => page.locator(".house img").evaluateAll((all) => all.every((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0)), { timeout: 40_000 }).toBe(true);
+      await expect.poll(() => page.locator(".house img").evaluateAll((all) => all.length === 2 && all.every((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0)), { timeout: 40_000 }).toBe(true);
       const bad: string[] = [];
       for (let y = top - height * 0.5; ; y += height * 0.5) {
         await scrollToY(page, Math.min(y, end), 250);

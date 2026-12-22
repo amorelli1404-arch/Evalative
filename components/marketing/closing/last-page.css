@@ -1,5 +1,5 @@
-/* The last page of the homepage (closing/LastPage.tsx): one photograph from the
-   invitation to the page's last line, and nothing between it and the words.
+/* The last page of the homepage (closing/LastPage.tsx): one photograph, and
+   nothing between it and the words.
 
    Everything stands in relation to the photo: --ph is its height on the page,
    and in that height (scripts/build-night.py prints the shares)
@@ -90,6 +90,11 @@ html.motion-ok .house__dark:not([data-seen]) {
   text-wrap: balance;
   color: var(--light);
 }
+.last__way .last__place {
+  margin-top: 4px;
+  font-size: 14px;
+  color: var(--soft);
+}
 
 /* ---- The footer, on the water ----------------------------------------------- */
 .last .site-footer {
@@ -113,6 +118,14 @@ html.motion-ok .house__dark:not([data-seen]) {
   .house__dark {
     left: -0.9259%;
     width: 89.8148%;
+  }
+}
+
+/* High contrast: the system's own ground, so that its colours for rings, lines and the logo can be seen. */
+@media (forced-colors: active) {
+  .house,
+  .last::before {
+    display: none;
   }
 }
 

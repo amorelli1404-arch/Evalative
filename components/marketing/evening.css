@@ -364,6 +364,11 @@
   stroke-linejoin: round;
   transition: transform 260ms var(--ease-ui);
 }
+@media (forced-colors: active) {
+  .to-top__arrow {
+    stroke: ButtonText;
+  }
+}
 @media (hover: hover) and (pointer: fine) {
   .to-top:hover .to-top__arrow {
     transform: translateY(-3px);

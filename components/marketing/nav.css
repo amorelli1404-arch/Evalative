@@ -47,6 +47,10 @@
 .site-header[data-hidden]:not(:has(:focus-visible)) {
   transform: translateY(-130%);
 }
+/* Without scripts it can't know what it stands on: it stays on the cover. */
+html:not(.js) .site-header[data-overlay] {
+  position: absolute;
+}
 @media (min-width: 640px) {
   .site-header {
     --bar-w: calc(100vw - 40px);
@@ -302,7 +306,7 @@ html.motion-ok:not([data-name="menu"]) .site-header[data-overlay]:not([data-open
 /* ---- From 1280px: names, links, account ----------------------------------- */
 @media (min-width: 1280px) {
   .header-menu,
-  .header-plain,
+  .header-row > noscript,
   .header-label,
   .chapter-bar {
     display: none;
@@ -939,6 +943,7 @@ html:not(.js) [data-progress-rail] {
 
 /* ---- Exceptions -------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
+  .site-header,
   .site-header :is(.header-pill, .nav-sheet, .nav-sheet__in, .nav-glide, .nav-chevron, .nav-photo img, .header-running > span),
   .site-header .nav-sheet::before,
   .menu-sheet {

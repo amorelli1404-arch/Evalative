@@ -27,6 +27,16 @@ test("no-JS homepage", async ({ page }, info) => {
   expect(hidden).toEqual([]);
 });
 
+// The menu can't take its colours from what lies under it: it stays with the cover.
+test("no-JS: the menu doesn't lie over the chapters", async ({ page }) => {
+  await page.goto("/");
+  await expect(page.locator("[data-site-header]")).toBeInViewport();
+  await page.goto("/#pricing");
+  await expect(page.locator("#pricing")).toBeInViewport();
+  await expect(page.locator("[data-site-header]")).not.toBeInViewport();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
+});
+
 // Without JS the rail can know neither its place nor its tone. The menu has the same links.
 test("no-JS: no rail, and the menu reaches every chapter", async ({ page }, info) => {
   test.skip(isMobileProject(info), "the rail shows from 1280px");

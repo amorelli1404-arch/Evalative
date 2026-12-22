@@ -69,8 +69,10 @@ export function useCoverMotion(rootRef: RefObject<HTMLDivElement>) {
     };
     /** What is left of the name where it does not travel: gone before it scrolls into the menu, or before the chapter lies over it. */
     const left = (progress: number) => {
-      const top = from.top - Math.min(progress * total(), rest());
-      return Math.min(clamp01((top - MENU_FOOT) / 100), 1 - clamp01((progress - 0.12) / 0.4));
+      const scrolled = Math.min(progress * total(), rest());
+      // In a low window the name begins right under the menu: whole at first all the same.
+      const room = Math.max(from.top - MENU_FOOT, 60);
+      return Math.min(clamp01((room - scrolled) / Math.min(room, 100)), 1 - clamp01((progress - 0.12) / 0.4));
     };
     /** Smaller first, then up into the menu: on its way the name never crosses the links there. */
     const place = (progress: number) => {

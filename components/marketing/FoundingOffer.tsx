@@ -9,8 +9,8 @@ import "./pricing.css";
  * components/marketing/FoundingOffer.tsx
  *
  * The end of the pricing chapter: the waitlist for the paid plans. It keeps the
- * inner id `founding-list` (the links in the sheet above, in the header's menu
- * and in the page's closing scene point here). Nothing is charged, and no price
+ * inner id `founding-list` (the links in the sheet above and in the header's
+ * menu point here). Nothing is charged, and no price
  * or founding-member discount is promised.
  *
  * The form is there only once NEXT_PUBLIC_WAITLIST_ENDPOINT is set

@@ -9,12 +9,12 @@
 //
 // - active: the ChapterId whose section spans the middle of the viewport
 //   (IntersectionObserver over [data-chapter] with rootMargin
-//   "-50% 0px -50% 0px"), or null over the cover and the footer.
+//   "-50% 0px -50% 0px"), or null over the cover and the last page.
 // - progress: 0–1 through the active chapter (the viewport's middle line
 //   between the section's top and bottom). One passive scroll listener,
 //   throttled to one rAF.
-// - overFooter: the site footer (<footer>, or [data-site-footer]) is in
-//   the viewport.
+// - overEnd: the page's end ([data-page-end], the last page of the homepage)
+//   has passed the middle of the viewport.
 //
 // Observers start with the first subscriber and stop with the last. If the
 // chapters mount after the first subscriber (or change), call
@@ -26,16 +26,16 @@ import { isChapterId, type ChapterId } from "./chapters";
 export interface ActiveChapterState {
   active: ChapterId | null;
   progress: number;
-  overFooter: boolean;
+  overEnd: boolean;
 }
 
-const SERVER_STATE: ActiveChapterState = Object.freeze({ active: null, progress: 0, overFooter: false });
+const SERVER_STATE: ActiveChapterState = Object.freeze({ active: null, progress: 0, overEnd: false });
 
 let state: ActiveChapterState = SERVER_STATE;
 const listeners = new Set<() => void>();
 
 let chapterIO: IntersectionObserver | null = null;
-let footerIO: IntersectionObserver | null = null;
+let endIO: IntersectionObserver | null = null;
 let rafId = 0;
 let started = false;
 const intersecting = new Set<ChapterId>();
@@ -43,7 +43,7 @@ let chapterEls: HTMLElement[] = [];
 
 function emit(next: Partial<ActiveChapterState>) {
   const merged = { ...state, ...next };
-  if (merged.active === state.active && merged.progress === state.progress && merged.overFooter === state.overFooter) return;
+  if (merged.active === state.active && merged.progress === state.progress && merged.overEnd === state.overEnd) return;
   state = merged;
   listeners.forEach((l) => l());
 }
@@ -83,7 +83,7 @@ function onScroll() {
 
 function scan() {
   chapterIO?.disconnect();
-  footerIO?.disconnect();
+  endIO?.disconnect();
   intersecting.clear();
 
   chapterEls = Array.from(document.querySelectorAll<HTMLElement>("[data-chapter]")).filter((el) => isChapterId(el.id));
@@ -102,15 +102,18 @@ function scan() {
   );
   chapterEls.forEach((el) => chapterIO!.observe(el));
 
-  const footer = document.querySelector<HTMLElement>("[data-site-footer]") ?? document.querySelector<HTMLElement>("footer");
-  if (footer) {
-    footerIO = new IntersectionObserver((entries) => {
-      const entry = entries[entries.length - 1];
-      if (entry) emit({ overFooter: entry.isIntersecting });
-    });
-    footerIO.observe(footer);
+  const end = document.querySelector<HTMLElement>("[data-page-end]");
+  if (end) {
+    endIO = new IntersectionObserver(
+      (entries) => {
+        const entry = entries[entries.length - 1];
+        if (entry) emit({ overEnd: entry.isIntersecting });
+      },
+      { rootMargin: "0px 0px -50% 0px" },
+    );
+    endIO.observe(end);
   } else {
-    emit({ overFooter: false });
+    emit({ overEnd: false });
   }
 }
 
@@ -126,8 +129,8 @@ function stop() {
   if (!started) return;
   started = false;
   chapterIO?.disconnect();
-  footerIO?.disconnect();
-  chapterIO = footerIO = null;
+  endIO?.disconnect();
+  chapterIO = endIO = null;
   intersecting.clear();
   chapterEls = [];
   window.removeEventListener("scroll", onScroll);
@@ -159,7 +162,7 @@ export function getActiveChapterState(): ActiveChapterState {
   return state;
 }
 
-/** { active, progress, overFooter }. Re-renders on every progress change (about once per frame while scrolling). */
+/** { active, progress, overEnd }. Re-renders on every progress change (about once per frame while scrolling). */
 export function useActiveChapter(): ActiveChapterState {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
@@ -173,11 +176,11 @@ export function useActiveChapterId(): ChapterId | null {
   );
 }
 
-/** Only whether the footer is in view. */
-export function useOverFooter(): boolean {
+/** Only whether the page's end is reached. */
+export function useOverEnd(): boolean {
   return useSyncExternalStore(
     subscribe,
-    () => state.overFooter,
+    () => state.overEnd,
     () => false,
   );
 }

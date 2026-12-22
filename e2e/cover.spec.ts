@@ -66,6 +66,26 @@ test("the cover stays while the first chapter slides over it, and the name becom
   expect(hits).toEqual([]);
 });
 
+test("the first screen always carries the large name, whatever the window", async ({ page }) => {
+  // In a low window it begins close under the menu, and once had already faded there.
+  for (const [width, height] of [[1440, 900], [1024, 640], [1000, 700], [960, 540], [932, 430], [844, 390], [667, 375], [800, 600], [768, 1024], [390, 844], [320, 568]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/", { waitUntil: "load" });
+    await expect(page.locator(".cover-act")).toHaveAttribute("data-stays", "");
+    await expect.poll(() => page.locator(".cover-word").evaluate((el) => Number(getComputedStyle(el).opacity)), { message: `${width}x${height}` }).toBe(1);
+  }
+});
+
+test("with the keyboard on the logo, nothing else stands in its place", async ({ page }, info) => {
+  test.skip(info.project.name.startsWith("webkit"), "Tab skips links in WebKit");
+  await page.goto("/", { waitUntil: "load" });
+  await expect(page.locator(".cover-corners")).toBeVisible();
+  await page.keyboard.press("Tab");
+  await page.keyboard.press("Tab");
+  await expect(page.locator(".header-logo")).toBeFocused();
+  await expect(page.locator(".cover-corners")).toBeHidden();
+});
+
 test("a press on a button the chapter half covers stays where it is, and counts", async ({ page }, info) => {
   test.skip(isMobileProject(info), "on a small phone the button is behind the menu before the chapter reaches it");
   await page.goto("/", { waitUntil: "load" });

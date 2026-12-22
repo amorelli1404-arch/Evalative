@@ -8,26 +8,30 @@ const toLast = async (page: Page, share = 0) => {
 };
 const arrived = (page: Page) =>
   expect
-    .poll(() => page.locator(".house img").evaluateAll((all) => all.every((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0)), { timeout: 40_000 })
+    .poll(() => page.locator(".house img").evaluateAll((all) => all.length === 2 && all.every((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0)), { timeout: 40_000 })
     .toBe(true);
 
 test("no information on the last page has a ground of its own", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
+  await expect(page.locator(".last__ask, .last .site-footer")).toHaveCount(2);
   const grounds = await page.locator(".last__ask, .last .site-footer").evaluateAll((parts) =>
     parts
       .flatMap((part) => [part, ...Array.from(part.querySelectorAll("*"))])
       // The photo is the ground, and the button is a button.
       .filter((el) => !el.closest(".house, .mk-btn"))
-      .filter((el) => {
-        const cs = getComputedStyle(el);
-        return cs.backgroundColor !== "rgba(0, 0, 0, 0)" || cs.backgroundImage !== "none" || cs.boxShadow !== "none" || !["", "none", undefined].includes(cs.backdropFilter);
-      })
+      .filter((el) =>
+        [undefined, "::before", "::after"].some((part) => {
+          const cs = getComputedStyle(el, part);
+          if (part && ["none", "normal"].includes(cs.content)) return false;
+          return cs.backgroundColor !== "rgba(0, 0, 0, 0)" || cs.backgroundImage !== "none" || cs.boxShadow !== "none" || !["", "none", undefined].includes(cs.backdropFilter);
+        }),
+      )
       .map((el) => el.outerHTML.slice(0, 100)),
   );
   expect(grounds).toEqual([]);
 });
 
-test("the photo lies behind all of it, and nothing stands on the house", async ({ page }, info) => {
+test("the photo is as wide as the page, the footer begins on its water, and nothing stands on the house", async ({ page }, info) => {
   test.skip(info.project.name !== "chromium-desktop", "geometry: once is enough");
   for (const [width, height] of [[2560, 1080], [1920, 1080], [1440, 900], [1280, 600], [1024, 768], [844, 390], [820, 1180], [768, 1024], [390, 844], [320, 568]]) {
     await page.setViewportSize({ width, height });
@@ -76,12 +80,58 @@ test.describe("without motion", () => {
   });
 });
 
-test("its button leads to the sample, and the menu is there to the end", async ({ page }) => {
+test("the menu steps aside on the way down, and is back on the way up and for the keyboard", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
-  await toLast(page, 1);
-  await expect.poll(() => page.locator("[data-site-header]").evaluate((el) => el.getBoundingClientRect().bottom)).toBeGreaterThan(40);
-  await expect(page.locator("[data-site-header]")).toHaveAttribute("data-tone", "ink");
+  await expect(page.locator("html")).toHaveClass(/motion-ok/);
+  const bar = page.locator("[data-site-header]");
+  const bottom = () => bar.evaluate((el) => el.getBoundingClientRect().bottom);
+  const down = async () => {
+    await toLast(page);
+    for (const share of [0.5, 0.8, 1]) await toLast(page, share);
+    await expect.poll(bottom).toBeLessThanOrEqual(0);
+  };
+  await down();
+  await toLast(page, 0.8);
+  await expect.poll(bottom).toBeGreaterThan(40);
+  await expect(bar).toHaveAttribute("data-tone", "ink");
+  await down();
+  await bar.locator("a").first().evaluate((el: HTMLElement) => el.focus({ focusVisible: true, preventScroll: true } as FocusOptions));
+  await expect.poll(bottom).toBeGreaterThan(40);
+});
+
+// At 1440x900 and 1920x1080 the bar would lie on the button or the headline there.
+for (const reducedMotion of ["no-preference", "reduce"] as const) {
+  test.describe(`one jump to the end, motion: ${reducedMotion}`, () => {
+    test.use({ contextOptions: { reducedMotion } });
+    test("leaves nothing under the menu", async ({ page }) => {
+      await page.goto("/", { waitUntil: "load" });
+      const bar = page.locator("[data-site-header]");
+      await expect(bar.locator(".header-logo")).toBeAttached();
+      await scrollToY(page, 200, 200);
+      await page.evaluate(() => window.scrollTo({ top: document.documentElement.scrollHeight, behavior: "instant" as ScrollBehavior }));
+      await expect.poll(() => bar.evaluate((el) => el.getBoundingClientRect().bottom)).toBeLessThanOrEqual(0);
+    });
+  });
+}
+
+test("a footer link to a place on the page takes the keyboard there", async ({ page }, info) => {
+  test.skip(info.project.name.startsWith("webkit"), "Tab skips links in WebKit");
+  await page.goto("/", { waitUntil: "load" });
+  const links = page.locator(".last nav a[href^='/#']");
+  for (const [name, target] of [["Pricing", "pricing"], ["Planned data sources", "method-sources-title"], ["What works today", "works-today"]]) {
+    const link = links.filter({ hasText: name });
+    await link.focus();
+    await page.keyboard.press("Enter");
+    const inside = () => page.evaluate((id) => Boolean(document.activeElement?.id === `${id}-title` || document.activeElement?.closest(`#${id}`)), target);
+    await expect.poll(inside, { message: name, timeout: 15_000 }).toBe(true);
+    await expect(page.locator(`#${target}`)).toBeInViewport();
+  }
+});
+
+test("it says that the house is not the sample home, and its button leads to the sample", async ({ page }) => {
+  await page.goto("/", { waitUntil: "load" });
   await toLast(page);
+  await expect(page.locator(".last__ask")).toContainText("Photo: Essex, Massachusetts, not the sample home");
   await page.locator(".last").getByRole("link", { name: "Try the sample" }).click();
   await expect(page.locator("[data-demo-card]")).toBeInViewport();
   await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest("[data-demo-card]")))).toBe(true);

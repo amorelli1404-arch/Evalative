@@ -146,3 +146,13 @@ test("a link to one question opens it", async ({ page }) => {
   await page.goto(`/faq#${id}`);
   await expect(page.locator("main details", { has: page.locator(`[id="${id}"]`) })).toHaveAttribute("open", "");
 });
+
+// The section's light sky colour once showed as a stripe between the city and the dark ground.
+test("/faq: the photo reaches the foot of its section in every window", async ({ page }) => {
+  await page.goto("/faq", { waitUntil: "load" });
+  for (const [width, height] of [[1440, 900], [1024, 768], [667, 375], [568, 320], [412, 915], [360, 800]]) {
+    await page.setViewportSize({ width, height });
+    const gap = await page.locator(".faq-sky").evaluate((el) => el.getBoundingClientRect().bottom - el.querySelector(".dawn-photo")!.getBoundingClientRect().bottom);
+    expect(gap, `${width}x${height}`).toBeLessThanOrEqual(0.5);
+  }
+});

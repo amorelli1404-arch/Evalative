@@ -20,7 +20,7 @@ import { ClerkFailed, ClerkLoading, SignedIn, SignedOut, SignInButton, UserButto
 import Logo from "./Logo";
 import { CHAPTERS, CHAPTER_COUNT_LABEL, chapterIndex, chapterLabel, chapterNumber, getChapter, type ChapterHour, type ChapterId } from "./chapters/chapters";
 import { PHOTOS, type PhotoKey } from "./chapters/photos";
-import { useActiveChapter, useActiveChapterId, useOverFooter } from "./chapters/useActiveChapter";
+import { useActiveChapter, useActiveChapterId, useOverEnd } from "./chapters/useActiveChapter";
 import { chapterIdFromHref, isModifiedClick, scrollToChapter, useCinemaActive } from "./ProgressRail";
 import { FOUNDING_LIST_CTA } from "./roadmapData";
 import "./nav.css";
@@ -50,7 +50,6 @@ const CTA_LABEL = "Try the sample";
 
 /** Desktop header from 1280px (xl). Below it: logo, chapter label, menu button. */
 const DESKTOP_QUERY = "(min-width: 1280px)";
-const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
 
 type Follow = (e: MouseEvent<HTMLAnchorElement>, href: string) => void;
 
@@ -86,9 +85,10 @@ const LogInLink = ({ late = false }: { late?: boolean }) => (
  * - The bar is a sibling layer of the <header>, not a child, so it stays
  *   pinned at the top when the header slides away.
  * - Inside the 01 film track (CinematicTour's `evalative:cinema` event)
- *   the header hides on scroll down and shows on scroll up, at every
- *   width; never under reduced motion, with the menu open, or while focus
- *   is inside it.
+ *   and on the last page the header hides on scroll down and shows on
+ *   scroll up, at every width; never with the menu open or while focus is
+ *   inside it. Under reduced motion it does so on the last page alone, and
+ *   at once (nav.css).
  * - The nav item of the active chapter keeps a gold line (visual only;
  *   aria-current stays "page" for real pages).
  *
@@ -103,7 +103,7 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
   const [open, setOpen] = useState(false);
   const [sheet, setSheet] = useState<MenuId | null>(null);
   const [scrolled, setScrolled] = useState(false);
-  const [hiddenByScroll, setHiddenByScroll] = useState(false);
+  const [goingDown, setGoingDown] = useState(false);
   const pathname = usePathname();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const labelRef = useRef<HTMLButtonElement>(null);
@@ -112,7 +112,7 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
   const menuRef = useRef<HTMLElement>(null);
 
   const activeId = useActiveChapterId();
-  const overFooter = useOverFooter();
+  const overEnd = useOverEnd();
   const cinema = useCinemaActive();
   const active = home ? activeId : null;
   const hour = useHourUnderBar(home || Boolean(evening), evening ?? "dawn");
@@ -126,24 +126,22 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
     return () => window.removeEventListener("scroll", onScroll);
   }, [overlay]);
 
-  // D13: hide on scroll down / show on scroll up, only inside the film track.
+  // D13: hide on scroll down / show on scroll up, only inside the film track and on the last page.
+  // The direction is known everywhere: one jump to the end (End key, scrollbar) is a single scroll event.
   useEffect(() => {
-    if (!home || !cinema || open) {
-      setHiddenByScroll(false);
-      return;
-    }
-    const reduce = window.matchMedia(REDUCE_QUERY);
-    let last = window.scrollY;
+    if (!home) return;
+    let last = 0; // a page that opens further down (a reload at the end) counts as gone there
     const onScroll = () => {
-      const y = window.scrollY;
-      const delta = y - last;
-      if (Math.abs(delta) < 6) return;
+      // Where the browser lets the page bounce at its ends, the way back is no change of direction.
+      const y = Math.max(0, Math.min(window.scrollY, document.documentElement.scrollHeight - window.innerHeight));
+      if (Math.abs(y - last) < 6) return;
+      setGoingDown(y > last);
       last = y;
-      setHiddenByScroll(!reduce.matches && delta > 0);
     };
+    onScroll();
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, [home, cinema, open]);
+  }, [home]);
 
   /** Close the menu; return focus to whatever opened it unless the user is moving on (a link was chosen). */
   const closeMenu = useCallback((returnFocus: boolean) => {
@@ -211,8 +209,8 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
 
   const onCover = overlay && !scrolled && !open;
   const paper = !(home || evening) || hour === "dawn";
-  const hidden = hiddenByScroll && !open && !sheet;
-  const showChapterUi = home && active !== null && !overFooter;
+  const hidden = home && goingDown && (cinema || overEnd) && !open && !sheet;
+  const showChapterUi = home && active !== null && !overEnd;
 
   return (
     <>
@@ -226,7 +224,7 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
         data-hour={home || evening ? hour : undefined}
         data-sheet={sheet ?? undefined}
         className={`site-header ${overlay || (evening && !inFlow) ? "fixed" : "sticky"} left-0 top-0 z-50 w-full ${paper ? "" : "mk-focus-dark"}`}
-        onFocusCapture={() => setHiddenByScroll(false)}
+        onFocusCapture={() => setGoingDown(false)}
       >
         <div className="header-row">
           <span aria-hidden="true" className="header-pill" />
@@ -378,7 +376,7 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
         )}
       </header>
 
-      {home ? <ChapterBar visible={active !== null || overFooter} complete={overFooter} headerHidden={hidden} /> : null}
+      {home ? <ChapterBar visible={active !== null || overEnd} complete={overEnd} headerHidden={hidden} /> : null}
     </>
   );
 }

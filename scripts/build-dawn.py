@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the photo at the end of the homepage and at the top of /faq
+"""Builds the photo of the homepage's cover and of the top of /faq
 (public/photos/la-dawn-*.jpg): Los Angeles at first light, with enough open sky
 above the city for the name.
 
@@ -20,7 +20,12 @@ wider and softer the higher it lies, and all of it runs out into one colour,
 ZENITH. The page behind the photo has the same colour (cover/dawn-photo.css --zenith), so
 the picture has no upper edge. The city itself is untouched; two distant
 airliners, which looked like dust, are painted out.
+
+It also writes components/marketing/cover/photo.ts: both pictures at a few
+pixels, shown until the photo has loaded.
 """
+import base64
+import io
 from pathlib import Path
 
 import numpy as np
@@ -103,12 +108,25 @@ def save(a, name, w):
     print(name, w, h, f"{(OUT / name).stat().st_size // 1024} KB")
 
 
+def tiny(a, size):
+    data = io.BytesIO()
+    Image.fromarray(np.clip(np.rint(a), 0, 255).astype(np.uint8)).resize(size, Image.BOX).save(data, "JPEG", quality=70)
+    return "data:image/jpeg;base64," + base64.b64encode(data.getvalue()).decode()
+
+
 def main():
     photo = without_planes(np.asarray(Image.open(SRC).convert("RGB"), np.float32).copy())
     whole = np.concatenate([sky_above(photo), photo])
     w = whole.shape[1]
     save(whole, "la-dawn-3000.jpg", 3000)
-    save(whole[:, round(w * UPRIGHT[0]) : round(w * UPRIGHT[1])], "la-dawn-upright-1200.jpg", 1200)
+    upright = whole[:, round(w * UPRIGHT[0]) : round(w * UPRIGHT[1])]
+    save(upright, "la-dawn-upright-1200.jpg", 1200)
+    (ROOT / "components/marketing/cover/photo.ts").write_text(f"""// Written by scripts/build-dawn.py: the photo at a few pixels. It stands in its own place until it has
+// loaded, so the light words at the foot of the cover are never on a bright ground.
+
+export const PLACEHOLDER = "{tiny(whole, (24, 17))}";
+export const PLACEHOLDER_UPRIGHT = "{tiny(upright, (12, 21))}";
+""")
     room = whole.shape[0] - photo.shape[0]
     print(f"the city stands on {(room + 0.478 * photo.shape[0]) / whole.shape[0]:.4f} of the height, the tallest tower ends at {(room + 0.326 * photo.shape[0]) / whole.shape[0]:.4f}")
 

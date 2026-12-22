@@ -242,7 +242,7 @@ function useDialogOpen(railRef: RefObject<HTMLElement>): boolean {
 
 export default function ProgressRail() {
   const railRef = useRef<HTMLElement>(null);
-  const { active, progress, overFooter } = useActiveChapter();
+  const { active, progress, overEnd } = useActiveChapter();
   const cinema = useCinemaActive();
   const under = useThemeUnderRail(railRef, cinema, active);
   const dialogOpen = useDialogOpen(railRef);
@@ -252,7 +252,7 @@ export default function ProgressRail() {
   const dark = panel || under.tone === "dark";
   const activeIndex = active ? chapterIndex(active) : -1;
   // In 01 it waits a little longer, until the cover's headline and button have scrolled past it.
-  const shown = active !== null && !overFooter && (activeIndex > 0 || progress > 0.02);
+  const shown = active !== null && !overEnd && (activeIndex > 0 || progress > 0.02);
 
   const onClick = (e: MouseEvent<HTMLAnchorElement>, id: ChapterId) => {
     if (isModifiedClick(e)) return;

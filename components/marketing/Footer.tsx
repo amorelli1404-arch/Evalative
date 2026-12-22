@@ -42,7 +42,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
     title: "Method",
     links: [
       { label: "How it works", href: "/#how-it-works" },
-      { label: "Planned data sources", href: "/#how-it-works" },
+      { label: "Planned data sources", href: "/#method-sources-title" },
       { label: "What works today", href: "/#works-today" },
     ],
   },

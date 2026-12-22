@@ -48,12 +48,16 @@ export default function Hero({ onGetStarted }: { onGetStarted: (decision: HeroDe
             <svg viewBox={`${WORDMARK.x} ${WORDMARK.y} ${WORDMARK.width} ${WORDMARK.height}`} data-wordmark="cover">
               <defs>
                 <linearGradient id="cover-haze" gradientUnits="userSpaceOnUse" x1="0" y1="-170" x2="0" y2="8">
-                  <stop offset="0" stopColor={WORDMARK_INK} />
-                  <stop offset="0.5" stopColor={WORDMARK_INK} stopOpacity="0.95" />
-                  <stop offset="1" stopColor={WORDMARK_INK} stopOpacity="0.78" />
+                  <stop offset="0" stopColor="#fff" />
+                  <stop offset="0.5" stopColor="#fff" stopOpacity="0.95" />
+                  <stop offset="1" stopColor="#fff" stopOpacity="0.78" />
                 </linearGradient>
+                {/* On the whole name at once: where a letter's fill and stroke meet, nothing adds up. */}
+                <mask id="cover-air" maskUnits="userSpaceOnUse" x={WORDMARK.x - 10} y={WORDMARK.y - 10} width={WORDMARK.width + 20} height={WORDMARK.height + 20}>
+                  <rect x={WORDMARK.x - 10} y={WORDMARK.y - 10} width={WORDMARK.width + 20} height={WORDMARK.height + 20} fill="url(#cover-haze)" />
+                </mask>
               </defs>
-              <g fill="url(#cover-haze)" stroke="url(#cover-haze)">
+              <g fill={WORDMARK_INK} stroke={WORDMARK_INK} mask="url(#cover-air)">
                 {WORDMARK_LETTERS.map((d, i) => (
                   <path key={i} d={d} style={{ "--i": i } as CSSProperties} />
                 ))}

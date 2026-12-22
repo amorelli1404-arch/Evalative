@@ -4,7 +4,7 @@ Last updated: 22 Dec 2026.
 
 Every photo on the homepage is a real photograph by the person named below, used under the free Unsplash License (it does not require attribution; we credit anyway). **Representative photo, not a sample home**: none of these is the sample home in our demo, and none is captioned with a sample address, price or verdict. Locations are as listed by the photographer; "not listed" means the source page gives none.
 
-No photo here is AI-generated, and none was altered beyond what is listed. The chapter photo masters in `/photos/` are built from the originals by `scripts/build-photos.mjs`, `scripts/build-independence.py` (Long Beach at dusk), `scripts/build-dawn.py` (the cover) and `scripts/build-night.py` (the last page); download dates are in the table. Unless the row says otherwise, each master from the first script also has the shared house finish: saturation × 0.92, then a warm linear grade (R × 1.02, G × 1.00, B × 0.97). The page follows one day from first light to night, so several photos are graded darker or warmer than the originals; the exact values are in the table. Masters are JPEG q82, sRGB, metadata (EXIF, GPS) stripped. Each `-mobile-1080x1920` file is a 9:16 crop of the same photo for upright screens (crop centres are in the script); on the page the photos sit behind the text under a see-through veil.
+No photo here is AI-generated, and none was altered beyond what is listed. The chapter photo masters in `/photos/` are built from the originals by `scripts/build-photos.mjs`, `scripts/build-independence.py` (Long Beach at dusk), `scripts/build-dawn.py` (the cover) and `scripts/build-night.py` (the last page); download dates are in the table. Unless the row says otherwise, each master from the first script also has the shared house finish: saturation × 0.92, then a warm linear grade (R × 1.02, G × 1.00, B × 0.97). The page follows one day from first light to night, so several photos are graded darker or warmer than the originals; the exact values are in the table. Masters are JPEG q82 to q86, sRGB, metadata (EXIF, GPS) stripped. Each `-mobile-1080x1920` file is a 9:16 crop of the same photo for upright screens (crop centres are in the script); on the page the photos sit behind the text under a see-through veil.
 
 ## Homepage photos (self-hosted)
 
@@ -49,7 +49,7 @@ The other pages use photos from the table above, most of them with a dark layer 
 | `/privacy`, `/terms`, `/sign-in`, `/sign-up` | `city` |
 | The page for a wrong address | `living` |
 | `/tours`, start screen | `dusk`, as two smaller copies: `/tours/start-1920.webp`, `/tours/start-upright-900.webp` |
-| Sample dashboards | `farmhouse`, as a stand-in: the dashboards have no photo of a listing |
+| Sample dashboards | `lakeHouse`, as a copy of its own: `/workspace/lake-house.webp` (resized, cropped and brightened; details in `/workspace/CREDITS.md`). It stands in because the dashboards have no photo of a listing |
 
 The picture shown when someone shares a link (`/brand/link-preview.jpg`) is the cover's photo with the name, put together by `scripts/build-link-preview.mjs`.
 

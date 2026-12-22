@@ -22,11 +22,7 @@ Needs numpy and Pillow; nothing here runs in the site's build.
   sunset-city-upright.webp the same for upright screens: CROP below, cut from a
                            larger scale so it stays sharp on phones and tablets
 Put back together they are the photo again, with the name between them.
-It also writes components/marketing/cover/photo.ts (sizes, the sun's place and
-the tiny placeholder shown while the files load).
 """
-import base64
-import io
 import sys
 from pathlib import Path
 
@@ -252,19 +248,6 @@ def main():
     whole = whole.convert("RGB")
     if len(sys.argv) > 1:
         whole.save(sys.argv[1], quality=92)
-    tiny = io.BytesIO()
-    whole.resize((24, 15), Image.BOX).save(tiny, "JPEG", quality=70)
-    (ROOT / "components/marketing/cover/photo.ts").write_text(f"""// Written by scripts/build-cover.py. Do not edit by hand.
-
-/** Width / height of the cover photo, and the part of it (x) that upright screens get. */
-export const PHOTO = {{ width: {W}, height: {H}, cropX: [{CROP[0]}, {CROP[1]}] }} as const;
-
-/** The sun with its glow (sunset-sun.webp), in shares of the photo: its middle and its size. */
-export const SUN = {{ x: {SUN["cx"]}, y: {SUN["cy"]}, width: {2 * rx:.4f}, height: {2 * ry:.4f} }} as const;
-
-/** The photo at 24 x 15 pixels, shown until it has loaded. */
-export const PLACEHOLDER = "data:image/jpeg;base64,{base64.b64encode(tiny.getvalue()).decode()}";
-""")
     print("size", W, H, *(f"{p.name} {p.stat().st_size // 1024} KB" for p in sorted(OUT.glob("sunset-*"))))
 
 

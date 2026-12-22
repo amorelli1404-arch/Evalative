@@ -10,7 +10,8 @@
 /* The photo hangs on the foot of the section: the towers begin right under the
    words, whatever their length, and .faq-sky's own colour goes on above. */
 .faq-sky {
-  --depth: clamp(170px, 26svh, 260px); /* how much of the city is seen */
+  /* How much of the city is seen: never more than the photo has. */
+  --depth: min(clamp(170px, 26svh, 260px), calc(var(--ph) * (1 - var(--city))));
   --strip: calc(var(--ph) * (var(--city) - var(--towers)) + var(--depth));
   padding-bottom: var(--strip);
 }

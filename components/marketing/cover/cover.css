@@ -104,8 +104,9 @@ html.motion-ok .cover-act + * {
   display: block;
   width: 100%;
   height: auto;
-  /* Its letters rise from this edge. */
-  overflow: hidden;
+  /* Its letters rise from this edge. The hairline stroke below stands a little outside the drawing. */
+  overflow: visible;
+  clip-path: inset(-2px);
 }
 .cover-word g {
   stroke-width: 0;
@@ -459,6 +460,11 @@ html:not(.js) .cover-card__tabs {
   }
 }
 
+/* The logo comes back for the keyboard: it stands in the same place. */
+html:has(.header-logo:focus-visible) .cover-corners {
+  display: none;
+}
+
 /* Phones on their side: name, headline and button on the first screen. */
 @media (max-height: 500px) and (min-aspect-ratio: 11/10) {
   .cover {
@@ -479,6 +485,15 @@ html:not(.js) .cover-card__tabs {
 }
 
 /* On paper: the words and the sample, dark on white. */
+/* A desktop window at 400%: the words stay below the towers, and one scrolls to them. */
+@media (max-width: 500px) and (max-height: 300px) and (min-aspect-ratio: 11/10) {
+  .cover {
+    --screen: 400px;
+    --below: 200px;
+    --copy: 238px;
+  }
+}
+
 @media print {
   .cover {
     background: none;

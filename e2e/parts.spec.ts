@@ -124,7 +124,7 @@ test("7: a question opens, turns round while it moves, and closes for good", asy
   await expect(question).not.toHaveAttribute("data-fold", /.*/);
 });
 
-test("the footer carries the logo on every page", async ({ page }) => {
+test("the footer carries the logo, on the homepage's photo and on an ordinary page", async ({ page }) => {
   for (const path of ["/", "/about"]) {
     await page.goto(path, { waitUntil: "load" });
     await expect(page.locator("[data-footer-logo]")).toBeVisible();
