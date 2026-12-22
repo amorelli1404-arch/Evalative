@@ -1,8 +1,9 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { forwardRef, useCallback, useEffect, useRef, useState, type MouseEvent } from "react";
+import { forwardRef, useCallback, useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 import type { ConditionSurveyAnswers } from "../../lib/types";
+import { flyTo } from "./light/scroll";
 import DecisionGallery from "./decisions/DecisionGallery";
 import Questions from "./decisions/Questions";
 import Result from "./decisions/Result";
@@ -66,14 +67,39 @@ export function focusFirstDemoControl(root: ParentNode | null): boolean {
 }
 
 const prefersReducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-const scrollBehavior = (): ScrollBehavior => (prefersReducedMotion() ? "auto" : "smooth");
 
 /** Focus a step heading without a scroll jump; bring it into view only if it is off screen. */
 function focusHeading(el: HTMLElement | null) {
   if (!el) return;
   el.focus({ preventScroll: true });
   const top = el.getBoundingClientRect().top;
-  if (top < 72 || top > window.innerHeight - 120) el.scrollIntoView({ behavior: scrollBehavior(), block: "center" });
+  if (top < 72 || top > window.innerHeight - 120) void flyTo(el, (el.offsetHeight - window.innerHeight) / 2); // to the middle
+}
+
+const LEAVING_KEYS = ["PageDown", "PageUp", "Home", "End", "ArrowDown", "ArrowUp", " ", "Tab"];
+
+/**
+ * Whether the visitor has moved on since their last press in the demo: they
+ * pressed something else, or scrolled away. The verdict comes a second after
+ * the last answer, and must not pull them back to it.
+ */
+function useMovedOn(rootRef: RefObject<HTMLElement>): () => boolean {
+  const last = useRef({ y: 0, scrolled: false, elsewhere: false });
+  useEffect(() => {
+    const see = (e: Event) => {
+      const inside = e.target instanceof Node && Boolean(rootRef.current?.contains(e.target));
+      if (e.type === "click" && inside) last.current = { y: window.scrollY, scrolled: false, elsewhere: false };
+      else if (e.type === "pointerdown") last.current.elsewhere ||= !inside;
+      else if (e instanceof KeyboardEvent) {
+        if (e.key === "Tab") last.current.elsewhere = true;
+        else if (LEAVING_KEYS.includes(e.key)) last.current.scrolled = true;
+      } else if (e.type !== "click") last.current.scrolled = true;
+    };
+    const types = ["wheel", "touchmove", "pointerdown", "keydown", "click"];
+    types.forEach((type) => window.addEventListener(type, see, { passive: true, capture: true }));
+    return () => types.forEach((type) => window.removeEventListener(type, see, { capture: true }));
+  }, [rootRef]);
+  return useCallback(() => last.current.elsewhere || (last.current.scrolled && Math.abs(window.scrollY - last.current.y) > 40), []);
 }
 
 /**
@@ -144,6 +170,7 @@ const InteractiveDemo = forwardRef<HTMLDivElement, InteractiveDemoProps>(functio
     [ref]
   );
   const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+  const movedOn = useMovedOn(rootRef);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current !== null) {
@@ -210,19 +237,20 @@ const InteractiveDemo = forwardRef<HTMLDivElement, InteractiveDemoProps>(functio
   const handleComplete = (answers: ConditionSurveyAnswers) => {
     const picked = isGoal(answers.primary_goal) ? answers.primary_goal : goal ?? GOALS[0];
     const next = buildResult(picked, answers);
-    const show = () => {
+    /** `stay`: the visitor is still here. Whoever has scrolled on meanwhile keeps their place and the focus. */
+    const show = (stay: boolean) => {
       timerRef.current = null;
       setResult(next);
       setStep("result");
-      setFocusRequest((n) => n + 1);
+      if (stay) setFocusRequest((n) => n + 1);
     };
     clearTimer();
     if (prefersReducedMotion()) {
-      show();
+      show(true);
       return;
     }
     setStep("loading");
-    timerRef.current = setTimeout(show, LOADING_MS);
+    timerRef.current = setTimeout(() => show(!movedOn()), LOADING_MS);
   };
 
   const handleStart = (e: MouseEvent<HTMLAnchorElement>, next: Goal) => {
@@ -231,8 +259,8 @@ const InteractiveDemo = forwardRef<HTMLDivElement, InteractiveDemoProps>(functio
     e.preventDefault();
     start(next, true);
     // The sample has the screen for itself: its top comes up below the header.
-    const card = rootRef.current?.querySelector("[data-demo-card]");
-    timerRef.current = setTimeout(() => card?.scrollIntoView({ behavior: scrollBehavior(), block: "start" }), prefersReducedMotion() ? 0 : SCROLL_AFTER_MS);
+    const card = rootRef.current?.querySelector<HTMLElement>("[data-demo-card]");
+    timerRef.current = setTimeout(() => card && void flyTo(card), prefersReducedMotion() ? 0 : SCROLL_AFTER_MS);
   };
 
   const decision = goal ? decisionFor(goal) : null;

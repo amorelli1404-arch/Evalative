@@ -23,7 +23,7 @@
 .plans-after {
   --clear: 240px; /* how long the photo takes to go out before the words begin */
   position: relative;
-  padding-block: 0 clamp(96px, 11vw, 168px);
+  padding-block: 0 clamp(56px, 6vw, 88px);
   background: linear-gradient(180deg, rgb(var(--veil) / 0.12) 0, rgb(var(--veil) / 0.82) var(--clear), rgb(var(--veil) / 0.88) calc(100% - 320px), rgb(var(--veil)) 100%);
 }
 .plans-after > .wrap {

@@ -12,6 +12,9 @@ import { gsap, ScrollTrigger } from "../motion/gsap";
 import { calm, finePointer } from "./hand";
 import type Lenis from "lenis";
 
+/** What ends the wheel's glide. */
+const PRESSES = ["pointerdown", "keydown", "click"] as const;
+
 let lenis: Lenis | null = null;
 /** Set while the browser itself is scrolling somewhere because Lenis is still loading. */
 let goOn: (() => void) | null = null;
@@ -30,7 +33,16 @@ export function startSmoothScroll(): () => void {
     it.on("scroll", ScrollTrigger.update);
     gsap.ticker.add(tick);
     gsap.ticker.lagSmoothing(0);
+    // While the last turn of the wheel runs out, Lenis writes its own place in every frame: a link's jump, a key's
+    // scroll or the browser's own would be undone at once, and a button would move away under the pointer. So a
+    // press ends the glide where the page stands.
+    const halt = (e: Event) => {
+      if (e instanceof KeyboardEvent && ["Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
+      if (it.isScrolling === "smooth") it.scrollTo(window.scrollY, { immediate: true, force: true });
+    };
+    PRESSES.forEach((type) => window.addEventListener(type, halt, { capture: true, passive: true }));
     stop = () => {
+      PRESSES.forEach((type) => window.removeEventListener(type, halt, { capture: true }));
       gsap.ticker.remove(tick);
       gsap.ticker.lagSmoothing(500, 33);
       it.destroy();

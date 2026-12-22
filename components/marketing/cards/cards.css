@@ -131,6 +131,7 @@
     padding-left: 36px;
     border-left: 1px solid var(--line, rgb(255 250 240 / 0.18));
   }
+  .part--number,
   .part--reason {
     padding-right: 36px;
   }

@@ -173,8 +173,8 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
   const targetRef = useRef(0);
   const seekRef = useRef<(() => void) | null>(null);
 
-  // Gate, decided once per mount (file choice included). Motion stays live:
-  // turning reduced motion on mid-visit drops to static.
+  // Gate, decided once per mount; the file follows the window's shape. Motion
+  // stays live: turning reduced motion on mid-visit drops to static.
   const [gate, setGate] = useState<{ heavy: boolean; cut: TourCut } | null>(null);
   const [motionOK, setMotionOK] = useState(true);
   const [failed, setFailed] = useState(false);
@@ -187,10 +187,14 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
       cut: window.matchMedia(PORTRAIT_QUERY).matches ? "portrait" : "landscape",
     });
     const offMedia = onMediaChange(window.matchMedia(REDUCE_QUERY), update);
+    // A tablet is turned: the other film, or the picture would be cut to a strip without its price tags.
+    const portrait = window.matchMedia(PORTRAIT_QUERY);
+    const offTurn = onMediaChange(portrait, () => setGate((was) => was && { ...was, cut: portrait.matches ? "portrait" : "landscape" }));
     const mo = new MutationObserver(update);
     mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     return () => {
       offMedia();
+      offTurn();
       mo.disconnect();
     };
   }, []);

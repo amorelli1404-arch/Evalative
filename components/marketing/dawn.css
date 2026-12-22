@@ -24,7 +24,7 @@
    The flat colours under it tell the progress rail what it stands on
    (ProgressRail.tsx paintedAt). */
 #faq {
-  --dark: clamp(260px, 46svh, 520px);
+  --dark: clamp(180px, 30svh, 340px);
   --rose: calc(var(--dark) * 0.5152);
 }
 .evening .chapter.daybreak {

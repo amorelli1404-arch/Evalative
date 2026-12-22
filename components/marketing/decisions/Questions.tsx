@@ -117,8 +117,9 @@ export default function Questions({ goal, onComplete, onBack, focusOnMount = fal
       <p className="ask__count">
         Question {index + 1} of {questions.length}
       </p>
+      {/* The last part of the line is the verdict. */}
       <span aria-hidden="true" className="ask__line">
-        <span style={{ "--done": (index + 1) / questions.length } as CSSProperties} />
+        <span style={{ "--done": (index + 1) / (questions.length + 1) } as CSSProperties} />
       </span>
       {/* The first question comes with the sheet; the one after it comes in by itself. */}
       <div key={current.key} className={index > 0 ? "mk-swap" : undefined}>

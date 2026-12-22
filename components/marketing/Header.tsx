@@ -117,6 +117,7 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
   const active = home ? activeId : null;
   const hour = useHourUnderBar(home || Boolean(evening), evening ?? "sunset");
   const coverButtonGone = useCoverButtonGone(home);
+  const underName = useUnderClosingName(home);
 
   useEffect(() => {
     if (!overlay) return;
@@ -211,7 +212,7 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
 
   const onCover = overlay && !scrolled && !open;
   const paper = !(home || evening) || hour === "dawn";
-  const hidden = hiddenByScroll && !open && !sheet;
+  const hidden = (hiddenByScroll || underName) && !open && !sheet;
   const showChapterUi = home && active !== null && !overFooter;
 
   return (
@@ -407,6 +408,30 @@ function useHourUnderBar(on: boolean, first: ChapterHour | "sunset"): ChapterHou
     return () => watch.disconnect();
   }, [on, first]);
   return hour;
+}
+
+/** The homepage ends on the team's name as wide as the page. While it passes the top of the window the menu makes
+    way: the small name on the bar would lie on the large one, and cut it in half where the page comes to rest. */
+function useUnderClosingName(on: boolean): boolean {
+  const [under, setUnder] = useState(false);
+  useEffect(() => {
+    const name = on ? document.querySelector('[data-wordmark="closing"]') : null;
+    if (!name) return;
+    let watch: IntersectionObserver;
+    const start = () => {
+      watch?.disconnect();
+      watch = new IntersectionObserver(([entry]) => setUnder(entry.isIntersecting), { rootMargin: `0px 0px ${88 - window.innerHeight}px 0px` });
+      watch.observe(name);
+    };
+    start();
+    window.addEventListener("resize", start, { passive: true });
+    return () => {
+      watch.disconnect();
+      window.removeEventListener("resize", start);
+      setUnder(false);
+    };
+  }, [on]);
+  return under;
 }
 
 /** True once the cover's own button is off the screen (and everywhere there is none). */

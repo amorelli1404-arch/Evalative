@@ -40,16 +40,28 @@ function measure(frame: HTMLElement, goal: Goal) {
   const from = drawn(place, width / height, getComputedStyle(small).objectPosition);
   const position = getComputedStyle(large).objectPosition;
   let to = drawn(box, width / height, position);
-  if (box.width / box.height <= 3 / 4) {
+  const upright = box.width / box.height <= 3 / 4;
+  if (upright) {
     // The upright master is the middle of the same photo, cut over its full height.
     const cut = drawn(box, mobile.width / mobile.height, position);
     const whole = cut.height * (width / height);
     to = { ...cut, left: cut.left + cut.width / 2 - whole * uprightAt, width: whole };
   }
-  const k = from.height / to.height;
+  let k = from.height / to.height;
+  let x = from.left - box.left - k * (to.left - box.left);
+  let y = from.top - box.top - k * (to.top - box.top);
+  if (upright) {
+    // At that scale the cut may be narrower than the photo's place in the row: it still has to fill it.
+    const fill = Math.max(k, place.width / box.width, place.height / box.height);
+    if (fill > k) {
+      k = fill;
+      x = place.left - box.left + (place.width - k * box.width) / 2;
+      y = place.top - box.top + (place.height - k * box.height) / 2;
+    }
+  }
   const px = (n: number) => `${n.toFixed(1)}px`;
   frame.style.setProperty("--edges", [place.top - box.top, box.right - place.right, box.bottom - place.bottom, place.left - box.left].map(px).join(" "));
-  frame.style.setProperty("--picture", `translate(${px(from.left - box.left - k * (to.left - box.left))}, ${px(from.top - box.top - k * (to.top - box.top))}) scale(${k.toFixed(4)})`);
+  frame.style.setProperty("--picture", `translate(${px(x)}, ${px(y)}) scale(${k.toFixed(4)})`);
   // What is already loaded stands in until the large file is there.
   large.closest<HTMLElement>(".ground__photo")?.style.setProperty("background-image", `url("${small.currentSrc}")`);
 }
@@ -94,11 +106,13 @@ export default function DecisionBackdrop({ goal, grow }: DecisionBackdropProps) 
     if (!root || !frame) return;
     if (goal) {
       if (root.dataset.on === undefined && getComputedStyle(frame).visibility === "hidden") {
-        frame.style.transition = "none";
+        // Both: the picture has a transition of its own, and would set out from where the last one ended.
+        const moving = [frame, frame.querySelector<HTMLElement>(".ground__picture")!];
+        moving.forEach((el) => (el.style.transition = "none"));
         if (grow) measure(frame, goal);
         else ["--edges", "--picture"].forEach((name) => frame.style.removeProperty(name));
         void frame.offsetWidth; // the closed state counts as the starting point
-        frame.style.transition = "";
+        moving.forEach((el) => (el.style.transition = ""));
       }
       root.dataset.on = "";
     } else if (shown && root.dataset.on !== undefined) {

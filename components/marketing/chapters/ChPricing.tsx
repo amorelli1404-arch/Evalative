@@ -23,13 +23,12 @@ import ChapterFrame from "./ChapterFrame";
 import ChapterIntro from "./ChapterIntro";
 import FoundingOffer from "../FoundingOffer";
 import NearbyMatchFeature from "../NearbyMatchFeature";
+import { flyTo } from "../light/scroll";
 import PricingSection from "../PricingSection";
 
 function scrollToChapterTop() {
   const target = document.getElementById("pricing");
-  if (!target) return;
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  if (target) void flyTo(target);
 }
 
 export default function ChPricing() {

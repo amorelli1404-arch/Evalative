@@ -157,6 +157,8 @@ export default function SampleReportModal({ open, onClose, decision = SAMPLE_ORD
   const backdropRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
+  /** Whether the press began on the dark ground: marking text and letting go beside the sheet doesn't close it. */
+  const pressedBeside = useRef(false);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 
@@ -189,6 +191,13 @@ export default function SampleReportModal({ open, onClose, decision = SAMPLE_ORD
       }
     };
     window.addEventListener("keydown", handleKey);
+    // The Back button closes the report. Android's Chrome asks a CloseWatcher; elsewhere the browser goes one page back,
+    // and the report must not stay open over it.
+    const goBack = () => onCloseRef.current();
+    const Watcher = (window as Window & { CloseWatcher?: new () => { onclose: (() => void) | null; destroy: () => void } }).CloseWatcher;
+    const watcher = Watcher ? new Watcher() : null;
+    if (watcher) watcher.onclose = goBack;
+    window.addEventListener("popstate", goBack);
     const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
     // Make the rest of the page inert. Only elements we changed are restored,
@@ -202,6 +211,8 @@ export default function SampleReportModal({ open, onClose, decision = SAMPLE_ORD
     });
     return () => {
       window.removeEventListener("keydown", handleKey);
+      window.removeEventListener("popstate", goBack);
+      watcher?.destroy();
       document.body.style.overflow = prevOverflow;
       // Remove inert before returning focus, or the opener can't take it.
       madeInert.forEach((el) => el.removeAttribute("inert"));
@@ -223,8 +234,19 @@ export default function SampleReportModal({ open, onClose, decision = SAMPLE_ORD
   };
 
   return createPortal(
-    <div ref={backdropRef} data-lenis-prevent="" data-leaving={open ? undefined : ""} className="evening-dialog report-room mk-focus-dark" onClick={onClose}>
-      <div ref={boxRef} role="dialog" aria-modal="true" aria-labelledby="sample-report-title" className="report" onClick={(e) => e.stopPropagation()}>
+    <div
+      ref={backdropRef}
+      data-lenis-prevent=""
+      data-leaving={open ? undefined : ""}
+      className="evening-dialog report-room mk-focus-dark"
+      onPointerDown={(e) => {
+        pressedBeside.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        if (pressedBeside.current && e.target === e.currentTarget) onClose();
+      }}
+    >
+      <div ref={boxRef} role="dialog" aria-modal="true" aria-labelledby="sample-report-title" className="report">
         <div className="report__head">
           <div>
             <h2 id="sample-report-title" ref={headingRef} tabIndex={-1} className="report__name">

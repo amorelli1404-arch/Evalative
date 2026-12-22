@@ -44,7 +44,7 @@
   --sheet-line: rgb(26 26 26 / 0.14);
   --sheet-wash: rgb(21 36 102 / 0.06);
 }
-.site-header[data-hidden] {
+.site-header[data-hidden]:not(:has(:focus-visible)) {
   transform: translateY(-130%);
 }
 @media (min-width: 640px) {

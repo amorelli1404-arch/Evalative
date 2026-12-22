@@ -14,7 +14,7 @@
 // Transforms and opacity only. None of it runs with reduced motion or without
 // JS: then the cover is an ordinary first screen and the logo is always there.
 
-import { useEffect, type RefObject } from "react";
+import { useEffect, useState, type RefObject } from "react";
 import { calm, finePointer, onHand } from "../light/hand";
 import { gsap, ScrollTrigger, useMotionPattern } from "../motion/gsap";
 
@@ -27,6 +27,16 @@ const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2
 const WIDE = "(min-width: 1024px) and (min-aspect-ratio: 11/10)";
 
 export function useCoverMotion(rootRef: RefObject<HTMLDivElement>) {
+  // Whether the name travels to the logo or fades: it follows the window, so the motion is built again.
+  const [wide, setWide] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia(WIDE);
+    const read = () => setWide(query.matches);
+    read();
+    query.addEventListener("change", read);
+    return () => query.removeEventListener("change", read);
+  }, []);
+
   useMotionPattern(rootRef, () => {
     const act = rootRef.current;
     const cover = act?.querySelector<HTMLElement>(".cover");
@@ -125,8 +135,10 @@ export function useCoverMotion(rootRef: RefObject<HTMLDivElement>) {
       act.style.removeProperty("--rest");
       delete act.dataset.stays;
       delete root.dataset.name;
+      // place() sets it outside the timeline, so nothing else takes it back: a name on its way would stay small.
+      gsap.set(word, { clearProps: "transform,transformOrigin" });
     };
-  });
+  }, [wide]);
 
   // The layers stand apart. The `translate` property: scrolling keeps `transform` for itself.
   useEffect(() => {

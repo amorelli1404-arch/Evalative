@@ -23,6 +23,7 @@
 import { forwardRef, useCallback, useState } from "react";
 import InteractiveDemo, { focusFirstDemoControl, type DemoPrefill, type Goal } from "../InteractiveDemo";
 import DecisionBackdrop from "../decisions/DecisionBackdrop";
+import { flyTo } from "../light/scroll";
 import ChapterFrame from "./ChapterFrame";
 import ChapterIntro from "./ChapterIntro";
 
@@ -30,9 +31,7 @@ import ChapterIntro from "./ChapterIntro";
 export function scrollToDemoCard(root: HTMLElement | null) {
   if (!root || typeof window === "undefined") return;
   const target = root.querySelector<HTMLElement>("[data-demo-card]") ?? root;
-  const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  // html { scroll-padding-top: 88px } keeps it clear of the fixed header.
-  target.scrollIntoView({ behavior: reduce ? "auto" : "smooth", block: "start" });
+  void flyTo(target); // it goes on when the page, still loading, stops it halfway
 }
 
 /** Scroll to the demo card and focus its first control (the "Try the sample" actions). */

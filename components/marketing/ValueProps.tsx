@@ -20,15 +20,13 @@ import "./independence.css";
  * The "not enough data" refusal is not built in the engine yet, so its line
  * is worded as design intent, not as something that happens today.
  *
- * Each group reads on from its heading: "Your verdict is | Not paid for by a
- * commission". The lines keep the columns of the table above them.
+ * The group reads on from its heading: "Our numbers are | Made by formulas,
+ * not by AI". The lines keep the columns of the table above them. That no
+ * commission and no referral fee is paid stands in the three figures at the
+ * chapter's start (independence/Facts.tsx) and in the table, and not again here.
  */
 
 const GROUPS: { label: string; lines: string[] }[] = [
-  {
-    label: "Your verdict is",
-    lines: ["Not paid for by a commission", "Not paid for by a referral fee", "Not a lead form for anyone else"],
-  },
   {
     label: "Our numbers are",
     lines: ["Made by formulas, not by AI", "Shown with a confidence score", "Designed to be withheld when the data is too thin"],
@@ -44,8 +42,8 @@ export default function ValueProps({ className = "" }: { className?: string }) {
       <div data-rise="" className="ind-head">
         <h3 className="title">So the answer has no one else to please.</h3>
         <p className="lede">
-          We don&apos;t sell homes, loans or renovations. Agents, lenders and contractors do valuable work; Evalative is the second
-          opinion you check before you call them.
+          We don&apos;t sell homes, loans or renovations, and a verdict is not a lead form for anyone else. Agents, lenders and
+          contractors do valuable work; Evalative is the second opinion you check before you call them.
         </p>
       </div>
 
