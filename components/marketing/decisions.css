@@ -527,15 +527,14 @@ html.motion-ok .choices:not([data-away]) {
     grid-area: 1 / 2 / span 2;
   }
 }
-/* A long verdict scrolls past them: the question stays at the top of the window, the sample home at its foot. */
+/* A long verdict scrolls past them. The question and the sample home stay as one column, as tall as the
+   window at most: each held on its own, they slid over each other while the sheet came in from below. */
 @media (min-width: 1024px) and (min-height: 660px) {
-  .sample__head {
+  .sample__side {
     position: sticky;
     top: 104px;
-  }
-  .home-facts {
-    position: sticky;
-    bottom: 40px;
+    align-self: start;
+    min-height: min(100%, calc(100svh - 144px));
   }
 }
 

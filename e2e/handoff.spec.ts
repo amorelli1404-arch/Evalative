@@ -46,6 +46,28 @@ test.describe("with JS", () => {
     }
   });
 
+  test("the question and the sample home never lie on each other while the page scrolls", async ({ page }) => {
+    await page.goto("/?decision=sell_vs_rent#demo");
+    const card = page.locator("[data-demo-card]");
+    await expect(card).toHaveAttribute("data-demo-goal", "sell_vs_rent");
+    await card.getByRole("button", { name: "I own it and live in it" }).click();
+    await expect(card).toContainText("Rent it out");
+    const smallest = await page.evaluate(async () => {
+      const head = document.querySelector(".sample__head")!;
+      const facts = document.querySelector(".home-facts")!;
+      const top = document.querySelector(".sample")!.getBoundingClientRect().top + scrollY;
+      const end = top + document.querySelector<HTMLElement>(".sample")!.offsetHeight;
+      let gap = Infinity;
+      for (let y = top - innerHeight; y < end; y += 40) {
+        scrollTo({ top: y, behavior: "instant" });
+        await new Promise((done) => setTimeout(done, 0));
+        gap = Math.min(gap, facts.getBoundingClientRect().top - head.getBoundingClientRect().bottom);
+      }
+      return gap;
+    });
+    expect(smallest).toBeGreaterThan(16);
+  });
+
   test("refinance is not offered as working", async ({ page }) => {
     await page.goto("/");
     const row = page.locator('[data-decision-row="refinance"]');
