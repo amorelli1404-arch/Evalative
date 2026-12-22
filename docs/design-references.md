@@ -1,93 +1,78 @@
 # Design references
 
-The 50 references behind the design of Evalative's public site, and what each one is used for. We went through component libraries (React Bits, Kokonut UI, Cult UI, Animate UI, Bevel, Tactile UI, Atelier UI, 21st.dev), Codrops demos, pmndrs and other open projects, single sites, and guidance on usability and accessibility.
+What the design of Evalative's public site was measured against, and what each reference is used for. Before anything was built we opened the sites and component libraries below (React Bits, Kokonut UI, Watermelon UI, Motion Primitives, Codrops, the Osmo showcase, and the sites of homebuilders, architects, towers and advisers), kept 46 candidates, and had them scored from 0 to 10 by three separate reviews: does it look right next to the cover, does a visitor on a phone understand and trust it at once, and can it be built without faults in every browser. The score is the average.
 
-**No code was copied from any of them.** What we took is an idea, a proportion or a value; the code here was written for this site. Three packages are installed and used as such: `gsap`, `lenis` and `@number-flow/react` (licences in `public/hero/CREDITS.md`). "MIT + Commons Clause" and proprietary sources were used for ideas only.
+**No code, photo or lettering was copied from any of them.** What we took is an idea, a proportion or a value; the code here was written for this site. Three packages are installed and used as such: `gsap`, `lenis` and `@number-flow/react` (licences in `public/hero/CREDITS.md`). "Idea only" means the site is proprietary: we looked at it and nothing else.
 
 Paths are inside `components/marketing/` unless they start with another folder.
 
-## The name and the light
+## The cover and the name
 
-| | Reference | Licence | What we took | Where it is |
+| Score | Reference | Licence | What we took | Where it is |
 |---|---|---|---|---|
-| 1 | [Extruded Text](https://kokonutui.com/docs/texts/extruded-text), Kokonut UI | MIT | The pointer is the lamp; the thickness of a letter always points away from the light, on a loose spring. | The word on the cover: `cover/letters.ts` |
-| 2 | [Resin Text3D with studio light cards](https://github.com/pmndrs/examples/blob/main/examples/inter-epoxy-resin/src/App.tsx), pmndrs/examples | MIT | A very thin bevel between face and side, so that only the edges burn and the faces stay calm. | The chamfer of the cover's letters: `cover/letters.ts` |
-| 3 | [Relighting Images with Depth Maps](https://github.com/DGFX/codrops-relightning-images/blob/main/src/effect/nodes/shadow.js), Codrops demo (DGFX) | MIT | Lighting a flat photo from its depth map with a light at the pointer. | The towers of Los Angeles near the pointer: `cover/SunsetStage.tsx` |
-| 4 | [Shadow Text](https://kokonutui.com/docs/texts/shadow-text), Kokonut UI | MIT | A headline as a sundial: its shadow turns as the sun goes down. | The chapter titles and page titles: `.solid` in `evening.css` |
-| 5 | [Chapter moods: one sun that sets with the scroll](https://timbrik.com/t/average-house-size-by-year/), TimBrik, Average House Size by Year | Not stated: idea and numbers only | One sun for the whole page; every part of the page has its own light, sky and lamps. | Sunset to first light, chapter by chapter: `data-hour`, `voxels/lights.ts` |
-| 6 | [Cover card to fixed header](https://scroll-driven-animations.style/demos/cover-to-fixed-header/css/), scroll-driven-animations.style (Bramus) | Apache 2.0 | The name on the cover and the name in the bar are one thing that moves, not two that fade. | The word sinks behind the ridge, the bar carries on: `nav.css` |
-| 7 | Fieldline cover (a clip the owner sent). Instagram Reel, no public link | Proprietary: idea only | The composition: one giant word standing behind a real landscape, a small card in the corner, plain facts at the edges. | The cover: `Hero.tsx`, `cover/` |
-| 8 | [Sunrise equation](https://en.wikipedia.org/wiki/Sunrise_equation) | CC BY-SA article: the formula only | The time of today's sunset, worked out in the browser instead of typed in. | The line in the cover's corner: `lib/sunset.ts` |
+| 8.4 | [Samara, Backyard](https://www.samara.com/backyard) | Idea only | A flat, thin name over a real house at dusk is enough. No depth, no effect on the letters, one slow rise. | The cover: `Hero.tsx`, `cover/` |
+| 8.2 | [53 West 53](https://www.53w53.com/) | Idea only | A sunset skyline as the cover, and a page that ends on the name at full width. | The cover; the end of the homepage: `Footer.tsx` |
+| 7.9 | [111 West 57th Street](https://www.111w57.com/) | Idea only | The large name gets smaller with the scroll and becomes the logo in the menu, so cover and page are one movement. | `cover/useCoverMotion.ts` |
+| 7.9 | [Hanna Stína](https://www.hannastina.is) (found in the Osmo showcase) | Idea only | One flat name as wide as the screen, striking by size and letterform alone. | The width of the name: `cover/cover.css` |
+| 7.2 | [Culdesac](https://culdesac.com/) | Idea only | A name laid straight on a photograph, where the picture is plain. | The name stands in the sky, not on the city |
+| 6.9 | [Rivian](https://rivian.com/) | Idea only | A flat name behind a cut-out subject reads as depth without any 3D. | The skyline stands in front of the name's feet: `scripts/build-cover.py` |
+| 6.6 | [Kereliott](https://kereliott.com/) | Idea only | The name standing on the edge of the picture like letters on a wall. | The name's line above the roofs |
+| | Fieldline cover (a clip the owner sent; no public link) | Idea only | One giant word behind a real landscape, a small card in one corner, plain facts at the edges. | The composition of the cover |
+| | [Sunrise equation](https://en.wikipedia.org/wiki/Sunrise_equation) | CC BY-SA article: the formula only | The time of today's sunset, worked out in the browser instead of typed in. | The line in the cover's corner: `lib/sunset.ts` |
 
-## The pixel storm and its houses
+## The chapters
 
-| | Reference | Licence | What we took | Where it is |
+| Score | Reference | Licence | What we took | Where it is |
 |---|---|---|---|---|
-| 9 | [Animating 160,000 Cubes (per-cube time window)](https://github.com/damarberlari/visualizing-dithering-codrops/blob/main/src/Grid/shaders/vertexShader.glsl), Codrops demo (Damar Berlari) | MIT (stated in README) | One cube drawn many times; one number from 0 to 1 per house, in which every cube has its own moment, so it runs both ways. | Building and coming apart: `voxels/engine.ts` |
-| 10 | [Turning 3D Models to Voxel Art (Voxelizer)](https://github.com/uuuulala/Threejs-voxel-art-tutorial/blob/master/js/main.js), Codrops tutorial (uuuulala) | MIT | A house as a list of small cubes, worked out once, ahead of drawing. Our houses are drawn by our own code, not made from a model. | `voxels/grid.ts`, `voxels/houses.ts`, `voxels/things.ts`, `voxels/bake.worker.ts` |
-| 11 | [Voxel vertex ambient occlusion](https://0fps.net/2013/07/03/ambient-occlusion-for-minecraft-like-worlds/), 0fps article (Mikola Lysenko) | None stated on the article | Darkening a cube's corner only where neighbours touch, worked out once. | Under eaves and in windows: `voxels/grid.ts` |
-| 12 | [The Polygon Shredder](https://github.com/spite/polygon-shredder/blob/master/index.html), spite/polygon-shredder | MIT | Loose boxes that travel through a field of wind. Ours is a tilted ring, without noise. | The cubes and small houses between chapters: `voxels/engine.ts`, `voxels/storm.ts` |
-| 13 | [Cubes (instanced, sprung, lit)](https://www.reactbits.dev/animations/cubes), React Bits | MIT + Commons Clause | A block of cubes that answers the hand. | A finished house turns a little towards the pointer: `voxels/storm.ts` |
-| 14 | [Contact shadows](https://github.com/pmndrs/drei/blob/master/src/core/ContactShadows.tsx), pmndrs/drei | MIT | A shadow on the ground that gets darker as the thing lands. | Under every house: `voxels/engine.ts` |
-| 15 | [A neighbourhood that spreads out from one house](https://timbrik.com/t/average-house-size-by-year/), TimBrik, Average House Size by Year | Not stated: idea and numbers only | A neighbourhood that spreads until it is a street. | The six houses at the end of the homepage: `chapters/ChFaq.tsx` |
-| 16 | [Pixel Scroll](https://www.atelier-ui.com/docs/components/scroll/pixel-scroll), Atelier UI | MIT | One change of scene made of square cells, from the ground up. | The street of lit houses at each chapter's edge: `street.css`, `scripts/build-street.mjs` |
+| 8.4 | [Olson Kundig](https://olsonkundig.com/) | Idea only | A still photograph and one sentence at a time. | "Independent by design": `independence/`, `independence.css` |
+| 8.0 | [Cover, process list](https://buildcover.com/) | Idea only | The steps stay together on the left, the current one at full strength; the picture on the right follows. | "How it works": `method/`, `method.css` |
+| 7.8 | [Luxury Presence, plans](https://www.luxurypresence.com/plans/) | Idea only | Plans without a glow and without a "most popular" badge: name, one line of purpose, limits. | Pricing: `PricingSection.tsx`, `pricing.css` |
+| 7.6 | [Homebound](https://www.homebound.com/) | Idea only | Four tall photographs of houses side by side; the chosen one opens, the others stay as strips. | "Choose your decision": `decisions/`, `decisions.css` |
+| 7.5 | [Luxury Presence, home page](https://www.luxurypresence.com/) | Idea only | Warm black and gold on full-width pictures, darkened only where the words stand. | The colours in `evening.css` |
+| 7.3 | [Animations for Sticky Sections](https://github.com/codrops/StickySections), Codrops | MIT | The section stays and darkens while the next one slides over it. Tied to the scroll, so it runs backwards too. | The cover and the first chapter: `cover/useCoverMotion.ts` |
+| 6.9 | [Domain Money](https://www.domainmoney.com/) | Idea only | One claim, one figure, and the working right beside it. | The verdict: `InstantSampleReportPreview.tsx`, `verdict/` |
+| 6.8 | [Mosaicist](https://www.mosaicist.com/) (found in the Osmo showcase) | Idea only | Something that isn't ready stands in the row like the others and simply says so. | "Coming soon" on the fourth decision |
+| 6.6 | [Slideshow Animations, demo 1](https://github.com/codrops/SlideshowAnimations), Codrops | MIT | The picture inside a frame moves a little against the slide, which gives depth. | The rooms: `tours/RoomSlides.tsx` |
+| 6.2 | [Accordion Gallery](https://www.reactbits.dev/components/accordion-gallery), React Bits | MIT + Commons Clause | How wide the open photo is against the closed ones, and an opening of about 0.65 s. | `decisions/DecisionGallery.tsx` |
+| 6.2 | [Footer 16 and 27](https://github.com/WatermelonCorp/watermellon-registry), Watermelon UI | MIT | A photograph at the end of the page with the name as one flat word, and the links quietly below it. | `Footer.tsx`, `dawn.css` |
+| 6.0 | [Primora](https://primora.xyz/) (found in the Osmo showcase) | Idea only | Open columns between hairlines on one baseline, instead of three boxes. | Pricing: `pricing.css` |
+| 6.0 | [Savvy Wealth, independence](https://www.savvywealth.com/independence) | Idea only | A sober comparison table with its own column only a shade lighter, and no red crosses. | `ComparisonMatrix.tsx` |
+| 5.9 | [Carousel](https://www.reactbits.dev/components/carousel), React Bits | MIT + Commons Clause | One wide picture, dimmed neighbours at the edges, a fine progress line and two arrows. | `tours/RoomSlides.tsx` |
 
-## Paper, brass and figures
+## Pointer, menu and movement
 
-| | Reference | Licence | What we took | Where it is |
+| Score | Reference | Licence | What we took | Where it is |
 |---|---|---|---|---|
-| 17 | [Texture Card (stacked hairline bevels)](https://www.cult-ui.com/docs/components/texture-card), Cult UI | MIT | A thick, machined edge made of stacked one-pixel lines, and the pressed groove as a divider. | Every sheet: `.paper` and `.groove` in `evening.css`, `pricing.css` |
-| 18 | [Tilted Card (shadow and glare as one light)](https://www.reactbits.dev/components/tilted-card), React Bits | MIT + Commons Clause | Tilt, shadow and shine come from the same two angles. | Verdict card, plans, demo: `data-tilt` in `light/layer.ts` |
-| 19 | [Holo Card, 'gold' preset](https://www.reactbits.dev/components/holo-card), React Bits | MIT + Commons Clause | Gold that is nearly dull at rest and wakes when card and light line up. | The gold seal on the verdict: `cards/Seal.tsx` |
-| 20 | [holo.spot Foil Emboss paper card](https://github.com/dmitrykurash/holospot/blob/main/docs/materials/emboss.md), holospot (Dmitry Kurash) | MIT | The proportions of heavy card with stamped foil. | Same seal, and the printed frame of the plans |
-| 21 | [Stamp and Seal](https://bevel-ui.vercel.app/components/stamp), Bevel | MIT | A seal that is read from light and shadow only and lands with one press. | The wax seal on the envelope: `pricing.css` |
-| 22 | [Gauge and Dial](https://bevel-ui.vercel.app/components/dial), Bevel | MIT | An instrument needle over an ivory face. | The confidence score: `cards/Dial.tsx` |
-| 23 | [Mechanical Odometer with a true carry](https://21st.dev/@cipriantitire/components/mechanical-odometer), Tactile UI, listed on 21st.dev | MIT | Drums with ten faces, where the figure is carried over. | All results and prices: `numbers/DrumNumber.tsx` |
-| 24 | [NumberFlow](https://number-flow.barvian.me) | MIT (package in use) | Figures that roll from one value to the next. | The small sample card on the cover: `cover/SampleCard.tsx` |
-| 25 | [3D pushable button with four timings](https://www.joshwcomeau.com/animation/3d-button/), Josh W. Comeau | Not stated: values as reference, own code | Different timings for hover, press, release and leaving. | The gold button as a brass key: `.mk-btn` in `evening.css` |
-| 26 | [Depth Scroll Effects, variation 07 Riffle](https://github.com/codrops/DepthScrollEffects/blob/main/js/riffle.js), Codrops | MIT | Sheets that stand in depth and tip back when they are not being read. | The five steps of chapter 04: `method.css` |
-| 27 | [Flick Card](https://kokonutui.com/docs/cards/card-flip), Kokonut UI | MIT | A card with visible thickness. We left out turning it over: a price should not hide on a back side. | The step sheets of chapter 04 |
-| 28 | [A thick 3D card that turns out of the dark, edge first](https://www.moto-card.com/), Moto Card | Proprietary site: idea and values only | A single turn as the entrance. | The sheet that falls over the edge of its lot in the plans: `pricing.css` |
-| 29 | [Spec Sheet](https://tactileui.dev/blocks/spec-sheet), Tactile UI | Proprietary: idea only, no code | A comparison with lit and unlit lamps next to words, in two columns on phones. | The lamps are the windows of two houses: `ComparisonMatrix.tsx` |
-| 30 | [FAQ Index](https://tactileui.dev/blocks/faq-drawer), Tactile UI | MIT | Questions as index cards with tabs in a drawer, on native `<details>`. | The questions of chapter 07: `HomeFaq.tsx`, `dawn.css` |
-
-## The visitor's light and moving about
-
-| | Reference | Licence | What we took | Where it is |
-|---|---|---|---|---|
-| 31 | [Critically damped spring on the GSAP ticker](https://github.com/codrops/DepthScrollEffects/blob/main/js/spring.js), Codrops (DepthScrollEffects, js/spring.js) | MIT | One small spring that owns the position of the light for the whole page. | `light/hand.ts` |
-| 32 | [Spotlight Card (light that reaches neighbours)](https://www.reactbits.dev/components/spotlight-card), React Bits | MIT + Commons Clause | Light that reaches the edge of the next card before the pointer does. | `data-lit` in `light/layer.ts` |
-| 33 | [Magnet with a single-owner registry](https://www.reactbits.dev/animations/magnet), React Bits | MIT + Commons Clause | All magnetic buttons share one listener; only the nearest one leans. | `light/layer.ts` |
-| 34 | [Cursor with follower](https://animate-ui.com/docs/components/animate/cursor), Animate UI | MIT + Commons Clause | A follower with a spring of its own. We never hide the real pointer. | The ring and the warm pool: `light/LightLayer.tsx` |
-| 35 | [Floating focus: a focus ring that travels](https://github.com/Q42/floating-focus-a11y/blob/master/src/floating-focus.scss), Q42 floating-focus-a11y | MIT | One light that travels between focused controls. The normal focus outline stays. | After Tab the light goes to the control: `light/hand.ts` |
-| 36 | [Lenis core: one scroll clock on native scroll](https://github.com/darkroomengineering/lenis/blob/main/packages/core/src/lenis.ts), Lenis (darkroom.engineering) | MIT | Wheel steps smoothed on the browser's own scrolling, one clock for everything. | `light/scroll.ts` (package in use) |
-| 37 | [Scrubbed, pinned timeline with labels](https://gsap.com/docs/v3/Plugins/ScrollTrigger/), GSAP ScrollTrigger | GSAP standard no-charge licence | Scenes tied to the scroll with named moments. | The film, the cover, the sunrise: `motion/` (package in use) |
-| 38 | [SplitText masked line reveal](https://gsap.com/docs/v3/Plugins/SplitText/), GSAP SplitText | GSAP standard no-charge licence | Title lines that rise from behind their own edge. Done without SplitText. | `motion/LineReveal.tsx` |
-| 39 | [One flight, always clearing the obstacles](https://github.com/codrops/CinemaSeatPreview/blob/main/js/rig.js), Codrops (CinemaSeatPreview, js/rig.js) | MIT for the code | Long jumps have a capped length, and a reduced-motion version without flight. | `flyTo()` in `light/scroll.ts` |
-| 40 | [Back-to-top button: nine guidelines](https://www.nngroup.com/articles/back-to-top/), Nielsen Norman Group | Copyright article: guidance only | When a back-to-top button should appear, where it stands, and that it has words. | `light/BackToTop.tsx` |
-| 41 | [Navigation Menu: hover intent and direction](https://github.com/radix-ui/primitives/blob/main/packages/react/navigation-menu/src/navigation-menu.tsx), Radix Primitives | MIT | Hover intent: wait before the first menu, change at once between neighbours. | The menus in the bar: `Header.tsx` |
-| 42 | [Disclosure navigation](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/), WAI-ARIA Authoring Practices Guide | W3C Software License | A site menu is a button and a plain list of links. | Same menus and the phone menu |
-| 43 | [Gooey Sticky Menu: a material that ages with the page](https://github.com/codrops/GooeyStickyMenu/blob/main/js/materials.js), Codrops | MIT | One material per part of the page for the bar, with the text colour following in time. | The bar goes from smoked glass to paper: `nav.css` |
-| 44 | [Chapter Rail](https://www.reactbits.dev/micro/chapter-rail), React Bits | MIT + Commons Clause | Progress cut into the chapters' real parts. | The seven segments on the bar on phones: `Header.tsx` |
+| 6.3 | [Magnet](https://www.reactbits.dev/animations/magnet), React Bits | MIT + Commons Clause | All magnetic buttons share one listener; only the nearest one leans, by a few pixels. | `light/layer.ts` |
+| 5.6 | [Scroll Index](https://kokonutui.com/docs/navigation/scroll-index), Kokonut UI | MIT | The chapters as a rail of hairlines; the one being read is longer. | `ProgressRail.tsx` |
+| | [Cursor with follower](https://animate-ui.com/docs/components/animate/cursor), Animate UI | MIT + Commons Clause | A follower with a spring of its own. We never hide the real pointer. | The ring and the light: `light/LightLayer.tsx` |
+| | [Floating focus: a focus ring that travels](https://github.com/Q42/floating-focus-a11y/blob/master/src/floating-focus.scss), Q42 floating-focus-a11y | MIT | One light that travels between focused controls. The normal focus outline stays. | After Tab the light goes to the control: `light/hand.ts` |
+| | [Lenis core: one scroll clock on native scroll](https://github.com/darkroomengineering/lenis/blob/main/packages/core/src/lenis.ts), Lenis (darkroom.engineering) | MIT | Wheel steps smoothed on the browser's own scrolling, one clock for everything. | `light/scroll.ts` (package in use) |
+| | [Scrubbed, pinned timeline with labels](https://gsap.com/docs/v3/Plugins/ScrollTrigger/), GSAP ScrollTrigger | GSAP standard no-charge licence | Scenes tied to the scroll with named moments. | The film, the cover, the end of the page: `motion/` (package in use) |
+| | [SplitText masked line reveal](https://gsap.com/docs/v3/Plugins/SplitText/), GSAP SplitText | GSAP standard no-charge licence | Title lines that rise from behind their own edge. Done without SplitText. | `motion/LineReveal.tsx` |
+| | [One flight, always clearing the obstacles](https://github.com/codrops/CinemaSeatPreview/blob/main/js/rig.js), Codrops (CinemaSeatPreview, js/rig.js) | MIT for the code | Long jumps have a capped length, and a reduced-motion version without flight. | `flyTo()` in `light/scroll.ts` |
+| | [Back-to-top button: nine guidelines](https://www.nngroup.com/articles/back-to-top/), Nielsen Norman Group | Copyright article: guidance only | When a back-to-top button should appear, where it stands, and that it has words. | `light/BackToTop.tsx` |
+| | [Navigation Menu: hover intent and direction](https://github.com/radix-ui/primitives/blob/main/packages/react/navigation-menu/src/navigation-menu.tsx), Radix Primitives | MIT | Hover intent: wait before the first menu, change at once between neighbours. | The menus in the bar: `Header.tsx` |
+| | [Disclosure navigation](https://www.w3.org/WAI/ARIA/apg/patterns/disclosure/examples/disclosure-navigation/), WAI-ARIA Authoring Practices Guide | W3C Software License | A site menu is a button and a plain list of links. | Same menus and the phone menu |
+| | [Chapter Rail](https://www.reactbits.dev/micro/chapter-rail), React Bits | MIT + Commons Clause | Progress cut into the chapters' real parts. | The seven segments on the bar on phones: `Header.tsx` |
 
 ## Rules we worked by
 
-| | Reference | Licence | What we took | Where it is |
+| Score | Reference | Licence | What we took | Where it is |
 |---|---|---|---|---|
-| 45 | [Pause, Stop, Hide (WCAG 2.2.2)](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html), W3C WAI | W3C document: requirement cited | What moves by itself ends within five seconds. | The storm rests while one reads; the cover's drift on phones stops after 4.8 s |
-| 46 | [Responsive design for motion: five vestibular triggers](https://webkit.org/blog/7551/responsive-design-for-motion/), WebKit blog | Not stated: guidance only | With reduced motion: no zoom, spin, parallax or tilt; colour and content stay. | `html.motion-ok` rules everywhere; finished houses as pictures |
-| 47 | [Tabs pattern, WAI-ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) | W3C Software License | Arrow keys, roles and focus for tabs. | The index tabs of the verdict: `InstantSampleReportPreview.tsx` |
-| 48 | [Modal dialog pattern, WAI-ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) | W3C Software License | Where focus goes when a window opens and closes. | The sample report: `SampleReportModal.tsx` |
-| 49 | [Design engineering rules by Emil Kowalski](https://aiforui.dev/skills/emil-design-eng) | Not stated: guidance only | Under 300 ms for controls, strong ease-out, nothing grows from zero, hover only with a mouse. | `--ease-enter`, `--ease-ui` and the timings of all controls |
-| 50 | [Choreographing motion](https://aiforui.dev/skills/choreograph) | Not stated: guidance only | One entrance per container; no waiting on menus; nothing blocks a click. | All entrances: `useSeen`, `needs-seen` |
+| | [Pause, Stop, Hide (WCAG 2.2.2)](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html), W3C WAI | W3C document: requirement cited | What moves by itself ends within five seconds. | Nothing plays by itself except the film one scrolls through |
+| | [Responsive design for motion: five vestibular triggers](https://webkit.org/blog/7551/responsive-design-for-motion/), WebKit blog | Not stated: guidance only | With reduced motion: no zoom, spin, parallax or tilt; colour and content stay. | `html.motion-ok` rules everywhere |
+| | [Tabs pattern, WAI-ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) | W3C Software License | Arrow keys, roles and focus for tabs. | The tabs of the verdict: `InstantSampleReportPreview.tsx` |
+| | [Modal dialog pattern, WAI-ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) | W3C Software License | Where focus goes when a window opens and closes. | The sample report: `SampleReportModal.tsx` |
+| | [Design engineering rules by Emil Kowalski](https://aiforui.dev/skills/emil-design-eng) | Not stated: guidance only | Under 300 ms for controls, strong ease-out, nothing grows from zero, hover only with a mouse. | `--ease-enter`, `--ease-ui` and the timings of all controls |
+| | [Choreographing motion](https://aiforui.dev/skills/choreograph) | Not stated: guidance only | One entrance per container; no waiting on menus; nothing blocks a click. | All entrances: `useSeen`, `needs-seen` |
 
 ## Looked at closely and left out
 
-- [Seam Transitions, variation 02 Crumble](https://github.com/codrops/SeamTransitions/blob/main/js/seams/crumble.js) (Codrops): The photo's edge would crumble right where the headline and the button stand.
-- [The film lights the room](https://github.com/codrops/CinemaSeatPreview/blob/main/js/light.js) (Codrops (CinemaSeatPreview, js/light.js)): The drone film fills the screen, so there is no room around it left to light.
-- [Pixel Cascade](https://smoothui.dev/docs/components/pixel-cascade) (SmoothUI): A menu should open at once, every time.
-- [Flowing Menu band (two edges on two springs)](https://www.reactbits.dev/components/flowing-menu) (React Bits): A second moving highlight next to the pointer's light.
-- [Sticky Footer (page lifts off the footer)](https://www.fancycomponents.dev/docs/components/blocks/sticky-footer) (Fancy Components): The page already ends with the city, the word and the street.
-- [Ghost outline: the other choice drawn over the house](https://timbrik.com/t/average-house-size-by-year/) (TimBrik, Average House Size by Year): A ghost of the option we advise against confused more than it explained.
-- [A total built from standing plates](https://robinhood.com/us/en/gold/) (Robinhood Gold, annual value section): A second way of showing one sum; the tape already shows every step.
-- Background cube grids, split-flap text, target cursors, frosted glass bars, holographic card effects: common looks that say nothing about homes or about evidence.
+- [Scroll Expand](https://www.reactbits.dev/animations/scroll-expand) (React Bits, 5.9) and [Scroll Stack](https://www.reactbits.dev/components/scroll-stack) (React Bits, 4.6): widely used, and a second growing picture next to the cover and the film.
+- [Scroll Reveal](https://www.reactbits.dev/text-animations/scroll-reveal) (React Bits, 5.7): words that light up one by one make people wait for a sentence.
+- [Islas Secas](https://www.islassecas.com/) (5.8): the photograph seen through the letters. The licence of our cover photo doesn't allow it to become part of a name or logo.
+- [Pebble](https://pebblelife.com/) (6.3): letters that change colour at the edge of the photo. Beautiful, and one effect too many on a cover that already moves.
+- [Reschio](https://www.reschio.com/) (5.3) and [Central Park Tower](https://centralparktower.com/) (5.1): they take over the mouse wheel. We never do.
+- [Text Shimmer](https://motion-primitives.com/docs/text-shimmer) (3.4), [Shadow Text](https://kokonutui.com/docs/texts/shadow-text) (2.1), [Lenticular Card](https://kokonutui.com/docs/cards/lenticular-card) (1.3): effects on the letters or on cards. The name is flat on purpose.
+- [Pricing Widget](https://raw.githubusercontent.com/WatermelonCorp/watermellon-registry/main/public/r/pricing-widget.json) (Watermelon UI, 3.9): made for a checkout, and nothing is on sale yet.
