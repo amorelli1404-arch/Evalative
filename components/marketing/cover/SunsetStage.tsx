@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { PHOTO } from "./skyline";
-import { WORD } from "./word";
+import { createLetters } from "./letters";
 
 /**
  * components/marketing/cover/SunsetStage.tsx
@@ -38,7 +38,14 @@ uniform sampler2D img, city, sky, dep, word;
 uniform vec2 crop;   // x offset and width of the shown part of the photo
 uniform vec2 par;    // parallax at depth 1, in shares of the photo
 uniform float dusk;  // 0 = as photographed, 1 = the sun is behind the trees
+uniform vec4 frame;  // the part of the canvas the word's texture covers
 varying vec2 v;
+
+vec4 letters(vec2 at){
+  vec2 q = (at - frame.xy) / frame.zw;
+  vec2 inside = step(0.002, q) * step(q, vec2(0.998));
+  return texture2D(word, vec2(q.x, 1.0 - q.y)) * inside.x * inside.y;
+}
 
 const vec2 SUN = vec2(0.2665, 0.6420);
 const vec2 SUN_R = vec2(0.0590, 0.0822);
@@ -78,15 +85,24 @@ void main(){
   vec3 wanted = texture2D(sky, s).rgb * mix(vec3(1.0), vec3(0.66, 0.44, 0.52), dusk) + vec3(0.02, 0.01, 0.05) * dusk;
   wanted += sunAt(s - vec2(0.080, 0.190) * dusk) * low;
 
-  vec2 w = v + vec2(par.x / crop.y, par.y) * 0.13 - vec2(0.0, 0.085 * dusk);
-  float letter = texture2D(word, w).r;
-  wanted = mix(wanted, vec3(1.0), letter);
+  // The evening is deeper above the word's feet (the same veil as .cover-sky::before).
+  wanted *= mix(vec3(1.0), vec3(0.66, 0.50, 0.50), smoothstep(0.60, 0.12, f.y) * 0.9);
+
+  // The haze carries the letters' shadows away from the sun.
+  vec2 sun = vec2((SUN.x + 0.080 * dusk - crop.x) / crop.y, SUN.y + 0.190 * dusk);
+  // mod: some drivers' sin() breaks down on large numbers and would paint the top of the sky black.
+  float grain = fract(sin(dot(mod(gl_FragCoord.xy, 256.0), vec2(12.9898, 78.233))) * 43758.5453);
+  float shadow = 0.0;
+  for (int i = 0; i < 12; i++) shadow += letters(mix(v, sun, (float(i) + grain) / 12.0 * 0.30)).a * (1.0 - float(i) / 13.0);
+  wanted *= 1.0 - 0.052 * shadow * (1.0 - dusk * 0.7);
+
+  vec4 solid = letters(v);
+  float letter = solid.a;
+  wanted = wanted * (1.0 - letter) + solid.rgb;
 
   vec3 kept = photo(c) - (1.0 - a) * was;   // the city, or the sky's own fine texture (not on the letters)
   vec3 o = kept * mix(1.0, 0.55, dusk) * (1.0 - letter * step(a, 0.02)) + (1.0 - a) * wanted;
-  // mod: some drivers' sin() breaks down on large numbers and would paint the top of the sky black.
-  float grain = fract(sin(dot(mod(gl_FragCoord.xy, 256.0), vec2(12.9898, 78.233))) * 43758.5453) - 0.5;
-  gl_FragColor = vec4(o + grain / 170.0, 1.0);
+  gl_FragColor = vec4(o + (grain - 0.5) / 170.0, 1.0);
 }
 `;
 
@@ -95,6 +111,8 @@ const LAYERS = { city: "/hero/sunset-mask.png", sky: "/hero/sunset-sky.jpg", dep
 /** Share of the first screen's height that has scrolled away when the sun is down. */
 const SUN_DOWN_AT = 0.7;
 const MAX_PIXELS = 4_000_000;
+/** How far the letters run back towards the sun: their far end is 1 / (1 + DEPTH) of the front. */
+const DEPTH = 0.115;
 /** The nearest layer moves by this many parallaxes (0.22 + depth 1 in the shader). */
 const NEAREST = 1.22;
 /** Touch screens drift for this long after the last scroll, then rest. */
@@ -135,7 +153,7 @@ export default function SunsetStage({ photoRef, wordRef }: { photoRef: RefObject
     if (!canvas || !photo || !wordBox || reduce.matches || conn?.saveData) return;
     // alpha: true although every pixel is opaque: Chrome without a GPU crops an "opaque" WebGL layer
     // wrongly under the fixed header and leaves a hole there; like this the photo below fills it.
-    const gl = canvas.getContext("webgl", { alpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: true });
+    const gl = canvas.getContext("webgl2", { alpha: true, antialias: false, depth: false, stencil: false, powerPreference: "low-power", failIfMajorPerformanceCaveat: true });
     if (!gl) return;
 
     const program = gl.createProgram();
@@ -160,8 +178,12 @@ export default function SunsetStage({ photoRef, wordRef }: { photoRef: RefObject
     gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
 
     const uniform = (name: string) => gl.getUniformLocation(program, name);
-    const u = { crop: uniform("crop"), par: uniform("par"), dusk: uniform("dusk") };
-    const textures = ["img", "city", "sky", "dep", "word"].map((name, unit) => {
+    const u = { crop: uniform("crop"), par: uniform("par"), dusk: uniform("dusk"), frame: uniform("frame") };
+    const word = createLetters(gl);
+    if (!word) return;
+    gl.useProgram(program);
+    gl.uniform1i(uniform("word"), 4);
+    const textures = ["img", "city", "sky", "dep"].map((name, unit) => {
       const texture = gl.createTexture();
       gl.activeTexture(gl.TEXTURE0 + unit);
       gl.bindTexture(gl.TEXTURE_2D, texture);
@@ -184,13 +206,13 @@ export default function SunsetStage({ photoRef, wordRef }: { photoRef: RefObject
     let slow = 0;
     let driftEnd = 0;
     const room = { left: 0, right: 0 }; // how far the photo may move before its edge would show
-    const goal = { x: 0, y: 0, dusk: 0 };
+    const goal = { x: 0, y: 0, dusk: 0, hx: 0.5, hy: 0.4, hand: 0 };
     const finePointer = window.matchMedia("(pointer: fine)").matches;
     const pointer = { x: 0, y: 0 };
-    const now = { x: 0, y: 0, dusk: 0 };
+    const now = { x: 0, y: 0, dusk: 0, hx: 0.5, hy: 0.4, hand: 0 };
 
-    const letters = document.createElement("canvas");
-    const outline = new Path2D(WORD.d);
+    const place: [number, number, number, number] = [0, 0, 1, 1]; // the word in the canvas, in shares of it
+    let crop: readonly [number, number] = [0, 1];
     let upright = false; // which of the two photos the texture holds
     let swapping = false; // the screen was turned and the other photo is still loading
     const fillPhoto = () => {
@@ -198,26 +220,29 @@ export default function SunsetStage({ photoRef, wordRef }: { photoRef: RefObject
       upright = photo.naturalWidth < photo.naturalHeight;
     };
 
-    const drawWord = () => {
+    const placeWord = () => {
       const box = canvas.getBoundingClientRect();
-      const word = wordBox.getBoundingClientRect();
-      const k = canvas.width / box.width;
-      letters.width = canvas.width;
-      letters.height = canvas.height;
-      const ctx = letters.getContext("2d");
-      if (!ctx) return;
-      ctx.fillStyle = "#000";
-      ctx.fillRect(0, 0, letters.width, letters.height);
-      const scale = (word.width / WORD.width) * k;
-      ctx.setTransform(scale, 0, 0, scale, (word.left - box.left) * k - WORD.x * scale, (word.top - box.top) * k - WORD.y * scale);
-      ctx.fillStyle = "#fff";
-      ctx.fill(outline);
-      fill(4, letters);
+      const at = wordBox.getBoundingClientRect();
+      place.splice(0, 4, (at.left - box.left) / box.width, (at.top - box.top) / box.height, at.width / box.width, at.height / box.height);
+      gl.activeTexture(gl.TEXTURE0 + 4);
+      word.resize(place, [canvas.width, canvas.height]);
     };
 
     const draw = () => {
+      const [x0, wide] = crop;
+      const sun = [(0.2665 + 0.08 * now.dusk - x0) / wide, 0.642 + 0.19 * now.dusk] as const;
+      // The word moves a little, its far end more: seen from another place, not just shifted.
+      const box = [place[0] - (now.x / wide) * 0.13, place[1] - (now.y + now.dusk * 0.02) * 0.13 + 0.085 * now.dusk, place[2], place[3]] as const;
+      const far = [sun[0] + (now.x / wide) * 26, sun[1] + now.y * 30, DEPTH] as const;
+      word.draw({ sun, far, box, dusk: now.dusk, hand: [now.hx, now.hy, now.hand] });
+      gl.useProgram(program);
+      gl.viewport(0, 0, canvas.width, canvas.height);
+      gl.bindBuffer(gl.ARRAY_BUFFER, quad);
+      gl.activeTexture(gl.TEXTURE0 + 4);
+      gl.bindTexture(gl.TEXTURE_2D, word.texture);
       gl.uniform2f(u.par, now.x, now.y + now.dusk * 0.02);
       gl.uniform1f(u.dusk, now.dusk);
+      gl.uniform4f(u.frame, word.frame[0], word.frame[1], word.frame[2], word.frame[3]);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };
 
@@ -232,14 +257,15 @@ export default function SunsetStage({ photoRef, wordRef }: { photoRef: RefObject
       const k = Math.min(window.devicePixelRatio || 1, 2, Math.sqrt(MAX_PIXELS / (clientWidth * clientHeight)));
       canvas.width = Math.round(clientWidth * k);
       canvas.height = Math.round(clientHeight * k);
-      gl.viewport(0, 0, canvas.width, canvas.height);
       const [x0, x1] = upright ? PHOTO.cropX : [0, 1];
+      crop = [x0, x1 - x0];
+      gl.useProgram(program);
       gl.uniform2f(u.crop, x0, x1 - x0);
       const box = canvas.getBoundingClientRect();
       const share = (x1 - x0) / box.width / NEAREST;
       room.left = Math.max(0, -box.left) * share;
       room.right = Math.max(0, box.right - document.documentElement.clientWidth) * share;
-      drawWord();
+      placeWord();
       draw();
       setStage("ready");
       wake();
@@ -265,9 +291,12 @@ export default function SunsetStage({ photoRef, wordRef }: { photoRef: RefObject
       const follow = 1 - Math.exp(-dt * 4.5); // the same feel at 60 and 120 Hz
       now.x += (goal.x - now.x) * follow;
       now.y += (goal.y - now.y) * follow;
+      now.hx += (goal.hx - now.hx) * Math.min(1, follow * 1.8);
+      now.hy += (goal.hy - now.hy) * Math.min(1, follow * 1.8);
+      now.hand += (goal.hand - now.hand) * follow;
       now.dusk += (goal.dusk - now.dusk) * Math.min(1, follow * 2);
       draw();
-      const settled = Math.abs(goal.x - now.x) + Math.abs(goal.y - now.y) < 0.00004 && Math.abs(goal.dusk - now.dusk) < 0.0006;
+      const settled = Math.abs(goal.x - now.x) + Math.abs(goal.y - now.y) < 0.00004 && Math.abs(goal.dusk - now.dusk) < 0.0006 && Math.abs(goal.hx - now.hx) + Math.abs(goal.hy - now.hy) < 0.0005 && Math.abs(goal.hand - now.hand) < 0.004;
       if (!settled || drifting) raf = requestAnimationFrame(frame);
     };
     const wake = () => {
@@ -281,6 +310,11 @@ export default function SunsetStage({ photoRef, wordRef }: { photoRef: RefObject
       if (e.pointerType !== "mouse") return;
       pointer.x = (e.clientX / window.innerWidth) * 2 - 1;
       pointer.y = (e.clientY / window.innerHeight) * 2 - 1;
+      const box = canvas.getBoundingClientRect();
+      goal.hx = (e.clientX - box.left) / box.width;
+      goal.hy = (e.clientY - box.top) / box.height;
+      if (goal.hand === 0) Object.assign(now, { hx: goal.hx, hy: goal.hy });
+      goal.hand = 1;
       wake();
     };
     const onPhoto = () => {
@@ -352,6 +386,7 @@ export default function SunsetStage({ photoRef, wordRef }: { photoRef: RefObject
       window.removeEventListener("pointermove", onPointer);
       window.removeEventListener("scroll", wake);
       document.removeEventListener("visibilitychange", wake);
+      word.dispose();
       textures.forEach((t) => gl.deleteTexture(t));
       gl.deleteBuffer(quad);
       gl.deleteProgram(program);

@@ -14,8 +14,8 @@
   --width: max(105vw, calc(var(--screen) * var(--ratio) * 1.05));
   --height: calc(var(--width) / var(--ratio));
   --left: clamp(calc(100vw - var(--width)), calc(50vw + var(--word) * 0.39 - var(--width) * 0.8375), -1.2vw);
-  --base: 0.525;
-  --word: min(88vw, calc(var(--screen) * 1.6));
+  --base: 0.452;
+  --word: min(95vw, calc(var(--screen) * 1.62));
   --copy: 228px;
   --top: min(0px, max(calc(var(--screen) - var(--height)), calc(var(--screen) - var(--copy) - var(--height) * 0.77)));
   --edge: clamp(20px, 3.4vw, 48px);
@@ -83,17 +83,25 @@
     clip-path: url(#cover-sky-upright);
   }
 }
+/* The evening is deeper above the letters (SunsetStage draws the same veil). */
+.cover-sky::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(180deg, rgb(58 16 20 / 0.44) 0, rgb(58 16 20 / 0.42) 14%, rgb(58 16 20 / 0.2) 38%, rgb(58 16 20 / 0) 60%);
+}
 .cover-word {
   position: absolute;
   left: calc(50vw - var(--left) - var(--word) / 2);
-  /* On its line (0.20385 = WORD.ascent / WORD.width), but never up against the header. */
-  top: max(calc(var(--height) * var(--base) - var(--word) * 0.20385), calc(96px - var(--top)));
+  /* On its line (0.19318 = WORD.ascent / WORD.width), but never up against the header. */
+  top: max(calc(var(--height) * var(--base) - var(--word) * 0.19318), calc(96px - var(--top)));
   width: var(--word);
 }
 .cover-word svg {
   display: block;
   width: 100%;
   height: auto;
+  overflow: visible;
 }
 .cover-stage {
   position: absolute;

@@ -2,7 +2,7 @@
 
 import dynamic from "next/dynamic";
 import { getImageProps } from "next/image";
-import { useRef, useState } from "react";
+import { useRef, useState, type CSSProperties } from "react";
 import type { SampleDecision } from "../../lib/marketingSamples";
 import CornerDetails from "./cover/CornerDetails";
 import SampleCard from "./cover/SampleCard";
@@ -21,9 +21,10 @@ import "./cover/cover.css";
  * Layers, back to front, all inside .cover-box, which has the photo's own
  * proportions so that everything is placed in shares of the photo:
  *   1. the photo (<img>, the page's largest paint)
- *   2. the word, an SVG clipped to the open sky (cover/skyline.ts)
+ *   2. the word, an SVG clipped to the open sky (cover/skyline.ts): solid
+ *      letters that run back towards the sun
  *   3. SunsetStage: the same picture in WebGL once the page is up, so the sun
- *      can set and the layers can move
+ *      can set, the layers can move and the letters turn in its light
  *
  * Photo: Soly Moses on Pexels (public/hero/CREDITS.md). Files and outline:
  * scripts/build-cover.py.
@@ -36,6 +37,9 @@ export type HeroDecision = SampleDecision;
 const HEADLINE = ["Renovate, sell, rent or buy?", "One independent verdict,", "with the math behind it."];
 
 const [CROP_START, CROP_END] = PHOTO.cropX;
+
+/** The letters' sides in the last sun: in shade, half lit, lit. */
+const BRASS = ["#7a2f16", "#c96a28", "#f0b25c"] as const;
 
 export default function Hero({ onGetStarted }: { onGetStarted: (decision: HeroDecision) => void }) {
   const [decision, setDecision] = useState<HeroDecision>("rent_vs_buy");
@@ -66,8 +70,15 @@ export default function Hero({ onGetStarted }: { onGetStarted: (decision: HeroDe
         </picture>
         <div className="cover-sky">
           <div ref={wordRef} className="cover-word">
-            <svg viewBox={`${WORD.x} ${WORD.y} ${WORD.width} ${WORD.height}`} fill="#fff">
-              <path d={WORD.d} />
+            <svg viewBox={`${WORD.x} ${WORD.y} ${WORD.width} ${WORD.height}`}>
+              {WORD.letters.map((front, i) => (
+                <g key={i} className="cover-letter" style={{ "--i": i } as CSSProperties}>
+                  {WORD.sides[i].map((d, tone) => (
+                    <path key={tone} d={d} fill={BRASS[tone]} />
+                  ))}
+                  <path d={front} fill="#fffdf8" stroke="#ffe2ad" strokeWidth={9} strokeLinejoin="round" paintOrder="stroke" />
+                </g>
+              ))}
             </svg>
           </div>
         </div>
