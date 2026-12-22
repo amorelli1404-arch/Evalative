@@ -1,5 +1,5 @@
 import { computeMockEvaluation, LOCAL_MARKET_MULTIPLIER, NATIONAL_BASELINE_COST, NATIONAL_RECOUP_RATE } from "./mockEvaluation";
-import { DEFAULT_ASSUMPTIONS, toCapitalInputs } from "./premiumTypes";
+import { DEFAULT_ASSUMPTIONS, REINVESTMENT_RETURN_PERCENT, rentVsBuyBreakdown, sellVsRentBreakdown, toCapitalInputs } from "./premiumTypes";
 import type { SampleDecision } from "./marketingSamples";
 
 /**
@@ -36,7 +36,6 @@ const factor = (label: string, value: number, op: TapeOp): TapeLine => ({ label,
 
 const A = toCapitalInputs(DEFAULT_ASSUMPTIONS);
 const MONTHS = A.holdingYears * 12;
-const REINVESTED_AT = 5; // % a year, as in calculateSellVsRent
 
 /** The last line takes the rounding of the others (a dollar or two), so the tape adds up as printed. */
 function settle(lines: TapeLine[], result: number): TapeLine[] {
@@ -49,19 +48,16 @@ function settle(lines: TapeLine[], result: number): TapeLine[] {
 }
 
 function rentOrBuy(): TapeLine[] {
-  const later = A.homeValue * (1 + A.annualAppreciationPercent / 100) ** A.holdingYears;
-  const rent = A.monthlyRent * MONTHS;
-  const own = A.monthlyOwnCost * MONTHS;
-  const gain = later - A.homeValue;
-  const selling = (later * A.sellingCostPercent) / 100;
-  const result = Math.round(rent - own + gain - selling);
+  const b = rentVsBuyBreakdown(A);
+  const result = Math.round(b.totalRentCost - b.totalBuyCost);
   return [
     ...settle(
       [
-        money(`Rent you don't pay, ${MONTHS} months`, rent, "+"),
-        money(`Gain in home value, ${A.annualAppreciationPercent}% a year`, gain, "+"),
-        money(`Selling costs later, ${A.sellingCostPercent}%`, selling, "−"),
-        money(`Cost of owning, ${MONTHS} months`, own, "−"),
+        money(`Rent you don't pay, ${MONTHS} months`, b.totalRentCost, "+"),
+        money(`Gain in home value, ${A.annualAppreciationPercent}% a year`, b.equityGained, "+"),
+        money("Part of the loan you repay", b.principalRepaid, "+"),
+        money(`Selling costs later, ${A.sellingCostPercent}%`, b.sellingCosts, "−"),
+        money(`Cost of owning, ${MONTHS} months`, b.ownershipPayments, "−"),
       ],
       result,
     ),
@@ -70,21 +66,19 @@ function rentOrBuy(): TapeLine[] {
 }
 
 function sellOrRent(): TapeLine[] {
-  const later = A.homeValue * (1 + A.annualAppreciationPercent / 100) ** A.holdingYears;
-  const kept = A.homeValue * (1 - A.sellingCostPercent / 100);
-  const sell = kept * (1 + REINVESTED_AT / 100) ** A.holdingYears;
-  const net = (A.monthlyRent - A.monthlyOwnCost) * MONTHS;
-  const selling = (later * A.sellingCostPercent) / 100;
-  const result = Math.round(net + later - selling - sell);
+  const b = sellVsRentBreakdown(A);
+  const net = b.rentalCashFlow;
+  const result = Math.round(b.rentPathValue - b.sellPathValue);
   const rentAhead = result > 0;
   // The path that wins comes first and the other is taken from it, so the result is never negative.
   const op = (sign: 1 | -1): TapeOp => (sign > 0 === rentAhead ? "+" : "−");
   const keep = [
-    money(`Home value in ${A.holdingYears} years if you rent it out`, later, op(1)),
-    money("Selling costs you would pay then", selling, op(-1)),
+    money(`Home value in ${A.holdingYears} years if you rent it out`, b.futureValue, op(1)),
+    money("Loan you would still owe then", A.loanBalanceAtExit, op(-1)),
+    money("Selling costs you would pay then", b.futureSellingCosts, op(-1)),
     money(net < 0 ? "Rent that falls short of costs" : "Rent left after costs", net, op(net < 0 ? -1 : 1)),
   ];
-  const now = money(`Sell now, reinvest at ${REINVESTED_AT}% a year`, sell, op(-1));
+  const now = money(`Sell now, repay the loan, reinvest at ${REINVESTMENT_RETURN_PERCENT}% a year`, b.sellPathValue, op(-1));
   const lines = rentAhead ? [...keep, now] : [now, ...keep];
   return [...settle(lines, Math.abs(result)), money(rentAhead ? "Renting it out is ahead by" : "Selling is ahead by", result, "=", true)];
 }

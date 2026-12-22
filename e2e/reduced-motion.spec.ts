@@ -1,3 +1,4 @@
+import { SAMPLES } from "../lib/marketingSamples";
 import { expect, scrollIntoChapter, scrollThrough, test } from "./fixtures";
 
 // T5: reduced motion gives the calm static version.
@@ -22,7 +23,7 @@ test("no motion classes, no film, everything visible and final", async ({ page }
 
   // The verdict's number is final at once.
   await scrollIntoChapter(page, "verdict", 1200, 50);
-  await expect(page.locator("#verdict-panel dd[data-on] .count__shown")).toHaveText("+$48,171", { timeout: 1000 });
+  await expect(page.locator("#verdict-panel dd[data-on] .count__shown")).toHaveText(SAMPLES.rent_vs_buy.number, { timeout: 1000 });
 
   await scrollThrough(page, 600, 40);
   const hidden = await page.evaluate(() =>

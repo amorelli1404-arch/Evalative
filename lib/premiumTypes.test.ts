@@ -11,11 +11,15 @@
 
 import { describe, expect, it } from "vitest";
 import {
+  DEFAULT_ASSUMPTIONS,
   calculateFinancing,
   calculateInvestmentScenario,
   calculateInvestmentVerdict,
   calculateRemainingLoanBalance,
+  calculateRentVsBuy,
   calculateScenarioCases,
+  calculateSellVsRent,
+  toCapitalInputs,
   type InvestmentScenarioInputs,
 } from "./premiumTypes";
 
@@ -104,6 +108,42 @@ describe("calculateInvestmentScenario", () => {
     expect(result.cashOnCashReturnPercent).toBe(0);
     expect(Number.isFinite(result.roiPercent)).toBe(true);
     expect(result.roiPercent).toBe(0);
+  });
+});
+
+describe("capital decisions", () => {
+  // 0% interest, 0% growth, no tax, upkeep or insurance: every figure can be checked by hand.
+  const PLAIN = {
+    ...DEFAULT_ASSUMPTIONS, homeValue: 300000, downPaymentPercent: 20, interestRatePercent: 0, loanTermYears: 20, monthlyRent: 1500,
+    annualInsurance: 0, annualMaintenancePercent: 0, annualPropertyTaxPercent: 0, annualAppreciationPercent: 0, holdingYears: 10, sellingCostPercent: 5,
+  };
+
+  it("sell vs rent takes the loan off both paths", () => {
+    // Sell: 285000 - 240000 owed = 45000, at 5% for 10 years = 73300. Rent: 500 x 120 + 285000 - 120000 = 225000.
+    const result = calculateSellVsRent(toCapitalInputs(PLAIN));
+    expect(result.recommendedAction).toBe("Rent it out");
+    expect(result.netAdvantage).toBe(Math.round(225000 - 45000 * Math.pow(1.05, 10)));
+  });
+
+  it("sell vs rent counts vacancy and the management fee, rent vs buy does not", () => {
+    const withCosts = { ...PLAIN, vacancyPercent: 10, managementPercent: 10 };
+    // Rent kept: 1500 x 0.9 x 0.9 = 1215, so 285 a month less over 120 months.
+    const before = calculateSellVsRent(toCapitalInputs(PLAIN)).netAdvantage;
+    expect(before - calculateSellVsRent(toCapitalInputs(withCosts)).netAdvantage).toBe(285 * 120);
+    expect(calculateRentVsBuy(toCapitalInputs(withCosts))).toEqual(calculateRentVsBuy(toCapitalInputs(PLAIN)));
+  });
+
+  it("rent vs buy does not count principal repaid as a cost", () => {
+    // Rent: 180000. Buy: 120000 paid, all of it principal, plus 15000 selling costs.
+    const result = calculateRentVsBuy(toCapitalInputs(PLAIN));
+    expect(result.recommendedAction).toBe("Buy");
+    expect(result.netAdvantage).toBe(180000 - 15000);
+  });
+
+  it("stays finite when a sale would not clear the loan", () => {
+    const result = calculateSellVsRent(toCapitalInputs({ ...PLAIN, downPaymentPercent: 0, monthlyRent: 0 }));
+    expect(Number.isFinite(result.netAdvantage)).toBe(true);
+    expect(result.confidenceScore).toBeLessThanOrEqual(95);
   });
 });
 

@@ -66,6 +66,11 @@ export function calculateMonthlyMortgagePayment(loanAmount: number, annualRatePe
   return loanAmount * (numerator / denominator);
 }
 
+/** Mortgage payments no longer due because the hold runs past the end of the loan. */
+function paymentsSavedAfterPayoff(monthlyPayment: number, holdingYears: number, loanTermYears: number): number {
+  return monthlyPayment * 12 * Math.max(0, holdingYears - loanTermYears);
+}
+
 export function calculateFinancing(inputs: FinancingInputs): FinancingOutput {
   const downPayment = inputs.purchasePrice * (inputs.downPaymentPercent / 100);
   const loanAmount = inputs.purchasePrice - downPayment;
@@ -276,6 +281,20 @@ export interface CapitalDecisionInputs {
   annualAppreciationPercent: number;
   holdingYears: number;
   sellingCostPercent: number; // agent commission + closing at eventual sale
+  /** Rent left after empty months and the management fee. A landlord's income; an owner-occupier has neither cost. */
+  monthlyRentCollected: number;
+  /** What is owed today, and what will still be owed at the end of the hold. */
+  loanBalanceNow: number;
+  loanBalanceAtExit: number;
+  /** Payments in monthlyOwnCost that stop once the loan is paid off within the hold. */
+  mortgagePaymentsSaved: number;
+  /** One-off costs of buying (closing costs). Omitted = 0, the original behavior. Only rent-vs-buy pays them. */
+  purchaseClosingCosts?: number;
+}
+
+/** How far apart the two paths are, against the larger of them. Either can be zero or negative once loans are counted. */
+function relativeGap(advantage: number, a: number, b: number): number {
+  return Math.abs(advantage) / Math.max(1, Math.abs(a), Math.abs(b));
 }
 
 export interface CapitalDecisionOutput {
@@ -286,17 +305,39 @@ export interface CapitalDecisionOutput {
   reasoning: string;
 }
 
-export function calculateRentVsBuy(inputs: CapitalDecisionInputs): CapitalDecisionOutput {
+/** Every figure the rent-vs-buy comparison is made of, so a breakdown and the verdict can never disagree. */
+export interface RentVsBuyBreakdown {
+  totalRentCost: number;
+  futureValue: number;
+  equityGained: number;
+  sellingCosts: number;
+  principalRepaid: number;
+  ownershipPayments: number;
+  closingCosts: number;
+  /** Net cost of buying: payments and one-off costs, less the principal repaid and the value gained. */
+  totalBuyCost: number;
+}
+
+export function rentVsBuyBreakdown(inputs: CapitalDecisionInputs): RentVsBuyBreakdown {
   const totalRentCost = inputs.monthlyRent * 12 * inputs.holdingYears;
   const appreciationFactor = Math.pow(1 + inputs.annualAppreciationPercent / 100, inputs.holdingYears);
   const futureValue = inputs.homeValue * appreciationFactor;
   const equityGained = futureValue - inputs.homeValue;
   const sellingCosts = futureValue * (inputs.sellingCostPercent / 100);
-  const totalBuyCost = inputs.monthlyOwnCost * 12 * inputs.holdingYears - equityGained + sellingCosts;
+  // Principal paid off is kept as equity, so only the rest of each payment is a cost.
+  const principalRepaid = inputs.loanBalanceNow - inputs.loanBalanceAtExit;
+  const ownershipPayments = inputs.monthlyOwnCost * 12 * inputs.holdingYears - inputs.mortgagePaymentsSaved;
+  const closingCosts = inputs.purchaseClosingCosts ?? 0;
+  const totalBuyCost = ownershipPayments - principalRepaid - equityGained + sellingCosts + closingCosts;
+  return { totalRentCost, futureValue, equityGained, sellingCosts, principalRepaid, ownershipPayments, closingCosts, totalBuyCost };
+}
+
+export function calculateRentVsBuy(inputs: CapitalDecisionInputs): CapitalDecisionOutput {
+  const { totalRentCost, totalBuyCost } = rentVsBuyBreakdown(inputs);
 
   const netAdvantage = Math.round(totalRentCost - totalBuyCost);
   const recommendedAction = netAdvantage > 0 ? "Buy" : "Continue renting";
-  const magnitude = Math.abs(netAdvantage) / Math.max(totalRentCost, totalBuyCost);
+  const magnitude = relativeGap(netAdvantage, totalRentCost, totalBuyCost);
   const confidenceScore = Math.min(95, Math.round(60 + magnitude * 100));
 
   return {
@@ -305,28 +346,48 @@ export function calculateRentVsBuy(inputs: CapitalDecisionInputs): CapitalDecisi
     confidenceScore,
     netAdvantage: Math.abs(netAdvantage),
     reasoning: netAdvantage > 0
-      ? `Buying saves an estimated $${Math.abs(netAdvantage).toLocaleString("en-US")} over ${inputs.holdingYears} years after accounting for appreciation and eventual selling costs.`
+      ? `Buying saves an estimated $${Math.abs(netAdvantage).toLocaleString("en-US")} over ${inputs.holdingYears} years after appreciation, the loan you repay and eventual selling costs.`
       : `Renting saves an estimated $${Math.abs(netAdvantage).toLocaleString("en-US")} over ${inputs.holdingYears} years at these assumptions.`,
   };
 }
 
-export function calculateSellVsRent(inputs: CapitalDecisionInputs): CapitalDecisionOutput {
-  const netSaleProceeds = inputs.homeValue * (1 - inputs.sellingCostPercent / 100);
-  const reinvestmentReturn = 5.0; // assumed alternative investment return, consistent with backend roi_engine.py's ALTERNATIVE_INVESTMENT_ANNUAL_RETURN_PCT
-  const sellPathValue = netSaleProceeds * Math.pow(1 + reinvestmentReturn / 100, inputs.holdingYears);
+/** Assumed yearly return on sale proceeds invested elsewhere; the backend's ALTERNATIVE_INVESTMENT_ANNUAL_RETURN_PCT. */
+export const REINVESTMENT_RETURN_PERCENT = 5.0;
 
-  const annualNetRental = (inputs.monthlyRent - inputs.monthlyOwnCost) * 12;
+/** Every figure the sell-vs-rent comparison is made of. */
+export interface SellVsRentBreakdown {
+  sellingCostsNow: number;
+  netSaleProceeds: number;
+  sellPathValue: number;
+  rentalCashFlow: number;
+  futureValue: number;
+  futureSellingCosts: number;
+  rentPathValue: number;
+}
+
+export function sellVsRentBreakdown(inputs: CapitalDecisionInputs): SellVsRentBreakdown {
+  const sellingCostsNow = inputs.homeValue * (inputs.sellingCostPercent / 100);
+  const netSaleProceeds = inputs.homeValue - sellingCostsNow - inputs.loanBalanceNow;
+  // A sale that does not clear the loan leaves a debt, not money to invest.
+  const sellPathValue = netSaleProceeds > 0 ? netSaleProceeds * Math.pow(1 + REINVESTMENT_RETURN_PERCENT / 100, inputs.holdingYears) : netSaleProceeds;
+
+  const rentalCashFlow = (inputs.monthlyRentCollected - inputs.monthlyOwnCost) * 12 * inputs.holdingYears + inputs.mortgagePaymentsSaved;
   const appreciationFactor = Math.pow(1 + inputs.annualAppreciationPercent / 100, inputs.holdingYears);
   const futureValue = inputs.homeValue * appreciationFactor;
   // The rental path still sells eventually, so it pays selling costs too --
   // just on the appreciated value at the end of the holding period.
   // Leaving them out would bias every comparison toward renting it out.
   const futureSellingCosts = futureValue * (inputs.sellingCostPercent / 100);
-  const rentPathValue = annualNetRental * inputs.holdingYears + futureValue - futureSellingCosts;
+  const rentPathValue = rentalCashFlow + futureValue - futureSellingCosts - inputs.loanBalanceAtExit;
+  return { sellingCostsNow, netSaleProceeds, sellPathValue, rentalCashFlow, futureValue, futureSellingCosts, rentPathValue };
+}
+
+export function calculateSellVsRent(inputs: CapitalDecisionInputs): CapitalDecisionOutput {
+  const { sellPathValue, rentPathValue } = sellVsRentBreakdown(inputs);
 
   const netAdvantage = Math.round(rentPathValue - sellPathValue);
   const recommendedAction = netAdvantage > 0 ? "Rent it out" : "Sell now";
-  const magnitude = Math.abs(netAdvantage) / Math.max(sellPathValue, rentPathValue);
+  const magnitude = relativeGap(netAdvantage, sellPathValue, rentPathValue);
   const confidenceScore = Math.min(95, Math.round(60 + magnitude * 100));
 
   return {
@@ -452,15 +513,21 @@ export function toFinancingInputs(a: PropertyAssumptions): FinancingInputs {
   };
 }
 
-/** Monthly cost of owning comes straight from the financing calculator. */
+/** Monthly cost of owning, rent collected and the loan come straight from the financing calculator. */
 export function toCapitalInputs(a: PropertyAssumptions): CapitalDecisionInputs {
+  const financing = calculateFinancing(toFinancingInputs(a));
   return {
     homeValue: a.homeValue,
     monthlyRent: a.monthlyRent,
-    monthlyOwnCost: calculateFinancing(toFinancingInputs(a)).totalMonthlyCost,
+    monthlyOwnCost: financing.totalMonthlyCost,
     annualAppreciationPercent: a.annualAppreciationPercent,
     holdingYears: a.holdingYears,
     sellingCostPercent: a.sellingCostPercent,
+    monthlyRentCollected: a.monthlyRent - financing.monthlyVacancyLoss - financing.monthlyManagement,
+    loanBalanceNow: financing.loanAmount,
+    loanBalanceAtExit: calculateRemainingLoanBalance(financing.loanAmount, a.interestRatePercent, a.loanTermYears, a.holdingYears),
+    mortgagePaymentsSaved: paymentsSavedAfterPayoff(financing.monthlyMortgagePayment, a.holdingYears, a.loanTermYears),
+    purchaseClosingCosts: a.homeValue * (a.closingCostPercent / 100),
   };
 }
 

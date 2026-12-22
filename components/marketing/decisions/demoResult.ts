@@ -5,7 +5,7 @@
 
 import { computeMockCapitalEvaluation, computeMockEvaluation } from "../../../lib/mockEvaluation";
 import { SAMPLES } from "../../../lib/marketingSamples";
-import { DEFAULT_ASSUMPTIONS as A, toCapitalInputs } from "../../../lib/premiumTypes";
+import { DEFAULT_ASSUMPTIONS as A, REINVESTMENT_RETURN_PERCENT, toCapitalInputs } from "../../../lib/premiumTypes";
 import type { ConditionSurveyAnswers, EvaluationOutput, FormattedCard } from "../../../lib/types";
 import { toCardContent, type SampleCardContent } from "../SampleEvaluations";
 import type { Goal } from "./decisions";
@@ -61,12 +61,12 @@ export function buildResult(goal: Goal, answers: ConditionSurveyAnswers): DemoRe
       goal === "rent_vs_buy"
         ? [
             `Cost of renting = monthly rent × ${MONTHS} months.`,
-            `Cost of buying = monthly cost of owning × ${MONTHS} months, minus the home's projected gain in value, plus selling costs at the end.`,
+            `Cost of buying = monthly cost of owning × ${MONTHS} months, minus the part of the loan you repay and the home's projected gain in value, plus selling costs at the end.`,
             "The verdict goes to whichever costs less; the number is the gap between them.",
           ]
         : [
-            "Sell path = sale price after selling costs, reinvested at an assumed market return.",
-            `Rent-out path = (rent − monthly cost of owning) × ${MONTHS} months, plus the home's projected value at the end, less selling costs then.`,
+            `Sell path = sale price after selling costs and the loan, reinvested at an assumed ${REINVESTMENT_RETURN_PERCENT}% a year.`,
+            `Rent-out path = (rent − monthly cost of owning) × ${MONTHS} months, plus the home's projected value at the end, less the loan still owed and selling costs then.`,
             "The verdict goes to whichever path ends with more; the number is the gap between them.",
           ];
     return { goal, project: null, content: cleanContent({ ...toCardContent(SAMPLES[goal]), confidence }), inputs: CAPITAL_INPUTS, formula };

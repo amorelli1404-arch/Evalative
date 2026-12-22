@@ -18,7 +18,7 @@ export interface MarketingSample {
   tab: string;
   place: string;
   verdict: string;
-  /** Headline figure, e.g. "+$48,171" or "108%". */
+  /** Headline figure, e.g. "+$80,755" or "108%". */
   number: string;
   numberCaption: string;
   reason: string;
@@ -69,8 +69,8 @@ function capitalSample(goal: "sell_vs_rent" | "rent_vs_buy"): MarketingSample {
       number: `+${usd(advantage)}`,
       numberCaption: sell ? `ahead of renting it out, over ${years} years` : `ahead of selling, over ${years} years`,
       reason: sell
-        ? "Selling and reinvesting the proceeds is projected to net more than renting it out once rent, costs, appreciation and selling costs are counted."
-        : "Renting it out is projected to net more than selling once rent, costs, appreciation and selling costs are counted.",
+        ? "Selling and reinvesting the proceeds is projected to net more than renting it out once the loan, rent, costs, appreciation and selling costs are counted."
+        : "Renting it out is projected to net more than selling once the loan, rent, costs, appreciation and selling costs are counted.",
       next: sell
         ? "Ask two or three local agents for a listing-price opinion before you decide."
         : "Get a rental estimate from a local property manager to confirm the rent assumption.",
@@ -86,7 +86,7 @@ function capitalSample(goal: "sell_vs_rent" | "rent_vs_buy"): MarketingSample {
     number: `+${usd(advantage)}`,
     numberCaption: buy ? `ahead of renting, over ${years} years` : `ahead of buying, over ${years} years`,
     reason: buy
-      ? `Buying saves an estimated ${usd(advantage)} over ${years} years after accounting for appreciation and eventual selling costs.`
+      ? `Buying saves an estimated ${usd(advantage)} over ${years} years after appreciation, the loan you repay and eventual selling costs.`
       : `Renting saves an estimated ${usd(advantage)} over ${years} years once the costs of owning are counted.`,
     next: buy ? "Get pre-approved so you know your real rate before you make an offer." : "Revisit this when rates or local prices move.",
     confidence,

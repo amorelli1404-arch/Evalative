@@ -7,7 +7,7 @@
 // what it says. The true figure is in the page as text from the start and is
 // what screen readers and printers get.
 //
-//   <Figure value="+$48,171" />            counts once when first seen
+//   <Figure value="+$80,755" />            counts once when first seen
 //   <Figure value={…} play={false} />      stands still (plan prices)
 //
 // The size comes from the font-size around it.
@@ -17,7 +17,7 @@ import "./figure.css";
 
 const COUNT_MS = 1300;
 
-/** "+$48,171" as its sign, the number and what follows it; null when there is nothing to count. */
+/** "+$80,755" as its sign, the number and what follows it; null when there is nothing to count. */
 function read(value: string) {
   const found = /^(\D*)([\d,]+(?:\.(\d+))?)(\D*)$/.exec(value);
   if (!found) return null;
@@ -30,9 +30,9 @@ function read(value: string) {
 }
 
 export interface FigureProps {
-  /** The figure as it is written: "+$48,171", "84%". */
+  /** The figure as it is written: "+$80,755", "84%". */
   value: string;
-  /** Read out instead of the bare figure, e.g. "about $48,171 ahead". */
+  /** Read out instead of the bare figure, e.g. "about $80,755 ahead". */
   label?: string;
   play?: boolean;
   className?: string;
