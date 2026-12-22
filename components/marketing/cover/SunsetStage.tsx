@@ -39,6 +39,7 @@ uniform vec2 crop;   // x offset and width of the shown part of the photo
 uniform vec2 par;    // parallax at depth 1, in shares of the photo
 uniform float dusk;  // 0 = as photographed, 1 = the sun is behind the trees
 uniform vec4 frame;  // the part of the canvas the word's texture covers
+uniform vec4 lamp;   // the visitor's light on the canvas, its strength, and the canvas' width / height
 varying vec2 v;
 
 vec4 letters(vec2 at){
@@ -102,6 +103,18 @@ void main(){
 
   vec3 kept = photo(c) - (1.0 - a) * was;   // the city, or the sky's own fine texture (not on the letters)
   vec3 o = kept * mix(1.0, 0.55, dusk) * (1.0 - letter * step(a, 0.02)) + (1.0 - a) * wanted;
+
+  // The visitor's light falls on the city: the depth picture says which way each wall faces.
+  if (a > 0.01 && lamp.z > 0.01) {
+    vec2 d = vec2(2.5 / 512.0, 2.5 / 323.0);
+    vec2 slope = vec2(texture2D(dep, c + vec2(d.x, 0.0)).r - texture2D(dep, c - vec2(d.x, 0.0)).r, texture2D(dep, c + vec2(0.0, d.y)).r - texture2D(dep, c - vec2(0.0, d.y)).r);
+    vec2 way = (lamp.xy - v) * vec2(lamp.w, 1.0);
+    float facing = max(0.0, dot(normalize(vec3(-slope * 7.0, 1.0)), normalize(vec3(way, 0.09))));
+    // Not on the lower part, where the headline stands.
+    float reach = exp(-dot(way, way) * 15.0) * (0.25 + 0.75 * facing) * smoothstep(0.74, 0.58, v.y);
+    vec3 glow = photo(c) * vec3(1.75, 0.98, 0.42) + vec3(0.055, 0.026, 0.008);
+    o += a * lamp.z * reach * glow * (1.0 - o) * (1.0 - letter * 0.8);
+  }
   gl_FragColor = vec4(o + (grain - 0.5) / 170.0, 1.0);
 }
 `;
@@ -115,8 +128,8 @@ const MAX_PIXELS = 4_000_000;
 const DEPTH = 0.115;
 /** The nearest layer moves by this many parallaxes (0.22 + depth 1 in the shader). */
 const NEAREST = 1.22;
-/** Touch screens drift for this long after the last scroll, then rest. */
-const DRIFT_MS = 20_000;
+/** Touch screens drift for this long after the last scroll, then rest (WCAG 2.2.2: at most five seconds). */
+const DRIFT_MS = 4_800;
 /** This many frames in a row slower than SLOW_MS: the still photo is the better cover. */
 const SLOW_FRAMES = 10;
 const SLOW_MS = 120;
@@ -178,7 +191,7 @@ export default function SunsetStage({ photoRef, wordRef }: { photoRef: RefObject
     gl.vertexAttribPointer(at, 2, gl.FLOAT, false, 0, 0);
 
     const uniform = (name: string) => gl.getUniformLocation(program, name);
-    const u = { crop: uniform("crop"), par: uniform("par"), dusk: uniform("dusk"), frame: uniform("frame") };
+    const u = { crop: uniform("crop"), par: uniform("par"), dusk: uniform("dusk"), frame: uniform("frame"), lamp: uniform("lamp") };
     const word = createLetters(gl);
     if (!word) return;
     gl.useProgram(program);
@@ -242,6 +255,7 @@ export default function SunsetStage({ photoRef, wordRef }: { photoRef: RefObject
       gl.bindTexture(gl.TEXTURE_2D, word.texture);
       gl.uniform2f(u.par, now.x, now.y + now.dusk * 0.02);
       gl.uniform1f(u.dusk, now.dusk);
+      gl.uniform4f(u.lamp, now.hx, now.hy, now.hand, canvas.width / canvas.height);
       gl.uniform4f(u.frame, word.frame[0], word.frame[1], word.frame[2], word.frame[3]);
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
     };

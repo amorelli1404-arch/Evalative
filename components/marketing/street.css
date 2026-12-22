@@ -50,9 +50,14 @@
   height: 150px;
   background: rgb(var(--veil) / var(--veil-body));
 }
-/* 02 has its photo clear down to the foot: the evening closes over it here. */
-.evening #decisions:has(+ .chapter > .chapter-street)::after {
-  background: linear-gradient(180deg, rgb(var(--veil) / 0), rgb(var(--veil) / 0.86));
+/* From 1024px the photo of 02 is clear on the right down to its foot (.photo-open in
+   globals.css): the same veil goes on here, and the evening closes over it. */
+@media (min-width: 1024px) {
+  .evening #decisions:has(+ .chapter > .chapter-street)::after {
+    background:
+      linear-gradient(180deg, rgb(var(--veil) / 0), rgb(var(--veil) / 0.86)),
+      linear-gradient(90deg, rgb(var(--veil) / 0.9) 0, rgb(var(--veil) / 0.84) 46%, rgb(var(--veil) / 0.28) 68%, rgb(var(--veil) / 0.04) 90%);
+  }
 }
 @media (max-width: 767px) {
   .evening .chapter:has(+ .chapter > .chapter-street)::after {
@@ -101,8 +106,8 @@
   pointer-events: none;
   background: linear-gradient(
     180deg,
-    rgb(12 10 17) 0,
-    #1d1626 9%,
+    rgb(20 17 28) 0,
+    #231a2c 9%,
     #3b2338 24%,
     #713a4a 39%,
     #b9614f 53%,
