@@ -1,239 +1,119 @@
 "use client";
 
-import { Fragment, useState } from "react";
-import Image from "next/image";
-import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
 import dynamic from "next/dynamic";
-import StageStrip from "./StageStrip";
+import { getImageProps } from "next/image";
+import { useRef, useState } from "react";
+import type { SampleDecision } from "../../lib/marketingSamples";
+import CornerDetails from "./cover/CornerDetails";
+import SampleCard from "./cover/SampleCard";
+import { PHOTO, PLACEHOLDER, SKY_OUTLINE } from "./cover/skyline";
+import { WORD } from "./cover/word";
 import { isModifiedClick, scrollToChapter } from "./ProgressRail";
-import VerdictCard, { type VerdictCardData } from "./VerdictCard";
-import { SAMPLES, SAMPLE_HOME } from "../../lib/marketingSamples";
+import StageStrip from "./StageStrip";
+import "./cover/cover.css";
 
-// Progressive enhancement over the poster (never the first paint, absolutely positioned): loaded
-// after hydration so its WebGL code stays out of the homepage's First Load JS.
-const DepthStage = dynamic(() => import("./DepthStage"), { ssr: false });
+/**
+ * components/marketing/Hero.tsx
+ *
+ * The cover: Los Angeles at sunset, with the name standing behind the
+ * skyline. One button, one text link, one glass card, two corner details.
+ *
+ * Layers, back to front, all inside .cover-box, which has the photo's own
+ * proportions so that everything is placed in shares of the photo:
+ *   1. the photo (<img>, the page's largest paint)
+ *   2. the word, an SVG clipped to the open sky (cover/skyline.ts)
+ *   3. SunsetStage: the same picture in WebGL once the page is up, so the sun
+ *      can set and the layers can move
+ *
+ * Photo: Soly Moses on Pexels (public/hero/CREDITS.md). Files and outline:
+ * scripts/build-cover.py.
+ */
 
-// Photo: Michael Brown (@vettexan) on Unsplash (Unsplash License). Depth
-// map generated locally from the photo (public/hero/dusk-depth.jpg).
-const HERO_PHOTO = { small: "/hero/dusk-1280.jpg", large: "/hero/dusk-2400.jpg", depth: "/hero/dusk-depth.jpg", aspect: 2400 / 1354 };
+const SunsetStage = dynamic(() => import("./cover/SunsetStage"), { ssr: false });
 
-export type HeroDecision = "renovation_evaluation" | "sell_vs_rent" | "rent_vs_buy";
+export type HeroDecision = SampleDecision;
 
-// The decision chips. Refinance is shown so visitors know it is planned, but
-// it cannot be picked: the demo engine has no refinance formulas yet.
-export const DECISIONS: readonly { value: HeroDecision | "refinance"; label: string; soon?: boolean }[] = [
-  { value: "renovation_evaluation", label: "Renovate or wait" },
-  { value: "sell_vs_rent", label: "Sell or rent it out" },
-  { value: "rent_vs_buy", label: "Keep renting or buy" },
-  { value: "refinance", label: "Refinance", soon: true },
-];
+const HEADLINE = ["Renovate, sell, rent or buy?", "One independent verdict,", "with the math behind it."];
 
-// Floating card: the canonical Rent-or-buy sample, computed by the demo
-// engine (lib/marketingSamples.ts). Verdict, number and confidence only.
-const RENT_OR_BUY = SAMPLES.rent_vs_buy;
-const HERO_CARD: VerdictCardData = {
-  title: "Rent or buy",
-  subtitle: `${SAMPLE_HOME.label} · ${SAMPLE_HOME.summary}`,
-  verdictLabel: RENT_OR_BUY.verdict,
-  figureValue: RENT_OR_BUY.number,
-  figureCaption: RENT_OR_BUY.numberCaption,
-  confidence: RENT_OR_BUY.confidence,
-};
-
-const HEADLINE = ["The independent", "verdict on", "your biggest", "property decision."];
+const [CROP_START, CROP_END] = PHOTO.cropX;
 
 export default function Hero({ onGetStarted }: { onGetStarted: (decision: HeroDecision) => void }) {
-  const [decision, setDecision] = useState<HeroDecision>("renovation_evaluation");
+  const [decision, setDecision] = useState<HeroDecision>("rent_vs_buy");
+  const photoRef = useRef<HTMLImageElement>(null);
+  const wordRef = useRef<HTMLDivElement>(null);
+
+  const common = { alt: "", fill: true, quality: 70, priority: true } as const;
+  const { props: photo } = getImageProps({ ...common, src: "/hero/sunset-2800.jpg", sizes: "(min-aspect-ratio: 8/5) 105vw, 167vh" });
+  const { props: upright } = getImageProps({ ...common, src: "/hero/sunset-portrait.jpg", sizes: "(min-aspect-ratio: 11/20) 103vw, 56vh" });
 
   return (
-    <section
-      id="top"
-      aria-labelledby="hero-title"
-      className="relative w-full overflow-hidden"
-      style={{ backgroundColor: C.navy, minHeight: "max(640px, 100svh)" }}
-    >
-      {/* Photo layer: the <Image> is the first paint (LCP); the WebGL depth
-          layer fades in over it once loaded and never blocks it. */}
-      <div className="absolute inset-0" aria-hidden="true">
-        <Image
-          src={HERO_PHOTO.large}
-          alt=""
-          fill
-          priority
-          sizes="100vw"
-          quality={70}
-          className="object-cover"
-          style={{ objectPosition: "50% 50%" }}
-        />
-        <DepthStage
-          src={HERO_PHOTO.small}
-          srcLarge={HERO_PHOTO.large}
-          depth={HERO_PHOTO.depth}
-          aspect={HERO_PHOTO.aspect}
-          className="absolute inset-0 w-full h-full"
-        />
-        {/* Legibility: dark at the bottom-left where the copy sits, open sky
-            and lit windows left visible at the top-right. */}
-        <div
-          className="absolute inset-0"
-          style={{
-            background:
-              "linear-gradient(180deg, rgba(14,14,14,0.55) 0%, rgba(14,14,14,0.05) 26%, rgba(14,14,14,0.18) 52%, rgba(14,14,14,0.88) 100%), linear-gradient(90deg, rgba(14,14,14,0.62) 0%, rgba(14,14,14,0) 62%)",
-          }}
-        />
-        {/* Narrow screens put the copy over the brightest part of the photo. */}
-        <div className="absolute inset-0 lg:hidden" style={{ background: "linear-gradient(180deg, rgba(14,14,14,0.2) 0%, rgba(14,14,14,0.55) 35%, rgba(14,14,14,0.6) 100%)" }} />
-      </div>
+    <section id="top" aria-labelledby="hero-title" className="cover mk-focus-dark">
+      {/* The open sky, as a clip path in shares of the box: whole photo, and the crop for upright screens. */}
+      <svg aria-hidden="true" width="0" height="0" className="absolute">
+        <clipPath id="cover-sky" clipPathUnits="objectBoundingBox">
+          <path d={SKY_OUTLINE} />
+        </clipPath>
+        <clipPath id="cover-sky-upright" clipPathUnits="objectBoundingBox">
+          <path d={SKY_OUTLINE} transform={`scale(${1 / (CROP_END - CROP_START)} 1) translate(${-CROP_START} 0)`} />
+        </clipPath>
+      </svg>
 
-      <div className="relative mx-auto flex w-full max-w-[1200px] flex-col justify-end px-5 sm:px-8 lg:px-12" style={{ minHeight: "max(640px, 100svh)" }}>
-        {/* The text column leaves room for the floating card from 1024px up
-            (card 320px at lg, 360px from xl, plus a 40px gap). */}
-        <div className="max-w-[720px] pt-32 pb-8 sm:pb-10 lg:max-w-[min(720px,calc(100%_-_360px))] xl:max-w-[min(720px,calc(100%_-_400px))]">
-          <div className="mk-hero-in" style={{ animationDelay: "0ms" }}>
-            <p className="mb-6" style={{ fontFamily: F.sans, fontSize: "clamp(12px, 3.6vw, 15px)", fontWeight: 600, color: C.gold }}>
-              Independent property decisions for US homes
-            </p>
-          </div>
-          <div className="mk-hero-in" style={{ animationDelay: "80ms" }}>
-            <h1
-              id="hero-title"
-              style={{
-                fontFamily: F.display,
-                fontWeight: 600,
-                fontSize: "clamp(2.5rem, 1.3rem + 4.4vw, 5.25rem)",
-                lineHeight: 1.03,
-                letterSpacing: "-0.018em",
-                color: C.onDark,
-              }}
-            >
-              {/* Fixed lines: a late display font can't rewrap the headline and push the page. */}
-              {HEADLINE.map((line, i) => (
-                <Fragment key={line}>
-                  {i > 0 ? <br /> : null}
-                  {line}{" "}
-                </Fragment>
-              ))}
-            </h1>
-          </div>
-          <div className="mk-hero-in" style={{ animationDelay: "160ms" }}>
-            <p className="mt-6 max-w-[560px]" style={{ fontFamily: F.sans, fontSize: "clamp(16px, 0.9rem + 0.35vw, 19px)", lineHeight: 1.6, color: "rgba(247,245,239,0.86)", textWrap: "pretty" }}>
-              Renovate, sell, rent or buy: one clear answer, the number behind it, and how sure it is. No commissions. No referral fees.
-            </p>
+      <div className="cover-box" aria-hidden="true" style={{ backgroundImage: `url(${PLACEHOLDER})` }}>
+        <picture>
+          <source media="(max-aspect-ratio: 11/10)" srcSet={upright.srcSet ?? upright.src} sizes={upright.sizes} />
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img ref={photoRef} {...photo} />
+        </picture>
+        <div className="cover-sky">
+          <div ref={wordRef} className="cover-word">
+            <svg viewBox={`${WORD.x} ${WORD.y} ${WORD.width} ${WORD.height}`} fill="#fff">
+              <path d={WORD.d} />
+            </svg>
           </div>
         </div>
+        <SunsetStage photoRef={photoRef} wordRef={wordRef} />
+      </div>
 
-        <div className="mk-hero-in w-full" style={{ animationDelay: "240ms" }}>
-          {/* Without JS the form lands on /?decision=...#demo (the demo's first
-              step). With JS the page scrolls to the demo and starts it with
-              this decision picked. */}
-          <form
-            method="get"
-            action="/#demo"
-            aria-label="Pick a decision for the sample verdict"
-            onSubmit={(e) => {
-              e.preventDefault();
-              onGetStarted(decision);
-            }}
-            // 1024–1279px: the four options get the full row and the button its own row, so no label wraps.
-            className="grid w-full grid-cols-1 gap-4 p-4 sm:p-5 lg:gap-5 xl:grid-cols-[1fr_auto] xl:items-end"
-            style={{ backgroundColor: C.white, borderRadius: 2, boxShadow: "0 24px 60px -20px rgba(0,0,0,0.55)" }}
-          >
-            <fieldset className="min-w-0">
-              <legend className="mb-3" style={{ fontFamily: F.sans, fontSize: "14px", fontWeight: 600, color: C.ink }}>
-                What are you deciding?
-              </legend>
-              <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-                {DECISIONS.map((d) => {
-                  const id = `hero-decision-${d.value}`;
-                  if (d.soon) {
-                    return (
-                      <label key={d.value} htmlFor={id} className="relative block cursor-not-allowed">
-                        <input id={id} type="radio" name="decision" value={d.value} disabled aria-disabled="true" className="peer sr-only" />
-                        <span
-                          className="flex h-full min-h-[48px] items-center justify-center gap-2 px-1.5 py-2 text-center sm:px-3"
-                          style={{ fontFamily: F.sans, fontSize: "clamp(13px, 3.6vw, 15px)", fontWeight: 500, color: C.inkMuted, border: `1px dashed ${C.inputBorder}`, borderRadius: 2, backgroundColor: C.ivory }}
-                        >
-                          {d.label}
-                          <span
-                            style={{ fontFamily: F.mono, fontSize: "11px", letterSpacing: "0.08em", textTransform: "uppercase", fontWeight: 500, color: C.goldText, border: `1px solid ${C.goldText}`, borderRadius: 2, padding: "1px 5px", lineHeight: 1.3 }}
-                          >
-                            Soon
-                          </span>
-                        </span>
-                      </label>
-                    );
-                  }
-                  const value = d.value as HeroDecision;
-                  const checked = decision === value;
-                  return (
-                    <label key={d.value} htmlFor={id} className="relative block cursor-pointer">
-                      <input
-                        id={id}
-                        type="radio"
-                        name="decision"
-                        value={value}
-                        checked={checked}
-                        onChange={() => setDecision(value)}
-                        className="peer sr-only"
-                      />
-                      <span
-                        className="flex h-full min-h-[48px] items-center justify-center px-1.5 py-2 text-center sm:px-3 transition-colors duration-200 peer-focus-visible:outline peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-[#1A1A1A]"
-                        style={{
-                          fontFamily: F.sans,
-                          fontSize: "clamp(13px, 3.6vw, 15px)",
-                          fontWeight: checked ? 600 : 500,
-                          color: checked ? C.white : C.ink,
-                          backgroundColor: checked ? C.ink : C.white,
-                          border: `1px solid ${checked ? C.ink : C.inputBorder}`,
-                          borderRadius: 2,
-                        }}
-                      >
-                        {d.label}
-                      </span>
-                    </label>
-                  );
-                })}
-              </div>
-            </fieldset>
-            <button
-              type="submit"
-              className="mk-btn min-h-[52px] w-full px-8 text-[15px] font-semibold xl:w-auto"
-              style={{ fontFamily: F.sans, backgroundColor: C.gold, color: C.ink, border: `1px solid ${C.gold}`, borderRadius: 2 }}
-            >
-              See a sample verdict
-            </button>
-          </form>
-          <p className="mt-3 lg:text-right" style={{ fontFamily: F.sans, fontSize: "clamp(11.5px, 3.2vw, 13px)", lineHeight: 1.5, color: C.onDarkMuted }}>
-            No account needed · Runs on a sample home, not your address
-          </p>
-          {/* Quiet pointer to chapter 01, the drone tour directly below the cover. */}
-          <p className="mk-focus-dark mt-1 lg:text-right">
+      <div className="cover-screen">
+        <CornerDetails />
+        <div className="cover-copy">
+          <h1 id="hero-title">
+            {/* Fixed lines: no word is ever left alone on the last one. */}
+            {HEADLINE.map((line) => (
+              <span key={line}>{line} </span>
+            ))}
+          </h1>
+          <p className="cover-actions">
+            {/* Without JS this opens the demo with its first question. */}
             <a
-              href="#tours"
+              href={`/?decision=${decision}#demo`}
+              className="mk-btn cover-button"
               onClick={(e) => {
-                if (!isModifiedClick(e) && scrollToChapter("tours")) e.preventDefault();
+                if (isModifiedClick(e)) return;
+                e.preventDefault();
+                onGetStarted(decision);
               }}
-              className="link-sweep inline-flex min-h-[44px] items-center gap-1.5"
-              style={{ fontFamily: F.sans, fontSize: "14px", fontWeight: 500, color: C.onDark }}
             >
-              Watch the drone tour
-              <span aria-hidden="true">↓</span>
+              Get a sample verdict
+            </a>
+            <a
+              href="#how-it-works"
+              className="cover-link"
+              onClick={(e) => {
+                if (!isModifiedClick(e) && scrollToChapter("how-it-works")) e.preventDefault();
+              }}
+            >
+              How the verdict is made
             </a>
           </p>
         </div>
-
-        {/* Status ledger (build-spec §1.3): replaces the old 11px pill. Facts
-            from STAGE_FACTS; on a solid 72% ink strip for AA contrast. */}
-        <div className="mk-hero-in pb-8 pt-4 sm:pb-10" style={{ animationDelay: "240ms" }}>
-          <StageStrip variant="cover" />
-        </div>
-
-        {/* Floating sample card, from 1024px up. Placed after the copy in the
-            DOM so screen readers meet the headline first. */}
-        <div role="group" aria-label="Sample verdict" className="mk-hero-in absolute right-12 top-32 hidden w-[320px] lg:block xl:w-[360px]" style={{ animationDelay: "320ms" }}>
-          <VerdictCard data={HERO_CARD} />
-        </div>
       </div>
+
+      <div className="cover-card-slot">
+        <SampleCard decision={decision} onDecision={setDecision} />
+      </div>
+
+      <StageStrip variant="cover" />
     </section>
   );
 }

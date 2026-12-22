@@ -4,13 +4,13 @@ Last updated: 21 Dec 2026.
 
 Every photo on the homepage is a real photograph by the person named below, used under the free Unsplash License or the free Pexels License (neither requires attribution; we credit anyway). **Representative photo, not a sample home**: none of these is the sample home in our demo, and none is captioned with a sample address, price or verdict. Locations are as listed by the photographer; "not listed" means the source page gives none.
 
-No photo here is AI-generated, and none was altered beyond the crops, grades and softening listed. The chapter photo masters in `/photos/` are built by `scripts/build-photos.mjs` from originals downloaded on 18 Dec 2026. Unless the row says otherwise, each master also has the shared house finish: saturation × 0.92, then a warm linear grade (R × 1.02, G × 1.00, B × 0.97). Masters are JPEG q82, sRGB, metadata (EXIF, GPS) stripped. Each `-mobile-1080x1920` file is a 9:16 crop of the same photo for upright screens (crop centres are in the script); on the page the photos sit behind the text under a see-through veil. In chapter 05 the page also draws the words "No stake." over the sky and tones that part of the sky down; the photo file itself is unchanged.
+No photo here is AI-generated, and none was altered beyond the crops, grades, softening and retouching listed. The chapter photo masters in `/photos/` are built by `scripts/build-photos.mjs` from originals downloaded on 18 Dec 2026. Unless the row says otherwise, each master also has the shared house finish: saturation × 0.92, then a warm linear grade (R × 1.02, G × 1.00, B × 0.97). Masters are JPEG q82, sRGB, metadata (EXIF, GPS) stripped. Each `-mobile-1080x1920` file is a 9:16 crop of the same photo for upright screens (crop centres are in the script); on the page the photos sit behind the text under a see-through veil. In chapter 05 the page also draws the words "No stake." over the sky and tones that part of the sky down; the photo file itself is unchanged.
 
 ## Homepage photos (self-hosted)
 
 | Key | File | Photographer | Source | Licence | Location | Downloaded | Crop / grade applied | Note |
 |---|---|---|---|---|---|---|---|---|
-| `heroDusk` | `/hero/dusk-2400.jpg`, `/hero/dusk-1280.jpg` | Michael Brown ([@vettexan](https://unsplash.com/@vettexan)) | [images.unsplash.com/photo-1757359056339-22968344cce6](https://images.unsplash.com/photo-1757359056339-22968344cce6) | [Unsplash License](https://unsplash.com/license) | not listed | before 18 Dec 2026 (unchanged) | none; a metal sculpture at the left edge stays under the text scrim | Representative photo, not a sample home |
+| `sunset` (cover) | `/hero/sunset-2800.jpg`, `/hero/sunset-portrait.jpg` | Soly Moses | [pexels.com/photo/28451047](https://www.pexels.com/photo/stunning-los-angeles-sunset-skyline-view-28451047/) | [Pexels License](https://www.pexels.com/license/) | Los Angeles, CA, USA (as listed; exact viewpoint not stated) | 21 Dec 2026 (full-resolution original, 5499 × 3472) | retouched, see "The cover photo" below | The Los Angeles skyline, not the sample home. Photographer and licence as shown for this photo in web search; not yet confirmed on its own page |
 | `kitchen` | `/photos/kitchen-2400.jpg`, `/photos/kitchen-mobile-1080x1920.jpg` | Cat Han ([@figmentprints](https://unsplash.com/@figmentprints)) | [unsplash.com/photos/VgyN_CWXQVM](https://unsplash.com/photos/VgyN_CWXQVM) | [Unsplash License](https://unsplash.com/license) | not listed | 18 Dec 2026 | resized from 6656 px; house finish | Representative photo, not a sample home |
 | `farmhouse` | `/photos/farmhouse-2400.jpg`, `/photos/farmhouse-mobile-1080x1920.jpg` | GoodLifeConstruction | [unsplash.com/photos/MUiv6OcHoto](https://unsplash.com/photos/MUiv6OcHoto) | [Unsplash License](https://unsplash.com/license) | not listed | 18 Dec 2026 | right 11% cropped (removes an RV with brand lettering); doormat lettering blurred; 0.6 px softening (image byte budget); house finish | Representative photo, not a sample home |
 | `living` | `/photos/living-2400.jpg`, `/photos/living-mobile-1080x1920.jpg` | Clay Banks ([@claybanks](https://unsplash.com/@claybanks)) | [unsplash.com/photos/y8j0gmhtS-4](https://unsplash.com/photos/y8j0gmhtS-4) | [Unsplash License](https://unsplash.com/license) | Callicoon, NY, USA | 18 Dec 2026 | house finish | Representative photo, not a sample home |
@@ -22,7 +22,18 @@ No photo here is AI-generated, and none was altered beyond the crops, grades and
 
 The verdict tabs in "Get your verdict" reuse `kitchen`, `farmhouse` and `living`.
 
-**Hero depth map** (`/hero/dusk-depth.jpg`): a greyscale depth estimate computed locally from Michael Brown's photo above, used only to drive the hero's parallax. It adds no image content.
+## The cover photo
+
+`scripts/build-cover.py` makes every file from the one original by Soly Moses. What was changed:
+
+- Company signs on the towers (an airline logo, two banks and an audit firm) are filled in with the facade around them. The buildings are real; the signs would suggest partners we don't have.
+- The sky is graded to a deeper evening orange and darkened towards the top, so white letters can be read on it. The sun's overexposed white is warmed, and the dark foreground is a little darker.
+- `/hero/sunset-portrait.jpg` is a crop of the same picture for upright screens.
+- `/hero/sunset-mask.png` (city or sky), `/hero/sunset-sky.jpg` (the sky without the sun and the city, filled in smoothly) and `/hero/sunset-depth.jpg` (a depth estimate computed locally) let the page draw the name behind the skyline, move the layers with the pointer and, as you scroll, **lower the sun behind the trees and darken the scene**. That sunset is an effect made from the photo, not footage.
+
+The Pexels License does not allow a photo to be part of a logo or trademark: the photo is a background here, and the word "Evalative" is separate.
+
+"Sunset in LA today" in the corner is calculated for Los Angeles in the browser (`lib/sunset.ts`).
 
 ## Other pages
 
@@ -30,6 +41,8 @@ The verdict tabs in "Get your verdict" reuse `kitchen`, `farmhouse` and `living`
 |---|---|---|---|
 | About | Bailey Anselme ([@pbanselme](https://unsplash.com/@pbanselme)) | [images.unsplash.com/photo-1558036117-15d82a90b9b1](https://images.unsplash.com/photo-1558036117-15d82a90b9b1) | [Unsplash License](https://unsplash.com/license) |
 | About | SnapSaga ([@catauggie](https://unsplash.com/@catauggie)) | [images.unsplash.com/photo-1714199523604-f4f01ae8e0ec](https://images.unsplash.com/photo-1714199523604-f4f01ae8e0ec) | [Unsplash License](https://unsplash.com/license) |
+| Pricing | John Fornander ([@johnfo](https://unsplash.com/@johnfo)) | [images.unsplash.com/photo-1613977257363-707ba9348227](https://images.unsplash.com/photo-1613977257363-707ba9348227) | [Unsplash License](https://unsplash.com/license) |
+| Pricing | Michael Brown ([@vettexan](https://unsplash.com/@vettexan)) | [images.unsplash.com/photo-1757359056339-22968344cce6](https://images.unsplash.com/photo-1757359056339-22968344cce6) | [Unsplash License](https://unsplash.com/license) |
 
 ## Drone-tour film (homepage chapter 01)
 
@@ -45,4 +58,7 @@ It is a **concept home**: a computer-generated 3D scene, not a scan of a real or
 |---|---|---|---|
 | `gsap` | 3.15.1 (pinned exactly) | GSAP Standard "No Charge" License, [gsap.com/standard-license](https://gsap.com/standard-license). Free for commercial use, including all plugins (ScrollTrigger, SplitText), since 30 Apr 2025. Proprietary, not OSI. The licence's `/*!` comments are kept in the built files. | Scroll and reveal motion on the homepage |
 | `@gsap/react` | 2.1.2 (pinned exactly) | Same licence as `gsap` | `useGSAP()` cleanup in React |
+| `@number-flow/react` | 0.6.2 (pinned exactly) | MIT | The rolling figures on the cover's sample card (loaded after the page is up) |
 | `sharp` (dev) | 0.35.6 | Apache-2.0 | `scripts/build-photos.mjs` (photo masters) and Next.js image optimisation |
+
+**Typeface in the cover's name:** Playfair Display Bold (SIL Open Font License 1.1), converted to an outline in `components/marketing/cover/word.ts`.

@@ -24,8 +24,8 @@
 // next/image makes the smaller sizes and the AVIF/WebP files at request time,
 // so there are no hand-made 1280/800 variants.
 //
-// The hero photo (public/hero/dusk-2400.jpg) is NOT built here: it is the LCP
-// image and stays exactly as it is.
+// The cover photo (public/hero/sunset-*) is NOT built here: see
+// scripts/build-cover.py.
 //
 // Image backends:
 //   * sharp (preferred; the spec pins sharp@0.35.6 as a devDependency):

@@ -9,6 +9,7 @@ import Logo from "./Logo";
 import { CHAPTERS, CHAPTER_COUNT_LABEL, chapterIndex, chapterLabel, chapterNumber, getChapter, type ChapterId } from "./chapters/chapters";
 import { useActiveChapter, useActiveChapterId, useOverFooter } from "./chapters/useActiveChapter";
 import { chapterIdFromHref, isModifiedClick, scrollToChapter, useCinemaActive } from "./ProgressRail";
+import "./cover/pill.css";
 
 /**
  * Homepage anchors are written as "/#..." so they work from every page.
@@ -63,8 +64,11 @@ function NavAnchor({
 /**
  * components/marketing/Header.tsx (shared by every page)
  *
- * `overlay` (homepage only): the header floats transparently over the dark
- * hero and turns opaque white with a hairline after 24px of scroll. Every
+ * `overlay` (homepage only): over the cover the header is a floating ink pill
+ * with the name, the links and "Log in". After 24px of scroll it opens out
+ * into the white full-width bar, where "Try the sample" appears: the cover has
+ * its own button, so there is never a second one next to it. The parts only
+ * move by transform (cover/pill.css), so nothing is laid out again. Every
  * other page renders the solid sticky header.
  *
  * Homepage chapter navigation (build-spec §4.3, §4.4, D13):
@@ -190,18 +194,21 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
       <header
         data-site-header=""
         data-hidden={hidden ? "" : undefined}
+        data-pill={solid ? undefined : ""}
         className={`${overlay ? "fixed" : "sticky"} left-0 top-0 z-50 w-full ${solid ? "" : "mk-focus-dark"}`}
         onFocusCapture={() => setHiddenByScroll(false)}
         style={{
           // Opaque when solid (not translucent), transparent over the hero.
-          backgroundColor: solid ? C.white : "rgba(255,255,255,0)",
+          // 0.998 looks white, but keeps Chrome without a GPU from cropping the cover's WebGL layer under it.
+          backgroundColor: solid ? (overlay ? "rgba(255,255,255,0.998)" : C.white) : "rgba(255,255,255,0)",
           borderBottom: `1px solid ${solid ? C.hairlineOnLight : "rgba(255,255,255,0)"}`,
           transform: hidden ? "translateY(-100%)" : "none",
           transition: "background-color 200ms ease, border-color 200ms ease, transform var(--dur-ui) var(--ease-ui)",
         }}
       >
-        <div className="mx-auto flex h-14 w-full max-w-[1200px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-12 xl:h-[68px] xl:gap-6">
-          <Link href="/" aria-label="Evalative home" className="mk-press inline-flex min-h-[44px] shrink-0 items-center">
+        <div className="header-row relative mx-auto flex h-14 w-full max-w-[1200px] items-center justify-between gap-4 px-5 sm:px-8 lg:px-12 xl:h-[68px] xl:gap-6">
+          {overlay ? <span aria-hidden="true" className="header-pill" /> : null}
+          <Link href="/" aria-label="Evalative home" className="header-logo mk-press relative inline-flex min-h-[44px] shrink-0 items-center">
             {/* Phones: the mark alone while the chapter label shows, so the label fits on one line. */}
             <Logo onDark={!solid} compactBelow480={home && showChapterUi} />
           </Link>
@@ -216,7 +223,7 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
             />
           ) : null}
 
-          <nav aria-label="Main" className="hidden items-center gap-7 xl:flex xl:gap-8">
+          <nav aria-label="Main" className="absolute left-1/2 hidden -translate-x-1/2 items-center gap-[32px] xl:flex">
             {NAV_LINKS.map((link) => {
               const current = !link.href.includes("#") && pathname === link.href;
               const chapter = home ? chapterIdFromHref(link.href) : null;
@@ -234,7 +241,7 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
             })}
           </nav>
 
-          <div className="hidden shrink-0 items-center gap-4 xl:flex">
+          <div className="header-account hidden shrink-0 items-center gap-4 xl:flex">
             {/* Fixed-width auth slot: empty until Clerk loads, same width after. */}
             <div className="flex w-[160px] items-center justify-end gap-4">
               <SignedOut>
@@ -253,14 +260,8 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
             </div>
             <Link
               href={CTA_HREF}
-              className="mk-btn inline-flex min-h-[44px] items-center whitespace-nowrap px-5 text-[14px] font-semibold"
-              style={{
-                fontFamily: F.sans,
-                borderRadius: 2,
-                backgroundColor: solid ? C.ink : C.gold,
-                color: solid ? C.white : C.ink,
-                border: `1px solid ${solid ? C.ink : C.gold}`,
-              }}
+              className="header-cta mk-btn inline-flex min-h-[44px] w-[148px] items-center justify-center whitespace-nowrap text-[14px] font-semibold"
+              style={{ fontFamily: F.sans, borderRadius: 2, backgroundColor: C.ink, color: C.white, border: `1px solid ${C.ink}` }}
             >
               {CTA_LABEL}
             </Link>
@@ -269,7 +270,7 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
           <button
             ref={toggleRef}
             type="button"
-            className="mk-press -mr-2 flex h-11 w-11 shrink-0 flex-col items-center justify-center gap-[5px] xl:hidden"
+            className="header-menu mk-press relative -mr-2 flex h-11 w-11 shrink-0 flex-col items-center justify-center gap-[5px] xl:hidden"
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             aria-controls="mobile-menu"

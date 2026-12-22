@@ -18,7 +18,7 @@ test("CLS <= 0.05 from load to footer, LCP is the hero image or h1", async ({ pa
     new PerformanceObserver((list) => {
       const entries = list.getEntries() as unknown as { element?: Element; startTime: number }[];
       const last = entries[entries.length - 1];
-      if (last?.element) w.__lcp = { tag: last.element.tagName, inHero: Boolean(last.element.closest("#top") || last.element.closest("main > *:first-child")), time: last.startTime };
+      if (last?.element) w.__lcp = { tag: last.element.closest("h1") ? "H1" : last.element.tagName, inHero: Boolean(last.element.closest("#top") || last.element.closest("main > *:first-child")), time: last.startTime };
     }).observe({ type: "largest-contentful-paint", buffered: true });
   });
   await page.goto("/", { waitUntil: "load" });

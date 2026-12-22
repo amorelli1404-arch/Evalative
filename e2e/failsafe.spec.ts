@@ -40,6 +40,7 @@ test("late GSAP never hides readable content", async ({ page }, info) => {
   await scrollThrough(page, 600, 60);
   expect(await page.evaluate(() => document.documentElement.classList.contains("motion-ready"))).toBe(false);
   expect(await hiddenNow()).toEqual([]);
+  await page.unrouteAll({ behavior: "ignoreErrors" }); // a late lazy chunk may still be in flight
 });
 
 // A deep link makes the browser jump down before GSAP is in. That is not the visitor scrolling past it:

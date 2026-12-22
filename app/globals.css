@@ -581,7 +581,7 @@ html.motion-ok [data-rise]:focus-within {
 }
 .chapter-backdrop {
   position: absolute;
-  inset: 0;
+  inset: 0 0 1px; /* ends inside the veil: rounded apart, Safari showed a dark line of bare photo at the seam */
   z-index: -1;
   pointer-events: none;
 }

@@ -45,7 +45,7 @@ export type Goal = NonNullable<ConditionSurveyAnswers["primary_goal"]>;
 
 const GOALS: Goal[] = ["renovation_evaluation", "sell_vs_rent", "rent_vs_buy"];
 
-// Same labels as the hero's decision chips (Hero.tsx DECISIONS).
+// Longer forms of the cover card's tabs (SAMPLES[id].tab in lib/marketingSamples.ts).
 const GOAL_LABEL: Record<Goal, string> = {
   renovation_evaluation: "Renovate or wait",
   sell_vs_rent: "Sell or rent it out",
@@ -96,7 +96,7 @@ const demoHref = (goal: Goal) => `/?decision=${goal}#demo`;
 
 const isGoal = (value: unknown): value is Goal => typeof value === "string" && (GOALS as string[]).includes(value);
 
-// What the hero decision form hands over: only the decision. A new object
+// What the cover's button hands over: only the decision. A new object
 // on every submit restarts the demo, even when the same decision is picked
 // twice.
 export interface DemoPrefill {

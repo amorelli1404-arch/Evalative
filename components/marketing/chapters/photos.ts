@@ -66,8 +66,9 @@ export const PHOTOS: Record<PhotoKey, ChapterPhotoAsset> = {
   sunsetBand: { src: "/photos/sunset-band-2400.jpg", width: 2400, height: 1597, fpDesktop: "55% 28%", fpMobile: "55% 55%", mobile: portrait("sunset-band") },
 };
 
-/** Photographers named in the footer credit line (hero included). */
+/** Photographers named in the footer credit line (the homepage, and one photo on /pricing; every photo is in CREDITS.md). */
 export const PHOTO_CREDIT_NAMES = [
+  "Soly Moses",
   "Michael Brown",
   "Cat Han",
   "GoodLifeConstruction",
@@ -88,7 +89,7 @@ const link = (href: string, text: string) => createElement("a", { key: href, hre
 /** Plain-text version of the footer credit line (tests, meta, logs). */
 export const PHOTO_CREDIT_TEXT =
   "Photos: Michael Brown, Cat Han, GoodLifeConstruction, Clay Banks, Eric Ardito, Avi Waxman and Justin Wolff on Unsplash; " +
-  "Alex Andrews on Pexels. Representative photos, not the sample home; sources are listed in credits. " +
+  "Soly Moses and Alex Andrews on Pexels. Representative photos, not the sample home; sources are listed in credits. " +
   'Drone-tour film rendered from "Residence | A Place That Never Existed" by Gezin Studio, CC BY 4.0. ' +
   "Other 3D scenes in the tours demo are credited on that page.";
 
@@ -101,7 +102,7 @@ export const PHOTO_CREDIT_LINE: ReactNode = createElement(
   null,
   "Photos: Michael Brown, Cat Han, GoodLifeConstruction, Clay Banks, Eric Ardito, Avi Waxman and Justin Wolff on ",
   link(UNSPLASH_LICENSE, "Unsplash"),
-  "; Alex Andrews on ",
+  "; Soly Moses and Alex Andrews on ",
   link(PEXELS_LICENSE, "Pexels"),
   ". Representative photos, not the sample home; sources are listed in ",
   link(CREDITS_FILE, "credits"),

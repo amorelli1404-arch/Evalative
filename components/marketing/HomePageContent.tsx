@@ -23,7 +23,7 @@ import Footer from "./Footer";
  *
  * Order (build-spec §1 + OWNER FINAL DECISIONS, 18 Dec 2026; numbers come
  * from the array order in chapters/chapters.ts):
- *   cover (Hero, ink, unnumbered, with the status ledger)
+ *   cover (Hero, Los Angeles at sunset, unnumbered, with the status line)
  *   01 tours         ChTours         ivory opener -> film -> ink end card
  *   02 decisions     ChDecisions     ivory, decision picker + sample (#demo)
  *   03 verdict       ChVerdict       ivory, the four-part card
@@ -36,11 +36,11 @@ import Footer from "./Footer";
  * homepage; their facts live in the cover ledger, the FAQ's "What works
  * today" item and the footer status line.
  *
- * Hand-off to the demo (hero form): set the prefill
+ * Hand-off to the demo (the cover's button): set the prefill
  * and scroll the demo card into view. The demo focuses its first answer
  * itself once the questions have rendered, so focus is not moved here.
  * "Try the sample" style actions (no prefill) scroll and focus the
- * first control. Without JS the hero form lands on /?decision=...#demo and
+ * first control. Without JS the button opens /?decision=...#demo and
  * the demo reads the decision from the URL once JS has loaded.
  */
 export default function HomePageContent() {

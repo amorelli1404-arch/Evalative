@@ -1,12 +1,12 @@
 import { expect, scrollIntoChapter, test } from "./fixtures";
 
-// T2: the hero form opens the demo on its questions; a decision row in 02 opens them in place.
+// T2: the cover's button opens the demo on its questions; a decision row in 02 opens them in place.
 test.describe("with JS", () => {
-  test("hero hand-off pre-fills the demo and focuses it", async ({ page, baseURL }) => {
+  test("the cover hands its decision to the demo and focuses it", async ({ page, baseURL }) => {
     await page.goto("/");
-    await page.locator('label[for="hero-decision-sell_vs_rent"]').click();
-    await expect(page.getByRole("radio", { name: /Sell or rent it out/ })).toBeChecked();
-    await page.getByRole("button", { name: "See a sample verdict" }).click();
+    await page.locator('label[for="cover-decision-sell_vs_rent"]').click();
+    await expect(page.getByRole("radio", { name: "Sell or rent" })).toBeChecked();
+    await page.getByRole("link", { name: "Get a sample verdict" }).click();
 
     const card = page.locator("[data-demo-card]");
     await expect(card).toHaveAttribute("data-demo-goal", "sell_vs_rent");
@@ -55,11 +55,10 @@ test.describe("with JS", () => {
 test.describe("without JS", () => {
   test.use({ javaScriptEnabled: false });
 
-  test("the hero form lands on /?decision=sell_vs_rent#demo", async ({ page }) => {
+  test("the cover's button lands on /?decision=rent_vs_buy#demo", async ({ page }) => {
     await page.goto("/");
-    await page.locator('label[for="hero-decision-sell_vs_rent"]').click();
-    await expect(page.getByRole("radio", { name: /Sell or rent it out/ })).toBeChecked();
-    await page.getByRole("button", { name: "See a sample verdict" }).click();
-    await page.waitForURL(/\?decision=sell_vs_rent#demo$/);
+    await expect(page.locator(".cover-card__tabs")).toBeHidden(); // the tabs need JS
+    await page.getByRole("link", { name: "Get a sample verdict" }).click();
+    await page.waitForURL(/\?decision=rent_vs_buy#demo$/);
   });
 });

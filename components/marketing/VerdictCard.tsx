@@ -7,8 +7,8 @@ import { StatusTag, spacedFigure } from "./ui";
 /**
  * components/marketing/VerdictCard.tsx
  *
- * The sample verdict card (the hero's floating card and any other place
- * that shows a verdict): an outlined verdict badge, a large figure with a
+ * The light sample verdict card. The homepage cover has its own glass card
+ * (cover/SampleCard.tsx) since 21 Dec 2026, so no page renders this one now: an outlined verdict badge, a large figure with a
  * gold underline, a confidence ring and an optional short "Why" list. It
  * always carries the "Sample data" tag. Feed it from lib/marketingSamples.ts;
  * never hard-code a figure. `bullets` and `secondaryLine` are optional.

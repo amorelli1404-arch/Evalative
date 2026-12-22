@@ -8,12 +8,11 @@ test.use({ contextOptions: { reducedMotion: "reduce" } }); // final state: no re
 
 type Box = { text: string; x: number; y: number; w: number; h: number; lum: number; need: number };
 
-async function measure(page: Page): Promise<string[]> {
-  const boxes = await page.evaluate(() => {
+async function measure(page: Page, roots = ".chapter--photo, .ink-glow, [data-progress-rail]", header = 76): Promise<string[]> {
+  const boxes = await page.evaluate(({ roots, header }) => {
     const lin = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
-    const header = 76;
     const out: { text: string; x: number; y: number; w: number; h: number; lum: number; need: number }[] = [];
-    for (const root of Array.from(document.querySelectorAll(".chapter--photo, .ink-glow, [data-progress-rail]"))) {
+    for (const root of Array.from(document.querySelectorAll(roots))) {
       const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       for (let n = walk.nextNode(); n; n = walk.nextNode()) {
         const el = n.parentElement;
@@ -44,7 +43,7 @@ async function measure(page: Page): Promise<string[]> {
     }
     document.documentElement.classList.add("measure-bg");
     return out;
-  });
+  }, { roots, header });
   const png = (await page.screenshot({ scale: "css" })).toString("base64");
   return page.evaluate(async ({ boxes, png }: { boxes: Box[]; png: string }) => {
     document.documentElement.classList.remove("measure-bg");
@@ -128,3 +127,14 @@ test("every text over a chapter photo keeps AA contrast", async ({ page }) => {
   }
   expect(Array.from(new Set(bad))).toEqual([]);
 });
+
+// The cover's small text stands straight on the photo, with no veil: corners, headline, link and the glass card.
+for (const [width, height] of [[1440, 900], [1920, 1080], [1280, 720], [1024, 768], [820, 1180], [390, 844], [375, 667], [360, 640], [320, 568], [844, 390]] as const) {
+  test(`every text on the cover keeps AA contrast at ${width}x${height}`, async ({ page }) => {
+    await page.setViewportSize({ width, height });
+    await page.goto("/", { waitUntil: "load" });
+    await page.addStyleTag({ content: ".measure-bg .cover *{color:transparent!important;text-decoration-color:transparent!important}.cover *{transition:none!important}" });
+    await expect.poll(() => page.locator("#top img").evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0)).toBe(true);
+    expect(await measure(page, ".cover", 0)).toEqual([]);
+  });
+}
