@@ -125,7 +125,8 @@ test("prices, plans and the prototype are labelled as what they are", async ({ p
 
 test("a link to one question opens it", async ({ page }) => {
   await page.goto("/faq");
-  const id = await page.locator("main details[id]").nth(6).getAttribute("id");
+  // The id is on the answer inside the card, so that browsers open the card by themselves.
+  const id = await page.locator("main details [id]").nth(6).getAttribute("id");
   await page.goto(`/faq#${id}`);
-  await expect(page.locator(`[id="${id}"]`)).toHaveAttribute("open", "");
+  await expect(page.locator("main details", { has: page.locator(`[id="${id}"]`) })).toHaveAttribute("open", "");
 });

@@ -3,9 +3,10 @@
 /**
  * components/dashboard/DashboardOverview.tsx
  *
- * The workspace landing page: property header, investment assessment,
- * the valuation spectrum, the four headline financials, and a ruled list
- * of the deeper decisions with their current read. It summarises; every
+ * The workspace landing page: the property and its assessment on one sheet,
+ * what the score is made of, the valuation spectrum, the four headline
+ * financials, and a ruled list of the deeper decisions with their current
+ * read. It summarises; every
  * number links to the section that explains it.
  */
 
@@ -22,7 +23,7 @@ import FinancialOverview from "./FinancialOverview";
 import InvestmentAssessmentPanel from "./InvestmentAssessmentPanel";
 import PropertyHeader from "./PropertyHeader";
 import { COLORS, FONT_FAMILY, SENTIMENT_STYLE, type VerdictSentiment } from "./theme";
-import { Eyebrow, SourceNote, TextAction, formatCurrency, formatSignedCurrency } from "./ui";
+import { SectionTitle, SourceNote, TextAction, formatCurrency, formatSignedCurrency } from "./ui";
 import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
 import ValuationSpectrum from "./ValuationSpectrum";
 import type { PanelProps, TabKey } from "./PremiumDashboard";
@@ -45,7 +46,7 @@ interface DecisionRead {
 }
 
 function Rule() {
-  return <hr className="my-14 lg:my-20 border-0" style={{ height: 1, backgroundColor: COLORS.hairline }} />;
+  return <hr className="my-12 lg:my-16 border-0" style={{ height: 1, backgroundColor: COLORS.hairline }} />;
 }
 
 function useDecisionReads(tier: PanelProps["tier"]): DecisionRead[] {
@@ -66,7 +67,7 @@ function useDecisionReads(tier: PanelProps["tier"]): DecisionRead[] {
     },
     {
       title: "Best-returning renovation",
-      headline: `${bestProject.label} · ${bestProject.roiPercent}%`,
+      headline: `${bestProject.label}, ${bestProject.roiPercent}%`,
       detail: `Recoups about ${formatCurrency(bestProject.valueAdded)} of a ${formatCurrency(bestProject.costEstimate)} national-average cost.`,
       sentiment: bestProject.roiPercent >= 100 ? "favorable" : "caution",
       tab: tier === "max" ? "dynamic_renovation" : "renovation",
@@ -78,14 +79,14 @@ function useDecisionReads(tier: PanelProps["tier"]): DecisionRead[] {
     const sellVsRent = calculateSellVsRent(capitalInputs);
     reads.push(
       {
-        title: `Rent vs. buy · ${rentVsBuy.confidenceScore}% confidence`,
+        title: `Rent vs. buy, ${rentVsBuy.confidenceScore}% confidence`,
         headline: rentVsBuy.recommendedAction,
         detail: rentVsBuy.reasoning,
         sentiment: rentVsBuy.recommendedAction === "Buy" ? "favorable" : "caution",
         tab: "capital_decision",
       },
       {
-        title: `Sell vs. rent it out · ${sellVsRent.confidenceScore}% confidence`,
+        title: `Sell vs. rent it out, ${sellVsRent.confidenceScore}% confidence`,
         headline: sellVsRent.recommendedAction,
         detail: sellVsRent.reasoning,
         sentiment: sellVsRent.recommendedAction === "Rent it out" ? "favorable" : "caution",
@@ -94,7 +95,7 @@ function useDecisionReads(tier: PanelProps["tier"]): DecisionRead[] {
     );
   } else {
     reads.push({
-      title: "Rent vs. buy · Sell vs. rent",
+      title: "Rent vs. buy, and sell vs. rent",
       headline: "Available on Max",
       detail: "Confidence-scored reads on your two biggest capital decisions, from these same numbers.",
       sentiment: "neutral",
@@ -107,12 +108,9 @@ function useDecisionReads(tier: PanelProps["tier"]): DecisionRead[] {
 
 function DecisionReads({ reads, onNavigate }: { reads: DecisionRead[]; onNavigate: (tab: TabKey) => void }) {
   return (
-    <section aria-labelledby="decisions-title" className="grid lg:grid-cols-12 gap-10 lg:gap-14">
+    <section aria-labelledby="decisions-title" className="grid lg:grid-cols-12 gap-8 lg:gap-14">
       <div className="lg:col-span-4">
-        <Eyebrow>Further decisions</Eyebrow>
-        <h2 id="decisions-title" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.75rem", lineHeight: 1.15, color: COLORS.ink }}>
-          The next questions, already answered.
-        </h2>
+        <SectionTitle id="decisions-title" size="lg" className="">The next questions, already answered.</SectionTitle>
       </div>
       <ul className="lg:col-span-8" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
         {reads.map((r) => {
@@ -123,12 +121,12 @@ function DecisionReads({ reads, onNavigate }: { reads: DecisionRead[]; onNavigat
                 type="button"
                 onClick={() => onNavigate(r.tab)}
                 disabled={r.locked}
-                className="ws-row w-full text-left grid sm:grid-cols-12 gap-x-6 gap-y-1 py-5 px-1 disabled:cursor-default"
+                className="ws-row -mx-2 w-[calc(100%+16px)] rounded-sm text-left grid sm:grid-cols-12 gap-x-6 gap-y-1 py-5 px-2 disabled:cursor-default"
               >
-                <span className="sm:col-span-4 text-xs pt-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{r.title}</span>
+                <span className="sm:col-span-4 text-sm pt-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{r.title}</span>
                 <span className="sm:col-span-8">
-                  <span className="block text-lg" style={{ fontFamily: FONT_FAMILY.display, color: tone.fg }}>{r.headline}</span>
-                  <span className="block text-sm mt-1 leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{r.detail}</span>
+                  <span className="block text-xl leading-snug" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 700, color: tone.fg }}>{r.headline}</span>
+                  <span className="block text-[15px] mt-1.5 leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{r.detail}</span>
                 </span>
               </button>
             </li>
@@ -151,17 +149,12 @@ export default function DashboardOverview({ tier, onNavigate }: PanelProps) {
       <Rule />
 
       <section aria-labelledby="spectrum-title">
-        <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
-          <div>
-            <Eyebrow>Valuation spectrum</Eyebrow>
-            <h2 id="spectrum-title" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.75rem", lineHeight: 1.15, color: COLORS.ink }}>
-              Where the asking price sits against the evidence.
-            </h2>
-          </div>
+        <div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-2 mb-10">
+          <SectionTitle id="spectrum-title" size="lg" className="">Where the asking price sits against the evidence.</SectionTitle>
           <TextAction onClick={() => onNavigate("valuation")} className="no-print">Open valuation</TextAction>
         </div>
         <ValuationSpectrum evidence={metrics.evidence} />
-        <div className="mt-4">
+        <div className="mt-5">
           <SourceNote>{metrics.evidence.sourceLabel}</SourceNote>
         </div>
       </section>

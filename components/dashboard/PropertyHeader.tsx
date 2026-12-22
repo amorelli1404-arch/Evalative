@@ -3,8 +3,10 @@
 /**
  * components/dashboard/PropertyHeader.tsx
  *
- * The top of the workspace: what property this is, what state its data is
- * in, and the price everything else is measured against.
+ * The top of the workspace, and the one place where the homepage's materials
+ * lie on the desk: a sheet of paper with the property, the verdict with its
+ * score on a brass gauge, and the price everything else is measured against
+ * on the drums of an adding machine. Beside it, where the home is.
  *
  * The backend stores no listing photos, so the visual is honest about
  * that: a synced property with coordinates gets a real map of its actual
@@ -13,11 +15,17 @@
  */
 
 import dynamic from "next/dynamic";
+import Image from "next/image";
+import { PHOTOS } from "../marketing/chapters/photos";
+import DrumNumber from "../marketing/numbers/DrumNumber";
+import "../marketing/evening.css";
 import { useAssumptions } from "./AssumptionsContext";
 import ConnectPropertyCard from "./ConnectPropertyCard";
-import { COLORS, FONT_FAMILY } from "./theme";
-import { Eyebrow, Figure, SourceNote, TextAction, formatCurrency } from "./ui";
-import { useValuationEvidence, type AnalysisStatus } from "./useValuationEvidence";
+import { AssessmentVerdict } from "./InvestmentAssessmentPanel";
+import { COLORS, FONT_FAMILY, SHEET } from "./theme";
+import { HAS_DATA_SERVICE, TextAction, formatCurrency } from "./ui";
+import type { AnalysisStatus } from "./useValuationEvidence";
+import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
 import type { TabKey } from "./PremiumDashboard";
 
 const ComparableSalesMap = dynamic(() => import("./ComparableSalesMap"), {
@@ -25,38 +33,17 @@ const ComparableSalesMap = dynamic(() => import("./ComparableSalesMap"), {
   loading: () => <div className="w-full h-full" style={{ backgroundColor: COLORS.paper }} />,
 });
 
-// Photo credit: Bailey Anselme (@pbanselme) on Unsplash -- Unsplash License.
-// Same licensed photograph the marketing site already uses.
-const ILLUSTRATIVE_PHOTO = {
-  url: "https://images.unsplash.com/photo-1558036117-15d82a90b9b1?auto=format&fit=crop&w=1400&q=70",
-  alt: "Illustrative photograph of a family home at golden hour",
-};
-
-const STATUS_COPY: Record<AnalysisStatus, { label: string; color: string }> = {
-  sample: { label: "Sample property · illustrative figures", color: COLORS.ochre },
-  syncing: { label: "Syncing live data…", color: COLORS.ochre },
-  failed: { label: "Live sync failed · using your numbers", color: COLORS.clay },
-  synced: { label: "Live data · RentCast", color: COLORS.moss },
+/** The sample needs none: its name and the line under it say what it is. */
+const STATUS_COPY: Record<Exclude<AnalysisStatus, "sample">, { label: string; color: string }> = {
+  syncing: { label: "Syncing live data…", color: SHEET.ochre },
+  failed: { label: "Live sync failed, using your numbers", color: SHEET.clay },
+  synced: { label: "Live data from RentCast", color: SHEET.moss },
 };
 
 function formatDate(iso: string | null): string {
-  if (!iso) return "—";
+  if (!iso) return "Not available";
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
-}
-
-function Characteristics({ items }: { items: string[] }) {
-  if (items.length === 0) return null;
-  return (
-    <ul className="flex flex-wrap items-center gap-y-1 text-sm" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
-      {items.map((item, i) => (
-        <li key={item} className="flex items-center">
-          {i > 0 && <span aria-hidden="true" className="mx-3 inline-block" style={{ width: 1, height: 12, backgroundColor: COLORS.lineStrong }} />}
-          {item}
-        </li>
-      ))}
-    </ul>
-  );
+  return Number.isNaN(d.getTime()) ? "Not available" : d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
 }
 
 function Visual({ status }: { status: AnalysisStatus }) {
@@ -66,56 +53,44 @@ function Visual({ status }: { status: AnalysisStatus }) {
 
   if (hasCoords && md) {
     return (
-      <div className="relative w-full overflow-hidden" style={{ height: 360 }}>
+      <figure className="ws-visual ws-visual--map">
         <ComparableSalesMap
           subjectLatitude={md.subject_latitude as number}
           subjectLongitude={md.subject_longitude as number}
           saleComparables={md.comparables}
           rentalComparables={[]}
         />
-        <span
-          className="absolute left-3 bottom-3 z-[400] text-[10px] uppercase px-2 py-1"
-          style={{ backgroundColor: "rgba(20,22,26,0.85)", color: COLORS.ink, fontFamily: FONT_FAMILY.body, letterSpacing: "0.14em" }}
-        >
-          Location · {md.comparables.length} comparables
-        </span>
-      </div>
+        <figcaption>Location and {md.comparables.length} comparables</figcaption>
+      </figure>
     );
   }
 
   return (
-    <div className="relative w-full overflow-hidden" style={{ aspectRatio: "16 / 10", maxHeight: 400, backgroundColor: COLORS.paper }}>
-      {/* eslint-disable-next-line @next/next/no-img-element -- remote licensed photo, same pattern as components/marketing */}
-      <img
-        src={ILLUSTRATIVE_PHOTO.url}
-        alt={ILLUSTRATIVE_PHOTO.alt}
-        width={1400}
-        height={875}
-        loading="eager"
-        className="w-full h-full object-cover"
-        style={{ filter: "saturate(0.7) brightness(0.82)" }}
+    <figure className="ws-visual">
+      {/* One of the site's own photos (credits: public/hero/CREDITS.md). */}
+      <Image
+        src={PHOTOS.farmhouse.src}
+        alt="A white farmhouse with a porch, in the evening"
+        width={PHOTOS.farmhouse.width}
+        height={PHOTOS.farmhouse.height}
+        sizes="(min-width: 1024px) 560px, 100vw"
+        quality={60}
       />
-      <div className="absolute inset-0" style={{ background: "linear-gradient(180deg, rgba(20,22,26,0) 55%, rgba(20,22,26,0.85) 100%)" }} />
-      <span
-        className="absolute left-4 bottom-3 text-[10px] uppercase"
-        style={{ color: COLORS.ink, fontFamily: FONT_FAMILY.body, letterSpacing: "0.14em", opacity: 0.85 }}
-      >
-        Illustrative photograph — not this property
-      </span>
-    </div>
+      <figcaption>Illustrative photograph, not this property</figcaption>
+    </figure>
   );
 }
 
 export default function PropertyHeader({ onNavigate }: { onNavigate: (tab: TabKey) => void }) {
   const { assumptions, connectedProperty } = useAssumptions();
-  const evidence = useValuationEvidence();
+  const { evidence, assessment } = useWorkspaceMetrics();
   const { property, propertyId, disconnect, marketData } = connectedProperty;
-  const status = STATUS_COPY[evidence.status];
+  const status = evidence.status === "sample" ? null : STATUS_COPY[evidence.status];
 
   const title = property ? property.address_line1 : "Sample property";
   const subtitle = property
     ? `${property.city}, ${property.state} ${property.zip_code}`
-    : "A demonstration home — connect an address below to analyse a real one.";
+    : `A demonstration home with illustrative figures.${HAS_DATA_SERVICE ? " Connect an address below to analyze a real one." : ""}`;
 
   const characteristics = [
     property?.bedrooms != null ? `${property.bedrooms} bd` : null,
@@ -128,87 +103,90 @@ export default function PropertyHeader({ onNavigate }: { onNavigate: (tab: TabKe
     evidence.status === "synced" && marketData?.current_avm_value != null && marketData.current_avm_value === assumptions.homeValue;
 
   return (
-    <section aria-labelledby="property-title" className="ws-enter">
-      <div className="grid lg:grid-cols-12 gap-8 lg:gap-12 items-end">
-        <div className="lg:col-span-7">
-          <Visual status={evidence.status} />
+    <section aria-labelledby="property-title">
+      <div className="ws-desk">
+        <div className="paper ws-sheet">
+          {status && (
+            <p className="ws-sheet__status" style={{ color: status.color }}>
+              <span aria-hidden="true" style={{ backgroundColor: status.color }} />
+              {status.label}
+            </p>
+          )}
+          <h1 id="property-title">{title}</h1>
+          <p className="ws-sheet__text">{subtitle}</p>
+          <ul className="ws-sheet__facts">
+            {characteristics.map((item) => (
+              <li key={item}>{item}</li>
+            ))}
+          </ul>
+
+          <hr className="groove" />
+          <AssessmentVerdict assessment={assessment} />
+          <hr className="groove" />
+
+          <div className="ws-price">
+            <div>
+              <p className="ws-sheet__label">Asking or purchase price</p>
+              <DrumNumber value={formatCurrency(assumptions.homeValue)} play={false} className="ws-price__drums" />
+              {/* The drums are made of backgrounds, and a printer leaves those out. */}
+              <p className="ws-price__print">{formatCurrency(assumptions.homeValue)}</p>
+            </div>
+            <div className="ws-sheet__text">
+              {assumptions.livingAreaSqft > 0 && (
+                <p className="ws-price__each">{formatCurrency(Math.round(assumptions.homeValue / assumptions.livingAreaSqft))} per sq ft</p>
+              )}
+              <p>
+                {seededFromAvm
+                  ? "Seeded from the automated valuation. Enter the real asking price under Investment Analysis to compare the two."
+                  : "Your input. Every figure in the workspace is measured against this price."}
+              </p>
+            </div>
+          </div>
         </div>
 
-        <div className="lg:col-span-5 flex flex-col">
-          <span className="inline-flex items-center gap-2 text-[11px] mb-5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, letterSpacing: "0.04em" }}>
-            <span aria-hidden="true" className="inline-block rounded-full" style={{ width: 7, height: 7, backgroundColor: status.color }} />
-            {status.label}
-          </span>
-
-          <h1
-            id="property-title"
-            style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "clamp(1.9rem, 1.4rem + 1.6vw, 2.75rem)", lineHeight: 1.05, letterSpacing: "-0.015em", color: COLORS.ink }}
-          >
-            {title}
-          </h1>
-          <p className="mt-2 mb-5 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-            {subtitle}
-          </p>
-          <Characteristics items={characteristics} />
-
-          <div className="mt-8 pt-6" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-            <Eyebrow>Asking / purchase price</Eyebrow>
-            <Figure size="xl">{formatCurrency(assumptions.homeValue)}</Figure>
-            {assumptions.livingAreaSqft > 0 && (
-              <p className="mt-1 text-sm" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
-                {formatCurrency(Math.round(assumptions.homeValue / assumptions.livingAreaSqft))} per sq ft
-              </p>
-            )}
-            <div className="mt-3">
-              <SourceNote>
-                {seededFromAvm
-                  ? "Seeded from the automated valuation — enter the real asking price under Investment Analysis to compare the two."
-                  : "Your input. Every figure in the workspace is measured against this price."}
-              </SourceNote>
+        <div className="ws-beside">
+          <Visual status={evidence.status} />
+          <dl className="grid grid-cols-2 gap-x-6 gap-y-4 text-sm" style={{ fontFamily: FONT_FAMILY.body }}>
+            <div>
+              <dt style={{ color: COLORS.inkMuted }}>Valuation as of</dt>
+              <dd className="mt-1 text-base font-semibold" style={{ color: COLORS.ink }}>{formatDate(evidence.asOf)}</dd>
             </div>
-            <dl className="mt-5 grid grid-cols-2 gap-4 text-xs" style={{ fontFamily: FONT_FAMILY.body }}>
-              <div>
-                <dt style={{ color: COLORS.inkMuted }}>Valuation as of</dt>
-                <dd className="mt-0.5" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{formatDate(evidence.asOf)}</dd>
-              </div>
-              <div>
-                <dt style={{ color: COLORS.inkMuted }}>Mortgage rate used</dt>
-                <dd className="mt-0.5" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
-                  {assumptions.interestRatePercent.toFixed(2)}%{marketData?.mortgage_rate.current_rate_percent != null ? " · live" : ""}
-                </dd>
-              </div>
-            </dl>
-          </div>
-
-          <div className="no-print mt-7 flex flex-wrap gap-x-6 gap-y-2">
+            <div>
+              <dt style={{ color: COLORS.inkMuted }}>Mortgage rate used</dt>
+              <dd className="mt-1 text-base font-semibold" style={{ color: COLORS.ink }}>
+                {assumptions.interestRatePercent.toFixed(2)}%{marketData?.mortgage_rate.current_rate_percent != null ? ", live" : ""}
+              </dd>
+            </div>
+          </dl>
+          <div className="no-print flex flex-wrap content-start gap-x-6 gap-y-1">
             <TextAction onClick={() => onNavigate("financial")}>Adjust assumptions</TextAction>
             <TextAction onClick={() => onNavigate("valuation")}>Valuation evidence</TextAction>
             <TextAction onClick={() => onNavigate("export")}>Reports</TextAction>
             {propertyId && (
-              <button type="button" onClick={disconnect} className="ws-link text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              <TextAction onClick={disconnect} muted>
                 Disconnect
-              </button>
+              </TextAction>
             )}
           </div>
         </div>
       </div>
 
       {evidence.status === "failed" && (
-        <p role="status" className="mt-6 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>
-          We couldn&apos;t sync live data for this address. Disconnect to try a different one — everything below keeps
+        <p role="status" className="mt-8 max-w-3xl text-[15px] leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>
+          We couldn&apos;t sync live data for this address. Disconnect to try a different one. Everything below keeps
           working on your own numbers meanwhile.
         </p>
       )}
 
       {evidence.status === "syncing" && (
-        <p role="status" className="mt-6 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Syncing the automated valuation, square footage, comparable listings and today&apos;s mortgage rate — this can take
+        <p role="status" className="mt-8 max-w-3xl text-[15px] leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+          Syncing the automated valuation, square footage, comparable listings and today&apos;s mortgage rate. This can take
           a minute. Figures update automatically when it lands.
         </p>
       )}
 
       {!propertyId && (
-        <div className="mt-10 pt-8" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+        <div className="relative z-[2] mt-14 lg:mt-16">
           <ConnectPropertyCard connectedProperty={connectedProperty} />
         </div>
       )}

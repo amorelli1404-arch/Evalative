@@ -5,13 +5,17 @@
  *
  * The property workspace shell. Nine sections -- Overview, Valuation,
  * Market Research, Investment Analysis, Rental Analysis, Renovation,
- * Scenarios, Comparisons, Reports -- each with a small set of views. Every view key (TabKey) from the previous tabbed
- * dashboard still exists and still works with onNavigate, so no panel had
- * to change how it links elsewhere; they are simply grouped by the
- * question they answer. Max-only engines stay gated exactly as before.
+ * Scenarios, Comparisons, Reports -- each with a small set of views. Every
+ * view key (TabKey) from the previous tabbed dashboard still exists and
+ * still works with onNavigate, so no panel had to change how it links
+ * elsewhere; they are simply grouped by the question they answer. Max-only
+ * engines stay gated exactly as before.
+ *
+ * The sections stay in reach: their bar is sticky under the header's pill
+ * (.ws-bar in workspace.css), at every width.
  */
 
-import { useRef, useState, type ComponentType } from "react";
+import { useEffect, useRef, useState, type ComponentType } from "react";
 import AlertsManager from "./AlertsManager";
 import { AssumptionsProvider, useAssumptions } from "./AssumptionsContext";
 import CapitalDecisionEngine from "./CapitalDecisionEngine";
@@ -33,7 +37,7 @@ import ReportExport from "./ReportExport";
 import RunEvaluation from "./RunEvaluation";
 import ScenarioBuilder from "./ScenarioBuilder";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { Eyebrow } from "./ui";
+import { PlanBadge, TextAction, ViewHeader, choiceProps } from "./ui";
 
 export type DashboardTier = "pro" | "max";
 
@@ -96,16 +100,16 @@ const SECTIONS: Section[] = [
       { key: "market_intelligence", label: "Local market", Component: MarketIntelligence },
       {
         key: "neighborhood",
-        label: "Neighbourhood",
+        label: "Neighborhood",
         Component: NeighborhoodAnalytics,
-        sampleNote: "Illustrative only — walkability, school and momentum figures here are sample values; no live neighbourhood feed is connected yet.",
+        sampleNote: "Illustrative only: walkability, school and momentum figures here are sample values; no live neighborhood feed is connected yet.",
       },
       {
         key: "micro_market",
         label: "Rate sensitivity",
         Component: MicroMarketSensitivity,
         maxOnly: true,
-        sampleNote: "Illustrative only — the 8-week rate history here is sample data, and the sensitivity coefficient is yours to set.",
+        sampleNote: "Illustrative only: the 8-week rate history here is sample data, and the sensitivity coefficient is yours to set.",
       },
     ],
   },
@@ -148,8 +152,8 @@ const SECTIONS: Section[] = [
     key: "reports",
     label: "Reports",
     views: [
-      { key: "export", label: "Report & export", Component: ReportExport },
-      { key: "alerts", label: "History & alerts", Component: AlertsManager },
+      { key: "export", label: "Report and export", Component: ReportExport },
+      { key: "alerts", label: "History and alerts", Component: AlertsManager },
     ],
   },
 ];
@@ -168,34 +172,36 @@ export default function PremiumDashboard({ tier }: { tier: DashboardTier }) {
   );
 }
 
-function WorkspaceContext() {
+function WorkspaceContext({ asHeading }: { asHeading: boolean }) {
   const { connectedProperty } = useAssumptions();
   const { property } = connectedProperty;
   const status = property?.data_sync_status;
   const label = property ? `${property.address_line1}, ${property.city}` : "Sample property";
   const state = !property ? "Illustrative figures" : status === "synced" ? "Live data" : status === "failed" ? "Sync failed" : "Syncing";
   const dot = !property ? COLORS.ochre : status === "synced" ? COLORS.moss : status === "failed" ? COLORS.clay : COLORS.ochre;
+  // The Overview names the property in its own h1; every other view is a chapter of it.
+  const Name = asHeading ? "h1" : "span";
   return (
-    <span className="inline-flex items-center gap-2 min-w-0 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-      <span aria-hidden="true" className="inline-block rounded-full shrink-0" style={{ width: 6, height: 6, backgroundColor: dot }} />
-      <span className="truncate" style={{ color: COLORS.ink }}>{label}</span>
-      <span className="hidden sm:inline">· {state}</span>
-    </span>
+    <div className="flex min-w-0 items-center gap-2.5 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+      <Name className="truncate font-semibold" style={{ color: COLORS.ink }}>{label}</Name>
+      <span className="inline-flex shrink-0 items-center gap-2">
+        <span aria-hidden="true" className="inline-block rounded-full" style={{ width: 7, height: 7, backgroundColor: dot }} />
+        {/* On the narrowest phones the name comes first; the note above says what the sample is. */}
+        <span className={property ? undefined : "max-[359px]:sr-only"}>{state}</span>
+      </span>
+    </div>
   );
 }
 
 function MaxUpsell() {
   return (
-    <div className="py-16 max-w-xl">
-      <Eyebrow>Max</Eyebrow>
-      <h2 style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "2rem", lineHeight: 1.1, color: COLORS.ink }}>
-        This engine is part of the Max plan.
-      </h2>
-      <p className="mt-3 text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        Cost-adjusted renovation returns, confidence-scored capital decisions and rate-sensitivity tracking — built on the
+    <div className="max-w-3xl pt-6 pb-10">
+      <ViewHeader title="This engine is part of the Max plan." badge={<PlanBadge plan="Max" className="mb-3" />} />
+      <p className="mt-4 max-w-xl text-[15px] leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        Cost-adjusted renovation returns, confidence-scored capital decisions and rate-sensitivity tracking, built on the
         same assumptions you&apos;re already using.
       </p>
-      <a href="/pricing" className="ws-link inline-block mt-6 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
+      <a href="/pricing" className="ws-link mt-5 inline-flex text-[15px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
         Compare plans
       </a>
     </div>
@@ -203,30 +209,26 @@ function MaxUpsell() {
 }
 
 function SectionNav({ activeKey, onSelect }: { activeKey: string; onSelect: (tab: TabKey) => void }) {
+  const listRef = useRef<HTMLUListElement>(null);
+
+  // On a phone the row is longer than the screen: keep the open section in it.
+  useEffect(() => {
+    const list = listRef.current;
+    const item = list?.querySelector<HTMLElement>("[aria-current]");
+    if (!list || !item) return;
+    list.scrollLeft = item.offsetLeft - (list.clientWidth - item.offsetWidth) / 2;
+  }, [activeKey]);
+
   return (
-    <nav aria-label="Workspace sections" className="ws-scroll no-print -mx-1 overflow-x-auto">
-      <ul className="flex gap-1 min-w-max">
-        {SECTIONS.map((section) => {
-          const isActive = section.key === activeKey;
-          return (
-            <li key={section.key}>
-              <button
-                type="button"
-                onClick={() => onSelect(section.views[0].key)}
-                aria-current={isActive ? "page" : undefined}
-                className="relative px-3 py-3.5 text-sm whitespace-nowrap transition-colors"
-                style={{ fontFamily: FONT_FAMILY.body, color: isActive ? COLORS.ink : COLORS.inkMuted, fontWeight: isActive ? 500 : 400 }}
-              >
-                {section.label}
-                <span
-                  aria-hidden="true"
-                  className="absolute left-3 right-3 bottom-0"
-                  style={{ height: 2, backgroundColor: COLORS.gold, transform: isActive ? "scaleX(1)" : "scaleX(0)", transformOrigin: "left", transition: "transform 250ms cubic-bezier(0.16,1,0.3,1)" }}
-                />
-              </button>
-            </li>
-          );
-        })}
+    <nav aria-label="Workspace sections" className="no-print">
+      <ul ref={listRef} className="ws-tabs">
+        {SECTIONS.map((section) => (
+          <li key={section.key}>
+            <button type="button" onClick={() => onSelect(section.views[0].key)} aria-current={section.key === activeKey ? "page" : undefined} className="ws-tab" data-label={section.label}>
+              {section.label}
+            </button>
+          </li>
+        ))}
       </ul>
     </nav>
   );
@@ -234,28 +236,17 @@ function SectionNav({ activeKey, onSelect }: { activeKey: string; onSelect: (tab
 
 function ViewNav({ section, activeTab, tier, onSelect }: { section: Section; activeTab: TabKey; tier: DashboardTier; onSelect: (tab: TabKey) => void }) {
   return (
-    <nav aria-label={`${section.label} views`} className="ws-scroll no-print mb-10 -mx-1 overflow-x-auto">
-      <ul className="flex gap-1 min-w-max px-1">
+    <nav aria-label={`${section.label} views`} className="no-print mb-8 lg:mb-10">
+      <ul className="flex flex-wrap gap-2">
         {section.views.map((view) => {
           const isActive = view.key === activeTab;
           const isViewLocked = view.maxOnly && tier !== "max";
           return (
             <li key={view.key}>
-              <button
-                type="button"
-                onClick={() => onSelect(view.key)}
-                aria-current={isActive ? "page" : undefined}
-                className="px-3 py-1.5 text-xs whitespace-nowrap transition-colors"
-                style={{
-                  fontFamily: FONT_FAMILY.body,
-                  color: isActive ? COLORS.canvas : COLORS.inkMuted,
-                  backgroundColor: isActive ? COLORS.ink : "transparent",
-                  border: `1px solid ${isActive ? COLORS.ink : COLORS.hairline}`,
-                }}
-              >
+              <button type="button" onClick={() => onSelect(view.key)} aria-current={isActive ? "page" : undefined} {...choiceProps(isActive)}>
                 {view.label}
                 {view.maxOnly && (
-                  <span className="ml-1.5 text-[9px] uppercase" style={{ letterSpacing: "0.12em", color: isActive ? COLORS.canvas : isViewLocked ? COLORS.inkFaint : COLORS.gold }}>
+                  <span className="ml-2 text-[13px] font-semibold" style={{ color: isActive ? "#735412" : isViewLocked ? COLORS.inkFaint : COLORS.gold }}>
                     Max
                   </span>
                 )}
@@ -271,6 +262,8 @@ function ViewNav({ section, activeTab, tier, onSelect }: { section: Section; act
 function WorkspaceShell({ tier }: { tier: DashboardTier }) {
   const [activeTab, setActiveTab] = useState<TabKey>("overview");
   const topRef = useRef<HTMLDivElement>(null);
+  const barRef = useRef<HTMLDivElement>(null);
+  const contentRef = useRef<HTMLDivElement>(null);
 
   const activeSection = VIEW_SECTION[activeTab];
   const activeView = activeSection.views.find((v) => v.key === activeTab) as View;
@@ -278,11 +271,16 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
   const ActiveComponent = activeView.Component;
 
   // Links deep inside a long view (e.g. the bottom of the Overview) should
-  // land at the top of the view they open, not mid-page.
+  // land at the top of the view they open, not mid-page: where the bar has
+  // just met the header.
   const navigate = (tab: TabKey) => {
+    const content = contentRef.current;
+    // The link that was pressed goes away with its view; the keyboard goes on from the new one.
+    if (tab !== activeTab && content?.contains(document.activeElement)) content.focus({ preventScroll: true });
     setActiveTab(tab);
-    const top = topRef.current;
-    if (top && top.getBoundingClientRect().top < 0) top.scrollIntoView({ block: "start" });
+    const top = topRef.current?.getBoundingClientRect().top ?? 0;
+    const headerHeight = barRef.current ? parseFloat(getComputedStyle(barRef.current).top) || 0 : 0;
+    if (top < headerHeight) window.scrollTo({ top: window.scrollY + top - headerHeight, behavior: "auto" });
   };
 
   const exportReport = () => {
@@ -291,32 +289,32 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
   };
 
   return (
-    <div className="ws-root w-full" style={{ minHeight: "100vh" }}>
-      <div ref={topRef} className="w-full" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-        <div className="max-w-[1240px] mx-auto px-5 md:px-10">
-          <div className="no-print flex items-center justify-between gap-4 pt-5 pb-2">
-            <div className="flex items-center gap-3 min-w-0">
-              <span
-                className="text-[10px] uppercase px-1.5 py-0.5 shrink-0"
-                style={{ border: `1px solid ${tier === "max" ? COLORS.gold : COLORS.lineStrong}`, color: tier === "max" ? COLORS.gold : COLORS.inkMuted, fontFamily: FONT_FAMILY.body, letterSpacing: "0.14em" }}
-              >
-                {tier === "max" ? "Max" : "Pro"}
-              </span>
-              <WorkspaceContext />
-            </div>
-            <button type="button" onClick={exportReport} className="ws-link text-xs shrink-0" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-              Print overview
-            </button>
+    <div className="ws-root">
+      <div>
+        <div className="ws-wrap no-print flex items-center justify-between gap-4 pt-3">
+          <div className="flex min-w-0 items-center gap-3">
+            <PlanBadge plan={tier === "max" ? "Max" : "Pro"} />
+            <WorkspaceContext asHeading={activeTab !== "overview"} />
           </div>
+          {/* On a phone this row belongs to the property; Reports prints as well. */}
+          <div className="hidden shrink-0 sm:block">
+            <TextAction onClick={exportReport} muted>Print overview</TextAction>
+          </div>
+        </div>
+      </div>
+
+      <div ref={topRef} />
+      <div ref={barRef} className="ws-bar">
+        <div className="ws-wrap">
           <SectionNav activeKey={activeSection.key} onSelect={navigate} />
         </div>
       </div>
 
-      <div className="max-w-[1240px] mx-auto px-5 md:px-10 pt-8 pb-24">
+      <div ref={contentRef} tabIndex={-1} aria-label={activeSection.label} role="group" className="ws-content ws-wrap pt-8 lg:pt-10">
         {activeSection.views.length > 1 && <ViewNav section={activeSection} activeTab={activeTab} tier={tier} onSelect={navigate} />}
 
         {activeView.sampleNote && !isLocked && (
-          <p role="note" className="mb-8 text-xs py-2.5 px-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ochre, backgroundColor: COLORS.ochreSoft, borderLeft: `2px solid ${COLORS.ochre}` }}>
+          <p role="note" className="mb-8 max-w-3xl rounded-sm py-3 px-4 text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink, backgroundColor: COLORS.ochreSoft }}>
             {activeView.sampleNote}
           </p>
         )}

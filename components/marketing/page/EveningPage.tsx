@@ -88,7 +88,8 @@ export function EveningSection({ hour, photo, labelledBy, id, street, className 
       aria-labelledby={labelledBy}
       className={`chapter chapter--photo ${light ? "" : "mk-focus-dark"} ${className}`}
     >
-      <ChapterBackdrop photos={[photo]} />
+      {/* The section with the page's title is its first screen. */}
+      <ChapterBackdrop photos={[photo]} first={labelledBy === "page-title"} />
       {street ? <LitStreet /> : null}
       {children}
     </section>

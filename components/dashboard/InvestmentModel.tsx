@@ -6,16 +6,19 @@
  * The Investment section's live model. Four levers (price, rent, rate,
  * down payment) plus every other assumption write straight into the
  * shared AssumptionsContext, so this view, the Overview and every other
- * section move together. Outputs come from useWorkspaceMetrics -- the
+ * section move together. Outputs come from useWorkspaceMetrics, the
  * tested calculateFinancing / calculateInvestmentScenario /
- * calculateYieldMetrics engines -- never computed inline here.
+ * calculateYieldMetrics engines, never computed inline here.
+ *
+ * On a phone the monthly cash flow comes first and stays under the bar while
+ * the levers are moved (.ws-model in workspace.css): cause and effect in one view.
  */
 
 import { useState } from "react";
 import { ASSUMPTION_FIELDS, ASSUMPTION_GROUPS, AssumptionFields, useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
 import InvestmentBreakdown from "./InvestmentBreakdown";
-import { Eyebrow, Figure, INPUT_STYLE, TextAction, formatCurrency, formatSignedCurrency } from "./ui";
+import { Eyebrow, Figure, INPUT_STYLE, SectionTitle, Stat, Stats, TextAction, ViewHeader, formatCurrency, formatSignedCurrency, rangeFill } from "./ui";
 import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
 import type { PanelProps } from "./PremiumDashboard";
 
@@ -29,19 +32,25 @@ const PRICE_SLIDER_SPREAD = 0.4;
 const RENT_SLIDER_SPREAD = 0.6;
 const LENDER_MIN_DSCR = 1.2;
 
+/** A share with a true minus sign, as in every other figure. */
+function signed(value: number, digits: number): string {
+  return `${value < 0 ? "−" : ""}${Math.abs(value).toFixed(digits)}%`;
+}
+
 function Lever({
   leverKey, display, min, max, step,
 }: { leverKey: LeverKey; display: string; min: number; max: number; step: number }) {
   const { assumptions, setAssumption } = useAssumptions();
   const value = assumptions[leverKey];
   const field = ASSUMPTION_FIELDS[leverKey];
+  const position = Math.min(max, Math.max(min, value));
   return (
     <div className="py-4" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-2">
-        <label htmlFor={`lever-${leverKey}`} className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
+        <label htmlFor={`lever-${leverKey}`} className="text-[15px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
           {field.label.replace(/ \(.*\)$/, "")}
         </label>
-        <span className="text-lg" style={{ fontFamily: FONT_FAMILY.display, color: COLORS.ink }}>{display}</span>
+        <span className="text-lg leading-snug" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>{display}</span>
       </div>
       <div className="flex items-center gap-3">
         <input
@@ -50,9 +59,11 @@ function Lever({
           min={min}
           max={max}
           step={step}
-          value={Math.min(max, Math.max(min, value))}
+          value={position}
           onChange={(e) => setAssumption(leverKey, parseFloat(e.target.value))}
+          aria-valuetext={display}
           className="ws-range flex-1 min-w-0"
+          style={rangeFill(position, min, max)}
         />
         <input
           type="number"
@@ -61,20 +72,10 @@ function Lever({
           step={field.step}
           min={field.min}
           onChange={(e) => setAssumption(leverKey, Math.max(field.min, parseFloat(e.target.value) || 0))}
-          className="ws-input w-24 sm:w-28 shrink-0 px-2 py-1.5 text-sm border text-right"
+          className="ws-input w-24 shrink-0 border px-2 text-right sm:w-28"
           style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.mono }}
         />
       </div>
-    </div>
-  );
-}
-
-function Output({ label, value, note, color }: { label: string; value: string; note: string; color?: string }) {
-  return (
-    <div className="py-5 pr-4" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-      <Eyebrow className="mb-1">{label}</Eyebrow>
-      <Figure size="md" color={color}>{value}</Figure>
-      <p className="mt-1.5 text-[11px] leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{note}</p>
     </div>
   );
 }
@@ -100,97 +101,90 @@ export default function InvestmentModel({ onNavigate }: PanelProps) {
   const cashFlowColor = baseCase.monthlyCashFlow >= 0 ? COLORS.moss : COLORS.clay;
 
   return (
-    <div className="flex flex-col gap-12">
-      <header className="grid lg:grid-cols-12 gap-8 items-end">
-        <div className="lg:col-span-7">
-          <Eyebrow>Investment analysis</Eyebrow>
-          <h2 style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "clamp(1.9rem, 1.4rem + 1.4vw, 2.6rem)", lineHeight: 1.08, color: COLORS.ink }}>
-            What does this deal return at your numbers?
-          </h2>
-        </div>
-        <p className="lg:col-span-5 text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Move a lever and every figure — here, on the Overview and in every scenario — updates immediately. Your
-          numbers are saved in this browser.
-        </p>
-      </header>
+    <div className="flex flex-col gap-10 lg:gap-14">
+      <ViewHeader title="What does this deal return at your numbers?">
+        Move a lever and every figure updates immediately: here, on the Overview and in every scenario. Your
+        numbers are saved in this browser.
+      </ViewHeader>
 
-      <div className="grid lg:grid-cols-12 gap-10 lg:gap-16">
-        <section aria-label="Assumptions" className="lg:col-span-5 min-w-0">
-          <Eyebrow className="mb-0">Levers</Eyebrow>
-          <Lever leverKey="homeValue" display={formatCurrency(assumptions.homeValue)} min={priceBounds.min} max={priceBounds.max} step={5000} />
-          <Lever leverKey="monthlyRent" display={`${formatCurrency(assumptions.monthlyRent)}/mo`} min={rentBounds.min} max={rentBounds.max} step={25} />
-          <Lever leverKey="interestRatePercent" display={`${assumptions.interestRatePercent.toFixed(3).replace(/0+$/, "").replace(/\.$/, "")}%`} {...RATE_BOUNDS} />
-          <Lever leverKey="downPaymentPercent" display={`${assumptions.downPaymentPercent}% · ${formatCurrency(downPayment)}`} {...DOWN_BOUNDS} />
-          <Lever leverKey="vacancyPercent" display={`${assumptions.vacancyPercent}%`} {...VACANCY_BOUNDS} />
-          <Lever leverKey="managementPercent" display={`${assumptions.managementPercent}%`} {...MANAGEMENT_BOUNDS} />
-
-          <details className="ws-disclosure mt-6">
-            <summary className="cursor-pointer list-none flex items-center gap-2 text-sm select-none" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-              <span className="ws-disclosure-mark" aria-hidden="true">+</span>
-              Every other assumption
-            </summary>
-            <div className="mt-5 flex flex-col gap-7">
-              {ASSUMPTION_GROUPS.map((group) => (
-                <div key={group.title}>
-                  <Eyebrow className="mb-3">{group.title}</Eyebrow>
-                  <AssumptionFields keys={group.keys} className="grid grid-cols-2 gap-3" />
-                </div>
-              ))}
-              <button type="button" onClick={resetAssumptions} className="no-print ws-link self-start text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                Reset every assumption to the sample numbers
-              </button>
-            </div>
-          </details>
-        </section>
-
-        <section aria-label="Results" className="lg:col-span-7 min-w-0">
-          <div className="pb-6" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-            <Eyebrow>Monthly cash flow · after the mortgage</Eyebrow>
+      <div className="ws-model">
+        <div className="ws-model__live">
+          <div className="ws-model__headline">
+            <Eyebrow className="mb-1">Monthly cash flow, after the mortgage</Eyebrow>
             <Figure size="xl" color={cashFlowColor}>{formatSignedCurrency(baseCase.monthlyCashFlow)}</Figure>
-            <p className="mt-2 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-              {formatCurrency(assumptions.monthlyRent)} rent − {formatCurrency(assumptions.monthlyRent - baseCase.monthlyCashFlow)} of mortgage,
-              running costs, vacancy and management · {formatSignedCurrency(baseCase.annualCashFlow)} a year
-            </p>
           </div>
 
-          <div className="grid grid-cols-2 sm:grid-cols-3">
-            <Output label="Gross yield" value={`${yields.grossYieldPercent.toFixed(1)}%`} note="Full-occupancy rent ÷ price. Before any costs." />
-            <Output label="Net yield" value={`${yields.netYieldPercent.toFixed(1)}%`} note="Net operating income ÷ total acquisition cost." />
-            <Output label="Cap rate" value={`${yields.capRatePercent.toFixed(1)}%`} note="Net operating income ÷ purchase price. Ignores financing." />
-            <Output label="Cash-on-cash" value={`${baseCase.cashOnCashReturnPercent.toFixed(1)}%`} note="Annual cash flow ÷ total capital you put in." color={baseCase.cashOnCashReturnPercent < 0 ? COLORS.clay : undefined} />
-            <Output
+          <section aria-label="Assumptions" className="ws-model__levers min-w-0">
+            <SectionTitle className="mb-1">Levers</SectionTitle>
+            <Lever leverKey="homeValue" display={formatCurrency(assumptions.homeValue)} min={priceBounds.min} max={priceBounds.max} step={5000} />
+            <Lever leverKey="monthlyRent" display={`${formatCurrency(assumptions.monthlyRent)}/mo`} min={rentBounds.min} max={rentBounds.max} step={25} />
+            <Lever leverKey="interestRatePercent" display={`${assumptions.interestRatePercent.toFixed(3).replace(/0+$/, "").replace(/\.$/, "")}%`} {...RATE_BOUNDS} />
+            <Lever leverKey="downPaymentPercent" display={`${assumptions.downPaymentPercent}%, ${formatCurrency(downPayment)}`} {...DOWN_BOUNDS} />
+            <Lever leverKey="vacancyPercent" display={`${assumptions.vacancyPercent}%`} {...VACANCY_BOUNDS} />
+            <Lever leverKey="managementPercent" display={`${assumptions.managementPercent}%`} {...MANAGEMENT_BOUNDS} />
+
+            <details className="ws-disclosure mt-5">
+              <summary className="flex cursor-pointer select-none list-none items-center gap-2 py-1 text-[15px] font-semibold" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
+                <span className="ws-disclosure-mark" aria-hidden="true">+</span>
+                Every other assumption
+              </summary>
+              <div className="mt-5 flex flex-col gap-8">
+                {ASSUMPTION_GROUPS.map((group) => (
+                  <div key={group.title}>
+                    <Eyebrow className="mb-3">{group.title}</Eyebrow>
+                    <AssumptionFields keys={group.keys} className="grid grid-cols-2 gap-3" />
+                  </div>
+                ))}
+                <TextAction onClick={resetAssumptions} muted className="no-print self-start">Reset every assumption to the sample numbers</TextAction>
+              </div>
+            </details>
+          </section>
+        </div>
+
+        <section aria-label="Results" className="ws-model__results min-w-0">
+          <p className="pb-6 text-[15px] leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted, borderBottom: `1px solid ${COLORS.hairline}` }}>
+            {formatCurrency(assumptions.monthlyRent)} rent, less {formatCurrency(assumptions.monthlyRent - baseCase.monthlyCashFlow)} of mortgage,
+            running costs, vacancy and management. That is {formatSignedCurrency(baseCase.annualCashFlow)} a year.
+          </p>
+
+          <Stats>
+            <Stat label="Gross yield" value={`${yields.grossYieldPercent.toFixed(1)}%`} note="Full-occupancy rent ÷ price. Before any costs." />
+            <Stat label="Net yield" value={`${yields.netYieldPercent.toFixed(1)}%`} note="Net operating income ÷ total acquisition cost." />
+            <Stat label="Cap rate" value={`${yields.capRatePercent.toFixed(1)}%`} note="Net operating income ÷ purchase price. Ignores financing." />
+            <Stat label="Cash-on-cash" value={signed(baseCase.cashOnCashReturnPercent, 1)} note="Annual cash flow ÷ total capital you put in." color={baseCase.cashOnCashReturnPercent < 0 ? COLORS.clay : undefined} />
+            <Stat
               label="Debt coverage"
               value={yields.dscr !== null ? `${yields.dscr.toFixed(2)}×` : "No loan"}
               note={`NOI ÷ mortgage. Lenders look for ${LENDER_MIN_DSCR.toFixed(2)}× or more.`}
               color={yields.dscr !== null && yields.dscr < LENDER_MIN_DSCR ? COLORS.clay : undefined}
             />
-            <Output
+            <Stat
               label="Break-even occupancy"
-              value={yields.breakEvenOccupancyPercent === null ? "—" : yields.breakEvenOccupancyPercent > 100 ? "Never" : `${yields.breakEvenOccupancyPercent.toFixed(0)}%`}
-              note={yields.breakEvenOccupancyPercent !== null && yields.breakEvenOccupancyPercent > 100 ? "Even fully let, rent doesn't cover costs and the mortgage." : "Share of the year it must be let to cover costs and the mortgage."}
+              value={yields.breakEvenOccupancyPercent === null ? "Not available" : yields.breakEvenOccupancyPercent > 100 ? "Never" : `${yields.breakEvenOccupancyPercent.toFixed(0)}%`}
+              note={yields.breakEvenOccupancyPercent !== null && yields.breakEvenOccupancyPercent > 100 ? "Even fully rented, the rent doesn't cover costs and the mortgage." : "Share of the year it must be rented to cover costs and the mortgage."}
               color={yields.breakEvenOccupancyPercent !== null && yields.breakEvenOccupancyPercent > 100 ? COLORS.clay : undefined}
             />
-            <Output
-              label={`Projected return · ${assumptions.holdingYears} yrs`}
+            <Stat
+              label={`Projected return, ${assumptions.holdingYears} yrs`}
               value={`${baseCase.roiPercent >= 0 ? "+" : "−"}${Math.abs(baseCase.roiPercent).toFixed(0)}%`}
               note={`${formatSignedCurrency(baseCase.netProfit)} net profit if sold then. Not guaranteed.`}
               color={baseCase.roiPercent < 0 ? COLORS.clay : undefined}
             />
-            <Output
+            <Stat
               label="Payback"
               value={baseCase.breakevenYears !== null ? `${baseCase.breakevenYears.toFixed(1)} yrs` : "Never"}
               note="Years of cash flow alone to recover the capital invested."
             />
-            <Output label="Capital required" value={formatCurrency(acquisition.totalCapitalRequired)} note="Deposit + closing costs + renovation." />
-          </div>
+            <Stat label="Capital required" value={formatCurrency(acquisition.totalCapitalRequired)} note="Down payment + closing costs + renovation." />
+          </Stats>
 
           <div className="mt-8">
             <InvestmentBreakdown metrics={metrics} />
           </div>
 
-          <div className="no-print mt-8 flex flex-wrap gap-x-6 gap-y-2">
+          <div className="no-print mt-8 flex flex-wrap gap-x-6 gap-y-1">
             <TextAction onClick={() => onNavigate("metrics")}>Compare with real-data metrics</TextAction>
-            <TextAction onClick={() => onNavigate("simulator")}>Optimistic & pessimistic cases</TextAction>
+            <TextAction onClick={() => onNavigate("simulator")}>Optimistic and pessimistic cases</TextAction>
           </div>
         </section>
       </div>

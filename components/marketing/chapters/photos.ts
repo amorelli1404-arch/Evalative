@@ -68,10 +68,9 @@ export const PHOTOS: Record<PhotoKey, ChapterPhotoAsset> = {
   },
 };
 
-/** Photographers named in the footer credit line (the homepage, and one photo on /pricing; every photo is in CREDITS.md). */
+/** Photographers named in the footer credit line (every photo is in CREDITS.md). */
 export const PHOTO_CREDIT_NAMES = [
   "Soly Moses",
-  "Michael Brown",
   "Jonathan Ikemura",
   "Clay Banks",
   "Roberto Nickson",
@@ -91,7 +90,7 @@ const link = (href: string, text: string) => createElement("a", { key: href, hre
 
 /** Plain-text version of the footer credit line (tests, meta, logs). */
 export const PHOTO_CREDIT_TEXT =
-  "Photos: Michael Brown, Jonathan Ikemura, Clay Banks, Roberto Nickson, Naomi August, Kevin Wu, Logan Voss and Martin Adams on Unsplash; " +
+  "Photos: Jonathan Ikemura, Clay Banks, Roberto Nickson, Naomi August, Kevin Wu, Logan Voss and Martin Adams on Unsplash; " +
   "Soly Moses and Alex Andrews on Pexels. Representative photos, not the sample home; sources are listed in credits. " +
   'Drone-tour film rendered from "Residence | A Place That Never Existed" by Gezin Studio, CC BY 4.0. ' +
   "Other 3D scenes in the tours demo are credited on that page.";
@@ -103,7 +102,7 @@ export const PHOTO_CREDIT_TEXT =
 export const PHOTO_CREDIT_LINE: ReactNode = createElement(
   Fragment,
   null,
-  "Photos: Michael Brown, Jonathan Ikemura, Clay Banks, Roberto Nickson, Naomi August, Kevin Wu, Logan Voss and Martin Adams on ",
+  "Photos: Jonathan Ikemura, Clay Banks, Roberto Nickson, Naomi August, Kevin Wu, Logan Voss and Martin Adams on ",
   link(UNSPLASH_LICENSE, "Unsplash"),
   "; Soly Moses and Alex Andrews on ",
   link(PEXELS_LICENSE, "Pexels"),

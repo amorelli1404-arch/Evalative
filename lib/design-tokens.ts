@@ -1,43 +1,40 @@
-// TASK 9 (Visual Redesign): retuned from the original ivory/gold editorial
-// palette to a "premium financial intelligence workspace" palette --
-// deep navy/charcoal accents on clean white surfaces, with verdict
-// sentiment colors read unambiguously as emerald/red/gold rather than the
-// previous muted olive/terracotta/amber. Scoped to the dashboard
-// (components/dashboard/*, the only consumer of these tokens) -- the
-// public marketing site (components/marketing/*) hardcodes its own,
-// deliberately distinct ivory-editorial brand palette and is untouched by
-// this retuning, since Tasks 1-8's "existing interface" was always the
-// dashboard, not the public site.
+// lib/design-tokens.ts
+//
+// The light side of the brand for what does not stand on the marketing shell:
+// the sign-in pages, Clerk's own dialogs, the disclaimer. Cotton paper, ink and
+// brass, the same values as .paper and its text in
+// components/marketing/evening.css. (The dashboards are its dark side:
+// components/dashboard/theme.ts, same keys.)
+//
+// Contrast on `paper`: ink 16.0:1, inkMuted 9.3:1, moss 6.0:1, ochre 5.9:1,
+// clay 6.3:1, slate 6.7:1. `gold` is metal, for fills and lines, never for text.
 export const COLORS = {
-  paper: "#FFFFFF",
-  ink: "#1B2635",
-  inkMuted: "#59667A",
-  hairline: "#DFE3E8",
-  // Saturated brand-accent navy for primary chrome moments (active nav,
-  // selection) -- distinct from `ink`'s neutral charcoal-navy text/border
-  // role, so the two serve clearly different jobs rather than being a
-  // single blurred "dark" token.
-  navy: "#1E3A6B",
-  navySoft: "#E5EBF5",
+  paper: "#FBF5E9",
+  ink: "#1A1A1A",
+  inkMuted: "#4A4038",
+  hairline: "#DDCDAE",
+  // The dark accent (the old navy): selection and filled controls.
+  navy: "#2A1A12",
+  navySoft: "#F1E6D0",
   gold: "#D4AF37",
-  goldSoft: "#F7F0DD",
-  // Verdict-sentiment coloring (favorable/caution/unfavorable), kept
-  // distinct from `gold`/`navy` (brand/CTA moments) and tuned to read
-  // unambiguously as emerald/gold/red per the Task 9 spec.
-  moss: "#1C6E4C",
-  mossSoft: "#E1F0E7",
-  ochre: "#A87B2E",
-  ochreSoft: "#F2E9DA",
-  clay: "#A5362B",
-  claySoft: "#F7E3E0",
-  slate: "#55606B",
-  slateSoft: "#E5E8EA",
+  goldSoft: "#F5EBD2",
+  // Verdicts. The word always stands next to the colour.
+  moss: "#1F6A52",
+  mossSoft: "#E3EFE4",
+  ochre: "#8A5200",
+  ochreSoft: "#F8E7CB",
+  clay: "#A3341A",
+  claySoft: "#F9E1D6",
+  slate: "#5E554C",
+  slateSoft: "#EEE5D5",
 } as const;
 
 export const FONT_FAMILY = {
   display: "var(--font-playfair)",
   body: "var(--font-montserrat)",
-  mono: "var(--font-plex-mono)",
+  // Figures. No typewriter: Montserrat's tabular figures (the workspace sets
+  // font-variant-numeric once, on .ws-root).
+  mono: "var(--font-montserrat)",
 } as const;
 
 export type VerdictSentiment = "favorable" | "caution" | "unfavorable" | "neutral";

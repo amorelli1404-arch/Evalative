@@ -1,19 +1,25 @@
+"use client";
+
+import Image from "next/image";
 import Link from "next/link";
-import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
-import { Eyebrow, StatusTag, buttonProps } from "./ui";
+import { useRef } from "react";
+import { useSeen } from "./cards/useSeen";
+import { StatusTag, buttonProps } from "./ui";
 
 /**
  * components/marketing/PlanHighlights.tsx
  *
- * Spells out what the two paid plans are designed to include, further down
- * the /pricing page, below the PricingSection plan cards. Prices are not
- * repeated here; PricingSection shows them. Payments are not live, so
- * nothing here can be bought.
+ * What the two paid plans are designed to include, on /pricing below the
+ * comparison (page/pricing-page.css). Prices are not repeated here;
+ * PricingSection shows them. Payments are not live, so nothing here can be
+ * bought.
  *
- * Every row carries its status: "In sample dashboard" when it can be
- * explored today in /demo-dashboard-pro or /demo-dashboard-max (on sample
- * data), "Planned" for anything not built yet. Planned rows are written in
- * future tense and get an open ring, not a check.
+ * Each plan is a house cut open, still being built. Its lower floors have
+ * walls and their lights on: the rooms one can already walk into, in
+ * /demo-dashboard-pro or /demo-dashboard-max on sample data ("In sample
+ * dashboard"). Above them there is only the timber frame, with the night
+ * showing through: what is not built yet ("Planned"), written in the future
+ * tense.
  */
 
 type Status = "sample" | "planned";
@@ -22,6 +28,8 @@ interface Feature {
   title: string;
   body: string;
   status: Status;
+  /** What stands on the floor of a wide room (public/houses). Decoration. */
+  furniture?: readonly { src: string; width: number; height: number }[];
 }
 
 const PRO_FEATURES: Feature[] = [
@@ -39,6 +47,10 @@ const PRO_FEATURES: Feature[] = [
     title: "Neighborhood analytics",
     body: "Local drivers and market momentum around the home.",
     status: "sample",
+    furniture: [
+      { src: "/houses/craftsman-dawn.webp", width: 860, height: 562 },
+      { src: "/houses/cottage-dawn.webp", width: 860, height: 634 },
+    ],
   },
   {
     title: "Unlimited evaluations",
@@ -67,6 +79,7 @@ const MAX_FEATURES: Feature[] = [
     title: "Capital decision engine",
     body: "Confidence-scored rent-vs-buy and sell-vs-rent recommendations from one set of assumptions.",
     status: "sample",
+    furniture: [{ src: "/houses/scales-dusk.webp", width: 860, height: 420 }],
   },
   {
     title: "Up to five properties",
@@ -100,144 +113,129 @@ const STATUS_LABEL: Record<Status, string> = {
   planned: "Planned",
 };
 
-function StatusIcon({ status, onDark }: { status: Status; onDark: boolean }) {
-  if (status === "planned") {
-    // An open ring, not a check: planned rows are not included yet.
-    return (
-      <svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 14 14" className="mt-[4px] shrink-0">
-        <circle cx="7" cy="7" r="4.25" fill="none" stroke={onDark ? C.onDarkMuted : C.inkMuted} strokeWidth="1.2" />
-      </svg>
-    );
-  }
+const WINGS = [
+  {
+    id: "pro",
+    name: "Pro",
+    title: "Everything you need for one property",
+    body: "The full deep-dive dashboard, designed to refresh every month. You can explore a sample of it today.",
+    features: PRO_FEATURES,
+  },
+  {
+    id: "max",
+    name: "Max",
+    title: "For bigger projects and capital moves",
+    body: "Everything in Pro, plus extra decision engines and room for more than one property.",
+    features: MAX_FEATURES,
+  },
+] as const;
+
+/** The floors of one kind. The slab under or over them carries the status, so it is their heading. */
+function Floors({ wing, status }: { wing: (typeof WINGS)[number]; status: Status }) {
+  const id = `${wing.id}-${status}`;
+  const ref = useRef<HTMLDivElement>(null);
+  useSeen(ref, 0.45); // the lights go on where one can see it
   return (
-    <svg aria-hidden="true" focusable="false" width="14" height="14" viewBox="0 0 14 14" className="mt-[4px] shrink-0">
-      <path d="m2.5 7.2 2.8 2.8 6.2-6.4" fill="none" stroke={onDark ? C.gold : C.goldText} strokeWidth="1.6" />
+    <div ref={ref} className={`floors floors--${status}`}>
+      <h4 id={id} className="floors__slab">
+        {STATUS_LABEL[status]}
+      </h4>
+      <ul aria-labelledby={id} className="floors__rooms">
+        {wing.features
+          .filter((f) => f.status === status)
+          .map((f) => (
+            <li key={f.title} className="chamber">
+              <b>{f.title}</b>
+              <span>{f.body}</span>
+              {f.furniture ? (
+                <i aria-hidden="true" className="chamber__floor">
+                  {f.furniture.map((o) => (
+                    <Image key={o.src} {...o} alt="" sizes="220px" />
+                  ))}
+                </i>
+              ) : null}
+            </li>
+          ))}
+      </ul>
+    </div>
+  );
+}
+
+/** The roof is still rafters too: a truss in front, the next one behind it. */
+const ROOFS = {
+  pro: {
+    box: "0 0 540 150",
+    far: "M62 146 270 34 478 146M270 34V146M166 90V146M374 90V146",
+    ties: "M8 146 62 146M532 146 478 146M270 8V34",
+    near: "M4 148 270 8 536 148M270 8V148M137 78V148M403 78V148M137 148 270 78 403 148",
+  },
+  max: {
+    box: "0 0 540 190",
+    far: "M206 186 356 52 506 186M356 52V186M281 119V186M431 119V186",
+    ties: "M160 186H206M536 186H506M356 26V52",
+    near: "M160 188 356 26 536 188M356 26V188M258 107V188M446 107V188M258 188 356 107 446 188M4 188V96M156 188V96M4 96H156M-4 98 80 4 164 98M80 4V96M4 188 156 96M4 96 156 188",
+  },
+} as const;
+
+function Roof({ id }: { id: keyof typeof ROOFS }) {
+  const r = ROOFS[id];
+  return (
+    <svg viewBox={r.box} preserveAspectRatio="none" fill="none" aria-hidden="true" className={`cutaway__roof cutaway__roof--${id}`}>
+      <path d={r.far} className="stick stick--far" />
+      <path d={r.ties} className="stick stick--tie" />
+      <path d={r.near} className="stick stick--shade" />
+      <path d={r.near} className="stick" />
     </svg>
   );
 }
 
-function FeatureList({ features, onDark }: { features: Feature[]; onDark: boolean }) {
-  const titleColor = onDark ? C.onDark : C.ink;
-  const bodyColor = onDark ? C.onDarkMuted : C.inkMuted;
-  const ruleColor = onDark ? C.navyHairline : C.hairlineOnLight;
-  const tagColor = onDark ? C.gold : C.goldText;
-  return (
-    <ul className="flex flex-col">
-      {features.map((feature, i) => (
-        <li
-          key={feature.title}
-          className="flex items-start gap-3 py-3"
-          style={{ borderTop: i === 0 ? "none" : `1px solid ${ruleColor}` }}
-        >
-          <StatusIcon status={feature.status} onDark={onDark} />
-          <div className="min-w-0 flex-1">
-            <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1">
-              <span className="text-[14px] font-semibold" style={{ fontFamily: F.sans, color: titleColor }}>
-                {feature.title}
-              </span>
-              <span
-                className="whitespace-nowrap uppercase"
-                style={{ fontFamily: F.mono, fontSize: "12px", fontWeight: 500, letterSpacing: "0.06em", lineHeight: 1.3, color: tagColor }}
-              >
-                {STATUS_LABEL[feature.status]}
-              </span>
-            </div>
-            <p className="text-[13px] mt-1" style={{ fontFamily: F.sans, color: bodyColor, lineHeight: 1.6 }}>
-              {feature.body}
-            </p>
-          </div>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 export default function PlanHighlights() {
-  const proCta = buttonProps("outlineLight", "mt-6 w-full");
-  const maxCta = buttonProps("gold", "mt-6 w-full");
-
   return (
-    <section aria-labelledby="plan-highlights-title" className="w-full max-w-4xl mx-auto px-6 pt-4 pb-14">
-      <div className="flex flex-col items-center text-center mb-9">
-        <Eyebrow className="mb-3">What the paid plans are designed to include</Eyebrow>
-        <h2
-          id="plan-highlights-title"
-          style={{ fontFamily: F.display, fontSize: "24px", fontWeight: 600, color: C.ink, lineHeight: 1.25 }}
-        >
-          The paid plans, in detail
-        </h2>
-        <span aria-hidden="true" className="block mt-4" style={{ width: "32px", height: "1px", backgroundColor: C.gold }} />
-        <p className="text-[14px] mt-4 max-w-md leading-relaxed" style={{ fontFamily: F.sans, color: C.inkMuted }}>
-          Free gives you an account today; evaluations run on the sample demo, and a limit of 3 a month is planned for when real market data launches. Pro and Max are designed to turn a
-          one-time answer into something that keeps working as the market moves. Neither is on sale yet.
+    <section aria-labelledby="plan-highlights-title" className="page-wrap highlights">
+      <div className="sheet-head sheet-head--two" data-quiet="">
+        <div>
+          <h2 id="plan-highlights-title" className="solid page-h2">
+            The paid plans, in detail
+          </h2>
+          <p className="highlights__what">What the paid plans are designed to include.</p>
+        </div>
+        <p className="page-lede">
+          Free gives you an account today; evaluations run on the sample demo, and a limit of 3 a month is planned for when real market data
+          launches. Pro and Max are designed to turn a one-time answer into something that keeps working as the market moves. Neither is on
+          sale yet.
         </p>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-5 items-stretch">
-        {/* Pro */}
-        <div
-          className="rounded-sm p-6 sm:p-7 flex flex-col"
-          style={{ border: `1px solid ${C.hairlineOnLight}`, background: `linear-gradient(180deg, ${C.ivory} 0%, ${C.white} 38%)` }}
-        >
-          <div className="flex items-center justify-between gap-3 mb-2">
-            <Eyebrow>Pro</Eyebrow>
-            <StatusTag tone="soon">Not on sale yet</StatusTag>
-          </div>
-          <h3 className="mb-2" style={{ fontFamily: F.display, fontSize: "20px", fontWeight: 600, color: C.ink, lineHeight: 1.3 }}>
-            Everything you need for one property
-          </h3>
-          <p className="text-[14px] mb-4" style={{ fontFamily: F.sans, color: C.inkMuted, lineHeight: 1.65 }}>
-            The full deep-dive dashboard, designed to refresh every month. You can explore a sample of it today.
-          </p>
-
-          <div className="flex-1">
-            <FeatureList features={PRO_FEATURES} onDark={false} />
-          </div>
-
-          <Link href="/demo-dashboard-pro" className={proCta.className} style={proCta.style}>
-            Explore the sample Pro dashboard
-          </Link>
-          <p className="text-[13px] mt-3 text-center" style={{ fontFamily: F.sans, color: C.inkMuted }}>
-            Nothing is charged today. Terms will be published before anyone is charged.
-          </p>
-        </div>
-
-        {/* Max */}
-        <div
-          className="mk-focus-dark relative rounded-sm p-6 sm:p-7 flex flex-col overflow-hidden"
-          style={{
-            border: "1px solid rgba(212,175,55,0.55)",
-            background: [
-              "radial-gradient(70% 45% at 100% 0%, rgba(212,175,55,0.16) 0%, rgba(212,175,55,0) 70%)",
-              `linear-gradient(160deg, #242424 0%, ${C.navy} 100%)`,
-            ].join(", "),
-            boxShadow: "0 18px 44px rgba(26,26,26,0.18)",
-          }}
-        >
-          <div className="flex items-center justify-between gap-3 mb-2">
-            <Eyebrow onDark>Max</Eyebrow>
-            <StatusTag tone="soon" onDark>
-              Not on sale yet
-            </StatusTag>
-          </div>
-          <h3 className="mb-2" style={{ fontFamily: F.display, fontSize: "20px", fontWeight: 600, color: C.onDark, lineHeight: 1.3 }}>
-            For bigger projects and capital moves
-          </h3>
-          <p className="text-[14px] mb-4" style={{ fontFamily: F.sans, color: C.onDarkMuted, lineHeight: 1.65 }}>
-            Everything in Pro, plus extra decision engines and room for more than one property.
-          </p>
-
-          <div className="flex-1">
-            <FeatureList features={MAX_FEATURES} onDark />
-          </div>
-
-          <Link href="/demo-dashboard-max" className={maxCta.className} style={maxCta.style}>
-            Explore the sample Max dashboard
-          </Link>
-          <p className="text-[13px] mt-3 text-center" style={{ fontFamily: F.sans, color: C.onDarkMuted }}>
-            Nothing is charged today. Terms will be published before anyone is charged.
-          </p>
-        </div>
+      <div className="wings">
+        {WINGS.map((wing) => {
+          const cta = buttonProps("outlineDark");
+          return (
+            <article key={wing.id} aria-labelledby={`wing-${wing.id}`} className={`wing wing--${wing.id}`} data-quiet="">
+              <div className="wing__head">
+                <p className="wing__name">
+                  <span className="solid">{wing.name}</span>
+                  <StatusTag tone="soon" onDark>
+                    Not on sale yet
+                  </StatusTag>
+                </p>
+                <h3 id={`wing-${wing.id}`}>{wing.title}</h3>
+                <p>{wing.body}</p>
+              </div>
+              <div className="cutaway">
+                <Roof id={wing.id} />
+                <Floors wing={wing} status="planned" />
+                <Floors wing={wing} status="sample" />
+                <span aria-hidden="true" className="cutaway__base" />
+              </div>
+              <div className="wing__foot">
+                <Link href={`/demo-dashboard-${wing.id}`} className={cta.className} style={cta.style}>
+                  Explore the sample {wing.name} dashboard
+                </Link>
+                <p>Nothing is charged today. Terms will be published before anyone is charged.</p>
+              </div>
+            </article>
+          );
+        })}
       </div>
     </section>
   );

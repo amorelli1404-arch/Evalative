@@ -1,9 +1,9 @@
 "use client";
 
 import { useState } from "react";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS } from "./theme";
 import { NATIONAL_ROI_BY_PROJECT, PROJECT_TYPES, calculateDynamicRenovationROI, type ProjectType } from "../../lib/premiumTypes";
-import { EngineHeader, Panel, RangeField, StatRow, formatCurrency, signedPercent } from "./ui";
+import { EngineHeader, Panel, RangeField, SectionTitle, SourceNote, StatRow, choiceProps, formatCurrency, signedPercent } from "./ui";
 
 export default function DynamicRenovationEngine() {
   const [selectedType, setSelectedType] = useState<ProjectType>("kitchen");
@@ -17,44 +17,34 @@ export default function DynamicRenovationEngine() {
   return (
     <div>
       <EngineHeader
-        title="Dynamic Renovation ROI Engine"
-        description="Recoup rates adjusted for current material and labor cost movement — not the static national average."
+        title="Dynamic renovation ROI engine"
+        description="Recoup rates adjusted for current material and labor cost movement, not the static national average."
       />
 
-      <div className="flex gap-2 mb-6 flex-wrap">
+      <div role="group" aria-label="Project" className="mb-10 flex flex-wrap gap-2">
         {PROJECT_TYPES.map((type) => (
-          <button
-            key={type}
-            onClick={() => setSelectedType(type)}
-            className="px-3 py-1.5 text-xs rounded-sm border"
-            style={{
-              fontFamily: FONT_FAMILY.body,
-              borderColor: selectedType === type ? COLORS.gold : COLORS.hairline,
-              backgroundColor: selectedType === type ? COLORS.goldSoft : COLORS.raised,
-              color: COLORS.ink,
-            }}
-          >
+          <button key={type} type="button" onClick={() => setSelectedType(type)} aria-pressed={selectedType === type} {...choiceProps(selectedType === type)}>
             {NATIONAL_ROI_BY_PROJECT[type].label}
           </button>
         ))}
       </div>
 
-      <div className="grid md:grid-cols-2 gap-8">
-        <div>
+      <div className="grid items-start gap-x-14 gap-y-10 md:grid-cols-2">
+        <section>
+          <SectionTitle>Cost movement</SectionTitle>
           <RangeField
-            label="Material cost index, 90d trend" display={signedPercent(materialTrend)}
+            label="Material cost index, 90-day trend" display={signedPercent(materialTrend)}
             value={materialTrend} min={-8} max={8} step={0.5} onChange={setMaterialTrend}
           />
           <RangeField
-            label="Labor cost index, 90d trend" display={signedPercent(laborTrend)}
+            label="Labor cost index, 90-day trend" display={signedPercent(laborTrend)}
             value={laborTrend} min={-8} max={8} step={0.5} onChange={setLaborTrend}
           />
-          <p className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-            National baseline recoup rate for this project: {Math.round(base.recoupRate * 100)}%
-          </p>
-        </div>
+          <SourceNote>National baseline recoup rate for this project: {Math.round(base.recoupRate * 100)}%</SourceNote>
+        </section>
 
         <Panel tone="gold">
+          <SectionTitle className="mb-2">{base.label}</SectionTitle>
           <StatRow label="Adjusted recoup rate" value={`${Math.round(result.adjustedRecoupRate * 100)}%`} strong />
           <StatRow label="Current cost estimate" value={formatCurrency(result.costEstimate)} />
           <StatRow label="Value added at resale" value={formatCurrency(result.adjustedValueAdded)} strong />

@@ -3,8 +3,8 @@
 /**
  * components/dashboard/FinancialOverview.tsx
  *
- * The Overview's four headline figures -- estimated market value, rental
- * yield, monthly cash flow, return over the holding period -- each with
+ * The Overview's four headline figures (estimated market value, rental
+ * yield, monthly cash flow, return over the holding period), each with
  * what it means here and how it was calculated. Every number comes from
  * useWorkspaceMetrics (the same engines the Investment section uses); the
  * only extra read is RentCast's real rent estimate, shown purely as a
@@ -15,7 +15,7 @@ import type { ReactNode } from "react";
 import { useInvestmentMetrics } from "../../lib/api/hooks";
 import { useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { Disclosure, Eyebrow, Figure, SourceNote, formatCurrency, formatSignedCurrency } from "./ui";
+import { Disclosure, Eyebrow, Figure, SectionTitle, SourceNote, TextAction, formatCurrency, formatSignedCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 import type { TabKey } from "./PremiumDashboard";
 
@@ -31,17 +31,15 @@ function MetricRow({
   openLabel: string;
 }) {
   return (
-    <div className="grid sm:grid-cols-12 gap-x-6 gap-y-2 py-6" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-      <div className="sm:col-span-7 order-2 sm:order-1">
-        <Eyebrow>{label}</Eyebrow>
-        <div className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{context}</div>
-        <Disclosure summary="How it's calculated">{how}</Disclosure>
-      </div>
-      <div className="sm:col-span-5 order-1 sm:order-2 sm:text-right">
+    <div className="grid gap-x-8 gap-y-2 py-7 sm:grid-cols-12 sm:grid-rows-[auto_1fr]" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
+      <Eyebrow className="sm:col-span-7">{label}</Eyebrow>
+      <div className="sm:col-span-5 sm:row-span-2 sm:text-right">
         <Figure size="lg" color={figureColor}>{figure}</Figure>
-        <button type="button" onClick={onOpen} className="no-print ws-link mt-2 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          {openLabel}
-        </button>
+        <TextAction onClick={onOpen} muted className="no-print mt-1.5">{openLabel}</TextAction>
+      </div>
+      <div className="sm:col-span-7">
+        <div className="text-[15px] leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{context}</div>
+        <Disclosure summary="How it's calculated">{how}</Disclosure>
       </div>
     </div>
   );
@@ -62,20 +60,17 @@ export default function FinancialOverview({ metrics, onNavigate }: { metrics: Wo
   const realRent = realMetrics?.monthly_rent_used ?? null;
 
   return (
-    <section aria-labelledby="financial-overview-title" className="grid lg:grid-cols-12 gap-10 lg:gap-14">
+    <section aria-labelledby="financial-overview-title" className="grid lg:grid-cols-12 gap-8 lg:gap-14">
       <div className="lg:col-span-4">
-        <Eyebrow>Financial overview</Eyebrow>
-        <h2 id="financial-overview-title" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "1.75rem", lineHeight: 1.15, color: COLORS.ink }}>
-          What this property earns, and what it&apos;s worth.
-        </h2>
-        <p className="mt-4 text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        <SectionTitle id="financial-overview-title" size="lg" className="">What this property earns, and&nbsp;what it&apos;s worth.</SectionTitle>
+        <p className="mt-4 text-[15px] leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           Built from your price, rent and financing assumptions plus the valuation evidence. Change any assumption under
-          Investment and these four figures move with it.
+          Investment Analysis and these four figures move with it.
         </p>
         <div className="mt-6">
           <SourceNote>
-            Rent {formatCurrency(assumptions.monthlyRent)}/mo · {assumptions.downPaymentPercent}% down ·{" "}
-            {assumptions.interestRatePercent.toFixed(2)}% over {assumptions.loanTermYears} yrs · {assumptions.holdingYears}-yr hold
+            Rent {formatCurrency(assumptions.monthlyRent)}/mo, {assumptions.downPaymentPercent}% down,{" "}
+            {assumptions.interestRatePercent.toFixed(2)}% over {assumptions.loanTermYears} years, <span className="whitespace-nowrap">{assumptions.holdingYears}-year hold</span>
           </SourceNote>
         </div>
       </div>
@@ -83,7 +78,7 @@ export default function FinancialOverview({ metrics, onNavigate }: { metrics: Wo
       <div className="lg:col-span-8" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
         <MetricRow
           label="Estimated market value"
-          figure={evidence.estimatedValue !== null ? formatCurrency(evidence.estimatedValue) : "—"}
+          figure={evidence.estimatedValue !== null ? formatCurrency(evidence.estimatedValue) : "Not available"}
           context={
             valueDelta === null ? (
               "Not enough evidence for an estimate yet."
@@ -91,7 +86,7 @@ export default function FinancialOverview({ metrics, onNavigate }: { metrics: Wo
               <>
                 {Math.abs(valueDelta) < 0.05
                   ? "Level with your asking price."
-                  : `${Math.abs(valueDelta).toFixed(1)}% ${valueDelta > 0 ? "above" : "below"} your asking price — ${valueDelta > 0 ? "room in your favour" : "you'd be paying a premium"}.`}{" "}
+                  : `${Math.abs(valueDelta).toFixed(1)}% ${valueDelta > 0 ? "above" : "below"} your asking price: ${valueDelta > 0 ? "room in your favor" : "you'd be paying a premium"}.`}{" "}
                 <span style={{ color: COLORS.inkMuted }}>{evidence.sourceLabel}</span>
               </>
             )
@@ -120,7 +115,7 @@ export default function FinancialOverview({ metrics, onNavigate }: { metrics: Wo
           }
           how={`Gross yield = 12 months of rent ÷ purchase price. Net yield = net operating income (rent less ${assumptions.vacancyPercent}% vacancy, ${assumptions.managementPercent}% management, property tax, insurance, HOA and maintenance) ÷ total acquisition cost (price, closing costs and renovation). Neither includes the mortgage.`}
           onOpen={() => onNavigate("financial")}
-          openLabel="Adjust rent & costs"
+          openLabel="Adjust rent and costs"
         />
         <MetricRow
           label="Estimated monthly cash flow"
@@ -128,11 +123,11 @@ export default function FinancialOverview({ metrics, onNavigate }: { metrics: Wo
           figureColor={cashFlow >= 0 ? COLORS.moss : COLORS.clay}
           context={
             <>
-              {formatCurrency(assumptions.monthlyRent)} rent against {formatCurrency(assumptions.monthlyRent - cashFlow)} of mortgage,
-              running costs{assumptions.vacancyPercent > 0 || assumptions.managementPercent > 0 ? ", vacancy and management" : ""} — {cashFlow >= 0 ? "the rent carries the property." : "you'd be topping it up each month."}
+              {formatCurrency(assumptions.monthlyRent)} rent against {formatCurrency(assumptions.monthlyRent - cashFlow)} of mortgage
+              {assumptions.vacancyPercent > 0 || assumptions.managementPercent > 0 ? ", running costs, vacancy and management" : " and running costs"}: {cashFlow >= 0 ? "the rent carries the property." : "you'd be topping it up each month."}
             </>
           }
-          how={`Rent minus the monthly mortgage payment (${formatCurrency(financing.monthlyMortgagePayment)}), property tax (${formatCurrency(financing.monthlyPropertyTax)}), insurance (${formatCurrency(financing.monthlyInsurance)}), HOA (${formatCurrency(financing.monthlyHoa)}) maintenance (${formatCurrency(financing.monthlyMaintenance)}), vacancy (${formatCurrency(financing.monthlyVacancyLoss)}) and management (${formatCurrency(financing.monthlyManagement)}).`}
+          how={`Rent minus the monthly mortgage payment (${formatCurrency(financing.monthlyMortgagePayment)}), property tax (${formatCurrency(financing.monthlyPropertyTax)}), insurance (${formatCurrency(financing.monthlyInsurance)}), HOA (${formatCurrency(financing.monthlyHoa)}), maintenance (${formatCurrency(financing.monthlyMaintenance)}), vacancy (${formatCurrency(financing.monthlyVacancyLoss)}) and management (${formatCurrency(financing.monthlyManagement)}).`}
           onOpen={() => onNavigate("financial")}
           openLabel="Open the investment model"
         />
@@ -146,7 +141,7 @@ export default function FinancialOverview({ metrics, onNavigate }: { metrics: Wo
               assuming {assumptions.annualAppreciationPercent}% a year appreciation and a sale at the end.
             </>
           }
-          how="Sale proceeds after selling costs and paying off the remaining loan, plus all rental cash flow over the hold, minus the cash you put in (deposit, closing costs and renovation). Divided by that cash invested. Rent and costs are held flat; see Scenarios for optimistic and pessimistic cases. A projection, not a guaranteed outcome."
+          how="Sale proceeds after selling costs and paying off the remaining loan, plus all rental cash flow over the hold, minus the cash you put in (down payment, closing costs and renovation). Divided by that cash invested. Rent and costs are held flat; see Scenarios for optimistic and pessimistic cases. A projection, not a guaranteed outcome."
           onOpen={() => onNavigate("simulator")}
           openLabel="Compare scenarios"
         />

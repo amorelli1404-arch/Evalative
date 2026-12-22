@@ -8,8 +8,9 @@ interface DisclaimerBannerProps {
   onDark?: boolean;
 }
 
-const ON_DARK_MUTED = "#A6A096";
-const ON_DARK_LINE = "#2C3137";
+// The workspace's inkMuted and hairline (components/dashboard/theme.ts).
+const ON_DARK_MUTED = "#C9BDAF";
+const ON_DARK_LINE = "#3B302B";
 
 const COMPACT_TEXT = "Estimate only, not an appraisal. Not financial or investment advice.";
 
@@ -27,13 +28,13 @@ export default function DisclaimerBanner({ variant, onDark = false }: Disclaimer
   const line = onDark ? ON_DARK_LINE : COLORS.hairline;
   if (variant === "compact") {
     return (
-      <p className="text-[11px] leading-snug" style={{ color: muted, fontFamily: FONT_FAMILY.body }}>
+      <p className="text-[13px] leading-normal" style={{ color: muted, fontFamily: FONT_FAMILY.body }}>
         {COMPACT_TEXT}
       </p>
     );
   }
   return (
-    <div className="text-[12px] leading-relaxed p-3 rounded-sm border" style={{ color: muted, borderColor: line, fontFamily: FONT_FAMILY.body }}>
+    <div className="text-[13px] leading-relaxed p-4 rounded-sm border" style={{ color: muted, borderColor: line, fontFamily: FONT_FAMILY.body }}>
       {FULL_TEXT}
     </div>
   );

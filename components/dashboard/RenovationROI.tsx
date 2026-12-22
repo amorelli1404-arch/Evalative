@@ -13,49 +13,49 @@
 import { useState } from "react";
 import { NATIONAL_ROI_BY_PROJECT, PROJECT_TYPES, calculateProjectROI, type ProjectType } from "../../lib/premiumTypes";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { Eyebrow, NumberField, SourceNote, formatCurrency } from "./ui";
+import { Figure, NumberField, SourceNote, ViewHeader, formatCurrency } from "./ui";
 
 export default function RenovationROI() {
   const [customCosts, setCustomCosts] = useState<Partial<Record<ProjectType, number>>>({});
   const projects = PROJECT_TYPES.map((type) => calculateProjectROI(type, customCosts[type])).sort((a, b) => b.roiPercent - a.roiPercent);
   const maxRoi = Math.max(...projects.map((p) => p.roiPercent), 100);
 
-  return (
-    <div className="flex flex-col gap-10">
-      <header className="max-w-2xl">
-        <Eyebrow>Renovation return</Eyebrow>
-        <h2 style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "2rem", lineHeight: 1.1, color: COLORS.ink }}>
-          Which projects pay for themselves?
-        </h2>
-        <p className="mt-3 text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Value added at resale as a share of cost, using national-average recoup rates. Enter your own quote for any
-          project and its return updates.
-        </p>
-      </header>
+  const breakEven = `${(100 / maxRoi) * 100}%`;
 
-      <div style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+  return (
+    <div className="flex flex-col gap-8 lg:gap-10">
+      <ViewHeader title="Which projects pay for themselves?">
+        Value added at resale as a share of cost, using national-average recoup rates. Enter your own quote for any
+        project and its return updates.
+      </ViewHeader>
+
+      <div style={{ fontFamily: FONT_FAMILY.body }}>
+        {/* Names the mark that runs through every bar below. */}
+        <div aria-hidden="true" className="hidden gap-x-8 pb-2 md:grid md:grid-cols-12" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
+          <div className="relative h-5 md:col-span-5 md:col-start-5">
+            <span className="absolute whitespace-nowrap text-[13px] font-semibold" style={{ left: breakEven, transform: "translateX(-50%)", color: COLORS.inkMuted }}>
+              Pays for itself
+            </span>
+          </div>
+        </div>
         {projects.map((project) => {
           const recoupsFully = project.roiPercent >= 100;
           return (
-            <div key={project.type} className="grid md:grid-cols-12 gap-x-8 gap-y-4 py-6 items-center" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
+            <div key={project.type} className="grid items-center gap-x-8 gap-y-4 py-6 md:grid-cols-12" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
               <div className="md:col-span-4">
-                <span className="block text-lg" style={{ fontFamily: FONT_FAMILY.display, color: COLORS.ink }}>{project.label}</span>
-                <span className="block text-xs mt-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+                <h3 className="text-lg leading-snug" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 700, color: COLORS.ink }}>{project.label}</h3>
+                <p className="mt-1 text-[13px]" style={{ color: COLORS.inkMuted }}>
                   National recoup rate {Math.round(NATIONAL_ROI_BY_PROJECT[project.type].recoupRate * 100)}%
-                </span>
+                </p>
               </div>
               <div className="md:col-span-5">
-                <div className="flex items-baseline justify-between mb-2">
-                  <span className="text-2xl" style={{ fontFamily: FONT_FAMILY.display, color: recoupsFully ? COLORS.moss : COLORS.ochre }}>
-                    {project.roiPercent}%
-                  </span>
-                  <span className="text-xs" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
-                    {formatCurrency(project.valueAdded)} added
-                  </span>
+                <div className="mb-2 flex items-baseline justify-between gap-4">
+                  <Figure size="md" color={recoupsFully ? COLORS.moss : COLORS.ochre}>{project.roiPercent}%</Figure>
+                  <span className="text-sm" style={{ color: COLORS.inkMuted }}>{formatCurrency(project.valueAdded)} added</span>
                 </div>
-                <div className="relative w-full" style={{ height: 4, backgroundColor: COLORS.hairline }}>
-                  <div className="ws-grow" style={{ height: 4, width: `${(project.roiPercent / maxRoi) * 100}%`, backgroundColor: recoupsFully ? COLORS.moss : COLORS.ochre }} />
-                  <div className="absolute" style={{ left: `${(100 / maxRoi) * 100}%`, top: -4, width: 1, height: 12, backgroundColor: COLORS.ink }} title="Break-even (100%)" />
+                <div className="relative w-full" style={{ height: 6, borderRadius: 6, backgroundColor: COLORS.hairline }}>
+                  <div className="ws-grow" style={{ height: 6, borderRadius: 6, width: `${(project.roiPercent / maxRoi) * 100}%`, backgroundColor: recoupsFully ? COLORS.moss : COLORS.ochre }} />
+                  <div className="absolute" style={{ left: breakEven, top: -5, width: 2, height: 16, marginLeft: -1, backgroundColor: COLORS.ink, boxShadow: `0 0 0 2px ${COLORS.canvas}` }} title="Break-even (100%)" />
                 </div>
               </div>
               <div className="md:col-span-3">
@@ -73,7 +73,7 @@ export default function RenovationROI() {
       </div>
       <SourceNote>
         The vertical tick marks break-even (100%): projects to its right add more resale value than they cost. Recoup
-        rates are national averages, not local quotes — run a real evaluation for this address under Run evaluation.
+        rates are national averages, not local quotes. Run a real evaluation for this address under Scenarios, Real-data evaluation.
       </SourceNote>
     </div>
   );

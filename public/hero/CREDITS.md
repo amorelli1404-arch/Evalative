@@ -38,12 +38,7 @@ The Pexels License does not allow a photo to be part of a logo or trademark: the
 
 ## Other pages
 
-| Page | Photographer | Source | Licence |
-|---|---|---|---|
-| About | Bailey Anselme ([@pbanselme](https://unsplash.com/@pbanselme)) | [images.unsplash.com/photo-1558036117-15d82a90b9b1](https://images.unsplash.com/photo-1558036117-15d82a90b9b1) | [Unsplash License](https://unsplash.com/license) |
-| About | SnapSaga ([@catauggie](https://unsplash.com/@catauggie)) | [images.unsplash.com/photo-1714199523604-f4f01ae8e0ec](https://images.unsplash.com/photo-1714199523604-f4f01ae8e0ec) | [Unsplash License](https://unsplash.com/license) |
-| Pricing | John Fornander ([@johnfo](https://unsplash.com/@johnfo)) | [images.unsplash.com/photo-1613977257363-707ba9348227](https://images.unsplash.com/photo-1613977257363-707ba9348227) | [Unsplash License](https://unsplash.com/license) |
-| Pricing | Michael Brown ([@vettexan](https://unsplash.com/@vettexan)) | [images.unsplash.com/photo-1757359056339-22968344cce6](https://images.unsplash.com/photo-1757359056339-22968344cce6) | [Unsplash License](https://unsplash.com/license) |
+Every other page uses the photos above: pricing (`lakeHouse`, `kitchen`, `dawn`), about (`living`, `facade`, `farmhouse`), questions (`dawn`), sign-in, sign-up, privacy and terms (`city`), the page for a missing address (`independence`) and the dashboards (`farmhouse`, only for a connected property, labelled "Illustrative photograph, not this property"). No photo is loaded from another site.
 
 ## Drone-tour film (homepage chapter 01)
 

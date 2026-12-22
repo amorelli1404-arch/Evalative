@@ -42,7 +42,7 @@ export default function ComparableSalesMap({
     <MapContainer
       center={[subjectLatitude, subjectLongitude]}
       zoom={13}
-      style={{ height: 360, width: "100%", borderRadius: "2px" }}
+      style={{ height: 360, width: "100%", borderRadius: 4 }}
       scrollWheelZoom={false}
     >
       <TileLayer
@@ -61,12 +61,12 @@ export default function ComparableSalesMap({
           key={`sale-${i}`}
           center={[c.latitude, c.longitude]}
           radius={6}
-          pathOptions={{ color: COLORS.moss, fillColor: COLORS.moss, fillOpacity: 0.7, weight: 1 }}
+          pathOptions={{ color: COLORS.canvas, fillColor: COLORS.forest, fillOpacity: 1, weight: 1 }}
         >
           <Popup>
             <strong>{c.formatted_address}</strong>
             <br />
-            {c.listing_price !== null ? formatCurrency(c.listing_price) : "Price unavailable"} &middot; listed price
+            {c.listing_price !== null ? formatCurrency(c.listing_price) : "Price unavailable"}, listed price
           </Popup>
         </CircleMarker>
       ))}
@@ -75,12 +75,12 @@ export default function ComparableSalesMap({
           key={`rental-${i}`}
           center={[c.latitude, c.longitude]}
           radius={6}
-          pathOptions={{ color: COLORS.ochre, fillColor: COLORS.ochre, fillOpacity: 0.7, weight: 1 }}
+          pathOptions={{ color: COLORS.ink, fillColor: COLORS.canvas, fillOpacity: 0.35, weight: 2 }}
         >
           <Popup>
             <strong>{c.formatted_address}</strong>
             <br />
-            {c.listing_rent !== null ? `${formatCurrency(c.listing_rent)}/mo` : "Rent unavailable"} &middot; rental comp
+            {c.listing_rent !== null ? `${formatCurrency(c.listing_rent)}/mo` : "Rent unavailable"}, rental listing
           </Popup>
         </CircleMarker>
       ))}

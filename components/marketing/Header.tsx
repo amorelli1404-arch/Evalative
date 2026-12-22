@@ -16,7 +16,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ClerkLoading, SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
+import { ClerkFailed, ClerkLoading, SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
 import Logo from "./Logo";
 import { CHAPTERS, CHAPTER_COUNT_LABEL, chapterIndex, chapterLabel, chapterNumber, getChapter, type ChapterHour, type ChapterId } from "./chapters/chapters";
 import { useActiveChapter, useActiveChapterId, useOverFooter } from "./chapters/useActiveChapter";
@@ -68,8 +68,9 @@ const LateLogIn = () => (
  * the page's width and gains the tower, the running chapter name and "Try the
  * sample". Its colour is the hour of the chapter that passes under it, and
  * from first light (07, the footer) it is paper. The other pages of the
- * evening (page/EveningPage.tsx) pass their first hour as `evening`; the
- * dashboards have the paper one. Its parts only move by transform.
+ * evening (page/EveningPage.tsx) pass their first hour as `evening`; on the
+ * dashboards it also takes its own room (`inFlow`). Its parts only move by
+ * transform.
  *
  * "Try the sample" is an outline until the cover's own button has left the
  * screen: never two filled buttons at once.
@@ -95,7 +96,7 @@ const LateLogIn = () => (
  * shift the nav (design brief §2.15). Clerk's SignUpButton lives in the
  * Pricing section's Free card only.
  */
-export default function Header({ overlay = false, evening }: { overlay?: boolean; evening?: ChapterHour }) {
+export default function Header({ overlay = false, evening, inFlow = false }: { overlay?: boolean; evening?: ChapterHour; inFlow?: boolean }) {
   const home = overlay;
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
@@ -208,7 +209,7 @@ export default function Header({ overlay = false, evening }: { overlay?: boolean
         data-tone={paper ? "paper" : "ink"}
         data-hour={home || evening ? hour : undefined}
         data-sheet={sheet ?? undefined}
-        className={`site-header ${overlay || evening ? "fixed" : "sticky"} left-0 top-0 z-50 w-full ${paper ? "" : "mk-focus-dark"}`}
+        className={`site-header ${overlay || (evening && !inFlow) ? "fixed" : "sticky"} left-0 top-0 z-50 w-full ${paper ? "" : "mk-focus-dark"}`}
         onFocusCapture={() => setHiddenByScroll(false)}
       >
         <div className="header-row">
@@ -247,6 +248,9 @@ export default function Header({ overlay = false, evening }: { overlay?: boolean
                   <ClerkLoading>
                     <LateLogIn />
                   </ClerkLoading>
+                  <ClerkFailed>
+                    <LateLogIn />
+                  </ClerkFailed>
                   <SignedOut>
                     <SignInButton mode="modal">
                       <button type="button" className="header-link">
@@ -315,6 +319,11 @@ export default function Header({ overlay = false, evening }: { overlay?: boolean
                       Log in
                     </Link>
                   </ClerkLoading>
+                  <ClerkFailed>
+                    <Link href="/sign-in" className="menu-button">
+                      Log in
+                    </Link>
+                  </ClerkFailed>
                   <SignedOut>
                     <SignInButton mode="modal">
                       <button type="button" onClick={() => closeMenu(false)} className="menu-button">
@@ -1041,6 +1050,11 @@ function HomeMenu({
                 Log in
               </Link>
             </ClerkLoading>
+            <ClerkFailed>
+              <Link href="/sign-in" onClick={onLeave}>
+                Log in
+              </Link>
+            </ClerkFailed>
             <SignedOut>
               <SignInButton mode="modal">
                 <button type="button" onClick={onLeave}>

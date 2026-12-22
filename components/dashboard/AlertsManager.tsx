@@ -4,13 +4,13 @@
  * components/dashboard/AlertsManager.tsx
  *
  * Task 8: market + mortgage-rate alerts, plus historical scenario
- * comparison. Alerts are deliberately pull-based -- this panel just
+ * comparison. Alerts are deliberately pull-based: this panel just
  * displays each alert's live is_triggered status from GET /alerts
  * (routes/alerts.py), computed against already-synced data. There is no
  * email/push notification anywhere here; see schema/017_alert_preferences.sql
  * for why that's out of scope for this task.
  *
- * The scenario-history section needs no new backend endpoint -- it reuses
+ * The scenario-history section needs no new backend endpoint: it reuses
  * the existing useDecisionJournal data (already fetched for the Portfolio
  * tab's per-row evaluation count) and simply groups it by scenario_type so
  * the user can see how a verdict changed across repeated real evaluations
@@ -25,20 +25,20 @@ import { COLORS, FONT_FAMILY } from "./theme";
 import type { Alert } from "../../lib/api/client";
 import { useAlerts, useDecisionJournal } from "../../lib/api/hooks";
 import { useAssumptions } from "./AssumptionsContext";
-import { Panel, SectionTitle, Eyebrow } from "./ui";
+import { INPUT_STYLE, NothingYet, Panel, PrimaryButton, SectionTitle, SelectField, SourceNote, Text, TextAction, ViewHeader, cannotLoad, explainFailure } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
 const SCENARIO_LABELS: Record<string, string> = {
   renovation_roi: "Renovation ROI",
-  sell_vs_rent: "Sell vs. Rent",
-  rent_vs_buy: "Rent vs. Buy",
+  sell_vs_rent: "Sell vs. rent",
+  rent_vs_buy: "Rent vs. buy",
   refinance: "Refinance",
 };
 
 function describeAlert(alert: Alert, propertyAddress: string | undefined): string {
   if (alert.alert_type === "mortgage_rate") {
     const verb = alert.direction === "at_or_below" ? "falls to or below" : "rises to or above";
-    return `Notify when the 30yr fixed rate ${verb} ${alert.target_rate_pct}%`;
+    return `Notify when the 30-year fixed rate ${verb} ${alert.target_rate_pct}%`;
   }
   const what = alert.alert_type === "price_change" ? "value" : "rent estimate";
   const address = propertyAddress ?? "this property";
@@ -47,24 +47,35 @@ function describeAlert(alert: Alert, propertyAddress: string | undefined): strin
 
 function AlertRow({ alert, propertyAddress, onRemove }: { alert: Alert; propertyAddress: string | undefined; onRemove: (id: string) => void }) {
   return (
-    <div className="flex items-center justify-between gap-3 py-2.5 border-t" style={{ borderColor: COLORS.hairline }}>
+    <li className="flex items-center justify-between gap-6 py-3" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
       <div>
-        <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-          {describeAlert(alert, propertyAddress)}
-        </p>
+        <Text tone="ink">{describeAlert(alert, propertyAddress)}</Text>
         {alert.is_triggered && (
-          <span
-            className="inline-block mt-1 text-[10px] uppercase tracking-wide px-1.5 py-0.5 rounded-sm"
-            style={{ backgroundColor: COLORS.goldSoft, color: COLORS.gold, fontFamily: FONT_FAMILY.body }}
-          >
-            Triggered{alert.current_value !== null ? ` -- current: ${alert.current_value}${alert.alert_type === "mortgage_rate" ? "%" : "% change"}` : ""}
+          <span className="mt-1 inline-block rounded-sm px-2 py-0.5 text-[13px] font-semibold" style={{ backgroundColor: COLORS.goldSoft, color: COLORS.gold, fontFamily: FONT_FAMILY.body }}>
+            Triggered{alert.current_value !== null ? `, now ${alert.current_value}${alert.alert_type === "mortgage_rate" ? "%" : "% change"}` : ""}
           </span>
         )}
       </div>
-      <button onClick={() => onRemove(alert.id)} className="text-xs underline shrink-0" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        Remove
-      </button>
-    </div>
+      <TextAction onClick={() => onRemove(alert.id)} muted className="shrink-0">Remove</TextAction>
+    </li>
+  );
+}
+
+/** A number with its unit in one row with the words that complete the sentence. */
+function Threshold({ label, value, step, unit, onChange }: { label: string; value: string; step: number; unit: string; onChange: (v: string) => void }) {
+  return (
+    <label className="ws-field">
+      <span className="mb-1.5 block text-[13px] leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{label}</span>
+      <span className="flex items-center gap-2.5">
+        <input
+          type="number" min={0.1} step={step} value={value} inputMode="decimal"
+          onChange={(e) => onChange(e.target.value)}
+          className="ws-input w-24 border px-3"
+          style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.mono }}
+        />
+        <span className="text-[15px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{unit}</span>
+      </span>
+    </label>
   );
 }
 
@@ -88,7 +99,7 @@ function AlertsSection({ tier }: PanelProps) {
     try {
       await addPropertyAlert(propertyId, propertyAlertType, parseFloat(propertyThreshold));
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Could not create the alert.");
+      setFormError(explainFailure(err, "Could not create the alert."));
     }
   };
 
@@ -97,113 +108,79 @@ function AlertsSection({ tier }: PanelProps) {
     try {
       await addMortgageRateAlert(parseFloat(rateTarget), rateDirection);
     } catch (err) {
-      setFormError(err instanceof Error ? err.message : "Could not create the alert.");
+      setFormError(explainFailure(err, "Could not create the alert."));
     }
   };
 
   return (
-    <div className="flex flex-col gap-4">
-      <div>
-        <SectionTitle className="mb-1">Alerts</SectionTitle>
-        <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Checked live every time you open this tab against your real synced data -- no emails or push notifications
-          yet, just an honest status here.
-        </p>
-      </div>
+    <section className="flex flex-col gap-8" aria-label="Alerts">
+      <ViewHeader title="Watch the numbers that change your answer">
+        Checked live every time you open this tab against your real synced data. No emails or push notifications
+        yet, just an honest status here.
+      </ViewHeader>
 
-      <div className="grid md:grid-cols-2 gap-4">
-        <Panel padding="p-4">
-          <Eyebrow>Market alert for your connected property</Eyebrow>
+      <div className="grid items-start gap-5 md:grid-cols-2">
+        <Panel>
+          <SectionTitle>Your connected property</SectionTitle>
           {propertyId ? (
-            <div className="flex flex-col gap-2">
-              <select
+            <div className="flex flex-col items-start gap-4">
+              <SelectField
+                className="w-full"
+                label="Notify about"
                 value={propertyAlertType}
-                onChange={(e) => setPropertyAlertType(e.target.value as "price_change" | "rent_change")}
-                className="px-2 py-1.5 text-sm rounded-sm border"
-                style={{ borderColor: COLORS.hairline, fontFamily: FONT_FAMILY.body }}
-              >
-                <option value="price_change">Value change</option>
-                <option value="rent_change">Rent estimate change</option>
-              </select>
-              <div className="flex gap-2">
-                <input
-                  type="number" min={0.1} step={0.1} value={propertyThreshold}
-                  onChange={(e) => setPropertyThreshold(e.target.value)}
-                  className="w-20 px-2 py-1.5 text-sm rounded-sm border"
-                  style={{ borderColor: COLORS.hairline, fontFamily: FONT_FAMILY.mono }}
-                />
-                <span className="text-sm self-center" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>% or more</span>
-              </div>
-              <button
-                onClick={handleAddPropertyAlert}
-                className="px-3 py-1.5 text-sm rounded-sm self-start"
-                style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}
-              >
-                Add alert
-              </button>
+                onChange={setPropertyAlertType}
+                options={[{ value: "price_change", label: "Value change" }, { value: "rent_change", label: "Rent estimate change" }]}
+              />
+              <Threshold label="When it moves by" value={propertyThreshold} step={0.1} unit="% or more" onChange={setPropertyThreshold} />
+              <PrimaryButton onClick={handleAddPropertyAlert}>Add alert</PrimaryButton>
             </div>
           ) : (
-            <p className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-              Connect a property on the Overview tab first.
-            </p>
+            <Text>Connect a property on the Overview tab first.</Text>
           )}
         </Panel>
 
-        <Panel padding="p-4">
-          <Eyebrow>Mortgage-rate alert</Eyebrow>
-          <div className="flex flex-col gap-2">
-            <select
+        <Panel>
+          <SectionTitle>Mortgage rate</SectionTitle>
+          <div className="flex flex-col items-start gap-4">
+            <SelectField
+              className="w-full"
+              label="When the 30-year fixed rate"
               value={rateDirection}
-              onChange={(e) => setRateDirection(e.target.value as "at_or_below" | "at_or_above")}
-              className="px-2 py-1.5 text-sm rounded-sm border"
-              style={{ borderColor: COLORS.hairline, fontFamily: FONT_FAMILY.body }}
-            >
-              <option value="at_or_below">Falls to or below</option>
-              <option value="at_or_above">Rises to or above</option>
-            </select>
-            <div className="flex gap-2">
-              <input
-                type="number" min={0.1} step={0.125} value={rateTarget}
-                onChange={(e) => setRateTarget(e.target.value)}
-                className="w-20 px-2 py-1.5 text-sm rounded-sm border"
-                style={{ borderColor: COLORS.hairline, fontFamily: FONT_FAMILY.mono }}
-              />
-              <span className="text-sm self-center" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>%</span>
-            </div>
-            <button
-              onClick={handleAddRateAlert}
-              className="px-3 py-1.5 text-sm rounded-sm self-start"
-              style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}
-            >
-              Add alert
-            </button>
+              onChange={setRateDirection}
+              options={[{ value: "at_or_below", label: "Falls to or below" }, { value: "at_or_above", label: "Rises to or above" }]}
+            />
+            <Threshold label="Target rate" value={rateTarget} step={0.125} unit="%" onChange={setRateTarget} />
+            <PrimaryButton onClick={handleAddRateAlert}>Add alert</PrimaryButton>
           </div>
         </Panel>
       </div>
 
       {formError && (
-        <p className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>{formError}</p>
+        <p role="alert" className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>{formError}</p>
       )}
 
-      <Panel>
-        {isLoading ? (
-          <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Loading your alerts…</p>
+      <div>
+        <SectionTitle className="mb-1">Your alerts</SectionTitle>
+        {isLoading && !error ? (
+          <Text>Loading your alerts…</Text>
         ) : error || !alerts ? (
-          <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>Could not load your alerts right now.</p>
+          <Text tone="ink">{cannotLoad("your alerts", error)}</Text>
         ) : alerts.length === 0 ? (
-          <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>No alerts set up yet.</p>
+          <Text>No alerts set up yet.</Text>
         ) : (
-          alerts.map((alert) => (
-            <AlertRow key={alert.id} alert={alert} propertyAddress={propertyAddress} onRemove={removeAlert} />
-          ))
+          <ul>
+            {alerts.map((alert) => (
+              <AlertRow key={alert.id} alert={alert} propertyAddress={propertyAddress} onRemove={removeAlert} />
+            ))}
+          </ul>
         )}
-      </Panel>
-      {tier === "pro" && (
-        <p className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Available on every plan -- alerts are not a Max-only feature.
-        </p>
-      )}
-    </div>
+        {tier === "pro" && (
+          <div className="mt-3">
+            <SourceNote>Available on every plan. Alerts are not a Max-only feature.</SourceNote>
+          </div>
+        )}
+      </div>
+    </section>
   );
 }
 
@@ -218,55 +195,49 @@ function ScenarioHistorySection() {
   }, {});
 
   return (
-    <div className="flex flex-col gap-4">
+    <section className="flex flex-col gap-6" aria-labelledby="scenario-history">
       <div>
-        <SectionTitle className="mb-1">Scenario History</SectionTitle>
-        <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        <SectionTitle id="scenario-history" size="lg" className="mb-2">Scenario history</SectionTitle>
+        <Text>
           Every real evaluation you&apos;ve run for this property, grouped by scenario so you can compare how the
-          verdict changed as the data changed. Re-run any scenario from the Run Evaluation tab any time -- it never
+          verdict changed as the data changed. Re-run any scenario under Scenarios, Real-data evaluation any time. It never
           overwrites a past result.
-        </p>
+        </Text>
       </div>
       {!connectedProperty.propertyId ? (
-        <Panel>
-          <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-            Connect a property on the Overview tab to see its scenario history.
-          </p>
-        </Panel>
-      ) : isLoading ? (
-        <Panel><p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Loading…</p></Panel>
+        <NothingYet>Connect a property on the Overview tab to see its scenario history.</NothingYet>
+      ) : isLoading && !error ? (
+        <Text>Loading…</Text>
       ) : error ? (
-        <Panel><p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>Could not load evaluation history right now.</p></Panel>
+        <NothingYet>{cannotLoad("your evaluation history", error)}</NothingYet>
       ) : Object.keys(grouped).length === 0 ? (
-        <Panel><p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>No evaluations run on this property yet.</p></Panel>
+        <NothingYet>No evaluations run on this property yet.</NothingYet>
       ) : (
         Object.entries(grouped).map(([scenarioType, scenarioEntries]) => (
-          <Panel key={scenarioType} padding="p-4">
-            <Eyebrow>{SCENARIO_LABELS[scenarioType] ?? scenarioType}</Eyebrow>
+          <div key={scenarioType}>
+            <SectionTitle className="mb-1">{SCENARIO_LABELS[scenarioType] ?? scenarioType}</SectionTitle>
             {(scenarioEntries ?? []).length < 2 && (
-              <p className="text-xs mb-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                Only one evaluation so far -- re-run this scenario later to build a comparison.
-              </p>
+              <SourceNote>Only one evaluation so far. Re-run this scenario later to build a comparison.</SourceNote>
             )}
-            <div className="flex flex-col gap-2">
+            <ul>
               {(scenarioEntries ?? []).map((entry) => (
-                <div key={entry.id} className="flex justify-between gap-3 text-sm border-t pt-2" style={{ borderColor: COLORS.hairline, fontFamily: FONT_FAMILY.body }}>
+                <li key={entry.id} className="grid gap-x-6 gap-y-0.5 py-3 text-[15px] sm:grid-cols-[7rem_minmax(0,1fr)_auto]" style={{ borderBottom: `1px solid ${COLORS.hairline}`, fontFamily: FONT_FAMILY.body }}>
                   <span style={{ color: COLORS.inkMuted }}>{new Date(entry.shown_at).toLocaleDateString()}</span>
                   <span style={{ color: COLORS.ink }}>{entry.card_verdict_line}</span>
-                  <span style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{entry.card_number_line}</span>
-                </div>
+                  <span className="font-semibold sm:text-right" style={{ color: COLORS.ink }}>{entry.card_number_line}</span>
+                </li>
               ))}
-            </div>
-          </Panel>
+            </ul>
+          </div>
         ))
       )}
-    </div>
+    </section>
   );
 }
 
 export default function AlertsManager(props: PanelProps) {
   return (
-    <div className="flex flex-col gap-10">
+    <div className="flex flex-col gap-16">
       <AlertsSection {...props} />
       <ScenarioHistorySection />
     </div>

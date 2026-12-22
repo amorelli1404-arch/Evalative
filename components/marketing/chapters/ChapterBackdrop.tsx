@@ -30,18 +30,20 @@ export interface ChapterBackdropProps {
   active?: PhotoKey;
   /** Entrance scale, its fixed point, and where it settles (chapter top, in % of the screen). */
   zoom?: { from: number; origin: string; settle: string };
+  /** It fills the first screen of a page: fetched with the page, not when it comes near. */
+  first?: boolean;
   /** Drawn on the photo and scaled with it (05's <BackdropWord/>). */
   children?: ReactNode;
 }
 
 const SETTLE = { from: 1.1, origin: "50% 50%", settle: "0%" };
 
-function Photo({ photo }: { photo: PhotoKey }) {
+function Photo({ photo, first = false }: { photo: PhotoKey; first?: boolean }) {
   const data = PHOTOS[photo];
   const ratio = data.width / data.height;
   // object-fit: cover draws the photo wider than a window narrower than the photo itself.
   const sizes = `(min-aspect-ratio: ${Math.round(ratio * 100)}/100) 100vw, ${Math.ceil(ratio * 75)}vw`;
-  const common = { alt: "", fill: true, quality: 60 } as const;
+  const common = { alt: "", fill: true, quality: 60, priority: first } as const;
   const { props } = getImageProps({ ...common, src: data.src, sizes });
   const upright = getImageProps({ ...common, src: data.mobile.src, sizes: "100vw" }).props;
   const portrait = upright.srcSet ?? upright.src; // no srcSet when image optimisation is off
@@ -58,7 +60,7 @@ function Photo({ photo }: { photo: PhotoKey }) {
   );
 }
 
-export default function ChapterBackdrop({ photos, active = photos[0], zoom = SETTLE, children }: ChapterBackdropProps) {
+export default function ChapterBackdrop({ photos, active = photos[0], zoom = SETTLE, first, children }: ChapterBackdropProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const scaleRef = useRef<HTMLDivElement>(null);
 
@@ -82,7 +84,7 @@ export default function ChapterBackdrop({ photos, active = photos[0], zoom = SET
                 <Photo photo={p} />
               </div>
             ) : (
-              <Photo key={p} photo={p} />
+              <Photo key={p} photo={p} first={first} />
             ),
           )}
           {children}

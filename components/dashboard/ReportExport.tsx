@@ -5,7 +5,7 @@ import { useAuth } from "@clerk/nextjs";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { getDecisionJournalReportPdf } from "../../lib/api/client";
 import { useAssumptions } from "./AssumptionsContext";
-import { Eyebrow, Panel, SectionTitle } from "./ui";
+import { INPUT_STYLE, Panel, PrimaryButton, SectionTitle, SourceNote, Text, TextAction, ViewHeader, explainFailure } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
 export default function ReportExport({ onExport }: PanelProps) {
@@ -33,109 +33,99 @@ export default function ReportExport({ onExport }: PanelProps) {
       link.remove();
       URL.revokeObjectURL(url);
     } catch (err) {
-      setDownloadError(err instanceof Error ? err.message : "Could not download the report.");
+      setDownloadError(explainFailure(err, "Could not download the report."));
     } finally {
       setIsDownloading(false);
     }
   };
 
   return (
-    <div className="flex flex-col gap-8">
-      <div>
-        <SectionTitle className="mb-3">Export formal report</SectionTitle>
+    <div className="flex flex-col gap-14">
+      <section className="flex flex-col items-start gap-6">
+        <div className="w-full">
+          <ViewHeader title="Take it to the people you decide with">
+            {isConnected ? (
+              <>
+                Downloads a full professional report for your connected property: executive summary, valuation,
+                comparable sales, investment metrics, scenario comparisons, confidence score, risk notes, data sources,
+                methodology, and your evaluation history. Any section without enough real data yet says so explicitly
+                instead of guessing.
+              </>
+            ) : (
+              <>
+                Prints the Overview, every verdict plus the numbers behind them, in a clean layout for co-buyers,
+                partners, or lenders.
+              </>
+            )}
+          </ViewHeader>
+        </div>
         {isConnected ? (
           <>
-            <p className="text-sm mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-              Downloads a full professional report for your connected property: executive summary, valuation,
-              comparable sales, investment metrics, scenario comparisons, confidence score, risk notes, data sources,
-              methodology, and your evaluation history. Any section without enough real data yet says so explicitly
-              instead of guessing.
-            </p>
-            <button
-              onClick={handleDownloadRealReport}
-              disabled={isDownloading}
-              className="px-6 py-3 rounded-sm text-sm font-medium disabled:opacity-60"
-              style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}
-            >
+            <PrimaryButton onClick={handleDownloadRealReport} disabled={isDownloading}>
               {isDownloading ? "Preparing PDF…" : "Download Decision Journal (PDF)"}
-            </button>
+            </PrimaryButton>
             {downloadError && (
-              <p className="text-xs mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>
-                {downloadError}
-              </p>
+              <p role="alert" className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>{downloadError}</p>
             )}
-            <p className="text-xs mt-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+            <SourceNote>
               Prefer a snapshot of this dashboard&apos;s current tabs instead?{" "}
-              <button onClick={onExport} className="underline" style={{ fontFamily: FONT_FAMILY.body }}>
-                Print the Overview
-              </button>
-              .
-            </p>
+              <TextAction inline onClick={onExport}>Print the Overview</TextAction>.
+            </SourceNote>
           </>
         ) : (
           <>
-            <p className="text-sm mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-              Prints the Overview — every verdict plus the numbers behind them — in a clean layout for co-buyers,
-              partners, or lenders.
-            </p>
-            <button
-              onClick={onExport}
-              className="px-6 py-3 rounded-sm text-sm font-medium"
-              style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}
-            >
-              Export Formal Evaluation Report
-            </button>
-            <p className="text-xs mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-              Opens your browser&apos;s print dialog — choose &quot;Save as PDF&quot; as the destination. Connect a real
+            <PrimaryButton onClick={onExport}>Export formal evaluation report</PrimaryButton>
+            <SourceNote>
+              Opens your browser&apos;s print dialog. Choose &quot;Save as PDF&quot; as the destination. Connect a real
               property on the Overview tab for a downloadable Decision Journal PDF instead.
-            </p>
+            </SourceNote>
           </>
         )}
-      </div>
+      </section>
 
-      <div>
-        <SectionTitle className="mb-3">Data integrations</SectionTitle>
-        <div className="grid md:grid-cols-2 gap-4">
-          <Panel padding="p-4">
-            <Eyebrow>Import from Zillow / Redfin URL</Eyebrow>
-            <div className="flex gap-2">
+      <section>
+        <SectionTitle>Data integrations</SectionTitle>
+        <div className="grid gap-5 md:grid-cols-2">
+          <Panel>
+            <label htmlFor="listing-url" className="mb-1 block text-base font-semibold" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
+              Import from a Zillow or Redfin link
+            </label>
+            <Text className="mb-4">Coming soon. For now, enter the listing&apos;s numbers under Investment Analysis.</Text>
+            <div className="flex gap-3">
               <input
+                id="listing-url"
                 value={listingUrl}
                 onChange={(e) => setListingUrl(e.target.value)}
                 placeholder="https://www.zillow.com/homedetails/..."
-                className="flex-1 min-w-0 px-3 py-2 text-sm rounded-sm border"
-                style={{ borderColor: COLORS.hairline, fontFamily: FONT_FAMILY.body }}
+                className="ws-input min-w-0 flex-1 border px-3"
+                style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }}
               />
-              <button
-                disabled
-                title="Not yet connected — requires a backend listing-import integration"
-                className="px-4 py-2 text-sm rounded-sm"
-                style={{ backgroundColor: COLORS.hairline, color: COLORS.inkMuted, fontFamily: FONT_FAMILY.body, cursor: "not-allowed" }}
-              >
-                Import
-              </button>
+              <span title="Not yet connected: requires a backend listing-import integration">
+                <PrimaryButton disabled>Import</PrimaryButton>
+              </span>
             </div>
-            <p className="text-xs mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-              Coming soon. For now, enter the listing&apos;s numbers on the Overview tab.
-            </p>
           </Panel>
 
-          <Panel padding="p-4">
-            <Eyebrow>Upload property documents</Eyebrow>
+          <Panel>
+            <label htmlFor="property-documents" className="mb-1 block text-base font-semibold" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
+              Upload property documents
+            </label>
+            <Text className="mb-4">Not connected yet: a file you choose stays on your device and is not processed.</Text>
             <input
+              id="property-documents"
               type="file"
               onChange={(e) => setUploadedFileName(e.target.files?.[0]?.name ?? null)}
-              className="w-full text-sm"
-              style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}
+              className="ws-file w-full text-sm"
+              style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}
             />
             {uploadedFileName && (
-              <p className="text-xs mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                Selected: {uploadedFileName} (not yet processed — storage/parsing backend not connected)
-              </p>
+              <div className="mt-3">
+                <SourceNote>Selected: {uploadedFileName} (not yet processed: storage and parsing backend not connected)</SourceNote>
+              </div>
             )}
           </Panel>
         </div>
-      </div>
+      </section>
     </div>
   );
 }

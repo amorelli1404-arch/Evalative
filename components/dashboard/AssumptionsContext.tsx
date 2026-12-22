@@ -40,7 +40,7 @@ import {
   type PropertyAssumptions,
 } from "../../lib/premiumTypes";
 import { SAMPLE_COMPS } from "../../lib/sampleData";
-import { NumberField } from "./ui";
+import { NumberField, explainFailure } from "./ui";
 
 type AssumptionKey = keyof PropertyAssumptions;
 
@@ -214,7 +214,7 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
         // Storage blocked -- the connection still works for this session.
       }
     } catch (err) {
-      setConnectError(err instanceof Error ? err.message : "Could not connect that property.");
+      setConnectError(explainFailure(err, "Could not connect that property."));
     } finally {
       setIsConnecting(false);
     }

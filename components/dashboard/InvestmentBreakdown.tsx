@@ -13,7 +13,7 @@ import type { ReactNode } from "react";
 import { calculateInvestmentScenario, toInvestmentScenarioInputs } from "../../lib/premiumTypes";
 import { useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { SourceNote, StatRow, formatCurrency, formatSignedCurrency } from "./ui";
+import { SourceNote, StatRow, TableScroll, Th, formatCurrency, formatSignedCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 
 const PROJECTION_YEARS = [1, 3, 5, 10, 15, 20];
@@ -21,9 +21,9 @@ const PROJECTION_YEARS = [1, 3, 5, 10, 15, 20];
 function Statement({ title, children, defaultOpen = false }: { title: string; children: ReactNode; defaultOpen?: boolean }) {
   return (
     <details className="ws-disclosure" open={defaultOpen} style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-      <summary className="cursor-pointer list-none flex items-center justify-between py-4 select-none">
-        <span className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink, fontWeight: 500 }}>{title}</span>
-        <span className="ws-disclosure-mark text-base" aria-hidden="true" style={{ color: COLORS.inkMuted }}>+</span>
+      <summary className="cursor-pointer list-none flex items-center justify-between py-3.5 select-none">
+        <span className="text-base" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink, fontWeight: 600 }}>{title}</span>
+        <span className="ws-disclosure-mark text-xl" aria-hidden="true">+</span>
       </summary>
       <div className="pb-5">{children}</div>
     </details>
@@ -39,14 +39,12 @@ function Projection() {
 
   return (
     <div>
-      <div className="overflow-x-auto">
-        <table className="w-full text-sm" style={{ fontFamily: FONT_FAMILY.body }}>
+      <TableScroll label="Long-term projection by year of sale">
+        <table className="text-sm" style={{ fontFamily: FONT_FAMILY.body }}>
           <thead>
             <tr>
               {headers.map((h, i) => (
-                <th key={h} className={`pb-2 pr-4 text-[10.5px] uppercase font-medium ${i === 0 ? "text-left" : "text-right"}`} style={{ color: COLORS.inkMuted, letterSpacing: "0.1em" }}>
-                  {h}
-                </th>
+                <Th key={h} align={i === 0 ? "left" : "right"}>{h}</Th>
               ))}
             </tr>
           </thead>
@@ -54,22 +52,22 @@ function Projection() {
             {rows.map(({ year, result }) => {
               const isHold = year === assumptions.holdingYears;
               return (
-                <tr key={year} className="ws-row" style={{ borderTop: `1px solid ${COLORS.hairline}`, backgroundColor: isHold ? COLORS.goldSoft : undefined }}>
-                  <td className="py-2.5 pr-4" style={{ color: COLORS.ink }}>
-                    {year} yr{year === 1 ? "" : "s"}{isHold && <span className="ml-2 text-[10px] uppercase" style={{ color: COLORS.gold, letterSpacing: "0.12em" }}>Your plan</span>}
+                <tr key={year} className="ws-row" style={{ backgroundColor: isHold ? COLORS.goldSoft : undefined }}>
+                  <td className="py-2.5 pr-5" style={{ color: COLORS.ink }}>
+                    {year} yr{year === 1 ? "" : "s"}{isHold && <span className="ml-2 text-[13px] font-semibold" style={{ color: COLORS.gold }}>Your plan</span>}
                   </td>
-                  <td className="py-2.5 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{formatCurrency(result.projectedValueAtExit)}</td>
-                  <td className="py-2.5 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{formatCurrency(result.remainingLoanBalanceAtExit)}</td>
-                  <td className="py-2.5 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{formatCurrency(result.totalEquityAtExit)}</td>
-                  <td className="py-2.5 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{formatSignedCurrency(result.annualCashFlow * year)}</td>
-                  <td className="py-2.5 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: result.netProfit >= 0 ? COLORS.moss : COLORS.clay }}>{formatSignedCurrency(result.netProfit)}</td>
-                  <td className="py-2.5 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{result.roiPercent >= 0 ? "+" : "−"}{Math.abs(result.roiPercent).toFixed(0)}%</td>
+                  <td className="py-2.5 pr-5 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{formatCurrency(result.projectedValueAtExit)}</td>
+                  <td className="py-2.5 pr-5 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{formatCurrency(result.remainingLoanBalanceAtExit)}</td>
+                  <td className="py-2.5 pr-5 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{formatCurrency(result.totalEquityAtExit)}</td>
+                  <td className="py-2.5 pr-5 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{formatSignedCurrency(result.annualCashFlow * year)}</td>
+                  <td className="py-2.5 pr-5 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: result.netProfit >= 0 ? COLORS.moss : COLORS.clay }}>{formatSignedCurrency(result.netProfit)}</td>
+                  <td className="py-2.5 pr-5 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{result.roiPercent >= 0 ? "+" : "−"}{Math.abs(result.roiPercent).toFixed(0)}%</td>
                 </tr>
               );
             })}
           </tbody>
         </table>
-      </div>
+      </TableScroll>
       <div className="mt-3">
         <SourceNote>
           A projection, not a forecast: value grows at your {assumptions.annualAppreciationPercent}% a year, rent and costs are held flat,
@@ -87,16 +85,16 @@ export default function InvestmentBreakdown({ metrics }: { metrics: WorkspaceMet
 
   return (
     <div>
-      <Statement title="Acquisition — what it costs to buy" defaultOpen>
+      <Statement title="Acquisition: what it costs to buy" defaultOpen>
         <StatRow label="Purchase price" value={formatCurrency(assumptions.homeValue)} />
-        <StatRow label={`Closing costs (${assumptions.closingCostPercent}% — taxes, legal, lender fees)`} value={formatCurrency(acquisition.closingCosts)} />
+        <StatRow label={`Closing costs (${assumptions.closingCostPercent}%: taxes, legal, lender fees)`} value={formatCurrency(acquisition.closingCosts)} />
         <StatRow label="Initial renovation" value={formatCurrency(acquisition.renovationBudget)} />
         <StatRow label="Total acquisition cost" value={formatCurrency(acquisition.totalAcquisitionCost)} strong />
-        <StatRow label={`Deposit (${assumptions.downPaymentPercent}%)`} value={formatCurrency(acquisition.downPayment)} />
-        <StatRow label="Total capital required (deposit + closing + renovation)" value={formatCurrency(acquisition.totalCapitalRequired)} strong />
+        <StatRow label={`Down payment (${assumptions.downPaymentPercent}%)`} value={formatCurrency(acquisition.downPayment)} />
+        <StatRow label="Total capital required (down payment + closing + renovation)" value={formatCurrency(acquisition.totalCapitalRequired)} strong />
         {assumptions.closingCostPercent === 0 && (
           <div className="mt-3">
-            <SourceNote>Closing costs are set to 0%. Enter your own estimate under Every other assumption → The property.</SourceNote>
+            <SourceNote>Closing costs are set to 0%. Enter your own estimate under Every other assumption, The property.</SourceNote>
           </div>
         )}
       </Statement>
@@ -119,7 +117,7 @@ export default function InvestmentBreakdown({ metrics }: { metrics: WorkspaceMet
         <StatRow label="Insurance" value={`−${formatCurrency(financing.monthlyInsurance * 12)}`} />
         <StatRow label="HOA" value={`−${formatCurrency(financing.monthlyHoa * 12)}`} />
         <StatRow label="Maintenance allowance" value={`−${formatCurrency(financing.monthlyMaintenance * 12)}`} />
-        <StatRow label="Net operating income (before mortgage)" value={`${formatCurrency(yields.noiAnnual)}/yr · ${monthly(yields.noiAnnual)}`} strong />
+        <StatRow label="Net operating income (before mortgage)" value={`${formatCurrency(yields.noiAnnual)}/yr, ${monthly(yields.noiAnnual)}`} strong />
         <StatRow label="Mortgage payments" value={`−${formatCurrency(yields.annualDebtService)}`} />
         <StatRow
           label="Cash flow after the mortgage"
@@ -129,7 +127,7 @@ export default function InvestmentBreakdown({ metrics }: { metrics: WorkspaceMet
         />
       </Statement>
 
-      <Statement title={`Long-term projection`}>
+      <Statement title="Long-term projection">
         <Projection />
       </Statement>
     </div>

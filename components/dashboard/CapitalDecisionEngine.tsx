@@ -3,55 +3,52 @@
 import { COLORS, FONT_FAMILY } from "./theme";
 import { calculateRentVsBuy, calculateSellVsRent } from "../../lib/premiumTypes";
 import { AssumptionFields, useAssumptions } from "./AssumptionsContext";
-import { EngineHeader, Eyebrow, Meter, Panel, formatCurrency } from "./ui";
+import { EngineHeader, Eyebrow, Figure, Meter, Panel, SectionTitle, Text, TextAction, formatCurrency } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
 export default function CapitalDecisionEngine({ onNavigate }: PanelProps) {
   const { capitalInputs } = useAssumptions();
   const results = [
-    { title: "Rent vs. Buy", result: calculateRentVsBuy(capitalInputs) },
-    { title: "Sell vs. Rent", result: calculateSellVsRent(capitalInputs) },
+    { title: "Rent or buy", favorable: "Buy", result: calculateRentVsBuy(capitalInputs) },
+    { title: "Sell or rent it out", favorable: "Rent it out", result: calculateSellVsRent(capitalInputs) },
   ];
 
   return (
     <div>
       <EngineHeader
-        title="Automated Capital Decision Engine"
+        title="Automated capital decision engine"
         description="Confidence-scored recommendations across both major capital decisions, from one shared set of assumptions."
       />
 
-      <div className="grid md:grid-cols-2 gap-4 mb-4">
-        <AssumptionFields keys={["homeValue", "monthlyRent", "annualAppreciationPercent", "holdingYears", "sellingCostPercent"]} />
-        <Panel tone="gold">
-          <Eyebrow className="mb-1">Monthly cost of owning</Eyebrow>
-          <span className="text-2xl block mb-2" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>
-            {formatCurrency(capitalInputs.monthlyOwnCost)}
-          </span>
-          <p className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-            Mortgage, tax, insurance, HOA and maintenance, calculated from your financing numbers.{" "}
-            <button onClick={() => onNavigate("financial")} className="underline">
-              Edit financing
-            </button>
-          </p>
-        </Panel>
-      </div>
-
-      <div className="grid md:grid-cols-2 gap-6 mt-8">
-        {results.map(({ title, result }) => (
-          <Panel key={title}>
-            <Eyebrow className="mb-3">{title}</Eyebrow>
-            <div className="text-2xl mb-2" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.moss }}>
-              {result.recommendedAction}
+      <div className="grid gap-6 md:grid-cols-2">
+        {results.map(({ title, favorable, result }) => (
+          <Panel key={title} tone="gold">
+            <Eyebrow className="mb-1">{title}</Eyebrow>
+            {/* The same colours as on the Overview: green keeps or buys the home, amber sells or waits. */}
+            <Figure color={result.recommendedAction === favorable ? COLORS.moss : COLORS.ochre}>{result.recommendedAction}</Figure>
+            <Text tone="ink" className="mt-3">{result.reasoning}</Text>
+            <div className="mt-5 flex items-center gap-3 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              <span>Confidence</span>
+              <div className="flex-1"><Meter percent={result.confidenceScore} thin color={COLORS.ink} /></div>
+              <span className="font-semibold" style={{ color: COLORS.ink }}>{result.confidenceScore}%</span>
             </div>
-            <div className="flex items-center gap-2 mb-4">
-              <div className="flex-1"><Meter percent={result.confidenceScore} thin /></div>
-              <span className="text-xs" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{result.confidenceScore}%</span>
-            </div>
-            <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-              {result.reasoning}
-            </p>
           </Panel>
         ))}
+      </div>
+
+      <div className="mt-12 grid items-start gap-x-14 gap-y-10 md:grid-cols-2">
+        <section>
+          <SectionTitle>Your assumptions</SectionTitle>
+          <AssumptionFields keys={["homeValue", "monthlyRent", "annualAppreciationPercent", "holdingYears", "sellingCostPercent"]} />
+        </section>
+        <section>
+          <SectionTitle>Monthly cost of owning</SectionTitle>
+          <Figure>{formatCurrency(capitalInputs.monthlyOwnCost)}</Figure>
+          <Text className="mt-2">
+            Mortgage, tax, insurance, HOA and maintenance, calculated from your financing numbers.{" "}
+            <TextAction inline onClick={() => onNavigate("financial")}>Edit financing</TextAction>
+          </Text>
+        </section>
       </div>
     </div>
   );

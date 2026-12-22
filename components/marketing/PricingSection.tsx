@@ -3,29 +3,27 @@
 import Link from "next/link";
 import { useRef } from "react";
 import { SignUpButton } from "@clerk/nextjs";
-import { MARKETING_COLORS as C } from "./tokens";
-import Reveal from "./Reveal";
-import WaitlistForm from "./WaitlistForm";
 import { NearbyMatchSpotlight } from "./NearbyMatchFeature";
 import DrumNumber from "./numbers/DrumNumber";
 import HouseSlot from "./voxels/HouseSlot";
 import type { HouseName } from "./voxels/names";
 import { useSeen } from "./cards/useSeen";
+import { useStaggerRise } from "./motion/StaggerRise";
 import { FOUNDING_LIST_CTA } from "./roadmapData";
-import { Eyebrow, Lede, SectionTitle, StatusTag, buttonProps } from "./ui";
+import { StatusTag, buttonProps } from "./ui";
 import "./pricing.css";
 
 /**
  * components/marketing/PricingSection.tsx
  *
- * The plan overview. It is rendered on the homepage (#pricing) and at the
- * top of /pricing. Payments are not live, so nothing here can be bought:
- * Free is a Clerk sign-up, Pro and Max show their sample dashboards and a
- * waitlist that stays closed until NEXT_PUBLIC_WAITLIST_ENDPOINT is set.
+ * The plan overview, on the homepage (chapter 06) and on /pricing. Payments
+ * are not live, so nothing here can be bought: Free is a Clerk sign-up, Pro
+ * and Max show their sample dashboards. The heading above it, and the waitlist
+ * below it, belong to the page.
  *
  * Three deeds on a street, each in its own stock (pricing.css): thin laid
  * paper for Free, heavy cotton for Pro, a night-blue sheet with a gilt edge
- * for Max. On the homepage the upper end of each sheet lies flat, with the lot
+ * for Max. The upper end of each sheet lies flat, with the lot
  * drawn on it, and the plan's house stands on that lot; the bigger the plan,
  * the bigger the house.
  *
@@ -35,14 +33,8 @@ import "./pricing.css";
  * does today: sign-up works, evaluations run on the public sample demo, and
  * the monthly limit is not enforced yet. Plan prices never move (§3.4).
  *
- * Two variants:
- * - "section" (default): the stand-alone section at the top of /pricing,
- *   with its own h2 and the CSS Reveal, without lots and houses. No GSAP
- *   import, so /pricing stays free of it.
- * - "body": the body of homepage chapter 06 (chapters/ChPricing.tsx). The
- *   chapter opener carries the h2 and id="pricing"; there is no second
- *   headline; each sheet falls over its edge when it is first seen; the
- *   Nearby Match rider is tucked under the Max deed (build-spec D8).
+ * Each sheet falls over its edge when it is first seen; the payments note and
+ * the Nearby Match rider under the Max deed (build-spec D8) rise in.
  */
 
 type Feature = { label: string; planned?: boolean };
@@ -186,7 +178,7 @@ function Rows({ features }: { features: Feature[] }) {
   );
 }
 
-function Actions({ plan, body }: { plan: Plan; body: boolean }) {
+function Actions({ plan }: { plan: Plan }) {
   if (plan.id === "free") {
     return (
       <div className="deed__act">
@@ -209,22 +201,18 @@ function Actions({ plan, body }: { plan: Plan; body: boolean }) {
           Explore the sample {plan.name} dashboard
         </Link>
       ) : null}
-      {body ? (
-        // Homepage: the list has one place (FoundingOffer below), not one per card.
-        <p className="deed__updates">
-          Launch updates:
-          <a href="#founding-list" className="deed__link">
-            {FOUNDING_LIST_CTA}
-          </a>
-        </p>
-      ) : (
-        <WaitlistForm plan={plan.id} onDark={dark} compact />
-      )}
+      {/* The list has one place on each page, not one per card. */}
+      <p className="deed__updates">
+        Launch updates:
+        <a href="#founding-list" className="deed__link">
+          {FOUNDING_LIST_CTA}
+        </a>
+      </p>
     </div>
   );
 }
 
-function Deed({ plan, body }: { plan: Plan; body: boolean }) {
+function Deed({ plan }: { plan: Plan }) {
   const dark = plan.id === "max";
   const have = plan.features.filter((f) => !f.planned);
   const planned = plan.features.filter((f) => f.planned);
@@ -232,8 +220,8 @@ function Deed({ plan, body }: { plan: Plan; body: boolean }) {
   return (
     <div
       className={`deed deed--${plan.id} ${dark ? "mk-focus-dark" : ""}`}
-      data-tilt={body ? (plan.id === "pro" ? "2.5" : "2") : undefined}
-      data-lit={body ? "" : undefined}
+      data-tilt={plan.id === "pro" ? "2.5" : "2"}
+      data-lit=""
     >
       <div className="deed__main">
         <div className="deed__head">
@@ -262,22 +250,15 @@ function Deed({ plan, body }: { plan: Plan; body: boolean }) {
           </ul>
         </div>
       </div>
-      <Actions plan={plan} body={body} />
+      <Actions plan={plan} />
     </div>
   );
 }
 
-/** One place on the street. On the homepage the sheet falls over its edge when the plot is first seen. */
-function Plot({ plan, body, delayMs = 0 }: { plan: Plan; body: boolean; delayMs?: number }) {
+/** One place on the street. The sheet falls over its edge when the plot is first seen. */
+function Plot({ plan }: { plan: Plan }) {
   const ref = useRef<HTMLDivElement>(null);
   useSeen(ref, 0.3);
-  if (!body) {
-    return (
-      <Reveal delayMs={delayMs} className={`plot plot--${plan.id}`}>
-        <Deed plan={plan} body={false} />
-      </Reveal>
-    );
-  }
   return (
     <div ref={ref} className={`plot plot--${plan.id}`} data-folds="">
       <div className="plot__site" aria-hidden="true">
@@ -288,66 +269,34 @@ function Plot({ plan, body, delayMs = 0 }: { plan: Plan; body: boolean; delayMs?
       </div>
       <div className="plot__front">
         <div className="plot__turn">
-          <Deed plan={plan} body />
+          <Deed plan={plan} />
         </div>
       </div>
     </div>
   );
 }
 
-/** Next to the prices: on the dark in the chapter (the storm blows around it), on white on /pricing. */
-function Terms({ body = false }: { body?: boolean }) {
+export default function PricingSection() {
+  const ref = useRef<HTMLDivElement>(null);
+  useStaggerRise(ref);
   return (
-    <p className={`street__terms ${body ? "" : "street__terms--wall"}`} data-rise={body ? "" : undefined} data-quiet={body ? "" : undefined}>
-      <strong>Payments are not live.</strong> Terms will be published before anyone is charged, and nothing is charged without a clear checkout
-      step.
-    </p>
-  );
-}
-
-export default function PricingSection({ variant = "section" }: { variant?: "section" | "body" }) {
-  if (variant === "body") {
-    return (
-      <div className="street">
-        <div className="street__side">
-          <Plot plan={PLANS.free} body />
-          <Terms body />
-        </div>
-        <Plot plan={PLANS.pro} body />
-        <div className="street__side street__side--max">
-          <Plot plan={PLANS.max} body />
-          {/* D8: Nearby Match, a rider to the Max deed. */}
-          <div className="rider-wrap" data-rise="">
-            <NearbyMatchSpotlight compact />
-          </div>
+    <div ref={ref} className="street">
+      <div className="street__side">
+        <Plot plan={PLANS.free} />
+        {/* On the dark beside the prices; the storm blows around it. */}
+        <p className="street__terms" data-rise="" data-quiet="">
+          <strong>Payments are not live.</strong> Terms will be published before anyone is charged, and nothing is charged without a clear
+          checkout step.
+        </p>
+      </div>
+      <Plot plan={PLANS.pro} />
+      <div className="street__side street__side--max">
+        <Plot plan={PLANS.max} />
+        {/* D8: Nearby Match, a rider to the Max deed. */}
+        <div className="rider-wrap" data-rise="">
+          <NearbyMatchSpotlight compact />
         </div>
       </div>
-    );
-  }
-
-  return (
-    <section id="pricing" aria-labelledby="pricing-title" className="w-full" style={{ backgroundColor: C.white }}>
-      <div className="mx-auto w-full max-w-[1200px] px-5 py-[72px] sm:px-8 md:py-24 lg:px-12 xl:py-32">
-        <Reveal className="grid gap-6 pb-3 lg:grid-cols-2 lg:items-end">
-          <div>
-            <Eyebrow>Pricing</Eyebrow>
-            <SectionTitle id="pricing-title" className="mt-5">
-              Simple plans. <span style={{ color: C.inkMuted }}>Nothing is charged today.</span>
-            </SectionTitle>
-          </div>
-          <Lede className="max-w-[56ch] lg:justify-self-end">
-            Payments aren&apos;t live yet. Free accounts work now on sample data; Pro and Max open after real market data and payments are in place.
-          </Lede>
-        </Reveal>
-        <div className="street street--wall">
-          <Plot plan={PLANS.free} body={false} />
-          <Plot plan={PLANS.pro} body={false} delayMs={60} />
-          <div className="street__side street__side--max">
-            <Plot plan={PLANS.max} body={false} delayMs={120} />
-          </div>
-        </div>
-        <Terms />
-      </div>
-    </section>
+    </div>
   );
 }

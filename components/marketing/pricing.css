@@ -7,8 +7,7 @@
    under the storm (0), the houses are the storm (1), what one reads is above
    it (2). For that, nothing around the lots may make a layer of its own.
 
-   The sheet is the .paper of evening.css, written out here in three stocks:
-   /pricing uses the same deeds and never loads that file. */
+   The sheet is the .paper of evening.css, written out here in three stocks. */
 
 /* ---- The street -------------------------------------------------------- */
 .evening .photo-body > .street-wrap {
@@ -583,7 +582,7 @@ html.motion-ok .needs-seen[data-seen] .wax {
   }
   .envelope__letter {
     padding: 52px 0 48px 44px;
-    max-width: calc(100% - 268px);
+    max-width: calc(100% - 312px);
   }
   .envelope__flap {
     inset: 0 0 0 auto;
@@ -680,30 +679,6 @@ html.motion-ok .needs-seen[data-seen] .wax {
     height: 172px;
     margin-top: -86px;
   }
-}
-
-/* ---- The stand-alone section on /pricing: the same deeds on a white wall ---- */
-.street--wall {
-  margin-top: 48px;
-}
-.street--wall .plot {
-  margin-top: 0;
-}
-/* The reveal ends in a clip at the box, which would cut off the shadows. */
-.js .street--wall .plot.reveal--visible {
-  clip-path: none;
-}
-.street--wall .deed {
-  --dark: 0.42;
-  --spill: transparent;
-  --crease: transparent;
-  border-radius: 5px;
-}
-.street__terms--wall {
-  color: #4a4038;
-}
-.street__terms--wall strong {
-  color: #1a1a1a;
 }
 
 @media print {

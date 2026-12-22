@@ -62,6 +62,7 @@ export default function BackToTop() {
       data-magnet=""
       tabIndex={there ? 0 : -1}
       aria-hidden={!there}
+      aria-label="Back to top"
       onClick={() => {
         void flyTo(0).then(() => {
           const title = document.querySelector<HTMLElement>("#hero-title, [data-page-title]");
@@ -81,7 +82,6 @@ export default function BackToTop() {
         </g>
         <path className="to-top__horizon" d="M13 34h30M18 39h20M23 44h10" />
       </svg>
-      <span className="sr-only">Back to top</span>
     </button>
   );
 }

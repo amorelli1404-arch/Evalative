@@ -6,7 +6,7 @@
  * Rental Analysis section. Sourced market information (RentCast's rent
  * estimate for this address, its rental comparables and the recorded rent
  * history) is kept visibly separate from modelled figures (the user's own
- * rent assumption and the short-let comparison). Without a synced property
+ * rent assumption and the short-term comparison). Without a synced property
  * the sourced half says so instead of showing sample rents.
  */
 
@@ -17,7 +17,10 @@ import { useAssumptions } from "./AssumptionsContext";
 import { RentalTrendPanel } from "./MarketIntelligence";
 import RentalStrategyComparison from "./RentalStrategyComparison";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { Eyebrow, Figure, PrimaryButton, SourceNote, TextAction, formatCurrency } from "./ui";
+import {
+  Eyebrow, Figure, PrimaryButton, SectionTitle, SourceNote, Stat, Stats, TableScroll, Td, Text, TextAction, Th,
+  ViewHeader, cannotLoad, formatCurrency,
+} from "./ui";
 import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
 import type { PanelProps } from "./PremiumDashboard";
 
@@ -27,59 +30,51 @@ function formatDate(value: string | null): string {
   return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
 }
 
-function SourcedFigure({ label, value, note }: { label: string; value: string; note: string }) {
-  return (
-    <div className="py-5 pr-6" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-      <Eyebrow className="mb-1">{label}</Eyebrow>
-      <Figure size="md">{value}</Figure>
-      <p className="mt-1.5 text-[11px] leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{note}</p>
-    </div>
-  );
-}
-
 function RentalCompsTable({ comps, subjectBeds }: { comps: RentalComparable[]; subjectBeds: number | null }) {
-  if (comps.length === 0) {
-    return <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>RentCast returned no rental comparables for this address.</p>;
-  }
-  const headers = ["Address", "Rent", "$/sq ft/mo", "Beds · baths", "Size", "Distance", "Similarity"];
+  if (comps.length === 0) return <Text>RentCast returned no rental comparables for this address.</Text>;
+  const headers = ["Address", "Rent", "$/sq ft/mo", "Beds", "Baths", "Size", "Distance", "Similarity"];
   return (
-    <div className="overflow-x-auto" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-      <table className="w-full text-sm" style={{ fontFamily: FONT_FAMILY.body }}>
-        <thead>
-          <tr>
-            {headers.map((h, i) => (
-              <th key={h} className={`py-2.5 pr-4 text-[10.5px] uppercase font-medium ${i === 0 ? "text-left" : "text-right"}`} style={{ color: COLORS.inkMuted, letterSpacing: "0.1em" }}>{h}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {comps.map((c, i) => {
-            const perSqft = c.listing_rent !== null && c.square_footage ? c.listing_rent / c.square_footage : null;
-            const bedsMatch = subjectBeds !== null && c.bedrooms === subjectBeds;
-            const similarity = c.correlation === null ? "—" : `${Math.round(c.correlation <= 1 ? c.correlation * 100 : c.correlation)}%`;
-            return (
-              <tr key={`${c.formatted_address}-${i}`} className="ws-row" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-                <td className="py-3 pr-4" style={{ color: COLORS.ink }}>{c.formatted_address}</td>
-                <td className="py-3 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{c.listing_rent !== null ? formatCurrency(c.listing_rent) : "—"}</td>
-                <td className="py-3 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{perSqft !== null ? `$${perSqft.toFixed(2)}` : "—"}</td>
-                <td className="py-3 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: bedsMatch ? COLORS.moss : COLORS.inkMuted }}>
-                  {c.bedrooms ?? "—"} · {c.bathrooms ?? "—"}
-                </td>
-                <td className="py-3 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{c.square_footage ? `${c.square_footage.toLocaleString("en-US")} sq ft` : "—"}</td>
-                <td className="py-3 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{c.distance_miles !== null ? `${c.distance_miles.toFixed(1)} mi` : "—"}</td>
-                <td className="py-3 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{similarity}</td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
+    <>
+      <TableScroll label="Rental comparables">
+        <table className="text-sm" style={{ fontFamily: FONT_FAMILY.body }}>
+          <thead>
+            <tr>
+              {headers.map((h, i) => (
+                <Th key={h} align={i === 0 ? "left" : "right"}>{h}</Th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {comps.map((c, i) => {
+              const perSqft = c.listing_rent !== null && c.square_footage ? c.listing_rent / c.square_footage : null;
+              const bedsMatch = subjectBeds !== null && c.bedrooms === subjectBeds;
+              const similarity = c.correlation === null ? "—" : `${Math.round(c.correlation <= 1 ? c.correlation * 100 : c.correlation)}%`;
+              return (
+                <tr key={`${c.formatted_address}-${i}`} className="ws-row">
+                  <Td align="left" color={COLORS.ink}>{c.formatted_address}</Td>
+                  <Td color={COLORS.ink}>{c.listing_rent !== null ? formatCurrency(c.listing_rent) : "—"}</Td>
+                  <Td>{perSqft !== null ? `$${perSqft.toFixed(2)}` : "—"}</Td>
+                  <Td color={bedsMatch ? COLORS.moss : undefined}>
+                    {bedsMatch && <span className="mr-1.5 font-semibold">Same</span>}
+                    {c.bedrooms ?? "—"}
+                  </Td>
+                  <Td>{c.bathrooms ?? "—"}</Td>
+                  <Td>{c.square_footage ? `${c.square_footage.toLocaleString("en-US")} sq ft` : "—"}</Td>
+                  <Td>{c.distance_miles !== null ? `${c.distance_miles.toFixed(1)} mi` : "—"}</Td>
+                  <Td>{similarity}</Td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </TableScroll>
       <div className="mt-3">
         <SourceNote>
-          Asking rents on RentCast rental listings near this address — advertised rents, not signed leases. Bedroom counts in green
-          match this property. Similarity is RentCast&apos;s own score.
+          Asking rents on RentCast rental listings near this address. They are advertised rents, not signed leases. &quot;Same&quot; marks
+          a bedroom count that matches this property. Similarity is RentCast&apos;s own score.
         </SourceNote>
       </div>
-    </div>
+    </>
   );
 }
 
@@ -92,16 +87,14 @@ function SourcedRentEvidence() {
 
   if (!isSynced) {
     return (
-      <p className="text-sm max-w-2xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        Market rent evidence — RentCast&apos;s rent estimate, nearby rental listings and rent history — appears once a real property is
+      <Text>
+        Market rent evidence (RentCast&apos;s rent estimate, nearby rental listings and rent history) appears once a real property is
         connected and synced. Until then the figures below run on your rent assumption of {formatCurrency(assumptions.monthlyRent)}/mo only.
-      </p>
+      </Text>
     );
   }
-  if (isLoading) return <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Loading rental evidence…</p>;
-  if (error || !marketIntelligence) {
-    return <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>Could not load rental evidence right now. Try again shortly.</p>;
-  }
+  if (isLoading && !error) return <Text>Loading rental evidence…</Text>;
+  if (error || !marketIntelligence) return <Text tone="ink">{cannotLoad("rental evidence", error)}</Text>;
 
   const summary = summarizeRentalComps(marketIntelligence.rental_comparables, assumptions.livingAreaSqft);
   const rentEstimate = metrics?.monthly_rent_used ?? null;
@@ -109,58 +102,68 @@ function SourcedRentEvidence() {
 
   return (
     <div className="flex flex-col gap-12">
-      <div className="grid sm:grid-cols-2 lg:grid-cols-4">
-        <SourcedFigure
+      <Stats across={4}>
+        <Stat
           label="RentCast rent estimate"
           value={rentEstimate !== null ? `${formatCurrency(rentEstimate)}/mo` : "Not yet"}
           note={
             rentEstimate !== null
-              ? `As of ${formatDate(metrics?.rent_estimate_as_of ?? null)}${confidence !== null ? ` · ${Math.round(confidence * 100)}% confidence` : ""}.`
+              ? `As of ${formatDate(metrics?.rent_estimate_as_of ?? null)}${confidence !== null ? `, ${Math.round(confidence * 100)}% confidence` : ""}.`
               : metricsError ? "No rent estimate has synced for this address yet." : "Loading…"
           }
         />
-        <SourcedFigure
+        <Stat
           label="Comparable rents"
-          value={summary ? `${formatCurrency(summary.lowRent)}–${formatCurrency(summary.highRent)}` : "None"}
+          value={summary ? `${formatCurrency(summary.lowRent)} to ${formatCurrency(summary.highRent)}` : "None"}
           note={summary ? `Median ${formatCurrency(summary.medianRent)} across ${summary.count} listing${summary.count === 1 ? "" : "s"}.` : "No rental listings returned."}
         />
-        <SourcedFigure
+        <Stat
           label="Rent per sq ft"
-          value={summary?.medianRentPerSqft != null ? `$${summary.medianRentPerSqft.toFixed(2)}/mo` : "—"}
+          value={summary?.medianRentPerSqft != null ? `$${summary.medianRentPerSqft.toFixed(2)}/mo` : "Not available"}
           note="Median of listings that report their size."
         />
-        <SourcedFigure
+        <Stat
           label="Implied for this home"
-          value={summary?.impliedRent != null ? `${formatCurrency(summary.impliedRent)}/mo` : "—"}
+          value={summary?.impliedRent != null ? `${formatCurrency(summary.impliedRent)}/mo` : "Not available"}
           note={`Median rent per sq ft × ${assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft.`}
         />
-      </div>
+      </Stats>
 
       {rentEstimate !== null && Math.round(rentEstimate) !== Math.round(assumptions.monthlyRent) && (
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3 py-4 px-5" style={{ backgroundColor: COLORS.raised, borderLeft: `2px solid ${COLORS.gold}` }}>
-          <p className="text-sm flex-1 min-w-[16rem]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-            Your model assumes {formatCurrency(assumptions.monthlyRent)}/mo — {assumptions.monthlyRent > rentEstimate ? "above" : "below"} RentCast&apos;s estimate by{" "}
-            {formatCurrency(Math.abs(assumptions.monthlyRent - rentEstimate))}.
-          </p>
+        <div className="ws-plate flex flex-wrap items-center justify-between gap-x-8 gap-y-4 rounded-md p-6 sm:px-7">
+          <Text tone="ink" className="min-w-0 flex-1 basis-[16rem]">
+            Your model assumes {formatCurrency(assumptions.monthlyRent)}/mo, {formatCurrency(Math.abs(assumptions.monthlyRent - rentEstimate))}{" "}
+            {assumptions.monthlyRent > rentEstimate ? "above" : "below"} RentCast&apos;s estimate.
+          </Text>
           <PrimaryButton onClick={() => setAssumption("monthlyRent", Math.round(rentEstimate))}>Use {formatCurrency(rentEstimate)} in my model</PrimaryButton>
         </div>
       )}
 
       <section>
-        <Eyebrow className="mb-4">Rental comparables · {marketIntelligence.rental_comparables.length}</Eyebrow>
+        <SectionTitle>Rental comparables ({marketIntelligence.rental_comparables.length})</SectionTitle>
         <RentalCompsTable comps={marketIntelligence.rental_comparables} subjectBeds={property?.bedrooms ?? null} />
       </section>
 
-      <section className="grid lg:grid-cols-2 gap-10">
+      <section className="grid items-start gap-10 lg:grid-cols-2">
         <RentalTrendPanel trend={marketIntelligence.rental_trend} />
         <div>
-          <Eyebrow>Seasonal patterns & occupancy</Eyebrow>
-          <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+          <SectionTitle className="mb-2">Seasonal patterns and occupancy</SectionTitle>
+          <Text>
             Not available. Evalative has no occupancy or seasonal booking data source yet, so it doesn&apos;t estimate them.
             Vacancy in your model is your own assumption.
-          </p>
+          </Text>
         </div>
       </section>
+    </div>
+  );
+}
+
+/** Where the figures of a part come from, beside its title. */
+function Origin({ title, children }: { title: string; children: string }) {
+  return (
+    <div className="mb-4 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+      <SectionTitle size="lg" className="">{title}</SectionTitle>
+      <span className="text-sm font-semibold" style={{ color: COLORS.inkMuted, fontFamily: FONT_FAMILY.body }}>{children}</span>
     </div>
   );
 }
@@ -171,15 +174,9 @@ export default function RentalAnalysis({ onNavigate }: PanelProps) {
   const { yields } = metrics;
 
   return (
-    <div className="flex flex-col gap-16">
-      <header className="grid lg:grid-cols-12 gap-8 items-end">
-        <div className="lg:col-span-7">
-          <Eyebrow>Rental analysis</Eyebrow>
-          <h2 style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "clamp(1.9rem, 1.4rem + 1.4vw, 2.6rem)", lineHeight: 1.08, color: COLORS.ink }}>
-            What will it rent for, and which way should it be let?
-          </h2>
-        </div>
-        <div className="lg:col-span-5 grid grid-cols-2 gap-6">
+    <div className="flex flex-col gap-14 lg:gap-16">
+      <ViewHeader title="What will it rent for, and which way should you rent it out?">
+        <div className="grid grid-cols-2 gap-6">
           <div>
             <Eyebrow className="mb-1">Gross yield</Eyebrow>
             <Figure size="md">{yields.grossYieldPercent.toFixed(1)}%</Figure>
@@ -188,27 +185,21 @@ export default function RentalAnalysis({ onNavigate }: PanelProps) {
             <Eyebrow className="mb-1">Net yield</Eyebrow>
             <Figure size="md">{yields.netYieldPercent.toFixed(1)}%</Figure>
           </div>
-          <p className="col-span-2 text-[11px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-            Modelled on {formatCurrency(assumptions.monthlyRent)}/mo. Gross is before any cost; net is after vacancy, management and running
-            costs, on the total acquisition cost.{" "}
-            <TextAction onClick={() => onNavigate("financial")}>Adjust in Investment Analysis</TextAction>
-          </p>
         </div>
-      </header>
+        <p className="mt-3 text-sm leading-relaxed">
+          Modeled on {formatCurrency(assumptions.monthlyRent)}/mo. Gross is before any cost; net is after vacancy, management and running
+          costs, on the total acquisition cost.{" "}
+          <TextAction inline onClick={() => onNavigate("financial")}>Adjust in Investment Analysis</TextAction>
+        </p>
+      </ViewHeader>
 
       <section aria-label="Market rent evidence">
-        <div className="flex items-baseline gap-3 mb-2">
-          <Eyebrow className="mb-0">Market evidence</Eyebrow>
-          <span className="text-[10px] uppercase" style={{ color: COLORS.moss, fontFamily: FONT_FAMILY.body, letterSpacing: "0.12em" }}>Sourced · RentCast</span>
-        </div>
+        <Origin title="Market evidence">Sourced from RentCast</Origin>
         <SourcedRentEvidence />
       </section>
 
-      <section aria-label="Rental strategy comparison" style={{ borderTop: `1px solid ${COLORS.hairline}` }} className="pt-10">
-        <div className="flex items-baseline gap-3 mb-6">
-          <Eyebrow className="mb-0">Long-term vs short-term let</Eyebrow>
-          <span className="text-[10px] uppercase" style={{ color: COLORS.ochre, fontFamily: FONT_FAMILY.body, letterSpacing: "0.12em" }}>Modelled</span>
-        </div>
+      <section aria-label="Rental strategy comparison" style={{ borderTop: `1px solid ${COLORS.hairline}` }} className="pt-10 lg:pt-12">
+        <Origin title="Long-term or short-term rental">Modeled, not sourced</Origin>
         <RentalStrategyComparison metrics={metrics} />
       </section>
     </div>
