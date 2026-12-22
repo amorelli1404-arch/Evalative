@@ -1,4 +1,4 @@
-import { expect, isMobileProject, scrollIntoChapter, test } from "./fixtures";
+import { expect, isMobileProject, scrollIntoChapter, scrollToY, test } from "./fixtures";
 
 // T3: desktop progress rail (>= 1280px).
 test.beforeEach(({}, info) => {
@@ -18,6 +18,26 @@ test("rail hidden over the cover, tracks the active chapter, focuses headings", 
   await rail.locator('a[href="#independence"]').click();
   await expect(page).toHaveURL(/#independence$/);
   await expect.poll(() => page.evaluate(() => document.activeElement?.id), { timeout: 8000 }).toBe("independence-title");
+});
+
+test("the rail never sits on the cover's headline or button", async ({ page }) => {
+  await page.goto("/");
+  const seen: string[] = [];
+  let shown = false;
+  for (let y = 440; y <= 640; y += 10) { // around the point where 01 reaches the middle
+    await scrollToY(page, y, 340); // the rail fades for 280 ms
+    const { opacity, gap } = await page.evaluate(() => {
+      const rail = document.querySelector("[data-progress-rail]")!;
+      return {
+        opacity: Number(getComputedStyle(rail).opacity),
+        gap: rail.getBoundingClientRect().top - document.querySelector(".cover-copy")!.getBoundingClientRect().bottom,
+      };
+    });
+    if (opacity > 0.05 && gap < 0) seen.push(`scroll ${y}: ${Math.round(gap)}px`);
+    shown ||= opacity > 0.95;
+  }
+  expect(seen).toEqual([]);
+  expect(shown).toBe(true);
 });
 
 test("tab order: header, then the rail, then main", async ({ page, browserName }) => {

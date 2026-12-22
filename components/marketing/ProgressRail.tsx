@@ -25,7 +25,7 @@
  *   straddles two backgrounds or sits on a photo, and while the 01 film
  *   track is active (evalative:cinema), it gets an 88% ink backing.
  * - Hidden over the cover and the footer and while a dialog is open; it
- *   fades in (280ms) when 01 crosses the middle. :focus-within always
+ *   fades in (280ms) just after 01 crosses the middle. :focus-within always
  *   shows it, so a keyboard user never tabs into an invisible control.
  *   Hidden in print.
  * - Inside the film track the spec asks for 60% opacity. Group opacity
@@ -252,7 +252,8 @@ export default function ProgressRail() {
   const panel = cinema || under.mixed;
   const dark = panel || under.tone === "dark";
   const activeIndex = active ? chapterIndex(active) : -1;
-  const shown = active !== null && !overFooter;
+  // In 01 it waits a little longer, until the cover's headline and button have scrolled past it.
+  const shown = active !== null && !overFooter && (activeIndex > 0 || progress > 0.02);
 
   const onClick = (e: MouseEvent<HTMLAnchorElement>, id: ChapterId) => {
     if (isModifiedClick(e)) return;
