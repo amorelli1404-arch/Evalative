@@ -389,6 +389,9 @@ html.motion-ok .plot[data-folds]:not([data-seen], :focus-within) .plot__turn {
   transform: perspective(1500px) rotateX(82deg);
 }
 /* Reached with the keyboard: the sheet is simply there. */
+html.motion-ok .plot[data-folds]:focus-within .plot__turn {
+  transition: none; /* also when it was already on its way */
+}
 html.motion-ok .plot[data-folds][data-seen]:not(:focus-within) .plot__turn {
   transition:
     transform 1050ms linear(0, 0.034 3.2%, 0.14 7%, 0.52 18%, 0.79 27%, 0.97 36%, 1.035 43%, 1.05 49%, 1.035 57%, 1.004 70%, 0.994 80%, 1) var(--after, 0ms),

@@ -53,8 +53,9 @@ const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
 
 type Follow = (e: MouseEvent<HTMLAnchorElement>, href: string) => void;
 
-const LateLogIn = () => (
-  <Link href="/sign-in" className="header-link header-link--late">
+/** `late`: only shown when Clerk takes its time. Once it has failed, the link simply stays. */
+const LogInLink = ({ late = false }: { late?: boolean }) => (
+  <Link href="/sign-in" className={late ? "header-link header-link--late" : "header-link"}>
     Log in
   </Link>
 );
@@ -257,10 +258,10 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
               {mounted ? (
                 <>
                   <ClerkLoading>
-                    <LateLogIn />
+                    <LogInLink late />
                   </ClerkLoading>
                   <ClerkFailed>
-                    <LateLogIn />
+                    <LogInLink />
                   </ClerkFailed>
                   <SignedOut>
                     <SignInButton mode="modal">
@@ -277,7 +278,7 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
                   </SignedIn>
                 </>
               ) : (
-                <LateLogIn />
+                <LogInLink late />
               )}
             </div>
             <Link href={CTA_HREF} className="header-cta mk-btn" data-filled={coverButtonGone ? "" : undefined} onClick={(e) => follow(e, CTA_HREF)}>
@@ -618,7 +619,8 @@ function MainNav({
         {NAV_ITEMS.map((item) => {
           const chapter = chapterIdFromHref(item.href);
           const held = chapter !== null && chapter === active;
-          const current = pathname === item.href || (item.menu === "pricing" && pathname === "/pricing");
+          // Pricing and FAQ are a chapter and a page of their own: the item is marked on both.
+          const current = pathname === item.href || pathname === item.href.replace("/#", "/");
           const { menu } = item;
           if (!menu)
             return (
