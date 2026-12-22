@@ -1264,6 +1264,7 @@ main:has(.ws-backdrop) {
     background: transparent !important;
   }
   /* Drawn marks are background colours, so they need ink of their own: dark for a value, light for what it sits on. */
+  .ws-root .ws-print-ink,
   .ws-root .ws-print-mark,
   .ws-root .ws-print-band {
     -webkit-print-color-adjust: exact;
@@ -1274,6 +1275,11 @@ main:has(.ws-backdrop) {
   }
   .ws-root .ws-print-mark {
     background: #555 !important;
+  }
+  /* Marks told apart by color bring their own ink. Drawn at full length even if never scrolled to. */
+  .ws-root .ws-print-ink {
+    background: var(--ws-print-ink) !important;
+    transform: none !important;
   }
   /* On paper the choice made in a group of options shows by its outline. */
   .ws-root [role="radio"][aria-checked="true"],

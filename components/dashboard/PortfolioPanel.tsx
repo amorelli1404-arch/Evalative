@@ -11,6 +11,7 @@
  */
 
 import { motion } from "framer-motion";
+import type { CSSProperties } from "react";
 import type { PortfolioSummary } from "../../lib/api/client";
 import { equitySplit, monthlyFlow, valueShares } from "../../lib/portfolioVisuals";
 import AnimatedNumber from "./AnimatedNumber";
@@ -23,14 +24,20 @@ import { formatCurrency, formatEstimate, formatSignedCurrency } from "./ui";
 const SLICE_OPACITY = [1, 0.72, 0.52, 0.38, 0.28, 0.2];
 const sliceColor = (index: number) => alpha(COLORS.accent, SLICE_OPACITY[Math.min(index, SLICE_OPACITY.length - 1)]);
 
+/** The same marks on white paper, where the screen colors are too pale. */
+const PRINT_SLICES = ["#1f4e79", "#4f81ad", "#86abc9", "#5f6b76", "#8b959e", "#b3bac0"];
+const PRINT_INK = { accent: "#1f4e79", gain: "#2f6b4f", loss: "#a3452f", loan: "#8b959e", cost: "#5f6b76" };
+const printSlice = (index: number) => PRINT_SLICES[Math.min(index, PRINT_SLICES.length - 1)];
+const inkStyle = (color: string, ink: string) => ({ backgroundColor: color, "--ws-print-ink": ink }) as CSSProperties;
+
 const GROW = { duration: 0.9, ease: EASE_EDITORIAL };
 
 /** A bar segment that grows from zero to its share of the track, once, when first seen. */
-function Segment({ share, color, delay = 0, label }: { share: number; color: string; delay?: number; label?: string }) {
+function Segment({ share, color, ink, delay = 0, label }: { share: number; color: string; ink: string; delay?: number; label?: string }) {
   return (
     <motion.span
-      className="block h-full origin-left"
-      style={{ width: `${share * 100}%`, backgroundColor: color }}
+      className="ws-print-ink block h-full origin-left"
+      style={{ width: `${share * 100}%`, ...inkStyle(color, ink) }}
       initial={{ scaleX: 0 }}
       whileInView={{ scaleX: 1, transitionEnd: { transform: "none" } }}
       viewport={{ once: true }}
@@ -42,14 +49,14 @@ function Segment({ share, color, delay = 0, label }: { share: number; color: str
 
 function Track({ children, height = 10, label }: { children: React.ReactNode; height?: number; label: string }) {
   return (
-    <div role="img" aria-label={label} className="flex w-full overflow-hidden" style={{ height, backgroundColor: COLORS.raised, borderRadius: 2 }}>
+    <div role="img" aria-label={label} className="ws-print-band flex w-full overflow-hidden" style={{ height, backgroundColor: COLORS.raised, borderRadius: 2 }}>
       {children}
     </div>
   );
 }
 
-function Swatch({ color }: { color: string }) {
-  return <span aria-hidden="true" className="inline-block shrink-0" style={{ width: 8, height: 8, backgroundColor: color, borderRadius: 1 }} />;
+function Swatch({ color, ink }: { color: string; ink: string }) {
+  return <span aria-hidden="true" className="ws-print-ink inline-block shrink-0" style={{ width: 8, height: 8, borderRadius: 1, ...inkStyle(color, ink) }} />;
 }
 
 function coverageNote(count: number, total: number): string {
@@ -73,12 +80,12 @@ function ValueBlock({ portfolio }: { portfolio: PortfolioSummary }) {
       {shares.length > 1 && (
         <div className="mt-8">
           <Track label={`How the value splits: ${shares.map((s) => `${s.label} ${Math.round(s.share * 100)}%`).join(", ")}`}>
-            {shares.map((slice, index) => <Segment key={slice.id} share={slice.share} color={sliceColor(index)} delay={0.15 + index * 0.08} label={`${slice.label}: ${formatEstimate(slice.value)}`} />)}
+            {shares.map((slice, index) => <Segment key={slice.id} share={slice.share} color={sliceColor(index)} ink={printSlice(index)} delay={0.15 + index * 0.08} label={`${slice.label}: ${formatEstimate(slice.value)}`} />)}
           </Track>
           <ul className="mt-4 grid sm:grid-cols-2 gap-x-8 gap-y-2.5">
             {shares.map((slice, index) => (
               <li key={slice.id} className="flex items-center gap-2.5 min-w-0" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-                <Swatch color={sliceColor(index)} />
+                <Swatch color={sliceColor(index)} ink={printSlice(index)} />
                 <span className="truncate" style={{ color: COLORS.ink }}>{slice.label}</span>
                 <span className="ml-auto shrink-0" style={TYPE.figure}>{formatEstimate(slice.value)} · {Math.round(slice.share * 100)}%</span>
               </li>
@@ -102,13 +109,13 @@ function EquityBlock({ portfolio }: { portfolio: PortfolioSummary }) {
         <>
           <div className="mt-3">
             <Track label={`Equity ${formatEstimate(split.equity)}, loan ${formatEstimate(split.loan)}`}>
-              <Segment share={split.equityShare} color={COLORS.moss} delay={0.25} />
-              <Segment share={split.loanShare} color={COLORS.lineStrong} delay={0.35} />
+              <Segment share={split.equityShare} color={COLORS.moss} ink={PRINT_INK.gain} delay={0.25} />
+              <Segment share={split.loanShare} color={COLORS.lineStrong} ink={PRINT_INK.loan} delay={0.35} />
             </Track>
           </div>
           <dl className="mt-3 grid grid-cols-2 gap-4">
-            <div><dt className="flex items-center gap-2" style={{ ...TYPE.caption, color: COLORS.inkMuted }}><Swatch color={COLORS.moss} />Equity</dt><dd className="mt-1" style={{ ...TYPE.stat, color: COLORS.ink }}>{formatEstimate(split.equity)}</dd></div>
-            <div><dt className="flex items-center gap-2" style={{ ...TYPE.caption, color: COLORS.inkMuted }}><Swatch color={COLORS.lineStrong} />Loan</dt><dd className="mt-1" style={{ ...TYPE.stat, color: COLORS.ink }}>{formatEstimate(split.loan)}</dd></div>
+            <div><dt className="flex items-center gap-2" style={{ ...TYPE.caption, color: COLORS.inkMuted }}><Swatch color={COLORS.moss} ink={PRINT_INK.gain} />Equity</dt><dd className="mt-1" style={{ ...TYPE.stat, color: COLORS.ink }}>{formatEstimate(split.equity)}</dd></div>
+            <div><dt className="flex items-center gap-2" style={{ ...TYPE.caption, color: COLORS.inkMuted }}><Swatch color={COLORS.lineStrong} ink={PRINT_INK.loan} />Loan</dt><dd className="mt-1" style={{ ...TYPE.stat, color: COLORS.ink }}>{formatEstimate(split.loan)}</dd></div>
           </dl>
         </>
       ) : (
@@ -118,12 +125,12 @@ function EquityBlock({ portfolio }: { portfolio: PortfolioSummary }) {
   );
 }
 
-function FlowRow({ label, amount, share, color, delay, sign }: { label: string; amount: number; share: number; color: string; delay: number; sign: "+" | "−" | "=" }) {
+function FlowRow({ label, amount, share, color, ink, delay, sign }: { label: string; amount: number; share: number; color: string; ink: string; delay: number; sign: "+" | "−" | "=" }) {
   return (
     <li className="grid grid-cols-[minmax(0,7.5rem)_minmax(0,1fr)_auto] items-center gap-3">
       <span className="truncate" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{label}</span>
       <Track label={`${label}: ${formatCurrency(amount)} a month`} height={6}>
-        <Segment share={Math.min(1, Math.max(0, share))} color={color} delay={delay} />
+        <Segment share={Math.min(1, Math.max(0, share))} color={color} ink={ink} delay={delay} />
       </Track>
       <span className="text-right" style={{ ...TYPE.figure, fontSize: "13px", color: sign === "=" ? (amount < 0 ? COLORS.clay : COLORS.moss) : COLORS.ink }}>
         {sign === "=" ? formatSignedCurrency(amount) : `${sign}${formatCurrency(amount)}`}
@@ -141,10 +148,10 @@ function FlowBlock({ portfolio }: { portfolio: PortfolioSummary }) {
       {flow && flow.rent > 0 ? (
         <>
           <ul className="mt-4 flex flex-col gap-3">
-            <FlowRow label="Rent in" amount={flow.rent} share={1} color={COLORS.accent} delay={0.3} sign="+" />
-            <FlowRow label="Mortgage" amount={flow.mortgage} share={flow.mortgage / flow.rent} color={COLORS.lineStrong} delay={0.4} sign="−" />
-            {flow.otherCosts !== null && <FlowRow label="Running costs" amount={flow.otherCosts} share={flow.otherCosts / flow.rent} color={COLORS.slate} delay={0.5} sign="−" />}
-            <FlowRow label="Left over" amount={flow.net} share={Math.abs(flow.net) / flow.rent} color={flow.net < 0 ? COLORS.clay : COLORS.moss} delay={0.6} sign="=" />
+            <FlowRow label="Rent in" amount={flow.rent} share={1} color={COLORS.accent} ink={PRINT_INK.accent} delay={0.3} sign="+" />
+            <FlowRow label="Mortgage" amount={flow.mortgage} share={flow.mortgage / flow.rent} color={COLORS.lineStrong} ink={PRINT_INK.loan} delay={0.4} sign="−" />
+            {flow.otherCosts !== null && <FlowRow label="Running costs" amount={flow.otherCosts} share={flow.otherCosts / flow.rent} color={COLORS.slate} ink={PRINT_INK.cost} delay={0.5} sign="−" />}
+            <FlowRow label="Left over" amount={flow.net} share={Math.abs(flow.net) / flow.rent} color={flow.net < 0 ? COLORS.clay : COLORS.moss} ink={flow.net < 0 ? PRINT_INK.loss : PRINT_INK.gain} delay={0.6} sign="=" />
           </ul>
           <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkFaint }}>
             {flow.propertyCount < total ? `From ${flow.propertyCount} of ${total} properties with rent, mortgage and cash flow.` : "All properties, per month."}
