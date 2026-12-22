@@ -47,7 +47,8 @@ export function useCoverMotion(rootRef: RefObject<HTMLDivElement>) {
     size.observe(cover);
 
     const travels = window.matchMedia(WIDE).matches && Boolean(logo);
-    const total = () => rest() + window.innerHeight;
+    const hold = () => parseFloat(getComputedStyle(act, "::after").height) - window.innerHeight || 0;
+    const total = () => rest() + hold() + window.innerHeight;
     let from = { left: 0, top: 0, width: 1 };
     let to = { left: 0, top: 0, width: 1 };
     const measure = () => {
@@ -102,7 +103,16 @@ export function useCoverMotion(rootRef: RefObject<HTMLDivElement>) {
       tl.fromTo(word, { opacity: 1, y: 0 }, { opacity: 0, y: -28, duration: 0.4 }, 0.12);
     }
 
+    // With the keyboard one can come back to a control the chapter already lies over.
+    const next = act.nextElementSibling;
+    const onFocus = (e: FocusEvent) => {
+      const control = (e.target as HTMLElement).getBoundingClientRect();
+      if (next && next.getBoundingClientRect().top < control.bottom + 8) window.scrollTo({ top: 0, behavior: "instant" as ScrollBehavior });
+    };
+    act.addEventListener("focusin", onFocus);
+
     return () => {
+      act.removeEventListener("focusin", onFocus);
       size.disconnect();
       act.style.removeProperty("--rest");
       delete act.dataset.stays;

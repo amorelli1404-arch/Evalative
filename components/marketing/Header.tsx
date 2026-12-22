@@ -409,13 +409,23 @@ function useCoverButtonGone(on: boolean): boolean {
   const [gone, setGone] = useState(!on);
   useEffect(() => {
     const button = on ? document.querySelector("#top .cover-button") : null;
-    if (!button || !("IntersectionObserver" in window)) {
+    if (!button) {
       setGone(true);
       return;
     }
-    const watch = new IntersectionObserver((entries) => setGone(!entries[entries.length - 1].isIntersecting));
-    watch.observe(button);
-    return () => watch.disconnect();
+    // The cover stays in its place while the first chapter slides over it: gone means covered, too.
+    const chapter = document.querySelector(".cover-act")?.nextElementSibling;
+    const look = () => {
+      const foot = button.getBoundingClientRect().bottom;
+      setGone(foot < 72 || (chapter?.getBoundingClientRect().top ?? Infinity) < foot);
+    };
+    look();
+    window.addEventListener("scroll", look, { passive: true });
+    window.addEventListener("resize", look);
+    return () => {
+      window.removeEventListener("scroll", look);
+      window.removeEventListener("resize", look);
+    };
   }, [on]);
   return gone;
 }

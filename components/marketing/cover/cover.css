@@ -7,19 +7,22 @@
                0.8382) stands in the notch between "v" and "e", 0.379 of the
                name's width right of its middle, and the antenna beside the "t":
                the towers stand in front of the name and hide none of it
-   0.745       above this share is the sun: the copy starts below it
-   --copy      room the copy needs at the foot of the first screen */
+   --copy      room the copy needs at the foot of the first screen
+   --head      room the menu needs above the name
+   --hold      how far one scrolls before the first chapter starts over the cover:
+               the name sets off, and the status line can be read */
 .cover-act {
+  --hold: 26vh;
   position: relative;
   z-index: 0;
 }
-/* One screen longer than the cover, and the first chapter starts that much earlier.
+/* Longer than the cover by the hold and one screen; the first chapter starts that screen earlier.
    (Not a padding: a sticky box stays inside the content of its parent.) */
 .cover-act[data-stays]::after {
   content: "";
   display: block;
-  height: 100vh;
-  height: 100lvh;
+  height: calc(100vh + var(--hold));
+  height: calc(100lvh + var(--hold));
 }
 .cover-act[data-stays] {
   margin-bottom: -100vh;
@@ -41,12 +44,16 @@
   --ratio: 1.58371;
   --width: max(105vw, calc(var(--screen) * var(--ratio) * 1.04));
   --height: calc(var(--width) / var(--ratio));
-  --word: min(95vw, calc(var(--screen) * 1.6));
+  --word: min(95vw, calc(var(--screen) * 1.9));
   --left: clamp(calc(100vw - var(--width)), calc(50vw + var(--word) * 0.379 - var(--width) * 0.8382), 0px);
   --base: 0.442;
   --copy: 236px;
-  --top: max(calc(var(--screen) - var(--height)), min(0px, calc(var(--screen) - var(--copy) - var(--height) * 0.745)));
+  --head: 80px;
+  /* The photo is lifted until the name on its line stands right under the menu. */
+  --top: max(calc(var(--screen) - var(--height)), min(0px, calc(var(--head) + var(--word) * 0.2117 - var(--height) * var(--base))));
+  --word-x: clamp(2.5vw, calc(var(--left) + var(--width) * 0.8382 - var(--word) * 0.879), calc(97.5vw - var(--word)));
   --edge: clamp(20px, 3.4vw, 48px);
+  --headline: min(6vw, clamp(1.4375rem, 1rem + 1vw, 2.125rem)); /* 6vw: three lines stay three lines on a 320px phone */
   --ground: #100a07;
   position: relative;
   overflow: hidden;
@@ -66,6 +73,7 @@
     --word: min(93vw, calc(var(--screen) * 0.92));
     --copy: 236px;
     --top: min(0px, calc(var(--screen) - var(--copy) - var(--height) * 0.77));
+    --word-x: calc((100vw - var(--word)) / 2);
   }
 }
 
@@ -130,7 +138,8 @@
   --w: var(--sun-w);
   position: absolute;
   left: calc((var(--x) - var(--w) / 2) * 100%);
-  top: calc((var(--sun-y) - var(--sun-h) / 2) * 100%);
+  /* Where the photo has it, but always whole above the copy (its disc is 0.056 of the width high from the middle). */
+  top: calc(min(var(--height) * var(--sun-y), var(--screen) - var(--copy) - var(--top) - var(--width) * 0.056) - var(--height) * var(--sun-h) / 2);
   width: calc(var(--w) * 100%);
   height: calc(var(--sun-h) * 100%);
   max-width: none;
@@ -141,11 +150,18 @@
     --w: calc(var(--sun-w) / var(--crop-w));
   }
 }
+/* Low windows: no room between the name and the copy, so the sun goes down beside the headline (14em wide), behind the towers. */
+@media (max-height: 699px) and (min-aspect-ratio: 11/10) {
+  .cover-sun {
+    left: calc(var(--edge) + var(--headline) * 14.2 + 16px + var(--width) * 0.056 - var(--left) - var(--width) * var(--w) / 2);
+    top: calc((0.56 - var(--sun-h) / 2) * 100%);
+  }
+}
 .cover-word {
   position: absolute;
-  left: calc(50vw - var(--left) - var(--word) / 2);
+  left: calc(var(--word-x) - var(--left));
   /* On its line (0.2117 = ascent / width of the wordmark), but never up against the menu. */
-  top: max(calc(var(--height) * var(--base) - var(--word) * 0.2117), calc(84px - var(--top)));
+  top: max(calc(var(--height) * var(--base) - var(--word) * 0.2117), calc(var(--head) - var(--top)));
   width: var(--word);
 }
 .cover-word svg {
@@ -217,6 +233,12 @@ html.motion-ok .cover-card {
   /* The ground a little darker where the copy stands (AA on every screen shape). */
   background: linear-gradient(0deg, rgb(16 10 7 / 0.5), rgb(16 10 7 / 0.34) calc(var(--copy) - 40px), rgb(16 10 7 / 0) calc(var(--copy) + 70px));
 }
+/* There the sun stands beside the copy: the darker ground keeps to the corner. */
+@media (max-height: 699px) and (min-aspect-ratio: 11/10) {
+  .cover-screen {
+    background: radial-gradient(52% 78% at 0 100%, rgb(16 10 7 / 0.7), rgb(16 10 7 / 0.5) 50%, rgb(16 10 7 / 0));
+  }
+}
 /* Where the photo is and when the sun sets there today: in the logo's place,
    which is empty while the large name is on the screen. */
 .cover-corners {
@@ -243,7 +265,7 @@ html:not(.motion-ok) .cover-corners {
 }
 
 .cover-copy h1 {
-  font-size: min(6vw, clamp(1.4375rem, 1rem + 1vw, 2.125rem)); /* 6vw: three lines stay three lines on a 320px phone */
+  font-size: var(--headline);
   font-weight: 700;
   line-height: 1.22;
   letter-spacing: -0.015em;
@@ -422,6 +444,32 @@ html:not(.js) .cover-card__tabs {
   line-height: 48px;
   letter-spacing: -0.01em;
   color: #fffaf0;
+}
+/* Low windows: the card stays under the name's line. */
+@media (min-width: 1024px) and (max-height: 699px) {
+  .cover-card {
+    padding: 14px 18px;
+  }
+  .cover-card__tabs {
+    margin-top: 10px;
+  }
+  .cover-card__verdict {
+    margin-top: 10px;
+    font-size: 28px;
+  }
+  .cover-card__rows {
+    margin-top: 4px;
+  }
+  .cover-card__rows > div {
+    padding: 4px 0;
+  }
+  .cover-card__rows > div:first-child {
+    display: none;
+  }
+  .cover-card__rows > .cover-card__figure {
+    margin-top: 4px;
+    padding-top: 8px;
+  }
 }
 .cover-card__rows number-flow-react {
   --number-flow-char-height: 1em;
