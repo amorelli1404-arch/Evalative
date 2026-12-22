@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Playfair_Display, Montserrat, IBM_Plex_Mono } from "next/font/google";
 import { ClerkProvider } from "@clerk/nextjs";
-import { COLORS } from "../lib/design-tokens";
+import { CLERK_APPEARANCE } from "../lib/clerk-appearance";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_SOCIAL_DESCRIPTION, SITE_TITLE, SITE_URL } from "../lib/site";
 import "./globals.css";
 
@@ -48,15 +48,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: MOTION_GATE_SCRIPT }} />
       </head>
       <body className="font-body">
-        <ClerkProvider
-          appearance={{
-            variables: {
-              colorPrimary: COLORS.ink,
-              colorText: COLORS.ink,
-              borderRadius: "2px",
-            },
-          }}
-        >
+        <ClerkProvider appearance={CLERK_APPEARANCE}>
           {children}
         </ClerkProvider>
       </body>

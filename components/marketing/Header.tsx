@@ -53,6 +53,12 @@ const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
 
 type Follow = (e: MouseEvent<HTMLAnchorElement>, href: string) => void;
 
+const LateLogIn = () => (
+  <Link href="/sign-in" className="header-link header-link--late">
+    Log in
+  </Link>
+);
+
 /**
  * components/marketing/Header.tsx (shared by every page)
  *
@@ -91,6 +97,8 @@ type Follow = (e: MouseEvent<HTMLAnchorElement>, href: string) => void;
  */
 export default function Header({ overlay = false, evening }: { overlay?: boolean; evening?: ChapterHour }) {
   const home = overlay;
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const [open, setOpen] = useState(false);
   const [sheet, setSheet] = useState<MenuId | null>(null);
   const [scrolled, setScrolled] = useState(false);
@@ -232,25 +240,30 @@ export default function Header({ overlay = false, evening }: { overlay?: boolean
           <div className="header-account">
             {/* Fixed-width auth slot: the same width before and after Clerk loads. */}
             <div className="header-auth">
-              {/* If Clerk is slow or never comes, there is still a way in (nav.css shows it after a moment). */}
-              <ClerkLoading>
-                <Link href="/sign-in" className="header-link header-link--late">
-                  Log in
-                </Link>
-              </ClerkLoading>
-              <SignedOut>
-                <SignInButton mode="modal">
-                  <button type="button" className="header-link">
-                    Log in
-                  </button>
-                </SignInButton>
-              </SignedOut>
-              <SignedIn>
-                <Link href="/dashboard" className="header-link">
-                  Dashboard
-                </Link>
-                <UserButton afterSignOutUrl="/" />
-              </SignedIn>
+              {/* If Clerk is slow or never comes, there is still a way in (nav.css shows it after a moment).
+                  Clerk may be there before React is: the first render is the server's, then Clerk is asked. */}
+              {mounted ? (
+                <>
+                  <ClerkLoading>
+                    <LateLogIn />
+                  </ClerkLoading>
+                  <SignedOut>
+                    <SignInButton mode="modal">
+                      <button type="button" className="header-link">
+                        Log in
+                      </button>
+                    </SignInButton>
+                  </SignedOut>
+                  <SignedIn>
+                    <Link href="/dashboard" className="header-link">
+                      Dashboard
+                    </Link>
+                    <UserButton afterSignOutUrl="/" />
+                  </SignedIn>
+                </>
+              ) : (
+                <LateLogIn />
+              )}
             </div>
             <Link href={CTA_HREF} className="header-cta mk-btn" data-filled={coverButtonGone ? "" : undefined} onClick={(e) => follow(e, CTA_HREF)}>
               {CTA_LABEL}

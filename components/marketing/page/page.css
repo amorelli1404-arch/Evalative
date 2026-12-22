@@ -34,6 +34,13 @@
 .page-open__more {
   margin-top: 28px;
 }
+/* Nothing beside the title: on small screens the page begins sooner. */
+@media (max-width: 1023px) {
+  .page-open[data-bare] .page-open__in {
+    min-height: 56vh;
+    min-height: 56svh;
+  }
+}
 .page-open__house {
   order: -1;
   justify-self: end;

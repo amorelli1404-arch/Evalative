@@ -115,7 +115,7 @@ const RECIPES = [
   { key: "kitchen", source: "J-kitchen-evening.jpg", out: "kitchen-evening-mobile-1080x1920.jpg", ...upright(0.4), grade: [1.05, 0.98, 0.88], lift: LAMPS },
   { key: "farmhouse", source: "K-farmhouse-evening.jpg", out: "farmhouse-evening-mobile-1080x1920.jpg", ...upright(0.5), clone: NO_NUMBER, detailSigma: 0.5 },
   { key: "living", source: "L-dining-malibu.jpg", out: "dining-malibu-mobile-1080x1920.jpg", ...upright(0.62), grade: [1.02, 0.98, 0.98], lift: { brightness: 0.96, gamma: 0.86 } },
-  { key: "facade", source: "M-shingle-dusk.jpg", out: "shingle-dusk-mobile-1080x1920.jpg", ...upright(0.49), detailSigma: 0.5, lift: { brightness: 1.12, gamma: 1.08 } },
+  { key: "facade", source: "M-shingle-dusk.jpg", out: "shingle-dusk-mobile-1080x1920.jpg", ...upright(0.49), detailSigma: 0.95, lift: { brightness: 1.12, gamma: 1.08 } },
   { key: "city", source: "N-la-night.jpg", out: "la-night-mobile-1080x1920.jpg", ...upright(0.28), detailSigma: 0.4 },
   { key: "lakeHouse", source: "O-lake-house.jpg", out: "lake-house-mobile-1080x1920.jpg", ...upright(0.52), detailSigma: 0.5, grade: [1.0, 0.95, 0.98], lift: { brightness: 0.95, gamma: 0.8 } },
   { key: "dawn", source: "P-long-beach-dawn.jpg", out: "long-beach-dawn-mobile-1080x1920.jpg", ...upright(0.34), detailSigma: 0.4, grade: [1.08, 1.0, 0.93], lift: { brightness: 1.08, gamma: 1.12 } },

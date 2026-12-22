@@ -21,14 +21,18 @@ export default function BackToTop() {
     let queued = 0;
     let last = window.scrollY;
     let up = false;
+    let before = 0;
     const roomy = window.matchMedia("(min-width: 1400px)");
     const read = () => {
       queued = 0;
       const y = window.scrollY;
       const all = document.documentElement.scrollHeight - window.innerHeight;
       ref.current?.style.setProperty("--read", (all > 0 ? Math.min(1, y / all) : 0).toFixed(4));
+      // When a picture above arrives the page grows and the browser moves along: that is nobody's direction.
+      const grew = Math.abs(all - before) > 2;
+      before = all;
       if (Math.abs(y - last) > 6) {
-        up = y < last;
+        if (!grew) up = y < last;
         last = y;
       }
       setShown(y > window.innerHeight * 1.4 && (roomy.matches || up || y > all - 80));

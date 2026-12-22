@@ -1,0 +1,131 @@
+import AxeBuilder from "@axe-core/playwright";
+import { expect, isMobileProject, scrollThrough, test } from "./fixtures";
+
+// Every page besides the homepage: it opens without errors, has one title, fits
+// every screen, is readable without scripts, passes axe and keeps its labels.
+const PAGES = [
+  { path: "/pricing", title: /Priced so the answer/i },
+  { path: "/about", title: /A straight answer/i },
+  { path: "/faq", title: /Frequently asked questions/i },
+  { path: "/privacy", title: /Privacy/i },
+  { path: "/terms", title: /Terms/i },
+  { path: "/sign-in", title: /Log in to your account/i },
+  { path: "/sign-up", title: /Create your account/i },
+  { path: "/a-page-that-is-not-there", title: /lot|not found|no page/i, status: 404 },
+  { path: "/demo-dashboard-pro", title: /./ },
+  { path: "/demo-dashboard-max", title: /./ },
+] as const;
+
+/** Clerk's script can't load with the local dummy key: its complaint is not ours. */
+const ours = (message: string) => !/clerk/i.test(message);
+
+for (const { path, title, ...rest } of PAGES) {
+  const status = "status" in rest ? rest.status : 200;
+
+  test(`${path} opens, scrolls and leaves nothing hidden`, async ({ page }) => {
+    const errors: string[] = [];
+    page.on("pageerror", (e) => ours(`${e.message} ${e.stack}`) && errors.push(e.message));
+    page.on("console", (m) => {
+      if (m.type() === "error" && ours(`${m.text()} ${m.location().url}`) && !(status === 404 && /404/.test(m.text()))) errors.push(m.text());
+    });
+    const res = await page.goto(path, { waitUntil: "load" });
+    expect(res?.status()).toBe(status);
+    await expect(page.locator("h1")).toHaveCount(1);
+    await expect(page.locator("h1")).toHaveText(title);
+    expect(await page.title()).toMatch(/Evalative/);
+
+    await scrollThrough(page, 600, 60);
+    await page.waitForTimeout(1500);
+    const hidden = await page.evaluate(() =>
+      Array.from(document.querySelectorAll<HTMLElement>("main h2, main h3, main p, main li, main a, main button"))
+        .filter((el) => el.getClientRects().length > 0 && !el.closest("[aria-hidden=true], .sr-only, [data-hidden], details:not([open]) > :not(summary)"))
+        .filter((el) => {
+          let shown = 1;
+          for (let n: Element | null = el; n; n = n.parentElement) shown *= Number(getComputedStyle(n).opacity);
+          return shown < 0.3;
+        })
+        .map((el) => (el.textContent ?? "").trim().slice(0, 60)),
+    );
+    expect(hidden).toEqual([]);
+    expect(errors).toEqual([]);
+  });
+
+  test(`${path} fits every screen`, async ({ page }, info) => {
+    test.skip(isMobileProject(info), "sets its own sizes");
+    const wide: string[] = [];
+    for (const [width, height] of [[320, 640], [390, 844], [820, 1180], [1024, 768], [1280, 720], [1920, 1080]] as const) {
+      await page.setViewportSize({ width, height });
+      await page.goto(path, { waitUntil: "load" });
+      const over = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+      if (over > 0) wide.push(`${width}: ${over}px too wide`);
+    }
+    expect(wide).toEqual([]);
+  });
+}
+
+test.describe("reduced motion", () => {
+  test.use({ contextOptions: { reducedMotion: "reduce" } });
+  for (const { path } of PAGES) {
+    test(`${path}: axe finds nothing`, async ({ page }) => {
+      await page.goto(path, { waitUntil: "load" });
+      await page.waitForTimeout(600);
+      const results = await new AxeBuilder({ page }).analyze();
+      expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 4).join(" | ")}`)).toEqual([]);
+    });
+  }
+});
+
+test.describe("without scripts", () => {
+  test.use({ javaScriptEnabled: false });
+  for (const { path, title } of PAGES.slice(0, 5)) {
+    test(`${path} can be read`, async ({ page }, info) => {
+      test.skip(isMobileProject(info), "desktop");
+      await page.goto(path);
+      await expect(page.locator("h1")).toBeVisible();
+      await expect(page.locator("h1")).toHaveText(title);
+      const hidden = await page.evaluate(() =>
+        Array.from(document.querySelectorAll<HTMLElement>("main :is(h1, h2, h3, p, li)"))
+          .filter((el) => el.getClientRects().length > 0 && !el.closest("[aria-hidden=true]"))
+          .filter((el) => {
+            for (let n: Element | null = el; n; n = n.parentElement) {
+              const cs = getComputedStyle(n);
+              if (cs.opacity !== "1" || cs.visibility === "hidden") return true;
+            }
+            return false;
+          })
+          .map((el) => (el.textContent ?? "").trim().slice(0, 60)),
+      );
+      expect(hidden).toEqual([]);
+    });
+  }
+});
+
+test("prices, plans and the prototype are labelled as what they are", async ({ page }) => {
+  await page.goto("/pricing");
+  const pricing = await page.locator("main").innerText();
+  expect(pricing).toMatch(/Not on sale yet/i);
+  expect(pricing).toMatch(/nothing is charged/i);
+  expect(pricing).toMatch(/Planned/);
+
+  await page.goto("/about");
+  const about = await page.locator("main").innerText();
+  expect(about).toMatch(/working prototype/i);
+  expect(about).toMatch(/sample data/i);
+  expect(about).not.toMatch(/\b(our team|founder|founded in|headquarter)/i);
+
+  await page.goto("/faq");
+  expect(await page.locator("main details").count()).toBe(15);
+  expect(await page.locator("main").innerText()).toMatch(/working prototype/i);
+
+  for (const plan of ["pro", "max"]) {
+    await page.goto(`/demo-dashboard-${plan}`);
+    expect(await page.locator("body").innerText()).toMatch(/sample/i);
+  }
+});
+
+test("a link to one question opens it", async ({ page }) => {
+  await page.goto("/faq");
+  const id = await page.locator("main details[id]").nth(6).getAttribute("id");
+  await page.goto(`/faq#${id}`);
+  await expect(page.locator(`[id="${id}"]`)).toHaveAttribute("open", "");
+});

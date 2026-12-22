@@ -112,7 +112,7 @@ export interface PageOpenerProps {
 /** The page's first screen: its name cut from the same block as the word on the cover, and one house. */
 export function PageOpener({ title, titleId = "page-title", lede, house, houseHour = "night", yaw, onDark = true, children }: PageOpenerProps) {
   return (
-    <div className="photo-open page-open">
+    <div className="photo-open page-open" data-bare={house ? undefined : ""}>
       <div className="page-open__in">
         <div className="page-open__text" data-quiet="">
           <h1
