@@ -85,7 +85,7 @@ test.describe("without scripts", () => {
       await expect(page.locator("h1")).toHaveText(title);
       const hidden = await page.evaluate(() =>
         Array.from(document.querySelectorAll<HTMLElement>("main :is(h1, h2, h3, p, li)"))
-          .filter((el) => el.getClientRects().length > 0 && !el.closest("[aria-hidden=true]"))
+          .filter((el) => el.getClientRects().length > 0 && !el.closest("[aria-hidden=true], details:not([open]) > :not(summary)"))
           .filter((el) => {
             for (let n: Element | null = el; n; n = n.parentElement) {
               const cs = getComputedStyle(n);
@@ -96,6 +96,19 @@ test.describe("without scripts", () => {
           .map((el) => (el.textContent ?? "").trim().slice(0, 60)),
       );
       expect(hidden).toEqual([]);
+      // Closed answers open without scripts too.
+      const card = page.locator("main details:not([open])").first();
+      if (await card.count()) {
+        const summary = await card.locator("summary").innerText();
+        await card.locator("summary").click();
+        const opened = page.locator("main details[open]").filter({ hasText: summary.trim().split("\n").pop()!.trim() }).first();
+        await expect(opened.locator("p").first()).toBeVisible();
+        await expect.poll(() => opened.locator("p").first().evaluate((el) => {
+          let o = 1;
+          for (let n: Element | null = el; n; n = n.parentElement) o *= Number(getComputedStyle(n).opacity);
+          return o;
+        })).toBe(1);
+      }
     });
   }
 });
