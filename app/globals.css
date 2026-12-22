@@ -1059,6 +1059,11 @@ main:has(.ws-backdrop) {
     margin-bottom: 12px;
     break-inside: avoid;
   }
+  /* A panel moves to the next page whole. One longer than a page still breaks, between its rows. */
+  .ws-home-panels .ws-panel,
+  .ws-home-panels li {
+    break-inside: avoid;
+  }
   /* The heading goes to the next page with the first card, not without it. */
   .ws-properties > :first-child {
     break-after: avoid;
@@ -1117,6 +1122,15 @@ main:has(.ws-backdrop) {
     height: 260px;
     margin-bottom: 12px;
     object-fit: cover;
+  }
+}
+/* The panels are one column on paper, and blocks break between pages more reliably than a grid. */
+@media print and (max-width: 1023px) {
+  .ws-home-panels {
+    display: block;
+  }
+  .ws-home-panels > * + * {
+    margin-top: 12px;
   }
 }
 /* One column of cards on portrait paper: browsers keep a heading with a block, not always with a grid. */

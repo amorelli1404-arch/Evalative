@@ -416,7 +416,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
           </div>
         </div>
 
-        <div ref={contentRef} id={CONTENT_ID} tabIndex={-1} role="region" aria-label={viewOf(activeTab)?.label} className={`ws-anchor px-4 md:px-6 lg:px-0 pt-3 ${activeTab === "home" ? "lg:pt-0" : "lg:pt-8"} pb-28 lg:pb-16`} style={{ outline: "none" }}>
+        <div ref={contentRef} id={CONTENT_ID} tabIndex={-1} role="region" aria-label={viewOf(activeTab)?.label} className={`ws-anchor px-4 md:px-6 lg:px-0 pt-3 ${activeTab === "home" ? "lg:pt-0" : "lg:pt-8"} pb-28 lg:pb-16 print:!pb-0`} style={{ outline: "none" }}>
           <ViewPills activeSection={activeSection} activeView={activeTab} tier={tier} isSidebarCollapsed={prefs.isSidebarCollapsed} onSelect={navigate} />
 
           <ConnectionNotice />

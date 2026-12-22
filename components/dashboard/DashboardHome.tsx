@@ -223,7 +223,7 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
           {!isFirstRun && <ContinueStrip onNavigate={onNavigate} />}
           <FigureTiles records={records} onNavigate={onNavigate} />
           {!isFirstRun && chosen.length === 0 && <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>Every section is hidden. Choose Customize to bring some back.</p>}
-          <div className="grid lg:grid-cols-2 gap-3 lg:gap-4">
+          <div className="ws-home-panels grid lg:grid-cols-2 gap-3 lg:gap-4">
             {placed.map(({ key, isWide }) => (
               <Reveal key={key} className={`min-w-0 ${isWide ? "lg:col-span-2" : ""} ${HAS_OWN_PANELS.includes(key) ? "" : "ws-panel p-5 md:p-6"}`}>{renderWidget(key)}</Reveal>
             ))}
