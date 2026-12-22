@@ -15,24 +15,26 @@
  * The series arithmetic is in lib/marketHistory.ts.
  */
 
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import type { ValuationReport } from "../../lib/api/client";
 import {
   HISTORY_RANGES, INDEX_BASE, MIN_HISTORY_POINTS, compareIndexSeries, compareWithYearBefore, hasEnoughPoints, lastMonths, periodChangePercent, formatMonthLabel, formatMonthName, metricSeries, monthStartDate,
   type HistoryMetric, type HistoryRange, type IndexLine, type IndexPoint, type SeriesPoint,
 } from "../../lib/marketHistory";
+import { Card } from "./cards";
 import LineChart, { type LineSeries } from "./charts/LineChart";
 import { METRIC_COPY } from "./marketMetrics";
-import { handleRadioKeys, radioTabIndex } from "./radioKeys";
-import { ErrorState, LoadingState, SourceLine, UnavailableState } from "./states";
-import { COLORS, FONT_FAMILY, SPACE, TYPE } from "./theme";
-import { DataTable, Disclosure, Eyebrow, formatPercent, formatSignedPercent, type DataTableColumn } from "./ui";
+import { ScopeTag } from "./marketParts";
+import SlidingTabs from "./SlidingTabs";
+import { ErrorState, Skeleton, SourceLine, UnavailableState } from "./states";
+import { COLORS, SPACE, TYPE } from "./theme";
+import { formatPercent, formatSignedPercent } from "./ui";
 import { useValuationReportSource } from "./usePropertyData";
 
 type ViewKey = HistoryMetric | "index";
 type Period = HistoryRange | "yearBefore";
 
-const PERIOD_LABEL: Record<Period, string> = { "1y": "1 year", "2y": "2 years", all: "All", yearBefore: "Against a year before" };
+const PERIOD_LABEL: Record<Period, string> = { "1y": "1 year", "2y": "2 years", all: "All", yearBefore: "Vs. year before" };
 
 /** The periods that can really be drawn: a shorter one must cut something off and still leave a trend. */
 function availablePeriods(points: readonly SeriesPoint[], canCompare: boolean): Period[] {
@@ -54,10 +56,12 @@ const VIEW_OPTIONS: { key: ViewKey; label: string }[] = [
   { key: "price", label: "Asking price" },
   { key: "listings", label: "Homes for sale" },
   { key: "days", label: "Days on market" },
-  { key: "index", label: "Neighborhood vs wider area" },
+  { key: "index", label: "Price index" },
 ];
 
-const TABLE_MIN_WIDTH_PX = 320;
+/** Four choices do not fit one row of a phone, so there they are two rows of two. */
+const TWO_ROWS_ON_PHONES = "w-full sm:w-auto max-sm:grid-flow-row max-sm:grid-cols-2";
+
 const formatIndex = (value: number) => value.toFixed(1);
 
 /** What one choice of the switch draws: a chart, or the reason there is none. */
@@ -78,8 +82,9 @@ interface HistoryView {
 
 function changeHeadline(changePercent: number | null, dates: string[]): string | null {
   if (changePercent === null || dates.length < 2) return null;
-  const direction = changePercent > 0 ? "Up" : changePercent < 0 ? "Down" : "No change,";
-  return `${direction} ${formatSignedPercent(changePercent)} from ${formatMonthLabel(dates[0])} to ${formatMonthLabel(dates[dates.length - 1])}`;
+  const size = formatSignedPercent(Math.abs(changePercent)).replace(/^\+/, "");
+  const movement = changePercent > 0 ? `Up ${size}` : changePercent < 0 ? `Down ${size}` : "No change";
+  return `${movement} from ${formatMonthLabel(dates[0])} to ${formatMonthLabel(dates[dates.length - 1])}`;
 }
 
 /** The last twelve months of a figure as a solid line over the same months a year earlier, dashed. */
@@ -152,7 +157,7 @@ function indexView(report: ValuationReport, range: HistoryRange): HistoryView {
     metric: "House price index, rebased",
     caption: first ? `House price index, ${first} = ${INDEX_BASE}` : "House price index",
     format: formatIndex,
-    tick: (v) => v.toFixed(0),
+    tick: (v) => v.toFixed(Number.isInteger(v) ? 0 : 1),
     headline: comparison.lines.length > 0 ? changeHeadline(comparison.lines[0].changePercent, comparison.dates) : null,
     unavailable: comparison.hasEnoughPoints ? null : `Fewer than ${MIN_HISTORY_POINTS} index periods came back for this neighborhood and its wider area, so no trend is drawn.`,
     source: {
@@ -163,44 +168,6 @@ function indexView(report: ValuationReport, range: HistoryRange): HistoryView {
         : "An index, not a price. It came back without enough usable periods to draw.",
     },
   };
-}
-
-interface FigureRow {
-  label: string;
-  values: string[];
-}
-
-function FiguresTable({ view }: { view: HistoryView }) {
-  const rows: FigureRow[] = view.labels.map((label, i) => ({ label, values: view.series.map((s) => view.format(s.values[i])) }));
-  const columns: DataTableColumn<FigureRow>[] = [
-    { key: "period", label: "Period", isRowHeader: true, cell: (row) => row.label },
-    ...view.series.map((s, i) => ({ key: s.key, label: s.label, isNumeric: true, cell: (row: FigureRow) => row.values[i] })),
-  ];
-  return <DataTable caption={view.metric} columns={columns} rows={rows} rowKey={(row) => row.label} minWidth={TABLE_MIN_WIDTH_PX} />;
-}
-
-function ChipGroup<Key extends string>({ label, options, active, onChange }: { label: string; options: { key: Key; label: string }[]; active: Key; onChange: (key: Key) => void }) {
-  return (
-    <div role="radiogroup" aria-label={label} onKeyDown={handleRadioKeys} className="flex flex-wrap gap-1">
-      {options.map((option, index) => {
-        const isActive = option.key === active;
-        return (
-          <button
-            key={option.key}
-            type="button"
-            role="radio"
-            aria-checked={isActive}
-            tabIndex={radioTabIndex(isActive, index, true)}
-            onClick={() => onChange(option.key)}
-            className="ws-chip px-2.5 py-1.5 text-[13px]"
-            style={{ fontFamily: FONT_FAMILY.body, fontWeight: isActive ? 600 : 400, color: isActive ? COLORS.canvas : COLORS.inkMuted, backgroundColor: isActive ? COLORS.ink : "transparent", border: `1px solid ${isActive ? COLORS.ink : COLORS.lineStrong}`, borderRadius: "var(--ws-radius)" }}
-          >
-            {option.label}
-          </button>
-        );
-      })}
-    </div>
-  );
 }
 
 function HistoryCharts({ report }: { report: ValuationReport }) {
@@ -217,23 +184,25 @@ function HistoryCharts({ report }: { report: ValuationReport }) {
   const view = active === "index" ? indexView(report, shownPeriod === "yearBefore" ? "all" : shownPeriod) : metricView(report, active, shownPeriod);
   const activeLabel = options.find((option) => option.key === active)?.label ?? "";
   const isComparison = view.series.length > 1;
+  const area = active === "index" ? "Neighborhood and wider area" : report.market_conditions ? `ZIP code ${report.market_conditions.zip_code}` : "This ZIP code";
 
   return (
     <div className={SPACE.stack}>
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <ChipGroup label="Local market history: figure shown" options={options} active={active} onChange={setChoice} />
-        {periods.length > 1 && <ChipGroup label="Period" options={periods.map((key) => ({ key, label: PERIOD_LABEL[key] }))} active={shownPeriod} onChange={setPeriod} />}
+        <SlidingTabs label="Local market history: figure shown" options={options} active={active} onChange={setChoice} className={TWO_ROWS_ON_PHONES} />
+        {periods.length > 1 && <SlidingTabs label="Period" options={periods.map((key) => ({ key, label: PERIOD_LABEL[key] }))} active={shownPeriod} onChange={setPeriod} className={TWO_ROWS_ON_PHONES} />}
       </div>
 
       {view.unavailable !== null ? (
         <UnavailableState what={`${activeLabel} history`}>{view.unavailable} Nothing is estimated or borrowed from a national average in its place.</UnavailableState>
       ) : (
         <div>
-          {view.headline && (
-            <p className="mb-4" style={{ ...TYPE.body, color: COLORS.ink }}>
-              {active === "index" && isComparison ? `${view.series[0].label}: ` : ""}{view.headline}
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-x-6 gap-y-2">
+            <p style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>
+              {active === "index" && isComparison && view.headline ? `${view.series[0].label}: ` : ""}{view.headline}
             </p>
-          )}
+            <ScopeTag>{area}</ScopeTag>
+          </div>
           {/* Keyed by the choice so a hidden series or an open point does not carry over to another figure. */}
           <LineChart
             key={`${active}-${shownPeriod}`}
@@ -245,10 +214,9 @@ function HistoryCharts({ report }: { report: ValuationReport }) {
             axisCaption={view.caption}
             hasAreaFill={!isComparison}
             hasSeriesToggle={isComparison}
+            hasTable
+            pointName="Period"
           />
-          <Disclosure summary="Show these figures as a table">
-            <FiguresTable view={view} />
-          </Disclosure>
         </div>
       )}
       {view.source && <SourceLine source={view.source.name} asOf={view.source.asOf} limitation={view.source.limitation} />}
@@ -256,35 +224,36 @@ function HistoryCharts({ report }: { report: ValuationReport }) {
   );
 }
 
-export default function LocalMarketHistory() {
+const CARD_TITLE = "Local market history, month by month";
+const LOAD_FAILED = "Could not load the local market history right now.";
+
+/** `children` follow the charts, inside the same card. */
+export default function LocalMarketHistory({ children }: { children?: ReactNode }) {
   const report = useValuationReportSource();
+  const retry = () => { void report.refresh(); };
 
-  const body = (() => {
-    if (report.isLoading) return <LoadingState label="Loading local market history" lines={4} />;
-    if (report.error) return <ErrorState message="Could not load the local market history right now." onRetry={() => { void report.refresh(); }} />;
-    if (report.source === "demo") {
-      return (
-        <UnavailableState what="Local market history">
-          This chart is drawn from the monthly listing history of a connected property&apos;s ZIP code. No property is connected, and no sample or national
-          figures are shown in its place. Connect a property to see its history.
-        </UnavailableState>
-      );
-    }
-    if (report.source !== "live") {
-      return (
-        <UnavailableState what="Local market history">
-          This property&apos;s data has not finished loading, so its ZIP code&apos;s monthly history cannot be drawn yet. Nothing is shown in its place.
-        </UnavailableState>
-      );
-    }
-    if (report.data === undefined) return <ErrorState message="Could not load the local market history right now." onRetry={() => { void report.refresh(); }} />;
-    return <HistoryCharts report={report.data} />;
-  })();
-
+  if (report.isLoading) return <Card title={CARD_TITLE}><Skeleton label="Loading local market history" variant="chart" /></Card>;
+  if (report.error) return <ErrorState message={LOAD_FAILED} onRetry={retry} />;
+  if (report.source === "demo") {
+    return (
+      <UnavailableState what="Local market history">
+        This chart is drawn from the monthly listing history of a connected property&apos;s ZIP code. No property is connected, and no sample or national
+        figures are shown in its place. Connect a property to see its history.
+      </UnavailableState>
+    );
+  }
+  if (report.source !== "live") {
+    return (
+      <UnavailableState what="Local market history">
+        This property&apos;s data has not finished loading, so its ZIP code&apos;s monthly history cannot be drawn yet. Nothing is shown in its place.
+      </UnavailableState>
+    );
+  }
+  if (report.data === undefined) return <ErrorState message={LOAD_FAILED} onRetry={retry} />;
   return (
-    <div>
-      <Eyebrow className="mb-4">Local market history · month by month</Eyebrow>
-      {body}
-    </div>
+    <Card titleId="market-history-title" title={CARD_TITLE}>
+      <HistoryCharts report={report.data} />
+      {children}
+    </Card>
   );
 }

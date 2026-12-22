@@ -14,24 +14,21 @@
  *
  * Sold prices and photographs have no source, so the table says so once
  * underneath instead of showing either.
+ *
+ * The table needs the width of a desktop. Below it the same listings are
+ * compact rows with the same choices (ComparableCards.tsx).
  */
 
 import type { ReactNode } from "react";
 import { formatBedsBaths, hasComparableField, listedDateSortValue, type ComparableRow } from "../../lib/comparableRows";
+import ComparableCards from "./ComparableCards";
+import { ComparableActions, IncludeBox, LISTING_SCROLL_MARGIN, formatListedDate } from "./comparableControls";
 import { EmptyState, UnavailableState } from "./states";
 import { COLORS, TYPE } from "./theme";
 import { DataTable, formatCurrency, type DataTableColumn } from "./ui";
 
-const DATE_ONLY = /^\d{4}-\d{2}-\d{2}$/;
-const ADDRESS_MIN_WIDTH_PX = 220;
+const ADDRESS_MIN_WIDTH_PX = 232;
 const TABLE_MIN_WIDTH_PX = 860;
-
-/** "May 1, 2026". A date with no time is read as that calendar day, not shifted by the reader's time zone. */
-function formatListedDate(value: string): string {
-  const parsed = new Date(value);
-  if (Number.isNaN(parsed.getTime())) return value;
-  return parsed.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric", timeZone: DATE_ONLY.test(value) ? "UTC" : undefined });
-}
 
 /** A dash for a figure the listing did not report, read out as "not reported". */
 function NotReported() {
@@ -52,60 +49,36 @@ function figure(row: ComparableRow, text: string | null): ReactNode {
 interface AddressCellProps {
   row: ComparableRow;
   note?: ReactNode;
+  caution?: ReactNode;
   isSelected: boolean;
   onToggleIncluded?: (id: string) => void;
   onSelect?: (id: string | null) => void;
 }
 
-function AddressCell({ row, note, isSelected, onToggleIncluded, onSelect }: AddressCellProps) {
-  const details = (
+function AddressCell({ row, note, caution, isSelected, onToggleIncluded, onSelect }: AddressCellProps) {
+  const name = (
     <span className="block min-w-0">
       {figure(row, row.address)}
       {row.isIncluded === false && <span className="block mt-0.5" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Not included</span>}
-      {note}
     </span>
   );
   return (
-    <div data-comparable-id={row.id}>
+    <div data-comparable-id={row.id} style={{ scrollMargin: LISTING_SCROLL_MARGIN }}>
       {onToggleIncluded ? (
         <label className="flex items-start gap-3 cursor-pointer">
-          <input
-            type="checkbox"
-            className="mt-1 flex-none"
-            checked={row.isIncluded !== false}
-            onChange={() => onToggleIncluded(row.id)}
-            aria-label={`Include ${row.address} in the estimate`}
-            style={{ accentColor: COLORS.accent }}
-          />
-          {details}
+          <IncludeBox row={row} onToggleIncluded={onToggleIncluded} />
+          {name}
         </label>
       ) : (
-        details
+        name
       )}
-      {onSelect && row.isOnMap === true && (
-        <button
-          type="button"
-          onClick={() => onSelect(isSelected ? null : row.id)}
-          aria-pressed={isSelected}
-          aria-label={`Show ${row.address} on the map`}
-          className="ws-link no-print mt-1.5"
-          style={{ ...TYPE.caption, color: isSelected ? COLORS.accent : COLORS.inkMuted }}
-        >
-          {isSelected ? "◉ Shown on the map" : "Show on the map"}
-        </button>
-      )}
-      {onSelect && row.isOnMap === false && (
-        <span className="block mt-1.5" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Not on the map: no coordinates returned</span>
-      )}
+      {caution}
+      <ComparableActions row={row} note={note} isSelected={isSelected} onSelect={onSelect} />
     </div>
   );
 }
 
-interface ColumnOptions extends Pick<ComparablesTableProps, "renderNote" | "selectedId" | "onToggleIncluded" | "onSelect"> {
-  rows: ComparableRow[];
-}
-
-function comparableColumns({ rows, renderNote, selectedId, onToggleIncluded, onSelect }: ColumnOptions): DataTableColumn<ComparableRow>[] {
+function comparableColumns({ rows, renderNote, renderCaution, selectedId, onToggleIncluded, onSelect }: Omit<ComparablesTableProps, "caption" | "footer">): DataTableColumn<ComparableRow>[] {
   const hasBedsBaths = hasComparableField(rows, "bedrooms") || hasComparableField(rows, "bathrooms");
   const hasSimilarity = hasComparableField(rows, "similarityPercent");
   const columns: (DataTableColumn<ComparableRow> | null)[] = [
@@ -115,7 +88,7 @@ function comparableColumns({ rows, renderNote, selectedId, onToggleIncluded, onS
       isRowHeader: true,
       minWidth: ADDRESS_MIN_WIDTH_PX,
       sortValue: (row) => row.address,
-      cell: (row) => <AddressCell row={row} note={renderNote?.(row)} isSelected={row.id === selectedId} onToggleIncluded={onToggleIncluded} onSelect={onSelect} />,
+      cell: (row) => <AddressCell row={row} note={renderNote?.(row)} caution={renderCaution?.(row)} isSelected={row.id === selectedId} onToggleIncluded={onToggleIncluded} onSelect={onSelect} />,
     },
     {
       key: "price",
@@ -127,7 +100,8 @@ function comparableColumns({ rows, renderNote, selectedId, onToggleIncluded, onS
     },
     {
       key: "perSqft",
-      label: "$/sq ft",
+      // A plain space here breaks the heading in two.
+      label: "$/sq\u00a0ft",
       isNumeric: true,
       sortValue: (row) => row.pricePerSqft,
       cell: (row) => figure(row, row.pricePerSqft !== null ? formatCurrency(Math.round(row.pricePerSqft)) : null),
@@ -185,12 +159,14 @@ function comparableColumns({ rows, renderNote, selectedId, onToggleIncluded, onS
   return columns.filter((column): column is DataTableColumn<ComparableRow> => column !== null);
 }
 
-interface ComparablesTableProps {
+export interface ComparablesTableProps {
   /** Names the table for screen readers, e.g. "Comparable listings near this home". */
   caption: string;
   rows: ComparableRow[];
   /** A line under a listing's address, e.g. why it is comparable. */
   renderNote?: (row: ComparableRow) => ReactNode;
+  /** What to check before relying on the listing; nothing when there is nothing to check. */
+  renderCaution?: (row: ComparableRow) => ReactNode;
   /** Adds the include switch to each row. Leave out where the view has no such choice. */
   onToggleIncluded?: (id: string) => void;
   /** The listing picked out on the map beside the table. */
@@ -201,7 +177,8 @@ interface ComparablesTableProps {
   footer?: ReactNode;
 }
 
-export default function ComparablesTable({ caption, rows, renderNote, onToggleIncluded, selectedId = null, onSelect, footer }: ComparablesTableProps) {
+export default function ComparablesTable({ footer, ...list }: ComparablesTableProps) {
+  const { caption, rows, selectedId = null } = list;
   if (rows.length === 0) {
     return (
       <EmptyState title="No comparable listings yet">
@@ -211,21 +188,24 @@ export default function ComparablesTable({ caption, rows, renderNote, onToggleIn
   }
   return (
     <div className="flex flex-col gap-4 min-w-0">
-      <DataTable
-        caption={caption}
-        columns={comparableColumns({ rows, renderNote, selectedId, onToggleIncluded, onSelect })}
-        rows={rows}
-        rowKey={(row) => row.id}
-        minWidth={TABLE_MIN_WIDTH_PX}
-        isRowEmphasised={(row) => row.id === selectedId}
-        defaultSort={{ key: "distance", direction: "ascending" }}
-      />
-      <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-        Opens nearest first. Select a column heading to sort by it; a dash means the listing did not report that figure, and those listings stay at the bottom.
-      </p>
+      <div className="hidden xl:block">
+        <DataTable
+          caption={caption}
+          columns={comparableColumns(list)}
+          rows={rows}
+          rowKey={(row) => row.id}
+          minWidth={TABLE_MIN_WIDTH_PX}
+          isRowEmphasised={(row) => row.id === selectedId}
+          defaultSort={{ key: "distance", direction: "ascending" }}
+        />
+        <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
+          Opens nearest first. Select a column heading to sort by it; a dash means the listing did not report that figure, and those listings stay at the bottom.
+        </p>
+      </div>
+      <div className="xl:hidden"><ComparableCards {...list} /></div>
       {footer}
       <UnavailableState what="Sold prices and photos">
-        The listing data has asking prices only, and no photographs. Every price here is what a seller is asking, not what a home sold for.
+        The listing data has asking prices only, and no property type, listing status or photographs. Every price here is what a seller is asking, not what a home sold for.
       </UnavailableState>
     </div>
   );

@@ -1,0 +1,27 @@
+/* The list beside the map: the chosen row carries a bar as well as a fill, so it is not told by color alone. */
+.row {
+  position: relative;
+  /* Clear of the bars that stay on screen when a row is brought into view. */
+  scroll-margin: calc(var(--ws-header-h) + 16px) 0 88px;
+}
+.row + .row {
+  border-top: 1px solid var(--ws-line);
+}
+.row[data-selected="true"] {
+  background-color: var(--ws-accent-soft);
+}
+.row[data-selected="true"]::before {
+  content: "";
+  position: absolute;
+  inset-block: 0;
+  left: 0;
+  width: 4px;
+  background-color: var(--ws-accent);
+}
+
+/* On a phone the list is under the map and shows its first rows until asked for the rest. */
+@media screen and (max-width: 1023px) {
+  .later {
+    display: none;
+  }
+}

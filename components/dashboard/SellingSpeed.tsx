@@ -11,9 +11,12 @@
 import type { ComparableSale } from "../../lib/api/client";
 import { MARKET_RULES } from "../../lib/marketInterpretation";
 import { summarizeSellingSpeed } from "../../lib/sellingSpeed";
+import { Card, StatGrid, StatTile } from "./cards";
 import DistributionChart, { type DistributionMarker } from "./charts/DistributionChart";
-import { COLORS, FONT_FAMILY, TYPE } from "./theme";
-import { Eyebrow, SourceNote, formatCurrency } from "./ui";
+import { COLORS, TYPE } from "./theme";
+import { SourceNote, formatCurrency } from "./ui";
+
+const CARD = { titleId: "selling-speed-title", title: "How long nearby homes have been for sale", className: "h-full" } as const;
 
 const formatDays = (value: number) => `${Math.round(value)} day${Math.round(value) === 1 ? "" : "s"}`;
 
@@ -29,12 +32,11 @@ export default function SellingSpeed({ comparables, medianDaysOnMarket, isDemo =
 
   if (!summary) {
     return (
-      <div>
-        <Eyebrow>Time on the market</Eyebrow>
-        <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+      <Card {...CARD}>
+        <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>
           None of the comparable listings report how long they have been for sale, so there is nothing to chart.
         </p>
-      </div>
+      </Card>
     );
   }
 
@@ -56,36 +58,23 @@ export default function SellingSpeed({ comparables, medianDaysOnMarket, isDemo =
 
   const groups = [
     { label: `${MARKET_RULES.fastSaleDays} days or fewer`, count: summary.fastCount },
-    { label: `${MARKET_RULES.fastSaleDays + 1}–${MARKET_RULES.slowSaleDays - 1} days`, count: summary.betweenCount },
+    { label: `${MARKET_RULES.fastSaleDays + 1} to ${MARKET_RULES.slowSaleDays - 1} days`, count: summary.betweenCount },
     { label: `${MARKET_RULES.slowSaleDays} days or more`, count: summary.slowCount },
   ];
 
   return (
-    <div>
-      <div className="flex flex-wrap items-end justify-between gap-x-10 gap-y-4 mb-6">
-        <div>
-          <Eyebrow>Time on the market · {summary.count} listing{summary.count === 1 ? "" : "s"}</Eyebrow>
-          <h3 style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>
-            How long nearby homes have been for sale.
-          </h3>
-        </div>
-        <dl className="flex gap-8">
-          {groups.map((group) => (
-            <div key={group.label}>
-              <dd style={{ ...TYPE.stat, color: COLORS.ink }}>{group.count}</dd>
-              <dt className="mt-1 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{group.label}</dt>
-            </div>
-          ))}
-        </dl>
-      </div>
+    <Card {...CARD}>
+      <StatGrid label="Listings by time on the market" minWidth={92} className="mb-4">
+        {groups.map((group) => <StatTile key={group.label} label={group.label} detail={group.count === 1 ? "listing" : "listings"}>{group.count}</StatTile>)}
+      </StatGrid>
       <DistributionChart dots={dots} markers={markers} metric="Days on the market" axisCaption="Days listed so far" isDemo={isDemo} formatValue={formatDays} formatTick={(value) => `${Math.round(value)}`} tickStep={1} />
-      <div className="mt-3">
+      <div className="mt-2">
         <SourceNote>
-          One dot per {isDemo ? "demo" : "RentCast"} comparable listing that reports its days on market, from {formatDays(summary.shortest)} to {formatDays(summary.longest)}.
-          This is time listed so far, not time taken to sell. The {MARKET_RULES.fastSaleDays} and {MARKET_RULES.slowSaleDays} day marks are the ones
-          the market reading above uses. Hover or tab to a dot for its details.
+          One dot per {isDemo ? "demo" : "RentCast"} comparable listing that reports its days on market: {summary.count} listing{summary.count === 1 ? "" : "s"}, from{" "}
+          {formatDays(summary.shortest)} to {formatDays(summary.longest)}. This is time listed so far, not time taken to sell. The {MARKET_RULES.fastSaleDays} and{" "}
+          {MARKET_RULES.slowSaleDays} day marks are the ones the market reading uses. Hover or tab to a dot for its details.
         </SourceNote>
       </div>
-    </div>
+    </Card>
   );
 }

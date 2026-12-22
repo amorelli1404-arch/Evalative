@@ -11,60 +11,58 @@
  * connected.
  */
 
-import SourcedContent from "./SourcedContent";
-import { SourceLine } from "./states";
-import { useValuationReportSource } from "./usePropertyData";
-import { endSentence } from "../../lib/sentence";
-import { formatPercent, formatSignedPercent } from "../../lib/chartScale";
-import { COLORS, FONT_FAMILY } from "./theme";
+import type { ReactNode } from "react";
 import type { MarketConditions, NeighborhoodStats, TrendSeries, ValuationReport } from "../../lib/api/client";
+import { formatPercent, formatSignedPercent } from "../../lib/chartScale";
 import { MARKET_CONDITION_RULES, describeFloodZone, describeMarketConditions, describeMarketSignal, type FloodTone } from "../../lib/publicMarketData";
+import { endSentence } from "../../lib/sentence";
 import { useAssumptions } from "./AssumptionsContext";
-import { Disclosure, Eyebrow, SectionHeader, SourceNote, formatCurrency } from "./ui";
+import { Card, Notice, StatGrid, StatTile, TONE, type Tone } from "./cards";
+import { MissingFigure, ScopeTag } from "./marketParts";
 import type { PanelProps } from "./PremiumDashboard";
+import SourcedContent from "./SourcedContent";
+import { Skeleton, SkeletonShape, SourceLine } from "./states";
+import { COLORS, SPACE, TYPE } from "./theme";
+import { Disclosure, SectionHeader, SourceNote, formatCurrency } from "./ui";
+import { useValuationReportSource } from "./usePropertyData";
 
-const FLOOD_TONE: Record<FloodTone, string> = {
-  risk: COLORS.clay,
-  positive: COLORS.moss,
-  neutral: COLORS.inkMuted,
-  unknown: COLORS.inkMuted,
+/** The mark differs with the reading too, so it is not told by color alone. */
+const FLOOD_MARK: Record<FloodTone, { tone: Tone; mark: string }> = {
+  risk: { tone: "negative", mark: "▲" },
+  positive: { tone: "positive", mark: "✓" },
+  neutral: { tone: "neutral", mark: "●" },
+  unknown: { tone: "neutral", mark: "?" },
 };
 
-const NOT_AVAILABLE = "Not available";
-
-function pct(value: number | null, digits = 1): string {
-  return value === null ? NOT_AVAILABLE : formatPercent(value, digits);
-}
+/** Six figures: two to a row on a phone and three from there up, so no row is left half empty. */
+const SIX_FIGURES = "!grid !grid-cols-2 md:!grid-cols-3";
 
 function signedPct(value: number | null): string | null {
   if (value === null) return null;
   return `${formatSignedPercent(value)} vs last year`;
 }
 
-function money(value: number | null): string {
-  return value === null ? NOT_AVAILABLE : formatCurrency(Math.round(value));
-}
+const money = (value: number): string => formatCurrency(Math.round(value));
 
 function monthLabel(iso: string): string {
   const d = new Date(`${iso}T00:00:00`);
   return Number.isNaN(d.getTime()) ? iso : d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
 }
 
-function Stat({ label, value, note }: { label: string; value: string; note?: string | null }) {
-  const missing = value === NOT_AVAILABLE;
-  return (
-    <div className="py-3" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-      <Eyebrow className="mb-1">{label}</Eyebrow>
-      <div className="text-xl tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, fontWeight: 600, letterSpacing: "-0.02em", color: missing ? COLORS.inkFaint : COLORS.ink }}>
-        {value}
-      </div>
-      {note && <p className="text-[13px] mt-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{note}</p>}
-    </div>
-  );
+interface FigureProps<T> {
+  label: string;
+  /** Null when the source reported none. */
+  value: T | null;
+  format: (value: T) => string;
+  note?: string | null;
 }
 
-function Muted({ children }: { children: React.ReactNode }) {
-  return <p className="text-sm leading-relaxed max-w-2xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{children}</p>;
+function FigureTile<T>({ label, value, format, note }: FigureProps<T>) {
+  return <StatTile label={label} detail={note ?? undefined}>{value === null ? <MissingFigure /> : format(value)}</StatTile>;
+}
+
+function Muted({ children }: { children: ReactNode }) {
+  return <p className="max-w-3xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{children}</p>;
 }
 
 const DEMO_FLOOD_READING = {
@@ -75,101 +73,92 @@ const DEMO_FLOOD_READING = {
 
 function FloodRisk({ flood, isDemo }: { flood: ValuationReport["flood"]; isDemo: boolean }) {
   const reading = isDemo ? { ...describeFloodZone(flood), ...DEMO_FLOOD_READING } : describeFloodZone(flood);
+  const { tone, mark } = FLOOD_MARK[reading.tone];
   return (
-    <div className="pl-4" style={{ borderLeft: `2px solid ${FLOOD_TONE[reading.tone]}` }}>
-      <p className="text-base mb-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink, fontWeight: 500 }}>{reading.title}</p>
-      <Muted>{reading.meaning}</Muted>
+    <Card titleId="flood-title" title="Flood risk" action={<ScopeTag>This address</ScopeTag>} className="h-full">
+      <p className="flex items-baseline gap-2" style={{ ...TYPE.body, fontWeight: 600, lineHeight: 1.45, color: COLORS.ink }}>
+        <span aria-hidden="true" style={{ color: TONE[tone].fg }}>{mark}</span>
+        {reading.title}
+      </p>
+      <p className="mt-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{reading.meaning}</p>
       {flood.base_flood_elevation_ft !== null && (
-        <p className="text-[13px] mt-2" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
-          Base flood elevation: {flood.base_flood_elevation_ft} ft
-        </p>
+        <p className="mt-2" style={{ ...TYPE.caption, color: COLORS.ink }}>Base flood elevation: {flood.base_flood_elevation_ft} ft</p>
       )}
-      <div className="mt-2"><SourceLine source="FEMA National Flood Hazard Layer" isDemo={isDemo} /></div>
-    </div>
+      <SourceLine className="mt-3" source="FEMA National Flood Hazard Layer" isDemo={isDemo} />
+    </Card>
   );
 }
 
 function Demographics({ stats, homeValue, isDemo }: { stats: NeighborhoodStats | null; homeValue: number; isDemo: boolean }) {
-  if (!stats) {
-    return <Muted>Census tract statistics are not available for this address yet.</Muted>;
-  }
+  if (!stats) return <Muted>Census tract statistics are not available for this address yet.</Muted>;
   return (
     <>
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-8">
-        <Stat label="Median home value" value={money(stats.median_home_value)} />
-        <Stat label="Median household income" value={money(stats.median_household_income)} />
-        <Stat label="Median gross rent" value={stats.median_gross_rent === null ? NOT_AVAILABLE : `${money(stats.median_gross_rent)}/mo`} />
-        <Stat label="Owner-occupied homes" value={stats.owner_occupied_share === null ? NOT_AVAILABLE : pct(stats.owner_occupied_share * 100, 0)} />
-        <Stat label="Typical property tax bill" value={stats.median_real_estate_taxes === null ? NOT_AVAILABLE : `${money(stats.median_real_estate_taxes)}/yr`} />
-        <Stat
+      <StatGrid label="The neighborhood" className={SIX_FIGURES}>
+        <FigureTile label="Median home value" value={stats.median_home_value} format={money} />
+        <FigureTile label="Median household income" value={stats.median_household_income} format={money} />
+        <FigureTile label="Median gross rent" value={stats.median_gross_rent} format={(rent) => `${money(rent)}/mo`} />
+        <FigureTile label="Owner-occupied homes" value={stats.owner_occupied_share} format={(share) => formatPercent(share * 100, 0)} />
+        <FigureTile label="Typical property tax bill" value={stats.median_real_estate_taxes} format={(taxes) => `${money(taxes)}/yr`} />
+        <FigureTile
           label="Effective tax rate"
-          value={pct(stats.effective_tax_rate_pct, 2)}
+          value={stats.effective_tax_rate_pct}
+          format={(rate) => formatPercent(rate, 2)}
           note={stats.estimated_annual_property_tax !== null ? `≈ ${money(stats.estimated_annual_property_tax)}/yr on this home's automated valuation` : null}
         />
-      </div>
+      </StatGrid>
       {stats.median_home_value !== null && homeValue > 0 && (
-        <p className="text-sm mt-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-          Your price of {formatCurrency(homeValue)} is{" "}
-          <span style={{ fontFamily: FONT_FAMILY.mono }}>{Math.round((homeValue / stats.median_home_value) * 100)}%</span> of the
+        <p className="mt-3" style={{ ...TYPE.body, color: COLORS.ink }}>
+          Your price of {formatCurrency(homeValue)} is <strong style={{ ...TYPE.figure, fontWeight: 600 }}>{Math.round((homeValue / stats.median_home_value) * 100)}%</strong> of the
           tract&apos;s median home value.
         </p>
       )}
       <Disclosure summary="About these figures">
         {isDemo ? "The figures above are demo data. For a connected property they are " : ""}
-        Census American Community Survey 5-year estimates{isDemo ? "" : ` (${stats.acs_year})`} for this home&apos;s census tract — owners&apos; own
+        Census American Community Survey 5-year estimates{isDemo ? "" : ` (${stats.acs_year})`} for this home&apos;s census tract: owners&apos; own
         estimates averaged over five years, so they lag the market. The effective tax rate is the tract&apos;s median tax bill ÷ its
         median home value; your actual bill depends on the assessed value and local exemptions.
       </Disclosure>
-      <div className="mt-2"><SourceNote>{endSentence(stats.attribution)}</SourceNote></div>
+      <SourceNote>{endSentence(stats.attribution)}</SourceNote>
     </>
   );
 }
 
+function ConditionsReading({ market, label }: { market: MarketConditions; label: NonNullable<MarketConditions["conditions_label"]> }) {
+  return (
+    <div className="mb-4">
+      <p style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>{describeMarketConditions(label)}</p>
+      {market.conditions_signals.length > 0 && (
+        <ul className="mt-1 list-disc pl-5" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+          {market.conditions_signals.map((s) => <li key={s}>{describeMarketSignal(s)}</li>)}
+        </ul>
+      )}
+      <Disclosure summary="How this reading is made">
+        Three signals from this ZIP&apos;s latest month: median days on market (under {MARKET_CONDITION_RULES.fastDomDays} favors
+        sellers, over {MARKET_CONDITION_RULES.slowDomDays} favors buyers), the share of listings with a price cut (under{" "}
+        {MARKET_CONDITION_RULES.lowPriceCutSharePercent}% / over {MARKET_CONDITION_RULES.highPriceCutSharePercent}%), and pending
+        sales ÷ active listings (above {MARKET_CONDITION_RULES.highPendingRatio} / below {MARKET_CONDITION_RULES.lowPendingRatio}).
+        Two or more pointing the same way decide the reading; otherwise it is called balanced.
+      </Disclosure>
+    </div>
+  );
+}
+
 function Momentum({ market }: { market: MarketConditions | null }) {
-  if (!market) {
-    return <Muted>Realtor.com has no ZIP-level market data for this address&apos;s ZIP code yet.</Muted>;
-  }
+  if (!market) return <Muted>Realtor.com has no ZIP-level market data for this address&apos;s ZIP code yet.</Muted>;
+  const count = (value: number) => value.toLocaleString("en-US");
   return (
     <>
-      {market.conditions_label && (
-        <div className="mb-4">
-          <p className="text-base" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink, fontWeight: 500 }}>
-            {describeMarketConditions(market.conditions_label)}
-          </p>
-          {market.conditions_signals.length > 0 && (
-            <ul className="mt-1 text-sm list-disc pl-5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-              {market.conditions_signals.map((s) => <li key={s}>{describeMarketSignal(s)}</li>)}
-            </ul>
-          )}
-          <Disclosure summary="How this reading is made">
-            Three signals from this ZIP&apos;s latest month: median days on market (under {MARKET_CONDITION_RULES.fastDomDays} favors
-            sellers, over {MARKET_CONDITION_RULES.slowDomDays} favors buyers), the share of listings with a price cut (under{" "}
-            {MARKET_CONDITION_RULES.lowPriceCutSharePercent}% / over {MARKET_CONDITION_RULES.highPriceCutSharePercent}%), and pending
-            sales ÷ active listings (above {MARKET_CONDITION_RULES.highPendingRatio} / below {MARKET_CONDITION_RULES.lowPendingRatio}).
-            Two or more pointing the same way decide the reading; otherwise it is called balanced.
-          </Disclosure>
-        </div>
-      )}
-      <div className="grid grid-cols-2 lg:grid-cols-3 gap-x-8">
-        <Stat
-          label="Median days on market"
-          value={market.median_days_on_market === null ? NOT_AVAILABLE : `${Math.round(market.median_days_on_market)} days`}
-          note={signedPct(market.median_days_on_market_yoy_pct)}
-        />
-        <Stat
-          label="Active listings"
-          value={market.active_listing_count === null ? NOT_AVAILABLE : market.active_listing_count.toLocaleString("en-US")}
-          note={signedPct(market.active_listing_count_yoy_pct)}
-        />
-        <Stat label="Median listing price" value={money(market.median_listing_price)} note={signedPct(market.median_listing_price_yoy_pct)} />
-        <Stat label="Median listing price per sq ft" value={money(market.median_listing_price_per_sqft)} />
-        <Stat label="Listings with a price cut" value={market.price_reduced_share === null ? NOT_AVAILABLE : pct(market.price_reduced_share * 100, 0)} />
-        <Stat label="Pending ÷ active listings" value={market.pending_ratio === null ? NOT_AVAILABLE : market.pending_ratio.toFixed(2)} />
-      </div>
+      {market.conditions_label && <ConditionsReading market={market} label={market.conditions_label} />}
+      <StatGrid label="Market momentum" className={SIX_FIGURES}>
+        <FigureTile label="Median days on market" value={market.median_days_on_market} format={(days) => `${Math.round(days)} days`} note={signedPct(market.median_days_on_market_yoy_pct)} />
+        <FigureTile label="Active listings" value={market.active_listing_count} format={count} note={signedPct(market.active_listing_count_yoy_pct)} />
+        <FigureTile label="Median listing price" value={market.median_listing_price} format={money} note={signedPct(market.median_listing_price_yoy_pct)} />
+        <FigureTile label="Median listing price per sq ft" value={market.median_listing_price_per_sqft} format={money} />
+        <FigureTile label="Listings with a price cut" value={market.price_reduced_share} format={(share) => formatPercent(share * 100, 0)} />
+        <FigureTile label="Pending ÷ active listings" value={market.pending_ratio} format={(ratio) => ratio.toFixed(2)} />
+      </StatGrid>
       {market.low_sample_warning && (
-        <p className="text-[13px] mt-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ochre }}>
-          Realtor.com flags this ZIP&apos;s figures as based on few listings — treat them with caution.
-        </p>
+        <Notice tone="warning" className="mt-3">Realtor.com flags this ZIP&apos;s figures as based on few listings. Treat them with caution.</Notice>
       )}
       <div className="mt-3">
         <SourceNote>
@@ -180,20 +169,35 @@ function Momentum({ market }: { market: MarketConditions | null }) {
   );
 }
 
-function TrendLine({ label, series }: { label: string; series: TrendSeries | null }) {
-  if (!series) {
-    return <Stat label={label} value={NOT_AVAILABLE} />;
-  }
-  const yoy = series.yoy_change_pct;
+interface PriceTrendCardProps {
+  id: string;
+  title: string;
+  area: string;
+  series: TrendSeries | null;
+  attribution: string;
+}
+
+/** One area's price movement in a card of its own, so a state's or a metro area's is never read as this neighborhood's. */
+function PriceTrendCard({ id, title, area, series, attribution }: PriceTrendCardProps) {
+  const yoy = series?.yoy_change_pct ?? null;
+  const average = series?.annualized_5yr_pct ?? null;
   return (
-    <Stat
-      label={label}
-      value={yoy === null ? NOT_AVAILABLE : `${yoy >= 0 ? "+" : ""}${yoy.toFixed(1)}%`}
-      note={[
-        yoy !== null ? "Change over the last year" : null,
-        series.annualized_5yr_pct !== null ? `${series.annualized_5yr_pct.toFixed(1)}% a year on average over 5 years` : null,
-      ].filter(Boolean).join(" · ") || null}
-    />
+    <Card titleId={id} title={title} action={<ScopeTag>{area}</ScopeTag>} className="h-full">
+      <p style={{ ...TYPE.figureLarge, color: COLORS.ink }}>{yoy === null ? <MissingFigure /> : `${yoy >= 0 ? "+" : ""}${yoy.toFixed(1)}%`}</p>
+      {yoy !== null && <p className="mt-1" style={{ ...TYPE.caption, color: COLORS.ink }}>Change over the last year</p>}
+      {average !== null && <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{average.toFixed(1)}% a year on average over 5 years</p>}
+      <div className="mt-3"><SourceNote>{endSentence(attribution)}</SourceNote></div>
+    </Card>
+  );
+}
+
+function NeighborhoodSkeleton() {
+  return (
+    <Skeleton label="Loading neighborhood data">
+      <SkeletonShape variant="cards" columns={3} />
+      <SkeletonShape variant="strip" columns={3} />
+      <SkeletonShape variant="strip" columns={3} />
+    </Skeleton>
   );
 }
 
@@ -201,57 +205,41 @@ export default function NeighborhoodAnalytics({ onNavigate }: PanelProps) {
   const { assumptions } = useAssumptions();
   const sourced = useValuationReportSource();
 
-  const header = (
-    <SectionHeader
-      className="mb-10 max-w-3xl"
-      level="view"
-      eyebrow="Market research"
-      title="What is this neighborhood like, and which way is it moving?"
-      description="Flood risk, who lives here and what homes cost, and how fast the local market is selling — from free public records."
-    />
-  );
-
   return (
     <div>
-      {header}
-      <SourcedContent sourced={sourced} subject="neighborhood data" lines={5} onNavigate={onNavigate}>
-        {(report, isDemo) => <NeighborhoodReport report={report} homeValue={assumptions.homeValue} isDemo={isDemo} />}
-      </SourcedContent>
+      <SectionHeader
+        level="view"
+        eyebrow="Market research"
+        title="What is this neighborhood like, and which way is it moving?"
+        description="Flood risk, who lives here and what homes cost, and how fast the local market is selling, from free public records."
+      />
+      {sourced.isLoading ? <NeighborhoodSkeleton /> : (
+        <SourcedContent sourced={sourced} subject="neighborhood data" onNavigate={onNavigate}>
+          {(report, isDemo) => <NeighborhoodReport report={report} homeValue={assumptions.homeValue} isDemo={isDemo} />}
+        </SourcedContent>
+      )}
     </div>
   );
 }
 
 /** Presentational: renders one valuation report. Exported so it can be shown with a captured response. */
 export function NeighborhoodReport({ report, homeValue, isDemo = false }: { report: ValuationReport; homeValue: number; isDemo?: boolean }) {
+  const { neighborhood, metro, attribution } = report.price_trend;
+  const widerArea = metro?.geography === "state" ? "The state" : report.location.metro_name ?? "The metro area";
+  const tag = isDemo ? "Demo data" : undefined;
   return (
-    <div className="flex flex-col gap-12">
-      <section aria-label="Flood risk">
-        <Eyebrow className="mb-4">Flood risk</Eyebrow>
-        <FloodRisk flood={report.flood} isDemo={isDemo} />
-      </section>
-
-      <section aria-label="Neighborhood">
-        <Eyebrow className="mb-4">The neighborhood · census tract</Eyebrow>
+    <div className={SPACE.stack}>
+      <div className={`${SPACE.cards} md:grid-cols-2 xl:grid-cols-3`}>
+        <div className="min-w-0 md:col-span-2 xl:col-span-1"><FloodRisk flood={report.flood} isDemo={isDemo} /></div>
+        <PriceTrendCard id="tract-prices-title" title="Home prices in this neighborhood" area="Census tract" series={neighborhood} attribution={attribution} />
+        <PriceTrendCard id="wider-prices-title" title="Home prices in the wider area" area={widerArea} series={metro} attribution={attribution} />
+      </div>
+      <Card titleId="tract-title" title="The neighborhood" tag={tag} action={<ScopeTag>Census tract</ScopeTag>}>
         <Demographics stats={report.neighborhood} homeValue={homeValue} isDemo={isDemo} />
-      </section>
-
-      <section aria-label="Market momentum">
-        <Eyebrow className="mb-4">Market momentum · ZIP code</Eyebrow>
+      </Card>
+      <Card titleId="momentum-title" title="Market momentum" tag={tag} action={<ScopeTag>{report.market_conditions ? `ZIP code ${report.market_conditions.zip_code}` : "ZIP code"}</ScopeTag>}>
         <Momentum market={report.market_conditions} />
-      </section>
-
-      <section aria-label="Price trend">
-        <Eyebrow className="mb-4">Home prices over time</Eyebrow>
-        <div className="grid grid-cols-2 gap-x-8">
-          <TrendLine label="This neighborhood (census tract)" series={report.price_trend.neighborhood} />
-          <TrendLine
-            label={report.price_trend.metro?.geography === "state" ? "The state" : report.location.metro_name ?? "The metro area"}
-            series={report.price_trend.metro}
-          />
-        </div>
-        <div className="mt-3"><SourceNote>{report.price_trend.attribution}</SourceNote></div>
-      </section>
-
+      </Card>
       <SourceNote>
         Walkability, transit, school ratings and zoning are not shown: no free, reliable source for them is connected.
       </SourceNote>

@@ -1,0 +1,132 @@
+/* Leaflet's own controls, bubbles and credit, in the workspace's colors. Leaflet ships them black on white. */
+.map {
+  width: 100%;
+  font-family: inherit;
+}
+.map:global(.leaflet-container) :global(.leaflet-bar) {
+  overflow: hidden;
+  border: 1px solid var(--ws-line-strong);
+  border-radius: var(--ws-radius);
+}
+.map:global(.leaflet-container) :global(.leaflet-bar a) {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 40px;
+  height: 40px;
+  line-height: 1;
+  font-size: 20px;
+  color: var(--ws-ink);
+  background-color: var(--ws-raised);
+  border-bottom-color: var(--ws-line-strong);
+  transition: background-color var(--ws-fast) ease;
+}
+.map:global(.leaflet-container) :global(.leaflet-bar a:hover) {
+  background-color: var(--ws-line-strong);
+}
+.map:global(.leaflet-container) :global(.leaflet-bar a:focus-visible) {
+  outline-offset: -3px;
+}
+.map:global(.leaflet-container) :global(.leaflet-bar a.leaflet-disabled) {
+  color: var(--ws-ink-faint);
+  background-color: var(--ws-paper);
+}
+.compact:global(.leaflet-container) :global(.leaflet-bar a) {
+  width: 34px;
+  height: 34px;
+}
+.map:global(.leaflet-container:focus-visible) {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: -2px;
+}
+
+/* The credit stays, on a plate dark enough to read over the streets. */
+.map:global(.leaflet-container) :global(.leaflet-control-attribution) {
+  padding: 2px 8px;
+  font-size: 13px;
+  color: var(--ws-ink-muted);
+  background-color: var(--ws-sidebar);
+  border-top-left-radius: var(--ws-radius);
+}
+.compact:global(.leaflet-container) :global(.leaflet-control-attribution) {
+  font-size: 12px;
+}
+.map:global(.leaflet-container) :global(.leaflet-control-attribution a) {
+  color: var(--ws-ink);
+  text-decoration: underline;
+}
+
+.map:global(.leaflet-container) :global(.leaflet-popup-content-wrapper),
+.map:global(.leaflet-container) :global(.leaflet-popup-tip) {
+  color: var(--ws-ink);
+  background-color: var(--ws-raised);
+  border: 1px solid var(--ws-line-strong);
+  box-shadow: none;
+}
+.map:global(.leaflet-container) :global(.leaflet-popup-content-wrapper) {
+  border-radius: var(--ws-radius);
+}
+.map:global(.leaflet-container) :global(.leaflet-popup-content) {
+  margin: 12px 32px 12px 14px;
+  font-size: 14px;
+  line-height: 1.45;
+}
+.map:global(.leaflet-container) :global(a.leaflet-popup-close-button) {
+  width: 28px;
+  height: 28px;
+  line-height: 28px;
+  color: var(--ws-ink-muted);
+}
+.map:global(.leaflet-container) :global(a.leaflet-popup-close-button:hover) {
+  color: var(--ws-ink);
+}
+
+/* A listing's mark: the drawing, inside a box large enough to press. */
+.mark {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: opacity var(--ws-fast) ease;
+}
+.markQuiet {
+  opacity: 0.6;
+}
+
+.label:global(.leaflet-tooltip) {
+  padding: 5px 9px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--ws-ink);
+  background-color: var(--ws-canvas);
+  border: 1px solid var(--ws-ink-faint);
+  border-radius: 8px;
+  box-shadow: none;
+}
+.label:global(.leaflet-tooltip-top)::before {
+  border-top-color: var(--ws-ink-faint);
+}
+.label:global(.leaflet-tooltip-bottom)::before {
+  border-bottom-color: var(--ws-ink-faint);
+}
+.address {
+  display: block;
+  font-weight: 400;
+  color: var(--ws-ink-muted);
+}
+
+/* On paper there is nothing to press, and the credit is dark type on a light plate wherever the map is. */
+@media print {
+  .map:global(.leaflet-container) :global(.leaflet-control-zoom) {
+    display: none;
+  }
+  .map:global(.leaflet-container) :global(.leaflet-control-container .leaflet-control-attribution) {
+    background-color: #fff !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+  .map:global(.leaflet-container) :global(.leaflet-control-container .leaflet-control-attribution),
+  .map:global(.leaflet-container) :global(.leaflet-control-container .leaflet-control-attribution a) {
+    color: #111 !important;
+  }
+}
