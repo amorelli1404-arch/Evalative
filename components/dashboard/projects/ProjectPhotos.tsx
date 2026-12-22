@@ -10,8 +10,8 @@
 
 import { useId, useRef, useState, type ChangeEvent } from "react";
 import { projectPhotoId } from "../../../lib/renovationProjects";
+import { Card } from "../cards";
 import { COLORS, TYPE } from "../theme";
-import { SectionHeader } from "../ui";
 import { usePropertyPhoto } from "../workspace/usePropertyPhoto";
 import { Note, RemoveAction } from "./fields";
 import { deleteProjectPhotos } from "./useRenovationProjects";
@@ -64,11 +64,11 @@ function PhotoSlot({ propertyId, projectId, projectName, side, hasProject }: Pho
 
   return (
     <div className="flex flex-col gap-2 min-w-0">
-      <span style={{ ...TYPE.fieldLabel, color: COLORS.inkFaint }}>{label}</span>
+      <span style={{ ...TYPE.fieldLabel, color: COLORS.inkMuted }}>{label}</span>
       <label
         htmlFor={inputId}
-        className="ws-card relative flex items-center justify-center overflow-hidden cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2"
-        style={{ aspectRatio: "4 / 3", border: `1px ${url ? "solid" : "dashed"} ${COLORS.lineStrong}`, backgroundColor: COLORS.canvas, outlineColor: COLORS.accent }}
+        className={`ws-card relative flex items-center justify-center overflow-hidden cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2 min-[430px]:aspect-[4/3] ${url ? "aspect-[4/3]" : "aspect-[3/1]"}`}
+        style={{ borderRadius: "var(--ws-radius)", border: `1px ${url ? "solid" : "dashed"} ${COLORS.lineStrong}`, backgroundColor: COLORS.canvas, outlineColor: COLORS.accent }}
       >
         {url ? (
           // eslint-disable-next-line @next/next/no-img-element -- a local object URL, not an optimisable remote image
@@ -79,7 +79,7 @@ function PhotoSlot({ propertyId, projectId, projectName, side, hasProject }: Pho
         <input ref={inputRef} id={inputId} type="file" accept={ACCEPT} aria-label={`${url ? "Replace" : "Choose"} the ${side} photo`} onChange={onPick} className="sr-only" />
       </label>
       {url && (
-        <div className="flex flex-col gap-2">
+        <div className="flex flex-col">
           <Note>Select the photo to replace it.</Note>
           <RemoveAction what={`the ${side} photo`} onRemove={onRemove} />
         </div>
@@ -92,12 +92,11 @@ function PhotoSlot({ propertyId, projectId, projectName, side, hasProject }: Pho
 
 export default function ProjectPhotos(slot: Omit<PhotoSlotProps, "side">) {
   return (
-    <section aria-label="Before and after photos" className="no-print">
-      <SectionHeader level="sub" title="Before and after" description="Your own photos, kept in this browser and never uploaded. They are a record of the work, not evidence of what the home would sell for." />
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 items-start">
+    <Card className="no-print" title="Before and after" titleId="project-photos" description="Your own photos, kept in this browser and never uploaded. They are a record of the work, not evidence of what the home would sell for.">
+      <div className="grid grid-cols-1 min-[430px]:grid-cols-2 gap-4 items-start">
         <PhotoSlot {...slot} side="before" />
         <PhotoSlot {...slot} side="after" />
       </div>
-    </section>
+    </Card>
   );
 }

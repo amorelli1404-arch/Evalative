@@ -3,58 +3,51 @@
 /**
  * components/dashboard/kitchen/controls.tsx
  *
- * Small inputs shared by the kitchen renovation screens.
+ * Small inputs shared by the renovation screens.
  */
 
-import { useEffect, useState, type ReactNode } from "react";
+import { useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { formatNumberDraft, readNumberDraft } from "../../../lib/numberDraft";
-import { handleRadioKeys, radioTabIndex } from "../radioKeys";
-import { COLORS, FONT_FAMILY } from "../theme";
+import SlidingTabs from "../SlidingTabs";
+import { Notice } from "../cards";
+import { COLORS, FONT_FAMILY, TYPE } from "../theme";
 import { INPUT_STYLE } from "../ui";
+import styles from "./controls.module.css";
 
 export interface Choice<T extends string> {
   value: T;
   label: string;
 }
 
-/** A row of mutually exclusive options, shown as flat buttons. */
+/** Room for a label at the size SlidingTabs sets it, with its padding. */
+const CHAR_PX = 7.7;
+const CHOICE_PADDING_PX = 28;
+/** Past this the choices stop spreading, so a short group does not run across a wide card. */
+const MAX_STRETCH = 1.4;
+
+/** Mutually exclusive options on the shared SlidingTabs control. They wrap into even rows where they do not fit, and print as the chosen one. */
 export function ChoiceGroup<T extends string>({
   label, value, choices, onChange,
 }: { label: string; value: T | null; choices: readonly Choice<T>[]; onChange: (value: T) => void }) {
+  const chosen = choices.find((choice) => choice.value === value);
+  const count = choices.length;
+  const choiceMin = Math.ceil(Math.max(0, ...choices.map((choice) => choice.label.length)) * CHAR_PX + CHOICE_PADDING_PX);
+  const layout = { "--count": count, "--half": count > 3 ? Math.ceil(count / 2) : 1, "--choice-min": `${choiceMin}px`, maxWidth: Math.round(count * choiceMin * MAX_STRETCH) } as CSSProperties;
   return (
-    <div role="radiogroup" aria-label={label} onKeyDown={handleRadioKeys} className="flex flex-wrap gap-1.5">
-      {choices.map((choice, index) => {
-        const isActive = choice.value === value;
-        return (
-          <button
-            key={choice.value}
-            type="button"
-            role="radio"
-            aria-checked={isActive}
-            tabIndex={radioTabIndex(isActive, index, choices.some((c) => c.value === value))}
-            onClick={() => onChange(choice.value)}
-            className="px-3 py-2 text-[13px] border transition-colors"
-            style={{
-              fontFamily: FONT_FAMILY.body,
-              borderColor: isActive ? COLORS.moss : COLORS.lineStrong,
-              backgroundColor: isActive ? COLORS.mossSoft : "transparent",
-              color: isActive ? COLORS.ink : COLORS.inkMuted,
-            }}
-          >
-            {choice.label}
-          </button>
-        );
-      })}
+    <div style={layout}>
+      <SlidingTabs label={label} options={choices.map((choice) => ({ key: choice.value, label: choice.label }))} active={value ?? ("" as T)} onChange={onChange} className={styles.choices} />
+      <span className="hidden print:inline" style={{ ...TYPE.caption, color: COLORS.ink }}>{chosen?.label ?? "Not chosen"}</span>
     </div>
   );
 }
 
-export function Field({ label, hint, children }: { label: string; hint?: string; children: ReactNode }) {
+/** A named choice: what it is on the left, the control on the right. `isNarrow` is for fields set two to a row. */
+export function Field({ label, hint, children, isNarrow = false }: { label: string; hint?: string; children: ReactNode; isNarrow?: boolean }) {
   return (
-    <div className="py-4" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-4 mb-2.5">
-        <span className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink, fontWeight: 500 }}>{label}</span>
-        {hint && <span className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{hint}</span>}
+    <div className={`py-3 grid gap-x-6 gap-y-2 md:items-center ${isNarrow ? "md:grid-cols-[120px_minmax(0,1fr)]" : "md:grid-cols-[180px_minmax(0,1fr)]"}`} style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+      <div>
+        <span className="block" style={{ ...TYPE.caption, fontWeight: 600, color: COLORS.ink }}>{label}</span>
+        {hint && <span className="block mt-0.5" style={{ ...TYPE.source, color: COLORS.inkMuted }}>{hint}</span>}
       </div>
       {children}
     </div>
@@ -97,16 +90,16 @@ export function OptionalNumber({
           onChange(readOptionalNumber(event.target.value, allowZero));
         }}
         onBlur={() => setDraft(shown)}
-        className={`ws-input border px-2.5 text-sm ${compact ? "w-24 py-1.5" : "w-full py-2"}`}
+        className={`ws-input border px-3 tabular-nums ${compact ? "w-24 h-10 text-sm" : "w-full min-w-0 h-11 text-[15px]"}`}
         style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.mono }}
       />
-      {unit && <span className="text-[13px] shrink-0" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{unit}</span>}
+      {unit && <span className="shrink-0" style={{ ...TYPE.source, color: COLORS.inkMuted }}>{unit}</span>}
     </span>
   );
   if (compact) return input;
   return (
-    <label className="block">
-      <span className="text-[13px] block mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{label}</span>
+    <label className="block min-w-0">
+      <span className="block mb-1.5" style={{ ...TYPE.fieldLabel, fontWeight: 400, color: COLORS.inkMuted }}>{label}</span>
       {input}
     </label>
   );
@@ -114,31 +107,29 @@ export function OptionalNumber({
 
 export function CheckRow({ label, checked, onChange, note }: { label: string; checked: boolean; onChange: (checked: boolean) => void; note?: string }) {
   return (
-    <label className="flex items-start gap-3 py-2 cursor-pointer">
-      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="mt-1" style={{ accentColor: COLORS.forest }} />
+    <label className="flex items-start gap-3 min-h-[40px] py-2 cursor-pointer">
+      <input type="checkbox" checked={checked} onChange={(event) => onChange(event.target.checked)} className="mt-0.5 h-4 w-4 shrink-0" style={{ accentColor: COLORS.accent }} />
       <span>
-        <span className="block text-sm" style={{ fontFamily: FONT_FAMILY.body, color: checked ? COLORS.ink : COLORS.inkMuted }}>{label}</span>
-        {note && <span className="block text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{note}</span>}
+        <span className="block" style={{ ...TYPE.caption, color: checked ? COLORS.ink : COLORS.inkMuted }}>{label}</span>
+        {note && <span className="block" style={{ ...TYPE.source, color: COLORS.inkMuted }}>{note}</span>}
       </span>
     </label>
   );
 }
 
-/** Numbered stage heading: "01 · Photos". */
+/** The heading of one numbered step. */
 export function StageHeading({ number, title, children }: { number: string; title: string; children?: ReactNode }) {
   return (
-    <header className="mb-6">
-      <span className="block text-[13px] mb-2" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.moss, letterSpacing: "0.08em" }}>{number}</span>
-      <h3 className="text-2xl" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink, letterSpacing: "-0.01em" }}>{title}</h3>
-      {children && <p className="mt-2 text-sm max-w-2xl leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{children}</p>}
+    <header className="mb-4">
+      <div className="flex items-center gap-3">
+        <span className="shrink-0 px-2 py-0.5 tabular-nums" style={{ ...TYPE.fieldLabel, color: COLORS.accent, backgroundColor: COLORS.accentSoft, borderRadius: "var(--ws-radius)" }}>{number}</span>
+        <h3 style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>{title}</h3>
+      </div>
+      {children && <p className="mt-2 max-w-3xl" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{children}</p>}
     </header>
   );
 }
 
 export function Warning({ children }: { children: ReactNode }) {
-  return (
-    <p role="note" className="text-[13px] py-2.5 px-3 leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ochre, backgroundColor: COLORS.ochreSoft, borderLeft: `2px solid ${COLORS.ochre}` }}>
-      {children}
-    </p>
-  );
+  return <Notice tone="warning"><span style={{ color: COLORS.ink }}>{children}</span></Notice>;
 }

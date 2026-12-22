@@ -15,9 +15,10 @@ import { useRef, useState } from "react";
 import { EXTRA_KEYS, type CabinetChoice, type ExtraKey, type FlooringChoice, type KitchenConfig, type KitchenMeasurements, type WorktopChoice } from "../../../lib/kitchenRenovation/estimate";
 import { QUALITY_LABELS, QUALITY_TIERS } from "../../../lib/kitchenRenovation/pricing";
 import { ASSESSED_PARTS, SCOPE_KEYS, SCOPE_PRESETS, matchScope, suggestScope, type AssessedPart, type Condition, type KitchenAssessment } from "../../../lib/kitchenRenovation/presets";
-import { COLORS, FONT_FAMILY } from "../theme";
-import { INPUT_STYLE, SourceNote, TextAction } from "../ui";
-import { CheckRow, ChoiceGroup, Field, OptionalNumber, StageHeading, Warning, type Choice } from "./controls";
+import { SecondaryButton } from "../cards";
+import { COLORS, TYPE } from "../theme";
+import { INPUT_STYLE, SourceNote } from "../ui";
+import { CheckRow, ChoiceGroup, Field, OptionalNumber, StageHeading, type Choice } from "./controls";
 
 export type PhotoKind = "kitchen" | "plan" | "inspiration";
 export interface KitchenPhoto {
@@ -52,20 +53,51 @@ export function readPhotoFiles(kind: PhotoKind, files: readonly File[], attached
 function PhotoTile({ photo, onRemove }: { photo: KitchenPhoto; onRemove: () => void }) {
   const [cannotPreview, setCannotPreview] = useState(false);
   return (
-    <figure className="relative" style={{ border: `1px solid ${COLORS.hairline}`, backgroundColor: COLORS.paper }}>
+    <figure className="relative overflow-hidden" style={{ border: `1px solid ${COLORS.hairline}`, borderRadius: "var(--ws-radius)", backgroundColor: COLORS.paper }}>
       {cannotPreview ? (
-        <div className="flex items-center justify-center text-center px-2 text-[13px]" style={{ aspectRatio: "4 / 3", fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        <div className="flex items-center justify-center text-center px-2" style={{ ...TYPE.source, aspectRatio: "4 / 3", color: COLORS.inkMuted }}>
           This browser cannot preview this file type. The photo is still attached.
         </div>
       ) : (
         // eslint-disable-next-line @next/next/no-img-element -- a local object URL, not an optimisable remote image
         <img src={photo.url} alt={photo.name} width={400} height={300} className="w-full object-cover block" style={{ aspectRatio: "4 / 3" }} onError={() => setCannotPreview(true)} />
       )}
-      <figcaption className="flex items-center justify-between gap-2 px-2 py-1.5 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+      <figcaption className="flex items-center justify-between gap-2 px-2 py-1.5" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
         <span className="truncate">{photo.name}</span>
         <button type="button" onClick={onRemove} className="ws-link shrink-0 no-print" style={{ color: COLORS.ink }} aria-label={`Remove ${photo.name}`}>Remove</button>
       </figcaption>
     </figure>
+  );
+}
+
+/** One kind of photo: what is attached, and a button to attach more. */
+function PhotoGroup({ kind, photos, onFiles, onRemove }: { kind: PhotoKind; photos: KitchenPhoto[]; onFiles: (files: FileList | null) => void; onRemove: (id: string) => void }) {
+  const inputRef = useRef<HTMLInputElement>(null);
+  const label = PHOTO_KIND_LABELS[kind];
+  return (
+    <div className="p-3 min-w-0" style={{ backgroundColor: COLORS.inset, border: `1px solid ${COLORS.hairline}`, borderRadius: "var(--ws-radius)" }}>
+      <div className="flex items-center justify-between gap-2">
+        <div className="min-w-0">
+          <span className="block" style={{ ...TYPE.caption, fontWeight: 600, color: COLORS.ink }}>{label}</span>
+          <span className="block" style={{ ...TYPE.source, color: COLORS.inkMuted }}>{photos.length === 0 ? "None added" : `${photos.length} added`}</span>
+        </div>
+        <span className="no-print shrink-0"><SecondaryButton ariaLabel={`Add ${label.toLowerCase()}`} onClick={() => inputRef.current?.click()}>Add</SecondaryButton></span>
+        <input
+          ref={inputRef}
+          type="file"
+          accept={PHOTO_ACCEPT}
+          multiple
+          hidden
+          aria-label={`Add ${label.toLowerCase()}`}
+          onChange={(event) => { onFiles(event.target.files); event.target.value = ""; }}
+        />
+      </div>
+      {photos.length > 0 && (
+        <div className="mt-3 grid grid-cols-2 gap-2">
+          {photos.map((photo) => <PhotoTile key={photo.id} photo={photo} onRemove={() => onRemove(photo.id)} />)}
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -79,7 +111,6 @@ export function PhotoStage({
   onDescription: (text: string) => void;
 }) {
   const [error, setError] = useState<string | null>(null);
-  const inputRefs = useRef<Record<PhotoKind, HTMLInputElement | null>>({ kitchen: null, plan: null, inspiration: null });
 
   const handleFiles = (kind: PhotoKind, files: FileList | null) => {
     if (!files || files.length === 0) return;
@@ -89,59 +120,35 @@ export function PhotoStage({
   };
 
   return (
-    <section aria-label="Photos">
+    <section aria-label="Photos" className="ws-panel p-4 md:p-6">
       <StageHeading number="01" title="Photos of the kitchen">
         Add photos, a floor plan and inspiration images to print with this estimate. They are held only while this page is open: nothing is uploaded or saved, so add them again after leaving or reloading.
       </StageHeading>
-      <Warning>
-        Automatic photo analysis is not available yet, so nothing is detected from these images. You describe the kitchen yourself in the next step, and every measurement in the estimate is one you entered or one derived from it by a stated rule.
-      </Warning>
 
-      <div className="grid gap-6 md:grid-cols-3 mt-6">
-        {(Object.keys(PHOTO_KIND_LABELS) as PhotoKind[]).map((kind) => {
-          const own = photos.filter((photo) => photo.kind === kind);
-          return (
-            <div key={kind}>
-              <div className="flex items-baseline justify-between mb-3 pb-2" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-                <span className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink, fontWeight: 500 }}>{PHOTO_KIND_LABELS[kind]}</span>
-                <span className="no-print">
-                  <TextAction onClick={() => inputRefs.current[kind]?.click()}>Add</TextAction>
-                </span>
-                <input
-                  ref={(node) => { inputRefs.current[kind] = node; }}
-                  type="file"
-                  accept={PHOTO_ACCEPT}
-                  multiple
-                  hidden
-                  aria-label={`Add ${PHOTO_KIND_LABELS[kind].toLowerCase()}`}
-                  onChange={(event) => { handleFiles(kind, event.target.files); event.target.value = ""; }}
-                />
-              </div>
-              {own.length === 0 ? (
-                <p className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkFaint }}>None added.</p>
-              ) : (
-                <div className="grid grid-cols-2 gap-2">
-                  {own.map((photo) => <PhotoTile key={photo.id} photo={photo} onRemove={() => onRemove(photo.id)} />)}
-                </div>
-              )}
-            </div>
-          );
-        })}
+      <div className="grid gap-3 md:grid-cols-3 items-start">
+        {(Object.keys(PHOTO_KIND_LABELS) as PhotoKind[]).map((kind) => (
+          <PhotoGroup key={kind} kind={kind} photos={photos.filter((photo) => photo.kind === kind)} onFiles={(files) => handleFiles(kind, files)} onRemove={onRemove} />
+        ))}
       </div>
-      {error && <p role="alert" className="mt-4 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>{error}</p>}
+      {error && <p role="alert" className="mt-3" style={{ ...TYPE.caption, color: COLORS.clay }}>{error}</p>}
 
-      <label className="block mt-6">
-        <span className="text-[13px] block mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>What you want to change (optional)</span>
+      <label className="block mt-4">
+        <span className="block mb-1.5" style={{ ...TYPE.fieldLabel, fontWeight: 400, color: COLORS.inkMuted }}>What you want to change (optional)</span>
         <textarea
           value={description}
           onChange={(event) => onDescription(event.target.value)}
-          rows={3}
+          rows={2}
           maxLength={1000}
-          className="ws-input w-full border px-3 py-2 text-sm"
-          style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }}
+          className="ws-input w-full border px-3 py-2.5"
+          style={{ ...INPUT_STYLE, ...TYPE.body }}
           placeholder="For example: keep the layout, replace the countertops, brighter lighting."
         />
       </label>
+      <div className="mt-3">
+        <SourceNote>
+          Automatic photo analysis is not available yet, so nothing is detected from these images. You describe the kitchen yourself in the next step, and every measurement in the estimate is one you entered or one derived from it by a stated rule.
+        </SourceNote>
+      </div>
     </section>
   );
 }
@@ -166,12 +173,12 @@ export function AssessmentStage({
   const setMeasure = (key: keyof KitchenMeasurements) => (value: number | undefined) => onMeasurements({ ...measurements, [key]: value });
 
   return (
-    <section aria-label="Your kitchen">
+    <section aria-label="Your kitchen" className="ws-panel p-4 md:p-6">
       <StageHeading number="02" title="Your kitchen today">
         Measure with a tape. Floor area and cabinet run drive most of the cost; leave countertop and backsplash empty to have them derived from the cabinet run.
       </StageHeading>
 
-      <div className="grid gap-x-6 gap-y-5 grid-cols-2 md:grid-cols-3">
+      <div className="grid gap-4 grid-cols-1 min-[380px]:grid-cols-2 lg:grid-cols-3">
         <OptionalNumber label="Kitchen floor area" unit="sq ft" value={measurements.floorAreaSqFt} onChange={setMeasure("floorAreaSqFt")} />
         <OptionalNumber label="Cabinet run (base units)" unit="linear ft" value={measurements.cabinetRunFt} onChange={setMeasure("cabinetRunFt")} />
         <OptionalNumber label="Ceiling height" unit="ft" value={measurements.ceilingHeightFt} placeholder="8" onChange={setMeasure("ceilingHeightFt")} />
@@ -180,26 +187,28 @@ export function AssessmentStage({
         <OptionalNumber label="Light fixtures to fit" unit="fixtures" value={measurements.lightFixtures} onChange={setMeasure("lightFixtures")} />
       </div>
 
-      <div className="mt-8">
+      <div className="mt-5 grid xl:grid-cols-2 gap-x-8">
         {ASSESSED_PARTS.map((part) => (
-          <Field key={part} label={PART_LABELS[part]}>
+          <Field key={part} label={PART_LABELS[part]} isNarrow>
             <ChoiceGroup label={`${PART_LABELS[part]} condition`} value={assessment[part]} choices={CONDITION_CHOICES} onChange={(value) => onAssessment({ ...assessment, [part]: value })} />
           </Field>
         ))}
       </div>
 
-      <div className="mt-5 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: suggestion.scope ? COLORS.ink : COLORS.inkMuted }}>
-          {suggestion.scope && <strong style={{ fontWeight: 600 }}>Suggested: {SCOPE_PRESETS[suggestion.scope].label}. </strong>}
-          {suggestion.reason}
-        </p>
+      <div className="pt-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+        <div className="max-w-3xl">
+          <p style={{ ...TYPE.body, color: suggestion.scope ? COLORS.ink : COLORS.inkMuted }}>
+            {suggestion.scope && <strong style={{ fontWeight: 600 }}>Suggested: {SCOPE_PRESETS[suggestion.scope].label}. </strong>}
+            {suggestion.reason}
+          </p>
+          <div className="mt-1"><SourceNote>A rule of thumb based on your own ratings above, not an inspection.</SourceNote></div>
+        </div>
         {suggestion.scope && (
           <span className="no-print">
-            <TextAction onClick={() => onApplyScope(SCOPE_PRESETS[suggestion.scope as keyof typeof SCOPE_PRESETS].config)}>Use this scope</TextAction>
+            <SecondaryButton onClick={() => onApplyScope(SCOPE_PRESETS[suggestion.scope as keyof typeof SCOPE_PRESETS].config)}>Use this scope</SecondaryButton>
           </span>
         )}
       </div>
-      <div className="mt-2"><SourceNote>A rule of thumb based on your own ratings above, not an inspection.</SourceNote></div>
     </section>
   );
 }
@@ -249,12 +258,12 @@ export function ConfigStage({ config, onConfig }: { config: KitchenConfig; onCon
   const scope = matchScope(config);
 
   return (
-    <section aria-label="Renovation choices">
+    <section aria-label="Renovation choices" className="ws-panel p-4 md:p-6">
       <StageHeading number="03" title="What to renovate">
         Start from a scope, then change any part. Each choice is priced separately, so the estimate below updates as you go.
       </StageHeading>
 
-      <div className="grid gap-px sm:grid-cols-2 lg:grid-cols-4" style={{ backgroundColor: COLORS.hairline, border: `1px solid ${COLORS.hairline}` }}>
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
         {SCOPE_KEYS.map((key) => {
           const isActive = scope === key;
           return (
@@ -263,16 +272,19 @@ export function ConfigStage({ config, onConfig }: { config: KitchenConfig; onCon
               type="button"
               aria-pressed={isActive}
               onClick={() => onConfig(SCOPE_PRESETS[key].config)}
-              className="text-left p-4 transition-colors"
-              style={{ backgroundColor: isActive ? COLORS.mossSoft : COLORS.canvas, boxShadow: isActive ? `inset 0 2px 0 ${COLORS.moss}` : "none" }}
+              className="ws-lift text-left p-4 flex flex-col items-start"
+              style={{ border: `1px solid ${isActive ? COLORS.accent : COLORS.hairline}`, borderRadius: "var(--ws-radius)", backgroundColor: isActive ? COLORS.accentSoft : undefined }}
             >
-              <span className="block text-sm mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink, fontWeight: 600 }}>{SCOPE_PRESETS[key].label}</span>
-              <span className="block text-[13px] leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{SCOPE_PRESETS[key].description}</span>
+              <span className="flex w-full items-start justify-between gap-2" style={{ ...TYPE.body, lineHeight: 1.4, fontWeight: 600, color: COLORS.ink }}>
+                {SCOPE_PRESETS[key].label}
+                {isActive && <span className="shrink-0" style={{ ...TYPE.fieldLabel, lineHeight: 1.6, color: COLORS.accent }}>Selected</span>}
+              </span>
+              <span className="block mt-1" style={{ ...TYPE.source, color: COLORS.inkMuted }}>{SCOPE_PRESETS[key].description}</span>
             </button>
           );
         })}
       </div>
-      <p aria-live="polite" className="mt-3 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: scope === "custom" ? COLORS.accent : COLORS.inkMuted }}>
+      <p aria-live="polite" className="mt-3" style={{ ...TYPE.caption, color: scope === "custom" ? COLORS.accent : COLORS.inkMuted }}>
         {scope === "custom" ? "Custom configuration: your choices no longer match a preset." : `${SCOPE_PRESETS[scope].label} selected.`}
       </p>
 
@@ -293,7 +305,7 @@ export function ConfigStage({ config, onConfig }: { config: KitchenConfig; onCon
           <ChoiceGroup label="Layout" value={config.layoutChange ? "change" : "keep"} choices={LAYOUT_CHOICES} onChange={(value) => onConfig({ ...config, layoutChange: value === "change" })} />
         </Field>
         <Field label="Other work">
-          <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6">
+          <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-x-6">
             {EXTRA_KEYS.map((key) => (
               <CheckRow key={key} label={EXTRA_LABELS[key].label} note={EXTRA_LABELS[key].note} checked={config.extras[key]} onChange={(checked) => onConfig({ ...config, extras: { ...config.extras, [key]: checked } })} />
             ))}

@@ -15,8 +15,9 @@
 import { useCallback, useEffect, useId, useRef, useState, type ChangeEvent, type KeyboardEvent, type PointerEvent } from "react";
 import type { AfterPhotoKind } from "../../lib/kitchenRenovation/planStorage";
 import { photoFileProblem, roomPhotoKey, type RoomPhotoSide } from "../../lib/photoStore";
-import { COLORS, TYPE, alpha } from "./theme";
-import { Eyebrow, SectionHeader, TextAction } from "./ui";
+import { Card } from "./cards";
+import { COLORS, SHADOW, TYPE, alpha } from "./theme";
+import { TextAction } from "./ui";
 import { ChoiceGroup, type Choice } from "./kitchen/controls";
 import { usePropertyPhoto, type PropertyPhoto } from "./workspace/usePropertyPhoto";
 
@@ -63,11 +64,13 @@ interface PhotoSlotProps {
   side: RoomPhotoSide;
   url: string | null;
   isBusy: boolean;
+  /** Beside the comparison instead of across the card. */
+  isCompact: boolean;
   onPick: (file: File) => void;
   onClear: () => void;
 }
 
-function PhotoSlot({ side, url, isBusy, onPick, onClear }: PhotoSlotProps) {
+function PhotoSlot({ side, url, isBusy, isCompact, onPick, onClear }: PhotoSlotProps) {
   const inputId = useId();
   const inputRef = useRef<HTMLInputElement>(null);
   const label = SIDE_LABEL[side];
@@ -83,11 +86,11 @@ function PhotoSlot({ side, url, isBusy, onPick, onClear }: PhotoSlotProps) {
   };
   return (
     <div className="flex flex-col gap-2 min-w-0">
-      <span style={{ ...TYPE.fieldLabel, color: COLORS.inkFaint }}>{label}</span>
+      <span style={{ ...TYPE.fieldLabel, color: COLORS.inkMuted }}>{label}</span>
       <label
         htmlFor={inputId}
         className="ws-card relative flex items-center justify-center overflow-hidden cursor-pointer focus-within:outline focus-within:outline-2 focus-within:outline-offset-2"
-        style={{ aspectRatio: "4 / 3", border: `1px dashed ${url ? COLORS.hairline : COLORS.lineStrong}`, borderRadius: 4, backgroundColor: COLORS.canvas, outlineColor: COLORS.accent }}
+        style={{ aspectRatio: isCompact ? "4 / 3" : "16 / 6", minHeight: 132, border: `1px ${url ? "solid" : "dashed"} ${url ? COLORS.hairline : COLORS.lineStrong}`, borderRadius: "var(--ws-radius)", backgroundColor: COLORS.inset, outlineColor: COLORS.accent }}
       >
         {url ? (
           // eslint-disable-next-line @next/next/no-img-element -- a local object URL, not an optimisable remote image
@@ -112,7 +115,7 @@ function PhotoSlot({ side, url, isBusy, onPick, onClear }: PhotoSlotProps) {
   );
 }
 
-const TAG_STYLE = { ...TYPE.fieldLabel, fontSize: "13px", color: COLORS.ink, backgroundColor: alpha(COLORS.canvas, 0.82), borderRadius: 2 } as const;
+const TAG_STYLE = { ...TYPE.fieldLabel, color: COLORS.ink, backgroundColor: alpha(COLORS.canvas, 0.82), borderRadius: 6 } as const;
 
 /** The two photos stacked; dragging (or the arrow keys) moves the divide. */
 function Comparison({ before, after, kind }: { before: string; after: string; kind: AfterPhotoKind }) {
@@ -141,7 +144,7 @@ function Comparison({ before, after, kind }: { before: string; after: string; ki
     <div
       ref={frameRef}
       className="ws-fade relative w-full overflow-hidden select-none touch-none"
-      style={{ aspectRatio: "16 / 10", borderRadius: 4, border: `1px solid ${COLORS.hairline}`, backgroundColor: COLORS.canvas, cursor: "ew-resize" }}
+      style={{ aspectRatio: "16 / 10", borderRadius: "var(--ws-radius)", border: `1px solid ${COLORS.hairline}`, backgroundColor: COLORS.canvas, cursor: "ew-resize" }}
       onPointerDown={onPointerDown}
       onPointerMove={(event) => { if (isDragging.current) moveTo(event.clientX); }}
       onPointerUp={() => { isDragging.current = false; }}
@@ -167,8 +170,8 @@ function Comparison({ before, after, kind }: { before: string; after: string; ki
         className="absolute top-0 bottom-0 flex items-center justify-center"
         style={{ left: `${split}%`, width: 0 }}
       >
-        <span aria-hidden="true" className="absolute top-0 bottom-0" style={{ width: 2, marginLeft: -1, backgroundColor: COLORS.ink, boxShadow: "0 0 0 1px rgba(10,14,20,0.4)" }} />
-        <span aria-hidden="true" className="relative flex shrink-0 items-center justify-center" style={{ flex: "none", width: 34, height: 34, borderRadius: 17, backgroundColor: COLORS.ink, color: COLORS.canvas, boxShadow: "0 4px 14px rgba(0,0,0,0.45)" }}>
+        <span aria-hidden="true" className="absolute top-0 bottom-0" style={{ width: 2, marginLeft: -1, backgroundColor: COLORS.ink, boxShadow: `0 0 0 1px ${alpha(COLORS.canvas, 0.4)}` }} />
+        <span aria-hidden="true" className="relative flex shrink-0 items-center justify-center" style={{ flex: "none", width: 34, height: 34, borderRadius: 17, backgroundColor: COLORS.ink, color: COLORS.canvas, boxShadow: SHADOW.popover }}>
           <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><path d="m9 6-6 6 6 6M15 6l6 6-6 6" /></svg>
         </span>
       </div>
@@ -210,51 +213,53 @@ function PhotoComparison({ photos, isKept, kind, onKind, kindProblem }: Omit<Bef
       ? "Add the other photo to compare them."
       : "Say what the second photo shows to compare them.";
 
+  const hasBoth = before !== null && after !== null;
+  // Until there is a comparison to show, its place beside the photos would be empty.
+  const isComparing = hasBoth && kind !== undefined;
+
   return (
-    <section aria-label="Before and after photos" className="no-print">
-      <SectionHeader
-        eyebrow="Your photos"
-        title="Before and after, side by side"
-        description="Add a photo of the room as it is, and one of the finished work, a room you like or a concept image. Then slide between them."
-      />
-      <div className="grid lg:grid-cols-12 gap-6 items-start">
-        <div className="lg:col-span-4 grid grid-cols-2 lg:grid-cols-1 gap-4">
+    <Card
+      className="no-print"
+      titleId="before-after-title"
+      title="Before and after, side by side"
+      description="Add a photo of the room as it is, and one of the finished work, a room you like or a concept image. Then slide between them."
+    >
+      <div className={isComparing ? "grid lg:grid-cols-12 gap-4 items-start" : ""}>
+        <div className={`grid grid-cols-2 gap-4 ${isComparing ? "lg:col-span-3 lg:grid-cols-1" : hasBoth ? "max-w-3xl" : ""}`}>
           {SIDES.map((side) => (
             <PhotoSlot
               key={side}
               side={side}
               url={photos[side].url}
               isBusy={busySide !== null}
+              isCompact={hasBoth}
               onPick={(file) => void run(side, () => photos[side].save(file), `${SIDE_LABEL[side]} photo added.`)}
               onClear={() => void run(side, photos[side].remove, `${SIDE_LABEL[side]} photo removed.`)}
             />
           ))}
         </div>
-        <div className="lg:col-span-8">
+        <div className={isComparing ? "lg:col-span-9 lg:pt-6" : "mt-4"}>
           {after && (
-            <div className="mb-4">
-              <Eyebrow>What the second photo shows</Eyebrow>
+            <div className="mb-3">
+              <span className="block mb-2" style={{ ...TYPE.fieldLabel, color: COLORS.inkMuted }}>What the second photo shows</span>
               <ChoiceGroup label="What the second photo shows" value={kind ?? null} choices={KIND_CHOICES} onChange={onKind} />
             </div>
           )}
-          {before && after && kind ? (
+          {isComparing ? (
             <Comparison before={before} after={after} kind={kind} />
           ) : (
-            <div className="flex flex-col items-center justify-center text-center px-6" style={{ aspectRatio: "16 / 10", border: `1px solid ${COLORS.hairline}`, borderRadius: 4, backgroundColor: COLORS.paper }}>
-              <Eyebrow>Comparison</Eyebrow>
-              <p className="max-w-sm" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{prompt}</p>
-            </div>
+            <p style={{ ...TYPE.caption, color: COLORS.ink }}>{prompt}</p>
           )}
           {(problem ?? kindProblem) && <p role="alert" className="mt-2" style={{ ...TYPE.caption, color: COLORS.clay }}>{problem ?? kindProblem}</p>}
-          <p role="status" className="mt-2" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{status}</p>
-          <p className="mt-1" style={{ ...TYPE.caption, color: COLORS.inkFaint }}>
+          <p role="status" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{status && <span className="block mt-2">{status}</span>}</p>
+          <p className="mt-2" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
             {isKept
               ? "Kept in this browser for this home. Nothing is uploaded or analyzed, and no image is generated."
               : "On the sample property, photos last only while this view is open. Open or save a home of your own to keep them. Nothing is uploaded or analyzed, and no image is generated."}
           </p>
         </div>
       </div>
-    </section>
+    </Card>
   );
 }
 

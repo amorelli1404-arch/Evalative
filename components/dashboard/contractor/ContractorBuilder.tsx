@@ -14,7 +14,7 @@
  * the form, the preview and the print layer.
  */
 
-import { AnimatePresence, motion } from "framer-motion";
+import { motion } from "framer-motion";
 import { useCallback, useEffect, useId, useMemo, useRef, useState, type ChangeEvent, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { z } from "zod";
@@ -23,13 +23,15 @@ import { TO_BE_CONFIRMED, type ContractorIntake, type PackageEdits, type Package
 import type { KitchenEstimate, KitchenMeasurements } from "../../../lib/kitchenRenovation/estimate";
 import type { KitchenPlan } from "../../../lib/kitchenRenovation/planStorage";
 import type { RenovationTimeline } from "../../../lib/kitchenRenovation/timeline";
+import { ENTRANCE_RISE_PX, INTERACTION_MS } from "../../../lib/motion";
 import { contractorDraftKey } from "../../../lib/propertySlots";
-import { EASE_EDITORIAL } from "../motion";
-import { COLORS, TYPE } from "../theme";
+import SlidingTabs from "../SlidingTabs";
+import { SecondaryButton } from "../cards";
+import { Collapse, EASE_EDITORIAL, seconds } from "../motion";
+import { COLORS, SHADOW, TYPE } from "../theme";
 import { INPUT_STYLE, PrimaryButton, TextAction, formatCurrency } from "../ui";
 import { browserStore } from "../usePersistedAssumptions";
 import { PHOTO_ACCEPT, readPhotoFiles, type KitchenPhoto, type PhotoKind } from "../kitchen/KitchenInputs";
-import { handleRadioKeys, radioTabIndex } from "../radioKeys";
 import ContractorDocument, { type DocumentAttachment, type DocumentPhoto } from "./ContractorDocument";
 
 const PRINTING_ATTRIBUTE = "data-printing-contractor";
@@ -82,7 +84,7 @@ function Group({ number, title, hint, children, isOpen, onToggle }: { number: nu
   const id = useId();
   return (
     <section className="ws-panel shrink-0" style={{ overflow: "hidden" }}>
-      <button type="button" onClick={onToggle} aria-expanded={isOpen} aria-controls={id} className="w-full flex items-center gap-3 px-5 py-4 text-left" style={{ backgroundColor: isOpen ? COLORS.raised : "transparent" }}>
+      <button type="button" onClick={onToggle} aria-expanded={isOpen} aria-controls={id} className="ws-row w-full flex items-center gap-3 px-4 py-3 text-left">
         <span style={{ ...TYPE.figure, fontSize: "13px", color: COLORS.accent }}>{String(number).padStart(2, "0")}</span>
         <span className="flex-1 min-w-0">
           <span className="block" style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>{title}</span>
@@ -90,13 +92,9 @@ function Group({ number, title, hint, children, isOpen, onToggle }: { number: nu
         </span>
         <span aria-hidden="true" style={{ color: COLORS.inkMuted, transform: isOpen ? "rotate(45deg)" : "none", transition: "transform var(--ws-fast) ease" }}>+</span>
       </button>
-      <AnimatePresence initial={false}>
-        {isOpen && (
-          <motion.div id={id} initial={{ height: 0, opacity: 0 }} animate={{ height: "auto", opacity: 1 }} exit={{ height: 0, opacity: 0 }} transition={{ duration: 0.25, ease: EASE_EDITORIAL }} style={{ overflow: "hidden" }}>
-            <div className="px-5 pb-5 pt-2 flex flex-col gap-4">{children}</div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+      <Collapse isOpen={isOpen} id={id}>
+        <div className="px-4 pb-4 pt-1 flex flex-col gap-4">{children}</div>
+      </Collapse>
     </section>
   );
 }
@@ -107,9 +105,9 @@ function TextInput({ label, value, onChange, placeholder, multiline = false, typ
     <label className="block">
       <span className="block mb-1.5" style={{ ...TYPE.fieldLabel, fontWeight: 400, color: COLORS.inkMuted }}>{label}</span>
       {multiline ? (
-        <textarea value={value} placeholder={placeholder} rows={3} onChange={(event) => onChange(event.target.value)} className="ws-input w-full px-3 py-2 border resize-y" style={style} />
+        <textarea value={value} placeholder={placeholder} rows={3} onChange={(event) => onChange(event.target.value)} className="ws-input block w-full px-3 py-2.5 border resize-y" style={style} />
       ) : (
-        <input type={type} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className="ws-input w-full px-3 py-2 border" style={style} />
+        <input type={type} value={value} placeholder={placeholder} onChange={(event) => onChange(event.target.value)} className="ws-input w-full h-11 px-3 border" style={style} />
       )}
     </label>
   );
@@ -121,25 +119,22 @@ function MeasureInput({ label, unit, value, onChange }: { label: string; unit: s
   useEffect(() => { setDraft(value === undefined ? "" : String(value)); }, [value]);
   return (
     <label className="block">
-      <span className="block mb-1.5" style={{ ...TYPE.fieldLabel, fontWeight: 400, color: COLORS.inkMuted }}>{label}</span>
-      <span className="flex items-center border" style={{ ...INPUT_STYLE }}>
-        <input
-          type="number" min={0} inputMode="decimal" value={draft} placeholder="Not measured"
-          onChange={(event) => {
-            setDraft(event.target.value);
-            const next = Number(event.target.value);
-            onChange(event.target.value.trim() === "" || !Number.isFinite(next) || next <= 0 ? undefined : next);
-          }}
-          className="ws-input w-full px-3 py-2 bg-transparent" style={{ ...TYPE.body, color: COLORS.ink, border: 0 }}
-        />
-        <span className="pr-3 shrink-0" style={{ ...TYPE.caption, color: COLORS.inkFaint }}>{unit}</span>
-      </span>
+      <span className="block mb-1.5" style={{ ...TYPE.fieldLabel, fontWeight: 400, color: COLORS.inkMuted }}>{label} ({unit})</span>
+      <input
+        type="number" min={0} inputMode="decimal" value={draft} placeholder="Not measured"
+        onChange={(event) => {
+          setDraft(event.target.value);
+          const next = Number(event.target.value);
+          onChange(event.target.value.trim() === "" || !Number.isFinite(next) || next <= 0 ? undefined : next);
+        }}
+        className="ws-input w-full h-11 px-3 border tabular-nums" style={{ ...INPUT_STYLE, ...TYPE.body, color: COLORS.ink }}
+      />
     </label>
   );
 }
 
 type Inclusion = "included" | "optional" | "excluded";
-const INCLUSION_LABEL: Record<Inclusion, string> = { included: "Include", optional: "Optional", excluded: "Exclude" };
+const INCLUSIONS: readonly { key: Inclusion; label: string }[] = [{ key: "included", label: "Include" }, { key: "optional", label: "Optional" }, { key: "excluded", label: "Exclude" }];
 
 const PHOTO_KIND_NOTE: Record<PhotoKind, string | null> = { kitchen: null, plan: "Floor plan", inspiration: "Inspiration" };
 
@@ -150,28 +145,13 @@ function PackageRow({ pkg, state, onChange }: { pkg: WorkPackage; state: Inclusi
   const isLocked = LOCKED_PACKAGES.includes(pkg.id);
   const tone = state === "excluded" ? COLORS.inkFaint : COLORS.ink;
   return (
-    <li className="flex flex-wrap items-center gap-x-4 gap-y-2 py-3" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-      <span className="flex-1 min-w-[10rem]">
-        <span className="block" style={{ ...TYPE.body, fontWeight: 500, color: tone, textDecoration: state === "excluded" ? "line-through" : "none" }}>{pkg.title}</span>
-        <span className="block" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{pkg.cost ? `${formatCurrency(pkg.cost.expected)} expected` : "Contractor to price"}</span>
-      </span>
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+      <span className="basis-full" style={{ ...TYPE.body, fontWeight: 500, color: tone, textDecoration: state === "excluded" ? "line-through" : "none" }}>{pkg.title}</span>
+      <span style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{pkg.cost ? `${formatCurrency(pkg.cost.expected)} expected` : "Contractor to price"}</span>
       {isLocked ? (
-        <span style={{ ...TYPE.caption, color: COLORS.inkFaint }}>Always included</span>
+        <span style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Always included</span>
       ) : (
-      <span role="radiogroup" aria-label={`${pkg.title}: include, optional or exclude`} onKeyDown={handleRadioKeys} className="inline-flex" style={{ border: `1px solid ${COLORS.lineStrong}`, borderRadius: 3 }}>
-        {(Object.keys(INCLUSION_LABEL) as Inclusion[]).map((option, index) => {
-          const isOn = option === state;
-          return (
-            <button
-              key={option} type="button" role="radio" aria-checked={isOn} tabIndex={radioTabIndex(isOn, index, true)} onClick={() => onChange(option)}
-              className="px-2.5 py-1"
-              style={{ ...TYPE.caption, fontWeight: isOn ? 600 : 400, color: isOn ? COLORS.canvas : COLORS.inkMuted, backgroundColor: isOn ? (option === "excluded" ? COLORS.slate : COLORS.accent) : "transparent" }}
-            >
-              {INCLUSION_LABEL[option]}
-            </button>
-          );
-        })}
-      </span>
+        <SlidingTabs label={`${pkg.title}: include, optional or exclude`} options={INCLUSIONS} active={state} onChange={onChange} />
       )}
     </li>
   );
@@ -204,6 +184,32 @@ function PrintLayer({ fileName, children, onDone }: { fileName: string; children
   }, [fileName, onDone]);
   return createPortal(<div ref={layerRef} className="cr-print-layer">{children}</div>, document.body);
 }
+
+/** Everything on the page that is neither the element nor around it. A dialog is left alone: closed it cannot be reached, and open over this one it has to work. */
+function elementsOutside(element: HTMLElement): HTMLElement[] {
+  const parent = element.parentElement;
+  if (parent === null || element === document.body) return [];
+  const siblings = Array.from(parent.children).filter((child): child is HTMLElement => child instanceof HTMLElement && child !== element && !child.inert && !(child instanceof HTMLDialogElement));
+  return [...siblings, ...elementsOutside(parent)];
+}
+
+/** Puts the keyboard inside the report and keeps it there, with the covered page out of reach, and back where it was afterwards. */
+function useDialogFocus() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const opener = document.activeElement;
+    const covered = ref.current ? elementsOutside(ref.current) : [];
+    covered.forEach((element) => { element.inert = true; });
+    ref.current?.focus();
+    return () => {
+      covered.forEach((element) => { element.inert = false; });
+      if (opener instanceof HTMLElement) opener.focus();
+    };
+  }, []);
+  return ref;
+}
+
+const PANES = [{ key: "edit", label: "Edit" }, { key: "preview", label: "Preview" }] as const;
 
 /* ----------------------------------------------------------------- builder */
 
@@ -249,6 +255,7 @@ export default function ContractorBuilder({
   const [fileProblem, setFileProblem] = useState<string | null>(null);
   const photoInput = useRef<HTMLInputElement>(null);
   const docInput = useRef<HTMLInputElement>(null);
+  const dialogRef = useDialogFocus();
 
   const setIntake = (patch: Partial<ContractorIntake>) => setDraft((current) => ({ ...current, intake: { ...current.intake, ...patch } }));
   const setContact = (patch: NonNullable<ContractorIntake["contact"]>) => setIntake({ contact: { ...draft.intake.contact, ...patch } });
@@ -307,9 +314,9 @@ export default function ContractorBuilder({
   const setMeasure = (key: keyof KitchenMeasurements) => (value: number | undefined) => onMeasurements({ ...measurements, [key]: value });
   const done = useCallback(() => setIsPrinting(false), []);
 
-  // Escape closes the builder; the page under it does not scroll meanwhile.
+  // Escape closes the builder, unless it is for the search menu open over it; the page under it does not scroll meanwhile.
   useEffect(() => {
-    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape" && !isPrinting) onClose(); };
+    const onKey = (event: KeyboardEvent) => { if (event.key === "Escape" && !isPrinting && document.querySelector("dialog[open]") === null) onClose(); };
     window.addEventListener("keydown", onKey);
     const previous = document.body.style.overflow;
     document.body.style.overflow = "hidden";
@@ -321,32 +328,34 @@ export default function ContractorBuilder({
 
   return (
     <motion.div
+      ref={dialogRef} tabIndex={-1}
       role="dialog" aria-modal="true" aria-label="Contractor-ready report"
-      className="ws-root fixed inset-0 z-[1200] flex flex-col no-print"
+      className="ws-root fixed inset-0 z-[1200] flex flex-col no-print focus:outline-none"
       style={{ backgroundColor: COLORS.canvas }}
-      initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.3, ease: EASE_EDITORIAL }}
+      initial={{ opacity: 0, y: ENTRANCE_RISE_PX }} animate={{ opacity: 1, y: 0 }} transition={{ duration: seconds(INTERACTION_MS.dialog), ease: EASE_EDITORIAL }}
     >
       {/* Bar */}
-      <header className="flex flex-wrap items-center gap-x-6 gap-y-2 px-5 lg:px-8 py-3" style={{ borderBottom: `1px solid ${COLORS.hairline}`, backgroundColor: COLORS.paper }}>
+      <header className="flex flex-wrap items-center gap-x-2 gap-y-2 px-4 lg:px-6 py-3" style={{ borderBottom: `1px solid ${COLORS.hairline}`, backgroundColor: COLORS.paper }}>
         <div className="min-w-0 flex-1">
           <span style={{ ...TYPE.fieldLabel, color: COLORS.accent }}>Contractor-ready report</span>
           <p className="truncate" style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>
             {shown.title} <span style={{ ...TYPE.figure, fontSize: "13px", color: COLORS.inkMuted }}>· {shown.reference.ref} · v{shown.reference.version}{viewing ? " (saved)" : " (draft)"}</span>
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-          <span className="lg:hidden"><TextAction onClick={() => setIsPreviewing(!isPreviewing)}>{isPreviewing ? "Edit" : "Preview"}</TextAction></span>
-          {viewing ? <TextAction onClick={() => setViewing(null)}>Back to the draft</TextAction> : <TextAction onClick={saveVersion} disabled={!report.hasWork}>Save version {nextVersion}</TextAction>}
-          <PrimaryButton onClick={() => setIsPrinting(true)} disabled={!shown.hasWork}>Print or save as PDF</PrimaryButton>
-          <button type="button" onClick={onClose} aria-label="Close the report" className="ws-link" style={{ ...TYPE.body, color: COLORS.inkMuted }}>Close</button>
+        {/* On a phone Close stays beside the title and the other two get a line of their own. */}
+        <div className="order-2 md:order-none basis-full md:basis-auto flex flex-wrap items-center gap-2">
+          <PrimaryButton size="sm" onClick={() => setIsPrinting(true)} disabled={!shown.hasWork}>Print or save as PDF</PrimaryButton>
+          {viewing ? <SecondaryButton onClick={() => setViewing(null)}>Back to the draft</SecondaryButton> : <SecondaryButton onClick={saveVersion} disabled={!report.hasWork}>Save version {nextVersion}</SecondaryButton>}
         </div>
+        <SecondaryButton onClick={onClose} ariaLabel="Close the report" className="order-1 md:order-none">Close</SecondaryButton>
+        <SlidingTabs label="Show" options={PANES} active={isPreviewing ? "preview" : "edit"} onChange={(pane) => setIsPreviewing(pane === "preview")} className="order-3 lg:hidden w-full" />
       </header>
-      {isDraftRefused && <p role="alert" className="px-5 lg:px-8 py-2" style={{ ...TYPE.caption, color: COLORS.clay, borderBottom: `1px solid ${COLORS.hairline}` }}>This browser did not save your last change, because its storage is full or blocked. Print the report before you close it.</p>}
-      {notice && <p role="status" className="px-5 lg:px-8 py-2" style={{ ...TYPE.caption, color: COLORS.inkMuted, borderBottom: `1px solid ${COLORS.hairline}` }}>{notice}</p>}
+      {isDraftRefused && <p role="alert" className="px-4 lg:px-6 py-2" style={{ ...TYPE.caption, color: COLORS.clay, borderBottom: `1px solid ${COLORS.hairline}` }}>This browser did not save your last change, because its storage is full or blocked. Print the report before you close it.</p>}
+      {notice && <p role="status" className="px-4 lg:px-6 py-2" style={{ ...TYPE.caption, color: COLORS.inkMuted, borderBottom: `1px solid ${COLORS.hairline}` }}>{notice}</p>}
 
       <div className="flex-1 min-h-0 grid lg:grid-cols-12">
         {/* Form */}
-        <div className={`${isPreviewing ? "hidden lg:flex" : "flex"} lg:col-span-5 xl:col-span-4 overflow-y-auto px-5 lg:px-6 py-6 flex-col gap-3`} style={{ borderRight: `1px solid ${COLORS.hairline}` }}>
+        <div className={`${isPreviewing ? "hidden lg:flex" : "flex"} lg:col-span-5 xl:col-span-4 overflow-y-auto px-4 lg:px-5 py-4 flex-col gap-3`} style={{ borderRight: `1px solid ${COLORS.hairline}` }}>
           <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
             Fill in what you know. Nothing is required: anything left blank prints as &ldquo;{TO_BE_CONFIRMED}&rdquo; so the contractor knows to check it.
             {missingCount > 0 ? ` ${missingCount} project fact${missingCount === 1 ? "" : "s"} still blank.` : ""}
@@ -367,7 +376,7 @@ export default function ContractorBuilder({
                 <input
                   type="number" min={0} step={1000} value={draft.intake.budget ?? ""} placeholder="Prefer not to say"
                   onChange={(event) => { const v = Number(event.target.value); setIntake({ budget: event.target.value === "" || !Number.isFinite(v) || v <= 0 ? null : v }); }}
-                  className="ws-input w-full px-3 py-2 border" style={{ ...INPUT_STYLE, ...TYPE.body, color: COLORS.ink }}
+                  className="ws-input w-full h-11 px-3 border" style={{ ...INPUT_STYLE, ...TYPE.body, color: COLORS.ink }}
                 />
               </label>
             </div>
@@ -396,24 +405,24 @@ export default function ContractorBuilder({
           </Group>
 
           <Group number={4} title="Photos & documents" hint={`${photos.length} photo${photos.length === 1 ? "" : "s"} · ${attachments.length} document${attachments.length === 1 ? "" : "s"}`} isOpen={open === 4} onToggle={() => setOpen(open === 4 ? 0 : 4)}>
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-3 empty:hidden">
               {photos.map((photo) => (
                 <figure key={photo.id} className="flex flex-col gap-1">
                   {/* eslint-disable-next-line @next/next/no-img-element -- local object URL */}
-                  <img src={photo.url} alt={photo.name} className="w-full object-cover" style={{ aspectRatio: "4 / 3", borderRadius: 2 }} />
+                  <img src={photo.url} alt={photo.name} className="w-full object-cover" style={{ aspectRatio: "4 / 3", borderRadius: "var(--ws-radius)" }} />
                   {PHOTO_KIND_NOTE[photo.kind] && <span style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{PHOTO_KIND_NOTE[photo.kind]}, not on the cover</span>}
                   <input
                     aria-label={`Caption for ${photo.name}`} placeholder="Caption" value={draft.captions[photo.id] ?? ""}
                     onChange={(event) => setDraft((current) => ({ ...current, captions: { ...current.captions, [photo.id]: event.target.value } }))}
-                    className="ws-input w-full px-2 py-1 border" style={{ ...INPUT_STYLE, ...TYPE.caption, color: COLORS.ink }}
+                    className="ws-input w-full h-10 px-3 border" style={{ ...INPUT_STYLE, ...TYPE.caption, color: COLORS.ink }}
                   />
-                  <TextAction onClick={() => onRemovePhoto(photo.id)}>Remove</TextAction>
+                  <span><TextAction onClick={() => onRemovePhoto(photo.id)}>Remove<span className="sr-only"> {photo.name}</span></TextAction></span>
                 </figure>
               ))}
             </div>
-            <div className="flex flex-wrap gap-5">
-              <TextAction onClick={() => photoInput.current?.click()}>Add photos</TextAction>
-              <TextAction onClick={() => docInput.current?.click()}>Add documents</TextAction>
+            <div className="flex flex-wrap gap-2">
+              <SecondaryButton onClick={() => photoInput.current?.click()}>Add photos</SecondaryButton>
+              <SecondaryButton onClick={() => docInput.current?.click()}>Add documents</SecondaryButton>
             </div>
             <input ref={photoInput} type="file" accept={PHOTO_ACCEPT} multiple className="sr-only" tabIndex={-1} onChange={addPhotos} />
             <input ref={docInput} type="file" accept=".pdf,.doc,.docx,.xls,.xlsx,.dwg,.dxf,.txt,image/*" multiple className="sr-only" tabIndex={-1} onChange={addDocuments} />
@@ -423,7 +432,7 @@ export default function ContractorBuilder({
                 {attachments.map((doc) => (
                   <li key={doc.id} className="flex items-center justify-between gap-3" style={{ ...TYPE.caption, color: COLORS.ink }}>
                     <span className="truncate">{doc.name} <span style={{ color: COLORS.inkMuted }}>· {doc.detail}</span></span>
-                    <TextAction onClick={() => setAttachments((current) => current.filter((item) => item.id !== doc.id))}>Remove</TextAction>
+                    <TextAction onClick={() => setAttachments((current) => current.filter((item) => item.id !== doc.id))}>Remove<span className="sr-only"> {doc.name}</span></TextAction>
                   </li>
                 ))}
               </ul>
@@ -462,8 +471,8 @@ export default function ContractorBuilder({
         </div>
 
         {/* Preview */}
-        <div className={`${isPreviewing ? "block" : "hidden"} lg:block lg:col-span-7 xl:col-span-8 overflow-y-auto px-3 py-4 lg:px-8 lg:py-8`} style={{ backgroundColor: "#05080c" }}>
-          <div style={{ boxShadow: "0 20px 60px rgba(0,0,0,0.5)" }}>
+        <div className={`${isPreviewing ? "block" : "hidden"} lg:block lg:col-span-7 xl:col-span-8 overflow-y-auto px-3 py-4 lg:px-8 lg:py-8`} style={{ backgroundColor: COLORS.sidebar }}>
+          <div style={{ boxShadow: SHADOW.sheet }}>
             <ContractorDocument report={shown} photos={viewing ? [] : docPhotos} attachments={viewing ? [] : attachments} />
           </div>
         </div>

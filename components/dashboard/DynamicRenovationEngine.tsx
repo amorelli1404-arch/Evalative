@@ -17,15 +17,20 @@ import { NATIONAL_ROI_BY_PROJECT, PROJECT_TYPES, type ProjectType } from "../../
 import { calculateCostAdjustedRenovation, describeCostDrift } from "../../lib/renovationCost";
 import type { PanelProps } from "./PremiumDashboard";
 import { endSentence } from "../../lib/sentence";
-import { COLORS, FONT_FAMILY } from "./theme";
-import { Disclosure, EngineHeader, NumberField, Panel, SourceNote, StatRow, formatCurrency } from "./ui";
+import { Card, ChangingFigure, StatGrid, StatTile } from "./cards";
+import { ChoiceGroup, type Choice } from "./kitchen/controls";
+import { COLORS, TYPE } from "./theme";
+import { Disclosure, EngineHeader, NumberField, SourceNote, formatCurrency } from "./ui";
 
 type ConstructionCosts = NonNullable<ValuationReport["construction_costs"]>;
+
+const PROJECT_CHOICES: readonly Choice<ProjectType>[] = PROJECT_TYPES.map((type) => ({ value: type, label: NATIONAL_ROI_BY_PROJECT[type].label }));
 
 const HEADER = (
   <EngineHeader
     title="Cost-adjusted renovation"
-    description="What a project costs today compared with 2024, from the government's construction cost indexes — and how much of it you get back at resale."
+    description="What a project costs today compared with 2024, from the government's construction cost indexes, and how much of that cost a sale is estimated to return."
+    className="mb-4"
   />
 );
 
@@ -43,33 +48,11 @@ export function CostAdjustedRenovation({ costs }: { costs: ConstructionCosts }) 
   const outOfPocket = result.todayCost - result.valueAdded;
 
   return (
-    <div>
-      <p className="text-base mb-6 max-w-2xl" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-        Remodelling materials and labor now cost {describeCostDrift(costs.cost_multiplier_vs_2024)}.
-      </p>
+    <Card titleId="cost-adjusted-title" title={`Remodeling materials and labor now cost ${describeCostDrift(costs.cost_multiplier_vs_2024)}`}>
+      <ChoiceGroup label="Project type" value={selectedType} choices={PROJECT_CHOICES} onChange={setSelectedType} />
 
-      <div className="flex gap-2 mb-6 flex-wrap" role="group" aria-label="Project type">
-        {PROJECT_TYPES.map((type) => (
-          <button
-            key={type}
-            type="button"
-            aria-pressed={selectedType === type}
-            onClick={() => setSelectedType(type)}
-            className="px-3 py-1.5 text-[13px] border"
-            style={{
-              fontFamily: FONT_FAMILY.body,
-              borderColor: selectedType === type ? COLORS.accent : COLORS.hairline,
-              backgroundColor: selectedType === type ? COLORS.accentSoft : COLORS.raised,
-              color: COLORS.ink,
-            }}
-          >
-            {NATIONAL_ROI_BY_PROJECT[type].label}
-          </button>
-        ))}
-      </div>
-
-      <div className="grid md:grid-cols-2 gap-8">
-        <div className="flex flex-col gap-3">
+      <div className="mt-5 grid lg:grid-cols-12 gap-x-6 gap-y-5 items-start">
+        <div className="lg:col-span-4">
           <NumberField
             label="Price for this project in 2024 dollars ($)"
             value={price2024}
@@ -77,40 +60,36 @@ export function CostAdjustedRenovation({ costs }: { costs: ConstructionCosts }) 
             min={0}
             onChange={(v) => setPrices2024((prev) => ({ ...prev, [selectedType]: v }))}
           />
-          <p className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+          <p className="mt-2" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
             Prefilled with a national rule-of-thumb cost, not a quote. Replace it with a 2024 quote or price you trust.
           </p>
         </div>
 
-        <Panel tone="accent">
-          <StatRow label="Cost today" value={formatCurrency(result.todayCost)} strong />
-          <StatRow
-            label={result.extraCostSince2024 >= 0 ? "More than in 2024" : "Less than in 2024"}
-            value={formatCurrency(Math.abs(result.extraCostSince2024))}
-          />
-          <StatRow label="Value added at resale" value={formatCurrency(result.valueAdded)} />
-          <StatRow label="Share of today's cost recovered" value={`${result.recoupPercent}%`} strong />
-          <StatRow
-            label={outOfPocket > 0 ? "Out of pocket after resale bump" : "Gain after resale bump"}
-            value={formatCurrency(Math.abs(outOfPocket))}
-            color={outOfPocket > 0 ? COLORS.clay : COLORS.moss}
-          />
-        </Panel>
+        <StatGrid isPaired label="At today's construction costs" className="lg:col-span-8">
+          <StatTile label="Share of today's cost recovered" isMain>{result.recoupPercent}%</StatTile>
+          <StatTile label="Cost today" detail={`${formatCurrency(Math.abs(result.extraCostSince2024))} ${result.extraCostSince2024 >= 0 ? "more than in 2024" : "less than in 2024"}`}>
+            <ChangingFigure value={result.todayCost} format={formatCurrency} />
+          </StatTile>
+          <StatTile label="Value added at resale"><ChangingFigure value={result.valueAdded} format={formatCurrency} /></StatTile>
+          <StatTile label={outOfPocket > 0 ? "Out of pocket after resale" : "Gain after resale"} tone={outOfPocket > 0 ? "negative" : "positive"}>
+            <ChangingFigure value={Math.abs(outOfPocket)} format={formatCurrency} />
+          </StatTile>
+        </StatGrid>
       </div>
 
-      <div className="mt-6">
+      <div className="mt-4">
         <SourceNote>
           Cost index: materials as of {monthYear(costs.materials_as_of)}, labor as of {monthYear(costs.labor_as_of)}. {endSentence(costs.attribution)}
         </SourceNote>
         <Disclosure summary="How this is calculated">
           Today&apos;s cost is your 2024 price × {costs.cost_multiplier_vs_2024.toFixed(4)}: the latest producer price index for
           residential construction materials and the construction wage index, each compared with its 2024 average and blended
-          55% materials, 45% labor. The resale bump is the national recoup rate for this project (
+          55% materials, 45% labor. The value added at resale is the national recoup rate for this project (
           {result.nationalRecoupPercent}%) applied to the 2024 price, on the assumption that buyers don&apos;t pay more for a
           finished project because it cost more to build. National figures, not quotes for this address.
         </Disclosure>
       </div>
-    </div>
+    </Card>
   );
 }
 
@@ -125,7 +104,7 @@ export default function DynamicRenovationEngine({ onNavigate }: PanelProps) {
           report.construction_costs ? (
             <CostAdjustedRenovation costs={report.construction_costs} />
           ) : (
-            <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>The construction cost index has not been loaded yet.</p>
+            <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>The construction cost index has not been loaded yet.</p>
           )
         }
       </SourcedContent>

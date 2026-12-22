@@ -12,8 +12,9 @@ import type { KitchenConfig } from "../../../lib/kitchenRenovation/estimate";
 import type { RenovationTimeline } from "../../../lib/kitchenRenovation/timeline";
 import { RECOUP_RATE_SOURCE, type RemodelClass, type ValueImpact } from "../../../lib/kitchenRenovation/valueImpact";
 import { formatPercent, formatSignedPercent } from "../../../lib/chartScale";
-import { COLORS, FONT_FAMILY, TYPE } from "../theme";
-import { DataTable, Eyebrow, Figure, SourceNote, StatRow, TextAction, formatCurrency, formatSignedCurrency, type DataTableColumn } from "../ui";
+import { Card, ChangingFigure, SecondaryButton, StatGrid, StatTile } from "../cards";
+import { COLORS, TYPE } from "../theme";
+import { DataTable, SourceNote, TextAction, formatCurrency, formatSignedCurrency, type DataTableColumn } from "../ui";
 import { UseAction } from "./OptionComparison";
 import { OptionalNumber, StageHeading, Warning } from "./controls";
 
@@ -31,7 +32,7 @@ export interface SavedConfiguration {
 }
 
 export function weeksLabel(timeline: RenovationTimeline): string {
-  if (timeline.phases.length === 0) return "—";
+  if (timeline.phases.length === 0) return "–";
   return timeline.minWeeks === timeline.maxWeeks ? `${timeline.minWeeks} wk` : `${timeline.minWeeks}–${timeline.maxWeeks} wk`;
 }
 
@@ -48,7 +49,6 @@ interface ValueImpactPanelProps {
 }
 
 function ImpactResult({ impact, remodelClass, currentValue, renovationCost }: Pick<ValueImpactPanelProps, "remodelClass" | "currentValue" | "renovationCost"> & { impact: ValueImpact }) {
-  const roiColor = impact.roiPercent >= 0 ? COLORS.moss : COLORS.ochre;
   const summary = impact.netGain >= 0
     ? `The work may add ${formatCurrency(impact.netGain)} more than it costs.`
     : `The work may add ${formatCurrency(Math.abs(impact.netGain))} less than it costs. That can still be worth doing for your own use, but it is not a profit on resale.`;
@@ -57,20 +57,16 @@ function ImpactResult({ impact, remodelClass, currentValue, renovationCost }: Pi
     : `Value added uses the US national average share of cost recovered at resale for a ${remodelClass} kitchen remodel: ${impact.recoupRatePercent}% (${RECOUP_RATE_SOURCE}). It is not specific to this property, street or city, and local results vary widely. Enter an agent's or appraiser's figure above to replace it.`;
 
   return (
-    <div className="grid gap-x-12 gap-y-8 md:grid-cols-2 mt-8">
-      <div>
-        <Eyebrow>Return on the renovation</Eyebrow>
-        <Figure size="xl" color={roiColor}>{formatSignedPercent(impact.roiPercent)}</Figure>
-        <p className="mt-3 text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{summary}</p>
-      </div>
-      <div>
-        <StatRow label="Value today" value={formatCurrency(currentValue ?? 0)} />
-        <StatRow label="Expected renovation cost" value={formatCurrency(renovationCost)} />
-        <StatRow label="Value added" value={formatSignedCurrency(impact.valueAdded)} />
-        <StatRow label="Value after the work" value={formatCurrency(impact.afterValue)} strong />
-        <StatRow label="Cost as a share of today's value" value={`${impact.costShareOfValuePercent}%`} />
-        <div className="mt-3"><SourceNote>{basisNote}</SourceNote></div>
-      </div>
+    <div className="mt-5">
+      <StatGrid label="Value and return" minWidth={160}>
+        <StatTile label="Return on the renovation" isMain tone={impact.roiPercent >= 0 ? "positive" : "warning"}>{formatSignedPercent(impact.roiPercent)}</StatTile>
+        <StatTile label="Value today"><ChangingFigure value={currentValue ?? 0} format={formatCurrency} /></StatTile>
+        <StatTile label="Expected renovation cost" detail={`${impact.costShareOfValuePercent}% of today's value`}><ChangingFigure value={renovationCost} format={formatCurrency} /></StatTile>
+        <StatTile label="Value added"><ChangingFigure value={impact.valueAdded} format={formatSignedCurrency} /></StatTile>
+        <StatTile label="Value after the work"><ChangingFigure value={impact.afterValue} format={formatCurrency} /></StatTile>
+      </StatGrid>
+      <p className="mt-3 max-w-3xl" style={{ ...TYPE.body, color: COLORS.ink }}>{summary}</p>
+      <div className="mt-2"><SourceNote>{basisNote}</SourceNote></div>
     </div>
   );
 }
@@ -82,12 +78,12 @@ export function ValueImpactPanel(props: ValueImpactPanelProps) {
     : "The value impact appears once the estimate above has a cost.";
 
   return (
-    <section aria-label="Value and return">
+    <section aria-label="Value and return" className="ws-panel p-4 md:p-6">
       <StageHeading number="05" title="Value and return">
         Money spent on a kitchen does not turn into the same amount of value. This compares the expected cost with what the work may add.
       </StageHeading>
 
-      <div className="grid gap-x-6 gap-y-4 grid-cols-1 sm:grid-cols-2 max-w-2xl no-print">
+      <div className="grid gap-x-6 gap-y-4 grid-cols-1 sm:grid-cols-2 max-w-3xl no-print">
         <div>
           <OptionalNumber label="Property value today" unit="USD" value={currentValue} onChange={onCurrentValue} />
           <div className="mt-1.5"><SourceNote>{currentValueNote}</SourceNote></div>
@@ -99,10 +95,10 @@ export function ValueImpactPanel(props: ValueImpactPanelProps) {
       </div>
 
       {impact === null
-        ? <div className="mt-6"><Warning>{missingMessage}</Warning></div>
+        ? <div className="mt-5"><Warning>{missingMessage}</Warning></div>
         : <ImpactResult impact={impact} remodelClass={props.remodelClass} currentValue={currentValue} renovationCost={renovationCost} />}
       {impact !== null && (
-        <div className="mt-6 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+        <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Before selling costs and the cost of holding the home; the renovation plan includes both.</p>
           <span className="no-print"><TextAction onClick={props.onOpenRenovation}>Open the renovation plan</TextAction></span>
         </div>
@@ -122,32 +118,32 @@ export function TimelinePanel({ timeline }: { timeline: RenovationTimeline }) {
   const starts = timeline.phases.map((_, index) => timeline.phases.slice(0, index).reduce((sum, phase) => sum + phase.maxDays, 0));
 
   return (
-    <section aria-label="Timeline">
-      <Eyebrow className="mb-4">Timeline · {timeline.minDays}–{timeline.maxDays} working days ({weeksLabel(timeline)})</Eyebrow>
+    <Card titleId="kitchen-timeline-title" title={`Timeline: ${timeline.minDays}–${timeline.maxDays} working days (${weeksLabel(timeline)})`}>
       <ol>
         {timeline.phases.map((phase, index) => (
-          <li key={phase.key} className="grid gap-x-6 gap-y-1.5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] py-3" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+          <li key={phase.key} className="grid gap-x-6 gap-y-1.5 md:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)] md:items-center py-2.5" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
             <div>
-              <span className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-                <span className="mr-2 text-[13px]" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkFaint }}>{String(index + 1).padStart(2, "0")}</span>
+              <span style={{ ...TYPE.caption, fontWeight: 600, color: COLORS.ink }}>
+                <span className="mr-2 tabular-nums" style={{ ...TYPE.source, fontWeight: 400, color: COLORS.inkMuted }}>{String(index + 1).padStart(2, "0")}</span>
                 {phase.label}
               </span>
-              <span className="block text-[13px] mt-0.5 leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{phase.detail}</span>
+              <span className="block" style={{ ...TYPE.source, color: COLORS.inkMuted }}>{phase.detail}</span>
             </div>
             <div>
-              <div className="relative w-full" style={{ height: 6, backgroundColor: COLORS.hairline }} aria-hidden="true">
+              <div className="relative w-full overflow-hidden ws-print-band" style={{ height: 10, borderRadius: 4, backgroundColor: COLORS.inset }} aria-hidden="true">
                 <div
-                  className="absolute top-0"
+                  className="absolute top-0 ws-grow ws-print-mark"
                   style={{
-                    height: 6,
+                    height: 10,
+                    borderRadius: 4,
                     left: `${(starts[index] / timeline.maxDays) * 100}%`,
                     width: `${(phase.maxDays / timeline.maxDays) * 100}%`,
-                    backgroundColor: phase.isWaiting ? "transparent" : COLORS.forest,
+                    backgroundColor: phase.isWaiting ? "transparent" : COLORS.accent,
                     border: phase.isWaiting ? `1px dashed ${COLORS.ochre}` : "none",
                   }}
                 />
               </div>
-              <span className="block mt-1.5 text-[13px] tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: phase.isWaiting ? COLORS.ochre : COLORS.inkMuted }}>
+              <span className="block mt-1 tabular-nums" style={{ ...TYPE.source, color: phase.isWaiting ? COLORS.ochre : COLORS.inkMuted }}>
                 {daysLabel(phase.minDays, phase.maxDays)}
                 {phase.isWaiting && " · waiting, not site work"}
                 {index > 0 && ` · after ${timeline.phases[index - 1].label.toLowerCase()}`}
@@ -159,7 +155,7 @@ export function TimelinePanel({ timeline }: { timeline: RenovationTimeline }) {
       <div className="mt-3">
         <SourceNote>Durations are Evalative&apos;s planning assumptions for one crew working in sequence, not published data. Ordering lead times, permits and inspections come on top. Ask your contractor for a schedule.</SourceNote>
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -199,7 +195,7 @@ interface ComparisonPanelProps {
 
 function OptionName({ option, isCurrent }: { option: ComparedOption; isCurrent: boolean }) {
   return (
-    <span className="block" style={{ color: isCurrent ? COLORS.moss : COLORS.ink }}>
+    <span className="block" style={{ color: isCurrent ? COLORS.accent : COLORS.ink }}>
       {option.name}
       <span className="block" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{option.finishes ?? "Figures as saved. Its choices were not kept, so it cannot be opened."}</span>
     </span>
@@ -207,7 +203,7 @@ function OptionName({ option, isCurrent }: { option: ComparedOption; isCurrent: 
 }
 
 function comparisonColumns({ current, onOpen, onRemove }: { current: ComparedOption; onOpen: (option: ComparedOption) => void; onRemove: (option: ComparedOption) => void }): DataTableColumn<ComparedOption>[] {
-  const money = (value: number | null) => (value === null ? "—" : formatCurrency(value));
+  const money = (value: number | null) => (value === null ? "–" : formatCurrency(value));
   return [
     { key: "option", label: "Option", isRowHeader: true, minWidth: 260, cell: (row) => <OptionName option={row} isCurrent={row.id === current.id} /> },
     {
@@ -222,8 +218,8 @@ function comparisonColumns({ current, onOpen, onRemove }: { current: ComparedOpt
     { key: "low", label: "Low", isNumeric: true, cell: (row) => money(row.low) },
     { key: "high", label: "High", isNumeric: true, cell: (row) => money(row.high) },
     { key: "weeks", label: "Time", isNumeric: true, cell: (row) => row.weeks },
-    { key: "value", label: "Value added", isNumeric: true, cell: (row) => (row.valueAdded === null ? "—" : formatSignedCurrency(row.valueAdded)) },
-    { key: "return", label: "Return", isNumeric: true, cell: (row) => (row.roiPercent === null ? "—" : formatPercent(row.roiPercent)) },
+    { key: "value", label: "Value added", isNumeric: true, cell: (row) => (row.valueAdded === null ? "–" : formatSignedCurrency(row.valueAdded)) },
+    { key: "return", label: "Return", isNumeric: true, cell: (row) => (row.roiPercent === null ? "–" : formatPercent(row.roiPercent)) },
     {
       key: "actions", label: "Actions",
       cell: (row) => row.id === current.id ? <span style={{ ...TYPE.caption, color: COLORS.inkMuted }}>On screen</span> : (
@@ -254,19 +250,21 @@ export function ComparisonPanel({ current, saved, onSave, onOpen, onRemove, hasC
   });
 
   return (
-    <section aria-label="Compare configurations">
-      <div className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 mb-3">
-        <Eyebrow className="">Compare configurations</Eyebrow>
+    <Card
+      titleId="kitchen-configurations-title"
+      title="Compare configurations"
+      action={(
         <span className="no-print">
-          {hasCost && !isFull ? <TextAction onClick={() => { onSave(); setMessage("Saved to compare."); }}>Save this configuration to compare</TextAction> : (
-            <span className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+          {hasCost && !isFull ? <SecondaryButton onClick={() => { onSave(); setMessage("Saved to compare."); }}>Save this configuration to compare</SecondaryButton> : (
+            <span style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
               {isFull ? "Remove one to save another (three at most)." : "Needs a priced estimate first."}
             </span>
           )}
         </span>
-      </div>
+      )}
+    >
       {saved.length === 0 ? (
-        <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>
           Save a configuration, change the choices above, and the two appear side by side here.
         </p>
       ) : (
@@ -284,7 +282,6 @@ export function ComparisonPanel({ current, saved, onSave, onOpen, onRemove, hasC
         <p ref={messageRef} role="status" tabIndex={-1} style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{message}</p>
         {onPutBack && (
           <TextAction
-           
             onClick={() => {
               onPutBack();
               setMessage("Your earlier choices are back.");
@@ -295,7 +292,7 @@ export function ComparisonPanel({ current, saved, onSave, onOpen, onRemove, hasC
           </TextAction>
         )}
       </div>
-    </section>
+    </Card>
   );
 }
 

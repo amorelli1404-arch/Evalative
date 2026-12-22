@@ -10,23 +10,20 @@
 
 import { useState } from "react";
 import { PROJECT_LIMITS, emptyItem, patchEntry, projectSpending, withoutEntry, type LineItem, type ProjectSpending as Spending } from "../../../lib/renovationProjects";
-import AnimatedNumber from "../AnimatedNumber";
+import { Card, ChangingFigure, SecondaryButton, StatGrid, StatTile } from "../cards";
 import { COLORS, TYPE } from "../theme";
-import { Eyebrow, Figure, Meter, SectionHeader, TextAction, formatCurrency, formatSignedCurrency } from "../ui";
+import { Meter, formatCurrency, formatSignedCurrency } from "../ui";
 import type { ProjectSectionProps } from "./ProjectDetail";
-import { MoneyField, Note, RemoveAction, TextField, useFocusAfterRemove } from "./fields";
+import { LEVEL_WITH_FIELDS, MoneyField, Note, RemoveAction, TextField, useFocusAfterRemove } from "./fields";
 import { newId } from "./useRenovationProjects";
 
 const RULE = `1px solid ${COLORS.hairline}`;
 
-function Total({ label, value, color }: { label: string; value: number | null; color?: string }) {
+function Total({ label, value, isOver = false }: { label: string; value: number | null; isOver?: boolean }) {
   return (
-    <div className="py-4 min-w-0">
-      <Eyebrow>{label}</Eyebrow>
-      {value === null
-        ? <span style={{ ...TYPE.body, color: COLORS.inkFaint }}>Not entered</span>
-        : <Figure size="sm" color={color}><AnimatedNumber value={value} format={formatCurrency} /></Figure>}
-    </div>
+    <StatTile label={label} tone={isOver ? "negative" : "neutral"}>
+      {value === null ? <span style={{ ...TYPE.body, color: COLORS.inkMuted }}>Not entered</span> : <ChangingFigure value={value} format={formatCurrency} />}
+    </StatTile>
   );
 }
 
@@ -43,13 +40,13 @@ function SpendingSummary({ spending }: { spending: Spending }) {
   const sentence = budgetSentence(spending);
   const isOver = state === "over";
   return (
-    <div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6" style={{ borderTop: RULE, borderBottom: RULE }}>
+    <div className="min-w-0">
+      <StatGrid isPaired label="Budget and costs so far">
         <Total label="Estimated" value={spending.estimated} />
         <Total label="Spent so far" value={actual} />
         <Total label="Expected total" value={spending.projected} />
-        <Total label={isOver ? "Over budget" : "Left in the budget"} value={isOver ? Math.abs(spending.remaining ?? 0) : spending.remaining} color={isOver ? COLORS.clay : undefined} />
-      </div>
+        <Total label={isOver ? "Over budget" : "Left in the budget"} value={isOver ? Math.abs(spending.remaining ?? 0) : spending.remaining} isOver={isOver} />
+      </StatGrid>
       {budget !== null && budget > 0 && actual !== null && (
         <div className="mt-4"><Meter percent={(actual / budget) * 100} color={isOver ? COLORS.clay : COLORS.accent} /></div>
       )}
@@ -67,21 +64,22 @@ function SpendingSummary({ spending }: { spending: Spending }) {
   );
 }
 
-function ItemRow({ item, isNew, onChange, onRemove }: { item: LineItem; isNew: boolean; onChange: (change: Partial<Omit<LineItem, "id">>) => void; onRemove: () => void }) {
+/** One line of the cost list. On wide screens the rows share their columns, headed by the first row's labels. */
+const ROW_GRID = "grid grid-cols-2 md:grid-cols-[minmax(0,1fr)_8rem_8rem_8.5rem_auto] gap-3 items-start";
+
+function ItemRow({ item, isFirst, isNew, onChange, onRemove }: { item: LineItem; isFirst: boolean; isNew: boolean; onChange: (change: Partial<Omit<LineItem, "id">>) => void; onRemove: () => void }) {
   const difference = item.actual !== null && item.estimated !== null ? item.actual - item.estimated : null;
   const name = item.label.trim() || "Unnamed item";
   return (
-    <li className="py-4" style={{ borderBottom: RULE }}>
-      <div role="group" aria-label={name} className="grid grid-cols-2 md:grid-cols-12 gap-x-4 gap-y-3 items-end">
-        <div className="col-span-2 md:col-span-5"><TextField label="Item" value={item.label} maxLength={PROJECT_LIMITS.label} placeholder="Tile, plumbing labor, permits" autoFocus={isNew} onChange={(label) => onChange({ label })} /></div>
-        <div className="md:col-span-2"><MoneyField label="Estimated" value={item.estimated} onChange={(estimated) => onChange({ estimated })} /></div>
-        <div className="md:col-span-2"><MoneyField label="Actual" value={item.actual} onChange={(actual) => onChange({ actual })} /></div>
-        <p className="md:col-span-3 md:pb-2" style={{ ...TYPE.caption, color: difference !== null && difference > 0 ? COLORS.ochre : COLORS.inkMuted }}>
+    <li className="py-3" style={{ borderTop: RULE }}>
+      <div role="group" aria-label={name} className={ROW_GRID}>
+        <div className="col-span-2 md:col-span-1"><TextField label="Item" value={item.label} maxLength={PROJECT_LIMITS.label} placeholder="Tile, plumbing labor, permits" autoFocus={isNew} isUnderHeading={!isFirst} onChange={(label) => onChange({ label })} /></div>
+        <MoneyField label="Estimated" value={item.estimated} isUnderHeading={!isFirst} onChange={(estimated) => onChange({ estimated })} />
+        <MoneyField label="Actual" value={item.actual} isUnderHeading={!isFirst} onChange={(actual) => onChange({ actual })} />
+        <p className={`min-h-[44px] flex items-center ${isFirst ? LEVEL_WITH_FIELDS : ""}`} style={{ ...TYPE.source, color: difference !== null && difference > 0 ? COLORS.ochre : COLORS.inkMuted }}>
           {difference === null ? "No comparison yet" : difference === 0 ? "As estimated" : `${formatSignedCurrency(difference)} against the estimate`}
         </p>
-        <div className="col-span-2 md:col-span-12">
-          <RemoveAction what={name} isEmpty={item.label.trim() === "" && item.estimated === null && item.actual === null} onRemove={onRemove} />
-        </div>
+        <RemoveAction what={name} isEmpty={item.label.trim() === "" && item.estimated === null && item.actual === null} className={isFirst ? LEVEL_WITH_FIELDS : ""} onRemove={onRemove} />
       </div>
     </li>
   );
@@ -104,21 +102,22 @@ export default function ProjectSpending({ project, onChange }: ProjectSectionPro
   };
 
   return (
-    <section aria-label="Budget and costs">
-      <SectionHeader level="sub" title="Budget and costs" description="Enter what you expect each part to cost, then what it did cost." />
-      <div className="max-w-[14rem] mb-6"><MoneyField label="Budget limit" value={project.budget} onChange={(budget) => onChange({ budget })} /></div>
-      <SpendingSummary spending={spending} />
+    <Card title="Budget and costs" titleId="project-costs" description="Enter what you expect each part to cost, then what it did cost.">
+      <div className="grid lg:grid-cols-[12rem_minmax(0,1fr)] gap-x-6 gap-y-4">
+        <div className="max-w-[14rem]"><MoneyField label="Budget limit" value={project.budget} onChange={(budget) => onChange({ budget })} /></div>
+        <SpendingSummary spending={spending} />
+      </div>
       {project.origin && <p className="mt-3" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Started from: {project.origin.text} Figures you have changed since are your own.</p>}
       {project.items.length > 0 && (
-        <ul className="mt-6" style={{ borderTop: RULE }}>
-          {project.items.map((item) => (
-            <ItemRow key={item.id} item={item} isNew={item.id === addedId} onChange={(change) => onChange({ items: patchEntry(project.items, item.id, change) })} onRemove={() => remove(item.id)} />
+        <ul className="mt-5">
+          {project.items.map((item, index) => (
+            <ItemRow key={item.id} item={item} isFirst={index === 0} isNew={item.id === addedId} onChange={(change) => onChange({ items: patchEntry(project.items, item.id, change) })} onRemove={() => remove(item.id)} />
           ))}
         </ul>
       )}
-      <div ref={addRef} className="mt-4 flex flex-wrap items-baseline gap-4">
-        {isFull ? <Note>A project holds up to {PROJECT_LIMITS.items} items.</Note> : <TextAction onClick={add}>Add an item</TextAction>}
+      <div ref={addRef} className="mt-3">
+        {isFull ? <Note>A project holds up to {PROJECT_LIMITS.items} items.</Note> : <SecondaryButton onClick={add}>Add an item</SecondaryButton>}
       </div>
-    </section>
+    </Card>
   );
 }

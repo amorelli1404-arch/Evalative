@@ -10,23 +10,33 @@
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { formatAmountDraft, readAmount, readDay, type FieldReading } from "../../../lib/renovationProjects";
+import { SecondaryButton } from "../cards";
+import { noticeFrame } from "../states";
 import { COLORS, FONT_FAMILY, TYPE } from "../theme";
 import { INPUT_STYLE, TextAction } from "../ui";
 
-const INPUT_CLASS = "ws-input w-full px-2.5 py-2 text-sm border";
+const INPUT_CLASS = "ws-input w-full min-w-0 h-11 px-3 text-[15px] border";
+const AREA_CLASS = "ws-input block w-full min-w-0 px-3 py-2.5 text-[15px] border resize-y";
+/** Sets something without a label level with the fields beside it, whose labels are above them: one line of label text and its margin. */
+export const LEVEL_WITH_FIELDS = "md:mt-[26px]";
 const LABEL_STYLE = { ...TYPE.fieldLabel, fontWeight: 400, color: COLORS.inkMuted } as const;
 
-interface ShellProps {
+interface RowLabel {
+  /** For a row under another one with the same fields: on wide screens the first row's labels serve as the column headings. */
+  isUnderHeading?: boolean;
+}
+
+interface ShellProps extends RowLabel {
   label: string;
   htmlFor: string;
   problem?: string | null;
   children: ReactNode;
 }
 
-function FieldShell({ label, htmlFor, problem, children }: ShellProps) {
+function FieldShell({ label, htmlFor, problem, children, isUnderHeading = false }: ShellProps) {
   return (
     <div className="min-w-0">
-      <label htmlFor={htmlFor} className="block mb-1.5" style={LABEL_STYLE}>{label}</label>
+      <label htmlFor={htmlFor} className={isUnderHeading ? "block mb-1.5 md:sr-only" : "block mb-1.5"} style={LABEL_STYLE}>{label}</label>
       {children}
       {problem && <p id={`${htmlFor}-problem`} role="alert" className="mt-1" style={{ ...TYPE.caption, color: COLORS.clay }}>{problem}</p>}
     </div>
@@ -36,7 +46,7 @@ function FieldShell({ label, htmlFor, problem, children }: ShellProps) {
 const problemProps = (id: string, problem: string | null | undefined) => (problem ? { "aria-invalid": true, "aria-describedby": `${id}-problem` } : {});
 const fieldStyle = (hasProblem: boolean, font: string = FONT_FAMILY.body) => ({ ...INPUT_STYLE, fontFamily: font, borderColor: hasProblem ? COLORS.clay : INPUT_STYLE.borderColor });
 
-interface TextFieldProps {
+interface TextFieldProps extends RowLabel {
   label: string;
   value: string;
   maxLength: number;
@@ -47,10 +57,10 @@ interface TextFieldProps {
   problem?: string | null;
 }
 
-export function TextField({ label, value, maxLength, onChange, placeholder, autoFocus, problem }: TextFieldProps) {
+export function TextField({ label, value, maxLength, onChange, placeholder, autoFocus, problem, isUnderHeading }: TextFieldProps) {
   const id = useId();
   return (
-    <FieldShell label={label} htmlFor={id} problem={problem}>
+    <FieldShell label={label} htmlFor={id} problem={problem} isUnderHeading={isUnderHeading}>
       <input id={id} type="text" value={value} maxLength={maxLength} placeholder={placeholder} autoFocus={autoFocus} autoComplete="off" onChange={(event) => onChange(event.target.value)} className={INPUT_CLASS} style={fieldStyle(Boolean(problem))} {...problemProps(id, problem)} />
     </FieldShell>
   );
@@ -60,7 +70,7 @@ export function TextArea({ label, value, maxLength, onChange, placeholder, rows 
   const id = useId();
   return (
     <FieldShell label={label} htmlFor={id}>
-      <textarea id={id} value={value} maxLength={maxLength} placeholder={placeholder} rows={rows} onChange={(event) => onChange(event.target.value)} className={`${INPUT_CLASS} resize-y`} style={{ ...fieldStyle(false), lineHeight: 1.6 }} />
+      <textarea id={id} value={value} maxLength={maxLength} placeholder={placeholder} rows={rows} onChange={(event) => onChange(event.target.value)} className={AREA_CLASS} style={{ ...fieldStyle(false), lineHeight: 1.6 }} />
     </FieldShell>
   );
 }
@@ -119,11 +129,11 @@ function useFieldDraft<T>({ value, read, format, onChange }: DraftOptions<T>) {
   return { draft, problem, change, settle };
 }
 
-export function MoneyField({ label, value, onChange }: { label: string; value: number | null; onChange: (value: number | null) => void }) {
+export function MoneyField({ label, value, onChange, isUnderHeading }: RowLabel & { label: string; value: number | null; onChange: (value: number | null) => void }) {
   const id = useId();
   const { draft, problem, change, settle } = useFieldDraft({ value, read: readAmount, format: formatAmountDraft, onChange });
   return (
-    <FieldShell label={`${label} ($)`} htmlFor={id} problem={problem}>
+    <FieldShell label={`${label} ($)`} htmlFor={id} problem={problem} isUnderHeading={isUnderHeading}>
       <input id={id} type="text" inputMode="decimal" autoComplete="off" value={draft} placeholder="Not entered" onChange={(event) => change(event.target.value)} onBlur={settle} className={`${INPUT_CLASS} tabular-nums`} style={fieldStyle(problem !== null, FONT_FAMILY.mono)} {...problemProps(id, problem)} />
     </FieldShell>
   );
@@ -131,11 +141,11 @@ export function MoneyField({ label, value, onChange }: { label: string; value: n
 
 const showDay = (value: string | null): string => value ?? "";
 
-export function DateField({ label, value, onChange }: { label: string; value: string | null; onChange: (value: string | null) => void }) {
+export function DateField({ label, value, onChange, isUnderHeading }: RowLabel & { label: string; value: string | null; onChange: (value: string | null) => void }) {
   const id = useId();
   const { draft, problem, change, settle } = useFieldDraft({ value, read: readDay, format: showDay, onChange });
   return (
-    <FieldShell label={label} htmlFor={id} problem={problem}>
+    <FieldShell label={label} htmlFor={id} problem={problem} isUnderHeading={isUnderHeading}>
       <input id={id} type="date" value={draft} onChange={(event) => change(event.target.value)} onBlur={settle} className={INPUT_CLASS} style={{ ...fieldStyle(problem !== null), colorScheme: "dark" }} {...problemProps(id, problem)} />
     </FieldShell>
   );
@@ -149,11 +159,13 @@ interface RemoveActionProps {
   consequence?: string;
   /** Skip the question when there is nothing to lose. */
   isEmpty?: boolean;
+  /** For the Remove button only: the question has a line of its own. */
+  className?: string;
   onRemove: () => void;
 }
 
-/** Remove, with a question first. The keyboard goes to the question and comes back if the answer is no. */
-export function RemoveAction({ what, label = "Remove", consequence = "This cannot be undone.", isEmpty = false, onRemove }: RemoveActionProps) {
+/** Remove, with a question first. In a row of fields the question takes a line of its own. The keyboard goes to the question and comes back if the answer is no. */
+export function RemoveAction({ what, label = "Remove", consequence = "This cannot be undone.", isEmpty = false, className = "", onRemove }: RemoveActionProps) {
   const [isAsking, setIsAsking] = useState(false);
   const boxRef = useRef<HTMLDivElement>(null);
   const hasAsked = useRef(false);
@@ -165,7 +177,7 @@ export function RemoveAction({ what, label = "Remove", consequence = "This canno
 
   if (!isAsking) {
     return (
-      <div ref={boxRef}>
+      <div ref={boxRef} className={`min-h-[44px] inline-flex items-center justify-self-end ${className}`}>
         <TextAction onClick={() => (isEmpty ? onRemove() : setIsAsking(true))}>{label}<span className="sr-only"> {what}</span></TextAction>
       </div>
     );
@@ -176,13 +188,13 @@ export function RemoveAction({ what, label = "Remove", consequence = "This canno
       role="alertdialog"
       aria-label={`Remove ${what}?`}
       onKeyDown={(event) => { if (event.key === "Escape") setIsAsking(false); }}
-      className="ws-fade p-4 flex flex-wrap items-center justify-between gap-4"
-      style={{ border: `1px solid ${COLORS.clay}`, backgroundColor: COLORS.claySoft }}
+      className="ws-fade col-span-full p-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-3"
+      style={noticeFrame(COLORS.clay)}
     >
-      <p style={{ ...TYPE.body, color: COLORS.ink }}>Remove {what}? {consequence}</p>
-      <span className="flex items-center gap-5">
-        <TextAction onClick={() => setIsAsking(false)}>Keep</TextAction>
-        <button type="button" onClick={onRemove} className="px-4 py-2" style={{ ...TYPE.body, fontWeight: 600, color: COLORS.canvas, backgroundColor: COLORS.clay }}>Yes, remove</button>
+      <p className="min-w-0 break-words" style={{ ...TYPE.body, color: COLORS.ink }}>Remove {what}? {consequence}</p>
+      <span className="flex items-center gap-2">
+        <SecondaryButton onClick={() => setIsAsking(false)}>Keep</SecondaryButton>
+        <button type="button" onClick={onRemove} className="px-4 min-h-[40px] text-sm font-semibold" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.canvas, backgroundColor: COLORS.clay, borderRadius: "var(--ws-radius)" }}>Yes, remove</button>
       </span>
     </div>
   );

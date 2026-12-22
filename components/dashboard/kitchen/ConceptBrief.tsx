@@ -11,8 +11,9 @@
 import { useRef, useState } from "react";
 import { COLORS_FOR_BRIEF, COLOR_KEYS, LOOKS, LOOK_KEYS, buildConceptBrief, type ColorKey, type LookKey } from "../../../lib/kitchenRenovation/conceptBrief";
 import type { KitchenConfig } from "../../../lib/kitchenRenovation/estimate";
+import { Card, SecondaryButton } from "../cards";
 import { COLORS, TYPE } from "../theme";
-import { Panel, PrimaryButton, SectionHeader, SourceNote } from "../ui";
+import { SourceNote } from "../ui";
 import { ChoiceGroup, Field, type Choice } from "./controls";
 
 const NO_CHOICE = "none";
@@ -51,32 +52,29 @@ export default function ConceptBrief({ config, description, look, onLook, colors
   };
 
   return (
-    <section aria-label="Concept brief" className="no-print">
-      <SectionHeader
-        title="Describe the look"
-        description="Turn your choices into a brief for a designer, or for an image tool you use yourself. Evalative makes no image and sends nothing. The style and colors do not change the estimate."
-      />
+    <Card
+      className="no-print"
+      titleId="concept-brief-title"
+      title="Describe the look"
+      description="Turn your choices into a brief for a designer, or for an image tool you use yourself. Evalative makes no image and sends nothing. The style and colors do not change the estimate."
+    >
       <Field label="Style">
         <ChoiceGroup label="Style" value={look ?? NO_CHOICE} choices={LOOK_CHOICES} onChange={(value) => onLook(value === NO_CHOICE ? undefined : value)} />
       </Field>
       <Field label="Colors">
         <ChoiceGroup label="Colors" value={colors ?? NO_CHOICE} choices={COLOR_CHOICES} onChange={(value) => onColors(value === NO_CHOICE ? undefined : value)} />
       </Field>
-      <div className="mt-6">
-        <Panel>
-          <pre ref={textRef} tabIndex={0} aria-label="The brief" className="whitespace-pre-wrap break-words" style={{ ...TYPE.body, color: COLORS.ink }}>{brief}</pre>
-        </Panel>
-      </div>
+      <pre ref={textRef} tabIndex={0} aria-label="The brief" className="mt-3 p-4 whitespace-pre-wrap break-words" style={{ ...TYPE.body, color: COLORS.ink, backgroundColor: COLORS.inset, border: `1px solid ${COLORS.hairline}`, borderRadius: "var(--ws-radius)" }}>{brief}</pre>
       <p className="mt-3" style={{ ...TYPE.caption, color: COLORS.ochre }}>
         Read it before you copy it. It includes what you wrote under &quot;What you want to change&quot;, so remove any name, address or other personal detail before using it elsewhere.
       </p>
       <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
-        <PrimaryButton size="sm" onClick={() => void copy()}>Copy the brief</PrimaryButton>
+        <SecondaryButton onClick={() => void copy()}>Copy the brief</SecondaryButton>
         <span role="status" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{result?.brief === brief ? result.message : ""}</span>
       </div>
       <div className="mt-3">
         <SourceNote>A picture made from this brief is an idea to discuss. It does not show what the finished kitchen will look like, or what it adds to the home.</SourceNote>
       </div>
-    </section>
+    </Card>
   );
 }

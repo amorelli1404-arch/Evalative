@@ -1,0 +1,23 @@
+/*
+ * A row of choices that keeps even rows when it does not fit: all on one
+ * line, then half on each of two, then two to a line, then one below the
+ * other for long names. --count, --half and --choice-min come from
+ * ChoiceGroup.
+ */
+.choices.choices {
+  --gap: 4px;
+  --one-line: calc(100% / var(--count) - var(--gap));
+  --two-lines: calc(100% / var(--half) - var(--gap));
+  grid-auto-flow: row;
+  grid-template-columns: repeat(
+    auto-fit,
+    minmax(
+      max(
+        clamp(var(--one-line), (var(--count) * var(--choice-min) - 100%) * 999, var(--two-lines)),
+        clamp(0px, (var(--half) * var(--choice-min) - 100%) * 999, 100% / 2 - var(--gap)),
+        clamp(0px, (1.8 * var(--choice-min) - 100%) * 999, 100%)
+      ),
+      1fr
+    )
+  );
+}

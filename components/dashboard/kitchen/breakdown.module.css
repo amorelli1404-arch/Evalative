@@ -1,0 +1,10 @@
+/* On a phone the expected cost has the first line, with low and high beside each other under it. */
+@media (max-width: 520px) {
+  .range.range > * {
+    flex-basis: 120px;
+  }
+  .range.range > :nth-child(2) {
+    order: -1;
+    flex-basis: 100%;
+  }
+}

@@ -9,8 +9,9 @@
 
 import { useState, type FormEvent } from "react";
 import { PROJECT_LIMITS, ROOMS, ROOM_KEYS, startOptions, type ProjectStart, type RoomKey, type StartOption } from "../../../lib/renovationProjects";
+import { Card, SecondaryButton } from "../cards";
 import { COLORS, TYPE } from "../theme";
-import { PrimaryButton, SectionHeader, TextAction } from "../ui";
+import { PrimaryButton } from "../ui";
 import { factStore } from "../usePropertyFacts";
 import { SelectField, TextField } from "./fields";
 
@@ -19,8 +20,8 @@ const ROOM_OPTIONS = ROOM_KEYS.map((value) => ({ value, label: ROOMS[value] }));
 
 function StartChoice({ value, label, detail, isChosen, onChoose }: { value: string; label: string; detail: string; isChosen: boolean; onChoose: () => void }) {
   return (
-    <label className="flex items-start gap-3 py-3 cursor-pointer" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-      <input type="radio" name="project-start" value={value} checked={isChosen} onChange={onChoose} className="mt-1" style={{ accentColor: COLORS.accent }} />
+    <label className="ws-row flex items-start gap-3 px-3.5 py-3 cursor-pointer" style={{ border: `1px solid ${isChosen ? COLORS.accent : COLORS.hairline}`, borderRadius: "var(--ws-radius)", backgroundColor: isChosen ? COLORS.accentSoft : undefined }}>
+      <input type="radio" name="project-start" value={value} checked={isChosen} onChange={onChoose} className="mt-1 h-4 w-4 shrink-0" style={{ accentColor: COLORS.accent }} />
       <span className="min-w-0">
         <span className="block" style={{ ...TYPE.body, color: COLORS.ink }}>{label}</span>
         <span className="block" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{detail}</span>
@@ -66,23 +67,26 @@ export default function NewProjectForm({ propertyId, today, onCreate, onCancel, 
   };
 
   return (
-    <form onSubmit={submit} noValidate className="ws-fade max-w-2xl">
-      <SectionHeader level="sub" title="New project" description="You can change everything later." />
-      {options.length > 0 && (
-        <fieldset className="mb-6">
-          <legend className="mb-1" style={{ ...TYPE.fieldLabel, color: COLORS.inkMuted }}>Start from</legend>
-          <StartChoice value={BLANK} label="An empty project" detail="Nothing is filled in." isChosen={startKey === BLANK} onChoose={() => choose(BLANK)} />
-          {options.map((option) => <StartChoice key={option.key} value={option.key} label={option.label} detail={option.detail} isChosen={startKey === option.key} onChoose={() => choose(option.key)} />)}
-        </fieldset>
-      )}
-      <div className="grid sm:grid-cols-2 gap-4">
-        <TextField label="Project name" value={name} maxLength={PROJECT_LIMITS.name} placeholder="Hall bathroom" autoFocus={shouldFocus} problem={problem} onChange={(value) => { setName(value); setIsNameOwn(value.trim() !== ""); setProblem(null); }} />
-        <SelectField label="Room" value={room} options={ROOM_OPTIONS} onChange={setRoom} />
-      </div>
-      <div className="mt-5 flex items-center gap-6">
-        <PrimaryButton type="submit">Create project</PrimaryButton>
-        {onCancel && <TextAction onClick={onCancel}>Cancel</TextAction>}
-      </div>
+    <form onSubmit={submit} noValidate className="ws-fade max-w-4xl">
+      <Card title="New project" titleId="new-project" description="You can change everything later.">
+        {options.length > 0 && (
+          <fieldset className="mb-5">
+            <legend className="mb-1.5" style={{ ...TYPE.fieldLabel, color: COLORS.inkMuted }}>Start from</legend>
+            <div className="grid md:grid-cols-2 gap-3">
+              <StartChoice value={BLANK} label="An empty project" detail="Nothing is filled in." isChosen={startKey === BLANK} onChoose={() => choose(BLANK)} />
+              {options.map((option) => <StartChoice key={option.key} value={option.key} label={option.label} detail={option.detail} isChosen={startKey === option.key} onChoose={() => choose(option.key)} />)}
+            </div>
+          </fieldset>
+        )}
+        <div className="grid sm:grid-cols-2 gap-4">
+          <TextField label="Project name" value={name} maxLength={PROJECT_LIMITS.name} placeholder="Hall bathroom" autoFocus={shouldFocus} problem={problem} onChange={(value) => { setName(value); setIsNameOwn(value.trim() !== ""); setProblem(null); }} />
+          <SelectField label="Room" value={room} options={ROOM_OPTIONS} onChange={setRoom} />
+        </div>
+        <div className="mt-5 flex flex-wrap items-center gap-2">
+          <PrimaryButton type="submit">Create project</PrimaryButton>
+          {onCancel && <SecondaryButton size="md" onClick={onCancel}>Cancel</SecondaryButton>}
+        </div>
+      </Card>
     </form>
   );
 }

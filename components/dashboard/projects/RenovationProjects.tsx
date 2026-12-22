@@ -15,8 +15,9 @@ import {
   type ProjectStart, type RenovationProject,
 } from "../../../lib/renovationProjects";
 import type { PanelProps } from "../PremiumDashboard";
+import { Card, Notice, SecondaryButton } from "../cards";
 import { EmptyState, Skeleton } from "../states";
-import { COLORS, SPACE, TYPE } from "../theme";
+import { COLORS, SHADOW, SPACE, TYPE } from "../theme";
 import { PrimaryButton, SectionHeader, TextAction, formatCurrency } from "../ui";
 import { useOpenProperty } from "../workspace/useOpenProperty";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
@@ -26,6 +27,8 @@ import { deleteProjectPhotos, newId, useRenovationProjects, type RenovationProje
 
 const RULE = `1px solid ${COLORS.hairline}`;
 const MAX_HOMES_OFFERED = 6;
+/** The focus ring goes inside the row, because the list around it cuts off anything past its edge. */
+const ROW_FOCUS_OFFSET_PX = -3;
 
 function NoHomeOpen({ onNavigate, onOpen }: Pick<PanelProps, "onNavigate"> & { onOpen: (id: string) => void }) {
   const { records } = useWorkspace();
@@ -37,17 +40,19 @@ function NoHomeOpen({ onNavigate, onOpen }: Pick<PanelProps, "onNavigate"> & { o
     );
   }
   return (
-    <div>
-      <EmptyState title="Open one of your homes">Projects belong to a home of your own, so none are kept for the sample property.</EmptyState>
-      <ul className="mt-5 max-w-xl" style={{ borderTop: RULE }}>
+    <Card title="Open one of your homes" titleId="projects-pick-home" description="Projects belong to a home of your own, so none are kept for the sample property." className="max-w-3xl">
+      <ul>
         {records.slice(0, MAX_HOMES_OFFERED).map((record) => (
-          <li key={record.id} className="py-3" style={{ borderBottom: RULE }}>
-            <TextAction onClick={() => onOpen(record.id)}><span className="sr-only">Open </span>{record.title}</TextAction>
+          <li key={record.id} style={{ borderTop: RULE }}>
+            <button type="button" onClick={() => onOpen(record.id)} className="ws-row w-full min-h-[48px] px-2 py-2.5 flex items-center justify-between gap-4 text-left" style={{ outlineOffset: ROW_FOCUS_OFFSET_PX }}>
+              <span className="min-w-0 break-words" style={{ ...TYPE.body, fontWeight: 500, color: COLORS.ink }}><span className="sr-only">Open </span>{record.title}</span>
+              <span aria-hidden="true" className="shrink-0" style={{ ...TYPE.caption, color: COLORS.accent }}>Open</span>
+            </button>
           </li>
         ))}
       </ul>
-      {records.length > MAX_HOMES_OFFERED && <div className="mt-4"><TextAction onClick={() => onNavigate("properties")}>See all your homes</TextAction></div>}
-    </div>
+      {records.length > MAX_HOMES_OFFERED && <div className="mt-3"><TextAction onClick={() => onNavigate("properties")}>See all your homes</TextAction></div>}
+    </Card>
   );
 }
 
@@ -60,19 +65,22 @@ function spendingLine(project: RenovationProject): string {
 
 function ProjectList({ projects, openId, onOpen }: { projects: readonly RenovationProject[]; openId: string | null; onOpen: (id: string) => void }) {
   return (
-    <ul aria-label="Projects" style={{ borderTop: RULE }}>
-      {projects.map((project) => {
+    <ul aria-label="Projects" className="ws-panel overflow-hidden">
+      {projects.map((project, index) => {
         const isOpen = project.id === openId;
         return (
-          <li key={project.id} style={{ borderBottom: RULE }}>
+          <li key={project.id} style={index > 0 ? { borderTop: RULE } : undefined}>
             <button
               type="button"
               aria-current={isOpen ? "true" : undefined}
               onClick={() => onOpen(project.id)}
-              className="ws-row w-full text-left px-3 py-3.5 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1"
-              style={{ borderLeft: `2px solid ${isOpen ? COLORS.accent : "transparent"}` }}
+              className="ws-row w-full text-left px-4 md:px-6 py-3 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-1"
+              style={{ outlineOffset: ROW_FOCUS_OFFSET_PX, backgroundColor: isOpen ? COLORS.accentSoft : undefined }}
             >
-              <span className="min-w-0 break-words" style={{ ...TYPE.body, fontWeight: 500, color: COLORS.ink }}>{projectName(project)}</span>
+              <span className="min-w-0 break-words" style={{ ...TYPE.body, fontWeight: isOpen ? 600 : 500, color: COLORS.ink }}>
+                {projectName(project)}
+                {isOpen && <span aria-hidden="true" className="ml-3" style={{ ...TYPE.source, fontWeight: 500, color: COLORS.accent }}>Open below</span>}
+              </span>
               <span style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{ROOMS[project.room]} · {PROJECT_STATUS[project.status]} · {spendingLine(project)}</span>
             </button>
           </li>
@@ -90,7 +98,7 @@ const PROBLEM_TEXT = {
 
 /** Stays in sight while the user works down a long project. The phone tab bar is below it. */
 function SaveStatus({ saveState }: Pick<RenovationProjectsState, "saveState">) {
-  const box = { ...TYPE.caption, color: COLORS.inkMuted, backgroundColor: COLORS.raised, border: RULE } as const;
+  const box = { ...TYPE.caption, color: COLORS.inkMuted, backgroundColor: COLORS.raised, border: RULE, borderRadius: "var(--ws-radius)", boxShadow: SHADOW.popover } as const;
   return (
     <div className="no-print sticky bottom-20 lg:bottom-4 z-10 pointer-events-none flex">
       <p role="status">{saveState === "saved" && <span className="ws-fade inline-block px-3 py-1.5" style={box}>Saved in this browser.</span>}</p>
@@ -140,14 +148,14 @@ function ProjectsWorkspace({ propertyId, onNavigate }: { propertyId: string; onN
   return (
     <div className={SPACE.block}>
       <div ref={topRef} tabIndex={-1} role="group" aria-label="Your projects" className="outline-none">
-        {storageProblem && <p role="alert" className="mb-4" style={{ ...TYPE.caption, color: COLORS.clay }}>{storageProblem}</p>}
-        {notice?.isProblem && <p role="alert" className="mb-4" style={{ ...TYPE.caption, color: COLORS.clay }}>{notice.text}</p>}
+        {storageProblem && <Notice tone="negative" role="alert" className="mb-4">{storageProblem}</Notice>}
+        {notice?.isProblem && <Notice tone="negative" role="alert" className="mb-4">{notice.text}</Notice>}
         <p role="status" className={notice && !notice.isProblem ? "mb-4" : ""} style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{notice && !notice.isProblem ? notice.text : ""}</p>
         {projects.length > 0 && <ProjectList projects={projects} openId={open?.id ?? null} onOpen={(id) => { setNotice(null); openProject(id); }} />}
         {!isCreating && (
-          <div className="mt-4">
+          <div className="mt-3">
             {canAddProject(projects)
-              ? <TextAction onClick={() => { setNotice(null); setMode({ kind: "new" }); }}>Start another project</TextAction>
+              ? <SecondaryButton onClick={() => { setNotice(null); setMode({ kind: "new" }); }}>Start another project</SecondaryButton>
               : <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>A home holds up to {PROJECT_LIMITS.projects} projects. Delete one to start another.</p>}
           </div>
         )}
