@@ -94,9 +94,12 @@ function window(side: Side, opening: Opening, columns: number, seed: number, has
 
 const FOUNDATION = 0.42;
 
+/** The sides of the house that things are built on. */
+const SIDES = { front: facingFront(FRONT), wing: facingFront(WING.front), back: facingBack(BACK), left: facingLeft(LEFT), right: facingRight(RIGHT) } as const;
+
 function walls(): number[] {
-  const { siding, trim, stone, iron } = MATERIAL;
-  const [front, wing, back, left, right] = [facingFront(FRONT), facingFront(WING.front), facingBack(BACK), facingLeft(LEFT), facingRight(RIGHT)];
+  const { siding, trim, stone } = MATERIAL;
+  const { front, wing, back, left, right } = SIDES;
   const wall = (side: Side, area: Opening, openings: readonly Opening[]) => [
     ...aroundOpenings({ ...area, bottom: FOUNDATION }, openings).flatMap((piece) => sheet(side, piece, 0, siding)),
     ...block(side, pane(area.left, area.right, -0.1, FOUNDATION), 0, 0.05, stone),
@@ -124,10 +127,17 @@ function walls(): number[] {
     ...block(wing, vent, 0, 0.055, MATERIAL.shutter),
     ...corner(front, LEFT, 1), ...corner(wing, WING.left, 1), ...corner(wing, WING.right, -1), ...corner(left, BACK, 1), ...corner(left, FRONT, -1),
     ...corner(right, -FRONT, 1), ...corner(right, -BACK, -1), ...corner(facingLeft(WING.left), WING.front, -1), ...corner(facingRight(WING.right), -WING.front, 1),
-    ...WINDOWS.front.flatMap((opening, i) => window(front, opening, 2, 0.13 + i * 0.17, opening.bottom > EAVE / 2)),
-    ...WINDOWS.wing.flatMap((opening, i) => window(wing, opening, i === 0 ? 3 : 2, 0.37 + i * 0.4, i === 1)),
-    ...WINDOWS.side.flatMap((opening, i) => [...window(left, opening, 2, 0.21 + i * 0.19), ...window(right, mirrored(opening), 2, 0.3 + i * 0.15)]),
-    // Gutters and a downspout.
+  ];
+}
+
+const frontWindows = () => WINDOWS.front.flatMap((opening, i) => window(SIDES.front, opening, 2, 0.13 + i * 0.17, opening.bottom > EAVE / 2));
+const wingWindows = () => WINDOWS.wing.flatMap((opening, i) => window(SIDES.wing, opening, i === 0 ? 3 : 2, 0.37 + i * 0.4, i === 1));
+const sideWindows = () => WINDOWS.side.flatMap((opening, i) => [...window(SIDES.left, opening, 2, 0.21 + i * 0.19), ...window(SIDES.right, mirrored(opening), 2, 0.3 + i * 0.15)]);
+
+/** Gutters and a downspout. */
+function gutters(): number[] {
+  const { trim, iron } = MATERIAL;
+  return [
     ...box([LEFT - 0.35, 5.62, 3.52], [WING.left - 0.3, 5.74, 3.64], trim), ...box([LEFT + 0.02, FOUNDATION, FRONT + 0.05], [LEFT + 0.1, 5.65, FRONT + 0.13], trim),
     ...box([LEFT - 0.35, 5.73, 3.53], [WING.left - 0.3, 5.745, 3.63], iron),
   ];
@@ -252,12 +262,19 @@ function grounds(): number[] {
   return [...flat(90, 0, 60, -80, MATERIAL.lawn), ...flat(1.2, 0.02, 40, PORCH.front, MATERIAL.paving)];
 }
 
-/** Triangles, SOLID_FLOATS numbers to a corner. */
-export function buildSolid(): number[] {
+function chimney(): number[] {
   const { left, right, back, front, bottom, top } = CHIMNEY;
   return [
-    ...walls(), ...ROOFS.flatMap((roof, i) => slab(roof, i === ROOFS.length - 1 ? 0.12 : 0.2)), ...porch(), ...door(), ...hall(), ...grounds(),
     ...box([left, bottom, back], [right, top, front], MATERIAL.brick), ...box([left - 0.09, top, back - 0.09], [right + 0.09, top + 0.14, front + 0.09], MATERIAL.paving),
     ...box([left + 0.22, top + 0.14, back + 0.2], [right - 0.22, top + 0.42, front - 0.2], MATERIAL.brick),
   ];
 }
+const roofs = () => ROOFS.flatMap((roof, i) => slab(roof, i === ROOFS.length - 1 ? 0.12 : 0.2));
+
+/** A part of the house at a time. */
+export function* solidParts(): Generator<number[]> {
+  for (const part of [walls, frontWindows, wingWindows, sideWindows, gutters, roofs, porch, door, hall, grounds, chimney]) yield part();
+}
+
+/** Triangles, SOLID_FLOATS numbers to a corner. */
+export const buildSolid = (): number[] => Array.from(solidParts()).flat();

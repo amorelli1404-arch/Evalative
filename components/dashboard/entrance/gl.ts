@@ -6,6 +6,7 @@
  */
 
 import type { Vec3 } from "../../../lib/entrance/house";
+import { REST, type Slices } from "../../../lib/entrance/slices";
 
 function shader(gl: WebGL2RenderingContext, type: number, source: string): WebGLShader {
   const made = gl.createShader(type);
@@ -15,7 +16,14 @@ function shader(gl: WebGL2RenderingContext, type: number, source: string): WebGL
   return made;
 }
 
-interface Compiling<Name extends string> { isDone: () => boolean; finish: () => Record<Name, Program>; drop: () => void }
+/** A driver that never says it is done is asked for the result after this long all the same. */
+const LONGEST_COMPILE_MS = 6000;
+
+interface Compiling<Name extends string> {
+  /** Waits for the driver without holding up the page, then checks one program to a slice. */
+  finish: () => Slices<Record<Name, Program>>;
+  drop: () => void;
+}
 
 /**
  * Hands every program to the driver at once, which compiles them side by side
@@ -32,7 +40,7 @@ export function startCompiling<Name extends string>(gl: WebGL2RenderingContext, 
     return { name, program, parts };
   });
   const isDone = () => progress === null || started.every(({ program }) => gl.getProgramParameter(program, progress.COMPLETION_STATUS_KHR) as boolean);
-  const finish = () => Object.fromEntries(started.map(({ name, program, parts }) => {
+  const check = ({ name, program, parts }: (typeof started)[number]): [Name, Program] => {
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(`${name}: ${parts.map((part) => gl.getShaderInfoLog(part)).join(" ")} ${gl.getProgramInfoLog(program)}`);
     parts.forEach((part) => gl.deleteShader(part));
     const places = new Map<string, WebGLUniformLocation | null>();
@@ -41,9 +49,19 @@ export function startCompiling<Name extends string>(gl: WebGL2RenderingContext, 
       return places.get(uniform) ?? null;
     };
     return [name, { program, at }];
-  })) as Record<Name, Program>;
+  };
+  function* finish(): Slices<Record<Name, Program>> {
+    const since = performance.now();
+    while (!isDone() && performance.now() - since < LONGEST_COMPILE_MS) yield REST;
+    const checked: [Name, Program][] = [];
+    for (const one of started) {
+      checked.push(check(one));
+      yield;
+    }
+    return Object.fromEntries(checked) as Record<Name, Program>;
+  }
   const drop = () => started.forEach(({ program, parts }) => { parts.forEach((part) => gl.deleteShader(part)); gl.deleteProgram(program); });
-  return { isDone, finish, drop };
+  return { finish, drop };
 }
 export interface Program { program: WebGLProgram; at: (uniform: string) => WebGLUniformLocation | null }
 

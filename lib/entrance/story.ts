@@ -8,6 +8,8 @@
  */
 
 export const STORY_LENGTH = 10;
+/** Where the real house starts to rise. The story waits here if it is not ready. */
+export const HOUSE_RISES_AT = 2.5;
 
 export type Keyframes = readonly (readonly [at: number, value: number])[];
 export type Track = (at: number) => number;
@@ -48,7 +50,7 @@ export const SCENE = {
   /** 0: loose strands of light. 1: the finished house. */
   build: track([[0.5, 0], [1.6, 0.3], [3.7, 1]]),
   /** Real walls, roof and garden take the place of the lines, from the ground up. */
-  real: track([[2.5, 0], [4, 1]]),
+  real: track([[HOUSE_RISES_AT, 0], [4, 1]]),
   windows: track([[2.9, 0], [4.2, 1]]),
   door: track([[6.7, 0], [8, 1]]),
   light: track([[6.7, 0.25], [8, 0.7], [9.2, 1.5], [10, 1.7]]),

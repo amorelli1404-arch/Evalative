@@ -7,8 +7,8 @@
  * dashboard rises out of the light at the end of the hall. Scrolling plays
  * it forward and back; a button plays it by itself; "Skip" is always there.
  * Once per visit (lib/entrance/gate.ts), and not at all with reduced motion,
- * without WebGL2 or on a computer too slow to draw it. The dashboard is mounted and loading underneath from
- * the start, so nobody waits for this.
+ * without WebGL2 or on a computer too slow to draw it. The dashboard is mounted
+ * and loading underneath from the start, so nobody waits for this.
  */
 
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
@@ -166,25 +166,15 @@ export default function Entrance({ children }: { children: ReactNode }) {
     const [canvas, scroller, frame] = [canvasRef.current, scrollerRef.current, frameRef.current];
     if (phase !== "playing" || !canvas || !scroller) return undefined;
     let scene: EntranceScene | null = null;
-    try {
-      scene = createEntranceScene(canvas);
-      scene?.resize(window.innerWidth, window.innerHeight);
-    } catch (error) {
-      scene?.dispose();
-      scene = null;
-      console.error("The entrance could not be drawn, so the dashboard opens without it.", error);
-    }
-    if (!scene) {
+    const giveUp = (why: string, error: unknown) => {
+      console.error(why, error);
       finish();
-      return undefined;
-    }
-    const drawn = scene;
+    };
     const resize = () => {
       try {
-        drawn.resize(window.innerWidth, window.innerHeight);
+        scene?.resize(window.innerWidth, window.innerHeight);
       } catch (error) {
-        console.error("The entrance could not be redrawn at this size, so the dashboard opens.", error);
-        finish();
+        giveUp("The entrance could not be redrawn at this size, so the dashboard opens.", error);
       }
     };
     const stopAutoplay = () => { autoplay.current = null; };
@@ -208,30 +198,50 @@ export default function Entrance({ children }: { children: ReactNode }) {
     let previous = performance.now();
     let seconds = 0;
     let at = 0;
+    const open = () => {
+      try {
+        scene = createEntranceScene(canvas);
+        scene?.resize(window.innerWidth, window.innerHeight);
+      } catch (error) {
+        giveUp("The entrance could not be drawn, so the dashboard opens without it.", error);
+        return;
+      }
+      if (!scene) {
+        finish();
+        return;
+      }
+      previous = performance.now();
+      request = requestAnimationFrame(tick);
+    };
     const tick = (now: number) => {
-      const elapsed = Math.min(MAX_FRAME_MS, now - previous);
+      if (!scene) return;
+      const elapsed = Math.max(0, Math.min(MAX_FRAME_MS, now - previous));
       previous = now;
-      seconds += elapsed / 1000;
       const range = Math.max(1, scroller.scrollHeight - scroller.clientHeight);
       const playing = autoplay.current;
       if (playing) {
         const progress = Math.min(1, (now - playing.startedAt) / PLAY_MS);
         scroller.scrollTop = range * (playing.from + (1 - playing.from) * smooth(Math.max(0, progress)));
       }
-      const target = Math.min(1, Math.max(0, scroller.scrollTop / range)) * STORY_LENGTH;
+      const asked = Math.min(1, Math.max(0, scroller.scrollTop / range)) * STORY_LENGTH;
+      const target = Math.min(asked, scene.reach());
+      // Playing by itself, it waits for the house instead of rushing to catch up.
+      if (playing && asked > target) autoplay.current = { ...playing, startedAt: playing.startedAt + elapsed };
       at = target + (at - target) * Math.exp(-elapsed / FOLLOW_MS);
       if (at >= ARRIVED) {
         finish();
         return;
       }
       try {
-        if (!drawn.draw({ at, seconds, grown: GROW_IN(seconds) })) {
+        const drawn = scene.draw({ at, seconds, grown: GROW_IN(seconds) });
+        if (drawn === "too slow") {
           skip();
           return;
         }
+        // The strands start to grow when they can first be seen.
+        if (drawn === "drawn") seconds += elapsed / 1000;
       } catch (error) {
-        console.error("The entrance could not go on, so the dashboard opens.", error);
-        finish();
+        giveUp("The entrance could not go on, so the dashboard opens.", error);
         return;
       }
       placeText(welcomeRef.current, TEXT.welcome, at);
@@ -240,7 +250,8 @@ export default function Entrance({ children }: { children: ReactNode }) {
       placeDashboard(frameRef.current, at);
       request = requestAnimationFrame(tick);
     };
-    request = requestAnimationFrame(tick);
+    // The welcome is on screen first; the drawing starts a frame later.
+    request = requestAnimationFrame(() => { request = requestAnimationFrame(open); });
     return () => {
       cancelAnimationFrame(request);
       window.removeEventListener("resize", resize);
@@ -248,7 +259,7 @@ export default function Entrance({ children }: { children: ReactNode }) {
       scroller.removeEventListener("wheel", stopAutoplay);
       scroller.removeEventListener("touchmove", stopAutoplay);
       canvas.removeEventListener("webglcontextlost", onLost);
-      drawn.dispose();
+      scene?.dispose();
       // Back to an ordinary box: a transform left behind would hold everything fixed to the screen.
       frame?.removeAttribute("style");
     };

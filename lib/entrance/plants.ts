@@ -79,12 +79,16 @@ function grass(count: number, random: Random): number[] {
   });
 }
 
-export function buildPlants(): number[] {
+const LAWNS = 16;
+const TUFTS_TO_A_LAWN = 1375;
+
+/** A plant or a stretch of lawn at a time. */
+export function* plantParts(): Generator<number[]> {
   const random = seeded(71);
-  return [
-    ...TREES.flatMap((tree) => fir(tree, random)),
-    ...SHRUBS.flatMap(([x, z, radius]) => shrub([x, radius * 0.8, z], radius, random)),
-    ...[-1.25, 1.25].flatMap((x) => shrub([x, FLOOR + 0.68, 3.51], 0.3, random)),
-    ...grass(22000, random),
-  ];
+  for (const tree of TREES) yield fir(tree, random);
+  for (const [x, z, radius] of SHRUBS) yield shrub([x, radius * 0.8, z], radius, random);
+  for (const x of [-1.25, 1.25]) yield shrub([x, FLOOR + 0.68, 3.51], 0.3, random);
+  for (let i = 0; i < LAWNS; i++) yield grass(TUFTS_TO_A_LAWN, random);
 }
+
+export const buildPlants = (): number[] => Array.from(plantParts()).flat();

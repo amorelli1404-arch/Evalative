@@ -3,15 +3,17 @@
  *
  * Draws one frame of the entrance (lib/entrance/story.ts) with WebGL2 and
  * nothing else: strands of light that build a frame, then the real house in
- * its place. Everything is made here, on arrival; nothing is downloaded.
+ * its place. Everything is made here; nothing is downloaded. The strands come
+ * first, and the house is made in slices between their frames.
  */
 
 import { buildHouse, type Vec3 } from "../../../lib/entrance/house";
-import { PLANT_ATTRIBUTES, PLANT_FLOATS, buildPlants, seeded } from "../../../lib/entrance/plants";
-import { SOLID_ATTRIBUTES, SOLID_FLOATS, buildSolid } from "../../../lib/entrance/solid";
-import { SCENE, STORY_LENGTH } from "../../../lib/entrance/story";
+import { PLANT_ATTRIBUTES, plantParts, seeded } from "../../../lib/entrance/plants";
+import { gather, inSlices, type Slices } from "../../../lib/entrance/slices";
+import { SOLID_ATTRIBUTES, solidParts } from "../../../lib/entrance/solid";
+import { HOUSE_RISES_AT, SCENE, STORY_LENGTH } from "../../../lib/entrance/story";
 import { COLORS } from "../theme";
-import { startCompiling, dropEasel, dropTarget, makeEasel, makeShadowMap, makeTarget, multiply, orthographic, perspective, vertexArray, viewMatrix, type Easel, type Program, type Target } from "./gl";
+import { dropEasel, dropTarget, makeEasel, makeShadowMap, makeTarget, multiply, orthographic, perspective, startCompiling, vertexArray, viewMatrix, type Easel, type Program, type Target } from "./gl";
 import { DEPTH_FRAGMENT, PLANT_FRAGMENT, PLANT_VERTEX, SKY_FRAGMENT, SKY_VERTEX, SOLID_FRAGMENT, SOLID_VERTEX } from "./materials";
 import { BEAD_FRAGMENT, BEAD_VERTEX, BLUR_FRAGMENT, COMPOSITE_FRAGMENT, LINE_FRAGMENT, LINE_VERTEX, SCREEN_VERTEX, STRAND_STEPS } from "./shaders";
 import { makeNoise, paintPictures } from "./textures";
@@ -21,7 +23,6 @@ const FOV = (35 * Math.PI) / 180;
 const NEAR = 0.08;
 const FAR = 160;
 const LINE_ATTRIBUTES = [3, 3, 3, 4, 4] as const;
-const LINE_FLOATS = 17;
 /** The strands' loose shape is laid out for the camera's first position, this far from it. */
 const FAN_DISTANCE = 21;
 /** Below this shape the words sit under the house instead of beside it. */
@@ -40,6 +41,10 @@ const PAUSE_MS = 250;
 const PAUSES_TO_GIVE_UP = 4;
 /** Slower than this even at the least detail, it is no longer worth watching. */
 const HOPELESS_FRAME_MS = 70;
+/** What making the house may take of each frame: a share of it, within these. */
+const WORK_SHARE = 0.35;
+const LEAST_WORK_MS = 5;
+const MOST_WORK_MS = 24;
 
 export interface EntranceFrame {
   /** Where in the story, 0 to STORY_LENGTH. */
@@ -48,11 +53,23 @@ export interface EntranceFrame {
   /** 0 to 1: how far the strands have grown in. */
   grown: number;
 }
+/** "waiting": nothing to show yet. "too slow": the computer has shown that it cannot keep up. */
+export type Drawn = "waiting" | "drawn" | "too slow";
 export interface EntranceScene {
-  /** False once the computer has shown that it cannot keep up. */
-  draw: (frame: EntranceFrame) => boolean;
+  draw: (frame: EntranceFrame) => Drawn;
+  /** How far the story can go for now: up to the house, until there is one. */
+  reach: () => number;
   resize: (width: number, height: number) => void;
   dispose: () => void;
+}
+interface Shape { array: WebGLVertexArrayObject; buffer: WebGLBuffer; count: number }
+interface House {
+  programs: Record<"depth" | "solid" | "plant" | "sky", Program>;
+  solid: Shape;
+  plants: Shape;
+  noise: WebGLTexture;
+  pictures: WebGLTexture;
+  shadow: ReturnType<typeof makeShadowMap>;
 }
 interface Targets { easel: Easel; sharp: Target; near: [Target, Target]; far: [Target, Target] }
 
@@ -69,32 +86,34 @@ export function createEntranceScene(canvas: HTMLCanvasElement): EntranceScene | 
   const gl = canvas.getContext("webgl2", { alpha: false, antialias: false, depth: false, powerPreference: "high-performance", failIfMajorPerformanceCaveat: true });
   if (!gl) return null;
   const isDeep = gl.getExtension("EXT_color_buffer_float") !== null;
-  // The strands come first; the house has until the reader scrolls to it.
-  const waiting = startCompiling(gl, {
-    depth: [SOLID_VERTEX, DEPTH_FRAGMENT],
-    solid: [SOLID_VERTEX, SOLID_FRAGMENT],
-    plant: [PLANT_VERTEX, PLANT_FRAGMENT],
-    sky: [SKY_VERTEX, SKY_FRAGMENT],
-  });
-  const programs = startCompiling(gl, {
+  const lightSources = startCompiling(gl, {
     line: [LINE_VERTEX, LINE_FRAGMENT],
     bead: [BEAD_VERTEX, BEAD_FRAGMENT],
     blur: [SCREEN_VERTEX, BLUR_FRAGMENT],
     composite: [SCREEN_VERTEX, COMPOSITE_FRAGMENT],
-  }).finish();
-  let house: ReturnType<typeof waiting.finish> | null = null;
+  });
+  let programs: Record<"line" | "bead" | "blur" | "composite", Program> | null = null;
+  let house: House | null = null;
+  /** The story has reached the house, and waits: more of each frame goes to making it. */
+  let isHurried = false;
+  /** Undoes everything made so far, however far that got. */
+  const undo: (() => void)[] = [lightSources.drop];
 
-  const [strands, solid, plants] = [strandData(), new Float32Array(buildSolid()), new Float32Array(buildPlants())];
-  const [lineCount, solidCount, plantCount] = [strands.length / LINE_FLOATS, solid.length / SOLID_FLOATS, plants.length / PLANT_FLOATS];
-  const shapes = {
-    line: vertexArray(gl, strands, LINE_ATTRIBUTES, 1),
-    bead: vertexArray(gl, strands, LINE_ATTRIBUTES, 0),
-    solid: vertexArray(gl, solid, SOLID_ATTRIBUTES, 0),
-    plant: vertexArray(gl, plants, PLANT_ATTRIBUTES, 1),
+  const makeShape = (data: Float32Array, sizes: readonly number[], divisor: number): Shape => {
+    const { array, buffer } = vertexArray(gl, data, sizes, divisor);
+    undo.push(() => { gl.deleteVertexArray(array); gl.deleteBuffer(buffer); });
+    return { array, buffer, count: data.length / sizes.reduce((sum, size) => sum + size, 0) };
   };
+  const makeTexture = (): WebGLTexture => {
+    const texture = gl.createTexture();
+    if (!texture) throw new Error("No WebGL texture could be created.");
+    undo.push(() => gl.deleteTexture(texture));
+    return texture;
+  };
+  const strands = strandData();
+  const shapes = { line: makeShape(strands, LINE_ATTRIBUTES, 1), bead: makeShape(strands, LINE_ATTRIBUTES, 0) };
   const emptyArray = gl.createVertexArray();
-  const [noise, pictures] = [makeNoise(gl), paintPictures(gl)];
-  const shadow = makeShadowMap(gl, SHADOW_SIZE);
+  undo.push(() => gl.deleteVertexArray(emptyArray));
   const stage = linear(COLORS.canvas);
 
   const useProgram = ({ program, at }: Program, numbers: Record<string, number>, matrices: Record<string, Float32Array> = {}) => {
@@ -113,7 +132,7 @@ export function createEntranceScene(canvas: HTMLCanvasElement): EntranceScene | 
   const sunView = viewMatrix([sunLook[0] + SUN[0] * 40, sunLook[1] + SUN[1] * 40, sunLook[2] + SUN[2] * 40], sunLook);
   const sunBox = orthographic(SHADOW_HALF, 10, 75);
   const sunMatrix = multiply(sunBox, sunView);
-  const castShadows = (depth: Program) => {
+  const castShadows = ({ programs: { depth }, solid, shadow }: House) => {
     gl.bindFramebuffer(gl.FRAMEBUFFER, shadow.framebuffer);
     gl.viewport(0, 0, SHADOW_SIZE, SHADOW_SIZE);
     gl.enable(gl.DEPTH_TEST);
@@ -121,8 +140,8 @@ export function createEntranceScene(canvas: HTMLCanvasElement): EntranceScene | 
     gl.depthMask(true);
     gl.clear(gl.DEPTH_BUFFER_BIT);
     useProgram(depth, { uDoor: 0, uReal: 9 }, { uView: sunView, uProj: sunBox });
-    gl.bindVertexArray(shapes.solid.array);
-    gl.drawArrays(gl.TRIANGLES, 0, solidCount);
+    gl.bindVertexArray(solid.array);
+    gl.drawArrays(gl.TRIANGLES, 0, solid.count);
   };
 
   let targets: Targets | null = null;
@@ -130,6 +149,8 @@ export function createEntranceScene(canvas: HTMLCanvasElement): EntranceScene | 
   let size = { width: 0, height: 0 };
   let detail = 0;
   let pace = { previous: 0, average: 0, frames: 0, pauses: 0 };
+  /** What making the house took of the last frame, which says nothing about how fast it draws. */
+  let worked = 0;
 
   const dropTargets = () => {
     if (!targets) return;
@@ -150,7 +171,7 @@ export function createEntranceScene(canvas: HTMLCanvasElement): EntranceScene | 
   };
   const keepPace = (): boolean => {
     const now = performance.now();
-    const took = now - pace.previous;
+    const took = now - pace.previous - worked;
     if (took > PAUSE_MS) pace = { ...pace, previous: now, pauses: pace.pauses + 1 };
     else pace = { previous: now, pauses: 0, average: pace.average + (took - pace.average) / Math.min(pace.frames + 1, FRAMES_TO_JUDGE), frames: pace.frames + 1 };
     if (pace.pauses >= PAUSES_TO_GIVE_UP) return false;
@@ -162,13 +183,13 @@ export function createEntranceScene(canvas: HTMLCanvasElement): EntranceScene | 
     return true;
   };
 
-  const soften = (from: Target, [first, second]: [Target, Target], knee: number) => {
+  const soften = (blur: Program, from: Target, [first, second]: [Target, Target], knee: number) => {
     gl.viewport(0, 0, first.width, first.height);
     const pass = (source: Target, into: Target, x: number, y: number, uKnee = 0) => {
-      useProgram(programs.blur, { uKnee });
+      useProgram(blur, { uKnee });
       gl.bindFramebuffer(gl.FRAMEBUFFER, into.framebuffer);
-      bindImage(programs.blur, "uImage", 0, source.texture);
-      gl.uniform2f(programs.blur.at("uStep"), x / into.width, y / into.height);
+      bindImage(blur, "uImage", 0, source.texture);
+      gl.uniform2f(blur.at("uStep"), x / into.width, y / into.height);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     };
     pass(from, first, 1, 0, knee);
@@ -177,17 +198,17 @@ export function createEntranceScene(canvas: HTMLCanvasElement): EntranceScene | 
     pass(first, second, 0, 1.6);
   };
 
-  const drawHouse = ({ depth, solid: walls, plant, sky }: NonNullable<typeof house>, eye: Vec3, seconds: number, at: number, uReal: number, matrices: Record<string, Float32Array>) => {
+  const drawHouse = ({ programs: { depth, solid: walls, plant, sky }, solid, plants, noise, pictures, shadow }: House, eye: Vec3, seconds: number, at: number, uReal: number, matrices: Record<string, Float32Array>) => {
     const light = { uReal, uPanes: SCENE.windows(at), uLight: SCENE.light(at) };
     const withSun = { ...matrices, uSun: sunMatrix };
     const door = SCENE.door(at);
     // Lines drawn on a face win over it.
     gl.enable(gl.POLYGON_OFFSET_FILL);
     gl.polygonOffset(1.5, 4);
-    gl.bindVertexArray(shapes.solid.array);
+    gl.bindVertexArray(solid.array);
     gl.colorMask(false, false, false, false);
     useProgram(depth, { uReal, uDoor: door }, matrices);
-    gl.drawArrays(gl.TRIANGLES, 0, solidCount);
+    gl.drawArrays(gl.TRIANGLES, 0, solid.count);
     gl.colorMask(true, true, true, true);
     gl.depthMask(false);
     gl.depthFunc(gl.EQUAL);
@@ -196,7 +217,7 @@ export function createEntranceScene(canvas: HTMLCanvasElement): EntranceScene | 
     bindImage(walls, "uNoise", 0, noise);
     bindImage(walls, "uShadow", 1, shadow.texture);
     bindImage(walls, "uPictures", 2, pictures, gl.TEXTURE_2D_ARRAY);
-    gl.drawArrays(gl.TRIANGLES, 0, solidCount);
+    gl.drawArrays(gl.TRIANGLES, 0, solid.count);
     gl.disable(gl.POLYGON_OFFSET_FILL);
     gl.depthMask(true);
     gl.depthFunc(gl.LEQUAL);
@@ -206,8 +227,8 @@ export function createEntranceScene(canvas: HTMLCanvasElement): EntranceScene | 
     gl.uniform3f(plant.at("uEye"), ...eye);
     bindImage(plant, "uShadow", 1, shadow.texture);
     bindImage(plant, "uPictures", 2, pictures, gl.TEXTURE_2D_ARRAY);
-    gl.bindVertexArray(shapes.plant.array);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, plantCount);
+    gl.bindVertexArray(plants.array);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, plants.count);
     gl.disable(gl.SAMPLE_ALPHA_TO_COVERAGE);
 
     useProgram(sky, { uReal }, matrices);
@@ -216,7 +237,7 @@ export function createEntranceScene(canvas: HTMLCanvasElement): EntranceScene | 
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   };
 
-  const drawScene = ({ easel, sharp }: Targets, { at, seconds, grown }: EntranceFrame, isNarrow: boolean) => {
+  const drawScene = ({ line, bead }: Record<"line" | "bead", Program>, { easel, sharp }: Targets, { at, seconds, grown }: EntranceFrame, isNarrow: boolean) => {
     const aspect = sharp.width / sharp.height;
     // A narrow screen steps back far enough to fit the house, until the walk to the door.
     const stepBack = isNarrow ? 1 + (Math.min(2.1, 1 / aspect) - 1) * clamp((SCENE.eyeZ(at) - 6) / 8) : 1;
@@ -226,17 +247,12 @@ export function createEntranceScene(canvas: HTMLCanvasElement): EntranceScene | 
     const halfWidth = Math.tan(FOV / 2) * FAN_DISTANCE * stepBack * aspect;
     const uReal = SCENE.real(at);
 
-    const isJustReady = house === null && (uReal > 0 || waiting.isDone());
-    if (isJustReady) house = waiting.finish();
-    if (isJustReady && house) castShadows(house.depth);
     gl.bindFramebuffer(gl.FRAMEBUFFER, easel.framebuffer);
     gl.viewport(0, 0, sharp.width, sharp.height);
     gl.depthMask(true);
     gl.disable(gl.BLEND);
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
-    // Drawn once out of sight, so the driver is warmed up before the house is first seen.
-    if (isJustReady && house) drawHouse(house, eye, seconds, STORY_LENGTH / 2, 1, matrices);
     gl.clearColor(0, 0, 0, 1);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
     if (uReal > 0 && house) drawHouse(house, eye, seconds, at, uReal, matrices);
@@ -247,12 +263,12 @@ export function createEntranceScene(canvas: HTMLCanvasElement): EntranceScene | 
       gl.enable(gl.BLEND);
       gl.blendFunc(gl.ONE, gl.ONE);
       gl.bindVertexArray(shapes.line.array);
-      useProgram(programs.line, { ...strand, uReal, uPixel: (2 * Math.tan(FOV / 2)) / sharp.height, uWidth: scale }, matrices);
-      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (STRAND_STEPS + 1) * 2, lineCount);
+      useProgram(line, { ...strand, uReal, uPixel: (2 * Math.tan(FOV / 2)) / sharp.height, uWidth: scale }, matrices);
+      gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, (STRAND_STEPS + 1) * 2, shapes.line.count);
       gl.disable(gl.DEPTH_TEST);
       gl.bindVertexArray(shapes.bead.array);
-      useProgram(programs.bead, { ...strand, uScale: scale }, matrices);
-      gl.drawArrays(gl.POINTS, 0, lineCount);
+      useProgram(bead, { ...strand, uScale: scale }, matrices);
+      gl.drawArrays(gl.POINTS, 0, shapes.bead.count);
       gl.disable(gl.BLEND);
     }
     gl.disable(gl.DEPTH_TEST);
@@ -261,16 +277,80 @@ export function createEntranceScene(canvas: HTMLCanvasElement): EntranceScene | 
     gl.blitFramebuffer(0, 0, sharp.width, sharp.height, 0, 0, sharp.width, sharp.height, gl.COLOR_BUFFER_BIT, gl.NEAREST);
   };
 
-  const draw = (frame: EntranceFrame) => {
-    if (!keepPace()) return false;
-    if (!targets || gl.isContextLost()) return true;
+  /** Out of sight, so the driver is warmed up before the house is first seen. */
+  const rehearse = (made: House) => {
+    if (!targets) return;
+    const { easel, sharp } = targets;
+    const at = STORY_LENGTH / 2;
+    gl.bindFramebuffer(gl.FRAMEBUFFER, easel.framebuffer);
+    gl.viewport(0, 0, sharp.width, sharp.height);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
+    gl.depthMask(true);
+    gl.clear(gl.DEPTH_BUFFER_BIT);
+    const eye: Vec3 = [SCENE.eyeX(at), SCENE.eyeY(at), SCENE.eyeZ(at)];
+    drawHouse(made, eye, 0, at, 1, { uView: viewMatrix(eye, [SCENE.lookX(at), SCENE.lookY(at), 0]), uProj: perspective(FOV, sharp.width / sharp.height, NEAR, FAR, 0, 0) });
+  };
+
+  /** All there is to make, in the order it is needed. Anything the frames in between change is set again after each pause. */
+  const make = function* (): Slices {
+    programs = yield* lightSources.finish();
+    const houseSources = startCompiling(gl, {
+      depth: [SOLID_VERTEX, DEPTH_FRAGMENT],
+      solid: [SOLID_VERTEX, SOLID_FRAGMENT],
+      plant: [PLANT_VERTEX, PLANT_FRAGMENT],
+      sky: [SKY_VERTEX, SKY_FRAGMENT],
+    });
+    undo.push(houseSources.drop);
+    yield;
+    const [noise, pictures] = [makeTexture(), makeTexture()];
+    yield* makeNoise(gl, noise);
+    yield;
+    yield* paintPictures(gl, pictures);
+    yield;
+    const solid = makeShape(yield* gather(solidParts()), SOLID_ATTRIBUTES, 0);
+    yield;
+    const plants = makeShape(yield* gather(plantParts()), PLANT_ATTRIBUTES, 1);
+    yield;
+    const shadow = makeShadowMap(gl, SHADOW_SIZE);
+    undo.push(() => { gl.deleteTexture(shadow.texture); gl.deleteFramebuffer(shadow.framebuffer); });
+    const made: House = { programs: yield* houseSources.finish(), solid, plants, noise, pictures, shadow };
+    castShadows(made);
+    yield;
+    rehearse(made);
+    yield;
+    house = made;
+  };
+  const work = inSlices(make());
+  let isMade = false;
+  const keepWorking = () => {
+    if (isMade) return;
+    const start = performance.now();
+    isMade = work.run(isHurried ? MOST_WORK_MS : Math.max(LEAST_WORK_MS, Math.min(MOST_WORK_MS, pace.average * WORK_SHARE)));
+    worked = performance.now() - start;
+  };
+
+  const draw = (frame: EntranceFrame): Drawn => {
+    if (gl.isContextLost()) return "waiting";
+    const isSteady = programs === null || keepPace();
+    worked = 0;
+    if (!isSteady) return "too slow";
+    isHurried = frame.at > HOUSE_RISES_AT - 0.5;
+    keepWorking();
+    if (!programs || !targets) {
+      // An untouched canvas is black; this is the page's own color.
+      gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+      gl.clearColor(Math.sqrt(stage[0]), Math.sqrt(stage[1]), Math.sqrt(stage[2]), 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+      return "waiting";
+    }
     const { sharp, near, far } = targets;
     const isNarrow = sharp.width / sharp.height < NARROW_ASPECT;
-    drawScene(targets, frame, isNarrow);
+    drawScene(programs, targets, frame, isNarrow);
     const real = SCENE.real(frame.at);
     gl.bindVertexArray(emptyArray);
-    soften(sharp, near, real * 0.42);
-    soften(near[1], far, 0);
+    soften(programs.blur, sharp, near, real * 0.42);
+    soften(programs.blur, near[1], far, 0);
     gl.bindFramebuffer(gl.FRAMEBUFFER, null);
     gl.viewport(0, 0, canvas.width, canvas.height);
     const { composite } = programs;
@@ -283,20 +363,16 @@ export function createEntranceScene(canvas: HTMLCanvasElement): EntranceScene | 
     bindImage(composite, "uNear", 1, near[1].texture);
     bindImage(composite, "uFar", 2, far[1].texture);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
-    return true;
+    return "drawn";
   };
 
   return {
     draw,
+    reach: () => (house ? STORY_LENGTH : HOUSE_RISES_AT),
     resize,
     dispose: () => {
       dropTargets();
-      if (house === null) waiting.drop();
-      [...Object.values(programs), ...Object.values(house ?? {})].forEach(({ program }) => gl.deleteProgram(program));
-      Object.values(shapes).forEach(({ array, buffer }) => { gl.deleteVertexArray(array); gl.deleteBuffer(buffer); });
-      gl.deleteVertexArray(emptyArray);
-      [noise, pictures, shadow.texture].forEach((texture) => gl.deleteTexture(texture));
-      gl.deleteFramebuffer(shadow.framebuffer);
+      undo.forEach((step) => step());
     },
   };
 }
