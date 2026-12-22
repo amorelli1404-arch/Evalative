@@ -13,6 +13,7 @@
  */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { accountMessage, accountStatus, type AccountMessage, type AccountStatus } from "../../../lib/accountAccess";
 import { readAssumptions } from "../../../lib/assumptionStorage";
 import { readConfirmedFigures, type ConfirmedFigures } from "../../../lib/enteredFigures";
 import { isLocalId, matchesSaved, readLocalProperties, type LocalProperty } from "../../../lib/localPortfolio";
@@ -41,6 +42,10 @@ export interface WorkspaceValue {
   isLoading: boolean;
   /** The account's properties could not be read. Ones kept in this browser are still listed. */
   isAccountUnavailable: boolean;
+  /** Why, and whether an earlier list is still being shown: a service that is not switched on is not a failed request. */
+  accountStatus: AccountStatus;
+  /** What to tell the user about it; null when all is well. Shown by ../AccountNotice. */
+  accountMessage: AccountMessage | null;
   /** Settles once both have answered; a failed reload is not thrown. */
   refresh: () => Promise<void>;
   /** Something that was not saved, said wherever the user is by now; null when there is nothing to say. */
@@ -52,6 +57,8 @@ export interface WorkspaceValue {
    * come back when it is opened again.
    */
   openRecord: (id: string | null) => void;
+  /** Goes back to the sample property if this one is still the one open, whichever page is showing by then. */
+  closeRecord: (id: string) => void;
   /** Says the figures on screen are now this browser-kept property's, after saving them under it. */
   adoptOwnRecord: (id: string) => void;
   commandScope: CommandScope | null;
@@ -307,6 +314,9 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
     const isStillThere = id !== null && id === current.ownId && isSlotCurrent();
     setPending(isStillThere ? null : { ownId: id });
   }, [isSlotCurrent]);
+  const closeRecord = useCallback((id: string) => {
+    if (actions.current.propertyId === id) openRecord(null);
+  }, [openRecord]);
   const adoptOwnRecord = useCallback((id: string) => {
     // The figures on screen are saved under this property now, so neither it nor the one they came from has changes waiting.
     const previousId = actions.current.ownId;
@@ -321,9 +331,17 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
 
   const isAccountUnavailable = saved === undefined && Boolean(properties.liveError);
   const isLoading = properties.isLoading && saved === undefined && !isAccountUnavailable;
+  const status = accountStatus({
+    propertiesError: properties.liveError,
+    propertyCount: saved?.length ?? null,
+    portfolioError: portfolioSource.liveError,
+    hasPortfolio: portfolio !== null,
+  });
+  const accountError = properties.liveError ?? portfolioSource.liveError;
+  const message = useMemo(() => accountMessage(status, accountError), [status, accountError]);
   const value = useMemo<WorkspaceValue>(
-    () => ({ prefs, updatePrefs, records, portfolio, isLoading, isAccountUnavailable, refresh, saveProblem, setSaveProblem, openRecord, adoptOwnRecord, commandScope, setCommandScope }),
-    [prefs, updatePrefs, records, portfolio, isLoading, isAccountUnavailable, refresh, saveProblem, openRecord, adoptOwnRecord, commandScope],
+    () => ({ prefs, updatePrefs, records, portfolio, isLoading, isAccountUnavailable, accountStatus: status, accountMessage: message, refresh, saveProblem, setSaveProblem, openRecord, closeRecord, adoptOwnRecord, commandScope, setCommandScope }),
+    [prefs, updatePrefs, records, portfolio, isLoading, isAccountUnavailable, status, message, refresh, saveProblem, openRecord, closeRecord, adoptOwnRecord, commandScope],
   );
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;
 }

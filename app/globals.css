@@ -185,34 +185,49 @@ a:focus-visible {
  * out-of-shell pieces (skip link, plan gate) can read them too.
  * --------------------------------------------------------------------- */
 :root {
-  --ws-canvas: #0C1217;
-  --ws-paper: #141C23;
-  --ws-hover: #19232B;
-  --ws-raised: #1F2A33;
-  --ws-line: #25313B;
-  --ws-line-strong: #3A4955;
-  --ws-ink: #EEF1F3;
-  --ws-ink-muted: #A9B4BD;
-  --ws-ink-faint: #8D9AA5;
-  --ws-accent: #8FBCD4;
-  --ws-ochre: #DDB171;
+  --ws-canvas: #0B1118;
+  --ws-sidebar: #111A23;
+  --ws-paper: #16212B;
+  --ws-hover: #19252F;
+  --ws-raised: #1C2935;
+  --ws-line: #293744;
+  --ws-line-strong: #3F5060;
+  --ws-ink: #F1F5F9;
+  --ws-ink-muted: #A4B1BF;
+  --ws-ink-faint: #8D9BA9;
+  --ws-accent: #8CC8EF;
+  --ws-accent-strong: #A9D7F5;
+  --ws-accent-soft: #17303F;
+  --ws-accent-line: rgba(140, 200, 239, 0.28);
+  /* A block set into a card: a touch darker than the card around it. */
+  --ws-inset: #121C25;
+  --ws-ochre: #E9B66D;
   --ws-gold: #F0BC5E;
   --ws-gold-light: #F9DFAE;
 
-  /* Interface feedback: 150-250ms. */
-  --ws-fast: 150ms;
-  --ws-base: 200ms;
-  --ws-slow: 250ms;
+  /* The timings of lib/motion.ts: press, hover, menu, tab, dialog, sidebar. */
+  --ws-press: 100ms;
+  --ws-fast: 140ms;
+  --ws-menu: 160ms;
+  --ws-base: 180ms;
+  --ws-dialog: 200ms;
+  --ws-slow: 220ms;
+  /* Out for arrivals; in and out for changes of size or place. */
   --ws-ease: var(--ease-editorial);
-  /* One-shot data animations, allowed to run longer than feedback. */
-  --ws-draw: 600ms;
-  --ws-settle: 500ms;
+  --ws-ease-layout: cubic-bezier(0.4, 0, 0.2, 1);
+  /* One-shot data animations: a chart moving to new figures, a chart drawn for the first time, a card settling. */
+  --ws-chart: 350ms;
+  --ws-draw: 450ms;
+  --ws-settle: 300ms;
   /* Anything that travels: a view, the next home, a panel. */
-  --ws-slide: 320ms;
+  --ws-slide: 300ms;
   /* Between one panel starting to move and the next. */
-  --ws-step: 60ms;
+  --ws-step: 40ms;
+  /* A changed figure stays lit this long. */
+  --ws-flash: 900ms;
   /* Ambient loading breath: slow on purpose, and it is not feedback. */
   --ws-breath: 1600ms;
+  --ws-turn: 800ms;
 
   /* Gap between the frame's panels, and around them on wide screens. */
   --ws-gap: 12px;
@@ -222,13 +237,13 @@ a:focus-visible {
   --ws-header-h: var(--ws-bar-h);
 
   /* Two corners: controls, and the panels that hold them. */
-  --ws-radius: 9px;
-  --ws-radius-panel: 18px;
+  --ws-radius: 10px;
+  --ws-radius-panel: 14px;
   --ws-shadow-panel: 0 1px 0 rgba(255, 255, 255, 0.025) inset;
 }
 @media (min-width: 1024px) {
   :root {
-    --ws-gap: 16px;
+    --ws-gap: 12px;
     --ws-bar-h: 64px;
     --ws-header-h: calc(var(--ws-bar-h) + var(--ws-gap) * 2);
   }
@@ -252,14 +267,19 @@ a:focus-visible {
 }
 .ws-bar-panel {
   height: var(--ws-bar-h);
-  background-color: var(--ws-paper);
+  background-color: var(--ws-sidebar);
   border-bottom: 1px solid var(--ws-line);
 }
 @media (min-width: 1024px) {
   .ws-frame {
     display: grid;
+    grid-template-columns: 240px minmax(0, 1fr);
     column-gap: var(--ws-gap);
     padding-inline: var(--ws-gap);
+    transition: grid-template-columns var(--ws-slow) var(--ws-ease-layout);
+  }
+  .ws-frame[data-sidebar="rail"] {
+    grid-template-columns: 72px minmax(0, 1fr);
   }
   /* The bar carries the canvas around it, so nothing shows above it on the way past. */
   .ws-bar {
@@ -338,9 +358,155 @@ a:focus-visible {
   }
 }
 
+/* Figures that belong together: one frame, a hairline between neighbours, and every row filled. */
+.ws-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1px;
+  overflow: hidden;
+  background-color: var(--ws-line);
+  border: 1px solid var(--ws-line);
+  border-radius: var(--ws-radius-panel);
+}
+.ws-stats > * {
+  /* A long amount is sized against its own box (FitFigure). */
+  container-type: inline-size;
+  flex: 1 1 var(--ws-stat-min, 168px);
+  padding: 14px 16px;
+  background-color: var(--ws-paper);
+}
+.ws-stats-paired {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+@media (min-width: 1024px) {
+  .ws-stats-paired {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+/* Inside a card the strip has the card's frame already, so it is set in rather than framed again. */
+.ws-panel .ws-stats {
+  border-radius: var(--ws-radius);
+}
+.ws-panel .ws-stats > * {
+  background-color: var(--ws-inset);
+}
+
+/* Browsers leave backgrounds off paper, so the lines between the figures are drawn as borders there. */
+@media print {
+  .ws-stats {
+    gap: 0;
+  }
+  .ws-stats > * {
+    border-right: 1px solid var(--ws-line);
+    border-bottom: 1px solid var(--ws-line);
+  }
+}
+
+/* Results that stay in view beside the controls that change them. On narrow
+   screens they sit above the controls and stay put, so nothing covers a field. */
+@media (min-width: 1024px) {
+  .ws-results {
+    position: sticky;
+    top: calc(var(--ws-header-h) + 12px);
+    align-self: start;
+  }
+  /* On a short window the card scrolls inside itself, so its last lines are never out of reach. */
+  .ws-results > .ws-panel {
+    max-height: calc(100vh - var(--ws-header-h) - 28px);
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ws-line-strong) transparent;
+  }
+}
+@media print {
+  .ws-results {
+    position: static;
+  }
+  .ws-results > .ws-panel {
+    max-height: none;
+    overflow: visible;
+  }
+}
+
+/* Rows of one list, with a line between them and none at either end. */
+.ws-divided + .ws-divided {
+  border-top-width: 1px;
+  border-top-color: var(--ws-line);
+}
+
+/* A framed block that is itself a control. Static cards never move. */
+.ws-lift {
+  transition: border-color var(--ws-fast) ease, background-color var(--ws-fast) ease, box-shadow var(--ws-fast) ease;
+}
+.ws-lift:hover {
+  border-color: var(--ws-line-strong) !important;
+  background-color: var(--ws-hover);
+  box-shadow: 0 6px 20px -8px rgba(0, 0, 0, 0.5);
+}
+.ws-lift:active {
+  background-color: var(--ws-raised);
+}
+
+/* A figure that has just changed stays lit for a moment. Twice, so a second change starts it again. */
+@keyframes ws-flash-a {
+  from {
+    background-color: var(--ws-accent-line);
+    box-shadow: 0 0 0 4px var(--ws-accent-line);
+  }
+}
+@keyframes ws-flash-b {
+  from {
+    background-color: var(--ws-accent-line);
+    box-shadow: 0 0 0 4px var(--ws-accent-line);
+  }
+}
+.ws-flash-a,
+.ws-flash-b {
+  border-radius: 4px;
+}
+.ws-flash-a {
+  animation: ws-flash-a var(--ws-flash) ease-out;
+}
+.ws-flash-b {
+  animation: ws-flash-b var(--ws-flash) ease-out;
+}
+
+/* Every action that is not the main one of its group. */
+.ws-secondary {
+  color: var(--ws-ink);
+  font-weight: 500;
+  background-color: transparent;
+  border: 1px solid var(--ws-line-strong);
+  border-radius: var(--ws-radius);
+  transition: background-color var(--ws-fast) ease, border-color var(--ws-fast) ease, transform var(--ws-press) ease;
+}
+.ws-secondary:hover:not(:disabled) {
+  background-color: var(--ws-raised);
+  border-color: var(--ws-ink-faint);
+}
+.ws-secondary:active:not(:disabled) {
+  transform: translateY(1px);
+}
+
 /* Anchor targets stop clear of it. */
 .ws-anchor {
   scroll-margin-top: calc(var(--ws-header-h) + 16px);
+}
+
+/* Moving by keyboard never leaves the focused control under the bars at the top or the phone tab bar at the bottom. */
+[data-view-content] :is(button, a, input, select, textarea, summary, [tabindex="0"]) {
+  scroll-margin-top: calc(var(--ws-header-h) + 16px);
+  scroll-margin-bottom: 88px;
+}
+/* The running total stays above the tab bar there, up to two lines tall. */
+@media (max-width: 1023.98px) {
+  [data-view-content] .ws-over-total :is(button, a, input, select, textarea, summary, [tabindex="0"]) {
+    scroll-margin-bottom: 176px;
+  }
+}
+[data-view-content] .ws-tabpanel :is(button, a, input, select, textarea, summary, [tabindex="0"]) {
+  scroll-margin-top: calc(var(--ws-header-h) + 76px);
 }
 
 .ws-root button:focus-visible,
@@ -385,22 +551,33 @@ a:focus-visible {
   outline: none;
 }
 
-/* Range sliders: hairline track, olive thumb. */
+/* Range sliders: a thin track and a thumb large enough for a finger. */
 .ws-range {
   -webkit-appearance: none;
   appearance: none;
   height: 28px;
   background: transparent;
 }
+.ws-range {
+  /* Filled up to the thumb. --ws-fill is the thumb's place from 0 to 1; without it the track is plain. */
+  --ws-track: linear-gradient(to right, var(--ws-accent) calc(var(--ws-fill, 0) * 100%), var(--ws-ink-faint) calc(var(--ws-fill, 0) * 100%));
+  cursor: pointer;
+}
 .ws-range::-webkit-slider-runnable-track {
   height: 4px;
   border-radius: 2px;
-  background: var(--ws-ink-faint);
+  background: var(--ws-track);
 }
 .ws-range::-moz-range-track {
   height: 4px;
   border-radius: 2px;
-  background: var(--ws-ink-faint);
+  background: var(--ws-track);
+}
+.ws-range:hover::-webkit-slider-thumb {
+  transform: scale(1.08);
+}
+.ws-range:hover::-moz-range-thumb {
+  transform: scale(1.08);
 }
 .ws-range::-webkit-slider-thumb {
   -webkit-appearance: none;
@@ -424,21 +601,15 @@ a:focus-visible {
 }
 
 /* Text actions: underline that sweeps in from the left. */
+/* A text underline rather than a drawn line, so every line of a link that wraps has one. */
 .ws-link {
   position: relative;
   padding-bottom: 2px;
-}
-.ws-link::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: 1px;
-  background: currentColor;
-  opacity: 0.35;
-  transform-origin: left;
-  transition: opacity var(--ws-base) ease, transform var(--ws-slow) var(--ws-ease);
+  text-decoration: underline;
+  text-decoration-color: var(--ws-line-strong);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 5px;
+  transition: text-decoration-color var(--ws-base) ease;
 }
 /* Easier to hit without moving the text around it. Kept to half the smallest
    gap between wrapped rows, so it never covers the action above or below. */
@@ -447,23 +618,42 @@ a:focus-visible {
   position: absolute;
   inset: -2px 0;
 }
-.ws-link:hover::after {
-  opacity: 1;
+.ws-link:hover {
+  text-decoration-color: currentColor;
 }
 .ws-link:active {
   opacity: 0.75;
 }
 
 .ws-primary {
-  transition: background-color var(--ws-fast) ease, transform var(--ws-fast) ease;
+  transition: background-color var(--ws-fast) ease, transform var(--ws-press) ease;
 }
 .ws-primary:hover:not(:disabled) {
-  background-color: #A9CEE1 !important;
+  background-color: var(--ws-accent-strong) !important;
 }
 .ws-primary:active:not(:disabled) {
   transform: translateY(1px);
 }
+/* The turning mark in a button that is working. */
+@keyframes ws-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.ws-spinner {
+  display: inline-block;
+  width: 15px;
+  height: 15px;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: ws-spin var(--ws-turn) linear infinite;
+}
 
+/* Two in a row read as one list. */
+.ws-disclosure + .ws-disclosure {
+  margin-top: 0;
+}
 .ws-disclosure summary::-webkit-details-marker {
   display: none;
 }
@@ -500,12 +690,20 @@ a:focus-visible {
     height: auto;
   }
 }
+/* Opened just before printing (useOpenForPrint), so it must not slide open. */
+@media print {
+  .ws-disclosure[data-print-open]::details-content {
+    height: auto !important;
+    content-visibility: visible !important;
+    transition: none !important;
+  }
+}
 
 /* Bars whose markup sets `width` (and, for the yield ladder, `left`) as a
    percentage. Kept for those users; both edges ease together so a bar
    never tears. New bars should use .ws-grow-x below instead. */
 .ws-grow {
-  transition: width var(--ws-slow) var(--ws-ease), left var(--ws-slow) var(--ws-ease);
+  transition: width var(--ws-chart) var(--ws-ease), left var(--ws-chart) var(--ws-ease);
 }
 /* Transform-based bar: full width, scaled from the left edge by --ws-p
    (0..1), so growing it never triggers layout. Used by Meter in ui.tsx. */
@@ -513,13 +711,13 @@ a:focus-visible {
   width: 100%;
   transform: scaleX(var(--ws-p, 0));
   transform-origin: left center;
-  transition: transform var(--ws-slow) var(--ws-ease);
+  transition: transform var(--ws-chart) var(--ws-ease);
 }
 
 @keyframes ws-enter {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
@@ -529,7 +727,7 @@ a:focus-visible {
 .ws-enter {
   /* backwards: the end state is the element's own, so nothing is left applied
      (a leftover transform would misplace fixed-position tooltips inside). */
-  animation: ws-enter var(--ws-slow) var(--ws-ease) backwards;
+  animation: ws-enter var(--ws-slide) var(--ws-ease) backwards;
 }
 
 /* Loading placeholders: a slow breath, not a shimmer sweep. */
@@ -543,7 +741,12 @@ a:focus-visible {
   }
 }
 .ws-skeleton {
+  border-radius: 6px;
   animation: ws-skeleton var(--ws-breath) ease-in-out infinite both;
+}
+/* A quick answer never shows its placeholder: it stays out of sight for the first moment. */
+.ws-wait {
+  animation: ws-in-fade var(--ws-base) ease var(--ws-dialog) backwards;
 }
 
 /* Opacity-only entrance for elements positioned with their own transform
@@ -611,6 +814,8 @@ a.ws-row:active,
   border-collapse: collapse;
 }
 .ws-table-scroll {
+  /* Positioned, so labels for screen readers inside a wide table scroll with it instead of widening the page. */
+  position: relative;
   overflow-x: auto;
 }
 .ws-table-scroll:focus-visible {
@@ -620,10 +825,13 @@ a.ws-row:active,
 .ws-table-hint {
   display: none;
 }
-@media (max-width: 639px) {
+/* Tablets show wide tables part by part too. */
+@media (max-width: 1023px) {
   .ws-table-hint {
     display: block;
   }
+}
+@media (max-width: 639px) {
   .ws-table--stack,
   .ws-table--stack tbody,
   .ws-table--stack tr,
@@ -674,36 +882,61 @@ a.ws-row:active,
 }
 
 /* ---------------------------------------------------------------------
- * Workspace opening stage (components/dashboard/PropertyHeader.tsx)
- * The visual fills the stage on wide screens and sits above the text on
- * narrow ones. Only transform and opacity animate.
+ * The property header (components/dashboard/PropertyHeader.tsx): the
+ * property on the left and its picture on the right, or the picture first
+ * as a low band on narrow screens. Only transform and opacity animate.
  * ------------------------------------------------------------------ */
 .ws-hero-visual {
-  height: 240px;
+  height: 164px;
 }
+@media (min-width: 640px) {
+  .ws-hero-visual {
+    height: 220px;
+  }
+}
+
+/* Two thirds for the property, one third for its picture. */
 @media (min-width: 1024px) {
   .ws-hero {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(300px, 44%);
-    min-height: clamp(420px, 52vh, 540px);
+    grid-template-columns: minmax(0, 1fr) minmax(260px, 33%);
   }
-  /* The visual is a framed plate inside the panel, not a full-bleed backdrop. */
   .ws-hero-visual {
     height: auto;
-    margin: 14px 14px 14px 0;
+    margin: 12px 12px 12px 0;
     border-radius: var(--ws-radius);
     border: 1px solid var(--ws-line);
   }
 }
-@media (min-width: 640px) {
-  .ws-hero-figures > * + * {
-    border-left: 1px solid var(--ws-line-strong);
+/* The two prices and the verdict: three across, or the prices side by side with the verdict under them. */
+.ws-hero-text {
+  container-type: inline-size;
+}
+.ws-hero-figures {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+/* "Estimated value" already says what this tag says, so it goes first where it would push the figure down a line. */
+@container (max-width: 190px) {
+  .ws-hero-figure:first-child .ws-hero-tag-spare {
+    display: none;
   }
 }
-@media (max-width: 639px) {
-  .ws-hero-figures > * + * {
-    border-top: 1px solid var(--ws-line);
+@container (max-width: 559px) {
+  .ws-hero-figures {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+  .ws-hero-figures > :last-child {
+    grid-column: 1 / -1;
+  }
+}
+.ws-hero-figure {
+  container-type: inline-size;
+  padding: 10px 14px 11px;
+  background-color: var(--ws-inset);
+  border: 1px solid var(--ws-line);
+  border-radius: var(--ws-radius);
 }
 @keyframes ws-hero-settle {
   from {
@@ -751,7 +984,7 @@ a.ws-row:active,
 :root {
   --ws-stage-h: 62vh;
   /* Solid enough that small muted type stays readable over a white wall in the sun. */
-  --ws-glass: rgba(15, 21, 27, 0.95);
+  --ws-glass: rgba(17, 26, 35, 0.95);
 }
 @media (min-width: 1280px) {
   :root {
@@ -787,8 +1020,8 @@ main:has(.ws-backdrop) {
   position: absolute;
   inset: 0;
   background-image:
-    linear-gradient(to top, var(--ws-canvas) 0%, rgba(12, 18, 23, 0) 42%),
-    linear-gradient(100deg, rgba(12, 18, 23, 0.7) 0%, rgba(12, 18, 23, 0.42) 50%, rgba(12, 18, 23, 0.1) 100%);
+    linear-gradient(to top, var(--ws-canvas) 0%, rgba(11, 17, 24, 0) 42%),
+    linear-gradient(100deg, rgba(11, 17, 24, 0.7) 0%, rgba(11, 17, 24, 0.42) 50%, rgba(11, 17, 24, 0.1) 100%);
 }
 @media (min-width: 1280px) {
   .ws-backdrop {
@@ -796,8 +1029,8 @@ main:has(.ws-backdrop) {
   }
   .ws-backdrop-scrim {
     background-image:
-      linear-gradient(to top, var(--ws-canvas) 0%, rgba(12, 18, 23, 0) 26%),
-      linear-gradient(100deg, rgba(12, 18, 23, 0.6) 14%, rgba(12, 18, 23, 0.42) 42%, rgba(12, 18, 23, 0) 68%);
+      linear-gradient(to top, var(--ws-canvas) 0%, rgba(11, 17, 24, 0) 26%),
+      linear-gradient(100deg, rgba(11, 17, 24, 0.6) 14%, rgba(11, 17, 24, 0.42) 42%, rgba(11, 17, 24, 0) 68%);
   }
 }
 /* A customer's photo can have a bright sky: darker behind the name, right across. */
@@ -805,12 +1038,12 @@ main:has(.ws-backdrop) {
   content: "";
   position: absolute;
   inset: 0;
-  background-color: rgba(12, 18, 23, 0.45);
+  background-color: rgba(11, 17, 24, 0.45);
 }
 @media (min-width: 1280px) {
   .ws-backdrop[data-own="true"] .ws-backdrop-scrim::before {
     background-color: transparent;
-    background-image: linear-gradient(to bottom, rgba(12, 18, 23, 0.56) 0, rgba(12, 18, 23, 0.56) 290px, rgba(12, 18, 23, 0) 460px);
+    background-image: linear-gradient(to bottom, rgba(11, 17, 24, 0.56) 0, rgba(11, 17, 24, 0.56) 290px, rgba(11, 17, 24, 0) 460px);
   }
 }
 
@@ -818,7 +1051,7 @@ main:has(.ws-backdrop) {
 .ws-frame:has(.ws-backdrop) .ws-sidebar,
 .ws-frame:has(.ws-backdrop) .ws-bar-panel {
   background-color: var(--ws-glass);
-  border: 1px solid rgba(238, 241, 243, 0.12);
+  border: 1px solid rgba(241, 245, 249, 0.12);
 }
 /* Small controls that lie straight on the photo on narrow screens. */
 .ws-frame:has(.ws-backdrop) .ws-pill:not([aria-current]),
@@ -845,7 +1078,7 @@ main:has(.ws-backdrop) {
   justify-content: flex-end;
   min-height: calc(62vh - 250px);
   padding-bottom: 20px;
-  text-shadow: 0 1px 18px rgba(12, 18, 23, 0.55);
+  text-shadow: 0 1px 18px rgba(11, 17, 24, 0.55);
 }
 .ws-stage-crumbs {
   margin-bottom: 10px;
@@ -942,9 +1175,9 @@ main:has(.ws-backdrop) {
 
 /* Set into a glass panel: a row, a reading, the tab bar. */
 .ws-stage-well {
-  background-color: rgba(238, 241, 243, 0.06);
-  border: 1px solid transparent;
-  border-radius: calc(var(--ws-radius) + 3px);
+  background-color: rgba(241, 245, 249, 0.05);
+  border: 1px solid rgba(241, 245, 249, 0.07);
+  border-radius: calc(var(--ws-radius) + 2px);
 }
 .ws-stage-chip {
   display: inline-flex;
@@ -987,8 +1220,8 @@ main:has(.ws-backdrop) {
   justify-content: center;
   position: relative;
   gap: 7px;
-  min-height: 44px;
-  border-radius: var(--ws-radius);
+  min-height: 40px;
+  border-radius: calc(var(--ws-radius) - 2px);
   color: var(--ws-ink-muted);
   transition: background-color var(--ws-fast) ease, color var(--ws-fast) ease;
 }
@@ -996,15 +1229,16 @@ main:has(.ws-backdrop) {
   color: var(--ws-ink);
 }
 .ws-stage-tab[aria-checked="true"] {
-  color: var(--ws-canvas);
+  color: var(--ws-ink);
 }
-/* The marker of a SlidingTabs group: one solid block that slides to the choice. */
+/* The marker of a SlidingTabs group: one block that slides to the choice. */
 .ws-tab-marker {
   position: absolute;
   inset: 0;
   z-index: 0;
-  border-radius: var(--ws-radius);
-  background-color: var(--ws-gold-light);
+  border-radius: calc(var(--ws-radius) - 2px);
+  background-color: var(--ws-accent-soft);
+  box-shadow: inset 0 0 0 1px var(--ws-accent-line);
 }
 
 /* The slider that reads the chart lies unseen over the plot; the plot shows its focus. */
@@ -1029,25 +1263,25 @@ main:has(.ws-backdrop) {
 @keyframes ws-stage-title {
   from {
     opacity: 0;
-    transform: translateY(12px);
+    transform: translateY(8px);
   }
 }
 @keyframes ws-in-up {
   from {
     opacity: 0;
-    transform: translateY(16px);
+    transform: translateY(8px);
   }
 }
 @keyframes ws-in-side {
   from {
     opacity: 0;
-    transform: translateX(24px);
+    transform: translateX(8px);
   }
 }
 @keyframes ws-in-left {
   from {
     opacity: 0;
-    transform: translateX(-24px);
+    transform: translateX(-8px);
   }
 }
 @keyframes ws-in-fade {
@@ -1223,11 +1457,27 @@ main:has(.ws-backdrop) {
 }
 
 /* Sidebar navigation rows. */
-.ws-nav-item {
+.ws-nav-item,
+.ws-nav-icon {
   transition: color var(--ws-fast) ease, background-color var(--ws-fast) ease;
 }
+/* Words appear as the sidebar opens; the icons beside them do not move. */
+.ws-nav-label {
+  animation: ws-in-fade var(--ws-slow) ease backwards;
+}
+.ws-kbd {
+  flex: none;
+  padding: 2px 7px;
+  font-family: inherit;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--ws-ink-muted);
+  background-color: var(--ws-raised);
+  border: 1px solid var(--ws-line);
+  border-radius: 6px;
+}
 .ws-nav-item:hover {
-  background-color: var(--ws-hover);
+  background-color: var(--ws-raised);
   color: var(--ws-ink) !important;
 }
 .ws-nav-item:active {
@@ -1327,7 +1577,7 @@ main:has(.ws-backdrop) {
   .ws-chip,
   .ws-nav-item,
   .ws-input,
-  .ws-link::after,
+  .ws-link,
   .ws-primary,
   .ws-path-arrow,
   .ws-disclosure-mark,
@@ -1355,6 +1605,10 @@ main:has(.ws-backdrop) {
     color: #111 !important;
     border-color: #ccc !important;
     box-shadow: none !important;
+  }
+  /* An empty box prints white: drawn for a dark screen it comes out filled, and reads as ticked. */
+  .ws-root input[type="checkbox"] {
+    color-scheme: light;
   }
   /* The page behind it, for a printout with background graphics switched on. */
   main:has(> .ws-root) {
@@ -1500,37 +1754,6 @@ main:has(.ws-backdrop) {
   font-size: 8.5pt;
   font-weight: 600;
 }
-.rp-kicker {
-  margin: 26pt 0 4pt;
-  color: #555555;
-}
-.rp-location {
-  margin-top: 4pt;
-  color: #555555;
-}
-.rp-cover-photo {
-  display: block;
-  width: 100%;
-  height: auto;
-  max-height: 3.4in;
-  margin-top: 16pt;
-  object-fit: cover;
-}
-.rp-cover-figures {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  gap: 12pt 18pt;
-  margin: 22pt 0 12pt;
-}
-.rp-cover-figures dt {
-  color: #555555;
-  font-size: 8pt;
-}
-.rp-cover-figures dd {
-  font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
-  font-size: 15pt;
-  line-height: 1.25;
-}
 .rp-section {
   margin-top: 26pt;
 }
@@ -1576,16 +1799,6 @@ main:has(.ws-backdrop) {
   color: #555555;
   font-size: 8pt;
 }
-.rp-chart {
-  display: block;
-  width: 100%;
-  max-width: 480pt;
-  margin-top: 12pt;
-  break-inside: avoid;
-  font-family: inherit;
-  -webkit-print-color-adjust: exact;
-  print-color-adjust: exact;
-}
 .rp-table-wrap {
   margin-top: 14pt;
   overflow-x: auto;
@@ -1624,7 +1837,7 @@ main:has(.ws-backdrop) {
 .rp-table thead th {
   border-bottom: 0.75pt solid #1a1a1a;
   color: #555555;
-  font-size: 0.9em;
+  font-size: max(12px, 0.9em);
   vertical-align: bottom;
 }
 .rp-table .rp-num {
@@ -1656,29 +1869,6 @@ main:has(.ws-backdrop) {
   font-size: 8pt;
 }
 
-/* "Prepared by" on the cover: a small ruled block, like a letterhead signature. */
-.rp-prepared-by {
-  margin-top: 16pt;
-  padding-top: 6pt;
-  border-top: 0.5pt solid #d5d5d5;
-  max-width: 70%;
-  line-height: 1.45;
-  break-inside: avoid;
-}
-.rp-prepared-by strong {
-  display: block;
-  margin-bottom: 2pt;
-  color: #1a1a1a;
-  font-size: 7.5pt;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-.rp-prepared-by a {
-  color: #234d75;
-  text-decoration: underline;
-  text-underline-offset: 2pt;
-}
 /* The preparer's own notes: a section of their own, set apart from the analysis. */
 .rp-user-notes {
   margin-top: 26pt;
@@ -1778,10 +1968,6 @@ main:has(.ws-backdrop) {
   }
   .rp-print-layer .rp-table-dense {
     min-width: 0;
-  }
-  .rp-print-layer .rp-new-page {
-    break-before: page;
-    margin-top: 0;
   }
   .rp-print-layer .rp-banner {
     break-inside: avoid;
@@ -2014,10 +2200,10 @@ main:has(.ws-backdrop) {
 }
 @media (prefers-reduced-motion: no-preference) {
   .ws-command[open] {
-    animation: ws-command-in var(--ws-base) cubic-bezier(0.16, 1, 0.3, 1);
+    animation: ws-command-in var(--ws-dialog) var(--ws-ease);
   }
   .ws-command[open]::backdrop {
-    animation: ws-fade var(--ws-base) ease-out;
+    animation: ws-fade var(--ws-dialog) ease-out;
   }
 }
 @keyframes ws-command-in {

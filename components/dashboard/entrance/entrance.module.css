@@ -3,7 +3,7 @@
   position: fixed;
   inset: 0;
   z-index: 200;
-  background: var(--ws-canvas, #0C1217);
+  background: var(--ws-canvas, #0B1118);
 }
 .stage canvas {
   display: block;
@@ -28,7 +28,7 @@
   overflow: hidden;
   opacity: 0;
   visibility: hidden;
-  background: #0C1217;
+  background: #0B1118;
   transform-origin: 50% 0;
   will-change: transform, opacity;
 }
@@ -41,7 +41,7 @@
   overscroll-behavior: contain;
   scrollbar-width: none;
   outline: none;
-  color: #EEF1F3;
+  color: #F1F5F9;
 }
 .scroller::-webkit-scrollbar {
   display: none;
@@ -70,7 +70,7 @@
   translate: -50% 0;
   width: min(620px, calc(100vw - 44px));
   text-align: center;
-  text-shadow: 0 0 24px #0C1217, 0 0 8px #0C1217;
+  text-shadow: 0 0 24px #0B1118, 0 0 8px #0B1118;
 }
 .moment h1,
 .moment h2 {
@@ -128,7 +128,7 @@
 }
 .enter {
   background: #F9DFAE;
-  color: #0C1217;
+  color: #0B1118;
 }
 .enter:hover {
   background: #FFE9BF;
@@ -143,16 +143,16 @@
   top: max(20px, env(safe-area-inset-top));
   right: clamp(16px, 3vw, 40px);
   z-index: 1;
-  border: 1px solid #3A4955;
-  background: rgba(12, 18, 23, 0.82);
-  color: #EEF1F3;
+  border: 1px solid #3F5060;
+  background: rgba(11, 17, 24, 0.82);
+  color: #F1F5F9;
 }
 .skip:hover {
   border-color: #8D9AA5;
 }
 .enter:focus-visible,
 .skip:focus-visible {
-  outline: 2px solid #8FBCD4;
+  outline: 2px solid #8CC8EF;
   outline-offset: 3px;
 }
 /* The words go under the house where there is no room beside it. */

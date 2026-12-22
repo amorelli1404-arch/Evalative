@@ -19,15 +19,16 @@ import { useCallback, useEffect, useRef, useState, type ComponentType, type Muta
 import { SWRConfig } from "swr";
 import { SWR_DEFAULTS } from "../../lib/api/hooks";
 import { buildViewHref, viewFromSearch } from "../../lib/viewUrl";
+import { showWidget } from "../../lib/workspacePrefs";
 import { resolveView, sectionOfView, viewDirection, viewOf, type ResolvedView, type WorkspaceSection } from "../../lib/workspaceNav";
 import { AssumptionsProvider, useConnectedProperty } from "./AssumptionsContext";
 import DashboardHome from "./DashboardHome";
 import DashboardOverview from "./DashboardOverview";
 import Entrance from "./entrance/Entrance";
 import SectionErrorBoundary from "./SectionErrorBoundary";
+import { Card, Notice, SecondaryButton } from "./cards";
 import { LoadingState, StatusDot } from "./states";
-import { COLORS, FONT_FAMILY, TYPE } from "./theme";
-import { Eyebrow, TextAction } from "./ui";
+import { COLORS, FONT_FAMILY } from "./theme";
 import { ViewTransition, WorkspaceMotion } from "./motion";
 import { STAGE_SLOT_ID } from "./home/stage/StageBackdrop";
 import WorkspaceTopBar from "./WorkspaceTopBar";
@@ -38,6 +39,9 @@ import { Icon } from "./workspace/icons";
 import ProfileProvider from "./workspace/ProfileProvider";
 import WorkspaceProvider, { useWorkspace } from "./workspace/WorkspaceProvider";
 import { useOpenProperty } from "./workspace/useOpenProperty";
+import { keepFieldClear } from "./workspace/keepFieldClear";
+import { useOpenForPrint } from "./workspace/useOpenForPrint";
+import { useSidebarRail } from "./workspace/useSidebarRail";
 import { useRecentActivity } from "./workspace/useRecentActivity";
 import { useRecordEnteredValues } from "./monitoring/useRecordEnteredValues";
 import { useMonthlySnapshot } from "./monthly/useMonthlySnapshot";
@@ -188,51 +192,41 @@ function describeWorkspace(connected: ReturnType<typeof useConnectedProperty>): 
 /**
  * Says so when the connected property cannot be loaded, or its sync has
  * stopped being polled, and offers the two ways out: ask again, or go back
- * to the sample property. Without it a saved property with an unreachable
+ * to the sample property. Both can take the notice away with the button
+ * just pressed, so the page then takes the focus (onUsed). Without it a saved property with an unreachable
  * backend would sit on "Syncing" with no end.
  */
-function ConnectionNotice() {
-  const { property, loadError, isSyncStalled, isLoadingProperty, retryLoad, disconnect } = useConnectedProperty();
+function ConnectionNotice({ onManage, onUsed }: { onManage: (() => void) | null; onUsed: () => void }) {
+  const { property, loadError, canRetryLoad, isSyncStalled, isLoadingProperty, retryLoad, disconnect } = useConnectedProperty();
   const hasSyncFailed = property?.data_sync_status === "failed";
   if (!loadError && !isSyncStalled && !hasSyncFailed) return null;
-  const message = loadError ?? (hasSyncFailed ? "Live data for this property could not be synced, and a sync cannot be restarted from here yet." : null) ?? "Syncing this property is taking longer than usual, so automatic checking has paused.";
+  const message = loadError ?? (hasSyncFailed ? "Live data for this property could not be synced." : null) ?? "Syncing this property is taking longer than usual, so automatic checking has paused.";
   const retryLabel = isLoadingProperty ? "Trying again…" : loadError ? "Try again" : "Check again";
   return (
-    <div role="alert" className="no-print mb-8 max-w-2xl pl-4 py-1" style={{ borderLeft: `2px solid ${loadError ? COLORS.clay : COLORS.ochre}` }}>
-      <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{message}</p>
-      <p className="mt-1 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        The figures below are typed-in or starting numbers, not live data for this property.
-      </p>
-      <div className="mt-3 flex flex-wrap gap-x-6 gap-y-2">
-        {/* A failed sync is a stored result: asking again only re-reads it, so no retry is offered for it. */}
-        {(loadError || isSyncStalled) && (
-          <button type="button" onClick={retryLoad} disabled={isLoadingProperty} className="ws-link text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-            {retryLabel}
-          </button>
-        )}
-        <button type="button" onClick={disconnect} className="ws-link text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Use the sample property
-        </button>
-      </div>
-    </div>
+    <Notice
+      role="alert"
+      tone={loadError ? "negative" : "warning"}
+      title={message}
+      className="no-print mb-4"
+      actions={
+        <>
+          {/* A failed sync is a stored result: asking again only re-reads it. My Properties can start the sync itself again. */}
+          {hasSyncFailed && !loadError && onManage && <SecondaryButton onClick={() => { onManage(); onUsed(); }}>Sync again in My Properties</SecondaryButton>}
+          {((loadError && canRetryLoad) || isSyncStalled) && <SecondaryButton onClick={retryLoad} isBusy={isLoadingProperty}>{retryLabel}</SecondaryButton>}
+          <SecondaryButton onClick={() => { disconnect(); onUsed(); }}>Use the sample property</SecondaryButton>
+        </>
+      }
+    >
+      The figures below are typed-in or starting numbers, not live data for this property. Everything still works on your own numbers.
+    </Notice>
   );
 }
 
 function MaxUpsell() {
   return (
-    <div className="py-16 max-w-xl">
-      <Eyebrow>Max</Eyebrow>
-      <h2 style={{ ...TYPE.viewTitle, color: COLORS.ink }}>
-        This engine is part of the Max plan.
-      </h2>
-      <p className="mt-3 text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        Cost-adjusted renovation returns, side-by-side capital decisions and rate-sensitivity tracking — built on the
-        same assumptions you&apos;re already using.
-      </p>
-      <a href="/pricing" className="ws-link inline-block mt-6 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-        Compare plans
-      </a>
-    </div>
+    <Card title="This engine is part of the Max plan" titleId="max-upsell-title" headingLevel={2} description="Cost-adjusted renovation returns, side-by-side capital decisions and rate-sensitivity tracking, built on the same assumptions you're already using.">
+      <a href="/pricing" className="ws-primary inline-flex items-center justify-center px-4 min-h-[44px] text-[15px]" style={{ fontWeight: 600, color: COLORS.canvas, backgroundColor: COLORS.accent }}>Compare plans</a>
+    </Card>
   );
 }
 
@@ -283,7 +277,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
   const [activeTab, setActiveTab] = useState<ViewKey>("home");
   // The connection only: the shell and its navigation do not re-render when an assumption is edited.
   const connectedProperty = useConnectedProperty();
-  const { prefs, updatePrefs, setCommandScope, saveProblem, setSaveProblem } = useWorkspace();
+  const { setCommandScope, saveProblem, setSaveProblem, updatePrefs } = useWorkspace();
   const { id: openId, ownRecord } = useOpenProperty();
   const { record: recordVisit } = useRecentActivity();
   useRecordEnteredValues();
@@ -293,6 +287,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
   const visitedViews = visited.propertyId === openId ? visited.views : [];
   const topRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  useOpenForPrint(contentRef);
   const anchorFrameRef = useRef(0);
   const shouldMoveFocusRef = useRef(false);
 
@@ -379,6 +374,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
     focusAddressForm();
   }, []);
 
+  const { hasSidebar, isRail, toggleRail } = useSidebarRail();
   // A property kept in this browser is remembered by its id, so it stays open while its figures are edited.
   const openProperty = ownRecord ? { label: ownRecord.title, state: "Your figures", dot: COLORS.accent } : describeWorkspace(connectedProperty);
 
@@ -391,22 +387,25 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
     </span>
   );
 
+  const focusContent = () => contentRef.current?.focus({ preventScroll: true });
+
   return (
-    <div className={`ws-root ws-frame ws-frame-width w-full ${prefs.isSidebarCollapsed ? "lg:grid-cols-[72px_minmax(0,1fr)]" : "lg:grid-cols-[256px_minmax(0,1fr)]"}`} style={{ minHeight: "100vh" }}>
+    <div className="ws-root ws-frame ws-frame-width w-full" data-sidebar={isRail ? "rail" : "open"} style={{ minHeight: "100vh" }}>
       {/* Keyboard users can jump past the section list straight to the open section. */}
       <div id={STAGE_SLOT_ID} className="no-print contents" />
       <a href={`#${CONTENT_ID}`} className="ws-skip no-print" style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}>
         Skip to the section content
       </a>
-      <Sidebar activeSection={activeSection} activeView={activeTab} tier={tier} visitedViews={visitedViews} openProperty={openProperty} onSelect={navigate} onPrint={exportReport} />
-      <CommandMenu onNavigate={goTo} onAddProperty={addProperty} onPrint={print} />
+      <Sidebar isCollapsed={isRail} activeSection={activeSection} activeView={activeTab} tier={tier} visitedViews={visitedViews} openProperty={openProperty} onSelect={navigate} onPrint={exportReport} />
+      <CommandMenu onNavigate={goTo} onAddProperty={addProperty} onPrint={print} isSidebarCollapsed={isRail} onToggleSidebar={hasSidebar ? toggleRail : null} />
 
       <div className="min-w-0">
         <WorkspaceTopBar
           workspace={{
-            isSidebarCollapsed: prefs.isSidebarCollapsed,
-            onToggleSidebar: () => updatePrefs((current) => ({ ...current, isSidebarCollapsed: !current.isSidebarCollapsed })),
+            isSidebarCollapsed: isRail,
+            onToggleSidebar: toggleRail,
             onSearch: () => setCommandScope("all"),
+            onShowUpdates: () => updatePrefs((current) => ({ ...current, layouts: { ...current.layouts, [current.role]: showWidget(current.layouts[current.role], "updates") } })),
           }}
         />
         <div ref={topRef} className="ws-anchor w-full lg:hidden" >
@@ -428,15 +427,14 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
           </div>
         </div>
 
-        <div ref={contentRef} id={CONTENT_ID} tabIndex={-1} role="region" aria-label={viewOf(activeTab)?.label} className={`ws-anchor px-4 md:px-6 lg:px-0 pt-3 ${activeTab === "home" ? "lg:pt-0" : "lg:pt-8"} pb-28 lg:pb-16 print:!pb-0`} style={{ outline: "none" }}>
-          <ViewPills activeSection={activeSection} activeView={activeTab} tier={tier} isSidebarCollapsed={prefs.isSidebarCollapsed} onSelect={navigate} />
+        <div ref={contentRef} id={CONTENT_ID} onFocus={keepFieldClear} tabIndex={-1} role="region" aria-label={viewOf(activeTab)?.label} className={`ws-anchor px-4 md:px-6 lg:px-0 pt-3 ${activeTab === "home" ? "lg:pt-0" : "lg:pt-1"} pb-28 lg:pb-16 print:!pb-0`} style={{ outline: "none" }}>
+          <ViewPills activeSection={activeSection} activeView={activeTab} tier={tier} isSidebarCollapsed={isRail} onSelect={navigate} />
 
-          <ConnectionNotice />
+          {/* The property overview shows the address as its heading; every other view is named here. */}
+          {activeTab !== "overview" && <h1 className="sr-only">{viewOf(activeTab)?.label}</h1>}
+          <ConnectionNotice onManage={activeTab === "properties" ? null : () => navigate("properties")} onUsed={focusContent} />
           {saveProblem && (
-            <div role="alert" className="ws-panel no-print mb-6 p-4 flex flex-wrap items-center justify-between gap-x-6 gap-y-2" style={{ ...TYPE.body, color: COLORS.clay }}>
-              {saveProblem}
-              <TextAction onClick={() => { setSaveProblem(null); contentRef.current?.focus({ preventScroll: true }); }}>Close</TextAction>
-            </div>
+            <Notice role="alert" tone="negative" title={saveProblem} className="no-print mb-4" actions={<SecondaryButton onClick={() => { setSaveProblem(null); focusContent(); }}>Close</SecondaryButton>} />
           )}
 
           {/* Keyed by view, so each slides in once, from the side it lies on. */}

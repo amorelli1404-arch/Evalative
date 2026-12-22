@@ -5,9 +5,7 @@
  *
  * Sections that used to split one question across two sub-tabs -- one on
  * your own typed-in figures, one on the connected property's real data --
- * now show both on a single page. The real-data part appears only once a
- * property is synced, so the sample property never shows an empty "connect
- * first" panel next to a working model. Each part carries an id so that the
+ * now show both on a single page, the model first. Each part carries an id so that the
  * old view keys (metrics, dynamic_renovation, scenario) can still deep-link
  * to it; see VIEW_ALIASES in PremiumDashboard.
  */
@@ -20,19 +18,17 @@ import InvestmentModel from "./InvestmentModel";
 import InvestmentScenarioSimulator from "./InvestmentScenarioSimulator";
 import RenovationROI from "./RenovationROI";
 import ScenarioBuilder from "./ScenarioBuilder";
-import ScenarioComparison from "./ScenarioComparison";
+import ScenarioComparison, { SCENARIO_COMPARISON_ID } from "./ScenarioComparison";
 import { useSavedScenarios } from "./useSavedScenarios";
 import { useOpenProperty } from "./workspace/useOpenProperty";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { Eyebrow } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 import { WORKSPACE_ANCHORS } from "../../lib/workspaceNav";
 
-/** One part of a merged view. `showLabel` is off when the part already has its own heading. */
-function Part({ id, label, children, showLabel = true }: { id: string; label: string; children: ReactNode; showLabel?: boolean }) {
+/** One part of a merged view, spaced like any other section. Its content carries the visible heading. */
+function Part({ id, label, children }: { id: string; label: string; children: ReactNode }) {
   return (
-    <section id={id} aria-label={label} className="ws-anchor mt-16 pt-12" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-      {showLabel && <Eyebrow>{label}</Eyebrow>}
+    <section id={id} aria-label={label} className="ws-anchor mt-8">
       {children}
     </section>
   );
@@ -49,28 +45,15 @@ function useIsSynced(): boolean {
   return connectedProperty.propertyId !== null && connectedProperty.property?.data_sync_status === "synced";
 }
 
-/** Investment Analysis: the editable model, plus the real-data metrics once a property is synced. */
+/** Investment Analysis: the editable model, then the same questions answered from the property's data alone. */
 export function InvestmentAnalysisView(props: PanelProps) {
   const isSynced = useIsSynced();
   const homeKey = useHomeKey();
-  if (!isSynced) {
-    return (
-      <>
-        <InvestmentModel key={homeKey} {...props} />
-        <Part id={WORKSPACE_ANCHORS.metrics} label="Investment metrics" showLabel={false}>
-          <InvestmentMetrics {...props} />
-        </Part>
-      </>
-    );
-  }
   return (
     <>
-      <section id={WORKSPACE_ANCHORS.metrics} aria-label="This property's synced data" className="ws-anchor">
-        <Eyebrow>This property&apos;s synced data</Eyebrow>
-        <InvestmentMetrics {...props} />
-      </section>
-      <Part id="view-model" label="Your model · move the levers">
-        <InvestmentModel key={homeKey} {...props} />
+      <InvestmentModel key={homeKey} {...props} />
+      <Part id={WORKSPACE_ANCHORS.metrics} label={isSynced ? "This property's synced data" : "Investment metrics"}>
+        <InvestmentMetrics {...props} isSynced={isSynced} />
       </Part>
     </>
   );
@@ -82,7 +65,7 @@ export function RenovationView(props: PanelProps) {
     <>
       <RenovationROI onNavigate={props.onNavigate} />
       {props.tier === "max" ? (
-        <Part id={WORKSPACE_ANCHORS.costAdjusted} label="Adjusted for today's construction costs" showLabel={false}>
+        <Part id={WORKSPACE_ANCHORS.costAdjusted} label="Adjusted for today's construction costs">
           <DynamicRenovationEngine {...props} />
         </Part>
       ) : (
@@ -101,11 +84,11 @@ export function ReturnScenariosView() {
   const homeKey = useHomeKey();
   return (
     <>
-      <InvestmentScenarioSimulator key={homeKey} />
-      <Part id={WORKSPACE_ANCHORS.whatIf} label="What if · stress-test rate, rent and occupancy">
+      <InvestmentScenarioSimulator key={homeKey} scenarios={saved.scenarios} />
+      <Part id={WORKSPACE_ANCHORS.whatIf} label="What if: stress-test rate, rent and occupancy">
         <ScenarioBuilder key={homeKey} onSave={saved.save} />
       </Part>
-      <Part id="view-scenario-comparison" label="Scenario comparison">
+      <Part id={SCENARIO_COMPARISON_ID} label="Scenario comparison">
         <ScenarioComparison saved={saved} />
       </Part>
     </>

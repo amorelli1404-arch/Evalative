@@ -21,23 +21,23 @@
 
 import { AnimatePresence, MotionConfig, motion, useAnimate, type Transition } from "framer-motion";
 import { useEffect, useRef, type ReactNode } from "react";
-import { DURATION_MS, SLIDE_MS, staggerDelayMs } from "../../lib/motion";
+import { DURATION_MS, ENTRANCE_RISE_PX, ENTRANCE_TOTAL_MS, INTERACTION_MS, SLIDE_MS, STAGGER_STEP_MS, staggerDelayMs } from "../../lib/motion";
 
-/** The editorial curve from lib/motion.ts, as a Framer bezier. */
+/** The curves from lib/motion.ts, as Framer beziers: out for arrivals, in and out for changes of size or place. */
 export const EASE_EDITORIAL: [number, number, number, number] = [0.16, 1, 0.3, 1];
+export const EASE_LAYOUT: [number, number, number, number] = [0.4, 0, 0.2, 1];
 
 export const seconds = (ms: number) => ms / 1000;
 
-/** Spring for things that slide to a new place: the nav indicator, tab underlines. Damped past critical, so it never overshoots. */
-export const SLIDE_SPRING: Transition = { type: "spring", stiffness: 520, damping: 44, mass: 0.9 };
+/** For the marker of the open item sliding to its new place: the nav indicator, tab underlines. */
+export const MARKER_MOVE: Transition = { duration: seconds(INTERACTION_MS.tab), ease: EASE_LAYOUT };
 
 /** Where a view enters from. */
-const ENTER_FROM = { left: { x: -20, y: 0 }, right: { x: 20, y: 0 }, below: { x: 0, y: 14 } } as const;
+const ENTER_FROM = { left: { x: -ENTRANCE_RISE_PX, y: 0 }, right: { x: ENTRANCE_RISE_PX, y: 0 }, below: { x: 0, y: ENTRANCE_RISE_PX } } as const;
 export type EnterFrom = keyof typeof ENTER_FROM;
 
-/** Step between staggered items, and the most any item waits. */
-const STAGGER_STEP_MS = 35;
-const STAGGER_MAX_MS = 180;
+/** The most any staggered item waits, so the last one has settled when the entrance should be over. */
+const STAGGER_MAX_MS = ENTRANCE_TOTAL_MS - SLIDE_MS;
 
 export function WorkspaceMotion({ children }: { children: ReactNode }) {
   return (
@@ -103,7 +103,7 @@ export function Reveal({
     <Component
       // .ws-reveal prints fully visible even if the block was never scrolled to on screen.
       className={className ? `ws-reveal ${className}` : "ws-reveal"}
-      initial={{ opacity: 0, y: 14 }}
+      initial={{ opacity: 0, y: ENTRANCE_RISE_PX }}
       whileInView={{ opacity: 1, y: 0, transitionEnd: { transform: "none" } }}
       viewport={{ once: true, margin: "0px 0px -8% 0px" }}
       transition={{ duration: seconds(SLIDE_MS), ease: EASE_EDITORIAL, delay: seconds(staggerDelayMs(index, STAGGER_STEP_MS, STAGGER_MAX_MS)) }}

@@ -3,8 +3,8 @@
 /**
  * components/dashboard/charts/TrendChart.tsx
  *
- * A single recorded series over time -- LineChart with one line and a soft
- * fill under it.
+ * A single recorded series over time -- LineChart with one line, a soft
+ * fill under it and its figures in a folded table.
  */
 
 import LineChart from "./LineChart";
@@ -32,6 +32,7 @@ export default function TrendChart({ points, color, metric, formatValue, axisCap
       metric={metric}
       formatValue={formatValue}
       hasAreaFill
+      hasTable
       axisCaption={axisCaption}
       isDemo={isDemo}
     />

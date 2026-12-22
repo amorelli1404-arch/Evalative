@@ -35,11 +35,11 @@ export default function PhotoButton({ photo, title }: { photo: PropertyPhoto; ti
     <div className="no-print flex flex-col items-end gap-1.5">
       <div className="flex gap-1.5">
         {hasPhoto && (
-          <button type="button" aria-disabled={isBusy} onClick={() => { if (!isBusy) void run(photo.remove, true); }} className="ws-photo-button px-2.5 h-8" style={chip}>
+          <button type="button" aria-disabled={isBusy} onClick={() => { if (!isBusy) void run(photo.remove, true); }} className="ws-photo-button px-2.5 h-10" style={chip}>
             Remove<span className="sr-only"> the photo of {title}</span>
           </button>
         )}
-        <button ref={addRef} type="button" aria-disabled={isBusy} aria-describedby={problem ? problemId : undefined} title="Kept in this browser, never uploaded" onClick={() => { if (!isBusy) inputRef.current?.click(); }} className="ws-photo-button inline-flex items-center gap-1.5 px-2.5 h-8" style={chip}>
+        <button ref={addRef} type="button" aria-disabled={isBusy} aria-describedby={problem ? problemId : undefined} title="Kept in this browser, never uploaded" onClick={() => { if (!isBusy) inputRef.current?.click(); }} className="ws-photo-button inline-flex items-center gap-1.5 px-2.5 h-10" style={chip}>
           <Icon name="camera" size={15} />
           {isBusy ? "Saving…" : hasPhoto ? "Replace" : "Add photo"}
           <span className="sr-only"> of {title}</span>

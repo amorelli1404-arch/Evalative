@@ -29,7 +29,7 @@ export default function DisclaimerBanner({ variant, onDark = false }: Disclaimer
   const fontFamily = onDark ? "inherit" : FONT_FAMILY.body;
   if (variant === "compact") {
     return (
-      <p className="text-[11px] leading-snug" style={{ color: muted, fontFamily }}>
+      <p className={`${onDark ? "text-[13px]" : "text-[11px]"} leading-snug`} style={{ color: muted, fontFamily }}>
         {COMPACT_TEXT}
       </p>
     );

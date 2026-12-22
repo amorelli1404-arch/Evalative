@@ -2,7 +2,7 @@
  * components/dashboard/theme.ts
  *
  * The property workspace's own identity: rounded panels on a deep slate,
- * soft neutral type, one restrained steel-blue accent, green for gains, red
+ * soft neutral type, one restrained sky-blue accent, green for gains, red
  * for risk and amber for caution and sample data. Inter with tabular figures
  * for everything that is read or compared; the serif of the wordmark only for
  * the person's name and the names of their homes.
@@ -20,8 +20,9 @@ export {
   VERDICT_SENTIMENT,
   type VerdictSentiment,
 } from "../../lib/design-tokens";
+import type { CSSProperties } from "react";
 import type { VerdictSentiment } from "../../lib/design-tokens";
-import { COUNT_UP_MS, DRAW_MS, DURATION_MS, EASING, SETTLE_MS, SLIDE_MS } from "../../lib/motion";
+import { CHART_MS, COUNT_UP_MS, DRAW_MS, DURATION_MS, EASING, SETTLE_MS, SLIDE_MS } from "../../lib/motion";
 
 /**
  * The workspace's typefaces by role, so a call site says what the text is: a
@@ -33,40 +34,46 @@ export const FONT_FAMILY = { name: SERIF, display: INTER, body: INTER, mono: INT
 
 export const COLORS = {
   // Surfaces, darkest to lightest.
-  canvas: "#0C1217",
-  paper: "#141C23",
-  raised: "#1F2A33",
+  canvas: "#0B1118",
+  /** The sidebar and the top bar: one step off the canvas, one below a card. */
+  sidebar: "#111A23",
+  paper: "#16212B",
+  raised: "#1C2935",
+  /** A block set into a card. */
+  inset: "#121C25",
   // Row and nav hover: one step up from `paper`, one below `raised`.
-  hover: "#19232B",
+  hover: "#19252F",
   // Lines -- thin separators instead of boxed cards. Too faint to be the
   // only edge of a control; fields use `inkFaint`.
-  hairline: "#25313B",
-  lineStrong: "#3A4955",
+  hairline: "#293744",
+  lineStrong: "#3F5060",
   // Type.
-  ink: "#EEF1F3",
-  inkMuted: "#A9B4BD",
+  ink: "#F1F5F9",
+  inkMuted: "#A4B1BF",
   // Lightest tone still readable as small text: 4.5:1 or better on canvas, paper and raised.
-  inkFaint: "#8D9AA5",
+  inkFaint: "#8D9BA9",
   // The one brand colour: active navigation, focus, links, primary actions,
   // value ranges and the user's own assumptions. Never good or bad.
-  accent: "#8FBCD4",
-  accentSoft: "#182B37",
+  accent: "#8CC8EF",
+  /** The accent under the pointer. */
+  accentStrong: "#A9D7F5",
+  accentSoft: "#17303F",
   // Gains.
-  moss: "#74C29D",
-  mossSoft: "#162B22",
+  moss: "#55C99A",
+  mossSoft: "#143028",
   // Fills and marks only: too dark for text.
-  forest: "#418A69",
+  forest: "#3F8E6E",
   // Caution and sample data.
-  ochre: "#DDB171",
-  ochreSoft: "#2E2618",
+  ochre: "#E9B66D",
+  ochreSoft: "#31281A",
   // The first screen's warm light, from the company's gold: the dial, the years ahead, marks over the photo. Never a judgment.
   gold: "#F0BC5E",
   goldLight: "#F9DFAE",
   // Risk.
-  clay: "#E78F84",
-  claySoft: "#33201E",
-  slate: "#99A5B0",
-  slateSoft: "#1F2A33",
+  clay: "#F08080",
+  claySoft: "#372122",
+  slate: "#9BA8B5",
+  slateSoft: "#1C2935",
 } as const;
 
 export const SENTIMENT_STYLE: Record<VerdictSentiment, { fg: string; bg: string; label: string; symbol: string }> = {
@@ -132,19 +139,19 @@ export const TYPE = {
   homeName: { fontFamily: FONT_FAMILY.name, fontWeight: 600, fontSize: "clamp(1.75rem, 1.5rem + 0.8vw, 2.25rem)", lineHeight: 1.08, letterSpacing: "-0.005em" },
   /** The name of a home over the photograph that fills the first screen. */
   stageName: { fontFamily: FONT_FAMILY.name, fontWeight: 500, fontSize: "clamp(2.875rem, 1.6rem + 4.2vw, 5.75rem)", lineHeight: 0.98, letterSpacing: "-0.025em" },
-  /** The property name at the top of the workspace (the page h1). */
-  pageTitle: { ...DISPLAY, fontSize: "clamp(1.75rem, 1.35rem + 1.5vw, 2.5rem)", lineHeight: 1.1, letterSpacing: "-0.025em" },
-  /** The one title at the top of a view (h2 under the page h1). */
-  viewTitle: { ...DISPLAY, fontSize: "clamp(1.5rem, 1.3rem + 0.7vw, 1.875rem)", lineHeight: 1.15, letterSpacing: "-0.02em" },
-  /** A section inside a view. */
-  sectionTitle: { ...DISPLAY, fontSize: "1.25rem", lineHeight: 1.25, letterSpacing: "-0.015em" },
-  /** A sub-section or panel heading (h3). */
+  /** The property name at the top of the workspace (the page h1): 26px on a phone, 36px on a desktop. */
+  pageTitle: { ...DISPLAY, fontSize: "clamp(1.625rem, 1.42rem + 0.92vw, 2.25rem)", lineHeight: 1.12, letterSpacing: "-0.022em" },
+  /** The one title at the top of a view (h2 under the page h1), on the same scale. */
+  viewTitle: { ...DISPLAY, fontSize: "clamp(1.625rem, 1.42rem + 0.92vw, 2.25rem)", lineHeight: 1.15, letterSpacing: "-0.022em" },
+  /** A section inside a view: 19px to 22px. */
+  sectionTitle: { ...DISPLAY, fontSize: "clamp(1.1875rem, 1.1rem + 0.35vw, 1.375rem)", lineHeight: 1.25, letterSpacing: "-0.015em" },
+  /** A sub-section or card heading (h3): 17px. */
   subTitle: { ...DISPLAY, fontSize: "1.0625rem", lineHeight: 1.3, letterSpacing: "-0.01em" },
-  /** The headline figure of a view: the verdict, the estimated value. */
-  heroFigure: { ...DISPLAY, fontSize: "clamp(2rem, 1.6rem + 1.2vw, 2.75rem)", lineHeight: 1.05, letterSpacing: "-0.03em", fontVariantNumeric: TABULAR },
-  /** A prominent figure beside a heading or in a summary row. */
-  figureLarge: { ...DISPLAY, fontSize: "1.75rem", lineHeight: 1.1, letterSpacing: "-0.025em", fontVariantNumeric: TABULAR },
-  /** A stat value in a grid of figures. */
+  /** The headline figure of a view: the verdict, the estimated value. 30px to 38px. */
+  heroFigure: { ...DISPLAY, fontSize: "clamp(1.875rem, 1.7rem + 0.75vw, 2.375rem)", lineHeight: 1.05, letterSpacing: "-0.03em", fontVariantNumeric: TABULAR },
+  /** A prominent figure beside a heading or in a summary row: 26px. */
+  figureLarge: { ...DISPLAY, fontSize: "1.625rem", lineHeight: 1.1, letterSpacing: "-0.025em", fontVariantNumeric: TABULAR },
+  /** A stat value in a grid of figures: 22px. */
   stat: { ...DISPLAY, fontSize: "1.375rem", lineHeight: 1.1, letterSpacing: "-0.02em", fontVariantNumeric: TABULAR },
   /** A figure in running text, a table cell or a tooltip. */
   figure: { fontFamily: FONT_FAMILY.mono, fontVariantNumeric: TABULAR },
@@ -166,23 +173,22 @@ export const TYPE = {
  */
 export const SPACE = {
   /** Root of a view: its major sections. */
-  view: "flex flex-col gap-12",
+  view: "flex flex-col gap-8",
   /** Blocks inside one section. */
-  block: "flex flex-col gap-10",
+  block: "flex flex-col gap-6",
   /** Tightly related items: a heading, its figures and its note. */
-  stack: "flex flex-col gap-5",
+  stack: "flex flex-col gap-4",
+  /** Cards beside and below each other. */
+  cards: "grid gap-4",
   /** A ruled break between two merged views. */
-  divider: "mt-16 pt-12",
+  divider: "mt-12 pt-8",
   /** Heading on the left, body on the right; one column below lg. */
-  split: "grid lg:grid-cols-12 gap-8 lg:gap-14",
-  /** The one padding a Panel uses. */
-  panel: "p-5",
+  split: "grid lg:grid-cols-12 gap-6 lg:gap-8",
+  /** The one padding a Panel or Card uses. */
+  panel: "p-4 md:p-6",
 } as const;
 
-/**
- * Motion. Interface feedback runs 150-250ms; `transition` values are ready
- * to drop into `style`. The CSS side (app/globals.css) mirrors the numbers.
- */
+/** Motion, by the names call sites use. The one table of timings is INTERACTION_MS in lib/motion.ts; app/globals.css mirrors it. */
 export const MOTION = {
   fastMs: DURATION_MS.fast,
   baseMs: DURATION_MS.base,
@@ -190,8 +196,16 @@ export const MOTION = {
   /** Documented exceptions: one-shot data animations, not interface feedback. */
   countUpMs: COUNT_UP_MS,
   drawMs: DRAW_MS,
+  chartMs: CHART_MS,
   settleMs: SETTLE_MS,
   slideMs: SLIDE_MS,
   ease: EASING.standard,
   easeEditorial: EASING.editorial,
 } as const;
+
+/**
+ * The fill of a bar, square or line told apart by its color. With the class
+ * `ws-print-ink` it prints in the gray given here, so neighbors stay apart
+ * on paper, where the dark theme's own colors would not.
+ */
+export const inkFill = (color: string, ink: string): CSSProperties => ({ backgroundColor: color, "--ws-print-ink": ink }) as CSSProperties;

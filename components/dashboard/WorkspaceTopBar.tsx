@@ -11,7 +11,7 @@
  */
 
 import Link from "next/link";
-import type { CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import { SignedIn, SignedOut, SignInButton, UserButton, useAuth } from "@clerk/nextjs";
 import BrandWordmark from "../BrandWordmark";
 import { Icon } from "./workspace/icons";
@@ -20,6 +20,9 @@ import { UPDATES_ANCHOR } from "./UpdatesPanel";
 import { useNotificationsSource } from "./usePropertyData";
 
 const LINK_STYLE: CSSProperties = { ...TYPE.body, color: COLORS.inkMuted };
+
+/** Two seconds or so, for a home page that is still loading. */
+const UPDATES_WAIT_FRAMES = 120;
 
 /**
  * Opens the dashboard home at its updates list. On a workspace page it
@@ -41,20 +44,20 @@ function openUpdates() {
   const scroll = () => {
     const target = document.getElementById(UPDATES_ANCHOR);
     if (target) target.scrollIntoView({ block: "start" });
-    else if (tries++ < 30) window.requestAnimationFrame(scroll);
+    else if (tries++ < UPDATES_WAIT_FRAMES) window.requestAnimationFrame(scroll);
   };
   window.requestAnimationFrame(scroll);
 }
 
 /** A bell with the unread count. Hidden when the updates cannot be read, so it never promises a list that is not there. */
-function UpdatesBell() {
+function UpdatesBell({ onOpen }: { onOpen?: () => void }) {
   const updates = useNotificationsSource({ limit: 20 });
   if (updates.source !== "live") return null;
   const unread = updates.data?.unread_count ?? 0;
   return (
     <button
       type="button"
-      onClick={openUpdates}
+      onClick={() => { onOpen?.(); openUpdates(); }}
       aria-label={unread > 0 ? `Updates, ${unread} new` : "Updates, none new"}
       className="ws-icon-button relative"
       style={{ width: 36, height: 36, color: unread > 0 ? COLORS.ink : undefined }}
@@ -80,6 +83,8 @@ interface WorkspaceControls {
   isSidebarCollapsed: boolean;
   onToggleSidebar: () => void;
   onSearch: () => void;
+  /** Puts the updates list back on the home page if the reader has hidden it. */
+  onShowUpdates: () => void;
 }
 
 function SidebarToggle({ isSidebarCollapsed, onToggleSidebar }: WorkspaceControls) {
@@ -91,13 +96,20 @@ function SidebarToggle({ isSidebarCollapsed, onToggleSidebar }: WorkspaceControl
   );
 }
 
+/** The keys that open search, as this computer writes them. Known once mounted, so the server's guess is never flagged as a mismatch. */
+function SearchShortcut() {
+  const [isMac, setIsMac] = useState(false);
+  useEffect(() => setIsMac(/mac|iphone|ipad/i.test(window.navigator.platform)), []);
+  return <kbd className="ws-kbd">{isMac ? "⌘ K" : "Ctrl K"}</kbd>;
+}
+
 /** Looks like a field and opens the command menu, which has the real one. */
 function SearchField({ onSearch }: WorkspaceControls) {
   return (
-    <button type="button" onClick={onSearch} className="ws-switcher hidden lg:flex min-w-0 flex-1 max-w-[520px] items-center gap-3 px-3.5 h-10 text-left" style={{ ...TYPE.body, color: COLORS.inkMuted, backgroundColor: COLORS.canvas, border: `1px solid ${COLORS.hairline}`, borderRadius: "var(--ws-radius)" }}>
+    <button type="button" onClick={onSearch} className="ws-switcher hidden lg:flex min-w-0 flex-1 max-w-[520px] items-center gap-3 pl-3.5 pr-2 h-10 text-left" style={{ ...TYPE.body, fontSize: "14px", color: COLORS.inkMuted, backgroundColor: COLORS.canvas, border: `1px solid ${COLORS.hairline}`, borderRadius: "var(--ws-radius)" }}>
       <Icon name="search" size={16} />
       <span className="flex-1 truncate">Search properties, tools and reports</span>
-      <kbd style={{ ...TYPE.caption, color: COLORS.inkFaint }}>Ctrl K</kbd>
+      <SearchShortcut />
     </button>
   );
 }
@@ -119,7 +131,7 @@ export default function WorkspaceTopBar({ workspace }: { workspace?: WorkspaceCo
             </SignInButton>
           </SignedOut>
           <SignedIn>
-            <UpdatesBell />
+            <UpdatesBell onOpen={workspace?.onShowUpdates} />
             <UserButton afterSignOutUrl="/" />
           </SignedIn>
         </nav>

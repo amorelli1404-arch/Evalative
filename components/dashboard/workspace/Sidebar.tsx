@@ -12,14 +12,14 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
 import { isStepEntryView, stepOfView, visitedStepKeys } from "../../../lib/analysisPath";
 import { isSameQuery } from "../../../lib/propertyQuery";
 import { MAX_PINNED, togglePinned } from "../../../lib/workspacePrefs";
 import { WORKSPACE_SECTIONS, viewOf, type WorkspaceSection } from "../../../lib/workspaceNav";
 import BrandWordmark from "../../BrandWordmark";
 import type { DashboardTier, TabKey } from "../PremiumDashboard";
-import { SLIDE_SPRING } from "../motion";
+import { MARKER_MOVE } from "../motion";
 import Avatar from "../personal/Avatar";
 import { StatusDot } from "../states";
 import { COLORS, TYPE } from "../theme";
@@ -34,6 +34,8 @@ export interface OpenPropertyLabel {
 }
 
 interface SidebarProps {
+  /** The icon rail (useSidebarRail). */
+  isCollapsed: boolean;
   activeSection: WorkspaceSection;
   activeView: TabKey;
   tier: DashboardTier;
@@ -43,10 +45,17 @@ interface SidebarProps {
   onPrint: () => void;
 }
 
-/** The fill behind the open item; it slides from the last one to this one. */
+/** The fill behind the open item, with a short bar on its left edge; it slides from the last one to this one. */
 function Marker() {
-  return <motion.span layoutId="ws-view-marker" aria-hidden="true" className="absolute inset-0 -z-10" style={{ backgroundColor: COLORS.raised, borderRadius: "var(--ws-radius)" }} transition={SLIDE_SPRING} />;
+  return (
+    <motion.span layoutId="ws-view-marker" aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden" style={{ backgroundColor: COLORS.accentSoft, borderRadius: "var(--ws-radius)" }} transition={MARKER_MOVE}>
+      <span className="absolute left-0 top-1/2 -translate-y-1/2" style={{ width: 3, height: 18, borderRadius: "0 2px 2px 0", backgroundColor: COLORS.accent }} />
+    </motion.span>
+  );
 }
+
+/** Icons sit on one line whether the sidebar is open or a rail, so nothing jumps when it changes width. */
+const ICON_INSET_PX = 14;
 
 interface RowProps {
   icon?: IconName;
@@ -69,12 +78,12 @@ function Row({ icon, label, isCurrent = false, isStrong = false, isCollapsed = f
       aria-label={isCollapsed ? label : undefined}
       aria-current={isCurrent ? "page" : undefined}
       aria-expanded={isExpanded}
-      className={`ws-nav-item relative isolate w-full min-w-0 flex items-center gap-3 text-left text-[13.5px] ${isCollapsed ? "justify-center h-11" : icon ? "px-3 h-10" : "px-3 h-[34px]"}`}
-      style={{ fontFamily: TYPE.body.fontFamily, borderRadius: "var(--ws-radius)", color: isStrong ? COLORS.ink : COLORS.inkMuted, fontWeight: isStrong ? 550 : 450 }}
+      className={`ws-nav-item relative isolate w-full min-w-0 h-10 flex items-center text-left text-[14px] ${icon ? "gap-3" : "gap-2 pr-1"}`}
+      style={{ fontFamily: TYPE.body.fontFamily, paddingLeft: ICON_INSET_PX, paddingRight: icon ? 12 : undefined, borderRadius: "var(--ws-radius)", color: isStrong ? COLORS.ink : COLORS.inkMuted, fontWeight: isStrong ? 600 : 500 }}
     >
       {hasMarker && <Marker />}
-      {icon && <Icon name={icon} size={17} />}
-      {!isCollapsed && <span className="min-w-0 flex-1 truncate">{label}</span>}
+      {icon && <span className="ws-nav-icon flex" style={{ color: isStrong ? COLORS.accent : undefined }}><Icon name={icon} size={18} /></span>}
+      {!isCollapsed && <span className={`ws-nav-label min-w-0 flex-1 ${icon ? "truncate" : "leading-[1.2]"}`}>{label.split(" ").map((word, index) => <Fragment key={index}>{index > 0 && " "}<span className="whitespace-nowrap">{word}</span></Fragment>)}</span>}
       {!isCollapsed && trailing}
     </button>
   );
@@ -92,7 +101,7 @@ function PinButton({ view, label }: { view: TabKey; label: string }) {
       title={isFull ? `You can pin ${MAX_PINNED} tools` : isPinned ? "Unpin" : "Pin to the top"}
       disabled={isFull}
       onClick={() => updatePrefs((current) => ({ ...current, pinned: togglePinned(current.pinned, view) }))}
-      className="ws-pin absolute right-1 top-[5px] h-6 w-6 flex items-center justify-center"
+      className="ws-pin absolute right-1.5 top-2 h-6 w-6 flex items-center justify-center"
       style={{ color: isPinned ? COLORS.accent : COLORS.inkFaint, borderRadius: "var(--ws-radius)" }}
     >
       <Icon name="pin" size={13} />
@@ -101,7 +110,7 @@ function PinButton({ view, label }: { view: TabKey; label: string }) {
 }
 
 function GroupLabel({ children }: { children: ReactNode }) {
-  return <p className="px-2.5 mb-1" style={{ ...TYPE.caption, color: COLORS.inkFaint }}>{children}</p>;
+  return <p className="mb-1" style={{ ...TYPE.fieldLabel, paddingLeft: ICON_INSET_PX, color: COLORS.inkFaint }}>{children}</p>;
 }
 
 /** Pinned tools and saved property views: the user's own shortcuts. */
@@ -137,7 +146,7 @@ function Shortcuts({ activeView, onSelect }: Pick<SidebarProps, "activeView" | "
   );
 }
 
-function Sections({ activeSection, activeView, tier, visitedViews, onSelect, isCollapsed }: SidebarProps & { isCollapsed: boolean }) {
+function Sections({ activeSection, activeView, tier, visitedViews, onSelect, isCollapsed }: SidebarProps) {
   const { prefs } = useWorkspace();
   const openedSteps = visitedStepKeys(visitedViews);
   const isOpened = (key: string) => {
@@ -155,7 +164,7 @@ function Sections({ activeSection, activeView, tier, visitedViews, onSelect, isC
             <li key={section.key}>
               <Row icon={section.key} label={section.label} isCollapsed={isCollapsed} isStrong={isActive} isCurrent={isActive && !hasViews} isExpanded={hasViews && !isCollapsed ? isActive : undefined} hasMarker={isActive && !isOpen} onClick={() => onSelect(section.views[0].key)} />
               {isOpen && (
-                <ul className="ws-enter mt-1 mb-2 ml-[20px] pl-2" style={{ borderLeft: `1px solid ${COLORS.hairline}` }}>
+                <ul className="ws-enter mt-0.5 mb-2 pl-1.5 flex flex-col gap-0.5" style={{ marginLeft: ICON_INSET_PX + 8, borderLeft: `1px solid ${COLORS.hairline}` }}>
                   {section.views.map((view) => {
                     const isCurrent = view.key === activeView;
                     return (
@@ -166,7 +175,7 @@ function Sections({ activeSection, activeView, tier, visitedViews, onSelect, isC
                           isStrong={isCurrent}
                           hasMarker={isCurrent}
                           trailing={
-                            <span className="flex items-center gap-2" style={{ marginRight: prefs.pinned.includes(view.key) ? 22 : 4 }}>
+                            <span className="flex items-center gap-2" style={{ marginRight: prefs.pinned.includes(view.key) ? 26 : view.maxOnly || isOpened(view.key) ? 4 : 0 }}>
                               {view.maxOnly && <span style={{ ...TYPE.caption, fontSize: "13px", color: tier === "max" ? COLORS.accent : COLORS.inkFaint }}>Max</span>}
                               {isOpened(view.key) && <><StatusDot color={COLORS.moss} size={5} /><span className="sr-only"> (opened)</span></>}
                             </span>
@@ -190,7 +199,7 @@ function Sections({ activeSection, activeView, tier, visitedViews, onSelect, isC
 /** The logo, or its first letter's worth of it on the collapsed rail. */
 function Brand({ isCollapsed }: { isCollapsed: boolean }) {
   return (
-    <Link href="/" aria-label="Evalative home" className={`shrink-0 flex items-center h-10 mb-4 overflow-hidden ${isCollapsed ? "justify-center" : "px-2"}`}>
+    <Link href="/" aria-label="Evalative home" className="shrink-0 flex items-center h-10 mb-4 overflow-hidden" style={{ paddingLeft: ICON_INSET_PX - 1 }}>
       {isCollapsed ? <span className="block overflow-hidden" style={{ width: 20 }}><BrandWordmark height={26} onDark alt="" /></span> : <BrandWordmark height={27} onDark alt="" />}
     </Link>
   );
@@ -207,13 +216,14 @@ function Identity({ tier, isCollapsed, isCurrent, onOpen }: { tier: DashboardTie
       aria-label={`${title}. Open your workspace profile`}
       aria-current={isCurrent ? "page" : undefined}
       title={isCollapsed ? title : undefined}
-      className={`ws-nav-item w-full min-w-0 shrink-0 flex items-center gap-3 text-left ${isCollapsed ? "justify-center h-12" : "px-2 py-2"}`}
-      style={{ borderRadius: "var(--ws-radius)" }}
+      className="ws-nav-item w-full min-w-0 shrink-0 flex items-center gap-3 text-left h-[52px] pr-2"
+      style={{ paddingLeft: ICON_INSET_PX - 8, borderRadius: "var(--ws-radius)" }}
     >
       <Avatar name={name} photoUrl={photoUrl} size={34} />
       {!isCollapsed && (
-        <span className="min-w-0 flex-1">
-          <span className="block truncate text-[13.5px]" style={{ fontWeight: 550, color: COLORS.ink }}>{title}</span>
+        <span className="ws-nav-label min-w-0 flex-1">
+          {/* A long name takes a second line rather than losing its end. */}
+          <span className="line-clamp-2 text-[14px] leading-tight" style={{ fontWeight: 600, color: COLORS.ink }}>{title}</span>
           <span className="block" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{tier === "max" ? "Max plan" : "Pro plan"}</span>
         </span>
       )}
@@ -222,26 +232,25 @@ function Identity({ tier, isCollapsed, isCurrent, onOpen }: { tier: DashboardTie
 }
 
 export default function Sidebar(props: SidebarProps) {
-  const { prefs, setCommandScope } = useWorkspace();
-  const { openProperty } = props;
-  const isCollapsed = prefs.isSidebarCollapsed;
+  const { setCommandScope } = useWorkspace();
+  const { openProperty, isCollapsed } = props;
 
   return (
-    <aside aria-label="Workspace" className="ws-sidebar ws-panel no-print hidden lg:flex flex-col self-start overflow-y-auto overflow-x-hidden ws-scroll p-3">
+    <aside aria-label="Workspace" className="ws-sidebar ws-panel no-print hidden lg:flex flex-col self-start overflow-y-auto overflow-x-hidden ws-scroll p-3" style={{ backgroundColor: COLORS.sidebar }}>
       <Brand isCollapsed={isCollapsed} />
       <button
         type="button"
         onClick={() => setCommandScope("properties")}
         aria-label={`Switch property. Open now: ${openProperty.label}, ${openProperty.state}`}
         title={isCollapsed ? openProperty.label : undefined}
-        className={`ws-switcher w-full shrink-0 mb-5 flex items-center gap-3 text-left ${isCollapsed ? "justify-center h-11" : "px-3 py-2.5"}`}
-        style={{ border: `1px solid ${COLORS.hairline}`, borderRadius: "var(--ws-radius)", backgroundColor: COLORS.canvas }}
+        className="ws-switcher w-full min-h-[44px] shrink-0 mb-4 flex items-center gap-3 text-left py-2 pr-3"
+        style={{ paddingLeft: ICON_INSET_PX + 4, border: `1px solid ${COLORS.hairline}`, borderRadius: "var(--ws-radius)", backgroundColor: COLORS.canvas }}
       >
         <StatusDot color={openProperty.dot} />
         {!isCollapsed && (
           <>
-            <span className="min-w-0 flex-1">
-              <span className="block truncate text-[13px]" style={{ fontWeight: 550, color: COLORS.ink }}>{openProperty.label}</span>
+            <span className="ws-nav-label min-w-0 flex-1">
+              <span className="block truncate text-[14px]" style={{ fontWeight: 600, color: COLORS.ink }}>{openProperty.label}</span>
               <span className="block truncate" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{openProperty.state}</span>
             </span>
             <span style={{ color: COLORS.inkFaint }}><Icon name="switcher" size={16} /></span>
@@ -249,10 +258,13 @@ export default function Sidebar(props: SidebarProps) {
         )}
       </button>
 
-      {!isCollapsed && <Shortcuts activeView={props.activeView} onSelect={props.onSelect} />}
-      <Sections {...props} isCollapsed={isCollapsed} />
+      {/* Only the list scrolls, so printing and the account stay in view on a short window. */}
+      <div className="flex-1 min-h-[160px] overflow-y-auto overflow-x-hidden ws-scroll -mx-3 px-3">
+        {!isCollapsed && <Shortcuts activeView={props.activeView} onSelect={props.onSelect} />}
+        <Sections {...props} />
+      </div>
 
-      <div className="mt-auto pt-6">
+      <div className="shrink-0 pt-3">
         <Row icon="print" label="Print analysis" isCollapsed={isCollapsed} onClick={props.onPrint} />
         <div className="mt-2 pt-2" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
           <Identity tier={props.tier} isCollapsed={isCollapsed} isCurrent={props.activeView === "profile"} onOpen={() => props.onSelect("profile")} />

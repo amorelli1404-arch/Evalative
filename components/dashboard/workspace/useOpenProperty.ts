@@ -42,3 +42,10 @@ export function useOpenProperty(): OpenProperty {
     return { id: propertyId, ownRecord: null, title, locality: locality || null };
   }, [propertyId, property, records]);
 }
+
+/** Whether the figures are the sample property's: neither a synced home nor one the reader saved. */
+export function useIsSampleHome(): boolean {
+  const { propertyId } = useConnectedProperty();
+  const { ownRecord } = useOpenProperty();
+  return propertyId === null && ownRecord === null;
+}

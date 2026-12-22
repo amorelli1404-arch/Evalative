@@ -5,8 +5,7 @@
  *
  * The small building blocks every workspace section shares, so each section
  * only describes what it shows rather than restating the same styling.
- * Editorial rather than card-based: thin rules, generous figures, labels in
- * spaced small caps.
+ * The surfaces they sit on (cards, figure strips, notices) are in cards.tsx.
  */
 
 import { useEffect, useState, type ChangeEvent, type CSSProperties, type ReactNode } from "react";
@@ -67,7 +66,7 @@ export function MaxBadge() {
   return (
     <span
       className="inline-block text-[13px] px-2 py-1 mb-2"
-      style={{ border: `1px solid ${COLORS.accent}`, color: COLORS.accent, fontFamily: FONT_FAMILY.body, letterSpacing: "0.08em" }}
+      style={{ borderRadius: 6, backgroundColor: COLORS.accentSoft, color: COLORS.accent, fontFamily: FONT_FAMILY.body, fontWeight: 600 }}
     >
       Max
     </span>
@@ -150,7 +149,7 @@ export function NumberField({
         min={min}
         max={max}
         {...draft}
-        className="ws-input w-full px-2.5 py-2 text-sm border tabular-nums"
+        className="ws-input w-full px-3 h-11 text-[15px] border tabular-nums"
         style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.mono }}
       />
     </label>
@@ -171,9 +170,16 @@ export function RangeField({
         onChange={(e) => onChange(parseFloat(e.target.value))}
         aria-label={label}
         className="ws-range w-full"
+        style={rangeFill(value, min, max)}
       />
     </div>
   );
+}
+
+/** Fills a .ws-range track up to its thumb. */
+export function rangeFill(value: number, min: number, max: number): CSSProperties {
+  const share = max > min ? Math.min(1, Math.max(0, (value - min) / (max - min))) : 0;
+  return { "--ws-fill": share } as CSSProperties;
 }
 
 /** "+2.5%" for signed slider readouts. */
@@ -196,19 +202,19 @@ export function StatRow({
 }
 
 export function Meter({ percent, thin = false, color = COLORS.accent }: { percent: number; thin?: boolean; color?: string }) {
-  const height = thin ? 3 : 5;
+  const height = thin ? 6 : 8;
   const share = Number.isFinite(percent) ? Math.min(100, Math.max(0, percent)) / 100 : 0;
   // Scaled rather than resized (see .ws-grow-x), so a changing figure never triggers layout.
   const fill = { height, backgroundColor: color, "--ws-p": share } as CSSProperties;
   return (
-    <div className="w-full overflow-hidden ws-print-band" style={{ height, backgroundColor: COLORS.hairline }}>
+    <div className="w-full overflow-hidden ws-print-band" style={{ height, borderRadius: height / 2, backgroundColor: COLORS.hairline }}>
       <div className="ws-grow-x ws-print-mark" style={fill} />
     </div>
   );
 }
 
 export function Panel({
-  children, tone = "plain", padding = "p-5",
+  children, tone = "plain", padding = "p-4 md:p-6",
 }: { children: ReactNode; tone?: "plain" | "accent"; padding?: string }) {
   return (
     <div
@@ -216,7 +222,7 @@ export function Panel({
       style={
         tone === "plain"
           ? { border: `1px solid ${COLORS.hairline}`, backgroundColor: COLORS.paper }
-          : { backgroundColor: COLORS.accentSoft, borderTop: `1px solid ${COLORS.accent}` }
+          : { backgroundColor: COLORS.accentSoft, borderColor: "var(--ws-accent-line)" }
       }
     >
       {children}
@@ -228,7 +234,7 @@ const FIGURE_SIZE = {
   sm: TYPE.stat.fontSize,
   md: TYPE.figureLarge.fontSize,
   lg: TYPE.heroFigure.fontSize,
-  xl: "clamp(2.25rem, 1.8rem + 1.8vw, 3.25rem)",
+  xl: TYPE.heroFigure.fontSize,
 } as const;
 
 /** A large editorial figure. `sm` is the stat size for grids of figures. */
@@ -247,9 +253,18 @@ export function Figure({
 }
 
 /** Native <details> disclosure for "how is this calculated" explanations. */
-export function Disclosure({ summary, children }: { summary: string; children: ReactNode }) {
+/** `isOpenAtFirst`: starts open where there is room for it; the reader can still fold it away. */
+interface DisclosureProps {
+  summary: string;
+  isOpenAtFirst?: boolean;
+  /** For content rather than an explanation: folded on screen, always open on paper. */
+  isOpenInPrint?: boolean;
+  children: ReactNode;
+}
+
+export function Disclosure({ summary, isOpenAtFirst = false, isOpenInPrint = false, children }: DisclosureProps) {
   return (
-    <details className="ws-disclosure mt-3">
+    <details className="ws-disclosure mt-2" open={isOpenAtFirst || undefined} data-print-open={isOpenInPrint || undefined}>
       <summary
         className="cursor-pointer list-none inline-flex items-center gap-1.5 min-h-[40px] select-none"
         style={{ ...TYPE.caption, color: COLORS.inkMuted }}
@@ -290,17 +305,20 @@ export function TextAction({
   );
 }
 
+/** The one dominant action of a group. While it is working it says so and takes no second press. */
 export function PrimaryButton({
-  children, onClick, disabled = false, type = "button", size = "md",
-}: { children: ReactNode; onClick?: () => void; disabled?: boolean; type?: "button" | "submit"; size?: "sm" | "md" }) {
+  children, onClick, disabled = false, isBusy = false, type = "button", size = "md",
+}: { children: ReactNode; onClick?: () => void; disabled?: boolean; isBusy?: boolean; type?: "button" | "submit"; size?: "sm" | "md" }) {
   return (
     <button
       type={type}
       onClick={onClick}
-      disabled={disabled}
-      className={`ws-primary font-medium disabled:opacity-50 ${size === "sm" ? "px-4 min-h-[40px] text-sm" : "px-5 min-h-[44px] text-[15px]"}`}
+      disabled={disabled || isBusy}
+      aria-busy={isBusy || undefined}
+      className={`ws-primary inline-flex items-center justify-center gap-2.5 font-semibold disabled:cursor-not-allowed ${isBusy ? "" : "disabled:opacity-50"} ${size === "sm" ? "px-4 min-h-[40px] text-sm" : "px-5 min-h-[44px] text-[15px]"}`}
       style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.accent, color: COLORS.canvas }}
     >
+      {isBusy && <span aria-hidden="true" className="ws-spinner" />}
       {children}
     </button>
   );
@@ -339,7 +357,7 @@ export function SectionHeader({ title, eyebrow, description, level = "section", 
         {action}
       </div>
       {description && (
-        <p className="mt-3 max-w-2xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{description}</p>
+        <p className="mt-2 max-w-3xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{description}</p>
       )}
     </header>
   );

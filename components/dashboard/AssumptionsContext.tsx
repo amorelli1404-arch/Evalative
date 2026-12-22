@@ -29,6 +29,7 @@ import {
   type PropertyMarketData,
   createProperty,
   describeLoadError,
+  shouldRetryRequest,
   describeRequestError,
 } from "../../lib/api/client";
 import { PORTFOLIO_KEY, PROPERTIES_KEY, useProperty, usePropertyMarketData } from "../../lib/api/hooks";
@@ -72,19 +73,6 @@ export const ASSUMPTION_FIELDS: Record<AssumptionKey, { label: string; step: num
   annualRentGrowthPercent: { label: "Rent growth (%/yr)", step: 0.1, min: -20, max: 20 },
   annualCostInflationPercent: { label: "Cost inflation (%/yr)", step: 0.1, min: -20, max: 20 },
 };
-
-export const ASSUMPTION_GROUPS: { title: string; keys: AssumptionKey[] }[] = [
-  { title: "The property", keys: ["homeValue", "livingAreaSqft", "monthlyRent", "renovationBudget", "closingCostPercent"] },
-  { title: "Financing", keys: ["interestRatePercent", "loanTermYears", "downPaymentPercent"] },
-  {
-    title: "Running costs",
-    keys: ["annualHoa", "annualInsurance", "annualMaintenancePercent", "annualPropertyTaxPercent", "vacancyPercent", "managementPercent"],
-  },
-  {
-    title: "Your plans",
-    keys: ["annualAppreciationPercent", "annualRentGrowthPercent", "annualCostInflationPercent", "holdingYears", "sellingCostPercent"],
-  },
-];
 
 const UNTOUCHED: { typed: ReadonlySet<AssumptionKey>; isReset: boolean } = { typed: new Set(), isReset: false };
 
@@ -130,6 +118,8 @@ export interface ConnectedPropertyValue {
   connectError: string | null;
   /** Why the connected property could not be loaded (backend unreachable, removed, signed out), else null. */
   loadError: string | null;
+  /** False when asking again could not change the answer (removed, signed out, the service is not switched on). */
+  canRetryLoad: boolean;
   /** Why the synced property's market data could not be loaded, else null. */
   marketDataError: string | null;
   /** A request for the connected property is in flight and nothing has loaded yet (first load or a retry). */
@@ -306,6 +296,7 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
   // Only a property that never loaded is a load failure; a failed background
   // re-read of one already on screen keeps showing what was loaded.
   const loadError = propertyId && !property && propertyError ? describeLoadError(propertyError) : null;
+  const canRetryLoad = loadError === null || shouldRetryRequest(propertyError);
   const marketDataError = propertyId && isSynced && !marketData && marketDataLoadError ? describeLoadError(marketDataLoadError) : null;
   const syncStatus = property?.data_sync_status;
   const isLoadingProperty = propertyId !== null && !property && isValidatingProperty;
@@ -319,6 +310,7 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
     syncFailed: syncStatus === "failed" || loadError !== null,
     connectError,
     loadError,
+    canRetryLoad,
     marketDataError,
     isLoadingProperty,
     isSyncStalled,
@@ -326,7 +318,7 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
     connect,
     open,
     disconnect,
-  }), [propertyId, property, marketData, isConnecting, syncStatus, connectError, loadError, marketDataError, isLoadingProperty, isSyncStalled, retryLoad, connect, open, disconnect]);
+  }), [propertyId, property, marketData, isConnecting, syncStatus, connectError, loadError, canRetryLoad, marketDataError, isLoadingProperty, isSyncStalled, retryLoad, connect, open, disconnect]);
 
   return (
     <ConnectedPropertyContext.Provider value={connectedProperty}>

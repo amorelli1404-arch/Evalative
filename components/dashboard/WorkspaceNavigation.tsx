@@ -5,16 +5,19 @@
  *
  * The workspace's navigation outside the sidebar (workspace/Sidebar.tsx):
  * the bottom tab bar (narrow screens), the view pills (narrow screens and a
- * collapsed sidebar) and the suggested next step at the foot of a view. The marker of the open section or view slides to its new
- * place (a shared Framer Motion layoutId) instead of jumping. Sections, views and their order come from lib/workspaceNav.ts
- * and lib/analysisPath.ts; nothing here names a section itself.
+ * collapsed sidebar) and the suggested next step at the foot of a view. The
+ * marker of the open section or view slides to its new place (a shared Framer
+ * Motion layoutId) instead of jumping. Sections, views and their order come
+ * from lib/workspaceNav.ts and lib/analysisPath.ts; nothing here names a
+ * section itself.
  */
 
 import { motion } from "framer-motion";
+import { useEffect, useRef } from "react";
 import { VIEW_PATH, nextViewStep, viewPathPosition } from "../../lib/analysisPath";
 import { WORKSPACE_SECTIONS, type WorkspaceSection, type WorkspaceView } from "../../lib/workspaceNav";
 import type { DashboardTier, TabKey } from "./PremiumDashboard";
-import { SLIDE_SPRING } from "./motion";
+import { MARKER_MOVE } from "./motion";
 import { COLORS, FONT_FAMILY, TYPE, alpha } from "./theme";
 import { Icon } from "./workspace/icons";
 
@@ -25,10 +28,10 @@ interface NavProps {
   onSelect: (tab: TabKey) => void;
 }
 
-function MaxMark({ view, tier, color }: { view: WorkspaceView; tier: DashboardTier; color?: string }) {
+function MaxMark({ view, tier }: { view: WorkspaceView; tier: DashboardTier }) {
   if (!view.maxOnly) return null;
   return (
-    <span className="ml-1.5 text-[13px]" style={{ color: color ?? (tier === "max" ? COLORS.accent : COLORS.inkFaint) }}>
+    <span className="ml-1.5 text-[13px]" style={{ color: tier === "max" ? COLORS.accent : COLORS.inkFaint }}>
       Max
     </span>
   );
@@ -62,10 +65,10 @@ export function BottomTabBar({ activeSection, onSelect }: Pick<NavProps, "active
                 style={{ fontFamily: FONT_FAMILY.body, color: isActive ? COLORS.accent : COLORS.inkMuted }}
               >
                 {isActive && (
-                  <motion.span layoutId="ws-bottom-marker" aria-hidden="true" className="absolute top-0 left-1/2 -translate-x-1/2" style={{ width: 28, height: 2, backgroundColor: COLORS.accent, borderRadius: 1 }} transition={SLIDE_SPRING} />
+                  <motion.span layoutId="ws-bottom-marker" aria-hidden="true" className="absolute top-0 left-1/2 -translate-x-1/2" style={{ width: 28, height: 2, backgroundColor: COLORS.accent, borderRadius: 1 }} transition={MARKER_MOVE} />
                 )}
                 <Icon name={section.key} size={22} strokeWidth={isActive ? 1.9 : 1.6} />
-                <span className="text-[clamp(10.5px,3.2vw,13px)] leading-none" style={{ fontWeight: isActive ? 600 : 500, color: isActive ? COLORS.ink : COLORS.inkMuted }}>{SHORT_LABEL[section.key]}</span>
+                <span className="text-[clamp(12px,3.2vw,13px)] tracking-[-0.01em] leading-none" style={{ fontWeight: isActive ? 600 : 500, color: isActive ? COLORS.ink : COLORS.inkMuted }}>{SHORT_LABEL[section.key]}</span>
               </motion.button>
             </li>
           );
@@ -75,11 +78,20 @@ export function BottomTabBar({ activeSection, onSelect }: Pick<NavProps, "active
   );
 }
 
-/** The open section's views, wherever the sidebar does not list them. The open one is filled and bolder. */
+/** The open section's views, wherever the sidebar does not list them. The open one is tinted like the sidebar's and bolder. */
 export function ViewPills({ activeSection, activeView, tier, isSidebarCollapsed, onSelect }: NavProps & { isSidebarCollapsed: boolean }) {
+  const stripRef = useRef<HTMLElement>(null);
+  // On a phone the row is wider than the screen, so the open view is brought into it. Only the row scrolls, never the page.
+  useEffect(() => {
+    const strip = stripRef.current;
+    const pill = strip?.querySelector<HTMLElement>('[aria-current="page"]');
+    if (!strip || !pill) return;
+    const offset = pill.getBoundingClientRect().left - strip.getBoundingClientRect().left;
+    strip.scrollLeft += offset - (strip.clientWidth - pill.offsetWidth) / 2;
+  }, [activeView]);
   if (activeSection.views.length < 2) return null;
   return (
-    <nav aria-label={`${activeSection.label} views`} className={`ws-scroll no-print mb-9 -mx-1 overflow-x-auto ${isSidebarCollapsed ? "" : "lg:hidden"}`}>
+    <nav ref={stripRef} aria-label={`${activeSection.label} views`} className={`ws-scroll no-print mb-5 -mx-1 overflow-x-auto ${isSidebarCollapsed ? "" : "lg:hidden"}`}>
       {/* The padding leaves room for the focus ring, which the scrolling strip would otherwise clip. */}
       <ul className="flex gap-1.5 min-w-max p-1.5">
         {activeSection.views.map((view) => {
@@ -90,20 +102,20 @@ export function ViewPills({ activeSection, activeView, tier, isSidebarCollapsed,
                 type="button"
                 onClick={() => onSelect(view.key)}
                 aria-current={isActive ? "page" : undefined}
-                className="ws-pill relative px-3 py-2 text-[13px] whitespace-nowrap"
+                className="ws-pill relative px-3 min-h-[40px] text-[14px] whitespace-nowrap"
                 style={{
                   fontFamily: FONT_FAMILY.body,
-                  fontWeight: isActive ? 600 : 400,
-                  color: isActive ? COLORS.canvas : COLORS.inkMuted,
-                  border: `1px solid ${isActive ? COLORS.ink : COLORS.hairline}`,
+                  fontWeight: isActive ? 600 : 500,
+                  color: isActive ? COLORS.ink : COLORS.inkMuted,
+                  border: `1px solid ${isActive ? COLORS.accent : COLORS.hairline}`,
                   borderRadius: "var(--ws-radius)",
                 }}
               >
                 {/* The fill slides from the last open view to this one. */}
-                {isActive && <motion.span layoutId="ws-pill-marker" aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: COLORS.ink, borderRadius: "calc(var(--ws-radius) - 1px)" }} transition={SLIDE_SPRING} />}
+                {isActive && <motion.span layoutId="ws-pill-marker" aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: COLORS.accentSoft, borderRadius: "calc(var(--ws-radius) - 1px)" }} transition={MARKER_MOVE} />}
                 <span className="relative">
                   {view.label}
-                  <MaxMark view={view} tier={tier} color={isActive ? COLORS.canvas : undefined} />
+                  <MaxMark view={view} tier={tier} />
                 </span>
               </button>
             </li>
@@ -119,15 +131,15 @@ export function PathFooter({ activeView, onSelect }: Pick<NavProps, "activeView"
   const next = nextViewStep(activeView);
   if (!next) return null;
   return (
-    <nav aria-label="Analysis path" className="no-print mt-20 pt-8" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-      <button type="button" onClick={() => onSelect(next.tab)} className="ws-path-next group w-full text-left flex flex-wrap items-end justify-between gap-x-8 gap-y-3">
-        <span>
-          <span className="block text-[13px] mb-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+    <nav aria-label="Analysis path" className="no-print mt-8">
+      <button type="button" onClick={() => onSelect(next.tab)} className="ws-panel ws-lift ws-path-next group flex w-full items-center justify-between gap-6 px-4 py-4 text-left md:px-6">
+        <span className="min-w-0">
+          <span className="block" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
             {activeView === "overview" ? "Start the analysis" : "Next"} · step {viewPathPosition(next.tab)} of {VIEW_PATH.length} · {next.label}
           </span>
-          <span className="block" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>{next.question}</span>
+          <span className="mt-0.5 block" style={{ ...TYPE.subTitle, color: COLORS.ink }}>{next.question}</span>
         </span>
-        <span aria-hidden="true" className="ws-path-arrow text-2xl pb-1" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.accent }}>→</span>
+        <span aria-hidden="true" className="ws-path-arrow shrink-0" style={{ ...TYPE.sectionTitle, color: COLORS.accent }}>→</span>
       </button>
     </nav>
   );

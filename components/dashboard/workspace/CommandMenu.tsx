@@ -11,12 +11,13 @@
  */
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { searchCommands, type CommandEntry } from "../../../lib/commandSearch";
+import { gatherGroups, searchCommands, type CommandEntry } from "../../../lib/commandSearch";
 import { resolveRecent } from "../../../lib/recentActivity";
 import { listSavedReports, reportView } from "../../../lib/savedReports";
-import { formatAsOf } from "../../../lib/sourceMeta";
+import { formatMoment } from "../../../lib/sourceMeta";
 import { ROLE_LABEL } from "../../../lib/workspacePrefs";
 import { WORKSPACE_SECTIONS, viewOf } from "../../../lib/workspaceNav";
+import { SecondaryButton } from "../cards";
 import { StatusDot } from "../states";
 import { COLORS, TYPE } from "../theme";
 import { formatEstimate } from "../ui";
@@ -43,6 +44,10 @@ interface CommandMenuProps {
   onNavigate: (tab: TabKey) => void;
   onAddProperty: () => void;
   onPrint: () => void;
+  /** As it is on screen, which on a narrow window is not what the preference says. */
+  isSidebarCollapsed: boolean;
+  /** Null where there is no sidebar to show or hide. */
+  onToggleSidebar: (() => void) | null;
 }
 
 /** How many of each are listed before anything is typed; every report can be found by typing. */
@@ -81,7 +86,7 @@ function useReportCommands(onNavigate: CommandMenuProps["onNavigate"]): Command[
         // Reports often share a title; the home tells them apart.
         label: report.propertyTitle === null || report.title.includes(report.propertyTitle) ? report.title : `${report.title}, ${report.propertyTitle}`,
         keywords: `${report.propertyTitle ?? ""} ${report.kind} report`,
-        detail: `Version ${report.version}, ${formatAsOf(report.savedAt) ?? "date not recorded"}`, icon: "reports",
+        detail: `Version ${report.version}, ${formatMoment(report.savedAt) ?? "date not recorded"}`, icon: "reports",
         run: () => {
           if (report.propertyId !== openId) openRecord(report.propertyId);
           onNavigate(reportView(report.kind));
@@ -91,7 +96,7 @@ function useReportCommands(onNavigate: CommandMenuProps["onNavigate"]): Command[
   );
 }
 
-function useCommands(scope: CommandScope, { onNavigate, onAddProperty, onPrint }: CommandMenuProps): Command[] {
+function useCommands(scope: CommandScope, { onNavigate, onAddProperty, onPrint, isSidebarCollapsed, onToggleSidebar }: CommandMenuProps): Command[] {
   const { openRecord, prefs, updatePrefs } = useWorkspace();
   const records = useKnownRecords();
   const recent = useRecentCommands(onNavigate);
@@ -122,18 +127,21 @@ function useCommands(scope: CommandScope, { onNavigate, onAddProperty, onPrint }
       properties[properties.length - 1],
       { id: "action:print", group: "Actions", label: "Print the analysis", keywords: "pdf export", icon: "print", run: onPrint },
       { id: "action:role", group: "Actions", label: `Switch to the ${ROLE_LABEL[otherRole].toLowerCase()} dashboard`, keywords: "layout role", icon: "home", run: () => { updatePrefs((p) => ({ ...p, role: otherRole })); onNavigate("home"); } },
-      { id: "action:sidebar", group: "Actions", label: prefs.isSidebarCollapsed ? "Expand the sidebar" : "Collapse the sidebar", icon: "sidebar", run: () => updatePrefs((p) => ({ ...p, isSidebarCollapsed: !p.isSidebarCollapsed })) },
+      ...(onToggleSidebar ? [{ id: "action:sidebar", group: "Actions" as const, label: isSidebarCollapsed ? "Expand the sidebar" : "Collapse the sidebar", icon: "sidebar" as const, run: onToggleSidebar }] : []),
     ];
-  }, [records, openRecord, prefs.role, prefs.isSidebarCollapsed, updatePrefs, scope, onNavigate, onAddProperty, onPrint, recent, reports]);
+  }, [records, openRecord, prefs.role, updatePrefs, scope, onNavigate, onAddProperty, onPrint, isSidebarCollapsed, onToggleSidebar, recent, reports]);
 }
 
 function Palette({ scope, onClose, ...actions }: CommandMenuProps & { scope: CommandScope; onClose: () => void }) {
   const [query, setQuery] = useState("");
   const [active, setActive] = useState(0);
   const listRef = useRef<HTMLUListElement>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
   const commands = useCommands(scope, actions);
   const isBrowsing = query.trim() === "";
-  const found = searchCommands(commands.filter((command) => command.only !== (isBrowsing ? "results" : "browsing")), query);
+  const matches = searchCommands(commands.filter((command) => command.only !== (isBrowsing ? "results" : "browsing")), query);
+  // While browsing the groups are already in order; results are gathered so a heading appears once.
+  const found = isBrowsing ? matches : gatherGroups(matches);
   const current = Math.min(active, Math.max(0, found.length - 1));
 
   useEffect(() => {
@@ -160,6 +168,7 @@ function Palette({ scope, onClose, ...actions }: CommandMenuProps & { scope: Com
       <div className="flex items-center gap-3 px-4" style={{ borderBottom: `1px solid ${COLORS.hairline}`, color: COLORS.inkMuted }}>
         <Icon name="search" />
         <input
+          ref={inputRef}
           autoFocus
           type="text"
           role="combobox"
@@ -180,8 +189,8 @@ function Palette({ scope, onClose, ...actions }: CommandMenuProps & { scope: Com
       <ul ref={listRef} id={LIST_ID} role="listbox" aria-label="Results" className="ws-scroll overflow-y-auto p-2" style={{ maxHeight: "min(420px, 56vh)" }}>
         {found.map((command, index) => (
           <li key={command.id} role="presentation">
-            {isBrowsing && command.group !== found[index - 1]?.group && (
-              <span aria-hidden="true" className="block px-3 pt-3 pb-1.5" style={{ ...TYPE.caption, color: COLORS.inkFaint }}>{command.group}</span>
+            {command.group !== found[index - 1]?.group && (
+              <span aria-hidden="true" className="block px-3 pt-3 pb-1" style={{ ...TYPE.fieldLabel, fontWeight: 600, color: COLORS.inkMuted }}>{command.group}</span>
             )}
             <div
               id={optionId(index)}
@@ -189,19 +198,36 @@ function Palette({ scope, onClose, ...actions }: CommandMenuProps & { scope: Com
               aria-selected={index === current}
               onClick={() => choose(command)}
               onPointerMove={() => { if (index !== current) setActive(index); }}
-              className="flex items-center gap-3 px-3 py-2.5 cursor-pointer"
-              style={{ ...TYPE.body, lineHeight: 1.3, borderRadius: "var(--ws-radius)", color: COLORS.ink, backgroundColor: index === current ? COLORS.raised : undefined }}
+              className="relative flex items-center gap-3 px-3 min-h-[44px] cursor-pointer"
+              style={{ ...TYPE.body, lineHeight: 1.3, borderRadius: "var(--ws-radius)", color: COLORS.ink, fontWeight: index === current ? 600 : 400, backgroundColor: index === current ? COLORS.accentSoft : undefined }}
             >
-              <span className="w-[18px] flex justify-center" style={{ color: COLORS.inkMuted }}>
+              {index === current && <span aria-hidden="true" className="absolute left-0" style={{ top: 10, bottom: 10, width: 3, borderRadius: 2, backgroundColor: COLORS.accent }} />}
+              <span className="w-[18px] flex justify-center" style={{ color: index === current ? COLORS.accent : COLORS.inkMuted }}>
                 {command.icon ? <Icon name={command.icon} size={16} /> : <StatusDot color={command.dot ?? COLORS.slate} />}
               </span>
               <span className="min-w-0 flex-1 truncate">{command.label}</span>
-              {command.detail && <span className="shrink-0" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{command.detail}</span>}
+              {command.detail && <span className="shrink-0" style={{ ...TYPE.caption, fontWeight: 400, color: COLORS.inkMuted }}>{command.detail}</span>}
             </div>
           </li>
         ))}
       </ul>
-      {found.length === 0 && <p role="status" className="px-5 pb-5" style={{ ...TYPE.body, color: COLORS.inkMuted }}>Nothing matches “{query.trim()}”.</p>}
+      {found.length === 0 && (
+        <div role="status" className="px-5 pb-5">
+          <p style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>Nothing matches “{query.trim()}”.</p>
+          <p className="mt-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+            {scope === "properties" ? "Try part of the street or the city, or add the property." : "Try part of an address, a city, a client's name, or a page such as Scenarios or Reports."}
+          </p>
+          <div className="mt-3 flex flex-wrap gap-2">
+            <SecondaryButton onClick={() => { setQuery(""); setActive(0); inputRef.current?.focus(); }}>Clear the search</SecondaryButton>
+            <SecondaryButton onClick={() => { onClose(); actions.onAddProperty(); }}>Add a property</SecondaryButton>
+          </div>
+        </div>
+      )}
+      <p className="hidden md:flex items-center gap-4 px-5 py-2.5" style={{ ...TYPE.source, color: COLORS.inkMuted, borderTop: `1px solid ${COLORS.hairline}` }}>
+        <span><kbd className="ws-kbd">↑</kbd> <kbd className="ws-kbd">↓</kbd> to move</span>
+        <span><kbd className="ws-kbd">Enter</kbd> to open</span>
+        <span><kbd className="ws-kbd">Esc</kbd> to close</span>
+      </p>
     </>
   );
 }

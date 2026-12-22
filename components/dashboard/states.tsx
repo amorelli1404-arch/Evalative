@@ -6,9 +6,10 @@
  * The two shared in-between states of a data-backed section: waiting for
  * the data, and failing to get it. Loading shows quiet placeholder bars in
  * roughly the shape of what is coming and announces itself to screen
- * readers (Skeleton when the result is a table, a figure strip or a list;
- * LoadingState otherwise); an error says what failed and, when the section
- * can ask again, offers to.
+ * readers (Skeleton when the shape of the result is known, LoadingState
+ * otherwise), and waits a moment before appearing so a fast answer never
+ * flashes; an error says what failed and, when the section can ask again,
+ * offers to.
  *
  * It also holds the marks that say what KIND of figure the reader is
  * looking at -- sourced, modeled, their own assumption, or demonstration
@@ -16,13 +17,20 @@
  * is never attributed to a real provider.
  */
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { formatSourceLine } from "../../lib/sourceMeta";
-import { COLORS, FONT_FAMILY, RADIUS, TYPE } from "./theme";
+import { COLORS, RADIUS, TYPE, alpha } from "./theme";
 
 /** Placeholder bar widths, as a repeating pattern so blocks do not look like a solid slab. */
 const BAR_WIDTHS = ["72%", "94%", "58%", "86%", "66%"];
 const STAGGER_MS = 110;
+
+/** The frame of a message about the figures: one soft fill and one edge, in the color of what it says. */
+export function noticeFrame(color: string): CSSProperties {
+  // The tint lies on the panel color, so a notice stays readable over the picture on the home page.
+  const tint = alpha(color, 0.08);
+  return { background: `linear-gradient(${tint}, ${tint}), ${COLORS.paper}`, border: `1px solid ${alpha(color, 0.32)}`, borderRadius: "var(--ws-radius-panel)" };
+}
 
 interface LoadingStateProps {
   /** What is loading, e.g. "Loading market data". Shown and announced. */
@@ -33,7 +41,7 @@ interface LoadingStateProps {
 
 export function LoadingState({ label, lines = 4 }: LoadingStateProps) {
   return (
-    <div role="status" aria-live="polite" className="max-w-2xl">
+    <div role="status" aria-live="polite" className="ws-wait max-w-2xl">
       <p className="mb-4" style={{ ...TYPE.eyebrow, color: COLORS.inkMuted }}>
         {label}…
       </p>
@@ -46,8 +54,8 @@ export function LoadingState({ label, lines = 4 }: LoadingStateProps) {
   );
 }
 
-/** How a skeleton is laid out: a strip of figures, a table of rows and columns, or a list of label and value rows. */
-export type SkeletonVariant = "strip" | "table" | "rows";
+/** How a skeleton is laid out: a strip of figures, a table, a list of label and value rows, a row of cards, a chart, or a property's header with its picture. */
+export type SkeletonVariant = "strip" | "table" | "rows" | "cards" | "chart" | "header";
 
 interface SkeletonShapeProps {
   variant: SkeletonVariant;
@@ -61,7 +69,56 @@ const SKELETON_RULE = `1px solid ${COLORS.hairline}`;
 const CELL_WIDTHS = ["64%", "48%", "72%", "40%", "56%"];
 
 function SkeletonBar({ width, height = 10, order }: { width: string; height?: number; order: number }) {
-  return <div className="ws-skeleton" style={{ width, height, backgroundColor: COLORS.raised, animationDelay: `${(order % BAR_WIDTHS.length) * STAGGER_MS}ms` }} />;
+  return <div className="ws-skeleton" style={{ width, height, borderRadius: Math.min(6, height / 2), backgroundColor: COLORS.raised, animationDelay: `${(order % BAR_WIDTHS.length) * STAGGER_MS}ms` }} />;
+}
+
+const CHART_SKELETON_BARS = [46, 62, 54, 70, 66, 82, 76, 92];
+const CHART_SKELETON_HEIGHT = 220;
+
+function CardsSkeleton({ count }: { count: number }) {
+  return (
+    <div aria-hidden="true" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+      {Array.from({ length: count }, (_, i) => (
+        <div key={i} className="ws-panel flex flex-col gap-4 p-4 md:p-6">
+          <SkeletonBar width="56%" height={16} order={i} />
+          <SkeletonBar width="42%" height={28} order={i} />
+          <SkeletonBar width="88%" order={i + 1} />
+          <SkeletonBar width="70%" order={i + 2} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
+function ChartSkeleton() {
+  return (
+    <div aria-hidden="true" className="flex items-end gap-2" style={{ height: CHART_SKELETON_HEIGHT, borderBottom: SKELETON_RULE }}>
+      {CHART_SKELETON_BARS.map((percent, i) => (
+        <div key={i} className="ws-skeleton flex-1" style={{ height: `${percent}%`, borderRadius: "6px 6px 0 0", backgroundColor: COLORS.raised, animationDelay: `${i * STAGGER_MS}ms` }} />
+      ))}
+    </div>
+  );
+}
+
+function HeaderSkeleton() {
+  return (
+    <div aria-hidden="true" className="ws-hero ws-panel overflow-hidden">
+      <div className="ws-hero-visual ws-skeleton lg:order-2" style={{ backgroundColor: COLORS.raised }} />
+      <div className="flex flex-col gap-4 p-4 md:p-5 lg:order-1">
+        <SkeletonBar width="38%" order={0} />
+        <SkeletonBar width="62%" height={32} order={1} />
+        <SkeletonBar width="54%" order={2} />
+        <div className="ws-hero-figures">
+          {[0, 1, 2].map((i) => (
+            <div key={i} className="ws-hero-figure flex flex-col gap-3">
+              <SkeletonBar width="50%" order={i} />
+              <SkeletonBar width="74%" height={28} order={i} />
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  );
 }
 
 /**
@@ -69,11 +126,14 @@ function SkeletonBar({ width, height = 10, order }: { width: string; height?: nu
  * screen readers, so put it inside a Skeleton, which says what is loading.
  */
 export function SkeletonShape({ variant, rows = 3, columns = 4 }: SkeletonShapeProps) {
+  if (variant === "header") return <HeaderSkeleton />;
+  if (variant === "chart") return <ChartSkeleton />;
+  if (variant === "cards") return <CardsSkeleton count={columns} />;
   if (variant === "strip") {
     return (
-      <div aria-hidden="true" className="grid grid-cols-2 lg:grid-cols-4 gap-x-6" style={{ borderTop: SKELETON_RULE, borderBottom: SKELETON_RULE }}>
+      <div aria-hidden="true" className="ws-stats">
         {Array.from({ length: columns }, (_, i) => (
-          <div key={i} className="flex flex-col gap-3 py-5">
+          <div key={i} className="flex flex-col gap-3">
             <SkeletonBar width="52%" order={i} />
             <SkeletonBar width="68%" height={24} order={i} />
           </div>
@@ -126,7 +186,7 @@ interface SkeletonProps extends Partial<SkeletonShapeProps> {
  */
 export function Skeleton({ label, variant = "rows", rows, columns, children }: SkeletonProps) {
   return (
-    <div role="status" aria-live="polite" className="flex flex-col gap-10">
+    <div role="status" aria-live="polite" className="ws-wait flex flex-col gap-6">
       <span className="sr-only">{label}…</span>
       {children ?? <SkeletonShape variant={variant} rows={rows} columns={columns} />}
     </div>
@@ -145,10 +205,10 @@ interface EmptyStateProps {
 /** A space with nothing in it yet: says what belongs there and how to fill it. */
 export function EmptyState({ title, children, action }: EmptyStateProps) {
   return (
-    <div className="max-w-xl pl-4 py-1" style={{ borderLeft: `2px solid ${COLORS.lineStrong}` }}>
+    <div className="p-4 md:p-6" style={{ backgroundColor: COLORS.inset, border: `1px dashed ${COLORS.lineStrong}`, borderRadius: "var(--ws-radius-panel)" }}>
       <p style={{ ...TYPE.subTitle, color: COLORS.ink }}>{title}</p>
-      <p className="mt-1.5" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{children}</p>
-      {action && <div className="mt-3">{action}</div>}
+      <p className="mt-1.5 max-w-2xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{children}</p>
+      {action && <div className="mt-4">{action}</div>}
     </div>
   );
 }
@@ -163,12 +223,12 @@ interface UnavailableStateProps {
 /** Data the workspace has no source for. Said plainly, in place of an invented figure. */
 export function UnavailableState({ what, children }: UnavailableStateProps) {
   return (
-    <div className="max-w-xl pl-4 py-1" style={{ borderLeft: `2px solid ${COLORS.slate}` }}>
+    <div className="p-4" style={noticeFrame(COLORS.slate)}>
       <p className="flex flex-wrap items-center gap-x-2.5 gap-y-1">
-        <span className="px-1.5 py-0.5" style={{ ...TYPE.eyebrow, lineHeight: 1.4, color: COLORS.slate, border: `1px solid ${COLORS.slate}` }}>Not available</span>
-        <span style={{ ...TYPE.body, fontWeight: 500, color: COLORS.ink }}>{what}</span>
+        <span className="px-1.5 py-px" style={{ ...TYPE.eyebrow, lineHeight: 1.4, color: COLORS.slate, borderRadius: 6, border: `1px solid ${alpha(COLORS.slate, 0.5)}` }}>Not available</span>
+        <span style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>{what}</span>
       </p>
-      <p className="mt-1.5" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{children}</p>
+      <p className="mt-1.5 max-w-3xl" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{children}</p>
     </div>
   );
 }
@@ -176,21 +236,28 @@ export function UnavailableState({ what, children }: UnavailableStateProps) {
 interface ErrorStateProps {
   /** What could not be loaded, as a full sentence. */
   message: string;
-  /** Asks for the data again. Leave out when the section has no way to. */
+  /** Asks for the data again. Leave out when the section has no way to, or when asking again cannot help. */
   onRetry?: () => void;
+  /** What still works, and what the reader can do instead. Defaults to saying nothing was made up in its place. */
+  children?: ReactNode;
+  /** Other ways forward, beside "Try again". */
+  actions?: ReactNode;
 }
 
-export function ErrorState({ message, onRetry }: ErrorStateProps) {
+export function ErrorState({ message, onRetry, children = "Nothing is shown in its place rather than a guess.", actions }: ErrorStateProps) {
   return (
-    <div role="alert" className="max-w-2xl pl-4 py-1" style={{ borderLeft: `2px solid ${COLORS.clay}` }}>
-      <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{message}</p>
-      <p className="mt-1 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        Nothing is shown in its place rather than a guess.
-      </p>
-      {onRetry && (
-        <button type="button" onClick={onRetry} className="ws-link no-print mt-3 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-          Try again
-        </button>
+    <div role="alert" className="p-4" style={noticeFrame(COLORS.clay)}>
+      <p style={{ ...TYPE.body, fontWeight: 600, lineHeight: 1.45, color: COLORS.ink }}>{message}</p>
+      <div className="mt-1 max-w-3xl" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{children}</div>
+      {(onRetry || actions) && (
+        <div className="no-print mt-3 flex flex-wrap items-center gap-2">
+          {onRetry && (
+            <button type="button" onClick={onRetry} className="ws-secondary px-3.5 min-h-[40px] text-sm">
+              Try again
+            </button>
+          )}
+          {actions}
+        </div>
       )}
     </div>
   );
@@ -220,8 +287,8 @@ export function DataTag({ kind, className = "" }: DataTagProps) {
   const color = DATA_TAG_COLOR[kind];
   return (
     <span
-      className={`inline-block whitespace-nowrap px-1.5 py-0.5 ${className}`}
-      style={{ ...TYPE.eyebrow, lineHeight: 1.4, color, border: `1px solid ${color}` }}
+      className={`inline-block whitespace-nowrap px-1.5 py-px ${className}`}
+      style={{ ...TYPE.eyebrow, lineHeight: 1.4, color, borderRadius: 6, border: `1px solid ${alpha(color, 0.5)}` }}
     >
       {kind}
     </span>
@@ -288,15 +355,18 @@ export const DEMO_NOTICE_TEXT = "These figures are illustrative; connecting a pr
 interface DemoNoticeProps {
   /** One calm sentence. Defaults to DEMO_NOTICE_TEXT. */
   children?: ReactNode;
+  /** What the reader can do about it, as text links at the end of the notice. */
+  action?: ReactNode;
   className?: string;
 }
 
-/** The banner above anything running on demonstration data: an ochre rule, the tag and one sentence. */
-export function DemoNotice({ children = DEMO_NOTICE_TEXT, className = "" }: DemoNoticeProps) {
+/** The banner above anything running on demonstration data: the tag, one sentence and the way out of it. */
+export function DemoNotice({ children = DEMO_NOTICE_TEXT, action, className = "" }: DemoNoticeProps) {
   return (
-    <div role="note" className={`max-w-2xl flex flex-wrap items-baseline gap-x-3 gap-y-1 pl-4 py-1 ${className}`} style={{ borderLeft: `2px solid ${COLORS.ochre}` }}>
+    <div role="note" className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3 ${className}`} style={noticeFrame(COLORS.ochre)}>
       <DataTag kind="Demo data" />
-      <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{children}</p>
+      <p className="min-w-0 flex-1 basis-64" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{children}</p>
+      {action && <div className="flex flex-wrap gap-x-5 gap-y-1">{action}</div>}
     </div>
   );
 }
