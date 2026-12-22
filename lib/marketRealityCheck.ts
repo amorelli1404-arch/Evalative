@@ -41,10 +41,10 @@ export function checkAppreciation(
   for (const series of [trend.neighborhood, trend.metro]) {
     if (!series) continue;
     if (series.annualized_5yr_pct !== null) {
-      references.push({ label: `${areaLabel(series)} — average a year over 5 years`, value: series.annualized_5yr_pct });
+      references.push({ label: `${areaLabel(series)}, average a year over 5 years`, value: series.annualized_5yr_pct });
     }
     if (series.yoy_change_pct !== null) {
-      references.push({ label: `${areaLabel(series)} — last year`, value: series.yoy_change_pct });
+      references.push({ label: `${areaLabel(series)}, last year`, value: series.yoy_change_pct });
     }
   }
   if (references.length === 0) return null;

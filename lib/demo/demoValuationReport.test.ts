@@ -128,7 +128,7 @@ describe("demo market conditions", () => {
   it("labels the market with codes the existing describers know", () => {
     expect(market.conditions_label).toBe("seller_favored");
     expect(describeMarketConditions(market.conditions_label as string)).toBe("A market that favors sellers");
-    market.conditions_signals.forEach((signal) => expect(describeMarketSignal(signal)).toMatch(/—/));
+    market.conditions_signals.forEach((signal) => expect(describeMarketSignal(signal)).toMatch(/: /));
   });
 
   it("ends its history on the as-of month with the headline figures", () => {

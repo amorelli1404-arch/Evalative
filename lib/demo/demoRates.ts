@@ -19,8 +19,8 @@ type DemoConstructionCosts = NonNullable<ValuationReport["construction_costs"]>;
 const RATE_DECIMALS = 3;
 const WEEKS_IN_30_DAYS = 4;
 
-export const DEMO_MORTGAGE_RATE_ATTRIBUTION = `${DEMO_ATTRIBUTION_PREFIX} — national weekly mortgage rate series (Freddie Mac Primary Mortgage Market Survey) captured December 2026, not live.`;
-export const DEMO_CONSTRUCTION_COST_ATTRIBUTION = `${DEMO_ATTRIBUTION_PREFIX} — national construction cost series (U.S. Bureau of Labor Statistics via FRED) captured December 2026, not live.`;
+export const DEMO_MORTGAGE_RATE_ATTRIBUTION = `${DEMO_ATTRIBUTION_PREFIX}: national weekly mortgage rate series (Freddie Mac Primary Mortgage Market Survey) captured December 2026, not live.`;
+export const DEMO_CONSTRUCTION_COST_ATTRIBUTION = `${DEMO_ATTRIBUTION_PREFIX}: national construction cost series (U.S. Bureau of Labor Statistics via FRED) captured December 2026, not live.`;
 export const DEMO_RATE_TYPE = "30yr_fixed";
 
 /** Weekly 30-year fixed rates, oldest first. Returns a fresh object on every call. */

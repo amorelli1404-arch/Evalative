@@ -2,7 +2,7 @@ import { describe, expect, test } from "vitest";
 import { DEFAULT_PROPERTY_QUERY } from "./propertyQuery";
 import {
   DEFAULT_LAYOUT, DEFAULT_PREFS, HOME_WIDGET_KEYS, MAX_PINNED, MAX_SAVED_VIEWS, addSavedView, moveWidget, normaliseLayout, parsePrefs, placeWidgets,
-  saveViewError, togglePinned, toggleWidget, visibleWidgets, type SavedPropertyView,
+  saveViewError, showWidget, togglePinned, toggleWidget, visibleWidgets, type SavedPropertyView,
 } from "./workspacePrefs";
 
 describe("layouts", () => {
@@ -21,6 +21,8 @@ describe("layouts", () => {
     expect(moveWidget(layout, "properties", -1).order.slice(0, 2)).toEqual(["properties", "portfolio"]);
     expect(visibleWidgets(toggleWidget(layout, "market"))).not.toContain("market");
     expect(toggleWidget(toggleWidget(layout, "market"), "market")).toEqual(layout);
+    expect(showWidget(toggleWidget(layout, "market"), "market")).toEqual(layout);
+    expect(showWidget(layout, "market")).toBe(layout);
   });
 });
 

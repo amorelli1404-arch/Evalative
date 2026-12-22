@@ -121,6 +121,7 @@ export function describeLoadError(err: unknown): string {
     if (err.status === STATUS_UNAUTHORISED || err.status === STATUS_FORBIDDEN) return "Your session could not be confirmed. Sign in again to load this property.";
     return "The property service returned an error, so this property could not be loaded.";
   }
+  if (err instanceof Error && err.message === API_NOT_CONFIGURED_MESSAGE) return "Properties saved to an account are not available yet, so this one could not be loaded.";
   if (err instanceof Error && err.name === TIMEOUT_ERROR_NAME) return "The property service took too long to answer, so this property could not be loaded.";
   return "The property service could not be reached, so this property could not be loaded.";
 }

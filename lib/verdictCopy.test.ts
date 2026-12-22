@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { VERDICT_CAP_CAUSES, VERDICT_CAP_NOTE, VERDICT_LINE, VERDICT_WORD, verdictCapSentence } from "./verdictCopy";
+import { OWN_CAP_REASON, VERDICT_CAP_CAUSES, VERDICT_CAP_NOTE, VERDICT_LINE, VERDICT_WORD, verdictCapSentence } from "./verdictCopy";
 import { ASSESSMENT_CAP_REASON } from "./workspaceAnalytics";
 
 describe("verdict wording", () => {
@@ -34,8 +34,17 @@ describe("why a Buy is capped", () => {
     expect(sentence).not.toContain("thin");
   });
 
+  test("does not call the reader's own figures sample data", () => {
+    const sentence = verdictCapSentence({ isCapped: true, capReason: ASSESSMENT_CAP_REASON.sample }, true);
+
+    expect(sentence).toBe(`Capped from Buy to Investigate. ${OWN_CAP_REASON}`);
+    expect(sentence).not.toContain("sample data");
+    expect(verdictCapSentence({ isCapped: false, capReason: null }, true)).toBeNull();
+    expect(verdictCapSentence({ isCapped: true, capReason: ASSESSMENT_CAP_REASON.low }, true)).toContain("too thin");
+  });
+
   test("the reasons use the displayed word for a buy", () => {
-    Object.values(ASSESSMENT_CAP_REASON).forEach((reason) => expect(reason).toContain(VERDICT_WORD.buy));
+    [OWN_CAP_REASON, ...Object.values(ASSESSMENT_CAP_REASON)].forEach((reason) => expect(reason).toContain(VERDICT_WORD.buy));
   });
 
   test("the legend line names both causes", () => {

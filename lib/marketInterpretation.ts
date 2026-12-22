@@ -47,7 +47,7 @@ function readSupply(e: MarketEvidence): MarketFinding | null {
   const fast = dom !== null && dom <= MARKET_RULES.fastSaleDays;
   const slow = dom !== null && dom >= MARKET_RULES.slowSaleDays;
   if (inv === "low" && fast) {
-    return { key: "supply", tone: "caution", title: "A tight market", meaning: "Few homes for sale and they sell quickly — expect competition and less room to negotiate.", evidence };
+    return { key: "supply", tone: "caution", title: "A tight market", meaning: "Few homes for sale and they sell quickly. Expect competition and less room to negotiate.", evidence };
   }
   if (inv === "high" && slow) {
     return { key: "supply", tone: "positive", title: "A market that favors buyers", meaning: "Plenty of supply and slow sales usually mean more room to negotiate on price.", evidence };
@@ -76,12 +76,12 @@ function readPrices(e: MarketEvidence): MarketFinding | null {
   const change = ((latest - yearAgo) / yearAgo) * 100;
   const evidence = `Price index ${pct(change)} over the last year (state level)`;
   if (change >= MARKET_RULES.risingIndexPercent) {
-    return { key: "prices", tone: "neutral", title: "Prices are rising across the state", meaning: "Recent growth supports values, but past growth doesn't guarantee future growth — and it is a state-wide measure, not this street.", evidence };
+    return { key: "prices", tone: "neutral", title: "Prices are rising across the state", meaning: "Recent growth supports values, but past growth doesn't guarantee future growth, and it is a state-wide measure, not this street.", evidence };
   }
   if (change <= MARKET_RULES.fallingIndexPercent) {
     return { key: "prices", tone: "caution", title: "Prices are falling across the state", meaning: "Falling values raise the risk of buying near a peak; local conditions can still differ.", evidence };
   }
-  return { key: "prices", tone: "neutral", title: "Prices are broadly flat across the state", meaning: "Little recent movement either way — returns will lean more on rent than on appreciation.", evidence };
+  return { key: "prices", tone: "neutral", title: "Prices are broadly flat across the state", meaning: "Little recent movement either way, so returns will lean more on rent than on appreciation.", evidence };
 }
 
 function readPricing(e: MarketEvidence): MarketFinding | null {
@@ -91,10 +91,10 @@ function readPricing(e: MarketEvidence): MarketFinding | null {
   const gap = ((e.askingPrice - compValue) / compValue) * 100;
   const evidence = `Asking ${pct(gap)} vs the comparables' median price per sq ft × this home's size`;
   if (gap > MARKET_RULES.pricingBandPercent) {
-    return { key: "pricing", tone: "risk", title: "Asking price is above recent comparables", meaning: "May indicate overpricing — unless this home is better than the comparables in ways size doesn't capture.", evidence };
+    return { key: "pricing", tone: "risk", title: "Asking price is above recent comparables", meaning: "May indicate overpricing, unless this home is better than the comparables in ways size doesn't capture.", evidence };
   }
   if (gap < -MARKET_RULES.pricingBandPercent) {
-    return { key: "pricing", tone: "positive", title: "Asking price is below recent comparables", meaning: "Possible value — but check why: condition, location or a problem the comparables don't share.", evidence };
+    return { key: "pricing", tone: "positive", title: "Asking price is below recent comparables", meaning: "Possible value, but check why: condition, location or a problem the comparables don't share.", evidence };
   }
   return { key: "pricing", tone: "neutral", title: "Asking price is in line with comparables", meaning: "Priced close to what similar homes nearby are listed at.", evidence };
 }

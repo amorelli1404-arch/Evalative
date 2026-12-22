@@ -99,12 +99,19 @@ const NEW_PAGE_SECTIONS: ReportSectionId[] = ["confidence", "scenarios"];
 
 export const REPORT_DISCLAIMER = "Estimate only, not an appraisal. Not financial or investment advice.";
 export const REPORT_DEMO_BANNER =
-  "DEMONSTRATION REPORT — sample property and sample comparables, not a real address or valuation.";
+  "DEMONSTRATION REPORT: sample property and sample comparables, not a real address or valuation.";
 export const REPORT_STARTING_FIGURES_BANNER =
-  "INCOMPLETE — the price or size below is a starting figure, not this property's data. Enter the real one before relying on the verdict.";
+  "INCOMPLETE: the price or size below is a starting figure, not this property's data. Enter the real one before relying on the verdict.";
 export const REPORT_DEMO_TAG = "Sample data";
 export const REPORT_OWN_BANNER =
-  "YOUR OWN FIGURES — price, rent and loan are the ones you entered. The comparables and estimated value are sample data, so the verdict is not a valuation of this property.";
+  "YOUR OWN FIGURES: price, rent and loan are the ones you entered. The comparables and estimated value are sample data, so the verdict is not a valuation of this property.";
+export const REPORT_OWN_STARTING_BANNER =
+  "INCOMPLETE: the price or size below is a starting figure, not one you entered. The comparables and estimated value are sample data. Enter the real figures before relying on this report.";
+/** The two notes beside a price that nobody entered. */
+export const STARTING_PRICE_NOTE = "Starting figure, not entered";
+export const PRICE_FROM_VALUATION_NOTE = "Automated valuation; asking price not entered";
+/** Why a price nobody entered gets no verdict. */
+export const NO_VERDICT_REASON = "The price is still a starting figure, so a verdict would not be about this home.";
 export const REPORT_OWN_TAG = "Your figures, sample comparables";
 export const SAMPLE_PROPERTY_NAME = "Sample property";
 const UNNAMED_PROPERTY = "Connected property";
@@ -680,6 +687,7 @@ function assumptionsSection(input: ReportInput): ReportSection {
 
 function verdictSection(input: ReportInput): ReportSection {
   const verdict = input.verdict;
+  const isPriceStarting = input.valuation.askingPriceNote === STARTING_PRICE_NOTE;
   const factors: ReportTable = {
     caption: "How the score is made up",
     columns: ["Factor", "Points", "Measure"],
@@ -691,8 +699,8 @@ function verdictSection(input: ReportInput): ReportSection {
   };
   return section("verdict", input.isDemo, {
     rows: [
-      { label: "Verdict", value: verdict.ratingLabel, note: verdict.ratingLine },
-      { label: "Score", value: `${Math.round(verdict.score)} / 100` },
+      isPriceStarting ? { label: "Verdict", value: "Not yet", note: NO_VERDICT_REASON } : { label: "Verdict", value: verdict.ratingLabel, note: verdict.ratingLine },
+      { label: "Score", value: `${Math.round(verdict.score)} / 100`, ...(isPriceStarting ? { note: "Scores the starting figure, not this home." } : {}) },
     ],
     tables: verdict.factors.length > 0 ? [factors] : [],
     lists: [
@@ -731,7 +739,7 @@ export function buildReportDocument(input: ReportInput): ReportDocument {
     fileName: reportFileName(addressLine, input.generatedOn, isSampleProperty),
     generatedOn,
     isDemo: input.isDemo,
-    banner: own ? REPORT_OWN_BANNER : input.isDemo ? REPORT_DEMO_BANNER : input.hasStartingFigures ? REPORT_STARTING_FIGURES_BANNER : null,
+    banner: own ? (input.hasStartingFigures ? REPORT_OWN_STARTING_BANNER : REPORT_OWN_BANNER) : input.isDemo ? REPORT_DEMO_BANNER : input.hasStartingFigures ? REPORT_STARTING_FIGURES_BANNER : null,
     disclaimer: REPORT_DISCLAIMER,
     sections: own ? sections.map((part) => ({ ...part, demoTag: REPORT_OWN_TAG })) : sections,
   };

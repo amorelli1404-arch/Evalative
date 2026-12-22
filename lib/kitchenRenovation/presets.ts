@@ -82,7 +82,7 @@ export function suggestScope(assessment: KitchenAssessment): ScopeSuggestion {
   const damaged = ASSESSED_PARTS.filter((part) => assessment[part] === "damaged");
   const worn = ASSESSED_PARTS.filter((part) => assessment[part] === "worn");
   if (damaged.length > 0 || worn.length >= 2) {
-    const named = [...damaged, ...worn].join(", ");
+    const named = [...damaged, ...worn].map((part) => (part === "worktops" ? "countertops" : part)).join(", ");
     return { scope: "partial", reason: `The cabinet boxes are usable but these need work: ${named}. A partial renovation replaces surfaces and keeps the boxes.` };
   }
   return { scope: "cosmetic", reason: "The main surfaces are in good shape, so a cosmetic refresh is usually enough." };

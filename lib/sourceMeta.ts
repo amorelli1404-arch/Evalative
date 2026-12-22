@@ -72,6 +72,16 @@ export function formatAsOf(asOf: string | null | undefined): string | null {
   return date ? formatCalendarDate(date) : null;
 }
 
+const PLAIN_DATE = /^\d{4}-\d{2}-\d{2}$/;
+
+/** The reader's own calendar day of a moment, such as when something was saved or run. A plain date stays the day it names. */
+export function formatMoment(timestamp: string | null | undefined): string | null {
+  if (!timestamp || PLAIN_DATE.test(timestamp)) return formatAsOf(timestamp);
+  const moment = new Date(timestamp);
+  if (Number.isNaN(moment.getTime())) return null;
+  return formatCalendarDate({ year: moment.getFullYear(), month: moment.getMonth() + 1, day: moment.getDate() });
+}
+
 /** Builds a SourceMeta with the unset parts explicit (null / false). */
 export function sourceMeta(source: string, options: SourceMetaOptions = {}): SourceMeta {
   return {
@@ -92,12 +102,14 @@ export function toDemoSourceMeta(meta: SourceMeta, limitation: string = DEMO_LIM
  * reported", or for demo data "Demo data · not from RentCast".
  */
 export function formatSourceLine(meta: SourceMeta): string {
+  // Some sources are named with a full sentence; its period would sit in the middle of the line.
+  const source = meta.source.replace(/\.+$/, "");
   if (meta.isDemo) {
-    return meta.source ? `Demo data · not from ${meta.source}` : "Demo data";
+    return source ? `Demo data · not from ${source}` : "Demo data";
   }
   const date = formatAsOf(meta.asOf);
   const when = date ? `as of ${date}` : DATE_NOT_REPORTED;
-  return meta.source ? `Source: ${meta.source} · ${when}` : `Source not reported · ${when}`;
+  return source ? `Source: ${source} · ${when}` : `Source not reported · ${when}`;
 }
 
 /** The source line followed by the limitation, as one sentence-cased note. */

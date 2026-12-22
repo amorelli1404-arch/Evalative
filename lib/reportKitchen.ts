@@ -12,6 +12,7 @@ import { PRICE_REGION, QUALITY_LABELS, RETRIEVED_ON } from "./kitchenRenovation/
 import { SCOPE_PRESETS, matchScope } from "./kitchenRenovation/presets";
 import { buildTimeline, type RenovationTimeline } from "./kitchenRenovation/timeline";
 import { formatMetricValue } from "./scenarioCompare";
+import { formatAsOf } from "./sourceMeta";
 
 export interface ReportKitchen {
   /** "Partial renovation, mid-range finish". */
@@ -42,7 +43,7 @@ function priceTag(estimate: KitchenEstimate): string {
 function priceNote(tag: string): string {
   if (tag === OWN_PRICES) return "Every price was entered by the preparer.";
   const subject = tag === MIXED_PRICES ? "Prices the preparer did not enter are" : "Prices are";
-  return `${subject} national and provisional: ${PRICE_REGION}, from consumer cost guides read on ${RETRIEVED_ON}. They are not contractor quotes.`;
+  return `${subject} national and provisional: ${PRICE_REGION}, from consumer cost guides read on ${formatAsOf(RETRIEVED_ON)}. They are not contractor quotes.`;
 }
 
 const NOT_PRICED = " (not priced, measurement missing)";

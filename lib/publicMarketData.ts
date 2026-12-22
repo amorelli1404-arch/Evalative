@@ -58,14 +58,14 @@ export function describeFloodZone(flood: FloodLookup): FloodReading {
     if (flood.in_special_flood_hazard_area) {
       return {
         tone: "risk",
-        title: `FEMA flood zone ${flood.zone} — Special Flood Hazard Area`,
+        title: `FEMA flood zone ${flood.zone}: Special Flood Hazard Area`,
         meaning:
           "Mapped as having at least a 1% chance of flooding in any year. Lenders backing a federally regulated mortgage require flood insurance here, which adds a running cost.",
       };
     }
     return {
       tone: "positive",
-      title: `FEMA flood zone ${flood.zone} — outside the high-risk area`,
+      title: `FEMA flood zone ${flood.zone}: outside the high-risk area`,
       meaning: "Mapped outside FEMA's Special Flood Hazard Area, so flood insurance is not normally required by lenders. Lower risk is not no risk.",
     };
   }
@@ -79,7 +79,7 @@ export function describeFloodZone(flood: FloodLookup): FloodReading {
   return {
     tone: "unknown",
     title: "Flood zone not available",
-    meaning: "The FEMA flood map lookup has not returned a result for this address yet, so no flood risk is shown — not even a low one.",
+    meaning: "The FEMA flood map lookup has not returned a result for this address yet, so no flood risk is shown, not even a low one.",
   };
 }
 
@@ -102,12 +102,12 @@ const CONDITION_LABELS: Record<string, string> = {
 };
 
 const SIGNAL_LABELS: Record<string, string> = {
-  homes_selling_fast: `Homes are selling fast — a median under ${R.fastDomDays} days on market`,
-  homes_sitting_longer: `Homes are sitting longer — a median over ${R.slowDomDays} days on market`,
-  few_price_cuts: `Few sellers are cutting prices — under ${R.lowPriceCutSharePercent}% of listings`,
-  many_price_cuts: `Many sellers are cutting prices — over ${R.highPriceCutSharePercent}% of listings`,
-  strong_pending_demand: `Strong demand — pending sales above ${R.highPendingRatio} of active listings`,
-  weak_pending_demand: `Weak demand — pending sales below ${R.lowPendingRatio} of active listings`,
+  homes_selling_fast: `Homes are selling fast: a median under ${R.fastDomDays} days on market`,
+  homes_sitting_longer: `Homes are sitting longer: a median over ${R.slowDomDays} days on market`,
+  few_price_cuts: `Few sellers are cutting prices: under ${R.lowPriceCutSharePercent}% of listings`,
+  many_price_cuts: `Many sellers are cutting prices: over ${R.highPriceCutSharePercent}% of listings`,
+  strong_pending_demand: `Strong demand: pending sales above ${R.highPendingRatio} of active listings`,
+  weak_pending_demand: `Weak demand: pending sales below ${R.lowPendingRatio} of active listings`,
 };
 
 function humanize(code: string): string {

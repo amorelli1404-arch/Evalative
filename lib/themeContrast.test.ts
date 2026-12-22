@@ -15,7 +15,7 @@ function contrast(first: string, second: string): number {
   return (light + 0.05) / (dark + 0.05);
 }
 
-const SURFACES = [COLORS.canvas, COLORS.paper, COLORS.hover, COLORS.raised];
+const SURFACES = [COLORS.canvas, COLORS.sidebar, COLORS.inset, COLORS.paper, COLORS.hover, COLORS.raised];
 const TEXT_MINIMUM = 4.5;
 const GRAPHIC_MINIMUM = 3;
 

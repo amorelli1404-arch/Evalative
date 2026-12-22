@@ -344,6 +344,12 @@ describe("describeLoadError", () => {
     expect(describeLoadError(timeout)).toContain("took too long");
   });
 
+  it("does not call a service that is not switched on unreachable", () => {
+    const message = describeLoadError(new Error(API_NOT_CONFIGURED_MESSAGE));
+    expect(message).toContain("not available yet");
+    expect(message).not.toContain("could not be reached");
+  });
+
   it("falls back to 'could not be reached' for a network failure or a non-error value", () => {
     expect(describeLoadError(new TypeError("Failed to fetch"))).toContain("could not be reached");
     expect(describeLoadError(undefined)).toContain("could not be reached");

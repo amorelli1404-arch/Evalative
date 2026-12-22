@@ -140,6 +140,11 @@ export function toggleWidget(layout: HomeLayout, key: HomeWidgetKey): HomeLayout
   return { ...layout, hidden: layout.hidden.includes(key) ? layout.hidden.filter((other) => other !== key) : [...layout.hidden, key] };
 }
 
+/** Puts a hidden widget back in its place; one already shown is left as it is. */
+export function showWidget(layout: HomeLayout, key: HomeWidgetKey): HomeLayout {
+  return layout.hidden.includes(key) ? toggleWidget(layout, key) : layout;
+}
+
 /** Pins or unpins a view. A full list, or a key the workspace does not know, is left as it is. */
 export function togglePinned(pinned: readonly string[], view: string): string[] {
   if (pinned.includes(view)) return pinned.filter((other) => other !== view);

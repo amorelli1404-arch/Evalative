@@ -6,7 +6,11 @@ import {
   REPORT_DEMO_BANNER,
   REPORT_DEMO_TAG,
   REPORT_DISCLAIMER,
+  NO_VERDICT_REASON,
   REPORT_OWN_BANNER,
+  REPORT_OWN_STARTING_BANNER,
+  REPORT_STARTING_FIGURES_BANNER,
+  STARTING_PRICE_NOTE,
   REPORT_OWN_TAG,
   REPORT_SECTION_ORDER,
   REPORT_SECTION_TITLES,
@@ -306,6 +310,23 @@ describe("a report on a property kept in the browser", () => {
   test("a connected property ignores it", () => {
     const real = buildReportDocument(input({ ownProperty: { title: "77 Cedar Ln", locality: "Boise, ID" } }));
     expect(allText(real)).not.toContain("77 Cedar Ln");
+  });
+});
+
+describe("a report on a price nobody entered", () => {
+  const starting = { hasStartingFigures: true, valuation: { ...input().valuation, askingPriceNote: STARTING_PRICE_NOTE } };
+
+  test("gives no verdict and says what the score is about", () => {
+    const report = buildReportDocument(input(starting));
+    expect(row(report, "verdict", "Verdict")).toEqual({ label: "Verdict", value: "Not yet", note: NO_VERDICT_REASON });
+    expect(row(report, "verdict", "Score").note).toContain("not this home");
+    expect(report.banner).toBe(REPORT_STARTING_FIGURES_BANNER);
+  });
+
+  test("never says the figures were entered for a home kept in the browser", () => {
+    const own = buildReportDocument(input({ ...starting, isDemo: true, ownProperty: { title: "77 Cedar Ln", locality: "Boise, ID" } }));
+    expect(own.banner).toBe(REPORT_OWN_STARTING_BANNER);
+    expect(own.banner).not.toContain("the ones you entered");
   });
 });
 

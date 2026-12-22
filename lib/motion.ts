@@ -26,27 +26,47 @@ export function countAt(from: number, to: number, progress: number): number {
 }
 
 /**
- * Interface feedback (hover, press, open, enter) stays inside this band.
- * app/globals.css mirrors these as --ws-fast / --ws-base / --ws-slow; the
- * motion test fails if the two drift apart.
+ * How long each kind of change takes. This is the one table of timings:
+ * everything below is a name for one of these, and app/globals.css mirrors
+ * them (the motion test fails if the two drift apart).
  */
-export const DURATION_MS = { fast: 150, base: 200, slow: 250 } as const;
+export const INTERACTION_MS = {
+  press: 100,
+  hover: 140,
+  dropdown: 160,
+  /** A tab, or the marker of the open item, moving to its new place. */
+  tab: 180,
+  dialog: 200,
+  sidebar: 220,
+  /** A card, a view or a panel arriving. */
+  card: 300,
+  number: 300,
+  chart: 350,
+  /** A chart drawn for the first time. */
+  chartIntro: 450,
+} as const;
+
+/** Interface feedback by speed. Mirrored as --ws-fast / --ws-base / --ws-slow. */
+export const DURATION_MS = { fast: INTERACTION_MS.hover, base: INTERACTION_MS.tab, slow: INTERACTION_MS.sidebar } as const;
 export type MotionSpeed = keyof typeof DURATION_MS;
 
-/** `editorial` for things that move, `standard` for color and opacity. */
-export const EASING = { editorial: "cubic-bezier(0.16, 1, 0.3, 1)", standard: "ease" } as const;
+/** `editorial` (ease out) for things that arrive, `layout` (ease in and out) for things that change size or place, `standard` for color and opacity. */
+export const EASING = { editorial: "cubic-bezier(0.16, 1, 0.3, 1)", layout: "cubic-bezier(0.4, 0, 0.2, 1)", standard: "ease" } as const;
 
-/**
- * One-shot data animations that are allowed to run longer than interface
- * feedback: a figure counting to its value, a chart line drawing in and the
- * first screen settling into place. Mirrored as --ws-draw / --ws-settle.
- */
-export const COUNT_UP_MS = 400;
-export const DRAW_MS = 600;
-export const SETTLE_MS = 500;
+/** One-shot data animations. Mirrored as --ws-chart / --ws-draw / --ws-settle. */
+export const COUNT_UP_MS = INTERACTION_MS.number;
+export const CHART_MS = INTERACTION_MS.chart;
+export const DRAW_MS = INTERACTION_MS.chartIntro;
+export const SETTLE_MS = INTERACTION_MS.card;
 
 /** Anything that travels to a new place: a view, the next home, a panel. Mirrored as --ws-slide. */
-export const SLIDE_MS = 320;
+export const SLIDE_MS = INTERACTION_MS.card;
+
+/** Cards arrive one after another, this far apart and never by more than ENTRANCE_RISE_PX. Mirrored as --ws-step. */
+export const STAGGER_STEP_MS = 40;
+export const ENTRANCE_RISE_PX = 8;
+/** From the first card starting to the last one settled. */
+export const ENTRANCE_TOTAL_MS = 500;
 
 /** "opacity 150ms ease, transform 150ms ease" -- a CSS transition value for the given properties. */
 export function transitionFor(properties: string[], speed: MotionSpeed = "base", easing: string = EASING.standard): string {

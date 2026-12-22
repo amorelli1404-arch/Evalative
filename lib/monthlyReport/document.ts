@@ -8,7 +8,7 @@
  */
 
 import { formatMonthName } from "../marketHistory";
-import { formatAsOf } from "../sourceMeta";
+import { formatMoment } from "../sourceMeta";
 import { compareMonthlyReports, dollars } from "./compare";
 import {
   changesSection, comparablesSection, financialSection, marketSection, nextStepsSection,
@@ -70,7 +70,7 @@ function totalOf(homes: readonly HomeSnapshot[], basis: "estimate" | "entered"):
 }
 
 function preparationLine(report: MonthlyReport, isCurrentMonth: boolean): string {
-  const updated = formatAsOf(report.updatedAt);
+  const updated = formatMoment(report.updatedAt);
   const upkeep = isCurrentMonth ? "It is brought up to date whenever you open the workspace this month." : "The month is over, so its figures no longer change.";
   return `Prepared in this browser from what your workspace held. Its figures last changed on ${updated}. ${upkeep} Nothing is checked while the workspace is closed.`;
 }

@@ -4,6 +4,7 @@ import {
   DEMO_LIMITATION,
   formatAsOf,
   formatCalendarDate,
+  formatMoment,
   formatSourceLine,
   formatSourceNote,
   parseCalendarDate,
@@ -77,6 +78,13 @@ describe("formatSourceLine", () => {
   });
 });
 
+describe("a source named with a full sentence", () => {
+  test("keeps its period out of the middle of the line", () => {
+    expect(formatSourceLine(sourceMeta("Demo data: not a real ZIP code.", { asOf: "2026-11-01" }))).toBe("Source: Demo data: not a real ZIP code · as of Nov 1, 2026");
+    expect(formatSourceLine(sourceMeta("RentCast.", { isDemo: true }))).toBe("Demo data · not from RentCast");
+  });
+});
+
 describe("formatSourceNote", () => {
   test("appends the limitation after the source line", () => {
     const note = formatSourceNote(sourceMeta("RentCast", { asOf: "2026-06-12", limitation: "Listing prices, not confirmed sale prices." }));
@@ -98,5 +106,23 @@ describe("toDemoSourceMeta", () => {
     expect(demo).toEqual({ source: "RentCast", asOf: null, limitation: DEMO_LIMITATION, isDemo: true });
     expect(real.isDemo).toBe(false);
     expect(real.asOf).toBe("2026-06-12");
+  });
+});
+
+describe("formatMoment", () => {
+  test("gives the reader's own day, not the day in UTC", () => {
+    const lateEvening = new Date(2026, 11, 21, 23, 30).toISOString();
+    const justAfterMidnight = new Date(2026, 11, 21, 0, 15).toISOString();
+
+    expect(formatMoment(lateEvening)).toBe("Dec 21, 2026");
+    expect(formatMoment(justAfterMidnight)).toBe("Dec 21, 2026");
+  });
+
+  test("keeps a plain date on the day it names", () => {
+    expect(formatMoment("2026-12-01")).toBe("Dec 1, 2026");
+  });
+
+  test("is null for a missing or unreadable moment, never a guess", () => {
+    [null, undefined, "", "last week", "2026-13-40"].forEach((value) => expect(formatMoment(value)).toBeNull());
   });
 });

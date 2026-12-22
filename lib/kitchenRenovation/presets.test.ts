@@ -32,6 +32,7 @@ describe("suggestScope", () => {
     expect(suggestScope({ ...good, worktops: "worn", flooring: "worn" }).scope).toBe("partial");
     expect(suggestScope({ ...good, flooring: "damaged" })).toMatchObject({ scope: "partial" });
     expect(suggestScope({ ...good, flooring: "damaged" }).reason).toContain("flooring");
+    expect(suggestScope({ ...good, worktops: "damaged" }).reason).toContain("countertops");
     expect(suggestScope({ ...good, cabinets: "damaged" }).scope).toBe("complete");
   });
 });

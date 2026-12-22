@@ -28,8 +28,8 @@ import { DEMO_ATTRIBUTION_PREFIX } from "./mode";
 type DemoMarketConditions = NonNullable<ValuationReport["market_conditions"]>;
 type DemoNeighbourhood = NonNullable<ValuationReport["neighborhood"]>;
 
-export const DEMO_MARKET_CONDITIONS_ATTRIBUTION = `${DEMO_ATTRIBUTION_PREFIX} — illustrative local listing figures for the sample property, not a real ZIP code.`;
-export const DEMO_NEIGHBOURHOOD_ATTRIBUTION = `${DEMO_ATTRIBUTION_PREFIX} — illustrative neighborhood figures for the sample property, not survey results.`;
+export const DEMO_MARKET_CONDITIONS_ATTRIBUTION = `${DEMO_ATTRIBUTION_PREFIX}: illustrative local listing figures for the sample property, not a real ZIP code.`;
+export const DEMO_NEIGHBOURHOOD_ATTRIBUTION = `${DEMO_ATTRIBUTION_PREFIX}: illustrative neighborhood figures for the sample property, not survey results.`;
 
 /** Listing-market inputs that have no counterpart in the sample comparables. */
 const DEMO_LISTING_MARKET = {

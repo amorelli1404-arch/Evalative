@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { describe, expect, test } from "vitest";
 import { COLORS, MOTION, SHADOW, TINT, TYPE, alpha } from "../components/dashboard/theme";
 import {
-  COUNT_UP_MS, DRAW_MS, DURATION_MS, EASING, SETTLE_MS, SLIDE_MS, countAt, easeOutCubic, prefersReducedMotion, scrollBehaviorFor, staggerDelayMs, transitionFor,
+  CHART_MS, COUNT_UP_MS, DRAW_MS, DURATION_MS, EASING, ENTRANCE_RISE_PX, ENTRANCE_TOTAL_MS, INTERACTION_MS, SETTLE_MS, SLIDE_MS, STAGGER_STEP_MS, countAt, easeOutCubic, prefersReducedMotion, scrollBehaviorFor, staggerDelayMs, transitionFor,
 } from "./motion";
 
 describe("easeOutCubic", () => {
@@ -48,13 +48,14 @@ describe("countAt", () => {
   });
 });
 
-const FEEDBACK_MIN_MS = 150;
+const FEEDBACK_MIN_MS = 100;
 const FEEDBACK_MAX_MS = 250;
 
 describe("motion tokens", () => {
-  test("every interface-feedback duration sits inside the 150-250ms band", () => {
+  test("every interface-feedback duration sits inside the 100-250ms band", () => {
     // Arrange
-    const durations = [DURATION_MS.fast, DURATION_MS.base, DURATION_MS.slow];
+    const { press, hover, dropdown, tab, dialog, sidebar } = INTERACTION_MS;
+    const durations = [press, hover, dropdown, tab, dialog, sidebar, DURATION_MS.fast, DURATION_MS.base, DURATION_MS.slow];
 
     // Assert
     durations.forEach((ms) => {
@@ -65,20 +66,31 @@ describe("motion tokens", () => {
     expect(DURATION_MS.base).toBeLessThan(DURATION_MS.slow);
   });
 
+  test("a data animation is over within half a second, and a redraw is quicker than the first drawing", () => {
+    [COUNT_UP_MS, CHART_MS, DRAW_MS, SETTLE_MS, SLIDE_MS].forEach((ms) => expect(ms).toBeLessThanOrEqual(500));
+    expect(CHART_MS).toBeLessThan(DRAW_MS);
+  });
+
+  test("cards arrive by a small rise, and the last one has settled in time", () => {
+    expect(ENTRANCE_RISE_PX).toBeLessThanOrEqual(8);
+    expect(STAGGER_STEP_MS).toBe(40);
+    expect(staggerDelayMs(20, STAGGER_STEP_MS, ENTRANCE_TOTAL_MS - SLIDE_MS) + SLIDE_MS).toBeLessThanOrEqual(ENTRANCE_TOTAL_MS);
+  });
+
   test("the theme exposes the same numbers", () => {
     expect([MOTION.fastMs, MOTION.baseMs, MOTION.slowMs]).toEqual([DURATION_MS.fast, DURATION_MS.base, DURATION_MS.slow]);
-    expect([MOTION.countUpMs, MOTION.drawMs, MOTION.settleMs, MOTION.slideMs]).toEqual([COUNT_UP_MS, DRAW_MS, SETTLE_MS, SLIDE_MS]);
+    expect([MOTION.countUpMs, MOTION.drawMs, MOTION.chartMs, MOTION.settleMs, MOTION.slideMs]).toEqual([COUNT_UP_MS, DRAW_MS, CHART_MS, SETTLE_MS, SLIDE_MS]);
   });
 });
 
 describe("transitionFor", () => {
   test("builds one clause per property at the chosen speed", () => {
-    expect(transitionFor(["opacity", "transform"], "fast")).toBe("opacity 150ms ease, transform 150ms ease");
+    expect(transitionFor(["opacity", "transform"], "fast")).toBe("opacity 140ms ease, transform 140ms ease");
   });
 
   test("defaults to the base speed and accepts another easing", () => {
-    expect(transitionFor(["color"])).toBe("color 200ms ease");
-    expect(transitionFor(["transform"], "slow", EASING.editorial)).toBe("transform 250ms cubic-bezier(0.16, 1, 0.3, 1)");
+    expect(transitionFor(["color"])).toBe("color 180ms ease");
+    expect(transitionFor(["transform"], "slow", EASING.editorial)).toBe("transform 220ms cubic-bezier(0.16, 1, 0.3, 1)");
   });
 
   test("is empty for no properties", () => {
@@ -135,9 +147,24 @@ describe("alpha", () => {
   });
 });
 
+/** The size range of a role in pixels: both ends of a clamp(), or the one fixed size. */
+function sizeRange(fontSize: string): [number, number] {
+  const rems = (fontSize.match(/[\d.]+rem/g) ?? []).map((rem) => parseFloat(rem) * 16);
+  return [rems[0], rems[rems.length - 1]];
+}
+
 describe("type scale", () => {
+  test("every role is the size the scale sets, on a phone and on a desktop", () => {
+    expect(sizeRange(TYPE.pageTitle.fontSize)).toEqual([26, 36]);
+    expect(sizeRange(TYPE.viewTitle.fontSize)).toEqual([26, 36]);
+    expect(sizeRange(TYPE.sectionTitle.fontSize)).toEqual([19, 22]);
+    expect(sizeRange(TYPE.subTitle.fontSize)).toEqual([17, 17]);
+    expect(sizeRange(TYPE.heroFigure.fontSize)).toEqual([30, 38]);
+    expect(sizeRange(TYPE.figureLarge.fontSize)).toEqual([26, 26]);
+    expect(sizeRange(TYPE.stat.fontSize)).toEqual([22, 22]);
+  });
+
   test("display roles step down in size from view title to sub-title", () => {
-    expect(parseFloat(TYPE.sectionTitle.fontSize)).toBeGreaterThan(parseFloat(TYPE.subTitle.fontSize));
     expect(parseFloat(TYPE.figureLarge.fontSize)).toBeGreaterThan(parseFloat(TYPE.stat.fontSize));
     expect(TYPE.viewTitle.fontWeight).toBe(TYPE.subTitle.fontWeight);
   });
@@ -158,7 +185,7 @@ describe("app/globals.css mirrors the tokens", () => {
   test("workspace color variables equal the theme palette", () => {
     // Arrange
     const pairs: Array<[string, string]> = [
-      ["ws-canvas", COLORS.canvas], ["ws-paper", COLORS.paper], ["ws-hover", COLORS.hover], ["ws-raised", COLORS.raised],
+      ["ws-canvas", COLORS.canvas], ["ws-sidebar", COLORS.sidebar], ["ws-inset", COLORS.inset], ["ws-accent-strong", COLORS.accentStrong], ["ws-accent-soft", COLORS.accentSoft], ["ws-paper", COLORS.paper], ["ws-hover", COLORS.hover], ["ws-raised", COLORS.raised],
       ["ws-line", COLORS.hairline], ["ws-line-strong", COLORS.lineStrong], ["ws-ink", COLORS.ink], ["ws-ink-muted", COLORS.inkMuted],
       ["ws-ink-faint", COLORS.inkFaint], ["ws-accent", COLORS.accent], ["ws-ochre", COLORS.ochre], ["ws-gold", COLORS.gold], ["ws-gold-light", COLORS.goldLight],
     ];
@@ -171,6 +198,11 @@ describe("app/globals.css mirrors the tokens", () => {
     expect(cssVariable("ws-fast")).toBe(`${DURATION_MS.fast}ms`);
     expect(cssVariable("ws-base")).toBe(`${DURATION_MS.base}ms`);
     expect(cssVariable("ws-slow")).toBe(`${DURATION_MS.slow}ms`);
+    expect(cssVariable("ws-press")).toBe(`${INTERACTION_MS.press}ms`);
+    expect(cssVariable("ws-menu")).toBe(`${INTERACTION_MS.dropdown}ms`);
+    expect(cssVariable("ws-dialog")).toBe(`${INTERACTION_MS.dialog}ms`);
+    expect(cssVariable("ws-step")).toBe(`${STAGGER_STEP_MS}ms`);
+    expect(cssVariable("ws-chart")).toBe(`${CHART_MS}ms`);
     expect(cssVariable("ws-draw")).toBe(`${DRAW_MS}ms`);
     expect(cssVariable("ws-settle")).toBe(`${SETTLE_MS}ms`);
     expect(cssVariable("ws-slide")).toBe(`${SLIDE_MS}ms`);

@@ -4,7 +4,8 @@
  * Matching for the command menu. Every word typed must appear in the label
  * or its keywords; a label that starts with the text ranks first, then a
  * word in the label that does, then any other match. Equal matches keep the
- * order they were given in.
+ * order they were given in. Results can then be gathered under their group
+ * headings, the group with the best match first.
  */
 
 export interface CommandEntry {
@@ -32,4 +33,10 @@ export function searchCommands<T extends CommandEntry>(entries: readonly T[], qu
     .filter((match): match is { entry: T; index: number; rank: number } => match.rank !== null)
     .sort((a, b) => a.rank - b.rank || a.index - b.index)
     .map((match) => match.entry);
+}
+
+/** The same entries with each group's kept together. Groups come in the order their first entry did. */
+export function gatherGroups<T extends { group: string }>(entries: readonly T[]): T[] {
+  const groups = entries.map((entry) => entry.group).filter((group, index, all) => all.indexOf(group) === index);
+  return groups.flatMap((group) => entries.filter((entry) => entry.group === group));
 }

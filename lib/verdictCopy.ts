@@ -6,7 +6,7 @@
  * the reader sees is Buy / Investigate / Pass.
  */
 
-import type { AssessmentRating, InvestmentAssessment } from "./workspaceAnalytics";
+import { ASSESSMENT_CAP_REASON, type AssessmentRating, type InvestmentAssessment } from "./workspaceAnalytics";
 
 export const VERDICT_WORD: Record<AssessmentRating, string> = {
   buy: "Buy",
@@ -29,12 +29,23 @@ export const VERDICT_CAP_NOTE = `a ${VERDICT_WORD.buy} is capped at ${VERDICT_WO
 /** What the two causes of a cap are, for a legend or a help line. */
 export const VERDICT_CAP_CAUSES = `${VERDICT_CAP_NOTE.charAt(0).toUpperCase()}${VERDICT_CAP_NOTE.slice(1)} when the valuation evidence is thin, and whenever the figures are sample data.`;
 
+type Cap = Pick<InvestmentAssessment, "isCapped" | "capReason">;
+
+/** For a home the reader saved in the browser: its figures are theirs, and only what they are compared with is a sample. */
+export const OWN_CAP_REASON = "This home is compared with sample listings, which cannot support a Buy.";
+
+/** Why the verdict was capped, in words that are true of the home it is for. */
+export function capReasonOf({ isCapped, capReason }: Cap, isOwnHome = false): string | null {
+  if (!isCapped) return null;
+  return isOwnHome && capReason === ASSESSMENT_CAP_REASON.sample ? OWN_CAP_REASON : capReason;
+}
+
 /**
  * The sentence shown beside a capped verdict, with the reason the engine
  * gave: "Capped from Buy to Investigate. These figures are sample data, ...".
  * Null when the verdict was not capped, so nothing is shown.
  */
-export function verdictCapSentence(assessment: Pick<InvestmentAssessment, "isCapped" | "capReason">): string | null {
-  if (!assessment.isCapped || assessment.capReason === null) return null;
-  return `Capped from ${VERDICT_WORD.buy} to ${VERDICT_WORD.hold}. ${assessment.capReason}`;
+export function verdictCapSentence(assessment: Cap, isOwnHome = false): string | null {
+  const reason = capReasonOf(assessment, isOwnHome);
+  return reason === null ? null : `Capped from ${VERDICT_WORD.buy} to ${VERDICT_WORD.hold}. ${reason}`;
 }

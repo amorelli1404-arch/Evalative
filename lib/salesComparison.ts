@@ -45,10 +45,10 @@ export function reconciliationShares(section: ReconciliationInput): { compsPerce
 
 const TIME_SOURCES: Record<string, string> = {
   fhfa_metro_quarterly: "the FHFA metro-area price index (quarterly)",
-  fhfa_state_quarterly: "the FHFA state price index (quarterly) — no metro index covers this address",
+  fhfa_state_quarterly: "the FHFA state price index (quarterly), because no metro index covers this address",
 };
 
 export function timeAdjustmentLabel(source: string | null): string {
-  if (source === null) return "No time adjustment — no price index covers this address, so listings are compared at their listed prices.";
+  if (source === null) return "No time adjustment: no price index covers this address, so listings are compared at their listed prices.";
   return `Listings are brought to today's market using ${TIME_SOURCES[source] ?? source.replace(/_/g, " ")}.`;
 }
