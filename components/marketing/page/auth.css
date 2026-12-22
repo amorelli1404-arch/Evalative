@@ -1,321 +1,299 @@
-/* Sign-in and sign-up (about/FrontDoor.tsx): the lit house, the sheet at its
-   door, and Clerk's form on the sheet (about/ClerkForm.tsx). */
-.door__open {
-  overflow-x: clip;
+/* Sign-in and sign-up (about/AuthPage.tsx): the city at night, one sheet of
+   dark glass, and Clerk's form on it (about/ClerkForm.tsx). */
+
+.evening.evening-page .auth {
+  --veil: 18 11 14; /* the ground (evening.css --ground): the photo ends in it */
+  --field: rgb(255 250 240 / 0.06);
+  --field-line: rgb(255 250 240 / 0.46); /* 3:1 on the sheet */
+  font-family: var(--font-montserrat);
+  color: var(--light);
 }
-.door__in {
+.auth__in {
+  position: relative;
   display: grid;
-  grid-template: "title house" auto "sheet sheet" auto / minmax(0, 1fr) min(36vw, 210px);
-  align-items: end;
-  width: 100%;
-  max-width: 560px;
+  place-content: center;
+  grid-template-columns: minmax(0, 496px);
   min-height: 100vh;
   min-height: 100svh;
-  align-content: start;
-  margin-inline: auto;
-  padding: 92px 16px 56px;
+  padding: 92px 16px 72px;
 }
-.door__title {
-  grid-area: title;
-  padding-bottom: 22px;
-  font: 700 clamp(1.75rem, 1.05rem + 3.2vw, 3rem) / 1.06 var(--font-playfair);
-  letter-spacing: -0.015em;
-  color: #f7f5ef;
-  text-wrap: balance;
-  outline: none;
+/* The city stays as it is. Only its foot goes down, into the footer. */
+.auth__in::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  z-index: -1;
+  height: 180px;
+  background: linear-gradient(180deg, rgb(var(--veil) / 0), rgb(var(--veil)));
 }
-/* Phones and tablets: it stands on the upper edge of the sheet. */
-.door__house {
-  grid-area: house;
-  justify-self: end;
-  width: 100%;
-  aspect-ratio: 1.1;
-  margin-bottom: -10px;
+.auth__sheet {
+  padding: 28px 22px 16px;
 }
-.door__sheet {
-  grid-area: sheet;
-  min-width: 0;
-  padding: 26px 20px 22px;
+.auth__sheet > .title {
+  font-size: clamp(2.125rem, 1.8rem + 1.2vw, 2.625rem);
 }
+
 /* Kept from the start, so that nothing moves when the form arrives. */
-.door__form {
+.auth__form {
   display: grid;
   align-content: start;
-  min-height: 460px;
+  min-height: 400px;
+  margin-top: 22px;
 }
-.door__form[data-form="sign-up"] {
-  min-height: 540px;
+.auth__form[data-form="sign-up"] {
+  min-height: 480px;
 }
-.door__form > * {
+.auth__form > * {
   min-width: 0;
   min-height: inherit;
 }
-.door__sheet > .groove {
+.auth__form:has(.auth__failed) {
+  min-height: 0;
+}
+html:not(.js) .auth__form {
+  min-height: 0;
+}
+.auth__note {
   margin-top: 24px;
-}
-.door__note {
-  margin-top: 16px;
-  font: 400 15px/1.6 var(--font-montserrat);
-  color: #4a4038;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.55;
   text-wrap: pretty;
+  color: var(--soft);
 }
-.door__note a {
+.auth__note a {
+  color: var(--light);
+}
+.auth__note p a {
   font-weight: 600;
-  color: #1a1a1a;
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
 }
-/* Phones: the photo is veiled from the top here, where the title stands. */
-.evening .door__open::before {
-  background: linear-gradient(180deg, rgb(var(--veil) / 0.72) 0, rgb(var(--veil) / 0.66) 30svh, rgb(var(--veil) / 0.78) 70svh, rgb(var(--veil) / var(--veil-body)) 100%);
+.auth__note > .text-link {
+  margin-top: 6px;
 }
 
 /* ---- Before the form is there -------------------------------------------- */
-.door__wait {
+.auth__wait {
   display: flex;
   flex-direction: column;
   min-height: inherit;
-  font: 500 16px/1.5 var(--font-montserrat);
-  color: #33291f;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--soft);
 }
-.door__wait [role="status"] {
-  min-height: 1.5em;
+.auth__wait [role="status"] {
+  min-height: 1.55em;
 }
-html:not(.js) .door__wait [role="status"] {
+html:not(.js) .auth__wait [role="status"] {
   min-height: 0;
 }
-html:not(.js) .door__loading {
+html:not(.js) :is(.auth__loading, .auth__blank) {
   display: none;
 }
-.door__failed {
-  margin-bottom: 8px;
-  font: 700 24px/1.2 var(--font-playfair);
-  color: #1a1a1a;
+.auth__failed {
+  margin-bottom: 4px;
+  font-size: 18px;
+  font-weight: 600;
+  color: var(--light);
 }
-.door__wait .door__reload {
+.auth__wait .auth__reload {
   display: none;
-  align-self: flex-start;
-  margin-top: 24px;
+  align-self: stretch;
+  margin-top: 22px;
 }
-.door__wait:has(.door__failed) .door__reload {
+.auth__wait:has(.auth__failed) .auth__reload {
   display: inline-flex;
 }
-.door__wait:has(.door__failed) .door__blank {
+.auth__wait:has(.auth__failed) .auth__blank {
   display: none;
 }
-.door__wait:has(.door__failed) .door__link {
-  margin-top: 14px;
-}
-.door__blank {
-  display: grid;
-  gap: 24px;
+.auth__blank {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 26px;
   margin-top: 26px;
 }
-.door__blank span {
-  height: 48px;
-  border-radius: 6px;
-  background: rgb(120 84 32 / 0.07);
-  box-shadow: inset 0 2px 3px rgb(74 44 10 / 0.2), 0 1px 0 #fffdf6;
+.auth__blank span {
+  height: 52px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background-color: var(--field);
 }
-.door__blank .door__blank-key {
-  background: rgb(74 44 10 / 0.2);
+.auth__blank .auth__blank-button {
+  border: 0;
+  border-radius: 999px;
+  background-color: rgb(255 250 240 / 0.14);
 }
-.door__link {
-  display: inline-flex;
-  align-items: center;
-  align-self: flex-start;
-  min-height: 44px;
+.auth__blank .auth__blank-line {
+  align-self: center;
+  width: 62%;
+  height: 12px;
   margin-top: auto;
-  font-size: 15px;
-  font-weight: 600;
-  color: #1a1a1a;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-.door__link:focus-visible {
-  outline-offset: 4px;
+  border: 0;
+  border-radius: 6px;
+  background-color: rgb(255 250 240 / 0.1);
 }
 
 /* ---- Clerk's form ---------------------------------------------------------- */
-/* No card of its own: it is printed on the sheet. */
-.door .cl-rootBox,
-.door .cl-rootBox :is(.cl-cardBox, .cl-card) {
+/* No card of its own: it stands on the sheet. */
+.auth .cl-rootBox,
+.auth .cl-rootBox :is(.cl-cardBox, .cl-card) {
   width: 100%;
   max-width: 100%;
 }
 /* Room that is left stays above the last lines, not under them. */
-.door .cl-rootBox,
-.door .cl-rootBox .cl-cardBox {
+.auth .cl-rootBox,
+.auth .cl-rootBox .cl-cardBox {
   display: flex;
   flex-direction: column;
   min-height: inherit;
 }
-.door .cl-rootBox :is(.cl-cardBox, .cl-card, .cl-footer, .cl-footerAction, .cl-footerItem) {
+.auth .cl-rootBox :is(.cl-cardBox, .cl-card, .cl-footer, .cl-footerAction, .cl-footerItem) {
   overflow: visible;
   border: 0;
   border-radius: 0;
   box-shadow: none;
   background: none;
 }
-.door .cl-rootBox .cl-card {
+.auth .cl-rootBox .cl-card {
   gap: 24px;
   padding: 0;
 }
 /* The first step stands under the page's own title; the steps after it keep Clerk's. */
-.door :is(.cl-signIn-start, .cl-signUp-start) .cl-header {
+.auth :is(.cl-signIn-start, .cl-signUp-start) .cl-header {
   display: none;
 }
-.door .cl-rootBox .cl-headerTitle {
-  font: 700 24px/1.2 var(--font-playfair);
+.auth .cl-rootBox .cl-headerTitle {
+  font-size: 18px;
+  font-weight: 600;
 }
-.door .cl-rootBox :is(.cl-headerSubtitle, .cl-formFieldLabel, .cl-footerActionText, .cl-footerActionLink) {
-  font-size: 15px;
+.auth .cl-rootBox :is(.cl-headerSubtitle, .cl-formFieldLabel, .cl-footerActionText, .cl-footerActionLink) {
+  font-size: 16px;
   line-height: 1.5;
 }
-.door .cl-rootBox .cl-formFieldLabel {
+.auth .cl-rootBox .cl-formFieldLabel {
   font-weight: 600;
 }
-.door .cl-rootBox :is(.cl-dividerText, .cl-formFieldErrorText, .cl-formFieldHintText, .cl-formFieldSuccessText) {
+.auth .cl-rootBox :is(.cl-dividerText, .cl-formFieldErrorText, .cl-formFieldHintText, .cl-formFieldSuccessText) {
   font-size: 14px;
 }
-.door .cl-rootBox .cl-dividerLine {
-  height: 2px;
-  background: linear-gradient(180deg, rgb(110 78 34 / 0.34) 0 1px, rgb(255 255 255 / 0.9) 1px 2px);
+.auth .cl-rootBox .cl-dividerLine {
+  height: 1px;
+  background: var(--line);
 }
-/* Fields, pressed into the sheet. 16px, or iOS zooms into them. */
-.door .cl-rootBox :is(.cl-formFieldInput:not([type="checkbox"]), .cl-phoneInputBox, .cl-otpCodeFieldInput) {
-  min-height: 48px;
-  border: 1px solid #857252;
+/* Fields. 16px, or iOS zooms into them. */
+.auth .cl-rootBox :is(.cl-formFieldInput:not([type="checkbox"]), .cl-phoneInputBox, .cl-otpCodeFieldInput) {
+  min-height: 52px;
+  border: 1px solid var(--field-line);
+  border-radius: 10px;
   font-size: 16px;
-  background: #fffdf8;
-  box-shadow: inset 0 2px 3px rgb(74 44 10 / 0.16);
-}
-.door .cl-rootBox .cl-phoneInputBox .cl-formFieldInput {
-  border: 0;
+  color: var(--light);
+  background: var(--field);
   box-shadow: none;
 }
-.door .cl-rootBox :is(.cl-formFieldInput, .cl-otpCodeFieldInput)[aria-invalid="true"] {
-  border-color: #9a2b16;
-}
-.door .cl-rootBox :is(.cl-formFieldInput, .cl-otpCodeFieldInput):focus {
-  border-color: #1a1a1a;
-  outline: 2px solid #1a1a1a;
-  outline-offset: 1px;
-}
-/* The keys: ink for the one to press, paper for the others. */
-.door .cl-rootBox :is(.cl-formButtonPrimary, .cl-socialButtonsBlockButton, .cl-alternativeMethodsBlockButton) {
-  min-height: 48px;
-  font-size: 15px;
-  font-weight: 600;
-  transition: transform var(--dur-press) var(--ease-ui), box-shadow var(--dur-press) var(--ease-ui), background-color var(--dur-hover) var(--ease-ui);
-}
-.door .cl-rootBox .cl-formButtonPrimary {
+.auth .cl-rootBox .cl-phoneInputBox .cl-formFieldInput {
   border: 0;
-  background: #1a1a1a;
-  box-shadow: 0 3px 0 #6f5a37, 0 12px 18px -8px rgb(40 22 4 / 0.55);
 }
-.door .cl-rootBox .cl-formButtonPrimary::after {
+/* The browser paints a filled-in field white; the letters stay readable on it. */
+.auth .cl-rootBox .cl-formFieldInput:autofill {
+  -webkit-text-fill-color: var(--light);
+  box-shadow: inset 0 0 0 60px #2b2024;
+}
+.auth .cl-rootBox :is(.cl-formFieldInput, .cl-otpCodeFieldInput)[aria-invalid="true"] {
+  border-color: #ffb3a1;
+}
+.auth .cl-rootBox :is(.cl-formFieldInput, .cl-otpCodeFieldInput):focus {
+  border-color: var(--gold-text);
+  outline: 1px solid var(--gold-text);
+}
+/* One gold pill, the others in outline. */
+.auth .cl-rootBox :is(.cl-formButtonPrimary, .cl-socialButtonsBlockButton, .cl-alternativeMethodsBlockButton) {
+  min-height: 52px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 600;
+  box-shadow: none;
+  transition: transform 160ms var(--ease-ui), background-color 200ms ease, border-color 200ms ease;
+}
+.auth .cl-rootBox .cl-formButtonPrimary {
+  border: 0;
+  color: var(--ink);
+  background: var(--gold);
+}
+.auth .cl-rootBox .cl-formButtonPrimary::after {
   display: none;
 }
-.door .cl-rootBox :is(.cl-socialButtonsBlockButton, .cl-alternativeMethodsBlockButton) {
-  border: 1px solid #857252;
-  color: #1a1a1a;
-  background: #fffdf8;
-  box-shadow: 0 2px 0 #d8c49f;
+.auth .cl-rootBox :is(.cl-socialButtonsBlockButton, .cl-alternativeMethodsBlockButton) {
+  border: 1px solid var(--field-line);
+  color: var(--light);
+  background: none;
 }
-.door .cl-rootBox .cl-socialButtonsBlockButtonText {
+.auth .cl-rootBox .cl-socialButtonsBlockButtonText {
   font-size: inherit;
   font-weight: inherit;
   color: inherit;
 }
-.door .cl-rootBox .cl-providerIcon {
+.auth .cl-rootBox .cl-providerIcon {
   height: 18px; /* also before, or without, its picture */
 }
+/* Marks that are black by themselves. */
+.auth .cl-rootBox :is(.cl-providerIcon__apple, .cl-providerIcon__github, .cl-providerIcon__x) {
+  filter: invert(1);
+}
 @media (hover: hover) and (pointer: fine) {
-  .door .cl-rootBox .cl-formButtonPrimary:hover {
-    background: #3a2c1c;
+  .auth .cl-rootBox .cl-formButtonPrimary:hover {
+    background: #e3c25a;
   }
-  .door .cl-rootBox :is(.cl-socialButtonsBlockButton, .cl-alternativeMethodsBlockButton):hover {
-    border-color: #1a1a1a;
-    background: #ffffff;
+  .auth .cl-rootBox :is(.cl-socialButtonsBlockButton, .cl-alternativeMethodsBlockButton):hover {
+    border-color: var(--light);
+    background: rgb(255 250 240 / 0.08);
   }
 }
-.door .cl-rootBox .cl-formButtonPrimary:active {
-  transform: translateY(2px);
-  box-shadow: 0 1px 0 #6f5a37;
+.auth .cl-rootBox :is(.cl-formButtonPrimary, .cl-socialButtonsBlockButton, .cl-alternativeMethodsBlockButton):active {
+  transform: scale(0.97);
 }
-.door .cl-rootBox :is(button, a):focus-visible {
-  outline: 2px solid #1a1a1a;
+.auth .cl-rootBox :is(button, a):focus-visible {
+  outline: 2px solid var(--gold-text);
   outline-offset: 3px;
 }
 /* Sign in or up instead, and Clerk's own line. */
-.door .cl-rootBox .cl-footer {
+.auth .cl-rootBox .cl-footer {
   margin-top: auto;
-  padding-top: 26px;
+  padding-top: 24px;
 }
-.door .cl-rootBox .cl-footerAction {
+.auth .cl-rootBox .cl-footerAction {
   flex-wrap: wrap;
   justify-content: center;
   padding: 0;
 }
-.door .cl-rootBox .cl-footerActionLink {
+.auth .cl-rootBox .cl-footerActionLink {
   white-space: nowrap;
   font-weight: 600;
-  color: #1a1a1a;
+  color: var(--light);
   text-decoration: underline;
-  text-underline-offset: 3px;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
 }
-html.motion-ok .door .cl-rootBox {
-  animation: door-form 320ms var(--ease-ui);
+html.motion-ok .auth .cl-rootBox {
+  animation: auth-form 320ms var(--ease-ui);
 }
-@keyframes door-form {
+@keyframes auth-form {
   from {
     opacity: 0;
   }
 }
 
 @media (min-width: 640px) {
-  .door__in {
-    padding: 116px 32px 72px;
+  .auth__in {
+    padding: 112px 32px 88px;
   }
-  .door__sheet {
-    padding: 36px 40px 28px;
+  .auth__sheet {
+    padding: 40px 44px 24px;
   }
-}
-/* The sheet on the right, the house beside it with its lot under the sheet's edge. */
-@media (min-width: 1024px) {
-  .door__in {
-    grid-template: "title sheet" auto "house sheet" 1fr / minmax(0, 1fr) 472px;
-    column-gap: 48px;
-    align-items: start;
-    align-content: stretch;
-    max-width: 1200px;
-    padding: 132px 48px 72px;
-  }
-  .door__sheet {
-    align-self: start;
-    /* Its light is the house's: from the left, and low. */
-    --lx: -0.7;
-    --ly: 0.3;
-  }
-  .door__title {
-    max-width: 9ch;
-    padding: 6px 0 0;
-    font-size: clamp(3.25rem, 1.4rem + 3.4vw, 5rem);
-    line-height: 1.02;
-  }
-  .door__house {
-    justify-self: end;
-    align-self: start; /* under the title, so that it is on the first screen of a low laptop too */
-    width: min(100%, 540px, 56vh);
-    margin: clamp(8px, 7vh, 84px) -84px 0 0;
-  }
-  .evening .door__open::before {
-    background: linear-gradient(90deg, rgb(var(--veil) / 0.88) 0, rgb(var(--veil) / 0.7) 36%, rgb(var(--veil) / 0.24) 62%, rgb(var(--veil) / 0.14) 100%);
-  }
-}
-/* The still picture shows the house from the other side. */
-.door__house img {
-  transform: scaleX(-1);
 }

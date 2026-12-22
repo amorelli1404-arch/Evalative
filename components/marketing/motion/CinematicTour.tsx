@@ -2,59 +2,60 @@
 
 // components/marketing/motion/CinematicTour.tsx
 //
-// Chapter 01's film: "window opens, then fly" (build-spec §2, OWNER FINAL
-// DECISIONS). Below the ivory opener a 16:9 inset frame shows the poster;
-// as the visitor scrolls it grows to full-bleed, then the scroll scrubs our
-// pre-rendered fly-through of a COMPUTER-GENERATED concept home with demo
-// prices, with HTML beats, a room chip, the running "Demo furniture total"
-// and the persistent "Demo prices, concept home" label on top. The track
-// ends on the last frame, dimmed, with the total.
+// Chapter 01's film: "window opens, then fly". A 16:9 window as wide as the
+// page's measure shows the poster; as the visitor scrolls it grows to
+// full-bleed, then the scroll scrubs our pre-rendered fly-through of a
+// COMPUTER-GENERATED concept home with demo prices. One sheet of dark glass
+// at the foot says where one is, what one sees and the running "Demo
+// furniture total", over a thin gold line for the way flown. The track ends
+// on the last frame, dimmed, with the total set large.
 //
 // Modes (data-mode on .cinema-track):
 //   pending  server render and first client render. CSS decides: under
-//            html.motion-ok the film layout (poster in the inset frame),
-//            otherwise the static 3-up. Heights come from CSS, so the
-//            common case paints at its final height (no CLS).
+//            html.motion-ok the film layout (poster in the window),
+//            otherwise no film. Heights come from CSS, so the common case
+//            paints at its final height (no CLS).
 //   film     motion OK (reduced motion off, failsafe not fired) and the
 //            heavy-media gate passes (no Save-Data, not slow-2g/2g/3g,
 //            IntersectionObserver + fetch + createObjectURL). The video is
 //            fetched whole as a blob near the viewport, after load + idle.
 //   stills   film, but the fetch fails, loadeddata misses 10 s, play() is
 //            rejected (iOS Low Power Mode), the first seeked misses 2 s, or
-//            video.error fires. Same track and beats; the stage crossfades
-//            three stills at the room changes and the total still steps.
+//            video.error fires. Same track and captions; the stage
+//            crossfades three stills at the room changes and the total still
+//            steps.
 //   static   no JS, reduced motion (also when switched on mid-visit), or the
-//            gate fails. No sticky, no clip, no count: a 3-up of stills with
-//            captions. ChTours' ink end card (totals, CTA, credit) follows in
-//            every mode.
+//            gate fails. No film: the slide show of the three rooms that
+//            follows it in every mode (tours/RoomSlides.tsx) stands in for it.
 //
 // Honesty: every figure comes from tourData.ts, from the table of the file
 // actually shown (landscape 11 / $65,900, portrait 10 / $63,000; stills and
-// static use landscape). In film mode the HUD follows the frame the video
-// has actually shown (video.currentTime after each seek), so the HTML total
-// never shows a piece the film has not tagged yet; while the video is still
+// static use landscape). In film mode the sheet follows the frame the video
+// has actually shown (video.currentTime after each seek), so the total never
+// shows a piece the film has not tagged yet; while the video is still
 // loading it stays at $0 on the poster.
 //
-// Motion rules: the frame open/grow and the end recede are scrubbed (the
-// only scrubbed layer); text never scrubs. Captions hold one place at the
-// bottom and swap one at a time (tourData BEATS), so they never cover a
-// price tag burned into the film. iOS/portrait:
-// no clip-path animation over the video (R15); an inner frame scales
-// 0.9 -> 1 with its radius 4px -> 0 instead. Never ScrollTrigger pin,
-// normalizeScroll, Lenis, autoplay or sound.
+// Motion rules: the window's opening and the end recede are scrubbed (the
+// only scrubbed layer, with the gold line); text never scrubs. Captions hold
+// one place on the sheet and swap one at a time (tourData BEATS), so they
+// never cover a price tag burned into the film. iOS/portrait: no clip-path
+// animation over the video; an inner frame scales 0.9 -> 1 instead. Never
+// ScrollTrigger pin, normalizeScroll, autoplay or sound.
 //
-// Accessibility: the video and the HUD are aria-hidden; their content
-// exists as text (beats here, the sr-only total sentence in the end card).
-// The first focusable item in the track is "Skip the tour film" -> the end
-// card. Nothing in the track takes focus on scroll.
+// The sheet has no backdrop blur: the video under it changes with every
+// scrolled frame, and Safari would blur it anew each time.
 //
-// Header (D13): dispatches window "evalative:cinema" { active } on the
-// track's ScrollTrigger toggle; Header.tsx (WP-F) hides on scroll down
-// while active.
+// Accessibility: the video and the figures on the sheet are aria-hidden;
+// their content exists as text (the captions here, the sr-only total sentence
+// after the film). The first focusable item in the track is "Skip the tour
+// film" -> what follows it. Nothing in the track takes focus on scroll.
 //
-// CSS lives in CINEMA_CSS below (scoped to .cinema-* class names) because
-// app/globals.css belongs to WP-A. It never uses overflow hidden on an
-// ancestor of the sticky stage.
+// Header: dispatches window "evalative:cinema" { active } on the track's
+// ScrollTrigger toggle; Header.tsx hides on scroll down while active.
+//
+// CSS lives in CINEMA_CSS below (scoped to .cinema-*), so that it is served
+// with the HTML. It never uses overflow hidden on an ancestor of the sticky
+// stage.
 
 import Image from "next/image";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
@@ -92,7 +93,7 @@ export interface TourState {
 }
 
 export interface CinematicTourProps {
-  /** Target of "Skip the tour film" (the end card). */
+  /** Target of "Skip the tour film". */
   endId?: string;
   onStateChange?: (state: TourState) => void;
 }
@@ -118,13 +119,13 @@ function onMediaChange(mq: MediaQueryList, cb: () => void): () => void {
   }
 }
 
-/** Frame geometry of the inset "window" at p = 0, in px (matches the CSS defaults in CINEMA_CSS). */
+/** Geometry of the window at p = 0, in px (matches the CSS defaults in CINEMA_CSS). */
 function windowGeometry(stageHeight: number, portrait: boolean) {
   const vw = window.innerWidth; // CSS uses 100vw too, so build-time values match the pre-paint state
   const h = stageHeight;
   if (portrait) return { ix: 0.05 * vw, it: 0.05 * h, ib: 0.05 * h, s: 0.9 };
-  const gutter = vw >= 1024 ? 48 : 32;
-  const fw = Math.min(vw - 2 * gutter, 1104, ((h - 128) * 16) / 9);
+  const gutter = Math.min(72, Math.max(20, 0.042 * vw)); // evening.css --gutter: the window stands on the page's measure
+  const fw = Math.min(vw - 2 * gutter, 1296, ((h - 128) * 16) / 9);
   return { ix: (vw - fw) / 2, it: 88, ib: Math.max(0, h - 88 - (fw * 9) / 16), s: 1 };
 }
 
@@ -139,8 +140,8 @@ function setFlag(el: Element | null, name: string, on: boolean) {
   if (el.getAttribute(name) !== value) el.setAttribute(name, value);
 }
 
-/** "Demo prices, concept home" that only ever breaks after the comma (portrait room chip). */
-const SUB_LABEL = TOUR_COPY.cornerLabel
+/** "Demo prices, concept home" that only ever breaks after the comma. */
+const LABEL = TOUR_COPY.cornerLabel
   .split(", ")
   .map((part) => part.replace(/ /g, "\u00A0"))
   .join(", ");
@@ -159,9 +160,9 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
   const videoRef = useRef<HTMLVideoElement>(null);
   const scrimRef = useRef<HTMLDivElement>(null);
   const dimRef = useRef<HTMLDivElement>(null);
-  const chipRoomRef = useRef<HTMLParagraphElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const flownRef = useRef<HTMLSpanElement>(null);
   const roomTextRef = useRef<HTMLSpanElement>(null);
-  const chipTotalRef = useRef<HTMLDivElement>(null);
   const totalRef = useRef<HTMLSpanElement>(null);
   const stageEndRef = useRef<HTMLDivElement>(null);
   const cueRef = useRef<HTMLParagraphElement>(null);
@@ -362,12 +363,11 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
         const stills = stillRefs.current.filter((el): el is HTMLDivElement => Boolean(el));
         const table = TOTALS[cut];
 
-        // Start from the server state: living room, $0, first still, chips on, end card off.
+        // Start from the server state: living room, $0, first still, sheet on, closing total off.
         const shown = { room: 0, steps: 0, still: 0 };
         roomText.textContent = ROOMS[0].name;
         total.textContent = formatUSD(0);
-        setOn(chipRoomRef.current, true);
-        setOn(chipTotalRef.current, true);
+        setOn(sheetRef.current, true);
         setOn(stageEndRef.current, false);
         stills.forEach((el, i) => {
           el.dataset.active = String(i === 0);
@@ -447,14 +447,14 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
         }
 
         const state = { p: 0 };
-        /** HUD and beat flags for track progress p (no video work). */
+        /** Sheet, line and caption flags for track progress p (no video work). */
         const setFlags = (p: number) => {
           const ended = p >= FILM_END;
-          setOn(chipRoomRef.current, !ended);
-          setOn(chipTotalRef.current, !ended);
+          setOn(sheetRef.current, !ended);
           setOn(stageEndRef.current, p >= FILM_END + 0.005);
           setOn(cueRef.current, p <= 0.02);
-          // One caption at a time (tourData BEATS), none before the window opens or over the end card.
+          if (flownRef.current) flownRef.current.style.transform = `scaleX(${Math.min(1, Math.max(0, (p - WINDOW_OPEN_END) / (FILM_END - WINDOW_OPEN_END))).toFixed(4)})`;
+          // One caption at a time (tourData BEATS), none over the closing total.
           beatEls.forEach((el, i) => setOn(el, p >= BEATS[i].from && p < BEATS[i].to));
         };
         /** Puts the frame and the HUD in step with track progress p. */
@@ -494,19 +494,19 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
             "--cin-it": () => `${geo().it}px`,
             "--cin-ib": () => `${geo().ib}px`,
             "--cin-s": () => geo().s,
-            "--cin-r": "4px",
+            "--cin-r": "6px",
           },
           { "--cin-ix": "0px", "--cin-it": "0px", "--cin-ib": "0px", "--cin-s": 1, "--cin-r": "0px", duration: WINDOW_OPEN_END, ease: EASE.inOut.gsap },
           0,
         );
         tl.fromTo(scrim, { opacity: 0 }, { opacity: 1, duration: WINDOW_OPEN_END, ease: EASE.inOut.gsap }, 0);
-        // Once full-bleed, the stage behind the frame turns ink (so the end recede reveals ink, not ivory).
+        // Once full-bleed, the stage behind the frame turns to the plain ground (what the end recede shows).
         tl.fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.004 }, WINDOW_OPEN_END - 0.004);
-        // End: hold the last frame, recede to 0.94 and dim to ink 70%.
+        // End: hold the last frame, recede to 0.94 and dim.
         tl.fromTo(frame, { scale: 1 }, { scale: 0.94, duration: 1 - FILM_END, ease: EASE.inOut.gsap }, FILM_END);
         tl.fromTo(dim, { opacity: 0 }, { opacity: 1, duration: 1 - FILM_END, ease: EASE.inOut.gsap }, FILM_END);
         // A rebuild (film -> stills after a decode error, a resize) can happen anywhere on the
-        // track: put the HUD flags (cue, chips, end card, beats) in step with the scroll at once.
+        // track: put the flags (cue, sheet, closing total, captions) in step with the scroll at once.
         if (tl.scrollTrigger) setFlags(tl.scrollTrigger.progress);
 
         return () => {
@@ -586,69 +586,50 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
             </div>
           </div>
 
-          <div className="cinema-hud" aria-hidden="true">
-            <p ref={chipRoomRef} className="cinema-chip chip-room cinema-fade" data-on="true">
-              <span ref={roomTextRef} className="chip-room__text" data-cinema-room="">
-                {ROOMS[0].name}
-              </span>
-              {/* Portrait layout: the honesty label rides in the room chip (one row of two boxes). */}
-              <span className="chip-room__sub" data-cinema-label="">
-                {SUB_LABEL}
-              </span>
+          <div className="cinema-hud">
+            <p ref={cueRef} className="cinema-cue cinema-fade" data-on="true" aria-hidden="true">
+              {TOUR_COPY.scrollCue}
             </p>
-            <div ref={chipTotalRef} className="cinema-chip chip-total cinema-fade" data-on="true">
-              <span className="chip-total__label">{TOUR_COPY.totalCaption}</span>
-              <span ref={totalRef} className="chip-total__value" data-cinema-total="">
-                {formatUSD(0)}
-              </span>
+            <div ref={sheetRef} className="cinema-sheet cinema-fade" data-on="true">
+              <div className="cinema-where" aria-hidden="true">
+                <p className="cinema-name">
+                  <span ref={roomTextRef} className="cinema-name__text" data-cinema-room="">
+                    {ROOMS[0].name}
+                  </span>
+                </p>
+                <p className="cinema-small" data-cinema-label="">
+                  {LABEL}
+                </p>
+              </div>
+              <div className="cinema-beats">
+                {BEATS.map((beat) => (
+                  <p key={beat.id} className="cinema-beat" data-beat-panel="" data-on="false">
+                    {beat.text}
+                  </p>
+                ))}
+              </div>
+              <div className="cinema-sum" aria-hidden="true">
+                <p className="cinema-small">{TOUR_COPY.totalCaption}</p>
+                <p className="cinema-sum__value">
+                  <span ref={totalRef} data-cinema-total="">
+                    {formatUSD(0)}
+                  </span>
+                </p>
+              </div>
+              <div className="cinema-line" aria-hidden="true">
+                <span ref={flownRef} />
+              </div>
             </div>
-            <p className="cinema-chip chip-corner" data-cinema-label="">
-              {TOUR_COPY.cornerLabel}
-            </p>
-            <p ref={cueRef} className="cinema-cue cinema-fade" data-on="true">
-              {TOUR_COPY.scrollCue} <span>↓</span>
-            </p>
-            <div ref={stageEndRef} className="cinema-stage-end cinema-fade" data-on="false">
-              <div className="cinema-stage-end__card">
+            <div ref={stageEndRef} className="cinema-stage-end cinema-fade" data-on="false" aria-hidden="true">
+              <div>
                 <p className="cinema-stage-end__pieces">{TOUR_COPY.piecesLine(summary.count)}</p>
                 <p className="cinema-stage-end__total">{formatUSD(summary.total)}</p>
                 <p className="cinema-stage-end__note">{TOUR_COPY.stageEndNote}</p>
               </div>
             </div>
           </div>
-
-          <div className="cinema-beats">
-            {BEATS.map((beat) => (
-              <p key={beat.id} className="cinema-beat" data-beat-panel="" data-on="false">
-                {beat.text}
-              </p>
-            ))}
-          </div>
         </div>
       ) : null}
-
-      {/* Static 3-up: the server default without motion; always in the DOM (display: none in film modes; also used in print). */}
-      <div className="cinema-static">
-        <div className="mx-auto w-full max-w-[1200px] px-5 pb-16 sm:px-8 md:pb-20 lg:px-12">
-          <p className="cinema-static__label">Three stills from the demo flight. {TOUR_COPY.cornerLabel}.</p>
-          <ul className="mt-4 grid list-none gap-6 p-0 md:grid-cols-3 md:gap-8">
-            {STILLS.map((still) => (
-              <li key={still.id}>
-                <figure className="m-0">
-                  <div className="relative aspect-video w-full overflow-hidden" style={{ borderRadius: 2, backgroundColor: "#1A1A1A" }}>
-                    <Image src={still.src} alt={still.alt} fill sizes="(min-width: 768px) 33vw, 100vw" quality={70} style={{ objectFit: "cover" }} />
-                  </div>
-                  <figcaption className="cinema-static__caption">
-                    <span className="cinema-static__room">{still.room}</span>
-                    {": "}
-                    {still.tag.item}, demo price {formatUSD(still.tag.value)}
-                  </figcaption>
-                </figure>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
     </div>
   );
 }
@@ -661,21 +642,11 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
 const CINEMA_CSS = `
 .cinema-track{position:relative}
 .cinema-film{display:none}
-.cinema-static{display:block}
 html.motion-ok .cinema-track[data-mode="pending"] .cinema-film,
 .cinema-track[data-mode="film"] .cinema-film,
 .cinema-track[data-mode="stills"] .cinema-film{display:block}
-html.motion-ok .cinema-track[data-mode="pending"] .cinema-static,
-.cinema-track[data-mode="film"] .cinema-static,
-.cinema-track[data-mode="stills"] .cinema-static{display:none}
-@media (prefers-reduced-motion: reduce){
-  .cinema-track .cinema-film{display:none!important}
-  .cinema-track .cinema-static{display:block!important}
-}
-@media print{
-  .cinema-track .cinema-film{display:none!important}
-  .cinema-track .cinema-static{display:block!important}
-}
+@media (prefers-reduced-motion: reduce){.cinema-track .cinema-film{display:none!important}}
+@media print{.cinema-track .cinema-film{display:none!important}}
 
 /* Film track: 500svh desktop / 400svh portrait (the travel is that minus the 100svh stage). */
 .cinema-film{
@@ -684,33 +655,30 @@ html.motion-ok .cinema-track[data-mode="pending"] .cinema-static,
   --cin-screen:calc(var(--cin-vh) * 100);
   --cin-travel:calc(var(--cin-vh) * 300);
   --cin-ix:5vw;--cin-it:calc(var(--cin-vh) * 5);--cin-ib:calc(var(--cin-vh) * 5);
-  --cin-s:0.9;--cin-r:4px;
-  --cin-edge:12px;--cin-chip-top:72px;
+  --cin-s:0.9;--cin-r:6px;
   height:calc(var(--cin-screen) + var(--cin-travel));
 }
 @supports (height:1svh){.cinema-film{--cin-vh:1svh}}
 @media ${DESKTOP_MEDIA}{
   .cinema-film{
     --cin-travel:calc(var(--cin-vh) * 400);
-    --cin-fw:min(100vw - 64px, 1104px, (var(--cin-screen) - 128px) * 16 / 9);
+    --cin-fw:min(100vw - 2 * var(--gutter), 1296px, (var(--cin-screen) - 128px) * 16 / 9);
     --cin-ix:calc((100vw - var(--cin-fw)) / 2);
     --cin-it:88px;
     --cin-ib:calc(var(--cin-screen) - 88px - var(--cin-fw) * 9 / 16);
     --cin-s:1;
-    --cin-edge:clamp(24px, 2.5vw, 40px);--cin-chip-top:88px;
   }
-}
-@media ${DESKTOP_MEDIA} and (min-width:1024px){
-  .cinema-film{--cin-fw:min(100vw - 96px, 1104px, (var(--cin-screen) - 128px) * 16 / 9)}
 }
 
 .cinema-skip{position:absolute;top:12px;left:16px;z-index:5;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
-.cinema-skip:focus,.cinema-skip:focus-visible{width:auto;height:auto;margin:0;overflow:visible;clip:auto;clip-path:none;padding:10px 16px;background:#FFFFFF;color:#1A1A1A;border:1px solid #1A1A1A;border-radius:2px;font-family:var(--font-montserrat);font-weight:600;font-size:15px;line-height:1.4}
+.cinema-skip:focus,.cinema-skip:focus-visible{width:auto;height:auto;margin:0;overflow:visible;clip:auto;clip-path:none;padding:12px 22px;background:var(--light);color:var(--ink);border-radius:999px;font-family:var(--font-montserrat);font-weight:600;font-size:16px;line-height:1.4}
 
 .cinema-stage{position:sticky;top:0;z-index:1;height:var(--cin-screen);overflow:hidden}
-.cinema-backdrop{position:absolute;inset:0;background:#1A1A1A;opacity:0}
+.cinema-backdrop{position:absolute;inset:0;background:var(--ground);opacity:0}
 .cinema-frame{position:absolute;inset:0;transform-origin:50% 50%}
-.cinema-window{position:absolute;inset:0;overflow:hidden;background:#1A1A1A;border-radius:var(--cin-r);transform:scale(var(--cin-s))}
+/* Covers the half pixel of bright film that shines past the dimmed picture's edge while it recedes. */
+.cinema-frame::after{content:"";position:absolute;inset:-2px;border:2.5px solid var(--ground)}
+.cinema-window{position:absolute;inset:0;overflow:hidden;background:var(--ground);border-radius:var(--cin-r);transform:scale(var(--cin-s))}
 @media ${DESKTOP_MEDIA}{
   .cinema-window{border-radius:0;transform:none;clip-path:inset(var(--cin-it) var(--cin-ix) var(--cin-ib) var(--cin-ix) round var(--cin-r))}
 }
@@ -726,52 +694,52 @@ html.motion-ok .cinema-track[data-mode="pending"] .cinema-static,
 .cinema-still[data-active="true"]{opacity:1}
 .cinema-still__img{object-position:var(--still-focus, 50% 50%)}
 @media ${DESKTOP_MEDIA}{.cinema-still__img{object-position:50% 50%}}
-.cinema-scrim{position:absolute;inset:0;opacity:0;background:linear-gradient(180deg, rgba(14,14,14,.35) 0%, rgba(14,14,14,0) 22%, rgba(14,14,14,0) 60%, rgba(14,14,14,.55) 100%)}
-.cinema-dim{position:absolute;inset:0;opacity:0;background:rgba(26,26,26,.7)}
+.cinema-scrim{position:absolute;inset:0;opacity:0;background:linear-gradient(180deg, rgb(18 11 14 / .3) 0%, rgb(18 11 14 / 0) 20%, rgb(18 11 14 / 0) 66%, rgb(18 11 14 / .5) 100%)}
+.cinema-dim{position:absolute;inset:0;opacity:0;background:rgb(18 11 14 / .76)}
 
-/* HUD: its own sticky layer above the beats, so the chips and the
-   "Demo prices, concept home" label are never covered. Chips follow the
-   inset frame with translate (compositor-only). */
-.cinema-hud{position:sticky;top:0;z-index:3;height:var(--cin-screen);margin-top:calc(var(--cin-screen) * -1);pointer-events:none}
-.cinema-chip{position:absolute;margin:0;color:#F7F1E6;font-family:var(--font-montserrat);font-weight:600;font-size:14px;line-height:1.3;padding:8px 12px;border:1.5px solid transparent;border-radius:9px;background:linear-gradient(180deg,#2a1a18,#170e0d) padding-box,linear-gradient(118deg,#7a5519,#d9b45a 24%,#f3dc9a 38%,#8c5f14 66%,#d9b45a) border-box;box-shadow:0 10px 22px -10px rgba(4,2,6,.8)}
-.chip-room{top:var(--cin-chip-top);left:var(--cin-edge);translate:var(--cin-ix) var(--cin-it);max-width:calc(100% - 2 * var(--cin-edge) - 2 * var(--cin-ix) - 11rem - 8px)}
-.chip-room__text{display:inline-block}
-.chip-room__sub{display:block;margin-top:2px;font-size:13px;font-weight:500;color:#D8CDC0}
-.chip-total{top:var(--cin-chip-top);right:var(--cin-edge);translate:calc(var(--cin-ix) * -1) var(--cin-it);display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
-.chip-total__label{white-space:nowrap;font-size:13px;font-weight:500;color:#D8CDC0}
-.chip-total__value{font-family:var(--font-playfair);font-weight:600;font-size:24px;line-height:1.1;color:#F0D48A;font-variant-numeric:lining-nums tabular-nums;min-width:7ch}
-.chip-corner{display:none}
-@media (max-width:359px){.chip-room{max-width:none}.chip-total{top:calc(var(--cin-chip-top) + 62px)}}
+/* Everything one reads on the film. The sheet keeps its width and stands inside the window from the
+   start; only its translate follows the window's lower edge. */
+.cinema-hud{position:sticky;top:0;z-index:3;height:var(--cin-screen);margin-top:calc(var(--cin-screen) * -1);pointer-events:none;color:var(--light);font-family:var(--font-montserrat)}
+.cinema-hud p{margin:0}
+.cinema-sheet{position:absolute;left:5vw;right:5vw;bottom:14px;translate:0 calc(var(--cin-ib) * -1);display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;padding:14px 18px 16px;border:1px solid rgb(255 255 255 / .14);border-radius:18px;background:rgb(20 12 16 / .84)}
+.cinema-name{font-family:var(--letters);font-size:28px;font-weight:500;line-height:1.1;white-space:nowrap}
+.cinema-name__text{display:inline-block}
+.cinema-small{font-size:14px;font-weight:500;line-height:1.35;color:var(--soft)}
+.cinema-name + .cinema-small{margin-top:3px}
+.cinema-sum{display:flex;flex-direction:column-reverse;justify-content:flex-end;align-items:flex-end;gap:3px;text-align:right;white-space:nowrap}
+.cinema-sum__value{font-family:var(--letters);font-size:28px;font-weight:500;line-height:1.1;font-variant-numeric:lining-nums tabular-nums;color:var(--gold-text)}
+.cinema-line{grid-column:1 / -1;order:1;height:1px;margin-block:12px 11px;background:var(--line)}
+.cinema-line span{display:block;height:2px;margin-top:-.5px;background:var(--gold);transform:scaleX(0);transform-origin:0 50%}
+@media (max-width:359px){.cinema-sum .cinema-small{white-space:normal;max-width:7.6em}}
+@media (max-width:339px){.cinema-name,.cinema-sum__value{font-size:24px}}
+/* Captions: one at a time in one place on the sheet, clear of the price tags in the film. Opacity only: they
+   stay in the accessibility tree (they are the film's text alternative). The outgoing one is gone before the
+   next one starts (0.2 s out, 0.2 s delay in). */
+.cinema-beats{grid-column:1 / -1;order:2;display:grid;align-items:center;min-height:4.35em;font-size:16px;font-weight:500;line-height:1.45}
+@media (min-width:700px){.cinema-beats{min-height:1.45em}}
+.cinema-beat{grid-area:1 / 1;text-wrap:pretty;opacity:0;transform:translateY(8px);transition:opacity 200ms ease-out,transform 0s linear 200ms}
+.cinema-beat[data-on="true"]{opacity:1;transform:none;transition:opacity 500ms var(--ease-enter) 200ms,transform 700ms var(--ease-enter) 200ms}
+/* Under the window, until the scroll starts. */
+.cinema-cue{position:absolute;left:0;right:0;bottom:calc(var(--cin-vh) * 2.5 - 10px);text-align:center;font-size:14px;font-weight:500;line-height:20px;color:var(--soft)}
 @media ${DESKTOP_MEDIA}{
-  .cinema-chip{padding:9px 14px;max-width:calc(50% - var(--cin-edge) - var(--cin-ix) - 8px)}
-  .chip-room__sub{display:none}
-  .chip-total__value{font-size:28px}
-  .chip-corner{display:block;top:auto;left:auto;bottom:24px;right:var(--cin-edge);translate:calc(var(--cin-ix) * -1) calc(var(--cin-ib) * -1)}
-}
-/* "Scroll to fly through" cue, centred under the inset frame; fades once the scroll starts. */
-.cinema-cue{position:absolute;left:0;right:0;bottom:calc(var(--cin-vh) * 2.5 - 8px);margin:0;text-align:center;font:500 14px/16px var(--font-montserrat);color:#D8CDC0}
-@media ${DESKTOP_MEDIA}{
-  .cinema-cue{bottom:auto;top:calc(var(--cin-screen) - var(--cin-ib) + 12px)}
+  .cinema-sheet{left:50%;right:auto;bottom:24px;width:calc(var(--cin-fw) - 48px);translate:-50% calc(var(--cin-ib) * -1);grid-template-columns:minmax(190px,auto) minmax(0,1fr) minmax(168px,auto);align-items:center;column-gap:0;padding:20px 28px 22px}
+  .cinema-name{font-size:30px;line-height:1.05}
+  .cinema-sum{gap:4px}
+  .cinema-sum__value{font-size:36px;line-height:1}
+  .cinema-beats{grid-column:auto;order:0;min-height:3em;padding-inline:clamp(20px, 2.4vw, 36px);margin-inline:clamp(20px, 2.4vw, 36px);border-inline:1px solid var(--line);font-size:17px;line-height:1.5}
+  .cinema-beat{max-width:34em}
+  .cinema-line{margin-block:18px 0}
+  .cinema-cue{bottom:auto;top:calc(var(--cin-screen) - var(--cin-ib) + 20px)}
 }
 .cinema-fade{transition:opacity 600ms var(--ease-enter),visibility 0s linear 0s}
 .cinema-fade[data-on="false"]{opacity:0;visibility:hidden;transition:opacity 300ms ease-out,visibility 0s linear 300ms}
-.cinema-stage-end{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px}
-.cinema-stage-end__card{max-width:560px;text-align:center;color:#1A1A1A;background:linear-gradient(180deg,#fffcf5,#f6ecd6);border-radius:5px;box-shadow:0 1px 0 #efe3cb,0 2px 0 #e4d4b5,0 3px 0 #d8c49f,0 4px 0 #b99c68,0 40px 70px -16px rgba(4,2,6,.7);padding:28px 36px 30px;transition:transform 600ms var(--ease-enter)}
-.cinema-stage-end[data-on="false"] .cinema-stage-end__card{transform:translateY(8px);transition-duration:300ms}
-.cinema-stage-end__pieces{margin:0;font-family:var(--font-montserrat);font-weight:500;font-size:17px;line-height:1.5;color:#1A1A1A}
-.cinema-stage-end__total{margin:8px 0 0;font-family:var(--font-playfair);font-weight:600;font-size:clamp(2.75rem, 2rem + 3vw, 4.5rem);line-height:1;color:#1A1A1A;font-variant-numeric:lining-nums tabular-nums}
-.cinema-stage-end__note{margin:12px 0 0;font-family:var(--font-montserrat);font-weight:500;font-size:14px;color:#5B4632}
-
-/* Captions: a sticky layer, one caption at a time at the bottom of the stage, clear of the burned-in price tags.
-   Opacity only: they stay in the accessibility tree (they are the film's text alternative).
-   The outgoing caption is gone before the next one starts (0.2 s out, 0.2 s delay in). */
-.cinema-beats{position:sticky;top:0;z-index:2;height:var(--cin-screen);margin-top:calc(var(--cin-screen) * -1);pointer-events:none}
-.cinema-beat{position:absolute;left:var(--cin-edge);right:var(--cin-edge);bottom:24px;margin:0;max-width:520px;background:linear-gradient(180deg,#fffcf5,#f6ecd6);border-radius:5px;box-shadow:0 1px 0 #efe3cb,0 2px 0 #e4d4b5,0 3px 0 #b99c68,0 30px 50px -16px rgba(4,2,6,.7);padding:16px 20px;font-family:var(--font-montserrat);font-weight:500;font-size:17px;line-height:1.5;color:#1A1A1A;text-wrap:pretty;opacity:0;transform:translateY(12px);transition:opacity 200ms ease-out,transform 0s linear 200ms}
-.cinema-beat[data-on="true"]{opacity:1;transform:none;transition:opacity 500ms var(--ease-enter) 200ms,transform 700ms var(--ease-enter) 200ms}
-@media ${DESKTOP_MEDIA}{.cinema-beat{right:auto;font-size:19px;padding:20px 24px}}
-
-/* Static 3-up (no JS, reduced motion, Save-Data / slow network). */
-.cinema-static__label{margin:0;font:500 14px/1.5 var(--font-montserrat);color:#D8CDC0}
-.cinema-static__caption{margin-top:12px;font-family:var(--font-montserrat);font-size:15px;line-height:1.55;color:#D8CDC0}
-.cinema-static__room{font-weight:600;color:#F7F5EF}
+/* The captions on the sheet stay readable for screen readers. */
+.cinema-sheet[data-on="false"]{visibility:visible}
+/* The total, large, on the dimmed last frame. */
+.cinema-stage-end{position:absolute;inset:0;display:grid;place-items:center;padding:24px;text-align:center}
+.cinema-stage-end > div{transition:transform 900ms var(--ease-enter)}
+.cinema-stage-end[data-on="false"] > div{transform:translateY(16px);transition-duration:300ms}
+.cinema-stage-end__pieces{font-size:clamp(1rem, .9rem + .4vw, 1.25rem);font-weight:500;line-height:1.5}
+.cinema-stage-end .cinema-stage-end__total{margin-block:.06em .1em;font-family:var(--letters);font-size:clamp(5rem, 3.2rem + 8.6vw, 12rem);font-weight:500;line-height:1;letter-spacing:-.02em;font-variant-numeric:lining-nums;color:var(--gold-text)}
+.cinema-stage-end__note{font-size:16px;font-weight:500;line-height:1.5;color:var(--soft)}
 `;

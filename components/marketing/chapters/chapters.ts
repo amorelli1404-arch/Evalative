@@ -17,7 +17,6 @@
 //
 // Plain data: safe to import from server or client code.
 
-import type { PhotoKey } from "./photos";
 import { FOUNDING_LIST_CTA } from "../roadmapData";
 
 export type ChapterId = "decisions" | "verdict" | "tours" | "how-it-works" | "independence" | "pricing" | "faq";
@@ -38,8 +37,6 @@ export interface ChapterDef {
   /** The hour of the evening: the chapter's colour (evening.css). */
   hour: ChapterHour;
   layout: ChapterLayout;
-  /** Opening photo (photos.ts, WP-B). 02 decisions uses three photos; this is the first. 01 tours has none (the film is its picture). */
-  photo?: PhotoKey;
   /** StatusTag(s) on the opener. `text` overrides the tone's default label. */
   tags: { tone: ChapterTagTone; text?: string }[];
   /** The chapter's one primary action. onClick is supplied by the chapter wrapper. */
@@ -47,7 +44,6 @@ export interface ChapterDef {
   /** Where the primary action renders. "opener" (default) = inside ChapterIntro; "end" = the chapter's own closing block (01 end card, 07 closing band). */
   ctaPlacement?: "opener" | "end";
 }
-
 
 export const CHAPTERS: readonly ChapterDef[] = [
   {
@@ -72,7 +68,6 @@ export const CHAPTERS: readonly ChapterDef[] = [
     theme: "ink",
     hour: "dusk",
     layout: "sticky",
-    photo: "kitchen",
     tags: [{ tone: "live", text: "Three work today" }],
     // No opener CTA: the decision rows below it are the chapter's action (the inner anchor #demo is their card).
   },
@@ -83,7 +78,6 @@ export const CHAPTERS: readonly ChapterDef[] = [
     theme: "ink",
     hour: "blue",
     layout: "split",
-    photo: "facade",
     tags: [], // the card below carries the "Sample data" tag, next to its figures
     // Opens SampleReportModal; the wrapper supplies onClick (rendered as a button).
     cta: { label: "Open the full sample report" },
@@ -95,7 +89,6 @@ export const CHAPTERS: readonly ChapterDef[] = [
     theme: "ink",
     hour: "night",
     layout: "split",
-    photo: "city",
     tags: [
       { tone: "live", text: "Formulas work today" },
       { tone: "soon", text: "Live data coming next" },
@@ -109,7 +102,6 @@ export const CHAPTERS: readonly ChapterDef[] = [
     theme: "ink",
     hour: "deep",
     layout: "full",
-    photo: "independence",
     tags: [],
     cta: { label: "Compare plans", href: "#pricing" },
   },
@@ -120,7 +112,6 @@ export const CHAPTERS: readonly ChapterDef[] = [
     theme: "ink",
     hour: "late",
     layout: "split",
-    photo: "lakeHouse",
     tags: [], // the promise says it, and the Pro and Max cards are tagged
     // One source of truth with 07's closing band: "Join" only when the form can store an email (build-spec §1).
     cta: { label: FOUNDING_LIST_CTA, href: "#founding-list" },
@@ -132,7 +123,6 @@ export const CHAPTERS: readonly ChapterDef[] = [
     theme: "ivory",
     hour: "dawn",
     layout: "band",
-    photo: "dawn",
     tags: [],
     // Rendered in the closing CTA band at the end of the chapter.
     cta: { label: "Try the sample", href: "#demo" },

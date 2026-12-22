@@ -928,26 +928,12 @@ fieldset:disabled .ws-input {
 }
 
 /* ---- The end of the page --------------------------------------------------- */
-/* The street the whole site ends on (marketing/street.css), then the footer. */
 .ws-content {
-  padding-bottom: 230px;
+  padding-bottom: clamp(72px, 8vw, 120px);
 }
 .ws-foot {
-  --veil: 24 17 18;
-  --footer-ground: #100c0c;
   position: relative;
   overflow-x: clip;
-}
-.ws-foot .chapter-street::after {
-  display: none;
-}
-html .ws-foot .chapter-street > span {
-  animation: none;
-}
-@media (max-width: 767px) {
-  .ws-content {
-    padding-bottom: 150px;
-  }
 }
 
 /* ---- Print ("Print overview", Reports) ------------------------------------ */

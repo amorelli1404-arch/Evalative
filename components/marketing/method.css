@@ -1,563 +1,547 @@
-/* Chapter 04 (Methodology.tsx): the model, the five sheets, the key rack.
-   Paper itself is in evening.css.
+/* Chapter 04 (Methodology.tsx, method/MethodScene.tsx): the city at night, the
+   steps on it, one photo of a house with one sheet of glass.
 
-   The numeral of a step stands behind the storm (z 0), the model is built in
-   front of it (z 1), the sheet lies over both (z 2). So .method and its boxes
-   must not make a stacking context of their own. */
+   First the plain layout, one step after the other: phones, low windows,
+   reduced motion, no JS. Then, for a window with room for it and motion on,
+   the scene that stands still. Contrast is measured (e2e/contrast-photo). */
 
-.evening .photo-body > .method {
-  z-index: auto;
+/* The towers stand between the words and the house. (photos.ts sets the crop
+   inline, hence the !important.) */
+#how-it-works .chapter-backdrop img {
+  --fp-d: 0% 60% !important;
 }
+
+/* The steps, the lists and the scene share their columns. */
 .method {
-  padding: 56px 0 88px;
+  --columns: minmax(0, 1fr) minmax(0, 1.06fr);
+  --between: clamp(36px, 6.2vw, 92px);
 }
-.method-walk,
-.rack {
+
+/* ---- One after the other ------------------------------------------------------ */
+.method-scene {
   position: relative;
-  width: calc(100% - 40px);
-  max-width: 1104px;
-  margin-inline: auto;
+  padding-bottom: 72px;
 }
-.method-lede,
-.method-pose,
-.rack {
-  z-index: 2;
+.method-scene::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  /* Dark behind the opener's words, open below them, dark again behind the steps. */
+  background: linear-gradient(180deg, rgb(var(--veil) / 0.64) 320px, rgb(var(--veil) / 0.28) 460px, rgb(var(--veil) / 0.84) 86svh);
 }
-.method-lede {
-  position: relative;
-  max-width: 34ch;
-  margin: 0;
-  font: 500 clamp(1.1875rem, 1.05rem + 0.6vw, 1.5rem) / 1.5 var(--font-montserrat);
-  color: #f7f1e6;
-  text-wrap: pretty;
+.method-intro {
+  min-height: 78svh;
+  padding: 96px 0 56px;
 }
+/* A phone on its side has no room for the open part. */
+@media (max-height: 560px) {
+  .method-scene::before {
+    background: rgb(var(--veil) / 0.76);
+  }
+}
+.method-line,
 .method-steps {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-
-/* ---- The numeral, cut from the block of the cover's word and lit from the street below --- */
-.method-numeral {
-  position: absolute;
-  pointer-events: none;
-  z-index: 0;
-  font: 700 var(--numeral) / 0.8 var(--font-playfair);
-  font-variant-numeric: lining-nums;
-  color: #2a1a20;
-  text-shadow:
-    -0.0034em 0.0018em 0 #ffd08a,
-    -0.0068em 0.0036em 0 #eeb169,
-    -0.0103em 0.0054em 0 #dd9248,
-    -0.0137em 0.0072em 0 #d0823d,
-    -0.0171em 0.0090em 0 #c57939,
-    -0.0205em 0.0108em 0 #bb6f36,
-    -0.0239em 0.0126em 0 #b06632,
-    -0.0274em 0.0144em 0 #a55d2f,
-    -0.0308em 0.0162em 0 #9a532b,
-    -0.0342em 0.0180em 0 #8f4a28,
-    -0.0376em 0.0198em 0 #854325,
-    -0.0410em 0.0216em 0 #7c3e24,
-    -0.0445em 0.0234em 0 #733923,
-    -0.0479em 0.0252em 0 #6a3422,
-    -0.0513em 0.0270em 0 #613020,
-    -0.0547em 0.0288em 0 #582b1f,
-    -0.0581em 0.0306em 0 #4f261e,
-    -0.0616em 0.0324em 0 #46211d,
-    -0.0650em 0.0342em 0 #3d1d1b,
-    -0.0684em 0.0360em 0 #34181a,
-    -0.1em 0.09em 0.09em rgb(4 2 6 / 0.55);
-}
-.method-numeral::before {
-  content: attr(data-n); /* scenery: the sheet says "Step 1" in real text */
-}
-.method-numeral[data-next] {
-  color: #11121b;
-  -webkit-text-stroke: 4px #a9a49d;
-  paint-order: stroke fill; /* the face covers the inner half, and the seams inside the glyph */
-  text-shadow: none;
-}
-
-/* ---- The model ------------------------------------------------------------- */
-.method-model {
-  position: relative;
-  width: 100%;
-  aspect-ratio: 1;
-}
-.method-track {
+.method-line,
+.method-photo .method-glass {
   display: none;
 }
-.method-own {
-  position: relative;
-  width: min(82%, 300px);
-  margin: 0 auto -26px;
-  --numeral: 250px;
-}
-.method-step[data-next] .method-own {
-  margin-bottom: 14px; /* one sees through this sheet: nothing behind its words */
-}
-.method-own .method-numeral {
-  right: -13%;
-  top: 0;
-}
-.method-step {
-  position: relative;
-  padding-top: 64px;
-}
-
-/* ---- The sheets ------------------------------------------------------------ */
-.method-pose {
-  position: relative;
-}
-.method-sheet {
-  padding: 28px 26px 30px;
-}
-.method-step__label {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 14px;
-  min-height: 28px;
-  margin: 0;
-  font: 600 15px/1.4 var(--font-montserrat);
-  color: #5a410b;
+.method-steps > li + li {
+  margin-top: 56px;
+  padding-top: 48px;
+  border-top: 1px solid var(--line);
 }
 .method-step__title {
-  margin: 10px 0 0;
-  font: 700 clamp(1.75rem, 1.35rem + 1.7vw, 2.625rem) / 1.08 var(--font-playfair);
-  letter-spacing: -0.012em;
-  color: #1a1a1a;
+  font-family: var(--letters);
+  font-size: clamp(1.875rem, 1.05rem + 1.6vw, 2.5rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.008em;
   text-wrap: balance;
+  color: var(--light);
 }
-.method-step__body {
-  margin: 16px 0 0;
-  font: 400 clamp(1rem, 0.95rem + 0.2vw, 1.0625rem) / 1.65 var(--font-montserrat);
-  color: #4a4038;
-  text-wrap: pretty;
-}
-/* Not built yet: no paper, only where the sheet will be. */
-.draft {
-  position: relative;
-  background-color: rgb(14 14 22 / 0.5);
-}
-.draft :is(.method-step__label, .method-step__title) {
-  color: #f7f1e6;
-}
-.draft .method-step__body {
-  color: #d8cdc0;
-}
-.draft__lines,
-.draft__lines svg {
-  overflow: visible;
-}
-.draft__lines {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-  fill: none;
-  stroke: rgb(247 241 230 / 0.72);
-  stroke-width: 1.5;
-}
-.draft__lines rect {
-  stroke-dasharray: 9 6;
-}
-.draft__lines svg {
-  stroke: rgb(247 241 230 / 0.42);
-}
-.draft > :not(svg) {
-  position: relative;
-}
-
-@media (min-width: 640px) and (max-width: 767px), (min-width: 640px) and (max-height: 559px) {
-  .method-step {
-    display: grid;
-    grid-template-columns: 1fr 0.7fr;
-    align-items: center;
-    gap: 24px;
-  }
-  .method-step .method-own {
-    order: 2;
-    width: 100%;
-    margin: 0;
-  }
-  .method-own .method-numeral {
-    right: 0; /* the column already ends at the page margin */
-  }
-}
-
-/* One model for all five steps: it stays, the sheets pass beside it. */
-@media (min-width: 768px) and (min-height: 560px) {
-  .method-walk {
-    --step: min(60svh, 530px);
-    --stage: min(40vw, 580px, calc(100svh - 230px));
-    --numeral: calc(var(--stage) * 0.86);
-    width: calc(100% - 64px);
-  }
-  .method-own {
-    display: none;
-  }
-  .method-track {
-    position: absolute;
-    display: block;
-    inset: 0 0 calc((var(--step) - var(--stage)) / 2 - 44px) auto; /* holds until the last sheet is read */
-    width: var(--stage);
-  }
-  .method-stage {
-    position: sticky;
-    top: calc((100svh - var(--stage)) / 2 + 26px);
-    z-index: 0;
-  }
-  .method-track .method-model {
-    left: -7%;
-  }
-  .method-track .method-numeral {
-    right: -9%;
-    top: -12%;
-    transition: transform 620ms var(--ease-enter), opacity 260ms linear;
-  }
-  .method-track .method-numeral:not([data-when="now"]) {
-    opacity: 0;
-  }
-  html.motion-ok .method-track .method-numeral[data-when="after"] {
-    transform: translateY(26%);
-  }
-  html.motion-ok .method-track .method-numeral[data-when="before"] {
-    transform: translateY(-26%);
-  }
-  .method-lede,
-  .method-step {
-    width: calc(100% - var(--stage) - clamp(20px, 4vw, 64px));
-    max-width: 520px;
-  }
-  .method-step {
-    display: grid;
-    align-content: center;
-    min-height: var(--step);
-    padding: 24px 0;
-  }
-  .method-sheet {
-    padding: 34px 36px 38px;
-  }
-  /* The index: a sheet stands up as it comes to be read, the others lean back. */
-  html.motion-ok .method[data-live] .method-pose {
-    transition: transform 800ms var(--ease-enter);
-  }
-  html.motion-ok .method[data-live] .method-step[data-when="after"] .method-pose {
-    transform: perspective(1100px) translateZ(-130px) rotateX(-20deg);
-  }
-  html.motion-ok .method[data-live] .method-step[data-when="before"] .method-pose {
-    transform: perspective(1100px) translateZ(-130px) rotateX(20deg);
-  }
-  .method-sheet.paper::before {
-    content: "";
-    position: absolute;
-    inset: 0 0 -4px;
-    z-index: 1;
-    border-radius: inherit;
-    background-color: #0e0e16;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity 500ms linear;
-  }
-  html.motion-ok .method[data-live] .method-step:not([data-when="now"]) .method-sheet.paper::before {
-    opacity: 0.34;
-  }
-}
-
-/* Without JS nothing says which step is being read: every step keeps its own model. */
-@media (min-width: 768px) and (min-height: 560px) {
-  html:not(.js) .method-track {
-    display: none;
-  }
-  html:not(.js) .method-step {
-    grid-template-columns: minmax(0, 1fr) 0.8fr;
-    align-items: center;
-    gap: 64px;
-    width: auto;
-    max-width: none;
-  }
-  html:not(.js) .method-step .method-own {
-    display: block;
-    order: 2;
-    width: 100%;
-    margin: 0;
-    --numeral: 380px;
-  }
-}
-
-/* It already stands in the opener, over the city. */
-@media (min-width: 1024px) and (min-height: 560px) {
-  .method-walk {
-    --stage: min(42vw, 580px, calc(100svh - 230px));
-    width: calc(100% - 96px);
-  }
-  .method-track {
-    top: -86svh;
-  }
-}
-
-/* ---- The key rack ---------------------------------------------------------- */
-.rack {
-  margin-top: 88px;
-  padding: 26px 20px 30px;
-  border-radius: 7px;
-  color: #f7f1e6;
-  background-color: #2f1b10;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='900' height='300'%3E%3Cfilter id='w' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.0045 .11' numOctaves='4' seed='11' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .06 0 0 0 0 .025 0 0 0 0 .01 1.9 0 0 0 -.62'/%3E%3C/filter%3E%3Crect width='900' height='300' filter='url(%23w)'/%3E%3C/svg%3E"),
-    linear-gradient(174deg, #573620 0, #40261a 38%, #2b1810 100%);
-  box-shadow:
-    inset 0 2px 0 rgb(255 214 160 / 0.3),
-    inset 0 0 0 1px rgb(255 196 130 / 0.07),
-    inset 0 -14px 22px -12px rgb(0 0 0 / 0.6),
-    0 3px 0 #2a170d,
-    0 9px 0 #180c06,
-    0 10px 0 #0d0603,
-    0 34px 44px -12px rgb(2 1 4 / 0.8),
-    0 70px 90px -30px rgb(2 1 4 / 0.7);
-}
-.rack__title {
-  margin: 0;
-  font: 700 clamp(1.5rem, 1.2rem + 1.2vw, 2.125rem) / 1.15 var(--font-playfair);
-  letter-spacing: -0.01em;
-  color: #f7f1e6;
+.method-step__text {
+  max-width: 48ch;
+  padding-top: 12px;
+  font-size: 17px;
+  line-height: 1.6;
   text-wrap: balance;
+  color: var(--soft);
 }
-/* A slip of paper pinned over the edge of the board. */
-.rack__none {
+.method-show {
+  display: grid;
+  margin-top: 28px;
+}
+.method-show > * {
+  grid-area: 1 / 1;
+}
+/* The photo. The first sheet hangs over its lower edge, so that the windows stay in sight. */
+.method-photo {
+  display: contents;
+}
+.method-photo__frame {
+  grid-area: 1 / 1;
+  align-self: start;
   position: relative;
-  width: fit-content;
-  margin: 20px 0 4px;
-  padding: 13px 16px 14px;
-  border-radius: 2px;
-  font: 700 clamp(15px, 4.3vw, 18px) / 1.35 var(--font-montserrat);
-  text-wrap: balance;
-  color: #1a1a1a;
-  background: #fbf5e9;
-  box-shadow: 0 1px 0 #e4d4b5, 0 2px 3px rgb(4 2 6 / 0.5), 0 14px 20px -8px rgb(4 2 6 / 0.7);
-  rotate: -1.2deg;
+  aspect-ratio: 7 / 8;
+  overflow: hidden;
+  border-radius: 6px;
+  background-color: rgb(var(--veil));
 }
-.rack__none::before {
+.method-photo__frame img {
+  object-fit: cover;
+  object-position: 50% 74%;
+}
+.method-photo__frame::after {
   content: "";
   position: absolute;
-  left: 50%;
-  top: -5px;
-  width: 13px;
-  height: 13px;
-  border-radius: 50%;
-  background: radial-gradient(circle at 34% 28%, #ff9d6e, #b8401f 45%, #5e1a0c);
-  box-shadow: 1px 5px 4px rgb(4 2 6 / 0.45);
+  inset: 0;
+  background: linear-gradient(180deg, rgb(20 12 16 / 0.12) 30%, rgb(20 12 16 / 0.5));
 }
-.rack__hooks {
-  display: grid;
-  gap: 6px;
-  margin: 20px 0 0;
+.method-photo figcaption {
+  grid-area: 2 / 1;
+  margin-top: 12px;
+  font-size: 14px;
+  line-height: 1.4;
+  color: var(--soft);
+}
+
+/* The sheet. */
+.method-sheet {
+  display: flex;
+  flex-direction: column;
+  padding: 22px 24px;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 18px;
+  color: var(--light);
+  background-color: rgb(20 12 16 / 0.72);
+}
+.method-photo + .method-sheet {
+  position: relative;
+  margin: 68% 16px 0; /* of the width: the photo is 8/7 of it */
+  background-color: rgb(20 12 16 / 0.86);
+}
+.method-sheet__title {
+  font-family: var(--letters);
+  font-size: 30px;
+  font-weight: 500;
+  line-height: 1.1;
+  text-wrap: balance;
+}
+.method-rows {
+  margin-top: 10px;
+  font-size: 16px;
+  line-height: 1.4;
+}
+.method-rows > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 10px 0;
+}
+.method-rows > div + div {
+  border-top: 1px solid var(--line);
+}
+.method-rows dt {
+  color: var(--soft);
+}
+.method-rows dt > span + span {
+  white-space: nowrap; /* "84 months" goes to the next line as a whole */
+}
+.method-rows dd {
+  flex: none;
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.method-rows > .method-rows__result {
+  align-items: center;
+  padding: 10px 0 0;
+}
+.method-rows__result dd {
+  font-family: var(--letters);
+  font-size: clamp(2.375rem, 1.9rem + 1vw, 2.875rem);
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  color: var(--gold-text);
+}
+.method-score {
+  margin-top: 8px;
+}
+.method-gauge {
+  height: 2px;
+  margin: 12px 0 6px;
+  background-color: var(--line-strong);
+}
+.method-gauge > span {
+  display: block;
+  height: 100%;
+  background-color: var(--gold);
+  transform: scaleX(var(--score));
+  transform-origin: 0 50%;
+}
+.method-sheet__tag {
+  margin-top: auto;
+  padding-top: 14px;
+}
+
+@media (min-width: 700px) {
+  .method-intro {
+    padding-top: clamp(104px, 14svh, 168px);
+  }
+  .method-steps > li {
+    display: grid;
+    grid-template-columns: var(--columns);
+    column-gap: var(--between);
+  }
+  .method-show {
+    margin-top: 0;
+  }
+  .method-photo__frame {
+    aspect-ratio: 1;
+  }
+  .method-photo + .method-sheet {
+    margin-top: 58%;
+  }
+}
+
+/* ---- The scene that stands still ------------------------------------------------ */
+/* The same condition as in method/usePinnedScene.ts. */
+@media screen and (min-width: 1024px) and (min-height: 720px), screen and (min-width: 1180px) and (min-height: 640px) {
+  html.motion-ok .method {
+    --photo-w: clamp(420px, 38.5vw, 580px);
+    --columns: minmax(0, 1fr) var(--photo-w);
+  }
+  html.motion-ok .method-track {
+    height: 300vh;
+    height: 300svh;
+  }
+  html.motion-ok .method-scene {
+    --above: clamp(92px, 13.4svh, 148px);
+    --below: clamp(56px, 10svh, 108px);
+    --inset: clamp(16px, 1.9vw, 28px);
+    position: -webkit-sticky;
+    position: sticky;
+    top: 0;
+    height: 100vh;
+    height: 100svh;
+    padding: var(--above) 0 0;
+  }
+  html.motion-ok .method-scene::before {
+    inset: 0 0 -220px;
+    background:
+      linear-gradient(90deg, rgb(var(--veil) / 0.78) 0, rgb(var(--veil) / 0.74) 42%, rgb(var(--veil) / 0) 66%),
+      linear-gradient(180deg, rgb(var(--veil) / 0.24) 0, rgb(var(--veil) / 0.2) 50%, rgb(var(--veil) / 0.72) 72%);
+    -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 220px), transparent);
+    mask-image: linear-gradient(180deg, #000 calc(100% - 220px), transparent);
+  }
+  html.motion-ok .method-stage {
+    position: relative;
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
+    height: calc(100vh - var(--above) - var(--below));
+    height: calc(100svh - var(--above) - var(--below));
+    padding-right: calc(var(--photo-w) + var(--between));
+  }
+  html.motion-ok .method-intro {
+    min-height: 0;
+    padding: 0;
+  }
+
+  /* The line: gold as far as one has read. */
+  html.motion-ok .method-line,
+  html.motion-ok .method-steps {
+    grid-area: 2 / 1;
+    align-self: end;
+    height: var(--list-h, 340px);
+  }
+  html.motion-ok .method-line {
+    display: block;
+    width: 2px;
+    background: linear-gradient(90deg, var(--line-strong) 50%, transparent 50%);
+  }
+  html.motion-ok .method-line::after {
+    content: "";
+    display: block;
+    height: 100%;
+    background-color: var(--gold);
+    transform: scaleY(calc(0.12 + var(--p, 0) * 0.88));
+    transform-origin: 50% 0;
+  }
+
+  /* The steps: only the current one shows its text. */
+  html.motion-ok .method-steps {
+    padding-left: 32px;
+  }
+  html.motion-ok .method-steps > li {
+    display: block;
+    margin: 0;
+    padding: 0 0 clamp(12px, 2.2svh, 24px);
+    border: 0;
+  }
+  html.motion-ok .method-steps > li:last-child {
+    padding-bottom: 0;
+  }
+  html.motion-ok .method-step {
+    transform: translateY(var(--fold));
+  }
+  html.motion-ok .method-step__title {
+    font-size: clamp(1.875rem, 0.9rem + 1.6vw, 2.4rem);
+  }
+  html.motion-ok .method-step__title button {
+    display: block;
+    width: 100%;
+    padding: 4px 0;
+    text-align: left;
+    text-wrap: balance;
+    color: rgb(255 250 240 / 0.66);
+    transition: color 420ms var(--ease-ui);
+  }
+  html.motion-ok .method-steps > [data-when="now"] button {
+    color: var(--light);
+  }
+  html.motion-ok .method-step__text {
+    padding: 6px 0 8px;
+    transition: opacity 480ms var(--ease-ui) 160ms;
+  }
+  html.motion-ok .method-steps > :not([data-when="now"]) .method-step__text {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms linear;
+  }
+
+  /* One photo, one sheet; what is written on it changes. */
+  html.motion-ok .method-show {
+    display: block;
+    margin: 0;
+  }
+  html.motion-ok .method-photo {
+    display: block;
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: var(--photo-w);
+    height: 100%;
+    margin: 0;
+  }
+  html.motion-ok .method-photo__frame {
+    height: 100%;
+    aspect-ratio: auto;
+  }
+  html.motion-ok .method-photo__frame img {
+    object-position: 50% 86%;
+  }
+  html.motion-ok .method-glass {
+    display: block;
+    position: absolute;
+    z-index: 1;
+    inset: auto var(--inset) var(--inset);
+    height: var(--sheet-h, 356px);
+  }
+  html.motion-ok .method-sheet {
+    position: absolute;
+    right: var(--inset);
+    bottom: var(--inset);
+    align-self: auto;
+    width: calc(var(--photo-w) - 2 * var(--inset));
+    min-height: var(--sheet-h, 356px);
+    margin: 0;
+    border-color: transparent;
+    background: none;
+    transition: opacity 460ms var(--ease-ui) 170ms, transform 700ms var(--ease-enter) 120ms;
+  }
+  html.motion-ok .method-steps > :not([data-when="now"]) .method-sheet {
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 180ms linear, transform 300ms var(--ease-ui);
+  }
+  html.motion-ok .method-steps > [data-when="before"] .method-sheet {
+    transform: translateY(-14px);
+  }
+  html.motion-ok .method-steps > [data-when="after"] .method-sheet {
+    transform: translateY(14px);
+  }
+  html.motion-ok .method-gauge > span {
+    transition: transform 1100ms var(--ease-enter) 260ms;
+  }
+  html.motion-ok .method-steps > :not([data-when="now"]) .method-gauge > span {
+    transform: scaleX(0);
+    transition: transform 0s linear 200ms;
+  }
+
+  /* The entrance, once: the photo opens from below, then the words. */
+  html.motion-ok .method-scene[data-seen] .method-step {
+    transition: transform 720ms var(--ease-panel);
+  }
+  html.motion-ok .method-photo__frame {
+    clip-path: inset(0 round 6px);
+    transition: clip-path 1100ms var(--ease-enter);
+  }
+  html.motion-ok .method-steps {
+    transition: opacity 700ms var(--ease-ui) 200ms;
+  }
+  html.motion-ok .method-scene:not([data-seen], :focus-within) .method-photo__frame {
+    clip-path: inset(100% 0 0 round 6px);
+  }
+  html.motion-ok .method-scene:not([data-seen], :focus-within) .method-steps {
+    opacity: 0;
+  }
+  /* Whoever arrives with Tab sees the steps at once. */
+  html.motion-ok .method-scene:focus-within .method-steps {
+    transition: none;
+  }
+}
+/* An upright photo in a squarer window: closer, or the sheet would leave only the sky. */
+@media screen and (min-width: 1024px) and (min-height: 720px) and (max-aspect-ratio: 3/2) {
+  html.motion-ok .method-photo__frame img {
+    object-position: 50% 100%;
+    transform: scale(1.14);
+    transform-origin: 50% 73%;
+  }
+}
+/* A low window: everything a little closer. */
+@media screen and (min-width: 1024px) and (min-height: 720px) and (max-height: 800px), screen and (min-width: 1180px) and (min-height: 640px) and (max-height: 800px) {
+  html.motion-ok .method-intro .title {
+    font-size: clamp(3.5rem, 9.2svh, 4.5rem);
+  }
+  html.motion-ok .method-intro > :not(.title) {
+    margin-top: clamp(12px, 2.4svh, 20px);
+  }
+  html.motion-ok .method-step__text {
+    font-size: 16px;
+  }
+  html.motion-ok .method-sheet {
+    padding-block: 18px;
+  }
+  html.motion-ok .method-rows > div:not(.method-rows__result) {
+    padding-block: 8px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .method-step__title button:hover {
+    color: rgb(255 250 240 / 0.9);
+  }
+}
+
+/* ---- What comes next, and the sources ---------------------------------------------- */
+.method-more {
+  position: relative;
+  padding: 24px 0 96px;
+}
+.method-more::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background-color: rgb(var(--veil) / 0.84);
+}
+@media screen and (min-width: 1024px) and (min-height: 720px), screen and (min-width: 1180px) and (min-height: 640px) {
+  html.motion-ok .method-more {
+    padding-top: 72px;
+  }
+  html.motion-ok .method-more::before {
+    background: linear-gradient(180deg, rgb(var(--veil) / 0) 0, rgb(var(--veil) / 0.84) 220px);
+  }
+}
+.method-part {
+  padding-top: 40px;
+  border-top: 1px solid var(--line-strong);
+}
+.method-part + .method-part {
+  margin-top: clamp(56px, 7vw, 96px);
+}
+.method-part__head p {
+  max-width: 40ch;
+  margin-top: 18px;
+  font-size: 17px;
+  line-height: 1.6;
+  text-wrap: pretty;
+  color: var(--soft);
+}
+.method-list {
+  margin: 32px 0 0;
   padding: 0;
   list-style: none;
 }
-.rack__hooks li,
-.rack__today {
-  display: grid;
-  grid-template-columns: 74px minmax(0, 1fr);
-  align-items: center;
-  gap: 16px;
+.method-list > li {
+  padding: 20px 0;
+  border-top: 1px solid var(--line);
 }
-.hook-place {
-  position: relative;
-  width: 74px;
-  height: 100px;
+.method-list__name {
+  font-family: var(--letters);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.15;
+  text-wrap: balance;
+  color: var(--light);
 }
-.hook {
-  position: absolute;
-  left: 50%;
-  top: 0;
-  width: 38px;
-  margin-left: -19px;
-  overflow: visible;
+.method-next .status-tag {
+  margin-top: 6px;
 }
-.key-ghost {
-  position: absolute;
-  left: 50%;
-  top: 18px;
-  width: 34px;
-  margin-left: -17px;
-  overflow: visible;
-  fill: rgb(12 5 2 / 0.32);
-  stroke: rgb(247 226 190 / 0.62);
-  stroke-width: 2;
-  stroke-dasharray: 5 4;
+.method-next p {
+  max-width: 58ch;
+  margin-top: 10px;
+  font-size: 16px;
+  line-height: 1.6;
+  text-wrap: balance;
+  color: var(--soft);
 }
-.rack__label {
-  margin: 0;
-  width: fit-content;
-  padding: 8px 14px 9px;
-  border-radius: 2px;
-  color: #1a1a1a;
-  background: #e9dcc0;
-  box-shadow: inset 0 0 0 1px rgb(122 84 32 / 0.22), 0 1px 2px rgb(4 2 6 / 0.6);
+.method-source {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 2px 24px;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--soft);
 }
-.rack__label strong,
-.rack__label span {
-  display: block;
+.method-end {
+  margin-top: 40px;
 }
-.rack__label strong {
-  font: 600 15px/1.3 var(--font-montserrat);
-}
-.rack__label span {
-  margin-top: 1px;
-  font: 500 13px/1.35 var(--font-montserrat);
-  color: #4a4038;
-}
-.rack__today {
-  margin-top: 14px;
-}
-.key {
-  position: absolute;
-  left: 50%;
-  top: 18px;
-  width: 37px;
-  margin-left: -18.5px;
-  transform-origin: 50% 12%;
-  filter: drop-shadow(3px 7px 4px rgb(2 1 4 / 0.6));
-}
-.key svg {
-  display: block;
-  overflow: visible;
-}
-/* Hung up a moment ago. */
-html.motion-ok .needs-seen:not([data-seen]) .key {
-  transform: rotate(24deg);
-}
-html.motion-ok .needs-seen[data-seen] .key {
-  transition: transform 2400ms linear(0, 0.36 5%, 1.05 11%, 1.52 17%, 1.6 20%, 1.42 26%, 0.98 33%, 0.72 40%, 0.7 44%, 0.88 52%, 1.1 60%, 1.14 65%, 1.02 75%, 0.95 82%, 0.98 91%, 1) 300ms;
-}
-@media (hover: hover) and (pointer: fine) {
-  html.motion-ok .rack__today:hover .key {
-    animation: key-swing 1500ms var(--ease-ui);
+@media (min-width: 900px) {
+  .method-part {
+    display: grid;
+    grid-template-columns: var(--columns);
+    column-gap: var(--between);
   }
-}
-@keyframes key-swing {
-  0%, 100% { transform: none; }
-  14% { transform: rotate(-15deg); }
-  34% { transform: rotate(10deg); }
-  54% { transform: rotate(-6deg); }
-  76% { transform: rotate(3deg); }
-}
-.rack__tag {
-  position: relative;
-  margin: 0;
-  padding: 13px 18px 14px 36px;
-  font: 600 15px/1.4 var(--font-montserrat);
-  color: #1a1a1a;
-  background: #fbf5e9;
-  clip-path: polygon(16px 0, 100% 0, 100% 100%, 16px 100%, 0 calc(100% - 18px), 0 18px);
-}
-.rack__tag::before {
-  content: "";
-  position: absolute;
-  left: 13px;
-  top: 50%;
-  width: 10px;
-  height: 10px;
-  margin-top: -5px;
-  border-radius: 50%;
-  background: #2b1810;
-  box-shadow: 0 0 0 2.5px #b98a4c;
+  /* The first line stands on the heading's line, the button on the last line. */
+  .method-list {
+    grid-area: 1 / 2 / 3;
+    margin-top: -10px;
+  }
+  .method-end {
+    align-self: end;
+    margin: 0 0 14px;
+  }
+  .method-list > li:first-child {
+    border-top: 0;
+  }
+  .method-next {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: baseline;
+    column-gap: 24px;
+  }
+  .method-next .status-tag {
+    margin-top: 0;
+  }
+  .method-next p {
+    grid-column: 1 / -1;
+  }
 }
 
-@media (min-width: 768px) {
-  .rack {
-    width: calc(100% - 64px);
-    padding: 32px 34px 36px;
-  }
-  .rack__none {
-    position: absolute;
-    right: 30px;
-    top: -20px;
-    margin: 0;
-    padding: 18px 28px 20px;
-    font-size: 21px;
-    rotate: 1.4deg;
-  }
-  .rack__title {
-    max-width: 14ch;
-  }
-  .rack__hooks {
-    grid-template-columns: repeat(5, minmax(0, 1fr));
-    gap: 0 14px;
-    margin-top: 30px;
-  }
-  .hook-place {
-    height: 112px;
-  }
-  .rack__hooks li {
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-    grid-template-rows: auto 1fr;
-    gap: 12px;
-    text-align: center;
-  }
-  .rack__label {
-    width: 100%;
-    height: 100%;
-    padding: 9px 8px 10px;
-  }
-  .rack__today {
-    margin-top: 26px;
-  }
-}
-@media (min-width: 1024px) {
-  .rack {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) 216px;
-    column-gap: 40px;
-    width: calc(100% - 96px);
-    margin-top: 120px;
-    padding: 36px 40px 40px;
-  }
-  .rack__title,
-  .rack__hooks {
-    grid-column: 1;
-  }
-  .rack__title {
-    max-width: none;
-  }
-  .rack__today {
-    grid-column: 2;
-    grid-row: 2;
-    grid-template-columns: minmax(0, 1fr);
-    justify-items: center;
-    align-content: start;
-    gap: 12px;
-    margin-top: 34px;
-  }
-  .hook-place {
-    height: 158px;
-  }
-  .hook {
-    width: 52px;
-    margin-left: -26px;
-  }
-  .key-ghost,
-  .key {
-    top: 27px;
-    width: 56px;
-    margin-left: -28px;
-  }
-  .key {
-    width: 60px;
-    margin-left: -30px;
-  }
-}
 @media print {
-  .method-track,
-  .method-own,
-  .rack svg {
+  .method-photo {
     display: none;
   }
-  .draft :is(.method-step__label, .method-step__title, .method-step__body),
-  .method-lede,
-  .rack__title {
-    color: #1a1a1a;
+  .method-photo + .method-sheet {
+    margin: 0;
   }
 }

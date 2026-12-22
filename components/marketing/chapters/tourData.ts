@@ -235,14 +235,14 @@ export function tourSummary(cut: TourCut): { count: number; total: number } {
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 export const formatUSD = (n: number): string => usd.format(n);
 
-/** The sr-only sentence in the end card (build-spec §2.3), from the active table. */
+/** The sr-only sentence beside the total after the film, from the active table. */
 export function tourTotalSentence(cut: TourCut): string {
   const { count, total } = tourSummary(cut);
   return `Demo: ${count} pieces of furniture priced in one pass, totalling ${formatUSD(total)} in demo prices.`;
 }
 
 /* ------------------------------------------------------------------ */
-/* Stills (stills mode on the track, static 3-up)                      */
+/* Stills (stills mode on the track, the slide show after the film)    */
 /* ------------------------------------------------------------------ */
 
 export interface TourStill {
@@ -326,14 +326,14 @@ export function stillIndexAt(v: number): number {
 /* ------------------------------------------------------------------ */
 
 /**
- * Captions over the film. Each one holds a fixed place at the bottom of the
- * stage while the progress p is in [from, to). The ranges never overlap, so
- * at most one caption is on screen, and the bottom edge is the one area the
- * price tags burned into the film never use (portrait tags sit at 27% of the
- * height, landscape tags stay above 75%).
+ * Captions of the film. Each one holds the same place on the sheet at the
+ * bottom of the stage while the progress p is in [from, to). The ranges never
+ * overlap, so at most one caption is on screen, and the bottom edge is the
+ * one area the price tags burned into the film never use (portrait tags sit
+ * at 27% of the height, landscape tags stay above 75%).
  */
 export const BEATS: readonly { id: string; text: string; from: number; to: number }[] = [
-  { id: "beat-1", text: "Walk through a home before you walk in. Here's a demo.", from: 0.15, to: 0.36 },
+  { id: "beat-1", text: "Walk through a home before you walk in. Here's a demo.", from: 0, to: 0.36 },
   { id: "beat-2", text: "A virtual drone glides room to room through a computer\u2011generated 3D home.", from: 0.38, to: 0.57 },
   { id: "beat-3", text: "Each piece we tagged gets a price as it comes into view. These are demo prices.", from: 0.59, to: 0.76 },
   { id: "beat-4", text: "One pass. Every tagged piece priced.", from: 0.78, to: 0.92 },
@@ -341,22 +341,23 @@ export const BEATS: readonly { id: string; text: string; from: number; to: numbe
 
 export const TOUR_COPY = {
   skip: "Skip the tour film",
-  /** Persistent corner label on the film, throughout the track. */
+  /** Label on the film's sheet, throughout the track, and beside the stills. */
   cornerLabel: "Demo prices, concept home",
-  /** Quiet cue under the inset frame before the scroll starts. */
+  /** Quiet cue under the window before the scroll starts. */
   scrollCue: "Scroll to fly through",
   /** Caption of the running total. Never "value" or "estimate". */
   totalCaption: "Demo furniture total",
-  /** In-stage end card. */
+  /** Under the total, on the film's last frame and after the film. */
   piecesLine: (count: number) => `${count} pieces priced in one pass`,
   stageEndNote: "Demo prices on a concept home",
-  /** End card statement (owner decision). */
+  /** Heading of the slide show after the film. */
+  stills: "Three stills from the demo flight",
+  /** Beside the total (owner decision). */
   disclaimer: "Demo prices on a computer-generated concept home. Not a valuation, not a verdict.",
   cta: "Fly it yourself",
   // "large download" until the transfer size of /tours?home=penthouse is measured (build-spec §2.4 review fix).
   ctaNote: "Opens the interactive 3D demo. It is a large download, so Wi-Fi is best.",
   secondary: `See all ${TOUR_HOME_COUNT} demo homes`,
-  handoff: "Next: choose your decision",
 } as const;
 
 /**

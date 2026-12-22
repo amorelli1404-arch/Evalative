@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import FrontDoor from "../../../components/marketing/page/about/FrontDoor";
+import AuthPage from "../../../components/marketing/page/about/AuthPage";
 
 export const metadata: Metadata = {
   title: "Log in",
@@ -8,5 +8,5 @@ export const metadata: Metadata = {
 };
 
 export default function SignInPage() {
-  return <FrontDoor form="sign-in" title="Log in to your account" house="colonial" />;
+  return <AuthPage form="sign-in" title="Log in to your account" />;
 }

@@ -8,7 +8,7 @@
  * would sit on the first column, so the header's chapter label + segmented
  * bar take over (§4.3, Header.tsx).
  *
- * - <nav aria-label="Chapters"><ol> of 8 links, in the DOM after the header
+ * - <nav aria-label="Chapters"><ol> of 7 links, in the DOM after the header
  *   and before <main>, so the tab order is skip link -> header -> rail ->
  *   main. Numbers and names come from chapters.ts (array order).
  * - Seven hairlines (nav.css): the active one is longer and fills with gold as
@@ -22,7 +22,7 @@
  *   middle and bottom): dark on ink, light on ivory/white. Where it
  *   straddles two backgrounds or sits on a photo, and while the 01 film
  *   track is active (evalative:cinema), it gets an 88% ink backing (in the
- *   one light chapter, 07, a paper one).
+ *   one light chapter, 07, a light one).
  * - Hidden over the cover and the footer and while a dialog is open; it
  *   fades in (280ms) just after 01 crosses the middle. :focus-within always
  *   shows it, so a keyboard user never tabs into an invisible control.
@@ -31,8 +31,7 @@
  *   lets 40% of a bright frame through, which caps text contrast below
  *   4.5:1 whatever the colours, so instead the rail and the name sit on an
  *   88% ink panel (their text stays above 4.5:1 over a white frame).
- * - No JS: a plain list of links with no active state (the hide rules are
- *   scoped to html.js, set before first paint).
+ * - No JS: not shown (nav.css); the menu has the same links.
  * - Click: smooth scroll (instant under reduced motion), focus the
  *   chapter h2 when the scroll ends, pushState the hash (click only).
  */
@@ -281,13 +280,11 @@ export default function ProgressRail() {
       className={`photo-tones fixed left-4 top-1/2 z-40 hidden -translate-y-1/2 transition-opacity duration-[280ms] ease-ui print:!hidden min-[1440px]:left-6 xl:block ${dark ? "mk-focus-dark" : ""} ${visibility}`}
       style={{ visibility: dialogOpen ? "hidden" : undefined }}
     >
-      {/* Inside the film the rail gets an ink backing so its numerals stay readable over any frame.
-          Without JS the tone is never sampled, so the always-visible list sits on solid white
-          (inkMuted on white is 6.5:1) over the dark cover and 05's photo. */}
+      {/* Without JS its tone and place are never known, so it is not there (nav.css); the menu has the same links. */}
       <div
         data-rail-backing=""
         data-panel={panel ? "" : undefined}
-        className="rail [html:not(.js)_&]:bg-white [html:not(.js)_&]:px-1"
+        className="rail"
       >
         <ol style={{ "--read": read } as CSSProperties}>
           {CHAPTERS.map((ch, i) => {

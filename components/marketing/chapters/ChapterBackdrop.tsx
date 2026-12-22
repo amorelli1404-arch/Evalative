@@ -2,38 +2,32 @@
 
 // components/marketing/chapters/ChapterBackdrop.tsx
 //
-// A chapter's photo as a see-through background behind the whole chapter.
+// A chapter's photo behind the whole chapter.
 //
-//   <ChapterFrame id="verdict" backdrop={<ChapterBackdrop photos={["facade"]} />}>
-//     <ChapterOpener id="verdict" …/>        .photo-open: the photo shows, the text side is veiled
-//     <div className="photo-body">…</div>    .photo-body: an even veil, the photo stays visible through it
+//   <ChapterFrame id="verdict" backdrop={<ChapterBackdrop photo="living" />}>
+//     …
 //   </ChapterFrame>
 //
 // The photo sits in a sticky, screen-high frame, so it holds still while the
-// chapter scrolls over it. The veils are the chapter's own background colour
-// (globals.css "Chapter photo backdrops") and scroll with the text, so each
-// text block always has the veil it was measured with (e2e contrast-photo).
+// chapter scrolls over it. The veils between photo and text belong to each
+// chapter's own stylesheet (e2e/contrast-photo.spec.ts measures the text).
 //
 // Phones get a 9:16 master (<picture>, below aspect 3:4). Decorative: alt ""
 // and aria-hidden. Motion: the photo settles from 1.1 to 1 while the chapter
 // scrolls in, or from `zoom.from` (04 pulls back from a few roofs to the whole
-// neighbourhood); none with reduced motion, the failsafe or no JS.
+// city); none with reduced motion, the failsafe or no JS.
 
 import { getImageProps } from "next/image";
-import { useRef, type CSSProperties, type ReactNode } from "react";
+import { useRef, type CSSProperties } from "react";
 import { gsap, useMotionPattern } from "../motion/gsap";
 import { PHOTOS, type PhotoKey } from "./photos";
 
 export interface ChapterBackdropProps {
-  /** One photo, or several that crossfade to `active`. */
-  photos: readonly PhotoKey[];
-  active?: PhotoKey;
+  photo: PhotoKey;
   /** Entrance scale, its fixed point, and where it settles (chapter top, in % of the screen). */
   zoom?: { from: number; origin: string; settle: string };
   /** It fills the first screen of a page: fetched with the page, not when it comes near. */
   first?: boolean;
-  /** Drawn on the photo and scaled with it (05's <BackdropWord/>). */
-  children?: ReactNode;
 }
 
 const SETTLE = { from: 1.1, origin: "50% 50%", settle: "0%" };
@@ -60,7 +54,7 @@ function Photo({ photo, first = false }: { photo: PhotoKey; first?: boolean }) {
   );
 }
 
-export default function ChapterBackdrop({ photos, active = photos[0], zoom = SETTLE, first, children }: ChapterBackdropProps) {
+export default function ChapterBackdrop({ photo, zoom = SETTLE, first }: ChapterBackdropProps) {
   const rootRef = useRef<HTMLDivElement>(null);
   const scaleRef = useRef<HTMLDivElement>(null);
 
@@ -75,33 +69,12 @@ export default function ChapterBackdrop({ photos, active = photos[0], zoom = SET
   });
 
   return (
-    <div ref={rootRef} aria-hidden="true" className="chapter-backdrop" data-chapter-backdrop={active}>
+    <div ref={rootRef} aria-hidden="true" className="chapter-backdrop" data-chapter-backdrop={photo}>
       <div className="chapter-backdrop__frame">
         <div ref={scaleRef} className="absolute inset-0">
-          {photos.map((p) =>
-            photos.length > 1 ? (
-              <div key={p} className="backdrop-layer" data-active={p === active ? "true" : "false"}>
-                <Photo photo={p} />
-              </div>
-            ) : (
-              <Photo key={p} photo={p} first={first} />
-            ),
-          )}
-          {children}
+          <Photo photo={photo} first={first} />
         </div>
       </div>
     </div>
-  );
-}
-
-/** Visual honesty label on the clear part of the photo, where the sample home is discussed (02, 03). */
-export function IllustrativeChip() {
-  return (
-    <span
-      aria-hidden="true"
-      className="absolute right-3 top-[84px] z-[1] rounded-[2px] bg-[rgba(26,26,26,0.82)] px-2 py-1 font-[family-name:var(--font-montserrat)] text-[12px] font-medium leading-[1.4] text-[#F7F5EF] lg:right-6"
-    >
-      Illustrative photo
-    </span>
   );
 }

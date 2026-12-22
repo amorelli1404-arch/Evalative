@@ -1,276 +1,431 @@
-/* Chapter 01, "Virtual drone tours" (chapters/ChTours.tsx): the opener in the
-   last ember light, and the price tag after the film. */
+/* Chapter 1, "Virtual drone tours" (chapters/ChTours.tsx): the opener, the
+   slide show of the three rooms (tours/RoomSlides.tsx) and the total. The film
+   between them brings its own styles (motion/CinematicTour.tsx). */
 
-/* ---- The opener ----------------------------------------------------------- */
-/* The sun of the cover has just gone down behind the hills: its light stands
-   on the right, under the drone, and the text has the dark side. */
-.tours-open {
-  --ridge: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='360' height='30' viewBox='0 0 360 30' shape-rendering='crispEdges'%3E%3Cpath d='M16 5h2v1h-2zM19 5h2v1h-2zM15 6h1v2h-1zM17 6h3v1h-3zM21 6h1v4h-1zM18 7h1v23h-1zM22 7h2v1h-2zM25 7h2v1h-2zM23 8h3v1h-3zM27 8h1v2h-1zM24 9h1v21h-1zM148 10h5v1h-5zM332 10h2v1h-2zM335 10h2v1h-2zM150 11h1v19h-1zM331 11h1v2h-1zM333 11h3v1h-3zM337 11h1v2h-1zM148 12h2v1h-2zM151 12h2v1h-2zM334 12h1v18h-1zM10 13h5v17h-5zM116 13h1v1h-1zM118 13h2v1h-2zM1 14h9v16h-9zM15 14h3v16h-3zM19 14h5v16h-5zM114 14h2v1h-2zM117 14h2v2h-2zM120 14h1v1h-1zM0 15h1v15h-1zM25 15h5v15h-5zM95 15h2v15h-2zM114 15h1v1h-1zM121 15h1v1h-1zM355 15h5v15h-5zM30 16h4v14h-4zM51 16h8v14h-8zM93 16h2v14h-2zM97 16h2v14h-2zM117 16h1v3h-1zM119 16h1v1h-1zM204 16h2v1h-2zM207 16h2v1h-2zM317 16h2v14h-2zM350 16h5v14h-5zM34 17h5v13h-5zM47 17h2v13h-2zM91 17h2v13h-2zM99 17h2v13h-2zM177 17h2v13h-2zM203 17h1v2h-1zM205 17h3v1h-3zM209 17h1v2h-1zM212 17h1v1h-1zM214 17h2v1h-2zM288 17h5v1h-5zM315 17h2v13h-2zM319 17h2v13h-2zM345 17h5v13h-5zM39 18h8v12h-8zM49 18h2v12h-2zM75 18h16v12h-16zM143 18h7v12h-7zM151 18h16v12h-16zM175 18h2v12h-2zM179 18h2v12h-2zM206 18h1v12h-1zM210 18h2v1h-2zM213 18h2v2h-2zM216 18h3v2h-3zM220 18h2v1h-2zM290 18h1v12h-1zM313 18h2v12h-2zM321 18h2v12h-2zM339 18h6v12h-6zM59 19h16v11h-16zM118 19h1v11h-1zM136 19h7v11h-7zM167 19h5v11h-5zM173 19h2v11h-2zM181 19h2v11h-2zM210 19h1v1h-1zM219 19h2v1h-2zM222 19h1v2h-1zM288 19h2v1h-2zM291 19h2v1h-2zM330 19h4v11h-4zM335 19h4v11h-4zM101 20h8v10h-8zM129 20h7v10h-7zM172 20h1v10h-1zM213 20h1v3h-1zM215 20h2v1h-2zM219 20h1v10h-1zM323 20h7v10h-7zM109 21h9v9h-9zM119 21h10v9h-10zM304 21h9v9h-9zM183 22h2v8h-2zM299 22h5v8h-5zM185 23h5v7h-5zM214 23h1v7h-1zM295 23h4v7h-4zM190 24h8v6h-8zM291 24h4v6h-4zM198 25h8v5h-8zM207 25h7v5h-7zM215 25h4v5h-4zM220 25h6v5h-6zM288 25h2v5h-2zM226 26h9v4h-9zM251 26h8v4h-8zM284 26h4v4h-4zM235 27h6v3h-6zM247 27h2v3h-2zM281 27h3v3h-3zM241 28h6v2h-6zM249 28h2v2h-2zM259 28h22v2h-22z'/%3E%3C/svg%3E");
-  position: relative;
-  background:
-    linear-gradient(180deg, #100a07 0, rgb(16 10 7 / 0) 34%),
-    radial-gradient(92% 86% at 76% 100%, #c1561d 0, #8f3a17 22%, #56230f 48%, rgb(38 18 12 / 0) 82%),
-    #1b0e0a;
-}
-/* Two rows of hills, the nearer one as dark as the ground the film stands on. */
-.tours-open::before,
-.tours-open::after {
-  --cell: 4px;
-  content: "";
+/* ---- The film's light in the room ------------------------------------------ */
+/* A still, blurred and darkened beforehand (192 x 108 px), enlarged. It lies behind the
+   opener and the window in which the film waits, and behind the slide show. */
+.tours-haze {
   position: absolute;
-  inset: auto 0 -1px;
-  height: calc(30 * var(--cell));
-  background: #100a07;
-  -webkit-mask: var(--ridge) 50% 100% / calc(360 * var(--cell)) auto repeat-x;
-  mask: var(--ridge) 50% 100% / calc(360 * var(--cell)) auto repeat-x;
-}
-.tours-open::before {
-  --cell: 3px;
-  --lift: 34px;
-  height: calc(30 * var(--cell) + var(--lift));
-  background: linear-gradient(180deg, #5d2812, #3a180c);
-  -webkit-mask: var(--ridge) calc(50% + 610px) calc(100% - var(--lift)) / calc(360 * var(--cell)) auto repeat-x, linear-gradient(#000 0 0) 0 100% / 100% var(--lift) no-repeat;
-  mask: var(--ridge) calc(50% + 610px) calc(100% - var(--lift)) / calc(360 * var(--cell)) auto repeat-x, linear-gradient(#000 0 0) 0 100% / 100% var(--lift) no-repeat;
-}
-.tours-open__in {
-  position: relative;
-  width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 344px 20px 150px;
-}
-.tours-open__text {
-  position: relative;
-  z-index: 2;
-}
-.tours-drone {
-  position: absolute;
-  top: 92px;
-  right: 4%;
-  width: min(66vw, 290px);
-  height: 250px;
-}
-/* The picture that stands in for the cubes brings its shadow in a box. */
-.tours-drone img {
-  -webkit-mask: linear-gradient(90deg, #0000 0, #000 9% 91%, #0000) 0 0 / 100% 100%, linear-gradient(180deg, #000 88%, #0000) 0 0 / 100% 100%;
-  -webkit-mask-composite: source-in;
-  mask: linear-gradient(90deg, #0000 0, #000 9% 91%, #0000) 0 0 / 100% 100% intersect, linear-gradient(180deg, #000 88%, #0000) 0 0 / 100% 100%;
-}
-@media (min-width: 640px) {
-  .tours-open__in {
-    padding-left: 32px;
-    padding-right: 32px;
-  }
-}
-@media (min-width: 768px) {
-  .tours-open__in {
-    padding-top: 128px;
-    padding-bottom: 190px;
-  }
-  .tours-open__text {
-    max-width: 54%;
-  }
-  .tours-drone {
-    top: 96px;
-    right: 24px;
-    width: 40%;
-    height: 420px;
-  }
-}
-@media (min-width: 1024px) {
-  .tours-open__in {
-    display: flex;
-    align-items: center;
-    min-height: min(92svh, 800px);
-    padding: 104px 48px 150px;
-  }
-  .tours-open__text {
-    max-width: 580px;
-  }
-  .tours-drone {
-    top: 84px;
-    right: 40px;
-    width: 480px;
-    height: calc(100% - 180px);
-    max-height: 560px;
-  }
-}
-
-/* The film is a window: the houses of the storm pass behind it, never over
-   its prices and its "demo" label. */
-.tours-film {
-  position: relative;
-  z-index: 2;
-}
-
-/* ---- After the film -------------------------------------------------------- */
-#tours .tours-end {
-  position: relative;
-  color: #f7f5ef;
-  background: linear-gradient(180deg, var(--from, #100a07) 0, #1d120d 120px, #26130c 60%, #100a07 100%);
-}
-/* The film leaves its stage in ink. */
-html.motion-ok .tours-film:not(:has([data-mode="static"])) + .tours-end {
-  --from: #1a1a1a;
-}
-.tours-end__in {
-  position: relative;
-  z-index: 2;
-  width: 100%;
-  max-width: 1200px;
-  margin: 0 auto;
-  padding: 0 20px 64px;
-}
-.tours-end__grid {
-  display: grid;
-  gap: 40px;
-}
-/* A tag on a loop of string, from a brass pin. The film leaves a draught. */
-.tours-hang {
-  position: relative;
-  max-width: 540px;
-  padding-top: 128px;
-  transform-origin: 50% 14px;
-}
-html.motion-ok .needs-seen:not([data-seen]) .tours-hang {
-  transform: rotate(5deg);
-}
-html.motion-ok .needs-seen[data-seen] .tours-hang {
-  transition: transform 2600ms linear(0, 0.272, 0.664, 1.037, 1.298, 1.407, 1.377, 1.254, 1.097, 0.958, 0.868, 0.839, 0.86, 0.913, 0.975, 1.026, 1.056, 1.063, 1.051, 1.029, 1.005, 0.986, 0.976, 0.976, 0.982, 0.991, 1);
-}
-.tours-hang__string {
-  position: absolute;
-  z-index: 2;
-  top: 0;
-  left: 50%;
-  width: 60px;
-  height: 172px;
-  margin-left: -30px;
-  filter: drop-shadow(0 5px 4px rgb(4 2 6 / 0.45));
+  z-index: -1;
+  inset: 0 0 auto;
+  height: 150vh;
+  height: 150svh;
+  background: linear-gradient(180deg, rgb(18 11 14 / 0.62), rgb(18 11 14 / 0.12) 60%), url("./tours/haze-living.webp") 50% 0 / cover no-repeat;
+  -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent);
+  mask-image: linear-gradient(180deg, #000 45%, transparent);
   pointer-events: none;
 }
-.tours-hang .tours-tag {
-  padding: 66px 26px 30px;
-  border-radius: 64px 64px 8px 8px;
-  text-align: center;
+.tours-haze--end {
+  height: 130vh;
+  height: 130svh;
+  background-image: url("./tours/haze-dining.webp");
+  background-size: cover;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 30% 55%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 30% 55%, transparent);
 }
-.tours-tag__label {
-  margin: 0;
-  font: 600 15px/1.4 var(--font-montserrat);
-  color: #735412;
+
+/* ---- The opener ----------------------------------------------------------- */
+.tours-open {
+  padding-block: 112px 28px;
 }
-.tours-tag__total {
-  margin: 12px 0 0;
-  font-size: clamp(2.6rem, 1.7rem + 4.4vw, 4rem);
-  line-height: 1;
-}
-.tours-tag__pieces {
-  margin: 16px 0 0;
-  font: 600 17px/1.5 var(--font-montserrat);
-  text-wrap: balance;
-}
-.tours-tag .groove {
-  margin: 20px 0 18px;
-}
-.tours-tag__small {
-  margin: 0 auto;
-  max-width: 40ch;
-  font: 400 16px/1.6 var(--font-montserrat);
-  color: #4a4038;
-  text-wrap: balance;
-}
-.tours-end__actions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-}
-.tours-end__house {
-  display: none;
-}
-.tours-end__actions .mk-btn {
-  width: 100%;
-}
-.tours-end__note {
-  margin: 18px 0 0;
-  max-width: 44ch;
-  font: 400 14px/1.6 var(--font-montserrat);
-  color: #d8cdc0;
-}
-.tours-end__link {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 44px;
-  font: 600 16px/1.5 var(--font-montserrat);
-  color: #f7f5ef;
-}
-.tours-end__actions .tours-end__link {
-  margin-top: 14px;
-}
-.tours-end__credit {
-  margin: 52px 0 0;
-  max-width: 96ch;
-  font: 400 13px/1.65 var(--font-montserrat);
-  color: #d8cdc0;
-}
-.tours-end__credit a {
-  text-decoration: underline;
-  text-underline-offset: 2px;
-}
-.tours-end__credit + .tours-end__link {
-  margin-top: 26px;
-}
-@media (min-width: 640px) {
-  .tours-end__in {
-    padding-left: 32px;
-    padding-right: 32px;
-  }
-  .tours-hang .tours-tag {
-    padding: 70px 44px 38px;
-  }
-  .tours-end__actions .mk-btn {
-    width: auto;
-  }
-}
-@media (min-width: 768px) {
-  .tours-end__grid {
-    grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
-    gap: 48px;
-    align-items: end;
-  }
-  .tours-end__actions {
-    padding-bottom: 8px;
-  }
-  .tours-end__house {
-    display: block;
-    width: 100%;
-    max-width: 330px;
-    height: 230px;
-    margin: 0 0 30px -10px;
+/* The upright window of the film starts at 5vw (CinematicTour). */
+@media (max-aspect-ratio: 4/5) {
+  .tours-open.wrap {
+    padding-inline: max(20px, 5vw);
   }
 }
 @media (min-width: 1024px) {
-  .tours-end__in {
-    padding: 0 48px 72px;
+  .tours-open {
+    padding-block: clamp(120px, 17vh, 176px) 0;
   }
-  .tours-end__grid {
-    grid-template-columns: minmax(0, 540px) minmax(0, 1fr);
-    gap: 96px;
+  /* The name on the left; what one does here on the right, on the same foot line. */
+  .tours-open__text {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 27.5rem);
+    grid-template-rows: 1fr auto;
+    column-gap: 64px;
   }
-  .tours-end__house {
-    height: 270px;
-    margin-bottom: 34px;
+  .tours-open__text > .title {
+    grid-row: 1 / span 2;
+    align-self: end;
+  }
+  .tours-open__text > :not(.title) {
+    grid-column: 2;
+  }
+  .tours-open__text > .lede {
+    margin-top: 0;
   }
 }
-@media print {
-  .tours-open,
-  #tours .tours-end {
-    color: #1a1a1a;
-    background: none;
+
+/* ---- The three rooms --------------------------------------------------------- */
+.tours-end {
+  position: relative;
+  isolation: isolate;
+  outline: none;
+  padding-bottom: clamp(56px, 7vw, 96px);
+}
+.tours-rooms {
+  --shape: 1.7778;
+  --h: 100vh;
+  --w: max(min(72vw, 520px), min(72vw, (var(--h) - 330px) * var(--shape), 1296px));
+  --gap: clamp(10px, 1.4vw, 22px);
+  /* The photo in a picture stays this share of a slide behind it. It is wider than its frame by what
+     that uncovers while the frame is still in the window. */
+  --drift: 0.3;
+  --spare: calc((100vw - var(--w)) * var(--drift) / 2);
+  padding-top: clamp(88px, 11vh, 128px);
+}
+@supports (height: 1svh) {
+  .tours-rooms {
+    --h: 100svh;
   }
-  .tours-open::before,
-  .tours-open::after,
-  .tours-hang__string {
+}
+.tours-rooms__head {
+  width: var(--w);
+  margin-inline: auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px 32px;
+  margin-bottom: clamp(24px, 3vh, 36px);
+}
+.tours-rooms__head p {
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--soft);
+}
+@media (max-aspect-ratio: 1/1) {
+  .tours-rooms {
+    --shape: 1.2;
+    --w: 80vw;
+  }
+}
+@media (max-width: 640px) {
+  .tours-rooms {
+    --shape: 0.84;
+  }
+  .tours-rooms__head,
+  .tours-rooms .rooms__bar {
+    width: calc(100% - 2 * var(--gutter));
+  }
+}
+/* Very wide windows would need a much wider photo: there it drifts less. */
+@media (min-width: 2000px) {
+  .tours-rooms {
+    --drift: 0.18;
+  }
+}
+
+.rooms__stage {
+  position: relative;
+  display: grid;
+  justify-content: center;
+  overflow: hidden;
+  overflow: clip;
+  touch-action: pan-y pinch-zoom;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: grab;
+}
+.rooms[data-held] .rooms__stage {
+  cursor: grabbing;
+}
+/* --o: how far this slide is from the middle, in slides. */
+.rooms__slide {
+  --o: calc(var(--i) - var(--pos));
+  width: var(--w);
+}
+.rooms__slide figure {
+  margin: 0;
+}
+.rooms__frame {
+  position: relative;
+  aspect-ratio: var(--shape);
+  overflow: hidden;
+  border-radius: 6px;
+  background-color: var(--ground);
+}
+.rooms__photo {
+  position: absolute;
+  inset: 0 calc(var(--spare) * -1);
+}
+.rooms__name,
+.rooms__item {
+  display: block;
+}
+.rooms__name {
+  font-family: var(--letters);
+  font-size: clamp(2rem, 1.6rem + 1.2vw, 2.75rem);
+  font-weight: 500;
+  line-height: 1.05;
+  letter-spacing: -0.01em;
+}
+.rooms__item {
+  margin-top: 6px;
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--soft);
+}
+
+/* The slide show: all pictures in one place, each moved by its distance from the middle. Laid out before
+   the scripts arrive (html.js), so that nothing below it moves when they do. */
+html.js .rooms .rooms__slide {
+  grid-area: 1 / 1;
+  transform: translate3d(calc(var(--o) * (100% + var(--gap))), 0, 0);
+}
+/* Beside the middle the dark frame shows through the photo. A dark layer over it would leave a bright
+   hairline at the frame's edge. */
+html.js .rooms .rooms__photo {
+  opacity: max(0.38, calc(1 - max(var(--o), var(--o) * -1) * 0.62));
+  transform: translate3d(calc(var(--o) * var(--drift) * var(--w) * -1), 0, 0);
+}
+.rooms[data-ready] :is(.rooms__slide, .rooms__photo) {
+  transition: transform 1s var(--ease-panel), opacity 1s var(--ease-panel);
+  will-change: transform;
+}
+.rooms[data-ready] .rooms__line span {
+  transition: transform 1s var(--ease-panel);
+}
+/* Out of the hand it goes on at once, and only slows down. */
+.rooms[data-how="swipe"] :is(.rooms__slide, .rooms__photo, .rooms__line span) {
+  transition-duration: 0.8s;
+  transition-timing-function: var(--ease-ui);
+}
+.rooms[data-held] :is(.rooms__slide, .rooms__photo, .rooms__line span) {
+  transition: none;
+}
+html.js .rooms figcaption {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+.rooms__bar {
+  display: grid;
+  grid-template-columns: auto auto minmax(80px, 1fr) auto;
+  align-items: start;
+  column-gap: 28px;
+  width: var(--w);
+  margin-inline: auto;
+  padding-top: 22px;
+}
+.rooms__names {
+  display: grid;
+}
+.rooms__names p {
+  grid-area: 1 / 1;
+  opacity: 0;
+  transition: opacity 200ms ease-out;
+}
+.rooms__names p[data-on="true"] {
+  opacity: 1;
+  transition: opacity 500ms var(--ease-ui) 320ms;
+}
+.rooms__count {
+  padding-top: 13px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 24px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rooms__line {
+  height: 1px;
+  margin-top: 25px;
+  background-color: var(--line-strong);
+}
+.rooms__line span {
+  display: block;
+  height: 2px;
+  margin-top: -0.5px;
+  background-color: var(--gold);
+  transform: scaleX(calc((var(--pos) + 1) / var(--count)));
+  transform-origin: 0 50%;
+}
+.rooms__turn {
+  display: flex;
+  gap: 12px;
+}
+.rooms__button {
+  display: grid;
+  place-items: center;
+  width: 52px;
+  height: 52px;
+  border: 1px solid rgb(255 250 240 / 0.6);
+  border-radius: 50%;
+  color: var(--light);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  transition: transform 160ms var(--ease-ui), background-color 200ms ease, border-color 200ms ease, opacity 200ms ease;
+}
+.rooms__button svg {
+  width: 20px;
+  height: 20px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.rooms__button[aria-disabled="true"] {
+  opacity: 0.4;
+  cursor: default;
+}
+.rooms__button:not([aria-disabled="true"]):active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .rooms__button:not([aria-disabled="true"]):hover {
+    border-color: var(--gold);
+    background-color: rgb(255 250 240 / 0.1);
+  }
+}
+@media (max-width: 860px) {
+  .rooms__bar {
+    grid-template-columns: minmax(0, 1fr) auto;
+    row-gap: 16px;
+  }
+  .rooms__names {
+    grid-area: 1 / 1 / auto / -1;
+  }
+  .rooms__count {
+    grid-area: 1 / 2;
+    justify-self: end;
+    padding-top: 7px;
+  }
+  .rooms__line {
+    align-self: center;
+    margin-top: 0;
+  }
+}
+
+/* Without JS: a plain row to scroll. */
+html:not(.js) .rooms .rooms__bar {
+  display: none;
+}
+html:not(.js) .rooms .rooms__stage {
+  grid-auto-flow: column;
+  justify-content: start;
+  gap: var(--gap);
+  padding-inline: calc((100% - var(--w)) / 2);
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  cursor: auto;
+}
+html:not(.js) .rooms .rooms__slide {
+  scroll-snap-align: center;
+}
+html:not(.js) .rooms figcaption {
+  padding-top: 22px;
+}
+
+/* ---- The total ---------------------------------------------------------------- */
+.tours-total {
+  display: grid;
+  gap: 40px;
+  margin-top: clamp(80px, 11vh, 132px);
+  padding-block: clamp(40px, 5vw, 72px);
+  border-block: 1px solid var(--line-strong);
+}
+.tours-total__label,
+.tours-total__pieces {
+  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
+  font-weight: 500;
+  line-height: 1.5;
+}
+.tours-total .tours-total__figure {
+  margin: 0.02em 0 0.08em -0.07em; /* the $ has air on its left: it stands on the edge of the text */
+  font-size: min(28vw, 13rem, 48vh);
+  letter-spacing: -0.025em;
+  color: var(--gold-text);
+}
+.tours-total .lede,
+.tours-total__note {
+  text-wrap: balance;
+}
+.tours-total__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px 28px;
+  margin-top: 28px;
+}
+.tours-total__note {
+  margin-top: 18px;
+  max-width: 44ch;
+  font-size: 14px;
+  line-height: 1.6;
+  color: var(--soft);
+}
+.tours-credit {
+  margin-top: 28px;
+  max-width: 104ch;
+  font-size: 14px;
+  line-height: 1.65;
+  text-wrap: pretty;
+  color: var(--soft);
+}
+.tours-credit a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+@media (max-width: 640px) {
+  .tours-total__actions .mk-btn {
+    width: 100%;
+  }
+}
+@media (min-width: 960px) {
+  .tours-total {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 27.5rem);
+    column-gap: 64px;
+    align-items: end;
+  }
+  .tours-total .tours-total__figure {
+    font-size: clamp(7.5rem, 16.7vw - 2.5rem, 13rem);
+  }
+}
+
+/* On paper: the three pictures side by side, each with its caption. */
+@media print {
+  .tours-haze,
+  .rooms__bar {
     display: none;
+  }
+  html .rooms.rooms .rooms__stage {
+    grid-auto-flow: row;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 12px;
+    padding-inline: var(--gutter);
+  }
+  html .rooms.rooms .rooms__slide {
+    grid-area: auto;
+    width: auto;
+    transform: none;
+  }
+  html .rooms.rooms .rooms__photo {
+    inset: 0;
+    opacity: 1;
+    transform: none;
+  }
+  html .rooms.rooms .rooms__slide figcaption {
+    position: static;
+    width: auto;
+    height: auto;
+    clip-path: none;
+    white-space: normal;
+    padding-top: 8px;
+  }
+  .rooms__name {
+    font-size: 20px;
+  }
+  #tours,
+  #tours * {
+    color: #1a1a1a !important; /* the demo tag brings an inline colour */
+    background-color: #fff;
   }
 }

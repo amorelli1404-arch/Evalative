@@ -15,7 +15,7 @@
 
 import { createElement, Fragment, type ReactNode } from "react";
 
-export type PhotoKey = "kitchen" | "farmhouse" | "living" | "facade" | "city" | "independence" | "lakeHouse" | "dawn" | "sunrise";
+export type PhotoKey = "kitchen" | "farmhouse" | "living" | "facade" | "city" | "dusk" | "lakeHouse";
 
 export interface ChapterPhotoAsset {
   src: string;
@@ -43,43 +43,11 @@ export const PHOTOS: Record<PhotoKey, ChapterPhotoAsset> = {
   facade: { src: "/photos/shingle-dusk-2400.jpg", width: 2400, height: 1548, fpDesktop: "50% 42%", fpMobile: "50% 50%", mobile: portrait("shingle-dusk") },
   // Kevin Wu, Unsplash, Los Angeles. 04 "How it works".
   city: { src: "/photos/la-night-2400.jpg", width: 2400, height: 1248, fpDesktop: "30% 60%", fpMobile: "50% 50%", mobile: portrait("la-night") },
-  // Alex Andrews, Pexels. 05 "Independent by design", with its own night grade.
-  independence: {
-    src: "/photos/independence-2400.jpg",
-    width: 2400,
-    height: 1565,
-    // Centred: BackdropWord's sky outline assumes it. The portrait master is a 9:16 crop centred on x 62%.
-    fpDesktop: "50% 50%",
-    fpMobile: "50% 50%",
-    mobile: { src: "/photos/independence-mobile-1200x2134.jpg", width: 1200, height: 2134 },
-  },
+  // Logan Voss, Unsplash, Long Beach, CA, at dusk (scripts/build-independence.py). 05 "Independent by design".
+  dusk: { src: "/photos/long-beach-dusk-2400.jpg", width: 2400, height: 1440, fpDesktop: "50% 30%", fpMobile: "50% 30%", mobile: portrait("long-beach-dusk") },
   // Clay Banks, Unsplash, Owasco Lake, NY. 06 "Plans and pricing".
   lakeHouse: { src: "/photos/lake-house-2400.jpg", width: 2400, height: 1600, fpDesktop: "50% 70%", fpMobile: "50% 60%", mobile: portrait("lake-house") },
-  // Logan Voss, Unsplash, Long Beach, CA, at first light. 07 "Questions".
-  dawn: { src: "/photos/long-beach-dawn-2400.jpg", width: 2400, height: 1620, fpDesktop: "50% 40%", fpMobile: "50% 50%", mobile: portrait("long-beach-dawn") },
-  // Martin Adams, Unsplash, Los Angeles at sunrise. The footer.
-  sunrise: {
-    src: "/photos/la-sunrise-3000.jpg",
-    width: 3000,
-    height: 1129,
-    fpDesktop: "50% 50%",
-    fpMobile: "50% 50%",
-    mobile: { src: "/photos/la-sunrise-mobile-1080x1280.jpg", width: 1080, height: 1280 },
-  },
 };
-
-/** Photographers named in the footer credit line (every photo is in CREDITS.md). */
-export const PHOTO_CREDIT_NAMES = [
-  "Soly Moses",
-  "Jonathan Ikemura",
-  "Clay Banks",
-  "Roberto Nickson",
-  "Naomi August",
-  "Kevin Wu",
-  "Logan Voss",
-  "Martin Adams",
-  "Alex Andrews",
-] as const;
 
 const UNSPLASH_LICENSE = "https://unsplash.com/license";
 const PEXELS_LICENSE = "https://www.pexels.com/license/";
@@ -87,13 +55,6 @@ const CC_BY_4 = "https://creativecommons.org/licenses/by/4.0/";
 const CREDITS_FILE = "/hero/CREDITS.md";
 
 const link = (href: string, text: string) => createElement("a", { key: href, href, className: "underline underline-offset-2" }, text);
-
-/** Plain-text version of the footer credit line (tests, meta, logs). */
-export const PHOTO_CREDIT_TEXT =
-  "Photos: Jonathan Ikemura, Clay Banks, Roberto Nickson, Naomi August, Kevin Wu, Logan Voss and Martin Adams on Unsplash; " +
-  "Soly Moses and Alex Andrews on Pexels. Representative photos, not the sample home; sources are listed in credits. " +
-  'Drone-tour film rendered from "Residence | A Place That Never Existed" by Gezin Studio, CC BY 4.0. ' +
-  "Other 3D scenes in the tours demo are credited on that page.";
 
 /**
  * Footer credit line (build-spec §5.5). Rendered by Footer.tsx at 12px in
@@ -104,7 +65,7 @@ export const PHOTO_CREDIT_LINE: ReactNode = createElement(
   null,
   "Photos: Jonathan Ikemura, Clay Banks, Roberto Nickson, Naomi August, Kevin Wu, Logan Voss and Martin Adams on ",
   link(UNSPLASH_LICENSE, "Unsplash"),
-  "; Soly Moses and Alex Andrews on ",
+  "; Soly Moses on ",
   link(PEXELS_LICENSE, "Pexels"),
   ". Representative photos, not the sample home; sources are listed in ",
   link(CREDITS_FILE, "credits"),

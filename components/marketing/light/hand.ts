@@ -3,7 +3,7 @@
 // The visitor's light. After the sun has set on the cover, the pointer is the
 // only light left, and everything that reacts to it reads the same numbers
 // from here: the ring around the pointer, the light on cards, their tilt, the
-// gold foil, the letters on the cover and the houses. One listener, one
+// buttons that lean towards it. One listener, one
 // spring, one frame loop, and the loop sleeps when nothing moves.
 //
 // Positions are CSS pixels in the window. Touch never moves it (a finger hides
@@ -35,7 +35,7 @@ let goal = 0;
 let frame = 0;
 let last = 0;
 let started = false;
-let longest = 0.1; // seconds one frame may stand for
+const LONGEST = 0.1; // seconds one frame may stand for
 
 export function finePointer(): boolean {
   return typeof window !== "undefined" && window.matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -55,7 +55,7 @@ function spring(at: number, speed: number, to: number, dt: number): [number, num
 
 function tick(now: number) {
   frame = 0;
-  hand.dt = Math.min(longest, Math.max(0.001, (now - last) / 1000));
+  hand.dt = Math.min(LONGEST, Math.max(0.001, (now - last) / 1000));
   last = now;
   [hand.x, speedX] = spring(hand.x, speedX, hand.toX, hand.dt);
   [hand.y, speedY] = spring(hand.y, speedY, hand.toY, hand.dt);
@@ -90,7 +90,6 @@ function move(x: number, y: number) {
 function start() {
   if (started) return;
   started = true;
-  if (document.documentElement.dataset.storm === "force") longest = 0.35; // screenshots, without a GPU
   window.addEventListener("pointermove", (e) => e.pointerType !== "touch" && move(e.clientX, e.clientY), { passive: true });
   document.documentElement.addEventListener("pointerleave", () => {
     goal = 0;

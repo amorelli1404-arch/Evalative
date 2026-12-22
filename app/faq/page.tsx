@@ -1,16 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import EveningPage, { EveningSection, PageOpener } from "../../components/marketing/page/EveningPage";
-import FaqCatalogue from "../../components/marketing/page/faq/FaqCatalogue";
-import { MARKETING_COLORS as C, MARKETING_FONT as F } from "../../components/marketing/tokens";
+import DawnPhoto from "../../components/marketing/closing/DawnPhoto";
+import EveningPage, { PageOpener } from "../../components/marketing/page/EveningPage";
+import FaqList from "../../components/marketing/page/faq/FaqList";
 import { buttonProps } from "../../components/marketing/ui";
 
 /**
  * app/faq/page.tsx
  *
- * The long-form FAQ at first light: fifteen index cards in a cabinet of four
- * labelled drawers. The questions and the rules for their wording are in
- * components/marketing/page/faq/questions.ts.
+ * The long-form FAQ. It opens at first light, with its title in the sky over
+ * Los Angeles; below the city the ground is dark, and there the fifteen
+ * questions stand in four groups. The questions and the rules for their
+ * wording are in components/marketing/page/faq/questions.ts.
  */
 
 export const metadata: Metadata = {
@@ -20,10 +21,15 @@ export const metadata: Metadata = {
 };
 
 export default function FaqPage() {
-  const primary = buttonProps("gold", "dawn__key");
+  const primary = buttonProps("gold");
   return (
     <EveningPage hour="dawn">
-      <EveningSection hour="dawn" photo="dawn" labelledBy="page-title">
+      {/* .chapter and data-hour: the header takes its light or dark version from what lies under it. */}
+      <section aria-labelledby="page-title" data-hour="dawn" data-theme="ivory" className="chapter faq-sky">
+        <div aria-hidden="true" className="faq-sky__city">
+          <DawnPhoto first />
+        </div>
+        <div aria-hidden="true" data-hour="late" className="chapter faq-sky__foot" />
         <PageOpener
           title="Frequently asked questions"
           onDark={false}
@@ -34,26 +40,25 @@ export default function FaqPage() {
             </p>
           }
         />
-        <div className="photo-body">
-          <FaqCatalogue>
-            <section aria-labelledby="faq-end-title" className="faq-end">
-              <div className="faq-end__text" data-quiet="">
-                <h2 id="faq-end-title" className="solid" style={{ fontFamily: F.display, color: C.ink }}>
-                  See a verdict on the sample home.
-                </h2>
-                <div className="faq-end__ways">
-                  <Link href="/#demo" className={primary.className} style={primary.style}>
-                    Try the sample demo
-                  </Link>
-                  <Link href="/demo-dashboard-pro" className="faq-end__link" style={{ fontFamily: F.sans, color: C.ink }}>
-                    Explore the sample dashboards
-                  </Link>
-                </div>
-              </div>
-            </section>
-          </FaqCatalogue>
-        </div>
-      </EveningSection>
+      </section>
+      <section aria-label="Questions" data-hour="late" data-theme="ink" className="chapter mk-focus-dark faq-ground">
+        <FaqList />
+        <section aria-labelledby="faq-end-title" className="wrap">
+          <div className="faq-end">
+            <h2 id="faq-end-title" className="title title--sm">
+              See a verdict on the sample home.
+            </h2>
+            <div className="faq-end__ways">
+              <Link href="/#demo" className={primary.className} style={primary.style}>
+                <span>Try the sample demo</span>
+              </Link>
+              <Link href="/demo-dashboard-pro" className="text-link">
+                Explore the sample dashboards
+              </Link>
+            </div>
+          </div>
+        </section>
+      </section>
     </EveningPage>
   );
 }

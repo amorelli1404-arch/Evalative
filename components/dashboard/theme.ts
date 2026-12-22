@@ -25,12 +25,10 @@ export {
   KEY_DRIVER_LABEL,
   VERDICT_LABEL,
   VERDICT_SENTIMENT,
+  FONT_FAMILY,
   type VerdictSentiment,
 } from "../../lib/design-tokens";
-import { FONT_FAMILY as SITE_FONTS, type VerdictSentiment } from "../../lib/design-tokens";
-
-/** `display` is the logo's typeface: for headings and large figures, 28px and up. */
-export const FONT_FAMILY = { ...SITE_FONTS, display: "var(--font-cormorant)" } as const;
+import type { VerdictSentiment } from "../../lib/design-tokens";
 
 export const COLORS = {
   // Surfaces, darkest to lightest.

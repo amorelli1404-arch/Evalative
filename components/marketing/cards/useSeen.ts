@@ -3,9 +3,9 @@
 import { useEffect, type RefObject } from "react";
 
 /**
- * Sets data-seen on the element the first time enough of it is on screen
- * (cards.css plays the entrance once). While motion is off, or without JS,
- * nothing waits for it: the CSS only holds things back under html.motion-ok.
+ * Sets data-seen on the element the first time enough of it is on screen; the
+ * element's own CSS plays its entrance once. While motion is off, or without
+ * JS, nothing waits for it: the CSS only holds things back under html.motion-ok.
  */
 export function useSeen(ref: RefObject<HTMLElement>, share = 0.35) {
   useEffect(() => {

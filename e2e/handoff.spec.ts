@@ -18,16 +18,18 @@ test.describe("with JS", () => {
   test("picking 'Keep renting, or buy?' opens its question, verdict and way back in the same card", async ({ page }) => {
     await page.goto("/");
     await scrollIntoChapter(page, "decisions", 600);
-    const link = page.locator('[data-decision-row="buy"]').getByRole("link", { name: /Keep renting, or buy/ });
-    await link.scrollIntoViewIfNeeded();
-    await link.click();
+    const row = page.locator('[data-decision-row="buy"]');
+    await row.scrollIntoViewIfNeeded();
+    await expect(row.getByRole("link")).toBeHidden(); // its photo is closed: the first press opens it
+    await row.getByRole("button", { name: /Keep renting, or buy/ }).click();
+    await row.getByRole("link", { name: /See the sample verdict/ }).click();
 
     const card = page.locator("[data-demo-card]");
     await expect(card).toHaveAttribute("data-demo-goal", "rent_vs_buy");
     await expect(card).toBeInViewport();
     await expect.poll(() => card.evaluate((el) => el.contains(document.activeElement))).toBe(true);
 
-    await expect(page.locator("#decisions [data-chapter-backdrop]")).toHaveAttribute("data-chapter-backdrop", "living");
+    await expect(page.locator("#decisions [data-chapter-backdrop]")).toHaveAttribute("data-chapter-backdrop", "facade");
     await expect(card).toContainText("Question 1 of 1");
     await card.getByRole("button", { name: "I rent where I live" }).click();
     await expect(card.getByRole("heading", { name: /Sample verdict: Keep renting or buy/ })).toBeVisible();

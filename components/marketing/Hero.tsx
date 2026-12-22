@@ -128,7 +128,7 @@ export default function Hero({ onGetStarted }: { onGetStarted: (decision: HeroDe
           <SampleCard decision={decision} onDecision={setDecision} />
         </div>
 
-        <StageStrip variant="cover" />
+        <StageStrip />
         <span aria-hidden="true" className="cover-shade" />
       </section>
     </div>

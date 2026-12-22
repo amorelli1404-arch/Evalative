@@ -1,16 +1,27 @@
 import type { Metadata } from "next";
-import { Cormorant_Garamond, Playfair_Display, Montserrat, IBM_Plex_Mono } from "next/font/google";
+import localFont from "next/font/local";
 import { ClerkProvider } from "@clerk/nextjs";
 import { CLERK_APPEARANCE } from "../lib/clerk-appearance";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_SOCIAL_DESCRIPTION, SITE_TITLE, SITE_URL } from "../lib/site";
 import "./globals.css";
 
-// The letters of the logo: every heading of the public site.
-const cormorant = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-cormorant", display: "swap" });
-// The dashboards' headings.
-const playfair = Playfair_Display({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-playfair", display: "swap", preload: false });
-const montserrat = Montserrat({ subsets: ["latin"], weight: ["400", "500", "600", "700"], variable: "--font-montserrat", display: "swap" });
-const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex-mono", display: "swap" });
+// Both typefaces are in the repository (public/fonts, latin, one variable file each, SIL OFL), so a
+// build never waits for Google: next/font/google 14 fails whenever Google answers with a font address
+// that has no file ending, which happens now and then.
+// Cormorant Garamond: the letters of the logo, for every heading.
+const cormorant = localFont({
+  src: "../public/fonts/cormorant/CormorantGaramond-latin.woff2",
+  weight: "500 600",
+  variable: "--font-cormorant",
+  display: "swap",
+  adjustFontFallback: "Times New Roman",
+});
+const montserrat = localFont({
+  src: "../public/fonts/montserrat/Montserrat-latin.woff2",
+  weight: "400 700",
+  variable: "--font-montserrat",
+  display: "swap",
+});
 
 const MOTION_GATE_SCRIPT =
   "var d=document.documentElement;d.classList.add('js');" +
@@ -26,7 +37,6 @@ export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: SITE_TITLE, template: `%s | ${SITE_NAME}` },
   description: SITE_DESCRIPTION,
-  icons: { icon: "/logo.png" },
   openGraph: {
     title: SITE_TITLE,
     description: SITE_SOCIAL_DESCRIPTION,
@@ -38,7 +48,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${cormorant.variable} ${playfair.variable} ${montserrat.variable} ${plexMono.variable}`} suppressHydrationWarning>
+    <html lang="en" className={`${cormorant.variable} ${montserrat.variable}`} suppressHydrationWarning>
       <head>
         {/* Pre-paint motion gate and failsafe (build-spec §3.2). Adds .js; adds .motion-ok only when
             reduced motion is off. Every pre-hide rule in globals.css is scoped to .motion-ok, and

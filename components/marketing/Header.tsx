@@ -720,7 +720,7 @@ const PARTS: { id: ChapterId; line: string; photo: PhotoKey }[] = [
   { id: "decisions", line: "Pick the one you're facing. Three of four work today, no account needed.", photo: "kitchen" },
   { id: "verdict", line: "The verdict, the number behind it, the reason and your next step.", photo: "living" },
   { id: "how-it-works", line: "Formulas compute every number.", photo: "city" },
-  { id: "independence", line: "No commissions and no referral fees.", photo: "dawn" },
+  { id: "independence", line: "No commissions and no referral fees.", photo: "dusk" },
 ];
 
 const PLANS: { name: string; price: string; per?: string; note: string; href: string }[] = [

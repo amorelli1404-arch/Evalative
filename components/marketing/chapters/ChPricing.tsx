@@ -2,30 +2,28 @@
 
 // components/marketing/chapters/ChPricing.tsx
 //
-// Chapter 06 "Plans and pricing" (build-spec §1, §6 WP-E). Late evening: the
-// windows are lit.
+// Chapter 06 "Plans and pricing": a house on a lake at dusk, its windows lit.
 //
 //   ChapterFrame #pricing
 //     lake-house photo behind the whole chapter
-//     opener
-//     PricingSection: a street of three plots, a house and a deed on
-//       each (prices never count), the Nearby Match rider under Max (D8)
-//       and the payments note beside the prices.
-//     FoundingOffer: the sealed envelope (inner id "founding-list"),
-//       always the last thing in the chapter (the conversion point).
+//     the name and the promise
+//     PricingSection   one sheet of glass, three columns
+//     (the photo, clear)
+//     NearbyMatchFeature
+//     FoundingOffer    inner id "founding-list", always the last thing in the
+//                      chapter (the conversion point)
 //
-// Primary action: chapters.ts computes the label from
-// NEXT_PUBLIC_WAITLIST_ENDPOINT (the same rule as roadmapData's
-// WAITLIST_OPEN): "Join the founding list" only when the form can store an
-// email, otherwise "See the founding list". It is a plain #founding-list
-// link, so it works without JS. "Compare the plans" on the envelope scrolls
-// back to the chapter top.
+// The chapter's own action (chapters.ts: "Join the founding list" only when
+// the form can store an email, otherwise "See the founding list") stands at
+// the foot of the sheet, so the one gold button is the plan one can have
+// today. "Compare the plans" on the founding list scrolls back to the top.
 
 import ChapterBackdrop from "./ChapterBackdrop";
 import ChapterFrame from "./ChapterFrame";
-import ChapterOpener from "./ChapterOpener";
-import PricingSection from "../PricingSection";
+import ChapterIntro from "./ChapterIntro";
 import FoundingOffer from "../FoundingOffer";
+import NearbyMatchFeature from "../NearbyMatchFeature";
+import PricingSection from "../PricingSection";
 
 function scrollToChapterTop() {
   const target = document.getElementById("pricing");
@@ -36,14 +34,17 @@ function scrollToChapterTop() {
 
 export default function ChPricing() {
   return (
-    <ChapterFrame id="pricing" backdrop={<ChapterBackdrop photos={["lakeHouse"]} />}>
-      <ChapterOpener id="pricing" />
-      <div className="photo-body">
-        {/* street-wrap: not a layer of its own, so the lots can lie under the storm (pricing.css).
-            Bottom padding (not a margin on FoundingOffer): a margin would collapse out of the chapter. */}
-        <div className="street-wrap mx-auto w-full max-w-[1200px] px-5 pb-[88px] pt-6 sm:px-8 md:pb-28 lg:px-12 xl:pb-36">
+    <ChapterFrame id="pricing" backdrop={<ChapterBackdrop photo="lakeHouse" />}>
+      <div className="plans-open">
+        <div className="wrap">
+          <ChapterIntro id="pricing" showCta={false} className="plans-intro" />
           <PricingSection />
-          <FoundingOffer onSeePricing={scrollToChapterTop} className="mt-20 md:mt-28" />
+        </div>
+      </div>
+      <div className="plans-after">
+        <div className="wrap">
+          <NearbyMatchFeature />
+          <FoundingOffer onSeePricing={scrollToChapterTop} />
         </div>
       </div>
     </ChapterFrame>

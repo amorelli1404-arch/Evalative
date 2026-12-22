@@ -39,7 +39,7 @@ export function useCoverMotion(rootRef: RefObject<HTMLDivElement>) {
     const rest = () => Math.max(0, cover.offsetHeight - window.innerHeight);
     const setRest = () => act.style.setProperty("--rest", `${-rest()}px`);
     setRest();
-    act.dataset.stays = "";
+    act.dataset.stays = ""; // for the tests: --rest is known
     const size = new ResizeObserver(() => {
       setRest();
       ScrollTrigger.refresh();

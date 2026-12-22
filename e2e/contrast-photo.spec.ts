@@ -1,14 +1,30 @@
-import { expect, scrollToY, test } from "./fixtures";
+import { CHAPTER_IDS, expect, isMobileProject, scrollToY, test } from "./fixtures";
 import type { Page } from "@playwright/test";
 
-// T9: the chapter photos show through behind the text (globals.css "Chapter photo backdrops").
-// Every visible text in those chapters, and the progress rail over them, is measured against the
-// pixels actually behind it: WCAG AA (4.5:1, large text 3:1) on the worst 5% of each text box.
-test.use({ contextOptions: { reducedMotion: "reduce" } }); // final state: no reveal mid-flight
+// T9: the text of the whole site stands on photographs. Every visible text, and the progress rail
+// beside it, is measured against the pixels actually behind it: WCAG AA (4.5:1, large text 3:1) on
+// the worst 5% of each text box. Final state, no reveal mid-flight, unless a test says otherwise.
+const still = { contextOptions: { reducedMotion: "reduce" } } as const;
+
+const ROOTS = "main, [data-progress-rail]";
+/** Texts measured since the page was opened: a walk that finds none has not measured anything. */
+let measured = 0;
+test.beforeEach(() => {
+  measured = 0;
+});
+/** Hides the text for the picture of what is behind it. */
+const HIDE_TEXT =
+  ".measure-bg :is(main, [data-progress-rail]) *{color:transparent!important;-webkit-text-fill-color:transparent!important;text-decoration-color:transparent!important;text-shadow:none!important}" +
+  // Always off: WebKit otherwise still reports the hidden text's transparent colour on the next reading.
+  ":is(main, [data-progress-rail]) *{transition:none!important}" +
+  // The way back to the top floats over the page while one scrolls up, and the dev server has a badge of its own.
+  ".to-top, nextjs-portal{display:none!important}" +
+  // Text that lets clicks through to the picture beneath is still text.
+  ".cinema-hud, .cinema-hud *{pointer-events:auto!important}";
 
 type Box = { text: string; x: number; y: number; w: number; h: number; lum: number; need: number };
 
-async function measure(page: Page, roots = ".chapter--photo, .ink-glow, [data-progress-rail]", header = 76): Promise<string[]> {
+async function measure(page: Page, roots = ROOTS, header = 76): Promise<string[]> {
   const boxes = await page.evaluate(({ roots, header }) => {
     const lin = (v: number) => (v / 255 <= 0.04045 ? v / 255 / 12.92 : ((v / 255 + 0.055) / 1.055) ** 2.4);
     const out: { text: string; x: number; y: number; w: number; h: number; lum: number; need: number }[] = [];
@@ -16,7 +32,7 @@ async function measure(page: Page, roots = ".chapter--photo, .ink-glow, [data-pr
       const walk = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
       for (let n = walk.nextNode(); n; n = walk.nextNode()) {
         const el = n.parentElement;
-        if (!el || !n.textContent?.trim() || el.closest("noscript, .sr-only, [aria-disabled=true]")) continue;
+        if (!el || !n.textContent?.trim() || el.closest("noscript, .sr-only, [inert], [aria-disabled=true]:not([aria-expanded]), details:not([open]) > :not(summary)")) continue;
         const cs = getComputedStyle(el);
         if (cs.visibility === "hidden") continue;
         let shown = 1;
@@ -44,6 +60,7 @@ async function measure(page: Page, roots = ".chapter--photo, .ink-glow, [data-pr
     document.documentElement.classList.add("measure-bg");
     return out;
   }, { roots, header });
+  measured += boxes.length;
   const png = (await page.screenshot({ scale: "css" })).toString("base64");
   return page.evaluate(async ({ boxes, png }: { boxes: Box[]; png: string }) => {
     document.documentElement.classList.remove("measure-bg");
@@ -86,57 +103,84 @@ async function weakText(page: Page): Promise<string[]> {
   }
 }
 
-test("every text over a chapter photo keeps AA contrast", async ({ page }) => {
-  test.slow();
-  await page.goto("/", { waitUntil: "load" });
-  await page.addStyleTag({
-    content:
-      ".measure-bg :is(.chapter--photo, .ink-glow, [data-progress-rail]) *{color:transparent!important;-webkit-text-fill-color:transparent!important;text-decoration-color:transparent!important;text-shadow:none!important}" +
-      // Always off: WebKit otherwise still reports the hidden text's transparent colour on the next reading.
-      ":is(.chapter--photo, .ink-glow, [data-progress-rail]) *{transition:none!important}" +
-      // The way back to the top floats over the page while one scrolls up. It is not what the text stands on.
-      ".to-top{display:none!important}",
-  });
-  const chapters = page.locator(".chapter--photo");
-  expect(await chapters.count()).toBe(6);
+/** Every text from `top` to `top + height`, a good half screen at a time. */
+async function walk(page: Page, selector: string): Promise<string[]> {
+  const box = () => page.locator(selector).first().evaluate((el) => ({ top: el.getBoundingClientRect().top + scrollY, height: el.getBoundingClientRect().height, vh: innerHeight }));
+  await scrollToY(page, (await box()).top, 100);
+  // Let the lazy photos arrive before measuring on them. A fresh build encodes them on the first request.
+  await expect
+    .poll(() => page.locator(`${selector} picture img`).evaluateAll((all) => all.filter((e) => e.getBoundingClientRect().top < innerHeight * 1.5).every((e) => (e as HTMLImageElement).complete && (e as HTMLImageElement).naturalWidth > 0)), { timeout: 40_000 })
+    .toBe(true);
   const bad: string[] = [];
-  for (let i = 0; i < 6; i++) {
-    const { id, top, height, vh } = await chapters.nth(i).evaluate((el) => {
-      const r = el.getBoundingClientRect();
-      return { id: el.id, top: r.top + scrollY, height: r.height, vh: innerHeight };
+  const { top, height, vh } = await box();
+  for (let y = -vh * 0.4; y < height; y += vh * 0.55) {
+    await scrollToY(page, top + y, 380); // the rail samples its tone every 120 ms, then renders
+    bad.push(...(await weakText(page)));
+  }
+  expect(measured).toBeGreaterThan(5);
+  return Array.from(new Set(bad));
+}
+
+test.describe("in its final state", () => {
+  test.use(still);
+
+  for (const id of CHAPTER_IDS) {
+    test(`every text in "${id}" keeps AA contrast`, async ({ page }) => {
+      await page.goto("/", { waitUntil: "load" });
+      await page.addStyleTag({ content: HIDE_TEXT });
+      expect(await walk(page, `#${id}`)).toEqual([]);
     });
-    // Let the lazy photo arrive before measuring on it.
-    await scrollToY(page, top, 100);
-    await expect.poll(() => chapters.nth(i).locator(".chapter-backdrop img").evaluateAll((els) => els.every((e) => (e as HTMLImageElement).complete && (e as HTMLImageElement).naturalWidth > 0)), { timeout: 40_000 }).toBe(true); // a fresh build encodes it on first request
-    for (let y = -vh * 0.4; y < height; y += vh * 0.55) {
-      await scrollToY(page, top + y, 380); // the rail samples its tone every 120 ms, then renders
-      for (const b of await weakText(page)) bad.push(`${id}: ${b}`);
-    }
   }
-  // 01's ink end card, with its gold light and grain.
-  const end = await page.locator("#tours-end").evaluate((el) => ({ top: el.getBoundingClientRect().top + scrollY, height: el.getBoundingClientRect().height, vh: innerHeight }));
-  for (let y = -end.vh * 0.2; y < end.height; y += end.vh * 0.55) {
-    await scrollToY(page, end.top + y, 380);
-    for (const b of await weakText(page)) bad.push(`tours-end: ${b}`);
+
+  for (const [row, photo] of [["renovate", "kitchen"], ["sell", "farmhouse"], ["buy", "facade"]] as const) {
+    test(`every text on "${row}" keeps AA contrast, opened and started`, async ({ page }) => {
+      await page.goto("/", { waitUntil: "load" });
+      await page.addStyleTag({ content: HIDE_TEXT });
+      const choice = page.locator(`[data-decision-row="${row}"]`);
+      const top = await page.locator("#decisions").evaluate((el) => el.getBoundingClientRect().top + scrollY);
+      await scrollToY(page, top, 400);
+      if ((await choice.getAttribute("data-open")) === null) await choice.getByRole("button").click();
+      await page.waitForTimeout(700);
+      expect(await weakText(page)).toEqual([]);
+      await choice.getByRole("link").click();
+      await expect(page.locator("#decisions [data-chapter-backdrop]")).toHaveAttribute("data-chapter-backdrop", photo);
+      await page.waitForTimeout(900);
+      expect(await weakText(page)).toEqual([]);
+    });
   }
-  // 02's other two photos.
-  for (const [row, photo] of [["sell", "farmhouse"], ["buy", "living"]]) {
-    await page.locator(`[data-decision-row="${row}"] a`).focus();
-    await expect(page.locator("#decisions [data-chapter-backdrop]")).toHaveAttribute("data-chapter-backdrop", photo);
-    const top = await page.locator("#decisions").evaluate((el) => el.getBoundingClientRect().top + scrollY);
-    await scrollToY(page, top, 600);
-    for (const b of await weakText(page)) bad.push(`decisions/${photo}: ${b}`);
+
+  for (const path of ["/pricing", "/about", "/faq", "/privacy", "/terms", "/sign-in", "/no-such-page"]) {
+    test(`every text on ${path} keeps AA contrast`, async ({ page }) => {
+      await page.goto(path, { waitUntil: "load" });
+      await page.addStyleTag({ content: HIDE_TEXT });
+      expect(await walk(page, "main")).toEqual([]);
+    });
   }
-  expect(Array.from(new Set(bad))).toEqual([]);
+});
+
+test("the three steps of the method keep AA contrast while the scene holds still", async ({ page }, info) => {
+  test.skip(isMobileProject(info), "the scene holds still from 1024px");
+  await page.goto("/", { waitUntil: "load" });
+  await page.addStyleTag({ content: HIDE_TEXT });
+  const { top, vh } = await page.locator("#how-it-works").evaluate((el) => ({ top: el.getBoundingClientRect().top + scrollY, vh: innerHeight }));
+  await scrollToY(page, top - vh * 0.5, 900); // the title's entrance
+  for (const [at, step] of [[0.24, "You describe the home and your plans."], [1, "Formulas compute every figure."], [1.76, "A confidence score is attached."]] as const) {
+    await scrollToY(page, top + vh * at, 1100);
+    await expect(page.locator(".method-steps [aria-current=step]")).toContainText(step);
+    expect(await weakText(page)).toEqual([]);
+  }
 });
 
 // The cover's small text stands straight on the photo, with no veil: corners, headline, link and the glass card.
-for (const [width, height] of [[1440, 900], [1920, 1080], [1280, 720], [1024, 768], [820, 1180], [390, 844], [375, 667], [360, 640], [320, 568], [844, 390]] as const) {
-  test(`every text on the cover keeps AA contrast at ${width}x${height}`, async ({ page }) => {
-    await page.setViewportSize({ width, height });
-    await page.goto("/", { waitUntil: "load" });
-    await page.addStyleTag({ content: ".measure-bg .cover *{color:transparent!important;text-decoration-color:transparent!important}.cover *{transition:none!important}" });
-    await expect.poll(() => page.locator("#top [data-hero-photo] img, #top img").first().evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0)).toBe(true);
-    expect(await measure(page, ".cover", 0)).toEqual([]);
-  });
-}
+test.describe("the cover", () => {
+  test.use(still);
+  for (const [width, height] of [[1440, 900], [1920, 1080], [1280, 720], [1024, 768], [820, 1180], [390, 844], [375, 667], [360, 640], [320, 568], [844, 390]] as const) {
+    test(`every text on the cover keeps AA contrast at ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/", { waitUntil: "load" });
+      await page.addStyleTag({ content: ".measure-bg .cover *{color:transparent!important;text-decoration-color:transparent!important}.cover *{transition:none!important}" });
+      await expect.poll(() => page.locator("#top [data-hero-photo] img, #top img").first().evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0)).toBe(true);
+      expect(await measure(page, ".cover", 0)).toEqual([]);
+    });
+  }
+});

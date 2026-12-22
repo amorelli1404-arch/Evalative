@@ -42,7 +42,7 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "Data sources & third parties",
     body: [
-      "Evaluations are planned to use public US datasets (such as FRED, Zillow Research, the Redfin Data Center, BLS and the U.S. Census Bureau) and a geocoding service that places your address on a map. We also use standard infrastructure providers for hosting and sign-in, and will use a payment processor once paid plans open. These providers process data on our behalf under their own security and confidentiality obligations — none of them receive your information for their own marketing use.",
+      "Evaluations are planned to use public US datasets (such as FRED, Zillow Research, the Redfin Data Center, BLS and the U.S. Census Bureau) and a geocoding service that places your address on a map. We also use standard infrastructure providers for hosting and sign-in, and will use a payment processor once paid plans open. These providers process data on our behalf under their own security and confidentiality obligations, and none of them receive your information for their own marketing use.",
     ],
   },
   {

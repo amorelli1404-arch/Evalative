@@ -64,12 +64,12 @@ All 825 designs in the [MotionSites](https://motionsites.ai) library were looked
 |---|---|---|---|
 | 9.0 | Skylevel (`floor-picker`), premium | One plain slider moves one large figure, one line of words and the lit part of the picture. | For the demo's own inputs, not built |
 | 8.8 | [Halden](https://motionsites.ai/?prompt=atlas-nav) | One sheet serves the whole menu: it travels to the next item and takes its size while the content moves on; the photo follows the row one points at. | Built: `Header.tsx`, `nav.css` |
-| 8.3 | [Cumulus](https://motionsites.ai/?prompt=nimbus-pricing), premium | Prices as open type on hairlines, one line on who each plan is for. | Pricing, in work |
+| 8.3 | [Cumulus](https://motionsites.ai/?prompt=nimbus-pricing), premium | Prices as open type on hairlines, one line on who each plan is for. | Built: `PricingSection.tsx`, `pricing.css` |
 | 8.0 | [Solarly](https://motionsites.ai/?prompt=lumen-roof-hero) | A two-part switch under one house, each half with its own answer. | Not built: we have no honest before-and-after photo |
-| 8.0 | [Lume](https://motionsites.ai/?prompt=pet-diagnostics) | Our column of the comparison is one raised strip from head to last row. | The comparison in "Independent by design" |
-| 7.7 | [Aeris](https://motionsites.ai/?prompt=infinity-zoom) | A small card names the room that comes next. | For the room slides, not built |
-| 7.5 | [Driftbar](https://motionsites.ai/?prompt=macos-widget) | The large name at the page's end sinks into the haze. | Page end, in work |
-| 7.5 | [Cutora](https://motionsites.ai/?prompt=cutora) | A city at golden hour, one calm sheet with the form. | Sign-in and sign-up, in work |
+| 8.0 | [Lume](https://motionsites.ai/?prompt=pet-diagnostics) | Our column of the comparison is one raised strip from head to last row. | Built: `ComparisonMatrix.tsx`, `independence.css` |
+| 7.7 | [Aeris](https://motionsites.ai/?prompt=infinity-zoom) | A small card names the room that comes next. | Not built: beside the open room one already sees the next one |
+| 7.5 | [Driftbar](https://motionsites.ai/?prompt=macos-widget) | The large name at the page's end sinks into the haze. | Built: the feet of the name take the colour of the horizon, `closing/`, `dawn.css` |
+| 7.5 | [Cutora](https://motionsites.ai/?prompt=cutora) | A city at golden hour, one calm sheet with the form. | Built, with the city at night: `page/about/AuthPage.tsx`, `page/auth.css` |
 | 6.7 | [Verane](https://motionsites.ai/?prompt=skyline-homes) | One tower crosses the large name between two letters. | Our cover did this already |
 
 ## Rules we worked by

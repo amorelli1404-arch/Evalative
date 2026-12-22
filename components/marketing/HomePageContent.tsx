@@ -26,18 +26,15 @@ import "./evening.css";
  *
  * Order (build-spec §1 + OWNER FINAL DECISIONS, 18 Dec 2026; numbers come
  * from the array order in chapters/chapters.ts):
- *   cover (Hero, Los Angeles at sunset, unnumbered, with the status line)
- *   01 tours         ChTours         ivory opener -> film -> ink end card
- *   02 decisions     ChDecisions     ivory, decision picker + sample (#demo)
- *   03 verdict       ChVerdict       ivory, the four-part card
- *   04 how-it-works  ChMethod        white
- *   05 independence  ChIndependence  ink
- *   06 pricing       ChPricing       ivory (founding list last)
- *   07 faq           ChFaq           white (works today / coming next first)
- *   footer (ink)
- * Roadmap, Founder note and the small tours teaser are no longer on the
- * homepage; their facts live in the cover ledger, the FAQ's "What works
- * today" item and the footer status line.
+ *   cover (Hero)     Los Angeles at sunset, unnumbered, with the status line
+ *   1 tours          ChTours         the film, then the rooms one by one
+ *   2 decisions      ChDecisions     four tall photographs, the sample (#demo)
+ *   3 verdict        ChVerdict       the four-part answer on one sheet
+ *   4 how-it-works   ChMethod        three steps beside one picture
+ *   5 independence   ChIndependence  Long Beach at dusk, the comparison
+ *   6 pricing        ChPricing       three plans on one sheet, founding list
+ *   7 faq            ChFaq           questions, first light, the name
+ *   footer
  *
  * Hand-off to the demo (the cover's button): set the prefill
  * and scroll the demo card into view. The demo focuses its first answer

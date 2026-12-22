@@ -1,712 +1,445 @@
-/* Chapter 06: a street of three deeds (PricingSection.tsx) and the envelope
-   that closes it (FoundingOffer.tsx).
+/* Chapter 06, "Plans and pricing" (chapters/ChPricing.tsx).
 
-   Each deed is one long sheet. Its upper end lies flat, with the lot drawn on
-   it and the plan's house standing on that lot; at the fold it hangs down
-   towards the reader and carries the plan. Layers (evening.css): the lot is
-   under the storm (0), the houses are the storm (1), what one reads is above
-   it (2). For that, nothing around the lots may make a layer of its own.
+   .plans-open    the lake house at dusk, the name, the sheet; below the sheet
+                  the photo stands clear
+   .tiers         the sheet of glass with the three plans (PricingSection.tsx,
+                  also on /pricing)
+   .plans-after   the photo goes out: .nearby (NearbyMatchFeature.tsx),
+                  .founding (FoundingOffer.tsx, also on /pricing) and in it the
+                  .waitlist (WaitlistForm.tsx) */
 
-   The sheet is the .paper of evening.css, written out here in three stocks. */
-
-/* ---- The street -------------------------------------------------------- */
-.evening .photo-body > .street-wrap {
-  z-index: auto;
+/* ---- The chapter ------------------------------------------------------------ */
+#pricing.chapter {
+  --veil: 18 11 14; /* the ground (evening.css --ground), so the photo begins and ends in it */
 }
-.street {
-  display: grid;
-  gap: 56px 20px;
-}
-.street__side {
-  min-width: 0;
-}
-.plot {
+.plans-open {
   position: relative;
-  min-width: 0;
+  padding: 104px 0 clamp(200px, 34svh, 400px);
+  background: linear-gradient(180deg, rgb(var(--veil)) 0, rgb(var(--veil) / 0.58) 180px, rgb(var(--veil) / 0.44) 480px, rgb(var(--veil) / 0.12) calc(100% - 200px));
 }
-.plot__site {
+.plans-intro {
+  margin-bottom: 36px;
+}
+.plans-after {
+  --clear: 240px; /* how long the photo takes to go out before the words begin */
   position: relative;
+  padding-block: 0 clamp(96px, 11vw, 168px);
+  background: linear-gradient(180deg, rgb(var(--veil) / 0.12) 0, rgb(var(--veil) / 0.82) var(--clear), rgb(var(--veil) / 0.88) calc(100% - 320px), rgb(var(--veil)) 100%);
 }
-.plot__site .house-slot {
-  margin: 0 auto;
-}
-/* Seen from as high above as the houses are (names.ts HOUSE_POSE). */
-.plot__lot {
-  position: absolute;
-  z-index: 0;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: var(--deep);
-  transform-origin: 50% 100%;
-  transform: perspective(2600px) rotateX(70.5deg);
-}
-.plot__lot svg {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-}
-.plot__front {
-  position: relative;
-  z-index: 2;
-}
-/* It hangs from the fold: both its fall and its tilt turn about that line. */
-.plot__turn,
-.plot__turn > .deed {
-  transform-origin: 50% 0;
-}
-.plot--free {
-  --deep: 340px;
-}
-.plot--pro {
-  --deep: 440px;
-}
-.plot--max {
-  --deep: 420px;
-}
-.plot--free .house-slot {
-  width: min(66%, 270px);
-  aspect-ratio: 47 / 41;
-}
-.plot--pro .house-slot {
-  width: min(84%, 380px);
-  aspect-ratio: 62 / 57;
-}
-.plot--max .house-slot {
-  width: min(78%, 330px);
-  aspect-ratio: 54 / 61;
-}
-.plot__site::after {
-  /* the strip of lot in front of the house */
-  content: "";
-  display: block;
-  height: 16px;
+.plans-after > .wrap {
+  padding-top: calc(var(--clear) - 40px);
 }
 
-/* ---- Three stocks ------------------------------------------------------- */
-.deed {
-  --dark: 1; /* how deep the shadows are */
-  --lx: 0;
-  --ly: -0.4;
-  --fg: #1a1a1a;
-  --soft: #4a4038;
-  --label: #735412;
-  --sheet: #fbf5e9;
-  --light: #fffcf5;
-  --fold: rgb(255 255 255 / 0.95);
-  --crease: rgb(110 78 34 / 0.26);
-  --spill: rgb(255 196 112 / 0.32);
-  --fibre: 0.34;
-  --hole: rgb(74 44 10 / 0.42);
-  position: relative;
-  padding: 26px 24px 28px;
-  border-radius: 0 0 5px 5px;
-  color: var(--fg);
+/* ---- The sheet ---------------------------------------------------------------- */
+.tiers {
+  --pad: 22px;
+  padding-block: 8px 26px;
   font-family: var(--font-montserrat);
-  background-color: var(--sheet);
-  background-image:
-    linear-gradient(180deg, var(--fold) 0 2px, var(--crease) 3px, transparent 22px),
-    radial-gradient(70% 150px at 50% 0, var(--spill), transparent),
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .62' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .46 0 0 0 0 .32 0 0 0 0 .16 0 0 0 .42 -.17'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.34'/%3E%3C/svg%3E"),
-    radial-gradient(120% 90% at calc(50% + var(--lx) * 40%) calc(50% + var(--ly) * 40%), var(--light) 0, transparent 60%);
-  box-shadow:
-    inset 1px 0 0 rgb(255 255 255 / 0.55),
-    inset -1px 0 0 rgb(255 255 255 / 0.55),
-    calc(var(--lx) * -1px) 1px 0 #efe3cb,
-    calc(var(--lx) * -2px) 2px 0 #cdb588,
-    0 14px 22px -8px rgb(4 2 6 / calc(0.5 * var(--dark))),
-    calc(var(--lx) * -26px) calc(34px - var(--ly) * 20px) 54px -14px rgb(4 2 6 / calc(0.55 * var(--dark)));
 }
-/* Free: a thin sheet of plain laid paper. */
-.deed--free {
-  --sheet: #f1e7d3;
-  --light: #faf3e4;
-}
-/* Pro: heavy cotton with an engraved frame, nearest to the reader and to the light. */
-.deed--pro {
-  --sheet: #fffaf0;
-  --light: #ffffff;
-  --spill: rgb(255 190 100 / 0.42);
-  padding: 34px 32px 36px;
-  box-shadow:
-    inset 1px 0 0 #fff,
-    inset -1px 0 0 #fff,
-    calc(var(--lx) * -1px) 1px 0 #f3e7cf,
-    calc(var(--lx) * -2px) 2px 0 #ebdcbf,
-    calc(var(--lx) * -3px) 3px 0 #e2d0ad,
-    calc(var(--lx) * -4px) 4px 0 #d8c49f,
-    calc(var(--lx) * -5px) 5px 0 #c9b186,
-    calc(var(--lx) * -6px) 6px 0 #a98a57,
-    0 22px 30px -8px rgb(4 2 6 / calc(0.62 * var(--dark))),
-    calc(var(--lx) * -40px) calc(60px - var(--ly) * 30px) 90px -18px rgb(4 2 6 / calc(0.7 * var(--dark)));
-}
-/* Max: a sheet dyed the colour of the night, its edge gilt. */
-.deed--max {
-  --fg: #f7f1e6;
-  --soft: #d8cdc0;
-  --label: #e6c77c;
-  --sheet: #231a27;
-  --light: #38293b;
-  --fold: rgb(255 226 170 / 0.75);
-  --crease: rgb(4 2 6 / 0.55);
-  --spill: rgb(255 170 84 / 0.24);
-  --hole: rgb(4 2 6 / 0.75);
-  padding: 32px 25px 34px;
-  box-shadow:
-    inset 1px 0 0 rgb(255 226 170 / 0.16),
-    inset -1px 0 0 rgb(255 226 170 / 0.16),
-    calc(var(--lx) * -1px) 1px 0 #f0d68f,
-    calc(var(--lx) * -2px) 2px 0 #c99a38,
-    calc(var(--lx) * -3px) 3px 0 #a9781f,
-    calc(var(--lx) * -4px) 4px 0 #6f4b14,
-    0 12px 18px -7px rgb(4 2 6 / calc(0.6 * var(--dark))),
-    calc(var(--lx) * -30px) calc(28px - var(--ly) * 20px) 48px -20px rgb(4 2 6 / calc(0.6 * var(--dark)));
-}
-/* The engraved frame of a certificate, its corners cut inwards. */
-.deed--pro::before,
-.deed--max::before {
-  content: "";
-  position: absolute;
-  inset: 12px;
-  border: 28px solid transparent;
-  pointer-events: none;
-  border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' fill='none' stroke='%23a07a33'%3E%3Cpath stroke-width='1.5' d='M24 4H48A20 20 0 0 0 68 24V48A20 20 0 0 0 48 68H24A20 20 0 0 0 4 48V24A20 20 0 0 0 24 4Z'/%3E%3Cpath stroke-width='.7' d='M27.5 8H44.5A24 24 0 0 0 64 27.5V44.5A24 24 0 0 0 44.5 64H27.5A24 24 0 0 0 8 44.5V27.5A24 24 0 0 0 27.5 8Z'/%3E%3C/svg%3E") 28 / 28px stretch;
-}
-.deed--max::before {
-  inset: 8px;
-  border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' fill='none' stroke='%23c99f45'%3E%3Cpath stroke-width='1.3' d='M24 4H48A20 20 0 0 0 68 24V48A20 20 0 0 0 48 68H24A20 20 0 0 0 4 48V24A20 20 0 0 0 24 4Z'/%3E%3C/svg%3E");
-}
-.deed > * {
-  position: relative;
-}
-
-/* ---- What a deed says --------------------------------------------------- */
-.deed__head {
+.tier {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px 14px;
+  flex-direction: column;
+  min-width: 0;
+  margin-inline: var(--pad);
+  padding-block: 28px 32px;
 }
-.deed__name {
-  font-family: var(--font-playfair);
-  font-weight: 700;
-  font-size: 2.75rem;
-  line-height: 1;
-  letter-spacing: -0.015em;
+.tier + .tier {
+  border-top: 1px solid var(--line-strong);
 }
-.deed--pro .deed__name {
-  font-size: clamp(4rem, 3rem + 3.2vw, 5.75rem);
-  line-height: 0.88;
-}
-.deed--max .deed__name {
-  font-size: 3.5rem;
-  line-height: 0.95;
-  color: #f0d79a;
-}
-.deed__blurb {
-  margin-top: 12px;
-  font-size: 15px;
-  line-height: 1.55;
-  color: var(--soft);
-  text-wrap: pretty;
-}
-.deed--pro .deed__blurb {
-  margin-top: 16px;
-  font-size: 17px;
+.tier__name {
+  font-family: var(--letters);
+  font-size: 2rem;
   font-weight: 500;
-  color: var(--fg);
+  line-height: 1.1;
+  letter-spacing: -0.008em;
 }
-.deed__price {
+.tier__price {
   display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 10px 14px;
-  margin-top: 20px;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--soft);
 }
-.deed__price .drums {
-  font-size: 3.5rem;
+.tier__price .figure {
+  margin-left: -0.03em;
+  font-size: clamp(4rem, 2.2rem + 2.9vw, 5.5rem);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  color: var(--light);
 }
-.deed--pro .deed__price .drums {
-  font-size: clamp(4.25rem, 3.6rem + 1.7vw, 5.35rem);
+.tier__for {
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: balance;
+  color: var(--soft);
 }
-.deed--max .deed__price .drums {
-  font-size: clamp(3.4rem, 2.9rem + 1vw, 4rem);
-}
-.deed__terms {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 8px 12px;
-  font-size: 15px;
-  font-weight: 600;
-}
-.deed ul {
-  margin: 0;
+.tier__list {
+  margin: 22px 0 0;
   padding: 0;
   list-style: none;
 }
-.deed .deed__have {
-  margin-top: 24px;
-}
-.deed__row {
+.tier__list li {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr);
-  gap: 12px;
-  padding: 7px 0;
-  font-size: 15px;
-  line-height: 1.5;
-}
-.deed--pro .deed__row {
+  grid-template-columns: minmax(0, 1fr) auto;
+  column-gap: 16px;
+  align-items: baseline;
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
   font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
 }
-.deed__row svg {
-  width: 20px;
-  height: 20px;
-  margin-top: 1.5px;
-  overflow: visible;
-}
-/* Pressed into the sheet: the shade of the stroke, and light on its lower edge. */
-.press-hi {
-  stroke: rgb(255 255 255 / 0.95);
-}
-.deed--max .press-hi {
-  stroke: rgb(4 2 6 / 0.8);
-}
-/* What is planned stands on a stub below a line of punched holes. */
-.deed__stub {
-  position: relative;
-  margin-top: 18px;
-  padding-top: 20px;
-}
-.deed__stub::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 0;
-  height: 5px;
-  background: radial-gradient(circle at 50% 50%, var(--hole) 0 1.9px, transparent 2.4px) 0 0 / 11px 5px repeat-x;
-}
-.deed__stub .deed__row {
+.tier__state {
+  font-size: 14px;
   color: var(--soft);
 }
-.deed__label {
-  font-size: 14px;
-  font-weight: 600;
-  line-height: 1.4;
-  color: var(--label);
+.tier__list [data-planned] > :first-child {
+  color: var(--soft);
 }
-.deed__act {
+.tier__list [data-planned] .tier__state {
+  color: var(--gold-text);
+}
+.tier__foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding-top: 22px;
+}
+.tier__foot .text-link {
+  min-height: 54px; /* level with the button beside it */
+}
+@media (max-width: 379px) {
+  .tier__list li {
+    column-gap: 12px;
+    font-size: 15px;
+  }
+  .tier .tier__foot .mk-btn {
+    padding-inline: 20px;
+  }
+  .tier__foot .text-link {
+    font-size: 14.5px;
+    letter-spacing: -0.01em;
+  }
+}
+@media (min-width: 340px) {
+  .tier__list li > :first-child {
+    text-wrap: balance;
+  }
+}
+.tiers__terms {
   display: grid;
   gap: 14px;
-  margin-top: 26px;
-}
-.deed__note {
-  font-size: 13px;
-  line-height: 1.55;
-  color: var(--soft);
-}
-.deed__link {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font-size: 15px;
-  font-weight: 600;
-  text-decoration: underline;
-  text-decoration-thickness: 1px;
-  text-underline-offset: 4px;
-}
-.deed__updates {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  column-gap: 6px;
-  font-size: 14px;
-  color: var(--soft);
-}
-.deed__updates a {
-  font-size: inherit;
-  color: var(--fg);
-}
-.deed .mk-btn {
-  width: 100%;
-  padding-inline: 6px;
-  line-height: 1.3;
-  text-align: center;
-}
-/* The chapter is dark, its paper is not. */
-.mk-focus-dark :is(.deed:not(.deed--max), .envelope) :is(a, button, input):focus-visible {
-  outline-color: #1a1a1a;
-}
-
-/* On the dark, next to the prices. */
-.street__terms {
-  margin-top: 34px;
-  max-width: 44ch;
-  font-family: var(--font-montserrat);
+  margin-inline: var(--pad);
+  padding-top: 24px;
+  border-top: 1px solid var(--line-strong);
   font-size: 15px;
   line-height: 1.6;
-  color: #d8cdc0;
+  color: var(--soft);
 }
-.street__terms strong {
-  display: block;
-  margin-bottom: 6px;
-  font-family: var(--font-playfair);
-  font-size: 1.625rem;
-  font-weight: 700;
-  line-height: 1.2;
-  color: #f7f1e6;
+.tiers__terms strong {
+  font-weight: 600;
+  color: var(--light);
 }
-
-/* ---- The rider under Max ------------------------------------------------- */
-.rider-wrap {
-  position: relative;
-  z-index: 1;
-  margin: -14px 14px 0 26px;
-}
-.rider {
-  position: relative;
-  padding: 58px 26px 26px; /* the label clear of the shadow of the deed above */
-  border-radius: 2px;
-  color: #1a1a1a;
-  font-family: var(--font-montserrat);
-  background: #f3ead8;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6), 0 1px 0 #e4d4b5, 0 2px 0 #b99c68, 0 20px 30px -12px rgb(4 2 6 / 0.6);
-  rotate: 1.3deg;
-}
-.rider h3 {
-  font-family: var(--font-playfair);
-  font-size: 1.5rem;
-  font-weight: 700;
-  line-height: 1.2;
+.tiers__terms .text-link {
+  margin-block: -11px; /* 44px to press, one line of text high */
+  font-size: inherit;
+  color: var(--light);
 }
 
-/* ---- The entrance: the sheet falls over the edge -------------------------- */
-html.motion-ok .plot[data-folds]:not([data-seen], :focus-within) .plot__turn {
-  opacity: 0;
-  transform: perspective(1500px) rotateX(82deg);
+/* Room for two: the plan on the left, what it holds on the right. */
+@media (min-width: 760px) {
+  .tiers {
+    --pad: 36px;
+    padding-block: 12px 34px;
+  }
 }
-/* Reached with the keyboard: the sheet is simply there. */
-html.motion-ok .plot[data-folds]:focus-within .plot__turn {
-  transition: none; /* also when it was already on its way */
+@media (min-width: 760px) and (max-width: 1023px) {
+  .tier {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 40px;
+    padding-block: 36px 40px;
+  }
+  .tier__list {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    margin-top: 6px;
+  }
+  .tier__foot {
+    align-self: end;
+  }
+  .tiers__terms {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 40px;
+  }
 }
-html.motion-ok .plot[data-folds][data-seen]:not(:focus-within) .plot__turn {
-  transition:
-    transform 1050ms linear(0, 0.034 3.2%, 0.14 7%, 0.52 18%, 0.79 27%, 0.97 36%, 1.035 43%, 1.05 49%, 1.035 57%, 1.004 70%, 0.994 80%, 1) var(--after, 0ms),
-    opacity 160ms linear var(--after, 0ms);
+/* Room for three. */
+@media (min-width: 1024px) {
+  .tiers {
+    --pad: clamp(24px, 2.6vw, 38px);
+    padding-block: 34px 30px;
+  }
+  .tiers__plans {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, auto) repeat(5, auto) auto;
+  }
+  .tier {
+    grid-row: 1 / -1;
+    margin: 0;
+    padding: 0 var(--pad);
+  }
+  .tier + .tier {
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+  .tier__list li {
+    padding-block: 11px 12px;
+    font-size: 15px;
+  }
+  .tier__foot {
+    margin-top: auto;
+  }
+  .tiers__terms {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    margin: 30px 0 0;
+    padding-top: 0;
+    border-top: 0;
+    font-size: 14px;
+  }
+  .tiers__terms::before {
+    content: "";
+    grid-column: 1 / -1;
+    height: 1px;
+    margin: 0 var(--pad) 22px;
+    background-color: var(--line);
+  }
+  .tiers__terms > p {
+    padding-inline: calc(var(--pad) + 1px) var(--pad); /* and the hairline between the columns above */
+  }
+  @supports (grid-template-rows: subgrid) {
+    /* The columns share their rows: every hairline runs level through all three. */
+    .tier {
+      display: grid;
+      grid-template-rows: subgrid;
+    }
+    .tier__list {
+      display: grid;
+      grid-row: span 5;
+      grid-template-rows: subgrid;
+    }
+  }
 }
 
-/* ---- The envelope --------------------------------------------------------- */
-.envelope {
-  --lx: 0;
-  --ly: -0.4;
-  position: relative;
-  border-radius: 7px;
-  color: #1a1a1a;
-  font-family: var(--font-montserrat);
-  background-color: #d8c49a;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.5 .09' numOctaves='3' seed='9' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .26 0 0 0 0 .1 0 0 0 .5 -.2'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23m)' opacity='.42'/%3E%3C/svg%3E"),
-    radial-gradient(110% 120% at calc(30% + var(--lx) * 30%) calc(30% + var(--ly) * 40%), #eee1c4 0, rgb(238 225 196 / 0) 66%);
-  box-shadow:
-    inset 0 1px 0 rgb(255 247 222 / 0.85),
-    inset 0 0 0 1px rgb(122 84 32 / 0.14),
-    calc(var(--lx) * -1px) 1px 0 #c7a96b,
-    calc(var(--lx) * -2px) 2px 0 #b08f50,
-    calc(var(--lx) * -3px) 3px 0 #8a6a34,
-    calc(var(--lx) * -14px) calc(20px - var(--ly) * 12px) 28px -8px rgb(4 2 6 / 0.55),
-    calc(var(--lx) * -34px) calc(50px - var(--ly) * 26px) 76px -18px rgb(4 2 6 / 0.62);
+@media (min-width: 1024px) and (max-width: 1159px) {
+  .tiers {
+    --pad: 21px;
+  }
+  .tier__foot .text-link {
+    font-size: 14.5px; /* on one line, in the width of its column */
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+  }
 }
-.envelope__flap {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 118px;
-  pointer-events: none;
-  filter: drop-shadow(0 1px 0 #b08f50) drop-shadow(0 2px 0 #94733a) drop-shadow(0 7px 7px rgb(62 36 6 / 0.4));
+
+/* One entrance, for the sheet as a whole. */
+html.motion-ok .tiers {
+  transition: transform 1100ms var(--ease-enter);
 }
-.envelope__flap::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  border-radius: 7px 7px 0 0;
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.09 .5' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .26 0 0 0 0 .1 0 0 0 .5 -.2'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23m)' opacity='.42'/%3E%3C/svg%3E"),
-    linear-gradient(180deg, #f3e8cf, #dccaa2 72%, #eadbb9);
-  clip-path: polygon(0 0, 100% 0, 57% 91%, 54.5% 96.5%, 52% 99.3%, 50% 100%, 48% 99.3%, 45.5% 96.5%, 43% 91%);
+html.motion-ok .tiers:not([data-seen]) {
+  transform: translateY(64px);
 }
-.wax {
-  position: absolute;
-  left: 50%;
-  top: 60px;
-  width: 104px;
-  height: 104px;
-  margin-left: -52px;
-  rotate: -7deg;
-  filter: drop-shadow(0 1px 0 rgb(255 214 190 / 0.35)) drop-shadow(0 3px 2px rgb(50 14 6 / 0.55)) drop-shadow(0 9px 12px rgb(50 14 6 / 0.4));
+
+/* ---- After the plans ------------------------------------------------------------ */
+.nearby > :first-child .status-tag {
+  margin-top: 16px;
 }
-.wax svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  overflow: visible;
+.nearby > :last-child {
+  margin-top: 28px;
 }
-html.motion-ok .needs-seen:not([data-seen]) .wax {
-  opacity: 0;
-  transform: scale(1.55);
+.nearby__why {
+  font-family: var(--letters);
+  font-size: clamp(1.75rem, 1rem + 1.55vw, 2.625rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+  text-wrap: balance;
+  color: var(--light);
 }
-html.motion-ok .needs-seen[data-seen] .wax {
-  transition: transform 240ms cubic-bezier(0.5, 0, 0.9, 0.5) 620ms, opacity 90ms linear 620ms;
-}
-.envelope__letter {
-  position: relative;
-  padding: 184px 24px 30px;
-}
-.envelope__title {
-  max-width: 17ch;
-  font-family: var(--font-playfair);
-  font-size: clamp(2rem, 1.35rem + 2.5vw, 3.25rem);
-  font-weight: 700;
-  line-height: 1.06;
-  letter-spacing: -0.012em;
+.nearby .lede {
+  margin-top: 16px;
   text-wrap: balance;
 }
-.envelope__lede {
-  margin-top: 18px;
-  max-width: 56ch;
-  font-size: 17px;
-  line-height: 1.6;
-  color: #33291d;
-  text-wrap: pretty;
+.plans-after #founding-list {
+  margin-top: clamp(72px, 7vw, 104px);
+  padding-top: clamp(64px, 6.4vw, 96px);
+  border-top: 1px solid var(--line);
 }
-.envelope__foot {
-  margin-top: 26px;
+.founding .founding__title {
+  padding-right: 32px;
+  font-size: clamp(2.5rem, 1.5rem + 3.2vw, 4.75rem);
+}
+.founding__title > span {
+  display: inline-block; /* the line ends before "when", wherever there is room for it */
+}
+.founding > :last-child {
+  margin-top: 28px;
+}
+.founding .waitlist {
+  margin-block: 32px 14px;
+}
+.founding .text-link {
+  color: var(--light);
+}
+@media (min-width: 900px) {
+  .nearby,
+  .founding {
+    display: grid;
+    grid-template-columns: 58% minmax(0, 1fr);
+    align-items: start;
+  }
+  .nearby > :last-child,
+  .founding > :last-child {
+    margin-top: 0;
+  }
+  .nearby__why {
+    max-width: 22ch;
+  }
 }
 
-/* ---- The waitlist: writing on paper --------------------------------------- */
+/* ---- The waitlist ------------------------------------------------------------------ */
 .waitlist {
-  --field: #6b5638;
-  --bad: #9b1c14;
-  width: 100%;
-  font-family: var(--font-montserrat);
-  color: inherit;
-}
-.waitlist--dark {
-  --field: #cbbfae;
+  --edge: rgb(255 250 240 / 0.52);
   --bad: #ffb4ab;
+  max-width: 540px;
+  font-family: var(--font-montserrat);
+  color: var(--light);
 }
-.waitlist label,
-.waitlist__state {
+.waitlist label {
   display: block;
+  margin-bottom: 10px;
   font-size: 15px;
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1.4;
 }
-.waitlist__state {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-}
-.waitlist__state::before {
-  /* an empty line to sign on, not a light that is on */
-  content: "";
-  width: 11px;
-  height: 11px;
-  flex-shrink: 0;
-  border: 2px solid currentColor;
-  border-radius: 50%;
-}
 .waitlist__line {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: flex-end;
-  gap: 14px 18px;
-  margin-top: 4px;
+  display: grid;
+  gap: 12px;
 }
 .waitlist input {
-  flex: 1 1 240px;
+  width: 100%;
   min-width: 0;
-  min-height: 52px;
-  padding: 8px 2px 4px;
-  border: 0;
-  border-bottom: 2px solid var(--field);
-  border-radius: 0;
-  background: transparent;
+  height: 60px;
+  padding: 0 26px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background-color: rgb(255 250 240 / 0.06);
   color: inherit;
-  font: 600 21px/1.4 var(--font-playfair);
-  transition: border-color 160ms var(--ease-ui);
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 500;
+  transition: border-color 200ms ease, background-color 200ms ease;
 }
 .waitlist input::placeholder {
-  color: inherit;
-  opacity: 0.72;
-  font-weight: 400;
-}
-.waitlist input:focus {
-  border-bottom-color: currentColor;
+  color: var(--soft);
+  opacity: 0.86;
 }
 .waitlist input[aria-invalid] {
-  border-bottom-color: var(--bad);
+  border-color: var(--bad);
 }
 .waitlist__note {
-  margin-top: 10px;
+  margin-top: 14px;
   max-width: 58ch;
-  font-size: 14px;
-  line-height: 1.55;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--soft);
 }
 .waitlist__bad {
-  margin-top: 10px;
-  font-size: 14px;
-  font-weight: 600;
+  margin-top: 12px;
+  font-size: 15px;
+  font-weight: 500;
   line-height: 1.5;
   color: var(--bad);
 }
 .waitlist__done {
-  font: 700 1.375rem/1.35 var(--font-playfair);
+  font-family: var(--letters);
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-wrap: balance;
 }
-.waitlist--compact .mk-btn {
-  width: 100%;
+@media (min-width: 520px) {
+  /* The button lies in the pill, at its end. */
+  .waitlist__line {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .waitlist input {
+    grid-area: 1 / 1 / 2 / 3;
+    height: 66px;
+    padding-right: 214px;
+  }
+  .waitlist .mk-btn {
+    grid-area: 1 / 2;
+    align-self: center;
+    margin-right: 6px;
+  }
 }
-.waitlist--compact .waitlist__note {
-  font-size: 13px;
+@media (hover: hover) and (pointer: fine) {
+  .waitlist input:hover {
+    background-color: rgb(255 250 240 / 0.1);
+  }
 }
 
-/* ---- Wider ----------------------------------------------------------------- */
-@media (min-width: 700px) {
-  .street {
-    grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
-    align-items: start;
+/* ---- Wider ------------------------------------------------------------------------- */
+@media (min-width: 1024px) {
+  .plans-open {
+    padding-top: clamp(108px, 13.4svh, 152px);
   }
-  .plot--free .house-slot {
-    width: min(80%, 270px);
-  }
-  .plot--free {
-    margin-top: 84px;
-  }
-  .envelope__letter {
-    padding: 52px 0 48px 44px;
-    max-width: calc(100% - 312px);
-  }
-  .envelope__flap {
-    inset: 0 0 0 auto;
-    width: 226px;
-    height: auto;
-    filter: drop-shadow(-1px 0 0 #b08f50) drop-shadow(-2px 0 0 #94733a) drop-shadow(-8px 5px 8px rgb(62 36 6 / 0.4));
-  }
-  .envelope__flap::before {
-    border-radius: 0 7px 7px 0;
-    background-image:
-      url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='220' height='220'%3E%3Cfilter id='m' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.09 .5' numOctaves='3' seed='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .4 0 0 0 0 .26 0 0 0 0 .1 0 0 0 .5 -.2'/%3E%3C/filter%3E%3Crect width='220' height='220' filter='url(%23m)' opacity='.42'/%3E%3C/svg%3E"),
-      linear-gradient(270deg, #f3e8cf, #dac89f 78%, #eadbb9);
-    clip-path: polygon(100% 0, 100% 100%, 9% 57%, 3.5% 54.5%, 0.7% 52%, 0 50%, 0.7% 48%, 3.5% 45.5%, 9% 43%);
-  }
-  .wax {
-    left: auto;
-    right: 162px;
-    top: 50%;
-    width: 128px;
-    height: 128px;
-    margin: -64px 0 0;
-  }
-}
-@media (min-width: 700px) and (max-width: 1079px) {
-  /* Max is the widest plot: a corner lot across the street, its sheet read in two columns. */
-  .street__side--max {
-    grid-column: 1 / -1;
-  }
-  .plot--max .house-slot {
-    width: 320px;
-  }
-  .deed--max {
+  /* The name on the left; the promise on its foot line, over the last column of the sheet. */
+  .plans-intro {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) minmax(0, 1.05fr);
-    column-gap: 44px;
-    padding: 40px 44px 42px;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: end;
+    margin-bottom: 34px;
   }
-  .deed--max .deed__list {
-    grid-column: 2;
-    grid-row: 1 / span 2;
-  }
-  .deed--max .deed__act {
-    align-self: end;
-  }
-  .deed--max .deed__have {
-    margin-top: 0;
-  }
-  .rider-wrap {
-    width: 56%;
-    margin-left: auto;
-    margin-right: 40px;
-  }
-}
-@media (min-width: 1080px) {
-  .street {
-    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.2fr) minmax(0, 1fr);
-    gap: 0 18px;
-  }
-  .plot--free {
-    margin-top: 96px;
-  }
-  .plot--free .house-slot {
-    width: 80%;
-  }
-  .plot--pro {
-    margin-top: 34px;
-    --after: 70ms;
-  }
-  .plot--pro .house-slot {
-    width: 90%;
-  }
-  .plot--max {
-    --after: 140ms;
-  }
-  .plot--max .house-slot {
-    width: 90%;
-  }
-  .plot--free .deed {
-    padding: 28px 26px 30px;
-  }
-  .deed--pro {
-    padding: 42px 40px 44px;
-  }
-  .envelope__letter {
-    padding: 72px 0 64px 72px;
-    max-width: 52.5%;
-  }
-  .envelope__flap {
-    width: 37%;
-  }
-  .wax {
-    right: calc(37% - 86px);
-    width: 172px;
-    height: 172px;
-    margin-top: -86px;
+  .plans-intro > .lede {
+    margin: 0;
+    padding-inline: clamp(21px, 2.6vw, 38px) 8px;
+    text-wrap: balance;
   }
 }
 
+/* Ink on white: printers leave the grounds out. */
 @media print {
-  .plot__site,
-  .wax,
-  .envelope__flap {
-    display: none;
+  #pricing.chapter,
+  .plans-open,
+  .plans-after {
+    background: none;
   }
-  .plot__turn {
-    opacity: 1 !important;
+  .plans-open,
+  .plans-after,
+  .tiers {
+    --light: #1a1a1a;
+    --soft: #3f3f3f;
+    --gold-text: #5e480b;
+    --line: #c9c4ba;
+    --line-strong: #8a8a8a;
+    --pad: 14px;
+    padding-block: 20px;
+  }
+  .tiers.glass {
+    border-color: var(--line);
+    background-color: #fff;
     transform: none !important;
   }
-  .deed,
-  .rider,
-  .envelope {
-    box-shadow: none;
+  :is(.tiers, .plans-after) .status-tag {
+    color: var(--light) !important;
   }
-}
-/* The photo goes dark, so that the first sky (street.css .daybreak) begins without a seam. */
-#pricing > .photo-body::after {
-  content: "";
-  position: absolute;
-  z-index: 0;
-  inset: auto 0 0;
-  height: 190px;
-  pointer-events: none;
-  background: linear-gradient(180deg, rgb(20 17 28 / 0), rgb(20 17 28 / 0.7) 55%, rgb(20 17 28));
 }

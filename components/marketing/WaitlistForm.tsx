@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { buttonProps } from "./ui";
+import { buttonProps, StatusTag } from "./ui";
 import "./pricing.css";
 
 /**
@@ -15,10 +15,9 @@ import "./pricing.css";
  * in. There is never a success message for an email that wasn't stored
  * (design brief §6.1).
  *
- * The form is a line to write on, on whatever sheet it stands: it takes the
- * sheet's ink. `onDark` is for the dyed sheet (Max), `compact` for the plan
- * cards on /pricing. Every colour meets WCAG 2.2 AA on its surface, and the
- * line one writes on meets 3:1.
+ * One pill with the field and the button in it (below 520px, two pills). It
+ * stands on a dark ground; every colour meets WCAG 2.2 AA there, and the edge
+ * of the field meets 3:1.
  */
 const ENDPOINT = process.env.NEXT_PUBLIC_WAITLIST_ENDPOINT || "";
 
@@ -29,7 +28,7 @@ type State = "idle" | "sending" | "done" | "error";
 
 const PLAN_NAME: Record<Plan, string> = { pro: "Pro", max: "Max", general: "Pro and Max" };
 
-export default function WaitlistForm({ plan, onDark = false, compact = false }: { plan: Plan; onDark?: boolean; compact?: boolean }) {
+export default function WaitlistForm({ plan }: { plan: Plan }) {
   const id = useId();
   const inputId = `${id}-email`;
   const noteId = `${id}-note`;
@@ -37,12 +36,13 @@ export default function WaitlistForm({ plan, onDark = false, compact = false }: 
   const [email, setEmail] = useState("");
   const [state, setState] = useState<State>("idle");
   const [error, setError] = useState("");
-  const box = `waitlist ${onDark ? "waitlist--dark" : ""} ${compact ? "waitlist--compact" : ""}`;
 
   if (ENDPOINT === "") {
     return (
-      <div className={box}>
-        <p className="waitlist__state">Waitlist opens soon</p>
+      <div className="waitlist">
+        <StatusTag tone="soon" onDark>
+          Waitlist opens soon
+        </StatusTag>
         <p className="waitlist__note">
           The waitlist isn&apos;t open yet. We&apos;re choosing a privacy-safe place to store emails, and we won&apos;t collect any until then.
         </p>
@@ -52,7 +52,7 @@ export default function WaitlistForm({ plan, onDark = false, compact = false }: 
 
   if (state === "done") {
     return (
-      <div className={box}>
+      <div className="waitlist">
         <p role="status" className="waitlist__done">
           You&apos;re on the {plan === "general" ? "" : `${PLAN_NAME[plan]} `}waitlist. We&apos;ll email you once, when {PLAN_NAME[plan]}{" "}
           {plan === "general" ? "open" : "opens"}.
@@ -82,11 +82,11 @@ export default function WaitlistForm({ plan, onDark = false, compact = false }: 
     }
   };
 
-  const button = buttonProps(onDark ? "outlineDark" : "ink");
+  const button = buttonProps("gold");
   return (
     <form
       noValidate
-      className={box}
+      className="waitlist"
       onSubmit={(e) => {
         e.preventDefault();
         void send();
@@ -114,7 +114,7 @@ export default function WaitlistForm({ plan, onDark = false, compact = false }: 
           aria-describedby={[error ? errId : "", noteId].filter(Boolean).join(" ")}
         />
         <button type="submit" disabled={state === "sending"} className={button.className} style={button.style}>
-          {state === "sending" ? "Joining…" : plan === "general" ? "Join the waitlist" : `Join the ${PLAN_NAME[plan]} waitlist`}
+          <span>{state === "sending" ? "Joining…" : plan === "general" ? "Join the waitlist" : `Join the ${PLAN_NAME[plan]} waitlist`}</span>
         </button>
       </div>
       {error ? (

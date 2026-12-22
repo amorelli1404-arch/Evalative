@@ -1,9 +1,7 @@
 // lib/design-tokens.ts
 //
-// The light side of the brand for what does not stand on the marketing shell:
-// the sign-in pages, Clerk's own dialogs, the disclaimer. Cotton paper, ink and
-// brass, the same values as .paper and its text in
-// components/marketing/evening.css. (The dashboards are its dark side:
+// The light side of the brand, for what does not stand on the marketing shell:
+// the disclaimer and the dashboards' printouts. (The dashboards' dark side:
 // components/dashboard/theme.ts, same keys.)
 //
 // Contrast on `paper`: ink 16.0:1, inkMuted 9.3:1, moss 6.0:1, ochre 5.9:1,
@@ -30,7 +28,8 @@ export const COLORS = {
 } as const;
 
 export const FONT_FAMILY = {
-  display: "var(--font-playfair)",
+  /** The letters of the logo: headings and large figures, 28px and up. */
+  display: "var(--font-cormorant)",
   body: "var(--font-montserrat)",
   // Figures. No typewriter: Montserrat's tabular figures (the workspace sets
   // font-variant-numeric once, on .ws-root).

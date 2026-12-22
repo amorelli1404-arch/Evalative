@@ -6,9 +6,9 @@ test("back to top: appears after the cover, goes up and hands focus to the headl
   const button = page.locator(".to-top");
   await expect(button).toHaveAttribute("data-shown", "false");
   await scrollElementToTop(page, "#pricing", 0);
-  // Below 1400px it comes when one turns back, so that it never lies over what one reads.
-  if (await page.evaluate(() => innerWidth < 1400)) await expect(button).toHaveAttribute("data-shown", "false");
-  await page.evaluate(() => scrollBy({ top: -120, behavior: "instant" as ScrollBehavior }));
+  // Below 1440px it comes when one turns back, so that it never lies over what one reads.
+  if (await page.evaluate(() => innerWidth < 1440)) await expect(button).toHaveAttribute("data-shown", "false");
+  await page.evaluate(() => scrollBy({ top: -220, behavior: "instant" as ScrollBehavior }));
   await expect(button).toHaveAttribute("data-shown", "true");
   await page.getByRole("button", { name: "Back to top" }).click();
   await expect.poll(() => page.evaluate(() => scrollY), { timeout: 8000 }).toBeLessThan(2);

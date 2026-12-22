@@ -5,8 +5,7 @@
 // The visitor's light as one sees it: a warm pool on the page and a thin ring
 // that follows the pointer, opens over things one can press, and carries a
 // word over a few places ([data-cursor="Scroll to fly"]). The pointer itself
-// stays the system's own, drawn as a small house (evening.css): it never lags
-// and never disappears. Also starts the rest of the light (layer.ts), smooth
+// stays the system's own: it never lags and never disappears. Also starts the rest of the light (layer.ts), smooth
 // scrolling (scroll.ts) and the ring that travels with keyboard focus.
 
 import { useEffect, useRef } from "react";

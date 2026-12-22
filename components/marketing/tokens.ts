@@ -44,7 +44,6 @@ export const MARKETING_FONT = {
   /** The letters of the logo. From 28px up only, weight 500, and never through the `font` shorthand (evening.css). */
   display: "var(--font-cormorant)",
   sans: "var(--font-montserrat)",
-  mono: "var(--font-plex-mono)",
 } as const;
 
 // Motion: one easing family, exits faster than entrances. `ease` is the UI

@@ -139,7 +139,7 @@ test("print shows the figures and the answers themselves", async ({ page }) => {
   await page.emulateMedia({ media: null });
   await page.goto("/faq", { waitUntil: "load" });
   await page.emulateMedia({ media: "print" });
-  expect(await page.locator(".faq .drawer__answer").evaluateAll((all) => all.filter((el) => getComputedStyle(el).opacity !== "1").length)).toBe(0);
+  expect(await page.locator(".faq .qa__answer").evaluateAll((all) => all.filter((el) => getComputedStyle(el).opacity !== "1").length)).toBe(0);
 });
 
 test("a damaged link to the FAQ still opens the page", async ({ page }) => {

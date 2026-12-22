@@ -2,12 +2,12 @@
 
 // components/marketing/light/BackToTop.tsx
 //
-// Back to the start of the evening. A paper disc with a horizon: the sun
-// stands above it on the cover, sinks as one reads, and is the way back. The
-// ring shows how far down the page one is. It appears once the cover is out
-// of sight. Where the page has a free margin it stays; on narrower windows it
-// would lie over the text, so there it comes when one scrolls up (or reaches
-// the end) and goes when one reads on. It moves focus to the headline.
+// Back to the start of the page. A thin gold ring fills as one reads. It comes
+// once the cover is out of sight. Where the page has a free margin (from
+// 1440px) it stays there; on narrower windows it would lie over the text, so
+// it comes when one scrolls back up (or reaches the end) and goes when one
+// reads on. It keeps clear of the film and of the name at the end of the page.
+// It moves focus to the headline.
 
 import { useEffect, useRef, useState } from "react";
 import { flyTo } from "./scroll";
@@ -20,9 +20,10 @@ export default function BackToTop() {
   useEffect(() => {
     let queued = 0;
     let last = window.scrollY;
+    let turned = last; // where the visitor last changed direction
     let up = false;
     let before = 0;
-    const roomy = window.matchMedia("(min-width: 1400px)");
+    const roomy = window.matchMedia("(min-width: 1440px)");
     const read = () => {
       queued = 0;
       const y = window.scrollY;
@@ -32,10 +33,16 @@ export default function BackToTop() {
       const grew = Math.abs(all - before) > 2;
       before = all;
       if (Math.abs(y - last) > 6) {
-        if (!grew) up = y < last;
+        if (!grew && y < last !== up) {
+          up = y < last;
+          turned = last;
+        }
         last = y;
       }
-      setShown(y > window.innerHeight * 1.4 && (roomy.matches || up || y > all - 80));
+      const name = document.querySelector(".dawn__word")?.getBoundingClientRect();
+      const overName = Boolean(name) && name!.top < window.innerHeight - 8 && name!.bottom > window.innerHeight - 80;
+      const back = up && turned - y > 140;
+      setShown(y > window.innerHeight * 1.4 && !overName && (roomy.matches || back || y > all - 80));
     };
     const onScroll = () => {
       if (!queued) queued = requestAnimationFrame(read);
@@ -72,15 +79,9 @@ export default function BackToTop() {
       }}
     >
       <svg viewBox="0 0 56 56" aria-hidden="true">
-        <clipPath id="to-top-sky">
-          <rect x="8" y="8" width="40" height="26" />
-        </clipPath>
         <circle className="to-top__track" cx="28" cy="28" r="26" />
         <circle className="to-top__read" cx="28" cy="28" r="26" pathLength="1" />
-        <g clipPath="url(#to-top-sky)">
-          <circle className="to-top__sun" cx="28" cy="25" r="8" />
-        </g>
-        <path className="to-top__horizon" d="M13 34h30M18 39h20M23 44h10" />
+        <path className="to-top__arrow" d="M28 38V19M19.5 27.5 28 19l8.5 8.5" />
       </svg>
     </button>
   );

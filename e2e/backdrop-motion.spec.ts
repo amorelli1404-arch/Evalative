@@ -1,35 +1,31 @@
 import { expect, scrollToY, test } from "./fixtures";
 import type { Page } from "@playwright/test";
 
-// 05: "No stake." stands behind the house and is gone before the heading reaches it.
-// 04: the aerial photo pulls back from a few roofs to the whole neighbourhood.
+// 5: Long Beach drifts a little slower than the page.
+// 4: the photo pulls back from a few roofs to the whole city.
 const top = (page: Page, id: string) => page.locator(`#${id}`).evaluate((el) => el.getBoundingClientRect().top + scrollY);
+const drift = (page: Page) => page.locator("#independence .dusk__drift").evaluate((el) => (getComputedStyle(el).transform === "none" ? null : new DOMMatrix(getComputedStyle(el).transform).f));
 
-const word = (page: Page) =>
-  page.evaluate(() => {
-    const box = document.querySelector<HTMLElement>("[data-backdrop-word]")!;
-    const text = Array.from(box.querySelectorAll("text")).find((t) => t.getClientRects().length > 0)!;
-    const r = text.getBoundingClientRect();
-    const h = document.querySelector("#independence-title")!.getBoundingClientRect();
-    return { shown: Number(getComputedStyle(box).opacity) * Number(getComputedStyle(text).opacity), left: r.left, right: r.right, bottom: r.bottom, heading: h.top, vw: innerWidth };
-  });
-
-test("the word behind 05's house fits the screen and clears the heading", async ({ page }) => {
+test("5's photo drifts slower than the page and never shows its edge", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   const y = await top(page, "independence");
-  await scrollToY(page, y - 200, 400);
-  await expect(page.locator("[data-backdrop-word]")).toHaveAttribute("data-backdrop-word", "ready", { timeout: 20_000 });
-  await scrollToY(page, y);
-  await expect.poll(async () => (await word(page)).shown).toBeGreaterThan(0.85);
-  const at = await word(page);
-  expect(at.left).toBeGreaterThanOrEqual(0);
-  expect(at.right).toBeLessThanOrEqual(at.vw);
   const vh = await page.evaluate(() => innerHeight);
-  await scrollToY(page, y + vh * 0.27);
-  await expect.poll(async () => (await word(page)).shown).toBeLessThan(0.05);
+  await scrollToY(page, y - vh * 0.8, 300);
+  await expect.poll(() => drift(page)).toBeLessThan(-8);
+  const before = (await drift(page))!;
+  await scrollToY(page, y + vh * 0.6, 300);
+  await expect.poll(() => drift(page)).toBeGreaterThan(before + 20);
+  await scrollToY(page, y, 300);
+  const edge = await page.locator("#independence .dusk").evaluate((el) => {
+    const frame = el.getBoundingClientRect();
+    const photo = el.querySelector("img")!.getBoundingClientRect();
+    return { above: photo.top - frame.top, below: frame.bottom - photo.bottom };
+  });
+  expect(edge.above).toBeLessThanOrEqual(0.5);
+  expect(edge.below).toBeLessThanOrEqual(0.5);
 });
 
-test("04's photo pulls back to the whole neighbourhood", async ({ page }) => {
+test("4's photo pulls back to the whole city", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   const y = await top(page, "how-it-works");
   const vh = await page.evaluate(() => innerHeight);
@@ -42,9 +38,11 @@ test("04's photo pulls back to the whole neighbourhood", async ({ page }) => {
 
 test.describe("reduced motion", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
-  test("no word and no zoom", async ({ page }) => {
+  test("no drift and no zoom", async ({ page }) => {
     await page.goto("/", { waitUntil: "load" });
-    await scrollToY(page, await top(page, "independence"), 500);
-    expect((await word(page)).shown).toBe(0);
+    await scrollToY(page, await top(page, "independence"), 300);
+    expect(await drift(page)).toBeNull();
+    const zoom = await page.locator("#how-it-works .chapter-backdrop__frame > div").evaluate((el) => getComputedStyle(el).transform);
+    expect(zoom).toBe("none");
   });
 });

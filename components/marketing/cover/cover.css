@@ -17,24 +17,25 @@
   z-index: 0;
 }
 /* Longer than the cover by the hold and one screen; the first chapter starts that screen earlier.
-   (Not a padding: a sticky box stays inside the content of its parent.) */
-.cover-act[data-stays]::after {
+   (Not a padding: a sticky box stays inside the content of its parent.) Decided before first paint, so
+   that nothing below moves when the scripts arrive. */
+html.motion-ok .cover-act::after {
   content: "";
   display: block;
   height: calc(100vh + var(--hold));
   height: calc(100lvh + var(--hold));
 }
-.cover-act[data-stays] {
+html.motion-ok .cover-act {
   margin-bottom: -100vh;
   margin-bottom: -100lvh;
 }
-.cover-act[data-stays] .cover {
+html.motion-ok .cover-act .cover {
   position: -webkit-sticky;
   position: sticky;
   top: var(--rest, 0px);
 }
 /* The first chapter: a sheet that slides over the cover. */
-.cover-act[data-stays] + * {
+html.motion-ok .cover-act + * {
   z-index: 1;
   box-shadow: 0 -24px 70px rgb(8 3 6 / 0.55);
 }

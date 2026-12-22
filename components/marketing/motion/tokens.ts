@@ -49,7 +49,7 @@ export const DIST = {
 
 export const SCROLL = {
   revealStart: "top 80%", // chapter intros fire once when the element's top passes 80% of the viewport
-  mediaStart: "top 85%", // StaggerRise, RuleDraw, CountUp
+  mediaStart: "top 85%", // StaggerRise
   textStart: "top 75%", // standalone LineReveal
   scrubSmooth: 0.6, // ScrollTrigger scrub catch-up (s) for scrubbed scenes
   cinemaTrack: ["450svh", "360svh"], // [desktop, mobile]

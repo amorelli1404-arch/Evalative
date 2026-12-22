@@ -16,15 +16,15 @@
 //      small regions that carry readable text, or clone them over (a house number),
 //   3b. an optional whole-frame softening (`detailSigma`) where the AVIF
 //      byte budget needs it, 4. the per-photo grade, 5. the shared "house" finish
-//      (saturation x0.92, then linear [1.02, 1.0, 0.97]) on every photo
-//      except the independence photo, which has its own grade, and
+//      (saturation x0.92, then linear [1.02, 1.0, 0.97]), and
 //   6. JPEG quality 82, sRGB, every metadata block stripped (EXIF, GPS, XMP,
 //      ICC). Browsers treat an untagged JPEG as sRGB; all sources are sRGB.
 // next/image makes the smaller sizes and the AVIF/WebP files at request time,
 // so there are no hand-made 1280/800 variants.
 //
-// The cover photo (public/hero/sunset-*) is NOT built here: see
-// scripts/build-cover.py.
+// Not built here: the cover (public/hero/sunset-*: scripts/build-cover.py),
+// Long Beach at dusk (scripts/build-independence.py) and Los Angeles at first
+// light (scripts/build-dawn.py).
 //
 // Image backends:
 //   * sharp (preferred; the spec pins sharp@0.35.6 as a devDependency):
@@ -44,10 +44,7 @@
 //   L-dining-malibu.jpg      Roberto Nickson, Unsplash tleCJiDOri0    02
 //   M-shingle-dusk.jpg       Naomi August, Unsplash wI55e75C5TY       03
 //   N-la-night.jpg           Kevin Wu, Unsplash uhpjHyt6A4s           04
-//   F-independence.jpg       Alex Andrews, Pexels 833192              05
 //   O-lake-house.jpg         Clay Banks, Unsplash wk7tGHSxSoM         06
-//   P-long-beach-dawn.jpg    Logan Voss, Unsplash pd_sOWFYvnA         07
-//   Q-la-sunrise.jpg         Martin Adams, Unsplash pTCcJSBOTxY       footer
 
 import { spawnSync } from "node:child_process";
 import { createRequire } from "node:module";
@@ -62,15 +59,12 @@ const PHOTOS_TS = path.join(ROOT, "components", "marketing", "chapters", "photos
 const JPEG_QUALITY = 82;
 const MASTER_WIDTH = 2400;
 
-// One finish for the whole set, so photos by nine people read as one evening.
+// One finish for the whole set, so photos by several people read as one evening.
 const SHARED_FINISH = { saturation: 0.92, linear: [1.02, 1.0, 0.97] };
 
 // Crops are fractions of the ORIGINAL frame: x0..x1, y0..y1.
 // `soften` regions are fractions of the original frame too; the blur is
 // blended in with a `feather`-pixel ramp so no hard-edged box shows.
-/** Brightness then gamma (v' = 255 * (v * brightness / 255) ^ (1 / gamma)), per channel: day for night. */
-const NIGHT_05 = { brightness: 0.86, gamma: 0.74 };
-
 const PORTRAIT = { size: { width: 1080, height: 1920 } };
 const upright = (cx) => ({ variant: "mobile", centerCrop: { cx, aspect: 9 / 16 }, ...PORTRAIT });
 
@@ -87,30 +81,7 @@ const RECIPES = [
   { key: "facade", source: "M-shingle-dusk.jpg", out: "shingle-dusk-2400.jpg", crop: { x0: 0, x1: 1, y0: 0, y1: 0.86 }, detailSigma: 0.7, lift: { brightness: 1.12, gamma: 1.08 } },
   // The lowest quarter is black hillside.
   { key: "city", source: "N-la-night.jpg", out: "la-night-2400.jpg", crop: { x0: 0, x1: 1, y0: 0, y1: 0.78 }, detailSigma: 0.5 },
-  {
-    key: "independence",
-    source: "F-independence.jpg",
-    out: "independence-2400.jpg",
-    grade: [1.03, 0.92, 1.04],
-    // An overcast day, graded to the middle of our night.
-    lift: NIGHT_05,
-    finish: false, // own grade only
-  },
-  {
-    key: "independence",
-    variant: "mobile",
-    source: "F-independence.jpg",
-    out: "independence-mobile-1200x2134.jpg",
-    // A 9:16 crop of the full height, centred on x 62% of the original.
-    centerCrop: { cx: 0.62, aspect: 1200 / 2134 },
-    size: { width: 1200, height: 2134 },
-    grade: [1.03, 0.92, 1.04],
-    lift: NIGHT_05,
-    finish: false,
-  },
   { key: "lakeHouse", source: "O-lake-house.jpg", out: "lake-house-2400.jpg", detailSigma: 0.7, grade: [1.0, 0.95, 0.98], lift: { brightness: 0.95, gamma: 0.8 } },
-  { key: "dawn", source: "P-long-beach-dawn.jpg", out: "long-beach-dawn-2400.jpg", crop: { x0: 0, x1: 1, y0: 0.1, y1: 1 }, detailSigma: 0.5, grade: [1.08, 1.0, 0.93], lift: { brightness: 1.08, gamma: 1.12 } },
-  { key: "sunrise", source: "Q-la-sunrise.jpg", out: "la-sunrise-3000.jpg", maxWidth: 3000 },
   // Portrait masters (9:16) for the full-height chapter backdrops on phones.
   { key: "kitchen", source: "J-kitchen-evening.jpg", out: "kitchen-evening-mobile-1080x1920.jpg", ...upright(0.4), grade: [1.05, 0.98, 0.88], lift: LAMPS },
   { key: "farmhouse", source: "K-farmhouse-evening.jpg", out: "farmhouse-evening-mobile-1080x1920.jpg", ...upright(0.5), clone: NO_NUMBER, detailSigma: 0.5 },
@@ -118,8 +89,6 @@ const RECIPES = [
   { key: "facade", source: "M-shingle-dusk.jpg", out: "shingle-dusk-mobile-1080x1920.jpg", ...upright(0.49), detailSigma: 0.95, lift: { brightness: 1.12, gamma: 1.08 } },
   { key: "city", source: "N-la-night.jpg", out: "la-night-mobile-1080x1920.jpg", ...upright(0.28), detailSigma: 0.4 },
   { key: "lakeHouse", source: "O-lake-house.jpg", out: "lake-house-mobile-1080x1920.jpg", ...upright(0.52), detailSigma: 0.5, grade: [1.0, 0.95, 0.98], lift: { brightness: 0.95, gamma: 0.8 } },
-  { key: "dawn", source: "P-long-beach-dawn.jpg", out: "long-beach-dawn-mobile-1080x1920.jpg", ...upright(0.34), detailSigma: 0.4, grade: [1.08, 1.0, 0.93], lift: { brightness: 1.08, gamma: 1.12 } },
-  { key: "sunrise", source: "Q-la-sunrise.jpg", out: "la-sunrise-mobile-1080x1280.jpg", variant: "mobile", centerCrop: { cx: 0.55, aspect: 1080 / 1280 }, size: { width: 1080, height: 1280 } },
 ];
 
 // ---------------------------------------------------------------------------

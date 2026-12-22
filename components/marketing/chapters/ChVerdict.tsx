@@ -5,37 +5,34 @@
 // Chapter 03 "Get your verdict".
 //
 //   <section id="verdict" data-chapter="03" data-hour="blue">
-//     shingle house at dusk behind the whole chapter
-//     opener, with a house of cubes on its lawn
-//     InstantSampleReportPreview body: the four-part card on a paper sheet
-//       with index tabs, and the adding-machine tape beside it
+//     a dining room above Malibu at dusk, behind the whole chapter
+//     opener: the photo has the screen, the words stand low on the left
+//     InstantSampleReportPreview: one large sheet of glass over the photo,
+//       with the verdict typeset on it and the chapter's action at its foot
 //
-// The opener's primary action "Open the full sample report" opens
-// SampleReportModal (a <button>, since the CTA has no href). The dialog
-// returns focus to that button when it closes. onGetStarted ("Try the
-// sample" in the body) scrolls back to the demo.
+// Look and veils: ../verdict/verdict.css.
 
-import { useState } from "react";
 import InstantSampleReportPreview from "../InstantSampleReportPreview";
 import ChapterFrame from "./ChapterFrame";
-import ChapterBackdrop, { IllustrativeChip } from "./ChapterBackdrop";
-import ChapterOpener from "./ChapterOpener";
-import HouseSlot from "../voxels/HouseSlot";
+import ChapterBackdrop from "./ChapterBackdrop";
+import ChapterIntro from "./ChapterIntro";
+import "../verdict/verdict.css";
 
 export interface ChVerdictProps {
   onGetStarted: () => void;
 }
 
 export default function ChVerdict({ onGetStarted }: ChVerdictProps) {
-  const [reportOpen, setReportOpen] = useState(false);
   return (
-    <ChapterFrame id="verdict" backdrop={<ChapterBackdrop photos={["facade"]} />}>
-      <ChapterOpener id="verdict" onCtaClick={() => setReportOpen(true)} ctaProps={{ "aria-haspopup": "dialog" }}>
-        <IllustrativeChip />
-        <HouseSlot house="farmhouse" hour="dusk" yaw={0.12} className="verdict-house" />
-      </ChapterOpener>
-      <div className="photo-body">
-        <InstantSampleReportPreview onGetStarted={onGetStarted} reportOpen={reportOpen} onReportOpenChange={setReportOpen} />
+    <ChapterFrame id="verdict" backdrop={<ChapterBackdrop photo="living" />}>
+      <div className="verdict-view">
+        <div className="wrap verdict-view__open">
+          {/* Its button is at the foot of the sheet. */}
+          <ChapterIntro id="verdict" showCta={false} />
+        </div>
+        <div className="wrap">
+          <InstantSampleReportPreview onGetStarted={onGetStarted} />
+        </div>
       </div>
     </ChapterFrame>
   );

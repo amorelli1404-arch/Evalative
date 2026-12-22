@@ -20,9 +20,8 @@ const config: Config = {
         "slate-soft": COLORS.slateSoft,
       },
       fontFamily: {
-        display: ["var(--font-playfair)"],
+        display: ["var(--font-cormorant)"],
         body: ["var(--font-montserrat)"],
-        mono: ["var(--font-plex-mono)"],
       },
       // Motion tokens (build-spec §3.3), mirrored from the CSS variables in app/globals.css.
       transitionTimingFunction: {

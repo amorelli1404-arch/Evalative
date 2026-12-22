@@ -68,7 +68,7 @@ export function EveningSection({ hour, photo, labelledBy, id, className = "", ch
       className={`chapter chapter--photo ${light ? "" : "mk-focus-dark"} ${className}`}
     >
       {/* The section with the page's title is its first screen. */}
-      <ChapterBackdrop photos={[photo]} first={labelledBy === "page-title"} />
+      <ChapterBackdrop photo={photo} first={labelledBy === "page-title"} />
       {children}
     </section>
   );
@@ -90,7 +90,7 @@ export function PageOpener({ title, titleId = "page-title", lede, onDark = true,
     <div className="page-open" data-tone={onDark ? "dark" : "light"}>
       <div className="page-open__in" data-quiet="">
         <h1 id={titleId} tabIndex={-1} data-page-title="" className="title">
-          <LineReveal text={title} />
+          <LineReveal text={title} start="top bottom" />
         </h1>
         {lede ? <div className="lede page-open__lede">{lede}</div> : null}
         {children ? <div className="page-open__more">{children}</div> : null}

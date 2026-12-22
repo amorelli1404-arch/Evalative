@@ -33,7 +33,7 @@ gsap.defaults({ ease: "expo.out", duration: 0.9 });
 let browserSetupDone = false;
 
 /** Elements the §3.5 pre-hide rules hide until their reveal has played. */
-export const PREHIDDEN_SELECTOR = "[data-line-reveal], [data-rise], [data-numeral-roll], [data-rule-draw]";
+export const PREHIDDEN_SELECTOR = "[data-line-reveal], [data-rise], [data-numeral-roll]";
 const PENDING_SELECTOR = `:is(${PREHIDDEN_SELECTOR}):not([data-motion-done])`;
 
 function setupBrowser() {

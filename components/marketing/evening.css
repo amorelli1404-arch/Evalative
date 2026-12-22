@@ -313,11 +313,11 @@
 /* ---- Back to the top ---------------------------------------------------------- */
 .to-top {
   position: fixed;
-  right: clamp(14px, 2vw, 28px);
+  right: clamp(13px, calc((100vw - 1296px) / 4 - 23px), 28px); /* in the margin beside the content from 1440px */
   bottom: clamp(14px, 2vw, 28px);
   z-index: 45;
-  width: 56px;
-  height: 56px;
+  width: 46px;
+  height: 46px;
   border-radius: 50%;
   background-color: #1b1216;
   box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16), 0 16px 28px -10px rgb(4 2 6 / 0.6);
@@ -353,19 +353,16 @@
   rotate: -90deg;
   transform-origin: 50% 50%;
 }
-.to-top__sun {
-  fill: #eccb6a;
-  transform: translateY(calc(var(--read, 0) * 15px));
-  transition: transform 420ms var(--ease-ui);
-}
-.to-top__horizon {
+.to-top__arrow {
   stroke: #fffaf0;
-  stroke-width: 2;
+  stroke-width: 2.25;
   stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 260ms var(--ease-ui);
 }
 @media (hover: hover) and (pointer: fine) {
-  .to-top:hover .to-top__sun {
-    transform: translateY(-1px);
+  .to-top:hover .to-top__arrow {
+    transform: translateY(-3px);
   }
 }
 .to-top:focus-visible {
@@ -374,45 +371,36 @@
 }
 
 
-/* ==== LEGACY: removed when the last chapter has left it =================== */
-/* ---- Paper ------------------------------------------------------------- */
-/* Thick cotton stock: fibres in the sheet, a cut edge one can see, and a
-   shadow that falls away from the light (--lx, --ly from motion/Tilt, -1..1). */
-.paper {
-  --lx: 0;
-  --ly: -0.4;
-  position: relative;
-  border-radius: 5px;
-  color: var(--ink);
-  background-color: var(--paper);
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .62' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .46 0 0 0 0 .32 0 0 0 0 .16 0 0 0 .42 -.17'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.34'/%3E%3C/svg%3E"),
-    radial-gradient(120% 90% at calc(50% + var(--lx) * 40%) calc(50% + var(--ly) * 40%), #fffcf5 0, rgb(255 252 245 / 0) 60%);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.65),
-    inset 0 -1px 0 rgb(122 84 32 / 0.16),
-    calc(var(--lx) * -1px) 1px 0 #efe3cb,
-    calc(var(--lx) * -2px) 2px 0 #e4d4b5,
-    calc(var(--lx) * -3px) 3px 0 #d8c49f,
-    calc(var(--lx) * -4px) 4px 0 #b99c68,
-    calc(var(--lx) * -14px) calc(18px - var(--ly) * 12px) 26px -8px rgb(4 2 6 / 0.5),
-    calc(var(--lx) * -34px) calc(46px - var(--ly) * 26px) 70px -16px rgb(4 2 6 / 0.58);
-}
-/* Dark chapters have a gold focus ring; on paper it is ink again. */
-.mk-focus-dark .paper :is(a, button, input, select, textarea, summary):focus-visible {
-  outline-color: var(--ink);
-}
+/* ---- On paper: dark letters on white, in every chapter and on every page ------
+   With or without "background graphics", and whether or not something has been
+   scrolled into view before. What only one part needs stands in its own file. */
 @media print {
-  .paper {
-    box-shadow: none;
-    background-image: none;
+  .evening,
+  .evening *,
+  .evening *::before,
+  .evening *::after {
+    color: #1a1a1a !important;
+    background: none !important;
+    border-color: #cfc8bc !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+  .evening .chapter {
+    min-height: 0 !important;
+    padding-block: 28px !important;
+  }
+  .evening :is(h2, h3) {
+    break-after: avoid;
+  }
+  html .evening :is([data-line-reveal], [data-line-reveal] > *, .title *, .choice, .tiers, .verdict-sheet, .facts__figure > span, .facts__label) {
+    visibility: visible !important;
+    opacity: 1 !important;
+    transform: none !important;
+    translate: none !important;
+  }
+  .choice__photo,
+  .to-top {
+    display: none !important;
   }
 }
-/* A groove pressed into the sheet instead of a grey line. */
-.groove {
-  height: 2px;
-  border: 0;
-  background: linear-gradient(180deg, rgb(110 78 34 / 0.34) 0 1px, rgb(255 255 255 / 0.9) 1px 2px);
-}
-
-.solid { text-shadow: none; }

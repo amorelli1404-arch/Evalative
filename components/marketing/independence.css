@@ -1,596 +1,484 @@
-/* Chapter 05: the scales, the ledger (ValueProps.tsx) and the two houses of
-   the comparison (ComparisonMatrix.tsx). */
+/* Chapter 05 "Independent by design" (chapters/ChIndependence.tsx).
 
-/* ---- The statement: as much on one side as on the other ------------------ */
-/* The scales are cubes (z 1): the ledger lies in front of them, so this box
-   makes no stacking context of its own. */
-.evening .photo-body > .stake {
-  z-index: auto;
-}
-.stake,
-.compare {
-  width: calc(100% - 40px);
-  max-width: 1104px;
-  margin-inline: auto;
-}
-.stake {
-  padding-top: 72px;
-}
-.stake__words,
-.stake__more,
-.ledger {
-  position: relative;
-  z-index: 2;
-}
-.stake__words {
-  display: grid;
-  gap: 14px;
-  margin: 0;
-  font: 700 clamp(1.875rem, 1.35rem + 2.2vw, 3rem) / 1.08 var(--font-playfair);
-  letter-spacing: -0.014em;
-  color: #f7f1e6;
-  text-align: center;
-  text-wrap: balance;
-}
-.stake__more {
-  display: grid;
-  gap: 12px;
-  margin: 24px 0 0;
-  font: 400 clamp(1rem, 0.95rem + 0.25vw, 1.125rem) / 1.6 var(--font-montserrat);
-  color: #f7f1e6;
-  text-align: center;
-}
-.stake__more span {
-  max-width: 40ch;
-  margin-inline: auto;
-  text-wrap: balance;
-}
-.stake__scales {
-  width: min(100%, 900px);
-  aspect-ratio: 7 / 4;
-  margin: 28px auto 0;
+   .stand     the opening screen: Long Beach at dusk, the statement, three facts
+   .compare   the comparison (ComparisonMatrix.tsx)
+   .means     what follows from it, in lines of type (ValueProps.tsx)
+
+   All three keep one set of columns: names from 0, lines from --col-name, and
+   Evalative's side from --col-ours, its text a little further in (--in). */
+
+#independence {
+  --col-name: 26%;
+  --col-ours: 58%;
+  --in: clamp(24px, 2.6vw, 38px);
+  --veil: 18 11 14; /* the ground (evening.css --ground), so the photo ends in it */
 }
 
-/* ---- The ledger ------------------------------------------------------------ */
-.ledger {
-  --line: 36px;
-  max-width: 1000px;
-  margin: -18px auto 0;
-  perspective: 1500px;
-}
-.ledger__book {
+/* ---- The opening screen --------------------------------------------------- */
+.stand {
   position: relative;
-  display: grid;
+  isolation: isolate;
+  display: flex;
+  align-items: flex-end;
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-top: 112px;
 }
-.ledger__book::before {
-  /* the cloth cover, seen around the pages */
+.dusk {
+  overflow: hidden;
+  /* The photo's own colours, until it has arrived. */
+  background-image: linear-gradient(180deg, #54404f 0, #7d5e6b 17%, #ac7c77 30%, #cf9482 38%, #ca8b82 43%, #4c3a3d 45%, #2c2124 100%);
+}
+/* Room above and below for the drift (DuskPhoto.tsx): 110% of the screen. */
+.dusk__drift {
+  position: absolute;
+  inset: -5% 0;
+}
+.dusk img {
+  object-fit: cover;
+  object-position: 50% 30%;
+}
+/* The light goes down under the letters and ends in the ground. The veil belongs to
+   the text, not to the screen: on a short one the letters reach up into the bright sky. */
+.stand__text {
+  --rise: 20vh;
+  position: relative;
+  width: 100%;
+  padding-bottom: 44px;
+}
+.stand__text::before {
   content: "";
   position: absolute;
-  inset: -9px -8px -15px;
-  border-radius: 7px;
-  background:
-    repeating-linear-gradient(45deg, rgb(255 190 150 / 0.05) 0 1px, transparent 1px 3px),
-    linear-gradient(180deg, #5d241b, #3a130f);
-  box-shadow:
-    inset 0 1px 0 rgb(255 180 140 / 0.35),
-    0 4px 0 #260b08,
-    0 5px 0 #120504,
-    0 30px 40px -10px rgb(3 2 5 / 0.8),
-    0 70px 90px -24px rgb(3 2 5 / 0.7);
-  transform: translateZ(-14px);
+  inset: calc(var(--rise) * -1) 0 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgb(var(--veil) / 0), rgb(var(--veil) / 0.62) calc(var(--rise) + 20px), rgb(var(--veil) / 0.66) 62%, rgb(var(--veil)) 100%);
+  pointer-events: none;
 }
-.ledger__page {
-  position: relative;
-  padding: calc(var(--line) * 0.75) 14px calc(var(--line) * 1.25) 62px;
-  color: #1a1a1a;
-  background-color: #fbf5e9;
-  background-image:
-    linear-gradient(180deg, rgb(60 30 10 / 0) 78%, rgb(60 30 10 / 0.18)),
-    linear-gradient(90deg, transparent 47px, rgb(176 58 34 / 0.55) 47px 48.5px, transparent 48.5px 51px, rgb(176 58 34 / 0.55) 51px 52px, transparent 52px),
-    repeating-linear-gradient(180deg, transparent 0 calc(var(--line) - 1.5px), rgb(44 92 120 / 0.34) calc(var(--line) - 1.5px) var(--line));
-  background-position: 0 0, 0 0, 0 calc(var(--line) * 0.75 - 7px);
+
+/* ChapterIntro's parts, and the statement as its last child. */
+.stand__intro {
+  --words: clamp(2.5rem, 1.5rem + 5.6vw, 6.25rem);
+  display: grid;
+  justify-items: start;
 }
-.ledger__page:first-child {
-  border-radius: 4px 4px 0 0;
+.stand__intro .title--chapter {
+  font-size: clamp(1.75rem, 1.45rem + 1.1vw, 2.75rem);
+  line-height: 1.04;
 }
-.ledger__page:last-child {
-  border-radius: 0 0 4px 4px;
-  box-shadow: 0 1px 0 #efe3cb, 0 2px 0 #cdb98f, 0 3px 0 #efe3cb, 0 4px 0 #cdb98f, 0 5px 0 #efe3cb, 0 6px 0 #a98f5e;
+.stand__intro .title__no {
+  font-size: max(0.46em, 1rem);
 }
-.ledger__page h4 {
+.stand__intro .stand__words {
+  max-width: 10.4em;
+  margin-top: 14px;
+  font-size: var(--words);
+  line-height: 0.96;
+}
+/* The facts below show it. (The size keeps its hidden lines out of measurements of the page's text.) */
+.stand__intro > .lede {
+  position: absolute;
+  overflow: hidden;
+  width: 1px;
+  height: 1px;
   margin: 0;
-  font: 700 25px / var(--line) var(--font-playfair);
+  clip: rect(0 0 0 0);
+  font-size: 1px;
+  white-space: nowrap;
 }
-.ledger__page ul {
+/* The button. In the source it comes before the statement, to the eye after it. */
+.stand__intro > div {
+  order: 1;
+  margin-top: 26px;
+}
+
+/* ---- Three facts ------------------------------------------------------------ */
+.facts {
+  position: relative;
+  margin: 34px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.facts li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  align-items: center;
+  min-height: 60px;
+}
+.facts li::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  height: 1px;
+  background-color: var(--line-strong);
+  transform-origin: 0 0;
+}
+.facts__figure {
+  display: block;
+  overflow: hidden;
+  padding-block: 0.06em 0.12em;
+  margin-block: -0.06em -0.12em;
+  font-size: 2.75rem;
+  color: var(--gold-text);
+}
+.facts__figure > span {
+  display: block;
+}
+.facts__label {
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+  text-wrap: balance;
+  color: var(--light);
+}
+@media (min-width: 640px) {
+  .facts {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    padding-top: 28px;
+  }
+  .facts::before {
+    /* one line across, instead of one per fact */
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    height: 1px;
+    background-color: var(--line-strong);
+    transform-origin: 0 0;
+  }
+  .facts li {
+    display: block;
+    min-height: 0;
+    padding-inline: clamp(18px, 2vw, 30px);
+  }
+  .facts li:first-child {
+    padding-left: 0;
+  }
+  .facts li:first-child::before {
+    content: none;
+  }
+  .facts li::before {
+    inset: -28px auto 0 0;
+    width: 1px;
+    height: auto;
+  }
+  .facts__figure {
+    font-size: clamp(3.25rem, 2.2rem + 2.6vw, 5rem);
+  }
+  .facts__label {
+    display: block;
+    margin-top: 8px;
+    font-size: clamp(1rem, 0.94rem + 0.2vw, 1.125rem);
+  }
+}
+@media (min-width: 1024px) {
+  .stand__text {
+    padding-bottom: clamp(40px, 6.4vh, 72px);
+  }
+  /* The letters stand on the left: the city stays clear on the right. */
+  .stand__text::before {
+    background:
+      linear-gradient(90deg, rgb(var(--veil) / 0.62) 0, rgb(var(--veil) / 0.5) 34%, rgb(var(--veil) / 0) 64%),
+      linear-gradient(180deg, rgb(var(--veil) / 0) 42%, rgb(var(--veil) / 0.62) 80%, rgb(var(--veil)) 100%);
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 calc(var(--rise) + 10px));
+    mask-image: linear-gradient(180deg, transparent, #000 calc(var(--rise) + 10px));
+  }
+  .stand__intro {
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 48px;
+  }
+  .stand__intro > :is(h2, h3) {
+    grid-column: 1;
+  }
+  /* The button stands on the line of the statement's last words, at the right edge of the page. */
+  .stand__intro > div {
+    grid-area: 2 / 2;
+    align-self: end;
+    margin: 0 0 calc(var(--words) * 0.2);
+  }
+  .stand__intro .stand__words {
+    grid-row: 2;
+  }
+  .facts {
+    margin-top: 40px;
+  }
+}
+
+/* On a low window the letters stand before the sky: the veil goes all the way across. */
+@media (min-width: 1024px) and (max-height: 740px) {
+  .stand__text::before {
+    --rise: 32vh;
+    background: linear-gradient(
+      180deg,
+      rgb(var(--veil) / 0),
+      rgb(var(--veil) / 0.2) calc(var(--rise) * 0.5),
+      rgb(var(--veil) / 0.56) calc(var(--rise) + 60px),
+      rgb(var(--veil) / 0.8) 78%,
+      rgb(var(--veil)) 100%
+    );
+  }
+}
+
+/* Once, when they are first seen: the lines are drawn, the figures rise out of theirs. */
+@media (prefers-reduced-motion: no-preference) {
+  html.motion-ok .facts::before,
+  html.motion-ok .facts li::before {
+    transition: transform 900ms var(--ease-enter) calc(var(--n, 0) * 90ms);
+  }
+  html.motion-ok .facts__figure > span {
+    transition: transform 1000ms var(--ease-enter) calc(180ms + var(--n, 0) * 90ms);
+  }
+  html.motion-ok .facts__label {
+    transition: opacity 700ms ease calc(420ms + var(--n, 0) * 90ms);
+  }
+  .facts li:nth-child(2) {
+    --n: 1;
+  }
+  .facts li:nth-child(3) {
+    --n: 2;
+  }
+  html.motion-ok .facts:not([data-seen])::before,
+  html.motion-ok .facts:not([data-seen]) li::before {
+    transform: scaleX(0);
+  }
+  html.motion-ok .facts:not([data-seen]) .facts__figure > span {
+    transform: translateY(112%);
+  }
+  html.motion-ok .facts:not([data-seen]) .facts__label {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: no-preference) and (min-width: 640px) {
+  html.motion-ok .facts:not([data-seen]) li::before {
+    transform: scaleY(0);
+  }
+}
+
+/* ---- On the ground below the photo -------------------------------------------- */
+.compare {
+  padding-top: clamp(88px, 11vw, 168px);
+}
+.means {
+  padding-block: clamp(96px, 11vw, 176px) clamp(96px, 11vw, 168px);
+}
+.ind-head .title {
+  max-width: 12em;
+  font-size: clamp(2.25rem, 1.55rem + 2.75vw, 4rem);
+  line-height: 1;
+}
+.ind-head .title span {
+  display: block;
+}
+.ind-head .title span:first-child:not(:last-child) {
+  color: #b9aca4;
+}
+.ind-head .lede {
+  margin-top: 22px;
+  text-wrap: balance;
+}
+@media (min-width: 1180px) {
+  .ind-head {
+    display: grid;
+    grid-template-columns: var(--col-ours) minmax(0, 1fr);
+    align-items: end;
+  }
+  .ind-head .lede {
+    margin: 0 0 4px;
+    padding-left: var(--in);
+  }
+}
+
+/* ---- The table ------------------------------------------------------------------ */
+.versus {
+  position: relative;
+  display: block;
+  margin-top: 44px;
+  font-size: 16px;
+  line-height: 1.5;
+  text-align: left;
+  color: var(--soft);
+}
+.versus::before {
+  /* the ground of the Evalative column, under a gold hairline */
+  content: "";
+  position: absolute;
+  inset: 0 0 0 50%;
+  border-top: 1px solid var(--gold);
+  background-color: rgb(255 234 214 / 0.08);
+}
+.versus :is(thead, tbody) {
+  position: relative;
+  display: block;
+}
+.versus tr {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.versus tbody tr {
+  padding: 16px 0 24px;
+  border-top: 1px solid var(--line);
+}
+.versus :is(th, td) {
+  padding: 0;
+  font-weight: 500;
+}
+/* The empty corner takes no room, but stays a cell: without it the two headings move one column on. */
+.versus thead td {
+  grid-column: 1 / -1;
+  height: 0;
+}
+.versus thead th {
+  padding: 16px 14px 18px 0;
+  font-family: var(--letters);
+  font-size: 1.75rem;
+  line-height: 1.02;
+  letter-spacing: -0.01em;
+  color: #b9aca4;
+  text-wrap: balance;
+}
+.versus tbody th {
+  grid-column: 1 / -1;
+  padding: 0 50% 10px 0;
+  font-size: 14px;
+  color: #b9aca4;
+}
+.versus tbody td {
+  padding-right: 14px;
+  text-wrap: balance;
+}
+/* A second thought begins its own line. */
+.versus__unit + .versus__unit {
+  display: inline-block;
+}
+.versus tr > :last-child {
+  padding-inline: 16px 6px;
+  color: var(--light);
+}
+@media (min-width: 768px) {
+  .versus {
+    display: table;
+    width: 100%;
+    margin-top: clamp(48px, 5vw, 76px);
+    table-layout: fixed;
+    border-collapse: collapse;
+    font-size: clamp(1.0625rem, 0.98rem + 0.25vw, 1.1875rem);
+  }
+  .versus::before {
+    inset: 0 0 0 var(--col-ours);
+  }
+  .versus thead {
+    display: table-header-group;
+  }
+  .versus tbody {
+    display: table-row-group;
+  }
+  .versus tr {
+    display: table-row;
+  }
+  .versus thead td {
+    display: table-cell;
+    width: var(--col-name);
+  }
+  .versus thead th:last-child {
+    width: calc(100% - var(--col-ours));
+  }
+  .versus :is(th, td) {
+    vertical-align: baseline;
+  }
+  .versus thead th {
+    padding: 26px 32px 28px 0;
+    font-size: clamp(1.75rem, 1.4rem + 0.9vw, 2.25rem);
+  }
+  .versus tbody :is(th, td) {
+    padding: 28px 32px 30px 0;
+    border-top: 1px solid var(--line);
+  }
+  .versus tbody th {
+    font-size: 16px;
+  }
+  .versus tr > :last-child {
+    padding-inline: var(--in);
+  }
+  /* Words that go to the next line together. A piece that is itself longer than one line would give
+     the row the baseline of its last line, so the long one waits for the wide table. */
+  .versus__unit:last-child {
+    display: inline-block;
+  }
+}
+@media (min-width: 1180px) {
+  .versus tbody td {
+    text-wrap: pretty;
+  }
+  .versus__unit {
+    display: inline-block;
+  }
+}
+
+.compare__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 40px;
+  padding-top: 22px;
+}
+.compare__foot .status-tag {
+  align-items: baseline;
+  font-size: 16px;
+  line-height: 1.55;
+  text-wrap: balance;
+}
+.compare__foot .status-tag > span[aria-hidden] {
+  translate: 0 -2px;
+}
+
+/* ---- Lines of type ------------------------------------------------------------- */
+.means__group {
+  padding-top: clamp(44px, 5vw, 72px);
+}
+.means__group + .means__group {
+  padding-top: clamp(40px, 4vw, 60px);
+}
+.means h4,
+.means li {
+  font-family: var(--letters);
+  font-size: clamp(1.75rem, 1rem + 1.55vw, 2.625rem);
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.01em;
+}
+.means h4 {
+  color: #b9aca4;
+}
+.means ul {
   margin: 0;
   padding: 0;
   list-style: none;
 }
-.ledger__page li {
-  position: relative;
-  font: 600 clamp(15px, 4.1vw, 18px) / var(--line) var(--font-montserrat);
-  letter-spacing: -0.005em;
-}
-.ledger__tick {
-  position: absolute;
-  left: -50px;
-  top: 5px;
-  width: 27px;
-  overflow: visible;
-  fill: none;
-  stroke: #9a3412;
-  stroke-width: 3;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-@media (min-width: 768px) {
-  .ledger {
-    --line: 44px;
-  }
-  .ledger__book {
-    grid-template-columns: 1fr 1fr;
-  }
-  .ledger__book::before {
-    inset: -13px -26px -26px;
-  }
-  .ledger__book::after {
-    /* the ribbon */
-    content: "";
-    position: absolute;
-    left: calc(50% + 7px);
-    bottom: -54px;
-    width: 17px;
-    height: 72px;
-    background: linear-gradient(90deg, #7e2418, #c1452b 40%, #8e2a1b);
-    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% calc(100% - 9px), 0 100%);
-    transform: rotate(-3deg);
-    transform-origin: 50% 0;
-  }
-  .ledger__page {
-    padding: var(--line) 34px calc(var(--line) * 1.75) 84px;
-    background-position: 0 0, 19px 0, 0 calc(var(--line) - 8px);
-  }
-  .ledger__page:first-child {
-    border-radius: 5px 0 0 5px;
-    transform-origin: 100% 50%;
-    transform: rotateY(5deg);
-    box-shadow:
-      inset -46px 0 46px -30px rgb(60 34 12 / 0.42),
-      -1px 1px 0 #efe3cb, -2px 2px 0 #cdb98f, -3px 3px 0 #efe3cb, -4px 4px 0 #cdb98f, -5px 5px 0 #efe3cb, -6px 6px 0 #a98f5e;
-  }
-  .ledger__page:last-child {
-    border-radius: 0 5px 5px 0;
-    transform-origin: 0 50%;
-    transform: rotateY(-5deg);
-    box-shadow:
-      inset 46px 0 46px -30px rgb(60 34 12 / 0.42),
-      1px 1px 0 #efe3cb, 2px 2px 0 #cdb98f, 3px 3px 0 #efe3cb, 4px 4px 0 #cdb98f, 5px 5px 0 #efe3cb, 6px 6px 0 #a98f5e;
-  }
-  .ledger__page h4 {
-    font-size: 30px;
-  }
-  .ledger__page li {
-    font-size: clamp(17px, 0.5rem + 1.1vw, 20px);
-  }
-  .ledger__tick {
-    left: -62px;
-    top: 7px;
-    width: 32px;
-  }
-  /* It falls open. */
-  html.motion-ok .needs-seen:not([data-seen]) .ledger__page:first-child {
-    transform: rotateY(76deg);
-  }
-  html.motion-ok .needs-seen:not([data-seen]) .ledger__page:last-child {
-    transform: rotateY(-76deg);
-  }
-  html.motion-ok .needs-seen[data-seen] .ledger__page {
-    transition: transform 1100ms var(--ease-enter);
-  }
-}
-@media (min-width: 768px) {
-  .stake,
-  .compare {
-    width: calc(100% - 64px);
-  }
-  .stake__words,
-  .stake__more {
-    grid-template-columns: 1fr 1fr;
-    column-gap: 48px;
-  }
-}
-@media (min-width: 1024px) {
-  .stake,
-  .compare {
-    width: calc(100% - 96px);
-  }
-  .stake {
-    padding-top: 104px;
-  }
-  .ledger {
-    margin-top: -46px;
-  }
-}
-
-/* ---- Two houses ------------------------------------------------------------ */
-.compare {
-  padding: 104px 0 88px;
-}
-.compare__head h3 span {
-  max-width: 9.6em;
-  margin-inline: auto;
-}
-.compare__head h3 {
-  display: grid;
-  gap: 6px;
-  margin: 0;
-  font: 700 clamp(1.75rem, 1.3rem + 2vw, 2.875rem) / 1.08 var(--font-playfair);
-  letter-spacing: -0.014em;
-  color: #f7f1e6;
-  text-align: center;
+.means li {
+  padding: 15px 0 19px;
+  border-top: 1px solid var(--line);
+  color: var(--light);
   text-wrap: balance;
 }
-.compare__head p {
-  max-width: 62ch;
-  margin: 18px auto 0;
-  font: 400 clamp(1rem, 0.95rem + 0.25vw, 1.125rem) / 1.6 var(--font-montserrat);
-  color: #f7f1e6;
-  text-align: center;
-  text-wrap: balance;
-}
-.houses {
-  --cold: #97959c;
-  --warm: #e6d8bf;
-  position: relative;
-  margin-top: 34px;
-}
-.houses__roof {
-  display: flex;
-  position: relative;
-  z-index: 1;
-  margin-bottom: -1px;
-}
-.houses__roof svg {
-  display: block;
-  width: 50%;
-  overflow: visible;
-}
-.houses table {
-  position: relative;
-  width: 100%;
-  table-layout: fixed;
-  border-collapse: separate;
-  border-spacing: 0;
-}
-.houses :is(th, td) {
-  padding: 0;
-  vertical-align: middle;
-}
-/* Clapboard, and the corner boards that hold it. */
-.houses :is(thead th, td) {
-  --hi: #3a4256;
-  --mid: #2a3040;
-  --low: #171b27;
-  background-color: var(--mid);
-  background-image:
-    linear-gradient(90deg, rgb(5 4 10 / 0.42), transparent 26%, transparent 78%, rgb(5 4 10 / 0.3)),
-    repeating-linear-gradient(180deg, var(--hi) 0 1.5px, var(--mid) 1.5px 10.5px, var(--low) 10.5px 13px);
-  box-shadow: inset 7px 0 0 var(--cold), inset -4px 0 0 var(--cold);
-}
-.houses :is(thead th, td):last-child {
-  --hi: #7c5440;
-  --mid: #5a3a2c;
-  --low: #341f18;
-  box-shadow: inset 4px 0 0 var(--warm), inset -7px 0 0 var(--warm);
-}
-.houses td:last-child {
-  background-image:
-    linear-gradient(90deg, rgb(5 4 10 / 0.12), transparent 20%, transparent 80%, rgb(5 4 10 / 0.46)),
-    radial-gradient(64% 74% at 50% 46%, rgb(255 188 104 / 0.42), rgb(255 168 84 / 0.12) 62%, transparent 80%),
-    repeating-linear-gradient(180deg, var(--hi) 0 1.5px, var(--mid) 1.5px 10.5px, var(--low) 10.5px 13px);
-}
-.houses thead th {
-  position: relative;
-  padding: 16px 16px 18px;
-}
-.houses thead th::before {
-  /* under the eaves */
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
-  height: 26px;
-  background: linear-gradient(180deg, rgb(4 3 8 / 0.72), transparent);
-}
-.houses thead span {
-  position: relative;
-  display: grid;
-  place-items: center;
-  width: fit-content;
-  max-width: 100%;
-  min-height: 46px;
-  margin: 0 auto;
-  padding: 8px 12px 9px;
-  border-radius: 3px;
-  font: 600 14px/1.3 var(--font-montserrat);
-  text-align: center;
-  color: #f7f1e6;
-  background: linear-gradient(180deg, #1c2030, #12141f);
-  box-shadow: inset 0 0 0 1px rgb(200 205 225 / 0.3), 0 2px 0 #090a10, 0 8px 12px -3px rgb(2 2 6 / 0.7);
-}
-.houses thead th:last-child span {
-  padding-inline: 9px;
-  font: 700 clamp(18px, 5.7vw, 22px) / 1.2 var(--font-playfair);
-  letter-spacing: 0.005em;
-  color: #1a1a1a;
-  background: linear-gradient(180deg, #fffaf0, #f0e2c6);
-  box-shadow: inset 0 0 0 1px rgb(122 84 32 / 0.4), 0 2px 0 #b99c68, 0 9px 14px -3px rgb(20 8 4 / 0.8);
-}
-/* The board between two storeys carries the name of the storey. */
-.houses tbody th {
-  position: relative;
-  height: 40px;
-  padding: 0 14px 2px;
-  font: 700 15px/1.25 var(--font-montserrat);
-  text-align: center;
-  color: #17120f;
-  background: linear-gradient(90deg, var(--cold) 34%, var(--warm) 66%);
-  box-shadow: inset 0 2px 0 rgb(255 255 255 / 0.4), inset 0 -5px 0 rgb(40 26 20 / 0.26), 0 7px 9px -2px rgb(5 3 8 / 0.65);
-}
-.houses td {
-  height: 1px; /* lets the window fill the storey */
-  padding: 22px 16px 26px;
-}
-
-/* Four small panes over one: the lower one holds the answer. */
-.window {
-  --frame: #a9a7ae;
-  --frame-low: #6b6a74;
-  position: relative;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr);
-  grid-template-rows: auto 1fr;
-  gap: 6px;
-  height: 100%;
-  padding: 7px;
-  background: var(--frame);
-  box-shadow:
-    inset 0 1px 0 rgb(255 255 255 / 0.5),
-    0 0 0 1px rgb(8 8 14 / 0.4),
-    0 9px 14px -2px rgb(4 3 8 / 0.65);
-}
-.window::after {
-  /* the sill */
-  content: "";
-  position: absolute;
-  inset: auto -7px -9px;
-  height: 9px;
-  background: linear-gradient(180deg, var(--frame), var(--frame-low));
-  box-shadow: 0 7px 8px -2px rgb(4 3 8 / 0.7);
-}
-.window[data-on] {
-  --frame: #f3e8d2;
-  --frame-low: #a98f6a;
-}
-.window__top {
-  display: grid;
-  grid-template-columns: repeat(4, 1fr);
-  gap: 5px;
-}
-.window__top i {
-  height: 20px;
-}
-.window__top i,
-.window__glass {
-  background-color: #10131f;
-  background-image: linear-gradient(118deg, rgb(150 168 214 / 0.2) 0 18%, transparent 18.5% 26%, rgb(150 168 214 / 0.13) 26.5% 33%, transparent 33.5%);
-  box-shadow: inset 0 3px 5px rgb(0 0 0 / 0.6), inset 0 0 0 1px rgb(5 5 10 / 0.5);
-}
-.window__glass {
-  position: relative;
-  display: grid;
-  align-items: center;
-  padding: 11px 9px 12px;
-  font: 500 14px/1.45 var(--font-montserrat);
-  color: #f3eee4;
-  text-wrap: pretty;
-}
-.window[data-on] :is(.window__top i, .window__glass) {
-  color: #1a1009;
-  background-color: #f9c877;
-  background-image:
-    linear-gradient(90deg, rgb(168 78 22 / 0.4), transparent 9%, transparent 91%, rgb(168 78 22 / 0.4)),
-    radial-gradient(90% 120% at 50% 30%, #ffe6b0, #f8c26c 78%);
-  box-shadow: inset 0 3px 5px rgb(120 56 12 / 0.4), inset 0 0 0 1px rgb(120 60 20 / 0.5);
-}
-.window[data-on] .window__glass {
-  font-weight: 600;
-}
-.houses__ground {
-  position: relative;
-  height: 64px;
-  margin: 0 -10px;
-  background: linear-gradient(180deg, #4b4852 0 6px, #2a2831 6px 15px, #15141c 15px, rgb(21 20 28 / 0));
-}
-.houses__ground::before {
-  /* what falls out of the lit house on to the pavement */
-  content: "";
-  position: absolute;
-  inset: 0 0 0 50%;
-  background: linear-gradient(90deg, transparent, rgb(255 186 104 / 0.4) 22%, rgb(255 186 104 / 0.4) 78%, transparent);
-  -webkit-mask: linear-gradient(180deg, #000, transparent);
-  mask: linear-gradient(180deg, #000, transparent);
-}
-.houses__ground i,
-.houses__door {
-  display: none;
-}
-
-/* The lights come on, from the ground floor up. */
-.houses__attic,
-.window[data-on] :is(.window__top i, .window__glass) {
-  --late: calc((3 - var(--floor, -0.6)) * 190ms + 160ms);
-}
-html.motion-ok .needs-seen:not([data-seen]) :is(.houses__attic, .window[data-on] :is(.window__top i, .window__glass)) {
-  filter: brightness(0.16) saturate(0.6);
-}
-html.motion-ok .needs-seen[data-seen] :is(.houses__attic, .window[data-on] :is(.window__top i, .window__glass)) {
-  transition: filter 420ms linear(0, 0.7 18%, 0.2 34%, 0.9 52%, 0.75 68%, 1) var(--late);
-}
-
-.compare__foot {
-  margin: 22px auto 0;
-  max-width: 62ch;
-  font: 500 14px/1.6 var(--font-montserrat);
-  color: #d8cdc0;
-  text-align: center;
-}
-.compare__foot p {
-  margin: 0;
-}
-.compare__foot a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  color: #f7f1e6;
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-@media (min-width: 768px) {
-  .compare__head h3 {
-    grid-template-columns: 1fr 1fr;
-    column-gap: 48px;
-  }
-  .houses td {
-    padding: 26px 34px 34px;
-  }
-  .houses tbody th {
-    height: 46px;
-    font-size: 17px;
-  }
-  .houses thead th {
-    padding: 14px 24px 24px;
-  }
-  .houses thead span {
-    padding: 9px 24px 11px;
-    font-size: 17px;
-  }
-  .houses thead th:last-child span {
-    padding-inline: 24px;
-    font-size: 27px;
-  }
-  .houses :is(thead th, td) {
-    box-shadow: inset 13px 0 0 var(--cold), inset -7px 0 0 var(--cold);
-  }
-  .houses :is(thead th, td):last-child {
-    box-shadow: inset 7px 0 0 var(--warm), inset -13px 0 0 var(--warm);
-  }
-  .window {
-    gap: 8px;
-    padding: 9px;
-  }
-  .window__top {
-    gap: 7px;
-  }
-  .window__top i {
-    height: 30px;
-  }
-  .window__glass {
-    min-height: 82px;
-    padding: 14px 20px 15px;
-    font-size: 17px;
-    text-align: center;
-    text-wrap: balance;
-  }
+.means h4 {
+  padding-bottom: 14px;
 }
 @media (min-width: 1024px) {
-  .compare {
-    padding: 136px 0 120px;
+  .means__group {
+    display: grid;
+    grid-template-columns: var(--col-name) minmax(0, 1fr);
   }
-  .houses tbody:last-child td {
-    padding: 28px 190px 38px 36px;
+  .means h4 {
+    padding: 19px 8px 0 0;
+    border-top: 1px solid var(--line);
   }
-  .houses tbody:last-child td:last-child {
-    padding: 28px 36px 38px 190px;
-  }
-  .houses .houses__door {
-    position: absolute;
-    display: block;
-    right: 32px;
-    bottom: 0;
-    height: calc(100% - 14px);
-    max-height: 206px;
-    overflow: visible;
-    filter: drop-shadow(0 5px 7px rgb(4 3 8 / 0.6));
-  }
-  .houses td:last-child .houses__door {
-    right: auto;
-    left: 32px;
-  }
-  .houses .houses__ground i {
-    position: absolute;
-    display: block;
-    top: 0;
-    left: calc(50% - 184px);
-    width: 172px;
-    height: 34px;
-    background: linear-gradient(180deg, #8a8891 0 5px, #4a4853 5px 16px, #7a7882 16px 21px, #403e49 21px);
-    clip-path: polygon(10px 0, calc(100% - 10px) 0, calc(100% - 10px) 16px, 100% 16px, 100% 100%, 0 100%, 0 16px, 10px 16px);
-  }
-  .houses .houses__ground i + i {
-    left: calc(50% + 12px);
-    background: linear-gradient(180deg, #efdcb8 0 5px, #8c6a4a 5px 16px, #dcc49c 16px 21px, #75553b 21px);
-  }
-  .houses tbody:last-child .window::before {
-    content: none;
-  }
-  /* Shutters, folded back against the wall. */
-  .houses td {
-    position: relative;
-    z-index: 0;
-    padding-inline: 88px;
-  }
-  .window::before {
-    --leaf: #1d2233;
-    --slat: #2d344a;
-    content: "";
-    position: absolute;
-    inset: -2px -52px -5px;
-    z-index: -1;
-    background:
-      linear-gradient(90deg, transparent 46px, #000 46px calc(100% - 46px), transparent calc(100% - 46px)),
-      linear-gradient(90deg, var(--leaf) 5px, transparent 5px 41px, var(--leaf) 41px 46px, transparent 46px calc(100% - 46px), var(--leaf) calc(100% - 46px) calc(100% - 41px), transparent calc(100% - 41px) calc(100% - 5px), var(--leaf) calc(100% - 5px)),
-      linear-gradient(180deg, var(--leaf) 6px, transparent 6px calc(100% - 6px), var(--leaf) calc(100% - 6px)),
-      repeating-linear-gradient(180deg, var(--slat) 0 3px, #0d101a 3px 7px);
-    clip-path: polygon(0 0, 46px 0, 46px 100%, calc(100% - 46px) 100%, calc(100% - 46px) 0, 100% 0, 100% 100%, 0 100%);
-  }
-  .houses td:last-child .window::before {
-    --leaf: #2f3a2c;
-    --slat: #4a5a43;
+  .means li {
+    padding: 18px 0 24px;
   }
 }
-@media print {
-  .houses__roof,
-  .houses__ground {
-    display: none;
-  }
-  .houses *,
-  .stake *,
-  .compare * {
-    color: #1a1a1a !important;
-    background: none !important;
-    box-shadow: none !important;
-  }
-}
-@media (max-width: 359px) {
-  .houses td {
-    padding-inline: 11px;
-  }
-  .window::after {
-    inset-inline: -4px;
-  }
-  .window__glass {
-    padding-inline: 6px;
-    font-size: 12.5px;
+@media (forced-colors: active) {
+  .versus::before {
+    border: 1px solid CanvasText;
   }
 }

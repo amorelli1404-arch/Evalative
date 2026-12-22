@@ -734,6 +734,9 @@ html.js .nav-top--plain {
   --rail-chip: #1a1115;
   --rail-mark: #eccb6a;
 }
+html:not(.js) [data-progress-rail] {
+  display: none;
+}
 .rail {
   padding: 6px 0;
 }

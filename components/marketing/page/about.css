@@ -1,775 +1,434 @@
-/* /about (app/about/page.tsx): a set of house drawings. The plan with its
-   walls up, the house going up in chalk on the blue hour, the cut through the
-   ground, and the sheet with the notes. Paper itself is in evening.css. */
+/* /about (app/about/page.tsx).
 
-.about-h2 {
-  max-width: 16ch;
-  font: 700 clamp(2.25rem, 1.5rem + 2.9vw, 4rem) / 1.06 var(--font-playfair);
-  letter-spacing: -0.015em;
-  color: #f7f5ef;
-  text-wrap: balance;
-}
+   .about-open      a house at dusk, the page's name on its drive
+   .about-ground    dark ground: the text between the photos
+     .about-lead        what Evalative is
+     .about-questions   four questions, each a line between hairlines
+     .about-steps       the demo in three steps, beside one tall photo
+     .about-status      what works today and what does not
+     .about-means       what the numbers are
+   .about-stand     Long Beach at dusk: independence
+   .about-end       the farmhouse: the way into the sample dashboards */
 
-/* ---- What it is ---------------------------------------------------------- */
-.about-intro {
-  display: grid;
-  gap: 28px;
-  padding-block: 24px 40px;
-}
-.about-intro__lead {
-  max-width: 34ch;
-  font: 500 clamp(1.25rem, 1.05rem + 0.95vw, 1.75rem) / 1.45 var(--font-montserrat);
-  color: #f7f1e6;
-  text-wrap: pretty;
-}
-.about-intro__state {
-  align-self: end;
-  max-width: 40ch;
-}
-.about-intro__state p {
-  margin-top: 12px;
-  font: 400 16px/1.6 var(--font-montserrat);
-  color: #d8cdc0;
-}
-@media (min-width: 1024px) {
-  .about-intro {
-    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
-    column-gap: 56px;
-    padding-block: 40px 64px;
-  }
-  .about-intro__lead {
-    max-width: 38ch;
-  }
-}
-
-/* ---- The plan (FloorPlan.tsx) ---------------------------------------------- */
-.about-plan {
-  padding-block: 56px 88px;
-}
-.plan-scene {
-  margin-top: 36px;
-  perspective: 1300px;
-}
-.plan {
-  --wall: 2.75rem; /* how high the walls stand */
-  padding: 26px 16px 30px;
-  color: #1a1a1a;
-}
-.plan__house {
-  position: relative;
-  height: 60.5rem;
-  transform-style: preserve-3d;
-}
-.plan__floor {
-  position: absolute;
-  inset: 0 0 auto;
-  height: 51rem;
-  background: linear-gradient(115deg, #fff3da, #fffaf0 55%, #fdf3e0);
-}
-/* Evening light through the two windows on the left. */
-.plan__sun {
-  position: absolute;
-  left: 0;
-  width: 8rem;
-  background: linear-gradient(90deg, rgb(255 188 96 / 0.62), rgb(255 200 120 / 0.2) 60%, transparent);
-  transform-origin: 0 0;
-  transform: skewY(22deg);
-}
-.plan__sun--1 { top: 4.8rem; height: 5.4rem; }
-.plan__sun--2 { top: 21rem; height: 5.4rem; }
-
-/* The walls. Only planes that face the reader are drawn. */
-.plan__model,
-.plan__fly,
-.plan__rise {
-  position: absolute;
-  inset: 0;
-  transform-style: preserve-3d;
-  pointer-events: none;
-}
-.plan__model--wide {
-  display: none;
-}
-.wall {
-  display: contents;
-}
-.plan__model i {
-  position: absolute;
-  display: block;
-}
-.face {
-  backface-visibility: hidden;
-}
-.face--n,
-.face--s {
-  height: var(--wall);
-  transform-origin: 50% 0;
-}
-.face--w,
-.face--e {
-  width: var(--wall);
-  transform-origin: 0 50%;
-}
-/* The light stands low on the left, a little above: those two sides have the colour of the cover's word. */
-.face--n {
-  transform: rotateX(90deg);
-  background: var(--panes, none) 0 62% / 100% 46% no-repeat, linear-gradient(180deg, #7d3a1c, #c37a37 70%, #d18c43);
-}
-.face--s {
-  transform: translateZ(var(--wall)) rotateX(-90deg);
-  background: var(--panes, none) 0 38% / 100% 46% no-repeat, linear-gradient(180deg, #6b3420, #43190f);
-}
-.face--w {
-  transform: rotateY(-90deg);
-  background: var(--panes, none) 62% 0 / 46% 100% no-repeat, linear-gradient(90deg, #a8541f, #d99a45 70%, #e6ad5a);
-}
-.face--e {
-  transform: translateZ(var(--wall)) rotateY(90deg);
-  background: var(--panes, none) 38% 0 / 46% 100% no-repeat, linear-gradient(90deg, #5a2a1b, #35130c);
-}
-.plan__tops {
-  position: absolute;
-  inset: 0;
-  transform: translateZ(calc(var(--wall) + 0.6px)); /* clear of the faces' own edges */
-}
-.top {
-  background: #fffdf6;
-}
-.top::after {
-  /* The glass, drawn on the cut as in every plan. */
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: var(--panes, none);
-  opacity: 0.85;
-}
-.plan__casts {
-  position: absolute;
-  inset: 0;
-  opacity: 0.3;
-  filter: blur(3px);
-}
-.cast {
-  background: #4a240a;
-}
-.cast::after {
-  content: "";
-  position: absolute;
-  background: inherit;
-}
-.cast--h::after {
-  left: 0;
-  right: 0;
-  top: 100%;
-  height: 1.35rem;
-  transform-origin: 0 0;
-  transform: skewX(56deg);
-}
-.cast--v::after {
-  top: 0;
-  bottom: 0;
-  left: 100%;
-  width: 2rem;
-  transform-origin: 0 0;
-  transform: skewY(34deg);
-}
-/* The eye is above the middle of the screen, not above the middle of the
-   sheet: as the page moves the walls lean away from it, and the sheet lies still. */
-@supports (animation-timeline: view()) {
-  html.motion-ok .plan__fly {
-    animation: fly-over linear both;
-    animation-timeline: view();
-  }
-}
-@keyframes fly-over {
-  from {
-    transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, 0.62, 1, 0, 0, 0, 0, 1);
-  }
-  to {
-    transform: matrix3d(1, 0, 0, 0, 0, 1, 0, 0, 0, -0.62, 1, 0, 0, 0, 0, 1);
-  }
-}
-/* The entrance: the walls go up. */
-html.motion-ok .plan-scene:not([data-seen]) .plan__rise {
-  transform: scaleZ(0.01);
-}
-html.motion-ok .plan-scene:not([data-seen]) .plan__casts {
-  opacity: 0;
-}
-html.motion-ok .plan-scene[data-seen] .plan__rise {
-  transition: transform 1300ms linear(0, 0.02 4%, 0.12 10%, 0.58 27%, 0.86 38%, 1.03 49%, 1.055 57%, 1.03 68%, 0.995 82%, 1);
-}
-html.motion-ok .plan-scene[data-seen] .plan__casts {
-  transition: opacity 900ms linear 150ms;
-}
-
-/* The rooms. */
-.plan__rooms {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.room {
-  position: absolute;
-  left: 0;
-  right: 0;
-  display: flex;
-  flex-direction: column;
-  height: 17rem;
-  padding: 2.6rem 1.9rem 1.5rem 2.4rem;
+.evening.evening-page .chapter:is(.about-open, .about-ground, .about-stand, .about-end) {
+  --veil: 18 11 14; /* the ground (evening.css --ground), so every photo begins and ends in it */
   font-family: var(--font-montserrat);
+  color: var(--light);
 }
-.room--1 { top: 0; }
-.room--2 { top: 17rem; }
-.room--3 { top: 34rem; }
-.room h3 {
-  font: 700 1.5rem/1.18 var(--font-playfair);
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-}
-.room p {
-  margin-top: 0.5rem;
-  max-width: 34ch;
-  font-size: 0.9375rem;
-  line-height: 1.5;
-  color: #4a4038;
-  text-wrap: pretty;
-}
-@media (max-width: 359px) {
-  .room h3 {
-    font-size: 1.3125rem;
-  }
-}
-.room__sign,
-.plan__stairs,
-.plan__tree {
-  fill: none;
-  stroke: #8a6a34;
-  stroke-width: 1.25;
-  stroke-linejoin: round;
-  opacity: 0.75;
-}
-.room__sign {
-  margin-top: auto;
-  max-width: 100%;
-  max-height: 4rem;
-  align-self: flex-end;
-}
-.plan__stairs {
-  display: none;
-}
-/* Planned: a dashed line on the sheet, no walls. */
-.plan__later {
-  position: absolute;
-  left: 0;
-  right: 0;
-  top: 51.9rem;
-  height: 8.2rem;
-  display: grid;
-  align-content: center;
-  padding: 0 2.4rem;
-  border: 2px dashed #8a6a34;
-  border-top: 0;
-  font: 500 0.9375rem/1.5 var(--font-montserrat);
-  color: #4a4038;
-}
-/* The lot: tinted and hatched as ground is in a plan, so the white of the walls stands out from it. */
-.plan__site {
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: repeating-linear-gradient(135deg, rgb(110 78 34 / 0.1) 0 1px, transparent 1px 7px), rgb(176 134 66 / 0.24);
-  pointer-events: none;
-}
-.plan__tree {
-  position: absolute;
-  opacity: 0.6;
-}
-.plan__tree--1,
-.plan__tree--2,
-.plan__path {
-  display: none;
+:is(.about-ground, .about-stand, .about-end) .title:not(.title--sm) {
+  font-size: clamp(2.5rem, 1.55rem + 3.1vw, 4.5rem);
 }
 
-@media (min-width: 768px) {
-  .plan {
-    padding: 44px 36px 56px;
-  }
-  .plan__site {
-    inset: 14px;
-    border-radius: 2px;
-  }
-  .plan__house {
-    height: 35rem;
-  }
-  .plan__floor {
-    right: 24%;
-    height: 35rem;
-  }
-  .plan__model--tall {
-    display: none;
-  }
-  .plan__model--wide {
-    display: block;
-  }
-  .room {
-    right: auto;
-    height: auto;
-    padding: 2.6rem 1.4rem 1.2rem 2.2rem;
-  }
-  .room--1 { left: 0; top: 0; width: 38%; height: 18rem; }
-  .room--2 { left: 38%; top: 0; width: 38%; height: 20.5rem; }
-  .room--3 { left: 20%; top: 20rem; width: 56%; height: 15rem; padding-top: 2.8rem; padding-right: 13rem; justify-content: center; }
-  .room--3 .room__sign {
-    position: absolute;
-    right: 1.6rem;
-    bottom: 1.6rem;
-    width: 10rem;
-    max-height: none;
-  }
-  .plan__sun { width: 11rem; }
-  .plan__sun--1 { top: 4.4rem; height: 8.2rem; }
-  .plan__sun--2 { top: 23.4rem; height: 5.6rem; }
-  .plan__stairs {
-    display: block;
-    position: absolute;
-    left: 1.7rem;
-    top: 19.6rem;
-    width: 4rem;
-  }
-  .plan__later {
-    left: calc(76% + 0.45rem);
-    right: 0;
-    top: 3.5rem;
-    height: 15rem;
-    padding: 1.4rem;
-    border-top: 2px dashed #8a6a34;
-    border-left: 0;
-  }
-  .plan__tree--1 {
-    display: block;
-    right: 34px;
-    bottom: 60px;
-    width: 150px;
-  }
-  .plan__tree--2 {
-    display: block;
-    right: 158px;
-    bottom: 36px;
-    width: 92px;
-  }
+/* ---- The opener --------------------------------------------------------------- */
+/* The trees and the drive are dark by themselves: only the foot goes down, and the house stays lit above the name. */
+.about-open .page-open::before {
+  background: linear-gradient(180deg, rgb(var(--veil) / 0.34) 0, rgb(var(--veil) / 0) 24%, rgb(var(--veil) / 0) 46%, rgb(var(--veil) / 0.5) 64%, rgb(var(--veil) / 0.74) 84%, rgb(var(--veil)) 100%);
 }
-@media (min-width: 768px) and (max-width: 1023px) {
-  .room--3 {
-    padding-right: 10rem;
-  }
-  .room--3 .room__sign {
-    width: 8rem;
-  }
-  .plan__tree--1 {
-    width: 116px;
-  }
-  .plan__tree--2 {
-    display: none;
-  }
-}
-@media (min-width: 1024px) {
-  .plan {
-    padding: 56px 56px 72px;
-  }
-  .plan__later {
-    padding-left: 2.6rem; /* clear of the wall's shadow */
-  }
-  .room h3 {
-    font-size: 1.75rem;
-  }
-  .room p {
-    font-size: 1rem;
-  }
-}
-
-/* ---- The house goes up (HouseSteps.tsx) -------------------------------------- */
-/* Chalk needs a dark board: the photo's own house stays back behind the drawings. */
-.evening .about-hour--steps {
-  --veil-body: 0.89;
-}
-.about-steps {
-  padding-block: 120px 72px;
-}
-.steps {
-  display: grid;
-  gap: 56px;
-  margin: 28px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.steps__drawing {
-  display: block;
-  width: 100%;
-  max-width: 340px;
-  overflow: visible;
-}
-.steps__text {
-  max-width: 36ch;
-  margin-top: 8px;
-}
-.steps__text h3 {
-  font: 700 1.625rem/1.2 var(--font-playfair);
-  color: #f7f1e6;
-}
-.steps__text p {
-  margin-top: 10px;
-  font: 400 1rem/1.6 var(--font-montserrat);
-  color: #d8cdc0;
-  text-wrap: pretty;
-}
-.ln {
-  fill: none;
-  stroke: #d9d3e4;
-  stroke-width: 1.1;
-  stroke-opacity: 0.62;
-  stroke-linejoin: round;
-  stroke-linecap: round;
-}
-.ln--strong {
-  stroke: #f7f1e6;
-  stroke-width: 1.5;
-  stroke-opacity: 1;
-  stroke-linejoin: round;
-}
-.ln--far {
-  stroke-opacity: 0.3;
-}
-.ln--survey {
-  stroke-dasharray: 16 5 3 5;
-}
-.ln--next {
-  stroke: #f7f1e6;
-  stroke-opacity: 0.95;
-  stroke-width: 1.5;
-  stroke-dasharray: 6 5;
-}
-.ln--measure {
-  stroke: #ffc873;
-  stroke-opacity: 0.95;
-}
-.pin {
-  fill: #161120;
-}
-.wall-face {
-  fill: #1d1729;
-}
-.wall-face--side {
-  fill: #171221;
-}
-.wall-face--roof {
-  fill: #221a2e;
-}
-.lit {
-  fill: #ffc166;
-}
-.lit--door {
-  fill: #e08a3a;
-}
-.steps__figure {
-  fill: #ffd79a;
-  font: 600 17px/1 var(--font-montserrat);
-}
-.steps__what {
-  font-weight: 500;
-  font-size: 16px; /* never under 13px on the screen: a drawing is at least 270px wide */
-}
-/* Tablets: each drawing beside its words. */
-@media (min-width: 640px) and (max-width: 1023px) {
-  .steps {
-    gap: 28px;
-  }
-  .steps__one {
-    display: grid;
-    grid-template-columns: minmax(0, 320px) minmax(0, 1fr);
-    align-items: center;
-    column-gap: 56px;
-  }
-}
-@media (min-width: 1024px) {
-  .steps {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    column-gap: 40px;
-  }
-}
-/* The roof comes down on the third house. */
-html.motion-ok .needs-seen:not([data-seen]) .steps__roof {
-  transform: translateY(-64px);
-}
-html.motion-ok .needs-seen[data-seen] .steps__roof {
-  transition: transform 1200ms cubic-bezier(0.5, 0, 0.1, 1) 250ms;
-}
-
-/* ---- The cut through the ground (Footing.tsx) ---------------------------------- */
-/* The lawn is behind the storm's houses, the earth in front of them: what flies
-   goes behind the ground, and the house stands on the edge of the cut, right
-   over its footing. */
-.evening .photo-body > .ground {
-  z-index: auto;
-}
-.about-ground {
-  padding-top: 110px;
-}
-.ground__above {
-  position: relative;
-}
-.ground__above > h2 {
-  position: relative;
-  z-index: 2;
-}
-.ground__house {
-  z-index: 1;
-  width: min(92%, 460px);
-  aspect-ratio: 860 / 562;
-  margin: 20px auto 4px;
-}
-.ground__house img {
-  transform: translateY(11%); /* the picture has air under its lot */
-}
-.ground__cut {
-  position: relative;
-  padding-bottom: 150px;
-}
-.ground__cut::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 2;
-  background: linear-gradient(180deg, rgb(14 14 22 / 0) 30%, rgb(14 14 22)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='256' shape-rendering='crispEdges'%3E%3Cpath fill='%23211611' d='M0 0h256v256H0z'/%3E%3Cpath fill='%2318100d' d='M48 0h8v8h-8zM160 0h8v8h-8zM192 0h8v8h-8zM0 16h8v8h-8zM16 16h8v8h-8zM40 16h8v8h-8zM64 16h8v8h-8zM80 16h8v8h-8zM96 16h8v8h-8zM192 16h8v8h-8zM80 24h8v8h-8zM88 24h8v8h-8zM120 24h8v8h-8zM144 24h8v8h-8zM184 24h8v8h-8zM0 32h8v8h-8zM112 32h8v8h-8zM136 32h8v8h-8zM192 32h8v8h-8zM136 48h8v8h-8zM192 48h8v8h-8zM0 56h8v8h-8zM56 56h8v8h-8zM216 56h8v8h-8zM0 64h8v8h-8zM72 64h8v8h-8zM88 64h8v8h-8zM120 64h8v8h-8zM224 64h8v8h-8zM248 72h8v8h-8zM16 80h8v8h-8zM24 80h8v8h-8zM128 88h8v8h-8zM176 88h8v8h-8zM200 88h8v8h-8zM224 88h8v8h-8zM16 96h8v8h-8zM32 96h8v8h-8zM56 96h8v8h-8zM104 96h8v8h-8zM248 96h8v8h-8zM56 104h8v8h-8zM120 104h8v8h-8zM160 104h8v8h-8zM176 104h8v8h-8zM216 104h8v8h-8zM224 104h8v8h-8zM112 112h8v8h-8zM144 112h8v8h-8zM152 112h8v8h-8zM56 128h8v8h-8zM192 128h8v8h-8zM208 128h8v8h-8zM96 136h8v8h-8zM8 144h8v8h-8zM56 144h8v8h-8zM160 144h8v8h-8zM248 144h8v8h-8zM72 152h8v8h-8zM184 152h8v8h-8zM200 160h8v8h-8zM232 160h8v8h-8zM128 168h8v8h-8zM176 168h8v8h-8zM80 176h8v8h-8zM72 184h8v8h-8zM104 184h8v8h-8zM160 184h8v8h-8zM184 184h8v8h-8zM232 184h8v8h-8zM240 184h8v8h-8zM32 192h8v8h-8zM48 192h8v8h-8zM32 200h8v8h-8zM40 200h8v8h-8zM112 200h8v8h-8zM48 208h8v8h-8zM128 208h8v8h-8zM72 216h8v8h-8zM144 216h8v8h-8zM176 216h8v8h-8zM224 216h8v8h-8zM232 216h8v8h-8zM160 224h8v8h-8zM208 224h8v8h-8zM0 232h8v8h-8zM48 232h8v8h-8zM72 232h8v8h-8zM144 232h8v8h-8zM160 232h8v8h-8zM240 232h8v8h-8zM40 240h8v8h-8zM72 240h8v8h-8zM160 240h8v8h-8zM176 240h8v8h-8zM200 240h8v8h-8zM8 248h8v8h-8z'/%3E%3Cpath fill='%232b1c15' d='M80 0h8v8h-8zM96 0h8v8h-8zM120 0h8v8h-8zM168 0h8v8h-8zM184 0h8v8h-8zM208 0h8v8h-8zM88 8h8v8h-8zM144 8h8v8h-8zM192 8h8v8h-8zM224 8h8v8h-8zM24 16h8v8h-8zM248 16h8v8h-8zM0 24h8v8h-8zM192 24h8v8h-8zM16 32h8v8h-8zM80 32h8v8h-8zM104 32h8v8h-8zM200 32h8v8h-8zM208 32h8v8h-8zM240 32h8v8h-8zM32 40h8v8h-8zM192 40h8v8h-8zM16 48h8v8h-8zM32 48h8v8h-8zM104 48h8v8h-8zM144 56h8v8h-8zM152 56h8v8h-8zM168 56h8v8h-8zM208 56h8v8h-8zM232 56h8v8h-8zM8 64h8v8h-8zM96 64h8v8h-8zM200 64h8v8h-8zM176 72h8v8h-8zM216 72h8v8h-8zM232 72h8v8h-8zM88 80h8v8h-8zM8 88h8v8h-8zM72 88h8v8h-8zM216 88h8v8h-8zM24 104h8v8h-8zM80 104h8v8h-8zM168 104h8v8h-8zM184 104h8v8h-8zM8 112h8v8h-8zM16 112h8v8h-8zM88 112h8v8h-8zM168 112h8v8h-8zM104 120h8v8h-8zM128 120h8v8h-8zM8 128h8v8h-8zM48 128h8v8h-8zM72 128h8v8h-8zM152 128h8v8h-8zM176 128h8v8h-8zM232 128h8v8h-8zM72 136h8v8h-8zM88 136h8v8h-8zM136 136h8v8h-8zM160 136h8v8h-8zM40 144h8v8h-8zM32 152h8v8h-8zM40 152h8v8h-8zM88 152h8v8h-8zM96 152h8v8h-8zM176 152h8v8h-8zM64 160h8v8h-8zM80 160h8v8h-8zM88 160h8v8h-8zM136 160h8v8h-8zM160 160h8v8h-8zM208 168h8v8h-8zM8 176h8v8h-8zM32 176h8v8h-8zM40 176h8v8h-8zM64 176h8v8h-8zM144 184h8v8h-8zM192 184h8v8h-8zM224 184h8v8h-8zM160 192h8v8h-8zM240 192h8v8h-8zM128 200h8v8h-8zM160 200h8v8h-8zM184 200h8v8h-8zM8 208h8v8h-8zM80 208h8v8h-8zM176 208h8v8h-8zM224 208h8v8h-8zM136 216h8v8h-8zM152 216h8v8h-8zM208 216h8v8h-8zM248 216h8v8h-8zM72 224h8v8h-8zM128 224h8v8h-8zM80 232h8v8h-8zM56 240h8v8h-8zM64 240h8v8h-8zM152 240h8v8h-8zM248 240h8v8h-8zM184 248h8v8h-8zM248 248h8v8h-8z'/%3E%3Cpath fill='%234a382c' d='M200 0h8v8h-8zM208 24h8v8h-8zM248 56h8v8h-8zM0 104h8v8h-8zM152 144h8v8h-8zM0 192h8v8h-8zM232 192h8v8h-8zM200 208h8v8h-8zM16 240h8v8h-8z'/%3E%3Cpath fill='%233a281d' d='M72 8h8v8h-8zM152 8h8v8h-8zM112 16h8v8h-8zM160 16h8v8h-8zM208 16h8v8h-8zM24 32h8v8h-8zM72 32h8v8h-8zM56 48h8v8h-8zM128 48h8v8h-8zM80 56h8v8h-8zM56 72h8v8h-8zM96 72h8v8h-8zM96 80h8v8h-8zM192 80h8v8h-8zM232 80h8v8h-8zM232 88h8v8h-8zM112 96h8v8h-8zM168 96h8v8h-8zM224 96h8v8h-8zM88 104h8v8h-8zM232 104h8v8h-8zM160 120h8v8h-8zM32 144h8v8h-8zM144 152h8v8h-8zM216 152h8v8h-8zM144 160h8v8h-8zM112 176h8v8h-8zM112 184h8v8h-8zM248 184h8v8h-8zM24 192h8v8h-8zM152 192h8v8h-8zM24 208h8v8h-8zM248 208h8v8h-8zM216 216h8v8h-8z'/%3E%3C/svg%3E") 0 0 / 256px;
-}
-.ground__lawn {
-  position: absolute;
-  z-index: 0;
-  left: 0;
-  right: 0;
-  bottom: 100%;
-  height: 190px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='192' height='48' shape-rendering='crispEdges'%3E%3Cpath fill='%231f2c17' d='M0 0h192v48H0z'/%3E%3Cpath fill='%2326361c' d='M0 0h6v6h-6zM24 0h6v6h-6zM66 0h6v6h-6zM132 0h6v6h-6zM144 0h6v6h-6zM162 0h6v6h-6zM186 0h6v6h-6zM30 6h6v6h-6zM36 6h6v6h-6zM102 6h6v6h-6zM126 6h6v6h-6zM156 6h6v6h-6zM168 6h6v6h-6zM174 6h6v6h-6zM18 12h6v6h-6zM42 12h6v6h-6zM66 12h6v6h-6zM72 12h6v6h-6zM156 12h6v6h-6zM186 12h6v6h-6zM24 18h6v6h-6zM60 18h6v6h-6zM78 18h6v6h-6zM114 18h6v6h-6zM186 18h6v6h-6zM6 24h6v6h-6zM78 24h6v6h-6zM108 24h6v6h-6zM114 24h6v6h-6zM120 24h6v6h-6zM156 24h6v6h-6zM0 30h6v6h-6zM12 30h6v6h-6zM48 30h6v6h-6zM60 30h6v6h-6zM72 30h6v6h-6zM96 30h6v6h-6zM126 30h6v6h-6zM150 30h6v6h-6zM168 30h6v6h-6zM186 30h6v6h-6zM18 36h6v6h-6zM24 36h6v6h-6zM108 36h6v6h-6zM126 36h6v6h-6zM12 42h6v6h-6zM24 42h6v6h-6zM90 42h6v6h-6zM114 42h6v6h-6zM120 42h6v6h-6zM162 42h6v6h-6z'/%3E%3Cpath fill='%23314522' d='M6 0h6v6h-6zM96 0h6v6h-6zM36 12h6v6h-6zM168 12h6v6h-6zM84 18h6v6h-6zM24 24h6v6h-6zM132 24h6v6h-6zM138 24h6v6h-6zM102 30h6v6h-6zM156 30h6v6h-6zM12 36h6v6h-6zM72 36h6v6h-6zM114 36h6v6h-6zM162 36h6v6h-6zM42 42h6v6h-6zM54 42h6v6h-6z'/%3E%3Cpath fill='%2318230f' d='M18 0h6v6h-6zM42 0h6v6h-6zM48 0h6v6h-6zM54 0h6v6h-6zM60 0h6v6h-6zM108 0h6v6h-6zM168 0h6v6h-6zM174 0h6v6h-6zM180 0h6v6h-6zM12 6h6v6h-6zM18 6h6v6h-6zM48 6h6v6h-6zM78 6h6v6h-6zM84 6h6v6h-6zM114 6h6v6h-6zM144 6h6v6h-6zM186 6h6v6h-6zM48 12h6v6h-6zM54 12h6v6h-6zM78 12h6v6h-6zM96 12h6v6h-6zM120 12h6v6h-6zM126 12h6v6h-6zM144 12h6v6h-6zM6 18h6v6h-6zM12 18h6v6h-6zM30 18h6v6h-6zM42 18h6v6h-6zM48 18h6v6h-6zM96 18h6v6h-6zM132 18h6v6h-6zM18 24h6v6h-6zM48 24h6v6h-6zM60 24h6v6h-6zM144 24h6v6h-6zM186 24h6v6h-6zM6 30h6v6h-6zM18 30h6v6h-6zM36 30h6v6h-6zM66 30h6v6h-6zM108 30h6v6h-6zM114 30h6v6h-6zM174 30h6v6h-6zM0 36h6v6h-6zM6 36h6v6h-6zM48 36h6v6h-6zM54 36h6v6h-6zM66 36h6v6h-6zM84 36h6v6h-6zM90 36h6v6h-6zM132 36h6v6h-6zM168 36h6v6h-6zM180 36h6v6h-6zM0 42h6v6h-6zM6 42h6v6h-6zM30 42h6v6h-6zM36 42h6v6h-6zM48 42h6v6h-6zM78 42h6v6h-6zM84 42h6v6h-6zM102 42h6v6h-6zM108 42h6v6h-6zM126 42h6v6h-6zM132 42h6v6h-6zM150 42h6v6h-6zM156 42h6v6h-6zM174 42h6v6h-6z'/%3E%3C/svg%3E") 0 100% / 192px;
-  -webkit-mask-image: linear-gradient(180deg, transparent, #000 78%);
-  mask-image: linear-gradient(180deg, transparent, #000 78%);
-}
-/* Turf hangs over the edge. */
-.ground__cut::after {
-  content: "";
-  position: absolute;
-  z-index: 2;
-  inset: 0 0 auto;
-  height: 18px;
-  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='24' shape-rendering='crispEdges'%3E%3Cpath fill='%2326361c' d='M0 0H240V12V12H234V18H228V12H216V6H210V18H204V12H186V12H180V24H162V12H150V6H144V12H132V12H126V12H114V12H108V12H96V24H90V18H78V12H60V12H54V12H42V24H36V6H24V24H12V24H0z'/%3E%3C/svg%3E") 0 0 / 180px 18px repeat-x;
-  pointer-events: none;
-}
-.ground__below {
-  position: relative;
-  z-index: 2;
-  padding-top: 26px;
-}
-/* Three courses of stone in cubes of their own, each deeper than the one above
-   it, so that one sees the ledge it leaves. */
-.footing {
-  --ledge: 12px;
-  display: grid;
-  justify-items: center;
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.footing li {
-  position: relative;
-  width: var(--wide);
-  margin-top: var(--ledge);
-  padding: 26px 20px 28px;
-  font: 700 clamp(1.1875rem, 1.05rem + 0.6vw, 1.5rem) / 1.3 var(--font-playfair);
-  letter-spacing: -0.005em;
-  text-align: center;
-  text-wrap: balance;
-  color: #1a1a1a;
-  text-shadow: 0 1px 0 rgb(255 255 255 / 0.8);
-  background: linear-gradient(180deg, rgb(120 84 32 / 0) 40%, rgb(120 84 32 / 0.2)), url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='256' height='96' shape-rendering='crispEdges'%3E%3Cpath fill='%23f1e6d0' d='M0 0h256v96H0z'/%3E%3Cpath fill='%23f5ebd7' d='M48 0h8v8h-8zM80 0h8v8h-8zM96 0h8v8h-8zM120 0h8v8h-8zM160 0h8v8h-8zM168 0h8v8h-8zM184 0h8v8h-8zM192 0h8v8h-8zM208 0h8v8h-8zM88 8h8v8h-8zM144 8h8v8h-8zM192 8h8v8h-8zM224 8h8v8h-8zM0 16h8v8h-8zM16 16h8v8h-8zM24 16h8v8h-8zM40 16h8v8h-8zM64 16h8v8h-8zM80 16h8v8h-8zM96 16h8v8h-8zM192 16h8v8h-8zM248 16h8v8h-8zM0 24h8v8h-8zM80 24h8v8h-8zM88 24h8v8h-8zM120 24h8v8h-8zM144 24h8v8h-8zM184 24h8v8h-8zM192 24h8v8h-8zM0 32h8v8h-8zM16 32h8v8h-8zM80 32h8v8h-8zM104 32h8v8h-8zM112 32h8v8h-8zM136 32h8v8h-8zM192 32h8v8h-8zM200 32h8v8h-8zM208 32h8v8h-8zM240 32h8v8h-8zM32 40h8v8h-8zM192 40h8v8h-8zM16 48h8v8h-8zM32 48h8v8h-8zM104 48h8v8h-8zM136 48h8v8h-8zM192 48h8v8h-8zM0 56h8v8h-8zM56 56h8v8h-8zM144 56h8v8h-8zM152 56h8v8h-8zM168 56h8v8h-8zM208 56h8v8h-8zM216 56h8v8h-8zM232 56h8v8h-8zM0 64h8v8h-8zM8 64h8v8h-8zM72 64h8v8h-8zM88 64h8v8h-8zM96 64h8v8h-8zM120 64h8v8h-8zM200 64h8v8h-8zM224 64h8v8h-8zM176 72h8v8h-8zM216 72h8v8h-8zM232 72h8v8h-8zM248 72h8v8h-8zM16 80h8v8h-8zM24 80h8v8h-8zM88 80h8v8h-8zM8 88h8v8h-8zM72 88h8v8h-8zM128 88h8v8h-8zM176 88h8v8h-8zM200 88h8v8h-8zM216 88h8v8h-8zM224 88h8v8h-8z'/%3E%3Cpath fill='%23eee2ca' d='M88 0h8v8h-8zM200 0h8v8h-8zM24 8h8v8h-8zM64 8h8v8h-8zM72 8h8v8h-8zM80 8h8v8h-8zM152 8h8v8h-8zM216 8h8v8h-8zM232 8h8v8h-8zM8 16h8v8h-8zM112 16h8v8h-8zM120 16h8v8h-8zM144 16h8v8h-8zM160 16h8v8h-8zM208 16h8v8h-8zM216 16h8v8h-8zM232 16h8v8h-8zM240 16h8v8h-8zM16 24h8v8h-8zM32 24h8v8h-8zM112 24h8v8h-8zM208 24h8v8h-8zM224 24h8v8h-8zM248 24h8v8h-8zM24 32h8v8h-8zM56 32h8v8h-8zM72 32h8v8h-8zM88 32h8v8h-8zM120 32h8v8h-8zM144 32h8v8h-8zM16 40h8v8h-8zM96 40h8v8h-8zM56 48h8v8h-8zM96 48h8v8h-8zM112 48h8v8h-8zM128 48h8v8h-8zM176 48h8v8h-8zM248 48h8v8h-8zM48 56h8v8h-8zM72 56h8v8h-8zM80 56h8v8h-8zM112 56h8v8h-8zM192 56h8v8h-8zM248 56h8v8h-8zM128 64h8v8h-8zM136 64h8v8h-8zM0 72h8v8h-8zM56 72h8v8h-8zM96 72h8v8h-8zM144 72h8v8h-8zM168 72h8v8h-8zM0 80h8v8h-8zM96 80h8v8h-8zM112 80h8v8h-8zM160 80h8v8h-8zM192 80h8v8h-8zM232 80h8v8h-8zM112 88h8v8h-8zM168 88h8v8h-8zM232 88h8v8h-8zM248 88h8v8h-8z'/%3E%3C/svg%3E") 50% 0 / 256px;
-  box-shadow: inset 0 -4px 0 #a98a5c, 0 16px 20px -10px rgb(4 2 6 / 0.75);
-}
-.footing li::before {
-  content: "";
-  position: absolute;
-  inset: auto 0 calc(100% - 1px);
-  height: var(--ledge);
-  clip-path: polygon(14px 0, calc(100% - 14px) 0, 100% 100%, 0 100%);
-  background: linear-gradient(180deg, #d9c6a0, #fffaf0 70%);
-}
-.footing li:nth-child(1) { --wide: 84%; }
-.footing li:nth-child(2) { --wide: 92%; }
-.footing li:nth-child(3) { --wide: 100%; }
-.ground__note {
-  max-width: 58ch;
-  margin: 40px auto 0;
-  font: 400 1.0625rem/1.65 var(--font-montserrat);
-  color: #e6dccd;
-  text-wrap: pretty;
-}
-@media (min-width: 640px) {
-  .ground__note {
-    text-align: center;
-    text-wrap: balance;
-  }
-}
-
-/* ---- The notes ------------------------------------------------------------------- */
-.evening .photo-body > .about-notes-wrap {
-  z-index: auto;
-}
-/* The ground goes on under the sheet and is lost in the dark of the last street. */
-.about-notes-wrap::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 -130px;
-  z-index: 2;
-  background: linear-gradient(180deg, rgb(14 14 22) calc(100% - 260px), rgb(14 14 22 / 0));
-  pointer-events: none;
-}
-.about-notes {
-  z-index: 2;
-  top: -70px;
-  display: grid;
-  gap: 40px;
-  padding: 34px 24px 38px;
-}
-.about-notes h2 {
-  font: 700 clamp(1.625rem, 1.3rem + 1vw, 2.125rem) / 1.18 var(--font-playfair);
-  text-wrap: balance;
-}
-.about-notes p {
-  margin-top: 14px;
-  font: 400 1rem/1.7 var(--font-montserrat);
-  color: #33291f;
-  text-wrap: pretty;
-}
-.about-notes__act {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  margin-top: 24px;
-  text-align: center;
-}
-@media (min-width: 1024px) {
-  .about-notes {
-    grid-template-columns: 1fr 1fr;
-    gap: 64px;
-    padding: 56px 56px 60px;
-  }
-}
-
-/* ---- The empty lot (app/not-found.tsx, EmptyLot.tsx) ------------------------------- */
-.nowhere__open {
-  display: flex;
-  flex-direction: column;
-  justify-content: space-between;
+.about-open .page-open__in {
   min-height: 100vh;
   min-height: 100svh;
-  overflow-x: clip;
+  padding-block: 128px 40px;
 }
-.evening .nowhere__open::before {
-  background: linear-gradient(180deg, rgb(var(--veil) / 0.62) 0, rgb(var(--veil) / 0.62) 50%, rgb(var(--veil) / 0.3) 72%, rgb(var(--veil) / var(--veil-body)) 100%);
+.about-open .page-open h1 {
+  max-width: 27ch;
+  font-size: clamp(2.5rem, 1.66rem + 4.8vw, 6.25rem);
+  line-height: 0.95;
 }
-.nowhere__text {
-  width: 100%;
-  max-width: 1200px;
-  margin-inline: auto;
-  padding: 116px 20px 0;
-}
-.nowhere__title {
-  font: 700 clamp(2.75rem, 1.2rem + 5.6vw, 6.25rem) / 1 var(--font-playfair);
-  letter-spacing: -0.015em;
-  color: #f7f5ef;
-  text-wrap: balance;
-  outline: none;
-}
-.nowhere__text > p {
-  max-width: 46ch;
+.about-open .page-open__lede {
+  max-width: none;
   margin-top: 20px;
-  font: 400 clamp(1.0625rem, 1rem + 0.25vw, 1.1875rem)/1.6 var(--font-montserrat);
-  color: #f7f1e6;
+  text-wrap: balance;
+}
+
+/* ---- What it is ----------------------------------------------------------------- */
+.about-lead {
+  display: grid;
+  gap: 32px 48px;
+  padding-block: clamp(56px, 8vw, 112px) 0;
+}
+.about-lead > p {
+  max-width: 25em;
+  font-size: clamp(1.25rem, 1.1rem + 0.75vw, 1.75rem);
+  font-weight: 500;
+  line-height: 1.45;
   text-wrap: pretty;
 }
-.nowhere__ways {
+.about-lead > div {
+  max-width: 34ch;
+}
+.about-lead > div p {
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.6;
+  text-wrap: pretty;
+  color: var(--soft);
+}
+
+/* ---- The questions -------------------------------------------------------------- */
+.about-questions {
+  padding-top: clamp(96px, 11vw, 168px);
+}
+.about-questions ul {
+  margin: clamp(32px, 4vw, 56px) 0 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+}
+.about-questions li {
+  position: relative;
+  display: grid;
+  justify-items: start;
+  padding-block: 26px 18px;
+  border-top: 1px solid var(--line);
+}
+.about-questions h3 {
+  font-family: var(--letters);
+  font-size: clamp(2rem, 1.45rem + 2vw, 3.25rem);
+  font-weight: 500;
+  line-height: 1.02;
+  letter-spacing: -0.012em;
+  text-wrap: balance;
+}
+.about-questions p {
+  max-width: 40ch;
+  margin-top: 12px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.55;
+  text-wrap: pretty;
+  color: var(--soft);
+}
+.about-questions .text-link {
+  margin-top: 4px;
+}
+/* The whole row is the link. */
+.about-questions .text-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.about-questions .status-tag {
+  min-height: 44px;
+  margin-top: 4px;
+  font-size: 16px;
+}
+.about-questions li[data-planned] h3 {
+  color: #b9aca2; /* 8:1 */
+}
+
+/* ---- The steps -------------------------------------------------------------------- */
+.about-steps {
+  display: grid;
+  gap: 56px 48px;
+  padding-block: clamp(96px, 11vw, 168px) clamp(88px, 10vw, 152px);
+}
+.about-steps ol {
+  margin: clamp(32px, 4vw, 56px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.about-steps li {
+  display: grid;
+  grid-template-columns: 56px minmax(0, 1fr);
+  padding-block: 26px 30px;
+  border-top: 1px solid var(--line);
+}
+.about-steps li > .figure {
+  font-size: 2.75rem;
+  line-height: 0.86;
+  color: var(--gold-text);
+}
+.about-steps li p {
+  max-width: 34em;
+  margin-top: 10px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.6;
+  text-wrap: pretty;
+  color: var(--soft);
+}
+.about-numbers {
+  margin-top: 20px;
+}
+.about-numbers dl {
   display: flex;
   flex-wrap: wrap;
-  gap: 14px;
+  gap: 10px clamp(24px, 3vw, 40px);
+  margin-bottom: 10px;
+}
+.about-numbers dt {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--soft);
+}
+.about-numbers dd {
+  font-size: 18px;
+  font-weight: 600;
+}
+.about-steps__photo figure > div {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 4 / 5;
+  border-radius: 6px;
+}
+.about-steps__photo img {
+  object-fit: cover;
+  object-position: 50% 62%;
+}
+.about-steps__photo figcaption {
+  margin-top: 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--soft);
+}
+/* The photo opens upwards, once. */
+html.motion-ok .about-steps__photo figure > div {
+  clip-path: inset(100% 0 0 round 6px);
+}
+html.motion-ok .about-steps__photo img {
+  transform: scale(1.12);
+}
+html.motion-ok .about-steps__photo[data-seen] figure > div {
+  clip-path: inset(0 round 6px);
+  transition: clip-path 1.1s var(--ease-enter);
+}
+html.motion-ok .about-steps__photo[data-seen] img {
+  transform: none;
+  transition: transform 1.5s var(--ease-enter);
+}
+
+/* ---- Independence ------------------------------------------------------------------ */
+.about-stand {
+  display: flex;
+  align-items: flex-end;
+  min-height: 100vh;
+  min-height: 100svh;
+}
+.about-stand .wrap {
+  position: relative;
+  padding-block: 45vh clamp(48px, 6vw, 88px);
+}
+/* The light goes down under the letters and ends in the ground. */
+.about-stand .wrap::before {
+  content: "";
+  position: absolute;
+  inset: 16vh calc(50% - 50vw) 0;
+  z-index: -1;
+  background: linear-gradient(180deg, rgb(var(--veil) / 0), rgb(var(--veil) / 0.6) 32vh, rgb(var(--veil) / 0.68) 70%, rgb(var(--veil)) 100%);
+}
+.about-stand .title:not(.title--sm) {
+  max-width: 23ch;
+  font-size: clamp(2.375rem, 1.35rem + 3.8vw, 5rem);
+}
+.about-stand__second {
+  margin-top: 0.22em;
+}
+.about-stand__facts {
+  display: grid;
+  gap: 20px 48px;
+  margin-top: clamp(32px, 4vw, 52px);
+  padding-top: 24px;
+  border-top: 1px solid var(--line-strong);
+}
+.about-stand__facts p {
+  max-width: 38em;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+/* ---- What works -------------------------------------------------------------------- */
+.about-status {
+  padding-top: clamp(72px, 9vw, 136px);
+}
+.about-status__head p {
+  margin-top: 16px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--soft);
+}
+.about-status__columns {
+  display: grid;
+  gap: 56px 0;
+  margin-top: clamp(40px, 5vw, 72px);
+}
+.about-status__columns ul {
+  margin: 20px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.about-status__columns li {
+  padding-block: 18px 20px;
+  border-top: 1px solid var(--line);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.55;
+}
+.about-status__columns li > * {
+  display: block;
+  max-width: 34em;
+  text-wrap: pretty;
+}
+.about-status__columns strong {
+  font-size: 17px;
+  font-weight: 600;
+}
+.about-status__columns span {
+  margin-top: 2px;
+  color: var(--soft);
+}
+
+/* ---- What the numbers are ------------------------------------------------------------ */
+.about-means {
+  display: grid;
+  gap: 20px 48px;
+  margin-block: clamp(56px, 7vw, 104px) clamp(88px, 10vw, 152px);
+  padding-top: 32px;
+  border-top: 1px solid var(--line-strong);
+}
+.about-means p {
+  max-width: 38em;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.7;
+  text-wrap: pretty;
+  color: var(--soft);
+}
+
+/* ---- The end ---------------------------------------------------------------------------- */
+/* The house stands clear; the words begin below it, where the photo goes over into the ground. */
+.about-end .chapter-backdrop {
+  bottom: auto;
+  height: 72vh;
+  height: 72svh;
+}
+.about-end .chapter-backdrop__frame {
+  position: relative;
+  height: 100%;
+}
+.about-end .chapter-backdrop img {
+  object-position: 50% 78%;
+}
+.about-end .chapter-backdrop::after {
+  content: "";
+  position: absolute;
+  inset: 40% 0 -1px;
+  background: linear-gradient(180deg, rgb(var(--veil) / 0), rgb(var(--veil) / 0.3) 45%, rgb(var(--veil)) 100%);
+}
+.about-end__in {
+  display: grid;
+  gap: 18px 48px;
+  padding-block: 68vh clamp(48px, 5vw, 72px);
+  padding-block-start: 68svh;
+}
+.about-end .lede {
+  margin-top: 0;
+  color: var(--light);
+}
+.about-end__ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
   margin-top: 28px;
 }
-/* One street: the lots stand on one line, the neighbours run out of the picture. */
-.nowhere__street {
-  display: grid;
-  grid-template-columns: 1fr 1.32fr 1fr;
-  align-items: end;
-  flex: none;
-  align-self: center;
-  width: max(100%, 760px);
-  max-width: 1560px;
-  margin-top: 40px;
-}
-.nowhere__house {
-  --near: -17%;
-  aspect-ratio: 1.08;
-  margin-right: var(--near);
-}
-.nowhere__house--next {
-  margin: 0 0 0 var(--near);
-}
-.empty-lot {
-  display: block;
-  width: 100%;
-  height: auto;
-  overflow: visible;
-}
-.empty-lot path {
-  stroke-linejoin: round;
-}
-.empty-lot__plan {
-  fill: rgb(247 241 230 / 0.13);
-}
-.empty-lot__house {
-  fill: none;
-  stroke: #f7f1e6;
-  stroke-width: 2;
-  stroke-dasharray: 8 6;
-  stroke-opacity: 0.9;
-}
-.empty-lot__string {
-  fill: none;
-  stroke: #ffd79a;
-  stroke-width: 1.2;
-}
-.empty-lot__number {
-  font: 700 3.9px/1 var(--font-playfair);
-  fill: #1a1a1a;
-}
+
 @media (min-width: 640px) {
-  .nowhere__text {
-    padding-inline: 32px;
+  .about-stand__facts,
+  .about-status__columns {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .nowhere__street {
-    width: max(100%, 1080px);
+  /* One hairline down between the two. */
+  .about-status__columns > :first-child {
+    padding-right: clamp(24px, 4vw, 72px);
+    border-right: 1px solid var(--line);
   }
-  .nowhere__house {
-    --near: -6%;
+  .about-status__columns > :last-child {
+    padding-left: clamp(24px, 4vw, 72px);
   }
 }
 @media (min-width: 1024px) {
-  .nowhere__text {
-    padding: 136px 48px 0;
+  .about-lead {
+    grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
+  }
+  .about-questions li {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 330px) 124px;
+    align-items: center;
+    column-gap: 40px;
+    padding-block: 34px;
+  }
+  .about-questions :is(p, .text-link, .status-tag) {
+    margin-top: 0;
+  }
+  .about-questions :is(.text-link, .status-tag) {
+    justify-self: end;
+  }
+  .about-steps {
+    grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
+    column-gap: clamp(56px, 7vw, 112px);
+    align-items: start;
+  }
+  .about-steps li {
+    grid-template-columns: 88px minmax(0, 1fr);
+  }
+  .about-steps__photo {
+    position: -webkit-sticky;
+    position: sticky;
+    top: 100px;
+  }
+  .about-steps__photo figure > div {
+    aspect-ratio: auto;
+    height: min(76vh, 720px);
+  }
+  .about-status__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 48px;
+  }
+  .about-status__head .title {
+    max-width: 18ch;
+  }
+  /* The text on the left, the houses and the last light on the right. */
+  .about-stand .wrap::before {
+    background:
+      linear-gradient(180deg, rgb(var(--veil) / 0) 45%, rgb(var(--veil) / 0.74) 78%, rgb(var(--veil)) 100%),
+      linear-gradient(90deg, rgb(var(--veil) / 0.74) 0, rgb(var(--veil) / 0.62) 42%, rgb(var(--veil) / 0) 78%);
+    -webkit-mask-image: linear-gradient(180deg, transparent, #000 30vh);
+    mask-image: linear-gradient(180deg, transparent, #000 30vh);
+  }
+  .about-end .chapter-backdrop {
+    height: 100vh;
+    height: 100svh;
+  }
+  .about-end__in {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+    padding-block-start: 86svh;
+  }
+  .about-means {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
+  }
+  .about-means .title {
+    max-width: 12ch;
   }
 }
-/* A low laptop: the whole street is on the first screen. */
-@media (min-width: 1024px) and (max-height: 820px) {
-  .nowhere__text {
-    padding-top: 112px;
+@media (hover: hover) and (pointer: fine) {
+  .about-questions h3 {
+    transition: transform 420ms var(--ease-ui);
   }
-  .nowhere__street {
-    width: 1080px;
-    margin-top: 0;
+  .about-questions li:hover .text-link {
+    text-decoration-color: var(--gold);
+  }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .about-questions li:not([data-planned]):hover h3 {
+    transform: translateX(14px);
+  }
+}
+@media print {
+  .evening .chapter:is(.about-open, .about-ground, .about-stand, .about-end) :is(h1, h2, h3, p, dt, dd, strong, span, a, figcaption) {
+    color: var(--ink) !important;
   }
 }

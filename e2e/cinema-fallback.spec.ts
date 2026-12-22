@@ -21,6 +21,9 @@ test("a failed video falls back to the stills crossfade with the beats", async (
   await page.route(/\/media\/tour\/.*\.mp4/, (route) => route.abort());
   await page.goto("/", { waitUntil: "load" });
   const track = page.locator(".cinema-track");
+  // The page finds its lengths once it is awake: read places after that.
+  await expect(track).not.toHaveAttribute("data-mode", "pending");
+  await page.waitForTimeout(300);
   const filmTop = await docTop(page, ".cinema-film");
   await scrollToY(page, filmTop, 300);
   await expect(track).toHaveAttribute("data-mode", "stills", { timeout: 20_000 });
