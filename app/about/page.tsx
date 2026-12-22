@@ -231,7 +231,7 @@ export default function AboutPage() {
               meantime you can explore the sample Pro and Max dashboards.
             </p>
             <div className="about-end__ways">
-              <Link href="/demo-dashboard-pro" {...dashboards}>
+              <Link href="/demo-dashboard-pro?view=overview" {...dashboards}>
                 <span>Explore the sample dashboards</span>
               </Link>
               <Link href="/pricing" className="text-link">

@@ -15,7 +15,7 @@ export interface Plan {
   /** One line: who it is for. */
   blurb: string;
   features: PlanFeature[];
-  /** The sample dashboard of a paid plan. */
+  /** The sample dashboard of a paid plan, on its analysis: the workspace opens on a home screen that is empty for a visitor. */
   demo?: string;
 }
 
@@ -44,7 +44,7 @@ export const PLANS: readonly Plan[] = [
       { label: "Neighborhood analytics" },
       { label: "PDF report export", planned: true },
     ],
-    demo: "/demo-dashboard-pro",
+    demo: "/demo-dashboard-pro?view=overview",
   },
   {
     id: "max",
@@ -58,6 +58,6 @@ export const PLANS: readonly Plan[] = [
       { label: "Micro-market sensitivity and rate tracking", planned: true },
       { label: "Nearby Match", planned: true },
     ],
-    demo: "/demo-dashboard-max",
+    demo: "/demo-dashboard-max?view=overview",
   },
 ];

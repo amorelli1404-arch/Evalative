@@ -42,7 +42,7 @@ const SECTIONS: LegalSection[] = [
     heading: "Data sources & third parties",
     body: [
       "Evaluations are planned to use public US datasets (such as FRED, Zillow Research, the Redfin Data Center, BLS and the U.S. Census Bureau) and a geocoding service that places your address on a map. We also use standard infrastructure providers for hosting and sign-in, and will use a payment processor once paid plans open. These providers process data on our behalf under their own security and confidentiality obligations, and none of them receive your information for their own marketing use.",
-      "The 3D drone tours load their scenes and viewer from outside hosts (Amazon CloudFront for SuperSplat, and jsDelivr), which see your IP address when you open a tour.",
+      "The 3D drone tours load their scenes and viewer from outside hosts (Amazon CloudFront for SuperSplat, jsDelivr, and Google for fonts and a detection model), which see your IP address when you open a tour. The sample dashboards load a photo from Unsplash and map tiles from OpenStreetMap, which see your IP address when you open those views.",
     ],
   },
   {
@@ -69,7 +69,7 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "Cookies & analytics",
     body: [
-      "We use essential cookies to keep you logged in. The numbers you change in a dashboard are saved in your own browser. We don't run analytics or a newsletter today, and we don't use third-party ad-tracking cookies. If we add analytics, we'll update this policy first.",
+      "We use essential cookies to keep you logged in. What you enter in a dashboard (homes, names, figures, income, contact details, notes and photos) is saved in your own browser, not on our servers. Anyone who uses the same browser can see it, and it stays until you remove it or clear this site's data, even if you delete your account. We don't run analytics or a newsletter today, and we don't use third-party ad-tracking cookies. If we add analytics, we'll update this policy first.",
     ],
   },
   {

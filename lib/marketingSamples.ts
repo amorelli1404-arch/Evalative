@@ -1,4 +1,4 @@
-import { computeMockCapitalEvaluation, computeMockEvaluation } from "./mockEvaluation";
+import { NATIONAL_RECOUP_RATE, computeMockCapitalEvaluation, computeMockEvaluation } from "./mockEvaluation";
 import { DEFAULT_ASSUMPTIONS } from "./premiumTypes";
 
 /**
@@ -47,8 +47,7 @@ function renovationSample(): MarketingSample {
     verdict: "Renovate the kitchen now",
     number: `${evaluation.roi_percent}%`,
     numberCaption: `of the ${usd(cost)} cost comes back as home value (${usd(value)})`,
-    reason:
-      "A minor kitchen remodel typically recovers most of its cost; in this sample market, prices run above the national baseline, which lifts the return past 100%.",
+    reason: `A minor kitchen remodel typically recovers most of its cost; in this sample market, prices run above the national baseline, which lifts the return past 100%. At national averages, which the sample dashboards use, it returns about ${Math.round(NATIONAL_RECOUP_RATE.minor_kitchen_remodel * 100)}%.`,
     next: `Get two or three written contractor quotes and keep the project near the ${usd(cost)} this estimate assumes.`,
     confidence: Math.round(evaluation.confidence_score * 100),
   };

@@ -209,11 +209,13 @@ function Brand({ isCollapsed }: { isCollapsed: boolean }) {
 function Identity({ tier, isCollapsed, isCurrent, onOpen }: { tier: DashboardTier; isCollapsed: boolean; isCurrent: boolean; onOpen: () => void }) {
   const { name, photoUrl } = useProfile();
   const title = name ?? "Your workspace";
+  // The dashboard that is open, not a plan someone has: the samples open without one.
+  const tierLabel = tier === "max" ? "Max dashboard" : "Pro dashboard";
   return (
     <button
       type="button"
       onClick={onOpen}
-      aria-label={`${title}. Open your workspace profile`}
+      aria-label={isCollapsed ? `${title}. Open your workspace profile` : undefined}
       aria-current={isCurrent ? "page" : undefined}
       title={isCollapsed ? title : undefined}
       className="ws-nav-item w-full min-w-0 shrink-0 flex items-center gap-3 text-left h-[52px] pr-2"
@@ -224,7 +226,8 @@ function Identity({ tier, isCollapsed, isCurrent, onOpen }: { tier: DashboardTie
         <span className="ws-nav-label min-w-0 flex-1">
           {/* A long name takes a second line rather than losing its end. */}
           <span className="line-clamp-2 text-[14px] leading-tight" style={{ fontWeight: 600, color: COLORS.ink }}>{title}</span>
-          <span className="block" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{tier === "max" ? "Max plan" : "Pro plan"}</span>
+          <span className="block" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{tierLabel}</span>
+          <span className="sr-only">Open your workspace profile</span>
         </span>
       )}
     </button>
@@ -241,7 +244,7 @@ export default function Sidebar(props: SidebarProps) {
       <button
         type="button"
         onClick={() => setCommandScope("properties")}
-        aria-label={`Switch property. Open now: ${openProperty.label}, ${openProperty.state}`}
+        aria-label={isCollapsed ? `Switch property. Open now: ${openProperty.label}, ${openProperty.state}` : undefined}
         title={isCollapsed ? openProperty.label : undefined}
         className="ws-switcher w-full min-h-[44px] shrink-0 mb-4 flex items-center gap-3 text-left py-2 pr-3"
         style={{ paddingLeft: ICON_INSET_PX + 4, border: `1px solid ${COLORS.hairline}`, borderRadius: "var(--ws-radius)", backgroundColor: COLORS.canvas }}
@@ -252,6 +255,7 @@ export default function Sidebar(props: SidebarProps) {
             <span className="ws-nav-label min-w-0 flex-1">
               <span className="block truncate text-[14px]" style={{ fontWeight: 600, color: COLORS.ink }}>{openProperty.label}</span>
               <span className="block truncate" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{openProperty.state}</span>
+              <span className="sr-only">Switch property</span>
             </span>
             <span style={{ color: COLORS.inkFaint }}><Icon name="switcher" size={16} /></span>
           </>

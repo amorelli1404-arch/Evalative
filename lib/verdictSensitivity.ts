@@ -398,6 +398,7 @@ export function listMissingInformation(input: MissingInformationInput): MissingI
 
 export type NextActionKind =
   | "connect_property"
+  | "use_own_figures"
   | "wait_for_sync"
   | "retry_sync"
   | "check_valuation"
@@ -411,6 +412,7 @@ export type NextActionKind =
 /** What the button beside each suggestion says. */
 export const NEXT_ACTION_LABEL: Record<NextActionKind, string> = {
   connect_property: "Connect a property",
+  use_own_figures: "Use your own figures",
   wait_for_sync: "See sync status",
   retry_sync: "Open My Properties",
   check_valuation: "Check the valuation",
@@ -445,6 +447,8 @@ export interface NextActionInput {
   status: EvidenceCompleteness["status"];
   /** Set for a home kept in this browser: its figures are the user's, but the comparables around it are samples. */
   ownFigures?: OwnFigures;
+  /** False while addresses cannot be looked up; the sample then does not ask for one. */
+  canConnect?: boolean;
 }
 
 const RATING_LABEL = VERDICT_WORD;
@@ -534,6 +538,13 @@ function nearestWeakening(changes: VerdictChange[]): VerdictChange | null {
     .reduce<VerdictChange | null>((nearest, c) => (nearest === null || relativeMove(c) < relativeMove(nearest) ? c : nearest), null);
 }
 
+const SAMPLE_WITHOUT_ADDRESSES: NextAction = {
+  kind: "use_own_figures",
+  text: "Put in your own figures. This verdict describes a sample home.",
+  tab: "properties",
+  change: null,
+};
+
 /**
  * One next step, chosen from the verdict and what would change it. Priority:
  * get real data (or, on the user's own figures, act on their cash flow); then firm up a valuation too thin to support a Buy; then,
@@ -543,6 +554,7 @@ function nearestWeakening(changes: VerdictChange[]): VerdictChange | null {
  */
 export function suggestNextAction(input: NextActionInput): NextAction {
   if (input.status === "sample" && input.ownFigures) return ownFiguresAction(input.ownFigures);
+  if (input.status === "sample" && input.canConnect === false) return SAMPLE_WITHOUT_ADDRESSES;
   const statusAction = STATUS_ACTIONS[input.status];
   if (statusAction) return statusAction;
 

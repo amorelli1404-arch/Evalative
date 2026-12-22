@@ -41,7 +41,7 @@ export interface RoadmapItem {
 export const WORKS_TODAY: RoadmapItem[] = [
   { title: "The verdict format", body: "The four-part card with a confidence score, on sample data.", href: "#verdict", linkLabel: "See the sample verdicts" },
   { title: "Interactive sample demo", body: "Pick a decision, answer one or two questions, get a sample verdict.", href: "#demo", linkLabel: "Try the demo" },
-  { title: "Pro and Max dashboards", body: "Analysis workspaces you can explore with sample data.", href: "/demo-dashboard-pro", linkLabel: "Open the Pro sample" },
+  { title: "Pro and Max dashboards", body: "Analysis workspaces you can explore with sample data.", href: "/demo-dashboard-pro?view=overview", linkLabel: "Open the Pro sample" },
   { title: "Free accounts", body: "Sign-up and login. Evaluations still run on the sample home." },
   {
     title: "Drone tours demo",

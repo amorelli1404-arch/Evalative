@@ -38,6 +38,7 @@ import { EmptyState } from "./states";
 import { usePreviousValuation } from "./usePreviousValuation";
 import type { ValuationEvidence } from "./useValuationEvidence";
 import { useWorkspaceMetrics, type WorkspaceMetrics } from "./useWorkspaceMetrics";
+import { useWorkspace } from "./workspace/WorkspaceProvider";
 import StartingSizeNote from "./StartingSizeNote";
 import ValuationSpectrum from "./ValuationSpectrum";
 import type { PanelProps, TabKey } from "./PremiumDashboard";
@@ -184,10 +185,11 @@ function ValuationNotes({ evidence }: { evidence: ValuationEvidence }) {
 /** What only a connected address can show: how its value moved, the nearest listings and its local market. */
 function AroundTheProperty({ evidence, onNavigate }: { evidence: ValuationEvidence; onNavigate: (tab: TabKey) => void }) {
   const { propertyId } = useAssumptions().connectedProperty;
+  const canConnect = useWorkspace().accountStatus !== "notSwitchedOn";
   if (propertyId === null) {
     return (
-      <EmptyState title="Value history, nearby listings and local figures" action={<SecondaryButton onClick={() => onNavigate("properties")} className="no-print">Connect an address</SecondaryButton>}>
-        These describe a real place, so they appear once an address is connected.
+      <EmptyState title="Value history, nearby listings and local figures" action={canConnect && <SecondaryButton onClick={() => onNavigate("properties")} className="no-print">Connect an address</SecondaryButton>}>
+        These describe a real place, so they appear once an address is connected{canConnect ? "." : ", which isn't possible yet."}
       </EmptyState>
     );
   }

@@ -755,8 +755,8 @@ const PARTS: { id: ChapterId; line: string; photo: PhotoKey }[] = [
 
 const PLANS: { name: string; price: string; per?: string; note: string; href: string }[] = [
   { name: "Free", price: "$0", note: "Works today on the sample home", href: "/#demo" },
-  { name: "Pro", price: "$9.99", per: "/mo", note: "Not on sale yet. See the sample dashboard", href: "/demo-dashboard-pro" },
-  { name: "Max", price: "$19.99", per: "/mo", note: "Not on sale yet. See the sample dashboard", href: "/demo-dashboard-max" },
+  { name: "Pro", price: "$9.99", per: "/mo", note: "Not on sale yet. See the sample dashboard", href: "/demo-dashboard-pro?view=overview" },
+  { name: "Max", price: "$19.99", per: "/mo", note: "Not on sale yet. See the sample dashboard", href: "/demo-dashboard-max?view=overview" },
 ];
 
 const SHEETS: Record<MenuId, (pick: Follow) => ReactNode> = {

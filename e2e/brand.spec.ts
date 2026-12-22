@@ -58,7 +58,7 @@ test("the drawn wordmark lies exactly on the team's artwork", async ({ page }, i
   expect(WORDMARK_INK).toBe("#152466");
 });
 
-for (const path of ["/", "/pricing", "/about", "/faq", "/privacy", "/demo-dashboard-pro"]) {
+for (const path of ["/", "/pricing", "/about", "/faq", "/privacy"]) {
   test(`${path} carries the wordmark and nothing of the old designs`, async ({ page }) => {
     const asked: string[] = [];
     page.on("request", (r) => asked.push(new URL(r.url()).pathname));

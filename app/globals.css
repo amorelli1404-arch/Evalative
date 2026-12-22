@@ -325,6 +325,10 @@ a:focus-visible {
 html {
   scroll-padding-top: 88px;
 }
+/* The workspace has no such header: its own scroll margins (.ws-anchor, [data-view-content]) do this. */
+html:has(.ws-root) {
+  scroll-padding-top: 0;
+}
 
 /* =====================================================================
  * v2 homepage chapters and motion (build-spec §1, §3; WP-A)
@@ -579,8 +583,17 @@ html.motion-ok [data-rise]:focus-within {
   .ws-sidebar {
     position: sticky;
     top: var(--ws-gap);
-    height: calc(100vh - var(--ws-gap) * 2);
+    height: calc(100vh - var(--ws-gap) * 2 - var(--ws-note-h, 0px));
     margin-top: var(--ws-gap);
+  }
+  /* The line above the public samples (SampleNote.tsx): the sidebar still ends inside the window. */
+  main:has(> .ws-note) {
+    --ws-note-h: 62px;
+  }
+}
+@media (min-width: 1280px) {
+  main:has(> .ws-note) {
+    --ws-note-h: 43px; /* one line from here on */
   }
 }
 
@@ -814,7 +827,7 @@ html.motion-ok [data-rise]:focus-within {
   position: fixed;
   top: calc(var(--ws-header-h) + 11px);
   left: 12px;
-  z-index: 60;
+  z-index: 1200; /* above the top bar, which the sample note pushes down onto it */
   padding: 8px 14px;
   font-size: 0.875rem;
   transform: translateY(-400%);

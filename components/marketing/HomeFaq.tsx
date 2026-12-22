@@ -61,7 +61,7 @@ const QA = [
   },
   {
     q: "When is Refinance coming?",
-    a: "It's planned, and it's last in our build order. We'll list it under \u201cWorks today\u201d once you can actually use it.",
+    a: "It's planned, and it's last in our build order. The sample Max dashboard has an early calculator that runs on sample figures or numbers you type in; it doesn't use live mortgage rates.",
   },
 ];
 

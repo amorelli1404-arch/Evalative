@@ -33,7 +33,7 @@ const PRO_FEATURES: Feature[] = [
   },
   {
     title: "Market analysis and what-if builder",
-    body: "Choose which comparable sales count, then test rate changes, holding periods and vacancy.",
+    body: "Choose which comparable listings count, then test rate changes, holding periods and vacancy.",
     status: "sample",
   },
   {
@@ -150,7 +150,7 @@ export default function PlanHighlights() {
               <StatusTag tone="soon" onDark>
                 Not on sale yet
               </StatusTag>
-              <Link href={`/demo-dashboard-${plan.id}`} className={cta.className} style={cta.style}>
+              <Link href={`/demo-dashboard-${plan.id}?view=overview`} className={cta.className} style={cta.style}>
                 <span>Explore the sample {plan.name} dashboard</span>
               </Link>
               <p className="paid-plan__terms">Nothing is charged today. Terms will be published before anyone is charged.</p>

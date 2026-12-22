@@ -59,13 +59,12 @@ export function BottomTabBar({ activeSection, onSelect }: Pick<NavProps, "active
                 type="button"
                 onClick={() => onSelect(section.views[0].key)}
                 aria-current={isActive ? "page" : undefined}
-                aria-label={section.label}
                 whileTap={{ scale: 0.92 }}
                 className="ws-tab relative w-full flex flex-col items-center gap-1 pt-2.5 pb-2"
                 style={{ fontFamily: FONT_FAMILY.body, color: isActive ? COLORS.accent : COLORS.inkMuted }}
               >
                 {isActive && (
-                  <motion.span layoutId="ws-bottom-marker" aria-hidden="true" className="absolute top-0 left-1/2 -translate-x-1/2" style={{ width: 28, height: 2, backgroundColor: COLORS.accent, borderRadius: 1 }} transition={MARKER_MOVE} />
+                  <motion.span layoutId="ws-bottom-marker" aria-hidden="true" className="absolute top-0 inset-x-0 mx-auto" style={{ width: 28, height: 2, backgroundColor: COLORS.accent, borderRadius: 1 }} transition={MARKER_MOVE} />
                 )}
                 <Icon name={section.key} size={22} strokeWidth={isActive ? 1.9 : 1.6} />
                 <span className="text-[clamp(12px,3.2vw,13px)] tracking-[-0.01em] leading-none" style={{ fontWeight: isActive ? 600 : 500, color: isActive ? COLORS.ink : COLORS.inkMuted }}>{SHORT_LABEL[section.key]}</span>

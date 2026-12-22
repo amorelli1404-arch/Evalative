@@ -411,11 +411,12 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
         <div ref={topRef} className="ws-anchor w-full lg:hidden" >
           <div className="px-4 md:px-6">
             <div className="no-print flex items-center gap-2 py-3">
-              <button type="button" onClick={() => setCommandScope("properties")} aria-label={`Switch property. Open now: ${openProperty.label}, ${openProperty.state}`} className="ws-switcher min-w-0 flex-1 md:flex-none md:w-80 flex items-center gap-2.5 px-3 py-2.5 text-left text-[13px]" style={{ fontFamily: FONT_FAMILY.body, border: `1px solid ${COLORS.hairline}`, borderRadius: "var(--ws-radius)", backgroundColor: COLORS.paper }}>
+              <button type="button" onClick={() => setCommandScope("properties")} className="ws-switcher min-w-0 flex-1 md:flex-none md:w-80 flex items-center gap-2.5 px-3 py-2.5 text-left text-[13px]" style={{ fontFamily: FONT_FAMILY.body, border: `1px solid ${COLORS.hairline}`, borderRadius: "var(--ws-radius)", backgroundColor: COLORS.paper }}>
                 <StatusDot color={openProperty.dot} />
                 <span className="min-w-0">
                   <span className="block truncate" style={{ fontWeight: 550, color: COLORS.ink }}>{openProperty.label}</span>
                   <span className="block truncate text-[13px]" style={{ color: COLORS.inkMuted }}>{openProperty.state}</span>
+                  <span className="sr-only">Switch property</span>
                 </span>
                 <span className="ml-auto" style={{ color: COLORS.inkFaint }}><Icon name="switcher" size={16} /></span>
               </button>

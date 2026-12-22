@@ -32,7 +32,7 @@ export default function AuthPage({ form, title, note }: AuthPageProps) {
             <div className="auth__note">
               <p>
                 {note ? `${note} ` : ""}
-                Just looking? The <Link href="/demo-dashboard-pro">sample dashboards</Link> are open without an account.
+                Just looking? The <Link href="/demo-dashboard-pro?view=overview">sample dashboards</Link> are open without an account.
               </p>
               <Link href="/" className="text-link">
                 Back to the homepage

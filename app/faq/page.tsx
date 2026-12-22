@@ -52,7 +52,7 @@ export default function FaqPage() {
               <Link href="/#demo" className={primary.className} style={primary.style}>
                 <span>Try the sample demo</span>
               </Link>
-              <Link href="/demo-dashboard-pro" className="text-link">
+              <Link href="/demo-dashboard-pro?view=overview" className="text-link">
                 Explore the sample dashboards
               </Link>
             </div>

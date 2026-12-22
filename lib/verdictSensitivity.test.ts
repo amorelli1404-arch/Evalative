@@ -311,6 +311,14 @@ describe("suggestNextAction", () => {
     expect(action.text).toBe("Connect the real address. This verdict describes a sample home.");
   });
 
+  test("does not ask for an address while none can be looked up", () => {
+    const action = suggestNextAction({ ...assessed(DEFAULT_ASSUMPTIONS, SAMPLE_BASIS), missing: [], status: "sample", canConnect: false });
+
+    expect(action.kind).toBe("use_own_figures");
+    expect(action.tab).toBe("properties");
+    expect(action.text).not.toMatch(/connect|address/i);
+  });
+
   test.each([
     { monthlyCashFlow: -412.4, kind: "review_assumptions", tab: "financial", says: "$412 short" },
     { monthlyCashFlow: -0.3, kind: "stress_test", tab: "simulator", says: "just cover" },

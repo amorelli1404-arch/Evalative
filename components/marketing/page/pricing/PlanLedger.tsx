@@ -35,7 +35,7 @@ const GROUPS: { id: string; title: string; rows: Row[] }[] = [
       { feature: "Comparative market analysis", free: false, pro: true, max: true },
       { feature: "What-if scenario builder", free: false, pro: true, max: true },
       { feature: "Neighborhood analytics", free: false, pro: true, max: true },
-      { feature: "Capital decision engine with confidence scoring", free: false, pro: false, max: true },
+      { feature: "Capital decision engine", free: false, pro: false, max: true },
     ],
   },
   {
@@ -91,8 +91,8 @@ export default function PlanLedger() {
           </h2>
           <p className="lede">
             Pro and Max aren&apos;t on sale yet. Checked rows can be explored today, on sample data, in the{" "}
-            <Link href="/#demo">sample demo</Link>, the <Link href="/demo-dashboard-pro">sample Pro dashboard</Link> and the{" "}
-            <Link href="/demo-dashboard-max">sample Max dashboard</Link>. Rows marked Planned are not built yet.
+            <Link href="/#demo">sample demo</Link>, the <Link href="/demo-dashboard-pro?view=overview">sample Pro dashboard</Link> and the{" "}
+            <Link href="/demo-dashboard-max?view=overview">sample Max dashboard</Link>. Rows marked Planned aren&apos;t built yet or still need live data; the sample Max dashboard shows early versions of a few of them on sample figures.
           </p>
         </div>
 

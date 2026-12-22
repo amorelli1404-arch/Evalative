@@ -12,8 +12,8 @@ const PAGES = [
   { path: "/sign-in", title: /Log in to your account/i },
   { path: "/sign-up", title: /Create your account/i },
   { path: "/a-page-that-is-not-there", title: /lot|not found|no page/i, status: 404 },
-  { path: "/demo-dashboard-pro", title: /./ },
-  { path: "/demo-dashboard-max", title: /./ },
+  { path: "/demo-dashboard-pro?view=overview", title: /Sample property/i },
+  { path: "/demo-dashboard-max?view=overview", title: /Sample property/i },
 ] as const;
 
 /** Clerk's script can't load with the local dummy key: its complaint is not ours. */
@@ -69,8 +69,11 @@ test.describe("reduced motion", () => {
     test(`${path}: axe finds nothing`, async ({ page }) => {
       await page.goto(path, { waitUntil: "load" });
       await page.waitForTimeout(600);
+      // On a busy computer something may still be fading in: colors are measured once the page is still.
+      await expect.poll(() => page.evaluate(() => document.getAnimations().filter((a) => a.playState === "running" && a.effect?.getComputedTiming().iterations !== Infinity).length)).toBe(0);
       const results = await new AxeBuilder({ page }).analyze();
-      expect(results.violations.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).slice(0, 4).join(" | ")}`)).toEqual([]);
+      const say = (n: (typeof results.violations)[number]["nodes"][number]) => `${n.target.join(" ")} ${n.any[0]?.message ?? ""}`.trim();
+      expect(results.violations.map((v) => `${v.id}: ${v.nodes.map(say).slice(0, 4).join(" | ")}`)).toEqual([]);
     });
   }
 });

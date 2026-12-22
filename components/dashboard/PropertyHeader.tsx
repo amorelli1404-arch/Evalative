@@ -39,6 +39,7 @@ import { useValuationEvidence, type AnalysisStatus, type ValuationEvidence } fro
 import type { TabKey } from "./PremiumDashboard";
 import PhotoButton from "./workspace/PhotoButton";
 import { useOpenProperty } from "./workspace/useOpenProperty";
+import { useWorkspace } from "./workspace/WorkspaceProvider";
 import { usePropertyPhoto } from "./workspace/usePropertyPhoto";
 
 const ComparableSalesMap = dynamic(() => import("./ComparableSalesMap"), {
@@ -299,12 +300,16 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
   // One thing to do next, for the state this property is in. Everything else is a second choice.
   const [isFormOpen, setIsFormOpen] = useState(false);
   const isSample = propertyId === null && ownRecord === null;
+  // An address that cannot be looked up is not asked for (the same rule as in MyProperties).
+  const canConnect = useWorkspace().accountStatus !== "notSwitchedOn";
   const openForm = () => {
     setIsFormOpen(true);
     focusAddressForm();
   };
   const primary = isSample
-    ? { label: "Analyze your own property", run: openForm }
+    ? canConnect
+      ? { label: "Analyze your own property", run: openForm }
+      : { label: "Use your own figures", run: () => onNavigate("properties") }
     : evidence.isStartingPrice
       ? { label: "Enter the asking price", run: () => onNavigate("financial") }
       : { label: "See what drives the verdict", run: scrollToAssessment };
@@ -368,7 +373,7 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
         </div>
       </div>
 
-      {isSample && (
+      {isSample && canConnect && (
         <Collapse isOpen={isFormOpen}>
           <div className="ws-panel mt-3 p-4 md:p-5"><ConnectPropertyCard connectedProperty={connectedProperty} /></div>
         </Collapse>

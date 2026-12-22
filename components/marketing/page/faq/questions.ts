@@ -82,7 +82,7 @@ export const GROUPS: Group[] = [
         id: "what-will-free-pro-and-max-include",
         question: "What will Free, Pro and Max include?",
         answer:
-          "Free: sign up with no credit card; during the prototype, evaluations use sample data, and a limit of three evaluations a month is planned. Pro ($9.99/month, planned): financial and ROI modeling, comparative market analysis, a what-if scenario builder and neighborhood analytics, with PDF export planned. Max ($19.99/month, planned): everything in Pro plus a capital decision engine with confidence scoring, with cost-adjusted renovation returns, rate tracking and Nearby Match planned. Paid plans aren't on sale yet.",
+          "Free: sign up with no credit card; during the prototype, evaluations use sample data, and a limit of three evaluations a month is planned. Pro ($9.99/month, planned): financial and ROI modeling, comparative market analysis, a what-if scenario builder and neighborhood analytics, with PDF export planned. Max ($19.99/month, planned): everything in Pro plus a capital decision engine, with cost-adjusted renovation returns, rate tracking and Nearby Match planned. Paid plans aren't on sale yet.",
       },
       {
         id: "can-i-pay-for-pro-or-max-today",
@@ -111,13 +111,13 @@ export const GROUPS: Group[] = [
         id: "can-i-track-more-than-one-home",
         question: "Can I track more than one home?",
         answer:
-          "That's planned: Pro for one property, Max for up to five, with a side-by-side view. It isn't built yet. The sample dashboards show one sample home.",
+          "That's planned: Pro for one property, Max for up to five, with a side-by-side view. Tracking real homes isn't built yet. The sample dashboards compare three made-up homes, and you can keep homes with your own figures in your browser.",
       },
       {
         id: "can-i-export-a-report",
         question: "Can I export a report?",
         answer:
-          "A PDF report export is planned for Pro and Max. It isn't built yet. Today you can print the overview of a sample dashboard from your browser.",
+          "A PDF report export is planned for Pro and Max. It isn't built yet. Today you can print the sample report from a sample dashboard, or save it as a PDF from your browser's print window.",
       },
       {
         id: "what-is-the-decision-journal",
@@ -127,7 +127,7 @@ export const GROUPS: Group[] = [
       {
         id: "when-is-refinance-coming",
         question: "When is Refinance coming?",
-        answer: "It's planned, and it's last in our build order. We'll list it under \u201cWorks today\u201d once you can actually use it.",
+        answer: "It's planned, and it's last in our build order. The sample Max dashboard has an early calculator that runs on sample figures or numbers you type in; it doesn't use live mortgage rates.",
       },
     ],
   },
