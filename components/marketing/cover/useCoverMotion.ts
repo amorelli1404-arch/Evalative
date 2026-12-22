@@ -20,6 +20,8 @@ import { gsap, ScrollTrigger, useMotionPattern } from "../motion/gsap";
 
 /** The share of the way at which the name has become the logo. */
 const ARRIVED = 0.52;
+/** Where the menu ends, with some air. */
+const MENU_FOOT = 88;
 const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
 const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
 const WIDE = "(min-width: 1024px) and (min-aspect-ratio: 11/10)";
@@ -103,14 +105,16 @@ export function useCoverMotion(rootRef: RefObject<HTMLDivElement>) {
       tl.fromTo(word, { opacity: 1, y: 0 }, { opacity: 0, y: -28, duration: 0.4 }, 0.12);
     }
 
-    // With the keyboard one can come back to a control the chapter already lies over, or reach
+    // With the keyboard one can come back to a control the chapter already lies over (in a low
+    // window: one that has gone up behind the menu), or reach
     // the status line while it is still below the window (browsers don't scroll to it: it is sticky).
     const next = act.nextElementSibling;
     const onFocus = (e: FocusEvent) => {
       const control = e.target as HTMLElement;
       const foot = () => control.getBoundingClientRect().bottom + 8;
       const to = (top: number) => window.scrollTo({ top, behavior: "instant" as ScrollBehavior });
-      if (next && next.getBoundingClientRect().top < foot()) to(0);
+      const behindMenu = control.getBoundingClientRect().top < MENU_FOOT;
+      if (behindMenu || (next && next.getBoundingClientRect().top < foot())) to(0);
       if (control.matches(":focus-visible") && foot() > window.innerHeight) to(window.scrollY + foot() - window.innerHeight);
     };
     act.addEventListener("focusin", onFocus);

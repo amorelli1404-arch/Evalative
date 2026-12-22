@@ -61,10 +61,10 @@ html:not(.js) .auth__form {
   font-weight: 500;
   line-height: 1.55;
   text-wrap: pretty;
-  color: var(--soft);
+  color: var(--light); /* the lights of the city stand behind it */
 }
 .auth__note a {
-  color: var(--light);
+  color: inherit;
 }
 .auth__note p a {
   font-weight: 600;

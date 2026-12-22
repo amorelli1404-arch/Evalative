@@ -34,7 +34,7 @@ test("links to a place in the page stop below the header", async ({ page }, info
     expect(await clear("demo")).toBeGreaterThanOrEqual(0);
   }
   // The status line stands under the first screen, until the first chapter slides over it.
-  await page.evaluate(() => window.scrollTo({ top: innerHeight * 0.18, behavior: "instant" }));
+  await page.evaluate(() => window.scrollTo({ top: document.querySelector<HTMLElement>(".cover")!.offsetHeight - innerHeight + innerHeight * 0.1, behavior: "instant" }));
   await page.locator('.cover-status a[href="#works-today"]').click();
   await expect.poll(() => clear("works-today"), { timeout: 15_000 }).toBeLessThan(120);
   await page.waitForTimeout(500);
@@ -117,6 +117,7 @@ test("the help line of the 3D demo never lies under the listing card", async ({ 
 
 test("the sample report: whole tabs in a short window, and the page behind it stands still", async ({ page }, info) => {
   await page.goto("/", { waitUntil: "load" });
+  await expect(page.locator(".cover-act")).toHaveAttribute("data-stays", ""); // the scripts run
   await page.getByRole("button", { name: "Open the full sample report" }).click();
   await expect(page.getByRole("dialog")).toBeVisible();
   if (!isMobileProject(info)) {

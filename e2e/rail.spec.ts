@@ -26,7 +26,7 @@ test("the rail never sits on the cover's headline or button", async ({ page }) =
   let shown = false;
   // Around the point where 01 reaches the middle of the window.
   const from = await page.locator("#tours").evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY - window.innerHeight / 2) - 60);
-  for (let y = from; y <= from + 200; y += 10) {
+  for (let y = from; y <= from + 300; y += 15) {
     await scrollToY(page, y, 340); // the rail fades for 280 ms
     const { opacity, gap } = await page.evaluate(() => {
       const rail = document.querySelector("[data-progress-rail]")!;

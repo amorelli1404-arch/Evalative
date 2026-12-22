@@ -355,6 +355,11 @@ html.motion-ok .choices__row:not([data-seen]) .choice {
   opacity: 0;
   translate: 0 36px;
 }
+/* Reached with the keyboard before that: there at once. */
+html.motion-ok .choices__row:not([data-seen]):focus-within .choice {
+  opacity: 1;
+  translate: none;
+}
 html.motion-ok .choices__row[data-seen] .choice {
   transition:
     transform 650ms var(--ease-panel),

@@ -237,7 +237,7 @@ html.motion-ok .cover-card {
 /* There the sun stands beside the copy: the darker ground keeps to the corner. */
 @media (max-height: 699px) and (min-aspect-ratio: 11/10) {
   .cover-screen {
-    background: radial-gradient(52% 78% at 0 100%, rgb(16 10 7 / 0.7), rgb(16 10 7 / 0.5) 50%, rgb(16 10 7 / 0));
+    background: radial-gradient(60% 84% at 0 100%, rgb(16 10 7 / 0.7), rgb(16 10 7 / 0.5) 50%, rgb(16 10 7 / 0));
   }
 }
 /* Where the photo is and when the sun sets there today: in the logo's place,
@@ -445,6 +445,13 @@ html:not(.js) .cover-card__tabs {
   line-height: 48px;
   letter-spacing: -0.01em;
   color: #fffaf0;
+}
+/* Phones: the longest verdict ("Renovate the kitchen now") fits on one line, so the card keeps its height. */
+@media (max-width: 639px) {
+  .cover-card__verdict {
+    font-size: min(32px, calc((100vw - 82px) / 10.4));
+    line-height: 35px;
+  }
 }
 /* Low windows: the card stays under the name's line. */
 @media (min-width: 1024px) and (max-height: 699px) {

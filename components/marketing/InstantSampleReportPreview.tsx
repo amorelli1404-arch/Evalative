@@ -9,7 +9,7 @@ import { Button, StatusTag } from "./ui";
 import Parts from "./verdict/Parts";
 import Tabs from "./verdict/Tabs";
 
-// Loaded on first open (it renders nothing while closed): keeps it out of the homepage's First Load JS.
+// In a file of its own, fetched once the page runs: keeps it out of the homepage's First Load JS.
 const SampleReportModal = dynamic(() => import("./SampleReportModal"), { ssr: false });
 
 /**

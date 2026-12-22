@@ -11,7 +11,7 @@ import { buildResult, SAMPLE_FACTS, type DemoResult } from "./decisions/demoResu
 import { StatusTag } from "./ui";
 import "./decisions.css";
 
-// Loaded on first open (it renders nothing while closed): keeps it out of the homepage's First Load JS.
+// In a file of its own, fetched once the page runs: keeps it out of the homepage's First Load JS.
 const SampleReportModal = dynamic(() => import("./SampleReportModal"), { ssr: false });
 
 /**

@@ -73,6 +73,7 @@ function Visual({ status }: { status: AnalysisStatus }) {
         height={PHOTOS.farmhouse.height}
         sizes="(min-width: 1240px) 1160px, 100vw"
         quality={60}
+        priority
       />
       <figcaption>Illustrative photograph, not this property</figcaption>
     </figure>

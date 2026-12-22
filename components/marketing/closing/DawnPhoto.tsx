@@ -17,7 +17,7 @@ import "../dawn.css";
  * Photo: Martin Adams on Unsplash (public/hero/CREDITS.md).
  */
 export default function DawnPhoto({ first = false }: { first?: boolean }) {
-  const common = { alt: "", quality: 75, priority: first } as const;
+  const common = { alt: "", quality: 72, priority: first } as const;
   const { props } = getImageProps({ ...common, src: "/photos/la-dawn-3000.jpg", width: 3000, height: 2089, sizes: "(min-aspect-ratio: 5/4) 100vw, 125vh" });
   const { props: upright } = getImageProps({ ...common, src: "/photos/la-dawn-upright-1200.jpg", width: 1200, height: 2089, sizes: "112vw" });
   return (
