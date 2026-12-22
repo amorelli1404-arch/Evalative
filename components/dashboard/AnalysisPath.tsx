@@ -13,12 +13,10 @@
 import { VIEW_PATH, viewPathProgress, visitedStepKeys, type PathStepKey } from "../../lib/analysisPath";
 import { PROJECT_TYPES, calculateProjectROI } from "../../lib/premiumTypes";
 import { useAssumptions } from "./AssumptionsContext";
-import { COLORS, FONT_FAMILY, TYPE } from "./theme";
-import { Eyebrow, formatCurrency, formatEstimate, formatPercent, formatSignedCurrency } from "./ui";
+import { COLORS, TYPE } from "./theme";
+import { SectionHeader, formatCurrency, formatEstimate, formatPercent, formatSignedCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 import type { TabKey } from "./PremiumDashboard";
-
-/** One decimal, with a true minus sign to match the currency figures beside it. */
 
 /** The workspace's current one-line answer to each step's question. */
 function useStepFindings(metrics: WorkspaceMetrics): Record<PathStepKey, string> {
@@ -59,34 +57,26 @@ export default function AnalysisPath({ metrics, visitedViews, onNavigate }: Anal
 
   return (
     <section aria-labelledby="analysis-path-title" className="no-print">
-      <div className="flex flex-wrap items-end justify-between gap-4 mb-8">
-        <div>
-          <Eyebrow>Analysis path · {progress.reviewed} of {progress.total} opened</Eyebrow>
-          <h2 id="analysis-path-title" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>
-            {heading}
-          </h2>
-        </div>
-        <p className="text-sm max-w-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          A suggested order, not a requirement. Each line is where the analysis stands right now.
-        </p>
-      </div>
-
-      <ol className="grid sm:grid-cols-2 lg:grid-cols-4 gap-x-8">
+      <SectionHeader
+        id="analysis-path-title"
+        title={heading}
+        description={`A suggested order, not a requirement. ${progress.reviewed} of ${progress.total} opened. Each line is where the analysis stands right now.`}
+        className="mb-4"
+      />
+      <ol className="ws-panel overflow-hidden">
         {VIEW_PATH.map((step, i) => {
           const isVisited = openedSteps.includes(step.stepKey);
           const isNext = progress.next?.stepKey === step.stepKey;
           return (
-            <li key={step.stepKey} style={{ borderTop: `1px solid ${isNext ? COLORS.accent : COLORS.hairline}` }}>
-              <button type="button" onClick={() => onNavigate(step.tab)} className="ws-row ws-path-step group w-full h-full text-left flex flex-col gap-1.5 pt-4 pb-6 px-1">
-                <span className="flex items-center justify-between gap-2 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: isNext ? COLORS.accent : COLORS.inkMuted }}>
-                  <span>
-                    <span style={{ fontFamily: FONT_FAMILY.mono }}>{String(i + 1).padStart(2, "0")}</span> · {step.label}
-                  </span>
-                  {isVisited && <span style={{ color: COLORS.moss }}>Opened</span>}
-                  {isNext && !isVisited && <span>Next</span>}
+            <li key={step.stepKey} style={{ borderTop: i === 0 ? undefined : `1px solid ${COLORS.hairline}` }}>
+              <button type="button" onClick={() => onNavigate(step.tab)} className="ws-row grid w-full grid-cols-[28px_minmax(0,1fr)_auto] items-baseline gap-x-3 gap-y-1 px-4 py-3 text-left md:grid-cols-[28px_minmax(0,5fr)_minmax(0,6fr)_72px] md:px-6">
+                <span className="tabular-nums" style={{ ...TYPE.caption, color: isNext ? COLORS.accent : COLORS.inkFaint }}>{i + 1}</span>
+                <span style={{ ...TYPE.body, fontWeight: 600, lineHeight: 1.45, color: COLORS.ink }}>
+                  {step.question}
+                  <span className="block" style={{ ...TYPE.caption, fontWeight: 400, color: COLORS.inkMuted }}>{step.label}</span>
                 </span>
-                <span style={{ ...TYPE.subTitle, color: COLORS.ink }}>{step.question}</span>
-                <span className="text-[13px] leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{findings[step.stepKey]}</span>
+                <span className="order-last col-span-2 col-start-2 md:order-none md:col-span-1 md:col-start-auto" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{findings[step.stepKey]}</span>
+                <span className="text-right" style={{ ...TYPE.caption, fontWeight: 600, color: isVisited ? COLORS.moss : COLORS.accent }}>{isVisited ? "Opened" : isNext ? "Next" : ""}</span>
               </button>
             </li>
           );

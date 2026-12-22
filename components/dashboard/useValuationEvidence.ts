@@ -74,6 +74,8 @@ export function useValuationEvidence(): ValuationEvidence {
   const compRange = calculateCompImpliedRange(comps, assumptions.livingAreaSqft);
   const includedCount = compRange?.count ?? 0;
 
+  const isStartingArea = (Boolean(propertyId) || isOwn) && property?.living_area_sqft == null && !isFigureEntered("livingAreaSqft", assumptions.livingAreaSqft, ownRecord?.confirmed);
+  const scaledTo = isStartingArea ? ", scaled to a starting size because the living area is not known" : "";
   const sourceLabel = usingRealAvm
     ? "Automated valuation from RentCast for this address."
     : compEstimate === null
@@ -81,8 +83,8 @@ export function useValuationEvidence(): ValuationEvidence {
         ? "No comparables available or included for this address, so no estimate is shown."
         : "No comparables included. Include at least one, or connect a real property."
       : propertyId
-        ? `Implied by ${includedCount} real comparable listing${includedCount === 1 ? "" : "s"}; no automated valuation for this address yet.`
-        : `Implied by ${includedCount} sample comparable${includedCount === 1 ? "" : "s"}. Connect a real property for a real valuation.`;
+        ? `Implied by ${includedCount} real comparable listing${includedCount === 1 ? "" : "s"}${scaledTo}; no automated valuation for this address yet.`
+        : `Implied by ${includedCount} sample comparable${includedCount === 1 ? "" : "s"}${scaledTo}. Connect a real property for a real valuation.`;
 
   const rawConfidence = usingRealAvm ? marketData?.current_avm_confidence ?? null : null;
 
@@ -102,7 +104,7 @@ export function useValuationEvidence(): ValuationEvidence {
     usingRealAvm,
     isSampleData: !propertyId,
     isStartingPrice: isUntouchedOwn || (Boolean(propertyId) && assumptions.homeValue === DEFAULT_ASSUMPTIONS.homeValue && avmValue !== assumptions.homeValue),
-    isStartingArea: (Boolean(propertyId) || isOwn) && property?.living_area_sqft == null && !isFigureEntered("livingAreaSqft", assumptions.livingAreaSqft, ownRecord?.confirmed),
+    isStartingArea,
     isPriceFromValuation: usingRealAvm && avmValue === assumptions.homeValue,
     status,
     sourceLabel,

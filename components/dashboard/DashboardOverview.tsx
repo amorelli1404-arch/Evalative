@@ -31,13 +31,15 @@ import { useInvestmentMetricsSource } from "./usePropertyData";
 import FinancialOverview from "./FinancialOverview";
 import InvestmentAssessmentPanel from "./InvestmentAssessmentPanel";
 import PropertyHeader, { ASSESSMENT_ANCHOR, formatDate } from "./PropertyHeader";
-import { COLORS, FONT_FAMILY, SENTIMENT_STYLE, type VerdictSentiment, TYPE } from "./theme";
-import { Eyebrow, PrimaryButton, SourceNote, TextAction, formatCurrency, formatPercent, formatSignedCurrency } from "./ui";
+import { COLORS, SENTIMENT_STYLE, type VerdictSentiment, TYPE } from "./theme";
+import { Eyebrow, PrimaryButton, SectionHeader, SourceNote, TextAction, formatCurrency, formatPercent, formatSignedCurrency } from "./ui";
+import { Card, SecondaryButton, StatGrid, StatTile } from "./cards";
+import { EmptyState } from "./states";
 import { usePreviousValuation } from "./usePreviousValuation";
 import type { ValuationEvidence } from "./useValuationEvidence";
 import { useWorkspaceMetrics, type WorkspaceMetrics } from "./useWorkspaceMetrics";
+import StartingSizeNote from "./StartingSizeNote";
 import ValuationSpectrum from "./ValuationSpectrum";
-import VerdictFigures from "./VerdictFigures";
 import type { PanelProps, TabKey } from "./PremiumDashboard";
 
 const SCENARIO_SENTIMENT: Record<VerdictOutcome, VerdictSentiment> = {
@@ -54,10 +56,6 @@ interface DecisionRead {
   detail: string;
   sentiment: VerdictSentiment;
   tab: TabKey;
-}
-
-function Rule() {
-  return <hr className="my-14 lg:my-20 border-0" style={{ height: 1, backgroundColor: COLORS.hairline }} />;
 }
 
 function useDecisionReads(tier: PanelProps["tier"]): DecisionRead[] {
@@ -121,65 +119,62 @@ function useDecisionReads(tier: PanelProps["tier"]): DecisionRead[] {
 
 function DecisionReads({ reads, onNavigate }: { reads: DecisionRead[]; onNavigate: (tab: TabKey) => void }) {
   return (
-    <section aria-labelledby="decisions-title" className="grid lg:grid-cols-12 gap-10 lg:gap-14">
-      <div className="lg:col-span-4">
-        <Eyebrow>Further decisions</Eyebrow>
-        <h2 id="decisions-title" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>
-          The next questions, already answered.
-        </h2>
-        <p className="text-sm mt-3 leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          The verdict above judges this as an investment purchase. Each read here answers a different question — whether
-          you would live in it, or already own it — so they can point another way.
-        </p>
-      </div>
-      <ul className="lg:col-span-8" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-        {reads.map((r) => {
-          const tone = SENTIMENT_STYLE[r.sentiment];
-          return (
-            <li key={r.title} style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-              <button
-                type="button"
-                onClick={() => onNavigate(r.tab)}
-                className="ws-row w-full text-left grid sm:grid-cols-12 gap-x-6 gap-y-1 py-5 px-1"
-              >
-                <span className="sm:col-span-4 text-[13px] pt-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{r.title}</span>
-                <span className="sm:col-span-8">
-                  <span className="block text-lg" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: tone.fg }}>{r.headline}</span>
-                  <span className="block text-sm mt-1 leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{r.detail}</span>
-                </span>
-              </button>
-            </li>
-          );
-        })}
+    <section aria-labelledby="decisions-title">
+      <SectionHeader
+        id="decisions-title"
+        title="The next questions, already answered."
+        description="The verdict judges this as an investment purchase. Each read here answers a different question, whether you would live in it or already own it, so they can point another way."
+        className="mb-4"
+      />
+      <ul className="grid gap-4 md:grid-cols-3">
+        {reads.map((read) => (
+          <li key={read.title} className="min-w-0">
+            <button type="button" onClick={() => onNavigate(read.tab)} className="ws-panel ws-lift flex h-full w-full flex-col p-4 text-left md:p-5">
+              <span style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{read.title}</span>
+              <span className="mt-1.5" style={{ ...TYPE.subTitle, color: SENTIMENT_STYLE[read.sentiment].fg }}>{read.headline}</span>
+              <span className="mt-1.5" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{read.detail}</span>
+            </button>
+          </li>
+        ))}
       </ul>
     </section>
   );
 }
 
-/** Source and date of the estimate, its confidence, and how it compares with the last one. */
+function valuationSource(evidence: ValuationEvidence): { name: string; detail: string } {
+  if (evidence.usingRealAvm) return { name: "Automated valuation", detail: "RentCast, for this address" };
+  if (evidence.estimatedValue === null) return { name: "None yet", detail: "No valuation or comparable listings so far" };
+  return { name: "Comparables", detail: evidence.isSampleData ? "Sample listings, not a real valuation" : "Real listings near this address" };
+}
+
+function confidenceDetail({ confidencePercent, usingRealAvm }: ValuationEvidence): string {
+  if (confidencePercent !== null) return "Reported by the valuation model";
+  return usingRealAvm ? "This valuation came without one" : "Only an automated valuation reports one";
+}
+
+/** How sure the estimate is, how old it is, and how it compares with the last one. */
 function ValuationNotes({ evidence }: { evidence: ValuationEvidence }) {
   const comparison = usePreviousValuation(evidence);
-  const facts = [
-    { label: "Confidence", value: evidence.confidencePercent !== null ? `${evidence.confidencePercent}%` : "Not reported" },
-    { label: "Last updated", value: evidence.asOf ? formatDate(evidence.asOf) : evidence.isSampleData ? "Sample figures" : "No date reported" },
-    {
-      label: "Since the last valuation",
-      value: comparison
-        ? `${formatSignedCurrency(comparison.changeAmount)} (${comparison.changePercent >= 0 ? "+" : "−"}${Math.abs(comparison.changePercent).toFixed(1)}%)${comparison.previousAsOf ? ` since ${formatDate(comparison.previousAsOf)}` : ""}`
-        : "No earlier one to compare",
-    },
-  ];
+  const source = valuationSource(evidence);
   return (
     <>
-      <dl className="mt-8 grid sm:grid-cols-3 gap-x-8 gap-y-4">
-        {facts.map((fact) => (
-          <div key={fact.label}>
-            <dt className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{fact.label}</dt>
-            <dd className="text-sm mt-0.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{fact.value}</dd>
-          </div>
-        ))}
-      </dl>
-      <div className="mt-4">
+      <StatGrid isPaired label="About the estimate" className="mt-5">
+        <StatTile label="Source" detail={source.detail}>
+          <span style={TYPE.subTitle}>{source.name}</span>
+        </StatTile>
+        <StatTile label="Model confidence" detail={confidenceDetail(evidence)}>
+          <span style={TYPE.subTitle}>{evidence.confidencePercent !== null ? `${evidence.confidencePercent}%` : "Not reported"}</span>
+        </StatTile>
+        <StatTile label="Last updated" detail={evidence.asOf ? "The date the valuation is as of" : undefined}>
+          <span style={TYPE.subTitle}>{evidence.asOf ? formatDate(evidence.asOf) : evidence.isSampleData ? "Sample figures" : "No date reported"}</span>
+        </StatTile>
+        <StatTile label="Since the last valuation" detail={comparison?.previousAsOf ? `Since ${formatDate(comparison.previousAsOf)}` : undefined}>
+          <span style={TYPE.subTitle}>
+            {comparison ? `${formatSignedCurrency(comparison.changeAmount)} (${comparison.changePercent >= 0 ? "+" : "−"}${Math.abs(comparison.changePercent).toFixed(1)}%)` : "No earlier one"}
+          </span>
+        </StatTile>
+      </StatGrid>
+      <div className="mt-3">
         <SourceNote>{evidence.sourceLabel} An estimate, not an appraisal; shown to the nearest sensible round figure.</SourceNote>
       </div>
     </>
@@ -191,31 +186,30 @@ function AroundTheProperty({ evidence, onNavigate }: { evidence: ValuationEviden
   const { propertyId } = useAssumptions().connectedProperty;
   if (propertyId === null) {
     return (
-      <p className="mt-10 max-w-2xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
-        Value history, nearby listings and local market figures need a connected address.{" "}
-        <TextAction onClick={() => onNavigate("properties")} className="no-print">Connect an address</TextAction>
-      </p>
+      <EmptyState title="Value history, nearby listings and local figures" action={<SecondaryButton onClick={() => onNavigate("properties")} className="no-print">Connect an address</SecondaryButton>}>
+        These describe a real place, so they appear once an address is connected.
+      </EmptyState>
     );
   }
   const isSynced = evidence.status === "synced";
   return (
-    <div className="mt-14 flex flex-col gap-14">
+    <>
       <ValuationHistoryChart propertyId={propertyId} evidence={evidence} />
       {isSynced && <ClosestComparables onNavigate={onNavigate} />}
-      {isSynced && <LocalMarket onNavigate={onNavigate} isSynced />}
-    </div>
+      {isSynced && <div className="ws-panel p-4 md:p-6"><LocalMarket onNavigate={onNavigate} isSynced /></div>}
+    </>
   );
 }
 
 /** The one suggested step. Left out of the print, where the verdict part already gives it. */
 function NextStep({ action, onNavigate }: { action: WorkspaceMetrics["nextAction"]; onNavigate: (tab: TabKey) => void }) {
   return (
-    <section aria-labelledby="next-step-title" className="no-print">
-      <Eyebrow>Next step</Eyebrow>
-      <h2 id="next-step-title" className="max-w-2xl" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>{action.text}</h2>
-      <div className="mt-5">
-        <PrimaryButton onClick={() => onNavigate(action.tab)}>{NEXT_ACTION_LABEL[action.kind]}</PrimaryButton>
+    <section aria-labelledby="next-step-title" className="ws-panel no-print flex flex-wrap items-center justify-between gap-x-8 gap-y-4 p-4 md:p-6">
+      <div className="min-w-0 flex-1 basis-72">
+        <Eyebrow>Next step</Eyebrow>
+        <h2 id="next-step-title" className="max-w-3xl" style={{ ...TYPE.subTitle, lineHeight: 1.45, color: COLORS.ink }}>{action.text}</h2>
       </div>
+      <PrimaryButton onClick={() => onNavigate(action.tab)}>{NEXT_ACTION_LABEL[action.kind]}</PrimaryButton>
     </section>
   );
 }
@@ -244,33 +238,28 @@ export default function DashboardOverview({ tier, onNavigate, visitedViews = [] 
       key: "verdict",
       label: "Verdict & risk",
       content: (
-        <>
-          <VerdictFigures metrics={metrics} realRent={realRent} onNavigate={onNavigate} />
-          <Rule />
-          <div id={ASSESSMENT_ANCHOR} className="ws-anchor">
-            <InvestmentAssessmentPanel metrics={metrics} onNavigate={onNavigate} />
-          </div>
-        </>
+        <div id={ASSESSMENT_ANCHOR} className="ws-anchor">
+          <InvestmentAssessmentPanel metrics={metrics} realRent={realRent} onNavigate={onNavigate} />
+        </div>
       ),
     },
     {
       key: "valuation",
       label: "Valuation",
       content: (
-        <section aria-labelledby="spectrum-title">
-          <div className="flex flex-wrap items-end justify-between gap-4 mb-10">
-            <div>
-              <Eyebrow>Valuation</Eyebrow>
-              <h2 id="spectrum-title" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>
-                Where the asking price sits against the evidence.
-              </h2>
-            </div>
-            <TextAction onClick={() => onNavigate("valuation")} className="no-print">Open the full valuation</TextAction>
-          </div>
-          <ValuationSpectrum evidence={metrics.evidence} />
-          <ValuationNotes evidence={metrics.evidence} />
+        <div className="grid gap-6">
+          <Card
+            title="Where the asking price sits against the evidence"
+            titleId="spectrum-title"
+            headingLevel={2}
+            action={<TextAction onClick={() => onNavigate("valuation")} className="no-print">Open the full valuation</TextAction>}
+          >
+            <ValuationSpectrum evidence={metrics.evidence} />
+            <StartingSizeNote evidence={metrics.evidence} sqft={assumptions.livingAreaSqft} onNavigate={onNavigate} />
+            <ValuationNotes evidence={metrics.evidence} />
+          </Card>
           <AroundTheProperty evidence={metrics.evidence} onNavigate={onNavigate} />
-        </section>
+        </div>
       ),
     },
     { key: "money", label: "Money", content: <FinancialOverview metrics={metrics} realRent={realRent} onNavigate={onNavigate} /> },
@@ -278,16 +267,12 @@ export default function DashboardOverview({ tier, onNavigate, visitedViews = [] 
       key: "next",
       label: "Next steps",
       content: (
-        <>
+        <div className="grid gap-8">
           <NextStep action={metrics.nextAction} onNavigate={onNavigate} />
           <OpportunityList metrics={metrics} onNavigate={onNavigate} />
-          <Rule />
-          <div className="no-print">
-            <AnalysisPath metrics={metrics} visitedViews={visitedViews} onNavigate={onNavigate} />
-            <Rule />
-          </div>
+          <AnalysisPath metrics={metrics} visitedViews={visitedViews} onNavigate={onNavigate} />
           <DecisionReads reads={reads} onNavigate={onNavigate} />
-        </>
+        </div>
       ),
     },
   ];
@@ -297,7 +282,7 @@ export default function DashboardOverview({ tier, onNavigate, visitedViews = [] 
       <div ref={headerRef}>
         <PropertyHeader assessment={metrics.assessment} onNavigate={onNavigate} onShowAssessment={showAssessment} />
       </div>
-      <div className="mt-10">
+      <div className="mt-3">
         <AnalysisTabs tabs={tabs} active={tab} onSelect={setTab} metrics={metrics} watchRef={headerRef} />
       </div>
     </div>

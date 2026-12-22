@@ -10,12 +10,14 @@
  */
 
 import { useEffect, useState } from "react";
+import { formatAxisCurrency } from "../../lib/chartPlot";
 import { MIN_HISTORY_POINTS, hasEnoughPoints } from "../../lib/marketHistory";
 import { formatAsOf } from "../../lib/sourceMeta";
 import { readValuationHistory, valuationSeries, type ValuationHistory } from "../../lib/valuationHistory";
+import { Card } from "./cards";
 import LineChart from "./charts/LineChart";
-import { COLORS, TYPE } from "./theme";
-import { SectionHeader, SourceNote, formatCompactCurrency, formatCurrency } from "./ui";
+import { COLORS } from "./theme";
+import { SourceNote, formatCurrency } from "./ui";
 import type { ValuationEvidence } from "./useValuationEvidence";
 import { factStore } from "./usePropertyFacts";
 import { useWorkspace } from "./workspace/WorkspaceProvider";
@@ -40,26 +42,30 @@ function countSentence(count: number): string {
 
 export default function ValuationHistoryChart({ propertyId, evidence }: { propertyId: string; evidence: ValuationEvidence }) {
   const points = valuationSeries(useSeenValuations(evidence), propertyId);
+  const hasChart = hasEnoughPoints(points);
   return (
-    <section aria-labelledby="valuation-history-title">
-      <SectionHeader id="valuation-history-title" eyebrow="Value over time" title="How the valuation has moved" />
-      {hasEnoughPoints(points) ? (
+    <Card
+      titleId="valuation-history-title"
+      headingLevel={2}
+      title="Value over time: how the valuation has moved"
+      description={hasChart ? "Automated valuations seen in this browser, not a full history." : countSentence(points.length)}
+    >
+      {hasChart && (
         <>
           <LineChart
             labels={points.map((point) => formatAsOf(point.date) ?? point.date)}
             series={[{ key: "value", label: "Automated valuation", color: COLORS.accent, values: points.map((point) => point.value) }]}
             metric="Automated valuation"
             formatValue={formatCurrency}
-            formatTick={formatCompactCurrency}
+            formatTick={formatAxisCurrency}
             hasAreaFill
+            hasTable
           />
-          <div className="mt-3">
-            <SourceNote>Automated valuations seen in this browser, not a full history. Points are evenly spaced, so read the dates for the time between them.</SourceNote>
+          <div className="mt-2">
+            <SourceNote>Points are evenly spaced, so read the dates for the time between them.</SourceNote>
           </div>
         </>
-      ) : (
-        <p className="max-w-2xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{countSentence(points.length)}</p>
       )}
-    </section>
+    </Card>
   );
 }

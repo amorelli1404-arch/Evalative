@@ -19,7 +19,7 @@ import { roundEstimate } from "../../lib/workspaceAnalytics";
 import { useAssumptions } from "./AssumptionsContext";
 import { RATING_COPY } from "./InvestmentAssessmentPanel";
 import { DURATION_MS } from "../../lib/motion";
-import { EASE_EDITORIAL, SLIDE_SPRING, seconds } from "./motion";
+import { EASE_EDITORIAL, MARKER_MOVE, seconds } from "./motion";
 import { COLORS, TYPE } from "./theme";
 import { formatCurrency, formatSignedCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
@@ -100,7 +100,7 @@ export default function AnalysisTabs({
         className="ws-analysis-bar no-print sticky z-[50] -mx-4 md:-mx-6 lg:mx-0 px-4 md:px-6 lg:px-0 flex items-center justify-between gap-6"
         style={{ top: "var(--ws-header-h)", backgroundColor: COLORS.canvas, borderBottom: `1px solid ${COLORS.hairline}` }}
       >
-        <div role="tablist" aria-label="Parts of the analysis" onKeyDown={onKeyDown} className="ws-scroll flex gap-1 overflow-x-auto -mx-1">
+        <div role="tablist" aria-label="Parts of the analysis" onKeyDown={onKeyDown} className="ws-scroll flex gap-1 overflow-x-auto -mx-3">
           {tabs.map((tab) => {
             const isActive = tab.key === active;
             return (
@@ -114,11 +114,11 @@ export default function AnalysisTabs({
                 aria-controls={`analysis-panel-${tab.key}`}
                 tabIndex={isActive ? 0 : -1}
                 onClick={() => onSelect(tab.key)}
-                className="ws-tab relative px-3 py-4 text-sm whitespace-nowrap"
+                className="ws-tab relative px-3 h-12 whitespace-nowrap"
                 style={{ ...TYPE.body, fontWeight: isActive ? 600 : 500, color: isActive ? COLORS.ink : COLORS.inkMuted }}
               >
                 {tab.label}
-                {isActive && <motion.span layoutId="ws-analysis-tab" aria-hidden="true" className="absolute left-3 right-3 bottom-0" style={{ height: 2, backgroundColor: COLORS.accent }} transition={SLIDE_SPRING} />}
+                {isActive && <motion.span layoutId="ws-analysis-tab" aria-hidden="true" className="absolute left-3 right-3 bottom-0" style={{ height: 2, backgroundColor: COLORS.accent }} transition={MARKER_MOVE} />}
               </button>
             );
           })}
@@ -141,7 +141,7 @@ export default function AnalysisTabs({
             id={`analysis-panel-${tab.key}`}
             aria-labelledby={`analysis-tab-${tab.key}`}
             tabIndex={0}
-            className={isActive ? "ws-tabpanel pt-12 lg:pt-16" : "ws-tabpanel ws-tabpanel-closed pt-12 lg:pt-16"}
+            className={isActive ? "ws-tabpanel pt-5" : "ws-tabpanel ws-tabpanel-closed pt-5"}
             style={{ outline: "none" }}
           >
             {/* The same element open or closed, so nothing typed in a part is lost by leaving it. */}

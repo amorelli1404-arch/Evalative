@@ -66,16 +66,16 @@ export default function OpportunityList({ metrics, onNavigate }: { metrics: Work
   if (opportunities.length === 0) return null;
 
   return (
-    <section aria-labelledby="opportunity-list-title" className="mt-14">
+    <section aria-labelledby="opportunity-list-title">
       <SectionHeader
         id="opportunity-list-title"
-        eyebrow="Opportunities"
         title="What could improve this one"
         description={isOwnFigures ? "Worked out from your own figures only. The sample comparables are not used here." : "Each line changes one thing and keeps the rest of your figures as they are."}
+        className="mb-4"
       />
-      <ul>
-        {opportunities.map((entry) => (
-          <li key={entry.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 py-4" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+      <ul className="ws-panel">
+        {opportunities.map((entry, index) => (
+          <li key={entry.id} className="flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2 px-4 py-4 md:px-6" style={{ borderTop: index === 0 ? undefined : `1px solid ${COLORS.hairline}` }}>
             <span className="min-w-0 flex-1 basis-64">
               <span className="block" style={{ ...TYPE.subTitle, color: COLORS.ink }}>{entry.title}</span>
               <span className="block mt-1" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{entry.detail}</span>
