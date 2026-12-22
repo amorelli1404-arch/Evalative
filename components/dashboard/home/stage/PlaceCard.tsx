@@ -9,8 +9,10 @@
  */
 
 import dynamic from "next/dynamic";
+import type { CSSProperties, ReactNode } from "react";
 import type { PropertyMarketData } from "../../../../lib/api/client";
 import type { PropertyRecord } from "../../../../lib/propertyRecords";
+import { useElementWidth } from "../../charts/shared";
 import type { OpenRecord } from "../../PropertyCards";
 import { LoadingState } from "../../states";
 import { COLORS, TYPE } from "../../theme";
@@ -25,6 +27,12 @@ function missingReason(record: PropertyRecord, isLoaded: boolean, error: string 
   if (record.status === "failed") return "The sync did not finish, so there is no location to show.";
   if (record.isActive && !isLoaded) return error === null ? "Loading this home's market data." : "This home's market data could not be loaded, so there is no map to show.";
   return record.isActive ? "No location was reported for this home." : "Open this home to see it on the map with similar listings.";
+}
+
+/** The map's frame. It passes its width on to the print styles, which cannot redraw the map for the page. */
+function PlaceMap({ children }: { children: ReactNode }) {
+  const [ref, width] = useElementWidth<HTMLDivElement>();
+  return <div ref={ref} className="ws-stage-map mt-3 isolate overflow-hidden" style={{ "--ws-map-w": `${width}px` } as CSSProperties}>{children}</div>;
 }
 
 interface PlaceCardProps {
@@ -43,9 +51,9 @@ export default function PlaceCard({ record, market, marketError, onOpen, onAddAd
     <section aria-labelledby="place-title" className="ws-glass ws-stage-card ws-in-up flex flex-col" style={{ animationDelay: "var(--ws-slow)" }}>
       <StageLabel id="place-title" action={placed ? <TextAction onClick={() => onOpen(record, "cma")} className="!text-xs">Compare</TextAction> : undefined}>Similar homes nearby</StageLabel>
       {placed ? (
-        <div className="ws-stage-map mt-3 isolate overflow-hidden">
+        <PlaceMap>
           <ComparableSalesMap subjectLatitude={latitude} subjectLongitude={longitude} saleComparables={market.comparables} rentalComparables={[]} height="100%" subjectLabel={record.title} isCompact />
-        </div>
+        </PlaceMap>
       ) : (
         <div className="mt-3">
           <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{missingReason(record, market !== null, marketError)}</p>

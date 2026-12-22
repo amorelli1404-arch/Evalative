@@ -66,7 +66,7 @@ function PathChart({ past, ahead, year, onYear, valueText }: ChartProps) {
   return (
     <div ref={ref} className="ws-scrub-frame relative mt-2" style={{ height: HEIGHT }}>
       {width > 0 && (
-        <svg aria-hidden="true" width={width} height={HEIGHT} className="block">
+        <svg aria-hidden="true" width={width} height={HEIGHT} viewBox={`0 0 ${width} ${HEIGHT}`} className="block">
           {niceTicks(path.domain[0], path.domain[1], Y_TICKS).map((tick) => (
             <g key={tick}>
               <line x1={box.left} x2={box.right} y1={path.yOf(tick)} y2={path.yOf(tick)} stroke={COLORS.lineStrong} strokeOpacity={0.55} />
@@ -140,7 +140,7 @@ export default function PathCard({ record, assumptions, onAddFigures }: PathCard
         action={(
           <p className="flex items-center gap-4" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
             {hasPast && <span className="flex items-center gap-1.5"><span aria-hidden="true" className="ws-print-mark w-4 h-[3px]" style={{ backgroundColor: COLORS.ink, borderRadius: 2 }} />Recorded</span>}
-            <span className="flex items-center gap-1.5"><span aria-hidden="true" className="w-4" style={{ borderTop: `2px dotted ${COLORS.goldLight}` }} />Projected</span>
+            <span className="flex items-center gap-1.5"><span aria-hidden="true" className="ws-print-dotted w-4" style={{ borderTop: `2px dotted ${COLORS.goldLight}` }} />Projected</span>
           </p>
         )}
       >

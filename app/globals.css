@@ -1049,10 +1049,32 @@ main:has(.ws-backdrop) {
     display: block !important;
     min-height: 0 !important;
   }
-  .ws-stage > *,
+  .ws-stage-left,
+  .ws-stage-right {
+    display: block;
+  }
+  .ws-property,
+  .ws-stage-header,
   .ws-stage-card {
     margin-bottom: 12px;
     break-inside: avoid;
+  }
+  /* The map has tiles for its size on screen and the home at the middle of that, so it keeps that width. */
+  .ws-stage-map {
+    width: var(--ws-map-w);
+    max-width: 100%;
+    height: 168px;
+  }
+  .ws-stage-map .leaflet-control-zoom {
+    display: none;
+  }
+  /* The credit lies on the dark map. */
+  .ws-root .ws-stage-map .leaflet-control-attribution,
+  .ws-root .ws-stage-map .leaflet-control-attribution * {
+    color: #fff !important;
+  }
+  .ws-root .ws-stage-path .ws-print-dotted {
+    border-color: #8a6414 !important;
   }
   .ws-stage-header {
     min-height: 0 !important;
@@ -1064,6 +1086,11 @@ main:has(.ws-backdrop) {
   .ws-in-fade,
   .ws-dial {
     animation: none !important;
+  }
+  /* Drawn for its width on screen, which can be wider than the page. */
+  .ws-stage-path svg {
+    max-width: 100%;
+    height: auto;
   }
   .ws-stage-path svg text {
     fill: #333 !important;
@@ -1084,6 +1111,7 @@ main:has(.ws-backdrop) {
     display: block;
     width: 100%;
     height: 260px;
+    margin-bottom: 12px;
     object-fit: cover;
   }
 }
