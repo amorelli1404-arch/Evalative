@@ -37,7 +37,7 @@ import ReportExport from "./ReportExport";
 import RunEvaluation from "./RunEvaluation";
 import ScenarioBuilder from "./ScenarioBuilder";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { PlanBadge, TextAction, ViewHeader, choiceProps } from "./ui";
+import { PlanBadge, TextAction, ViewHeader, choiceProps, planned } from "./ui";
 
 export type DashboardTier = "pro" | "max";
 
@@ -117,8 +117,8 @@ const SECTIONS: Section[] = [
     key: "investment",
     label: "Investment Analysis",
     views: [
-      { key: "financial", label: "Live model", Component: InvestmentModel },
-      { key: "metrics", label: "Real-data metrics", Component: InvestmentMetrics },
+      { key: "financial", label: "Investment model", Component: InvestmentModel },
+      { key: "metrics", label: planned("Property metrics"), Component: InvestmentMetrics },
     ],
   },
   { key: "rental", label: "Rental Analysis", views: [{ key: "rental", label: "Rental analysis", Component: RentalAnalysis }] },
@@ -136,7 +136,7 @@ const SECTIONS: Section[] = [
     views: [
       { key: "simulator", label: "Return cases", Component: InvestmentScenarioSimulator },
       { key: "scenario", label: "What-if", Component: ScenarioBuilder },
-      { key: "evaluate", label: "Real-data evaluation", Component: RunEvaluation },
+      { key: "evaluate", label: planned("Property evaluation"), Component: RunEvaluation },
       { key: "capital_decision", label: "Capital decisions", Component: CapitalDecisionEngine, maxOnly: true },
     ],
   },

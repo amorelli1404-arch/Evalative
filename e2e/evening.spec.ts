@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, isMobileProject, scrollElementToTop, scrollThrough, scrollToY, test } from "./fixtures";
+import { expect, isMobileProject, scrollElementToTop, scrollToY, test } from "./fixtures";
 
 // The evening: drums, gauge, tape, the sheet that turns, the houses of cubes and the way back up.
 
@@ -35,6 +35,27 @@ test("each verdict stands on the drums, and the tape beside it ends on the same 
   await expect(page.locator("#verdict-panel .dial")).toHaveCount(0);
 });
 
+// Where no depth is drawn (print, this suite's WebKit) the faces of a drum are painted in their z-order:
+// the digit must be on top, or a price reads as another price.
+for (const path of ["/", "/pricing"]) {
+  test(`every drum on ${path} has its own digit on top`, async ({ page }) => {
+    await noWebgl(page);
+    await page.goto(path, { waitUntil: "load" });
+    const wrong = await page.locator(".drums").evaluateAll((all) =>
+      all.flatMap((el) => {
+        const onTop = Array.from(el.querySelectorAll(".drums__drum")).map((drum) => {
+          const faces = Array.from(drum.children).map((f, i) => ({ text: f.textContent ?? "", z: Number(getComputedStyle(f).zIndex) || 0, i }));
+          return faces.sort((p, q) => q.z - p.z || q.i - p.i)[0].text;
+        });
+        const written = Array.from(el.querySelectorAll<HTMLElement>(".drums__drum")).map((d) => String(Number(d.style.getPropertyValue("--at")) % 10));
+        return onTop.join("") === written.join("") ? [] : [`${onTop.join("")} instead of ${written.join("")}`];
+      }),
+    );
+    expect(await page.locator(".drums__drum").count()).toBeGreaterThan(3);
+    expect(wrong).toEqual([]);
+  });
+}
+
 test("the sheet always comes back face up, also when one changes one's mind halfway", async ({ page }) => {
   await noWebgl(page);
   await page.goto("/", { waitUntil: "load" });
@@ -54,16 +75,18 @@ test("no WebGL: the still pictures of the houses stand in their places", async (
   await noWebgl(page);
   await page.goto("/", { waitUntil: "load" });
   await expect(page.locator("html")).toHaveClass(/voxels-off/, { timeout: 15_000 });
-  await scrollThrough(page, 700, 60);
-  const missing = () =>
-    page.locator(".house-slot").evaluateAll((slots) =>
-      slots
-        .filter((s) => s.getClientRects().length > 0)
-        .map((s) => s.querySelector("img")!)
-        .filter((img) => !(img.complete && img.naturalWidth > 0) || getComputedStyle(img).display === "none")
-        .map((img) => img.getAttribute("src")),
-    );
-  await expect.poll(missing).toEqual([]);
+  // Stop at every house, as a person does: the pictures are lazy, and Safari skips those one races past.
+  const slots = page.locator(".house-slot");
+  const count = await slots.count();
+  expect(count).toBeGreaterThan(10);
+  for (let i = 0; i < count; i++) {
+    const slot = slots.nth(i);
+    if (!(await slot.evaluate((el) => el.getClientRects().length > 0))) continue;
+    await slot.evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY - innerHeight / 3, behavior: "instant" }));
+    const picture = () =>
+      slot.locator("img").evaluate((img: HTMLImageElement) => (img.complete && img.naturalWidth > 0 && getComputedStyle(img).display !== "none" ? "shown" : `missing ${img.getAttribute("src")}`));
+    await expect.poll(picture, { timeout: 15_000 }).toBe("shown");
+  }
 });
 
 test("the canvas of the storm is never in the way", async ({ page }) => {

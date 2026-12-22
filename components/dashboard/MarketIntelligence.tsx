@@ -35,7 +35,7 @@ import { MARKET_RULES, interpretMarket, type FindingTone, type MarketFinding } f
 import LineChart from "./LineChart";
 import {
   Disclosure, NothingYet, Panel, SectionTitle, SourceNote, Stat, Stats, Text, TextAction, ViewHeader,
-  cannotLoad, formatCurrency, goToConnectForm, plainSentence,
+  CONNECT_LABEL, HAS_DATA_SERVICE, cannotLoad, formatCurrency, goToConnectForm, plainSentence,
 } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
@@ -179,9 +179,10 @@ function MarketReading({ findings }: { findings: MarketFinding[] }) {
 
 function ConnectFirst({ onNavigate }: { onNavigate: PanelProps["onNavigate"] }) {
   return (
-    <NothingYet action="Connect a property" onAction={() => goToConnectForm(onNavigate)}>
-      Market research is built only from a real property&apos;s synced data: comparable listings, days on market, inventory
-      and the state price index. Nothing is shown for the sample property rather than made-up statistics.
+    <NothingYet action={CONNECT_LABEL} onAction={() => goToConnectForm(onNavigate)}>
+      {HAS_DATA_SERVICE
+        ? "Market research is built only from a connected property's synced data: comparable listings, days on market, inventory and the state price index. For the sample property nothing is shown rather than made-up statistics."
+        : "Planned. Market research will be built only from a connected property's synced data: comparable listings, days on market, inventory and the state price index. For the sample property nothing is shown rather than made-up statistics."}
     </NothingYet>
   );
 }

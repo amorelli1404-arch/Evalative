@@ -73,6 +73,11 @@
   position: relative;
   transform-style: preserve-3d;
   transform: translate3d(var(--aside), 0, calc((3 - var(--i)) * 9px)) rotateZ(var(--turn));
+  z-index: calc(4 - var(--i)); /* the same order where depth is not drawn: print, and browsers without 3D */
+}
+.deck__table > li:focus-within,
+.deck__table > li:hover {
+  z-index: 6;
 }
 .deck__table > li + li {
   margin-top: -34px;
@@ -146,6 +151,15 @@
   .deck .punched {
     width: 112px;
   }
+}
+/* The same for the sheet: its edge and the pile under it cannot take a click meant for an answer. */
+.sheet__move,
+.sheet .dcard__edge,
+.sheet__rest {
+  pointer-events: none;
+}
+.sheet__face {
+  pointer-events: auto;
 }
 /* They arrive as one pile, which opens. */
 html.motion-ok .deck:not([data-seen]) li {
@@ -340,6 +354,9 @@ li:last-child .dcard--blank .dcard__face {
 .dcard--blank .dcard__gets {
   margin-top: 6px;
   color: #453b31;
+}
+.dcard--blank {
+  --mk-gold-text: #463505; /* the tag, on the darker card */
 }
 .dcard--blank .punched {
   width: clamp(72px, 7.4vw, 106px);

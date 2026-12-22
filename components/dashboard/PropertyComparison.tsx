@@ -15,7 +15,7 @@ import { useProperties, usePortfolio } from "../../lib/api/hooks";
 import { HIGHER_IS_BETTER, buildComparisonRows, rankProperties, type ComparisonRow, type RankMetric } from "../../lib/propertyComparison";
 import { useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { NothingYet, SectionTitle, SourceNote, TableScroll, Td, Text, TextAction, Th, ViewHeader, cannotLoad, choiceProps, formatCurrency, formatSignedCurrency, goToConnectForm } from "./ui";
+import { CONNECT_LABEL, HAS_DATA_SERVICE, NothingYet, SectionTitle, SourceNote, TableScroll, Td, Text, TextAction, Th, ViewHeader, cannotLoad, choiceProps, formatCurrency, formatSignedCurrency, goToConnectForm } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
 const METRICS: { key: RankMetric; label: string; format: (v: number) => string }[] = [
@@ -110,8 +110,9 @@ export default function PropertyComparison({ onNavigate }: PanelProps) {
 
   const header = (
     <ViewHeader title="Which of your properties is the better investment?">
-      Every property you&apos;ve saved, on the same measures. Figures come from each property&apos;s own synced data and the
-      mortgage details you&apos;ve entered for it.
+      {HAS_DATA_SERVICE
+        ? "Every property you've saved, on the same measures. Figures come from each property's own synced data and the mortgage details you've entered for it."
+        : "Planned. The properties you save will stand here side by side, on the same measures."}
     </ViewHeader>
   );
 
@@ -130,7 +131,7 @@ export default function PropertyComparison({ onNavigate }: PanelProps) {
     return (
       <div className="flex flex-col gap-10">
         {header}
-        <NothingYet action="Connect a property" onAction={() => goToConnectForm(onNavigate)}>
+        <NothingYet action={CONNECT_LABEL} onAction={() => goToConnectForm(onNavigate)}>
           {rows.length === 0 ? "You haven't saved any properties yet." : "You've saved one property."} Comparisons need at least two:
           connect another address on the Overview and it will appear here.
         </NothingYet>

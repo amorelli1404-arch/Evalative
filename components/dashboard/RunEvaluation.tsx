@@ -21,7 +21,7 @@ import { runEvaluation, updateMortgageInfo, type EvaluationResponse } from "../.
 import DisclaimerBanner from "../legal/DisclaimerBanner";
 import { useAssumptions } from "./AssumptionsContext";
 import {
-  Eyebrow, Figure, Meter, NothingYet, NumberField, Panel, PrimaryButton, SectionTitle, SelectField, SourceNote,
+  CONNECT_LABEL, Eyebrow, Figure, HAS_DATA_SERVICE, Meter, NothingYet, NumberField, Panel, PrimaryButton, SectionTitle, SelectField, SourceNote,
   Text, TextAction, ViewHeader, explainFailure, goToConnectForm,
 } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
@@ -70,9 +70,10 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
   const propertyId = connectedProperty.propertyId;
 
   const header = (
-    <ViewHeader title="Run a real evaluation">
-      Submits to the same calculation engine every other evaluation on this platform uses, against your
-      connected property&apos;s real synced data. Every result here is saved to your Decision Journal.
+    <ViewHeader title={HAS_DATA_SERVICE ? "Evaluate your own property" : "Evaluating your own property is planned"}>
+      {HAS_DATA_SERVICE
+        ? "Runs the formulas on your connected property's synced data. Every result here is saved to your Decision Journal."
+        : "Once this workspace can look up addresses, the formulas will run here on your connected property, and each result will be saved. None of that works yet."}
     </ViewHeader>
   );
 
@@ -80,9 +81,10 @@ export default function RunEvaluation({ onNavigate }: PanelProps) {
     return (
       <div className="flex flex-col gap-10">
         {header}
-        <NothingYet action="Connect a property" onAction={() => goToConnectForm(onNavigate)}>
-          Connect and sync a real property first. Real evaluations run against your actual synced property data,
-          not sample numbers.
+        <NothingYet action={CONNECT_LABEL} onAction={() => goToConnectForm(onNavigate)}>
+          {HAS_DATA_SERVICE
+            ? "Connect and sync a property first. These evaluations run on your property's synced data, not on sample numbers."
+            : "This needs a connected property, and this version can't look one up. The other views run on the sample property."}
         </NothingYet>
       </div>
     );

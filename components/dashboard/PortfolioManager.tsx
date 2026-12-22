@@ -20,7 +20,7 @@ import { useState } from "react";
 import { COLORS, FONT_FAMILY } from "./theme";
 import type { PortfolioProperty } from "../../lib/api/client";
 import { useDecisionJournal, usePortfolio } from "../../lib/api/hooks";
-import { INPUT_STYLE, NothingYet, Panel, SectionTitle, SourceNote, Stat, Stats, StatRow, TableScroll, Td, Text, Th, ViewHeader, cannotLoad, formatCurrency, formatSignedCurrency, goToConnectForm } from "./ui";
+import { CONNECT_LABEL, HAS_DATA_SERVICE, INPUT_STYLE, NothingYet, Panel, SectionTitle, SourceNote, Stat, Stats, StatRow, TableScroll, Td, Text, Th, ViewHeader, cannotLoad, formatCurrency, formatSignedCurrency, goToConnectForm } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
 function formatPercent(value: number): string {
@@ -96,8 +96,9 @@ export default function PortfolioManager({ onNavigate }: PanelProps) {
   return (
     <div className="flex flex-col gap-10">
       <ViewHeader title="Your portfolio at a glance">
-        Every connected property: total value, equity, rental income and cash flow, all derived
-        from your real saved properties.
+        {HAS_DATA_SERVICE
+          ? "Every connected property: total value, equity, rental income and cash flow, all derived from the properties you've saved."
+          : "Planned. The total value, equity, rental income and cash flow of every property you connect will stand here together."}
       </ViewHeader>
 
       {isLoading && !error ? (
@@ -105,7 +106,7 @@ export default function PortfolioManager({ onNavigate }: PanelProps) {
       ) : error || !portfolio ? (
         <NothingYet>{cannotLoad("your portfolio", error)}</NothingYet>
       ) : total === 0 ? (
-        <NothingYet action="Connect a property" onAction={() => goToConnectForm(onNavigate)}>
+        <NothingYet action={CONNECT_LABEL} onAction={() => goToConnectForm(onNavigate)}>
           Connect and sync at least one real property first. Your portfolio is built entirely from your actual
           connected properties, not sample numbers.
         </NothingYet>

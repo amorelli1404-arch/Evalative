@@ -18,7 +18,7 @@ import { useState } from "react";
 import { ASSUMPTION_FIELDS, ASSUMPTION_GROUPS, AssumptionFields, useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
 import InvestmentBreakdown from "./InvestmentBreakdown";
-import { Eyebrow, Figure, INPUT_STYLE, SectionTitle, Stat, Stats, TextAction, ViewHeader, formatCurrency, formatSignedCurrency, rangeFill } from "./ui";
+import { Eyebrow, Figure, INPUT_STYLE, SectionTitle, Stat, Stats, TextAction, ViewHeader, formatCurrency, formatSignedCurrency, planned, rangeFill } from "./ui";
 import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
 import type { PanelProps } from "./PremiumDashboard";
 
@@ -183,7 +183,7 @@ export default function InvestmentModel({ onNavigate }: PanelProps) {
           </div>
 
           <div className="no-print mt-8 flex flex-wrap gap-x-6 gap-y-1">
-            <TextAction onClick={() => onNavigate("metrics")}>Compare with real-data metrics</TextAction>
+            <TextAction onClick={() => onNavigate("metrics")}>{planned("Property metrics")}</TextAction>
             <TextAction onClick={() => onNavigate("simulator")}>Optimistic and pessimistic cases</TextAction>
           </div>
         </section>

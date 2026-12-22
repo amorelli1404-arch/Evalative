@@ -13,7 +13,7 @@
 import { useState } from "react";
 import { NATIONAL_ROI_BY_PROJECT, PROJECT_TYPES, calculateProjectROI, type ProjectType } from "../../lib/premiumTypes";
 import { COLORS, FONT_FAMILY } from "./theme";
-import { Figure, NumberField, SourceNote, ViewHeader, formatCurrency } from "./ui";
+import { Figure, HAS_DATA_SERVICE, NumberField, SourceNote, ViewHeader, formatCurrency } from "./ui";
 
 export default function RenovationROI() {
   const [customCosts, setCustomCosts] = useState<Partial<Record<ProjectType, number>>>({});
@@ -73,7 +73,7 @@ export default function RenovationROI() {
       </div>
       <SourceNote>
         The vertical tick marks break-even (100%): projects to its right add more resale value than they cost. Recoup
-        rates are national averages, not local quotes. Run a real evaluation for this address under Scenarios, Real-data evaluation.
+        rates are national averages, not local quotes.{HAS_DATA_SERVICE ? " Run an evaluation for this address under Scenarios, Property evaluation." : ""}
       </SourceNote>
     </div>
   );

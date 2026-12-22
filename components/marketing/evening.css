@@ -243,6 +243,15 @@ html.motion-ok:not(.voxels-off) .house-slot img {
   transform-style: preserve-3d;
   will-change: rotate;
 }
+/* A leaning card and what lies on it share one plane, and Safari then hands
+   some clicks to the card instead of the button on it. Only what lies on the
+   card can be pressed. (No weight: any rule of a part's own still wins.) */
+:where([data-tilt]) {
+  pointer-events: none;
+}
+:where([data-tilt]) > :where(*) {
+  pointer-events: auto;
+}
 
 /* Back to the start of the evening. */
 .to-top {

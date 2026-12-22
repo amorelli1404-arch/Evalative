@@ -17,6 +17,12 @@ import "./numbers.css";
 
 const FACES = "0123456789".split("");
 
+/** The digit lies on top of its neighbours also where depth is not drawn (print, browsers without 3D): never a false figure. */
+const above = (digit: number, n: number) => {
+  const apart = Math.abs(digit - n);
+  return 5 - Math.min(apart, 10 - apart);
+};
+
 export interface DrumNumberProps {
   /** The figure as it is written: "+$48,171", "84%". Digits get drums, the rest is engraved. */
   value: string;
@@ -69,7 +75,7 @@ export default function DrumNumber({ value, label, play = true, className = "", 
             <span key={`d${i}`} className="drums__window">
               <span className="drums__drum" style={{ "--at": Number(ch) + turns * 10, "--wait": `${fromRight * 70}ms`, "--time": `${900 + fromRight * 130}ms` } as CSSProperties}>
                 {FACES.map((f, n) => (
-                  <span key={f} className="drums__face" style={{ "--n": n } as CSSProperties}>
+                  <span key={f} className="drums__face" style={{ "--n": n, zIndex: above(Number(ch), n) } as CSSProperties}>
                     {f}
                   </span>
                 ))}

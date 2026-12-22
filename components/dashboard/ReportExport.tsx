@@ -5,7 +5,7 @@ import { useAuth } from "@clerk/nextjs";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { getDecisionJournalReportPdf } from "../../lib/api/client";
 import { useAssumptions } from "./AssumptionsContext";
-import { INPUT_STYLE, Panel, PrimaryButton, SectionTitle, SourceNote, Text, TextAction, ViewHeader, explainFailure } from "./ui";
+import { HAS_DATA_SERVICE, INPUT_STYLE, Panel, PrimaryButton, SectionTitle, SourceNote, Text, TextAction, ViewHeader, explainFailure } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
 export default function ReportExport({ onExport }: PanelProps) {
@@ -76,8 +76,10 @@ export default function ReportExport({ onExport }: PanelProps) {
           <>
             <PrimaryButton onClick={onExport}>Export formal evaluation report</PrimaryButton>
             <SourceNote>
-              Opens your browser&apos;s print dialog. Choose &quot;Save as PDF&quot; as the destination. Connect a real
-              property on the Overview tab for a downloadable Decision Journal PDF instead.
+              Opens your browser&apos;s print dialog. Choose &quot;Save as PDF&quot; as the destination.{" "}
+              {HAS_DATA_SERVICE
+                ? "Connect a property on the Overview tab for a downloadable Decision Journal PDF instead."
+                : "Every figure in it belongs to the sample property."}
             </SourceNote>
           </>
         )}

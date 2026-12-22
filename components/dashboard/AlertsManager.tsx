@@ -25,7 +25,7 @@ import { COLORS, FONT_FAMILY } from "./theme";
 import type { Alert } from "../../lib/api/client";
 import { useAlerts, useDecisionJournal } from "../../lib/api/hooks";
 import { useAssumptions } from "./AssumptionsContext";
-import { INPUT_STYLE, NothingYet, Panel, PrimaryButton, SectionTitle, SelectField, SourceNote, Text, TextAction, ViewHeader, cannotLoad, explainFailure } from "./ui";
+import { HAS_DATA_SERVICE, INPUT_STYLE, NothingYet, Panel, PrimaryButton, SectionTitle, SelectField, SourceNote, Text, TextAction, ViewHeader, cannotLoad, explainFailure } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
 const SCENARIO_LABELS: Record<string, string> = {
@@ -115,11 +115,12 @@ function AlertsSection({ tier }: PanelProps) {
   return (
     <section className="flex flex-col gap-8" aria-label="Alerts">
       <ViewHeader title="Watch the numbers that change your answer">
-        Checked live every time you open this tab against your real synced data. No emails or push notifications
-        yet, just an honest status here.
+        {HAS_DATA_SERVICE
+          ? "Checked every time you open this tab against your property's synced data. No emails or push notifications yet, just an honest status here."
+          : "Planned. Alerts will check your property's synced data and today's mortgage rate. This version has no live data, so nothing is watched yet."}
       </ViewHeader>
 
-      <div className="grid items-start gap-5 md:grid-cols-2">
+      <fieldset disabled={!HAS_DATA_SERVICE} aria-label="New alert" className="grid min-w-0 items-start gap-5 md:grid-cols-2">
         <Panel>
           <SectionTitle>Your connected property</SectionTitle>
           {propertyId ? (
@@ -135,7 +136,7 @@ function AlertsSection({ tier }: PanelProps) {
               <PrimaryButton onClick={handleAddPropertyAlert}>Add alert</PrimaryButton>
             </div>
           ) : (
-            <Text>Connect a property on the Overview tab first.</Text>
+            <Text>{HAS_DATA_SERVICE ? "Connect a property on the Overview tab first." : "Will need a connected property, which this version can't look up yet."}</Text>
           )}
         </Panel>
 
@@ -150,10 +151,12 @@ function AlertsSection({ tier }: PanelProps) {
               options={[{ value: "at_or_below", label: "Falls to or below" }, { value: "at_or_above", label: "Rises to or above" }]}
             />
             <Threshold label="Target rate" value={rateTarget} step={0.125} unit="%" onChange={setRateTarget} />
-            <PrimaryButton onClick={handleAddRateAlert}>Add alert</PrimaryButton>
+            <PrimaryButton onClick={handleAddRateAlert} disabled={!HAS_DATA_SERVICE}>
+              {HAS_DATA_SERVICE ? "Add alert" : "Not available yet"}
+            </PrimaryButton>
           </div>
         </Panel>
-      </div>
+      </fieldset>
 
       {formError && (
         <p role="alert" className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>{formError}</p>
@@ -174,7 +177,7 @@ function AlertsSection({ tier }: PanelProps) {
             ))}
           </ul>
         )}
-        {tier === "pro" && (
+        {HAS_DATA_SERVICE && tier === "pro" && (
           <div className="mt-3">
             <SourceNote>Available on every plan. Alerts are not a Max-only feature.</SourceNote>
           </div>
@@ -199,13 +202,13 @@ function ScenarioHistorySection() {
       <div>
         <SectionTitle id="scenario-history" size="lg" className="mb-2">Scenario history</SectionTitle>
         <Text>
-          Every real evaluation you&apos;ve run for this property, grouped by scenario so you can compare how the
-          verdict changed as the data changed. Re-run any scenario under Scenarios, Real-data evaluation any time. It never
-          overwrites a past result.
+          {HAS_DATA_SERVICE
+            ? "Every evaluation you've run for this property, grouped by scenario so you can compare how the verdict changed as the data changed. Re-run any scenario under Scenarios, Property evaluation any time. It never overwrites a past result."
+            : "Planned. Each evaluation of a connected property will be kept here, grouped by scenario, so you can compare how the verdict changed as the data changed."}
         </Text>
       </div>
       {!connectedProperty.propertyId ? (
-        <NothingYet>Connect a property on the Overview tab to see its scenario history.</NothingYet>
+        <NothingYet>{HAS_DATA_SERVICE ? "Connect a property on the Overview tab to see its scenario history." : "No history yet. This version can't connect a property or save an evaluation."}</NothingYet>
       ) : isLoading && !error ? (
         <Text>Loading…</Text>
       ) : error ? (

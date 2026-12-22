@@ -23,7 +23,7 @@ import { PriceTrendPanel } from "./MarketIntelligence";
 import { COLORS, FONT_FAMILY } from "./theme";
 import {
   Disclosure, Figure, Meter, SectionTitle, SourceNote, Stat, StatRow, Stats, TableScroll, Td, Text, TextAction,
-  Th, ViewHeader, cannotLoad, formatCurrency, goToConnectForm,
+  CONNECT_LABEL, HAS_DATA_SERVICE, Th, ViewHeader, cannotLoad, formatCurrency, goToConnectForm,
 } from "./ui";
 import { useValuationEvidence, type ValuationEvidence } from "./useValuationEvidence";
 import ValuationSpectrum from "./ValuationSpectrum";
@@ -118,7 +118,7 @@ function Reliability({ evidence, compCount }: { evidence: ValuationEvidence; com
           <p className="text-sm" style={{ color: COLORS.ochre, fontFamily: FONT_FAMILY.body }}>Older than 90 days. Treat it with care.</p>
         )}
         {confidencePct === null && (
-          <SourceNote>Confidence is only reported for a real automated valuation. Connect and sync a property to get one.</SourceNote>
+          <SourceNote>Confidence is only reported for a real automated valuation.{HAS_DATA_SERVICE ? " Connect and sync a property to get one." : " This version can't request one yet."}</SourceNote>
         )}
       </div>
     </section>
@@ -216,7 +216,7 @@ export default function PropertyValuation({ onNavigate }: PanelProps) {
         <p>{evidence.sourceLabel}</p>
         {!isSynced && (
           <TextAction onClick={() => goToConnectForm(onNavigate)} className="mt-2 no-print">
-            Connect a real property
+            {CONNECT_LABEL}
           </TextAction>
         )}
       </ViewHeader>

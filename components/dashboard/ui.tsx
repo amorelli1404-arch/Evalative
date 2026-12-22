@@ -38,6 +38,12 @@ export const HAS_DATA_SERVICE = Boolean(process.env.NEXT_PUBLIC_API_BASE_URL);
 
 const NO_SERVICE = "This version has no live data service yet";
 
+/** The way to the address form. Without a service the form only explains itself, and the button must not promise more. */
+export const CONNECT_LABEL = HAS_DATA_SERVICE ? "Connect a property" : "How connecting will work";
+
+/** Names of views that only work on a connected property. */
+export const planned = (name: string): string => (HAS_DATA_SERVICE ? name : `${name} (planned)`);
+
 /** Why a list of the visitor's own is empty-handed. "Try again" only where trying again can help. */
 export function cannotLoad(what: string, error: unknown): string {
   if (!HAS_DATA_SERVICE) return `${NO_SERVICE}, so ${what} can't be loaded.`;

@@ -22,7 +22,7 @@ import { useInvestmentMetrics } from "../../lib/api/hooks";
 import { useAssumptions } from "./AssumptionsContext";
 import {
   NothingYet, Panel, RangeField, SectionTitle, SourceNote, Stat, Stats, Text, ViewHeader, cannotLoad,
-  formatCurrency, goToConnectForm,
+  CONNECT_LABEL, HAS_DATA_SERVICE, formatCurrency, goToConnectForm,
 } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
@@ -97,7 +97,7 @@ function MetricsPanels({ metrics, downPaymentPct, onDownPaymentChange }: {
           <SourceNote>
             Every figure on this tab assumes the property&apos;s value stays exactly where it is today: no appreciation,
             no depreciation. That is deliberate. It keeps this tab a read on cash flow and loan paydown alone,
-            computed from real data. For a projection that includes appreciation and lets you edit every assumption,
+            computed from your property&apos;s synced data. For a projection that includes appreciation and lets you edit every assumption,
             see Scenarios, Return cases.
           </SourceNote>
         </div>
@@ -121,15 +121,17 @@ export default function InvestmentMetrics({ onNavigate }: PanelProps) {
 
   return (
     <div className="flex flex-col gap-10">
-      <ViewHeader title="What do the real numbers say?">
-        The professional metrics investors actually use (yield, cap rate, cash-on-cash return, DSCR and IRR),
-        computed from real data for your connected property and clearly explained.
+      <ViewHeader title={HAS_DATA_SERVICE ? "What do your property's numbers say?" : "Metrics for your own property are planned"}>
+        {HAS_DATA_SERVICE
+          ? "The metrics investors use (yield, cap rate, cash-on-cash return, DSCR and IRR), computed from your connected property's synced data and explained."
+          : "Once this workspace can look up addresses, yield, cap rate, cash-on-cash return, DSCR and IRR for your connected property will stand here. None of that works yet."}
       </ViewHeader>
 
       {!connectedProperty.propertyId || !isSynced ? (
-        <NothingYet action="Connect a property" onAction={() => goToConnectForm(onNavigate)}>
-          Connect and sync a real property first. These metrics are computed from real data for your actual
-          property, not sample numbers.
+        <NothingYet action={CONNECT_LABEL} onAction={() => goToConnectForm(onNavigate)}>
+          {HAS_DATA_SERVICE
+            ? "Connect and sync a property first. These metrics are computed from your property's synced data, not from sample numbers."
+            : "This needs a connected property, and this version can't look one up. The investment model shows the same kind of figures for the sample property."}
         </NothingYet>
       ) : isLoading && !error ? (
         <Text>Loading real investment metrics…</Text>
