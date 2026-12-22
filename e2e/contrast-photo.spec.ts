@@ -179,7 +179,8 @@ test.describe("the cover", () => {
       await page.setViewportSize({ width, height });
       await page.goto("/", { waitUntil: "load" });
       await page.addStyleTag({ content: ".measure-bg .cover *{color:transparent!important;text-decoration-color:transparent!important}.cover *{transition:none!important}" });
-      await expect.poll(() => page.locator("#top [data-hero-photo] img, #top img").first().evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0)).toBe(true);
+      // Every layer: the headline stands on the city, which is a picture of its own in front of the sky.
+      await expect.poll(() => page.locator("#top .cover-box img").evaluateAll((all) => all.length > 2 && all.every((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0))).toBe(true);
       expect(await measure(page, ".cover", 0)).toEqual([]);
     });
   }

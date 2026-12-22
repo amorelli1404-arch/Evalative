@@ -176,7 +176,9 @@ test("a photo that opens a sample is filled from the first frame", async ({ page
           const r = sides[1] ?? t;
           const b = sides[2] ?? t;
           const l = sides[3] ?? r;
-          const pic = frame.querySelector(".ground__picture")!.getBoundingClientRect();
+          // From the computed transform: WebKit's rectangles lag behind a transform that runs on the compositor.
+          const at = new DOMMatrixReadOnly(getComputedStyle(frame.querySelector(".ground__picture")!).transform);
+          const pic = { left: box.left + at.e, top: box.top + at.f, right: box.left + at.e + box.width * at.a, bottom: box.top + at.f + box.height * at.d };
           seen.push(Math.max(pic.left - (box.left + l), box.right - r - pic.right, pic.top - (box.top + t), box.bottom - b - pic.bottom));
         }
         if (seen.length < 40) requestAnimationFrame(look);

@@ -66,6 +66,30 @@ test("the cover stays while the first chapter slides over it, and the name becom
   expect(hits).toEqual([]);
 });
 
+test("a press on a button the chapter half covers stays where it is, and counts", async ({ page }) => {
+  await page.goto("/", { waitUntil: "load" });
+  await expect(page.locator(".cover-act")).toHaveAttribute("data-stays", "");
+  await page.waitForTimeout(1200); // the button has come in
+  const button = page.locator("#top .cover-button");
+  // Until the chapter's edge lies over the lower third of the button.
+  await expect(async () => {
+    const by = await button.evaluate((el) => {
+      const r = el.getBoundingClientRect();
+      return document.querySelector(".cover-act")!.nextElementSibling!.getBoundingClientRect().top - (r.bottom - r.height / 3);
+    });
+    if (Math.abs(by) > 2) await scrollToY(page, (await page.evaluate(() => scrollY)) + by, 300);
+    expect(Math.abs(by)).toBeLessThanOrEqual(2);
+  }).toPass();
+  const y = await page.evaluate(() => scrollY);
+  const box = (await button.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 3);
+  await page.mouse.down();
+  await page.waitForTimeout(120);
+  expect(Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThan(3);
+  await page.mouse.up();
+  await expect(page.locator("[data-demo-card]")).toHaveAttribute("data-demo-goal", "rent_vs_buy");
+});
+
 test("a control that gets the focus under the chapter comes back into view", async ({ page }) => {
   await page.goto("/");
   await expect(page.locator(".cover-act")).toHaveAttribute("data-stays", "");

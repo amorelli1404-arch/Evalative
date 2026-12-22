@@ -49,6 +49,8 @@ export default function Hero({ onGetStarted }: { onGetStarted: (decision: HeroDe
   const rootRef = useRef<HTMLDivElement>(null);
   useCoverMotion(rootRef);
 
+  // Both are painted in the frame they are ready in (decoding="sync" below): the headline stands on the city's
+  // dark foot, and on the bright sky alone it would be hard to read.
   const common = { alt: "", fill: true, priority: true } as const;
   const { props: sky } = getImageProps({ ...common, src: "/hero/sunset-sky.jpg", sizes: "105vw", quality: 80 });
   const { props: city } = getImageProps({ ...common, src: "/hero/sunset-city.webp", sizes: "(min-aspect-ratio: 8/5) 105vw, 167vh", quality: 78 });
@@ -61,7 +63,7 @@ export default function Hero({ onGetStarted }: { onGetStarted: (decision: HeroDe
         <div className="cover-box" aria-hidden="true" style={{ ...sunPlace, backgroundImage: `url(${PLACEHOLDER})` }}>
           <div className="cover-sky">
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img {...sky} />
+            <img {...sky} decoding="sync" />
             <span className="cover-dusk" />
           </div>
           {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -85,7 +87,7 @@ export default function Hero({ onGetStarted }: { onGetStarted: (decision: HeroDe
           <picture className="cover-city">
             <source media="(max-aspect-ratio: 11/10)" srcSet={upright.srcSet ?? upright.src} sizes={upright.sizes} />
             {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img {...city} />
+            <img {...city} decoding="sync" />
           </picture>
         </div>
 

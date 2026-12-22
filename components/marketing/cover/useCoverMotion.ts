@@ -120,11 +120,13 @@ export function useCoverMotion(rootRef: RefObject<HTMLDivElement>) {
     const next = act.nextElementSibling;
     const onFocus = (e: FocusEvent) => {
       const control = e.target as HTMLElement;
+      // A press with the mouse or a finger gives the focus too: the page must not move away under it.
+      if (!control.matches(":focus-visible")) return;
       const foot = () => control.getBoundingClientRect().bottom + 8;
       const to = (top: number) => window.scrollTo({ top, behavior: "instant" as ScrollBehavior });
       const behindMenu = control.getBoundingClientRect().top < MENU_FOOT;
       if (behindMenu || (next && next.getBoundingClientRect().top < foot())) to(0);
-      if (control.matches(":focus-visible") && foot() > window.innerHeight) to(window.scrollY + foot() - window.innerHeight);
+      if (foot() > window.innerHeight) to(window.scrollY + foot() - window.innerHeight);
     };
     act.addEventListener("focusin", onFocus);
 
