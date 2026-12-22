@@ -381,12 +381,12 @@ html:not(.js) .rooms figcaption {
 }
 @media (min-width: 960px) {
   .tours-total {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 27.5rem);
+    grid-template-columns: minmax(0, 1fr) minmax(0, min(27.5rem, 47%));
     column-gap: 64px;
     align-items: end;
   }
   .tours-total .tours-total__figure {
-    font-size: clamp(7.5rem, 16.7vw - 2.5rem, 13rem);
+    font-size: min(max(7.5rem, 16.7vw - 2.5rem), 14vw, 208px); /* never wider than its column, whatever the browser's text size */
   }
 }
 

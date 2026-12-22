@@ -9,8 +9,8 @@ import { useMotionOK } from "../motion/useMotionOK";
  *
  * The part of chapter 04 that stands still while its three steps change.
  * CSS does the standing still (method.css, position: sticky, only with
- * html.motion-ok and only in a window with room for it). This says which step
- * it is: from the scroll position itself, read when the page scrolls. The
+ * html.motion-ok and only in a window with room for it). This measures whether
+ * the words fit that window, and says which step it is: from the scroll position itself, read when the page scrolls. The
  * wheel is never touched.
  *
  * It writes three measures for the CSS:
@@ -26,9 +26,25 @@ const ROOM = "(min-width: 1024px) and (min-height: 720px), (min-width: 1180px) a
 const BEGINS = [0, 0.33, 0.67];
 const RESTS = [0.12, 0.5, 0.88];
 
-export function usePinned(): boolean {
+/** Whether the intro, the steps and the tallest sheet fit one window. Large browser text may not. */
+function fits(scene: HTMLElement): boolean {
+  const stage = scene.querySelector<HTMLElement>(".method-stage")!;
+  const intro = scene.querySelector<HTMLElement>(".method-intro")!;
+  const steps = Array.from(scene.querySelectorAll<HTMLElement>(".method-steps > li"));
+  const texts = steps.map((el) => el.querySelector<HTMLElement>(".method-step__text")!.offsetHeight);
+  const list = steps.reduce((sum, el) => sum + el.offsetHeight, 0) - texts.reduce((sum, h) => sum + h, 0) + Math.max(...texts);
+  const was = scene.style.getPropertyValue("--sheet-h");
+  scene.style.setProperty("--sheet-h", "0px");
+  const sheet = Math.max(...Array.from(scene.querySelectorAll<HTMLElement>(".method-sheet"), (el) => el.offsetHeight));
+  if (was) scene.style.setProperty("--sheet-h", was);
+  else scene.style.removeProperty("--sheet-h");
+  return intro.offsetHeight + list + 12 <= stage.clientHeight && sheet <= stage.clientHeight - 32;
+}
+
+export function usePinned(scene: RefObject<HTMLElement>): boolean {
   const motion = useMotionOK();
   const [room, setRoom] = useState(false);
+  const [tight, setTight] = useState(false);
   useEffect(() => {
     const query = window.matchMedia(ROOM);
     const read = () => setRoom(query.matches);
@@ -36,7 +52,29 @@ export function usePinned(): boolean {
     query.addEventListener("change", read);
     return () => query.removeEventListener("change", read);
   }, []);
-  return motion && room;
+
+  useEffect(() => {
+    const inner = scene.current;
+    if (!motion || !room || !inner) return;
+    const html = document.documentElement;
+    const measure = () => {
+      html.removeAttribute("data-method-tight"); // measured as the scene, whichever of the two is on the page
+      const small = !fits(inner);
+      html.toggleAttribute("data-method-tight", small);
+      setTight(small);
+    };
+    const watch = new ResizeObserver(measure); // the window, and the size of the browser's text
+    watch.observe(inner.querySelector(".method-intro")!);
+    inner.querySelectorAll(".method-step").forEach((el) => watch.observe(el));
+    window.addEventListener("resize", measure, { passive: true });
+    return () => {
+      watch.disconnect();
+      window.removeEventListener("resize", measure);
+      html.removeAttribute("data-method-tight");
+    };
+  }, [scene, motion, room]);
+
+  return motion && room && !tight;
 }
 
 export function useSceneStep(track: RefObject<HTMLElement>, scene: RefObject<HTMLElement>, pinned: boolean) {

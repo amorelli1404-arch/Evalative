@@ -212,17 +212,18 @@
 }
 
 /* ---- The scene that stands still ------------------------------------------------ */
-/* The same condition as in method/usePinnedScene.ts. */
+/* The same condition as in method/usePinnedScene.ts, which also sets data-method-tight on <html> when the
+   words don't fit one window (large browser text): then the chapter is an ordinary one that scrolls. */
 @media screen and (min-width: 1024px) and (min-height: 720px), screen and (min-width: 1180px) and (min-height: 640px) {
-  html.motion-ok .method {
+  html.motion-ok:not([data-method-tight]) .method {
     --photo-w: clamp(420px, 38.5vw, 580px);
     --columns: minmax(0, 1fr) var(--photo-w);
   }
-  html.motion-ok .method-track {
+  html.motion-ok:not([data-method-tight]) .method-track {
     height: 300vh;
     height: 300svh;
   }
-  html.motion-ok .method-scene {
+  html.motion-ok:not([data-method-tight]) .method-scene {
     --above: clamp(92px, 13.4svh, 148px);
     --below: clamp(56px, 10svh, 108px);
     --inset: clamp(16px, 1.9vw, 28px);
@@ -233,7 +234,7 @@
     height: 100svh;
     padding: var(--above) 0 0;
   }
-  html.motion-ok .method-scene::before {
+  html.motion-ok:not([data-method-tight]) .method-scene::before {
     inset: 0 0 -220px;
     background:
       linear-gradient(90deg, rgb(var(--veil) / 0.78) 0, rgb(var(--veil) / 0.74) 42%, rgb(var(--veil) / 0) 66%),
@@ -241,7 +242,7 @@
     -webkit-mask-image: linear-gradient(180deg, #000 calc(100% - 220px), transparent);
     mask-image: linear-gradient(180deg, #000 calc(100% - 220px), transparent);
   }
-  html.motion-ok .method-stage {
+  html.motion-ok:not([data-method-tight]) .method-stage {
     position: relative;
     display: grid;
     grid-template: auto minmax(0, 1fr) / minmax(0, 1fr);
@@ -249,24 +250,24 @@
     height: calc(100svh - var(--above) - var(--below));
     padding-right: calc(var(--photo-w) + var(--between));
   }
-  html.motion-ok .method-intro {
+  html.motion-ok:not([data-method-tight]) .method-intro {
     min-height: 0;
     padding: 0;
   }
 
   /* The line: gold as far as one has read. */
-  html.motion-ok .method-line,
-  html.motion-ok .method-steps {
+  html.motion-ok:not([data-method-tight]) .method-line,
+  html.motion-ok:not([data-method-tight]) .method-steps {
     grid-area: 2 / 1;
     align-self: end;
     height: var(--list-h, 340px);
   }
-  html.motion-ok .method-line {
+  html.motion-ok:not([data-method-tight]) .method-line {
     display: block;
     width: 2px;
     background: linear-gradient(90deg, var(--line-strong) 50%, transparent 50%);
   }
-  html.motion-ok .method-line::after {
+  html.motion-ok:not([data-method-tight]) .method-line::after {
     content: "";
     display: block;
     height: 100%;
@@ -276,52 +277,54 @@
   }
 
   /* The steps: only the current one shows its text. */
-  html.motion-ok .method-steps {
+  html.motion-ok:not([data-method-tight]) .method-steps {
     padding-left: 32px;
   }
-  html.motion-ok .method-steps > li {
+  html.motion-ok:not([data-method-tight]) .method-steps > li {
     display: block;
     margin: 0;
     padding: 0 0 clamp(12px, 2.2svh, 24px);
     border: 0;
   }
-  html.motion-ok .method-steps > li:last-child {
+  html.motion-ok:not([data-method-tight]) .method-steps > li:last-child {
     padding-bottom: 0;
   }
-  html.motion-ok .method-step {
+  html.motion-ok:not([data-method-tight]) .method-step {
     transform: translateY(var(--fold));
   }
-  html.motion-ok .method-step__title {
+  html.motion-ok:not([data-method-tight]) .method-step__title {
     font-size: clamp(1.875rem, 0.9rem + 1.6vw, 2.4rem);
+    padding: 4px 0; /* here, not on the button: as high with it as without it */
   }
-  html.motion-ok .method-step__title button {
+  html.motion-ok:not([data-method-tight]) .method-step__title button {
     display: block;
     width: 100%;
+    margin: -4px 0;
     padding: 4px 0;
     text-align: left;
     text-wrap: balance;
     color: rgb(255 250 240 / 0.66);
     transition: color 420ms var(--ease-ui);
   }
-  html.motion-ok .method-steps > [data-when="now"] button {
+  html.motion-ok:not([data-method-tight]) .method-steps > [data-when="now"] button {
     color: var(--light);
   }
-  html.motion-ok .method-step__text {
+  html.motion-ok:not([data-method-tight]) .method-step__text {
     padding: 6px 0 8px;
     transition: opacity 480ms var(--ease-ui) 160ms;
   }
-  html.motion-ok .method-steps > :not([data-when="now"]) .method-step__text {
+  html.motion-ok:not([data-method-tight]) .method-steps > :not([data-when="now"]) .method-step__text {
     opacity: 0;
     pointer-events: none;
     transition: opacity 180ms linear;
   }
 
   /* One photo, one sheet; what is written on it changes. */
-  html.motion-ok .method-show {
+  html.motion-ok:not([data-method-tight]) .method-show {
     display: block;
     margin: 0;
   }
-  html.motion-ok .method-photo {
+  html.motion-ok:not([data-method-tight]) .method-photo {
     display: block;
     position: absolute;
     top: 0;
@@ -330,21 +333,21 @@
     height: 100%;
     margin: 0;
   }
-  html.motion-ok .method-photo__frame {
+  html.motion-ok:not([data-method-tight]) .method-photo__frame {
     height: 100%;
     aspect-ratio: auto;
   }
-  html.motion-ok .method-photo__frame img {
+  html.motion-ok:not([data-method-tight]) .method-photo__frame img {
     object-position: 50% 86%;
   }
-  html.motion-ok .method-glass {
+  html.motion-ok:not([data-method-tight]) .method-glass {
     display: block;
     position: absolute;
     z-index: 1;
     inset: auto var(--inset) var(--inset);
     height: var(--sheet-h, 356px);
   }
-  html.motion-ok .method-sheet {
+  html.motion-ok:not([data-method-tight]) .method-sheet {
     position: absolute;
     right: var(--inset);
     bottom: var(--inset);
@@ -356,50 +359,50 @@
     background: none;
     transition: opacity 460ms var(--ease-ui) 170ms, transform 700ms var(--ease-enter) 120ms;
   }
-  html.motion-ok .method-steps > :not([data-when="now"]) .method-sheet {
+  html.motion-ok:not([data-method-tight]) .method-steps > :not([data-when="now"]) .method-sheet {
     opacity: 0;
     pointer-events: none;
     transition: opacity 180ms linear, transform 300ms var(--ease-ui);
   }
-  html.motion-ok .method-steps > [data-when="before"] .method-sheet {
+  html.motion-ok:not([data-method-tight]) .method-steps > [data-when="before"] .method-sheet {
     transform: translateY(-14px);
   }
-  html.motion-ok .method-steps > [data-when="after"] .method-sheet {
+  html.motion-ok:not([data-method-tight]) .method-steps > [data-when="after"] .method-sheet {
     transform: translateY(14px);
   }
-  html.motion-ok .method-gauge > span {
+  html.motion-ok:not([data-method-tight]) .method-gauge > span {
     transition: transform 1100ms var(--ease-enter) 260ms;
   }
-  html.motion-ok .method-steps > :not([data-when="now"]) .method-gauge > span {
+  html.motion-ok:not([data-method-tight]) .method-steps > :not([data-when="now"]) .method-gauge > span {
     transform: scaleX(0);
     transition: transform 0s linear 200ms;
   }
 
   /* The entrance, once: the photo opens from below, then the words. */
-  html.motion-ok .method-scene[data-seen] .method-step {
+  html.motion-ok:not([data-method-tight]) .method-scene[data-seen] .method-step {
     transition: transform 720ms var(--ease-panel);
   }
-  html.motion-ok .method-photo__frame {
+  html.motion-ok:not([data-method-tight]) .method-photo__frame {
     clip-path: inset(0 round 6px);
     transition: clip-path 1100ms var(--ease-enter);
   }
-  html.motion-ok .method-steps {
+  html.motion-ok:not([data-method-tight]) .method-steps {
     transition: opacity 700ms var(--ease-ui) 200ms;
   }
-  html.motion-ok .method-scene:not([data-seen], :focus-within) .method-photo__frame {
+  html.motion-ok:not([data-method-tight]) .method-scene:not([data-seen], :focus-within) .method-photo__frame {
     clip-path: inset(100% 0 0 round 6px);
   }
-  html.motion-ok .method-scene:not([data-seen], :focus-within) .method-steps {
+  html.motion-ok:not([data-method-tight]) .method-scene:not([data-seen], :focus-within) .method-steps {
     opacity: 0;
   }
   /* Whoever arrives with Tab sees the steps at once. */
-  html.motion-ok .method-scene:focus-within .method-steps {
+  html.motion-ok:not([data-method-tight]) .method-scene:focus-within .method-steps {
     transition: none;
   }
 }
 /* An upright photo in a squarer window: closer, or the sheet would leave only the sky. */
 @media screen and (min-width: 1024px) and (min-height: 720px) and (max-aspect-ratio: 3/2) {
-  html.motion-ok .method-photo__frame img {
+  html.motion-ok:not([data-method-tight]) .method-photo__frame img {
     object-position: 50% 100%;
     transform: scale(1.14);
     transform-origin: 50% 73%;
@@ -407,19 +410,19 @@
 }
 /* A low window: everything a little closer. */
 @media screen and (min-width: 1024px) and (min-height: 720px) and (max-height: 800px), screen and (min-width: 1180px) and (min-height: 640px) and (max-height: 800px) {
-  html.motion-ok .method-intro .title {
+  html.motion-ok:not([data-method-tight]) .method-intro .title {
     font-size: clamp(3.5rem, 9.2svh, 4.5rem);
   }
-  html.motion-ok .method-intro > :not(.title) {
+  html.motion-ok:not([data-method-tight]) .method-intro > :not(.title) {
     margin-top: clamp(12px, 2.4svh, 20px);
   }
-  html.motion-ok .method-step__text {
+  html.motion-ok:not([data-method-tight]) .method-step__text {
     font-size: 16px;
   }
-  html.motion-ok .method-sheet {
+  html.motion-ok:not([data-method-tight]) .method-sheet {
     padding-block: 18px;
   }
-  html.motion-ok .method-rows > div:not(.method-rows__result) {
+  html.motion-ok:not([data-method-tight]) .method-rows > div:not(.method-rows__result) {
     padding-block: 8px;
   }
 }
@@ -442,10 +445,10 @@
   background-color: rgb(var(--veil) / 0.84);
 }
 @media screen and (min-width: 1024px) and (min-height: 720px), screen and (min-width: 1180px) and (min-height: 640px) {
-  html.motion-ok .method-more {
+  html.motion-ok:not([data-method-tight]) .method-more {
     padding-top: 72px;
   }
-  html.motion-ok .method-more::before {
+  html.motion-ok:not([data-method-tight]) .method-more::before {
     background: linear-gradient(180deg, rgb(var(--veil) / 0) 0, rgb(var(--veil) / 0.84) 220px);
   }
 }

@@ -258,6 +258,14 @@
     --small: 0.62;
     --more: 112px;
     height: clamp(420px, 62svh, 720px);
+    container-type: inline-size;
+  }
+  /* Large browser text: a question grows until it fills a closed photo. The longest line is 5.6 times its size. */
+  .choice__question {
+    font-size: min(
+      calc(var(--large) * 0.0625rem),
+      calc(((100cqi - 3 * var(--gap)) / (var(--ratio) + 3) - var(--pad)) / (5.6 * var(--small)))
+    );
   }
   .choice {
     width: calc((100% - 3 * var(--gap)) * var(--ratio) / (var(--ratio) + 3));
@@ -288,6 +296,10 @@
     --more: 112px;
     --pad: 28px;
     height: calc(var(--tall) * (1 + 3 / var(--ratio)) + 3 * var(--gap));
+  }
+  /* Large browser text: a question grows until its two lines fill a closed band. */
+  .choice__question {
+    font-size: min(calc(var(--large) * 0.0625rem), calc((var(--tall) / var(--ratio) - 1.4 * var(--pad)) / (2 * var(--small))));
   }
   .choice {
     width: 100%;

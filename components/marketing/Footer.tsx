@@ -74,7 +74,7 @@ export default function Footer() {
               data. Refinancing is planned, last in our build order.
             </p>
           </div>
-          <nav aria-label="Footer">
+          <nav id="site-links" aria-label="Footer">
             {COLUMNS.map((col) => (
               <div key={col.title}>
                 <p className="site-footer__name">{col.title}</p>

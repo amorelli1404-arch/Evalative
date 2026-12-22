@@ -358,6 +358,12 @@ html.motion-ok .dawn__word:not([data-seen]) path {
     --ph: calc(var(--pw) * 1.74083);
   }
 }
+@media (forced-colors: active) {
+  .qa__mark::before,
+  .qa__mark::after {
+    background-color: CanvasText;
+  }
+}
 @media print {
   /* On paper nobody can open an answer. */
   .qa__item::details-content {

@@ -299,6 +299,11 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
             <span aria-hidden="true" />
             <span aria-hidden="true" />
           </button>
+          <noscript>
+            <a href="#site-links" className="header-plain">
+              Menu
+            </a>
+          </noscript>
         </div>
 
         {open && (

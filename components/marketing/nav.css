@@ -302,6 +302,7 @@ html.motion-ok:not([data-name="menu"]) .site-header[data-overlay]:not([data-open
 /* ---- From 1280px: names, links, account ----------------------------------- */
 @media (min-width: 1280px) {
   .header-menu,
+  .header-plain,
   .header-label,
   .chapter-bar {
     display: none;
@@ -375,8 +376,22 @@ html.motion-ok:not([data-name="menu"]) .site-header[data-overlay]:not([data-open
   color: inherit;
 }
 html:not(.js) .nav-top--button,
-html.js .nav-top--plain {
+html.js .nav-top--plain,
+html:not(.js) .header-menu {
   display: none;
+}
+/* Without scripts the menu button could not open anything: a link to the same pages at the foot of the page. */
+.header-plain {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 0 18px;
+  font: 600 15px/1 var(--font-montserrat);
+  text-decoration: underline;
+  text-underline-offset: 4px;
+  color: inherit;
 }
 /* The chapter one is in: a gold line under its name. */
 .nav-top::after {
@@ -950,5 +965,8 @@ html:not(.js) [data-progress-rail] {
   }
   .site-header .header-cta.mk-btn {
     border: 1px solid ButtonText;
+  }
+  .header-menu span {
+    background-color: ButtonText;
   }
 }

@@ -281,6 +281,16 @@
     .plan-table__pick input:checked + span {
       color: var(--ink);
     }
+    @media (forced-colors: active) {
+      .plan-table__pick::after {
+        forced-color-adjust: none;
+        background-color: Highlight;
+      }
+      .plan-table__pick input:checked + span {
+        forced-color-adjust: none;
+        color: HighlightText;
+      }
+    }
     .plan-table__pick input:focus-visible + span {
       outline: 2px solid var(--gold);
       outline-offset: 2px;
@@ -624,6 +634,18 @@
 }
 .pricing-ask [open]:not([data-closing]) .pricing-ask__sign::after {
   transform: none;
+}
+@media (forced-colors: active) {
+  .pricing-ask__sign::before,
+  .pricing-ask__sign::after {
+    background-color: CanvasText;
+  }
+}
+@media print {
+  /* On paper nobody can open an answer. */
+  .pricing-ask details::details-content {
+    content-visibility: visible;
+  }
 }
 @media (hover: hover) and (pointer: fine) {
   .pricing-ask summary:hover .pricing-ask__sign::before,

@@ -102,7 +102,7 @@ function HousePhoto() {
 export default function MethodScene() {
   const track = useRef<HTMLDivElement>(null);
   const scene = useRef<HTMLDivElement>(null);
-  const pinned = usePinned();
+  const pinned = usePinned(scene);
   const { at, goTo } = useSceneStep(track, scene, pinned);
   const fold = useFold(scene, at, pinned);
   useSeen(scene);

@@ -330,7 +330,7 @@
 .versus thead th {
   padding: 16px 14px 18px 0;
   font-family: var(--letters);
-  font-size: 1.75rem;
+  font-size: min(1.75rem, 8.8vw);
   line-height: 1.02;
   letter-spacing: -0.01em;
   color: #b9aca4;

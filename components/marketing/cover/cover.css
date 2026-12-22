@@ -375,6 +375,13 @@ html:not(.js) .cover-card__tabs {
   background-color: #f7f5ef;
   color: #1a1a1a;
 }
+@media (forced-colors: active) {
+  .cover-card__tabs input:checked + span {
+    forced-color-adjust: none;
+    background-color: Highlight;
+    color: HighlightText;
+  }
+}
 .cover-card__tabs input:focus-visible + span {
   outline: 2px solid #d4af37;
   outline-offset: 2px;

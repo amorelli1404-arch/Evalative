@@ -268,6 +268,18 @@
   }
 }
 
+/* A very low window (a page at 400%): the head and the tabs scroll along, or nothing is left for the report. */
+@media (max-height: 360px) {
+  .report {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .report__scroll {
+    flex: none;
+    overflow: visible;
+  }
+}
+
 /* Printed while it is open: the report itself, dark on white. */
 @media print {
   body:has(> .report-room) > :not(.report-room),
