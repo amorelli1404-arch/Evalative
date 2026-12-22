@@ -5,8 +5,8 @@
  *
  * The property advisor: pick a home, ask one of the questions it knows,
  * and read a structured answer worked out by the workspace's calculators
- * (lib/advisor). There is no language model behind it and the page says
- * so. The question is kept while figures or the home change; the answer
+ * (lib/advisor). There is no language model behind it, and the field
+ * says so. The question is kept while figures or the home change; the answer
  * is worked out again.
  */
 
@@ -16,7 +16,7 @@ import { matchQuestion } from "../../../lib/advisor/matcher";
 import { paramControl } from "../../../lib/advisor/params";
 import { QUESTION_GROUPS, questionTitle } from "../../../lib/advisor/questions";
 import type { AdvisorContext, AdvisorQuestion, QuestionId } from "../../../lib/advisor/types";
-import { Reveal } from "../motion";
+import { Card, Notice } from "../cards";
 import type { PanelProps } from "../PremiumDashboard";
 import { COLORS, SPACE, TYPE } from "../theme";
 import { Eyebrow, SectionHeader, TextAction } from "../ui";
@@ -31,36 +31,34 @@ type Ask = (question: AdvisorQuestion) => void;
 
 function Unmatched({ text, closest, titleOf, onAsk }: { text: string; closest: QuestionId[]; titleOf: TitleOf; onAsk: Ask }) {
   return (
-    <div className="mt-6 max-w-2xl pl-4 py-1" style={{ borderLeft: `2px solid ${COLORS.ochre}` }}>
-      <p style={{ ...TYPE.body, color: COLORS.ink }}>I can&apos;t answer &ldquo;{text}&rdquo;. These are the closest questions I can answer.</p>
-      <ul className="mt-3 flex flex-col items-start gap-2.5">
+    <Notice tone="warning" title={<span className="min-w-0 break-words">I can&apos;t answer &ldquo;{text}&rdquo;. These are the closest questions I can answer.</span>}>
+      <ul className="mt-2 flex flex-col items-start gap-2.5">
         {closest.map((id) => <li key={id}><TextAction className="text-left" onClick={() => onAsk({ id, params: {} })}>{titleOf({ id, params: {} })}</TextAction></li>)}
       </ul>
-    </div>
+    </Notice>
   );
 }
 
 function QuestionChoices({ current, titleOf, onAsk }: { current: QuestionId | null; titleOf: TitleOf; onAsk: Ask }) {
   return (
-    <section aria-labelledby="advisor-questions">
-      <SectionHeader id="advisor-questions" title={current === null ? "Questions it can answer" : "Ask something else"} className="mb-8" />
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-10 gap-y-10">
-        {QUESTION_GROUPS.map((group, index) => (
-          <Reveal key={group.title} index={index}>
+    <Card titleId="advisor-questions" title={current === null ? "Questions it can answer" : "Ask something else"}>
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-6">
+        {QUESTION_GROUPS.map((group) => (
+          <div key={group.title}>
             <Eyebrow>{group.title}</Eyebrow>
             <ul aria-label={group.title} style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
               {group.ids.map((id) => (
                 <li key={id} style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-                  <button type="button" aria-current={id === current ? "true" : undefined} onClick={() => onAsk({ id, params: {} })} className="ws-row w-full text-left px-1 py-3" style={{ ...TYPE.body, lineHeight: 1.4, color: id === current ? COLORS.accent : COLORS.ink }}>
+                  <button type="button" aria-current={id === current ? "true" : undefined} onClick={() => onAsk({ id, params: {} })} className="ws-row w-full text-left px-2 py-3" style={{ ...TYPE.body, lineHeight: 1.4, color: id === current ? COLORS.accent : COLORS.ink }}>
                     {titleOf({ id, params: {} })}
                   </button>
                 </li>
               ))}
             </ul>
-          </Reveal>
+          </div>
         ))}
       </div>
-    </section>
+    </Card>
   );
 }
 
@@ -107,16 +105,18 @@ export default function AdvisorView({ tier, onNavigate }: PanelProps) {
   const announcement = useDebouncedValue(result);
 
   return (
-    <div className={SPACE.view}>
+    <div className={SPACE.block}>
       <div>
-        <SectionHeader level="view" eyebrow="Property advisor" title="Ask about your home" description="Pick a home and a question. Each answer shows its figures, its assumptions and what is missing." className="mb-8" />
-        <div className={SPACE.stack}>
-          <HomePicker onAddHome={() => onNavigate("properties")} />
-          <QuestionField titleOf={titleOf} onAsk={ask} onSubmitText={askText} />
-        </div>
+        <SectionHeader level="view" eyebrow="Property advisor" title="Ask about your home" description="Pick a home and a question. Each answer shows its figures, its assumptions and what is missing." className="mb-6" />
+        <Card>
+          <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-6 gap-y-4">
+            <HomePicker onAddHome={() => onNavigate("properties")} />
+            <QuestionField titleOf={titleOf} onAsk={ask} onSubmitText={askText} />
+          </div>
+        </Card>
         <p role="status" className="sr-only">{announcement}</p>
-        {unmatched && <Unmatched {...unmatched} titleOf={titleOf} onAsk={ask} />}
       </div>
+      {unmatched && <Unmatched {...unmatched} titleOf={titleOf} onAsk={ask} />}
       {answer && <AnswerPanel ref={headingRef} answer={answer} control={control} onParams={changeParams} titleOf={titleOf} onAsk={ask} onNavigate={onNavigate} />}
       <QuestionChoices current={question?.id ?? null} titleOf={titleOf} onAsk={ask} />
     </div>

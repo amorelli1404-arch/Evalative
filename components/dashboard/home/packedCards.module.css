@@ -1,0 +1,24 @@
+.cards {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 16px;
+}
+.cell {
+  min-width: 0;
+}
+/* Two columns of cards, each as tall as its content; the rows come from lib/packCards.ts. */
+@media screen and (min-width: 1024px) {
+  .cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-auto-rows: 4px;
+    row-gap: 0;
+    align-items: start;
+  }
+  .cell {
+    grid-column: var(--column, auto);
+    grid-row: var(--rows, auto);
+  }
+  .cell[data-wide="true"] {
+    grid-column: 1 / -1;
+  }
+}

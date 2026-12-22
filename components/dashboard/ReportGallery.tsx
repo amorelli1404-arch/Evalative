@@ -40,11 +40,11 @@ function GalleryItem({ photo, number, onCaption, onRemove }: GalleryItemProps) {
             maxLength={CAPTION_MAX_LENGTH}
             onChange={(event) => setCaption(event.target.value)}
             onBlur={() => caption !== photo.caption && onCaption(caption)}
-            className="ws-input w-full px-2.5 py-2 text-sm border"
+            className="ws-input w-full px-3 h-11 text-sm border"
             style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }}
           />
         </label>
-        <button type="button" onClick={onRemove} className="ws-link mt-1.5 text-[13px]" style={ACTION}>
+        <button type="button" onClick={onRemove} className="ws-link min-h-[40px] text-[13px]" style={ACTION}>
           Remove<span className="sr-only"> photo {number}</span>
         </button>
       </div>
@@ -106,7 +106,7 @@ export default function ReportGallery({ gallery }: { gallery: PropertyGallery })
           // Not `disabled`: it takes the focus after a removal and while photos are being saved.
           aria-disabled={isAdding || isFull || !isReady}
           onClick={() => { if (!isAdding && !isFull && isReady) inputRef.current?.click(); }}
-          className="ws-link inline-flex items-center gap-1.5 text-sm py-1"
+          className="ws-link inline-flex items-center gap-1.5 min-h-[40px] text-sm"
           style={{ ...ACTION, color: isAdding || isFull || !isReady ? COLORS.inkFaint : COLORS.ink }}
         >
           <Icon name="camera" size={15} />

@@ -10,10 +10,11 @@ import { useState } from "react";
 import { formatMonthLabel } from "../../../lib/marketHistory";
 import { WATCHES, type MonitorEvent } from "../../../lib/monitoring";
 import { formatAsOf } from "../../../lib/sourceMeta";
+import { Card } from "../cards";
 import type { TabKey } from "../PremiumDashboard";
 import { EmptyState } from "../states";
 import { COLORS, TYPE } from "../theme";
-import { SectionHeader, TextAction } from "../ui";
+import { TextAction } from "../ui";
 
 const SHOWN = 5;
 const LIST_ID = "monitoring-activity";
@@ -24,7 +25,7 @@ export function eventDate({ asOf, isMonthly }: MonitorEvent): string {
 
 function EventRow({ event, onOpen }: { event: MonitorEvent; onOpen: (view: TabKey) => void }) {
   return (
-    <li className="py-3.5" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+    <li className="py-3" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-3">
         <span style={{ ...TYPE.eyebrow, color: COLORS.inkMuted }}>{WATCHES[event.watch].label}</span>
         <span style={{ ...TYPE.source, color: COLORS.inkMuted }}>{eventDate(event)}</span>
@@ -41,8 +42,7 @@ function EventRow({ event, onOpen }: { event: MonitorEvent; onOpen: (view: TabKe
 export default function ActivityList({ events, onOpen }: { events: readonly MonitorEvent[]; onOpen: (view: TabKey) => void }) {
   const [isExpanded, setIsExpanded] = useState(false);
   return (
-    <section aria-labelledby="activity-title">
-      <SectionHeader id="activity-title" level="sub" title="Recent activity" />
+    <Card titleId="activity-title" title="Recent activity">
       {events.length === 0 ? (
         <EmptyState title="Nothing recorded yet">Changes in value and the work you save for this home will be listed here.</EmptyState>
       ) : (
@@ -55,6 +55,6 @@ export default function ActivityList({ events, onOpen }: { events: readonly Moni
           {isExpanded ? `Show the first ${SHOWN}` : `Show all ${events.length}`}
         </button>
       )}
-    </section>
+    </Card>
   );
 }

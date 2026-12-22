@@ -4,14 +4,16 @@
  * components/dashboard/monthly/MonthlyPaper.tsx
  *
  * The monthly report on white paper, the same on screen as in print. It uses
- * the property report's `rp-*` styles and print rules (globals.css), and like
- * it avoids header, nav and footer elements, which those rules hide.
+ * the property report's styles and print rules (globals.css and
+ * reportPaper.module.css), and like it avoids header, nav and footer
+ * elements, which those rules hide.
  */
 
 import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import type { MonthlyDocument, MonthlySection, PaperTable } from "../../../lib/monthlyReport";
 import BrandWordmark from "../../BrandWordmark";
+import styles from "../reportPaper.module.css";
 
 /** Set on <html> while the report prints, so the print rules hide everything else. */
 const PRINTING_ATTRIBUTE = "data-printing-report";
@@ -76,26 +78,27 @@ function Section({ section }: { section: MonthlySection }) {
 
 export default function MonthlyPaper({ report }: { report: MonthlyDocument }) {
   return (
-    <article className="rp" aria-label={`${report.title}, ${report.monthName}`}>
-      <div className="rp-cover">
-        <div className="rp-brand">
-          <BrandWordmark height={20} />
-          <span>{report.monthName}</span>
-        </div>
-        <p className="rp-kicker">{report.preparedFor ? `Prepared for ${report.preparedFor}` : "Monthly report"}</p>
-        <h2>{report.title}</h2>
-        <p className="rp-location">{report.monthName}</p>
-        <dl className="rp-cover-figures">
-          {report.figures.map((figure) => (
-            <div key={figure.label}>
-              <dt>{figure.label}</dt>
-              <dd>{figure.value}</dd>
-            </div>
-          ))}
-        </dl>
-        <p className="rp-note">{report.preparation}</p>
-        <p className="rp-note">{report.disclaimer}</p>
+    <article className={`rp ${styles.paper}`} aria-label={`${report.title}, ${report.monthName}`}>
+      <div className="rp-brand">
+        <BrandWordmark height={20} />
+        <span>{report.monthName}</span>
       </div>
+      <div className={styles.identity}>
+        <div>
+          <p className={styles.small}>{report.preparedFor ? `Prepared for ${report.preparedFor}` : "Monthly report"}</p>
+          <h2 className={styles.name}>{report.title}</h2>
+        </div>
+      </div>
+      <dl className={styles.figures}>
+        {report.figures.map((figure) => (
+          <div key={figure.label}>
+            <dt>{figure.label}</dt>
+            <dd className={styles.figure}>{figure.value}</dd>
+          </div>
+        ))}
+      </dl>
+      <p className="rp-note">{report.preparation}</p>
+      <p className="rp-note">{report.disclaimer}</p>
       {report.sections.map((section) => <Section key={section.number} section={section} />)}
     </article>
   );

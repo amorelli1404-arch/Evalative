@@ -66,7 +66,7 @@ export default function QuestionField({ titleOf, onAsk, onSubmitText }: Question
   };
 
   return (
-    <form onSubmit={submit} role="search" aria-label="Ask about this home" className="max-w-2xl">
+    <form onSubmit={submit} role="search" aria-label="Ask about this home" className="min-w-0">
       <label htmlFor={`${id}-input`} className="block mb-1.5" style={{ ...TYPE.fieldLabel, color: COLORS.inkMuted }}>Your question</label>
       <div className="flex flex-col sm:flex-row sm:items-start gap-3">
         <div className="relative flex-1 min-w-0">
@@ -86,7 +86,7 @@ export default function QuestionField({ titleOf, onAsk, onSubmitText }: Question
             onChange={(event) => { setText(event.target.value); setIsOpen(true); setActive(-1); }}
             onKeyDown={onKeyDown}
             onBlur={close}
-            className="ws-input w-full px-3 py-2.5 border"
+            className="ws-input w-full px-3 h-11 border"
             style={{ ...INPUT_STYLE, ...TYPE.body, fontSize: "16px" }}
           />
           <ul
@@ -95,7 +95,7 @@ export default function QuestionField({ titleOf, onAsk, onSubmitText }: Question
             aria-label="Questions it can answer"
             hidden={!isShown}
             className="absolute left-0 right-0 top-full mt-1 z-20 p-1"
-            style={{ backgroundColor: COLORS.raised, border: `1px solid ${COLORS.lineStrong}`, boxShadow: SHADOW.popover }}
+            style={{ backgroundColor: COLORS.raised, border: `1px solid ${COLORS.lineStrong}`, borderRadius: "var(--ws-radius)", boxShadow: SHADOW.popover }}
           >
             {suggestions.map((question, index) => (
               <li
@@ -116,7 +116,7 @@ export default function QuestionField({ titleOf, onAsk, onSubmitText }: Question
         </div>
         <PrimaryButton type="submit" disabled={text.trim() === ""}>Ask</PrimaryButton>
       </div>
-      <p id={`${id}-help`} className="mt-2" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Answers are calculated from your figures. No AI writes them.</p>
+      <p id={`${id}-help`} className="mt-2" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Answers are calculated from your figures, with set formulas and set wording.</p>
     </form>
   );
 }

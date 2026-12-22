@@ -10,8 +10,9 @@
 import { formatSignedPercent } from "../../../lib/chartScale";
 import { BASIS_LABEL } from "../../../lib/monitoring";
 import { formatAsOf } from "../../../lib/sourceMeta";
+import { Card } from "../cards";
 import { COLORS, TYPE } from "../theme";
-import { DataTable, SectionHeader, formatCurrency, formatSignedCurrency, type DataTableColumn } from "../ui";
+import { DataTable, formatCurrency, formatSignedCurrency, type DataTableColumn } from "../ui";
 import { FreshnessMark } from "./SourceFreshness";
 import type { HomeMonitor } from "./useMonitoringData";
 
@@ -59,12 +60,11 @@ export default function AllHomes({ homes, shownId, now, onSelect }: AllHomesProp
     },
     { key: "value", label: "Value", isNumeric: true, cell: (home) => <Value home={home} /> },
     { key: "change", label: "Last change", isNumeric: true, cell: (home) => <LastChange home={home} /> },
-    { key: "age", label: "Value dated", cell: (home) => <FreshnessMark source={home.value.basis} asOf={home.value.value === null ? null : home.value.asOf} now={now} /> },
+    { key: "age", label: "Value dated", isNumeric: true, cell: (home) => <FreshnessMark source={home.value.basis} asOf={home.value.value === null ? null : home.value.asOf} now={now} /> },
   ];
   return (
-    <section aria-labelledby="all-homes-title">
-      <SectionHeader id="all-homes-title" eyebrow="All homes" title="Every home at a glance" />
+    <Card titleId="all-homes-title" title="Every home at a glance">
       <DataTable caption="Value, last change and age of the value for every home" columns={columns} rows={homes} rowKey={(home) => home.id} mobile="stack" isRowEmphasised={(home) => homes.length > 1 && home.id === shownId} />
-    </section>
+    </Card>
   );
 }

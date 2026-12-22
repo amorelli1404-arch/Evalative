@@ -14,62 +14,60 @@ import { buildComparisonRows } from "../../lib/propertyComparison";
 import { useAssumptions } from "./AssumptionsContext";
 import ComparisonBoard from "./ComparisonBoard";
 import SourcedContent from "./SourcedContent";
+import { SecondaryButton } from "./cards";
+import { EmptyState, Skeleton, SkeletonShape } from "./states";
 import { combineSources, usePortfolioSource, usePropertiesSource } from "./usePropertyData";
-import { COLORS, FONT_FAMILY, TYPE } from "./theme";
-import { Eyebrow, TextAction } from "./ui";
+import { SectionHeader } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
+
+const LOADING = (
+  <Skeleton label="Loading your saved properties">
+    <SkeletonShape variant="rows" rows={3} />
+    <SkeletonShape variant="table" rows={3} columns={8} />
+  </Skeleton>
+);
 
 export default function PropertyComparison({ onNavigate }: PanelProps) {
   const { connectedProperty } = useAssumptions();
   const portfolio = usePortfolioSource();
   const sourced = { ...combineSources(portfolio, usePropertiesSource()), canWrite: portfolio.canWrite, liveError: portfolio.liveError };
 
-  const header = (
-    <header className="grid lg:grid-cols-12 gap-8 items-end">
-      <div className="lg:col-span-7">
-        <Eyebrow>Comparisons</Eyebrow>
-        <h2 style={{ ...TYPE.viewTitle, color: COLORS.ink }}>
-          Which of your properties is the better investment?
-        </h2>
-      </div>
-      <p className="lg:col-span-5 text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        Every property you&apos;ve saved, on the same measures. Figures come from each property&apos;s own synced data and the
-        mortgage details you&apos;ve entered for it.
-      </p>
-    </header>
-  );
-
   return (
-    <div className="flex flex-col gap-10">
-      {header}
-      <SourcedContent sourced={sourced} subject="your saved properties" lines={5} onNavigate={onNavigate}>
-        {({ first, second }, isDemo) => {
-          const rows = buildComparisonRows(first.properties, second);
-          if (rows.length < 2) return <TooFewProperties count={rows.length} onNavigate={onNavigate} />;
-          return (
-            <div className="flex flex-col gap-14">
+    <div className="flex flex-col gap-6">
+      <SectionHeader
+        className=""
+        level="view"
+        eyebrow="Comparisons"
+        title="Which of your properties is the better investment?"
+        description="Every property you've saved, on the same measures. Figures come from each property's own synced data and the mortgage details you've entered for it."
+      />
+      <div>
+        <SourcedContent sourced={sourced} subject="your saved properties" skeleton={LOADING} onNavigate={onNavigate}>
+          {({ first, second }, isDemo) => {
+            const rows = buildComparisonRows(first.properties, second);
+            if (rows.length < 2) return <TooFewProperties count={rows.length} onNavigate={onNavigate} />;
+            return (
               <ComparisonBoard
                 rows={rows}
                 activeId={connectedProperty.propertyId}
                 // A demo home has no record to open, so the action is not offered.
                 onOpen={isDemo ? undefined : (id) => { connectedProperty.open(id); onNavigate("overview"); }}
               />
-            </div>
-          );
-        }}
-      </SourcedContent>
+            );
+          }}
+        </SourcedContent>
+      </div>
     </div>
   );
 }
 
 function TooFewProperties({ count, onNavigate }: { count: number; onNavigate: PanelProps["onNavigate"] }) {
   return (
-    <div className="max-w-xl">
-      <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-        {count === 0 ? "You haven't saved any properties yet." : "You've saved one property."} Comparisons need at least two —
-        connect another address and it will appear here.
-      </p>
-      <TextAction onClick={() => onNavigate("properties")} className="mt-3">Connect a property</TextAction>
-    </div>
+    <EmptyState
+      title={count === 0 ? "You haven't saved any properties yet" : "You've saved one property"}
+      action={<SecondaryButton onClick={() => onNavigate("properties")}>Connect a property</SecondaryButton>}
+    >
+      Comparisons need at least two. Connect another address and it will appear here.
+    </EmptyState>
   );
 }

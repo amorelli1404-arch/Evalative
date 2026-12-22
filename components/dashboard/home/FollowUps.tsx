@@ -9,14 +9,16 @@
 
 import { useState, type FormEvent } from "react";
 import { MAX_FOLLOW_UPS, MAX_FOLLOW_UP_LENGTH, addFollowUp, dueState, localDay, removeFollowUp, sortFollowUps, toggleFollowUp, type DueState } from "../../../lib/followUps";
+import { Card, SecondaryButton } from "../cards";
 import { COLORS, TYPE } from "../theme";
-import { INPUT_STYLE, PrimaryButton, SectionHeader } from "../ui";
+import { INPUT_STYLE } from "../ui";
 import { Icon } from "../workspace/icons";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 import { useFollowUps } from "./useFollowUps";
 
 const DUE_COLOR: Record<DueState["tone"], string> = { overdue: COLORS.clay, today: COLORS.ochre, later: COLORS.inkMuted };
-const FIELD = { ...INPUT_STYLE, ...TYPE.caption, fontSize: "13px", borderColor: COLORS.lineStrong };
+const FIELD = { ...INPUT_STYLE, ...TYPE.caption };
+const FIELD_CLASS = "ws-input h-11 px-3 border";
 
 export default function FollowUps({ onOpenProperty }: { onOpenProperty: (id: string) => void }) {
   const { records } = useWorkspace();
@@ -37,18 +39,17 @@ export default function FollowUps({ onOpenProperty }: { onOpenProperty: (id: str
   };
 
   return (
-    <section aria-labelledby="follow-ups-title">
-      <SectionHeader id="follow-ups-title" title="What you said you would do" />
-      <form onSubmit={submit} className="no-print flex flex-wrap gap-2 mb-3">
-        <input aria-label="Follow-up" placeholder="Call the lender, chase a quote…" value={text} maxLength={MAX_FOLLOW_UP_LENGTH} onChange={(event) => setText(event.target.value)} className="ws-input h-9 px-3 border flex-1 min-w-[200px]" style={FIELD} />
-        <input type="date" aria-label="Due date (optional)" value={dueOn} onChange={(event) => setDueOn(event.target.value)} className="ws-input h-9 px-2 border" style={{ ...FIELD, colorScheme: "dark" }} />
+    <Card titleId="follow-ups-title" title="What you said you would do">
+      <form onSubmit={submit} className="no-print flex flex-wrap items-center gap-2 mb-3">
+        <input aria-label="Follow-up" placeholder="Call the lender, chase a quote…" value={text} maxLength={MAX_FOLLOW_UP_LENGTH} onChange={(event) => setText(event.target.value)} className={`${FIELD_CLASS} flex-1 min-w-[200px]`} style={FIELD} />
+        <input type="date" aria-label="Due date (optional)" value={dueOn} onChange={(event) => setDueOn(event.target.value)} className={FIELD_CLASS} style={{ ...FIELD, colorScheme: "dark" }} />
         {records.length > 0 && (
-          <select aria-label="Property (optional)" value={propertyId} onChange={(event) => setPropertyId(event.target.value)} className="ws-input h-9 px-2 border max-w-[170px]" style={FIELD}>
+          <select aria-label="Property (optional)" value={propertyId} onChange={(event) => setPropertyId(event.target.value)} className={`${FIELD_CLASS} max-w-[200px]`} style={FIELD}>
             <option value="">No property</option>
             {records.map((record) => <option key={record.id} value={record.id}>{record.title}</option>)}
           </select>
         )}
-        <PrimaryButton type="submit" size="sm" disabled={text.trim() === "" || isFull}>Add</PrimaryButton>
+        <SecondaryButton type="submit" size="md" disabled={text.trim() === "" || isFull}>Add</SecondaryButton>
       </form>
       <ul>
         {sortFollowUps(items).map((item) => {
@@ -56,13 +57,13 @@ export default function FollowUps({ onOpenProperty }: { onOpenProperty: (id: str
           const record = records.find((entry) => entry.id === item.propertyId);
           return (
             <li key={item.id} className="flex items-start gap-3 py-3" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-              <input id={item.id} type="checkbox" checked={item.isDone} onChange={() => update((list) => toggleFollowUp(list, item.id))} className="mt-1 h-4 w-4 shrink-0" style={{ accentColor: COLORS.accent }} />
+              <input id={item.id} type="checkbox" checked={item.isDone} onChange={() => update((list) => toggleFollowUp(list, item.id))} className="mt-0.5 h-5 w-5 shrink-0" style={{ accentColor: COLORS.accent }} />
               <span className="flex-1 min-w-0">
                 <label htmlFor={item.id} className="block break-words" style={{ ...TYPE.body, color: item.isDone ? COLORS.inkFaint : COLORS.ink, textDecoration: item.isDone ? "line-through" : undefined }}>{item.text}</label>
                 {record && <button type="button" onClick={() => onOpenProperty(record.id)} className="ws-link text-left" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{record.title}</button>}
               </span>
               {due && <span className="shrink-0 mt-0.5" style={{ ...TYPE.caption, color: DUE_COLOR[due.tone] }}>{due.label}</span>}
-              <button type="button" aria-label={`Remove: ${item.text}`} onClick={() => update((list) => removeFollowUp(list, item.id))} className="ws-icon-button -my-1"><Icon name="close" size={13} /></button>
+              <button type="button" aria-label={`Remove: ${item.text}`} onClick={() => update((list) => removeFollowUp(list, item.id))} className="ws-icon-button -my-1.5"><Icon name="close" size={13} /></button>
             </li>
           );
         })}
@@ -70,6 +71,6 @@ export default function FollowUps({ onOpenProperty }: { onOpenProperty: (id: str
       <p className="mt-2" style={{ ...TYPE.source, color: isKept ? COLORS.inkMuted : COLORS.clay }}>
         {!isKept ? "This browser is blocking storage, so these will be gone when you leave." : isFull ? `You can keep up to ${MAX_FOLLOW_UPS}. Remove one to add another.` : "Kept in this browser. No reminder is sent."}
       </p>
-    </section>
+    </Card>
   );
 }

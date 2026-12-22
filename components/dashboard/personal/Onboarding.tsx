@@ -100,8 +100,8 @@ export default function Onboarding({ setup, onClosed, onOpenHome, onExploreSampl
   };
 
   return (
-    <section aria-labelledby="setup-title" className="ws-enter ws-panel no-print p-5 md:p-8">
-      <div className="flex flex-wrap items-center justify-between gap-4 mb-6">
+    <section aria-labelledby="setup-title" className="ws-enter ws-panel no-print p-4 md:p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
         <BrandWordmark height={18} onDark />
         <TextAction onClick={() => close("dismissed", "Setup put away. You can start it again under Your workspace.")}>Finish later</TextAction>
       </div>
@@ -111,7 +111,7 @@ export default function Onboarding({ setup, onClosed, onOpenHome, onExploreSampl
         {STEP_TITLE[step]}<span className="sr-only">, step {place} of {ONBOARDING_STEPS.length}</span>
       </h3>
       <div key={step} className="ws-enter">{renderStep()}</div>
-      <div className="mt-8 pt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+      <div className="mt-6 pt-4 flex flex-wrap items-baseline justify-between gap-x-6 gap-y-2" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
         <SourceNote>What you save here is kept in this browser. Nothing is sent anywhere unless you choose to look up an address.</SourceNote>
         {records.length === 0 && <TextAction onClick={onExploreSample}>Explore the sample analysis</TextAction>}
       </div>

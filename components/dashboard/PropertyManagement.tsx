@@ -10,9 +10,10 @@
  */
 
 import { useAuth } from "@clerk/nextjs";
-import { AnimatePresence, motion } from "framer-motion";
-import { useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { ApiError, deleteProperty, propertySyncState, resyncProperty, type Property } from "../../lib/api/client";
+import { Card, Notice, SecondaryButton } from "./cards";
+import { Collapse } from "./motion";
 import { formatDate } from "./PropertyHeader";
 import { StatusDot } from "./states";
 import { COLORS, TYPE } from "./theme";
@@ -31,19 +32,51 @@ function messageOf(error: unknown, fallback: string): string {
   return fallback;
 }
 
-export default function PropertyManagement({
-  property, onChanged, onRemoved,
-}: {
+interface RemoveDialogProps {
+  name: string;
+  isBusy: boolean;
+  isRemoving: boolean;
+  onRemove: () => void;
+  onKeep: () => void;
+}
+
+/** Takes the focus as it opens, so the question is read before anything can be pressed. */
+function RemoveDialog({ name, isBusy, isRemoving, onRemove, onKeep }: RemoveDialogProps) {
+  const ref = useRef<HTMLDivElement>(null);
+  const textId = useId();
+  useEffect(() => { ref.current?.focus({ preventScroll: true }); }, []);
+  return (
+    <div ref={ref} role="alertdialog" aria-label={`Remove ${name}?`} aria-describedby={textId} tabIndex={-1} className="mt-4">
+      <Notice
+        tone="negative"
+        title={`Remove ${name}?`}
+        actions={
+          <>
+            <SecondaryButton onClick={onRemove} disabled={isBusy}><span style={{ color: COLORS.clay }}>{isRemoving ? "Removing…" : "Yes, remove"}</span></SecondaryButton>
+            <SecondaryButton onClick={onKeep} disabled={isBusy}>Keep</SecondaryButton>
+          </>
+        }
+      >
+        <span id={textId}>Its figures and history are deleted, and this cannot be undone.</span>
+      </Notice>
+    </div>
+  );
+}
+
+interface PropertyManagementProps {
   property: Property;
   /** Load the property and the list again after a sync request. */
   onChanged: () => void;
-  /** The property is gone: return the workspace to the sample and refresh the list. */
+  /** The property is gone: return the workspace to the sample if it is still open, and refresh the list. */
   onRemoved: () => void;
-}) {
+}
+
+export default function PropertyManagement({ property, onChanged, onRemoved }: PropertyManagementProps) {
   const { getToken } = useAuth();
   const [busy, setBusy] = useState<"sync" | "remove" | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const [notice, setNotice] = useState<{ text: string; isError: boolean } | null>(null);
+  const actionsRef = useRef<HTMLDivElement>(null);
 
   const state = propertySyncState(property);
   const copy = STATE_COPY[state];
@@ -76,71 +109,45 @@ export default function PropertyManagement({
       setIsConfirming(false);
     }
   };
+  const keep = () => {
+    // The question goes, so the focus returns to these buttons.
+    actionsRef.current?.focus({ preventScroll: true });
+    setIsConfirming(false);
+  };
 
   return (
-    <section aria-label={`Manage ${name}`} className="ws-panel p-5 md:p-6">
-      <div className="flex flex-wrap items-start justify-between gap-x-8 gap-y-4">
-        <div className="min-w-0">
-          <span style={{ ...TYPE.fieldLabel, color: COLORS.inkFaint }}>Open now</span>
-          <p className="mt-1" style={{ ...TYPE.subTitle, color: COLORS.ink }}>{name}</p>
-          <p className="mt-1.5 inline-flex items-center gap-2" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-            <StatusDot color={copy.color} />
-            {copy.label}
-            {syncedOn && state !== "pending" ? ` · last synced ${syncedOn}` : ""}
-          </p>
+    <Card
+      titleId="open-property-title"
+      title={name}
+      description={
+        <span className="inline-flex flex-wrap items-center gap-x-2">
+          <StatusDot color={copy.color} />
+          Open now. {copy.label}{syncedOn && state !== "pending" ? `, last synced ${syncedOn}` : ""}
+        </span>
+      }
+      action={
+        <div ref={actionsRef} tabIndex={-1} className="no-print flex flex-wrap items-center gap-x-5 gap-y-2">
+          <SecondaryButton onClick={() => void syncAgain()} disabled={busy !== null || state === "pending"}>{busy === "sync" ? "Asking…" : "Sync again"}</SecondaryButton>
+          <TextAction onClick={() => { setIsConfirming(true); setNotice(null); }} disabled={busy !== null || isConfirming}>Remove property</TextAction>
         </div>
-        <div className="flex items-center gap-6 no-print">
-          <TextAction onClick={() => void syncAgain()} disabled={busy !== null || state === "pending"}>
-            {busy === "sync" ? "Asking…" : "Sync again"}
-          </TextAction>
-          <TextAction onClick={() => { setIsConfirming(true); setNotice(null); }} disabled={busy !== null || isConfirming}>
-            Remove property
-          </TextAction>
-        </div>
-      </div>
-
-      {state === "synced_refresh_failed" && (
-        <p className="mt-4 p-3" style={{ ...TYPE.caption, color: COLORS.ink, borderLeft: `2px solid ${COLORS.ochre}`, backgroundColor: COLORS.ochreSoft }}>
-          The latest refresh did not work{property.last_sync_error ? ` (${property.last_sync_error})` : ""}, so the figures from {syncedOn ?? "the last sync"} are still in use.
-        </p>
-      )}
-
-      <AnimatePresence initial={false}>
-        {isConfirming && (
-          <motion.div
-            key="confirm"
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: "auto" }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={{ duration: 0.2 }}
-            className="overflow-hidden"
-          >
-            <div role="alertdialog" aria-label={`Remove ${name}?`} className="mt-4 p-4 flex flex-wrap items-center justify-between gap-4" style={{ border: `1px solid ${COLORS.clay}`, backgroundColor: COLORS.claySoft, borderRadius: 3 }}>
-              <p style={{ ...TYPE.body, color: COLORS.ink }}>
-                Remove {name}? Its figures and history are deleted, and this cannot be undone.
-              </p>
-              <span className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => void remove()}
-                  disabled={busy !== null}
-                  className="px-4 py-2"
-                  style={{ ...TYPE.body, fontWeight: 600, color: COLORS.canvas, backgroundColor: COLORS.clay, borderRadius: 3, opacity: busy ? 0.6 : 1 }}
-                >
-                  {busy === "remove" ? "Removing…" : "Yes, remove"}
-                </button>
-                <TextAction onClick={() => setIsConfirming(false)} disabled={busy !== null}>Keep</TextAction>
-              </span>
-            </div>
-          </motion.div>
+      }
+    >
+      {/* Most of the time there is nothing here: each part brings its own space, and the card keeps none for it. */}
+      <div className="-mt-4">
+        {state === "synced_refresh_failed" && (
+          <Notice tone="warning" className="mt-4" title="The latest refresh did not work">
+            The figures from {syncedOn ?? "the last sync"} are still in use.{property.last_sync_error ? ` The service said: ${property.last_sync_error}` : ""}
+          </Notice>
         )}
-      </AnimatePresence>
-
-      {notice && (
-        <p role={notice.isError ? "alert" : "status"} className="mt-3" style={{ ...TYPE.caption, color: notice.isError ? COLORS.clay : COLORS.inkMuted }}>
-          {notice.text}
-        </p>
-      )}
-    </section>
+        <Collapse isOpen={isConfirming} className="no-print">
+          <RemoveDialog name={name} isBusy={busy !== null} isRemoving={busy === "remove"} onRemove={() => void remove()} onKeep={keep} />
+        </Collapse>
+        {notice && (
+          <p role={notice.isError ? "alert" : "status"} className="mt-4" style={{ ...TYPE.caption, color: notice.isError ? COLORS.clay : COLORS.inkMuted }}>
+            {notice.text}
+          </p>
+        )}
+      </div>
+    </Card>
   );
 }

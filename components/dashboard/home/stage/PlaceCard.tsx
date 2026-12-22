@@ -27,8 +27,8 @@ const VIEWS = [{ key: "map", label: "Map" }, { key: "list", label: "List" }] as 
 
 const ComparableSalesMap = dynamic(() => import("../../ComparableSalesMap"), { ssr: false, loading: () => <div className="p-4"><LoadingState label="Loading the map" /></div> });
 
-function missingReason(record: PropertyRecord, isLoaded: boolean, error: string | null): string {
-  if (record.status === "own") return "This home is on your own figures. Add it by address to see it on the map with similar listings.";
+function missingReason(record: PropertyRecord, isLoaded: boolean, error: string | null, canAddAddress: boolean): string {
+  if (record.status === "own") return canAddAddress ? "This home is on your own figures. Add it by address to see it on the map with similar listings." : "This home is on your own figures, so there is no map of similar listings.";
   if (record.status === "pending") return "The map appears when the sync finishes.";
   if (record.status === "failed") return "The sync did not finish, so there is no location to show.";
   if (record.isActive && !isLoaded) return error === null ? "Loading this home's market data." : "This home's market data could not be loaded, so there is no map to show.";
@@ -46,7 +46,8 @@ interface PlaceCardProps {
   market: PropertyMarketData | null;
   marketError: string | null;
   onOpen: OpenRecord;
-  onAddAddress: () => void;
+  /** Null while an address cannot be looked up. */
+  onAddAddress: (() => void) | null;
 }
 
 export default function PlaceCard({ record, market, marketError, onOpen, onAddAddress }: PlaceCardProps) {
@@ -73,8 +74,8 @@ export default function PlaceCard({ record, market, marketError, onOpen, onAddAd
         <NearbyList comparables={market.comparables} />
       ) : (
         <div className="mt-3">
-          <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{missingReason(record, market !== null, marketError)}</p>
-          {record.status === "own" && <p className="no-print mt-2"><TextAction onClick={onAddAddress}>Add an address</TextAction></p>}
+          <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{missingReason(record, market !== null, marketError, onAddAddress !== null)}</p>
+          {record.status === "own" && onAddAddress && <p className="no-print mt-2"><TextAction onClick={onAddAddress}>Add an address</TextAction></p>}
           {record.status === "synced" && !record.isActive && <p className="no-print mt-2"><TextAction onClick={() => onOpen(record, "overview")}>Open this home</TextAction></p>}
         </div>
       )}

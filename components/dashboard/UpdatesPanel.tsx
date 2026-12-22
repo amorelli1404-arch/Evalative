@@ -15,17 +15,19 @@
 
 import { AnimatePresence, motion } from "framer-motion";
 import { useId, useRef, useState, type ReactNode } from "react";
+import { isNotSwitchedOn } from "../../lib/accountAccess";
 import type { Notification } from "../../lib/api/client";
 import { formatSignedPercent } from "../../lib/chartScale";
 import { orderUpdates, whyNotificationMatters, type FeedItem, type FeedKind } from "../../lib/intelligenceFeed";
 import { formatMonthLabel } from "../../lib/marketHistory";
-import { formatAsOf } from "../../lib/sourceMeta";
+import { formatAsOf, formatMoment } from "../../lib/sourceMeta";
+import { Card } from "./cards";
 import { useIntelligenceFeed } from "./home/useIntelligenceFeed";
-import { EASE_EDITORIAL } from "./motion";
+import { EASE_EDITORIAL, seconds } from "./motion";
 import type { TabKey } from "./PremiumDashboard";
 import { EmptyState, Skeleton, StatusDot, UnavailableState } from "./states";
-import { COLORS, TYPE } from "./theme";
-import { SectionHeader, SourceNote, TextAction } from "./ui";
+import { COLORS, MOTION, TYPE } from "./theme";
+import { SourceNote, TextAction } from "./ui";
 import { useNotificationsSource } from "./usePropertyData";
 import { useWorkspace } from "./workspace/WorkspaceProvider";
 
@@ -82,8 +84,8 @@ function UpdateRow({ kind, propertyTitle, title, detail, whyItMatters, source, d
       tabIndex={-1}
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: 0.25, ease: EASE_EDITORIAL }}
-      className="py-3.5 flex gap-3"
+      transition={{ duration: seconds(MOTION.slowMs), ease: EASE_EDITORIAL }}
+      className="py-3 flex gap-3"
       style={{ borderTop: `1px solid ${COLORS.hairline}` }}
     >
       <span className="pt-1.5 shrink-0" aria-hidden="true">
@@ -111,7 +113,7 @@ function UpdateRow({ kind, propertyTitle, title, detail, whyItMatters, source, d
         {/* Always in the page, so aria-controls has a target. */}
         <div id={moreId} hidden={!isOpen}>
           {isOpen && (
-            <div className="ws-enter mt-3 pl-3" style={{ borderLeft: `2px solid ${COLORS.lineStrong}` }}>
+            <div className="ws-enter mt-2 p-3" style={{ backgroundColor: COLORS.inset, borderRadius: "var(--ws-radius)" }}>
               <p style={{ ...TYPE.caption, color: COLORS.ink }}>{whyItMatters}</p>
               <p className="mt-1.5" style={{ ...TYPE.source, color: COLORS.inkMuted }}>Source: {source}</p>
             </div>
@@ -140,7 +142,7 @@ export default function UpdatesPanel({ onOpen }: UpdatesPanelProps) {
   const feed = useIntelligenceFeed(notifications);
   const [message, setMessage] = useState<{ text: string; isProblem: boolean } | null>(null);
   const [isExpanded, setIsExpanded] = useState(false);
-  const panelRef = useRef<HTMLElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
 
   const isUnavailable = Boolean(updates.error);
   // A retry after a failure also counts as loading; the note about the failure stays up meanwhile.
@@ -187,7 +189,7 @@ export default function UpdatesPanel({ onOpen }: UpdatesPanelProps) {
         detail={item.body}
         whyItMatters={whyNotificationMatters(item.kind)}
         source="An alert you set, sent by the server"
-        date={formatAsOf(item.created_at) ?? "Date not recorded"}
+        date={formatMoment(item.created_at) ?? "Date not recorded"}
         isUnread={isUnread}
         actions={(canOpen || isUnread) && <>
           {canOpen && <TextAction onClick={() => onOpen(home?.id ?? null, kind.view)}>{kind.actionLabel}<span className="sr-only">: {item.title}</span></TextAction>}
@@ -213,16 +215,18 @@ export default function UpdatesPanel({ onOpen }: UpdatesPanelProps) {
 
   const isListPending = list.length === 0 && (isWaiting || !feed.isReady);
   return (
-    <section ref={panelRef} id={UPDATES_ANCHOR} tabIndex={-1} aria-labelledby="updates-title" className="ws-anchor">
-      <SectionHeader
-        id="updates-title"
-        eyebrow={unread > 0 ? `${unread} new` : undefined}
-        title="Updates"
-        action={unread > 0 ? <TextAction onClick={markAllRead}>Mark all read</TextAction> : undefined}
-      />
+    <div ref={panelRef} id={UPDATES_ANCHOR} tabIndex={-1} className="ws-anchor">
+    <Card
+      titleId="updates-title"
+      title={unread > 0 ? <>Updates <span className="ml-1.5" style={{ ...TYPE.caption, color: COLORS.accent }}>{unread} new</span></> : "Updates"}
+      action={unread > 0 ? <TextAction onClick={markAllRead}>Mark all read</TextAction> : undefined}
+    >
       {isUnavailable && (
-        <div className="mb-5">
-          <UnavailableState what="Your alerts">Alerts from the server could not be read right now. {list.length > 0 ? "What this browser remembers is listed below." : "Nothing is shown in their place."}</UnavailableState>
+        <div className="mb-4">
+          <UnavailableState what="Your alerts">
+            {isNotSwitchedOn(updates.error) ? "Alerts watch properties saved to an account, and those are not available yet." : "Alerts from the server could not be read right now."}{" "}
+            {list.length > 0 ? "What this browser remembers is listed below." : "Nothing is shown in their place."}
+          </UnavailableState>
         </div>
       )}
       {isListPending && <Skeleton label="Loading your updates" variant="rows" rows={3} />}
@@ -251,6 +255,7 @@ export default function UpdatesPanel({ onOpen }: UpdatesPanelProps) {
       )}
       <p role="status" className="sr-only">{message && !message.isProblem ? message.text : ""}</p>
       {message?.isProblem && <p role="alert" className="mt-3" style={{ ...TYPE.caption, color: COLORS.clay }}>{message.text}</p>}
-    </section>
+    </Card>
+    </div>
   );
 }

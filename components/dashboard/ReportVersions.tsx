@@ -11,8 +11,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { formatGeneratedOn } from "../../lib/reportDocument";
 import { MAX_PROPERTY_REPORTS, listPropertyReports, savePropertyReport, type PropertyReportEntry, type SavedPropertyReport } from "../../lib/reportVersions";
+import { SecondaryButton } from "./cards";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
-import { PrimaryButton, SourceNote } from "./ui";
+import { SourceNote } from "./ui";
 import { browserStore } from "./usePersistedAssumptions";
 
 const ACTION = { fontFamily: FONT_FAMILY.body, color: COLORS.ink } as const;
@@ -62,7 +63,7 @@ export default function ReportVersions({ propertyId, entry, canSave, onRefreshDa
 
   return (
     <div>
-      <PrimaryButton size="sm" onClick={handleSave} disabled={!canSave}>Save this version</PrimaryButton>
+      <SecondaryButton onClick={handleSave} disabled={!canSave}>Save this version</SecondaryButton>
       <p role="status" className={message && !message.isProblem ? "mt-2" : "sr-only"} style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{message && !message.isProblem ? message.text : ""}</p>
       {message?.isProblem && <p role="alert" className="mt-2" style={{ ...TYPE.caption, color: COLORS.clay }}>{message.text}</p>}
 
@@ -71,15 +72,15 @@ export default function ReportVersions({ propertyId, entry, canSave, onRefreshDa
           {versions.map((saved) => {
             const isViewed = viewedVersion === saved.version;
             return (
-              <li key={saved.version} className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 py-2.5" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
+              <li key={saved.version} className="flex flex-wrap items-center justify-between gap-x-4 min-h-[44px] py-1" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
                 <span className="text-sm" style={ACTION}>
                   Version {saved.version} <span style={{ color: COLORS.inkMuted }}>· {formatGeneratedOn(new Date(saved.savedAt))}</span>
                 </span>
                 <span className="flex gap-4">
-                  <button type="button" aria-expanded={isViewed} aria-controls="report-preview" onClick={() => onToggleView(saved)} className="ws-link text-sm" style={ACTION}>
+                  <button type="button" aria-expanded={isViewed} aria-controls="report-preview" onClick={() => onToggleView(saved)} className="ws-link min-h-[40px] text-sm" style={ACTION}>
                     {isViewed ? "Close" : "View"}<span className="sr-only"> version {saved.version}</span>
                   </button>
-                  <button type="button" disabled={isPrinting} onClick={() => onPrint(saved)} className="ws-link text-sm" style={ACTION}>
+                  <button type="button" disabled={isPrinting} onClick={() => onPrint(saved)} className="ws-link min-h-[40px] text-sm" style={ACTION}>
                     Print<span className="sr-only"> version {saved.version}</span>
                   </button>
                 </span>

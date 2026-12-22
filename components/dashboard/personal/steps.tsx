@@ -12,8 +12,9 @@ import type { LocalProperty } from "../../../lib/localPortfolio";
 import { summariseSetup } from "../../../lib/onboarding";
 import { MAX_PREFERRED_NAME, MAX_PROFILE_LOCATION, OBJECTIVES, OWNERSHIP, layoutForObjectives, tidyText, type Objective, type Ownership, type PropertyTypeOption } from "../../../lib/profile";
 import { HOME_WIDGETS, ROLE_LABEL, visibleWidgets } from "../../../lib/workspacePrefs";
+import { SecondaryButton } from "../cards";
 import { COLORS, TYPE } from "../theme";
-import { PrimaryButton, StatRow, TextAction } from "../ui";
+import { PrimaryButton, StatRow } from "../ui";
 import { useProfile } from "../workspace/ProfileProvider";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 import { ObjectivePicker, SelectField, TextField, type SelectOption } from "./fields";
@@ -132,10 +133,10 @@ export function OverviewStep({ home, onBack, onFixHome, onOpenHome, onDone }: Ov
       ) : (
         <p className="max-w-2xl" style={NOTE}>You did not add a property with your own figures in this setup. You can add one from the dashboard at any time.</p>
       )}
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="flex flex-wrap items-center gap-3">
         {home && <PrimaryButton onClick={() => onOpenHome(home.id)}>Open my first overview</PrimaryButton>}
-        {home ? <TextAction onClick={onDone}>Go to my dashboard</TextAction> : <PrimaryButton onClick={onDone}>Go to my dashboard</PrimaryButton>}
-        <TextAction onClick={onBack}>Back</TextAction>
+        {home ? <SecondaryButton size="md" onClick={onDone}>Go to my dashboard</SecondaryButton> : <PrimaryButton onClick={onDone}>Go to my dashboard</PrimaryButton>}
+        <SecondaryButton size="md" onClick={onBack}>Back</SecondaryButton>
       </div>
     </div>
   );

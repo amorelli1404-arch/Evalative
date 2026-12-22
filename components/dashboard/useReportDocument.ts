@@ -14,16 +14,18 @@
 import type { MortgageRateSnapshot, Property, ValuationReport } from "../../lib/api/client";
 import { useOpenProperty } from "./workspace/useOpenProperty";
 import { usePropertyFacts } from "./usePropertyFacts";
-import { buildReportDocument, type ReportDocument, type ReportPropertyInput } from "../../lib/reportDocument";
+import { PRICE_FROM_VALUATION_NOTE, STARTING_PRICE_NOTE, buildReportDocument, type ReportDocument, type ReportPropertyInput } from "../../lib/reportDocument";
 import { reportComparables, reportMarket, reportRental, reportScenarios, reportSources } from "../../lib/reportInput";
 import { toInvestmentScenarioInputs } from "../../lib/premiumTypes";
 import { RISK_GRADE_LABEL, gradeRisk } from "../../lib/riskGrade";
 import { buildRiskScenarios, projectHorizons } from "../../lib/riskScenarios";
 import { classifyAssumptions, type NamedScenario } from "../../lib/scenarioCompare";
+import { capReasonOf } from "../../lib/verdictCopy";
 import type { VerdictChange } from "../../lib/verdictSensitivity";
 import { buildValuationSpectrum, roundEstimate } from "../../lib/workspaceAnalytics";
 import { useAssumptions } from "./AssumptionsContext";
 import { LEVER_COPY, RATING_COPY, RELIABILITY_COPY } from "./InvestmentAssessmentPanel";
+import { OWN_RELIABILITY_DETAIL } from "./verdict/copy";
 import {
   useInvestmentMetricsSource,
   useMarketDataSource,
@@ -130,17 +132,17 @@ export function useReportDocument(metrics: WorkspaceMetrics, saved: NamedScenari
       rangeLow: rounded(evidence.rangeLow),
       rangeHigh: rounded(evidence.rangeHigh),
       askingPrice: evidence.askingPrice,
-      askingPriceNote: evidence.isPriceFromValuation ? "Automated valuation; asking price not entered" : evidence.isStartingPrice ? "Starting figure, not entered" : undefined,
+      askingPriceNote: evidence.isPriceFromValuation ? PRICE_FROM_VALUATION_NOTE : evidence.isStartingPrice ? STARTING_PRICE_NOTE : undefined,
       deltaPercent: deltaPercent(evidence),
       sourceLabel: evidence.sourceLabel,
       asOf: evidence.asOf,
     },
     confidence: {
       reliabilityLabel: reliability.label,
-      reliabilityDetail: reliability.detail,
+      reliabilityDetail: ownRecord ? OWN_RELIABILITY_DETAIL : reliability.detail,
       confidence: evidence.confidence,
       isCapped: assessment.isCapped,
-      capReason: assessment.capReason,
+      capReason: capReasonOf(assessment, ownRecord !== null),
       limitations: metrics.missingInformation.map((item) => `${item.label}. ${item.whyItMatters}`),
     },
     comparables: {

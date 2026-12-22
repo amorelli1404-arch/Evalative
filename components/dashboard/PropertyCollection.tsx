@@ -18,21 +18,23 @@ import {
 import type { PropertyRecord } from "../../lib/propertyRecords";
 import { formatAsOf } from "../../lib/sourceMeta";
 import { MAX_VIEW_NAME_LENGTH, SAVE_VIEW_ERROR_COPY, addSavedView, saveViewError } from "../../lib/workspacePrefs";
+import { SecondaryButton } from "./cards";
 import PropertyCards, { movementColor, type OpenRecord } from "./PropertyCards";
-import { handleRadioKeys, radioTabIndex } from "./radioKeys";
+import SlidingTabs from "./SlidingTabs";
 import { EmptyState, StatusDot } from "./states";
 import { COLORS, TYPE } from "./theme";
-import { DataTable, INPUT_STYLE, PrimaryButton, TextAction, formatEstimate, formatSignedCurrency } from "./ui";
+import { DataTable, INPUT_STYLE, TextAction, formatEstimate, formatSignedCurrency } from "./ui";
 import { Icon } from "./workspace/icons";
 import { useKnownRecords } from "./useKnownRecords";
 import { RECORD_STATUS_COLOR } from "./workspace/recordStatus";
 import { useWorkspace } from "./workspace/WorkspaceProvider";
 
 const TABLE_MIN_WIDTH_PX = 860;
+const LAYOUT_OPTIONS = (Object.keys(LAYOUTS) as PropertyQuery["layout"][]).map((key) => ({ key, label: LAYOUTS[key] }));
 
 function Choice({ label, value, options, onChange }: { label: string; value: string; options: Record<string, string>; onChange: (value: string) => void }) {
   return (
-    <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} className="ws-input h-9 px-2 border max-w-[180px]" style={{ ...INPUT_STYLE, ...TYPE.caption, fontSize: "13px", borderColor: COLORS.lineStrong }}>
+    <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value)} className="ws-input h-11 px-3 border flex-1 sm:flex-none min-w-[140px] sm:max-w-[190px]" style={{ ...INPUT_STYLE, ...TYPE.caption }}>
       {Object.entries(options).map(([key, text]) => <option key={key} value={key}>{text}</option>)}
     </select>
   );
@@ -54,9 +56,9 @@ function SaveViewForm({ onDone }: { onDone: () => void }) {
     onDone();
   };
   return (
-    <form onSubmit={submit} className="ws-enter flex flex-wrap items-center gap-2 mt-3">
-      <input autoFocus aria-label="Name for this view" placeholder="Name this view" value={name} maxLength={MAX_VIEW_NAME_LENGTH} onChange={(event) => setName(event.target.value)} className="ws-input h-9 px-3 border w-56" style={{ ...INPUT_STYLE, ...TYPE.body }} />
-      <PrimaryButton type="submit" size="sm">Save view</PrimaryButton>
+    <form onSubmit={submit} className="ws-enter flex flex-wrap items-center gap-2">
+      <input autoFocus aria-label="Name for this view" placeholder="Name this view" value={name} maxLength={MAX_VIEW_NAME_LENGTH} onChange={(event) => setName(event.target.value)} className="ws-input h-11 px-3 border w-56" style={{ ...INPUT_STYLE, ...TYPE.body }} />
+      <SecondaryButton type="submit" size="md">Save view</SecondaryButton>
       <TextAction onClick={onDone}>Cancel</TextAction>
       {error && <span role="alert" style={{ ...TYPE.caption, color: COLORS.clay }}>{error}</span>}
     </form>
@@ -73,8 +75,8 @@ function ViewStrip({ query, onQuery }: { query: PropertyQuery; onQuery: (query: 
       {views.map((view) => {
         const isOpen = isSameQuery(query, view.query);
         return (
-          <li key={view.id} className="inline-flex items-center" style={{ borderRadius: "var(--ws-radius)", backgroundColor: isOpen ? COLORS.raised : undefined }}>
-            <button type="button" aria-pressed={isOpen} onClick={() => onQuery(view.query)} className="ws-quick px-3 h-8" style={{ ...TYPE.caption, fontSize: "13px", fontWeight: isOpen ? 600 : 450, color: isOpen ? COLORS.ink : COLORS.inkMuted, borderRadius: "var(--ws-radius)" }}>{view.name}</button>
+          <li key={view.id} className="inline-flex items-center" style={{ borderRadius: "var(--ws-radius)", backgroundColor: isOpen ? COLORS.accentSoft : undefined }}>
+            <button type="button" aria-pressed={isOpen} onClick={() => onQuery(view.query)} className="ws-quick px-3 min-h-[40px]" style={{ ...TYPE.caption, fontWeight: isOpen ? 600 : 500, color: isOpen ? COLORS.ink : COLORS.inkMuted, borderRadius: "var(--ws-radius)" }}>{view.name}</button>
             {isOpen && view.id !== "all" && (
               <button type="button" aria-label={`Remove the view ${view.name}`} onClick={() => updatePrefs((current) => ({ ...current, savedViews: current.savedViews.filter((other) => other.id !== view.id) }))} className="ws-icon-button"><Icon name="close" size={12} /></button>
             )}
@@ -82,18 +84,6 @@ function ViewStrip({ query, onQuery }: { query: PropertyQuery; onQuery: (query: 
         );
       })}
     </ul>
-  );
-}
-
-function LayoutSwitch({ layout, onChange }: { layout: PropertyQuery["layout"]; onChange: (layout: PropertyQuery["layout"]) => void }) {
-  return (
-    <div role="radiogroup" aria-label="Layout" onKeyDown={handleRadioKeys} className="flex p-0.5" style={{ border: `1px solid ${COLORS.lineStrong}`, borderRadius: "var(--ws-radius)" }}>
-      {(Object.keys(LAYOUTS) as PropertyQuery["layout"][]).map((key, index) => (
-        <button key={key} type="button" role="radio" aria-checked={layout === key} aria-label={LAYOUTS[key]} title={LAYOUTS[key]} tabIndex={radioTabIndex(layout === key, index, true)} onClick={() => onChange(key)} className="ws-icon-button" style={{ width: 32, height: 30, color: layout === key ? COLORS.ink : COLORS.inkFaint, backgroundColor: layout === key ? COLORS.raised : undefined }}>
-          <Icon name={key} size={16} />
-        </button>
-      ))}
-    </div>
   );
 }
 
@@ -148,32 +138,36 @@ export default function PropertyCollection({ onOpen }: { onOpen: OpenRecord }) {
     <div>
       <ViewStrip query={query} onQuery={setQuery} />
       <div className="no-print flex flex-wrap items-center gap-2">
-        <label className="relative w-full sm:w-64">
+        <label className="relative w-full sm:w-72">
           <span className="sr-only">Search your properties</span>
-          <span className="absolute left-2.5 top-1/2 -translate-y-1/2" style={{ color: COLORS.inkFaint }}><Icon name="search" size={15} /></span>
-          <input type="search" value={query.text} maxLength={80} placeholder="Address, city or client" onChange={(event) => setQuery({ ...query, text: event.target.value })} className="ws-input w-full h-9 pl-8 pr-2 border" style={{ ...INPUT_STYLE, ...TYPE.body, borderColor: COLORS.lineStrong }} />
+          <span className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: COLORS.inkFaint }}><Icon name="search" size={15} /></span>
+          <input type="search" value={query.text} maxLength={80} placeholder="Address, city or client" onChange={(event) => setQuery({ ...query, text: event.target.value })} className="ws-input w-full h-11 pl-9 pr-3 border" style={{ ...INPUT_STYLE, ...TYPE.body }} />
         </label>
         <Choice label="Status" value={query.status} options={STATUS_FILTERS} onChange={(status) => setQuery({ ...query, status: status as PropertyQuery["status"] })} />
         <Choice label="Cash flow" value={query.cash} options={CASH_FILTERS} onChange={(cash) => setQuery({ ...query, cash: cash as PropertyQuery["cash"] })} />
         {(clients.length > 0 || query.client !== ANY_CLIENT) && <Choice label="Client" value={query.client} options={options} onChange={(client) => setQuery({ ...query, client })} />}
         <span className="hidden md:block flex-1" />
-        <Choice label="Sort by" value={query.sort} options={SORTS} onChange={(sort) => setQuery({ ...query, sort: sort as PropertyQuery["sort"] })} />
-        <LayoutSwitch layout={query.layout} onChange={(layout) => setQuery({ ...query, layout })} />
+        <span className="flex flex-1 sm:flex-none items-center gap-2 min-w-[205px]">
+          {/* The filters read as sentences; "Address" on its own would not say that it is the order. */}
+          <span aria-hidden="true" className="shrink-0" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Sort by</span>
+          <Choice label="Sort by" value={query.sort} options={SORTS} onChange={(sort) => setQuery({ ...query, sort: sort as PropertyQuery["sort"] })} />
+        </span>
+        <SlidingTabs label="Layout" options={LAYOUT_OPTIONS} active={query.layout} onChange={(layout) => setQuery({ ...query, layout })} />
       </div>
 
-      <div className="mt-3 mb-5 min-h-[24px] flex flex-wrap items-center gap-x-5 gap-y-1">
+      <div className="mt-3 mb-4 min-h-[24px] flex flex-wrap items-center gap-x-5 gap-y-1">
         <p role="status" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
           {filters > 0 ? `${found.length} of ${records.length} properties` : `${records.length} ${records.length === 1 ? "property" : "properties"}`}
         </p>
         {filters > 0 && <TextAction onClick={() => setQuery({ ...DEFAULT_PROPERTY_QUERY, sort: query.sort, layout: query.layout })}>Clear filters</TextAction>}
         {canSave && !isNaming && <TextAction onClick={() => setIsNaming(true)}>Save as a view</TextAction>}
       </div>
-      {isNaming && <div className="-mt-4 mb-5"><SaveViewForm onDone={() => setIsNaming(false)} /></div>}
+      {isNaming && <div className="mb-4"><SaveViewForm onDone={() => setIsNaming(false)} /></div>}
 
       {found.length === 0 ? (
         <EmptyState title="No property matches">Change or clear the filters to see the rest.</EmptyState>
       ) : query.layout === "table" ? (
-        <RecordTable records={found} onOpen={onOpen} />
+        <div className="ws-panel p-4 md:p-6"><RecordTable records={found} onOpen={onOpen} /></div>
       ) : (
         <PropertyCards records={found} onOpen={onOpen} />
       )}

@@ -1,0 +1,392 @@
+/* ---------------------------------------------------------------------
+ * The two printed reports (ReportPaper.tsx, monthly/MonthlyPaper.tsx): page
+ * one of the property report, the type scale both share, and where their
+ * pages break. It sits on top of the `rp-*` rules in app/globals.css, which
+ * draw the numbered parts.
+ *
+ * Paper is white with dark ink wherever it is shown, so its colors are its
+ * own and not the workspace's. Type is in pixels on screen, where it is read
+ * at arm's length, and in points on paper.
+ * ------------------------------------------------------------------- */
+.paper {
+  --paper-body: 14px;
+  --paper-small: 13px;
+  --paper-gap: 20px;
+  --paper-ink: #1a1a1a;
+  --paper-muted: #4d535b;
+  --paper-rule: #d3d8dd;
+  --paper-wash: #f4f6f8;
+  --paper-navy: #234d75;
+}
+@media print {
+  .paper {
+    --paper-body: 9.5pt;
+    --paper-small: 8.5pt;
+    --paper-gap: 7pt;
+  }
+}
+
+/* Type */
+.paper:global(.rp) {
+  color: var(--paper-ink);
+  font-size: var(--paper-body);
+  line-height: 1.5;
+  overflow-wrap: break-word;
+}
+.paper:global(.rp) h3 {
+  font-size: 1.35em;
+}
+.paper:global(.rp) h4 {
+  margin: 1.4em 0 0.4em;
+  font-size: 1em;
+}
+.paper :global(.rp-brand),
+.paper :global(.rp-banner),
+.paper :global(.rp-tag),
+.paper :global(.rp-number),
+.paper :global(.rp-note),
+.paper :global(.rp-row-note),
+.paper :global(.rp-section-note) strong {
+  font-size: var(--paper-small);
+}
+.paper :global(.rp-note),
+.paper :global(.rp-row-note),
+.paper :global(.rp-number),
+.paper :global(.rp-rows) dt,
+.paper :global(.rp-table) thead th {
+  color: var(--paper-muted);
+}
+.paper :global(.rp-note) + :global(.rp-note) {
+  margin-top: 0.35em;
+}
+.paper :global(.rp-omitted) {
+  color: var(--paper-ink);
+}
+
+/* Parts: short facts run in two columns where there is room for both. */
+.paper :global(.rp-section-head) {
+  flex-wrap: wrap;
+  break-inside: avoid;
+}
+/* The title keeps half the line, so on a phone a long label goes under it instead of squeezing it. */
+.paper :global(.rp-section-head) h3 {
+  flex: 1 1 50%;
+  min-width: 0;
+}
+.paper :global(.rp-section-head) :global(.rp-tag) {
+  margin-left: 0;
+}
+.paper :global(.rp-rows) {
+  display: grid;
+  /* Never more than two: a third column leaves a sentence no room. */
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, max(17em, 40%)), 1fr));
+  column-gap: 2em;
+}
+.paper :global(.rp-rows) > div {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  padding: 0.5em 0;
+}
+.paper :global(.rp-table) caption {
+  font-size: 1em;
+}
+/* As wide as its columns need, and no wider: a sentence or an address gets room, and the wrapper scrolls if that is too much. */
+.paper :global(.rp-table-dense) {
+  min-width: 0;
+  font-size: var(--paper-small);
+}
+.paper :global(.rp-table-dense:has(td:last-child:not(.rp-num)) tbody th) {
+  min-width: 8.5em;
+}
+.paper :global(.rp-table-dense td:last-child:not(.rp-num)) {
+  min-width: 15em;
+}
+/* Text that follows a column of figures needs room, or the two read as one. */
+.paper :global(.rp-table .rp-num + *:not(.rp-num)) {
+  padding-left: 20px;
+}
+.paper :global(.rp-table td.rp-num) {
+  white-space: nowrap;
+}
+.tables {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17em), 1fr));
+  column-gap: 2em;
+  align-items: start;
+}
+/* A long run of short items, e.g. sixteen assumptions, in two columns. */
+.paper:global(.rp) .shortList {
+  columns: 2 14em;
+  column-gap: 2em;
+}
+
+/* The preparer's own words, framed so they are never taken for the analysis. */
+.paper :global(.rp-section-note),
+.paper:global(.rp) :global(.rp-user-notes) {
+  border: 1px solid var(--paper-navy);
+}
+
+/* ---- Page one ---- */
+.identity {
+  display: grid;
+  gap: var(--paper-gap);
+  margin-top: calc(var(--paper-gap) * 1.2);
+}
+.identity > * {
+  min-width: 0;
+}
+.paper:global(.rp) .name {
+  font-size: clamp(1.6rem, 1.3rem + 1.4vw, 2.2rem);
+  letter-spacing: -0.02em;
+}
+.quiet {
+  color: var(--paper-muted);
+}
+.small {
+  color: var(--paper-muted);
+  font-size: var(--paper-small);
+  line-height: 1.45;
+}
+.status {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.2em 1.4em;
+  margin-top: 0.7em;
+  font-size: var(--paper-small);
+}
+.status dt,
+.status dd {
+  display: inline;
+}
+.status dt {
+  color: var(--paper-muted);
+}
+.status dd {
+  font-weight: 600;
+}
+.preparedBy {
+  margin-top: 0.3em;
+  color: var(--paper-muted);
+  font-size: var(--paper-small);
+}
+.preparedBy span {
+  color: var(--paper-ink);
+}
+.preparedBy a {
+  color: var(--paper-navy);
+  text-decoration: underline;
+}
+.photo {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 300px;
+  object-fit: cover;
+}
+.verdict {
+  display: grid;
+  gap: 0.6em 2em;
+  margin-top: var(--paper-gap);
+  padding: 1.1em 1.25em;
+  background: var(--verdict-wash, var(--paper-wash));
+  border: 1px solid var(--verdict-ink, var(--paper-rule));
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.paper:global(.rp) .label {
+  color: var(--paper-muted);
+  font-size: var(--paper-small);
+  font-weight: 600;
+  letter-spacing: 0;
+  line-height: 1.45;
+}
+.word {
+  color: var(--verdict-ink, var(--paper-ink));
+  font-size: 2.1em;
+  font-weight: 650;
+  letter-spacing: -0.025em;
+  line-height: 1.15;
+}
+.figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(max(8.5em, 21%), 1fr));
+  margin-top: var(--paper-gap);
+  overflow: hidden;
+  border-top: 1px solid var(--paper-ink);
+  border-bottom: 1px solid var(--paper-rule);
+}
+.figures > div {
+  /* Each row's line sits a pixel high, so the first is clipped away under the rule above the strip. */
+  margin-top: -1px;
+  padding: 0.75em 1em 0.75em 0;
+  border-top: 1px solid var(--paper-rule);
+}
+.figures dt {
+  color: var(--paper-muted);
+  font-size: var(--paper-small);
+}
+.figure {
+  font-size: 1.4em;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+  line-height: 1.25;
+}
+.positive {
+  color: #1c6b48;
+}
+.negative {
+  color: #a5352f;
+}
+.columns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13em), 1fr));
+  gap: var(--paper-gap) 2em;
+  margin-top: var(--paper-gap);
+}
+.columns > * {
+  min-width: 0;
+  break-inside: avoid;
+}
+.paper:global(.rp) .heading {
+  margin-bottom: 0.4em;
+  padding-bottom: 0.35em;
+  border-bottom: 1px solid var(--paper-rule);
+  font-size: 1em;
+  letter-spacing: 0;
+}
+.paper:global(.rp) .findings {
+  padding-left: 0;
+  list-style: none;
+}
+.findings li {
+  display: flex;
+  gap: 0.6em;
+  line-height: 1.4;
+}
+.mark {
+  flex: none;
+  width: 0.7em;
+  font-weight: 650;
+}
+/* Short statements, one to a line, that need no bullet to be told apart. */
+.paper:global(.rp) .lines {
+  padding-left: 0;
+  list-style: none;
+  color: var(--paper-muted);
+  font-size: var(--paper-small);
+  line-height: 1.4;
+}
+.lines li {
+  padding: 0.15em 0;
+}
+.foot {
+  margin-top: var(--paper-gap);
+  padding-top: 0.5em;
+  border-top: 1px solid var(--paper-rule);
+  color: var(--paper-muted);
+  font-size: var(--paper-small);
+  break-inside: avoid;
+}
+
+/* The price against the estimate and its range (ReportValueBar.tsx). */
+.bar {
+  margin: 0.6em 0 0.2em;
+  break-inside: avoid;
+}
+.barLabel {
+  position: relative;
+  height: 1.5em;
+  font-size: var(--paper-small);
+}
+.barLabel > span {
+  position: absolute;
+  white-space: nowrap;
+}
+.barTrack {
+  position: relative;
+  height: 22px;
+}
+.barTrack svg {
+  position: absolute;
+  overflow: visible;
+}
+
+@media (min-width: 640px) {
+  .verdict {
+    grid-template-columns: minmax(8em, max-content) minmax(0, 1fr);
+    align-items: center;
+  }
+  .identityWithPhoto {
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: center;
+  }
+}
+
+/* ---- On paper ---- */
+@media print {
+  .paper:global(.rp) .name {
+    font-size: 21pt;
+  }
+  .identityWithPhoto {
+    grid-template-columns: minmax(0, 1.7fr) minmax(0, 1fr);
+    align-items: center;
+  }
+  .photo {
+    max-height: 1.45in;
+  }
+  .verdict {
+    grid-template-columns: minmax(8em, max-content) minmax(0, 1fr);
+    align-items: center;
+    padding-block: 0.65em;
+    break-inside: avoid;
+  }
+  .paper :global(.rp-banner) {
+    margin-top: 8pt;
+    padding-block: 4pt;
+  }
+  .lines li {
+    padding: 0.1em 0;
+    line-height: 1.33;
+  }
+  .figures > div {
+    padding-block: 0.45em;
+    break-inside: avoid;
+  }
+  .paper :global(.rp-section) {
+    margin-top: 18pt;
+  }
+  /* Rows of facts stay whole. A table that does break leaves at least three rows on each side. */
+  .paper :global(.rp-rows),
+  .tables {
+    break-inside: avoid;
+  }
+  .paper :global(.rp-table tbody tr:nth-child(-n + 3)),
+  .paper :global(.rp-table tbody tr:nth-last-child(-n + 2)) {
+    break-before: avoid;
+  }
+  .paper p {
+    orphans: 2;
+    widows: 2;
+  }
+  .sample {
+    page: report-sample;
+  }
+}
+/* The report page of app/globals.css, saying on every sheet what the figures are. */
+@page report-sample {
+  margin: 16mm 15mm 18mm;
+  @top-right {
+    content: "Contains sample data. Not a valuation.";
+    font: 600 8pt sans-serif;
+    color: #234d75;
+  }
+  @bottom-left {
+    content: "Evalative. Estimate only, not an appraisal.";
+    font: 8pt sans-serif;
+    color: #4d535b;
+  }
+  @bottom-right {
+    content: "Page " counter(page) " of " counter(pages);
+    font: 8pt sans-serif;
+    color: #4d535b;
+  }
+}

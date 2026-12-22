@@ -9,7 +9,7 @@
 
 import { useId, type InputHTMLAttributes, type ReactNode } from "react";
 import { OBJECTIVES, OBJECTIVE_KEYS, type Objective } from "../../../lib/profile";
-import { COLORS, FONT_FAMILY, TYPE } from "../theme";
+import { COLORS, TYPE } from "../theme";
 import { INPUT_STYLE } from "../ui";
 
 interface FieldProps {
@@ -29,8 +29,8 @@ function useFieldIds(hint: ReactNode, error: string | undefined) {
       id,
       "aria-describedby": described || undefined,
       "aria-invalid": error ? true : undefined,
-      className: "ws-input w-full px-2.5 py-2 text-sm border disabled:opacity-50",
-      style: { ...INPUT_STYLE, fontFamily: FONT_FAMILY.body, borderColor: error ? COLORS.clay : INPUT_STYLE.borderColor },
+      className: "ws-input w-full px-3 h-11 border disabled:opacity-50",
+      style: { ...INPUT_STYLE, ...TYPE.body, borderColor: error ? COLORS.clay : INPUT_STYLE.borderColor },
     } as const,
   };
 }

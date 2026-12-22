@@ -22,39 +22,27 @@ import SourcedContent from "./SourcedContent";
 import { ADDRESS_INPUT_ID } from "./ConnectPropertyCard";
 import { describeRequestError } from "../../lib/api/client";
 import { useDecisionJournalSource, usePortfolioSource } from "./usePropertyData";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { Card, StatGrid, StatTile, signTone } from "./cards";
+import { EmptyState, Skeleton, SkeletonShape } from "./states";
+import { COLORS, TYPE } from "./theme";
 import type { PortfolioProperty, PortfolioSummary } from "../../lib/api/client";
-import { DataTable, INPUT_STYLE, Panel, SectionTitle, StatRow, formatCurrency, formatEstimate, formatSignedCurrency, type DataTableColumn } from "./ui";
+import { DataTable, INPUT_STYLE, formatCurrency, formatEstimate, formatSignedCurrency, type DataTableColumn } from "./ui";
+import printTable from "./printTable.module.css";
 
 /** Yields and rates are shown to two decimals here. */
 const RATE_DECIMALS = 2;
 const formatPercent = (value: number): string => formatChartPercent(value, RATE_DECIMALS);
 
-function SummaryStat({
-  label, value, count, total, format = formatCurrency,
-}: { label: string; value: number | null; count: number; total: number; format?: (value: number) => string }) {
-  return (
-    <div>
-      <span className="block text-[13px] leading-4 mb-1 lg:min-h-[2rem]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        {label}
-      </span>
-      <span className="text-xl block" style={{ fontFamily: FONT_FAMILY.mono, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>
-        {value !== null ? format(value) : "Not available"}
-      </span>
-      {value !== null && count < total && (
-        <span className="text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          From {count} of {total} propert{total === 1 ? "y" : "ies"}; the rest are missing this data.
-        </span>
-      )}
-    </div>
-  );
+/** How many properties a total is counted from, when that is not all of them. */
+function coverage(value: number | null, count: number, total: number): string | undefined {
+  if (value === null || count >= total) return undefined;
+  return `From ${count} of ${total} propert${total === 1 ? "y" : "ies"}; the rest are missing this data.`;
 }
 
 type GroupChangeHandler = (propertyId: string, group: string | null) => Promise<unknown>;
 
 function GroupField({ property, onGroupChange }: { property: PortfolioProperty; onGroupChange: GroupChangeHandler }) {
   const [groupDraft, setGroupDraft] = useState(property.portfolio_group ?? "");
-
   const [error, setError] = useState<string | null>(null);
 
   const commitGroup = async () => {
@@ -78,10 +66,10 @@ function GroupField({ property, onGroupChange }: { property: PortfolioProperty; 
       onChange={(e) => setGroupDraft(e.target.value)}
       onBlur={() => { void commitGroup(); }}
       placeholder="Ungrouped"
-      className="w-full px-2 py-1 text-sm border"
-      style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }}
+      className="ws-input w-full min-w-[120px] px-2.5 h-10 border"
+      style={{ ...INPUT_STYLE, ...TYPE.caption }}
     />
-    {error && <span role="alert" className="block mt-1 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>{error}</span>}
+    {error && <span role="alert" className="block mt-1" style={{ ...TYPE.source, color: COLORS.clay }}>{error}</span>}
     </>
   );
 }
@@ -96,8 +84,8 @@ function PropertyName({ property }: { property: PortfolioProperty }) {
     <>
       {property.address_line1}, {property.city}, {property.state}
       {property.data_sync_status !== "synced" && (
-        <span className="ml-2 text-[13px]" style={{ color: COLORS.ochre }}>
-          {property.data_sync_status === "pending" ? "Syncing" : property.data_sync_status}
+        <span className="ml-2 whitespace-nowrap" style={{ ...TYPE.source, color: COLORS.ochre }}>
+          {property.data_sync_status === "pending" ? "Syncing" : "Sync failed"}
         </span>
       )}
     </>
@@ -131,32 +119,52 @@ const PORTFOLIO_TABLE_MIN_WIDTH_PX = 900;
 /** The address form sits above the portfolio on the same view. */
 const focusAddressForm = () => document.getElementById(ADDRESS_INPUT_ID)?.focus();
 
+/** All six totals on one row on a laptop, and two to a row on most phones. */
+const STAT_MIN_WIDTH_PX = 150;
+
+const LOADING = (
+  <Skeleton label="Loading your portfolio">
+    <SkeletonShape variant="strip" columns={5} />
+    <SkeletonShape variant="table" rows={3} columns={6} />
+  </Skeleton>
+);
+
 export default function PortfolioManager() {
   const sourced = usePortfolioSource();
-
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <SectionTitle className="mb-1">Portfolio</SectionTitle>
-        <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Every saved property at a glance: total value, equity, rental income and cash flow.
-        </p>
-      </div>
-
-      <SourcedContent sourced={sourced} subject="your portfolio" lines={5} onNavigate={focusAddressForm}>
+    <Card titleId="portfolio-title" title="Portfolio" description="Every saved property at a glance: total value, equity, rental income and cash flow.">
+      <SourcedContent sourced={sourced} subject="your portfolio" skeleton={LOADING} onNavigate={focusAddressForm}>
         {(portfolio) =>
           portfolio.properties.length === 0 ? (
-            <Panel>
-              <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-                You haven&apos;t saved any properties yet. Add an address in the form above and it will appear here.
-              </p>
-            </Panel>
+            <EmptyState title="You have not saved any properties yet">Add an address in the form above and it will appear here.</EmptyState>
           ) : (
             <PortfolioSummaryView portfolio={portfolio} onGroupChange={sourced.canWrite ? sourced.setPortfolioGroup : undefined} />
           )
         }
       </SourcedContent>
-    </div>
+    </Card>
+  );
+}
+
+function PortfolioTotals({ portfolio }: { portfolio: PortfolioSummary }) {
+  const total = portfolio.properties.length;
+  const cashFlow = portfolio.total_monthly_net_cash_flow;
+  const figures = [
+    { label: "Total portfolio value", value: portfolio.total_portfolio_value, count: portfolio.total_portfolio_value_property_count, format: formatEstimate },
+    { label: "Total mortgage balance", value: portfolio.total_mortgage_balance, count: portfolio.total_mortgage_balance_property_count, format: formatCurrency },
+    { label: "Total estimated equity", value: portfolio.total_estimated_equity, count: portfolio.total_estimated_equity_property_count, format: formatEstimate },
+    { label: "Total monthly rental income", value: portfolio.total_monthly_rental_income, count: portfolio.total_monthly_rental_income_property_count, format: formatCurrency },
+  ];
+  return (
+    <StatGrid label="Your portfolio in total" minWidth={STAT_MIN_WIDTH_PX}>
+      <StatTile label="Properties in portfolio">{total}</StatTile>
+      {figures.map(({ label, value, count, format }) => (
+        <StatTile key={label} label={label} detail={coverage(value, count, total)}>{value === null ? "Not available" : format(value)}</StatTile>
+      ))}
+      <StatTile label="Total monthly net cash flow" tone={cashFlow === null ? "neutral" : signTone(cashFlow)} detail={coverage(cashFlow, portfolio.total_monthly_net_cash_flow_property_count, total)}>
+        {cashFlow === null ? "Not available" : formatSignedCurrency(cashFlow)}
+      </StatTile>
+    </StatGrid>
   );
 }
 
@@ -168,61 +176,22 @@ interface PortfolioSummaryViewProps {
 
 function PortfolioSummaryView({ portfolio, onGroupChange }: PortfolioSummaryViewProps) {
   return (
-        <div className="flex flex-col gap-6">
-          <Panel tone="accent">
-            <div className="grid sm:grid-cols-2 lg:grid-cols-5 gap-5">
-              <SummaryStat
-                label="Total portfolio value"
-                format={formatEstimate}
-                value={portfolio.total_portfolio_value}
-                count={portfolio.total_portfolio_value_property_count}
-                total={portfolio.properties.length}
-              />
-              <SummaryStat
-                label="Total mortgage balance"
-                value={portfolio.total_mortgage_balance}
-                count={portfolio.total_mortgage_balance_property_count}
-                total={portfolio.properties.length}
-              />
-              <SummaryStat
-                label="Total estimated equity"
-                format={formatEstimate}
-                value={portfolio.total_estimated_equity}
-                count={portfolio.total_estimated_equity_property_count}
-                total={portfolio.properties.length}
-              />
-              <SummaryStat
-                label="Total monthly rental income"
-                value={portfolio.total_monthly_rental_income}
-                count={portfolio.total_monthly_rental_income_property_count}
-                total={portfolio.properties.length}
-              />
-              <SummaryStat
-                label="Total monthly net cash flow"
-                value={portfolio.total_monthly_net_cash_flow}
-                count={portfolio.total_monthly_net_cash_flow_property_count}
-                total={portfolio.properties.length}
-              />
-            </div>
-          </Panel>
-
-          <div>
-            <SectionTitle className="mb-3">Properties</SectionTitle>
-            <DataTable
-              caption="Saved properties"
-              columns={portfolioColumns(onGroupChange)}
-              rows={portfolio.properties}
-              rowKey={(p) => p.property_id}
-              minWidth={PORTFOLIO_TABLE_MIN_WIDTH_PX}
-            />
-            {onGroupChange && (
-              <p className="text-[13px] mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                Click a property&apos;s group field to label it (e.g. &quot;Rentals&quot;). It is saved as soon as you click away.
-              </p>
-            )}
-          </div>
-
-          <StatRow label="Properties in portfolio" value={portfolio.properties.length} strong />
-        </div>
+    <div className="flex flex-col gap-6">
+      <PortfolioTotals portfolio={portfolio} />
+      <div className={printTable.fitsPaper}>
+        <DataTable
+          caption="Saved properties"
+          columns={portfolioColumns(onGroupChange)}
+          rows={portfolio.properties}
+          rowKey={(p) => p.property_id}
+          minWidth={PORTFOLIO_TABLE_MIN_WIDTH_PX}
+        />
+        {onGroupChange && (
+          <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
+            Click a property&apos;s group field to label it (e.g. &quot;Rentals&quot;). It is saved as soon as you click away.
+          </p>
+        )}
+      </div>
+    </div>
   );
 }

@@ -34,8 +34,9 @@ import {
   type SyncedFacts,
 } from "../../lib/propertyFacts";
 import { LoadingState } from "./states";
-import { COLORS, FONT_FAMILY, TYPE } from "./theme";
-import { INPUT_STYLE, PrimaryButton, SectionHeader, TextAction } from "./ui";
+import { COLORS, SPACE, TYPE } from "./theme";
+import { SecondaryButton } from "./cards";
+import { INPUT_STYLE, SectionHeader, TextAction } from "./ui";
 import { usePropertyFacts } from "./usePropertyFacts";
 
 const SECTION_TITLE_ID = "property-facts-title";
@@ -79,13 +80,13 @@ function FactField({ spec, value, error, syncedText, onChange }: FactFieldProps)
     value,
     "aria-describedby": error ? `${hintId} ${errorId}` : hintId,
     "aria-invalid": error ? true : undefined,
-    className: "ws-input w-full px-2.5 py-2 text-sm border",
-    style: { ...INPUT_STYLE, fontFamily: FONT_FAMILY.body, borderColor: error ? COLORS.clay : INPUT_STYLE.borderColor },
+    className: "ws-input w-full min-h-[44px] px-3 border",
+    style: { ...INPUT_STYLE, ...TYPE.body, lineHeight: 1.4, borderColor: error ? COLORS.clay : INPUT_STYLE.borderColor },
   } as const;
 
   return (
     <div className={spec.key === "listingUrl" ? "sm:col-span-2 lg:col-span-3" : ""}>
-      <label htmlFor={inputId} className="block mb-1.5" style={{ ...TYPE.fieldLabel, fontWeight: 400, color: COLORS.inkMuted }}>
+      <label htmlFor={inputId} className="block mb-1.5" style={{ ...TYPE.fieldLabel, color: COLORS.ink }}>
         {spec.label}
       </label>
       {spec.key === "propertyType" ? (
@@ -104,7 +105,7 @@ function FactField({ spec, value, error, syncedText, onChange }: FactFieldProps)
           onChange={(event) => onChange(event.target.value)}
         />
       )}
-      <p id={hintId} className="mt-1.5" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+      <p id={hintId} className="mt-1.5" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
         {spec.hint}
         {syncedText && ` The sync already supplies “${syncedText}”, and that is what the analysis shows.`}
       </p>
@@ -123,7 +124,7 @@ function ListingReference({ url }: { url: string | undefined }) {
   const hostname = listingHostname(url);
   if (href === null || hostname === null) return null;
   return (
-    <p className="mt-6 max-w-2xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
+    <p className="mt-5 max-w-3xl" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
       Saved listing link:{" "}
       <a href={href} target="_blank" rel="noopener noreferrer" className="ws-link" style={{ color: COLORS.ink }}>
         {hostname}<span className="sr-only"> (opens in a new tab)</span>
@@ -178,7 +179,7 @@ function FactsForm({ savedFacts, synced, onSave, onClear }: FactsFormProps) {
 
   return (
     <form onSubmit={handleSubmit} noValidate aria-labelledby={SECTION_TITLE_ID}>
-      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5 max-w-4xl">
+      <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-5">
         {FIELDS.map((spec) => (
           <FactField
             key={spec.key}
@@ -192,9 +193,9 @@ function FactsForm({ savedFacts, synced, onSave, onClear }: FactsFormProps) {
       </div>
 
       <div className="no-print mt-6 flex flex-wrap items-center gap-x-6 gap-y-3">
-        <PrimaryButton type="submit">Save details</PrimaryButton>
+        <SecondaryButton type="submit">Save details</SecondaryButton>
         {hasSomethingToClear && <TextAction onClick={handleClear}>Clear my entries</TextAction>}
-        <p role="status" className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: message?.isProblem ? COLORS.clay : COLORS.moss }}>
+        <p role="status" style={{ ...TYPE.caption, color: message?.isProblem ? COLORS.clay : COLORS.moss }}>
           {message && <><span aria-hidden="true">{message.isProblem ? "! " : "✓ "}</span>{message.text}</>}
         </p>
       </div>
@@ -226,11 +227,11 @@ export default function PropertyFactsEditor({ propertyId, propertyLabel = null, 
   const { facts, isLoaded, save, clear } = usePropertyFacts(propertyId);
 
   return (
-    <div>
+    <div className={`ws-panel ${SPACE.panel}`}>
       <SectionHeader
         id={SECTION_TITLE_ID}
-        eyebrow="Property details"
-        title={propertyLabel ? `Details you know about ${propertyLabel}` : "Details you know about this property"}
+        className="mb-5"
+        title={propertyLabel ? `Property details: what you know about ${propertyLabel}` : "Property details: what you know about this property"}
         description={propertyId ? DESCRIPTION[isOwnHome ? "own" : "synced"] : undefined}
       />
       {!propertyId ? (

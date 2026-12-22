@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, type FormEvent, type ReactNode } from "react";
+import { SecondaryButton } from "../cards";
 import { COLORS, TYPE } from "../theme";
 import { PrimaryButton, TextAction } from "../ui";
 
@@ -35,10 +36,10 @@ export function StepForm({ children, submitLabel = "Save and continue", skipLabe
     <form ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-6">
       {children}
       {problem && <p role="alert" style={{ ...TYPE.caption, color: COLORS.clay }}>{problem}</p>}
-      <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
         <PrimaryButton type="submit">{submitLabel}</PrimaryButton>
+        {onBack && <SecondaryButton size="md" onClick={onBack}>Back</SecondaryButton>}
         <TextAction onClick={onNext}>{skipLabel}</TextAction>
-        {onBack && <TextAction onClick={onBack}>Back</TextAction>}
       </div>
     </form>
   );

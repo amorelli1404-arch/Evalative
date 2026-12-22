@@ -5,17 +5,19 @@
  *
  * "Your workspace": the name, photo, goals and first home the dashboard is
  * arranged around. Each change is saved as it is made (text when its field
- * is left) and announced. All of it is kept in this browser.
+ * is left), announced, and confirmed in the card it was made in. All of it
+ * is kept in this browser.
  */
 
 import { useEffect, useState, type ReactNode } from "react";
 import { MAX_PREFERRED_NAME, MAX_PROFILE_LOCATION, layoutForObjectives, tidyText, workspaceTitle, type Ownership, type PropertyTypeOption, type WorkspaceProfile } from "../../../lib/profile";
 import { MAX_PINNED } from "../../../lib/workspacePrefs";
 import { viewOf } from "../../../lib/workspaceNav";
+import { Card, SecondaryButton } from "../cards";
 import type { PanelProps } from "../PremiumDashboard";
-import { Skeleton } from "../states";
+import { Skeleton, StatusDot } from "../states";
 import { COLORS, SPACE, TYPE } from "../theme";
-import { PrimaryButton, SectionHeader, TextAction } from "../ui";
+import { PrimaryButton, SectionHeader } from "../ui";
 import PhotoButton from "../workspace/PhotoButton";
 import { useProfile } from "../workspace/ProfileProvider";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
@@ -28,12 +30,29 @@ import { reopenSetup } from "./useSetupSession";
 const AVATAR_PX = 88;
 const BODY = { ...TYPE.body, color: COLORS.inkMuted } as const;
 
-function Part({ title, description, children }: { title: string; description?: string; children: ReactNode }) {
+type PartKey = "you" | "goals" | "first";
+interface Saved {
+  part: PartKey;
+  text: string;
+}
+
+interface PartProps {
+  title: string;
+  description?: string;
+  /** What was just saved here. The page announces it, so this copy is for the eye only. */
+  saved?: string | null;
+  children: ReactNode;
+}
+
+function Part({ title, description, saved = null, children }: PartProps) {
   return (
-    <section className={`${SPACE.split} pt-8`} style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-      <div className="lg:col-span-4"><SectionHeader level="sub" title={title} description={description} className="" /></div>
-      <div className="lg:col-span-8 min-w-0 flex flex-col gap-6">{children}</div>
-    </section>
+    <Card
+      title={title}
+      description={description}
+      action={saved ? <p aria-hidden="true" className="ws-enter flex items-center gap-2" style={{ ...TYPE.caption, color: COLORS.moss }}><StatusDot color={COLORS.moss} />{saved}</p> : undefined}
+    >
+      <div className={SPACE.block}>{children}</div>
+    </Card>
   );
 }
 
@@ -49,17 +68,24 @@ function SavedText({ label, hint, stored, max, onSave }: { label: string; hint?:
   return <TextField label={label} hint={hint} value={draft} onChange={setDraft} maxLength={max} onBlur={commit} onKeyDown={(event) => { if (event.key === "Enter") commit(); }} />;
 }
 
-function PhotoPart({ onStatus }: { onStatus: (message: string) => void }) {
+/** The button says itself that a photo was removed, so only the older "Photo saved." is taken away then. */
+function PhotoPart({ onStatus }: { onStatus: (message: string | null) => void }) {
   const { name, photoUrl, setPhoto, removePhoto } = useProfile();
   const save = async (file: File) => {
+    onStatus(null);
     const problem = await setPhoto(file);
     if (problem === null) onStatus("Photo saved.");
+    return problem;
+  };
+  const remove = async () => {
+    const problem = await removePhoto();
+    if (problem === null) onStatus(null);
     return problem;
   };
   return (
     <div role="group" aria-label="Your photo" className="flex flex-wrap items-center gap-5">
       <Avatar name={name} photoUrl={photoUrl} size={AVATAR_PX} />
-      <PhotoButton photo={{ url: photoUrl, save, remove: removePhoto }} title="you" />
+      <PhotoButton photo={{ url: photoUrl, save, remove }} title="you" />
     </div>
   );
 }
@@ -83,32 +109,31 @@ function PrimaryHomeField({ profile, onSave }: { profile: WorkspaceProfile; onSa
   if (records.length === 0) return <p style={BODY}>Add a property and you can choose which one your dashboard shows first.</p>;
   const isListed = records.some((record) => record.id === profile.primaryPropertyId);
   return (
-    <div className="max-w-md">
-      <SelectField
-        label="Property shown first"
-        value={isListed ? profile.primaryPropertyId ?? "" : ""}
-        options={records.map((record) => ({ value: record.id, label: record.title }))}
-        emptyLabel="The one that is open"
-        onChange={(value) => onSave({ primaryPropertyId: value || null }, "First property saved.")}
-      />
-    </div>
+    <SelectField
+      label="Property shown first"
+      value={isListed ? profile.primaryPropertyId ?? "" : ""}
+      options={records.map((record) => ({ value: record.id, label: record.title }))}
+      emptyLabel="The one that is open"
+      onChange={(value) => onSave({ primaryPropertyId: value || null }, "First property saved.")}
+    />
   );
 }
 
 export default function ProfileView({ onNavigate }: PanelProps) {
   const { profile, isReady, accountId, name, updateProfile } = useProfile();
   const { prefs, updatePrefs } = useWorkspace();
-  const [status, setStatus] = useState("");
+  const [saved, setSaved] = useState<Saved | null>(null);
 
   if (!isReady) return <Skeleton label="Loading your workspace" variant="rows" rows={4} />;
 
-  const save: Save = (change, message) => {
+  const saveIn = (part: PartKey): Save => (change, text) => {
     updateProfile((current) => ({ ...current, ...change }));
-    setStatus(message);
+    setSaved({ part, text });
   };
+  const savedIn = (part: PartKey) => (saved?.part === part ? saved.text : null);
   const arrange = () => {
     updatePrefs((current) => ({ ...current, layouts: { ...current.layouts, [current.role]: layoutForObjectives(profile.objectives, current.role) } }));
-    setStatus(profile.objectives.length === 0 ? "No goal is chosen, so your dashboard is back to the standard layout." : "Your dashboard is arranged for these goals.");
+    setSaved({ part: "goals", text: profile.objectives.length === 0 ? "No goal is chosen, so your dashboard is back to the standard layout." : "Your dashboard is arranged for these goals." });
   };
   const restart = () => {
     reopenSetup(accountId);
@@ -118,43 +143,44 @@ export default function ProfileView({ onNavigate }: PanelProps) {
   const pinned = prefs.pinned.flatMap((key) => viewOf(key)?.label ?? []);
 
   return (
-    <div className="flex flex-col gap-10">
+    <div className={SPACE.block}>
       <div>
         <SectionHeader level="view" className="" title={workspaceTitle(name)} description="What your dashboard is arranged around. Changes are saved as you make them." />
-        <p className="mt-3 max-w-2xl" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+        <p className="mt-2 max-w-3xl" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
           This is kept in this browser and does not follow you to another device yet. If your browser blocks storage, it lasts until you close the page.
         </p>
-        <p role="status" className="mt-3" style={{ ...TYPE.caption, color: COLORS.moss, minHeight: `${TYPE.caption.lineHeight}em` }}>{status}</p>
+        <p role="status" className="sr-only">{saved?.text}</p>
       </div>
 
-      <Part title="You" description="Shown at the top of your dashboard.">
-        <PhotoPart onStatus={setStatus} />
-        <AboutPart profile={profile} onSave={save} />
-      </Part>
-
-      <Part title="Your goals" description="Choosing goals does not move anything on its own. Arrange the dashboard when you are ready.">
-        <ObjectivePicker value={profile.objectives} onChange={(objectives) => save({ objectives }, "Goals saved.")} />
-        <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-          <PrimaryButton onClick={arrange}>Arrange my dashboard for these goals</PrimaryButton>
-          <TextAction onClick={() => onNavigate("home")}>See my dashboard</TextAction>
+      <div className="grid xl:grid-cols-3 items-start gap-4">
+        <div className={`xl:col-span-2 min-w-0 ${SPACE.stack}`}>
+          <Part title="You" description="Shown at the top of your dashboard." saved={savedIn("you")}>
+            <PhotoPart onStatus={(text) => setSaved(text === null ? null : { part: "you", text })} />
+            <AboutPart profile={profile} onSave={saveIn("you")} />
+          </Part>
+          <Part title="Your goals" description="Choosing goals does not move anything on its own. Arrange the dashboard when you are ready." saved={savedIn("goals")}>
+            <ObjectivePicker value={profile.objectives} onChange={(objectives) => saveIn("goals")({ objectives }, "Goals saved.")} />
+            <div className="flex flex-wrap items-center gap-3">
+              <PrimaryButton onClick={arrange}>Arrange my dashboard for these goals</PrimaryButton>
+              <SecondaryButton size="md" onClick={() => onNavigate("home")}>See my dashboard</SecondaryButton>
+            </div>
+          </Part>
         </div>
-      </Part>
-
-      <Part title="First property" description="The one shown large at the top of your dashboard.">
-        <PrimaryHomeField profile={profile} onSave={save} />
-      </Part>
-
-      <Part title="Pinned tools">
-        <p style={BODY}>
-          In the sidebar on a wide screen, the pin beside a view keeps it at the top. You can pin up to {MAX_PINNED}.{" "}
-          {pinned.length === 0 ? "Nothing is pinned yet." : `Pinned now: ${pinned.join(", ")}.`}
-        </p>
-      </Part>
-
-      <Part title="Setup">
-        <p style={BODY}>Go through the first steps again. What you have saved stays, and you can skip any step.</p>
-        <div><TextAction onClick={restart}>Start the setup again</TextAction></div>
-      </Part>
+        <div className={`min-w-0 ${SPACE.stack}`}>
+          <Part title="First property" description="The one shown large at the top of your dashboard." saved={savedIn("first")}>
+            <PrimaryHomeField profile={profile} onSave={saveIn("first")} />
+          </Part>
+          <Part title="Pinned tools">
+            <p style={BODY}>
+              In the sidebar on a wide screen, the pin beside a view keeps it at the top. You can pin up to {MAX_PINNED}.{" "}
+              {pinned.length === 0 ? "Nothing is pinned yet." : `Pinned now: ${pinned.join(", ")}.`}
+            </p>
+          </Part>
+          <Part title="Setup" description="Go through the first steps again. What you have saved stays, and you can skip any step.">
+            <div><SecondaryButton onClick={restart}>Start the setup again</SecondaryButton></div>
+          </Part>
+        </div>
+      </div>
     </div>
   );
 }

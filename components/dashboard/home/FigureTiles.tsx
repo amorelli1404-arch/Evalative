@@ -39,11 +39,11 @@ const cashColor = (cash: number | null) => (cash === null ? undefined : cash < 0
 
 function TileButton({ tile }: { tile: Tile }) {
   return (
-    <button type="button" onClick={tile.onOpen} className="ws-card ws-panel w-full h-full p-4 md:p-5 flex items-start gap-4 text-left">
+    <button type="button" onClick={tile.onOpen} className="ws-lift ws-card ws-panel w-full h-full p-4 md:p-6 flex items-start gap-4 text-left">
       <span aria-hidden="true" className="hidden min-[1440px]:inline-flex shrink-0 items-center justify-center" style={{ width: 42, height: 42, borderRadius: "50%", color: COLORS.accent, border: `1px solid ${COLORS.lineStrong}` }}><Icon name={tile.icon} size={19} /></span>
       <span className="min-w-0 flex-1">
         <span className="block" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{tile.label}</span>
-        <span className="block mt-1 whitespace-nowrap" style={{ ...TYPE.figureLarge, fontSize: "clamp(1.25rem, 1rem + 0.9vw, 1.75rem)", color: tile.value === null ? COLORS.inkFaint : tile.color ?? COLORS.ink }}>
+        <span className="block mt-1 whitespace-nowrap" style={{ ...TYPE.figureLarge, fontSize: "clamp(1.25rem, 1rem + 0.9vw, 1.625rem)", color: tile.value === null ? COLORS.inkMuted : tile.color ?? COLORS.ink }}>
           {tile.value === null ? "Not known" : <AnimatedNumber value={tile.value} format={tile.format} />}
         </span>
         <span className="block mt-1.5" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{tile.note}</span>
@@ -95,7 +95,7 @@ export default function FigureTiles({ records, onNavigate }: { records: readonly
   if (records.length < 2) return null;
   const tiles = portfolioTiles(records, onNavigate);
   return (
-    <ul aria-label="All your properties in figures" className="grid grid-cols-2 xl:grid-cols-4 gap-3 lg:gap-4">
+    <ul aria-label="All your properties in figures" className="grid grid-cols-2 xl:grid-cols-4 gap-4">
       {tiles.map((tile) => <li key={tile.key}><TileButton tile={tile} /></li>)}
     </ul>
   );

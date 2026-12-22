@@ -12,26 +12,32 @@
 
 import { useState } from "react";
 import { HIGHER_IS_BETTER, RANK_METRICS, leadCounts, metricLeaders, rankProperties, type ComparisonRow, type RankMetric } from "../../lib/propertyComparison";
-import { handleRadioKeys, radioTabIndex } from "./radioKeys";
-import { COLORS, FONT_FAMILY, TYPE } from "./theme";
-import { Eyebrow, SourceNote, TextAction, formatCurrency, formatSignedCurrency } from "./ui";
+import { Card } from "./cards";
+import SlidingTabs from "./SlidingTabs";
+import { COLORS, TYPE } from "./theme";
+import { DataTable, Meter, SourceNote, TextAction, formatCurrency, formatSignedCurrency, type DataTableColumn } from "./ui";
+import printTable from "./printTable.module.css";
 
 interface MetricCopy {
   key: RankMetric;
   label: string;
+  /** Short enough for one tab in a row of six. */
+  tab: string;
   format: (value: number) => string;
 }
 
 const METRICS: MetricCopy[] = [
-  { key: "grossYieldPercent", label: "Gross yield", format: (v) => `${v.toFixed(1)}%` },
-  { key: "monthlyCashFlow", label: "Monthly cash flow", format: formatSignedCurrency },
-  { key: "valuePerSqft", label: "Value per sq ft", format: (v) => `$${Math.round(v)}` },
-  { key: "value", label: "Estimated value", format: formatCurrency },
-  { key: "monthlyRent", label: "Monthly rent", format: formatCurrency },
-  { key: "equity", label: "Equity", format: formatCurrency },
+  { key: "grossYieldPercent", label: "Gross yield", tab: "Yield", format: (v) => `${v.toFixed(1)}%` },
+  { key: "monthlyCashFlow", label: "Monthly cash flow", tab: "Cash flow", format: formatSignedCurrency },
+  { key: "valuePerSqft", label: "Value per sq ft", tab: "Per sq ft", format: (v) => `$${Math.round(v)}` },
+  { key: "value", label: "Estimated value", tab: "Value", format: formatCurrency },
+  { key: "monthlyRent", label: "Monthly rent", tab: "Rent", format: formatCurrency },
+  { key: "equity", label: "Equity", tab: "Equity", format: formatCurrency },
 ];
 
 const METRIC_LABEL = Object.fromEntries(METRICS.map((m) => [m.key, m.label])) as Record<RankMetric, string>;
+const METRIC_TABS = METRICS.map(({ key, tab }) => ({ key, label: tab }));
+const RULE = `1px solid ${COLORS.hairline}`;
 
 function leadSentence(counts: ReturnType<typeof leadCounts>): string {
   const [first, second] = counts;
@@ -41,76 +47,91 @@ function leadSentence(counts: ReturnType<typeof leadCounts>): string {
 }
 
 function Leaders({ rows }: { rows: ComparisonRow[] }) {
-  const counts = leadCounts(rows);
   return (
-    <section aria-labelledby="comparison-leaders-title">
-      <div className="grid lg:grid-cols-12 gap-4 lg:gap-12 mb-6">
-        <div className="lg:col-span-5">
-          <Eyebrow>Where each one leads</Eyebrow>
-          <h3 id="comparison-leaders-title" style={{ ...TYPE.subTitle, color: COLORS.ink }}>
-            {leadSentence(counts)}
-          </h3>
-        </div>
-        <p className="lg:col-span-7 text-sm leading-relaxed self-end" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          A property leads a measure when its figure is the best of those that have one. The measures are not weighted,
-          so leading on more of them is a description, not a recommendation.
-        </p>
-      </div>
-      <ul style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-        {counts.map((entry, i) => (
-          <li key={entry.id} className="ws-enter grid grid-cols-12 items-center gap-x-4 gap-y-2 py-4" style={{ borderBottom: `1px solid ${COLORS.hairline}`, animationDelay: `${i * 60}ms` }}>
-            <span className="col-span-9 sm:col-span-4 text-sm truncate" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{entry.address}</span>
-            <span className="col-span-3 sm:col-span-2 sm:order-last text-right tabular-nums" style={{ ...TYPE.stat, color: entry.metrics.length > 0 ? COLORS.ink : COLORS.inkFaint }}>
-              {entry.metrics.length}
-              <span className="text-[13px]" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}> / {RANK_METRICS.length}</span>
+    <Card
+      titleId="comparison-leaders-title"
+      title={leadSentence(leadCounts(rows))}
+      description="Where each one leads. A property leads a measure when its figure is the best of those that have one. The measures are not weighted, so leading on more of them is a description, not a recommendation."
+    >
+      <ul>
+        {leadCounts(rows).map((entry) => (
+          <li key={entry.id} className="grid grid-cols-[minmax(0,1fr)_auto] md:grid-cols-[minmax(0,3fr)_minmax(0,4fr)_120px_64px] items-center gap-x-6 gap-y-1 py-3" style={{ borderTop: RULE }}>
+            <span className="min-w-0 break-words" style={{ ...TYPE.body, fontWeight: 500, color: COLORS.ink }}>{entry.address}</span>
+            <span className="col-span-2 md:col-span-1 row-start-2 md:row-start-auto" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+              {entry.metrics.length > 0 ? entry.metrics.map((metric) => METRIC_LABEL[metric]).join(", ") : "Leads on none"}
             </span>
-            <span aria-hidden="true" className="col-span-12 sm:col-span-2 flex gap-1">
+            <span aria-hidden="true" className="hidden md:flex gap-1">
               {RANK_METRICS.map((metric) => (
-                <span key={metric} className="h-1.5 flex-1" style={{ backgroundColor: entry.metrics.includes(metric) ? COLORS.accent : COLORS.hairline }} />
+                <span key={metric} className="ws-print-mark h-1.5 flex-1" style={{ borderRadius: 3, backgroundColor: entry.metrics.includes(metric) ? COLORS.accent : COLORS.hairline }} />
               ))}
             </span>
-            <span className="col-span-12 sm:col-span-4 text-[13px] leading-snug" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-              {entry.metrics.length > 0 ? entry.metrics.map((metric) => METRIC_LABEL[metric]).join(" · ") : "Leads on none"}
+            <span className="text-right whitespace-nowrap" style={{ ...TYPE.figure, fontSize: TYPE.body.fontSize, fontWeight: 600, color: entry.metrics.length > 0 ? COLORS.ink : COLORS.inkMuted }}>
+              {entry.metrics.length}<span style={{ fontWeight: 400, color: COLORS.inkMuted }}> of {RANK_METRICS.length}</span>
             </span>
           </li>
         ))}
       </ul>
-    </section>
+    </Card>
   );
 }
 
-function Ranking({ rows, metric }: { rows: ComparisonRow[]; metric: MetricCopy }) {
-  const ranked = rankProperties(rows, metric.key);
-  const values = ranked.map((r) => r[metric.key]).filter((v): v is number => v !== null);
-  const maxAbs = Math.max(...values.map(Math.abs), 1);
+function RankRow({ row, place, metric, scale }: { row: ComparisonRow; place: number; metric: MetricCopy; scale: number }) {
+  const value = row[metric.key];
+  const isNegative = value !== null && value < 0;
   return (
-    <ol>
-      {ranked.map((row, i) => {
-        const v = row[metric.key];
-        const negative = v !== null && v < 0;
-        return (
-          <li key={row.id} className="grid grid-cols-12 items-center gap-4 py-3" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-            <span className="col-span-1 text-sm" style={{ fontFamily: FONT_FAMILY.mono, color: v === null ? COLORS.inkFaint : COLORS.inkMuted }}>
-              {v === null ? "—" : String(i + 1).padStart(2, "0")}
-            </span>
-            <span className="col-span-5 sm:col-span-4 text-sm truncate" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>{row.address}</span>
-            <span className="col-span-3 sm:col-span-5 h-1.5 relative" style={{ backgroundColor: COLORS.hairline }}>
-              {v !== null && (
-                <span key={metric.key} className="absolute inset-y-0 left-0 ws-grow" style={{ width: `${(Math.abs(v) / maxAbs) * 100}%`, backgroundColor: negative ? COLORS.clay : i === 0 ? COLORS.accent : COLORS.forest }} />
-              )}
-            </span>
-            <span className="col-span-3 sm:col-span-2 text-right text-sm tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: v === null ? COLORS.inkFaint : negative ? COLORS.clay : COLORS.ink }}>
-              {v === null ? "No data" : metric.format(v)}
-            </span>
-          </li>
-        );
-      })}
-    </ol>
+    <li className="grid grid-cols-[1.5rem_minmax(0,1fr)_auto] sm:grid-cols-[1.5rem_minmax(0,2fr)_minmax(0,3fr)_7rem] items-center gap-x-4 gap-y-2 py-3" style={{ borderTop: RULE }}>
+      <span style={{ ...TYPE.figure, fontSize: TYPE.caption.fontSize, color: COLORS.inkMuted }}>{value === null ? "—" : place}</span>
+      <span className="min-w-0 break-words" style={{ ...TYPE.body, fontWeight: 500, color: COLORS.ink }}>{row.address}</span>
+      <span aria-hidden="true" className="col-span-3 sm:col-span-1 row-start-2 sm:row-start-auto">
+        {value !== null && <Meter thin percent={(Math.abs(value) / scale) * 100} color={isNegative ? COLORS.clay : place === 1 ? COLORS.accent : COLORS.slate} />}
+      </span>
+      <span className="text-right whitespace-nowrap" style={{ ...TYPE.figure, fontSize: TYPE.body.fontSize, fontWeight: 600, color: value === null ? COLORS.inkMuted : isNegative ? COLORS.clay : COLORS.ink }}>
+        {value === null ? "No data" : metric.format(value)}
+      </span>
+    </li>
   );
 }
 
-const TABLE_HEADINGS = ["Property", "Beds · baths", "Size", "Estimated value", "Per sq ft", "Rent", "Gross yield", "Cash flow", "Equity", ""];
-const TABLE_METRICS: RankMetric[] = ["value", "valuePerSqft", "monthlyRent", "grossYieldPercent", "monthlyCashFlow", "equity"];
+function Ranking({ rows }: { rows: ComparisonRow[] }) {
+  const [metricKey, setMetricKey] = useState<RankMetric>("grossYieldPercent");
+  const metric = METRICS.find((m) => m.key === metricKey) ?? METRICS[0];
+  const ranked = rankProperties(rows, metric.key);
+  const sizes = ranked.map((row) => row[metric.key]).filter((v): v is number => v !== null).map(Math.abs);
+  const scale = Math.max(...sizes, 1);
+  return (
+    <Card titleId="comparison-ranking-title" title={`Ranked by ${metric.label.toLowerCase()}, ${HIGHER_IS_BETTER[metric.key] ? "highest" : "lowest"} first`}>
+      {/* Six choices: two rows of three on a phone, one row from there up. */}
+      <SlidingTabs label="Rank by" options={METRIC_TABS} active={metricKey} onChange={setMetricKey} className="mb-4 max-sm:!grid-flow-row max-sm:grid-cols-3" />
+      <ol>{ranked.map((row, index) => <RankRow key={row.id} row={row} place={index + 1} metric={metric} scale={scale} />)}</ol>
+    </Card>
+  );
+}
+
+const TABLE_MIN_WIDTH_PX = 980;
+const TABLE_METRICS: { key: RankMetric; label: string }[] = [
+  { key: "value", label: "Estimated value" },
+  { key: "valuePerSqft", label: "Per sq ft" },
+  { key: "monthlyRent", label: "Rent" },
+  { key: "grossYieldPercent", label: "Gross yield" },
+  { key: "monthlyCashFlow", label: "Cash flow" },
+  { key: "equity", label: "Equity" },
+];
+const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
+
+/** One figure of the table; the best of its column has a mark and a word for it, not only a color. */
+function MetricFigure({ row, metric, isBest }: { row: ComparisonRow; metric: RankMetric; isBest: boolean }) {
+  const value = row[metric];
+  if (value === null) return <span style={{ color: COLORS.inkMuted }}>—</span>;
+  const isNegative = metric === "monthlyCashFlow" && value < 0;
+  const format = METRICS.find((m) => m.key === metric)?.format ?? String;
+  return (
+    <span style={{ color: isNegative ? COLORS.clay : isBest ? COLORS.accent : COLORS.ink, fontWeight: isBest ? 600 : 400 }}>
+      {isBest && <span aria-hidden="true" className="ws-print-mark mr-1.5 inline-block align-middle" style={{ width: 6, height: 6, borderRadius: 2, backgroundColor: COLORS.accent }} />}
+      {format(value)}
+      {isBest && <span className="sr-only"> (best)</span>}
+    </span>
+  );
+}
 
 interface ComparisonTableProps {
   rows: ComparisonRow[];
@@ -118,112 +139,50 @@ interface ComparisonTableProps {
   onOpen?: (id: string) => void;
 }
 
-function ComparisonTable({ rows, activeId, onOpen }: ComparisonTableProps) {
+function tableColumns({ rows, activeId, onOpen }: ComparisonTableProps): DataTableColumn<ComparisonRow>[] {
   const leaders = metricLeaders(rows);
-  const plainCell = (v: number | null, f: (n: number) => string) => (v === null ? "—" : f(v));
-  return (
-    <div className="relative overflow-x-auto" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-      <table className="w-full text-sm" style={{ fontFamily: FONT_FAMILY.body }}>
-        <thead>
-          <tr>
-            {TABLE_HEADINGS.map((h, i) => (
-              <th key={h || i} scope="col" className={`py-2.5 pr-4 text-[13px] font-medium whitespace-nowrap ${i === 0 ? "text-left" : "text-right"}`} style={{ color: COLORS.inkMuted }}>{h}</th>
-            ))}
-          </tr>
-        </thead>
-        <tbody>
-          {rows.map((r) => {
-            const isActive = r.id === activeId;
-            return (
-              <tr key={r.id} className="ws-row" style={{ borderTop: `1px solid ${COLORS.hairline}`, backgroundColor: isActive ? COLORS.accentSoft : undefined }}>
-                <th scope="row" className="py-3 pr-4 text-left font-normal min-w-[190px]" style={{ color: COLORS.ink }}>
-                  {r.address}
-                  {r.status !== "synced" && <span className="ml-2 text-[13px]" style={{ color: COLORS.ochre }}>{r.status.charAt(0).toUpperCase() + r.status.slice(1)}</span>}
-                </th>
-                <td className="py-3 pr-4 text-right whitespace-nowrap" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{r.bedrooms ?? "—"} · {r.bathrooms ?? "—"}</td>
-                <td className="py-3 pr-4 text-right" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>{plainCell(r.sqft, (n) => n.toLocaleString("en-US"))}</td>
-                {TABLE_METRICS.map((key) => {
-                  const value = r[key];
-                  const isBest = leaders[key] === r.id;
-                  const isNegative = key === "monthlyCashFlow" && value !== null && value < 0;
-                  const format = METRICS.find((m) => m.key === key)?.format ?? String;
-                  return (
-                    <td key={key} className="py-3 pr-4 text-right whitespace-nowrap tabular-nums" style={{ fontFamily: FONT_FAMILY.mono, color: isBest ? COLORS.accent : isNegative ? COLORS.clay : value === null ? COLORS.inkFaint : COLORS.ink }}>
-                      {isBest && <span aria-hidden="true" className="mr-1.5 inline-block align-middle" style={{ width: 5, height: 5, backgroundColor: COLORS.accent }} />}
-                      {value === null ? "—" : format(value)}
-                      {isBest && <span className="sr-only"> (best)</span>}
-                    </td>
-                  );
-                })}
-                <td className="py-3 text-right whitespace-nowrap">
-                  {isActive ? (
-                    <span className="text-[13px]" style={{ color: COLORS.accent, fontFamily: FONT_FAMILY.body }}>Open</span>
-                  ) : onOpen ? (
-                    <TextAction onClick={() => onOpen(r.id)}>Analyze</TextAction>
-                  ) : null}
-                </td>
-              </tr>
-            );
-          })}
-        </tbody>
-      </table>
-    </div>
-  );
+  return [
+    {
+      key: "address", label: "Property", isRowHeader: true, minWidth: 190,
+      cell: (row) => <>{row.address}{row.status !== "synced" && <span className="ml-2" style={{ ...TYPE.source, color: COLORS.ochre }}>{capitalise(row.status)}</span>}</>,
+    },
+    { key: "rooms", label: "Beds · baths", isNumeric: true, cell: (row) => <>{row.bedrooms ?? "—"} · {row.bathrooms ?? "—"}</> },
+    { key: "size", label: "Size", isNumeric: true, cell: (row) => (row.sqft === null ? "—" : row.sqft.toLocaleString("en-US")) },
+    ...TABLE_METRICS.map(({ key, label }): DataTableColumn<ComparisonRow> => ({ key, label, isNumeric: true, cell: (row) => <MetricFigure row={row} metric={key} isBest={leaders[key] === row.id} /> })),
+    ...(onOpen || activeId !== null ? [{
+      key: "open", label: "Open", header: <span className="sr-only">Open</span>, isNumeric: true,
+      cell: (row: ComparisonRow) => (row.id === activeId ? <span style={{ ...TYPE.caption, color: COLORS.accent }}>Open now</span> : onOpen ? <TextAction onClick={() => onOpen(row.id)}>Analyze<span className="sr-only"> {row.address}</span></TextAction> : null),
+    }] : []),
+  ];
 }
 
 export default function ComparisonBoard({ rows, activeId, onOpen }: ComparisonTableProps) {
-  const [metricKey, setMetricKey] = useState<RankMetric>("grossYieldPercent");
-  const metric = METRICS.find((m) => m.key === metricKey) ?? METRICS[0];
-
   return (
-    <>
+    <div className="flex flex-col gap-4">
       <Leaders rows={rows} />
-
-      <section aria-label="Ranking">
-        <div className="flex flex-wrap items-center justify-between gap-4 mb-4">
-          <Eyebrow className="mb-0">Ranked by {metric.label.toLowerCase()} · {HIGHER_IS_BETTER[metric.key] ? "highest" : "lowest"} first</Eyebrow>
-          <div role="radiogroup" onKeyDown={handleRadioKeys} aria-label="Rank by" className="flex flex-wrap gap-1">
-            {METRICS.map((m, index) => {
-              const isActive = m.key === metricKey;
-              return (
-                <button
-                  key={m.key}
-                  type="button"
-                  role="radio"
-                  aria-checked={isActive}
-                  tabIndex={radioTabIndex(isActive, index, true)}
-                  onClick={() => setMetricKey(m.key)}
-                  className="px-2.5 py-1 text-[13px] transition-colors"
-                  style={{
-                    fontFamily: FONT_FAMILY.body,
-                    color: isActive ? COLORS.canvas : COLORS.inkMuted,
-                    backgroundColor: isActive ? COLORS.ink : "transparent",
-                    border: `1px solid ${isActive ? COLORS.ink : COLORS.hairline}`,
-                  }}
-                >
-                  {m.label}
-                </button>
-              );
-            })}
-          </div>
+      <Ranking rows={rows} />
+      <Card titleId="comparison-table-title" title={`Side by side, ${rows.length} properties`}>
+        <div className={printTable.fitsPaper}>
+          <DataTable
+            caption="Your properties side by side"
+            columns={tableColumns({ rows, activeId, onOpen })}
+            rows={rows}
+            rowKey={(row) => row.id}
+            minWidth={TABLE_MIN_WIDTH_PX}
+            isRowEmphasised={(row) => row.id === activeId}
+          />
         </div>
-        <Ranking rows={rows} metric={metric} />
-      </section>
-
-      <section aria-label="Comparison table">
-        <Eyebrow className="mb-4">Side by side · {rows.length} properties</Eyebrow>
-        <ComparisonTable rows={rows} activeId={activeId} onOpen={onOpen} />
-        <div className="mt-3">
+        <div className="mt-4 max-w-4xl">
           <SourceNote>
-            A blue figure is the best in its column (for price per square foot, the lowest).{" "}
+            A small square marks the best figure in its column (for price per square foot, the lowest).{" "}
             {onOpen ? "Values are each property's RentCast automated valuation; rent is its RentCast rent estimate." : "These homes are invented examples."} Cash flow applies
             Evalative&apos;s standard allowances for management, vacancy, maintenance, tax and insurance plus the mortgage balance and
-            rate you entered for that property — the same basis for every row, so it can differ from your own Investment
+            rate you entered for that property. That is the same basis for every row, so it can differ from your own Investment
             model. &quot;—&quot; means that figure isn&apos;t available yet, and it ranks last.
             {onOpen && " Analyze a property to see its full assessment, valuation spectrum and scenarios."}
           </SourceNote>
         </div>
-      </section>
-    </>
+      </Card>
+    </div>
   );
 }

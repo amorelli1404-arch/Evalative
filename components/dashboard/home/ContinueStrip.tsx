@@ -43,7 +43,7 @@ export default function ContinueStrip({ onNavigate }: Pick<PanelProps, "onNaviga
   return (
     <div className="no-print">
       {latest && (
-        <nav aria-label="Continue where you stopped" className="flex flex-wrap items-baseline gap-x-5 gap-y-3 ws-panel px-5 py-4">
+        <nav aria-label="Continue where you stopped" className="ws-panel flex flex-wrap items-baseline gap-x-5 gap-y-3 px-4 md:px-6 py-4">
           <button type="button" onClick={() => resume(latest)} className="ws-link text-left" style={{ ...TYPE.body, fontWeight: 550, color: COLORS.ink }}>
             Continue with {latest.record.title}: {viewOf(latest.visit.view)?.label}
           </button>

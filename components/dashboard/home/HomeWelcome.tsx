@@ -11,6 +11,7 @@
 
 import { useUser } from "@clerk/nextjs";
 import { useEffect, useState, type ReactNode, type Ref } from "react";
+import { NO_ACCOUNT_INTRO } from "../../../lib/accountAccess";
 import type { Notification } from "../../../lib/api/client";
 import { countNewSince, homeIntro, recordVisitNow } from "../../../lib/homeIntro";
 import { orderUpdates } from "../../../lib/intelligenceFeed";
@@ -54,7 +55,7 @@ interface HomeWelcomeProps {
 }
 
 export default function HomeWelcome({ headingRef, onOpenProfile, children }: HomeWelcomeProps) {
-  const { records, isLoading, isAccountUnavailable } = useWorkspace();
+  const { records, isLoading, isAccountUnavailable, accountStatus } = useWorkspace();
   const { name, isReady } = useProfile();
   const visit = useThisVisit();
   const notifications = useNotificationsSource({ limit: 20 }).data?.notifications ?? NO_NOTIFICATIONS;
@@ -62,7 +63,9 @@ export default function HomeWelcome({ headingRef, onOpenProfile, children }: Hom
 
   const title = isReady && name ? name : NEUTRAL_HEADING;
   const previousAt = visit?.previousAt ?? null;
-  const intro = isLoading || !isReady ? null : homeIntro({ records, isAccountUnavailable, previousAt, newCount: countNewSince(orderUpdates(notifications, feed.items), previousAt) });
+  const isWithoutAccounts = accountStatus === "notSwitchedOn";
+  const counted = () => homeIntro({ records, isAccountUnavailable: isAccountUnavailable && !isWithoutAccounts, previousAt, newCount: countNewSince(orderUpdates(notifications, feed.items), previousAt) });
+  const intro = isLoading || !isReady ? null : isWithoutAccounts && records.length === 0 ? NO_ACCOUNT_INTRO : counted();
 
   return (
     <header className="ws-glass ws-stage-card ws-in-left">

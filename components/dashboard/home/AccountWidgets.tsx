@@ -10,47 +10,71 @@
 
 import type { ReactNode } from "react";
 import { formatPercent } from "../../../lib/chartScale";
+import { isNotSwitchedOn } from "../../../lib/accountAccess";
 import { RESEARCH_LABELS, rankOpportunities, recentResearch, type AccountInsight } from "../../../lib/dashboardHome";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
-import { formatAsOf } from "../../../lib/sourceMeta";
-import { Reveal } from "../motion";
+import { formatMoment } from "../../../lib/sourceMeta";
+import { RetryButton } from "../AccountNotice";
+import { Card, SecondaryButton } from "../cards";
 import type { PanelProps } from "../PremiumDashboard";
 import { EmptyState, ErrorState, Skeleton, StatusDot } from "../states";
 import Term from "../Term";
 import { COLORS, TYPE } from "../theme";
-import { Eyebrow, SectionHeader, TextAction, formatSignedCurrency } from "../ui";
+import { PrimaryButton, TextAction, formatSignedCurrency } from "../ui";
 import { useDecisionJournalSource } from "../usePropertyData";
 
 const INSIGHT_COLOR: Record<AccountInsight["tone"], string> = { risk: COLORS.clay, caution: COLORS.ochre, neutral: COLORS.slate };
 const RULE = `1px solid ${COLORS.hairline}`;
 
-export function FirstRun({ onExplore, onUseOwnFigures, children }: { onExplore: () => void; onUseOwnFigures: () => void; children: ReactNode }) {
+const SAMPLE_CONTENTS = ["Verdict: Buy, Investigate or Pass", "Value range against comparables", "Cash flow, yield and risk", "5- and 10-year projections"];
+
+/** Without the address service, a home saved with the user's own figures is the way to begin. */
+function OwnFiguresStart({ onUseOwnFigures }: { onUseOwnFigures: () => void }) {
   return (
-    <section aria-labelledby="first-run-title" className="grid lg:grid-cols-12 gap-4">
-      <Reveal className="lg:col-span-8 ws-panel p-6 md:p-8" index={0}>
-          <Eyebrow>Your first property</Eyebrow>
-          <h3 id="first-run-title" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>Start with an address</h3>
-          <p className="mt-2 mb-6 max-w-xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
-            Add a US property and this screen fills with its valuation, rental return and risk. Nothing is shown here until it is real.
+    <>
+      <h3 style={{ ...TYPE.subTitle, color: COLORS.ink }}>Start with your own figures</h3>
+      <p className="mt-1 mb-4 max-w-xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
+        Set the price, rent and loan of a home you know and save it under a name. It is kept in this browser, and this page fills with its value, equity and cash flow.
+      </p>
+      <PrimaryButton onClick={onUseOwnFigures}>Save a property with your own figures</PrimaryButton>
+    </>
+  );
+}
+
+interface FirstRunProps {
+  onExplore: () => void;
+  onUseOwnFigures: () => void;
+  /** The address form. Left out while addresses cannot be looked up. */
+  children?: ReactNode;
+}
+
+export function FirstRun({ onExplore, onUseOwnFigures, children }: FirstRunProps) {
+  return (
+    <section aria-label="Your first property" className={`grid gap-4 ${children ? "" : "lg:grid-cols-2"}`}>
+      <Card>
+        {children ? (
+          <>
+            {children}
+            <p className="mt-4 max-w-3xl" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+              Add a US property and this screen fills with its valuation, rental return and risk. Nothing is shown here until it is real.
+            </p>
+          </>
+        ) : <OwnFiguresStart onUseOwnFigures={onUseOwnFigures} />}
+      </Card>
+      <Card title={children ? "No address yet? See a complete analysis first" : "Or see a complete analysis first"}>
+        <div className={children ? "grid lg:grid-cols-2 gap-x-8 gap-y-3" : "flex flex-col gap-3"}>
+          <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+            The sample property walks through the verdict, comparables, cash flow and risks using illustrative figures you can change. Every figure is labeled as sample data.
           </p>
-          {children}
-      </Reveal>
-      <Reveal className="lg:col-span-4 ws-panel p-6 md:p-8 flex flex-col" index={1}>
-        <Eyebrow>No address yet?</Eyebrow>
-        <p style={{ ...TYPE.subTitle, color: COLORS.ink }}>See a complete analysis first</p>
-        <p className="mt-2 mb-6" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
-          The sample property walks through the verdict, comparables, cash flow and risks using illustrative figures you can change. Every figure is labelled as sample data.
-        </p>
-        <ul className="mb-6 flex flex-col gap-2.5" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-          {["Verdict: Buy, Investigate or Pass", "Value range against comparables", "Cash flow, yield and risk", "5- and 10-year projections"].map((line) => (
-            <li key={line} className="flex items-center gap-2.5"><span aria-hidden="true" style={{ width: 4, height: 4, backgroundColor: COLORS.accent, borderRadius: 1 }} />{line}</li>
-          ))}
-        </ul>
-        <span className="mt-auto flex flex-wrap gap-x-6 gap-y-2">
-          <TextAction onClick={onExplore}>Explore the sample analysis</TextAction>
-          <TextAction onClick={onUseOwnFigures}>Save a property with your own figures</TextAction>
-        </span>
-      </Reveal>
+          <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-1 list-disc pl-5" style={{ ...TYPE.caption, color: COLORS.ink }}>
+            {SAMPLE_CONTENTS.map((line) => <li key={line}>{line}</li>)}
+          </ul>
+        </div>
+        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
+          <SecondaryButton onClick={onExplore}>Explore the sample analysis</SecondaryButton>
+          {children && <TextAction onClick={onUseOwnFigures}>Save a property with your own figures</TextAction>}
+        </div>
+      </Card>
     </section>
   );
 }
@@ -58,8 +82,7 @@ export function FirstRun({ onExplore, onUseOwnFigures, children }: { onExplore: 
 export function Opportunities({ records, onOpen, onCompare }: { records: readonly PropertyRecord[]; onOpen: (id: string) => void; onCompare: () => void }) {
   const ranked = rankOpportunities(records);
   return (
-    <section aria-labelledby="opportunities-title">
-      <SectionHeader id="opportunities-title" title="Your best rental yields" action={ranked.length > 0 ? <TextAction onClick={onCompare}>Compare all</TextAction> : undefined} />
+    <Card titleId="opportunities-title" title="Your best rental yields" action={ranked.length > 0 ? <TextAction onClick={onCompare}>Compare all</TextAction> : undefined}>
       {ranked.length === 0 ? (
         <EmptyState title="Add a second property to rank them">
           Two or more properties with a rent and a value are ranked here by <Term term="grossYield">rental yield</Term>. Only properties you add are ranked; there is no outside listings feed.
@@ -67,11 +90,11 @@ export function Opportunities({ records, onOpen, onCompare }: { records: readonl
       ) : (
         <ol>
           {ranked.map((record, index) => (
-            <li key={record.id} className="flex flex-wrap items-baseline gap-x-4 gap-y-1 py-3.5" style={{ borderTop: RULE }}>
-              <span className="w-4" style={{ ...TYPE.figure, color: COLORS.inkFaint }}>{index + 1}</span>
-              <span className="flex-1 min-w-[140px]"><button type="button" onClick={() => onOpen(record.id)} className="ws-link text-left" style={{ ...TYPE.body, fontWeight: 500, color: COLORS.ink }}>{record.title}</button></span>
+            <li key={record.id} className="flex items-baseline gap-x-3 sm:gap-x-4 py-3" style={{ borderTop: RULE }}>
+              <span className="w-4 shrink-0" style={{ ...TYPE.figure, color: COLORS.inkFaint }}>{index + 1}</span>
+              <span className="flex-1 min-w-0 break-words"><button type="button" onClick={() => onOpen(record.id)} className="ws-link text-left" style={{ ...TYPE.body, fontWeight: 500, color: COLORS.ink }}>{record.title}</button></span>
               <span style={{ ...TYPE.figure, color: COLORS.ink }}>{formatPercent(record.grossYieldPercent)}</span>
-              <span className="text-right min-w-[92px]" style={{ ...TYPE.figure, color: record.monthlyCashFlow === null ? COLORS.inkFaint : record.monthlyCashFlow < 0 ? COLORS.clay : COLORS.moss }}>
+              <span className="text-right whitespace-nowrap min-w-[84px]" style={{ ...TYPE.figure, color: record.monthlyCashFlow === null ? COLORS.inkFaint : record.monthlyCashFlow < 0 ? COLORS.clay : COLORS.moss }}>
                 {record.monthlyCashFlow === null ? "No cash flow" : `${formatSignedCurrency(record.monthlyCashFlow)}/mo`}
               </span>
             </li>
@@ -79,20 +102,19 @@ export function Opportunities({ records, onOpen, onCompare }: { records: readonl
         </ol>
       )}
       {ranked.length > 0 && <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>By <Term term="grossYield">gross rental yield</Term>, among your own properties. A ranking, not a recommendation.</p>}
-    </section>
+    </Card>
   );
 }
 
 export function Attention({ insights, onNavigate }: { insights: AccountInsight[]; onNavigate: PanelProps["onNavigate"] }) {
   return (
-    <section aria-labelledby="attention-title">
-      <SectionHeader id="attention-title" title="What needs your attention" />
+    <Card titleId="attention-title" title="What needs your attention">
       {insights.length === 0 ? (
         <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>Nothing right now. Triggered alerts, failed syncs and properties running at a loss are listed here.</p>
       ) : (
         <ul>
           {insights.map((insight) => (
-            <li key={insight.id} className="flex items-baseline gap-3 py-3.5" style={{ borderTop: RULE }}>
+            <li key={insight.id} className="flex items-baseline gap-3 py-3" style={{ borderTop: RULE }}>
               <StatusDot color={INSIGHT_COLOR[insight.tone]} className="translate-y-[-2px]" />
               <span className="flex-1" style={{ ...TYPE.body, color: COLORS.ink }}>{insight.text}</span>
               <TextAction onClick={() => onNavigate(insight.target)}>{insight.actionLabel}</TextAction>
@@ -100,7 +122,7 @@ export function Attention({ insights, onNavigate }: { insights: AccountInsight[]
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }
 
@@ -109,12 +131,11 @@ export function Research({ onNavigate, hasProperty }: { onNavigate: PanelProps["
   // Example entries are for the sample analysis; this screen lists real research only.
   const entries = journal.source === "live" && journal.data ? recentResearch(journal.data) : [];
   return (
-    <section aria-labelledby="research-title">
-      <SectionHeader id="research-title" title="Your latest evaluations" action={entries.length > 0 ? <TextAction onClick={() => onNavigate("alerts")}>Full history</TextAction> : undefined} />
+    <Card titleId="research-title" title="Your latest evaluations" action={entries.length > 0 ? <TextAction onClick={() => onNavigate("alerts")}>Full history</TextAction> : undefined}>
       {journal.isLoading ? (
         <Skeleton label="Loading your evaluations" variant="rows" rows={3} />
-      ) : journal.source === "live" && journal.error ? (
-        <ErrorState message="Your evaluation history could not be loaded right now." onRetry={() => { void journal.refresh(); }} />
+      ) : journal.source === "live" && journal.error && !isNotSwitchedOn(journal.error) ? (
+        <ErrorState message="Your evaluation history could not be loaded right now." actions={<RetryButton onRetry={journal.refresh} />} />
       ) : entries.length === 0 ? (
         <EmptyState
           title="Evaluations you run are kept here"
@@ -125,10 +146,10 @@ export function Research({ onNavigate, hasProperty }: { onNavigate: PanelProps["
       ) : (
         <ul>
           {entries.map((entry) => (
-            <li key={entry.id} className="py-3.5" style={{ borderTop: RULE }}>
+            <li key={entry.id} className="py-3" style={{ borderTop: RULE }}>
               <div className="flex flex-wrap items-baseline justify-between gap-x-4">
                 <span style={{ ...TYPE.eyebrow, color: COLORS.inkMuted }}>{RESEARCH_LABELS[entry.scenario_type]}</span>
-                <span style={{ ...TYPE.source, color: COLORS.inkFaint }}>{formatAsOf(entry.shown_at) ?? "Date not recorded"}</span>
+                <span style={{ ...TYPE.source, color: COLORS.inkFaint }}>{formatMoment(entry.shown_at) ?? "Date not recorded"}</span>
               </div>
               <p className="mt-1" style={{ ...TYPE.body, fontWeight: 500, color: COLORS.ink }}>{entry.card_verdict_line}</p>
               <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{entry.card_number_line}</p>
@@ -136,6 +157,6 @@ export function Research({ onNavigate, hasProperty }: { onNavigate: PanelProps["
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

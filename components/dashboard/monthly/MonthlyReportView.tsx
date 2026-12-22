@@ -12,11 +12,13 @@
 import { useCallback, useId, useMemo, useState } from "react";
 import { formatMonthName } from "../../../lib/marketHistory";
 import { MONTHLY_REPORT_TITLE, buildMonthlyDocument, monthOf, type MonthlyReport } from "../../../lib/monthlyReport";
+import { Notice } from "../cards";
 import { Reveal } from "../motion";
 import type { PanelProps } from "../PremiumDashboard";
+import styles from "../reportStudio.module.css";
 import { EmptyState, LoadingState } from "../states";
-import { COLORS, TYPE } from "../theme";
-import { INPUT_STYLE, PrimaryButton, SectionHeader, TextAction } from "../ui";
+import { COLORS, SHADOW, TYPE } from "../theme";
+import { INPUT_STYLE, PrimaryButton, SectionHeader, SourceNote, TextAction } from "../ui";
 import { useProfile } from "../workspace/ProfileProvider";
 import MonthlyPaper, { MonthlyPrintLayer } from "./MonthlyPaper";
 import { useMonthlyReports, type MonthlyReportsState } from "./useMonthlyReports";
@@ -31,14 +33,14 @@ interface MonthSelectProps {
 function MonthSelect({ label, months, value, onChange }: MonthSelectProps) {
   const id = useId();
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{label}</label>
+    <div>
+      <label htmlFor={id} className="block mb-1.5" style={{ ...TYPE.fieldLabel, color: COLORS.inkMuted }}>{label}</label>
       <select
         id={id}
         value={value}
         onChange={(event) => onChange(event.target.value)}
-        className="ws-input h-9 px-2 border max-w-[180px]"
-        style={{ ...INPUT_STYLE, ...TYPE.caption, fontSize: "13px", borderColor: COLORS.lineStrong }}
+        className="ws-input w-full h-11 px-3 border"
+        style={{ ...INPUT_STYLE, ...TYPE.body }}
       >
         {months.map((month) => <option key={month} value={month}>{formatMonthName(month)}</option>)}
       </select>
@@ -63,9 +65,9 @@ function Notices({ isKept, isAccountIncomplete }: Pick<MonthlyReportsState, "isK
   ];
   if (lines.length === 0) return null;
   return (
-    <div role="alert" className="mb-6">
-      {lines.map((line) => <p key={line} style={{ ...TYPE.caption, color: COLORS.clay }}>{line}</p>)}
-    </div>
+    <Notice tone="warning" role="alert" className="mt-4">
+      {lines.map((line) => <p key={line}>{line}</p>)}
+    </Notice>
   );
 }
 
@@ -79,20 +81,27 @@ function ReportReader({ reports, isKept, isAccountIncomplete }: MonthlyReportsSt
   const shown = previous === null ? `Showing ${paper.monthName}. There is no earlier report yet.` : `Showing ${paper.monthName}, compared with ${formatMonthName(previous.month)}.`;
 
   return (
-    <>
-      <Notices isKept={isKept} isAccountIncomplete={isAccountIncomplete && isCurrentMonth} />
-      <div className="no-print flex flex-wrap items-end gap-x-6 gap-y-4 mb-3">
-        {reports.length > 1 && <MonthSelect label="Report" months={reports.map((entry) => entry.month)} value={report.month} onChange={setMonth} />}
-        {previous !== null && <MonthSelect label="Compare with" months={earlier.map((entry) => entry.month)} value={previous.month} onChange={setComparedMonth} />}
-        <PrimaryButton size="sm" onClick={() => setIsPrinting(true)} disabled={isPrinting}>Download as PDF</PrimaryButton>
+    <div className={styles.studio}>
+      <aside aria-label="Report settings" className={`ws-panel no-print p-4 md:p-5 ${styles.settings}`}>
+        <h2 className="mb-1" style={{ ...TYPE.subTitle, color: COLORS.ink }}>{paper.monthName}</h2>
+        <p role="status" className="mb-4" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{shown}</p>
+        <div className="grid"><PrimaryButton onClick={() => setIsPrinting(true)} disabled={isPrinting}>Print or save as PDF</PrimaryButton></div>
+        <div className="mt-3">
+          <SourceNote>Opens your browser&apos;s print dialog. Choose &quot;Save as PDF&quot; as the destination to keep a file.</SourceNote>
+        </div>
+        {(reports.length > 1 || previous !== null) && (
+          <div className="mt-5 pt-5 grid grid-cols-2 gap-3" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+            {reports.length > 1 && <MonthSelect label="Report" months={reports.map((entry) => entry.month)} value={report.month} onChange={setMonth} />}
+            {previous !== null && <MonthSelect label="Compare with" months={earlier.map((entry) => entry.month)} value={previous.month} onChange={setComparedMonth} />}
+          </div>
+        )}
+        <Notices isKept={isKept} isAccountIncomplete={isAccountIncomplete && isCurrentMonth} />
+      </aside>
+      <div className={`min-w-0 ${styles.preview}`}>
+        <Reveal><div className={styles.sheet} style={{ boxShadow: SHADOW.sheet }}><MonthlyPaper report={paper} /></div></Reveal>
       </div>
-      <p className="no-print mb-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-        Opens your browser&apos;s print dialog. Choose &quot;Save as PDF&quot; as the destination to keep a file.
-      </p>
-      <p role="status" className="no-print mb-6" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{shown}</p>
-      <Reveal><MonthlyPaper report={paper} /></Reveal>
       {isPrinting && <MonthlyPrintLayer report={paper} onDone={finishPrinting} />}
-    </>
+    </div>
   );
 }
 

@@ -62,7 +62,7 @@ function Movement({ record }: { record: PropertyRecord }) {
   if (!movement) return null;
   const since = movement.since ? formatAsOf(movement.since) : null;
   return (
-    <span className="text-right" style={{ ...TYPE.figure, fontSize: "13px", fontWeight: 600, color: movementColor(movement.changeAmount) }}>
+    <span className="text-right" style={{ ...TYPE.caption, ...TYPE.figure, fontWeight: 600, color: movementColor(movement.changeAmount) }}>
       {formatSignedPercent(movement.changePercent)}
       <span className="block" style={{ ...TYPE.caption, fontWeight: 400, color: COLORS.inkMuted }}>{since ? `since ${since}` : "at the last check"}</span>
     </span>
@@ -73,7 +73,7 @@ function Fact({ label, children, color = COLORS.ink }: { label: string; children
   return (
     <div className="flex items-baseline justify-between gap-3 py-1.5">
       <dt style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{label}</dt>
-      <dd style={{ ...TYPE.figure, fontSize: "13px", fontWeight: 550, color }}>{children}</dd>
+      <dd className="text-right" style={{ ...TYPE.caption, ...TYPE.figure, fontWeight: 550, color }}>{children}</dd>
     </div>
   );
 }
@@ -83,7 +83,7 @@ function Facts({ record }: { record: PropertyRecord }) {
   const sincePurchase = purchasePrice !== null && value !== null ? ((value - purchasePrice) / purchasePrice) * 100 : null;
   if (cash === null && grossYieldPercent === null && purchasePrice === null) return null;
   return (
-    <dl className="mt-4 pt-2.5" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+    <dl className="mt-3 pt-2" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
       {cash !== null && <Fact label="Cash flow" color={cash < 0 ? COLORS.clay : COLORS.moss}>{formatSignedCurrency(cash)}/mo</Fact>}
       {grossYieldPercent !== null && <Fact label="Gross yield">{formatPercent(grossYieldPercent)}</Fact>}
       {purchasePrice !== null && (
@@ -110,7 +110,7 @@ function Card({ record, isWide, onOpen }: { record: PropertyRecord; isWide: bool
       className={`ws-property ws-panel relative h-full overflow-hidden flex flex-col ${isWide ? "md:grid md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]" : ""}`}
       style={{ borderColor: record.isActive ? COLORS.lineStrong : COLORS.hairline }}
     >
-      <div className={`relative overflow-hidden ${isWide ? "aspect-[16/9] md:aspect-auto md:min-h-[300px]" : "aspect-[16/9]"}`}>
+      <div className={`relative overflow-hidden ${isWide ? "aspect-[5/2] md:aspect-auto md:min-h-[260px]" : "aspect-[5/2]"}`}>
         {photo.url ? (
           // eslint-disable-next-line @next/next/no-img-element -- an object URL for a file in this browser
           <img src={photo.url} alt={`Your photo of ${record.title}`} width={1400} height={788} className="ws-property-photo absolute inset-0 w-full h-full object-cover" />
@@ -125,7 +125,7 @@ function Card({ record, isWide, onOpen }: { record: PropertyRecord; isWide: bool
         <div className="absolute right-3 bottom-3 z-[2]"><PhotoButton photo={photo} title={record.title} /></div>
       </div>
 
-      <div className={`flex flex-col flex-1 ${isWide ? "p-6 md:p-8" : "p-5"}`}>
+      <div className={`flex flex-col flex-1 ${isWide ? "p-4 md:p-6" : "p-4 md:p-5"}`}>
         <h3 style={{ ...TYPE.subTitle, color: COLORS.ink }}>
           {/* Stretched over the whole card, so the photograph opens the property too. */}
           <button type="button" onClick={() => onOpen(record, "overview")} className="ws-property-link text-left">{record.title}</button>
@@ -133,9 +133,9 @@ function Card({ record, isWide, onOpen }: { record: PropertyRecord; isWide: bool
         <p className="mt-0.5" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{[record.locality, record.client].filter(Boolean).join(" · ") || "No location recorded"}</p>
         {detail && <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{detail}</p>}
 
-        <div className="mt-5 flex items-start justify-between gap-4">
+        <div className="mt-4 flex items-start justify-between gap-4">
           <p>
-            <span className="block" style={{ ...TYPE.figureLarge, fontSize: isWide ? "2.25rem" : TYPE.figureLarge.fontSize, color: record.value === null ? COLORS.inkFaint : COLORS.ink }}>
+            <span className="block" style={{ ...TYPE.figureLarge, color: record.value === null ? COLORS.inkFaint : COLORS.ink }}>
               {record.value === null ? "—" : formatEstimate(record.value)}
             </span>
             <span className="block mt-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{valueCaption(record)}</span>
@@ -144,9 +144,9 @@ function Card({ record, isWide, onOpen }: { record: PropertyRecord; isWide: bool
         </div>
         <Facts record={record} />
 
-        <div className="relative z-[2] mt-auto pt-4 -mx-2 flex flex-wrap gap-1 no-print">
+        <div className="relative z-[2] mt-auto pt-3 -mx-2 -mb-2 flex flex-wrap gap-1 no-print">
           {QUICK_ACTIONS.map((action) => (
-            <button key={action.view} type="button" onClick={() => onOpen(record, action.view)} className="ws-quick px-2 h-8" style={{ ...TYPE.caption, fontWeight: 500, color: COLORS.inkMuted, borderRadius: "var(--ws-radius)" }}>
+            <button key={action.view} type="button" onClick={() => onOpen(record, action.view)} className="ws-quick px-2.5 min-h-[40px]" style={{ ...TYPE.caption, fontWeight: 500, color: COLORS.inkMuted, borderRadius: "var(--ws-radius)" }}>
               {action.label}<span className="sr-only">: {record.title}</span>
             </button>
           ))}

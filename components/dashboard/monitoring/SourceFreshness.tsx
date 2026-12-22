@@ -11,9 +11,10 @@ import { useRef } from "react";
 import { formatMonthLabel } from "../../../lib/marketHistory";
 import { FRESHNESS_DAYS, FRESHNESS_LABEL, freshnessOf, type Freshness, type FreshnessSource } from "../../../lib/monitoring";
 import { formatAsOf } from "../../../lib/sourceMeta";
+import { Card, SecondaryButton } from "../cards";
 import { StatusDot } from "../states";
 import { COLORS, TYPE } from "../theme";
-import { Disclosure, SectionHeader, TextAction } from "../ui";
+import { Disclosure } from "../ui";
 import type { HomeMonitor } from "./useMonitoringData";
 import { useSourceReadings, type SourceReading } from "./useSourceReadings";
 
@@ -53,7 +54,7 @@ function ReadingRow({ reading, now }: { reading: SourceReading; now: Date }) {
 
 export default function SourceFreshness({ home, now, onOpenHome }: { home: HomeMonitor; now: Date; onOpenHome: () => void }) {
   const { readings, needsOpening, retry } = useSourceReadings(home);
-  const sectionRef = useRef<HTMLElement>(null);
+  const sectionRef = useRef<HTMLDivElement>(null);
   const isOwn = home.record.status === "own";
   // The buttons below go away once they have worked; the section keeps the keyboard's place.
   const keepingFocus = (action: () => void) => () => {
@@ -61,35 +62,35 @@ export default function SourceFreshness({ home, now, onOpenHome }: { home: HomeM
     action();
   };
   return (
-    <section ref={sectionRef} tabIndex={-1} aria-labelledby="freshness-title" style={{ outline: "none" }}>
-      <SectionHeader
-        id="freshness-title"
-        level="sub"
+    <div ref={sectionRef} tabIndex={-1} style={{ outline: "none" }}>
+      <Card
+        titleId="freshness-title"
         title="How old the figures are"
         description={isOwn ? "These are the figures you saved. Rent estimates, local asking prices and mortgage rates only come with a synced home." : "Figures are refreshed when the home syncs, not in between."}
-      />
-      <ul style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-        {readings.map((reading) => <ReadingRow key={reading.label} reading={reading} now={now} />)}
-      </ul>
-      {needsOpening && (
-        <div className="mt-4">
-          <p className="mb-2" style={{ ...TYPE.body, color: COLORS.inkMuted }}>Rent, market and mortgage rate figures are read for the open home only.</p>
-          <TextAction onClick={keepingFocus(onOpenHome)}>Open this home</TextAction>
-        </div>
-      )}
-      {retry && (
-        <div role="alert" className="mt-4">
-          <p className="mb-2" style={{ ...TYPE.body, color: COLORS.ink }}>Some figures could not be read. None are shown in their place.</p>
-          <TextAction onClick={keepingFocus(retry)}>Try again</TextAction>
-        </div>
-      )}
-      <Disclosure summary="What counts as fresh">
-        <ul>
-          {Array.from(new Set(readings.map((reading) => reading.source))).map((source) => (
-            <li key={source}>{LIMIT_LABEL[source]}: fresh up to {FRESHNESS_DAYS[source].freshDays} days, old after {FRESHNESS_DAYS[source].agingDays} days.</li>
-          ))}
+      >
+        <ul style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
+          {readings.map((reading) => <ReadingRow key={reading.label} reading={reading} now={now} />)}
         </ul>
-      </Disclosure>
-    </section>
+        {needsOpening && (
+          <div className="mt-4">
+            <p className="mb-2" style={{ ...TYPE.body, color: COLORS.inkMuted }}>Rent, market and mortgage rate figures are read for the open home only.</p>
+            <SecondaryButton onClick={keepingFocus(onOpenHome)}>Open this home</SecondaryButton>
+          </div>
+        )}
+        {retry && (
+          <div role="alert" className="mt-4">
+            <p className="mb-2" style={{ ...TYPE.body, color: COLORS.ink }}>Some figures could not be read. None are shown in their place.</p>
+            <SecondaryButton onClick={keepingFocus(retry)}>Try again</SecondaryButton>
+          </div>
+        )}
+        <Disclosure summary="What counts as fresh">
+          <ul>
+            {Array.from(new Set(readings.map((reading) => reading.source))).map((source) => (
+              <li key={source}>{LIMIT_LABEL[source]}: fresh up to {FRESHNESS_DAYS[source].freshDays} days, old after {FRESHNESS_DAYS[source].agingDays} days.</li>
+            ))}
+          </ul>
+        </Disclosure>
+      </Card>
+    </div>
   );
 }

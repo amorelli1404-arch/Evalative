@@ -3,39 +3,49 @@
 /**
  * components/dashboard/ReportPaper.tsx
  *
- * The report as a document on white paper: a cover block, then the fourteen
- * numbered parts from lib/reportDocument.ts: text, tables and one static chart. The same
- * component is the on-screen preview and, through ReportPrintLayer, the only
- * thing on the printed page. Parts the preparer left out are named on the
- * cover; their own notes, photos and kitchen plan are marked as such. Styles are the `rp-*` classes in globals.css;
- * it avoids header, nav and footer elements, which the print rules hide.
+ * The report as a document on white paper: page one (ReportSummarySheet),
+ * then the fourteen numbered parts from lib/reportDocument.ts: text, tables
+ * and one static chart. The same component is the on-screen preview and,
+ * through ReportPrintLayer, the only thing on the printed page. Parts the
+ * preparer left out are named on page one; their own notes, photos and
+ * kitchen plan are marked as such. Styles are the `rp-*` classes in
+ * globals.css with reportPaper.module.css on top; it avoids header, nav and
+ * footer elements, which the print rules hide.
  */
 
 import { Fragment, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import BrandWordmark from "../BrandWordmark";
-import ReportValueChart from "./ReportValueChart";
-import { NO_FIGURE } from "../../lib/scenarioCompare";
 import type { ReportDocument, ReportSection, ReportTable } from "../../lib/reportDocument";
 import type { ReportKitchen } from "../../lib/reportKitchen";
-import { coverFigures, omittedLine, sectionNote, visibleSections, type ReportLayout } from "../../lib/reportLayout";
+import { omittedLine, sectionNote, visibleSections, type ReportLayout } from "../../lib/reportLayout";
 import type { ReportPersonalisation } from "../../lib/reportPersonalisation";
+import ReportSummarySheet from "./ReportSummarySheet";
+import ReportValueBar from "./ReportValueBar";
+import styles from "./reportPaper.module.css";
 import type { ShownGalleryPhoto } from "./workspace/usePropertyGallery";
 
 /** Set on <html> while the report prints, so the print rules hide everything else. */
 const PRINTING_ATTRIBUTE = "data-printing-report";
 /** Columns holding sentences; every other column after the first is a figure. */
 const TEXT_COLUMNS = ["Why it is relevant", "Source", "Measure", "Supplied by", "What it supplied", "As of"];
+/** Tables with more columns than this are set in small type, and scroll sideways where they do not fit. */
+const MAX_PLAIN_COLUMNS = 5;
 /** Tables up to this many rows are kept on one page; longer ones may break between rows. */
 const KEEP_TOGETHER_ROWS = 12;
+/** A list this long, of items this short, prints in two columns. */
+const COLUMN_LIST = { items: 6, characters: 44 };
 /** How long printing waits for photos to decode. One that never settles must not block the dialog. */
 const PHOTO_WAIT_MS = 5000;
 
 function PaperTable({ table }: { table: ReportTable }) {
   const isText = (column: string, index: number) => index === 0 || TEXT_COLUMNS.includes(column);
+  const isWide = table.columns.length > MAX_PLAIN_COLUMNS;
+  // A region that scrolls has to be reachable from the keyboard.
+  const scrollProps = isWide ? { role: "region", "aria-label": table.caption, tabIndex: 0 } : {};
   return (
-    <div className={table.rows.length <= KEEP_TOGETHER_ROWS ? "rp-table-wrap rp-keep" : "rp-table-wrap"}>
-      <table className={table.columns.length > 5 ? "rp-table rp-table-dense" : "rp-table"}>
+    <div className={table.rows.length <= KEEP_TOGETHER_ROWS ? "rp-table-wrap rp-keep" : "rp-table-wrap"} {...scrollProps}>
+      <table className={isWide ? "rp-table rp-table-dense" : "rp-table"}>
         <caption>{table.caption}</caption>
         <thead>
           <tr>
@@ -62,14 +72,25 @@ function PaperTable({ table }: { table: ReportTable }) {
   );
 }
 
+/** A plain name-and-amount table is narrow enough for two to share a row. */
+const isNarrowTable = (table: ReportTable) => table.columns.length === 2;
+
+function SectionTables({ tables }: { tables: ReportTable[] }) {
+  const drawn = tables.map((table) => <PaperTable key={table.caption} table={table} />);
+  return tables.length > 1 && tables.every(isNarrowTable) ? <div className={styles.tables}>{drawn}</div> : <>{drawn}</>;
+}
+
+const isColumnList = (items: string[]) => items.length >= COLUMN_LIST.items && items.every((item) => item.length <= COLUMN_LIST.characters);
+
 function PaperSection({ section, note }: { section: ReportSection; note: string | null }) {
   return (
-    <section className={section.startsNewPage ? "rp-section rp-new-page" : "rp-section"}>
+    <section className="rp-section">
       <div className="rp-section-head">
         <span className="rp-number" aria-hidden="true">{section.number}</span>
         <h3>{section.title}</h3>
         {section.demoTag && <span className="rp-tag">{section.demoTag}</span>}
       </div>
+      {section.chart && <ReportValueBar chart={section.chart} />}
       {section.rows.length > 0 && (
         <dl className="rp-rows">
           {section.rows.map((row, index) => (
@@ -83,12 +104,11 @@ function PaperSection({ section, note }: { section: ReportSection; note: string 
           ))}
         </dl>
       )}
-      {section.chart && <ReportValueChart chart={section.chart} />}
-      {section.tables.map((table) => <PaperTable key={table.caption} table={table} />)}
+      <SectionTables tables={section.tables} />
       {section.lists.map((list) => (
         <Fragment key={list.title}>
           <h4>{list.title}</h4>
-          <ul>{list.items.map((item) => <li key={item}>{item}</li>)}</ul>
+          <ul className={isColumnList(list.items) ? styles.shortList : undefined}>{list.items.map((item) => <li key={item}>{item}</li>)}</ul>
         </Fragment>
       ))}
       {section.notes.map((line) => <p key={line} className="rp-note">{line}</p>)}
@@ -160,52 +180,33 @@ export interface ReportPaperProps {
   /** The kitchen plan to print at the end; null leaves it out. */
   kitchen: ReportKitchen | null;
   photos: ShownGalleryPhoto[];
-  /** The user's own photo of the property, for the cover. */
+  /** The user's own photo of the property, for page one. */
   photoUrl: string | null;
 }
 
-export default function ReportPaper({ report, layout, kitchen, photos, photoUrl }: ReportPaperProps) {
-  const preparedBy = report.personalisation?.preparedBy ?? [];
-  const website = report.personalisation?.website ?? null;
-  const userNotes = report.personalisation?.notes ?? [];
-  const overview = report.sections[0].rows;
-  const property = overview.find((row) => row.label === "Property")?.value;
-  const location = overview.find((row) => row.label === "Location")?.value;
+/** `isPageOneOnly`: the preview's first page. The whole report always prints. */
+export default function ReportPaper({ report, layout, kitchen, photos, photoUrl, isPageOneOnly = false }: ReportPaperProps & { isPageOneOnly?: boolean }) {
   const omitted = omittedLine(layout);
   return (
-    <article className="rp" aria-label={report.title}>
-      <div className="rp-cover">
-        <div className="rp-brand">
-          <BrandWordmark height={20} />
-          <span>Prepared {report.generatedOn}</span>
-        </div>
-        {report.banner && <p className="rp-banner">{report.banner}</p>}
-        <p className="rp-kicker">Property evaluation report</p>
-        <h2>{property}</h2>
-        {location && location !== NO_FIGURE && <p className="rp-location">{location}</p>}
-        {photoUrl && (
-          // eslint-disable-next-line @next/next/no-img-element -- an object URL for a file in this browser
-          <img src={photoUrl} alt={`Photo of ${property ?? "the property"}`} width={1400} height={788} className="rp-cover-photo" />
-        )}
-        <dl className="rp-cover-figures">
-          {coverFigures(report).map((figure) => (
-            <div key={figure.label}>
-              <dt>{figure.label}</dt>
-              <dd>{figure.value}</dd>
-            </div>
-          ))}
-        </dl>
-        {preparedBy.length > 0 && (
-          <div className="rp-prepared-by rp-note">
-            <strong>Prepared by</strong>
-            {preparedBy.map((line) => (
-              <div key={line}>{line === website ? <a href={website} rel="noopener noreferrer nofollow">{line}</a> : line}</div>
-            ))}
-          </div>
-        )}
-        <p className="rp-note">{report.disclaimer}</p>
-        {omitted && <p className="rp-note rp-omitted">{omitted}</p>}
+    <article className={report.isDemo ? `rp ${styles.paper} ${styles.sample}` : `rp ${styles.paper}`} aria-label={report.title}>
+      <div className="rp-brand">
+        <BrandWordmark height={20} />
+        <span>Prepared {report.generatedOn}</span>
       </div>
+      {report.banner && <p className="rp-banner">{report.banner}</p>}
+      <ReportSummarySheet report={report} layout={layout} personalisation={report.personalisation} photoUrl={photoUrl}>
+        <p>{report.disclaimer}</p>
+        {omitted && <p className="rp-omitted">{omitted}</p>}
+      </ReportSummarySheet>
+      {!isPageOneOnly && <PaperParts report={report} layout={layout} kitchen={kitchen} photos={photos} />}
+    </article>
+  );
+}
+
+function PaperParts({ report, layout, kitchen, photos }: Omit<ReportPaperProps, "photoUrl">) {
+  const userNotes = report.personalisation?.notes ?? [];
+  return (
+    <>
       {visibleSections(report, layout).map((section) => <PaperSection key={section.id} section={section} note={sectionNote(layout, section.id)} />)}
       {kitchen && <PaperKitchen kitchen={kitchen} />}
       {photos.length > 0 && <PaperGallery photos={photos} />}
@@ -218,7 +219,7 @@ export default function ReportPaper({ report, layout, kitchen, photos, photoUrl 
           ))}
         </section>
       )}
-    </article>
+    </>
   );
 }
 

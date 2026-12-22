@@ -12,11 +12,12 @@ import { NATIONAL_ROI_BY_PROJECT, PROJECT_TYPES, calculateProjectROI } from "../
 import { DEFAULT_PROPERTY_QUERY, NO_CLIENT, clientFilter } from "../../../lib/propertyQuery";
 import { groupByClient, type ClientSummary, type PropertyRecord } from "../../../lib/propertyRecords";
 import { listSavedReports, reportView, type SavedReport } from "../../../lib/savedReports";
-import { formatAsOf } from "../../../lib/sourceMeta";
+import { formatMoment } from "../../../lib/sourceMeta";
+import { Card } from "../cards";
 import type { PanelProps } from "../PremiumDashboard";
 import { EmptyState } from "../states";
 import { COLORS, TYPE } from "../theme";
-import { DataTable, SectionHeader, TextAction, formatCurrency, formatEstimate } from "../ui";
+import { DataTable, Meter, TextAction, formatCurrency, formatEstimate } from "../ui";
 import { browserStore } from "../usePersistedAssumptions";
 import { useOpenProperty } from "../workspace/useOpenProperty";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
@@ -46,12 +47,11 @@ export function Clients({ onNavigate, records }: NavigateProps & { records: read
   };
 
   return (
-    <section aria-labelledby="clients-title">
-      <SectionHeader
-        id="clients-title"
-        title={hasClients ? "Your client workspaces" : "Group properties by client"}
-        description={waiting > 0 ? `${waiting} ${waiting === 1 ? "analysis is" : "analyses are"} still waiting for data.` : undefined}
-      />
+    <Card
+      titleId="clients-title"
+      title={hasClients ? "Your client workspaces" : "Group properties by client"}
+      description={waiting > 0 ? `${waiting} ${waiting === 1 ? "analysis is" : "analyses are"} still waiting for data.` : undefined}
+    >
       {!hasClients ? (
         <EmptyState title="No property is filed under a client yet" action={<TextAction onClick={() => onNavigate("properties")}>Open My Properties</TextAction>}>
           Give a property a group name in My Properties. Each group becomes a client here, with its own value and progress.
@@ -73,33 +73,30 @@ export function Clients({ onNavigate, records }: NavigateProps & { records: read
           ]}
         />
       )}
-    </section>
+    </Card>
   );
 }
 
-export function Renovation({ onNavigate }: NavigateProps) {
+export function Renovation({ onNavigate, isWide }: NavigateProps & { isWide: boolean }) {
   const projects = PROJECT_TYPES.map((type) => calculateProjectROI(type)).sort((a, b) => b.roiPercent - a.roiPercent).slice(0, SHOWN_PROJECTS);
   const scale = Math.max(100, ...projects.map((project) => project.roiPercent));
   const sources = Array.from(new Set(projects.map((project) => NATIONAL_ROI_BY_PROJECT[project.type].source.name)));
   return (
-    <section aria-labelledby="renovation-title">
-      <SectionHeader id="renovation-title" title="Projects that return the most" action={<TextAction onClick={() => onNavigate("renovation")}>Use your own costs</TextAction>} />
-      <ul>
+    <Card titleId="renovation-title" title="Projects that return the most" action={<TextAction onClick={() => onNavigate("renovation")}>Use your own costs</TextAction>}>
+      <ul className={isWide ? "grid md:grid-cols-3 gap-x-8" : undefined}>
         {projects.map((project) => (
-          <li key={project.type} className="py-3.5" style={{ borderTop: RULE }}>
+          <li key={project.type} className="py-3" style={{ borderTop: RULE }}>
             <div className="flex items-baseline justify-between gap-4">
               <span style={{ ...TYPE.body, fontWeight: 500, color: COLORS.ink }}>{project.label}</span>
               <span style={{ ...TYPE.figure, fontWeight: 600, color: project.roiPercent >= 100 ? COLORS.moss : COLORS.ochre }}>{project.roiPercent}%</span>
             </div>
-            <div aria-hidden="true" className="mt-2" style={{ height: 3, backgroundColor: COLORS.raised }}>
-              <div className="ws-grow h-full" style={{ width: `${(project.roiPercent / scale) * 100}%`, backgroundColor: project.roiPercent >= 100 ? COLORS.moss : COLORS.ochre }} />
-            </div>
+            <div aria-hidden="true" className="mt-2"><Meter thin percent={(project.roiPercent / scale) * 100} color={project.roiPercent >= 100 ? COLORS.moss : COLORS.ochre} /></div>
             <p className="mt-1.5" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{formatCurrency(NATIONAL_ROI_BY_PROJECT[project.type].baselineCost)} typical cost, {formatCurrency(project.valueAdded)} back at resale</p>
           </li>
         ))}
       </ul>
       <p className="mt-2" style={{ ...TYPE.source, color: COLORS.inkMuted }}>National averages, not figures for your home. {sources.join("; ")}.</p>
-    </section>
+    </Card>
   );
 }
 
@@ -119,8 +116,7 @@ export function Reports({ onNavigate }: NavigateProps) {
   };
 
   return (
-    <section aria-labelledby="reports-title">
-      <SectionHeader id="reports-title" title="Saved reports" action={<TextAction onClick={() => onNavigate("export")}>Create a report</TextAction>} />
+    <Card titleId="reports-title" title="Saved reports" action={<TextAction onClick={() => onNavigate("export")}>Create a report</TextAction>}>
       {reports.length === 0 ? (
         <EmptyState title="No report saved yet" action={<TextAction onClick={() => onNavigate("kitchen")}>Start a kitchen report</TextAction>}>
           Property and contractor reports you save are listed here with their version and date.
@@ -128,16 +124,16 @@ export function Reports({ onNavigate }: NavigateProps) {
       ) : (
         <ul>
           {reports.map((report) => (
-            <li key={report.key} className="flex items-baseline justify-between gap-4 py-3.5" style={{ borderTop: RULE }}>
+            <li key={report.key} className="flex items-baseline justify-between gap-4 py-3" style={{ borderTop: RULE }}>
               <span className="min-w-0">
                 <button type="button" onClick={() => openReport(report)} className="ws-link text-left" style={{ ...TYPE.body, fontWeight: 500, color: COLORS.ink }}>{report.title}</button>
                 <span className="block" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{report.propertyTitle ?? "No saved property"}</span>
               </span>
-              <span className="shrink-0 text-right" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Version {report.version}<span className="block">{formatAsOf(report.savedAt)}</span></span>
+              <span className="shrink-0 text-right" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Version {report.version}<span className="block">{formatMoment(report.savedAt)}</span></span>
             </li>
           ))}
         </ul>
       )}
-    </section>
+    </Card>
   );
 }

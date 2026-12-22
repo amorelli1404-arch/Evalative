@@ -5,14 +5,18 @@
  *
  * The landing view of My Properties: every property the user can work on
  * (the sample one included), which one the workspace is analysing, a form to
- * add another, and the portfolio totals. Only real saved properties are
+ * add another, and the portfolio totals. An empty account starts with that
+ * form; without the account service the homes kept in this browser come
+ * first (./AccountNotice says why). Only real saved properties are
  * listed here (PropertyCollection); demo homes appear in the portfolio below, labelled, and can
  * never be opened.
  */
 
 import { buildPropertyList, canAddProperty } from "../../lib/propertyList";
 import { WORKSPACE_ANCHORS } from "../../lib/workspaceNav";
+import AccountNotice from "./AccountNotice";
 import { useConnectedProperty } from "./AssumptionsContext";
+import { Card } from "./cards";
 import ConnectPropertyCard from "./ConnectPropertyCard";
 import PortfolioManager from "./PortfolioManager";
 import PropertyFactsEditor from "./PropertyFactsEditor";
@@ -20,8 +24,8 @@ import PropertyManagement from "./PropertyManagement";
 import SavedProperties from "./SavedProperties";
 import PropertyCollection from "./PropertyCollection";
 import type { OpenRecord } from "./PropertyCards";
-import { ErrorState, LoadingState } from "./states";
-import { COLORS, FONT_FAMILY, TYPE } from "./theme";
+import { Skeleton } from "./states";
+import { COLORS, TYPE } from "./theme";
 import { SectionHeader, TextAction } from "./ui";
 import { useOpenProperty } from "./workspace/useOpenProperty";
 import { useWorkspace } from "./workspace/WorkspaceProvider";
@@ -42,7 +46,11 @@ export default function MyProperties(props: PanelProps) {
     activePropertyId: connectedProperty.propertyId,
   });
   const adding = canAddProperty({ rows, isConnecting: connectedProperty.isConnecting });
-  const isListUnavailable = properties.liveProperties === undefined && Boolean(properties.liveError);
+  const { accountStatus, records, isLoading } = workspace;
+  // An address that cannot be looked up is not asked for.
+  const canConnect = accountStatus !== "notSwitchedOn";
+  // With none of the account's properties to show, the notice itself offers the sample.
+  const isSampleInNotice = accountStatus === "notSwitchedOn" || accountStatus === "signedOut" || accountStatus === "failed";
 
   const openProperty = connectedProperty.property;
   const syncedFacts = {
@@ -62,49 +70,42 @@ export default function MyProperties(props: PanelProps) {
   };
 
   return (
-    <div className="flex flex-col gap-16">
-      <section aria-labelledby="my-properties-title">
+    <div className="flex flex-col gap-6">
+      <section aria-labelledby="my-properties-title" className="flex flex-col gap-4">
         <SectionHeader
           id="my-properties-title"
           level="view"
           eyebrow="My Properties"
           title="Your properties"
           description="Open one and every section of the workspace switches to it."
+          className="mb-0"
         />
+        <AccountNotice onExploreSample={openSample} />
         {openProperty && connectedProperty.propertyId && (
-          <div className="mb-6">
-            <PropertyManagement
-              property={openProperty}
-              onChanged={() => { connectedProperty.retryLoad(); void properties.refresh(); }}
-              onRemoved={() => { workspace.openRecord(null); void properties.refresh(); void portfolio.refresh(); }}
-            />
-          </div>
+          <PropertyManagement
+            key={openProperty.id}
+            property={openProperty}
+            onChanged={() => { connectedProperty.retryLoad(); void properties.refresh(); }}
+            onRemoved={() => { workspace.closeRecord(openProperty.id); void properties.refresh(); void portfolio.refresh(); }}
+          />
         )}
-        {workspace.records.length > 0 && <PropertyCollection onOpen={openRecord} />}
-        <div className={workspace.records.length > 0 ? "mt-4" : ""}>
-          {properties.isLoading ? (
-            <LoadingState label="Loading your saved properties" lines={2} />
-          ) : isListUnavailable ? (
-            <ErrorState message="The properties saved to your account could not be loaded right now." onRetry={() => { void properties.refresh(); void portfolio.refresh(); }} />
-          ) : saved.length === 0 ? (
-            <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Properties you add will be listed here.</p>
-          ) : null}
-          <p className="mt-6" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
-            The sample property is a demonstration home with figures you can change. <TextAction onClick={openSample}>Open the sample</TextAction>
-          </p>
-        </div>
+        {records.length > 0 && <PropertyCollection onOpen={openRecord} />}
+        {isLoading && <Skeleton label="Loading your saved properties" variant="cards" columns={records.length > 0 ? 1 : 3} />}
+        {!isLoading && records.length === 0 && accountStatus === "ready" && <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>You have no properties yet. Add one by address below, or save one with your own figures. Properties you add will be listed here.</p>}
+        <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>
+          The sample property is a demonstration home with figures you can change.{!isSampleInNotice && <> <TextAction onClick={openSample}>Open the sample</TextAction></>}
+        </p>
       </section>
 
-      <section aria-label="Add a property">
-        <ConnectPropertyCard connectedProperty={connectedProperty} />
-        {!adding.allowed && <p role="status" className="mt-3 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{adding.reason}</p>}
-      </section>
+      {canConnect && (
+        <Card>
+          <ConnectPropertyCard connectedProperty={connectedProperty} />
+          {!adding.allowed && <p role="status" className="mt-3" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{adding.reason}</p>}
+        </Card>
+      )}
+      <SavedProperties isMainAction={!canConnect} />
 
-      <SavedProperties />
-
-      <section aria-labelledby="property-facts-title">
-        <PropertyFactsEditor propertyId={open.id} propertyLabel={open.title} synced={syncedFacts} isOwnHome={open.ownRecord !== null} />
-      </section>
+      <PropertyFactsEditor propertyId={open.id} propertyLabel={open.title} synced={syncedFacts} isOwnHome={open.ownRecord !== null} />
 
       <section id={WORKSPACE_ANCHORS.portfolio} aria-label="Portfolio" className="ws-anchor">
         <PortfolioManager />

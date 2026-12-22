@@ -12,11 +12,11 @@ import { useEffect, useState } from "react";
 import { DECISION_QUESTIONS, savedDecisions, type SavedDecision } from "../../../lib/dashboardHome";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import { formatMetricValue } from "../../../lib/scenarioCompare";
-import { formatAsOf } from "../../../lib/sourceMeta";
+import { formatMoment } from "../../../lib/sourceMeta";
 import { viewOf } from "../../../lib/workspaceNav";
+import { Card } from "../cards";
 import type { DashboardTier, TabKey } from "../PremiumDashboard";
 import { COLORS, TYPE } from "../theme";
-import { SectionHeader } from "../ui";
 import { browserStore } from "../usePersistedAssumptions";
 
 const RULE = `1px solid ${COLORS.hairline}`;
@@ -27,10 +27,10 @@ type OpenAt = (propertyId: string | null, view: TabKey) => void;
 function ScenarioRow({ decision, onOpen }: { decision: SavedDecision; onOpen: OpenAt }) {
   const { outcome, startingFigures, holdingYears } = decision;
   return (
-    <li className="py-3.5" style={{ borderTop: RULE }}>
+    <li className="py-3" style={{ borderTop: RULE }}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <button type="button" onClick={() => onOpen(decision.propertyId, "simulator")} className="ws-link min-w-0 break-words text-left" style={{ ...TYPE.body, fontWeight: 500, color: COLORS.ink }}>{decision.name}</button>
-        <span style={{ ...TYPE.source, color: COLORS.inkMuted }}>{formatAsOf(decision.savedAt) ?? "Date not recorded"}</span>
+        <span style={{ ...TYPE.source, color: COLORS.inkMuted }}>{formatMoment(decision.savedAt) ?? "Date not recorded"}</span>
       </div>
       <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{decision.propertyTitle}</p>
       <p className="mt-1" style={{ ...TYPE.caption, color: COLORS.ink }}>
@@ -81,8 +81,7 @@ export default function Decisions({ records, lead, tier, onOpen }: DecisionsProp
   }, [records]);
 
   return (
-    <section aria-labelledby="decisions-title">
-      <SectionHeader id="decisions-title" title="Financial decisions" />
+    <Card titleId="decisions-title" title="Financial decisions">
       {saved.length === 0 ? (
         <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>No scenario is saved for your properties yet. Save one under Scenarios and its result is listed here.</p>
       ) : (
@@ -94,6 +93,6 @@ export default function Decisions({ records, lead, tier, onOpen }: DecisionsProp
         </>
       )}
       <Questions lead={lead} tier={tier} onOpen={onOpen} />
-    </section>
+    </Card>
   );
 }

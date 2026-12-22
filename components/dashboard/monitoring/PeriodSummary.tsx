@@ -10,29 +10,17 @@
 import { useMemo, useState } from "react";
 import { formatSignedPercent } from "../../../lib/chartScale";
 import { BASIS_LABEL, PERIODS, summarisePeriod, summaryHeadline, type MonitoredHome, type Period, type PeriodSummary as Summary } from "../../../lib/monitoring";
-import { handleRadioKeys, radioTabIndex } from "../radioKeys";
+import { Card } from "../cards";
+import SlidingTabs from "../SlidingTabs";
 import { COLORS, TYPE } from "../theme";
-import { SectionHeader, SourceNote, formatSignedCurrency } from "../ui";
+import { SourceNote, formatSignedCurrency } from "../ui";
 import { eventDate } from "./ActivityList";
 
-function PeriodSwitch({ period, onChange }: { period: Period; onChange: (period: Period) => void }) {
-  return (
-    <div role="radiogroup" aria-label="Period" onKeyDown={handleRadioKeys} className="flex p-0.5" style={{ border: `1px solid ${COLORS.lineStrong}`, borderRadius: "var(--ws-radius)" }}>
-      {(Object.keys(PERIODS) as Period[]).map((key, index) => {
-        const isOn = key === period;
-        return (
-          <button key={key} type="button" role="radio" aria-checked={isOn} tabIndex={radioTabIndex(isOn, index, true)} onClick={() => onChange(key)} className="ws-quick px-3 h-8" style={{ ...TYPE.caption, fontWeight: isOn ? 600 : 450, color: isOn ? COLORS.ink : COLORS.inkMuted, backgroundColor: isOn ? COLORS.raised : undefined, borderRadius: "var(--ws-radius)" }}>
-            {PERIODS[key].label}
-          </button>
-        );
-      })}
-    </div>
-  );
-}
+const PERIOD_OPTIONS = (Object.keys(PERIODS) as Period[]).map((key) => ({ key, label: PERIODS[key].label }));
 
 function HomeSummary({ home }: { home: Summary["homes"][number] }) {
   return (
-    <li className="py-4" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+    <li className="py-3" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
       <p className="break-words" style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>{home.title}</p>
       {home.netChange && home.basis && (
         <p style={{ ...TYPE.body, color: COLORS.ink }}>
@@ -55,13 +43,12 @@ export default function PeriodSummary({ homes, now }: { homes: readonly Monitore
   const [period, setPeriod] = useState<Period>("week");
   const summary = useMemo(() => summarisePeriod(homes, period, now), [homes, period, now]);
   return (
-    <section aria-labelledby="period-title">
-      <SectionHeader id="period-title" eyebrow="All homes" title="Summary" action={<PeriodSwitch period={period} onChange={setPeriod} />} />
-      <p role="status" className="mb-4" style={{ ...TYPE.body, color: COLORS.ink }}>{summaryHeadline(summary)}</p>
+    <Card titleId="period-title" title="Summary for all homes" action={<SlidingTabs label="Period" options={PERIOD_OPTIONS} active={period} onChange={setPeriod} />}>
+      <p role="status" className="mb-3" style={{ ...TYPE.body, color: COLORS.ink }}>{summaryHeadline(summary)}</p>
       {summary.homes.length > 0 && <ul>{summary.homes.map((home) => <HomeSummary key={home.id} home={home} />)}</ul>}
       <div className="mt-3">
         <SourceNote>Built from dated entries in this browser. Valuations are compared when a home syncs or you open the workspace, so a move in between shows up later. Entries without a date are left out.</SourceNote>
       </div>
-    </section>
+    </Card>
   );
 }

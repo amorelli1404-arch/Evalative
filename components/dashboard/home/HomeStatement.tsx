@@ -46,7 +46,7 @@ interface HomeStatementProps {
 }
 
 export default function HomeStatement({ record, market, onOpen }: HomeStatementProps) {
-  const { refresh, setSaveProblem } = useWorkspace();
+  const { accountStatus, refresh, setSaveProblem } = useWorkspace();
   const connected = useConnectedProperty();
   const [isAdding, setIsAdding] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
@@ -81,14 +81,14 @@ export default function HomeStatement({ record, market, onOpen }: HomeStatementP
   };
 
   return (
-    <section aria-labelledby="statement-title" className="ws-panel ws-statement ws-home-part p-5 md:p-6 grid lg:grid-cols-2 gap-x-12 gap-y-7">
+    <section aria-labelledby="statement-title" className="ws-panel ws-statement ws-home-part p-4 md:p-6 grid lg:grid-cols-2 gap-x-12 gap-y-6">
       <div>
         <h3 ref={titleRef} tabIndex={-1} id="statement-title" style={{ ...TYPE.subTitle, color: COLORS.ink }}>What {record.title} is worth to you</h3>
         <p className="mt-4" style={{ ...TYPE.heroFigure, color: COLORS.ink }}>{isOwn ? formatCurrency(value) : formatEstimate(value)}</p>
         <p className="mt-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{valueLabel(record)}</p>
         {hasRange && low !== null && high !== null && <ValueRangeRuler low={low} value={value} high={high} />}
         <p className="mt-4 max-w-md" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-          {isOwn ? "This is the price you entered. Add the home by address to compare it with an automated estimate." : `An automated estimate, not an appraisal.${hasRange ? " The low and high come from the same source." : ""}`}
+          {isOwn ? `This is the price you entered.${accountStatus === "notSwitchedOn" ? "" : " Add the home by address to compare it with an automated estimate."}` : `An automated estimate, not an appraisal.${hasRange ? " The low and high come from the same source." : ""}`}
         </p>
       </div>
       <div ref={figuresRef}>

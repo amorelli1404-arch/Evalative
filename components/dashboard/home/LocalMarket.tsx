@@ -15,13 +15,13 @@ import { HISTORY_RANGES, formatMonthLabel, hasEnoughPoints, lastMonths, metricSe
 import { Collapse } from "../motion";
 import { METRIC_COPY } from "../marketMetrics";
 import type { PanelProps } from "../PremiumDashboard";
-import { LoadingState, Skeleton, SourceLine, UnavailableState } from "../states";
+import { Skeleton, SkeletonShape, SourceLine, UnavailableState } from "../states";
 import { COLORS, TYPE } from "../theme";
 import { SectionHeader, TextAction } from "../ui";
 import { useValuationReportSource } from "../usePropertyData";
 import { Icon } from "../workspace/icons";
 
-const LineChart = dynamic(() => import("../charts/LineChart"), { loading: () => <LoadingState label="Loading the chart" /> });
+const LineChart = dynamic(() => import("../charts/LineChart"), { loading: () => <Skeleton label="Loading the chart"><SkeletonShape variant="chart" /></Skeleton> });
 
 interface RowProps {
   metric: HistoryMetric;
@@ -51,7 +51,7 @@ function MarketRow({ metric, value, yearChange, market, isOpen, onToggle }: RowP
   return (
     <li style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
       {canOpen ? (
-        <button type="button" aria-expanded={isOpen} aria-controls={isOpen ? id : undefined} onClick={onToggle} className="ws-row w-full flex items-center gap-4 py-3 px-2 -mx-2 text-left" style={{ width: "calc(100% + 16px)", borderRadius: "var(--ws-radius)" }}>
+        <button type="button" aria-expanded={isOpen} aria-controls={isOpen ? id : undefined} onClick={onToggle} className="ws-row flex min-h-[44px] items-center gap-4 py-3 px-2 -mx-2 text-left" style={{ width: "calc(100% + 16px)", borderRadius: "var(--ws-radius)" }}>
           {row}
           <span aria-hidden="true" className="ws-turn no-print shrink-0" data-open={isOpen} style={{ color: COLORS.inkMuted }}><Icon name="down" size={17} /></span>
         </button>
@@ -75,6 +75,8 @@ function MarketRow({ metric, value, yearChange, market, isOpen, onToggle }: RowP
             formatValue={copy.format}
             formatTick={copy.tick}
             hasAreaFill
+            hasTable
+            pointName="Month"
           />
         </div>
       </Collapse>
@@ -106,6 +108,8 @@ export default function LocalMarket({ onNavigate, isSynced }: { onNavigate: Pane
     <section aria-labelledby="market-title">
       <SectionHeader
         id="market-title"
+        level="sub"
+        className="mb-4"
         title={market ? `Around ZIP code ${market.zip_code}` : "The market around your property"}
         action={market ? <TextAction onClick={() => onNavigate("market_intelligence")}>Local market</TextAction> : undefined}
       />

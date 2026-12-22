@@ -16,6 +16,7 @@ import { useConnectedProperty } from "../AssumptionsContext";
 import ConnectPropertyCard from "../ConnectPropertyCard";
 import { COLORS, TYPE } from "../theme";
 import { TextAction } from "../ui";
+import { useWorkspace } from "../workspace/WorkspaceProvider";
 import { SelectField, TextField } from "./fields";
 import { FIX_FIELDS, StepForm, type StepProps } from "./stepParts";
 import { readConfirmedOf, readFactsOf, type SetupHome } from "./useSetup";
@@ -27,10 +28,13 @@ const NOTE = { ...TYPE.caption, color: COLORS.inkMuted } as const;
 /** The existing address connection, for a home with synced data instead of typed figures. */
 function AddressInstead() {
   const connectedProperty = useConnectedProperty();
+  const { accountStatus } = useWorkspace();
   const [isOpen, setIsOpen] = useState(false);
   const panelId = useId();
+  // Nothing can look an address up while the service is off, so it is not offered.
+  if (accountStatus === "notSwitchedOn") return null;
   return (
-    <div className="mt-8 pt-6" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+    <div className="mt-6 pt-5" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
       <button type="button" aria-expanded={isOpen} aria-controls={panelId} onClick={() => setIsOpen(!isOpen)} className="ws-link text-left" style={{ ...TYPE.body, color: COLORS.ink }}>Look up a US address instead</button>
       <p className="mt-1.5" style={NOTE}>This one sends the address to Evalative to find its estimated value and size. The form above keeps everything in this browser.</p>
       <div id={panelId} hidden={!isOpen}>
@@ -106,7 +110,7 @@ function LoanFields({ draft, errors, onChange }: { draft: FiguresDraft; errors: 
     <fieldset className="min-w-0">
       <legend className="mb-3" style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>Mortgage</legend>
       <label className="inline-flex items-center gap-2.5 mb-4 cursor-pointer" style={{ ...TYPE.body, color: COLORS.ink }}>
-        <input type="checkbox" checked={draft.isPaidOff} onChange={(event) => onChange({ isPaidOff: event.target.checked })} className="h-4 w-4 shrink-0" style={{ accentColor: COLORS.accent }} />
+        <input type="checkbox" checked={draft.isPaidOff} onChange={(event) => onChange({ isPaidOff: event.target.checked })} className="h-5 w-5 shrink-0" style={{ accentColor: COLORS.accent }} />
         There is no mortgage on it
       </label>
       {!draft.isPaidOff && (

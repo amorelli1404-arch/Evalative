@@ -13,7 +13,7 @@
  */
 
 import { useEffect, useId, useRef, useState } from "react";
-import { MAX_LOCAL_PROPERTIES, MAX_LOCATION_LENGTH, MAX_NAME_LENGTH, localTotals, matchesSaved, type LocalPortfolioRow } from "../../lib/localPortfolio";
+import { MAX_LOCAL_PROPERTIES, MAX_LOCATION_LENGTH, MAX_NAME_LENGTH, localTotals, matchesSaved, type LocalPortfolioRow, type LocalPortfolioTotals } from "../../lib/localPortfolio";
 import { clearOwnDraft } from "../../lib/ownDraft";
 import { deletePropertyPhotos } from "../../lib/photoStore";
 import { leadCounts, type RankMetric } from "../../lib/propertyComparison";
@@ -22,8 +22,10 @@ import { asChange, confirmFigures, enteredFigures, notesWhenSaved, readConfirmed
 import { removeMonthlyHome } from "./monthly/removeMonthlyHome";
 import { copySampleWork, hasSlotWork, removePropertySlots } from "../../lib/propertySlots";
 import { useAssumptions } from "./AssumptionsContext";
-import { COLORS, FONT_FAMILY } from "./theme";
-import { DataTable, INPUT_STYLE, Panel, PrimaryButton, SectionHeader, SourceNote, StatRow, TextAction, formatCurrency, formatPercent, formatSignedCurrency } from "./ui";
+import { Card, Notice, SecondaryButton, StatGrid, StatTile, signTone } from "./cards";
+import { EmptyState } from "./states";
+import { COLORS, TYPE } from "./theme";
+import { DataTable, INPUT_STYLE, PrimaryButton, SourceNote, formatCurrency, formatPercent, formatSignedCurrency } from "./ui";
 import { useLocalPortfolio } from "./useLocalPortfolio";
 import { FACTS_CHANGED_EVENT, factStore } from "./usePropertyFacts";
 import { ownDraftStore, useWorkspace } from "./workspace/WorkspaceProvider";
@@ -44,7 +46,7 @@ const signed = (value: number | null) => (value === null ? dash : formatSignedCu
 const percent = (value: number | null) => (value === null ? dash : formatPercent(value));
 
 const inWords = (items: readonly string[]) => (items.length < 2 ? items.join("") : `${items.slice(0, -1).join(", ")} and ${items[items.length - 1]}`);
-const BODY = { fontFamily: FONT_FAMILY.body, color: COLORS.ink } as const;
+const BODY = { ...TYPE.body, color: COLORS.ink } as const;
 
 /** Asks before a removal and says what goes with it. */
 function RemoveConfirmation({ name, isOpen, onConfirm, onCancel }: { name: string; isOpen: boolean; onConfirm: () => void; onCancel: () => void }) {
@@ -54,17 +56,21 @@ function RemoveConfirmation({ name, isOpen, onConfirm, onCancel }: { name: strin
   useEffect(() => { keepRef.current?.focus(); }, []);
   return (
     <div role="group" aria-labelledby={titleId} aria-describedby={textId} className="mb-4">
-      <Panel>
-        <p id={titleId} className="text-sm mb-1" style={{ ...BODY, fontWeight: 600 }}>Remove {name}?</p>
-        <p id={textId} className="text-sm mb-3" style={{ ...BODY, color: COLORS.inkMuted }}>
+      <Notice
+        tone="negative"
+        title={<span id={titleId}>Remove {name}?</span>}
+        actions={
+          <>
+            <button type="button" className="ws-secondary px-3.5 min-h-[40px] text-sm" aria-describedby={textId} onClick={onConfirm}><span style={{ color: COLORS.clay }}>Yes, remove</span></button>
+            <button ref={keepRef} type="button" className="ws-secondary px-3.5 min-h-[40px] text-sm" onClick={onCancel}>Keep</button>
+          </>
+        }
+      >
+        <p id={textId} className="max-w-3xl">
           Everything this browser keeps for this home goes too: its figures and any unsaved changes, the details you entered, photos, scenarios, kitchen and renovation plans, notes, contractor report drafts, saved reports, renovation projects with their quotes, its price history, and its place in your monthly reports. Follow-ups you wrote about it stay on your dashboard. This cannot be undone.
           {isOpen ? " The workspace then goes back to the sample property." : ""}
         </p>
-        <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm" style={BODY}>
-          <button type="button" className="ws-link" style={{ color: COLORS.clay }} aria-describedby={textId} onClick={onConfirm}>Yes, remove</button>
-          <button ref={keepRef} type="button" className="ws-link" onClick={onCancel}>Keep</button>
-        </div>
-      </Panel>
+      </Notice>
     </div>
   );
 }
@@ -86,18 +92,58 @@ function EarlierWorkOffer({ propertyId, name, onDone }: { propertyId: string; na
     onDone([copied.length > 0 ? `Copied to ${name}: ${inWords(copied)}.` : "", refused].filter(Boolean).join(" "));
   };
   return (
-    <div className="mb-4">
-      <Panel>
-        <TextAction onClick={bringIn}>Bring in scenarios, plans and notes made earlier</TextAction>
-        <p className="text-[13px] mt-2" style={{ ...BODY, color: COLORS.inkMuted }}>
-          {name} has none of its own yet. The earlier ones were made in the sample workspace and may belong to another home, so check them after copying. The originals stay with the sample property.
-        </p>
-      </Panel>
+    <Notice className="mb-4" title="You have earlier scenarios, plans or notes" actions={<SecondaryButton onClick={bringIn}>Bring in scenarios, plans and notes made earlier</SecondaryButton>}>
+      {name} has none of its own yet. The earlier ones were made in the sample workspace and may belong to another home, so check them after copying. The originals stay with the sample property.
+    </Notice>
+  );
+}
+
+function TogetherFigures({ totals }: { totals: LocalPortfolioTotals }) {
+  return (
+    <div className="mt-6">
+      <h4 className="mb-3" style={{ ...BODY, fontWeight: 600 }}>{totals.count} {totals.count === 1 ? "property" : "properties"} together</h4>
+      <StatGrid label="Your saved properties together" isPaired>
+        <StatTile label="Total value">{formatCurrency(totals.totalValue)}</StatTile>
+        <StatTile label="Total loans">{formatCurrency(totals.totalLoans)}</StatTile>
+        <StatTile label="Total equity">{formatCurrency(totals.totalEquity)}</StatTile>
+        <StatTile label="Loans as a share of value">{percent(totals.loanToValuePercent)}</StatTile>
+        <StatTile label="Rent per month">{formatCurrency(totals.monthlyRent)}</StatTile>
+        <StatTile label="Cash flow per month" tone={signTone(totals.monthlyCashFlow)}>{formatSignedCurrency(totals.monthlyCashFlow)}</StatTile>
+        <StatTile label="Gross yield overall">{percent(totals.grossYieldPercent)}</StatTile>
+        <StatTile label="Cash needed to buy them all">{formatCurrency(totals.capitalRequired)}</StatTile>
+      </StatGrid>
     </div>
   );
 }
 
-export default function SavedProperties() {
+function HowTheyCompare({ countedCount, leaders, totals }: { countedCount: number; leaders: ReturnType<typeof leadCounts>; totals: LocalPortfolioTotals }) {
+  return (
+    <div className="mt-5" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
+      <h4 className="mb-1" style={{ ...BODY, fontWeight: 600 }}>How they compare</h4>
+      {countedCount < 2 ? (
+        <p>Save a second property with a price and a rent to see which one leads on what.</p>
+      ) : leaders.length === 0 ? (
+        <p>No property leads on any measure: the figures are tied.</p>
+      ) : (
+        <ul className="list-disc pl-5 space-y-1" style={{ color: COLORS.ink }}>
+          {leaders.map((lead) => <li key={lead.id}><strong>{lead.address}</strong>: {lead.metrics.map((metric) => METRIC_WORDS[metric]).join(", ")}.</li>)}
+        </ul>
+      )}
+      {totals.negativeCashFlowCount > 0 && (
+        <p className="mt-2" style={{ color: COLORS.clay }}>{totals.negativeCashFlowCount} of {totals.count} cost more each month than the rent brings in.</p>
+      )}
+    </div>
+  );
+}
+
+/** Wide enough for a street address to break after two or three words, not after each one. */
+const NAME_MIN_WIDTH_PX = 140;
+const FIELD_CLASS = "ws-input w-full px-3 h-11 border";
+const FIELD_STYLE = { ...INPUT_STYLE, ...TYPE.body } as const;
+const LABEL_STYLE = { ...TYPE.fieldLabel, color: COLORS.inkMuted } as const;
+
+/** `isMainAction`: nothing else on the page adds a property, so saving one here is the way to begin. */
+export default function SavedProperties({ isMainAction = false }: { isMainAction?: boolean }) {
   const { assumptions, applyAssumptions, wasTyped, wasReset, connectedProperty } = useAssumptions();
   const { records, openRecord, adoptOwnRecord } = useWorkspace();
   const portfolio = useLocalPortfolio();
@@ -184,123 +230,94 @@ export default function SavedProperties() {
   const isFull = portfolio.properties.length >= MAX_LOCAL_PROPERTIES;
 
   return (
-    <section aria-label="Properties saved in this browser">
-      <SectionHeader
-        title="Saved in this browser"
-        description="Keep several properties side by side using your own figures. Set the price, rent and loan in the workspace, then save them here under a name."
-      />
-
+    <Card
+      titleId="saved-here-title"
+      title="Saved in this browser"
+      description="Keep several properties side by side using your own figures. Set the price, rent and loan in the workspace, then save them here under a name."
+    >
       <div className="flex flex-wrap items-end gap-3 mb-2">
-        <label className="block grow max-w-xs">
-          <span className="block mb-1.5 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Name or address</span>
-          <input type="text" value={name} maxLength={MAX_NAME_LENGTH} disabled={isFull} onChange={(event) => setName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") save(); }} className="ws-input w-full px-2.5 py-2 text-sm border" style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }} />
+        <label className="block grow sm:max-w-xs min-w-[200px]">
+          <span className="block mb-1.5" style={LABEL_STYLE}>Name or address</span>
+          <input type="text" value={name} maxLength={MAX_NAME_LENGTH} disabled={isFull} onChange={(event) => setName(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") save(); }} className={FIELD_CLASS} style={FIELD_STYLE} />
         </label>
-        <label className="block grow max-w-xs">
-          <span className="block mb-1.5 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>City and state (optional)</span>
-          <input type="text" value={location} maxLength={MAX_LOCATION_LENGTH} disabled={isFull} onChange={(event) => setLocation(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") save(); }} className="ws-input w-full px-2.5 py-2 text-sm border" style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }} />
+        <label className="block grow sm:max-w-xs min-w-[200px]">
+          <span className="block mb-1.5" style={LABEL_STYLE}>City and state (optional)</span>
+          <input type="text" value={location} maxLength={MAX_LOCATION_LENGTH} disabled={isFull} onChange={(event) => setLocation(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") save(); }} className={FIELD_CLASS} style={FIELD_STYLE} />
         </label>
-        <PrimaryButton onClick={save} disabled={isFull}>Save the current figures</PrimaryButton>
+        {isMainAction
+          ? <PrimaryButton onClick={save} disabled={isFull}>Save the current figures</PrimaryButton>
+          : <SecondaryButton size="md" onClick={save} disabled={isFull}>Save the current figures</SecondaryButton>}
       </div>
-      <p className="text-[13px] mb-6" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+      <p className="mb-4" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
         Saves {formatCurrency(assumptions.homeValue)} at {formatCurrency(assumptions.monthlyRent)}/mo rent and every other figure now in the workspace.
         {isFull ? ` Up to ${MAX_LOCAL_PROPERTIES} properties can be kept; remove one to add another.` : ""}
       </p>
-      {formError && <p role="alert" className="text-[13px] mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>{formError}</p>}
+      {formError && <p role="alert" className="mb-4" style={{ ...TYPE.caption, color: COLORS.clay }}>{formError}</p>}
 
-      <p ref={statusRef} role="status" tabIndex={-1} className={status === "" ? "sr-only" : "text-sm mb-4"} style={BODY}>{status}</p>
+      <p ref={statusRef} role="status" tabIndex={-1} className={status === "" ? "sr-only" : "mb-4"} style={BODY}>{status}</p>
       {showing && <EarlierWorkOffer key={showing.id} propertyId={showing.id} name={showing.name} onDone={announce} />}
       {confirming && (
         <RemoveConfirmation key={`remove-${confirming.id}`} name={confirming.name} isOpen={confirming.id === showingId} onConfirm={() => void remove(confirming.id, confirming.name)} onCancel={cancelRemove} />
       )}
 
       {portfolio.rows.length === 0 ? (
-        <Panel>
-          <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Nothing saved yet. Your saved properties and their totals will appear here.</p>
-        </Panel>
+        <EmptyState title="Nothing saved yet">Your saved properties and their totals will appear here.</EmptyState>
       ) : (
         <>
-          <DataTable<LocalPortfolioRow>
-            caption="Properties saved in this browser"
-            rows={portfolio.rows}
-            rowKey={(row) => row.id}
-            mobile="stack"
-            isRowEmphasised={(row) => row.id === showingId}
-            columns={[
-              {
-                key: "name",
-                label: "Property",
-                isRowHeader: true,
-                cell: (row) => (
-                  <span className="block">
-                    <span className="block" style={{ color: COLORS.ink }}>{row.address}</span>
-                    <span className="block text-[13px] mt-0.5" style={{ color: COLORS.inkMuted }}>
-                      {[row.location, row.id === showingId ? (hasUnsavedChanges ? "in the workspace now, with unsaved changes" : "in the workspace now") : "your figures", !isKnown(row, "price") && "no price entered", !isKnown(row, "rent") && "no rent entered"].filter(Boolean).join(" · ")}
+          {/* Large figures can make the row wider than a tablet; the table scrolls then, not the page. */}
+          <div className="relative overflow-x-auto print:overflow-visible">
+            <DataTable<LocalPortfolioRow>
+              caption="Properties saved in this browser"
+              rows={portfolio.rows}
+              rowKey={(row) => row.id}
+              mobile="stack"
+              isRowEmphasised={(row) => row.id === showingId}
+              columns={[
+                {
+                  key: "name",
+                  label: "Property",
+                  isRowHeader: true,
+                  minWidth: NAME_MIN_WIDTH_PX,
+                  cell: (row) => (
+                    <span className="block">
+                      <span className="block" style={{ color: COLORS.ink }}>{row.address}</span>
+                      <span className="block mt-0.5" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
+                        {[row.location, row.id === showingId ? (hasUnsavedChanges ? "in the workspace now, with unsaved changes" : "in the workspace now") : "your figures", !isKnown(row, "price") && "no price entered", !isKnown(row, "rent") && "no rent entered"].filter(Boolean).join(" · ")}
+                      </span>
                     </span>
-                  </span>
-                ),
-              },
-              { key: "value", label: "Value", isNumeric: true, cell: (row) => money(isKnown(row, "price") ? row.value : null) },
-              { key: "equity", label: "Equity", isNumeric: true, cell: (row) => money(isKnown(row, "price") ? row.equity : null) },
-              { key: "rent", label: "Rent / mo", isNumeric: true, cell: (row) => money(isKnown(row, "rent") ? row.monthlyRent : null) },
-              { key: "cashFlow", label: "Cash flow / mo", isNumeric: true, cell: (row) => <span style={{ color: isKnown(row, "price", "rent") && row.monthlyCashFlow !== null && row.monthlyCashFlow < 0 ? COLORS.clay : undefined }}>{signed(isKnown(row, "price", "rent") ? row.monthlyCashFlow : null)}</span> },
-              { key: "yield", label: "Gross yield", isNumeric: true, cell: (row) => percent(isKnown(row, "price", "rent") ? row.grossYieldPercent : null) },
-              { key: "cap", label: "Cap rate", isNumeric: true, cell: (row) => percent(isKnown(row, "price", "rent") ? row.capRatePercent : null) },
-              { key: "coc", label: "Cash-on-cash", isNumeric: true, cell: (row) => percent(isKnown(row, "price", "rent") ? row.cashOnCashPercent : null) },
-              {
-                key: "actions",
-                label: "Actions",
-                isNumeric: true,
-                cell: (row) => (
-                  <span className="inline-flex flex-wrap justify-end gap-x-3 gap-y-1 text-[13px]" style={{ fontFamily: FONT_FAMILY.body }}>
-                    {row.id !== showingId && <button type="button" className="ws-link" onClick={() => openRecord(row.id)}>Open</button>}
-                    {(row.id !== showingId || hasUnsavedChanges) && <button type="button" className="ws-link" onClick={() => replaceWithCurrent(row.id)}>{row.id === showingId ? "Save changes" : "Replace with current figures"}</button>}
-                    {row.id === showingId && hasUnsavedChanges && <button type="button" className="ws-link" onClick={undoChanges}>Undo changes</button>}
-                    <button type="button" id={`${removeButtonId}-${row.id}`} className="ws-link" onClick={() => setConfirmRemoveId(row.id)}>Remove<span className="sr-only"> {row.address}</span></button>
-                  </span>
-                ),
-              },
-            ]}
-          />
+                  ),
+                },
+                { key: "value", label: "Value", isNumeric: true, cell: (row) => money(isKnown(row, "price") ? row.value : null) },
+                { key: "equity", label: "Equity", isNumeric: true, cell: (row) => money(isKnown(row, "price") ? row.equity : null) },
+                { key: "rent", label: "Rent / mo", isNumeric: true, cell: (row) => money(isKnown(row, "rent") ? row.monthlyRent : null) },
+                { key: "cashFlow", label: "Cash flow / mo", isNumeric: true, cell: (row) => <span style={{ color: isKnown(row, "price", "rent") && row.monthlyCashFlow !== null && row.monthlyCashFlow < 0 ? COLORS.clay : undefined }}>{signed(isKnown(row, "price", "rent") ? row.monthlyCashFlow : null)}</span> },
+                { key: "yield", label: "Gross yield", isNumeric: true, cell: (row) => percent(isKnown(row, "price", "rent") ? row.grossYieldPercent : null) },
+                { key: "cap", label: "Cap rate", isNumeric: true, cell: (row) => percent(isKnown(row, "price", "rent") ? row.capRatePercent : null) },
+                { key: "coc", label: "Cash-on-cash", isNumeric: true, cell: (row) => percent(isKnown(row, "price", "rent") ? row.cashOnCashPercent : null) },
+                {
+                  key: "actions",
+                  label: "Actions",
+                  isNumeric: true,
+                  cell: (row) => (
+                    <span className="inline-flex flex-wrap justify-end gap-x-4 gap-y-2" style={{ ...TYPE.caption, color: COLORS.ink }}>
+                      {row.id !== showingId && <button type="button" className="ws-link" onClick={() => openRecord(row.id)}>Open</button>}
+                      {(row.id !== showingId || hasUnsavedChanges) && <button type="button" className="ws-link whitespace-normal text-right" onClick={() => replaceWithCurrent(row.id)}>{row.id === showingId ? "Save changes" : "Replace with current figures"}</button>}
+                      {row.id === showingId && hasUnsavedChanges && <button type="button" className="ws-link" onClick={undoChanges}>Undo changes</button>}
+                      <button type="button" id={`${removeButtonId}-${row.id}`} className="ws-link" onClick={() => setConfirmRemoveId(row.id)}>Remove<span className="sr-only"> {row.address}</span></button>
+                    </span>
+                  ),
+                },
+              ]}
+            />
+          </div>
 
           {leftOutCount > 0 && (
-            <p className="text-sm mt-4" style={{ ...BODY, color: COLORS.inkMuted }}>
+            <p className="mt-4" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
               {leftOutCount === 1 ? "1 property is" : `${leftOutCount} properties are`} left out of the totals and the comparison, because no price or no rent has been entered.
             </p>
           )}
-          {countedRows.length > 0 && <div className="grid lg:grid-cols-2 gap-6 mt-6">
-            <Panel tone="accent">
-              <p className="text-sm mb-2" style={{ fontFamily: FONT_FAMILY.body, fontWeight: 600, color: COLORS.ink }}>
-                {totals.count} {totals.count === 1 ? "property" : "properties"} together
-              </p>
-              <StatRow label="Total value" value={formatCurrency(totals.totalValue)} />
-              <StatRow label="Total loans" value={formatCurrency(totals.totalLoans)} />
-              <StatRow label="Total equity" value={formatCurrency(totals.totalEquity)} strong />
-              <StatRow label="Loans as a share of value" value={percent(totals.loanToValuePercent)} />
-              <StatRow label="Rent per month" value={formatCurrency(totals.monthlyRent)} />
-              <StatRow label="Cash flow per month" value={formatSignedCurrency(totals.monthlyCashFlow)} strong />
-              <StatRow label="Gross yield overall" value={percent(totals.grossYieldPercent)} />
-              <StatRow label="Cash needed to buy them all" value={formatCurrency(totals.capitalRequired)} />
-            </Panel>
-            <Panel>
-              <p className="text-sm mb-2" style={{ fontFamily: FONT_FAMILY.body, fontWeight: 600, color: COLORS.ink }}>How they compare</p>
-              {countedRows.length < 2 ? (
-                <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Save a second property with a price and a rent to see which one leads on what.</p>
-              ) : leaders.length === 0 ? (
-                <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>No property leads on any measure: the figures are tied.</p>
-              ) : (
-                <ul className="text-sm list-disc pl-5 space-y-1" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-                  {leaders.map((lead) => (
-                    <li key={lead.id}><strong>{lead.address}</strong>: {lead.metrics.map((metric) => METRIC_WORDS[metric]).join(", ")}.</li>
-                  ))}
-                </ul>
-              )}
-              {totals.negativeCashFlowCount > 0 && (
-                <p className="text-sm mt-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.clay }}>
-                  {totals.negativeCashFlowCount} of {totals.count} cost more each month than the rent brings in.
-                </p>
-              )}
-            </Panel>
-          </div>}
+          {countedRows.length > 0 && <TogetherFigures totals={totals} />}
+          {countedRows.length > 0 && <HowTheyCompare countedCount={countedRows.length} leaders={leaders} totals={totals} />}
         </>
       )}
 
@@ -312,6 +329,6 @@ export default function SavedProperties() {
           Every figure is calculated from the numbers you saved, not from market data. Opening a saved property replaces the figures in the sample workspace. Changes you have not saved are set aside and come back when you open that property again.
         </SourceNote>
       </div>
-    </section>
+    </Card>
   );
 }
