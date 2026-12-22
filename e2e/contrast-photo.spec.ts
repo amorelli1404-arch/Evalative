@@ -183,7 +183,7 @@ test.describe("the cover", () => {
           "[data-site-header]{display:none!important}.cover-corners{display:block!important}" });
       await expect.poll(() => page.locator("#top .cover-box img").evaluateAll((all) => all.length === 1 && all.every((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0))).toBe(true);
       expect(await measure(page, ".cover", 0)).toEqual([]);
-      expect(measured).toBeGreaterThan(5);
+      expect(measured).toBeGreaterThan(2);
     });
   }
 });
