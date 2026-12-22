@@ -61,8 +61,9 @@ type Follow = (e: MouseEvent<HTMLAnchorElement>, href: string) => void;
  * name, the links and "Log in". After 24px of scroll the same pill grows to
  * the page's width and gains the tower, the running chapter name and "Try the
  * sample". Its colour is the hour of the chapter that passes under it, and
- * from first light (07, the footer) it is paper. Every other page has the
- * paper one. Its parts only move by transform.
+ * from first light (07, the footer) it is paper. The other pages of the
+ * evening (page/EveningPage.tsx) pass their first hour as `evening`; the
+ * dashboards have the paper one. Its parts only move by transform.
  *
  * "Try the sample" is an outline until the cover's own button has left the
  * screen: never two filled buttons at once.
@@ -88,7 +89,7 @@ type Follow = (e: MouseEvent<HTMLAnchorElement>, href: string) => void;
  * shift the nav (design brief §2.15). Clerk's SignUpButton lives in the
  * Pricing section's Free card only.
  */
-export default function Header({ overlay = false }: { overlay?: boolean }) {
+export default function Header({ overlay = false, evening }: { overlay?: boolean; evening?: ChapterHour }) {
   const home = overlay;
   const [open, setOpen] = useState(false);
   const [sheet, setSheet] = useState<MenuId | null>(null);
@@ -105,7 +106,7 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
   const overFooter = useOverFooter();
   const cinema = useCinemaActive();
   const active = home ? activeId : null;
-  const hour = useHourUnderBar(home);
+  const hour = useHourUnderBar(home || Boolean(evening), evening ?? "sunset");
   const coverButtonGone = useCoverButtonGone(home);
 
   useEffect(() => {
@@ -186,7 +187,7 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
   );
 
   const pill = overlay && !scrolled && !open;
-  const paper = !home || hour === "dawn";
+  const paper = !(home || evening) || hour === "dawn";
   const hidden = hiddenByScroll && !open && !sheet;
   const showChapterUi = home && active !== null && !overFooter;
 
@@ -197,9 +198,9 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
         data-hidden={hidden ? "" : undefined}
         data-pill={pill ? "" : undefined}
         data-tone={paper ? "paper" : "ink"}
-        data-hour={home ? hour : undefined}
+        data-hour={home || evening ? hour : undefined}
         data-sheet={sheet ?? undefined}
-        className={`site-header ${overlay ? "fixed" : "sticky"} left-0 top-0 z-50 w-full ${paper ? "" : "mk-focus-dark"}`}
+        className={`site-header ${overlay || evening ? "fixed" : "sticky"} left-0 top-0 z-50 w-full ${paper ? "" : "mk-focus-dark"}`}
         onFocusCapture={() => setHiddenByScroll(false)}
       >
         <div className="header-row">
@@ -348,24 +349,24 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
 /* ------------------------------------------------------------------ */
 
 /** The hour of the chapter that is passing under the bar; "sunset" on the cover, "dawn" over the footer. */
-function useHourUnderBar(on: boolean): ChapterHour | "sunset" {
-  const [hour, setHour] = useState<ChapterHour | "sunset">("sunset");
+function useHourUnderBar(on: boolean, first: ChapterHour | "sunset"): ChapterHour | "sunset" {
+  const [hour, setHour] = useState(first);
   useEffect(() => {
     if (!on || !("IntersectionObserver" in window)) return;
-    const places = Array.from(document.querySelectorAll<HTMLElement>("[data-chapter][data-hour], [data-site-footer]"));
+    const places = Array.from(document.querySelectorAll<HTMLElement>(".chapter[data-hour], [data-site-footer]"));
     const under = new Set<Element>();
     // One thin strip at the height of the bar.
     const watch = new IntersectionObserver(
       (entries) => {
         entries.forEach((e) => (e.isIntersecting ? under.add(e.target) : under.delete(e.target)));
         const at = places.filter((el) => under.has(el)).pop();
-        setHour(!at ? "sunset" : ((at.dataset.hour as ChapterHour | undefined) ?? "dawn"));
+        setHour(!at ? first : ((at.dataset.hour as ChapterHour | undefined) ?? "dawn"));
       },
       { rootMargin: "-5% 0px -94% 0px" },
     );
     places.forEach((el) => watch.observe(el));
     return () => watch.disconnect();
-  }, [on]);
+  }, [on, first]);
   return hour;
 }
 

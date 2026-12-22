@@ -60,7 +60,7 @@ export default function BackToTop() {
       aria-hidden={!there}
       onClick={() => {
         void flyTo(0).then(() => {
-          const title = document.getElementById("hero-title");
+          const title = document.querySelector<HTMLElement>("#hero-title, [data-page-title]");
           title?.setAttribute("tabindex", "-1");
           title?.focus({ preventScroll: true });
         });

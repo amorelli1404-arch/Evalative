@@ -1,8 +1,5 @@
 import type { Metadata } from "next";
-import Header from "../../components/marketing/Header";
-import Footer from "../../components/marketing/Footer";
-import { MARKETING_COLORS as C, MARKETING_FONT as F } from "../../components/marketing/tokens";
-import { Eyebrow, SectionTitle } from "../../components/marketing/ui";
+import LegalDocument, { type LegalSection } from "../../components/marketing/page/LegalDocument";
 
 /**
  * app/terms/page.tsx
@@ -18,12 +15,7 @@ export const metadata: Metadata = {
   alternates: { canonical: "/terms" },
 };
 
-interface Section {
-  heading: string;
-  body: string[];
-}
-
-const SECTIONS: Section[] = [
+const SECTIONS: LegalSection[] = [
   {
     heading: "1. Acceptance of terms",
     body: [
@@ -96,43 +88,5 @@ const SECTIONS: Section[] = [
 ];
 
 export default function TermsPage() {
-  return (
-    <>
-      <a href="#main" className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:bg-white focus:px-4 focus:py-2">
-        Skip to content
-      </a>
-      <Header />
-      <main id="main" className="w-full" style={{ backgroundColor: C.white }}>
-        <div className="w-full" style={{ backgroundColor: C.ivory }}>
-          <div className="mx-auto w-full max-w-[760px] px-5 py-16 sm:px-8 md:py-20">
-            <Eyebrow>Legal</Eyebrow>
-            <SectionTitle as="h1" className="mt-5">
-              Terms of Service
-            </SectionTitle>
-            <p className="mt-4" style={{ fontFamily: F.mono, fontSize: "13px", color: C.inkMuted }}>
-              Last updated: December 18, 2026
-            </p>
-          </div>
-        </div>
-
-        <div className="mx-auto flex w-full max-w-[760px] flex-col gap-10 px-5 py-14 sm:px-8 md:py-20">
-          {SECTIONS.map((section) => (
-            <section key={section.heading}>
-              <h2 className="mb-3" style={{ fontFamily: F.display, fontSize: "22px", fontWeight: 600, lineHeight: 1.25, color: C.ink }}>
-                {section.heading}
-              </h2>
-              <div className="flex max-w-[68ch] flex-col gap-3">
-                {section.body.map((para, i) => (
-                  <p key={i} style={{ fontFamily: F.sans, fontSize: "16px", lineHeight: 1.7, color: C.inkMuted }}>
-                    {para}
-                  </p>
-                ))}
-              </div>
-            </section>
-          ))}
-        </div>
-      </main>
-      <Footer />
-    </>
-  );
+  return <LegalDocument title="Terms of Service" updated="December 18, 2026" sections={SECTIONS} />;
 }
