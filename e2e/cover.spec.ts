@@ -104,11 +104,21 @@ test("turning the screen never shows the old photo in the new shape", async ({ p
     await new Promise((r) => setTimeout(r, 1500));
     await route.continue().catch(() => undefined);
   });
+  // The page writes it down itself: on a busy computer the moment can be over before the test looks.
+  await page.evaluate(() => {
+    const el = document.querySelector<HTMLElement>(".cover-stage")!;
+    const seen: string[] = [];
+    Object.assign(window, { turned: seen });
+    new MutationObserver(() => {
+      const state = el.dataset.sunsetStage;
+      seen.push(state || `photo at ${getComputedStyle(document.querySelector(".cover-box img")!).opacity}`);
+    }).observe(el, { attributes: true, attributeFilter: ["data-sunset-stage"] });
+  });
   await page.setViewportSize({ width: 1024, height: 768 });
-  // Without a GPU the stage may already have given way to the still photo ("leaving").
-  await expect(stage).toHaveAttribute("data-sunset-stage", /^(leaving)?$/);
-  if ((await stage.getAttribute("data-sunset-stage")) === "") await expect(photo).toHaveCSS("opacity", "0"); // the blurred placeholder shows
-  await expect(stage).toHaveAttribute("data-sunset-stage", /ready|leaving/, { timeout: 20_000 });
+  const seen = () => page.evaluate(() => (window as unknown as { turned: string[] }).turned.join(", "));
+  // While the canvas is away the photo is hidden too, and the blurred placeholder shows. Without a GPU
+  // the stage may already have given way to the still photo ("leaving").
+  await expect.poll(seen, { timeout: 30_000 }).toMatch(/^(leaving|photo at 0, (ready|leaving)(, leaving)?)$/);
   await expect(photo).toHaveCSS("opacity", "1");
   await page.unrouteAll({ behavior: "ignoreErrors" });
 });
