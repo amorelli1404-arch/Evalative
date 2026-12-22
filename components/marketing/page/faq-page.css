@@ -487,4 +487,7 @@
   .faq details::details-content {
     content-visibility: visible;
   }
+  .faq .drawer details:not([open]) > .drawer__answer {
+    opacity: 1;
+  }
 }

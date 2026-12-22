@@ -168,6 +168,7 @@ export default function SampleReportModal({
   return createPortal(
     <div
       ref={backdropRef}
+      data-lenis-prevent=""
       className="evening-dialog fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-6"
       style={{ backgroundColor: "rgb(12 8 12 / 0.78)" }}
       onClick={onClose}

@@ -90,7 +90,8 @@ export function scrollToChapter(id: string, { pushHash = true }: { pushHash?: bo
     window.history.pushState(window.history.state, "", `#${id}`);
   }
   if (reduce) section.scrollIntoView({ block: "start" });
-  else void flyTo(section, 0);
+  // A chapter's own heading sits far below its edge; any other target stops under the header.
+  else void flyTo(section, isChapterId(id) ? 0 : -104);
   focusAfterScroll(document.getElementById(`${id}-title`) ?? section);
   return true;
 }

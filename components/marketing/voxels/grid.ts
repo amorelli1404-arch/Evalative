@@ -13,6 +13,8 @@ export interface Paint {
   vary?: number;
   /** 0 to 1: gives light of its own (windows, lamps). */
   light?: number;
+  /** One cell wide (palms): kept in the small version too. */
+  thin?: boolean;
 }
 
 export interface Shape {
@@ -298,16 +300,17 @@ export class Grid {
       for (let z = 0; z < g.d; z++)
         for (let x = 0; x < g.w; x++) {
           const votes = new Map<number, number>();
-          let filled = 0;
+          let filled = 0, thin = 0;
           for (let a = 0; a < by; a++)
             for (let b = 0; b < by; b++)
               for (let c = 0; c < by; c++) {
                 const p = this.at(x * by + a, y * by + b, z * by + c);
                 if (!p) continue;
                 filled++;
+                if (this.paints[p].thin) thin++;
                 votes.set(p, (votes.get(p) ?? 0) + (this.paints[p].light ? 1.7 : 1));
               }
-          if (filled < by * by * 0.8) continue;
+          if (filled < by * by * 0.8 && thin < 2) continue;
           let best = 0, most = 0;
           votes.forEach((n, p) => {
             if (n > most) [best, most] = [p, n];

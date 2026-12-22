@@ -697,3 +697,13 @@ html.motion-ok .needs-seen[data-seen] .wax {
     box-shadow: none;
   }
 }
+/* The photo goes dark, so that the first sky (street.css .daybreak) begins without a seam. */
+#pricing > .photo-body::after {
+  content: "";
+  position: absolute;
+  z-index: 0;
+  inset: auto 0 0;
+  height: 190px;
+  pointer-events: none;
+  background: linear-gradient(180deg, rgb(20 17 28 / 0), rgb(20 17 28 / 0.7) 55%, rgb(20 17 28));
+}

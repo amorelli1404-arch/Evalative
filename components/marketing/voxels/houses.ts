@@ -43,6 +43,7 @@ function oak(g: Grid, x: number, z: number, height: number, r: number, seed = 0)
 function palm(g: Grid, x: number, z: number, height: number) {
   const trunk = g.mix(118, 88, 66, 0.12);
   const frond = g.mix(82, 104, 52, 0.18);
+  g.paints[trunk].thin = g.paints[frond].thin = true;
   for (let y = 0; y < height; y++) {
     g.set(x + Math.round(Math.sin(y / 9) * 0.8), GROUND + y, z, trunk);
     g.set(x + Math.round(Math.sin((y + 1) / 9) * 0.8), GROUND + y, z, trunk);

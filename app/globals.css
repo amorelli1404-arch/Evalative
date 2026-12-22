@@ -417,6 +417,11 @@ a:focus-visible {
     transform: none;
   }
 }
+@media (forced-colors: active) {
+  .mk-btn {
+    border: 1px solid ButtonText;
+  }
+}
 .mk-btn--gold {
   border: 1px solid #D4AF37;
   background-color: #D4AF37;
@@ -499,6 +504,11 @@ html {
   overflow-x: clip;
   /* No child margin may leak out of a chapter (it would show main's white between chapters). */
   display: flow-root;
+}
+@supports not (overflow: clip) {
+  body {
+    overflow-x: hidden; /* set on body alone it counts for the window: sticky parts keep working */
+  }
 }
 .chapter[data-theme="ivory"] {
   background-color: #F8F6F1;

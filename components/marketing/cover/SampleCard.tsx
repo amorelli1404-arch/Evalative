@@ -63,7 +63,7 @@ export default function SampleCard({ decision, onDecision }: { decision: SampleD
   }, []);
 
   return (
-    <div role="group" aria-label="Sample verdict" className="cover-card">
+    <div role="group" aria-label="Sample verdict" className="cover-card" data-quiet="">
       <p className="cover-card__top">
         <span>Sample verdict</span>
         <span>

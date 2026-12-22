@@ -27,7 +27,8 @@ const SKY =
 
 const VIEWS = [
   { id: "wide", box: "0 0 2400 1565", x: 1200, y: 742, size: 400, className: "[@media(max-aspect-ratio:3/4)]:hidden" },
-  { id: "tall", box: "1048 0 880 1565", x: 1488, y: 712, size: 164, className: "hidden [@media(max-aspect-ratio:3/4)]:block" },
+  // On the chimney (its top is at 596), so that no letter stands behind it.
+  { id: "tall", box: "1048 0 880 1565", x: 1488, y: 588, size: 164, className: "hidden [@media(max-aspect-ratio:3/4)]:block" },
 ] as const;
 
 export default function BackdropWord({ children }: { children: string }) {

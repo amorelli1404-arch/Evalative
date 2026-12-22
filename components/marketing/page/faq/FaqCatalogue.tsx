@@ -133,7 +133,14 @@ function useMarkedWords(root: { current: HTMLElement | null }, words: string[]) 
 }
 
 const cardOf = (id: string) => (id ? document.getElementById(id)?.closest<HTMLDetailsElement>("details.drawer__card") ?? null : null);
-const hashId = () => decodeURIComponent(window.location.hash.slice(1));
+const hashId = () => {
+  const raw = window.location.hash.slice(1);
+  try {
+    return decodeURIComponent(raw);
+  } catch {
+    return raw; // a damaged link, such as /faq#100%
+  }
+};
 
 export default function FaqCatalogue({ children }: { children?: ReactNode }) {
   const listRef = useRef<HTMLDivElement>(null);

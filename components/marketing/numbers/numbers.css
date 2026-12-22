@@ -77,3 +77,18 @@
   align-self: flex-end;
   margin-bottom: 0.1em;
 }
+/* No figure at all: a dash in its own slot. */
+.drums__none {
+  padding: 0 0.18em;
+  margin-bottom: 0.2em;
+  color: #f3dca4;
+}
+/* Paper takes the figure itself, not a picture of the machine. */
+@media print {
+  .drums__frame {
+    display: none;
+  }
+  .drums::after {
+    content: attr(data-figure);
+  }
+}

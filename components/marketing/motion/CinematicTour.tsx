@@ -741,6 +741,7 @@ html.motion-ok .cinema-track[data-mode="pending"] .cinema-static,
 .chip-total__label{white-space:nowrap;font-size:13px;font-weight:500;color:#D8CDC0}
 .chip-total__value{font-family:var(--font-playfair);font-weight:600;font-size:24px;line-height:1.1;color:#F0D48A;font-variant-numeric:lining-nums tabular-nums;min-width:7ch}
 .chip-corner{display:none}
+@media (max-width:359px){.chip-room{max-width:none}.chip-total{top:calc(var(--cin-chip-top) + 62px)}}
 @media ${DESKTOP_MEDIA}{
   .cinema-chip{padding:9px 14px;max-width:calc(50% - var(--cin-edge) - var(--cin-ix) - 8px)}
   .chip-room__sub{display:none}

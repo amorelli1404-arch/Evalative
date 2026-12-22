@@ -1001,7 +1001,7 @@ html.motion-ok .floors--sample[data-seen] .chamber::after {
   position: absolute;
   inset: auto 0 0;
   height: 190px;
-  background: linear-gradient(180deg, rgb(12 10 17 / 0), rgb(12 10 17 / 0.7) 55%, rgb(12 10 17));
+  background: linear-gradient(180deg, rgb(20 17 28 / 0), rgb(20 17 28 / 0.7) 55%, rgb(20 17 28));
   pointer-events: none;
 }
 
@@ -1020,7 +1020,8 @@ html.motion-ok .floors--sample[data-seen] .chamber::after {
 }
 /* One sheet, folded in thirds as it came out of the envelope. It stands in a
    zigzag: every fold is a hinge, so the next third starts where the last ends. */
-@property --fold {
+/* Its own name: a registered property holds for the whole site (pricing.css has a colour called --fold). */
+@property --letter-fold {
   syntax: "<angle>";
   inherits: true;
   initial-value: 0deg;
@@ -1077,7 +1078,7 @@ html.motion-ok .floors--sample[data-seen] .chamber::after {
 }
 @media (min-width: 900px) {
   .letter {
-    --fold: 14deg;
+    --letter-fold: 14deg;
     display: grid;
     grid-template-columns: repeat(3, 1fr);
     width: 105%; /* what the folds take from it */
@@ -1089,17 +1090,17 @@ html.motion-ok .floors--sample[data-seen] .chamber::after {
   }
   .letter__third {
     --third: 33.3333cqw;
-    --in: calc(var(--third) * (1 - cos(var(--fold))));
+    --in: calc(var(--third) * (1 - cos(var(--letter-fold))));
     transform-origin: 0 50%;
   }
   .letter__third:nth-child(1) {
-    transform: rotateY(var(--fold));
+    transform: rotateY(var(--letter-fold));
   }
   .letter__third:nth-child(2) {
-    transform: translate3d(calc(var(--in) * -1), 0, calc(var(--third) * sin(var(--fold)) * -1)) rotateY(calc(var(--fold) * -1));
+    transform: translate3d(calc(var(--in) * -1), 0, calc(var(--third) * sin(var(--letter-fold)) * -1)) rotateY(calc(var(--letter-fold) * -1));
   }
   .letter__third:nth-child(3) {
-    transform: translate3d(calc(var(--in) * -2), 0, 0) rotateY(var(--fold));
+    transform: translate3d(calc(var(--in) * -2), 0, 0) rotateY(var(--letter-fold));
   }
   /* The sun comes up on the left: the thirds that turn away from it are in shade. */
   .letter__third:nth-child(1) .letter__side {
@@ -1131,10 +1132,10 @@ html.motion-ok .floors--sample[data-seen] .chamber::after {
     background: radial-gradient(closest-side, rgb(74 40 14 / 0.55), transparent);
   }
   html.motion-ok .letter:not([data-seen]) {
-    --fold: 68deg;
+    --letter-fold: 68deg;
   }
   html.motion-ok .letter[data-seen] {
-    transition: --fold 1300ms var(--ease-enter);
+    transition: --letter-fold 1300ms var(--ease-enter);
   }
 }
 

@@ -109,7 +109,7 @@ export default function PlanLedger() {
   const sheetRef = useRef<HTMLDivElement>(null);
   const topRef = useRef<HTMLDivElement>(null);
   const edgeRef = useRef<HTMLSpanElement>(null);
-  useSeen(sheetRef, 0.3);
+  useSeen(sheetRef, 0.12); // a long sheet: as soon as the names of the plans are in view
 
   // The names of the plans need paper behind them once lines pass under them.
   useEffect(() => {

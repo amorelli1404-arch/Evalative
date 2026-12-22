@@ -127,6 +127,7 @@
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  padding-block: 8px;
   font: 500 15px/1.35 var(--font-montserrat);
   color: var(--on-night-soft);
 }

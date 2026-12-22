@@ -1079,6 +1079,15 @@ html.js .nav-top--plain {
   .header-pill__half {
     border: 1px solid CanvasText;
   }
+  .header-pill__half:first-child {
+    border-right: 0;
+  }
+  .header-pill__half + .header-pill__half {
+    border-left: 0;
+  }
+  .site-header .header-cta {
+    border: 1px solid ButtonText;
+  }
   .nav-stock {
     border: 1px solid CanvasText;
   }

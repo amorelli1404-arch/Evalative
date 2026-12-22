@@ -245,6 +245,16 @@ html.motion-ok .tape[data-seen] .tape__strip {
     font-size: 14px;
   }
 }
+@media (max-width: 359px) {
+  .parts__foot {
+    column-gap: 12px;
+  }
+  .parts__foot .dial,
+  .parts__foot .seal {
+    width: 58px;
+    height: 58px;
+  }
+}
 
 /* The model on the lawn of the chapter's photo. */
 .verdict-house {
@@ -371,6 +381,7 @@ html.motion-ok .report-dialog {
   }
 }
 .report-tabs {
+  flex: none;
   display: flex;
   gap: 26px;
   margin-top: 18px;

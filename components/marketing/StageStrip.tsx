@@ -36,7 +36,7 @@ export function coverLedgerItems(): LedgerItem[] {
 
 function CoverLedger() {
   return (
-    <div role="group" aria-label="Company stage" className="cover-status">
+    <div role="group" aria-label="Company stage" className="cover-status" data-quiet="">
       <dl>
         {coverLedgerItems().map((item) => (
           <div key={item.k}>

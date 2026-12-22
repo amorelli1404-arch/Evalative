@@ -173,8 +173,19 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
     const onKey = (e: KeyboardEvent) => {
       if (e.key === "Escape") closeMenu(true);
     };
+    // Like the desktop sheets: a press or the focus anywhere else closes it.
+    const header = menu?.closest("[data-site-header]");
+    const away = (e: Event) => {
+      if (header && e.target instanceof Node && !header.contains(e.target)) closeMenu(false);
+    };
     window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("focusin", away);
+    return () => {
+      window.removeEventListener("keydown", onKey);
+      document.removeEventListener("pointerdown", away);
+      document.removeEventListener("focusin", away);
+    };
   }, [open, closeMenu]);
 
   // Close the menu if the viewport grows to the desktop header.

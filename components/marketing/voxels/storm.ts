@@ -248,7 +248,11 @@ export function startStorm({ canvas, root, onReady, onFail }: StormOptions): Sto
     open = ready ? Math.max(0, open - dt / 5.2) : 0;
     const wind = Math.max(wild > 0.12 ? smooth(0.12, 0.8, wild) : 0, open > 0 ? smooth(0, 0.35, open) * smooth(1, 0.8, open) : 0);
     gust += (wind - gust) * (1 - Math.exp(-dt * (wind > gust ? 3.4 : 2)));
-    if (gust < 0.004 && wind === 0) gust = 0;
+    if (gust < 0.004 && wind === 0) {
+      // One more picture without them: nothing may stay behind when the drawing stops.
+      if (gust > 0) dirty = true;
+      gust = 0;
+    }
     if (gust > 0 || open > 0) busy = true;
     if (!ready) flock.forEach((name) => kitchen.get(name, true));
     if (busy || moving) time += dt;
@@ -270,7 +274,8 @@ export function startStorm({ canvas, root, onReady, onFail }: StormOptions): Sto
         const size = (phone ? 1.7 : 2.9) + h3 * (phone ? 1.1 : 2.6);
         // It is gone before its edge reaches a line of text, or a house that stands.
         const room = size * 34 * seen;
-        const free = Math.min(calmAt(quiet, x * seen, at * seen, room + 40), calmAt(standing, x * seen, at * seen, room + 20));
+        // As the storm dies down they shrink away.
+        const free = Math.min(1, gust / 0.25) * Math.min(calmAt(quiet, x * seen, at * seen, room + 40), calmAt(standing, x * seen, at * seen, room + 20));
         if (free < 0.05) return;
         placed.push({
           shape: body,

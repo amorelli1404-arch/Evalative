@@ -28,14 +28,16 @@ export default function VoxelLayer() {
     };
     const begin = () => {
       if (gone) return;
-      import("./storm").then(
-        ({ startStorm }) => {
+      import("./storm")
+        .then(({ startStorm }) => {
           if (gone || !html.classList.contains("motion-ok")) return;
           storm = startStorm({ canvas, root, onReady: () => html.classList.add("voxels-on"), onFail: fail });
           if (!storm) fail();
-        },
-        fail,
-      );
+        })
+        // Not loaded, or it threw while starting (a shader the driver refuses): the still pictures.
+        .catch(() => {
+          if (!gone) fail();
+        });
     };
     const later = () => {
       if (typeof window.requestIdleCallback === "function") window.requestIdleCallback(begin, { timeout: 2000 });

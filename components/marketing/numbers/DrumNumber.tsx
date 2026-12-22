@@ -65,11 +65,11 @@ export default function DrumNumber({ value, label, play = true, className = "", 
   const digits = value.replace(/\D/g, "").length;
   let place = 0;
   return (
-    <span ref={ref} className={`drums ${className}`} style={style} data-ready={ready || undefined}>
+    <span ref={ref} className={`drums ${className}`} style={style} data-ready={ready || undefined} data-figure={value}>
       <span className="sr-only">{label ?? value}</span>
       <span aria-hidden="true" className="drums__frame">
         {Array.from(value).map((ch, i) => {
-          if (!/\d/.test(ch)) return <span key={`${i}-${ch}`} className={/[$%+\-−]/.test(ch) ? "drums__sign" : "drums__mark"}>{ch}</span>;
+          if (!/\d/.test(ch)) return <span key={`${i}-${ch}`} className={ch === "\u2014" ? "drums__none" : /[$%+\-−]/.test(ch) ? "drums__sign" : "drums__mark"}>{ch}</span>;
           const fromRight = digits - 1 - place++;
           return (
             <span key={`d${i}`} className="drums__window">

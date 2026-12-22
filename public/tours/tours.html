@@ -105,8 +105,9 @@
   @media (pointer: coarse) { body.manual #fwd { display: grid; } #help .keys { display: none; } }
   @media (max-width: 1099px) { #help { bottom: auto; top: 162px; } }
   /* Presenter mode: when the mouse rests, the buttons and cursor step aside (never fades the 3D canvas) */
-  body.idle .top.on { opacity: 0; pointer-events: none; }
-  body.idle .top.on * { pointer-events: none; }
+  body.idle .top.on:not(:focus-within) { opacity: 0; pointer-events: none; }
+  body.idle .top.on:not(:focus-within) * { pointer-events: none; }
+  #scene:focus { outline: none; }
   body.idle, body.idle #scene { cursor: none; }
   #cut { position: fixed; inset: 0; background: var(--ground); opacity: 0; pointer-events: none; transition: opacity 350ms linear; }
 
@@ -265,6 +266,12 @@
     #homefacts { margin-top: 8px; }
     .introgo { margin-top: 14px; }
   }
+  /* Tablets: the room, the credit and the listing card each keep their own corner. */
+  @media (min-width: 641px) and (max-width: 1180px) {
+    .room { left: auto; right: 20px; bottom: 88px; transform: none; }
+    .room.swap { transform: translateY(5px); }
+    #credit { max-width: calc(100vw - 390px); text-wrap: balance; }
+  }
   @media (max-width: 640px) {
     #intro { --cell: 2px; }
     .introin { padding: 68px 20px 224px; }
@@ -305,7 +312,7 @@
 <body>
 <main>
 
-<canvas id="scene" aria-label="Live 3D flight through the home"></canvas>
+<canvas id="scene" tabindex="-1" aria-label="Live 3D flight through the home"></canvas>
 
 <div id="hud" aria-hidden="true">
   <div class="plate rec"><i class="dot"></i><span><span id="reclabel">Live</span> <span id="timer">00:00</span></span></div>
@@ -315,7 +322,7 @@
 
 <div id="cut" aria-hidden="true"></div>
 <div id="tag" aria-hidden="true"><i class="pin"></i><i class="line"></i><div class="label"><div class="name" id="tag-name"></div><div class="val" id="tag-val"></div><div class="pick" id="tag-pick">Add to my picks</div></div></div>
-<div id="help">Drag to look.<span class="keys"> <b>W A S D</b> to fly, <b>Q E</b> down and up.</span> Tap a price tag to pick it.</div>
+<div id="help">Drag to look.<span class="keys"> <b>W A S D</b> to fly, <b>Q E</b> down and up, <b>arrow keys</b> to turn, <b>T</b> to pick.</span> Tap a price tag to pick it.</div>
 <button id="fwd" aria-label="Hold to fly forward"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></button>
 <div id="total" role="status"><span class="tag">Furniture tagged in this home</span><b id="total-val">$0</b><span class="sub"><span id="count"></span> items valued, demo estimates</span></div>
 
@@ -462,6 +469,8 @@
     ["hud", "top", "card", "credit"].forEach(function (id) { $(id).classList.add("on"); });
     if (window.matchMedia("(max-width: 640px)").matches) collapse(true);
     startHum();
+    // The button is gone: the next Tab starts at the top bar.
+    $("scene").focus({ preventScroll: true });
   });
 
   $("mute").addEventListener("click", function () { setMuted(!muted); });
@@ -780,12 +789,16 @@ canvas.addEventListener("pointermove", (e) => {
 $("fwd").addEventListener("pointerdown", (e) => { fwdHeld = true; $("fwd").setPointerCapture(e.pointerId); });
 ["pointerup", "pointercancel"].forEach((n) => $("fwd").addEventListener(n, () => { fwdHeld = false; }));
 
-// Tap a price tag to pick that piece (manual mode).
-$("tag").addEventListener("click", () => {
+// Tap a price tag, or press T, to pick that piece (manual mode).
+function pick() {
   if (!manual || current < 0) return;
   const before = picksTotal();
   if (picks.has(current)) picks.delete(current); else picks.add(current);
   paintPick(); refreshSum(before);
+}
+$("tag").addEventListener("click", pick);
+window.addEventListener("keydown", (e) => {
+  if (manual && !e.repeat && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.toLowerCase() === "t") pick();
 });
 function paintPick() {
   const on = picks.has(current);
@@ -823,7 +836,8 @@ app.on("update", (dt) => {
     // Your hands on the sticks: gentle acceleration so it glides instead of jerking.
     const speed = (keys.has("shift") ? 3.4 : 1.7) * FLY.s;
     const f = (keys.has("w") || keys.has("arrowup") || fwdHeld ? 1 : 0) - (keys.has("s") || keys.has("arrowdown") ? 1 : 0);
-    const r = (keys.has("d") || keys.has("arrowright") ? 1 : 0) - (keys.has("a") || keys.has("arrowleft") ? 1 : 0);
+    const r = (keys.has("d") ? 1 : 0) - (keys.has("a") ? 1 : 0);
+    yawT += ((keys.has("arrowleft") ? 1 : 0) - (keys.has("arrowright") ? 1 : 0)) * 1.6 * dt;   // the arrows turn the view
     const up = (keys.has("e") || keys.has(" ") ? 1 : 0) - (keys.has("q") ? 1 : 0);
     want.set((-Math.sin(yaw) * f + Math.cos(yaw) * r) * speed, up * speed * 0.6, (-Math.cos(yaw) * f - Math.sin(yaw) * r) * speed);
     vel.lerp(vel, want, 1 - Math.exp(-dt * 5));

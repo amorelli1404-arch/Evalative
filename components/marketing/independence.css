@@ -347,6 +347,7 @@
   --frame-low: #6b6a74;
   position: relative;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   grid-template-rows: auto 1fr;
   gap: 6px;
   height: 100%;
@@ -579,5 +580,17 @@ html.motion-ok .needs-seen[data-seen] :is(.houses__attic, .window[data-on] :is(.
     color: #1a1a1a !important;
     background: none !important;
     box-shadow: none !important;
+  }
+}
+@media (max-width: 359px) {
+  .houses td {
+    padding-inline: 11px;
+  }
+  .window::after {
+    inset-inline: -4px;
+  }
+  .window__glass {
+    padding-inline: 6px;
+    font-size: 12.5px;
   }
 }

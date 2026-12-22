@@ -38,6 +38,7 @@
   position: absolute;
   inset: 0;
   z-index: 1;
+  overflow: hidden; /* Safari 15 */
   overflow: clip;
   pointer-events: none;
 }
@@ -217,6 +218,9 @@ html.motion-ok:not(.voxels-off) .house-slot img {
 @media (forced-colors: active) {
   .hand-light {
     display: none;
+  }
+  .evening .cover-button {
+    border: 1px solid ButtonText !important;
   }
 }
 

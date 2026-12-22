@@ -298,10 +298,13 @@ html.motion-ok .cover-card {
 .cover-card__top {
   display: flex;
   justify-content: space-between;
-  gap: 16px;
+  gap: 12px;
   font-size: 13px;
   font-weight: 500;
   color: #d9d3c8;
+}
+.cover-card__top span:first-child {
+  flex: none;
 }
 .cover-card__tabs {
   display: grid;
