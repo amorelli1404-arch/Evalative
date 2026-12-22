@@ -366,6 +366,11 @@
     justify-content: flex-end;
     gap: 6px;
     padding-right: 7px;
+    /* On the cover this box slides over the last nav link: only its controls take the pointer. */
+    pointer-events: none;
+  }
+  .header-account :is(a, button) {
+    pointer-events: auto;
   }
   .header-auth {
     display: flex;

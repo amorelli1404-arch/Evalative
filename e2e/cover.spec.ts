@@ -142,3 +142,23 @@ test("the last letter is never hidden by a tower", async ({ page }, info) => {
     expect(seen, `${width}x${height}`).toBeGreaterThan(0.5);
   }
 });
+
+test("every header control takes the pointer over its whole width, on the cover and after it", async ({ page }) => {
+  await page.goto("/");
+  const header = page.locator("[data-site-header]");
+  const covered = () =>
+    header.locator("a, button").evaluateAll((els) =>
+      els
+        .filter((el) => el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && el.getBoundingClientRect().width > 0)
+        .filter((el) => {
+          const box = el.getBoundingClientRect();
+          return [0.15, 0.5, 0.85].some((part) => !el.contains(document.elementFromPoint(box.x + box.width * part, box.y + box.height / 2)));
+        })
+        .map((el) => (el.textContent ?? "").trim() || el.getAttribute("aria-label")),
+    );
+  await expect(header).toHaveAttribute("data-pill", "");
+  await expect.poll(covered).toEqual([]);
+  await page.evaluate(() => window.scrollTo({ top: innerHeight * 1.6, behavior: "instant" }));
+  await expect(header).not.toHaveAttribute("data-pill", "");
+  await expect.poll(covered).toEqual([]);
+});
