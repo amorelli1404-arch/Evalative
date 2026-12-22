@@ -89,7 +89,7 @@ test("film scrubs monotonically with the right rooms and totals", async ({ page,
     const p = i / 10;
     await scrollToY(page, filmTop + p * (filmH - vh), 1400);
     times.push(await page.locator(".cinema-video").evaluate((v: HTMLVideoElement) => v.currentTime));
-    const room = (await page.locator("[data-cinema-room]").textContent())?.trim().toUpperCase() ?? "";
+    const room = (await page.locator("[data-cinema-room]").textContent())?.trim() ?? "";
     if (room && rooms[rooms.length - 1] !== room) rooms.push(room);
     if (i === 1 || i === 5 || i === 9) {
       await expect(label).toBeVisible();
