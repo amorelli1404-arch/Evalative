@@ -196,6 +196,8 @@ a:focus-visible {
   --ws-ink-faint: #8D9AA5;
   --ws-accent: #8FBCD4;
   --ws-ochre: #DDB171;
+  --ws-gold: #F0BC5E;
+  --ws-gold-light: #F9DFAE;
 
   /* Interface feedback: 150-250ms. */
   --ws-fast: 150ms;
@@ -726,6 +728,366 @@ a.ws-row:active,
   animation: ws-dial var(--ws-draw) var(--ws-ease) backwards;
 }
 
+/* ---------------------------------------------------------------------
+ * The first screen: a home's photograph behind the whole frame, with the
+ * sidebar, the top bar and the home's figures as dark glass over it.
+ * ------------------------------------------------------------------- */
+:root {
+  --ws-stage-h: 62vh;
+  /* The photo glides once, slowly, then rests. */
+  --ws-glide: 4500ms;
+  /* Dark enough that small muted type stays readable over a white wall in the sun. */
+  --ws-glass: rgba(15, 21, 27, 0.86);
+}
+@media (min-width: 1280px) {
+  :root {
+    --ws-stage-h: clamp(700px, calc(100vh - var(--ws-header-h) - var(--ws-gap)), 980px);
+  }
+}
+.ws-frame {
+  position: relative;
+  isolation: isolate;
+}
+/* The photo reaches the edges of a window wider than the frame. */
+main:has(.ws-backdrop) {
+  overflow-x: clip;
+}
+.ws-backdrop {
+  position: absolute;
+  z-index: -1;
+  top: 0;
+  inset-inline: min(0px, calc((1680px - 100vw) / 2));
+  height: 62vh;
+  overflow: hidden;
+}
+.ws-backdrop-photo {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform-origin: 50% 60%;
+  animation: ws-glide var(--ws-glide) var(--ws-ease) backwards;
+}
+.ws-backdrop-scrim {
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(to top, var(--ws-canvas) 0%, rgba(12, 18, 23, 0) 42%),
+    linear-gradient(100deg, rgba(12, 18, 23, 0.7) 0%, rgba(12, 18, 23, 0.42) 50%, rgba(12, 18, 23, 0.1) 100%);
+}
+@media (min-width: 1280px) {
+  .ws-backdrop {
+    height: calc(var(--ws-header-h) + var(--ws-stage-h) * 0.86);
+  }
+  .ws-backdrop-scrim {
+    background-image:
+      linear-gradient(to top, var(--ws-canvas) 0%, rgba(12, 18, 23, 0) 26%),
+      linear-gradient(100deg, rgba(12, 18, 23, 0.6) 14%, rgba(12, 18, 23, 0.42) 42%, rgba(12, 18, 23, 0) 68%);
+  }
+}
+/* A customer's photo can have a bright sky: darker behind the name, right across. */
+.ws-backdrop[data-own="true"] .ws-backdrop-scrim::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: rgba(12, 18, 23, 0.45);
+}
+@media (min-width: 1280px) {
+  .ws-backdrop[data-own="true"] .ws-backdrop-scrim::before {
+    background-color: transparent;
+    background-image: linear-gradient(to bottom, rgba(12, 18, 23, 0.56) 0, rgba(12, 18, 23, 0.56) 290px, rgba(12, 18, 23, 0) 460px);
+  }
+}
+@keyframes ws-glide {
+  from {
+    opacity: 0;
+    transform: scale(1.09) translateY(1.5%);
+  }
+  18% {
+    opacity: 1;
+  }
+}
+
+.ws-glass,
+.ws-frame:has(.ws-backdrop) .ws-sidebar,
+.ws-frame:has(.ws-backdrop) .ws-bar-panel {
+  background-color: var(--ws-glass);
+  border: 1px solid rgba(238, 241, 243, 0.1);
+  -webkit-backdrop-filter: blur(16px) saturate(1.2);
+  backdrop-filter: blur(16px) saturate(1.2);
+}
+/* Small controls that lie straight on the photo on narrow screens. */
+.ws-frame:has(.ws-backdrop) .ws-pill:not([aria-current]),
+.ws-frame:has(.ws-backdrop) .ws-over-photo {
+  background-color: var(--ws-glass) !important;
+  color: var(--ws-ink) !important;
+}
+.ws-frame .ws-bar {
+  transition: background-color var(--ws-fast) ease;
+}
+.ws-frame:has(.ws-backdrop[data-scrolled="false"]) .ws-bar {
+  background-color: transparent;
+}
+
+.ws-stage {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ws-gap);
+}
+.ws-stage-header {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: flex-end;
+  min-height: calc(62vh - 250px);
+  padding-bottom: 20px;
+  text-shadow: 0 1px 18px rgba(12, 18, 23, 0.55);
+}
+.ws-stage-crumbs {
+  margin-bottom: 10px;
+}
+.ws-stage-left,
+.ws-stage-right {
+  display: flex;
+  flex-direction: column;
+  gap: var(--ws-gap);
+  min-width: 0;
+}
+.ws-stage-card {
+  padding: 16px;
+  border-radius: var(--ws-radius-panel);
+  min-width: 0;
+}
+.ws-stage-map {
+  height: 220px;
+  border-radius: calc(var(--ws-radius) + 2px);
+}
+@media (min-width: 768px) and (max-width: 1279px) {
+  .ws-stage {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+  }
+  .ws-stage-header,
+  .ws-stage-path {
+    grid-column: 1 / -1;
+  }
+  .ws-stage-path {
+    order: 1;
+  }
+}
+@media (min-width: 1280px) {
+  .ws-stage {
+    display: grid;
+    grid-template-columns: minmax(250px, 280px) minmax(0, 1fr) minmax(270px, 296px);
+    grid-template-rows: 1fr auto;
+    min-height: var(--ws-stage-h);
+  }
+  .ws-stage-header {
+    grid-area: 1 / 1 / 2 / 3;
+    justify-content: flex-start;
+    min-height: 0;
+    padding: 8px 0 24px 4px;
+  }
+  .ws-stage-left {
+    grid-area: 2 / 1;
+  }
+  .ws-stage-path {
+    grid-area: 2 / 2;
+    align-self: end;
+  }
+  .ws-stage-right {
+    grid-area: 1 / 3 / 3 / 4;
+  }
+  .ws-stage-map {
+    height: 168px;
+  }
+  .ws-stage--empty {
+    min-height: 460px;
+  }
+  .ws-stage--empty .ws-stage-left {
+    grid-column: 1 / 3;
+    max-width: 420px;
+  }
+}
+
+/* Set into a glass panel: a row, a reading, the tab bar. */
+.ws-stage-well {
+  background-color: rgba(238, 241, 243, 0.06);
+  border: 1px solid transparent;
+  border-radius: calc(var(--ws-radius) + 3px);
+}
+.ws-stage-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 4px 11px;
+  border-radius: var(--ws-radius);
+  color: var(--ws-ink);
+  text-shadow: none;
+}
+.ws-stage-chip--warm {
+  background-color: var(--ws-gold-light);
+  color: var(--ws-canvas);
+}
+.ws-stage-disc,
+.ws-stage-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--ws-gold);
+  color: var(--ws-canvas);
+}
+.ws-stage-disc {
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+}
+.ws-stage-icon {
+  width: 36px;
+  height: 36px;
+  border-radius: var(--ws-radius);
+  background-color: rgba(240, 188, 94, 0.16);
+  color: var(--ws-gold);
+}
+.ws-stage-tab {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 34px;
+  border-radius: var(--ws-radius);
+  color: var(--ws-ink-muted);
+  transition: background-color var(--ws-fast) ease, color var(--ws-fast) ease;
+}
+.ws-stage-tab:hover:not(:disabled):not([aria-checked="true"]) {
+  color: var(--ws-ink);
+}
+.ws-stage-tab[aria-checked="true"] {
+  background-color: var(--ws-gold-light);
+  color: var(--ws-canvas);
+}
+.ws-stage-tab:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+/* The slider that reads the chart lies unseen over the plot; the plot shows its focus. */
+.ws-scrub {
+  position: absolute;
+  top: 0;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
+  cursor: ew-resize;
+  touch-action: pan-y;
+}
+.ws-scrub-frame {
+  border-radius: var(--ws-radius);
+}
+.ws-scrub-frame:has(.ws-scrub:focus-visible) {
+  outline: 2px solid var(--ws-accent);
+  outline-offset: 3px;
+}
+
+/* The entrance: the name out of a blur, panels up from below and in from the right. */
+@keyframes ws-stage-title {
+  from {
+    opacity: 0;
+    filter: blur(10px);
+    transform: translateY(18px);
+  }
+}
+@keyframes ws-in-up {
+  from {
+    opacity: 0;
+    transform: translateY(26px);
+  }
+}
+@keyframes ws-in-side {
+  from {
+    opacity: 0;
+    transform: translateX(34px);
+  }
+}
+@keyframes ws-in-fade {
+  from {
+    opacity: 0;
+  }
+}
+.ws-stage-title {
+  animation: ws-stage-title var(--ws-settle) var(--ws-ease) backwards;
+}
+.ws-in-up {
+  animation: ws-in-up var(--ws-settle) var(--ws-ease) backwards;
+}
+.ws-in-side {
+  animation: ws-in-side var(--ws-settle) var(--ws-ease) backwards;
+}
+.ws-in-fade {
+  animation: ws-in-fade var(--ws-settle) ease backwards;
+}
+.ws-print-photo {
+  display: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-backdrop-photo,
+  .ws-stage-title,
+  .ws-in-up,
+  .ws-in-side,
+  .ws-in-fade,
+  .ws-dial {
+    animation: none !important;
+  }
+  .ws-stage-tab {
+    transition: none;
+  }
+}
+@media print {
+  .ws-stage {
+    display: block !important;
+    min-height: 0 !important;
+  }
+  .ws-stage > *,
+  .ws-stage-card {
+    margin-bottom: 12px;
+    break-inside: avoid;
+  }
+  .ws-stage-header {
+    min-height: 0 !important;
+    text-shadow: none !important;
+  }
+  .ws-stage-title,
+  .ws-in-up,
+  .ws-in-side,
+  .ws-in-fade,
+  .ws-dial {
+    animation: none !important;
+  }
+  .ws-stage-path svg text {
+    fill: #333 !important;
+  }
+  .ws-stage-path svg line {
+    stroke: #bbb;
+  }
+  .ws-stage-path .ws-path-recorded {
+    stroke: #111;
+  }
+  .ws-stage-path .ws-path-ahead {
+    stroke: #8a6414;
+  }
+  .ws-stage-path svg circle {
+    fill: #8a6414;
+  }
+  .ws-print-photo {
+    display: block;
+    width: 100%;
+    height: 260px;
+    object-fit: cover;
+  }
+}
+
 /* Analysis path: the "next section" link nudges its arrow forward on hover/focus. */
 .ws-path-arrow {
   transition: transform var(--ws-slow) var(--ws-ease);
@@ -869,6 +1231,10 @@ a.ws-row:active,
     border-color: #ccc !important;
     box-shadow: none !important;
   }
+  /* The page behind it, for a printout with background graphics switched on. */
+  main:has(> .ws-root) {
+    background: transparent !important;
+  }
   /* Drawn marks are background colours, so they need ink of their own: dark for a value, light for what it sits on. */
   .ws-root .ws-print-mark,
   .ws-root .ws-print-band {
@@ -945,19 +1311,6 @@ a.ws-row:active,
     position: relative !important;
     height: 260px !important;
     margin: 0 !important;
-  }
-  /* The home's photo stacks above its name; a photo of some other house is left out. */
-  .ws-lead {
-    display: block !important;
-    min-height: 0 !important;
-  }
-  .ws-lead > .ws-hero-photo {
-    position: static !important;
-    height: 260px !important;
-  }
-  .ws-lead > .ws-stand-in,
-  .ws-lead > .ws-lead-scrim {
-    display: none !important;
   }
 }
 

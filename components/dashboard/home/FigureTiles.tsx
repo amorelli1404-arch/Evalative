@@ -3,9 +3,9 @@
 /**
  * components/dashboard/home/FigureTiles.tsx
  *
- * Four figures across the top of the dashboard, each opening the view behind
- * it. With one home they are that home's; with several they are totals that
- * say how many homes they come from. A figure nobody has says so.
+ * Four totals across all the homes, each saying how many homes it comes from
+ * and opening the list. A figure nobody has says so. One home's own figures
+ * (homeTiles) are shown over its photo, by ./stage/HomeFacts.
  */
 
 import { formatSignedPercent } from "../../../lib/chartScale";
@@ -20,7 +20,7 @@ import { COLORS, TYPE } from "../theme";
 import { formatCurrency, formatEstimate, formatSignedCurrency } from "../ui";
 import { Icon, type IconName } from "../workspace/icons";
 
-interface Tile {
+export interface Tile {
   key: string;
   icon: IconName;
   label: string;
@@ -55,7 +55,7 @@ function TileButton({ tile }: { tile: Tile }) {
   );
 }
 
-function homeTiles(record: PropertyRecord, onOpen: OpenRecord): Tile[] {
+export function homeTiles(record: PropertyRecord, onOpen: OpenRecord): Tile[] {
   const { movement } = record;
   const isOwn = record.status === "own";
   const since = movement?.since ? formatAsOf(movement.since) : null;
@@ -90,11 +90,12 @@ function portfolioTiles(records: readonly PropertyRecord[], onNavigate: (view: T
   ];
 }
 
-export default function FigureTiles({ records, onOpen, onNavigate }: { records: readonly PropertyRecord[]; onOpen: OpenRecord; onNavigate: (view: TabKey) => void }) {
-  if (records.length === 0) return null;
-  const tiles = records.length === 1 ? homeTiles(records[0], onOpen) : portfolioTiles(records, onNavigate);
+export default function FigureTiles({ records, onNavigate }: { records: readonly PropertyRecord[]; onNavigate: (view: TabKey) => void }) {
+  // One home's figures are already over its photo.
+  if (records.length < 2) return null;
+  const tiles = portfolioTiles(records, onNavigate);
   return (
-    <ul aria-label={records.length === 1 ? `${records[0].title} in figures` : "All your properties in figures"} className="grid grid-cols-2 xl:grid-cols-4 gap-3 lg:gap-4">
+    <ul aria-label="All your properties in figures" className="grid grid-cols-2 xl:grid-cols-4 gap-3 lg:gap-4">
       {tiles.map((tile) => <li key={tile.key}><TileButton tile={tile} /></li>)}
     </ul>
   );

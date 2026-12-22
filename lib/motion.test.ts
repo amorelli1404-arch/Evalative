@@ -160,7 +160,7 @@ describe("app/globals.css mirrors the tokens", () => {
     const pairs: Array<[string, string]> = [
       ["ws-canvas", COLORS.canvas], ["ws-paper", COLORS.paper], ["ws-hover", COLORS.hover], ["ws-raised", COLORS.raised],
       ["ws-line", COLORS.hairline], ["ws-line-strong", COLORS.lineStrong], ["ws-ink", COLORS.ink], ["ws-ink-muted", COLORS.inkMuted],
-      ["ws-ink-faint", COLORS.inkFaint], ["ws-accent", COLORS.accent], ["ws-ochre", COLORS.ochre],
+      ["ws-ink-faint", COLORS.inkFaint], ["ws-accent", COLORS.accent], ["ws-ochre", COLORS.ochre], ["ws-gold", COLORS.gold], ["ws-gold-light", COLORS.goldLight],
     ];
 
     // Assert

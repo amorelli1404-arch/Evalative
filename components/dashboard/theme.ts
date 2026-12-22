@@ -59,6 +59,9 @@ export const COLORS = {
   // Caution and sample data.
   ochre: "#DDB171",
   ochreSoft: "#2E2618",
+  // The first screen's warm light, from the company's gold: the dial, the years ahead, marks over the photo. Never a judgment.
+  gold: "#F0BC5E",
+  goldLight: "#F9DFAE",
   // Risk.
   clay: "#E78F84",
   claySoft: "#33201E",
@@ -127,6 +130,8 @@ export const TYPE = {
   personName: { fontFamily: FONT_FAMILY.name, fontWeight: 500, fontSize: "clamp(2.25rem, 1.7rem + 1.7vw, 3.25rem)", lineHeight: 1.02, letterSpacing: "-0.01em" },
   /** The name of a home over its photograph. */
   homeName: { fontFamily: FONT_FAMILY.name, fontWeight: 600, fontSize: "clamp(1.75rem, 1.5rem + 0.8vw, 2.25rem)", lineHeight: 1.08, letterSpacing: "-0.005em" },
+  /** The name of a home over the photograph that fills the first screen. */
+  stageName: { fontFamily: FONT_FAMILY.name, fontWeight: 500, fontSize: "clamp(2.875rem, 1.6rem + 4.2vw, 5.75rem)", lineHeight: 0.98, letterSpacing: "-0.025em" },
   /** The property name at the top of the workspace (the page h1). */
   pageTitle: { ...DISPLAY, fontSize: "clamp(1.75rem, 1.35rem + 1.5vw, 2.5rem)", lineHeight: 1.1, letterSpacing: "-0.025em" },
   /** The one title at the top of a view (h2 under the page h1). */

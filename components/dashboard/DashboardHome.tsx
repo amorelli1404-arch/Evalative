@@ -3,9 +3,10 @@
 /**
  * components/dashboard/DashboardHome.tsx
  *
- * The first screen: the person's name beside the home they put first, four
- * figures, that home ten years ahead, the first-time setup while it is
- * wanted, then whichever sections they keep and in the
+ * The first screen: the home they put first over its own photograph with the
+ * person's name and that home's figures (./home/PropertyStage), totals across
+ * all homes, the first-time setup while it is wanted, then whichever
+ * sections they keep and in the
  * order they choose (lib/workspacePrefs.ts). The sections are in ./home. One
  * that has nothing to draw from (no portfolio, no signed-in account) takes
  * no space. Homes kept in this browser are shown without the figures the
@@ -14,7 +15,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
-import { accountInsights, basisNote, leadRecord, orderForHome } from "../../lib/dashboardHome";
+import { accountInsights, leadRecord, orderForHome } from "../../lib/dashboardHome";
 import type { PropertyRecord } from "../../lib/propertyRecords";
 import { setupDisplay } from "../../lib/setupSession";
 import { ROLE_LABEL, placeWidgets, visibleWidgets, type HomeWidgetKey, type WorkspaceRole } from "../../lib/workspacePrefs";
@@ -26,11 +27,8 @@ import CustomizePanel from "./home/CustomizePanel";
 import Decisions from "./home/Decisions";
 import FollowUps from "./home/FollowUps";
 import HomeWelcome from "./home/HomeWelcome";
-import AroundCard from "./home/AroundCard";
 import FigureTiles from "./home/FigureTiles";
-import LeadHero, { EmptyHero } from "./home/LeadHero";
-import OwnershipDial from "./home/OwnershipDial";
-import ValuePathCard from "./home/ValuePathCard";
+import PropertyStage from "./home/PropertyStage";
 import { Clients, Renovation, Reports } from "./home/WorkWidgets";
 import { Reveal } from "./motion";
 import { SelectField } from "./personal/fields";
@@ -40,7 +38,7 @@ import PropertyCards, { type OpenRecord } from "./PropertyCards";
 import { handleRadioKeys, radioTabIndex } from "./radioKeys";
 import { ErrorState, LoadingState, Skeleton, SkeletonShape } from "./states";
 import { COLORS, TYPE } from "./theme";
-import { PrimaryButton, SectionHeader, SourceNote, TextAction } from "./ui";
+import { PrimaryButton, SectionHeader, TextAction } from "./ui";
 import UpdatesPanel from "./UpdatesPanel";
 import { useLocalPortfolio } from "./useLocalPortfolio";
 import { useKnownRecords } from "./useKnownRecords";
@@ -135,8 +133,8 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
   const isSettingUp = display === "steps";
   const lead = leadRecord(records, profile.primaryPropertyId);
   // A home's own assumptions: its stored ones, or the workspace's while it is the one open.
-  const leadAssumptions = lead === null ? null : lead.status === "own" ? localProperties.find((home) => home.id === lead.id)?.assumptions ?? null : lead.isActive ? assumptions : null;
-  const leadMarket = lead !== null && lead.id === connectedProperty.propertyId && lead.status === "synced" ? connectedProperty.marketData : null;
+  const assumptionsOf = (record: PropertyRecord) => (record.status === "own" ? localProperties.find((home) => home.id === record.id)?.assumptions ?? null : record.isActive ? assumptions : null);
+  const marketOf = (record: PropertyRecord) => (record.id === connectedProperty.propertyId && record.status === "synced" ? connectedProperty.marketData ?? null : null);
   const openAt = (id: string | null, view: TabKey) => {
     // A null id (a mortgage-rate alert) keeps whichever property is open.
     if (id !== null && !records.some((record) => record.id === id && record.isActive)) openRecord(id);
@@ -190,22 +188,21 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
     }
   };
 
+  const welcome = (
+    <HomeWelcome headingRef={headingRef} onOpenProfile={() => onNavigate("profile")}>
+      <div className="flex flex-wrap items-center gap-x-2 gap-y-2">
+        {!isFirstRun && !isLoading && <PrimaryButton size="sm" onClick={addProperty}>Add a property</PrimaryButton>}
+        {!isFirstRun && !isLoading && <button type="button" aria-expanded={isCustomizing} onClick={() => setIsCustomizing(!isCustomizing)} className="ws-quick inline-flex items-center px-2.5 h-8" style={{ ...TYPE.caption, fontWeight: 500, color: COLORS.inkMuted, borderRadius: "var(--ws-radius)" }}>Customize</button>}
+        <RoleSwitch />
+      </div>
+    </HomeWelcome>
+  );
+
   return (
     <div className="flex flex-col gap-3 lg:gap-4">
-      <div className="grid lg:grid-cols-12 gap-3 lg:gap-4">
-        <div className="lg:col-span-5 min-w-0">
-          <HomeWelcome headingRef={headingRef} onOpenProfile={() => onNavigate("profile")}>
-            <div className="flex flex-wrap items-center justify-between gap-x-1.5 gap-y-3 pt-5" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-              {!isFirstRun && !isLoading && <PrimaryButton size="sm" onClick={addProperty}>Add a property</PrimaryButton>}
-              <RoleSwitch />
-              {!isFirstRun && !isLoading && <button type="button" aria-expanded={isCustomizing} onClick={() => setIsCustomizing(!isCustomizing)} className="ws-quick inline-flex items-center gap-2 px-2 h-9" style={{ ...TYPE.caption, fontWeight: 500, color: COLORS.inkMuted, borderRadius: "var(--ws-radius)" }}>Customize</button>}
-            </div>
-          </HomeWelcome>
-        </div>
-        <div className="lg:col-span-7 min-w-0">
-          {lead ? <LeadHero key={lead.id} record={lead} isOnly={records.length === 1} onOpen={openView} onManage={() => onNavigate("properties")} /> : isFirstRun ? <EmptyHero /> : <div className="ws-panel ws-skeleton h-full min-h-[380px]" />}
-        </div>
-      </div>
+      <PropertyStage records={orderForHome(records, profile.primaryPropertyId)} leadId={lead?.id ?? null} isLoading={!isFirstRun} assumptionsOf={assumptionsOf} marketOf={marketOf} marketError={connectedProperty.marketDataError} onOpen={openView} onManage={() => onNavigate("properties")} onAddAddress={addProperty}>
+        {welcome}
+      </PropertyStage>
       <div className={isCustomizing || notice !== "" ? "" : "sr-only"}>
         {isCustomizing && !isFirstRun && <CustomizePanel onClose={() => setIsCustomizing(false)} />}
         <p ref={noticeRef} role="status" tabIndex={-1} className={notice === "" ? "sr-only" : "px-1 py-2"} style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{notice}</p>
@@ -224,15 +221,7 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
           {isFirstRun && !isSettingUp && <FirstRun onExplore={exploreSample} onUseOwnFigures={() => onNavigate("properties")}><ConnectPropertyCard connectedProperty={connectedProperty} /></FirstRun>}
           {isFirstRun && display === "none" && <p className="no-print px-1" style={{ ...TYPE.body, color: COLORS.inkMuted }}>Prefer to go step by step? <TextAction onClick={startSetup}>Set up my workspace</TextAction></p>}
           {!isFirstRun && <ContinueStrip onNavigate={onNavigate} />}
-          <FigureTiles records={records} onOpen={openView} onNavigate={onNavigate} />
-          {lead && (
-            <div key={lead.id} className="grid lg:grid-cols-12 gap-3 lg:gap-4">
-              <Reveal className="lg:col-span-8 min-w-0"><ValuePathCard record={lead} assumptions={leadAssumptions} onAddFigures={() => openView(lead, "financial")} /></Reveal>
-              <Reveal className="lg:col-span-4 min-w-0" index={1}><OwnershipDial record={lead} onAddFigures={() => openView(lead, "financial")} /></Reveal>
-            </div>
-          )}
-          {lead && basisNote(lead) && <div className="px-1"><SourceNote>{lead.title}: {basisNote(lead)}</SourceNote></div>}
-          {lead && leadMarket && <Reveal key={`around-${lead.id}`}><AroundCard title={lead.title} market={leadMarket} onOpenComparables={() => openView(lead, "cma")} /></Reveal>}
+          <FigureTiles records={records} onNavigate={onNavigate} />
           {!isFirstRun && chosen.length === 0 && <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>Every section is hidden. Choose Customize to bring some back.</p>}
           <div className="grid lg:grid-cols-2 gap-3 lg:gap-4">
             {placed.map(({ key, isWide }) => (

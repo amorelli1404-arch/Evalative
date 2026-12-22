@@ -28,6 +28,7 @@ import { LoadingState, StatusDot } from "./states";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { Eyebrow } from "./ui";
 import { ViewTransition, WorkspaceMotion } from "./motion";
+import { STAGE_SLOT_ID } from "./home/stage/StageBackdrop";
 import WorkspaceTopBar from "./WorkspaceTopBar";
 import { BottomTabBar, PathFooter, ViewPills } from "./WorkspaceNavigation";
 import CommandMenu from "./workspace/CommandMenu";
@@ -371,7 +372,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
 
   const badge = (
     <span
-      className="text-[11px] uppercase px-1.5 py-0.5 shrink-0"
+      className="ws-over-photo text-[11px] uppercase px-1.5 py-0.5 shrink-0"
       style={{ borderRadius: 5, border: `1px solid ${tier === "max" ? COLORS.accent : COLORS.lineStrong}`, color: tier === "max" ? COLORS.accent : COLORS.inkMuted, fontFamily: FONT_FAMILY.body, letterSpacing: "0.08em" }}
     >
       {tier === "max" ? "Max" : "Pro"}
@@ -381,6 +382,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
   return (
     <div className={`ws-root ws-frame ws-frame-width w-full ${prefs.isSidebarCollapsed ? "lg:grid-cols-[72px_minmax(0,1fr)]" : "lg:grid-cols-[256px_minmax(0,1fr)]"}`} style={{ minHeight: "100vh" }}>
       {/* Keyboard users can jump past the section list straight to the open section. */}
+      <div id={STAGE_SLOT_ID} className="no-print contents" />
       <a href={`#${CONTENT_ID}`} className="ws-skip no-print" style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}>
         Skip to the section content
       </a>
@@ -407,8 +409,8 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
                 <span className="ml-auto" style={{ color: COLORS.inkFaint }}><Icon name="switcher" size={16} /></span>
               </button>
               <span className="hidden md:block flex-1" />
-              <button type="button" onClick={() => setCommandScope("all")} aria-label="Search the workspace" className="ws-icon-button" style={{ width: 40, height: 40 }}><Icon name="search" /></button>
-              <button type="button" onClick={exportReport} aria-label="Print the analysis" className="ws-icon-button" style={{ width: 40, height: 40 }}><Icon name="print" /></button>
+              <button type="button" onClick={() => setCommandScope("all")} aria-label="Search the workspace" className="ws-icon-button ws-over-photo" style={{ width: 40, height: 40 }}><Icon name="search" /></button>
+              <button type="button" onClick={exportReport} aria-label="Print the analysis" className="ws-icon-button ws-over-photo" style={{ width: 40, height: 40 }}><Icon name="print" /></button>
               {badge}
             </div>
           </div>
