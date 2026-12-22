@@ -471,13 +471,16 @@ const $ = (id) => document.getElementById(id);
 (function setupHome() {
   $("ls-title").textContent = HOME.listing.title;
   // A scanned home is not a concept home: its own facts say which it is.
-  if (HOME.listing.facts.some((f) => /\bscan\b/i.test(f))) $("ls-kind").textContent = "3D scan, demo listing";
+  // (Where the maker does not say, neither do we.)
+  $("ls-kind").textContent = HOME.id === "penthouse" ? "Concept home, demo listing" : HOME.listing.facts.some((f) => /\bscan\b/i.test(f)) ? "3D scan, demo listing" : "3D scene, demo listing";
   $("ls-facts").replaceChildren(...HOME.listing.facts.map((f) => { const sp = document.createElement("span"); sp.textContent = f.replace(/ · /g, ", "); return sp; }));
   $("homefacts").textContent = HOME.listing.facts.map((f) => f.replace(/ · /g, ", ") + ".").join(" ");
   $("ls-price").textContent = HOME.listing.price;
   const cr = $("credit"); cr.textContent = "";
   const a = document.createElement("a"); a.href = HOME.credit.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = HOME.credit.text;
-  cr.appendChild(a);
+  const by = document.createElement("a"); by.href = "https://creativecommons.org/licenses/by/4.0/"; by.target = "_blank"; by.rel = "noopener license"; by.textContent = "CC BY 4.0";
+  a.textContent = HOME.credit.text.split(", CC BY 4.0")[0];
+  cr.append(a, ", ", by, ", via SuperSplat. Price tags and drone route by Evalative.");
   const box = $("homes");
   HOUSES.forEach((h) => {
     const b = document.createElement("a"); b.className = "home-chip"; b.textContent = h.name;

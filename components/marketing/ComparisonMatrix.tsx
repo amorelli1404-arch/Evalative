@@ -31,7 +31,7 @@ const ROWS: { feature: string; typical: string; evalative: ReactNode }[] = [
     evalative: (
       <>
         <span className="versus__unit">Should I renovate, sell, rent or buy?</span>{" "}
-        <span className="versus__unit">(Refinance coming soon)</span>
+        <span className="versus__unit">(Refinance planned)</span>
       </>
     ),
   },

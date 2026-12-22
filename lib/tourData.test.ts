@@ -113,8 +113,8 @@ describe("tour data matches the capture and the /tours demo", () => {
   it("states the two cuts' totals (landscape 11 / $65,900, portrait 10 / $63,000)", () => {
     expect(tourSummary("landscape")).toEqual({ count: 11, total: 65900 });
     expect(tourSummary("portrait")).toEqual({ count: 10, total: 63000 });
-    expect(tourTotalSentence("landscape")).toBe("Demo: 11 pieces of furniture priced in one pass, totalling $65,900 in demo prices.");
-    expect(tourTotalSentence("portrait")).toBe("Demo: 10 pieces of furniture priced in one pass, totalling $63,000 in demo prices.");
+    expect(tourTotalSentence("landscape")).toBe("Demo: 11 pieces of furniture priced in one pass, totaling $65,900 in demo prices.");
+    expect(tourTotalSentence("portrait")).toBe("Demo: 10 pieces of furniture priced in one pass, totaling $63,000 in demo prices.");
   });
 
   it("never counts a piece before its tag is on screen", () => {

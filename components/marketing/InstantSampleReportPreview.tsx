@@ -70,7 +70,7 @@ export default function InstantSampleReportPreview({ onGetStarted }: InstantSamp
           active={SAMPLE_ORDER.indexOf(picked)}
           play
           place={SAMPLE_PLACE}
-          note="When the data is too thin, the card is designed to say so instead of guessing."
+          note="A sample score. When the data is too thin, the card is designed to say so instead of guessing."
         />
       </div>
 

@@ -12,7 +12,7 @@
 //       <h3><button aria-expanded>       the question; the whole photo can be pressed
 //       <div>                            the line and the button, of the open one only
 //
-// Refinancing is not built: a dimmed photo that says "Coming soon" and holds
+// Refinancing is not built: a dimmed photo that says "Planned" and holds
 // no control.
 //
 // Nothing is laid out again while one opens: every photo has the size it has
@@ -96,7 +96,7 @@ export default function DecisionGallery({ open, onOpen, onStart, away }: Decisio
                   <h3>{words}</h3>
                   <div className="choice__soon">
                     <StatusTag tone="soon" onDark>
-                      Coming soon
+                      Planned
                     </StatusTag>
                     <span className="sr-only">{d.gets}</span>
                   </div>

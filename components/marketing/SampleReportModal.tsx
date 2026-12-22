@@ -38,7 +38,7 @@ type TabId = "verdict" | "journal" | "deep_dive";
 /** In two pieces: on small phones each has its own line. */
 const planned = (first: string, second: string) => (
   <>
-    <span>{first}</span> <span>{second}</span> <span className="report__soon">coming next</span>
+    <span>{first}</span> <span>{second}</span> <span className="report__soon">planned</span>
   </>
 );
 const TABS: { id: TabId; label: ReactNode }[] = [
@@ -53,7 +53,7 @@ function Verdict({ decision }: { decision: SampleDecision }) {
   const sample = SAMPLES[decision];
   return (
     <>
-      <Parts cards={[toCardContent(sample)]} place={`${sample.tab}. ${SAMPLE_PLACE}`} note="Below a set minimum, the card is designed to give no verdict at all." />
+      <Parts cards={[toCardContent(sample)]} place={`${sample.tab}. ${SAMPLE_PLACE}`} note="A sample score. Below a set minimum, the card is designed to give no verdict at all." />
       <section className="report__part" aria-labelledby="sample-report-working">
         <div>
           <h3 id="sample-report-working" className="report__title">

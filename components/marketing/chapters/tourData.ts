@@ -238,7 +238,7 @@ export const formatUSD = (n: number): string => usd.format(n);
 /** The sr-only sentence beside the total after the film, from the active table. */
 export function tourTotalSentence(cut: TourCut): string {
   const { count, total } = tourSummary(cut);
-  return `Demo: ${count} pieces of furniture priced in one pass, totalling ${formatUSD(total)} in demo prices.`;
+  return `Demo: ${count} pieces of furniture priced in one pass, totaling ${formatUSD(total)} in demo prices.`;
 }
 
 /* ------------------------------------------------------------------ */

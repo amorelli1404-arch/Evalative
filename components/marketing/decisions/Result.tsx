@@ -61,7 +61,7 @@ const Result = forwardRef<HTMLHeadingElement, ResultProps>(function Result({ res
           <dt>Confidence</dt>
           <dd>
             <strong>{refused ? content.confidenceNote : `${content.confidence}%`}</strong>
-            {refused ? null : <span>Below a set minimum, the card is designed to give no verdict at all.</span>}
+            {refused ? null : <span>A sample score. Below a set minimum, the card is designed to give no verdict at all.</span>}
           </dd>
         </div>
       </dl>

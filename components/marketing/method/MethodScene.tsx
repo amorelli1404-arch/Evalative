@@ -31,7 +31,7 @@ const STEPS = [
   },
   {
     title: "Formulas compute every figure.",
-    body: "Each decision has its own formulas, covered by automated tests. Their accuracy against real sales hasn\u2019t been tested yet; that test is next on our list.",
+    body: "Each decision has its own formulas, covered by automated tests. Their accuracy against real sales hasn\u2019t been tested yet; that test comes after live data.",
   },
   {
     title: "A confidence score is attached.",

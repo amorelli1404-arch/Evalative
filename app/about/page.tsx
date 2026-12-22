@@ -47,7 +47,7 @@ const QUESTIONS: { question: string; answer: string; goal?: string }[] = [
 ];
 
 const STEPS = [
-  { title: "Pick a decision", body: "Choose what you're weighing and answer a few questions. Today every answer runs on the same fixed sample home." },
+  { title: "Pick a decision", body: "Choose what you're weighing and answer one or two questions. Today every answer runs on the same fixed sample home." },
   { title: "Formulas run the math", body: "Mortgage payments, monthly cash flow, renovation returns and long-term comparisons, all from the same set of numbers." },
   { title: "You get a plain answer", body: "A short verdict, the main reason behind it, and the one thing to do next. The full numbers are there if you want them." },
 ];

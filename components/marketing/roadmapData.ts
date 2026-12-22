@@ -12,15 +12,15 @@ export const ROADMAP_UPDATED = "Dec 2026";
 
 /**
  * True once NEXT_PUBLIC_WAITLIST_ENDPOINT is set (inlined at build time).
- * Until then the founding-list form is closed, so no call to action may
- * invite a join that can't be stored: chapters 06 and 07 say "See the
- * founding list" instead of "Join the founding list" (build-spec §1).
+ * Until then the waitlist's form is closed, so no call to action may
+ * invite a join that can't be stored: chapters 06 and 07 say "About
+ * the waitlist" instead of "Join the waitlist" (build-spec §1).
  * WaitlistForm reads the same variable.
  */
 export const WAITLIST_OPEN = Boolean(process.env.NEXT_PUBLIC_WAITLIST_ENDPOINT);
 
-/** Label for the founding-list call to action in 06 and 07. */
-export const FOUNDING_LIST_CTA = WAITLIST_OPEN ? "Join the founding list" : "See the founding list";
+/** Label for the link to the waitlist in 06 and 07. */
+export const FOUNDING_LIST_CTA = WAITLIST_OPEN ? "Join the waitlist" : "About the waitlist";
 
 /**
  * Year shown in the footer copyright. A constant, not new Date(): the
@@ -40,7 +40,7 @@ export interface RoadmapItem {
 
 export const WORKS_TODAY: RoadmapItem[] = [
   { title: "The verdict format", body: "The four-part card with a confidence score, on sample data.", href: "#verdict", linkLabel: "See the sample verdicts" },
-  { title: "Interactive sample demo", body: "Pick a decision, answer a few questions, get a sample verdict.", href: "#demo", linkLabel: "Try the demo" },
+  { title: "Interactive sample demo", body: "Pick a decision, answer one or two questions, get a sample verdict.", href: "#demo", linkLabel: "Try the demo" },
   { title: "Pro and Max dashboards", body: "Analysis workspaces you can explore with sample data.", href: "/demo-dashboard-pro", linkLabel: "Open the Pro sample" },
   { title: "Free accounts", body: "Sign-up and login. Evaluations still run on the sample home." },
   {

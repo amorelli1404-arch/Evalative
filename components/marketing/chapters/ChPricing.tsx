@@ -13,8 +13,8 @@
 //     FoundingOffer    inner id "founding-list", always the last thing in the
 //                      chapter (the conversion point)
 //
-// The chapter's own action (chapters.ts: "Join the founding list" only when
-// the form can store an email, otherwise "See the founding list") stands at
+// The chapter's own action (chapters.ts: "Join the waitlist" only when
+// the form can store an email, otherwise "About the waitlist") stands at
 // the foot of the sheet, so the one gold button is the plan one can have
 // today. "Compare the plans" on the founding list scrolls back to the top.
 

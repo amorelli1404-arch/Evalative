@@ -588,7 +588,14 @@ html.motion-ok .ask__line > span {
   transition: transform 600ms var(--ease-panel);
 }
 .ask__question {
-  margin: clamp(24px, 4svh, 40px) 0 clamp(20px, 3svh, 28px);
+  margin: clamp(24px, 4svh, 40px) 0 0;
+}
+.ask__note {
+  margin: 10px 0 clamp(18px, 2.6svh, 26px);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: pretty;
 }
 .ask__answers {
   display: grid;

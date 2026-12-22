@@ -32,7 +32,7 @@ The four decisions show `kitchen`, `farmhouse`, `facade` and `lakeHouse`; the ve
 
 The Pexels License does not allow a photo to be part of a logo or trademark: the photo is a background here, and the word "Evalative" is separate. Never save the name and the photo together as a logo, and never fill the letters with it.
 
-"Sunset in LA today" in the corner is calculated for Los Angeles in the browser (`lib/sunset.ts`).
+"Sunset there today" in the corner is calculated for Los Angeles in the browser (`lib/sunset.ts`).
 
 ## Other pages
 
@@ -57,6 +57,14 @@ Files: `/media/tour/tour-desktop-v1.hevc.mp4`, `tour-desktop-v1.h264.mp4`, `tour
 > Fly-through rendered by Evalative from "Residence | A Place That Never Existed" by Gezin Studio ([superspl.at/scene/79758e9e](https://superspl.at/scene/79758e9e)), a computer-generated 3D scene licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Camera path, price tags and edits by Evalative. Prices are demo values.
 
 It is a **concept home**: a computer-generated 3D scene, not a scan of a real or American home. No real drone was flown. The furniture prices burned into the film are demo values and are not part of any verdict. The other 3D scenes in the tours demo (`/tours`) are credited on that page.
+
+Three of them have a small picture in the menu, taken from the scene and used under the same licence, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/):
+
+| File | Scene | By |
+|---|---|---|
+| `/tours-preview/ranch.jpg` | [NJ Ranch Home](https://superspl.at/scene/3f89bbd3) | luxury_scans |
+| `/tours-preview/villa-pool.jpg` | [Luxury Villa Interior](https://superspl.at/scene/e47d3c98) | havuzsalim |
+| `/tours-preview/library.jpg` | [The Grange Library](https://superspl.at/scene/ef1dc612) | artfletch |
 
 ## Software
 

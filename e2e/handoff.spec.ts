@@ -49,7 +49,7 @@ test.describe("with JS", () => {
   test("refinance is not offered as working", async ({ page }) => {
     await page.goto("/");
     const row = page.locator('[data-decision-row="refinance"]');
-    await expect(row).toContainText(/coming soon/i);
+    await expect(row).toContainText(/planned/i);
     await expect(row.locator("a, button")).toHaveCount(0);
   });
 });

@@ -21,7 +21,7 @@ const SECTIONS: LegalSection[] = [
     body: [
       "Account information: your email address and the sign-in details handled by our sign-in provider. Once paid plans open, billing details will be handled by a payment processor, and we won't store full card numbers ourselves.",
       "Property information you submit: details you enter about a property, such as an address or condition survey answers, where a feature asks for them.",
-      "Usage data: pages viewed, features used, and general device/browser information, collected to keep the product working and to understand which features are actually useful.",
+      "Technical data: our hosting provider handles your IP address and browser details to deliver the site. We don't track which pages you view or which features you use.",
     ],
   },
   {
@@ -29,7 +29,6 @@ const SECTIONS: LegalSection[] = [
     body: [
       "To generate your property evaluations. When refreshes and the decision journal launch, also to refresh your evaluations and keep your journal.",
       "To answer support requests and, once paid plans open, to run your subscription, including billing and renewals.",
-      "To improve the product: understanding which scenarios, market areas, or features get used helps us prioritize what we build next.",
       "To send you service updates. Any marketing email would be opt-in, with an unsubscribe link in every message.",
     ],
   },
@@ -43,6 +42,7 @@ const SECTIONS: LegalSection[] = [
     heading: "Data sources & third parties",
     body: [
       "Evaluations are planned to use public US datasets (such as FRED, Zillow Research, the Redfin Data Center, BLS and the U.S. Census Bureau) and a geocoding service that places your address on a map. We also use standard infrastructure providers for hosting and sign-in, and will use a payment processor once paid plans open. These providers process data on our behalf under their own security and confidentiality obligations, and none of them receive your information for their own marketing use.",
+      "The 3D drone tours load their scenes and viewer from outside hosts (Amazon CloudFront for SuperSplat, and jsDelivr), which see your IP address when you open a tour.",
     ],
   },
   {
@@ -69,7 +69,7 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "Cookies & analytics",
     body: [
-      "We use essential cookies to keep you logged in. We don't run analytics or a newsletter today, and we don't use third-party ad-tracking cookies. If we add analytics, we'll update this policy first.",
+      "We use essential cookies to keep you logged in. The numbers you change in a dashboard are saved in your own browser. We don't run analytics or a newsletter today, and we don't use third-party ad-tracking cookies. If we add analytics, we'll update this policy first.",
     ],
   },
   {
@@ -93,5 +93,5 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function PrivacyPage() {
-  return <LegalDocument title="Privacy Policy" updated="December 18, 2026" sections={SECTIONS} />;
+  return <LegalDocument title="Privacy Policy" updated="December 22, 2026" sections={SECTIONS} />;
 }
