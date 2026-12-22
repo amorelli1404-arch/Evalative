@@ -17,6 +17,12 @@ async function measure(page: Page, roots = ".chapter--photo, .ink-glow, [data-pr
       for (let n = walk.nextNode(); n; n = walk.nextNode()) {
         const el = n.parentElement;
         if (!el || !n.textContent?.trim() || el.closest("noscript, .sr-only, [aria-disabled=true]")) continue;
+        // Of a drum (DrumNumber) only the face that is turned to the reader counts.
+        const face = el.closest(".drums__face");
+        if (face) {
+          const v = (name: string) => Number(getComputedStyle(face).getPropertyValue(name));
+          if (v("--at") % 10 !== v("--n")) continue;
+        }
         const cs = getComputedStyle(el);
         if (cs.visibility === "hidden") continue;
         let shown = 1;
@@ -134,7 +140,7 @@ for (const [width, height] of [[1440, 900], [1920, 1080], [1280, 720], [1024, 76
     await page.setViewportSize({ width, height });
     await page.goto("/", { waitUntil: "load" });
     await page.addStyleTag({ content: ".measure-bg .cover *{color:transparent!important;text-decoration-color:transparent!important}.cover *{transition:none!important}" });
-    await expect.poll(() => page.locator("#top img").evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0)).toBe(true);
+    await expect.poll(() => page.locator("#top [data-hero-photo] img, #top img").first().evaluate((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0)).toBe(true);
     expect(await measure(page, ".cover", 0)).toEqual([]);
   });
 }

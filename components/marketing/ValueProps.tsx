@@ -78,7 +78,7 @@ export default function ValueProps({ className = "" }: { className?: string }) {
         </span>
       </p>
 
-      <HouseSlot house="scales" hour="night" yaw={0.12} className="stake__scales" />
+      <HouseSlot house="scales" hour="night" yaw={0.19} className="stake__scales" />
 
       <div ref={bookRef} className="ledger needs-seen">
         <div className="ledger__book" data-tilt="1.5">

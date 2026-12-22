@@ -53,7 +53,7 @@
 
 /* ---- The ledger ------------------------------------------------------------ */
 .ledger {
-  --line: 38px;
+  --line: 36px;
   max-width: 1000px;
   margin: -18px auto 0;
   perspective: 1500px;
@@ -81,7 +81,7 @@
 }
 .ledger__page {
   position: relative;
-  padding: calc(var(--line) * 0.75) 26px calc(var(--line) * 1.25) 62px;
+  padding: calc(var(--line) * 0.75) 14px calc(var(--line) * 1.25) 62px;
   color: #1a1a1a;
   background-color: #fbf5e9;
   background-image:
@@ -108,7 +108,7 @@
 }
 .ledger__page li {
   position: relative;
-  font: 600 18px / var(--line) var(--font-montserrat);
+  font: 600 clamp(15px, 4.1vw, 18px) / var(--line) var(--font-montserrat);
   letter-spacing: -0.005em;
 }
 .ledger__tick {
@@ -272,7 +272,9 @@
   --mid: #2a3040;
   --low: #171b27;
   background-color: var(--mid);
-  background-image: repeating-linear-gradient(180deg, var(--hi) 0 1.5px, var(--mid) 1.5px 10.5px, var(--low) 10.5px 13px);
+  background-image:
+    linear-gradient(90deg, rgb(5 4 10 / 0.42), transparent 26%, transparent 78%, rgb(5 4 10 / 0.3)),
+    repeating-linear-gradient(180deg, var(--hi) 0 1.5px, var(--mid) 1.5px 10.5px, var(--low) 10.5px 13px);
   box-shadow: inset 7px 0 0 var(--cold), inset -4px 0 0 var(--cold);
 }
 .houses :is(thead th, td):last-child {
@@ -283,6 +285,7 @@
 }
 .houses td:last-child {
   background-image:
+    linear-gradient(90deg, rgb(5 4 10 / 0.12), transparent 20%, transparent 80%, rgb(5 4 10 / 0.46)),
     radial-gradient(64% 74% at 50% 46%, rgb(255 188 104 / 0.42), rgb(255 168 84 / 0.12) 62%, transparent 80%),
     repeating-linear-gradient(180deg, var(--hi) 0 1.5px, var(--mid) 1.5px 10.5px, var(--low) 10.5px 13px);
 }
@@ -315,7 +318,8 @@
   box-shadow: inset 0 0 0 1px rgb(200 205 225 / 0.3), 0 2px 0 #090a10, 0 8px 12px -3px rgb(2 2 6 / 0.7);
 }
 .houses thead th:last-child span {
-  font: 700 22px/1.2 var(--font-playfair);
+  padding-inline: 9px;
+  font: 700 clamp(18px, 5.7vw, 22px) / 1.2 var(--font-playfair);
   letter-spacing: 0.005em;
   color: #1a1a1a;
   background: linear-gradient(180deg, #fffaf0, #f0e2c6);
@@ -411,8 +415,9 @@
   content: "";
   position: absolute;
   inset: 0 0 0 50%;
-  background: linear-gradient(180deg, rgb(255 190 108 / 0.42), rgb(255 176 92 / 0));
-  clip-path: polygon(6% 0, 94% 0, 104% 100%, -4% 100%);
+  background: linear-gradient(90deg, transparent, rgb(255 186 104 / 0.4) 22%, rgb(255 186 104 / 0.4) 78%, transparent);
+  -webkit-mask: linear-gradient(180deg, #000, transparent);
+  mask: linear-gradient(180deg, #000, transparent);
 }
 .houses__ground i,
 .houses__door {
@@ -470,6 +475,7 @@ html.motion-ok .needs-seen[data-seen] :is(.houses__attic, .window[data-on] :is(.
     font-size: 17px;
   }
   .houses thead th:last-child span {
+    padding-inline: 24px;
     font-size: 27px;
   }
   .houses :is(thead th, td) {

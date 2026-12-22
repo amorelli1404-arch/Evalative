@@ -34,7 +34,10 @@ export interface Frame {
   quiet: readonly (readonly [number, number, number, number])[];
 }
 
-export const QUIET = 6;
+export const QUIET = 12;
+
+/** How far away the camera stands, CSS pixels: what is z nearer looks DISTANCE / (DISTANCE - z) times as large and as far from the middle. */
+export const DISTANCE = 2600;
 
 /** 0 inside a quiet place, 1 well outside (the shader does the same for every cube). */
 export function calmAt(quiet: Frame["quiet"], x: number, y: number, margin: number): number {
@@ -86,7 +89,7 @@ uniform vec4 uHouse;     // scale, gather, height in cells, seed
 uniform vec4 uStorm;     // centre x, y, reach x, y
 uniform vec2 uTime;      // time, grain
 uniform vec4 uPart;
-uniform vec4 uQuiet[6];
+uniform vec4 uQuiet[${QUIET}];
 uniform int uQuiets;
 uniform vec3 uSunDir;
 uniform float uEvening;
@@ -359,7 +362,6 @@ export function createEngine(canvas: HTMLCanvasElement): Engine | null {
     return vao;
   };
 
-  const DISTANCE = 2600;
   let density = 1;
 
   return {

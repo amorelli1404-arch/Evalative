@@ -131,7 +131,7 @@ function DraftLines() {
 function Sheet({ next, children }: { next?: boolean; children: ReactNode }) {
   if (next)
     return (
-      <div className="method-sheet draft">
+      <div className="method-sheet draft" data-quiet="">
         <DraftLines />
         {children}
       </div>
@@ -248,9 +248,13 @@ export default function Methodology({ className = "" }: { className?: string }) 
         <div className="method-track" aria-hidden="true">
           <div className="method-stage">
             {STEPS.map((s, i) => (
-              <span key={s.model} className="method-numeral" data-when={i === at ? "now" : i < at ? "before" : "after"} data-next={s.next ? "" : undefined}>
-                {i + 1}
-              </span>
+              <span
+                key={s.model}
+                className="method-numeral"
+                data-n={i + 1}
+                data-when={i === at ? "now" : i < at ? "before" : "after"}
+                data-next={s.next ? "" : undefined}
+              />
             ))}
             <HouseSlot house={step.model} hour="night" yaw={step.yaw} className="method-model" />
           </div>
@@ -263,11 +267,15 @@ export default function Methodology({ className = "" }: { className?: string }) 
 
         <ol className="method-steps" aria-label="Five steps from your answers to a verdict">
           {STEPS.map((s, i) => (
-            <li key={s.title} data-step="" data-when={i === at ? "now" : i < at ? "before" : "after"} className="method-step">
+            <li
+              key={s.title}
+              data-step=""
+              data-next={s.next ? "" : undefined}
+              data-when={i === at ? "now" : i < at ? "before" : "after"}
+              className="method-step"
+            >
               <div className="method-own" aria-hidden="true">
-                <span className="method-numeral" data-when="now" data-next={s.next ? "" : undefined}>
-                  {i + 1}
-                </span>
+                <span className="method-numeral" data-n={i + 1} data-when="now" data-next={s.next ? "" : undefined} />
                 <HouseSlot house={s.model} hour="night" yaw={s.yaw} className="method-model" />
               </div>
               <div className="method-pose">

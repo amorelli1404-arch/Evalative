@@ -98,7 +98,7 @@ test("film scrubs monotonically with the right rooms and totals", async ({ page,
   }
   for (let i = 1; i < times.length; i++) expect(times[i]).toBeGreaterThanOrEqual(times[i - 1] - 0.01);
   expect(times[times.length - 1]).toBeGreaterThan(10);
-  expect(rooms).toEqual(["LIVING ROOM", "WINDOW LOUNGE", "DINING", "KITCHEN"]);
+  expect(rooms).toEqual(["Living room", "Window lounge", "Dining", "Kitchen"]);
 
   expect(mp4).toHaveLength(1);
   const portrait = /tour-mobile-/.test(mp4[0]);

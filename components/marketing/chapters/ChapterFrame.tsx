@@ -64,6 +64,7 @@ export default function ChapterFrame({ id, children, theme, sentinel = true, bac
           <span className="chapter-street__lit" />
         </div>
       ) : null}
+      {def.hour === "dawn" ? <div className="daybreak" aria-hidden="true" /> : null}
       {children}
       {sentinel ? <span id={`${id}-end`} data-chapter-end="" tabIndex={-1} className="block h-0 outline-none" /> : null}
     </section>

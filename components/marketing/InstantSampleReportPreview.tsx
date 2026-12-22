@@ -73,7 +73,7 @@ const TABS: Tab[] = [
     photo: SAMPLE_PHOTOS[id],
     tag: null,
   })),
-  { id: "thin_data", label: "Thin data", card: THIN_DATA_SAMPLE, photo: null, tag: "Planned · illustration of a refusal" },
+  { id: "thin_data", label: "Thin data", card: THIN_DATA_SAMPLE, photo: null, tag: "Planned, illustration of a refusal" },
 ];
 
 /** The photo print clipped to the sheet; for the refusal, an empty frame. */

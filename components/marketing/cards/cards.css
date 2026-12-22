@@ -200,24 +200,49 @@ html.motion-ok .tape[data-seen] .tape__strip {
   }
 }
 .parts__foot {
-  display: flex;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
   align-items: center;
-  gap: 20px;
+  column-gap: 20px;
 }
-.parts__foot > div:nth-child(2) {
-  flex: 1;
-  min-width: 0;
+.parts__foot .dial,
+.parts__foot .seal {
+  grid-row: 1 / span 2;
+}
+.parts__foot .seal {
+  grid-column: 3;
+}
+.parts__score {
+  grid-column: 2;
+  align-self: end;
+}
+.parts__score:only-child {
+  grid-column: 1 / -1;
+}
+.parts__note {
+  grid-column: 2;
+  align-self: start;
+  margin-top: 4px;
+  font: 400 13px/1.5 var(--font-montserrat);
+  color: #4a4038;
 }
 @media (max-width: 480px) {
+  .parts__foot {
+    column-gap: 14px;
+  }
+  .parts__foot .dial,
   .parts__foot .seal {
+    grid-row: 1;
     width: 84px;
     height: 84px;
   }
-  .parts__foot .dial {
-    width: 84px;
+  .parts__score {
+    align-self: center;
   }
-  .parts__foot {
-    gap: 14px;
+  .parts__note {
+    grid-column: 1 / -1;
+    margin-top: 12px;
+    font-size: 14px;
   }
 }
 

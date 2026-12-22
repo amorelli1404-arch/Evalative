@@ -87,6 +87,7 @@
 
 /* ---- Three stocks ------------------------------------------------------- */
 .deed {
+  --dark: 1; /* how deep the shadows are */
   --lx: 0;
   --ly: -0.4;
   --fg: #1a1a1a;
@@ -115,8 +116,8 @@
     inset -1px 0 0 rgb(255 255 255 / 0.55),
     calc(var(--lx) * -1px) 1px 0 #efe3cb,
     calc(var(--lx) * -2px) 2px 0 #cdb588,
-    0 14px 22px -8px rgb(4 2 6 / 0.5),
-    calc(var(--lx) * -26px) calc(34px - var(--ly) * 20px) 54px -14px rgb(4 2 6 / 0.55);
+    0 14px 22px -8px rgb(4 2 6 / calc(0.5 * var(--dark))),
+    calc(var(--lx) * -26px) calc(34px - var(--ly) * 20px) 54px -14px rgb(4 2 6 / calc(0.55 * var(--dark)));
 }
 /* Free: a thin sheet of plain laid paper. */
 .deed--free {
@@ -138,8 +139,8 @@
     calc(var(--lx) * -4px) 4px 0 #d8c49f,
     calc(var(--lx) * -5px) 5px 0 #c9b186,
     calc(var(--lx) * -6px) 6px 0 #a98a57,
-    0 22px 30px -8px rgb(4 2 6 / 0.62),
-    calc(var(--lx) * -40px) calc(60px - var(--ly) * 30px) 90px -18px rgb(4 2 6 / 0.7);
+    0 22px 30px -8px rgb(4 2 6 / calc(0.62 * var(--dark))),
+    calc(var(--lx) * -40px) calc(60px - var(--ly) * 30px) 90px -18px rgb(4 2 6 / calc(0.7 * var(--dark)));
 }
 /* Max: a sheet dyed the colour of the night, its edge gilt. */
 .deed--max {
@@ -152,7 +153,7 @@
   --crease: rgb(4 2 6 / 0.55);
   --spill: rgb(255 170 84 / 0.24);
   --hole: rgb(4 2 6 / 0.75);
-  padding: 30px 28px 32px;
+  padding: 32px 25px 34px;
   box-shadow:
     inset 1px 0 0 rgb(255 226 170 / 0.16),
     inset -1px 0 0 rgb(255 226 170 / 0.16),
@@ -160,8 +161,8 @@
     calc(var(--lx) * -2px) 2px 0 #c99a38,
     calc(var(--lx) * -3px) 3px 0 #a9781f,
     calc(var(--lx) * -4px) 4px 0 #6f4b14,
-    0 18px 26px -8px rgb(4 2 6 / 0.6),
-    calc(var(--lx) * -34px) calc(46px - var(--ly) * 26px) 70px -16px rgb(4 2 6 / 0.62);
+    0 12px 18px -7px rgb(4 2 6 / calc(0.6 * var(--dark))),
+    calc(var(--lx) * -30px) calc(28px - var(--ly) * 20px) 48px -20px rgb(4 2 6 / calc(0.6 * var(--dark)));
 }
 /* The engraved frame of a certificate, its corners cut inwards. */
 .deed--pro::before,
@@ -174,7 +175,7 @@
   border-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' fill='none' stroke='%23a07a33'%3E%3Cpath stroke-width='1.5' d='M24 4H48A20 20 0 0 0 68 24V48A20 20 0 0 0 48 68H24A20 20 0 0 0 4 48V24A20 20 0 0 0 24 4Z'/%3E%3Cpath stroke-width='.7' d='M27.5 8H44.5A24 24 0 0 0 64 27.5V44.5A24 24 0 0 0 44.5 64H27.5A24 24 0 0 0 8 44.5V27.5A24 24 0 0 0 27.5 8Z'/%3E%3C/svg%3E") 28 / 28px stretch;
 }
 .deed--max::before {
-  inset: 10px;
+  inset: 8px;
   border-image-source: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='72' height='72' fill='none' stroke='%23c99f45'%3E%3Cpath stroke-width='1.3' d='M24 4H48A20 20 0 0 0 68 24V48A20 20 0 0 0 48 68H24A20 20 0 0 0 4 48V24A20 20 0 0 0 24 4Z'/%3E%3C/svg%3E");
 }
 .deed > * {
@@ -332,8 +333,13 @@
 }
 .deed .mk-btn {
   width: 100%;
-  padding-inline: 10px;
+  padding-inline: 6px;
+  line-height: 1.3;
   text-align: center;
+}
+/* The chapter is dark, its paper is not. */
+.mk-focus-dark :is(.deed:not(.deed--max), .envelope) :is(a, button, input):focus-visible {
+  outline-color: #1a1a1a;
 }
 
 /* On the dark, next to the prices. */
@@ -363,11 +369,11 @@
 }
 .rider {
   position: relative;
-  padding: 44px 26px 26px;
+  padding: 58px 26px 26px; /* the label clear of the shadow of the deed above */
   border-radius: 2px;
   color: #1a1a1a;
   font-family: var(--font-montserrat);
-  background: linear-gradient(180deg, rgb(74 44 10 / 0.34) 0, transparent 46px), #f3ead8;
+  background: #f3ead8;
   box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.6), 0 1px 0 #e4d4b5, 0 2px 0 #b99c68, 0 20px 30px -12px rgb(4 2 6 / 0.6);
   rotate: 1.3deg;
 }
@@ -606,8 +612,7 @@ html.motion-ok .needs-seen[data-seen] .wax {
     grid-column: 1 / -1;
   }
   .plot--max .house-slot {
-    width: 300px;
-    margin-left: 12%;
+    width: 320px;
   }
   .deed--max {
     display: grid;
@@ -663,39 +668,40 @@ html.motion-ok .needs-seen[data-seen] .wax {
   }
   .envelope__letter {
     padding: 72px 0 64px 72px;
-    max-width: 56%;
+    max-width: 52.5%;
   }
   .envelope__flap {
-    width: 41%;
+    width: 37%;
   }
   .wax {
-    right: calc(41% - 86px);
+    right: calc(37% - 86px);
     width: 172px;
     height: 172px;
     margin-top: -86px;
   }
 }
 
-/* ---- The stand-alone section on /pricing: the same deeds on a light wall ---- */
+/* ---- The stand-alone section on /pricing: the same deeds on a white wall ---- */
 .street--wall {
-  align-items: start;
   margin-top: 48px;
 }
-.street--wall .plot--free,
-.street--wall .plot--pro,
-.street--wall .plot--max {
+.street--wall .plot {
   margin-top: 0;
 }
+/* The reveal ends in a clip at the box, which would cut off the shadows. */
+.js .street--wall .plot.reveal--visible {
+  clip-path: none;
+}
 .street--wall .deed {
-  border-radius: 5px;
+  --dark: 0.42;
   --spill: transparent;
   --crease: transparent;
+  border-radius: 5px;
 }
-.street--wall + .street__terms,
-.street--wall .street__terms {
+.street__terms--wall {
   color: #4a4038;
 }
-.street--wall .street__terms strong {
+.street__terms--wall strong {
   color: #1a1a1a;
 }
 

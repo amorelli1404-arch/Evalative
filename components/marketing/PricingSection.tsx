@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useRef, type CSSProperties, type ReactNode } from "react";
+import { useRef } from "react";
 import { SignUpButton } from "@clerk/nextjs";
 import { MARKETING_COLORS as C } from "./tokens";
 import Reveal from "./Reveal";
@@ -256,9 +256,7 @@ function Deed({ plan, body }: { plan: Plan; body: boolean }) {
           <Rows features={have} />
         </ul>
         <div className="deed__stub">
-          <p className="deed__label" id={`planned-${plan.id}`}>
-            Planned
-          </p>
+          <p className="deed__label">Planned</p>
           <ul aria-label={`${plan.name} features, planned`}>
             <Rows features={planned} />
           </ul>
@@ -297,9 +295,10 @@ function Plot({ plan, body, delayMs = 0 }: { plan: Plan; body: boolean; delayMs?
   );
 }
 
-function Terms({ rise = false, style }: { rise?: boolean; style?: CSSProperties }): ReactNode {
+/** Next to the prices: on the dark in the chapter (the storm blows around it), on white on /pricing. */
+function Terms({ body = false }: { body?: boolean }) {
   return (
-    <p className="street__terms" data-rise={rise ? "" : undefined} data-quiet={rise ? "" : undefined} style={style}>
+    <p className={`street__terms ${body ? "" : "street__terms--wall"}`} data-rise={body ? "" : undefined} data-quiet={body ? "" : undefined}>
       <strong>Payments are not live.</strong> Terms will be published before anyone is charged, and nothing is charged without a clear checkout
       step.
     </p>
@@ -312,7 +311,7 @@ export default function PricingSection({ variant = "section" }: { variant?: "sec
       <div className="street">
         <div className="street__side">
           <Plot plan={PLANS.free} body />
-          <Terms rise />
+          <Terms body />
         </div>
         <Plot plan={PLANS.pro} body />
         <div className="street__side street__side--max">
@@ -329,7 +328,7 @@ export default function PricingSection({ variant = "section" }: { variant?: "sec
   return (
     <section id="pricing" aria-labelledby="pricing-title" className="w-full" style={{ backgroundColor: C.white }}>
       <div className="mx-auto w-full max-w-[1200px] px-5 py-[72px] sm:px-8 md:py-24 lg:px-12 xl:py-32">
-        <Reveal className="grid gap-6 lg:grid-cols-2 lg:items-end">
+        <Reveal className="grid gap-6 pb-3 lg:grid-cols-2 lg:items-end">
           <div>
             <Eyebrow>Pricing</Eyebrow>
             <SectionTitle id="pricing-title" className="mt-5">

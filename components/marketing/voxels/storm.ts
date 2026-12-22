@@ -12,7 +12,7 @@
 // page is scrolled.
 
 import { hand, onHand, wake } from "../light/hand";
-import { calmAt, createEngine, QUIET, type Placed } from "./engine";
+import { calmAt, createEngine, DISTANCE, QUIET, type Placed } from "./engine";
 import type { Shape } from "./grid";
 import { LIGHTS } from "./lights";
 import { EXTENT, HOUSE_POSE, POSE, type HouseName, type ShapeName } from "./names";
@@ -110,6 +110,7 @@ export function startStorm({ canvas, root, onReady, onFail }: StormOptions): Sto
   let slots: Slot[] = [];
   let texts: HTMLElement[] = [];
   const quiet: [number, number, number, number][] = [];
+  const standing: [number, number, number, number][] = []; // houses that are (nearly) built
   let ready = false;
   let dead = false;
   let time = 0;
@@ -161,6 +162,7 @@ export function startStorm({ canvas, root, onReady, onFail }: StormOptions): Sto
     let wild = 0;
     placed.length = 0;
     quiet.length = 0;
+    standing.length = 0;
     for (const el of texts) {
       const r = el.getBoundingClientRect();
       if (r.bottom < -over || r.top > height + over || !r.width || quiet.length >= QUIET) continue;
@@ -215,6 +217,7 @@ export function startStorm({ canvas, root, onReady, onFail }: StormOptions): Sto
         const scale = Math.min(r.width / wide, r.height / high) * 0.97;
         const foot = r.bottom - (deep / 2) * Math.sin(pitch) * scale;
         const local = slot.built.size > 1;
+        if (next > 0.7) standing.push([r.left + r.width / 2 - width / 2, height / 2 - middle, r.width * 0.32, r.height * 0.32]);
         if (which === "drone") {
           slot.since = next > 0.98 ? slot.since + dt : 0;
           if (slot.since < 6 && next > 0.5) busy = true; // it flies for a few seconds, then hovers
@@ -262,14 +265,19 @@ export function startStorm({ canvas, root, onReady, onFail }: StormOptions): Sto
         const depth = Math.sin(angle);
         const x = Math.cos(angle) * reach * width * 0.78;
         const at = (h2 - 0.42) * height * (cover ? 0.5 : 0.86) * (1 + (1 - gust)) + depth * height * 0.1 + Math.sin(time * 0.9 + i) * 14 - (cover ? height * 0.12 : 0);
-        const free = calmAt(quiet, x, at, 130);
+        const z = depth * 420 - 160;
+        const seen = DISTANCE / (DISTANCE - z);
+        const size = (phone ? 1.7 : 2.9) + h3 * (phone ? 1.1 : 2.6);
+        // It is gone before its edge reaches a line of text, or a house that stands.
+        const room = size * 34 * seen;
+        const free = Math.min(calmAt(quiet, x * seen, at * seen, room + 40), calmAt(standing, x * seen, at * seen, room + 20));
         if (free < 0.05) return;
         placed.push({
           shape: body,
           x,
           y: at,
-          z: depth * 420 - 160,
-          scale: ((phone ? 1.7 : 2.9) + h3 * (phone ? 1.1 : 2.6)) * free,
+          z,
+          scale: size * free,
           // They sway like leaves, but always show their front door.
           yaw: HOUSE_POSE[0] + Math.sin(time * 0.55 + i * 1.7) * 0.7,
           pitch: 0.26 + Math.sin(time * 0.8 + i * 2) * 0.24,

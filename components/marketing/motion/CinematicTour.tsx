@@ -7,7 +7,7 @@
 // as the visitor scrolls it grows to full-bleed, then the scroll scrubs our
 // pre-rendered fly-through of a COMPUTER-GENERATED concept home with demo
 // prices, with HTML beats, a room chip, the running "Demo furniture total"
-// and the persistent "Demo prices · Concept home" label on top. The track
+// and the persistent "Demo prices, concept home" label on top. The track
 // ends on the last frame, dimmed, with the total.
 //
 // Modes (data-mode on .cinema-track):
@@ -139,11 +139,11 @@ function setFlag(el: Element | null, name: string, on: boolean) {
   if (el.getAttribute(name) !== value) el.setAttribute(name, value);
 }
 
-/** "Demo prices · Concept home" that only ever breaks after the dot (portrait room chip). */
+/** "Demo prices, concept home" that only ever breaks after the comma (portrait room chip). */
 const SUB_LABEL = TOUR_COPY.cornerLabel
-  .split(" · ")
+  .split(", ")
   .map((part) => part.replace(/ /g, "\u00A0"))
-  .join("\u00A0· ");
+  .join(", ");
 
 function riseIn(el: HTMLElement) {
   if (typeof el.animate !== "function") return;
@@ -364,7 +364,7 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
 
         // Start from the server state: living room, $0, first still, chips on, end card off.
         const shown = { room: 0, steps: 0, still: 0 };
-        roomText.textContent = ROOMS[0].chip;
+        roomText.textContent = ROOMS[0].name;
         total.textContent = formatUSD(0);
         setOn(chipRoomRef.current, true);
         setOn(chipTotalRef.current, true);
@@ -396,7 +396,7 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
           const room = roomIndexAt(d);
           if (room !== shown.room) {
             shown.room = room;
-            roomText.textContent = ROOMS[room].chip;
+            roomText.textContent = ROOMS[room].name;
             riseIn(roomText);
           }
           const steps = stepsReachedAt(cut, d);
@@ -589,7 +589,7 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
           <div className="cinema-hud" aria-hidden="true">
             <p ref={chipRoomRef} className="cinema-chip chip-room cinema-fade" data-on="true">
               <span ref={roomTextRef} className="chip-room__text" data-cinema-room="">
-                {ROOMS[0].chip}
+                {ROOMS[0].name}
               </span>
               {/* Portrait layout: the honesty label rides in the room chip (one row of two boxes). */}
               <span className="chip-room__sub" data-cinema-label="">
@@ -630,7 +630,7 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
       {/* Static 3-up: the server default without motion; always in the DOM (display: none in film modes; also used in print). */}
       <div className="cinema-static">
         <div className="mx-auto w-full max-w-[1200px] px-5 pb-16 sm:px-8 md:pb-20 lg:px-12">
-          <p className="cinema-static__label">Three stills from the demo flight · {TOUR_COPY.cornerLabel}</p>
+          <p className="cinema-static__label">Three stills from the demo flight. {TOUR_COPY.cornerLabel}.</p>
           <ul className="mt-4 grid list-none gap-6 p-0 md:grid-cols-3 md:gap-8">
             {STILLS.map((still) => (
               <li key={still.id}>
@@ -640,7 +640,7 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
                   </div>
                   <figcaption className="cinema-static__caption">
                     <span className="cinema-static__room">{still.room}</span>
-                    {" · "}
+                    {": "}
                     {still.tag.item}, demo price {formatUSD(still.tag.value)}
                   </figcaption>
                 </figure>
@@ -730,48 +730,47 @@ html.motion-ok .cinema-track[data-mode="pending"] .cinema-static,
 .cinema-dim{position:absolute;inset:0;opacity:0;background:rgba(26,26,26,.7)}
 
 /* HUD: its own sticky layer above the beats, so the chips and the
-   "Demo prices · Concept home" label are never covered. Chips follow the
+   "Demo prices, concept home" label are never covered. Chips follow the
    inset frame with translate (compositor-only). */
 .cinema-hud{position:sticky;top:0;z-index:3;height:var(--cin-screen);margin-top:calc(var(--cin-screen) * -1);pointer-events:none}
-.cinema-chip{position:absolute;margin:0;background:#1A1A1A;color:#F7F5EF;font-family:var(--font-plex-mono);font-weight:500;font-size:12px;line-height:1.3;letter-spacing:.08em;text-transform:uppercase;padding:6px 8px;border-radius:2px}
+.cinema-chip{position:absolute;margin:0;color:#F7F1E6;font-family:var(--font-montserrat);font-weight:600;font-size:14px;line-height:1.3;padding:8px 12px;border:1.5px solid transparent;border-radius:9px;background:linear-gradient(180deg,#2a1a18,#170e0d) padding-box,linear-gradient(118deg,#7a5519,#d9b45a 24%,#f3dc9a 38%,#8c5f14 66%,#d9b45a) border-box;box-shadow:0 10px 22px -10px rgba(4,2,6,.8)}
 .chip-room{top:var(--cin-chip-top);left:var(--cin-edge);translate:var(--cin-ix) var(--cin-it);max-width:calc(100% - 2 * var(--cin-edge) - 2 * var(--cin-ix) - 11rem - 8px)}
 .chip-room__text{display:inline-block}
-.chip-room__sub{display:block;margin-top:2px;font-size:11px;letter-spacing:.06em;opacity:.85}
+.chip-room__sub{display:block;margin-top:2px;font-size:13px;font-weight:500;color:#D8CDC0}
 .chip-total{top:var(--cin-chip-top);right:var(--cin-edge);translate:calc(var(--cin-ix) * -1) var(--cin-it);display:flex;flex-direction:column;align-items:flex-end;gap:2px;text-align:right}
-.chip-total__label{white-space:nowrap;letter-spacing:.06em}
-.chip-total__value{font-family:var(--font-playfair);font-weight:600;font-size:24px;line-height:1.1;letter-spacing:0;text-transform:none;color:#D4AF37;font-variant-numeric:tabular-nums;min-width:7ch}
+.chip-total__label{white-space:nowrap;font-size:13px;font-weight:500;color:#D8CDC0}
+.chip-total__value{font-family:var(--font-playfair);font-weight:600;font-size:24px;line-height:1.1;color:#F0D48A;font-variant-numeric:lining-nums tabular-nums;min-width:7ch}
 .chip-corner{display:none}
 @media ${DESKTOP_MEDIA}{
-  .cinema-chip{background:rgba(26,26,26,.82);padding:6px 10px;max-width:calc(50% - var(--cin-edge) - var(--cin-ix) - 8px)}
+  .cinema-chip{padding:9px 14px;max-width:calc(50% - var(--cin-edge) - var(--cin-ix) - 8px)}
   .chip-room__sub{display:none}
-  .chip-total__label{letter-spacing:.08em}
   .chip-total__value{font-size:28px}
   .chip-corner{display:block;top:auto;left:auto;bottom:24px;right:var(--cin-edge);translate:calc(var(--cin-ix) * -1) calc(var(--cin-ib) * -1)}
 }
 /* "Scroll to fly through" cue, centred under the inset frame; fades once the scroll starts. */
-.cinema-cue{position:absolute;left:0;right:0;bottom:calc(var(--cin-vh) * 2.5 - 8px);margin:0;text-align:center;font-family:var(--font-plex-mono);font-weight:500;font-size:12px;line-height:16px;letter-spacing:.08em;text-transform:uppercase;color:#5E5E5E}
+.cinema-cue{position:absolute;left:0;right:0;bottom:calc(var(--cin-vh) * 2.5 - 8px);margin:0;text-align:center;font:500 14px/16px var(--font-montserrat);color:#D8CDC0}
 @media ${DESKTOP_MEDIA}{
   .cinema-cue{bottom:auto;top:calc(var(--cin-screen) - var(--cin-ib) + 12px)}
 }
 .cinema-fade{transition:opacity 600ms var(--ease-enter),visibility 0s linear 0s}
 .cinema-fade[data-on="false"]{opacity:0;visibility:hidden;transition:opacity 300ms ease-out,visibility 0s linear 300ms}
 .cinema-stage-end{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:24px}
-.cinema-stage-end__card{max-width:560px;text-align:center;background:rgba(14,14,14,.78);border:1px solid #2E2E2E;border-radius:2px;padding:28px 32px;transition:transform 600ms var(--ease-enter)}
+.cinema-stage-end__card{max-width:560px;text-align:center;color:#1A1A1A;background:linear-gradient(180deg,#fffcf5,#f6ecd6);border-radius:5px;box-shadow:0 1px 0 #efe3cb,0 2px 0 #e4d4b5,0 3px 0 #d8c49f,0 4px 0 #b99c68,0 40px 70px -16px rgba(4,2,6,.7);padding:28px 36px 30px;transition:transform 600ms var(--ease-enter)}
 .cinema-stage-end[data-on="false"] .cinema-stage-end__card{transform:translateY(8px);transition-duration:300ms}
-.cinema-stage-end__pieces{margin:0;font-family:var(--font-montserrat);font-weight:500;font-size:17px;line-height:1.5;color:#F7F5EF}
-.cinema-stage-end__total{margin:8px 0 0;font-family:var(--font-playfair);font-weight:600;font-size:clamp(2.75rem, 2rem + 3vw, 4.5rem);line-height:1;color:#D4AF37;font-variant-numeric:tabular-nums}
-.cinema-stage-end__note{margin:12px 0 0;font-family:var(--font-plex-mono);font-weight:500;font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:#F7F5EF}
+.cinema-stage-end__pieces{margin:0;font-family:var(--font-montserrat);font-weight:500;font-size:17px;line-height:1.5;color:#1A1A1A}
+.cinema-stage-end__total{margin:8px 0 0;font-family:var(--font-playfair);font-weight:600;font-size:clamp(2.75rem, 2rem + 3vw, 4.5rem);line-height:1;color:#1A1A1A;font-variant-numeric:lining-nums tabular-nums}
+.cinema-stage-end__note{margin:12px 0 0;font-family:var(--font-montserrat);font-weight:500;font-size:14px;color:#5B4632}
 
 /* Captions: a sticky layer, one caption at a time at the bottom of the stage, clear of the burned-in price tags.
    Opacity only: they stay in the accessibility tree (they are the film's text alternative).
    The outgoing caption is gone before the next one starts (0.2 s out, 0.2 s delay in). */
 .cinema-beats{position:sticky;top:0;z-index:2;height:var(--cin-screen);margin-top:calc(var(--cin-screen) * -1);pointer-events:none}
-.cinema-beat{position:absolute;left:var(--cin-edge);right:var(--cin-edge);bottom:24px;margin:0;max-width:520px;background:rgba(14,14,14,.78);border:1px solid #2E2E2E;border-radius:2px;padding:16px 20px;font-family:var(--font-montserrat);font-weight:500;font-size:17px;line-height:1.5;color:#F7F5EF;text-wrap:pretty;opacity:0;transform:translateY(12px);transition:opacity 200ms ease-out,transform 0s linear 200ms}
+.cinema-beat{position:absolute;left:var(--cin-edge);right:var(--cin-edge);bottom:24px;margin:0;max-width:520px;background:linear-gradient(180deg,#fffcf5,#f6ecd6);border-radius:5px;box-shadow:0 1px 0 #efe3cb,0 2px 0 #e4d4b5,0 3px 0 #b99c68,0 30px 50px -16px rgba(4,2,6,.7);padding:16px 20px;font-family:var(--font-montserrat);font-weight:500;font-size:17px;line-height:1.5;color:#1A1A1A;text-wrap:pretty;opacity:0;transform:translateY(12px);transition:opacity 200ms ease-out,transform 0s linear 200ms}
 .cinema-beat[data-on="true"]{opacity:1;transform:none;transition:opacity 500ms var(--ease-enter) 200ms,transform 700ms var(--ease-enter) 200ms}
 @media ${DESKTOP_MEDIA}{.cinema-beat{right:auto;font-size:19px;padding:20px 24px}}
 
 /* Static 3-up (no JS, reduced motion, Save-Data / slow network). */
-.cinema-static__label{margin:0;font-family:var(--font-plex-mono);font-weight:500;font-size:12px;line-height:1.4;letter-spacing:.08em;text-transform:uppercase;color:#5E5E5E}
-.cinema-static__caption{margin-top:12px;font-family:var(--font-montserrat);font-size:15px;line-height:1.55;color:#5E5E5E}
-.cinema-static__room{font-weight:600;color:#1A1A1A}
+.cinema-static__label{margin:0;font:500 14px/1.5 var(--font-montserrat);color:#D8CDC0}
+.cinema-static__caption{margin-top:12px;font-family:var(--font-montserrat);font-size:15px;line-height:1.55;color:#D8CDC0}
+.cinema-static__room{font-weight:600;color:#F7F5EF}
 `;

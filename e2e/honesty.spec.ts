@@ -9,12 +9,12 @@ test("figures are tagged, the tour is labelled, no false CTAs or photos", async 
     const section = page.locator(`section#${id}`);
     const text = await section.innerText();
     if (!/\$\d|\d%/.test(text)) continue;
-    // A StatusTag is the uppercase mono pill that starts with an aria-hidden dot (ui.tsx).
+    // A StatusTag is the pill that starts with an aria-hidden dot (ui.tsx).
     const tagged = await section.evaluate((root) =>
       Array.from(root.querySelectorAll("span")).some(
         (s) =>
           s.firstElementChild?.getAttribute("aria-hidden") === "true" &&
-          getComputedStyle(s).textTransform === "uppercase" &&
+          s.getClientRects().length > 0 &&
           /sample|demo/i.test(s.textContent ?? ""),
       ),
     );
@@ -40,7 +40,7 @@ test("figures are tagged, the tour is labelled, no false CTAs or photos", async 
   }
 
   const footer = await page.locator("footer").innerText();
-  for (const name of ["Soly Moses", "Michael Brown", "Cat Han", "GoodLifeConstruction", "Clay Banks", "Eric Ardito", "Avi Waxman", "Justin Wolff", "Alex Andrews"]) {
+  for (const name of ["Soly Moses", "Michael Brown", "Jonathan Ikemura", "Clay Banks", "Roberto Nickson", "Naomi August", "Kevin Wu", "Logan Voss", "Martin Adams", "Alex Andrews"]) {
     expect(footer).toContain(name);
   }
   expect(footer).not.toContain("Alex Reynolds");

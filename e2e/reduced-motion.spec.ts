@@ -22,7 +22,7 @@ test("no motion classes, no film, everything visible and final", async ({ page }
 
   // The verdict's THE NUMBER is final at once.
   await scrollIntoChapter(page, "verdict", 1200, 50);
-  await expect(page.locator("#verdict-panel [data-count-to]").first()).toHaveText("108%", { timeout: 1000 });
+  await expect(page.locator("#verdict-panel .drums > .sr-only").first()).toHaveText("108%", { timeout: 1000 });
 
   await scrollThrough(page, 600, 40);
   const hidden = await page.evaluate(() =>

@@ -138,7 +138,7 @@ describe("tour data matches the capture and the /tours demo", () => {
       expect(still.tag.value).toBe(values.get(still.tag.item));
       expect(still.alt).not.toMatch(/\$/);
     }
-    expect(stillCaption(STILLS[0])).toBe("Living room · Cinema TV and media wall, demo price $7,900");
+    expect(stillCaption(STILLS[0])).toBe("Living room: Cinema TV and media wall, demo price $7,900");
   });
 });
 
@@ -165,7 +165,7 @@ describe("scroll map", () => {
   });
 
   it("walks the rooms in order and keeps the living still through the window lounge", () => {
-    expect(ROOMS.map((r) => r.chip)).toEqual(["LIVING ROOM", "WINDOW LOUNGE", "DINING", "KITCHEN"]);
+    expect(ROOMS.map((r) => r.name)).toEqual(["Living room", "Window lounge", "Dining", "Kitchen"]);
     expect(STILLS[stillIndexAt(0)].id).toBe("living");
     expect(STILLS[stillIndexAt(6)].id).toBe("living");
     expect(STILLS[stillIndexAt(8)].id).toBe("dining");
@@ -189,7 +189,7 @@ describe("chapter 01 copy stays honest", () => {
     expect(ownCopy).toMatch(/concept home/i);
     expect(ownCopy).toMatch(/computer-generated/i);
     expect(TOUR_COPY.totalCaption).toBe("Demo furniture total");
-    expect(TOUR_COPY.cornerLabel).toBe("Demo prices · Concept home");
+    expect(TOUR_COPY.cornerLabel).toBe("Demo prices, concept home");
   });
 
   it("credits Gezin Studio under CC BY 4.0 and notes the changes", () => {

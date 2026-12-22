@@ -49,14 +49,14 @@ const SKY = {
 /** The letters' sides in the first sun: in shade, half lit, lit. */
 const ROSE = ["#7c3a44", "#c8604f", "#ffbd85"] as const;
 
-/** The street from left to right: how far each house is turned, and how far back it stands (cubes). */
-const STREET: { house: HouseName; yaw: number; back?: number; wide?: boolean }[] = [
+/** The street from left to right: how far each house is turned, how far back it stands (cubes), and which stand on the rise when the screen is upright. */
+const STREET: { house: HouseName; yaw: number; back?: number; rise?: boolean }[] = [
   { house: "craftsman", yaw: 0.16, back: 2 },
-  { house: "brownstone", yaw: 0.1, back: 5, wide: true },
+  { house: "brownstone", yaw: 0.1, back: 5, rise: true },
   { house: "ranch", yaw: 0.04 },
-  { house: "victorian", yaw: -0.02, back: 4 },
-  { house: "farmhouse", yaw: -0.1, wide: true },
-  { house: "midcentury", yaw: -0.16, back: 3 },
+  { house: "victorian", yaw: -0.02, back: 4, rise: true },
+  { house: "farmhouse", yaw: -0.1 },
+  { house: "midcentury", yaw: -0.16, back: 3, rise: true },
 ];
 
 /** Width and height of a house as it is seen, in cubes: with this every cube on the street is the same size. */
@@ -77,16 +77,16 @@ function SunriseSky() {
   const { props } = getImageProps({ ...common, src: photo.src, sizes: "(min-aspect-ratio: 8/5) 264vh, 165vw" });
   const { props: upright } = getImageProps({ ...common, src: photo.mobile.src, sizes: "106vw" });
 
-  // One slow movement tied to the scroll: the sun first, the word after it.
+  // One slow movement tied to the scroll, over before the street reaches the middle of the screen.
   useMotionPattern(rootRef, () => {
     const root = rootRef.current;
     const word = root?.querySelector(".dawn__word");
     const sun = root?.querySelector(".dawn__sun");
     if (!root || !word || !sun) return;
     gsap
-      .timeline({ defaults: { duration: 1 }, scrollTrigger: { trigger: word, start: "top 92%", end: "top 26%", scrub: 0.5 } })
-      .fromTo(sun, { yPercent: 90 }, { yPercent: 0, ease: "power1.out" }, 0)
-      .fromTo(word, { yPercent: 96 }, { yPercent: 0, ease: "power2.out" }, 0);
+      .timeline({ defaults: { duration: 1 }, scrollTrigger: { trigger: root.parentElement, start: "bottom 112%", end: "clamp(bottom 78%)", scrub: 0.5 } })
+      .fromTo(sun, { yPercent: 100 }, { yPercent: 0, ease: "power1.out" }, 0)
+      .fromTo(word, { yPercent: 106 }, { yPercent: 0, ease: "power2.out" }, 0);
   });
 
   return (
@@ -172,9 +172,9 @@ export default function ChFaq({ onTrySample }: { onTrySample: () => void }) {
           </div>
         </div>
         <div className="dawn__street">
-          {STREET.map(({ house, yaw, back = 0, wide }) => {
+          {STREET.map(({ house, yaw, back = 0, rise }) => {
             const [w, h] = seen(house, yaw);
-            return <HouseSlot key={house} house={house} hour="dawn" yaw={yaw} className={wide ? "dawn__wide" : ""} style={{ "--w": w, "--h": h, "--d": back } as CSSProperties} />;
+            return <HouseSlot key={house} house={house} hour="dawn" yaw={yaw} className={rise ? "dawn__rise" : ""} style={{ "--w": w, "--h": h, "--d": back } as CSSProperties} />;
           })}
         </div>
       </div>

@@ -16,7 +16,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
+import { ClerkLoading, SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
 import Logo from "./Logo";
 import { CHAPTERS, CHAPTER_COUNT_LABEL, chapterIndex, chapterLabel, chapterNumber, getChapter, type ChapterHour, type ChapterId } from "./chapters/chapters";
 import { useActiveChapter, useActiveChapterId, useOverFooter } from "./chapters/useActiveChapter";
@@ -62,7 +62,7 @@ type Follow = (e: MouseEvent<HTMLAnchorElement>, href: string) => void;
  * the page's width and gains the tower, the running chapter name and "Try the
  * sample". Its colour is the hour of the chapter that passes under it, and
  * from first light (07, the footer) it is paper. Every other page has the
- * paper one. The parts only move by transform and clip-path.
+ * paper one. Its parts only move by transform.
  *
  * "Try the sample" is an outline until the cover's own button has left the
  * screen: never two filled buttons at once.
@@ -204,8 +204,8 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
       >
         <div className="header-row">
           <span aria-hidden="true" className="header-pill" data-lit="">
-            <span className="header-pill__rim" />
-            <span className="header-pill__face" />
+            <span className="header-pill__half" />
+            <span className="header-pill__half" />
           </span>
 
           <div className="header-lead">
@@ -229,8 +229,14 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
           <MainNav pathname={pathname} active={active} sheet={sheet} onSheet={setSheet} follow={follow} />
 
           <div className="header-account">
-            {/* Fixed-width auth slot: empty until Clerk loads, same width after. */}
+            {/* Fixed-width auth slot: the same width before and after Clerk loads. */}
             <div className="header-auth">
+              {/* If Clerk is slow or never comes, there is still a way in (nav.css shows it after a moment). */}
+              <ClerkLoading>
+                <Link href="/sign-in" className="header-link header-link--late">
+                  Log in
+                </Link>
+              </ClerkLoading>
               <SignedOut>
                 <SignInButton mode="modal">
                   <button type="button" className="header-link">
@@ -290,6 +296,11 @@ export default function Header({ overlay = false }: { overlay?: boolean }) {
             <div className="menu-foot">
               {home ? null : (
                 <>
+                  <ClerkLoading>
+                    <Link href="/sign-in" className="menu-button">
+                      Log in
+                    </Link>
+                  </ClerkLoading>
                   <SignedOut>
                     <SignInButton mode="modal">
                       <button type="button" onClick={() => closeMenu(false)} className="menu-button">
@@ -744,23 +755,23 @@ function HouseFrontArt({ house, cell, lit = false }: { house: HouseFront; cell: 
 
 /** The homes of the /tours demo that have a picture (public/tours-preview), without the demo's own panels on it. */
 const HOMES = [
-  { id: "3f89bbd3", name: "NJ Ranch Home", by: "luxury_scans", src: "/tours-preview/ranch.jpg", at: "45% 55%", zoom: 2.46 },
+  { id: "3f89bbd3", name: "NJ Ranch Home", by: "luxury_scans", src: "/tours-preview/ranch.jpg", at: "79% 79%", zoom: 1.67 },
   { id: "e47d3c98", name: "Mediterranean Villa", by: "havuzsalim", src: "/tours-preview/villa-pool.jpg", at: "72% 53%", zoom: 2.2 },
-  { id: "ef1dc612", name: "The Grange Library", by: "artfletch", src: "/tours-preview/library.jpg", at: "100% 67%", zoom: 1.83 },
+  { id: "ef1dc612", name: "The Grange Library", by: "artfletch", src: "/tours-preview/library.jpg", at: "80% 75%", zoom: 1.66 },
 ];
 
 /** A line for each of the four parts of the answer: the shortest true version of the chapter's own promise. */
 const PARTS: { id: ChapterId; line: string }[] = [
-  { id: "decisions", line: "Renovate, sell, or keep renting. Three work today, no account needed." },
+  { id: "decisions", line: "Pick the one you're facing. Three of four work today, no account needed." },
   { id: "verdict", line: "The verdict, the number behind it, the reason and your next step." },
   { id: "how-it-works", line: "Formulas compute every number." },
   { id: "independence", line: "No commissions and no referral fees." },
 ];
 
 const PLANS: { house: HouseFront; cell: number; name: string; price: string; per?: string; note: string; href: string }[] = [
-  { house: "free", cell: 7, name: "Free", price: "$0", note: "Works today on the sample home", href: "/#demo" },
-  { house: "pro", cell: 7, name: "Pro", price: "$9.99", per: "/mo", note: "Not on sale yet. See the sample dashboard", href: "/demo-dashboard-pro" },
-  { house: "max", cell: 7, name: "Max", price: "$19.99", per: "/mo", note: "Not on sale yet. See the sample dashboard", href: "/demo-dashboard-max" },
+  { house: "free", cell: 9, name: "Free", price: "$0", note: "Works today on the sample home", href: "/#demo" },
+  { house: "pro", cell: 9, name: "Pro", price: "$9.99", per: "/mo", note: "Not on sale yet. See the sample dashboard", href: "/demo-dashboard-pro" },
+  { house: "max", cell: 9, name: "Max", price: "$19.99", per: "/mo", note: "Not on sale yet. See the sample dashboard", href: "/demo-dashboard-max" },
 ];
 
 const SHEETS: Record<MenuId, (pick: Follow) => ReactNode> = {
@@ -923,7 +934,8 @@ function ChapterLabel({
           className="mk-press"
         >
           <span className="header-label__count">
-            {chapterNumber(id)}/{CHAPTER_COUNT_LABEL}
+            {chapterNumber(id)}
+            <span>/{CHAPTER_COUNT_LABEL}</span>
           </span>
           {/* textContent reads "03/07 · Get your verdict"; the gap does the visual spacing. */}
           <span className="sr-only">{" · "}</span>
@@ -1010,6 +1022,11 @@ function HomeMenu({
             </Link>
           </li>
           <li>
+            <ClerkLoading>
+              <Link href="/sign-in" onClick={onLeave}>
+                Log in
+              </Link>
+            </ClerkLoading>
             <SignedOut>
               <SignInButton mode="modal">
                 <button type="button" onClick={onLeave}>

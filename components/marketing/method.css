@@ -40,6 +40,7 @@
 /* ---- The numeral, cut from the block of the cover's word and lit from the street below --- */
 .method-numeral {
   position: absolute;
+  pointer-events: none;
   z-index: 0;
   font: 700 var(--numeral) / 0.8 var(--font-playfair);
   font-variant-numeric: lining-nums;
@@ -67,9 +68,13 @@
     -0.0684em 0.0360em 0 #34181a,
     -0.1em 0.09em 0.09em rgb(4 2 6 / 0.55);
 }
+.method-numeral::before {
+  content: attr(data-n); /* scenery: the sheet says "Step 1" in real text */
+}
 .method-numeral[data-next] {
-  color: transparent;
-  -webkit-text-stroke: 2px rgb(247 241 230 / 0.6);
+  color: #11121b;
+  -webkit-text-stroke: 4px #a9a49d;
+  paint-order: stroke fill; /* the face covers the inner half, and the seams inside the glyph */
   text-shadow: none;
 }
 
@@ -87,6 +92,9 @@
   width: min(82%, 300px);
   margin: 0 auto -26px;
   --numeral: 250px;
+}
+.method-step[data-next] .method-own {
+  margin-bottom: 14px; /* one sees through this sheet: nothing behind its words */
 }
 .method-own .method-numeral {
   right: -13%;
@@ -112,7 +120,7 @@
   min-height: 28px;
   margin: 0;
   font: 600 15px/1.4 var(--font-montserrat);
-  color: #735412;
+  color: #5a410b;
 }
 .method-step__title {
   margin: 10px 0 0;
@@ -167,17 +175,21 @@
     align-items: center;
     gap: 24px;
   }
-  .method-own {
+  .method-step .method-own {
     order: 2;
     width: 100%;
     margin: 0;
+  }
+  .method-own .method-numeral {
+    right: 0; /* the column already ends at the page margin */
   }
 }
 
 /* One model for all five steps: it stays, the sheets pass beside it. */
 @media (min-width: 768px) and (min-height: 560px) {
   .method-walk {
-    --stage: min(40vw, 580px, calc(100svh - 170px));
+    --step: min(60svh, 530px);
+    --stage: min(40vw, 580px, calc(100svh - 230px));
     --numeral: calc(var(--stage) * 0.86);
     width: calc(100% - 64px);
   }
@@ -187,7 +199,7 @@
   .method-track {
     position: absolute;
     display: block;
-    inset: 0 0 0 auto;
+    inset: 0 0 calc((var(--step) - var(--stage)) / 2 - 44px) auto; /* holds until the last sheet is read */
     width: var(--stage);
   }
   .method-stage {
@@ -195,9 +207,12 @@
     top: calc((100svh - var(--stage)) / 2 + 26px);
     z-index: 0;
   }
+  .method-track .method-model {
+    left: -7%;
+  }
   .method-track .method-numeral {
-    right: -8%;
-    top: -3%;
+    right: -9%;
+    top: -12%;
     transition: transform 620ms var(--ease-enter), opacity 260ms linear;
   }
   .method-track .method-numeral:not([data-when="now"]) {
@@ -217,7 +232,7 @@
   .method-step {
     display: grid;
     align-content: center;
-    min-height: min(76svh, 660px);
+    min-height: var(--step);
     padding: 24px 0;
   }
   .method-sheet {
@@ -249,10 +264,31 @@
   }
 }
 
+/* Without JS nothing says which step is being read: every step keeps its own model. */
+@media (min-width: 768px) and (min-height: 560px) {
+  html:not(.js) .method-track {
+    display: none;
+  }
+  html:not(.js) .method-step {
+    grid-template-columns: minmax(0, 1fr) 0.8fr;
+    align-items: center;
+    gap: 64px;
+    width: auto;
+    max-width: none;
+  }
+  html:not(.js) .method-step .method-own {
+    display: block;
+    order: 2;
+    width: 100%;
+    margin: 0;
+    --numeral: 380px;
+  }
+}
+
 /* It already stands in the opener, over the city. */
 @media (min-width: 1024px) and (min-height: 560px) {
   .method-walk {
-    --stage: min(42vw, 580px, calc(100svh - 170px));
+    --stage: min(42vw, 580px, calc(100svh - 230px));
     width: calc(100% - 96px);
   }
   .method-track {
@@ -291,10 +327,11 @@
 .rack__none {
   position: relative;
   width: fit-content;
-  margin: 18px 0 4px;
-  padding: 13px 20px 14px;
+  margin: 20px 0 4px;
+  padding: 13px 16px 14px;
   border-radius: 2px;
-  font: 700 18px/1.35 var(--font-montserrat);
+  font: 700 clamp(15px, 4.3vw, 18px) / 1.35 var(--font-montserrat);
+  text-wrap: balance;
   color: #1a1a1a;
   background: #fbf5e9;
   box-shadow: 0 1px 0 #e4d4b5, 0 2px 3px rgb(4 2 6 / 0.5), 0 14px 20px -8px rgb(4 2 6 / 0.7);
@@ -328,7 +365,7 @@
 .hook-place {
   position: relative;
   width: 74px;
-  height: 112px;
+  height: 100px;
 }
 .hook {
   position: absolute;
@@ -341,9 +378,9 @@
 .key-ghost {
   position: absolute;
   left: 50%;
-  top: 19px;
-  width: 40px;
-  margin-left: -20px;
+  top: 18px;
+  width: 34px;
+  margin-left: -17px;
   overflow: visible;
   fill: rgb(12 5 2 / 0.32);
   stroke: rgb(247 226 190 / 0.62);
@@ -377,9 +414,9 @@
 .key {
   position: absolute;
   left: 50%;
-  top: 19px;
-  width: 44px;
-  margin-left: -22px;
+  top: 18px;
+  width: 37px;
+  margin-left: -18.5px;
   transform-origin: 50% 12%;
   filter: drop-shadow(3px 7px 4px rgb(2 1 4 / 0.6));
 }
@@ -393,6 +430,18 @@ html.motion-ok .needs-seen:not([data-seen]) .key {
 }
 html.motion-ok .needs-seen[data-seen] .key {
   transition: transform 2400ms linear(0, 0.36 5%, 1.05 11%, 1.52 17%, 1.6 20%, 1.42 26%, 0.98 33%, 0.72 40%, 0.7 44%, 0.88 52%, 1.1 60%, 1.14 65%, 1.02 75%, 0.95 82%, 0.98 91%, 1) 300ms;
+}
+@media (hover: hover) and (pointer: fine) {
+  html.motion-ok .rack__today:hover .key {
+    animation: key-swing 1500ms var(--ease-ui);
+  }
+}
+@keyframes key-swing {
+  0%, 100% { transform: none; }
+  14% { transform: rotate(-15deg); }
+  34% { transform: rotate(10deg); }
+  54% { transform: rotate(-6deg); }
+  76% { transform: rotate(3deg); }
 }
 .rack__tag {
   position: relative;
@@ -438,15 +487,19 @@ html.motion-ok .needs-seen[data-seen] .key {
     gap: 0 14px;
     margin-top: 30px;
   }
+  .hook-place {
+    height: 112px;
+  }
   .rack__hooks li {
     grid-template-columns: minmax(0, 1fr);
     justify-items: center;
-    align-content: start;
+    grid-template-rows: auto 1fr;
     gap: 12px;
     text-align: center;
   }
   .rack__label {
     width: 100%;
+    height: 100%;
     padding: 9px 8px 10px;
   }
   .rack__today {
@@ -479,21 +532,21 @@ html.motion-ok .needs-seen[data-seen] .key {
     margin-top: 34px;
   }
   .hook-place {
-    height: 128px;
+    height: 158px;
   }
   .hook {
-    width: 44px;
-    margin-left: -22px;
+    width: 52px;
+    margin-left: -26px;
   }
   .key-ghost,
   .key {
-    top: 23px;
-    width: 46px;
-    margin-left: -23px;
+    top: 27px;
+    width: 56px;
+    margin-left: -28px;
   }
   .key {
-    width: 50px;
-    margin-left: -25px;
+    width: 60px;
+    margin-left: -30px;
   }
 }
 @media print {

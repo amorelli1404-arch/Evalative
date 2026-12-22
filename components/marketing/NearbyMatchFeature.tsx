@@ -19,9 +19,9 @@ import "./pricing.css";
  * figures must never be presented as real listings or real scores.
  */
 const MOCK = [
-  { label: "3 bd · 2 ba · 1,640 sq ft", d: "0.4 mi", fit: 92 },
-  { label: "3 bd · 2 ba · 1,710 sq ft", d: "0.9 mi", fit: 87 },
-  { label: "4 bd · 2 ba · 1,880 sq ft", d: "1.3 mi", fit: 74 },
+  { label: "3 bed, 2 bath, 1,640 sq ft", d: "0.4 mi", fit: 92 },
+  { label: "3 bed, 2 bath, 1,710 sq ft", d: "0.9 mi", fit: 87 },
+  { label: "4 bed, 2 bath, 1,880 sq ft", d: "1.3 mi", fit: 74 },
 ];
 
 const LABEL = { fontFamily: F.sans, fontSize: "14px", fontWeight: 600, lineHeight: 1.4 } as const;

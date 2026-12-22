@@ -24,7 +24,8 @@ import { PHOTO_CREDIT_LINE } from "./chapters/photos";
  *
  * The status facts come from STAGE_FACTS, so they can't drift from the cover.
  * The credit line is PHOTO_CREDIT_LINE from photos.ts. `data-site-footer` is
- * what useActiveChapter watches to hide the rail.
+ * what useActiveChapter watches to hide the rail; `data-quiet` keeps the
+ * storm's flying houses off the text (voxels/storm.ts).
  */
 type FooterLink = { label: string; href: string; plain?: boolean };
 
@@ -66,11 +67,13 @@ const small = { fontFamily: F.sans, fontSize: "13px", lineHeight: 1.6, color: C.
 export default function Footer() {
   return (
     <footer data-site-footer="" className="mk-focus-dark w-full" style={{ backgroundColor: `var(--footer-ground, ${C.navy})` }}>
-      <div className="mx-auto w-full max-w-[1200px] px-5 pb-7 pt-12 sm:px-8 lg:px-12">
+      <div data-quiet="" className="mx-auto w-full max-w-[1200px] px-5 pb-6 pt-12 sm:px-8 lg:px-12">
         <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[1.15fr_1.6fr]">
           <div className="max-w-[440px]">
-            <Logo onDark />
-            <p className="mt-4" style={{ fontFamily: F.sans, fontSize: "15px", lineHeight: 1.6, color: C.onDark, textWrap: "pretty" }}>
+            <p data-footer-logo="" className="mb-4">
+              <Logo onDark />
+            </p>
+            <p style={{ fontFamily: F.sans, fontSize: "15px", lineHeight: 1.6, color: C.onDark, textWrap: "pretty" }}>
               Independent, formula-built verdicts on renovating, selling, renting and buying a home in the United States. Working prototype on sample
               data. Refinancing is planned, last in our build order.
             </p>
@@ -107,21 +110,19 @@ export default function Footer() {
           </nav>
         </div>
 
-        <div className="mt-9 grid gap-x-12 gap-y-5 lg:grid-cols-[1.15fr_1.6fr]">
+        <div className="mt-8 grid gap-x-12 gap-y-5 md:grid-cols-[1.15fr_1.6fr]">
           <div className="max-w-[440px]">
             <p style={{ ...small, color: C.onDark }}>
               Evalative is not a real-estate brokerage, lender or appraiser and does not provide financial, legal or tax advice. Figures on this site are
               sample data on a sample home. Tour listings and prices are demo figures.
             </p>
-          </div>
-          <div>
-            <p data-footer-credit="" style={small}>
-              {PHOTO_CREDIT_LINE}
-            </p>
             <p className="mt-2" style={small}>
               © {COPYRIGHT_YEAR} Evalative
             </p>
           </div>
+          <p data-footer-credit="" style={small}>
+            {PHOTO_CREDIT_LINE}
+          </p>
         </div>
       </div>
     </footer>

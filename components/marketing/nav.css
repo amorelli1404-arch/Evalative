@@ -13,7 +13,6 @@
   --bar-top: 8px;
   --bar-w: calc(100vw - 16px);
   --in: 0px; /* how far the pill's ends are drawn in, on the cover */
-  --brass: linear-gradient(100deg, #7a5519, #d9b45a 18%, #fff0bf 27%, #b8892f 44%, #6f4b14 68%, #e2c06c 92%, #a9781f);
   --fg: #f7f5ef;
   --fg-soft: #d8cdc0;
   --wash: rgb(255 236 206 / 0.13);
@@ -60,7 +59,7 @@
   margin: 0 auto;
   font-family: var(--font-montserrat);
   color: var(--fg);
-  transition: color 160ms linear 90ms;
+  transition: color 60ms linear 130ms;
 }
 .header-row > *,
 .header-pill > * {
@@ -80,59 +79,65 @@
 .site-header[data-tone="paper"] .header-pill {
   filter: drop-shadow(0 1px 0 #d8c49f) drop-shadow(0 1px 0 #b0935c) drop-shadow(0 9px 11px rgb(70 44 14 / 0.24));
 }
-.header-pill__rim,
-.header-pill__face,
-.header-pill::after {
-  transition: clip-path 460ms var(--ease-inout), background-color 520ms linear;
-}
-.header-pill__rim {
+/* Two halves that slide apart: transforms only, so the pill and what stands
+   on it keep step even while the page is busy. The material is the same all
+   along, and where they overlap one sees no seam. */
+.header-pill__half {
   position: absolute;
-  inset: 0;
-  background: var(--brass);
-  clip-path: inset(0 var(--in) 0 var(--in) round 28px);
+  top: 0;
+  bottom: 0;
+  left: 0;
+  width: calc(50% + 1px);
+  overflow: hidden;
+  border-radius: 28px 0 0 28px;
+  background: linear-gradient(100deg, #7a5519, #d9b45a 9%, #fff0bf 15%, #b8892f 25%, #a87c2b 33%);
+  transform: translateX(var(--in));
+  transition: transform 460ms var(--ease-inout);
+}
+.header-pill__half + .header-pill__half {
+  left: auto;
+  right: 0;
+  border-radius: 0 28px 28px 0;
+  background: linear-gradient(100deg, #a87c2b 66%, #6f4b14 78%, #e2c06c 94%, #a9781f);
+  transform: translateX(calc(var(--in) * -1));
 }
 .header-pill::after {
-  clip-path: inset(0 var(--in) 0 var(--in) round 28px);
+  clip-path: inset(0 var(--in) round 28px);
 }
-.header-pill__face {
-  position: absolute;
-  inset: 0;
-  clip-path: inset(1.5px calc(var(--in) + 1.5px) 1.5px calc(var(--in) + 1.5px) round 26.5px);
-  background-color: #1c120e;
-}
-/* Light from above on the glass; on paper, the fibres. Two layers that cross over. */
-.header-pill__face::before,
-.header-pill__face::after {
+/* The glass, with light from above; and over it the paper, for the morning. */
+.header-pill__half::before,
+.header-pill__half::after {
   content: "";
   position: absolute;
-  inset: 0;
-  transition: opacity 420ms linear;
+  inset: 1.5px 0 1.5px 1.5px;
+  border-radius: 26.5px 0 0 26.5px;
 }
-.header-pill__face::before {
-  background: linear-gradient(180deg, rgb(255 226 178 / 0.17), rgb(255 214 160 / 0.03) 46%, rgb(0 0 0 / 0.2));
+.header-pill__half + .header-pill__half::before,
+.header-pill__half + .header-pill__half::after {
+  inset: 1.5px 1.5px 1.5px 0;
+  border-radius: 0 26.5px 26.5px 0;
 }
-.header-pill__face::after {
-  opacity: 0;
+.header-pill__half::before {
+  background: #1c120e linear-gradient(180deg, rgb(255 226 178 / 0.17), rgb(255 214 160 / 0.03) 46%, rgb(0 0 0 / 0.2));
+  transition: background-color 520ms linear;
+}
+.header-pill__half::after {
   background:
     url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .62' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .46 0 0 0 0 .32 0 0 0 0 .16 0 0 0 .42 -.17'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.34'/%3E%3C/svg%3E"),
     linear-gradient(180deg, #fffdf8, #fbf5e9 55%, #f4ead6);
-}
-.site-header[data-tone="paper"] .header-pill__face {
-  background-color: #fbf5e9;
-}
-.site-header[data-tone="paper"] .header-pill__face::before {
   opacity: 0;
+  transition: opacity 320ms linear;
 }
-.site-header[data-tone="paper"] .header-pill__face::after {
+.site-header[data-tone="paper"] .header-pill__half::after {
   opacity: 1;
 }
 /* It takes the colour of the hour that passes under it. */
-.site-header[data-hour="ember"] .header-pill__face { background-color: #2a1712; }
-.site-header[data-hour="dusk"] .header-pill__face { background-color: #33202c; }
-.site-header[data-hour="blue"] .header-pill__face { background-color: #282138; }
-.site-header[data-hour="night"] .header-pill__face { background-color: #1d1d2b; }
-.site-header[data-hour="deep"] .header-pill__face { background-color: #171924; }
-.site-header[data-hour="late"] .header-pill__face { background-color: #2a2438; }
+.site-header[data-hour="ember"] .header-pill__half::before { background-color: #2a1712; }
+.site-header[data-hour="dusk"] .header-pill__half::before { background-color: #33202c; }
+.site-header[data-hour="blue"] .header-pill__half::before { background-color: #282138; }
+.site-header[data-hour="night"] .header-pill__half::before { background-color: #1d1d2b; }
+.site-header[data-hour="deep"] .header-pill__half::before { background-color: #171924; }
+.site-header[data-hour="late"] .header-pill__half::before { background-color: #2a2438; }
 
 /* ---- On the pill ----------------------------------------------------------- */
 .header-lead,
@@ -155,7 +160,7 @@
 }
 .header-logo > span,
 .header-logo svg g {
-  transition: color 160ms linear 90ms, stroke 160ms linear 90ms;
+  transition: color 60ms linear 130ms, stroke 60ms linear 130ms;
 }
 .header-logo svg {
   flex: none;
@@ -170,6 +175,12 @@
   font: 500 14px/1 var(--font-montserrat);
   color: inherit;
   transition: background-color 160ms var(--ease-ui);
+}
+.header-link--late {
+  animation: late 200ms linear 1600ms backwards;
+}
+@keyframes late {
+  from { visibility: hidden; opacity: 0; }
 }
 .header-account,
 .header-nav,
@@ -286,8 +297,8 @@
     gap: 6px;
     font-size: 13px;
   }
-  .header-label__count {
-    font-size: 12px;
+  .header-label__count span {
+    display: none;
   }
 }
 
@@ -387,8 +398,8 @@
   .header-running {
     display: grid;
     min-width: 0;
-    margin-left: 14px;
-    padding-left: 15px;
+    margin-left: 13px;
+    padding-left: 13px;
     font: 500 13px/1.25 var(--font-montserrat);
     white-space: nowrap;
     color: var(--fg-soft);
@@ -419,7 +430,7 @@
   align-items: center;
   gap: 7px;
   min-height: 44px;
-  padding: 0 15px;
+  padding: 0 13px;
   border-radius: 999px;
   font: 500 14px/1 var(--font-montserrat);
   white-space: nowrap;
@@ -433,7 +444,7 @@ html.js .nav-top--plain {
 .nav-top::after {
   content: "";
   position: absolute;
-  left: 15px;
+  left: 13px;
   bottom: 7px;
   width: 14px;
   height: 2px;
@@ -554,7 +565,7 @@ html.js .nav-top--plain {
 .nav-sheet__in {
   display: flex;
   flex-direction: column;
-  min-height: 330px;
+  min-height: 346px;
 }
 /* From one item to the next the sheet stays where it is and its content moves on. */
 .header-nav[data-side] .nav-sheet {
@@ -595,7 +606,7 @@ html.js .nav-top--plain {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 24px;
+  gap: 0 18px;
   margin-top: auto;
   padding-top: 12px;
 }
@@ -671,19 +682,19 @@ html.js .nav-top--plain {
   object-fit: cover;
 }
 .nav-tours ul {
-  margin-top: 12px;
+  margin-top: 10px;
   display: grid;
-  gap: 16px;
+  gap: 11px;
 }
 .nav-home {
   display: grid;
-  grid-template-columns: 112px 1fr;
+  grid-template-columns: 132px 1fr;
   gap: 16px;
   align-items: center;
 }
 .nav-home__photo {
   overflow: hidden;
-  height: 66px;
+  height: 76px;
   border: 3px solid #fffdf8;
   border-radius: 3px;
   background-color: #cdb98f;
@@ -773,6 +784,151 @@ html.js .nav-top--plain {
   }
 }
 
+/* ---- The chapter rail (ProgressRail.tsx) ------------------------------------------ */
+[data-progress-rail] {
+  --rail-fg: #1a1a1a;
+  --rail-idle: #4f473d;
+  --rail-chip: #fbf5e9;
+  --rail-glass: #cbb893;
+  --rail-frame: #a9781f;
+  font: 500 13px/1.25 var(--font-montserrat);
+}
+[data-progress-rail][data-tone="dark"] {
+  --rail-fg: #f7f5ef;
+  --rail-idle: #d8cdc0;
+  --rail-chip: #1b1315;
+  --rail-glass: #2b2027;
+  --rail-frame: #b8892f;
+  text-shadow: 0 0 3px rgb(16 10 12 / 0.95), 0 0 8px rgb(16 10 12 / 0.8); /* cubes blow past behind it */
+}
+.rail {
+  padding: 6px 0;
+  border-radius: 12px;
+  transition: background-color 200ms linear;
+}
+/* Over a photo or the film: a strip of ink, in the morning a strip of paper. */
+.rail[data-panel] {
+  --rail-under: rgb(20 14 16 / 0.88);
+  background-color: var(--rail-under);
+}
+[data-tone="light"] .rail[data-panel] {
+  --rail-under: rgb(251 245 233 / 0.93);
+  box-shadow: 0 1px 0 #d8c49f, 0 2px 0 #b99c68, 0 10px 16px -8px rgb(70 44 14 / 0.45);
+}
+.rail ol {
+  position: relative;
+}
+/* The thread, and as much of it as has been read. */
+.rail ol::before,
+.rail ol::after {
+  content: "";
+  position: absolute;
+  left: 10px;
+  top: 16px;
+  bottom: 16px;
+  width: 1px;
+  background-color: var(--rail-frame);
+  opacity: 0.45;
+}
+.rail ol::after {
+  left: 9.5px;
+  width: 2px;
+  background-color: #d9a93f;
+  opacity: 1;
+  transform: scaleY(var(--read, 0));
+  transform-origin: 50% 0;
+}
+.rail a {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 46px;
+  height: 32px;
+  padding-left: 25px;
+  color: var(--rail-idle);
+}
+.rail a[aria-current] {
+  color: var(--rail-fg);
+  font-weight: 600;
+}
+.rail [data-rail-numeral] {
+  font-variant-numeric: tabular-nums;
+}
+.rail-window {
+  position: absolute;
+  z-index: 1;
+  left: 5px;
+  top: 9px;
+  width: 11px;
+  height: 14px;
+  background-color: var(--rail-glass);
+  box-shadow: 0 0 0 1.5px var(--rail-frame);
+  transition: transform 320ms var(--ease-ui);
+}
+.rail-window [data-rail-track] {
+  position: absolute;
+  inset: 0;
+  background-color: #ffc65c;
+  transform-origin: 50% 100%;
+}
+/* The bars of the window. */
+.rail-window::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background:
+    linear-gradient(var(--rail-frame), var(--rail-frame)) 50% 0 / 1px 100% no-repeat,
+    linear-gradient(var(--rail-frame), var(--rail-frame)) 0 50% / 100% 1px no-repeat;
+}
+.rail a[aria-current] .rail-window {
+  transform: scale(1.28);
+}
+/* The name: on a chip beside the item one points at, and from 1440px always
+   beside the active one, inside the gutter left of the content. */
+.rail [data-rail-label] {
+  position: absolute;
+  z-index: 2;
+  left: 52px;
+  top: 50%;
+  width: max-content;
+  padding: 7px 12px;
+  border-radius: 6px;
+  font-weight: 600;
+  color: var(--rail-fg);
+  background-color: var(--rail-chip);
+  box-shadow: 0 0 0 1px var(--rail-frame), 0 8px 14px -6px rgb(4 2 6 / 0.5);
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-6px, -50%);
+  transition: opacity 160ms linear, transform 260ms var(--ease-ui);
+}
+.rail a:is(:hover, :focus-visible) [data-rail-label] {
+  opacity: 1;
+  transform: translate(0, -50%);
+}
+@media (min-width: 1440px) {
+  /* It stands where the number was; the number stays in the link's name. */
+  .rail a[aria-current] [data-rail-numeral] {
+    opacity: 0;
+  }
+  .rail a[aria-current] [data-rail-label] {
+    left: 27px;
+    max-width: max(98px, 50vw - 628px);
+    padding: 2px 0;
+    text-wrap: balance;
+    background: none;
+    box-shadow: none;
+    opacity: 1;
+    transform: translate(0, -50%);
+  }
+  .rail[data-panel] a[aria-current] [data-rail-label] {
+    padding: 5px 8px;
+    margin-left: -8px;
+    border-radius: 6px;
+    background-color: var(--rail-under);
+  }
+}
+
 /* ---- The menu below 1280px ------------------------------------------------------ */
 .menu-sheet {
   position: absolute;
@@ -832,7 +988,7 @@ html.js .nav-top--plain {
 .pane[data-lit-pane] {
   background-color: #ffbe4d;
 }
-.menu-row[aria-current] {
+.menu-row[aria-current] > .min-w-0 {
   text-decoration: underline;
   text-decoration-color: #b8892f;
   text-decoration-thickness: 2px;
@@ -915,8 +1071,8 @@ html.js .nav-top--plain {
   }
 }
 @media (forced-colors: active) {
-  .header-pill__face {
-    background: Canvas;
+  .header-pill__half {
+    border: 1px solid CanvasText;
   }
   .nav-stock {
     border: 1px solid CanvasText;

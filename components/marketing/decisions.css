@@ -37,13 +37,21 @@
   --cut: clamp(20px, 2.4vw, 34px);
   --thick: 7px;
 }
-.dcard__face,
-.sheet__face {
-  --lx: inherit;
+.deck__table,
+.sheet__tilt {
+  --lx: 0;
+  --ly: -0.4;
+}
+.paper.dcard__face,
+.paper.sheet__face {
+  --lx: inherit; /* the light is set on what tilts, not on the sheet itself */
   --ly: inherit;
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.65), inset 0 -1px 0 rgb(122 84 32 / 0.16);
   clip-path: polygon(0 0, calc(100% - var(--cut)) 0, 100% var(--cut), 100% 100%, 0 100%);
 }
 .dcard__edge {
+  /* its side, seen from where the light is not */
+  translate: calc(var(--lx, 0) * -3px) 0;
   position: absolute;
   inset: 0 0 calc(var(--thick) * -1);
   border-radius: 5px;
@@ -98,6 +106,46 @@
   .deck__table > li:nth-child(4) {
     --aside: 0px;
   }
+  .dcard .punched {
+    width: clamp(62px, 22vw, 104px);
+  }
+  .sheet .sheet__art {
+    top: 26px;
+    width: 62px;
+  }
+  .sheet .ask {
+    padding-right: 0;
+  }
+}
+/* Small laptops have no margin to lean into. */
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .deck__table > li:nth-child(2) {
+    --aside: 8px;
+  }
+  .deck__table > li:nth-child(4) {
+    --aside: 2px;
+  }
+  .deck {
+    margin-right: 18px;
+  }
+}
+/* Tablets: a card stays a card, however wide the page is. */
+@media (min-width: 640px) and (max-width: 1023px) {
+  .deck {
+    max-width: 700px;
+  }
+  .deck .dcard__question {
+    font-size: 2.1rem;
+  }
+  .deck .dcard--blank .dcard__question {
+    font-size: 1.6rem;
+  }
+  .deck a .dcard__face {
+    min-height: 172px;
+  }
+  .deck .punched {
+    width: 112px;
+  }
 }
 /* They arrive as one pile, which opens. */
 html.motion-ok .deck:not([data-seen]) li {
@@ -122,17 +170,18 @@ html.motion-ok .deck[data-seen] li {
   display: block;
   position: relative;
   transform-style: preserve-3d;
+  transform: translateZ(2px); /* always over its own shadows */
   transform-origin: 88% 100%;
 }
 .dcard__face {
   display: flex;
   align-items: center;
   gap: clamp(14px, 2.4vw, 32px);
-  min-height: clamp(148px, 15.5vw, 206px);
+  min-height: clamp(148px, min(15.5vw, 21svh), 214px);
   padding: 48px clamp(20px, 2.6vw, 38px) 22px;
 }
 li:first-child .dcard__face {
-  min-height: clamp(130px, 13.4vw, 180px);
+  min-height: clamp(130px, min(13.4vw, 18.4svh), 190px);
   padding-top: 26px;
 }
 .dcard__text {
@@ -159,18 +208,18 @@ li:first-child .dcard__face {
 /* Two shadows on the table: where it lies, and the long one when it stands up. */
 .dcard__shade {
   position: absolute;
-  inset: 6px -2px -10px 4px;
+  inset: 6px -2px -8px 4px;
   border-radius: 8px;
   background: rgb(6 2 6 / 0.62);
-  filter: blur(9px);
-  transform: translate3d(6px, 8px, 0);
+  filter: blur(8px);
+  transform: translate3d(7px, 5px, 0);
 }
 .dcard__shade--far {
   inset: 14px 10px -8px 16px;
-  background: rgb(6 2 6 / 0.7);
-  filter: blur(26px);
+  background: rgb(6 2 6 / 0.46); /* one can still read the card it falls on */
+  filter: blur(20px);
   opacity: 0;
-  transform: translate3d(12px, 16px, 1px);
+  transform: translate3d(12px, 12px, 1px);
 }
 
 /* The picture punched into it: the evening shows through, and lights up. */
@@ -222,7 +271,7 @@ li:first-child .dcard__face {
 }
 .dcard:focus-visible .dcard__shade--far {
   opacity: 1;
-  transform: translate3d(26px, 44px, 1px);
+  transform: translate3d(34px, 30px, 1px);
 }
 .dcard:focus-visible .punched__light {
   opacity: 1;
@@ -238,7 +287,7 @@ li:first-child .dcard__face {
   }
   a.dcard:hover .dcard__shade--far {
     opacity: 1;
-    transform: translate3d(26px, 44px, 1px);
+    transform: translate3d(34px, 30px, 1px);
   }
   a.dcard:hover .punched__light {
     opacity: 1;
@@ -255,6 +304,17 @@ a.dcard:active .dcard__body {
     opacity: 1;
   }
 }
+@media (prefers-reduced-motion: reduce) {
+  .dcard:is(:hover, :focus-visible, :active) .dcard__body {
+    transform: translateZ(2px) !important;
+  }
+  .dcard .dcard__shade {
+    opacity: 1 !important;
+  }
+  .dcard .dcard__shade--far {
+    opacity: 0 !important;
+  }
+}
 .evening .dcard:focus-visible {
   outline: none;
 }
@@ -266,9 +326,9 @@ a.dcard:active .dcard__body {
 /* Not built yet: grey stock, nothing punched, it stays where it lies. */
 li:last-child .dcard--blank .dcard__face {
   min-height: 0;
-  padding-top: 46px;
+  padding-top: 64px; /* its text starts below the shadow of the card on it */
   color: #453b31;
-  background-color: #cdbfa6;
+  background-color: #d6cab2;
   background-blend-mode: multiply;
 }
 .dcard--blank .dcard__edge {
@@ -310,7 +370,7 @@ li:last-child .dcard--blank .dcard__face {
 .sheet__face {
   display: flex;
   flex-direction: column;
-  min-height: 520px;
+  min-height: clamp(520px, 39vw, 560px);
   padding: clamp(26px, 3vw, 40px) clamp(20px, 3.2vw, 44px) clamp(24px, 2.8vw, 36px);
 }
 .sheet__rest {
@@ -345,7 +405,7 @@ html.motion-ok .sheet__rest {
   opacity: 1;
 }
 .sheet__clear {
-  padding-right: clamp(92px, 10vw, 150px);
+  padding-right: clamp(76px, 22.5vw, 150px);
 }
 
 /* ---- Questions ------------------------------------------------------------ */
@@ -356,7 +416,7 @@ html.motion-ok .sheet__rest {
 }
 .ask {
   margin: 10px 0 22px;
-  padding-right: clamp(92px, 10vw, 150px);
+  padding-right: clamp(76px, 22.5vw, 150px);
   min-height: 2.2em;
   font-family: var(--font-playfair);
   font-weight: 700;
@@ -369,13 +429,13 @@ html.motion-ok .sheet__rest {
 .punch {
   display: flex;
   align-items: center;
-  gap: 18px;
+  gap: clamp(12px, 4vw, 18px);
   position: relative;
   width: 100%;
   min-height: 62px;
-  padding: 8px 12px 8px 6px;
+  padding: 8px 0 8px clamp(2px, 1vw, 6px);
   text-align: left;
-  font: 500 17px/1.35 var(--font-montserrat);
+  font: 500 clamp(16px, 4.5vw, 17px) / 1.35 var(--font-montserrat);
   color: #1a1a1a;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
@@ -415,9 +475,6 @@ html.motion-ok .sheet__rest {
   outline-offset: -3px;
   transition: transform 180ms var(--ease-ui), opacity 160ms linear 40ms;
 }
-.punch__label {
-  transition: transform 260ms var(--ease-ui);
-}
 @media (hover: hover) and (pointer: fine) {
   .punch:hover .punch__hole i {
     transform: scale(0.88);
@@ -456,40 +513,79 @@ html.motion-ok .sheet__rest {
 
 /* ---- The adding machine ---------------------------------------------------- */
 .machine {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 10px;
   margin: auto auto 0;
-  padding-top: 60px;
+  padding-top: 84px;
   font-size: clamp(3.2rem, 2rem + 3.4vw, 5rem);
 }
+.machine .drums {
+  position: relative;
+  z-index: 1;
+}
 .machine .drums__drum {
-  animation: drum-run calc(520ms + var(--d) * 70ms) linear infinite;
+  animation: drum-run calc(480ms + var(--d) * 90ms) linear infinite;
 }
 @keyframes drum-run {
   from {
-    transform: translateZ(calc(var(--r) * -1)) rotateX(calc(var(--d) * 72deg));
+    transform: translateZ(calc(var(--r) * -1)) rotateX(calc(var(--d) * 111deg));
   }
   to {
-    transform: translateZ(calc(var(--r) * -1)) rotateX(calc(var(--d) * 72deg + 360deg));
+    transform: translateZ(calc(var(--r) * -1)) rotateX(calc(var(--d) * 111deg + 360deg));
   }
 }
+/* Paper comes up behind the drums, a line at a time. */
+.machine__feed {
+  position: absolute;
+  left: 12%;
+  right: 12%;
+  top: 0;
+  height: 88px;
+  overflow: hidden;
+}
+.machine__feed i {
+  position: absolute;
+  inset: 12px 6px 0;
+  background: linear-gradient(0deg, rgb(48 28 8 / 0.5) 0, rgb(48 28 8 / 0.12) 14px, transparent 34px), linear-gradient(90deg, rgb(120 84 30 / 0.24), transparent 12%, rgb(255 255 255 / 0.7) 40%, transparent 70%, rgb(120 84 30 / 0.26)), #fffdf6;
+  box-shadow: 0 0 5px rgb(60 34 8 / 0.5);
+  animation: feed 860ms steps(6, end) both;
+}
+@keyframes feed {
+  from {
+    transform: translateY(100%);
+  }
+}
+/* The lever turns on a pin in the side of the housing. */
 .machine__lever {
   position: relative;
-  width: 16px;
-  height: 84px;
-  margin-top: -58px;
-  border-radius: 8px;
+  align-self: flex-end;
+  width: 14px;
+  height: 0.98em;
+  z-index: 2;
+  margin: 0 0 0.52em -5px;
+  border-radius: 7px;
   background: linear-gradient(90deg, #6f4b14, #e2c06c 34%, #fff0bf 46%, #b8892f 64%, #5f4412);
   box-shadow: 0 10px 14px -4px rgb(50 26 6 / 0.5);
   transform-origin: 50% 100%;
   animation: lever 900ms cubic-bezier(0.4, 0, 0.2, 1) both;
 }
+.machine__lever::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  bottom: -13px;
+  width: 26px;
+  height: 26px;
+  margin-left: -13px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #fff0bf, #d9b45a 34%, #8a6420 70%, #5f4412);
+  box-shadow: 0 1px 0 rgb(255 250 235 / 0.9), 0 4px 7px -1px rgb(50 26 6 / 0.6);
+}
 .machine__lever i {
   position: absolute;
   left: 50%;
-  top: -22px;
+  top: -20px;
   width: 36px;
   height: 36px;
   margin-left: -18px;
@@ -498,11 +594,11 @@ html.motion-ok .sheet__rest {
   box-shadow: 0 5px 8px -2px rgb(50 26 6 / 0.6);
 }
 @keyframes lever {
-  0%, 8% { transform: rotate(8deg); }
-  34% { transform: rotate(74deg); }
-  46% { transform: rotate(72deg); }
-  82% { transform: rotate(4deg); }
-  100% { transform: rotate(8deg); }
+  0%, 6% { transform: rotate(6deg); }
+  32% { transform: rotate(76deg); }
+  44% { transform: rotate(74deg); }
+  80% { transform: rotate(2deg); }
+  100% { transform: rotate(6deg); }
 }
 .machine__says {
   margin: 34px auto auto;
@@ -516,14 +612,12 @@ html.motion-ok .sheet__rest {
   margin-top: 56px;
 }
 .model__house {
-  width: 78%;
-  height: 240px;
-  margin: 0 auto;
+  height: 252px;
 }
 .plate {
   position: relative;
   margin-top: 14px;
-  padding: 22px 30px 22px;
+  padding: 22px clamp(24px, 7.5vw, 30px);
   border-radius: 7px;
   color: #f6ead0;
   /* Dark bronze, cut to a bevel; the letters are cut into it and filled. */
@@ -558,7 +652,7 @@ html.motion-ok .sheet__rest {
 .plate__facts {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 14px 18px;
+  gap: 14px clamp(12px, 4vw, 18px);
   margin-top: 16px;
 }
 .plate__facts dt {
@@ -567,6 +661,7 @@ html.motion-ok .sheet__rest {
 }
 .plate__facts dd {
   margin-top: 1px;
+  white-space: nowrap;
   font: 600 17px/1.35 var(--font-montserrat);
   font-variant-numeric: tabular-nums;
   text-shadow: 0 -1px 0 rgb(0 0 0 / 0.8);
@@ -589,8 +684,10 @@ html.motion-ok .sheet__rest {
     align-items: center;
     gap: 32px;
   }
+  .plate .plate__facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .model__house {
-    width: 100%;
     height: 300px;
   }
 }

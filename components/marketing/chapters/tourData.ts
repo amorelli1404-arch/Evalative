@@ -122,11 +122,11 @@ export function videoTimeAt(p: number, map: readonly (readonly [number, number])
 export type TourRoomId = "living" | "lounge" | "dining" | "kitchen";
 
 /** Room changes in video seconds, from the tour's own path maths (drone-showcase.md §3.3). */
-export const ROOMS: readonly { id: TourRoomId; chip: string; name: string; at: number }[] = [
-  { id: "living", chip: "LIVING ROOM", name: "Living room", at: 0 },
-  { id: "lounge", chip: "WINDOW LOUNGE", name: "Window lounge", at: 5.0 },
-  { id: "dining", chip: "DINING", name: "Dining", at: 7.5 },
-  { id: "kitchen", chip: "KITCHEN", name: "Kitchen", at: 11.38 },
+export const ROOMS: readonly { id: TourRoomId; name: string; at: number }[] = [
+  { id: "living", name: "Living room", at: 0 },
+  { id: "lounge", name: "Window lounge", at: 5.0 },
+  { id: "dining", name: "Dining", at: 7.5 },
+  { id: "kitchen", name: "Kitchen", at: 11.38 },
 ];
 
 export function roomIndexAt(v: number): number {
@@ -302,9 +302,9 @@ export const STILLS: readonly TourStill[] = [
   },
 ];
 
-/** "Living room · Cinema TV and media wall, demo price $7,900" */
+/** "Living room: Cinema TV and media wall, demo price $7,900" */
 export function stillCaption(still: TourStill): string {
-  return `${still.room} · ${still.tag.item}, demo price ${formatUSD(still.tag.value)}`;
+  return `${still.room}: ${still.tag.item}, demo price ${formatUSD(still.tag.value)}`;
 }
 
 /** Index into STILLS for video time v (living covers the living room and the window lounge). */
@@ -342,7 +342,7 @@ export const BEATS: readonly { id: string; text: string; from: number; to: numbe
 export const TOUR_COPY = {
   skip: "Skip the tour film",
   /** Persistent corner label on the film, throughout the track. */
-  cornerLabel: "Demo prices · Concept home",
+  cornerLabel: "Demo prices, concept home",
   /** Quiet cue under the inset frame before the scroll starts. */
   scrollCue: "Scroll to fly through",
   /** Caption of the running total. Never "value" or "estimate". */
@@ -354,7 +354,7 @@ export const TOUR_COPY = {
   disclaimer: "Demo prices on a computer-generated concept home. Not a valuation, not a verdict.",
   cta: "Fly it yourself",
   // "large download" until the transfer size of /tours?home=penthouse is measured (build-spec §2.4 review fix).
-  ctaNote: "Opens the interactive 3D demo · large download · Wi-Fi recommended",
+  ctaNote: "Opens the interactive 3D demo. It is a large download, so Wi-Fi is best.",
   secondary: `See all ${TOUR_HOME_COUNT} demo homes`,
   handoff: "Next: choose your decision",
 } as const;

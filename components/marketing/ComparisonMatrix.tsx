@@ -37,8 +37,17 @@ interface Row {
 }
 
 const ROWS: Row[] = [
-  { feature: "Question it answers", typical: "What is my home worth?", evalative: "Should I renovate, sell, rent or buy? (Refinance coming soon)" },
-  { feature: "What you get", typical: "A price estimate", evalative: "A verdict, the number behind it, the reason and a next step", shared: true },
+  {
+    feature: "Question it answers",
+    typical: "What is my home worth?",
+    evalative: "Should I renovate, sell, rent or buy? (Refinance coming soon)",
+  },
+  {
+    feature: "What you get",
+    typical: "A price estimate",
+    evalative: "A verdict, the number behind it, the reason and a next step",
+    shared: true,
+  },
   { feature: "Uncertainty", typical: "A single figure or a range", evalative: "A confidence score, or \u201cnot enough data\u201d" },
   {
     feature: "How it\u2019s paid for",
@@ -72,7 +81,7 @@ function Gable({ lit }: { lit?: boolean }) {
       ) : null}
       <path d="M276 10 22 168h508z" fill={`url(#boards-${id})`} />
       <path d="M276 0-8 168h46L276 27l238 141h46z" fill={`url(#shingles-${id})`} />
-      <path d="M276 40 58 168h40L276 63l178 105h40z" fill="#000" opacity=".34" />
+      <path d="M276 35 51 168h26L276 50l199 118h26z" fill="#000" opacity=".4" />
       <path d="M276 27 38 168h13L276 35l225 133h13z" fill={lit ? "#dccdb4" : "#8f8d92"} />
       <circle cx="276" cy="116" r="29" fill={lit ? "#e9dcc4" : "#8f8d92"} />
       <circle cx="276" cy="116" r="22" fill={lit ? "#ffc873" : "#0f1220"} className={lit ? "houses__attic" : undefined} />
@@ -97,7 +106,12 @@ function Door({ lit }: { lit?: boolean }) {
         <path d="M24 24h26v18H24zM53 24h26v18H53zM82 24h26v18H82z" />
       </g>
       <path d="M22 48h88v158H22z" fill={leaf} />
-      {[[31, 58, 50], [70, 58, 50], [31, 120, 72], [70, 120, 72]].map(([x, y, h]) => (
+      {[
+        [31, 58, 50],
+        [70, 58, 50],
+        [31, 120, 72],
+        [70, 120, 72],
+      ].map(([x, y, h]) => (
         <g key={`${x} ${y}`}>
           <path d={`M${x} ${y}h31v${h}h-31z`} fill={low} />
           <path d={`M${x + 3} ${y + 4}h28v${h - 4}h-28z`} fill={hi} />
@@ -160,27 +174,27 @@ export default function ComparisonMatrix({ className = "" }: { className?: strin
           {ROWS.map((r, i) => {
             const ground = i === ROWS.length - 1;
             return (
-            <tbody key={r.feature}>
-              <tr>
-                <th scope="rowgroup" colSpan={2}>
-                  {r.feature}
-                </th>
-              </tr>
-              <tr>
-                <td>
-                  <Answer floor={i} lit={r.shared}>
-                    {r.typical}
-                  </Answer>
-                  {ground ? <Door /> : null}
-                </td>
-                <td>
-                  <Answer floor={i} lit>
-                    {r.evalative}
-                  </Answer>
-                  {ground ? <Door lit /> : null}
-                </td>
-              </tr>
-            </tbody>
+              <tbody key={r.feature}>
+                <tr>
+                  <th scope="rowgroup" colSpan={2}>
+                    {r.feature}
+                  </th>
+                </tr>
+                <tr>
+                  <td>
+                    <Answer floor={i} lit={r.shared}>
+                      {r.typical}
+                    </Answer>
+                    {ground ? <Door /> : null}
+                  </td>
+                  <td>
+                    <Answer floor={i} lit>
+                      {r.evalative}
+                    </Answer>
+                    {ground ? <Door lit /> : null}
+                  </td>
+                </tr>
+              </tbody>
             );
           })}
         </table>
@@ -192,8 +206,7 @@ export default function ComparisonMatrix({ className = "" }: { className?: strin
 
       <div className="compare__foot" data-quiet="">
         <p>
-          The Evalative column describes the product design; today it runs on sample data.{" "}
-          <a href="#works-today">See what works today</a>
+          The Evalative column describes the product design; today it runs on sample data. <a href="#works-today">See what works today</a>
         </p>
       </div>
     </div>

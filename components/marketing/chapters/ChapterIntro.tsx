@@ -157,7 +157,7 @@ export default function ChapterIntro({
           className="block h-px w-12 shrink-0"
           style={{ transformOrigin: "left", backgroundColor: dark ? "rgba(212,175,55,0.6)" : "rgba(26,26,26,0.45)" }}
         />
-        <span style={{ fontFamily: F.sans, fontWeight: 500, fontSize: "14px", lineHeight: 1.3, color: muted }}>of {CHAPTER_COUNT_LABEL}</span>
+        <span data-rise="intro" style={{ fontFamily: F.sans, fontWeight: 500, fontSize: "14px", lineHeight: 1.3, color: muted }}>of {CHAPTER_COUNT_LABEL}</span>
       </div>
 
       <h2

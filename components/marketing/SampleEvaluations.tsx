@@ -134,23 +134,21 @@ export function SampleCardParts({ data, compact = false, play = false }: { data:
 
       <div className="parts__foot">
         {data.confidence === null ? null : <Dial value={data.confidence} />}
-        <div>
+        <div className="parts__score">
           <span className="parts__label">Confidence</span>
           {data.confidence === null ? (
             <p className="parts__text" style={{ fontWeight: 600 }}>
               {data.confidenceNote}
             </p>
           ) : (
-            <>
-              <p aria-hidden="true" style={{ fontFamily: F.display, fontSize: "30px", fontWeight: 700, lineHeight: 1.2, fontVariantNumeric: "lining-nums" }}>
-                {data.confidence}%
-              </p>
-              <p className="mt-1" style={{ fontFamily: F.sans, fontSize: "13px", lineHeight: 1.5, color: "#4a4038" }}>
-                Below a set minimum, the card is designed to give no verdict at all.
-              </p>
-            </>
+            <p aria-hidden="true" style={{ fontFamily: F.display, fontSize: "30px", fontWeight: 700, lineHeight: 1.2, fontVariantNumeric: "lining-nums" }}>
+              {data.confidence}%
+            </p>
           )}
         </div>
+        {data.confidence === null ? null : (
+          <p className="parts__note">Below a set minimum, the card is designed to give no verdict at all.</p>
+        )}
         {refused ? null : <Seal />}
       </div>
     </div>

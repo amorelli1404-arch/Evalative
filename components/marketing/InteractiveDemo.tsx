@@ -77,7 +77,7 @@ interface DecisionOption {
 const DECISIONS: DecisionOption[] = [
   {
     id: "renovate",
-    art: "#########../###########/#########.#/..........#/.....######/.....#...../....###..../....###..../....###....",
+    art: ".########../.########.#/.########.#/..........#/.....######/.....#...../....###..../....###..../....###....",
     goal: "renovation_evaluation",
     question: "Renovate now, or wait?",
     gets: "The value a project adds against what it costs.",
@@ -324,12 +324,18 @@ function DecisionDeck({ onPick, onPreview }: { onPick: (e: MouseEvent<HTMLAnchor
   );
 }
 
+/** Where "7-year horizon" starts in the place line: those words stay on one line. */
+const HORIZON_AT = SAMPLE_PLACE.lastIndexOf(", ") + 2;
+
 const FACES = "0123456789".split("");
 
-/** An adding machine at work: one pull of the lever, and drums that only turn (no false figure is ever held). */
+/** An adding machine at work: one pull of the lever, blank paper feeding, drums that only turn (no false figure is ever held). */
 function AddingMachine() {
   return (
     <div className="machine" aria-hidden="true">
+      <span className="machine__feed">
+        <i />
+      </span>
       <span className="drums">
         <span className="drums__frame">
           {[0, 1, 2, 3, 4].map((d) => (
@@ -540,8 +546,9 @@ const InteractiveDemo = forwardRef<HTMLDivElement, InteractiveDemoProps>(functio
                           Sample verdict: {GOAL_LABEL[result.goal]}
                         </h3>
                         <p className="mb-3 mt-1" style={{ ...smallLabel, fontSize: "14px", fontWeight: 500 }}>
-                          {result.project ? `${result.project}. ` : ""}
-                          {SAMPLE_PLACE}
+                          {result.project ? <span className="block">{result.project}</span> : null}
+                          {SAMPLE_PLACE.slice(0, HORIZON_AT)}
+                          <span className="whitespace-nowrap">{SAMPLE_PLACE.slice(HORIZON_AT)}</span>
                         </p>
                         <StatusTag tone="sample" />
                       </div>

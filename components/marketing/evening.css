@@ -134,6 +134,10 @@ html.motion-ok:not(.voxels-off) .house-slot img {
     calc(var(--lx) * -14px) calc(18px - var(--ly) * 12px) 26px -8px rgb(4 2 6 / 0.5),
     calc(var(--lx) * -34px) calc(46px - var(--ly) * 26px) 70px -16px rgb(4 2 6 / 0.58);
 }
+/* Dark chapters have a gold focus ring; on paper it is ink again. */
+.mk-focus-dark .paper :is(a, button, input, select, textarea, summary):focus-visible {
+  outline-color: var(--ink);
+}
 @media print {
   .paper {
     box-shadow: none;

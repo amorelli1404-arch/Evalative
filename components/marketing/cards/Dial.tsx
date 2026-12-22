@@ -49,10 +49,10 @@ export default function Dial({ value, className = "" }: { value: number; classNa
         {TICKS.map((t, i) => (
           <path key={i} d={t.d} stroke="#3b260f" strokeWidth={t.long ? 1.5 : 0.7} strokeLinecap="round" />
         ))}
-        <g fill="#3b260f" fontFamily="var(--font-montserrat)" fontWeight="600" fontSize="7.5" textAnchor="middle">
-          <text x="38" y="86.5">0</text>
+        <g fill="currentColor" color="#2a1a0a" fontFamily="var(--font-montserrat)" fontWeight="600" fontSize="7.5" textAnchor="middle">
+          <text x="39" y="87">0</text>
           <text x="60" y="34.5">50</text>
-          <text x="80.5" y="86.5">100</text>
+          <text x="78" y="87">100</text>
         </g>
         <g className="dial__needle-shadow">
           <path d="M58.8 72 59.5 24h1l.7 48z" fill="#3b260f" opacity=".26" />

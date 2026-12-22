@@ -50,6 +50,10 @@
   height: 150px;
   background: rgb(var(--veil) / var(--veil-body));
 }
+/* 02 has its photo clear down to the foot: the evening closes over it here. */
+.evening #decisions:has(+ .chapter > .chapter-street)::after {
+  background: linear-gradient(180deg, rgb(var(--veil) / 0), rgb(var(--veil) / 0.86));
+}
 @media (max-width: 767px) {
   .evening .chapter:has(+ .chapter > .chapter-street)::after {
     height: 104px;
@@ -81,6 +85,42 @@
 }
 @media print {
   .chapter-street {
+    display: none;
+  }
+}
+
+/* Night to morning (06 to 07). The sky of the last chapter is dark overhead
+   and light towards the horizon, so the night above it simply runs on into
+   the sunrise. A few pixel stars go out in it. */
+.daybreak {
+  position: absolute;
+  inset: 0 0 auto;
+  z-index: 0;
+  height: 60vh;
+  height: 60svh;
+  pointer-events: none;
+  background: linear-gradient(
+    180deg,
+    rgb(12 10 17) 0,
+    #1d1626 9%,
+    #3b2338 24%,
+    #713a4a 39%,
+    #b9614f 53%,
+    rgb(233 148 98 / 0.92) 66%,
+    rgb(249 201 158 / 0.6) 81%,
+    rgb(250 226 200 / 0) 100%
+  );
+}
+.daybreak::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 55%;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='620' height='260' shape-rendering='crispEdges'%3E%3Cg fill='%23fff0cf'%3E%3Cpath opacity='.9' d='M41 38h3v3h-3zM286 22h3v3h-3zM507 71h3v3h-3z'/%3E%3Cpath opacity='.55' d='M118 92h2v2h-2zM203 51h2v2h-2zM352 116h2v2h-2zM431 34h2v2h-2zM577 128h2v2h-2zM74 154h2v2h-2z'/%3E%3Cpath opacity='.3' d='M160 18h2v2h-2zM245 141h2v2h-2zM318 74h2v2h-2zM395 171h2v2h-2zM468 118h2v2h-2zM548 12h2v2h-2zM22 109h2v2h-2zM139 199h2v2h-2z'/%3E%3C/g%3E%3C/svg%3E") 50% 0 / 620px 260px repeat-x;
+  -webkit-mask-image: linear-gradient(180deg, #000 30%, transparent);
+  mask-image: linear-gradient(180deg, #000 30%, transparent);
+}
+@media print {
+  .daybreak {
     display: none;
   }
 }

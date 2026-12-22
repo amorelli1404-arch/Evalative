@@ -11,39 +11,38 @@
  * - <nav aria-label="Chapters"><ol> of 8 links, in the DOM after the header
  *   and before <main>, so the tab order is skip link -> header -> rail ->
  *   main. Numbers and names come from chapters.ts (array order).
- * - Active item: numeral in ink/onDark at 600, a 2px gold track filling
- *   with scaleY(progress) and aria-current="location". Done chapters keep
- *   a full gold tick; upcoming ones are hairline only (shape and weight
- *   change as well as colour). No aria-live on scroll.
- * - Name: from 1440px the active name is always shown (mono 12px,
- *   uppercase, wrapping inside the left gutter so it never reaches the
- *   content column). 1280–1439px: a chip flags out for 1.6s on each
- *   chapter change. Any item shows its chip on hover or focus. The link's
- *   accessible name is always "03 Get your verdict" (WCAG 2.5.3).
+ * - Seven small windows on a brass thread (nav.css). A chapter that has been
+ *   read is a lit window, the active one lights up from the sill as one
+ *   reads (scaleY(progress)) and is a little larger, the others are dark.
+ *   aria-current="location" on the active one. No aria-live on scroll.
+ * - Name: from 1440px the active name is always shown (13px, wrapping inside
+ *   the left gutter so it never reaches the content column). Any item shows
+ *   its name on a chip on hover or focus. The link's accessible name is
+ *   always "03 Get your verdict" (WCAG 2.5.3).
  * - Theme follows what is painted under the rail (sampled at its top,
  *   middle and bottom): dark on ink, light on ivory/white. Where it
  *   straddles two backgrounds or sits on a photo, and while the 01 film
- *   track is active (evalative:cinema), it gets an 88% ink backing.
+ *   track is active (evalative:cinema), it gets an 88% ink backing (in the
+ *   one light chapter, 07, a paper one).
  * - Hidden over the cover and the footer and while a dialog is open; it
  *   fades in (280ms) just after 01 crosses the middle. :focus-within always
  *   shows it, so a keyboard user never tabs into an invisible control.
  *   Hidden in print.
  * - Inside the film track the spec asks for 60% opacity. Group opacity
  *   lets 40% of a bright frame through, which caps text contrast below
- *   4.5:1 whatever the colours, so instead the rail sits on an 88% ink
- *   panel (onDarkMuted numerals ≈ 4.9:1 over a white frame), its decorative
- *   hairlines drop to 60%, and the name keeps its chip background.
+ *   4.5:1 whatever the colours, so instead the rail and the name sit on an
+ *   88% ink panel (their text stays above 4.5:1 over a white frame).
  * - No JS: a plain list of links with no active state (the hide rules are
  *   scoped to html.js, set before first paint).
  * - Click: smooth scroll (instant under reduced motion), focus the
  *   chapter h2 when the scroll ends, pushState the hash (click only).
  */
 
-import { useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
-import { MARKETING_COLORS as C, MARKETING_FONT as F } from "./tokens";
-import { CHAPTERS, chapterIndex, chapterNumber, isChapterId, type ChapterId } from "./chapters/chapters";
+import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
+import { CHAPTERS, chapterIndex, chapterNumber, getChapter, isChapterId, type ChapterId } from "./chapters/chapters";
 import { useActiveChapter } from "./chapters/useActiveChapter";
 import { flyTo } from "./light/scroll";
+import "./nav.css";
 
 const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
 
@@ -250,9 +249,11 @@ export default function ProgressRail() {
   const under = useThemeUnderRail(railRef, cinema, active);
   const dialogOpen = useDialogOpen(railRef);
 
-  // Ink backing inside the film, and wherever the rail straddles two backgrounds or sits on a photo.
+  // A backing inside the film, and wherever the rail straddles two backgrounds or sits on a photo:
+  // ink, or paper in the one light chapter.
   const panel = cinema || under.mixed;
-  const dark = panel || under.tone === "dark";
+  const morning = !cinema && active !== null && getChapter(active).theme === "ivory";
+  const dark = panel ? !morning : under.tone === "dark";
   const activeIndex = active ? chapterIndex(active) : -1;
   // In 01 it waits a little longer, until the cover's headline and button have scrolled past it.
   const shown = active !== null && !overFooter && (activeIndex > 0 || progress > 0.02);
@@ -269,9 +270,7 @@ export default function ProgressRail() {
     ? "[html.js_&]:opacity-0 [html.js_&]:pointer-events-none focus-within:!opacity-100 focus-within:!pointer-events-auto"
     : "opacity-100";
 
-  const hairline = dark ? C.navyHairline : C.hairlineOnLight;
-  const numeralIdle = dark ? C.onDarkMuted : C.inkMuted;
-  const numeralActive = dark ? C.onDark : C.ink;
+  const read = activeIndex < 0 ? 0 : Math.min(1, (activeIndex + progress) / (CHAPTERS.length - 1));
 
   return (
     <nav
@@ -279,7 +278,7 @@ export default function ProgressRail() {
       aria-label="Chapters"
       data-progress-rail=""
       data-tone={dark ? "dark" : "light"}
-      className={`photo-tones fixed left-4 top-1/2 z-40 hidden -translate-y-1/2 transition-opacity duration-[280ms] ease-ui print:!hidden min-[1440px]:left-7 xl:block ${dark ? "mk-focus-dark" : ""} ${visibility}`}
+      className={`photo-tones fixed left-4 top-1/2 z-40 hidden -translate-y-1/2 transition-opacity duration-[280ms] ease-ui print:!hidden min-[1440px]:left-6 xl:block ${dark ? "mk-focus-dark" : ""} ${visibility}`}
       style={{ visibility: dialogOpen ? "hidden" : undefined }}
     >
       {/* Inside the film the rail gets an ink backing so its numerals stay readable over any frame.
@@ -287,51 +286,24 @@ export default function ProgressRail() {
           (inkMuted on white is 6.5:1) over the dark cover and 05's photo. */}
       <div
         data-rail-backing=""
-        className="relative py-1 transition-colors duration-hover [html:not(.js)_&]:bg-white [html:not(.js)_&]:px-1"
-        style={{ backgroundColor: panel ? "rgba(14,14,14,0.88)" : undefined, borderRadius: 2 }}
+        data-panel={panel ? "" : undefined}
+        className="rail [html:not(.js)_&]:bg-white [html:not(.js)_&]:px-1"
       >
-        <ol className="relative">
+        <ol style={{ "--read": read } as CSSProperties}>
           {CHAPTERS.map((ch, i) => {
             const isActive = i === activeIndex;
             const isDone = activeIndex >= 0 && i < activeIndex;
             const fill = isActive ? progress : isDone ? 1 : 0;
             return (
-              <li key={ch.id} className="relative">
-                <a
-                  href={`#${ch.id}`}
-                  aria-current={isActive ? "location" : undefined}
-                  onClick={(e) => onClick(e, ch.id)}
-                  className="group relative flex h-8 w-11 items-center pl-3 outline-offset-0"
-                  style={{ color: isActive ? numeralActive : numeralIdle }}
-                >
-                  {/* 1px hairline joining the items, and the 2px gold track on top of it. */}
-                  <span
-                    aria-hidden="true"
-                    className="absolute bottom-0 left-[3px] top-0 w-px transition-[background-color,opacity] duration-hover"
-                    style={{ backgroundColor: hairline, opacity: panel ? 0.6 : 1 }}
-                  />
-                  <span
-                    aria-hidden="true"
-                    data-rail-track=""
-                    className="absolute bottom-1 left-[2.5px] top-1 w-[2px] origin-top"
-                    style={{ backgroundColor: C.gold, transform: `scaleY(${fill})` }}
-                  />
-                  <span
-                    data-rail-numeral=""
-                    className="relative"
-                    style={{
-                      fontFamily: F.mono,
-                      fontSize: "12px",
-                      lineHeight: 1,
-                      fontVariantNumeric: "tabular-nums",
-                      fontWeight: isActive ? 600 : 500,
-                      letterSpacing: "0.02em",
-                    }}
-                  >
-                    {chapterNumber(ch.id)}
+              <li key={ch.id}>
+                <a href={`#${ch.id}`} aria-current={isActive ? "location" : undefined} onClick={(e) => onClick(e, ch.id)}>
+                  <span aria-hidden="true" className="rail-window">
+                    <span data-rail-track="" style={{ transform: `scaleY(${fill})` }} />
                   </span>
+                  <span data-rail-numeral="">{chapterNumber(ch.id)}</span>
                   <span className="sr-only">{"\u00A0"}</span>
-                  <RailName id={ch.id} name={ch.name} active={isActive} dark={dark} solidChip={panel} />
+                  {/* Always in the accessibility tree: it is part of the link's name. */}
+                  <span data-rail-label={ch.id}>{ch.name}</span>
                 </a>
               </li>
             );
@@ -339,65 +311,6 @@ export default function ProgressRail() {
         </ol>
       </div>
     </nav>
-  );
-}
-
-/**
- * The chapter name beside a numeral. Always in the accessibility tree (it
- * is part of the link's name); shown visually as:
- * - from 1440px, for the active item: plain uppercase label, wrapping in
- *   the gutter left of the 1200px container;
- * - a chip on hover/focus (any width). No automatic flag-out on a chapter
- *   change: at 1280–1439px the content column starts about 88px from the
- *   left, so any chip would land on chapter text; the header nav marks the
- *   section there.
- * Opacity + x -6 -> 0 over 320ms (quint-like ease-ui); instant under
- * reduced motion (globals.css reduce rule).
- */
-function RailName({
-  id,
-  name,
-  active,
-  dark,
-  solidChip,
-}: {
-  id: ChapterId;
-  name: string;
-  active: boolean;
-  dark: boolean;
-  /** Keep the chip background for the always-on label (over the film). */
-  solidChip: boolean;
-}) {
-  const chipBg = dark ? (solidChip ? "rgba(14,14,14,0.88)" : C.navy) : C.white;
-  const chipBorder = dark ? C.navyHairline : C.hairlineOnLight;
-  const text = dark ? C.onDark : C.ink;
-  const visible = "opacity-0 -translate-x-1.5";
-  // From 1440px the active name is always visible as a plain label.
-  const wide = !active
-    ? ""
-    : solidChip
-      ? "min-[1440px]:opacity-100 min-[1440px]:translate-x-0 min-[1440px]:whitespace-normal min-[1440px]:max-w-[max(112px,calc(50vw-604px))]"
-      : "min-[1440px]:opacity-100 min-[1440px]:translate-x-0 min-[1440px]:!border-transparent min-[1440px]:!bg-transparent min-[1440px]:whitespace-normal min-[1440px]:px-0 min-[1440px]:max-w-[max(96px,calc(50vw-620px))]";
-  return (
-    <span
-      data-rail-label={id}
-      className={`pointer-events-none absolute left-8 top-1/2 w-max -translate-y-1/2 whitespace-nowrap border px-2 py-1 transition-[opacity,transform] duration-ui ease-ui group-hover:translate-x-0 group-hover:opacity-100 group-focus-visible:translate-x-0 group-focus-visible:opacity-100 ${visible} ${wide}`}
-      style={{
-        fontFamily: F.mono,
-        fontSize: "12px",
-        fontWeight: 500,
-        lineHeight: 1.3,
-        letterSpacing: "0.08em",
-        textTransform: "uppercase",
-        color: text,
-        backgroundColor: chipBg,
-        borderColor: chipBorder,
-        borderRadius: 2,
-        textWrap: "balance",
-      }}
-    >
-      {name}
-    </span>
   );
 }
 

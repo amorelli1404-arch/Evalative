@@ -42,7 +42,7 @@ export default function CalcTape({ id, title, lines, note, className = "" }: Cal
       <div className="tape__slot" aria-hidden="true" />
       <div className="tape__window">
         <div className="tape__strip">
-          <h4 className="tape__title">{title}</h4>
+          <p className="tape__title">{title}</p>
           <ol>
             {lines.map((l, i) => (
               <li key={`${id}-${i}`} data-strong={l.strong || undefined}>

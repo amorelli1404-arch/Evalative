@@ -115,6 +115,10 @@ a:focus-visible {
 .js .reveal--visible {
   opacity: 1;
   transform: translateY(0);
+  clip-path: none;
+}
+
+.js .reveal--clip.reveal--visible {
   clip-path: inset(0 0 0% 0);
 }
 
@@ -696,59 +700,3 @@ html.motion-ok.motion-ready .backdrop-word[data-backdrop-word="ready"] {
   }
 }
 
-/* Chapter 02 rows (InteractiveDemo): a gold rule and the arrow move on the
-   decision being pointed at. */
-.decision-row {
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 20px;
-  padding: 18px 24px;
-}
-a.decision-row {
-  transition: background-color 200ms var(--ease-ui);
-}
-a.decision-row::before {
-  content: "";
-  position: absolute;
-  left: 0;
-  top: 0;
-  bottom: 0;
-  width: 3px;
-  background-color: #D4AF37;
-  transform: scaleY(0);
-  transform-origin: top;
-  transition: transform 400ms var(--ease-enter);
-}
-a.decision-row:focus-visible {
-  outline: 2px solid #1A1A1A;
-  outline-offset: -4px;
-}
-.decision-row__arrow {
-  display: inline-flex;
-  flex-shrink: 0;
-  align-items: center;
-  justify-content: center;
-  width: 44px;
-  height: 44px;
-  border: 1px solid #1A1A1A;
-  border-radius: 2px;
-  color: #1A1A1A;
-  font-size: 18px;
-  transition: background-color 200ms var(--ease-ui), color 200ms var(--ease-ui);
-}
-@media (hover: hover) {
-  a.decision-row:hover {
-    background-color: #F8F6F1;
-  }
-  a.decision-row:hover::before {
-    transform: scaleY(1);
-  }
-  a.decision-row:hover .decision-row__arrow {
-    background-color: #1A1A1A;
-    color: #FFFFFF;
-  }
-}
-a.decision-row:focus-visible::before {
-  transform: scaleY(1);
-}

@@ -138,30 +138,33 @@ const SLIDE = { duration: 420, easing: "cubic-bezier(0.23, 1, 0.32, 1)" } as con
 /**
  * Called on the click that opens or closes a card, before the browser acts on
  * it: everything in front of the card then slides from where it stood. The
- * layout changes once; only transforms move (and the edge of the drawer).
+ * layout changes once; only transforms move.
  */
 function slideAlong(drawer: HTMLElement) {
   if (!motionAllowed()) return;
+  // In the order of the page: the cards, the front of the drawer, the closing words.
   const parts = Array.from((drawer.closest("section") ?? drawer).querySelectorAll<HTMLElement>("[data-slide]"));
-  const cards = drawer.querySelector<HTMLElement>(".drawer__cards");
   const box = drawer.querySelector<HTMLElement>(".drawer__box");
-  if (!cards || !box || !cards.animate) return;
+  if (!box || !box.animate) return;
   const top = (el: HTMLElement) => el.getBoundingClientRect().top;
   const from = parts.map(top);
-  const tall = cards.offsetHeight;
   const deep = box.getBoundingClientRect().height;
   requestAnimationFrame(() => {
     // Take over from a slide that is still under way.
-    parts.concat(cards, box).forEach((el) => el.getAnimations().forEach((a) => a.id === "slide" && a.cancel()));
-    const to = parts.map(top);
-    const more = cards.offsetHeight - tall;
-    if (!more) return;
+    drawer.parentElement?.getAnimations({ subtree: true }).forEach((a) => a.id === "slide" && a.cancel());
+    parts.forEach((el) => el.getAnimations().forEach((a) => a.id === "slide" && a.cancel()));
+    const gaps = parts.map(top).map((to, i) => from[i] - to);
+    if (gaps.every((gap) => Math.abs(gap) < 0.5)) return;
     parts.forEach((el, i) => {
-      const gap = from[i] - to[i];
-      if (Math.abs(gap) > 0.5) el.animate([{ transform: `translateY(${gap}px)` }, { transform: "none" }], { ...SLIDE, id: "slide" });
+      el.animate([{ transform: `translateY(${gaps[i]}px)` }, { transform: "none" }], { ...SLIDE, id: "slide" });
+      // A closed card is short at once: its sheet fills the gap until the next one is back.
+      const bare = (gaps[i + 1] ?? 0) - gaps[i];
+      const card = el.querySelector<HTMLElement>(":scope > .drawer__card");
+      if (!card || bare < 0.5) return;
+      card.style.setProperty("--sheet", `${bare}px`);
+      card.animate([{ transform: "scaleY(1)" }, { transform: "scaleY(0)" }], { ...SLIDE, id: "slide", pseudoElement: "::before" });
     });
     box.animate([{ transform: `scaleY(${deep / box.offsetHeight})` }, { transform: "none" }], { ...SLIDE, id: "slide" });
-    cards.animate([{ clipPath: `inset(-70px -70px ${more + 30}px)` }, { clipPath: "inset(-70px -70px 30px)" }], { ...SLIDE, id: "slide" });
   });
 }
 
