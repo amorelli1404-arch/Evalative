@@ -69,7 +69,7 @@ type Save = (change: Partial<WorkspaceProfile>, message: string) => void;
 function AboutPart({ profile, onSave }: { profile: WorkspaceProfile; onSave: Save }) {
   return (
     <div className="grid sm:grid-cols-2 gap-x-6 gap-y-5">
-      <SavedText label="Preferred name" stored={profile.preferredName} max={MAX_PREFERRED_NAME} hint="Leave it blank to use the first name on your account, if there is one." onSave={(preferredName) => onSave({ preferredName }, "Name saved.")} />
+      <SavedText label="Full name" stored={profile.preferredName} max={MAX_PREFERRED_NAME} hint="First and last. Leave it blank to use the name on your account, if there is one." onSave={(preferredName) => onSave({ preferredName }, "Name saved.")} />
       <SavedText label="Location" stored={profile.location} max={MAX_PROFILE_LOCATION} hint="The area you live in or are interested in." onSave={(location) => onSave({ location }, "Location saved.")} />
       {/* Both selects offer only these values. */}
       <SelectField label="Where you stand" value={profile.ownership ?? ""} options={OWNERSHIP_OPTIONS} emptyLabel="Rather not say" onChange={(value) => onSave({ ownership: (value || null) as Ownership | null }, "Ownership saved.")} />

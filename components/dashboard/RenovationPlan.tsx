@@ -33,7 +33,7 @@ import { useAssumptions } from "./AssumptionsContext";
 import { motion } from "framer-motion";
 import { EASE_EDITORIAL } from "./motion";
 import { useOpenProperty } from "./workspace/useOpenProperty";
-import { COLORS, FONT_FAMILY, TYPE } from "./theme";
+import { COLORS, FONT_FAMILY, TYPE, alpha } from "./theme";
 import { INPUT_STYLE, NumberField, Panel, PrimaryButton, SectionHeader, SourceNote, StatRow, TextAction, formatCurrency, formatSignedCurrency } from "./ui";
 
 function browserStore(): Storage | null {
@@ -55,7 +55,7 @@ function MoneyBars({ cost, carrying, valueAdded, netGain }: { cost: number; carr
   const width = (value: number) => `${(value / scale) * 100}%`;
   const grow = { initial: { scaleX: 0 }, whileInView: { scaleX: 1 }, viewport: { once: true }, transition: { duration: 0.6, ease: EASE_EDITORIAL }, style: { transformOrigin: "left" } };
   const rows = [
-    { label: "Money out", value: out, segments: [{ key: "cost", value: cost, color: COLORS.clay }, { key: "carrying", value: carrying, color: "rgba(228,122,112,0.45)" }] },
+    { label: "Money out", value: out, segments: [{ key: "cost", value: cost, color: COLORS.clay }, { key: "carrying", value: carrying, color: alpha(COLORS.clay, 0.45) }] },
     { label: "Added to sale price", value: valueAdded, segments: [{ key: "value", value: valueAdded, color: COLORS.moss }] },
   ];
   return (
@@ -156,7 +156,7 @@ export default function RenovationPlan() {
               style={{
                 borderBottom: `1px solid ${COLORS.hairline}`,
                 borderLeft: `2px solid ${project.isSelected ? COLORS.accent : "transparent"}`,
-                backgroundColor: project.isSelected ? "rgba(79,179,217,0.06)" : "transparent",
+                backgroundColor: project.isSelected ? alpha(COLORS.accent, 0.06) : "transparent",
                 transition: "background-color var(--ws-fast) ease, border-color var(--ws-fast) ease",
               }}
             >

@@ -28,6 +28,7 @@ import { LoadingState, StatusDot } from "./states";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { Eyebrow } from "./ui";
 import { ViewTransition, WorkspaceMotion } from "./motion";
+import WorkspaceTopBar from "./WorkspaceTopBar";
 import { BottomTabBar, PathFooter, ViewPills } from "./WorkspaceNavigation";
 import CommandMenu from "./workspace/CommandMenu";
 import Sidebar from "./workspace/Sidebar";
@@ -273,7 +274,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
   const [activeTab, setActiveTab] = useState<ViewKey>("home");
   // The connection only: the shell and its navigation do not re-render when an assumption is edited.
   const connectedProperty = useConnectedProperty();
-  const { prefs, setCommandScope } = useWorkspace();
+  const { prefs, updatePrefs, setCommandScope } = useWorkspace();
   const { id: openId, ownRecord } = useOpenProperty();
   const { record: recordVisit } = useRecentActivity();
   useRecordEnteredValues();
@@ -371,24 +372,31 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
   const badge = (
     <span
       className="text-[11px] uppercase px-1.5 py-0.5 shrink-0"
-      style={{ border: `1px solid ${tier === "max" ? COLORS.accent : COLORS.lineStrong}`, color: tier === "max" ? COLORS.accent : COLORS.inkMuted, fontFamily: FONT_FAMILY.body, letterSpacing: "0.08em" }}
+      style={{ borderRadius: 5, border: `1px solid ${tier === "max" ? COLORS.accent : COLORS.lineStrong}`, color: tier === "max" ? COLORS.accent : COLORS.inkMuted, fontFamily: FONT_FAMILY.body, letterSpacing: "0.08em" }}
     >
       {tier === "max" ? "Max" : "Pro"}
     </span>
   );
 
   return (
-    <div className={`ws-root w-full lg:grid ${prefs.isSidebarCollapsed ? "lg:grid-cols-[60px_minmax(0,1fr)]" : "lg:grid-cols-[244px_minmax(0,1fr)]"}`} style={{ minHeight: "100vh" }}>
+    <div className={`ws-root ws-frame ws-frame-width w-full ${prefs.isSidebarCollapsed ? "lg:grid-cols-[72px_minmax(0,1fr)]" : "lg:grid-cols-[256px_minmax(0,1fr)]"}`} style={{ minHeight: "100vh" }}>
       {/* Keyboard users can jump past the section list straight to the open section. */}
       <a href={`#${CONTENT_ID}`} className="ws-skip no-print" style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}>
         Skip to the section content
       </a>
-      <Sidebar activeSection={activeSection} activeView={activeTab} tier={tier} visitedViews={visitedViews} openProperty={openProperty} badge={badge} onSelect={navigate} onPrint={exportReport} />
+      <Sidebar activeSection={activeSection} activeView={activeTab} tier={tier} visitedViews={visitedViews} openProperty={openProperty} onSelect={navigate} onPrint={exportReport} />
       <CommandMenu onNavigate={goTo} onAddProperty={addProperty} onPrint={print} />
 
       <div className="min-w-0">
-        <div ref={topRef} className="ws-anchor w-full lg:hidden" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-          <div className="px-5 md:px-10">
+        <WorkspaceTopBar
+          workspace={{
+            isSidebarCollapsed: prefs.isSidebarCollapsed,
+            onToggleSidebar: () => updatePrefs((current) => ({ ...current, isSidebarCollapsed: !current.isSidebarCollapsed })),
+            onSearch: () => setCommandScope("all"),
+          }}
+        />
+        <div ref={topRef} className="ws-anchor w-full lg:hidden" >
+          <div className="px-4 md:px-6">
             <div className="no-print flex items-center gap-2 py-3">
               <button type="button" onClick={() => setCommandScope("properties")} aria-label={`Switch property. Open now: ${openProperty.label}, ${openProperty.state}`} className="ws-switcher min-w-0 flex-1 md:flex-none md:w-80 flex items-center gap-2.5 px-3 py-2.5 text-left text-[13px]" style={{ fontFamily: FONT_FAMILY.body, border: `1px solid ${COLORS.hairline}`, borderRadius: "var(--ws-radius)", backgroundColor: COLORS.paper }}>
                 <StatusDot color={openProperty.dot} />
@@ -406,7 +414,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
           </div>
         </div>
 
-        <div ref={contentRef} id={CONTENT_ID} tabIndex={-1} role="region" aria-label={viewOf(activeTab)?.label} className="ws-anchor max-w-[1240px] mx-auto px-5 md:px-10 pt-8 pb-36 lg:pb-24" style={{ outline: "none" }}>
+        <div ref={contentRef} id={CONTENT_ID} tabIndex={-1} role="region" aria-label={viewOf(activeTab)?.label} className={`ws-anchor px-4 md:px-6 lg:px-0 pt-3 ${activeTab === "home" ? "lg:pt-0" : "lg:pt-8"} pb-28 lg:pb-16`} style={{ outline: "none" }}>
           <ViewPills activeSection={activeSection} activeView={activeTab} tier={tier} isSidebarCollapsed={prefs.isSidebarCollapsed} onSelect={navigate} />
 
           <ConnectionNotice />

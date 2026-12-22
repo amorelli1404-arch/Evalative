@@ -30,7 +30,7 @@ import { useAssumptions } from "../AssumptionsContext";
 import BeforeAfterPhotos from "../BeforeAfterPhotos";
 import type { PanelProps } from "../PremiumDashboard";
 import { browserStore } from "../usePersistedAssumptions";
-import { COLORS, FONT_FAMILY } from "../theme";
+import { COLORS, FONT_FAMILY, alpha } from "../theme";
 import { PrimaryButton, SectionHeader, SourceNote, TextAction, formatCurrency } from "../ui";
 import { useOpenProperty, type OpenProperty } from "../workspace/useOpenProperty";
 import ConceptBrief from "./ConceptBrief";
@@ -290,7 +290,7 @@ function KitchenPlanner({ home, onNavigate }: { home: OpenProperty } & Pick<Pane
       </div>
 
       <section aria-labelledby="contractor-report-title" className={`${STAGE_GAP} no-print`} style={DIVIDER}>
-        <div className="ws-panel p-6 md:p-8 grid md:grid-cols-12 gap-6 items-center" style={{ borderColor: "rgba(79,179,217,0.35)", backgroundImage: "linear-gradient(135deg, rgba(79,179,217,0.08), transparent 55%)" }}>
+        <div className="ws-panel p-6 md:p-8 grid md:grid-cols-12 gap-6 items-center" style={{ borderColor: alpha(COLORS.accent, 0.35) }}>
           <div className="md:col-span-8">
             <span className="block mb-2 text-[11px] uppercase tracking-[0.14em]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.accent }}>Ready to get quotes</span>
             <h3 id="contractor-report-title" className="text-2xl" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>

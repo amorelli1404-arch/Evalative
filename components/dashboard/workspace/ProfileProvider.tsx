@@ -25,7 +25,7 @@ export interface ProfileValue {
   isReady: boolean;
   /** The signed-in account; null when signed out. Only meaningful once `isReady`. */
   accountId: string | null;
-  /** What to call them; null when unknown. */
+  /** Their full name, or as much of it as is known; null when unknown. */
   name: string | null;
   updateProfile: (change: (current: WorkspaceProfile) => WorkspaceProfile) => void;
   /** Object URL of the uploaded photo; null when there is none. */
@@ -135,7 +135,7 @@ export default function ProfileProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const { photoUrl, setPhoto, removePhoto } = useProfilePhoto(accountId, isLoaded);
-  const name = isReady ? displayName(profile, user?.firstName) : null;
+  const name = isReady ? displayName(profile, user?.fullName ?? user?.firstName) : null;
   const value = useMemo<ProfileValue>(
     () => ({ profile, isReady, accountId, name, updateProfile, photoUrl, setPhoto, removePhoto }),
     [profile, isReady, accountId, name, updateProfile, photoUrl, setPhoto, removePhoto],

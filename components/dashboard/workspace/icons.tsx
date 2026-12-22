@@ -27,6 +27,9 @@ const PATHS = {
   arrow: <path d="M5 12h14M13 6l6 6-6 6" />,
   close: <path d="m6.5 6.5 11 11M17.5 6.5l-11 11" />,
   print: <path d="M7 8.5V4h10v4.5M7 16.5H4v-8h16v8h-3M7 14h10v6H7z" />,
+  chevron: <path d="m9 6 6 6-6 6" />,
+  key: <><circle cx="8" cy="15.5" r="4" /><path d="m11 12.5 8-8M15.5 8l2.5 2.5" /></>,
+  cash: <><rect x="3" y="6.5" width="18" height="11" rx="1.5" /><circle cx="12" cy="12" r="2.6" /><path d="M6.5 12v.01M17.5 12v.01" /></>,
   plus: <path d="M12 5v14M5 12h14" />,
 } satisfies Record<string, ReactNode>;
 

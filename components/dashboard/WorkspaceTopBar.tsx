@@ -3,25 +3,21 @@
 /**
  * components/dashboard/WorkspaceTopBar.tsx
  *
- * The bar above the workspace, in the workspace's own look, so the
- * dashboard no longer sits under the ivory marketing header. It carries the
- * same account controls as that header (Clerk's sign-in and user menu) and
- * nothing else changes about how signing in works.
+ * The bar at the top of the workspace. Inside the workspace it also holds
+ * the sidebar control and the search field, and leaves the logo to the
+ * sidebar on wide screens; on its own (while the account loads, or on the
+ * sign-in and plan screens) it shows the logo. The account controls are
+ * Clerk's own, and nothing here changes how signing in works.
  */
 
 import Link from "next/link";
 import type { CSSProperties } from "react";
-import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
+import { SignedIn, SignedOut, SignInButton, UserButton, useAuth } from "@clerk/nextjs";
 import BrandWordmark from "../BrandWordmark";
+import { Icon } from "./workspace/icons";
 import { COLORS, TYPE } from "./theme";
 import { UPDATES_ANCHOR } from "./UpdatesPanel";
 import { useNotificationsSource } from "./usePropertyData";
-
-/** Bar height including its bottom rule. The sticky sidebar and anchors clear it through --ws-header-h. */
-export const WORKSPACE_TOP_BAR_HEIGHT_PX = 57;
-
-/** Spread onto the page wrapper so everything under the bar reads the same height. */
-export const WORKSPACE_HEADER_VARS = { "--ws-header-h": `${WORKSPACE_TOP_BAR_HEIGHT_PX}px` } as CSSProperties;
 
 const LINK_STYLE: CSSProperties = { ...TYPE.body, color: COLORS.inkMuted };
 
@@ -60,8 +56,8 @@ function UpdatesBell() {
       type="button"
       onClick={openUpdates}
       aria-label={unread > 0 ? `Updates, ${unread} new` : "Updates, none new"}
-      className="ws-link relative inline-flex items-center justify-center"
-      style={{ width: 32, height: 32, color: unread > 0 ? COLORS.ink : COLORS.inkMuted }}
+      className="ws-icon-button relative"
+      style={{ width: 36, height: 36, color: unread > 0 ? COLORS.ink : undefined }}
     >
       <svg aria-hidden="true" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round">
         <path d="M6 9.5a6 6 0 0 1 12 0c0 5 2 6.5 2 6.5H4s2-1.5 2-6.5" />
@@ -70,7 +66,7 @@ function UpdatesBell() {
       {unread > 0 && (
         <span
           aria-hidden="true"
-          className="absolute -top-0.5 -right-0.5 min-w-[16px] h-4 px-1 inline-flex items-center justify-center text-[10px] font-semibold tabular-nums"
+          className="absolute top-0 right-0 min-w-[16px] h-4 px-1 inline-flex items-center justify-center text-[10px] font-semibold tabular-nums"
           style={{ backgroundColor: COLORS.accent, color: COLORS.canvas, borderRadius: 8 }}
         >
           {unread > 9 ? "9+" : unread}
@@ -80,27 +76,60 @@ function UpdatesBell() {
   );
 }
 
-export default function WorkspaceTopBar() {
+interface WorkspaceControls {
+  isSidebarCollapsed: boolean;
+  onToggleSidebar: () => void;
+  onSearch: () => void;
+}
+
+function SidebarToggle({ isSidebarCollapsed, onToggleSidebar }: WorkspaceControls) {
+  const label = isSidebarCollapsed ? "Expand the sidebar" : "Collapse the sidebar";
   return (
-    <header
-      className="ws-root no-print w-full sticky top-0 z-[1100] flex items-center justify-between gap-6 px-5 lg:px-6"
-      style={{ height: WORKSPACE_TOP_BAR_HEIGHT_PX, backgroundColor: COLORS.canvas, borderBottom: `1px solid ${COLORS.hairline}` }}
-    >
-      <Link href="/" aria-label="Evalative home" className="inline-flex items-center">
-        <BrandWordmark height={18} onDark alt="" />
-      </Link>
-      <nav aria-label="Account" className="flex items-center gap-5">
-        <Link href="/pricing" className="ws-link" style={LINK_STYLE}>Plans</Link>
-        <SignedOut>
-          <SignInButton mode="modal">
-            <button type="button" className="ws-link" style={{ ...TYPE.body, color: COLORS.ink }}>Sign in</button>
-          </SignInButton>
-        </SignedOut>
-        <SignedIn>
-          <UpdatesBell />
-          <UserButton afterSignOutUrl="/" />
-        </SignedIn>
-      </nav>
-    </header>
+    <button type="button" onClick={onToggleSidebar} aria-label={label} title={label} className="ws-icon-button ws-sidebar-toggle" style={{ width: 40, height: 40 }}>
+      <Icon name="sidebar" size={18} />
+    </button>
   );
+}
+
+/** Looks like a field and opens the command menu, which has the real one. */
+function SearchField({ onSearch }: WorkspaceControls) {
+  return (
+    <button type="button" onClick={onSearch} className="ws-switcher hidden lg:flex min-w-0 flex-1 max-w-[520px] items-center gap-3 px-3.5 h-10 text-left" style={{ ...TYPE.body, color: COLORS.inkMuted, backgroundColor: COLORS.canvas, border: `1px solid ${COLORS.hairline}`, borderRadius: "var(--ws-radius)" }}>
+      <Icon name="search" size={16} />
+      <span className="flex-1 truncate">Search properties, tools and reports</span>
+      <kbd style={{ ...TYPE.caption, color: COLORS.inkFaint }}>Ctrl K</kbd>
+    </button>
+  );
+}
+
+export default function WorkspaceTopBar({ workspace }: { workspace?: WorkspaceControls }) {
+  return (
+    <div className="ws-root ws-bar no-print w-full sticky top-0 z-[1100]">
+      <header className="ws-bar-panel flex items-center justify-between gap-3 px-4 lg:pl-3 lg:pr-5">
+        <Link href="/" aria-label="Evalative home" className={`inline-flex items-center ${workspace ? "lg:hidden" : "lg:pl-3"}`}>
+          <BrandWordmark height={20} onDark alt="" />
+        </Link>
+        {workspace && <SidebarToggle {...workspace} />}
+        {workspace && <SearchField {...workspace} />}
+        <nav aria-label="Account" className="ml-auto flex items-center gap-4">
+          <Link href="/pricing" className="ws-link" style={LINK_STYLE}>Plans</Link>
+          <SignedOut>
+            <SignInButton mode="modal">
+              <button type="button" className="ws-link" style={{ ...TYPE.body, color: COLORS.ink }}>Sign in</button>
+            </SignInButton>
+          </SignedOut>
+          <SignedIn>
+            <UpdatesBell />
+            <UserButton afterSignOutUrl="/" />
+          </SignedIn>
+        </nav>
+      </header>
+    </div>
+  );
+}
+
+/** Stands in while Clerk works out who is signed in; the workspace or the plan screen brings its own bar after that. */
+export function LoadingTopBar() {
+  const { isLoaded } = useAuth();
+  return isLoaded ? null : <WorkspaceTopBar />;
 }

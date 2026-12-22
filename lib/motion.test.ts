@@ -176,7 +176,7 @@ describe("app/globals.css mirrors the tokens", () => {
   });
 
   test("sticky offsets read one header-height variable", () => {
-    expect(cssVariable("ws-header-h")).toBe("69px");
+    expect(cssVariable("ws-header-h")).toBe("var(--ws-bar-h)");
     expect(css).toContain("top: calc(var(--ws-header-h) + 11px)");
     expect(css).toContain("scroll-margin-top: calc(var(--ws-header-h) + 16px)");
   });

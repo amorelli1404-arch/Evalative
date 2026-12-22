@@ -49,7 +49,6 @@ export function Clients({ onNavigate, records }: NavigateProps & { records: read
     <section aria-labelledby="clients-title">
       <SectionHeader
         id="clients-title"
-        eyebrow="Clients"
         title={hasClients ? "Your client workspaces" : "Group properties by client"}
         description={waiting > 0 ? `${waiting} ${waiting === 1 ? "analysis is" : "analyses are"} still waiting for data.` : undefined}
       />
@@ -84,7 +83,7 @@ export function Renovation({ onNavigate }: NavigateProps) {
   const sources = Array.from(new Set(projects.map((project) => NATIONAL_ROI_BY_PROJECT[project.type].source.name)));
   return (
     <section aria-labelledby="renovation-title">
-      <SectionHeader id="renovation-title" eyebrow="Renovation" title="Projects that return the most" action={<TextAction onClick={() => onNavigate("renovation")}>Use your own costs</TextAction>} />
+      <SectionHeader id="renovation-title" title="Projects that return the most" action={<TextAction onClick={() => onNavigate("renovation")}>Use your own costs</TextAction>} />
       <ul>
         {projects.map((project) => (
           <li key={project.type} className="py-3.5" style={{ borderTop: RULE }}>
@@ -121,7 +120,7 @@ export function Reports({ onNavigate }: NavigateProps) {
 
   return (
     <section aria-labelledby="reports-title">
-      <SectionHeader id="reports-title" eyebrow="Reports" title="Saved reports" action={<TextAction onClick={() => onNavigate("export")}>Create a report</TextAction>} />
+      <SectionHeader id="reports-title" title="Saved reports" action={<TextAction onClick={() => onNavigate("export")}>Create a report</TextAction>} />
       {reports.length === 0 ? (
         <EmptyState title="No report saved yet" action={<TextAction onClick={() => onNavigate("kitchen")}>Start a kitchen report</TextAction>}>
           Property and contractor reports you save are listed here with their version and date.

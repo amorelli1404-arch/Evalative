@@ -35,12 +35,12 @@ export function NameStep(step: StepProps) {
     <StepForm {...step} onSubmit={save}>
       <div className="max-w-sm">
         <TextField
-          label="What should we call you?"
+          label="Your full name"
           value={draft}
           onChange={setDraft}
           maxLength={MAX_PREFERRED_NAME}
-          autoComplete="given-name"
-          hint={profile.preferredName === null && name ? `Leave this blank to use ${name}, the name on your account.` : "Shown at the top of your dashboard."}
+          autoComplete="name"
+          hint={profile.preferredName === null && name ? `Leave this blank to use ${name}, the name on your account.` : "First and last. Shown at the top of your dashboard."}
         />
       </div>
     </StepForm>

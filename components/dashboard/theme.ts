@@ -1,9 +1,11 @@
 /**
  * components/dashboard/theme.ts
  *
- * The property workspace's own identity: layered midnight-navy surfaces,
- * cool neutral type, one restrained cyan accent, emerald for gains, red for risk and amber
- * for caution and sample data. One typeface (Inter) with tabular figures.
+ * The property workspace's own identity: rounded panels on a deep slate,
+ * soft neutral type, one restrained steel-blue accent, green for gains, red
+ * for risk and amber for caution and sample data. Inter with tabular figures
+ * for everything that is read or compared; the serif of the wordmark only for
+ * the person's name and the names of their homes.
  *
  * The rest of the site (marketing, pricing, auth pages) keeps
  * lib/design-tokens.ts and its own fonts.
@@ -22,45 +24,46 @@ import type { VerdictSentiment } from "../../lib/design-tokens";
 import { COUNT_UP_MS, DRAW_MS, DURATION_MS, EASING, SETTLE_MS } from "../../lib/motion";
 
 /**
- * The workspace's one typeface. The three keys are roles, kept so a call
- * site says what the text is: a heading, running text or a figure.
+ * The workspace's typefaces by role, so a call site says what the text is: a
+ * name, a heading, running text or a figure.
  */
 const INTER = "var(--font-inter), ui-sans-serif, system-ui, sans-serif";
-export const FONT_FAMILY = { display: INTER, body: INTER, mono: INTER } as const;
+const SERIF = "var(--font-cormorant), Georgia, 'Times New Roman', serif";
+export const FONT_FAMILY = { name: SERIF, display: INTER, body: INTER, mono: INTER } as const;
 
 export const COLORS = {
   // Surfaces, darkest to lightest.
-  canvas: "#0A0E14",
-  paper: "#0F141B",
-  raised: "#18202A",
+  canvas: "#0C1217",
+  paper: "#141C23",
+  raised: "#1F2A33",
   // Row and nav hover: one step up from `paper`, one below `raised`.
-  hover: "#131922",
+  hover: "#19232B",
   // Lines -- thin separators instead of boxed cards. Too faint to be the
   // only edge of a control; fields use `inkFaint`.
-  hairline: "#1F2833",
-  lineStrong: "#2E3A48",
+  hairline: "#25313B",
+  lineStrong: "#3A4955",
   // Type.
-  ink: "#E7ECF2",
-  inkMuted: "#9DA8B6",
+  ink: "#EEF1F3",
+  inkMuted: "#A9B4BD",
   // Lightest tone still readable as small text: 4.5:1 or better on canvas, paper and raised.
-  inkFaint: "#808C9B",
+  inkFaint: "#8D9AA5",
   // The one brand colour: active navigation, focus, links, primary actions,
   // value ranges and the user's own assumptions. Never good or bad.
-  accent: "#4FB3D9",
-  accentSoft: "#0F2230",
+  accent: "#8FBCD4",
+  accentSoft: "#182B37",
   // Gains.
-  moss: "#4FC08D",
-  mossSoft: "#10241B",
+  moss: "#74C29D",
+  mossSoft: "#162B22",
   // Fills and marks only: too dark for text.
-  forest: "#2F7A58",
+  forest: "#418A69",
   // Caution and sample data.
-  ochre: "#E0A85E",
-  ochreSoft: "#2A2013",
+  ochre: "#DDB171",
+  ochreSoft: "#2E2618",
   // Risk.
-  clay: "#E47A70",
-  claySoft: "#2C1816",
-  slate: "#8E99A7",
-  slateSoft: "#18202A",
+  clay: "#E78F84",
+  claySoft: "#33201E",
+  slate: "#99A5B0",
+  slateSoft: "#1F2A33",
 } as const;
 
 export const SENTIMENT_STYLE: Record<VerdictSentiment, { fg: string; bg: string; label: string; symbol: string }> = {
@@ -107,8 +110,8 @@ export const SHADOW = {
   sheet: `0 24px 60px ${alpha("#000000", 0.32)}`,
 } as const;
 
-/** Square corners throughout; the only curve is the round status dot. */
-export const RADIUS = { none: 0, dot: "50%" } as const;
+/** Corners are --ws-radius (controls) and --ws-radius-panel (panels) in app/globals.css; this is the round status dot. */
+export const RADIUS = { dot: "50%" } as const;
 
 /** Headings are weight 600 with tight tracking; labels 500; running text 400. */
 const DISPLAY = { fontFamily: FONT_FAMILY.display, fontWeight: 600 } as const;
@@ -120,6 +123,10 @@ const TABULAR = "tabular-nums lining-nums";
  * `<h2 style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>`.
  */
 export const TYPE = {
+  /** The person's name on the dashboard. */
+  personName: { fontFamily: FONT_FAMILY.name, fontWeight: 500, fontSize: "clamp(2.25rem, 1.7rem + 1.7vw, 3.25rem)", lineHeight: 1.02, letterSpacing: "-0.01em" },
+  /** The name of a home over its photograph. */
+  homeName: { fontFamily: FONT_FAMILY.name, fontWeight: 600, fontSize: "clamp(1.75rem, 1.5rem + 0.8vw, 2.25rem)", lineHeight: 1.08, letterSpacing: "-0.005em" },
   /** The property name at the top of the workspace (the page h1). */
   pageTitle: { ...DISPLAY, fontSize: "clamp(1.75rem, 1.35rem + 1.5vw, 2.5rem)", lineHeight: 1.1, letterSpacing: "-0.025em" },
   /** The one title at the top of a view (h2 under the page h1). */
@@ -154,7 +161,7 @@ export const TYPE = {
  */
 export const SPACE = {
   /** Root of a view: its major sections. */
-  view: "flex flex-col gap-14",
+  view: "flex flex-col gap-12",
   /** Blocks inside one section. */
   block: "flex flex-col gap-10",
   /** Tightly related items: a heading, its figures and its note. */

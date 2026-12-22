@@ -174,7 +174,7 @@ a:focus-visible {
 /* ---------------------------------------------------------------------
  * Property workspace (components/dashboard/* only, scoped to .ws-root)
  *
- * Graphite surfaces from components/dashboard/theme.ts. Motion is limited
+ * Slate surfaces from components/dashboard/theme.ts. Motion is limited
  * to opacity/transform; the reduced-motion block above already neutralises
  * every transition and animation here (it matches every element), and the
  * workspace repeats that for its own classes at the end of this block.
@@ -185,17 +185,17 @@ a:focus-visible {
  * out-of-shell pieces (skip link, plan gate) can read them too.
  * --------------------------------------------------------------------- */
 :root {
-  --ws-canvas: #0A0E14;
-  --ws-paper: #0F141B;
-  --ws-hover: #131922;
-  --ws-raised: #18202A;
-  --ws-line: #1F2833;
-  --ws-line-strong: #2E3A48;
-  --ws-ink: #E7ECF2;
-  --ws-ink-muted: #9DA8B6;
-  --ws-ink-faint: #808C9B;
-  --ws-accent: #4FB3D9;
-  --ws-ochre: #E0A85E;
+  --ws-canvas: #0C1217;
+  --ws-paper: #141C23;
+  --ws-hover: #19232B;
+  --ws-raised: #1F2A33;
+  --ws-line: #25313B;
+  --ws-line-strong: #3A4955;
+  --ws-ink: #EEF1F3;
+  --ws-ink-muted: #A9B4BD;
+  --ws-ink-faint: #8D9AA5;
+  --ws-accent: #8FBCD4;
+  --ws-ochre: #DDB171;
 
   /* Interface feedback: 150-250ms. */
   --ws-fast: 150ms;
@@ -208,27 +208,67 @@ a:focus-visible {
   /* Ambient loading breath: slow on purpose, and it is not feedback. */
   --ws-breath: 1600ms;
 
-  /* Height of the sticky site header above the workspace. Everything that
-     must clear it (sticky sidebar, anchor targets, skip link) reads this
-     one value; the header may overwrite it with its measured height. */
-  --ws-header-h: 69px;
+  /* Gap between the frame's panels, and around them on wide screens. */
+  --ws-gap: 12px;
+  --ws-bar-h: 56px;
+  /* What the sticky top bar covers. Everything that must clear it (anchor
+     targets, the analysis tabs, skip link) reads this one value. */
+  --ws-header-h: var(--ws-bar-h);
 
-  /* Panels: a small, consistent corner and a soft lift off the canvas. */
-  --ws-radius: 4px;
-  --ws-shadow-panel: 0 1px 0 rgba(255, 255, 255, 0.03) inset, 0 10px 30px -12px rgba(0, 0, 0, 0.55);
+  /* Two corners: controls, and the panels that hold them. */
+  --ws-radius: 9px;
+  --ws-radius-panel: 18px;
+  --ws-shadow-panel: 0 1px 0 rgba(255, 255, 255, 0.025) inset;
+}
+@media (min-width: 1024px) {
+  :root {
+    --ws-gap: 16px;
+    --ws-bar-h: 64px;
+    --ws-header-h: calc(var(--ws-bar-h) + var(--ws-gap) * 2);
+  }
 }
 
 .ws-root {
   color-scheme: dark;
   background-color: var(--ws-canvas);
-  /* One faint cyan glow at the top of the workspace; the only gradient on the canvas. */
-  background-image: radial-gradient(1200px 520px at 18% -8%, rgba(79, 179, 217, 0.07), rgba(79, 179, 217, 0) 70%);
-  background-repeat: no-repeat;
   color: var(--ws-ink);
   font-family: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
   /* Figures line up in columns and do not jitter as they change. */
   font-variant-numeric: tabular-nums lining-nums;
   -webkit-font-smoothing: antialiased;
+}
+
+/* The frame: on wide screens the sidebar and the top bar are panels of their
+   own, floating on the canvas with one gap between everything. */
+.ws-frame-width {
+  max-width: 1680px;
+  margin-inline: auto;
+}
+.ws-bar-panel {
+  height: var(--ws-bar-h);
+  background-color: var(--ws-paper);
+  border-bottom: 1px solid var(--ws-line);
+}
+@media (min-width: 1024px) {
+  .ws-frame {
+    display: grid;
+    column-gap: var(--ws-gap);
+    padding-inline: var(--ws-gap);
+  }
+  /* The bar carries the canvas around it, so nothing shows above it on the way past. */
+  .ws-bar {
+    padding-block: var(--ws-gap);
+  }
+  .ws-bar-panel {
+    border: 1px solid var(--ws-line);
+    border-radius: var(--ws-radius-panel);
+  }
+  .ws-sidebar {
+    position: sticky;
+    top: var(--ws-gap);
+    height: calc(100vh - var(--ws-gap) * 2);
+    margin-top: var(--ws-gap);
+  }
 }
 
 /* The phone tab bar clears the home indicator on notched phones. */
@@ -278,7 +318,7 @@ a:focus-visible {
 .ws-panel {
   background-color: var(--ws-paper);
   border: 1px solid var(--ws-line);
-  border-radius: var(--ws-radius);
+  border-radius: var(--ws-radius-panel);
   box-shadow: var(--ws-shadow-panel);
 }
 @media print {
@@ -289,16 +329,8 @@ a:focus-visible {
   .ws-panel {
     box-shadow: none !important;
   }
-  .ws-root {
-    background-image: none !important;
-  }
 }
 
-/* Sticky pieces sit directly under the site header. */
-.ws-sticky-top {
-  position: sticky;
-  top: var(--ws-header-h);
-}
 /* Anchor targets stop clear of it. */
 .ws-anchor {
   scroll-margin-top: calc(var(--ws-header-h) + 16px);
@@ -331,6 +363,10 @@ a:focus-visible {
   transform: translateY(0);
 }
 
+.ws-input,
+.ws-primary {
+  border-radius: var(--ws-radius);
+}
 .ws-input {
   transition: border-color var(--ws-fast) ease;
 }
@@ -680,6 +716,16 @@ a.ws-row:active,
   animation: ws-draw var(--ws-draw) var(--ws-ease) both;
 }
 
+/* The ownership dial fills from its left end; without animation it is simply full. */
+@keyframes ws-dial {
+  from {
+    stroke-dasharray: 0 200;
+  }
+}
+.ws-dial {
+  animation: ws-dial var(--ws-draw) var(--ws-ease) backwards;
+}
+
 /* Analysis path: the "next section" link nudges its arrow forward on hover/focus. */
 .ws-path-arrow {
   transition: transform var(--ws-slow) var(--ws-ease);
@@ -845,6 +891,11 @@ a.ws-row:active,
   .ws-root {
     display: block !important;
   }
+  /* Two roots of their own that are screen furniture: the top bar and the footer. */
+  .ws-root.ws-bar,
+  footer.ws-root {
+    display: none !important;
+  }
 }
 
 /* Horizontally scrolling workspace navs: swipeable, without a native bar. */
@@ -894,6 +945,19 @@ a.ws-row:active,
     position: relative !important;
     height: 260px !important;
     margin: 0 !important;
+  }
+  /* The home's photo stacks above its name; a photo of some other house is left out. */
+  .ws-lead {
+    display: block !important;
+    min-height: 0 !important;
+  }
+  .ws-lead > .ws-hero-photo {
+    position: static !important;
+    height: 260px !important;
+  }
+  .ws-lead > .ws-stand-in,
+  .ws-lead > .ws-lead-scrim {
+    display: none !important;
   }
 }
 
@@ -1417,6 +1481,12 @@ a.ws-row:active,
   border-radius: var(--ws-radius);
   color: var(--ws-ink-muted);
 }
+/* Phones have no sidebar to collapse. */
+@media (max-width: 1023px) {
+  .ws-sidebar-toggle {
+    display: none;
+  }
+}
 .ws-icon-button:hover:not(:disabled),
 .ws-pin:hover:not(:disabled) {
   background-color: var(--ws-line);
@@ -1448,7 +1518,7 @@ a.ws-row:active,
   color: var(--ws-ink);
   background-color: var(--ws-paper);
   border: 1px solid var(--ws-line-strong);
-  border-radius: 8px;
+  border-radius: var(--ws-radius-panel);
   box-shadow: 0 32px 80px -16px rgba(0, 0, 0, 0.7);
 }
 .ws-command::backdrop {

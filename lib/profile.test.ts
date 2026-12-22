@@ -18,14 +18,16 @@ describe("parseProfile", () => {
 });
 
 describe("naming", () => {
-  test("the typed name wins, then the account's, then none", () => {
-    expect(displayName({ ...EMPTY_PROFILE, preferredName: "Mo" }, "Mohammed")).toBe("Mo");
+  test("a typed full name wins, then the account's full name, then any single name", () => {
+    const typed = (preferredName: string) => ({ ...EMPTY_PROFILE, preferredName });
+    expect(displayName(typed("Mo Ali"), "Mohammed Ali Khan")).toBe("Mo Ali");
+    expect(displayName(typed("Mo"), "Mohammed Ali")).toBe("Mohammed Ali");
+    expect(displayName(typed("Mo"), "Mohammed")).toBe("Mo");
     expect(displayName(EMPTY_PROFILE, " Mohammed ")).toBe("Mohammed");
     expect(displayName(EMPTY_PROFILE, "  ")).toBeNull();
   });
-  test("greets by the hour, with or without a name", () => {
-    expect([4, 5, 11, 12, 17, 18].map((hour) => greeting(hour, null))).toEqual(["Good evening.", "Good morning.", "Good morning.", "Good afternoon.", "Good afternoon.", "Good evening."]);
-    expect(greeting(9, "Mo")).toBe("Good morning, Mo.");
+  test("greets by the hour", () => {
+    expect([4, 5, 11, 12, 17, 18].map((hour) => greeting(hour))).toEqual(["Good evening", "Good morning", "Good morning", "Good afternoon", "Good afternoon", "Good evening"]);
     expect(workspaceTitle(null)).toBe("Your Property Intelligence");
     expect(workspaceTitle("Mo")).toBe("Mo\u2019s Property Intelligence");
   });

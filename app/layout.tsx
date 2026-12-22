@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { Playfair_Display, Montserrat, IBM_Plex_Mono, Inter } from "next/font/google";
+import { Playfair_Display, Montserrat, IBM_Plex_Mono, Inter, Cormorant_Garamond } from "next/font/google";
 import localFont from "next/font/local";
 import { ClerkProvider } from "@clerk/nextjs";
 import { COLORS } from "../lib/design-tokens";
@@ -12,6 +12,8 @@ const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], var
 // The property workspace's typeface (components/dashboard/theme.ts). Fixed
 // weights, not the variable file: see the note on Archivo below.
 const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-inter", display: "swap" });
+// The wordmark's kind of serif, for names on the dashboard only, so other pages never fetch it.
+const cormorant = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-cormorant", display: "swap", preload: false });
 // Marketing-site-only typeface (components/marketing/tokens.ts) -- the
 // dashboard uses Inter. Self-hosted (public/fonts/archivo)
 // rather than next/font/google: Archivo is a variable font that intermittently
@@ -40,7 +42,7 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${playfair.variable} ${montserrat.variable} ${plexMono.variable} ${inter.variable} ${archivo.variable}`}>
+    <html lang="en" className={`${playfair.variable} ${montserrat.variable} ${plexMono.variable} ${inter.variable} ${cormorant.variable} ${archivo.variable}`}>
       <body className="font-body">
         <ClerkProvider
           appearance={{

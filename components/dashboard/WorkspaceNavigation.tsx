@@ -15,7 +15,7 @@ import { VIEW_PATH, nextViewStep, viewPathPosition } from "../../lib/analysisPat
 import { WORKSPACE_SECTIONS, type WorkspaceSection, type WorkspaceView } from "../../lib/workspaceNav";
 import type { DashboardTier, TabKey } from "./PremiumDashboard";
 import { SLIDE_SPRING } from "./motion";
-import { COLORS, FONT_FAMILY, TYPE } from "./theme";
+import { COLORS, FONT_FAMILY, TYPE, alpha } from "./theme";
 import { Icon } from "./workspace/icons";
 
 interface NavProps {
@@ -45,7 +45,7 @@ export function BottomTabBar({ activeSection, onSelect }: Pick<NavProps, "active
     <nav
       aria-label="Workspace sections"
       className="ws-bottom-bar no-print lg:hidden fixed inset-x-0 bottom-0 z-[1100]"
-      style={{ backgroundColor: "rgba(10, 14, 20, 0.92)", borderTop: `1px solid ${COLORS.hairline}`, backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }}
+      style={{ backgroundColor: alpha(COLORS.paper, 0.96), borderTop: `1px solid ${COLORS.hairline}`, backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }}
     >
       <ul className="grid grid-cols-6 max-w-xl mx-auto">
         {WORKSPACE_SECTIONS.map((section) => {
@@ -100,7 +100,7 @@ export function ViewPills({ activeSection, activeView, tier, isSidebarCollapsed,
                 }}
               >
                 {/* The fill slides from the last open view to this one. */}
-                {isActive && <motion.span layoutId="ws-pill-marker" aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: COLORS.ink, borderRadius: 3 }} transition={SLIDE_SPRING} />}
+                {isActive && <motion.span layoutId="ws-pill-marker" aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: COLORS.ink, borderRadius: "calc(var(--ws-radius) - 1px)" }} transition={SLIDE_SPRING} />}
                 <span className="relative">
                   {view.label}
                   <MaxMark view={view} tier={tier} color={isActive ? COLORS.canvas : undefined} />

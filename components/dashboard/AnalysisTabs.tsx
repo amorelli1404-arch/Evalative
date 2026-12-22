@@ -19,7 +19,7 @@ import { roundEstimate } from "../../lib/workspaceAnalytics";
 import { useAssumptions } from "./AssumptionsContext";
 import { RATING_COPY } from "./InvestmentAssessmentPanel";
 import { EASE_EDITORIAL, SLIDE_SPRING } from "./motion";
-import { COLORS, TYPE } from "./theme";
+import { COLORS, TYPE, alpha } from "./theme";
 import { formatCurrency, formatSignedCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 
@@ -96,8 +96,8 @@ export default function AnalysisTabs({
   return (
     <div>
       <div
-        className="ws-analysis-bar no-print sticky z-[50] -mx-5 md:-mx-10 px-5 md:px-10 flex items-center justify-between gap-6"
-        style={{ top: "var(--ws-header-h)", backgroundColor: "rgba(10, 14, 20, 0.9)", backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", borderBottom: `1px solid ${COLORS.hairline}` }}
+        className="ws-analysis-bar no-print sticky z-[50] -mx-4 md:-mx-6 lg:mx-0 px-4 md:px-6 lg:px-0 flex items-center justify-between gap-6"
+        style={{ top: "var(--ws-header-h)", backgroundColor: alpha(COLORS.canvas, 0.94), backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)", borderBottom: `1px solid ${COLORS.hairline}` }}
       >
         <div role="tablist" aria-label="Parts of the analysis" onKeyDown={onKeyDown} className="ws-scroll flex gap-1 overflow-x-auto -mx-1">
           {tabs.map((tab) => {

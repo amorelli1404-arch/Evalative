@@ -82,7 +82,7 @@ export default function Decisions({ records, lead, tier, onOpen }: DecisionsProp
 
   return (
     <section aria-labelledby="decisions-title">
-      <SectionHeader id="decisions-title" eyebrow="Decisions" title="Financial decisions" />
+      <SectionHeader id="decisions-title" title="Financial decisions" />
       {saved.length === 0 ? (
         <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>No scenario is saved for your properties yet. Save one under Scenarios and its result is listed here.</p>
       ) : (

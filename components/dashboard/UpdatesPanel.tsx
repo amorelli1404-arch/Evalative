@@ -216,8 +216,8 @@ export default function UpdatesPanel({ onOpen }: UpdatesPanelProps) {
     <section ref={panelRef} id={UPDATES_ANCHOR} tabIndex={-1} aria-labelledby="updates-title" className="ws-anchor">
       <SectionHeader
         id="updates-title"
-        eyebrow={unread > 0 ? `Updates · ${unread} new` : "Updates"}
-        title="Your Property Intelligence"
+        eyebrow={unread > 0 ? `${unread} new` : undefined}
+        title="Updates"
         action={unread > 0 ? <TextAction onClick={markAllRead}>Mark all read</TextAction> : undefined}
       />
       {isUnavailable && (

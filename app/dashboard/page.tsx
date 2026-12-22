@@ -2,8 +2,8 @@
 
 import { Protect } from "@clerk/nextjs";
 import AccountRequests from "../../components/dashboard/AccountRequests";
-import WorkspaceTopBar, { WORKSPACE_HEADER_VARS } from "../../components/dashboard/WorkspaceTopBar";
-import Footer from "../../components/marketing/Footer";
+import { LoadingTopBar } from "../../components/dashboard/WorkspaceTopBar";
+import WorkspaceFooter from "../../components/dashboard/WorkspaceFooter";
 import PremiumDashboard from "../../components/dashboard/PremiumDashboard";
 import PlanGate from "../../components/dashboard/PlanGate";
 import { COLORS } from "../../components/dashboard/theme";
@@ -18,9 +18,9 @@ import { COLORS } from "../../components/dashboard/theme";
  */
 export default function DashboardPage() {
   return (
-    <main style={{ ...WORKSPACE_HEADER_VARS, backgroundColor: COLORS.canvas, minHeight: "100vh" }} className="flex flex-col items-center">
+    <main style={{ backgroundColor: COLORS.canvas, minHeight: "100vh" }} className="flex flex-col items-center">
       <AccountRequests>
-        <WorkspaceTopBar />
+        <LoadingTopBar />
         <Protect
           condition={(has) => has({ plan: "max" })}
           fallback={
@@ -32,7 +32,7 @@ export default function DashboardPage() {
           <PremiumDashboard tier="max" />
         </Protect>
       </AccountRequests>
-      <Footer />
+      <WorkspaceFooter />
     </main>
   );
 }

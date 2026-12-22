@@ -10,7 +10,7 @@
 import type { TabKey } from "../components/dashboard/PremiumDashboard";
 import type { Alert, DecisionJournalEntry } from "./api/client";
 import { enteredFigures, isFigureEntered, startingFiguresIn } from "./enteredFigures";
-import type { PropertyAssumptions } from "./premiumTypes";
+import { DEFAULT_ASSUMPTIONS, type PropertyAssumptions } from "./premiumTypes";
 import { primaryFirst } from "./profile";
 import type { PropertyRecord } from "./propertyRecords";
 import { RISK_SHOCKS } from "./riskScenarios";
@@ -208,3 +208,13 @@ export const DECISION_QUESTIONS: readonly DecisionQuestion[] = [
   { view: "simulator", question: "What if prices fall or rates rise?", detail: `Under \u201cWhat each setback would cost\u201d: a sale value ${RISK_SHOCKS.valueFallPercent}% lower, or a rate ${RISK_SHOCKS.ratePoints} point higher.` },
   { view: "simulator", question: "How could my equity change over time?", detail: "Choose Equity on the year by year chart." },
 ];
+
+/** What the figures rest on, for a home on the user's own numbers. Null for an account home. */
+export function basisNote(record: PropertyRecord): string | null {
+  if (record.status !== "own") return null;
+  if (record.value === null || record.monthlyRent === null) return "Add a price and a rent to see cash flow.";
+  if (record.equity === null) {
+    return `What you owe has not been entered. Cash flow assumes a loan for ${100 - DEFAULT_ASSUMPTIONS.downPaymentPercent}% of the price.`;
+  }
+  return "Worked out from your figures. Taxes, insurance and upkeep use the model\u2019s starting figures until you change them.";
+}

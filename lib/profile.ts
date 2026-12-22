@@ -1,7 +1,7 @@
 /**
  * lib/profile.ts
  *
- * Who the workspace belongs to and what they want from it: preferred name,
+ * Who the workspace belongs to and what they want from it: their full name,
  * where they are, what they own, their objectives and which home comes
  * first. Everything is optional and typed in by the user. Kept in this
  * browser, one record per account.
@@ -38,7 +38,7 @@ export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
 export type OnboardingStatus = "new" | "started" | "done" | "dismissed";
 
 export interface WorkspaceProfile {
-  /** Null until the user types one; the account's first name is used meanwhile. */
+  /** Null until the user types one; the name on the account is used meanwhile. */
   preferredName: string | null;
   location: string | null;
   ownership: Ownership | null;
@@ -60,7 +60,7 @@ export const EMPTY_PROFILE: WorkspaceProfile = {
   onboarding: { status: "new", step: "name" },
 };
 
-export const MAX_PREFERRED_NAME = 40;
+export const MAX_PREFERRED_NAME = 80;
 export const MAX_PROFILE_LOCATION = 80;
 
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
@@ -96,15 +96,24 @@ export function parseProfile(raw: string | null): WorkspaceProfile {
   };
 }
 
-/** The typed name first, then the account's. Null when neither is known: the page then greets without one. */
-export function displayName(profile: WorkspaceProfile, accountFirstName: string | null | undefined): string | null {
-  return profile.preferredName ?? tidyText(accountFirstName, MAX_PREFERRED_NAME);
+/** First and last name, as far as one can tell from outside. */
+export const isFullName = (name: string | null): boolean => name !== null && name.includes(" ");
+
+/**
+ * The person's full name. A full name they typed comes first, then the full
+ * name on the account, then whichever single name is known. Null when there
+ * is none: the page then does without.
+ */
+export function displayName(profile: WorkspaceProfile, accountName: string | null | undefined): string | null {
+  const account = tidyText(accountName, MAX_PREFERRED_NAME);
+  if (isFullName(profile.preferredName)) return profile.preferredName;
+  return isFullName(account) ? account : profile.preferredName ?? account;
 }
 
 /** "Good morning" from 5 to 12, "Good afternoon" to 18, "Good evening" otherwise. */
-export function greeting(hour: number, name: string | null): string {
+export function greeting(hour: number): string {
   const part = hour >= 5 && hour < 12 ? "morning" : hour >= 12 && hour < 18 ? "afternoon" : "evening";
-  return `Good ${part}${name ? `, ${name}` : ""}.`;
+  return `Good ${part}`;
 }
 
 export function workspaceTitle(name: string | null): string {

@@ -61,7 +61,7 @@ export function Opportunities({ records, onOpen, onCompare }: { records: readonl
   const ranked = rankOpportunities(records);
   return (
     <section aria-labelledby="opportunities-title">
-      <SectionHeader id="opportunities-title" eyebrow="Opportunities" title="Your best rental yields" action={ranked.length > 0 ? <TextAction onClick={onCompare}>Compare all</TextAction> : undefined} />
+      <SectionHeader id="opportunities-title" title="Your best rental yields" action={ranked.length > 0 ? <TextAction onClick={onCompare}>Compare all</TextAction> : undefined} />
       {ranked.length === 0 ? (
         <EmptyState title="Add a second property to rank them">
           Two or more properties with a rent and a value are ranked here by <Term term="grossYield">rental yield</Term>. Only properties you add are ranked; there is no outside listings feed.
@@ -88,7 +88,7 @@ export function Opportunities({ records, onOpen, onCompare }: { records: readonl
 export function Attention({ insights, onNavigate }: { insights: AccountInsight[]; onNavigate: PanelProps["onNavigate"] }) {
   return (
     <section aria-labelledby="attention-title">
-      <SectionHeader id="attention-title" eyebrow="Insights" title="What needs your attention" />
+      <SectionHeader id="attention-title" title="What needs your attention" />
       {insights.length === 0 ? (
         <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>Nothing right now. Triggered alerts, failed syncs and properties running at a loss are listed here.</p>
       ) : (
@@ -112,7 +112,7 @@ export function Research({ onNavigate, hasProperty }: { onNavigate: PanelProps["
   const entries = journal.source === "live" && journal.data ? recentResearch(journal.data) : [];
   return (
     <section aria-labelledby="research-title">
-      <SectionHeader id="research-title" eyebrow="Recent research" title="Your latest evaluations" action={entries.length > 0 ? <TextAction onClick={() => onNavigate("alerts")}>Full history</TextAction> : undefined} />
+      <SectionHeader id="research-title" title="Your latest evaluations" action={entries.length > 0 ? <TextAction onClick={() => onNavigate("alerts")}>Full history</TextAction> : undefined} />
       {journal.isLoading ? (
         <Skeleton label="Loading your evaluations" variant="rows" rows={3} />
       ) : journal.source === "live" && journal.error ? (
@@ -179,7 +179,6 @@ export function Market({ onNavigate, isSynced }: { onNavigate: PanelProps["onNav
     <section aria-labelledby="market-title">
       <SectionHeader
         id="market-title"
-        eyebrow="Market movements"
         title={market ? `Around ZIP code ${market.zip_code}` : "The market around your property"}
         action={market ? <TextAction onClick={() => onNavigate("market_intelligence")}>Local market</TextAction> : undefined}
       />

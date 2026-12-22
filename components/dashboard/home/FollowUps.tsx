@@ -38,7 +38,7 @@ export default function FollowUps({ onOpenProperty }: { onOpenProperty: (id: str
 
   return (
     <section aria-labelledby="follow-ups-title">
-      <SectionHeader id="follow-ups-title" eyebrow="Follow-ups" title="What you said you would do" />
+      <SectionHeader id="follow-ups-title" title="What you said you would do" />
       <form onSubmit={submit} className="no-print flex flex-wrap gap-2 mb-3">
         <input aria-label="Follow-up" placeholder="Call the lender, chase a quote…" value={text} maxLength={MAX_FOLLOW_UP_LENGTH} onChange={(event) => setText(event.target.value)} className="ws-input h-9 px-3 border flex-1 min-w-[200px]" style={FIELD} />
         <input type="date" aria-label="Due date (optional)" value={dueOn} onChange={(event) => setDueOn(event.target.value)} className="ws-input h-9 px-2 border" style={{ ...FIELD, colorScheme: "dark" }} />

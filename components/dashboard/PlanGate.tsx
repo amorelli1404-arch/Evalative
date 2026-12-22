@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { Protect, SignInButton, SignedIn, SignedOut } from "@clerk/nextjs";
+import WorkspaceTopBar from "./WorkspaceTopBar";
 import { COLORS, FONT_FAMILY } from "./theme";
 
 export default function PlanGate({
@@ -16,7 +17,8 @@ export default function PlanGate({
   return (
     <Protect
       condition={condition}
-      fallback={
+      fallback={<>
+        <WorkspaceTopBar />
         <div className="ws-root w-full max-w-xl mx-auto px-6 py-24 text-center">
           <SignedOut>
             <h1 className="text-2xl mb-3" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>
@@ -26,7 +28,7 @@ export default function PlanGate({
               You are not signed in on this device.
             </p>
             <SignInButton mode="modal">
-              <button type="button" className="px-6 py-3 text-sm font-medium" style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.accent, color: COLORS.canvas }}>
+              <button type="button" className="ws-primary px-6 py-3 text-sm font-medium" style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.accent, color: COLORS.canvas }}>
                 Log in
               </button>
             </SignInButton>
@@ -40,14 +42,14 @@ export default function PlanGate({
           </p>
           <Link
             href="/pricing"
-            className="inline-block px-6 py-3 text-sm font-medium"
+            className="ws-primary inline-block px-6 py-3 text-sm font-medium"
             style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.accent, color: COLORS.canvas }}
           >
             View plans
           </Link>
           </SignedIn>
         </div>
-      }
+      </>}
     >
       {children}
     </Protect>
