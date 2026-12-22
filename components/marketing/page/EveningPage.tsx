@@ -34,7 +34,7 @@ import "./page.css";
 export default function EveningPage({ hour, children }: { hour: ChapterHour; children: ReactNode }) {
   return (
     <>
-      <a href="#main" className="sr-only focus-visible:not-sr-only focus-visible:fixed focus-visible:left-4 focus-visible:top-4 focus-visible:z-[60] focus-visible:bg-white focus-visible:px-4 focus-visible:py-2">
+      <a href="#main" className="skip-link sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:bg-white focus:px-4 focus:py-2">
         Skip to content
       </a>
       <Header evening={hour} />

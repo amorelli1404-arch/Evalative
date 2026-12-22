@@ -108,7 +108,9 @@ test("every text over a chapter photo keeps AA contrast", async ({ page }) => {
     content:
       ".measure-bg :is(.chapter--photo, .ink-glow, [data-progress-rail]) *{color:transparent!important;-webkit-text-fill-color:transparent!important;text-decoration-color:transparent!important;text-shadow:none!important}" +
       // Always off: WebKit otherwise still reports the hidden text's transparent colour on the next reading.
-      ":is(.chapter--photo, .ink-glow, [data-progress-rail]) *{transition:none!important}",
+      ":is(.chapter--photo, .ink-glow, [data-progress-rail]) *{transition:none!important}" +
+      // The way back to the top floats over the page while one scrolls up. It is not what the text stands on.
+      ".to-top{display:none!important}",
   });
   const chapters = page.locator(".chapter--photo");
   expect(await chapters.count()).toBe(6);

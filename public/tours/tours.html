@@ -103,7 +103,8 @@
   #fwd:active { transform: scale(.94); }
   #fwd svg { width: 30px; height: 30px; }
   @media (pointer: coarse) { body.manual #fwd { display: grid; } #help .keys { display: none; } }
-  @media (max-width: 1099px) { #help { bottom: auto; top: 162px; } }
+  /* Beside the listing card there is no room for the line below this width. */
+  @media (max-width: 1519px) { #help { bottom: auto; top: 162px; } }
   /* Presenter mode: when the mouse rests, the buttons and cursor step aside (never fades the 3D canvas) */
   body.idle .top.on:not(:focus-within) { opacity: 0; pointer-events: none; }
   body.idle .top.on:not(:focus-within) * { pointer-events: none; }

@@ -177,7 +177,10 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
     // Like the desktop sheets: a press or the focus anywhere else closes it.
     const header = menu?.closest("[data-site-header]");
     const away = (e: Event) => {
-      if (header && e.target instanceof Node && !header.contains(e.target)) closeMenu(false);
+      if (!header || !(e.target instanceof Element) || header.contains(e.target)) return;
+      // Clerk's account window hangs on the body, but belongs to the avatar in this menu.
+      if (e.target.closest("[data-floating-ui-portal]")) return;
+      closeMenu(false);
     };
     window.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", away);

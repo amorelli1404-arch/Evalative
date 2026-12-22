@@ -5,6 +5,7 @@ const nextConfig = {
   images: {
     formats: ["image/avif", "image/webp"],
     // A resized photo keeps for a day. The default is one minute, after which the server resizes it all over again.
+    // After replacing a photo under the same name, delete .next/cache/images on your own computer.
     minimumCacheTTL: 86400,
   },
   // The tour film and its posters/stills carry a version in the file name (-v1),

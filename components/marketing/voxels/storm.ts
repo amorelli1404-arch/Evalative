@@ -159,8 +159,9 @@ export function startStorm({ canvas, root, onReady, onFail }: StormOptions): Sto
 
   const step = (): boolean => {
     const now = performance.now();
-    const more = frame(before ? (now - before) / 1000 : 0, now - began > 1200);
-    before = more ? now : 0;
+    const seen = !document.hidden; // Firefox goes on calling a hidden tab, ever more slowly
+    const more = frame(before && seen ? (now - before) / 1000 : 0, now - began > 1200);
+    before = more && seen ? now : 0;
     return more;
   };
 

@@ -487,6 +487,18 @@ a:focus-visible {
   .mk-hero-in { animation: none; }
 }
 
+/* The skip link shows for the keyboard only. Safari before 15.4 drops this rule and shows it on every focus. */
+.skip-link:focus:not(:focus-visible) {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+}
+
 /* Keep anchor targets and focused elements clear of the fixed header. */
 html {
   scroll-padding-top: 88px;

@@ -51,6 +51,36 @@ test("the phone menu closes on a press elsewhere and when the keyboard leaves it
   await expect(menu).toBeVisible();
   await page.locator("main a[href]").first().focus();
   await expect(menu).toBeHidden();
+  // The account window of Clerk hangs on the body, but belongs to the avatar in the menu.
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await expect(menu).toBeVisible();
+  await page.evaluate(() => {
+    const layer = document.createElement("div");
+    layer.setAttribute("data-floating-ui-portal", "");
+    layer.innerHTML = '<button type="button" id="sign-out">Sign out</button>';
+    document.body.append(layer);
+  });
+  await page.locator("#sign-out").dispatchEvent("pointerdown", { bubbles: true });
+  await page.locator("#sign-out").focus();
+  await page.waitForTimeout(400);
+  await expect(menu).toBeVisible();
+});
+
+test("the help line of the 3D demo never lies under the listing card", async ({ page }, info) => {
+  test.skip(isMobileProject(info), "a mouse and a keyboard");
+  await page.goto("/tours", { waitUntil: "domcontentloaded" });
+  for (const width of [1024, 1100, 1280, 1366, 1440, 1519, 1520, 1600, 1920]) {
+    await page.setViewportSize({ width, height: 800 });
+    const free = await page.evaluate(() => {
+      document.body.classList.add("manual");
+      document.getElementById("intro")?.classList.add("off");
+      const help = document.getElementById("help")!.getBoundingClientRect();
+      const at = (id: string) => document.getElementById(id)!.getBoundingClientRect();
+      const over = (r: DOMRect) => help.left < r.right + 8 && r.left < help.right + 8 && help.top < r.bottom + 8 && r.top < help.bottom + 8;
+      return help.width > 200 && help.left >= 0 && help.right <= innerWidth && ["card", "total", "top", "credit"].every((id) => !over(at(id)));
+    });
+    expect(free, `at ${width}px`).toBe(true);
+  }
 });
 
 test("the sample report: whole tabs in a short window, and the page behind it stands still", async ({ page }, info) => {
@@ -127,17 +157,30 @@ test("a graphics driver that refuses the shaders gets the still pictures", async
   await expect(page.locator("html")).toHaveClass(/voxels-off/, { timeout: 15_000 });
 });
 
+/** Every picture of the storm takes a fifth of a second. */
+const slowPictures = () => {
+  const proto = WebGL2RenderingContext.prototype;
+  const clear = proto.clear;
+  proto.clear = function (mask) {
+    const until = performance.now() + 200;
+    while (performance.now() < until);
+    clear.call(this, mask);
+  };
+};
+
+test("a tab in the background is not taken for a slow computer", async ({ page, browserName }, info) => {
+  test.skip(browserName !== "chromium" || isMobileProject(info), "needs WebGL2 in the test browser");
+  await page.addInitScript(slowPictures); // Firefox goes on drawing a hidden tab, ever more slowly
+  await page.addInitScript(() => Object.defineProperty(Document.prototype, "hidden", { get: () => true }));
+  await page.goto("/", { waitUntil: "load" });
+  await expect(page.locator("html")).toHaveClass(/voxels-on/, { timeout: 15_000 });
+  await page.waitForTimeout(6000);
+  await expect(page.locator("html")).toHaveClass(/voxels-on/);
+});
+
 test("a slow computer gets the still pictures within seconds, and keeps them on the next page", async ({ page, browserName }, info) => {
   test.skip(browserName !== "chromium" || isMobileProject(info), "needs WebGL2 in the test browser");
-  await page.addInitScript(() => {
-    // Every picture of the storm takes a fifth of a second.
-    const proto = WebGL2RenderingContext.prototype, clear = proto.clear;
-    proto.clear = function (mask) {
-      const until = performance.now() + 200;
-      while (performance.now() < until);
-      clear.call(this, mask);
-    };
-  });
+  await page.addInitScript(slowPictures);
   await page.goto("/", { waitUntil: "load" });
   await expect(page.locator("html")).toHaveClass(/voxels-on/, { timeout: 15_000 });
   await expect(page.locator("html")).toHaveClass(/voxels-off/, { timeout: 12_000 });
