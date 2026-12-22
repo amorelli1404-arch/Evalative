@@ -11,9 +11,12 @@
 
 import { useCallback, useEffect, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { assumptionsForProperty, splitSharedAssumptions, writeAssumptions, type AssumptionParseOptions, type AssumptionStore } from "../../lib/assumptionStorage";
+import { mayReopen } from "../../lib/accountTurn";
 import { DEFAULT_ASSUMPTIONS, type PropertyAssumptions } from "../../lib/premiumTypes";
 
 const PROPERTY_ID_STORAGE_KEY = "evalative.dashboard.propertyId.v1";
+/** The account whose property is remembered above. */
+const PROPERTY_OWNER_STORAGE_KEY = "evalative.dashboard.propertyOwner.v1";
 /** Written by an earlier version that kept one shared set; read once to split it, then removed. */
 const LEGACY_SAMPLE_FIGURES_KEY = "evalative.dashboard.sampleAssumptions.v1";
 /** How long the numbers must rest before they are written to this browser. The screen never waits for this. */
@@ -50,9 +53,17 @@ interface AssumptionSlot {
   assumptions: PropertyAssumptions;
 }
 
-/** What was open when this browser was last here, splitting the old shared set the first time. */
-function loadSlot(options: AssumptionParseOptions): AssumptionSlot {
+/** The property this account had open. Another account's stays remembered for it, and closed to this one. */
+function rememberedProperty(accountId: string | null): string | null {
   const propertyId = readStorage(PROPERTY_ID_STORAGE_KEY);
+  if (propertyId === null || !mayReopen(readStorage(PROPERTY_OWNER_STORAGE_KEY), accountId)) return null;
+  if (accountId !== null) writeStorage(PROPERTY_OWNER_STORAGE_KEY, accountId);
+  return propertyId;
+}
+
+/** What was open when this account was last here, splitting the old shared set the first time. */
+function loadSlot(options: AssumptionParseOptions, accountId: string | null): AssumptionSlot {
+  const propertyId = rememberedProperty(accountId);
   if (propertyId) {
     const split = splitSharedAssumptions(browserStore, propertyId, readStorage(LEGACY_SAMPLE_FIGURES_KEY), options);
     if (split && writeAssumptions(browserStore, propertyId, split.property)) writeAssumptions(browserStore, null, split.sample);
@@ -69,8 +80,8 @@ export interface PersistedAssumptions {
   switchTo: (propertyId: string | null) => void;
 }
 
-/** `options` must keep its identity between renders. */
-export function usePersistedAssumptions(options: AssumptionParseOptions): PersistedAssumptions {
+/** `options` must keep its identity between renders. `accountId` is undefined until it is known; nothing is read or kept before that. */
+export function usePersistedAssumptions(options: AssumptionParseOptions, accountId: string | null | undefined): PersistedAssumptions {
   const [slot, setSlot] = useState<AssumptionSlot>({ propertyId: null, assumptions: DEFAULT_ASSUMPTIONS });
   const [loaded, setLoaded] = useState(false);
   const unsavedRef = useRef<AssumptionSlot | null>(null);
@@ -85,9 +96,11 @@ export function usePersistedAssumptions(options: AssumptionParseOptions): Persis
   // Read saved numbers after mount so server and client render the same
   // defaults first (no hydration mismatch).
   useEffect(() => {
-    setSlot(loadSlot(options));
+    if (accountId === undefined) return;
+    flush();
+    setSlot(loadSlot(options, accountId));
     setLoaded(true);
-  }, [options]);
+  }, [options, accountId, flush]);
 
   useEffect(() => {
     // Closing or leaving the page must not lose the last edits.
@@ -112,8 +125,9 @@ export function usePersistedAssumptions(options: AssumptionParseOptions): Persis
   const switchTo = useCallback((propertyId: string | null) => {
     flush();
     writeStorage(PROPERTY_ID_STORAGE_KEY, propertyId);
+    writeStorage(PROPERTY_OWNER_STORAGE_KEY, propertyId === null ? null : accountId ?? null);
     setSlot({ propertyId, assumptions: assumptionsForProperty(browserStore, propertyId, options) });
-  }, [flush, options]);
+  }, [flush, options, accountId]);
 
   return { propertyId: slot.propertyId, assumptions: slot.assumptions, setAssumptions, switchTo };
 }

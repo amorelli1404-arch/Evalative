@@ -86,6 +86,8 @@ export const ASSUMPTION_GROUPS: { title: string; keys: AssumptionKey[] }[] = [
   },
 ];
 
+const UNTOUCHED: { typed: ReadonlySet<AssumptionKey>; isReset: boolean } = { typed: new Set(), isReset: false };
+
 const READ_OPTIONS = { limits: ASSUMPTION_FIELDS };
 
 /** The real figures a synced property puts into the shared assumptions. Absent ones are left alone. */
@@ -149,6 +151,10 @@ export interface AssumptionsModelValue {
   setAssumption: (key: AssumptionKey, value: number) => void;
   /** Replace every number at once, e.g. with a saved scenario. */
   applyAssumptions: (next: PropertyAssumptions) => void;
+  /** Whether the user set this figure by hand since the set on screen was loaded. */
+  wasTyped: (key: AssumptionKey) => boolean;
+  /** Whether the set was put back to the starting values since it was loaded. */
+  wasReset: () => boolean;
   /** Back to the starting values, keeping the connected property's live figures. */
   resetAssumptions: () => void;
   financingInputs: FinancingInputs;
@@ -168,9 +174,9 @@ const AssumptionsContext = createContext<AssumptionsModelValue | null>(null);
 const ConnectedPropertyContext = createContext<ConnectedPropertyValue | null>(null);
 
 export function AssumptionsProvider({ children }: { children: ReactNode }) {
-  const { getToken } = useAuth();
+  const { getToken, isLoaded, userId } = useAuth();
   const { mutate } = useSWRConfig();
-  const { propertyId, assumptions, setAssumptions, switchTo } = usePersistedAssumptions(READ_OPTIONS);
+  const { propertyId, assumptions, setAssumptions, switchTo } = usePersistedAssumptions(READ_OPTIONS, isLoaded ? userId ?? null : undefined);
   const [comps, setComps] = useState<CompProperty[]>(SAMPLE_COMPS);
 
   const [isConnecting, setIsConnecting] = useState(false);
@@ -254,10 +260,24 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
     refreshMarketData().catch(() => undefined);
   }, [resumePolling, refreshMarketData]);
 
-  const setAssumption = useCallback((key: AssumptionKey, v: number) => setAssumptions((prev) => ({ ...prev, [key]: v })), [setAssumptions]);
-  const applyAssumptions = useCallback((next: PropertyAssumptions) => setAssumptions(clampAssumptions(next, ASSUMPTION_FIELDS)), [setAssumptions]);
+  // Only read when figures are saved, so it never has to redraw anything.
+  const handledRef = useRef<{ typed: ReadonlySet<AssumptionKey>; isReset: boolean }>(UNTOUCHED);
+  useEffect(() => {
+    handledRef.current = UNTOUCHED;
+  }, [propertyId]);
+  const wasTyped = useCallback((key: AssumptionKey) => handledRef.current.typed.has(key), []);
+  const wasReset = useCallback(() => handledRef.current.isReset, []);
+  const setAssumption = useCallback((key: AssumptionKey, v: number) => {
+    handledRef.current = { ...handledRef.current, typed: new Set([...Array.from(handledRef.current.typed), key]) };
+    setAssumptions((prev) => ({ ...prev, [key]: v }));
+  }, [setAssumptions]);
+  const applyAssumptions = useCallback((next: PropertyAssumptions) => {
+    handledRef.current = UNTOUCHED;
+    setAssumptions(clampAssumptions(next, ASSUMPTION_FIELDS));
+  }, [setAssumptions]);
   const resetAssumptions = useCallback(() => {
     const live = propertyId ? readLiveFigures(browserStore, propertyId) : null;
+    handledRef.current = { typed: new Set(), isReset: true };
     setAssumptions({ ...DEFAULT_ASSUMPTIONS, ...live });
   }, [propertyId, setAssumptions]);
   const toggleComp = useCallback((id: string) => {
@@ -273,13 +293,15 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
       setAssumption,
       applyAssumptions,
       resetAssumptions,
+      wasTyped,
+      wasReset,
       financingInputs,
       financing: calculateFinancing(financingInputs),
       capitalInputs: toCapitalInputs(assumptions),
       comps,
       toggleComp,
     };
-  }, [assumptions, comps, setAssumption, applyAssumptions, resetAssumptions, toggleComp]);
+  }, [assumptions, comps, setAssumption, applyAssumptions, resetAssumptions, wasTyped, wasReset, toggleComp]);
 
   // Only a property that never loaded is a load failure; a failed background
   // re-read of one already on screen keeps showing what was loaded.
