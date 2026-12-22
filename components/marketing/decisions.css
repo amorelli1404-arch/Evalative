@@ -181,7 +181,7 @@ html.motion-ok .deck[data-seen] li {
   position: relative;
   transform-style: preserve-3d;
   transform: translateZ(2px); /* always over its own shadows */
-  transform-origin: 88% 100%;
+  transform-origin: 50% 0;
 }
 .dcard__face {
   display: flex;
@@ -273,22 +273,27 @@ li:first-child .dcard__face {
 .punched__light {
   transition: transform 520ms var(--ease-enter), opacity 420ms var(--ease-ui);
 }
+/* Pulled out of the pile: it slides aside and straightens. It stays between its neighbours (they are 9px
+   apart): higher up it would lie on the words of the card above, and leaning it would cut through its shadow. */
+.dcard {
+  --pulled: translate3d(-28px, 4px, 5px) rotateZ(calc(var(--turn) * -1));
+}
 .dcard:focus-visible .dcard__body {
-  transform: translate3d(0, 4px, 34px) rotateX(-14deg) rotateY(5deg) rotateZ(calc(var(--turn) * -1));
+  transform: var(--pulled);
 }
 .dcard:focus-visible .dcard__shade {
   opacity: 0;
 }
 .dcard:focus-visible .dcard__shade--far {
   opacity: 1;
-  transform: translate3d(34px, 30px, 1px);
+  transform: translate3d(8px, 24px, 1px);
 }
 .dcard:focus-visible .punched__light {
   opacity: 1;
 }
 @media (hover: hover) and (pointer: fine) {
   a.dcard:hover .dcard__body {
-    transform: translate3d(0, 4px, 34px) rotateX(-14deg) rotateY(5deg) rotateZ(calc(var(--turn) * -1));
+    transform: var(--pulled);
     transition-duration: 340ms;
   }
   a.dcard:hover .dcard__shade {
@@ -297,7 +302,7 @@ li:first-child .dcard__face {
   }
   a.dcard:hover .dcard__shade--far {
     opacity: 1;
-    transform: translate3d(34px, 30px, 1px);
+    transform: translate3d(8px, 24px, 1px);
   }
   a.dcard:hover .punched__light {
     opacity: 1;

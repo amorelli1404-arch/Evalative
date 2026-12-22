@@ -190,3 +190,43 @@ test("a slow computer gets the still pictures within seconds, and keeps them on 
   await expect(page.locator("html")).toHaveClass(/voxels-off/);
   await expect(page.locator("html")).not.toHaveClass(/voxels-on/);
 });
+
+test("a decision card that is pulled out covers no words, above it or beside it", async ({ page }, info) => {
+  test.skip(isMobileProject(info), "needs a mouse");
+  await page.goto("/", { waitUntil: "load" });
+  for (const width of [1024, 1100, 1280, 1440, 1920]) {
+    await page.setViewportSize({ width, height: 900 });
+    await scrollElementToTop(page, ".deck__table", 90, 700);
+    const cards = page.locator(".deck a.dcard");
+    for (let i = 0; i < (await cards.count()); i++) {
+      const box = (await cards.nth(i).boundingBox())!;
+      await page.mouse.move(box.x + box.width * 0.8, box.y + box.height * 0.7, { steps: 3 });
+      await page.waitForTimeout(600);
+      const covered = await page.evaluate((i) => {
+        // The sheet does not take the pointer (only the place it lies on does): for this look it does.
+        const style = document.createElement("style");
+        style.textContent = ".dcard, .dcard * { pointer-events: auto !important }";
+        document.head.append(style);
+        const face = document.querySelectorAll(".deck__table > li")[i].querySelector(".dcard__face")!;
+        const bad: string[] = [];
+        const walk = document.createTreeWalker(document.getElementById("decisions")!, NodeFilter.SHOW_TEXT);
+        for (let n = walk.nextNode(); n; n = walk.nextNode()) {
+          if (!n.textContent?.trim() || face.contains(n) || n.parentElement!.closest(".sr-only, noscript")) continue;
+          const range = document.createRange();
+          range.selectNodeContents(n);
+          for (const r of Array.from(range.getClientRects())) {
+            for (let x = r.left + 1; x < r.right; x += 8) {
+              if (face.contains(document.elementFromPoint(x, r.top + r.height / 2))) {
+                bad.push(n.textContent.trim().slice(0, 40));
+                break;
+              }
+            }
+          }
+        }
+        style.remove();
+        return bad;
+      }, i);
+      expect(covered, `card ${i + 1} at ${width}px`).toEqual([]);
+    }
+  }
+});
