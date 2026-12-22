@@ -76,7 +76,7 @@ function RoleSwitch() {
 function Properties({ records, leadId, onNavigate, onOpen }: Pick<PanelProps, "onNavigate"> & { records: readonly PropertyRecord[]; leadId: string | null; onOpen: OpenRecord }) {
   const { updateProfile } = useProfile();
   return (
-    <section aria-labelledby="properties-title" className="pt-4">
+    <section aria-labelledby="properties-title" className="ws-properties pt-4">
       <SectionHeader
         id="properties-title"
         title="Your portfolio"

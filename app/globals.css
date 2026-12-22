@@ -1059,6 +1059,10 @@ main:has(.ws-backdrop) {
     margin-bottom: 12px;
     break-inside: avoid;
   }
+  /* The heading goes to the next page with the first card, not without it. */
+  .ws-properties > :first-child {
+    break-after: avoid;
+  }
   /* The map has tiles for its size on screen and the home at the middle of that, so it keeps that width. */
   .ws-stage-map {
     width: var(--ws-map-w);
@@ -1113,6 +1117,15 @@ main:has(.ws-backdrop) {
     height: 260px;
     margin-bottom: 12px;
     object-fit: cover;
+  }
+}
+/* One column of cards on portrait paper: browsers keep a heading with a block, not always with a grid. */
+@media print and (max-width: 767px) {
+  .ws-properties > ul {
+    display: block;
+  }
+  .ws-properties > ul > li + li {
+    margin-top: 16px;
   }
 }
 
