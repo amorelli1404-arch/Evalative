@@ -40,13 +40,13 @@ describe("VIEW_PATH", () => {
     expect(new Set(views).size).toBe(views.length);
   });
 
-  test("covers every workspace view except the dashboard, the analysis summary, the property list and the comparison", () => {
+  test("covers every workspace view except the summaries, the property list, the comparison and the personal views", () => {
     const onPath = VIEW_PATH.flatMap((step) => step.views.slice() as string[]);
     const offPath = WORKSPACE_SECTIONS.flatMap((section) => section.views.map((view) => view.key as string)).filter(
       (key) => onPath.indexOf(key) === -1,
     );
 
-    expect(offPath.sort()).toEqual(["compare", "home", "overview", "properties"]);
+    expect(offPath.sort()).toEqual(["advisor", "compare", "home", "monitoring", "monthly", "overview", "profile", "projects", "properties"]);
   });
 
   test("never opens a step on a Max-only view", () => {

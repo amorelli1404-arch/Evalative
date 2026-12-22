@@ -191,6 +191,11 @@ export function bestWithinBudget(projects: PlanProject[], budget: number, sellin
   return best;
 }
 
+/** The cost is still the published average, whoever set the value added. */
+export const hasPublishedCost = ({ type, cost }: Pick<PlanProject, "type" | "cost">): boolean => type !== undefined && cost === NATIONAL_ROI_BY_PROJECT[type].baselineCost;
+/** Either figure still comes from the survey. */
+export const usesNationalFigures = (project: PlanProject): boolean => project.basis === "national" || hasPublishedCost(project);
+
 /** One plain sentence on the plan as it stands. */
 export function planVerdict(summary: PlanSummary): string {
   const money = (value: number) => `$${Math.round(Math.abs(value)).toLocaleString("en-US")}`;

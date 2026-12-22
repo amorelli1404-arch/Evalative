@@ -327,11 +327,16 @@ describe("suggestNextAction", () => {
   });
 
   test("asks for the price and rent while both are still starting figures", () => {
-    const action = suggestNextAction({ ...assessed(DEFAULT_ASSUMPTIONS, SAMPLE_BASIS), missing: [], status: "sample", ownFigures: { monthlyCashFlow: -900, isStarting: true } });
+    const action = suggestNextAction({ ...assessed(DEFAULT_ASSUMPTIONS, SAMPLE_BASIS), missing: [], status: "sample", ownFigures: { monthlyCashFlow: -900, missing: ["price", "rent"] } });
 
     expect(action.kind).toBe("review_assumptions");
     expect(action.text).toContain("starting figures");
     expect(action.text).not.toMatch(/your figures|\$/i);
+  });
+
+  test.each(["price", "rent"] as const)("asks only for the %s when the other was entered, and gives no cash flow", (figure) => {
+    const { text } = suggestNextAction({ ...assessed(DEFAULT_ASSUMPTIONS, SAMPLE_BASIS), missing: [], status: "sample", ownFigures: { monthlyCashFlow: -900, missing: [figure] } });
+    expect(text).toBe(`Enter this home's ${figure}. It is still the model's starting figure.`);
   });
 
   test("never turns own figures into a price, rent or rate target", () => {

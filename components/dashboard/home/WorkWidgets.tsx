@@ -10,7 +10,7 @@
 import { useEffect, useState } from "react";
 import { NATIONAL_ROI_BY_PROJECT, PROJECT_TYPES, calculateProjectROI } from "../../../lib/premiumTypes";
 import { DEFAULT_PROPERTY_QUERY, NO_CLIENT, clientFilter } from "../../../lib/propertyQuery";
-import { groupByClient, type ClientSummary } from "../../../lib/propertyRecords";
+import { groupByClient, type ClientSummary, type PropertyRecord } from "../../../lib/propertyRecords";
 import { listSavedReports, reportView, type SavedReport } from "../../../lib/savedReports";
 import { formatAsOf } from "../../../lib/sourceMeta";
 import type { PanelProps } from "../PremiumDashboard";
@@ -31,8 +31,8 @@ function clientState(client: ClientSummary): string {
   return parts.length > 0 ? parts.join(", ") : "Up to date";
 }
 
-export function Clients({ onNavigate }: NavigateProps) {
-  const { records, updatePrefs } = useWorkspace();
+export function Clients({ onNavigate, records }: NavigateProps & { records: readonly PropertyRecord[] }) {
+  const { updatePrefs } = useWorkspace();
   const clients = groupByClient(records);
   const hasClients = clients.some((client) => client.name !== null);
   const waiting = records.filter((record) => record.status === "pending").length;

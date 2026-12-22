@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { MarketConditions, Notification } from "./api/client";
-import { buildIntelligenceFeed, orderUpdates, readFeedWork, type FeedInput } from "./intelligenceFeed";
+import { buildIntelligenceFeed, orderUpdates, readFeedWork, whyNotificationMatters, type FeedInput } from "./intelligenceFeed";
 import { reportVersionsKey } from "./contractorReport";
 import { DEFAULT_ASSUMPTIONS } from "./premiumTypes";
 import type { PropertyRecord } from "./propertyRecords";
@@ -110,6 +110,15 @@ describe("buildIntelligenceFeed", () => {
     expect(item.detail).toContain(formatMetricValue("currency", outcome.projectedOutcome));
   });
 
+  test("says when a browser-kept home's scenario rests on starting figures, and only on which", () => {
+    const detailOf = (assumptions: NamedScenario["assumptions"], status: "own" | "synced" = "own") =>
+      buildIntelligenceFeed({ ...NOTHING, records: [{ ...record("a"), status }], scenarios: [{ propertyId: "a", title: "a", saved: [scenario({ assumptions })] }] })[0].detail;
+    expect(detailOf(DEFAULT_ASSUMPTIONS)).toContain("starting price and rent, which you had not changed.");
+    expect(detailOf({ ...DEFAULT_ASSUMPTIONS, homeValue: 300000 })).toContain("starting rent, which");
+    expect(detailOf({ ...DEFAULT_ASSUMPTIONS, homeValue: 300000, monthlyRent: 1900 })).not.toContain("starting");
+    expect(detailOf(DEFAULT_ASSUMPTIONS, "synced")).not.toContain("starting");
+  });
+
   test("lists a scenario saved without a date, after every dated item", () => {
     const saved = [scenario({ id: "scenario-1", savedAt: undefined }), scenario({ id: "scenario-2", name: "Lower rent" })];
     const feed = buildIntelligenceFeed({ ...NOTHING, records: [moved("a", { valuedAt: "2020-01-01" })], scenarios: [{ propertyId: "a", title: "a", saved }] });
@@ -171,6 +180,10 @@ describe("buildIntelligenceFeed", () => {
     });
     expect(feed).toHaveLength(6);
     expect(feed.every((item) => isWorkspaceViewKey(item.view) && item.source !== "" && item.actionLabel !== "")).toBe(true);
+    // One plain reason per kind, with no figure of its own.
+    const reasons = [...feed.map((item) => item.whyItMatters), whyNotificationMatters("mortgage_rate")];
+    expect(new Set(reasons).size).toBe(7);
+    expect(reasons.every((reason) => reason.length > 40 && !/[0-9$%]/.test(reason))).toBe(true);
   });
 });
 

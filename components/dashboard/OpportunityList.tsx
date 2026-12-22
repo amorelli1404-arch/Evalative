@@ -11,6 +11,7 @@
  */
 
 import { useEffect, useMemo, useState } from "react";
+import { isFigureEntered } from "../../lib/enteredFigures";
 import { toFinancingInputs } from "../../lib/premiumTypes";
 import { buildOpportunities, ownPlanSummary } from "../../lib/propertyOpportunities";
 import { readPlan, readPlanSettings, type PlanProject } from "../../lib/renovationPlan";
@@ -54,6 +55,7 @@ export default function OpportunityList({ metrics, onNavigate }: { metrics: Work
   if (open.id === null) return null;
   const opportunities = buildOpportunities({
     isStartingPrice: evidence.isStartingPrice,
+    isStartingRent: open.ownRecord !== null && !isFigureEntered("monthlyRent", assumptions.monthlyRent, open.ownRecord.confirmed),
     isOwnFigures,
     // Until the sync has landed the verdict rests on incomplete evidence.
     verdictChanges: evidence.status === "synced" ? verdictChanges : [],

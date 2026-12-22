@@ -12,6 +12,7 @@
  */
 
 import { reportVersionsKey } from "./contractorReport";
+import { perHomePersonalKeys } from "./personalSlots";
 import { hasPlanChoices, readKitchenPlan, writeKitchenPlan } from "./kitchenRenovation/planStorage";
 import { defaultPlanProjects, planSettingsKey, planStorageKey, readPlan, readPlanSettings, writePlan, writePlanSettings, type PlanProject } from "./renovationPlan";
 import { notesStorageKey, readNotes, writeNotes } from "./reportPersonalisation";
@@ -113,7 +114,7 @@ function removeKey(store: SlotStore, key: string): boolean {
  */
 export function removePropertySlots(store: SlotStore, id: string): boolean {
   if (id === "") return false;
-  const keys = [kitchenPlanKey(id), contractorDraftKey(id), reportVersionsKey(id), planStorageKey(id), planSettingsKey(id), notesStorageKey(id), propertyReportVersionsKey(id), reportLayoutKey(id)];
+  const keys = [kitchenPlanKey(id), contractorDraftKey(id), reportVersionsKey(id), planStorageKey(id), planSettingsKey(id), notesStorageKey(id), propertyReportVersionsKey(id), reportLayoutKey(id), ...perHomePersonalKeys(id)];
   // Every key is tried, even after one fails.
   return [clearScenarios(store, id), ...keys.map((key) => removeKey(store, key))].every(Boolean);
 }

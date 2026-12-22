@@ -22,6 +22,7 @@ import {
   type CapitalReturnSummary,
   type DayOneEquity,
 } from "../../lib/capitalReturn";
+import { startingFiguresIn, type StartingFigure } from "../../lib/enteredFigures";
 import { projectHolding, type HoldingYearPoint } from "../../lib/holdingProjection";
 import {
   toInvestmentScenarioInputs,
@@ -101,7 +102,9 @@ export function useWorkspaceMetrics({ rentEstimate = null }: { rentEstimate?: nu
   const { assumptions, financing, connectedProperty } = useAssumptions();
   const evidence = useValuationEvidence();
   // A home kept in this browser: its figures are the user's, the comparables around it are samples.
-  const hasOwnFigures = useOpenProperty().ownRecord !== null;
+  const { ownRecord } = useOpenProperty();
+  const hasOwnFigures = ownRecord !== null;
+  const missingFigures = ownRecord === null ? "" : startingFiguresIn(assumptions, ownRecord.confirmed).join(" ");
   const { estimatedValue, confidence, isSampleData, status, usingRealAvm, askingPrice, rangeLow, rangeHigh } = evidence;
   const includedComps = evidence.compRange?.count ?? null;
   const { marketData } = connectedProperty;
@@ -147,8 +150,8 @@ export function useWorkspaceMetrics({ rentEstimate = null }: { rentEstimate?: nu
   );
   const { monthlyCashFlow } = core.baseCase;
   const nextAction = useMemo(
-    () => suggestNextAction({ assessment, changes: verdictChanges, missing: missingInformation, status, ownFigures: hasOwnFigures ? { monthlyCashFlow, isStarting: evidence.isStartingPrice } : undefined }),
-    [assessment, verdictChanges, missingInformation, status, hasOwnFigures, monthlyCashFlow],
+    () => suggestNextAction({ assessment, changes: verdictChanges, missing: missingInformation, status, ownFigures: hasOwnFigures ? { monthlyCashFlow, missing: missingFigures.split(" ").filter(Boolean) as StartingFigure[] } : undefined }),
+    [assessment, verdictChanges, missingInformation, status, hasOwnFigures, missingFigures, monthlyCashFlow],
   );
 
   const { acquisition, yields, baseCase } = core;

@@ -4,23 +4,22 @@
  * components/dashboard/useLocalPortfolio.ts
  *
  * The properties saved in this browser (rules in lib/localPortfolio.ts),
- * with their rows and totals. Read after mount so the server-rendered page
+ * with their rows. Read after mount so the server-rendered page
  * and the first browser render agree.
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   SAVE_ERROR_COPY,
+  LOCAL_PORTFOLIO_KEY,
   addLocalProperty,
   localRow,
-  localTotals,
   readLocalProperties,
   removeLocalProperty,
   saveError,
   updateLocalProperty,
   writeLocalProperties,
   type LocalPortfolioRow,
-  type LocalPortfolioTotals,
   type LocalProperty,
 } from "../../lib/localPortfolio";
 import type { PropertyAssumptions } from "../../lib/premiumTypes";
@@ -42,10 +41,10 @@ function browserStore(): Storage | null {
 export interface LocalPortfolio {
   properties: LocalProperty[];
   rows: LocalPortfolioRow[];
-  totals: LocalPortfolioTotals;
   /** Saves a new property. Returns its id, or why it could not be saved. */
   add: (name: string, location: string, assumptions: PropertyAssumptions) => { id: string } | { error: string };
-  update: (id: string, assumptions: PropertyAssumptions) => void;
+  /** The home as it is now stored; null when the browser refused, and nothing is then changed. */
+  update: (id: string, assumptions: PropertyAssumptions) => LocalProperty | null;
   remove: (id: string) => void;
   /** False when the browser refused to keep the list; it then lasts for this visit only. */
   isKept: boolean;
@@ -61,11 +60,14 @@ export function useLocalPortfolio(): LocalPortfolio {
       if (store) setProperties(readLocalProperties(store, READ_OPTIONS));
     };
     reload();
-    // Fires when another tab changes the list.
-    window.addEventListener("storage", reload);
+    // Another tab changed the list. Its other writes must not make every view here work again.
+    const onStorage = (event: StorageEvent) => {
+      if (event.key === LOCAL_PORTFOLIO_KEY || event.key === null) reload();
+    };
+    window.addEventListener("storage", onStorage);
     window.addEventListener(LOCAL_CHANGED_EVENT, reload);
     return () => {
-      window.removeEventListener("storage", reload);
+      window.removeEventListener("storage", onStorage);
       window.removeEventListener(LOCAL_CHANGED_EVENT, reload);
     };
   }, []);
@@ -92,10 +94,21 @@ export function useLocalPortfolio(): LocalPortfolio {
     },
     [properties, replace],
   );
-  const update = useCallback((id: string, assumptions: PropertyAssumptions) => replace(updateLocalProperty(properties, id, assumptions, new Date())), [properties, replace]);
-  const remove = useCallback((id: string) => replace(removeLocalProperty(properties, id)), [properties, replace]);
+  const update = useCallback((id: string, assumptions: PropertyAssumptions) => {
+    const next = updateLocalProperty(properties, id, assumptions, new Date());
+    const store = browserStore();
+    // Written first: a refused change must not look saved until the next reload.
+    if (!store || !writeLocalProperties(store, next)) {
+      setIsKept(false);
+      return null;
+    }
+    setProperties(next);
+    setIsKept(true);
+    window.dispatchEvent(new Event(LOCAL_CHANGED_EVENT));
+    return next.find((property) => property.id === id) ?? null;
+  }, [properties]);
+  const remove = useCallback((id: string) => void replace(removeLocalProperty(properties, id)), [properties, replace]);
 
   const rows = useMemo(() => properties.map(localRow), [properties]);
-  const totals = useMemo(() => localTotals(rows), [rows]);
-  return { properties, rows, totals, add, update, remove, isKept };
+  return { properties, rows, add, update, remove, isKept };
 }

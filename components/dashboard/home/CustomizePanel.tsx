@@ -5,15 +5,18 @@
  *
  * Which sections the dashboard shows and in what order, for the current
  * role. Every change applies (and is stored) at once, so there is nothing
- * to save and "Done" only closes the panel.
+ * to save and "Done" only closes the panel. Reset goes back to the layout for
+ * the user's goals.
  */
 
 import { motion } from "framer-motion";
-import { DEFAULT_LAYOUT, HOME_WIDGETS, ROLE_LABEL, moveWidget, toggleWidget, type HomeLayout, type HomeWidgetKey } from "../../../lib/workspacePrefs";
+import { layoutForObjectives } from "../../../lib/profile";
+import { HOME_WIDGETS, ROLE_LABEL, moveWidget, toggleWidget, type HomeLayout, type HomeWidgetKey } from "../../../lib/workspacePrefs";
 import { SLIDE_SPRING } from "../motion";
 import { COLORS, TYPE } from "../theme";
 import { PrimaryButton, TextAction } from "../ui";
 import { Icon } from "../workspace/icons";
+import { useProfile } from "../workspace/ProfileProvider";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 
 function MoveButton({ step, label, isAtEnd, onMove }: { step: -1 | 1; label: string; isAtEnd: boolean; onMove: () => void }) {
@@ -39,6 +42,7 @@ function MoveButton({ step, label, isAtEnd, onMove }: { step: -1 | 1; label: str
 
 export default function CustomizePanel({ onClose }: { onClose: () => void }) {
   const { prefs, updatePrefs } = useWorkspace();
+  const { profile } = useProfile();
   const { role } = prefs;
   const layout = prefs.layouts[role];
   const change = (edit: (layout: HomeLayout) => HomeLayout) =>
@@ -49,7 +53,7 @@ export default function CustomizePanel({ onClose }: { onClose: () => void }) {
       <div className="flex flex-wrap items-center justify-between gap-3 mb-3">
         <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>Sections on your {ROLE_LABEL[role].toLowerCase()} dashboard. Changes apply right away and are kept in this browser.</p>
         <div className="flex items-center gap-4">
-          <TextAction onClick={() => change(() => DEFAULT_LAYOUT[role])}>Reset</TextAction>
+          <TextAction onClick={() => change(() => layoutForObjectives(profile.objectives, role))}>Reset</TextAction>
           <PrimaryButton size="sm" onClick={onClose}>Done</PrimaryButton>
         </div>
       </div>

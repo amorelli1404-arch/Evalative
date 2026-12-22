@@ -130,11 +130,11 @@ export async function writeGallery(propertyId: string, photos: readonly GalleryP
   }
 }
 
-/** Removes the cover, the gallery and the room photos together, or none of them. False when the browser refused; never rejects. */
+/** Removes the cover and every photo kept under a key that starts with the home's id (gallery, rooms, projects) together, or none of them. False when the browser refused; never rejects. */
 export async function deletePropertyPhotos(propertyId: string): Promise<boolean> {
   try {
     await withStore("readwrite", (store) => {
-      [galleryKey(propertyId), roomPhotoKey(propertyId, "before"), roomPhotoKey(propertyId, "after")].forEach((key) => store.delete(key));
+      store.delete(IDBKeyRange.bound(`${propertyId}:`, `${propertyId}:\uffff`));
       return store.delete(propertyId);
     });
     return true;

@@ -25,6 +25,7 @@ import { browserStore } from "../usePersistedAssumptions";
 import { Icon, type IconName } from "./icons";
 import { RECORD_STATUS_COLOR } from "./recordStatus";
 import { useOpenProperty } from "./useOpenProperty";
+import { useKnownRecords } from "../useKnownRecords";
 import { useRecentActivity } from "./useRecentActivity";
 import { useWorkspace, type CommandScope } from "./WorkspaceProvider";
 
@@ -91,7 +92,8 @@ function useReportCommands(onNavigate: CommandMenuProps["onNavigate"]): Command[
 }
 
 function useCommands(scope: CommandScope, { onNavigate, onAddProperty, onPrint }: CommandMenuProps): Command[] {
-  const { records, openRecord, prefs, updatePrefs } = useWorkspace();
+  const { openRecord, prefs, updatePrefs } = useWorkspace();
+  const records = useKnownRecords();
   const recent = useRecentCommands(onNavigate);
   const reports = useReportCommands(onNavigate);
   return useMemo(() => {

@@ -317,7 +317,7 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
               <HeadlineFigure label="Estimated value" note={valueNote(evidence)} delay={220} provenance={evidence.estimatedValue === null ? null : { kind: "estimate" }}>
                 {evidence.estimatedValue === null ? "—" : <AnimatedNumber value={roundEstimate(evidence.estimatedValue)} format={formatCurrency} />}
               </HeadlineFigure>
-              <HeadlineFigure label="Asking / purchase price" note={askingNote} delay={300} provenance={ownRecord ? { kind: "entered" } : askingPriceProvenance(evidence)}>
+              <HeadlineFigure label="Asking / purchase price" note={askingNote} delay={300} provenance={askingPriceProvenance({ ...evidence, isSampleData: evidence.isSampleData && ownRecord === null })}>
                 <AnimatedNumber value={assumptions.homeValue} format={formatCurrency} />
               </HeadlineFigure>
               <HeadlineFigure

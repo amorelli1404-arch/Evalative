@@ -24,6 +24,7 @@ import { EmptyState, StatusDot } from "./states";
 import { COLORS, TYPE } from "./theme";
 import { DataTable, INPUT_STYLE, PrimaryButton, TextAction, formatEstimate, formatSignedCurrency } from "./ui";
 import { Icon } from "./workspace/icons";
+import { useKnownRecords } from "./useKnownRecords";
 import { RECORD_STATUS_COLOR } from "./workspace/recordStatus";
 import { useWorkspace } from "./workspace/WorkspaceProvider";
 
@@ -129,7 +130,8 @@ function RecordTable({ records, onOpen }: { records: PropertyRecord[]; onOpen: O
 }
 
 export default function PropertyCollection({ onOpen }: { onOpen: OpenRecord }) {
-  const { records, prefs, updatePrefs } = useWorkspace();
+  const { prefs, updatePrefs } = useWorkspace();
+  const records = useKnownRecords();
   const [isNaming, setIsNaming] = useState(false);
   const query = prefs.propertyQuery;
   const setQuery = (next: PropertyQuery) => updatePrefs((current) => ({ ...current, propertyQuery: next }));

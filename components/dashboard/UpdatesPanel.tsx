@@ -8,15 +8,16 @@
  * about (home/useIntelligenceFeed.ts). There is no sample list. Without a
  * signed-in account or a property the panel is not shown at all. When the
  * notifications cannot be read it says so and still lists the rest.
+ * Each row opens to say why the change matters and where it comes from.
  * Marking a notification read shows at once and is undone, with a short
  * note, if the server refuses.
  */
 
 import { AnimatePresence, motion } from "framer-motion";
-import { useRef, useState, type ReactNode } from "react";
+import { useId, useRef, useState, type ReactNode } from "react";
 import type { Notification } from "../../lib/api/client";
 import { formatSignedPercent } from "../../lib/chartScale";
-import { orderUpdates, type FeedItem, type FeedKind } from "../../lib/intelligenceFeed";
+import { orderUpdates, whyNotificationMatters, type FeedItem, type FeedKind } from "../../lib/intelligenceFeed";
 import { formatMonthLabel } from "../../lib/marketHistory";
 import { formatAsOf } from "../../lib/sourceMeta";
 import { useIntelligenceFeed } from "./home/useIntelligenceFeed";
@@ -65,13 +66,16 @@ interface UpdateRowProps {
   propertyTitle: string | null;
   title: ReactNode;
   detail: string;
+  whyItMatters: string;
   source: string;
   date: string;
   isUnread?: boolean;
   actions: ReactNode;
 }
 
-function UpdateRow({ kind, propertyTitle, title, detail, source, date, isUnread = false, actions }: UpdateRowProps) {
+function UpdateRow({ kind, propertyTitle, title, detail, whyItMatters, source, date, isUnread = false, actions }: UpdateRowProps) {
+  const [isOpen, setIsOpen] = useState(false);
+  const moreId = useId();
   return (
     <motion.li
       layout
@@ -98,8 +102,21 @@ function UpdateRow({ kind, propertyTitle, title, detail, source, date, isUnread 
         </div>
         <p className="mt-1 break-words" style={{ ...TYPE.body, fontWeight: isUnread ? 600 : 500, color: COLORS.ink }}>{title}</p>
         <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{detail}</p>
-        <p className="mt-1" style={{ ...TYPE.source, color: COLORS.inkMuted }}>Source: {source}</p>
-        {actions && <div className="mt-1.5 flex flex-wrap gap-x-5 gap-y-2">{actions}</div>}
+        <div className="mt-1.5 flex flex-wrap items-baseline gap-x-5 gap-y-2">
+          {actions}
+          <button type="button" aria-expanded={isOpen} aria-controls={moreId} onClick={() => setIsOpen(!isOpen)} className="ws-link" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+            Why it matters<span className="sr-only">: {title}</span>
+          </button>
+        </div>
+        {/* Always in the page, so aria-controls has a target. */}
+        <div id={moreId} hidden={!isOpen}>
+          {isOpen && (
+            <div className="ws-enter mt-3 pl-3" style={{ borderLeft: `2px solid ${COLORS.lineStrong}` }}>
+              <p style={{ ...TYPE.caption, color: COLORS.ink }}>{whyItMatters}</p>
+              <p className="mt-1.5" style={{ ...TYPE.source, color: COLORS.inkMuted }}>Source: {source}</p>
+            </div>
+          )}
+        </div>
       </div>
     </motion.li>
   );
@@ -168,7 +185,8 @@ export default function UpdatesPanel({ onOpen }: UpdatesPanelProps) {
           {item.change_pct !== null && <span className="ml-2" style={{ ...TYPE.figure, fontSize: "13px", color: changeColor(item) }}>{formatSignedPercent(item.change_pct)}</span>}
         </>}
         detail={item.body}
-        source="Your alerts, checked by the server"
+        whyItMatters={whyNotificationMatters(item.kind)}
+        source="An alert you set, sent by the server"
         date={formatAsOf(item.created_at) ?? "Date not recorded"}
         isUnread={isUnread}
         actions={(canOpen || isUnread) && <>
@@ -186,6 +204,7 @@ export default function UpdatesPanel({ onOpen }: UpdatesPanelProps) {
       propertyTitle={item.propertyTitle}
       title={item.title}
       detail={item.detail}
+      whyItMatters={item.whyItMatters}
       source={item.source}
       date={feedDate(item)}
       actions={<TextAction onClick={() => onOpen(item.propertyId, item.view)}>{item.actionLabel}<span className="sr-only">: {item.title}, {item.propertyTitle}</span></TextAction>}
@@ -198,7 +217,7 @@ export default function UpdatesPanel({ onOpen }: UpdatesPanelProps) {
       <SectionHeader
         id="updates-title"
         eyebrow={unread > 0 ? `Updates · ${unread} new` : "Updates"}
-        title="What has changed"
+        title="Your Property Intelligence"
         action={unread > 0 ? <TextAction onClick={markAllRead}>Mark all read</TextAction> : undefined}
       />
       {isUnavailable && (
@@ -209,7 +228,7 @@ export default function UpdatesPanel({ onOpen }: UpdatesPanelProps) {
       {isListPending && <Skeleton label="Loading your updates" variant="rows" rows={3} />}
       {list.length === 0 && !isListPending && !isUnavailable && (
         <EmptyState title="Nothing has changed yet">
-          Alerts you set are checked by the server; valuations are compared when you open the workspace. Scenarios and plans you save appear here too.
+          Values, rents and local asking prices are compared with your earlier syncs when you open the workspace. Scenarios, plans and reports you save appear here too.
         </EmptyState>
       )}
       {list.length > 0 && (

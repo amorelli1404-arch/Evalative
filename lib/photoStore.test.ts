@@ -51,7 +51,10 @@ function fakeIndexedDb(data: Map<string, unknown>) {
   const objectStore = {
     get: (key: string) => ({ result: data.get(key) }),
     put: (value: unknown, key: string) => { data.set(key, value); return { result: key }; },
-    delete: (key: string) => { data.delete(key); return { result: undefined }; },
+    delete: (key: string | { from: string; to: string }) => {
+      Array.from(data.keys()).filter((stored) => (typeof key === "string" ? stored === key : stored >= key.from && stored <= key.to)).forEach((stored) => data.delete(stored));
+      return { result: undefined };
+    },
   };
   const db = {
     close: () => undefined,
@@ -73,23 +76,25 @@ function fakeIndexedDb(data: Map<string, unknown>) {
 describe("photos kept for one property", () => {
   afterEach(() => vi.unstubAllGlobals());
 
-  test("the cover, gallery and room photos share the store and go together", async () => {
+  test("every photo of a home goes with it, and another home's stay", async () => {
     const data = new Map<string, unknown>();
     vi.stubGlobal("window", { indexedDB: fakeIndexedDb(data) });
+    vi.stubGlobal("IDBKeyRange", { bound: (from: string, to: string) => ({ from, to }) });
     const cover = photo("cover").blob;
     for (const id of ["local-a", "local-b"]) {
       await writePhoto(id, cover);
       await writePhoto(roomPhotoKey(id, "before"), cover);
       await writePhoto(roomPhotoKey(id, "after"), cover);
+      await writePhoto(`${id}:project:p1:before`, cover);
       expect(await writeGallery(id, [photo("g", id)])).toBe(true);
     }
 
-    expect(data.size).toBe(8);
+    expect(data.size).toBe(10);
     expect((await readGallery("local-a"))[0].caption).toBe("local-a");
     expect(await readPhoto("local-a")).toBe(cover);
     expect(await deletePropertyPhotos("local-a")).toBe(true);
 
-    expect(data.size).toBe(4);
+    expect(data.size).toBe(5);
     expect(await readPhoto("local-a")).toBeNull();
     expect(await readGallery("local-a")).toEqual([]);
     expect(await readGallery("local-b")).toHaveLength(1);

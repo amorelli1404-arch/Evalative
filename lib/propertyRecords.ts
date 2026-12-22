@@ -14,7 +14,7 @@
 import type { Notification, PortfolioSummary, Property } from "./api/client";
 import type { EnteredFacts } from "./propertyFacts";
 import type { LocalPortfolioRow } from "./localPortfolio";
-import { DEFAULT_ASSUMPTIONS } from "./premiumTypes";
+import { isFigureEntered, type ConfirmedFigures } from "./enteredFigures";
 import { buildPropertyList, PROPERTY_STATUS_LABELS } from "./propertyList";
 import { compareValuations, recordValuation, type ValuationHistory } from "./valuationHistory";
 
@@ -23,6 +23,8 @@ export interface ValueMovement {
   changePercent: number;
   /** The date of the earlier valuation, when it is known. */
   since: string | null;
+  /** When the present value was first recorded; a later sync of the same value is not a change. */
+  changedAt?: string | null;
 }
 
 /** The sync state of an account property, or "own" for one kept in this browser on the user's figures. */
@@ -53,6 +55,8 @@ export interface PropertyRecord {
   movement: ValueMovement | null;
   /** Typed in by the user; never estimated. */
   purchasePrice: number | null;
+  /** For an "own" record: figures equal to the model's starting ones that the user did type. */
+  confirmed?: ConfirmedFigures;
 }
 
 export interface PropertyRecordInput {
@@ -79,7 +83,9 @@ export function valueMovement(propertyId: string, value: number | null, history:
   if (value === null) return null;
   const earlier = history.filter((entry) => entry.propertyId === propertyId && entry.value !== value).sort((a, b) => timeOf(b.asOf) - timeOf(a.asOf))[0];
   const recorded = earlier ? compareValuations({ value, asOf: null }, { value: earlier.value, asOf: earlier.asOf }) : null;
-  if (recorded) return { changeAmount: recorded.changeAmount, changePercent: recorded.changePercent, since: earlier.asOf };
+  // The first record of the present run of equal values.
+  const changedAt = history.filter((entry) => entry.propertyId === propertyId && entry.value === value && earlier !== undefined && timeOf(entry.asOf) > timeOf(earlier.asOf)).map((entry) => entry.asOf).sort((a, b) => timeOf(a) - timeOf(b))[0] ?? null;
+  if (recorded) return { changeAmount: recorded.changeAmount, changePercent: recorded.changePercent, since: earlier.asOf, ...(changedAt !== null && { changedAt }) };
 
   const notice = notifications
     .filter((item) => item.kind === "price_change" && item.property_id === propertyId && item.current_value === value)
@@ -126,8 +132,8 @@ export function buildPropertyRecords(input: PropertyRecordInput): PropertyRecord
  * the user entered, so it has no valuation date or movement. `factsOf` adds
  * the details the user typed in for each; without it they are missing.
  */
-export function ownRecords(rows: readonly LocalPortfolioRow[], activeId: string | null, factsOf?: (propertyId: string) => EnteredFacts): PropertyRecord[] {
-  return rows.map((row) => ({ row, facts: factsOf?.(row.id) ?? {} })).map(({ row, facts }) => ({
+export function ownRecords(rows: readonly LocalPortfolioRow[], activeId: string | null, factsOf?: (propertyId: string) => EnteredFacts, confirmedOf?: (propertyId: string) => ConfirmedFigures): PropertyRecord[] {
+  return rows.map((row) => ({ row, facts: factsOf?.(row.id) ?? {}, confirmed: confirmedOf?.(row.id) ?? [] })).map(({ row, facts, confirmed }) => ({
     id: row.id,
     title: row.address,
     locality: row.location,
@@ -141,13 +147,14 @@ export function ownRecords(rows: readonly LocalPortfolioRow[], activeId: string 
     bedrooms: facts.bedrooms ?? null,
     bathrooms: facts.bathrooms ?? null,
     // The model's starting size is not something the user said about this home.
-    livingAreaSqft: row.sqft === DEFAULT_ASSUMPTIONS.livingAreaSqft ? null : row.sqft,
+    livingAreaSqft: isFigureEntered("livingAreaSqft", row.sqft, confirmed) ? row.sqft : null,
     equity: row.equity,
     monthlyRent: row.monthlyRent,
     grossYieldPercent: row.grossYieldPercent,
     valuedAt: null,
     movement: null,
     purchasePrice: facts.purchasePrice ?? null,
+    ...(confirmed.length > 0 && { confirmed }),
   }));
 }
 

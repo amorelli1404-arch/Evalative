@@ -7,8 +7,15 @@
  * invents a figure, and a missing figure is left out rather than read as zero.
  */
 
+import type { TabKey } from "../components/dashboard/PremiumDashboard";
 import type { Alert, DecisionJournalEntry } from "./api/client";
+import { enteredFigures, isFigureEntered, startingFiguresIn } from "./enteredFigures";
+import type { PropertyAssumptions } from "./premiumTypes";
+import { primaryFirst } from "./profile";
 import type { PropertyRecord } from "./propertyRecords";
+import { RISK_SHOCKS } from "./riskScenarios";
+import { computeScenarioOutcome, readScenarios, type ScenarioOutcome } from "./scenarioCompare";
+import { formatAsOf } from "./sourceMeta";
 
 /** A ranking needs something to rank against. */
 export const MIN_PROPERTIES_TO_RANK = 2;
@@ -94,3 +101,110 @@ export function accountInsights(records: readonly PropertyRecord[], alerts: read
   }
   return insights;
 }
+
+// ---------------------------------------------------------------------------
+// Which figures of a browser-kept home are really the user's
+// ---------------------------------------------------------------------------
+
+/**
+ * A browser-kept home's record without the figures that rest on a starting
+ * price, rent or loan. Account properties are returned as they are. Without
+ * its assumptions the loan cannot be checked, so it counts as not entered.
+ */
+export function withEnteredFiguresOnly(record: PropertyRecord, assumptions: PropertyAssumptions | undefined): PropertyRecord {
+  if (record.status !== "own") return record;
+  const known = assumptions
+    ? enteredFigures(assumptions, record.confirmed)
+    : { price: isFigureEntered("homeValue", record.value, record.confirmed), rent: isFigureEntered("monthlyRent", record.monthlyRent, record.confirmed), loan: false };
+  const hasReturn = known.price && known.rent;
+  return {
+    ...record,
+    value: known.price ? record.value : null,
+    monthlyRent: known.rent ? record.monthlyRent : null,
+    equity: known.price && known.loan ? record.equity : null,
+    monthlyCashFlow: hasReturn ? record.monthlyCashFlow : null,
+    grossYieldPercent: hasReturn ? record.grossYieldPercent : null,
+  };
+}
+
+// ---------------------------------------------------------------------------
+// The home shown first
+// ---------------------------------------------------------------------------
+
+/** The open property first, then the most recently valued. */
+function byRelevance(records: readonly PropertyRecord[]): PropertyRecord[] {
+  return [...records].sort((a, b) => Number(b.isActive) - Number(a.isActive) || (b.valuedAt ?? "").localeCompare(a.valuedAt ?? "") || (b.value ?? 0) - (a.value ?? 0));
+}
+
+/** The chosen home, else the open one, else the first listed. Null without any. */
+export function leadRecord(records: readonly PropertyRecord[], primaryId: string | null): PropertyRecord | null {
+  return records.find((record) => record.id === primaryId) ?? records.find((record) => record.isActive) ?? records[0] ?? null;
+}
+
+export function orderForHome(records: readonly PropertyRecord[], primaryId: string | null): PropertyRecord[] {
+  return primaryFirst(byRelevance(records), leadRecord(records, primaryId)?.id ?? null);
+}
+
+/** What the headline figure is: an estimate with its date, or the user's own price. */
+export function valueLabel(record: PropertyRecord): string {
+  if (record.status === "own") return record.value === null ? "No price entered yet" : "Price you entered, not a valuation";
+  if (record.value === null) return record.status === "failed" ? "No value, because the sync failed" : record.status === "pending" ? "No value until the sync finishes" : "No value yet";
+  const date = formatAsOf(record.valuedAt);
+  return date ? `Estimated value, ${date}` : "Estimated value, date not recorded";
+}
+
+/** "Condo · 2 beds · 1.5 baths · 900 sq ft", from what is known. */
+export function describeHome(record: PropertyRecord): string {
+  const count = (value: number | null, one: string) => (value === null ? null : `${value} ${one}${value === 1 ? "" : "s"}`);
+  return [record.propertyType, count(record.bedrooms, "bed"), count(record.bathrooms, "bath"), record.livingAreaSqft === null ? null : `${record.livingAreaSqft.toLocaleString("en-US")} sq ft`].filter(Boolean).join(" \u00b7 ");
+}
+
+// ---------------------------------------------------------------------------
+// Decisions
+// ---------------------------------------------------------------------------
+
+export interface SavedDecision {
+  key: string;
+  propertyId: string;
+  propertyTitle: string;
+  name: string;
+  savedAt: string | null;
+  holdingYears: number;
+  outcome: ScenarioOutcome;
+  /** Starting figures the outcome rests on, in words; empty when both are the user's. */
+  startingFigures: string[];
+}
+
+/** The scenarios saved for the listed homes, newest first. The sample's are never read. */
+export function savedDecisions(store: Pick<Storage, "getItem">, records: readonly PropertyRecord[]): SavedDecision[] {
+  return records
+    .flatMap((record) =>
+      readScenarios(store, record.id).map((scenario): SavedDecision => {
+        return {
+          key: `${record.id}:${scenario.id}`,
+          propertyId: record.id,
+          propertyTitle: record.title,
+          name: scenario.name,
+          savedAt: scenario.savedAt ?? null,
+          holdingYears: scenario.assumptions.holdingYears,
+          outcome: computeScenarioOutcome(scenario.assumptions),
+          startingFigures: startingFiguresIn(scenario.assumptions, record.confirmed),
+        };
+      }),
+    )
+    .sort((a, b) => (b.savedAt ?? "").localeCompare(a.savedAt ?? ""));
+}
+
+export interface DecisionQuestion {
+  view: TabKey;
+  question: string;
+  /** What the view shows, so the user knows where to look. */
+  detail: string;
+}
+
+export const DECISION_QUESTIONS: readonly DecisionQuestion[] = [
+  { view: "capital_decision", question: "Should I sell or rent it out?", detail: "Compares selling now with keeping it as a rental." },
+  { view: "capital_decision", question: "Should I renovate before selling?", detail: "Sets the cost of the work against what it may add at sale." },
+  { view: "simulator", question: "What if prices fall or rates rise?", detail: `Under \u201cWhat each setback would cost\u201d: a sale value ${RISK_SHOCKS.valueFallPercent}% lower, or a rate ${RISK_SHOCKS.ratePoints} point higher.` },
+  { view: "simulator", question: "How could my equity change over time?", detail: "Choose Equity on the year by year chart." },
+];

@@ -32,9 +32,12 @@ import { BottomTabBar, PathFooter, ViewPills } from "./WorkspaceNavigation";
 import CommandMenu from "./workspace/CommandMenu";
 import Sidebar from "./workspace/Sidebar";
 import { Icon } from "./workspace/icons";
+import ProfileProvider from "./workspace/ProfileProvider";
 import WorkspaceProvider, { useWorkspace } from "./workspace/WorkspaceProvider";
 import { useOpenProperty } from "./workspace/useOpenProperty";
 import { useRecentActivity } from "./workspace/useRecentActivity";
+import { useRecordEnteredValues } from "./monitoring/useRecordEnteredValues";
+import { useMonthlySnapshot } from "./monthly/useMonthlySnapshot";
 import { focusAddressForm } from "./ConnectPropertyCard";
 
 /** Shown in a section's place while its code is being downloaded. */
@@ -60,6 +63,11 @@ const RentalAnalysis = dynamic<PanelProps>(() => import("./RentalAnalysis"), { l
 const ReportExport = dynamic<PanelProps>(() => import("./ReportExport"), { loading: SectionLoading });
 const ReturnScenariosView = dynamic<PanelProps>(() => import("./CombinedViews").then((m) => m.ReturnScenariosView), { loading: SectionLoading });
 const RunEvaluation = dynamic<PanelProps>(() => import("./RunEvaluation"), { loading: SectionLoading });
+const AdvisorView = dynamic<PanelProps>(() => import("./advisor/AdvisorView"), { loading: SectionLoading });
+const MonitoringView = dynamic<PanelProps>(() => import("./monitoring/MonitoringView"), { loading: SectionLoading });
+const ProfileView = dynamic<PanelProps>(() => import("./personal/ProfileView"), { loading: SectionLoading });
+const RenovationProjects = dynamic<PanelProps>(() => import("./projects/RenovationProjects"), { loading: SectionLoading });
+const MonthlyReportView = dynamic<PanelProps>(() => import("./monthly/MonthlyReportView"), { loading: SectionLoading });
 
 export type DashboardTier = "pro" | "max";
 
@@ -85,7 +93,12 @@ export type TabKey =
   | "dynamic_renovation"
   | "capital_decision"
   | "micro_market"
-  | "kitchen";
+  | "kitchen"
+  | "advisor"
+  | "monitoring"
+  | "profile"
+  | "projects"
+  | "monthly";
 
 export interface PanelProps {
   tier: DashboardTier;
@@ -119,6 +132,11 @@ const VIEW_COMPONENTS: Record<ViewKey, ComponentType<PanelProps>> = {
   capital_decision: CapitalDecisionEngine,
   export: ReportExport,
   alerts: AlertsManager,
+  advisor: AdvisorView,
+  monitoring: MonitoringView,
+  profile: ProfileView,
+  projects: RenovationProjects,
+  monthly: MonthlyReportView,
 };
 
 const PRINT_DELAY_MS = 150;
@@ -132,7 +150,9 @@ export default function PremiumDashboard({ tier }: { tier: DashboardTier }) {
       <AssumptionsProvider>
         <WorkspaceMotion>
           <WorkspaceProvider>
-            <WorkspaceShell tier={tier} />
+            <ProfileProvider>
+              <WorkspaceShell tier={tier} />
+            </ProfileProvider>
           </WorkspaceProvider>
         </WorkspaceMotion>
       </AssumptionsProvider>
@@ -256,6 +276,8 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
   const { prefs, setCommandScope } = useWorkspace();
   const { id: openId, ownRecord } = useOpenProperty();
   const { record: recordVisit } = useRecentActivity();
+  useRecordEnteredValues();
+  useMonthlySnapshot();
   // Opened views belong to one property: connecting another starts the path again.
   const [visited, setVisited] = useState<VisitedViews>({ propertyId: null, views: [] });
   const visitedViews = visited.propertyId === openId ? visited.views : [];

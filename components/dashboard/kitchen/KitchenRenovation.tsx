@@ -16,6 +16,7 @@
 
 import dynamic from "next/dynamic";
 import { useEffect, useMemo, useRef, useState } from "react";
+import { isFigureEntered } from "../../../lib/enteredFigures";
 import { isSameConfig, nextOptionLetter } from "../../../lib/kitchenRenovation/compareOptions";
 import type { ColorKey, LookKey } from "../../../lib/kitchenRenovation/conceptBrief";
 import { calculateKitchenEstimate, type EstimateAdjustments, type KitchenConfig, type KitchenMeasurements, type LineOverride } from "../../../lib/kitchenRenovation/estimate";
@@ -85,7 +86,8 @@ function startingArea(propertyState: string): Area {
 }
 
 /** Where a home's figure for today's value comes from, in words. */
-function valueNoteFor({ id, ownRecord }: OpenProperty): string {
+function valueNoteFor({ id, ownRecord }: OpenProperty, isStartingPrice: boolean): string {
+  if (isStartingPrice) return "No price has been entered for this home yet.";
   if (ownRecord) return "The price you entered for this home.";
   if (id !== null) return "From the connected property's home value in this workspace. Change it if you have a better figure.";
   return "This is the sample property's value, not yours. Replace it with your property's value.";
@@ -154,9 +156,11 @@ function KitchenPlanner({ home, onNavigate }: { home: OpenProperty } & Pick<Pane
     setPhotos((current) => current.filter((photo) => photo.id !== id));
   };
 
-  const workspaceValue = assumptions.homeValue > 0 ? assumptions.homeValue : undefined;
+  // The model's starting price says nothing about this home, so no return is worked out from it.
+  const isStartingPrice = home.ownRecord !== null && !isFigureEntered("homeValue", assumptions.homeValue, home.ownRecord.confirmed);
+  const workspaceValue = assumptions.homeValue > 0 && !isStartingPrice ? assumptions.homeValue : undefined;
   const currentValue = ownValue.isEdited ? ownValue.value : workspaceValue;
-  const currentValueNote = ownValue.isEdited ? "Your own figure." : valueNoteFor(home);
+  const currentValueNote = ownValue.isEdited ? "Your own figure." : valueNoteFor(home, isStartingPrice);
 
   const estimate = calculateKitchenEstimate(config, measurements, adjustments, overrides);
   const timeline = buildTimeline(config);

@@ -3,9 +3,9 @@
 /**
  * components/dashboard/workspace/Sidebar.tsx
  *
- * The workspace's sidebar on wide screens: the open property (which is also
- * the switcher), search, pinned tools and saved views, then the sections
- * with the open one's views under it. Collapsed, it is a rail of icons and
+ * The workspace's sidebar on wide screens: whose workspace it is, the open
+ * property (which is also the switcher), search, pinned tools and saved
+ * views, then the sections with the open one's views under it. Collapsed, it is a rail of icons and
  * the views move to the strip above the content. It is set back from the
  * content: only the open item is in full ink.
  */
@@ -13,14 +13,17 @@
 import { motion } from "framer-motion";
 import type { ReactNode } from "react";
 import { isStepEntryView, stepOfView, visitedStepKeys } from "../../../lib/analysisPath";
+import { workspaceTitle } from "../../../lib/profile";
 import { isSameQuery } from "../../../lib/propertyQuery";
 import { MAX_PINNED, togglePinned } from "../../../lib/workspacePrefs";
 import { WORKSPACE_SECTIONS, viewOf, type WorkspaceSection } from "../../../lib/workspaceNav";
 import type { DashboardTier, TabKey } from "../PremiumDashboard";
 import { SLIDE_SPRING } from "../motion";
+import Avatar from "../personal/Avatar";
 import { StatusDot } from "../states";
 import { COLORS, TYPE } from "../theme";
 import { Icon, type IconName } from "./icons";
+import { useProfile } from "./ProfileProvider";
 import { useWorkspace } from "./WorkspaceProvider";
 
 export interface OpenPropertyLabel {
@@ -183,6 +186,26 @@ function Sections({ activeSection, activeView, tier, visitedViews, onSelect, isC
   );
 }
 
+/** Whose workspace this is; opens their profile. */
+function Identity({ isCollapsed, isCurrent, onOpen }: { isCollapsed: boolean; isCurrent: boolean; onOpen: () => void }) {
+  const { name, photoUrl } = useProfile();
+  const title = workspaceTitle(name);
+  return (
+    <button
+      type="button"
+      onClick={onOpen}
+      aria-label={`${title}. Open your profile`}
+      aria-current={isCurrent ? "page" : undefined}
+      title={isCollapsed ? title : undefined}
+      className={`ws-nav-item w-full min-w-0 shrink-0 mb-3 flex items-center gap-2.5 text-left ${isCollapsed ? "justify-center h-10" : "px-2.5 py-1.5"}`}
+      style={{ borderRadius: "var(--ws-radius)" }}
+    >
+      <Avatar name={name} photoUrl={photoUrl} size={28} />
+      {!isCollapsed && <span className="min-w-0 flex-1 truncate" style={{ ...TYPE.caption, fontWeight: 550, color: COLORS.ink }}>{title}</span>}
+    </button>
+  );
+}
+
 export default function Sidebar(props: SidebarProps) {
   const { prefs, updatePrefs, setCommandScope } = useWorkspace();
   const { openProperty } = props;
@@ -195,6 +218,7 @@ export default function Sidebar(props: SidebarProps) {
       className={`no-print hidden lg:flex flex-col ws-sticky-top self-start overflow-y-auto overflow-x-hidden ws-scroll py-4 ${isCollapsed ? "px-2.5" : "px-3"}`}
       style={{ height: "calc(100vh - var(--ws-header-h))", borderRight: `1px solid ${COLORS.hairline}` }}
     >
+      <Identity isCollapsed={isCollapsed} isCurrent={props.activeView === "profile"} onOpen={() => props.onSelect("profile")} />
       <button
         type="button"
         onClick={() => setCommandScope("properties")}

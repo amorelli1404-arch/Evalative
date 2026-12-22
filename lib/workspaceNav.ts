@@ -37,7 +37,12 @@ export interface WorkspaceSection {
 }
 
 export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
-  { key: "home", label: "Dashboard", views: [{ key: HOME_VIEW_KEY, label: "Dashboard" }] },
+  { key: "home", label: "Dashboard", views: [
+    { key: HOME_VIEW_KEY, label: "Overview" },
+    { key: "advisor", label: "Property advisor" },
+    { key: "monitoring", label: "Monitoring" },
+    { key: "profile", label: "Your workspace" },
+  ] },
   { key: "overview", label: "Property analysis", views: [{ key: "overview", label: "Property analysis" }] },
   {
     key: "properties",
@@ -66,6 +71,7 @@ export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
     views: [
       { key: "simulator", label: "Return cases & what-if" },
       { key: "renovation", label: "Renovation return" },
+      { key: "projects", label: "Renovation projects" },
       { key: "kitchen", label: "Kitchen cost estimate" },
       { key: "evaluate", label: "Real-data evaluation" },
       { key: "capital_decision", label: "Capital decisions", maxOnly: true },
@@ -76,6 +82,7 @@ export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
     label: "Reports",
     views: [
       { key: "export", label: "Report & export" },
+      { key: "monthly", label: "Monthly report" },
       { key: "alerts", label: "History & alerts" },
     ],
   },
@@ -134,6 +141,11 @@ const TAB_KEY_COVERAGE: Record<Exclude<TabKey, typeof PROPERTIES_VIEW_KEY>, true
   capital_decision: true,
   micro_market: true,
   kitchen: true,
+  advisor: true,
+  monitoring: true,
+  profile: true,
+  projects: true,
+  monthly: true,
 };
 
 /** Every view key that existed before the five-section layout, for checks that none is orphaned. */

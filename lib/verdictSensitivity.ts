@@ -9,6 +9,7 @@
  * assessment returns a different rating.
  */
 
+import type { StartingFigure } from "./enteredFigures";
 import type { TabKey } from "../components/dashboard/PremiumDashboard";
 import { VERDICT_WORD } from "./verdictCopy";
 import {
@@ -431,13 +432,19 @@ export interface NextAction {
   change: VerdictChange | null;
 }
 
+export interface OwnFigures {
+  monthlyCashFlow: number;
+  /** Which of the two the user has not entered. The cash flow then says nothing about this home. */
+  missing?: readonly StartingFigure[];
+}
+
 export interface NextActionInput {
   assessment: InvestmentAssessment;
   changes: VerdictChange[];
   missing: MissingInformationItem[];
   status: EvidenceCompleteness["status"];
   /** Set for a home kept in this browser: its figures are the user's, but the comparables around it are samples. */
-  ownFigures?: { monthlyCashFlow: number; isStarting?: boolean };
+  ownFigures?: OwnFigures;
 }
 
 const RATING_LABEL = VERDICT_WORD;
@@ -471,9 +478,12 @@ const STATUS_ACTIONS: Partial<Record<EvidenceCompleteness["status"], NextAction>
  * price with sample comparables, so nothing here rests on it: only the cash
  * flow, which is the user's own arithmetic.
  */
-function ownFiguresAction({ monthlyCashFlow, isStarting }: { monthlyCashFlow: number; isStarting?: boolean }): NextAction {
-  if (isStarting) {
-    return { kind: "review_assumptions", text: "Enter this home's price and rent. Both are still the model's starting figures.", tab: "financial", change: null };
+function ownFiguresAction({ monthlyCashFlow, missing = [] }: OwnFigures): NextAction {
+  if (missing.length > 0) {
+    const text = missing.length > 1
+      ? "Enter this home's price and rent. Both are still the model's starting figures."
+      : `Enter this home's ${missing[0]}. It is still the model's starting figure.`;
+    return { kind: "review_assumptions", text, tab: "financial", change: null };
   }
   const monthly = Math.round(monthlyCashFlow);
   const limit = "The comparables here are samples, so the price has not been checked against real homes.";

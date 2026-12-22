@@ -51,7 +51,7 @@ function NumberPlate({ title }: { title: string }) {
 }
 
 function valueCaption(record: PropertyRecord): string {
-  if (record.value === null) return record.status === "failed" ? "No value: the sync failed" : record.status === "pending" ? "No value until it syncs" : "No value yet";
+  if (record.value === null) return record.status === "failed" ? "No value: the sync failed" : record.status === "pending" ? "No value until it syncs" : record.status === "own" ? "No price entered yet" : "No value yet";
   if (record.status === "own") return "The price you entered";
   const date = record.valuedAt ? formatAsOf(record.valuedAt) : null;
   return date ? `Estimated value, ${date}` : "Estimated value";

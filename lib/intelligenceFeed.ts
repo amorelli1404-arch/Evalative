@@ -13,6 +13,8 @@
  * never listed, because it belongs to no home.
  */
 
+import { startingFiguresIn } from "./enteredFigures";
+import type { PropertyAssumptions } from "./premiumTypes";
 import type { TabKey } from "../components/dashboard/PremiumDashboard";
 import type { MarketConditions, Notification } from "./api/client";
 import { formatPercent, formatSignedPercent } from "./chartScale";
@@ -33,12 +35,31 @@ export interface FeedItem {
   propertyTitle: string;
   title: string;
   detail: string;
+  /** What the figure stands for and where its limits are. The same for every item of a kind, never advice. */
+  whyItMatters: string;
   source: string;
   /** ISO date of the change; null when none was recorded. */
   asOf: string | null;
   view: TabKey;
   actionLabel: string;
 }
+
+const WHY_IT_MATTERS: Record<FeedKind, string> = {
+  value: "Your equity is the value less what you still owe, so a change in value moves it by the same amount. This is an automated estimate, not an offer or an appraisal.",
+  rent: "Rent is the income side of monthly cash flow and rental yield, so both move with it. This is an estimate, not a signed lease.",
+  market: "Asking prices nearby are what buyers see when they compare homes. They show what sellers want, not what homes sold for.",
+  scenario: "It holds one complete set of figures, so you can compare it with the home as it stands. The result depends only on the figures saved with it.",
+  renovation: "It sets what the work costs against what it may add at sale, after selling costs. Added value is an estimate until the home sells.",
+  report: "A saved version does not change when your figures do, so what you share stays the same.",
+};
+
+const WHY_NOTICE_MATTERS: Record<Notification["kind"], string> = {
+  price_change: WHY_IT_MATTERS.value,
+  rent_change: WHY_IT_MATTERS.rent,
+  mortgage_rate: "The rate sets the monthly payment on a new loan or a refinance. The payment on a fixed-rate loan you already have does not change with it.",
+};
+
+export const whyNotificationMatters = (kind: Notification["kind"]): string => WHY_NOTICE_MATTERS[kind];
 
 /** What is known about the open home from its last sync. Never demo data. */
 export interface OpenHome {
@@ -100,12 +121,13 @@ function valueItems(records: readonly PropertyRecord[], notifications: readonly 
     return [{
       id: `value:${record.id}`,
       kind: "value",
+      whyItMatters: WHY_IT_MATTERS.value,
       propertyId: record.id,
       propertyTitle: record.title,
       title: `Estimated value ${upOrDown(movement.changeAmount)} ${money(Math.abs(movement.changeAmount))}`,
       detail: `Now ${money(value)}, against ${money(value - movement.changeAmount)} ${since ? `on ${since}` : "at the valuation before it"} (${formatSignedPercent(movement.changePercent)}).`,
       source: "Automated valuation from your last sync",
-      asOf: record.valuedAt,
+      asOf: movement.changedAt ?? record.valuedAt,
       view: "valuation",
       actionLabel: "See the valuation",
     }];
@@ -129,6 +151,7 @@ function rentItems(open: OpenHome, notifications: readonly Notification[]): Feed
   return [{
     id: `rent:${open.propertyId}`,
     kind: "rent",
+    whyItMatters: WHY_IT_MATTERS.rent,
     propertyId: open.propertyId,
     propertyTitle: open.title,
     title: `Rent estimate for this home ${upOrDown(changeAmount)} ${money(Math.abs(changeAmount))} per month`,
@@ -151,6 +174,7 @@ function marketItems(open: OpenHome): FeedItem[] {
   return [{
     id: `market:${open.propertyId}`,
     kind: "market",
+    whyItMatters: WHY_IT_MATTERS.market,
     propertyId: open.propertyId,
     propertyTitle: open.title,
     title: `Median asking price in ZIP ${open.market.zip_code} ${upOrDown(change)} ${formatPercent(Math.abs(change))}`,
@@ -162,17 +186,24 @@ function marketItems(open: OpenHome): FeedItem[] {
   }];
 }
 
-function scenarioItems(scenarios: FeedWork["scenarios"]): FeedItem[] {
+/** Said in the same words as under Financial decisions. Account homes get their price from the valuation. */
+function startingNote(assumptions: PropertyAssumptions, record: PropertyRecord | undefined): string {
+  const starting = record?.status === "own" ? startingFiguresIn(assumptions, record.confirmed) : [];
+  return starting.length === 0 ? "" : ` Uses the model's starting ${starting.join(" and ")}, which you had not changed.`;
+}
+
+function scenarioItems(scenarios: FeedWork["scenarios"], records: readonly PropertyRecord[]): FeedItem[] {
   return scenarios.flatMap(({ propertyId, title, saved }) =>
     saved.map((scenario): FeedItem => {
       const outcome = computeScenarioOutcome(scenario.assumptions);
       return {
         id: `scenario:${propertyId}:${scenario.id}`,
         kind: "scenario",
+        whyItMatters: WHY_IT_MATTERS.scenario,
         propertyId,
         propertyTitle: title,
         title: `Scenario saved: ${scenario.name}`,
-        detail: `Monthly cash flow ${formatMetricValue("currencyPerMonth", outcome.monthlyCashFlow)}. Projected outcome ${money(outcome.projectedOutcome)} after ${formatMetricValue("years", scenario.assumptions.holdingYears)}, before tax.`,
+        detail: `Monthly cash flow ${formatMetricValue("currencyPerMonth", outcome.monthlyCashFlow)}. Projected outcome ${money(outcome.projectedOutcome)} after ${formatMetricValue("years", scenario.assumptions.holdingYears)}, before tax.${startingNote(scenario.assumptions, records.find((record) => record.id === propertyId))}`,
         source: "Calculated from the figures saved with it",
         asOf: scenario.savedAt ?? null,
         view: "simulator",
@@ -198,6 +229,7 @@ function renovationItems(plans: FeedWork["renovationPlans"]): FeedItem[] {
     return [{
       id: `renovation:${propertyId}`,
       kind: "renovation",
+      whyItMatters: WHY_IT_MATTERS.renovation,
       propertyId,
       propertyTitle: title,
       title: "Renovation plan on your figures",
@@ -219,6 +251,7 @@ function reportItems(reports: readonly FeedReport[]): FeedItem[] {
   return reports.map(({ propertyId, title, version, savedAt, kind = "contractor" }) => ({
     id: `report:${kind}:${propertyId}:${version}`,
     kind: "report",
+    whyItMatters: WHY_IT_MATTERS.report,
     propertyId,
     propertyTitle: title,
     title: `${REPORT_COPY[kind].name}, version ${version} saved`,
@@ -238,7 +271,7 @@ export function buildIntelligenceFeed(input: FeedInput): FeedItem[] {
   return [
     ...valueItems(records, notifications),
     ...(open ? [...rentItems(open, notifications), ...marketItems(open)] : []),
-    ...scenarioItems(input.scenarios.filter(isForListedHome)),
+    ...scenarioItems(input.scenarios.filter(isForListedHome), records),
     ...renovationItems(input.renovationPlans.filter(isForListedHome)),
     ...reportItems(input.reports.filter(isForListedHome)),
   ].sort((a, b) => newestFirst(a.asOf, b.asOf));

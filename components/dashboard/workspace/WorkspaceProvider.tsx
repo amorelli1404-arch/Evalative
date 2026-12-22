@@ -13,8 +13,11 @@
  */
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
-import { isLocalId, matchesSaved, readLocalProperties } from "../../../lib/localPortfolio";
+import { readAssumptions } from "../../../lib/assumptionStorage";
+import { readConfirmedFigures, type ConfirmedFigures } from "../../../lib/enteredFigures";
+import { isLocalId, matchesSaved, readLocalProperties, type LocalProperty } from "../../../lib/localPortfolio";
 import { clearOwnDraft, readOwnDraft, withMemoryFallback, writeOwnDraft } from "../../../lib/ownDraft";
+import type { PropertyAssumptions } from "../../../lib/premiumTypes";
 import { readPropertyFacts, type EnteredFacts } from "../../../lib/propertyFacts";
 import { buildPropertyRecords, ownRecords, recordPortfolioValues, type PropertyRecord } from "../../../lib/propertyRecords";
 import { readValuationHistory, writeValuationHistory, type ValuationHistory } from "../../../lib/valuationHistory";
@@ -69,6 +72,8 @@ function readFacts(id: string): EnteredFacts {
   return readPropertyFacts(factStore, id, new Date().getFullYear());
 }
 
+const readConfirmed = (id: string): ConfirmedFigures => readConfirmedFigures(factStore, id);
+
 function usePrefs() {
   const [prefs, setPrefs] = useState<WorkspacePrefs>(DEFAULT_PREFS);
   const latest = useRef(prefs);
@@ -119,6 +124,23 @@ function readSeenMark(): string | null {
   } catch {
     return null;
   }
+}
+
+/**
+ * A home's figures with changes not saved yet, while it is not the one on
+ * screen: set aside, or left in the sample workspace behind an account
+ * property. Null when there are none.
+ */
+export function readWaitingFigures(property: LocalProperty, isAccountPropertyOpen: boolean): PropertyAssumptions | null {
+  try {
+    const mark = readSeenMark();
+    const isBehind = isAccountPropertyOpen && browserStore.getItem(OPEN_OWN_KEY) === property.id && (mark === null || mark === seenMark(property.id, property.savedAt));
+    const held = isBehind ? readAssumptions(browserStore, null, DRAFT_OPTIONS) : null;
+    if (held !== null) return matchesSaved(property, held) ? null : held;
+  } catch {
+    // Storage is blocked: only what was set aside in memory can be known.
+  }
+  return readOwnDraft(ownDraftStore, property, DRAFT_OPTIONS);
 }
 
 /**
@@ -186,7 +208,7 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
     [saved, portfolio, propertyId, history, notices, factsVersion],
   );
   const records = useMemo(
-    () => [...accountRecords, ...ownRecords(own.rows, activeOwnId, readFacts)],
+    () => [...accountRecords, ...ownRecords(own.rows, activeOwnId, readFacts, readConfirmed)],
     // eslint-disable-next-line react-hooks/exhaustive-deps -- as above
     [accountRecords, own.rows, activeOwnId, factsVersion],
   );
@@ -248,7 +270,7 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
     if (pending !== null || ownId === null) return;
     const home = own.properties.find((property) => property.id === ownId);
     if (home) {
-      if (hasJustLeft && !isSlotCurrent()) applyAssumptions(home.assumptions);
+      if (hasJustLeft && !isSlotCurrent()) applyAssumptions(readOwnDraft(ownDraftStore, home, DRAFT_OPTIONS) ?? home.assumptions);
       return;
     }
     // The list is read after mount: only the stored one can say that the home is gone.

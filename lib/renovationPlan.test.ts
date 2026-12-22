@@ -6,11 +6,13 @@ import {
   defaultPlanProjects,
   planSettingsKey,
   planStorageKey,
+  hasPublishedCost,
   planVerdict,
   projectResult,
   readPlan,
   readPlanSettings,
   summarisePlan,
+  usesNationalFigures,
   withCost,
   withValueAdded,
   writePlan,
@@ -190,4 +192,13 @@ describe("storage", () => {
     expect(readPlanSettings(blocked, "p1")).toEqual(DEFAULT_PLAN_SETTINGS);
     expect(writePlanSettings(blocked, "p1", DEFAULT_PLAN_SETTINGS)).toBe(false);
   });
+});
+
+it("a cost left at the published average is still national when only the value added was changed", () => {
+  const line = defaultPlanProjects().find(({ type }) => type === "bathroom")!;
+  const edited = withValueAdded(line, 30000);
+  expect(edited.basis).toBe("own");
+  expect(hasPublishedCost(edited)).toBe(true);
+  expect(usesNationalFigures(edited)).toBe(true);
+  expect(usesNationalFigures(withCost(edited, 20000))).toBe(false);
 });

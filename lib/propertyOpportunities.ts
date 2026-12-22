@@ -30,6 +30,8 @@ export interface Opportunity {
 export interface OpportunityInput {
   /** The price is still the untouched starting figure, so nothing said about it would be about this home. */
   isStartingPrice: boolean;
+  /** The rent is, so what it leaves each month is not this home's. */
+  isStartingRent?: boolean;
   /** A home kept in this browser on the user's figures. */
   isOwnFigures: boolean;
   verdictChanges: readonly VerdictChange[];
@@ -84,8 +86,8 @@ function verdictOpportunity(change: VerdictChange): Opportunity {
   return { ...shared, title: `A mortgage rate of ${change.thresholdValue}% or lower`, detail: `The verdict would read ${word}. The rate used here is ${Number(change.currentValue.toFixed(3))}%.`, view: "financial" };
 }
 
-function zeroCashFlowOpportunity({ financing, monthlyCashFlow }: OpportunityInput): Opportunity | null {
-  if (Math.round(monthlyCashFlow) >= 0) return null;
+function zeroCashFlowOpportunity({ financing, monthlyCashFlow, isStartingRent }: OpportunityInput): Opportunity | null {
+  if (isStartingRent || Math.round(monthlyCashFlow) >= 0) return null;
   const rent = rentForZeroCashFlow(financing);
   if (rent === null) return null;
   const covering = Math.ceil(rent);

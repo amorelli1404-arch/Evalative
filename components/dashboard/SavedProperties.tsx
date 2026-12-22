@@ -13,17 +13,19 @@
  */
 
 import { useEffect, useId, useRef, useState } from "react";
-import { MAX_LOCAL_PROPERTIES, MAX_LOCATION_LENGTH, MAX_NAME_LENGTH, matchesSaved, type LocalPortfolioRow } from "../../lib/localPortfolio";
+import { MAX_LOCAL_PROPERTIES, MAX_LOCATION_LENGTH, MAX_NAME_LENGTH, localTotals, matchesSaved, type LocalPortfolioRow } from "../../lib/localPortfolio";
 import { clearOwnDraft } from "../../lib/ownDraft";
 import { deletePropertyPhotos } from "../../lib/photoStore";
 import { leadCounts, type RankMetric } from "../../lib/propertyComparison";
 import { clearPropertyFacts } from "../../lib/propertyFacts";
+import { asChange, confirmFigures, enteredFigures, notesWhenSaved, readConfirmedFigures, type EnteredFigures } from "../../lib/enteredFigures";
+import { removeMonthlyHome } from "./monthly/removeMonthlyHome";
 import { copySampleWork, hasSlotWork, removePropertySlots } from "../../lib/propertySlots";
 import { useAssumptions } from "./AssumptionsContext";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { DataTable, INPUT_STYLE, Panel, PrimaryButton, SectionHeader, SourceNote, StatRow, TextAction, formatCurrency, formatPercent, formatSignedCurrency } from "./ui";
 import { useLocalPortfolio } from "./useLocalPortfolio";
-import { factStore } from "./usePropertyFacts";
+import { FACTS_CHANGED_EVENT, factStore } from "./usePropertyFacts";
 import { ownDraftStore, useWorkspace } from "./workspace/WorkspaceProvider";
 
 const METRIC_WORDS: Record<RankMetric, string> = {
@@ -35,6 +37,7 @@ const METRIC_WORDS: Record<RankMetric, string> = {
   equity: "most equity",
 };
 
+const NOTES_REFUSED = "The home was saved, but this browser refused to note which figures you typed, so some may read as not entered.";
 const dash = "—";
 const money = (value: number | null) => (value === null ? dash : formatCurrency(value));
 const signed = (value: number | null) => (value === null ? dash : formatSignedCurrency(value));
@@ -54,7 +57,7 @@ function RemoveConfirmation({ name, isOpen, onConfirm, onCancel }: { name: strin
       <Panel>
         <p id={titleId} className="text-sm mb-1" style={{ ...BODY, fontWeight: 600 }}>Remove {name}?</p>
         <p id={textId} className="text-sm mb-3" style={{ ...BODY, color: COLORS.inkMuted }}>
-          Everything this browser keeps for this home goes too: its figures and any unsaved changes, the details you entered, photos, scenarios, kitchen and renovation plans, notes, contractor report drafts and saved reports. Follow-ups you wrote about it stay on your dashboard. This cannot be undone.
+          Everything this browser keeps for this home goes too: its figures and any unsaved changes, the details you entered, photos, scenarios, kitchen and renovation plans, notes, contractor report drafts, saved reports, renovation projects with their quotes, its price history, and its place in your monthly reports. Follow-ups you wrote about it stay on your dashboard. This cannot be undone.
           {isOpen ? " The workspace then goes back to the sample property." : ""}
         </p>
         <div className="flex flex-wrap gap-x-5 gap-y-2 text-sm" style={BODY}>
@@ -95,7 +98,7 @@ function EarlierWorkOffer({ propertyId, name, onDone }: { propertyId: string; na
 }
 
 export default function SavedProperties() {
-  const { assumptions, applyAssumptions, connectedProperty } = useAssumptions();
+  const { assumptions, applyAssumptions, wasTyped, wasReset, connectedProperty } = useAssumptions();
   const { records, openRecord, adoptOwnRecord } = useWorkspace();
   const portfolio = useLocalPortfolio();
   const [name, setName] = useState("");
@@ -114,12 +117,20 @@ export default function SavedProperties() {
     statusRef.current?.focus();
   };
 
+  const showingId = records.find((record) => record.isActive && record.status === "own")?.id ?? null;
+  const showing = portfolio.properties.find((property) => property.id === showingId);
+  /** Which figures on screen are the user's although they equal the starting ones. */
+  const notes = () => notesWhenSaved(assumptions, showing ? { figures: showing.assumptions, confirmed: readConfirmedFigures(factStore, showing.id) } : null, wasTyped, wasReset());
+
   const save = () => {
     const result = portfolio.add(name, location, assumptions);
     if ("error" in result) {
       setFormError(result.error);
       return;
     }
+    if (!confirmFigures(factStore, result.id, notes())) setStatus(NOTES_REFUSED);
+    // The list was announced before its notes were there.
+    window.dispatchEvent(new Event(FACTS_CHANGED_EVENT));
     setFormError(null);
     setName("");
     setLocation("");
@@ -127,13 +138,16 @@ export default function SavedProperties() {
     if (isOnSample) adoptOwnRecord(result.id);
   };
   const replaceWithCurrent = (id: string) => {
-    portfolio.update(id, assumptions);
+    const before = readConfirmedFigures(factStore, id);
+    if (!confirmFigures(factStore, id, notes()) || portfolio.update(id, assumptions) === null) {
+      confirmFigures(factStore, id, asChange(before));
+      announce("This browser refused to keep the change, so nothing was saved. The figures are still on screen.");
+      return;
+    }
     if (isOnSample) adoptOwnRecord(id);
     setStatus("");
   };
 
-  const showingId = records.find((record) => record.isActive && record.status === "own")?.id ?? null;
-  const showing = portfolio.properties.find((property) => property.id === showingId);
   const hasUnsavedChanges = showing !== undefined && !matchesSaved(showing, assumptions);
   const confirming = portfolio.properties.find((property) => property.id === confirmRemoveId);
 
@@ -153,15 +167,20 @@ export default function SavedProperties() {
     portfolio.remove(id);
     // Its figures must not stay on screen as if they were the sample's.
     if (id === showingId) openRecord(null);
-    const cleared = [removePropertySlots(factStore, id), clearOwnDraft(ownDraftStore, id), clearPropertyFacts(factStore, id), await deletePropertyPhotos(id)];
+    const cleared = [removePropertySlots(factStore, id), clearOwnDraft(ownDraftStore, id), clearPropertyFacts(factStore, id), removeMonthlyHome(id), await deletePropertyPhotos(id)];
     setStatus(
       cleared.every(Boolean)
-        ? `${propertyName} was removed, with its photos, plans, notes and reports. Follow-ups you wrote about it stay on your dashboard.`
+        ? `${propertyName} was removed, with its photos, plans, projects, notes and reports. Follow-ups you wrote about it stay on your dashboard.`
         : `${propertyName} was removed from the list, but this browser did not allow some of its photos, plans or notes to be deleted. Clearing this site's data in the browser settings removes them.`,
     );
   };
-  const leaders = leadCounts(portfolio.rows).filter((lead) => lead.metrics.length > 0);
-  const { totals } = portfolio;
+  /** What the user has said about each home. A starting figure is left out of the table and the totals. */
+  const known = new Map(portfolio.properties.map((property) => [property.id, enteredFigures(property.assumptions, records.find((record) => record.id === property.id)?.confirmed)]));
+  const isKnown = (row: LocalPortfolioRow, ...figures: (keyof EnteredFigures)[]) => figures.every((figure) => known.get(row.id)?.[figure]);
+  const countedRows = portfolio.rows.filter((row) => isKnown(row, "price", "rent"));
+  const leftOutCount = portfolio.rows.length - countedRows.length;
+  const leaders = leadCounts(countedRows).filter((lead) => lead.metrics.length > 0);
+  const totals = localTotals(countedRows);
   const isFull = portfolio.properties.length >= MAX_LOCAL_PROPERTIES;
 
   return (
@@ -215,18 +234,18 @@ export default function SavedProperties() {
                   <span className="block">
                     <span className="block" style={{ color: COLORS.ink }}>{row.address}</span>
                     <span className="block text-xs mt-0.5" style={{ color: COLORS.inkMuted }}>
-                      {[row.location, row.id === showingId ? (hasUnsavedChanges ? "in the workspace now, with unsaved changes" : "in the workspace now") : "your figures"].filter(Boolean).join(" · ")}
+                      {[row.location, row.id === showingId ? (hasUnsavedChanges ? "in the workspace now, with unsaved changes" : "in the workspace now") : "your figures", !isKnown(row, "price") && "no price entered", !isKnown(row, "rent") && "no rent entered"].filter(Boolean).join(" · ")}
                     </span>
                   </span>
                 ),
               },
-              { key: "value", label: "Value", isNumeric: true, cell: (row) => money(row.value) },
-              { key: "equity", label: "Equity", isNumeric: true, cell: (row) => money(row.equity) },
-              { key: "rent", label: "Rent / mo", isNumeric: true, cell: (row) => money(row.monthlyRent) },
-              { key: "cashFlow", label: "Cash flow / mo", isNumeric: true, cell: (row) => <span style={{ color: row.monthlyCashFlow !== null && row.monthlyCashFlow < 0 ? COLORS.clay : undefined }}>{signed(row.monthlyCashFlow)}</span> },
-              { key: "yield", label: "Gross yield", isNumeric: true, cell: (row) => percent(row.grossYieldPercent) },
-              { key: "cap", label: "Cap rate", isNumeric: true, cell: (row) => percent(row.capRatePercent) },
-              { key: "coc", label: "Cash-on-cash", isNumeric: true, cell: (row) => percent(row.cashOnCashPercent) },
+              { key: "value", label: "Value", isNumeric: true, cell: (row) => money(isKnown(row, "price") ? row.value : null) },
+              { key: "equity", label: "Equity", isNumeric: true, cell: (row) => money(isKnown(row, "price") ? row.equity : null) },
+              { key: "rent", label: "Rent / mo", isNumeric: true, cell: (row) => money(isKnown(row, "rent") ? row.monthlyRent : null) },
+              { key: "cashFlow", label: "Cash flow / mo", isNumeric: true, cell: (row) => <span style={{ color: isKnown(row, "price", "rent") && row.monthlyCashFlow !== null && row.monthlyCashFlow < 0 ? COLORS.clay : undefined }}>{signed(isKnown(row, "price", "rent") ? row.monthlyCashFlow : null)}</span> },
+              { key: "yield", label: "Gross yield", isNumeric: true, cell: (row) => percent(isKnown(row, "price", "rent") ? row.grossYieldPercent : null) },
+              { key: "cap", label: "Cap rate", isNumeric: true, cell: (row) => percent(isKnown(row, "price", "rent") ? row.capRatePercent : null) },
+              { key: "coc", label: "Cash-on-cash", isNumeric: true, cell: (row) => percent(isKnown(row, "price", "rent") ? row.cashOnCashPercent : null) },
               {
                 key: "actions",
                 label: "Actions",
@@ -243,7 +262,12 @@ export default function SavedProperties() {
             ]}
           />
 
-          <div className="grid lg:grid-cols-2 gap-6 mt-6">
+          {leftOutCount > 0 && (
+            <p className="text-sm mt-4" style={{ ...BODY, color: COLORS.inkMuted }}>
+              {leftOutCount === 1 ? "1 property is" : `${leftOutCount} properties are`} left out of the totals and the comparison, because no price or no rent has been entered.
+            </p>
+          )}
+          {countedRows.length > 0 && <div className="grid lg:grid-cols-2 gap-6 mt-6">
             <Panel tone="accent">
               <p className="text-sm mb-2" style={{ fontFamily: FONT_FAMILY.body, fontWeight: 600, color: COLORS.ink }}>
                 {totals.count} {totals.count === 1 ? "property" : "properties"} together
@@ -259,8 +283,8 @@ export default function SavedProperties() {
             </Panel>
             <Panel>
               <p className="text-sm mb-2" style={{ fontFamily: FONT_FAMILY.body, fontWeight: 600, color: COLORS.ink }}>How they compare</p>
-              {portfolio.rows.length < 2 ? (
-                <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Save a second property to see which one leads on what.</p>
+              {countedRows.length < 2 ? (
+                <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Save a second property with a price and a rent to see which one leads on what.</p>
               ) : leaders.length === 0 ? (
                 <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>No property leads on any measure: the figures are tied.</p>
               ) : (
@@ -276,7 +300,7 @@ export default function SavedProperties() {
                 </p>
               )}
             </Panel>
-          </div>
+          </div>}
         </>
       )}
 

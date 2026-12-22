@@ -26,9 +26,10 @@ export const HOME_WIDGETS = {
   clients: { label: "Clients", description: "Properties grouped by client", width: "full" },
   attention: { label: "Needs attention", description: "Triggered alerts, failed syncs and homes that lose money each month", width: "half" },
   followUps: { label: "Follow-ups", description: "Your own reminders with due dates", width: "half" },
-  updates: { label: "What has changed", description: "Value, rent and market changes, and the scenarios, plans and reports you saved", width: "half" },
+  updates: { label: "Your Property Intelligence", description: "Value, rent and market changes, and the scenarios, plans and reports you saved", width: "half" },
   opportunities: { label: "Opportunities", description: "Your properties ranked by rental yield", width: "half" },
   renovation: { label: "Renovation opportunities", description: "Projects by how much of the cost they return", width: "half" },
+  decisions: { label: "Financial decisions", description: "Your saved scenarios and the questions worth answering next", width: "half" },
   research: { label: "Recent evaluations", description: "Questions you have run on the open property", width: "half" },
   market: { label: "Local market", description: "Prices and listings around the open property", width: "half" },
   reports: { label: "Reports", description: "Saved contractor reports and new exports", width: "half" },
@@ -45,12 +46,12 @@ export interface HomeLayout {
 
 export const DEFAULT_LAYOUT: Record<WorkspaceRole, HomeLayout> = {
   owner: {
-    order: ["portfolio", "properties", "attention", "updates", "renovation", "opportunities", "market", "reports", "research", "followUps", "clients"],
+    order: ["portfolio", "properties", "attention", "updates", "renovation", "opportunities", "decisions", "market", "reports", "research", "followUps", "clients"],
     hidden: ["followUps", "clients"],
   },
   agency: {
-    order: ["clients", "properties", "attention", "followUps", "updates", "research", "market", "reports", "portfolio", "opportunities", "renovation"],
-    hidden: ["portfolio", "opportunities", "renovation"],
+    order: ["clients", "properties", "attention", "followUps", "updates", "research", "market", "reports", "portfolio", "opportunities", "renovation", "decisions"],
+    hidden: ["portfolio", "opportunities", "renovation", "decisions"],
   },
 };
 
