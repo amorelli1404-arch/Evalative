@@ -13,6 +13,7 @@
 
 import { Fragment, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
+import BrandWordmark from "../BrandWordmark";
 import ReportValueChart from "./ReportValueChart";
 import { NO_FIGURE } from "../../lib/scenarioCompare";
 import type { ReportDocument, ReportSection, ReportTable } from "../../lib/reportDocument";
@@ -175,7 +176,7 @@ export default function ReportPaper({ report, layout, kitchen, photos, photoUrl 
     <article className="rp" aria-label={report.title}>
       <div className="rp-cover">
         <div className="rp-brand">
-          <span>Evalative</span>
+          <BrandWordmark height={20} />
           <span>Prepared {report.generatedOn}</span>
         </div>
         {report.banner && <p className="rp-banner">{report.banner}</p>}

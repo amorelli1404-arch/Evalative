@@ -1288,7 +1288,6 @@ a.ws-row:active,
   display: flex; justify-content: space-between; align-items: baseline; gap: 12pt;
   padding-bottom: 7pt; border-bottom: 2pt solid var(--cr-ink); font-size: 8pt; letter-spacing: 0.08em; text-transform: uppercase;
 }
-.cr-brandline strong { font-family: var(--font-archivo), sans-serif; font-size: 10pt; letter-spacing: 0.02em; text-transform: none; }
 .cr-doc-kind { margin: 34pt 0 6pt; color: var(--cr-mark); font-size: 8pt; font-weight: 600; letter-spacing: 0.12em; text-transform: uppercase; }
 .cr-cover-lede { margin-top: 8pt; max-width: 150mm; color: var(--cr-muted); font-size: 10.5pt; }
 .cr-cover-photos { display: grid; grid-template-columns: 2fr 1fr; gap: 4pt; margin-top: 22pt; }
@@ -1507,7 +1506,7 @@ a.ws-row:active,
   background-color: var(--ws-raised);
   color: var(--ws-ink) !important;
 }
-.ws-photo-button:hover:not(:disabled) {
+.ws-photo-button:hover:not([aria-disabled="true"]) {
   background-color: var(--ws-canvas) !important;
 }
 @media (prefers-reduced-motion: no-preference) {

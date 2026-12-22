@@ -12,6 +12,7 @@
  */
 
 import type { ReactNode } from "react";
+import BrandWordmark from "../../BrandWordmark";
 import { FIGURE_SOURCE_LABELS, TO_BE_CONFIRMED, type ContractorReport, type CostRange, type FigureSource, type ReportQuantity } from "../../../lib/contractorReport/types";
 
 export interface DocumentPhoto {
@@ -127,7 +128,7 @@ export default function ContractorDocument({
       {/* Cover */}
       <div className="cr-cover">
         <div className="cr-brandline">
-          <strong>Evalative</strong>
+          <BrandWordmark height={20} />
           <span>Renovation specification</span>
         </div>
         <p className="cr-doc-kind">Contractor-ready specification &amp; quotation request</p>

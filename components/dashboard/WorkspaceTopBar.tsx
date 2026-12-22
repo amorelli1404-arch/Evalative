@@ -12,6 +12,7 @@
 import Link from "next/link";
 import type { CSSProperties } from "react";
 import { SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
+import BrandWordmark from "../BrandWordmark";
 import { COLORS, TYPE } from "./theme";
 import { UPDATES_ANCHOR } from "./UpdatesPanel";
 import { useNotificationsSource } from "./usePropertyData";
@@ -85,9 +86,8 @@ export default function WorkspaceTopBar() {
       className="ws-root no-print w-full sticky top-0 z-[1100] flex items-center justify-between gap-6 px-5 lg:px-6"
       style={{ height: WORKSPACE_TOP_BAR_HEIGHT_PX, backgroundColor: COLORS.canvas, borderBottom: `1px solid ${COLORS.hairline}` }}
     >
-      <Link href="/" aria-label="Evalative home" className="inline-flex items-center gap-2.5" style={{ ...TYPE.subTitle, color: COLORS.ink }}>
-        <span aria-hidden="true" className="inline-block" style={{ width: 10, height: 10, backgroundColor: COLORS.accent }} />
-        Evalative
+      <Link href="/" aria-label="Evalative home" className="inline-flex items-center">
+        <BrandWordmark height={18} onDark alt="" />
       </Link>
       <nav aria-label="Account" className="flex items-center gap-5">
         <Link href="/pricing" className="ws-link" style={LINK_STYLE}>Plans</Link>

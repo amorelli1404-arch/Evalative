@@ -1,4 +1,5 @@
 import { SignUp } from "@clerk/nextjs";
+import BrandWordmark from "../../../components/BrandWordmark";
 import Header from "../../../components/marketing/Header";
 import Footer from "../../../components/marketing/Footer";
 import { COLORS, FONT_FAMILY } from "../../../lib/design-tokens";
@@ -12,6 +13,7 @@ export default function SignUpPage() {
         className="w-full max-w-md px-6 flex flex-col items-center"
         style={{ paddingTop: "140px", paddingBottom: "100px" }}
       >
+        <BrandWordmark height={34} className="mb-8" />
         <span className="text-xs uppercase tracking-wide block mb-2" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
           Get started
         </span>
