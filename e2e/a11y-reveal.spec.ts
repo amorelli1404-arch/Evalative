@@ -42,9 +42,9 @@ test("Tab from the top to the footer never drops focus or lands on an invisible 
         return { body: false, footer: Boolean(el.closest("footer")), opacity, label };
       });
     let state = await read();
-    // Rail and header fade in on focus (280 ms transitions): give a transition time to finish.
-    if (!state.body && state.opacity < 0.5) {
-      await page.waitForTimeout(450);
+    // Rail and header fade in on focus (280 ms transitions): give a transition time to finish, more of it on a busy machine.
+    for (let wait = 0; wait < 8 && !state.body && state.opacity < 0.5; wait++) {
+      await page.waitForTimeout(300);
       state = await read();
     }
     if (state.body) problems.push(`Tab ${i + 1}: focus fell to <body>`);

@@ -66,7 +66,8 @@ test("the cover stays while the first chapter slides over it, and the name becom
   expect(hits).toEqual([]);
 });
 
-test("a press on a button the chapter half covers stays where it is, and counts", async ({ page }) => {
+test("a press on a button the chapter half covers stays where it is, and counts", async ({ page }, info) => {
+  test.skip(isMobileProject(info), "on a small phone the button is behind the menu before the chapter reaches it");
   await page.goto("/", { waitUntil: "load" });
   await expect(page.locator(".cover-act")).toHaveAttribute("data-stays", "");
   await page.waitForTimeout(1200); // the button has come in
