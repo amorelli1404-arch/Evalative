@@ -7,20 +7,10 @@ import { useScrollParallax } from "./useScrollParallax";
 /**
  * components/marketing/PhotoCarousel.tsx
  *
- * Shared flowing-photo background used by the /about and /pricing heroes
- * -- crossfades between several real licensed photos and always exposes
- * manual controls regardless of motion settings.
- *
- * WCAG 2.2.2 (Pause, Stop, Hide): auto-advance and the Ken Burns drift
- * start on their own and last longer than five seconds, so there is a
- * visible Pause/Play button. Auto-advance also holds while the pointer is
- * over the carousel or keyboard focus is inside it. Under
- * prefers-reduced-motion nothing moves on its own, so the photo stays
- * static and the Pause button is not rendered.
- *
- * The photo buttons are plain buttons ("Show photo N", aria-current on the
- * visible one), not a tablist: there are no tab panels. Each button is a
- * 44px target around a small visual bar.
+ * Shared flowing-photo background used across Hero, FoundingOffer, the
+ * About page hero, and NearbyMatchFeature -- crossfades between several
+ * real licensed photos, pauses auto-advance for prefers-reduced-motion,
+ * and always exposes manual dot controls regardless of motion settings.
  * Content (headline, copy, buttons) is passed as children and rendered
  * above the photo layer + dark gradient overlay.
  *
@@ -94,26 +84,19 @@ export default function PhotoCarousel({
 }: PhotoCarouselProps) {
   const [activeIndex, setActiveIndex] = useState(0);
   const [mountedSlides, setMountedSlides] = useState<number[]>([0]);
-  // `paused` is the user's explicit choice from the Pause/Play button;
-  // hover and focus only hold auto-advance while they last.
-  const [paused, setPaused] = useState(false);
-  const [hovered, setHovered] = useState(false);
-  const [focusWithin, setFocusWithin] = useState(false);
   const prefersReducedMotion = usePrefersReducedMotion();
   const sectionRef = useRef<HTMLElement | null>(null);
   const parallaxLayerRef = useRef<HTMLDivElement | null>(null);
 
   useScrollParallax(sectionRef, parallaxLayerRef, parallaxAmplitude, parallax && !prefersReducedMotion);
 
-  const autoAdvance = !prefersReducedMotion && !paused && !hovered && !focusWithin && slides.length > 1;
-
   useEffect(() => {
-    if (!autoAdvance) return;
+    if (prefersReducedMotion || slides.length <= 1) return;
     const interval = setInterval(() => {
       setActiveIndex((i) => (i + 1) % slides.length);
     }, slideDurationMs);
     return () => clearInterval(interval);
-  }, [autoAdvance, slides.length, slideDurationMs]);
+  }, [prefersReducedMotion, slides.length, slideDurationMs]);
 
   // Mount the active slide and the one after it, so the next photo has
   // already loaded by the time the crossfade reaches it.
@@ -126,26 +109,13 @@ export default function PhotoCarousel({
   }, [activeIndex, slides.length]);
 
   const kenBurnsActive = kenBurns && !prefersReducedMotion;
-  // Something moves on its own (slides or Ken Burns), so a pause control is required.
-  const hasAutoMotion = !prefersReducedMotion && (slides.length > 1 || kenBurns);
-  const showControls = slides.length > 1 || hasAutoMotion;
   const kenBurnsDurationMs = Math.max(14000, slideDurationMs * Math.max(slides.length, 2));
   // Parallax amplitude on either side, so the layer needs to be taller
   // than the section by 2x that amount to avoid exposing an edge.
   const parallaxOverscan = parallax ? parallaxAmplitude : 0;
 
   return (
-    <section
-      ref={sectionRef}
-      className="relative w-full flex items-center justify-center overflow-hidden"
-      style={{ minHeight }}
-      onMouseEnter={() => setHovered(true)}
-      onMouseLeave={() => setHovered(false)}
-      onFocus={() => setFocusWithin(true)}
-      onBlur={(e) => {
-        if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocusWithin(false);
-      }}
-    >
+    <section ref={sectionRef} className="relative w-full flex items-center justify-center overflow-hidden" style={{ minHeight }}>
       <div
         ref={parallaxLayerRef}
         className="absolute left-0 right-0"
@@ -164,7 +134,6 @@ export default function PhotoCarousel({
             <div
               key={slide.url}
               className="absolute inset-0 overflow-hidden"
-              aria-hidden={i === activeIndex ? undefined : true}
               style={{
                 opacity: i === activeIndex ? 1 : 0,
                 transition: prefersReducedMotion ? "none" : "opacity 1.2s ease-in-out",
@@ -186,7 +155,6 @@ export default function PhotoCarousel({
                   animationIterationCount: "infinite",
                   animationDirection: "alternate",
                   animationFillMode: "both",
-                  animationPlayState: paused ? "paused" : "running",
                   transform: kenBurnsActive ? undefined : "scale(1.01)",
                 }}
               />
@@ -200,65 +168,33 @@ export default function PhotoCarousel({
       <div className="relative z-10 w-full flex flex-col items-center">
         {children}
 
-        {showControls && (
-          <div className="mk-focus-dark flex items-center gap-1 mt-8" role="group" aria-label="Photo controls">
-            {slides.length > 1 &&
-              slides.map((slide, i) => {
-                const isActive = i === activeIndex;
-                return (
-                  <button
-                    key={slide.url}
-                    type="button"
-                    aria-label={`Show photo ${i + 1}`}
-                    aria-current={isActive ? "true" : undefined}
-                    onClick={() => setActiveIndex(i)}
-                    className="flex items-center justify-center"
-                    style={{ width: "44px", height: "44px", border: "none", background: "transparent", cursor: "pointer", padding: 0 }}
-                  >
-                    <span
-                      aria-hidden="true"
-                      className="block transition-transform duration-300 ease-out"
-                      style={{
-                        width: "22px",
-                        height: "8px",
-                        borderRadius: "4px",
-                        backgroundColor: isActive ? "#F5F4EF" : "rgba(245,244,239,0.6)",
-                        transform: isActive ? "scaleX(1)" : "scaleX(0.36)",
-                        transformOrigin: "center",
-                        transitionProperty: "transform, background-color",
-                      }}
-                    />
-                  </button>
-                );
-              })}
-            {hasAutoMotion && (
-              <button
-                type="button"
-                onClick={() => setPaused((p) => !p)}
-                aria-label={paused ? "Play photo slideshow" : "Pause photo slideshow"}
-                className="ml-2 inline-flex items-center justify-center gap-2 px-4 text-[13px] font-semibold"
-                style={{
-                  minWidth: "44px",
-                  minHeight: "44px",
-                  color: "#F7F5EF",
-                  backgroundColor: "rgba(20,22,20,0.55)",
-                  border: "1px solid rgba(247,245,239,0.45)",
-                  borderRadius: 2,
-                  cursor: "pointer",
-                }}
-              >
-                {paused ? (
-                  <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12">
-                    <path d="M3 1.5v9l7.5-4.5z" fill="currentColor" />
-                  </svg>
-                ) : (
-                  <svg aria-hidden="true" focusable="false" width="12" height="12" viewBox="0 0 12 12">
-                    <path d="M2.5 1.5h2.5v9H2.5zM7 1.5h2.5v9H7z" fill="currentColor" />
-                  </svg>
-                )}
-                <span aria-hidden="true">{paused ? "Play" : "Pause"}</span>
-              </button>
-            )}
+        {slides.length > 1 && (
+          <div className="flex items-center gap-2 mt-8" role="tablist" aria-label="Image selector">
+            {slides.map((slide, i) => {
+              const isActive = i === activeIndex;
+              return (
+                <button
+                  key={slide.url}
+                  role="tab"
+                  aria-selected={isActive}
+                  aria-label={`Show image ${i + 1} of ${slides.length}`}
+                  onClick={() => setActiveIndex(i)}
+                  className="transition-transform duration-300 ease-out"
+                  style={{
+                    width: "22px",
+                    height: "8px",
+                    borderRadius: "4px",
+                    backgroundColor: isActive ? "#F5F4EF" : "rgba(245,244,239,0.45)",
+                    transform: isActive ? "scaleX(1)" : "scaleX(0.36)",
+                    transformOrigin: "center",
+                    transitionProperty: "transform, background-color",
+                    border: "none",
+                    cursor: "pointer",
+                    padding: 0,
+                  }}
+                />
+              );
+            })}
           </div>
         )}
       </div>

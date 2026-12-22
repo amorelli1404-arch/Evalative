@@ -32,7 +32,7 @@ import "./evening.css";
  *   3 verdict        ChVerdict       the four-part answer on one sheet
  *   4 how-it-works   ChMethod        three steps beside one picture
  *   5 independence   ChIndependence  Long Beach at dusk, the comparison
- *   6 pricing        ChPricing       three plans on one sheet, founding list
+ *   6 pricing        ChPricing       three plans on one sheet, the waitlist
  *   7 faq            ChFaq           questions, first light, the name
  *   footer
  *

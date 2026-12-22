@@ -16,7 +16,7 @@
 // The chapter's own action (chapters.ts: "Join the waitlist" only when
 // the form can store an email, otherwise "About the waitlist") stands at
 // the foot of the sheet, so the one gold button is the plan one can have
-// today. "Compare the plans" on the founding list scrolls back to the top.
+// today. "Compare the plans" on the waitlist scrolls back to the top.
 
 import ChapterBackdrop from "./ChapterBackdrop";
 import ChapterFrame from "./ChapterFrame";
