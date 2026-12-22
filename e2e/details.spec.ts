@@ -118,7 +118,10 @@ test("the help line of the 3D demo never lies under the listing card", async ({ 
 test("the sample report: whole tabs in a short window, and the page behind it stands still", async ({ page }, info) => {
   await page.goto("/", { waitUntil: "load" });
   await expect(page.locator(".cover-act")).toHaveAttribute("data-stays", ""); // the scripts run
-  await page.getByRole("button", { name: "Open the full sample report" }).click();
+  const button = page.getByRole("button", { name: "Open the full sample report" });
+  await button.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(1200); // the sheet rises into place: jumping there, one would press while it moves
+  await button.click();
   await expect(page.getByRole("dialog")).toBeVisible();
   if (!isMobileProject(info)) {
     const y = await page.evaluate(() => scrollY);

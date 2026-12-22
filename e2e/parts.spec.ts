@@ -61,7 +61,10 @@ test("3: each tab shows its own sample, also after quick presses, and the workin
     // The line the working ends on.
     const lines = TAPES[SAMPLE_ORDER[i]];
     expect(JSON.stringify(lines[lines.length - 1])).toContain(figure.replace(/^\+/, ""));
-    await page.locator("#verdict").getByRole("button", { name: "Open the full sample report" }).click();
+    const button = page.locator("#verdict").getByRole("button", { name: "Open the full sample report" });
+    await button.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1200); // the sheet rises into place
+    await button.click();
     const dialog = page.getByRole("dialog");
     await expect(dialog).toBeVisible();
     await expect(dialog).toContainText(figure);

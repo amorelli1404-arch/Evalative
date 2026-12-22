@@ -29,6 +29,33 @@ test("a press while the wheel still glides takes one there", async ({ page }, in
   await expect.poll(async () => Math.abs((await docTop(page, "#pricing")) - (await page.evaluate(() => scrollY))), { timeout: 6000 }).toBeLessThan(95);
 });
 
+test("while the wheel still glides, End goes to the end and a new page opens at its top", async ({ page }, info) => {
+  test.skip(isMobileProject(info), "the glide is for the wheel");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/faq", { waitUntil: "load" });
+  await page.waitForTimeout(800);
+  await page.mouse.move(700, 450);
+  const y = () => page.evaluate(() => Math.round(scrollY));
+  const end = await page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
+  await page.mouse.wheel(0, 200);
+  await page.waitForTimeout(200);
+  await page.keyboard.press("End");
+  await expect.poll(async () => end - (await y())).toBeLessThan(5);
+
+  await page.mouse.wheel(0, -300);
+  await page.waitForTimeout(200);
+  await page.locator('footer a[href="/terms"]').evaluate((el: HTMLElement) => el.click());
+  await expect(page).toHaveURL(/\/terms$/);
+  await page.waitForTimeout(700);
+  expect(await y()).toBe(0);
+
+  await page.mouse.wheel(0, 400);
+  await page.waitForTimeout(200);
+  await page.goBack();
+  await expect(page).toHaveURL(/\/faq$/);
+  await expect.poll(y).toBeGreaterThan(end - 700); // where the link was pressed
+});
+
 test("a press before the page has loaded still arrives at the sample", async ({ page }) => {
   let release = () => undefined as void;
   const held = new Promise<void>((go) => (release = go));
@@ -39,7 +66,8 @@ test("a press before the page has loaded still arrives at the sample", async ({ 
   });
   await page.goto("/", { waitUntil: "commit" });
   await ready(page);
-  await page.getByRole("link", { name: "Get a sample verdict" }).click();
+  // Not click(): it scrolls the page itself while the button still comes in, and the first chapter then covers the cover.
+  await page.getByRole("link", { name: "Get a sample verdict" }).evaluate((el: HTMLElement) => el.click());
   await page.waitForTimeout(250);
   expect(await page.evaluate(() => document.readyState)).not.toBe("complete");
   release();
@@ -167,12 +195,11 @@ test("a photo that opens a sample is filled from the first frame", async ({ page
 
 test.describe("the sample report", () => {
   const open = async (page: Page) => {
-    await scrollElementToTop(page, "#verdict", 0);
-    await expect(async () => {
-      // under load the page can still move between press and release
-      await page.getByRole("button", { name: "Open the full sample report" }).first().click();
-      await expect(page.getByRole("dialog")).toBeVisible({ timeout: 1500 });
-    }).toPass();
+    const button = page.getByRole("button", { name: "Open the full sample report" });
+    await button.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(1200); // the sheet rises into place: jumping there, one would press while it moves
+    await button.click();
+    await expect(page.getByRole("dialog")).toBeVisible();
     await page.waitForTimeout(500);
   };
 

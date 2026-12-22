@@ -726,7 +726,7 @@ html.motion-ok .cinema-track[data-mode="pending"] .cinema-film,
 /* Under the window, until the scroll starts. */
 .cinema-cue{position:absolute;left:0;right:0;bottom:calc(var(--cin-vh) * 2.5 - 10px);text-align:center;font-size:14px;font-weight:500;line-height:20px;color:var(--soft)}
 @media ${DESKTOP_MEDIA}{
-  .cinema-sheet{left:50%;right:auto;bottom:24px;width:calc(var(--cin-fw) - 48px);translate:-50% calc(var(--cin-ib) * -1);grid-template-columns:minmax(190px,auto) minmax(0,1fr) minmax(168px,auto);align-items:center;column-gap:0;padding:20px 28px 22px}
+  .cinema-sheet{left:50%;right:auto;bottom:24px;width:max(calc(var(--cin-fw) - 48px),min(760px,90vw));translate:-50% calc(var(--cin-ib) * -1);grid-template-columns:minmax(190px,auto) minmax(0,1fr) minmax(168px,auto);align-items:center;column-gap:0;padding:20px 28px 22px}
   .cinema-name{font-size:30px;line-height:1.05}
   .cinema-sum{gap:4px}
   .cinema-sum__value{font-size:36px;line-height:1}

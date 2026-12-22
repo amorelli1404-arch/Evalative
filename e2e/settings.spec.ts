@@ -58,7 +58,10 @@ test("a page at 400%: the sample report scrolls as a whole", async ({ page }) =>
   await page.setViewportSize({ width: 320, height: 256 });
   await page.goto("/");
   await expect(page.locator(".cover-act[data-stays]")).toBeAttached();
-  await page.getByRole("button", { name: "Open the full sample report" }).click();
+  const button = page.getByRole("button", { name: "Open the full sample report" });
+  await button.scrollIntoViewIfNeeded();
+  await page.waitForTimeout(1200); // the sheet rises into place
+  await button.click();
   const report = page.locator(".report");
   await expect(report).toBeVisible();
   const [seen, all] = await report.evaluate((el) => [el.clientHeight, el.scrollHeight]);
@@ -84,4 +87,24 @@ test.describe("without scripts", () => {
     await page.getByRole("link", { name: "Menu", exact: true }).click();
     await expect(page.getByRole("navigation", { name: "Footer" })).toBeInViewport();
   });
+});
+
+test("in a low, wide window the film's caption and its total stand side by side", async ({ page }) => {
+  for (const [width, height] of [
+    [932, 430],
+    [1024, 480],
+    [1280, 500],
+    [1440, 900],
+  ]) {
+    await page.setViewportSize({ width, height });
+    await page.goto("/");
+    await expect(page.locator(".cinema-track")).not.toHaveAttribute("data-mode", "pending");
+    const gap = await page.evaluate(() => {
+      const words = Math.max(...Array.from(document.querySelectorAll(".cinema-sheet .cinema-beat"), (el) => el.getBoundingClientRect().right));
+      const beats = Array.from(document.querySelectorAll<HTMLElement>(".cinema-sheet .cinema-beat"), (el) => el.scrollWidth - el.clientWidth);
+      return { words: document.querySelector(".cinema-sum")!.getBoundingClientRect().left - words, over: Math.max(...beats) };
+    });
+    expect(gap.words, `${width}x${height}`).toBeGreaterThanOrEqual(0);
+    expect(gap.over, `${width}x${height}`).toBeLessThanOrEqual(1);
+  }
 });

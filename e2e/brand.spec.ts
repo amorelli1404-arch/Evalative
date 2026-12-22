@@ -1,6 +1,6 @@
 import { readFileSync } from "node:fs";
 import { WORDMARK, WORDMARK_INK, WORDMARK_LETTERS } from "../components/marketing/brand/wordmark";
-import { expect, isMobileProject, test } from "./fixtures";
+import { expect, test } from "./fixtures";
 
 // The team's wordmark is the only logo.
 
@@ -59,14 +59,14 @@ test("the drawn wordmark lies exactly on the team's artwork", async ({ page }, i
 });
 
 for (const path of ["/", "/pricing", "/about", "/faq", "/privacy", "/demo-dashboard-pro"]) {
-  test(`${path} carries the wordmark and nothing of the old designs`, async ({ page }, info) => {
+  test(`${path} carries the wordmark and nothing of the old designs`, async ({ page }) => {
     const asked: string[] = [];
     page.on("request", (r) => asked.push(new URL(r.url()).pathname));
     await page.goto(path, { waitUntil: "load" });
     if (path === "/") await page.evaluate(() => window.scrollTo({ top: innerHeight * 1.8, behavior: "instant" }));
     const logo = page.locator("[data-site-header] .logo");
     await expect(logo).toBeVisible();
-    await expect(logo.locator(`svg[data-wordmark="${isMobileProject(info) && path !== "/" ? "E" : "word"}"]`).or(logo.locator("svg:visible")).first()).toBeVisible();
+    await expect(logo.locator("svg[data-wordmark]:visible").first()).toBeVisible(); // the word, or its E where it is narrow
     await expect(page.locator("canvas, .house-slot, .storm, .street")).toHaveCount(0);
     expect(asked.filter((p) => /^\/(houses|street|cursors)\/|^\/logo\.png/.test(p))).toEqual([]);
   });

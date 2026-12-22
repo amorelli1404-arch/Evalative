@@ -27,14 +27,13 @@ const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2
 const WIDE = "(min-width: 1024px) and (min-aspect-ratio: 11/10)";
 
 export function useCoverMotion(rootRef: RefObject<HTMLDivElement>) {
-  // Whether the name travels to the logo or fades: it follows the window, so the motion is built again.
-  const [wide, setWide] = useState(false);
+  // Whether the name travels to the logo or fades follows the window: when that changes, the motion is built again.
+  const [turns, setTurns] = useState(0);
   useEffect(() => {
     const query = window.matchMedia(WIDE);
-    const read = () => setWide(query.matches);
-    read();
-    query.addEventListener("change", read);
-    return () => query.removeEventListener("change", read);
+    const turned = () => setTurns((n) => n + 1);
+    query.addEventListener("change", turned);
+    return () => query.removeEventListener("change", turned);
   }, []);
 
   useMotionPattern(rootRef, () => {
@@ -138,7 +137,7 @@ export function useCoverMotion(rootRef: RefObject<HTMLDivElement>) {
       // place() sets it outside the timeline, so nothing else takes it back: a name on its way would stay small.
       gsap.set(word, { clearProps: "transform,transformOrigin" });
     };
-  }, [wide]);
+  }, [turns]);
 
   // The layers stand apart. The `translate` property: scrolling keeps `transform` for itself.
   useEffect(() => {
