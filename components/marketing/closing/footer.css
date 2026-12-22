@@ -145,12 +145,3 @@
     padding-bottom: 96px;
   }
 }
-
-/* The homepage: the name stands right above, so no second one; and the city of
-   the closing photo goes on under the first lines (dawn.css .dawn__city). */
-.evening:not(.evening-page) > .site-footer {
-  background: linear-gradient(180deg, rgb(18 11 14 / 0) 0, rgb(18 11 14 / 0.78) 96px, #120b0e 220px);
-}
-.evening:not(.evening-page) > .site-footer [data-footer-logo] {
-  display: none;
-}

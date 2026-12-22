@@ -40,7 +40,7 @@ test("figures are tagged, the tour is labelled, no false CTAs or photos", async 
   }
 
   const footer = await page.locator("footer").innerText();
-  for (const name of ["Soly Moses", "Jonathan Ikemura", "Clay Banks", "Roberto Nickson", "Naomi August", "Kevin Wu", "Logan Voss", "Martin Adams"]) {
+  for (const name of ["Keith Polischuk", "Jonathan Ikemura", "Clay Banks", "Roberto Nickson", "Naomi August", "Kevin Wu", "Logan Voss", "Martin Adams"]) {
     expect(footer).toContain(name);
   }
   expect(footer).not.toContain("Alex Reynolds");

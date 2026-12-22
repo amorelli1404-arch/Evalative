@@ -22,9 +22,9 @@
 // next/image makes the smaller sizes and the AVIF/WebP files at request time,
 // so there are no hand-made 1280/800 variants.
 //
-// Not built here: the cover (public/hero/sunset-*: scripts/build-cover.py),
-// Long Beach at dusk (scripts/build-independence.py) and Los Angeles at first
-// light (scripts/build-dawn.py).
+// Not built here: the cover, Los Angeles at first light (scripts/build-dawn.py),
+// Long Beach at dusk (scripts/build-independence.py) and the last page's house
+// at night (scripts/build-night.py).
 //
 // Image backends:
 //   * sharp (preferred; the spec pins sharp@0.35.6 as a devDependency):

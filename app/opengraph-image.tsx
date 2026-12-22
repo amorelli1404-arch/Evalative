@@ -5,7 +5,7 @@ import { join } from "node:path";
 // the sky and the city. Next.js adds the og:image tag for it to every page automatically. It is drawn
 // beforehand, from the layers in public/hero and the outlines of the wordmark, because the drawing
 // that ImageResponse can do on the server knows neither WebP layers nor letters behind a skyline.
-export const alt = "The name Evalative in large letters behind the skyline of Los Angeles at sunset";
+export const alt = "The name Evalative in large navy letters in the morning sky over Los Angeles";
 export const size = { width: 1200, height: 630 };
 export const contentType = "image/jpeg";
 

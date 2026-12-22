@@ -179,9 +179,31 @@ test.describe("the cover", () => {
       await page.setViewportSize({ width, height });
       await page.goto("/", { waitUntil: "load" });
       await page.addStyleTag({ content: ".measure-bg .cover *{color:transparent!important;text-decoration-color:transparent!important}.cover *{transition:none!important}" });
-      // Every layer: the headline stands on the city, which is a picture of its own in front of the sky.
-      await expect.poll(() => page.locator("#top .cover-box img").evaluateAll((all) => all.length > 2 && all.every((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0))).toBe(true);
+      await expect.poll(() => page.locator("#top .cover-box img").evaluateAll((all) => all.length === 1 && all.every((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0))).toBe(true);
       expect(await measure(page, ".cover", 0)).toEqual([]);
+    });
+  }
+});
+
+// The last page: links, facts and small print straight on the night sky and the water.
+test.describe("the last page", () => {
+  test.use(still);
+  for (const [width, height] of [[1440, 900], [1920, 1080], [1280, 600], [1024, 768], [820, 1180], [390, 844], [320, 568], [844, 390]] as const) {
+    test(`every text on the last page keeps AA contrast at ${width}x${height}`, async ({ page }) => {
+      await page.setViewportSize({ width, height });
+      await page.goto("/", { waitUntil: "load" });
+      await page.addStyleTag({ content: HIDE_TEXT + ".measure-bg .last *{color:transparent!important;text-decoration-color:transparent!important}.last *{transition:none!important}" });
+      const { top, end } = await page.locator(".last").evaluate((el) => ({ top: el.getBoundingClientRect().top + scrollY, end: document.documentElement.scrollHeight - innerHeight }));
+      await scrollToY(page, top, 200);
+      await expect.poll(() => page.locator(".house img").evaluateAll((all) => all.every((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0)), { timeout: 40_000 }).toBe(true);
+      const bad: string[] = [];
+      for (let y = top - height * 0.5; ; y += height * 0.5) {
+        await scrollToY(page, Math.min(y, end), 250);
+        bad.push(...(await measure(page, ".last")));
+        if (y >= end) break;
+      }
+      expect(Array.from(new Set(bad))).toEqual([]);
+      expect(measured).toBeGreaterThan(30);
     });
   }
 });

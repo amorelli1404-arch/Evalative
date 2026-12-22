@@ -17,9 +17,8 @@ import "./closing/footer.css";
  * footer is also rendered inside prerendered client trees, and a computed
  * year would cause a hydration mismatch after New Year.
  *
- * It begins with the wordmark, except on the homepage: there the large name
- * of the closing scene stands right above, and the city of that photo goes on
- * under the footer's first lines (closing/footer.css).
+ * It begins with the wordmark. On the homepage it has no ground of its own: it
+ * stands on the photo of the last page (closing/LastPage.tsx, last-page.css).
  *
  * The status facts come from STAGE_FACTS, so they can't drift from the cover.
  * The credit line is PHOTO_CREDIT_LINE from photos.ts. `data-site-footer` is

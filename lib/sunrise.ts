@@ -1,7 +1,7 @@
 /**
- * lib/sunset.ts
+ * lib/sunrise.ts
  *
- * Today's sunset in Los Angeles, for the small corner detail on the homepage
+ * Today's sunrise in Los Angeles, for the small corner detail on the homepage
  * cover. Computed with the standard sunrise equation (solar declination and
  * hour angle, with -0.833 degrees for refraction and the sun's radius), so
  * nothing is fetched and nothing is typed in. Good to about two minutes.
@@ -19,8 +19,8 @@ const J2000 = 2451545;
 const UNIX_EPOCH_JD = 2440587.5;
 const DAY_MS = 86_400_000;
 
-/** The moment of sunset on the calendar day that `now` falls on in the place's own time zone. */
-export function sunset(now: Date, place: { lat: number; lng: number; timeZone: string } = LOS_ANGELES): Date {
+/** The moment of sunrise on the calendar day that `now` falls on in the place's own time zone. */
+export function sunrise(now: Date, place: { lat: number; lng: number; timeZone: string } = LOS_ANGELES): Date {
   // By parts, never by splitting a formatted date: the order and the signs differ between browser versions.
   const parts = new Intl.DateTimeFormat("en-US", { timeZone: place.timeZone, year: "numeric", month: "numeric", day: "numeric" }).formatToParts(now);
   const part = (type: "year" | "month" | "day") => Number(parts.find((p) => p.type === type)?.value);
@@ -33,12 +33,12 @@ export function sunset(now: Date, place: { lat: number; lng: number; timeZone: s
   const sinDeclination = sin(longitude) * sin(23.4397);
   const cosDeclination = Math.sqrt(1 - sinDeclination ** 2);
   const hourAngle = Math.acos((sin(-0.833) - sin(place.lat) * sinDeclination) / (cos(place.lat) * cosDeclination)) / RAD;
-  return new Date((transit + hourAngle / 360 - UNIX_EPOCH_JD) * DAY_MS);
+  return new Date((transit - hourAngle / 360 - UNIX_EPOCH_JD) * DAY_MS);
 }
 
-/** e.g. "4:48 PM", in Los Angeles time. */
-export function sunsetLabel(now: Date): string {
+/** e.g. "6:55 AM", in Los Angeles time. */
+export function sunriseLabel(now: Date): string {
   return new Intl.DateTimeFormat("en-US", { timeZone: LOS_ANGELES.timeZone, hour: "numeric", minute: "2-digit" })
-    .format(sunset(now))
+    .format(sunrise(now))
     .replace(/\u202f/g, " ");
 }

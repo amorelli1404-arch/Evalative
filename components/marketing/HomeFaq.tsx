@@ -7,13 +7,13 @@ import Question from "./closing/Question";
 import { useFolds } from "./closing/useFolds";
 import { COMING_NEXT, ROADMAP_UPDATED, WORKS_TODAY, type RoadmapItem } from "./roadmapData";
 import { StatusTag } from "./ui";
-import "./dawn.css";
+import "./faq.css";
 
 /**
  * components/marketing/HomeFaq.tsx
  *
  * The questions of chapter 07 "FAQ" (chapters/ChFaq.tsx supplies the section,
- * the h2, the sky and the closing scene): a list between hairlines, each
+ * the h2 and the night around it): a list between hairlines, each
  * question a native <details> (closing/Question.tsx).
  *
  * The trust questions are answered plainly (design brief §2.13, fixes C14 to

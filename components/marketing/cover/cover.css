@@ -1,14 +1,11 @@
-/* The homepage cover (components/marketing/Hero.tsx).
-   .cover-box has the photo's proportions; sky, sun, name and city are all
-   placed in shares of it. Measured numbers:
-   --ratio     width / height of the photo (or of its upright crop)
-   --base      where the name stands, as a share of the photo's height
-   --left      the photo is moved sideways so that the tallest tower (centre at
-               0.8382) stands in the notch between "v" and "e", 0.372 of the
-               name's width right of its middle, and the antenna beside the "t":
-               the towers stand in front of the name and hide none of it
-   --copy      room the copy needs at the foot of the first screen
+/* The homepage cover (components/marketing/Hero.tsx). The photo's own measures
+   are in dawn-photo.css. Here:
+   --word      the name's width
    --head      room the menu needs above the name
+   --clear     open sky between the name and the tallest tower
+   --skyline   where that tower ends on the screen: right under the name, or
+               lower where the photo would otherwise end far above the foot
+   --copy      room the copy needs at the foot of the first screen
    --hold      how far one scrolls before the first chapter starts over the cover:
                the name sets off, and the status line can be read */
 .cover-act {
@@ -42,20 +39,16 @@ html.motion-ok .cover-act + * {
 
 .cover {
   --screen: max(100svh, 600px);
-  --ratio: 1.58371;
-  --width: max(105vw, calc(var(--screen) * var(--ratio) * 1.04));
-  --height: calc(var(--width) / var(--ratio));
-  --word: min(95vw, calc(var(--screen) * 1.9));
-  --left: clamp(calc(100vw - var(--width)), calc(50vw + var(--word) * 0.372 - var(--width) * 0.8382), 0px);
-  --base: 0.442;
-  --copy: calc(var(--headline) * 3.66 + 126px); /* three lines, the button, the space around them */
+  --word: min(94vw, calc(var(--screen) * 1.5));
   --head: 80px;
-  /* The photo is lifted until the name on its line stands right under the menu. */
-  --top: max(calc(var(--screen) - var(--height)), min(0px, calc(var(--head) + var(--word) * 0.2117 - var(--height) * var(--base))));
-  --word-x: clamp(2.5vw, calc(var(--left) + var(--width) * 0.8382 - var(--word) * 0.872), calc(97.5vw - var(--word)));
+  --clear: calc(var(--word) * 0.035);
+  --below: 90px; /* plain ground under the photo, at most */
+  --skyline: max(calc(var(--head) + var(--word) * 0.2117 + var(--clear)), calc(var(--screen) - var(--below) - var(--ph) * (1 - var(--towers))));
+  --top: calc(var(--skyline) - var(--ph) * var(--towers));
+  --copy: calc(var(--headline) * 3.66 + 126px); /* three lines, the button, the space around them */
   --edge: clamp(20px, 3.4vw, 48px);
   --headline: min(6vw, clamp(1.4375rem, 1rem + 1vw, 2.125rem)); /* 6vw: three lines stay three lines on a 320px phone */
-  --ground: #100a07;
+  --ground: #120b0e;
   position: relative;
   overflow: hidden;
   overflow: clip;
@@ -63,106 +56,48 @@ html.motion-ok .cover-act + * {
   color: #f7f5ef;
   font-family: var(--font-montserrat);
 }
-/* Upright and square windows: the upright crop. */
-@media (max-aspect-ratio: 11/10) {
+/* The photo follows --screen, not the window, where the window is very low. */
+@media (min-aspect-ratio: 3/4) {
   .cover {
-    --ratio: 0.63348;
-    --width: max(103vw, calc(var(--screen) * var(--ratio) * 0.9));
-    /* More of the overhang on the right, so the sun stays whole. */
-    --left: calc((100vw - var(--width)) * 0.25);
-    --base: 0.44;
-    --word: min(93vw, calc(var(--screen) * 0.92));
+    --pw: max(102vw, calc(var(--screen) * 1.25));
+  }
+}
+@media (max-aspect-ratio: 3/4) {
+  .cover {
+    --pw: max(112vw, calc(var(--screen) * 0.62));
+    --head: 76px;
     --copy: 236px;
-    --top: min(0px, calc(var(--screen) - var(--copy) - var(--height) * 0.77));
-    --word-x: calc((100vw - var(--word)) / 2);
   }
 }
 
 .cover-box {
   position: absolute;
-  left: var(--left);
-  top: var(--top);
-  width: var(--width);
-  height: var(--height);
+  inset: 0;
   overflow: hidden;
-  background-size: 100% 100%;
-}
-.cover-sky,
-.cover-city {
-  position: absolute;
-  inset: 0;
-}
-/* Room for the layers to stand apart. */
-.cover-sky {
-  inset: -8px;
+  /* Above the photo its sky goes on, below it the ground. */
+  background: linear-gradient(180deg, var(--zenith) 0 calc(var(--top) + var(--ph) * 0.5), var(--ground) 0);
 }
 .cover-city {
-  inset: 0 -16px -8px;
-}
-.cover-city img {
-  object-fit: fill;
-}
-.cover-sky img {
-  object-fit: fill;
-}
-@media (max-aspect-ratio: 11/10) {
-  /* The placeholder and the sky are the whole photo: show PHOTO.cropX of them. */
-  .cover-box {
-    background-size: 250% 100%;
-    background-position: 30.83% 0;
-  }
-  .cover-sky {
-    left: calc(var(--crop-x) / var(--crop-w) * -100%);
-    right: auto;
-    width: calc(100% / var(--crop-w));
-  }
-  .cover-city {
-    inset: 0;
-  }
-  /* The upright photo can end above the foot of the screen: it runs out into the ground colour. */
-  .cover-box::after {
-    content: "";
-    position: absolute;
-    inset: 78% 0 0;
-    background: linear-gradient(180deg, rgb(16 10 7 / 0), var(--ground));
-  }
-}
-/* Night over the sky, by scroll. */
-.cover-dusk {
   position: absolute;
-  inset: 0;
-  opacity: 0;
-  background: linear-gradient(180deg, #14060f 0, #2a0d1c 45%, #57182a 78%, #7a2a24 100%);
+  inset: var(--top) 0 auto;
+  height: var(--ph);
 }
-.cover-sun {
-  --x: var(--sun-x);
-  --w: var(--sun-w);
+/* The city goes dark towards its foot: the words stand there. */
+.cover-city::after {
+  content: "";
   position: absolute;
-  left: calc((var(--x) - var(--w) / 2) * 100%);
-  /* Where the photo has it, but always whole above the copy (its disc is 0.056 of the width high from the middle). */
-  top: calc(min(var(--height) * var(--sun-y), var(--screen) - var(--copy) - var(--top) - var(--width) * 0.056) - var(--height) * var(--sun-h) / 2);
-  width: calc(var(--w) * 100%);
-  height: calc(var(--sun-h) * 100%);
-  max-width: none;
+  inset: calc(var(--city) * 100%) 0 -2px;
+  background: linear-gradient(180deg, rgb(18 11 14 / 0) 0, rgb(18 11 14 / 0.42) 22%, rgb(18 11 14 / 0.7) 60%, var(--ground) 100%);
 }
-@media (max-aspect-ratio: 11/10) {
-  .cover-sun {
-    --x: calc((var(--sun-x) - var(--crop-x)) / var(--crop-w));
-    --w: calc(var(--sun-w) / var(--crop-w));
-  }
-}
-/* Low windows: no room between the name and the copy, so the sun goes down beside the headline (14em wide), behind the towers. */
-@media (max-height: 699px) and (min-aspect-ratio: 11/10) {
-  .cover-sun {
-    left: calc(var(--edge) + var(--headline) * 14.2 + 16px + var(--width) * 0.056 - var(--left) - var(--width) * var(--w) / 2);
-    top: calc((0.56 - var(--sun-h) / 2) * 100%);
-  }
+.cover-foot {
+  position: absolute;
+  inset: calc(var(--top) + var(--ph) * var(--city)) 0 0;
+  pointer-events: none;
 }
 .cover-word {
   position: absolute;
-  left: calc(var(--word-x) - var(--left));
-  /* On its line (0.2117 = ascent / width of the wordmark), but never up against the menu. */
-  top: max(calc(var(--height) * var(--base) - var(--word) * 0.2117), calc(var(--head) - var(--top)));
+  left: calc(50% - var(--word) / 2);
+  top: calc(var(--skyline) - var(--clear) - var(--word) * 0.2117);
   width: var(--word);
 }
 .cover-word svg {
@@ -197,7 +132,7 @@ html.motion-ok .cover-act + * {
   pointer-events: none;
 }
 
-/* One entrance: the letters rise from the horizon while the view settles.
+/* One entrance: the letters rise from their own line while the view settles.
    Transforms only, from the first paint and without JS. */
 @keyframes cover-settle {
   from { transform: scale(1.05); }
@@ -232,15 +167,9 @@ html.motion-ok .cover-card {
   min-height: var(--screen);
   padding: 0 var(--edge) clamp(24px, 4.4svh, 44px);
   /* The ground a little darker where the copy stands (AA on every screen shape). */
-  background: linear-gradient(0deg, rgb(16 10 7 / 0.5), rgb(16 10 7 / 0.34) calc(var(--copy) - 40px), rgb(16 10 7 / 0) calc(var(--copy) + 70px));
+  background: linear-gradient(0deg, rgb(18 11 14 / 0.5), rgb(18 11 14 / 0.36) calc(var(--copy) - 40px), rgb(18 11 14 / 0) calc(var(--copy) + 50px));
 }
-/* There the sun stands beside the copy: the darker ground keeps to the corner. */
-@media (max-height: 699px) and (min-aspect-ratio: 11/10) {
-  .cover-screen {
-    background: radial-gradient(60% 84% at 0 100%, rgb(16 10 7 / 0.7), rgb(16 10 7 / 0.5) 50%, rgb(16 10 7 / 0));
-  }
-}
-/* Where the photo is and when the sun sets there today: in the logo's place,
+/* Where the photo is and when the sun rises there today: in the logo's place,
    which is empty while the large name is on the screen. */
 .cover-corners {
   position: absolute;
@@ -249,7 +178,7 @@ html.motion-ok .cover-card {
   font-size: 13px;
   font-weight: 500;
   line-height: 1.5;
-  color: #fff;
+  color: #1a1a1a;
   font-variant-numeric: lining-nums tabular-nums;
 }
 .cover-corners p {
@@ -535,12 +464,8 @@ html:not(.js) .cover-card__tabs {
   .cover {
     --screen: max(100svh, 340px);
     --word: min(46vw, calc(var(--screen) * 0.95));
+    --head: 66px;
     --copy: 178px;
-  }
-  /* On the left, where the sky is open: in the middle the towers would hide half of it. */
-  .cover-word {
-    left: calc(var(--edge) - var(--left));
-    top: calc(70px - var(--top));
   }
   .cover-screen {
     padding-bottom: 18px;

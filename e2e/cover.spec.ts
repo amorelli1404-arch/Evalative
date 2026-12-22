@@ -1,7 +1,7 @@
 import { SAMPLES, SAMPLE_ORDER } from "../lib/marketingSamples";
 import { expect, isMobileProject, scrollToY, test } from "./fixtures";
 
-// The cover: one photo, the name standing flat behind the skyline, one button, one glass card.
+// The cover: one photo, the name standing flat in its sky, one button, one glass card.
 test("one filled button, and the header's own is filled only once the cover's is covered", async ({ page }, info) => {
   await page.goto("/");
   const cover = page.locator("#top");
@@ -165,12 +165,12 @@ test("the cover is flat layers, nothing is drawn on a canvas", async ({ page }) 
   for (const y of [150, 450, 700, 1200, 0]) await scrollToY(page, y, 200);
   await expect(page.locator("canvas")).toHaveCount(0);
   const layers = await page.locator(".cover-box").evaluate((box) => Array.from(box.children).map((el) => el.classList[0]));
-  expect(layers).toEqual(["cover-sky", "cover-sun", "cover-word", "cover-city"]);
+  expect(layers).toEqual(["cover-city", "cover-word"]);
   expect(errors.filter((m) => !/clerk/i.test(m))).toEqual([]);
 });
 
 test("a browser that writes dates another way keeps the page", async ({ page }) => {
-  // The corner's sunset once took the whole page down where en-CA dates read 12/21/2026 (ICU 72).
+  // The corner's sunrise once took the whole page down where en-CA dates read 12/21/2026 (ICU 72).
   await page.addInitScript(() => {
     const real = Object.getOwnPropertyDescriptor(Intl.DateTimeFormat.prototype, "format")!;
     Object.defineProperty(Intl.DateTimeFormat.prototype, "format", { ...real, get: () => () => "12/21/2026" });
@@ -196,73 +196,24 @@ test.describe("reduced motion", () => {
   });
 });
 
-// The city is a cut-out: its own alpha says where a tower stands.
-test("the towers stand beside the letters, not in front of them", async ({ page }, info) => {
+test("the name stands in the open sky: over the towers, clear of the headline and the glass card", async ({ page }, info) => {
   test.skip(info.project.name !== "chromium-desktop", "geometry: once is enough");
   await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const [width, height] of [[2560, 1080], [1920, 1080], [1600, 1200], [1440, 900], [1366, 640], [1280, 720], [1280, 600], [1024, 768], [820, 1180], [390, 844]]) {
-    await page.setViewportSize({ width, height });
-    await page.goto("/", { waitUntil: "load" });
-    const hidden = await page.evaluate(async () => {
-      const img = document.querySelector<HTMLImageElement>(".cover-city img")!;
-      await img.decode();
-      const box = img.getBoundingClientRect();
-      const svg = document.querySelector<SVGSVGElement>(".cover-word svg")!;
-      const word = svg.getBoundingClientRect();
-      const w = Math.round(word.width), h = Math.round(word.height);
-      const layer = () => {
-        const c = document.createElement("canvas");
-        c.width = w;
-        c.height = h;
-        return c.getContext("2d")!;
-      };
-      const city = layer();
-      city.drawImage(img, box.x - word.x, box.y - word.y, box.width, box.height);
-      const towers = city.getImageData(0, 0, w, h).data;
-      const view = svg.viewBox.baseVal;
-      return Array.from(svg.querySelectorAll("path")).map((path) => {
-        const one = layer();
-        one.scale(w / view.width, h / view.height);
-        one.translate(-view.x, -view.y);
-        one.fill(new Path2D(path.getAttribute("d")!));
-        const ink = one.getImageData(0, 0, w, h).data;
-        let all = 0, gone = 0;
-        for (let i = 3; i < ink.length; i += 4) {
-          if (ink[i] < 128) continue;
-          all++;
-          if (towers[i] > 128) gone++;
-        }
-        return Math.round((gone / all) * 100);
-      });
-    });
-    expect(Math.max(...hidden), `${width}x${height}: ${hidden.join(" ")}`).toBeLessThanOrEqual(18);
-  }
-});
-
-test("the glass card and the sun keep clear of the name and the headline", async ({ page }, info) => {
-  test.skip(info.project.name !== "chromium-desktop", "geometry: once is enough");
-  await page.emulateMedia({ reducedMotion: "reduce" });
-  for (const [width, height] of [[2560, 1080], [1920, 1080], [1440, 900], [1366, 640], [1280, 720], [1280, 600], [1024, 768], [1024, 640]]) {
+  for (const [width, height] of [[2560, 1080], [1920, 1080], [1600, 1200], [1440, 900], [1366, 640], [1280, 720], [1280, 600], [1024, 768], [1024, 640], [820, 1180], [390, 844], [360, 640]]) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
     const m = await page.evaluate(() => {
       const rect = (sel: string) => document.querySelector(sel)!.getBoundingClientRect();
-      const word = rect(".cover-word svg"), card = rect(".cover-card"), sun = rect(".cover-sun"), h1 = rect("#hero-title span");
-      const photo = document.querySelector<HTMLElement>(".cover-box")!.offsetWidth;
-      const r = photo * 0.056, x = sun.x + sun.width / 2, y = sun.y + sun.height / 2;
-      // The words themselves: the lines are blocks as wide as the column.
-      const right = Math.max(
-        ...Array.from(document.querySelectorAll("#hero-title span")).map((line) => {
-          const words = document.createRange();
-          words.selectNodeContents(line.firstChild!);
-          return words.getBoundingClientRect().right;
-        }),
-      );
-      const besideOrAbove = x - r >= right - 2 || y + r <= h1.top + 6;
-      return { card: Math.round(card.top - word.bottom), besideOrAbove };
+      const photo = rect(".cover-city img"), word = rect(".cover-word svg"), h1 = rect("#hero-title"), card = rect(".cover-card");
+      const tallest = Number(getComputedStyle(document.querySelector(".cover")!).getPropertyValue("--towers"));
+      const meets = (r: DOMRect) => r.top < word.bottom && r.bottom > word.top && r.left < word.right && r.right > word.left;
+      return { over: Math.round(photo.top + photo.height * tallest - word.bottom), headline: meets(h1), card: meets(card), menu: Math.round(word.top - rect("[data-site-header] .header-row").bottom) };
     });
-    expect(m.card, `card under the name at ${width}x${height}`).toBeGreaterThanOrEqual(0);
-    expect(m.besideOrAbove, `sun and headline at ${width}x${height}`).toBe(true);
+    const at = `${width}x${height}`;
+    expect(m.over, `letters over the tallest tower at ${at}`).toBeGreaterThanOrEqual(-4);
+    expect(m.headline, `headline at ${at}`).toBe(false);
+    expect(m.card, `card at ${at}`).toBe(false);
+    expect(m.menu, `menu at ${at}`).toBeGreaterThanOrEqual(0);
   }
 });
 

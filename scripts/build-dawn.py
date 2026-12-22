@@ -17,7 +17,7 @@ Needs numpy and Pillow; nothing here runs in the site's build.
 The photo ends a little above the towers. Its sky goes on upwards in its own
 colours: what is seen in the lowest third is mirrored at the old edge, drawn
 wider and softer the higher it lies, and all of it runs out into one colour,
-ZENITH. The page behind the photo has the same colour (dawn.css --zenith), so
+ZENITH. The page behind the photo has the same colour (cover/dawn-photo.css --zenith), so
 the picture has no upper edge. The city itself is untouched; two distant
 airliners, which looked like dust, are painted out.
 """
@@ -30,7 +30,7 @@ ROOT = Path(__file__).resolve().parent.parent
 SRC = ROOT / "assets-src/photos/Q-la-sunrise.jpg"
 OUT = ROOT / "public/photos"
 
-ZENITH = np.array([240, 220, 213], np.float32)  # dawn.css --zenith
+ZENITH = np.array([240, 220, 213], np.float32)  # cover/dawn-photo.css --zenith
 WIND = 2.6  # the mirrored clouds lean by this much, so that they go on in the direction they came from
 ROOM = 0.32  # new sky, as a share of the width
 UPRIGHT = (0.3455, 0.7455)  # share of the width kept for upright screens

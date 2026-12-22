@@ -50,7 +50,6 @@ export const PHOTOS: Record<PhotoKey, ChapterPhotoAsset> = {
 };
 
 const UNSPLASH_LICENSE = "https://unsplash.com/license";
-const PEXELS_LICENSE = "https://www.pexels.com/license/";
 const CC_BY_4 = "https://creativecommons.org/licenses/by/4.0/";
 const CREDITS_FILE = "/hero/CREDITS.md";
 
@@ -63,10 +62,8 @@ const link = (href: string, text: string) => createElement("a", { key: href, hre
 export const PHOTO_CREDIT_LINE: ReactNode = createElement(
   Fragment,
   null,
-  "Photos: Jonathan Ikemura, Clay Banks, Roberto Nickson, Naomi August, Kevin Wu, Logan Voss and Martin Adams on ",
+  "Photos: Jonathan Ikemura, Clay Banks, Roberto Nickson, Naomi August, Kevin Wu, Logan Voss, Martin Adams and Keith Polischuk on ",
   link(UNSPLASH_LICENSE, "Unsplash"),
-  "; Soly Moses on ",
-  link(PEXELS_LICENSE, "Pexels"),
   ". Representative photos, not the sample home; sources are listed in ",
   link(CREDITS_FILE, "credits"),
   '. Drone-tour film rendered from "Residence | A Place That Never Existed" by Gezin Studio, ',

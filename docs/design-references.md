@@ -11,14 +11,13 @@ Paths are inside `components/marketing/` unless they start with another folder.
 | Score | Reference | Licence | What we took | Where it is |
 |---|---|---|---|---|
 | 8.4 | [Samara, Backyard](https://www.samara.com/backyard) | Idea only | A flat, thin name over a real house at dusk is enough. No depth, no effect on the letters, one slow rise. | The cover: `Hero.tsx`, `cover/` |
-| 8.2 | [53 West 53](https://www.53w53.com/) | Idea only | A sunset skyline as the cover, and a page that ends on the name at full width. | The cover; the end of the homepage: `Footer.tsx` |
+| 8.2 | [53 West 53](https://www.53w53.com/) | Idea only | A skyline as the cover, with the name in its sky. | The cover: `Hero.tsx` |
 | 7.9 | [111 West 57th Street](https://www.111w57.com/) | Idea only | The large name gets smaller with the scroll and becomes the logo in the menu, so cover and page are one movement. | `cover/useCoverMotion.ts` |
 | 7.9 | [Hanna Stína](https://www.hannastina.is) (found in the Osmo showcase) | Idea only | One flat name as wide as the screen, striking by size and letterform alone. | The width of the name: `cover/cover.css` |
 | 7.2 | [Culdesac](https://culdesac.com/) | Idea only | A name laid straight on a photograph, where the picture is plain. | The name stands in the sky, not on the city |
-| 6.9 | [Rivian](https://rivian.com/) | Idea only | A flat name behind a cut-out subject reads as depth without any 3D. | The skyline stands in front of the name's feet: `scripts/build-cover.py` |
 | 6.6 | [Kereliott](https://kereliott.com/) | Idea only | The name standing on the edge of the picture like letters on a wall. | The name's line above the roofs |
-| | Fieldline cover (a clip the owner sent; no public link) | Idea only | One giant word behind a real landscape, a small card in one corner, plain facts at the edges. | The composition of the cover |
-| | [Sunrise equation](https://en.wikipedia.org/wiki/Sunrise_equation) | CC BY-SA article: the formula only | The time of today's sunset, worked out in the browser instead of typed in. | The line in the cover's corner: `lib/sunset.ts` |
+| | Fieldline cover (a clip the owner sent; no public link) | Idea only | One giant word in the sky of a real landscape, a small card in one corner, plain facts at the edges. | The composition of the cover |
+| | [Sunrise equation](https://en.wikipedia.org/wiki/Sunrise_equation) | CC BY-SA article: the formula only | The time of today's sunrise, worked out in the browser instead of typed in. | The line in the cover's corner: `lib/sunrise.ts` |
 
 ## The chapters
 
@@ -34,7 +33,8 @@ Paths are inside `components/marketing/` unless they start with another folder.
 | 6.8 | [Mosaicist](https://www.mosaicist.com/) (found in the Osmo showcase) | Idea only | Something that isn't ready stands in the row like the others and simply says so. | "Planned" on the fourth decision |
 | 6.6 | [Slideshow Animations, demo 1](https://github.com/codrops/SlideshowAnimations), Codrops | MIT | The picture inside a frame moves a little against the slide, which gives depth. | The rooms: `tours/RoomSlides.tsx` |
 | 6.2 | [Accordion Gallery](https://www.reactbits.dev/components/accordion-gallery), React Bits | MIT + Commons Clause | How wide the open photo is against the closed ones, and an opening of about 0.65 s. | `decisions/DecisionGallery.tsx` |
-| 6.2 | [Footer 16 and 27](https://github.com/WatermelonCorp/watermellon-registry), Watermelon UI | MIT | A photograph at the end of the page with the name as one flat word, and the links quietly below it. | `Footer.tsx`, `dawn.css` |
+| 7.0 | [Fogo Island Inn, footer](https://fogoislandinn.ca/) | Idea only | One building with its lights on in a photograph at nightfall, and the footer's text straight on the picture. Ours keeps the small print on the dark water, where it can be read. | The last page: `closing/LastPage.tsx`, `closing/last-page.css` |
+| 6.2 | [Footer 16 and 27](https://github.com/WatermelonCorp/watermellon-registry), Watermelon UI | MIT | A photograph at the end of the page, and the links quietly on it. | The last page: `closing/LastPage.tsx` |
 | 6.0 | [Primora](https://primora.xyz/) (found in the Osmo showcase) | Idea only | Open columns between hairlines on one baseline, instead of three boxes. | Pricing: `pricing.css` |
 | 6.0 | [Savvy Wealth, independence](https://www.savvywealth.com/independence) | Idea only | A sober comparison table with its own column only a shade lighter, and no red crosses. | `ComparisonMatrix.tsx` |
 | 5.9 | [Carousel](https://www.reactbits.dev/components/carousel), React Bits | MIT + Commons Clause | One wide picture, dimmed neighbours at the edges, a fine progress line and two arrows. | `tours/RoomSlides.tsx` |
@@ -68,7 +68,7 @@ All 825 designs in the [MotionSites](https://motionsites.ai) library were looked
 | 8.0 | [Solarly](https://motionsites.ai/?prompt=lumen-roof-hero) | A two-part switch under one house, each half with its own answer. | Not built: we have no honest before-and-after photo |
 | 8.0 | [Lume](https://motionsites.ai/?prompt=pet-diagnostics) | Our column of the comparison is one raised strip from head to last row. | Built: `ComparisonMatrix.tsx`, `independence.css` |
 | 7.7 | [Aeris](https://motionsites.ai/?prompt=infinity-zoom) | A small card names the room that comes next. | Not built: beside the open room one already sees the next one |
-| 7.5 | [Driftbar](https://motionsites.ai/?prompt=macos-widget) | The large name at the page's end sinks into the haze. | Built: the feet of the name take the colour of the horizon, `closing/`, `dawn.css` |
+| 7.5 | [Driftbar](https://motionsites.ai/?prompt=macos-widget) | The large name sinks into the haze. | Built: the feet of the cover's name take the colour of the horizon, `Hero.tsx`, `cover/cover.css` |
 | 7.5 | [Cutora](https://motionsites.ai/?prompt=cutora) | A city at golden hour, one calm sheet with the form. | Built, with the city at night: `page/about/AuthPage.tsx`, `page/auth.css` |
 | 6.7 | [Verane](https://motionsites.ai/?prompt=skyline-homes) | One tower crosses the large name between two letters. | Our cover did this already |
 

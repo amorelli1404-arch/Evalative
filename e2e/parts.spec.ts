@@ -124,12 +124,11 @@ test("7: a question opens, turns round while it moves, and closes for good", asy
   await expect(question).not.toHaveAttribute("data-fold", /.*/);
 });
 
-test("the footer carries the logo on every page but the homepage, which ends in the name itself", async ({ page }) => {
-  await page.goto("/", { waitUntil: "load" });
-  await expect(page.locator("[data-footer-logo]")).toBeHidden();
-  await expect(page.locator(".dawn__word svg")).toHaveCount(1);
-  await page.goto("/about", { waitUntil: "load" });
-  await expect(page.locator("[data-footer-logo]")).toBeVisible();
+test("the footer carries the logo on every page", async ({ page }) => {
+  for (const path of ["/", "/about"]) {
+    await page.goto(path, { waitUntil: "load" });
+    await expect(page.locator("[data-footer-logo]")).toBeVisible();
+  }
 });
 
 test("nothing on the page changes its height while the scripts arrive", async ({ page }) => {

@@ -232,19 +232,3 @@ test.describe("the sample report", () => {
     await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
   });
 });
-
-test("the menu makes way for the name at the page's end, and comes back", async ({ page }) => {
-  await page.goto("/");
-  await ready(page);
-  const bar = page.locator("[data-site-header]");
-  const bottom = () => bar.evaluate((el) => el.getBoundingClientRect().bottom);
-  await scrollElementToTop(page, '[data-wordmark="closing"]', 40, 700);
-  await expect.poll(bottom).toBeLessThanOrEqual(0);
-  await scrollElementToTop(page, "#faq-title", 200, 700);
-  await expect.poll(bottom).toBeGreaterThan(40);
-  // With the keyboard it is there all the same.
-  await scrollElementToTop(page, '[data-wordmark="closing"]', 40, 700);
-  await expect.poll(bottom).toBeLessThanOrEqual(0);
-  await bar.locator("a").first().evaluate((el: HTMLElement) => el.focus({ focusVisible: true, preventScroll: true } as FocusOptions));
-  await expect.poll(bottom).toBeGreaterThan(40);
-});

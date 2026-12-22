@@ -21,8 +21,7 @@
  * - Theme follows what is painted under the rail (sampled at its top,
  *   middle and bottom): dark on ink, light on ivory/white. Where it
  *   straddles two backgrounds or sits on a photo, and while the 01 film
- *   track is active (evalative:cinema), it gets an 88% ink backing (in the
- *   one light chapter, 07, a light one).
+ *   track is active (evalative:cinema), it gets an 88% ink backing.
  * - Hidden over the cover and the footer and while a dialog is open; it
  *   fades in (280ms) just after 01 crosses the middle. :focus-within always
  *   shows it, so a keyboard user never tabs into an invisible control.
@@ -37,7 +36,7 @@
  */
 
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
-import { CHAPTERS, chapterIndex, chapterNumber, getChapter, isChapterId, type ChapterId } from "./chapters/chapters";
+import { CHAPTERS, chapterIndex, chapterNumber, isChapterId, type ChapterId } from "./chapters/chapters";
 import { useActiveChapter } from "./chapters/useActiveChapter";
 import { flyTo } from "./light/scroll";
 import "./nav.css";
@@ -248,11 +247,9 @@ export default function ProgressRail() {
   const under = useThemeUnderRail(railRef, cinema, active);
   const dialogOpen = useDialogOpen(railRef);
 
-  // A backing inside the film, and wherever the rail straddles two backgrounds or sits on a photo:
-  // ink, or paper in the one light chapter.
+  // An ink backing inside the film, and wherever the rail straddles two backgrounds or sits on a photo.
   const panel = cinema || under.mixed;
-  const morning = !cinema && active !== null && getChapter(active).theme === "ivory";
-  const dark = panel ? !morning : under.tone === "dark";
+  const dark = panel || under.tone === "dark";
   const activeIndex = active ? chapterIndex(active) : -1;
   // In 01 it waits a little longer, until the cover's headline and button have scrolled past it.
   const shown = active !== null && !overFooter && (activeIndex > 0 || progress > 0.02);

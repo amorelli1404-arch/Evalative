@@ -1,5 +1,7 @@
 #!/usr/bin/env python3
-"""Builds the layers of the homepage cover (public/hero/sunset-*) from one photo.
+"""Not used any more: the cover is now Los Angeles at first light (build-dawn.py).
+
+Built the layers of the sunset cover (public/hero/sunset-*) from one photo.
 
 Photo: Soly Moses, "Stunning Los Angeles Sunset Skyline View", Pexels 28451047
 (Pexels License). Save the full-size original as assets-src/photos/I-la-sunset.jpg

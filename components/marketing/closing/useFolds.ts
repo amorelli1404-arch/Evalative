@@ -3,7 +3,7 @@
 import { useEffect, type RefObject } from "react";
 import { motionAllowed, ScrollTrigger } from "../motion/gsap";
 
-/** A little longer than the transition of .qa__fold (dawn.css). */
+/** A little longer than the transition of .qa__fold (faq.css). */
 const SHUT_AFTER = 360;
 
 /**

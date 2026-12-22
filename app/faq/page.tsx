@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import DawnPhoto from "../../components/marketing/closing/DawnPhoto";
+import DawnPhoto from "../../components/marketing/cover/DawnPhoto";
 import EveningPage, { PageOpener } from "../../components/marketing/page/EveningPage";
 import FaqList from "../../components/marketing/page/faq/FaqList";
 import { buttonProps } from "../../components/marketing/ui";

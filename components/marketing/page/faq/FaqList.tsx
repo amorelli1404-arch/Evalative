@@ -3,7 +3,7 @@
 // components/marketing/page/faq/FaqList.tsx
 //
 // The questions of /faq in four groups (questions.ts), each a list between
-// hairlines as on the homepage (closing/Question.tsx, dawn.css .qa). From
+// hairlines as on the homepage (closing/Question.tsx, faq.css .qa). From
 // 1024px the names of the groups and the search stand beside them and stay in
 // view; a gold line marks the group one is reading.
 //
@@ -17,7 +17,7 @@ import Question from "../../closing/Question";
 import { useFolds } from "../../closing/useFolds";
 import { flyTo } from "../../light/scroll";
 import { GROUPS, mentions, plain, QUESTION_COUNT, wordsOf, type Group } from "./questions";
-import "../../dawn.css";
+import "../../faq.css";
 import "../faq-page.css";
 
 function QuestionGroup({ group, words }: { group: Group; words: string[] }) {

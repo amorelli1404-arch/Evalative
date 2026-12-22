@@ -2,8 +2,8 @@
 
    The whole site speaks the language of its cover: a real photograph from edge
    to edge, the team's letters large on it, one sheet of dark glass where there
-   is something to read, one gold button. One Los Angeles evening from sunset
-   (cover) through the night to first light (page end).
+   is something to read, one gold button. The homepage is one day: first light on
+   the cover, the evening through the chapters, midnight at the end.
 
    Shared parts. Everything else belongs to its chapter's own file.
      .title        a chapter's or page's name, in the letters of the logo
@@ -219,7 +219,11 @@
 .evening .chapter[data-hour="night"] { --veil: 12 11 20; }
 .evening .chapter[data-hour="deep"] { --veil: 14 9 16; }
 .evening .chapter[data-hour="late"] { --veil: 16 10 16; }
-.evening .chapter[data-hour="dawn"] { --veil: 250 240 228; }
+.evening .chapter[data-hour="midnight"] { --veil: 4 18 44; }
+.evening .chapter[data-hour="dawn"] {
+  --veil: 240 220 213;
+  background-color: #f0dcd5; /* the sky of cover/DawnPhoto.tsx */
+}
 
 /* ---- The visitor's light ---------------------------------------------------- */
 .hand-light {

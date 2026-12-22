@@ -12,7 +12,8 @@ import ChMethod from "./chapters/ChMethod";
 import ChIndependence from "./chapters/ChIndependence";
 import ChPricing from "./chapters/ChPricing";
 import ChFaq from "./chapters/ChFaq";
-import Footer from "./Footer";
+import { getChapter } from "./chapters/chapters";
+import LastPage from "./closing/LastPage";
 import BackToTop from "./light/BackToTop";
 import LightLayer from "./light/LightLayer";
 import "./evening.css";
@@ -26,15 +27,15 @@ import "./evening.css";
  *
  * Order (build-spec §1 + OWNER FINAL DECISIONS, 18 Dec 2026; numbers come
  * from the array order in chapters/chapters.ts):
- *   cover (Hero)     Los Angeles at sunset, unnumbered, with the status line
+ *   cover (Hero)     Los Angeles at first light, unnumbered, with the status line
  *   1 tours          ChTours         the film, then the rooms one by one
  *   2 decisions      ChDecisions     four tall photographs, the sample (#demo)
  *   3 verdict        ChVerdict       the four-part answer on one sheet
  *   4 how-it-works   ChMethod        three steps beside one picture
  *   5 independence   ChIndependence  Long Beach at dusk, the comparison
  *   6 pricing        ChPricing       three plans on one sheet, the waitlist
- *   7 faq            ChFaq           questions, first light, the name
- *   footer
+ *   7 faq            ChFaq           questions, at night
+ *   last page        LastPage        one house with its lights on: the invitation and the footer
  *
  * Hand-off to the demo (the cover's button): set the prefill
  * and scroll the demo card into view. The demo focuses its first answer
@@ -72,9 +73,9 @@ export default function HomePageContent() {
           <ChMethod onTrySample={trySample} />
           <ChIndependence onComparePlans={comparePlans} />
           <ChPricing />
-          <ChFaq onTrySample={trySample} />
+          <ChFaq />
         </main>
-        <Footer />
+        <LastPage cta={getChapter("faq").cta} onTrySample={trySample} />
       </div>
       <BackToTop />
       <LightLayer />

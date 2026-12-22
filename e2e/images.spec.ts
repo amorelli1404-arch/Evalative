@@ -19,10 +19,10 @@ async function checkImages(page: Page, dpr: number) {
   });
   await page.goto("/", { waitUntil: "load" });
 
-  // The cover is one photo in layers: its sky and its city come first. Below it, every picture waits.
+  // The cover's photo comes first. Below it, every picture waits.
   const first = await page.locator('img[fetchpriority="high"]').evaluateAll((imgs) => imgs.map((img) => Boolean(img.closest("#top"))));
-  expect(first).toEqual([true, true]);
-  const notLazy = await page.locator("main img").evaluateAll((imgs) =>
+  expect(first).toEqual([true]);
+  const notLazy = await page.locator("main img, .last img").evaluateAll((imgs) =>
     imgs.filter((img) => !img.closest("#top") && img.getAttribute("loading") !== "lazy").map((img) => img.outerHTML.slice(0, 120)),
   );
   expect(notLazy).toEqual([]);

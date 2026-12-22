@@ -6,8 +6,7 @@
 // once the cover is out of sight. Where the page has a free margin (from
 // 1440px) it stays there; on narrower windows it would lie over the text, so
 // it comes when one scrolls back up (or reaches the end) and goes when one
-// reads on. It keeps clear of the film and of the name at the end of the page.
-// It moves focus to the headline.
+// reads on. It keeps clear of the film. It moves focus to the headline.
 
 import { useEffect, useRef, useState } from "react";
 import { flyTo } from "./scroll";
@@ -39,10 +38,8 @@ export default function BackToTop() {
         }
         last = y;
       }
-      const name = document.querySelector(".dawn__word")?.getBoundingClientRect();
-      const overName = Boolean(name) && name!.top < window.innerHeight - 8 && name!.bottom > window.innerHeight - 80;
       const back = up && turned - y > 140;
-      setShown(y > window.innerHeight * 1.4 && !overName && (roomy.matches || back || y > all - 80));
+      setShown(y > window.innerHeight * 1.4 && (roomy.matches || back || y > all - 80));
     };
     const onScroll = () => {
       if (!queued) queued = requestAnimationFrame(read);

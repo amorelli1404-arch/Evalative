@@ -65,10 +65,10 @@ const LogInLink = ({ late = false }: { late?: boolean }) => (
  * components/marketing/Header.tsx (shared by every page)
  *
  * The team's wordmark, the links and one button. `overlay` (homepage only):
- * on the cover the links stand on the sky without a bar, and the large name of
- * the cover takes the logo's place; it travels up here as one scrolls, and the
- * bar of dark glass comes with it (nav.css, cover/useCoverMotion.ts). At first
- * light (07, the footer) the bar is light and the logo navy. The other pages
+ * on the cover the links stand on the morning sky without a bar, and the large
+ * name of the cover takes the logo's place; it travels up here as one scrolls,
+ * and the bar comes with it (nav.css, cover/useCoverMotion.ts): light with the
+ * navy logo over the bright sky, dark glass over everything after it. The other pages
  * of the evening (page/EveningPage.tsx) pass their first hour as `evening`; on
  * the dashboards it also takes its own room (`inFlow`).
  *
@@ -115,9 +115,8 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
   const overFooter = useOverFooter();
   const cinema = useCinemaActive();
   const active = home ? activeId : null;
-  const hour = useHourUnderBar(home || Boolean(evening), evening ?? "sunset");
+  const hour = useHourUnderBar(home || Boolean(evening), evening ?? "dawn");
   const coverButtonGone = useCoverButtonGone(home);
-  const underName = useUnderClosingName(home);
 
   useEffect(() => {
     if (!overlay) return;
@@ -212,7 +211,7 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
 
   const onCover = overlay && !scrolled && !open;
   const paper = !(home || evening) || hour === "dawn";
-  const hidden = (hiddenByScroll || underName) && !open && !sheet;
+  const hidden = hiddenByScroll && !open && !sheet;
   const showChapterUi = home && active !== null && !overFooter;
 
   return (
@@ -388,19 +387,19 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
 /* The evening under the bar                                           */
 /* ------------------------------------------------------------------ */
 
-/** The hour of the chapter that is passing under the bar; "sunset" on the cover, "dawn" over the footer. */
-function useHourUnderBar(on: boolean, first: ChapterHour | "sunset"): ChapterHour | "sunset" {
+/** The hour of what is passing under the bar: "dawn" (light) on the cover's sky, "late" (dark) over its foot and at night. */
+function useHourUnderBar(on: boolean, first: ChapterHour): ChapterHour {
   const [hour, setHour] = useState(first);
   useEffect(() => {
     if (!on || !("IntersectionObserver" in window)) return;
-    const places = Array.from(document.querySelectorAll<HTMLElement>(".chapter[data-hour], [data-site-footer]"));
+    const places = Array.from(document.querySelectorAll<HTMLElement>(".evening [data-hour]"));
     const under = new Set<Element>();
     // One thin strip at the height of the bar.
     const watch = new IntersectionObserver(
       (entries) => {
         entries.forEach((e) => (e.isIntersecting ? under.add(e.target) : under.delete(e.target)));
         const at = places.filter((el) => under.has(el)).pop();
-        setHour(!at ? first : ((at.dataset.hour as ChapterHour | undefined) ?? "dawn"));
+        setHour(!at ? first : ((at.dataset.hour as ChapterHour | undefined) ?? "late"));
       },
       { rootMargin: "-5% 0px -94% 0px" },
     );
@@ -408,30 +407,6 @@ function useHourUnderBar(on: boolean, first: ChapterHour | "sunset"): ChapterHou
     return () => watch.disconnect();
   }, [on, first]);
   return hour;
-}
-
-/** The homepage ends on the team's name as wide as the page. While it passes the top of the window the menu makes
-    way: the small name on the bar would lie on the large one, and cut it in half where the page comes to rest. */
-function useUnderClosingName(on: boolean): boolean {
-  const [under, setUnder] = useState(false);
-  useEffect(() => {
-    const name = on ? document.querySelector('[data-wordmark="closing"]') : null;
-    if (!name) return;
-    let watch: IntersectionObserver;
-    const start = () => {
-      watch?.disconnect();
-      watch = new IntersectionObserver(([entry]) => setUnder(entry.isIntersecting), { rootMargin: `0px 0px ${88 - window.innerHeight}px 0px` });
-      watch.observe(name);
-    };
-    start();
-    window.addEventListener("resize", start, { passive: true });
-    return () => {
-      watch.disconnect();
-      window.removeEventListener("resize", start);
-      setUnder(false);
-    };
-  }, [on]);
-  return under;
 }
 
 /** True once the cover's own button is off the screen (and everywhere there is none). */

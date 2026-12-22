@@ -21,8 +21,8 @@ import { FOUNDING_LIST_CTA } from "../roadmapData";
 
 export type ChapterId = "decisions" | "verdict" | "tours" | "how-it-works" | "independence" | "pricing" | "faq";
 export type ChapterTheme = "ivory" | "white" | "ink";
-/** From the sunset on the cover to first light in the footer. */
-export type ChapterHour = "ember" | "dusk" | "blue" | "night" | "deep" | "late" | "dawn";
+/** One day: first light on the cover, the evening through the chapters, midnight at the end. */
+export type ChapterHour = "dawn" | "ember" | "dusk" | "blue" | "night" | "deep" | "late" | "midnight";
 export type ChapterLayout = "sticky" | "split" | "film" | "full" | "band";
 export type ChapterTagTone = "sample" | "demo" | "soon" | "live";
 
@@ -41,7 +41,7 @@ export interface ChapterDef {
   tags: { tone: ChapterTagTone; text?: string }[];
   /** The chapter's one primary action. onClick is supplied by the chapter wrapper. */
   cta?: { label: string; href?: string; plain?: boolean };
-  /** Where the primary action renders. "opener" (default) = inside ChapterIntro; "end" = the chapter's own closing block (01 end card, 07 closing band). */
+  /** Where the primary action renders. "opener" (default) = inside ChapterIntro; "end" = the chapter's own closing block (01 end card, 07 last page). */
   ctaPlacement?: "opener" | "end";
 }
 
@@ -113,18 +113,18 @@ export const CHAPTERS: readonly ChapterDef[] = [
     hour: "late",
     layout: "split",
     tags: [], // the promise says it, and the Pro and Max cards are tagged
-    // One source of truth with 07's closing band: "Join" only when the form can store an email (build-spec §1).
+    // One source of truth for the waitlist's name: "Join" only when the form can store an email (build-spec §1).
     cta: { label: FOUNDING_LIST_CTA, href: "#founding-list" },
   },
   {
     id: "faq",
     name: "FAQ",
     promise: "Straight answers about accuracy, AI, data and money.",
-    theme: "ivory",
-    hour: "dawn",
+    theme: "ink",
+    hour: "midnight",
     layout: "band",
     tags: [],
-    // Rendered in the closing CTA band at the end of the chapter.
+    // Rendered on the last page, right after the chapter (closing/LastPage.tsx).
     cta: { label: "Try the sample", href: "#demo" },
     ctaPlacement: "end",
   },

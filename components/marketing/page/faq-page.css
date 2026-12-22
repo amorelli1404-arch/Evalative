@@ -1,9 +1,9 @@
 /* /faq (app/faq/page.tsx, page/faq/FaqList.tsx).
 
-     .faq-sky      the title in the sky over Los Angeles (closing/DawnPhoto.tsx)
+     .faq-sky      the title in the sky over Los Angeles (cover/DawnPhoto.tsx)
      .faq          on the dark ground below the city: the search and the names
                    of the groups on the left, the questions on the right. The
-                   list itself is the homepage's (dawn.css .qa), light on dark
+                   list itself is the homepage's (faq.css .qa)
      .faq-end      the last invitation */
 
 /* ---- The opener ------------------------------------------------------------- */
@@ -66,12 +66,6 @@
 }
 .faq-group h2 {
   margin-bottom: 22px;
-}
-.faq .qa {
-  --qa-fg: var(--light);
-  --qa-soft: var(--soft);
-  --qa-line: var(--line);
-  --qa-mark: var(--gold-text);
 }
 .faq .qa__question {
   font-size: 1.75rem;
@@ -275,11 +269,6 @@
   }
   .faq {
     display: block;
-  }
-  .faq .qa {
-    --qa-fg: var(--ink);
-    --qa-soft: var(--ink);
-    --qa-line: rgb(26 26 26 / 0.24);
   }
   .faq-ground :is(h2, .text-link) {
     color: var(--ink);

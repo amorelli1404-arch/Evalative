@@ -4,12 +4,12 @@
 //
 // What the cover does as one scrolls. It stays where it is while the first
 // chapter slides over it (cover.css, .cover-act), and meanwhile
-//   - the sun goes down behind the trees and the evening gets darker,
+//   - the city stays behind a little,
 //   - the name gets smaller and travels to the logo's place in the menu,
 //     where the logo takes over (<html data-name="menu">); below 1024px it
-//     fades instead,
+//     fades before it reaches the menu, and the logo comes there,
 //   - a dark layer settles over the whole cover.
-// With a mouse the layers also stand a little apart (sky, sun, name, city).
+// With a mouse the layers also stand a little apart (the city, the name).
 //
 // Transforms and opacity only. None of it runs with reduced motion or without
 // JS: then the cover is an ordinary first screen and the logo is always there.
@@ -67,9 +67,17 @@ export function useCoverMotion(rootRef: RefObject<HTMLDivElement>) {
       const r = logo?.getBoundingClientRect();
       if (r?.width) to = { left: r.left, top: r.top, width: r.width };
     };
+    /** What is left of the name where it does not travel: gone before it scrolls into the menu, or before the chapter lies over it. */
+    const left = (progress: number) => {
+      const top = from.top - Math.min(progress * total(), rest());
+      return Math.min(clamp01((top - MENU_FOOT) / 100), 1 - clamp01((progress - 0.12) / 0.4));
+    };
     /** Smaller first, then up into the menu: on its way the name never crosses the links there. */
     const place = (progress: number) => {
-      if (!travels) return;
+      if (!travels) {
+        gsap.set(word, { opacity: left(progress) });
+        return;
+      }
       const small = easeInOut(clamp01(progress / (ARRIVED - 0.08)));
       const up = easeInOut(clamp01((progress - 0.28) / (ARRIVED - 0.28)));
       const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -99,19 +107,18 @@ export function useCoverMotion(rootRef: RefObject<HTMLDivElement>) {
       },
     });
     const name = (progress: number) => {
-      const next = progress >= ARRIVED - 0.02 ? "menu" : "cover";
+      const arrived = travels ? progress >= ARRIVED - 0.02 : progress > 0 && left(progress) < 0.02;
+      const next = arrived ? "menu" : "cover";
       if (root.dataset.name !== next) root.dataset.name = next;
     };
+    measure();
     name(0);
 
-    tl.fromTo(layer("sun"), { xPercent: 0, yPercent: 0 }, { xPercent: 26, yPercent: 46, duration: 0.7 }, 0);
-    tl.fromTo(layer("dusk"), { opacity: 0 }, { opacity: 0.72, duration: 0.8 }, 0);
+    tl.fromTo(layer("city"), { yPercent: 0 }, { yPercent: 4 }, 0);
     tl.fromTo(layer("corners"), { opacity: 1 }, { opacity: 0, duration: 0.16 }, 0.04);
     tl.fromTo(layer("shade"), { opacity: 0 }, { opacity: 0.55, duration: 0.7, ease: "power1.in" }, 0.3);
     if (travels) {
       tl.fromTo(word, { opacity: 1 }, { opacity: 0, duration: 0.04 }, ARRIVED - 0.02);
-    } else {
-      tl.fromTo(word, { opacity: 1, y: 0 }, { opacity: 0, y: -28, duration: 0.4 }, 0.12);
     }
 
     // With the keyboard one can come back to a control the chapter already lies over (in a low
@@ -137,7 +144,7 @@ export function useCoverMotion(rootRef: RefObject<HTMLDivElement>) {
       delete act.dataset.stays;
       delete root.dataset.name;
       // place() sets it outside the timeline, so nothing else takes it back: a name on its way would stay small.
-      gsap.set(word, { clearProps: "transform,transformOrigin" });
+      gsap.set(word, { clearProps: "transform,transformOrigin,opacity" });
     };
   }, [turns]);
 
@@ -145,7 +152,7 @@ export function useCoverMotion(rootRef: RefObject<HTMLDivElement>) {
   useEffect(() => {
     const act = rootRef.current;
     if (!act || calm() || !finePointer()) return;
-    const parts = ([["sky", 5], ["sun", 9], ["word", -7], ["city", 15]] as const).map(([name, by]) => [act.querySelector<HTMLElement>(`.cover-${name}`), by] as const);
+    const parts = ([["word", -6], ["city", 9]] as const).map(([name, by]) => [act.querySelector<HTMLElement>(`.cover-${name}`), by] as const);
     let x = 0;
     let y = 0;
     const off = onHand((hand) => {
