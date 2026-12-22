@@ -1,31 +1,48 @@
-/* The header (components/marketing/Header.tsx): one pill of smoked glass in a
-   brass rim, from the cover to the footer, and the sheets that come out from
-   behind it. Loaded on every page, so it brings its own paper (the homepage's
-   is in evening.css, which the other pages do not load).
+/* The header (components/marketing/Header.tsx): the team's wordmark, the links
+   and one button on a bar of dark glass. On the cover there is no bar, only
+   the links on the sky: there the name is the cover's own, and it travels up
+   here as one scrolls (cover/useCoverMotion.ts sets <html data-name>).
+   Loaded on every page, so it brings what it needs.
 
    Inside .header-row, from back to front:
      0  the sheets
-     1  the pill
+     1  the bar
      2  what one reads and presses on it */
 
 .site-header {
-  --bar-h: 52px;
+  --bar-h: 56px;
   --bar-top: 8px;
   --bar-w: calc(100vw - 16px);
-  --in: 0px; /* how far the pill's ends are drawn in, on the cover */
-  --fg: #f7f5ef;
-  --fg-soft: #d8cdc0;
-  --wash: rgb(255 236 206 / 0.13);
-  --mark: #e2c06c;
+  --fg: #fffaf0;
+  --fg-soft: #e6dccf;
+  --wash: rgb(255 250 240 / 0.12);
+  --mark: #d4af37;
+  --bar: rgb(20 12 16 / 0.66);
+  --bar-solid: #1a1115;
+  --bar-line: rgb(255 255 255 / 0.13);
+  --sheet-bg: #1a1115;
+  --sheet-fg: #fffaf0;
+  --sheet-soft: #d9cec1;
+  --sheet-line: rgb(255 250 240 / 0.16);
+  --sheet-wash: rgb(255 250 240 / 0.08);
+  --letters: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
   padding: var(--bar-top) 0 8px;
-  pointer-events: none; /* the page beside the pill stays the page */
+  pointer-events: none; /* the page beside the bar stays the page */
   transition: transform 320ms var(--ease-ui);
 }
 .site-header[data-tone="paper"] {
   --fg: #1a1a1a;
-  --fg-soft: #4a4038;
-  --wash: rgb(122 84 32 / 0.12);
+  --fg-soft: #4a4442;
+  --wash: rgb(21 36 102 / 0.08);
   --mark: #a9781f;
+  --bar: rgb(255 251 244 / 0.78);
+  --bar-solid: #fffbf4;
+  --bar-line: rgb(21 36 102 / 0.12);
+  --sheet-bg: #fffbf4;
+  --sheet-fg: #1a1a1a;
+  --sheet-soft: #4a4442;
+  --sheet-line: rgb(26 26 26 / 0.14);
+  --sheet-wash: rgb(21 36 102 / 0.06);
 }
 .site-header[data-hidden] {
   transform: translateY(-130%);
@@ -37,12 +54,9 @@
 }
 @media (min-width: 1280px) {
   .site-header {
-    --bar-h: 56px;
-    --bar-top: 12px;
-    --bar-w: min(1184px, 100vw - 96px);
-  }
-  .site-header[data-pill] {
-    --in: calc((var(--bar-w) - 800px) / 2);
+    --bar-h: 60px;
+    --bar-top: 14px;
+    --bar-w: min(1296px, 100vw - 72px);
   }
 }
 
@@ -59,87 +73,40 @@
   margin: 0 auto;
   font-family: var(--font-montserrat);
   color: var(--fg);
-  transition: color 60ms linear 130ms;
+  transition: color 200ms linear;
 }
-.header-row > *,
-.header-pill > * {
+.header-row > * {
   pointer-events: auto;
 }
 
-/* ---- The pill ------------------------------------------------------------ */
+/* ---- The bar --------------------------------------------------------------- */
 .header-row > .header-pill {
   position: absolute;
   inset: 0;
   z-index: 1;
-  border-radius: 28px;
+  border: 1px solid var(--bar-line);
+  border-radius: 999px;
+  background-color: var(--bar-solid);
   pointer-events: none;
-  /* The rim has a thickness, and it lies in the evening air above the page. */
-  filter: drop-shadow(0 1px 0 #96701f) drop-shadow(0 1px 0 #5f4412) drop-shadow(0 12px 14px rgb(4 2 6 / 0.42));
+  transition: opacity 280ms linear, background-color 320ms linear, border-color 320ms linear;
 }
-.site-header[data-tone="paper"] .header-pill {
-  filter: drop-shadow(0 1px 0 #d8c49f) drop-shadow(0 1px 0 #b0935c) drop-shadow(0 9px 11px rgb(70 44 14 / 0.24));
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .header-row > .header-pill {
+    background-color: var(--bar);
+    -webkit-backdrop-filter: blur(18px) saturate(1.3);
+    backdrop-filter: blur(18px) saturate(1.3);
+  }
 }
-/* Two halves that slide apart: transforms only, so the pill and what stands
-   on it keep step even while the page is busy. The material is the same all
-   along, and where they overlap one sees no seam. */
-.header-pill__half {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  left: 0;
-  width: calc(50% + 1px);
-  overflow: hidden;
-  border-radius: 28px 0 0 28px;
-  background: linear-gradient(100deg, #7a5519, #d9b45a 9%, #fff0bf 15%, #b8892f 25%, #a87c2b 33%);
-  transform: translateX(var(--in));
-  transition: transform 460ms var(--ease-inout);
-}
-.header-pill__half + .header-pill__half {
-  left: auto;
-  right: 0;
-  border-radius: 0 28px 28px 0;
-  background: linear-gradient(100deg, #a87c2b 66%, #6f4b14 78%, #e2c06c 94%, #a9781f);
-  transform: translateX(calc(var(--in) * -1));
-}
-.header-pill::after {
-  clip-path: inset(0 var(--in) round 28px);
-}
-/* The glass, with light from above; and over it the paper, for the morning. */
-.header-pill__half::before,
-.header-pill__half::after {
-  content: "";
-  position: absolute;
-  inset: 1.5px 0 1.5px 1.5px;
-  border-radius: 26.5px 0 0 26.5px;
-}
-.header-pill__half + .header-pill__half::before,
-.header-pill__half + .header-pill__half::after {
-  inset: 1.5px 1.5px 1.5px 0;
-  border-radius: 0 26.5px 26.5px 0;
-}
-.header-pill__half::before {
-  background: #1c120e linear-gradient(180deg, rgb(255 226 178 / 0.17), rgb(255 214 160 / 0.03) 46%, rgb(0 0 0 / 0.2));
-  transition: background-color 520ms linear;
-}
-.header-pill__half::after {
-  background:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .62' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .46 0 0 0 0 .32 0 0 0 0 .16 0 0 0 .42 -.17'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.34'/%3E%3C/svg%3E"),
-    linear-gradient(180deg, #fffdf8, #fbf5e9 55%, #f4ead6);
+/* On the cover: no bar, and no second name beside the large one. */
+.site-header[data-top] .header-pill,
+html.motion-ok[data-name="cover"] .site-header[data-overlay]:not([data-open]) .header-pill {
   opacity: 0;
-  transition: opacity 320ms linear;
 }
-.site-header[data-tone="paper"] .header-pill__half::after {
-  opacity: 1;
+html.motion-ok:not([data-name="menu"]) .site-header[data-overlay]:not([data-open]) .header-logo:not(:focus-visible) svg {
+  opacity: 0;
 }
-/* It takes the colour of the hour that passes under it. */
-.site-header[data-hour="ember"] .header-pill__half::before { background-color: #2a1712; }
-.site-header[data-hour="dusk"] .header-pill__half::before { background-color: #33202c; }
-.site-header[data-hour="blue"] .header-pill__half::before { background-color: #282138; }
-.site-header[data-hour="night"] .header-pill__half::before { background-color: #1d1d2b; }
-.site-header[data-hour="deep"] .header-pill__half::before { background-color: #171924; }
-.site-header[data-hour="late"] .header-pill__half::before { background-color: #2a2438; }
 
-/* ---- On the pill ----------------------------------------------------------- */
+/* ---- On the bar ------------------------------------------------------------- */
 .header-lead,
 .header-account,
 .header-label,
@@ -152,19 +119,18 @@
   align-items: center;
   min-width: 0;
 }
+.logo {
+  display: inline-flex;
+  transition: color 320ms linear;
+}
+.logo svg {
+  flex: none;
+}
 .header-logo {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
-  padding: 0 8px 0 18px;
-}
-.header-logo > span,
-.header-logo svg g {
-  transition: color 60ms linear 130ms, stroke 60ms linear 130ms;
-}
-.header-logo svg {
-  flex: none;
-  transition: opacity 240ms linear;
+  padding: 0 8px 0 20px;
 }
 .header-link {
   display: inline-flex;
@@ -172,7 +138,7 @@
   min-height: 44px;
   padding: 0 14px;
   border-radius: 999px;
-  font: 500 14px/1 var(--font-montserrat);
+  font: 500 15px/1 var(--font-montserrat);
   color: inherit;
   transition: background-color 160ms var(--ease-ui);
 }
@@ -187,73 +153,66 @@
 .header-running {
   display: none;
 }
-.header-cta {
-  --up: 2px;
+/* An outline while the cover's own gold button is on the screen, then gold. */
+.site-header .header-cta.mk-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 148px;
-  height: 42px;
+  width: 154px;
+  min-height: 44px;
+  border: 1px solid transparent;
+  border-color: color-mix(in srgb, var(--fg) 45%, transparent);
   border-radius: 999px;
-  font: 600 14px/1 var(--font-montserrat);
+  font: 600 15px/1 var(--font-montserrat);
   white-space: nowrap;
   color: var(--fg);
-  box-shadow: inset 0 0 0 1.5px rgb(226 192 108 / 0.75);
+  box-shadow: none;
+  transition: background-color 260ms linear, border-color 260ms linear, color 200ms linear, transform 160ms var(--ease-ui);
 }
-.site-header .header-cta.mk-btn {
-  border-radius: 999px;
-  transition: background-color 260ms linear, color 200ms linear, box-shadow 260ms linear, opacity 200ms linear, visibility 200ms, transform 200ms var(--ease-ui);
-}
-/* Cut from the same paper as everything else one reads; ink on the paper bar. */
-.site-header .header-cta[data-filled] {
+.site-header .header-cta.mk-btn[data-filled] {
+  border-color: transparent;
   color: #1a1a1a;
-  background-color: #fbf5e9;
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.7), 0 1px 0 #d8c49f, 0 var(--up) 0 #a98a52, 0 7px 12px -4px rgb(4 2 6 / 0.6);
-}
-.site-header[data-tone="paper"] .header-cta[data-filled] {
-  color: #fbf5e9;
-  background-color: #1f1712;
-  box-shadow: inset 0 1px 0 rgb(255 226 178 / 0.22), 0 1px 0 #4a3520, 0 var(--up) 0 #0d0906, 0 7px 12px -5px rgb(70 44 14 / 0.7);
-}
-@media (hover: hover) and (pointer: fine) {
-  .header-link:hover {
-    background-color: var(--wash);
-  }
-  .header-cta:not([data-filled]):hover {
-    background-color: var(--wash);
-  }
-  .site-header .header-cta[data-filled]:hover {
-    --up: 4px;
-    transform: translateY(-2px);
-  }
+  background-color: #d4af37;
 }
 .site-header .header-cta.mk-btn:active {
-  --up: 1px;
-  transform: translateY(1px);
-  transition-duration: 60ms;
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .header-link:hover,
+  .site-header .header-cta.mk-btn:not([data-filled]):hover {
+    background-color: var(--wash);
+  }
+  .site-header .header-cta.mk-btn:hover {
+    transform: none;
+    box-shadow: none;
+  }
+  .site-header .header-cta.mk-btn:hover:active {
+    transform: scale(0.97);
+  }
+  .site-header .header-cta.mk-btn[data-filled]:hover {
+    background-color: #e3c25a;
+  }
 }
 
-/* The menu button: three lines that become a cross. */
+/* The menu button: two lines that become a cross. */
 .header-menu {
   display: grid;
   place-content: center;
-  gap: 5px;
+  gap: 7px;
   width: 48px;
   height: 48px;
-  margin-right: 4px;
+  margin-right: 6px;
   border-radius: 50%;
   color: inherit;
 }
 .header-menu span {
-  width: 20px;
-  height: 2px;
-  border-radius: 1px;
+  width: 22px;
+  height: 1.5px;
   background-color: currentColor;
-  transition: transform 220ms var(--ease-ui), opacity 120ms linear;
+  transition: transform 260ms var(--ease-ui);
 }
-.header-menu[aria-expanded="true"] span:nth-child(1) { transform: translateY(7px) rotate(45deg); }
-.header-menu[aria-expanded="true"] span:nth-child(2) { opacity: 0; }
-.header-menu[aria-expanded="true"] span:nth-child(3) { transform: translateY(-7px) rotate(-45deg); }
+.header-menu[aria-expanded="true"] span:nth-child(1) { transform: translateY(4.25px) rotate(45deg); }
+.header-menu[aria-expanded="true"] span:nth-child(2) { transform: translateY(-4.25px) rotate(-45deg); }
 
 /* The chapter's label between the logo and the menu button (below 1280px). */
 .header-label {
@@ -302,15 +261,15 @@
   }
 }
 
-/* The bar of 7 chapters let into the pill's lower edge. */
+/* The seven chapters as a thin line on the bar's lower edge. */
 .chapter-bar {
   position: fixed;
   z-index: 50;
-  top: 54px;
-  left: 34px;
-  right: 34px;
+  top: 58px;
+  left: 36px;
+  right: 36px;
   display: flex;
-  gap: 4px;
+  gap: 5px;
   opacity: 0;
   pointer-events: none;
   transition: opacity 280ms linear, transform 320ms var(--ease-ui);
@@ -319,25 +278,24 @@
   opacity: 1;
 }
 .chapter-bar[data-up] {
-  transform: translateY(-50px);
+  transform: translateY(-54px);
 }
 .chapter-bar > span {
   flex: 1;
-  height: 3px;
+  height: 2px;
   overflow: hidden;
-  border-radius: 1.5px;
-  background-color: rgb(150 118 66 / 0.5);
+  background-color: rgb(160 140 118 / 0.5);
 }
 .chapter-bar > span > span {
   display: block;
   height: 100%;
-  background-color: #e2b64c;
+  background-color: #d4af37;
   transform-origin: 0 50%;
 }
 @media (min-width: 640px) {
   .chapter-bar {
-    left: 48px;
-    right: 48px;
+    left: 52px;
+    right: 52px;
   }
 }
 
@@ -358,19 +316,14 @@
     height: 100%;
   }
   .header-logo {
-    padding: 0 0 0 24px;
+    padding: 0 0 0 26px;
   }
   .header-account {
     display: flex;
     align-items: center;
     justify-content: flex-end;
     gap: 6px;
-    padding-right: 7px;
-    /* On the cover this box slides over the last nav link: only its controls take the pointer. */
-    pointer-events: none;
-  }
-  .header-account :is(a, button) {
-    pointer-events: auto;
+    padding-right: 8px;
   }
   .header-auth {
     display: flex;
@@ -379,36 +332,16 @@
     width: 150px;
     min-height: 44px;
   }
-  /* The parts travel with the pill's ends; nothing is laid out again. */
-  .header-lead,
-  .header-account {
-    transition: transform 460ms var(--ease-inout);
-  }
-  /* The name alone: on the cover the logo is the word. */
-  [data-pill] .header-logo svg {
-    opacity: 0;
-  }
-  [data-pill] .header-lead {
-    transform: translateX(calc(var(--in) - 30px));
-  }
-  [data-pill] .header-account {
-    transform: translateX(calc(148px - var(--in)));
-  }
-  [data-pill] .header-cta {
-    opacity: 0;
-    visibility: hidden;
-  }
-
-  /* The running head. */
+  /* The chapter one is in, beside the name. */
   .header-running {
     display: grid;
     min-width: 0;
-    margin-left: 13px;
-    padding-left: 13px;
-    font: 500 13px/1.25 var(--font-montserrat);
+    margin-left: 16px;
+    padding-left: 16px;
+    font: 500 14px/1.25 var(--font-montserrat);
     white-space: nowrap;
     color: var(--fg-soft);
-    border-left: 1.5px solid color-mix(in srgb, var(--mark) 55%, transparent);
+    border-left: 1px solid color-mix(in srgb, var(--fg) 30%, transparent);
     opacity: 0;
     transition: opacity 240ms linear;
   }
@@ -433,11 +366,11 @@
   z-index: 2;
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   min-height: 44px;
-  padding: 0 13px;
+  padding: 0 15px;
   border-radius: 999px;
-  font: 500 14px/1 var(--font-montserrat);
+  font: 500 15px/1 var(--font-montserrat);
   white-space: nowrap;
   color: inherit;
 }
@@ -445,20 +378,19 @@ html:not(.js) .nav-top--button,
 html.js .nav-top--plain {
   display: none;
 }
-/* The chapter one is in: a brass mark under its name. */
+/* The chapter one is in: a gold line under its name. */
 .nav-top::after {
   content: "";
   position: absolute;
-  left: 13px;
+  left: 15px;
+  right: 15px;
   bottom: 7px;
-  width: 14px;
-  height: 2px;
-  border-radius: 1px;
+  height: 1px;
   background-color: var(--mark);
   opacity: 0;
-  transform: scaleX(0.3);
+  transform: scaleX(0);
   transform-origin: 0 50%;
-  transition: opacity 200ms linear, transform 320ms var(--ease-ui);
+  transition: opacity 200ms linear, transform 420ms var(--ease-ui);
 }
 .nav-top[data-held]::after {
   opacity: 1;
@@ -483,7 +415,7 @@ html.js .nav-top--plain {
   inset: 0;
   z-index: 2;
   background-color: var(--wash);
-  clip-path: inset(7px calc(100% - var(--r, 0px)) 7px var(--l, 0px) round 21px);
+  clip-path: inset(8px calc(100% - var(--r, 0px)) 8px var(--l, 0px) round 22px);
   opacity: 0;
   pointer-events: none;
   transition: clip-path 280ms var(--ease-ui), opacity 160ms linear;
@@ -492,71 +424,54 @@ html.js .nav-top--plain {
   opacity: 1;
 }
 
-/* ---- The paper of the sheets ------------------------------------------------ */
+/* ---- The sheets --------------------------------------------------------------- */
 .nav-stock {
-  --sheet-soft: #4a4038;
-  color: #1a1a1a;
+  border: 1px solid var(--bar-line);
+  border-radius: 20px;
+  color: var(--sheet-fg);
   font-family: var(--font-montserrat);
-  background-color: #fbf5e9;
-  background-image:
-    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='f' x='0' y='0' width='100%25' height='100%25'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.035 .62' numOctaves='3' seed='4' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .46 0 0 0 0 .32 0 0 0 0 .16 0 0 0 .42 -.17'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23f)' opacity='.34'/%3E%3C/svg%3E"),
-    linear-gradient(180deg, #d9c39b, rgb(243 232 210 / 0) 74px), /* in the shade of the bar */
-    radial-gradient(110% 80% at 50% 20%, #fffcf5, rgb(255 252 245 / 0) 70%);
-  box-shadow:
-    inset 0 0 0 1px rgb(255 255 255 / 0.65),
-    0 1px 0 #efe3cb,
-    0 2px 0 #e4d4b5,
-    0 3px 0 #d8c49f,
-    0 4px 0 #b99c68,
-    0 22px 30px -10px rgb(4 2 6 / 0.5),
-    0 52px 80px -18px rgb(4 2 6 / 0.55);
+  background-color: var(--sheet-bg);
+  box-shadow: 0 30px 70px -20px rgb(6 2 5 / 0.7);
 }
 .site-header .nav-stock :is(a, button):focus-visible {
-  outline: 2px solid #1a1a1a;
+  outline: 2px solid var(--mark);
   outline-offset: 2px;
 }
 .nav-label {
-  font: 600 13px/1.3 var(--font-montserrat);
-  color: #735412;
+  font: 500 14px/1.3 var(--font-montserrat);
+  color: var(--sheet-soft);
 }
 .nav-title {
   display: block;
-  font: 700 19px/1.25 var(--font-playfair);
+  font-family: var(--letters);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.08;
 }
 .nav-name {
   display: block;
-  font: 600 15px/1.3 var(--font-montserrat);
+  font: 600 16px/1.3 var(--font-montserrat);
 }
 .nav-line {
   display: block;
-  margin-top: 3px;
-  font: 400 13px/1.45 var(--font-montserrat);
+  margin-top: 5px;
+  font: 400 14px/1.5 var(--font-montserrat);
   color: var(--sheet-soft);
   text-wrap: pretty;
 }
-.nav-groove,
-.nav-foot::before {
-  display: block;
-  height: 2px;
-  border: 0;
-  background: linear-gradient(180deg, rgb(110 78 34 / 0.34) 0 1px, rgb(255 255 255 / 0.9) 1px 2px);
-}
-
-/* ---- The three sheets --------------------------------------------------------- */
 .nav-sheet {
   position: absolute;
   z-index: 0;
-  top: 50%; /* it comes out from behind the bar */
+  top: calc(100% + 10px);
   left: 50%;
-  width: 744px;
-  margin-left: -372px;
-  padding: calc(var(--bar-h) / 2 + 22px) 26px 20px;
-  border-radius: 4px 4px 8px 8px;
+  width: 820px;
+  margin-left: -410px;
+  padding: 26px 28px 18px;
   transform-origin: 50% 0;
   opacity: 0;
   visibility: hidden;
-  transform: perspective(1300px) translateY(-44px) rotateX(-15deg);
-  transition: transform 180ms var(--ease-ui), opacity 140ms linear 20ms, visibility 0s 180ms;
+  transform: translateY(-10px) scale(0.98);
+  transition: transform 160ms var(--ease-ui), opacity 120ms linear, visibility 0s 160ms;
 }
 .header-nav:not([data-warm]) .nav-sheet {
   display: none; /* and its pictures are not fetched */
@@ -565,12 +480,12 @@ html.js .nav-top--plain {
   opacity: 1;
   visibility: visible;
   transform: none;
-  transition: transform 380ms var(--ease-enter), opacity 90ms linear, visibility 0s;
+  transition: transform 300ms var(--ease-enter), opacity 120ms linear, visibility 0s;
 }
 .nav-sheet__in {
   display: flex;
   flex-direction: column;
-  min-height: 346px;
+  isolation: isolate;
 }
 /* From one item to the next the sheet stays where it is and its content moves on. */
 .header-nav[data-side] .nav-sheet {
@@ -580,6 +495,7 @@ html.js .nav-top--plain {
 .header-nav[data-side] .nav-sheet:not([data-open]) {
   z-index: 1;
   opacity: 1;
+  border-color: transparent;
   background: none;
   box-shadow: none;
   pointer-events: none;
@@ -603,305 +519,239 @@ html.js .nav-top--plain {
 .nav-top--button[aria-expanded="true"]::before {
   content: "";
   position: absolute;
-  inset: 100% -8px -14px;
+  inset: 100% -8px -22px;
 }
 
 .nav-foot {
-  position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0 18px;
+  gap: 0 24px;
   margin-top: auto;
-  padding-top: 12px;
-}
-.nav-foot::before {
-  content: "";
-  position: absolute;
-  inset: 0 0 auto;
+  padding-top: 10px;
+  border-top: 1px solid var(--sheet-line);
 }
 .nav-foot p {
   margin-left: auto;
-  font: 400 13px/1.4 var(--font-montserrat);
+  font: 400 14px/1.4 var(--font-montserrat);
   color: var(--sheet-soft);
 }
 .nav-more {
   display: inline-flex;
   align-items: center;
-  min-height: 40px;
-  font: 600 14px/1.2 var(--font-montserrat);
+  min-height: 44px;
+  font: 500 15px/1.2 var(--font-montserrat);
   text-decoration: underline;
-  text-decoration-color: #b8892f;
-  text-decoration-thickness: 1.5px;
-  text-underline-offset: 5px;
-  transition: text-underline-offset 180ms var(--ease-ui);
+  text-decoration-color: color-mix(in srgb, var(--sheet-fg) 45%, transparent);
+  text-decoration-thickness: 1px;
+  text-underline-offset: 6px;
+  transition: text-decoration-color 180ms linear;
 }
-
-/* Drone tours: a print of the film, and three homes to fly. */
-.nav-tours {
-  display: grid;
-  grid-template-columns: 300px 1fr;
-  gap: 30px;
-  padding-bottom: 18px;
-}
+/* One long area to press, a little larger than its content. */
 .nav-film,
 .nav-home,
 .nav-part,
 .nav-plan {
   position: relative;
   display: block;
-  border-radius: 6px;
 }
-/* One long area to press, a little larger than its content. */
-.nav-film::before,
 .nav-home::before,
 .nav-part::before,
 .nav-plan::before {
   content: "";
   position: absolute;
   z-index: -1;
-  inset: -8px -10px;
-  border-radius: 8px;
-  background-color: rgb(184 137 47 / 0.14);
+  inset: -10px -12px;
+  border-radius: 12px;
+  background-color: var(--sheet-wash);
   opacity: 0;
   transition: opacity 160ms linear;
 }
-.nav-sheet__in {
-  isolation: isolate;
-}
-.nav-print {
+.nav-photo {
+  position: relative;
   display: block;
   overflow: hidden;
-  aspect-ratio: 16 / 10;
-  margin-bottom: 13px;
-  border: 6px solid #fffdf8;
-  border-radius: 3px;
-  background-color: #cdb98f;
-  box-shadow: 0 1px 0 #d8c49f, 0 2px 0 #c4a871, 0 12px 18px -8px rgb(70 40 12 / 0.55);
-  transition: transform 320ms var(--ease-ui);
+  border-radius: 6px;
+  background-color: #33232a;
 }
-.nav-print img,
-.nav-home__photo img {
+.nav-photo img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
 }
-.nav-tours ul {
-  margin-top: 10px;
+
+/* Drone tours: the film, and three homes to fly. */
+.nav-tours {
   display: grid;
-  gap: 11px;
+  grid-template-columns: 340px 1fr;
+  gap: 40px;
+  padding-bottom: 24px;
+}
+.nav-film .nav-photo {
+  aspect-ratio: 16 / 10;
+  margin-bottom: 16px;
+}
+.nav-film .nav-photo img {
+  transition: scale 700ms var(--ease-enter);
+}
+.nav-tours ul {
+  margin-top: 14px;
+  display: grid;
+  gap: 16px;
 }
 .nav-home {
   display: grid;
   grid-template-columns: 132px 1fr;
-  gap: 16px;
+  gap: 18px;
   align-items: center;
 }
-.nav-home__photo {
-  overflow: hidden;
+.nav-home .nav-photo {
   height: 76px;
-  border: 3px solid #fffdf8;
-  border-radius: 3px;
-  background-color: #cdb98f;
-  box-shadow: 0 1px 0 #c4a871, 0 7px 11px -5px rgb(70 40 12 / 0.5);
 }
 /* The demo's own panels lie over these pictures: only the house is shown. */
-.nav-home__photo img {
+.nav-home .nav-photo img {
   scale: var(--zoom, 2);
 }
 
-/* How it works: a house with a window for each part. */
+/* How it works: a photo that belongs to the part one points at. */
 .nav-how {
   display: grid;
-  grid-template-columns: 226px 1fr;
-  gap: 42px;
-  align-items: end;
-  padding-bottom: 20px;
+  grid-template-columns: 300px 1fr;
+  gap: 40px;
+  padding-bottom: 24px;
+}
+.nav-how > .nav-photo {
+  min-height: 300px;
+}
+.nav-how > .nav-photo img {
+  opacity: 0;
+  transition: opacity 420ms linear;
+}
+.nav-how > .nav-photo img:first-child {
+  opacity: 1;
 }
 .nav-how ul {
   display: grid;
-  gap: 17px;
+  align-content: space-between;
+  gap: 18px;
 }
-.nav-house {
-  display: block;
-  overflow: visible;
-  filter: drop-shadow(0 9px 7px rgb(70 40 12 / 0.32));
-}
-.nav-window {
-  transition: fill 200ms linear;
-}
-.nav-how .nav-window,
-.nav-house[data-lights] .nav-window {
-  fill: #ffc65c;
-}
-.nav-how:has(.nav-part:is(:hover, :focus-visible)) .nav-window {
-  fill: #5a4450;
-}
-.nav-how:has([data-window="1"]:is(:hover, :focus-visible)) .nav-window--1,
-.nav-how:has([data-window="2"]:is(:hover, :focus-visible)) .nav-window--2,
-.nav-how:has([data-window="3"]:is(:hover, :focus-visible)) .nav-window--3,
-.nav-how:has([data-window="4"]:is(:hover, :focus-visible)) .nav-window--4 {
-  fill: #ffd36e;
+.nav-how:has([data-part="2"]:is(:hover, :focus-visible)) img:nth-child(2),
+.nav-how:has([data-part="3"]:is(:hover, :focus-visible)) img:nth-child(3),
+.nav-how:has([data-part="4"]:is(:hover, :focus-visible)) img:nth-child(4) {
+  opacity: 1;
 }
 
-/* Pricing: a house to each plan. */
+/* Pricing: three columns between hairlines. */
 .nav-plans {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 28px;
-  padding: 0 4px 18px;
+  gap: 0;
+  flex: 1;
+  padding-bottom: 24px;
+}
+.nav-plans > li:not(:last-child) {
+  padding-right: 28px;
+}
+.nav-plans > li + li {
+  padding-left: 28px;
+  border-left: 1px solid var(--sheet-line);
 }
 .nav-plan {
   display: flex;
   flex-direction: column;
   height: 100%;
 }
-.nav-plan .nav-house {
-  margin-top: auto;
-  margin-bottom: 18px;
-}
 .nav-price {
-  margin-top: 1px;
-  font: 700 25px/1.2 var(--font-playfair);
+  margin: 20px 0 14px;
+  font-family: var(--letters);
+  font-size: 58px;
+  font-weight: 500;
   font-variant-numeric: lining-nums;
+  line-height: 1;
 }
 .nav-price small {
-  margin-left: 2px;
-  font: 500 13px/1 var(--font-montserrat);
+  margin-left: 4px;
+  font: 500 15px/1 var(--font-montserrat);
   color: var(--sheet-soft);
-}
-.nav-plan .nav-line {
-  min-height: 38px;
 }
 
 @media (hover: hover) and (pointer: fine) {
-  :is(.nav-film, .nav-home, .nav-part, .nav-plan):hover::before {
+  :is(.nav-home, .nav-part, .nav-plan):hover::before {
     opacity: 1;
   }
-  .nav-film:hover .nav-print {
-    transform: translateY(-3px);
-  }
-  .nav-plan:hover .nav-window {
-    fill: #ffc65c;
+  .nav-film:hover .nav-photo img {
+    scale: 1.04;
   }
   .nav-more:hover {
-    text-underline-offset: 3px;
+    text-decoration-color: var(--mark);
   }
 }
 
-/* ---- The chapter rail (ProgressRail.tsx) ------------------------------------------ */
+/* ---- The chapter rail (ProgressRail.tsx): seven hairlines ------------------------- */
 [data-progress-rail] {
   --rail-fg: #1a1a1a;
-  --rail-idle: #4f473d;
-  --rail-chip: #fbf5e9;
-  --rail-glass: #cbb893;
-  --rail-frame: #a9781f;
-  font: 500 13px/1.25 var(--font-montserrat);
+  --rail-idle: rgb(26 26 26 / 0.42);
+  --rail-chip: #fffbf4;
+  --rail-mark: #a9781f;
+  font: 500 14px/1.3 var(--font-montserrat);
 }
 [data-progress-rail][data-tone="dark"] {
-  --rail-fg: #f7f5ef;
-  --rail-idle: #d8cdc0;
-  --rail-chip: #1b1315;
-  --rail-glass: #2b2027;
-  --rail-frame: #b8892f;
-  text-shadow: 0 0 3px rgb(16 10 12 / 0.95), 0 0 8px rgb(16 10 12 / 0.8); /* cubes blow past behind it */
+  --rail-fg: #fffaf0;
+  --rail-idle: rgb(255 250 240 / 0.5);
+  --rail-chip: #1a1115;
+  --rail-mark: #eccb6a;
 }
 .rail {
   padding: 6px 0;
-  border-radius: 12px;
-  transition: background-color 200ms linear;
-}
-/* Over a photo or the film: a strip of ink, in the morning a strip of paper. */
-.rail[data-panel] {
-  --rail-under: rgb(20 14 16 / 0.88);
-  background-color: var(--rail-under);
-}
-[data-tone="light"] .rail[data-panel] {
-  --rail-under: rgb(251 245 233 / 0.93);
-  box-shadow: 0 1px 0 #d8c49f, 0 2px 0 #b99c68, 0 10px 16px -8px rgb(70 44 14 / 0.45);
-}
-.rail ol {
-  position: relative;
-}
-/* The thread, and as much of it as has been read. */
-.rail ol::before,
-.rail ol::after {
-  content: "";
-  position: absolute;
-  left: 10px;
-  top: 16px;
-  bottom: 16px;
-  width: 1px;
-  background-color: var(--rail-frame);
-  opacity: 0.45;
-}
-.rail ol::after {
-  left: 9.5px;
-  width: 2px;
-  background-color: #d9a93f;
-  opacity: 1;
-  transform: scaleY(var(--read, 0));
-  transform-origin: 50% 0;
 }
 .rail a {
   position: relative;
   display: flex;
   align-items: center;
-  width: 46px;
-  height: 32px;
-  padding-left: 25px;
-  color: var(--rail-idle);
-}
-.rail a[aria-current] {
+  width: 44px;
+  height: 30px;
   color: var(--rail-fg);
-  font-weight: 600;
 }
+.rail-line {
+  position: absolute;
+  left: 2px;
+  top: 50%;
+  width: 32px;
+  height: 1px;
+  background-color: var(--rail-idle);
+  transform: scaleX(0.5);
+  transform-origin: 0 50%;
+  transition: transform 420ms var(--ease-ui);
+}
+.rail a[aria-current] .rail-line,
+.rail a:is(:hover, :focus-visible) .rail-line {
+  transform: none;
+}
+.rail-line [data-rail-track] {
+  position: absolute;
+  inset: -0.5px 0;
+  background-color: var(--rail-mark);
+  transform-origin: 0 50%;
+}
+/* The number is in the link's name; the eye counts the lines. */
 .rail [data-rail-numeral] {
-  font-variant-numeric: tabular-nums;
-}
-.rail-window {
   position: absolute;
-  z-index: 1;
-  left: 5px;
-  top: 9px;
-  width: 11px;
-  height: 14px;
-  background-color: var(--rail-glass);
-  box-shadow: 0 0 0 1.5px var(--rail-frame);
-  transition: transform 320ms var(--ease-ui);
+  opacity: 0;
 }
-.rail-window [data-rail-track] {
-  position: absolute;
-  inset: 0;
-  background-color: #ffc65c;
-  transform-origin: 50% 100%;
-}
-/* The bars of the window. */
-.rail-window::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(var(--rail-frame), var(--rail-frame)) 50% 0 / 1px 100% no-repeat,
-    linear-gradient(var(--rail-frame), var(--rail-frame)) 0 50% / 100% 1px no-repeat;
-}
-.rail a[aria-current] .rail-window {
-  transform: scale(1.28);
-}
-/* The name: on a chip beside the item one points at, and from 1440px always
+/* The name: on a chip beside the line one points at, and from 1440px always
    beside the active one, inside the gutter left of the content. */
 .rail [data-rail-label] {
   position: absolute;
   z-index: 2;
-  left: 52px;
+  left: 48px;
   top: 50%;
   width: max-content;
-  padding: 7px 12px;
-  border-radius: 6px;
-  font-weight: 600;
+  padding: 8px 14px;
+  border-radius: 999px;
   color: var(--rail-fg);
   background-color: var(--rail-chip);
-  box-shadow: 0 0 0 1px var(--rail-frame), 0 8px 14px -6px rgb(4 2 6 / 0.5);
   opacity: 0;
   pointer-events: none;
   transform: translate(-6px, -50%);
@@ -911,26 +761,21 @@ html.js .nav-top--plain {
   opacity: 1;
   transform: translate(0, -50%);
 }
-@media (min-width: 1440px) {
-  /* It stands where the number was; the number stays in the link's name. */
-  .rail a[aria-current] [data-rail-numeral] {
-    opacity: 0;
-  }
+@media (min-width: 1560px) {
   .rail a[aria-current] [data-rail-label] {
-    left: 27px;
-    max-width: max(98px, 50vw - 628px);
-    padding: 2px 0;
+    left: 44px;
+    max-width: max(76px, 50vw - 690px);
+    padding: 0;
+    border-radius: 6px;
     text-wrap: balance;
     background: none;
-    box-shadow: none;
     opacity: 1;
     transform: translate(0, -50%);
   }
   .rail[data-panel] a[aria-current] [data-rail-label] {
-    padding: 5px 8px;
-    margin-left: -8px;
-    border-radius: 6px;
-    background-color: var(--rail-under);
+    padding: 6px 10px;
+    margin-left: -6px;
+    background-color: color-mix(in srgb, var(--rail-chip) 86%, transparent);
   }
 }
 
@@ -938,69 +783,58 @@ html.js .nav-top--plain {
 .menu-sheet {
   position: absolute;
   z-index: 0;
-  top: calc(var(--bar-top) + var(--bar-h) / 2);
-  left: max(12px, calc((100% - var(--bar-w)) / 2 + 4px));
-  right: max(12px, calc((100% - var(--bar-w)) / 2 + 4px));
-  max-height: calc(100vh - var(--bar-top) - var(--bar-h) / 2 - 16px);
-  max-height: calc(100dvh - var(--bar-top) - var(--bar-h) / 2 - 16px);
-  padding: calc(var(--bar-h) / 2 + 22px) 20px 20px;
-  border-radius: 4px 4px 10px 10px;
+  top: calc(var(--bar-top) + var(--bar-h) + 8px);
+  left: max(8px, calc((100% - var(--bar-w)) / 2));
+  right: max(8px, calc((100% - var(--bar-w)) / 2));
+  max-height: calc(100vh - var(--bar-top) - var(--bar-h) - 20px);
+  max-height: calc(100dvh - var(--bar-top) - var(--bar-h) - 20px);
+  padding: 24px 22px 20px;
   overflow-y: auto;
   overscroll-behavior: contain;
-  scroll-padding: calc(var(--bar-h) / 2 + 20px) 0 16px;
+  scroll-padding: 20px 0 16px;
   pointer-events: auto;
   transform-origin: 50% 0;
-  animation: sheet-down 380ms var(--ease-enter);
+  animation: sheet-down 320ms var(--ease-enter);
 }
 @keyframes sheet-down {
-  from { opacity: 0; transform: perspective(900px) translateY(-36px) rotateX(-12deg); }
-  30% { opacity: 1; }
+  from { opacity: 0; transform: translateY(-14px); }
+  40% { opacity: 1; }
 }
 .menu-list {
-  margin-top: 6px;
+  margin-top: 8px;
 }
 .menu-sheet > .menu-list {
   margin-top: 0;
 }
 .menu-row {
   display: flex;
-  align-items: center;
+  align-items: baseline;
   gap: 14px;
-  min-height: 50px;
-  padding: 4px 0;
-  font: 700 21px/1.2 var(--font-playfair);
+  min-height: 48px;
+  padding: 8px 0;
+  font-family: var(--letters);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.1;
 }
 .menu-row__number {
   flex: none;
-  width: 22px;
-  font: 600 13px/1 var(--font-montserrat);
-  font-variant-numeric: tabular-nums;
-  color: #735412;
-}
-/* A window of the house on the left of the road: lit once one has been there. */
-.pane {
-  flex: none;
-  width: 16px;
-  height: 20px;
-  margin-left: auto;
-  border-radius: 1px;
-  background:
-    linear-gradient(#fffaf0, #fffaf0) 50% 0 / 2px 100% no-repeat,
-    linear-gradient(#fffaf0, #fffaf0) 0 50% / 100% 2px no-repeat,
-    #5a4450;
-  box-shadow: 0 0 0 2px #fffaf0, 0 0 0 3px #c4a871, 0 4px 5px 1px rgb(70 40 12 / 0.3);
-}
-.pane[data-lit-pane] {
-  background-color: #ffbe4d;
+  width: 14px;
+  font: 500 14px/1 var(--font-montserrat);
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--mark);
 }
 .menu-row[aria-current] > .min-w-0 {
   text-decoration: underline;
-  text-decoration-color: #b8892f;
-  text-decoration-thickness: 2px;
+  text-decoration-color: var(--mark);
+  text-decoration-thickness: 1px;
   text-underline-offset: 7px;
 }
-.menu-sheet .nav-groove {
-  margin: 14px 0 16px;
+.nav-groove {
+  height: 1px;
+  margin: 14px 0 18px;
+  border: 0;
+  background-color: var(--sheet-line);
 }
 .menu-more {
   display: flex;
@@ -1011,7 +845,7 @@ html.js .nav-top--plain {
   display: inline-flex;
   align-items: center;
   min-height: 46px;
-  font: 600 16px/1.2 var(--font-montserrat);
+  font: 500 16px/1.2 var(--font-montserrat);
   text-align: left;
 }
 .menu-user {
@@ -1024,27 +858,26 @@ html.js .nav-top--plain {
 .menu-foot {
   display: grid;
   gap: 10px;
-  margin-top: 14px;
+  margin-top: 16px;
 }
 .menu-button {
   display: flex;
   align-items: center;
   justify-content: center;
   width: 100%;
-  min-height: 52px;
+  min-height: 54px;
+  border: 1px solid color-mix(in srgb, var(--sheet-fg) 40%, transparent);
   border-radius: 999px;
   font: 600 16px/1 var(--font-montserrat);
-  box-shadow: inset 0 0 0 1.5px #1a1a1a;
 }
 .menu-button--filled {
-  color: #fbf5e9;
-  background-color: #1f1712;
-  box-shadow: 0 1px 0 #4a3520, 0 3px 0 #0d0906, 0 10px 16px -6px rgb(70 44 14 / 0.6);
+  border-color: transparent;
+  color: #1a1a1a;
+  background-color: #d4af37;
 }
 @media (min-width: 640px) {
   .menu-sheet {
-    padding-left: 32px;
-    padding-right: 32px;
+    padding: 32px 36px 28px;
   }
   [data-menu-chapters] .menu-list {
     display: grid;
@@ -1057,7 +890,7 @@ html.js .nav-top--plain {
 
 /* ---- Exceptions -------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
-  .site-header :is(.header-pill > *, .header-lead, .header-account, .nav-sheet, .nav-sheet__in, .nav-glide, .nav-chevron, .nav-print, .header-running > span),
+  .site-header :is(.header-pill, .nav-sheet, .nav-sheet__in, .nav-glide, .nav-chevron, .nav-photo img, .header-running > span),
   .menu-sheet {
     animation: none !important;
     transition: none !important;
@@ -1076,19 +909,11 @@ html.js .nav-top--plain {
   }
 }
 @media (forced-colors: active) {
-  .header-pill__half {
-    border: 1px solid CanvasText;
-  }
-  .header-pill__half:first-child {
-    border-right: 0;
-  }
-  .header-pill__half + .header-pill__half {
-    border-left: 0;
-  }
-  .site-header .header-cta {
-    border: 1px solid ButtonText;
-  }
+  .header-pill,
   .nav-stock {
     border: 1px solid CanvasText;
+  }
+  .site-header .header-cta.mk-btn {
+    border: 1px solid ButtonText;
   }
 }

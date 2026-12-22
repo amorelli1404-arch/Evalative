@@ -11,14 +11,13 @@
  * - <nav aria-label="Chapters"><ol> of 8 links, in the DOM after the header
  *   and before <main>, so the tab order is skip link -> header -> rail ->
  *   main. Numbers and names come from chapters.ts (array order).
- * - Seven small windows on a brass thread (nav.css). A chapter that has been
- *   read is a lit window, the active one lights up from the sill as one
- *   reads (scaleY(progress)) and is a little larger, the others are dark.
+ * - Seven hairlines (nav.css): the active one is longer and fills with gold as
+ *   one reads (scaleX(progress)), those already read stay gold.
  *   aria-current="location" on the active one. No aria-live on scroll.
- * - Name: from 1440px the active name is always shown (13px, wrapping inside
- *   the left gutter so it never reaches the content column). Any item shows
- *   its name on a chip on hover or focus. The link's accessible name is
- *   always "03 Get your verdict" (WCAG 2.5.3).
+ * - Name: from 1560px the active name is always shown, wrapping inside the
+ *   left gutter so it never reaches the content column. Any item shows its
+ *   name on a chip on hover or focus. The link's accessible name is always
+ *   "03 Get your verdict" (WCAG 2.5.3).
  * - Theme follows what is painted under the rail (sampled at its top,
  *   middle and bottom): dark on ink, light on ivory/white. Where it
  *   straddles two backgrounds or sits on a photo, and while the 01 film
@@ -298,8 +297,8 @@ export default function ProgressRail() {
             return (
               <li key={ch.id}>
                 <a href={`#${ch.id}`} aria-current={isActive ? "location" : undefined} onClick={(e) => onClick(e, ch.id)}>
-                  <span aria-hidden="true" className="rail-window">
-                    <span data-rail-track="" style={{ transform: `scaleY(${fill})` }} />
+                  <span aria-hidden="true" className="rail-line">
+                    <span data-rail-track="" style={{ transform: `scaleX(${fill})` }} />
                   </span>
                   <span data-rail-numeral="">{chapterNumber(ch.id)}</span>
                   <span className="sr-only">{"\u00A0"}</span>

@@ -1,0 +1,137 @@
+"use client";
+
+// components/marketing/cover/useCoverMotion.ts
+//
+// What the cover does as one scrolls. It stays where it is while the first
+// chapter slides over it (cover.css, .cover-act), and meanwhile
+//   - the sun goes down behind the trees and the evening gets darker,
+//   - the name gets smaller and travels to the logo's place in the menu,
+//     where the logo takes over (<html data-name="menu">); below 1024px it
+//     fades instead,
+//   - a dark layer settles over the whole cover.
+// With a mouse the layers also stand a little apart (sky, sun, name, city).
+//
+// Transforms and opacity only. None of it runs with reduced motion or without
+// JS: then the cover is an ordinary first screen and the logo is always there.
+
+import { useEffect, type RefObject } from "react";
+import { calm, finePointer, onHand } from "../light/hand";
+import { gsap, ScrollTrigger, useMotionPattern } from "../motion/gsap";
+
+/** The share of the way at which the name has become the logo. */
+const ARRIVED = 0.52;
+const clamp01 = (n: number) => Math.max(0, Math.min(1, n));
+const easeInOut = (t: number) => (t < 0.5 ? 2 * t * t : 1 - (2 - 2 * t) ** 2 / 2);
+const WIDE = "(min-width: 1024px) and (min-aspect-ratio: 11/10)";
+
+export function useCoverMotion(rootRef: RefObject<HTMLDivElement>) {
+  useMotionPattern(rootRef, () => {
+    const act = rootRef.current;
+    const cover = act?.querySelector<HTMLElement>(".cover");
+    const box = act?.querySelector<HTMLElement>(".cover-box");
+    const word = act?.querySelector<HTMLElement>(".cover-word");
+    const logo = document.querySelector<HTMLElement>(".header-logo [data-wordmark='word']");
+    if (!act || !cover || !box || !word) return;
+    const root = document.documentElement;
+    const layer = (name: string) => act.querySelector<HTMLElement>(`.cover-${name}`);
+
+    // How far the cover scrolls before it stays: what does not fit on the screen.
+    const rest = () => Math.max(0, cover.offsetHeight - window.innerHeight);
+    const setRest = () => act.style.setProperty("--rest", `${-rest()}px`);
+    setRest();
+    act.dataset.stays = "";
+    const size = new ResizeObserver(() => {
+      setRest();
+      ScrollTrigger.refresh();
+    });
+    size.observe(cover);
+
+    const travels = window.matchMedia(WIDE).matches && Boolean(logo);
+    const total = () => rest() + window.innerHeight;
+    let from = { left: 0, top: 0, width: 1 };
+    let to = { left: 0, top: 0, width: 1 };
+    const measure = () => {
+      from = { left: word.offsetLeft + box.offsetLeft, top: word.offsetTop + box.offsetTop, width: word.offsetWidth };
+      const r = logo?.getBoundingClientRect();
+      if (r?.width) to = { left: r.left, top: r.top, width: r.width };
+    };
+    /** Smaller first, then up into the menu: on its way the name never crosses the links there. */
+    const place = (progress: number) => {
+      if (!travels) return;
+      const small = easeInOut(clamp01(progress / (ARRIVED - 0.08)));
+      const up = easeInOut(clamp01((progress - 0.28) / (ARRIVED - 0.28)));
+      const mix = (a: number, b: number, t: number) => a + (b - a) * t;
+      const scrolled = Math.min(progress * total(), rest());
+      const x = mix(from.left, to.left, up) - from.left;
+      const y = mix(from.top, to.top, up) - from.top + scrolled;
+      gsap.set(word, { x, y, scale: mix(1, to.width / from.width, small), transformOrigin: "0 0" });
+    };
+
+    const tl = gsap.timeline({
+      defaults: { ease: "none", duration: 1 },
+      scrollTrigger: {
+        trigger: act,
+        start: "top top",
+        end: () => `+=${total()}`,
+        scrub: true,
+        invalidateOnRefresh: true,
+        onUpdate: (self) => {
+          name(self.progress);
+          place(self.progress);
+        },
+        onRefresh: (self) => {
+          measure();
+          name(self.progress);
+          place(self.progress);
+        },
+      },
+    });
+    const name = (progress: number) => {
+      const next = progress >= ARRIVED - 0.02 ? "menu" : "cover";
+      if (root.dataset.name !== next) root.dataset.name = next;
+    };
+    name(0);
+
+    tl.fromTo(layer("sun"), { xPercent: 0, yPercent: 0 }, { xPercent: 26, yPercent: 46, duration: 0.7 }, 0);
+    tl.fromTo(layer("dusk"), { opacity: 0 }, { opacity: 0.72, duration: 0.8 }, 0);
+    tl.fromTo(layer("corners"), { opacity: 1 }, { opacity: 0, duration: 0.16 }, 0.04);
+    tl.fromTo(layer("shade"), { opacity: 0 }, { opacity: 0.55, duration: 0.7, ease: "power1.in" }, 0.3);
+    if (travels) {
+      tl.fromTo(word, { opacity: 1 }, { opacity: 0, duration: 0.04 }, ARRIVED - 0.02);
+    } else {
+      tl.fromTo(word, { opacity: 1, y: 0 }, { opacity: 0, y: -28, duration: 0.4 }, 0.12);
+    }
+
+    return () => {
+      size.disconnect();
+      act.style.removeProperty("--rest");
+      delete act.dataset.stays;
+      delete root.dataset.name;
+    };
+  });
+
+  // The layers stand apart. The `translate` property: scrolling keeps `transform` for itself.
+  useEffect(() => {
+    const act = rootRef.current;
+    if (!act || calm() || !finePointer()) return;
+    const parts = ([["sky", 5], ["sun", 9], ["word", -7], ["city", 15]] as const).map(([name, by]) => [act.querySelector<HTMLElement>(`.cover-${name}`), by] as const);
+    let x = 0;
+    let y = 0;
+    const off = onHand((hand) => {
+      if (window.scrollY > window.innerHeight * 1.4) return false;
+      const goalX = hand.on > 0.5 ? (hand.toX / window.innerWidth) * 2 - 1 : 0;
+      const goalY = hand.on > 0.5 ? (hand.toY / window.innerHeight) * 2 - 1 : 0;
+      const follow = 1 - Math.exp(-hand.dt * 3.2);
+      x += (goalX - x) * follow;
+      y += (goalY - y) * follow;
+      parts.forEach(([el, by]) => {
+        if (el) el.style.translate = `${(-x * by).toFixed(2)}px ${(-y * by * 0.45).toFixed(2)}px`;
+      });
+      return Math.abs(goalX - x) + Math.abs(goalY - y) > 0.002;
+    });
+    return () => {
+      off();
+      parts.forEach(([el]) => el && (el.style.translate = ""));
+    };
+  }, [rootRef]);
+}

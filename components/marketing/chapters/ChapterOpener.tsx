@@ -12,7 +12,7 @@ import ChapterIntro, { type ChapterIntroProps } from "./ChapterIntro";
 export default function ChapterOpener({ children, ...intro }: Omit<ChapterIntroProps, "className" | "children"> & { children?: ReactNode }) {
   return (
     <div className="photo-open">
-      <div className="mx-auto w-full max-w-[1200px] px-5 sm:px-8 lg:px-12">
+      <div className="wrap">
         <div className="pb-14 pt-[46svh] lg:grid lg:min-h-[92svh] lg:grid-cols-12 lg:items-center lg:py-28">
           <ChapterIntro {...intro} className="lg:col-span-5" />
         </div>

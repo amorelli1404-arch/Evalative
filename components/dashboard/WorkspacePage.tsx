@@ -2,7 +2,6 @@ import Link from "next/link";
 import type { ReactNode } from "react";
 import Footer from "../marketing/Footer";
 import Header from "../marketing/Header";
-import "../marketing/street.css";
 import { COLORS, FONT_FAMILY } from "./theme";
 import "./workspace.css";
 
@@ -10,8 +9,8 @@ import "./workspace.css";
  * components/dashboard/WorkspacePage.tsx
  *
  * What the three workspace pages (/dashboard and the two samples) share: the
- * site's header and footer around the workspace, and the same street of lit
- * houses the other pages end on. No storm, no smooth scrolling: a tool.
+ * site's header and footer around the workspace. No smooth scrolling, no light
+ * at the pointer: a tool.
  */
 export default function WorkspacePage({ children }: { children: ReactNode }) {
   return (
@@ -24,11 +23,6 @@ export default function WorkspacePage({ children }: { children: ReactNode }) {
         {children}
       </main>
       <div className="ws-foot">
-        <div className="chapter-street" aria-hidden="true">
-          <span className="chapter-street__far" />
-          <span className="chapter-street__near" />
-          <span className="chapter-street__lit" />
-        </div>
         <Footer />
       </div>
     </>

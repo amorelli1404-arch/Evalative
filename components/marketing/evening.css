@@ -1,117 +1,380 @@
-/* The evening (components/marketing/HomePageContent.tsx).
+/* The homepage and every other public page (HomePageContent.tsx, page/EveningPage.tsx).
 
-   The cover ends with the sun behind the trees. Below it the page is the rest
-   of that evening: dusk (01, 02), night (03 to 06), first light (07, footer).
-   What one reads stands on paper that the last light still reaches; the photos
-   stay visible behind it, and the pixel storm blows between the two.
+   The whole site speaks the language of its cover: a real photograph from edge
+   to edge, the team's letters large on it, one sheet of dark glass where there
+   is something to read, one gold button. One Los Angeles evening from sunset
+   (cover) through the night to first light (page end).
 
-   Layers, all inside .evening:
-     0  chapter colour, photo, veils
-     1  .storm, the one canvas of the storm
-     2  everything one reads or presses */
+   Shared parts. Everything else belongs to its chapter's own file.
+     .title        a chapter's or page's name, in the letters of the logo
+     .title--sm    a smaller heading in the same letters (never under 28px)
+     .figure       a large number in the same letters
+     .glass        the sheet: at most one blurred sheet on a screen (Safari)
+     .hair         a hairline
+     .mk-btn       the pill (ui.tsx buttonProps)
+     .text-link    the second action beside it
+
+   The logo's typeface has old-style figures by default. Never set it with the
+   `font` shorthand: that would switch them back on. */
 
 .evening,
-.evening-dialog {
-  /* The sunset's own colours, taken from the cover photo. (Dialogs are children of <body>.) */
-  --ground: #100a07;
-  --ember: #e06a26;
-  --glow: #ffb566;
-  --plum: #2a1622;
-  --night: #100f18;
+.evening-dialog,
+.site-header {
+  --ground: #120b0e;
   --gold: #d4af37;
-  --brass: #b8892f;
+  --gold-text: #eccb6a; /* on dark: 11:1 on the ground */
+  --navy: #152466;
   --ink: #1a1a1a;
+  --light: #fffaf0;
+  --soft: #e6dccf;
+  --line: rgb(255 250 240 / 0.18);
+  --line-strong: rgb(255 250 240 / 0.34);
+  --sheet: rgb(20 12 16 / 0.62);
+  --sheet-solid: #1b1216; /* where the glass cannot blur */
+  --letters: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --gutter: clamp(20px, 4.2vw, 72px);
+  --ease-panel: cubic-bezier(0.65, 0, 0.35, 1);
+  /* Older names, still used by the chapters. */
+  --night: #100f18;
   --paper: #fbf5e9;
-  --paper-2: #f3ead8;
-  --paper-edge: #d9c7a4;
-  --on-night: #f7f1e6;
-  --on-night-soft: #d8cdc0;
+  --on-night: var(--light);
+  --on-night-soft: var(--soft);
 }
 .evening {
   position: relative;
   isolation: isolate;
   background-color: var(--ground);
 }
+:where(.evening, .evening-dialog, .site-header) :where(*) {
+  font-variant-numeric: lining-nums;
+}
 
-/* ---- Layers ---------------------------------------------------------- */
-.storm {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  overflow: hidden; /* Safari 15 */
-  overflow: clip;
-  pointer-events: none;
+/* The measure of the page: the header's bar, and room for the rail beside it. */
+.wrap {
+  width: 100%;
+  max-width: calc(1296px + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
 }
-.storm canvas {
-  display: block;
-  will-change: transform;
+
+/* ---- Letters ------------------------------------------------------------ */
+.title {
+  position: relative;
+  font-family: var(--letters);
+  font-size: clamp(2.75rem, 1.75rem + 3.7vw, 5.25rem);
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+  line-height: 0.98;
+  letter-spacing: -0.014em;
+  text-wrap: balance;
+  color: var(--light);
+  outline: none;
 }
-html:not(.voxels-on) .storm canvas {
-  visibility: hidden;
+.title--sm {
+  font-size: clamp(1.875rem, 1.5rem + 1.3vw, 2.75rem);
+  line-height: 1.04;
+  letter-spacing: -0.01em;
 }
-.evening .chapter--photo {
-  isolation: auto;
+.figure {
+  font-family: var(--letters);
+  font-size: clamp(3rem, 2.4rem + 2.2vw, 4.75rem);
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+  line-height: 1;
+  letter-spacing: -0.01em;
 }
+/* A chapter's name. The seven chapters are a sequence, so its number leads it, small and gold. */
+.title--chapter {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.2em;
+}
+.title__no {
+  overflow: hidden;
+  align-self: start;
+  margin-top: 0.12em;
+  font-size: 0.46em;
+  line-height: 1.1;
+  letter-spacing: 0;
+  color: var(--gold-text);
+}
+.lede {
+  max-width: 48ch;
+  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
+  font-weight: 500;
+  line-height: 1.6;
+  text-wrap: pretty;
+  color: var(--soft);
+}
+
+/* A dot and plain words (ui.tsx StatusTag). */
+.status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.status-tag > span[aria-hidden] {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+/* ---- The sheet ------------------------------------------------------------ */
+.glass {
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 18px;
+  color: var(--light);
+  background-color: var(--sheet-solid);
+}
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .glass {
+    background-color: var(--sheet);
+    -webkit-backdrop-filter: blur(26px) saturate(1.2);
+    backdrop-filter: blur(26px) saturate(1.2);
+  }
+}
+.hair {
+  height: 1px;
+  border: 0;
+  background-color: var(--line);
+}
+
+/* ---- Buttons -------------------------------------------------------------- */
+:is(.evening, .evening-dialog) .mk-btn {
+  min-height: 54px;
+  padding-inline: 28px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: none;
+  transition: transform 160ms var(--ease-ui), background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+}
+/* The label goes a little further than the pill (light/layer.ts). */
+.mk-btn > span {
+  translate: calc(var(--mx, 0) * 0.34px) calc(var(--my, 0) * 0.34px);
+}
+:is(.evening, .evening-dialog) .mk-btn--gold {
+  border-color: transparent;
+  background-color: var(--gold);
+  color: var(--ink);
+}
+:is(.evening, .evening-dialog) .mk-btn:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  :is(.evening, .evening-dialog) .mk-btn:hover {
+    transform: none;
+    box-shadow: none;
+  }
+  :is(.evening, .evening-dialog) .mk-btn:hover:active {
+    transform: scale(0.97);
+  }
+  :is(.evening, .evening-dialog) .mk-btn--gold:hover {
+    background-color: #e3c25a;
+  }
+  :is(.evening, .evening-dialog) .mk-btn--outlineDark:hover {
+    background-color: rgb(255 250 240 / 0.12) !important;
+  }
+}
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgb(255 250 240 / 0.6);
+  text-underline-offset: 7px;
+  transition: text-decoration-color 200ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .text-link:hover {
+    text-decoration-color: var(--gold);
+  }
+}
+@media (forced-colors: active) {
+  .glass,
+  .evening .mk-btn {
+    border: 1px solid ButtonText !important;
+  }
+}
+
+/* ---- Chapters --------------------------------------------------------------- */
 .evening .chapter {
-  background-color: transparent;
+  isolation: isolate;
+  background-color: var(--ground);
 }
 .evening .chapter-backdrop {
-  z-index: 0;
   background-color: rgb(var(--veil));
 }
-.evening .photo-open::before,
-.evening .photo-open::after {
-  z-index: 0;
-}
-.evening .photo-open > *,
-.evening .photo-body > *,
-.cover-corners,
-.cover-copy,
-.cover-status {
-  z-index: 2;
-}
-:where(.evening .photo-open > :not([class*="absolute"])),
-:where(.evening .photo-body > *),
-.cover-copy {
-  position: relative;
-}
-.cover-card-slot {
-  z-index: 2;
-}
-
-/* ---- The hours ------------------------------------------------------- */
-.evening .chapter[data-hour="ember"] { --veil: 24 12 10; }
-.evening .chapter[data-hour="dusk"] { --veil: 34 18 28; }
-.evening .chapter[data-hour="blue"] { --veil: 22 17 32; }
-.evening .chapter[data-hour="night"] { --veil: 14 14 22; }
-.evening .chapter[data-hour="deep"] { --veil: 10 11 17; }
-.evening .chapter[data-hour="late"] { --veil: 20 17 28; }
+.evening .chapter[data-hour="ember"] { --veil: 22 12 12; }
+.evening .chapter[data-hour="dusk"] { --veil: 24 14 20; }
+.evening .chapter[data-hour="blue"] { --veil: 18 13 22; }
+.evening .chapter[data-hour="night"] { --veil: 12 11 20; }
+.evening .chapter[data-hour="deep"] { --veil: 14 9 16; }
+.evening .chapter[data-hour="late"] { --veil: 16 10 16; }
 .evening .chapter[data-hour="dawn"] { --veil: 250 240 228; }
 
-/* ---- Houses of cubes --------------------------------------------------- */
-:where(.house-slot) {
-  position: relative; /* a place may set its own */
-  pointer-events: none;
-}
-.house-slot img {
-  position: absolute;
+/* ---- The visitor's light ---------------------------------------------------- */
+.hand-light {
+  position: fixed;
   inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-  object-position: 50% 100%;
+  z-index: 70;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
 }
-/* Only where no cubes will come (display none: the picture is not even fetched). */
-html.motion-ok:not(.voxels-off) .house-slot img {
-  display: none;
+.hand-light > div {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
 }
-@media print {
-  .storm,
-  .house-slot {
+.hand-light__pool {
+  width: 560px;
+  height: 560px;
+  margin: -280px 0 0 -280px;
+  background: radial-gradient(closest-side, rgb(255 206 140 / 0.13), rgb(255 180 110 / 0.045) 50%, rgb(255 170 100 / 0));
+  mix-blend-mode: screen;
+}
+.hand-light__ring {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin: -19px 0 0 -19px;
+  border: 1px solid rgb(236 203 106 / 0.85);
+  border-radius: 50%;
+  transition: background-color 200ms var(--ease-ui), border-color 200ms var(--ease-ui);
+}
+.hand-light__ring[data-state="press"] {
+  background-color: rgb(255 205 120 / 0.16);
+  border-color: #ffd98c;
+}
+.hand-light__ring[data-state="say"] {
+  background-color: rgb(20 12 9 / 0.78);
+}
+.hand-light__ring span {
+  max-width: 84px;
+  font: 600 12px/1.25 var(--font-montserrat);
+  text-align: center;
+  color: #fff6e4;
+  opacity: 0;
+  transition: opacity 140ms linear;
+}
+.hand-light__ring[data-state="say"] span {
+  opacity: 1;
+}
+@media (forced-colors: active) {
+  .hand-light {
     display: none;
   }
 }
 
+/* Light on a surface: a soft fall on the sheet and a bright line along the near edge. */
+[data-lit] {
+  --sx: 50%;
+  --sy: 0px;
+  --s: 0;
+}
+[data-lit]::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 1.5px;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: var(--s);
+  background: radial-gradient(260px circle at var(--sx) var(--sy), rgb(255 206 120 / 0.95), rgb(224 150 60 / 0.4) 45%, transparent 75%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+[data-tilt] {
+  transform-style: preserve-3d;
+  will-change: rotate;
+}
+/* A leaning card and what lies on it share one plane, and Safari then hands
+   some clicks to the card instead of the button on it. Only what lies on the
+   card can be pressed. (No weight: any rule of a part's own still wins.) */
+:where([data-tilt]) {
+  pointer-events: none;
+}
+:where([data-tilt]) > :where(*) {
+  pointer-events: auto;
+}
+
+/* ---- Back to the top ---------------------------------------------------------- */
+.to-top {
+  position: fixed;
+  right: clamp(14px, 2vw, 28px);
+  bottom: clamp(14px, 2vw, 28px);
+  z-index: 45;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background-color: #1b1216;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16), 0 16px 28px -10px rgb(4 2 6 / 0.6);
+  opacity: 0;
+  visibility: hidden;
+  scale: 0.86;
+  transition: opacity 220ms var(--ease-ui), scale 320ms var(--ease-ui), visibility 0s 220ms;
+}
+.to-top[data-shown="true"] {
+  opacity: 1;
+  visibility: visible;
+  scale: 1;
+  transition-delay: 0s;
+}
+.to-top:active {
+  scale: 0.95;
+}
+.to-top svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+}
+.to-top__track {
+  stroke: rgb(255 250 240 / 0.2);
+  stroke-width: 2;
+}
+.to-top__read {
+  stroke: #d4af37;
+  stroke-width: 2.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: calc(1 - var(--read, 0));
+  rotate: -90deg;
+  transform-origin: 50% 50%;
+}
+.to-top__sun {
+  fill: #eccb6a;
+  transform: translateY(calc(var(--read, 0) * 15px));
+  transition: transform 420ms var(--ease-ui);
+}
+.to-top__horizon {
+  stroke: #fffaf0;
+  stroke-width: 2;
+  stroke-linecap: round;
+}
+@media (hover: hover) and (pointer: fine) {
+  .to-top:hover .to-top__sun {
+    transform: translateY(-1px);
+  }
+}
+.to-top:focus-visible {
+  outline: 2px solid #d4af37;
+  outline-offset: 4px;
+}
+
+
+/* ==== LEGACY: removed when the last chapter has left it =================== */
 /* ---- Paper ------------------------------------------------------------- */
 /* Thick cotton stock: fibres in the sheet, a cut edge one can see, and a
    shadow that falls away from the light (--lx, --ly from motion/Tilt, -1..1). */
@@ -152,252 +415,4 @@ html.motion-ok:not(.voxels-off) .house-slot img {
   background: linear-gradient(180deg, rgb(110 78 34 / 0.34) 0 1px, rgb(255 255 255 / 0.9) 1px 2px);
 }
 
-/* ---- The visitor's light ------------------------------------------------- */
-@media (hover: hover) and (pointer: fine) {
-  html:has(.evening) body {
-    cursor: url("/cursors/house.png") 9 2, auto;
-    cursor: image-set(url("/cursors/house.png") 1x, url("/cursors/house@2x.png") 2x) 9 2, auto;
-  }
-  html:has(.evening) :is(a[href], button:not(:disabled), summary, label, select, [role="tab"], [role="button"]) {
-    cursor: url("/cursors/house-lit.png") 9 2, pointer;
-    cursor: image-set(url("/cursors/house-lit.png") 1x, url("/cursors/house-lit@2x.png") 2x) 9 2, pointer;
-  }
-  html:has(.evening) :is(input:not([type="radio"], [type="checkbox"], [type="range"]), textarea) {
-    cursor: text;
-  }
-}
-.hand-light {
-  position: fixed;
-  inset: 0;
-  z-index: 70;
-  overflow: hidden;
-  pointer-events: none;
-  contain: strict;
-}
-.hand-light > div {
-  position: absolute;
-  left: 0;
-  top: 0;
-  opacity: 0;
-}
-.hand-light__pool {
-  width: 460px;
-  height: 460px;
-  margin: -230px 0 0 -230px;
-  background: radial-gradient(closest-side, rgb(255 190 104 / 0.2), rgb(255 160 80 / 0.07) 48%, rgb(255 150 70 / 0));
-  mix-blend-mode: screen;
-}
-.hand-light__ring {
-  display: grid;
-  place-items: center;
-  width: 38px;
-  height: 38px;
-  margin: -19px 0 0 -19px;
-  border: 1.5px solid rgb(212 175 55 / 0.9);
-  border-radius: 50%;
-  transition: background-color 200ms var(--ease-ui), border-color 200ms var(--ease-ui);
-}
-.hand-light__ring[data-state="press"] {
-  background-color: rgb(255 205 120 / 0.16);
-  border-color: #ffd98c;
-}
-.hand-light__ring[data-state="say"] {
-  background-color: rgb(20 12 9 / 0.78);
-}
-.hand-light__ring span {
-  max-width: 84px;
-  font: 600 12px/1.25 var(--font-montserrat);
-  text-align: center;
-  color: #fff6e4;
-  opacity: 0;
-  transition: opacity 140ms linear;
-}
-.hand-light__ring[data-state="say"] span {
-  opacity: 1;
-}
-@media (forced-colors: active) {
-  .hand-light {
-    display: none;
-  }
-  .evening .cover-button {
-    border: 1px solid ButtonText !important;
-  }
-}
-
-/* Light on a surface: a soft fall on the sheet and a bright line along the near edge. */
-[data-lit] {
-  --sx: 50%;
-  --sy: 0px;
-  --s: 0;
-}
-[data-lit]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  padding: 1.5px;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: var(--s);
-  background: radial-gradient(260px circle at var(--sx) var(--sy), rgb(255 206 120 / 0.95), rgb(224 150 60 / 0.4) 45%, transparent 75%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-}
-[data-tilt] {
-  transform-style: preserve-3d;
-  will-change: rotate;
-}
-/* A leaning card and what lies on it share one plane, and Safari then hands
-   some clicks to the card instead of the button on it. Only what lies on the
-   card can be pressed. (No weight: any rule of a part's own still wins.) */
-:where([data-tilt]) {
-  pointer-events: none;
-}
-:where([data-tilt]) > :where(*) {
-  pointer-events: auto;
-}
-
-/* Back to the start of the evening. */
-.to-top {
-  position: fixed;
-  right: clamp(14px, 2vw, 28px);
-  bottom: clamp(14px, 2vw, 28px);
-  z-index: 45;
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background-color: #fbf5e9;
-  box-shadow: 0 1px 0 #e4d4b5, 0 3px 0 #b99c68, 0 16px 28px -10px rgb(4 2 6 / 0.6);
-  opacity: 0;
-  visibility: hidden;
-  scale: 0.86;
-  transition: opacity 220ms var(--ease-ui), scale 320ms var(--ease-ui), visibility 0s 220ms;
-}
-.to-top[data-shown="true"] {
-  opacity: 1;
-  visibility: visible;
-  scale: 1;
-  transition-delay: 0s;
-}
-.to-top:active {
-  scale: 0.95;
-}
-.to-top svg {
-  display: block;
-  width: 100%;
-  height: 100%;
-  fill: none;
-}
-.to-top__track {
-  stroke: #e2d3b6;
-  stroke-width: 2;
-}
-.to-top__read {
-  stroke: #b8892f;
-  stroke-width: 2.5;
-  stroke-dasharray: 1;
-  stroke-dashoffset: calc(1 - var(--read, 0));
-  rotate: -90deg;
-  transform-origin: 50% 50%;
-}
-.to-top__sun {
-  fill: #e8892f;
-  transform: translateY(calc(var(--read, 0) * 15px));
-  transition: transform 420ms var(--ease-ui);
-}
-.to-top__horizon {
-  stroke: #1a1a1a;
-  stroke-width: 2;
-  stroke-linecap: round;
-}
-@media (hover: hover) and (pointer: fine) {
-  .to-top:hover .to-top__sun {
-    transform: translateY(-1px);
-  }
-}
-.to-top:focus-visible {
-  outline: 2px solid #d4af37;
-  outline-offset: 4px;
-}
-
-/* Buttons. The gold one is a struck brass key with an edge one can see: it
-   rises to the pointer, goes down at once and comes back slowly. */
-:is(.evening, .evening-dialog) .mk-btn {
-  border-radius: 999px;
-}
-:is(.evening, .evening-dialog) .mk-btn--gold,
-.evening .cover-button {
-  --up: 4px;
-  position: relative;
-  border-color: transparent;
-  background: linear-gradient(180deg, #e8c964, #d4af37 48%, #c9a130);
-  transform: translateY(calc(var(--up) * -1));
-  box-shadow:
-    inset 0 1px 0 rgb(255 248 220 / 0.85),
-    inset 0 0 0 1px rgb(122 84 20 / 0.22),
-    0 var(--up) 0 #8a6420,
-    0 calc(var(--up) + 1px) 0 #5f4412,
-    0 calc(var(--up) * 3 + 6px) 22px -6px rgb(4 2 6 / 0.6);
-  transition: transform 520ms cubic-bezier(0.3, 0.7, 0.4, 1), box-shadow 520ms cubic-bezier(0.3, 0.7, 0.4, 1), background-color var(--dur-hover) var(--ease-ui);
-}
-/* The place one presses does not move with the face. */
-:is(.evening, .evening-dialog) .mk-btn--gold::after,
-.evening .cover-button::after {
-  content: "";
-  position: absolute;
-  inset: -2px 0 -7px;
-  border-radius: inherit;
-}
-@media (hover: hover) and (pointer: fine) {
-  :is(.evening, .evening-dialog) .mk-btn--gold:hover,
-  .evening .cover-button:hover {
-    --up: 6px;
-    transform: translateY(calc(var(--up) * -1));
-    transition-duration: 240ms;
-    transition-timing-function: cubic-bezier(0.3, 0.7, 0.4, 1.5);
-  }
-}
-:is(.evening, .evening-dialog) .mk-btn--gold:active,
-:is(.evening, .evening-dialog) .mk-btn--gold:hover:active,
-.evening .cover-button:active,
-.evening .cover-button:hover:active {
-  --up: 1px;
-  transform: translateY(-1px);
-  transition-duration: 40ms;
-}
-@media (prefers-reduced-motion: reduce) {
-  :is(.evening, .evening-dialog) .mk-btn--gold,
-  .evening .cover-button {
-    transform: translateY(-4px) !important;
-  }
-}
-
-/* Chapter titles are cut from the same block as the word on the cover: they
-   run back towards the sun, which stands lower from chapter to chapter. */
-.solid {
-  --fx: -1;
-  --fy: 0.8;
-  --edge-1: #d99a45;
-  --edge-2: #a8541f;
-  --edge-3: #6b2a16;
-  text-shadow:
-    calc(var(--fx) * 0.012em) calc(var(--fy) * 0.012em) 0 var(--edge-1),
-    calc(var(--fx) * 0.024em) calc(var(--fy) * 0.024em) 0 var(--edge-1),
-    calc(var(--fx) * 0.036em) calc(var(--fy) * 0.036em) 0 var(--edge-2),
-    calc(var(--fx) * 0.048em) calc(var(--fy) * 0.048em) 0 var(--edge-2),
-    calc(var(--fx) * 0.06em) calc(var(--fy) * 0.06em) 0 var(--edge-3),
-    calc(var(--fx) * 0.2em) calc(var(--fy) * 0.2em) 0.24em rgb(0 0 0 / 0.4);
-}
-.chapter[data-hour="dusk"] .solid { --fx: -1; --fy: 0.62; }
-.chapter[data-hour="blue"] .solid { --fx: -1; --fy: 0.44; --edge-1: #cf8f52; --edge-2: #8a4030; --edge-3: #4d2130; }
-.chapter[data-hour="night"] .solid,
-.chapter[data-hour="deep"] .solid { --fx: -0.9; --fy: 0.3; --edge-1: #b98a4c; --edge-2: #6d4a3c; --edge-3: #3a2a38; }
-.chapter[data-hour="late"] .solid { --fx: 0.9; --fy: 0.3; --edge-1: #c08d58; --edge-2: #7a4a40; --edge-3: #43293a; }
-.chapter[data-hour="dawn"] .solid { --fx: 1; --fy: 0.62; --edge-1: #e3b56a; --edge-2: #c98f4a; --edge-3: #a96f38; text-shadow:
-    calc(var(--fx) * 0.012em) calc(var(--fy) * 0.012em) 0 var(--edge-1),
-    calc(var(--fx) * 0.024em) calc(var(--fy) * 0.024em) 0 var(--edge-1),
-    calc(var(--fx) * 0.036em) calc(var(--fy) * 0.036em) 0 var(--edge-2),
-    calc(var(--fx) * 0.05em) calc(var(--fy) * 0.05em) 0 var(--edge-3); }
-@media print {
-  .solid { text-shadow: none; }
-}
+.solid { text-shadow: none; }

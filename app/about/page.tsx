@@ -53,8 +53,8 @@ export default function AboutPage() {
         <PageOpener
           title="A straight answer on your biggest property decisions"
           lede={<p>Formulas run the numbers. We don&apos;t take commissions or referral fees.</p>}
-          house="works"
-          houseHour="sunset"
+         
+         
         />
         <div className="photo-body">
           <div className="page-wrap about-intro" data-quiet="">
@@ -76,7 +76,7 @@ export default function AboutPage() {
         </div>
       </EveningSection>
 
-      <EveningSection hour="blue" photo="facade" labelledBy="steps-title" street className="about-hour--steps">
+      <EveningSection hour="blue" photo="facade" labelledBy="steps-title" className="about-hour--steps">
         <div className="photo-body about-steps">
           <div className="page-wrap">
             <h2 id="steps-title" className="about-h2 solid" data-quiet="">
@@ -87,7 +87,7 @@ export default function AboutPage() {
         </div>
       </EveningSection>
 
-      <EveningSection hour="night" photo="farmhouse" labelledBy="independence-title" street>
+      <EveningSection hour="night" photo="farmhouse" labelledBy="independence-title">
         <div className="photo-body about-ground">
           <Footing title="Independence" stones={INDEPENDENCE}>
             <p>

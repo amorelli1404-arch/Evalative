@@ -19,6 +19,7 @@ import { usePathname } from "next/navigation";
 import { ClerkFailed, ClerkLoading, SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
 import Logo from "./Logo";
 import { CHAPTERS, CHAPTER_COUNT_LABEL, chapterIndex, chapterLabel, chapterNumber, getChapter, type ChapterHour, type ChapterId } from "./chapters/chapters";
+import { PHOTOS, type PhotoKey } from "./chapters/photos";
 import { useActiveChapter, useActiveChapterId, useOverFooter } from "./chapters/useActiveChapter";
 import { chapterIdFromHref, isModifiedClick, scrollToChapter, useCinemaActive } from "./ProgressRail";
 import { FOUNDING_LIST_CTA } from "./roadmapData";
@@ -63,15 +64,13 @@ const LogInLink = ({ late = false }: { late?: boolean }) => (
 /**
  * components/marketing/Header.tsx (shared by every page)
  *
- * One object from the cover to the footer: a long pill of smoked glass in a
- * brass rim (nav.css). `overlay` (homepage only): on the cover it holds the
- * name, the links and "Log in". After 24px of scroll the same pill grows to
- * the page's width and gains the tower, the running chapter name and "Try the
- * sample". Its colour is the hour of the chapter that passes under it, and
- * from first light (07, the footer) it is paper. The other pages of the
- * evening (page/EveningPage.tsx) pass their first hour as `evening`; on the
- * dashboards it also takes its own room (`inFlow`). Its parts only move by
- * transform.
+ * The team's wordmark, the links and one button. `overlay` (homepage only):
+ * on the cover the links stand on the sky without a bar, and the large name of
+ * the cover takes the logo's place; it travels up here as one scrolls, and the
+ * bar of dark glass comes with it (nav.css, cover/useCoverMotion.ts). At first
+ * light (07, the footer) the bar is light and the logo navy. The other pages
+ * of the evening (page/EveningPage.tsx) pass their first hour as `evening`; on
+ * the dashboards it also takes its own room (`inFlow`).
  *
  * "Try the sample" is an outline until the cover's own button has left the
  * screen: never two filled buttons at once.
@@ -80,7 +79,7 @@ const LogInLink = ({ late = false }: { late?: boolean }) => (
  *
  * Homepage chapter navigation (build-spec §4.3, §4.4, D13):
  * - The menu-button pattern runs below 1280px (xl), where the desktop
- *   ProgressRail is not shown. There the pill carries a centred chapter
+ *   ProgressRail is not shown. There the bar carries a centred chapter
  *   label ("03/07 Get your verdict", after the cover) that opens the menu
  *   on its "On this page" group, and a bar of 7 segments sits on its
  *   lower edge.
@@ -90,7 +89,7 @@ const LogInLink = ({ late = false }: { late?: boolean }) => (
  *   the header hides on scroll down and shows on scroll up, at every
  *   width; never under reduced motion, with the menu open, or while focus
  *   is inside it.
- * - The nav item of the active chapter keeps its brass mark (visual only;
+ * - The nav item of the active chapter keeps a gold line (visual only;
  *   aria-current stays "page" for real pages).
  *
  * The auth cluster has a fixed width so Clerk's late client render can't
@@ -210,7 +209,7 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
     [home],
   );
 
-  const pill = overlay && !scrolled && !open;
+  const onCover = overlay && !scrolled && !open;
   const paper = !(home || evening) || hour === "dawn";
   const hidden = hiddenByScroll && !open && !sheet;
   const showChapterUi = home && active !== null && !overFooter;
@@ -220,7 +219,9 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
       <header
         data-site-header=""
         data-hidden={hidden ? "" : undefined}
-        data-pill={pill ? "" : undefined}
+        data-overlay={overlay ? "" : undefined}
+        data-top={onCover ? "" : undefined}
+        data-open={open ? "" : undefined}
         data-tone={paper ? "paper" : "ink"}
         data-hour={home || evening ? hour : undefined}
         data-sheet={sheet ?? undefined}
@@ -228,17 +229,14 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
         onFocusCapture={() => setHiddenByScroll(false)}
       >
         <div className="header-row">
-          <span aria-hidden="true" className="header-pill" data-lit="">
-            <span className="header-pill__half" />
-            <span className="header-pill__half" />
-          </span>
+          <span aria-hidden="true" className="header-pill" />
 
           <div className="header-lead">
             <Link href="/" aria-label="Evalative home" className="header-logo mk-press">
               {/* Phones: the mark alone while the chapter label shows, so the label fits on one line. */}
               <Logo onDark={!paper} compactBelow480={home && showChapterUi} />
             </Link>
-            {home ? <RunningHead active={active} visible={showChapterUi && !pill} /> : null}
+            {home ? <RunningHead active={active} visible={showChapterUi} /> : null}
           </div>
 
           {home ? (
@@ -285,7 +283,7 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
               )}
             </div>
             <Link href={CTA_HREF} className="header-cta mk-btn" data-filled={coverButtonGone ? "" : undefined} onClick={(e) => follow(e, CTA_HREF)}>
-              {CTA_LABEL}
+              <span>{CTA_LABEL}</span>
             </Link>
           </div>
 
@@ -298,7 +296,6 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
             aria-controls="mobile-menu"
             onClick={() => (open ? closeMenu(true) : openMenu(toggleRef.current, false))}
           >
-            <span aria-hidden="true" />
             <span aria-hidden="true" />
             <span aria-hidden="true" />
           </button>
@@ -660,7 +657,7 @@ function MainNav({
                 {item.label}
                 <span aria-hidden="true" className="nav-chevron" />
               </button>
-              <div id={`nav-${menu}`} className="nav-stock nav-sheet" data-lit="" data-open={isOpen ? "" : undefined}>
+              <div id={`nav-${menu}`} className="nav-stock nav-sheet" data-open={isOpen ? "" : undefined}>
                 <div className="nav-sheet__in">{SHEETS[menu](pick)}</div>
               </div>
             </li>
@@ -675,123 +672,6 @@ function MainNav({
 /* What is on the sheets                                               */
 /* ------------------------------------------------------------------ */
 
-/**
- * House fronts in cubes, one character to a cube, in the colours the storm
- * builds with. The windows are numbered: on the "How it works" sheet the one
- * belonging to a link lights up with it; on "Pricing" only the house that
- * works today has its lights on.
- */
-const PAINT: Record<string, string> = {
-  r: "#b9522b", // roof
-  e: "#8d3a20", // eaves
-  k: "#8a5a45", // chimney
-  w: "#f0dfc0", // wall
-  t: "#fffaf0", // trim
-  d: "#6b2a16", // door
-  g: "#7d8444", // hedge
-  s: "#cdb98f", // step
-};
-const DARK = "#4b3a46";
-
-const HOUSES = {
-  four: [
-    "..........rr..........",
-    "....kk...rrrr.........",
-    "....kk..rrrrrr........",
-    "....kk.rrrrrrrr.......",
-    "....kkrrrrrrrrrr......",
-    "....krrrrrrrrrrrr.....",
-    "....rrrrrrrrrrrrrr....",
-    "...eeeeeeeeeeeeeeee...",
-    "....wwwwwwwwwwwwww....",
-    "....w1111wwww2222w....",
-    "....w1111wwww2222w....",
-    "....w1111wwww2222w....",
-    "....wwwwwwwwwwwwww....",
-    "...tttttttttttttttt...",
-    "....w3333wddw4444w....",
-    "....w3333wddw4444w....",
-    ".gg.w3333wddw4444w.gg.",
-    "ggggwwwwwwddwwwwwwgggg",
-    "ggggggggssssssgggggggg",
-  ],
-  free: ["....rr....", "...rrrr...", "..rrrrrr..", ".eeeeeeee.", "..wwwwww..", "..w11ddw..", "..w11ddw..", "g.wwwddw.g", "ggggssgggg"],
-  pro: [
-    "......rr......",
-    ".kk..rrrr.....",
-    ".kk.rrrrrr....",
-    ".kkrrrrrrrr...",
-    ".krrrrrrrrrr..",
-    ".eeeeeeeeeeee.",
-    "..w11wwww22w..",
-    "..w11wwww22w..",
-    "..wwwwwwwwww..",
-    "..w33wddw44w..",
-    "..w33wddw44w..",
-    "g.wwwwddwwww.g",
-    "gggggssssggggg",
-  ],
-  max: [
-    ".......rr.........",
-    "..kk..rrrr........",
-    "..kk.rrrrrr..rr...",
-    "..kkrrrrrrrrrrrr..",
-    "..krrrrrrrrrrrrrr.",
-    ".eeeeeeeeeeeeeeee.",
-    "..w11ww22ww33www..",
-    "..w11ww22ww33www..",
-    "..wwwwwwwwwwwwww..",
-    ".tttttttttttttttt.",
-    "..w11ww22ww33www..",
-    "..w11ww22ww33www..",
-    "..wwwwwwwwwwwwww..",
-    "..w44wwddwwtttttt.",
-    "..w44wwddwwtddddt.",
-    "g.wwwwwddwwtddddt.",
-    "gggggggsssssssssgg",
-  ],
-} as const;
-type HouseFront = keyof typeof HOUSES;
-
-/** One path per colour, and one of the whole outline. */
-function pathsOf(rows: readonly string[]) {
-  const paths: Record<string, string> = { all: "" };
-  rows.forEach((row, y) => {
-    row.replace(/(.)\1*/g, (run, ch: string, x: number) => {
-      if (ch !== ".") paths[ch] = `${paths[ch] ?? ""}M${x} ${y}h${run.length}v1h-${run.length}z`;
-      return run;
-    });
-    row.replace(/[^.]+/g, (run, x: number) => {
-      paths.all += `M${x} ${y}h${run.length}v1h-${run.length}z`;
-      return run;
-    });
-  });
-  return { paths, width: rows[0].length, height: rows.length };
-}
-const FRONTS = Object.fromEntries(Object.entries(HOUSES).map(([k, rows]) => [k, pathsOf(rows)])) as Record<HouseFront, ReturnType<typeof pathsOf>>;
-
-function HouseFrontArt({ house, cell, lit = false }: { house: HouseFront; cell: number; lit?: boolean }) {
-  const { paths, width, height } = FRONTS[house];
-  return (
-    <svg className="nav-house" aria-hidden="true" data-lights={lit ? "on" : undefined} width={width * cell + 5} height={height * cell + 4} viewBox={`0 0 ${width + 5 / cell} ${height + 4 / cell}`}>
-      <defs>
-        <pattern id={`cubes-${house}`} width="1" height="1" patternUnits="userSpaceOnUse">
-          <path d="M0 0h1v.13h-.87v.87h-.13z" fill="#fff" opacity=".3" />
-          <path d="M1 0v1h-1v-.13h.87v-.87z" fill="#2a1208" opacity=".24" />
-        </pattern>
-      </defs>
-      {/* It is as thick as a cube. */}
-      {[0.55, 0.4, 0.25, 0.1].map((o) => (
-        <path key={o} d={paths.all} transform={`translate(${o} ${o * 0.72})`} fill={o > 0.2 ? "#4a2212" : "#7a4021"} />
-      ))}
-      {Object.entries(paths).map(([ch, d]) =>
-        ch === "all" ? null : <path key={ch} d={d} fill={PAINT[ch] ?? DARK} className={/\d/.test(ch) ? `nav-window nav-window--${ch}` : undefined} />,
-      )}
-      <path d={paths.all} fill={`url(#cubes-${house})`} />
-    </svg>
-  );
-}
-
 /** The homes of the /tours demo that have a picture (public/tours-preview), without the demo's own panels on it. */
 const HOMES = [
   { id: "3f89bbd3", name: "NJ Ranch Home", by: "luxury_scans", src: "/tours-preview/ranch.jpg", at: "79% 79%", zoom: 1.67 },
@@ -800,17 +680,17 @@ const HOMES = [
 ];
 
 /** A line for each of the four parts of the answer: the shortest true version of the chapter's own promise. */
-const PARTS: { id: ChapterId; line: string }[] = [
-  { id: "decisions", line: "Pick the one you're facing. Three of four work today, no account needed." },
-  { id: "verdict", line: "The verdict, the number behind it, the reason and your next step." },
-  { id: "how-it-works", line: "Formulas compute every number." },
-  { id: "independence", line: "No commissions and no referral fees." },
+const PARTS: { id: ChapterId; line: string; photo: PhotoKey }[] = [
+  { id: "decisions", line: "Pick the one you're facing. Three of four work today, no account needed.", photo: "kitchen" },
+  { id: "verdict", line: "The verdict, the number behind it, the reason and your next step.", photo: "living" },
+  { id: "how-it-works", line: "Formulas compute every number.", photo: "city" },
+  { id: "independence", line: "No commissions and no referral fees.", photo: "dawn" },
 ];
 
-const PLANS: { house: HouseFront; cell: number; name: string; price: string; per?: string; note: string; href: string }[] = [
-  { house: "free", cell: 9, name: "Free", price: "$0", note: "Works today on the sample home", href: "/#demo" },
-  { house: "pro", cell: 9, name: "Pro", price: "$9.99", per: "/mo", note: "Not on sale yet. See the sample dashboard", href: "/demo-dashboard-pro" },
-  { house: "max", cell: 9, name: "Max", price: "$19.99", per: "/mo", note: "Not on sale yet. See the sample dashboard", href: "/demo-dashboard-max" },
+const PLANS: { name: string; price: string; per?: string; note: string; href: string }[] = [
+  { name: "Free", price: "$0", note: "Works today on the sample home", href: "/#demo" },
+  { name: "Pro", price: "$9.99", per: "/mo", note: "Not on sale yet. See the sample dashboard", href: "/demo-dashboard-pro" },
+  { name: "Max", price: "$19.99", per: "/mo", note: "Not on sale yet. See the sample dashboard", href: "/demo-dashboard-max" },
 ];
 
 const SHEETS: Record<MenuId, (pick: Follow) => ReactNode> = {
@@ -818,8 +698,8 @@ const SHEETS: Record<MenuId, (pick: Follow) => ReactNode> = {
     <>
       <div className="nav-tours">
         <Link href="/#tours" onClick={(e) => pick(e, "/#tours")} className="nav-film">
-          <span className="nav-print">
-            <Image src="/media/tour/stills/tour-still-living-v1.jpg" alt="" width={1600} height={900} sizes="300px" quality={60} />
+          <span className="nav-photo">
+            <Image src="/media/tour/stills/tour-still-living-v1.jpg" alt="" width={1600} height={900} sizes="340px" quality={60} />
           </span>
           <span className="nav-title">The filmed fly-through</span>
           <span className="nav-line">Scroll a virtual drone through a computer-generated concept home.</span>
@@ -833,7 +713,7 @@ const SHEETS: Record<MenuId, (pick: Follow) => ReactNode> = {
               <li key={h.id}>
                 {/* Plain <a>: /tours is a rewrite to a static page. */}
                 <a href={`/tours?home=${h.id}`} className="nav-home">
-                  <span className="nav-home__photo">
+                  <span className="nav-photo">
                     <Image src={h.src} alt="" width={640} height={360} sizes="260px" quality={60} style={{ transformOrigin: h.at, "--zoom": h.zoom } as CSSProperties} />
                   </span>
                   <span>
@@ -856,11 +736,15 @@ const SHEETS: Record<MenuId, (pick: Follow) => ReactNode> = {
   how: (pick) => (
     <>
       <div className="nav-how">
-        <HouseFrontArt house="four" cell={10} />
+        <span aria-hidden="true" className="nav-photo">
+          {PARTS.map((p) => (
+            <Image key={p.id} src={PHOTOS[p.photo].src} alt="" width={PHOTOS[p.photo].width} height={PHOTOS[p.photo].height} sizes="460px" quality={60} />
+          ))}
+        </span>
         <ul>
           {PARTS.map((p, i) => (
             <li key={p.id}>
-              <Link href={`/#${p.id}`} onClick={(e) => pick(e, `/#${p.id}`)} className="nav-part" data-window={i + 1}>
+              <Link href={`/#${p.id}`} onClick={(e) => pick(e, `/#${p.id}`)} className="nav-part" data-part={i + 1}>
                 <span className="nav-title">{getChapter(p.id).name}</span>
                 <span className="nav-line">{p.line}</span>
               </Link>
@@ -881,7 +765,6 @@ const SHEETS: Record<MenuId, (pick: Follow) => ReactNode> = {
         {PLANS.map((p) => (
           <li key={p.name}>
             <Link href={p.href} onClick={(e) => pick(e, p.href)} className="nav-plan">
-              <HouseFrontArt house={p.house} cell={p.cell} lit={p.name === "Free"} />
               <span className="nav-name">{p.name}</span>
               <span className="nav-price">
                 {p.price}
@@ -1019,7 +902,6 @@ function HomeMenu({
   onChapter: (e: MouseEvent<HTMLAnchorElement>, id: ChapterId) => void;
   onLeave: () => void;
 }) {
-  const at = active ? chapterIndex(active) : -1;
   return (
     <>
       <div role="group" aria-labelledby="menu-on-this-page" data-menu-chapters="">
@@ -1032,11 +914,9 @@ function HomeMenu({
             return (
               <li key={ch.id} style={{ "--i": i } as CSSProperties}>
                 <a href={`#${ch.id}`} aria-current={current ? "location" : undefined} onClick={(e) => onChapter(e, ch.id)} className="menu-row">
-                  <span className="menu-row__number">{chapterNumber(ch.id)}</span>
+                  <span className="menu-row__number">{i + 1}</span>
                   <span className="sr-only">{"\u00A0"}</span>
                   <span className="min-w-0">{ch.name}</span>
-                  {/* Its window is lit once one has been there. */}
-                  <span aria-hidden="true" className="pane" data-lit-pane={i <= at ? "" : undefined} />
                 </a>
               </li>
             );

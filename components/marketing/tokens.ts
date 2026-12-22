@@ -1,8 +1,8 @@
 // components/marketing/tokens.ts
 //
 // Design tokens for the public marketing site (components/marketing/*).
-// Brand: white, ink #1A1A1A and gold #D4AF37, set in Playfair Display
-// (display), Montserrat (body) and IBM Plex Mono (figures).
+// Brand: white, ink #1A1A1A, gold #D4AF37 and the logo's navy #152466, set in
+// Cormorant Garamond (the logo's own letters, headings) and Montserrat (text).
 //
 // Contrast (WCAG 2.2, computed): ink on white 17.4:1, inkMuted on white
 // 6.5:1, gold on ink 8.3:1. Brand gold on white is only 2.1:1, so gold is
@@ -41,7 +41,8 @@ export const MARKETING_COLORS = {
 } as const;
 
 export const MARKETING_FONT = {
-  display: "var(--font-playfair)",
+  /** The letters of the logo. From 28px up only, weight 500, and never through the `font` shorthand (evening.css). */
+  display: "var(--font-cormorant)",
   sans: "var(--font-montserrat)",
   mono: "var(--font-plex-mono)",
 } as const;

@@ -5,20 +5,23 @@ Photo: Soly Moses, "Stunning Los Angeles Sunset Skyline View", Pexels 28451047
 (Pexels License). Save the full-size original as assets-src/photos/I-la-sunset.jpg
 (git-ignored), then:
 
-    python3 scripts/build-cover.py path/to/depth-anything-v2-small.onnx
+    python3 scripts/build-cover.py
 
-Needs numpy, Pillow and onnxruntime; nothing here runs in the site's build.
+Needs numpy and Pillow; nothing here runs in the site's build.
 
-  sunset-2800.jpg      the cover photo: company signs on the towers filled with
-                       their own facade, sky graded to a deeper evening orange
-                       (white letters keep about 3:1 on it), foreground darkened
-  sunset-portrait.jpg  the same picture for upright screens: CROP below, cut from
-                       a larger scale so it stays sharp on phones and tablets
-  sunset-mask.png      white = city, black = sky (the sun counts as sky)
-  sunset-sky.jpg       the sky without the sun and the city (smoothly filled)
-  sunset-depth.jpg     estimated distance, white = near
-It also writes components/marketing/cover/skyline.ts (the outline that hides the
-word behind the city, and the tiny placeholder shown while the photo loads).
+  sunset-sky.jpg           the sky without the sun and the city (smoothly
+                           filled), deeper towards the zenith so that the name
+                           keeps 4.5:1 on it
+  sunset-sun.webp          the sun, cut out
+  sunset-city.webp         the city and the trees, cut out: every edge pixel is
+                           split into its own colour and what shone through it,
+                           so nothing orange is left around the towers when the
+                           name stands behind them
+  sunset-city-upright.webp the same for upright screens: CROP below, cut from a
+                           larger scale so it stays sharp on phones and tablets
+Put back together they are the photo again, with the name between them.
+It also writes components/marketing/cover/photo.ts (sizes, the sun's place and
+the tiny placeholder shown while the files load).
 """
 import base64
 import io
@@ -35,8 +38,10 @@ W = 2800
 CROP = (0.185, 0.585)  # share of the photo's width kept for upright screens
 SUN = dict(cx=0.2665, cy=0.6420, rx=0.0590, ry=0.0822)  # shares of width / height
 SKY_GRADE = np.array([0.875, 0.685, 0.57], np.float32)
-SUNLIGHT = np.array([1.0, 0.957, 0.827], np.float32)
+SUN_ROOM = 2.6  # the picture of the sun is this many times the disc: the rest is its glow
 CITY_GRADE = np.array([0.86, 0.80, 0.80], np.float32)
+# The evening above the name: colour and strength from the zenith down (share of the height, r, g, b, alpha).
+VEIL = [(0, 44, 10, 26, 0.88), (0.16, 50, 12, 24, 0.80), (0.34, 66, 16, 20, 0.58), (0.50, 78, 22, 16, 0.26), (0.66, 80, 24, 16, 0)]
 # Company signs, as shares of the photo (x0, y0, x1, y1).
 SIGNS = [
     (0.6278, 0.4490, 0.6370, 0.4756),
@@ -117,35 +122,45 @@ def contrast_with_white(rgb):
     return 1.05 / (float(lin @ np.array([0.2126, 0.7152, 0.0722])) + 0.05)
 
 
-def depth_map(im, model):
-    import onnxruntime
 
-    size = (770, 490)  # multiples of 14
-    x = np.asarray(im.resize(size, Image.LANCZOS)).astype(np.float32) / 255
-    x = ((x - [0.485, 0.456, 0.406]) / [0.229, 0.224, 0.225]).astype(np.float32).transpose(2, 0, 1)[None]
-    d = onnxruntime.InferenceSession(model).run(None, {"pixel_values": x})[0][0]
-    return (d - d.min()) / (d.max() - d.min())
+def fit(a, w, h):
+    """A float array at another size, per channel."""
+    a = a if a.ndim == 3 else a[..., None]
+    out = np.stack([np.asarray(Image.fromarray(a[..., k].astype(np.float32)).resize((w, h), Image.BICUBIC)) for k in range(a.shape[-1])], -1)
+    return out if out.shape[-1] > 1 else out[..., 0]
 
 
-def simplify(points, tolerance):
-    """Ramer-Douglas-Peucker."""
-    keep = np.zeros(len(points), bool)
-    keep[[0, -1]] = True
-    stack = [(0, len(points) - 1)]
-    while stack:
-        a, b = stack.pop()
-        if b - a < 2:
-            continue
-        p, q = points[a], points[b]
-        d = q - p
-        n = np.hypot(*d) or 1
-        dist = np.abs(d[0] * (points[a + 1 : b, 1] - p[1]) - d[1] * (points[a + 1 : b, 0] - p[0])) / n
-        i = int(dist.argmax())
-        if dist[i] > tolerance:
-            i += a + 1
-            keep[i] = True
-            stack += [(a, i), (i, b)]
-    return points[keep]
+def evening(h):
+    """The veil over the sky: one colour and one strength for every row."""
+    y = (np.arange(h) + 0.5) / h
+    v = np.array(VEIL, np.float32)
+    t = np.stack([np.interp(y, v[:, 0], v[:, k]) for k in range(1, 5)], -1)
+    return t[:, None, :3], t[:, None, 3:]
+
+
+def cut_out(P, S, rough, sun_at):
+    """City colour and alpha. P: photo, S: the sky behind it, rough: the first mask (0..1), sun_at: distance from the sun, 1 = its edge."""
+    h, w = rough.shape
+    r = max(3, round(w / 700))  # half the width of the band around an edge
+    near = lambda m, f, k: np.asarray(gray(m * 255).filter(f(2 * k + 1))) > 0
+    inside = near(rough > 0.985, ImageFilter.MinFilter, r)
+    band = near(rough > 0.04, ImageFilter.MaxFilter, r) & ~inside
+    # The city's own colour, carried from its inside into the band.
+    small = 4
+    F = fill(P * 1.0, inside.astype(np.float32))
+    F = np.minimum(F, np.maximum(P, F.min()))  # never brighter than what is there: thin twigs are dark
+    B = np.where((sun_at < 1.0)[..., None], np.array([255, 253, 243], np.float32), S)
+    d = B - F
+    a = np.clip(((B - P) * d).sum(-1) / np.maximum((d * d).sum(-1), 60), 0, 1)
+    ring = (sun_at > 0.9) & (sun_at < 1.12)  # the sun's soft edge: whichever background explains more
+    d2 = S - F
+    a2 = np.clip(((S - P) * d2).sum(-1) / np.maximum((d2 * d2).sum(-1), 60), 0, 1)
+    a = np.where(ring, np.minimum(a, a2), a)
+    a = np.clip((a - 0.035) / 0.93, 0, 1)
+    a = np.where(inside, 1, np.where(band, a, 0))
+    own = np.clip((P - (1 - a[..., None]) * B) / np.maximum(a, 0.05)[..., None], 0, 255)
+    colour = F + (own - F) * (a[..., None] ** 1.5)
+    return np.where(inside[..., None], P, colour), a
 
 
 def main():
@@ -170,10 +185,10 @@ def main():
     weight = (np.asarray(gray(core * 255).resize((pw, ph), Image.BOX)) > 250).astype(np.float32)
     weight *= (ell(u, v) > 1.18**2) & ~((np.abs(u - 0.285) < 0.06) & (v > 0.70))
     plate = fill(np.asarray(im.resize((pw, ph), Image.BOX)).astype(np.float32), weight)
-    plate = np.asarray(gray(plate).filter(ImageFilter.GaussianBlur(12)))
-    S = np.stack([resize(plate[..., k], (W, H), Image.BICUBIC) for k in range(3)], -1).astype(np.float32)
+    plate = np.asarray(gray(plate).filter(ImageFilter.GaussianBlur(12))).astype(np.float32)
+    S = fit(plate, W, H)
 
-    # 3. City mask: how far a pixel has dropped below the sky behind it.
+    # 3. A first city mask: how far a pixel has dropped below the sky behind it.
     alpha = np.clip((0.93 - G / np.maximum(S[..., 1], 1)) / 0.23, 0, 1)
     alpha = alpha * alpha * (3 - 2 * alpha)
     lowest = np.where(sky.any(0), H - 1 - np.argmax(sky[::-1], axis=0), 0)
@@ -183,64 +198,72 @@ def main():
     half = flood_from_top((alpha < 0.5)[::2, ::2])  # lit windows and gaps in the haze stay city
     reach = np.repeat(np.repeat(half, 2, 0), 2, 1)[:H, :W]
     alpha[~(np.asarray(gray(reach * 255).filter(ImageFilter.MaxFilter(5))) > 0)] = 1
-    A = alpha[..., None]
 
-    # 4. Grade: sky and city separately; the sun stays white.
-    top = 1 - 0.24 * np.clip((0.30 - yy / H) / 0.22, 0, 1)[..., None]  # darker towards the zenith: the small corner text is white
-    sun = (np.clip((P.min(-1) - 110) / 90, 0, 1) * (E < 1.25**2))[..., None]
-    low = np.clip((yy / H - 0.74) / 0.26, 0, 1)[..., None]
-    graded_sky = P * SKY_GRADE * top
-    graded = P * CITY_GRADE * (1 - 0.42 * low) * A + (graded_sky * (1 - sun) + P * sun) * (1 - A)
-    graded_plate = S * SKY_GRADE * top
-    graded = np.where(sun > 0, graded * (1 - sun) + graded * SUNLIGHT * sun, graded)  # the disc: warm white, not the letters' white
-    out = gray(graded)
-    # The same grade, as a gain and an offset, on a larger scale for the upright crop.
-    BW, BH = 4000, round(H * 4000 / W)
-    big = np.asarray(full.resize((BW, BH), Image.LANCZOS)).astype(np.float32)
-    smooth = lambda a: np.stack([np.asarray(Image.fromarray(a[..., k].astype(np.float32)).resize((BW, BH), Image.BICUBIC)) for k in range(3)], -1)
-    upright = gray(big * smooth(np.clip(graded / np.maximum(P, 1), 0, 1.02)))
+    def city(width, x0=0.0, x1=1.0):
+        """The city at another scale: colour, graded, and alpha."""
+        h = round(H * width / W)
+        a, b = round(x0 * width), round(x1 * width)
+        px = np.asarray(full.resize((width, h), Image.LANCZOS)).astype(np.float32)[:, a:b]
+        behind, rough, at = (fit(q, width, h)[:, a:b] for q in (S, alpha, np.sqrt(E)))
+        colour, cut = cut_out(px, behind, rough, at)
+        low = np.clip(((np.arange(h) + 0.5) / h - 0.74) / 0.26, 0, 1)[:, None, None]
+        return np.dstack([np.clip(colour * CITY_GRADE * (1 - 0.42 * low), 0, 255), cut * 255]).round().astype(np.uint8)
 
-    print("white on the sky behind the word:", " ".join(f"{contrast_with_white(graded_plate[int(y * H), int(x * W)]):.2f}" for y in (0.30, 0.45) for x in (0.08, 0.25, 0.5, 0.75, 0.92)))
+    wide = city(W)
+    tall = city(4000, *CROP)
 
-    # 5. Depth, with the city's own distance carried a little into the sky so edges move as one.
-    d = depth_map(im, sys.argv[1])
-    dh, dw = d.shape
-    city = (np.asarray(gray(A[..., 0] * 255).resize((dw, dh), Image.BOX)) > 240).astype(np.float32)
-    d = fill(d[..., None].astype(np.float32), city)[..., 0]
-    lo, hi = np.percentile(d[city > 0], [1, 99])
-    depth = gray(np.clip((d - lo) / (hi - lo), 0, 1) * 255).filter(ImageFilter.GaussianBlur(2))
+    # 4. The sky, deeper towards the zenith.
+    sh = round(H * 1600 / W)
+    tint, strength = evening(sh)
+    deep = fit(plate, 1600, sh) * SKY_GRADE * (1 - strength) + tint * strength
+    grain = np.random.default_rng(3).normal(0, 1.1, deep.shape[:2] + (1,))  # keeps the long gradients free of steps
+    deep = deep + grain
 
-    save = dict(quality=84, optimize=True, progressive=True)
-    out.save(OUT / "sunset-2800.jpg", **save)
-    upright.crop((round(CROP[0] * BW), 0, round(CROP[1] * BW), BH)).save(OUT / "sunset-portrait.jpg", **save)
-    gray(A[..., 0] * 255).resize((2000, round(H * 2000 / W)), Image.LANCZOS).quantize(16).save(OUT / "sunset-mask.png", optimize=True)
-    gray(graded_plate).resize((512, round(H * 512 / W)), Image.BOX).save(OUT / "sunset-sky.jpg", quality=92)
-    depth.resize((512, round(H * 512 / W)), Image.BICUBIC).save(OUT / "sunset-depth.jpg", quality=88)
+    # 5. The sun: warm white, a little deeper at its rim, with a soft edge.
+    sw, sh2 = 720, 720
+    vv, uu = (np.mgrid[0:sh2, 0:sw] + 0.5) / 360 - 1
+    e = np.hypot(uu, vv) * SUN_ROOM
+    rim = np.clip((e - 0.55) / 0.45, 0, 1)[..., None] ** 2
+    disc = np.array([255, 247, 224]) * (1 - rim) + np.array([255, 226, 160]) * rim
+    edge = 1 - np.clip((e - 0.985) / 0.03, 0, 1)
+    glow = 0.42 * np.clip((SUN_ROOM - e) / (SUN_ROOM - 1), 0, 1) ** 2.6
+    glow_colour = np.array([255, 170, 84])
+    a = edge + (1 - edge) * glow
+    colour = (disc * edge[..., None] + glow_colour * (1 - edge[..., None]) * glow[..., None]) / np.maximum(a, 1e-4)[..., None]
+    sun = np.dstack([np.clip(colour, 0, 255), a * 255]).round().astype(np.uint8)
 
-    # 6. The outline that clips the word until (or unless) WebGL runs.
-    first = np.argmax(alpha > 0.5, axis=0).astype(np.float32)
-    pts = np.stack([np.arange(W, dtype=np.float32), first], 1)
-    high = simplify(pts, 1.8)
-    cut = 0.57 * H  # below the word the outline only matters while it rises: keep it coarse
-    coarse = {tuple(p) for p in simplify(pts, 6)}
-    kept = [p for p in high if p[1] < cut or tuple(p) in coarse]
-    num = lambda v: f"{v:.4f}".rstrip("0").rstrip(".").removeprefix("0") or "0"
-    path = "M0 0H1V" + num(kept[-1][1] / H) + "".join(f"L{num(x / W)} {num(y / H)}" for x, y in reversed(kept[:-1])) + "Z"
+    for y in (0.12, 0.30, 0.42, 0.45):
+        print(f"off-white on the sky at {y}:", " ".join(f"{contrast_with_white(deep[int(y * sh), int(x * 1600)]):.2f}" for x in (0.08, 0.25, 0.5, 0.75, 0.92)))
+
+    gray(deep).save(OUT / "sunset-sky.jpg", quality=90, optimize=True, progressive=True)
+    Image.fromarray(sun, "RGBA").save(OUT / "sunset-sun.webp", quality=88, alpha_quality=95, method=6)
+    Image.fromarray(wide, "RGBA").save(OUT / "sunset-city.webp", quality=84, alpha_quality=92, method=6)
+    Image.fromarray(tall, "RGBA").save(OUT / "sunset-city-upright.webp", quality=84, alpha_quality=92, method=6)
+
+    # All layers together, for the placeholder and for a look.
+    B = fit(deep, W, H)
+    rx, ry = SUN["rx"] * SUN_ROOM, SUN["ry"] * SUN_ROOM
+    whole = gray(B).convert("RGBA")
+    disc_im = Image.fromarray(sun, "RGBA").resize((round(2 * rx * W), round(2 * ry * H)), Image.LANCZOS)
+    whole.alpha_composite(disc_im, (round((SUN["cx"] - rx) * W), round((SUN["cy"] - ry) * H)))
+    whole.alpha_composite(Image.fromarray(wide, "RGBA"))
+    whole = whole.convert("RGB")
+    if len(sys.argv) > 1:
+        whole.save(sys.argv[1], quality=92)
     tiny = io.BytesIO()
-    out.resize((24, 15), Image.BOX).save(tiny, "JPEG", quality=70)
-    (ROOT / "components/marketing/cover/skyline.ts").write_text(f"""// Written by scripts/build-cover.py. Do not edit by hand.
+    whole.resize((24, 15), Image.BOX).save(tiny, "JPEG", quality=70)
+    (ROOT / "components/marketing/cover/photo.ts").write_text(f"""// Written by scripts/build-cover.py. Do not edit by hand.
 
 /** Width / height of the cover photo, and the part of it (x) that upright screens get. */
 export const PHOTO = {{ width: {W}, height: {H}, cropX: [{CROP[0]}, {CROP[1]}] }} as const;
 
-/** The open sky above the city (the sun counts as sky), in shares of the photo's width and height. */
-export const SKY_OUTLINE =
-  "{path}";
+/** The sun with its glow (sunset-sun.webp), in shares of the photo: its middle and its size. */
+export const SUN = {{ x: {SUN["cx"]}, y: {SUN["cy"]}, width: {2 * rx:.4f}, height: {2 * ry:.4f} }} as const;
 
 /** The photo at 24 x 15 pixels, shown until it has loaded. */
 export const PLACEHOLDER = "data:image/jpeg;base64,{base64.b64encode(tiny.getvalue()).decode()}";
 """)
-    print("size", W, H, "outline points", len(kept), "chars", len(path), "placeholder", len(tiny.getvalue()), "bytes")
+    print("size", W, H, *(f"{p.name} {p.stat().st_size // 1024} KB" for p in sorted(OUT.glob("sunset-*"))))
 
 
 main()

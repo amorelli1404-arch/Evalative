@@ -4,7 +4,6 @@ import EveningPage, { EveningSection, PageOpener } from "../../components/market
 import FaqCatalogue from "../../components/marketing/page/faq/FaqCatalogue";
 import { MARKETING_COLORS as C, MARKETING_FONT as F } from "../../components/marketing/tokens";
 import { buttonProps } from "../../components/marketing/ui";
-import HouseSlot from "../../components/marketing/voxels/HouseSlot";
 
 /**
  * app/faq/page.tsx
@@ -51,7 +50,6 @@ export default function FaqPage() {
                   </Link>
                 </div>
               </div>
-              <HouseSlot house="cottage" hour="dawn" className="faq-end__house" />
             </section>
           </FaqCatalogue>
         </div>

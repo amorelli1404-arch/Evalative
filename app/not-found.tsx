@@ -4,7 +4,6 @@ import EveningPage, { EveningSection } from "../components/marketing/page/Evenin
 import EmptyLot from "../components/marketing/page/about/EmptyLot";
 import LineReveal from "../components/marketing/motion/LineReveal";
 import { buttonProps } from "../components/marketing/ui";
-import HouseSlot from "../components/marketing/voxels/HouseSlot";
 import "../components/marketing/page/about.css";
 
 /**
@@ -40,9 +39,7 @@ export default function NotFound() {
             </div>
           </div>
           <div className="nowhere__street">
-            <HouseSlot house="farmhouse" hour="night" early className="nowhere__house" />
             <EmptyLot />
-            <HouseSlot house="victorian" hour="night" early className="nowhere__house nowhere__house--next" />
           </div>
         </div>
       </EveningSection>

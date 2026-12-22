@@ -1,48 +1,70 @@
 /* The homepage cover (components/marketing/Hero.tsx).
-   .cover-box has the photo's proportions; the word, its clip path and the
-   WebGL layer are all placed in shares of it. Measured numbers:
+   .cover-box has the photo's proportions; sky, sun, name and city are all
+   placed in shares of it. Measured numbers:
    --ratio     width / height of the photo (or of its upright crop)
-   --base      where the word stands, as a share of the photo's height
-   --left      the photo is moved sideways so that no tower ever hides the last
-               letter: the tallest one (centre at 0.8375) stands between "v" and
-               "e", which is 0.39 of the word's width right of its middle
-   0.77        below this share the photo is dark ground: the copy starts there
+   --base      where the name stands, as a share of the photo's height
+   --left      the photo is moved sideways so that the tallest tower (centre at
+               0.8382) stands in the notch between "v" and "e", 0.379 of the
+               name's width right of its middle, and the antenna beside the "t":
+               the towers stand in front of the name and hide none of it
+   0.745       above this share is the sun: the copy starts below it
    --copy      room the copy needs at the foot of the first screen */
+.cover-act {
+  position: relative;
+  z-index: 0;
+}
+/* One screen longer than the cover, and the first chapter starts that much earlier.
+   (Not a padding: a sticky box stays inside the content of its parent.) */
+.cover-act[data-stays]::after {
+  content: "";
+  display: block;
+  height: 100vh;
+  height: 100lvh;
+}
+.cover-act[data-stays] {
+  margin-bottom: -100vh;
+  margin-bottom: -100lvh;
+}
+.cover-act[data-stays] .cover {
+  position: -webkit-sticky;
+  position: sticky;
+  top: var(--rest, 0px);
+}
+/* The first chapter: a sheet that slides over the cover. */
+.cover-act[data-stays] + * {
+  z-index: 1;
+  box-shadow: 0 -24px 70px rgb(8 3 6 / 0.55);
+}
+
 .cover {
   --screen: max(100svh, 600px);
   --ratio: 1.58371;
-  --width: max(105vw, calc(var(--screen) * var(--ratio) * 1.05));
+  --width: max(105vw, calc(var(--screen) * var(--ratio) * 1.04));
   --height: calc(var(--width) / var(--ratio));
-  --left: clamp(calc(100vw - var(--width)), calc(50vw + var(--word) * 0.39 - var(--width) * 0.8375), -1.2vw);
-  --base: 0.452;
-  --word: min(95vw, calc(var(--screen) * 1.62));
-  --copy: 228px;
-  --top: min(0px, max(calc(var(--screen) - var(--height)), calc(var(--screen) - var(--copy) - var(--height) * 0.77)));
+  --word: min(95vw, calc(var(--screen) * 1.6));
+  --left: clamp(calc(100vw - var(--width)), calc(50vw + var(--word) * 0.379 - var(--width) * 0.8382), 0px);
+  --base: 0.442;
+  --copy: 236px;
+  --top: max(calc(var(--screen) - var(--height)), min(0px, calc(var(--screen) - var(--copy) - var(--height) * 0.745)));
   --edge: clamp(20px, 3.4vw, 48px);
   --ground: #100a07;
   position: relative;
   overflow: hidden;
+  overflow: clip;
   background-color: var(--ground);
   color: #f7f5ef;
   font-family: var(--font-montserrat);
-}
-/* Very wide windows: the whole word stands left of that tower. */
-@media (min-aspect-ratio: 2/1) {
-  .cover {
-    --left: -1.2vw;
-    --word: min(67vw, calc(var(--screen) * 1.6));
-  }
 }
 /* Upright and square windows: the upright crop. */
 @media (max-aspect-ratio: 11/10) {
   .cover {
     --ratio: 0.63348;
-    --width: max(103vw, calc(var(--screen) * var(--ratio) * 0.88));
+    --width: max(103vw, calc(var(--screen) * var(--ratio) * 0.9));
     /* More of the overhang on the right, so the sun stays whole. */
     --left: calc((100vw - var(--width)) * 0.25);
-    --base: 0.5;
-    --word: min(90vw, calc(var(--screen) * 0.9));
-    --copy: 226px;
+    --base: 0.44;
+    --word: min(93vw, calc(var(--screen) * 0.92));
+    --copy: 236px;
     --top: min(0px, calc(var(--screen) - var(--copy) - var(--height) * 0.77));
   }
 }
@@ -56,14 +78,37 @@
   overflow: hidden;
   background-size: 100% 100%;
 }
-.cover-box img {
-  object-fit: cover;
+.cover-sky,
+.cover-city {
+  position: absolute;
+  inset: 0;
+}
+/* Room for the layers to stand apart. */
+.cover-sky {
+  inset: -8px;
+}
+.cover-city {
+  inset: 0 -16px -8px;
+}
+.cover-city img {
+  object-fit: fill;
+}
+.cover-sky img {
+  object-fit: fill;
 }
 @media (max-aspect-ratio: 11/10) {
-  /* The placeholder is the whole photo: show PHOTO.cropX of it (0.185 to 0.585). */
+  /* The placeholder and the sky are the whole photo: show PHOTO.cropX of them. */
   .cover-box {
     background-size: 250% 100%;
     background-position: 30.83% 0;
+  }
+  .cover-sky {
+    left: calc(var(--crop-x) / var(--crop-w) * -100%);
+    right: auto;
+    width: calc(100% / var(--crop-w));
+  }
+  .cover-city {
+    inset: 0;
   }
   /* The upright photo can end above the foot of the screen: it runs out into the ground colour. */
   .cover-box::after {
@@ -73,67 +118,86 @@
     background: linear-gradient(180deg, rgb(16 10 7 / 0), var(--ground));
   }
 }
-.cover-sky {
+/* Night over the sky, by scroll. */
+.cover-dusk {
   position: absolute;
   inset: 0;
-  clip-path: url(#cover-sky);
+  opacity: 0;
+  background: linear-gradient(180deg, #14060f 0, #2a0d1c 45%, #57182a 78%, #7a2a24 100%);
+}
+.cover-sun {
+  --x: var(--sun-x);
+  --w: var(--sun-w);
+  position: absolute;
+  left: calc((var(--x) - var(--w) / 2) * 100%);
+  top: calc((var(--sun-y) - var(--sun-h) / 2) * 100%);
+  width: calc(var(--w) * 100%);
+  height: calc(var(--sun-h) * 100%);
+  max-width: none;
 }
 @media (max-aspect-ratio: 11/10) {
-  .cover-sky {
-    clip-path: url(#cover-sky-upright);
+  .cover-sun {
+    --x: calc((var(--sun-x) - var(--crop-x)) / var(--crop-w));
+    --w: calc(var(--sun-w) / var(--crop-w));
   }
-}
-/* The evening is deeper above the letters (SunsetStage draws the same veil). */
-.cover-sky::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgb(58 16 20 / 0.44) 0, rgb(58 16 20 / 0.42) 14%, rgb(58 16 20 / 0.2) 38%, rgb(58 16 20 / 0) 60%);
 }
 .cover-word {
   position: absolute;
   left: calc(50vw - var(--left) - var(--word) / 2);
-  /* On its line (0.19318 = WORD.ascent / WORD.width), but never up against the header. */
-  top: max(calc(var(--height) * var(--base) - var(--word) * 0.19318), calc(96px - var(--top)));
+  /* On its line (0.2117 = ascent / width of the wordmark), but never up against the menu. */
+  top: max(calc(var(--height) * var(--base) - var(--word) * 0.2117), calc(84px - var(--top)));
   width: var(--word);
 }
 .cover-word svg {
   display: block;
   width: 100%;
   height: auto;
-  overflow: visible;
+  /* Its letters rise from this edge. */
+  overflow: hidden;
 }
-.cover-stage {
+.cover-word g {
+  stroke-width: 0;
+  stroke-linejoin: round;
+}
+/* On a phone the hairlines would be thinner than a pixel. */
+@media (max-width: 1023px) {
+  .cover-word g {
+    stroke-width: 7px;
+  }
+}
+@media (max-width: 559px) {
+  .cover-word g {
+    stroke-width: 11px;
+  }
+}
+/* The cover gets darker while the first chapter slides over it. */
+.cover-shade {
   position: absolute;
   inset: 0;
-  width: 100%;
-  height: 100%;
+  z-index: 5;
+  background-color: #0a0407;
   opacity: 0;
-}
-/* It fades in, and out when it is too slow. After a lost context or a new photo it is gone at once. */
-.cover-stage:is([data-sunset-stage="ready"], [data-sunset-stage="leaving"]) {
-  transition: opacity 500ms linear;
-}
-.cover-stage[data-sunset-stage="ready"] {
-  opacity: 1;
+  pointer-events: none;
 }
 
-/* One entrance: the word rises from behind the skyline while the view settles.
+/* One entrance: the letters rise from the horizon while the view settles.
    Transforms only, from the first paint and without JS. */
 @keyframes cover-settle {
   from { transform: scale(1.05); }
   to { transform: none; }
 }
 @keyframes cover-rise {
-  from { transform: translateY(72%); }
+  from { transform: translateY(105%); }
   to { transform: none; }
 }
 html.motion-ok .cover-box {
   transform-origin: 50% 60%;
-  animation: cover-settle 1800ms var(--ease-enter) both;
+  animation: cover-settle 2000ms var(--ease-enter) both;
 }
-html.motion-ok .cover-word {
-  animation: cover-rise 1500ms var(--ease-enter) 120ms both;
+html.motion-ok .cover-word path {
+  animation: cover-rise 1300ms var(--ease-enter) both;
+  /* A wave from the first letter, with shrinking gaps. */
+  animation-delay: calc(80ms + var(--i) * 58ms - var(--i) * var(--i) * 2.6ms);
 }
 html.motion-ok .cover-copy,
 html.motion-ok .cover-card {
@@ -153,68 +217,29 @@ html.motion-ok .cover-card {
   /* The ground a little darker where the copy stands (AA on every screen shape). */
   background: linear-gradient(0deg, rgb(16 10 7 / 0.5), rgb(16 10 7 / 0.34) calc(var(--copy) - 40px), rgb(16 10 7 / 0) calc(var(--copy) + 70px));
 }
+/* Where the photo is and when the sun sets there today: in the logo's place,
+   which is empty while the large name is on the screen. */
 .cover-corners {
   position: absolute;
-  inset: calc(3.5rem + 28px) var(--edge) auto; /* the menu bar is 3.5rem */
-  display: flex;
-  justify-content: space-between;
+  left: max(var(--edge), calc((100vw - 1296px) / 2 + 26px));
+  top: 18px;
   font-size: 13px;
   font-weight: 500;
   line-height: 1.5;
   color: #fff;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
-.cover-corners span {
-  display: block;
-}
-@media (max-width: 1279px) {
-  /* The corners stand lower here, under the menu bar, where the sky is brighter. */
-  .cover-corners {
-    isolation: isolate;
-  }
-  .cover-corners::before {
-    content: "";
-    position: absolute;
-    z-index: -1;
-    inset: calc(-3.5rem - 28px) calc(var(--edge) * -1) auto;
-    height: 220px;
-    background: linear-gradient(180deg, rgb(64 18 0 / 0.42), rgb(64 18 0 / 0.36) 56%, rgb(64 18 0 / 0.12) 78%, rgb(64 18 0 / 0));
-  }
-}
-.cover-corners p:last-child {
-  text-align: right;
+.cover-corners p {
+  white-space: nowrap;
 }
 @media (min-width: 1280px) {
   .cover-corners {
-    top: 22px;
+    top: 25px;
   }
 }
-/* Very wide, low windows show the brighter middle of the sky up there; in square and in small, low ones the word reaches up to them. */
-@media (min-aspect-ratio: 21/10), (min-aspect-ratio: 9/10) and (max-aspect-ratio: 11/10), (max-width: 1279px) and (min-aspect-ratio: 5/3) {
-  .cover-corners {
-    display: none;
-  }
-}
-
-/* Three small houses in the foreground, between the copy and the card. */
-.cover-street {
+/* The logo is there from the start without JS or with reduced motion. */
+html:not(.motion-ok) .cover-corners {
   display: none;
-}
-@media (min-width: 1180px) and (min-height: 640px) {
-  .cover-street {
-    position: absolute;
-    z-index: 0;
-    right: calc(var(--edge) + 372px + 24px);
-    top: calc(var(--screen) - clamp(24px, 4.4svh, 44px) - 148px);
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    align-items: end;
-    width: min(100vw - var(--edge) * 2 - 372px - 470px - 48px, 640px);
-    height: 148px;
-  }
-  .cover-street .house-slot {
-    height: 100%;
-  }
 }
 
 .cover-copy h1 {
@@ -233,17 +258,6 @@ html.motion-ok .cover-card {
   gap: 12px 28px;
   margin-top: 24px;
 }
-.cover-button {
-  display: inline-flex;
-  align-items: center;
-  min-height: 52px;
-  padding: 0 28px;
-  border-radius: 999px;
-  background-color: #d4af37;
-  color: #1a1a1a;
-  font-size: 15px;
-  font-weight: 600;
-}
 .cover-link {
   display: inline-flex;
   align-items: center;
@@ -256,9 +270,6 @@ html.motion-ok .cover-card {
   transition: text-decoration-color var(--dur-hover) var(--ease-ui);
 }
 @media (hover: hover) and (pointer: fine) {
-  .cover-button:hover {
-    background-color: #dfbd4d;
-  }
   .cover-link:hover {
     text-decoration-color: #d4af37;
   }
@@ -367,10 +378,10 @@ html:not(.js) .cover-card__tabs {
 }
 .cover-card__verdict {
   margin-top: 18px;
-  font-family: var(--font-playfair);
-  font-size: 25px;
-  font-weight: 600;
-  line-height: 1.2;
+  font-family: var(--font-cormorant);
+  font-size: 32px;
+  font-weight: 500;
+  line-height: 1.1;
 }
 .cover-card__rows {
   margin-top: 12px;
@@ -402,12 +413,15 @@ html:not(.js) .cover-card__tabs {
   font-size: 13px;
   line-height: 1.4;
 }
-.cover-card__figure dd {
-  height: 40px;
-  font-size: 30px;
-  line-height: 40px;
-  letter-spacing: -0.02em;
-  color: #fff;
+.cover-card__rows .cover-card__figure dd {
+  height: 48px;
+  font-family: var(--font-cormorant);
+  font-size: 46px;
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+  line-height: 48px;
+  letter-spacing: -0.01em;
+  color: #fffaf0;
 }
 .cover-card__rows number-flow-react {
   --number-flow-char-height: 1em;
@@ -464,9 +478,6 @@ html:not(.js) .cover-card__tabs {
   .cover-word {
     left: calc(var(--edge) - var(--left));
     top: calc(70px - var(--top));
-  }
-  .cover-corners {
-    display: none;
   }
   .cover-screen {
     padding-bottom: 18px;

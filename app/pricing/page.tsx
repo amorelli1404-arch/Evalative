@@ -8,7 +8,6 @@ import EveningPage, { EveningSection, PageOpener } from "../../components/market
 import PlanHighlights from "../../components/marketing/PlanHighlights";
 import PricingSection from "../../components/marketing/PricingSection";
 import { buttonProps } from "../../components/marketing/ui";
-import HouseSlot from "../../components/marketing/voxels/HouseSlot";
 import "../../components/marketing/page/pricing-page.css";
 
 /**
@@ -66,7 +65,7 @@ export default function PricingPage() {
         </section>
       </EveningSection>
 
-      <EveningSection hour="late" photo="kitchen" labelledBy="compare-title" street>
+      <EveningSection hour="late" photo="kitchen" labelledBy="compare-title">
         <div className="photo-body late-body">
           <PlanLedger />
           <PlanHighlights />
@@ -95,7 +94,6 @@ export default function PricingPage() {
               </JumpLink>
             </div>
             {/* The house on the Free lot. */}
-            <HouseSlot house="cottage" hour="dawn" yaw={0.12} className="invite__house" />
           </section>
         </div>
       </EveningSection>

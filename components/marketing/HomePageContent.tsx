@@ -15,7 +15,6 @@ import ChFaq from "./chapters/ChFaq";
 import Footer from "./Footer";
 import BackToTop from "./light/BackToTop";
 import LightLayer from "./light/LightLayer";
-import VoxelLayer from "./voxels/VoxelLayer";
 import "./evening.css";
 
 /**
@@ -68,7 +67,6 @@ export default function HomePageContent() {
       <Header overlay />
       <ProgressRail />
       <div className="evening">
-        <VoxelLayer />
         <main id="main" className="w-full">
           <Hero onGetStarted={handoff} />
           <ChTours />

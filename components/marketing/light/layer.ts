@@ -9,14 +9,15 @@
 //   data-lit          the light falls on it, and on its neighbour's edge
 //                     before it gets there (--sx, --sy in px, --s 0 to 1)
 //   data-magnet       (and every button) the nearest one leans towards the
-//                     pointer, up to 7px
+//                     pointer, up to 10px, and its label a third further
+//                     (--mx, --my; evening.css)
 //
 // Only for a mouse or trackpad and never with reduced motion. Loaded late.
 
 import { calm, finePointer, onHand, wake, type Hand } from "./hand";
 
-const REACH = 90; // px around a button in which it feels the pointer
-const PULL = 7;
+const REACH = 70; // px around a button in which it feels the pointer
+const PULL = 10;
 const GLOW = 260;
 const BUTTONS = ".evening .mk-btn, .cover-button";
 const magnetic = (el: HTMLElement) => el.dataset.magnet !== undefined || el.classList.contains("mk-btn");
@@ -124,12 +125,15 @@ export function startLightLayer(root: Document = document): () => void {
       } else {
         if (p === nearest.part) {
           const force = 1 - Math.max(0, nearest.away - 24) / (REACH - 24);
-          goalA = Math.max(-1, Math.min(1, (hand.toX - r.left - r.width / 2 + p.a) / (r.width / 2 + REACH))) * PULL * 1.5 * Math.min(1, force);
-          goalB = Math.max(-1, Math.min(1, (hand.toY - r.top - r.height / 2 + p.b) / (r.height / 2 + REACH))) * PULL * 1.5 * Math.min(1, force);
+          goalA = Math.max(-1, Math.min(1, (hand.toX - r.left - r.width / 2 + p.a) / (r.width / 2 + REACH))) * PULL * 1.2 * Math.min(1, force);
+          goalB = Math.max(-1, Math.min(1, (hand.toY - r.top - r.height / 2 + p.b) / (r.height / 2 + REACH))) * PULL * 1.2 * Math.min(1, force);
         }
-        [p.a, p.va] = damp(p.a, p.va, goalA, dt, 170, 17);
-        [p.b, p.vb] = damp(p.b, p.vb, goalB, dt, 170, 17);
-        el.style.translate = Math.abs(p.a) + Math.abs(p.b) < 0.05 && !goalA && !goalB ? "" : `${p.a.toFixed(2)}px ${p.b.toFixed(2)}px`;
+        [p.a, p.va] = damp(p.a, p.va, goalA, dt, 170, 26);
+        [p.b, p.vb] = damp(p.b, p.vb, goalB, dt, 170, 26);
+        const still = Math.abs(p.a) + Math.abs(p.b) < 0.05 && !goalA && !goalB;
+        el.style.translate = still ? "" : `${p.a.toFixed(2)}px ${p.b.toFixed(2)}px`;
+        el.style.setProperty("--mx", still ? "0" : p.a.toFixed(2));
+        el.style.setProperty("--my", still ? "0" : p.b.toFixed(2));
       }
       if (Math.abs(goalA - p.a) + Math.abs(goalB - p.b) + (Math.abs(p.va) + Math.abs(p.vb)) * 0.05 > 0.02) more = true;
       else [p.a, p.b, p.va, p.vb] = [goalA, goalB, 0, 0];
@@ -147,7 +151,7 @@ export function startLightLayer(root: Document = document): () => void {
     window.clearTimeout(queued);
     parts.forEach(({ el }) => {
       el.style.rotate = el.style.translate = "";
-      ["--lx", "--ly", "--sx", "--sy", "--s"].forEach((v) => el.style.removeProperty(v));
+      ["--lx", "--ly", "--mx", "--my", "--sx", "--sy", "--s"].forEach((v) => el.style.removeProperty(v));
     });
   };
 }
