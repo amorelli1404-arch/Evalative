@@ -1,4 +1,4 @@
-// components/marketing/brand/wordmark.ts
+// components/marketing/brand/outlines.ts
 //
 // The team's wordmark as outlines, so that it stays sharp from the header to
 // the full width of the cover. Measured from the supplied artwork

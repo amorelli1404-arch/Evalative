@@ -1,4 +1,4 @@
-import { WORDMARK, WORDMARK_LETTERS } from "./wordmark";
+import { WORDMARK, WORDMARK_LETTERS } from "./outlines";
 
 /**
  * components/marketing/brand/Wordmark.tsx

@@ -18,7 +18,7 @@ import sharp from "sharp";
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const OUT = path.join(ROOT, "public/brand/link-preview.jpg");
 
-const outlines = [...readFileSync(path.join(ROOT, "components/marketing/brand/wordmark.ts"), "utf8").matchAll(/^\s+"(M[^"]+)",$/gm)].map((m) => m[1]);
+const outlines = [...readFileSync(path.join(ROOT, "components/marketing/brand/outlines.ts"), "utf8").matchAll(/^\s+"(M[^"]+)",$/gm)].map((m) => m[1]);
 const photo = `data:image/jpeg;base64,${readFileSync(path.join(ROOT, "public/photos/la-dawn-3000.jpg")).toString("base64")}`;
 const box = (left, top, width, height) => `position:absolute;left:${left}px;top:${top}px;width:${width}px;height:${height}px`;
 

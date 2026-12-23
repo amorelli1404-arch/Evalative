@@ -1,5 +1,5 @@
 import Wordmark from "./brand/Wordmark";
-import { WORDMARK_INK, WORDMARK_LIGHT } from "./brand/wordmark";
+import { WORDMARK_INK, WORDMARK_LIGHT } from "./brand/outlines";
 
 /**
  * components/marketing/Logo.tsx
