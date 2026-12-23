@@ -20,6 +20,7 @@ import {
   decideRentVsBuy,
   decideSellVsRent,
   refinanceInputsFrom,
+  refinanceInputsWith,
   renovateVsSellInputsFrom,
   type DecisionId,
   type DecisionReport,
@@ -161,7 +162,7 @@ function useDecisions(): Record<DecisionId, Decision> {
     () => ({ ...renovateVsSellInputsFrom(assumptions, projectType, DEFAULT_MONTHS_OF_WORK), ...renovationEdits }),
     [assumptions, projectType, renovationEdits],
   );
-  const refinance = useMemo(() => ({ ...refinanceInputsFrom(assumptions), ...refinanceEdits }), [assumptions, refinanceEdits]);
+  const refinance = useMemo(() => refinanceInputsWith(refinanceInputsFrom(assumptions), refinanceEdits), [assumptions, refinanceEdits]);
 
   const rentVsBuy = useMemo(() => withInsight(decideRentVsBuy(assumptions), rentVsBuyInsight, assumptions), [assumptions]);
   const sellVsRent = useMemo(() => withInsight(decideSellVsRent(assumptions), sellVsRentInsight, assumptions), [assumptions]);

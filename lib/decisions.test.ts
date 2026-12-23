@@ -9,6 +9,7 @@ import {
   marketCase,
   refinanceBreakEvenMonths,
   refinanceInputsFrom,
+  refinanceInputsWith,
   renovateVsSellInputsFrom,
   renovationBreakEvenValueAdded,
   rentVsBuyBreakEvenYear,
@@ -307,5 +308,26 @@ describe("decideAll", () => {
     const reports = decideAll(BASE, renovateVsSellInputsFrom(BASE, "kitchen_minor"), refinanceInputsFrom(BASE, 5.75));
     expect(reports.map((r) => r.id)).toEqual(["rent_vs_buy", "sell_vs_rent", "renovate_vs_sell", "refinance"]);
     for (const report of reports) expectConsistent(ready(report));
+  });
+});
+
+describe("refinance figures the reader has only started to type", () => {
+  const start = refinanceInputsFrom(BASE);
+
+  it("never favors refinancing before a lender's rate is typed", () => {
+    for (const currentRatePercent of [3, 5, 6.5, 7.5, 9]) {
+      const inputs = refinanceInputsWith(start, { currentRatePercent });
+      expect(inputs.newRatePercent).toBe(currentRatePercent);
+      expect(ready(decideRefinance(inputs)).recommendedKey).toBe("keep");
+    }
+  });
+
+  it("starts the fees at the same share of the balance that was typed", () => {
+    expect(refinanceInputsWith(start, { balance: 120_000 }).closingCosts).toBe(2_400);
+  });
+
+  it("keeps what the reader did type", () => {
+    const inputs = refinanceInputsWith(start, { currentRatePercent: 7.5, newRatePercent: 6, balance: 120_000, closingCosts: 3_000 });
+    expect(inputs).toMatchObject({ currentRatePercent: 7.5, newRatePercent: 6, balance: 120_000, closingCosts: 3_000 });
   });
 });

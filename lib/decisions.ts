@@ -755,6 +755,21 @@ export function refinanceInputsFrom(a: PropertyAssumptions, marketRatePercent?: 
   };
 }
 
+/**
+ * The starting figures with what the reader typed on top. Until they type a
+ * lender's rate or fees, those two follow the loan they did type: the new rate
+ * stays at the current one and the fees at the same share of the balance, so
+ * no saving shows that nobody has offered.
+ */
+export function refinanceInputsWith(start: RefinanceInputs, edits: Partial<RefinanceInputs>): RefinanceInputs {
+  return {
+    ...start,
+    ...(edits.currentRatePercent !== undefined ? { newRatePercent: edits.currentRatePercent } : {}),
+    ...(edits.balance !== undefined ? { closingCosts: Math.round(edits.balance * (DEFAULT_REFINANCE_FEE_PERCENT / 100)) } : {}),
+    ...edits,
+  };
+}
+
 /** Starting figures for renovate-vs-sell: the shared home value and loan, and a project's published national cost and resale share. */
 export function renovateVsSellInputsFrom(a: PropertyAssumptions, type: ProjectType, monthsOfWork = 3): RenovateVsSellInputs {
   const financing = calculateFinancing(toFinancingInputs(a));

@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 
 const INCLUDED = [
   "One property, worked out from your own numbers",
-  "The choices that fit your decision, compared in dollars: buy or rent, sell or rent out, renovate or sell as is, refinance or not",
+  "Buy or rent, and sell or rent out, compared in dollars",
   "Every assumption, and the math line by line",
   "A PDF to keep, print or share",
 ];
