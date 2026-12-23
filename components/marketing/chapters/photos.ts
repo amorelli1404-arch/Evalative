@@ -50,7 +50,6 @@ export const PHOTOS: Record<PhotoKey, ChapterPhotoAsset> = {
 };
 
 const UNSPLASH_LICENSE = "https://unsplash.com/license";
-const CC_BY_4 = "https://creativecommons.org/licenses/by/4.0/";
 const CREDITS_FILE = "/hero/CREDITS.md";
 
 const link = (href: string, text: string) => createElement("a", { key: href, href, className: "underline underline-offset-2" }, text);
@@ -66,9 +65,5 @@ export const PHOTO_CREDIT_LINE: ReactNode = createElement(
   link(UNSPLASH_LICENSE, "Unsplash"),
   ". Representative photos, not the sample home; sources are listed in ",
   link(CREDITS_FILE, "credits"),
-  '. 3D film rendered from "Residence | A Place That Never Existed" by Gezin Studio, ',
-  link(CC_BY_4, "CC BY 4.0"),
-  ". The other 3D homes are credited on the ",
-  link("/tours", "3D homes page"),
   ".",
 );

@@ -70,7 +70,7 @@ export default function HomeFaq({ className = "" }: { className?: string }) {
                 <b>{item.title}</b>
                 {item.body}
                 <br />
-                {/* Plain <a> on purpose: /tours must be a hard navigation, and the hash links stay on this page. */}
+                {/* Plain <a> on purpose: the hash links stay on this page. */}
                 <a href={item.href.replace(/^\/#/, "#")}>{item.linkLabel}</a>
               </li>
             ))}

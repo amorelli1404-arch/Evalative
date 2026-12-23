@@ -10,8 +10,7 @@ test("no-JS homepage", async ({ page }, info) => {
   await expect(page.locator("#demo noscript p")).toBeVisible();
   await expect(page.locator("#decisions li img").first()).toBeVisible();
 
-  await expect(page.locator(".cinema-static figure")).toHaveCount(3);
-  await expect(page.locator('#tours a[href^="https://creativecommons.org/licenses/by/4.0"]').first()).toBeVisible();
+  await expect(page.getByRole("link", { name: "Start the flight" })).toBeVisible();
 
   for (const id of CHAPTER_IDS) {
     await expect(page.locator(`#${id}-title`)).toBeVisible();
@@ -43,7 +42,7 @@ test("no-JS: no rail, and the menu reaches every chapter", async ({ page }, info
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await expect(page.locator("[data-progress-rail]")).toBeHidden();
-  for (const id of ["tours", "how-it-works", "pricing", "faq"]) {
+  for (const id of ["flight", "how-it-works", "pricing", "faq"]) {
     await expect(page.locator(`.header-nav a[href$="#${id}"]`).first()).toBeVisible();
   }
 });

@@ -20,16 +20,12 @@
  *   "04 See your dashboard" (WCAG 2.5.3).
  * - Theme follows what is painted under the rail (sampled at its top,
  *   middle and bottom): dark on ink, light on ivory/white. Where it
- *   straddles two backgrounds or sits on a photo, and while the tours' film
- *   track is active (evalative:cinema), it gets an 88% ink backing.
+ *   straddles two backgrounds or sits on a photo, it gets an 88% ink backing:
+ *   text on it stays above 4.5:1 over a white picture.
  * - Hidden over the cover and the footer and while a dialog is open; it
  *   fades in (280ms) just after chapter 01 crosses the middle. :focus-within always
  *   shows it, so a keyboard user never tabs into an invisible control.
  *   Hidden in print.
- * - Inside the film track the spec asks for 60% opacity. Group opacity
- *   lets 40% of a bright frame through, which caps text contrast below
- *   4.5:1 whatever the colours, so instead the rail and the name sit on an
- *   88% ink panel (their text stays above 4.5:1 over a white frame).
  * - No JS: not shown (nav.css); the menu has the same links.
  * - Click: smooth scroll (instant under reduced motion), focus the
  *   chapter h2 when the scroll ends, pushState the hash (click only).
@@ -99,17 +95,6 @@ export function isModifiedClick(e: MouseEvent): boolean {
   return e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey;
 }
 
-/** The film track's active state, from CinematicTour's `evalative:cinema` event (WP-C). */
-export function useCinemaActive(): boolean {
-  const [active, setActive] = useState(false);
-  useEffect(() => {
-    const on = (e: Event) => setActive(Boolean((e as CustomEvent<{ active?: boolean }>).detail?.active));
-    window.addEventListener("evalative:cinema", on);
-    return () => window.removeEventListener("evalative:cinema", on);
-  }, []);
-  return active;
-}
-
 /* ------------------------------------------------------------------ */
 /* Rail-only state                                                     */
 /* ------------------------------------------------------------------ */
@@ -134,8 +119,7 @@ function parseColor(c: string): { lum: number; alpha: number } | null {
  * What is actually painted under one point: the first hit (outside the
  * rail) that is a photo/video, or has a mostly opaque solid background.
  * Gradient scrims and (mostly) transparent layers are skipped. Hit testing
- * respects clip-path, so the area around the tours' inset film frame reads as
- * the ivory section rather than the ink film block.
+ * respects clip-path.
  */
 function paintedAt(rail: HTMLElement, x: number, y: number): Sample {
   const hits = document.elementsFromPoint(x, y).filter((el) => !rail.contains(el));
@@ -149,7 +133,7 @@ function paintedAt(rail: HTMLElement, x: number, y: number): Sample {
     return o >= 0.5;
   };
   for (const el of hits) {
-    if (!shown(el)) continue; // e.g. the film's ink backdrop before the window opens
+    if (!shown(el)) continue;
     // Backdrops take no pointer events, so the clear part of one is marked by hand (chapter 01's opener).
     if (el.hasAttribute("data-clear-photo")) return "media";
     if (el instanceof HTMLImageElement || el instanceof HTMLVideoElement || el instanceof HTMLCanvasElement) return "media";
@@ -168,23 +152,22 @@ const SAMPLE_THROTTLE_MS = 120;
  * The tone under the rail, sampled at the rail's x near its top, middle and
  * bottom at most every 120 ms while scrolling, and whenever the active
  * chapter changes (only a change re-renders). When the rail straddles two
- * backgrounds (the cover's edge, the film's inset frame) or sits on a photo,
- * `mixed` puts it on the same 88% ink backing it uses inside the film, so
- * it reads everywhere. Always from a timer, so never in the middle of a frame
+ * backgrounds (the cover's edge) or sits on a photo,
+ * `mixed` puts it on an 88% ink backing, so it reads
+ * everywhere. Always from a timer, so never in the middle of a frame
  * that has just been written. Not sampled while the rail is out of sight (with
- * the keyboard in it, it is in sight), nor while the film is active (`cinema`):
- * the backing is forced to ink there anyway, and the scrub needs the frames.
+ * the keyboard in it, it is in sight).
  */
-function useThemeUnderRail(railRef: RefObject<HTMLElement>, cinema: boolean, active: ChapterId | null, shown: boolean): Under {
+function useThemeUnderRail(railRef: RefObject<HTMLElement>, active: ChapterId | null, shown: boolean): Under {
   const [under, setUnder] = useState<Under>({ tone: "light", mixed: false });
-  const state = useRef({ cinema, shown });
-  state.current = { cinema, shown };
+  const state = useRef({ shown });
+  state.current = { shown };
   const sampleRef = useRef<() => void>(() => undefined);
   useEffect(() => {
     const wide = window.matchMedia(WIDE);
     const rail = railRef.current;
     let timer = 0;
-    const idle = () => state.current.cinema || !wide.matches || !(state.current.shown || rail?.contains(document.activeElement));
+    const idle = () => !wide.matches || !(state.current.shown || rail?.contains(document.activeElement));
     const sample = () => {
       if (!rail || idle() || typeof document.elementsFromPoint !== "function") return;
       const r = rail.getBoundingClientRect();
@@ -213,11 +196,11 @@ function useThemeUnderRail(railRef: RefObject<HTMLElement>, cinema: boolean, act
       sampleRef.current = () => undefined;
     };
   }, [railRef]);
-  // A chapter change, coming into sight or leaving the film: at once (no throttle lag), but in a task of its own.
+  // A chapter change, or coming into sight: at once (no throttle lag), but in a task of its own.
   useEffect(() => {
     const id = window.setTimeout(() => sampleRef.current(), 0);
     return () => window.clearTimeout(id);
-  }, [active, cinema, shown]);
+  }, [active, shown]);
   return under;
 }
 
@@ -250,15 +233,14 @@ export default function ProgressRail() {
   const railRef = useRef<HTMLElement>(null);
   const tracks = useRef<(HTMLSpanElement | null)[]>([]);
   const { active, begun, overEnd } = useActiveChapter();
-  const cinema = useCinemaActive();
   const dialogOpen = useDialogOpen(railRef);
 
   const activeIndex = active ? chapterIndex(active) : -1;
   // In 01 it waits a little longer, until the cover's headline and button have scrolled past it.
   const shown = active !== null && !overEnd && (activeIndex > 0 || begun);
-  const under = useThemeUnderRail(railRef, cinema, active, shown);
-  // An ink backing inside the film, and wherever the rail straddles two backgrounds or sits on a photo.
-  const panel = cinema || under.mixed;
+  const under = useThemeUnderRail(railRef, active, shown);
+  // An ink backing wherever the rail straddles two backgrounds or sits on a photo.
+  const panel = under.mixed;
   const dark = panel || under.tone === "dark";
   useEffect(() => followChapters(tracks.current, window.matchMedia(WIDE)), []);
 
@@ -312,7 +294,7 @@ export default function ProgressRail() {
   );
 }
 
-/** Exposed for tests and the header: the chapter id for an in-page hash ("#tours" or "/#tours"). */
+/** Exposed for tests and the header: the chapter id for an in-page hash ("#pricing" or "/#pricing"). */
 export function chapterIdFromHref(href: string): ChapterId | null {
   const hash = href.slice(href.indexOf("#") + 1);
   return href.includes("#") && isChapterId(hash) ? hash : null;

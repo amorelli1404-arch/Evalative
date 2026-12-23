@@ -33,7 +33,7 @@ export const COPYRIGHT_YEAR = 2026;
 export interface TodayItem {
   title: string;
   body: string;
-  /** Where a visitor can do it. Plain <a> for /tours. */
+  /** Where a visitor can do it. */
   href: string;
   linkLabel: string;
 }
@@ -58,10 +58,10 @@ export const WORKS_TODAY: TodayItem[] = [
     linkLabel: "See the report",
   },
   {
-    title: "Walk through a home in 3D",
-    body: "Watch the prices add up, one piece at a time. Demo homes, demo prices.",
-    href: "/tours",
-    linkLabel: "Open the 3D homes",
+    title: "Fly through a home in 3D",
+    body: "Watch the prices add up, one piece at a time. A demo home with demo prices.",
+    href: "/#flight",
+    linkLabel: "Go to the flight",
   },
 ];
 

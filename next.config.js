@@ -8,21 +8,12 @@ const nextConfig = {
     // After replacing a photo under the same name, delete .next/cache/images on your own computer.
     minimumCacheTTL: 86400,
   },
-  // The tour film and its posters/stills carry a version in the file name (-v1),
-  // so they can be cached as immutable (build-spec §5.2).
-  async headers() {
-    return [
-      {
-        source: "/media/tour/:path*",
-        headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }],
-      },
-    ];
+  async redirects() {
+    // The drone tours that stood here before the 3D flight.
+    return ["/tours", "/tours/:path*"].map((source) => ({ source, destination: "/flight", permanent: false }));
   },
   async rewrites() {
-    return [
-      { source: "/tours", destination: "/tours/tours.html" },
-      { source: "/tours/engine", destination: "/tours/engine.html" },
-    ];
+    return [{ source: "/flight", destination: "/flight/index.html" }];
   },
 };
 

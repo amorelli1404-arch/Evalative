@@ -5,7 +5,7 @@ import Header from "./Header";
 import Hero, { type HeroDecision } from "./Hero";
 import ProgressRail, { scrollToChapter } from "./ProgressRail";
 import type { DemoPrefill } from "./InteractiveDemo";
-import ChTours from "./chapters/ChTours";
+import ChFlight from "./chapters/ChFlight";
 import ChDecisions, { scrollToDemoCard, startSample } from "./chapters/ChDecisions";
 import ChDashboard from "./chapters/ChDashboard";
 import ChMethod from "./chapters/ChMethod";
@@ -27,7 +27,7 @@ const Tour = memo(QuickTour);
 const Independence = memo(ChIndependence);
 const Pricing = memo(ChPricing);
 const Dashboard = memo(ChDashboard);
-const Tours = memo(ChTours);
+const Flight = memo(ChFlight);
 const Method = memo(ChMethod);
 const Faq = memo(ChFaq);
 const Last = memo(LastPage);
@@ -48,7 +48,7 @@ const Light = memo(LightLayer);
  *   2 pricing        ChPricing       three plans on one sheet
  *   3 decisions      ChDecisions     four tall photographs, a sample answer behind each (#demo)
  *   4 dashboard      ChDashboard     three pages of the real sample dashboard
- *   5 tours          ChTours         the same idea in 3D: the film, then both totals
+ *   5 flight         ChFlight        one large button: the 3D flight, a page of its own
  *   6 how-it-works   ChMethod        three steps beside one picture
  *   7 faq            ChFaq           questions, at night
  *   last page        LastPage        one house with its lights on: the invitation and the footer
@@ -90,7 +90,7 @@ export default function HomePageContent() {
           <Pricing />
           <ChDecisions ref={demoRef} prefill={demoPrefill} />
           <Dashboard onGetStarted={trySample} />
-          <Tours />
+          <Flight />
           <Method onTrySample={trySample} />
           <Faq />
         </main>

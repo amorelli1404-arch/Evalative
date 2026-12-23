@@ -27,7 +27,7 @@ let late = 0;
 /**
  * What follows on the page stands elsewhere now: its scroll scenes are measured again, once nothing slides. All of
  * them only when nobody scrolls, because the page goes to its top and back for that. Those that move with the scroll
- * (the film below the sample answers) cannot wait so long: each is measured where it is.
+ * (those below the sample answers) cannot wait so long: each is measured where it is.
  */
 export function measureScenes() {
   window.clearTimeout(late);

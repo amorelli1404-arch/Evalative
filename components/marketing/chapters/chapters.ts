@@ -2,7 +2,7 @@
 //
 // THE single source for the homepage chapters (build-spec §1, §6.1; the
 // order is the owner's of 23 Dec 2026: who we are and the prices first, then
-// the product: a decision, the dashboard, and how it works in 3D).
+// the product: a decision, the dashboard, and the 3D flight).
 // The chapter number ("01"), the count ("of 07"), the rail labels, the
 // header chapter label, the mobile menu list and every opener's text all
 // read from this array. Numbers come from ARRAY ORDER: to move a chapter,
@@ -10,20 +10,20 @@
 //
 // Order: cover (hero, unnumbered) -> 01 independence -> 02 pricing
 // -> 03 decisions (with the sample answers, inner anchor #demo)
-// -> 04 dashboard -> 05 tours -> 06 how-it-works -> 07 faq.
+// -> 04 dashboard -> 05 flight -> 06 how-it-works -> 07 faq.
 //
 // Wording: short, plain and sure of itself. Say what the product does today,
-// and nothing it can't do yet. Every promise line here is true. The tour is a
-// computer-generated concept home with demo prices, never a real, scanned
-// or American home; sample figures are always tagged.
+// and nothing it can't do yet. Every promise line here is true. The flight
+// goes through a demo home with demo prices, never somebody's real home;
+// sample figures are always tagged.
 //
 // Plain data: safe to import from server or client code.
 
-export type ChapterId = "decisions" | "dashboard" | "tours" | "how-it-works" | "independence" | "pricing" | "faq";
+export type ChapterId = "decisions" | "dashboard" | "flight" | "how-it-works" | "independence" | "pricing" | "faq";
 export type ChapterTheme = "ivory" | "white" | "ink";
 /** One day: first light on the cover, the evening through the chapters, midnight at the end. */
 export type ChapterHour = "dawn" | "ember" | "dusk" | "blue" | "night" | "deep" | "late" | "midnight";
-export type ChapterLayout = "sticky" | "split" | "film" | "full" | "band";
+export type ChapterLayout = "sticky" | "split" | "full" | "band";
 export type ChapterTagTone = "sample" | "demo" | "live";
 
 export interface ChapterDef {
@@ -87,15 +87,15 @@ export const CHAPTERS: readonly ChapterDef[] = [
     // The button into the dashboard is at the foot of the sheet.
   },
   {
-    id: "tours",
-    name: "See it in 3D",
-    promise: "A 3D home where the total adds up one price at a time, the way your dashboard adds up your monthly costs.",
+    id: "flight",
+    name: "Fly through a home",
+    promise: "Take off and glide through a home in 3D. Price tags show what each piece costs, and the total adds up as you go.",
     theme: "ink",
     hour: "night",
-    layout: "film",
-    tags: [{ tone: "demo", text: "Demo, computer-generated home" }],
-    // Rendered after the film (#tours-end), as a plain <a> (hard navigation).
-    cta: { label: "Walk through it yourself", href: "/tours?home=penthouse", plain: true },
+    layout: "full",
+    tags: [{ tone: "demo", text: "Demo home, demo prices" }],
+    // The large button between the name and the promise (ChFlight), a plain <a> (hard navigation).
+    cta: { label: "Start the flight", href: "/flight", plain: true },
     ctaPlacement: "end",
   },
   {

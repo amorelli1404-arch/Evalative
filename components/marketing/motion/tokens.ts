@@ -1,8 +1,7 @@
 // components/marketing/motion/tokens.ts
 //
 // Motion tokens for the v2 homepage ("cinematic but calm").
-// Source: research notes motion.md §5.1, with the build spec's change
-// SCROLL.cinemaTrack = ["450svh", "360svh"] (build-spec §3.3, D3).
+// Source: research notes motion.md §5.1.
 // The CSS mirror lives in app/globals.css (:root --ease-* / --dur-*), and
 // tailwind.config.ts exposes ease-enter / ease-ui / ease-inout and
 // duration-hover / duration-ui.
@@ -12,8 +11,8 @@
 // and anything that takes the scroll wheel away from the visitor.
 //
 // Asked for by the owner since, and kept small: buttons that lean a few pixels
-// towards the pointer (light/layer.ts), the pointer's own ring, and the room
-// slider, which moves on its arrows, a swipe or the keys, never by itself.
+// towards the pointer (light/layer.ts), the pointer's own ring, and the heat
+// map in the button that starts the 3D flight (flight/heat.ts).
 //
 // Plain data only: safe to import from server or client code.
 
@@ -51,9 +50,6 @@ export const SCROLL = {
   revealStart: "top 80%", // chapter intros fire once when the element's top passes 80% of the viewport
   mediaStart: "top 85%", // StaggerRise
   textStart: "top 75%", // standalone LineReveal
-  scrubSmooth: 0.6, // ScrollTrigger scrub catch-up (s) for scrubbed scenes
-  scrubWheel: 0.15, // the same where the wheel is smoothed already (light/scroll.ts): only for keys and a dragged scrollbar
-  cinemaTrack: ["450svh", "360svh"], // [desktop, mobile]
   maxTrack: "450svh",
 } as const;
 

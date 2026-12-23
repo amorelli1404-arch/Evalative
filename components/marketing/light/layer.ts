@@ -2,8 +2,10 @@
 //
 // What the visitor's light does to the page: of all buttons (and whatever has
 // data-magnet) the nearest one leans towards the pointer, up to 10px, and its
-// label a third further. This one place moves them all, from the same light
-// (hand.ts), and only those near it; one that stands still is not touched.
+// label a third further. A large one may ask for more: data-magnet="22" (px)
+// and data-reach="150" (px around it in which it feels the pointer). This one
+// place moves them all, from the same light (hand.ts), and only those near it;
+// one that stands still is not touched.
 //
 // Only for a mouse or trackpad and never with reduced motion. Loaded late.
 
@@ -17,6 +19,8 @@ const magnetic = (el: HTMLElement) => el.dataset.magnet !== undefined || el.clas
 
 interface Part {
   el: HTMLElement;
+  pull: number;
+  reach: number;
   seen: boolean;
   /** Pull (px) and its speed. */
   a: number;
@@ -35,11 +39,12 @@ const damp = (at: number, speed: number, to: number, dt: number, stiff: number, 
   return [at, speed];
 };
 
+const labelsOf = (el: HTMLElement) =>
+  Array.from(el.querySelectorAll<HTMLElement>(el.classList.contains("mk-btn") ? ":scope > span" : ":scope > [data-magnet-label]"));
+
 function lean({ el, a, b, still }: Part) {
   el.style.translate = still ? "" : `${a.toFixed(2)}px ${b.toFixed(2)}px`;
-  if (!el.classList.contains("mk-btn")) return;
-  for (const label of Array.from(el.children))
-    if (label instanceof HTMLElement && label.tagName === "SPAN") label.style.translate = still ? "" : `${(a * FURTHER).toFixed(2)}px ${(b * FURTHER).toFixed(2)}px`;
+  for (const label of labelsOf(el)) label.style.translate = still ? "" : `${(a * FURTHER).toFixed(2)}px ${(b * FURTHER).toFixed(2)}px`;
 }
 
 export function startLightLayer(root: Document = document): () => void {
@@ -58,7 +63,7 @@ export function startLightLayer(root: Document = document): () => void {
   const collect = () => {
     root.querySelectorAll<HTMLElement>(PARTS).forEach((el) => {
       if (parts.has(el) || !magnetic(el)) return;
-      parts.set(el, { el, seen: false, a: 0, b: 0, va: 0, vb: 0, still: true });
+      parts.set(el, { el, pull: Number(el.dataset.magnet) || PULL, reach: Number(el.dataset.reach) || REACH, seen: false, a: 0, b: 0, va: 0, vb: 0, still: true });
       watcher.observe(el);
     });
     parts.forEach((_, el) => {
@@ -79,7 +84,7 @@ export function startLightLayer(root: Document = document): () => void {
     let more = false;
     const dt = Math.min(hand.dt, 0.034);
     // Reads first, then writes.
-    const nearest: { part: Part | null; away: number } = { part: null, away: REACH };
+    const nearest: { part: Part | null; away: number } = { part: null, away: 1 };
     const boxes: [Part, DOMRect][] = [];
     parts.forEach((p) => {
       if (!p.seen) return;
@@ -87,16 +92,17 @@ export function startLightLayer(root: Document = document): () => void {
       boxes.push([p, r]);
       if (hand.on < 0.5) return;
       const away = Math.hypot(Math.max(r.left - hand.toX, 0, hand.toX - r.right), Math.max(r.top - hand.toY, 0, hand.toY - r.bottom));
-      if (away < nearest.away) [nearest.away, nearest.part] = [away, p];
+      // In shares of its own reach: beside the large button a small one still wins when the pointer is on it.
+      if (away / p.reach < nearest.away) [nearest.away, nearest.part] = [away / p.reach, p];
     });
 
     for (const [p, r] of boxes) {
       let goalA = 0;
       let goalB = 0;
       if (p === nearest.part) {
-        const force = 1 - Math.max(0, nearest.away - 24) / (REACH - 24);
-        goalA = Math.max(-1, Math.min(1, (hand.toX - r.left - r.width / 2 + p.a) / (r.width / 2 + REACH))) * PULL * 1.2 * Math.min(1, force);
-        goalB = Math.max(-1, Math.min(1, (hand.toY - r.top - r.height / 2 + p.b) / (r.height / 2 + REACH))) * PULL * 1.2 * Math.min(1, force);
+        const force = 1 - Math.max(0, nearest.away * p.reach - 24) / (p.reach - 24);
+        goalA = Math.max(-1, Math.min(1, (hand.toX - r.left - r.width / 2 + p.a) / (r.width / 2 + p.reach))) * p.pull * 1.2 * Math.min(1, force);
+        goalB = Math.max(-1, Math.min(1, (hand.toY - r.top - r.height / 2 + p.b) / (r.height / 2 + p.reach))) * p.pull * 1.2 * Math.min(1, force);
       } else if (p.still) continue;
       [p.a, p.va] = damp(p.a, p.va, goalA, dt, 170, 26);
       [p.b, p.vb] = damp(p.b, p.vb, goalB, dt, 170, 26);

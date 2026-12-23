@@ -13,14 +13,14 @@
 // - The solid background comes from `.chapter[data-theme]` in globals.css
 //   (ivory #F8F6F1, white #FFFFFF, ink #1A1A1A; D5: no animated page
 //   background). `.chapter` also sets `overflow-x: clip` (never `hidden`:
-//   that would break position: sticky in the tours and the decisions).
+//   that would break position: sticky in the decisions).
 // - data-chapter holds the two-digit number from chapters.ts and is what
 //   useActiveChapter observes; the section id is the ChapterId.
 // - The `{id}-end` sentinel is a skip-link target. Pass sentinel={false}
-//   when the chapter renders its own `{id}-end` element (tours: the ink
-//   end card is `#tours-end`), so the id is never duplicated.
+//   when the chapter renders its own `{id}-end` element, so the id is never
+//   duplicated.
 // - `theme` defaults to the chapter's theme in chapters.ts. A chapter that
-//   changes surface part-way (tours: opener, end card) paints the
+//   changes surface part-way paints the
 //   inner block itself and may mark it with its own data-theme.
 
 import type { CSSProperties, ReactNode } from "react";

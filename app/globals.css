@@ -336,7 +336,7 @@ html:has(.ws-root) {
 
 /* ChapterFrame: each chapter paints its own solid background (D5).
    overflow-x: clip, never hidden: hidden/auto/scroll on an ancestor breaks
-   position: sticky (the decisions' panel, the tours' film stage). */
+   position: sticky (the decisions' panel). */
 .chapter {
   position: relative;
   overflow-x: clip;

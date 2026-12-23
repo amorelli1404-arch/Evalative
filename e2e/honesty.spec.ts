@@ -1,7 +1,7 @@
 import { CHAPTER_IDS, expect, scrollThrough, test } from "./fixtures";
 
-// T8: honesty checks on the homepage and /tours.
-test("figures are tagged, the tour is labelled, no false CTAs or photos", async ({ page, request }) => {
+// T8: honesty checks on the homepage.
+test("figures are tagged, the flight is labelled, no false CTAs or photos", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   await scrollThrough(page, 700, 40);
 
@@ -24,15 +24,10 @@ test("figures are tagged, the tour is labelled, no false CTAs or photos", async 
     expect(tagged, `chapter ${id} shows a figure without a Sample/Demo tag`).toBe(true);
   }
 
-  const tours = page.locator("section#tours");
-  const toursText = await tours.innerText();
-  expect(toursText).toMatch(/concept home/i);
-  expect(toursText).toMatch(/computer-generated/i);
-  await expect(tours.locator('a[href^="https://creativecommons.org/licenses/by/4.0"]').first()).toBeAttached();
-  const credit = await tours.locator("p", { has: page.locator('a[href*="superspl.at"]') }).allInnerTexts();
-  let nonCredit = toursText;
-  for (const c of credit) nonCredit = nonCredit.replace(c, "");
-  expect(nonCredit).not.toMatch(/\bscan\b|real home|American home/i);
+  // The flight goes through a demo home: it says so, and never claims somebody's real one.
+  const flight = await page.locator("section#flight").innerText();
+  expect(flight).toMatch(/demo home, demo prices/i);
+  expect(flight).not.toMatch(/\bdrone\b|\bscan\b|real home|American home/i);
 
   // The waitlist endpoint is unset in this build: nothing invites a join.
   const joins = page.getByRole("link", { name: /Join the (founding )?list|Join the waitlist/i }).or(page.getByRole("button", { name: /Join the (founding )?list|Join the waitlist/i }));
@@ -55,7 +50,4 @@ test("figures are tagged, the tour is labelled, no false CTAs or photos", async 
       .filter((s) => /photo-1757359056339|photo-1613977257363/.test(s)),
   );
   expect(offenders).toEqual([]);
-
-  const tourHtml = await (await request.get("/tours")).text();
-  expect(tourHtml).not.toContain("3D scan by Gezin");
 });

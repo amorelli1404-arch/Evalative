@@ -20,7 +20,7 @@ const HIDE_TEXT =
   // The way back to the top and the invitation to the tour float over the page, and the dev server has a badge of its own.
   ".to-top, .invite, nextjs-portal{display:none!important}" +
   // Text that lets clicks through to the picture beneath is still text.
-  ".cinema-hud, .cinema-hud *{pointer-events:auto!important}";
+  ".heat__label{pointer-events:auto!important}";
 
 type Box = { text: string; x: number; y: number; w: number; h: number; lum: number; need: number };
 

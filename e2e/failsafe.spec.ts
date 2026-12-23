@@ -63,7 +63,7 @@ test("a #link does not switch the motion off", async ({ page }) => {
     await page.waitForTimeout(1500);
     const lostAt = await page.evaluate(() => (window as unknown as { motionLostAt: number | null }).motionLostAt);
     if (lostAt !== null) expect(lostAt).toBeGreaterThan(2400);
-    else await expect(page.locator(".cinema-track")).toHaveAttribute("data-mode", /film|stills/);
+    else await expect(page.locator("html")).toHaveClass(/motion-ready/);
   }
 });
 

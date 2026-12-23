@@ -1,4 +1,4 @@
-# Credits: photos, film and software on evalative's public site
+# Credits: photos and software on evalative's public site
 
 Last updated: 23 Dec 2026.
 
@@ -48,28 +48,11 @@ The other pages use photos from the table above, most of them with a dark layer 
 | `/faq` | the cover's photo |
 | `/privacy`, `/terms`, `/sign-in`, `/sign-up` | `city` |
 | The page for a wrong address | `living` |
-| `/tours`, start screen | `dusk`, as two smaller copies: `/tours/start-1920.webp`, `/tours/start-upright-900.webp` |
 | Sample dashboards | `lakeHouse`, as a copy of its own: `/workspace/lake-house.webp` (resized, cropped and brightened; details in `/workspace/CREDITS.md`). It stands in because the dashboards have no photo of a listing |
 
 The picture shown when someone shares a link (`/brand/link-preview.jpg`) is the cover's photo with the name, put together by `scripts/build-link-preview.mjs`.
 
 `/hero/sunset-*` (Los Angeles at sunset by Soly Moses, [Pexels License](https://www.pexels.com/license/), [pexels.com/photo/28451047](https://www.pexels.com/photo/stunning-los-angeles-sunset-skyline-view-28451047/)) was the cover before and is not shown any more.
-
-## 3D film (homepage, "See it in 3D")
-
-Files: `/media/tour/tour-desktop-v1.hevc.mp4`, `tour-desktop-v1.h264.mp4`, `tour-mobile-v1.hevc.mp4`, `tour-mobile-v1.h264.mp4`, the two posters and the three stills in `/media/tour/stills/`.
-
-> Fly-through rendered by Evalative from "Residence | A Place That Never Existed" by Gezin Studio ([superspl.at/scene/79758e9e](https://superspl.at/scene/79758e9e)), a computer-generated 3D scene licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Camera path, price tags and edits by Evalative. Prices are demo values.
-
-It is a **concept home**: a computer-generated 3D scene, not a scan of a real or American home. No real drone was flown. The furniture prices burned into the film are demo values and are not part of any verdict. The other 3D scenes in the tours demo (`/tours`) are credited on that page.
-
-Three of them have a small picture in the menu, taken from the scene and used under the same licence, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/):
-
-| File | Scene | By |
-|---|---|---|
-| `/tours-preview/ranch.jpg` | [NJ Ranch Home](https://superspl.at/scene/3f89bbd3) | luxury_scans |
-| `/tours-preview/villa-pool.jpg` | [Luxury Villa Interior](https://superspl.at/scene/e47d3c98) | havuzsalim |
-| `/tours-preview/library.jpg` | [The Grange Library](https://superspl.at/scene/ef1dc612) | artfletch |
 
 ## Software
 

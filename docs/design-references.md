@@ -30,13 +30,11 @@ Paths are inside `components/marketing/` unless they start with another folder.
 | 7.5 | [Luxury Presence, home page](https://www.luxurypresence.com/) | Idea only | Warm black and gold on full-width pictures, darkened only where the words stand. | The colours in `evening.css` |
 | 7.3 | [Animations for Sticky Sections](https://github.com/codrops/StickySections), Codrops | MIT | The section stays and darkens while the next one slides over it. Tied to the scroll, so it runs backwards too. | The cover and the first chapter: `cover/useCoverMotion.ts` |
 | 6.9 | [Domain Money](https://www.domainmoney.com/) | Idea only | One claim, one figure, and the working right beside it. | The sample dashboard: `dashboard/DashboardSample.tsx` |
-| 6.6 | [Slideshow Animations, demo 1](https://github.com/codrops/SlideshowAnimations), Codrops | MIT | The picture inside a frame moves a little against the slide, which gives depth. | The rooms: `tours/RoomSlides.tsx` |
 | 6.2 | [Accordion Gallery](https://www.reactbits.dev/components/accordion-gallery), React Bits | MIT + Commons Clause | How wide the open photo is against the closed ones, and an opening of about 0.65 s. | `decisions/DecisionGallery.tsx` |
 | 7.0 | [Fogo Island Inn, footer](https://fogoislandinn.ca/) | Idea only | One building with its lights on in a photograph at nightfall, and the footer's text straight on the picture. Ours keeps the small print on the dark water, where it can be read. | The last page: `closing/LastPage.tsx`, `closing/last-page.css` |
 | 6.2 | [Footer 16 and 27](https://github.com/WatermelonCorp/watermellon-registry), Watermelon UI | MIT | A photograph at the end of the page, and the links quietly on it. | The last page: `closing/LastPage.tsx` |
 | 6.0 | [Primora](https://primora.xyz/) (found in the Osmo showcase) | Idea only | Open columns between hairlines on one baseline, instead of three boxes. | Pricing: `pricing.css` |
 | 6.0 | [Savvy Wealth, independence](https://www.savvywealth.com/independence) | Idea only | A sober comparison table with its own column only a shade lighter, and no red crosses. | `ComparisonMatrix.tsx` |
-| 5.9 | [Carousel](https://www.reactbits.dev/components/carousel), React Bits | MIT + Commons Clause | One wide picture, dimmed neighbours at the edges, a fine progress line and two arrows. | `tours/RoomSlides.tsx` |
 
 ## Pointer, menu and movement
 
@@ -47,7 +45,7 @@ Paths are inside `components/marketing/` unless they start with another folder.
 | | [Cursor with follower](https://animate-ui.com/docs/components/animate/cursor), Animate UI | MIT + Commons Clause | A follower with a spring of its own. We never hide the real pointer. | The ring and the light: `light/LightLayer.tsx` |
 | | [Floating focus: a focus ring that travels](https://github.com/Q42/floating-focus-a11y/blob/master/src/floating-focus.scss), Q42 floating-focus-a11y | MIT | One light that travels between focused controls. The normal focus outline stays. | After Tab the light goes to the control: `light/hand.ts` |
 | | [Lenis core: one scroll clock on native scroll](https://github.com/darkroomengineering/lenis/blob/main/packages/core/src/lenis.ts), Lenis (darkroom.engineering) | MIT | Wheel steps smoothed on the browser's own scrolling, one clock for everything. | `light/scroll.ts` (package in use) |
-| | [Scrubbed, pinned timeline with labels](https://gsap.com/docs/v3/Plugins/ScrollTrigger/), GSAP ScrollTrigger | GSAP standard no-charge licence | Scenes tied to the scroll with named moments. | The film and the cover: `motion/` (package in use) |
+| | [Scrubbed, pinned timeline with labels](https://gsap.com/docs/v3/Plugins/ScrollTrigger/), GSAP ScrollTrigger | GSAP standard no-charge licence | Scenes tied to the scroll with named moments. | The cover: `motion/` (package in use) |
 | | [SplitText masked line reveal](https://gsap.com/docs/v3/Plugins/SplitText/), GSAP SplitText | GSAP standard no-charge licence | Title lines that rise from behind their own edge. Done without SplitText. | `motion/LineReveal.tsx` |
 | | [One flight, always clearing the obstacles](https://github.com/codrops/CinemaSeatPreview/blob/main/js/rig.js), Codrops (CinemaSeatPreview, js/rig.js) | MIT for the code | Long jumps have a capped length, and a reduced-motion version without flight. | `flyTo()` in `light/scroll.ts` |
 | | [Back-to-top button: nine guidelines](https://www.nngroup.com/articles/back-to-top/), Nielsen Norman Group | Copyright article: guidance only | When a back-to-top button should appear, where it stands, and that it has words. | `light/BackToTop.tsx` |
@@ -75,7 +73,7 @@ All 825 designs in the [MotionSites](https://motionsites.ai) library were looked
 
 | Score | Reference | Licence | What we took | Where it is |
 |---|---|---|---|---|
-| | [Pause, Stop, Hide (WCAG 2.2.2)](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html), W3C WAI | W3C document: requirement cited | What moves by itself ends within five seconds. | Nothing plays by itself except the film one scrolls through |
+| | [Pause, Stop, Hide (WCAG 2.2.2)](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html), W3C WAI | W3C document: requirement cited | What moves by itself ends within five seconds. | Nothing goes on by itself: the heat map in the flight's button rests when left alone (`flight/heat.ts`) |
 | | [Responsive design for motion: five vestibular triggers](https://webkit.org/blog/7551/responsive-design-for-motion/), WebKit blog | Not stated: guidance only | With reduced motion: no zoom, spin, parallax or tilt; colour and content stay. | `html.motion-ok` rules everywhere |
 | | [Tabs pattern, WAI-ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) | W3C Software License | Arrow keys, roles and focus for tabs. | The tabs of the sample dashboard: `dashboard/Tabs.tsx` |
 | | [Design engineering rules by Emil Kowalski](https://aiforui.dev/skills/emil-design-eng) | Not stated: guidance only | Under 300 ms for controls, strong ease-out, nothing grows from zero, hover only with a mouse. | `--ease-enter`, `--ease-ui` and the timings of all controls |
@@ -83,7 +81,7 @@ All 825 designs in the [MotionSites](https://motionsites.ai) library were looked
 
 ## Looked at closely and left out
 
-- [Scroll Expand](https://www.reactbits.dev/animations/scroll-expand) (React Bits, 5.9) and [Scroll Stack](https://www.reactbits.dev/components/scroll-stack) (React Bits, 4.6): widely used, and a second growing picture next to the cover and the film.
+- [Scroll Expand](https://www.reactbits.dev/animations/scroll-expand) (React Bits, 5.9) and [Scroll Stack](https://www.reactbits.dev/components/scroll-stack) (React Bits, 4.6): widely used, and a second growing picture next to the cover.
 - [Scroll Reveal](https://www.reactbits.dev/text-animations/scroll-reveal) (React Bits, 5.7): words that light up one by one make people wait for a sentence.
 - [Islas Secas](https://www.islassecas.com/) (5.8): the photograph seen through the letters. We keep photo and name apart: the photo never becomes part of the name or a logo.
 - [Pebble](https://pebblelife.com/) (6.3): letters that change colour at the edge of the photo. Beautiful, and one effect too many on a cover that already moves.

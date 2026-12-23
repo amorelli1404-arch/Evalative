@@ -9,7 +9,6 @@ import { DEFAULT_ASSUMPTIONS, type PropertyAssumptions } from "../lib/premiumTyp
 import { STARTING_NOTICE_TITLE } from "../lib/startingNotice";
 import { logInAs } from "./account";
 import { expect, isMobileProject, test } from "./fixtures";
-import { openFilm } from "./tour";
 
 // The guided start: one question, one decision to a page, an answer in five parts, and everything else one press away.
 
@@ -263,24 +262,6 @@ test("the cover opens the dashboard on the question", async ({ page }) => {
   await page.locator("#top").getByRole("link", { name: "Open the dashboard" }).click();
   await expect(page).toHaveURL(/\/demo-dashboard-max\?view=capital_decision$/);
   await expect(question(page)).toBeVisible();
-});
-
-test("the 3D film can be skipped as soon as it is on the screen", async ({ page }, info) => {
-  test.skip(info.project.name.startsWith("webkit"), "this WebKit cannot play the film");
-  await page.goto("/", { waitUntil: "load" });
-  await expect(page.locator(".cinema-track")).not.toHaveAttribute("data-mode", "pending");
-  const skip = page.getByRole("link", { name: "Skip the 3D film" });
-  await openFilm(page);
-  await page.locator(".cinema-film").evaluate((el) => window.scrollTo({ top: el.getBoundingClientRect().top + scrollY + innerHeight * 0.4, behavior: "instant" }));
-  await page.waitForTimeout(600);
-  await expect(skip).toBeInViewport({ ratio: 1 });
-  expect((await skip.boundingBox())!.height).toBeGreaterThanOrEqual(44);
-  await skip.click();
-  await expect(page.locator("#tours-end")).toBeInViewport({ timeout: 8000 });
-  // After it, the dashboard is the button; the 3D home is the link beside it.
-  const gold = page.locator("#tours-end .tours-same__actions .mk-btn");
-  await expect(gold).toHaveCount(1);
-  await expect(gold).toHaveAttribute("href", /^\/demo-dashboard-max/);
 });
 
 test("demonstration cases are marked as such, and agree with the dashboard they open", async ({ page }) => {

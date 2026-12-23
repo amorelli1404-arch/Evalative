@@ -1,0 +1,138 @@
+/* Chapter 5, "Fly through a home" (chapters/ChFlight.tsx): one large button in
+   the dark (flight/HeatButton.tsx), what happens when one presses it, and
+   nothing else. */
+
+.flight {
+  position: relative;
+  display: grid;
+  place-items: center;
+  align-content: center; /* the end marker is a row of its own */
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-block: 148px 88px; /* the header floats over the top */
+}
+.flight__in {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+}
+.flight .title--chapter {
+  justify-content: center;
+}
+.flight .title__no {
+  text-align: left;
+}
+.flight__start {
+  width: 100%;
+  display: flex;
+  justify-content: center;
+  margin-block: clamp(48px, 8vh, 88px) clamp(36px, 5.5vh, 60px);
+}
+.flight .lede {
+  margin-top: 0;
+  max-width: 44ch;
+  text-wrap: balance;
+}
+
+/* ---- The button ------------------------------------------------------------- */
+.heat {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  place-items: center;
+  width: min(100%, 780px);
+  height: clamp(112px, 8vw + 80px, 204px);
+  border-radius: 999px;
+  color: var(--light);
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+  user-select: none;
+  transition: transform 160ms var(--ease-ui);
+}
+.heat:active {
+  transform: scale(0.97);
+}
+.heat__map {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  overflow: hidden;
+  border-radius: inherit;
+  /* The same colours, standing still: before the scripts arrive, without them and with reduced motion. */
+  background:
+    radial-gradient(46% 88% at 24% 82%, rgb(196 56 56 / 0.86), rgb(170 32 92 / 0.6) 45%, rgb(92 27 116 / 0) 100%),
+    radial-gradient(40% 90% at 78% 14%, rgb(200 58 48 / 0.8), rgb(160 32 96 / 0.55) 45%, rgb(92 27 116 / 0) 100%),
+    linear-gradient(100deg, #2a1c5c, #4a1b6a 48%, #241b58);
+}
+.heat__map::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  border: 1px solid rgb(255 226 170 / 0.42);
+}
+.heat canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+.heat[data-moves] canvas {
+  opacity: 1;
+  transition: opacity 600ms linear;
+}
+/* What it throws on the dark around it. */
+.heat__glow {
+  position: absolute;
+  z-index: -2;
+  inset: -70% -16%;
+  border-radius: 50%;
+  background: radial-gradient(closest-side, rgb(214 70 48 / 0.44), rgb(150 34 96 / 0.2) 48%, rgb(80 26 110 / 0) 100%);
+  opacity: 0.72;
+  transition: opacity 420ms var(--ease-ui);
+  pointer-events: none;
+}
+.heat__label {
+  font-family: var(--letters);
+  font-size: clamp(2.375rem, 1.4rem + 4vw, 5rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.012em;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.heat:focus-visible {
+  outline: 2px solid var(--gold-text);
+  outline-offset: 8px;
+}
+.heat:focus-visible .heat__glow {
+  opacity: 1;
+}
+@media (hover: hover) and (pointer: fine) {
+  .heat:hover .heat__glow {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .heat:active {
+    transform: none;
+  }
+}
+/* On paper: dark letters in a thin outline, like every other button. */
+@media print {
+  .heat canvas,
+  .heat__glow {
+    display: none;
+  }
+}
+@media (forced-colors: active) {
+  .heat {
+    border: 2px solid LinkText;
+  }
+  .heat__glow,
+  .heat__map {
+    display: none;
+  }
+}

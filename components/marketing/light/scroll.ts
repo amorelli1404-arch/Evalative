@@ -36,8 +36,8 @@ function framed(): boolean {
   }
 }
 
-/** Whether the wheel is smoothed here (a scene that follows the scroll then needs little smoothing of its own). */
-export function smoothWheel(): boolean {
+/** Whether the wheel is smoothed here. */
+function smoothWheel(): boolean {
   return finePointer() && !calm() && !tooSlow && !framed();
 }
 

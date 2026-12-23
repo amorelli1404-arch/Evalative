@@ -67,7 +67,8 @@ for (const path of ["/", "/pricing", "/about", "/faq", "/privacy"]) {
     const logo = page.locator("[data-site-header] .logo");
     await expect(logo).toBeVisible();
     await expect(logo.locator("svg[data-wordmark]:visible").first()).toBeVisible(); // the word, or its E where it is narrow
-    await expect(page.locator("canvas, .house-slot, .storm, .street")).toHaveCount(0);
+    // The one canvas there is: the heat map in the button of the 3D flight.
+    await expect(page.locator("canvas:not(.heat canvas), .house-slot, .storm, .street")).toHaveCount(0);
     expect(asked.filter((p) => /^\/(houses|street|cursors)\/|^\/logo\.png/.test(p))).toEqual([]);
   });
 }

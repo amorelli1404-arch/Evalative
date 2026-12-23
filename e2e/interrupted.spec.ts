@@ -1,6 +1,5 @@
 import type { Page } from "@playwright/test";
-import { expect, isMobileProject, isWebkit, scrollElementToTop, scrollThrough, scrollToY, test } from "./fixtures";
-import { openFilm } from "./tour";
+import { expect, isMobileProject, scrollElementToTop, scrollThrough, scrollToY, test } from "./fixtures";
 
 // People don't wait: they press while the page still glides or loads, scroll on, turn the tablet, resize the window.
 
@@ -98,22 +97,6 @@ test("after the kitchen's question the answer takes the focus, unless the visito
   expect(Math.abs(await page.locator("#independence").evaluate((el) => el.getBoundingClientRect().top))).toBeLessThan(700);
   expect(await page.evaluate(() => scrollY)).toBeGreaterThan(there - 700);
   expect(await page.evaluate(() => document.activeElement?.textContent ?? "")).not.toMatch(/^Sample answer/);
-});
-
-test("a turned tablet gets the film cut for its new shape", async ({ page }, info) => {
-  test.skip(isWebkit(info), "Playwright's WebKit does not play this film");
-  await page.setViewportSize({ width: 820, height: 1180 });
-  await page.goto("/");
-  const film = page.locator(".cinema-track");
-  await expect(film).toHaveAttribute("data-mode", "film");
-  await expect(film).toHaveAttribute("data-cut", "portrait");
-  await openFilm(page);
-  await expect(film.locator("video")).toHaveAttribute("data-ready", "true", { timeout: 15_000 });
-  await page.setViewportSize({ width: 1180, height: 820 });
-  await expect(film).toHaveAttribute("data-cut", "landscape");
-  await expect(film).toHaveAttribute("data-open", ""); // it stays open
-  await expect(film.locator("video")).toHaveAttribute("data-ready", "true", { timeout: 15_000 });
-  expect(await film.locator("video").evaluate((v: HTMLVideoElement) => v.videoWidth > v.videoHeight)).toBe(true);
 });
 
 test("after a resize the name on the cover moves as it does in a fresh window", async ({ page }, info) => {
@@ -320,42 +303,49 @@ for (const path of ["/", "/about", "/pricing"]) {
   });
 }
 
-test("a closed sample answer moves the film below it, also for somebody who scrolls straight on", async ({ page }) => {
-  await page.goto("/?decision=sell_vs_rent#demo", { waitUntil: "load" });
-  await ready(page);
-  const card = page.locator("[data-demo-card]");
-  await card.getByText("Show the math").click();
-  await openFilm(page);
-  await expect(page.locator(".cinema-track")).toHaveAttribute("data-mode", /film|stills/, { timeout: 15_000 });
-  await scrollElementToTop(page, "#demo", 88, 600);
-  await page.waitForTimeout(1500); // opened, measured, at rest
-  const flown = await page.evaluate(async () => {
-    const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
-    const film = document.querySelector<HTMLElement>(".cinema-film")!;
-    const demo = document.querySelector<HTMLElement>("#demo")!;
-    const tall = demo.offsetHeight;
-    Array.from(demo.querySelectorAll("button")).find((el) => el.textContent?.trim() === "Start over")!.click();
-    // Never at rest: a finger that keeps flicking.
-    const roll = async (ms: number, to: () => number) => {
-      for (const start = performance.now(), n = { i: 0 }; performance.now() - start < ms; n.i++) {
-        window.scrollTo({ top: to() + (n.i % 2) * 3, behavior: "instant" });
-        await wait(40);
-      }
-    };
-    await wait(100);
-    const here = window.scrollY;
-    await roll(1300, () => here);
-    const middle = () => {
-      const r = film.getBoundingClientRect();
-      return r.top + window.scrollY + (r.height - window.innerHeight) * 0.5;
-    };
-    await roll(1400, middle);
-    const way = () => new DOMMatrixReadOnly(getComputedStyle(document.querySelector(".cinema-line > span")!).transform).a;
-    const underway = way();
-    await wait(1500); // at rest: everything has been measured again
-    return { closedBy: tall - demo.offsetHeight, underway, rested: way() };
+for (const part of ["a closed sample answer", "opened plan details"] as const) {
+  test(`${part}: the photo of chapter 6 follows at once, also for somebody who scrolls straight on`, async ({ page }) => {
+    await page.goto("/?decision=sell_vs_rent#demo", { waitUntil: "load" });
+    await ready(page);
+    const answer = part === "a closed sample answer";
+    if (answer) await page.locator("[data-demo-card]").getByText("Show the math").click();
+    await scrollElementToTop(page, answer ? "#demo" : "#pricing", 88, 600);
+    await page.waitForTimeout(1500); // opened, measured, at rest
+    const zoom = await page.evaluate(async (answer) => {
+      const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+      const scene = document.querySelector<HTMLElement>("#how-it-works")!;
+      const photo = scene.querySelector(".chapter-backdrop__frame > div")!;
+      const top = () => scene.getBoundingClientRect().top + window.scrollY;
+      const before = top();
+      const press = answer
+        ? [Array.from(document.querySelectorAll<HTMLElement>("#demo button")).find((el) => el.textContent?.trim() === "Start over")!]
+        : Array.from(document.querySelectorAll<HTMLElement>("#pricing details:not([open]) > summary"));
+      press.forEach((el) => el.click());
+      // Never at rest: a finger that keeps flicking.
+      const roll = async (ms: number, to: () => number) => {
+        for (const start = performance.now(), n = { i: 0 }; performance.now() - start < ms; n.i++) {
+          window.scrollTo({ top: to() + (n.i % 2) * 3, behavior: "instant" });
+          await wait(40);
+        }
+      };
+      await wait(100);
+      const here = window.scrollY;
+      await roll(1300, () => here);
+      await roll(1400, () => top() - window.innerHeight * 0.5);
+      const now = () => new DOMMatrixReadOnly(getComputedStyle(photo).transform).a;
+      const underway = now();
+      await wait(1500); // at rest: everything has been measured again
+      return { moved: Math.abs(top() - before), underway, rested: now() };
+    }, answer);
+    expect(zoom.moved).toBeGreaterThan(200); // the chapter really stands elsewhere
+    expect(zoom.rested).toBeGreaterThan(1.05); // in the middle of its way
+    // What it should be: another width has the browser measure everything afresh.
+    const { width, height } = page.viewportSize()!;
+    await page.setViewportSize({ width: width - 2, height });
+    await page.waitForTimeout(1000);
+    await scrollElementToTop(page, "#how-it-works", height * 0.5, 800);
+    const right = await page.locator("#how-it-works .chapter-backdrop__frame > div").evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).a);
+    expect(Math.abs(zoom.underway - right), JSON.stringify({ ...zoom, right })).toBeLessThan(0.05);
+    expect(Math.abs(zoom.rested - right), JSON.stringify({ ...zoom, right })).toBeLessThan(0.05);
   });
-  expect(flown.closedBy).toBeGreaterThan(200); // the film really stands elsewhere
-  expect(flown.rested).toBeGreaterThan(0.2);
-  expect(Math.abs(flown.underway - flown.rested), JSON.stringify(flown)).toBeLessThan(0.03);
-});
+}

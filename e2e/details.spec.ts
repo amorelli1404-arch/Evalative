@@ -51,24 +51,24 @@ test("the menu's sheet travels to the item one presses next, and Escape gives th
   await item("pricing").click();
   await expect(page.locator("#nav-pricing")).toBeVisible();
   const first = await box("pricing");
-  await item("tours").click();
+  await item("how").click();
   // It never closed in between: the next one takes over from the right.
   await expect(nav).toHaveAttribute("data-side", "right");
-  await expect(item("tours")).toHaveAttribute("aria-expanded", "true");
+  await expect(item("how")).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator("#nav-pricing")).toBeHidden();
-  const second = await box("tours");
+  const second = await box("how");
   expect(second.x).toBeGreaterThan(first.x + 40);
   expect(second.x + second.width).toBeLessThanOrEqual(page.viewportSize()!.width);
 
   await page.keyboard.press("Escape");
-  await expect(page.locator("#nav-tours")).toBeHidden();
-  await expect(item("tours")).toBeFocused();
+  await expect(page.locator("#nav-how")).toBeHidden();
+  await expect(item("how")).toBeFocused();
 
   // Leaving with the keyboard still closes it.
   await page.keyboard.press("Enter");
-  await expect(page.locator("#nav-tours")).toBeVisible();
+  await expect(page.locator("#nav-how")).toBeVisible();
   await page.keyboard.press("Shift+Tab");
-  await expect(page.locator("#nav-tours")).toBeHidden();
+  await expect(page.locator("#nav-how")).toBeHidden();
 });
 
 test("the phone menu closes on a press elsewhere and when the keyboard leaves it", async ({ page }, info) => {
@@ -96,23 +96,6 @@ test("the phone menu closes on a press elsewhere and when the keyboard leaves it
   await page.locator("#sign-out").focus();
   await page.waitForTimeout(400);
   await expect(menu).toBeVisible();
-});
-
-test("the help line of the 3D demo never lies under the listing card", async ({ page }, info) => {
-  test.skip(isMobileProject(info), "a mouse and a keyboard");
-  await page.goto("/tours", { waitUntil: "domcontentloaded" });
-  for (const width of [1024, 1100, 1280, 1366, 1440, 1519, 1520, 1600, 1920]) {
-    await page.setViewportSize({ width, height: 800 });
-    const free = await page.evaluate(() => {
-      document.body.classList.add("manual");
-      document.getElementById("intro")?.classList.add("off");
-      const help = document.getElementById("help")!.getBoundingClientRect();
-      const at = (id: string) => document.getElementById(id)!.getBoundingClientRect();
-      const over = (r: DOMRect) => help.left < r.right + 8 && r.left < help.right + 8 && help.top < r.bottom + 8 && r.top < help.bottom + 8;
-      return help.width > 200 && help.left >= 0 && help.right <= innerWidth && ["card", "total", "top", "credit"].every((id) => !over(at(id)));
-    });
-    expect(free, `at ${width}px`).toBe(true);
-  }
 });
 
 test("the dashboard's three tabs stand side by side on the smallest phones", async ({ page }, info) => {

@@ -83,7 +83,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             so all content shows and no pattern is built for the rest of the visit. .cover-stays is layout
             (cover.css) and remains: nothing may move under someone who is scrolling. The browser's own
             jump (a #link, a reload further down) is not the visitor scrolling: it allows 2.5 s, or
-            every deep link would lose its motion and the film.
+            every deep link would lose its motion.
             GSAP itself is never imported here. */}
         <script dangerouslySetInnerHTML={{ __html: MOTION_GATE_SCRIPT }} />
       </head>

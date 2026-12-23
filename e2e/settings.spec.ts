@@ -1,5 +1,4 @@
 import { expect, isMobileProject, test } from "./fixtures";
-import { openFilm } from "./tour";
 
 // People who change their browser: larger text, a page at 400%, high contrast, paper, no scripts.
 
@@ -96,24 +95,4 @@ test.describe("without scripts", () => {
     await page.getByRole("link", { name: "Menu", exact: true }).click();
     await expect(page.getByRole("navigation", { name: "Footer" })).toBeInViewport();
   });
-});
-
-test("in a low, wide window the film's caption and its total stand side by side", async ({ page }) => {
-  for (const [width, height] of [
-    [932, 430],
-    [1024, 480],
-    [1280, 500],
-    [1440, 900],
-  ]) {
-    await page.setViewportSize({ width, height });
-    await page.goto("/");
-    await openFilm(page);
-    const gap = await page.evaluate(() => {
-      const words = Math.max(...Array.from(document.querySelectorAll(".cinema-sheet .cinema-beat"), (el) => el.getBoundingClientRect().right));
-      const beats = Array.from(document.querySelectorAll<HTMLElement>(".cinema-sheet .cinema-beat"), (el) => el.scrollWidth - el.clientWidth);
-      return { words: document.querySelector(".cinema-sum")!.getBoundingClientRect().left - words, over: Math.max(...beats) };
-    });
-    expect(gap.words, `${width}x${height}`).toBeGreaterThanOrEqual(0);
-    expect(gap.over, `${width}x${height}`).toBeLessThanOrEqual(1);
-  }
 });

@@ -6,16 +6,15 @@
 // once the cover is out of sight. Where the page has a free margin (from
 // 1440px) it stays there; on narrower windows it would lie over the text, so
 // it comes when one scrolls back up (or reaches the end) and goes when one
-// reads on. It keeps clear of the film. It moves focus to the headline.
+// reads on. It moves focus to the headline.
 
 import { useEffect, useRef, useState } from "react";
-import { onScrollFrame, remeasure } from "./clock";
+import { onScrollFrame } from "./clock";
 import { flyTo } from "./scroll";
 
 export default function BackToTop() {
   const ring = useRef<SVGCircleElement>(null);
   const [shown, setShown] = useState(false);
-  const [film, setFilm] = useState(false);
 
   useEffect(() => {
     let last = -1;
@@ -24,9 +23,8 @@ export default function BackToTop() {
     let before = 0;
     let filled = -1;
     let on = false;
-    let filming = false;
     const roomy = window.matchMedia("(min-width: 1440px)");
-    const stop = onScrollFrame(({ y, max, vh }) => {
+    return onScrollFrame(({ y, max, vh }) => {
       if (last < 0) {
         last = turned = y;
         before = max;
@@ -44,35 +42,23 @@ export default function BackToTop() {
       const back = up && turned - y > 140;
       const next = y > vh * 1.4 && (roomy.matches || back || y > max - 80);
       const read = max > 0 ? Math.round((y / max) * 400) / 400 : 0; // a step is under half a pixel of the ring
-      const fill = next && !filming && read !== filled;
+      const fill = next && read !== filled;
       if (!fill && next === on) return;
       return () => {
         if (fill && ring.current) ring.current.style.strokeDashoffset = String(1 - (filled = read));
         if (next !== on) setShown((on = next));
       };
     });
-    // The film has its own label in this corner.
-    const onFilm = (e: Event) => {
-      filming = Boolean((e as CustomEvent<{ active: boolean }>).detail?.active);
-      setFilm(filming);
-      if (!filming) remeasure(); // the ring has stood still meanwhile
-    };
-    window.addEventListener("evalative:cinema", onFilm);
-    return () => {
-      stop();
-      window.removeEventListener("evalative:cinema", onFilm);
-    };
   }, []);
 
-  const there = shown && !film;
   return (
     <button
       type="button"
       className="to-top no-print"
-      data-shown={there}
+      data-shown={shown}
       data-magnet=""
-      tabIndex={there ? 0 : -1}
-      aria-hidden={!there}
+      tabIndex={shown ? 0 : -1}
+      aria-hidden={!shown}
       aria-label="Back to top"
       onClick={() => {
         void flyTo(0).then(() => {

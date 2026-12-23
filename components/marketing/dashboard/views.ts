@@ -26,19 +26,6 @@ const COSTS = calculateFinancing(toFinancingInputs(DEFAULT_ASSUMPTIONS));
 /** What the sample home costs its owner a month: the loan, taxes, insurance and upkeep. */
 export const MONTHLY_COST = usd(COSTS.totalMonthlyCost);
 
-/** The same, line by line. Lines that are zero for the sample home (HOA fees) are left out. */
-export const MONTHLY_BILL: readonly (readonly [label: string, value: string])[] = (
-  [
-    ["Loan payment", COSTS.monthlyMortgagePayment],
-    ["Property tax", COSTS.monthlyPropertyTax],
-    ["Upkeep", COSTS.monthlyMaintenance],
-    ["Insurance", COSTS.monthlyInsurance],
-    ["HOA fees", COSTS.monthlyHoa],
-  ] as const
-)
-  .filter(([, value]) => value > 0)
-  .map(([label, value]) => [label, usd(value)] as const);
-
 /** The page's largest figure is what is left when the home is rented out: the caption has to explain it. */
 const LEFT_OVER = Math.round(DEFAULT_ASSUMPTIONS.monthlyRent) - Math.round(COSTS.totalMonthlyCost);
 const AS_A_RENTAL = `Rent it out for ${usd(DEFAULT_ASSUMPTIONS.monthlyRent)} and you\u2019d ${LEFT_OVER < 0 ? `be ${usd(-LEFT_OVER)} short` : `have ${usd(LEFT_OVER)} left`} each month.`;

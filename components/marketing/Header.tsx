@@ -17,7 +17,6 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { SAMPLE_DASHBOARD, dashboardHref } from "./dashboard/links";
-import { TOUR_HOME_COUNT } from "./tours/homes";
 import { ClerkFailed, ClerkLoading, SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
 import Logo from "./Logo";
 import { CHAPTERS, getChapter, type ChapterHour, type ChapterId } from "./chapters/chapters";
@@ -27,21 +26,19 @@ import { followChapters, useActiveChapterId, useOverEnd } from "./chapters/useAc
 import DashboardLink from "./DashboardLink";
 import { onScrollFrame, track } from "./light/clock";
 import { calm } from "./light/hand";
-import { chapterIdFromHref, isModifiedClick, scrollToChapter, useCinemaActive } from "./ProgressRail";
+import { chapterIdFromHref, isModifiedClick, scrollToChapter } from "./ProgressRail";
 import { REPORT_PRICE } from "../../lib/offers";
 import { FOUNDING_LIST_CTA, WAITLIST_OPEN } from "./roadmapData";
 import "./nav.css";
 
 /**
  * Homepage anchors are written as "/#..." so they work from every page.
- * /tours is a static HTML rewrite, so it needs a plain <a> (hard
- * navigation), never next/link.
  *
  * Five items (the owner's order, 23 Dec 2026): about us and the prices first,
  * then the product, in the order of the page. Those with a `menu` open a sheet;
  * without JS they are plain links to their chapter.
  */
-type MenuId = "tours" | "how" | "pricing";
+type MenuId = "how" | "pricing";
 type NavItem = { href: string; label: string; menu?: MenuId };
 
 /** Two of the plans lead to a sample dashboard. */
@@ -52,7 +49,7 @@ function PlanLink(props: ComponentProps<typeof DashboardLink>) {
 const NAV_ITEMS: NavItem[] = [
   { href: "/about", label: "About" },
   { href: "/#pricing", label: "Pricing", menu: "pricing" },
-  { href: "/#tours", label: "See it in 3D", menu: "tours" },
+  { href: "/#flight", label: "3D flight" },
   { href: "/#how-it-works", label: "How it works", menu: "how" },
   { href: "/#faq", label: "FAQ" },
 ];
@@ -100,11 +97,9 @@ type Panel = "menu" | "chapters";
  *   sits on its lower edge. The menu and that list are never open together.
  * - The bar is a sibling layer of the <header>, not a child, so it stays
  *   pinned at the top when the header slides away.
- * - Inside the tours' film track (CinematicTour's `evalative:cinema` event)
- *   and on the last page the header hides on scroll down and shows on
- *   scroll up, at every width; never with a panel open or while focus is
- *   inside it. Under reduced motion it does so on the last page alone, and
- *   at once (nav.css).
+ * - On the last page the header hides on scroll down and shows on scroll up,
+ *   at every width; never with a panel open or while focus is inside it.
+ *   Under reduced motion it does so at once (nav.css).
  * - The nav item of the active chapter keeps a gold line (visual only;
  *   aria-current stays "page" for real pages).
  *
@@ -129,7 +124,6 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
 
   const activeId = useActiveChapterId();
   const overEnd = useOverEnd();
-  const cinema = useCinemaActive();
   const active = home ? activeId : null;
   const hour = useHourUnderBar(home || Boolean(evening), evening ?? "dawn");
   const coverButtonGone = useCoverButtonGone(home);
@@ -143,7 +137,7 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
     });
   }, [overlay]);
 
-  // D13: hide on scroll down / show on scroll up, only inside the film track and on the last page.
+  // D13: hide on scroll down / show on scroll up, only on the last page.
   // The direction is known everywhere: one jump to the end (End key, scrollbar) is a single step.
   useEffect(() => {
     if (!home) return;
@@ -222,7 +216,7 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
   const listThere = useLinger(panel === "chapters", MENU_LEAVES);
   const onCover = overlay && !scrolled && !panel;
   const paper = !(home || evening) || hour === "dawn";
-  const hidden = home && goingDown && (cinema || overEnd) && !panel && !sheet;
+  const hidden = home && goingDown && overEnd && !panel && !sheet;
   const showChapterUi = home && active !== null && !overEnd;
 
   return (
@@ -743,13 +737,6 @@ function MainNav({
 /* What is on the sheets                                               */
 /* ------------------------------------------------------------------ */
 
-/** The homes of the /tours demo that have a picture (public/tours-preview), without the demo's own panels on it. */
-const HOMES = [
-  { id: "3f89bbd3", name: "NJ Ranch Home", by: "luxury_scans", src: "/tours-preview/ranch.jpg", at: "79% 79%", zoom: 1.67 },
-  { id: "e47d3c98", name: "Mediterranean Villa", by: "havuzsalim", src: "/tours-preview/villa-pool.jpg", at: "72% 53%", zoom: 2.2 },
-  { id: "ef1dc612", name: "The Grange Library", by: "artfletch", src: "/tours-preview/library.jpg", at: "80% 75%", zoom: 1.66 },
-];
-
 /** A line for each of the four parts: the shortest version of the chapter's own promise. */
 const PARTS: { id: ChapterId; line: string; photo: PhotoKey }[] = [
   { id: "decisions", line: "Pick a question and see the answer.", photo: "kitchen" },
@@ -765,45 +752,6 @@ const PLANS: { name: string; price: string; per?: string; note: string; href: st
 ];
 
 const SHEETS: Record<MenuId, (pick: Follow) => ReactNode> = {
-  tours: (pick) => (
-    <>
-      <div className="nav-tours">
-        <Link href="/#tours" onClick={(e) => pick(e, "/#tours")} className="nav-film">
-          <span className="nav-photo">
-            <Image src="/media/tour/stills/tour-still-living-v1.jpg" alt="" width={1600} height={900} sizes="340px" quality={60} />
-          </span>
-          <span className="nav-title">See how it adds up</span>
-          <span className="nav-line">Walk through a computer-generated home and watch the total add up.</span>
-        </Link>
-        <div>
-          <p className="nav-label" id="nav-homes">
-            Walk through one yourself
-          </p>
-          <ul aria-labelledby="nav-homes">
-            {HOMES.map((h) => (
-              <li key={h.id}>
-                {/* Plain <a>: /tours is a rewrite to a static page. */}
-                <a href={`/tours?home=${h.id}`} className="nav-home">
-                  <span className="nav-photo">
-                    <Image src={h.src} alt="" width={640} height={360} sizes="260px" quality={60} style={{ transformOrigin: h.at, "--zoom": h.zoom } as CSSProperties} />
-                  </span>
-                  <span>
-                    <span className="nav-name">{h.name}</span>
-                    <span className="nav-line">3D scene by {h.by}</span>
-                  </span>
-                </a>
-              </li>
-            ))}
-          </ul>
-        </div>
-      </div>
-      <SheetFoot note="Demo prices. Large downloads, so Wi-Fi is best. 3D scenes licensed CC BY 4.0.">
-        <a href="/tours" className="nav-more">
-          See all {TOUR_HOME_COUNT} demo homes
-        </a>
-      </SheetFoot>
-    </>
-  ),
   how: (pick) => (
     <>
       <div className="nav-how">
@@ -988,11 +936,6 @@ function HomeMenu({
                 Dashboard
               </DashboardLink>
             </SignedIn>
-          </li>
-          <li>
-            <a href="/tours" onClick={onLeave}>
-              3D homes
-            </a>
           </li>
           <SignedIn>
             <li className="menu-user">

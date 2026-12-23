@@ -5,8 +5,7 @@ import { measureScenes } from "../page/pricing/accordion";
 
 /**
  * A part that gets longer or shorter while somebody reads it (a sample answer,
- * a page of the dashboard): the scroll scenes below it, the 3D film first, are
- * measured again. Else they would play before they are in view.
+ * a page of the dashboard): the scroll scenes below it are measured again. Else they would play before they are in view.
  *
  * `after`: how long the part itself still moves, in ms.
  */

@@ -280,7 +280,10 @@ html.motion-ok:not([data-name="menu"]) .site-header[data-overlay]:not([data-open
 }
 @media (max-width: 359px) {
   .header-label button {
+    gap: 5px;
+    padding: 0 7px;
     font-size: 13px;
+    letter-spacing: -0.01em;
   }
   .header-label__count span {
     display: none;
@@ -622,14 +625,11 @@ html:not(.js) .header-menu {
   transition: text-decoration-color 180ms linear;
 }
 /* One long area to press, a little larger than its content. */
-.nav-film,
-.nav-home,
 .nav-part,
 .nav-plan {
   position: relative;
   display: block;
 }
-.nav-home::before,
 .nav-part::before,
 .nav-plan::before {
   content: "";
@@ -654,39 +654,6 @@ html:not(.js) .header-menu {
   width: 100%;
   height: 100%;
   object-fit: cover;
-}
-
-/* See it in 3D: the film, and three homes to walk through. */
-.nav-tours {
-  display: grid;
-  grid-template-columns: 340px 1fr;
-  gap: 40px;
-  padding-bottom: 24px;
-}
-.nav-film .nav-photo {
-  aspect-ratio: 16 / 10;
-  margin-bottom: 16px;
-}
-.nav-film .nav-photo img {
-  transition: scale 700ms var(--ease-enter);
-}
-.nav-tours ul {
-  margin-top: 14px;
-  display: grid;
-  gap: 16px;
-}
-.nav-home {
-  display: grid;
-  grid-template-columns: 132px 1fr;
-  gap: 18px;
-  align-items: center;
-}
-.nav-home .nav-photo {
-  height: 76px;
-}
-/* The demo's own panels lie over these pictures: only the house is shown. */
-.nav-home .nav-photo img {
-  scale: var(--zoom, 2);
 }
 
 /* How it works: a photo that belongs to the part one points at. */
@@ -752,11 +719,8 @@ html:not(.js) .header-menu {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  :is(.nav-home, .nav-part, .nav-plan):hover::before {
+  :is(.nav-part, .nav-plan):hover::before {
     opacity: 1;
-  }
-  .nav-film:hover .nav-photo img {
-    scale: 1.04;
   }
   .nav-more:hover {
     text-decoration-color: var(--mark);

@@ -39,6 +39,9 @@ export interface ChapterIntroProps {
   extraTags?: ReactNode;
   /** Extra attributes for the CTA element (e.g. aria-haspopup="dialog"). */
   ctaProps?: { "aria-haspopup"?: "dialog"; "aria-controls"?: string };
+  /** Between the name and the promise line (the flight's large button). */
+  lead?: ReactNode;
+  leadClassName?: string;
   /** Rendered after the CTA (e.g. a note). */
   children?: ReactNode;
   className?: string;
@@ -52,6 +55,8 @@ export default function ChapterIntro({
   showCta,
   extraTags,
   ctaProps,
+  lead,
+  leadClassName,
   children,
   className = "",
 }: ChapterIntroProps) {
@@ -126,6 +131,12 @@ export default function ChapterIntro({
         </span>
         <LineReveal text={def.name} manual />
       </h2>
+
+      {lead ? (
+        <div data-rise="intro" className={leadClassName}>
+          {lead}
+        </div>
+      ) : null}
 
       <p data-rise="intro" className="lede mt-6">
         {def.promise}

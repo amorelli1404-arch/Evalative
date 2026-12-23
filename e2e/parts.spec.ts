@@ -1,11 +1,10 @@
 import type { Page } from "@playwright/test";
 import { expect, isMobileProject, isWebkit, scrollElementToTop, scrollToY, test } from "./fixtures";
-import { dashboardHref, pictureHref } from "../components/marketing/dashboard/links";
+import { pictureHref } from "../components/marketing/dashboard/links";
 import { DASHBOARD_VIEWS } from "../components/marketing/dashboard/views";
-import { openWalkThrough } from "./tour";
 
-// The parts one can press: the photographs of chapter 3, the dashboard of chapter 4, the totals and
-// the rooms (where there is no film) of chapter 5, the steps of chapter 6 and the questions of chapter 7.
+// The parts one can press: the photographs of chapter 3, the dashboard of chapter 4, the steps
+// of chapter 6 and the questions of chapter 7. Chapter 5 has flight.spec.ts.
 
 test("3: a closed photo opens on a press, not on a hover, and one is open at a time", async ({ page }, info) => {
   await page.goto("/", { waitUntil: "load" });
@@ -84,26 +83,6 @@ test("4: each tab shows its own page of the dashboard, also after quick presses,
   await expect(page).toHaveURL(/\/demo-dashboard-max\?view=renovation/);
 });
 
-test("5: the film's total stands beside the dashboard's, and no slide show repeats the film", async ({ page }, info) => {
-  await page.goto("/", { waitUntil: "load" });
-  await expect(page.locator(".cinema-track")).not.toHaveAttribute("data-mode", "pending");
-  await expect(page.locator(".rooms")).toBeHidden();
-  const bills = page.locator("#tours-end .bill");
-  await expect(bills).toHaveCount(2);
-  await bills.first().scrollIntoViewIfNeeded();
-  for (const [i, line] of [[0, "Leather sofa"], [1, "Loan payment"]] as const) {
-    const bill = bills.nth(i);
-    await expect(bill.locator(".bill__total")).toBeVisible();
-    // On a phone the lines of a bill are a press away; its total is always there.
-    if (isMobileProject(info)) {
-      await expect(bill.getByText(line).locator("visible=true")).toHaveCount(0);
-      await bill.locator("summary").click();
-    }
-    await expect(bill.getByText(line).locator("visible=true")).toHaveCount(1);
-  }
-  await expect(page.locator("#tours-end").getByRole("link", { name: "See these costs in the dashboard" })).toHaveAttribute("href", dashboardHref("financial"));
-});
-
 test("6: the scene holds still, turns with the scroll and with a press", async ({ page }, info) => {
   await page.goto("/", { waitUntil: "load" });
   if (isMobileProject(info)) {
@@ -134,30 +113,6 @@ test("6: the scene holds still, turns with the scroll and with a press", async (
   await expect(now).toContainText("Tell us about the home.");
 });
 
-test.describe("without the film", () => {
-  test.use({ contextOptions: { reducedMotion: "reduce" } });
-  test("5: the rooms turn by button and by arrow key, and stop at both ends", async ({ page }) => {
-    await page.goto("/", { waitUntil: "load" });
-    const rooms = page.locator(".rooms");
-    await openWalkThrough(page);
-    await expect(rooms).toHaveAttribute("data-ready", "");
-    await rooms.scrollIntoViewIfNeeded();
-    const at = async () => (await page.locator(".rooms__count").textContent())?.replace(/\s+/g, " ").trim();
-    const next = page.getByRole("button", { name: /next room/i });
-    const last = page.getByRole("button", { name: /previous room/i });
-    const start = await at();
-    await next.click();
-    await expect.poll(at).not.toBe(start);
-    await expect(next).toHaveAttribute("aria-disabled", "true");
-    await next.click({ force: true }); // nothing beyond the end
-    await last.focus();
-    await page.keyboard.press("ArrowLeft");
-    await expect.poll(at).toBe(start);
-    await page.keyboard.press("ArrowLeft");
-    await expect(last).toHaveAttribute("aria-disabled", "true");
-  });
-});
-
 test("7: a question opens, turns round while it moves, and closes for good", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   const question = page.locator("#faq details").nth(2);
@@ -178,13 +133,13 @@ test("the footer carries the logo, on the homepage's photo and on an ordinary pa
   }
 });
 
-/** Every height the chapters and the slide show have had, from the first frame until the scripts have settled. */
+/** Every height the chapters have had, from the first frame until the scripts have settled. */
 async function heightsWhileLoading(page: Page) {
   // A press during that time would otherwise land beside its button.
   await page.addInitScript(() => {
     const seen: string[] = ((window as unknown as { __heights: string[] }).__heights = []);
     const look = () => {
-      const now = Array.from(document.querySelectorAll<HTMLElement>("main section[id], .cover-act, .rooms"))
+      const now = Array.from(document.querySelectorAll<HTMLElement>("main section[id], .cover-act"))
         .map((el) => `${el.id || el.classList[0]} ${Math.round(el.offsetHeight / 4)}`)
         .join(", ");
       if (now && seen[seen.length - 1] !== now) seen.push(now);
@@ -193,7 +148,8 @@ async function heightsWhileLoading(page: Page) {
     document.addEventListener("DOMContentLoaded", () => document.fonts.ready.then(look));
   });
   await page.goto("/", { waitUntil: "load" });
-  await expect(page.locator(".rooms")).toHaveAttribute("data-ready", "");
+  // React has taken the page over, then everything that comes late.
+  await page.waitForFunction(() => Object.keys(document.querySelector(".heat") ?? {}).some((key) => key.startsWith("__reactProps")));
   await page.waitForTimeout(800);
   const heights = await page.evaluate(() => (window as unknown as { __heights: string[] }).__heights);
   return heights;
@@ -203,12 +159,10 @@ test("nothing on the page changes its height while the scripts arrive", async ({
   expect(await heightsWhileLoading(page)).toHaveLength(1);
 });
 
-test.describe("without the film", () => {
+test.describe("reduced motion", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
-  test("nothing changes its height while the scripts arrive, and the slide show waits for a press", async ({ page }) => {
-    const heights = await heightsWhileLoading(page);
-    expect(heights).toHaveLength(1);
-    expect(heights[0]).toContain("rooms 0");
+  test("nothing changes its height while the scripts arrive", async ({ page }) => {
+    expect(await heightsWhileLoading(page)).toHaveLength(1);
   });
 });
 
