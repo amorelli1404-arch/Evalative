@@ -185,7 +185,7 @@ test("the cover is flat layers, nothing is drawn on a canvas", async ({ page }) 
   page.on("pageerror", (e) => errors.push(e.message));
   await page.goto("/", { waitUntil: "load" });
   for (const y of [150, 450, 700, 1200, 0]) await scrollToY(page, y, 200);
-  await expect(page.locator("canvas:not(.heat canvas)")).toHaveCount(0);
+  await expect(page.locator("canvas")).toHaveCount(0);
   const layers = await page.locator(".cover-box").evaluate((box) => Array.from(box.children).map((el) => el.classList[0]));
   expect(layers).toEqual(["cover-city", "cover-word"]);
   expect(errors.filter((m) => !/clerk/i.test(m))).toEqual([]);

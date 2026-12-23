@@ -8,9 +8,10 @@ test("no motion classes, everything visible and final", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   expect(await page.evaluate(() => document.documentElement.classList.contains("motion-ok"))).toBe(false);
 
-  // The start button keeps its colours, and they stand still.
-  await expect(page.locator(".heat")).toBeVisible();
-  await expect(page.locator(".heat canvas")).toHaveCSS("opacity", "0");
+  // The photo in the flight's button stands still, under a pointer too.
+  await page.locator(".flight-button").hover();
+  await page.waitForTimeout(300);
+  await expect(page.locator(".flight-button img")).toHaveCSS("transform", "none");
 
   // The dashboard's sheet is there at once, with its figure.
   await scrollIntoChapter(page, "dashboard", 1200, 50);

@@ -20,7 +20,7 @@ No photo here is AI-generated, and none was altered beyond what is listed. The c
 | cover | `/photos/la-dawn-3000.jpg`, `/photos/la-dawn-upright-1200.jpg` | Martin Adams | [unsplash.com/photos/pTCcJSBOTxY](https://unsplash.com/photos/pTCcJSBOTxY) | [Unsplash License](https://unsplash.com/license) | Los Angeles, CA, USA | 22 Dec 2026 | the sky is continued upwards in its own colours to make room above the city; two distant airliners are painted out; the city is unchanged (no house finish) | The city, not a sample home |
 | last page | `/photos/marsh-house-2580.jpg`, `/photos/marsh-house-upright-1080.jpg`, `/photos/marsh-house-dark.webp` | Keith Polischuk | [unsplash.com/photos/15RpelTxDls](https://unsplash.com/photos/white-house-under-blue-sky-15RpelTxDls) | [Unsplash License](https://unsplash.com/license) | Essex, MA, USA | 22 Dec 2026 | see "The last page's photo" below | Representative photo, not a sample home |
 
-The four decisions show `kitchen`, `farmhouse`, `facade` and `lakeHouse`; the sample dashboard stands on `living`, the method on `city` with `farmhouse` beside it.
+The four decisions show `kitchen`, `farmhouse`, `facade` and `lakeHouse`; the sample dashboard stands on `living`, the button that starts the 3D flight on `facade`, the method on `city` with `farmhouse` beside it.
 
 ## The cover's photo
 

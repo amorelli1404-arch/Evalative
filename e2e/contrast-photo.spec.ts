@@ -18,9 +18,7 @@ const HIDE_TEXT =
   // Always off: WebKit otherwise still reports the hidden text's transparent colour on the next reading.
   ":is(main, [data-progress-rail]) *{transition:none!important}" +
   // The way back to the top and the invitation to the tour float over the page, and the dev server has a badge of its own.
-  ".to-top, .invite, nextjs-portal{display:none!important}" +
-  // Text that lets clicks through to the picture beneath is still text.
-  ".heat__label{pointer-events:auto!important}";
+  ".to-top, .invite, nextjs-portal{display:none!important}";
 
 type Box = { text: string; x: number; y: number; w: number; h: number; lum: number; need: number };
 
@@ -169,6 +167,24 @@ test("the three steps of the method keep AA contrast while the scene holds still
     await expect(page.locator(".method-steps [aria-current=step]")).toContainText(step);
     expect(await weakText(page)).toEqual([]);
   }
+});
+
+test("the words on the flight's button keep AA contrast while the photo moves in", async ({ page }, info) => {
+  test.skip(isMobileProject(info), "a mouse");
+  await page.goto("/", { waitUntil: "load" });
+  await page.addStyleTag({ content: HIDE_TEXT });
+  for (const [width, height] of [[1440, 900], [1920, 1080], [1024, 768], [820, 1180], [844, 390]] as const) {
+    await page.setViewportSize({ width, height });
+    await scrollToY(page, await page.locator(".flight-button").evaluate((el) => el.getBoundingClientRect().bottom + scrollY - innerHeight), 900);
+    await expect.poll(() => page.locator(".flight-button img").evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), { timeout: 40_000 }).toBe(true);
+    await page.mouse.move(2, 80);
+    await page.locator(".flight-button").hover({ position: { x: width / 2, y: 60 } });
+    for (const wait of [150, 500, 2300]) {
+      await page.waitForTimeout(wait);
+      expect(await measure(page, "#flight"), `${width}x${height}`).toEqual([]);
+    }
+  }
+  expect(measured).toBeGreaterThan(14);
 });
 
 // The cover's small text stands straight on the photo, with no veil: corners, headline, link and the glass card.

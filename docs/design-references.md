@@ -73,7 +73,7 @@ All 825 designs in the [MotionSites](https://motionsites.ai) library were looked
 
 | Score | Reference | Licence | What we took | Where it is |
 |---|---|---|---|---|
-| | [Pause, Stop, Hide (WCAG 2.2.2)](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html), W3C WAI | W3C document: requirement cited | What moves by itself ends within five seconds. | Nothing goes on by itself: the heat map in the flight's button rests when left alone (`flight/heat.ts`) |
+| | [Pause, Stop, Hide (WCAG 2.2.2)](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html), W3C WAI | W3C document: requirement cited | What moves by itself ends within five seconds. | Nothing goes on by itself: the photo in the flight's button moves only under the pointer or with the scroll (`flight/FlightButton.tsx`) |
 | | [Responsive design for motion: five vestibular triggers](https://webkit.org/blog/7551/responsive-design-for-motion/), WebKit blog | Not stated: guidance only | With reduced motion: no zoom, spin, parallax or tilt; colour and content stay. | `html.motion-ok` rules everywhere |
 | | [Tabs pattern, WAI-ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) | W3C Software License | Arrow keys, roles and focus for tabs. | The tabs of the sample dashboard: `dashboard/Tabs.tsx` |
 | | [Design engineering rules by Emil Kowalski](https://aiforui.dev/skills/emil-design-eng) | Not stated: guidance only | Under 300 ms for controls, strong ease-out, nothing grows from zero, hover only with a mouse. | `--ease-enter`, `--ease-ui` and the timings of all controls |

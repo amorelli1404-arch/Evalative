@@ -39,7 +39,7 @@ export const PHOTOS: Record<PhotoKey, ChapterPhotoAsset> = {
   farmhouse: { src: "/photos/farmhouse-evening-2400.jpg", width: 2400, height: 1600, fpDesktop: "50% 42%", fpMobile: "50% 50%", mobile: portrait("farmhouse-evening") },
   // Roberto Nickson, Unsplash, Malibu, CA. 04 "See your dashboard".
   living: { src: "/photos/dining-malibu-2400.jpg", width: 2400, height: 1600, fpDesktop: "50% 40%", fpMobile: "50% 50%", mobile: portrait("dining-malibu") },
-  // Naomi August, Unsplash. 03 "Keep renting or buy".
+  // Naomi August, Unsplash. 03 "Keep renting or buy", 05 "Fly through a home".
   facade: { src: "/photos/shingle-dusk-2400.jpg", width: 2400, height: 1548, fpDesktop: "50% 42%", fpMobile: "50% 50%", mobile: portrait("shingle-dusk") },
   // Kevin Wu, Unsplash, Los Angeles. 06 "How it works".
   city: { src: "/photos/la-night-2400.jpg", width: 2400, height: 1248, fpDesktop: "30% 60%", fpMobile: "50% 50%", mobile: portrait("la-night") },

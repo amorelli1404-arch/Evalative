@@ -2,128 +2,90 @@ import { existsSync } from "node:fs";
 import type { Page } from "@playwright/test";
 import { expect, isMobileProject, scrollElementToTop, test } from "./fixtures";
 
-// Chapter 5: one large button that starts the 3D flight. A heat map lies in it, and it leans
-// towards the pointer.
+// Chapter 5: one large button that starts the 3D flight, a photo of a driveway with the words on it.
+// It moves towards the front door, and the words lean towards the pointer.
 
 const THERE = existsSync("public/flight/index.html");
 const button = (page: Page) => page.getByRole("link", { name: "Start the flight" });
+const scale = (page: Page) => page.locator(".flight-button img").evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).a);
 
 async function open(page: Page) {
   await page.goto("/", { waitUntil: "load" });
   await scrollElementToTop(page, "#flight", 0, 1500);
-  await expect(button(page)).toBeInViewport({ ratio: 1 });
+  await expect(button(page)).toBeInViewport({ ratio: 0.99 });
 }
-/** Mean brightness of the canvas around a point (shares of its width and height). */
-const warmth = (page: Page, x: number, y: number) =>
-  page.locator(".heat canvas").evaluate(
-    (el: HTMLCanvasElement, [x, y]) => {
-      const n = 5;
-      const { data } = el.getContext("2d")!.getImageData(Math.round(el.width * x) - 2, Math.round(el.height * y) - 2, n, n);
-      let sum = 0;
-      for (let i = 0; i < data.length; i += 4) sum += data[i];
-      return sum / (n * n);
-    },
-    [x, y],
-  );
 
-/** Waits until two pictures in a row are the same. */
-const rests = (page: Page) =>
-  expect
-    .poll(
-      () =>
-        page.locator(".heat canvas").evaluate(async (el: HTMLCanvasElement) => {
-          const before = el.toDataURL();
-          await new Promise((done) => setTimeout(done, 400));
-          return el.toDataURL() === before;
-        }),
-      { timeout: 20_000 },
-    )
-    .toBe(true);
-
-test("5: the button is large, says what it does, and its line stands under it", async ({ page }) => {
+test("5: the button runs from edge to edge, says what it does, and its line stands under it", async ({ page }) => {
   await open(page);
   const box = (await button(page).boundingBox())!;
-  const wide = page.viewportSize()!.width;
-  expect(box.height).toBeGreaterThanOrEqual(108);
-  expect(box.width).toBeGreaterThanOrEqual(Math.min(700, wide * 0.8));
-  expect(Math.abs(box.x + box.width / 2 - wide / 2)).toBeLessThan(16);
+  expect(box.height).toBeGreaterThanOrEqual(300);
+  expect(box.x).toBeLessThanOrEqual(0.5);
+  expect(box.x + box.width).toBeGreaterThanOrEqual((await page.evaluate(() => document.documentElement.clientWidth)) - 0.5);
   const line = (await page.locator("#flight .lede").boundingBox())!;
   expect(line.y).toBeGreaterThan(box.y + box.height);
-  // The words fit into it at every width.
+  // The words fit onto it at every width, and nothing makes the page wider.
   for (const width of [320, 390, 768, 1280, 1920]) {
     await page.setViewportSize({ width, height: 800 });
-    const room = await button(page).evaluate((el) => el.clientWidth - el.querySelector<HTMLElement>(".heat__label")!.offsetWidth);
-    expect(room, `at ${width}px`).toBeGreaterThan(36);
+    const room = await button(page).evaluate((el) => el.clientWidth - el.querySelector<HTMLElement>(".flight-button__label")!.offsetWidth);
+    expect(room, `at ${width}px`).toBeGreaterThan(24);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth), `at ${width}px`).toBe(0);
   }
 });
 
-test("5: it warms up where the pointer rests and cools again", async ({ page }, info) => {
+test("5: under the pointer the photo moves to the front door, and back again", async ({ page }, info) => {
   test.skip(isMobileProject(info), "a mouse");
   await open(page);
-  const box = (await button(page).boundingBox())!;
-  const spot = [0.5, 0.5] as const;
-  const cold = await warmth(page, ...spot);
-  await page.mouse.move(box.x + box.width * spot[0] - 30, box.y + box.height * spot[1]);
-  for (let i = 0; i < 12; i++) {
-    await page.mouse.move(box.x + box.width * spot[0] + (i % 2) * 8, box.y + box.height * spot[1]);
-    await page.waitForTimeout(60);
-  }
-  await expect.poll(() => warmth(page, ...spot), { timeout: 5000 }).toBeGreaterThan(cold + 25);
-  const hot = await warmth(page, ...spot);
-  await page.mouse.move(2, 200);
-  await expect.poll(() => warmth(page, ...spot), { timeout: 8000 }).toBeLessThan(hot - 20);
+  await page.mouse.move(2, 90);
+  await expect.poll(() => scale(page), { timeout: 5000 }).toBe(1);
+  await button(page).hover();
+  await expect.poll(() => scale(page), { timeout: 6000 }).toBeCloseTo(1.5, 2);
+  // The door is the fixed point: its place in the photo (object-position) is where the photo grows from.
+  const [at, from] = await page.locator(".flight-button img").evaluate((el: HTMLElement) => {
+    const cs = getComputedStyle(el);
+    const [x, y] = cs.transformOrigin.split(" ").map(parseFloat);
+    return [cs.objectPosition.split(" ").map(parseFloat), [(x / el.offsetWidth) * 100, (y / el.offsetHeight) * 100]];
+  });
+  expect(from[0]).toBeCloseTo(at[0], 0);
+  expect(from[1]).toBeCloseTo(at[1], 0);
+  await page.mouse.move(2, 90);
+  await expect.poll(() => scale(page), { timeout: 5000 }).toBe(1);
 });
 
-test("5: it leans towards the pointer and goes back to its place", async ({ page }, info) => {
+test("5: on a touch screen it moves to the front door while the page scrolls", async ({ page }, info) => {
+  test.skip(!isMobileProject(info), "a finger");
+  await page.goto("/", { waitUntil: "load" });
+  await scrollElementToTop(page, ".flight-button", (await page.evaluate(() => innerHeight)) * 0.75, 900);
+  const far = await scale(page);
+  await scrollElementToTop(page, ".flight-button", 80, 900);
+  const near = await scale(page);
+  expect(far).toBeLessThan(1.1);
+  expect(near).toBeGreaterThan(far + 0.12);
+  expect(near).toBeLessThanOrEqual(1.35);
+});
+
+test("5: the words lean towards the pointer and go back, the photo's edges stay", async ({ page }, info) => {
   test.skip(isMobileProject(info), "a mouse");
   await open(page);
-  const lean = () => button(page).evaluate((el) => parseFloat((el as HTMLElement).style.translate || "0"));
-  const box = (await button(page).boundingBox())!;
+  const lean = () => page.locator(".flight-button__label").evaluate((el) => Math.abs(parseFloat((el as HTMLElement).style.translate || "0")));
+  const before = (await button(page).boundingBox())!;
+  const box = (await page.locator(".flight-button__label").boundingBox())!;
   await expect(async () => {
     await page.mouse.move(box.x + box.width * 0.9, box.y + box.height * 0.5);
     await page.mouse.move(box.x + box.width * 0.92, box.y + box.height * 0.5);
     expect(await lean()).toBeGreaterThan(8);
   }).toPass({ timeout: 10_000 });
   expect(await lean()).toBeLessThanOrEqual(27);
-  await page.mouse.move(2, 200);
-  await expect.poll(lean, { timeout: 5000 }).toBe(0);
+  expect((await button(page).boundingBox())!.x).toBe(before.x);
+  await page.mouse.move(2, 90);
+  await expect.poll(lean, { timeout: 5000 }).toBeLessThan(0.5);
 });
 
-test("5: the heat map lives while somebody scrolls, and comes to rest when left alone or out of sight", async ({ page }) => {
-  await open(page);
-  await page.mouse.move(2, 200);
-  const picture = () => page.locator(".heat canvas").evaluate((el: HTMLCanvasElement) => el.toDataURL());
-  const first = await picture();
-  await expect.poll(picture, { timeout: 5000 }).not.toBe(first); // it lives by itself
-  await rests(page);
-  const rested = await picture();
-  await page.evaluate(() => window.scrollBy({ top: 12, behavior: "instant" }));
-  await expect.poll(picture, { timeout: 5000 }).not.toBe(rested);
-  await scrollElementToTop(page, "#faq", 0, 800);
-  const gone = await picture();
-  await page.waitForTimeout(500);
-  expect(await picture()).toBe(gone);
-});
-
-test("5: it also rests under a mouse that lies still, and keeps its picture when the window changes", async ({ page }, info) => {
-  test.skip(isMobileProject(info), "a mouse");
-  await open(page);
-  const box = (await button(page).boundingBox())!;
-  await page.mouse.move(box.x + box.width * 0.4, box.y + box.height * 0.5);
-  await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
-  await rests(page);
-  // Setting a canvas's size empties it: it is drawn again before anybody sees that.
-  await page.setViewportSize({ width: 700, height: 800 });
-  await expect.poll(() => page.locator(".heat canvas").evaluate((el: HTMLCanvasElement) => el.width)).toBeLessThan(140);
-  const alpha = await page.locator(".heat canvas").evaluate((el: HTMLCanvasElement) => el.getContext("2d")!.getImageData(el.width / 2, el.height / 2, 1, 1).data[3]);
-  expect(alpha).toBe(255);
-});
-
-test("5: on paper the button is dark letters without the heat", async ({ page }) => {
+test("5: on paper the button is its words, dark, without the photo", async ({ page }) => {
   await open(page);
   await page.emulateMedia({ media: "print" });
-  await expect(page.locator(".heat canvas")).toBeHidden();
-  await expect(page.locator(".heat__label")).toBeVisible();
+  await expect(page.locator(".flight-button img")).toBeHidden();
+  await expect(page.locator(".flight-button__label")).toBeVisible();
+  await expect(page.locator(".flight-button__label")).toHaveCSS("color", "rgb(26, 26, 26)");
 });
 
 test("an old /#tours link lands on the flight", async ({ page }) => {
