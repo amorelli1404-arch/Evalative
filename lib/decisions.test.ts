@@ -110,6 +110,12 @@ describe("rent vs buy", () => {
     expect(report.risks.some((r) => r.includes("depends on prices rising"))).toBe(flat.recommendedKey !== report.recommendedKey);
   });
 
+  it("warns that no closing costs are counted, until some are", () => {
+    const uncounted = (report: DecisionReport) => ready(report).risks.filter((r) => r.startsWith("No closing costs are counted."));
+    expect(uncounted(decideRentVsBuy({ ...BASE, holdingYears: 3 }))).toHaveLength(1);
+    expect(uncounted(decideRentVsBuy({ ...BASE, holdingYears: 3, closingCostPercent: 3 }))).toHaveLength(0);
+  });
+
   it("refuses to guess without a value, a rent or a period", () => {
     const report = decideRentVsBuy({ ...BASE, homeValue: 0, monthlyRent: 0 });
     expect(report.status).toBe("insufficient_data");
@@ -304,6 +310,15 @@ describe("refinance vs current mortgage", () => {
 });
 
 describe("decideAll", () => {
+  it("speaks of the figures without saying whose they are, or sending the reader elsewhere for them", () => {
+    const all = decideAll(BASE, renovateVsSellInputsFrom(BASE, "kitchen_minor"), refinanceInputsFrom(BASE)).map(ready);
+    for (const { scenarios, risks, assumptions, breakEven } of all) {
+      for (const text of [...scenarios.map(({ description }) => description), ...risks, ...assumptions, breakEven.sentence]) {
+        expect(text).not.toMatch(/your own figures|you entered|under Investment/i);
+      }
+    }
+  });
+
   it("returns the four decisions in order, each consistent", () => {
     const reports = decideAll(BASE, renovateVsSellInputsFrom(BASE, "kitchen_minor"), refinanceInputsFrom(BASE, 5.75));
     expect(reports.map((r) => r.id)).toEqual(["rent_vs_buy", "sell_vs_rent", "renovate_vs_sell", "refinance"]);

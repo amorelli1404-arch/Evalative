@@ -93,7 +93,7 @@ export const GO = {
   kitchen: { label: "Open the kitchen estimate", tab: "kitchen" },
   renovation: { label: "Open the renovation plan", tab: "renovation" },
   scenarios: { label: "Try it in Scenarios", tab: "simulator" },
-  decisions: { label: "Open Capital decisions", tab: "capital_decision" },
+  sellOrRent: { label: "Open the full comparison", tab: "capital_decision", decision: "sell_vs_rent" },
 } as const satisfies Record<string, AnswerAction>;
 
 export function noPrice(ctx: AdvisorContext, whatFor: string): AnswerBody {

@@ -99,6 +99,14 @@ describe("buildViewHref", () => {
   test("is the bare path for home", () => {
     expect(buildViewHref({ pathname: "/dashboard", search: "?view=cma", hash: "" }, "home")).toBe("/dashboard");
   });
+
+  test("opens a view on the decision given, forgets the last one with null, and otherwise leaves it alone", () => {
+    const refinancing = { pathname: "/dashboard", search: "?view=capital_decision&decision=refinance&ref=mail", hash: "" };
+    expect(buildViewHref(refinancing, "capital_decision", undefined, "all")).toBe("/dashboard?view=capital_decision&decision=all&ref=mail");
+    expect(buildViewHref(refinancing, "capital_decision", undefined, null)).toBe("/dashboard?view=capital_decision&ref=mail");
+    expect(buildViewHref(refinancing, "overview", undefined, null)).toBe("/dashboard?view=overview&ref=mail");
+    expect(buildViewHref(refinancing, "capital_decision")).toBe("/dashboard?view=capital_decision&decision=refinance&ref=mail");
+  });
 });
 
 describe("a page that opens on another view than home", () => {

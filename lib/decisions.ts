@@ -170,9 +170,12 @@ function nonNegative(value: number): boolean {
 // Shared: the three market cases for the two decisions that depend on the market
 // ---------------------------------------------------------------------------
 
+/** The figures can be the reader's own or a sample home's, so no sentence here says whose they are. */
+const UNCHANGED = "The same figures, unchanged.";
+
 const MARKET_CASE_DESCRIPTION: Record<DecisionCase, string> = {
   conservative: `Prices grow ${Math.abs(PESSIMISTIC_APPRECIATION_DELTA_PP)} points slower, rent is ${Math.abs(PESSIMISTIC_RENT_DELTA_PCT)}% lower, upkeep and tax ${PESSIMISTIC_COST_DELTA_PCT}% higher.`,
-  expected: "Your own figures, unchanged.",
+  expected: UNCHANGED,
   optimistic: `Prices grow ${OPTIMISTIC_APPRECIATION_DELTA_PP} points faster, rent is ${OPTIMISTIC_RENT_DELTA_PCT}% higher, upkeep and tax ${Math.abs(OPTIMISTIC_COST_DELTA_PCT)}% lower.`,
 };
 
@@ -190,19 +193,19 @@ export function marketCase(a: PropertyAssumptions, kind: DecisionCase): Property
   };
 }
 
-function missingPropertyBasics(a: PropertyAssumptions): string[] {
+function missingPropertyBasics(a: PropertyAssumptions, loanTerm: string): string[] {
   const missing: string[] = [];
   if (!positive(a.homeValue)) missing.push("The home's value");
   if (!positive(a.monthlyRent)) missing.push("The monthly rent");
   if (!positive(a.holdingYears)) missing.push("How many years you plan to hold");
-  if (!positive(a.loanTermYears)) missing.push("The loan term");
+  if (!positive(a.loanTermYears)) missing.push(loanTerm);
   return missing;
 }
 
-function financingAssumptions(a: PropertyAssumptions): string[] {
+function financingAssumptions(a: PropertyAssumptions, loan: string): string[] {
   return [
     `Home value ${usd(a.homeValue)}, growing ${pct(a.annualAppreciationPercent)} a year.`,
-    `Loan: ${pct(a.downPaymentPercent)} down, ${pct(a.interestRatePercent)} over ${years(a.loanTermYears)}.`,
+    loan,
     `Selling costs ${pct(a.sellingCostPercent)} of the sale price.`,
   ];
 }
@@ -239,7 +242,7 @@ export function rentVsBuyBreakEvenYear(a: PropertyAssumptions): number | null {
 }
 
 export function decideRentVsBuy(a: PropertyAssumptions): DecisionReport {
-  const missing = missingPropertyBasics(a);
+  const missing = missingPropertyBasics(a, "The loan term");
   if (missing.length > 0) return unavailable(RENT_VS_BUY, missing);
 
   const pair = rentVsBuyPair(a);
@@ -257,6 +260,7 @@ export function decideRentVsBuy(a: PropertyAssumptions): DecisionReport {
   if (pair[1].monthlyCashFlow < pair[0].monthlyCashFlow) {
     risks.push(`Owning costs ${usd(pair[0].monthlyCashFlow - pair[1].monthlyCashFlow)} more a month than the rent, every month, whatever the home is worth later.`);
   }
+  if (a.closingCostPercent === 0) risks.push("No closing costs are counted. They are often 2% to 5% of the price, and they count against buying.");
   if (result.isCloseCall) risks.push("The two options are within 2% of each other. A small change in any figure can flip the answer.");
 
   return {
@@ -296,10 +300,10 @@ export function decideRentVsBuy(a: PropertyAssumptions): DecisionReport {
     ),
     assumptions: [
       `Rent ${usd(a.monthlyRent)} a month, held flat for the whole period.`,
-      ...financingAssumptions(a),
+      ...financingAssumptions(a, `Loan: ${pct(a.downPaymentPercent)} down, ${pct(a.interestRatePercent)} over ${years(a.loanTermYears)}.`),
       a.closingCostPercent > 0
         ? `Closing costs ${pct(a.closingCostPercent)} of the price (${usd(pair[1].initialCapital - a.homeValue * (a.downPaymentPercent / 100))}).`
-        : "Closing costs are set to 0%. Set them under Investment to count them.",
+        : "Closing costs are set to 0%. Enter your own to count them.",
       "What the down payment could earn if invested elsewhere is not counted.",
     ],
     risks,
@@ -347,7 +351,7 @@ export function sellVsRentBreakEvenRent(a: PropertyAssumptions): number | null {
 }
 
 export function decideSellVsRent(a: PropertyAssumptions): DecisionReport {
-  const missing = missingPropertyBasics(a);
+  const missing = missingPropertyBasics(a, "How many years are left on the mortgage");
   if (missing.length > 0) return unavailable(SELL_VS_RENT, missing);
 
   const pair = sellVsRentPair(a);
@@ -358,7 +362,7 @@ export function decideSellVsRent(a: PropertyAssumptions): DecisionReport {
   const risks: string[] = [];
   if (monthly < 0) risks.push(`At this rent the home costs you ${usd(monthly)} a month out of pocket while you hold it.`);
   if (a.vacancyPercent === 0 && a.managementPercent === 0) {
-    risks.push("No empty months and no management fee are assumed. Set both under Investment for a landlord's real income.");
+    risks.push("No empty months and no management fee are assumed. Enter both for a landlord's real income.");
   }
   const flat = better(sellVsRentPair({ ...a, annualAppreciationPercent: 0 }));
   if (flat.key !== result.key) {
@@ -387,7 +391,7 @@ export function decideSellVsRent(a: PropertyAssumptions): DecisionReport {
       sentence:
         breakEvenRent === null
           ? "Renting it out is ahead at any rent, at these figures."
-          : `Renting it out wins once the rent is above ${usd(breakEvenRent)} a month. You entered ${usd(a.monthlyRent)}.`,
+          : `Renting it out wins once the rent is above ${usd(breakEvenRent)} a month. It is ${usd(a.monthlyRent)} now.`,
     },
     series: {
       axisLabel: "Years held",
@@ -402,7 +406,7 @@ export function decideSellVsRent(a: PropertyAssumptions): DecisionReport {
     ),
     assumptions: [
       `Rent ${usd(a.monthlyRent)} a month; ${pct(a.vacancyPercent)} lost to empty months and ${pct(a.managementPercent)} to management.`,
-      ...financingAssumptions(a),
+      ...financingAssumptions(a, `Mortgage: ${pct(a.downPaymentPercent)} of the home owned outright, the rest at ${pct(a.interestRatePercent)} with ${years(a.loanTermYears)} left.`),
       `Sale proceeds invested elsewhere earn ${pct(REINVESTMENT_RETURN_PERCENT)} a year.`,
       "The rental path also sells at the end and pays selling costs then. Tax on rent or on the sale is not counted.",
     ],
@@ -539,7 +543,7 @@ export function decideRenovateVsSell(inputs: RenovateVsSellInputs): DecisionRepo
       sentence:
         needed === null
           ? "Selling costs take the whole sale price at these figures, so no amount of added value pays for the work."
-          : `The work must add at least ${usd(needed)} to the sale price to pay for itself. You entered ${usd(inputs.valueAdded)}.`,
+          : `The work must add at least ${usd(needed)} to the sale price to pay for itself. At these figures it adds ${usd(inputs.valueAdded)}.`,
     },
     series: {
       axisLabel: "Value added by the work",
@@ -552,7 +556,7 @@ export function decideRenovateVsSell(inputs: RenovateVsSellInputs): DecisionRepo
     },
     scenarios: [
       scenario("conservative", "The work costs 15% more, takes half as long again and adds 25% less value.", conservative),
-      scenario("expected", "Your own figures, unchanged.", pair),
+      scenario("expected", UNCHANGED, pair),
       scenario("optimistic", "The work comes in on budget and on time and adds 15% more value.", optimistic),
     ],
     assumptions: [

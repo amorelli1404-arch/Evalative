@@ -27,7 +27,7 @@ const PLAIN_LABELS = { holdingYears: "Years you would keep it", annualAppreciati
 
 export const DECISION_FIGURES: Record<DecisionId, DecisionFigures> = {
   rent_vs_buy: { essential: FIRST_FIGURES, advanced: ["closingCostPercent", "sellingCostPercent", ...OWNING], labels: { ...PLAIN_LABELS, homeValue: "Price of the home ($)", monthlyRent: "Rent you pay ($/mo)" } },
-  sell_vs_rent: { essential: FIRST_FIGURES, advanced: ["vacancyPercent", "managementPercent", "sellingCostPercent", ...OWNING], labels: { ...PLAIN_LABELS, homeValue: "Home value today ($)", monthlyRent: "Rent it would bring ($/mo)", downPaymentPercent: "Share you own outright (%)" } },
+  sell_vs_rent: { essential: FIRST_FIGURES, advanced: ["vacancyPercent", "managementPercent", "sellingCostPercent", ...OWNING], labels: { ...PLAIN_LABELS, homeValue: "Home value today ($)", monthlyRent: "Rent it would bring ($/mo)", downPaymentPercent: "Share you own outright (%)", loanTermYears: "Years left on your mortgage" } },
   // These two have figures of their own, which start from the shared ones.
   renovate_vs_sell: { essential: ["homeValue"], advanced: ["sellingCostPercent"], labels: { homeValue: "Home value today ($)" } },
   refinance: { essential: [], advanced: [] },

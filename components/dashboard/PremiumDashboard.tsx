@@ -19,7 +19,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentType, type Muta
 import { SWRConfig } from "swr";
 import { SWR_DEFAULTS } from "../../lib/api/hooks";
 import { hasFigureGuide } from "../../lib/figureKinds";
-import { VIEW_PARAM, buildViewHref, viewFromSearch, type DecisionChoice } from "../../lib/viewUrl";
+import { ADDRESS_WRITTEN_EVENT, VIEW_PARAM, buildViewHref, viewFromSearch, type DecisionChoice } from "../../lib/viewUrl";
 import { showWidget } from "../../lib/workspacePrefs";
 import { resolveView, sectionOfView, viewDirection, viewOf, type ResolvedView, type WorkspaceSection } from "../../lib/workspaceNav";
 import { AssumptionsProvider, useConnectedProperty } from "./AssumptionsContext";
@@ -48,6 +48,10 @@ import { useRecentActivity } from "./workspace/useRecentActivity";
 import { useRecordEnteredValues } from "./monitoring/useRecordEnteredValues";
 import { useMonthlySnapshot } from "./monthly/useMonthlySnapshot";
 import { focusAddressForm } from "./ConnectPropertyCard";
+import DecisionEditsProvider from "./decisions/DecisionEditsProvider";
+import GuideInvitation from "./guide/GuideInvitation";
+import QuickGuide from "./guide/QuickGuide";
+import { useGuideSwitch } from "./guide/useGuideSwitch";
 
 /** Shown in a section's place while its code is being downloaded. */
 function SectionLoading() {
@@ -183,8 +187,10 @@ export default function PremiumDashboard({ tier, hasEntrance = false, openingVie
         <WorkspaceMotion>
           <WorkspaceProvider>
             <ProfileProvider>
-              {!hasEntrance && <script dangerouslySetInnerHTML={{ __html: OTHER_VIEW_SCRIPT }} />}
-              {hasEntrance ? <Entrance>{shell}</Entrance> : shell}
+              <DecisionEditsProvider>
+                {!hasEntrance && <script dangerouslySetInnerHTML={{ __html: OTHER_VIEW_SCRIPT }} />}
+                {hasEntrance ? <Entrance>{shell}</Entrance> : shell}
+              </DecisionEditsProvider>
             </ProfileProvider>
           </WorkspaceProvider>
         </WorkspaceMotion>
@@ -258,7 +264,7 @@ const CONTENT_ID = "workspace-content";
  * its own it keeps its router state on the entry and updates the address it
  * tracks, without asking the server for anything or remounting the page.
  */
-function writeViewToUrl(view: ViewKey, mode: "push" | "replace", openingView?: ViewKey, decision?: DecisionChoice) {
+function writeViewToUrl(view: ViewKey, mode: "push" | "replace", openingView?: ViewKey, decision?: DecisionChoice | null) {
   const { pathname, search, hash } = window.location;
   const href = buildViewHref({ pathname, search, hash }, view, openingView, decision);
   if (href === `${pathname}${search}${hash}`) return;
@@ -369,7 +375,9 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
     window.cancelAnimationFrame(anchorFrameRef.current);
     shouldMoveFocusRef.current = target !== activeTab && document.activeElement?.closest("[data-view-content]") != null;
     setActiveTab(target);
-    writeViewToUrl(target, "push", openingView, decision);
+    // Without a decision of its own a view opens afresh, not on the one looked at before.
+    writeViewToUrl(target, "push", openingView, decision ?? null);
+    window.dispatchEvent(new Event(ADDRESS_WRITTEN_EVENT));
     // The top bar is hidden on wide screens, where the content column is the top of the view.
     const top = topRef.current?.offsetParent ? topRef.current : contentRef.current;
     // .ws-anchor keeps targets clear of the sticky site header; a top above that line is out of view.
@@ -398,6 +406,7 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
   }, []);
 
   const { hasSidebar, isRail, toggleRail, columnRef } = useSidebarRail();
+  const guide = useGuideSwitch();
   // A property kept in this browser is remembered by its id, so it stays open while its figures are edited.
   const openProperty = ownRecord ? { label: ownRecord.title, state: "Your figures", dot: COLORS.accent } : describeWorkspace(connectedProperty);
 
@@ -429,6 +438,8 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
             onToggleSidebar: toggleRail,
             onSearch: () => setCommandScope("all"),
             onShowUpdates: () => updatePrefs((current) => ({ ...current, layouts: { ...current.layouts, [current.role]: showWidget(current.layouts[current.role], "updates") } })),
+            onGuide: guide.start,
+            guideButtonRef: guide.buttonRef,
           }}
         />
         <div ref={topRef} className="ws-anchor w-full lg:hidden" >
@@ -445,11 +456,13 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
               </button>
               <span className="hidden md:block flex-1" />
               <button type="button" onClick={() => setCommandScope("all")} aria-label="Search the workspace" className="ws-icon-button ws-over-photo" style={{ width: 44, height: 44 }}><Icon name="search" /></button>
-              <button type="button" onClick={exportReport} aria-label="Print the analysis" className="ws-icon-button ws-over-photo" style={{ width: 44, height: 44 }}><Icon name="print" /></button>
+              <button type="button" data-guide="print" onClick={exportReport} aria-label="Print the analysis" className="ws-icon-button ws-over-photo" style={{ width: 44, height: 44 }}><Icon name="print" /></button>
               {badge}
             </div>
           </div>
         </div>
+
+        <GuideInvitation run={guide.run} onStart={guide.start} onDismissed={() => guide.buttonRef.current?.focus({ preventScroll: true })} />
 
         <div ref={contentRef} id={CONTENT_ID} onFocus={keepFieldClear} tabIndex={-1} role="region" aria-label={viewOf(activeTab)?.label} className={`ws-anchor px-4 md:px-6 lg:px-0 pt-3 ${activeTab === "home" ? "lg:pt-0" : "lg:pt-1"} pb-28 lg:pb-16 print:!pb-0`} style={{ outline: "none" }}>
           <ViewPills activeSection={activeSection} activeView={activeTab} tier={tier} isSidebarCollapsed={isRail} onSelect={navigate} />
@@ -475,6 +488,7 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
 
       {/* Narrow screens: the six sections stay one tap away at the bottom of the screen. */}
       <BottomTabBar activeSection={activeSection} onSelect={navigate} />
+      <QuickGuide tier={tier} openingView={openingView} run={guide.run} buttonRef={guide.buttonRef} />
     </div>
   );
 }

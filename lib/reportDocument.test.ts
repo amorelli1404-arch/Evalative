@@ -266,6 +266,16 @@ describe("buildReportDocument", () => {
     expect(sourced.rows[0][2]).toBe("Estimate");
   });
 
+  test("calls the sample home's own figures sample data, and a figure typed over one the reader's", () => {
+    const assumptionProvenance = classifyAssumptions(ASSUMPTIONS, { isSynced: false, marketValue: null, marketRatePercent: null, livingAreaSqft: null });
+    const sourceOf = (overrides: Partial<ReportInput>, label: string) =>
+      part(buildReportDocument(input({ assumptionProvenance, ...overrides })), "assumptions").tables[0].rows.filter((r) => r[0] === label)[0][2];
+
+    expect(sourceOf({ isDemo: true }, "Purchase price")).toBe("Sample data");
+    expect(sourceOf({ isDemo: true }, "Vacancy")).toBe("Your figure");
+    expect(sourceOf({ isDemo: true, ownProperty: { title: "77 Cedar Ln", locality: "Boise, ID" } }, "Purchase price")).toBe("Estimate");
+  });
+
   test("gives the verdict with its score, factors and non-empty lists only", () => {
     const verdict = part(buildReportDocument(input()), "verdict");
 

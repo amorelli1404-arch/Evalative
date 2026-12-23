@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { buildResult } from "../components/marketing/decisions/demoResult";
+import { rentVsBuyInsight, sellVsRentInsight } from "./decisionInsight";
 import { SAMPLES } from "./marketingSamples";
 import { computeMockCapitalEvaluation, computeMockEvaluation } from "./mockEvaluation";
 import { DEFAULT_ASSUMPTIONS, sellVsRentBreakdown, toCapitalInputs } from "./premiumTypes";
@@ -47,5 +49,36 @@ describe("marketing samples match the demo engine", () => {
       const text = [s.number, s.numberCaption, s.reason, s.next].join(" ");
       for (const m of text.match(/\$[\d,]+/g) ?? []) expect(engineFigures.has(m)).toBe(true);
     }
+  });
+});
+
+describe("the homepage's sample answer names what it depends on", () => {
+  it("rent or buy, sell or rent: the figure, its turning point and the next step are the dashboard's own", () => {
+    for (const [goal, insightOf] of [["rent_vs_buy", rentVsBuyInsight], ["sell_vs_rent", sellVsRentInsight]] as const) {
+      const { influence, content } = buildResult(goal);
+      const insight = insightOf(DEFAULT_ASSUMPTIONS);
+      expect(influence.assumption).toBe(insight.assumption);
+      expect(influence.dependence).toBe(insight.dependence);
+      expect(influence.canFlip).toBe(true);
+      expect(content.next).toBe(insight.check);
+    }
+  });
+
+  it("renovating: from the sample's own cost and value, and it turns where the cost is just covered", () => {
+    for (const [kitchen, category, other] of [["0_5yr", "minor_kitchen_remodel", "waiting"], ["never_updated", "major_kitchen_remodel", "renovating now"]] as const) {
+      const { evaluation } = computeMockEvaluation(category);
+      const { influence } = buildResult("renovation_evaluation", kitchen);
+      expect(influence.assumption).toBe("The value the work adds");
+      expect(influence.entered).toBe(usd(evaluation.value_added ?? 0));
+      const [, side, turn, named] = influence.dependence.match(/^(Below|Above) about (\$[\d,]+), (.+) would come out ahead\.$/) ?? [];
+      expect(turn).toBe(usd(evaluation.cost_estimate ?? 0));
+      expect(side).toBe((evaluation.roi_percent ?? 0) >= 100 ? "Below" : "Above");
+      expect(named).toBe(other);
+    }
+  });
+
+  it("answers the question that was asked", () => {
+    expect(buildResult("renovation_evaluation", "0_5yr").content.verdict).toMatch(/^Renovating/);
+    expect(buildResult("renovation_evaluation", "never_updated").content.verdict).toMatch(/^Waiting/);
   });
 });

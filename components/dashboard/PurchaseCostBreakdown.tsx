@@ -10,9 +10,12 @@
  * not been entered are shown as not entered, never as $0.
  */
 
+import type { AssumptionKey } from "../../lib/assumptionStorage";
+import { workedOutKindOf } from "../../lib/figureKinds";
 import { purchaseCostsFromAssumptions, type PurchaseCostLine } from "../../lib/purchaseCosts";
 import { useAssumptions } from "./AssumptionsContext";
 import { Card } from "./cards";
+import { useInputProvenance } from "./Lever";
 import { COLORS, TYPE } from "./theme";
 import { UnavailableState } from "./states";
 import { DataTable, SourceNote, formatCurrency, type DataTableColumn } from "./ui";
@@ -29,6 +32,8 @@ interface Row {
   isTotal: boolean;
 }
 
+/** The figures the total is worked out from. */
+const COST_INPUTS: readonly AssumptionKey[] = ["homeValue", "downPaymentPercent", "closingCostPercent", "renovationBudget"];
 const NOT_ENTERED = "Not entered";
 const NO_SHARE = "—";
 /** Three columns, few enough to fit a phone without scrolling. */
@@ -72,12 +77,20 @@ const COLUMNS: DataTableColumn<Row>[] = [
   },
 ];
 
+function basisOf(isSample: boolean, isStartingPrice: boolean, isPriceFromValuation: boolean): string {
+  if (isSample) return "the sample home's figures";
+  if (isStartingPrice) return "a starting price, not one entered for this home, and your inputs";
+  if (isPriceFromValuation) return "the automated valuation, not an asking price, and your inputs";
+  return "the purchase price and your inputs";
+}
+
 export default function PurchaseCostBreakdown() {
   const { assumptions } = useAssumptions();
   const breakdown = purchaseCostsFromAssumptions(assumptions);
-  const isSample = useIsSampleHome();
-  const { isStartingPrice } = useValuationEvidence();
-  const basis = isSample ? "the sample property's price and your inputs" : isStartingPrice ? "a starting price, not one entered for this home, and your inputs" : "the purchase price and your inputs";
+  const provenance = useInputProvenance();
+  const kind = workedOutKindOf(COST_INPUTS.map((key) => provenance[key]), useIsSampleHome());
+  const { isStartingPrice, isPriceFromValuation } = useValuationEvidence();
+  const basis = basisOf(kind === "sample", isStartingPrice, isPriceFromValuation);
   const totalRow: Row = {
     key: "total",
     label: breakdown.isComplete ? "Cash needed at purchase" : "Cash needed at purchase, before closing costs",
@@ -91,7 +104,7 @@ export default function PurchaseCostBreakdown() {
     <Card
       titleId="purchase-costs-title"
       title={`${formatCurrency(breakdown.totalCashNeeded)} ${breakdown.isComplete ? "to buy" : "to buy, before closing costs"}`}
-      tag={isSample ? "Sample data" : isStartingPrice ? "Estimate" : "Your figure"}
+      tag={kind === "sample" ? "Sample data" : "Estimate"}
       description="Cash needed at purchase, and how each part is worked out."
     >
       <DataTable

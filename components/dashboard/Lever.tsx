@@ -5,8 +5,9 @@
  *
  * One assumption of the investment model as a form row: its name, where the
  * figure came from, a number box with the unit inside it and, for the figures
- * people try out most, a slider under both, with a line on what it means. All
- * of them write straight into the shared assumptions. A figure nobody has set
+ * people try out most, a slider under both. What it means is a line below, or
+ * behind the question mark beside its name (lib/fieldTerms.ts). All of them
+ * write straight into the shared assumptions. A figure nobody has set
  * yet is marked as an estimate, so it is not mistaken for something known
  * about this home.
  */
@@ -14,6 +15,8 @@
 import { useId, useState, type InputHTMLAttributes, type ReactNode } from "react";
 import { ASSUMPTION_HELP } from "../../lib/assumptionHelp";
 import type { AssumptionKey } from "../../lib/assumptionStorage";
+import { FIELD_NOTES } from "../../lib/fieldNotes";
+import { FIELD_TERMS } from "../../lib/fieldTerms";
 import { figureKindOf } from "../../lib/figureKinds";
 import { MODEL_INPUT_COPY, type ModelInputCopy } from "../../lib/modelInputs";
 import type { PropertyAssumptions } from "../../lib/premiumTypes";
@@ -22,6 +25,7 @@ import { classifyAssumptions, type InputProvenance } from "../../lib/scenarioCom
 import { ASSUMPTION_FIELDS, useAssumptions } from "./AssumptionsContext";
 import FigureMark from "./FigureMark";
 import styles from "./modelInputs.module.css";
+import { TermHelp } from "./Term";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { INPUT_STYLE, formatCurrency, rangeFill, useNumberDraft } from "./ui";
 import { useIsSampleHome } from "./workspace/useOpenProperty";
@@ -67,12 +71,6 @@ const READING: Partial<Record<AssumptionKey, (a: PropertyAssumptions) => string>
   downPaymentPercent: downPaymentAmount,
 };
 
-const USE_NOTE: Partial<Record<AssumptionKey, string>> = {
-  renovationBudget: "Counts as cash you put in; no added resale value is assumed.",
-  livingAreaSqft: "For price per square foot elsewhere. Does not change these results.",
-  managementPercent: "A share of the rent actually collected, after vacancy.",
-};
-
 const isSliderKey = (key: AssumptionKey): key is SliderKey => key in SLIDER_RANGE;
 
 /** Where every assumption's current value came from. */
@@ -88,7 +86,7 @@ export function useInputProvenance(): Record<AssumptionKey, InputProvenance> {
 }
 
 /** What a live figure is not, for the two that are easily taken for more than they are. */
-function marketNote(key: AssumptionKey, provenance: InputProvenance): string | undefined {
+export function marketNote(key: AssumptionKey, provenance: InputProvenance): string | undefined {
   if (provenance !== "market data") return undefined;
   if (key === "homeValue") return "Starts as the automated valuation, not an asking price.";
   if (key === "interestRatePercent") return "Starts as the average rate in this property's synced data, not a quote.";
@@ -122,6 +120,8 @@ interface FieldRowProps {
   /** Id of the number box the label belongs to. */
   boxId: string;
   label: string;
+  /** The mark that explains a word in the label (TermHelp), beside it. */
+  help?: ReactNode;
   /** Under the label: the reading and where it came from. */
   caption: ReactNode;
   box: ReactNode;
@@ -130,12 +130,15 @@ interface FieldRowProps {
 }
 
 /** The one shape of every input: name on the left, box on the right, slider under both. */
-export function FieldRow({ boxId, label, caption, box, slider, children }: FieldRowProps) {
+export function FieldRow({ boxId, label, help, caption, box, slider, children }: FieldRowProps) {
   return (
     <div className="min-w-0">
       <div className="flex items-start justify-between gap-3">
         <div className="min-w-0 pt-0.5">
-          <label htmlFor={boxId} className="block" style={{ ...TYPE.caption, lineHeight: 1.35, fontWeight: 500, color: COLORS.ink }}>{label}</label>
+          <div className="flex items-center gap-1" style={{ ...TYPE.caption, lineHeight: 1.35 }}>
+            <label htmlFor={boxId} className="block" style={{ fontWeight: 500, color: COLORS.ink }}>{label}</label>
+            {help}
+          </div>
           <p className="mt-0.5 flex flex-wrap items-center gap-x-2" style={{ ...TYPE.source, color: COLORS.inkMuted }}>{caption}</p>
         </div>
         {box}
@@ -198,14 +201,16 @@ export default function Lever({ assumptionKey, provenance }: { assumptionKey: As
   const rounded = String(Number(assumptions[assumptionKey].toFixed(DECIMALS_AT_REST)));
   const boxText = !isEditing && draft.value.length > rounded.length && Number(draft.value) === assumptions[assumptionKey] ? rounded : draft.value;
   const reading = READING[assumptionKey]?.(assumptions);
-  const notes = [ASSUMPTION_HELP[assumptionKey], USE_NOTE[assumptionKey], marketNote(assumptionKey, provenance)].filter(Boolean).join(" ");
-  const noteId = notes ? `${id}-note` : undefined;
-  const describedBy = [`${id}-caption`, noteId].filter(Boolean).join(" ");
+  const term = FIELD_TERMS[assumptionKey];
+  const note = term ? ASSUMPTION_HELP[assumptionKey] : marketNote(assumptionKey, provenance) ?? FIELD_NOTES[assumptionKey];
+  const noteId = `${id}-note`;
+  const describedBy = `${id}-caption ${noteId}`;
 
   return (
     <FieldRow
       boxId={id}
       label={copy.label}
+      help={term && <TermHelp {...term} />}
       caption={
         <span id={`${id}-caption`} className="inline-flex flex-wrap items-center gap-x-2">
           {reading && <span className="tabular-nums" style={{ color: COLORS.ink }}>{reading}</span>}
@@ -215,7 +220,8 @@ export default function Lever({ assumptionKey, provenance }: { assumptionKey: As
       box={<UnitInput id={id} prefix={copy.prefix} suffix={copy.suffix} aria-label={`${label} exact value`} aria-describedby={describedBy} step={step} min={min} max={max} {...draft} value={boxText} onFocus={() => setIsEditing(true)} onBlur={() => { setIsEditing(false); draft.onBlur(); }} />}
       slider={isSliderKey(assumptionKey) && <AssumptionSlider sliderKey={assumptionKey} describedBy={describedBy} />}
     >
-      {notes && <p id={noteId} className="mt-1" style={{ ...TYPE.source, color: COLORS.inkMuted }}>{notes}</p>}
+      {/* Explained beside the name already, except on paper, where there is nothing to press. */}
+      <p id={noteId} className={`mt-1 ${term ? "hidden print:block" : ""}`} style={{ ...TYPE.source, color: COLORS.inkMuted }}>{note}</p>
     </FieldRow>
   );
 }

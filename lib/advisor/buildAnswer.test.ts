@@ -316,6 +316,10 @@ describe("decisions", () => {
     expect(figure(ask("sell_or_rent", context("own")), /^Sell/)).toBe(money(report.options[0].endPosition));
   });
 
+  it("leads to the same question, not to the list of all four", () => {
+    expect(ask("sell_or_rent", context("own")).actions[0]).toMatchObject({ tab: "capital_decision", decision: "sell_vs_rent" });
+  });
+
   it("gives no verdict on a home compared only with samples", () => {
     const change = { lever: "price", direction: "improves", currentValue: 310_000, thresholdValue: 290_000, previousValue: 291_000, resultingRating: "buy" } as const;
     expect(ask("verdict", context("own", { verdictChanges: [change] })).status).toBe("missing");

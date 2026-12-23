@@ -8,7 +8,7 @@
  * The surfaces they sit on (cards, figure strips, notices) are in cards.tsx.
  */
 
-import { useEffect, useId, useState, type ChangeEvent, type CSSProperties, type ReactNode } from "react";
+import { useId, useState, type ChangeEvent, type CSSProperties, type ReactNode } from "react";
 import { formatNumberDraft, parseNumberDraft, settleNumberDraft, syncNumberDraft } from "../../lib/numberDraft";
 import { nextSortState, sortRows, type SortDirection, type SortState, type SortValue } from "../../lib/tableSort";
 import { roundEstimate } from "../../lib/workspaceAnalytics";
@@ -114,11 +114,14 @@ export function useNumberDraft({ value, min, max, emptyValue, onChange }: Number
   onBlur: () => void;
 } {
   const [draft, setDraft] = useState(() => formatNumberDraft(value));
+  const [draftedValue, setDraftedValue] = useState(value);
 
   // An outside change (slider, reset, loaded scenario) replaces the draft; the text being typed is kept.
-  useEffect(() => {
-    setDraft((current) => syncNumberDraft(current, value));
-  }, [value]);
+  // Done while rendering, so that the box never shows the old figure for a moment.
+  if (!Object.is(value, draftedValue)) {
+    setDraftedValue(value);
+    setDraft(syncNumberDraft(draft, value));
+  }
 
   return {
     value: draft,
@@ -147,33 +150,32 @@ interface NumberFieldProps {
   onChange: (v: number) => void;
   /** What the figure is and where it comes from, under the box. Outside the label, so its name stays short. */
   note?: ReactNode;
+  /** The mark that explains a word in the label (TermHelp). Beside the label and not in it: a button there would take the press and the name. */
+  help?: ReactNode;
 }
 
-export function NumberField({ label, value, step, min, max, emptyValue, onChange, note }: NumberFieldProps) {
+export function NumberField({ label, value, step, min, max, emptyValue, onChange, note, help }: NumberFieldProps) {
   const draft = useNumberDraft({ value, min, max, emptyValue, onChange });
-  const noteId = useId();
-  const field = (
-    <label className="block">
-      <span className="block mb-1.5" style={{ ...TYPE.fieldLabel, fontWeight: 400, color: COLORS.inkMuted }}>
-        {label}
-      </span>
+  const id = useId();
+  const noteId = `${id}-note`;
+  return (
+    <div className="min-w-0">
+      <div className="mb-1.5 flex items-center gap-1" style={{ ...TYPE.fieldLabel, fontWeight: 400, color: COLORS.inkMuted }}>
+        <label htmlFor={id} className={help ? "min-w-0" : "min-w-0 flex-1"}>{label}</label>
+        {help}
+      </div>
       <input
+        id={id}
         type="number"
         step={step}
         min={min}
         max={max}
         {...draft}
         aria-describedby={note ? noteId : undefined}
-        className="ws-input w-full px-3 h-11 text-[15px] border tabular-nums"
+        className="ws-input block w-full px-3 h-11 text-[15px] border tabular-nums"
         style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.mono }}
       />
-    </label>
-  );
-  if (!note) return field;
-  return (
-    <div className="min-w-0">
-      {field}
-      <div id={noteId} className="mt-1.5" style={{ ...TYPE.source, color: COLORS.inkMuted }}>{note}</div>
+      {note && <div id={noteId} className="mt-1.5" style={{ ...TYPE.source, color: COLORS.inkMuted }}>{note}</div>}
     </div>
   );
 }

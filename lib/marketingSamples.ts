@@ -44,10 +44,10 @@ function renovationSample(): MarketingSample {
     id: "renovation_evaluation",
     tab: "Renovate or wait",
     place: SAMPLE_HOME.label,
-    verdict: "The kitchen can pay off",
+    verdict: "Renovating can pay off",
     number: `${evaluation.roi_percent}%`,
     numberCaption: `of the ${usd(cost)} cost comes back as home value (${usd(value)})`,
-    reason: `A small kitchen update often brings back most of its cost when you sell. This sample assumes a higher-priced area, so a little more than the cost comes back. The dashboard uses the US average, about ${Math.round(NATIONAL_RECOUP_RATE.minor_kitchen_remodel * 100)}%, and also counts selling costs and the months of work, so its answer can differ.`,
+    reason: `This sample assumes a higher-priced area, so a little more than the cost comes back. The dashboard uses the US average, about ${Math.round(NATIONAL_RECOUP_RATE.minor_kitchen_remodel * 100)}%, and also counts selling costs and the months of work, so its answer can differ.`,
     next: `Get two or three written quotes from contractors, and try to stay near the ${usd(cost)} this estimate assumes.`,
     confidence: Math.round(evaluation.confidence_score * 100),
   };
@@ -56,8 +56,11 @@ function renovationSample(): MarketingSample {
 /** A better result in the end can still cost money every month: the reason has to say so. */
 const SHORTFALL =
   sellVsRentBreakdown(toCapitalInputs(DEFAULT_ASSUMPTIONS)).rentalCashFlow < 0
-    ? " But the rent in this sample doesn't cover all the costs, so you'd add money every month."
+    ? " But the rent doesn't cover all the costs, so you'd add money every month."
     : "";
+
+/** Both money answers depend on home prices the most: the dashboard gives the same step (lib/decisionInsight.ts, checked by the test). */
+const CHECK_GROWTH = "Ask a local agent how much home prices nearby rise in an average year.";
 
 function capitalSample(goal: "sell_vs_rent" | "rent_vs_buy"): MarketingSample {
   const { evaluation } = computeMockCapitalEvaluation(goal);
@@ -74,11 +77,9 @@ function capitalSample(goal: "sell_vs_rent" | "rent_vs_buy"): MarketingSample {
       number: `+${usd(advantage)}`,
       numberCaption: sell ? `better off than renting it out, over ${years} years` : `better off than selling, over ${years} years`,
       reason: sell
-        ? "Selling and investing the money is expected to leave you with more than renting the home out, after counting the loan, the rent, the costs and the rise in home prices."
-        : `Renting it out is expected to leave you with more than selling now, mostly because the home gains value.${SHORTFALL}`,
-      next: sell
-        ? "Ask two or three local agents what your home would sell for before you decide."
-        : "Ask a local property manager what the home would really rent for.",
+        ? "The sale money, invested, is expected to grow to more than the rent and the rise in home prices would leave you."
+        : `The home is expected to keep gaining value while you rent it out.${SHORTFALL}`,
+      next: CHECK_GROWTH,
       confidence,
     };
   }
@@ -91,9 +92,9 @@ function capitalSample(goal: "sell_vs_rent" | "rent_vs_buy"): MarketingSample {
     number: `+${usd(advantage)}`,
     numberCaption: buy ? `better off than renting, over ${years} years` : `better off than buying, over ${years} years`,
     reason: buy
-      ? `Buying comes out about ${usd(advantage)} cheaper over ${years} years, after counting the rise in home prices, the loan you pay down and the cost of selling later.`
-      : `Renting comes out about ${usd(advantage)} cheaper over ${years} years, once the costs of owning are counted.`,
-    next: buy ? "Get pre-approved by a lender, so you know your real rate before you make an offer." : "Look at this again when mortgage rates or local prices change.",
+      ? "Once the rise in home prices, the loan you pay down and the cost of selling later are counted, owning costs less than the rent."
+      : "Once the loan, the upkeep and the cost of selling later are counted, the rent comes to less.",
+    next: CHECK_GROWTH,
     confidence,
   };
 }

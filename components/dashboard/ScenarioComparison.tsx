@@ -32,12 +32,23 @@ import SaveScenarioForm from "./SaveScenarioForm";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { DataTable, Disclosure, Eyebrow, SourceNote, TextAction, type DataTableColumn } from "./ui";
 import type { SavedScenarios } from "./useSavedScenarios";
+import { useIsSampleHome } from "./workspace/useOpenProperty";
 
-const PROVENANCE_ORDER: { key: InputProvenance; title: string }[] = [
-  { key: "market data", title: "External data" },
-  { key: "model estimate", title: "Estimates" },
-  { key: "your assumption", title: "Your figures" },
-];
+interface InputSource {
+  key: InputProvenance;
+  title: string;
+  description: string;
+}
+
+function inputSources(isSampleHome: boolean): InputSource[] {
+  const untouched = isSampleHome ? { title: "Sample data", description: "Made up for the sample home, and not changed by you yet." } : { title: "Estimates", description: PROVENANCE_DESCRIPTION["model estimate"] };
+  return [
+    { key: "market data", title: "External data", description: PROVENANCE_DESCRIPTION["market data"] },
+    { key: "model estimate", ...untouched },
+    { key: "your assumption", title: "Your figures", description: PROVENANCE_DESCRIPTION["your assumption"] },
+  ];
+}
+
 const LABEL_COLUMN_PX = 170;
 const SCENARIO_COLUMN_PX = 140;
 
@@ -95,15 +106,16 @@ function ChangedInputs({ column, onLoad, onRemove }: { column: ScenarioColumn; o
 function InputSources() {
   const { assumptions } = useAssumptions();
   const provenance = useInputProvenance();
+  const isSampleHome = useIsSampleHome();
   return (
     <Disclosure summary="Where each input comes from">
       <div className="grid lg:grid-cols-3 gap-6 lg:gap-8">
-        {PROVENANCE_ORDER.map(({ key, title }) => {
+        {inputSources(isSampleHome).map(({ key, title, description }) => {
           const inputs = ASSUMPTION_KEYS.filter((input) => provenance[input] === key);
           return (
             <div key={key}>
               <Eyebrow className="mb-1">{title}</Eyebrow>
-              <p className="text-[13px] mb-2">{PROVENANCE_DESCRIPTION[key]}</p>
+              <p className="text-[13px] mb-2">{description}</p>
               {inputs.length === 0 ? (
                 <p className="text-[13px]">None right now.</p>
               ) : (

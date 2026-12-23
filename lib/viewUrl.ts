@@ -79,8 +79,15 @@ export interface UrlParts {
   hash: string;
 }
 
-/** The address (path, query, fragment) that opens `view` from the current one, on `decision` if one is given. */
-export function buildViewHref(current: UrlParts, view: string, opening?: WorkspaceViewKey, decision?: DecisionChoice): string {
+/**
+ * The address (path, query, fragment) that opens `view` from the current one,
+ * on `decision` if one is given. Null takes the decision out, for a reader who
+ * goes somewhere else; left out, it stays, for an address that is only tidied.
+ */
+export function buildViewHref(current: UrlParts, view: string, opening?: WorkspaceViewKey, decision?: DecisionChoice | null): string {
   const search = buildViewSearch(current.search, view, opening);
-  return `${current.pathname}${decision ? buildDecisionSearch(search, decision) : search}${current.hash}`;
+  return `${current.pathname}${decision === undefined ? search : buildDecisionSearch(search, decision)}${current.hash}`;
 }
+
+/** Sent to the window when the shell has written an address: the History API itself tells nobody, not even the view that is open. */
+export const ADDRESS_WRITTEN_EVENT = "evalative:address-written";

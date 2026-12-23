@@ -4,16 +4,18 @@
  * components/dashboard/WorkspaceTopBar.tsx
  *
  * The bar at the top of the workspace. Inside the workspace it also holds
- * the sidebar control and the search field, and leaves the logo to the
- * sidebar on wide screens; on its own (while the account loads, or on the
+ * the sidebar control, the search field and the Quick guide's button, and
+ * leaves the logo to the sidebar on wide screens; on its own (while the account loads, or on the
  * log-in screen) it shows the logo. The account controls are
  * Clerk's own, and nothing here changes how signing in works.
  */
 
 import Link from "next/link";
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useState, type CSSProperties, type RefObject } from "react";
 import { SignedIn, SignedOut, SignInButton, UserButton, useAuth } from "@clerk/nextjs";
 import BrandWordmark from "../BrandWordmark";
+import GuideIcon from "./guide/GuideIcon";
+import guideStyles from "./guide/quickGuide.module.css";
 import { Icon } from "./workspace/icons";
 import { COLORS, TYPE } from "./theme";
 import { UPDATES_ANCHOR } from "./UpdatesPanel";
@@ -85,6 +87,9 @@ interface WorkspaceControls {
   onSearch: () => void;
   /** Puts the updates list back on the home page if the reader has hidden it. */
   onShowUpdates: () => void;
+  onGuide: () => void;
+  /** Gets the keyboard back when the guide ends. */
+  guideButtonRef: RefObject<HTMLButtonElement>;
 }
 
 function SidebarToggle({ isSidebarCollapsed, onToggleSidebar }: WorkspaceControls) {
@@ -114,6 +119,16 @@ function SearchField({ onSearch }: WorkspaceControls) {
   );
 }
 
+/** Starts the Quick guide, or starts it over. */
+function GuideButton({ onGuide, guideButtonRef }: WorkspaceControls) {
+  return (
+    <button ref={guideButtonRef} type="button" onClick={onGuide} aria-label="Quick guide" className={`ws-secondary ${guideStyles.guideButton}`}>
+      <GuideIcon />
+      <span>Quick guide</span>
+    </button>
+  );
+}
+
 export default function WorkspaceTopBar({ workspace }: { workspace?: WorkspaceControls }) {
   return (
     <div className="ws-root ws-bar no-print w-full sticky top-0 z-[1100]">
@@ -123,18 +138,21 @@ export default function WorkspaceTopBar({ workspace }: { workspace?: WorkspaceCo
         </Link>
         {workspace && <SidebarToggle {...workspace} />}
         {workspace && <SearchField {...workspace} />}
-        <nav aria-label="Account" className="ml-auto flex items-center gap-4">
-          <Link href="/pricing" className="ws-link" style={LINK_STYLE}>Plans</Link>
-          <SignedOut>
-            <SignInButton mode="modal">
-              <button type="button" className="ws-link" style={{ ...TYPE.body, color: COLORS.ink }}>Sign in</button>
-            </SignInButton>
-          </SignedOut>
-          <SignedIn>
-            <UpdatesBell onOpen={workspace?.onShowUpdates} />
-            <UserButton afterSignOutUrl="/" />
-          </SignedIn>
-        </nav>
+        <div className="ml-auto flex items-center gap-2 sm:gap-5">
+          {workspace && <GuideButton {...workspace} />}
+          <nav aria-label="Account" className="flex items-center gap-2 sm:gap-4">
+            <Link href="/pricing" className="ws-link" style={LINK_STYLE}>Plans</Link>
+            <SignedOut>
+              <SignInButton mode="modal">
+                <button type="button" className="ws-link" style={{ ...TYPE.body, color: COLORS.ink }}>Sign in</button>
+              </SignInButton>
+            </SignedOut>
+            <SignedIn>
+              <UpdatesBell onOpen={workspace?.onShowUpdates} />
+              <UserButton afterSignOutUrl="/" />
+            </SignedIn>
+          </nav>
+        </div>
       </header>
     </div>
   );

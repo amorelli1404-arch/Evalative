@@ -1,8 +1,10 @@
 // components/marketing/decisions/demoResult.ts
 //
 // The sample answer, from the same engine as every other
-// figure on the page (lib/mockEvaluation.ts via lib/marketingSamples.ts).
+// figure on the page (lib/mockEvaluation.ts via lib/marketingSamples.ts), and
+// the figure it depends on most (lib/decisionInsight.ts) for the same home.
 
+import { rentVsBuyInsight, renovateOrWaitInfluence, sellVsRentInsight, type Influence } from "../../../lib/decisionInsight";
 import { computeMockEvaluation } from "../../../lib/mockEvaluation";
 import { SAMPLES } from "../../../lib/marketingSamples";
 import { DEFAULT_ASSUMPTIONS as A, REINVESTMENT_RETURN_PERCENT, toCapitalInputs } from "../../../lib/premiumTypes";
@@ -37,9 +39,6 @@ const CAPITAL_INPUTS: [string, string][] = [
   ["Kept for", `${A.holdingYears} years`],
 ];
 
-/** Both money answers lean on this one assumption, so the visitor is told. */
-const GROWTH_NOTE = `This assumes home prices rise ${A.annualAppreciationPercent}% a year. If they rise much more slowly, the other choice can come out ahead.`;
-
 // Engine strings are plain text today; strip any leading emoji or symbol
 // defensively so the sheet never shows one.
 const LEADING_SYMBOLS = new RegExp("^[\\p{Extended_Pictographic}\\p{Emoji_Presentation}\\uFE0F\\u200D\\s]+", "u");
@@ -49,6 +48,7 @@ export interface DemoResult {
   goal: Goal;
   project: string | null;
   content: SampleCardContent;
+  influence: Influence;
   inputs: [string, string][];
   formula: string[];
 }
@@ -66,17 +66,16 @@ export function buildResult(goal: Goal, kitchen?: KitchenAge): DemoResult {
             `Cost of renting = monthly rent × ${MONTHS} months.`,
             `Cost of buying = monthly cost of owning × ${MONTHS} months, minus the part of the loan you repay and the home's expected rise in value, plus the cost of selling at the end.`,
             "The answer is whichever costs less. The number is the gap between them.",
-            GROWTH_NOTE,
             "Not counted here: closing costs, rent increases, and what your down payment could earn elsewhere.",
           ]
         : [
             `If you sell: the sale price after selling costs and the loan, invested at an assumed ${REINVESTMENT_RETURN_PERCENT}% a year.`,
             `If you rent it out: (rent − monthly cost of owning) × ${MONTHS} months, plus the home's expected value at the end, minus the loan you still owe and the cost of selling then.`,
             "The answer is whichever leaves you with more. The number is the gap between them.",
-            GROWTH_NOTE,
             "Not counted here: months without a tenant, a property manager's fee, rent increases, and taxes on the rent or the sale.",
           ];
-    return { goal, project: null, content: cleanContent(toCardContent(SAMPLES[goal])), inputs: CAPITAL_INPUTS, formula };
+    const influence = goal === "rent_vs_buy" ? rentVsBuyInsight(A) : sellVsRentInsight(A);
+    return { goal, project: null, content: cleanContent(toCardContent(SAMPLES[goal])), influence, inputs: CAPITAL_INPUTS, formula };
   }
 
   const category = kitchen === "never_updated" ? "major_kitchen_remodel" : "minor_kitchen_remodel";
@@ -89,6 +88,7 @@ export function buildResult(goal: Goal, kitchen?: KitchenAge): DemoResult {
     goal,
     project,
     content: cleanContent(content),
+    influence: renovateOrWaitInfluence({ renovationCost: cost, valueAdded: value }),
     inputs: [
       ["Project", project],
       ["Estimated cost", usd(cost)],
@@ -106,7 +106,7 @@ function renovationContent(evaluation: EvaluationOutput, card: FormattedCard): S
   const cost = evaluation.cost_estimate ?? 0;
   const value = evaluation.value_added ?? 0;
   return {
-    verdict: card.verdict_line,
+    verdict: evaluation.verdict === "renovate_now" ? SAMPLES.renovation_evaluation.verdict : "Waiting looks better",
     number: `${evaluation.roi_percent}%`,
     numberCaption: `of the ${usd(cost)} cost comes back as home value (${usd(value)})`,
     reason: card.reason_text,

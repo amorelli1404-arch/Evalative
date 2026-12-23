@@ -1,7 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { DEFINITION_MAX_LENGTH, GLOSSARY, GLOSSARY_TERMS, glossaryEntry } from "./glossary";
+import { DEFINITION_MAX_LENGTH, ENTRY_MAX_LENGTH, GLOSSARY, GLOSSARY_TERMS, glossaryEntry } from "./glossary";
 
-const REQUIRED_TERMS = ["grossYield", "netYield", "capRate", "dscr", "cashOnCash", "equity", "ltv", "avm", "vacancyAllowance", "dataConfidence", "riskGrade"];
+const REQUIRED_TERMS = ["grossYield", "netYield", "capRate", "dscr", "cashOnCash", "equity", "ltv", "avm", "vacancyAllowance", "dataConfidence", "riskGrade", "appreciation", "holdingPeriod", "closingCosts", "sellingCosts", "breakEven"];
+/** The words a first-time reader meets beside the inputs and the answer. */
+const WITH_EXAMPLE = ["appreciation", "holdingPeriod", "vacancyAllowance", "closingCosts", "sellingCosts", "breakEven"] as const;
 
 describe("GLOSSARY", () => {
   test("covers every term the workspace explains", () => {
@@ -30,6 +32,15 @@ describe("GLOSSARY", () => {
       expect(definition, term).toBe(definition.trim());
       expect(sentences.length, term).toBeGreaterThanOrEqual(1);
       expect(sentences.length, term).toBeLessThanOrEqual(2);
+    });
+  });
+
+  test("gives the words beside the inputs a short example", () => {
+    WITH_EXAMPLE.forEach((term) => {
+      const { definition, example } = glossaryEntry(term);
+
+      expect(example, term).toMatch(/\.$/);
+      expect(`${definition} ${example}`.length, term).toBeLessThanOrEqual(ENTRY_MAX_LENGTH);
     });
   });
 

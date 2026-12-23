@@ -217,9 +217,9 @@ interface PropertyFactsEditorProps {
 }
 
 const NO_SYNCED_FACTS: SyncedFacts = {};
-const KEPT_HERE = "saved in this browser only: they are not sent to Evalative, do not follow you to another device, and are marked “You entered” wherever they appear.";
+const KEPT_HERE = "saved in this browser only: they are not sent to Evalative, do not follow you to another device, and are marked “Your figure” wherever they appear.";
 const DESCRIPTION = {
-  own: `Add what you know about this home. These details are ${KEPT_HERE} Living area is changed with your other figures, under Investment.`,
+  own: `Add what you know about this home. These details are ${KEPT_HERE} To change the living area, open Investment and look under Purchase, Advanced assumptions.`,
   synced: `Fill in what the sync did not give. These details are ${KEPT_HERE} A synced value always takes the place of yours.`,
 } as const;
 

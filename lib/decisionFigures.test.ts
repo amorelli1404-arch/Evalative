@@ -19,6 +19,18 @@ describe("the figures a decision asks for", () => {
     });
   }
 
+  it("asks an owner for the years left on the mortgage, not for its full length", () => {
+    const owner = { ...HOME, homeValue: 500_000, downPaymentPercent: 45, monthlyRent: 2300, annualAppreciationPercent: 2.5, vacancyPercent: 0, managementPercent: 0 };
+    const answer = (loanTermYears: number) => {
+      const report = decideSellVsRent({ ...owner, loanTermYears });
+      return report.status === "ok" ? report.recommendedKey : null;
+    };
+    // The wrong one of the two can turn the answer around.
+    expect(answer(30)).not.toBe(answer(15));
+    expect(DECISION_FIGURES.sell_vs_rent.labels?.loanTermYears).toBe("Years left on your mortgage");
+    expect(ASSUMPTION_HELP.loanTermYears).toMatch(/left/);
+  });
+
   it("asks for each only once, and for six at most to begin with", () => {
     for (const { essential, advanced } of [...Object.values(DECISION_FIGURES), ALL_DECISION_FIGURES]) {
       const keys = [...essential, ...advanced];

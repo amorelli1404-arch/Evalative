@@ -8,12 +8,14 @@ import {
   renovateVsSellInputsFrom,
   type DecisionReport,
 } from "./decisions";
-import { refinanceInsight, renovateVsSellInsight, rentVsBuyInsight, sellVsRentInsight, type DecisionInsight } from "./decisionInsight";
-import { DEFAULT_ASSUMPTIONS } from "./premiumTypes";
+import { influenceLine, refinanceInsight, renovateOrWaitInfluence, renovateVsSellInsight, rentVsBuyInsight, sellVsRentInsight, type DecisionInsight } from "./decisionInsight";
+import { DEFAULT_ASSUMPTIONS, type PropertyAssumptions } from "./premiumTypes";
 
 const BASE = DEFAULT_ASSUMPTIONS;
 const recommended = (report: DecisionReport): string => (report.status === "ok" ? report.recommendedKey : "nothing");
-/** The figure named in "Below about 1.8% a year, ...". */
+/** Bought in cash for a short stay beside a high rent: renting loses whatever single figure changes. */
+const UNMOVED: PropertyAssumptions = { ...BASE, downPaymentPercent: 100, monthlyRent: 9000, holdingYears: 3 };
+/** The figure named in "Below about 1.7% a year, ...". */
 const figureIn = (insight: DecisionInsight): number => Number(insight.dependence.match(/about \$?([\d,.]*\d)/)?.[1].replace(/,/g, ""));
 
 describe("the figure an answer depends on most", () => {
@@ -43,9 +45,27 @@ describe("the figure an answer depends on most", () => {
   });
 
   it("says so when nothing in reach changes the answer", () => {
-    const insight = sellVsRentInsight({ ...BASE, holdingYears: 2 });
-    expect(insight.dependence).toBe("The answer stays the same anywhere from 1 year to 30 years.");
-    for (const holdingYears of [1, 10, 20, 30]) expect(recommended(decideSellVsRent({ ...BASE, holdingYears }))).toBe("rent_out");
+    const insight = rentVsBuyInsight(UNMOVED);
+    expect(insight.canFlip).toBe(false);
+    expect(insight.dependence).toMatch(/^The answer stays the same anywhere from .+ to .+\.$/);
+  });
+
+  it("is one that can change the answer, even when another moves more money", () => {
+    const short = sellVsRentInsight({ ...BASE, holdingYears: 2 });
+    expect(short.assumption).toBe("Home price growth");
+    expect(short.dependence).toMatch(/^Below about [\d.]+% a year, selling now would come out ahead\.$/);
+    const bathroom = renovateVsSellInsight(renovateVsSellInputsFrom(BASE, "bathroom", 3));
+    expect(bathroom.assumption).toBe("The value the work adds");
+    expect(bathroom.dependence).toMatch(/^Above about \$[\d,]+, renovating first would come out ahead\.$/);
+  });
+
+  it("agrees with the break-even on the same card, to the hundred dollars", () => {
+    const inputs = renovateVsSellInputsFrom(BASE, "kitchen_minor", 3);
+    const report = decideRenovateVsSell(inputs);
+    if (report.status !== "ok" || report.breakEven.value === null) throw new Error("the sample kitchen has a break-even");
+    const turn = figureIn(renovateVsSellInsight(inputs));
+    expect(turn - report.breakEven.value).toBeGreaterThanOrEqual(0);
+    expect(turn - report.breakEven.value).toBeLessThan(100);
   });
 
   it("is what the work adds for a renovation, and the turning point is the break-even", () => {

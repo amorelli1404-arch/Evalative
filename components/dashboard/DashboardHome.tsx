@@ -232,7 +232,8 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
         <p ref={noticeRef} role="status" tabIndex={-1} className={notice === "" ? "sr-only" : "px-1 py-2"} style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{notice}</p>
       </div>
 
-      <GuidedStart tier={tier} onNavigate={onNavigate} onDismiss={() => headingRef.current?.focus()} />
+      {/* The answer is about the home shown above, which need not be the one that is open. */}
+      <GuidedStart tier={tier} onNavigate={(view, decision) => openAt(lead?.id ?? null, view, decision)} onDismiss={() => headingRef.current?.focus()} />
       <AccountNotice onExploreSample={exploreSample} />
       {isSettingUp && <Onboarding setup={setup} onClosed={setNotice} onOpenHome={(id) => openAt(id, "overview")} onExploreSample={exploreSample} />}
       {isLoading ? (

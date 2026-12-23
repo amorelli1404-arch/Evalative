@@ -1,4 +1,4 @@
-import { rentVsBuyInsight, sellVsRentInsight, type DecisionInsight } from "./decisionInsight";
+import { influenceLine, rentVsBuyInsight, sellVsRentInsight, type DecisionInsight } from "./decisionInsight";
 import { decideRentVsBuy, decideSellVsRent, type DecisionId, type DecisionReport } from "./decisions";
 import { DEFAULT_ASSUMPTIONS } from "./premiumTypes";
 
@@ -58,12 +58,16 @@ function toCase(report: DecisionReport, insight: DecisionInsight): Demonstration
       question: report.question,
       answer: report.recommendation,
       difference: `About $${Math.round(report.advantage).toLocaleString("en-US")} ahead ${report.horizon}`,
-      dependence: `${insight.assumption}, entered as ${insight.entered}. ${insight.dependence}`,
+      dependence: `${influenceLine(insight)} ${insight.dependence}`,
     },
   ];
 }
 
-/** Worked out by the dashboard's own formulas on its own sample home, so each link opens on these very figures. */
+/**
+ * Worked out by the dashboard's own formulas on its own sample home. Each link
+ * opens on these very figures until the visitor changes one: the dashboard
+ * keeps their changes in this browser, and the page says how to undo them.
+ */
 export const DEMONSTRATION_CASES: readonly DemonstrationCase[] = [
   ...toCase(decideRentVsBuy(DEFAULT_ASSUMPTIONS), rentVsBuyInsight(DEFAULT_ASSUMPTIONS)),
   ...toCase(decideSellVsRent(DEFAULT_ASSUMPTIONS), sellVsRentInsight(DEFAULT_ASSUMPTIONS)),

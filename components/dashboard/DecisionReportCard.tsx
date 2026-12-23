@@ -4,8 +4,9 @@
  * components/dashboard/DecisionReportCard.tsx
  *
  * Renders one DecisionReport (lib/decisions.ts). First what a reader needs:
- * the better option, how far ahead it is, why, what that depends on most and
- * what to do next (lib/decisionInsight.ts). Below it the figures to change,
+ * the better option, how far ahead it is, why, what that depends on most
+ * (with the point where the answer changes set apart) and what to do next
+ * (lib/decisionInsight.ts). Below it the figures to change,
  * the two options side by side with where they cross on a chart, three
  * scenarios, the risks and the assumptions. Layout only -- every figure and
  * sentence comes from the report.
@@ -13,12 +14,14 @@
 
 import type { ReactNode } from "react";
 import { formatAxisCurrency } from "../../lib/chartPlot";
-import type { DecisionInsight } from "../../lib/decisionInsight";
-import type { DecisionReady, DecisionReport } from "../../lib/decisions";
+import { ANSWER_LABELS, influenceLine, type DecisionInsight } from "../../lib/decisionInsight";
+import type { DecisionReady, DecisionReport, DecisionUnavailable } from "../../lib/decisions";
 import { Notice, StatGrid, StatTile } from "./cards";
 import LineChart from "./charts/LineChart";
+import Term from "./Term";
 import { COLORS, TYPE } from "./theme";
 import { Disclosure, Eyebrow, Td, Th, formatCompactCurrency, formatCurrency, formatSignedCurrency } from "./ui";
+import { useIsSampleHome } from "./workspace/useOpenProperty";
 
 type Option = DecisionReady["options"][number];
 
@@ -31,29 +34,32 @@ function Heading({ children }: { children: ReactNode }) {
   return <h4 className="mb-3" style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>{children}</h4>;
 }
 
-function YourFigures({ children }: { children: ReactNode }) {
+/** The figures only this decision needs. The sample home's are nobody's own. */
+function OwnFigures({ children }: { children: ReactNode }) {
+  const isSampleHome = useIsSampleHome();
   return (
     <div className="p-4" style={{ backgroundColor: COLORS.inset, borderRadius: "var(--ws-radius)" }}>
-      <Heading>Your figures</Heading>
+      <Heading>{isSampleHome ? "The figures" : "Your figures"}</Heading>
       {children}
     </div>
   );
 }
 
-function Unavailable({ report, hasQuestion, children }: { report: Extract<DecisionReport, { status: "insufficient_data" }>; hasQuestion: boolean; children?: ReactNode }) {
+const NO_ANSWER = "Not enough information to answer this yet.";
+
+function Unavailable({ report, hasQuestion }: { report: DecisionUnavailable; hasQuestion: boolean }) {
   return (
-    <article className={CARD} aria-label={report.title}>
+    <>
       {hasQuestion && (
         <div>
           <Eyebrow>{report.title}</Eyebrow>
           <h3 style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>{report.question}</h3>
         </div>
       )}
-      <Notice tone="warning" title="Not enough information to answer this yet. Still needed:">
+      <Notice tone="warning" title={`${NO_ANSWER} Still needed:`}>
         <ul className="list-disc pl-4 space-y-1">{report.missing.map((item) => <li key={item}>{item}</li>)}</ul>
       </Notice>
-      {children ? <YourFigures>{children}</YourFigures> : null}
-    </article>
+    </>
   );
 }
 
@@ -67,9 +73,19 @@ function Point({ title, children }: { title: string; children: ReactNode }) {
   );
 }
 
-function Answer({ report, insight, hasQuestion }: { report: DecisionReady; insight: DecisionInsight; hasQuestion: boolean }) {
+/** Where the other option takes over, set apart so that nobody takes the answer for certain. */
+function TurningPoint({ children }: { children: ReactNode }) {
   return (
-    <div>
+    <p className="mt-2.5 px-3 py-2" style={{ fontWeight: 600, backgroundColor: COLORS.inset, border: `1px solid ${COLORS.lineStrong}`, borderRadius: "var(--ws-radius)" }}>
+      {children}
+    </p>
+  );
+}
+
+/** The answer on its own. The homepage's quick tour shows this same part. */
+export function Answer({ report, insight, hasQuestion }: { report: DecisionReady; insight: DecisionInsight; hasQuestion: boolean }) {
+  return (
+    <div data-guide="answer">
       {hasQuestion && (
         <div className="mb-4">
           <Eyebrow>{report.title}</Eyebrow>
@@ -78,7 +94,7 @@ function Answer({ report, insight, hasQuestion }: { report: DecisionReady; insig
       )}
       {/* Said again as the reader changes a figure, once they pause. */}
       <div role="status" aria-atomic="true">
-        <p style={{ ...TYPE.fieldLabel, color: COLORS.inkMuted }}>Estimated better option</p>
+        <p style={{ ...TYPE.fieldLabel, color: COLORS.inkMuted }}>{ANSWER_LABELS.option}</p>
         <div className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
           <h3 style={{ ...TYPE.figureLarge, color: report.isCloseCall ? COLORS.ochre : COLORS.accent }}>{report.recommendation}</h3>
           <p style={{ ...TYPE.subTitle, fontVariantNumeric: "tabular-nums", color: COLORS.ink }}>About {formatCurrency(report.advantage)} ahead {report.horizon}</p>
@@ -86,14 +102,14 @@ function Answer({ report, insight, hasQuestion }: { report: DecisionReady; insig
         </div>
       </div>
       <p className="mt-2 max-w-3xl" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-        {report.isCloseCall ? "The two are so close that a small change in your figures could turn the answer around." : "An estimate at these figures. Change one, and the answer changes with it."}
+        {report.isCloseCall ? "An estimate. The two are so close that a small change in the figures could turn it around." : "An estimate from these figures. Change one, and it is worked out again."}
       </p>
       <dl className="mt-5 grid gap-x-8 gap-y-5 pt-5 lg:grid-cols-3" style={{ borderTop: RULE }}>
-        <Point title="Main reason">{insight.reason}</Point>
-        <Point title="What it depends on most">
-          {insight.assumption}, entered as {insight.entered}. {insight.dependence}
+        <Point title={ANSWER_LABELS.reason}>{insight.reason}</Point>
+        <Point title={ANSWER_LABELS.influence}>
+          {influenceLine(insight)} {insight.canFlip ? <TurningPoint>{insight.dependence}</TurningPoint> : insight.dependence}
         </Point>
-        <Point title="What to do next">{insight.nextStep}</Point>
+        <Point title={ANSWER_LABELS.next}>{insight.nextStep}</Point>
       </dl>
     </div>
   );
@@ -191,7 +207,7 @@ function Scenarios({ report }: { report: DecisionReady }) {
           </StatTile>
         ))}
       </StatGrid>
-      <p className="mt-2" style={{ ...TYPE.source, color: COLORS.inkMuted }}>Scenarios are fixed shifts applied to your own figures, not forecasts.</p>
+      <p className="mt-2" style={{ ...TYPE.source, color: COLORS.inkMuted }}>Scenarios are fixed shifts applied to these figures, not forecasts.</p>
     </div>
   );
 }
@@ -221,18 +237,14 @@ interface DecisionReportCardProps {
   children?: ReactNode;
 }
 
-export default function DecisionReportCard({ report, insight, hasQuestion = true, children }: DecisionReportCardProps) {
-  if (report.status === "insufficient_data" || insight === null) {
-    return report.status === "insufficient_data" ? <Unavailable report={report} hasQuestion={hasQuestion}>{children}</Unavailable> : null;
-  }
+/** The numbers behind the answer. */
+function Detail({ report }: { report: DecisionReady }) {
   return (
-    <article className={CARD} aria-label={report.title}>
-      <Answer report={report} insight={insight} hasQuestion={hasQuestion} />
-      {children ? <YourFigures>{children}</YourFigures> : null}
+    <>
       <div className="grid lg:grid-cols-12 gap-6 lg:gap-8">
         <div className="lg:col-span-5 min-w-0"><OptionTable report={report} /></div>
-        <div className="lg:col-span-7 min-w-0">
-          <Heading>Break-even</Heading>
+        <div data-guide="break-even" className="lg:col-span-7 min-w-0">
+          <Heading><Term term="breakEven">Break-even</Term></Heading>
           <p style={{ ...TYPE.caption, color: COLORS.ink }}>{report.breakEven.sentence}</p>
           <BreakEvenChart report={report} />
         </div>
@@ -242,6 +254,22 @@ export default function DecisionReportCard({ report, insight, hasQuestion = true
       <Disclosure summary="Assumptions used">
         <ul className="list-disc pl-5 space-y-1">{report.assumptions.map((line) => <li key={line}>{line}</li>)}</ul>
       </Disclosure>
+    </>
+  );
+}
+
+/** The figures keep their place with and without an answer, so typing a 0 on the way to another number does not take the field away. */
+export default function DecisionReportCard({ report, insight, hasQuestion = true, children }: DecisionReportCardProps) {
+  const isReady = report.status === "ok";
+  if (isReady && insight === null) return null;
+  return (
+    <article className={CARD} aria-label={report.title}>
+      {isReady && insight !== null ? <Answer report={report} insight={insight} hasQuestion={hasQuestion} /> : null}
+      {report.status === "insufficient_data" ? <Unavailable report={report} hasQuestion={hasQuestion} /> : null}
+      {children ? <OwnFigures>{children}</OwnFigures> : null}
+      {isReady ? <Detail report={report} /> : null}
+      {/* The answer says itself again as it changes; that it has gone has to be said from here. */}
+      <p role="status" className="sr-only">{isReady ? "" : NO_ANSWER}</p>
     </article>
   );
 }

@@ -8,6 +8,7 @@
  * behind it, how old it is, which inputs are confirmed and what is missing.
  */
 
+import { FIGURE_KINDS } from "../../../lib/figureKinds";
 import { CONFIDENCE_LEVEL_LABEL, type ConfidenceLevel, type DataConfidence, type MeasureRating } from "../../../lib/dataConfidence";
 import type { AssumptionOrigin, MissingInformationItem, VerdictAssumption } from "../../../lib/verdictSensitivity";
 import { ASSUMPTION_FIELDS } from "../AssumptionsContext";
@@ -17,15 +18,18 @@ import { StatusDot } from "../states";
 import Term from "../Term";
 import { COLORS, TYPE, alpha } from "../theme";
 import { Disclosure, TextAction, formatCurrency } from "../ui";
+import { useIsSampleHome } from "../workspace/useOpenProperty";
 
 export const LEVEL_TONE: Record<ConfidenceLevel, Tone> = { high: "positive", medium: "warning", low: "negative", sample: "warning" };
 const RATING_COLOR: Record<MeasureRating, string> = { good: COLORS.moss, fair: COLORS.ochre, poor: COLORS.clay, unknown: COLORS.slate };
 const RATING_WORD: Record<MeasureRating, string> = { good: "Strong", fair: "Adequate", poor: "Weak", unknown: "Not known" };
-const ORIGIN_COPY: Record<AssumptionOrigin, { label: string; color: string }> = {
-  live: { label: "External data", color: COLORS.moss },
-  entered: { label: "Your figure", color: COLORS.ink },
-  default: { label: "Estimate", color: COLORS.ochre },
-};
+const ORIGIN_COLOR: Record<AssumptionOrigin, string> = { live: COLORS.moss, entered: COLORS.ink, default: COLORS.ochre };
+
+function originLabel(origin: AssumptionOrigin, isSampleHome: boolean): string {
+  if (origin === "live") return FIGURE_KINDS.external.label;
+  if (origin === "entered") return FIGURE_KINDS.yours.label;
+  return FIGURE_KINDS[isSampleHome ? "sample" : "estimate"].label;
+}
 const RULE = `1px solid ${COLORS.hairline}`;
 
 function formatAssumption({ value, unit }: VerdictAssumption): string {
@@ -73,20 +77,18 @@ function MissingList({ items, onNavigate }: { items: MissingInformationItem[]; o
 }
 
 function InputList({ assumptions }: { assumptions: VerdictAssumption[] }) {
+  const isSampleHome = useIsSampleHome();
   return (
     <dl className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-8">
-      {assumptions.map((assumption) => {
-        const origin = ORIGIN_COPY[assumption.origin];
-        return (
-          <div key={assumption.key} className="flex items-baseline justify-between gap-4 py-2" style={{ borderBottom: RULE }}>
-            <dt style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{assumptionLabel(assumption.key)}</dt>
-            <dd className="text-right">
-              <span className="block tabular-nums" style={{ ...TYPE.body, lineHeight: 1.4, color: COLORS.ink }}>{formatAssumption(assumption)}</span>
-              <span className="block" style={{ ...TYPE.source, color: origin.color }}>{origin.label}</span>
-            </dd>
-          </div>
-        );
-      })}
+      {assumptions.map((assumption) => (
+        <div key={assumption.key} className="flex items-baseline justify-between gap-4 py-2" style={{ borderBottom: RULE }}>
+          <dt style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{assumptionLabel(assumption.key)}</dt>
+          <dd className="text-right">
+            <span className="block tabular-nums" style={{ ...TYPE.body, lineHeight: 1.4, color: COLORS.ink }}>{formatAssumption(assumption)}</span>
+            <span className="block" style={{ ...TYPE.source, color: ORIGIN_COLOR[assumption.origin] }}>{originLabel(assumption.origin, isSampleHome)}</span>
+          </dd>
+        </div>
+      ))}
     </dl>
   );
 }

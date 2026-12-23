@@ -5,14 +5,16 @@
  *
  * The figures only one decision needs: the work and its cost for a
  * renovation, both loans for a refinance. They start from the shared home,
- * its loan and published project costs, and are marked until changed.
+ * its loan and published project costs, and each is marked with where its
+ * value came from (lib/ownFigures.ts).
  */
 
-import { REFINANCE_HELP, RENOVATION_HELP } from "../../../lib/assumptionHelp";
+import { REFINANCE_NOTES, RENOVATION_NOTES } from "../../../lib/fieldNotes";
 import { DECISION_FIGURES } from "../../../lib/decisionFigures";
 import type { RefinanceInputs, RenovateVsSellInputs } from "../../../lib/decisions";
-import type { FigureKind } from "../../../lib/figureKinds";
+import { refinanceFigureKind, renovationFigureKind, type RefinanceField, type RenovationField } from "../../../lib/ownFigures";
 import { NATIONAL_ROI_BY_PROJECT, PROJECT_TYPES, type ProjectType } from "../../../lib/premiumTypes";
+import { useInputProvenance } from "../Lever";
 import { COLORS, TYPE } from "../theme";
 import { INPUT_STYLE, NumberField } from "../ui";
 import { useIsSampleHome } from "../workspace/useOpenProperty";
@@ -32,9 +34,8 @@ interface RenovationFieldsProps {
 
 export function RenovationFields({ projectType, onProjectChange, inputs, edits, edit, isAlone }: RenovationFieldsProps) {
   const isSampleHome = useIsSampleHome();
-  /** Published averages are estimates on any home; what follows from the sample home is sample data. */
-  const note = (key: keyof RenovateVsSellInputs & keyof typeof RENOVATION_HELP, untouched: FigureKind) => <FieldNote kind={key in edits ? "yours" : untouched}>{RENOVATION_HELP[key]}</FieldNote>;
-  const fromHome: FigureKind = isSampleHome ? "sample" : "estimate";
+  const provenance = useInputProvenance();
+  const note = (field: RenovationField) => <FieldNote kind={renovationFigureKind(field, edits, provenance, isSampleHome)}>{RENOVATION_NOTES[field]}</FieldNote>;
   return (
     <>
       <div className={FIELD_GRID}>
@@ -47,16 +48,16 @@ export function RenovationFields({ projectType, onProjectChange, inputs, edits, 
               ))}
             </select>
           </label>
-          <p id="renovation-project-note" className="mt-1.5" style={{ ...TYPE.source, color: COLORS.inkMuted }}>{RENOVATION_HELP.project}</p>
+          <p id="renovation-project-note" className="mt-1.5" style={{ ...TYPE.source, color: COLORS.inkMuted }}>{RENOVATION_NOTES.project}</p>
         </div>
-        <NumberField label="Renovation cost ($)" value={inputs.renovationCost} step={1000} min={0} onChange={edit("renovationCost")} note={note("renovationCost", "estimate")} />
-        <NumberField label="Value the work adds ($)" value={inputs.valueAdded} step={1000} min={0} onChange={edit("valueAdded")} note={note("valueAdded", "estimate")} />
+        <NumberField label="Renovation cost ($)" value={inputs.renovationCost} step={1000} min={0} onChange={edit("renovationCost")} note={note("renovationCost")} />
+        <NumberField label="Value the work adds ($)" value={inputs.valueAdded} step={1000} min={0} onChange={edit("valueAdded")} note={note("valueAdded")} />
         {isAlone && <SharedFields keys={DECISION_FIGURES.renovate_vs_sell.essential} labels={DECISION_FIGURES.renovate_vs_sell.labels} />}
       </div>
-      <AdvancedFields>
-        <NumberField label="Months of work" value={inputs.monthsOfWork} step={1} min={0} max={36} onChange={edit("monthsOfWork")} note={note("monthsOfWork", "estimate")} />
-        <NumberField label="Carrying cost per month ($)" value={inputs.monthlyCarryingCost} step={50} min={0} onChange={edit("monthlyCarryingCost")} note={note("monthlyCarryingCost", fromHome)} />
-        <NumberField label="Still owed on the loan ($)" value={inputs.loanBalance} step={1000} min={0} onChange={edit("loanBalance")} note={note("loanBalance", fromHome)} />
+      <AdvancedFields contents={isAlone ? "time, loan, selling costs" : "time and loan"}>
+        <NumberField label="Months of work" value={inputs.monthsOfWork} step={1} min={0} max={36} onChange={edit("monthsOfWork")} note={note("monthsOfWork")} />
+        <NumberField label="Carrying cost per month ($)" value={inputs.monthlyCarryingCost} step={50} min={0} onChange={edit("monthlyCarryingCost")} note={note("monthlyCarryingCost")} />
+        <NumberField label="Still owed on the loan ($)" value={inputs.loanBalance} step={1000} min={0} onChange={edit("loanBalance")} note={note("loanBalance")} />
         {isAlone && <SharedFields keys={DECISION_FIGURES.renovate_vs_sell.advanced} />}
       </AdvancedFields>
       <p className="mt-2" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
@@ -74,8 +75,9 @@ interface RefinanceFieldsProps {
 }
 
 export function RefinanceFields({ inputs, edits, edit, onRollCostsChange }: RefinanceFieldsProps) {
-  const untouched: FigureKind = useIsSampleHome() ? "sample" : "estimate";
-  const note = (key: keyof typeof REFINANCE_HELP) => <FieldNote kind={key in edits ? "yours" : untouched}>{REFINANCE_HELP[key]}</FieldNote>;
+  const isSampleHome = useIsSampleHome();
+  const provenance = useInputProvenance();
+  const note = (field: RefinanceField) => <FieldNote kind={refinanceFigureKind(field, edits, provenance, isSampleHome)}>{REFINANCE_NOTES[field]}</FieldNote>;
   return (
     <>
       <div className={FIELD_GRID}>
@@ -86,7 +88,7 @@ export function RefinanceFields({ inputs, edits, edit, onRollCostsChange }: Refi
         <NumberField label="Refinancing fees ($)" value={inputs.closingCosts} step={250} min={0} onChange={edit("closingCosts")} note={note("closingCosts")} />
         <NumberField label="Years you plan to stay" value={inputs.yearsPlanned} step={1} min={1} max={30} onChange={edit("yearsPlanned")} note={note("yearsPlanned")} />
       </div>
-      <AdvancedFields>
+      <AdvancedFields contents="new loan's length, how fees are paid">
         <NumberField label="New term (years)" value={inputs.newTermYears} step={1} min={1} max={40} onChange={edit("newTermYears")} note={note("newTermYears")} />
         <div className="min-w-0">
           <label className="flex items-center gap-2.5 min-h-[44px] cursor-pointer sm:mt-[26px]" style={{ ...TYPE.caption, color: COLORS.ink }}>
@@ -100,7 +102,7 @@ export function RefinanceFields({ inputs, edits, edit, onRollCostsChange }: Refi
             />
             Add fees to the loan
           </label>
-          <p id="refinance-roll-note" className="mt-1.5" style={{ ...TYPE.source, color: COLORS.inkMuted }}>{REFINANCE_HELP.rollCostsIntoLoan}</p>
+          <p id="refinance-roll-note" className="mt-1.5" style={{ ...TYPE.source, color: COLORS.inkMuted }}>{REFINANCE_NOTES.rollCostsIntoLoan}</p>
         </div>
       </AdvancedFields>
       <p className="mt-2" style={{ ...TYPE.source, color: COLORS.inkMuted }}>

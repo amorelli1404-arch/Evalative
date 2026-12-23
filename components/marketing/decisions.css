@@ -6,13 +6,13 @@
      .sample     the question, the sheet of glass and the sample home on it */
 
 .decide {
-  --foot: clamp(56px, 7vw, 96px);
+  --foot: clamp(40px, 4.6vw, 66px);
   position: relative;
-  padding-top: 104px;
+  padding-top: 84px;
   padding-bottom: var(--foot);
 }
 .decide__demo {
-  margin-top: 32px;
+  margin-top: 26px;
 }
 /* The photo behind a sample reaches the foot of the window. */
 .decide[data-started] .decide__demo {
@@ -38,7 +38,7 @@
 }
 @media (min-width: 1024px) {
   .decide {
-    padding-top: clamp(100px, 12.4svh, 132px);
+    padding-top: clamp(96px, 11svh, 122px);
   }
   /* The name on the left, the promise on its line on the right. */
   .decide__intro {
@@ -55,7 +55,7 @@
     margin-top: 0;
   }
   .decide__demo {
-    margin-top: clamp(28px, 4.4svh, 44px);
+    margin-top: clamp(24px, 3.4svh, 34px);
   }
 }
 
@@ -229,7 +229,7 @@
   opacity: 0.6;
 }
 .choices__note {
-  margin-top: 16px;
+  margin-top: 14px;
   font-size: 14px;
   font-weight: 500;
   line-height: 1.5;
@@ -324,7 +324,7 @@
   .choices__row {
     --gap: 10px;
     --ratio: 2.6;
-    --tall: 316px;
+    --tall: 300px;
     --large: 40;
     --small: 0.75;
     --more: 128px;
@@ -696,15 +696,22 @@ html.motion-ok :is(.sample__head, .home-facts) {
   line-height: 1.55;
   color: var(--soft);
 }
+.outcome__label {
+  margin-top: 20px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--soft);
+}
 .outcome__verdict {
-  margin-top: 26px;
+  margin-top: 2px;
 }
 .outcome__number {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 4px 22px;
-  margin-top: 14px;
+  margin-top: 10px;
 }
 .outcome__number .figure {
   color: var(--gold-text);
@@ -718,12 +725,12 @@ html.motion-ok :is(.sample__head, .home-facts) {
   text-wrap: balance;
 }
 .outcome__rows {
-  margin-top: 24px;
+  margin-top: 20px;
 }
 .outcome__rows > div {
   display: grid;
   gap: 4px 20px;
-  padding: 16px 0;
+  padding: 13px 0;
   border-top: 1px solid var(--line);
   font-size: 16px;
   line-height: 1.55;
@@ -780,7 +787,7 @@ html.motion-ok :is(.sample__head, .home-facts) {
 }
 .outcome__small {
   max-width: 60ch;
-  margin-top: 18px;
+  margin-top: 14px;
   font-size: 14px;
   font-weight: 500;
   line-height: 1.6;
@@ -791,7 +798,13 @@ html.motion-ok :is(.sample__head, .home-facts) {
   flex-wrap: wrap;
   align-items: center;
   gap: 10px 28px;
-  margin-top: 20px;
+  margin-top: 16px;
+}
+/* On the narrowest phones the button keeps to the column of text. */
+@media (max-width: 359px) {
+  .outcome .outcome__actions .mk-btn {
+    padding-inline: 18px;
+  }
 }
 @media (min-width: 480px) {
   .outcome__head {

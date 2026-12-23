@@ -160,7 +160,7 @@ export function answerSellOrRent(ctx: AdvisorContext): AnswerBody {
     method: `${report.assumptions.slice(-2).join(" ")} ${report.breakEven.sentence}`,
     sources: [ownSource(ctx)],
     gaps: [...report.risks, ...costGaps(ctx), ...loan],
-    actions: [GO.decisions, GO.rental],
+    actions: [GO.sellOrRent, GO.rental],
   };
 }
 

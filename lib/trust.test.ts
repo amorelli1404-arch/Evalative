@@ -37,6 +37,6 @@ describe("demonstration cases", () => {
 
   it("each say what the answer depends on", () => {
     expect(DEMONSTRATION_CASES.map((one) => one.id)).toEqual(["rent_vs_buy", "sell_vs_rent"]);
-    for (const one of DEMONSTRATION_CASES) expect(one.dependence).toMatch(/entered as .+\. .+\.$/);
+    for (const one of DEMONSTRATION_CASES) expect(one.dependence).toMatch(/set at .+\. .+ would come out ahead\.$/);
   });
 });

@@ -19,7 +19,7 @@ export const FIGURE_KINDS: Record<FigureKind, FigureKindCopy> = {
   sample: { label: "Sample data", meaning: "Made up for our sample home, to show how the dashboard works. Never a real address, listing or sale." },
   yours: { label: "Your figure", meaning: "You typed it in." },
   estimate: { label: "Estimate", meaning: "Worked out from the other figures, or a starting value we filled in. Check it for your own home." },
-  external: { label: "External data", meaning: "From a named outside source, with its date beside it. You only see this on a home that is connected to one." },
+  external: { label: "External data", meaning: "From a named outside source. You only see this on a home that is connected to one." },
 };
 
 /** The order they are explained in. */
@@ -30,6 +30,11 @@ export function figureKindOf(provenance: InputProvenance, isSampleHome: boolean)
   if (provenance === "your assumption") return "yours";
   if (provenance === "market data") return "external";
   return isSampleHome ? "sample" : "estimate";
+}
+
+/** The same for a figure worked out from others: as made up as the sample it rests on, and an estimate once anything else went in. */
+export function workedOutKindOf(sources: readonly InputProvenance[], isSampleHome: boolean): FigureKind {
+  return isSampleHome && sources.every((source) => source === "model estimate") ? "sample" : "estimate";
 }
 
 /** The views that work something out from the figures, and so explain them at the foot of the page. */

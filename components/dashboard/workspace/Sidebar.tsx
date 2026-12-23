@@ -79,6 +79,7 @@ function Row({ icon, label, isCurrent = false, isStrong = false, isCollapsed = f
       aria-label={isCollapsed ? label : undefined}
       aria-current={isCurrent ? "page" : undefined}
       aria-expanded={isExpanded}
+      data-guide={icon === "print" ? "print" : undefined}
       className={`ws-nav-item relative isolate w-full min-w-0 h-10 flex items-center text-left text-[14px] ${icon ? "gap-3" : "gap-2 pr-1"}`}
       style={{ fontFamily: TYPE.body.fontFamily, paddingLeft: ICON_INSET_PX, paddingRight: icon ? 12 : undefined, borderRadius: "var(--ws-radius)", color: isStrong ? COLORS.ink : COLORS.inkMuted, fontWeight: isStrong ? 600 : 500 }}
     >
@@ -155,7 +156,7 @@ function Sections({ activeSection, activeView, tier, visitedViews, onSelect, isC
     return step !== null && openedSteps.includes(step.stepKey);
   };
   return (
-    <nav aria-label="Workspace sections">
+    <nav aria-label="Workspace sections" data-guide="navigation">
       <ul className="flex flex-col gap-0.5">
         {WORKSPACE_SECTIONS.map((section) => {
           const isActive = section.key === activeSection.key;
@@ -165,7 +166,7 @@ function Sections({ activeSection, activeView, tier, visitedViews, onSelect, isC
             <li key={section.key}>
               <Row icon={section.key} label={section.label} isCollapsed={isCollapsed} isStrong={isActive} isCurrent={isActive && !hasViews} isExpanded={hasViews && !isCollapsed ? isActive : undefined} markerPlace={isActive && !isOpen ? activeView : undefined} onClick={() => onSelect(section.views[0].key)} />
               {isOpen && (
-                <ul className="ws-enter mt-0.5 mb-2 pl-1.5 flex flex-col gap-0.5" style={{ marginLeft: ICON_INSET_PX + 8, borderLeft: `1px solid ${COLORS.hairline}` }}>
+                <ul data-guide="views" className="ws-enter mt-0.5 mb-2 pl-1.5 flex flex-col gap-0.5" style={{ marginLeft: ICON_INSET_PX + 8, borderLeft: `1px solid ${COLORS.hairline}` }}>
                   {section.views.map((view) => {
                     const isCurrent = view.key === activeView;
                     return (

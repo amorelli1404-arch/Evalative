@@ -10,6 +10,7 @@
 import type { ConfirmedFigures } from "../enteredFigures";
 import type { TabKey } from "../../components/dashboard/PremiumDashboard";
 import type { RelevanceComparable, RelevanceSubject } from "../comparableRelevance";
+import type { DecisionId } from "../decisions";
 import type { KitchenPlan } from "../kitchenRenovation/planStorage";
 import type { PropertyAssumptions } from "../premiumTypes";
 import type { PlanProject } from "../renovationPlan";
@@ -135,6 +136,8 @@ export interface AnswerSource {
 export interface AnswerAction {
   label: string;
   tab: TabKey;
+  /** The decision to open the decisions view on. */
+  decision?: DecisionId;
 }
 
 /** "partial": answered, but something in it is a starting figure or missing. "missing": no figure is given. */

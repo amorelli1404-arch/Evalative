@@ -12,7 +12,8 @@
 import { forwardRef, useId } from "react";
 import { GO } from "../../../lib/advisor/figures";
 import type { ParamControl } from "../../../lib/advisor/params";
-import type { AdvisorAnswer, AdvisorQuestion, AnswerItem, AnswerSource, AnswerStatus, AssumptionSource, QuestionParams } from "../../../lib/advisor/types";
+import type { AdvisorAnswer, AdvisorQuestion, AnswerAction, AnswerItem, AnswerSource, AnswerStatus, AssumptionSource, QuestionParams } from "../../../lib/advisor/types";
+import type { DecisionId } from "../../../lib/decisions";
 import { Card, SecondaryButton } from "../cards";
 import type { TabKey } from "../PremiumDashboard";
 import { StatusDot } from "../states";
@@ -75,7 +76,7 @@ interface AnswerPanelProps {
   onParams: (params: QuestionParams) => void;
   titleOf: (question: AdvisorQuestion) => string;
   onAsk: (question: AdvisorQuestion) => void;
-  onNavigate: (tab: TabKey) => void;
+  onNavigate: (tab: TabKey, decision?: DecisionId) => void;
 }
 
 function Evidence({ answer }: { answer: AdvisorAnswer }) {
@@ -140,7 +141,7 @@ const AnswerPanel = forwardRef<HTMLHeadingElement, AnswerPanelProps>(function An
   const headingId = useId();
   const { canConnect } = useWorkspace();
   const possible = canConnect ? answer.actions : answer.actions.filter((action) => action.label !== GO.connect.label);
-  const [main, ...others] = possible.length === 0 && answer.actions.length > 0 ? [GO.addOwn] : possible;
+  const [main, ...others]: readonly AnswerAction[] = possible.length === 0 && answer.actions.length > 0 ? [GO.addOwn] : possible;
   return (
     <section aria-labelledby={headingId} className={SPACE.stack}>
       <Card isEmphasised>
@@ -155,8 +156,8 @@ const AnswerPanel = forwardRef<HTMLHeadingElement, AnswerPanelProps>(function An
               <NumberField key={answer.id} label={control.label} value={control.value} step={control.step} min={control.min} max={control.max} onChange={(value) => onParams(control.toParams(value))} />
             </div>
           )}
-          {main && <PrimaryButton onClick={() => onNavigate(main.tab)}>{main.label}</PrimaryButton>}
-          {others.map((action) => <SecondaryButton key={action.label} size="md" onClick={() => onNavigate(action.tab)}>{action.label}</SecondaryButton>)}
+          {main && <PrimaryButton onClick={() => onNavigate(main.tab, main.decision)}>{main.label}</PrimaryButton>}
+          {others.map((action) => <SecondaryButton key={action.label} size="md" onClick={() => onNavigate(action.tab, action.decision)}>{action.label}</SecondaryButton>)}
         </div>
       </Card>
       <div className="grid lg:grid-cols-12 items-start gap-4">

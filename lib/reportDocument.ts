@@ -14,6 +14,7 @@
  * print dialogue only and must not be sent to the backend PDF route.
  */
 
+import { FIGURE_KINDS, figureKindOf } from "./figureKinds";
 import { rentAndCostClause } from "./growthCopy";
 import type { FinancingOutput, PropertyAssumptions } from "./premiumTypes";
 import { decideRentVsBuy, decideSellVsRent, type DecisionReady } from "./decisions";
@@ -323,13 +324,6 @@ function signedPercent(value: number | null): string {
   if (value === null || !Number.isFinite(value)) return NO_FIGURE;
   return `${value < 0 ? MINUS : "+"}${Math.abs(value).toFixed(1)}%`;
 }
-
-/** The same words the Scenarios section uses for where an input came from. */
-const PROVENANCE_LABEL: Record<InputProvenance, string> = {
-  "market data": "External data",
-  "model estimate": "Estimate",
-  "your assumption": "Your figure",
-};
 
 /** "Dec 19, 2026", from the reader's local calendar date. */
 export function formatGeneratedOn(generatedOn: Date): string {
@@ -671,12 +665,13 @@ function riskSection(input: ReportInput): ReportSection {
 
 function assumptionsSection(input: ReportInput): ReportSection {
   const provenance = input.assumptionProvenance;
+  const isSampleHome = input.isDemo && !input.ownProperty;
   const table: ReportTable = {
     caption: "Every figure the model was given",
     columns: provenance ? ["Assumption", "Value", "Source"] : ["Assumption", "Value"],
     rows: ASSUMPTION_KEYS.map((key) => {
       const cells = [ASSUMPTION_LABEL[key], formatAssumption(key, input.assumptions[key])];
-      return provenance ? [...cells, PROVENANCE_LABEL[provenance[key]]] : cells;
+      return provenance ? [...cells, FIGURE_KINDS[figureKindOf(provenance[key], isSampleHome)].label] : cells;
     }),
   };
   return section("assumptions", input.isDemo, {

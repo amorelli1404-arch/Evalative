@@ -1,0 +1,52 @@
+/* The help mark beside an input's name (Term.tsx): as tall as a finger needs on a phone, no taller than the name it stands beside. */
+.mark {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  margin-block: -4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--ws-ink-muted);
+  cursor: help;
+}
+
+.glyph {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 17px;
+  height: 17px;
+  border: 1px solid var(--ws-ink-faint);
+  border-radius: 50%;
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 1;
+  transition: color var(--ws-fast) ease, border-color var(--ws-fast) ease;
+}
+
+.mark:hover .glyph,
+.mark:focus-visible .glyph {
+  color: var(--ws-accent);
+  border-color: var(--ws-accent);
+}
+
+/* 44 by 44 for a finger. It reaches up and to the right, so the name beside it and the box under it keep their own presses. */
+@media (pointer: coarse), (max-width: 767px) {
+  .mark::after {
+    content: "";
+    position: absolute;
+    inset: -18px -18px -2px -2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .glyph {
+    transition: none;
+  }
+}

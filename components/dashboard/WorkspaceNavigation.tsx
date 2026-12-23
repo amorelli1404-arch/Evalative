@@ -52,7 +52,7 @@ export function BottomTabBar({ activeSection, onSelect }: Pick<NavProps, "active
       // Solid: a blur behind it would be worked out again for every frame of a scroll.
       style={{ backgroundColor: COLORS.paper, borderTop: `1px solid ${COLORS.hairline}` }}
     >
-      <ul className="relative grid grid-cols-6 max-w-xl mx-auto">
+      <ul data-guide="navigation" className="relative grid grid-cols-6 max-w-xl mx-auto">
         {/* One marker for all six, moved by CSS alone: it slides while the next section is being drawn. */}
         <li aria-hidden="true" className="ws-bottom-marker absolute left-0 top-0 pointer-events-none" style={{ width: `${100 / WORKSPACE_SECTIONS.length}%`, transform: `translateX(${activeIndex * 100}%)` }}>
           <span className="block mx-auto" style={{ width: 28, height: 2, backgroundColor: COLORS.accent, borderRadius: 1 }} />
@@ -92,7 +92,7 @@ export function ViewPills({ activeSection, activeView, tier, isSidebarCollapsed,
   }, [activeView]);
   if (activeSection.views.length < 2) return null;
   return (
-    <nav ref={stripRef} aria-label={`${activeSection.label} views`} className={`ws-scroll no-print mb-5 -mx-1 overflow-x-auto ${isSidebarCollapsed ? "" : "lg:hidden"}`}>
+    <nav ref={stripRef} data-guide="views" aria-label={`${activeSection.label} views`} className={`ws-scroll no-print mb-5 -mx-1 overflow-x-auto ${isSidebarCollapsed ? "" : "lg:hidden"}`}>
       {/* The padding leaves room for the focus ring, which the scrolling strip would otherwise clip. */}
       <ul className="flex gap-1.5 min-w-max p-1.5">
         {activeSection.views.map((view) => {

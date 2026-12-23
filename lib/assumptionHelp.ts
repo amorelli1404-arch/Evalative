@@ -15,7 +15,7 @@ export const ASSUMPTION_HELP: Record<AssumptionKey, string> = {
   livingAreaSqft: "The heated floor space. It's on the listing or the tax record.",
   monthlyRent: "What you pay in rent now, or what this home would rent for.",
   interestRatePercent: "The rate on your mortgage, or on a lender's quote.",
-  loanTermYears: "How many years the mortgage runs. Most run 30 or 15.",
+  loanTermYears: "How many years of payments are left. For a new mortgage, its full length: most run 30 or 15.",
   downPaymentPercent: "The share paid in cash. If you own the home already, the share you no longer owe.",
   annualHoa: "Homeowners association fees for a full year. Enter 0 if there are none.",
   annualInsurance: "Homeowners insurance for a full year. Use your policy or a quote.",

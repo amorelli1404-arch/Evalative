@@ -41,7 +41,7 @@ export default function Proof() {
       </h2>
       <p className="about-proof__lede">
         These are demonstration cases, not customers. Each one is our sample home, worked out by the same formulas you&apos;ll use. Open one and
-        change any number.
+        change any number. The dashboard keeps your changes; to see these cases again, reset the inputs under Investment.
       </p>
       <Words testimonials={publishable(TESTIMONIALS)} />
       <StaggerRise as="ul" role="list" className="about-proof__cases">

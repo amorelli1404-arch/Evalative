@@ -89,13 +89,13 @@ export function RateTracking({ rates, homeValue, isDemo = false }: { rates: Mort
         <div className="mt-3"><SourceNote>{endSentence(rates.attribution)}</SourceNote></div>
       </Card>
 
-      <Card titleId="rate-effect-title" title="Price effect at your assumption" tag="Your figure">
+      <Card titleId="rate-effect-title" title="What it could do to the price" tag={isDemo ? "Sample data" : "Estimate"}>
         <RangeField
           label="% price change per 1 point of rates" display={`${sensitivityCoefficient.toFixed(1)}%`}
           value={sensitivityCoefficient} min={0.4} max={2.0} step={0.1} onChange={setSensitivityCoefficient}
         />
         <p style={{ ...TYPE.heroFigure, color: impactColor }}>{signedPercent(result.projectedLocalPriceImpactPercent)}</p>
-        <p className="mt-1 tabular-nums" style={{ ...TYPE.body, fontFamily: FONT_FAMILY.mono, color: impactColor }}>≈ {formatSignedCurrency(dollarImpact)} on your home</p>
+        <p className="mt-1 tabular-nums" style={{ ...TYPE.body, fontFamily: FONT_FAMILY.mono, color: impactColor }}>≈ {formatSignedCurrency(dollarImpact)} on {isDemo ? "the sample home" : "this home"}</p>
         <p className="mt-3" style={{ ...TYPE.body, color: COLORS.ink }}>{result.interpretation}</p>
         <p className="mt-2" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
           {summary.change4wPctPoints === null ? "No 4-week rate change is available to apply yet." : `Applies the rate change of the last 4 weeks (${signedPoints(summary.change4wPctPoints)}).`}
