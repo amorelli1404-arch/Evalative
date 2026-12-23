@@ -1,255 +1,281 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import { createPortal } from "react-dom";
+import { TAPES } from "../../lib/calcTape";
+import { SAMPLES, SAMPLE_ORDER, type SampleDecision } from "../../lib/marketingSamples";
+import { SAMPLE_PLACE, THIN_DATA_SAMPLE, toCardContent } from "./SampleEvaluations";
+import { StatusTag } from "./ui";
+import Parts from "./verdict/Parts";
+import Tabs from "./verdict/Tabs";
+import Working from "./verdict/Working";
+import "./verdict/report.css";
+
+/**
+ * components/marketing/SampleReportModal.tsx
+ *
+ * The sample report: a dark sheet over the page. The Verdict tab is one of
+ * the sample verdicts (lib/marketingSamples.ts, computed by the demo engine)
+ * with the working behind its figure (lib/calcTape.ts), and what a refusal
+ * looks like. The Decision journal and Full report tabs describe planned
+ * features and are labelled as such; their illustrations carry no dated
+ * history and no invented figures.
+ *
+ * Behaviour: the dialog is portalled to <body>, and while it is open every
+ * other top-level child of <body> gets the `inert` attribute, so the page
+ * behind it can't be clicked, focused or read by a screen reader. Focus
+ * moves to the dialog heading on open, Tab is trapped inside the dialog,
+ * Escape and the backdrop close it, focus returns to the opener, and page
+ * scroll is locked while it is open. All of that ends the moment it is
+ * closed; the sheet itself is in the page 200 ms longer, to fade. Printing
+ * while it is open prints the report.
+ */
+
+const EXIT_MS = 200;
 
 type TabId = "verdict" | "journal" | "deep_dive";
 
-const TABS: { id: TabId; label: string }[] = [
-  { id: "verdict", label: "The Verdict Card" },
-  { id: "journal", label: "Decision Journal" },
-  { id: "deep_dive", label: "Quarterly Deep-Dive PDF" },
+/** In two pieces: on small phones each has its own line. */
+const planned = (first: string, second: string) => (
+  <>
+    <span>{first}</span> <span>{second}</span> <span className="report__soon">planned</span>
+  </>
+);
+const TABS: { id: TabId; label: ReactNode }[] = [
+  { id: "verdict", label: "Verdict" },
+  { id: "journal", label: planned("Decision", "journal") },
+  { id: "deep_dive", label: planned("Full report", "(PDF)") },
 ];
 
-const JOURNAL_ENTRIES = [
-  { month: "March 2026", equityChange: "Baseline", rate: "6.8%", note: "Initial verdict: Renovate now — kitchen remodel projected at 108% ROI." },
-  { month: "April 2026", equityChange: "+$3,100", rate: "6.7%", note: "Local comps ticked up. Verdict held steady." },
-  { month: "May 2026", equityChange: "+$2,400", rate: "6.9%", note: "Rate rose slightly; recoup margin narrowed but stayed favorable." },
-  { month: "June 2026", equityChange: "+$5,800", rate: "6.6%", note: "Rate dropped. Verdict reaffirmed with higher confidence (84% → 89%)." },
-];
+const FOCUSABLE = "button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
-const HOTSPOTS = [
-  { id: 1, top: "18%", left: "12%", title: "Confidence Score", body: "84% confidence — derived from comparable-sale density, data recency, and cross-scenario model agreement for this address." },
-  { id: 2, top: "42%", left: "68%", title: "Projected Value Added", body: "The modeled dollar value this decision adds, net of estimated project or transaction costs, compared to doing nothing." },
-  { id: 3, top: "72%", left: "20%", title: "Comparable Sales", body: "The three most recent, closest comparable sales used to ground this quarter's number — with distance and sale date shown." },
-];
+function Verdict({ decision }: { decision: SampleDecision }) {
+  const sample = SAMPLES[decision];
+  return (
+    <>
+      <Parts cards={[toCardContent(sample)]} place={`${sample.tab}. ${SAMPLE_PLACE}`} note="A sample score. Below a set minimum, the card is designed to give no verdict at all." />
+      <section className="report__part" aria-labelledby="sample-report-working">
+        <div>
+          <h3 id="sample-report-working" className="report__title">
+            How the number was made
+          </h3>
+          <p className="report__quiet">Sample inputs. The formulas are the ones in the demo.</p>
+        </div>
+        <Working lines={TAPES[decision]} labelledBy="sample-report-working" />
+      </section>
+      <section className="report__part" aria-labelledby="sample-report-thin">
+        <div>
+          <h3 id="sample-report-thin" className="report__title">
+            {THIN_DATA_SAMPLE.verdict}
+          </h3>
+          <p className="report__quiet">Planned, illustration of a refusal</p>
+        </div>
+        <div className="report__text">
+          <p>{THIN_DATA_SAMPLE.reason}</p>
+          <p>{THIN_DATA_SAMPLE.next}</p>
+        </div>
+      </section>
+    </>
+  );
+}
 
-export default function SampleReportModal({
-  open,
-  onClose,
-  initialTab = "verdict",
-}: {
+function Journal({ decision }: { decision: SampleDecision }) {
+  const sample = SAMPLES[decision];
+  // Month 1 restates the sample; later rows are qualitative only, so nothing here reads as real tracked history.
+  const entries: [month: string, note: string][] = [
+    ["Month 1", `Starting verdict: ${sample.verdict}. ${sample.number} ${sample.numberCaption}; confidence ${sample.confidence}%.`],
+    ["Month 2", "Illustration: nearby sale prices move a little. The verdict holds."],
+    ["Month 3", "Illustration: a cost assumption changes. The margin narrows, and the verdict still holds."],
+    ["Month 4", "Illustration: the numbers are re-run again. The verdict is unchanged."],
+  ];
+  return (
+    <>
+      <StatusTag tone="soon" onDark />
+      <p className="report__lead">
+        Planned: Evalative will re-run the numbers each month and log what changed, so you can see whether a verdict still holds before you act on
+        it. Nothing is tracked today; the rows below illustrate the idea on the sample home.
+      </p>
+      <p className="report__quiet">Illustration of a planned feature</p>
+      <ol className="report__rows">
+        {entries.map(([month, note]) => (
+          <li key={month}>
+            <strong>{month}</strong>
+            <p>{note}</p>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
+function FullReport({ decision }: { decision: SampleDecision }) {
+  const sample = SAMPLES[decision];
+  const parts: [title: string, body: string][] = [
+    [
+      "Confidence score",
+      "Sample confidence score. In the live product, confidence is designed to reflect how much recent local data supports the number; below a minimum, the card will say \u201cnot enough data\u201d.",
+    ],
+    ["The number", `In this sample, ${sample.number} ${sample.numberCaption}, computed by the demo formulas on the sample home.`],
+    ["Comparable sales", "Planned: the comparable sales behind the number, once live sales data is connected."],
+  ];
+  return (
+    <>
+      <StatusTag tone="soon" onDark />
+      <p className="report__lead">
+        Planned: a full report you can save as a PDF, with the inputs, the assumptions you can change, and the math behind the verdict.
+      </p>
+      <p className="report__quiet">Illustration of a planned feature</p>
+      <ol className="report__rows">
+        {parts.map(([title, body]) => (
+          <li key={title}>
+            <strong>{title}</strong>
+            <p>{body}</p>
+          </li>
+        ))}
+      </ol>
+    </>
+  );
+}
+
+export interface SampleReportModalProps {
   open: boolean;
   onClose: () => void;
-  initialTab?: TabId;
-}) {
-  const [tab, setTab] = useState<TabId>(initialTab);
-  const [activeHotspot, setActiveHotspot] = useState<number>(1);
+  /** Which sample verdict the report is about. Default: the one the cover and chapter 03 open with. */
+  decision?: SampleDecision;
+}
+
+export default function SampleReportModal({ open, onClose, decision = SAMPLE_ORDER[0] }: SampleReportModalProps) {
+  const [tab, setTab] = useState<TabId>("verdict");
+  // Closed, the sheet stays in the page just long enough to fade; opened again meanwhile, it turns back.
+  const [wasOpen, setWasOpen] = useState(open);
+  const [leaving, setLeaving] = useState(false);
+  if (open !== wasOpen) {
+    setWasOpen(open);
+    setLeaving(!open);
+  }
+  const boxRef = useRef<HTMLDivElement>(null);
+  const backdropRef = useRef<HTMLDivElement>(null);
+  const headingRef = useRef<HTMLHeadingElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
+  /** Whether the press began on the dark ground: marking text and letting go beside the sheet doesn't close it. */
+  const pressedBeside = useRef(false);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
 
   useEffect(() => {
     if (!open) return;
-    setTab(initialTab);
+    setTab("verdict");
+    const opener = document.activeElement as HTMLElement | null;
+    headingRef.current?.focus({ preventScroll: true });
     const handleKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") onClose();
+      if (e.key === "Escape") {
+        e.preventDefault();
+        onCloseRef.current();
+        return;
+      }
+      if (e.key !== "Tab") return;
+      // Keep keyboard focus inside the dialog.
+      const box = boxRef.current;
+      const items = box ? Array.from(box.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => el.tabIndex >= 0) : [];
+      if (items.length === 0) return;
+      const first = items[0];
+      const last = items[items.length - 1];
+      const current = document.activeElement as HTMLElement | null;
+      const inside = !!current && items.includes(current);
+      if (e.shiftKey && (current === first || !inside)) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && (current === last || !inside)) {
+        e.preventDefault();
+        first.focus();
+      }
     };
     window.addEventListener("keydown", handleKey);
+    // The Back button closes the report. Android's Chrome asks a CloseWatcher; elsewhere the browser goes one page back,
+    // and the report must not stay open over it.
+    const goBack = () => onCloseRef.current();
+    const Watcher = (window as Window & { CloseWatcher?: new () => { onclose: (() => void) | null; destroy: () => void } }).CloseWatcher;
+    const watcher = Watcher ? new Watcher() : null;
+    if (watcher) watcher.onclose = goBack;
+    window.addEventListener("popstate", goBack);
+    const prevOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
+    // Make the rest of the page inert. Only elements we changed are restored,
+    // so anything that was already inert stays that way.
+    const backdrop = backdropRef.current;
+    const madeInert: Element[] = [];
+    Array.from(document.body.children).forEach((el) => {
+      if (el === backdrop || el.hasAttribute("inert")) return;
+      el.setAttribute("inert", "");
+      madeInert.push(el);
+    });
     return () => {
       window.removeEventListener("keydown", handleKey);
-      document.body.style.overflow = "";
+      window.removeEventListener("popstate", goBack);
+      watcher?.destroy();
+      document.body.style.overflow = prevOverflow;
+      // Remove inert before returning focus, or the opener can't take it.
+      madeInert.forEach((el) => el.removeAttribute("inert"));
+      opener?.focus?.({ preventScroll: true });
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, onClose]);
+  }, [open]);
 
-  if (!open) return null;
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = window.setTimeout(() => setLeaving(false), EXIT_MS);
+    return () => window.clearTimeout(timer);
+  }, [leaving]);
 
-  const activeHotspotData = HOTSPOTS.find((h) => h.id === activeHotspot)!;
+  if ((!open && !leaving) || typeof document === "undefined") return null;
 
-  return (
+  const pick = (id: TabId) => {
+    setTab(id);
+    scrollRef.current?.scrollTo({ top: 0 });
+  };
+
+  return createPortal(
     <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-label="Sample report preview"
-      style={{ backgroundColor: "rgba(20,20,20,0.6)" }}
-      onClick={onClose}
+      ref={backdropRef}
+      data-lenis-prevent=""
+      data-leaving={open ? undefined : ""}
+      className="evening-dialog report-room mk-focus-dark"
+      onPointerDown={(e) => {
+        pressedBeside.current = e.target === e.currentTarget;
+      }}
+      onClick={(e) => {
+        if (pressedBeside.current && e.target === e.currentTarget) onClose();
+      }}
     >
-      <div
-        className="w-full max-w-3xl max-h-[88vh] overflow-y-auto rounded-sm"
-        style={{ backgroundColor: "#FFFFFF" }}
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="flex items-start justify-between px-6 pt-6 pb-2 sticky top-0 z-10" style={{ backgroundColor: "#FFFFFF" }}>
+      <div ref={boxRef} role="dialog" aria-modal="true" aria-labelledby="sample-report-title" className="report">
+        <div className="report__head">
           <div>
-            <span className="text-xs uppercase tracking-wide block mb-1" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
-              Sample report
-            </span>
-            <h2 style={{ fontFamily: FONT_FAMILY.display, fontSize: "22px", fontWeight: 600, color: COLORS.ink }}>
-              What you actually get
+            <h2 id="sample-report-title" ref={headingRef} tabIndex={-1} className="report__name">
+              What a verdict looks like (sample)
             </h2>
+            <StatusTag tone="sample" onDark />
           </div>
-          <button
-            onClick={onClose}
-            aria-label="Close sample report"
-            className="w-9 h-9 rounded-full flex items-center justify-center shrink-0 transition-colors duration-150 hover:bg-black/5"
-            style={{ color: COLORS.ink }}
-          >
-            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-              <path d="M6 6l12 12M18 6L6 18" />
+          <button type="button" onClick={onClose} aria-label="Close" className="report__close" data-magnet="">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round">
+              <path d="M5 5l14 14M19 5L5 19" />
             </svg>
           </button>
         </div>
 
-        <div className="px-6">
-          <div className="flex gap-1 overflow-x-auto border-b" style={{ borderColor: COLORS.hairline }}>
-            {TABS.map((t) => (
-              <button
-                key={t.id}
-                onClick={() => setTab(t.id)}
-                className="px-3 py-3 text-xs sm:text-sm whitespace-nowrap transition-colors duration-150"
-                style={{
-                  fontFamily: FONT_FAMILY.body,
-                  color: tab === t.id ? COLORS.ink : COLORS.inkMuted,
-                  borderBottom: tab === t.id ? `2px solid ${COLORS.moss}` : "2px solid transparent",
-                  fontWeight: tab === t.id ? 600 : 400,
-                }}
-              >
-                {t.label}
-              </button>
-            ))}
+        <Tabs label="Sample report sections" items={TABS} active={tab} onSelect={pick} idPrefix="sample-report-tab-" panelId="sample-report-panel" className="report-tabs" />
+
+        <div ref={scrollRef} className="report__scroll">
+          <div id="sample-report-panel" role="tabpanel" aria-labelledby={`sample-report-tab-${tab}`} tabIndex={0} className="report__panel">
+            <div key={tab} className="mk-swap">
+              {tab === "verdict" ? <Verdict decision={decision} /> : tab === "journal" ? <Journal decision={decision} /> : <FullReport decision={decision} />}
+            </div>
           </div>
-        </div>
-
-        <div className="px-6 py-6">
-          {tab === "verdict" && (
-            <div className="max-w-md mx-auto rounded-sm overflow-hidden" style={{ border: `1px solid ${COLORS.hairline}` }}>
-              <div style={{ height: "3px", backgroundColor: COLORS.moss }} />
-              <div className="px-5 pt-4 pb-5">
-                <h3 className="text-[20px] mb-3" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
-                  🟢 Worth it right now
-                </h3>
-                <div className="rounded-sm px-4 py-3 mb-4" style={{ backgroundColor: COLORS.mossSoft }}>
-                  <span style={{ fontFamily: FONT_FAMILY.mono, fontSize: "15px", color: COLORS.ink }}>
-                    Est. $31,600 value added vs. $28,000 cost (113% return)
-                  </span>
-                </div>
-                <p className="text-sm mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-                  Your local market is appreciating faster than the national average, which is boosting
-                  returns on this kind of project above what&apos;s typical elsewhere.
-                </p>
-                <p className="text-sm mb-4" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                  Next: Get 2-3 contractor quotes now to lock in current pricing.
-                </p>
-                <div className="flex items-center gap-4 pt-3" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-                  <span className="flex items-center gap-1 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><circle cx="12" cy="12" r="10" /><path d="M12 6v6l4 2" /></svg>
-                    Updated 3d ago
-                  </span>
-                  <span className="flex items-center gap-1 text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5"><path d="M12 2l3 7h7l-5.5 4.5L18 21l-6-4.5L6 21l1.5-7.5L2 9h7z" /></svg>
-                    84% confidence
-                  </span>
-                </div>
-              </div>
-            </div>
-          )}
-
-          {tab === "journal" && (
-            <div className="max-w-lg mx-auto">
-              <p className="text-sm mb-6" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                Every month, we re-run the numbers and log what changed — so you can see whether the
-                verdict still holds before you act on it.
-              </p>
-              <div className="flex flex-col">
-                {JOURNAL_ENTRIES.map((entry, i) => (
-                  <div key={entry.month} className="flex gap-4">
-                    <div className="flex flex-col items-center">
-                      <div className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: COLORS.moss }} />
-                      {i < JOURNAL_ENTRIES.length - 1 && <div className="w-px flex-1" style={{ backgroundColor: COLORS.hairline }} />}
-                    </div>
-                    <div className="pb-6">
-                      <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1 mb-1">
-                        <span className="text-sm font-semibold" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-                          {entry.month}
-                        </span>
-                        <span className="text-xs" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.moss }}>
-                          Equity {entry.equityChange}
-                        </span>
-                        <span className="text-xs" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
-                          Rate {entry.rate}
-                        </span>
-                      </div>
-                      <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                        {entry.note}
-                      </p>
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {tab === "deep_dive" && (
-            <div className="grid md:grid-cols-[1fr_260px] gap-6">
-              <div
-                className="relative rounded-sm mx-auto w-full max-w-sm aspect-[8.5/11] p-5"
-                style={{ border: `1px solid ${COLORS.hairline}`, backgroundColor: "#FDFCF9" }}
-              >
-                <span className="text-[9px] uppercase tracking-wide" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.inkMuted }}>
-                  Q2 2026 Deep-Dive · 412 Maple St
-                </span>
-                <div className="mt-3 h-3 rounded-sm" style={{ backgroundColor: COLORS.hairline, width: "70%" }} />
-                <div className="mt-2 h-2 rounded-sm" style={{ backgroundColor: COLORS.hairline, width: "45%" }} />
-                <div className="mt-5 flex items-end gap-1.5 h-16">
-                  {[40, 55, 48, 70, 62, 80].map((h, i) => (
-                    <div key={i} className="flex-1 rounded-t-sm" style={{ height: `${h}%`, backgroundColor: COLORS.mossSoft }} />
-                  ))}
-                </div>
-                <div className="mt-5 flex flex-col gap-1.5">
-                  <div className="h-2 rounded-sm" style={{ backgroundColor: COLORS.hairline, width: "90%" }} />
-                  <div className="h-2 rounded-sm" style={{ backgroundColor: COLORS.hairline, width: "85%" }} />
-                  <div className="h-2 rounded-sm" style={{ backgroundColor: COLORS.hairline, width: "60%" }} />
-                </div>
-                <div className="mt-5 grid grid-cols-3 gap-1.5">
-                  {[0, 1, 2].map((i) => (
-                    <div key={i} className="h-8 rounded-sm" style={{ backgroundColor: COLORS.hairline }} />
-                  ))}
-                </div>
-
-                {HOTSPOTS.map((h) => (
-                  <button
-                    key={h.id}
-                    onClick={() => setActiveHotspot(h.id)}
-                    aria-label={`Show explanation for ${h.title}`}
-                    className="absolute w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold transition-transform duration-150 hover:scale-110"
-                    style={{
-                      top: h.top,
-                      left: h.left,
-                      backgroundColor: activeHotspot === h.id ? COLORS.moss : COLORS.gold,
-                      color: "#FFFFFF",
-                      fontFamily: FONT_FAMILY.mono,
-                      boxShadow: "0 2px 8px rgba(0,0,0,0.25)",
-                    }}
-                  >
-                    {h.id}
-                  </button>
-                ))}
-              </div>
-
-              <div className="rounded-sm p-4" style={{ backgroundColor: COLORS.mossSoft, height: "fit-content" }}>
-                <span className="text-[11px] uppercase tracking-wide block mb-2" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.moss }}>
-                  Hotspot {activeHotspotData.id}
-                </span>
-                <h4 className="text-sm mb-2" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
-                  {activeHotspotData.title}
-                </h4>
-                <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.ink }}>
-                  {activeHotspotData.body}
-                </p>
-                <p className="text-xs mt-3" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                  Tap another numbered marker to explore more of the page.
-                </p>
-              </div>
-            </div>
-          )}
-        </div>
-
-        <div className="px-6 pb-6 pt-2 text-center">
-          <span className="text-xs" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-            Sample data shown for illustration — your report is built from your own property.
-          </span>
+          <p className="report__foot">
+            Sample data on a sample home. An estimate, not an appraisal or financial advice. Reports built from your own property are planned and not
+            available yet.
+          </p>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

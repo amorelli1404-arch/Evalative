@@ -1,0 +1,178 @@
+/* Chapter 03 "Get your verdict" (chapters/ChVerdict.tsx): the photo has the
+   first screen; then one large sheet of glass comes up over it. What is
+   typeset on the sheet is in cards/cards.css. */
+
+.verdict-view {
+  position: relative;
+  padding-bottom: clamp(72px, 13svh, 136px);
+}
+/* The veils scroll with the words, so each word keeps the ground it was
+   measured on (e2e/contrast-photo.spec.ts). First, dusk settles in the room
+   towards the sheet. Its stops count from the foot of the opener (84svh), where
+   title and lede stand, about 215px high. */
+.verdict-view::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    rgb(var(--veil) / 0.36) 0,
+    rgb(var(--veil) / 0) 20svh,
+    rgb(var(--veil) / 0.06) calc(84svh - 450px),
+    rgb(var(--veil) / 0.64) calc(84svh - 225px),
+    rgb(var(--veil) / 0.7) calc(84svh - 150px),
+    rgb(var(--veil) / 0.66) 84svh,
+    rgb(var(--veil) / 0.56) 100%
+  );
+}
+.verdict-view__open {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  min-height: 84svh;
+  padding-top: 132px;
+  padding-bottom: clamp(36px, 6svh, 56px);
+}
+
+/* ---- The sheet ------------------------------------------------------------ */
+.verdict-sheet {
+  padding: 8px 20px 24px;
+}
+.verdict-sheet__head {
+  display: flex;
+  flex-direction: column-reverse;
+  border-bottom: 1px solid var(--line);
+}
+.verdict-sheet__head .status-tag {
+  padding-top: 14px;
+}
+.verdict-sheet__panel {
+  padding-block: 26px 28px;
+  border-radius: 4px;
+}
+.verdict-sheet__panel:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: -2px;
+}
+.verdict-sheet__foot {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 16px;
+  padding-top: 24px;
+  border-top: 1px solid var(--line);
+}
+.verdict-sheet__foot > p {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--soft);
+}
+.verdict-sheet__foot > p span {
+  display: inline-block;
+  text-wrap: balance;
+}
+.verdict-sheet__foot > div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: stretch;
+  gap: 8px;
+}
+.verdict-sheet__foot .text-link {
+  align-self: center;
+  white-space: nowrap;
+}
+@media (min-width: 640px) {
+  .verdict-sheet {
+    padding: 12px 36px 32px;
+  }
+  .verdict-sheet__head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .verdict-sheet__head .status-tag {
+    padding-top: 0;
+  }
+  .verdict-sheet__panel {
+    padding-block: 32px 36px;
+  }
+  .verdict-sheet__foot > div {
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 28px;
+  }
+}
+@media (min-width: 1024px) {
+  /* Wide windows: only the side the words stand on is dark, the room and the sea stay clear. */
+  .verdict-view::before {
+    background: linear-gradient(
+      180deg,
+      rgb(var(--veil) / 0.36) 0,
+      rgb(var(--veil) / 0) 20svh,
+      rgb(var(--veil) / 0.04) 44svh,
+      rgb(var(--veil) / 0.46) 92svh,
+      rgb(var(--veil) / 0.56) 100%
+    );
+  }
+  /* As far as the lede reaches: 712px from the left at 1024. */
+  .verdict-view::after {
+    content: "";
+    position: absolute;
+    inset: 0 0 auto;
+    z-index: -1;
+    height: 108svh;
+    background: linear-gradient(90deg, rgb(var(--veil) / 0.8) 0, rgb(var(--veil) / 0.68) 30%, rgb(var(--veil) / 0.48) max(48%, 712px), rgb(var(--veil) / 0) max(70%, 940px));
+    -webkit-mask-image: linear-gradient(180deg, rgb(0 0 0 / 0.5), #000 45%, #000 76%, transparent);
+    mask-image: linear-gradient(180deg, rgb(0 0 0 / 0.5), #000 45%, #000 76%, transparent);
+  }
+  .verdict-sheet {
+    padding: 14px 48px 36px;
+  }
+  .verdict-sheet__panel {
+    padding-block: 40px 44px;
+  }
+  .verdict-sheet__foot {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+    padding-top: 28px;
+  }
+  .verdict-sheet__foot > div {
+    flex-direction: row;
+  }
+}
+
+/* The tabs and both buttons need JS; without it the sheet is one plain sample. */
+html:not(.js) .verdict-sheet :is(.quiet-tabs, .verdict-sheet__foot > div) {
+  display: none;
+}
+html:not(.js) .verdict-sheet__head {
+  padding-block: 10px 14px;
+}
+
+/* One entrance: the sheet rises, the line is drawn. (The figure counts by itself, numbers/Figure.tsx.) */
+html.motion-ok .verdict-sheet:not([data-seen]) {
+  transform: translateY(64px);
+}
+html.motion-ok .verdict-sheet__panel:not([data-seen]) .part__line::after {
+  transform: scaleX(0);
+}
+html.motion-ok .verdict-sheet {
+  transition: transform 1100ms var(--ease-enter);
+}
+html.motion-ok .verdict-sheet .part__line::after {
+  transition: transform 1300ms var(--ease-enter);
+}
+
+@media print {
+  .verdict-view__open {
+    min-height: 0;
+  }
+  .verdict-sheet__foot > div {
+    display: none;
+  }
+}

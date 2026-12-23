@@ -1,36 +1,68 @@
 import type { Metadata } from "next";
-import { Playfair_Display, Montserrat, IBM_Plex_Mono, Inter, Cormorant_Garamond } from "next/font/google";
 import localFont from "next/font/local";
 import { ClerkProvider } from "@clerk/nextjs";
-import { COLORS } from "../lib/design-tokens";
+import { CLERK_APPEARANCE } from "../lib/clerk-appearance";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_SOCIAL_DESCRIPTION, SITE_TITLE, SITE_URL } from "../lib/site";
 import "./globals.css";
 
-const playfair = Playfair_Display({ subsets: ["latin"], weight: ["500", "600", "700"], variable: "--font-playfair", display: "swap" });
-const montserrat = Montserrat({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-montserrat", display: "swap" });
-const plexMono = IBM_Plex_Mono({ subsets: ["latin"], weight: ["400", "500"], variable: "--font-plex-mono", display: "swap" });
-// The property workspace's typeface (components/dashboard/theme.ts). Fixed
-// weights, not the variable file: see the note on Archivo below.
-const inter = Inter({ subsets: ["latin"], weight: ["400", "500", "600"], variable: "--font-inter", display: "swap" });
-// The wordmark's kind of serif, for names on the dashboard only, so other pages never fetch it.
-const cormorant = Cormorant_Garamond({ subsets: ["latin"], weight: ["500", "600"], variable: "--font-cormorant", display: "swap", preload: false });
-// Marketing-site-only typeface (components/marketing/tokens.ts) -- the
-// dashboard uses Inter. Self-hosted (public/fonts/archivo)
-// rather than next/font/google: Archivo is a variable font that intermittently
-// crashes Next 14's google-font loader at build time (upstream bug, fixed only
-// in Next 16.4.3+), so fetching it from Google at build time is unreliable.
+// Every typeface is in the repository (public/fonts, latin, SIL OFL), so a
+// build never waits for Google: next/font/google 14 fails whenever Google answers with a font address
+// that has no file ending, which happens now and then.
+// Cormorant Garamond: the letters of the logo, for every heading.
+const cormorant = localFont({
+  src: "../public/fonts/cormorant/CormorantGaramond-latin.woff2",
+  weight: "500 600",
+  variable: "--font-cormorant",
+  display: "swap",
+  adjustFontFallback: "Times New Roman",
+});
+const montserrat = localFont({
+  src: "../public/fonts/montserrat/Montserrat-latin.woff2",
+  weight: "400 700",
+  variable: "--font-montserrat",
+  display: "swap",
+});
+
+// The property workspace's typefaces (components/dashboard/theme.ts): Inter for everything read or
+// compared, Plex Mono and Archivo in the contractor's report. Not preloaded, so the public pages never fetch them.
+const inter = localFont({
+  src: "../public/fonts/inter/Inter-latin.woff2",
+  weight: "400 700",
+  variable: "--font-inter",
+  display: "swap",
+  preload: false,
+});
+const plexMono = localFont({
+  src: [
+    { path: "../public/fonts/plex-mono/IBMPlexMono-400-latin.woff2", weight: "400" },
+    { path: "../public/fonts/plex-mono/IBMPlexMono-500-latin.woff2", weight: "500" },
+  ],
+  variable: "--font-plex-mono",
+  display: "swap",
+  preload: false,
+});
 const archivo = localFont({
   src: "../public/fonts/archivo/Archivo-Variable.woff2",
   weight: "400 800",
   variable: "--font-archivo",
   display: "swap",
+  preload: false,
 });
+
+const MOTION_GATE_SCRIPT =
+  "var d=document.documentElement;d.classList.add('js');" +
+  "if(matchMedia('(prefers-reduced-motion: no-preference)').matches){d.classList.add('motion-ok');" +
+  "var user=0,jump=0,inputs=['wheel','touchmove','keydown','pointerdown'];" +
+  "var stop=function(){removeEventListener('scroll',chk);inputs.forEach(function(t){removeEventListener(t,mark)})};" +
+  "var off=function(){if(!d.classList.contains('motion-ready'))d.classList.remove('motion-ok');stop()};" +
+  "var mark=function(){user=1};" +
+  "var chk=function(){if(d.classList.contains('motion-ready'))return stop();if(scrollY<=innerHeight*0.5)return;if(user)off();else if(!jump)jump=setTimeout(off,2500)};" +
+  "addEventListener('scroll',chk,{passive:true});inputs.forEach(function(t){addEventListener(t,mark,{passive:true})});setTimeout(off,location.hash?2500:8000);}";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: { default: SITE_TITLE, template: `%s | ${SITE_NAME}` },
   description: SITE_DESCRIPTION,
-  icons: { icon: "/logo.png" },
   openGraph: {
     title: SITE_TITLE,
     description: SITE_SOCIAL_DESCRIPTION,
@@ -42,17 +74,20 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={`${playfair.variable} ${montserrat.variable} ${plexMono.variable} ${inter.variable} ${cormorant.variable} ${archivo.variable}`}>
+    <html lang="en" className={`${cormorant.variable} ${montserrat.variable} ${inter.variable} ${plexMono.variable} ${archivo.variable}`} suppressHydrationWarning>
+      <head>
+        {/* Pre-paint motion gate and failsafe (build-spec §3.2). Adds .js; adds .motion-ok only when
+            reduced motion is off. Every pre-hide rule in globals.css is scoped to .motion-ok, and
+            components/marketing/motion/gsap.ts adds .motion-ready when GSAP arrives. If GSAP has not
+            arrived by the visitor's first scroll past half a viewport, or after 8 s, .motion-ok is removed
+            so all content shows and no pattern is built for the rest of the visit. The browser's own
+            jump (a #link, a reload further down) is not the visitor scrolling: it allows 2.5 s, or
+            every deep link would lose its motion and the film.
+            GSAP itself is never imported here. */}
+        <script dangerouslySetInnerHTML={{ __html: MOTION_GATE_SCRIPT }} />
+      </head>
       <body className="font-body">
-        <ClerkProvider
-          appearance={{
-            variables: {
-              colorPrimary: COLORS.ink,
-              colorText: COLORS.ink,
-              borderRadius: "2px",
-            },
-          }}
-        >
+        <ClerkProvider appearance={CLERK_APPEARANCE}>
           {children}
         </ClerkProvider>
       </body>

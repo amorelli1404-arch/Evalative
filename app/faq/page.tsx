@@ -1,120 +1,64 @@
-"use client";
+import type { Metadata } from "next";
+import Link from "next/link";
+import DawnPhoto from "../../components/marketing/cover/DawnPhoto";
+import EveningPage, { PageOpener } from "../../components/marketing/page/EveningPage";
+import FaqList from "../../components/marketing/page/faq/FaqList";
+import { buttonProps } from "../../components/marketing/ui";
 
-import { useState } from "react";
-import Header from "../../components/marketing/Header";
-import Footer from "../../components/marketing/Footer";
-import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+/**
+ * app/faq/page.tsx
+ *
+ * The long-form FAQ. It opens at first light, with its title in the sky over
+ * Los Angeles; below the city the ground is dark, and there the fifteen
+ * questions stand in four groups. The questions and the rules for their
+ * wording are in components/marketing/page/faq/questions.ts.
+ */
 
-interface FaqItem {
-  question: string;
-  answer: string;
-}
-
-const FAQ_ITEMS: FaqItem[] = [
-  {
-    question: "How is this different from an official appraisal?",
-    answer:
-      "It isn't one, and we don't pretend it is. This is an automated estimate built from public records and market data, not a licensed appraiser's on-site inspection. It's meant to help you decide whether a decision is worth pursuing — not to satisfy a lender's or court's appraisal requirement.",
-  },
-  {
-    question: "How often does my property refresh?",
-    answer:
-      "Pro and Max evaluations refresh monthly, pulling updated comparable sales, tax records, and current mortgage rates so your verdict reflects the market as it moves, not the day you signed up.",
-  },
-  {
-    question: "Can I track multiple homes?",
-    answer:
-      "Pro covers one property. Max covers up to five, with a portfolio-level view so you can compare decisions across all of them side by side.",
-  },
-  {
-    question: "Where does your data come from?",
-    answer:
-      "Direct MLS feeds, tax assessor and deed records, local permit data, and current mortgage rate feeds. We combine primary public records rather than relying on a single scraped listing price.",
-  },
-  {
-    question: "Do you sell my address or contact info to agents or lenders?",
-    answer:
-      "No. We don't take referral fees, we don't sell leads, and we're not a brokerage or lender. Our only source of revenue is subscriptions, which is exactly why the verdict isn't shaped by what happens next.",
-  },
-  {
-    question: "What's included in Free vs. Pro vs. Max?",
-    answer:
-      "Free gives you three full evaluations with no credit card required. Pro adds unlimited evaluations on one property, monthly refreshes, and your full Decision Journal history. Max covers up to five properties, adds Nearby Match and a quarterly deep-dive report, plus early access to new features.",
-  },
-  {
-    question: "Can I cancel anytime?",
-    answer:
-      "Yes — cancellation is one click from your account settings, with no phone call or retention flow required. You'll keep access through the end of your current billing period.",
-  },
-  {
-    question: "Is there a refund if I don't like it?",
-    answer:
-      "Pro subscriptions are covered by a 14-day full refund policy, so you can test it against your actual property risk-free.",
-  },
-];
-
-function AccordionRow({ item, isOpen, onToggle }: { item: FaqItem; isOpen: boolean; onToggle: () => void }) {
-  return (
-    <div style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
-      <button
-        onClick={onToggle}
-        aria-expanded={isOpen}
-        className="w-full flex items-center justify-between gap-4 py-5 text-left transition-colors duration-150"
-      >
-        <span style={{ fontFamily: FONT_FAMILY.display, fontSize: "17px", fontWeight: 600, color: COLORS.ink }}>
-          {item.question}
-        </span>
-        <span
-          className="shrink-0 w-6 h-6 flex items-center justify-center transition-transform duration-200"
-          style={{ color: COLORS.inkMuted, transform: isOpen ? "rotate(45deg)" : "rotate(0deg)" }}
-        >
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8">
-            <path d="M12 5v14M5 12h14" />
-          </svg>
-        </span>
-      </button>
-      <div
-        className="overflow-hidden transition-all duration-300 ease-in-out"
-        style={{ maxHeight: isOpen ? "320px" : "0px", opacity: isOpen ? 1 : 0 }}
-      >
-        <p className="pb-5 text-sm leading-relaxed pr-8" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          {item.answer}
-        </p>
-      </div>
-    </div>
-  );
-}
+export const metadata: Metadata = {
+  title: "FAQ",
+  description: "Straight answers about Evalative: what works today, what is planned, where the data will come from and how Evalative will make money.",
+  alternates: { canonical: "/faq" },
+};
 
 export default function FaqPage() {
-  const [openIndex, setOpenIndex] = useState<number | null>(0);
-
+  const primary = buttonProps("gold");
   return (
-    <main style={{ backgroundColor: COLORS.paper, minHeight: "100vh" }} className="flex flex-col items-center">
-      <Header />
-
-      <div className="w-full" style={{ backgroundColor: COLORS.ink, paddingTop: "88px" }}>
-        <div className="max-w-2xl mx-auto px-6 py-16 text-center">
-          <span className="text-xs uppercase tracking-wide mb-3 block" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.gold }}>
-            Support
-          </span>
-          <h1 className="text-3xl sm:text-4xl leading-tight" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: "#FFFFFF" }}>
-            Frequently asked questions
-          </h1>
+    <EveningPage hour="dawn">
+      {/* .chapter and data-hour: the header takes its light or dark version from what lies under it. */}
+      <section aria-labelledby="page-title" data-hour="dawn" data-theme="ivory" className="chapter faq-sky">
+        <div aria-hidden="true" className="faq-sky__city">
+          <DawnPhoto first />
         </div>
-      </div>
-
-      <section className="w-full max-w-2xl px-6 py-16">
-        {FAQ_ITEMS.map((item, i) => (
-          <AccordionRow
-            key={item.question}
-            item={item}
-            isOpen={openIndex === i}
-            onToggle={() => setOpenIndex(openIndex === i ? null : i)}
-          />
-        ))}
+        <div aria-hidden="true" data-hour="late" className="chapter faq-sky__foot" />
+        <PageOpener
+          title="Frequently asked questions"
+          onDark={false}
+          lede={
+            <p>
+              Evalative is a working prototype. Every figure on the site is sample data on a fixed sample home, and anything
+              not built yet is marked as planned.
+            </p>
+          }
+        />
       </section>
-
-      <Footer />
-    </main>
+      <section aria-label="Questions" data-hour="late" data-theme="ink" className="chapter mk-focus-dark faq-ground">
+        <FaqList />
+        <section aria-labelledby="faq-end-title" className="wrap">
+          <div className="faq-end">
+            <h2 id="faq-end-title" className="title title--sm">
+              See a verdict on the sample home.
+            </h2>
+            <div className="faq-end__ways">
+              <Link href="/#demo" className={primary.className} style={primary.style}>
+                <span>Try the sample demo</span>
+              </Link>
+              <Link href="/demo-dashboard-pro?view=overview" className="text-link">
+                Explore the sample dashboards
+              </Link>
+            </div>
+          </div>
+        </section>
+      </section>
+    </EveningPage>
   );
 }

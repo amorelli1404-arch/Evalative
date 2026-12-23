@@ -1,179 +1,246 @@
-"use client";
-
+import type { Metadata } from "next";
+import Image from "next/image";
 import Link from "next/link";
-import Header from "../../components/marketing/Header";
-import Footer from "../../components/marketing/Footer";
-import PhotoCarousel, { type CarouselSlide } from "../../components/marketing/PhotoCarousel";
-import Reveal from "../../components/marketing/Reveal";
-import WordReveal from "../../components/marketing/WordReveal";
-import { COLORS, FONT_FAMILY } from "../../lib/design-tokens";
+import { DEFAULT_ASSUMPTIONS } from "../../lib/premiumTypes";
+import { PHOTOS } from "../../components/marketing/chapters/photos";
+import DuskPhoto from "../../components/marketing/independence/DuskPhoto";
+import LineReveal from "../../components/marketing/motion/LineReveal";
+import StaggerRise from "../../components/marketing/motion/StaggerRise";
+import EveningPage, { EveningSection } from "../../components/marketing/page/EveningPage";
+import Seen from "../../components/marketing/page/about/Seen";
+import { COMING_NEXT, ROADMAP_UPDATED, WORKS_TODAY } from "../../components/marketing/roadmapData";
+import { StatusTag, buttonProps } from "../../components/marketing/ui";
+import "../../components/marketing/independence.css"; // .dusk, the photo behind the independence statement
+import "../../components/marketing/page/about.css";
 
-const SLIDES: CarouselSlide[] = [
-  // Photo credit: Bailey Anselme (@pbanselme) on Unsplash
-  { url: "https://images.unsplash.com/photo-1558036117-15d82a90b9b1?auto=format&fit=crop&w=1800&q=80", alt: "A family home at golden hour" },
-  // Photo credit: SnapSaga (@catauggie) on Unsplash
-  { url: "https://images.unsplash.com/photo-1714199523604-f4f01ae8e0ec?auto=format&fit=crop&w=1800&q=80", alt: "A tree-lined residential street" },
-];
+/**
+ * app/about/page.tsx
+ *
+ * What Evalative is, stated as facts about Evalative (never as criticism
+ * of agents, lenders or contractors). Behaviour is scoped to the sample
+ * demo and sample dashboards: all figures today are sample data. No
+ * founding-member pricing or scarcity lines, and nothing about people
+ * (not confirmed by the founder).
+ *
+ *   a house at dusk   the promise
+ *   dark ground       what it is, the questions it answers, how the demo works
+ *   Long Beach        independence
+ *   dark ground       what works today and what does not, what the numbers are
+ *   the farmhouse     the way into the sample dashboards
+ *
+ * What works and what comes next is read from roadmapData.ts, never typed here.
+ */
 
-const QUESTIONS = [
-  { question: "Should I renovate now or wait?", answer: "We compare what a project costs with how much value it adds when you sell." },
-  { question: "Should I sell or rent it out?", answer: "We compare selling and investing the money with keeping the home and renting it out." },
-  { question: "Should I buy or keep renting?", answer: "We add up the full cost of each path over the time you plan to stay." },
+export const metadata: Metadata = {
+  title: "About",
+  description:
+    "Evalative is an early-stage, independent project: formula-built verdicts on renovating, selling, renting or buying a home. Working prototype on sample data.",
+  alternates: { canonical: "/about" },
+};
+
+/** A question without a `goal` is not built yet. */
+const QUESTIONS: { question: string; answer: string; goal?: string }[] = [
+  { question: "Should I renovate now or wait?", answer: "Compares what a project costs with how much value it adds when you sell.", goal: "renovation_evaluation" },
+  { question: "Should I sell or rent it out?", answer: "Compares selling and investing the money with keeping the home and renting it out.", goal: "sell_vs_rent" },
+  { question: "Should I buy or keep renting?", answer: "Adds up the full cost of each path over the time you plan to stay.", goal: "rent_vs_buy" },
+  { question: "Should I refinance or keep my rate?", answer: "Refinance is planned. It's last in our build order." },
 ];
 
 const STEPS = [
-  { title: "Tell us about the property", body: "Its value, the rent it could earn, your loan and how long you plan to keep it. You can change any number later." },
-  { title: "We run the math", body: "Mortgage payments, monthly cash flow, renovation returns, and long-term comparisons, all from the same set of numbers." },
+  { title: "Pick a decision", body: "Choose what you're weighing and answer one or two questions. Today every answer runs on the same fixed sample home." },
+  { title: "Formulas run the math", body: "Mortgage payments, monthly cash flow, renovation returns and long-term comparisons, all from the same set of numbers." },
   { title: "You get a plain answer", body: "A short verdict, the main reason behind it, and the one thing to do next. The full numbers are there if you want them." },
 ];
 
-const NOT_US = [
-  "We don't sell homes, so we earn nothing if you sell.",
-  "We don't offer mortgages, so we earn nothing if you borrow or refinance.",
-  "We don't take a commission on any decision you make.",
+/** A heading appears together with the text under it, which is there from the start. */
+const IN_VIEW = "top 92%";
+
+const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
+const { homeValue, monthlyRent, interestRatePercent } = DEFAULT_ASSUMPTIONS;
+/** The sample home's numbers, shown with the second step. */
+const NUMBERS = [
+  { k: "Home value", v: usd(homeValue) },
+  { k: "Rent a month", v: usd(monthlyRent) },
+  { k: "Rate", v: `${interestRatePercent}%` },
 ];
 
-function SectionHeading({ children }: { children: React.ReactNode }) {
-  return (
-    <h2 className="text-2xl mb-6" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
-      {children}
-    </h2>
-  );
-}
+const STATUS = [
+  { id: "today", title: "Works today", items: WORKS_TODAY },
+  { id: "next", title: "Not yet", items: COMING_NEXT },
+];
 
 export default function AboutPage() {
-  const body = { fontFamily: FONT_FAMILY.body, color: COLORS.ink };
-
+  const dashboards = buttonProps("gold");
   return (
-    <main style={{ backgroundColor: COLORS.paper, minHeight: "100vh" }} className="flex flex-col items-center">
-      <Header />
-
-      <PhotoCarousel slides={SLIDES} minHeight="420px" overlayStrength="medium" priority>
-        <div className="max-w-2xl mx-auto px-6 py-24 flex flex-col items-center text-center">
-          <Reveal>
-            <span className="text-xs uppercase tracking-wide mb-3 inline-block" style={{ fontFamily: FONT_FAMILY.mono, color: "#E4E2D8" }}>
-              About Evalative
-            </span>
-          </Reveal>
-          <WordReveal
-            as="h1"
-            text="A straight answer on your biggest property decisions"
-            className="text-3xl sm:text-4xl leading-tight mb-4"
-            style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: "#F5F4EF" }}
-            baseDelayMs={100}
-            staggerMs={55}
-          />
-          <Reveal delayMs={220}>
-            <p className="text-base sm:text-lg" style={{ fontFamily: FONT_FAMILY.body, color: "#E4E2D8" }}>
-              We run the numbers. We don&apos;t make money from what you decide.
-            </p>
-          </Reveal>
+    <EveningPage hour="dusk">
+      <EveningSection hour="dusk" photo="facade" labelledBy="page-title" className="about-open">
+        <div className="page-open">
+          <div className="page-open__in">
+            <h1 id="page-title" tabIndex={-1} data-page-title="" className="title">
+              <LineReveal text="A straight answer on your biggest property decisions" start="top bottom" />
+            </h1>
+            <p className="lede page-open__lede">Formulas run the numbers. We don&apos;t take commissions or referral fees.</p>
+          </div>
         </div>
-      </PhotoCarousel>
+      </EveningSection>
 
-      <section className="w-full max-w-3xl px-6 pt-16 pb-12">
-        <Reveal>
-          <p style={{ ...body, fontSize: "18px", lineHeight: 1.8 }}>
-            Most advice about a home comes from someone who gets paid when you act. An agent is paid when you sell, and a
-            lender is paid when you borrow. Evalative is a second opinion from someone with nothing to gain either way.
+      <div data-hour="late" data-theme="ink" className="chapter mk-focus-dark about-ground">
+        <StaggerRise className="wrap about-lead">
+          <p data-rise="">
+            Evalative is an early-stage, independent project. It gives a second opinion on renovating, selling, renting or buying a home.
           </p>
-        </Reveal>
-      </section>
+          <div data-rise="">
+            <StatusTag tone="sample" onDark />
+            <p>Evalative is a working prototype. All figures today are sample data on a fixed sample home.</p>
+          </div>
+        </StaggerRise>
 
-      <section className="w-full max-w-5xl px-6 pb-16">
-        <Reveal><SectionHeading>The questions we answer</SectionHeading></Reveal>
-        <div className="grid md:grid-cols-3 gap-4">
-          {QUESTIONS.map((q, i) => (
-            <Reveal key={q.question} delayMs={i * 110}>
-              <div
-                className="rounded-sm border p-6 h-full transition-all duration-300 hover:-translate-y-1"
-                style={{ borderColor: COLORS.hairline, backgroundColor: "white", boxShadow: "0 1px 2px rgba(26,26,26,0.03)" }}
-              >
-                <h3 className="text-lg mb-2" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
-                  {q.question}
-                </h3>
-                <p className="text-sm leading-relaxed" style={{ ...body, color: COLORS.inkMuted }}>{q.answer}</p>
+        <section aria-labelledby="questions-title" className="wrap about-questions">
+          <h2 id="questions-title" className="title">
+            <LineReveal text="The questions it answers" start={IN_VIEW} />
+          </h2>
+          <StaggerRise as="ul" role="list">
+            {QUESTIONS.map(({ question, answer, goal }) => (
+              <li key={question} data-rise="" data-planned={goal ? undefined : ""}>
+                <h3>{question}</h3>
+                <p>{answer}</p>
+                {goal ? (
+                  <Link href={`/?decision=${goal}#demo`} className="text-link">
+                    <span>
+                      Try the sample<span className="sr-only">: {question}</span>
+                    </span>
+                  </Link>
+                ) : (
+                  <StatusTag tone="soon" onDark>
+                    Planned
+                  </StatusTag>
+                )}
+              </li>
+            ))}
+          </StaggerRise>
+        </section>
+
+        <section aria-labelledby="steps-title" className="wrap about-steps">
+          <div className="about-steps__text">
+            <h2 id="steps-title" className="title">
+              <LineReveal text="How the sample demo works" start={IN_VIEW} />
+            </h2>
+            <StaggerRise as="ol" role="list">
+              {STEPS.map((step, i) => (
+                <li key={step.title} data-rise="">
+                  <span aria-hidden="true" className="figure">
+                    {i + 1}
+                  </span>
+                  <div>
+                    <h3 className="title title--sm">{step.title}</h3>
+                    <p>{step.body}</p>
+                    {i === 1 ? (
+                      <div className="about-numbers">
+                        <dl>
+                          {NUMBERS.map((n) => (
+                            <div key={n.k}>
+                              <dt>{n.k}</dt>
+                              <dd>{n.v}</dd>
+                            </div>
+                          ))}
+                        </dl>
+                        <StatusTag tone="sample" onDark />
+                      </div>
+                    ) : null}
+                  </div>
+                </li>
+              ))}
+            </StaggerRise>
+          </div>
+          <Seen share={0.2} className="about-steps__photo">
+            <figure>
+              <div>
+                <Image src={PHOTOS.kitchen.mobile.src} alt="" fill quality={70} sizes="(min-width: 1024px) 42vw, 92vw" />
               </div>
-            </Reveal>
-          ))}
+              <figcaption>Illustrative photo, not the sample home</figcaption>
+            </figure>
+          </Seen>
+        </section>
+      </div>
+
+      <section aria-labelledby="independence-title" data-hour="deep" data-theme="ink" className="chapter mk-focus-dark about-stand">
+        <DuskPhoto />
+        <div className="wrap">
+          <h2 id="independence-title" className="title">
+            <LineReveal text="We don't sell homes, loans or renovations." start={IN_VIEW} />{" "}
+            <LineReveal text="We don't take commissions or referral fees." start={IN_VIEW} className="about-stand__second" />
+          </h2>
+          <StaggerRise className="about-stand__facts">
+            <p data-rise="">We plan to earn money from subscriptions once paid plans open. Nothing is charged today.</p>
+            <p data-rise="">
+              In the sample dashboards, each result shows its working, so you can see which numbers led to it. Change an assumption there and the
+              figures update straight away.
+            </p>
+          </StaggerRise>
         </div>
       </section>
 
-      <section className="w-full max-w-5xl px-6 pb-16">
-        <Reveal><SectionHeading>How it works</SectionHeading></Reveal>
-        <ol className="grid md:grid-cols-3 gap-8">
-          {STEPS.map((step, i) => (
-            <Reveal as="li" key={step.title} delayMs={i * 130} className="flex flex-col">
-              <span
-                className="w-9 h-9 rounded-full flex items-center justify-center mb-4 text-sm"
-                style={{ backgroundColor: COLORS.goldSoft, color: COLORS.ink, fontFamily: FONT_FAMILY.mono }}
-              >
-                {i + 1}
-              </span>
-              <h3 className="text-lg mb-2" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
-                {step.title}
-              </h3>
-              <p className="text-sm leading-relaxed" style={{ ...body, color: COLORS.inkMuted }}>{step.body}</p>
-            </Reveal>
-          ))}
-        </ol>
-      </section>
-
-      <section className="w-full max-w-3xl px-6 pb-16">
-        <Reveal><SectionHeading>Why you can trust the answer</SectionHeading></Reveal>
-        <ul className="flex flex-col gap-3 mb-6">
-          {NOT_US.map((line, i) => (
-            <Reveal as="li" key={line} delayMs={i * 100} className="flex gap-3">
-              <span style={{ color: COLORS.moss }}>✓</span>
-              <span style={{ ...body, fontSize: "16px", lineHeight: 1.7 }}>{line}</span>
-            </Reveal>
-          ))}
-        </ul>
-        <Reveal delayMs={320}>
-          <p style={{ ...body, fontSize: "16px", lineHeight: 1.75 }}>
-            Every result shows its working, so you can see exactly which numbers led to it. If you change a number, the
-            answer updates straight away.
-          </p>
-        </Reveal>
-      </section>
-
-      <section className="w-full max-w-3xl px-6 pb-16">
-        <Reveal>
-          <div className="rounded-sm p-6" style={{ backgroundColor: COLORS.slateSoft }}>
-            <h2 className="text-xl mb-3" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
-              What our numbers are, and aren&apos;t
+      <div data-hour="late" data-theme="ink" className="chapter mk-focus-dark about-ground">
+        <section aria-labelledby="status-title" className="wrap about-status">
+          <div className="about-status__head">
+            <h2 id="status-title" className="title">
+              <LineReveal text="What works today, and what's next" start={IN_VIEW} />
             </h2>
-            <p style={{ ...body, fontSize: "15px", lineHeight: 1.75 }}>
-              Our results are estimates to help you decide. They are not an appraisal, a loan offer, or financial advice.
-              Where we use example market data, the page says so. Before you commit to something big, check our numbers
-              with a contractor, lender, or local agent.
+            <p>Updated {ROADMAP_UPDATED}</p>
+          </div>
+          <div className="about-status__columns">
+            {STATUS.map((column) => (
+              <StaggerRise key={column.id} as="section" aria-labelledby={`status-${column.id}`} data-status={column.id}>
+                <h3 id={`status-${column.id}`} className="title title--sm">
+                  {column.title}
+                </h3>
+                <ul role="list">
+                  {column.items.map((item) => (
+                    <li key={item.title} data-rise="">
+                      <strong>{item.title}</strong>
+                      <span>{item.body}</span>
+                    </li>
+                  ))}
+                </ul>
+              </StaggerRise>
+            ))}
+          </div>
+        </section>
+        <section aria-labelledby="numbers-title" className="wrap">
+          <div className="about-means">
+            <h2 id="numbers-title" className="title title--sm">
+              What the numbers are, and aren&apos;t
+            </h2>
+            <p>
+              All figures today are sample data on a fixed sample home, not estimates for your property. Once live data is connected, results will
+              be estimates to help you decide. They are not an appraisal, a loan offer, or financial advice. Before you commit to something big,
+              check the numbers with a contractor, lender, or local agent.
             </p>
           </div>
-        </Reveal>
-      </section>
+        </section>
+      </div>
 
-      <section className="w-full max-w-3xl px-6 pb-20">
-        <Reveal>
-          <div className="p-6 rounded-sm" style={{ backgroundColor: "white", border: `1px solid ${COLORS.hairline}` }}>
-            <h2 className="text-xl mb-3" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 600, color: COLORS.ink }}>
-              Join early
-            </h2>
-            <p className="mb-5" style={{ ...body, fontSize: "16px", lineHeight: 1.75 }}>
-              We&apos;re a small team building this in the open before a wider launch. If you join now, you help decide what we
-              build next, and you keep founding-member pricing that won&apos;t be offered again later.
+      <EveningSection hour="late" photo="farmhouse" labelledBy="try-title" className="about-end">
+        <div className="wrap about-end__in">
+          <h2 id="try-title" className="title">
+            <LineReveal text="Try it today" start={IN_VIEW} />
+          </h2>
+          <div>
+            <p className="lede">
+              Paid plans aren&apos;t on sale yet, and nothing is charged. Pricing terms will be published before anyone is charged. In the
+              meantime you can explore the sample Pro and Max dashboards.
             </p>
-            <Link
-              href="/pricing"
-              className="link-sweep inline-block px-6 py-3 rounded-sm text-sm font-medium transition-transform duration-200 hover:-translate-y-0.5"
-              style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: "#FFFFFF" }}
-            >
-              See plans
-            </Link>
+            <div className="about-end__ways">
+              <Link href="/demo-dashboard-pro?view=overview" {...dashboards}>
+                <span>Explore the sample dashboards</span>
+              </Link>
+              <Link href="/pricing" className="text-link">
+                See plans
+              </Link>
+            </div>
           </div>
-        </Reveal>
-      </section>
-
-      <Footer />
-    </main>
+        </div>
+      </EveningSection>
+    </EveningPage>
   );
 }

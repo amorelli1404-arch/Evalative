@@ -1,84 +1,110 @@
 "use client";
 
-import { MARKETING_COLORS, MARKETING_FONT } from "./tokens";
-import Reveal from "./Reveal";
+import { useRef, type ReactNode } from "react";
+import { useStaggerRise } from "./motion/StaggerRise";
+import { StatusTag } from "./ui";
+import "./independence.css";
 
-interface Row {
-  feature: string;
-  portals: string;
-  evalative: string;
-}
+/**
+ * components/marketing/ComparisonMatrix.tsx
+ *
+ * The comparison inside chapter 05 "Independent by design". It keeps the
+ * inner id `compare`; its "How it's paid for" row is the bridge from the
+ * independence statement.
+ *
+ * A factual, neutral contrast (design brief §2.9, fixes C20-C21). No
+ * competitor is named, and the "typical" column describes a common
+ * pattern, not a specific product. The Evalative column describes the
+ * product design; the footnote says so and points at "What works today"
+ * (#works-today, the FAQ item that replaced the roadmap).
+ *
+ * A plain table with hairlines; only the Evalative column stands on a lighter
+ * ground. On phones the name of a row moves above its two answers, so both
+ * keep half the screen. That takes display: grid, which can cost a table its
+ * meaning for screen readers: the roles are written out for that reason.
+ */
 
-const ROWS: Row[] = [
-  { feature: "Business model", portals: "Lead-gen — paid by agents & lenders", evalative: "Unbiased — paid only by your subscription" },
-  { feature: "Valuation frequency", portals: "Static estimate, rarely refreshed", evalative: "Continuous, monthly updates" },
-  { feature: "Recommendation", portals: "“What is it worth?”", evalative: "“Should I renovate, rent, or sell?”" },
-  { feature: "Decision tracking", portals: "None — one-time number", evalative: "Tracked over time" },
-  { feature: "Local market match", portals: "General listings only", evalative: "Nearby match budget & comp analysis" },
+const ROWS: { feature: string; typical: string; evalative: ReactNode }[] = [
+  {
+    feature: "Question it answers",
+    typical: "What is my home worth?",
+    evalative: (
+      <>
+        <span className="versus__unit">Should I renovate, sell, rent or buy?</span>{" "}
+        <span className="versus__unit">(Refinance planned)</span>
+      </>
+    ),
+  },
+  {
+    feature: "What you get",
+    typical: "A price estimate",
+    evalative: "A verdict, the number behind it, the reason and a next step",
+  },
+  {
+    feature: "Uncertainty",
+    typical: "A single figure or a range",
+    evalative: (
+      <>
+        A confidence score, or <span className="versus__unit">{"\u201cnot enough data\u201d"}</span>
+      </>
+    ),
+  },
+  {
+    feature: "How it\u2019s paid for",
+    typical: "Varies; often free and supported by advertising, referrals or related services",
+    evalative: "Subscriptions. No commissions or referral fees. Paid plans aren\u2019t open yet.",
+  },
 ];
 
-export default function ComparisonMatrix() {
-  return (
-    <section className="w-full" style={{ backgroundColor: MARKETING_COLORS.ivory }}>
-      <div className="max-w-6xl mx-auto px-6 md:px-10 py-20 grid lg:grid-cols-2 gap-12 items-start">
-        <Reveal>
-          <h2 style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 800, fontSize: "32px", lineHeight: 1.15, color: MARKETING_COLORS.ink }}>
-            Portal estimates vs. an independent verdict
-          </h2>
-          <p className="mt-4 max-w-sm" style={{ fontFamily: MARKETING_FONT.sans, fontSize: "15px", color: MARKETING_COLORS.inkMuted }}>
-            Listing sites answer a different question than the one you&apos;re actually asking.
-          </p>
-        </Reveal>
+export default function ComparisonMatrix({ className = "" }: { className?: string }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  useStaggerRise(rootRef);
 
-        <Reveal delayMs={120} className="overflow-x-auto">
-          <table className="w-full min-w-[480px] border-collapse" style={{ borderSpacing: 0 }}>
-            <caption className="sr-only">Feature comparison between portal estimates and Evalative</caption>
-            <thead>
-              <tr>
-                <th scope="col" className="text-left align-bottom pb-3 pr-4">
-                  <span className="sr-only">Feature</span>
-                </th>
-                <th scope="col" className="text-left align-bottom pb-3 px-4 font-normal">
-                  <span style={{ fontFamily: MARKETING_FONT.sans, fontSize: "13px", color: MARKETING_COLORS.inkMuted }}>
-                    Portal estimates
-                    <br />
-                    Idealista, Fotocasa
-                  </span>
-                </th>
-                <th scope="col" className="text-left align-bottom pb-3 pl-4 font-normal">
-                  <span
-                    className="inline-block px-3 py-2"
-                    style={{ fontFamily: MARKETING_FONT.sans, fontSize: "13px", fontWeight: 700, backgroundColor: MARKETING_COLORS.gold, color: MARKETING_COLORS.ink, borderRadius: 2 }}
-                  >
-                    Evalative Pro / Max
-                  </span>
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {ROWS.map((row) => (
-                <tr key={row.feature} style={{ borderTop: `1px solid ${MARKETING_COLORS.hairlineOnLight}` }}>
-                  <th scope="row" className="py-4 pr-4 align-top text-left font-normal">
-                    <span style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 700, fontSize: "14px", color: MARKETING_COLORS.ink }}>
-                      {row.feature}
-                    </span>
-                  </th>
-                  <td className="py-4 px-4 align-top">
-                    <span className="text-sm" style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.inkMuted }}>
-                      {row.portals}
-                    </span>
-                  </td>
-                  <td className="py-4 pl-4 align-top">
-                    <span className="text-sm font-semibold" style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.ink }}>
-                      {row.evalative}
-                    </span>
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </Reveal>
+  return (
+    <div id="compare" ref={rootRef} className={`compare ${className}`}>
+      <div data-rise="" className="ind-head">
+        <h3 id="compare-title" className="title">
+          <span>Most tools price the house.</span> <span>Evalative weighs the decision.</span>
+        </h3>
+        <p className="lede">
+          Free estimate tools are useful for a ballpark price. Evalative starts where they stop: what you should do about it.
+        </p>
       </div>
-    </section>
+
+      <table data-rise="" role="table" className="versus">
+        <caption className="sr-only">Typical free estimate tools compared with Evalative</caption>
+        <thead role="rowgroup">
+          <tr role="row">
+            <td role="cell" />
+            <th role="columnheader" scope="col">
+              Typical free estimate tools
+            </th>
+            <th role="columnheader" scope="col">
+              Evalative
+            </th>
+          </tr>
+        </thead>
+        <tbody role="rowgroup">
+          {ROWS.map((r) => (
+            <tr key={r.feature} role="row">
+              <th role="rowheader" scope="row">
+                {r.feature}
+              </th>
+              <td role="cell">{r.typical}</td>
+              <td role="cell">{r.evalative}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+
+      <div data-rise="" className="compare__foot">
+        <StatusTag tone="sample" onDark>
+          The Evalative column describes the product design; today it runs on sample data.
+        </StatusTag>
+        <a href="#works-today" className="text-link">
+          See what works today
+        </a>
+      </div>
+    </div>
   );
 }

@@ -1,20 +1,22 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useCallback, useRef, useState } from "react";
 import Header from "./Header";
-import Hero from "./Hero";
-import InstantSampleReportPreview from "./InstantSampleReportPreview";
-import LiveTourTeaser from "./LiveTourTeaser";
-import Methodology from "./Methodology";
-import SampleEvaluations from "./SampleEvaluations";
-import Destinations from "./Destinations";
-import ValueProps from "./ValueProps";
-import NearbyMatchFeature from "./NearbyMatchFeature";
-import FoundingOffer from "./FoundingOffer";
-import ComparisonMatrix from "./ComparisonMatrix";
-import PricingSection from "./PricingSection";
-import InteractiveDemo, { type DemoPrefill } from "./InteractiveDemo";
-import Footer from "./Footer";
+import Hero, { type HeroDecision } from "./Hero";
+import ProgressRail, { scrollToChapter } from "./ProgressRail";
+import type { DemoPrefill } from "./InteractiveDemo";
+import ChTours from "./chapters/ChTours";
+import ChDecisions, { scrollToDemoCard, startSample } from "./chapters/ChDecisions";
+import ChVerdict from "./chapters/ChVerdict";
+import ChMethod from "./chapters/ChMethod";
+import ChIndependence from "./chapters/ChIndependence";
+import ChPricing from "./chapters/ChPricing";
+import ChFaq from "./chapters/ChFaq";
+import { getChapter } from "./chapters/chapters";
+import LastPage from "./closing/LastPage";
+import BackToTop from "./light/BackToTop";
+import LightLayer from "./light/LightLayer";
+import "./evening.css";
 
 /**
  * components/marketing/HomePageContent.tsx
@@ -22,38 +24,61 @@ import Footer from "./Footer";
  * The interactive homepage. It lives here rather than in app/page.tsx so
  * that page can stay a server component and export its own metadata
  * (canonical URL, link-preview tags) and structured data.
+ *
+ * Order (build-spec §1 + OWNER FINAL DECISIONS, 18 Dec 2026; numbers come
+ * from the array order in chapters/chapters.ts):
+ *   cover (Hero)     Los Angeles at first light, unnumbered, with the status line
+ *   1 tours          ChTours         the film, then the rooms one by one
+ *   2 decisions      ChDecisions     four tall photographs, the sample (#demo)
+ *   3 verdict        ChVerdict       the four-part answer on one sheet
+ *   4 how-it-works   ChMethod        three steps beside one picture
+ *   5 independence   ChIndependence  Long Beach at dusk, the comparison
+ *   6 pricing        ChPricing       three plans on one sheet, the waitlist
+ *   7 faq            ChFaq           questions, at night
+ *   last page        LastPage        one house with its lights on: the invitation and the footer
+ *
+ * Hand-off to the demo (the cover's button): set the prefill
+ * and scroll the demo card into view. The demo focuses its first answer
+ * itself once the questions have rendered, so focus is not moved here.
+ * "Try the sample" style actions (no prefill) scroll and focus the
+ * first control. Without JS the button opens /?decision=...#demo and
+ * the demo reads the decision from the URL once JS has loaded.
  */
 export default function HomePageContent() {
   const demoRef = useRef<HTMLDivElement>(null);
   const [demoPrefill, setDemoPrefill] = useState<DemoPrefill | null>(null);
 
-  const scrollToDemo = () => demoRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
-  const scrollToPricing = () => document.getElementById("pricing")?.scrollIntoView({ behavior: "smooth", block: "start" });
+  const handoff = useCallback((goal: HeroDecision) => {
+    setDemoPrefill({ goal });
+    scrollToDemoCard(demoRef.current);
+  }, []);
+  const trySample = useCallback(() => startSample(demoRef.current), []);
+  const comparePlans = useCallback(() => {
+    scrollToChapter("pricing");
+  }, []);
 
   return (
-    <main style={{ backgroundColor: "#FFFFFF", minHeight: "100vh" }} className="flex flex-col items-center">
-      <Header />
-      <Hero
-        onGetStarted={(address, scenario) => {
-          setDemoPrefill({ address, scenario });
-          scrollToDemo();
-        }}
-      />
-      <InstantSampleReportPreview onGetStarted={scrollToDemo} />
-      <LiveTourTeaser />
-      <Methodology />
-      <SampleEvaluations onExploreAll={scrollToDemo} />
-      <Destinations />
-      <ValueProps />
-      <NearbyMatchFeature onSeePricing={scrollToPricing} />
-      <FoundingOffer onSeePricing={scrollToPricing} />
-      <ComparisonMatrix />
-      {/* SocialProof is intentionally not rendered: its testimonials, usage
-          count and endorsement are placeholders. Add it back once
-          components/marketing/SocialProof.tsx holds real ones. */}
-      <PricingSection />
-      <InteractiveDemo ref={demoRef} prefill={demoPrefill} />
-      <Footer />
-    </main>
+    <>
+      <a href="#main" className="skip-link sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:bg-white focus:px-4 focus:py-2">
+        Skip to content
+      </a>
+      <Header overlay />
+      <ProgressRail />
+      <div className="evening">
+        <main id="main" className="w-full">
+          <Hero onGetStarted={handoff} />
+          <ChTours />
+          <ChDecisions ref={demoRef} prefill={demoPrefill} />
+          <ChVerdict onGetStarted={trySample} />
+          <ChMethod onTrySample={trySample} />
+          <ChIndependence onComparePlans={comparePlans} />
+          <ChPricing />
+          <ChFaq />
+        </main>
+        <LastPage cta={getChapter("faq").cta} onTrySample={trySample} />
+      </div>
+      <BackToTop />
+      <LightLayer />
+    </>
   );
 }

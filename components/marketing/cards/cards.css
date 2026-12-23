@@ -1,0 +1,266 @@
+/* A verdict, typeset (verdict/Parts.tsx), and the quiet tabs above it
+   (verdict/Tabs.tsx). Both stand on a dark sheet and take their colours from
+   evening.css; the sheet itself belongs to whoever uses them. */
+
+/* ---- The four parts and the confidence ---------------------------------- */
+.parts {
+  container-type: inline-size;
+  font-family: var(--font-montserrat);
+  color: var(--light, #fffaf0);
+}
+.parts__grid {
+  display: grid;
+}
+.part {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  padding-block: 24px 26px;
+}
+.part + .part {
+  border-top: 1px solid var(--line, rgb(255 250 240 / 0.18));
+}
+.part:first-child {
+  padding-top: 0;
+}
+.part:last-child {
+  padding-bottom: 0;
+}
+.part dt {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--soft, #e6dccf);
+}
+/* Every card's words stand in the same cell, and one of them shows. From two
+   columns up the cell has room for the longest, so nothing moves; in one
+   column it is as high as what shows. */
+.part {
+  position: relative;
+}
+.part dd:not(.part__under, .part__line) {
+  position: absolute;
+  inset: 0 0 auto; /* of its cell */
+  grid-area: 2 / 1;
+  visibility: hidden;
+  opacity: 0;
+  transition: opacity 160ms ease, visibility 0s 160ms;
+}
+.part dd[data-on] {
+  position: static;
+  visibility: visible;
+  opacity: 1;
+  transition: opacity 320ms ease 80ms, visibility 0s;
+}
+.part__verdict,
+.part__score {
+  font-family: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+}
+.part__verdict {
+  margin-top: 8px;
+  font-size: 2.75rem;
+  line-height: 1;
+  letter-spacing: -0.014em;
+  text-wrap: balance;
+}
+.part__number {
+  margin-top: 8px;
+  font-size: 3.25rem;
+  line-height: 1;
+  color: var(--gold-text, #eccb6a);
+}
+.part__score {
+  margin-top: 8px;
+  font-size: 2.75rem;
+  line-height: 1;
+}
+.part__caption,
+.part__text {
+  margin-top: 10px;
+  max-width: 50ch;
+  font-size: 16px;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+.part__under {
+  margin-top: 14px;
+  max-width: 50ch;
+  font-size: 15px;
+  line-height: 1.55;
+  text-wrap: pretty;
+  color: var(--soft, #e6dccf);
+}
+/* The score as a length: a thin line, gold for its share of it. */
+.part__line {
+  position: relative;
+  height: 2px;
+  margin-top: 16px;
+  background-color: rgb(255 250 240 / 0.26);
+}
+.part__line::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-color: var(--gold, #d4af37);
+  transform: scaleX(var(--share));
+  transform-origin: 0 50%;
+  transition: transform 600ms var(--ease-enter);
+}
+
+/* Two columns: the verdict, then number and score, then reason and next step. */
+@container (min-width: 540px) {
+  .part dd:not(.part__under, .part__line) {
+    position: static;
+  }
+  .parts__grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .part {
+    padding-block: 28px 32px;
+  }
+  .part--verdict {
+    grid-column: 1 / -1;
+  }
+  .part--confidence {
+    grid-area: 2 / 2;
+  }
+  .part--next,
+  .part--confidence {
+    padding-left: 36px;
+    border-left: 1px solid var(--line, rgb(255 250 240 / 0.18));
+  }
+  .part--number,
+  .part--reason {
+    padding-right: 36px;
+  }
+  .part--reason,
+  .part--next {
+    padding-bottom: 0;
+  }
+  .part.part--confidence {
+    padding-bottom: 32px;
+  }
+  .part__verdict {
+    font-size: 3.25rem;
+  }
+  .part__number {
+    font-size: 3.75rem;
+  }
+  .part__score {
+    margin-top: 21px; /* on the baseline of the number beside it */
+  }
+}
+/* Three columns: verdict and number side by side, the rest under them. */
+@container (min-width: 940px) {
+  .part__text {
+    font-size: 17px;
+  }
+  .part__score {
+    margin-top: 8px;
+  }
+  .parts__grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .part {
+    padding-block: 34px 0;
+  }
+  .part--verdict,
+  .part--number {
+    padding-bottom: 40px;
+  }
+  .part--verdict {
+    grid-column: 1 / span 2;
+  }
+  .part--number,
+  .part.part--next,
+  .part.part--confidence {
+    padding-left: 40px;
+    border-left: 1px solid var(--line, rgb(255 250 240 / 0.18));
+  }
+  .part.part--number {
+    padding-top: 0;
+    border-top: 0;
+  }
+  .part.part--reason,
+  .part.part--next {
+    padding-right: 40px;
+  }
+  .part.part--confidence {
+    grid-area: auto;
+    padding-bottom: 0;
+  }
+  .part__verdict {
+    font-size: clamp(3.25rem, 0.75rem + 5cqw, 4.625rem);
+  }
+  .part__number {
+    font-size: clamp(3.25rem, 1.5rem + 2.7cqw, 4.125rem);
+  }
+}
+
+/* ---- Tabs --------------------------------------------------------------- */
+.quiet-tabs {
+  position: relative;
+  font-family: var(--font-montserrat);
+}
+.quiet-tabs__list {
+  display: flex;
+  gap: 34px;
+}
+.quiet-tabs button {
+  min-height: 52px;
+  padding: 0;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.3;
+  text-align: left;
+  color: var(--soft, #e6dccf);
+  transition: color 200ms ease;
+}
+.quiet-tabs button[aria-selected="true"] {
+  color: var(--light, #fffaf0);
+}
+.quiet-tabs__line {
+  position: absolute;
+  left: 0;
+  bottom: -1px; /* on the hairline under the list */
+  width: 1px;
+  height: 2px;
+  background-color: var(--gold, #d4af37);
+  transform: scaleX(0);
+  transform-origin: 0 50%;
+  transition: transform 420ms var(--ease-ui);
+}
+@media (hover: hover) and (pointer: fine) {
+  .quiet-tabs button:hover {
+    color: var(--light, #fffaf0);
+  }
+}
+/* Small phones: the tabs share the width, each on two lines. */
+@media (max-width: 519px) {
+  .quiet-tabs__list {
+    display: grid;
+    grid-auto-flow: column;
+    justify-content: space-between;
+    gap: 12px;
+  }
+  .quiet-tabs button {
+    min-height: 60px;
+    font-size: 15px;
+  }
+  .quiet-tabs button > span {
+    display: block;
+  }
+}
+@media (forced-colors: active) {
+  .quiet-tabs__line,
+  .part__line::after {
+    background-color: Highlight;
+  }
+}
+@media print {
+  .quiet-tabs {
+    display: none;
+  }
+}

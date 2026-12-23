@@ -1,6 +1,5 @@
 import Link from "next/link";
 import DisclaimerBanner from "../legal/DisclaimerBanner";
-import TrustBadges from "../marketing/TrustBadges";
 import { COLORS, TYPE } from "./theme";
 
 const LINKS = [
@@ -11,7 +10,7 @@ const LINKS = [
   { label: "Privacy", href: "/privacy" },
 ];
 
-/** The site footer's links, assurances and disclaimer, in the workspace's own colors. */
+/** The site footer's links and disclaimer, in the workspace's own colors. */
 export default function WorkspaceFooter() {
   return (
     <footer className="ws-root ws-frame-width w-full mt-10 mb-20 lg:mb-0 px-4 lg:px-4 pt-8 pb-8" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
@@ -21,7 +20,6 @@ export default function WorkspaceFooter() {
         </nav>
         <span style={{ ...TYPE.caption, color: COLORS.inkFaint }}>© {new Date().getFullYear()} Evalative</span>
       </div>
-      <div className="mb-8"><TrustBadges variant="dark" /></div>
       <DisclaimerBanner variant="full" onDark />
     </footer>
   );

@@ -7,12 +7,18 @@
     "build": "next build",
     "start": "next start",
     "lint": "next lint",
-    "test": "vitest run"
+    "test": "vitest run",
+    "test:e2e": "playwright test",
+    "photos": "node scripts/build-photos.mjs"
   },
   "dependencies": {
     "@clerk/nextjs": "^6.31.6",
+    "@gsap/react": "2.1.2",
+    "@number-flow/react": "0.6.2",
     "framer-motion": "^12.43.0",
+    "gsap": "3.15.1",
     "leaflet": "^1.9.4",
+    "lenis": "1.3.32",
     "next": "14.2.35",
     "react": "18.3.1",
     "react-dom": "18.3.1",
@@ -21,12 +27,15 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
+    "@playwright/test": "1.66.1",
     "@types/leaflet": "^1.9.23",
     "@types/node": "^20.19.43",
     "@types/react": "18.3.3",
     "@types/react-dom": "18.3.0",
     "autoprefixer": "10.4.19",
     "postcss": "8.4.40",
+    "sharp": "0.35.6",
     "tailwindcss": "3.4.7",
     "typescript": "5.5.4",
     "vitest": "^3.2.7"

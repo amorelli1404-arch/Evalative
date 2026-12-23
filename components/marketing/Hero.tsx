@@ -1,133 +1,115 @@
 "use client";
 
-import { useState } from "react";
-import { MARKETING_COLORS, MARKETING_FONT } from "./tokens";
-import PhotoCarousel, { type CarouselSlide } from "./PhotoCarousel";
-import Reveal from "./Reveal";
-import WordReveal from "./WordReveal";
-import VerdictCard, { type VerdictCardData } from "./VerdictCard";
+import { useRef, useState, type CSSProperties } from "react";
+import type { SampleDecision } from "../../lib/marketingSamples";
+import { WORDMARK, WORDMARK_INK, WORDMARK_LETTERS } from "./brand/wordmark";
+import CornerDetails from "./cover/CornerDetails";
+import DawnPhoto from "./cover/DawnPhoto";
+import SampleCard from "./cover/SampleCard";
+import { useCoverMotion } from "./cover/useCoverMotion";
+import { isModifiedClick, scrollToChapter } from "./ProgressRail";
+import StageStrip from "./StageStrip";
+import { buttonProps } from "./ui";
+import "./cover/cover.css";
 
-const SLIDES: CarouselSlide[] = [
-  // Photo credit: Michael Brown (@vettexan) on Unsplash
-  { url: "https://images.unsplash.com/photo-1757359056339-22968344cce6?auto=format&fit=crop&w=1800&q=80", alt: "A modern home at dusk" },
-  // Photo credit: John Fornander (@johnfo) on Unsplash
-  { url: "https://images.unsplash.com/photo-1613977257363-707ba9348227?auto=format&fit=crop&w=1800&q=80", alt: "A modern home with a swimming pool" },
-  // Photo credit: Bailey Anselme (@pbanselme) on Unsplash
-  { url: "https://images.unsplash.com/photo-1558036117-15d82a90b9b1?auto=format&fit=crop&w=1800&q=80", alt: "A family home at golden hour" },
-];
+/**
+ * components/marketing/Hero.tsx
+ *
+ * The cover: Los Angeles at first light, with the team's name standing flat in
+ * the open sky above the city, as wide as the page. One button, one text link,
+ * one glass card, two corner details.
+ *
+ * Back to front, all in .cover-box (cover.css has the geometry):
+ *   1. the photo; its sky runs out into the colour behind it (cover/DawnPhoto.tsx)
+ *   2. its dark foot, where the words stand
+ *   3. the name: the wordmark's outlines in the team's navy, its feet in the
+ *      morning haze (a gradient on the lowest part, never below 4.5:1)
+ * Everything is in the server's HTML; useCoverMotion only moves it.
+ */
 
-const SCENARIOS = [
-  { value: "renovation_evaluation", label: "Should I renovate?" },
-  { value: "sell_vs_rent", label: "Sell or rent it out?" },
-  { value: "rent_vs_buy", label: "Should I buy?" },
-];
+export type HeroDecision = SampleDecision;
 
-const HERO_CARD: VerdictCardData = {
-  title: "Property evaluation",
-  subtitle: "Denver, CO — sample address",
-  verdictLabel: "Buying Favored",
-  figureValue: "+$18,900",
-  figureCaption: "projected equity over 3 years",
-  secondaryLine: "$212/mo cheaper than renting",
-  confidence: 88,
-  bullets: [
-    "Local mortgage rates have eased 0.4 points this quarter.",
-    "Rent-to-price ratio in this ZIP currently favors buying.",
-    "Breakeven on closing costs lands at 3.2 years — within a typical stay.",
-  ],
-};
+const HEADLINE = ["Renovate, sell, rent or buy?", "One independent verdict,", "with the math behind it."];
 
-export default function Hero({ onGetStarted }: { onGetStarted: (address: string, scenario: string) => void }) {
-  const [address, setAddress] = useState("");
-  const [scenario, setScenario] = useState(SCENARIOS[0].value);
+export default function Hero({ onGetStarted }: { onGetStarted: (decision: HeroDecision) => void }) {
+  const [decision, setDecision] = useState<HeroDecision>("rent_vs_buy");
+  const rootRef = useRef<HTMLDivElement>(null);
+  useCoverMotion(rootRef);
 
   return (
-    <PhotoCarousel slides={SLIDES} minHeight="100vh" overlayStrength="medium" slideDurationMs={6500} priority>
-      <div className="relative w-full h-screen flex flex-col justify-end px-6 md:px-10">
-        {/* Floating verdict card -- desktop only, matching the reference's
-            asymmetric layout; mobile gets a plain link instead (below). */}
-        <div className="hidden lg:block absolute top-28 right-6 md:right-10 w-full max-w-sm">
-          <VerdictCard data={HERO_CARD} />
-        </div>
-
-        <div className="max-w-2xl pb-8">
-          <WordReveal
-            as="h1"
-            text="The ultimate independent property evaluation"
-            className="text-5xl sm:text-6xl leading-[1.05] mb-6"
-            style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 800, color: "#FFFFFF" }}
-            staggerMs={55}
-          />
-          <Reveal delayMs={140}>
-            <p className="max-w-xl text-lg leading-relaxed" style={{ fontFamily: MARKETING_FONT.sans, color: "rgba(255,255,255,0.88)" }}>
-              Short, data-driven verdicts on renovating, selling, renting, or buying — with no agent,
-              lender, or commission behind the numbers.
-            </p>
-          </Reveal>
-        </div>
-
-        <Reveal delayMs={280} className="w-full pb-6">
-          <form
-            role="search"
-            aria-label="Evaluate a property"
-            onSubmit={(e) => {
-              e.preventDefault();
-              onGetStarted(address, scenario);
-            }}
-            className="w-full flex flex-col sm:flex-row items-stretch overflow-hidden"
-            style={{ backgroundColor: MARKETING_COLORS.cardIvory, borderRadius: 2, boxShadow: "0 12px 40px rgba(0,0,0,0.25)" }}
-          >
-            <div className="flex-1 px-5 py-4 sm:border-r" style={{ borderColor: MARKETING_COLORS.hairlineOnLight }}>
-              <label htmlFor="hero-address" className="block text-xs font-semibold mb-1" style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.ink }}>
-                Property address
-              </label>
-              <input
-                id="hero-address"
-                name="address"
-                type="text"
-                autoComplete="street-address"
-                value={address}
-                onChange={(e) => setAddress(e.target.value)}
-                placeholder="123 Maple St, Springfield"
-                className="w-full text-sm outline-none bg-transparent"
-                style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.ink }}
-              />
-            </div>
-            <div className="flex-1 px-5 py-4 sm:border-r" style={{ borderColor: MARKETING_COLORS.hairlineOnLight }}>
-              <label htmlFor="hero-scenario" className="block text-xs font-semibold mb-1" style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.ink }}>
-                Deciding
-              </label>
-              <select
-                id="hero-scenario"
-                name="scenario"
-                value={scenario}
-                onChange={(e) => setScenario(e.target.value)}
-                className="w-full text-sm outline-none bg-transparent"
-                style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.ink }}
-              >
-                {SCENARIOS.map((s) => (
-                  <option key={s.value} value={s.value}>{s.label}</option>
+    // The cover stays while the first chapter slides over it: .cover-act is one screen longer than the cover.
+    <div ref={rootRef} className="cover-act">
+      <section id="top" aria-labelledby="hero-title" className="cover mk-focus-dark">
+        <div className="cover-box" aria-hidden="true">
+          <div className="cover-city">
+            <DawnPhoto first />
+          </div>
+          <div className="cover-word">
+            <svg viewBox={`${WORDMARK.x} ${WORDMARK.y} ${WORDMARK.width} ${WORDMARK.height}`} data-wordmark="cover">
+              <defs>
+                <linearGradient id="cover-haze" gradientUnits="userSpaceOnUse" x1="0" y1="-170" x2="0" y2="8">
+                  <stop offset="0" stopColor="#fff" />
+                  <stop offset="0.5" stopColor="#fff" stopOpacity="0.95" />
+                  <stop offset="1" stopColor="#fff" stopOpacity="0.78" />
+                </linearGradient>
+                {/* On the whole name at once: where a letter's fill and stroke meet, nothing adds up. */}
+                <mask id="cover-air" maskUnits="userSpaceOnUse" x={WORDMARK.x - 10} y={WORDMARK.y - 10} width={WORDMARK.width + 20} height={WORDMARK.height + 20}>
+                  <rect x={WORDMARK.x - 10} y={WORDMARK.y - 10} width={WORDMARK.width + 20} height={WORDMARK.height + 20} fill="url(#cover-haze)" />
+                </mask>
+              </defs>
+              <g fill={WORDMARK_INK} stroke={WORDMARK_INK} mask="url(#cover-air)">
+                {WORDMARK_LETTERS.map((d, i) => (
+                  <path key={i} d={d} style={{ "--i": i } as CSSProperties} />
                 ))}
-              </select>
-            </div>
-            <button
-              type="submit"
-              className="px-8 py-4 text-sm font-semibold transition-colors duration-150"
-              style={{ fontFamily: MARKETING_FONT.sans, backgroundColor: MARKETING_COLORS.navy, color: MARKETING_COLORS.cardIvory }}
-            >
-              Evaluate
-            </button>
-          </form>
-        </Reveal>
-        <Reveal delayMs={400} className="pb-6 flex items-center gap-4 flex-wrap">
-          <span className="text-xs" style={{ fontFamily: MARKETING_FONT.mono, color: "rgba(255,255,255,0.75)" }}>
-            No account needed to try it
-          </span>
-          <span className="lg:hidden text-xs underline" style={{ fontFamily: MARKETING_FONT.mono, color: "#FFFFFF" }}>
-            See an instant sample report
-          </span>
-        </Reveal>
-      </div>
-    </PhotoCarousel>
+              </g>
+            </svg>
+          </div>
+        </div>
+        {/* From the city down the cover is dark: the header takes its dark version there (Header.tsx useHourUnderBar). */}
+        <span aria-hidden="true" data-hour="late" className="cover-foot" />
+
+        <div className="cover-screen">
+          <CornerDetails />
+          <div className="cover-copy">
+            <h1 id="hero-title">
+              {/* Fixed lines: no word is ever left alone on the last one. */}
+              {HEADLINE.map((line) => (
+                <span key={line}>{line} </span>
+              ))}
+            </h1>
+            <p className="cover-actions">
+              {/* Without JS this opens the demo with its first question. */}
+              <a
+                href={`/?decision=${decision}#demo`}
+                className={`${buttonProps("gold").className} cover-button`}
+                onClick={(e) => {
+                  if (isModifiedClick(e)) return;
+                  e.preventDefault();
+                  onGetStarted(decision);
+                }}
+              >
+                <span>Get a sample verdict</span>
+              </a>
+              <a
+                href="#how-it-works"
+                className="cover-link"
+                onClick={(e) => {
+                  if (!isModifiedClick(e) && scrollToChapter("how-it-works")) e.preventDefault();
+                }}
+              >
+                How the verdict is made
+              </a>
+            </p>
+          </div>
+        </div>
+
+        <div className="cover-card-slot">
+          <SampleCard decision={decision} onDecision={setDecision} />
+        </div>
+
+        <StageStrip />
+        <span aria-hidden="true" className="cover-shade" />
+      </section>
+    </div>
   );
 }

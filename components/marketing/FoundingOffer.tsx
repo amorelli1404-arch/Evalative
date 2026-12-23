@@ -1,53 +1,50 @@
 "use client";
 
-import { MARKETING_FONT } from "./tokens";
-import PhotoCarousel, { type CarouselSlide } from "./PhotoCarousel";
-import Reveal from "./Reveal";
+import { useRef, type MouseEvent } from "react";
+import { useStaggerRise } from "./motion/StaggerRise";
+import WaitlistForm from "./WaitlistForm";
+import "./pricing.css";
 
-const SLIDES: CarouselSlide[] = [
-  // Photo credit: Jakub Żerdzicki on Unsplash
-  { url: "https://images.unsplash.com/photo-1733244766159-f58f4184fd38?auto=format&fit=crop&w=1800&q=80", alt: "Handing over the keys to a new home" },
-  // Photo credit: John Fornander (@johnfo) on Unsplash
-  { url: "https://images.unsplash.com/photo-1613977257363-707ba9348227?auto=format&fit=crop&w=1800&q=80", alt: "A modern home with a swimming pool" },
-];
+/**
+ * components/marketing/FoundingOffer.tsx
+ *
+ * The end of the pricing chapter: the waitlist for the paid plans. It keeps the
+ * inner id `founding-list` (the links in the sheet above and in the header's
+ * menu point here). Nothing is charged, and no price
+ * or founding-member discount is promised.
+ *
+ * The form is there only once NEXT_PUBLIC_WAITLIST_ENDPOINT is set
+ * (WaitlistForm), so nothing here invites a join that can't be stored.
+ *
+ * It has no ground of its own: it stands on whatever dark page it is put on.
+ */
+export default function FoundingOffer({ onSeePricing, className = "" }: { onSeePricing?: () => void; className?: string }) {
+  const rootRef = useRef<HTMLDivElement>(null);
+  useStaggerRise(rootRef);
 
-export default function FoundingOffer({ onSeePricing }: { onSeePricing: () => void }) {
+  const comparePlans = (e: MouseEvent<HTMLAnchorElement>) => {
+    if (!onSeePricing) return; // plain #pricing anchor without the handler
+    e.preventDefault();
+    onSeePricing();
+  };
+
   return (
-    <PhotoCarousel slides={SLIDES} minHeight="380px" overlayStrength="dark" slideDurationMs={7000}>
-      <div className="max-w-xl mx-auto px-6 py-16 flex flex-col items-center text-center">
-        <Reveal>
-          <span
-            className="text-xs uppercase tracking-wide px-3 py-1 rounded-none mb-4 inline-block"
-            style={{ backgroundColor: "rgba(245,244,239,0.15)", color: "#F5F4EF", fontFamily: MARKETING_FONT.mono }}
-          >
-            Founding member pricing
-          </span>
-        </Reveal>
-        <Reveal delayMs={120}>
-          <h2
-            className="text-2xl sm:text-3xl leading-tight"
-            style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 600, color: "#F5F4EF" }}
-          >
-            We're opening this up before the public launch
-          </h2>
-        </Reveal>
-        <Reveal delayMs={220}>
-          <p className="mt-4 text-base leading-relaxed" style={{ fontFamily: MARKETING_FONT.sans, color: "#E4E2D8" }}>
-            Join now as a founding member and your rate is locked in for as long as you stay subscribed —
-            even after prices go up for everyone else. This is the earliest and least expensive this
-            product will ever be.
+    <div ref={rootRef} id="founding-list" role="region" aria-labelledby="founding-title" className={className}>
+      <div data-rise="" className="founding">
+        <h3 id="founding-title" className="title founding__title">
+          Be first in line <span>when Pro and Max open.</span>
+        </h3>
+        <div>
+          <p className="lede">
+            Pro and Max open after real market data and payments are in place. People on the waitlist
+            will get one email, when they launch. Nothing is charged today.
           </p>
-        </Reveal>
-        <Reveal delayMs={340}>
-          <button
-            onClick={onSeePricing}
-            className="mt-7 px-7 py-3 rounded-none text-sm font-medium transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_10px_28px_rgba(0,0,0,0.3)] active:translate-y-0"
-            style={{ backgroundColor: "#F5F4EF", color: "#1C1F1D", fontFamily: MARKETING_FONT.sans }}
-          >
-            See founding member pricing
-          </button>
-        </Reveal>
+          <WaitlistForm plan="general" />
+          <a href="#pricing" onClick={comparePlans} className="text-link">
+            Compare the plans
+          </a>
+        </div>
       </div>
-    </PhotoCarousel>
+    </div>
   );
 }

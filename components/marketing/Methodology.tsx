@@ -1,139 +1,111 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { MARKETING_COLORS, MARKETING_FONT } from "./tokens";
-import Reveal from "./Reveal";
+import { useRef, type MouseEvent } from "react";
+import { getChapter } from "./chapters/chapters";
+import MethodScene from "./method/MethodScene";
+import { useStaggerRise } from "./motion/StaggerRise";
+import { buttonProps, StatusTag } from "./ui";
+import "./method.css";
 
-interface DataSource {
-  label: string;
-  description: string;
-}
+/**
+ * components/marketing/Methodology.tsx
+ *
+ * Chapter 04 "How it works": how a verdict is made. The wrapper
+ * (chapters/ChMethod.tsx) supplies the section and the photo of the city.
+ *
+ *   MethodScene   the opener and the three steps that are built
+ *   Coming next   the two that are not: the language model will only phrase
+ *                 the card, and a validator will check its numbers against the
+ *                 formula output. Neither runs today: the demo always uses a
+ *                 plain template.
+ *   Sources       planned, not connected. The line "None of these is
+ *                 connected yet" stays visible here (chapters.md §1.2).
+ *   The way on    to the sample home (#demo).
+ */
 
-const DATA_SOURCES: DataSource[] = [
-  { label: "Direct MLS feeds", description: "Live listing and sale data, not a scraped cache." },
-  { label: "Tax assessor & deed records", description: "Public filings for every comparable sale nearby." },
-  { label: "Local permit data", description: "What renovations actually cost and recoup in this market." },
-  { label: "Current mortgage rate feeds", description: "Updated rate sheets, not a number from last quarter." },
+const NEXT = [
+  {
+    title: "AI writes the four-part card.",
+    body: "The language model is designed to only phrase the result. It never sees an empty slot it could fill with a guess.",
+  },
+  {
+    title: "A validator will check the words.",
+    body: "Every number in the text will be matched against the formula output; on any mismatch, a plain template is used. Today the demo always uses the plain template.",
+  },
 ];
 
-function ConfidenceRing({ value }: { value: number }) {
-  const [display, setDisplay] = useState(0);
+const SOURCES = [
+  { name: "FRED", what: "Mortgage rates" },
+  { name: "Zillow Research", what: "Home price and rent indices" },
+  { name: "Redfin Data Center", what: "Market trends" },
+  { name: "BLS", what: "Construction costs" },
+  { name: "U.S. Census Bureau", what: "Housing characteristics" },
+];
 
-  useEffect(() => {
-    const prefersReducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (prefersReducedMotion) {
-      setDisplay(value);
-      return;
-    }
-    const durationMs = 700;
-    const start = performance.now();
-    let raf = 0;
-    const tick = (now: number) => {
-      const progress = Math.min(1, (now - start) / durationMs);
-      const eased = 1 - Math.pow(1 - progress, 3);
-      setDisplay(Math.round(value * eased));
-      if (progress < 1) raf = requestAnimationFrame(tick);
-    };
-    raf = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(raf);
-  }, [value]);
-
-  const radius = 34;
-  const circumference = 2 * Math.PI * radius;
-  const offset = circumference * (1 - display / 100);
-
+function SeeSample({ onTrySample }: { onTrySample: () => void }) {
+  const { cta } = getChapter("how-it-works");
+  if (!cta) return null;
+  const { className, style } = buttonProps("gold");
+  // Without JS it is a plain #demo link.
+  const go = (e: MouseEvent) => {
+    e.preventDefault();
+    onTrySample();
+  };
   return (
-    <div className="relative shrink-0" style={{ width: 84, height: 84 }}>
-      <svg width="84" height="84" viewBox="0 0 84 84" style={{ transform: "rotate(-90deg)" }}>
-        <circle cx="42" cy="42" r={radius} fill="none" stroke={MARKETING_COLORS.hairlineOnLight} strokeWidth="5" />
-        <circle
-          cx="42"
-          cy="42"
-          r={radius}
-          fill="none"
-          stroke={MARKETING_COLORS.indigo}
-          strokeWidth="5"
-          strokeLinecap="round"
-          strokeDasharray={circumference}
-          strokeDashoffset={offset}
-        />
-      </svg>
-      <div
-        className="absolute inset-0 flex items-center justify-center"
-        style={{ fontFamily: MARKETING_FONT.sans, fontSize: "20px", fontWeight: 700, color: MARKETING_COLORS.ink }}
-      >
-        {display}%
-      </div>
-    </div>
+    <a href={cta.href} className={className} style={style} onClick={go}>
+      <span>{cta.label}</span>
+    </a>
   );
 }
 
-export default function Methodology() {
+export default function Methodology({ onTrySample }: { onTrySample: () => void }) {
+  const more = useRef<HTMLDivElement>(null);
+  useStaggerRise(more);
+
   return (
-    <section className="w-full" style={{ backgroundColor: MARKETING_COLORS.ivory }}>
-      <div className="max-w-6xl mx-auto px-6 md:px-10 py-20 grid lg:grid-cols-2 gap-12 items-start">
-        <Reveal>
-          <h2 style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 800, fontSize: "32px", lineHeight: 1.15, color: MARKETING_COLORS.ink }}>
-            Where the numbers will come from
-          </h2>
-          <p className="mt-4 mb-8 max-w-sm" style={{ fontFamily: MARKETING_FONT.sans, fontSize: "15px", color: MARKETING_COLORS.inkMuted }}>
-            Every verdict is built from primary records, not a single scraped listing price.
-          </p>
-
-          <div>
-            {DATA_SOURCES.map((source, i) => (
-              <div
-                key={source.label}
-                className="grid grid-cols-2 gap-6 py-4"
-                style={{ borderTop: i === 0 ? "none" : `1px solid ${MARKETING_COLORS.hairlineOnLight}` }}
-              >
-                <span style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 700, color: MARKETING_COLORS.ink, fontSize: "15px" }}>
-                  {source.label}
-                </span>
-                <span style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.inkMuted, fontSize: "14px" }}>
-                  {source.description}
-                </span>
-              </div>
-            ))}
-          </div>
-        </Reveal>
-
-        <Reveal delayMs={140} className="lg:sticky lg:top-24">
-          <div style={{ backgroundColor: MARKETING_COLORS.cardIvory, borderRadius: 2, padding: "32px", boxShadow: "0 2px 4px rgba(10,12,30,0.1), 0 30px 60px -24px rgba(10,12,30,0.25)" }}>
-            <div className="flex items-center gap-5 mb-4">
-              <ConfidenceRing value={84} />
-              <h3 style={{ fontFamily: MARKETING_FONT.sans, fontSize: "19px", fontWeight: 700, color: MARKETING_COLORS.ink }}>
-                How sure we are
-              </h3>
+    <div className="method">
+      <MethodScene />
+      <div ref={more} className="method-more">
+        <div className="wrap">
+          <div className="method-part">
+            <div data-rise="" className="method-part__head">
+              <h3 className="title title--sm">Coming next</h3>
+              <p>
+                This is the engine design. Today&apos;s demo runs the formulas on a fixed sample home, with plain templates instead of AI writing.
+              </p>
             </div>
-            <p className="text-sm leading-relaxed" style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.inkMuted }}>
-              Every property gets a confidence score and margin of error, not just a single number — calculated
-              from comparable-sale density nearby, how recently records were updated, and how much our scenario
-              models agree with each other for that address.
-            </p>
-
-            <div className="my-6" style={{ borderTop: `1px solid ${MARKETING_COLORS.hairlineOnLight}` }} />
-
-            <h4 style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 700, color: MARKETING_COLORS.ink, fontSize: "15px" }}>
-              Tracked monthly, not once
-            </h4>
-            <p className="mt-2 text-sm leading-relaxed" style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.inkMuted }}>
-              Your evaluation refreshes as local prices, rates, and material costs move — not a one-time number
-              that goes stale in a month.
-            </p>
-
-            <div className="my-6" style={{ borderTop: `1px solid ${MARKETING_COLORS.hairlineOnLight}` }} />
-
-            <h4 style={{ fontFamily: MARKETING_FONT.sans, fontWeight: 700, color: MARKETING_COLORS.ink, fontSize: "15px" }}>
-              One verdict, not a spreadsheet
-            </h4>
-            <p className="mt-2 text-sm leading-relaxed" style={{ fontFamily: MARKETING_FONT.sans, color: MARKETING_COLORS.inkMuted }}>
-              A single answer, the number behind it, and one next step. The full data is there if you want it —
-              never forced on you.
-            </p>
+            <ol start={4} className="method-list" aria-label="Steps 4 and 5 of 5, not built yet">
+              {NEXT.map(({ title, body }) => (
+                <li key={title} data-rise="" className="method-next">
+                  <h4 className="method-list__name">{title}</h4>
+                  <StatusTag tone="soon" onDark>
+                    Not built yet
+                  </StatusTag>
+                  <p>{body}</p>
+                </li>
+              ))}
+            </ol>
           </div>
-        </Reveal>
+          <div className="method-part">
+            <div data-rise="" className="method-part__head">
+              <h3 id="method-sources-title" className="title title--sm">
+                Planned public US data sources
+              </h3>
+              <p>None of these is connected yet.</p>
+            </div>
+            <ul className="method-list" aria-labelledby="method-sources-title">
+              {SOURCES.map(({ name, what }) => (
+                <li key={name} data-rise="" className="method-source">
+                  <span className="method-list__name">{name}</span> <span>{what}</span>
+                </li>
+              ))}
+            </ul>
+            <div data-rise="" className="method-end">
+              <SeeSample onTrySample={onTrySample} />
+            </div>
+          </div>
+        </div>
       </div>
-    </section>
+    </div>
   );
 }

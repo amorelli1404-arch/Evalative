@@ -1,0 +1,910 @@
+/* Chapter 02 "Choose your decision" (chapters/ChDecisions.tsx, InteractiveDemo.tsx, decisions/*).
+
+     .decide     the opener and the demo
+     .choices    the four photographs
+     .ground     the chosen one behind the whole chapter
+     .sample     the question, the sheet of glass and the sample home on it */
+
+.decide {
+  --foot: clamp(56px, 7vw, 96px);
+  position: relative;
+  padding-top: 104px;
+  padding-bottom: var(--foot);
+}
+.decide__demo {
+  margin-top: 32px;
+}
+/* The photo behind a sample reaches the foot of the window. */
+.decide[data-started] .decide__demo {
+  min-height: calc(100svh - 88px - var(--foot));
+}
+/* The sample takes the place of the photographs, so nothing below them moves. */
+.decide__card {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+}
+.decide__card > * {
+  grid-area: 1 / 1;
+}
+.decide__noscript {
+  margin-top: 24px;
+  font-size: 16px;
+  line-height: 1.6;
+  color: var(--light);
+}
+.decide__noscript a {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+@media (min-width: 1024px) {
+  .decide {
+    padding-top: clamp(100px, 12.4svh, 132px);
+  }
+  /* The name on the left, the promise on its line on the right. */
+  .decide__intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 26.5rem);
+    column-gap: 64px;
+    align-items: end;
+  }
+  .decide__intro > h2 {
+    grid-row: 1 / span 2;
+    margin-bottom: 0.06em;
+  }
+  .decide__intro > .lede {
+    margin-top: 0;
+  }
+  .decide__intro > .lede + div {
+    grid-column: 2;
+    margin-top: 14px;
+  }
+  .decide__demo {
+    margin-top: clamp(28px, 4.4svh, 44px);
+  }
+}
+
+/* Once a sample is open, the advice to pick one is done and the photo has its sky; the name moves clear of the sample. */
+@media (min-width: 1024px) {
+  .decide[data-started] .decide__intro > :not(h2) {
+    opacity: 0;
+    visibility: hidden;
+  }
+  .decide[data-started] .decide__intro > h2 {
+    transform: translateY(-60px);
+  }
+  html.motion-ok .decide__intro > h2 {
+    transition: transform 700ms var(--ease-panel);
+  }
+  html.motion-ok .decide[data-started] .decide__intro > :not(h2) {
+    transition: opacity 200ms linear, visibility 0s 200ms;
+  }
+}
+
+/* ---- The four photographs ------------------------------------------------- */
+/* Every photo is as large as when it is open, and lies behind a window that
+   shows a part of it: --l, --r, --t and --b are cut off, --x and --y put it in
+   its place in the row. Only transform and clip-path change, so one opens
+   without laying anything out again. */
+.choices {
+  transition: opacity 320ms linear, visibility 0s;
+}
+.choices[data-away] {
+  opacity: 0;
+  visibility: hidden;
+  transition: opacity 260ms linear, visibility 0s 260ms;
+}
+.choices__row {
+  --gap: 12px;
+  --pad: clamp(18px, 1.9vw, 28px);
+  position: relative;
+}
+.choice {
+  --part: calc(100% / var(--ratio));
+  --rest: calc(100% - 100% / var(--ratio));
+  --l: 0px;
+  --r: 0px;
+  --t: 0px;
+  --b: 0px;
+  --x: 0px;
+  --y: 0px;
+  position: absolute;
+  left: 0;
+  top: 0;
+  overflow: hidden;
+  color: var(--light);
+  transform: translate(calc(var(--x) - var(--l)), calc(var(--y) - var(--t)));
+  clip-path: inset(var(--t) var(--r) var(--b) var(--l) round 6px);
+}
+.choice__photo {
+  position: absolute;
+  inset: 0;
+  isolation: isolate;
+}
+.choice__photo img {
+  transition: transform 900ms var(--ease-ui);
+}
+/* Two shades under the words, and one takes over from the other: this one is
+   for the open photo, dark on the side of its words; the shade of the others
+   moves with their question (.choice__words). Neither is as dark as the ground,
+   so the foot of a photo keeps its edge. */
+.choice__photo::after,
+.choice__words::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.choice__photo::after {
+  background: radial-gradient(112% 92% at 6% 100%, rgb(18 11 14 / 0.8) 0, rgb(18 11 14 / 0.68) 46%, rgb(18 11 14 / 0) 100%);
+  opacity: 0;
+}
+.choice__words::before {
+  z-index: -1;
+  background: linear-gradient(0deg, rgb(18 11 14 / 0.74) 0, rgb(18 11 14 / 0.64) 20%, rgb(18 11 14 / 0) 46%);
+}
+.choice[data-open] .choice__photo::after {
+  opacity: 1;
+}
+.choice[data-open] .choice__words::before {
+  opacity: 0;
+}
+.choice__open {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  text-align: left;
+  color: inherit;
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.choice[data-open] .choice__open {
+  cursor: default;
+}
+/* The words move with the visible part. */
+.choice__words {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: var(--pad);
+  isolation: isolate;
+  transform: translate(var(--l), calc(-1 * var(--b)));
+}
+/* Set in the size of the open one, and drawn smaller in the others. */
+.choice__question {
+  display: block;
+  font-family: var(--letters);
+  font-size: calc(var(--large) * 0.0625rem);
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.012em;
+  white-space: nowrap;
+  transform: scale(var(--small));
+  transform-origin: 0 100%;
+}
+.choice__question > span {
+  display: block;
+}
+.choice[data-open] .choice__question {
+  transform: translateY(calc(-1 * var(--more)));
+}
+.choice__more {
+  position: absolute;
+  left: var(--pad);
+  right: var(--pad);
+  bottom: var(--pad);
+  opacity: 0;
+  visibility: hidden;
+}
+.choice[data-open] .choice__more {
+  opacity: 1;
+  visibility: visible;
+}
+.choice__more p {
+  margin-bottom: 20px;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+/* Not built yet. */
+.choice__soon {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: var(--pad);
+  padding-bottom: calc(var(--pad) + var(--large) * var(--small) * 0.125rem + 10px);
+  transform: translate(var(--l), calc(-1 * var(--b)));
+  pointer-events: none;
+}
+.choice:last-child .choice__photo img {
+  filter: brightness(0.6) saturate(0.7);
+}
+.choice:last-child .choice__words::before {
+  opacity: 0.6;
+}
+.choices__note {
+  margin-top: 16px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--soft);
+}
+
+/* The ring lies on the visible part. */
+.choice__open::after {
+  content: "";
+  position: absolute;
+  inset: calc(var(--t) + 7px) calc(var(--r) + 7px) calc(var(--b) + 7px) calc(var(--l) + 7px);
+  border-radius: 4px;
+}
+.evening .choice__open:focus-visible {
+  outline: none;
+}
+.choice__open:focus-visible::after {
+  outline: 2px solid var(--gold);
+}
+@media (hover: hover) and (pointer: fine) {
+  .choice:not([data-open]):has(.choice__open:hover) .choice__photo img {
+    transform: scale(1.045);
+  }
+}
+
+/* Side by side. */
+@media (min-width: 1024px) {
+  .choices__row {
+    --ratio: 2.4;
+    --large: 52;
+    --small: 0.62;
+    --more: 112px;
+    height: clamp(420px, 62svh, 720px);
+    container-type: inline-size;
+  }
+  /* Large browser text: a question grows until it fills a closed photo. The longest line is 5.6 times its size. */
+  .choice__question {
+    font-size: min(
+      calc(var(--large) * 0.0625rem),
+      calc(((100cqi - 3 * var(--gap)) / (var(--ratio) + 3) - var(--pad)) / (5.6 * var(--small)))
+    );
+  }
+  .choice {
+    width: calc((100% - 3 * var(--gap)) * var(--ratio) / (var(--ratio) + 3));
+    height: 100%;
+    --x: calc(var(--i) * (var(--part) + var(--gap)) + var(--after) * var(--rest));
+  }
+  .choice:not([data-open]) {
+    --l: calc(var(--rest) * var(--fx));
+    --r: calc(var(--rest) * (1 - var(--fx)));
+  }
+}
+@media (min-width: 1024px) and (max-width: 1279px) {
+  .choices__row {
+    --ratio: 2.2;
+    --large: 44;
+    --small: 0.64;
+    --more: 138px;
+    --pad: 16px;
+  }
+}
+/* One above the other. */
+@media (max-width: 1023px) {
+  .choices__row {
+    --ratio: 2.7;
+    --tall: 400px;
+    --large: 52;
+    --small: 0.7;
+    --more: 112px;
+    --pad: 28px;
+    height: calc(var(--tall) * (1 + 3 / var(--ratio)) + 3 * var(--gap));
+  }
+  /* Large browser text: a question grows until its two lines fill a closed band. */
+  .choice__question {
+    font-size: min(calc(var(--large) * 0.0625rem), calc((var(--tall) / var(--ratio) - 1.4 * var(--pad)) / (2 * var(--small))));
+  }
+  .choice {
+    width: 100%;
+    height: var(--tall);
+    --y: calc(var(--i) * (var(--part) + var(--gap)) + var(--after) * var(--rest));
+  }
+  .choice:not([data-open]) {
+    --t: calc(var(--rest) * var(--fy));
+    --b: calc(var(--rest) * (1 - var(--fy)));
+  }
+  /* A band is low: its shade comes from the side. */
+  .choice__words::before {
+    background: linear-gradient(90deg, rgb(18 11 14 / 0.7) 0, rgb(18 11 14 / 0.62) 38%, rgb(18 11 14 / 0) 78%);
+  }
+}
+@media (max-width: 639px) {
+  .choices__row {
+    --gap: 10px;
+    --ratio: 2.6;
+    --tall: 316px;
+    --large: 40;
+    --small: 0.75;
+    --more: 128px;
+    --pad: 20px;
+  }
+  .choice__photo::after {
+    background: linear-gradient(0deg, rgb(18 11 14 / 0.76) 0, rgb(18 11 14 / 0.58) 68%, rgb(18 11 14 / 0) 100%);
+  }
+  .choice__more p {
+    margin-bottom: 16px;
+    font-size: 16px;
+  }
+}
+
+@media (min-width: 640px) and (max-width: 1023px) and (max-height: 500px) {
+  .choices__row {
+    --tall: 286px;
+    --ratio: 2.4;
+    --large: 44;
+    --more: 104px;
+    --pad: 20px;
+  }
+}
+
+html.motion-ok .choice {
+  transition: transform 650ms var(--ease-panel), clip-path 650ms var(--ease-panel);
+}
+html.motion-ok .choice__words,
+html.motion-ok .choice__question,
+html.motion-ok .choice__soon {
+  transition: transform 650ms var(--ease-panel);
+}
+html.motion-ok .choice__photo::after,
+html.motion-ok .choice__words::before {
+  transition: opacity 500ms linear;
+}
+html.motion-ok .choice__more {
+  transition: opacity 160ms linear, visibility 0s 160ms;
+}
+html.motion-ok .choice[data-open] .choice__more {
+  transition: opacity 360ms linear 380ms, visibility 0s;
+}
+/* The row comes up once, photo after photo. */
+html.motion-ok .choices__row:not([data-seen]) .choice {
+  opacity: 0;
+  translate: 0 36px;
+}
+/* Reached with the keyboard before that: there at once. */
+html.motion-ok .choices__row:not([data-seen]):focus-within .choice {
+  opacity: 1;
+  translate: none;
+}
+html.motion-ok .choices__row[data-seen] .choice {
+  transition:
+    transform 650ms var(--ease-panel),
+    clip-path 650ms var(--ease-panel),
+    opacity 700ms linear calc(var(--i) * 90ms),
+    translate 1100ms var(--ease-enter) calc(var(--i) * 90ms);
+}
+
+/* ---- The chosen photo behind the chapter ------------------------------------ */
+.evening .chapter-backdrop.ground {
+  background: none;
+}
+.ground__frame {
+  clip-path: inset(var(--edges, 0px) round 6px);
+  visibility: hidden;
+}
+.ground[data-on] .ground__frame {
+  clip-path: inset(0px round 0px);
+  visibility: visible;
+}
+.ground__picture {
+  position: absolute;
+  inset: 0;
+  transform: var(--picture, none);
+  transform-origin: 0 0;
+}
+.ground[data-on] .ground__picture {
+  transform: none;
+}
+.ground__photo {
+  --fp: var(--fp-m);
+  position: absolute;
+  inset: 0;
+  background-position: var(--fp);
+  background-size: cover;
+  opacity: 0;
+}
+.ground__photo[data-active="true"] {
+  z-index: 1;
+  opacity: 1;
+}
+.ground__photo img {
+  object-fit: cover;
+  object-position: var(--fp);
+  opacity: 0;
+}
+.ground__photo img[data-loaded] {
+  opacity: 1;
+}
+/* Dark where the question and the sample home stand, and a little everywhere for the sheet. */
+.ground__veil {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  background: rgb(18 11 14 / 0.66);
+  opacity: 0;
+}
+/* The chapter's own ground runs out into the photo: the opener stands on it. */
+.ground__top {
+  position: absolute;
+  inset: 0 0 auto;
+  height: 470px;
+  background: linear-gradient(180deg, rgb(18 11 14 / 0.9) 0, rgb(18 11 14 / 0.78) 55%, rgb(18 11 14 / 0) 100%);
+  opacity: 0;
+}
+.ground[data-on] :is(.ground__veil, .ground__top) {
+  opacity: 1;
+}
+@media (min-width: 1024px) {
+  .ground__photo {
+    --fp: var(--fp-d);
+  }
+  .ground__veil {
+    background: linear-gradient(90deg, rgb(18 11 14 / 0.86) 0, rgb(18 11 14 / 0.76) 46%, rgb(18 11 14 / 0.36) 64%, rgb(18 11 14 / 0.22) 100%);
+  }
+  .ground__top {
+    height: 380px;
+  }
+}
+/* Outwards: at once, and the picture grows with its edges. Back: it leaves when the photo in the row has taken over. */
+html.motion-ok .ground__frame {
+  transition: clip-path 620ms var(--ease-panel), visibility 0s 620ms;
+}
+html.motion-ok .ground__picture {
+  transition: transform 620ms var(--ease-panel);
+}
+html.motion-ok .ground[data-on] .ground__frame {
+  transition: clip-path 760ms var(--ease-panel), visibility 0s;
+}
+html.motion-ok .ground[data-on] .ground__picture {
+  transition: transform 760ms var(--ease-panel);
+}
+html.motion-ok .ground__photo {
+  transition: opacity 0s 800ms; /* it waits under the next one */
+}
+html.motion-ok .ground__photo[data-active="true"],
+html.motion-ok .ground__photo img {
+  transition: opacity 800ms linear;
+}
+html.motion-ok .ground__veil,
+html.motion-ok .ground__top {
+  transition: opacity 420ms linear;
+}
+/* The photo in the row makes way at once (the page may scroll meanwhile: two of it would part), and is back when the large one has arrived. */
+html.motion-ok .choices[data-away] .choice[data-open] img {
+  opacity: 0;
+  transition: none;
+}
+html.motion-ok .choice[data-open] img {
+  transition: transform 900ms var(--ease-ui), opacity 0s 620ms;
+}
+html.motion-ok .choices:not([data-away]) {
+  transition: opacity 300ms linear 320ms, visibility 0s;
+}
+
+/* ---- The sample ---------------------------------------------------------------- */
+.sample {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: 28px;
+  color: var(--light);
+}
+.sample__head .title {
+  font-size: clamp(2.5rem, 1.5rem + 2.7vw, 4.25rem);
+}
+.sample__head .lede,
+.answer,
+.outcome__head h4 {
+  text-wrap: balance;
+}
+.sample__head .lede {
+  margin-top: 16px;
+}
+.sample__sheet {
+  display: flex;
+  flex-direction: column;
+  min-height: 480px; /* it does not shrink while the formulas run */
+  padding: clamp(24px, 2.9vw, 40px) clamp(20px, 2.9vw, 40px) clamp(20px, 2.4vw, 32px);
+}
+/* One column: the question, the sheet, then the sample home. */
+.sample__side {
+  display: contents;
+}
+.home-facts {
+  order: 1;
+}
+@media (min-width: 1024px) {
+  .sample {
+    grid-template-columns: minmax(0, 1fr) minmax(0, min(37rem, 52%));
+    column-gap: clamp(40px, 6vw, 96px);
+    grid-template-rows: 1fr;
+    min-height: clamp(420px, calc(100svh - 184px), 620px); /* the header above it, the chapter's edge below */
+  }
+  .sample__side {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 28px;
+  }
+}
+/* A phone on its side: the answers beside the question, so the first one is in the window. */
+@media (min-width: 640px) and (max-width: 1023px) and (max-height: 500px) {
+  .sample {
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+    grid-template-rows: auto 1fr;
+  }
+  .sample__sheet {
+    grid-area: 1 / 2 / span 2;
+  }
+}
+/* A long verdict scrolls past them. The question and the sample home stay as one column, as tall as the
+   window at most: each held on its own, they slid over each other while the sheet came in from below. */
+@media (min-width: 1024px) and (min-height: 660px) {
+  .sample__side {
+    position: sticky;
+    top: 104px;
+    align-self: start;
+    min-height: min(100%, calc(100svh - 144px));
+  }
+}
+
+@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
+  .evening .sample__sheet {
+    background-color: rgb(20 12 16 / 0.72); /* small text over evening skies */
+  }
+}
+
+/* One entrance, after the photo has begun to grow. The sheet only fades: a
+   blurred surface that moves is slow in Safari. */
+html.motion-ok .sample__sheet {
+  animation: sample-fade 520ms linear 260ms backwards;
+}
+html.motion-ok :is(.sample__head, .home-facts) {
+  animation: sample-rise 900ms var(--ease-enter) 260ms backwards;
+}
+@keyframes sample-fade {
+  from { opacity: 0; }
+}
+@keyframes sample-rise {
+  from { opacity: 0; transform: translateY(20px); }
+}
+
+/* ---- The questions ---- */
+.ask {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.ask__count {
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+}
+.ask__line {
+  display: block;
+  height: 1px;
+  margin-top: 14px;
+  background-color: var(--line-strong);
+}
+.ask__line > span {
+  display: block;
+  height: 1px;
+  background-color: var(--gold);
+  transform: scaleX(var(--done));
+  transform-origin: 0 50%;
+}
+html.motion-ok .ask__line > span {
+  transition: transform 600ms var(--ease-panel);
+}
+.ask__question {
+  margin: clamp(24px, 4svh, 40px) 0 0;
+}
+.ask__note {
+  margin: 10px 0 clamp(18px, 2.6svh, 26px);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.ask__answers {
+  display: grid;
+  gap: 12px;
+}
+.answer {
+  min-height: 58px;
+  padding: 10px 26px;
+  border: 1px solid rgb(255 250 240 / 0.3);
+  border-radius: 29px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  color: var(--light);
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 160ms ease, border-color 160ms ease, box-shadow 160ms ease, transform 160ms var(--ease-ui);
+}
+.answer:active {
+  transform: scale(0.985);
+}
+@media (hover: hover) and (pointer: fine) {
+  .answer:hover {
+    border-color: rgb(255 250 240 / 0.6);
+    background-color: rgb(255 250 240 / 0.08);
+  }
+}
+.answer[aria-pressed="true"] {
+  border-color: var(--gold);
+  box-shadow: inset 0 0 0 1px var(--gold);
+}
+.evening .answer:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+.ask__back {
+  align-self: flex-start;
+  margin: 12px 0 20px;
+}
+.ask__weighs {
+  margin-top: auto;
+  padding-top: 18px;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.6;
+  text-wrap: pretty;
+  color: var(--soft);
+}
+
+/* ---- The formulas run ---- */
+.sample__running {
+  margin-block: auto;
+  padding-bottom: 28px;
+}
+.sample__running::before,
+.sample__running::after {
+  content: "";
+  position: absolute;
+  inset: auto 0 0;
+  height: 1px;
+  background-color: var(--line-strong);
+}
+.sample__running::after {
+  background-color: var(--gold);
+  transform-origin: 0 50%;
+  animation: sample-run 900ms var(--ease-panel) both;
+}
+@keyframes sample-run {
+  from { transform: scaleX(0); }
+}
+
+/* ---- The verdict ---- */
+.outcome__head {
+  display: grid;
+  gap: 4px 20px;
+}
+.outcome__head h4 {
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  outline: none;
+}
+.outcome__head p {
+  grid-column: 1 / -1;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.55;
+  color: var(--soft);
+}
+.outcome__verdict {
+  margin-top: 26px;
+}
+.outcome__number {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 22px;
+  margin-top: 14px;
+}
+.outcome__number .figure {
+  color: var(--gold-text);
+}
+.outcome__number p:last-child {
+  flex: 1 1 200px;
+  max-width: 34ch;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: balance;
+}
+.outcome__rows {
+  margin-top: 24px;
+}
+.outcome__rows > div {
+  display: grid;
+  gap: 4px 20px;
+  padding: 16px 0;
+  border-top: 1px solid var(--line);
+  font-size: 16px;
+  line-height: 1.55;
+}
+.outcome__rows dt {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.75;
+  color: var(--soft);
+}
+.outcome__rows dd {
+  font-weight: 500;
+  text-wrap: pretty;
+}
+.outcome__rows strong {
+  display: block;
+  font-weight: 600;
+}
+.outcome__rows dd span {
+  display: block;
+  font-size: 14px;
+  color: var(--soft);
+}
+.outcome__math {
+  border-block: 1px solid var(--line);
+}
+.outcome__math summary {
+  display: flex;
+  align-items: center;
+  min-height: 56px;
+  cursor: pointer;
+  list-style: none;
+}
+.outcome__math summary::-webkit-details-marker {
+  display: none;
+}
+.outcome__math :is(dl, ul, dl + ul + p) {
+  padding-bottom: 18px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+.outcome__math dl > div {
+  display: grid;
+  gap: 0 20px;
+  padding: 5px 0;
+}
+.outcome__math dt,
+.outcome__math p {
+  color: var(--soft);
+}
+.outcome__math li + li {
+  margin-top: 8px;
+}
+.outcome__small {
+  max-width: 60ch;
+  margin-top: 18px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.6;
+  color: var(--soft);
+}
+.outcome__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 28px;
+  margin-top: 20px;
+}
+@media (min-width: 480px) {
+  .outcome__head {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+}
+@media (min-width: 560px) {
+  .outcome__rows > div,
+  .outcome__math dl > div {
+    grid-template-columns: 8.25rem minmax(0, 1fr);
+  }
+}
+
+/* ---- The sample home ---- */
+.home-facts__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 4px 20px;
+}
+.home-facts h4 {
+  font-family: var(--letters);
+  font-size: 28px;
+  font-weight: 500;
+  line-height: 1.15;
+}
+.home-facts dl {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 24px;
+  margin-top: 12px;
+}
+.home-facts dl > div {
+  padding: 12px 0;
+  border-top: 1px solid var(--line-strong);
+}
+.home-facts dt {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--soft);
+}
+.home-facts dd {
+  margin-top: 2px;
+  font-size: 17px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+.home-facts > p {
+  max-width: 52ch;
+  margin-top: 4px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.6;
+  text-wrap: pretty;
+  color: var(--soft);
+}
+@media (min-width: 480px) {
+  .home-facts dl {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (min-width: 1024px) and (max-width: 1179px) {
+  .home-facts dl {
+    column-gap: 16px;
+  }
+}
+@media (min-width: 640px) and (max-width: 1023px) and (max-height: 500px) {
+  .home-facts dl {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media print {
+  .ground {
+    display: none;
+  }
+  /* The four questions as a list. */
+  .choices__row {
+    height: auto !important;
+  }
+  .choice,
+  .choice__open,
+  .choice__words,
+  .choice__soon {
+    position: static !important;
+    width: auto !important;
+    height: auto !important;
+    padding: 0 !important;
+    clip-path: none !important;
+    transform: none !important;
+  }
+  .choice {
+    padding-block: 10px !important;
+    border-top: 1px solid;
+  }
+  .choice__question {
+    font-size: 22px;
+    transform: none !important;
+  }
+  .choice__question > span {
+    display: inline;
+  }
+  .choice__more {
+    display: none;
+  }
+}

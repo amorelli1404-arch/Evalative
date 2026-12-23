@@ -56,6 +56,7 @@ import {
 import { useAssumptions } from "./AssumptionsContext";
 import { useValuationEvidence, type ValuationEvidence } from "./useValuationEvidence";
 import { useOpenProperty } from "./workspace/useOpenProperty";
+import { useWorkspace } from "./workspace/WorkspaceProvider";
 
 export interface WorkspaceMetrics {
   financing: FinancingOutput;
@@ -103,6 +104,7 @@ export function useWorkspaceMetrics({ rentEstimate = null }: { rentEstimate?: nu
   const evidence = useValuationEvidence();
   // A home kept in this browser: its figures are the user's, the comparables around it are samples.
   const { ownRecord } = useOpenProperty();
+  const canConnect = useWorkspace().accountStatus !== "notSwitchedOn";
   const hasOwnFigures = ownRecord !== null;
   const missingFigures = ownRecord === null ? "" : startingFiguresIn(assumptions, ownRecord.confirmed).join(" ");
   const { estimatedValue, confidence, isSampleData, status, usingRealAvm, askingPrice, rangeLow, rangeHigh } = evidence;
@@ -150,8 +152,8 @@ export function useWorkspaceMetrics({ rentEstimate = null }: { rentEstimate?: nu
   );
   const { monthlyCashFlow } = core.baseCase;
   const nextAction = useMemo(
-    () => suggestNextAction({ assessment, changes: verdictChanges, missing: missingInformation, status, ownFigures: hasOwnFigures ? { monthlyCashFlow, missing: missingFigures.split(" ").filter(Boolean) as StartingFigure[] } : undefined }),
-    [assessment, verdictChanges, missingInformation, status, hasOwnFigures, missingFigures, monthlyCashFlow],
+    () => suggestNextAction({ assessment, changes: verdictChanges, missing: missingInformation, status, canConnect, ownFigures: hasOwnFigures ? { monthlyCashFlow, missing: missingFigures.split(" ").filter(Boolean) as StartingFigure[] } : undefined }),
+    [assessment, verdictChanges, missingInformation, status, canConnect, hasOwnFigures, missingFigures, monthlyCashFlow],
   );
 
   const { acquisition, yields, baseCase } = core;
