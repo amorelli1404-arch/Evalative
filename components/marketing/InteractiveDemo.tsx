@@ -18,7 +18,7 @@ const SampleReportModal = dynamic(() => import("./SampleReportModal"), { ssr: fa
 /**
  * components/marketing/InteractiveDemo.tsx
  *
- * The interactive sample inside chapter 02 "Choose your decision"
+ * The interactive sample inside chapter 03 "Choose your decision"
  * (chapters/ChDecisions.tsx supplies the frame, the opener and the photo
  * behind it). Its root carries the anchor id="demo". The demo always runs on
  * one fixed sample home (DEFAULT_ASSUMPTIONS); it never asks for or looks up

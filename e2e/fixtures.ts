@@ -8,7 +8,7 @@ import { test as base, expect, type Page, type TestInfo } from "@playwright/test
  * - Helpers for the chapter ids, scrolling and project checks.
  */
 
-export const CHAPTER_IDS = ["tours", "decisions", "verdict", "how-it-works", "independence", "pricing", "faq"] as const;
+export const CHAPTER_IDS = ["independence", "pricing", "decisions", "verdict", "how-it-works", "faq", "tours"] as const;
 
 const CLERK_HOST = /^https?:\/\/(?!localhost[:/]|127\.0\.0\.1[:/])[^/]*clerk[^/]*\//i;
 

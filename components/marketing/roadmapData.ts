@@ -13,13 +13,13 @@ export const ROADMAP_UPDATED = "Dec 2026";
 /**
  * True once NEXT_PUBLIC_WAITLIST_ENDPOINT is set (inlined at build time).
  * Until then the waitlist's form is closed, so no call to action may
- * invite a join that can't be stored: chapters 06 and 07 say "About
+ * invite a join that can't be stored: the prices and the last page say "About
  * the waitlist" instead of "Join the waitlist" (build-spec §1).
  * WaitlistForm reads the same variable.
  */
 export const WAITLIST_OPEN = Boolean(process.env.NEXT_PUBLIC_WAITLIST_ENDPOINT);
 
-/** Label for the link to the waitlist in 06 and 07. */
+/** Label for the links to the waitlist. */
 export const FOUNDING_LIST_CTA = WAITLIST_OPEN ? "Join the waitlist" : "About the waitlist";
 
 /**

@@ -25,16 +25,16 @@ import "./evening.css";
  * that page can stay a server component and export its own metadata
  * (canonical URL, link-preview tags) and structured data.
  *
- * Order (build-spec §1 + OWNER FINAL DECISIONS, 18 Dec 2026; numbers come
- * from the array order in chapters/chapters.ts):
+ * Order (the owner's, 23 Dec 2026: about us and the prices first, the drone
+ * tours last; numbers come from the array order in chapters/chapters.ts):
  *   cover (Hero)     Los Angeles at first light, unnumbered, with the status line
- *   1 tours          ChTours         the film, then the rooms one by one
- *   2 decisions      ChDecisions     four tall photographs, the sample (#demo)
- *   3 verdict        ChVerdict       the four-part answer on one sheet
- *   4 how-it-works   ChMethod        three steps beside one picture
- *   5 independence   ChIndependence  Long Beach at dusk, the comparison
- *   6 pricing        ChPricing       three plans on one sheet, the waitlist
- *   7 faq            ChFaq           questions, at night
+ *   1 independence   ChIndependence  Long Beach at dusk, who we are, the comparison
+ *   2 pricing        ChPricing       three plans on one sheet, the waitlist
+ *   3 decisions      ChDecisions     four tall photographs, the sample (#demo)
+ *   4 verdict        ChVerdict       the answer on one sheet
+ *   5 how-it-works   ChMethod        three steps beside one picture
+ *   6 faq            ChFaq           questions, at night
+ *   7 tours          ChTours         the film, then the rooms one by one
  *   last page        LastPage        one house with its lights on: the invitation and the footer
  *
  * Hand-off to the demo (the cover's button): set the prefill
@@ -67,13 +67,13 @@ export default function HomePageContent() {
       <div className="evening">
         <main id="main" className="w-full">
           <Hero onGetStarted={handoff} />
-          <ChTours />
+          <ChIndependence onComparePlans={comparePlans} />
+          <ChPricing />
           <ChDecisions ref={demoRef} prefill={demoPrefill} />
           <ChVerdict onGetStarted={trySample} />
           <ChMethod onTrySample={trySample} />
-          <ChIndependence onComparePlans={comparePlans} />
-          <ChPricing />
           <ChFaq />
+          <ChTours />
         </main>
         <LastPage cta={getChapter("faq").cta} onTrySample={trySample} />
       </div>

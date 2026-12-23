@@ -10,7 +10,7 @@ import "./method.css";
 /**
  * components/marketing/Methodology.tsx
  *
- * Chapter 04 "How it works": how a verdict is made. The wrapper
+ * Chapter 05 "How it works": how a verdict is made. The wrapper
  * (chapters/ChMethod.tsx) supplies the section and the photo of the city.
  *
  *   MethodScene   the opener and the three steps that are built

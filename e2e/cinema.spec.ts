@@ -49,7 +49,7 @@ async function canDecodeTourFile(page: import("@playwright/test").Page, portrait
   }, portrait ? "mobile" : "desktop");
 }
 
-// T6: the 01 film scrubs, rooms advance, totals match the file that played.
+// T6: the tours' film scrubs, rooms advance, totals match the file that played.
 test("film scrubs monotonically with the right rooms and totals", async ({ page, browserName }) => {
   if (browserName === "webkit") {
     // Probe on another page so the homepage's single tour request stays countable.

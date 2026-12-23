@@ -2,7 +2,7 @@
 
 // components/marketing/chapters/ChDecisions.tsx
 //
-// Chapter 02 "Choose your decision": the decision picker and the sample in
+// Chapter 03 "Choose your decision": the decision picker and the sample in
 // one place.
 //
 //   <section id="decisions" data-chapter="02">

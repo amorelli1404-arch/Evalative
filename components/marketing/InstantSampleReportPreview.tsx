@@ -15,7 +15,7 @@ const SampleReportModal = dynamic(() => import("./SampleReportModal"), { ssr: fa
 /**
  * components/marketing/InstantSampleReportPreview.tsx
  *
- * The sheet of chapter 03 "Get your verdict" (chapters/ChVerdict.tsx has the
+ * The sheet of chapter 04 "Get your verdict" (chapters/ChVerdict.tsx has the
  * photo and the opener): the product's output, typeset on dark glass, for the
  * sample home. Every figure comes from lib/marketingSamples.ts, which runs the
  * engine of the interactive demo, so it always matches what a visitor gets
@@ -45,7 +45,7 @@ const TABS = SAMPLE_ORDER.map((id) => {
 });
 
 export interface InstantSampleReportPreviewProps {
-  /** "Try the sample": scroll to the demo (chapter 02). */
+  /** "Try the sample": scroll to the demo (chapter 03). */
   onGetStarted: () => void;
 }
 

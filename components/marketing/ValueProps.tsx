@@ -7,7 +7,7 @@ import "./independence.css";
 /**
  * components/marketing/ValueProps.tsx
  *
- * The close of chapter 05 "Independent by design": what having no stake means
+ * The close of chapter 01 "Independent by design": what having no stake means
  * for the verdict and for the numbers, as plain lines of type.
  *
  * Independence is stated as a fact about Evalative, never as a criticism

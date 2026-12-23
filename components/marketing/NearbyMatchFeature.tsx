@@ -8,7 +8,7 @@ import "./pricing.css";
 /**
  * components/marketing/NearbyMatchFeature.tsx
  *
- * "Nearby Match", a planned Max feature, below the plans of chapter 06. No
+ * "Nearby Match", a planned Max feature, below the plans of chapter 02. No
  * listings source is connected, so it is words only, in the future tense, with
  * its state beside its name: no map, no figures, no listings.
  */

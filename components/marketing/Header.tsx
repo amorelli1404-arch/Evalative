@@ -30,19 +30,19 @@ import "./nav.css";
  * /tours is a static HTML rewrite, so it needs a plain <a> (hard
  * navigation), never next/link.
  *
- * Five items in page order (build-spec §4.4). "Drone tours" is chapter 01,
- * right after the cover (owner's final decision). The first three open a
- * sheet; without JS they are plain links to their chapter.
+ * Five items (the owner's order, 23 Dec 2026): about us and the prices first,
+ * the drone tours last. Those with a `menu` open a sheet; without JS they are
+ * plain links to their chapter.
  */
 type MenuId = "tours" | "how" | "pricing";
 type NavItem = { href: string; label: string; menu?: MenuId };
 
 const NAV_ITEMS: NavItem[] = [
-  { href: "/#tours", label: "Drone tours", menu: "tours" },
-  { href: "/#how-it-works", label: "How it works", menu: "how" },
-  { href: "/#pricing", label: "Pricing", menu: "pricing" },
-  { href: "/#faq", label: "FAQ" },
   { href: "/about", label: "About" },
+  { href: "/#pricing", label: "Pricing", menu: "pricing" },
+  { href: "/#how-it-works", label: "How it works", menu: "how" },
+  { href: "/#faq", label: "FAQ" },
+  { href: "/#tours", label: "Drone tours", menu: "tours" },
 ];
 
 const CTA_HREF = "/#demo";
@@ -79,12 +79,12 @@ const LogInLink = ({ late = false }: { late?: boolean }) => (
  * Homepage chapter navigation (build-spec §4.3, §4.4, D13):
  * - The menu-button pattern runs below 1280px (xl), where the desktop
  *   ProgressRail is not shown. There the bar carries a centred chapter
- *   label ("03/07 Get your verdict", after the cover) that opens the menu
+ *   label ("04/07 See a sample verdict", after the cover) that opens the menu
  *   on its "On this page" group, and a bar of 7 segments sits on its
  *   lower edge.
  * - The bar is a sibling layer of the <header>, not a child, so it stays
  *   pinned at the top when the header slides away.
- * - Inside the 01 film track (CinematicTour's `evalative:cinema` event)
+ * - Inside the tours' film track (CinematicTour's `evalative:cinema` event)
  *   and on the last page the header hides on scroll down and shows on
  *   scroll up, at every width; never with the menu open or while focus is
  *   inside it. Under reduced motion it does so on the last page alone, and
@@ -461,7 +461,7 @@ function carry(from: MenuId, to: MenuId) {
 }
 
 /**
- * Disclosure navigation (WAI-ARIA APG): each of the first three items is a
+ * Disclosure navigation (WAI-ARIA APG): each item with a sheet is a
  * button that shows a plain list of links. A mouse opens it by resting on it,
  * a click, tap, Enter or Space at once. A click on a sheet that hovering
  * opened keeps it open; the next click closes it. Escape closes and returns
@@ -862,7 +862,7 @@ function useLastChapter(active: ChapterId | null): ChapterId | null {
 }
 
 /**
- * "03/07 Get your verdict", centred between the logo and the menu button
+ * "04/07 See a sample verdict", centred between the logo and the menu button
  * below 1280px. Fades in over 200ms after the cover; keeps the last label
  * while fading out. Opens the menu on "On this page".
  */
@@ -898,7 +898,7 @@ function ChapterLabel({
             {chapterNumber(id)}
             <span>/{CHAPTER_COUNT_LABEL}</span>
           </span>
-          {/* textContent reads "03/07 · Get your verdict"; the gap does the visual spacing. */}
+          {/* textContent reads "04/07 · See a sample verdict"; the gap does the visual spacing. */}
           <span className="sr-only">{" · "}</span>
           {/* One line: below 480px the logo drops its wordmark to make room (ellipsis only as a last resort). */}
           <span className="header-label__name">{getChapter(id).name}</span>
@@ -970,13 +970,13 @@ function HomeMenu({
         </p>
         <ul className="menu-more">
           <li>
-            <a href="/tours" onClick={onLeave}>
-              Drone tour demo
-            </a>
-          </li>
-          <li>
             <Link href="/about" onClick={onLeave}>
               About
+            </Link>
+          </li>
+          <li>
+            <Link href="/pricing" onClick={onLeave}>
+              Pricing
             </Link>
           </li>
           <li>
@@ -1002,6 +1002,11 @@ function HomeMenu({
                 Dashboard
               </Link>
             </SignedIn>
+          </li>
+          <li>
+            <a href="/tours" onClick={onLeave}>
+              Drone tour demo
+            </a>
           </li>
           <SignedIn>
             <li className="menu-user">

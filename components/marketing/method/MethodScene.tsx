@@ -12,7 +12,7 @@ import { useFold, usePinned, useSceneStep } from "./usePinnedScene";
 /**
  * components/marketing/method/MethodScene.tsx
  *
- * The opener of chapter 04 and the three steps that are built, each with what
+ * The opener of chapter 05 and the three steps that are built, each with what
  * it gives on a sheet of glass: the home's details, the calculation, the score.
  *
  * One markup, two layouts (method.css). With room and motion the scene stands

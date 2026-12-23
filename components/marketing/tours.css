@@ -1,6 +1,13 @@
-/* Chapter 1, "Virtual drone tours" (chapters/ChTours.tsx): the opener, the
+/* Chapter 7, "Virtual drone tours" (chapters/ChTours.tsx): the opener, the
    slide show of the three rooms (tours/RoomSlides.tsx) and the total. The film
    between them brings its own styles (motion/CinematicTour.tsx). */
+
+/* ---- The night around it ---------------------------------------------------- */
+/* The chapter stands between the questions (faq.css) and the last page
+   (closing/last-page.css --zenith), and has their night for its ground. */
+.evening #tours.chapter {
+  --ground: #04122c;
+}
 
 /* ---- The film's light in the room ------------------------------------------ */
 /* A still, blurred and darkened beforehand (192 x 108 px), enlarged. It lies behind the
@@ -12,8 +19,8 @@
   height: 150vh;
   height: 150svh;
   background: linear-gradient(180deg, rgb(18 11 14 / 0.62), rgb(18 11 14 / 0.12) 60%), url("./tours/haze-living.webp") 50% 0 / cover no-repeat;
-  -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent);
-  mask-image: linear-gradient(180deg, #000 45%, transparent);
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 18% 45%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 18% 45%, transparent);
   pointer-events: none;
 }
 .tours-haze--end {

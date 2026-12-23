@@ -2,8 +2,8 @@ import { expect, isMobileProject, scrollElementToTop, scrollToY, test } from "./
 import { SAMPLES, SAMPLE_ORDER } from "../lib/marketingSamples";
 import { TAPES } from "../lib/calcTape";
 
-// The parts one can press: the photographs of chapter 2, the answer of chapter 3, the steps of
-// chapter 4, the rooms of chapter 1 and the questions of chapter 7.
+// The parts one can press: the photographs of chapter 3, the answer of chapter 4, the steps of
+// chapter 5, the rooms of chapter 7 and the questions of chapter 6.
 
 test("2: a closed photo opens on a press, not on a hover, and one is open at a time", async ({ page }, info) => {
   await page.goto("/", { waitUntil: "load" });

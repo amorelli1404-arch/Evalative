@@ -7,7 +7,7 @@ import { useMotionOK } from "../motion/useMotionOK";
 /**
  * components/marketing/method/usePinnedScene.ts
  *
- * The part of chapter 04 that stands still while its three steps change.
+ * The part of chapter 05 that stands still while its three steps change.
  * CSS does the standing still (method.css, position: sticky, only with
  * html.motion-ok and only in a window with room for it). This measures whether
  * the words fit that window, and says which step it is: from the scroll position itself, read when the page scrolls. The

@@ -1,6 +1,6 @@
 import { expect, scrollIntoChapter, test } from "./fixtures";
 
-// T2: the cover's button opens the demo on its questions; a decision row in 02 opens them in place.
+// T2: the cover's button opens the demo on its questions; a decision row in chapter 3 opens them in place.
 test.describe("with JS", () => {
   test("the cover hands its decision to the demo and focuses it", async ({ page, baseURL }) => {
     await page.goto("/");

@@ -2,7 +2,7 @@ import { expect, isMobileProject, test } from "./fixtures";
 
 // People who change their browser: larger text, a page at 400%, high contrast, paper, no scripts.
 
-test("larger browser text: chapter 4 stands still only while its words fit the window", async ({ page }, info) => {
+test("larger browser text: chapter 5 stands still only while its words fit the window", async ({ page }, info) => {
   test.skip(isMobileProject(info), "the scene stands still on desktop only");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");

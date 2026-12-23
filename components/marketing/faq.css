@@ -1,4 +1,4 @@
-/* Chapter 7 "FAQ" on the homepage (chapters/ChFaq.tsx, HomeFaq.tsx). /faq shares
+/* Chapter 6 "FAQ" on the homepage (chapters/ChFaq.tsx, HomeFaq.tsx). /faq shares
    the list of questions (page/faq-page.css).
 
      .night-in   the name beside the questions
@@ -8,7 +8,7 @@
 /* ---- The chapter ----------------------------------------------------------- */
 /* The night of the last page (closing/last-page.css --zenith) begins here: the
    ground goes over from the last chapter's dark plum into its navy. */
-.evening .chapter[data-hour="midnight"] {
+.evening #faq.chapter {
   background: #04122c linear-gradient(180deg, #120b0e 0, #100c14 25%, #0a0f20 60%, #04122c 100%) 0 0 / 100% clamp(200px, 40svh, 420px) no-repeat;
 }
 .night-in {

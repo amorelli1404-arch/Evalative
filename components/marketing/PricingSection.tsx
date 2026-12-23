@@ -12,7 +12,7 @@ import "./pricing.css";
 /**
  * components/marketing/PricingSection.tsx
  *
- * The three plans, on the homepage (chapter 06) and on /pricing: one sheet of
+ * The three plans, on the homepage (chapter 02) and on /pricing: one sheet of
  * glass with three open columns. The heading above it, and the waitlist below
  * it, belong to the page.
  *

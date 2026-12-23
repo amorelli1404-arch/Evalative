@@ -140,7 +140,7 @@ function FullReport({ decision }: { decision: SampleDecision }) {
 export interface SampleReportModalProps {
   open: boolean;
   onClose: () => void;
-  /** Which sample verdict the report is about. Default: the one the cover and chapter 03 open with. */
+  /** Which sample verdict the report is about. Default: the one the cover and chapter 04 open with. */
   decision?: SampleDecision;
 }
 

@@ -29,13 +29,21 @@ type FooterLink = { label: string; href: string; plain?: boolean };
 
 const COLUMNS: { title: string; links: FooterLink[] }[] = [
   {
+    title: "Company",
+    links: [
+      { label: "About", href: "/about" },
+      { label: "Privacy", href: "/privacy" },
+      { label: "Terms", href: "/terms" },
+    ],
+  },
+  {
     title: "Product",
     links: [
+      { label: "Pricing", href: "/#pricing" },
       { label: "Sample demo", href: "/#demo" },
       { label: "Sample report", href: "/#verdict" },
       { label: "Drone tours", href: "/#tours" },
       { label: "Drone tour demo", href: "/tours", plain: true },
-      { label: "Pricing", href: "/#pricing" },
     ],
   },
   {
@@ -44,14 +52,6 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
       { label: "How it works", href: "/#how-it-works" },
       { label: "Planned data sources", href: "/#method-sources-title" },
       { label: "What works today", href: "/#works-today" },
-    ],
-  },
-  {
-    title: "Company",
-    links: [
-      { label: "About", href: "/about" },
-      { label: "Privacy", href: "/privacy" },
-      { label: "Terms", href: "/terms" },
     ],
   },
 ];

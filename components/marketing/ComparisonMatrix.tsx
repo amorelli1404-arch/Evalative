@@ -8,7 +8,7 @@ import "./independence.css";
 /**
  * components/marketing/ComparisonMatrix.tsx
  *
- * The comparison inside chapter 05 "Independent by design". It keeps the
+ * The comparison inside chapter 01 "Independent by design". It keeps the
  * inner id `compare`; its "How it's paid for" row is the bridge from the
  * independence statement.
  *

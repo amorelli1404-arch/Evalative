@@ -20,10 +20,10 @@
  *   "03 Get your verdict" (WCAG 2.5.3).
  * - Theme follows what is painted under the rail (sampled at its top,
  *   middle and bottom): dark on ink, light on ivory/white. Where it
- *   straddles two backgrounds or sits on a photo, and while the 01 film
+ *   straddles two backgrounds or sits on a photo, and while the tours' film
  *   track is active (evalative:cinema), it gets an 88% ink backing.
  * - Hidden over the cover and the footer and while a dialog is open; it
- *   fades in (280ms) just after 01 crosses the middle. :focus-within always
+ *   fades in (280ms) just after chapter 01 crosses the middle. :focus-within always
  *   shows it, so a keyboard user never tabs into an invisible control.
  *   Hidden in print.
  * - Inside the film track the spec asks for 60% opacity. Group opacity
@@ -133,7 +133,7 @@ function parseColor(c: string): { lum: number; alpha: number } | null {
  * What is actually painted under one point: the first hit (outside the
  * rail) that is a photo/video, or has a mostly opaque solid background.
  * Gradient scrims and (mostly) transparent layers are skipped. Hit testing
- * respects clip-path, so the area around 01's inset film frame reads as
+ * respects clip-path, so the area around the tours' inset film frame reads as
  * the ivory section rather than the ink film block.
  */
 function paintedAt(rail: HTMLElement, x: number, y: number): Sample {
@@ -148,8 +148,8 @@ function paintedAt(rail: HTMLElement, x: number, y: number): Sample {
     return o >= 0.5;
   };
   for (const el of hits) {
-    if (!shown(el)) continue; // e.g. 01's ink backdrop before the window opens
-    // Backdrops take no pointer events, so the clear part of one is marked by hand (07's opener).
+    if (!shown(el)) continue; // e.g. the film's ink backdrop before the window opens
+    // Backdrops take no pointer events, so the clear part of one is marked by hand (chapter 01's opener).
     if (el.hasAttribute("data-clear-photo")) return "media";
     if (el instanceof HTMLImageElement || el instanceof HTMLVideoElement || el instanceof HTMLCanvasElement) return "media";
     const bg = parseColor(getComputedStyle(el).backgroundColor);
@@ -165,7 +165,7 @@ const SAMPLE_THROTTLE_MS = 120;
  * The tone under the rail, sampled at the rail's x near its top, middle and
  * bottom at most every 120 ms while scrolling, and whenever the active
  * chapter changes (only a change re-renders). When the rail straddles two
- * backgrounds (the cover's edge, 01's inset frame) or sits on a photo,
+ * backgrounds (the cover's edge, the film's inset frame) or sits on a photo,
  * `mixed` puts it on the same 88% ink backing it uses inside the film, so
  * it reads everywhere. Not sampled while the film is active (`cinema`):
  * the backing is forced to ink there anyway, and the scrub needs the frames.
@@ -252,7 +252,7 @@ export default function ProgressRail() {
   const dark = panel || under.tone === "dark";
   const activeIndex = active ? chapterIndex(active) : -1;
   // In 01 it waits a little longer, until the cover's headline and button have scrolled past it.
-  const shown = active !== null && !overEnd && (activeIndex > 0 || progress > 0.02);
+  const shown = active !== null && !overEnd && (activeIndex > 0 || progress > 0.05);
 
   const onClick = (e: MouseEvent<HTMLAnchorElement>, id: ChapterId) => {
     if (isModifiedClick(e)) return;

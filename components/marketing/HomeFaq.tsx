@@ -12,7 +12,7 @@ import "./faq.css";
 /**
  * components/marketing/HomeFaq.tsx
  *
- * The questions of chapter 07 "FAQ" (chapters/ChFaq.tsx supplies the section,
+ * The questions of chapter 06 "FAQ" (chapters/ChFaq.tsx supplies the section,
  * the h2 and the night around it): a list between hairlines, each
  * question a native <details> (closing/Question.tsx).
  *

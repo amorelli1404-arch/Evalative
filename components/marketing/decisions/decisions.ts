@@ -1,6 +1,6 @@
 // components/marketing/decisions/decisions.ts
 //
-// The four decisions of chapter 02: their words, their photo and what the
+// The four decisions of chapter 03: their words, their photo and what the
 // formulas weigh. A decision without a `goal` is not built yet.
 
 import type { ConditionSurveyAnswers } from "../../../lib/types";

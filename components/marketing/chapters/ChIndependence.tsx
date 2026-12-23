@@ -2,7 +2,7 @@
 
 // components/marketing/chapters/ChIndependence.tsx
 //
-// Chapter 05 "Independent by design".
+// Chapter 01 "Independent by design".
 //
 //   ChapterFrame #independence (ink, mk-focus-dark)
 //     the opening screen: Long Beach at dusk (DuskPhoto), low on it the
@@ -16,7 +16,7 @@
 // referral fees.", is what the facts show: it is kept for screen readers only.
 //
 // Primary action "Compare plans" (#pricing): ChapterIntro prevents the
-// default jump and calls onComparePlans (HomePageContent scrolls to 06).
+// default jump and calls onComparePlans (HomePageContent scrolls there).
 // Without JS it is a plain #pricing link.
 
 import ChapterFrame from "./ChapterFrame";
