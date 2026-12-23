@@ -36,6 +36,19 @@ test("a press on the mark explains the word with an example, and a second press 
   }
 });
 
+test("a click keeps open what pointing at the mark had opened", async ({ page }, info) => {
+  test.skip(info.project.name.endsWith("-mobile"), "a mouse");
+  await page.goto(RENTING_OUT, { waitUntil: "load" });
+  const help = mark(page, holdingYears.question);
+  await help.hover();
+  await expect(tooltip(page)).toHaveCount(1);
+  await help.click();
+  await page.waitForTimeout(300);
+  await expect(tooltip(page)).toHaveCount(1);
+  await help.click();
+  await expect(tooltip(page)).toHaveCount(0);
+});
+
 test("the name of the input still belongs to the input", async ({ page }) => {
   await page.goto(RENTING_OUT, { waitUntil: "load" });
   const input = content(page).getByRole("spinbutton", { name: "Home price growth (%/yr)", exact: true });

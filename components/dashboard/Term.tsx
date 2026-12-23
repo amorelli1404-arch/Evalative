@@ -135,14 +135,20 @@ function Explained({ term, hasTitle = false, wrapperClassName, button, children 
   const { label, definition, example } = glossaryEntry(term);
   const tooltipId = useId();
   const { placement, isOpen, open, close, wrapperRef, buttonRef, bubbleRef } = useTooltip();
-  // Whether the tooltip was already open when the press that leads to a click began.
-  const wasOpenAtPressRef = useRef(false);
+  // Whether a press keeps the tooltip open, and not only the pointer resting on the mark or the focus.
+  const isPinnedRef = useRef(false);
+  useEffect(() => {
+    if (!isOpen) isPinnedRef.current = false;
+  }, [isOpen]);
 
-  // A tap opens it (hover and focus may already have); a second tap or click closes it.
+  // The first press always leaves it open (hover and focus may have opened it already); the next one closes it.
   const handleClick = () => {
-    if (wasOpenAtPressRef.current) close();
-    else open();
-    wasOpenAtPressRef.current = false;
+    if (isOpen && isPinnedRef.current) {
+      close();
+      return;
+    }
+    isPinnedRef.current = true;
+    open();
   };
 
   return (
@@ -152,7 +158,6 @@ function Explained({ term, hasTitle = false, wrapperClassName, button, children 
         ref={buttonRef}
         type="button"
         aria-describedby={tooltipId}
-        onPointerDown={() => { wasOpenAtPressRef.current = isOpen; }}
         onClick={handleClick}
         onFocus={open}
         onBlur={close}
