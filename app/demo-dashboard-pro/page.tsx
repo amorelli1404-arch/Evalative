@@ -23,7 +23,7 @@ export default function DemoDashboardProPage() {
   return (
     <main style={{ backgroundColor: COLORS.canvas, minHeight: "100vh" }} className="flex flex-col items-center">
       <SampleNote plan="Pro" />
-      <AccountRequests>
+      <AccountRequests isSample>
         <PremiumDashboard tier="pro" />
       </AccountRequests>
       <WorkspaceFooter />

@@ -14,7 +14,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { useAuth } from "@clerk/nextjs";
+import { useAccountService } from "../../lib/api/accountService";
 import { describeRequestError, runEvaluation, updateMortgageInfo, type EvaluationResponse } from "../../lib/api/client";
 import type { ScenarioType } from "../../lib/types";
 import { useAssumptions } from "./AssumptionsContext";
@@ -25,6 +25,7 @@ import { Card, Notice } from "./cards";
 import { EmptyState, LoadingState } from "./states";
 import { COLORS, SPACE, TYPE } from "./theme";
 import { PrimaryButton, SectionHeader } from "./ui";
+import { useWorkspace } from "./workspace/WorkspaceProvider";
 
 const TITLE = { level: "view", eyebrow: "Real-data evaluation", title: "Put one question to your property's own data", className: "max-w-3xl" } as const;
 const FIRST_CATEGORY = "minor_kitchen_remodel";
@@ -42,7 +43,7 @@ function requestFor(question: ScenarioType, inputs: EvaluationInputs): RunInput 
 
 /** The form's state, and one run of it at a time. */
 function useEvaluation() {
-  const { getToken } = useAuth();
+  const { getToken } = useAccountService();
   const { assumptions, connectedProperty } = useAssumptions();
   const [question, setQuestion] = useState<ScenarioType>("renovation_roi");
   // The saved mortgage loads after the form does, so only what was edited is kept.
@@ -104,14 +105,18 @@ function useEvaluation() {
 
 /** Without a synced property there is nothing real to evaluate, so the page says what it could answer. */
 function NotReady({ isSyncing, onNavigate }: { isSyncing: boolean } & Pick<PanelProps, "onNavigate">) {
+  const { canConnect } = useWorkspace();
+  const canAct = canConnect || isSyncing;
   return (
     <div className={SPACE.view}>
       <SectionHeader {...TITLE} description="Evaluations use a connected property's synced data, never sample numbers." />
       <EmptyState
-        title={isSyncing ? "This property has not finished syncing" : "Connect a property to run one"}
-        action={<PrimaryButton onClick={() => onNavigate("properties")}>{isSyncing ? "See sync status" : "Connect a property"}</PrimaryButton>}
+        title={isSyncing ? "This property has not finished syncing" : canConnect ? "Connect a property to run one" : "These run on a home added by address"}
+        action={canAct && <PrimaryButton onClick={() => onNavigate("properties")}>{isSyncing ? "See sync status" : "Connect a property"}</PrimaryButton>}
       >
-        {isSyncing ? "Evaluations open once its data has arrived." : "Once it is connected and synced, it can answer any of these."}
+        {isSyncing
+          ? "Evaluations open once its data has arrived."
+          : canConnect ? "Once it is connected and synced, it can answer any of these." : "The sample works with typed-in figures instead: see Investment, Renovation and Scenarios."}
       </EmptyState>
       <div className="grid gap-4 sm:grid-cols-2">
         {QUESTIONS.map((question) => <Card key={question.value} title={question.label} description={question.description} />)}

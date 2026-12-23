@@ -35,7 +35,7 @@ export default function HomePicker({ onAddHome }: { onAddHome: () => void }) {
       </label>
       {isAccountUnavailable && (
         <p className="mt-2" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-          {accountStatus === "notSwitchedOn" ? "Homes saved to an account are not available yet." : "The homes in your account could not be loaded."} The ones kept in this browser are listed.
+          {accountStatus === "notSwitchedOn" ? "The homes saved in this browser are listed." : "The homes in your account could not be loaded. The ones kept in this browser are listed."}
         </p>
       )}
       {homes.length === 0 && !isLoading && id === null && (

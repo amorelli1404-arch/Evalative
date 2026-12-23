@@ -32,6 +32,7 @@ import {
   shouldRetryRequest,
   describeRequestError,
 } from "../../lib/api/client";
+import { useAccountService } from "../../lib/api/accountService";
 import { PORTFOLIO_KEY, PROPERTIES_KEY, useProperty, usePropertyMarketData } from "../../lib/api/hooks";
 import {
   DEFAULT_ASSUMPTIONS,
@@ -164,9 +165,14 @@ const AssumptionsContext = createContext<AssumptionsModelValue | null>(null);
 const ConnectedPropertyContext = createContext<ConnectedPropertyValue | null>(null);
 
 export function AssumptionsProvider({ children }: { children: ReactNode }) {
-  const { getToken, isLoaded, userId } = useAuth();
+  const { isLoaded, userId } = useAuth();
+  const { isOn, getToken } = useAccountService();
   const { mutate } = useSWRConfig();
-  const { propertyId, assumptions, setAssumptions, switchTo } = usePersistedAssumptions(READ_OPTIONS, isLoaded ? userId ?? null : undefined);
+  const { propertyId, assumptions, setAssumptions, switchTo } = usePersistedAssumptions(
+    READ_OPTIONS,
+    isOn && !isLoaded ? undefined : userId ?? null,
+    isOn,
+  );
   const [comps, setComps] = useState<CompProperty[]>(SAMPLE_COMPS);
 
   const [isConnecting, setIsConnecting] = useState(false);

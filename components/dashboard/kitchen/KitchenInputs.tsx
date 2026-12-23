@@ -146,7 +146,7 @@ export function PhotoStage({
       </label>
       <div className="mt-3">
         <SourceNote>
-          Automatic photo analysis is not available yet, so nothing is detected from these images. You describe the kitchen yourself in the next step, and every measurement in the estimate is one you entered or one derived from it by a stated rule.
+          Nothing is detected from these images. You describe the kitchen yourself in the next step, and every measurement in the estimate is one you entered or one derived from it by a stated rule.
         </SourceNote>
       </div>
     </section>

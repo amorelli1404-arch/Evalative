@@ -22,6 +22,7 @@ import { INPUT_STYLE, PrimaryButton, SectionHeader, SourceNote, TextAction } fro
 import { useProfile } from "../workspace/ProfileProvider";
 import MonthlyPaper, { MonthlyPrintLayer } from "./MonthlyPaper";
 import { useMonthlyReports, type MonthlyReportsState } from "./useMonthlyReports";
+import { useWorkspace } from "../workspace/WorkspaceProvider";
 
 interface MonthSelectProps {
   label: string;
@@ -73,6 +74,7 @@ function Notices({ isKept, isAccountIncomplete }: Pick<MonthlyReportsState, "isK
 
 function ReportReader({ reports, isKept, isAccountIncomplete }: MonthlyReportsState) {
   const { name } = useProfile();
+  const { canConnect } = useWorkspace();
   const { report, earlier, previous, setMonth, setComparedMonth } = useMonthChoice(reports);
   const [isPrinting, setIsPrinting] = useState(false);
   const finishPrinting = useCallback(() => setIsPrinting(false), []);
@@ -95,7 +97,7 @@ function ReportReader({ reports, isKept, isAccountIncomplete }: MonthlyReportsSt
             {previous !== null && <MonthSelect label="Compare with" months={earlier.map((entry) => entry.month)} value={previous.month} onChange={setComparedMonth} />}
           </div>
         )}
-        <Notices isKept={isKept} isAccountIncomplete={isAccountIncomplete && isCurrentMonth} />
+        <Notices isKept={isKept} isAccountIncomplete={isAccountIncomplete && isCurrentMonth && canConnect} />
       </aside>
       <div className={`min-w-0 ${styles.preview}`}>
         <Reveal><div className={styles.sheet} style={{ boxShadow: SHADOW.sheet }}><MonthlyPaper report={paper} /></div></Reveal>
@@ -107,6 +109,7 @@ function ReportReader({ reports, isKept, isAccountIncomplete }: MonthlyReportsSt
 
 export default function MonthlyReportView({ onNavigate }: PanelProps) {
   const state = useMonthlyReports();
+  const { canConnect } = useWorkspace();
   return (
     <div>
       <SectionHeader
@@ -117,9 +120,9 @@ export default function MonthlyReportView({ onNavigate }: PanelProps) {
       {state === null && <LoadingState label="Preparing this month's report" />}
       {state !== null && state.reports.length === 0 && (
         <EmptyState title="There is no report yet" action={<TextAction onClick={() => onNavigate("properties")}>Go to your properties</TextAction>}>
-          {state.isAccountIncomplete
+          {state.isAccountIncomplete && canConnect
             ? "Your account properties could not be read just now, so no report could be prepared."
-            : "A report covers your own homes. Save or connect one, and this month's report is prepared here. The sample property is never included."}
+            : `A report covers your own homes. Save ${canConnect ? "or connect one" : "one with your own figures"}, and this month's report is prepared here. The sample property is never included.`}
         </EmptyState>
       )}
       {state !== null && state.reports.length > 0 && <ReportReader {...state} />}

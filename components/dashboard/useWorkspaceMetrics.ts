@@ -104,7 +104,7 @@ export function useWorkspaceMetrics({ rentEstimate = null }: { rentEstimate?: nu
   const evidence = useValuationEvidence();
   // A home kept in this browser: its figures are the user's, the comparables around it are samples.
   const { ownRecord } = useOpenProperty();
-  const canConnect = useWorkspace().accountStatus !== "notSwitchedOn";
+  const { canConnect } = useWorkspace();
   const hasOwnFigures = ownRecord !== null;
   const missingFigures = ownRecord === null ? "" : startingFiguresIn(assumptions, ownRecord.confirmed).join(" ");
   const { estimatedValue, confidence, isSampleData, status, usingRealAvm, askingPrice, rangeLow, rangeHigh } = evidence;

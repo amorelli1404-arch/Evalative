@@ -30,6 +30,7 @@ import { ErrorState, Skeleton, SourceLine, UnavailableState } from "./states";
 import { COLORS, SPACE, TYPE } from "./theme";
 import { formatPercent, formatSignedPercent } from "./ui";
 import { useValuationReportSource } from "./usePropertyData";
+import { useWorkspace } from "./workspace/WorkspaceProvider";
 
 type ViewKey = HistoryMetric | "index";
 type Period = HistoryRange | "yearBefore";
@@ -230,6 +231,7 @@ const LOAD_FAILED = "Could not load the local market history right now.";
 /** `children` follow the charts, inside the same card. */
 export default function LocalMarketHistory({ children }: { children?: ReactNode }) {
   const report = useValuationReportSource();
+  const { canConnect } = useWorkspace();
   const retry = () => { void report.refresh(); };
 
   if (report.isLoading) return <Card title={CARD_TITLE}><Skeleton label="Loading local market history" variant="chart" /></Card>;
@@ -238,7 +240,7 @@ export default function LocalMarketHistory({ children }: { children?: ReactNode 
     return (
       <UnavailableState what="Local market history">
         This chart is drawn from the monthly listing history of a connected property&apos;s ZIP code. No property is connected, and no sample or national
-        figures are shown in its place. Connect a property to see its history.
+        figures are shown in its place.{canConnect && " Connect a property to see its history."}
       </UnavailableState>
     );
   }

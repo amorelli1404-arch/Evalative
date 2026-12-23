@@ -33,6 +33,11 @@ export class ApiError extends Error {
 
 export type GetToken = () => Promise<string | null>;
 
+/** Whether the site was built with an address for the service. */
+export function isApiConfigured(): boolean {
+  return Boolean(API_BASE_URL);
+}
+
 /** Thrown when NEXT_PUBLIC_API_BASE_URL is not set. Worded for the user, who may see it. */
 export const API_NOT_CONFIGURED_MESSAGE = "Live property data is not switched on yet.";
 const NO_SESSION_MESSAGE = "Your session has ended. Sign in again.";

@@ -23,7 +23,7 @@ export default function DemoDashboardMaxPage() {
   return (
     <main style={{ backgroundColor: COLORS.canvas, minHeight: "100vh" }} className="flex flex-col items-center">
       <SampleNote plan="Max" />
-      <AccountRequests>
+      <AccountRequests isSample>
         <PremiumDashboard tier="max" />
       </AccountRequests>
       <WorkspaceFooter />

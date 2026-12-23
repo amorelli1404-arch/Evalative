@@ -10,13 +10,14 @@
  */
 
 import { useState, type ReactNode } from "react";
-import { useAuth } from "@clerk/nextjs";
+import { useAccountService } from "../../lib/api/accountService";
 import { describeRequestError, getDecisionJournalReportPdf } from "../../lib/api/client";
 import { useAssumptions } from "./AssumptionsContext";
 import type { PanelProps } from "./PremiumDashboard";
 import { Card, SecondaryButton } from "./cards";
 import { COLORS, TYPE } from "./theme";
 import { Disclosure, SectionHeader, TextAction } from "./ui";
+import { useWorkspace } from "./workspace/WorkspaceProvider";
 
 const JOURNAL_CONTENTS = [
   "Executive summary and confidence score",
@@ -29,7 +30,7 @@ const JOURNAL_CONTENTS = [
 
 /** Saves the backend's PDF through a link of its own, because the request needs the user's token. */
 function useJournalDownload() {
-  const { getToken } = useAuth();
+  const { getToken } = useAccountService();
   const { propertyId } = useAssumptions().connectedProperty;
   const [isDownloading, setIsDownloading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -70,6 +71,7 @@ function DocumentCard({ title, description, children, action }: { title: string;
 
 function DecisionJournal({ onNavigate }: Pick<PanelProps, "onNavigate">) {
   const { connectedProperty } = useAssumptions();
+  const { canConnect } = useWorkspace();
   const { download, isDownloading, error } = useJournalDownload();
   const isConnected = connectedProperty.property?.data_sync_status === "synced" && connectedProperty.propertyId !== null;
   return (
@@ -78,7 +80,7 @@ function DecisionJournal({ onNavigate }: Pick<PanelProps, "onNavigate">) {
       description="The record kept for a connected property, with its location and market evidence and your past evaluations. A section without enough real data yet says so instead of guessing."
       action={isConnected
         ? <SecondaryButton onClick={() => void download()} disabled={isDownloading}>{isDownloading ? "Preparing PDF…" : "Download the Decision Journal"}</SecondaryButton>
-        : <SecondaryButton onClick={() => onNavigate("properties")}>{connectedProperty.propertyId ? "See sync status" : "Connect a property"}</SecondaryButton>}
+        : (canConnect || connectedProperty.propertyId) && <SecondaryButton onClick={() => onNavigate("properties")}>{connectedProperty.propertyId ? "See sync status" : "Connect a property"}</SecondaryButton>}
     >
       {!isConnected && (
         <p style={{ ...TYPE.caption, color: COLORS.ink }}>Available once a real property is connected and synced. It is not generated for the sample property.</p>

@@ -2,8 +2,8 @@
 
 /** The two mortgage figures the dashboard needs, asked for where they are missing and saved to the account. */
 
-import { useAuth } from "@clerk/nextjs";
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
+import { useAccountService } from "../../../lib/api/accountService";
 import { describeRequestError, updateMortgageInfo } from "../../../lib/api/client";
 import { readMortgageDraft, type MortgageDraft, type MortgageErrors } from "../../../lib/homeStatement";
 import { COLORS, TYPE } from "../theme";
@@ -25,7 +25,7 @@ interface MortgageFormProps {
 }
 
 export default function MortgageForm({ propertyId, onSaved, onSavingChange, onLateFailure, onCancel }: MortgageFormProps) {
-  const { getToken } = useAuth();
+  const { getToken } = useAccountService();
   const id = useId();
   const firstRef = useRef<HTMLInputElement>(null);
   const [draft, setDraft] = useState<MortgageDraft>({ balance: "", rate: "" });

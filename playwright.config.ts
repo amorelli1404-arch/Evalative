@@ -57,6 +57,9 @@ export default defineConfig({
   webServer: {
     command: `npm run build && npm run start -- -p ${PORT}`,
     url: baseURL,
+    // The live site is built with an address for the account service, answering or not. So are the tests:
+    // the public samples must not depend on it.
+    env: { NEXT_PUBLIC_API_BASE_URL: "http://localhost:9" },
     reuseExistingServer: true,
     timeout: 600_000,
   },

@@ -220,9 +220,9 @@ function HeadlineFigure({ label, children, note, provenance, tint }: HeadlineFig
   );
 }
 
-function valueNote(evidence: ValuationEvidence): string {
+function valueNote(evidence: ValuationEvidence, canConnect: boolean): string {
   if (evidence.estimatedValue === null) {
-    return evidence.isSampleData ? "Include a comparable, or connect a property, to get an estimate." : "No estimate for this address yet.";
+    return evidence.isSampleData ? `Include a comparable${canConnect ? ", or connect a property," : ""} to get an estimate.` : "No estimate for this address yet.";
   }
   if (evidence.usingRealAvm) {
     const range = evidence.rangeLow !== null && evidence.rangeHigh !== null ? `${formatCompactCurrency(evidence.rangeLow)} to ${formatCompactCurrency(evidence.rangeHigh)}` : null;
@@ -300,8 +300,7 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
   // One thing to do next, for the state this property is in. Everything else is a second choice.
   const [isFormOpen, setIsFormOpen] = useState(false);
   const isSample = propertyId === null && ownRecord === null;
-  // An address that cannot be looked up is not asked for (the same rule as in MyProperties).
-  const canConnect = useWorkspace().accountStatus !== "notSwitchedOn";
+  const { canConnect } = useWorkspace();
   const openForm = () => {
     setIsFormOpen(true);
     focusAddressForm();
@@ -341,7 +340,7 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
           <div className="mt-1"><Characteristics place={subtitle} items={characteristics} /></div>
 
           <dl className="ws-hero-figures mt-3">
-            <HeadlineFigure label="Estimated value" note={valueNote(evidence)} provenance={evidence.estimatedValue === null ? null : { kind: "estimate", label: evidence.isSampleData ? "Sample" : undefined }}>
+            <HeadlineFigure label="Estimated value" note={valueNote(evidence, canConnect)} provenance={evidence.estimatedValue === null ? null : { kind: "estimate", label: evidence.isSampleData ? "Sample" : undefined }}>
               {evidence.estimatedValue === null ? "—" : <FitFigure text={formatCurrency(roundEstimate(evidence.estimatedValue))}><AnimatedNumber value={roundEstimate(evidence.estimatedValue)} format={formatCurrency} /></FitFigure>}
             </HeadlineFigure>
             <HeadlineFigure label="Asking price" note={askingNote} provenance={evidence.isPriceFromValuation && askingProvenance ? { kind: askingProvenance.kind } : askingProvenance}>

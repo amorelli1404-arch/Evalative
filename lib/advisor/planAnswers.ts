@@ -178,7 +178,7 @@ function changeItem({ lever, direction, currentValue, thresholdValue, resultingR
 
 export function answerVerdict(ctx: AdvisorContext): AnswerBody {
   if (ctx.kind === "own") {
-    return { status: "missing", headline: "There is no verdict to rely on, because this home has only been compared with sample listings.", gaps: ["The verdict weighs the price against nearby homes. None are known for this one."], actions: [{ label: "Connect the address in My Properties", tab: "properties" }, GO.figures] };
+    return { status: "missing", headline: "There is no verdict to rely on, because this home has only been compared with sample listings.", gaps: ["The verdict weighs the price against nearby homes. None are known for this one."], actions: [GO.connect, GO.figures] };
   }
   if (ctx.kind === "syncing" || ctx.kind === "failed") return { status: "missing", headline: "The verdict has to wait for this address's valuation and comparables.", gaps: ctx.kind === "failed" ? ["Live data for this address could not be synced."] : loadingGaps(ctx), actions: [GO.properties] };
   if (!hasPrice(ctx)) return noPrice(ctx, "A verdict");

@@ -40,7 +40,7 @@ describe("accountMessage", () => {
     const message = accountMessage("notSwitchedOn", NOT_CONFIGURED);
     expect(message?.canRetry).toBe(false);
     expect(`${message?.title} ${message?.detail}`).not.toMatch(/could not|failed|try again|error/i);
-    expect(message?.detail).toContain("this browser");
+    expect(message?.title).toContain("this browser");
     expect(message?.detail).toContain("sample analysis");
   });
 

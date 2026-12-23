@@ -21,6 +21,7 @@ import { useRenovationPlan } from "./useRenovationPlan";
 import { browserStore } from "./usePersistedAssumptions";
 import type { PanelProps } from "./PremiumDashboard";
 import { useOpenProperty } from "./workspace/useOpenProperty";
+import { useWorkspace } from "./workspace/WorkspaceProvider";
 
 /** What the second photo shows, kept with the home's kitchen plan so both renovation views agree. The sample keeps nothing. */
 function useAfterPhotoKind(propertyId: string | null) {
@@ -45,6 +46,7 @@ export default function RenovationROI(props: RenovationROIProps) {
 }
 
 function RenovationReturn({ propertyId, onNavigate }: RenovationROIProps & { propertyId: string | null }) {
+  const { canConnect } = useWorkspace();
   const photoKind = useAfterPhotoKind(propertyId);
   const plan = useRenovationPlan(propertyId);
 
@@ -70,7 +72,7 @@ function RenovationReturn({ propertyId, onNavigate }: RenovationROIProps & { pro
         <SourceNote>
           Starting costs and recovery rates are published US national averages, named under each project, not local quotes: replace them with a
           contractor&apos;s quote and a local agent&apos;s view of the value added. The landscape figure is an estimate by landscape professionals
-          and REALTORS, not a record of sales. Connect a real property for this address&apos;s own figures under Scenarios, Real-data evaluation.
+          and REALTORS, not a record of sales.{canConnect && " Connect a real property for this address's own figures under Scenarios, Real-data evaluation."}
           Nothing here inspects the home: wiring, plumbing, damp and structure cannot be judged from a photo or a survey. Kept in this browser for this property.
         </SourceNote>
       </div>

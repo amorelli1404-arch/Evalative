@@ -13,10 +13,11 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { useCallback, useEffect, useRef, useState } from "react";
-import useSWR, { type SWRConfiguration } from "swr";
+import useSWR, { type Key, type SWRConfiguration, type SWRResponse } from "swr";
 import {
   ApiError,
   SYNC_POLL_MAX_MS,
+  type GetToken,
   type Alert,
   type DecisionJournalEntry,
   type InvestmentMetrics,
@@ -46,6 +47,7 @@ import {
   shouldRetryRequest,
   updatePortfolioGroup,
 } from "./client";
+import { NOT_SWITCHED_ON, useAccountService } from "./accountService";
 import { withAllNotificationsRead, withNotificationRead } from "../notifications";
 
 /** Cache keys of the account-wide lists, for re-reading them after a change made elsewhere. */
@@ -79,14 +81,26 @@ export const SWR_DEFAULTS: SWRConfiguration = {
   shouldRetryOnError: shouldRetryRequest,
 };
 
+/** The answer to every request while the service is off. */
+const NOT_ASKED = { data: undefined, error: NOT_SWITCHED_ON, isLoading: false, isValidating: false } as const;
+
+/**
+ * useSWR for the account service. While the service is off nothing is sent
+ * and the answer is there on the first render; a null key still means that
+ * nobody asked.
+ */
+function useAccountRequest<T>(key: Key, load: (getToken: GetToken) => Promise<T>, options?: SWRConfiguration<T>): SWRResponse<T> {
+  const { isOn, getToken } = useAccountService();
+  const request = useSWR<T>(isOn ? key : null, () => load(getToken), options);
+  return isOn || key === null ? request : { ...NOT_ASKED, mutate: request.mutate };
+}
+
 export function useProperties() {
-  const { getToken } = useAuth();
-  const { data, error, isLoading, mutate } = useSWR<Property[]>(PROPERTIES_KEY, () => listProperties(getToken));
+  const { data, error, isLoading, mutate } = useAccountRequest<Property[]>(PROPERTIES_KEY, listProperties);
   return { properties: data, error, isLoading, refresh: mutate };
 }
 
 export function useProperty(propertyId: string | undefined) {
-  const { getToken } = useAuth();
   // A polling window is one property id plus one attempt. The ref holds when
   // the current one opened; the state holds which one has run out.
   const pollWindowRef = useRef<{ key: string | null; startedAt: number }>({ key: null, startedAt: 0 });
@@ -96,9 +110,9 @@ export function useProperty(propertyId: string | undefined) {
   // A window that has not been stamped yet (first render with data) has used none of its time.
   const elapsedInWindow = () => (pollWindowRef.current.key === windowKey ? Date.now() - pollWindowRef.current.startedAt : 0);
 
-  const { data, error, isLoading, isValidating, mutate } = useSWR<Property>(
+  const { data, error, isLoading, isValidating, mutate } = useAccountRequest<Property>(
     propertyId ? ["properties:detail", propertyId] : null,
-    () => getProperty(getToken, propertyId as string),
+    (getToken) => getProperty(getToken, propertyId as string),
     {
       dedupingInterval: SYNC_POLL_DEDUPING_MS,
       // Keep polling while the initial RentCast sync is still in flight
@@ -138,19 +152,17 @@ export function useProperty(propertyId: string | undefined) {
 }
 
 export function usePropertyMarketData(propertyId: string | undefined, isSynced: boolean) {
-  const { getToken } = useAuth();
-  const { data, error, isLoading, mutate } = useSWR<PropertyMarketData>(
+  const { data, error, isLoading, mutate } = useAccountRequest<PropertyMarketData>(
     propertyId && isSynced ? ["properties:market-data", propertyId] : null,
-    () => getPropertyMarketData(getToken, propertyId as string),
+    (getToken) => getPropertyMarketData(getToken, propertyId as string),
   );
   return { marketData: data, error, isLoading, refresh: mutate };
 }
 
 export function useInvestmentMetrics(propertyId: string | undefined, isSynced: boolean, downPaymentPct?: number) {
-  const { getToken } = useAuth();
-  const { data, error, isLoading, mutate } = useSWR<InvestmentMetrics>(
+  const { data, error, isLoading, mutate } = useAccountRequest<InvestmentMetrics>(
     propertyId && isSynced ? ["properties:investment-metrics", propertyId, downPaymentPct] : null,
-    () => getInvestmentMetrics(getToken, propertyId as string, downPaymentPct),
+    (getToken) => getInvestmentMetrics(getToken, propertyId as string, downPaymentPct),
     {
       // A 409 ("no rent estimate yet") is an expected, common steady
       // state right after connecting -- not a transient failure worth
@@ -162,26 +174,24 @@ export function useInvestmentMetrics(propertyId: string | undefined, isSynced: b
 }
 
 export function useMarketIntelligence(propertyId: string | undefined, isSynced: boolean) {
-  const { getToken } = useAuth();
-  const { data, error, isLoading, mutate } = useSWR<MarketIntelligence>(
+  const { data, error, isLoading, mutate } = useAccountRequest<MarketIntelligence>(
     propertyId && isSynced ? ["properties:market-intelligence", propertyId] : null,
-    () => getMarketIntelligence(getToken, propertyId as string),
+    (getToken) => getMarketIntelligence(getToken, propertyId as string),
   );
   return { marketIntelligence: data, error, isLoading, refresh: mutate };
 }
 
 export function useValuationReport(propertyId: string | undefined, isSynced: boolean) {
-  const { getToken } = useAuth();
-  const { data, error, isLoading, mutate } = useSWR<ValuationReport>(
+  const { data, error, isLoading, mutate } = useAccountRequest<ValuationReport>(
     propertyId && isSynced ? ["properties:valuation-report", propertyId] : null,
-    () => getValuationReport(getToken, propertyId as string),
+    (getToken) => getValuationReport(getToken, propertyId as string),
   );
   return { valuationReport: data, error, isLoading, refresh: mutate };
 }
 
 export function usePortfolio() {
-  const { getToken } = useAuth();
-  const { data, error, isLoading, mutate } = useSWR<PortfolioSummary>(PORTFOLIO_KEY, () => getPortfolio(getToken));
+  const { getToken } = useAccountService();
+  const { data, error, isLoading, mutate } = useAccountRequest<PortfolioSummary>(PORTFOLIO_KEY, getPortfolio);
 
   async function setPortfolioGroup(propertyId: string, portfolioGroup: string | null): Promise<PortfolioProperty> {
     const updated = await updatePortfolioGroup(getToken, propertyId, portfolioGroup);
@@ -193,8 +203,8 @@ export function usePortfolio() {
 }
 
 export function useAlerts() {
-  const { getToken } = useAuth();
-  const { data, error, isLoading, mutate } = useSWR<Alert[]>("alerts:list", () => getAlerts(getToken));
+  const { getToken } = useAccountService();
+  const { data, error, isLoading, mutate } = useAccountRequest<Alert[]>("alerts:list", getAlerts);
 
   async function addPropertyAlert(propertyId: string, alertType: "price_change" | "rent_change", thresholdPct: number) {
     await createPropertyAlert(getToken, propertyId, alertType, thresholdPct);
@@ -224,11 +234,12 @@ const NOTIFICATIONS_REFRESH_MS = 10 * 60 * 1000;
  * refuses, the list goes back to what it was and the call rejects.
  */
 export function useNotifications(options: { limit?: number } = {}) {
-  const { getToken, isSignedIn } = useAuth();
+  const { isSignedIn } = useAuth();
+  const { getToken } = useAccountService();
   const limit = options.limit;
-  const { data, error, isLoading, mutate } = useSWR<NotificationList>(
+  const { data, error, isLoading, mutate } = useAccountRequest<NotificationList>(
     isSignedIn ? ["notifications:list", limit ?? null] : null,
-    () => getNotifications(getToken, { limit }),
+    (getToken) => getNotifications(getToken, { limit }),
     { refreshInterval: NOTIFICATIONS_REFRESH_MS },
   );
 
@@ -269,10 +280,9 @@ export function useNotifications(options: { limit?: number } = {}) {
 }
 
 export function useDecisionJournal(propertyId: string | undefined) {
-  const { getToken } = useAuth();
-  const { data, error, isLoading, mutate } = useSWR<DecisionJournalEntry[]>(
+  const { data, error, isLoading, mutate } = useAccountRequest<DecisionJournalEntry[]>(
     propertyId ? ["properties:decision-journal", propertyId] : null,
-    () => getDecisionJournal(getToken, propertyId as string),
+    (getToken) => getDecisionJournal(getToken, propertyId as string),
   );
   return { entries: data, error, isLoading, refresh: mutate };
 }

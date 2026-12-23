@@ -195,7 +195,7 @@ function RentEvidence({ marketIntelligence, isDemo }: { marketIntelligence: Mark
       </Card>
 
       <UnavailableState what="Seasonal patterns & occupancy">
-        Evalative has no occupancy or seasonal booking data source yet, so it doesn&apos;t estimate them.
+        Evalative has no occupancy or seasonal booking data source, so it doesn&apos;t estimate them.
         Vacancy in your model is your own assumption.
       </UnavailableState>
     </div>
