@@ -72,7 +72,7 @@ function LocalFigures({ market, isDemo }: { market: PropertyMarketData; isDemo: 
   const medianPrice = median(prices);
   const medianPerSqft = median(perSqft);
   return (
-    <Card titleId="local-figures-title" title="Listings around this address" tag={isDemo ? "Demo data" : undefined} action={<ScopeTag>{listingsArea(market.comparables)}</ScopeTag>}>
+    <Card titleId="local-figures-title" title="Listings around this address" tag={isDemo ? "Sample data" : undefined} action={<ScopeTag>{listingsArea(market.comparables)}</ScopeTag>}>
       <StatGrid isPaired label="Listings around this address">
         <StatTile label="Median comparable price" detail={`Asking, from ${countOf(prices.length, "listing")}`}>
           {medianPrice !== null ? formatCurrency(medianPrice) : <MissingFigure />}
@@ -88,7 +88,7 @@ function LocalFigures({ market, isDemo }: { market: PropertyMarketData; isDemo: 
         </StatTile>
       </StatGrid>
       <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
-        From the {countOf(compCount, "comparable listing")} {isDemo ? "in the demo data" : "RentCast returned for this address"}. These are listing prices, not
+        From the {countOf(compCount, "comparable listing")} {isDemo ? "in the sample data" : "RentCast returned for this address"}. These are listing prices, not
         confirmed sale prices. Absorption rate and transaction counts are not available from the connected sources.
       </p>
     </Card>
@@ -157,7 +157,7 @@ function ZipContext({ market, onOpen }: { market: MarketConditions; onOpen: () =
 
 function ListingsCard({ market, intelligence, isDemo, onNavigate }: { market: PropertyMarketData; intelligence: MarketIntelligenceData; isDemo: boolean; onNavigate: PanelProps["onNavigate"] }) {
   return (
-    <Card titleId="market-map-title" title="Map and listings" tag={isDemo ? "Demo data" : undefined} description="Asking prices only; no sold prices are available. Select a listing or its marker.">
+    <Card titleId="market-map-title" title="Map and listings" tag={isDemo ? "Sample data" : undefined} description="Asking prices only; no sold prices are available. Select a listing or its marker.">
       <MarketMapExplorer
         subjectLatitude={market.subject_latitude}
         subjectLongitude={market.subject_longitude}

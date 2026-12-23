@@ -236,7 +236,7 @@ export const PROVENANCE_DESCRIPTION: Record<InputProvenance, string> = {
 export const OUTCOME_PROVENANCE: InputProvenance = "model estimate";
 
 export interface ProvenanceContext {
-  /** True only for a connected property whose data has synced. Demo data never counts. */
+  /** True only for a connected property whose data has synced. Sample data never counts. */
   isSynced: boolean;
   marketValue: number | null;
   marketRatePercent: number | null;

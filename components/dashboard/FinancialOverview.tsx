@@ -88,7 +88,7 @@ function Outcomes({ metrics, onNavigate, className }: { metrics: WorkspaceMetric
   const { assumptions } = useAssumptions();
   const { baseCase, dayOneEquity, annualReturnPercent } = metrics;
   return (
-    <Card title="What it adds up to" titleId="outcomes-title" tag="Modeled" className={className}>
+    <Card title="What it adds up to" titleId="outcomes-title" tag="Estimate" className={className}>
       <dl>
         <OutcomeRow
           label="Annual return on your cash"

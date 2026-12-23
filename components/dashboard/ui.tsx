@@ -8,7 +8,7 @@
  * The surfaces they sit on (cards, figure strips, notices) are in cards.tsx.
  */
 
-import { useEffect, useState, type ChangeEvent, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useId, useState, type ChangeEvent, type CSSProperties, type ReactNode } from "react";
 import { formatNumberDraft, parseNumberDraft, settleNumberDraft, syncNumberDraft } from "../../lib/numberDraft";
 import { nextSortState, sortRows, type SortDirection, type SortState, type SortValue } from "../../lib/tableSort";
 import { roundEstimate } from "../../lib/workspaceAnalytics";
@@ -77,7 +77,7 @@ export function MaxBadge() {
 }
 
 /** Title block for the Max-only engines: badge, heading and one-line description. */
-export function EngineHeader({ className = "mb-8", ...header }: Pick<SectionHeaderProps, "title" | "description" | "eyebrow" | "level" | "className">) {
+export function EngineHeader({ className = "mb-8", ...header }: Pick<SectionHeaderProps, "title" | "description" | "eyebrow" | "level" | "action" | "className">) {
   return (
     <div className={className}>
       <div className="mb-2"><MaxBadge /></div>
@@ -137,11 +137,22 @@ export function useNumberDraft({ value, min, max, emptyValue, onChange }: Number
   };
 }
 
-export function NumberField({
-  label, value, step, min, max, emptyValue, onChange,
-}: { label: string; value: number; step: number; min: number; max?: number; emptyValue?: number; onChange: (v: number) => void }) {
+interface NumberFieldProps {
+  label: string;
+  value: number;
+  step: number;
+  min: number;
+  max?: number;
+  emptyValue?: number;
+  onChange: (v: number) => void;
+  /** What the figure is and where it comes from, under the box. Outside the label, so its name stays short. */
+  note?: ReactNode;
+}
+
+export function NumberField({ label, value, step, min, max, emptyValue, onChange, note }: NumberFieldProps) {
   const draft = useNumberDraft({ value, min, max, emptyValue, onChange });
-  return (
+  const noteId = useId();
+  const field = (
     <label className="block">
       <span className="block mb-1.5" style={{ ...TYPE.fieldLabel, fontWeight: 400, color: COLORS.inkMuted }}>
         {label}
@@ -152,10 +163,18 @@ export function NumberField({
         min={min}
         max={max}
         {...draft}
+        aria-describedby={note ? noteId : undefined}
         className="ws-input w-full px-3 h-11 text-[15px] border tabular-nums"
         style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.mono }}
       />
     </label>
+  );
+  if (!note) return field;
+  return (
+    <div className="min-w-0">
+      {field}
+      <div id={noteId} className="mt-1.5" style={{ ...TYPE.source, color: COLORS.inkMuted }}>{note}</div>
+    </div>
   );
 }
 
@@ -258,7 +277,7 @@ export function Figure({
 /** Native <details> disclosure for "how is this calculated" explanations. */
 /** `isOpenAtFirst`: starts open where there is room for it; the reader can still fold it away. */
 interface DisclosureProps {
-  summary: string;
+  summary: ReactNode;
   isOpenAtFirst?: boolean;
   /** For content rather than an explanation: folded on screen, always open on paper. */
   isOpenInPrint?: boolean;

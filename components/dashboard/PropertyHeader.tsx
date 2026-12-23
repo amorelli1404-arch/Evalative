@@ -349,7 +349,7 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
             <HeadlineFigure
               label="Verdict"
               tint={evidence.isStartingPrice ? COLORS.slate : rating.color}
-              provenance={evidence.isStartingPrice ? null : { kind: "estimate", label: "Modeled" }}
+              provenance={evidence.isStartingPrice ? null : { kind: "estimate" }}
               note={evidence.isStartingPrice ? "A verdict on the starting figure would not be about this home." : <>Score {assessment.score}/100 · valuation reliability <span style={{ color: reliability.color }}>{reliability.label.toLowerCase()}</span></>}
             >
               {evidence.isStartingPrice ? <span style={{ color: COLORS.inkMuted }}>Not yet</span> : <span style={{ color: rating.color }}>{rating.label}</span>}

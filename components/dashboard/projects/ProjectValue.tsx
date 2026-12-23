@@ -36,14 +36,14 @@ function UpliftResult({ uplift }: { uplift: ProjectUplift }) {
   if (uplift.basis === "own") {
     return (
       <div>
-        <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><Figure size="sm">{formatCurrency(uplift.valueAdded)}</Figure><DataTag kind="Your assumption" /></div>
+        <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><Figure size="sm">{formatCurrency(uplift.valueAdded)}</Figure><DataTag kind="Your figure" /></div>
         <p className="mt-2" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>The figure you entered. Evalative has not checked it.</p>
       </div>
     );
   }
   return (
     <div>
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><Figure size="sm">{formatEstimate(uplift.valueAdded)}</Figure><DataTag kind="Modeled" /></div>
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1"><Figure size="sm">{formatEstimate(uplift.valueAdded)}</Figure><DataTag kind="Estimate" /></div>
       <p className="mt-2" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
         National average, not a promise. It applies {uplift.recoupPercent}%, the published share of cost returned at sale for “{uplift.typeLabel}”, to this project&apos;s expected total of {formatCurrency(uplift.cost)}. Your home and market may differ.
       </p>

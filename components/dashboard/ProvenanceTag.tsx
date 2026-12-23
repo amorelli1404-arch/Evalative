@@ -19,8 +19,8 @@ interface KindStyle {
 }
 
 const KIND_STYLE: Record<FigureProvenanceKind, KindStyle> = {
-  synced: { label: "Synced", mark: "●", color: COLORS.moss, borderStyle: "solid" },
-  entered: { label: "You entered", mark: "◆", color: COLORS.accent, borderStyle: "solid" },
+  synced: { label: "External data", mark: "●", color: COLORS.moss, borderStyle: "solid" },
+  entered: { label: "Your figure", mark: "◆", color: COLORS.accent, borderStyle: "solid" },
   assumption: { label: "Assumption", mark: "◇", color: COLORS.accent, borderStyle: "dashed" },
   estimate: { label: "Estimate", mark: "≈", color: COLORS.slate, borderStyle: "dotted" },
 };

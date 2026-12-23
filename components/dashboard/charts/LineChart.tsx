@@ -47,7 +47,7 @@ interface LineChartProps {
   hasAreaFill?: boolean;
   /** What the y axis measures, shown above the plot. Defaults to `metric`; pass "" to show none. */
   axisCaption?: string;
-  /** Drawn from demonstration data: the chart carries a "Demo data" label. */
+  /** Drawn from demonstration data: the chart carries a "Sample data" label. */
   isDemo?: boolean;
   /** The figures are worked out from assumptions about the years ahead, not recorded: the chart says "Projected". */
   isProjected?: boolean;
@@ -209,7 +209,7 @@ export default function LineChart(props: LineChartProps) {
   const visible = canToggle ? allSeries.filter((item) => !hidden.includes(item.key)) : allSeries;
   // If the caller swaps its series so that every remaining one was hidden, show them all rather than nothing.
   const series = visible.length > 0 ? visible : allSeries;
-  const summary = `${isDemo ? "Demo data. " : ""}${isProjected ? "Projected, not recorded. " : ""}${describeSeries({ labels, series, metric, formatValue })}`;
+  const summary = `${isDemo ? "Sample data. " : ""}${isProjected ? "Projected, not recorded. " : ""}${describeSeries({ labels, series, metric, formatValue })}`;
 
   return (
     <ChartFrame

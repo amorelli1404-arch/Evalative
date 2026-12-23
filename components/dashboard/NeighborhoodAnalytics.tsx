@@ -6,7 +6,7 @@
  * Built only from GET /properties/{id}/valuation-report (free public data:
  * FEMA flood maps, Census ACS tract statistics, Realtor.com ZIP market data,
  * FHFA tract/metro price indexes). A section whose source returned nothing
- * says so. With no property connected it shows labelled demo data. Walkability, transit,
+ * says so. With no property connected it shows labelled sample data. Walkability, transit,
  * school ratings and zoning are not shown: no free source for them is
  * connected.
  */
@@ -113,7 +113,7 @@ function Demographics({ stats, homeValue, isDemo }: { stats: NeighborhoodStats |
         </p>
       )}
       <Disclosure summary="About these figures">
-        {isDemo ? "The figures above are demo data. For a connected property they are " : ""}
+        {isDemo ? "The figures above are sample data. For a connected property they are " : ""}
         Census American Community Survey 5-year estimates{isDemo ? "" : ` (${stats.acs_year})`} for this home&apos;s census tract: owners&apos; own
         estimates averaged over five years, so they lag the market. The effective tax rate is the tract&apos;s median tax bill ÷ its
         median home value; your actual bill depends on the assessed value and local exemptions.
@@ -226,7 +226,7 @@ export default function NeighborhoodAnalytics({ onNavigate }: PanelProps) {
 export function NeighborhoodReport({ report, homeValue, isDemo = false }: { report: ValuationReport; homeValue: number; isDemo?: boolean }) {
   const { neighborhood, metro, attribution } = report.price_trend;
   const widerArea = metro?.geography === "state" ? "The state" : report.location.metro_name ?? "The metro area";
-  const tag = isDemo ? "Demo data" : undefined;
+  const tag = isDemo ? "Sample data" : undefined;
   return (
     <div className={SPACE.stack}>
       <div className={`${SPACE.cards} md:grid-cols-2 xl:grid-cols-3`}>

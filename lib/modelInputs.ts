@@ -17,22 +17,27 @@ export type ModelInputGroupKey = "purchase" | "income" | "expenses" | "exit";
 export interface ModelInputGroup {
   key: ModelInputGroupKey;
   title: string;
+  /** What a first answer needs. */
   keys: readonly AssumptionKey[];
+  /** The rest, folded away under "Advanced assumptions". */
+  advanced: readonly AssumptionKey[];
 }
 
 export const MODEL_INPUT_GROUPS: readonly ModelInputGroup[] = [
   {
     key: "purchase",
     title: "Purchase",
-    keys: ["homeValue", "downPaymentPercent", "interestRatePercent", "renovationBudget", "loanTermYears", "closingCostPercent", "livingAreaSqft"],
+    keys: ["homeValue", "downPaymentPercent", "interestRatePercent"],
+    advanced: ["renovationBudget", "loanTermYears", "closingCostPercent", "livingAreaSqft"],
   },
-  { key: "income", title: "Income", keys: ["monthlyRent", "vacancyPercent", "annualRentGrowthPercent"] },
+  { key: "income", title: "Income", keys: ["monthlyRent"], advanced: ["vacancyPercent", "annualRentGrowthPercent"] },
   {
     key: "expenses",
     title: "Expenses",
-    keys: ["annualPropertyTaxPercent", "annualInsurance", "annualHoa", "annualMaintenancePercent", "managementPercent", "annualCostInflationPercent"],
+    keys: ["annualPropertyTaxPercent", "annualInsurance"],
+    advanced: ["annualHoa", "annualMaintenancePercent", "managementPercent", "annualCostInflationPercent"],
   },
-  { key: "exit", title: "Exit", keys: ["holdingYears", "annualAppreciationPercent", "sellingCostPercent"] },
+  { key: "exit", title: "Exit", keys: ["holdingYears", "annualAppreciationPercent"], advanced: ["sellingCostPercent"] },
 ];
 
 export interface ModelInputCopy {

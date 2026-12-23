@@ -94,14 +94,14 @@ describe("demo ids", () => {
 
 describe("demo labels", () => {
   it("exports a label and a one-sentence explanation for the UI", () => {
-    expect(DEMO_LABEL).toBe("Demo data");
+    expect(DEMO_LABEL).toBe("Sample data");
     expect(DEMO_EXPLANATION.length).toBeGreaterThan(20);
     expect(DEMO_EXPLANATION).toMatch(/not real/);
   });
 
   it("recognizes a demo attribution by its prefix only", () => {
-    expect(isDemoAttribution("Demo data — illustrative")).toBe(true);
-    expect(isDemoAttribution("Source: not Demo data")).toBe(false);
+    expect(isDemoAttribution("Sample data — illustrative")).toBe(true);
+    expect(isDemoAttribution("Source: not Sample data")).toBe(false);
   });
 });
 

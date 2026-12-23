@@ -20,7 +20,7 @@ describe("buildDemoMarketIntelligence", () => {
   it("fills every rental comparable field the rent evidence and the map read", () => {
     expect(intelligence.rental_comparables.length).toBeGreaterThanOrEqual(5);
     intelligence.rental_comparables.forEach((comp) => {
-      expect(comp.formatted_address.indexOf("Demo data")).toBe(0);
+      expect(comp.formatted_address.indexOf("Sample data")).toBe(0);
       expect(comp.listing_rent as number).toBeGreaterThan(0);
       expect(comp.square_footage as number).toBeGreaterThan(0);
       expect(typeof comp.bedrooms).toBe("number");
@@ -72,14 +72,14 @@ describe("buildDemoMarketIntelligence", () => {
     points.slice(1).forEach((point, i) => expect(point.recorded_at > points[i].recorded_at).toBe(true));
   });
 
-  it("starts every source string with 'Demo data'", () => {
+  it("starts every source string with 'Sample data'", () => {
     const sources = attributionStrings(intelligence);
 
     expect(sources.length).toBeGreaterThan(0);
-    sources.forEach((leaf) => expect(leaf.value.indexOf("Demo data"), leaf.path).toBe(0));
+    sources.forEach((leaf) => expect(leaf.value.indexOf("Sample data"), leaf.path).toBe(0));
   });
 
-  it("does not name a data provider without saying it is demo data", () => {
+  it("does not name a data provider without saying it is sample data", () => {
     expect(unlabelledProviderMentions(intelligence)).toEqual([]);
   });
 

@@ -57,7 +57,7 @@ function Source({ source }: { source: AnswerSource }) {
   if (source.kind === "data") return <SourceLine source={source.name} asOf={source.asOf} limitation={source.note} />;
   const text = <SourceNote>{source.name}.{source.note ? ` ${source.note}` : ""}</SourceNote>;
   // The name is already "Sample figures", so there is no real source to say these do not come from.
-  return source.kind === "demo" ? <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1"><DataTag kind="Demo data" />{text}</div> : text;
+  return source.kind === "demo" ? <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1"><DataTag kind="Sample data" />{text}</div> : text;
 }
 
 /** Three short columns fit a phone without scrolling. */
@@ -144,7 +144,7 @@ const AnswerPanel = forwardRef<HTMLHeadingElement, AnswerPanelProps>(function An
   return (
     <section aria-labelledby={headingId} className={SPACE.stack}>
       <Card isEmphasised>
-        {answer.isSample && <div className="mb-3"><DataTag kind="Demo data" /></div>}
+        {answer.isSample && <div className="mb-3"><DataTag kind="Sample data" /></div>}
         <h3 ref={headingRef} id={headingId} tabIndex={-1} style={{ ...TYPE.body, fontWeight: 500, color: COLORS.inkMuted, scrollMarginTop: "6rem", outline: "none" }}>{answer.title}</h3>
         <p className="mt-1.5 max-w-3xl break-words" style={{ ...TYPE.sectionTitle, lineHeight: 1.35, color: COLORS.ink }}>{answer.headline}</p>
         {note && <p className="mt-3 flex items-center gap-2" style={{ ...TYPE.caption, color: COLORS.ochre }}><StatusDot color={COLORS.ochre} />{note}</p>}

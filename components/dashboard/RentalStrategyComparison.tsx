@@ -134,7 +134,7 @@ function StrategyComparison({ metrics }: { metrics: WorkspaceMetrics }) {
           />
           <Strategy
             title="Short-term let"
-            source="Modeled from your inputs"
+            source="Estimated from your inputs"
             rows={[
               ["Booking revenue", strReady ? `${formatCurrency(shortTerm.grossRevenue)}/yr` : "—"],
               ["Nights booked", strReady ? `${Math.round(shortTerm.nightsBooked)} of 365` : "—"],

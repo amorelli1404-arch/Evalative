@@ -5,21 +5,26 @@
  *
  * One assumption of the investment model as a form row: its name, where the
  * figure came from, a number box with the unit inside it and, for the figures
- * people try out most, a slider under both. All of them write straight into
- * the shared assumptions. A figure nobody has set yet is marked as a starting
- * value, so it is not mistaken for something known about this home.
+ * people try out most, a slider under both, with a line on what it means. All
+ * of them write straight into the shared assumptions. A figure nobody has set
+ * yet is marked as an estimate, so it is not mistaken for something known
+ * about this home.
  */
 
 import { useId, useState, type InputHTMLAttributes, type ReactNode } from "react";
+import { ASSUMPTION_HELP } from "../../lib/assumptionHelp";
 import type { AssumptionKey } from "../../lib/assumptionStorage";
+import { figureKindOf } from "../../lib/figureKinds";
 import { MODEL_INPUT_COPY, type ModelInputCopy } from "../../lib/modelInputs";
 import type { PropertyAssumptions } from "../../lib/premiumTypes";
 import { isWithinSliderRange, sliderRange, type NumberRange, type SliderSpec } from "../../lib/salePrice";
 import { classifyAssumptions, type InputProvenance } from "../../lib/scenarioCompare";
 import { ASSUMPTION_FIELDS, useAssumptions } from "./AssumptionsContext";
+import FigureMark from "./FigureMark";
 import styles from "./modelInputs.module.css";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { INPUT_STYLE, formatCurrency, rangeFill, useNumberDraft } from "./ui";
+import { useIsSampleHome } from "./workspace/useOpenProperty";
 
 type SliderKey =
   | "homeValue" | "monthlyRent" | "interestRatePercent" | "downPaymentPercent"
@@ -88,25 +93,6 @@ function marketNote(key: AssumptionKey, provenance: InputProvenance): string | u
   if (key === "homeValue") return "Starts as the automated valuation, not an asking price.";
   if (key === "interestRatePercent") return "Starts as the average rate in this property's synced data, not a quote.";
   return undefined;
-}
-
-const MARK: Record<InputProvenance, { text: string; color: string; isFilled: boolean }> = {
-  "model estimate": { text: "Starting value", color: COLORS.inkMuted, isFilled: false },
-  "market data": { text: "Synced data", color: COLORS.moss, isFilled: true },
-  "your assumption": { text: "Your figure", color: COLORS.accent, isFilled: true },
-};
-
-const MARK_DOT_PX = 7;
-
-/** Where a figure came from, in two words. A hollow dot: nobody has set it for this home yet. */
-export function ProvenanceMark({ provenance }: { provenance: InputProvenance }) {
-  const { text, color, isFilled } = MARK[provenance];
-  return (
-    <span className="inline-flex items-center gap-1.5 whitespace-nowrap" style={{ color }}>
-      <span aria-hidden="true" className="inline-block shrink-0 rounded-full" style={{ width: MARK_DOT_PX, height: MARK_DOT_PX, border: `1.5px solid ${color}`, backgroundColor: isFilled ? color : "transparent" }} />
-      {text}
-    </span>
-  );
 }
 
 /** Room for the unit inside the box, from its length: the text is 13px. */
@@ -203,6 +189,7 @@ const DECIMALS_AT_REST = 3;
 /** One assumption, whichever it is. The slider appears for the figures that have one. */
 export default function Lever({ assumptionKey, provenance }: { assumptionKey: AssumptionKey; provenance: InputProvenance }) {
   const { assumptions, setAssumption } = useAssumptions();
+  const isSampleHome = useIsSampleHome();
   const id = useId();
   const { label, min, max, step } = ASSUMPTION_FIELDS[assumptionKey];
   const copy: ModelInputCopy = MODEL_INPUT_COPY[assumptionKey];
@@ -211,7 +198,7 @@ export default function Lever({ assumptionKey, provenance }: { assumptionKey: As
   const rounded = String(Number(assumptions[assumptionKey].toFixed(DECIMALS_AT_REST)));
   const boxText = !isEditing && draft.value.length > rounded.length && Number(draft.value) === assumptions[assumptionKey] ? rounded : draft.value;
   const reading = READING[assumptionKey]?.(assumptions);
-  const notes = [USE_NOTE[assumptionKey], marketNote(assumptionKey, provenance)].filter(Boolean).join(" ");
+  const notes = [ASSUMPTION_HELP[assumptionKey], USE_NOTE[assumptionKey], marketNote(assumptionKey, provenance)].filter(Boolean).join(" ");
   const noteId = notes ? `${id}-note` : undefined;
   const describedBy = [`${id}-caption`, noteId].filter(Boolean).join(" ");
 
@@ -222,7 +209,7 @@ export default function Lever({ assumptionKey, provenance }: { assumptionKey: As
       caption={
         <span id={`${id}-caption`} className="inline-flex flex-wrap items-center gap-x-2">
           {reading && <span className="tabular-nums" style={{ color: COLORS.ink }}>{reading}</span>}
-          <ProvenanceMark provenance={provenance} />
+          <FigureMark kind={figureKindOf(provenance, isSampleHome)} />
         </span>
       }
       box={<UnitInput id={id} prefix={copy.prefix} suffix={copy.suffix} aria-label={`${label} exact value`} aria-describedby={describedBy} step={step} min={min} max={max} {...draft} value={boxText} onFocus={() => setIsEditing(true)} onBlur={() => { setIsEditing(false); draft.onBlur(); }} />}

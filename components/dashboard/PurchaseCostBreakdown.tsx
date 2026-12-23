@@ -91,7 +91,7 @@ export default function PurchaseCostBreakdown() {
     <Card
       titleId="purchase-costs-title"
       title={`${formatCurrency(breakdown.totalCashNeeded)} ${breakdown.isComplete ? "to buy" : "to buy, before closing costs"}`}
-      tag={isSample ? "Demo data" : isStartingPrice ? "Modeled" : "Your assumption"}
+      tag={isSample ? "Sample data" : isStartingPrice ? "Estimate" : "Your figure"}
       description="Cash needed at purchase, and how each part is worked out."
     >
       <DataTable

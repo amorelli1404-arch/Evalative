@@ -160,13 +160,13 @@ describe("buildDemoDecisionJournal", () => {
     expect(parsed.success && parsed.data).toEqual(entries);
   });
 
-  it("says 'Demo data' at the start of every line of text the UI prints", () => {
+  it("says 'Sample data' at the start of every line of text the UI prints", () => {
     expect(entries.length).toBe(2);
     entries.forEach((entry) => {
       expect(isDemoId(entry.id)).toBe(true);
-      expect(entry.card_verdict_line.indexOf("Demo data")).toBe(0);
-      expect(entry.card_reason_text.indexOf("Demo data")).toBe(0);
-      expect(entry.card_next_step.indexOf("Demo data")).toBe(0);
+      expect(entry.card_verdict_line.indexOf("Sample data")).toBe(0);
+      expect(entry.card_reason_text.indexOf("Sample data")).toBe(0);
+      expect(entry.card_next_step.indexOf("Sample data")).toBe(0);
     });
   });
 
@@ -192,7 +192,7 @@ describe("buildDemoDecisionJournal", () => {
     expect(longer[0].card_number_line).not.toBe(entries[0].card_number_line);
   });
 
-  it("does not name a data provider without saying it is demo data", () => {
+  it("does not name a data provider without saying it is sample data", () => {
     expect(unlabelledProviderMentions(entries)).toEqual([]);
   });
 });

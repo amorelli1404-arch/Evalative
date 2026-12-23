@@ -20,14 +20,14 @@ describe("buildDemoValuationReport", () => {
     expect(parsed.success && parsed.data).toEqual(report);
   });
 
-  it("starts every attribution string with 'Demo data'", () => {
+  it("starts every attribution string with 'Sample data'", () => {
     const attributions = attributionStrings(report);
 
     expect(attributions.length).toBe(5);
-    attributions.forEach((leaf) => expect(leaf.value.indexOf("Demo data"), leaf.path).toBe(0));
+    attributions.forEach((leaf) => expect(leaf.value.indexOf("Sample data"), leaf.path).toBe(0));
   });
 
-  it("does not name a data provider without saying it is demo data", () => {
+  it("does not name a data provider without saying it is sample data", () => {
     expect(unlabelledProviderMentions(report)).toEqual([]);
   });
 
@@ -202,7 +202,7 @@ describe("demo national series", () => {
   });
 
   it("says both series are a capture and not live", () => {
-    expect(buildDemoMortgageRates().attribution).toMatch(/^Demo data.*not live/);
-    expect(buildDemoConstructionCosts().attribution).toMatch(/^Demo data.*not live/);
+    expect(buildDemoMortgageRates().attribution).toMatch(/^Sample data.*not live/);
+    expect(buildDemoConstructionCosts().attribution).toMatch(/^Sample data.*not live/);
   });
 });

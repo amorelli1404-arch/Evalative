@@ -16,6 +16,7 @@ import {
   calculateSellVsRent,
   type VerdictOutcome,
 } from "../../lib/premiumTypes";
+import type { DecisionId } from "../../lib/decisions";
 import { NEXT_ACTION_LABEL } from "../../lib/verdictSensitivity";
 import { useRef, useState } from "react";
 import { prefersReducedMotion, scrollBehaviorFor } from "../../lib/motion";
@@ -57,6 +58,7 @@ interface DecisionRead {
   detail: string;
   sentiment: VerdictSentiment;
   tab: TabKey;
+  decision?: DecisionId;
 }
 
 function useDecisionReads(tier: PanelProps["tier"]): DecisionRead[] {
@@ -95,6 +97,7 @@ function useDecisionReads(tier: PanelProps["tier"]): DecisionRead[] {
         detail: rentVsBuy.reasoning,
         sentiment: rentVsBuy.recommendedAction === "Buy" ? "favorable" : "caution",
         tab: "capital_decision",
+        decision: "rent_vs_buy",
       },
       {
         title: `If you already own it · sell or rent it out · ${formatCurrency(sellVsRent.netAdvantage)} apart`,
@@ -102,6 +105,7 @@ function useDecisionReads(tier: PanelProps["tier"]): DecisionRead[] {
         detail: sellVsRent.reasoning,
         sentiment: sellVsRent.recommendedAction === "Rent it out" ? "favorable" : "caution",
         tab: "capital_decision",
+        decision: "sell_vs_rent",
       },
     ];
   }
@@ -118,7 +122,7 @@ function useDecisionReads(tier: PanelProps["tier"]): DecisionRead[] {
   ];
 }
 
-function DecisionReads({ reads, onNavigate }: { reads: DecisionRead[]; onNavigate: (tab: TabKey) => void }) {
+function DecisionReads({ reads, onNavigate }: { reads: DecisionRead[] } & Pick<PanelProps, "onNavigate">) {
   return (
     <section aria-labelledby="decisions-title">
       <SectionHeader
@@ -130,7 +134,7 @@ function DecisionReads({ reads, onNavigate }: { reads: DecisionRead[]; onNavigat
       <ul className="grid gap-4 md:grid-cols-3">
         {reads.map((read) => (
           <li key={read.title} className="min-w-0">
-            <button type="button" onClick={() => onNavigate(read.tab)} className="ws-panel ws-lift flex h-full w-full flex-col p-4 text-left md:p-5">
+            <button type="button" onClick={() => onNavigate(read.tab, read.decision)} className="ws-panel ws-lift flex h-full w-full flex-col p-4 text-left md:p-5">
               <span style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{read.title}</span>
               <span className="mt-1.5" style={{ ...TYPE.subTitle, color: SENTIMENT_STYLE[read.sentiment].fg }}>{read.headline}</span>
               <span className="mt-1.5" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{read.detail}</span>

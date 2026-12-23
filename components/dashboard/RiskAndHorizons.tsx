@@ -77,7 +77,7 @@ export function Horizons({ inputs }: { inputs: InvestmentScenarioInputs }) {
     <Card
       titleId="horizons-title"
       title="Where this stands after five and ten years"
-      tag="Modeled"
+      tag="Estimate"
       description={`Your expected case, at ${formatPercent(assumptions.annualAppreciationPercent)} growth in value a year. ${rentAndCostSentence(assumptions)}`}
     >
       <DataTable caption="Expected case after five and ten years" columns={columns} rows={HORIZON_ROWS} rowKey={(row) => row.key} minWidth={TABLE_MIN_WIDTH_PX} />
@@ -94,7 +94,7 @@ export function Setbacks({ inputs }: { inputs: InvestmentScenarioInputs }) {
     <Card
       titleId="risk-scenarios-title"
       title="What each setback would cost"
-      tag="Modeled"
+      tag="Estimate"
       description={`One thing made worse at a time, measured against your expected case over the ${inputs.holdingYears}-year holding period.`}
     >
       <DataTable caption="Cost of each setback against the expected case" columns={RISK_COLUMNS} rows={buildRiskScenarios(inputs)} rowKey={(row) => row.id} minWidth={TABLE_MIN_WIDTH_PX} />

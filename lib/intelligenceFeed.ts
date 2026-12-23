@@ -61,7 +61,7 @@ const WHY_NOTICE_MATTERS: Record<Notification["kind"], string> = {
 
 export const whyNotificationMatters = (kind: Notification["kind"]): string => WHY_NOTICE_MATTERS[kind];
 
-/** What is known about the open home from its last sync. Never demo data. */
+/** What is known about the open home from its last sync. Never sample data. */
 export interface OpenHome {
   propertyId: string;
   title: string;

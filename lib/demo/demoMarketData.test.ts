@@ -59,9 +59,9 @@ describe("buildDemoMarketData", () => {
     });
   });
 
-  it("names every listing as demo data and never as a street address", () => {
+  it("names every listing as sample data and never as a street address", () => {
     data.comparables.forEach((comp) => {
-      expect(comp.formatted_address.indexOf("Demo data")).toBe(0);
+      expect(comp.formatted_address.indexOf("Sample data")).toBe(0);
       expect(comp.formatted_address).not.toMatch(/\d+\s+\w+\s+(St|Ave|Rd|Dr|Ln|Blvd)\b/);
     });
   });
@@ -93,7 +93,7 @@ describe("buildDemoMarketData", () => {
     expect(empty.market_velocity).toEqual({ median_days_on_market: null, comp_count: 0, estimated_inventory_level: null });
   });
 
-  it("does not name a data provider without saying it is demo data", () => {
+  it("does not name a data provider without saying it is sample data", () => {
     expect(unlabelledProviderMentions(data)).toEqual([]);
   });
 

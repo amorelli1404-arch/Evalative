@@ -17,6 +17,7 @@ import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import { accountInsights, leadRecord, orderForHome } from "../../lib/dashboardHome";
 import type { PropertyRecord } from "../../lib/propertyRecords";
+import type { DecisionChoice } from "../../lib/viewUrl";
 import { setupDisplay } from "../../lib/setupSession";
 import { ROLE_LABEL, placeWidgets, visibleWidgets, type HomeWidgetKey, type PlacedWidget, type WorkspaceRole } from "../../lib/workspacePrefs";
 import AccountNotice from "./AccountNotice";
@@ -29,6 +30,7 @@ import CustomizePanel from "./home/CustomizePanel";
 import Decisions from "./home/Decisions";
 import FigureTiles from "./home/FigureTiles";
 import FollowUps from "./home/FollowUps";
+import GuidedStart from "./home/GuidedStart";
 import HomeWelcome from "./home/HomeWelcome";
 import LocalMarket from "./home/LocalMarket";
 import PackedCards from "./home/PackedCards";
@@ -119,7 +121,7 @@ interface HomeWidgetsProps extends Pick<PanelProps, "tier" | "onNavigate"> {
   widgets: readonly PlacedWidget[];
   records: readonly PropertyRecord[];
   lead: PropertyRecord | null;
-  onOpenAt: (id: string | null, view: TabKey) => void;
+  onOpenAt: (id: string | null, view: TabKey, decision?: DecisionChoice) => void;
 }
 
 /** The sections the user keeps, in their order. */
@@ -177,10 +179,10 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
   // A home's own assumptions: its stored ones, or the workspace's while it is the one open.
   const assumptionsOf = (record: PropertyRecord) => (record.status === "own" ? localProperties.find((home) => home.id === record.id)?.assumptions ?? null : record.isActive ? assumptions : null);
   const marketOf = (record: PropertyRecord) => (record.id === connectedProperty.propertyId && record.status === "synced" ? connectedProperty.marketData ?? null : null);
-  const openAt = (id: string | null, view: TabKey) => {
+  const openAt = (id: string | null, view: TabKey, decision?: DecisionChoice) => {
     // A null id (a mortgage-rate alert) keeps whichever property is open.
     if (id !== null && !records.some((record) => record.id === id && record.isActive)) openRecord(id);
-    onNavigate(view);
+    onNavigate(view, decision);
   };
   const openView: OpenRecord = (record, view) => openAt(record.id, view);
   const exploreSample = () => {
@@ -230,6 +232,7 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
         <p ref={noticeRef} role="status" tabIndex={-1} className={notice === "" ? "sr-only" : "px-1 py-2"} style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{notice}</p>
       </div>
 
+      <GuidedStart tier={tier} onNavigate={onNavigate} onDismiss={() => headingRef.current?.focus()} />
       <AccountNotice onExploreSample={exploreSample} />
       {isSettingUp && <Onboarding setup={setup} onClosed={setNotice} onOpenHome={(id) => openAt(id, "overview")} onExploreSample={exploreSample} />}
       {isLoading ? (

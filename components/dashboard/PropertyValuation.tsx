@@ -223,7 +223,7 @@ function ComparableSpread({ dots, priceName, askingPerSqft, medianPerSqft, isSam
     <Card
       titleId="comp-spread-title"
       title="Where this price sits among the comparables"
-      tag={isSample ? "Demo data" : undefined}
+      tag={isSample ? "Sample data" : undefined}
       description={reading ? `${reading} Price per square foot puts homes of different sizes on one scale.` : undefined}
     >
       <DistributionChart dots={dots} markers={markers} metric="Price per square foot" axisCaption="Listing price, $ per sq ft" formatValue={perSqft} formatTick={(v) => formatCurrency(Math.round(v))} tickStep={1} />
@@ -270,7 +270,7 @@ function ComparablesCard({ data, isDemo, onNavigate }: { data: PropertyMarketDat
     <Card
       titleId="valuation-comparables-title"
       title={`Comparable listings (${data.comparables.length})`}
-      tag={isDemo ? "Demo data" : undefined}
+      tag={isDemo ? "Sample data" : undefined}
       action={<TextAction onClick={() => onNavigate("cma")} className="no-print">Choose which comps count</TextAction>}
     >
       <ValuationComparables comparables={data.comparables} subjectLatitude={data.subject_latitude} subjectLongitude={data.subject_longitude} isDemo={isDemo} />

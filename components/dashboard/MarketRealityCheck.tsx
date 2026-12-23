@@ -85,7 +85,7 @@ export function MarketRealityPanel({
     <Card
       titleId="reality-check-title"
       title={isDemo ? "Reality check: your assumptions against sample market figures" : "Reality check: your assumptions against public data"}
-      tag={isDemo ? "Demo data" : undefined}
+      tag={isDemo ? "Sample data" : undefined}
     >
       {/* Split by the room in the card, which is half the page on wide screens. */}
       <div className="grid gap-x-10 gap-y-8" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))" }}>

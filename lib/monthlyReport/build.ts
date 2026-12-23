@@ -26,7 +26,7 @@ import { assessProperty, findVerdictChanges, listMissingInformation, suggestNext
 import type { MonthlyStore } from "./store";
 import { MAX_COMPARABLES, type AdviceSnapshot, type ComparablesSnapshot, type HomeSnapshot, type MarketSnapshot, type MortgageRateSnapshot, type PlanSnapshot, type RentalSnapshot } from "./types";
 
-/** The open account home's data from its last sync. Never demo data; a part still loading is undefined. */
+/** The open account home's data from its last sync. Never sample data; a part still loading is undefined. */
 export interface ConnectedFacts {
   propertyId: string;
   marketData: PropertyMarketData | undefined;

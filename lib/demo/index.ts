@@ -1,7 +1,7 @@
 /**
  * lib/demo/index.ts
  *
- * Demo data for the sample property. Everything the dashboard shows when no
+ * Sample data for the sample property. Everything the dashboard shows when no
  * property is connected and the figure would otherwise need the backend is
  * built here, and only here.
  *
@@ -16,7 +16,7 @@
  *     evaluation, saving mortgage details, the condition survey or the
  *     Decision Journal PDF. Demo ids start with "demo-" (isDemoId) and must
  *     never be sent to the API.
- *   - Every attribution or source string starts with "Demo data", and no
+ *   - Every attribution or source string starts with "Sample data", and no
  *     demo listing carries a real street address.
  *   - There is deliberately no demo `Property`: use DEMO_SUBJECT for the
  *     sample home's facts and DemoPropertyDetails for the comparison board.

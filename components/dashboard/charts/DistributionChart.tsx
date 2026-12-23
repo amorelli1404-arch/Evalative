@@ -49,7 +49,7 @@ interface DistributionChartProps {
   dotColor?: string;
   /** What the axis measures, shown above the plot. Defaults to `metric`; pass "" to show none. */
   axisCaption?: string;
-  /** Drawn from demonstration data: the chart carries a "Demo data" label. */
+  /** Drawn from demonstration data: the chart carries a "Sample data" label. */
   isDemo?: boolean;
 }
 
@@ -160,7 +160,7 @@ export default function DistributionChart({
 
   const activeIndex = dots.findIndex((dot) => dot.id === mark.active);
   const activeDot = activeIndex >= 0 ? dots[activeIndex] : null;
-  const summary = `${isDemo ? "Demo data. " : ""}${metric} for ${dots.length} item${dots.length === 1 ? "" : "s"}. ${markers.map((marker) => `${marker.label}: ${formatValue(marker.value)}`).join(". ")}`;
+  const summary = `${isDemo ? "Sample data. " : ""}${metric} for ${dots.length} item${dots.length === 1 ? "" : "s"}. ${markers.map((marker) => `${marker.label}: ${formatValue(marker.value)}`).join(". ")}`;
 
   return (
     <ChartFrame caption={axisCaption} isDemo={isDemo}>

@@ -12,8 +12,8 @@
  * offers to.
  *
  * It also holds the marks that say what KIND of figure the reader is
- * looking at -- sourced, modeled, their own assumption, or demonstration
- * data -- so a demo figure is labelled the same way wherever it appears and
+ * looking at -- external data, an estimate, their own figure, or sample
+ * data -- so a sample figure is labelled the same way wherever it appears and
  * is never attributed to a real provider.
  */
 
@@ -267,14 +267,14 @@ export function ErrorState({ message, onRetry, children = "Nothing is shown in i
  * Provenance: what kind of figure this is, and where it came from.
  * ------------------------------------------------------------------ */
 
-/** The four kinds of figure the workspace shows. The words are the label; colour only supports them. */
-export type DataTagKind = "Sourced" | "Modeled" | "Your assumption" | "Demo data";
+/** The four kinds of figure the workspace shows, as lib/figureKinds.ts names them. The words are the label; color only supports them. */
+export type DataTagKind = "External data" | "Estimate" | "Your figure" | "Sample data";
 
 export const DATA_TAG_COLOR: Record<DataTagKind, string> = {
-  Sourced: COLORS.moss,
-  Modeled: COLORS.slate,
-  "Your assumption": COLORS.accent,
-  "Demo data": COLORS.ochre,
+  "External data": COLORS.moss,
+  Estimate: COLORS.slate,
+  "Your figure": COLORS.accent,
+  "Sample data": COLORS.ochre,
 };
 
 interface DataTagProps {
@@ -332,25 +332,25 @@ export interface SourceLineProps {
 
 /**
  * The structured provenance line under a figure, table or chart:
- * "Source: RentCast · as of Jun 12, 2026. Limitation." For demo data it
- * reads "Demo data · not from RentCast" behind a Demo data tag instead.
+ * "Source: RentCast · as of Jun 12, 2026. Limitation." For sample data it
+ * reads "Sample data · not from RentCast" behind a Sample data tag instead.
  * The wording comes from lib/sourceMeta so every note reads the same way.
  */
 export function SourceLine({ source, asOf = null, limitation = null, isDemo = false, className = "" }: SourceLineProps) {
   const line = formatSourceLine({ source: source.trim(), asOf: isDemo ? null : asOf, limitation, isDemo });
   const note = limitation ? limitation.trim() : "";
-  // The tag already says "Demo data"; the sentence after it does not repeat it.
-  const text = isDemo ? line.replace(/^Demo data( · )?/, "") : line;
+  // The tag already says "Sample data"; the sentence after it does not repeat it.
+  const text = isDemo ? line.replace(/^Sample data( · )?/, "") : line;
   const sentence = [text, note].filter((part) => part !== "").map((part) => (/[.!?]$/.test(part) ? part : `${part}.`)).join(" ");
   return (
     <p className={`flex flex-wrap items-baseline gap-x-2 gap-y-1 ${className}`} style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-      {isDemo && <DataTag kind="Demo data" />}
+      {isDemo && <DataTag kind="Sample data" />}
       {sentence !== "" && <span>{sentence.charAt(0).toUpperCase() + sentence.slice(1)}</span>}
     </p>
   );
 }
 
-export const DEMO_NOTICE_TEXT = "These figures are illustrative; connecting a property replaces them with its own data.";
+export const DEMO_NOTICE_TEXT = "These figures are made up for the sample home. Connecting a property replaces them with its own data.";
 
 interface DemoNoticeProps {
   /** One calm sentence. Defaults to DEMO_NOTICE_TEXT. */
@@ -364,7 +364,7 @@ interface DemoNoticeProps {
 export function DemoNotice({ children = DEMO_NOTICE_TEXT, action, className = "" }: DemoNoticeProps) {
   return (
     <div role="note" className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3 ${className}`} style={noticeFrame(COLORS.ochre)}>
-      <DataTag kind="Demo data" />
+      <DataTag kind="Sample data" />
       <p className="min-w-0 flex-1 basis-64" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{children}</p>
       {action && <div className="flex flex-wrap gap-x-5 gap-y-1">{action}</div>}
     </div>

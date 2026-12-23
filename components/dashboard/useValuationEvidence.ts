@@ -19,7 +19,7 @@
  * in a component, which is how the header and the Valuation section came
  * to disagree.
  *
- * This hook stays real-only: it never reads demo data. For the sample
+ * This hook stays real-only: it never reads sample data. For the sample
  * property it reports the comparable-implied estimate, which the demo
  * automated valuation equals by construction.
  */

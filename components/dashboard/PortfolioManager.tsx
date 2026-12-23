@@ -170,7 +170,7 @@ function PortfolioTotals({ portfolio }: { portfolio: PortfolioSummary }) {
 
 interface PortfolioSummaryViewProps {
   portfolio: PortfolioSummary;
-  /** Left out for demo data, where nothing can be saved. */
+  /** Left out for sample data, where nothing can be saved. */
   onGroupChange?: GroupChangeHandler;
 }
 

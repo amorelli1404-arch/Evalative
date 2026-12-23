@@ -84,7 +84,7 @@ export default function HoldingProjection({ spread }: { spread?: CaseSpread }) {
     <Card
       titleId="holding-projection-title"
       title="Year by year: how your position builds over the hold"
-      tag="Modeled"
+      tag="Estimate"
       description={breakEvenSentence(breakEvenYear, laterYear, assumptions.holdingYears)}
     >
       <div className={SPACE.stack}>

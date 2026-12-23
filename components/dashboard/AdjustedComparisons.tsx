@@ -168,7 +168,7 @@ function GridCard({ isDemo = false, children }: { isDemo?: boolean; children: Re
     <Card
       titleId="adjusted-comparison-title"
       title="Adjusted comparison"
-      tag={isDemo ? "Demo data" : undefined}
+      tag={isDemo ? "Sample data" : undefined}
       description="An appraiser-style grid: each listing's asking price adjusted toward this home, then weighed against the automated valuation."
     >
       {children}
@@ -176,7 +176,7 @@ function GridCard({ isDemo = false, children }: { isDemo?: boolean; children: Re
   );
 }
 
-/** Container: the connected property's report, or labelled demo data when none is connected. */
+/** Container: the connected property's report, or labelled sample data when none is connected. */
 export default function AdjustedComparisons() {
   const sourced = useValuationReportSource();
   if (sourced.isLoading) return <GridCard><Skeleton label="Loading the adjusted comparison" variant="table" rows={4} columns={6} /></GridCard>;

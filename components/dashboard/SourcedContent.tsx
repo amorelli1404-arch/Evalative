@@ -6,7 +6,7 @@
  * The one way a section shows sourced data: syncing or failed, loading,
  * could not load, demo (labelled) or live. Figures that loaded before a
  * failed refresh stay, marked as possibly out of date. Pair it with the hooks in
- * usePropertyData.ts so no section decides for itself when demo data may
+ * usePropertyData.ts so no section decides for itself when sample data may
  * appear or forgets to label it. Another try is offered only for a request
  * that was really made (lib/accountAccess.ts).
  */
@@ -30,7 +30,7 @@ interface SourcedContentProps<T> {
   lines?: number;
   /** A placeholder in the shape of the content, when bars of text are not. */
   skeleton?: ReactNode;
-  /** When given, demo data is introduced by a notice with a link to connect a property. */
+  /** When given, sample data is introduced by a notice with a link to connect a property. */
   onNavigate?: PanelProps["onNavigate"];
   children: (data: T, isDemo: boolean) => ReactNode;
 }

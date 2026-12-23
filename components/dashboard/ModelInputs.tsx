@@ -7,10 +7,12 @@
  * purchase, income, expenses, exit. Where there is room the first two groups
  * stand beside the last two, so the order also reads down each column. A
  * phone shows one group at a time, which keeps the results above in reach.
+ * Each group shows what a first answer needs and folds the rest away.
  */
 
 import { Fragment, useState } from "react";
 import type { AssumptionKey } from "../../lib/assumptionStorage";
+import { ADVANCED_TITLE } from "../../lib/decisionFigures";
 import { MODEL_INPUT_GROUPS, type ModelInputGroup, type ModelInputGroupKey } from "../../lib/modelInputs";
 import { ASSUMPTION_KEYS, type InputProvenance } from "../../lib/scenarioCompare";
 import { useAssumptions } from "./AssumptionsContext";
@@ -20,7 +22,7 @@ import styles from "./modelInputs.module.css";
 import SalePriceControl from "./SalePriceControl";
 import SlidingTabs from "./SlidingTabs";
 import { COLORS, TYPE } from "./theme";
-import { formatCurrency } from "./ui";
+import { Disclosure, formatCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 
 const GROUP_TABS = MODEL_INPUT_GROUPS.map(({ key, title }) => ({ key, label: title }));
@@ -56,6 +58,11 @@ function InputGroup({ group, metrics, provenance, isChosen }: GroupProps) {
           </Fragment>
         ))}
       </div>
+      <Disclosure summary={<>{ADVANCED_TITLE}<span className="sr-only">: {group.title}</span></>} isOpenInPrint>
+        <div className="flex flex-col gap-4 pt-2">
+          {group.advanced.map((key) => <Lever key={key} assumptionKey={key} provenance={provenance[key]} />)}
+        </div>
+      </Disclosure>
       {isExpenses && (
         <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
           Running costs are property tax, insurance, HOA and maintenance together. They leave out vacancy, management and the mortgage.
@@ -77,7 +84,7 @@ export default function ModelInputs({ metrics }: { metrics: WorkspaceMetrics }) 
       title="Your inputs"
       description={
         untouched > 0
-          ? `${untouched} of ${ASSUMPTION_KEYS.length} are still the model's starting values. Check those for this home first.`
+          ? `${untouched} of ${ASSUMPTION_KEYS.length} figures are still the ones we filled in. Check those for this home first.`
           : "Every figure has been set for this home."
       }
     >

@@ -81,7 +81,7 @@ function measuresOf({ yields, baseCase }: WorkspaceMetrics, holdingYears: number
 function ReturnMeasures({ metrics }: { metrics: WorkspaceMetrics }) {
   const { assumptions } = useAssumptions();
   return (
-    <Card titleId="return-measures-title" title="How the return is measured" tag="Modeled">
+    <Card titleId="return-measures-title" title="How the return is measured" tag="Estimate">
       <dl aria-label="How the return is measured" className="ws-stats ws-stats-paired">
         {measuresOf(metrics, assumptions.holdingYears).map(({ label, value, note, tone }) => (
           <StatTile key={label} label={label} detail={note} tone={tone}>{value}</StatTile>

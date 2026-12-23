@@ -70,7 +70,7 @@ describe("summariseReport", () => {
   test("says where the asking price came from", () => {
     const noteWith = (askingPriceNote?: string) => summary({ valuation: { ...VALUATION, askingPriceNote } }).figures[1].note;
 
-    expect(noteWith()).toBe("Market data");
+    expect(noteWith()).toBe("External data");
     expect(noteWith(PRICE_FROM_VALUATION_NOTE)).toBe(PRICE_FROM_VALUATION_NOTE);
   });
 

@@ -8,7 +8,7 @@
  * down with the chart on a phone), ONE way of deciding which mark is active
  * (hover, keyboard focus, arrow keys, tap to open and tap again to close),
  * the tooltip that describes it, and the frame around a chart: a caption
- * that says what the axis measures, "Projected" and "Demo data" labels and a
+ * that says what the axis measures, "Projected" and "Sample data" labels and a
  * legend that switches series on and off.
  *
  * Every chart, SVG or HTML bars, should take its interaction from
@@ -297,7 +297,7 @@ export function AxisCaption({ children }: { children: ReactNode }) {
 
 /** The corner label a chart carries whenever it is drawn from demonstration data. */
 export function DemoCornerLabel() {
-  return <DataTag kind="Demo data" className="flex-none" />;
+  return <DataTag kind="Sample data" className="flex-none" />;
 }
 
 /** The corner label of a chart of what could happen, so it is never read as what did. Dashed, like the outer cases it holds. */
@@ -314,7 +314,7 @@ interface ChartFrameProps {
   caption?: string;
   /** Drawn from assumptions about the years ahead: adds the "Projected" corner label. */
   isProjected?: boolean;
-  /** Drawn from demonstration data: adds the "Demo data" corner label. */
+  /** Drawn from demonstration data: adds the "Sample data" corner label. */
   isDemo?: boolean;
   /** A legend or series toggle, shown between the caption and the plot. */
   legend?: ReactNode;

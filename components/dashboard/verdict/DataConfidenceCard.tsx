@@ -22,9 +22,9 @@ export const LEVEL_TONE: Record<ConfidenceLevel, Tone> = { high: "positive", med
 const RATING_COLOR: Record<MeasureRating, string> = { good: COLORS.moss, fair: COLORS.ochre, poor: COLORS.clay, unknown: COLORS.slate };
 const RATING_WORD: Record<MeasureRating, string> = { good: "Strong", fair: "Adequate", poor: "Weak", unknown: "Not known" };
 const ORIGIN_COPY: Record<AssumptionOrigin, { label: string; color: string }> = {
-  live: { label: "Live data", color: COLORS.moss },
-  entered: { label: "You entered", color: COLORS.ink },
-  default: { label: "Starting value", color: COLORS.ochre },
+  live: { label: "External data", color: COLORS.moss },
+  entered: { label: "Your figure", color: COLORS.ink },
+  default: { label: "Estimate", color: COLORS.ochre },
 };
 const RULE = `1px solid ${COLORS.hairline}`;
 
@@ -122,7 +122,7 @@ export default function DataConfidenceCard({ confidence, reliabilityDetail, miss
           <MissingList items={missing} onNavigate={onNavigate} />
         </div>
       </div>
-      <Disclosure summary={`The ${assumptions.length} inputs behind this verdict${untouched > 0 ? ` · ${untouched} still at starting values` : ""}`}>
+      <Disclosure summary={`The ${assumptions.length} inputs behind this verdict${untouched > 0 ? ` · ${untouched} not checked yet` : ""}`}>
         <InputList assumptions={assumptions} />
         <TextAction onClick={() => onNavigate("financial")} className="no-print mt-3">Change these</TextAction>
       </Disclosure>

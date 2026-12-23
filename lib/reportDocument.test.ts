@@ -262,8 +262,8 @@ describe("buildReportDocument", () => {
     expect(plain.rows[0]).toEqual(["Purchase price", "$425,000"]);
     expect(plain.rows.filter((r) => r[0] === "Mortgage rate")[0][1]).toBe("6.50%");
     expect(sourced.columns).toEqual(["Assumption", "Value", "Source"]);
-    expect(sourced.rows.filter((r) => r[0] === "Vacancy")[0]).toEqual(["Vacancy", "5.00%", "Your assumption"]);
-    expect(sourced.rows[0][2]).toBe("Starting value");
+    expect(sourced.rows.filter((r) => r[0] === "Vacancy")[0]).toEqual(["Vacancy", "5.00%", "Your figure"]);
+    expect(sourced.rows[0][2]).toBe("Estimate");
   });
 
   test("gives the verdict with its score, factors and non-empty lists only", () => {

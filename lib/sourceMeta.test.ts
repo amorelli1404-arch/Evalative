@@ -64,24 +64,24 @@ describe("formatSourceLine", () => {
     expect(formatSourceLine(sourceMeta("RentCast", { asOf: "soon" }))).toBe(`Source: RentCast · ${DATE_NOT_REPORTED}`);
   });
 
-  test("never attributes demo data to the provider, even when a date is supplied", () => {
+  test("never attributes sample data to the provider, even when a date is supplied", () => {
     const line = formatSourceLine(sourceMeta("RentCast", { asOf: "2026-06-12", isDemo: true }));
 
-    expect(line).toBe("Demo data · not from RentCast");
+    expect(line).toBe("Sample data · not from RentCast");
     expect(line).not.toContain("Source:");
     expect(line).not.toContain("2026");
   });
 
   test("handles an empty source name without inventing one", () => {
     expect(formatSourceLine(sourceMeta(""))).toBe(`Source not reported · ${DATE_NOT_REPORTED}`);
-    expect(formatSourceLine(sourceMeta("", { isDemo: true }))).toBe("Demo data");
+    expect(formatSourceLine(sourceMeta("", { isDemo: true }))).toBe("Sample data");
   });
 });
 
 describe("a source named with a full sentence", () => {
   test("keeps its period out of the middle of the line", () => {
-    expect(formatSourceLine(sourceMeta("Demo data: not a real ZIP code.", { asOf: "2026-11-01" }))).toBe("Source: Demo data: not a real ZIP code · as of Nov 1, 2026");
-    expect(formatSourceLine(sourceMeta("RentCast.", { isDemo: true }))).toBe("Demo data · not from RentCast");
+    expect(formatSourceLine(sourceMeta("Sample data: not a real ZIP code.", { asOf: "2026-11-01" }))).toBe("Source: Sample data: not a real ZIP code · as of Nov 1, 2026");
+    expect(formatSourceLine(sourceMeta("RentCast.", { isDemo: true }))).toBe("Sample data · not from RentCast");
   });
 });
 

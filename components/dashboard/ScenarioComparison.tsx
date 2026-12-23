@@ -34,9 +34,9 @@ import { DataTable, Disclosure, Eyebrow, SourceNote, TextAction, type DataTableC
 import type { SavedScenarios } from "./useSavedScenarios";
 
 const PROVENANCE_ORDER: { key: InputProvenance; title: string }[] = [
-  { key: "market data", title: "Market data" },
-  { key: "model estimate", title: "Starting values" },
-  { key: "your assumption", title: "Your assumptions" },
+  { key: "market data", title: "External data" },
+  { key: "model estimate", title: "Estimates" },
+  { key: "your assumption", title: "Your figures" },
 ];
 const LABEL_COLUMN_PX = 170;
 const SCENARIO_COLUMN_PX = 140;

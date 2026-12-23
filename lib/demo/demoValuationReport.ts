@@ -5,7 +5,7 @@
  * sections (flood, price trend, market conditions, neighborhood, sales
  * comparison) are sized to the sample property and its demo listings; the
  * two national series (mortgage rates, construction costs) come from a
- * captured response. Every attribution string starts with "Demo data".
+ * captured response. Every attribution string starts with "Sample data".
  */
 
 import type { ValuationReport } from "../api/client";

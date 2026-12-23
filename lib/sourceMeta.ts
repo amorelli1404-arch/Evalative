@@ -99,13 +99,13 @@ export function toDemoSourceMeta(meta: SourceMeta, limitation: string = DEMO_LIM
 
 /**
  * "Source: RentCast · as of Jun 12, 2026", "Source: RentCast · date not
- * reported", or for demo data "Demo data · not from RentCast".
+ * reported", or for sample data "Sample data · not from RentCast".
  */
 export function formatSourceLine(meta: SourceMeta): string {
   // Some sources are named with a full sentence; its period would sit in the middle of the line.
   const source = meta.source.replace(/\.+$/, "");
   if (meta.isDemo) {
-    return source ? `Demo data · not from ${source}` : "Demo data";
+    return source ? `Sample data · not from ${source}` : "Sample data";
   }
   const date = formatAsOf(meta.asOf);
   const when = date ? `as of ${date}` : DATE_NOT_REPORTED;

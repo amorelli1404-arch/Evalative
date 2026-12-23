@@ -326,9 +326,9 @@ function signedPercent(value: number | null): string {
 
 /** The same words the Scenarios section uses for where an input came from. */
 const PROVENANCE_LABEL: Record<InputProvenance, string> = {
-  "market data": "Market data",
-  "model estimate": "Starting value",
-  "your assumption": "Your assumption",
+  "market data": "External data",
+  "model estimate": "Estimate",
+  "your assumption": "Your figure",
 };
 
 /** "Dec 19, 2026", from the reader's local calendar date. */

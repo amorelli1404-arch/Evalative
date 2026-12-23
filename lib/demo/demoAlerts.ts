@@ -4,7 +4,7 @@
  * Demo alerts and decision-journal entries, shown read-only in a signed-out
  * preview or when the service cannot be reached. They illustrate what the
  * lists look like; they are not a record of anything the user did, and the
- * journal lines say "Demo data" in the text itself.
+ * journal lines say "Sample data" in the text itself.
  *
  * Every id starts with "demo-". Nothing here may be passed to a create,
  * delete or PDF call -- the hooks expose canWrite: false alongside them.

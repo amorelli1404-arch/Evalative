@@ -5,8 +5,15 @@ import { ASSUMPTION_KEYS, addScenario } from "./scenarioCompare";
 
 describe("MODEL_INPUT_GROUPS", () => {
   it("shows every assumption exactly once", () => {
-    const shown = MODEL_INPUT_GROUPS.flatMap((group) => group.keys);
+    const shown = MODEL_INPUT_GROUPS.flatMap((group) => [...group.keys, ...group.advanced]);
     expect([...shown].sort()).toEqual([...ASSUMPTION_KEYS].sort());
+  });
+
+  it("keeps no more than three figures of a group in the open", () => {
+    for (const { keys, title } of MODEL_INPUT_GROUPS) {
+      expect(keys.length, title).toBeGreaterThan(0);
+      expect(keys.length, title).toBeLessThanOrEqual(3);
+    }
   });
 
   it("runs in the order of a deal: buy, let, run, sell", () => {

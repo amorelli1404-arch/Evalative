@@ -9,7 +9,7 @@
  *
  *   source "live"  a connected, synced property (or a real account list):
  *                  only the real data, exactly as the real hook returned it;
- *   source "demo"  no property connected: labelled demo data for the sample
+ *   source "demo"  no property connected: labelled sample data for the sample
  *                  property, built in memory with useMemo;
  *   source "none"  connected but still syncing or failed, or still loading:
  *                  no data at all.
@@ -70,14 +70,14 @@ export { DEMO_EXPLANATION, DEMO_LABEL };
 export type { DataSource };
 
 export interface SourcedData<T> {
-  /** Real data when source is "live", demo data when "demo", otherwise undefined. */
+  /** Real data when source is "live", sample data when "demo", otherwise undefined. */
   data: T | undefined;
   source: DataSource;
   isDemo: boolean;
   isLoading: boolean;
   /** The real request's error. Always undefined in demo mode. */
   error: unknown;
-  /** Re-runs the real request. Does nothing useful in demo mode; demo data is rebuilt from the assumptions. */
+  /** Re-runs the real request. Does nothing useful in demo mode; sample data is rebuilt from the assumptions. */
   refresh: () => Promise<unknown>;
 }
 

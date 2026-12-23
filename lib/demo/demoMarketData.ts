@@ -6,7 +6,7 @@
  * table, the map and the header all tell one story.
  *
  * Demo listings never carry a real street address: each is named
- * "Demo data · listing N · 0.2 mi away".
+ * "Sample data · listing N · 0.2 mi away".
  */
 
 import type { ComparableSale, PropertyMarketData } from "../api/client";

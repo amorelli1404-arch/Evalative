@@ -89,7 +89,7 @@ export function RateTracking({ rates, homeValue, isDemo = false }: { rates: Mort
         <div className="mt-3"><SourceNote>{endSentence(rates.attribution)}</SourceNote></div>
       </Card>
 
-      <Card titleId="rate-effect-title" title="Price effect at your assumption" tag="Your assumption">
+      <Card titleId="rate-effect-title" title="Price effect at your assumption" tag="Your figure">
         <RangeField
           label="% price change per 1 point of rates" display={`${sensitivityCoefficient.toFixed(1)}%`}
           value={sensitivityCoefficient} min={0.4} max={2.0} step={0.1} onChange={setSensitivityCoefficient}

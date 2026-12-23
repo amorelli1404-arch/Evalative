@@ -93,7 +93,7 @@ export function CostAdjustedRenovation({ costs }: { costs: ConstructionCosts }) 
   );
 }
 
-/** Container: the cost index from the connected property's report, or labelled demo data when none is connected. */
+/** Container: the cost index from the connected property's report, or labelled sample data when none is connected. */
 export default function DynamicRenovationEngine({ onNavigate }: PanelProps) {
   const sourced = useValuationReportSource();
   return (

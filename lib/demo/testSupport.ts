@@ -29,10 +29,10 @@ export function collectStrings(value: unknown, path = ""): StringLeaf[] {
 
 const PROVIDER_NAMES = ["RentCast", "Realtor.com", "FEMA", "Census", "FHFA", "Freddie Mac", "Bureau of Labor"];
 
-/** Strings that name a data provider without also saying "Demo". */
+/** Strings that name a data provider without also saying "Sample data" or "Demo". */
 export function unlabelledProviderMentions(value: unknown): StringLeaf[] {
   return collectStrings(value).filter(
-    (leaf) => PROVIDER_NAMES.some((name) => leaf.value.indexOf(name) !== -1) && leaf.value.indexOf("Demo") === -1,
+    (leaf) => PROVIDER_NAMES.some((name) => leaf.value.indexOf(name) !== -1) && !/Sample data|Demo/.test(leaf.value),
   );
 }
 

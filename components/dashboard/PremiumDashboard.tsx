@@ -18,13 +18,15 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type ComponentType, type MutableRefObject } from "react";
 import { SWRConfig } from "swr";
 import { SWR_DEFAULTS } from "../../lib/api/hooks";
-import { VIEW_PARAM, buildViewHref, viewFromSearch } from "../../lib/viewUrl";
+import { hasFigureGuide } from "../../lib/figureKinds";
+import { VIEW_PARAM, buildViewHref, viewFromSearch, type DecisionChoice } from "../../lib/viewUrl";
 import { showWidget } from "../../lib/workspacePrefs";
 import { resolveView, sectionOfView, viewDirection, viewOf, type ResolvedView, type WorkspaceSection } from "../../lib/workspaceNav";
 import { AssumptionsProvider, useConnectedProperty } from "./AssumptionsContext";
 import DashboardHome from "./DashboardHome";
 import DashboardOverview from "./DashboardOverview";
 import Entrance from "./entrance/Entrance";
+import FigureGuide from "./FigureGuide";
 import SectionErrorBoundary from "./SectionErrorBoundary";
 import { Card, Notice, SecondaryButton } from "./cards";
 import { LoadingState, StatusDot } from "./states";
@@ -109,7 +111,8 @@ export type TabKey =
 
 export interface PanelProps {
   tier: DashboardTier;
-  onNavigate: (tab: TabKey) => void;
+  /** `decision` is the one the decisions view opens on; it asks, or shows all four, without it. */
+  onNavigate: (tab: TabKey, decision?: DecisionChoice) => void;
   onExport: () => void;
   /** Views opened so far for the current property, for the analysis path. */
   visitedViews?: readonly string[];
@@ -255,9 +258,9 @@ const CONTENT_ID = "workspace-content";
  * its own it keeps its router state on the entry and updates the address it
  * tracks, without asking the server for anything or remounting the page.
  */
-function writeViewToUrl(view: ViewKey, mode: "push" | "replace", openingView?: ViewKey) {
+function writeViewToUrl(view: ViewKey, mode: "push" | "replace", openingView?: ViewKey, decision?: DecisionChoice) {
   const { pathname, search, hash } = window.location;
-  const href = buildViewHref({ pathname, search, hash }, view, openingView);
+  const href = buildViewHref({ pathname, search, hash }, view, openingView, decision);
   if (href === `${pathname}${search}${hash}`) return;
   if (mode === "push") window.history.pushState(null, "", href);
   else window.history.replaceState(null, "", href);
@@ -359,14 +362,14 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
 
   // Links deep inside a long view (e.g. the bottom of the Overview) should
   // land at the top of the view they open, not mid-page.
-  const navigate = (tab: TabKey) => {
+  const navigate = (tab: TabKey, decision?: DecisionChoice) => {
     const resolved = resolveView(tab);
     if (!resolved) return;
     const target = resolved.view as ViewKey;
     window.cancelAnimationFrame(anchorFrameRef.current);
     shouldMoveFocusRef.current = target !== activeTab && document.activeElement?.closest("[data-view-content]") != null;
     setActiveTab(target);
-    writeViewToUrl(target, "push", openingView);
+    writeViewToUrl(target, "push", openingView, decision);
     // The top bar is hidden on wide screens, where the content column is the top of the view.
     const top = topRef.current?.offsetParent ? topRef.current : contentRef.current;
     // .ws-anchor keeps targets clear of the sticky site header; a top above that line is out of view.
@@ -464,6 +467,7 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
             <SectionErrorBoundary>
               {isLocked ? <MaxUpsell /> : <ActiveComponent tier={tier} onNavigate={navigate} onExport={exportReport} visitedViews={visitedViews} />}
             </SectionErrorBoundary>
+            {!isLocked && hasFigureGuide(activeTab) && <FigureGuide />}
             <PathFooter activeView={activeTab} onSelect={navigate} />
           </ViewTransition>
         </div>

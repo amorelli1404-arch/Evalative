@@ -9,6 +9,7 @@
 
 import type { TabKey } from "../components/dashboard/PremiumDashboard";
 import type { Alert, DecisionJournalEntry } from "./api/client";
+import type { DecisionId } from "./decisions";
 import { enteredFigures, isFigureEntered, startingFiguresIn } from "./enteredFigures";
 import { DEFAULT_ASSUMPTIONS, type PropertyAssumptions } from "./premiumTypes";
 import { primaryFirst } from "./profile";
@@ -197,14 +198,16 @@ export function savedDecisions(store: Pick<Storage, "getItem">, records: readonl
 
 export interface DecisionQuestion {
   view: TabKey;
+  /** Which of the four the decisions view opens on. */
+  decision?: DecisionId;
   question: string;
   /** What the view shows, so the user knows where to look. */
   detail: string;
 }
 
 export const DECISION_QUESTIONS: readonly DecisionQuestion[] = [
-  { view: "capital_decision", question: "Should I sell or rent it out?", detail: "Compares selling now with keeping it as a rental." },
-  { view: "capital_decision", question: "Should I renovate before selling?", detail: "Sets the cost of the work against what it may add at sale." },
+  { view: "capital_decision", decision: "sell_vs_rent", question: "Should I sell or rent it out?", detail: "Compares selling now with keeping it as a rental." },
+  { view: "capital_decision", decision: "renovate_vs_sell", question: "Should I renovate before selling?", detail: "Sets the cost of the work against what it may add at sale." },
   { view: "simulator", question: "What if prices fall or rates rise?", detail: `Under \u201cWhat each setback would cost\u201d: a sale value ${RISK_SHOCKS.valueFallPercent}% lower, or a rate ${RISK_SHOCKS.ratePoints} point higher.` },
   { view: "simulator", question: "How could my equity change over time?", detail: "Choose Equity on the year by year chart." },
 ];

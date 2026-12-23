@@ -123,7 +123,7 @@ export default function ScenarioCases({ inputs, spreadControl }: { inputs: Inves
         id="scenario-cases-title"
         title={`Three cases, sold after ${yearCount(inputs.holdingYears)}`}
         description="The expected case uses your inputs as entered. The other two move value growth, rent, maintenance and property tax the same distance each way."
-        tag="Modeled"
+        tag="Estimate"
         className="mb-4"
       />
       <div className="grid md:grid-cols-3 gap-4">

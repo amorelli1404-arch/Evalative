@@ -8,18 +8,20 @@
  * history, with the advertised rents drawn as a distribution) is kept visibly
  * separate from modeled figures (the user's own rent assumption, the yield
  * and the short-let comparison). With no property connected
- * the sourced half shows labelled demo data, which can never be copied into
+ * the sourced half shows labelled sample data, which can never be copied into
  * the user's model.
  */
 
 import type { MarketIntelligence, RentalComparable } from "../../lib/api/client";
 import { explainComparable } from "../../lib/comparableRelevance";
 import { DEMO_SUBJECT } from "../../lib/demo/demoSubject";
+import { figureKindOf } from "../../lib/figureKinds";
 import { summarizeRentalComps } from "../../lib/rentalAnalytics";
 import { formatPercent } from "../../lib/chartScale";
 import { useAssumptions } from "./AssumptionsContext";
 import { Card, ChangingFigure, Notice, StatGrid, StatTile } from "./cards";
-import { ProvenanceMark, useInputProvenance } from "./Lever";
+import FigureMark from "./FigureMark";
+import { useInputProvenance } from "./Lever";
 import { RentalTrendPanel } from "./MarketIntelligence";
 import RentalStrategyComparison from "./RentalStrategyComparison";
 import RentDistribution from "./RentDistribution";
@@ -209,7 +211,7 @@ function YieldSummary({ onNavigate }: PanelProps) {
   const isSampleHome = useIsSampleHome();
   return (
     <StatGrid label="Yield on your figures" minWidth={220}>
-      <StatTile label="Rent in your model" tag={isSampleHome && rentProvenance !== "your assumption" ? <DataTag kind="Demo data" /> : <ProvenanceMark provenance={rentProvenance} />} detail={<TextAction onClick={() => onNavigate("financial")}>Adjust in Investment</TextAction>}>
+      <StatTile label="Rent in your model" tag={<FigureMark kind={figureKindOf(rentProvenance, isSampleHome)} />} detail={<TextAction onClick={() => onNavigate("financial")}>Adjust in Investment</TextAction>}>
         <ChangingFigure value={assumptions.monthlyRent} format={(value) => `${formatCurrency(value)}/mo`} />
       </StatTile>
       <StatTile label="Gross yield" detail="Before any cost, on the purchase price.">
@@ -233,21 +235,21 @@ export default function RentalAnalysis(props: PanelProps) {
         <YieldSummary {...props} />
       </div>
 
-      <Card titleId="yield-ladder-title" title="Yield breakdown: where the rent goes before it reaches you" tag="Modeled">
+      <Card titleId="yield-ladder-title" title="Yield breakdown: where the rent goes before it reaches you" tag="Estimate">
         <YieldLadder metrics={metrics} />
       </Card>
 
       <section aria-labelledby="rent-evidence-title">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-4">
           <h2 id="rent-evidence-title" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>Market evidence</h2>
-          {rentalEvidence.source !== "none" && <DataTag kind={rentalEvidence.isDemo ? "Demo data" : "Sourced"} />}
+          {rentalEvidence.source !== "none" && <DataTag kind={rentalEvidence.isDemo ? "Sample data" : "External data"} />}
         </div>
         <SourcedContent sourced={rentalEvidence} subject="rental evidence" onNavigate={props.onNavigate}>
           {(evidence, isDemo) => <RentEvidence marketIntelligence={evidence} isDemo={isDemo} />}
         </SourcedContent>
       </section>
 
-      <Card titleId="rental-strategy-title" title="Long-term vs short-term let" tag="Modeled">
+      <Card titleId="rental-strategy-title" title="Long-term vs short-term let" tag="Estimate">
         <RentalStrategyComparison metrics={metrics} />
       </Card>
     </div>

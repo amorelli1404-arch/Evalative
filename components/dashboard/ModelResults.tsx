@@ -88,7 +88,7 @@ export default function ModelResults({ metrics, footer }: { metrics: WorkspaceMe
   const { assumptions } = useAssumptions();
   const { baseCase, yields } = metrics;
   return (
-    <Card titleId="model-results-title" title="Results" tag="Modeled">
+    <Card titleId="model-results-title" title="Results" tag="Estimate">
       <p style={{ ...TYPE.fieldLabel, fontWeight: 500, color: COLORS.inkMuted }}>Monthly cash flow, after the mortgage</p>
       <p className="mt-1" style={{ ...TYPE.heroFigure, color: TONE[signTone(baseCase.monthlyCashFlow)].fg }}>
         <ChangingFigure value={baseCase.monthlyCashFlow} format={formatSignedCurrency} />

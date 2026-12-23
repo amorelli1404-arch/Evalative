@@ -213,7 +213,7 @@ function financingAssumptions(a: PropertyAssumptions): string[] {
 
 const RENT_VS_BUY: DecisionHeader = { id: "rent_vs_buy", title: "Rent vs. buy", question: "Keep renting, or buy this home?" };
 
-function rentVsBuyPair(a: PropertyAssumptions): Pair {
+export function rentVsBuyPair(a: PropertyAssumptions): Pair {
   const inputs = toCapitalInputs(a);
   const parts = rentVsBuyBreakdown(inputs);
   const downPayment = a.homeValue * (a.downPaymentPercent / 100);
@@ -270,8 +270,8 @@ export function decideRentVsBuy(a: PropertyAssumptions): DecisionReport {
     isCloseCall: result.isCloseCall,
     explanation:
       result.key === "buy"
-        ? `Buying leaves you ${usd(result.advantage)} better off than renting over ${years(a.holdingYears)}, after counting the loan you repay, the value the home gains and the cost of selling it.`
-        : `Renting leaves you ${usd(result.advantage)} better off over ${years(a.holdingYears)}. Buying's payments and selling costs outweigh the loan repaid and the value gained in that time.`,
+        ? `At these figures, buying would leave you about ${usd(result.advantage)} better off than renting over ${years(a.holdingYears)}, after counting the loan you repay, the value the home gains and the cost of selling it.`
+        : `At these figures, renting would leave you about ${usd(result.advantage)} better off over ${years(a.holdingYears)}. Buying's payments and selling costs would outweigh the loan repaid and the value gained in that time.`,
     breakEven: {
       label: "Buying pulls ahead",
       value: breakEvenYear,
@@ -312,7 +312,7 @@ export function decideRentVsBuy(a: PropertyAssumptions): DecisionReport {
 
 const SELL_VS_RENT: DecisionHeader = { id: "sell_vs_rent", title: "Sell vs. rent out", question: "Sell now, or keep it and rent it out?" };
 
-function sellVsRentPair(a: PropertyAssumptions): Pair {
+export function sellVsRentPair(a: PropertyAssumptions): Pair {
   const inputs = toCapitalInputs(a);
   const parts = sellVsRentBreakdown(inputs);
   return [
@@ -378,8 +378,8 @@ export function decideSellVsRent(a: PropertyAssumptions): DecisionReport {
     isCloseCall: result.isCloseCall,
     explanation:
       result.key === "rent_out"
-        ? `Keeping the home and renting it out leaves you ${usd(result.advantage)} better off over ${years(a.holdingYears)} than selling today and investing the proceeds at ${pct(REINVESTMENT_RETURN_PERCENT)} a year.`
-        : `Selling today and investing the proceeds at ${pct(REINVESTMENT_RETURN_PERCENT)} a year leaves you ${usd(result.advantage)} better off over ${years(a.holdingYears)} than renting the home out.`,
+        ? `At these figures, keeping the home and renting it out would leave you about ${usd(result.advantage)} better off over ${years(a.holdingYears)} than selling today and investing the proceeds at ${pct(REINVESTMENT_RETURN_PERCENT)} a year.`
+        : `At these figures, selling today and investing the proceeds at ${pct(REINVESTMENT_RETURN_PERCENT)} a year would leave you about ${usd(result.advantage)} better off over ${years(a.holdingYears)} than renting the home out.`,
     breakEven: {
       label: "Rent needed for renting out to win",
       value: breakEvenRent,
@@ -436,7 +436,7 @@ export const RENOVATION_OPTIMISTIC = { valueAddedFactor: 1.15, costFactor: 1.0, 
 
 const RENOVATE_VS_SELL: DecisionHeader = { id: "renovate_vs_sell", title: "Renovate vs. sell as-is", question: "Sell it as it is, or renovate first and then sell?" };
 
-function renovateVsSellPair(inputs: RenovateVsSellInputs): Pair {
+export function renovateVsSellPair(inputs: RenovateVsSellInputs): Pair {
   const share = inputs.sellingCostPercent / 100;
   const asIsSellingCosts = inputs.homeValue * share;
   const afterValue = inputs.homeValue + inputs.valueAdded;
@@ -530,8 +530,8 @@ export function decideRenovateVsSell(inputs: RenovateVsSellInputs): DecisionRepo
     isCloseCall: result.isCloseCall,
     explanation:
       result.key === "renovate"
-        ? `Renovating first leaves you ${usd(result.advantage)} more from the sale than selling as-is, a ${returnPercent}% return on the ${usd(inputs.renovationCost)} spent, after carrying and selling costs.`
-        : `Selling as-is leaves you ${usd(result.advantage)} more. The work would add ${usd(inputs.valueAdded)} to the price but costs ${usd(inputs.renovationCost)} plus ${usd(inputs.monthlyCarryingCost * inputs.monthsOfWork)} of carrying costs and the selling costs on the higher price.`,
+        ? `At these figures, renovating first would leave you about ${usd(result.advantage)} more from the sale than selling as-is, a ${returnPercent}% return on the ${usd(inputs.renovationCost)} spent, after carrying and selling costs.`
+        : `At these figures, selling as-is would leave you about ${usd(result.advantage)} more. The work would add ${usd(inputs.valueAdded)} to the price but cost ${usd(inputs.renovationCost)} plus ${usd(inputs.monthlyCarryingCost * inputs.monthsOfWork)} of carrying costs and the selling costs on the higher price.`,
     breakEven: {
       label: "Value the work must add",
       value: needed,
@@ -618,7 +618,7 @@ function refinancePaths(inputs: RefinanceInputs): { current: LoanPath; next: Loa
  * Position at the end of the period = minus everything paid, minus what is
  * still owed. Two loans on the same home are comparable on exactly that.
  */
-function refinancePair(inputs: RefinanceInputs, yearsHeld: number = inputs.yearsPlanned): Pair {
+export function refinancePair(inputs: RefinanceInputs, yearsHeld: number = inputs.yearsPlanned): Pair {
   const { current, next, upfront } = refinancePaths(inputs);
   return [
     {
@@ -692,8 +692,8 @@ export function decideRefinance(inputs: RefinanceInputs): DecisionReport {
     isCloseCall: result.isCloseCall,
     explanation:
       result.key === "refinance"
-        ? `Refinancing leaves you ${usd(result.advantage)} better off over ${years(inputs.yearsPlanned)}, counting the fees, every payment and what you would still owe at the end.${monthlySaving > 0 ? ` The payment falls by ${usd(monthlySaving)} a month.` : ""}`
-        : `Keeping your mortgage leaves you ${usd(result.advantage)} better off over ${years(inputs.yearsPlanned)}, counting the fees, every payment and what you would still owe at the end.`,
+        ? `At these figures, refinancing would leave you about ${usd(result.advantage)} better off over ${years(inputs.yearsPlanned)}, counting the fees, every payment and what you would still owe at the end.${monthlySaving > 0 ? ` The payment would fall by ${usd(monthlySaving)} a month.` : ""}`
+        : `At these figures, keeping your mortgage would leave you about ${usd(result.advantage)} better off over ${years(inputs.yearsPlanned)}, counting the fees, every payment and what you would still owe at the end.`,
     breakEven: {
       label: "Fees recovered",
       value: breakEven,

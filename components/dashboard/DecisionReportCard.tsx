@@ -3,14 +3,17 @@
 /**
  * components/dashboard/DecisionReportCard.tsx
  *
- * Renders one DecisionReport (lib/decisions.ts): the answer and how far
- * ahead it is, the figures to change, the two options side by side with
- * where they cross on a chart, three scenarios, the risks and the
- * assumptions. Layout only -- every figure and sentence comes from the report.
+ * Renders one DecisionReport (lib/decisions.ts). First what a reader needs:
+ * the better option, how far ahead it is, why, what that depends on most and
+ * what to do next (lib/decisionInsight.ts). Below it the figures to change,
+ * the two options side by side with where they cross on a chart, three
+ * scenarios, the risks and the assumptions. Layout only -- every figure and
+ * sentence comes from the report.
  */
 
 import type { ReactNode } from "react";
 import { formatAxisCurrency } from "../../lib/chartPlot";
+import type { DecisionInsight } from "../../lib/decisionInsight";
 import type { DecisionReady, DecisionReport } from "../../lib/decisions";
 import { Notice, StatGrid, StatTile } from "./cards";
 import LineChart from "./charts/LineChart";
@@ -37,13 +40,15 @@ function YourFigures({ children }: { children: ReactNode }) {
   );
 }
 
-function Unavailable({ report, children }: { report: Extract<DecisionReport, { status: "insufficient_data" }>; children?: ReactNode }) {
+function Unavailable({ report, hasQuestion, children }: { report: Extract<DecisionReport, { status: "insufficient_data" }>; hasQuestion: boolean; children?: ReactNode }) {
   return (
     <article className={CARD} aria-label={report.title}>
-      <div>
-        <Eyebrow>{report.title}</Eyebrow>
-        <h3 style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>{report.question}</h3>
-      </div>
+      {hasQuestion && (
+        <div>
+          <Eyebrow>{report.title}</Eyebrow>
+          <h3 style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>{report.question}</h3>
+        </div>
+      )}
       <Notice tone="warning" title="Not enough information to answer this yet. Still needed:">
         <ul className="list-disc pl-4 space-y-1">{report.missing.map((item) => <li key={item}>{item}</li>)}</ul>
       </Notice>
@@ -52,17 +57,44 @@ function Unavailable({ report, children }: { report: Extract<DecisionReport, { s
   );
 }
 
-function Answer({ report }: { report: DecisionReady }) {
+/** One of the three things under the answer. */
+function Point({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt style={{ ...TYPE.fieldLabel, color: COLORS.inkMuted }}>{title}</dt>
+      <dd className="mt-1" style={{ ...TYPE.body, color: COLORS.ink }}>{children}</dd>
+    </div>
+  );
+}
+
+function Answer({ report, insight, hasQuestion }: { report: DecisionReady; insight: DecisionInsight; hasQuestion: boolean }) {
   return (
     <div>
-      <Eyebrow>{report.title}</Eyebrow>
-      <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{report.question}</p>
-      <div className="mt-3 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-        <h3 style={{ ...TYPE.figureLarge, color: report.isCloseCall ? COLORS.ochre : COLORS.accent }}>{report.recommendation}</h3>
-        <p style={{ ...TYPE.subTitle, fontVariantNumeric: "tabular-nums", color: COLORS.ink }}>{formatCurrency(report.advantage)} ahead {report.horizon}</p>
-        {report.isCloseCall && <span className="px-2" style={{ ...TYPE.fieldLabel, color: COLORS.ochre, border: `1px solid ${COLORS.ochre}`, borderRadius: 6 }}>Close call</span>}
+      {hasQuestion && (
+        <div className="mb-4">
+          <Eyebrow>{report.title}</Eyebrow>
+          <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{report.question}</p>
+        </div>
+      )}
+      {/* Said again as the reader changes a figure, once they pause. */}
+      <div role="status" aria-atomic="true">
+        <p style={{ ...TYPE.fieldLabel, color: COLORS.inkMuted }}>Estimated better option</p>
+        <div className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
+          <h3 style={{ ...TYPE.figureLarge, color: report.isCloseCall ? COLORS.ochre : COLORS.accent }}>{report.recommendation}</h3>
+          <p style={{ ...TYPE.subTitle, fontVariantNumeric: "tabular-nums", color: COLORS.ink }}>About {formatCurrency(report.advantage)} ahead {report.horizon}</p>
+          {report.isCloseCall && <span className="px-2" style={{ ...TYPE.fieldLabel, color: COLORS.ochre, border: `1px solid ${COLORS.ochre}`, borderRadius: 6 }}>Close call</span>}
+        </div>
       </div>
-      <p className="mt-2 max-w-3xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{report.explanation}</p>
+      <p className="mt-2 max-w-3xl" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+        {report.isCloseCall ? "The two are so close that a small change in your figures could turn the answer around." : "An estimate at these figures. Change one, and the answer changes with it."}
+      </p>
+      <dl className="mt-5 grid gap-x-8 gap-y-5 pt-5 lg:grid-cols-3" style={{ borderTop: RULE }}>
+        <Point title="Main reason">{insight.reason}</Point>
+        <Point title="What it depends on most">
+          {insight.assumption}, entered as {insight.entered}. {insight.dependence}
+        </Point>
+        <Point title="What to do next">{insight.nextStep}</Point>
+      </dl>
     </div>
   );
 }
@@ -180,11 +212,22 @@ function Risks({ risks }: Pick<DecisionReady, "risks">) {
   );
 }
 
-export default function DecisionReportCard({ report, children }: { report: DecisionReport; children?: ReactNode }) {
-  if (report.status === "insufficient_data") return <Unavailable report={report}>{children}</Unavailable>;
+interface DecisionReportCardProps {
+  report: DecisionReport;
+  /** Left unread while the report has no answer. */
+  insight: DecisionInsight | null;
+  /** Off where the page already has the question as its title. */
+  hasQuestion?: boolean;
+  children?: ReactNode;
+}
+
+export default function DecisionReportCard({ report, insight, hasQuestion = true, children }: DecisionReportCardProps) {
+  if (report.status === "insufficient_data" || insight === null) {
+    return report.status === "insufficient_data" ? <Unavailable report={report} hasQuestion={hasQuestion}>{children}</Unavailable> : null;
+  }
   return (
     <article className={CARD} aria-label={report.title}>
-      <Answer report={report} />
+      <Answer report={report} insight={insight} hasQuestion={hasQuestion} />
       {children ? <YourFigures>{children}</YourFigures> : null}
       <div className="grid lg:grid-cols-12 gap-6 lg:gap-8">
         <div className="lg:col-span-5 min-w-0"><OptionTable report={report} /></div>

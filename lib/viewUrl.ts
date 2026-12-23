@@ -32,6 +32,28 @@ export function decisionFromSearch(search: string): DecisionId | null {
   return DECISION_IDS.find((id) => id === value) ?? null;
 }
 
+/** One decision on its own, or the page with all four side by side (`&decision=all`). */
+export type DecisionChoice = DecisionId | "all";
+
+/** What a query string asks the decisions view to open on, or null when it leaves that to the reader. */
+export function decisionChoiceFromSearch(search: string): DecisionChoice | null {
+  return new URLSearchParams(search).get(DECISION_PARAM) === "all" ? "all" : decisionFromSearch(search);
+}
+
+/** `search` with the decision to open on set, or taken out with null. The rest of it stays. */
+export function buildDecisionSearch(search: string, choice: DecisionChoice | null): string {
+  const params = new URLSearchParams(search);
+  if (choice === null) params.delete(DECISION_PARAM);
+  else params.set(DECISION_PARAM, choice);
+  const query = params.toString();
+  return query === "" ? "" : `?${query}`;
+}
+
+/** The address that opens the decisions view on `choice`; null asks the reader again. */
+export function buildDecisionHref(current: UrlParts, choice: DecisionChoice | null): string {
+  return `${current.pathname}${buildDecisionSearch(current.search, choice)}${current.hash}`;
+}
+
 /** Whether the query string names a view at all, known or not. */
 export function hasViewParam(search: string): boolean {
   return new URLSearchParams(search).has(VIEW_PARAM);
@@ -57,7 +79,8 @@ export interface UrlParts {
   hash: string;
 }
 
-/** The address (path, query, fragment) that opens `view` from the current one. */
-export function buildViewHref(current: UrlParts, view: string, opening?: WorkspaceViewKey): string {
-  return `${current.pathname}${buildViewSearch(current.search, view, opening)}${current.hash}`;
+/** The address (path, query, fragment) that opens `view` from the current one, on `decision` if one is given. */
+export function buildViewHref(current: UrlParts, view: string, opening?: WorkspaceViewKey, decision?: DecisionChoice): string {
+  const search = buildViewSearch(current.search, view, opening);
+  return `${current.pathname}${decision ? buildDecisionSearch(search, decision) : search}${current.hash}`;
 }

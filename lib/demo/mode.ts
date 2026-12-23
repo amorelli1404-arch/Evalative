@@ -1,7 +1,7 @@
 /**
  * lib/demo/mode.ts
  *
- * The one rule that decides whether a section shows demo data, live data
+ * The one rule that decides whether a section shows sample data, live data
  * or nothing. Pure, no React and no fetch, so the rule is unit-tested.
  *
  *   - "demo": no property is connected. Sections show the labelled demo
@@ -9,7 +9,7 @@
  *   - "live": a property is connected and its first sync has finished.
  *     Only that property's own data is shown.
  *   - "none": a property is connected but is still syncing, or its sync
- *     failed. Nothing is shown -- never demo data under a real address.
+ *     failed. Nothing is shown -- never sample data under a real address.
  *
  * Demo is reachable ONLY while there is no property id, so connecting a
  * property replaces demo with real data without anything to invalidate.
@@ -18,9 +18,9 @@
 export type DataSource = "demo" | "live" | "none";
 
 /** Short label for tags and badges next to any demo figure. */
-export const DEMO_LABEL = "Demo data";
+export const DEMO_LABEL = "Sample data";
 
-/** One sentence the UI can show wherever demo data appears. */
+/** One sentence the UI can show wherever sample data appears. */
 export const DEMO_EXPLANATION =
   "Illustrative figures for the sample property, not real market data. Connect an address to replace them with real data.";
 

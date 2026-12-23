@@ -141,7 +141,7 @@ export default function InvestmentBreakdown({ metrics }: { metrics: WorkspaceMet
   const { assumptions } = useAssumptions();
   const statement = { metrics, assumptions };
   return (
-    <Card titleId="statements-title" title="The full statements" tag="Modeled">
+    <Card titleId="statements-title" title="The full statements" tag="Estimate">
       <div className="grid lg:grid-cols-2 gap-x-10">
         <div className="min-w-0">
           <AcquisitionStatement {...statement} />

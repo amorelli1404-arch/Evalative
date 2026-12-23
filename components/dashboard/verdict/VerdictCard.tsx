@@ -57,7 +57,7 @@ export default function VerdictCard({ metrics, onNavigate, className = "" }: { m
   const { isStartingPrice } = evidence;
   const tone = isStartingPrice ? COLORS.inkMuted : rating.color;
   return (
-    <Card title="Investment verdict" titleId="assessment-title" headingLevel={2} tag="Modeled" className={className}>
+    <Card title="Investment verdict" titleId="assessment-title" headingLevel={2} tag="Estimate" className={className}>
       <div className="flex flex-wrap items-baseline gap-x-4 gap-y-1">
         <span style={{ ...TYPE.heroFigure, fontSize: "clamp(2.25rem, 1.9rem + 1.4vw, 2.75rem)", lineHeight: 1.05, color: tone }}>{isStartingPrice ? "Not yet" : rating.label}</span>
         <span className="tabular-nums" style={{ ...TYPE.stat, color: COLORS.ink }}>

@@ -27,7 +27,7 @@ export default function ComparativeMarketAnalysis() {
           className="mb-8"
           level="view"
           eyebrow="Comparables estimator"
-          tag={isDemo ? "Demo data" : undefined}
+          tag={isDemo ? "Sample data" : undefined}
           title="What are similar homes priced at?"
           description="Untick any home that isn't a fair match and the estimate updates."
           action={
