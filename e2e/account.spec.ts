@@ -6,7 +6,8 @@ import { logInAs } from "./account";
 // /dashboard for each kind of visitor. Nobody can buy a plan yet: whoever logs in must find something to use.
 
 const note = (page: Page) => page.getByRole("note").filter({ hasText: "Sample dashboard." });
-const decisions = (page: Page) => page.getByRole("heading", { name: "Four decisions, one set of numbers" });
+/** What the decisions page asks anyone who comes without a decision. */
+const decisions = (page: Page) => page.locator("#workspace-content").getByText(/^Pick one\. You see the answer/);
 const deadEnd = (page: Page) => page.getByText(/Subscribe to unlock|plan required/i);
 /** The welcome through the house is tested on its own; here it would stand in front. */
 const skipEntrance = (page: Page) => page.addInitScript(() => sessionStorage.setItem("evalative.dashboard.entranceSeen.v1", "1"));

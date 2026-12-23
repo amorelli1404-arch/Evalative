@@ -8,8 +8,8 @@
 //   2. The film (motion/CinematicTour), edge to edge, driven by the scroll:
 //      one price at a time, then the total.
 //   3. What follows it (#tours-end, the skip link's target): the film's total
-//      beside the dashboard's (tours/TwoTotals), "Walk through it yourself" ->
-//      /tours?home=penthouse (plain <a>), the way into the dashboard, and the
+//      beside the dashboard's (tours/TwoTotals), the way into the dashboard,
+//      "Walk through it yourself" -> /tours?home=penthouse (plain <a>), and the
 //      CC BY 4.0 credit. Without the film (no JS, reduced motion, Save-Data)
 //      the three rooms as a slide show stand in for it, before the totals.
 //
@@ -76,13 +76,13 @@ export default function ChTours() {
             <TwoTotals cut={cut} />
             <div data-rise="" className="tours-same__foot">
               <div className="tours-same__actions">
-                {/* Plain <a>: /tours is a rewrite to a static page (hard navigation). */}
-                <a href={ctaHref} className={gold.className} style={gold.style}>
-                  <span>{ctaLabel}</span>
-                </a>
-                <DashboardLink href={dashboardHref("financial")} className="text-link">
-                  {TOUR_COPY.secondary}
+                <DashboardLink href={dashboardHref("financial")} className={gold.className} style={gold.style}>
+                  <span>{TOUR_COPY.dashboard}</span>
                 </DashboardLink>
+                {/* Plain <a>: /tours is a rewrite to a static page (hard navigation). */}
+                <a href={ctaHref} className="text-link">
+                  {ctaLabel}
+                </a>
               </div>
               <p className="tours-same__note">
                 {TOUR_COPY.disclaimer} {TOUR_COPY.ctaNote}

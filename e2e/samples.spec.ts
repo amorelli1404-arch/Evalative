@@ -1,4 +1,5 @@
 import type { TabKey } from "../components/dashboard/PremiumDashboard";
+import { pictureHref, type DashboardViewId } from "../components/marketing/dashboard/links";
 import PICTURES from "../components/marketing/dashboard/pictures.json";
 import { DASHBOARD_VIEWS, MONTHLY_COST } from "../components/marketing/dashboard/views";
 import { SAMPLES } from "../lib/marketingSamples";
@@ -102,7 +103,7 @@ test("the pages on the homepage's pictures still show the figures in the picture
   await page.setViewportSize({ width: 1240, height: 900 });
   for (const [view, figures] of Object.entries(PICTURES)) {
     expect(figures.length, view).toBeGreaterThan(3);
-    await page.goto(`/demo-dashboard-max?view=${view}`, { waitUntil: "load" });
+    await page.goto(pictureHref(view as DashboardViewId), { waitUntil: "load" });
     for (const figure of figures) await expect(page.locator("main"), `${figure} on ${view}`).toContainText(figure);
   }
 });

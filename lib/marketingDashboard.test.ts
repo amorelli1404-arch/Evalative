@@ -1,7 +1,7 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { dashboardHref, decisionHref } from "../components/marketing/dashboard/links";
+import { dashboardHref, decisionHref, pictureHref } from "../components/marketing/dashboard/links";
 import { DASHBOARD_VIEWS, MONTHLY_BILL, MONTHLY_COST, PICTURE_SIZES, pictureSrc } from "../components/marketing/dashboard/views";
 import PICTURES from "../components/marketing/dashboard/pictures.json";
 import { BILL_ITEMS, TOTALS, TOUR_ITEM_VALUES, tourBill, tourSummary } from "../components/marketing/chapters/tourData";
@@ -44,7 +44,12 @@ describe("the sample dashboard on the homepage", () => {
     }
   });
 
-  it("opens the sample dashboard on the page asked for, and on the answer otherwise", () => {
+  it("opens the page a picture shows", () => {
+    expect(pictureHref("capital_decision")).toBe("/demo-dashboard-max?view=capital_decision&decision=all");
+    expect(pictureHref("renovation")).toBe("/demo-dashboard-max?view=renovation");
+  });
+
+  it("opens the sample dashboard on the page asked for, and on the question otherwise", () => {
     expect(dashboardHref()).toBe("/demo-dashboard-max?view=capital_decision");
     expect(dashboardHref("financial")).toBe("/demo-dashboard-max?view=financial");
     expect(decisionHref("refinance")).toBe("/demo-dashboard-max?view=capital_decision&decision=refinance");

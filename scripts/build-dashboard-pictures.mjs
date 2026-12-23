@@ -35,11 +35,11 @@ const SIZES = {
 
 /** Where each picture begins: the heading of the page; on a phone, the part that shows the answer. */
 const VIEWS = {
-  capital_decision: { heading: "Four decisions, one set of numbers", phone: "Rent vs. buy" },
+  capital_decision: { search: "&decision=all", heading: "Four decisions, one set of numbers", phone: "Rent vs. buy" },
   financial: { heading: "What does this deal return at your numbers?", phone: "Results" },
   renovation: { heading: "How much of the cost comes back at sale?", phone: "Minor Kitchen Remodel" },
 };
-const ABOVE = { wide: 12, middle: 14, phone: 32 };
+const ABOVE = { wide: 8, middle: 14, phone: 32 };
 
 /** Every dollar amount and percentage in the text inside a part of the page, once each, as it is written there. */
 const figuresIn = (page, part) =>
@@ -66,7 +66,7 @@ await Promise.all(
     const context = await browser.newContext({ viewport: { width: box.window, height: 2600 }, deviceScaleFactor: 2, reducedMotion: "reduce" });
     for (const [view, at] of Object.entries(VIEWS)) {
       const page = await context.newPage();
-      await page.goto(`${base}/demo-dashboard-max?view=${view}`, { waitUntil: "load" });
+      await page.goto(`${base}/demo-dashboard-max?view=${view}${at.search ?? ""}`, { waitUntil: "load" });
       const text = size === "phone" ? at.phone : at.heading;
       const start = page.locator("#workspace-content").getByText(text, { exact: true }).locator("visible=true").first();
       await start.waitFor();

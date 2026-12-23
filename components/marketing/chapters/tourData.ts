@@ -391,7 +391,7 @@ export const TOUR_COPY = {
   cta: "Walk through it yourself",
   // "large download" until the transfer size of /tours?home=penthouse is measured (build-spec §2.4 review fix).
   ctaNote: "The 3D home is a large download, so Wi-Fi is best.",
-  secondary: "See these costs in the dashboard",
+  dashboard: "See these costs in the dashboard",
 } as const;
 
 /**

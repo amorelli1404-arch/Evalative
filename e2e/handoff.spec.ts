@@ -85,7 +85,7 @@ test.describe("with JS", () => {
     await expect(row.locator("button")).toHaveCount(0);
     await row.getByRole("link", { name: /See it in the dashboard/ }).click();
     await expect(page).toHaveURL(/\/demo-dashboard-max\?view=capital_decision&decision=refinance/);
-    await expect(page.getByRole("tab", { name: /Refinance vs\. current mortgage/i })).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("heading", { name: "Keep your mortgage, or replace it with a new one?" })).toBeVisible();
     await expect(page.getByLabel("New rate")).toBeVisible();
   });
 
@@ -93,7 +93,7 @@ test.describe("with JS", () => {
     await page.goto("/?decision=sell_vs_rent#demo");
     const href = await page.locator("[data-demo-card]").getByRole("link", { name: "See it in the dashboard", exact: true }).getAttribute("href");
     await page.goto(href!);
-    await expect(page.locator("#decision-tab-sell_vs_rent")).toHaveAttribute("aria-selected", "true");
+    await expect(page.getByRole("heading", { name: "Sell now, or keep it and rent it out?" })).toBeVisible();
   });
 
   test("after Start over, the cover's link brings the whole answer into view again", async ({ page }) => {

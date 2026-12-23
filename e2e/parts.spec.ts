@@ -1,6 +1,6 @@
 import type { Page } from "@playwright/test";
 import { expect, isMobileProject, isWebkit, scrollElementToTop, scrollToY, test } from "./fixtures";
-import { dashboardHref } from "../components/marketing/dashboard/links";
+import { dashboardHref, pictureHref } from "../components/marketing/dashboard/links";
 import { DASHBOARD_VIEWS } from "../components/marketing/dashboard/views";
 
 // The parts one can press: the photographs of chapter 3, the dashboard of chapter 4, the rooms of
@@ -76,8 +76,8 @@ test("4: each tab shows its own page of the dashboard, also after quick presses,
     const picture = open.locator("img");
     await picture.scrollIntoViewIfNeeded();
     await expect.poll(() => picture.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0 && el.currentSrc)).toContain(`/dashboard/${view.id}-`);
-    await expect(open.locator("a")).toHaveAttribute("href", dashboardHref(view.id));
-    await expect(page.locator("#dashboard").getByRole("link", { name: "Open the sample dashboard" })).toHaveAttribute("href", dashboardHref(view.id));
+    await expect(open.locator("a")).toHaveAttribute("href", pictureHref(view.id));
+    await expect(page.locator("#dashboard").getByRole("link", { name: "Open the sample dashboard" })).toHaveAttribute("href", pictureHref(view.id));
   }
   await page.locator("#dashboard").getByRole("link", { name: "Open the sample dashboard" }).click();
   await expect(page).toHaveURL(/\/demo-dashboard-max\?view=renovation/);

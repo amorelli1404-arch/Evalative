@@ -18,7 +18,7 @@ import { useSeen } from "../cards/useSeen";
 import { useMeasuredAgain } from "../motion/useMeasuredAgain";
 import { StatusTag, buttonProps } from "../ui";
 import Tabs from "./Tabs";
-import { dashboardHref, type DashboardViewId } from "./links";
+import { pictureHref, type DashboardViewId } from "./links";
 import { DASHBOARD_VIEWS, PICTURE_SIZES, pictureSrc, type DashboardView } from "./views";
 
 const TABS = DASHBOARD_VIEWS.map(({ id, tab }) => ({ id, label: tab }));
@@ -55,7 +55,7 @@ function Page({ view, open, ...picture }: { view: DashboardView; open: boolean }
     <div className="board-page" hidden={!open}>
       <h3 className="title title--sm">{view.title}</h3>
       <p>{view.text}</p>
-      <DashboardLink href={dashboardHref(view.id)} className="board-page__picture" aria-label={`Open this page of the sample dashboard: ${view.title}`}>
+      <DashboardLink href={pictureHref(view.id)} className="board-page__picture" aria-label={`Open this page of the sample dashboard: ${view.title}`}>
         <Picture view={view.id} {...picture} />
       </DashboardLink>
     </div>
@@ -99,7 +99,7 @@ export default function DashboardSample({ onGetStarted }: DashboardSampleProps) 
           <button type="button" className="text-link" onClick={onGetStarted}>
             See a sample answer
           </button>
-          <DashboardLink href={dashboardHref(picked)} className={gold.className} style={gold.style}>
+          <DashboardLink href={pictureHref(picked)} className={gold.className} style={gold.style}>
             <span>Open the sample dashboard</span>
           </DashboardLink>
         </div>

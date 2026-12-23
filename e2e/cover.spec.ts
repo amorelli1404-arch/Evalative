@@ -108,8 +108,7 @@ test("a press on a button the chapter half covers stays where it is, and counts"
   await page.waitForTimeout(120);
   expect(Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThan(3);
   await page.mouse.up();
-  await expect(page).toHaveURL(/#dashboard$/);
-  await expect(page.locator("#dashboard-title")).toBeInViewport({ timeout: 8000 });
+  await expect(page).toHaveURL(/\/demo-dashboard-max\?view=capital_decision$/);
 });
 
 test("a control that gets the focus under the chapter comes back into view", async ({ page }) => {

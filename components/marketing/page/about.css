@@ -247,6 +247,92 @@ html.motion-ok .about-steps__photo[data-seen] img {
   color: var(--soft);
 }
 
+/* ---- Demonstration cases, and the words of real people once there are some ------------ */
+.about-proof {
+  padding-bottom: clamp(88px, 10vw, 152px);
+}
+.about-proof__lede {
+  max-width: 38em;
+  margin-top: 18px;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.6;
+  text-wrap: pretty;
+  color: var(--soft);
+}
+.about-proof__cases {
+  margin: clamp(32px, 4vw, 56px) 0 0;
+  padding: 0;
+  list-style: none;
+  border-bottom: 1px solid var(--line);
+}
+.about-proof__cases li {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  padding-block: 26px 18px;
+  border-top: 1px solid var(--line);
+}
+.about-proof__cases h3 {
+  margin-top: 16px;
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+.about-proof__cases p {
+  max-width: 38em;
+  margin-top: 10px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.6;
+  text-wrap: pretty;
+  color: var(--soft);
+}
+.about-proof__cases .about-proof__answer {
+  font-weight: 600;
+  color: var(--light);
+}
+.about-proof__answer .figure {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 2.5rem;
+  line-height: 1;
+  color: var(--gold-text);
+}
+.about-proof__cases .text-link {
+  margin-top: 8px;
+}
+/* The whole case is the link. */
+.about-proof__cases .text-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+.about-words {
+  margin-top: clamp(32px, 4vw, 56px);
+}
+.about-words ul {
+  display: grid;
+  gap: 28px 48px;
+  margin: 24px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.about-words blockquote {
+  max-width: 34em;
+  margin: 0;
+  font-size: 18px;
+  font-weight: 500;
+  line-height: 1.6;
+}
+.about-words figcaption {
+  margin-top: 10px;
+  font-size: 16px;
+  color: var(--soft);
+}
+
 /* ---- The end ---------------------------------------------------------------------------- */
 /* The house stands clear; the words begin below it, where the photo goes over into the ground. */
 .about-end .chapter-backdrop {
@@ -287,6 +373,32 @@ html.motion-ok .about-steps__photo[data-seen] img {
 
 @media (min-width: 640px) {
   .about-stand__facts {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (min-width: 900px) {
+  .about-proof__cases {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+  }
+  .about-proof__cases li {
+    padding: 32px clamp(20px, 2.6vw, 40px) 24px;
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+  .about-proof__cases li:first-child {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .about-proof__cases li:last-child {
+    padding-right: 0;
+  }
+  /* The three links stand on one line. */
+  .about-proof__cases .text-link {
+    margin-top: auto;
+  }
+  .about-words ul {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }

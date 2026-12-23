@@ -17,7 +17,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SAMPLE_DASHBOARD } from "./dashboard/links";
+import { SAMPLE_DASHBOARD, dashboardHref } from "./dashboard/links";
 import { TOUR_HOME_COUNT } from "./tours/homes";
 import { ClerkFailed, ClerkLoading, SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
 import Logo from "./Logo";
@@ -57,8 +57,9 @@ const NAV_ITEMS: NavItem[] = [
   { href: "/#faq", label: "FAQ" },
 ];
 
-const CTA_HREF = "/#dashboard";
-const CTA_LABEL = "See the dashboard";
+/** Straight to the sample dashboard, which asks what one wants to decide. */
+const CTA_HREF = dashboardHref();
+const CTA_LABEL = "Open the dashboard";
 
 /** Desktop header from 1280px (xl). Below it: logo, chapter label, menu button. */
 const DESKTOP_QUERY = "(min-width: 1280px)";
@@ -83,7 +84,7 @@ const LogInLink = ({ late = false }: { late?: boolean }) => (
  * of the evening (page/EveningPage.tsx) pass their first hour as `evening`; on
  * the dashboards it also takes its own room (`inFlow`).
  *
- * "See the dashboard" is an outline until the cover's own button has left the
+ * "Open the dashboard" is an outline until the cover's own button has left the
  * screen: never two filled buttons at once.
  *
  * The sheets (MainNav) are disclosures: a button and a plain list of links.
@@ -290,9 +291,9 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
                 <LogInLink late />
               )}
             </div>
-            <Link href={CTA_HREF} className="header-cta mk-btn" data-filled={coverButtonGone ? "" : undefined} onClick={(e) => follow(e, CTA_HREF)}>
+            <DashboardLink href={CTA_HREF} className="header-cta mk-btn" data-filled={coverButtonGone ? "" : undefined}>
               <span>{CTA_LABEL}</span>
-            </Link>
+            </DashboardLink>
           </div>
 
           <button
@@ -372,16 +373,9 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
                   </SignedIn>
                 </>
               )}
-              <Link
-                href={CTA_HREF}
-                onClick={(e) => {
-                  closeMenu(false);
-                  follow(e, CTA_HREF);
-                }}
-                className="menu-button menu-button--filled"
-              >
+              <DashboardLink href={CTA_HREF} onClick={() => closeMenu(false)} className="menu-button menu-button--filled">
                 {CTA_LABEL}
-              </Link>
+              </DashboardLink>
             </div>
             {home ? null : (
               <SignedIn>

@@ -47,8 +47,8 @@
 //
 // Accessibility: the video and the figures on the sheet are aria-hidden;
 // their content exists as text (the captions here, the sr-only total sentence
-// after the film). The first focusable item in the track is "Skip the 3D
-// film" -> what follows it. Nothing in the track takes focus on scroll.
+// after the film). The one focusable item in the track is "Skip the 3D
+// film" -> what follows it, on the sheet's upper edge for as long as it shows. Nothing in the track takes focus on scroll.
 //
 // Header: dispatches window "evalative:cinema" { active } on the track's
 // ScrollTrigger toggle; Header.tsx hides on scroll down while active.
@@ -619,10 +619,6 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
 
       {showFilm ? (
         <div ref={filmRef} className="cinema-film" data-theme="ink">
-          <a href={`#${endId}`} className="cinema-skip">
-            {TOUR_COPY.skip}
-          </a>
-
           <div ref={stageRef} className="cinema-stage">
             <div ref={backdropRef} className="cinema-backdrop" />
             <div ref={frameRef} className="cinema-frame">
@@ -680,6 +676,9 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
               {TOUR_COPY.scrollCue}
             </p>
             <div ref={sheetRef} className="cinema-sheet cinema-fade" data-on="true">
+              <a href={`#${endId}`} className="cinema-skip">
+                {TOUR_COPY.skip}
+              </a>
               <div className="cinema-where" aria-hidden="true">
                 <p className="cinema-name">
                   <span ref={roomTextRef} className="cinema-name__text" data-cinema-room="">
@@ -760,9 +759,6 @@ html.motion-ok .cinema-track[data-mode="pending"] .cinema-film,
   }
 }
 
-.cinema-skip{position:absolute;top:12px;left:16px;z-index:5;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
-.cinema-skip:focus,.cinema-skip:focus-visible{width:auto;height:auto;margin:0;overflow:visible;clip:auto;clip-path:none;padding:12px 22px;background:var(--light);color:var(--ink);border-radius:999px;font-family:var(--font-montserrat);font-weight:600;font-size:16px;line-height:1.4}
-
 .cinema-stage{position:sticky;top:0;z-index:1;height:var(--cin-screen);overflow:hidden}
 .cinema-backdrop{position:absolute;inset:0;background:var(--ground);opacity:0}
 .cinema-frame{position:absolute;inset:0;transform-origin:50% 50%}
@@ -794,6 +790,11 @@ html.motion-ok .cinema-track[data-mode="pending"] .cinema-film,
 .cinema-hud{contain:size layout;position:sticky;top:0;z-index:3;height:var(--cin-screen);margin-top:calc(var(--cin-screen) * -1);pointer-events:none;color:var(--light);font-family:var(--font-montserrat)}
 .cinema-hud p{margin:0}
 .cinema-sheet{position:absolute;left:5vw;right:5vw;bottom:14px;transform:translate3d(0,calc(var(--cin-ib) * -1),0);display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;padding:14px 18px 16px;border:1px solid rgb(255 255 255 / .14);border-radius:18px;background:rgb(20 12 16 / .84)}
+/* The way past the film, in reach for as long as the sheet is there. */
+.cinema-skip{position:absolute;right:-1px;bottom:calc(100% + 10px);display:inline-flex;align-items:center;min-height:44px;padding:0 20px;border:1px solid rgb(255 255 255 / .22);border-radius:999px;background:rgb(20 12 16 / .84);color:var(--light);font-size:15px;font-weight:600;line-height:1.3;white-space:nowrap;pointer-events:auto;transition:background-color 200ms ease-out}
+.cinema-skip:hover{background:rgb(20 12 16)}
+.cinema-sheet[data-on="false"]:not(:focus-within) .cinema-skip{pointer-events:none}
+.cinema-sheet[data-on="false"]:focus-within{opacity:1}
 .cinema-name{font-family:var(--letters);font-size:28px;font-weight:500;line-height:1.1;white-space:nowrap}
 .cinema-name__text{display:inline-block}
 .cinema-small{font-size:14px;font-weight:500;line-height:1.35;color:var(--soft)}

@@ -8,6 +8,7 @@ import DuskPhoto from "../../components/marketing/independence/DuskPhoto";
 import LineReveal from "../../components/marketing/motion/LineReveal";
 import StaggerRise from "../../components/marketing/motion/StaggerRise";
 import EveningPage, { EveningSection } from "../../components/marketing/page/EveningPage";
+import Proof from "../../components/marketing/page/about/Proof";
 import Seen from "../../components/marketing/page/about/Seen";
 import { dashboardHref, decisionHref } from "../../components/marketing/dashboard/links";
 import { StatusTag, buttonProps } from "../../components/marketing/ui";
@@ -23,7 +24,7 @@ import "../../components/marketing/page/about.css";
  * scarcity lines, and nothing about people (not confirmed by the founder).
  *
  *   a house at dusk   the promise
- *   dark ground       what it is, the questions it answers, how it works
+ *   dark ground       what it is, the questions it answers, how it works, demonstration cases
  *   Long Beach        independence
  *   dark ground       what the numbers are
  *   the farmhouse     the way into the sample dashboard
@@ -150,6 +151,8 @@ export default function AboutPage() {
             </figure>
           </Seen>
         </section>
+
+        <Proof />
       </div>
 
       <section aria-labelledby="independence-title" data-hour="deep" data-theme="ink" className="chapter mk-focus-dark about-stand">

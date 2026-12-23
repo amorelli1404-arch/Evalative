@@ -7,7 +7,9 @@ import CornerDetails from "./cover/CornerDetails";
 import DawnPhoto from "./cover/DawnPhoto";
 import SampleCard from "./cover/SampleCard";
 import { useCoverMotion } from "./cover/useCoverMotion";
-import { isModifiedClick, scrollToChapter } from "./ProgressRail";
+import DashboardLink from "./DashboardLink";
+import { dashboardHref } from "./dashboard/links";
+import { isModifiedClick } from "./ProgressRail";
 import StageStrip from "./StageStrip";
 import { buttonProps } from "./ui";
 import "./cover/cover.css";
@@ -39,9 +41,6 @@ export default function Hero({ onAsk }: { onAsk: (decision: HeroDecision) => voi
   const rootRef = useRef<HTMLDivElement>(null);
   useCoverMotion(rootRef);
 
-  const goToDashboard = (e: MouseEvent) => {
-    if (!isModifiedClick(e) && scrollToChapter("dashboard")) e.preventDefault();
-  };
   const ask = (e: MouseEvent) => {
     if (isModifiedClick(e)) return;
     e.preventDefault();
@@ -90,9 +89,9 @@ export default function Hero({ onAsk }: { onAsk: (decision: HeroDecision) => voi
               ))}
             </h1>
             <p className="cover-actions">
-              <a href="#dashboard" className={`${buttonProps("gold").className} cover-button`} onClick={goToDashboard}>
-                <span>See the dashboard</span>
-              </a>
+              <DashboardLink href={dashboardHref()} className={`${buttonProps("gold").className} cover-button`}>
+                <span>Open the dashboard</span>
+              </DashboardLink>
               {/* Without JS this is a link to the sample answers. */}
               <a href={`/?decision=${decision}#demo`} className="cover-link" onClick={ask}>
                 See a sample answer
