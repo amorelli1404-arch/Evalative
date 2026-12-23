@@ -4,7 +4,8 @@
  * lib/api/accountService.ts
  *
  * Whether this page uses the account service, and the token for asking it.
- * The public samples (/demo-dashboard-pro, /demo-dashboard-max) do not:
+ * The samples (/demo-dashboard-pro, /demo-dashboard-max, and /dashboard for
+ * somebody without a plan) do not:
  * whatever address the site is set up with, and whoever is signed in, they
  * run on a sample home or typed-in figures. Without an address for the
  * service nobody can use it. Either way the answer is known before anything

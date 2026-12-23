@@ -100,3 +100,27 @@ describe("buildViewHref", () => {
     expect(buildViewHref({ pathname: "/dashboard", search: "?view=cma", hash: "" }, "home")).toBe("/dashboard");
   });
 });
+
+describe("a page that opens on another view than home", () => {
+  const opening = "capital_decision";
+
+  test("opens it for a missing, empty or unknown value, and any other view by its name", () => {
+    for (const search of ["", "?ref=mail", "?view=", "?view=nonsense", "?view=__proto__"]) {
+      expect(viewFromSearch(search, opening), search).toEqual({ view: opening, anchor: null });
+    }
+    expect(viewFromSearch("?view=home", opening).view).toBe("home");
+    expect(viewFromSearch("?view=metrics", opening).view).toBe("financial");
+  });
+
+  test("names home in the address, and leaves out only the view it opens on", () => {
+    const at = (search: string) => ({ pathname: "/dashboard", search, hash: "" });
+    expect(buildViewHref(at(""), "home", opening)).toBe("/dashboard?view=home");
+    expect(buildViewHref(at("?view=home&decision=refinance"), opening, opening)).toBe("/dashboard?decision=refinance");
+  });
+
+  test("a reload shows the view that was open", () => {
+    for (const view of ["home", "rental", opening]) {
+      expect(viewFromSearch(buildViewSearch("", view, opening), opening).view).toBe(view);
+    }
+  });
+});

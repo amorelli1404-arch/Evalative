@@ -9,7 +9,7 @@
  * the page stays open, everything inside starts again from nothing: no
  * answer read for one account is left for the next.
  *
- * The public samples pass `isSample`: they run on a sample home or typed-in
+ * The samples (SampleDashboard.tsx) pass `isSample`: they run on a sample home or typed-in
  * figures, so they ask the account service for nothing and never offer what
  * needs it (lib/api/accountService.ts).
  */

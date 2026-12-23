@@ -118,7 +118,7 @@ export interface PanelProps {
 /** Old keys that open part of another view; see WORKSPACE_VIEW_ALIASES. */
 type AliasKey = "metrics" | "dynamic_renovation" | "scenario" | "portfolio";
 
-type ViewKey = Exclude<TabKey, AliasKey>;
+export type ViewKey = Exclude<TabKey, AliasKey>;
 
 const VIEW_COMPONENTS: Record<ViewKey, ComponentType<PanelProps>> = {
   home: DashboardHome,
@@ -167,10 +167,12 @@ interface PremiumDashboardProps {
   tier: DashboardTier;
   /** Opens through the house (entrance/Entrance.tsx) the first time in a visit. */
   hasEntrance?: boolean;
+  /** What the address opens without a ?view= (lib/viewUrl.ts). Left out, it is the dashboard home. */
+  openingView?: ViewKey;
 }
 
-export default function PremiumDashboard({ tier, hasEntrance = false }: PremiumDashboardProps) {
-  const shell = <WorkspaceShell tier={tier} initialView={hasEntrance ? "home" : SAMPLE_VIEW} />;
+export default function PremiumDashboard({ tier, hasEntrance = false, openingView }: PremiumDashboardProps) {
+  const shell = <WorkspaceShell tier={tier} initialView={openingView ?? (hasEntrance ? "home" : SAMPLE_VIEW)} openingView={openingView} />;
   return (
     // One request policy for everything inside, the provider's own hooks included.
     <SWRConfig value={SWR_DEFAULTS}>
@@ -253,9 +255,9 @@ const CONTENT_ID = "workspace-content";
  * its own it keeps its router state on the entry and updates the address it
  * tracks, without asking the server for anything or remounting the page.
  */
-function writeViewToUrl(view: ViewKey, mode: "push" | "replace") {
+function writeViewToUrl(view: ViewKey, mode: "push" | "replace", openingView?: ViewKey) {
   const { pathname, search, hash } = window.location;
-  const href = buildViewHref({ pathname, search, hash }, view);
+  const href = buildViewHref({ pathname, search, hash }, view, openingView);
   if (href === `${pathname}${search}${hash}`) return;
   if (mode === "push") window.history.pushState(null, "", href);
   else window.history.replaceState(null, "", href);
@@ -286,7 +288,7 @@ function withVisited(visited: VisitedViews, propertyId: string | null, view: str
   return { propertyId, views: [...views, view] };
 }
 
-function WorkspaceShell({ tier, initialView }: { tier: DashboardTier; initialView: ViewKey }) {
+function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTier; initialView: ViewKey; openingView?: ViewKey }) {
   // The same on the server and at first paint; the address is read once mounted.
   const [activeTab, setActiveTab] = useState<ViewKey>(initialView);
   // Until then the view is only where most people arrive, not one this reader has opened.
@@ -318,13 +320,13 @@ function WorkspaceShell({ tier, initialView }: { tier: DashboardTier; initialVie
 
   // The address decides the view: on arrival (a shared or reloaded link) and
   // whenever Back or Forward moves through the views opened so far. An
-  // unknown ?view= opens the dashboard home and is tidied out of the address.
+  // unknown ?view= opens the same as none, and is tidied out of the address.
   useEffect(() => {
     const showViewFromUrl = () => {
-      const resolved: ResolvedView = viewFromSearch(window.location.search);
+      const resolved: ResolvedView = viewFromSearch(window.location.search, openingView);
       // An alias always resolves to a view in its own right, so every target has a component.
       const target = resolved.view as ViewKey;
-      writeViewToUrl(target, "replace");
+      writeViewToUrl(target, "replace", openingView);
       window.cancelAnimationFrame(anchorFrameRef.current);
       setActiveTab(target);
       setIsAddressRead(true);
@@ -333,7 +335,7 @@ function WorkspaceShell({ tier, initialView }: { tier: DashboardTier; initialVie
     showViewFromUrl();
     window.addEventListener("popstate", showViewFromUrl);
     return () => window.removeEventListener("popstate", showViewFromUrl);
-  }, []);
+  }, [openingView]);
 
   // Apart from the address: a home remembered from last time is only known after mount, and
   // reading the address again then would cancel a scroll to part of a view.
@@ -364,7 +366,7 @@ function WorkspaceShell({ tier, initialView }: { tier: DashboardTier; initialVie
     window.cancelAnimationFrame(anchorFrameRef.current);
     shouldMoveFocusRef.current = target !== activeTab && document.activeElement?.closest("[data-view-content]") != null;
     setActiveTab(target);
-    writeViewToUrl(target, "push");
+    writeViewToUrl(target, "push", openingView);
     // The top bar is hidden on wide screens, where the content column is the top of the view.
     const top = topRef.current?.offsetParent ? topRef.current : contentRef.current;
     // .ws-anchor keeps targets clear of the sticky site header; a top above that line is out of view.

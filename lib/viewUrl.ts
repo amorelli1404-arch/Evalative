@@ -8,20 +8,18 @@
  */
 
 import type { DecisionId } from "./decisions";
-import { HOME_VIEW_KEY, resolveView, type ResolvedView } from "./workspaceNav";
+import { HOME_VIEW_KEY, resolveView, type ResolvedView, type WorkspaceViewKey } from "./workspaceNav";
 
 export const VIEW_PARAM = "view";
 
-const HOME: ResolvedView = { view: HOME_VIEW_KEY, anchor: null };
-
 /**
  * The view a query string asks for, following old keys to the view that now
- * holds them. A missing, empty or unknown value opens the dashboard home.
+ * holds them. A missing, empty or unknown value opens `opening`: the dashboard
+ * home, unless the page opens on another view.
  */
-export function viewFromSearch(search: string): ResolvedView {
+export function viewFromSearch(search: string, opening: WorkspaceViewKey = HOME_VIEW_KEY): ResolvedView {
   const value = new URLSearchParams(search).get(VIEW_PARAM);
-  if (value === null) return HOME;
-  return resolveView(value.trim()) ?? HOME;
+  return resolveView(value?.trim() ?? "") ?? { view: opening, anchor: null };
 }
 
 /** Which of the four decisions the Capital decisions view opens on: `&decision=refinance`. */
@@ -41,13 +39,13 @@ export function hasViewParam(search: string): boolean {
 
 /**
  * The query string that opens `view`, keeping every other parameter as it
- * was. Home is the default, so it is written as no parameter at all. Returns
- * "" or a string starting with "?".
+ * was. The view the page opens on (`opening`) is written as no parameter at
+ * all. Returns "" or a string starting with "?".
  */
-export function buildViewSearch(search: string, view: string): string {
+export function buildViewSearch(search: string, view: string, opening: WorkspaceViewKey = HOME_VIEW_KEY): string {
   const params = new URLSearchParams(search);
   const resolved = resolveView(view);
-  if (!resolved || resolved.view === HOME_VIEW_KEY) params.delete(VIEW_PARAM);
+  if (!resolved || resolved.view === opening) params.delete(VIEW_PARAM);
   else params.set(VIEW_PARAM, resolved.view);
   const query = params.toString();
   return query === "" ? "" : `?${query}`;
@@ -60,6 +58,6 @@ export interface UrlParts {
 }
 
 /** The address (path, query, fragment) that opens `view` from the current one. */
-export function buildViewHref(current: UrlParts, view: string): string {
-  return `${current.pathname}${buildViewSearch(current.search, view)}${current.hash}`;
+export function buildViewHref(current: UrlParts, view: string, opening?: WorkspaceViewKey): string {
+  return `${current.pathname}${buildViewSearch(current.search, view, opening)}${current.hash}`;
 }

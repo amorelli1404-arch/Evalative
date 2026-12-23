@@ -6,7 +6,7 @@
  * The bar at the top of the workspace. Inside the workspace it also holds
  * the sidebar control and the search field, and leaves the logo to the
  * sidebar on wide screens; on its own (while the account loads, or on the
- * sign-in and plan screens) it shows the logo. The account controls are
+ * log-in screen) it shows the logo. The account controls are
  * Clerk's own, and nothing here changes how signing in works.
  */
 
@@ -140,7 +140,7 @@ export default function WorkspaceTopBar({ workspace }: { workspace?: WorkspaceCo
   );
 }
 
-/** Stands in while Clerk works out who is signed in; the workspace or the plan screen brings its own bar after that. */
+/** Stands in while Clerk works out who is signed in; the workspace or the log-in screen brings its own bar after that. */
 export function LoadingTopBar() {
   const { isLoaded } = useAuth();
   return isLoaded ? null : <WorkspaceTopBar />;

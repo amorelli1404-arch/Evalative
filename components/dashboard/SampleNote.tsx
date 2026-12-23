@@ -6,9 +6,8 @@ const OTHER = { Pro: "Max", Max: "Pro" } as const;
 /**
  * components/dashboard/SampleNote.tsx
  *
- * Keeps every screenshot honest: the first line of both public sample
- * dashboards (/demo-dashboard-pro and /demo-dashboard-max). It stays true
- * when a visitor types in their own home.
+ * Keeps every screenshot honest: the first line of every sample dashboard
+ * (SampleDashboard.tsx). It stays true when a visitor types in their own home.
  */
 export default function SampleNote({ plan }: { plan: keyof typeof OTHER }) {
   return (

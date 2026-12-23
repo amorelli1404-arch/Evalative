@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
-import AccountRequests from "../../components/dashboard/AccountRequests";
-import PremiumDashboard from "../../components/dashboard/PremiumDashboard";
-import SampleNote from "../../components/dashboard/SampleNote";
+import SampleDashboard from "../../components/dashboard/SampleDashboard";
 import WorkspaceFooter from "../../components/dashboard/WorkspaceFooter";
 import { COLORS } from "../../components/dashboard/theme";
 
@@ -9,7 +7,8 @@ import { COLORS } from "../../components/dashboard/theme";
  * app/demo-dashboard-max/page.tsx
  *
  * The public sample Max dashboard. It opens on a sample home, so it is not
- * plan-gated (paid plans aren't on sale; the real /dashboard stays gated).
+ * plan-gated (paid plans aren't on sale; a subscriber's own /dashboard stays
+ * gated, and opens this sample for whoever logs in without a plan).
  * The note above it keeps every screenshot honest.
  */
 
@@ -22,10 +21,7 @@ export const metadata: Metadata = {
 export default function DemoDashboardMaxPage() {
   return (
     <main style={{ backgroundColor: COLORS.canvas, minHeight: "100vh" }} className="flex flex-col items-center">
-      <SampleNote plan="Max" />
-      <AccountRequests isSample>
-        <PremiumDashboard tier="max" />
-      </AccountRequests>
+      <SampleDashboard plan="Max" />
       <WorkspaceFooter />
     </main>
   );
