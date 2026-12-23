@@ -11,6 +11,7 @@ import DashboardLink from "./DashboardLink";
 import { dashboardHref } from "./dashboard/links";
 import { isModifiedClick } from "./ProgressRail";
 import StageStrip from "./StageStrip";
+import TourButton from "./quick-tour/TourButton";
 import { buttonProps } from "./ui";
 import "./cover/cover.css";
 
@@ -18,8 +19,8 @@ import "./cover/cover.css";
  * components/marketing/Hero.tsx
  *
  * The cover: Los Angeles at first light, with the team's name standing flat in
- * the open sky above the city, as wide as the page. One button, one text link,
- * one glass card, two corner details.
+ * the open sky above the city, as wide as the page. One button with two quiet
+ * links beside it, one glass card, two corner details.
  *
  * Back to front, all in .cover-box (cover.css has the geometry):
  *   1. the photo; its sky runs out into the colour behind it (cover/DawnPhoto.tsx)
@@ -92,10 +93,13 @@ export default function Hero({ onAsk }: { onAsk: (decision: HeroDecision) => voi
               <DashboardLink href={dashboardHref()} className={`${buttonProps("gold").className} cover-button`}>
                 <span>Open the dashboard</span>
               </DashboardLink>
-              {/* Without JS this is a link to the sample answers. */}
-              <a href={`/?decision=${decision}#demo`} className="cover-link" onClick={ask}>
-                See a sample answer
-              </a>
+              {/* Together: on a phone they share the row under the button. Without JS both are links further down the page. */}
+              <span className="cover-more">
+                <TourButton className="cover-link" />
+                <a href={`/?decision=${decision}#demo`} className="cover-link" onClick={ask}>
+                  See a sample answer
+                </a>
+              </span>
             </p>
           </div>
         </div>

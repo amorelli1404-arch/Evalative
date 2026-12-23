@@ -16,12 +16,14 @@ import { getChapter } from "./chapters/chapters";
 import LastPage from "./closing/LastPage";
 import BackToTop from "./light/BackToTop";
 import LightLayer from "./light/LightLayer";
+import QuickTour from "./quick-tour/QuickTour";
 import "./evening.css";
 
 // The hand-off to the sample changes only the decisions. The rest is not rendered again in the frame the page sets off in.
 const Menu = memo(Header);
 const Cover = memo(Hero);
 const Rail = memo(ProgressRail);
+const Tour = memo(QuickTour);
 const Independence = memo(ChIndependence);
 const Pricing = memo(ChPricing);
 const Dashboard = memo(ChDashboard);
@@ -51,8 +53,9 @@ const Light = memo(LightLayer);
  *   7 faq            ChFaq           questions, at night
  *   last page        LastPage        one house with its lights on: the invitation and the footer
  *
- * The cover's button goes to the dashboard (chapter 4). Its text link hands
- * the picked decision over to the demo: set the prefill
+ * The cover's button goes to the dashboard (chapter 4). "Quick tour" beside it
+ * opens the tour (quick-tour/QuickTour.tsx, with the invitation for newcomers).
+ * "See a sample answer" hands the picked decision over to the demo: set the prefill
  * and scroll the demo card into view. The demo focuses the answer itself once
  * it has rendered, so focus is not moved here.
  * "See a sample answer" style actions (no prefill) scroll and focus the
@@ -80,6 +83,7 @@ export default function HomePageContent() {
       <Menu overlay />
       <Rail />
       <div className="evening">
+        <Tour />
         <main id="main" className="w-full">
           <Cover onAsk={handoff} />
           <Independence onComparePlans={comparePlans} />
