@@ -28,8 +28,8 @@ export default function NotFound() {
               <Link href="/" {...buttonProps("gold")}>
                 <span>Go to the homepage</span>
               </Link>
-              <Link href="/#demo" className="text-link">
-                Try the sample
+              <Link href="/#dashboard" className="text-link">
+                See the dashboard
               </Link>
             </div>
           </div>

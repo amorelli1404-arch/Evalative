@@ -8,23 +8,20 @@
 //     lake-house photo behind the whole chapter
 //     the name and the promise
 //     PricingSection   one sheet of glass, three columns
-//     (the photo, clear)
-//     NearbyMatchFeature
-//     FoundingOffer    inner id "founding-list", always the last thing in the
-//                      chapter (the conversion point)
+//     (the photo, clear, then it goes out)
+//     FoundingOffer    inner id "founding-list", only while the waitlist can
+//                      store an email (roadmapData.ts WAITLIST_OPEN)
 //
-// The chapter's own action (chapters.ts: "Join the waitlist" only when
-// the form can store an email, otherwise "About the waitlist") stands at
-// the foot of the sheet, so the one gold button is the plan one can have
-// today. "Compare the plans" on the waitlist scrolls back to the top.
+// The one gold button is the plan one can have today. "Compare the plans" on
+// the waitlist scrolls back to the top.
 
 import ChapterBackdrop from "./ChapterBackdrop";
 import ChapterFrame from "./ChapterFrame";
 import ChapterIntro from "./ChapterIntro";
 import FoundingOffer from "../FoundingOffer";
-import NearbyMatchFeature from "../NearbyMatchFeature";
 import { flyTo } from "../light/scroll";
 import PricingSection from "../PricingSection";
+import { WAITLIST_OPEN } from "../roadmapData";
 
 function scrollToChapterTop() {
   const target = document.getElementById("pricing");
@@ -40,12 +37,13 @@ export default function ChPricing() {
           <PricingSection />
         </div>
       </div>
-      <div className="plans-after">
-        <div className="wrap">
-          <NearbyMatchFeature />
-          <FoundingOffer onSeePricing={scrollToChapterTop} />
+      {WAITLIST_OPEN ? (
+        <div className="plans-after">
+          <div className="wrap">
+            <FoundingOffer onSeePricing={scrollToChapterTop} />
+          </div>
         </div>
-      </div>
+      ) : null}
     </ChapterFrame>
   );
 }

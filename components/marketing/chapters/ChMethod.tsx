@@ -2,16 +2,14 @@
 
 // components/marketing/chapters/ChMethod.tsx
 //
-// Chapter 05 "How it works". Night, over the lights of Los Angeles.
+// Chapter 06 "How it works". Night, over the lights of Los Angeles.
 //
 //   ChapterFrame #how-it-works
 //     the city behind the whole chapter; it pulls back from a few streets
-//       (the verdict ends on one house) to the whole basin
-//     Methodology: the opener with the three built steps, the two that come
-//       next, the planned data sources ("None of these is connected yet")
-//       and the chapter's action
+//       to the whole basin
+//     Methodology: the opener with the three steps, and the chapter's action
 //
-// "See it on the sample home" (#demo) calls onTrySample, which scrolls to
+// "Try it on the sample home" (#demo) calls onTrySample, which scrolls to
 // the demo card and focuses it (HomePageContent).
 
 import ChapterBackdrop from "./ChapterBackdrop";

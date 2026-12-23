@@ -37,11 +37,11 @@ export const PHOTOS: Record<PhotoKey, ChapterPhotoAsset> = {
   kitchen: { src: "/photos/kitchen-evening-2400.jpg", width: 2400, height: 1600, fpDesktop: "50% 40%", fpMobile: "50% 50%", mobile: portrait("kitchen-evening") },
   // Clay Banks, Unsplash, Eldred, NY. 03 "Sell or rent". The house number is retouched out.
   farmhouse: { src: "/photos/farmhouse-evening-2400.jpg", width: 2400, height: 1600, fpDesktop: "50% 42%", fpMobile: "50% 50%", mobile: portrait("farmhouse-evening") },
-  // Roberto Nickson, Unsplash, Malibu, CA. 03 "Keep renting or buy".
+  // Roberto Nickson, Unsplash, Malibu, CA. 04 "See your dashboard".
   living: { src: "/photos/dining-malibu-2400.jpg", width: 2400, height: 1600, fpDesktop: "50% 40%", fpMobile: "50% 50%", mobile: portrait("dining-malibu") },
-  // Naomi August, Unsplash. 04 "See a sample verdict".
+  // Naomi August, Unsplash. 03 "Keep renting or buy".
   facade: { src: "/photos/shingle-dusk-2400.jpg", width: 2400, height: 1548, fpDesktop: "50% 42%", fpMobile: "50% 50%", mobile: portrait("shingle-dusk") },
-  // Kevin Wu, Unsplash, Los Angeles. 05 "How it works".
+  // Kevin Wu, Unsplash, Los Angeles. 06 "How it works".
   city: { src: "/photos/la-night-2400.jpg", width: 2400, height: 1248, fpDesktop: "30% 60%", fpMobile: "50% 50%", mobile: portrait("la-night") },
   // Logan Voss, Unsplash, Long Beach, CA, at dusk (scripts/build-independence.py). 01 "About Evalative".
   dusk: { src: "/photos/long-beach-dusk-2400.jpg", width: 2400, height: 1440, fpDesktop: "50% 30%", fpMobile: "50% 30%", mobile: portrait("long-beach-dusk") },
@@ -66,7 +66,9 @@ export const PHOTO_CREDIT_LINE: ReactNode = createElement(
   link(UNSPLASH_LICENSE, "Unsplash"),
   ". Representative photos, not the sample home; sources are listed in ",
   link(CREDITS_FILE, "credits"),
-  '. Drone-tour film rendered from "Residence | A Place That Never Existed" by Gezin Studio, ',
+  '. 3D film rendered from "Residence | A Place That Never Existed" by Gezin Studio, ',
   link(CC_BY_4, "CC BY 4.0"),
-  ". Other 3D scenes in the tours demo are credited on that page.",
+  ". The other 3D homes are credited on the ",
+  link("/tours", "3D homes page"),
+  ".",
 );

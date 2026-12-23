@@ -4,7 +4,7 @@
 //
 // A chapter's photo behind the whole chapter.
 //
-//   <ChapterFrame id="verdict" backdrop={<ChapterBackdrop photo="living" />}>
+//   <ChapterFrame id="dashboard" backdrop={<ChapterBackdrop photo="living" />}>
 //     …
 //   </ChapterFrame>
 //

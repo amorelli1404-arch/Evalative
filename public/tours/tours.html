@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Fly through your next home | Evalative</title>
+<title>Walk through a home in 3D | Evalative</title>
 <meta name="theme-color" content="#120b0e">
 <link rel="icon" href="/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-icon.png">
@@ -140,7 +140,8 @@
   #card.closed .body { display: none; }
   .facts { display: flex; gap: 2px 14px; margin: 12px 0 0; font-size: 14px; font-weight: 500; line-height: 1.5; color: var(--soft); flex-wrap: wrap; }
   .price { font-size: 38px; line-height: 1.05; margin: 10px 0 16px; font-variant-numeric: lining-nums tabular-nums; }
-  #book { width: 100%; min-height: 48px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--soft); font-weight: 600; font-size: 14px; cursor: not-allowed; }
+  #book { width: 100%; min-height: 48px; padding: 0 12px; border-radius: 999px; border: 1px solid var(--line-strong); background: transparent; color: var(--light); font-weight: 600; font-size: 14px; display: grid; place-items: center; text-align: center; text-decoration: none; }
+  #book:hover { border-color: var(--light); }
 
   /* Credit */
   #credit { position: fixed; right: 20px; bottom: 24px; max-width: calc(100vw - 40px); padding: 8px 14px; font-size: 14px; font-weight: 500; line-height: 1.4; opacity: 0; visibility: hidden; transition: opacity 400ms var(--ease), visibility 0s 400ms; }
@@ -267,25 +268,25 @@
 <body>
 <main>
 
-<canvas id="scene" tabindex="-1" aria-label="Live 3D flight through the home"></canvas>
+<canvas id="scene" tabindex="-1" aria-label="3D walk through the home"></canvas>
 
 <div id="hud" aria-hidden="true">
-  <div class="plate rec"><i class="dot"></i><span><span id="reclabel">Live</span> <span id="timer">00:00</span></span></div>
-  <div class="plate read"><span id="sumlabel">Furniture tagged so far, demo prices</span><b id="sum">$0</b></div>
+  <div class="plate rec"><i class="dot"></i><span><span id="reclabel">Playing</span> <span id="timer">00:00</span></span></div>
+  <div class="plate read"><span id="sumlabel">Total so far, demo prices</span><b id="sum">$0</b></div>
   <div class="plate room" id="room"></div>
 </div>
 
 <div id="cut" aria-hidden="true"></div>
 <div id="tag" aria-hidden="true"><i class="pin"></i><i class="line"></i><div class="label"><div class="name" id="tag-name"></div><div class="val" id="tag-val"></div><div class="pick" id="tag-pick">Add to my picks</div></div></div>
-<div id="help">Drag to look.<span class="keys"> <b>W A S D</b> to fly, <b>Q E</b> down and up, <b>arrow keys</b> to turn, <b>T</b> to pick.</span> Tap a price tag to pick it.</div>
-<button id="fwd" aria-label="Hold to fly forward"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></button>
-<div id="total" role="status"><span class="tag">Furniture tagged in this home</span><b id="total-val">$0</b><span class="sub"><span id="count"></span> items valued, demo estimates</span></div>
+<div id="help">Drag to look.<span class="keys"> <b>W A S D</b> to move, <b>Q E</b> down and up, <b>arrow keys</b> to turn, <b>T</b> to pick.</span> Tap a price tag to pick it.</div>
+<button id="fwd" aria-label="Hold to move forward"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12 7-7 7 7"/><path d="M12 19V5"/></svg></button>
+<div id="total" role="status"><span class="tag">Furniture total</span><b id="total-val">$0</b><span class="sub"><span id="count"></span> pieces, demo prices</span></div>
 
 <div class="top" id="top">
   <a class="brand" href="/" aria-label="Evalative home"><svg class="word" viewBox="0 -725 3425 737" width="116" height="25" aria-hidden="true"><path d="M421 0H2Q0 0 0 -6Q0 -12 2 -12Q39 -12 57 -17Q75 -22 82 -37Q88 -52 88 -81V-544Q88 -573 82 -588Q75 -602 57 -608Q39 -613 2 -613Q0 -613 0 -619Q0 -625 2 -625H404Q413 -625 413 -616L415 -493Q415 -490 410 -490Q404 -489 404 -492Q401 -546 372 -575Q342 -604 295 -604H234Q200 -604 182 -599Q165 -594 158 -580Q152 -566 152 -539V-85Q152 -59 158 -45Q165 -31 182 -26Q198 -21 231 -21H311Q359 -21 392 -56Q424 -90 434 -149Q434 -152 440 -151Q446 -150 446 -147Q442 -121 440 -84Q437 -47 437 -15Q437 0 421 0ZM365 -233Q365 -277 344 -296Q322 -315 272 -315H122V-336H275Q323 -336 344 -352Q364 -369 364 -406Q364 -408 370 -408Q376 -408 376 -406Q376 -376 376 -360Q375 -343 375 -325Q375 -302 376 -280Q377 -258 377 -233Q377 -231 371 -231Q365 -231 365 -233Z"/><path d="M928 -386Q930 -386 930 -380Q930 -374 928 -374Q903 -374 886 -358Q868 -343 851 -301L726 -1Q725 3 716 3Q706 3 704 -1L564 -303Q543 -348 530 -361Q516 -374 497 -374Q494 -374 494 -380Q494 -386 497 -386Q512 -386 530 -385Q547 -384 566 -384Q600 -384 625 -385Q650 -386 671 -386Q674 -386 674 -380Q674 -374 671 -374Q640 -374 622 -366Q604 -359 615 -335L743 -63L714 -22L831 -306Q846 -342 828 -358Q811 -374 759 -374Q757 -374 757 -380Q757 -386 759 -386Q783 -386 804 -385Q826 -384 860 -384Q881 -384 894 -385Q908 -386 928 -386Z"/><path d="M1232 6Q1228 8 1224 8Q1211 8 1199 -14Q1187 -35 1187 -76V-265Q1187 -327 1170 -352Q1152 -377 1124 -377Q1099 -377 1083 -364Q1067 -352 1060 -335Q1052 -318 1049 -303Q1046 -289 1039 -276Q1032 -262 1011 -262Q994 -262 986 -272Q978 -281 978 -292Q978 -311 996 -329Q1015 -347 1044 -362Q1072 -378 1104 -387Q1135 -396 1160 -396Q1201 -396 1222 -370Q1243 -343 1243 -295V-108Q1243 -73 1252 -57Q1261 -41 1281 -41Q1299 -41 1331 -54Q1336 -56 1338 -50Q1340 -45 1335 -43ZM1052 7Q1014 7 994 -14Q974 -34 974 -62Q974 -82 984 -98Q995 -115 1018 -129Q1041 -143 1077 -156L1197 -201L1200 -188L1094 -147Q1076 -140 1064 -131Q1052 -122 1046 -111Q1041 -100 1041 -87Q1041 -64 1056 -47Q1071 -30 1097 -30Q1107 -30 1118 -33Q1129 -36 1145 -46L1208 -84L1210 -71L1136 -23Q1112 -7 1092 0Q1073 7 1052 7Z"/><path d="M1377 0Q1374 0 1374 -6Q1374 -12 1377 -12Q1416 -12 1428 -26Q1440 -39 1440 -81V-598Q1440 -633 1433 -650Q1426 -666 1408 -666Q1393 -666 1362 -652Q1359 -650 1356 -656Q1353 -662 1357 -663L1485 -724Q1487 -725 1490 -725Q1492 -725 1496 -722Q1499 -720 1499 -717V-81Q1499 -39 1510 -26Q1521 -12 1561 -12Q1564 -12 1564 -6Q1564 0 1561 0Q1544 0 1520 -1Q1496 -2 1469 -2Q1443 -2 1418 -1Q1394 0 1377 0Z"/><path d="M1909 6Q1905 8 1901 8Q1888 8 1876 -14Q1864 -35 1864 -76V-265Q1864 -327 1846 -352Q1829 -377 1801 -377Q1776 -377 1760 -364Q1744 -352 1736 -335Q1729 -318 1726 -303Q1723 -289 1716 -276Q1709 -262 1688 -262Q1671 -262 1663 -272Q1655 -281 1655 -292Q1655 -311 1674 -329Q1692 -347 1720 -362Q1749 -378 1780 -387Q1812 -396 1837 -396Q1878 -396 1899 -370Q1920 -343 1920 -295V-108Q1920 -73 1929 -57Q1938 -41 1958 -41Q1976 -41 2008 -54Q2013 -56 2015 -50Q2017 -45 2012 -43ZM1729 7Q1691 7 1671 -14Q1651 -34 1651 -62Q1651 -82 1662 -98Q1672 -115 1695 -129Q1718 -143 1754 -156L1874 -201L1877 -188L1771 -147Q1753 -140 1741 -131Q1729 -122 1724 -111Q1718 -100 1718 -87Q1718 -64 1733 -47Q1748 -30 1774 -30Q1784 -30 1795 -33Q1806 -36 1822 -46L1885 -84L1887 -71L1813 -23Q1789 -7 1770 0Q1750 7 1729 7Z"/><path d="M2202 12Q2178 12 2156 4Q2134 -3 2120 -21Q2106 -39 2106 -70V-305Q2106 -329 2103 -341Q2100 -353 2089 -356Q2078 -360 2055 -360Q2051 -360 2051 -366Q2051 -373 2055 -373Q2095 -374 2120 -395Q2146 -416 2149 -449Q2149 -452 2156 -452Q2164 -452 2164 -449V-104Q2164 -63 2184 -43Q2205 -23 2243 -23Q2269 -23 2290 -32Q2310 -40 2323 -51Q2327 -53 2330 -48Q2334 -44 2330 -41Q2293 -13 2264 0Q2234 12 2202 12ZM2299 -337Q2260 -347 2224 -350Q2188 -353 2147 -353V-375Q2187 -375 2224 -378Q2261 -381 2303 -385Q2305 -385 2308 -378Q2310 -371 2310 -361Q2310 -354 2306 -345Q2303 -336 2299 -337Z"/><path d="M2405 0Q2403 0 2403 -6Q2403 -12 2405 -12Q2444 -12 2456 -26Q2469 -39 2469 -81V-268Q2469 -303 2462 -320Q2455 -336 2436 -336Q2428 -336 2417 -332Q2406 -329 2391 -322Q2387 -321 2384 -326Q2382 -332 2385 -334L2515 -394Q2518 -395 2519 -395Q2521 -395 2524 -392Q2527 -390 2527 -387Q2527 -379 2526 -348Q2525 -317 2525 -269V-81Q2525 -39 2536 -26Q2548 -12 2588 -12Q2591 -12 2591 -6Q2591 0 2588 0Q2570 0 2546 -1Q2523 -2 2497 -2Q2471 -2 2448 -1Q2424 0 2405 0ZM2489 -512Q2469 -512 2457 -523Q2445 -534 2445 -554Q2445 -574 2457 -585Q2469 -596 2489 -596Q2509 -596 2520 -585Q2531 -574 2531 -554Q2531 -512 2489 -512Z"/><path d="M3056 -386Q3058 -386 3058 -380Q3058 -374 3056 -374Q3031 -374 3014 -358Q2996 -343 2979 -301L2854 -1Q2853 3 2844 3Q2834 3 2832 -1L2692 -303Q2671 -348 2658 -361Q2644 -374 2625 -374Q2622 -374 2622 -380Q2622 -386 2625 -386Q2640 -386 2658 -385Q2675 -384 2694 -384Q2728 -384 2753 -385Q2778 -386 2799 -386Q2802 -386 2802 -380Q2802 -374 2799 -374Q2768 -374 2750 -366Q2732 -359 2743 -335L2871 -63L2842 -22L2959 -306Q2974 -342 2956 -358Q2939 -374 2887 -374Q2885 -374 2885 -380Q2885 -386 2887 -386Q2911 -386 2932 -385Q2954 -384 2988 -384Q3009 -384 3022 -385Q3036 -386 3056 -386Z"/><path d="M3278 12Q3218 12 3177 -16Q3136 -43 3116 -87Q3095 -131 3095 -180Q3095 -241 3123 -290Q3151 -338 3200 -366Q3248 -395 3306 -395Q3363 -395 3392 -365Q3422 -335 3422 -281Q3422 -268 3420 -262Q3417 -255 3410 -255H3354Q3358 -316 3336 -346Q3314 -375 3273 -375Q3220 -375 3190 -333Q3161 -291 3161 -218Q3161 -161 3179 -117Q3197 -73 3232 -48Q3267 -23 3317 -23Q3351 -23 3373 -33Q3395 -43 3417 -56Q3419 -58 3422 -54Q3426 -49 3424 -46Q3389 -15 3352 -2Q3316 12 3278 12ZM3143 -254 3142 -267 3369 -271V-255Z"/></svg></a>
   <div class="actions">
-    <button class="chip" id="mode"><span id="mode-label">Fly it yourself</span></button>
-    <button class="chip" id="record" aria-pressed="false" aria-label="Record the flight as a video"><span id="record-label">Record</span></button>
+    <button class="chip" id="mode"><span id="mode-label">Steer it yourself</span></button>
+    <button class="chip" id="record" aria-pressed="false" aria-label="Record the walk as a video"><span id="record-label">Record</span></button>
     <button class="chip" id="quality" aria-pressed="false" aria-label="Picture quality: Auto. Click to change.">
       <span>Quality: <span id="quality-label">Auto</span></span>
     </button>
@@ -297,20 +298,20 @@
   </div>
 </div>
 
-<section id="card" aria-label="Listing">
+<section id="card" aria-label="About this home">
   <div class="cardhead">
     <div>
-      <div class="tag" id="ls-kind">Concept home, demo listing</div>
+      <div class="tag" id="ls-kind">Concept home, not for sale</div>
       <div class="title" id="ls-title">Residence by Gezin Studio</div>
     </div>
-    <button class="toggle" id="collapse" aria-label="Collapse listing" aria-expanded="true">
+    <button class="toggle" id="collapse" aria-label="Hide the details" aria-expanded="true">
       <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
     </button>
   </div>
   <div class="body">
     <div class="facts" id="ls-facts"><span>Computer-generated 3D scene by Gezin Studio</span><span>Demo price</span></div>
     <div class="price" id="ls-price">$4,850,000</div>
-    <button id="book" type="button" disabled>Viewing requests: demo only</button>
+    <a id="book" href="/demo-dashboard-max?view=financial">See what our sample home costs a month</a>
   </div>
 </section>
 
@@ -325,8 +326,8 @@
       <a class="introback" href="/">Back to the homepage</a>
     </div>
     <div class="introwords">
-      <h1>Fly through your next home</h1>
-      <div class="keys-hint">For presenters: <span><b>F</b>full screen</span> <span><b>P</b>pause</span> <span><b>R</b>restart</span></div>
+      <h1>Walk through a home in 3D</h1>
+      <div class="keys-hint">Keys you can use: <span><b>F</b>full screen</span> <span><b>P</b>pause</span> <span><b>R</b>restart</span></div>
     </div>
     <section class="introsheet" aria-labelledby="homes-title">
       <h2 id="homes-title">Choose a home</h2>
@@ -334,11 +335,11 @@
       <div id="homefacts"></div>
       <button id="takeoff" disabled>
         <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 3.5v17l14-8.5z"/></svg>
-        <span id="takeoff-label">Preparing drone…</span>
+        <span id="takeoff-label">Getting ready…</span>
       </button>
       <div class="bar" role="progressbar" aria-label="Loading the 3D home" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><i id="barfill"></i></div>
-      <div class="small" id="loadmsg">Loading the live 3D scene</div>
-      <noscript><p>The flight needs JavaScript, which is switched off in this browser.</p></noscript>
+      <div class="small" id="loadmsg">Loading the 3D home</div>
+      <noscript><p>The 3D walk needs JavaScript, which is switched off in this browser.</p></noscript>
     </section>
   </div>
   </div>
@@ -431,7 +432,7 @@
   function collapse(close) {
     $("card").classList.toggle("closed", close);
     $("collapse").setAttribute("aria-expanded", String(!close));
-    $("collapse").setAttribute("aria-label", close ? "Expand listing" : "Collapse listing");
+    $("collapse").setAttribute("aria-label", close ? "Show the details" : "Hide the details");
   }
   $("collapse").addEventListener("click", function () { collapse(!$("card").classList.contains("closed")); });
 
@@ -453,7 +454,7 @@
 const HOUSES = [
 {"id": "penthouse", "name": "Residence by Gezin Studio", "listing": {"title": "Residence by Gezin Studio", "facts": ["Computer-generated 3D scene by Gezin Studio", "Demo price"], "price": "$4,850,000"}, "credit": {"text": "3D scene: Residence by Gezin Studio, CC BY 4.0, via SuperSplat", "url": "https://superspl.at/scene/79758e9e"}, "scene": {"contentUrl": "https://d28zzqy0iyovbz.cloudfront.net/79758e9e/v1/lod-meta.json", "rotation": [0, 0, 180]}, "lap": 37, "path": [{"room": "LIVING ROOM", "p": [-5.97, 1.8, 6.14], "t": [-3.4, 0.8, 1.8]}, {"room": "LIVING ROOM", "p": [-5.26, 1.64, 5.12], "t": [-7.3, 1, 2.7]}, {"room": "LIVING ROOM", "p": [-4.2, 1.4, 3.6], "t": [-2.2, 0.6, 1.6]}, {"room": "WINDOW LOUNGE", "p": [-2.2, 1.4, 2.6], "t": [0.5, 1.3, 0.5]}, {"room": "DINING", "p": [-1.6, 1.4, 4.2], "t": [-1.2, 0.8, 7.5]}, {"room": "DINING", "p": [-2.6, 1.5, 5.6], "t": [-5.5, 0.9, 8]}, {"room": "KITCHEN", "p": [-4.6, 1.5, 5.8], "t": [-8, 1.2, 8.5], "fov": 72}, {"room": "HALLWAY", "p": [-6.3, 1.5, 5], "t": [-12, 1.3, 5], "pace": 1.8}, {"room": "HALLWAY", "p": [-8.8, 1.5, 5], "t": [-13, 1.3, 5], "pace": 1.8}, {"room": "HALLWAY", "p": [-11.2, 1.5, 4.9], "t": [-13, 1.2, 5.6]}, {"room": "BEDROOM", "p": [-12.3, 1.5, 5.3], "t": [-12.5, 1, 9]}, {"room": "BEDROOM", "p": [-12.35, 1.5, 6.6], "t": [-13.6, 0.7, 9.3]}, {"room": "BEDROOM", "p": [-12.5, 1.5, 7.8], "t": [-12.7, 1.3, 11]}], "items": [{"at": [-3, 0.7, 1.6], "name": "Italian leather sofa", "value": 12400}, {"at": [-5, 0.45, 2.2], "name": "Marble coffee table", "value": 3800}, {"at": [-0.9, 1.3, 1], "name": "Potted olive tree", "value": 950}, {"at": [-1.45, 0.95, 3.3], "name": "Walnut lounge chair", "value": 2900}, {"at": [-1.6, 0.8, 7.3], "name": "Dining table and 6 chairs", "value": 9600}, {"at": [-5.6, 1, 7.6], "name": "Stone kitchen island", "value": 18500}, {"at": [-13.7, 0.7, 8.4], "name": "King bed, linen set", "value": 6200, "only": "BEDROOM"}, {"at": [-6.24, 0.55, 1.19], "name": "Green accent chair", "value": 1750}, {"at": [-8.1, 1.3, 2.3], "name": "Cinema TV and media wall", "value": 7900}, {"at": [-1, 1.5, 2.6], "name": "Brass arc floor lamp", "value": 1300}, {"at": [-1.6, 2.1, 7.3], "name": "Brass globe chandelier", "value": 4200}, {"at": [-2.5, 1.6, 9], "name": "Framed art print", "value": 2600}]},
 {"id": "3f89bbd3", "name": "NJ Ranch Home", "listing": {"title": "NJ Ranch Home", "facts": ["3D scan by luxury_scans", "Demo price"], "price": "$849,000"}, "credit": {"text": "3D scene: NJ Ranch Home by luxury_scans, CC BY 4.0, via SuperSplat", "url": "https://superspl.at/scene/3f89bbd3"}, "scene": {"contentUrl": "https://d28zzqy0iyovbz.cloudfront.net/3f89bbd3/v1/lod-meta.json", "rotation": [0, 0, 180]}, "lap": 40, "path": [{"room": "LIVING ROOM", "p": [9.4, 6, 2.4], "t": [5, 0, -2.8], "pace": 1.3}, {"room": "LIVING ROOM", "p": [9.6, 2.8, -2.4], "t": [3.6, 0.6, -1]}, {"room": "LIVING ROOM", "p": [7.4, 1.75, -3], "t": [3, 0.7, 0]}, {"room": "LIVING ROOM", "p": [6.2, 1.6, -2.5], "t": [2.4, 1.2, -3.6]}, {"room": "LIVING ROOM", "p": [6.15, 1.55, -3.3], "t": [6.6, 1.2, -7.5]}, {"room": "KITCHEN", "p": [6.15, 1.55, -4.5], "t": [8.6, 1, -7.4]}, {"room": "KITCHEN", "p": [5.6, 1.55, -5], "t": [4.2, 0.95, -8.2]}, {"room": "DINING", "p": [3.6, 1.55, -4.8], "t": [0.8, 1.3, -7.2], "pace": 0.65}, {"room": "DINING", "p": [0.95, 1.6, -5.4], "t": [2.4, 1, -9.8]}, {"room": "FAMILY ROOM", "p": [0.9, 1.6, -9], "t": [3, 1, -12.6]}, {"room": "FAMILY ROOM", "p": [1.6, 1.7, -11.6], "t": [3.1, 1.3, -13.4], "fov": 72}, {"room": "FAMILY ROOM", "p": [2.2, 4.4, -11.4], "t": [9, 0.4, -10.4], "pace": 1.5}, {"room": "PRIMARY BATH", "p": [7.6, 4.5, -11.9], "t": [9.2, 0.5, -12.6], "pace": 1.7}, {"room": "PRIMARY BEDROOM", "p": [10.6, 4.7, -10.9], "t": [16, 2.4, -12]}, {"room": "PRIMARY BEDROOM", "p": [12.9, 1.75, -9.9], "t": [16.3, 0.8, -12]}], "items": [{"at": [7.45, 0.85, 0.45], "name": "Digital piano and stand", "value": 650}, {"at": [4.4, 0.75, 0.1], "name": "Charcoal sectional and ottoman", "value": 2600}, {"at": [5.4, 0.95, -5.4], "name": "Quartz island and 4 stools", "value": 6500}, {"at": [6.9, 0.92, -8.5], "name": "Farmhouse sink and faucet", "value": 1100}, {"at": [2.6, 2.3, -6.6], "name": "Lantern chandelier", "value": 450}, {"at": [2.6, 0.8, -6.6], "name": "Round table and 8 chairs", "value": 3400}, {"at": [0.3, 0.95, -6.6], "name": "Black sideboard", "value": 850}, {"at": [3.3, 0.85, -9.9], "name": "U-shaped sectional", "value": 3800}, {"at": [3.1, 1.65, -13.1], "name": "Gas fireplace, mantel and TV", "value": 4200}, {"at": [8.7, 0.55, -12.75], "name": "Freestanding soaking tub", "value": 2200, "only": "PRIMARY BATH"}, {"at": [14.9, 0.7, -11.9], "name": "King bed and bedding", "value": 2800, "only": "PRIMARY BEDROOM"}], "fly": {"s": 1, "y": [0.35, 6.5]}},
-{"id": "d567cdd3", "name": "Garden Villa", "listing": {"title": "Garden Villa", "facts": ["Pool & garden", "Scan location: India · demo price"], "price": "$540,000"}, "credit": {"text": "3D scene: Villa House - Vikarabad by vikimedia, CC BY 4.0, via SuperSplat", "url": "https://superspl.at/scene/d567cdd3"}, "scene": {"contentUrl": "https://d28zzqy0iyovbz.cloudfront.net/d567cdd3/v1/lod-meta.json", "rotation": [0, 0, 180]}, "lap": 34, "path": [{"room": "LIVING ROOM", "p": [1.03, 0.75, 0.64], "t": [-0.67, -0.6, -3.16]}, {"room": "LIVING ROOM", "p": [1.97, 0.6, -1.46], "t": [-1.24, -0.6, -1.68]}, {"room": "LIVING ROOM", "p": [1.56, 0.55, -3.33], "t": [-1.98, -0.4, -3.11]}, {"room": "BAR", "p": [0.63, 0.55, -5.01], "t": [-2.67, -0.3, -5.62]}, {"room": "HALLWAY", "p": [-0.29, 0.55, -7.55], "t": [-1.75, -0.25, -11.59], "pace": 1.8}, {"room": "HALLWAY", "p": [-0.67, 0.55, -9.96], "t": [-2.62, -0.25, -13.72], "pace": 1.8}, {"room": "FOYER", "p": [-1.31, 0.55, -11.11], "t": [-4.89, -0.4, -12.05]}, {"room": "KITCHEN", "p": [-3.54, 0.55, -12.86], "t": [-6.11, -0.5, -15.43]}, {"room": "KITCHEN", "p": [-4.3, 0.6, -13.65], "t": [-6.99, -0.6, -15.22], "fov": 74}], "items": [{"name": "Linen three-seat sofa", "value": 4800, "at": [0.21, -0.25, -3.1]}, {"name": "Teak daybed, linen mattress", "value": 3200, "at": [-1.04, -0.4, -1.11]}, {"name": "Reclaimed teak coffee table", "value": 1400, "at": [0.59, -0.5, -1.67]}, {"name": "Handwoven rattan armchair", "value": 780, "at": [1.06, -0.3, -0.6]}, {"name": "Potted yucca palm", "value": 420, "at": [-1.78, 0.3, -3.45]}, {"name": "Carved teak bar and 2 stools", "value": 3900, "at": [-1.96, 0.05, -6.09]}, {"name": "Shaggy leather rug", "value": 650, "at": [-1.52, -0.98, -5.08]}, {"name": "Hand-painted mask collection", "value": 1800, "at": [-2.1, 1.15, -8.2]}, {"name": "Glass console, driftwood base", "value": 2600, "at": [-3.73, -0.2, -11.27]}, {"name": "Kitchen island and 2 leather stools", "value": 8600, "at": [-5.6, -0.15, -15.05]}, {"name": "Pink horse sculpture", "value": 1500, "at": [-7.9, -0.15, -13.1]}], "fly": {"s": 1, "y": [-0.62, 1.48]}},
+{"id": "d567cdd3", "name": "Garden Villa", "listing": {"title": "Garden Villa", "facts": ["Pool & garden", "Scan location: India", "Demo price"], "price": "$540,000"}, "credit": {"text": "3D scene: Villa House - Vikarabad by vikimedia, CC BY 4.0, via SuperSplat", "url": "https://superspl.at/scene/d567cdd3"}, "scene": {"contentUrl": "https://d28zzqy0iyovbz.cloudfront.net/d567cdd3/v1/lod-meta.json", "rotation": [0, 0, 180]}, "lap": 34, "path": [{"room": "LIVING ROOM", "p": [1.03, 0.75, 0.64], "t": [-0.67, -0.6, -3.16]}, {"room": "LIVING ROOM", "p": [1.97, 0.6, -1.46], "t": [-1.24, -0.6, -1.68]}, {"room": "LIVING ROOM", "p": [1.56, 0.55, -3.33], "t": [-1.98, -0.4, -3.11]}, {"room": "BAR", "p": [0.63, 0.55, -5.01], "t": [-2.67, -0.3, -5.62]}, {"room": "HALLWAY", "p": [-0.29, 0.55, -7.55], "t": [-1.75, -0.25, -11.59], "pace": 1.8}, {"room": "HALLWAY", "p": [-0.67, 0.55, -9.96], "t": [-2.62, -0.25, -13.72], "pace": 1.8}, {"room": "FOYER", "p": [-1.31, 0.55, -11.11], "t": [-4.89, -0.4, -12.05]}, {"room": "KITCHEN", "p": [-3.54, 0.55, -12.86], "t": [-6.11, -0.5, -15.43]}, {"room": "KITCHEN", "p": [-4.3, 0.6, -13.65], "t": [-6.99, -0.6, -15.22], "fov": 74}], "items": [{"name": "Linen three-seat sofa", "value": 4800, "at": [0.21, -0.25, -3.1]}, {"name": "Teak daybed, linen mattress", "value": 3200, "at": [-1.04, -0.4, -1.11]}, {"name": "Reclaimed teak coffee table", "value": 1400, "at": [0.59, -0.5, -1.67]}, {"name": "Handwoven rattan armchair", "value": 780, "at": [1.06, -0.3, -0.6]}, {"name": "Potted yucca palm", "value": 420, "at": [-1.78, 0.3, -3.45]}, {"name": "Carved teak bar and 2 stools", "value": 3900, "at": [-1.96, 0.05, -6.09]}, {"name": "Shaggy leather rug", "value": 650, "at": [-1.52, -0.98, -5.08]}, {"name": "Hand-painted mask collection", "value": 1800, "at": [-2.1, 1.15, -8.2]}, {"name": "Glass console, driftwood base", "value": 2600, "at": [-3.73, -0.2, -11.27]}, {"name": "Kitchen island and 2 leather stools", "value": 8600, "at": [-5.6, -0.15, -15.05]}, {"name": "Pink horse sculpture", "value": 1500, "at": [-7.9, -0.15, -13.1]}], "fly": {"s": 1, "y": [-0.62, 1.48]}},
 {"id": "e47d3c98", "name": "Mediterranean Villa", "listing": {"title": "Luxury Villa Interior", "facts": ["Indoor pool & spa", "Demo price"], "price": "$3,250,000"}, "credit": {"text": "3D scene: Luxury Villa Interior by havuzsalim, CC BY 4.0, via SuperSplat", "url": "https://superspl.at/scene/e47d3c98"}, "scene": {"contentUrl": "https://d28zzqy0iyovbz.cloudfront.net/e47d3c98/v1/lod-meta.json", "rotation": [0, 0, 180]}, "lap": 38, "path": [{"room": "LIVING ROOM", "p": [4.92, 0.12, -7.56], "t": [-1.47, -0.5, -7.57]}, {"room": "LIVING ROOM", "p": [2.43, 0.08, -5.71], "t": [-2.86, -0.35, -5.53]}, {"room": "DINING", "p": [0, 0.04, -4.05], "t": [-2.65, -0.7, -0.34]}, {"room": "DINING", "p": [0.08, 0.08, -1.67], "t": [-3.04, -0.5, 0.16]}, {"room": "KITCHEN", "p": [0.77, 0.1, -0.36], "t": [4.87, -0.45, 0.09], "fov": 74}, {"room": "KITCHEN", "p": [0.39, 0.07, -2.2], "t": [1.35, -0.6, -6.54], "pace": 1.5}, {"room": "LIVING ROOM", "p": [-0.67, 0.01, -5.41], "t": [-3.45, -0.45, -6.82]}, {"room": "LIVING ROOM", "p": [1, 0.02, -7.47], "t": [-0.72, -0.85, -11.35]}, {"room": "LIVING ROOM", "p": [1.2, -0.03, -9.47], "t": [1.78, -0.8, -13.2]}, {"room": "POOL HALL", "p": [1.37, -0.07, -10.84], "t": [1.61, -0.9, -14.75]}, {"room": "POOL HALL", "p": [1.25, -0.12, -12.64], "t": [-3.06, -1.1, -16.26], "pace": 1.3}, {"room": "POOL HALL", "p": [-1.63, -0.26, -14.35], "t": [-6.56, -1.3, -15.74], "pace": 0.8}, {"room": "POOL HALL", "p": [-2.94, -0.3, -14.56], "t": [-7.29, -1.5, -15.48], "pace": 0.6}], "items": [{"at": [0.67, 1.1, -7.61], "name": "Crystal sputnik chandelier", "value": 5900}, {"at": [1.85, -0.8, -7.45], "name": "Pedestal table and shag rug", "value": 1850}, {"at": [-0.01, -0.95, -8.07], "name": "White three-seat sofa", "value": 4600}, {"at": [-1.96, -0.92, -10.9], "name": "Pool-side sofa and armchair", "value": 5400}, {"at": [-2.51, -0.45, -4.38], "name": "Glass corner fireplace", "value": 9500}, {"at": [-3.66, -0.15, -5.67], "name": "65-inch TV and media unit", "value": 2100}, {"at": [-1.9, -0.75, -1.29], "name": "Dining table and 8 chairs", "value": 7200}, {"at": [-3, 0.6, 0.92], "name": "Original poppy oil painting", "value": 3400}, {"at": [2.57, -0.52, 0.1], "name": "Kitchen island, induction hob", "value": 22000}, {"at": [4.35, 0.2, -1.83], "name": "French-door fridge, twin ovens", "value": 8400}, {"at": [-0.78, -1.8, -15.21], "name": "Heated indoor pool", "value": 64000}, {"at": [-4.91, -1.72, -14.71], "name": "Jacuzzi hot tub", "value": 9800}], "fly": {"s": 1, "y": [-1.15, 0.9]}},
 {"id": "ef1dc612", "name": "The Grange Library", "listing": {"title": "The Grange Library", "facts": ["Paneled library", "Demo price"], "price": "$3,450,000"}, "credit": {"text": "3D scene: The Grange Library by artfletch, CC BY 4.0, via SuperSplat", "url": "https://superspl.at/scene/ef1dc612"}, "scene": {"contentUrl": "https://d28zzqy0iyovbz.cloudfront.net/ef1dc612/v2/lod-meta.json", "rotation": [0, 0, 180]}, "lap": 36, "path": [{"room": "LIBRARY", "p": [-3.6, 6.1, -4.2], "t": [14, 5.6, -4.6]}, {"room": "LIBRARY", "p": [1.2, 6.1, -4.6], "t": [5, 3.6, -9.6]}, {"room": "LIBRARY", "p": [5.8, 6, -7.2], "t": [5.9, 5, -12], "pace": 0.7}, {"room": "LIBRARY", "p": [9.4, 5.9, -4.6], "t": [17, 4.8, -4.6]}, {"room": "LIBRARY", "p": [12.4, 5.9, -4.4], "t": [19.5, 4.6, -4.5]}, {"room": "LIBRARY", "p": [12.4, 5.9, -2.2], "t": [13.6, 3.4, 2.2]}, {"room": "LIBRARY", "p": [7.8, 5.9, -1.4], "t": [5, 3.4, 3]}, {"room": "LIBRARY", "p": [-3.2, 6, -3.6], "t": [-17, 5.6, -2], "pace": 1.6}, {"room": "DRAWING ROOM", "p": [-7.8, 6.2, -3.4], "t": [-11, 3.8, 1.8]}, {"room": "DRAWING ROOM", "p": [-11.2, 6.2, -2.8], "t": [-14.4, 8.4, 2]}, {"room": "DRAWING ROOM", "p": [-13.6, 6, -2.2], "t": [-16.5, 4.6, -7]}, {"room": "DRAWING ROOM", "p": [-16.3, 5.9, -0.3], "t": [-21.5, 5.4, 0], "fov": 74}, {"room": "DRAWING ROOM", "p": [-15.4, 6, 1.8], "t": [-16, 3.4, 6.8]}, {"room": "DRAWING ROOM", "p": [-16.9, 6.4, 0.9], "t": [-9, 6.9, -0.5]}], "items": [{"at": [2.6, 3.7, -6.65], "name": "Rose velvet club chair", "value": 2400}, {"at": [5.8, 5.4, -10.7], "name": "Heraldic Gothic chimneypiece", "value": 16000}, {"at": [8.3, 6.75, -9.7], "name": "Brass standard lamp", "value": 2400}, {"at": [16.3, 4.15, -4.3], "name": "Oak library table", "value": 6500}, {"at": [13.7, 3.8, -0.5], "name": "Red leather library chair", "value": 2800}, {"at": [6.2, 3.7, 1.6], "name": "Teal camelback sofa", "value": 4900}, {"at": [0.45, 5.3, 0.6], "name": "Octagonal table and brass lamp", "value": 2100}, {"at": [-8.8, 4.1, -1], "name": "Red velvet armchair", "value": 1900, "only": "DRAWING ROOM"}, {"at": [-13.1, 8.45, 0.1], "name": "Gilt Gothic chandelier", "value": 14500}, {"at": [-14.9, 3.7, -4.7], "name": "Silver damask sofa", "value": 6800}, {"at": [-20.1, 5.6, 0], "name": "Carved stone fireplace", "value": 24000}, {"at": [-15.5, 3.7, 4.9], "name": "Damask camelback sofa", "value": 6200}], "fly": {"s": 3, "y": [2.5, 9.5]}},
 {"id": "14b75b49", "name": "City Apartment", "listing": {"title": "Apartment", "facts": ["3D scan by arku", "Demo rent"], "price": "$1,850/mo"}, "credit": {"text": "3D scene: Apartment by arku, CC BY 4.0, via SuperSplat", "url": "https://superspl.at/scene/14b75b49"}, "scene": {"contentUrl": "https://d28zzqy0iyovbz.cloudfront.net/14b75b49/v1/lod-meta.json", "rotation": [0, 0, 180]}, "lap": 40, "tagRange": 12, "path": [{"room": "KITCHEN", "p": [0.32, 2.0, -6.45], "t": [-4.4, -2.5, -16.46], "pace": 0.52}, {"room": "KITCHEN", "p": [-0.86, 2.0, -7.42], "t": [-3.45, -2.4, -16.79], "pace": 0.52}, {"room": "KITCHEN", "p": [-0.87, 1.9, -4.36], "t": [1.77, -1.0, -13.3], "pace": 1.04}, {"room": "OFFICE NOOK", "p": [-1.6, 1.6, -2.2], "t": [5.67, -1.5, -1.95], "pace": 0.65}, {"room": "OFFICE NOOK", "p": [-2.58, 1.5, -1.65], "t": [6.0, -1.6, -1.01], "pace": 0.65}, {"room": "OFFICE NOOK", "p": [-3.01, 1.4, -1.08], "t": [4.79, -2.5, 4.7], "pace": 1.04}, {"room": "ENTRY", "p": [-4.37, 1.4, -0.4], "t": [-6.2, -1.0, 12.71], "pace": 1.69}, {"room": "ENTRY", "p": [-8.38, 1.5, 0.24], "t": [-23.41, -0.5, -0.4], "pace": 2.34}, {"room": "LIVING ROOM", "p": [-12.96, 1.4, 0.76], "t": [-22.65, 0.5, -4.36], "pace": 1.69}, {"room": "LIVING ROOM", "p": [-14.67, 1.2, 3.47], "t": [-25.69, -3.5, 8.32], "pace": 1.69}, {"room": "LIVING ROOM", "p": [-19.24, 1.2, 5.57], "t": [-26.61, -2.5, 11.81], "pace": 1.04}, {"room": "LIVING ROOM", "p": [-16.77, 1.4, 5.35], "t": [-9.85, -1.5, 11.32], "pace": 1.56}, {"room": "LIVING ROOM", "p": [-11.26, 1.5, 2.61], "t": [-13.0, -1.5, 12.94], "pace": 1.95}, {"room": "LIVING ROOM", "p": [-7.29, 1.7, -1.19], "t": [-28.59, -2.5, 2.97], "pace": 1.95}], "items": [{"at": [2.38, -1.2, -15.2], "name": "Range and microwave", "value": 950, "only": "KITCHEN"}, {"at": [2.65, -1.0, -10.43], "name": "Stainless refrigerator", "value": 1100, "only": "KITCHEN"}, {"at": [6.1, -1.4, 2.98], "name": "Standing desk, monitor, laptop", "value": 1650, "only": "OFFICE NOOK"}, {"at": [1.89, -3.3, 5.48], "name": "Mesh office chair", "value": 220, "only": "OFFICE NOOK"}, {"at": [-22.21, 1.8, -4.62], "name": "75-inch TV and media console", "value": 1100, "only": "LIVING ROOM"}, {"at": [-20.96, -5.0, 6.69], "name": "Teal square ottoman", "value": 180, "only": "LIVING ROOM"}, {"at": [-25.68, -3.6, 9.9], "name": "Cream L-shaped sectional", "value": 1900, "only": "LIVING ROOM"}, {"at": [-12.01, -0.8, 9.95], "name": "Floor lamp and glass side table", "value": 160, "only": "LIVING ROOM"}], "fly": {"s": 5.4, "y": [-5.6, 3.5]}}
@@ -472,7 +473,7 @@ const $ = (id) => document.getElementById(id);
   $("ls-title").textContent = HOME.listing.title;
   // A scanned home is not a concept home: its own facts say which it is.
   // (Where the maker does not say, neither do we.)
-  $("ls-kind").textContent = HOME.id === "penthouse" ? "Concept home, demo listing" : HOME.listing.facts.some((f) => /\bscan\b/i.test(f)) ? "3D scan, demo listing" : "3D scene, demo listing";
+  $("ls-kind").textContent = HOME.id === "penthouse" ? "Concept home, not for sale" : HOME.listing.facts.some((f) => /\bscan\b/i.test(f)) ? "3D scan, not for sale" : "3D scene, not for sale";
   $("ls-facts").replaceChildren(...HOME.listing.facts.map((f) => { const sp = document.createElement("span"); sp.textContent = f.replace(/ · /g, ", "); return sp; }));
   $("homefacts").textContent = HOME.listing.facts.map((f) => f.replace(/ · /g, ", ") + ".").join(" ");
   $("ls-price").textContent = HOME.listing.price;
@@ -480,14 +481,14 @@ const $ = (id) => document.getElementById(id);
   const a = document.createElement("a"); a.href = HOME.credit.url; a.target = "_blank"; a.rel = "noopener"; a.textContent = HOME.credit.text;
   const by = document.createElement("a"); by.href = "https://creativecommons.org/licenses/by/4.0/"; by.target = "_blank"; by.rel = "noopener license"; by.textContent = "CC BY 4.0";
   a.textContent = HOME.credit.text.split(", CC BY 4.0")[0];
-  cr.append(a, ", ", by, ", via SuperSplat. Price tags and drone route by Evalative.");
+  cr.append(a, ", ", by, ", via SuperSplat. Price tags and camera route by Evalative.");
   const box = $("homes");
   HOUSES.forEach((h) => {
     const b = document.createElement("a"); b.className = "home-chip"; b.textContent = h.name;
     b.href = "?home=" + encodeURIComponent(h.id); if (h === HOME) b.setAttribute("aria-current", "true");
     box.appendChild(b);
   });
-  document.title = HOME.name + " | Evalative drone tour";
+  document.title = HOME.name + " in 3D | Evalative";
 })();
 const usd = (n) => "$" + Math.round(n).toLocaleString("en-US");
 const debug = new URLSearchParams(location.search).has("debug");
@@ -576,7 +577,7 @@ function setBar(v) {
 function markReady() {
   if (sceneReady || failed) return;
   sceneReady = true; setBar(1);
-  $("takeoff").disabled = false; $("takeoff-label").textContent = "Take off"; $("loadmsg").textContent = "Ready for take-off";
+  $("takeoff").disabled = false; $("takeoff-label").textContent = "Start the walk"; $("loadmsg").textContent = "Ready";
 }
 const loadTimer = setInterval(() => {
   if (sceneReady || failed) { clearInterval(loadTimer); return; }
@@ -664,11 +665,11 @@ const v = new pc.Vec3(), sp = new pc.Vec3(), want = new pc.Vec3();
 
 const picksTotal = () => [...picks].reduce((a, i) => a + ITEMS[i].value, 0);
 function refreshSum(from) {
-  $("sumlabel").textContent = manual ? "Your picks, demo prices" : "Furniture tagged so far, demo prices";
+  $("sumlabel").textContent = manual ? "Your picks, demo prices" : "Total so far, demo prices";
   countUp($("sum"), from, manual ? picksTotal() : sum);
 }
 function cut(then) { cutting = true; $("cut").style.opacity = 1; setTimeout(() => { then(); $("cut").style.opacity = 0; cutting = false; }, 380); }
-const recLabel = () => { $("reclabel").textContent = recorder ? "Recording" : paused ? "Paused" : "Live"; };
+const recLabel = () => { $("reclabel").textContent = recorder ? "Recording" : paused ? "Paused" : "Playing"; };
 window.evalativePaused = () => paused;
 // Presenter keys (autopilot only): P pauses on the current shot, R restarts the tour from the first shot.
 window.addEventListener("keydown", (e) => {
@@ -695,7 +696,7 @@ window.evalativeProbe = (i) => { const p3 = new pc.Vec3(...ITEMS[i].at), s3 = ne
 $("mode").addEventListener("click", () => {
   const goManual = !manual;
   $("mode").classList.toggle("is-on", goManual);
-  $("mode-label").textContent = goManual ? "Back to autopilot" : "Fly it yourself";
+  $("mode-label").textContent = goManual ? "Back to the guided walk" : "Steer it yourself";
   if (goManual) {
     const f = cam.forward; yaw = yawT = Math.atan2(-f.x, -f.z); pitch = pitchT = Math.asin(Math.max(-1, Math.min(1, f.y)));
     vel.set(0, 0, 0); manual = true; document.body.classList.add("manual");
@@ -761,7 +762,7 @@ $("record").addEventListener("click", () => {
   recorder.onstop = () => {
     const a = document.createElement("a");
     a.href = URL.createObjectURL(new Blob(chunks, { type: recorder.mimeType || "video/webm" }));
-    a.download = "evalative-flight.webm"; a.click();
+    a.download = "evalative-3d-walk.webm"; a.click();
     recorder = null; document.body.classList.remove("recording");
     $("record").setAttribute("aria-pressed", "false"); $("record-label").textContent = "Record"; recLabel();
   };

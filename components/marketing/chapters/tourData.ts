@@ -1,13 +1,14 @@
 // components/marketing/chapters/tourData.ts
 //
-// Data for chapter 07, the virtual drone tour (build-spec §2; the owner moved
-// it from the first to the last chapter on 23 Dec 2026).
+// Data for chapter 05, "See it in 3D" (build-spec §2). The film shows, in a
+// 3D home, what the dashboard does: one price at a time, then the total (the
+// owner's idea of 23 Dec 2026). It is the same sum, not the same home.
 //
 // The film is OUR render of "Residence | A Place That Never Existed" by
 // Gezin Studio (SuperSplat 79758e9e, CC BY 4.0): a COMPUTER-GENERATED
 // concept home, not a real, scanned or American home. Every price in it is
 // a demo value from the /tours demo (public/tours/tours.html, home id
-// "penthouse"). Copy rule for chapter 07's own text: never "scan", "real
+// "penthouse"). Copy rule for the chapter's own text: never "scan", "real
 // home", "American home" or "live" (the credit line may use the scene's
 // title).
 //
@@ -43,9 +44,6 @@ export const TOUR_SCENE = {
 
 /** The live /tours demo opened on this home. Plain <a> (hard navigation): /tours is a rewrite to a static page. */
 export const TOUR_DEMO_HREF = "/tours?home=penthouse";
-export const TOUR_ALL_HREF = "/tours";
-/** Number of homes in the /tours demo (HOUSES in tours.html). */
-export const TOUR_HOME_COUNT = 6;
 
 /* ------------------------------------------------------------------ */
 /* Media (public/media/tour, all names versioned -v1, cached immutable) */
@@ -232,6 +230,21 @@ export function tourSummary(cut: TourCut): { count: number; total: number } {
   return { count: table.length, total: table[table.length - 1].total };
 }
 
+/** The three dearest kinds of piece, one from each room of the stills or beside it; the rest in one line, so the bill adds up. */
+export const BILL_ITEMS: readonly (readonly [label: string, item: TourItem])[] = [
+  ["Leather sofa", "Italian leather sofa"],
+  ["Dining table and chairs", "Dining table and 6 chairs"],
+  ["Kitchen island", "Stone kitchen island"],
+];
+
+/** The film's total as a short bill. */
+export function tourBill(cut: TourCut): { lines: readonly (readonly [label: string, value: number])[]; total: number } {
+  const { count, total } = tourSummary(cut);
+  const named = BILL_ITEMS.map(([label, item]) => [label, TOUR_ITEM_VALUES[item]] as const);
+  const rest = total - named.reduce((sum, [, value]) => sum + value, 0);
+  return { lines: [...named, [`${count - named.length} more pieces`, rest]], total };
+}
+
 const usd = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
 export const formatUSD = (n: number): string => usd.format(n);
 
@@ -333,37 +346,41 @@ export function stillIndexAt(v: number): number {
  * at 27% of the height, landscape tags stay above 75%).
  */
 export const BEATS: readonly { id: string; text: string; from: number; to: number }[] = [
-  { id: "beat-1", text: "Walk through a home before you walk in. Here's a demo.", from: 0, to: 0.36 },
-  { id: "beat-2", text: "A virtual drone glides room to room through a computer\u2011generated 3D home.", from: 0.38, to: 0.57 },
-  { id: "beat-3", text: "Each piece we tagged gets a price as it comes into view. These are demo prices.", from: 0.59, to: 0.76 },
-  { id: "beat-4", text: "One pass. Every tagged piece priced.", from: 0.78, to: 0.92 },
+  { id: "beat-1", text: "This is a demo home in 3D. We go through it one piece at a time.", from: 0, to: 0.36 },
+  { id: "beat-2", text: "Each piece gets a price, and the total goes up.", from: 0.38, to: 0.57 },
+  { id: "beat-3", text: "Living room, dining room, kitchen: the total keeps going up.", from: 0.59, to: 0.76 },
+  { id: "beat-4", text: "At the end, one clear total. Your dashboard adds up your monthly costs the same way.", from: 0.78, to: 0.92 },
 ];
 
 export const TOUR_COPY = {
-  skip: "Skip the tour film",
+  skip: "Skip the 3D film",
   /** Label on the film's sheet, throughout the track, and beside the stills. */
   cornerLabel: "Demo prices, concept home",
   /** Quiet cue under the window before the scroll starts. */
-  scrollCue: "Scroll to fly through",
+  scrollCue: "Scroll to walk through",
   /** Caption of the running total. Never "value" or "estimate". */
   totalCaption: "Demo furniture total",
-  /** Under the total, on the film's last frame and after the film. */
-  piecesLine: (count: number) => `${count} pieces priced in one pass`,
+  /** Under the total, on the film's last frame. */
+  piecesLine: (count: number) => `${count} pieces, one total`,
   stageEndNote: "Demo prices on a concept home",
-  /** Heading of the slide show after the film. */
-  stills: "Three stills from the demo flight",
-  /** Beside the total (owner decision). */
-  disclaimer: "Demo prices on a computer-generated concept home. Not a valuation, not a verdict.",
-  cta: "Fly it yourself",
+  /** Heading of the slide show that stands in for the film. */
+  stills: "Three rooms, one price at a time",
+  /** Heading over the two totals after the film. */
+  same: ["Same idea.", "Your home, your numbers."],
+  explain:
+    "The 3D home adds up its furniture. Your dashboard adds up what your home costs you. Change a number, and the total changes with it.",
+  /** Under the two totals (owner decision). */
+  disclaimer: "The 3D home is a computer-generated concept home with demo prices. It isn't your home, and it doesn't change your answer.",
+  cta: "Walk through it yourself",
   // "large download" until the transfer size of /tours?home=penthouse is measured (build-spec §2.4 review fix).
-  ctaNote: "Opens the interactive 3D demo. It is a large download, so Wi-Fi is best.",
-  secondary: `See all ${TOUR_HOME_COUNT} demo homes`,
+  ctaNote: "The 3D home is a large download, so Wi-Fi is best.",
+  secondary: "See these costs in the dashboard",
 } as const;
 
 /**
  * CC BY 4.0 attribution (build-spec §2.4): creator, title, link, licence
  * link and "indicate changes". Shown in every mode. This is the only place
- * chapter 07 may use the scene's own title.
+ * the chapter may use the scene's own title.
  */
 export const TOUR_CREDIT = {
   before: "Fly-through rendered by Evalative from ",

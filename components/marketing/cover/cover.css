@@ -383,7 +383,7 @@ html:not(.js) .cover-card__tabs {
   letter-spacing: -0.01em;
   color: #fffaf0;
 }
-/* Phones: the longest verdict ("Renovate the kitchen now") fits on one line, so the card keeps its height. */
+/* Phones: the longest verdict ("The kitchen can pay off") fits on one line, so the card keeps its height. */
 @media (max-width: 639px) {
   .cover-card__verdict {
     font-size: min(32px, calc((100vw - 82px) / 10.4));

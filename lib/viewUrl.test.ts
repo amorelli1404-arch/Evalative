@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { WORKSPACE_ANCHORS, WORKSPACE_SECTIONS } from "./workspaceNav";
-import { VIEW_PARAM, buildViewHref, buildViewSearch, hasViewParam, viewFromSearch } from "./viewUrl";
+import { DECISION_PARAM, VIEW_PARAM, buildViewHref, buildViewSearch, decisionFromSearch, hasViewParam, viewFromSearch } from "./viewUrl";
 
 describe("viewFromSearch", () => {
   test("opens the dashboard home when the query string names no view", () => {
@@ -32,6 +32,24 @@ describe("viewFromSearch", () => {
     expect(viewFromSearch("view=valuation").view).toBe("valuation");
     expect(viewFromSearch("?ref=a&view=rental&x=1").view).toBe("rental");
     expect(viewFromSearch("?view=%20cma%20").view).toBe("cma");
+  });
+});
+
+describe("decisionFromSearch", () => {
+  test("reads each of the four decisions beside the view", () => {
+    for (const id of ["rent_vs_buy", "sell_vs_rent", "renovate_vs_sell", "refinance"]) {
+      expect(decisionFromSearch(`?view=capital_decision&${DECISION_PARAM}=${id}`)).toBe(id);
+    }
+  });
+
+  test("is null for a missing, empty, unknown or hostile value", () => {
+    for (const search of ["", "?view=capital_decision", "?decision=", "?decision=nonsense", "?decision=__proto__", "?decision=constructor"]) {
+      expect(decisionFromSearch(search), search).toBeNull();
+    }
+  });
+
+  test("stays in the address when another view opens", () => {
+    expect(buildViewSearch("?view=capital_decision&decision=refinance", "rental")).toBe("?view=rental&decision=refinance");
   });
 });
 

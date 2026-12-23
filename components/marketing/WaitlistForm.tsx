@@ -1,7 +1,7 @@
 "use client";
 
 import { useId, useState } from "react";
-import { buttonProps, StatusTag } from "./ui";
+import { buttonProps } from "./ui";
 import "./pricing.css";
 
 /**
@@ -10,9 +10,8 @@ import "./pricing.css";
  * Email waitlist for the paid plans. Where the emails are stored has not
  * been decided yet, so the form only accepts emails once
  * NEXT_PUBLIC_WAITLIST_ENDPOINT is set (any service that accepts a JSON
- * POST, e.g. a Formspree form URL). Until then there is no form at all, only
- * a line that says so and why: nothing here looks as if it could be filled
- * in. There is never a success message for an email that wasn't stored
+ * POST, e.g. a Formspree form URL). Until then nothing is shown, here or by
+ * the parts around it (roadmapData.ts WAITLIST_OPEN). There is never a success message for an email that wasn't stored
  * (design brief §6.1).
  *
  * One pill with the field and the button in it (below 520px, two pills). It
@@ -37,18 +36,7 @@ export default function WaitlistForm({ plan }: { plan: Plan }) {
   const [state, setState] = useState<State>("idle");
   const [error, setError] = useState("");
 
-  if (ENDPOINT === "") {
-    return (
-      <div className="waitlist">
-        <StatusTag tone="soon" onDark>
-          Waitlist not open yet
-        </StatusTag>
-        <p className="waitlist__note">
-          We&apos;re still choosing a safe place to keep email addresses. We won&apos;t collect any until we have one.
-        </p>
-      </div>
-    );
-  }
+  if (ENDPOINT === "") return null;
 
   if (state === "done") {
     return (

@@ -9,6 +9,9 @@ import type { SampleDecision } from "./marketingSamples";
  * would print it. Every line is computed here from the same inputs the demo
  * engine uses, and calcTape.test.ts adds the printed lines up again: they
  * must give the printed result, and the printed result must be the card's.
+ *
+ * The site prints the rent-or-buy tape (method/figures.ts). The other two are
+ * kept as a check of the sample figures beside them.
  */
 
 export type TapeOp = "" | "+" | "−" | "×" | "÷" | "=";

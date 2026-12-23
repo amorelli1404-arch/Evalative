@@ -7,9 +7,9 @@ test.beforeEach(({}, info) => {
 
 test("chapter label, menu groups and the 7-segment bar", async ({ page }) => {
   await page.goto("/");
-  await scrollIntoChapter(page, "verdict", 300);
+  await scrollIntoChapter(page, "dashboard", 300);
   const label = page.locator("[data-chapter-label]");
-  await expect(label).toHaveText(/04\/07\s*·\s*See a sample verdict/);
+  await expect(label).toHaveText(/04\/07\s*·\s*See your dashboard/);
   await label.click();
   await expect(page.locator("#mobile-menu")).toBeVisible();
   await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest("[data-menu-chapters]")))).toBe(true);

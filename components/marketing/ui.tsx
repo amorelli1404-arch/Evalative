@@ -53,12 +53,11 @@ export function Lede({ children, onDark = false, className = "" }: { children: R
   );
 }
 
-type Tone = "sample" | "demo" | "soon" | "live";
+type Tone = "sample" | "demo" | "live";
 
 const TONE_LABEL: Record<Tone, string> = {
   sample: "Sample data",
   demo: "Demo prices",
-  soon: "Coming next",
   live: "Works today",
 };
 

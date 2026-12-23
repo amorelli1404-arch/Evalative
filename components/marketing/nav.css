@@ -162,7 +162,7 @@ html.motion-ok:not([data-name="menu"]) .site-header[data-overlay]:not([data-open
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 154px;
+  width: 180px;
   min-height: 44px;
   border: 1px solid transparent;
   border-color: color-mix(in srgb, var(--fg) 45%, transparent);
@@ -500,7 +500,7 @@ html:not(.js) .header-menu {
 }
 #nav-how {
   --w: 780px;
-  --shift: -10px;
+  --shift: 10px;
 }
 #nav-pricing {
   --w: 800px;
@@ -632,7 +632,7 @@ html:not(.js) .header-menu {
   object-fit: cover;
 }
 
-/* Drone tours: the film, and three homes to fly. */
+/* See it in 3D: the film, and three homes to walk through. */
 .nav-tours {
   display: grid;
   grid-template-columns: 340px 1fr;

@@ -34,7 +34,7 @@ async function measure(page: Page, roots = ROOTS, header = 76): Promise<string[]
         const el = n.parentElement;
         if (!el || !n.textContent?.trim() || el.closest("noscript, .sr-only, [inert], [aria-disabled=true]:not([aria-expanded]), details:not([open]) > :not(summary)")) continue;
         const cs = getComputedStyle(el);
-        if (cs.visibility === "hidden") continue;
+        if (cs.visibility === "hidden" || cs.clipPath === "inset(50%)") continue; // clipped away: words for screen readers beside a drawn mark
         let shown = 1;
         for (let p: Element | null = el; p; p = p.parentElement) shown *= Number(getComputedStyle(p).opacity);
         if (shown < 0.9) continue;
@@ -164,7 +164,7 @@ test("the three steps of the method keep AA contrast while the scene holds still
   await page.addStyleTag({ content: HIDE_TEXT });
   const { top, vh } = await page.locator("#how-it-works").evaluate((el) => ({ top: el.getBoundingClientRect().top + scrollY, vh: innerHeight }));
   await scrollToY(page, top - vh * 0.5, 900); // the title's entrance
-  for (const [at, step] of [[0.24, "You describe the home and your plans."], [1, "Formulas work out the answer."], [1.76, "You see a confidence score."]] as const) {
+  for (const [at, step] of [[0.24, "Tell us about the home."], [1, "We do the math."], [1.76, "You get a clear answer."]] as const) {
     await scrollToY(page, top + vh * at, 1100);
     await expect(page.locator(".method-steps [aria-current=step]")).toContainText(step);
     expect(await weakText(page)).toEqual([]);

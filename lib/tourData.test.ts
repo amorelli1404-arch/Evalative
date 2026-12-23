@@ -1,6 +1,6 @@
 // lib/tourData.test.ts
 //
-// Chapter 07 (virtual drone tour) honesty check, build-spec §2.3 / WP-C.
+// Chapter 05 ("See it in 3D") honesty check, build-spec §2.3 / WP-C.
 // Recomputes both running-total tables from the capture JSONs
 // (lib/__fixtures__/tour/, copied from the research media folder) and the
 // penthouse item values in public/tours/tours.html, and fails if
@@ -22,7 +22,6 @@ import {
   TOUR_DURATION,
   TOUR_FPS,
   TOUR_FRAMES,
-  TOUR_HOME_COUNT,
   TOUR_ITEM_VALUES,
   WINDOW_OPEN_END,
   runningTotalAt,
@@ -34,6 +33,7 @@ import {
   videoTimeAt,
   type TourCut,
 } from "../components/marketing/chapters/tourData";
+import { TOUR_HOME_COUNT } from "../components/marketing/tours/homes";
 
 const ROOT = process.cwd();
 
@@ -173,7 +173,7 @@ describe("scroll map", () => {
   });
 });
 
-describe("chapter 07 copy stays honest", () => {
+describe("chapter 05 copy stays honest", () => {
   const ownCopy = [
     ...BEATS.map((b) => b.text),
     ...Object.values(TOUR_COPY).map((v) => (typeof v === "function" ? v(11) : Array.isArray(v) ? v.join(" ") : String(v))),

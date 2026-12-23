@@ -15,6 +15,7 @@ import {
   type RenovateVsSellInputs,
 } from "../../lib/decisions";
 import { NATIONAL_ROI_BY_PROJECT, PROJECT_TYPES, type ProjectType } from "../../lib/premiumTypes";
+import { decisionFromSearch } from "../../lib/viewUrl";
 import { AssumptionFields, useAssumptions } from "./AssumptionsContext";
 import { Card, ChangingFigure, StatGrid, StatTile } from "./cards";
 import DecisionReportCard from "./DecisionReportCard";
@@ -86,6 +87,11 @@ const DEFAULT_MONTHS_OF_WORK = 3;
 
 /** Bottom-aligned, so a label that wraps does not push its field out of the row. */
 const FIELD_GRID = "grid grid-cols-2 gap-x-3 gap-y-4 md:gap-x-4 items-end";
+
+const FIRST_DECISION: DecisionId = "rent_vs_buy";
+
+/** The decision a link asks for (`&decision=refinance`), else the first. This view only ever mounts in the browser. */
+const openingDecision = (): DecisionId => (typeof window === "undefined" ? null : decisionFromSearch(window.location.search)) ?? FIRST_DECISION;
 
 /** The figures all four decisions read, with what owning costs a month beside them. */
 function SharedFigures({ onNavigate }: Pick<PanelProps, "onNavigate">) {
@@ -214,7 +220,7 @@ function DecisionEngine({ onNavigate }: PanelProps) {
     // A new project brings its own published cost and resale share.
     setRenovationEdits(({ renovationCost: _cost, valueAdded: _value, ...rest }) => rest);
   };
-  const [activeDecision, setActiveDecision] = useState<DecisionId>("rent_vs_buy");
+  const [activeDecision, setActiveDecision] = useState<DecisionId>(openingDecision);
 
   return (
     <div className={SPACE.block}>

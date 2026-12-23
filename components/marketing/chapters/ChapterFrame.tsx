@@ -3,10 +3,10 @@
 // The container every numbered chapter uses (build-spec §3.4 ChapterFrame,
 // motion.md §6.1). No motion of its own.
 //
-//   <section id="verdict" data-chapter="04" data-theme="ivory"
-//            aria-labelledby="verdict-title" class="chapter">
+//   <section id="dashboard" data-chapter="04" data-theme="ivory"
+//            aria-labelledby="dashboard-title" class="chapter">
 //     …ChapterIntro, the chapter body…
-//     <span id="verdict-end" data-chapter-end tabindex="-1"></span>
+//     <span id="dashboard-end" data-chapter-end tabindex="-1"></span>
 //   </section>
 //
 // - With `backdrop`, the chapter's photo shows through a veil of that colour.

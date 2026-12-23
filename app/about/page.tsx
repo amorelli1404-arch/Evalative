@@ -8,7 +8,7 @@ import LineReveal from "../../components/marketing/motion/LineReveal";
 import StaggerRise from "../../components/marketing/motion/StaggerRise";
 import EveningPage, { EveningSection } from "../../components/marketing/page/EveningPage";
 import Seen from "../../components/marketing/page/about/Seen";
-import { COMING_NEXT, ROADMAP_UPDATED, WORKS_TODAY } from "../../components/marketing/roadmapData";
+import { dashboardHref, decisionHref } from "../../components/marketing/dashboard/links";
 import { StatusTag, buttonProps } from "../../components/marketing/ui";
 import "../../components/marketing/independence.css"; // .dusk, the photo behind the independence statement
 import "../../components/marketing/page/about.css";
@@ -17,38 +17,35 @@ import "../../components/marketing/page/about.css";
  * app/about/page.tsx
  *
  * What Evalative is, stated as facts about Evalative (never as criticism
- * of agents, lenders or contractors). Behaviour is scoped to the sample
- * demo and sample dashboards: figures today are samples or the visitor's own. No
- * founding-member pricing or scarcity lines, and nothing about people
- * (not confirmed by the founder).
+ * of agents, lenders or contractors), and only what a visitor can do today:
+ * figures are samples or the visitor's own. No founding-member pricing or
+ * scarcity lines, and nothing about people (not confirmed by the founder).
  *
  *   a house at dusk   the promise
- *   dark ground       what it is, the questions it answers, how the demo works
+ *   dark ground       what it is, the questions it answers, how it works
  *   Long Beach        independence
- *   dark ground       what works today and what does not, what the numbers are
- *   the farmhouse     the way into the sample dashboards
- *
- * What works and what comes next is read from roadmapData.ts, never typed here.
+ *   dark ground       what the numbers are
+ *   the farmhouse     the way into the sample dashboard
  */
 
 export const metadata: Metadata = {
   title: "About",
   description:
-    "Evalative is an independent second opinion on renovating, selling, renting or buying a home. See what you can use today and what is planned.",
+    "Evalative is an independent second opinion on renovating, selling, renting or buying a home. We take no commissions and no referral fees.",
   alternates: { canonical: "/about" },
 };
 
 const QUESTIONS: { question: string; answer: string; href: string; link: string }[] = [
-  { question: "Should I renovate now or wait?", answer: "Compares what a project costs with how much of it comes back when you sell.", href: "/?decision=renovation_evaluation#demo", link: "Try the sample" },
-  { question: "Should I sell or rent it out?", answer: "Compares selling and investing the money with keeping the home and renting it out.", href: "/?decision=sell_vs_rent#demo", link: "Try the sample" },
-  { question: "Should I buy or keep renting?", answer: "Adds up the main costs of each choice over the years you plan to stay.", href: "/?decision=rent_vs_buy#demo", link: "Try the sample" },
-  { question: "Should I refinance or keep my rate?", answer: "Compares your loan with a new one, fees included. Only in the sample Max dashboard for now.", href: "/demo-dashboard-max?view=capital_decision", link: "Try it in Max" },
+  { question: "Should I renovate now or wait?", answer: "Compares what a project costs with how much of it comes back when you sell.", href: "/?decision=renovation_evaluation#demo", link: "See the answer" },
+  { question: "Should I sell or rent it out?", answer: "Compares selling now with keeping the home as a rental.", href: "/?decision=sell_vs_rent#demo", link: "See the answer" },
+  { question: "Should I buy or keep renting?", answer: "Adds up the main costs of each choice over the years you plan to stay.", href: "/?decision=rent_vs_buy#demo", link: "See the answer" },
+  { question: "Should I refinance or keep my rate?", answer: "Type in the rate and fees a lender offered you, and see which loan costs less.", href: decisionHref("refinance"), link: "Compare loans" },
 ];
 
 const STEPS = [
-  { title: "Pick a decision", body: "Choose what you're thinking about and answer one or two questions. The demo always uses the same sample home." },
-  { title: "Formulas do the math", body: "Loan payments, monthly costs, the rise in home prices and what a renovation brings back, all worked out from fixed sample figures." },
-  { title: "You get a plain answer", body: "A short verdict, the main reason behind it, and the one thing to do next. The full numbers are there if you want them." },
+  { title: "Give us the numbers", body: "The price, the loan, the rent and how long you plan to stay. Or start with our sample home." },
+  { title: "We do the math", body: "Loan payments, monthly costs, the rise in home prices and what a renovation brings back. Formulas, not guesses." },
+  { title: "You get a clear answer", body: "Which choice leaves you better off, why, and the one thing to do next. The full math is there if you want it." },
 ];
 
 /** A heading appears together with the text under it, which is there from the start. */
@@ -56,16 +53,11 @@ const IN_VIEW = "top 92%";
 
 const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
 const { homeValue, monthlyRent, interestRatePercent } = DEFAULT_ASSUMPTIONS;
-/** The sample home's numbers, shown with the second step. */
+/** The sample home's numbers, shown with the first step. */
 const NUMBERS = [
   { k: "Home value", v: usd(homeValue) },
   { k: "Rent a month", v: usd(monthlyRent) },
   { k: "Mortgage rate", v: `${interestRatePercent}%` },
-];
-
-const STATUS = [
-  { id: "today", title: "Works today", items: WORKS_TODAY },
-  { id: "next", title: "Not yet", items: COMING_NEXT },
 ];
 
 export default function AboutPage() {
@@ -86,11 +78,10 @@ export default function AboutPage() {
       <div data-hour="late" data-theme="ink" className="chapter mk-focus-dark about-ground">
         <StaggerRise className="wrap about-lead">
           <p data-rise="">
-            Evalative is a new, independent service. It gives you a second opinion on renovating, selling, renting or buying a home.
+            Your home is likely the biggest thing you own. Evalative shows you what each choice would cost or earn you, before you decide.
           </p>
           <div data-rise="">
-            <StatusTag tone="sample" onDark />
-            <p>Evalative is a working prototype. Today it runs on sample data or on numbers you type in. It doesn&apos;t look up real homes yet.</p>
+            <p>Open the dashboard with our sample home, or type in your own numbers. It&apos;s free to try, and you don&apos;t need an account.</p>
           </div>
         </StaggerRise>
 
@@ -117,7 +108,7 @@ export default function AboutPage() {
         <section aria-labelledby="steps-title" className="wrap about-steps">
           <div className="about-steps__text">
             <h2 id="steps-title" className="title">
-              <LineReveal text="How the quick demo works" start={IN_VIEW} />
+              <LineReveal text="How it works" start={IN_VIEW} />
             </h2>
             <StaggerRise as="ol" role="list">
               {STEPS.map((step, i) => (
@@ -128,7 +119,7 @@ export default function AboutPage() {
                   <div>
                     <h3 className="title title--sm">{step.title}</h3>
                     <p>{step.body}</p>
-                    {i === 1 ? (
+                    {i === 0 ? (
                       <div className="about-numbers">
                         <dl>
                           {NUMBERS.map((n) => (
@@ -165,50 +156,21 @@ export default function AboutPage() {
             <LineReveal text="We don't take commissions or referral fees." start={IN_VIEW} className="about-stand__second" />
           </h2>
           <StaggerRise className="about-stand__facts">
-            <p data-rise="">We plan to earn money from subscriptions, once Pro and Max open. Nothing we earn will depend on what you decide.</p>
-            <p data-rise="">
-              You can check our math. In the sample dashboards, each result shows the numbers behind it. Change one, and the result updates right
-              away.
-            </p>
+            <p data-rise="">Our business is the Pro and Max plans. Nothing we earn depends on what you decide.</p>
+            <p data-rise="">You can check our math. Every answer shows the numbers behind it. In the dashboard, change one and the result updates right away.</p>
           </StaggerRise>
         </div>
       </section>
 
       <div data-hour="late" data-theme="ink" className="chapter mk-focus-dark about-ground">
-        <section aria-labelledby="status-title" className="wrap about-status">
-          <div className="about-status__head">
-            <h2 id="status-title" className="title">
-              <LineReveal text="What works today, and what's next" start={IN_VIEW} />
-            </h2>
-            <p>Updated {ROADMAP_UPDATED}</p>
-          </div>
-          <div className="about-status__columns">
-            {STATUS.map((column) => (
-              <StaggerRise key={column.id} as="section" aria-labelledby={`status-${column.id}`} data-status={column.id}>
-                <h3 id={`status-${column.id}`} className="title title--sm">
-                  {column.title}
-                </h3>
-                <ul role="list">
-                  {column.items.map((item) => (
-                    <li key={item.title} data-rise="">
-                      <strong>{item.title}</strong>
-                      <span>{item.body}</span>
-                    </li>
-                  ))}
-                </ul>
-              </StaggerRise>
-            ))}
-          </div>
-        </section>
         <section aria-labelledby="numbers-title" className="wrap">
           <div className="about-means">
             <h2 id="numbers-title" className="title title--sm">
               What the numbers are, and aren&apos;t
             </h2>
             <p>
-              Today&apos;s results come from a sample home or from numbers you type in. They don&apos;t tell you what your home is worth. Once real data
-              is connected, results will still be estimates. They are not an appraisal, a loan offer or financial advice. Before you commit to
-              something big, check the numbers with a contractor, a lender or a local agent.
+              Every result is an estimate, as good as the numbers behind it. It isn&apos;t an appraisal, a loan offer or financial advice. Before you
+              commit to something big, check the numbers with a contractor, a lender or a local agent.
             </p>
           </div>
         </section>
@@ -217,16 +179,15 @@ export default function AboutPage() {
       <EveningSection hour="late" photo="farmhouse" labelledBy="try-title" className="about-end">
         <div className="wrap about-end__in">
           <h2 id="try-title" className="title">
-            <LineReveal text="Try it today" start={IN_VIEW} />
+            <LineReveal text="See it for yourself" start={IN_VIEW} />
           </h2>
           <div>
             <p className="lede">
-              You don&apos;t need an account to look around. Pro and Max aren&apos;t on sale yet, but you can open a sample of each dashboard and type
-              in your own numbers.
+              Open the dashboard, look around the sample home, then type in your own numbers. No account and no credit card needed.
             </p>
             <div className="about-end__ways">
-              <Link href="/demo-dashboard-pro?view=overview" {...dashboards}>
-                <span>Explore the sample dashboards</span>
+              <Link href={dashboardHref()} {...dashboards}>
+                <span>Open the sample dashboard</span>
               </Link>
               <Link href="/pricing" className="text-link">
                 See plans

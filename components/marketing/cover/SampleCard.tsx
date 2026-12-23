@@ -7,19 +7,15 @@ import { SAMPLES, SAMPLE_HOME, SAMPLE_ORDER, type SampleDecision } from "../../.
 /**
  * components/marketing/cover/SampleCard.tsx
  *
- * The cover's one glass card: the sample verdict for the decision picked in
- * its three tabs. Every figure comes from lib/marketingSamples.ts, which runs
- * the same engine as the demo. "3 of 4" is a real count: refinancing is only
- * in the sample Max dashboard for now.
+ * The cover's one glass card: the answer for the sample home, for the decision
+ * picked in its three tabs. Every figure comes from lib/marketingSamples.ts,
+ * which runs the same engine as the demo.
  *
  * The figures roll to their new value with NumberFlow (MIT). It is loaded
  * after the page is up; until then, and for screen readers, they are text.
  */
 
 type Flow = ComponentType<NumberFlowProps>;
-
-const READY = SAMPLE_ORDER.length;
-const NOT_IN_DEMO = 1; // refinance
 
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -63,16 +59,14 @@ export default function SampleCard({ decision, onDecision }: { decision: SampleD
   }, []);
 
   return (
-    <div role="group" aria-label="Sample verdict" className="cover-card" data-quiet="">
+    <div role="group" aria-label="Sample answer" className="cover-card" data-quiet="">
       <p className="cover-card__top">
-        <span>Sample verdict</span>
-        <span>
-          {READY} of {READY + NOT_IN_DEMO} decisions in the demo
-        </span>
+        <span>Sample answer</span>
+        <span>Pick a question</span>
       </p>
 
       <fieldset className="cover-card__tabs">
-        <legend className="sr-only">Pick a decision</legend>
+        <legend className="sr-only">Pick a question</legend>
         {SAMPLE_ORDER.map((id) => (
           <label key={id} htmlFor={`cover-decision-${id}`}>
             <input
@@ -97,13 +91,11 @@ export default function SampleCard({ decision, onDecision }: { decision: SampleD
             <dd>${SAMPLE_HOME.value.toLocaleString("en-US")}</dd>
           </div>
           <div>
-            <dt>Example confidence</dt>
-            <dd>
-              <Figure text={`${sample.confidence}%`} flow={flow} />
-            </dd>
+            <dt>Kept for</dt>
+            <dd>{SAMPLE_HOME.years} years</dd>
           </div>
           <div className="cover-card__figure">
-            <dt>{decision === "renovation_evaluation" ? "Of the cost comes back as home value" : sentence(sample.numberCaption)}</dt>
+            <dt>{decision === "renovation_evaluation" ? "Cost you get back, in a higher-priced area" : sentence(sample.numberCaption)}</dt>
             <dd>
               <Figure text={sample.number} flow={flow} />
             </dd>

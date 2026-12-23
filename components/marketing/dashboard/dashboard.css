@@ -1,8 +1,8 @@
-/* Chapter 04 "See a sample verdict" (chapters/ChVerdict.tsx): the photo has the
-   first screen; then one large sheet of glass comes up over it. What is
-   typeset on the sheet is in cards/cards.css. */
+/* Chapter 04 "See the dashboard" (chapters/ChDashboard.tsx): the photo has the
+   first screen; then one large sheet of glass comes up over it, with a page of
+   the sample dashboard on it. The tabs are in cards/cards.css. */
 
-.verdict-view {
+.board-view {
   position: relative;
   padding-bottom: clamp(72px, 13svh, 136px);
 }
@@ -10,7 +10,7 @@
    measured on (e2e/contrast-photo.spec.ts). First, dusk settles in the room
    towards the sheet. Its stops count from the foot of the opener (84svh), where
    title and lede stand, about 215px high. */
-.verdict-view::before {
+.board-view::before {
   content: "";
   position: absolute;
   inset: 0;
@@ -26,7 +26,7 @@
     rgb(var(--veil) / 0.56) 100%
   );
 }
-.verdict-view__open {
+.board-view__open {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -37,68 +37,100 @@
 }
 
 /* ---- The sheet ------------------------------------------------------------ */
-.verdict-sheet {
+.board-sheet {
   padding: 8px 20px 24px;
 }
-.verdict-sheet__head {
+.board-sheet__head {
   display: flex;
   flex-direction: column-reverse;
   border-bottom: 1px solid var(--line);
 }
-.verdict-sheet__head .status-tag {
+.board-sheet__head .status-tag {
   padding-top: 14px;
 }
-.verdict-sheet__panel {
+.board-sheet__panel {
   padding-block: 26px 28px;
   border-radius: 4px;
 }
-.verdict-sheet__panel:focus-visible {
-  outline: 2px solid var(--gold);
-  outline-offset: -2px;
+.board-page > .title {
+  text-wrap: balance;
 }
-.verdict-sheet__foot {
+.board-page > p {
+  max-width: 62ch;
+  margin-top: 10px;
+  font-size: 17px;
+  line-height: 1.6;
+  text-wrap: pretty;
+  color: var(--soft);
+}
+/* The page of the dashboard, as a window of its own on the glass. */
+.board-page__picture {
+  display: block;
+  margin-top: 22px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  padding: clamp(8px, 1.2vw, 16px) clamp(4px, 1vw, 14px) 0;
+  background-color: rgb(12 17 24); /* the dashboard's own ground, so the picture has no edge */
+  transition: border-color 200ms ease;
+}
+.board-page__picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.board-page__picture:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .board-page__picture:hover {
+    border-color: var(--gold);
+  }
+}
+.board-sheet__foot {
   display: flex;
   flex-direction: column-reverse;
   gap: 16px;
   padding-top: 24px;
   border-top: 1px solid var(--line);
 }
-.verdict-sheet__foot > p {
+.board-sheet__foot > p {
   font-size: 15px;
   line-height: 1.6;
   color: var(--soft);
 }
-.verdict-sheet__foot > p span {
+.board-sheet__foot > p span {
   display: inline-block;
-  text-wrap: balance;
+  text-wrap: pretty;
 }
-.verdict-sheet__foot > div {
+.board-sheet__foot > div {
   display: flex;
   flex-direction: column-reverse;
   align-items: stretch;
   gap: 8px;
 }
-.verdict-sheet__foot .text-link {
+.board-sheet__foot .text-link {
   align-self: center;
   white-space: nowrap;
 }
 @media (min-width: 640px) {
-  .verdict-sheet {
+  .board-sheet {
     padding: 12px 36px 32px;
   }
-  .verdict-sheet__head {
+  .board-sheet__head {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
     gap: 24px;
   }
-  .verdict-sheet__head .status-tag {
+  .board-sheet__head .status-tag {
     padding-top: 0;
   }
-  .verdict-sheet__panel {
+  .board-sheet__panel {
     padding-block: 32px 36px;
   }
-  .verdict-sheet__foot > div {
+  .board-sheet__foot > div {
     flex-direction: row-reverse;
     align-items: center;
     justify-content: flex-end;
@@ -107,7 +139,7 @@
 }
 @media (min-width: 1024px) {
   /* Wide windows: only the side the words stand on is dark, the room and the sea stay clear. */
-  .verdict-view::before {
+  .board-view::before {
     background: linear-gradient(
       180deg,
       rgb(var(--veil) / 0.36) 0,
@@ -118,7 +150,7 @@
     );
   }
   /* As far as the lede reaches: 712px from the left at 1024. */
-  .verdict-view::after {
+  .board-view::after {
     content: "";
     position: absolute;
     inset: 0 0 auto;
@@ -128,51 +160,59 @@
     -webkit-mask-image: linear-gradient(180deg, rgb(0 0 0 / 0.5), #000 45%, #000 76%, transparent);
     mask-image: linear-gradient(180deg, rgb(0 0 0 / 0.5), #000 45%, #000 76%, transparent);
   }
-  .verdict-sheet {
+  .board-sheet {
     padding: 14px 48px 36px;
   }
-  .verdict-sheet__panel {
+  .board-sheet__panel {
     padding-block: 40px 44px;
   }
-  .verdict-sheet__foot {
+  .board-sheet__foot {
     flex-direction: row;
     align-items: center;
     justify-content: space-between;
     gap: 32px;
     padding-top: 28px;
   }
-  .verdict-sheet__foot > div {
+  .board-sheet__foot > div {
     flex-direction: row;
   }
 }
 
-/* The tabs and both buttons need JS; without it the sheet is one plain sample. */
-html:not(.js) .verdict-sheet :is(.quiet-tabs, .verdict-sheet__foot > div) {
+/* The tabs need JS; without it, and on paper, the three pages follow one another. */
+@media print {
+  .board-page[hidden] {
+    display: block;
+  }
+  .board-page + .board-page {
+    margin-top: 40px;
+  }
+}
+html:not(.js) .board-sheet :is(.quiet-tabs, .board-sheet__foot button) {
   display: none;
 }
-html:not(.js) .verdict-sheet__head {
+html:not(.js) .board-page[hidden] {
+  display: block;
+}
+html:not(.js) .board-page + .board-page {
+  margin-top: 40px;
+}
+html:not(.js) .board-sheet__head {
   padding-block: 10px 14px;
 }
 
-/* One entrance: the sheet rises, the line is drawn. (The figure counts by itself, numbers/Figure.tsx.) */
-html.motion-ok .verdict-sheet:not([data-seen]) {
+/* One entrance: the sheet rises. */
+html.motion-ok .board-sheet:not([data-seen]) {
   transform: translateY(64px);
 }
-html.motion-ok .verdict-sheet__panel:not([data-seen]) .part__line::after {
-  transform: scaleX(0);
-}
-html.motion-ok .verdict-sheet {
+html.motion-ok .board-sheet {
   transition: transform 1100ms var(--ease-enter);
-}
-html.motion-ok .verdict-sheet .part__line::after {
-  transition: transform 1300ms var(--ease-enter);
 }
 
 @media print {
-  .verdict-view__open {
+  .board-view__open {
     min-height: 0;
   }
-  .verdict-sheet__foot > div {
+  .board-sheet__foot > div {
     display: none;
   }
 }

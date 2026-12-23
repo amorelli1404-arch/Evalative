@@ -118,7 +118,7 @@ test("a footer link to a place on the page takes the keyboard there", async ({ p
   test.skip(info.project.name.startsWith("webkit"), "Tab skips links in WebKit");
   await page.goto("/", { waitUntil: "load" });
   const links = page.locator(".last nav a[href^='/#']");
-  for (const [name, target] of [["Pricing", "pricing"], ["Planned data sources", "method-sources-title"], ["What works today", "works-today"]]) {
+  for (const [name, target] of [["Pricing", "pricing"], ["How it works", "how-it-works"], ["What you can do today", "works-today"]]) {
     const link = links.filter({ hasText: name });
     await link.focus();
     await page.keyboard.press("Enter");
@@ -128,13 +128,12 @@ test("a footer link to a place on the page takes the keyboard there", async ({ p
   }
 });
 
-test("it says that the house is not the sample home, and its button leads to the sample", async ({ page }) => {
+test("it says that the house is not the sample home, and its button opens the sample dashboard", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   await toLast(page);
   await expect(page.locator(".last__ask")).toContainText("Photo: Essex, Massachusetts, not the sample home");
-  await page.locator(".last").getByRole("link", { name: "Try the sample" }).click();
-  await expect(page.locator("[data-demo-card]")).toBeInViewport();
-  await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest("[data-demo-card]")))).toBe(true);
+  await page.locator(".last__ask").getByRole("link", { name: "Open the sample dashboard" }).click();
+  await expect(page).toHaveURL(/\/demo-dashboard-max\?view=capital_decision/);
 });
 
 test("the photo is there when one arrives", async ({ page }, info) => {

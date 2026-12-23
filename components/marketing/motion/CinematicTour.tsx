@@ -2,7 +2,7 @@
 
 // components/marketing/motion/CinematicTour.tsx
 //
-// Chapter 07's film: "window opens, then fly". A 16:9 window as wide as the
+// Chapter 05's film: "window opens, then fly". A 16:9 window as wide as the
 // page's measure shows the poster; as the visitor scrolls it grows to
 // full-bleed, then the scroll scrubs our pre-rendered fly-through of a
 // COMPUTER-GENERATED concept home with demo prices. One sheet of dark glass
@@ -25,8 +25,8 @@
 //            crossfades three stills at the room changes and the total still
 //            steps.
 //   static   no JS, reduced motion (also when switched on mid-visit), or the
-//            gate fails. No film: the slide show of the three rooms that
-//            follows it in every mode (tours/RoomSlides.tsx) stands in for it.
+//            gate fails. No film: the slide show of the three rooms
+//            (tours/RoomSlides.tsx, otherwise hidden by tours.css) stands in for it.
 //
 // Honesty: every figure comes from tourData.ts, from the table of the file
 // actually shown (landscape 11 / $65,900, portrait 10 / $63,000; stills and
@@ -47,7 +47,7 @@
 //
 // Accessibility: the video and the figures on the sheet are aria-hidden;
 // their content exists as text (the captions here, the sr-only total sentence
-// after the film). The first focusable item in the track is "Skip the tour
+// after the film). The first focusable item in the track is "Skip the 3D
 // film" -> what follows it. Nothing in the track takes focus on scroll.
 //
 // Header: dispatches window "evalative:cinema" { active } on the track's

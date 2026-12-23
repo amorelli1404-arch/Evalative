@@ -177,15 +177,6 @@
   font-weight: 500;
   vertical-align: baseline;
 }
-.plan-table [scope="rowgroup"] {
-  text-wrap: balance;
-  padding-block: 48px 14px;
-  border-color: var(--line-strong);
-  font-family: var(--letters);
-  font-size: 1.875rem;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-}
 .plan-table [scope="row"] {
   text-wrap: balance;
 }
@@ -198,9 +189,6 @@
 }
 .plan-table__no {
   color: var(--quiet);
-}
-.plan-table__soon {
-  color: var(--gold-text);
 }
 .plan-table__pick {
   display: none;
@@ -316,12 +304,6 @@
       font-size: 15px;
       text-align: right;
     }
-    .plan-table [scope="rowgroup"] {
-      padding-top: 32px;
-    }
-    .plan-table tbody + tbody [scope="rowgroup"] {
-      padding-top: 52px;
-    }
     .plan-table__yes,
     .plan-table__no {
       display: inline-flex;
@@ -390,10 +372,6 @@
   .plan-table :is(th, td) {
     padding-block: 18px;
   }
-  .plan-table [scope="rowgroup"] {
-    padding-block: 60px 16px;
-    font-size: 2.125rem;
-  }
 }
 @media (hover: hover) and (pointer: fine) {
   .plan-table tbody tr:hover > :is(td, [scope="row"]) {
@@ -422,13 +400,6 @@
 }
 .pricing-detail__open .chapter-backdrop__frame {
   position: relative; /* it goes along with the words, so the house always stands above them */
-}
-.pricing-detail__open .pricing-head > div > p {
-  margin-top: 14px;
-  font-size: 17px;
-  font-weight: 500;
-  line-height: 1.5;
-  text-wrap: balance;
 }
 .pricing-detail__plans {
   position: relative;
@@ -463,13 +434,6 @@
     font-size: min(15px, 4.4vw);
   }
 }
-.paid-plan__terms {
-  max-width: 40ch;
-  margin-top: 16px;
-  font-size: 15px;
-  line-height: 1.6;
-  color: var(--quiet);
-}
 .paid-plan__lines {
   margin: 44px 0 0;
   padding: 0;
@@ -495,22 +459,11 @@
   text-wrap: pretty;
   color: var(--soft);
 }
-.paid-plan__state {
-  font-size: 14px;
-  font-weight: 500;
-  line-height: 1.4;
-}
-[data-status="planned"] > .paid-plan__state {
-  color: var(--gold-text);
-}
 @media (min-width: 640px) {
   .paid-plan__lines li {
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: baseline;
     padding-block: 26px 30px;
   }
   .paid-plan__lines p {
-    grid-row: 2;
     font-size: 17px;
   }
 }

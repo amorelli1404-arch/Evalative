@@ -2,7 +2,7 @@
 
 // components/marketing/decisions/DecisionBackdrop.tsx
 //
-// The photo behind the questions and the verdict. While the visitor chooses,
+// The photo behind the sample's answer. While the visitor chooses,
 // the chapter stands on its plain dark ground and nothing is loaded here. When
 // a sample starts, the chosen photo grows out of its place in the row until it
 // fills the window, and "Back" returns it there; from the cover or a shared

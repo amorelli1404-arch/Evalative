@@ -7,6 +7,7 @@
  * History API itself.
  */
 
+import type { DecisionId } from "./decisions";
 import { HOME_VIEW_KEY, resolveView, type ResolvedView } from "./workspaceNav";
 
 export const VIEW_PARAM = "view";
@@ -21,6 +22,16 @@ export function viewFromSearch(search: string): ResolvedView {
   const value = new URLSearchParams(search).get(VIEW_PARAM);
   if (value === null) return HOME;
   return resolveView(value.trim()) ?? HOME;
+}
+
+/** Which of the four decisions the Capital decisions view opens on: `&decision=refinance`. */
+export const DECISION_PARAM = "decision";
+const DECISION_IDS: readonly DecisionId[] = ["rent_vs_buy", "sell_vs_rent", "renovate_vs_sell", "refinance"];
+
+/** The decision a query string asks for, or null for a missing or unknown one. */
+export function decisionFromSearch(search: string): DecisionId | null {
+  const value = new URLSearchParams(search).get(DECISION_PARAM);
+  return DECISION_IDS.find((id) => id === value) ?? null;
 }
 
 /** Whether the query string names a view at all, known or not. */

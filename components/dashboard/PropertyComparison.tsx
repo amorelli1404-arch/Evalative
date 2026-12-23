@@ -27,6 +27,11 @@ const LOADING = (
   </Skeleton>
 );
 
+const LIVE_DESCRIPTION =
+  "Every property you've saved, on the same measures. Figures come from each property's own synced data and the mortgage details you've entered for it.";
+/** Homes saved in the browser are compared on their own page, not here. */
+const DEMO_DESCRIPTION = "Example homes, on the same measures. To compare homes you've saved with your own numbers, open All properties.";
+
 export default function PropertyComparison({ onNavigate }: PanelProps) {
   const { connectedProperty } = useAssumptions();
   const portfolio = usePortfolioSource();
@@ -39,7 +44,7 @@ export default function PropertyComparison({ onNavigate }: PanelProps) {
         level="view"
         eyebrow="Comparisons"
         title="Which of your properties is the better investment?"
-        description="Every property you've saved, on the same measures. Figures come from each property's own synced data and the mortgage details you've entered for it."
+        description={sourced.isDemo ? DEMO_DESCRIPTION : LIVE_DESCRIPTION}
       />
       <div>
         <SourcedContent sourced={sourced} subject="your saved properties" skeleton={LOADING} onNavigate={onNavigate}>

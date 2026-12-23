@@ -6,36 +6,34 @@ import { useSeen } from "../cards/useSeen";
 import ChapterIntro from "../chapters/ChapterIntro";
 import { PHOTOS } from "../chapters/photos";
 import { StatusTag } from "../ui";
-import { CONFIDENCE, HOME_ROWS, SCORE_ROWS, SUM_RESULT, SUM_ROWS, type Row } from "./figures";
+import { ANSWER, ANSWER_FIGURE, ANSWER_ROWS, ANSWER_SHARE, HOME_ROWS, SUM_RESULT, SUM_ROWS, type Row } from "./figures";
 import { useFold, usePinned, useSceneStep } from "./usePinnedScene";
 
 /**
  * components/marketing/method/MethodScene.tsx
  *
- * The opener of chapter 05 and the three steps that are built, each with what
- * it gives on a sheet of glass: the home's details, the calculation, the score.
+ * The opener of chapter 06 and its three steps, each with what it gives on a
+ * sheet of glass: the home's details, the calculation, the answer.
  *
  * One markup, two layouts (method.css). With room and motion the scene stands
  * still for two more screens: the steps on the left, one photo with one sheet
  * on the right, and the scroll brings the next step. Everywhere else (phones,
  * low windows, reduced motion, no JS) the steps follow one another, each with
  * its own sheet. The words are the same.
- *
- * The tense of every sentence is deliberate: what is not live says so.
  */
 
 const STEPS = [
   {
-    title: "You describe the home and your plans.",
-    body: "The demo uses one sample home. In a sample dashboard you can type in your own numbers. Looking up addresses comes later.",
+    title: "Tell us about the home.",
+    body: "The price, the loan, the rent and how long you plan to stay. Or start with our sample home.",
   },
   {
-    title: "Formulas work out the answer.",
-    body: "Each decision has its own formulas, and we check that they add up correctly. We haven\u2019t compared the results with real home sales yet. That comes later.",
+    title: "We do the math.",
+    body: "Plain formulas, not guesses. You can see every line of the sum and check it yourself.",
   },
   {
-    title: "You see a confidence score.",
-    body: "In the demo, the score is only an example. With real data, it will show how certain our estimates are. If a figure we need is missing, you\u2019ll see \u201cnot enough data\u201d.",
+    title: "You get a clear answer.",
+    body: "Which choice leaves you better off, by how much, and what to do next. In the dashboard, change a number and the answer changes with it.",
   },
 ];
 
@@ -73,14 +71,14 @@ const SHEETS: { title: string; content: ReactNode }[] = [
     ),
   },
   {
-    title: "Confidence",
+    title: ANSWER,
     content: (
       <>
-        <p className="figure method-score">{CONFIDENCE}%</p>
+        <p className="figure method-score">{ANSWER_FIGURE}</p>
         <div className="method-gauge" aria-hidden="true">
-          <span style={{ "--score": CONFIDENCE / 100 } as CSSProperties} />
+          <span style={{ "--score": ANSWER_SHARE } as CSSProperties} />
         </div>
-        <Rows rows={SCORE_ROWS} />
+        <Rows rows={ANSWER_ROWS} />
       </>
     ),
   },
@@ -114,7 +112,7 @@ export default function MethodScene() {
           <div className="method-stage">
             <ChapterIntro id="how-it-works" cta={null} className="method-intro" />
             <div className="method-line" aria-hidden="true" />
-            <ol className="method-steps" aria-label="Steps 1 to 3 of 5, from your answers to a verdict">
+            <ol className="method-steps" aria-label="Three steps, from your numbers to an answer">
               {STEPS.map(({ title, body }, i) => (
                 <li key={title} data-when={i === at ? "now" : i < at ? "before" : "after"} style={{ "--fold": `${fold[i] ?? 0}px` } as CSSProperties}>
                   <div className="method-step">

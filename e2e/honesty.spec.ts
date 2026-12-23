@@ -6,6 +6,7 @@ test("figures are tagged, the tour is labelled, no false CTAs or photos", async 
   await scrollThrough(page, 700, 40);
 
   for (const id of CHAPTER_IDS) {
+    if (id === "pricing") continue; // its figures are the plans' own prices
     const section = page.locator(`section#${id}`);
     const text = await section.innerText();
     if (!/\$\d|\d%/.test(text)) continue;

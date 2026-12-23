@@ -9,7 +9,7 @@
 //       chapter's name, the statement in large letters and three facts
 //     on the ground below it:
 //       ComparisonMatrix: a table (inner id "compare")
-//       ValueProps: what follows for the verdict and the numbers, as lines
+//       ValueProps: what follows for the answer and the numbers, as lines
 //
 // The statement is the picture's one large line, so the h2 stays small here
 // (independence.css). ChapterIntro's promise line is kept for screen readers

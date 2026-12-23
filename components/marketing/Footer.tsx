@@ -1,6 +1,7 @@
 import Link from "next/link";
 import Logo from "./Logo";
-import { COPYRIGHT_YEAR, STAGE_FACTS } from "./roadmapData";
+import { dashboardHref } from "./dashboard/links";
+import { COPYRIGHT_YEAR, SITE_FACTS } from "./roadmapData";
 import { PHOTO_CREDIT_LINE } from "./chapters/photos";
 import "./closing/footer.css";
 
@@ -20,7 +21,7 @@ import "./closing/footer.css";
  * It begins with the wordmark. On the homepage it has no ground of its own: it
  * stands on the photo of the last page (closing/LastPage.tsx, last-page.css).
  *
- * The status facts come from STAGE_FACTS, so they can't drift from the cover.
+ * The facts come from SITE_FACTS (roadmapData.ts).
  * The credit line is PHOTO_CREDIT_LINE from photos.ts. `data-site-footer` is
  * what useActiveChapter watches to hide the rail; `data-hour` keeps the
  * header dark over it (Header.tsx useHourUnderBar).
@@ -40,24 +41,20 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
     title: "Product",
     links: [
       { label: "Pricing", href: "/#pricing" },
-      { label: "Quick demo", href: "/#demo" },
-      { label: "Sample verdict", href: "/#verdict" },
-      { label: "Drone tours", href: "/#tours" },
-      { label: "Drone tour demo", href: "/tours", plain: true },
+      { label: "Sample dashboard", href: dashboardHref() },
+      { label: "See a sample answer", href: "/#demo" },
+      { label: "3D homes", href: "/tours", plain: true },
     ],
   },
   {
-    title: "Method",
+    title: "Help",
     links: [
       { label: "How it works", href: "/#how-it-works" },
-      { label: "Planned data sources", href: "/#method-sources-title" },
-      { label: "What works today", href: "/#works-today" },
+      { label: "What you can do today", href: "/#works-today" },
+      { label: "FAQ", href: "/faq" },
     ],
   },
 ];
-
-/** What is real today, in the order it is read. */
-const FACTS = [...STAGE_FACTS.slice(0, 3), { k: "Data", v: "Sample data" }, ...STAGE_FACTS.slice(3)];
 
 export default function Footer() {
   return (
@@ -69,8 +66,7 @@ export default function Footer() {
               <Logo onDark height={30} />
             </p>
             <p>
-              Evalative helps you decide whether to renovate, sell, rent or buy a home in the United States, and shows you the math. It is an early version
-              that runs on sample data or your own numbers.
+              Evalative helps you decide whether to renovate, sell, rent or buy a home in the United States, and shows you the math.
             </p>
           </div>
           <nav id="site-links" aria-label="Footer">
@@ -88,7 +84,7 @@ export default function Footer() {
         </div>
 
         <dl data-footer-status="">
-          {FACTS.map((f) => (
+          {SITE_FACTS.map((f) => (
             <div key={f.k}>
               <dt>{f.k}</dt>
               <dd>{f.v}</dd>
@@ -100,7 +96,7 @@ export default function Footer() {
           <div>
             <p>
               Evalative is not a real-estate brokerage, lender or appraiser and does not provide financial, legal or tax advice. Figures on this site
-              come from a sample home, sample market data or numbers you type in. Tour listings and prices are made up for the demo.
+              come from a sample home, sample market data or numbers you type in. The 3D homes and their prices are demos.
             </p>
             <p>© {COPYRIGHT_YEAR} Evalative</p>
           </div>

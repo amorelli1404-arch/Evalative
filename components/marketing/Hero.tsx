@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState, type CSSProperties } from "react";
+import { useRef, useState, type CSSProperties, type MouseEvent } from "react";
 import type { SampleDecision } from "../../lib/marketingSamples";
 import { WORDMARK, WORDMARK_INK, WORDMARK_LETTERS } from "./brand/outlines";
 import CornerDetails from "./cover/CornerDetails";
@@ -29,12 +29,22 @@ import "./cover/cover.css";
 
 export type HeroDecision = SampleDecision;
 
-const HEADLINE = ["Renovate, sell, rent or buy?", "One independent verdict,", "with the math behind it."];
+const HEADLINE = ["Renovate, sell, rent or buy?", "One independent answer,", "with the math behind it."];
 
-export default function Hero({ onGetStarted }: { onGetStarted: (decision: HeroDecision) => void }) {
+/** `onAsk`: hand the decision picked on the card over to the sample (chapter 03). */
+export default function Hero({ onAsk }: { onAsk: (decision: HeroDecision) => void }) {
   const [decision, setDecision] = useState<HeroDecision>("rent_vs_buy");
   const rootRef = useRef<HTMLDivElement>(null);
   useCoverMotion(rootRef);
+
+  const goToDashboard = (e: MouseEvent) => {
+    if (!isModifiedClick(e) && scrollToChapter("dashboard")) e.preventDefault();
+  };
+  const ask = (e: MouseEvent) => {
+    if (isModifiedClick(e)) return;
+    e.preventDefault();
+    onAsk(decision);
+  };
 
   return (
     // The cover stays while the first chapter slides over it: .cover-act is one screen longer than the cover.
@@ -78,26 +88,12 @@ export default function Hero({ onGetStarted }: { onGetStarted: (decision: HeroDe
               ))}
             </h1>
             <p className="cover-actions">
-              {/* Without JS this opens the demo with its first question. */}
-              <a
-                href={`/?decision=${decision}#demo`}
-                className={`${buttonProps("gold").className} cover-button`}
-                onClick={(e) => {
-                  if (isModifiedClick(e)) return;
-                  e.preventDefault();
-                  onGetStarted(decision);
-                }}
-              >
-                <span>Get a sample verdict</span>
+              <a href="#dashboard" className={`${buttonProps("gold").className} cover-button`} onClick={goToDashboard}>
+                <span>See the dashboard</span>
               </a>
-              <a
-                href="#how-it-works"
-                className="cover-link"
-                onClick={(e) => {
-                  if (!isModifiedClick(e) && scrollToChapter("how-it-works")) e.preventDefault();
-                }}
-              >
-                How the verdict is made
+              {/* Without JS this is a link to the sample answers. */}
+              <a href={`/?decision=${decision}#demo`} className="cover-link" onClick={ask}>
+                See a sample answer
               </a>
             </p>
           </div>

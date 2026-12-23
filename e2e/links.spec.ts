@@ -34,11 +34,13 @@ for (const hash of ["works-today", "roadmap"]) {
 
 test("links to /tours are plain anchors (hard navigation)", async ({ page }) => {
   await page.route(/cloudfront\.net|superspl\.at/, (route) => route.abort());
-  await page.goto("/", { waitUntil: "load" });
-  await page.evaluate(() => ((window as unknown as { __spa: number }).__spa = 1));
-  const link = page.locator("footer").getByRole("link", { name: "Drone tour demo" });
-  await link.scrollIntoViewIfNeeded();
-  await Promise.all([page.waitForURL(/\/tours$/), link.click()]);
-  await page.waitForLoadState("domcontentloaded");
-  expect(await page.evaluate(() => (window as unknown as { __spa?: number }).__spa)).toBeUndefined();
+  for (const name of ["3D homes", "3D homes page"]) {
+    await page.goto("/", { waitUntil: "load" });
+    await page.evaluate(() => ((window as unknown as { __spa: number }).__spa = 1));
+    const link = page.locator("footer").getByRole("link", { name, exact: true });
+    await link.scrollIntoViewIfNeeded();
+    await Promise.all([page.waitForURL(/\/tours$/), link.click()]);
+    await page.waitForLoadState("domcontentloaded");
+    expect(await page.evaluate(() => (window as unknown as { __spa?: number }).__spa), name).toBeUndefined();
+  }
 });

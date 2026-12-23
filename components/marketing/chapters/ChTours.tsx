@@ -2,38 +2,32 @@
 
 // components/marketing/chapters/ChTours.tsx
 //
-// Chapter 7, "Virtual drone tours", the last one before the closing page:
+// Chapter 05 "See it in 3D": how the dashboard works, shown in a 3D home.
 //   1. Opener: the name, the promise line and the demo tag, short, in the
 //      film's own light (a blurred still), so that the film comes soon.
-//   2. The film (motion/CinematicTour), edge to edge, driven by the scroll.
-//   3. What follows it (#tours-end, the skip link's target): the three rooms
-//      as a slide show, then the total of the file actually shown with the
-//      disclaimer, "Fly it yourself" -> /tours?home=penthouse (plain <a>) and
-//      the CC BY 4.0 credit. Without the film (no JS, reduced motion,
-//      Save-Data) the slide show stands in for it.
+//   2. The film (motion/CinematicTour), edge to edge, driven by the scroll:
+//      one price at a time, then the total.
+//   3. What follows it (#tours-end, the skip link's target): the film's total
+//      beside the dashboard's (tours/TwoTotals), "Walk through it yourself" ->
+//      /tours?home=penthouse (plain <a>), the way into the dashboard, and the
+//      CC BY 4.0 credit. Without the film (no JS, reduced motion, Save-Data)
+//      the three rooms as a slide show stand in for it, before the totals.
 //
 // ChapterFrame renders no `{id}-end` sentinel here: the end block itself is
 // #tours-end.
 
+import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
 import { buttonProps } from "../ui";
 import CinematicTour, { type TourState } from "../motion/CinematicTour";
 import { useStaggerRise } from "../motion/StaggerRise";
+import { dashboardHref } from "../dashboard/links";
 import RoomSlides from "../tours/RoomSlides";
+import TwoTotals from "../tours/TwoTotals";
 import ChapterFrame from "./ChapterFrame";
 import ChapterIntro from "./ChapterIntro";
 import { getChapter } from "./chapters";
-import {
-  TOUR_ALL_HREF,
-  TOUR_COPY,
-  TOUR_CREDIT,
-  TOUR_DEMO_HREF,
-  TOUR_SCENE,
-  formatUSD,
-  tourSummary,
-  tourTotalSentence,
-  type TourCut,
-} from "./tourData";
+import { TOUR_COPY, TOUR_CREDIT, TOUR_DEMO_HREF, TOUR_SCENE, type TourCut } from "./tourData";
 import "../tours.css";
 
 export default function ChTours() {
@@ -46,7 +40,6 @@ export default function ChTours() {
   const def = getChapter("tours");
   const ctaLabel = def.cta?.label ?? TOUR_COPY.cta;
   const ctaHref = def.cta?.href ?? TOUR_DEMO_HREF;
-  const { count, total } = tourSummary(cut);
   const gold = buttonProps("gold");
 
   return (
@@ -73,33 +66,27 @@ export default function ChTours() {
         </div>
 
         <div className="wrap">
-          <div className="tours-total">
-            <div data-rise="">
-              <p className="tours-total__label">{TOUR_COPY.totalCaption}</p>
-              {/* The visible figures are aria-hidden; the sr-only sentence reads the same numbers once. */}
-              <div aria-hidden="true">
-                <p className="figure tours-total__figure" data-tour-end-total="">
-                  {formatUSD(total)}
-                </p>
-                <p className="tours-total__pieces">{TOUR_COPY.piecesLine(count)}</p>
-              </div>
-              <p className="sr-only" data-tour-total-sentence="">
-                {tourTotalSentence(cut)}
-              </p>
+          <div className="tours-same">
+            <div data-rise="" className="tours-same__head">
+              <h3 className="title">
+                <span>{TOUR_COPY.same[0]}</span> <span>{TOUR_COPY.same[1]}</span>
+              </h3>
+              <p className="lede">{TOUR_COPY.explain}</p>
             </div>
-
-            <div data-rise="" className="tours-total__side">
-              <p className="lede">{TOUR_COPY.disclaimer}</p>
-              <div className="tours-total__actions">
+            <TwoTotals cut={cut} />
+            <div data-rise="" className="tours-same__foot">
+              <div className="tours-same__actions">
                 {/* Plain <a>: /tours is a rewrite to a static page (hard navigation). */}
                 <a href={ctaHref} className={gold.className} style={gold.style}>
                   <span>{ctaLabel}</span>
                 </a>
-                <a href={TOUR_ALL_HREF} className="text-link">
+                <Link href={dashboardHref("financial")} className="text-link">
                   {TOUR_COPY.secondary}
-                </a>
+                </Link>
               </div>
-              <p className="tours-total__note">{TOUR_COPY.ctaNote}</p>
+              <p className="tours-same__note">
+                {TOUR_COPY.disclaimer} {TOUR_COPY.ctaNote}
+              </p>
             </div>
           </div>
 

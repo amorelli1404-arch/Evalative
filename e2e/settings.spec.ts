@@ -2,7 +2,7 @@ import { expect, isMobileProject, test } from "./fixtures";
 
 // People who change their browser: larger text, a page at 400%, high contrast, paper, no scripts.
 
-test("larger browser text: chapter 5 stands still only while its words fit the window", async ({ page }, info) => {
+test("larger browser text: chapter 6 stands still only while its words fit the window", async ({ page }, info) => {
   test.skip(isMobileProject(info), "the scene stands still on desktop only");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
@@ -24,6 +24,14 @@ test("larger browser text: chapter 5 stands still only while its words fit the w
       )
       .toBeGreaterThan(4);
   }
+  // While it stands still, every word is inside the window.
+  await expect(scene).toHaveCSS("position", "sticky");
+  const below = await scene.evaluate((el) => {
+    const words = Array.from(el.querySelectorAll(".method-intro > *, .method-steps, .method-glass"), (part) => part.getBoundingClientRect().bottom);
+    return Math.max(...words) - el.getBoundingClientRect().top - innerHeight;
+  });
+  expect(below).toBeLessThanOrEqual(0);
+  await page.evaluate(() => (document.documentElement.style.fontSize = "250%"));
   await expect(scene).toHaveCSS("position", "relative");
   await expect(page.locator(".method-step__title button")).toHaveCount(0);
   await page.evaluate(() => (document.documentElement.style.fontSize = ""));
@@ -50,23 +58,23 @@ test("larger browser text: the questions stay inside their photos", async ({ pag
         return Math.max(words.right - part.right, words.bottom - part.bottom, part.top - words.top, part.left - words.left);
       }),
   );
-  expect(out).toHaveLength(2); // the open one has room, and the planned one is no button
+  expect(out).toHaveLength(2); // the open one has room, and the one the dashboard answers is no button
   for (const over of out) expect(over).toBeLessThanOrEqual(1);
 });
 
-test("a page at 400%: the sample report scrolls as a whole", async ({ page }) => {
+test("a page at 400%: the dashboard's sheet fits the window, with its tabs and its button", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 256 });
   await page.goto("/");
   await expect(page.locator(".cover-act[data-stays]")).toBeAttached();
-  const button = page.getByRole("button", { name: "Open the full sample report" });
-  await button.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(1200); // the sheet rises into place
-  await button.click();
-  const report = page.locator(".report");
-  await expect(report).toBeVisible();
-  const [seen, all] = await report.evaluate((el) => [el.clientHeight, el.scrollHeight]);
-  expect(seen).toBeGreaterThan(200);
-  expect(all).toBeGreaterThan(seen);
+  const sheet = page.locator(".board-sheet");
+  await sheet.scrollIntoViewIfNeeded();
+  const over = await sheet.evaluate((el) =>
+    Array.from(el.querySelectorAll("[role=tab], .board-page:not([hidden]) *, .board-sheet__foot *"))
+      .filter((part) => part.getBoundingClientRect().right > innerWidth + 1)
+      .map((part) => part.outerHTML.slice(0, 80)),
+  );
+  expect(over).toEqual([]);
+  await expect(sheet.getByRole("link", { name: "Open the sample dashboard" })).toBeVisible();
 });
 
 test("on paper every billing answer is open", async ({ page, browserName }) => {

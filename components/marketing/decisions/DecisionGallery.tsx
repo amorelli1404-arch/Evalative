@@ -4,7 +4,7 @@
 //
 // The four decisions as four photographs side by side (stacked on phones and
 // tablets). One is open: wide, its question large, with one line about the
-// verdict and the gold button that starts the sample. Pressing another one
+// answer and the gold button that starts the question. Pressing another one
 // opens that instead; pointing at it does not.
 //
 //   <ul>
@@ -12,17 +12,18 @@
 //       <h3><button aria-expanded>       the question; the whole photo can be pressed
 //       <div>                            the line and the button, of the open one only
 //
-// Refinancing is not in the demo yet: a dimmed photo that says "Planned" and holds
-// no control.
+// Refinancing is answered in the dashboard: its photo stays narrow and holds one
+// link, straight to that page.
 //
 // Nothing is laid out again while one opens: every photo has the size it has
 // when open, and the row moves by transform and clip-path (decisions.css).
 
 import Image from "next/image";
+import Link from "next/link";
 import { useRef, type CSSProperties, type HTMLAttributes, type MouseEvent } from "react";
 import { useSeen } from "../cards/useSeen";
 import { PHOTOS } from "../chapters/photos";
-import { buttonProps, StatusTag } from "../ui";
+import { buttonProps } from "../ui";
 import { DECISIONS, demoHref, type Goal } from "./decisions";
 
 // Every photo is drawn 3:2 over the full height of its place, or over the width of a phone.
@@ -33,7 +34,7 @@ export interface DecisionGalleryProps {
   onOpen: (goal: Goal) => void;
   /** The gold button of the open one. */
   onStart: (e: MouseEvent<HTMLAnchorElement>, goal: Goal) => void;
-  /** The questions have taken its place: it keeps its room, unseen. */
+  /** The sample has taken its place: it keeps its room, unseen. */
   away: boolean;
 }
 
@@ -86,7 +87,7 @@ export default function DecisionGallery({ open, onOpen, onStart, away }: Decisio
                     <p>{d.gets}</p>
                     <a href={demoHref(d.goal)} data-decision-goal={d.goal} onClick={(e) => onStart(e, d.goal as Goal)} className={gold.className} style={gold.style}>
                       <span>
-                        See the sample verdict<span className="sr-only">: {d.question.join(" ")}</span>
+                        See the answer<span className="sr-only">: {d.question.join(" ")}</span>
                       </span>
                     </a>
                   </div>
@@ -94,11 +95,12 @@ export default function DecisionGallery({ open, onOpen, onStart, away }: Decisio
               ) : (
                 <>
                   <h3>{words}</h3>
-                  <div className="choice__soon">
-                    <StatusTag tone="soon" onDark>
-                      In the Max sample only
-                    </StatusTag>
-                    <span className="sr-only">{d.gets}</span>
+                  <div className="choice__away">
+                    {d.href ? (
+                      <Link href={d.href} className="text-link">
+                        See it in the dashboard<span className="sr-only">: {d.gets}</span>
+                      </Link>
+                    ) : null}
                   </div>
                 </>
               )}
@@ -106,7 +108,7 @@ export default function DecisionGallery({ open, onOpen, onStart, away }: Decisio
           );
         })}
       </ul>
-      <p className="choices__note">Illustrative photos. The demo uses one sample home. It doesn&apos;t look up real addresses yet.</p>
+      <p className="choices__note">Illustrative photos. The answers here are for one sample home. Use your own numbers in the dashboard.</p>
     </div>
   );
 }

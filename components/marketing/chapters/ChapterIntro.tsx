@@ -4,11 +4,11 @@
 //
 // The opener text block every chapter uses:
 //
-//   4 See a sample verdict   h2 id="{id}-title" tabIndex={-1}: the number small and
+//   4 See your dashboard   h2 id="{id}-title" tabIndex={-1}: the number small and
 //                            gold beside the name (aria-hidden), sr-only "Chapter 3: "
-//   A verdict gives you …    promise line
+//   One place for your home …  promise line
 //   • Sample data            StatusTag(s)
-//   ( Open the full … )      the one primary action
+//   ( Try it on the … )      the one primary action
 //
 // Text comes from chapters.ts, the look from evening.css (.title, .lede). The
 // photo is the chapter's <ChapterBackdrop/>.

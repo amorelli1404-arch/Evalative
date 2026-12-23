@@ -21,9 +21,10 @@ test("no motion classes, no film, everything visible and final", async ({ page }
   await expect(stills).toHaveCount(3);
   for (let i = 0; i < 3; i++) await expect(stills.nth(i)).toBeVisible();
 
-  // The verdict's number is final at once.
-  await scrollIntoChapter(page, "verdict", 1200, 50);
-  await expect(page.locator("#verdict-panel dd[data-on] .count__shown")).toHaveText(SAMPLES.rent_vs_buy.number, { timeout: 1000 });
+  // The dashboard's sheet is there at once, with its figure.
+  await scrollIntoChapter(page, "dashboard", 1200, 50);
+  await expect(page.locator(".board-sheet")).toHaveCSS("transform", "none", { timeout: 1000 });
+  await expect(page.locator("#board-panel")).toContainText(SAMPLES.rent_vs_buy.number.replace("+", ""));
 
   await scrollThrough(page, 600, 40);
   const hidden = await page.evaluate(() =>

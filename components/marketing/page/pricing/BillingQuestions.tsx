@@ -11,21 +11,16 @@ import { toggleSmoothly } from "./accordion";
 
 const BILLING_FAQ: { question: string; answer: string }[] = [
   {
-    question: "Do I need a credit card to start?",
-    answer:
-      "No. A free account needs no card, and you can open the demo and the sample dashboards without an account. Once real market data is connected, Free is planned to include 3 verdicts a month.",
+    question: "Will I be charged today?",
+    answer: "No. You can't buy Pro or Max yet. You can open both dashboards for free, without a credit card or an account.",
   },
   {
-    question: "Can I pay for Pro or Max today?",
-    answer: "Not yet. They'll go on sale once real market data is connected and we can take payments. Until then, nothing is charged.",
+    question: "Is there anything to cancel?",
+    answer: "No. Nothing is charged, so there's nothing to cancel or refund. You'll see the full terms before you ever pay.",
   },
   {
-    question: "What will the billing terms be?",
-    answer: "They aren't final yet. Before anyone is charged, our Terms page will explain how renewal, cancellation and refunds work.",
-  },
-  {
-    question: "Can I track more than one home?",
-    answer: "Yes, with your own numbers. In a sample dashboard you can save up to 12 homes in your browser and compare them. Looking up real homes by address is planned: one home on Pro, up to five on Max.",
+    question: "Can I compare more than one home?",
+    answer: "Yes. In the dashboard, open My Properties, then All properties. You can save up to 12 homes in your browser, with your own numbers, and see them side by side in one table.",
   },
 ];
 

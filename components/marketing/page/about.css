@@ -5,7 +5,6 @@
      .about-lead        what Evalative is
      .about-questions   four questions, each a line between hairlines
      .about-steps       the demo in three steps, beside one tall photo
-     .about-status      what works today and what does not
      .about-means       what the numbers are
    .about-stand     Long Beach at dusk: independence
    .about-end       the farmhouse: the way into the sample dashboards */
@@ -231,47 +230,6 @@ html.motion-ok .about-steps__photo[data-seen] img {
   text-wrap: pretty;
 }
 
-/* ---- What works -------------------------------------------------------------------- */
-.about-status {
-  padding-top: clamp(72px, 9vw, 136px);
-}
-.about-status__head p {
-  margin-top: 16px;
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--soft);
-}
-.about-status__columns {
-  display: grid;
-  gap: 56px 0;
-  margin-top: clamp(40px, 5vw, 72px);
-}
-.about-status__columns ul {
-  margin: 20px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.about-status__columns li {
-  padding-block: 18px 20px;
-  border-top: 1px solid var(--line);
-  font-size: 16px;
-  font-weight: 500;
-  line-height: 1.55;
-}
-.about-status__columns li > * {
-  display: block;
-  max-width: 34em;
-  text-wrap: pretty;
-}
-.about-status__columns strong {
-  font-size: 17px;
-  font-weight: 600;
-}
-.about-status__columns span {
-  margin-top: 2px;
-  color: var(--soft);
-}
-
 /* ---- What the numbers are ------------------------------------------------------------ */
 .about-means {
   display: grid;
@@ -328,17 +286,8 @@ html.motion-ok .about-steps__photo[data-seen] img {
 }
 
 @media (min-width: 640px) {
-  .about-stand__facts,
-  .about-status__columns {
+  .about-stand__facts {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  /* One hairline down between the two. */
-  .about-status__columns > :first-child {
-    padding-right: clamp(24px, 4vw, 72px);
-    border-right: 1px solid var(--line);
-  }
-  .about-status__columns > :last-child {
-    padding-left: clamp(24px, 4vw, 72px);
   }
 }
 @media (min-width: 1024px) {
@@ -346,7 +295,7 @@ html.motion-ok .about-steps__photo[data-seen] img {
     grid-template-columns: minmax(0, 8fr) minmax(0, 4fr);
   }
   .about-questions li {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 330px) 124px;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 330px) max-content;
     align-items: center;
     column-gap: 40px;
     padding-block: 34px;
@@ -356,6 +305,9 @@ html.motion-ok .about-steps__photo[data-seen] img {
   }
   .about-questions .text-link {
     justify-self: end;
+    min-width: 124px;
+    justify-content: flex-end;
+    white-space: nowrap;
   }
   .about-steps {
     grid-template-columns: minmax(0, 7fr) minmax(0, 5fr);
@@ -373,15 +325,6 @@ html.motion-ok .about-steps__photo[data-seen] img {
   .about-steps__photo figure > div {
     aspect-ratio: auto;
     height: min(76vh, 720px);
-  }
-  .about-status__head {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-    gap: 48px;
-  }
-  .about-status__head .title {
-    max-width: 18ch;
   }
   /* The text on the left, the houses and the last light on the right. */
   .about-stand .wrap::before {

@@ -18,7 +18,6 @@
    `font` shorthand: that would switch them back on. */
 
 .evening,
-.evening-dialog,
 .site-header {
   --ground: #120b0e;
   --gold: #d4af37;
@@ -45,7 +44,7 @@
   isolation: isolate;
   background-color: var(--ground);
 }
-:where(.evening, .evening-dialog, .site-header) :where(*) {
+:where(.evening, .site-header) :where(*) {
   font-variant-numeric: lining-nums;
 }
 
@@ -144,7 +143,7 @@
 }
 
 /* ---- Buttons -------------------------------------------------------------- */
-:is(.evening, .evening-dialog) .mk-btn {
+.evening .mk-btn {
   min-height: 54px;
   padding-inline: 28px;
   border-radius: 999px;
@@ -158,26 +157,26 @@
 .mk-btn > span {
   translate: calc(var(--mx, 0) * 0.34px) calc(var(--my, 0) * 0.34px);
 }
-:is(.evening, .evening-dialog) .mk-btn--gold {
+.evening .mk-btn--gold {
   border-color: transparent;
   background-color: var(--gold);
   color: var(--ink);
 }
-:is(.evening, .evening-dialog) .mk-btn:active {
+.evening .mk-btn:active {
   transform: scale(0.97);
 }
 @media (hover: hover) and (pointer: fine) {
-  :is(.evening, .evening-dialog) .mk-btn:hover {
+  .evening .mk-btn:hover {
     transform: none;
     box-shadow: none;
   }
-  :is(.evening, .evening-dialog) .mk-btn:hover:active {
+  .evening .mk-btn:hover:active {
     transform: scale(0.97);
   }
-  :is(.evening, .evening-dialog) .mk-btn--gold:hover {
+  .evening .mk-btn--gold:hover {
     background-color: #e3c25a;
   }
-  :is(.evening, .evening-dialog) .mk-btn--outlineDark:hover {
+  .evening .mk-btn--outlineDark:hover {
     background-color: rgb(255 250 240 / 0.12) !important;
   }
 }
@@ -402,7 +401,7 @@
   .evening :is(h2, h3) {
     break-after: avoid;
   }
-  html .evening :is([data-line-reveal], [data-line-reveal] > *, .title *, .choice, .tiers, .verdict-sheet, .facts__figure > span, .facts__label) {
+  html .evening :is([data-line-reveal], [data-line-reveal] > *, .title *, .choice, .tiers, .board-sheet, .facts__figure > span, .facts__label) {
     visibility: visible !important;
     opacity: 1 !important;
     transform: none !important;

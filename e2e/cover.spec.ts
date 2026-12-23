@@ -1,4 +1,4 @@
-import { SAMPLES, SAMPLE_ORDER } from "../lib/marketingSamples";
+import { SAMPLES, SAMPLE_HOME, SAMPLE_ORDER } from "../lib/marketingSamples";
 import { expect, isMobileProject, scrollToY, test } from "./fixtures";
 
 // The cover: one photo, the name standing flat in its sky, one button, one glass card.
@@ -108,7 +108,8 @@ test("a press on a button the chapter half covers stays where it is, and counts"
   await page.waitForTimeout(120);
   expect(Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThan(3);
   await page.mouse.up();
-  await expect(page.locator("[data-demo-card]")).toHaveAttribute("data-demo-goal", "rent_vs_buy");
+  await expect(page).toHaveURL(/#dashboard$/);
+  await expect(page.locator("#dashboard-title")).toBeInViewport({ timeout: 8000 });
 });
 
 test("a control that gets the focus under the chapter comes back into view", async ({ page }) => {
@@ -130,13 +131,12 @@ test("a control that gets the focus under the chapter comes back into view", asy
 test("the card shows the engine's own figures for every decision", async ({ page }) => {
   await page.goto("/");
   const card = page.locator(".cover-card");
-  await expect(card).toContainText(`${SAMPLE_ORDER.length} of 4 decisions in the demo`);
+  await expect(card).toContainText(`Kept for${SAMPLE_HOME.years} years`);
   for (const id of [...SAMPLE_ORDER].reverse()) {
     await card.locator(`label[for="cover-decision-${id}"]`).click();
     await expect(card.locator(".cover-card__verdict")).toHaveText(SAMPLES[id].verdict);
     // The figure is in the DOM as text, with or without the rolling digits.
     await expect(card.locator(".cover-card__figure dd")).toContainText(SAMPLES[id].number);
-    await expect(card).toContainText(`${SAMPLES[id].confidence}%`);
   }
 });
 
@@ -262,7 +262,7 @@ test("the status line under the first screen comes into view for the keyboard", 
   await page.goto("/", { waitUntil: "load" });
   await expect(page.locator(".cover-act[data-stays]")).toBeAttached();
   const link = page.locator('.cover-status a[href="#works-today"]');
-  await page.getByRole("link", { name: "How the verdict is made" }).focus();
+  await page.locator("#top").getByRole("link", { name: "See a sample answer" }).focus();
   for (let i = 0; i < 6 && !(await link.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Tab");
   await expect(link).toBeFocused();
   await expect(link).toBeInViewport({ ratio: 1 });

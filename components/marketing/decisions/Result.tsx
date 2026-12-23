@@ -2,13 +2,15 @@
 
 // components/marketing/decisions/Result.tsx
 //
-// The sample verdict on the glass sheet: the verdict, the number, then the
-// reason, the next step and the confidence on hairlines. A live result reads
-// at once, so its figures never count up.
+// The answer on the glass sheet: what to do, the number, then the reason and
+// the next step on hairlines, and the way into the dashboard. It reads at once,
+// so its figures never count up.
 
+import Link from "next/link";
 import { forwardRef } from "react";
+import { dashboardHref, decisionHref } from "../dashboard/links";
 import { SAMPLE_PLACE } from "../SampleEvaluations";
-import { Button, StatusTag } from "../ui";
+import { StatusTag, buttonProps } from "../ui";
 import { GOAL_LABEL } from "./decisions";
 import type { DemoResult } from "./demoResult";
 
@@ -18,19 +20,17 @@ const YEARS_AT = SAMPLE_PLACE.lastIndexOf(", ") + 2;
 export interface ResultProps {
   result: DemoResult;
   onRestart: () => void;
-  onOpenReport: () => void;
 }
 
-/** The forwarded ref is the heading, which takes focus when the verdict is ready. */
-const Result = forwardRef<HTMLHeadingElement, ResultProps>(function Result({ result, onRestart, onOpenReport }, headingRef) {
+/** The forwarded ref is the heading, which takes focus when the answer is ready. */
+const Result = forwardRef<HTMLHeadingElement, ResultProps>(function Result({ result, onRestart }, headingRef) {
   const { goal, project, content, inputs, formula } = result;
-  // A figure is missing: no number and no score, only words.
-  const refused = content.confidence === null;
+  const gold = buttonProps("gold");
   return (
     <article aria-labelledby="demo-result-heading" className="outcome mk-swap">
       <div className="outcome__head">
         <h4 id="demo-result-heading" ref={headingRef} tabIndex={-1}>
-          Sample verdict: {GOAL_LABEL[goal]}
+          Sample answer: {GOAL_LABEL[goal]}
         </h4>
         <StatusTag tone="sample" onDark />
         <p>
@@ -42,33 +42,24 @@ const Result = forwardRef<HTMLHeadingElement, ResultProps>(function Result({ res
 
       <p className="title title--sm outcome__verdict">{content.verdict}</p>
       <div className="outcome__number">
-        <p className="figure" aria-hidden={refused || undefined}>
-          {content.number}
-        </p>
+        <p className="figure">{content.number}</p>
         <p>{content.numberCaption}</p>
       </div>
 
       <dl className="outcome__rows">
         <div>
-          <dt>The reason</dt>
+          <dt>Why</dt>
           <dd>{content.reason}</dd>
         </div>
         <div>
-          <dt>The next step</dt>
+          <dt>What to do next</dt>
           <dd>{content.next}</dd>
-        </div>
-        <div>
-          <dt>Confidence</dt>
-          <dd>
-            <strong>{refused ? content.confidenceNote : `${content.confidence}%`}</strong>
-            {refused ? null : <span>An example score. It doesn&apos;t say how likely this answer is to be right.</span>}
-          </dd>
         </div>
       </dl>
 
       <details className="outcome__math">
         <summary>
-          <span className="text-link">Show how we got this number</span>
+          <span className="text-link">Show the math</span>
         </summary>
         <dl>
           {inputs.map(([k, v]) => (
@@ -83,15 +74,14 @@ const Result = forwardRef<HTMLHeadingElement, ResultProps>(function Result({ res
             <li key={line}>{line}</li>
           ))}
         </ul>
-        <p>These are fixed sample figures, not facts about a real address.</p>
       </details>
 
-      <p className="outcome__small">Sample data on a sample home. An estimate, not an appraisal or financial advice.</p>
+      <p className="outcome__small">A sample home, not a real address. An estimate, not an appraisal or financial advice.</p>
 
       <div className="outcome__actions">
-        <Button variant="gold" onClick={onOpenReport} aria-haspopup="dialog">
-          Open the full sample report
-        </Button>
+        <Link href={goal === "renovation_evaluation" ? dashboardHref("renovation") : decisionHref(goal)} className={gold.className} style={gold.style}>
+          <span>See it in the dashboard</span>
+        </Link>
         <button type="button" onClick={onRestart} className="text-link">
           Start over
         </button>

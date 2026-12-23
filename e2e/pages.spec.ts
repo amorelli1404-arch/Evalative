@@ -4,7 +4,7 @@ import { expect, isMobileProject, scrollThrough, test } from "./fixtures";
 // Every page besides the homepage: it opens without errors, has one title, fits
 // every screen, is readable without scripts, passes axe and keeps its labels.
 const PAGES = [
-  { path: "/pricing", title: /Three plans, and free to look around today/i },
+  { path: "/pricing", title: /Simple prices\. Free to try/i },
   { path: "/about", title: /A straight answer/i },
   { path: "/faq", title: /Frequently asked questions/i },
   { path: "/privacy", title: /Privacy/i },
@@ -116,26 +116,35 @@ test.describe("without scripts", () => {
   }
 });
 
-test("prices, plans and the prototype are labelled as what they are", async ({ page }) => {
+test("prices and answers are labelled as what they are", async ({ page }) => {
   await page.goto("/pricing");
   const pricing = await page.locator("main").innerText();
-  expect(pricing).toMatch(/Not on sale yet/i);
-  expect(pricing).toMatch(/nothing is charged/i);
-  expect(pricing).toMatch(/Planned/);
+  expect(pricing).toMatch(/nothing is charged today/i);
+  expect(pricing).toMatch(/you can.t buy Pro or Max yet/i);
+  expect(pricing).toMatch(/full terms\s+before you ever pay/i);
+  expect(pricing).toMatch(/similar homes and the neighborhood facts/i);
 
   await page.goto("/about");
   const about = await page.locator("main").innerText();
-  expect(about).toMatch(/working prototype/i);
-  expect(about).toMatch(/sample data/i);
+  expect(about).toMatch(/every result is an estimate/i);
+  expect(about).toMatch(/isn't an appraisal/i);
   expect(about).not.toMatch(/\b(our team|founder|founded in|headquarter)/i);
 
   await page.goto("/faq");
-  expect(await page.locator("main details").count()).toBe(15);
-  expect(await page.locator("main").innerText()).toMatch(/working prototype/i);
+  expect(await page.locator("main details").count()).toBe(13);
 
   for (const plan of ["pro", "max"]) {
     await page.goto(`/demo-dashboard-${plan}`);
     expect(await page.locator("body").innerText()).toMatch(/sample/i);
+  }
+});
+
+// The owner's rule of 23 Dec 2026: the site says what it does, and does not sound like something being tried out.
+test("no page speaks of what is still to come", async ({ page }) => {
+  for (const path of ["/", "/about", "/pricing", "/faq", "/sign-up"]) {
+    await page.goto(path, { waitUntil: "load" });
+    await page.locator("details").evaluateAll((all) => all.forEach((el) => el.setAttribute("open", "")));
+    expect(await page.locator("body").innerText(), path).not.toMatch(/prototype|coming (soon|next)|\bplanned\b|early version|works today|not (on sale|ready|open|live) yet|waitlist/i);
   }
 });
 

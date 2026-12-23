@@ -29,8 +29,7 @@ Paths are inside `components/marketing/` unless they start with another folder.
 | 7.6 | [Homebound](https://www.homebound.com/) | Idea only | Four tall photographs of houses side by side; the chosen one opens, the others stay as strips. | "Choose your decision": `decisions/`, `decisions.css` |
 | 7.5 | [Luxury Presence, home page](https://www.luxurypresence.com/) | Idea only | Warm black and gold on full-width pictures, darkened only where the words stand. | The colours in `evening.css` |
 | 7.3 | [Animations for Sticky Sections](https://github.com/codrops/StickySections), Codrops | MIT | The section stays and darkens while the next one slides over it. Tied to the scroll, so it runs backwards too. | The cover and the first chapter: `cover/useCoverMotion.ts` |
-| 6.9 | [Domain Money](https://www.domainmoney.com/) | Idea only | One claim, one figure, and the working right beside it. | The verdict: `InstantSampleReportPreview.tsx`, `verdict/` |
-| 6.8 | [Mosaicist](https://www.mosaicist.com/) (found in the Osmo showcase) | Idea only | Something that isn't ready stands in the row like the others and simply says so. | "Planned" on the fourth decision |
+| 6.9 | [Domain Money](https://www.domainmoney.com/) | Idea only | One claim, one figure, and the working right beside it. | The sample dashboard: `dashboard/DashboardSample.tsx` |
 | 6.6 | [Slideshow Animations, demo 1](https://github.com/codrops/SlideshowAnimations), Codrops | MIT | The picture inside a frame moves a little against the slide, which gives depth. | The rooms: `tours/RoomSlides.tsx` |
 | 6.2 | [Accordion Gallery](https://www.reactbits.dev/components/accordion-gallery), React Bits | MIT + Commons Clause | How wide the open photo is against the closed ones, and an opening of about 0.65 s. | `decisions/DecisionGallery.tsx` |
 | 7.0 | [Fogo Island Inn, footer](https://fogoislandinn.ca/) | Idea only | One building with its lights on in a photograph at nightfall, and the footer's text straight on the picture. Ours keeps the small print on the dark water, where it can be read. | The last page: `closing/LastPage.tsx`, `closing/last-page.css` |
@@ -78,8 +77,7 @@ All 825 designs in the [MotionSites](https://motionsites.ai) library were looked
 |---|---|---|---|---|
 | | [Pause, Stop, Hide (WCAG 2.2.2)](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html), W3C WAI | W3C document: requirement cited | What moves by itself ends within five seconds. | Nothing plays by itself except the film one scrolls through |
 | | [Responsive design for motion: five vestibular triggers](https://webkit.org/blog/7551/responsive-design-for-motion/), WebKit blog | Not stated: guidance only | With reduced motion: no zoom, spin, parallax or tilt; colour and content stay. | `html.motion-ok` rules everywhere |
-| | [Tabs pattern, WAI-ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) | W3C Software License | Arrow keys, roles and focus for tabs. | The tabs of the verdict: `InstantSampleReportPreview.tsx` |
-| | [Modal dialog pattern, WAI-ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/patterns/dialog-modal/) | W3C Software License | Where focus goes when a window opens and closes. | The sample report: `SampleReportModal.tsx` |
+| | [Tabs pattern, WAI-ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) | W3C Software License | Arrow keys, roles and focus for tabs. | The tabs of the sample dashboard: `dashboard/Tabs.tsx` |
 | | [Design engineering rules by Emil Kowalski](https://aiforui.dev/skills/emil-design-eng) | Not stated: guidance only | Under 300 ms for controls, strong ease-out, nothing grows from zero, hover only with a mouse. | `--ease-enter`, `--ease-ui` and the timings of all controls |
 | | [Choreographing motion](https://aiforui.dev/skills/choreograph) | Not stated: guidance only | One entrance per container; no waiting on menus; nothing blocks a click. | All entrances: `useSeen`, `needs-seen` |
 

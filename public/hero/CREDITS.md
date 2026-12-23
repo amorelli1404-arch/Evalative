@@ -1,6 +1,6 @@
 # Credits: photos, film and software on evalative's public site
 
-Last updated: 22 Dec 2026.
+Last updated: 23 Dec 2026.
 
 Every photo on the homepage is a real photograph by the person named below, used under the free Unsplash License (it does not require attribution; we credit anyway). **Representative photo, not a sample home**: none of these is the sample home in our demo, and none is captioned with a sample address, price or verdict. Locations are as listed by the photographer; "not listed" means the source page gives none.
 
@@ -20,7 +20,7 @@ No photo here is AI-generated, and none was altered beyond what is listed. The c
 | cover | `/photos/la-dawn-3000.jpg`, `/photos/la-dawn-upright-1200.jpg` | Martin Adams | [unsplash.com/photos/pTCcJSBOTxY](https://unsplash.com/photos/pTCcJSBOTxY) | [Unsplash License](https://unsplash.com/license) | Los Angeles, CA, USA | 22 Dec 2026 | the sky is continued upwards in its own colours to make room above the city; two distant airliners are painted out; the city is unchanged (no house finish) | The city, not a sample home |
 | last page | `/photos/marsh-house-2580.jpg`, `/photos/marsh-house-upright-1080.jpg`, `/photos/marsh-house-dark.webp` | Keith Polischuk | [unsplash.com/photos/15RpelTxDls](https://unsplash.com/photos/white-house-under-blue-sky-15RpelTxDls) | [Unsplash License](https://unsplash.com/license) | Essex, MA, USA | 22 Dec 2026 | see "The last page's photo" below | Representative photo, not a sample home |
 
-The four decisions show `kitchen`, `farmhouse`, `facade` and `lakeHouse`; the verdict stands on `living`, the method on `city` with `farmhouse` beside it.
+The four decisions show `kitchen`, `farmhouse`, `facade` and `lakeHouse`; the sample dashboard stands on `living`, the method on `city` with `farmhouse` beside it.
 
 ## The cover's photo
 
@@ -55,7 +55,7 @@ The picture shown when someone shares a link (`/brand/link-preview.jpg`) is the 
 
 `/hero/sunset-*` (Los Angeles at sunset by Soly Moses, [Pexels License](https://www.pexels.com/license/), [pexels.com/photo/28451047](https://www.pexels.com/photo/stunning-los-angeles-sunset-skyline-view-28451047/)) was the cover before and is not shown any more.
 
-## Drone-tour film (homepage chapter 01)
+## 3D film (homepage, "See it in 3D")
 
 Files: `/media/tour/tour-desktop-v1.hevc.mp4`, `tour-desktop-v1.h264.mp4`, `tour-mobile-v1.hevc.mp4`, `tour-mobile-v1.h264.mp4`, the two posters and the three stills in `/media/tour/stills/`.
 

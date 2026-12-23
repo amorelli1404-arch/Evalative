@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 /**
  * components/marketing/closing/Question.tsx
  *
- * One question of a list (.qa in faq.css; the homepage's chapter 6 and /faq):
+ * One question of a list (.qa in faq.css; the homepage's chapter 7 and /faq):
  * a hairline, the question, a thin plus that turns to a minus.
  *
  * A native <details>, so it works without JavaScript, with every screen

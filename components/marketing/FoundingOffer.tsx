@@ -36,8 +36,7 @@ export default function FoundingOffer({ onSeePricing, className = "" }: { onSeeP
         </h3>
         <div>
           <p className="lede">
-            They&apos;ll open once real market data and payments are ready. Everyone on the waitlist will get one email, on the day
-            they open.
+            Leave your email address. We&apos;ll write to you once, on the day they go on sale.
           </p>
           <WaitlistForm plan="general" />
           <a href="#pricing" onClick={comparePlans} className="text-link">

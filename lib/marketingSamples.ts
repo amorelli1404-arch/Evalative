@@ -44,10 +44,10 @@ function renovationSample(): MarketingSample {
     id: "renovation_evaluation",
     tab: "Renovate or wait",
     place: SAMPLE_HOME.label,
-    verdict: "Renovate the kitchen now",
+    verdict: "The kitchen can pay off",
     number: `${evaluation.roi_percent}%`,
     numberCaption: `of the ${usd(cost)} cost comes back as home value (${usd(value)})`,
-    reason: `On average, a minor kitchen remodel brings back most of what it costs. This sample assumes higher local prices, which lifts it past 100%. The sample dashboards use the national average, so they show about ${Math.round(NATIONAL_RECOUP_RATE.minor_kitchen_remodel * 100)}%.`,
+    reason: `A small kitchen update often brings back most of its cost when you sell. This sample assumes a higher-priced area, so a little more than the cost comes back. The dashboard uses the US average, about ${Math.round(NATIONAL_RECOUP_RATE.minor_kitchen_remodel * 100)}%, and also counts selling costs and the months of work, so its answer can differ.`,
     next: `Get two or three written quotes from contractors, and try to stay near the ${usd(cost)} this estimate assumes.`,
     confidence: Math.round(evaluation.confidence_score * 100),
   };

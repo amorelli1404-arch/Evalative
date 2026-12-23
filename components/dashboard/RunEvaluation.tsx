@@ -111,12 +111,12 @@ function NotReady({ isSyncing, onNavigate }: { isSyncing: boolean } & Pick<Panel
     <div className={SPACE.view}>
       <SectionHeader {...TITLE} description="Evaluations use a connected property's synced data, never sample numbers." />
       <EmptyState
-        title={isSyncing ? "This property has not finished syncing" : canConnect ? "Connect a property to run one" : "These run on a home added by address"}
+        title={isSyncing ? "This property has not finished syncing" : canConnect ? "Connect a property to run one" : "This page isn't part of the sample"}
         action={canAct && <PrimaryButton onClick={() => onNavigate("properties")}>{isSyncing ? "See sync status" : "Connect a property"}</PrimaryButton>}
       >
         {isSyncing
           ? "Evaluations open once its data has arrived."
-          : canConnect ? "Once it is connected and synced, it can answer any of these." : "The sample works with typed-in figures instead: see Investment, Renovation and Scenarios."}
+          : canConnect ? "Once it is connected and synced, it can answer any of these." : "It needs a home with its own live data. To work with numbers you type in, use Investment, Renovation and Scenarios."}
       </EmptyState>
       <div className="grid gap-4 sm:grid-cols-2">
         {QUESTIONS.map((question) => <Card key={question.value} title={question.label} description={question.description} />)}

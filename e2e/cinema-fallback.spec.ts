@@ -54,7 +54,7 @@ test.describe("without JS", () => {
     const figures = page.locator(".cinema-static figure");
     await expect(figures).toHaveCount(3);
     for (let i = 0; i < 3; i++) await expect(figures.nth(i)).toBeVisible();
-    await expect(page.locator("#tours-end").getByRole("link", { name: "Fly it yourself" })).toBeVisible();
+    await expect(page.locator("#tours-end").getByRole("link", { name: "Walk through it yourself" })).toBeVisible();
     await expect(page.locator('#tours a[href^="https://creativecommons.org/licenses/by/4.0"]')).toBeVisible();
   });
 });

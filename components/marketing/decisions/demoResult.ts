@@ -1,20 +1,20 @@
 // components/marketing/decisions/demoResult.ts
 //
-// The verdict of the interactive sample, from the same engine as every other
+// The sample answer, from the same engine as every other
 // figure on the page (lib/mockEvaluation.ts via lib/marketingSamples.ts).
 
-import { TAPES, renovationTape, type TapeLine } from "../../../lib/calcTape";
-import { computeMockCapitalEvaluation, computeMockEvaluation } from "../../../lib/mockEvaluation";
+import { computeMockEvaluation } from "../../../lib/mockEvaluation";
 import { SAMPLES } from "../../../lib/marketingSamples";
 import { DEFAULT_ASSUMPTIONS as A, REINVESTMENT_RETURN_PERCENT, toCapitalInputs } from "../../../lib/premiumTypes";
-import type { ConditionSurveyAnswers, EvaluationOutput, FormattedCard } from "../../../lib/types";
+import type { EvaluationOutput, FormattedCard } from "../../../lib/types";
 import { toCardContent, type SampleCardContent } from "../SampleEvaluations";
 import type { Goal } from "./decisions";
+import type { KitchenAge } from "./KitchenQuestion";
 
 const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 const MONTHS = A.holdingYears * 12;
 
-/** The fixed inputs behind every verdict in the demo, in short. */
+/** The fixed inputs behind every answer here, in short. */
 export const SAMPLE_FACTS: [string, string][] = [
   ["Home value", usd(A.homeValue)],
   ["Size", `${A.livingAreaSqft.toLocaleString("en-US")} sq ft`],
@@ -51,18 +51,15 @@ export interface DemoResult {
   content: SampleCardContent;
   inputs: [string, string][];
   formula: string[];
-  /** The working behind the number, for the report. */
-  tape: readonly TapeLine[];
 }
 
 function cleanContent(c: SampleCardContent): SampleCardContent {
   return { ...c, verdict: clean(c.verdict), reason: clean(c.reason), next: clean(c.next), numberCaption: clean(c.numberCaption) };
 }
 
-export function buildResult(goal: Goal, answers: ConditionSurveyAnswers): DemoResult {
+/** `kitchen`: when it was last updated. Only a renovation reads it. */
+export function buildResult(goal: Goal, kitchen?: KitchenAge): DemoResult {
   if (goal === "sell_vs_rent" || goal === "rent_vs_buy") {
-    const { evaluation } = computeMockCapitalEvaluation(goal);
-    const confidence = Math.round(evaluation.confidence_score * 100);
     const formula =
       goal === "rent_vs_buy"
         ? [
@@ -79,19 +76,15 @@ export function buildResult(goal: Goal, answers: ConditionSurveyAnswers): DemoRe
             GROWTH_NOTE,
             "Not counted here: months without a tenant, a property manager's fee, rent increases, and taxes on the rent or the sale.",
           ];
-    return { goal, project: null, content: cleanContent({ ...toCardContent(SAMPLES[goal]), confidence }), inputs: CAPITAL_INPUTS, formula, tape: TAPES[goal] };
+    return { goal, project: null, content: cleanContent(toCardContent(SAMPLES[goal])), inputs: CAPITAL_INPUTS, formula };
   }
 
-  const category = answers.kitchen_condition === "never_updated" ? "major_kitchen_remodel" : "minor_kitchen_remodel";
+  const category = kitchen === "never_updated" ? "major_kitchen_remodel" : "minor_kitchen_remodel";
   const { evaluation, card } = computeMockEvaluation(category);
-  const confidence = Math.round(evaluation.confidence_score * 100);
   const cost = evaluation.cost_estimate ?? 0;
   const value = evaluation.value_added ?? 0;
   const project = category === "major_kitchen_remodel" ? "Major kitchen remodel" : "Minor kitchen remodel";
-  const content: SampleCardContent =
-    category === "minor_kitchen_remodel"
-      ? { ...toCardContent(SAMPLES.renovation_evaluation), confidence }
-      : renovationContent(evaluation, card, confidence);
+  const content = category === "minor_kitchen_remodel" ? toCardContent(SAMPLES.renovation_evaluation) : renovationContent(evaluation, card);
   return {
     goal,
     project,
@@ -103,14 +96,13 @@ export function buildResult(goal: Goal, answers: ConditionSurveyAnswers): DemoRe
       ["Comes back", `${evaluation.roi_percent}%`],
     ],
     formula: [
-      "Value added = project cost × a sample share that comes back when you sell × a made-up local price factor.",
+      "Value added = project cost × the share that comes back when you sell × a local price factor. Both are sample figures.",
       "Comes back = value added ÷ project cost. Above 100%, you get back more than you spent.",
     ],
-    tape: renovationTape(category),
   };
 }
 
-function renovationContent(evaluation: EvaluationOutput, card: FormattedCard, confidence: number): SampleCardContent {
+function renovationContent(evaluation: EvaluationOutput, card: FormattedCard): SampleCardContent {
   const cost = evaluation.cost_estimate ?? 0;
   const value = evaluation.value_added ?? 0;
   return {
@@ -119,6 +111,5 @@ function renovationContent(evaluation: EvaluationOutput, card: FormattedCard, co
     numberCaption: `of the ${usd(cost)} cost comes back as home value (${usd(value)})`,
     reason: card.reason_text,
     next: card.next_step,
-    confidence,
   };
 }

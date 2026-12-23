@@ -16,13 +16,15 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
+import { SAMPLE_DASHBOARD } from "./dashboard/links";
+import { TOUR_HOME_COUNT } from "./tours/homes";
 import { ClerkFailed, ClerkLoading, SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
 import Logo from "./Logo";
 import { CHAPTERS, CHAPTER_COUNT_LABEL, chapterIndex, chapterLabel, chapterNumber, getChapter, type ChapterHour, type ChapterId } from "./chapters/chapters";
 import { PHOTOS, type PhotoKey } from "./chapters/photos";
 import { useActiveChapter, useActiveChapterId, useOverEnd } from "./chapters/useActiveChapter";
 import { chapterIdFromHref, isModifiedClick, scrollToChapter, useCinemaActive } from "./ProgressRail";
-import { FOUNDING_LIST_CTA } from "./roadmapData";
+import { FOUNDING_LIST_CTA, WAITLIST_OPEN } from "./roadmapData";
 import "./nav.css";
 
 /**
@@ -31,8 +33,8 @@ import "./nav.css";
  * navigation), never next/link.
  *
  * Five items (the owner's order, 23 Dec 2026): about us and the prices first,
- * the drone tours last. Those with a `menu` open a sheet; without JS they are
- * plain links to their chapter.
+ * then the product, in the order of the page. Those with a `menu` open a sheet;
+ * without JS they are plain links to their chapter.
  */
 type MenuId = "tours" | "how" | "pricing";
 type NavItem = { href: string; label: string; menu?: MenuId };
@@ -40,13 +42,13 @@ type NavItem = { href: string; label: string; menu?: MenuId };
 const NAV_ITEMS: NavItem[] = [
   { href: "/about", label: "About" },
   { href: "/#pricing", label: "Pricing", menu: "pricing" },
+  { href: "/#tours", label: "See it in 3D", menu: "tours" },
   { href: "/#how-it-works", label: "How it works", menu: "how" },
   { href: "/#faq", label: "FAQ" },
-  { href: "/#tours", label: "Drone tours", menu: "tours" },
 ];
 
-const CTA_HREF = "/#demo";
-const CTA_LABEL = "Try the sample";
+const CTA_HREF = "/#dashboard";
+const CTA_LABEL = "See the dashboard";
 
 /** Desktop header from 1280px (xl). Below it: logo, chapter label, menu button. */
 const DESKTOP_QUERY = "(min-width: 1280px)";
@@ -71,7 +73,7 @@ const LogInLink = ({ late = false }: { late?: boolean }) => (
  * of the evening (page/EveningPage.tsx) pass their first hour as `evening`; on
  * the dashboards it also takes its own room (`inFlow`).
  *
- * "Try the sample" is an outline until the cover's own button has left the
+ * "See the dashboard" is an outline until the cover's own button has left the
  * screen: never two filled buttons at once.
  *
  * The sheets (MainNav) are disclosures: a button and a plain list of links.
@@ -79,7 +81,7 @@ const LogInLink = ({ late = false }: { late?: boolean }) => (
  * Homepage chapter navigation (build-spec §4.3, §4.4, D13):
  * - The menu-button pattern runs below 1280px (xl), where the desktop
  *   ProgressRail is not shown. There the bar carries a centred chapter
- *   label ("04/07 See a sample verdict", after the cover) that opens the menu
+ *   label ("04/07 See your dashboard", after the cover) that opens the menu
  *   on its "On this page" group, and a bar of 7 segments sits on its
  *   lower edge.
  * - The bar is a sibling layer of the <header>, not a child, so it stays
@@ -718,18 +720,18 @@ const HOMES = [
   { id: "ef1dc612", name: "The Grange Library", by: "artfletch", src: "/tours-preview/library.jpg", at: "80% 75%", zoom: 1.66 },
 ];
 
-/** A line for each of the four parts of the answer: the shortest true version of the chapter's own promise. */
+/** A line for each of the four parts: the shortest version of the chapter's own promise. */
 const PARTS: { id: ChapterId; line: string; photo: PhotoKey }[] = [
-  { id: "decisions", line: "Pick the one you're facing. Three of four work today, with no account.", photo: "kitchen" },
-  { id: "verdict", line: "The answer, the number behind it, the reason and what to do next.", photo: "living" },
-  { id: "how-it-works", line: "How the answer is worked out, step by step.", photo: "city" },
+  { id: "decisions", line: "Pick a question and see the answer.", photo: "kitchen" },
+  { id: "dashboard", line: "Your answer, your monthly costs and a report to print.", photo: "living" },
+  { id: "how-it-works", line: "You give the numbers, we do the math.", photo: "city" },
   { id: "independence", line: "No commissions and no referral fees.", photo: "dusk" },
 ];
 
 const PLANS: { name: string; price: string; per?: string; note: string; href: string }[] = [
-  { name: "Free", price: "$0", note: "Works today on the sample home", href: "/#demo" },
-  { name: "Pro", price: "$9.99", per: "/mo", note: "Not on sale yet. See the sample dashboard", href: "/demo-dashboard-pro?view=overview" },
-  { name: "Max", price: "$19.99", per: "/mo", note: "Not on sale yet. See the sample dashboard", href: "/demo-dashboard-max?view=overview" },
+  { name: "Free", price: "$0", note: "Free to use", href: "/#demo" },
+  { name: "Pro", price: "$9.99", per: "/mo", note: "Free to try. Open the sample dashboard", href: SAMPLE_DASHBOARD.pro },
+  { name: "Max", price: "$19.99", per: "/mo", note: "Free to try. Open the sample dashboard", href: SAMPLE_DASHBOARD.max },
 ];
 
 const SHEETS: Record<MenuId, (pick: Follow) => ReactNode> = {
@@ -740,12 +742,12 @@ const SHEETS: Record<MenuId, (pick: Follow) => ReactNode> = {
           <span className="nav-photo">
             <Image src="/media/tour/stills/tour-still-living-v1.jpg" alt="" width={1600} height={900} sizes="340px" quality={60} />
           </span>
-          <span className="nav-title">The filmed fly-through</span>
-          <span className="nav-line">Scroll down to fly a virtual drone through a computer-generated concept home.</span>
+          <span className="nav-title">See how it adds up</span>
+          <span className="nav-line">Walk through a computer-generated home and watch the total add up.</span>
         </Link>
         <div>
           <p className="nav-label" id="nav-homes">
-            Fly one yourself
+            Walk through one yourself
           </p>
           <ul aria-labelledby="nav-homes">
             {HOMES.map((h) => (
@@ -765,9 +767,9 @@ const SHEETS: Record<MenuId, (pick: Follow) => ReactNode> = {
           </ul>
         </div>
       </div>
-      <SheetFoot note="Demo prices. Scenes under CC BY 4.0, large downloads.">
+      <SheetFoot note="Demo prices. Large downloads, so Wi-Fi is best. 3D scenes licensed CC BY 4.0.">
         <a href="/tours" className="nav-more">
-          See all demo homes
+          See all {TOUR_HOME_COUNT} demo homes
         </a>
       </SheetFoot>
     </>
@@ -791,9 +793,9 @@ const SHEETS: Record<MenuId, (pick: Follow) => ReactNode> = {
           ))}
         </ul>
       </div>
-      <SheetFoot note="A working prototype on sample data.">
+      <SheetFoot note="Free to try. No account needed.">
         <Link href="/#works-today" onClick={(e) => pick(e, "/#works-today")} className="nav-more">
-          What works today
+          What you can do today
         </Link>
       </SheetFoot>
     </>
@@ -821,9 +823,11 @@ const SHEETS: Record<MenuId, (pick: Follow) => ReactNode> = {
         <Link href="/pricing" onClick={(e) => pick(e, "/pricing")} className="nav-more">
           Compare every feature
         </Link>
-        <Link href="/#founding-list" onClick={(e) => pick(e, "/#founding-list")} className="nav-more">
-          {FOUNDING_LIST_CTA}
-        </Link>
+        {WAITLIST_OPEN ? (
+          <Link href="/#founding-list" onClick={(e) => pick(e, "/#founding-list")} className="nav-more">
+            {FOUNDING_LIST_CTA}
+          </Link>
+        ) : null}
       </SheetFoot>
     </>
   ),
@@ -862,7 +866,7 @@ function useLastChapter(active: ChapterId | null): ChapterId | null {
 }
 
 /**
- * "04/07 See a sample verdict", centred between the logo and the menu button
+ * "04/07 See your dashboard", centred between the logo and the menu button
  * below 1280px. Fades in over 200ms after the cover; keeps the last label
  * while fading out. Opens the menu on "On this page".
  */
@@ -898,7 +902,7 @@ function ChapterLabel({
             {chapterNumber(id)}
             <span>/{CHAPTER_COUNT_LABEL}</span>
           </span>
-          {/* textContent reads "04/07 · See a sample verdict"; the gap does the visual spacing. */}
+          {/* textContent reads "04/07 · See your dashboard"; the gap does the visual spacing. */}
           <span className="sr-only">{" · "}</span>
           {/* One line: below 480px the logo drops its wordmark to make room (ellipsis only as a last resort). */}
           <span className="header-label__name">{getChapter(id).name}</span>
@@ -1005,7 +1009,7 @@ function HomeMenu({
           </li>
           <li>
             <a href="/tours" onClick={onLeave}>
-              Drone tour demo
+              3D homes
             </a>
           </li>
           <SignedIn>

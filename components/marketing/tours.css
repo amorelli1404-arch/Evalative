@@ -1,13 +1,7 @@
-/* Chapter 7, "Virtual drone tours" (chapters/ChTours.tsx): the opener, the
-   slide show of the three rooms (tours/RoomSlides.tsx) and the total. The film
-   between them brings its own styles (motion/CinematicTour.tsx). */
-
-/* ---- The night around it ---------------------------------------------------- */
-/* The chapter stands between the questions (faq.css) and the last page
-   (closing/last-page.css --zenith), and has their night for its ground. */
-.evening #tours.chapter {
-  --ground: #04122c;
-}
+/* Chapter 5, "See it in 3D" (chapters/ChTours.tsx): the opener, the slide show
+   of the three rooms that stands in for the film (tours/RoomSlides.tsx) and the
+   two totals (tours/TwoTotals.tsx). The film between them brings its own styles
+   (motion/CinematicTour.tsx). */
 
 /* ---- The film's light in the room ------------------------------------------ */
 /* A still, blurred and darkened beforehand (192 x 108 px), enlarged. It lies behind the
@@ -86,6 +80,12 @@
 @supports (height: 1svh) {
   .tours-rooms {
     --h: 100svh;
+  }
+}
+/* Only where there is no film: no JS, reduced motion, Save-Data, and on paper. */
+@media screen {
+  html.motion-ok .cinema-track:not([data-mode="static"]) ~ .tours-end .tours-rooms {
+    display: none;
   }
 }
 .tours-rooms__head {
@@ -331,46 +331,78 @@ html:not(.js) .rooms figcaption {
   padding-top: 22px;
 }
 
-/* ---- The total ---------------------------------------------------------------- */
-.tours-total {
+/* ---- The two totals ------------------------------------------------------------- */
+.tours-same {
+  padding-top: clamp(80px, 11vh, 132px);
+}
+.tours-same__head > .title > span {
+  display: inline-block; /* the line ends after "Same idea.", wherever there is room for it */
+}
+.tours-same__head > .lede {
+  max-width: 40em;
+  margin-top: 20px;
+  text-wrap: pretty;
+}
+.bills {
   display: grid;
-  gap: 40px;
-  margin-top: clamp(80px, 11vh, 132px);
-  padding-block: clamp(40px, 5vw, 72px);
+  margin-top: clamp(40px, 5vw, 64px);
   border-block: 1px solid var(--line-strong);
 }
-.tours-total__label,
-.tours-total__pieces {
-  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
-  font-weight: 500;
-  line-height: 1.5;
+.bill {
+  padding-block: 30px 34px;
 }
-.tours-total .tours-total__figure {
-  margin: 0.02em 0 0.08em -0.07em; /* the $ has air on its left: it stands on the edge of the text */
-  font-size: min(28vw, 13rem, 48vh);
-  letter-spacing: -0.025em;
+.bill + .bill {
+  border-top: 1px solid var(--line-strong);
+}
+.bill__lines {
+  margin-top: 16px;
+}
+.bill__lines > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 16px;
+  padding-block: 12px;
+  border-bottom: 1px solid var(--line);
+  font-size: 17px;
+  line-height: 1.4;
+}
+.bill__lines dd {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.bill__label {
+  margin-top: 22px;
+  font-size: 17px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.bill .bill__total {
+  margin: 0 0 10px -0.04em; /* the $ has air on its left: it stands on the edge of the text */
+  font-size: clamp(4rem, 2.6rem + 5.4vw, 7.5rem);
+  line-height: 1.05;
+  letter-spacing: -0.02em;
   color: var(--gold-text);
 }
-.tours-total .lede,
-.tours-total__note {
-  text-wrap: balance;
+.tours-same__foot {
+  padding-top: 32px;
 }
-.tours-total__actions {
+.tours-same__actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 14px 28px;
-  margin-top: 28px;
 }
-.tours-total__note {
-  margin-top: 18px;
-  max-width: 44ch;
-  font-size: 14px;
+.tours-same__note {
+  margin-top: 20px;
+  max-width: 68ch;
+  font-size: 15px;
   line-height: 1.6;
+  text-wrap: pretty;
   color: var(--soft);
 }
 .tours-credit {
-  margin-top: 28px;
+  margin-top: 16px;
   max-width: 104ch;
   font-size: 14px;
   line-height: 1.65;
@@ -382,18 +414,24 @@ html:not(.js) .rooms figcaption {
   text-underline-offset: 3px;
 }
 @media (max-width: 640px) {
-  .tours-total__actions .mk-btn {
+  .tours-same__actions .mk-btn {
     width: 100%;
   }
 }
-@media (min-width: 960px) {
-  .tours-total {
-    grid-template-columns: minmax(0, 1fr) minmax(0, min(27.5rem, 47%));
-    column-gap: 64px;
-    align-items: end;
+@media (min-width: 800px) {
+  .bills {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .tours-total .tours-total__figure {
-    font-size: min(max(7.5rem, 16.7vw - 2.5rem), 14vw, 208px); /* never wider than its column, whatever the browser's text size */
+  .bill {
+    padding-block: 38px 42px;
+  }
+  .bill:first-child {
+    padding-right: clamp(28px, 4.5vw, 64px);
+  }
+  .bill + .bill {
+    padding-left: clamp(28px, 4.5vw, 64px);
+    border-top: 0;
+    border-left: 1px solid var(--line-strong);
   }
 }
 

@@ -1,19 +1,14 @@
 "use client";
 
-import dynamic from "next/dynamic";
 import { forwardRef, useCallback, useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
-import type { ConditionSurveyAnswers } from "../../lib/types";
 import { flyTo } from "./light/scroll";
 import DecisionGallery from "./decisions/DecisionGallery";
-import Questions from "./decisions/Questions";
+import KitchenQuestion, { type KitchenAge } from "./decisions/KitchenQuestion";
 import Result from "./decisions/Result";
 import { decisionFor, GOALS, isGoal, type Goal } from "./decisions/decisions";
 import { buildResult, SAMPLE_FACTS, type DemoResult } from "./decisions/demoResult";
 import { StatusTag } from "./ui";
 import "./decisions.css";
-
-// In a file of its own, fetched once the page runs: keeps it out of the homepage's First Load JS.
-const SampleReportModal = dynamic(() => import("./SampleReportModal"), { ssr: false });
 
 /**
  * components/marketing/InteractiveDemo.tsx
@@ -25,21 +20,22 @@ const SampleReportModal = dynamic(() => import("./SampleReportModal"), { ssr: fa
  * an address. It is a form, so it is never pinned or animated on scroll, and
  * it never counts numbers up (D10).
  *
- * Flow, all in one place: the four photographs (DecisionGallery) -> one or two
- * questions (Questions: two for renovating, one for the others) -> the verdict
- * (Result), both on one sheet of dark glass over the chosen photo, beside the
- * question and the inputs of the sample home.
+ * Flow, all in one place: the four photographs (DecisionGallery) -> the answer
+ * (Result), on one sheet of dark glass over the chosen photo, beside the
+ * question and the inputs of the sample home. Only renovating asks something
+ * first (KitchenQuestion): the other answers have nothing to wait for.
  *
  * A decision handed over from the cover (the `prefill` prop) or by
- * ?decision=... in the URL opens on the questions. After a hand-off through
- * `prefill`, focus moves to the first answer once it has rendered (the
- * caller scrolls the card into view).
+ * ?decision=... in the URL opens the same way. After a press, focus moves to
+ * the heading of what has opened (the page is scrolled to it separately).
  *
  * The demo needs JavaScript. Without it the photographs show, with a note
- * pointing at the sample verdict below.
+ * pointing at the dashboard below.
  */
 
-type Step = "decision" | "wizard" | "loading" | "result";
+type Step = "decision" | "question" | "loading" | "result";
+/** What opened the sample: the button on its photo, the cover, or a link with ?decision=... */
+type OpenedBy = "photo" | "cover" | "link";
 export type { Goal };
 
 // What the cover's button hands over: only the decision. A new object
@@ -80,8 +76,8 @@ const LEAVING_KEYS = ["PageDown", "PageUp", "Home", "End", "ArrowDown", "ArrowUp
 
 /**
  * Whether the visitor has moved on since their last press in the demo: they
- * pressed something else, or scrolled away. The verdict comes a second after
- * the last answer, and must not pull them back to it.
+ * pressed something else, or scrolled away. The result comes a second after
+ * the kitchen's answer, and must not pull them back to it.
  */
 function useMovedOn(rootRef: RefObject<HTMLElement>): () => boolean {
   const last = useRef({ y: 0, scrolled: false, elsewhere: false });
@@ -117,7 +113,7 @@ function showPhotographs(root: HTMLElement | null) {
   root.querySelector<HTMLElement>("[data-open] [data-decision-goal]")?.focus({ preventScroll: true });
 }
 
-/** The fixed inputs behind every verdict here, beside the sheet. */
+/** The fixed inputs behind every answer here, beside the sheet. */
 function SampleHome() {
   return (
     <div className="home-facts">
@@ -133,7 +129,7 @@ function SampleHome() {
           </div>
         ))}
       </dl>
-      <p>Everyone sees the same sample home. The demo doesn&apos;t look up real addresses yet. Illustrative photo.</p>
+      <p>To use your own numbers, open the dashboard. Illustrative photo.</p>
     </div>
   );
 }
@@ -150,13 +146,10 @@ const InteractiveDemo = forwardRef<HTMLDivElement, InteractiveDemoProps>(functio
   /** The photograph that is open; the way back from a sample leads to it. */
   const [open, setOpen] = useState<Goal>(GOALS[0]);
   const [goal, setGoal] = useState<Goal | null>(null);
-  const [fromPhoto, setFromPhoto] = useState(false);
-  // Remounts the questions on every new run so the answers start empty.
+  const [openedBy, setOpenedBy] = useState<OpenedBy>("link");
+  // Remounts the sample on every new run so that it starts empty.
   const [run, setRun] = useState(0);
-  // Set by a prefill hand-off: focus the first answer once the questions have rendered.
-  const [focusFirstControl, setFocusFirstControl] = useState(0);
   const [result, setResult] = useState<DemoResult | null>(null);
-  const [reportOpen, setReportOpen] = useState(false);
   const [focusRequest, setFocusRequest] = useState(0);
 
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -170,6 +163,7 @@ const InteractiveDemo = forwardRef<HTMLDivElement, InteractiveDemoProps>(functio
     [ref]
   );
   const resultHeadingRef = useRef<HTMLHeadingElement>(null);
+  const answeredFocus = useRef(0);
   const movedOn = useMovedOn(rootRef);
 
   const clearTimer = useCallback(() => {
@@ -182,46 +176,44 @@ const InteractiveDemo = forwardRef<HTMLDivElement, InteractiveDemoProps>(functio
   useEffect(() => clearTimer, [clearTimer]);
 
   const start = useCallback(
-    (next: Goal, pressedOnPhoto: boolean) => {
+    (next: Goal, by: OpenedBy) => {
+      const asks = next === "renovation_evaluation";
       clearTimer();
       setOpen(next);
       setGoal(next);
-      setFromPhoto(pressedOnPhoto);
-      setResult(null);
+      setOpenedBy(by);
+      setResult(asks ? null : buildResult(next));
       setRun((n) => n + 1);
-      setStep("wizard");
+      setStep(asks ? "question" : "result");
     },
     [clearTimer]
   );
 
-  // Shared links (/?decision=sell_vs_rent#demo): start on the questions.
+  // Shared links (/?decision=sell_vs_rent#demo): open that sample.
   // Focus is left where it is because the visitor hasn't acted yet.
   useEffect(() => {
     const fromUrl = new URLSearchParams(window.location.search).get("decision");
-    if (isGoal(fromUrl)) start(fromUrl, false);
+    if (isGoal(fromUrl)) start(fromUrl, "link");
   }, [start]);
 
   useEffect(() => {
-    onGoalChange?.(goal, fromPhoto);
-  }, [goal, fromPhoto, onGoalChange]);
+    onGoalChange?.(goal, openedBy === "photo");
+  }, [goal, openedBy, onGoalChange]);
 
-  // Hand-off from the cover: restart on the questions and
-  // move focus to the first answer (the caller scrolls the card into view).
+  // Hand-off from the cover (the caller scrolls the card into view).
   useEffect(() => {
-    if (prefill && isGoal(prefill.goal)) {
-      start(prefill.goal, false);
-      setFocusFirstControl((n) => n + 1);
-    }
+    if (prefill && isGoal(prefill.goal)) start(prefill.goal, "cover");
   }, [prefill, start]);
 
+  // An answer that opened at once takes the focus; the kitchen's question does so by itself.
   useEffect(() => {
-    if (focusFirstControl === 0) return;
-    focusFirstDemoControl(rootRef.current);
-  }, [focusFirstControl]);
+    if (run > 0 && openedBy !== "link") resultHeadingRef.current?.focus({ preventScroll: true });
+  }, [run, openedBy]);
 
   // Focus the open photograph's button or the result heading after a visitor-initiated change.
   useEffect(() => {
-    if (focusRequest === 0) return;
+    if (focusRequest === answeredFocus.current) return; // the step changed for another reason: the caller scrolls
+    answeredFocus.current = focusRequest;
     if (step === "decision") showPhotographs(rootRef.current);
     else if (step === "result") focusHeading(resultHeadingRef.current);
   }, [focusRequest, step]);
@@ -234,9 +226,8 @@ const InteractiveDemo = forwardRef<HTMLDivElement, InteractiveDemoProps>(functio
     setFocusRequest((n) => n + 1);
   };
 
-  const handleComplete = (answers: ConditionSurveyAnswers) => {
-    const picked = isGoal(answers.primary_goal) ? answers.primary_goal : goal ?? GOALS[0];
-    const next = buildResult(picked, answers);
+  const handleKitchen = (age: KitchenAge) => {
+    const next = buildResult("renovation_evaluation", age);
     /** `stay`: the visitor is still here. Whoever has scrolled on meanwhile keeps their place and the focus. */
     const show = (stay: boolean) => {
       timerRef.current = null;
@@ -257,7 +248,7 @@ const InteractiveDemo = forwardRef<HTMLDivElement, InteractiveDemoProps>(functio
     // Plain left click only; modified clicks keep the link's own behaviour (new tab with the decision open).
     if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
     e.preventDefault();
-    start(next, true);
+    start(next, "photo");
     // The sample has the screen for itself: its top comes up below the header.
     const card = rootRef.current?.querySelector<HTMLElement>("[data-demo-card]");
     timerRef.current = setTimeout(() => card && void flyTo(card), prefersReducedMotion() ? 0 : SCROLL_AFTER_MS);
@@ -284,20 +275,15 @@ const InteractiveDemo = forwardRef<HTMLDivElement, InteractiveDemoProps>(functio
             </div>
 
             <div className="glass sample__sheet">
-              {step === "wizard" && (
-                <div className="ask">
-                  <Questions goal={goal} focusOnMount={fromPhoto} onBack={restart} onComplete={handleComplete} />
-                  <p className="ask__weighs">The answer counts {decision.weighs}.</p>
-                </div>
-              )}
+              {step === "question" && <KitchenQuestion focusOnMount={openedBy !== "link"} onBack={restart} onAnswer={handleKitchen} />}
 
-              {/* Announces the loading message, then that the verdict is ready;
+              {/* Announces the loading message, then that the answer is ready;
                   focus then moves to the result heading. */}
               <div role="status" aria-live="polite" aria-atomic="true" className={step === "loading" ? "title title--sm sample__running" : "sr-only"}>
-                {step === "loading" ? "Working out the numbers\u2026" : step === "result" ? "Sample verdict ready." : ""}
+                {step === "loading" ? "Working out the numbers\u2026" : step === "result" ? "Your sample answer is ready." : ""}
               </div>
 
-              {step === "result" && result && <Result ref={resultHeadingRef} result={result} onRestart={restart} onOpenReport={() => setReportOpen(true)} />}
+              {step === "result" && result && <Result ref={resultHeadingRef} result={result} onRestart={restart} />}
             </div>
           </div>
         )}
@@ -305,11 +291,9 @@ const InteractiveDemo = forwardRef<HTMLDivElement, InteractiveDemoProps>(functio
 
       <noscript>
         <p className="decide__noscript">
-          The sample needs JavaScript. You can still read a <a href="#verdict">finished sample verdict</a> below.
+          The answers need JavaScript. You can still see <a href="#dashboard">the dashboard</a> below.
         </p>
       </noscript>
-
-      <SampleReportModal open={reportOpen} onClose={() => setReportOpen(false)} decision={goal ?? undefined} shown={result ?? undefined} />
     </div>
   );
 });

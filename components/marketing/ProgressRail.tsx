@@ -17,7 +17,7 @@
  * - Name: from 1560px the active name is always shown, wrapping inside the
  *   left gutter so it never reaches the content column. Any item shows its
  *   name on a chip on hover or focus. The link's accessible name is always
- *   "04 See a sample verdict" (WCAG 2.5.3).
+ *   "04 See your dashboard" (WCAG 2.5.3).
  * - Theme follows what is painted under the rail (sampled at its top,
  *   middle and bottom): dark on ink, light on ivory/white. Where it
  *   straddles two backgrounds or sits on a photo, and while the tours' film
@@ -215,7 +215,7 @@ function useThemeUnderRail(railRef: RefObject<HTMLElement>, cinema: boolean, act
   return under;
 }
 
-/** A modal dialog is open (SampleReportModal makes the page inert; Clerk renders an aria-modal dialog). */
+/** A modal dialog is open (Clerk renders an aria-modal dialog). */
 function useDialogOpen(railRef: RefObject<HTMLElement>): boolean {
   const [open, setOpen] = useState(false);
   useEffect(() => {

@@ -12,7 +12,7 @@ export default function SignUpPage() {
     <AuthPage
       form="sign-up"
       title="Create your account"
-      note="No card needed. An account doesn't add anything extra yet."
+      note="No credit card needed."
     />
   );
 }

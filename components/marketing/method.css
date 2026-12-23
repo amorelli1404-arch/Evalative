@@ -1,4 +1,4 @@
-/* Chapter 05 (Methodology.tsx, method/MethodScene.tsx): the city at night, the
+/* Chapter 06 (Methodology.tsx, method/MethodScene.tsx): the city at night, the
    steps on it, one photo of a house with one sheet of glass.
 
    First the plain layout, one step after the other: phones, low windows,
@@ -456,53 +456,12 @@
   padding-top: 40px;
   border-top: 1px solid var(--line-strong);
 }
-.method-part + .method-part {
-  margin-top: clamp(56px, 7vw, 96px);
-}
 .method-part__head p {
-  max-width: 40ch;
+  max-width: 48ch;
   margin-top: 18px;
   font-size: 17px;
   line-height: 1.6;
   text-wrap: pretty;
-  color: var(--soft);
-}
-.method-list {
-  margin: 32px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.method-list > li {
-  padding: 20px 0;
-  border-top: 1px solid var(--line);
-}
-.method-list__name {
-  font-family: var(--letters);
-  font-size: 28px;
-  font-weight: 500;
-  line-height: 1.15;
-  text-wrap: balance;
-  color: var(--light);
-}
-.method-next .status-tag {
-  margin-top: 6px;
-}
-.method-next p {
-  max-width: 58ch;
-  margin-top: 10px;
-  font-size: 16px;
-  line-height: 1.6;
-  text-wrap: balance;
-  color: var(--soft);
-}
-.method-source {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 2px 24px;
-  font-size: 16px;
-  line-height: 1.5;
   color: var(--soft);
 }
 .method-end {
@@ -514,29 +473,11 @@
     grid-template-columns: var(--columns);
     column-gap: var(--between);
   }
-  /* The first line stands on the heading's line, the button on the last line. */
-  .method-list {
-    grid-area: 1 / 2 / 3;
-    margin-top: -10px;
-  }
+  /* The button stands on the last line of the words. */
   .method-end {
     align-self: end;
-    margin: 0 0 14px;
-  }
-  .method-list > li:first-child {
-    border-top: 0;
-  }
-  .method-next {
-    display: grid;
-    grid-template-columns: minmax(0, 1fr) auto;
-    align-items: baseline;
-    column-gap: 24px;
-  }
-  .method-next .status-tag {
-    margin-top: 0;
-  }
-  .method-next p {
-    grid-column: 1 / -1;
+    justify-self: end;
+    margin: 0 0 4px;
   }
 }
 

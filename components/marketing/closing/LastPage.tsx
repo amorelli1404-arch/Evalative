@@ -14,6 +14,7 @@
 // without JS, it is never there.
 
 import { getImageProps } from "next/image";
+import Link from "next/link";
 import { useRef, type MouseEvent } from "react";
 import { useSeen } from "../cards/useSeen";
 import type { ChapterDef } from "../chapters/chapters";
@@ -43,13 +44,8 @@ function House() {
   );
 }
 
-export default function LastPage({ cta, onTrySample }: { cta: ChapterDef["cta"]; onTrySample: () => void }) {
+export default function LastPage({ cta }: { cta: ChapterDef["cta"] }) {
   const primary = buttonProps("gold");
-
-  const handlePrimary = (event: MouseEvent<HTMLAnchorElement>) => {
-    if (cta?.href?.startsWith("#")) event.preventDefault();
-    onTrySample();
-  };
 
   /** The footer's links to a place on this page take the focus there, as the header's do. In the capture phase: next/link must not have gone there yet. */
   const follow = (event: MouseEvent<HTMLDivElement>) => {
@@ -63,13 +59,13 @@ export default function LastPage({ cta, onTrySample }: { cta: ChapterDef["cta"];
         <House />
         <div className="wrap">
           <h2 id="closing-title" className="title">
-            See a verdict on the sample home.
+            Know the numbers before you decide.
           </h2>
           <div className="last__way">
-            {cta ? (
-              <a href={cta.href ?? "#demo"} onClick={handlePrimary} className={primary.className} style={primary.style}>
+            {cta?.href ? (
+              <Link href={cta.href} className={primary.className} style={primary.style}>
                 <span>{cta.label}</span>
-              </a>
+              </Link>
             ) : null}
             <div>
               <p>No account or credit card needed.</p>

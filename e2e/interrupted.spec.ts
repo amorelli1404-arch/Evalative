@@ -1,5 +1,5 @@
 import type { Page } from "@playwright/test";
-import { docTop, expect, isMobileProject, isWebkit, scrollElementToTop, scrollToY, test } from "./fixtures";
+import { expect, isMobileProject, isWebkit, scrollElementToTop, scrollToY, test } from "./fixtures";
 
 // People don't wait: they press while the page still glides or loads, scroll on, turn the tablet, resize the window.
 
@@ -21,12 +21,12 @@ test("a press while the wheel still glides takes one there", async ({ page }, in
     await page.locator(selector).filter({ hasText: text }).first().evaluate((el: HTMLElement) => el.click());
   };
 
-  await turnAndPress("#cover a, .cover a", "Get a sample verdict");
+  await turnAndPress("#top a", "See a sample answer");
   await expect.poll(() => cardTop(page), { timeout: 6000 }).toBe(88);
 
-  await scrollElementToTop(page, "#founding-list", 300);
-  await turnAndPress("#pricing a, #pricing button", "Compare the plans");
-  await expect.poll(async () => Math.abs((await docTop(page, "#pricing")) - (await page.evaluate(() => scrollY))), { timeout: 6000 }).toBeLessThan(95);
+  await scrollElementToTop(page, ".board-sheet__foot", 300);
+  await turnAndPress("#dashboard button", "See a sample answer");
+  await expect.poll(() => cardTop(page), { timeout: 6000 }).toBe(88);
 });
 
 test("while the wheel still glides, End goes to the end and a new page opens at its top", async ({ page }, info) => {
@@ -67,7 +67,7 @@ test("a press before the page has loaded still arrives at the sample", async ({ 
   await page.goto("/", { waitUntil: "commit" });
   await ready(page);
   // Not click(): it scrolls the page itself while the button still comes in, and the first chapter then covers the cover.
-  await page.getByRole("link", { name: "Get a sample verdict" }).evaluate((el: HTMLElement) => el.click());
+  await page.locator("#top").getByRole("link", { name: "See a sample answer" }).evaluate((el: HTMLElement) => el.click());
   await page.waitForTimeout(250);
   expect(await page.evaluate(() => document.readyState)).not.toBe("complete");
   release();
@@ -75,15 +75,15 @@ test("a press before the page has loaded still arrives at the sample", async ({ 
   expect(await cardTop(page)).toBeGreaterThan(40);
 });
 
-test("after the last answer the verdict takes the focus, unless the visitor has moved on", async ({ page }) => {
+test("after the kitchen's question the answer takes the focus, unless the visitor has moved on", async ({ page }) => {
   const card = page.locator("[data-demo-card]");
-  const answer = card.getByRole("button", { name: "I own it and live in it" });
-  await page.goto("/?decision=sell_vs_rent#demo");
+  const answer = card.getByRole("button", { name: "Updated 5-15 years ago" });
+  await page.goto("/?decision=renovation_evaluation#demo");
   await ready(page);
   await answer.click();
-  await expect.poll(() => page.evaluate(() => document.activeElement?.textContent ?? "")).toMatch(/Sample verdict/);
+  await expect.poll(() => page.evaluate(() => document.activeElement?.textContent ?? "")).toMatch(/Sample answer/);
 
-  await page.goto("/?decision=sell_vs_rent&again#demo");
+  await page.goto("/?decision=renovation_evaluation&again#demo");
   await ready(page);
   await answer.click();
   const there = await page.evaluate(() => {
@@ -96,7 +96,7 @@ test("after the last answer the verdict takes the focus, unless the visitor has 
   // the result may be higher or lower than the question: what counts is that the visitor is still in the chapter
   expect(Math.abs(await page.locator("#independence").evaluate((el) => el.getBoundingClientRect().top))).toBeLessThan(700);
   expect(await page.evaluate(() => scrollY)).toBeGreaterThan(there - 700);
-  expect(await page.evaluate(() => document.activeElement?.textContent ?? "")).not.toMatch(/^Sample verdict/);
+  expect(await page.evaluate(() => document.activeElement?.textContent ?? "")).not.toMatch(/^Sample answer/);
 });
 
 test("a turned tablet gets the film cut for its new shape", async ({ page }, info) => {
@@ -156,7 +156,7 @@ test("a photo that opens a sample is filled from the first frame", async ({ page
   await page.goto("/");
   await ready(page);
   // Twice: the second photo must not set out from where the first one ended.
-  for (const id of ["renovate", "buy"]) {
+  for (const [id, back] of [["renovate", "Back"], ["buy", "Start over"]]) {
     const row = page.locator(`[data-decision-row="${id}"]`);
     await scrollElementToTop(page, `[data-decision-row="${id}"]`, 240, 700);
     if ((await row.getAttribute("data-open")) === null) {
@@ -185,50 +185,12 @@ test("a photo that opens a sample is filled from the first frame", async ({ page
       };
       look();
     });
-    await row.getByRole("link", { name: /See the sample verdict/ }).click();
+    await row.getByRole("link", { name: /See the answer/ }).click();
     await expect.poll(() => page.evaluate(() => (window as unknown as { __empty: number[] }).__empty.length)).toBeGreaterThan(20);
     const empty = await page.evaluate(() => Math.max(...(window as unknown as { __empty: number[] }).__empty));
     // A wide window shows less of the photo's height than its place in the row: a few pixels of ground above and below.
     expect(empty, `${id}: px of the frame without a picture`).toBeLessThan(40);
-    await page.getByRole("button", { name: "Back", exact: true }).click();
+    await page.getByRole("button", { name: back, exact: true }).click();
     await page.waitForTimeout(1200);
   }
-});
-
-test.describe("the sample report", () => {
-  const open = async (page: Page) => {
-    const button = page.getByRole("button", { name: "Open the full sample report" });
-    await button.scrollIntoViewIfNeeded();
-    await page.waitForTimeout(1200); // the sheet rises into place: jumping there, one would press while it moves
-    await button.click();
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await page.waitForTimeout(500);
-  };
-
-  test("marking text and letting go beside the sheet leaves it open; a press beside it closes it", async ({ page }, info) => {
-    test.skip(isMobileProject(info), "a mouse is needed");
-    await page.setViewportSize({ width: 1440, height: 900 });
-    await page.goto("/");
-    await ready(page);
-    await open(page);
-    const sheet = (await page.getByRole("dialog").boundingBox())!;
-    await page.mouse.move(sheet.x + 80, sheet.y + sheet.height / 2);
-    await page.mouse.down();
-    await page.mouse.move(sheet.x - 60, sheet.y + sheet.height / 2, { steps: 5 });
-    await page.mouse.up();
-    await page.waitForTimeout(400);
-    await expect(page.getByRole("dialog")).toBeVisible();
-    await page.mouse.click(sheet.x - 60, sheet.y + sheet.height / 2);
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-  });
-
-  test("going back closes it", async ({ page }) => {
-    await page.goto("/");
-    await ready(page);
-    await page.evaluate(() => (location.hash = "verdict"));
-    await open(page);
-    await page.goBack();
-    await expect(page.getByRole("dialog")).toHaveCount(0);
-    await expect(page.locator("body")).not.toHaveCSS("overflow", "hidden");
-  });
 });

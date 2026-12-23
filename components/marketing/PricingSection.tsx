@@ -4,7 +4,7 @@ import Link from "next/link";
 import { useRef } from "react";
 import { SignUpButton } from "@clerk/nextjs";
 import { useSeen } from "./cards/useSeen";
-import { FOUNDING_LIST_CTA } from "./roadmapData";
+import { FOUNDING_LIST_CTA, WAITLIST_OPEN } from "./roadmapData";
 import { StatusTag, buttonProps } from "./ui";
 import { PLANS, type Plan } from "./plans/data";
 import "./pricing.css";
@@ -16,10 +16,10 @@ import "./pricing.css";
  * glass with three open columns. The heading above it, and the waitlist below
  * it, belong to the page.
  *
- * Payments are not live, so nothing here can be bought: Free is a Clerk
- * sign-up, Pro and Max show their sample dashboards. Every feature is one line
- * with its state at the end, in words: what can be tried in a sample dashboard
- * says "In the sample", what nobody can use yet says "Planned".
+ * Payments are not live, so nothing here can be bought, and the terms at the
+ * foot say so: Free leads to the sample answers, Pro and Max open their sample
+ * dashboards. An account adds nothing to that yet, so signing up is a quiet
+ * link in the terms. Every feature is one line, and can be tried today.
  *
  * The columns share their rows (subgrid, pricing.css), so names, prices, lines
  * and actions stand level. The sheet rises once, as a whole; prices never move.
@@ -29,16 +29,14 @@ function Action({ plan }: { plan: Plan }) {
   if (plan.demo) {
     return (
       <Link href={plan.demo} className="text-link">
-        Explore the sample {plan.name} dashboard
+        Open the sample {plan.name} dashboard
       </Link>
     );
   }
   return (
-    <SignUpButton mode="modal">
-      <button type="button" {...buttonProps("gold")}>
-        <span>Create a free account</span>
-      </button>
-    </SignUpButton>
+    <Link href="/#demo" {...buttonProps("gold")}>
+      <span>See a sample answer</span>
+    </Link>
   );
 }
 
@@ -56,21 +54,13 @@ function Tier({ plan }: { plan: Plan }) {
       <p className="tier__for">{plan.blurb}</p>
       <ul role="list" aria-label={`${plan.name} features`} className="tier__list">
         {plan.features.map((f) => (
-          <li key={f.label} data-planned={f.planned ? "" : undefined}>
-            <span>{f.label}</span> <span className="tier__state">{f.planned ? "Planned" : plan.demo ? "In the sample" : "Included"}</span>
-          </li>
+          <li key={f}>{f}</li>
         ))}
       </ul>
       <div className="tier__foot">
-        {plan.demo ? (
-          <StatusTag tone="soon" onDark>
-            Not on sale yet
-          </StatusTag>
-        ) : (
-          <StatusTag tone="live" onDark>
-            Works today on a sample home
-          </StatusTag>
-        )}
+        <StatusTag tone="live" onDark>
+          {plan.demo ? "Free to try" : "Free to use"}
+        </StatusTag>
         <Action plan={plan} />
       </div>
     </article>
@@ -89,17 +79,28 @@ export default function PricingSection() {
       </div>
       <div className="tiers__terms">
         <p>
-          No card needed. You can also open the demo and both sample dashboards without an account.
+          <strong>No account needed.</strong> Open either dashboard with our sample home, or type in your own numbers. If you like, you can{" "}
+          <SignUpButton mode="modal">
+            <button type="button" className="text-link">
+              create a free account
+            </button>
+          </SignUpButton>
+          .
         </p>
         <p>
-          <strong>Pro and Max aren&apos;t on sale yet.</strong> We&apos;ll publish the terms before anyone is charged, and you&apos;ll only ever
-          pay through a clear checkout step.
+          <strong>Nothing is charged today.</strong> You can&apos;t buy Pro or Max yet, but both dashboards are free to use. You&apos;ll see the full terms
+          before you ever pay.
         </p>
         <p>
-          Want to know when they open?{" "}
-          <a href="#founding-list" className="text-link">
-            {FOUNDING_LIST_CTA}
-          </a>
+          <strong>Sample data is labeled.</strong> The similar homes and the neighborhood facts are examples, not real listings or local data.
+          {WAITLIST_OPEN ? (
+            <>
+              {" "}
+              <a href="#founding-list" className="text-link">
+                {FOUNDING_LIST_CTA}
+              </a>
+            </>
+          ) : null}
         </p>
       </div>
     </div>

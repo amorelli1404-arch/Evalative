@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type ReactNode } from "react";
+import { useRef } from "react";
 import { useStaggerRise } from "./motion/StaggerRise";
 import { StatusTag } from "./ui";
 import "./independence.css";
@@ -14,9 +14,8 @@ import "./independence.css";
  *
  * A factual, neutral contrast (design brief §2.9, fixes C20-C21). No
  * competitor is named, and the "typical" column describes a common
- * pattern, not a specific product. The Evalative column describes the
- * product design; the footnote says so and points at "What works today"
- * (#works-today, the FAQ item that replaced the roadmap).
+ * pattern, not a specific product. The Evalative column says what the
+ * dashboard does; the link below the table goes there.
  *
  * A plain table with hairlines; only the Evalative column stands on a lighter
  * ground. On phones the name of a row moves above its two answers, so both
@@ -24,16 +23,11 @@ import "./independence.css";
  * meaning for screen readers: the roles are written out for that reason.
  */
 
-const ROWS: { feature: string; typical: string; evalative: ReactNode }[] = [
+const ROWS: { feature: string; typical: string; evalative: string }[] = [
   {
     feature: "Question it answers",
     typical: "What is my home worth?",
-    evalative: (
-      <>
-        <span className="versus__unit">Should I renovate, sell, rent or buy?</span>{" "}
-        <span className="versus__unit">(Refinancing: in the Max sample)</span>
-      </>
-    ),
+    evalative: "Should I renovate, sell, rent, buy or refinance?",
   },
   {
     feature: "What you get",
@@ -41,18 +35,14 @@ const ROWS: { feature: string; typical: string; evalative: ReactNode }[] = [
     evalative: "A clear answer, the number behind it, the reason and a next step",
   },
   {
-    feature: "How sure it is",
-    typical: "Often one figure, or a range",
-    evalative: (
-      <>
-        Planned: a score based on real data, or <span className="versus__unit">{"\u201cnot enough data\u201d"}</span>
-      </>
-    ),
+    feature: "Your own numbers",
+    typical: "Often not part of it",
+    evalative: "Type in your price, loan and rent, and see every step of the math",
   },
   {
     feature: "How it\u2019s paid for",
     typical: "It varies. Often free, and paid for by ads, referral fees or related services",
-    evalative: "By subscribers, once paid plans open. No commissions or referral fees.",
+    evalative: "Free to try. Our business is the Pro and Max plans, not commissions or referral fees.",
   },
 ];
 
@@ -67,7 +57,7 @@ export default function ComparisonMatrix({ className = "" }: { className?: strin
           <span>Most tools price the house.</span> <span>Evalative weighs the decision.</span>
         </h3>
         <p className="lede">
-          A free estimate tells you roughly what a home is worth. Evalative helps with the next question: should you renovate, sell, rent or buy?
+          A free estimate tells you roughly what a home is worth. Evalative helps with the next question: what should you do?
         </p>
       </div>
 
@@ -99,10 +89,10 @@ export default function ComparisonMatrix({ className = "" }: { className?: strin
 
       <div data-rise="" className="compare__foot">
         <StatusTag tone="sample" onDark>
-          The Evalative column shows what we&apos;re building. Today it runs on sample data.
+          The dashboard opens with a sample home. You can type in your own numbers.
         </StatusTag>
-        <a href="#works-today" className="text-link">
-          See what works today
+        <a href="#dashboard" className="text-link">
+          See the dashboard
         </a>
       </div>
     </div>

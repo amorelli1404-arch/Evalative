@@ -7,7 +7,7 @@ import ProgressRail, { scrollToChapter } from "./ProgressRail";
 import type { DemoPrefill } from "./InteractiveDemo";
 import ChTours from "./chapters/ChTours";
 import ChDecisions, { scrollToDemoCard, startSample } from "./chapters/ChDecisions";
-import ChVerdict from "./chapters/ChVerdict";
+import ChDashboard from "./chapters/ChDashboard";
 import ChMethod from "./chapters/ChMethod";
 import ChIndependence from "./chapters/ChIndependence";
 import ChPricing from "./chapters/ChPricing";
@@ -25,23 +25,24 @@ import "./evening.css";
  * that page can stay a server component and export its own metadata
  * (canonical URL, link-preview tags) and structured data.
  *
- * Order (the owner's, 23 Dec 2026: about us and the prices first, the drone
- * tours last; numbers come from the array order in chapters/chapters.ts):
+ * Order (the owner's, 23 Dec 2026: about us and the prices first, then the
+ * product; numbers come from the array order in chapters/chapters.ts):
  *   cover (Hero)     Los Angeles at first light, unnumbered, with the status line
  *   1 independence   ChIndependence  Long Beach at dusk, who we are, the comparison
- *   2 pricing        ChPricing       three plans on one sheet, the waitlist
- *   3 decisions      ChDecisions     four tall photographs, the sample (#demo)
- *   4 verdict        ChVerdict       the answer on one sheet
- *   5 how-it-works   ChMethod        three steps beside one picture
- *   6 faq            ChFaq           questions, at night
- *   7 tours          ChTours         the film, then the rooms one by one
+ *   2 pricing        ChPricing       three plans on one sheet
+ *   3 decisions      ChDecisions     four tall photographs, a sample answer behind each (#demo)
+ *   4 dashboard      ChDashboard     three pages of the real sample dashboard
+ *   5 tours          ChTours         the same idea in 3D: the film, then both totals
+ *   6 how-it-works   ChMethod        three steps beside one picture
+ *   7 faq            ChFaq           questions, at night
  *   last page        LastPage        one house with its lights on: the invitation and the footer
  *
- * Hand-off to the demo (the cover's button): set the prefill
- * and scroll the demo card into view. The demo focuses its first answer
- * itself once the questions have rendered, so focus is not moved here.
- * "Try the sample" style actions (no prefill) scroll and focus the
- * first control. Without JS the button opens /?decision=...#demo and
+ * The cover's button goes to the dashboard (chapter 4). Its text link hands
+ * the picked decision over to the demo: set the prefill
+ * and scroll the demo card into view. The demo focuses the answer itself once
+ * it has rendered, so focus is not moved here.
+ * "See a sample answer" style actions (no prefill) scroll and focus the
+ * first control. Without JS the link opens /?decision=...#demo and
  * the demo reads the decision from the URL once JS has loaded.
  */
 export default function HomePageContent() {
@@ -66,16 +67,16 @@ export default function HomePageContent() {
       <ProgressRail />
       <div className="evening">
         <main id="main" className="w-full">
-          <Hero onGetStarted={handoff} />
+          <Hero onAsk={handoff} />
           <ChIndependence onComparePlans={comparePlans} />
           <ChPricing />
           <ChDecisions ref={demoRef} prefill={demoPrefill} />
-          <ChVerdict onGetStarted={trySample} />
+          <ChDashboard onGetStarted={trySample} />
+          <ChTours />
           <ChMethod onTrySample={trySample} />
           <ChFaq />
-          <ChTours />
         </main>
-        <LastPage cta={getChapter("faq").cta} onTrySample={trySample} />
+        <LastPage cta={getChapter("faq").cta} />
       </div>
       <BackToTop />
       <LightLayer />

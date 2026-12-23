@@ -8,7 +8,7 @@ import "./independence.css";
  * components/marketing/ValueProps.tsx
  *
  * The close of chapter 01 "About Evalative": what having no stake means
- * for the verdict and for the numbers, as plain lines of type.
+ * for the answer and for the numbers, as plain lines of type.
  *
  * Independence is stated as a fact about Evalative, never as a criticism
  * of agents, lenders or contractors, and in words that stay true under a
@@ -17,7 +17,7 @@ import "./independence.css";
  *
  * Deliberately left out until the founder confirms them: the
  * "Your details are: Not sold" group and the "if we ever partner" footer.
- * The sample dashboards leave a result out when a figure it needs is missing;
+ * The dashboards mark every figure one has not changed as a starting value;
  * that is what the last line says.
  *
  * The group reads on from its heading: "Our answers are | Worked
@@ -29,7 +29,7 @@ import "./independence.css";
 const GROUPS: { label: string; lines: string[] }[] = [
   {
     label: "Our answers are",
-    lines: ["Worked out by formulas, not by AI", "Shown with the math behind them", "Left out when a figure we need is missing"],
+    lines: ["Worked out by formulas, not by AI", "Shown with the math behind them", "Clear about which numbers are yours"],
   },
 ];
 
@@ -42,8 +42,8 @@ export default function ValueProps({ className = "" }: { className?: string }) {
       <div data-rise="" className="ind-head">
         <h3 className="title">So we have no reason to steer you.</h3>
         <p className="lede">
-          We don&apos;t sell homes, loans or renovations, and a verdict never comes with a salesperson. Agents, lenders and
-          contractors do valuable work. Evalative is the second opinion you get before you call them.
+          We don&apos;t sell homes, loans or renovations. Evalative is the second opinion you get before you call an agent, a
+          lender or a contractor.
         </p>
       </div>
 

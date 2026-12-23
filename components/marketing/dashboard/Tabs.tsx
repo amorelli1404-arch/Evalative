@@ -1,12 +1,13 @@
 "use client";
 
-// components/marketing/verdict/Tabs.tsx
+// components/marketing/dashboard/Tabs.tsx
 //
-// Quiet words on a hairline, used by the sheet of chapter 04 and by the
-// sample report. A thin gold line slides to the open one. Arrow keys, Home
+// Quiet words on a hairline, used by the sheet of chapter 04.
+// A thin gold line slides to the open one. Arrow keys, Home
 // and End as in every tab list (cards/cards.css).
 
 import { useEffect, useRef, type KeyboardEvent, type ReactNode } from "react";
+import "../cards/cards.css";
 
 export interface TabItem<Id extends string> {
   id: Id;

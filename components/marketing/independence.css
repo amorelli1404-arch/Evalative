@@ -346,10 +346,6 @@
   padding-right: 14px;
   text-wrap: balance;
 }
-/* A second thought begins its own line. */
-.versus__unit + .versus__unit {
-  display: inline-block;
-}
 .versus tr > :last-child {
   padding-inline: 16px 6px;
   color: var(--light);
@@ -399,18 +395,10 @@
   .versus tr > :last-child {
     padding-inline: var(--in);
   }
-  /* Words that go to the next line together. A piece that is itself longer than one line would give
-     the row the baseline of its last line, so the long one waits for the wide table. */
-  .versus__unit:last-child {
-    display: inline-block;
-  }
 }
 @media (min-width: 1180px) {
   .versus tbody td {
     text-wrap: pretty;
-  }
-  .versus__unit {
-    display: inline-block;
   }
 }
 

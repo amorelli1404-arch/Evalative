@@ -1,4 +1,7 @@
 import type { TabKey } from "../components/dashboard/PremiumDashboard";
+import PICTURES from "../components/marketing/dashboard/pictures.json";
+import { DASHBOARD_VIEWS, MONTHLY_COST } from "../components/marketing/dashboard/views";
+import { SAMPLES } from "../lib/marketingSamples";
 import { viewOf } from "../lib/workspaceNav";
 import { expect, isMobileProject, test } from "./fixtures";
 
@@ -11,7 +14,7 @@ for (const plan of ["Pro", "Max"] as const) {
 
   test(`the sample ${plan} dashboard opens on its analysis and says it is a sample`, async ({ page }) => {
     await page.goto(`${path}?view=overview`, { waitUntil: "load" });
-    await expect(page.getByRole("note").first()).toHaveText(/^Sample dashboard\. The figures are for a sample home, judged as a rental investment, not a real address\./);
+    await expect(page.getByRole("note").first()).toHaveText(/^Sample dashboard\. The figures are for a sample home, not a real address\./);
     await expect(page.locator("h1")).toHaveText("Sample property");
     await expect(page.getByText("Investment verdict", { exact: true }).first()).toBeVisible();
     await expect(page.locator(word).first()).toBeVisible();
@@ -66,12 +69,27 @@ test("a sample starts on the sample home, whatever address was open in this brow
   expect(await page.locator("main").innerText()).not.toMatch(NOT_FOR_A_SAMPLE);
 });
 
-test("the homepage and the sample dashboard give the same answer", async ({ page }) => {
+// The homepage shows photographs of these pages (scripts/build-dashboard-pictures.mjs). The script also
+// writes down the figures one can read in them. If this fails, a page has changed: make the pictures again.
+test("the pages on the homepage's pictures still show the figures in the pictures", async ({ page }, info) => {
+  test.skip(isMobileProject(info), "the figures are read from the wide pictures");
+  await page.setViewportSize({ width: 1240, height: 900 });
+  for (const [view, figures] of Object.entries(PICTURES)) {
+    expect(figures.length, view).toBeGreaterThan(3);
+    await page.goto(`/demo-dashboard-max?view=${view}`, { waitUntil: "load" });
+    for (const figure of figures) await expect(page.locator("main"), `${figure} on ${view}`).toContainText(figure);
+  }
+});
+
+test("the homepage names figures that can be read in its pictures of the dashboard", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
-  const figure = (await page.locator("#verdict").innerText()).match(/\$\d{2,3},\d{3}/g) ?? [];
-  await page.goto("/demo-dashboard-max?view=capital_decision", { waitUntil: "load" });
-  await expect(page.locator("main")).toContainText("Buying leaves you $80,755 better off than renting over 7 years");
-  expect(figure).toContain("$80,755");
+  const beside = await page.locator("#dashboard").evaluate((el) => el.textContent ?? "");
+  const answer = SAMPLES.rent_vs_buy.number.replace("+", "");
+  expect(beside).toContain(answer);
+  expect(PICTURES.capital_decision).toContain(answer);
+  expect(beside).toContain(`${MONTHLY_COST} a month`);
+  expect(PICTURES.financial).toContain(MONTHLY_COST);
+  for (const figure of DASHBOARD_VIEWS.find((v) => v.id === "financial")!.text.match(/\$[\d,]+/g) ?? []) expect(PICTURES.financial).toContain(figure);
 });
 
 test("a jump inside a sample stops right under its bar", async ({ page }) => {

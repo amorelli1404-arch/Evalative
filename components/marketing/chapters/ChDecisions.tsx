@@ -10,7 +10,7 @@
 //       dark ground), then the chosen one from edge to edge (DecisionBackdrop)
 //     the opener: the name, and beside it (from 1024px) the promise
 //     InteractiveDemo (id="demo"): four photographs side by side; in the
-//       same place the questions and the verdict on one sheet of glass
+//       same place the questions and the answer on one sheet of glass
 //
 // Never put overflow: hidden/auto on this section or the containers below:
 // it would break the sticky photo (.chapter uses overflow-x: clip).
@@ -34,7 +34,7 @@ export function scrollToDemoCard(root: HTMLElement | null) {
   void flyTo(target); // it goes on when the page, still loading, stops it halfway
 }
 
-/** Scroll to the demo card and focus its first control (the "Try the sample" actions). */
+/** Scroll to the demo card and focus its first control (the "See a sample answer" actions). */
 export function startSample(root: HTMLElement | null) {
   scrollToDemoCard(root);
   focusFirstDemoControl(root);

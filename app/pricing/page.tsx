@@ -1,12 +1,14 @@
+import Link from "next/link";
 import BillingQuestions from "../../components/marketing/page/pricing/BillingQuestions";
 import FoundingList from "../../components/marketing/page/pricing/FoundingList";
-import JumpLink from "../../components/marketing/page/pricing/JumpLink";
+import { SAMPLE_DASHBOARD } from "../../components/marketing/dashboard/links";
 import PlanLedger from "../../components/marketing/page/pricing/PlanLedger";
 import PriceReasons from "../../components/marketing/page/pricing/PriceReasons";
 import LineReveal from "../../components/marketing/motion/LineReveal";
 import EveningPage, { EveningSection, PageOpener } from "../../components/marketing/page/EveningPage";
 import PlanHighlights from "../../components/marketing/PlanHighlights";
 import PricingSection from "../../components/marketing/PricingSection";
+import { WAITLIST_OPEN } from "../../components/marketing/roadmapData";
 import { buttonProps } from "../../components/marketing/ui";
 import "../../components/marketing/page/pricing-page.css";
 
@@ -20,34 +22,30 @@ import "../../components/marketing/page/pricing-page.css";
  *   the lake house   the promise, then the three plans (#pricing)
  *   dark ground      every feature in one table (#compare)
  *   a house at dusk  what the paid plans add, line by line
- *   dark ground      the reasons, billing questions, the waitlist (#founding-list)
+ *   dark ground      the reasons, billing questions, and the waitlist once it is open
  *   the city         the last invitation
  *
  * Honesty rules for this page: payments are not live, so nothing here can be
- * bought. Whatever is not built yet says "Planned", and the page makes no
- * promises about money back, stopping a plan or future prices: billing terms
- * will be published before anyone is charged.
+ * bought, and it says so. Only what one can open today is listed. The page
+ * makes no promises about money back, stopping a plan or future prices:
+ * billing terms will be published before anyone is charged.
  */
 
 const REASSURANCES = [
   "Nothing is charged today",
-  "No account needed to look around",
-  "Terms published before anyone pays",
+  "No account or credit card needed",
   "No commissions or referral fees",
 ];
 
 export default function PricingPage() {
-  const seePlans = buttonProps("gold");
+  const gold = buttonProps("gold");
   return (
     <EveningPage hour="dusk">
       <EveningSection hour="dusk" photo="lakeHouse" labelledBy="page-title" className="pricing-open">
         <PageOpener
-          title="Three plans, and free to look around today"
+          title="Simple prices. Free to try."
           lede={
-            <p>
-              Try the quick demo and both sample dashboards first. Pro and Max will go on sale once real market data is connected and we can
-              take payments.
-            </p>
+            <p>Free answers a question for our sample home. In the Pro and Max dashboards you can type in your own numbers.</p>
           }
         >
           <ul role="list" className="pricing-facts">
@@ -64,8 +62,7 @@ export default function PricingPage() {
                 Compare the plans. <span>Start with Free.</span>
               </h2>
               <p className="lede">
-                Free shows you a clear answer on a sample home. Pro shows the numbers behind a home in detail. Max adds more decisions and
-                tools for bigger projects.
+                Free gives you one clear answer. Pro shows all the numbers behind a home. Max adds the bigger decisions.
               </p>
             </div>
             <PricingSection />
@@ -79,9 +76,11 @@ export default function PricingPage() {
       <div data-hour="late" data-theme="ink" className="chapter mk-focus-dark pricing-ground">
         <PriceReasons />
         <BillingQuestions />
-        <div className="wrap pricing-list">
-          <FoundingList />
-        </div>
+        {WAITLIST_OPEN ? (
+          <div className="wrap pricing-list">
+            <FoundingList />
+          </div>
+        ) : null}
       </div>
 
       <EveningSection hour="late" photo="city" labelledBy="closing-title" className="pricing-end">
@@ -90,11 +89,11 @@ export default function PricingPage() {
             <LineReveal text="Start free, no card needed" />
           </h2>
           <p className="lede">
-            You can look around without an account too. Pro and Max aren&apos;t on sale yet, but a sample of each is open to everyone.
+            Open the dashboard, look around the sample home, then type in your own numbers.
           </p>
-          <JumpLink to="pricing" focus="pricing-title" className={seePlans.className} style={seePlans.style}>
-            <span>See the plans</span>
-          </JumpLink>
+          <Link href={SAMPLE_DASHBOARD.max} {...gold}>
+            <span>Open the sample dashboard</span>
+          </Link>
         </div>
       </EveningSection>
     </EveningPage>

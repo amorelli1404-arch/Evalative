@@ -1,6 +1,6 @@
-import { expect, isMobileProject, scrollElementToTop, test } from "./fixtures";
+import { expect, isMobileProject, test } from "./fixtures";
 
-// Small things that broke once: the skip link, where links stop, the phone menu, the report and print.
+// Small things that broke once: the skip link, where links stop, the phone menu, the tabs of the dashboard and print.
 
 test("the skip link shows for the keyboard only, not after a click on a page link", async ({ page }, info) => {
   await page.goto("/pricing", { waitUntil: "load" });
@@ -28,7 +28,7 @@ test("links to a place in the page stop below the header", async ({ page }, info
     }, id);
   if (!isMobileProject(info)) {
     await page.evaluate(() => window.scrollTo({ top: innerHeight * 1.6, behavior: "instant" }));
-    await page.locator("[data-site-header] .header-cta").click();
+    await page.locator('footer a[href="/#demo"]').evaluate((el: HTMLElement) => el.click());
     await expect.poll(() => clear("demo"), { timeout: 15_000 }).toBeLessThan(80);
     await page.waitForTimeout(500);
     expect(await clear("demo")).toBeGreaterThanOrEqual(0);
@@ -115,24 +115,19 @@ test("the help line of the 3D demo never lies under the listing card", async ({ 
   }
 });
 
-test("the sample report: whole tabs in a short window, and the page behind it stands still", async ({ page }, info) => {
-  await page.goto("/", { waitUntil: "load" });
-  await expect(page.locator(".cover-act")).toHaveAttribute("data-stays", ""); // the scripts run
-  const button = page.getByRole("button", { name: "Open the full sample report" });
-  await button.scrollIntoViewIfNeeded();
-  await page.waitForTimeout(1200); // the sheet rises into place: jumping there, one would press while it moves
-  await button.click();
-  await expect(page.getByRole("dialog")).toBeVisible();
-  if (!isMobileProject(info)) {
-    const y = await page.evaluate(() => scrollY);
-    await page.mouse.move(20, 400);
-    for (let i = 0; i < 5; i++) await page.mouse.wheel(0, 300);
-    await page.waitForTimeout(500);
-    expect(await page.evaluate(() => scrollY)).toBe(y);
-  }
-  for (const [width, height] of [[360, 640], [390, 664]]) {
-    await page.setViewportSize({ width, height });
-    await expect.poll(() => page.locator(".report-tabs").evaluate((el) => el.getBoundingClientRect().height)).toBeGreaterThanOrEqual(48);
+test("the dashboard's three tabs stand side by side on the smallest phones", async ({ page }, info) => {
+  test.skip(!isMobileProject(info), "phones only");
+  for (const width of [320, 360, 390]) {
+    await page.setViewportSize({ width, height: 660 });
+    await page.goto("/", { waitUntil: "load" });
+    const { tops, over } = await page.locator("#dashboard").evaluate((el) => {
+      const sheet = el.querySelector(".board-sheet")!.getBoundingClientRect();
+      const tabs = Array.from(el.querySelectorAll('[role="tab"]'), (tab) => tab.getBoundingClientRect());
+      return { tops: tabs.map((r) => Math.round(r.top)), over: Math.max(...tabs.map((r) => r.right)) - sheet.right };
+    });
+    expect(tops).toHaveLength(3);
+    expect(new Set(tops).size, `at ${width}px`).toBe(1);
+    expect(over, `at ${width}px`).toBeLessThan(0);
   }
 });
 

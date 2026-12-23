@@ -4,9 +4,10 @@
                   the photo stands clear
    .tiers         the sheet of glass with the three plans (PricingSection.tsx,
                   also on /pricing)
-   .plans-after   the photo goes out: .nearby (NearbyMatchFeature.tsx),
-                  .founding (FoundingOffer.tsx, also on /pricing) and in it the
-                  .waitlist (WaitlistForm.tsx) */
+   .plans-after   once the waitlist is open: the photo goes out over .founding
+                  (FoundingOffer.tsx, also on /pricing) and in it the
+                  .waitlist (WaitlistForm.tsx). Until then it goes out at the
+                  foot of .plans-open */
 
 /* ---- The chapter ------------------------------------------------------------ */
 #pricing.chapter {
@@ -16,6 +17,10 @@
   position: relative;
   padding: 104px 0 clamp(200px, 34svh, 400px);
   background: linear-gradient(180deg, rgb(var(--veil)) 0, rgb(var(--veil) / 0.58) 180px, rgb(var(--veil) / 0.44) 480px, rgb(var(--veil) / 0.12) calc(100% - 200px));
+}
+/* No .plans-after yet. */
+.plans-open:not(:has(~ .plans-after)) {
+  background: linear-gradient(180deg, rgb(var(--veil)) 0, rgb(var(--veil) / 0.58) 180px, rgb(var(--veil) / 0.44) 480px, rgb(var(--veil) / 0.14) calc(100% - 230px), rgb(var(--veil)) 100%);
 }
 .plans-intro {
   margin-bottom: 36px;
@@ -83,25 +88,11 @@
   list-style: none;
 }
 .tier__list li {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  column-gap: 16px;
-  align-items: baseline;
   padding-block: 12px;
   border-top: 1px solid var(--line);
   font-size: 16px;
   font-weight: 500;
   line-height: 1.4;
-}
-.tier__state {
-  font-size: 14px;
-  color: var(--soft);
-}
-.tier__list [data-planned] > :first-child {
-  color: var(--soft);
-}
-.tier__list [data-planned] .tier__state {
-  color: var(--gold-text);
 }
 .tier__foot {
   display: flex;
@@ -115,7 +106,6 @@
 }
 @media (max-width: 379px) {
   .tier__list li {
-    column-gap: 12px;
     font-size: 15px;
   }
   .tier .tier__foot .mk-btn {
@@ -127,7 +117,7 @@
   }
 }
 @media (min-width: 340px) {
-  .tier__list li > :first-child {
+  .tier__list li {
     text-wrap: balance;
   }
 }
@@ -258,25 +248,6 @@ html.motion-ok .tiers:not([data-seen]) {
 }
 
 /* ---- After the plans ------------------------------------------------------------ */
-.nearby > :first-child .status-tag {
-  margin-top: 16px;
-}
-.nearby > :last-child {
-  margin-top: 28px;
-}
-.nearby__why {
-  font-family: var(--letters);
-  font-size: clamp(1.75rem, 1rem + 1.55vw, 2.625rem);
-  font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-  text-wrap: balance;
-  color: var(--light);
-}
-.nearby .lede {
-  margin-top: 16px;
-  text-wrap: balance;
-}
 .plans-after #founding-list {
   margin-top: clamp(72px, 7vw, 104px);
   padding-top: clamp(64px, 6.4vw, 96px);
@@ -299,18 +270,13 @@ html.motion-ok .tiers:not([data-seen]) {
   color: var(--light);
 }
 @media (min-width: 900px) {
-  .nearby,
   .founding {
     display: grid;
     grid-template-columns: 58% minmax(0, 1fr);
     align-items: start;
   }
-  .nearby > :last-child,
   .founding > :last-child {
     margin-top: 0;
-  }
-  .nearby__why {
-    max-width: 22ch;
   }
 }
 
