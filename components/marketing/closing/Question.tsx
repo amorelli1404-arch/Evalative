@@ -34,12 +34,11 @@ export default function Question({
           </span>
           <span aria-hidden="true" className="qa__mark" />
         </summary>
-        <div className="qa__fold">
-          <div id={answerId} className="qa__answer">
-            {children}
-          </div>
+        <div id={answerId} className="qa__answer">
+          {children}
         </div>
       </details>
+      <span aria-hidden="true" className="qa__end" />
     </li>
   );
 }

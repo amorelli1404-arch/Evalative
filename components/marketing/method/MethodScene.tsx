@@ -101,7 +101,7 @@ export default function MethodScene() {
   const track = useRef<HTMLDivElement>(null);
   const scene = useRef<HTMLDivElement>(null);
   const pinned = usePinned(scene);
-  const { at, goTo } = useSceneStep(track, scene, pinned);
+  const { at, goTo, gold } = useSceneStep(track, scene, pinned);
   const fold = useFold(scene, at, pinned);
   useSeen(scene);
 
@@ -111,7 +111,9 @@ export default function MethodScene() {
         <div className="wrap">
           <div className="method-stage">
             <ChapterIntro id="how-it-works" cta={null} className="method-intro" />
-            <div className="method-line" aria-hidden="true" />
+            <div className="method-line" aria-hidden="true">
+              <span ref={gold} />
+            </div>
             <ol className="method-steps" aria-label="Three steps, from your numbers to an answer">
               {STEPS.map(({ title, body }, i) => (
                 <li key={title} data-when={i === at ? "now" : i < at ? "before" : "after"} style={{ "--fold": `${fold[i] ?? 0}px` } as CSSProperties}>

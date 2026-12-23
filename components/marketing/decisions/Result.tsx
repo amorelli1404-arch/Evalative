@@ -6,8 +6,8 @@
 // the next step on hairlines, and the way into the dashboard. It reads at once,
 // so its figures never count up.
 
-import Link from "next/link";
 import { forwardRef } from "react";
+import DashboardLink from "../DashboardLink";
 import { dashboardHref, decisionHref } from "../dashboard/links";
 import { SAMPLE_PLACE } from "../SampleEvaluations";
 import { StatusTag, buttonProps } from "../ui";
@@ -79,9 +79,9 @@ const Result = forwardRef<HTMLHeadingElement, ResultProps>(function Result({ res
       <p className="outcome__small">A sample home, not a real address. An estimate, not an appraisal or financial advice.</p>
 
       <div className="outcome__actions">
-        <Link href={goal === "renovation_evaluation" ? dashboardHref("renovation") : decisionHref(goal)} className={gold.className} style={gold.style}>
+        <DashboardLink href={goal === "renovation_evaluation" ? dashboardHref("renovation") : decisionHref(goal)} className={gold.className} style={gold.style}>
           <span>See it in the dashboard</span>
-        </Link>
+        </DashboardLink>
         <button type="button" onClick={onRestart} className="text-link">
           Start over
         </button>

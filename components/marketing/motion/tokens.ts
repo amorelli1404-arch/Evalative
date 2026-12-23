@@ -52,6 +52,7 @@ export const SCROLL = {
   mediaStart: "top 85%", // StaggerRise
   textStart: "top 75%", // standalone LineReveal
   scrubSmooth: 0.6, // ScrollTrigger scrub catch-up (s) for scrubbed scenes
+  scrubWheel: 0.15, // the same where the wheel is smoothed already (light/scroll.ts): only for keys and a dragged scrollbar
   cinemaTrack: ["450svh", "360svh"], // [desktop, mobile]
   maxTrack: "450svh",
 } as const;

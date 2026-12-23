@@ -50,6 +50,9 @@
 .method-photo .method-glass {
   display: none;
 }
+.method-photo .method-glass {
+  --glass: rgb(33 21 18 / 0.86);
+}
 .method-steps > li + li {
   margin-top: 56px;
   padding-top: 48px;
@@ -267,12 +270,11 @@
     width: 2px;
     background: linear-gradient(90deg, var(--line-strong) 50%, transparent 50%);
   }
-  html.motion-ok:not([data-method-tight]) .method-line::after {
-    content: "";
+  html.motion-ok:not([data-method-tight]) .method-line > span {
     display: block;
     height: 100%;
     background-color: var(--gold);
-    transform: scaleY(calc(0.12 + var(--p, 0) * 0.88));
+    transform: scaleY(0.12); /* then usePinnedScene.ts */
     transform-origin: 50% 0;
   }
 
@@ -311,7 +313,7 @@
   }
   html.motion-ok:not([data-method-tight]) .method-step__text {
     padding: 6px 0 8px;
-    transition: opacity 480ms var(--ease-ui) 160ms;
+    transition: opacity 380ms linear 340ms; /* once the next step's name has made room */
   }
   html.motion-ok:not([data-method-tight]) .method-steps > :not([data-when="now"]) .method-step__text {
     opacity: 0;

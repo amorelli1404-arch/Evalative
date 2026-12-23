@@ -19,15 +19,20 @@
 // when open, and the row moves by transform and clip-path (decisions.css).
 
 import Image from "next/image";
-import Link from "next/link";
-import { useRef, type CSSProperties, type HTMLAttributes, type MouseEvent } from "react";
+import { useEffect, useRef, type CSSProperties, type HTMLAttributes, type MouseEvent } from "react";
+import DashboardLink from "../DashboardLink";
 import { useSeen } from "../cards/useSeen";
 import { PHOTOS } from "../chapters/photos";
+import { holdPlaces, inStep, setOutTogether, type Places } from "../motion/inStep";
 import { buttonProps } from "../ui";
 import { DECISIONS, demoHref, type Goal } from "./decisions";
 
 // Every photo is drawn 3:2 over the full height of its place, or over the width of a phone.
 const SIZES = "(min-width: 1024px) max(660px, min(1110px, 93vh)), max(480px, 100vw)";
+
+const movingParts = (row: Element | null) => Array.from(row?.querySelectorAll<HTMLElement>(".choice, .choice__words, .choice__question, .choice__away") ?? []);
+
+const movesOf = (parts: HTMLElement[]) => parts.flatMap((el) => el.getAnimations?.() ?? []).filter((a) => /^(clip-path|transform)$/.test((a as CSSTransition).transitionProperty));
 
 export interface DecisionGalleryProps {
   open: Goal;
@@ -40,8 +45,26 @@ export interface DecisionGalleryProps {
 
 export default function DecisionGallery({ open, onOpen, onStart, away }: DecisionGalleryProps) {
   const ref = useRef<HTMLUListElement>(null);
+  /** Where the photos stood when another one was pressed on the way. */
+  const pressed = useRef<Places | null>(null);
   useSeen(ref, 0.25);
   const openAt = DECISIONS.findIndex((d) => d.goal === open);
+  // The photos' windows (clip-path), their places and their words (transform) move as one, also when another photo is
+  // pressed on the way. (Before the first paint: a press sets state, and React runs the effects of a press at once.)
+  useEffect(() => {
+    const moves = movesOf(movingParts(ref.current));
+    if (pressed.current) setOutTogether(moves, pressed.current);
+    pressed.current = null;
+    inStep(moves);
+  }, [openAt]);
+  const press = (goal: Goal) => {
+    if (goal !== open) {
+      const parts = movingParts(ref.current);
+      const moves = movesOf(parts);
+      if (moves.length) pressed.current = holdPlaces(parts, moves);
+    }
+    onOpen(goal);
+  };
   const gold = buttonProps("gold", "choice__go");
   // React 18 passes `inert` on only as a plain attribute, and its types do not know it.
   const asleep = (away ? { inert: "" } : {}) as HTMLAttributes<HTMLDivElement>;
@@ -77,7 +100,7 @@ export default function DecisionGallery({ open, onOpen, onStart, away }: Decisio
                       aria-expanded={isOpen}
                       aria-controls={`decision-${d.id}`}
                       aria-disabled={isOpen || undefined}
-                      onClick={() => onOpen(d.goal as Goal)}
+                      onClick={() => press(d.goal as Goal)}
                       className="choice__open"
                     >
                       {words}
@@ -97,9 +120,9 @@ export default function DecisionGallery({ open, onOpen, onStart, away }: Decisio
                   <h3>{words}</h3>
                   <div className="choice__away">
                     {d.href ? (
-                      <Link href={d.href} className="text-link">
+                      <DashboardLink href={d.href} className="text-link">
                         See it in the dashboard<span className="sr-only">: {d.gets}</span>
-                      </Link>
+                      </DashboardLink>
                     ) : null}
                   </div>
                 </>

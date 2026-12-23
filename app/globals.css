@@ -567,10 +567,26 @@ html.motion-ok [data-rise]:focus-within {
     grid-template-columns: 240px minmax(0, 1fr);
     column-gap: var(--ws-gap);
     padding-inline: var(--ws-gap);
-    transition: grid-template-columns var(--ws-slow) var(--ws-ease-layout);
   }
   .ws-frame[data-sidebar="rail"] {
     grid-template-columns: 72px minmax(0, 1fr);
+  }
+  /* Between these widths the sidebar arrives as the rail (useSidebarRail.ts): already so in the server's page, or
+     the analysis would jump when the scripts are there. */
+  @media (max-width: 1279.98px) {
+    html.js .ws-frame:has([data-view-content="unread"]) {
+      grid-template-columns: 72px minmax(0, 1fr);
+    }
+    html.js .ws-frame:has([data-view-content="unread"]) .ws-sidebar :is(.ws-nav-label, .ws-switcher > .ws-nav-label + span) {
+      display: none;
+    }
+    html.js .ws-frame:has([data-view-content="unread"]) .ws-sidebar > a {
+      max-width: 33px; /* the first letter of the logo, as on the rail */
+    }
+  }
+  /* As the sidebar closes, the wider column slides in from past the right edge (useSidebarRail.ts). */
+  main:has(.ws-frame) {
+    overflow-x: clip;
   }
   /* The bar carries the canvas around it, so nothing shows above it on the way past. */
   .ws-bar {
@@ -600,6 +616,23 @@ html.motion-ok [data-rise]:focus-within {
 /* The phone tab bar clears the home indicator on notched phones. */
 .ws-bottom-bar {
   padding-bottom: env(safe-area-inset-bottom);
+}
+.ws-bottom-marker {
+  transition: transform var(--ws-base) var(--ws-ease-layout);
+}
+.ws-bottom-bar .ws-tab {
+  transition: color var(--ws-fast) ease, background-color var(--ws-fast) ease, border-color var(--ws-fast) ease, transform var(--ws-slow) var(--ws-ease);
+}
+.ws-bottom-bar .ws-tab:active {
+  transform: scale(0.92);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-bottom-marker {
+    transition: none;
+  }
+  .ws-bottom-bar .ws-tab:active {
+    transform: none;
+  }
 }
 
 /* Property cards: the arrow and the edge firm up on hover. */
@@ -647,6 +680,11 @@ html.motion-ok [data-rise]:focus-within {
   border: 1px solid var(--ws-line);
   border-radius: var(--ws-radius-panel);
   box-shadow: var(--ws-shadow-panel);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-reveal {
+    transform: none !important; /* it only fades */
+  }
 }
 @media print {
   .ws-reveal {
@@ -792,6 +830,12 @@ html.motion-ok [data-rise]:focus-within {
 /* Anchor targets stop clear of it. */
 .ws-anchor {
   scroll-margin-top: calc(var(--ws-header-h) + 16px);
+}
+
+/* A sample comes from the server with its property analysis open. Asked for another view, it waits for that one
+   instead of showing the wrong one first (OTHER_VIEW_SCRIPT in PremiumDashboard.tsx). */
+html[data-other-view] [data-view-content="unread"] {
+  visibility: hidden;
 }
 
 /* Moving by keyboard never leaves the focused control under the bars at the top or the phone tab bar at the bottom. */
@@ -999,11 +1043,16 @@ html.motion-ok [data-rise]:focus-within {
   }
 }
 
-/* Bars whose markup sets `width` (and, for the yield ladder, `left`) as a
-   percentage. Kept for those users; both edges ease together so a bar
-   never tears. New bars should use .ws-grow-x below instead. */
+/* Bars whose markup sets `width` (and for some `left`) as a percentage.
+   Kept for those users; both edges ease together so a bar never tears.
+   New bars should use one of the two below instead. */
 .ws-grow {
   transition: width var(--ws-chart) var(--ws-ease), left var(--ws-chart) var(--ws-ease);
+}
+/* A bar with two free ends and round corners: drawn at full width and cut to
+   size by its clip-path, so moving it lays nothing out. */
+.ws-grow-clip {
+  transition: clip-path var(--ws-chart) var(--ws-ease);
 }
 /* Transform-based bar: full width, scaled from the left edge by --ws-p
    (0..1), so growing it never triggers layout. Used by Meter in ui.tsx. */
@@ -1172,9 +1221,10 @@ a.ws-row:active,
   }
 }
 
-/* Darken OpenStreetMap raster tiles to sit inside the graphite workspace.
-   Markers live in a separate SVG pane and keep their real colours. */
-.ws-root .leaflet-tile {
+/* Darken OpenStreetMap raster tiles to sit inside the graphite workspace: once
+   for the pane that holds them, not for each tile. Markers live in a separate
+   SVG pane and keep their real colours. */
+.ws-root .leaflet-tile-pane {
   filter: grayscale(1) invert(1) brightness(0.82) contrast(0.92);
 }
 .ws-root .leaflet-container {
@@ -1633,6 +1683,10 @@ main:has(.ws-backdrop) {
   .ws-dial {
     animation: none !important;
   }
+  /* Another view still fades in: without the movement a cut would be the only sign of the change. */
+  [data-view-content]:is(.ws-in-up, .ws-in-side, .ws-in-left) {
+    animation: ws-in-fade var(--ws-settle) ease backwards !important;
+  }
   .ws-disclosure::details-content {
     transition: none;
   }
@@ -1872,6 +1926,7 @@ main:has(.ws-backdrop) {
     opacity: 0.7;
   }
   .ws-grow,
+  .ws-grow-clip,
   .ws-grow-x,
   .ws-row,
   .ws-chip,

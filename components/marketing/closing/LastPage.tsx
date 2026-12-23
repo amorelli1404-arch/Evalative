@@ -14,7 +14,7 @@
 // without JS, it is never there.
 
 import { getImageProps } from "next/image";
-import Link from "next/link";
+import DashboardLink from "../DashboardLink";
 import { useRef, type MouseEvent } from "react";
 import { useSeen } from "../cards/useSeen";
 import type { ChapterDef } from "../chapters/chapters";
@@ -63,9 +63,9 @@ export default function LastPage({ cta }: { cta: ChapterDef["cta"] }) {
           </h2>
           <div className="last__way">
             {cta?.href ? (
-              <Link href={cta.href} className={primary.className} style={primary.style}>
+              <DashboardLink href={cta.href} className={primary.className} style={primary.style}>
                 <span>{cta.label}</span>
-              </Link>
+              </DashboardLink>
             ) : null}
             <div>
               <p>No account or credit card needed.</p>

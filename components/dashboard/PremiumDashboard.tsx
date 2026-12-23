@@ -18,7 +18,7 @@ import dynamic from "next/dynamic";
 import { useCallback, useEffect, useRef, useState, type ComponentType, type MutableRefObject } from "react";
 import { SWRConfig } from "swr";
 import { SWR_DEFAULTS } from "../../lib/api/hooks";
-import { buildViewHref, viewFromSearch } from "../../lib/viewUrl";
+import { VIEW_PARAM, buildViewHref, viewFromSearch } from "../../lib/viewUrl";
 import { showWidget } from "../../lib/workspacePrefs";
 import { resolveView, sectionOfView, viewDirection, viewOf, type ResolvedView, type WorkspaceSection } from "../../lib/workspaceNav";
 import { AssumptionsProvider, useConnectedProperty } from "./AssumptionsContext";
@@ -150,6 +150,19 @@ const PRINT_DELAY_MS = 150;
 /** How long a deep link waits for its part of a lazily loaded view to appear before settling for the top. */
 const ANCHOR_WAIT_MS = 1500;
 
+/** What the server sends for a sample. Every link to one opens it, so it is there to read before the scripts are. */
+const SAMPLE_VIEW = "overview" satisfies ViewKey;
+
+/**
+ * Runs before a sample is painted: where the address asks for another view, the one from the server
+ * is not shown (app/globals.css). For 8 s at most, like the motion gate in app/layout.tsx, so it is
+ * still there to read if the scripts never arrive.
+ */
+const OTHER_VIEW_SCRIPT =
+  `if((new URLSearchParams(location.search).get('${VIEW_PARAM}')||'').trim()!=='${SAMPLE_VIEW}'){` +
+  "document.documentElement.setAttribute('data-other-view','');" +
+  "setTimeout(function(){document.documentElement.removeAttribute('data-other-view')},8000)}";
+
 interface PremiumDashboardProps {
   tier: DashboardTier;
   /** Opens through the house (entrance/Entrance.tsx) the first time in a visit. */
@@ -157,7 +170,7 @@ interface PremiumDashboardProps {
 }
 
 export default function PremiumDashboard({ tier, hasEntrance = false }: PremiumDashboardProps) {
-  const shell = <WorkspaceShell tier={tier} />;
+  const shell = <WorkspaceShell tier={tier} initialView={hasEntrance ? "home" : SAMPLE_VIEW} />;
   return (
     // One request policy for everything inside, the provider's own hooks included.
     <SWRConfig value={SWR_DEFAULTS}>
@@ -165,6 +178,7 @@ export default function PremiumDashboard({ tier, hasEntrance = false }: PremiumD
         <WorkspaceMotion>
           <WorkspaceProvider>
             <ProfileProvider>
+              {!hasEntrance && <script dangerouslySetInnerHTML={{ __html: OTHER_VIEW_SCRIPT }} />}
               {hasEntrance ? <Entrance>{shell}</Entrance> : shell}
             </ProfileProvider>
           </WorkspaceProvider>
@@ -272,9 +286,11 @@ function withVisited(visited: VisitedViews, propertyId: string | null, view: str
   return { propertyId, views: [...views, view] };
 }
 
-function WorkspaceShell({ tier }: { tier: DashboardTier }) {
-  // Always "home" on the server and at first paint; the address is read once mounted.
-  const [activeTab, setActiveTab] = useState<ViewKey>("home");
+function WorkspaceShell({ tier, initialView }: { tier: DashboardTier; initialView: ViewKey }) {
+  // The same on the server and at first paint; the address is read once mounted.
+  const [activeTab, setActiveTab] = useState<ViewKey>(initialView);
+  // Until then the view is only where most people arrive, not one this reader has opened.
+  const [isAddressRead, setIsAddressRead] = useState(false);
   // The connection only: the shell and its navigation do not re-render when an assumption is edited.
   const connectedProperty = useConnectedProperty();
   const { setCommandScope, saveProblem, setSaveProblem, updatePrefs } = useWorkspace();
@@ -311,6 +327,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
       writeViewToUrl(target, "replace");
       window.cancelAnimationFrame(anchorFrameRef.current);
       setActiveTab(target);
+      setIsAddressRead(true);
       if (resolved.anchor) scrollToAnchorWhenReady(resolved.anchor, anchorFrameRef);
     };
     showViewFromUrl();
@@ -321,13 +338,14 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
   // Apart from the address: a home remembered from last time is only known after mount, and
   // reading the address again then would cancel a scroll to part of a view.
   useEffect(() => {
-    if (activeTab !== "home") setVisited((current) => withVisited(current, openId, activeTab));
-  }, [openId, activeTab]);
+    if (isAddressRead && activeTab !== "home") setVisited((current) => withVisited(current, openId, activeTab));
+  }, [isAddressRead, openId, activeTab]);
 
-  const lastTab = useRef<ViewKey>(activeTab);
+  // Someone who arrives comes from the dashboard home, whichever view the server sent.
+  const lastTab = useRef<ViewKey>("home");
   const side = viewDirection(lastTab.current, activeTab);
   const enterFrom = side === "other" ? "below" : side;
-  useEffect(() => { lastTab.current = activeTab; }, [activeTab]);
+  useEffect(() => { if (isAddressRead) lastTab.current = activeTab; }, [isAddressRead, activeTab]);
   const activeSection = sectionOfView(activeTab) as WorkspaceSection;
   const isLocked = Boolean(viewOf(activeTab)?.maxOnly) && tier !== "max";
   const ActiveComponent = VIEW_COMPONENTS[activeTab];
@@ -374,7 +392,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
     focusAddressForm();
   }, []);
 
-  const { hasSidebar, isRail, toggleRail } = useSidebarRail();
+  const { hasSidebar, isRail, toggleRail, columnRef } = useSidebarRail();
   // A property kept in this browser is remembered by its id, so it stays open while its figures are edited.
   const openProperty = ownRecord ? { label: ownRecord.title, state: "Your figures", dot: COLORS.accent } : describeWorkspace(connectedProperty);
 
@@ -399,7 +417,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
       <Sidebar isCollapsed={isRail} activeSection={activeSection} activeView={activeTab} tier={tier} visitedViews={visitedViews} openProperty={openProperty} onSelect={navigate} onPrint={exportReport} />
       <CommandMenu onNavigate={goTo} onAddProperty={addProperty} onPrint={print} isSidebarCollapsed={isRail} onToggleSidebar={hasSidebar ? toggleRail : null} />
 
-      <div className="min-w-0">
+      <div ref={columnRef} className="min-w-0">
         <WorkspaceTopBar
           workspace={{
             isSidebarCollapsed: isRail,
@@ -439,7 +457,7 @@ function WorkspaceShell({ tier }: { tier: DashboardTier }) {
           )}
 
           {/* Keyed by view, so each slides in once, from the side it lies on. */}
-          <ViewTransition key={activeTab} from={enterFrom} subject={openId ?? "sample"} data-view-content>
+          <ViewTransition key={activeTab} from={enterFrom} subject={openId ?? "sample"} data-view-content={isAddressRead ? true : "unread"}>
             {/* A section that fails to render or download is replaced by an error with "Try again"; the rest of the workspace carries on. */}
             <SectionErrorBoundary>
               {isLocked ? <MaxUpsell /> : <ActiveComponent tier={tier} onNavigate={navigate} onExport={exportReport} visitedViews={visitedViews} />}

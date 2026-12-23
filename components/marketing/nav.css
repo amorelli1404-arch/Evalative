@@ -17,8 +17,7 @@
   --fg-soft: #e6dccf;
   --wash: rgb(255 250 240 / 0.12);
   --mark: #d4af37;
-  --bar: rgb(20 12 16 / 0.66);
-  --bar-solid: #1a1115;
+  --bar: rgb(20 12 16 / 0.98); /* no blur behind it: the whole page moves under this bar */
   --bar-line: rgb(255 255 255 / 0.13);
   --sheet-bg: #1a1115;
   --sheet-fg: #fffaf0;
@@ -35,8 +34,7 @@
   --fg-soft: #4a4442;
   --wash: rgb(21 36 102 / 0.08);
   --mark: #a9781f;
-  --bar: rgb(255 251 244 / 0.78);
-  --bar-solid: #fffbf4;
+  --bar: rgb(255 251 244 / 0.98);
   --bar-line: rgb(21 36 102 / 0.12);
   --sheet-bg: #fffbf4;
   --sheet-fg: #1a1a1a;
@@ -90,16 +88,9 @@ html:not(.js) .site-header[data-overlay] {
   z-index: 1;
   border: 1px solid var(--bar-line);
   border-radius: 999px;
-  background-color: var(--bar-solid);
+  background-color: var(--bar);
   pointer-events: none;
   transition: opacity 280ms linear, background-color 320ms linear, border-color 320ms linear;
-}
-@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .header-row > .header-pill {
-    background-color: var(--bar);
-    -webkit-backdrop-filter: blur(18px) saturate(1.3);
-    backdrop-filter: blur(18px) saturate(1.3);
-  }
 }
 /* On the cover: no bar, and no second name beside the large one. */
 .site-header[data-top] .header-pill,
@@ -294,6 +285,7 @@ html.motion-ok:not([data-name="menu"]) .site-header[data-overlay]:not([data-open
   display: block;
   height: 100%;
   background-color: #d4af37;
+  transform: scaleX(0); /* then chapters/useActiveChapter.ts */
   transform-origin: 0 50%;
 }
 @media (min-width: 640px) {
@@ -516,6 +508,7 @@ html:not(.js) .header-menu {
   border-radius: 20px;
   background-color: var(--sheet-bg);
   box-shadow: 0 30px 70px -20px rgb(6 2 5 / 0.7);
+  transform-origin: 0 0;
 }
 .header-nav:not([data-warm]) .nav-sheet {
   display: none; /* and its pictures are not fetched */
@@ -540,7 +533,7 @@ html:not(.js) .header-menu {
   animation: glass-travel 380ms var(--ease-ui);
 }
 @keyframes glass-travel {
-  from { inset: 0 var(--from-right, 0px) var(--from-foot, 0px) var(--from-left, 0px); }
+  from { transform: translateX(var(--from-x, 0px)) scale(var(--from-w, 1), var(--from-h, 1)); }
 }
 .header-nav[data-side] .nav-sheet:not([data-open]) {
   z-index: 1;
@@ -786,6 +779,7 @@ html:not(.js) [data-progress-rail] {
   position: absolute;
   inset: -0.5px 0;
   background-color: var(--rail-mark);
+  transform: scaleX(0); /* then chapters/useActiveChapter.ts */
   transform-origin: 0 50%;
 }
 /* The number is in the link's name; the eye counts the lines. */
@@ -846,12 +840,35 @@ html:not(.js) [data-progress-rail] {
   overscroll-behavior: contain;
   scroll-padding: 20px 0 16px;
   pointer-events: auto;
-  transform-origin: 50% 0;
-  animation: sheet-down 320ms var(--ease-enter);
+  transition: opacity 130ms linear, transform 320ms var(--ease-enter);
 }
-@keyframes sheet-down {
-  from { opacity: 0; transform: translateY(-14px); }
-  40% { opacity: 1; }
+@starting-style {
+  .menu-sheet {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+/* Browsers without @starting-style (Safari before 17.5): the same entrance as an animation. */
+@supports not (transition-behavior: allow-discrete) {
+  .menu-sheet:not([data-leaving]) {
+    animation: menu-sheet-in 320ms var(--ease-enter);
+  }
+}
+@keyframes menu-sheet-in {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+  40% {
+    opacity: 1;
+  }
+}
+/* On its way out it is no longer there for anyone but the eye (Header.tsx). */
+.menu-sheet[data-leaving] {
+  opacity: 0;
+  transform: translateY(-10px);
+  pointer-events: none;
+  transition: opacity 120ms linear, transform 160ms var(--ease-ui);
 }
 .menu-list {
   margin-top: 8px;

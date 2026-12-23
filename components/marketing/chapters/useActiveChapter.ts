@@ -3,171 +3,165 @@
 // components/marketing/chapters/useActiveChapter.ts
 //
 // Shared "where am I" state for the ProgressRail and the header chapter
-// label/bar (build-spec §4.1). A tiny external store read with
-// useSyncExternalStore: it does not depend on GSAP, so it works under
-// reduced motion and after the motion failsafe.
+// label/bar (build-spec §4.1), read with useSyncExternalStore. It follows the
+// page's one scroll clock (light/clock.ts) and does not depend on GSAP, so it
+// works under reduced motion and after the motion failsafe.
 //
-// - active: the ChapterId whose section spans the middle of the viewport
-//   (IntersectionObserver over [data-chapter] with rootMargin
-//   "-50% 0px -50% 0px"), or null over the cover and the last page.
-// - progress: 0–1 through the active chapter (the viewport's middle line
-//   between the section's top and bottom). One passive scroll listener,
-//   throttled to one rAF.
+// - active: the ChapterId whose section spans the middle of the viewport, or
+//   null over the cover and the last page.
+// - begun: more than 5% of the active chapter have passed the middle.
 // - overEnd: the page's end ([data-page-end], the last page of the homepage)
 //   has passed the middle of the viewport.
 //
-// Observers start with the first subscriber and stop with the last. If the
-// chapters mount after the first subscriber (or change), call
-// refreshActiveChapter() to re-scan.
+// React renders when one of the three changes, not while one scrolls. How far
+// one is in the chapter goes to onChapterProgress(), which writes it straight
+// to the elements that show it.
+//
+// It starts with the first subscriber and stops with the last. If the chapters
+// mount after the first subscriber (or change), call refreshActiveChapter() to
+// re-scan.
 
 import { useSyncExternalStore } from "react";
-import { isChapterId, type ChapterId } from "./chapters";
+import { onScrollFrame, remeasure, track } from "../light/clock";
+import { chapterIndex, CHAPTERS, isChapterId, type ChapterId } from "./chapters";
 
 export interface ActiveChapterState {
   active: ChapterId | null;
-  progress: number;
+  begun: boolean;
   overEnd: boolean;
 }
 
-const SERVER_STATE: ActiveChapterState = Object.freeze({ active: null, progress: 0, overEnd: false });
+const SERVER_STATE: ActiveChapterState = Object.freeze({ active: null, begun: false, overEnd: false });
+const BEGUN = 0.05;
 
 let state: ActiveChapterState = SERVER_STATE;
+/** 0 to 1 through the active chapter: the viewport's middle line between the section's top and bottom. */
+let progress = 0;
+
 const listeners = new Set<() => void>();
+/** index: the active chapter's place, -1 without one, the number of chapters once the end is reached. */
+type Follower = (index: number, progress: number) => void;
+const followers = new Set<Follower>();
 
-let chapterIO: IntersectionObserver | null = null;
-let endIO: IntersectionObserver | null = null;
-let rafId = 0;
-let started = false;
-const intersecting = new Set<ChapterId>();
-let chapterEls: HTMLElement[] = [];
+type Tracked = ReturnType<typeof track>;
+let chapters: { id: ChapterId; place: Tracked }[] = [];
+let end: Tracked | null = null;
+let stopClock: (() => void) | null = null;
 
-function emit(next: Partial<ActiveChapterState>) {
-  const merged = { ...state, ...next };
-  if (merged.active === state.active && merged.progress === state.progress && merged.overEnd === state.overEnd) return;
-  state = merged;
-  listeners.forEach((l) => l());
-}
-
-function computeProgress(active: ChapterId | null): number {
-  if (!active) return 0;
-  const el = chapterEls.find((c) => c.id === active);
-  if (!el) return 0;
-  const rect = el.getBoundingClientRect();
-  if (rect.height <= 0) return 0;
-  const p = (window.innerHeight / 2 - rect.top) / rect.height;
-  // Round to 1/1000 so tiny scroll jitter doesn't re-render subscribers.
-  return Math.round(Math.min(1, Math.max(0, p)) * 1000) / 1000;
-}
-
-function pickActive(): ChapterId | null {
-  if (intersecting.size === 0) return null;
-  if (intersecting.size === 1) return intersecting.values().next().value ?? null;
-  // At an exact boundary two sections can touch the line: take the later one in page order.
-  const mid = window.innerHeight / 2;
-  let pick: ChapterId | null = null;
-  for (const el of chapterEls) {
-    if (!isChapterId(el.id) || !intersecting.has(el.id)) continue;
-    if (el.getBoundingClientRect().top <= mid) pick = el.id;
-  }
-  return pick ?? intersecting.values().next().value ?? null;
-}
-
-function onScrollFrame() {
-  rafId = 0;
-  emit({ progress: computeProgress(state.active) });
-}
-
-function onScroll() {
-  if (!rafId) rafId = window.requestAnimationFrame(onScrollFrame);
+function place(): [number, number] {
+  return [state.overEnd ? CHAPTERS.length : state.active ? chapterIndex(state.active) : -1, progress];
 }
 
 function scan() {
-  chapterIO?.disconnect();
-  endIO?.disconnect();
-  intersecting.clear();
-
-  chapterEls = Array.from(document.querySelectorAll<HTMLElement>("[data-chapter]")).filter((el) => isChapterId(el.id));
-  chapterIO = new IntersectionObserver(
-    (entries) => {
-      for (const entry of entries) {
-        const id = (entry.target as HTMLElement).id;
-        if (!isChapterId(id)) continue;
-        if (entry.isIntersecting) intersecting.add(id);
-        else intersecting.delete(id);
-      }
-      const active = pickActive();
-      emit({ active, progress: computeProgress(active) });
-    },
-    { rootMargin: "-50% 0px -50% 0px", threshold: 0 },
+  release();
+  chapters = Array.from(document.querySelectorAll<HTMLElement>("[data-chapter]")).flatMap((el) =>
+    isChapterId(el.id) ? [{ id: el.id, place: track(el) }] : [],
   );
-  chapterEls.forEach((el) => chapterIO!.observe(el));
+  const last = document.querySelector("[data-page-end]");
+  end = last ? track(last) : null;
+}
 
-  const end = document.querySelector<HTMLElement>("[data-page-end]");
-  if (end) {
-    endIO = new IntersectionObserver(
-      (entries) => {
-        const entry = entries[entries.length - 1];
-        if (entry) emit({ overEnd: entry.isIntersecting });
-      },
-      { rootMargin: "0px 0px -50% 0px" },
-    );
-    endIO.observe(end);
-  } else {
-    emit({ overEnd: false });
-  }
+function release() {
+  chapters.forEach((c) => c.place.release());
+  end?.release();
+  chapters = [];
+  end = null;
 }
 
 function start() {
-  if (started || typeof window === "undefined" || typeof IntersectionObserver === "undefined") return;
-  started = true;
+  if (stopClock || typeof window === "undefined" || typeof ResizeObserver === "undefined") return;
   scan();
-  window.addEventListener("scroll", onScroll, { passive: true });
-  window.addEventListener("resize", onScroll, { passive: true });
+  stopClock = onScrollFrame(({ y, vh }) => {
+    const middle = y + vh / 2;
+    // At an exact boundary two sections touch the line: the later one in page order.
+    let at: (typeof chapters)[number] | null = null;
+    for (const c of chapters) if (c.place.box.height > 0 && c.place.box.top <= middle && middle <= c.place.box.top + c.place.box.height) at = c;
+    const p = at ? Math.round(((middle - at.place.box.top) / at.place.box.height) * 1000) / 1000 : 0;
+    const next: ActiveChapterState = { active: at?.id ?? null, begun: p > BEGUN, overEnd: Boolean(end && end.box.top <= middle) };
+    const turned = next.active !== state.active || next.begun !== state.begun || next.overEnd !== state.overEnd;
+    if (!turned && p === progress) return;
+    return () => {
+      progress = p;
+      if (turned) {
+        state = next;
+        listeners.forEach((l) => l());
+      }
+      followers.forEach((f) => f(...place()));
+    };
+  });
 }
 
 function stop() {
-  if (!started) return;
-  started = false;
-  chapterIO?.disconnect();
-  endIO?.disconnect();
-  chapterIO = endIO = null;
-  intersecting.clear();
-  chapterEls = [];
-  window.removeEventListener("scroll", onScroll);
-  window.removeEventListener("resize", onScroll);
-  if (rafId) window.cancelAnimationFrame(rafId);
-  rafId = 0;
+  stopClock?.();
+  stopClock = null;
+  release();
   state = SERVER_STATE;
+  progress = 0;
 }
 
-function subscribe(listener: () => void): () => void {
-  listeners.add(listener);
+function join<T>(set: Set<T>, member: T): () => void {
+  set.add(member);
   start();
   return () => {
-    listeners.delete(listener);
-    if (listeners.size === 0) stop();
+    set.delete(member);
+    if (!listeners.size && !followers.size) stop();
   };
 }
 
+const subscribe = (listener: () => void) => join(listeners, listener);
 const getSnapshot = () => state;
 const getServerSnapshot = () => SERVER_STATE;
 
 /** Re-scan [data-chapter] sections (call if chapters mount after the first subscriber). */
 export function refreshActiveChapter() {
-  if (started) scan();
+  if (!stopClock) return;
+  scan();
+  remeasure();
 }
 
-/** Current state outside React (event handlers). */
-export function getActiveChapterState(): ActiveChapterState {
-  return state;
+/** Outside React, in every frame in which it changes (and once at the start). */
+export function onChapterProgress(follower: Follower): () => void {
+  const leave = join(followers, follower);
+  follower(...place());
+  return leave;
 }
 
-/** { active, progress, overEnd }. Re-renders on every progress change (about once per frame while scrolling). */
+/**
+ * Fills one line per chapter: whole before the active one, empty after it.
+ * Straight to the elements, only where something changes, and only while
+ * `query` matches: the rail and the bar are never on the screen together.
+ */
+export function followChapters(lines: (HTMLElement | null)[], query: MediaQueryList): () => void {
+  const last: number[] = [];
+  let leave: (() => void) | null = null;
+  const fill: Follower = (index, p) =>
+    lines.forEach((el, i) => {
+      const to = i < index ? 1 : i === index ? p : 0;
+      if (!el || last[i] === to) return;
+      last[i] = to;
+      el.style.transform = `scaleX(${to})`;
+    });
+  const turn = () => {
+    if (query.matches && !leave) leave = onChapterProgress(fill);
+    if (!query.matches) {
+      leave?.();
+      leave = null;
+    }
+  };
+  turn();
+  query.addEventListener("change", turn);
+  return () => {
+    query.removeEventListener("change", turn);
+    leave?.();
+  };
+}
+
+/** { active, begun, overEnd }. */
 export function useActiveChapter(): ActiveChapterState {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
-/** Only the active ChapterId (or null). Re-renders only when the chapter changes. */
+/** Only the active ChapterId (or null). */
 export function useActiveChapterId(): ChapterId | null {
   return useSyncExternalStore(
     subscribe,

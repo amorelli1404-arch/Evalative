@@ -1,6 +1,7 @@
 "use client";
 
 import Link from "next/link";
+import DashboardLink from "./DashboardLink";
 import { useRef } from "react";
 import { SignUpButton } from "@clerk/nextjs";
 import { useSeen } from "./cards/useSeen";
@@ -28,9 +29,9 @@ import "./pricing.css";
 function Action({ plan }: { plan: Plan }) {
   if (plan.demo) {
     return (
-      <Link href={plan.demo} className="text-link">
+      <DashboardLink href={plan.demo} className="text-link">
         Open the sample {plan.name} dashboard
-      </Link>
+      </DashboardLink>
     );
   }
   return (

@@ -24,6 +24,8 @@ import {
   TOUR_FRAMES,
   TOUR_ITEM_VALUES,
   WINDOW_OPEN_END,
+  frameAt,
+  frameMiddle,
   runningTotalAt,
   stepsReachedAt,
   stillCaption,
@@ -162,6 +164,29 @@ describe("scroll map", () => {
     const normal = rate(0.14, 0.543);
     const smear = rate(0.543, 0.601);
     expect(smear / normal).toBeGreaterThan(1.9); // seconds per unit of scroll: ~2x faster = half the scroll per second
+  });
+
+  it("never runs backwards, and never changes its speed from one picture to the next", () => {
+    const step = 0.001;
+    let before: number | null = null;
+    for (let p = WINDOW_OPEN_END; p + step <= FILM_END; p += step) {
+      const speed = (videoTimeAt(p + step) - videoTimeAt(p)) / step;
+      expect(speed, `at ${p.toFixed(3)}`).toBeGreaterThan(0);
+      if (before !== null) expect(Math.abs(speed / before - 1), `at ${p.toFixed(3)}`).toBeLessThan(0.08);
+      before = speed;
+    }
+  });
+
+  it("follows a map with only two points in a straight line", () => {
+    expect(videoTimeAt(0.35, [[0.1, 0], [0.6, 10]])).toBeCloseTo(5, 9);
+    expect(videoTimeAt(0.225, [[0.1, 0], [0.6, 10]])).toBeCloseTo(2.5, 9);
+  });
+
+  it("seeks into the frame it means, before the end of the film", () => {
+    for (let frame = 0; frame < TOUR_FRAMES; frame++) expect(frameAt(frameMiddle(frame))).toBe(frame);
+    expect(frameMiddle(frameAt(videoTimeAt(1)))).toBeLessThan(TOUR_DURATION - 0.02);
+    // A room's name comes with the first picture of the room, not a picture late.
+    for (const room of ROOMS) expect(frameMiddle(frameAt(room.at))).toBeGreaterThanOrEqual(room.at);
   });
 
   it("walks the rooms in order and keeps the living still through the window lounge", () => {

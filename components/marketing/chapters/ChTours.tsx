@@ -16,11 +16,11 @@
 // ChapterFrame renders no `{id}-end` sentinel here: the end block itself is
 // #tours-end.
 
-import Link from "next/link";
 import { useCallback, useRef, useState } from "react";
 import { buttonProps } from "../ui";
 import CinematicTour, { type TourState } from "../motion/CinematicTour";
 import { useStaggerRise } from "../motion/StaggerRise";
+import DashboardLink from "../DashboardLink";
 import { dashboardHref } from "../dashboard/links";
 import RoomSlides from "../tours/RoomSlides";
 import TwoTotals from "../tours/TwoTotals";
@@ -80,9 +80,9 @@ export default function ChTours() {
                 <a href={ctaHref} className={gold.className} style={gold.style}>
                   <span>{ctaLabel}</span>
                 </a>
-                <Link href={dashboardHref("financial")} className="text-link">
+                <DashboardLink href={dashboardHref("financial")} className="text-link">
                   {TOUR_COPY.secondary}
-                </Link>
+                </DashboardLink>
               </div>
               <p className="tours-same__note">
                 {TOUR_COPY.disclaimer} {TOUR_COPY.ctaNote}

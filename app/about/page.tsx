@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import DashboardLink from "@/components/marketing/DashboardLink";
 import { DEFAULT_ASSUMPTIONS } from "../../lib/premiumTypes";
 import { PHOTOS } from "../../components/marketing/chapters/photos";
 import DuskPhoto from "../../components/marketing/independence/DuskPhoto";
@@ -90,18 +91,21 @@ export default function AboutPage() {
             <LineReveal text="The questions it answers" start={IN_VIEW} />
           </h2>
           <StaggerRise as="ul" role="list">
-            {QUESTIONS.map(({ question, answer, href, link }) => (
-              <li key={question} data-rise="">
-                <h3>{question}</h3>
-                <p>{answer}</p>
-                <Link href={href} className="text-link">
-                  <span>
-                    {link}
-                    <span className="sr-only">: {question}</span>
-                  </span>
-                </Link>
-              </li>
-            ))}
+            {QUESTIONS.map(({ question, answer, href, link }) => {
+              const To = href.startsWith("/demo-dashboard") ? DashboardLink : Link;
+              return (
+                <li key={question} data-rise="">
+                  <h3>{question}</h3>
+                  <p>{answer}</p>
+                  <To href={href} className="text-link">
+                    <span>
+                      {link}
+                      <span className="sr-only">: {question}</span>
+                    </span>
+                  </To>
+                </li>
+              );
+            })}
           </StaggerRise>
         </section>
 
@@ -186,9 +190,9 @@ export default function AboutPage() {
               Open the dashboard, look around the sample home, then type in your own numbers. No account and no credit card needed.
             </p>
             <div className="about-end__ways">
-              <Link href={dashboardHref()} {...dashboards}>
+              <DashboardLink href={dashboardHref()} {...dashboards}>
                 <span>Open the sample dashboard</span>
-              </Link>
+              </DashboardLink>
               <Link href="/pricing" className="text-link">
                 See plans
               </Link>

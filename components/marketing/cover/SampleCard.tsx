@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState, type ComponentType } from "react";
+import { useRef, useState, type ComponentType } from "react";
 import type { NumberFlowProps } from "@number-flow/react";
 import { SAMPLES, SAMPLE_HOME, SAMPLE_ORDER, type SampleDecision } from "../../../lib/marketingSamples";
 
@@ -12,7 +12,8 @@ import { SAMPLES, SAMPLE_HOME, SAMPLE_ORDER, type SampleDecision } from "../../.
  * which runs the same engine as the demo.
  *
  * The figures roll to their new value with NumberFlow (MIT). It is loaded
- * after the page is up; until then, and for screen readers, they are text.
+ * when someone comes near the card; until then, and for screen readers, they
+ * are text.
  */
 
 type Flow = ComponentType<NumberFlowProps>;
@@ -32,7 +33,6 @@ function Figure({ text, flow: NumberFlow }: { text: string; flow: Flow | null })
           prefix={text.startsWith("+$") ? "+$" : text.startsWith("$") ? "$" : undefined}
           suffix={text.endsWith("%") ? "%" : undefined}
           locales="en-US"
-          willChange
         />
       ) : (
         <span aria-hidden="true">{text}</span>
@@ -45,21 +45,18 @@ export default function SampleCard({ decision, onDecision }: { decision: SampleD
   const [flow, setFlow] = useState<Flow | null>(null);
   const sample = SAMPLES[decision];
 
-  useEffect(() => {
-    let alive = true;
-    const timer = window.setTimeout(() => {
-      import("@number-flow/react")
-        .then((m) => alive && setFlow(() => m.default as Flow))
-        .catch(() => undefined); // plain text stays
-    }, 1500);
-    return () => {
-      alive = false;
-      window.clearTimeout(timer);
-    };
-  }, []);
+  // The rolling digits come when someone comes near the card, not into the first scroll.
+  const near = useRef(false);
+  const fetchFlow = () => {
+    if (near.current) return;
+    near.current = true;
+    import("@number-flow/react").then((m) => setFlow(() => m.default as Flow)).catch(() => {
+      near.current = false; // plain text stays, until the next time
+    });
+  };
 
   return (
-    <div role="group" aria-label="Sample answer" className="cover-card" data-quiet="">
+    <div role="group" aria-label="Sample answer" className="cover-card" data-quiet="" onPointerEnter={(e) => e.pointerType === "mouse" && fetchFlow()} onFocusCapture={fetchFlow}>
       <p className="cover-card__top">
         <span>Sample answer</span>
         <span>Pick a question</span>
@@ -75,7 +72,10 @@ export default function SampleCard({ decision, onDecision }: { decision: SampleD
               name="cover-decision"
               value={id}
               checked={decision === id}
-              onChange={() => onDecision(id)}
+              onChange={() => {
+                fetchFlow(); // on Apple's touch screens a tap gives no focus
+                onDecision(id);
+              }}
               className="sr-only"
             />
             <span>{SAMPLES[id].tab}</span>

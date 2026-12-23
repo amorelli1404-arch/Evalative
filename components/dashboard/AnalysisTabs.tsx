@@ -118,7 +118,7 @@ export default function AnalysisTabs({
                 style={{ ...TYPE.body, fontWeight: isActive ? 600 : 500, color: isActive ? COLORS.ink : COLORS.inkMuted }}
               >
                 {tab.label}
-                {isActive && <motion.span layoutId="ws-analysis-tab" aria-hidden="true" className="absolute left-3 right-3 bottom-0" style={{ height: 2, backgroundColor: COLORS.accent }} transition={MARKER_MOVE} />}
+                {isActive && <motion.span layoutId="ws-analysis-tab" layoutDependency={active} aria-hidden="true" className="absolute left-3 right-3 bottom-0" style={{ height: 2, backgroundColor: COLORS.accent }} transition={MARKER_MOVE} />}
               </button>
             );
           })}

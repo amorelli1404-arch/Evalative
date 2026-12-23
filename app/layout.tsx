@@ -51,7 +51,7 @@ const archivo = localFont({
 
 const MOTION_GATE_SCRIPT =
   "var d=document.documentElement;d.classList.add('js');" +
-  "if(matchMedia('(prefers-reduced-motion: no-preference)').matches){d.classList.add('motion-ok');" +
+  "if(matchMedia('(prefers-reduced-motion: no-preference)').matches){d.classList.add('motion-ok','cover-stays');" +
   "var user=0,jump=0,inputs=['wheel','touchmove','keydown','pointerdown'];" +
   "var stop=function(){removeEventListener('scroll',chk);inputs.forEach(function(t){removeEventListener(t,mark)})};" +
   "var off=function(){if(!d.classList.contains('motion-ready'))d.classList.remove('motion-ok');stop()};" +
@@ -80,7 +80,8 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
             reduced motion is off. Every pre-hide rule in globals.css is scoped to .motion-ok, and
             components/marketing/motion/gsap.ts adds .motion-ready when GSAP arrives. If GSAP has not
             arrived by the visitor's first scroll past half a viewport, or after 8 s, .motion-ok is removed
-            so all content shows and no pattern is built for the rest of the visit. The browser's own
+            so all content shows and no pattern is built for the rest of the visit. .cover-stays is layout
+            (cover.css) and remains: nothing may move under someone who is scrolling. The browser's own
             jump (a #link, a reload further down) is not the visitor scrolling: it allows 2.5 s, or
             every deep link would lose its motion and the film.
             GSAP itself is never imported here. */}

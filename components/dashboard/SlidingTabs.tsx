@@ -42,7 +42,7 @@ export default function SlidingTabs<Key extends string>({ label, options, active
             className="ws-stage-tab px-3 disabled:cursor-not-allowed"
             style={{ ...TYPE.caption, fontWeight: isOn ? 650 : 500, color: option.isDisabled ? COLORS.inkFaint : undefined }}
           >
-            {isOn && <motion.span layoutId={id} aria-hidden="true" className="ws-tab-marker" transition={MARKER_MOVE} />}
+            {isOn && <motion.span layoutId={id} layoutDependency={active} aria-hidden="true" className="ws-tab-marker" transition={MARKER_MOVE} />}
             <span className="relative whitespace-nowrap">{option.label}</span>
           </button>
         );

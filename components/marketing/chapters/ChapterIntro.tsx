@@ -75,8 +75,9 @@ export default function ChapterIntro({
       scrollTrigger: { trigger: root, start: SCROLL.revealStart, once: true },
       onComplete() {
         const targets = [numeralInner, ...rise].filter((el): el is Element => Boolean(el));
-        gsap.set(targets, { clearProps: "transform,opacity" });
+        // Marked first: between the two they would be hidden again, and a chapter's own transition would start from there.
         markMotionDone(done);
+        gsap.set(targets, { clearProps: "transform,opacity" });
       },
     });
     if (numeral && numeralInner) {

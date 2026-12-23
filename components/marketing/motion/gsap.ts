@@ -41,7 +41,9 @@ function setupBrowser() {
   browserSetupDone = true;
 
   // No refresh on iOS address-bar show/hide.
-  ScrollTrigger.config({ ignoreMobileResize: true });
+  // Nor on "load": that is one of the two refreshes below.
+  // (Without a body GSAP has no list of events yet, and the option would throw.)
+  ScrollTrigger.config({ ignoreMobileResize: true, ...(document.body ? { autoRefreshEvents: "visibilitychange,resize" } : null) });
 
   const root = document.documentElement;
   if (root.classList.contains("motion-ok")) root.classList.add("motion-ready");
@@ -51,8 +53,9 @@ function setupBrowser() {
   // themselves. motion-ok is never re-added during the visit (calm wins).
   const reduce = window.matchMedia("(prefers-reduced-motion: reduce)");
   const onReduceChange = () => {
-    if (reduce.matches) root.classList.remove("motion-ok");
+    if (reduce.matches) root.classList.remove("motion-ok", "cover-stays");
   };
+  onReduceChange(); // it may have been switched on before this file arrived
   try {
     reduce.addEventListener("change", onReduceChange);
   } catch {
@@ -75,8 +78,11 @@ function setupBrowser() {
     true,
   );
 
-  // Refresh trigger positions once Playfair has swapped in and after load.
-  const refresh = () => ScrollTrigger.refresh();
+  // Refresh trigger positions once the page's typefaces have swapped in and after load. `true`: calls that come
+  // together make one refresh, and it waits until nobody scrolls. A refresh takes the page to its top and back.
+  const refresh = () => {
+    ScrollTrigger.refresh(true);
+  };
   if (document.fonts && document.fonts.ready) document.fonts.ready.then(refresh).catch(() => undefined);
   if (document.readyState === "complete") window.setTimeout(refresh, 0);
   else window.addEventListener("load", refresh, { once: true });
@@ -164,7 +170,7 @@ export function useMotionPattern(
 export function useScrollTriggerRefresh(enabled = true) {
   useEffect(() => {
     if (!enabled) return;
-    const id = window.requestAnimationFrame(() => ScrollTrigger.refresh());
+    const id = window.requestAnimationFrame(() => void ScrollTrigger.refresh(true));
     return () => window.cancelAnimationFrame(id);
   }, [enabled]);
 }

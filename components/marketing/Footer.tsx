@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Logo from "./Logo";
+import DashboardLink from "./DashboardLink";
 import { dashboardHref } from "./dashboard/links";
 import { COPYRIGHT_YEAR, SITE_FACTS } from "./roadmapData";
 import { PHOTO_CREDIT_LINE } from "./chapters/photos";
@@ -74,9 +75,14 @@ export default function Footer() {
               <div key={col.title}>
                 <p className="site-footer__name">{col.title}</p>
                 <ul>
-                  {col.links.map((l) => (
-                    <li key={l.label}>{l.plain ? <a href={l.href}>{l.label}</a> : <Link href={l.href}>{l.label}</Link>}</li>
-                  ))}
+                  {col.links.map((l) => {
+                    const To = l.plain ? "a" : l.href.startsWith("/demo-dashboard") ? DashboardLink : Link;
+                    return (
+                      <li key={l.label}>
+                        <To href={l.href}>{l.label}</To>
+                      </li>
+                    );
+                  })}
                 </ul>
               </div>
             ))}

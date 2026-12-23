@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import DashboardLink from "@/components/marketing/DashboardLink";
 import DawnPhoto from "../../components/marketing/cover/DawnPhoto";
 import EveningPage, { PageOpener } from "../../components/marketing/page/EveningPage";
 import FaqList from "../../components/marketing/page/faq/FaqList";
@@ -47,9 +48,9 @@ export default function FaqPage() {
               See it for yourself.
             </h2>
             <div className="faq-end__ways">
-              <Link href={dashboardHref()} className={primary.className} style={primary.style}>
+              <DashboardLink href={dashboardHref()} className={primary.className} style={primary.style}>
                 <span>Open the sample dashboard</span>
-              </Link>
+              </DashboardLink>
               <Link href="/#demo" className="text-link">
                 See a sample answer
               </Link>

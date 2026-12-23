@@ -61,7 +61,7 @@ function DecisionChooser({ reports, active, onSelect }: { reports: DecisionRepor
             onClick={() => onSelect(report.id)}
             className="ws-panel ws-lift relative flex items-start text-left p-4"
           >
-            {isActive && <motion.span layoutId="ws-decision-marker" aria-hidden="true" className="ws-tab-marker" style={{ borderRadius: "calc(var(--ws-radius-panel) - 1px)" }} transition={MARKER_MOVE} />}
+            {isActive && <motion.span layoutId="ws-decision-marker" layoutDependency={active} aria-hidden="true" className="ws-tab-marker" style={{ borderRadius: "calc(var(--ws-radius-panel) - 1px)" }} transition={MARKER_MOVE} />}
             <span className="relative flex flex-col gap-1">
               <span style={{ ...TYPE.fieldLabel, color: isActive ? COLORS.accent : COLORS.inkMuted }}>{report.title}</span>
               <span style={{ ...TYPE.subTitle, color: report.status === "ok" ? COLORS.ink : COLORS.ochre }}>{answer}</span>

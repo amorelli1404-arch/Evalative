@@ -33,7 +33,11 @@ function useCardHeights(order: string) {
     const grid = gridRef.current;
     if (!grid) return;
     const contents = Array.from(grid.querySelectorAll<HTMLElement>(":scope > * > [data-card]"));
-    const measure = () => setHeights(Object.fromEntries(contents.map((content) => [content.dataset.card, content.offsetHeight])));
+    const measure = () => {
+      const measured: Heights = Object.fromEntries(contents.map((content) => [content.dataset.card, content.offsetHeight]));
+      // A new width often leaves every height as it was; the cards are then left alone.
+      setHeights((current) => (Object.keys(measured).every((key) => measured[key] === current[key]) ? current : measured));
+    };
     const observer = new ResizeObserver(measure);
     contents.forEach((content) => observer.observe(content));
     measure();

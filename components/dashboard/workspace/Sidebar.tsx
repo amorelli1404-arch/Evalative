@@ -46,9 +46,9 @@ interface SidebarProps {
 }
 
 /** The fill behind the open item, with a short bar on its left edge; it slides from the last one to this one. */
-function Marker() {
+function Marker({ place }: { place: string }) {
   return (
-    <motion.span layoutId="ws-view-marker" aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden" style={{ backgroundColor: COLORS.accentSoft, borderRadius: "var(--ws-radius)" }} transition={MARKER_MOVE}>
+    <motion.span layoutId="ws-view-marker" layoutDependency={place} aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden" style={{ backgroundColor: COLORS.accentSoft, borderRadius: "var(--ws-radius)" }} transition={MARKER_MOVE}>
       <span className="absolute left-0 top-1/2 -translate-y-1/2" style={{ width: 3, height: 18, borderRadius: "0 2px 2px 0", backgroundColor: COLORS.accent }} />
     </motion.span>
   );
@@ -64,12 +64,13 @@ interface RowProps {
   isStrong?: boolean;
   isCollapsed?: boolean;
   isExpanded?: boolean;
-  hasMarker?: boolean;
+  /** On the row that carries the marker: the open view, and whether this is its own row or its section's. The marker only slides when this changes. */
+  markerPlace?: string;
   trailing?: ReactNode;
   onClick: () => void;
 }
 
-function Row({ icon, label, isCurrent = false, isStrong = false, isCollapsed = false, isExpanded, hasMarker = false, trailing, onClick }: RowProps) {
+function Row({ icon, label, isCurrent = false, isStrong = false, isCollapsed = false, isExpanded, markerPlace, trailing, onClick }: RowProps) {
   return (
     <button
       type="button"
@@ -81,7 +82,7 @@ function Row({ icon, label, isCurrent = false, isStrong = false, isCollapsed = f
       className={`ws-nav-item relative isolate w-full min-w-0 h-10 flex items-center text-left text-[14px] ${icon ? "gap-3" : "gap-2 pr-1"}`}
       style={{ fontFamily: TYPE.body.fontFamily, paddingLeft: ICON_INSET_PX, paddingRight: icon ? 12 : undefined, borderRadius: "var(--ws-radius)", color: isStrong ? COLORS.ink : COLORS.inkMuted, fontWeight: isStrong ? 600 : 500 }}
     >
-      {hasMarker && <Marker />}
+      {markerPlace && <Marker place={markerPlace} />}
       {icon && <span className="ws-nav-icon flex" style={{ color: isStrong ? COLORS.accent : undefined }}><Icon name={icon} size={18} /></span>}
       {!isCollapsed && <span className={`ws-nav-label min-w-0 flex-1 ${icon ? "truncate" : "leading-[1.2]"}`}>{label.split(" ").map((word, index) => <Fragment key={index}>{index > 0 && " "}<span className="whitespace-nowrap">{word}</span></Fragment>)}</span>}
       {!isCollapsed && trailing}
@@ -162,7 +163,7 @@ function Sections({ activeSection, activeView, tier, visitedViews, onSelect, isC
           const isOpen = isActive && hasViews && !isCollapsed;
           return (
             <li key={section.key}>
-              <Row icon={section.key} label={section.label} isCollapsed={isCollapsed} isStrong={isActive} isCurrent={isActive && !hasViews} isExpanded={hasViews && !isCollapsed ? isActive : undefined} hasMarker={isActive && !isOpen} onClick={() => onSelect(section.views[0].key)} />
+              <Row icon={section.key} label={section.label} isCollapsed={isCollapsed} isStrong={isActive} isCurrent={isActive && !hasViews} isExpanded={hasViews && !isCollapsed ? isActive : undefined} markerPlace={isActive && !isOpen ? activeView : undefined} onClick={() => onSelect(section.views[0].key)} />
               {isOpen && (
                 <ul className="ws-enter mt-0.5 mb-2 pl-1.5 flex flex-col gap-0.5" style={{ marginLeft: ICON_INSET_PX + 8, borderLeft: `1px solid ${COLORS.hairline}` }}>
                   {section.views.map((view) => {
@@ -173,7 +174,7 @@ function Sections({ activeSection, activeView, tier, visitedViews, onSelect, isC
                           label={view.label}
                           isCurrent={isCurrent}
                           isStrong={isCurrent}
-                          hasMarker={isCurrent}
+                          markerPlace={isCurrent ? `${activeView}/view` : undefined}
                           trailing={
                             <span className="flex items-center gap-2" style={{ marginRight: prefs.pinned.includes(view.key) ? 26 : view.maxOnly || isOpened(view.key) ? 4 : 0 }}>
                               {view.maxOnly && <span style={{ ...TYPE.caption, fontSize: "13px", color: tier === "max" ? COLORS.accent : COLORS.inkFaint }}>Max</span>}

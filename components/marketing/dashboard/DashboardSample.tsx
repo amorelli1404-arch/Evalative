@@ -12,9 +12,10 @@
 // - The picture and the gold button open that very page of the dashboard.
 // - One entrance (dashboard.css): the sheet rises. Reduced motion or no JS: there.
 
-import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
+import DashboardLink from "../DashboardLink";
 import { useSeen } from "../cards/useSeen";
+import { useMeasuredAgain } from "../motion/useMeasuredAgain";
 import { StatusTag, buttonProps } from "../ui";
 import Tabs from "./Tabs";
 import { dashboardHref, type DashboardViewId } from "./links";
@@ -54,9 +55,9 @@ function Page({ view, open, ...picture }: { view: DashboardView; open: boolean }
     <div className="board-page" hidden={!open}>
       <h3 className="title title--sm">{view.title}</h3>
       <p>{view.text}</p>
-      <Link href={dashboardHref(view.id)} className="board-page__picture" aria-label={`Open this page of the sample dashboard: ${view.title}`}>
+      <DashboardLink href={dashboardHref(view.id)} className="board-page__picture" aria-label={`Open this page of the sample dashboard: ${view.title}`}>
         <Picture view={view.id} {...picture} />
-      </Link>
+      </DashboardLink>
     </div>
   );
 }
@@ -72,6 +73,7 @@ export default function DashboardSample({ onGetStarted }: DashboardSampleProps) 
   const onReady = useCallback(() => setReady(true), []);
   const sheetRef = useRef<HTMLDivElement>(null);
   useSeen(sheetRef, 0.05); // it rises as soon as its edge is in view
+  useMeasuredAgain(sheetRef); // the three texts are not equally long
   const gold = buttonProps("gold");
 
   return (
@@ -97,9 +99,9 @@ export default function DashboardSample({ onGetStarted }: DashboardSampleProps) 
           <button type="button" className="text-link" onClick={onGetStarted}>
             See a sample answer
           </button>
-          <Link href={dashboardHref(picked)} className={gold.className} style={gold.style}>
+          <DashboardLink href={dashboardHref(picked)} className={gold.className} style={gold.style}>
             <span>Open the sample dashboard</span>
-          </Link>
+          </DashboardLink>
         </div>
       </div>
     </div>

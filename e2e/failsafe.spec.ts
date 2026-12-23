@@ -66,3 +66,30 @@ test("a #link does not switch the motion off", async ({ page }) => {
     else await expect(page.locator(".cinema-track")).toHaveAttribute("data-mode", /film|stills/);
   }
 });
+
+test("from a dashboard the logo leads to a cover that can be read to its end", async ({ page }) => {
+  // On a slow line GSAP, which only the homepage's own files bring, comes after the failsafe has switched the motion off.
+  let release = () => {};
+  const held = new Promise<void>((done) => (release = done));
+  await page.route(/\/_next\/static\/chunks\/.*\.js$/, async (route) => {
+    const res = await route.fetch();
+    const body = await res.text();
+    if (body.includes("ScrollTrigger")) await held;
+    await route.fulfill({ response: res, body }).catch(() => {});
+  });
+  await page.goto("/demo-dashboard-max?view=overview", { waitUntil: "domcontentloaded" });
+  await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains("motion-ok")), { timeout: 12_000 }).toBe(false);
+  release();
+  await page.locator('a[href="/"]:visible').first().click();
+  await expect(page.locator(".cover")).toBeVisible();
+  await expect(page.locator("html")).not.toHaveClass(/cover-stays/);
+  const low = page.locator(".cover-card");
+  await low.scrollIntoViewIfNeeded();
+  const foot = await page.locator(".cover").evaluate((el) => {
+    window.scrollTo({ top: el.getBoundingClientRect().bottom + scrollY - innerHeight, behavior: "instant" });
+    return Math.round(el.getBoundingClientRect().bottom - innerHeight);
+  });
+  expect(Math.abs(foot)).toBeLessThan(3); // its last line stands at the window's lower edge
+  await expect(page.locator(".cover")).toHaveCSS("position", "relative");
+  await page.unrouteAll({ behavior: "ignoreErrors" });
+});

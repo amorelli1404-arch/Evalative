@@ -1,4 +1,4 @@
-import Link from "next/link";
+import DashboardLink from "../../components/marketing/DashboardLink";
 import BillingQuestions from "../../components/marketing/page/pricing/BillingQuestions";
 import FoundingList from "../../components/marketing/page/pricing/FoundingList";
 import { SAMPLE_DASHBOARD } from "../../components/marketing/dashboard/links";
@@ -91,9 +91,9 @@ export default function PricingPage() {
           <p className="lede">
             Open the dashboard, look around the sample home, then type in your own numbers.
           </p>
-          <Link href={SAMPLE_DASHBOARD.max} {...gold}>
+          <DashboardLink href={SAMPLE_DASHBOARD.max} {...gold}>
             <span>Open the sample dashboard</span>
-          </Link>
+          </DashboardLink>
         </div>
       </EveningSection>
     </EveningPage>

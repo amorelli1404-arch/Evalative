@@ -82,8 +82,8 @@ export const TOUR_DURATION = TOUR_FRAMES / TOUR_FPS;
 export const TOUR_END_GUARD = 0.04;
 
 /**
- * Scroll progress p (0-1 through the track) -> video seconds, piecewise
- * linear through these points and clamped outside them (build-spec §2.3).
+ * Scroll progress p (0-1 through the track) -> video seconds, through these
+ * points and clamped outside them (build-spec §2.3).
  * 0 -> 0.14 is the window opening (poster in the inset frame growing to
  * full-bleed; about half a screen of scroll, so one flick cannot skip it).
  * The 6.0-7.7 s stretch (the smeared view through the windows) gets half
@@ -101,16 +101,28 @@ export const WINDOW_OPEN_END = TIME_MAP[0][0];
 /** p at which the film holds its last frame and the end card shows. */
 export const FILM_END = TIME_MAP[TIME_MAP.length - 1][0];
 
+/**
+ * A curve through the points of the map. Straight lines between them would
+ * change the speed of the flight at each point from one picture to the next.
+ * The harmonic mean of the two slopes at a point keeps the curve rising: the
+ * film never runs backwards between two points.
+ */
 export function videoTimeAt(p: number, map: readonly (readonly [number, number])[] = TIME_MAP): number {
+  const last = map.length - 1;
   if (p <= map[0][0]) return map[0][1];
-  for (let i = 1; i < map.length; i++) {
-    const [p1, v1] = map[i];
-    if (p <= p1) {
-      const [p0, v0] = map[i - 1];
-      return v0 + ((p - p0) / (p1 - p0)) * (v1 - v0);
-    }
-  }
-  return map[map.length - 1][1];
+  if (p >= map[last][0]) return map[last][1];
+  const i = map.findIndex(([end]) => p < end) - 1;
+  const slope = (k: number) => (map[k + 1][1] - map[k][1]) / (map[k + 1][0] - map[k][0]);
+  const speedAt = (k: number) => {
+    if (k === 0) return slope(0);
+    if (k === last) return slope(last - 1);
+    return (2 * slope(k - 1) * slope(k)) / (slope(k - 1) + slope(k));
+  };
+  const [p0, v0] = map[i];
+  const [p1, v1] = map[i + 1];
+  const t = (p - p0) / (p1 - p0);
+  const s = 1 - t;
+  return v0 * (1 + 2 * t) * s * s + v1 * (3 - 2 * t) * t * t + (p1 - p0) * t * s * (speedAt(i) * s - speedAt(i + 1) * t);
 }
 
 /* ------------------------------------------------------------------ */
@@ -212,6 +224,11 @@ export const TOTALS: Record<TourCut, readonly TotalStep[]> = {
 /** Frame shown at video time v (a frame is shown from frame/fps until the next one). */
 export function frameAt(v: number): number {
   return Math.max(0, Math.min(TOUR_FRAMES - 1, Math.floor(v * TOUR_FPS + 1e-6)));
+}
+
+/** The time to seek to for a frame: the middle of it, so that no rounding shows the one before. */
+export function frameMiddle(frame: number): number {
+  return (frame + 0.5) / TOUR_FPS;
 }
 
 /** Number of steps reached at video time v. Never counts a piece before its tag is on screen. */

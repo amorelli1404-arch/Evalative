@@ -1,4 +1,4 @@
-import Link from "next/link";
+import DashboardLink from "./DashboardLink";
 import ChapterBackdrop from "./chapters/ChapterBackdrop";
 import LineReveal from "./motion/LineReveal";
 import { SAMPLE_DASHBOARD } from "./dashboard/links";
@@ -82,9 +82,9 @@ export default function PlanHighlights() {
               <StatusTag tone="live" onDark>
                 Free to try
               </StatusTag>
-              <Link href={SAMPLE_DASHBOARD[plan.id]} className={cta.className} style={cta.style}>
+              <DashboardLink href={SAMPLE_DASHBOARD[plan.id]} className={cta.className} style={cta.style}>
                 <span>Open the sample {plan.name} dashboard</span>
-              </Link>
+              </DashboardLink>
             </div>
             <ul role="list" className="paid-plan__lines">
               {plan.features.map((f) => (

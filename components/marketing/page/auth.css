@@ -27,6 +27,7 @@
   background: linear-gradient(180deg, rgb(var(--veil) / 0), rgb(var(--veil)));
 }
 .auth__sheet {
+  --glass: rgb(28 23 26 / 0.86);
   padding: 28px 22px 16px;
 }
 .auth__sheet > .title {

@@ -2,6 +2,7 @@
 
 import { forwardRef, useCallback, useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { flyTo } from "./light/scroll";
+import { useMeasuredAgain } from "./motion/useMeasuredAgain";
 import DecisionGallery from "./decisions/DecisionGallery";
 import KitchenQuestion, { type KitchenAge } from "./decisions/KitchenQuestion";
 import Result from "./decisions/Result";
@@ -98,6 +99,9 @@ function useMovedOn(rootRef: RefObject<HTMLElement>): () => boolean {
   return useCallback(() => last.current.elsewhere || (last.current.scrolled && Math.abs(window.scrollY - last.current.y) > 40), []);
 }
 
+/** The photo has grown (760 ms) and the page has set off for the sample by then. */
+const MEASURE_AFTER_MS = 900;
+
 /**
  * Back at the four photographs: the chapter from its top where all of it fits
  * the window, else the photographs below the header. At once, because at this
@@ -165,6 +169,7 @@ const InteractiveDemo = forwardRef<HTMLDivElement, InteractiveDemoProps>(functio
   const resultHeadingRef = useRef<HTMLHeadingElement>(null);
   const answeredFocus = useRef(0);
   const movedOn = useMovedOn(rootRef);
+  useMeasuredAgain(rootRef, MEASURE_AFTER_MS);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current !== null) {

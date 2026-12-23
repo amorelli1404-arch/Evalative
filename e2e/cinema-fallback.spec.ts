@@ -1,4 +1,11 @@
+import type { Page } from "@playwright/test";
 import { docTop, expect, scrollToY, test } from "./fixtures";
+
+/** No film: the three rooms stand in for it, and they still move. */
+const saveData = (page: Page) =>
+  page.addInitScript(() => {
+    Object.defineProperty(navigator, "connection", { configurable: true, get: () => ({ saveData: true, effectiveType: "4g" }) });
+  });
 
 // T7: Save-Data -> static, failed video -> stills, no JS -> static 3-up.
 test("Save-Data gives the static 3-up and no video request", async ({ page }) => {
@@ -6,9 +13,7 @@ test("Save-Data gives the static 3-up and no video request", async ({ page }) =>
   page.on("request", (r) => {
     if (r.url().includes("/media/tour/")) mp4.push(r.url());
   });
-  await page.addInitScript(() => {
-    Object.defineProperty(navigator, "connection", { configurable: true, get: () => ({ saveData: true, effectiveType: "4g" }) });
-  });
+  await saveData(page);
   await page.goto("/", { waitUntil: "load" });
   await expect(page.locator(".cinema-track")).toHaveAttribute("data-mode", "static");
   await page.locator("#tours").scrollIntoViewIfNeeded();
@@ -29,6 +34,12 @@ test("a failed video falls back to the stills crossfade with the beats", async (
   await expect(track).toHaveAttribute("data-mode", "stills", { timeout: 20_000 });
 
   const { filmH, vh } = await page.locator(".cinema-film").evaluate((el) => ({ filmH: el.getBoundingClientRect().height, vh: window.innerHeight }));
+  // A browser that translates the page puts elements of its own in the place of the letters: the total counts on.
+  await page.locator("[data-cinema-total]").evaluate((el) => {
+    const font = document.createElement("font");
+    font.textContent = el.textContent;
+    el.replaceChildren(font);
+  });
   const active = new Set<number>();
   let beatSeen = false;
   for (let i = 1; i <= 9; i++) {
@@ -45,6 +56,60 @@ test("a failed video falls back to the stills crossfade with the beats", async (
   }
   expect(active.size).toBeGreaterThanOrEqual(3);
   expect(beatSeen).toBe(true);
+  await expect(page.locator("[data-cinema-total]")).toHaveText("$65,900");
+});
+
+test("the rooms stay side by side at once when the window changes its width", async ({ page }) => {
+  await saveData(page);
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await page.goto("/", { waitUntil: "load" });
+  const rooms = page.locator(".rooms");
+  await expect(rooms).toHaveAttribute("data-ready", "");
+  const between = () =>
+    page.locator(".rooms__slide").evaluateAll((els) => {
+      const at = els.map((el) => el.getBoundingClientRect());
+      return at.slice(1).map((r, i) => r.left - at[i].right);
+    });
+  const sideBySide = async () => {
+    for (const gap of await between()) {
+      expect(gap).toBeGreaterThan(9);
+      expect(gap).toBeLessThan(23);
+    }
+  };
+  await sideBySide();
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await sideBySide();
+  // The same once the script has moved them.
+  await rooms.scrollIntoViewIfNeeded();
+  await page.getByRole("button", { name: /previous room/i }).click();
+  await expect.poll(() => page.locator(".rooms__slide").evaluateAll((els) => els.reduce((n, el) => n + el.getAnimations().length, 0))).toBe(0);
+  await page.setViewportSize({ width: 1000, height: 900 });
+  await sideBySide();
+});
+
+test("on paper the three rooms stand side by side, also after one has turned", async ({ page }) => {
+  await saveData(page);
+  await page.goto("/", { waitUntil: "load" });
+  await expect(page.locator(".rooms")).toHaveAttribute("data-ready", "");
+  await page.locator(".rooms").scrollIntoViewIfNeeded();
+  await page.getByRole("button", { name: /next room/i }).click();
+  await page.waitForTimeout(1200);
+  await page.emulateMedia({ media: "print" });
+  const rooms = await page.locator(".rooms__slide").evaluateAll((els) =>
+    els.map((el) => {
+      const r = el.getBoundingClientRect();
+      const photo = el.querySelector(".rooms__photo")!;
+      const frame = el.querySelector(".rooms__frame")!.getBoundingClientRect();
+      return { left: r.left, right: r.right, top: Math.round(r.top), off: Math.abs(photo.getBoundingClientRect().left - frame.left), light: getComputedStyle(photo).opacity };
+    }),
+  );
+  expect(rooms).toHaveLength(3);
+  for (let i = 1; i < 3; i++) expect(rooms[i].left).toBeGreaterThanOrEqual(rooms[i - 1].right);
+  for (const room of rooms) {
+    expect(room.top).toBe(rooms[0].top);
+    expect(room.off).toBeLessThan(1);
+    expect(room.light).toBe("1");
+  }
 });
 
 test.describe("without JS", () => {

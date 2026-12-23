@@ -9,28 +9,31 @@
 // reads on. It keeps clear of the film. It moves focus to the headline.
 
 import { useEffect, useRef, useState } from "react";
+import { onScrollFrame, remeasure } from "./clock";
 import { flyTo } from "./scroll";
 
 export default function BackToTop() {
-  const ref = useRef<HTMLButtonElement>(null);
+  const ring = useRef<SVGCircleElement>(null);
   const [shown, setShown] = useState(false);
   const [film, setFilm] = useState(false);
 
   useEffect(() => {
-    let queued = 0;
-    let last = window.scrollY;
-    let turned = last; // where the visitor last changed direction
+    let last = -1;
+    let turned = 0; // where the visitor last changed direction
     let up = false;
     let before = 0;
+    let filled = -1;
+    let on = false;
+    let filming = false;
     const roomy = window.matchMedia("(min-width: 1440px)");
-    const read = () => {
-      queued = 0;
-      const y = window.scrollY;
-      const all = document.documentElement.scrollHeight - window.innerHeight;
-      ref.current?.style.setProperty("--read", (all > 0 ? Math.min(1, y / all) : 0).toFixed(4));
+    const stop = onScrollFrame(({ y, max, vh }) => {
+      if (last < 0) {
+        last = turned = y;
+        before = max;
+      }
       // When a picture above arrives the page grows and the browser moves along: that is nobody's direction.
-      const grew = Math.abs(all - before) > 2;
-      before = all;
+      const grew = Math.abs(max - before) > 2;
+      before = max;
       if (Math.abs(y - last) > 6) {
         if (!grew && y < last !== up) {
           up = y < last;
@@ -39,27 +42,31 @@ export default function BackToTop() {
         last = y;
       }
       const back = up && turned - y > 140;
-      setShown(y > window.innerHeight * 1.4 && (roomy.matches || back || y > all - 80));
-    };
-    const onScroll = () => {
-      if (!queued) queued = requestAnimationFrame(read);
-    };
-    read();
+      const next = y > vh * 1.4 && (roomy.matches || back || y > max - 80);
+      const read = max > 0 ? Math.round((y / max) * 400) / 400 : 0; // a step is under half a pixel of the ring
+      const fill = next && !filming && read !== filled;
+      if (!fill && next === on) return;
+      return () => {
+        if (fill && ring.current) ring.current.style.strokeDashoffset = String(1 - (filled = read));
+        if (next !== on) setShown((on = next));
+      };
+    });
     // The film has its own label in this corner.
-    const onFilm = (e: Event) => setFilm(Boolean((e as CustomEvent<{ active: boolean }>).detail?.active));
-    window.addEventListener("scroll", onScroll, { passive: true });
+    const onFilm = (e: Event) => {
+      filming = Boolean((e as CustomEvent<{ active: boolean }>).detail?.active);
+      setFilm(filming);
+      if (!filming) remeasure(); // the ring has stood still meanwhile
+    };
     window.addEventListener("evalative:cinema", onFilm);
     return () => {
-      window.removeEventListener("scroll", onScroll);
+      stop();
       window.removeEventListener("evalative:cinema", onFilm);
-      cancelAnimationFrame(queued);
     };
   }, []);
 
   const there = shown && !film;
   return (
     <button
-      ref={ref}
       type="button"
       className="to-top no-print"
       data-shown={there}
@@ -77,7 +84,7 @@ export default function BackToTop() {
     >
       <svg viewBox="0 0 56 56" aria-hidden="true">
         <circle className="to-top__track" cx="28" cy="28" r="26" />
-        <circle className="to-top__read" cx="28" cy="28" r="26" pathLength="1" />
+        <circle ref={ring} className="to-top__read" cx="28" cy="28" r="26" pathLength="1" />
         <path className="to-top__arrow" d="M28 38V19M19.5 27.5 28 19l8.5 8.5" />
       </svg>
     </button>

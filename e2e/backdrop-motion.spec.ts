@@ -1,12 +1,12 @@
 import { expect, scrollToY, test } from "./fixtures";
 import type { Page } from "@playwright/test";
 
-// 5: Long Beach drifts a little slower than the page.
-// 4: the photo pulls back from a few roofs to the whole city.
+// 1: Long Beach drifts a little slower than the page.
+// 6: the photo pulls back from a few roofs to the whole city.
 const top = (page: Page, id: string) => page.locator(`#${id}`).evaluate((el) => el.getBoundingClientRect().top + scrollY);
 const drift = (page: Page) => page.locator("#independence .dusk__drift").evaluate((el) => (getComputedStyle(el).transform === "none" ? null : new DOMMatrix(getComputedStyle(el).transform).f));
 
-test("5's photo drifts slower than the page and never shows its edge", async ({ page }) => {
+test("1's photo drifts slower than the page and never shows its edge", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   const y = await top(page, "independence");
   const vh = await page.evaluate(() => innerHeight);
@@ -25,7 +25,7 @@ test("5's photo drifts slower than the page and never shows its edge", async ({ 
   expect(edge.below).toBeLessThanOrEqual(0.5);
 });
 
-test("4's photo pulls back to the whole city", async ({ page }) => {
+test("6's photo pulls back to the whole city", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   const y = await top(page, "how-it-works");
   const vh = await page.evaluate(() => innerHeight);
