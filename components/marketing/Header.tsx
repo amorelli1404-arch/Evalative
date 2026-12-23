@@ -12,7 +12,6 @@ import {
   type MouseEvent,
   type PointerEvent,
   type ReactNode,
-  type RefObject,
 } from "react";
 import Image from "next/image";
 import Link from "next/link";
@@ -21,7 +20,8 @@ import { SAMPLE_DASHBOARD, dashboardHref } from "./dashboard/links";
 import { TOUR_HOME_COUNT } from "./tours/homes";
 import { ClerkFailed, ClerkLoading, SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
 import Logo from "./Logo";
-import { CHAPTERS, CHAPTER_COUNT_LABEL, chapterIndex, chapterLabel, chapterNumber, getChapter, type ChapterHour, type ChapterId } from "./chapters/chapters";
+import { CHAPTERS, getChapter, type ChapterHour, type ChapterId } from "./chapters/chapters";
+import { ChapterLabel, ChapterList, useLastChapter } from "./chapters/ChapterNav";
 import { PHOTOS, type PhotoKey } from "./chapters/photos";
 import { followChapters, useActiveChapterId, useOverEnd } from "./chapters/useActiveChapter";
 import DashboardLink from "./DashboardLink";
@@ -73,6 +73,9 @@ const LogInLink = ({ late = false }: { late?: boolean }) => (
   </Link>
 );
 
+/** What hangs below the bar under 1280px: the whole menu, or the list of chapters. One at a time. */
+type Panel = "menu" | "chapters";
+
 /**
  * components/marketing/Header.tsx (shared by every page)
  *
@@ -92,14 +95,14 @@ const LogInLink = ({ late = false }: { late?: boolean }) => (
  * Homepage chapter navigation (build-spec §4.3, §4.4, D13):
  * - The menu-button pattern runs below 1280px (xl), where the desktop
  *   ProgressRail is not shown. There the bar carries a centred chapter
- *   label ("04/07 See your dashboard", after the cover) that opens the menu
- *   on its "On this page" group, and a bar of 7 segments sits on its
- *   lower edge.
+ *   label ("04/07 See your dashboard", after the cover) that opens a short
+ *   list of the chapters (chapters/ChapterNav.tsx), and a bar of 7 segments
+ *   sits on its lower edge. The menu and that list are never open together.
  * - The bar is a sibling layer of the <header>, not a child, so it stays
  *   pinned at the top when the header slides away.
  * - Inside the tours' film track (CinematicTour's `evalative:cinema` event)
  *   and on the last page the header hides on scroll down and shows on
- *   scroll up, at every width; never with the menu open or while focus is
+ *   scroll up, at every width; never with a panel open or while focus is
  *   inside it. Under reduced motion it does so on the last page alone, and
  *   at once (nav.css).
  * - The nav item of the active chapter keeps a gold line (visual only;
@@ -113,16 +116,16 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
   const home = overlay;
   const [mounted, setMounted] = useState(false);
   useEffect(() => setMounted(true), []);
-  const [open, setOpen] = useState(false);
+  const [panel, setPanel] = useState<Panel | null>(null);
   const [sheet, setSheet] = useState<MenuId | null>(null);
   const [scrolled, setScrolled] = useState(false);
   const [goingDown, setGoingDown] = useState(false);
   const pathname = usePathname();
   const toggleRef = useRef<HTMLButtonElement>(null);
   const labelRef = useRef<HTMLButtonElement>(null);
-  const openerRef = useRef<HTMLButtonElement | null>(null);
-  const focusChaptersRef = useRef(false);
   const menuRef = useRef<HTMLElement>(null);
+  const listRef = useRef<HTMLElement>(null);
+  const open = panel === "menu";
 
   const activeId = useActiveChapterId();
   const overEnd = useOverEnd();
@@ -153,41 +156,34 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
     });
   }, [home]);
 
-  /** Close the menu; return focus to whatever opened it unless the user is moving on (a link was chosen). */
-  const closeMenu = useCallback((returnFocus: boolean) => {
-    setOpen(false);
-    if (!returnFocus) return;
-    requestAnimationFrame(() => {
-      const opener = openerRef.current ?? toggleRef.current;
-      if (opener && document.activeElement !== opener) opener.focus();
-    });
-  }, []);
-
-  const openMenu = useCallback((opener: HTMLButtonElement | null, focusChapters: boolean) => {
-    openerRef.current = opener;
-    focusChaptersRef.current = focusChapters;
-    setOpen(true);
-  }, []);
+  /** Close the panel; return focus to the button that opens it unless the user is moving on (a link was chosen). */
+  const closePanel = useCallback(
+    (returnFocus: boolean) => {
+      setPanel(null);
+      if (!returnFocus) return;
+      const opener = panel === "chapters" ? labelRef : toggleRef;
+      requestAnimationFrame(() => opener.current?.focus());
+    },
+    [panel],
+  );
+  const press = (which: Panel) => (panel === which ? closePanel(true) : setPanel(which));
 
   useEffect(() => {
-    if (!open) return;
-    // Move focus into the menu when it opens: from the chapter label, onto
-    // the current chapter in "On this page" (else its first link).
-    const menu = menuRef.current;
-    const target = focusChaptersRef.current
-      ? (menu?.querySelector<HTMLElement>('[data-menu-chapters] [aria-current="location"]') ?? menu?.querySelector<HTMLElement>("[data-menu-chapters] a"))
-      : menu?.querySelector<HTMLElement>("a, button");
-    target?.focus();
+    if (!panel) return;
+    // Move focus into the panel when it opens: in the list of chapters, onto the current one.
+    const inside = panel === "chapters" ? listRef.current : menuRef.current;
+    const first = inside?.querySelector<HTMLElement>("a, button");
+    (panel === "chapters" ? (inside?.querySelector<HTMLElement>("[aria-current]") ?? first) : first)?.focus();
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") closeMenu(true);
+      if (e.key === "Escape") closePanel(true);
     };
     // Like the desktop sheets: a press or the focus anywhere else closes it.
-    const header = menu?.closest("[data-site-header]");
+    const header = inside?.closest("[data-site-header]");
     const away = (e: Event) => {
       if (!header || !(e.target instanceof Element) || header.contains(e.target)) return;
       // Clerk's account window hangs on the body, but belongs to the avatar in this menu.
       if (e.target.closest("[data-floating-ui-portal]")) return;
-      closeMenu(false);
+      closePanel(false);
     };
     window.addEventListener("keydown", onKey);
     document.addEventListener("pointerdown", away);
@@ -197,16 +193,16 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
       document.removeEventListener("pointerdown", away);
       document.removeEventListener("focusin", away);
     };
-  }, [open, closeMenu]);
+  }, [panel, closePanel]);
 
-  // Close the menu if the viewport grows to the desktop header.
+  // Close it if the viewport grows to the desktop header.
   useEffect(() => {
-    if (!open) return;
+    if (!panel) return;
     const mq = window.matchMedia(DESKTOP_QUERY);
-    const onChange = () => mq.matches && setOpen(false);
+    const onChange = () => mq.matches && setPanel(null);
     mq.addEventListener("change", onChange);
     return () => mq.removeEventListener("change", onChange);
-  }, [open]);
+  }, [panel]);
 
   /** On the homepage, links to a place on it scroll there smoothly and move focus to it. */
   const follow = useCallback<Follow>(
@@ -217,10 +213,16 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
     [home],
   );
 
+  const onChapter = (e: MouseEvent<HTMLAnchorElement>, id: ChapterId) => {
+    if (!isModifiedClick(e)) closePanel(false);
+    follow(e, `#${id}`);
+  };
+
   const menuThere = useLinger(open, MENU_LEAVES);
-  const onCover = overlay && !scrolled && !open;
+  const listThere = useLinger(panel === "chapters", MENU_LEAVES);
+  const onCover = overlay && !scrolled && !panel;
   const paper = !(home || evening) || hour === "dawn";
-  const hidden = home && goingDown && (cinema || overEnd) && !open && !sheet;
+  const hidden = home && goingDown && (cinema || overEnd) && !panel && !sheet;
   const showChapterUi = home && active !== null && !overEnd;
 
   return (
@@ -230,7 +232,7 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
         data-hidden={hidden ? "" : undefined}
         data-overlay={overlay ? "" : undefined}
         data-top={onCover ? "" : undefined}
-        data-open={open ? "" : undefined}
+        data-open={panel ? "" : undefined}
         data-tone={paper ? "paper" : "ink"}
         data-hour={home || evening ? hour : undefined}
         data-sheet={sheet ?? undefined}
@@ -253,8 +255,8 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
               buttonRef={labelRef}
               active={active}
               visible={showChapterUi}
-              expanded={open}
-              onOpen={() => (open ? closeMenu(true) : openMenu(labelRef.current, true))}
+              expanded={panel === "chapters"}
+              onPress={() => press("chapters")}
             />
           ) : null}
 
@@ -303,7 +305,7 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
             aria-label={open ? "Close menu" : "Open menu"}
             aria-expanded={open}
             aria-controls="mobile-menu"
-            onClick={() => (open ? closeMenu(true) : openMenu(toggleRef.current, false))}
+            onClick={() => press("menu")}
           >
             <span aria-hidden="true" />
             <span aria-hidden="true" />
@@ -314,6 +316,8 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
             </a>
           </noscript>
         </div>
+
+        {listThere ? <ChapterList listRef={listRef} active={active} open={panel === "chapters"} onChoose={onChapter} /> : null}
 
         {menuThere && (
           <nav
@@ -327,19 +331,12 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
             {...(open ? null : ({ inert: "" } as object))}
           >
             {home ? (
-              <HomeMenu
-                active={active}
-                onChapter={(e, id) => {
-                  if (!isModifiedClick(e)) closeMenu(false);
-                  follow(e, `#${id}`);
-                }}
-                onLeave={() => closeMenu(false)}
-              />
+              <HomeMenu active={active} onChapter={onChapter} onLeave={() => closePanel(false)} />
             ) : (
               <ul className="menu-list">
                 {NAV_ITEMS.map((item) => (
                   <li key={item.href}>
-                    <Link href={item.href} aria-current={item.href === pathname ? "page" : undefined} onClick={() => closeMenu(false)} className="menu-row">
+                    <Link href={item.href} aria-current={item.href === pathname ? "page" : undefined} onClick={() => closePanel(false)} className="menu-row">
                       {item.label}
                     </Link>
                   </li>
@@ -361,19 +358,19 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
                   </ClerkFailed>
                   <SignedOut>
                     <SignInButton mode="modal">
-                      <button type="button" onClick={() => closeMenu(false)} className="menu-button">
+                      <button type="button" onClick={() => closePanel(false)} className="menu-button">
                         Log in
                       </button>
                     </SignInButton>
                   </SignedOut>
                   <SignedIn>
-                    <DashboardLink href="/dashboard" onClick={() => closeMenu(false)} className="menu-button">
+                    <DashboardLink href="/dashboard" onClick={() => closePanel(false)} className="menu-button">
                       Dashboard
                     </DashboardLink>
                   </SignedIn>
                 </>
               )}
-              <DashboardLink href={CTA_HREF} onClick={() => closeMenu(false)} className="menu-button menu-button--filled">
+              <DashboardLink href={CTA_HREF} onClick={() => closePanel(false)} className="menu-button menu-button--filled">
                 {CTA_LABEL}
               </DashboardLink>
             </div>
@@ -892,62 +889,6 @@ function RunningHead({ active, visible }: { active: ChapterId | null; visible: b
     <span aria-hidden="true" className="header-running" data-on={visible ? "" : undefined}>
       {id ? <span key={id}>{getChapter(id).name}</span> : null}
     </span>
-  );
-}
-
-/** The active chapter, or the last one while its label fades out. */
-function useLastChapter(active: ChapterId | null): ChapterId | null {
-  const [shownId, setShownId] = useState<ChapterId | null>(active);
-  useEffect(() => {
-    if (active) setShownId(active);
-  }, [active]);
-  return active ?? shownId;
-}
-
-/**
- * "04/07 See your dashboard", centred between the logo and the menu button
- * below 1280px. Fades in over 200ms after the cover; keeps the last label
- * while fading out. Opens the menu on "On this page".
- */
-function ChapterLabel({
-  buttonRef,
-  active,
-  visible,
-  expanded,
-  onOpen,
-}: {
-  buttonRef: RefObject<HTMLButtonElement>;
-  active: ChapterId | null;
-  visible: boolean;
-  expanded: boolean;
-  onOpen: () => void;
-}) {
-  const id = useLastChapter(active);
-  return (
-    <div className="header-label">
-      {id ? (
-        <button
-          ref={buttonRef}
-          type="button"
-          data-chapter-label=""
-          data-on={visible ? "" : undefined}
-          aria-expanded={expanded}
-          aria-controls="mobile-menu"
-          aria-label={`${chapterLabel(id)}, open the chapter list`}
-          onClick={onOpen}
-          className="mk-press"
-        >
-          <span className="header-label__count">
-            {chapterNumber(id)}
-            <span>/{CHAPTER_COUNT_LABEL}</span>
-          </span>
-          {/* textContent reads "04/07 · See your dashboard"; the gap does the visual spacing. */}
-          <span className="sr-only">{" · "}</span>
-          {/* One line: below 480px the logo drops its wordmark to make room (ellipsis only as a last resort). */}
-          <span className="header-label__name">{getChapter(id).name}</span>
-        </button>
-      ) : null}
-    </div>
   );
 }
 

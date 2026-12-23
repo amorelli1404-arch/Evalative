@@ -8,7 +8,9 @@ test("figures are tagged, the tour is labelled, no false CTAs or photos", async 
   for (const id of CHAPTER_IDS) {
     if (id === "pricing") continue; // its figures are the plans' own prices
     const section = page.locator(`section#${id}`);
-    const text = await section.innerText();
+    // "$0 in commissions" is what Evalative itself earns that way, not a figure about a home.
+    const own = await section.locator(".facts").allInnerTexts();
+    const text = own.reduce((rest, fact) => rest.replace(fact, ""), await section.innerText());
     if (!/\$\d|\d%/.test(text)) continue;
     // A StatusTag is the pill that starts with an aria-hidden dot (ui.tsx).
     const tagged = await section.evaluate((root) =>

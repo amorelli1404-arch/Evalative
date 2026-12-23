@@ -1,6 +1,9 @@
 "use client";
 
 import { useRef } from "react";
+import Fold from "./closing/Fold";
+import { useFolds } from "./closing/useFolds";
+import { useLinkedFold } from "./closing/useLinkedFold";
 import { useStaggerRise } from "./motion/StaggerRise";
 import { StatusTag } from "./ui";
 import "./independence.css";
@@ -8,9 +11,10 @@ import "./independence.css";
 /**
  * components/marketing/ComparisonMatrix.tsx
  *
- * The comparison inside chapter 01 "About Evalative". It keeps the
- * inner id `compare`; its "How it's paid for" row is the bridge from the
- * independence statement.
+ * The comparison inside chapter 01 "About Evalative", folded: the heading above
+ * it (ValueProps.tsx) says the same in one line. The fold has the id `compare`,
+ * and a link to it opens it. Its "How it's paid for" row is the bridge from
+ * the independence statement.
  *
  * A factual, neutral contrast (design brief §2.9, fixes C20-C21). No
  * competitor is named, and the "typical" column describes a common
@@ -46,22 +50,14 @@ const ROWS: { feature: string; typical: string; evalative: string }[] = [
   },
 ];
 
-export default function ComparisonMatrix({ className = "" }: { className?: string }) {
-  const rootRef = useRef<HTMLDivElement>(null);
-  useStaggerRise(rootRef);
+const NAMES = ["compare"];
 
+function Versus() {
   return (
-    <div id="compare" ref={rootRef} className={`compare ${className}`}>
-      <div data-rise="" className="ind-head">
-        <h3 id="compare-title" className="title">
-          <span>Most tools price the house.</span> <span>Evalative weighs the decision.</span>
-        </h3>
-        <p className="lede">
-          A free estimate tells you roughly what a home is worth. Evalative helps with the next question: what should you do?
-        </p>
-      </div>
+    <>
+      <p className="lede">A free estimate tells you roughly what a home is worth. Evalative helps with the next question: what should you do?</p>
 
-      <table data-rise="" role="table" className="versus">
+      <table role="table" className="versus">
         <caption className="sr-only">Typical free estimate tools compared with Evalative</caption>
         <thead role="rowgroup">
           <tr role="row">
@@ -87,13 +83,30 @@ export default function ComparisonMatrix({ className = "" }: { className?: strin
         </tbody>
       </table>
 
-      <div data-rise="" className="compare__foot">
+      <div className="compare__foot">
         <StatusTag tone="sample" onDark>
           The dashboard opens with a sample home. You can type in your own numbers.
         </StatusTag>
         <a href="#dashboard" className="text-link">
           See the dashboard
         </a>
+      </div>
+    </>
+  );
+}
+
+export default function ComparisonMatrix() {
+  const rootRef = useRef<HTMLDivElement>(null);
+  useStaggerRise(rootRef);
+  useFolds(rootRef);
+  useLinkedFold(NAMES);
+
+  return (
+    <div ref={rootRef} className="compare">
+      <div data-rise="">
+        <Fold id={NAMES[0]} label="Compare with a free estimate">
+          <Versus />
+        </Fold>
       </div>
     </div>
   );

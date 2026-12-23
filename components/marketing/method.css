@@ -1,8 +1,8 @@
 /* Chapter 06 (Methodology.tsx, method/MethodScene.tsx): the city at night, the
    steps on it, one photo of a house with one sheet of glass.
 
-   First the plain layout, one step after the other: phones, low windows,
-   reduced motion, no JS. Then, for a window with room for it and motion on,
+   First the plain layout, one step after the other: phones (the first two
+   samples in a fold), tablets, low windows, reduced motion, no JS. Then, for a window with room for it and motion on,
    the scene that stands still. Contrast is measured (e2e/contrast-photo). */
 
 /* The towers stand between the words and the house. (photos.ts sets the crop
@@ -20,19 +20,18 @@
 /* ---- One after the other ------------------------------------------------------ */
 .method-scene {
   position: relative;
-  padding-bottom: 72px;
+  padding-bottom: 32px;
 }
 .method-scene::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  /* Dark behind the opener's words, open below them, dark again behind the steps. */
-  background: linear-gradient(180deg, rgb(var(--veil) / 0.64) 320px, rgb(var(--veil) / 0.28) 460px, rgb(var(--veil) / 0.84) 86svh);
+  /* The city shows through behind the opener's words; darker behind the steps. */
+  background: linear-gradient(180deg, rgb(var(--veil) / 0.6) 60px, rgb(var(--veil) / 0.8) 420px);
 }
 .method-intro {
-  min-height: 78svh;
-  padding: 96px 0 56px;
+  padding: 84px 0 34px;
 }
 /* A phone on its side has no room for the open part. */
 @media (max-height: 560px) {
@@ -54,8 +53,8 @@
   --glass: rgb(33 21 18 / 0.86);
 }
 .method-steps > li + li {
-  margin-top: 56px;
-  padding-top: 48px;
+  margin-top: 14px;
+  padding-top: 26px;
   border-top: 1px solid var(--line);
 }
 .method-step__title {
@@ -77,10 +76,21 @@
 }
 .method-show {
   display: grid;
-  margin-top: 28px;
+  margin-top: 22px;
 }
 .method-show > * {
   grid-area: 1 / 1;
+}
+.method-steps .method-fold {
+  margin-top: 6px;
+}
+.method-fold .method-show {
+  margin: 6px 0 14px;
+}
+@media (max-width: 699.98px) {
+  .method-show[data-folded] {
+    display: none;
+  }
 }
 /* The photo. The first sheet hangs over its lower edge, so that the windows stay in sight. */
 .method-photo {
@@ -90,7 +100,7 @@
   grid-area: 1 / 1;
   align-self: start;
   position: relative;
-  aspect-ratio: 7 / 8;
+  aspect-ratio: 6 / 5;
   overflow: hidden;
   border-radius: 6px;
   background-color: rgb(var(--veil));
@@ -125,7 +135,7 @@
 }
 .method-photo + .method-sheet {
   position: relative;
-  margin: 68% 16px 0; /* of the width: the photo is 8/7 of it */
+  margin: 38% 16px 0; /* of the width: the photo is 5/6 of it */
   background-color: rgb(20 12 16 / 0.86);
 }
 .method-sheet__title {
@@ -196,21 +206,48 @@
 
 @media (min-width: 700px) {
   .method-intro {
-    padding-top: clamp(104px, 14svh, 168px);
+    padding: clamp(84px, 10svh, 128px) 0 clamp(32px, 4svh, 48px);
   }
   .method-steps > li {
     display: grid;
     grid-template-columns: var(--columns);
     column-gap: var(--between);
   }
+  .method-steps > li + li {
+    margin-top: 32px;
+    padding-top: 32px;
+  }
   .method-show {
     margin-top: 0;
   }
+  .method-fold {
+    display: none;
+  }
   .method-photo__frame {
-    aspect-ratio: 1;
+    aspect-ratio: 1.15;
   }
   .method-photo + .method-sheet {
-    margin-top: 58%;
+    margin-top: 34%;
+  }
+}
+
+/* A tablet: wider sheets, so that no line of the sum breaks, and a lower photo. */
+@media screen and (min-width: 700px) and (max-width: 1023.98px) {
+  .method {
+    --columns: minmax(0, 1fr) minmax(0, 1.4fr);
+    --between: 36px;
+  }
+  .method-sheet {
+    padding-block: 18px;
+  }
+  .method-rows > div:not(.method-rows__result) {
+    padding-block: 8px;
+  }
+  .method-photo__frame {
+    aspect-ratio: 1.3;
+  }
+  .method-photo + .method-sheet {
+    margin-top: 24%;
   }
 }
 
@@ -223,8 +260,8 @@
     --columns: minmax(0, 1fr) var(--photo-w);
   }
   html.motion-ok:not([data-method-tight]) .method-track {
-    height: 300vh;
-    height: 300svh;
+    height: 200vh;
+    height: 200svh;
   }
   html.motion-ok:not([data-method-tight]) .method-scene {
     --above: clamp(92px, 13.4svh, 148px);
@@ -434,52 +471,51 @@
   }
 }
 
-/* ---- What comes next, and the sources ---------------------------------------------- */
+/* ---- What comes next ---------------------------------------------------------------- */
 .method-more {
   position: relative;
-  padding: 24px 0 96px;
+  padding: 0 0 56px;
 }
 .method-more::before {
   content: "";
   position: absolute;
   inset: 0;
   z-index: -1;
-  background-color: rgb(var(--veil) / 0.84);
+  background-color: rgb(var(--veil) / 0.8);
 }
 @media screen and (min-width: 1024px) and (min-height: 720px), screen and (min-width: 1180px) and (min-height: 640px) {
   html.motion-ok:not([data-method-tight]) .method-more {
-    padding-top: 72px;
+    padding-top: 24px;
   }
   html.motion-ok:not([data-method-tight]) .method-more::before {
-    background: linear-gradient(180deg, rgb(var(--veil) / 0) 0, rgb(var(--veil) / 0.84) 220px);
+    background: linear-gradient(180deg, rgb(var(--veil) / 0) 0, rgb(var(--veil) / 0.84) 160px);
   }
 }
+/* One line: what an answer is, and the button to try it. */
 .method-part {
-  padding-top: 40px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px clamp(32px, 5vw, 72px);
+  padding-top: 26px;
   border-top: 1px solid var(--line-strong);
 }
-.method-part__head p {
-  max-width: 48ch;
-  margin-top: 18px;
+.method-part p {
+  flex: 1 1 22rem;
+  max-width: 62ch;
   font-size: 17px;
   line-height: 1.6;
   text-wrap: pretty;
   color: var(--soft);
 }
-.method-end {
-  margin-top: 40px;
+.method-part strong {
+  font-weight: 600;
+  color: var(--light);
 }
-@media (min-width: 900px) {
-  .method-part {
-    display: grid;
-    grid-template-columns: var(--columns);
-    column-gap: var(--between);
-  }
-  /* The button stands on the last line of the words. */
-  .method-end {
-    align-self: end;
-    justify-self: end;
-    margin: 0 0 4px;
+@media (max-width: 640px) {
+  .method-part .mk-btn {
+    width: 100%;
   }
 }
 

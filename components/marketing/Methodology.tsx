@@ -14,7 +14,8 @@ import "./method.css";
  * (chapters/ChMethod.tsx) supplies the section and the photo of the city.
  *
  *   MethodScene   the opener and the three steps
- *   The way on    to the sample home (#demo), with what an answer is and isn't
+ *   The way on    one line: what an answer is and isn't, and the button to the
+ *                 sample home (#demo)
  */
 
 export default function Methodology({ onTrySample }: { onTrySample: () => void }) {
@@ -35,16 +36,14 @@ export default function Methodology({ onTrySample }: { onTrySample: () => void }
       <div ref={more} className="method-more">
         <div className="wrap">
           <div data-rise="" className="method-part">
-            <div className="method-part__head">
-              <h3 className="title title--sm">No guesswork, and no sales pitch.</h3>
-              <p>An answer is an estimate, as good as the numbers you put in. It isn&apos;t an appraisal or financial advice.</p>
-            </div>
+            <p>
+              <strong>No guesswork, and no sales pitch.</strong> An answer is an estimate, as good as the numbers you put in. It isn&apos;t an appraisal or
+              financial advice.
+            </p>
             {cta ? (
-              <div className="method-end">
-                <a href={cta.href} className={gold.className} style={gold.style} onClick={go}>
-                  <span>{cta.label}</span>
-                </a>
-              </div>
+              <a href={cta.href} className={gold.className} style={gold.style} onClick={go}>
+                <span>{cta.label}</span>
+              </a>
             ) : null}
           </div>
         </div>

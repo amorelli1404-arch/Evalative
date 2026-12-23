@@ -26,6 +26,8 @@ const ROOM = "(min-width: 1024px) and (min-height: 720px), (min-width: 1180px) a
 /** Where in the scene the second and the third step begin, and where a click on each step goes. */
 const BEGINS = [0, 0.33, 0.67];
 const RESTS = [0.12, 0.5, 0.88];
+/** The sheets of the scene: not those in the folds of a phone. */
+const SHEETS = ".method-steps > li > .method-show > .method-sheet";
 
 /** Whether the intro, the steps and the tallest sheet fit one window. Large browser text may not. */
 function fits(scene: HTMLElement): boolean {
@@ -36,7 +38,7 @@ function fits(scene: HTMLElement): boolean {
   const list = steps.reduce((sum, el) => sum + el.offsetHeight, 0) - texts.reduce((sum, h) => sum + h, 0) + Math.max(...texts);
   const was = scene.style.getPropertyValue("--sheet-h");
   scene.style.setProperty("--sheet-h", "0px");
-  const sheet = Math.max(...Array.from(scene.querySelectorAll<HTMLElement>(".method-sheet"), (el) => el.offsetHeight));
+  const sheet = Math.max(...Array.from(scene.querySelectorAll<HTMLElement>(SHEETS), (el) => el.offsetHeight));
   if (was) scene.style.setProperty("--sheet-h", was);
   else scene.style.removeProperty("--sheet-h");
   return intro.offsetHeight + list + 12 <= stage.clientHeight && sheet <= stage.clientHeight - 32;
@@ -143,7 +145,7 @@ export function useFold(scene: RefObject<HTMLElement>, at: number, pinned: boole
     if (!pinned || !root || !list) return;
     const measure = () => {
       root.style.setProperty("--sheet-h", "0px");
-      const sheets = Array.from(root.querySelectorAll<HTMLElement>(".method-sheet")).map((el) => el.offsetHeight);
+      const sheets = Array.from(root.querySelectorAll<HTMLElement>(SHEETS)).map((el) => el.offsetHeight);
       root.style.setProperty("--sheet-h", `${Math.max(...sheets)}px`);
       const steps = Array.from(list.children) as HTMLElement[];
       const heights = steps.map((el) => el.querySelector<HTMLElement>(".method-step__text")!.offsetHeight);

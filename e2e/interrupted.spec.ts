@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
-import { docTop, expect, isMobileProject, isWebkit, scrollElementToTop, scrollThrough, scrollToY, test } from "./fixtures";
+import { expect, isMobileProject, isWebkit, scrollElementToTop, scrollThrough, scrollToY, test } from "./fixtures";
+import { openFilm } from "./tour";
 
 // People don't wait: they press while the page still glides or loads, scroll on, turn the tablet, resize the window.
 
@@ -106,10 +107,11 @@ test("a turned tablet gets the film cut for its new shape", async ({ page }, inf
   const film = page.locator(".cinema-track");
   await expect(film).toHaveAttribute("data-mode", "film");
   await expect(film).toHaveAttribute("data-cut", "portrait");
-  await scrollElementToTop(page, ".cinema-track", -600);
+  await openFilm(page);
   await expect(film.locator("video")).toHaveAttribute("data-ready", "true", { timeout: 15_000 });
   await page.setViewportSize({ width: 1180, height: 820 });
   await expect(film).toHaveAttribute("data-cut", "landscape");
+  await expect(film).toHaveAttribute("data-open", ""); // it stays open
   await expect(film.locator("video")).toHaveAttribute("data-ready", "true", { timeout: 15_000 });
   expect(await film.locator("video").evaluate((v: HTMLVideoElement) => v.videoWidth > v.videoHeight)).toBe(true);
 });
@@ -323,7 +325,7 @@ test("a closed sample answer moves the film below it, also for somebody who scro
   await ready(page);
   const card = page.locator("[data-demo-card]");
   await card.getByText("Show the math").click();
-  await scrollElementToTop(page, "#tours", 1000, 400);
+  await openFilm(page);
   await expect(page.locator(".cinema-track")).toHaveAttribute("data-mode", /film|stills/, { timeout: 15_000 });
   await scrollElementToTop(page, "#demo", 88, 600);
   await page.waitForTimeout(1500); // opened, measured, at rest

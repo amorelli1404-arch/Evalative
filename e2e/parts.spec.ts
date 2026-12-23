@@ -2,9 +2,10 @@ import type { Page } from "@playwright/test";
 import { expect, isMobileProject, isWebkit, scrollElementToTop, scrollToY, test } from "./fixtures";
 import { dashboardHref, pictureHref } from "../components/marketing/dashboard/links";
 import { DASHBOARD_VIEWS } from "../components/marketing/dashboard/views";
+import { openWalkThrough } from "./tour";
 
-// The parts one can press: the photographs of chapter 3, the dashboard of chapter 4, the rooms of
-// chapter 5 (where there is no film), the steps of chapter 6 and the questions of chapter 7.
+// The parts one can press: the photographs of chapter 3, the dashboard of chapter 4, the totals and
+// the rooms (where there is no film) of chapter 5, the steps of chapter 6 and the questions of chapter 7.
 
 test("3: a closed photo opens on a press, not on a hover, and one is open at a time", async ({ page }, info) => {
   await page.goto("/", { waitUntil: "load" });
@@ -83,14 +84,23 @@ test("4: each tab shows its own page of the dashboard, also after quick presses,
   await expect(page).toHaveURL(/\/demo-dashboard-max\?view=renovation/);
 });
 
-test("5: the film's total stands beside the dashboard's, and no slide show repeats the film", async ({ page }) => {
+test("5: the film's total stands beside the dashboard's, and no slide show repeats the film", async ({ page }, info) => {
   await page.goto("/", { waitUntil: "load" });
   await expect(page.locator(".cinema-track")).not.toHaveAttribute("data-mode", "pending");
   await expect(page.locator(".rooms")).toBeHidden();
   const bills = page.locator("#tours-end .bill");
   await expect(bills).toHaveCount(2);
   await bills.first().scrollIntoViewIfNeeded();
-  await expect(bills.last()).toContainText("Loan payment");
+  for (const [i, line] of [[0, "Leather sofa"], [1, "Loan payment"]] as const) {
+    const bill = bills.nth(i);
+    await expect(bill.locator(".bill__total")).toBeVisible();
+    // On a phone the lines of a bill are a press away; its total is always there.
+    if (isMobileProject(info)) {
+      await expect(bill.getByText(line).locator("visible=true")).toHaveCount(0);
+      await bill.locator("summary").click();
+    }
+    await expect(bill.getByText(line).locator("visible=true")).toHaveCount(1);
+  }
   await expect(page.locator("#tours-end").getByRole("link", { name: "See these costs in the dashboard" })).toHaveAttribute("href", dashboardHref("financial"));
 });
 
@@ -99,12 +109,24 @@ test("6: the scene holds still, turns with the scroll and with a press", async (
   if (isMobileProject(info)) {
     await expect(page.locator(".method-steps button")).toHaveCount(0);
     await scrollElementToTop(page, "#how-it-works", 0, 600);
-    for (const sheet of await page.locator(".method-sheet").all()) await expect(sheet).toBeVisible();
+    const steps = page.locator(".method-steps > li");
+    await expect(steps).toHaveCount(3);
+    // The numbers of the first two steps are a press away, the answer is there at once.
+    for (const i of [0, 1]) {
+      const sheet = steps.nth(i).locator(".method-sheet").locator("visible=true");
+      await expect(steps.nth(i).locator(".method-step__text")).toBeVisible();
+      await expect(sheet).toHaveCount(0);
+      await steps.nth(i).getByText("See the sample numbers").click();
+      await expect(sheet).toHaveCount(1);
+      await expect(sheet).toContainText("Sample data");
+    }
+    await expect(steps.nth(2).locator(".method-sheet")).toBeVisible();
+    await expect(steps.nth(2).locator("summary")).toHaveCount(0);
     return;
   }
   const { top, vh } = await page.locator("#how-it-works").evaluate((el) => ({ top: el.getBoundingClientRect().top + scrollY, vh: innerHeight }));
   const now = page.locator(".method-steps [aria-current=step]");
-  for (const [at, step] of [[0.24, "Tell us about the home."], [1, "We do the math."], [1.76, "You get a clear answer."]] as const) {
+  for (const [at, step] of [[0.12, "Tell us about the home."], [0.5, "We do the math."], [0.88, "You get a clear answer."]] as const) {
     await scrollToY(page, top + vh * at, 700);
     await expect(now).toContainText(step);
   }
@@ -117,6 +139,7 @@ test.describe("without the film", () => {
   test("5: the rooms turn by button and by arrow key, and stop at both ends", async ({ page }) => {
     await page.goto("/", { waitUntil: "load" });
     const rooms = page.locator(".rooms");
+    await openWalkThrough(page);
     await expect(rooms).toHaveAttribute("data-ready", "");
     await rooms.scrollIntoViewIfNeeded();
     const at = async () => (await page.locator(".rooms__count").textContent())?.replace(/\s+/g, " ").trim();
@@ -180,12 +203,12 @@ test("nothing on the page changes its height while the scripts arrive", async ({
   expect(await heightsWhileLoading(page)).toHaveLength(1);
 });
 
-test.describe("without the film, with the slide show", () => {
+test.describe("without the film", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
-  test("nothing changes its height while the scripts arrive", async ({ page }) => {
+  test("nothing changes its height while the scripts arrive, and the slide show waits for a press", async ({ page }) => {
     const heights = await heightsWhileLoading(page);
     expect(heights).toHaveLength(1);
-    expect(heights[0]).not.toContain("rooms 0"); // it is there
+    expect(heights[0]).toContain("rooms 0");
   });
 });
 

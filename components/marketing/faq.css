@@ -3,7 +3,8 @@
 
      .night-in   the name beside the questions
      .qa         questions between hairlines
-     .today      what one can do today, inside the first answer */
+     .today      what one can do today, inside the first answer
+     .fold       one thing that is a press away in another chapter (closing/Fold.tsx) */
 
 /* ---- The chapter ----------------------------------------------------------- */
 /* The night of the last page (closing/last-page.css --zenith) begins here: the
@@ -13,8 +14,8 @@
 }
 .night-in {
   display: grid;
-  gap: 44px;
-  padding-block: clamp(84px, 13svh, 132px) clamp(28px, 5svh, 56px);
+  gap: 30px;
+  padding-block: clamp(76px, 10.5svh, 108px) clamp(12px, 2svh, 24px);
 }
 @media (min-width: 1024px) {
   .night-in {
@@ -55,8 +56,8 @@
   align-items: center;
   justify-content: space-between;
   gap: 24px;
-  min-height: 80px;
-  padding-block: 18px 20px;
+  min-height: 72px;
+  padding-block: 15px 17px;
   cursor: pointer;
   list-style: none;
 }
@@ -92,7 +93,7 @@
   transform: rotate(90deg);
   transition: transform 320ms var(--ease-ui);
 }
-.qa__item[open]:not([data-closing]) .qa__mark::after {
+:is(.qa__item, .fold)[open]:not([data-closing]) .qa__mark::after {
   transform: none;
 }
 @media (hover: hover) and (pointer: fine) {
@@ -114,6 +115,37 @@
   color: var(--qa-fg);
   text-decoration-color: var(--qa-mark);
 }
+/* A single thing to open, outside a list: one line of text, the same plus. */
+.fold {
+  --qa-mark: var(--gold-text);
+  font-family: var(--font-montserrat);
+}
+.fold > summary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+  min-height: 52px;
+  cursor: pointer;
+  list-style: none;
+}
+.fold__label {
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--light);
+  transition: color 200ms ease;
+}
+.fold .qa__mark {
+  width: 16px;
+  height: 16px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .fold > summary:hover .fold__label {
+    color: var(--gold-text);
+  }
+}
+
 /* One entrance: the lines come up one after the other when the list is seen. */
 html.motion-ok .qa:not([data-seen]) > ul > li {
   opacity: 0;
@@ -173,7 +205,7 @@ html.motion-ok .qa[data-seen] > ul > li:nth-child(n + 5) { transition-delay: 200
 }
 @media print {
   /* On paper nobody can open an answer. */
-  .qa__item::details-content {
+  :is(.qa__item, .fold)::details-content {
     content-visibility: visible;
   }
   html.motion-ok .qa > ul > li {

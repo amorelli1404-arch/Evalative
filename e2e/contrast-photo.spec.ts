@@ -17,8 +17,8 @@ const HIDE_TEXT =
   ".measure-bg :is(main, [data-progress-rail]) *{color:transparent!important;-webkit-text-fill-color:transparent!important;text-decoration-color:transparent!important;text-shadow:none!important}" +
   // Always off: WebKit otherwise still reports the hidden text's transparent colour on the next reading.
   ":is(main, [data-progress-rail]) *{transition:none!important}" +
-  // The way back to the top floats over the page while one scrolls up, and the dev server has a badge of its own.
-  ".to-top, nextjs-portal{display:none!important}" +
+  // The way back to the top and the invitation to the tour float over the page, and the dev server has a badge of its own.
+  ".to-top, .invite, nextjs-portal{display:none!important}" +
   // Text that lets clicks through to the picture beneath is still text.
   ".cinema-hud, .cinema-hud *{pointer-events:auto!important}";
 
@@ -164,7 +164,7 @@ test("the three steps of the method keep AA contrast while the scene holds still
   await page.addStyleTag({ content: HIDE_TEXT });
   const { top, vh } = await page.locator("#how-it-works").evaluate((el) => ({ top: el.getBoundingClientRect().top + scrollY, vh: innerHeight }));
   await scrollToY(page, top - vh * 0.5, 900); // the title's entrance
-  for (const [at, step] of [[0.24, "Tell us about the home."], [1, "We do the math."], [1.76, "You get a clear answer."]] as const) {
+  for (const [at, step] of [[0.12, "Tell us about the home."], [0.5, "We do the math."], [0.88, "You get a clear answer."]] as const) {
     await scrollToY(page, top + vh * at, 1100);
     await expect(page.locator(".method-steps [aria-current=step]")).toContainText(step);
     expect(await weakText(page)).toEqual([]);

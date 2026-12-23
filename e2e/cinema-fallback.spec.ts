@@ -1,5 +1,6 @@
 import type { Page } from "@playwright/test";
-import { docTop, expect, scrollToY, test } from "./fixtures";
+import { expect, scrollToY, test } from "./fixtures";
+import { filmTrack, openFilm, openWalkThrough } from "./tour";
 
 /** No film: the three rooms stand in for it, and they still move. */
 const saveData = (page: Page) =>
@@ -7,7 +8,7 @@ const saveData = (page: Page) =>
     Object.defineProperty(navigator, "connection", { configurable: true, get: () => ({ saveData: true, effectiveType: "4g" }) });
   });
 
-// T7: Save-Data -> static, failed video -> stills, no JS -> static 3-up.
+// T7: Save-Data -> static, failed video -> stills, no JS -> static 3-up. With JS all of them open on the visitor's press.
 test("Save-Data gives the static 3-up and no video request", async ({ page }) => {
   const mp4: string[] = [];
   page.on("request", (r) => {
@@ -16,9 +17,13 @@ test("Save-Data gives the static 3-up and no video request", async ({ page }) =>
   await saveData(page);
   await page.goto("/", { waitUntil: "load" });
   await expect(page.locator(".cinema-track")).toHaveAttribute("data-mode", "static");
-  await page.locator("#tours").scrollIntoViewIfNeeded();
+  await expect(page.locator(".rooms")).toBeHidden();
+  await openWalkThrough(page);
   await page.waitForTimeout(2500);
-  await expect(page.locator(".cinema-static figure")).toHaveCount(3);
+  const figures = page.locator(".cinema-static figure");
+  await expect(figures).toHaveCount(3);
+  for (let i = 0; i < 3; i++) await expect(figures.nth(i)).toBeVisible();
+  await expect(page.locator(".cinema-film")).toHaveCount(0);
   expect(mp4.filter((u) => u.endsWith(".mp4"))).toEqual([]);
 });
 
@@ -26,14 +31,10 @@ test("a failed video falls back to the stills crossfade with the beats", async (
   await page.route(/\/media\/tour\/.*\.mp4/, (route) => route.abort());
   await page.goto("/", { waitUntil: "load" });
   const track = page.locator(".cinema-track");
-  // The page finds its lengths once it is awake: read places after that.
-  await expect(track).not.toHaveAttribute("data-mode", "pending");
-  await page.waitForTimeout(300);
-  const filmTop = await docTop(page, ".cinema-film");
-  await scrollToY(page, filmTop, 300);
+  await openFilm(page);
   await expect(track).toHaveAttribute("data-mode", "stills", { timeout: 20_000 });
 
-  const { filmH, vh } = await page.locator(".cinema-film").evaluate((el) => ({ filmH: el.getBoundingClientRect().height, vh: window.innerHeight }));
+  const { filmTop, filmH, vh } = await filmTrack(page);
   // A browser that translates the page puts elements of its own in the place of the letters: the total counts on.
   await page.locator("[data-cinema-total]").evaluate((el) => {
     const font = document.createElement("font");
@@ -64,6 +65,7 @@ test("the rooms stay side by side at once when the window changes its width", as
   await page.setViewportSize({ width: 1000, height: 900 });
   await page.goto("/", { waitUntil: "load" });
   const rooms = page.locator(".rooms");
+  await openWalkThrough(page);
   await expect(rooms).toHaveAttribute("data-ready", "");
   const between = () =>
     page.locator(".rooms__slide").evaluateAll((els) => {
@@ -90,6 +92,7 @@ test("the rooms stay side by side at once when the window changes its width", as
 test("on paper the three rooms stand side by side, also after one has turned", async ({ page }) => {
   await saveData(page);
   await page.goto("/", { waitUntil: "load" });
+  await openWalkThrough(page);
   await expect(page.locator(".rooms")).toHaveAttribute("data-ready", "");
   await page.locator(".rooms").scrollIntoViewIfNeeded();
   await page.getByRole("button", { name: /next room/i }).click();
@@ -119,6 +122,8 @@ test.describe("without JS", () => {
     const figures = page.locator(".cinema-static figure");
     await expect(figures).toHaveCount(3);
     for (let i = 0; i < 3; i++) await expect(figures.nth(i)).toBeVisible();
+    // No button that could do nothing.
+    await expect(page.getByRole("button", { name: /3D walk-through/ })).toHaveCount(0);
     await expect(page.locator("#tours-end").getByRole("link", { name: "Walk through it yourself" })).toBeVisible();
     await expect(page.locator('#tours a[href^="https://creativecommons.org/licenses/by/4.0"]')).toBeVisible();
   });

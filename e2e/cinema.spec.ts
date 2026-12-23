@@ -1,4 +1,5 @@
-import { docTop, expect, scrollToY, test } from "./fixtures";
+import { expect, scrollToY, test } from "./fixtures";
+import { filmTrack, openFilm } from "./tour";
 
 /**
  * Can this browser decode the file CinematicTour would pick (HEVC when
@@ -49,7 +50,7 @@ async function canDecodeTourFile(page: import("@playwright/test").Page, portrait
   }, portrait ? "mobile" : "desktop");
 }
 
-// T6: the tours' film scrubs, rooms advance, totals match the file that played.
+// T6: the tours' film, once opened, scrubs, rooms advance, totals match the file that played.
 test("film scrubs monotonically with the right rooms and totals", async ({ page, browserName }) => {
   if (browserName === "webkit") {
     // Probe on another page so the homepage's single tour request stays countable.
@@ -61,7 +62,7 @@ test("film scrubs monotonically with the right rooms and totals", async ({ page,
     if (!decodes) {
       // The designed fallback (spec §2.5, D4) must still engage: stills mode with the honest labels.
       await page.goto("/", { waitUntil: "load" });
-      await page.locator(".cinema-film").scrollIntoViewIfNeeded();
+      await openFilm(page);
       await expect(page.locator(".cinema-track")).toHaveAttribute("data-mode", "stills", { timeout: 25_000 });
       await expect(page.locator("[data-cinema-label]:visible")).toContainText(/Demo\sprices/i);
       test.skip(true, "This WebKit build cannot decode the tour video; stills fallback verified instead");
@@ -75,10 +76,8 @@ test("film scrubs monotonically with the right rooms and totals", async ({ page,
   await page.goto("/", { waitUntil: "load" });
   const track = page.locator(".cinema-track");
   await expect(track).toHaveAttribute("data-mode", "film");
-
-  const filmTop = await docTop(page, ".cinema-film");
-  const { filmH, vh } = await page.locator(".cinema-film").evaluate((el) => ({ filmH: el.getBoundingClientRect().height, vh: window.innerHeight }));
-  await scrollToY(page, filmTop, 300);
+  await openFilm(page);
+  const { filmTop, filmH, vh } = await filmTrack(page);
   await page.waitForSelector('video[src^="blob:"]', { state: "attached", timeout: 30_000 });
   await expect(page.locator(".cinema-video")).toHaveAttribute("data-ready", "true", { timeout: 15_000 });
 
@@ -117,8 +116,8 @@ test("film scrubs monotonically with the right rooms and totals", async ({ page,
 // One caption at a time, and never over a price tag burned into the film (tags stay above 75% of the frame).
 test("film captions never overlap and stay in the bottom quarter", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
-  const filmTop = await docTop(page, ".cinema-film");
-  const { filmH, vh } = await page.locator(".cinema-film").evaluate((el) => ({ filmH: el.getBoundingClientRect().height, vh: window.innerHeight }));
+  await openFilm(page);
+  const { filmTop, filmH, vh } = await filmTrack(page);
   const seen = new Set<number>();
   for (let i = 0; i <= 16; i++) {
     await scrollToY(page, filmTop + (i / 16) * (filmH - vh), 1500);
@@ -137,10 +136,8 @@ test("film captions never overlap and stay in the bottom quarter", async ({ page
 // Open, the window has no clip left that every picture of the film would have to pass; on the way back it closes as it was.
 test("the film's window opens to the whole screen and closes again on the way back", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
-  await expect(page.locator(".cinema-track")).not.toHaveAttribute("data-mode", "pending");
-  await page.waitForTimeout(300);
-  const filmTop = await docTop(page, ".cinema-film");
-  const { filmH, vh } = await page.locator(".cinema-film").evaluate((el) => ({ filmH: el.getBoundingClientRect().height, vh: window.innerHeight }));
+  await openFilm(page);
+  const { filmTop, filmH, vh } = await filmTrack(page);
   const look = () =>
     page.evaluate(() => {
       const film = document.querySelector(".cinema-window")!;

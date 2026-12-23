@@ -1,4 +1,5 @@
 import { expect, isMobileProject, test } from "./fixtures";
+import { openFilm } from "./tour";
 
 // People who change their browser: larger text, a page at 400%, high contrast, paper, no scripts.
 
@@ -106,7 +107,7 @@ test("in a low, wide window the film's caption and its total stand side by side"
   ]) {
     await page.setViewportSize({ width, height });
     await page.goto("/");
-    await expect(page.locator(".cinema-track")).not.toHaveAttribute("data-mode", "pending");
+    await openFilm(page);
     const gap = await page.evaluate(() => {
       const words = Math.max(...Array.from(document.querySelectorAll(".cinema-sheet .cinema-beat"), (el) => el.getBoundingClientRect().right));
       const beats = Array.from(document.querySelectorAll<HTMLElement>(".cinema-sheet .cinema-beat"), (el) => el.scrollWidth - el.clientWidth);

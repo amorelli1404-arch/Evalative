@@ -1,6 +1,7 @@
 import { expect, test } from "./fixtures";
 import { CHAPTERS } from "../components/marketing/chapters/chapters";
 import { BEATS } from "../components/marketing/chapters/tourData";
+import { openFilm } from "./tour";
 
 // Review blocker: with motion on, content that has not been scrolled to yet
 // must still be in the accessibility tree and in the Tab order (reveals use
@@ -20,7 +21,10 @@ test("right after load, every promise line and film beat is in the accessibility
   await expect(page.locator("html")).toHaveClass(/motion-ok/);
   const snapshot = (await page.locator("main").ariaSnapshot()).replace(/[\u2010\u2011]/g, "-").replace(/['"\u2019\\]/g, "");
   for (const ch of CHAPTERS) expect(snapshot, `${ch.id} promise line`).toContain(lead(ch.promise));
-  for (const beat of BEATS) expect(snapshot, beat.id).toContain(lead(beat.text, 5));
+  // The film's words come with the film, all of them as soon as it is open.
+  await openFilm(page);
+  const film = (await page.locator(".cinema-film").ariaSnapshot()).replace(/[\u2010\u2011]/g, "-").replace(/['"\u2019\\]/g, "");
+  for (const beat of BEATS) expect(film, beat.id).toContain(lead(beat.text, 5));
 });
 
 test("Tab from the top to the footer never drops focus or lands on an invisible control", async ({ page, browserName }) => {

@@ -7,8 +7,9 @@ import "./independence.css";
 /**
  * components/marketing/ValueProps.tsx
  *
- * The close of chapter 01 "About Evalative": what having no stake means
- * for the answer and for the numbers, as plain lines of type.
+ * What stands below the opening screen of chapter 01 "About Evalative": what
+ * Evalative is for, in one heading and one short paragraph, and what holds for
+ * every answer, in one row.
  *
  * Independence is stated as a fact about Evalative, never as a criticism
  * of agents, lenders or contractors, and in words that stay true under a
@@ -18,52 +19,34 @@ import "./independence.css";
  * Deliberately left out until the founder confirms them: the
  * "Your details are: Not sold" group and the "if we ever partner" footer.
  * The dashboards mark every figure one has not changed as a starting value;
- * that is what the last line says.
+ * that is what the last point says.
  *
- * The group reads on from its heading: "Our answers are | Worked
- * out by formulas, not by AI". The lines keep the columns of the table above them. That no
- * commission and no referral fee is paid stands in the three figures at the
- * chapter's start (independence/Facts.tsx) and in the table, and not again here.
+ * That no commission and no referral fee is paid stands in the three figures at
+ * the chapter's start (independence/Facts.tsx), and not again here.
  */
 
-const GROUPS: { label: string; lines: string[] }[] = [
-  {
-    label: "Our answers are",
-    lines: ["Worked out by formulas, not by AI", "Shown with the math behind them", "Clear about which numbers are yours"],
-  },
-];
+const POINTS = ["Worked out by formulas, not by AI", "The math is shown with every answer", "You see which numbers are yours"];
 
-export default function ValueProps({ className = "" }: { className?: string }) {
+export default function ValueProps() {
   const rootRef = useRef<HTMLDivElement>(null);
   useStaggerRise(rootRef);
 
   return (
-    <div ref={rootRef} className={`means ${className}`}>
+    <div ref={rootRef}>
       <div data-rise="" className="ind-head">
-        <h3 className="title">So we have no reason to steer you.</h3>
+        <h3 className="title">
+          <span>Most tools price the house.</span> <span>Evalative weighs the decision.</span>
+        </h3>
         <p className="lede">
-          We don&apos;t sell homes, loans or renovations. Evalative is the second opinion you get before you call an agent, a
-          lender or a contractor.
+          <span>It&apos;s the second opinion you get before you call an agent, a lender or a contractor.</span>{" "}
+          <span>We don&apos;t sell homes, loans or renovations.</span>
         </p>
       </div>
-
-      {GROUPS.map((group, g) => {
-        const headingId = `independence-means-${g}`;
-        return (
-          <div key={group.label} className="means__group">
-            <h4 id={headingId} data-rise="">
-              {group.label}
-            </h4>
-            <ul aria-labelledby={headingId}>
-              {group.lines.map((line) => (
-                <li key={line} data-rise="">
-                  {line}
-                </li>
-              ))}
-            </ul>
-          </div>
-        );
-      })}
+      <ul data-rise="" aria-label="Our answers" className="points">
+        {POINTS.map((point) => (
+          <li key={point}>{point}</li>
+        ))}
+      </ul>
     </div>
   );
 }

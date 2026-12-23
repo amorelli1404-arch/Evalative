@@ -5,6 +5,8 @@ import { Fragment, useRef, type CSSProperties, type ReactNode } from "react";
 import { useSeen } from "../cards/useSeen";
 import ChapterIntro from "../chapters/ChapterIntro";
 import { PHOTOS } from "../chapters/photos";
+import Fold from "../closing/Fold";
+import { useFolds } from "../closing/useFolds";
 import { StatusTag } from "../ui";
 import { ANSWER, ANSWER_FIGURE, ANSWER_ROWS, ANSWER_SHARE, HOME_ROWS, SUM_RESULT, SUM_ROWS, type Row } from "./figures";
 import { useFold, usePinned, useSceneStep } from "./usePinnedScene";
@@ -15,11 +17,14 @@ import { useFold, usePinned, useSceneStep } from "./usePinnedScene";
  * The opener of chapter 06 and its three steps, each with what it gives on a
  * sheet of glass: the home's details, the calculation, the answer.
  *
- * One markup, two layouts (method.css). With room and motion the scene stands
- * still for two more screens: the steps on the left, one photo with one sheet
- * on the right, and the scroll brings the next step. Everywhere else (phones,
+ * One markup, three layouts (method.css). With room and motion the scene stands
+ * still for one more screen: the steps on the left, one photo with one sheet
+ * on the right, and the scroll brings the next step. Everywhere else (tablets,
  * low windows, reduced motion, no JS) the steps follow one another, each with
- * its own sheet. The words are the same.
+ * its own sheet beside it. On a phone the sheets of the first two steps are a
+ * press away and the answer stays in sight: those two are in the page twice,
+ * and the CSS shows one of them, so it is right before the scripts come, and
+ * without them. The words are the same.
  */
 
 const STEPS = [
@@ -84,6 +89,8 @@ const SHEETS: { title: string; content: ReactNode }[] = [
   },
 ];
 
+const ANSWER_STEP = STEPS.length - 1;
+
 /** The house of an owner, with the scene's one sheet of glass on it. */
 function HousePhoto() {
   return (
@@ -97,6 +104,21 @@ function HousePhoto() {
   );
 }
 
+/** What a step gives, on its sheet; the first one lies on the photo of the house. */
+function Sample({ step }: { step: number }) {
+  const { title, content } = SHEETS[step];
+  return (
+    <>
+      {step === 0 ? <HousePhoto /> : null}
+      <div className="method-sheet">
+        <p className="method-sheet__title">{title}</p>
+        {content}
+        <StatusTag tone="sample" onDark className="method-sheet__tag" />
+      </div>
+    </>
+  );
+}
+
 export default function MethodScene() {
   const track = useRef<HTMLDivElement>(null);
   const scene = useRef<HTMLDivElement>(null);
@@ -104,6 +126,7 @@ export default function MethodScene() {
   const { at, goTo, gold } = useSceneStep(track, scene, pinned);
   const fold = useFold(scene, at, pinned);
   useSeen(scene);
+  useFolds(scene);
 
   return (
     <div ref={track} className="method-track">
@@ -129,14 +152,16 @@ export default function MethodScene() {
                     </h3>
                     <p className="method-step__text">{body}</p>
                   </div>
-                  <div className="method-show">
-                    {i === 0 ? <HousePhoto /> : null}
-                    <div className="method-sheet">
-                      <p className="method-sheet__title">{SHEETS[i].title}</p>
-                      {SHEETS[i].content}
-                      <StatusTag tone="sample" onDark className="method-sheet__tag" />
-                    </div>
+                  <div className="method-show" data-folded={i < ANSWER_STEP ? "" : undefined}>
+                    <Sample step={i} />
                   </div>
+                  {i < ANSWER_STEP ? (
+                    <Fold label="See the sample numbers" className="method-fold">
+                      <div className="method-show">
+                        <Sample step={i} />
+                      </div>
+                    </Fold>
+                  ) : null}
                 </li>
               ))}
             </ol>

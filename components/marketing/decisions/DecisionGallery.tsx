@@ -131,7 +131,7 @@ export default function DecisionGallery({ open, onOpen, onStart, away }: Decisio
           );
         })}
       </ul>
-      <p className="choices__note">Illustrative photos. The answers here are for one sample home. Use your own numbers in the dashboard.</p>
+      <p className="choices__note">Illustrative photos, not the sample home. Use your own numbers in the dashboard.</p>
     </div>
   );
 }

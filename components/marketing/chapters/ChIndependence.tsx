@@ -7,9 +7,9 @@
 //   ChapterFrame #independence (ink, mk-focus-dark)
 //     the opening screen: Long Beach at dusk (DuskPhoto), low on it the
 //       chapter's name, the statement in large letters and three facts
-//     on the ground below it:
-//       ComparisonMatrix: a table (inner id "compare")
-//       ValueProps: what follows for the answer and the numbers, as lines
+//     on the ground below it (.weighs):
+//       ValueProps: what Evalative is for, and what holds for every answer
+//       ComparisonMatrix: a table in a fold (inner id "compare")
 //
 // The statement is the picture's one large line, so the h2 stays small here
 // (independence.css). ChapterIntro's promise line is kept for screen readers
@@ -46,9 +46,9 @@ export default function ChIndependence({ onComparePlans }: { onComparePlans: () 
           </div>
         </div>
       </div>
-      <div className="wrap">
-        <ComparisonMatrix />
+      <div className="wrap weighs">
         <ValueProps />
+        <ComparisonMatrix />
       </div>
     </ChapterFrame>
   );

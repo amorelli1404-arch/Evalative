@@ -370,6 +370,14 @@ export const BEATS: readonly { id: string; text: string; from: number; to: numbe
 ];
 
 export const TOUR_COPY = {
+  /** The film is opened by the visitor: the button on the closed chapter, and what to expect. */
+  start: "Start the 3D walk-through",
+  startNote: "Takes about a minute. Scroll to move.",
+  /** The same button where there is no film (reduced motion, Save-Data): it opens the slide show. */
+  startNoteStills: "Three pictures, one for each room.",
+  close: "Close the 3D walk-through",
+  /** Name of the open film for screen readers. */
+  film: "3D walk-through",
   skip: "Skip the 3D film",
   /** Label on the film's sheet, throughout the track, and beside the stills. */
   cornerLabel: "Demo prices, concept home",

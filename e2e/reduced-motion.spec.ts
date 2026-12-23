@@ -1,5 +1,6 @@
 import { SAMPLES } from "../lib/marketingSamples";
 import { expect, scrollIntoChapter, scrollThrough, test } from "./fixtures";
+import { openWalkThrough } from "./tour";
 
 // T5: reduced motion gives the calm static version.
 test.use({ contextOptions: { reducedMotion: "reduce" } });
@@ -14,11 +15,16 @@ test("no motion classes, no film, everything visible and final", async ({ page }
 
   const track = page.locator(".cinema-track");
   await expect(track).toHaveAttribute("data-mode", "static");
-  const { height, vh } = await track.evaluate((el) => ({ height: el.getBoundingClientRect().height, vh: window.innerHeight }));
-  expect(height).toBeLessThan(vh * 3);
-  await expect(page.locator(".cinema-stage")).toBeHidden();
+  await expect(page.locator(".cinema-stage")).toHaveCount(0);
   const stills = page.locator(".cinema-static figure");
   await expect(stills).toHaveCount(3);
+  await expect(page.locator(".rooms")).toBeHidden();
+  // The button opens the three pictures instead of the film, at once and with the focus on them.
+  await openWalkThrough(page);
+  await expect(page.locator("[data-tour-rooms]")).toBeFocused();
+  await expect(page.locator(".cinema-stage")).toHaveCount(0);
+  const { height, vh } = await track.evaluate((el) => ({ height: el.getBoundingClientRect().height, vh: window.innerHeight }));
+  expect(height).toBeLessThan(vh * 3);
   for (let i = 0; i < 3; i++) await expect(stills.nth(i)).toBeVisible();
 
   // The dashboard's sheet is there at once, with its figure.

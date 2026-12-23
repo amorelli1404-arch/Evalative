@@ -33,7 +33,7 @@
 }
 .last__ask {
   position: relative;
-  padding-block: clamp(96px, 17svh, 176px) calc(var(--ph) * (var(--water) - var(--words)));
+  padding-block: clamp(76px, 11svh, 116px) calc(var(--ph) * (var(--water) - var(--words)));
 }
 .house {
   position: absolute;
@@ -109,8 +109,8 @@ html.motion-ok .house__dark:not([data-seen]) {
 @media (max-aspect-ratio: 3/4) {
   .last {
     --ph: calc(100vw * 2.79815);
-    --words: 0.47;
-    --water: 0.752;
+    --words: 0.486;
+    --water: 0.736;
   }
   .last__way {
     max-width: none;

@@ -1,11 +1,13 @@
 /* Chapter 01 "About Evalative" (chapters/ChIndependence.tsx).
 
    .stand     the opening screen: Long Beach at dusk, the statement, three facts
-   .compare   the comparison (ComparisonMatrix.tsx)
-   .means     what follows from it, in lines of type (ValueProps.tsx)
+   .weighs    on the ground below it: what Evalative is for, and what holds for
+              every answer (ValueProps.tsx)
+   .compare   the comparison, in a fold (ComparisonMatrix.tsx)
 
-   All three keep one set of columns: names from 0, lines from --col-name, and
-   Evalative's side from --col-ours, its text a little further in (--in). */
+   The heading and the table keep one set of columns: names from 0, lines from
+   --col-name, and Evalative's side from --col-ours, its text a little further in
+   (--in). */
 
 #independence {
   --col-name: 26%;
@@ -20,9 +22,10 @@
   isolation: isolate;
   display: flex;
   align-items: flex-end;
-  min-height: 100vh;
-  min-height: 100svh;
-  padding-top: 112px;
+  /* Not a whole screen: the next heading shows that it goes on. */
+  min-height: min(86vh, 940px);
+  min-height: min(86svh, 940px);
+  padding-top: 104px;
 }
 .dusk {
   overflow: hidden;
@@ -255,11 +258,8 @@
 }
 
 /* ---- On the ground below the photo -------------------------------------------- */
-.compare {
-  padding-top: clamp(88px, 11vw, 168px);
-}
-.means {
-  padding-block: clamp(96px, 11vw, 176px) clamp(96px, 11vw, 168px);
+.weighs {
+  padding-block: clamp(52px, 6vw, 84px) clamp(36px, 4.4vw, 60px);
 }
 .ind-head .title {
   max-width: 12em;
@@ -276,6 +276,12 @@
   margin-top: 22px;
   text-wrap: balance;
 }
+@media (min-width: 640px) {
+  .ind-head .lede > span {
+    display: block;
+    text-wrap: balance;
+  }
+}
 @media (min-width: 1180px) {
   .ind-head {
     display: grid;
@@ -288,11 +294,69 @@
   }
 }
 
-/* ---- The table ------------------------------------------------------------------ */
+/* What holds for every answer, in one row. */
+.points {
+  margin: clamp(30px, 3.6vw, 48px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.points li {
+  padding-block: 13px 14px;
+  border-top: 1px solid var(--line);
+  font-size: clamp(1.0625rem, 0.98rem + 0.25vw, 1.1875rem);
+  font-weight: 500;
+  line-height: 1.4;
+  text-wrap: balance;
+  color: var(--light);
+}
+@media (min-width: 640px) {
+  .points {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+  }
+  .points li {
+    padding: 22px clamp(18px, 2vw, 30px) 24px;
+    border-top: 0;
+  }
+  .points li + li {
+    border-left: 1px solid var(--line);
+  }
+  .points li:first-child {
+    padding-left: 0;
+  }
+}
+
+/* ---- The comparison ---------------------------------------------------------------- */
+/* Its line is a question's line (faq.css). */
+.compare .fold {
+  scroll-margin-top: 24px; /* a link to it arrives while the block still has its last 24px to rise */
+  border-block: 1px solid var(--line);
+}
+.compare .fold > summary {
+  min-height: 72px;
+  padding-block: 14px 16px;
+}
+.compare .fold__label {
+  font-family: var(--letters);
+  font-size: clamp(1.75rem, 1.6rem + 0.45vw, 2.0625rem);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.006em;
+  text-wrap: balance;
+}
+.compare .qa__mark {
+  width: 20px;
+  height: 20px;
+  margin-right: 4px;
+}
+.compare .fold__inside {
+  padding-block: 4px 24px;
+}
 .versus {
   position: relative;
   display: block;
-  margin-top: 44px;
+  margin-top: 26px;
   font-size: 16px;
   line-height: 1.5;
   text-align: left;
@@ -354,7 +418,7 @@
   .versus {
     display: table;
     width: 100%;
-    margin-top: clamp(48px, 5vw, 76px);
+    margin-top: 32px;
     table-layout: fixed;
     border-collapse: collapse;
     font-size: clamp(1.0625rem, 0.98rem + 0.25vw, 1.1875rem);
@@ -382,11 +446,11 @@
     vertical-align: baseline;
   }
   .versus thead th {
-    padding: 26px 32px 28px 0;
+    padding: 20px 32px 22px 0;
     font-size: clamp(1.75rem, 1.4rem + 0.9vw, 2.25rem);
   }
   .versus tbody :is(th, td) {
-    padding: 28px 32px 30px 0;
+    padding: 20px 32px 22px 0;
     border-top: 1px solid var(--line);
   }
   .versus tbody th {
@@ -420,51 +484,6 @@
   translate: 0 -2px;
 }
 
-/* ---- Lines of type ------------------------------------------------------------- */
-.means__group {
-  padding-top: clamp(44px, 5vw, 72px);
-}
-.means__group + .means__group {
-  padding-top: clamp(40px, 4vw, 60px);
-}
-.means h4,
-.means li {
-  font-family: var(--letters);
-  font-size: clamp(1.75rem, 1rem + 1.55vw, 2.625rem);
-  font-weight: 500;
-  line-height: 1.1;
-  letter-spacing: -0.01em;
-}
-.means h4 {
-  color: #b9aca4;
-}
-.means ul {
-  margin: 0;
-  padding: 0;
-  list-style: none;
-}
-.means li {
-  padding: 15px 0 19px;
-  border-top: 1px solid var(--line);
-  color: var(--light);
-  text-wrap: balance;
-}
-.means h4 {
-  padding-bottom: 14px;
-}
-@media (min-width: 1024px) {
-  .means__group {
-    display: grid;
-    grid-template-columns: var(--col-name) minmax(0, 1fr);
-  }
-  .means h4 {
-    padding: 19px 8px 0 0;
-    border-top: 1px solid var(--line);
-  }
-  .means li {
-    padding: 18px 0 24px;
-  }
-}
 @media (forced-colors: active) {
   .versus::before {
     border: 1px solid CanvasText;

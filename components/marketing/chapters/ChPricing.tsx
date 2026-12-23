@@ -7,7 +7,8 @@
 //   ChapterFrame #pricing
 //     lake-house photo behind the whole chapter
 //     the name and the promise
-//     PricingSection   one sheet of glass, three columns
+//     PricingSection   one sheet of glass, three columns; what each plan
+//                      includes is a press away (`brief`), and open on /pricing
 //     (the photo, clear, then it goes out)
 //     FoundingOffer    inner id "founding-list", only while the waitlist can
 //                      store an email (roadmapData.ts WAITLIST_OPEN)
@@ -34,7 +35,7 @@ export default function ChPricing() {
       <div className="plans-open">
         <div className="wrap">
           <ChapterIntro id="pricing" showCta={false} className="plans-intro" />
-          <PricingSection />
+          <PricingSection brief />
         </div>
       </div>
       {WAITLIST_OPEN ? (

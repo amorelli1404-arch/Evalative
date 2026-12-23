@@ -69,8 +69,8 @@ export const DASHBOARD_VIEWS: readonly DashboardView[] = [
 
 /** The sizes the pictures are made in: CSS pixels, and the window each is for. */
 export const PICTURE_SIZES = [
-  { name: "wide", width: 1156, height: 724, media: "(min-width: 1024px)" },
-  { name: "middle", width: 820, height: 720, media: "(min-width: 600px)" },
+  { name: "wide", width: 1156, height: 528, media: "(min-width: 1024px)" },
+  { name: "middle", width: 820, height: 680, media: "(min-width: 600px)" },
   { name: "phone", width: 390, height: 560, media: null },
 ] as const;
 

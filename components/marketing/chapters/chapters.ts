@@ -89,7 +89,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
   {
     id: "tours",
     name: "See it in 3D",
-    promise: "Walk through a 3D home and watch the total add up, one price at a time. Your dashboard adds up your monthly costs the same way.",
+    promise: "A 3D home where the total adds up one price at a time, the way your dashboard adds up your monthly costs.",
     theme: "ink",
     hour: "night",
     layout: "film",

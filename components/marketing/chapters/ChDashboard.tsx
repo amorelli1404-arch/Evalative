@@ -6,7 +6,7 @@
 //
 //   <section id="dashboard" data-chapter="04" data-hour="blue">
 //     a dining room above Malibu at dusk, behind the whole chapter
-//     opener: the photo has the screen, the words stand low on the left
+//     opener: the name on the photo, and beside it (from 1024px) the promise
 //     DashboardSample: one large sheet of glass over the photo, with three
 //       pages of the sample dashboard and the way into it at its foot
 //
@@ -30,7 +30,7 @@ export default function ChDashboard({ onGetStarted }: ChDashboardProps) {
       <div className="board-view">
         <div className="wrap board-view__open">
           {/* Its button is at the foot of the sheet. */}
-          <ChapterIntro id="dashboard" showCta={false} />
+          <ChapterIntro id="dashboard" showCta={false} className="board-view__intro" />
         </div>
         <div className="wrap">
           <DashboardSample onGetStarted={onGetStarted} />
