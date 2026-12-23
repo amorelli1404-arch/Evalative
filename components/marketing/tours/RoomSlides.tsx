@@ -5,11 +5,12 @@
 // The three rooms of the demo flight as a slide show: one large picture in the
 // middle, its neighbours darker at the edges.
 //
-// One number places everything: --pos, the slide in the middle (a fraction
-// while a finger holds it). tours.css derives every transform from it, so the
-// pictures, the slower photo inside each of them, how dark it is and the gold
-// line always belong together, and a second press simply turns around from
-// wherever the pictures are.
+// One number places everything: the slide in the middle (a fraction while a
+// finger holds it). Every transform comes from it, so the pictures, the slower
+// photo inside each of them, how dark it is and the gold line always belong
+// together, and a second press simply turns around from wherever the pictures
+// are. tours.css does the sums for the first picture (--pos), before there is
+// a script; from the first move on, place() writes them to the parts that move.
 //
 // - Buttons, arrow keys while the focus is inside, a finger or the mouse. No
 //   autoplay, and never the wheel.
@@ -64,11 +65,24 @@ export default function RoomSlides() {
   const [said, setSaid] = useState("");
   const rootRef = useRef<HTMLDivElement>(null);
   const slideRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const photoRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const lineRef = useRef<HTMLSpanElement>(null);
   const holdRef = useRef<Hold | null>(null);
 
   useEffect(() => setReady(true), []);
 
-  const place = (pos: number) => rootRef.current?.style.setProperty("--pos", String(pos));
+  /** The sums of tours.css. Moving --pos instead would restyle every text and button in here with each move of the hand. */
+  const place = (pos: number) => {
+    slideRefs.current.forEach((slide, i) => {
+      const photo = photoRefs.current[i];
+      if (!slide || !photo) return;
+      const o = i - pos;
+      slide.style.transform = `translate3d(calc(${o} * (100% + var(--gap))), 0, 0)`;
+      photo.style.transform = `translate3d(calc(${-o} * var(--drift) * var(--w)), 0, 0)`;
+      photo.style.opacity = String(Math.max(0.38, 1 - Math.abs(o) * 0.62));
+    });
+    if (lineRef.current) lineRef.current.style.transform = `scaleX(${(pos + 1) / STILLS.length})`;
+  };
 
   /** The row as it stands on screen now, also halfway through a slide. */
   const measure = () => {
@@ -81,7 +95,10 @@ export default function RoomSlides() {
 
   const go = (to: number, how: "press" | "swipe" = "press") => {
     const next = within(to);
-    rootRef.current?.setAttribute("data-how", how);
+    // Pressed again while the row still moves, it goes on at once, as out of the hand: the press's own curve
+    // starts from a standstill, and the row would stop for a moment.
+    const moving = how === "press" && Boolean(slideRefs.current[0]?.getAnimations?.().length);
+    rootRef.current?.setAttribute("data-how", moving ? "swipe" : how);
     place(next);
     if (next === at) return;
     setAt(next);
@@ -186,7 +203,12 @@ export default function RoomSlides() {
           >
             <figure>
               <div className="rooms__frame">
-                <div className="rooms__photo">
+                <div
+                  ref={(el) => {
+                    photoRefs.current[i] = el;
+                  }}
+                  className="rooms__photo"
+                >
                   <Image
                     src={still.src}
                     alt={still.alt}
@@ -220,7 +242,7 @@ export default function RoomSlides() {
           {at + 1} / {STILLS.length}
         </p>
         <div className="rooms__line" aria-hidden="true">
-          <span />
+          <span ref={lineRef} />
         </div>
         <div className="rooms__turn">
           <Turn label="Previous room" off={at === 0} onPress={() => go(at - 1)} path="M11.5 4.5 6 10l5.5 5.5" />

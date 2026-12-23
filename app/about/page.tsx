@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Image from "next/image";
 import Link from "next/link";
+import DashboardLink from "@/components/marketing/DashboardLink";
 import { DEFAULT_ASSUMPTIONS } from "../../lib/premiumTypes";
 import { PHOTOS } from "../../components/marketing/chapters/photos";
 import DuskPhoto from "../../components/marketing/independence/DuskPhoto";
@@ -231,9 +232,9 @@ export default function AboutPage() {
               meantime you can explore the sample Pro and Max dashboards.
             </p>
             <div className="about-end__ways">
-              <Link href="/demo-dashboard-pro?view=overview" {...dashboards}>
+              <DashboardLink href="/demo-dashboard-pro?view=overview" {...dashboards}>
                 <span>Explore the sample dashboards</span>
-              </Link>
+              </DashboardLink>
               <Link href="/pricing" className="text-link">
                 See plans
               </Link>

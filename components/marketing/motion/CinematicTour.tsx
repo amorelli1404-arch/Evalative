@@ -62,6 +62,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { gsap, motionAllowed, ScrollTrigger, useGSAP } from "./gsap";
 import { heavyMediaAllowed } from "./useMotionOK";
 import { EASE, MOTION_QUERY, SCROLL } from "./tokens";
+import { smoothWheel } from "../light/scroll";
 import {
   BEATS,
   FILM_END,
@@ -76,6 +77,8 @@ import {
   TOUR_MEDIA,
   WINDOW_OPEN_END,
   formatUSD,
+  frameAt,
+  frameMiddle,
   roomIndexAt,
   stepsReachedAt,
   stillIndexAt,
@@ -99,7 +102,7 @@ export interface CinematicTourProps {
 }
 
 const REDUCE_QUERY = "(prefers-reduced-motion: reduce)";
-/** Matches PORTRAIT_QUERY's complement; keep the two in step. */
+/** Matches PORTRAIT_QUERY's complement; keep the two in step. The layout, in the CSS and in the scroll driver. */
 const DESKTOP_MEDIA = "(min-width: 900px) and (min-aspect-ratio: 401/500)";
 const LOAD_TIMEOUT_MS = 10_000;
 const FIRST_SEEK_TIMEOUT_MS = 2_000;
@@ -140,6 +143,11 @@ function setFlag(el: Element | null, name: string, on: boolean) {
   if (el.getAttribute(name) !== value) el.setAttribute(name, value);
 }
 
+const px = (n: number) => `${n.toFixed(2)}px`;
+
+/** How long the film follows the scroll. The smoothed wheel follows the hand already: two long ones would let the film run on after the page stands still. */
+const followTime = () => (smoothWheel() ? SCROLL.scrubWheel : SCROLL.scrubSmooth);
+
 /** "Demo prices, concept home" that only ever breaks after the comma. */
 const LABEL = TOUR_COPY.cornerLabel
   .split(", ")
@@ -157,6 +165,7 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
   const stageRef = useRef<HTMLDivElement>(null);
   const backdropRef = useRef<HTMLDivElement>(null);
   const frameRef = useRef<HTMLDivElement>(null);
+  const windowRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
   const scrimRef = useRef<HTMLDivElement>(null);
   const dimRef = useRef<HTMLDivElement>(null);
@@ -207,10 +216,16 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
     onStateChange?.({ mode, cut });
   }, [mode, cut, onStateChange]);
 
-  // Track height changes with the mode (pending -> static, film -> static):
-  // re-measure every ScrollTrigger below.
+  // Re-measure every ScrollTrigger below. Without the film the page is several
+  // screens shorter: at once, or the chapters below would come in too late.
+  // Film and stills are as long as the pending page (and the film's own
+  // triggers measure themselves), so there it waits until nobody is scrolling.
   useEffect(() => {
     if (mode === "pending") return;
+    if (mode !== "static") {
+      ScrollTrigger.refresh(true);
+      return;
+    }
     const id = window.requestAnimationFrame(() => ScrollTrigger.refresh());
     return () => window.cancelAnimationFrame(id);
   }, [mode]);
@@ -270,6 +285,7 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
         video.muted = true;
         video.defaultMuted = true;
         video.setAttribute("muted", "");
+        video.preload = "auto"; // the whole file is here already; with "none" a browser may wait for play(), and we wait for loadeddata
         video.src = objectUrl;
         video.load();
         await waitFor("loadeddata", deadline - Date.now());
@@ -349,19 +365,22 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
     () => {
       if (mode !== "film" && mode !== "stills") return;
       const mm = gsap.matchMedia();
-      mm.add({ motion: MOTION_QUERY, portrait: PORTRAIT_QUERY }, (context) => {
-        const conditions = (context.conditions ?? {}) as { motion?: boolean; portrait?: boolean };
+      mm.add({ motion: MOTION_QUERY, desktop: DESKTOP_MEDIA }, (context) => {
+        const conditions = (context.conditions ?? {}) as { motion?: boolean; desktop?: boolean };
         if (!conditions.motion || !motionAllowed()) return;
-        const portrait = Boolean(conditions.portrait);
+        const portrait = !conditions.desktop;
         const film = filmRef.current;
         const stage = stageRef.current;
         const frame = frameRef.current;
+        const win = windowRef.current;
         const backdrop = backdropRef.current;
         const scrim = scrimRef.current;
         const dim = dimRef.current;
+        const sheet = sheetRef.current;
+        const cue = cueRef.current;
         const roomText = roomTextRef.current;
         const total = totalRef.current;
-        if (!film || !stage || !frame || !backdrop || !scrim || !dim || !roomText || !total) return;
+        if (!film || !stage || !frame || !win || !backdrop || !scrim || !dim || !sheet || !cue || !roomText || !total) return;
         const video = videoRef.current;
         const beatEls = Array.from(film.querySelectorAll<HTMLElement>("[data-beat-panel]"));
         const stills = stillRefs.current.filter((el): el is HTMLDivElement => Boolean(el));
@@ -371,13 +390,23 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
         const shown = { room: 0, steps: 0, still: 0 };
         roomText.textContent = ROOMS[0].name;
         total.textContent = formatUSD(0);
-        setOn(sheetRef.current, true);
+        setOn(sheet, true);
         setOn(stageEndRef.current, false);
         stills.forEach((el, i) => {
           el.dataset.active = String(i === 0);
           el.style.transform = "";
         });
 
+        // The running figure changes its letters in place: a new text node per frame would count as a new part
+        // of the page and wake whatever watches for those. Looked up each time: a browser that translates the page
+        // puts elements of its own in the place of the letters.
+        const write = (n: number) => {
+          const text = formatUSD(n);
+          if (total.textContent === text) return;
+          const digits = total.firstChild;
+          if (digits instanceof Text && !digits.nextSibling) digits.data = text;
+          else total.textContent = text;
+        };
         const count = { v: 0 };
         let countTween: gsap.core.Tween | null = null;
         const showTotal = (value: number) => {
@@ -386,12 +415,8 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
             v: value,
             duration: 0.35,
             ease: EASE.count.gsap,
-            onUpdate: () => {
-              total.textContent = formatUSD(Math.round(count.v));
-            },
-            onComplete: () => {
-              total.textContent = formatUSD(value);
-            },
+            onUpdate: () => write(Math.round(count.v)),
+            onComplete: () => write(value),
           });
         };
 
@@ -425,7 +450,8 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
           }
         };
 
-        // Seek driver (motion.md §3.5): coalesce while seeking, skip deltas under 1/60 s.
+        // Seek driver (motion.md §3.5): one seek at a time, and only when another picture of the film is due.
+        // It aims at the middle of the picture's time, where no rounding ends up in the one before.
         let wantSeek = false;
         const seek = () => {
           if (!video || !readyRef.current) return;
@@ -434,8 +460,9 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
             return;
           }
           const end = (Number.isFinite(video.duration) && video.duration > 0 ? video.duration : TOUR_DURATION) - TOUR_END_GUARD;
-          const target = Math.min(targetRef.current, end);
-          if (Math.abs(video.currentTime - target) >= 1 / 60) video.currentTime = target;
+          const due = frameAt(Math.min(targetRef.current, end));
+          if (due !== frameAt(video.currentTime)) video.currentTime = frameMiddle(due);
+          else applyTime(video.currentTime); // after a rebuild the picture can be right and the sheet still at the start
         };
         const onSeeked = () => {
           if (!video) return;
@@ -450,13 +477,42 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
           seekRef.current = seek;
         }
 
+        // The window opens: inset 16:9 frame (desktop clip-path) or 0.9 scale (portrait) -> full-bleed. The sheet
+        // stands on its lower edge, the cue under it. Written to these three parts alone: a variable on the film
+        // would restyle everything in it, and lay it out again, in every frame.
+        const ease = gsap.parseEase(EASE.inOut.gsap);
+        const geo = () => windowGeometry(stage.clientHeight || window.innerHeight, portrait);
+        let closed = geo();
+        let shut = 1; // 1 = closed, as at the start; 0 = open
+        const openTo = (p: number) => {
+          const k = 1 - ease(Math.min(1, Math.max(0, p / WINDOW_OPEN_END)));
+          if (k === shut) return;
+          shut = k;
+          if (k === 1) {
+            // Closed belongs to the CSS: the same picture as before the scripts, also while the browser is resized.
+            [win, sheet, cue].forEach((el) => ["transform", "clip-path", "border-radius"].forEach((name) => el.style.removeProperty(name)));
+            return;
+          }
+          if (portrait) {
+            win.style.transform = `scale(${(1 - (1 - closed.s) * k).toFixed(5)})`;
+            win.style.borderRadius = px(6 * k);
+          } else {
+            // Open means no clip at all: one of zero would still be cut out of every picture of the film.
+            win.style.clipPath = k ? `inset(${px(closed.it * k)} ${px(closed.ix * k)} ${px(closed.ib * k)} round ${px(6 * k)})` : "none";
+            cue.style.transform = `translate3d(0, ${px(closed.ib * (1 - k))}, 0)`;
+          }
+          sheet.style.transform = `translate3d(0, ${px(-closed.ib * k)}, 0)`;
+        };
+
         const state = { p: 0 };
-        /** Sheet, line and caption flags for track progress p (no video work). */
-        const setFlags = (p: number) => {
+        let measuring = false;
+        /** Window, sheet, line and captions for track progress p (no video work). */
+        const setStage = (p: number) => {
+          openTo(p);
           const ended = p >= FILM_END;
-          setOn(sheetRef.current, !ended);
+          setOn(sheet, !ended);
           setOn(stageEndRef.current, p >= FILM_END + 0.005);
-          setOn(cueRef.current, p <= 0.02);
+          setOn(cue, p <= 0.02);
           if (flownRef.current) flownRef.current.style.transform = `scaleX(${Math.min(1, Math.max(0, (p - WINDOW_OPEN_END) / (FILM_END - WINDOW_OPEN_END))).toFixed(4)})`;
           // One caption at a time (tourData BEATS), none over the closing total.
           beatEls.forEach((el, i) => setOn(el, p >= BEATS[i].from && p < BEATS[i].to));
@@ -466,10 +522,9 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
           targetRef.current = videoTimeAt(p);
           if (mode === "film") seek();
           else applyTime(targetRef.current);
-          setFlags(p);
+          setStage(p);
         };
 
-        const geo = () => windowGeometry(stage.clientHeight || window.innerHeight, portrait);
         const notify = (active: boolean) => window.dispatchEvent(new CustomEvent("evalative:cinema", { detail: { active } }));
 
         const tl = gsap.timeline({
@@ -478,31 +533,25 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
             trigger: film,
             start: "top top",
             end: "bottom bottom",
-            scrub: SCROLL.scrubSmooth,
-            invalidateOnRefresh: true,
-            // A refresh moves the timeline with its events suppressed (a reload or a fast jump past
-            // the film), so onUpdate never runs: without this the scroll cue stayed on.
-            onRefresh: (self) => syncTo(self.progress),
-            onToggle: (self) => {
-              notify(self.isActive);
-              frame.style.willChange = self.isActive ? "transform" : "";
+            scrub: followTime(),
+            invalidateOnRefresh: true, // a refresh during the catch-up then ends it, instead of leaving it halfway
+            // A refresh winds the timeline back to its start while it measures. The video must not go along: it
+            // would show its first picture, and the total would count up from zero again.
+            onRefreshInit: () => {
+              measuring = true;
             },
+            // Then the timeline moves to its place with its events suppressed (a reload or a fast jump past
+            // the film), so onUpdate never runs: without this the scroll cue stayed on.
+            onRefresh: (self) => {
+              measuring = false;
+              closed = geo();
+              shut = -1; // written anew for the new size
+              syncTo(self.progress);
+            },
+            onToggle: (self) => notify(self.isActive),
           },
         });
-        tl.to(state, { p: 1, duration: 1, onUpdate: () => syncTo(state.p) }, 0);
-        // Window opens: inset 16:9 frame (desktop clip-path) or 0.9 scale (portrait) -> full-bleed.
-        tl.fromTo(
-          film,
-          {
-            "--cin-ix": () => `${geo().ix}px`,
-            "--cin-it": () => `${geo().it}px`,
-            "--cin-ib": () => `${geo().ib}px`,
-            "--cin-s": () => geo().s,
-            "--cin-r": "6px",
-          },
-          { "--cin-ix": "0px", "--cin-it": "0px", "--cin-ib": "0px", "--cin-s": 1, "--cin-r": "0px", duration: WINDOW_OPEN_END, ease: EASE.inOut.gsap },
-          0,
-        );
+        tl.to(state, { p: 1, duration: 1, onUpdate: () => measuring || syncTo(state.p) }, 0);
         tl.fromTo(scrim, { opacity: 0 }, { opacity: 1, duration: WINDOW_OPEN_END, ease: EASE.inOut.gsap }, 0);
         // Once full-bleed, the stage behind the frame turns to the plain ground (what the end recede shows).
         tl.fromTo(backdrop, { opacity: 0 }, { opacity: 1, duration: 0.004 }, WINDOW_OPEN_END - 0.004);
@@ -510,14 +559,50 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
         tl.fromTo(frame, { scale: 1 }, { scale: 0.94, duration: 1 - FILM_END, ease: EASE.inOut.gsap }, FILM_END);
         tl.fromTo(dim, { opacity: 0 }, { opacity: 1, duration: 1 - FILM_END, ease: EASE.inOut.gsap }, FILM_END);
         // A rebuild (film -> stills after a decode error, a resize) can happen anywhere on the
-        // track: put the flags (cue, sheet, closing total, captions) in step with the scroll at once.
-        if (tl.scrollTrigger) setFlags(tl.scrollTrigger.progress);
+        // track: put the window, cue, sheet, closing total and captions in step with the scroll at once.
+        if (tl.scrollTrigger) setStage(tl.scrollTrigger.progress);
+
+        // What moves or fades has a layer of its own for as long as the film is on screen. Given at the first
+        // step, or taken away while the scrub still runs out, the whole picture would be drawn anew in the
+        // middle of a movement. The window itself only moves in portrait; on desktop it is clipped.
+        const layers: [HTMLElement, string][] = [
+          [frame, "transform"],
+          [scrim, "opacity"],
+          [dim, "opacity"],
+          [sheet, "transform"],
+        ];
+        if (portrait) layers.push([win, "transform"]);
+        const promote = (on: boolean) => {
+          layers.forEach(([el, what]) => {
+            el.style.willChange = on ? what : "";
+          });
+        };
+        // On a slow computer the wheel's smoothing is given up at some point, often during the film itself: the
+        // film then needs its own again. Read when it comes on screen and whenever a scroll begins.
+        const follow = () => {
+          const scrub = tl.scrollTrigger?.getTween();
+          const time = followTime();
+          if (scrub && scrub.duration() !== time) scrub.duration(time);
+        };
+        ScrollTrigger.addEventListener("scrollStart", follow);
+        ScrollTrigger.create({
+          trigger: film,
+          start: "top bottom",
+          end: "bottom top",
+          onRefresh: (self) => promote(self.isActive), // a refresh does not report a change by onToggle
+          onToggle: (self) => {
+            promote(self.isActive);
+            if (self.isActive) follow();
+          },
+        });
 
         return () => {
           countTween?.kill();
+          ScrollTrigger.removeEventListener("scrollStart", follow);
           if (video) video.removeEventListener("seeked", onSeeked);
           seekRef.current = null;
-          frame.style.willChange = "";
+          openTo(0);
+          promote(false);
           notify(false);
         };
       });
@@ -541,7 +626,7 @@ export default function CinematicTour({ endId = "tours-end", onStateChange }: Ci
           <div ref={stageRef} className="cinema-stage">
             <div ref={backdropRef} className="cinema-backdrop" />
             <div ref={frameRef} className="cinema-frame">
-              <div className="cinema-window">
+              <div ref={windowRef} className="cinema-window">
                 <div className="cinema-poster cinema-poster--landscape">
                   <Image src={TOUR_MEDIA.landscape.poster.src} alt="" fill sizes="100vw" quality={70} style={{ objectFit: "cover" }} />
                 </div>
@@ -658,6 +743,7 @@ html.motion-ok .cinema-track[data-mode="pending"] .cinema-film,
   position:relative;isolation:isolate;
   --cin-screen:calc(var(--cin-vh) * 100);
   --cin-travel:calc(var(--cin-vh) * 300);
+  /* Where the window stands at the start. Fixed: the scroll moves the parts themselves (openTo). */
   --cin-ix:5vw;--cin-it:calc(var(--cin-vh) * 5);--cin-ib:calc(var(--cin-vh) * 5);
   --cin-s:0.9;--cin-r:6px;
   height:calc(var(--cin-screen) + var(--cin-travel));
@@ -695,17 +781,19 @@ html.motion-ok .cinema-track[data-mode="pending"] .cinema-film,
 .cinema-video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transition:opacity 400ms linear}
 .cinema-video[data-ready="true"]{opacity:1}
 .cinema-still{position:absolute;inset:0;opacity:0;transition:opacity 800ms var(--ease-inout);transform-origin:50% 50%}
-.cinema-still[data-active="true"]{opacity:1}
+/* Only the still that shows is pushed in, a little with every frame: without a layer the photo would be drawn anew each time. */
+.cinema-still[data-active="true"]{opacity:1;will-change:transform}
 .cinema-still__img{object-position:var(--still-focus, 50% 50%)}
 @media ${DESKTOP_MEDIA}{.cinema-still__img{object-position:50% 50%}}
 .cinema-scrim{position:absolute;inset:0;opacity:0;background:linear-gradient(180deg, rgb(18 11 14 / .3) 0%, rgb(18 11 14 / 0) 20%, rgb(18 11 14 / 0) 66%, rgb(18 11 14 / .5) 100%)}
 .cinema-dim{position:absolute;inset:0;opacity:0;background:rgb(18 11 14 / .76)}
 
 /* Everything one reads on the film. The sheet keeps its width and stands inside the window from the
-   start; only its translate follows the window's lower edge. */
-.cinema-hud{position:sticky;top:0;z-index:3;height:var(--cin-screen);margin-top:calc(var(--cin-screen) * -1);pointer-events:none;color:var(--light);font-family:var(--font-montserrat)}
+   start; only its transform follows the window's lower edge. Contained (its size is given), so that the running
+   figure in it does not have the whole page laid out again. */
+.cinema-hud{contain:size layout;position:sticky;top:0;z-index:3;height:var(--cin-screen);margin-top:calc(var(--cin-screen) * -1);pointer-events:none;color:var(--light);font-family:var(--font-montserrat)}
 .cinema-hud p{margin:0}
-.cinema-sheet{position:absolute;left:5vw;right:5vw;bottom:14px;translate:0 calc(var(--cin-ib) * -1);display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;padding:14px 18px 16px;border:1px solid rgb(255 255 255 / .14);border-radius:18px;background:rgb(20 12 16 / .84)}
+.cinema-sheet{position:absolute;left:5vw;right:5vw;bottom:14px;transform:translate3d(0,calc(var(--cin-ib) * -1),0);display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:16px;padding:14px 18px 16px;border:1px solid rgb(255 255 255 / .14);border-radius:18px;background:rgb(20 12 16 / .84)}
 .cinema-name{font-family:var(--letters);font-size:28px;font-weight:500;line-height:1.1;white-space:nowrap}
 .cinema-name__text{display:inline-block}
 .cinema-small{font-size:14px;font-weight:500;line-height:1.35;color:var(--soft)}
@@ -726,7 +814,7 @@ html.motion-ok .cinema-track[data-mode="pending"] .cinema-film,
 /* Under the window, until the scroll starts. */
 .cinema-cue{position:absolute;left:0;right:0;bottom:calc(var(--cin-vh) * 2.5 - 10px);text-align:center;font-size:14px;font-weight:500;line-height:20px;color:var(--soft)}
 @media ${DESKTOP_MEDIA}{
-  .cinema-sheet{left:50%;right:auto;bottom:24px;width:max(calc(var(--cin-fw) - 48px),min(760px,90vw));translate:-50% calc(var(--cin-ib) * -1);grid-template-columns:minmax(190px,auto) minmax(0,1fr) minmax(168px,auto);align-items:center;column-gap:0;padding:20px 28px 22px}
+  .cinema-sheet{left:0;right:0;margin-inline:auto;bottom:24px;width:max(calc(var(--cin-fw) - 48px),min(760px,90vw));grid-template-columns:minmax(190px,auto) minmax(0,1fr) minmax(168px,auto);align-items:center;column-gap:0;padding:20px 28px 22px}
   .cinema-name{font-size:30px;line-height:1.05}
   .cinema-sum{gap:4px}
   .cinema-sum__value{font-size:36px;line-height:1}

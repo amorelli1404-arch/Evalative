@@ -6,10 +6,10 @@
  * The workspace's navigation outside the sidebar (workspace/Sidebar.tsx):
  * the bottom tab bar (narrow screens), the view pills (narrow screens and a
  * collapsed sidebar) and the suggested next step at the foot of a view. The
- * marker of the open section or view slides to its new place (a shared Framer
- * Motion layoutId) instead of jumping. Sections, views and their order come
- * from lib/workspaceNav.ts and lib/analysisPath.ts; nothing here names a
- * section itself.
+ * marker of the open section or view slides to its new place (in the tab bar a
+ * CSS transform, in the pills a shared Framer Motion layoutId) instead of
+ * jumping. Sections, views and their order come from lib/workspaceNav.ts and
+ * lib/analysisPath.ts; nothing here names a section itself.
  */
 
 import { motion } from "framer-motion";
@@ -18,7 +18,7 @@ import { VIEW_PATH, nextViewStep, viewPathPosition } from "../../lib/analysisPat
 import { WORKSPACE_SECTIONS, type WorkspaceSection, type WorkspaceView } from "../../lib/workspaceNav";
 import type { DashboardTier, TabKey } from "./PremiumDashboard";
 import { MARKER_MOVE } from "./motion";
-import { COLORS, FONT_FAMILY, TYPE, alpha } from "./theme";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { Icon } from "./workspace/icons";
 
 interface NavProps {
@@ -44,31 +44,33 @@ const SHORT_LABEL: Record<WorkspaceSection["key"], string> = {
 
 /** Narrow screens: the six sections as a bar fixed to the bottom of the screen, within reach of a thumb. */
 export function BottomTabBar({ activeSection, onSelect }: Pick<NavProps, "activeSection" | "onSelect">) {
+  const activeIndex = WORKSPACE_SECTIONS.findIndex((section) => section.key === activeSection.key);
   return (
     <nav
       aria-label="Workspace sections"
       className="ws-bottom-bar no-print lg:hidden fixed inset-x-0 bottom-0 z-[1100]"
-      style={{ backgroundColor: alpha(COLORS.paper, 0.96), borderTop: `1px solid ${COLORS.hairline}`, backdropFilter: "blur(14px)", WebkitBackdropFilter: "blur(14px)" }}
+      // Solid: a blur behind it would be worked out again for every frame of a scroll.
+      style={{ backgroundColor: COLORS.paper, borderTop: `1px solid ${COLORS.hairline}` }}
     >
-      <ul className="grid grid-cols-6 max-w-xl mx-auto">
+      <ul className="relative grid grid-cols-6 max-w-xl mx-auto">
+        {/* One marker for all six, moved by CSS alone: it slides while the next section is being drawn. */}
+        <li aria-hidden="true" className="ws-bottom-marker absolute left-0 top-0 pointer-events-none" style={{ width: `${100 / WORKSPACE_SECTIONS.length}%`, transform: `translateX(${activeIndex * 100}%)` }}>
+          <span className="block mx-auto" style={{ width: 28, height: 2, backgroundColor: COLORS.accent, borderRadius: 1 }} />
+        </li>
         {WORKSPACE_SECTIONS.map((section) => {
           const isActive = section.key === activeSection.key;
           return (
             <li key={section.key}>
-              <motion.button
+              <button
                 type="button"
                 onClick={() => onSelect(section.views[0].key)}
                 aria-current={isActive ? "page" : undefined}
-                whileTap={{ scale: 0.92 }}
                 className="ws-tab relative w-full flex flex-col items-center gap-1 pt-2.5 pb-2"
                 style={{ fontFamily: FONT_FAMILY.body, color: isActive ? COLORS.accent : COLORS.inkMuted }}
               >
-                {isActive && (
-                  <motion.span layoutId="ws-bottom-marker" aria-hidden="true" className="absolute top-0 inset-x-0 mx-auto" style={{ width: 28, height: 2, backgroundColor: COLORS.accent, borderRadius: 1 }} transition={MARKER_MOVE} />
-                )}
                 <Icon name={section.key} size={22} strokeWidth={isActive ? 1.9 : 1.6} />
                 <span className="text-[clamp(12px,3.2vw,13px)] tracking-[-0.01em] leading-none" style={{ fontWeight: isActive ? 600 : 500, color: isActive ? COLORS.ink : COLORS.inkMuted }}>{SHORT_LABEL[section.key]}</span>
-              </motion.button>
+              </button>
             </li>
           );
         })}
@@ -111,7 +113,7 @@ export function ViewPills({ activeSection, activeView, tier, isSidebarCollapsed,
                 }}
               >
                 {/* The fill slides from the last open view to this one. */}
-                {isActive && <motion.span layoutId="ws-pill-marker" aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: COLORS.accentSoft, borderRadius: "calc(var(--ws-radius) - 1px)" }} transition={MARKER_MOVE} />}
+                {isActive && <motion.span layoutId="ws-pill-marker" layoutDependency={activeView} aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: COLORS.accentSoft, borderRadius: "calc(var(--ws-radius) - 1px)" }} transition={MARKER_MOVE} />}
                 <span className="relative">
                   {view.label}
                   <MaxMark view={view} tier={tier} />

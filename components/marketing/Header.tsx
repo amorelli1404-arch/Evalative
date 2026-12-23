@@ -5,6 +5,7 @@ import {
   useEffect,
   useRef,
   useState,
+  type ComponentProps,
   type CSSProperties,
   type FocusEvent,
   type KeyboardEvent as ReactKeyboardEvent,
@@ -20,7 +21,10 @@ import { ClerkFailed, ClerkLoading, SignedIn, SignedOut, SignInButton, UserButto
 import Logo from "./Logo";
 import { CHAPTERS, CHAPTER_COUNT_LABEL, chapterIndex, chapterLabel, chapterNumber, getChapter, type ChapterHour, type ChapterId } from "./chapters/chapters";
 import { PHOTOS, type PhotoKey } from "./chapters/photos";
-import { useActiveChapter, useActiveChapterId, useOverEnd } from "./chapters/useActiveChapter";
+import { followChapters, useActiveChapterId, useOverEnd } from "./chapters/useActiveChapter";
+import DashboardLink from "./DashboardLink";
+import { onScrollFrame, track } from "./light/clock";
+import { calm } from "./light/hand";
 import { chapterIdFromHref, isModifiedClick, scrollToChapter, useCinemaActive } from "./ProgressRail";
 import { FOUNDING_LIST_CTA } from "./roadmapData";
 import "./nav.css";
@@ -36,6 +40,11 @@ import "./nav.css";
  */
 type MenuId = "tours" | "how" | "pricing";
 type NavItem = { href: string; label: string; menu?: MenuId };
+
+/** Two of the plans lead to a sample dashboard. */
+function PlanLink(props: ComponentProps<typeof DashboardLink>) {
+  return props.href.startsWith("/demo-dashboard") ? <DashboardLink {...props} /> : <Link {...props} />;
+}
 
 const NAV_ITEMS: NavItem[] = [
   { href: "/#tours", label: "Drone tours", menu: "tours" },
@@ -120,27 +129,24 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
 
   useEffect(() => {
     if (!overlay) return;
-    const onScroll = () => setScrolled(window.scrollY > 24);
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+    let was: boolean | null = null;
+    return onScrollFrame(({ y }) => {
+      const next = y > 24;
+      if (next !== was) return () => setScrolled((was = next));
+    });
   }, [overlay]);
 
   // D13: hide on scroll down / show on scroll up, only inside the film track and on the last page.
-  // The direction is known everywhere: one jump to the end (End key, scrollbar) is a single scroll event.
+  // The direction is known everywhere: one jump to the end (End key, scrollbar) is a single step.
   useEffect(() => {
     if (!home) return;
     let last = 0; // a page that opens further down (a reload at the end) counts as gone there
-    const onScroll = () => {
-      // Where the browser lets the page bounce at its ends, the way back is no change of direction.
-      const y = Math.max(0, Math.min(window.scrollY, document.documentElement.scrollHeight - window.innerHeight));
+    return onScrollFrame(({ y }) => {
       if (Math.abs(y - last) < 6) return;
-      setGoingDown(y > last);
+      const down = y > last;
       last = y;
-    };
-    onScroll();
-    window.addEventListener("scroll", onScroll, { passive: true });
-    return () => window.removeEventListener("scroll", onScroll);
+      return () => setGoingDown(down);
+    });
   }, [home]);
 
   /** Close the menu; return focus to whatever opened it unless the user is moving on (a link was chosen). */
@@ -207,6 +213,7 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
     [home],
   );
 
+  const menuThere = useLinger(open, MENU_LEAVES);
   const onCover = overlay && !scrolled && !open;
   const paper = !(home || evening) || hour === "dawn";
   const hidden = home && goingDown && (cinema || overEnd) && !open && !sheet;
@@ -270,9 +277,9 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
                     </SignInButton>
                   </SignedOut>
                   <SignedIn>
-                    <Link href="/dashboard" className="header-link">
+                    <DashboardLink href="/dashboard" className="header-link">
                       Dashboard
-                    </Link>
+                    </DashboardLink>
                     <UserButton afterSignOutUrl="/" />
                   </SignedIn>
                 </>
@@ -304,8 +311,17 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
           </noscript>
         </div>
 
-        {open && (
-          <nav id="mobile-menu" ref={menuRef} aria-label="Main" className="nav-stock menu-sheet" data-lenis-prevent="">
+        {menuThere && (
+          <nav
+            id="mobile-menu"
+            ref={menuRef}
+            aria-label="Main"
+            className="nav-stock menu-sheet"
+            data-lenis-prevent=""
+            data-leaving={open ? undefined : ""}
+            // React 18 has no `inert` prop; as an attribute it passes through.
+            {...(open ? null : ({ inert: "" } as object))}
+          >
             {home ? (
               <HomeMenu
                 active={active}
@@ -347,9 +363,9 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
                     </SignInButton>
                   </SignedOut>
                   <SignedIn>
-                    <Link href="/dashboard" onClick={() => closeMenu(false)} className="menu-button">
+                    <DashboardLink href="/dashboard" onClick={() => closeMenu(false)} className="menu-button">
                       Dashboard
-                    </Link>
+                    </DashboardLink>
                   </SignedIn>
                 </>
               )}
@@ -376,7 +392,7 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
         )}
       </header>
 
-      {home ? <ChapterBar visible={active !== null || overEnd} complete={overEnd} headerHidden={hidden} /> : null}
+      {home ? <ChapterBar visible={active !== null || overEnd} headerHidden={hidden} /> : null}
     </>
   );
 }
@@ -392,42 +408,67 @@ function useHourUnderBar(on: boolean, first: ChapterHour): ChapterHour {
     if (!on || !("IntersectionObserver" in window)) return;
     const places = Array.from(document.querySelectorAll<HTMLElement>(".evening [data-hour]"));
     const under = new Set<Element>();
-    // One thin strip at the height of the bar.
-    const watch = new IntersectionObserver(
-      (entries) => {
-        entries.forEach((e) => (e.isIntersecting ? under.add(e.target) : under.delete(e.target)));
-        const at = places.filter((el) => under.has(el)).pop();
-        setHour(!at ? first : ((at.dataset.hour as ChapterHour | undefined) ?? "late"));
-      },
-      { rootMargin: "-5% 0px -94% 0px" },
-    );
+    const read = (entries: IntersectionObserverEntry[]) => {
+      entries.forEach((e) => (e.isIntersecting ? under.add(e.target) : under.delete(e.target)));
+      const at = places.filter((el) => under.has(el)).pop();
+      setHour(!at ? first : ((at.dataset.hour as ChapterHour | undefined) ?? "late"));
+    };
+    const strip = { rootMargin: "-5% 0px -94% 0px" }; // one thin strip at the height of the bar
+    let watch: IntersectionObserver;
+    try {
+      watch = new IntersectionObserver(read, { ...strip, root: document }); // inside another page's frame the margin counts only with a root
+    } catch {
+      watch = new IntersectionObserver(read, strip); // Safari before 14 takes no document there
+    }
     places.forEach((el) => watch.observe(el));
     return () => watch.disconnect();
   }, [on, first]);
   return hour;
 }
 
+/** Stays true a little longer than `on`: what leaves the screen has the time to do so. */
+function useLinger(on: boolean, ms: number): boolean {
+  const [there, setThere] = useState(on);
+  useEffect(() => {
+    if (on) return setThere(true);
+    const timer = window.setTimeout(() => setThere(false), calm() ? 0 : ms);
+    return () => window.clearTimeout(timer);
+  }, [on, ms]);
+  return on || there;
+}
+
 /** True once the cover's own button is off the screen (and everywhere there is none). */
 function useCoverButtonGone(on: boolean): boolean {
   const [gone, setGone] = useState(!on);
   useEffect(() => {
-    const button = on ? document.querySelector("#top .cover-button") : null;
-    if (!button) {
+    const button = on ? document.querySelector<HTMLElement>("#top .cover-button") : null;
+    const cover = button?.closest<HTMLElement>(".cover");
+    const act = button?.closest(".cover-act");
+    const chapter = act?.nextElementSibling;
+    if (!button || !cover || !act || !chapter) {
       setGone(true);
       return;
     }
-    // The cover stays in its place while the first chapter slides over it: gone means covered, too.
-    const chapter = document.querySelector(".cover-act")?.nextElementSibling;
-    const look = () => {
-      const foot = button.getBoundingClientRect().bottom;
-      setGone(foot < 72 || (chapter?.getBoundingClientRect().top ?? Infinity) < foot);
-    };
-    look();
-    window.addEventListener("scroll", look, { passive: true });
-    window.addEventListener("resize", look);
+    const [first, second] = [track(act), track(chapter)];
+    let foot = 0; // of the button, in the cover
+    let rest = 0; // how far the cover scrolls before it stays
+    let was: boolean | null = null;
+    const stop = onScrollFrame(({ y }, measured) => {
+      if (measured) {
+        foot = button.offsetHeight;
+        for (let el: HTMLElement | null = button; el && el !== cover; el = el.offsetParent as HTMLElement | null) foot += el.offsetTop;
+        const { position, top } = getComputedStyle(cover);
+        rest = position === "sticky" ? Math.max(0, -parseFloat(top) || 0) : Infinity;
+      }
+      // The cover stays in its place while the first chapter slides over it: gone means covered, too.
+      const at = first.box.top + foot - Math.min(y, rest);
+      const next = at < 72 || second.box.top - y < at;
+      if (next !== was) return () => setGone((was = next));
+    });
     return () => {
-      window.removeEventListener("scroll", look);
-      window.removeEventListener("resize", look);
+      stop();
+      first.release();
+      second.release();
     };
   }, [on]);
   return gone;
@@ -437,6 +478,7 @@ function useCoverButtonGone(on: boolean): boolean {
 /* Main navigation with its three sheets                               */
 /* ------------------------------------------------------------------ */
 
+const MENU_LEAVES = 170; // ms, nav.css
 const OPEN_AFTER = 200; // ms a mouse has to rest on an item
 const SWITCH_AFTER = 70; // to a neighbour while a sheet is open: long enough to cross it on the way down
 const CLOSE_AFTER = 220;
@@ -450,14 +492,10 @@ function carry(from: MenuId, to: MenuId) {
   const last = document.getElementById(`nav-${from}`);
   const next = document.getElementById(`nav-${to}`);
   if (!last || !next) return;
-  const plate = getComputedStyle(last, "::before");
-  const px = (v: string) => parseFloat(v) || 0;
-  const left = last.offsetLeft + px(plate.left);
-  const right = last.offsetLeft + last.offsetWidth - px(plate.right);
-  const foot = last.offsetHeight - px(plate.bottom);
-  next.style.setProperty("--from-left", `${left - next.offsetLeft}px`);
-  next.style.setProperty("--from-right", `${next.offsetLeft + next.offsetWidth - right}px`);
-  next.style.setProperty("--from-foot", `${next.offsetHeight - foot}px`);
+  const plate = new DOMMatrixReadOnly(getComputedStyle(last, "::before").transform);
+  next.style.setProperty("--from-x", `${last.offsetLeft + plate.e - next.offsetLeft}px`);
+  next.style.setProperty("--from-w", String((last.offsetWidth * plate.a) / next.offsetWidth));
+  next.style.setProperty("--from-h", String((last.offsetHeight * plate.d) / next.offsetHeight));
 }
 
 /**
@@ -803,14 +841,14 @@ const SHEETS: Record<MenuId, (pick: Follow) => ReactNode> = {
       <ul className="nav-plans">
         {PLANS.map((p) => (
           <li key={p.name}>
-            <Link href={p.href} onClick={(e) => pick(e, p.href)} className="nav-plan">
+            <PlanLink href={p.href} onClick={(e) => pick(e, p.href)} className="nav-plan">
               <span className="nav-name">{p.name}</span>
               <span className="nav-price">
                 {p.price}
                 {p.per ? <small>{p.per}</small> : null}
               </span>
               <span className="nav-line">{p.note}</span>
-            </Link>
+            </PlanLink>
           </li>
         ))}
       </ul>
@@ -914,19 +952,16 @@ function ChapterLabel({
  * fixed layer, moved to the top of the screen while the header is hidden.
  * Below 1280px only.
  */
-function ChapterBar({ visible, complete, headerHidden }: { visible: boolean; complete: boolean; headerHidden: boolean }) {
-  const { active, progress } = useActiveChapter();
-  const activeIndex = complete ? CHAPTERS.length : active ? chapterIndex(active) : -1;
+function ChapterBar({ visible, headerHidden }: { visible: boolean; headerHidden: boolean }) {
+  const lines = useRef<(HTMLSpanElement | null)[]>([]);
+  useEffect(() => followChapters(lines.current, window.matchMedia("(max-width: 1279.98px)")), []);
   return (
     <div aria-hidden="true" data-chapter-bar="" data-on={visible ? "" : undefined} data-up={headerHidden ? "" : undefined} className="chapter-bar">
-      {CHAPTERS.map((ch, i) => {
-        const fill = i < activeIndex ? 1 : i === activeIndex ? progress : 0;
-        return (
-          <span key={ch.id} data-bar-segment="">
-            <span style={{ transform: `scaleX(${fill})` }} />
-          </span>
-        );
-      })}
+      {CHAPTERS.map((ch, i) => (
+        <span key={ch.id} data-bar-segment="">
+          <span ref={(el) => void (lines.current[i] = el)} />
+        </span>
+      ))}
     </div>
   );
 }
@@ -998,9 +1033,9 @@ function HomeMenu({
               </SignInButton>
             </SignedOut>
             <SignedIn>
-              <Link href="/dashboard" onClick={onLeave}>
+              <DashboardLink href="/dashboard" onClick={onLeave}>
                 Dashboard
-              </Link>
+              </DashboardLink>
             </SignedIn>
           </li>
           <SignedIn>

@@ -1,4 +1,4 @@
-import Link from "next/link";
+import DashboardLink from "./DashboardLink";
 import ChapterBackdrop from "./chapters/ChapterBackdrop";
 import LineReveal from "./motion/LineReveal";
 import { StatusTag, buttonProps } from "./ui";
@@ -150,9 +150,9 @@ export default function PlanHighlights() {
               <StatusTag tone="soon" onDark>
                 Not on sale yet
               </StatusTag>
-              <Link href={`/demo-dashboard-${plan.id}?view=overview`} className={cta.className} style={cta.style}>
+              <DashboardLink href={`/demo-dashboard-${plan.id}?view=overview`} className={cta.className} style={cta.style}>
                 <span>Explore the sample {plan.name} dashboard</span>
-              </Link>
+              </DashboardLink>
               <p className="paid-plan__terms">Nothing is charged today. Terms will be published before anyone is charged.</p>
             </div>
             <ul role="list" className="paid-plan__lines">

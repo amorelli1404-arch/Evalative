@@ -11,6 +11,7 @@
 // "Included" and "Not included" are drawn as a check mark and a short line.
 
 import Link from "next/link";
+import DashboardLink from "../../DashboardLink";
 import LineReveal from "../../motion/LineReveal";
 import { PLANS, type Plan } from "../../plans/data";
 
@@ -91,8 +92,8 @@ export default function PlanLedger() {
           </h2>
           <p className="lede">
             Pro and Max aren&apos;t on sale yet. Checked rows can be explored today, on sample data, in the{" "}
-            <Link href="/#demo">sample demo</Link>, the <Link href="/demo-dashboard-pro?view=overview">sample Pro dashboard</Link> and the{" "}
-            <Link href="/demo-dashboard-max?view=overview">sample Max dashboard</Link>. Rows marked Planned aren&apos;t built yet or still need live data; the sample Max dashboard shows early versions of a few of them on sample figures.
+            <Link href="/#demo">sample demo</Link>, the <DashboardLink href="/demo-dashboard-pro?view=overview">sample Pro dashboard</DashboardLink> and the{" "}
+            <DashboardLink href="/demo-dashboard-max?view=overview">sample Max dashboard</DashboardLink>. Rows marked Planned aren&apos;t built yet or still need live data; the sample Max dashboard shows early versions of a few of them on sample figures.
           </p>
         </div>
 

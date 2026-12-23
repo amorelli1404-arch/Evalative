@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useRef, useState } from "react";
+import { memo, useCallback, useRef, useState } from "react";
 import Header from "./Header";
 import Hero, { type HeroDecision } from "./Hero";
 import ProgressRail, { scrollToChapter } from "./ProgressRail";
@@ -17,6 +17,20 @@ import LastPage from "./closing/LastPage";
 import BackToTop from "./light/BackToTop";
 import LightLayer from "./light/LightLayer";
 import "./evening.css";
+
+// The hand-off to the sample changes only chapter 02. The rest is not rendered again in the frame the page sets off in.
+const Menu = memo(Header);
+const Cover = memo(Hero);
+const Rail = memo(ProgressRail);
+const Tours = memo(ChTours);
+const Verdict = memo(ChVerdict);
+const Method = memo(ChMethod);
+const Independence = memo(ChIndependence);
+const Pricing = memo(ChPricing);
+const Faq = memo(ChFaq);
+const Last = memo(LastPage);
+const ToTop = memo(BackToTop);
+const Light = memo(LightLayer);
 
 /**
  * components/marketing/HomePageContent.tsx
@@ -62,23 +76,23 @@ export default function HomePageContent() {
       <a href="#main" className="skip-link sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:bg-white focus:px-4 focus:py-2">
         Skip to content
       </a>
-      <Header overlay />
-      <ProgressRail />
+      <Menu overlay />
+      <Rail />
       <div className="evening">
         <main id="main" className="w-full">
-          <Hero onGetStarted={handoff} />
-          <ChTours />
+          <Cover onGetStarted={handoff} />
+          <Tours />
           <ChDecisions ref={demoRef} prefill={demoPrefill} />
-          <ChVerdict onGetStarted={trySample} />
-          <ChMethod onTrySample={trySample} />
-          <ChIndependence onComparePlans={comparePlans} />
-          <ChPricing />
-          <ChFaq />
+          <Verdict onGetStarted={trySample} />
+          <Method onTrySample={trySample} />
+          <Independence onComparePlans={comparePlans} />
+          <Pricing />
+          <Faq />
         </main>
-        <LastPage cta={getChapter("faq").cta} onTrySample={trySample} />
+        <Last cta={getChapter("faq").cta} onTrySample={trySample} />
       </div>
-      <BackToTop />
-      <LightLayer />
+      <ToTop />
+      <Light />
     </>
   );
 }

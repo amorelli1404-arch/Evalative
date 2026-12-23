@@ -100,7 +100,7 @@ export default function YieldLadder({ metrics }: { metrics: WorkspaceMetrics }) 
                   </span>
                 </div>
                 <div className="ws-print-band relative mt-2" style={{ height: isTotal ? 10 : 6, borderRadius: 3, backgroundColor: COLORS.raised }} aria-hidden="true">
-                  <div className="ws-grow ws-print-ink absolute inset-y-0" style={{ ...inkFill(barColor, isTotal ? "#444" : "#888"), left: `${position(low)}%`, width: `${Math.max(position(high) - position(low), 0.4)}%`, borderRadius: 3, opacity: isTotal ? 1 : 0.75 }} />
+                  <div className="ws-grow-clip ws-print-ink absolute inset-0" style={{ ...inkFill(barColor, isTotal ? "#444" : "#888"), clipPath: `inset(0 ${100 - Math.max(position(high), position(low) + 0.4)}% 0 ${position(low)}% round 3px)`, opacity: isTotal ? 1 : 0.75 }} />
                   {loanLeft !== null && <div className="ws-print-ink absolute" style={{ left: `${loanLeft}%`, top: -4, bottom: -4, width: 1, ...inkFill(COLORS.ochre, "#000") }} />}
                 </div>
               </li>

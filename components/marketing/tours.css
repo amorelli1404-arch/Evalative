@@ -11,9 +11,11 @@
   inset: 0 0 auto;
   height: 150vh;
   height: 150svh;
-  background: linear-gradient(180deg, rgb(18 11 14 / 0.62), rgb(18 11 14 / 0.12) 60%), url("./tours/haze-living.webp") 50% 0 / cover no-repeat;
-  -webkit-mask-image: linear-gradient(180deg, #000 45%, transparent);
-  mask-image: linear-gradient(180deg, #000 45%, transparent);
+  /* It ends in the ground (evening.css --ground), laid over it: that needs no mask while one scrolls in. */
+  background:
+    linear-gradient(180deg, rgb(18 11 14 / 0) 45%, rgb(18 11 14)),
+    linear-gradient(180deg, rgb(18 11 14 / 0.62), rgb(18 11 14 / 0.12) 60%),
+    url("./tours/haze-living.webp") 50% 0 / cover no-repeat;
   pointer-events: none;
 }
 .tours-haze--end {
@@ -23,6 +25,13 @@
   background-size: cover;
   -webkit-mask-image: linear-gradient(180deg, transparent, #000 30% 55%, transparent);
   mask-image: linear-gradient(180deg, transparent, #000 30% 55%, transparent);
+}
+/* Without the film this one begins on the lower part of the first, which must show through: it keeps its mask.
+   With the film between them there is only the ground behind it. */
+.cinema-track:is([data-mode="film"], [data-mode="stills"]) ~ .tours-end > .tours-haze--end {
+  background: linear-gradient(180deg, rgb(18 11 14), rgb(18 11 14 / 0) 30% 55%, rgb(18 11 14)), url("./tours/haze-dining.webp") 0 0 / cover no-repeat;
+  -webkit-mask-image: none;
+  mask-image: none;
 }
 
 /* ---- The opener ----------------------------------------------------------- */
@@ -132,7 +141,8 @@
 .rooms[data-held] .rooms__stage {
   cursor: grabbing;
 }
-/* --o: how far this slide is from the middle, in slides. */
+/* --o: how far this slide is from the middle, in slides. Once the row has moved, RoomSlides.tsx writes the
+   same sums (transform, opacity) to the parts themselves. */
 .rooms__slide {
   --o: calc(var(--i) - var(--pos));
   width: var(--w);
@@ -170,7 +180,8 @@
 }
 
 /* The slide show: all pictures in one place, each moved by its distance from the middle. Laid out before
-   the scripts arrive (html.js), so that nothing below it moves when they do. */
+   the scripts arrive (html.js), so that nothing below it moves when they do. The step is 100%, not --w: a
+   percentage follows a resize at once, pixels would run after it for the length of the transition. */
 html.js .rooms .rooms__slide {
   grid-area: 1 / 1;
   transform: translate3d(calc(var(--o) * (100% + var(--gap))), 0, 0);
@@ -184,6 +195,10 @@ html.js .rooms .rooms__photo {
 .rooms[data-ready] :is(.rooms__slide, .rooms__photo) {
   transition: transform 1s var(--ease-panel), opacity 1s var(--ease-panel);
   will-change: transform;
+}
+/* It gets lighter or darker on the way as well. */
+.rooms[data-ready] .rooms__photo {
+  will-change: transform, opacity;
 }
 .rooms[data-ready] .rooms__line span {
   transition: transform 1s var(--ease-panel);
@@ -390,7 +405,8 @@ html:not(.js) .rooms figcaption {
   }
 }
 
-/* On paper: the three pictures side by side, each with its caption. */
+/* On paper: the three pictures side by side, each with its caption. !important: against the places that
+   RoomSlides.tsx has written to the parts. */
 @media print {
   .tours-haze,
   .rooms__bar {
@@ -405,12 +421,14 @@ html:not(.js) .rooms figcaption {
   html .rooms.rooms .rooms__slide {
     grid-area: auto;
     width: auto;
-    transform: none;
+    transform: none !important;
+    transition: none;
   }
   html .rooms.rooms .rooms__photo {
     inset: 0;
-    opacity: 1;
-    transform: none;
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none;
   }
   html .rooms.rooms .rooms__slide figcaption {
     position: static;

@@ -67,6 +67,7 @@ export default function Questions({ goal, onComplete, onBack, focusOnMount = fal
     primary_goal: goal,
   });
   const [index, setIndex] = useState(0);
+  const [turned, setTurned] = useState(false);
   const headingRef = useRef<HTMLHeadingElement>(null);
   // null until the first effect run; compared so a re-run of the effect
   // (React Strict Mode) never moves focus on its own.
@@ -76,6 +77,11 @@ export default function Questions({ goal, onComplete, onBack, focusOnMount = fal
   const questions = goal === "renovation_evaluation" ? [OWNER, KITCHEN] : [goal === "sell_vs_rent" ? OWNER : OCCUPANCY];
   const current = questions[index];
   const headingId = `demo-question-${current.key}`;
+
+  const turnTo = (next: number) => {
+    setTurned(true);
+    setIndex(next);
+  };
 
   const stopWaiting = () => {
     if (waiting.current !== null) clearTimeout(waiting.current);
@@ -99,7 +105,7 @@ export default function Questions({ goal, onComplete, onBack, focusOnMount = fal
     const goOn = () => {
       waiting.current = null;
       if (index === questions.length - 1) onComplete(updated);
-      else setIndex(index + 1);
+      else turnTo(index + 1);
     };
     stopWaiting();
     if (document.documentElement.classList.contains("motion-ok")) waiting.current = setTimeout(goOn, PICKED_MS);
@@ -108,7 +114,7 @@ export default function Questions({ goal, onComplete, onBack, focusOnMount = fal
 
   const back = () => {
     stopWaiting();
-    if (index > 0) setIndex(index - 1);
+    if (index > 0) turnTo(index - 1);
     else onBack();
   };
 
@@ -121,8 +127,8 @@ export default function Questions({ goal, onComplete, onBack, focusOnMount = fal
       <span aria-hidden="true" className="ask__line">
         <span style={{ "--done": (index + 1) / (questions.length + 1) } as CSSProperties} />
       </span>
-      {/* The first question comes with the sheet; the one after it comes in by itself. */}
-      <div key={current.key} className={index > 0 ? "mk-swap" : undefined}>
+      {/* The first question comes with the sheet; after that each one comes in by itself, also on the way back. */}
+      <div key={current.key} className={turned ? "mk-swap" : undefined}>
         <h4 id={headingId} ref={headingRef} tabIndex={-1} className="title title--sm ask__question">
           {current.question}
         </h4>

@@ -6,6 +6,7 @@
 // arrives.
 
 import Link from "next/link";
+import DashboardLink from "../../DashboardLink";
 import EveningPage, { EveningSection } from "../EveningPage";
 import ClerkForm from "./ClerkForm";
 import "../auth.css";
@@ -32,7 +33,7 @@ export default function AuthPage({ form, title, note }: AuthPageProps) {
             <div className="auth__note">
               <p>
                 {note ? `${note} ` : ""}
-                Just looking? The <Link href="/demo-dashboard-pro?view=overview">sample dashboards</Link> are open without an account.
+                Just looking? The <DashboardLink href="/demo-dashboard-pro?view=overview">sample dashboards</DashboardLink> are open without an account.
               </p>
               <Link href="/" className="text-link">
                 Back to the homepage

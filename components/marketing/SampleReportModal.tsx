@@ -198,8 +198,20 @@ export default function SampleReportModal({ open, onClose, decision = SAMPLE_ORD
     const watcher = Watcher ? new Watcher() : null;
     if (watcher) watcher.onclose = goBack;
     window.addEventListener("popstate", goBack);
-    const prevOverflow = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
+    // Where the scrollbar takes room, that room stays: the page behind the sheet must not get wider and move aside.
+    // --lock says it to what is fixed to the window (nav.css, evening.css).
+    const { style } = document.body;
+    const page = document.documentElement;
+    const bar = window.innerWidth - page.clientWidth;
+    const evening = document.querySelector(".evening");
+    const ground = bar > 0 && evening ? getComputedStyle(evening).backgroundColor : "";
+    const { overflow: prevOverflow, paddingRight: prevPadding, backgroundColor: prevGround } = style;
+    style.overflow = "hidden";
+    if (bar > 0) {
+      style.paddingRight = `${bar}px`;
+      if (ground) style.backgroundColor = ground; // the body is white, and it shows in that room
+      page.style.setProperty("--lock", `${bar}px`);
+    }
     // Make the rest of the page inert. Only elements we changed are restored,
     // so anything that was already inert stays that way.
     const backdrop = backdropRef.current;
@@ -213,7 +225,10 @@ export default function SampleReportModal({ open, onClose, decision = SAMPLE_ORD
       window.removeEventListener("keydown", handleKey);
       window.removeEventListener("popstate", goBack);
       watcher?.destroy();
-      document.body.style.overflow = prevOverflow;
+      style.overflow = prevOverflow;
+      style.paddingRight = prevPadding;
+      style.backgroundColor = prevGround;
+      page.style.removeProperty("--lock");
       // Remove inert before returning focus, or the opener can't take it.
       madeInert.forEach((el) => el.removeAttribute("inert"));
       opener?.focus?.({ preventScroll: true });

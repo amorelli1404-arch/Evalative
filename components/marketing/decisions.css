@@ -78,6 +78,10 @@
   html.motion-ok .decide[data-started] .decide__intro > :not(h2) {
     transition: opacity 200ms linear, visibility 0s 200ms;
   }
+  /* And it is back together with the photographs. (Not before its own entrance is over: GSAP moves it till then.) */
+  html.motion-ok .decide:not([data-started]) .decide__intro > [data-motion-done] {
+    transition: opacity 300ms linear 320ms, visibility 0s;
+  }
 }
 
 /* ---- The four photographs ------------------------------------------------- */
@@ -352,6 +356,10 @@ html.motion-ok .choice__question,
 html.motion-ok .choice__soon {
   transition: transform 650ms var(--ease-panel);
 }
+/* All four change on every press. On a layer of its own a photo is drawn once, and only its window changes. */
+html.motion-ok .choices__row[data-seen] .choice__photo {
+  will-change: transform;
+}
 html.motion-ok .choice__photo::after,
 html.motion-ok .choice__words::before {
   transition: opacity 500ms linear;
@@ -361,6 +369,14 @@ html.motion-ok .choice__more {
 }
 html.motion-ok .choice[data-open] .choice__more {
   transition: opacity 360ms linear 380ms, visibility 0s;
+  animation: not-yet 380ms;
+}
+/* The keyboard gets there at once, a finger or the mouse once it is seen: the second half of a double click is not meant for it. */
+@keyframes not-yet {
+  from,
+  to {
+    pointer-events: none;
+  }
 }
 /* The row comes up once, photo after photo. */
 html.motion-ok .choices__row:not([data-seen]) .choice {
@@ -485,6 +501,7 @@ html.motion-ok .choice[data-open] img {
 }
 html.motion-ok .choices:not([data-away]) {
   transition: opacity 300ms linear 320ms, visibility 0s;
+  animation: not-yet 320ms;
 }
 
 /* ---- The sample ---------------------------------------------------------------- */
@@ -555,14 +572,7 @@ html.motion-ok .choices:not([data-away]) {
   }
 }
 
-@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .evening .sample__sheet {
-    background-color: rgb(20 12 16 / 0.72); /* small text over evening skies */
-  }
-}
-
-/* One entrance, after the photo has begun to grow. The sheet only fades: a
-   blurred surface that moves is slow in Safari. */
+/* One entrance, after the photo has begun to grow. The sheet only fades. */
 html.motion-ok .sample__sheet {
   animation: sample-fade 520ms linear 260ms backwards;
 }

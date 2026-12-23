@@ -9,7 +9,7 @@
      .title        a chapter's or page's name, in the letters of the logo
      .title--sm    a smaller heading in the same letters (never under 28px)
      .figure       a large number in the same letters
-     .glass        the sheet: at most one blurred sheet on a screen (Safari)
+     .glass        the sheet: dark, the photo shows through it a little (no blur)
      .hair         a hairline
      .mk-btn       the pill (ui.tsx buttonProps)
      .text-link    the second action beside it
@@ -29,8 +29,7 @@
   --soft: #e6dccf;
   --line: rgb(255 250 240 / 0.18);
   --line-strong: rgb(255 250 240 / 0.34);
-  --sheet: rgb(20 12 16 / 0.62);
-  --sheet-solid: #1b1216; /* where the glass cannot blur */
+  --sheet-solid: #1b1216; /* a sheet nothing shows through */
   --letters: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
   --gutter: clamp(20px, 4.2vw, 72px);
   --ease-panel: cubic-bezier(0.65, 0, 0.35, 1);
@@ -128,14 +127,10 @@
   border: 1px solid rgb(255 255 255 / 0.14);
   border-radius: 18px;
   color: var(--light);
-  background-color: var(--sheet-solid);
-}
-@supports ((-webkit-backdrop-filter: blur(1px)) or (backdrop-filter: blur(1px))) {
-  .glass {
-    background-color: var(--sheet);
-    -webkit-backdrop-filter: blur(26px) saturate(1.2);
-    backdrop-filter: blur(26px) saturate(1.2);
-  }
+  /* The photo shows through, but it is not blurred: it stands still while the sheet scrolls over it, so
+     the blur would be worked out again for most of the screen in every frame. */
+  background-color: var(--glass, rgb(25 18 20 / 0.86));
+  isolation: isolate;
 }
 .hair {
   height: 1px;
@@ -153,10 +148,6 @@
   white-space: nowrap;
   box-shadow: none;
   transition: transform 160ms var(--ease-ui), background-color 200ms ease, color 200ms ease, border-color 200ms ease;
-}
-/* The label goes a little further than the pill (light/layer.ts). */
-.mk-btn > span {
-  translate: calc(var(--mx, 0) * 0.34px) calc(var(--my, 0) * 0.34px);
 }
 :is(.evening, .evening-dialog) .mk-btn--gold {
   border-color: transparent;
@@ -245,7 +236,6 @@
   height: 560px;
   margin: -280px 0 0 -280px;
   background: radial-gradient(closest-side, rgb(255 206 140 / 0.13), rgb(255 180 110 / 0.045) 50%, rgb(255 170 100 / 0));
-  mix-blend-mode: screen;
 }
 .hand-light__ring {
   display: grid;
@@ -281,44 +271,12 @@
   }
 }
 
-/* Light on a surface: a soft fall on the sheet and a bright line along the near edge. */
-[data-lit] {
-  --sx: 50%;
-  --sy: 0px;
-  --s: 0;
-}
-[data-lit]::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  padding: 1.5px;
-  border-radius: inherit;
-  pointer-events: none;
-  opacity: var(--s);
-  background: radial-gradient(260px circle at var(--sx) var(--sy), rgb(255 206 120 / 0.95), rgb(224 150 60 / 0.4) 45%, transparent 75%);
-  -webkit-mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
-}
-[data-tilt] {
-  transform-style: preserve-3d;
-  will-change: rotate;
-}
-/* A leaning card and what lies on it share one plane, and Safari then hands
-   some clicks to the card instead of the button on it. Only what lies on the
-   card can be pressed. (No weight: any rule of a part's own still wins.) */
-:where([data-tilt]) {
-  pointer-events: none;
-}
-:where([data-tilt]) > :where(*) {
-  pointer-events: auto;
-}
-
 /* ---- Back to the top ---------------------------------------------------------- */
 .to-top {
   position: fixed;
   right: clamp(13px, calc((100vw - 1296px) / 4 - 23px), 28px); /* in the margin beside the content from 1440px */
   bottom: clamp(14px, 2vw, 28px);
+  margin-right: var(--lock, 0px); /* the scrollbar an open dialog has taken away */
   z-index: 45;
   width: 46px;
   height: 46px;
@@ -353,7 +311,7 @@
   stroke: #d4af37;
   stroke-width: 2.5;
   stroke-dasharray: 1;
-  stroke-dashoffset: calc(1 - var(--read, 0));
+  stroke-dashoffset: 1; /* then BackToTop.tsx */
   rotate: -90deg;
   transform-origin: 50% 50%;
 }
@@ -393,7 +351,6 @@
     border-color: #cfc8bc !important;
     box-shadow: none !important;
     text-shadow: none !important;
-    backdrop-filter: none !important;
   }
   .evening .chapter {
     min-height: 0 !important;

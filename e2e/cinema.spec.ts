@@ -133,3 +133,35 @@ test("film captions never overlap and stay in the bottom quarter", async ({ page
   }
   expect(seen.size).toBe(4);
 });
+
+// Open, the window has no clip left that every picture of the film would have to pass; on the way back it closes as it was.
+test("the film's window opens to the whole screen and closes again on the way back", async ({ page }) => {
+  await page.goto("/", { waitUntil: "load" });
+  await expect(page.locator(".cinema-track")).not.toHaveAttribute("data-mode", "pending");
+  await page.waitForTimeout(300);
+  const filmTop = await docTop(page, ".cinema-film");
+  const { filmH, vh } = await page.locator(".cinema-film").evaluate((el) => ({ filmH: el.getBoundingClientRect().height, vh: window.innerHeight }));
+  const look = () =>
+    page.evaluate(() => {
+      const film = document.querySelector(".cinema-window")!;
+      const sheet = document.querySelector(".cinema-sheet")!.getBoundingClientRect();
+      return {
+        clip: getComputedStyle(film).clipPath,
+        width: Math.round((film.getBoundingClientRect().width / document.documentElement.clientWidth) * 100),
+        sheet: Math.round(window.innerHeight - sheet.bottom),
+        middle: Math.round(sheet.left + sheet.width / 2 - document.documentElement.clientWidth / 2),
+      };
+    });
+  // The window follows the scroll with a short glide; how long it takes depends on the computer, where it ends does not.
+  await scrollToY(page, filmTop - 2, 1200);
+  const closed = await look();
+  expect(closed.clip !== "none" || closed.width < 100).toBe(true);
+  expect(Math.abs(closed.middle)).toBeLessThanOrEqual(1);
+  await scrollToY(page, filmTop + 0.3 * (filmH - vh), 1200);
+  await expect.poll(look, { timeout: 8000 }).toMatchObject({ clip: "none", width: 100 });
+  const open = await look();
+  expect(open.sheet).toBeLessThan(closed.sheet);
+  expect(Math.abs(open.middle)).toBeLessThanOrEqual(1);
+  await scrollToY(page, filmTop - 2);
+  await expect.poll(look, { timeout: 8000 }).toEqual(closed);
+});

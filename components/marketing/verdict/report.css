@@ -1,5 +1,5 @@
 /* The sample report (SampleReportModal.tsx): one dark sheet over the page.
-   Solid, not glass: the sheet of the chapter behind it is the blurred one. */
+   Solid, not glass: it lies over whatever part of the page is open. */
 
 .report-room {
   position: fixed;

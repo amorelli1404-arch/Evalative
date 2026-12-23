@@ -9,20 +9,27 @@
  * final number immediately.
  */
 
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, type RefObject } from "react";
 import { COUNT_UP_MS, countAt, prefersReducedMotion } from "../../lib/motion";
 
 // The count starts before first paint in the browser; the server just renders the final value.
 const useBeforePaint = typeof window === "undefined" ? useEffect : useLayoutEffect;
 
-export function useCountUp(value: number): number {
-  const [shown, setShown] = useState(value);
+/** Counts in the element the ref is given to, which React has rendered with the final value. */
+export function useCountUp(value: number, format: (value: number) => string): RefObject<HTMLSpanElement> {
+  const elementRef = useRef<HTMLSpanElement>(null);
   const shownRef = useRef(value);
+  const formatRef = useRef(format);
+  formatRef.current = format;
 
   useBeforePaint(() => {
+    // Written straight to the page: a render for every frame would be too slow with many figures counting at once.
+    const show = (next: number) => {
+      shownRef.current = next;
+      if (elementRef.current) elementRef.current.textContent = formatRef.current(next);
+    };
     if (prefersReducedMotion() || !Number.isFinite(value)) {
-      shownRef.current = value;
-      setShown(value);
+      show(value);
       return undefined;
     }
     const from = shownRef.current;
@@ -32,16 +39,15 @@ export function useCountUp(value: number): number {
     const tick = (now: number) => {
       if (startedAt === null) startedAt = now;
       const next = countAt(from, value, (now - startedAt) / COUNT_UP_MS);
-      shownRef.current = next;
-      setShown(next);
+      show(next);
       if (next !== value) frame = window.requestAnimationFrame(tick);
     };
-    setShown(from);
+    show(from);
     frame = window.requestAnimationFrame(tick);
     return () => window.cancelAnimationFrame(frame);
   }, [value]);
 
-  return shown;
+  return elementRef;
 }
 
 /**
@@ -49,10 +55,10 @@ export function useCountUp(value: number): number {
  * (see `.ws-count-final` in globals.css) always get the final value.
  */
 export default function AnimatedNumber({ value, format }: { value: number; format: (value: number) => string }) {
-  const shown = useCountUp(value);
+  const live = useCountUp(value, format);
   return (
     <>
-      <span aria-hidden="true" className="ws-count-live">{format(shown)}</span>
+      <span ref={live} aria-hidden="true" className="ws-count-live">{format(value)}</span>
       <span className="sr-only ws-count-final">{format(value)}</span>
     </>
   );

@@ -120,7 +120,8 @@ export function useActiveMark<K extends string | number>(containerRef: RefObject
     const isTouch = isTouchPointer(pointerType);
     if (isTouch && pressedKey.current === key) return;
     pressedKey.current = null;
-    setState(scrubMark(key, isTouch));
+    // The pointer reports every small move; the chart is drawn again only when it reaches another point.
+    setState((current) => (current.active === key && current.isPinned === isTouch ? current : scrubMark(key, isTouch)));
   };
   const handleKeyDown = (event: KeyboardEvent<Element>) => {
     if (event.key === "Escape") {

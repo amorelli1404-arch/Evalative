@@ -15,6 +15,7 @@
 import { getImageProps } from "next/image";
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
 import { PHOTOS } from "../chapters/photos";
+import { inStep } from "../motion/inStep";
 import { decisionFor, type Goal } from "./decisions";
 
 const useBrowserLayoutEffect = typeof window === "undefined" ? useEffect : useLayoutEffect;
@@ -104,10 +105,10 @@ export default function DecisionBackdrop({ goal, grow }: DecisionBackdropProps) 
     const root = rootRef.current;
     const frame = frameRef.current;
     if (!root || !frame) return;
+    const moving = [frame, frame.querySelector<HTMLElement>(".ground__picture")!];
     if (goal) {
       if (root.dataset.on === undefined && getComputedStyle(frame).visibility === "hidden") {
         // Both: the picture has a transition of its own, and would set out from where the last one ended.
-        const moving = [frame, frame.querySelector<HTMLElement>(".ground__picture")!];
         moving.forEach((el) => (el.style.transition = "none"));
         if (grow) measure(frame, goal);
         else ["--edges", "--picture"].forEach((name) => frame.style.removeProperty(name));
@@ -119,6 +120,7 @@ export default function DecisionBackdrop({ goal, grow }: DecisionBackdropProps) 
       measure(frame, shown); // the window may have another size by now
       delete root.dataset.on;
     }
+    inStep(moving.flatMap((el) => el.getAnimations?.() ?? []));
   }, [goal, grow, shown]);
 
   return (

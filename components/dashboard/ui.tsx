@@ -19,8 +19,11 @@ import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 export { DATA_TAG_COLOR, DEMO_NOTICE_TEXT, DataTag, DemoNotice, SourceLine, StatusDot, type DataTagKind, type SourceLineProps } from "./states";
 export { formatChartValue, formatPercent, formatSignedPercent, type ChartValueFormat } from "../../lib/chartScale";
 
+// Made once: a figure that counts is written on every frame, and making a formatter costs more than using it.
+const USD = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 });
+
 export function formatCurrency(value: number): string {
-  return value.toLocaleString("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 0 }).replace("-", "−");
+  return USD.format(value).replace("-", "−");
 }
 
 /** An estimated value for display: rounded, so it does not claim precision an estimate does not have. */

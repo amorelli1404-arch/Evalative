@@ -31,6 +31,8 @@ export type HeroDecision = SampleDecision;
 
 const HEADLINE = ["Renovate, sell, rent or buy?", "One independent verdict,", "with the math behind it."];
 
+const REST_SCRIPT = "document.documentElement.style.setProperty('--cover-rest',Math.min(0,innerHeight-document.getElementById('top').offsetHeight)+'px')";
+
 export default function Hero({ onGetStarted }: { onGetStarted: (decision: HeroDecision) => void }) {
   const [decision, setDecision] = useState<HeroDecision>("rent_vs_buy");
   const rootRef = useRef<HTMLDivElement>(null);
@@ -110,6 +112,8 @@ export default function Hero({ onGetStarted }: { onGetStarted: (decision: HeroDe
         <StageStrip />
         <span aria-hidden="true" className="cover-shade" />
       </section>
+      {/* How far the cover scrolls before it stays, for anyone who scrolls before the scripts are there (cover.css). */}
+      <script dangerouslySetInnerHTML={{ __html: REST_SCRIPT }} />
     </div>
   );
 }

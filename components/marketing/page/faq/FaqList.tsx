@@ -122,7 +122,8 @@ export default function FaqList() {
     );
     list.querySelectorAll(".faq-group").forEach((el) => watch.observe(el));
     const onToggle = (e: Event) => {
-      if (!(e.target instanceof HTMLDetailsElement)) return;
+      // One that begins to close says so once too early: it is measured shut, and open again until the answer is covered.
+      if (!(e.target instanceof HTMLDetailsElement) || e.target.hasAttribute("data-closing")) return;
       const id = e.target.querySelector(".qa__answer")?.id;
       const url = e.target.open ? `#${id}` : hashId() === id ? window.location.pathname + window.location.search : null;
       if (url && url !== window.location.hash) window.history.replaceState(window.history.state, "", url);

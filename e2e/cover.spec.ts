@@ -140,9 +140,12 @@ test("the card shows the engine's own figures for every decision", async ({ page
   }
 });
 
-test("switching decisions does not move the card", async ({ page }) => {
+test("switching decisions does not move the card", async ({ page }, info) => {
   await page.goto("/");
   const card = page.locator(".cover-card");
+  // The rolling digits are fetched when a mouse comes near, or with the first change.
+  if (isMobileProject(info)) await card.locator(`label[for="cover-decision-${SAMPLE_ORDER[1]}"]`).tap();
+  else await card.hover();
   await expect(card.locator("number-flow-react").first()).toBeAttached();
   await page.waitForTimeout(1200); // the entrance
   const box = async () => {

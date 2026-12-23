@@ -4,6 +4,7 @@ import dynamic from "next/dynamic";
 import { forwardRef, useCallback, useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 import type { ConditionSurveyAnswers } from "../../lib/types";
 import { flyTo } from "./light/scroll";
+import { ScrollTrigger } from "./motion/gsap";
 import DecisionGallery from "./decisions/DecisionGallery";
 import Questions from "./decisions/Questions";
 import Result from "./decisions/Result";
@@ -102,6 +103,37 @@ function useMovedOn(rootRef: RefObject<HTMLElement>): () => boolean {
   return useCallback(() => last.current.elsewhere || (last.current.scrolled && Math.abs(window.scrollY - last.current.y) > 40), []);
 }
 
+/** The photo has grown (760 ms) and the page has set off for the sample by then. */
+const MEASURE_AFTER_MS = 900;
+
+/**
+ * The questions, the verdict and its formula make the chapter longer or
+ * shorter: the scroll scenes below it are measured again, once nobody scrolls
+ * any more. Else they would play before they are in view.
+ */
+function useMeasuredAgain(rootRef: RefObject<HTMLElement>) {
+  useEffect(() => {
+    const root = rootRef.current;
+    if (!root || !("ResizeObserver" in window)) return;
+    let height = 0;
+    let timer = 0;
+    const watch = new ResizeObserver(([entry]) => {
+      const now = Math.round(entry.contentRect.height);
+      if (now === height) return;
+      if (height) {
+        window.clearTimeout(timer);
+        timer = window.setTimeout(() => ScrollTrigger.refresh(true), MEASURE_AFTER_MS);
+      }
+      height = now;
+    });
+    watch.observe(root);
+    return () => {
+      window.clearTimeout(timer);
+      watch.disconnect();
+    };
+  }, [rootRef]);
+}
+
 /**
  * Back at the four photographs: the chapter from its top where all of it fits
  * the window, else the photographs below the header. At once, because at this
@@ -171,6 +203,7 @@ const InteractiveDemo = forwardRef<HTMLDivElement, InteractiveDemoProps>(functio
   );
   const resultHeadingRef = useRef<HTMLHeadingElement>(null);
   const movedOn = useMovedOn(rootRef);
+  useMeasuredAgain(rootRef);
 
   const clearTimer = useCallback(() => {
     if (timerRef.current !== null) {

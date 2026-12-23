@@ -2,9 +2,9 @@
 //
 // The visitor's light. After the sun has set on the cover, the pointer is the
 // only light left, and everything that reacts to it reads the same numbers
-// from here: the ring around the pointer, the light on cards, their tilt, the
-// buttons that lean towards it. One listener, one
-// spring, one frame loop, and the loop sleeps when nothing moves.
+// from here: the ring around the pointer, the depth of the cover, the buttons
+// that lean towards it. One listener, one spring, one frame loop, and the loop
+// sleeps when nothing moves.
 //
 // Positions are CSS pixels in the window. Touch never moves it (a finger hides
 // what it lights); the keyboard does: it goes to the control that has focus.
@@ -28,7 +28,7 @@ export const hand: Hand = { x: 0, y: 0, on: 0, toX: 0, toY: 0, dt: 1 / 60 };
 type Listener = (hand: Hand) => boolean | void;
 
 const LAG = 0.13; // seconds to cover most of the way
-const listeners = new Set<Listener>();
+let listeners: Listener[] = [];
 let speedX = 0;
 let speedY = 0;
 let goal = 0;
@@ -69,7 +69,7 @@ function tick(now: number) {
 }
 
 export function wake() {
-  if (frame || !listeners.size) return;
+  if (frame || !listeners.length) return;
   if (performance.now() - last > 200) last = performance.now() - 16;
   frame = requestAnimationFrame(tick);
 }
@@ -106,11 +106,12 @@ function start() {
   });
 }
 
-export function onHand(listener: Listener): () => void {
+/** `measures`: it asks where things are on the screen, so it comes before those that only write. */
+export function onHand(listener: Listener, measures = false): () => void {
   start();
-  listeners.add(listener);
+  listeners = measures ? [listener, ...listeners] : [...listeners, listener];
   wake();
   return () => {
-    listeners.delete(listener);
+    listeners = listeners.filter((l) => l !== listener);
   };
 }

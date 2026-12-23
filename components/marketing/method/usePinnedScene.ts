@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useState, type RefObject } from "react";
+import { useCallback, useEffect, useRef, useState, type RefObject } from "react";
+import { onScrollFrame, track as place } from "../light/clock";
 import { flyTo } from "../light/scroll";
+import { ScrollTrigger } from "../motion/gsap";
 import { useMotionOK } from "../motion/useMotionOK";
 
 /**
@@ -10,11 +12,10 @@ import { useMotionOK } from "../motion/useMotionOK";
  * The part of chapter 04 that stands still while its three steps change.
  * CSS does the standing still (method.css, position: sticky, only with
  * html.motion-ok and only in a window with room for it). This measures whether
- * the words fit that window, and says which step it is: from the scroll position itself, read when the page scrolls. The
- * wheel is never touched.
+ * the words fit that window, and says which step it is: from the scroll position itself (light/clock.ts). The wheel
+ * is never touched.
  *
- * It writes three measures for the CSS:
- *   --p        0 to 1 through the scene: the gold part of the line
+ * The gold part of the line is written straight to it. For the CSS there are:
  *   --fold     per step: how far it moves up over the closed texts above it
  *   --list-h, --sheet-h   the tallest state of the list and of the sheet, so
  *              that neither changes its size with the step
@@ -58,18 +59,30 @@ export function usePinned(scene: RefObject<HTMLElement>): boolean {
     if (!motion || !room || !inner) return;
     const html = document.documentElement;
     const measure = () => {
-      html.removeAttribute("data-method-tight"); // measured as the scene, whichever of the two is on the page
+      const was = html.hasAttribute("data-method-tight");
+      if (was) html.removeAttribute("data-method-tight"); // measured as the scene, whichever of the two is on the page
       const small = !fits(inner);
-      html.toggleAttribute("data-method-tight", small);
+      if (small) html.setAttribute("data-method-tight", "");
       setTight(small);
+      if (small !== was) ScrollTrigger.refresh(true); // the chapter has another height now
     };
-    const watch = new ResizeObserver(measure); // the window, and the size of the browser's text
+    measure();
+    let queued = 0;
+    const soon = () => {
+      if (!queued)
+        queued = window.requestAnimationFrame(() => {
+          queued = 0;
+          measure();
+        });
+    };
+    const watch = new ResizeObserver(soon); // the window, and the size of the browser's text
     watch.observe(inner.querySelector(".method-intro")!);
     inner.querySelectorAll(".method-step").forEach((el) => watch.observe(el));
-    window.addEventListener("resize", measure, { passive: true });
+    window.addEventListener("resize", soon, { passive: true });
     return () => {
       watch.disconnect();
-      window.removeEventListener("resize", measure);
+      window.cancelAnimationFrame(queued);
+      window.removeEventListener("resize", soon);
       html.removeAttribute("data-method-tight");
     };
   }, [scene, motion, room]);
@@ -79,29 +92,30 @@ export function usePinned(scene: RefObject<HTMLElement>): boolean {
 
 export function useSceneStep(track: RefObject<HTMLElement>, scene: RefObject<HTMLElement>, pinned: boolean) {
   const [at, setAt] = useState(0);
+  const gold = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     const outer = track.current;
     const inner = scene.current;
     if (!pinned || !outer || !inner) return;
-    let frame = 0;
-    const read = () => {
-      frame = 0;
-      const { top, height } = outer.getBoundingClientRect();
-      const p = Math.min(1, Math.max(0, -top / (height - inner.offsetHeight)));
-      inner.style.setProperty("--p", p.toFixed(4));
-      setAt(p < BEGINS[1] ? 0 : p < BEGINS[2] ? 1 : 2);
-    };
-    const queue = () => {
-      if (!frame) frame = window.requestAnimationFrame(read);
-    };
-    read();
-    window.addEventListener("scroll", queue, { passive: true });
-    window.addEventListener("resize", queue, { passive: true });
+    const { box, release } = place(outer);
+    let stands = 0; // the height of the part that stands still
+    let filled = -1;
+    let step = -1;
+    const stop = onScrollFrame(({ y }, measured) => {
+      if (measured) stands = inner.offsetHeight;
+      const p = Math.min(1, Math.max(0, (y - box.top) / (box.height - stands)));
+      const fill = Math.round((0.12 + p * 0.88) * 2000) / 2000;
+      const next = p < BEGINS[1] ? 0 : p < BEGINS[2] ? 1 : 2;
+      if (fill === filled && next === step) return;
+      return () => {
+        if (fill !== filled && gold.current) gold.current.style.transform = `scaleY(${(filled = fill)})`;
+        if (next !== step) setAt((step = next));
+      };
+    });
     return () => {
-      window.removeEventListener("scroll", queue);
-      window.removeEventListener("resize", queue);
-      window.cancelAnimationFrame(frame);
+      stop();
+      release();
     };
   }, [track, scene, pinned]);
 
@@ -116,7 +130,7 @@ export function useSceneStep(track: RefObject<HTMLElement>, scene: RefObject<HTM
     [track, scene],
   );
 
-  return { at, goTo };
+  return { at, goTo, gold };
 }
 
 /** Only the current step shows its text: the steps below a closed text move up over it. */

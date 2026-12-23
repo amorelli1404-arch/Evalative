@@ -62,7 +62,7 @@ export default function CustomizePanel({ onClose }: { onClose: () => void }) {
           const widget = HOME_WIDGETS[key];
           const isShown = !layout.hidden.includes(key);
           return (
-            <motion.li key={key} layout="position" transition={MARKER_MOVE} className="flex items-center gap-3 py-1.5" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
+            <motion.li key={key} layout="position" layoutDependency={layout.order} transition={MARKER_MOVE} className="flex items-center gap-3 py-1.5" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
               <input id={`widget-${key}`} type="checkbox" checked={isShown} onChange={() => change((current) => toggleWidget(current, key))} className="h-5 w-5 shrink-0" style={{ accentColor: COLORS.accent }} />
               <label htmlFor={`widget-${key}`} className="flex-1 min-w-0 py-1 cursor-pointer">
                 <span className="block" style={{ ...TYPE.body, fontWeight: 500, color: isShown ? COLORS.ink : COLORS.inkMuted }}>{widget.label}</span>

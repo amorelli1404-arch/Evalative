@@ -151,6 +151,106 @@ test("after a resize the name on the cover moves as it does in a fresh window", 
   }).toPass({ timeout: 8000 });
 });
 
+test("another photo pressed while the row still moves: the photos stay side by side", async ({ page }, info) => {
+  if (!isMobileProject(info)) await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await ready(page);
+  await scrollElementToTop(page, ".choices__row", 90, 1600);
+  for (const [first, second] of [[1, 2], [0, 1]]) {
+    const { rest, off, moves, pace } = await page.evaluate(
+      async ([a, b]) => {
+        const photos = Array.from(document.querySelectorAll<HTMLElement>(".choice"));
+        const buttons = document.querySelectorAll<HTMLElement>(".choice__open");
+        /** What is seen of a photo: its place, less its window. */
+        const seen = (el: HTMLElement) => {
+          const style = getComputedStyle(el);
+          const at = new DOMMatrixReadOnly(style.transform);
+          const size = [el.offsetHeight, el.offsetWidth];
+          const cut = (style.clipPath.match(/inset\(([^r)]*)/)?.[1] ?? "0px").trim().split(/\s+/);
+          const side = (i: number) => {
+            const value = cut[i] ?? cut[i - 2] ?? cut[0];
+            return value.endsWith("%") ? (parseFloat(value) / 100) * size[i % 2] : parseFloat(value);
+          };
+          const [left, top] = [el.offsetLeft + at.e, el.offsetTop + at.f];
+          return { left: left + side(3), right: left + size[1] - side(1), top: top + side(0), bottom: top + size[0] - side(2) };
+        };
+        // Side by side on a wide window, one under the other on a phone: there the other distance is an overlap.
+        const gaps = () => photos.map(seen).flatMap((box, i, all) => (i ? [Math.max(box.left - all[i - 1].right, box.top - all[i - 1].bottom)] : []));
+        const rest = gaps();
+        const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
+        buttons[a].click();
+        await wait(250);
+        buttons[b].click();
+        await wait(0);
+        const moves = photos.flatMap((el) => el.getAnimations()).filter((move) => /^(clip-path|transform)$/.test((move as CSSTransition).transitionProperty));
+        await Promise.all(moves.map((move) => move.ready));
+        const pace = new Set(moves.map((move) => `${move.startTime} ${move.effect!.getTiming().duration}`));
+        // Held at fixed moments of the way: read in passing, a busy computer would tell the photos from different moments.
+        let off = 0;
+        for (const at of [0, 80, 160, 240, 320, 400, 500, 640]) {
+          moves.forEach((move) => {
+            move.startTime = null;
+            move.currentTime = at;
+          });
+          photos.forEach((el) => el.style.setProperty("--asked", String(at)));
+          gaps().forEach((gap, i) => (off = Math.max(off, Math.abs(gap - rest[i]))));
+        }
+        moves.forEach((move) => move.finish());
+        photos.forEach((el) => el.style.removeProperty("--asked"));
+        await wait(100);
+        return { rest, off, moves: moves.length, pace: Array.from(pace) };
+      },
+      [first, second],
+    );
+    rest.forEach((gap) => expect(gap).toBeGreaterThan(5));
+    expect(moves).toBeGreaterThanOrEqual(4);
+    expect(pace, "all set out together, for the same time").toHaveLength(1);
+    expect(off, `photo ${first + 1}, then ${second + 1}: px off`).toBeLessThan(2); // it was up to 183
+  }
+});
+
+test("a double click opens a photo, and does not start its sample", async ({ page }, info) => {
+  test.skip(isMobileProject(info), "a finger that taps twice zooms");
+  await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await ready(page);
+  await scrollElementToTop(page, ".choices__row", 90, 1600);
+  const photo = page.locator(".choice").nth(1);
+  const words = (await photo.locator(".choice__question span").first().boundingBox())!;
+  await page.mouse.dblclick(words.x + 8, words.y + words.height / 2, { delay: 40 });
+  await expect(photo).toHaveAttribute("data-open");
+  await page.waitForTimeout(900);
+  await expect(page.locator(".choices")).not.toHaveAttribute("data-away");
+  // Seen, it can be pressed like before.
+  await photo.getByRole("link", { name: /See the sample verdict/ }).click();
+  await expect(page.locator(".choices")).toHaveAttribute("data-away");
+});
+
+test("on the way back there is always a photo: the large one, or the one in the row", async ({ page }, info) => {
+  if (!isMobileProject(info)) await page.setViewportSize({ width: 1440, height: 900 });
+  await page.goto("/");
+  await ready(page);
+  await scrollElementToTop(page, ".choices__row", 90, 1600);
+  await page.locator(".choice[data-open]").getByRole("link", { name: /See the sample verdict/ }).click();
+  await page.waitForTimeout(1800);
+  await page.evaluate(() => {
+    const seen: string[] = [];
+    Object.assign(window, { __photos: seen });
+    const look = () => {
+      const large = getComputedStyle(document.querySelector(".ground__frame")!).visibility === "visible";
+      const small = Number(getComputedStyle(document.querySelector(".choice[data-open] img")!).opacity) > 0;
+      seen.push(large ? "large" : small ? "small" : "none");
+      if (seen.length < 400) requestAnimationFrame(look);
+    };
+    look();
+  });
+  await page.getByRole("button", { name: "Back", exact: true }).click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __photos: string[] }).__photos.at(-1)), { timeout: 5000 }).toBe("small");
+  const seen = await page.evaluate(() => (window as unknown as { __photos: string[] }).__photos);
+  expect(seen[0]).toBe("large");
+  expect(seen).not.toContain("none");
+});
+
 test("a photo that opens a sample is filled from the first frame", async ({ page }, info) => {
   if (!isMobileProject(info)) await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
@@ -163,31 +263,40 @@ test("a photo that opens a sample is filled from the first frame", async ({ page
       await row.locator(".choice__open").click();
       await page.waitForTimeout(1000);
     }
-    await page.evaluate(() => {
-      const seen: number[] = [];
-      Object.assign(window, { __empty: seen });
-      const look = () => {
-        const frame = document.querySelector<HTMLElement>(".ground__frame")!;
-        if (getComputedStyle(frame).visibility === "visible") {
-          const box = frame.getBoundingClientRect();
-          const inset = getComputedStyle(frame).clipPath.match(/inset\(([^r)]*)/)?.[1] ?? "0px";
-          const sides = inset.trim().split(/\s+/).map(parseFloat);
-          const t = sides[0];
-          const r = sides[1] ?? t;
-          const b = sides[2] ?? t;
-          const l = sides[3] ?? r;
-          // From the computed transform: WebKit's rectangles lag behind a transform that runs on the compositor.
-          const at = new DOMMatrixReadOnly(getComputedStyle(frame.querySelector(".ground__picture")!).transform);
-          const pic = { left: box.left + at.e, top: box.top + at.f, right: box.left + at.e + box.width * at.a, bottom: box.top + at.f + box.height * at.d };
-          seen.push(Math.max(pic.left - (box.left + l), box.right - r - pic.right, pic.top - (box.top + t), box.bottom - b - pic.bottom));
-        }
-        if (seen.length < 40) requestAnimationFrame(look);
+    const empty = await row.getByRole("link", { name: /See the sample verdict/ }).evaluate(async (link: HTMLElement) => {
+      const frame = document.querySelector<HTMLElement>(".ground__frame")!;
+      const picture = frame.querySelector<HTMLElement>(".ground__picture")!;
+      const parts = [frame, picture];
+      const moves = () => parts.flatMap((el) => el.getAnimations()).filter((a) => /^(clip-path|transform)$/.test((a as CSSTransition).transitionProperty));
+      /** px of the window without a picture. */
+      const missing = () => {
+        parts.forEach((el) => el.style.setProperty("--asked", String(Math.random()))); // Safari tells a clip-path as it last worked it out
+        const [w, h] = [frame.offsetWidth, frame.offsetHeight];
+        const inset = getComputedStyle(frame).clipPath.match(/inset\(([^r)]*)/)?.[1] ?? "0px";
+        const sides = inset.trim().split(/\s+/).map(parseFloat);
+        const [t, r = t, b = t, l = r] = sides;
+        const at = new DOMMatrixReadOnly(getComputedStyle(picture).transform);
+        return Math.max(at.e - l, w - r - (at.e + w * at.a), at.f - t, h - b - (at.f + h * at.d));
       };
-      look();
+      link.click();
+      // Not once a frame: on a busy computer one frame can last longer than the whole movement.
+      for (const start = performance.now(); moves().length < 2 && performance.now() - start < 4000; ) await new Promise((done) => setTimeout(done));
+      const both = moves();
+      const seen = [both.length === 2 ? missing() : Infinity]; // before they set out
+      await Promise.all(both.map((a) => a.ready));
+      if (new Set(both.map((a) => `${a.startTime} ${a.effect!.getTiming().duration}`)).size > 1) seen.push(Infinity);
+      // Held at fixed moments: read in passing, a busy computer would tell the two from different moments.
+      for (const at of [0, 60, 120, 200, 300, 400, 520, 700]) {
+        both.forEach((a) => {
+          a.startTime = null;
+          a.currentTime = at;
+        });
+        seen.push(missing());
+      }
+      both.forEach((a) => a.play());
+      parts.forEach((el) => el.style.removeProperty("--asked"));
+      return Math.max(...seen);
     });
-    await row.getByRole("link", { name: /See the sample verdict/ }).click();
-    await expect.poll(() => page.evaluate(() => (window as unknown as { __empty: number[] }).__empty.length)).toBeGreaterThan(20);
-    const empty = await page.evaluate(() => Math.max(...(window as unknown as { __empty: number[] }).__empty));
     // A wide window shows less of the photo's height than its place in the row: a few pixels of ground above and below.
     expect(empty, `${id}: px of the frame without a picture`).toBeLessThan(40);
     await page.getByRole("button", { name: "Back", exact: true }).click();

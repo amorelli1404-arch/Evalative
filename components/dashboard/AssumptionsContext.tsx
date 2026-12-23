@@ -21,7 +21,7 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { useSWRConfig } from "swr";
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
   type CreatePropertyInput,
   type ComparableSale,
@@ -325,6 +325,16 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
       <AssumptionsContext.Provider value={model}>{children}</AssumptionsContext.Provider>
     </ConnectedPropertyContext.Provider>
   );
+}
+
+/**
+ * For a part of a view that only reads the numbers: it follows an edit a
+ * moment later, so a slider can move before that part has been worked out.
+ * Its content must be memoised, or the view's own render takes it along.
+ */
+export function DeferredAssumptions({ children }: { children: ReactNode }) {
+  const model = useDeferredValue(useContext(AssumptionsContext));
+  return <AssumptionsContext.Provider value={model}>{children}</AssumptionsContext.Provider>;
 }
 
 const OUTSIDE_PROVIDER_MESSAGE = "must be used inside <AssumptionsProvider>";

@@ -1,4 +1,4 @@
-import { expect, isMobileProject, scrollElementToTop, scrollToY, test } from "./fixtures";
+import { expect, isMobileProject, isWebkit, scrollElementToTop, scrollToY, test } from "./fixtures";
 import { SAMPLES, SAMPLE_ORDER } from "../lib/marketingSamples";
 import { TAPES } from "../lib/calcTape";
 
@@ -121,7 +121,7 @@ test("7: a question opens, turns round while it moves, and closes for good", asy
   await page.waitForTimeout(90);
   await summary.click(); // still opening
   await expect(question).not.toHaveAttribute("open", "", { timeout: 3000 });
-  await expect(question).not.toHaveAttribute("data-fold", /.*/);
+  await expect(question).not.toHaveAttribute("data-closing", /.*/);
 });
 
 test("the footer carries the logo, on the homepage's photo and on an ordinary page", async ({ page }) => {
@@ -149,4 +149,97 @@ test("nothing on the page changes its height while the scripts arrive", async ({
   await page.waitForTimeout(800);
   const heights = await page.evaluate(() => (window as unknown as { __heights: string[] }).__heights);
   expect(heights).toHaveLength(1);
+});
+
+test("2: the line under the name comes once and stays", async ({ page }) => {
+  await page.goto("/", { waitUntil: "load" });
+  const intro = page.locator(".decide__intro");
+  await expect(intro).toHaveCount(1);
+  await page.evaluate(() => {
+    const parts = Array.from(document.querySelectorAll<HTMLElement>(".decide__intro > :not(h2)"));
+    const seen: number[] = [];
+    Object.assign(window, { __intro: seen });
+    const look = () => {
+      seen.push(Math.min(...parts.map((el) => Number(getComputedStyle(el).opacity))));
+      requestAnimationFrame(look);
+    };
+    look();
+  });
+  await scrollElementToTop(page, ".decide__intro", 200, 300);
+  await expect(intro.locator(":scope > [data-motion-done]").first()).toBeAttached();
+  await page.waitForTimeout(900);
+  const seen = await page.evaluate(() => (window as unknown as { __intro: number[] }).__intro);
+  const there = seen.findIndex((n) => n > 0.99);
+  expect(there).toBeGreaterThan(-1);
+  expect(Math.min(...seen.slice(there))).toBeGreaterThan(0.99);
+});
+
+test("2: a photo's window, its place and its words set off in the same moment", async ({ page }, info) => {
+  await page.goto("/", { waitUntil: "load" });
+  await expect(page.locator(".cover-act[data-stays]")).toBeAttached(); // the page listens
+  await scrollElementToTop(page, ".choices__row", 100, 900);
+  const closed = page.locator(".choice:not([data-open]) .choice__open").first();
+  await page.evaluate((safari) => {
+    const row = document.querySelector<HTMLElement>(".choices__row")!;
+    Object.assign(window, { __starts: null });
+    const look = async () => {
+      const moves = row.getAnimations({ subtree: true }).filter((a) => /^(transform|clip-path)$/.test((a as CSSTransition).transitionProperty) && a.effect?.getComputedTiming().duration === 650);
+      if (moves.length < 4) return requestAnimationFrame(look);
+      await Promise.all(moves.map((a) => a.ready));
+      // Run by the page itself (motion/inStep.ts), or the window would be drawn a frame or two later than the rest:
+      // Chrome does that for a second property that changes, Safari for an easing with points.
+      const own = (a: Animation) => {
+        const [from, to] = (a.effect as KeyframeEffect).getKeyframes();
+        return safari ? /^linear\(/.test(String(a.effect!.getTiming().easing)) : from.scrollMarginTop !== to.scrollMarginTop;
+      };
+      Object.assign(window, { __starts: moves.map((a) => `${a.startTime} ${own(a)}`) });
+    };
+    void look();
+  }, isWebkit(info));
+  await closed.click();
+  await expect.poll(() => page.evaluate(() => (window as unknown as { __starts: string[] | null }).__starts)).not.toBeNull();
+  const starts = await page.evaluate(() => (window as unknown as { __starts: string[] }).__starts);
+  expect(new Set(starts).size, starts.join(", ")).toBe(1);
+  expect(starts[0]).toMatch(/^\d.* true$/);
+});
+
+// Safari applies the curve of a transition twice once its keyframes were set: the photos stood still, then leapt.
+test("2: the photos move along the curve the styles give them", async ({ page }) => {
+  await page.goto("/", { waitUntil: "load" });
+  await expect(page.locator(".cover-act[data-stays]")).toBeAttached(); // the page listens
+  await scrollElementToTop(page, ".choices__row", 100, 1600);
+  const ways = await page.evaluate(async () => {
+    const photo = document.querySelector<HTMLElement>(".choice")!;
+    const curve = getComputedStyle(photo).transitionTimingFunction.split(/,\s*(?![^(]*\))/)[0];
+    const words = photo.querySelector<HTMLElement>(".choice__question")!;
+    const moving = () => [photo, words].flatMap((el) => el.getAnimations()).find((a) => (a as CSSTransition).transitionProperty === "transform");
+    document.querySelectorAll<HTMLElement>(".choice__open")[1].click();
+    // Not once a frame: on a busy computer one frame can last longer than the whole movement.
+    for (const start = performance.now(); !moving() && performance.now() - start < 4000; ) await new Promise((done) => setTimeout(done));
+    const move = moving()!;
+    const el = (move.effect as KeyframeEffect).target as HTMLElement;
+    const probe = document.body.appendChild(document.createElement("div"));
+    const straight = probe.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 650, easing: curve, fill: "both" });
+    const at = (a: Animation, ms: number) => {
+      a.startTime = null;
+      a.currentTime = ms;
+    };
+    // The first number of the matrix that differs between start and end tells how far it has come.
+    const matrix = () => {
+      const m = new DOMMatrixReadOnly(getComputedStyle(el).transform);
+      return [m.e, m.f, m.a];
+    };
+    at(move, 0);
+    const from = matrix();
+    at(move, 649.99);
+    const to = matrix();
+    const n = to.findIndex((value, i) => Math.abs(value - from[i]) > 0.05);
+    return [130, 230, 290, 360, 450].map((ms) => {
+      at(move, ms);
+      at(straight, ms);
+      return [Math.round(((matrix()[n] - from[n]) / (to[n] - from[n])) * 100), Math.round(Number(getComputedStyle(probe).opacity) * 100)];
+    });
+  });
+  ways.forEach(([gone, meant]) => expect(Math.abs(gone - meant), JSON.stringify(ways)).toBeLessThanOrEqual(2));
+  expect(ways[2][1]).toBeGreaterThan(5); // not a straight line, and under way
 });

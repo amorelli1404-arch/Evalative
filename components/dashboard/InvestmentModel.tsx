@@ -11,10 +11,10 @@
  * calculateYieldMetrics engines -- never computed inline here.
  */
 
-import type { ReactNode } from "react";
+import { memo, type ReactNode } from "react";
 import { formatPercent, formatSignedPercent } from "../../lib/chartScale";
 import AffordabilityCheck from "./AffordabilityCheck";
-import { useAssumptions } from "./AssumptionsContext";
+import { DeferredAssumptions, useAssumptions } from "./AssumptionsContext";
 import CapitalVsReturn from "./CapitalVsReturn";
 import { Card, StatTile, type Tone } from "./cards";
 import InvestmentBreakdown from "./InvestmentBreakdown";
@@ -105,6 +105,26 @@ function OtherViews({ onNavigate }: Pick<PanelProps, "onNavigate">) {
   );
 }
 
+/** What lies behind the results. It only reads the numbers, so while an input moves it catches up when there is time. */
+const BehindTheResults = memo(function BehindTheResults({ onNavigate }: Pick<PanelProps, "onNavigate">) {
+  const metrics = useWorkspaceMetrics();
+  return (
+    <div className={SPACE.stack}>
+      <div className="grid lg:grid-cols-2 gap-4">
+        <MonthlyRentSplit metrics={metrics} />
+        <CapitalVsReturn summary={metrics.capitalReturn} />
+      </div>
+      <ReturnMeasures metrics={metrics} />
+      <div className="grid lg:grid-cols-2 gap-4">
+        <PurchaseCostBreakdown />
+        <AffordabilityCheck />
+      </div>
+      <InvestmentBreakdown metrics={metrics} />
+      <OtherViews onNavigate={onNavigate} />
+    </div>
+  );
+});
+
 export default function InvestmentModel({ onNavigate }: PanelProps) {
   const metrics = useWorkspaceMetrics();
   return (
@@ -117,19 +137,9 @@ export default function InvestmentModel({ onNavigate }: PanelProps) {
         description="Change an input and every figure updates at once: here, on the Overview and in every scenario."
       />
       <ModelWorkspace metrics={metrics} />
-      <div className={SPACE.stack}>
-        <div className="grid lg:grid-cols-2 gap-4">
-          <MonthlyRentSplit metrics={metrics} />
-          <CapitalVsReturn summary={metrics.capitalReturn} />
-        </div>
-        <ReturnMeasures metrics={metrics} />
-        <div className="grid lg:grid-cols-2 gap-4">
-          <PurchaseCostBreakdown />
-          <AffordabilityCheck />
-        </div>
-        <InvestmentBreakdown metrics={metrics} />
-        <OtherViews onNavigate={onNavigate} />
-      </div>
+      <DeferredAssumptions>
+        <BehindTheResults onNavigate={onNavigate} />
+      </DeferredAssumptions>
     </div>
   );
 }

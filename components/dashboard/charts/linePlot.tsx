@@ -8,6 +8,7 @@
  * is decoration for the eye; LineChart says the same in words.
  */
 
+import { useRef } from "react";
 import { clearerBottomCorner, linePath, type PlotLine } from "../../../lib/chartPlot";
 import { COLORS, TINT, alpha } from "../theme";
 import styles from "./charts.module.css";
@@ -103,20 +104,35 @@ interface PlotLinesProps {
 
 /** The lines themselves. They travel to new figures; the points they carry travel with them. */
 export function PlotLines({ area, series, lines, xs, active, hasAreaFill, isProjected }: PlotLinesProps) {
-  const shown = useGlidingLines(lines);
+  const areaRef = useRef<SVGPathElement>(null);
+  const lineRefs = useRef<(SVGPathElement | null)[]>([]);
+  const pointRefs = useRef<(SVGCircleElement | null)[]>([]);
+  const markRefs = useRef<(SVGCircleElement | null)[]>([]);
   const span = area.bottom - area.top;
-  const ys = shown.map((line) => line.heights.map((height) => area.bottom - height * span));
   const last = xs.length - 1;
   const marked = active ?? last;
+  const place = (drawn: PlotLine[]) => drawn.map((line) => line.heights.map((height) => area.bottom - height * span));
+  const areaPath = (line: number[]) => `${linePath(xs, line)} L${xs[last].toFixed(1)} ${area.bottom} L${xs[0].toFixed(1)} ${area.bottom} Z`;
+  const draw = (drawn: PlotLine[]) => {
+    const moved = place(drawn);
+    areaRef.current?.setAttribute("d", areaPath(moved[0]));
+    pointRefs.current.forEach((point, i) => point?.setAttribute("cy", String(moved[0][i])));
+    moved.forEach((line, i) => {
+      lineRefs.current[i]?.setAttribute("d", linePath(xs, line));
+      markRefs.current[i]?.setAttribute("cy", String(line[marked]));
+    });
+  };
+  const ys = place(useGlidingLines(lines, draw));
   const hasRecordedPoints = !isProjected && series.length === 1 && xs.length <= MAX_MARKED_POINTS;
   return (
     <svg width={area.width} height={area.height} viewBox={`0 0 ${area.width} ${area.height}`} aria-hidden="true" className={`${styles.layer} ${isProjected ? styles.appear : styles.trace}`}>
       {hasAreaFill && last > 0 && (
-        <path d={`${linePath(xs, ys[0])} L${xs[last].toFixed(1)} ${area.bottom} L${xs[0].toFixed(1)} ${area.bottom} Z`} fill={series[0].color} fillOpacity={TINT.areaFill} />
+        <path ref={areaRef} d={areaPath(ys[0])} fill={series[0].color} fillOpacity={TINT.areaFill} />
       )}
       {series.map((item, i) => (
         <path
           key={item.key}
+          ref={(node) => { lineRefs.current[i] = node; }}
           d={linePath(xs, ys[i])}
           fill="none"
           stroke={item.color}
@@ -126,9 +142,9 @@ export function PlotLines({ area, series, lines, xs, active, hasAreaFill, isProj
           strokeLinecap={item.dashed ? "butt" : "round"}
         />
       ))}
-      {hasRecordedPoints && ys[0].map((y, i) => <circle key={i} cx={xs[i]} cy={y} r={RECORDED_POINT_RADIUS} fill={series[0].color} />)}
+      {hasRecordedPoints && ys[0].map((y, i) => <circle key={i} ref={(node) => { pointRefs.current[i] = node; }} cx={xs[i]} cy={y} r={RECORDED_POINT_RADIUS} fill={series[0].color} />)}
       {series.map((item, i) => (
-        <circle key={item.key} cx={xs[marked]} cy={ys[i][marked]} r={active === null ? LAST_POINT_RADIUS : LAST_POINT_RADIUS + 0.5} fill={item.color} stroke={COLORS.paper} strokeWidth="2" />
+        <circle key={item.key} ref={(node) => { markRefs.current[i] = node; }} cx={xs[marked]} cy={ys[i][marked]} r={active === null ? LAST_POINT_RADIUS : LAST_POINT_RADIUS + 0.5} fill={item.color} stroke={COLORS.paper} strokeWidth="2" />
       ))}
     </svg>
   );

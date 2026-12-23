@@ -10,6 +10,9 @@
  *   every transform animation below into an instant change for people who
  *   ask their system for less motion (opacity still fades, briefly).
  * - ViewTransition: each view slides in from the side the reader moved to.
+ *   Its entrance is CSS (.ws-in-* in app/globals.css): it stays smooth while
+ *   the new view is being drawn, and a page from the server is not blank
+ *   until its scripts have loaded.
  * - Collapse: a panel that slides open and shut.
  * - Reveal: a block that fades up the first time it scrolls into view,
  *   optionally staggered by its index in a group.
@@ -20,7 +23,7 @@
  */
 
 import { AnimatePresence, MotionConfig, motion, useAnimate, type Transition } from "framer-motion";
-import { useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { DURATION_MS, ENTRANCE_RISE_PX, ENTRANCE_TOTAL_MS, INTERACTION_MS, SLIDE_MS, STAGGER_STEP_MS, staggerDelayMs } from "../../lib/motion";
 
 /** The curves from lib/motion.ts, as Framer beziers: out for arrivals, in and out for changes of size or place. */
@@ -33,8 +36,8 @@ export const seconds = (ms: number) => ms / 1000;
 export const MARKER_MOVE: Transition = { duration: seconds(INTERACTION_MS.tab), ease: EASE_LAYOUT };
 
 /** Where a view enters from. */
-const ENTER_FROM = { left: { x: -ENTRANCE_RISE_PX, y: 0 }, right: { x: ENTRANCE_RISE_PX, y: 0 }, below: { x: 0, y: ENTRANCE_RISE_PX } } as const;
-export type EnterFrom = keyof typeof ENTER_FROM;
+const ENTER_CLASS = { left: "ws-in-left", right: "ws-in-side", below: "ws-in-up" } as const;
+export type EnterFrom = keyof typeof ENTER_CLASS;
 
 /** The most any staggered item waits, so the last one has settled when the entrance should be over. */
 const STAGGER_MAX_MS = ENTRANCE_TOTAL_MS - SLIDE_MS;
@@ -54,6 +57,12 @@ export function WorkspaceMotion({ children }: { children: ReactNode }) {
  */
 export function ViewTransition({ children, subject, from = "below", ...rest }: { children: ReactNode; subject?: string; from?: EnterFrom } & Record<`data-${string}`, string | boolean>) {
   const [scope, animate] = useAnimate<HTMLDivElement>();
+  // From the first render only, and gone once played: another class, or coming back from the print preview, would play the entrance again.
+  const [enterClass, setEnterClass] = useState<string | undefined>(ENTER_CLASS[from]);
+  // On a page from the server it can have played before React was there to hear that it ended.
+  useEffect(() => {
+    if (scope.current.getAnimations().length === 0) setEnterClass(undefined);
+  }, [scope]);
   const shown = useRef(subject);
   useEffect(() => {
     if (shown.current === subject) return;
@@ -61,15 +70,9 @@ export function ViewTransition({ children, subject, from = "below", ...rest }: {
     void animate(scope.current, { opacity: [0.25, 1] }, { duration: seconds(DURATION_MS.slow), ease: "easeOut" });
   }, [animate, scope, subject]);
   return (
-    <motion.div
-      {...rest}
-      ref={scope}
-      initial={{ opacity: 0, ...ENTER_FROM[from] }}
-      animate={{ opacity: 1, x: 0, y: 0, transitionEnd: { transform: "none" } }}
-      transition={{ duration: seconds(SLIDE_MS), ease: EASE_EDITORIAL }}
-    >
+    <div {...rest} ref={scope} className={enterClass} onAnimationEnd={(event) => { if (event.target === event.currentTarget) setEnterClass(undefined); }}>
       {children}
-    </motion.div>
+    </div>
   );
 }
 
@@ -94,6 +97,13 @@ export function Collapse({ isOpen, children, id, className }: { isOpen: boolean;
   );
 }
 
+/**
+ * Written as `transform`, not as Framer's `y`: only the whole property is left to the browser to
+ * move, and a block rises while the page scrolls. For less motion, .ws-reveal in app/globals.css holds it still.
+ */
+const RISE_FROM = { opacity: 0, transform: `translateY(${ENTRANCE_RISE_PX}px)` };
+const RISE_TO = { opacity: 1, transform: "translateY(0px)", transitionEnd: { transform: "none" } };
+
 /** Fades a block up once, when it first comes into view. `index` staggers siblings. */
 export function Reveal({
   children, index = 0, className, as = "div",
@@ -103,8 +113,8 @@ export function Reveal({
     <Component
       // .ws-reveal prints fully visible even if the block was never scrolled to on screen.
       className={className ? `ws-reveal ${className}` : "ws-reveal"}
-      initial={{ opacity: 0, y: ENTRANCE_RISE_PX }}
-      whileInView={{ opacity: 1, y: 0, transitionEnd: { transform: "none" } }}
+      initial={RISE_FROM}
+      whileInView={RISE_TO}
       viewport={{ once: true, margin: "0px 0px -8% 0px" }}
       transition={{ duration: seconds(SLIDE_MS), ease: EASE_EDITORIAL, delay: seconds(staggerDelayMs(index, STAGGER_STEP_MS, STAGGER_MAX_MS)) }}
     >

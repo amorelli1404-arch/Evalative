@@ -35,9 +35,10 @@
  *   chapter h2 when the scroll ends, pushState the hash (click only).
  */
 
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent, type RefObject } from "react";
+import { useEffect, useRef, useState, type MouseEvent, type RefObject } from "react";
 import { CHAPTERS, chapterIndex, chapterNumber, isChapterId, type ChapterId } from "./chapters/chapters";
-import { useActiveChapter } from "./chapters/useActiveChapter";
+import { followChapters, useActiveChapter } from "./chapters/useActiveChapter";
+import { onScrollFrame } from "./light/clock";
 import { flyTo } from "./light/scroll";
 import "./nav.css";
 
@@ -158,7 +159,9 @@ function paintedAt(rail: HTMLElement, x: number, y: number): Sample {
   return hits[0]?.closest<HTMLElement>("[data-theme]")?.dataset.theme === "ink" ? "dark" : "light";
 }
 
-/** Trailing throttle for the tone sampling while scrolling (elementsFromPoint forces style and layout). */
+/** From here on the rail is on the screen (nav.css). */
+const WIDE = "(min-width: 1280px)";
+/** The tone is sampled this often while scrolling (elementsFromPoint forces style and layout). */
 const SAMPLE_THROTTLE_MS = 120;
 
 /**
@@ -167,20 +170,23 @@ const SAMPLE_THROTTLE_MS = 120;
  * chapter changes (only a change re-renders). When the rail straddles two
  * backgrounds (the cover's edge, 01's inset frame) or sits on a photo,
  * `mixed` puts it on the same 88% ink backing it uses inside the film, so
- * it reads everywhere. Not sampled while the film is active (`cinema`):
+ * it reads everywhere. Always from a timer, so never in the middle of a frame
+ * that has just been written. Not sampled while the rail is out of sight (with
+ * the keyboard in it, it is in sight), nor while the film is active (`cinema`):
  * the backing is forced to ink there anyway, and the scrub needs the frames.
  */
-function useThemeUnderRail(railRef: RefObject<HTMLElement>, cinema: boolean, active: ChapterId | null): Under {
+function useThemeUnderRail(railRef: RefObject<HTMLElement>, cinema: boolean, active: ChapterId | null, shown: boolean): Under {
   const [under, setUnder] = useState<Under>({ tone: "light", mixed: false });
-  const cinemaRef = useRef(cinema);
-  cinemaRef.current = cinema;
+  const state = useRef({ cinema, shown });
+  state.current = { cinema, shown };
   const sampleRef = useRef<() => void>(() => undefined);
   useEffect(() => {
+    const wide = window.matchMedia(WIDE);
+    const rail = railRef.current;
     let timer = 0;
+    const idle = () => state.current.cinema || !wide.matches || !(state.current.shown || rail?.contains(document.activeElement));
     const sample = () => {
-      if (cinemaRef.current) return;
-      const rail = railRef.current;
-      if (!rail || typeof document.elementsFromPoint !== "function") return;
+      if (!rail || idle() || typeof document.elementsFromPoint !== "function") return;
       const r = rail.getBoundingClientRect();
       if (r.height < 1) return;
       const x = Math.max(1, Math.round(r.left + Math.min(r.width, 44) / 2));
@@ -190,28 +196,28 @@ function useThemeUnderRail(railRef: RefObject<HTMLElement>, cinema: boolean, act
       const tone: Tone = mixed ? "dark" : (samples[0] as Tone);
       setUnder((prev) => (prev.tone === tone && prev.mixed === mixed ? prev : { tone, mixed }));
     };
-    const schedule = () => {
-      if (!timer)
-        timer = window.setTimeout(() => {
-          timer = 0;
-          sample();
-        }, SAMPLE_THROTTLE_MS);
-    };
     sampleRef.current = sample;
     sample();
-    window.addEventListener("scroll", schedule, { passive: true });
-    window.addEventListener("resize", schedule, { passive: true });
+    const stop = onScrollFrame(() => {
+      if (timer || idle()) return;
+      timer = window.setTimeout(() => {
+        timer = 0;
+        sample();
+      }, SAMPLE_THROTTLE_MS);
+    });
+    rail?.addEventListener("focusin", sample);
     return () => {
-      window.removeEventListener("scroll", schedule);
-      window.removeEventListener("resize", schedule);
-      if (timer) window.clearTimeout(timer);
+      stop();
+      rail?.removeEventListener("focusin", sample);
+      window.clearTimeout(timer);
       sampleRef.current = () => undefined;
     };
   }, [railRef]);
-  // A chapter change or leaving the film: sample at once (no throttle lag on the new background).
+  // A chapter change, coming into sight or leaving the film: at once (no throttle lag), but in a task of its own.
   useEffect(() => {
-    sampleRef.current();
-  }, [active, cinema]);
+    const id = window.setTimeout(() => sampleRef.current(), 0);
+    return () => window.clearTimeout(id);
+  }, [active, cinema, shown]);
   return under;
 }
 
@@ -242,17 +248,19 @@ function useDialogOpen(railRef: RefObject<HTMLElement>): boolean {
 
 export default function ProgressRail() {
   const railRef = useRef<HTMLElement>(null);
-  const { active, progress, overEnd } = useActiveChapter();
+  const tracks = useRef<(HTMLSpanElement | null)[]>([]);
+  const { active, begun, overEnd } = useActiveChapter();
   const cinema = useCinemaActive();
-  const under = useThemeUnderRail(railRef, cinema, active);
   const dialogOpen = useDialogOpen(railRef);
 
+  const activeIndex = active ? chapterIndex(active) : -1;
+  // In 01 it waits a little longer, until the cover's headline and button have scrolled past it.
+  const shown = active !== null && !overEnd && (activeIndex > 0 || begun);
+  const under = useThemeUnderRail(railRef, cinema, active, shown);
   // An ink backing inside the film, and wherever the rail straddles two backgrounds or sits on a photo.
   const panel = cinema || under.mixed;
   const dark = panel || under.tone === "dark";
-  const activeIndex = active ? chapterIndex(active) : -1;
-  // In 01 it waits a little longer, until the cover's headline and button have scrolled past it.
-  const shown = active !== null && !overEnd && (activeIndex > 0 || progress > 0.02);
+  useEffect(() => followChapters(tracks.current, window.matchMedia(WIDE)), []);
 
   const onClick = (e: MouseEvent<HTMLAnchorElement>, id: ChapterId) => {
     if (isModifiedClick(e)) return;
@@ -265,8 +273,6 @@ export default function ProgressRail() {
   const visibility = !shown
     ? "[html.js_&]:opacity-0 [html.js_&]:pointer-events-none focus-within:!opacity-100 focus-within:!pointer-events-auto"
     : "opacity-100";
-
-  const read = activeIndex < 0 ? 0 : Math.min(1, (activeIndex + progress) / (CHAPTERS.length - 1));
 
   return (
     <nav
@@ -283,16 +289,14 @@ export default function ProgressRail() {
         data-panel={panel ? "" : undefined}
         className="rail"
       >
-        <ol style={{ "--read": read } as CSSProperties}>
+        <ol>
           {CHAPTERS.map((ch, i) => {
             const isActive = i === activeIndex;
-            const isDone = activeIndex >= 0 && i < activeIndex;
-            const fill = isActive ? progress : isDone ? 1 : 0;
             return (
               <li key={ch.id}>
                 <a href={`#${ch.id}`} aria-current={isActive ? "location" : undefined} onClick={(e) => onClick(e, ch.id)}>
                   <span aria-hidden="true" className="rail-line">
-                    <span data-rail-track="" style={{ transform: `scaleX(${fill})` }} />
+                    <span ref={(el) => void (tracks.current[i] = el)} data-rail-track="" />
                   </span>
                   <span data-rail-numeral="">{chapterNumber(ch.id)}</span>
                   <span className="sr-only">{"\u00A0"}</span>

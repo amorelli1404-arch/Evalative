@@ -22,10 +22,11 @@ function read(value: string) {
   const found = /^(\D*)([\d,]+(?:\.(\d+))?)(\D*)$/.exec(value);
   if (!found) return null;
   const decimals = found[3]?.length ?? 0;
-  const form = { minimumFractionDigits: decimals, maximumFractionDigits: decimals };
+  // One format for the whole count: toLocaleString would look it up again in every frame.
+  const form = new Intl.NumberFormat("en-US", { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
   return {
     end: Number(found[2].replace(/,/g, "")),
-    write: (n: number) => `${found[1]}${n.toLocaleString("en-US", form)}${found[4]}`,
+    write: (n: number) => `${found[1]}${form.format(n)}${found[4]}`,
   };
 }
 
@@ -53,8 +54,12 @@ export default function Figure({ value, label, play = true, className = "", styl
     if (calm() || root.getBoundingClientRect().top < window.innerHeight) return;
 
     let frame = 0;
+    // Into the same text node, and only when a digit has changed: each change lays the line out again.
+    // A browser that translates the page puts elements of its own there; then the whole content is replaced.
     const say = (text: string) => {
-      box.textContent = text;
+      const letters = box.firstChild;
+      if (letters?.nodeType !== Node.TEXT_NODE || letters !== box.lastChild) box.textContent = text;
+      else if (letters.nodeValue !== text) letters.nodeValue = text;
     };
     // Its place is kept while it grows.
     box.style.minWidth = `${box.offsetWidth}px`;

@@ -19,7 +19,7 @@
 
 import { getImageProps } from "next/image";
 import { useRef, type CSSProperties } from "react";
-import { gsap, useMotionPattern } from "../motion/gsap";
+import { gsap, ScrollTrigger, useMotionPattern } from "../motion/gsap";
 import { PHOTOS, type PhotoKey } from "./photos";
 
 export interface ChapterBackdropProps {
@@ -66,6 +66,21 @@ export default function ChapterBackdrop({ photo, zoom = SETTLE, first }: Chapter
       { scale: zoom.from, transformOrigin: zoom.origin },
       { scale: 1, ease: zoom === SETTLE ? "none" : "power1.out", scrollTrigger: { trigger: rootRef.current, start: "top bottom", end: `top ${zoom.settle}`, scrub: true } },
     );
+    // A layer while the photo changes its size: without it the photo is painted again at every one. No longer than
+    // that: a photo of the window's size in a layer of its own slows every later frame of the chapter down in Safari.
+    // Not for 04: coming back to it from below, that layer would be made at half its size.
+    if (zoom !== SETTLE) return;
+    ScrollTrigger.create({
+      trigger: rootRef.current,
+      start: "top bottom",
+      end: `top ${zoom.settle}`,
+      onToggle: ({ isActive }) => {
+        box.style.willChange = isActive ? "transform" : "";
+      },
+    });
+    return () => {
+      box.style.willChange = "";
+    };
   });
 
   return (
