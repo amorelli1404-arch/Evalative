@@ -7,6 +7,8 @@ const PAGES = [
   { path: "/pricing", title: /Simple prices\. Free to try/i },
   { path: "/about", title: /A straight answer/i },
   { path: "/faq", title: /Frequently asked questions/i },
+  { path: "/contact-sales", title: /For real estate professionals/i },
+  { path: "/property-report", title: /One home\. One clear report/i },
   { path: "/privacy", title: /Privacy/i },
   { path: "/terms", title: /Terms/i },
   { path: "/sign-in", title: /Log in to your account/i },
@@ -131,7 +133,7 @@ test("prices and answers are labelled as what they are", async ({ page }) => {
   expect(about).not.toMatch(/\b(our team|founder|founded in|headquarter)/i);
 
   await page.goto("/faq");
-  expect(await page.locator("main details").count()).toBe(13);
+  expect(await page.locator("main details").count()).toBe(15);
 
   for (const plan of ["pro", "max"]) {
     await page.goto(`/demo-dashboard-${plan}`);
@@ -141,7 +143,7 @@ test("prices and answers are labelled as what they are", async ({ page }) => {
 
 // The owner's rule of 23 Dec 2026: the site says what it does, and does not sound like something being tried out.
 test("no page speaks of what is still to come", async ({ page }) => {
-  for (const path of ["/", "/about", "/pricing", "/faq", "/sign-up"]) {
+  for (const path of ["/", "/about", "/pricing", "/faq", "/contact-sales", "/property-report", "/sign-up"]) {
     await page.goto(path, { waitUntil: "load" });
     await page.locator("details").evaluateAll((all) => all.forEach((el) => el.setAttribute("open", "")));
     expect(await page.locator("body").innerText(), path).not.toMatch(/prototype|coming (soon|next)|\bplanned\b|early version|works today|not (on sale|ready|open|live) yet|waitlist/i);

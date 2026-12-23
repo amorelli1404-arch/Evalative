@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import Link from "next/link";
+import { REPORT_PRICE } from "../../lib/offers";
 import { useSeen } from "./cards/useSeen";
 import Question from "./closing/Question";
 import { useFolds } from "./closing/useFolds";
@@ -46,11 +47,11 @@ const QA = [
   },
   {
     q: "What does it cost?",
-    a: "Nothing today. You can open every dashboard for free, without an account. Pro is $9.99 a month and Max is $19.99 a month, but you can't be charged yet, and you'll see the full terms before you ever pay.",
+    a: `Nothing today. You can open every dashboard for free, without an account. Pro is $9.99 a month and Max is $19.99 a month, but you can't be charged yet, and you'll see the full terms before you ever pay. Need just one report? It's ${REPORT_PRICE}, arranged by email. Real estate professionals get custom pricing.`,
   },
   {
     q: "How does Evalative make money?",
-    a: "Our business is the Pro and Max plans, not commissions or referral fees. We don't sell homes, loans or renovations.",
+    a: "Our business is our plans and reports, not commissions or referral fees. We don't sell homes, loans or renovations.",
   },
 ];
 

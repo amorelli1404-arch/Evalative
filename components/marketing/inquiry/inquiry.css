@@ -1,0 +1,231 @@
+/* The two inquiry pages (InquiryPage.tsx) and their form (InquiryForm.tsx).
+   The look is the sign-in page's: a photo, one sheet of dark glass, outlined
+   fields and one gold pill. */
+
+.evening.evening-page .ask {
+  --veil: 18 11 14; /* the ground (evening.css --ground): the photo ends in it */
+  --field: rgb(255 250 240 / 0.06);
+  --field-line: rgb(255 250 240 / 0.46); /* 3:1 on the sheet */
+  --bad: #ffb4ab;
+  font-family: var(--font-montserrat);
+  color: var(--light);
+}
+.ask__in {
+  position: relative;
+  display: grid;
+  gap: 32px;
+  padding-block: 116px 88px;
+}
+.ask__in::before {
+  content: "";
+  position: absolute;
+  inset: 0 calc(50% - 50vw);
+  z-index: -1;
+  background: linear-gradient(180deg, rgb(var(--veil) / 0.74) 0, rgb(var(--veil) / 0.78) calc(100% - 220px), rgb(var(--veil)) 100%);
+}
+.ask__head .title {
+  max-width: 13ch;
+  font-size: clamp(2.875rem, 1.9rem + 3.6vw, 5rem);
+}
+.ask__price {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+  margin-top: 18px;
+  font-size: 17px;
+  font-weight: 500;
+  color: var(--soft);
+}
+.ask__price .figure {
+  font-size: clamp(2.5rem, 2.1rem + 1.5vw, 3.5rem);
+  color: var(--light);
+}
+.ask__head .lede {
+  margin-top: 14px;
+  max-width: 44ch;
+}
+.ask__sheet {
+  --glass: rgb(28 23 26 / 0.9);
+  padding: 28px 22px 26px;
+}
+.ask__more {
+  display: grid;
+  align-content: start;
+  gap: 32px;
+}
+.ask__lines h2 {
+  font-size: 18px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.ask__lines ul {
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ask__lines li {
+  padding-block: 13px;
+  border-top: 1px solid var(--line-strong);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: pretty;
+}
+.ask__lines .text-link {
+  margin-top: 4px;
+}
+.ask__fine {
+  max-width: 58ch;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--soft);
+}
+
+/* ---- The form ----------------------------------------------------------- */
+.inquiry {
+  display: grid;
+  gap: 20px;
+  margin-top: 24px;
+}
+.inquiry label {
+  display: block;
+  margin-bottom: 8px;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+.inquiry label > span {
+  font-weight: 500;
+  color: var(--soft);
+}
+.inquiry :is(input, select, textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  min-height: 52px;
+  padding: 12px 16px;
+  border: 1px solid var(--field-line);
+  border-radius: 10px;
+  background-color: var(--field);
+  color: var(--light);
+  font-family: inherit;
+  font-size: 16px; /* or iOS zooms into it */
+  font-weight: 500;
+  line-height: 1.5;
+}
+.inquiry select {
+  padding-right: 44px;
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20' fill='none' stroke='%23fffaf0' stroke-width='1.5'%3E%3Cpath d='m5 8 5 5 5-5'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 14px center;
+  background-size: 20px;
+  text-overflow: ellipsis;
+}
+.inquiry option {
+  background-color: #1b1216;
+  color: #fffaf0;
+}
+.inquiry textarea {
+  min-height: 116px;
+  resize: vertical;
+}
+.inquiry :is(input, select, textarea):focus {
+  border-color: var(--gold-text);
+  outline: 1px solid var(--gold-text);
+}
+.inquiry :is(input, select, textarea)[aria-invalid] {
+  border-color: var(--bad);
+}
+/* The browser paints a filled-in field white; the letters stay readable on it. */
+.inquiry input:autofill {
+  -webkit-text-fill-color: var(--light);
+  box-shadow: inset 0 0 0 60px #2b2024;
+}
+.inquiry .mk-btn {
+  justify-self: start;
+}
+.inquiry .mk-btn[aria-disabled] {
+  opacity: 0.7;
+}
+.inquiry__bad {
+  margin-top: 8px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--bad);
+}
+.inquiry__note {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--soft);
+  text-wrap: pretty;
+}
+.inquiry a {
+  color: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+}
+.inquiry__address {
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.inquiry__ready {
+  padding-top: 18px;
+  border-top: 1px solid var(--line-strong);
+  font-size: 16px;
+  line-height: 1.55;
+}
+.inquiry__ready p + p {
+  margin-top: 8px;
+}
+.inquiry__ready pre {
+  max-height: 260px;
+  margin-top: 14px;
+  padding: 14px 16px;
+  overflow: auto;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  font: inherit;
+  font-size: 15px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.inquiry__copied {
+  margin-left: 14px;
+  font-size: 15px;
+  color: var(--soft);
+}
+.inquiry__sent {
+  margin-top: 20px;
+}
+
+@media (min-width: 640px) {
+  .ask__sheet {
+    padding: 36px 40px 34px;
+  }
+}
+@media (min-width: 1024px) {
+  .ask__in {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 500px);
+    grid-template-rows: auto 1fr;
+    gap: 40px clamp(48px, 7vw, 120px);
+    padding-block: 148px 120px;
+  }
+  .ask__sheet {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    align-self: start;
+  }
+  .ask__more {
+    max-width: 600px;
+  }
+}
+@media (forced-colors: active) {
+  .inquiry :is(input, select, textarea) {
+    border-color: ButtonText;
+  }
+}

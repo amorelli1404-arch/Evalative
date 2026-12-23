@@ -7,6 +7,8 @@
 //
 // The ids are addresses (/faq#can-i-export-a-report): do not rename them.
 
+import { REPORT_PRICE } from "../../../../lib/offers";
+
 export interface Question {
   id: string;
   question: string;
@@ -94,6 +96,17 @@ export const GROUPS: Group[] = [
           "Free answers one question at a time, for our sample home. Pro ($9.99 a month) shows all the numbers behind a home: monthly costs and rental return, similar homes and neighborhood facts (example figures), a what-if calculator, a kitchen cost planner and a report to print. Max ($19.99 a month) adds four big decisions side by side, including refinancing, and renovation costs brought up to date.",
       },
       {
+        id: "can-i-get-just-one-report",
+        question: "Can I get just one report?",
+        answer: `Yes. A one-time report covers one property and costs ${REPORT_PRICE}, with no subscription. You can't pay for it on this site: ask for one, and we'll reply by email.`,
+      },
+      {
+        id: "is-there-a-plan-for-professionals",
+        question: "I'm a real estate professional. Is there a plan for me?",
+        answer:
+          "Yes, with custom pricing for agents, brokers, investors and teams. The dashboard already prints reports with your company name and contact details, and compares up to 12 saved properties. For team access or higher volumes, contact Sales.",
+      },
+      {
         id: "can-i-pay-for-pro-or-max-today",
         question: "Do I have to pay today?",
         answer: "No. Nothing is charged today, and you can't buy Pro or Max yet. You can open both sample dashboards for free, without an account.",
@@ -107,7 +120,7 @@ export const GROUPS: Group[] = [
         id: "how-does-evalative-make-money",
         question: "How does Evalative make money?",
         answer:
-          "Our business is the Pro and Max plans, not commissions or referral fees. We don't sell homes, loans or renovations. Nothing we earn depends on what you decide.",
+          "Our business is our plans and reports, not commissions or referral fees. We don't sell homes, loans or renovations. Nothing we earn depends on what you decide.",
       },
     ],
   },

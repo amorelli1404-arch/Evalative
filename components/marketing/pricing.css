@@ -2,8 +2,9 @@
 
    .plans-open    the lake house at dusk, the name, the sheet; below the sheet
                   the photo stands clear
-   .tiers         the sheet of glass with the three plans (PricingSection.tsx,
-                  also on /pricing)
+   .tiers         the sheet of glass with the three plans, and under them the
+                  one-time report and Real Estate Professionals
+                  (PricingSection.tsx, also on /pricing)
    .plans-after   once the waitlist is open: the photo goes out over .founding
                   (FoundingOffer.tsx, also on /pricing) and in it the
                   .waitlist (WaitlistForm.tsx). Until then it goes out at the
@@ -121,6 +122,19 @@
     text-wrap: balance;
   }
 }
+/* The two offers without a subscription, under the plans. */
+.tiers__offers {
+  border-top: 1px solid var(--line-strong);
+}
+.tier--offer .tier__price .figure {
+  font-size: clamp(2.75rem, 2rem + 1.6vw, 3.75rem);
+}
+.tier__note {
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: balance;
+  color: var(--soft);
+}
 .tiers__terms {
   display: grid;
   gap: 14px;
@@ -171,6 +185,21 @@
 }
 /* Room for three. */
 @media (min-width: 1024px) {
+  .tiers__offers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 34px;
+    padding-top: 34px;
+    border-top: 0;
+    position: relative;
+  }
+  .tiers__offers::before {
+    content: "";
+    position: absolute;
+    inset: 0 var(--pad) auto;
+    height: 1px;
+    background-color: var(--line);
+  }
   .tiers {
     --pad: clamp(24px, 2.6vw, 38px);
     padding-block: 34px 30px;
@@ -214,13 +243,28 @@
   .tiers__terms > p {
     padding-inline: calc(var(--pad) + 1px) var(--pad); /* and the hairline between the columns above */
   }
+  .tier.tier--offer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto auto 1fr;
+    grid-row: auto;
+    column-gap: 28px;
+  }
+  .tier--offer .tier__list {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    margin-top: 6px;
+  }
+  .tier--offer .tier__foot {
+    margin-top: 0;
+  }
   @supports (grid-template-rows: subgrid) {
     /* The columns share their rows: every hairline runs level through all three. */
-    .tier {
+    .tiers__plans > .tier {
       display: grid;
       grid-template-rows: subgrid;
     }
-    .tier__list {
+    .tiers__plans .tier__list {
       display: grid;
       grid-row: span 5;
       grid-template-rows: subgrid;

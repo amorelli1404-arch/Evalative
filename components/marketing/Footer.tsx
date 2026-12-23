@@ -12,7 +12,8 @@ import "./closing/footer.css";
  * Shared footer (design brief §2.14). Rendered on every page, so the
  * homepage anchors are written as "/#..." and work from anywhere. /tours
  * is a static HTML rewrite, so it gets a plain <a> (hard navigation), not
- * next/link. No contact details by founder decision.
+ * next/link. No contact details by founder decision: "Contact Sales" leads to
+ * the inquiry form.
  *
  * No hooks, so it can render as a server component. The copyright year is
  * a constant (COPYRIGHT_YEAR in roadmapData.ts), never new Date(): the
@@ -34,6 +35,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
     title: "Company",
     links: [
       { label: "About", href: "/about" },
+      { label: "Contact Sales", href: "/contact-sales" },
       { label: "Privacy", href: "/privacy" },
       { label: "Terms", href: "/terms" },
     ],
@@ -42,6 +44,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
     title: "Product",
     links: [
       { label: "Pricing", href: "/#pricing" },
+      { label: "One-time report", href: "/property-report" },
       { label: "Sample dashboard", href: dashboardHref() },
       { label: "See a sample answer", href: "/#demo" },
       { label: "3D homes", href: "/tours", plain: true },

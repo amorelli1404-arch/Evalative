@@ -19,7 +19,7 @@ import "../../components/marketing/page/pricing-page.css";
  * and billing questions; the homepage has a chapter about them for visitors
  * who are reading through. Metadata: ./layout.tsx.
  *
- *   the lake house   the promise, then the three plans (#pricing)
+ *   the lake house   the promise, then the plans and the two offers without a subscription (#pricing)
  *   dark ground      every feature in one table (#compare)
  *   a house at dusk  what the paid plans add, line by line
  *   dark ground      the reasons, billing questions, and the waitlist once it is open

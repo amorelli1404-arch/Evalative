@@ -10,6 +10,7 @@
 // Every value is in the HTML in words. Where three columns stand side by side,
 // "Included" and "Not included" are drawn as a check mark and a short line.
 
+import Link from "next/link";
 import LineReveal from "../../motion/LineReveal";
 import { PLANS, type Plan } from "../../plans/data";
 
@@ -53,7 +54,8 @@ export default function PlanLedger() {
             <LineReveal text="Compare every feature" />
           </h2>
           <p className="lede">
-            A check mark means it&apos;s part of the plan.
+            A check mark means it&apos;s part of the plan. Need just one answer? Ask for a <Link href="/property-report">one-time report</Link>. Work with
+            clients? See <Link href="/contact-sales">Real Estate Professionals</Link>.
           </p>
         </div>
 

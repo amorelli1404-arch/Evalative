@@ -42,7 +42,7 @@ const ROWS: { feature: string; typical: string; evalative: string }[] = [
   {
     feature: "How it\u2019s paid for",
     typical: "It varies. Often free, and paid for by ads, referral fees or related services",
-    evalative: "Free to try. Our business is the Pro and Max plans, not commissions or referral fees.",
+    evalative: "Free to try. Our business is our plans and reports, not commissions or referral fees.",
   },
 ];
 

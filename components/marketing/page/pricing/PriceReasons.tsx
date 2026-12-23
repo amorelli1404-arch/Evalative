@@ -9,7 +9,7 @@ const REASONS: { title: string; body: string }[] = [
   {
     title: "Paid for by you, not by commissions",
     body:
-      "We don't sell homes, loans or renovations, and we take no commissions or referral fees. The plans are priced for one household.",
+      "We don't sell homes, loans or renovations, and we take no commissions or referral fees. Pro and Max are priced for one household. Professionals get pricing of their own.",
   },
   {
     title: "Try it before you pay",

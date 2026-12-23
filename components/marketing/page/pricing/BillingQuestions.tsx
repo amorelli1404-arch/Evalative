@@ -6,6 +6,7 @@
 // so they work without JavaScript and with find in page; the first is open.
 
 import Link from "next/link";
+import { REPORT_PRICE } from "../../../../lib/offers";
 import LineReveal from "../../motion/LineReveal";
 import { toggleSmoothly } from "./accordion";
 
@@ -17,6 +18,10 @@ const BILLING_FAQ: { question: string; answer: string }[] = [
   {
     question: "Is there anything to cancel?",
     answer: "No. Nothing is charged, so there's nothing to cancel or refund. You'll see the full terms before you ever pay.",
+  },
+  {
+    question: "How do I get a one-time report?",
+    answer: `Ask for one on its page and tell us what you are deciding. A report is ${REPORT_PRICE}. You can't pay for it on this site: we reply by email and agree on everything first.`,
   },
   {
     question: "Can I compare more than one home?",

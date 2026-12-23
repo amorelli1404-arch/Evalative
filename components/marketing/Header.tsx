@@ -28,6 +28,7 @@ import DashboardLink from "./DashboardLink";
 import { onScrollFrame, track } from "./light/clock";
 import { calm } from "./light/hand";
 import { chapterIdFromHref, isModifiedClick, scrollToChapter, useCinemaActive } from "./ProgressRail";
+import { REPORT_PRICE } from "../../lib/offers";
 import { FOUNDING_LIST_CTA, WAITLIST_OPEN } from "./roadmapData";
 import "./nav.css";
 
@@ -861,6 +862,12 @@ const SHEETS: Record<MenuId, (pick: Follow) => ReactNode> = {
         <Link href="/pricing" onClick={(e) => pick(e, "/pricing")} className="nav-more">
           Compare every feature
         </Link>
+        <Link href="/property-report" onClick={(e) => pick(e, "/property-report")} className="nav-more">
+          One-time report, {REPORT_PRICE}
+        </Link>
+        <Link href="/contact-sales" onClick={(e) => pick(e, "/contact-sales")} className="nav-more">
+          For professionals
+        </Link>
         {WAITLIST_OPEN ? (
           <Link href="/#founding-list" onClick={(e) => pick(e, "/#founding-list")} className="nav-more">
             {FOUNDING_LIST_CTA}
@@ -1016,6 +1023,11 @@ function HomeMenu({
           <li>
             <Link href="/pricing" onClick={onLeave}>
               Pricing
+            </Link>
+          </li>
+          <li>
+            <Link href="/contact-sales" onClick={onLeave}>
+              For professionals
             </Link>
           </li>
           <li>

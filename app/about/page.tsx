@@ -160,7 +160,7 @@ export default function AboutPage() {
             <LineReveal text="We don't take commissions or referral fees." start={IN_VIEW} className="about-stand__second" />
           </h2>
           <StaggerRise className="about-stand__facts">
-            <p data-rise="">Our business is the Pro and Max plans. Nothing we earn depends on what you decide.</p>
+            <p data-rise="">Our business is our plans and reports. Nothing we earn depends on what you decide.</p>
             <p data-rise="">You can check our math. Every answer shows the numbers behind it. In the dashboard, change one and the result updates right away.</p>
           </StaggerRise>
         </div>

@@ -149,7 +149,7 @@ test.describe("in its final state", () => {
     });
   }
 
-  for (const path of ["/pricing", "/about", "/faq", "/privacy", "/terms", "/sign-in", "/no-such-page"]) {
+  for (const path of ["/pricing", "/about", "/faq", "/privacy", "/terms", "/contact-sales", "/property-report", "/sign-in", "/no-such-page"]) {
     test(`every text on ${path} keeps AA contrast`, async ({ page }) => {
       await page.goto(path, { waitUntil: "load" });
       await page.addStyleTag({ content: HIDE_TEXT });
