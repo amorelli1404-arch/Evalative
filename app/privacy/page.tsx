@@ -5,29 +5,29 @@ import LegalDocument, { type LegalSection } from "../../components/marketing/pag
  *
  * Privacy Policy. Payments, refreshes and the decision journal are not
  * live, so everything about them is written as future ("once paid plans
- * open", "when refreshes launch"). The data-sources paragraph was already
- * future tense and is kept as is. Page metadata lives in ./layout.tsx.
+ * open", "when monthly updates launch"). So is the data-sources paragraph: it names
+ * the sources the backend is written for. Page metadata lives in ./layout.tsx.
  */
 
 const SECTIONS: LegalSection[] = [
   {
     heading: "Overview",
     body: [
-      "Evalative (\"we\", \"us\") provides automated property evaluations. It is a working prototype: today every figure is sample data on a fixed sample home. This policy explains what information we collect when you use our site and service, how we use it, and the choices you have. It applies to evalative.com and the app itself.",
+      "Evalative (\"we\", \"us\") provides automated property evaluations. It is a working prototype: today every result comes from a sample home, sample market data or numbers you type in yourself. This policy explains what information we collect when you use our site and service, how we use it, and the choices you have. It applies to evalative.com and the app itself.",
     ],
   },
   {
     heading: "Information we collect",
     body: [
       "Account information: your email address and the sign-in details handled by our sign-in provider. Once paid plans open, billing details will be handled by a payment processor, and we won't store full card numbers ourselves.",
-      "Property information you submit: details you enter about a property, such as an address or condition survey answers, where a feature asks for them.",
+      "Property information you submit: details you enter about a property, such as an address or answers about its condition, where a feature asks for them.",
       "Technical data: our hosting provider handles your IP address and browser details to deliver the site. We don't track which pages you view or which features you use.",
     ],
   },
   {
     heading: "How we use your information",
     body: [
-      "To generate your property evaluations. When refreshes and the decision journal launch, also to refresh your evaluations and keep your journal.",
+      "To generate your property evaluations. When monthly updates and the decision journal launch, also to update your figures and keep your journal.",
       "To answer support requests and, once paid plans open, to run your subscription, including billing and renewals.",
       "To send you service updates. Any marketing email would be opt-in, with an unsubscribe link in every message.",
     ],
@@ -41,14 +41,15 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "Data sources & third parties",
     body: [
-      "Evaluations are planned to use public US datasets (such as FRED, Zillow Research, the Redfin Data Center, BLS and the U.S. Census Bureau) and a geocoding service that places your address on a map. We also use standard infrastructure providers for hosting and sign-in, and will use a payment processor once paid plans open. These providers process data on our behalf under their own security and confidentiality obligations, and none of them receive your information for their own marketing use.",
+      "Today we don't look up addresses. When real property data is switched on, we plan to send the address you enter to RentCast, a US property data company, and the address or its map location to the U.S. Census Bureau and to a flood map service run by FEMA or, if that is unavailable, by Esri, a mapping company. We also plan to use published figures from Freddie Mac, the Federal Housing Finance Agency and the Bureau of Labor Statistics, which need no information about you. We'll update this policy before any of this starts.",
+      "We use standard infrastructure providers for hosting and sign-in, and will use a payment processor once paid plans open. These providers process data on our behalf under their own security and confidentiality obligations, and none of them receive your information for their own marketing use.",
       "The 3D drone tours load their scenes and viewer from outside hosts (Amazon CloudFront for SuperSplat, jsDelivr, and Google for fonts and a detection model), which see your IP address when you open a tour. The sample dashboards load a photo from Unsplash and map tiles from OpenStreetMap, which see your IP address when you open those views.",
     ],
   },
   {
     heading: "Data retention",
     body: [
-      "We retain your account and evaluation history for as long as your account is active. If you delete your account, we remove your personal information and submitted property data within a reasonable period, except, once paid plans open, limited billing records we're required to keep for legal or tax purposes.",
+      "We keep your account information for as long as your account is active. Today we don't store your evaluations. Once we do, we'll keep them for the same time. If you delete your account, we remove your personal information and any property data we hold within a reasonable period, except, once paid plans open, limited billing records we're required to keep for legal or tax purposes.",
     ],
   },
   {
@@ -93,5 +94,5 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function PrivacyPage() {
-  return <LegalDocument title="Privacy Policy" updated="December 22, 2026" sections={SECTIONS} />;
+  return <LegalDocument title="Privacy Policy" updated="December 23, 2026" sections={SECTIONS} />;
 }

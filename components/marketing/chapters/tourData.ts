@@ -1,13 +1,13 @@
 // components/marketing/chapters/tourData.ts
 //
-// Data for chapter 01, the virtual drone tour (build-spec §2 and the OWNER
-// FINAL DECISIONS: the tour is chapter 01, right after the hero).
+// Data for chapter 07, the virtual drone tour (build-spec §2; the owner moved
+// it from the first to the last chapter on 23 Dec 2026).
 //
 // The film is OUR render of "Residence | A Place That Never Existed" by
 // Gezin Studio (SuperSplat 79758e9e, CC BY 4.0): a COMPUTER-GENERATED
 // concept home, not a real, scanned or American home. Every price in it is
 // a demo value from the /tours demo (public/tours/tours.html, home id
-// "penthouse"). Copy rule for chapter 01's own text: never "scan", "real
+// "penthouse"). Copy rule for chapter 07's own text: never "scan", "real
 // home", "American home" or "live" (the credit line may use the scene's
 // title).
 //
@@ -380,7 +380,7 @@ export const TOUR_COPY = {
 /**
  * CC BY 4.0 attribution (build-spec §2.4): creator, title, link, licence
  * link and "indicate changes". Shown in every mode. This is the only place
- * chapter 01 may use the scene's own title.
+ * chapter 07 may use the scene's own title.
  */
 export const TOUR_CREDIT = {
   before: "Fly-through rendered by Evalative from ",

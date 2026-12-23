@@ -4,9 +4,9 @@
 //
 // The opener text block every chapter uses:
 //
-//   3 Get your verdict       h2 id="{id}-title" tabIndex={-1}: the number small and
+//   4 See a sample verdict   h2 id="{id}-title" tabIndex={-1}: the number small and
 //                            gold beside the name (aria-hidden), sr-only "Chapter 3: "
-//   Read the four-part …     promise line
+//   A verdict gives you …    promise line
 //   • Sample data            StatusTag(s)
 //   ( Open the full … )      the one primary action
 //

@@ -113,7 +113,7 @@ function AlertsSection({ tier, onNavigate }: PanelProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card titleId="alerts-title" title="Alerts" description="Checked each time you open this page. There are no emails or push notifications yet.">
+      <Card titleId="alerts-title" title="Alerts" description="Checked each time you open this page. They are shown here, not sent by email or as push notifications.">
         <p role="status" className="sr-only">{removedNote}</p>
         <div ref={listRef} tabIndex={-1} role="group" aria-label="Your alerts" style={{ outline: "none" }}>
         <SourcedContent sourced={sourced} subject="your alerts" skeleton={<Skeleton label="Loading your alerts" variant="rows" rows={3} />} onNavigate={onNavigate}>

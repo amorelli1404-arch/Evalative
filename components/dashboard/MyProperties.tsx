@@ -46,9 +46,7 @@ export default function MyProperties(props: PanelProps) {
     activePropertyId: connectedProperty.propertyId,
   });
   const adding = canAddProperty({ rows, isConnecting: connectedProperty.isConnecting });
-  const { accountStatus, records, isLoading } = workspace;
-  // An address that cannot be looked up is not asked for.
-  const canConnect = accountStatus !== "notSwitchedOn";
+  const { accountStatus, canConnect, records, isLoading } = workspace;
   // With none of the account's properties to show, the notice itself offers the sample.
   const isSampleInNotice = accountStatus === "notSwitchedOn" || accountStatus === "signedOut" || accountStatus === "failed";
 

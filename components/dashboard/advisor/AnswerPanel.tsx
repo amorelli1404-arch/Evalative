@@ -10,6 +10,7 @@
  */
 
 import { forwardRef, useId } from "react";
+import { GO } from "../../../lib/advisor/figures";
 import type { ParamControl } from "../../../lib/advisor/params";
 import type { AdvisorAnswer, AdvisorQuestion, AnswerItem, AnswerSource, AnswerStatus, AssumptionSource, QuestionParams } from "../../../lib/advisor/types";
 import { Card, SecondaryButton } from "../cards";
@@ -17,6 +18,7 @@ import type { TabKey } from "../PremiumDashboard";
 import { StatusDot } from "../states";
 import { COLORS, SPACE, TYPE } from "../theme";
 import { DataTag, DataTable, NumberField, PrimaryButton, SourceLine, SourceNote, StatRow, TextAction, type DataTableColumn } from "../ui";
+import { useWorkspace } from "../workspace/WorkspaceProvider";
 
 const SOURCE_LABEL: Record<AssumptionSource, { label: string; color: string }> = {
   live: { label: "Live data", color: COLORS.moss },
@@ -136,7 +138,9 @@ function AskNext({ answer, titleOf, onAsk }: Pick<AnswerPanelProps, "answer" | "
 const AnswerPanel = forwardRef<HTMLHeadingElement, AnswerPanelProps>(function AnswerPanel({ answer, control, onParams, titleOf, onAsk, onNavigate }, headingRef) {
   const note = STATUS_NOTE[answer.status];
   const headingId = useId();
-  const [main, ...others] = answer.actions;
+  const { canConnect } = useWorkspace();
+  const possible = canConnect ? answer.actions : answer.actions.filter((action) => action.label !== GO.connect.label);
+  const [main, ...others] = possible.length === 0 && answer.actions.length > 0 ? [GO.addOwn] : possible;
   return (
     <section aria-labelledby={headingId} className={SPACE.stack}>
       <Card isEmphasised>

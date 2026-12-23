@@ -2,7 +2,7 @@
 
 // components/marketing/verdict/Tabs.tsx
 //
-// Quiet words on a hairline, used by the sheet of chapter 03 and by the
+// Quiet words on a hairline, used by the sheet of chapter 04 and by the
 // sample report. A thin gold line slides to the open one. Arrow keys, Home
 // and End as in every tab list (cards/cards.css).
 

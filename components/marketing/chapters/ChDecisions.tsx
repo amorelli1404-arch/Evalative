@@ -2,10 +2,10 @@
 
 // components/marketing/chapters/ChDecisions.tsx
 //
-// Chapter 02 "Choose your decision": the decision picker and the sample in
+// Chapter 03 "Choose your decision": the decision picker and the sample in
 // one place.
 //
-//   <section id="decisions" data-chapter="02">
+//   <section id="decisions" data-chapter="03">
 //     the photo behind the chapter: none while the visitor chooses (plain
 //       dark ground), then the chosen one from edge to edge (DecisionBackdrop)
 //     the opener: the name, and beside it (from 1024px) the promise

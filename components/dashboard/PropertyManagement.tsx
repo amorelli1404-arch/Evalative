@@ -9,8 +9,8 @@
  * resyncProperty and deleteProperty; nothing here changes how syncing works.
  */
 
-import { useAuth } from "@clerk/nextjs";
 import { useEffect, useId, useRef, useState } from "react";
+import { useAccountService } from "../../lib/api/accountService";
 import { ApiError, deleteProperty, propertySyncState, resyncProperty, type Property } from "../../lib/api/client";
 import { Card, Notice, SecondaryButton } from "./cards";
 import { Collapse } from "./motion";
@@ -72,7 +72,7 @@ interface PropertyManagementProps {
 }
 
 export default function PropertyManagement({ property, onChanged, onRemoved }: PropertyManagementProps) {
-  const { getToken } = useAuth();
+  const { getToken } = useAccountService();
   const [busy, setBusy] = useState<"sync" | "remove" | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
   const [notice, setNotice] = useState<{ text: string; isError: boolean } | null>(null);

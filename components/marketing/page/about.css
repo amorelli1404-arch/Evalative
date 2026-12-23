@@ -108,14 +108,6 @@
   position: absolute;
   inset: 0;
 }
-.about-questions .status-tag {
-  min-height: 44px;
-  margin-top: 4px;
-  font-size: 16px;
-}
-.about-questions li[data-planned] h3 {
-  color: #b9aca2; /* 8:1 */
-}
 
 /* ---- The steps -------------------------------------------------------------------- */
 .about-steps {
@@ -359,10 +351,10 @@ html.motion-ok .about-steps__photo[data-seen] img {
     column-gap: 40px;
     padding-block: 34px;
   }
-  .about-questions :is(p, .text-link, .status-tag) {
+  .about-questions :is(p, .text-link) {
     margin-top: 0;
   }
-  .about-questions :is(.text-link, .status-tag) {
+  .about-questions .text-link {
     justify-self: end;
   }
   .about-steps {
@@ -423,7 +415,7 @@ html.motion-ok .about-steps__photo[data-seen] img {
   }
 }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
-  .about-questions li:not([data-planned]):hover h3 {
+  .about-questions li:hover h3 {
     transform: translateX(14px);
   }
 }

@@ -19,7 +19,7 @@ import "../../components/marketing/page/about.css";
  *
  * What Evalative is, stated as facts about Evalative (never as criticism
  * of agents, lenders or contractors). Behaviour is scoped to the sample
- * demo and sample dashboards: all figures today are sample data. No
+ * demo and sample dashboards: figures today are samples or the visitor's own. No
  * founding-member pricing or scarcity lines, and nothing about people
  * (not confirmed by the founder).
  *
@@ -35,21 +35,20 @@ import "../../components/marketing/page/about.css";
 export const metadata: Metadata = {
   title: "About",
   description:
-    "Evalative is an early-stage, independent project: formula-built verdicts on renovating, selling, renting or buying a home. Working prototype on sample data.",
+    "Evalative is an independent second opinion on renovating, selling, renting or buying a home. See what you can use today and what is planned.",
   alternates: { canonical: "/about" },
 };
 
-/** A question without a `goal` is not built yet. */
-const QUESTIONS: { question: string; answer: string; goal?: string }[] = [
-  { question: "Should I renovate now or wait?", answer: "Compares what a project costs with how much value it adds when you sell.", goal: "renovation_evaluation" },
-  { question: "Should I sell or rent it out?", answer: "Compares selling and investing the money with keeping the home and renting it out.", goal: "sell_vs_rent" },
-  { question: "Should I buy or keep renting?", answer: "Adds up the full cost of each path over the time you plan to stay.", goal: "rent_vs_buy" },
-  { question: "Should I refinance or keep my rate?", answer: "Refinance is planned. It's last in our build order." },
+const QUESTIONS: { question: string; answer: string; href: string; link: string }[] = [
+  { question: "Should I renovate now or wait?", answer: "Compares what a project costs with how much of it comes back when you sell.", href: "/?decision=renovation_evaluation#demo", link: "Try the sample" },
+  { question: "Should I sell or rent it out?", answer: "Compares selling and investing the money with keeping the home and renting it out.", href: "/?decision=sell_vs_rent#demo", link: "Try the sample" },
+  { question: "Should I buy or keep renting?", answer: "Adds up the main costs of each choice over the years you plan to stay.", href: "/?decision=rent_vs_buy#demo", link: "Try the sample" },
+  { question: "Should I refinance or keep my rate?", answer: "Compares your loan with a new one, fees included. Only in the sample Max dashboard for now.", href: "/demo-dashboard-max?view=capital_decision", link: "Try it in Max" },
 ];
 
 const STEPS = [
-  { title: "Pick a decision", body: "Choose what you're weighing and answer one or two questions. Today every answer runs on the same fixed sample home." },
-  { title: "Formulas run the math", body: "Mortgage payments, monthly cash flow, renovation returns and long-term comparisons, all from the same set of numbers." },
+  { title: "Pick a decision", body: "Choose what you're thinking about and answer one or two questions. The demo always uses the same sample home." },
+  { title: "Formulas do the math", body: "Loan payments, monthly costs, the rise in home prices and what a renovation brings back, all worked out from fixed sample figures." },
   { title: "You get a plain answer", body: "A short verdict, the main reason behind it, and the one thing to do next. The full numbers are there if you want them." },
 ];
 
@@ -62,7 +61,7 @@ const { homeValue, monthlyRent, interestRatePercent } = DEFAULT_ASSUMPTIONS;
 const NUMBERS = [
   { k: "Home value", v: usd(homeValue) },
   { k: "Rent a month", v: usd(monthlyRent) },
-  { k: "Rate", v: `${interestRatePercent}%` },
+  { k: "Mortgage rate", v: `${interestRatePercent}%` },
 ];
 
 const STATUS = [
@@ -80,7 +79,7 @@ export default function AboutPage() {
             <h1 id="page-title" tabIndex={-1} data-page-title="" className="title">
               <LineReveal text="A straight answer on your biggest property decisions" start="top bottom" />
             </h1>
-            <p className="lede page-open__lede">Formulas run the numbers. We don&apos;t take commissions or referral fees.</p>
+            <p className="lede page-open__lede">Renovate, sell, rent or buy? We help you compare, and we take no commissions or referral fees.</p>
           </div>
         </div>
       </EveningSection>
@@ -88,11 +87,11 @@ export default function AboutPage() {
       <div data-hour="late" data-theme="ink" className="chapter mk-focus-dark about-ground">
         <StaggerRise className="wrap about-lead">
           <p data-rise="">
-            Evalative is an early-stage, independent project. It gives a second opinion on renovating, selling, renting or buying a home.
+            Evalative is a new, independent service. It gives you a second opinion on renovating, selling, renting or buying a home.
           </p>
           <div data-rise="">
             <StatusTag tone="sample" onDark />
-            <p>Evalative is a working prototype. All figures today are sample data on a fixed sample home.</p>
+            <p>Evalative is a working prototype. Today it runs on sample data or on numbers you type in. It doesn&apos;t look up real homes yet.</p>
           </div>
         </StaggerRise>
 
@@ -101,30 +100,28 @@ export default function AboutPage() {
             <LineReveal text="The questions it answers" start={IN_VIEW} />
           </h2>
           <StaggerRise as="ul" role="list">
-            {QUESTIONS.map(({ question, answer, goal }) => (
-              <li key={question} data-rise="" data-planned={goal ? undefined : ""}>
-                <h3>{question}</h3>
-                <p>{answer}</p>
-                {goal ? (
-                  <Link href={`/?decision=${goal}#demo`} className="text-link">
+            {QUESTIONS.map(({ question, answer, href, link }) => {
+              const To = href.startsWith("/demo-dashboard") ? DashboardLink : Link;
+              return (
+                <li key={question} data-rise="">
+                  <h3>{question}</h3>
+                  <p>{answer}</p>
+                  <To href={href} className="text-link">
                     <span>
-                      Try the sample<span className="sr-only">: {question}</span>
+                      {link}
+                      <span className="sr-only">: {question}</span>
                     </span>
-                  </Link>
-                ) : (
-                  <StatusTag tone="soon" onDark>
-                    Planned
-                  </StatusTag>
-                )}
-              </li>
-            ))}
+                  </To>
+                </li>
+              );
+            })}
           </StaggerRise>
         </section>
 
         <section aria-labelledby="steps-title" className="wrap about-steps">
           <div className="about-steps__text">
             <h2 id="steps-title" className="title">
-              <LineReveal text="How the sample demo works" start={IN_VIEW} />
+              <LineReveal text="How the quick demo works" start={IN_VIEW} />
             </h2>
             <StaggerRise as="ol" role="list">
               {STEPS.map((step, i) => (
@@ -172,10 +169,10 @@ export default function AboutPage() {
             <LineReveal text="We don't take commissions or referral fees." start={IN_VIEW} className="about-stand__second" />
           </h2>
           <StaggerRise className="about-stand__facts">
-            <p data-rise="">We plan to earn money from subscriptions once paid plans open. Nothing is charged today.</p>
+            <p data-rise="">We plan to earn money from subscriptions, once Pro and Max open. Nothing we earn will depend on what you decide.</p>
             <p data-rise="">
-              In the sample dashboards, each result shows its working, so you can see which numbers led to it. Change an assumption there and the
-              figures update straight away.
+              You can check our math. In the sample dashboards, each result shows the numbers behind it. Change one, and the result updates right
+              away.
             </p>
           </StaggerRise>
         </div>
@@ -213,9 +210,9 @@ export default function AboutPage() {
               What the numbers are, and aren&apos;t
             </h2>
             <p>
-              All figures today are sample data on a fixed sample home, not estimates for your property. Once live data is connected, results will
-              be estimates to help you decide. They are not an appraisal, a loan offer, or financial advice. Before you commit to something big,
-              check the numbers with a contractor, lender, or local agent.
+              Today&apos;s results come from a sample home or from numbers you type in. They don&apos;t tell you what your home is worth. Once real data
+              is connected, results will still be estimates. They are not an appraisal, a loan offer or financial advice. Before you commit to
+              something big, check the numbers with a contractor, a lender or a local agent.
             </p>
           </div>
         </section>
@@ -228,8 +225,8 @@ export default function AboutPage() {
           </h2>
           <div>
             <p className="lede">
-              Paid plans aren&apos;t on sale yet, and nothing is charged. Pricing terms will be published before anyone is charged. In the
-              meantime you can explore the sample Pro and Max dashboards.
+              You don&apos;t need an account to look around. Pro and Max aren&apos;t on sale yet, but you can open a sample of each dashboard and type
+              in your own numbers.
             </p>
             <div className="about-end__ways">
               <DashboardLink href="/demo-dashboard-pro?view=overview" {...dashboards}>

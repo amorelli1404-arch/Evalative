@@ -17,7 +17,7 @@ import { buttonProps } from "../../components/marketing/ui";
 
 export const metadata: Metadata = {
   title: "FAQ",
-  description: "Straight answers about Evalative: what works today, what is planned, where the data will come from and how Evalative will make money.",
+  description: "Straight answers about Evalative: what you can use today, what is planned, where the figures come from, what the plans cost and how we make money.",
   alternates: { canonical: "/faq" },
 };
 
@@ -36,8 +36,8 @@ export default function FaqPage() {
           onDark={false}
           lede={
             <p>
-              Evalative is a working prototype. Every figure on the site is sample data on a fixed sample home, and anything
-              not built yet is marked as planned.
+              Evalative is a working prototype. You can try it with a sample home or with your own numbers. Anything you can&apos;t use yet is marked as
+              planned.
             </p>
           }
         />
@@ -51,7 +51,7 @@ export default function FaqPage() {
             </h2>
             <div className="faq-end__ways">
               <Link href="/#demo" className={primary.className} style={primary.style}>
-                <span>Try the sample demo</span>
+                <span>Try the quick demo</span>
               </Link>
               <DashboardLink href="/demo-dashboard-pro?view=overview" className="text-link">
                 Explore the sample dashboards

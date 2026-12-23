@@ -68,11 +68,14 @@ function NoHomes({ onNavigate }: Pick<PanelProps, "onNavigate">) {
 }
 
 function AlertsNote({ onNavigate }: Pick<PanelProps, "onNavigate">) {
+  const { canConnect } = useWorkspace();
   return (
     <Card
       titleId="alerts-note-title"
       title="Alerts"
-      description="Alerts on value, rent or mortgage rates belong to your account and need the server. They are not evaluated while it cannot be reached, and no emails or push notifications are sent."
+      description={canConnect
+        ? "Alerts on value, rent or mortgage rates belong to your account and need the server. They are not evaluated while it cannot be reached, and no emails or push notifications are sent."
+        : "Alerts on value, rent or mortgage rates belong to an account, so the ones shown here are examples."}
       action={<SecondaryButton onClick={() => onNavigate("alerts")}>Go to your alerts</SecondaryButton>}
     />
   );

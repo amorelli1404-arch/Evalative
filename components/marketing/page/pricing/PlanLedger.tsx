@@ -15,8 +15,8 @@ import DashboardLink from "../../DashboardLink";
 import LineReveal from "../../motion/LineReveal";
 import { PLANS, type Plan } from "../../plans/data";
 
-// true = part of the plan and explorable today on sample data;
-// false = not part of the plan; "planned" = part of the plan once built;
+// true = part of the plan, and anyone can try it today in the demo or a sample dashboard;
+// false = not part of the plan; "planned" = part of the plan, but nobody can use it yet;
 // an object shows text, optionally marked planned.
 type CompareValue = boolean | "planned" | { text: string; planned?: boolean };
 type Row = { feature: string } & Record<Plan["id"], CompareValue>;
@@ -26,37 +26,40 @@ const planned = (text: string): CompareValue => ({ text, planned: true });
 const GROUPS: { id: string; title: string; rows: Row[] }[] = [
   {
     id: "today",
-    title: "Open today, on sample data",
+    title: "Anyone can try these today in the samples",
     rows: [
-      { feature: "Public sample demo", free: true, pro: true, max: true },
-      { feature: "Four-part verdict", free: true, pro: true, max: true },
-      { feature: "Confidence score on every answer", free: true, pro: true, max: true },
-      { feature: "Deep-dive dashboard (sample today)", free: false, pro: true, max: true },
-      { feature: "Financial and ROI modeling", free: false, pro: true, max: true },
-      { feature: "Comparative market analysis", free: false, pro: true, max: true },
-      { feature: "What-if scenario builder", free: false, pro: true, max: true },
-      { feature: "Neighborhood analytics", free: false, pro: true, max: true },
-      { feature: "Capital decision engine", free: false, pro: false, max: true },
+      { feature: "Quick demo on a sample home", free: true, pro: true, max: true },
+      { feature: "A clear verdict and the reason for it", free: true, pro: true, max: true },
+      { feature: "The math behind the number", free: true, pro: true, max: true },
+      { feature: "Full dashboard for a home", free: false, pro: true, max: true },
+      { feature: "Monthly costs and rental return", free: false, pro: true, max: true },
+      { feature: "Prices of similar homes nearby", free: false, pro: true, max: true },
+      { feature: "What-if calculator", free: false, pro: true, max: true },
+      { feature: "Neighborhood facts", free: false, pro: true, max: true },
+      { feature: "Can you afford it? check", free: false, pro: true, max: true },
+      { feature: "Kitchen cost planner and contractor brief", free: false, pro: true, max: true },
+      { feature: "A report to print or save as a PDF", free: false, pro: true, max: true },
+      { feature: "Compare homes you type in", free: false, pro: true, max: true },
+      { feature: "Four big decisions, including refinancing", free: false, pro: false, max: true },
+      { feature: "What a renovation costs at today's prices", free: false, pro: false, max: true },
+      { feature: "What if mortgage rates change?", free: false, pro: false, max: true },
     ],
   },
   {
     id: "planned",
-    title: "Planned, not built yet",
+    title: "Planned, not ready to use yet",
     rows: [
       {
-        feature: "Evaluations (sample data during the prototype)",
+        feature: "Verdicts based on real market data",
         free: planned("3 a month"),
         pro: planned("Unlimited"),
         max: planned("Unlimited"),
       },
-      { feature: "Properties tracked", free: false, pro: planned("1"), max: planned("Up to 5") },
-      { feature: "Monthly refreshes", free: false, pro: "planned", max: "planned" },
-      { feature: "Full Decision Journal history", free: false, pro: "planned", max: "planned" },
-      { feature: "PDF report export", free: false, pro: "planned", max: "planned" },
-      { feature: "Dynamic renovation ROI with material and labor costs", free: false, pro: false, max: "planned" },
-      { feature: "Rate sensitivity tracking", free: false, pro: false, max: "planned" },
-      { feature: "Nearby Match", free: false, pro: false, max: "planned" },
-      { feature: "Quarterly deep-dive report", free: false, pro: false, max: "planned" },
+      { feature: "Real homes looked up by address", free: false, pro: planned("1"), max: planned("Up to 5") },
+      { feature: "Monthly updates of your figures", free: false, pro: "planned", max: "planned" },
+      { feature: "Decision journal: a dated record of each verdict", free: false, pro: "planned", max: "planned" },
+      { feature: "Nearby Match: your verdict next to similar homes", free: false, pro: false, max: "planned" },
+      { feature: "A longer report every quarter", free: false, pro: false, max: "planned" },
       { feature: "Early access to new features", free: false, pro: false, max: "planned" },
     ],
   },
@@ -91,9 +94,10 @@ export default function PlanLedger() {
             <LineReveal text="Compare every feature" />
           </h2>
           <p className="lede">
-            Pro and Max aren&apos;t on sale yet. Checked rows can be explored today, on sample data, in the{" "}
-            <Link href="/#demo">sample demo</Link>, the <DashboardLink href="/demo-dashboard-pro?view=overview">sample Pro dashboard</DashboardLink> and the{" "}
-            <DashboardLink href="/demo-dashboard-max?view=overview">sample Max dashboard</DashboardLink>. Rows marked Planned aren&apos;t built yet or still need live data; the sample Max dashboard shows early versions of a few of them on sample figures.
+            A check mark means the feature is part of that plan. You can try all of those today, without an account, in the{" "}
+            <Link href="/#demo">quick demo</Link>, the <DashboardLink href="/demo-dashboard-pro?view=overview">sample Pro dashboard</DashboardLink> and the{" "}
+            <DashboardLink href="/demo-dashboard-max?view=overview">sample Max dashboard</DashboardLink>. Market figures there are samples. Rows marked
+            Planned can&apos;t be used yet.
           </p>
         </div>
 
@@ -112,7 +116,7 @@ export default function PlanLedger() {
 
           <table>
             <caption className="sr-only">
-              What the Free, Pro and Max plans include. Pro and Max are not on sale yet; rows marked Planned are not built yet.
+              What the Free, Pro and Max plans include. Pro and Max are not on sale yet; rows marked Planned can&apos;t be used yet.
             </caption>
             <thead>
               <tr>

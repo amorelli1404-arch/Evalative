@@ -1,4 +1,4 @@
-import { expect, isMobileProject, scrollIntoChapter, scrollToY, test } from "./fixtures";
+import { CHAPTER_IDS, expect, isMobileProject, scrollIntoChapter, scrollToY, test } from "./fixtures";
 
 // T3: desktop progress rail (>= 1280px).
 test.beforeEach(({}, info) => {
@@ -12,7 +12,7 @@ test("rail hidden over the cover, tracks the active chapter, focuses headings", 
 
   await scrollIntoChapter(page, "verdict", 300);
   await expect(rail.locator('a[href="#verdict"]')).toHaveAttribute("aria-current", "location");
-  await expect(rail.locator('a[href="#verdict"]')).toContainText("3");
+  await expect(rail.locator('a[href="#verdict"]')).toContainText("4");
   await expect(rail).toHaveCSS("opacity", "1");
 
   await rail.locator('a[href="#independence"]').click();
@@ -24,21 +24,21 @@ test("the rail never sits on the cover's headline or button", async ({ page }) =
   await page.goto("/");
   const seen: string[] = [];
   let shown = false;
-  // Around the point where 01 reaches the middle of the window.
-  const from = await page.locator("#tours").evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY - window.innerHeight / 2) - 60);
+  // Around the point where chapter 1 reaches the middle of the window.
+  const from = await page.locator(`#${CHAPTER_IDS[0]}`).evaluate((el) => Math.round(el.getBoundingClientRect().top + window.scrollY - window.innerHeight / 2) - 60);
   for (let y = from; y <= from + 300; y += 15) {
     await scrollToY(page, y, 340); // the rail fades for 280 ms
-    const { opacity, gap } = await page.evaluate(() => {
+    const { opacity, gap } = await page.evaluate((first) => {
       const rail = document.querySelector("[data-progress-rail]")!;
       // The cover stays: what one sees of its copy ends where the first chapter begins.
       const copy = document.querySelector(".cover-copy")!.getBoundingClientRect();
-      const chapter = document.querySelector("#tours")!.getBoundingClientRect().top;
+      const chapter = document.getElementById(first)!.getBoundingClientRect().top;
       const seen = Math.min(copy.bottom, chapter);
       return {
         opacity: Number(getComputedStyle(rail).opacity),
         gap: seen > copy.top ? rail.getBoundingClientRect().top - seen : 1,
       };
-    });
+    }, CHAPTER_IDS[0]);
     if (opacity > 0.05 && gap < 0) seen.push(`scroll ${y}: ${Math.round(gap)}px`);
     shown ||= opacity > 0.95;
   }

@@ -12,7 +12,7 @@
 //       <h3><button aria-expanded>       the question; the whole photo can be pressed
 //       <div>                            the line and the button, of the open one only
 //
-// Refinancing is not built: a dimmed photo that says "Planned" and holds
+// Refinancing is not in the demo yet: a dimmed photo that says "Planned" and holds
 // no control.
 //
 // Nothing is laid out again while one opens: every photo has the size it has
@@ -119,7 +119,7 @@ export default function DecisionGallery({ open, onOpen, onStart, away }: Decisio
                   <h3>{words}</h3>
                   <div className="choice__soon">
                     <StatusTag tone="soon" onDark>
-                      Planned
+                      In the Max sample only
                     </StatusTag>
                     <span className="sr-only">{d.gets}</span>
                   </div>
@@ -129,7 +129,7 @@ export default function DecisionGallery({ open, onOpen, onStart, away }: Decisio
           );
         })}
       </ul>
-      <p className="choices__note">Illustrative photos. The demo runs on one sample home; it doesn&apos;t look up addresses yet.</p>
+      <p className="choices__note">Illustrative photos. The demo uses one sample home. It doesn&apos;t look up real addresses yet.</p>
     </div>
   );
 }

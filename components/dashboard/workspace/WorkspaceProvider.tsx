@@ -44,6 +44,8 @@ export interface WorkspaceValue {
   isAccountUnavailable: boolean;
   /** Why, and whether an earlier list is still being shown: a service that is not switched on is not a failed request. */
   accountStatus: AccountStatus;
+  /** Whether a home can be added by address. An address that cannot be looked up is not asked for. */
+  canConnect: boolean;
   /** What to tell the user about it; null when all is well. Shown by ../AccountNotice. */
   accountMessage: AccountMessage | null;
   /** Settles once both have answered; a failed reload is not thrown. */
@@ -340,7 +342,7 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
   const accountError = properties.liveError ?? portfolioSource.liveError;
   const message = useMemo(() => accountMessage(status, accountError), [status, accountError]);
   const value = useMemo<WorkspaceValue>(
-    () => ({ prefs, updatePrefs, records, portfolio, isLoading, isAccountUnavailable, accountStatus: status, accountMessage: message, refresh, saveProblem, setSaveProblem, openRecord, closeRecord, adoptOwnRecord, commandScope, setCommandScope }),
+    () => ({ prefs, updatePrefs, records, portfolio, isLoading, isAccountUnavailable, accountStatus: status, canConnect: status !== "notSwitchedOn", accountMessage: message, refresh, saveProblem, setSaveProblem, openRecord, closeRecord, adoptOwnRecord, commandScope, setCommandScope }),
     [prefs, updatePrefs, records, portfolio, isLoading, isAccountUnavailable, status, message, refresh, saveProblem, openRecord, closeRecord, adoptOwnRecord, commandScope],
   );
   return <WorkspaceContext.Provider value={value}>{children}</WorkspaceContext.Provider>;

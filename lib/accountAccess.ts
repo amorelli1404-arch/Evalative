@@ -59,8 +59,8 @@ export function accountMessage(status: AccountStatus, error: unknown): AccountMe
       return null;
     case "notSwitchedOn":
       return {
-        title: "Properties saved to an account are not available yet",
-        detail: "Homes you keep in this browser and the sample analysis both work today.",
+        title: "Your homes are saved in this browser",
+        detail: "Add one with your own figures, or look around the sample analysis first.",
         canRetry: false,
       };
     case "outdated":

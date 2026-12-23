@@ -1,5 +1,5 @@
 import { readFileSync } from "node:fs";
-import { WORDMARK, WORDMARK_INK, WORDMARK_LETTERS } from "../components/marketing/brand/wordmark";
+import { WORDMARK, WORDMARK_INK, WORDMARK_LETTERS } from "../components/marketing/brand/outlines";
 import { expect, test } from "./fixtures";
 
 // The team's wordmark is the only logo.

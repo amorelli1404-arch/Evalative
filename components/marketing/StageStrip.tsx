@@ -24,14 +24,14 @@ export function coverLedgerItems(): LedgerItem[] {
   return [
     { k: "Stage", v: fact("Stage", "Working prototype") },
     { k: "Data", v: "Sample home" },
-    { k: "Payments", v: fact("Payments", "Not live yet") },
+    { k: "Payments", v: fact("Payments", "Not open yet") },
     { k: "Photo", v: "Los Angeles, not the sample home" },
   ].filter((item) => item.v !== "");
 }
 
 export default function StageStrip() {
   return (
-    <div role="group" aria-label="Company stage" className="cover-status" data-quiet="">
+    <div role="group" aria-label="What to know today" className="cover-status" data-quiet="">
       <dl>
         {coverLedgerItems().map((item) => (
           <div key={item.k}>

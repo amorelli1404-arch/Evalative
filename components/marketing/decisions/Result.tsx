@@ -12,8 +12,8 @@ import { Button, StatusTag } from "../ui";
 import { GOAL_LABEL } from "./decisions";
 import type { DemoResult } from "./demoResult";
 
-/** Where "7-year horizon" starts in the place line: those words stay on one line. */
-const HORIZON_AT = SAMPLE_PLACE.lastIndexOf(", ") + 2;
+/** Where "kept for 7 years" starts in the place line: those words stay on one line. */
+const YEARS_AT = SAMPLE_PLACE.lastIndexOf(", ") + 2;
 
 export interface ResultProps {
   result: DemoResult;
@@ -24,7 +24,7 @@ export interface ResultProps {
 /** The forwarded ref is the heading, which takes focus when the verdict is ready. */
 const Result = forwardRef<HTMLHeadingElement, ResultProps>(function Result({ result, onRestart, onOpenReport }, headingRef) {
   const { goal, project, content, inputs, formula } = result;
-  // Too little data: no figure and no score, only words.
+  // A figure is missing: no number and no score, only words.
   const refused = content.confidence === null;
   return (
     <article aria-labelledby="demo-result-heading" className="outcome mk-swap">
@@ -35,8 +35,8 @@ const Result = forwardRef<HTMLHeadingElement, ResultProps>(function Result({ res
         <StatusTag tone="sample" onDark />
         <p>
           {project ? <span className="block">{project}</span> : null}
-          {SAMPLE_PLACE.slice(0, HORIZON_AT)}
-          <span className="whitespace-nowrap">{SAMPLE_PLACE.slice(HORIZON_AT)}</span>
+          {SAMPLE_PLACE.slice(0, YEARS_AT)}
+          <span className="whitespace-nowrap">{SAMPLE_PLACE.slice(YEARS_AT)}</span>
         </p>
       </div>
 
@@ -61,14 +61,14 @@ const Result = forwardRef<HTMLHeadingElement, ResultProps>(function Result({ res
           <dt>Confidence</dt>
           <dd>
             <strong>{refused ? content.confidenceNote : `${content.confidence}%`}</strong>
-            {refused ? null : <span>A sample score. Below a set minimum, the card is designed to give no verdict at all.</span>}
+            {refused ? null : <span>An example score. It doesn&apos;t say how likely this answer is to be right.</span>}
           </dd>
         </div>
       </dl>
 
       <details className="outcome__math">
         <summary>
-          <span className="text-link">Show the inputs and formula</span>
+          <span className="text-link">Show how we got this number</span>
         </summary>
         <dl>
           {inputs.map(([k, v]) => (
@@ -83,7 +83,7 @@ const Result = forwardRef<HTMLHeadingElement, ResultProps>(function Result({ res
             <li key={line}>{line}</li>
           ))}
         </ul>
-        <p>Inputs are fixed sample values, not data about any real address.</p>
+        <p>These are fixed sample figures, not facts about a real address.</p>
       </details>
 
       <p className="outcome__small">Sample data on a sample home. An estimate, not an appraisal or financial advice.</p>

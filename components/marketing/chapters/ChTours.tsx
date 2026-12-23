@@ -2,7 +2,7 @@
 
 // components/marketing/chapters/ChTours.tsx
 //
-// Chapter 1, "Virtual drone tours", right after the cover:
+// Chapter 7, "Virtual drone tours", the last one before the closing page:
 //   1. Opener: the name, the promise line and the demo tag, short, in the
 //      film's own light (a blurred still), so that the film comes soon.
 //   2. The film (motion/CinematicTour), edge to edge, driven by the scroll.

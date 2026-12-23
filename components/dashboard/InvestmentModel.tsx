@@ -26,6 +26,7 @@ import { SPACE } from "./theme";
 import { SectionHeader, TextAction, formatSignedCurrency } from "./ui";
 import { useWorkspaceMetrics, type WorkspaceMetrics } from "./useWorkspaceMetrics";
 import type { PanelProps } from "./PremiumDashboard";
+import { useWorkspace } from "./workspace/WorkspaceProvider";
 
 const LENDER_MIN_DSCR = 1.2;
 
@@ -92,12 +93,13 @@ function ReturnMeasures({ metrics }: { metrics: WorkspaceMetrics }) {
 
 function OtherViews({ onNavigate }: Pick<PanelProps, "onNavigate">) {
   const { connectedProperty } = useAssumptions();
+  const { canConnect } = useWorkspace();
   const isSynced = connectedProperty.property?.data_sync_status === "synced";
   return (
     <div className="no-print flex flex-wrap gap-x-6 gap-y-2">
       {isSynced ? (
         <TextAction onClick={() => onNavigate("metrics")}>Compare with this property&apos;s synced data</TextAction>
-      ) : (
+      ) : (canConnect || connectedProperty.propertyId) && (
         <TextAction onClick={() => onNavigate("properties")}>{connectedProperty.propertyId ? "See this property's sync status" : "Connect a property for real-data metrics"}</TextAction>
       )}
       <TextAction onClick={() => onNavigate("simulator")}>Conservative, expected and optimistic cases</TextAction>

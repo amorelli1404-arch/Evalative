@@ -37,7 +37,7 @@ async function checkImages(page: Page, dpr: number) {
 
   // Sharpness: the chosen srcset width covers the drawn width at this DPR,
   // capped at the master's own width (next/image never enlarges; e.g. the
-  // 05 portrait master is 1200 px wide by spec, so a 3x phone cannot get more).
+  // independence's portrait master is 1200 px wide by spec, so a 3x phone cannot get more).
   const soft = await page.evaluate(async (ratio) => {
     const masterWidth = async (src: string) => {
       const probe = new Image();

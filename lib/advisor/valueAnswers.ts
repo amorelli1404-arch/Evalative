@@ -16,7 +16,6 @@ import type { AdvisorContext, AdvisorListing, AnswerBody, AnswerFigure, AnswerIt
 const VALUATION_SOURCE = "RentCast automated valuation";
 const NOT_AN_APPRAISAL = "This is an estimate, not an appraisal. It does not know the condition of the home.";
 const LISTINGS_SHOWN = 3;
-const CONNECT = { label: "Connect the address in My Properties", tab: "properties" } as const;
 
 function priceFigure(ctx: AdvisorContext): AnswerFigure[] {
   if (!hasPrice(ctx) || ctx.evidence.isPriceFromValuation) return [];
@@ -24,7 +23,7 @@ function priceFigure(ctx: AdvisorContext): AnswerFigure[] {
 }
 
 function ownValue(ctx: AdvisorContext): AnswerBody {
-  if (!hasPrice(ctx)) return { ...noPrice(ctx, "Saying anything about value"), actions: [{ ...GO.figures, label: "Enter the price under Investment" }, CONNECT] };
+  if (!hasPrice(ctx)) return { ...noPrice(ctx, "Saying anything about value"), actions: [{ ...GO.figures, label: "Enter the price under Investment" }, GO.connect] };
   return {
     status: "partial",
     headline: `There is no valuation of this home; the only price here is the ${money(ctx.assumptions.homeValue)} you entered.`,
@@ -32,7 +31,7 @@ function ownValue(ctx: AdvisorContext): AnswerBody {
     assumptions: assumptionRows(ctx, ["homeValue"]),
     sources: [ownSource(ctx)],
     gaps: ["This home is kept in this browser and has not been matched to an address, so its price has not been checked.", "The comparables shown beside it are samples, so no estimate is made from them."],
-    actions: [CONNECT, GO.figures],
+    actions: [GO.connect, GO.figures],
   };
 }
 
@@ -69,7 +68,7 @@ function comparablesValue(ctx: AdvisorContext, value: number): AnswerBody {
     method: "The average asking price per square foot of the included comparables, multiplied by the living area.",
     sources: [liveSource(ctx, "RentCast comparable listings", null, "Asking prices, not confirmed sale prices.")],
     gaps: [...(isSample ? [] : ["There is no automated valuation for this address."]), NOT_AN_APPRAISAL],
-    actions: [GO.valuation, ...(isSample ? [CONNECT] : [])],
+    actions: [GO.valuation, ...(isSample ? [GO.connect] : [])],
   };
 }
 
@@ -135,7 +134,7 @@ export function answerValueChange(ctx: AdvisorContext): AnswerBody {
     figures,
     ...(figures.length > 0 ? { sources: [ownSource(ctx)] } : {}),
     gaps: [why, ...(figures.length > 0 && !evidence.isPriceFromValuation ? ["The difference above is between two prices you typed in. It is not a change in valuation."] : [])],
-    actions: ctx.kind === "own" || ctx.kind === "sample" ? [CONNECT] : [GO.valuation],
+    actions: ctx.kind === "own" || ctx.kind === "sample" ? [GO.connect] : [GO.valuation],
   };
 }
 
@@ -164,7 +163,7 @@ export function answerComparables(ctx: AdvisorContext): AnswerBody {
       status: "missing",
       headline: "I can't name any, because this home has not been matched to an address.",
       gaps: ["The comparables shown for it elsewhere are samples. They are not near this home."],
-      actions: [CONNECT],
+      actions: [GO.connect],
     };
   }
   const ranked = rankListings(ctx);

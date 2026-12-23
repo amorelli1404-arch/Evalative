@@ -1,5 +1,5 @@
 import { NATIONAL_RECOUP_RATE, computeMockCapitalEvaluation, computeMockEvaluation } from "./mockEvaluation";
-import { DEFAULT_ASSUMPTIONS } from "./premiumTypes";
+import { DEFAULT_ASSUMPTIONS, sellVsRentBreakdown, toCapitalInputs } from "./premiumTypes";
 
 /**
  * lib/marketingSamples.ts
@@ -33,7 +33,7 @@ export const SAMPLE_HOME = {
   label: "Sample home",
   value: DEFAULT_ASSUMPTIONS.homeValue,
   years: DEFAULT_ASSUMPTIONS.holdingYears,
-  summary: `${usd(DEFAULT_ASSUMPTIONS.homeValue)} home, ${DEFAULT_ASSUMPTIONS.interestRatePercent}% rate, ${DEFAULT_ASSUMPTIONS.holdingYears}-year horizon`,
+  summary: `${usd(DEFAULT_ASSUMPTIONS.homeValue)} home, ${DEFAULT_ASSUMPTIONS.interestRatePercent}% rate, kept for ${DEFAULT_ASSUMPTIONS.holdingYears} years`,
 };
 
 function renovationSample(): MarketingSample {
@@ -47,11 +47,17 @@ function renovationSample(): MarketingSample {
     verdict: "Renovate the kitchen now",
     number: `${evaluation.roi_percent}%`,
     numberCaption: `of the ${usd(cost)} cost comes back as home value (${usd(value)})`,
-    reason: `A minor kitchen remodel typically recovers most of its cost; in this sample market, prices run above the national baseline, which lifts the return past 100%. At national averages, which the sample dashboards use, it returns about ${Math.round(NATIONAL_RECOUP_RATE.minor_kitchen_remodel * 100)}%.`,
-    next: `Get two or three written contractor quotes and keep the project near the ${usd(cost)} this estimate assumes.`,
+    reason: `On average, a minor kitchen remodel brings back most of what it costs. This sample assumes higher local prices, which lifts it past 100%. The sample dashboards use the national average, so they show about ${Math.round(NATIONAL_RECOUP_RATE.minor_kitchen_remodel * 100)}%.`,
+    next: `Get two or three written quotes from contractors, and try to stay near the ${usd(cost)} this estimate assumes.`,
     confidence: Math.round(evaluation.confidence_score * 100),
   };
 }
+
+/** A better result in the end can still cost money every month: the reason has to say so. */
+const SHORTFALL =
+  sellVsRentBreakdown(toCapitalInputs(DEFAULT_ASSUMPTIONS)).rentalCashFlow < 0
+    ? " But the rent in this sample doesn't cover all the costs, so you'd add money every month."
+    : "";
 
 function capitalSample(goal: "sell_vs_rent" | "rent_vs_buy"): MarketingSample {
   const { evaluation } = computeMockCapitalEvaluation(goal);
@@ -66,13 +72,13 @@ function capitalSample(goal: "sell_vs_rent" | "rent_vs_buy"): MarketingSample {
       place: SAMPLE_HOME.label,
       verdict: sell ? "Sell and reinvest" : "Rent it out",
       number: `+${usd(advantage)}`,
-      numberCaption: sell ? `ahead of renting it out, over ${years} years` : `ahead of selling, over ${years} years`,
+      numberCaption: sell ? `better off than renting it out, over ${years} years` : `better off than selling, over ${years} years`,
       reason: sell
-        ? "Selling and reinvesting the proceeds is projected to net more than renting it out once the loan, rent, costs, appreciation and selling costs are counted."
-        : "Renting it out is projected to net more than selling once the loan, rent, costs, appreciation and selling costs are counted.",
+        ? "Selling and investing the money is expected to leave you with more than renting the home out, after counting the loan, the rent, the costs and the rise in home prices."
+        : `Renting it out is expected to leave you with more than selling now, mostly because the home gains value.${SHORTFALL}`,
       next: sell
-        ? "Ask two or three local agents for a listing-price opinion before you decide."
-        : "Get a rental estimate from a local property manager to confirm the rent assumption.",
+        ? "Ask two or three local agents what your home would sell for before you decide."
+        : "Ask a local property manager what the home would really rent for.",
       confidence,
     };
   }
@@ -81,13 +87,13 @@ function capitalSample(goal: "sell_vs_rent" | "rent_vs_buy"): MarketingSample {
     id: "rent_vs_buy",
     tab: "Rent or buy",
     place: SAMPLE_HOME.label,
-    verdict: buy ? "Buying is favored" : "Renting is favored",
+    verdict: buy ? "Buying comes out ahead" : "Renting comes out ahead",
     number: `+${usd(advantage)}`,
-    numberCaption: buy ? `ahead of renting, over ${years} years` : `ahead of buying, over ${years} years`,
+    numberCaption: buy ? `better off than renting, over ${years} years` : `better off than buying, over ${years} years`,
     reason: buy
-      ? `Buying saves an estimated ${usd(advantage)} over ${years} years after appreciation, the loan you repay and eventual selling costs.`
-      : `Renting saves an estimated ${usd(advantage)} over ${years} years once the costs of owning are counted.`,
-    next: buy ? "Get pre-approved so you know your real rate before you make an offer." : "Revisit this when rates or local prices move.",
+      ? `Buying comes out about ${usd(advantage)} cheaper over ${years} years, after counting the rise in home prices, the loan you pay down and the cost of selling later.`
+      : `Renting comes out about ${usd(advantage)} cheaper over ${years} years, once the costs of owning are counted.`,
+    next: buy ? "Get pre-approved by a lender, so you know your real rate before you make an offer." : "Look at this again when mortgage rates or local prices change.",
     confidence,
   };
 }

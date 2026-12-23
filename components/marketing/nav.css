@@ -474,7 +474,7 @@ html:not(.js) .header-menu {
 /* Each sheet stands under its own item, as wide as it needs. */
 .nav-sheet {
   --w: 820px;
-  --shift: -60px;
+  --shift: 60px;
   position: absolute;
   z-index: 0;
   top: calc(100% + 10px);
@@ -493,11 +493,11 @@ html:not(.js) .header-menu {
 }
 #nav-how {
   --w: 780px;
-  --shift: -30px;
+  --shift: -10px;
 }
 #nav-pricing {
   --w: 800px;
-  --shift: 44px;
+  --shift: -60px;
 }
 /* The glass itself: a layer of its own, so it can grow from the last sheet's size. */
 .nav-sheet::before {

@@ -1,7 +1,7 @@
 // components/marketing/light/clock.ts
 //
 // One clock for everything that follows the scroll: the menu, the chapter
-// rail, the line in chapter 04, the ring of "back to top". Each of them used
+// rail, the line in "How it works", the ring of "back to top". Each of them used
 // to have its own scroll listener that measured the page after another one had
 // written to it, and the browser had to work the page out three times a frame.
 //

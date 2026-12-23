@@ -336,7 +336,7 @@ function describeFindings(input: AssessmentInput, deltaPercent: number | null, r
   }
 
   if (reliability === "sample") {
-    risk("reliability", "These figures use sample data. Connect the real property before relying on them.");
+    risk("reliability", "These figures use sample data. Check them against the real property before relying on them.");
   } else if (reliability === "low") {
     risk("reliability", "Valuation confidence is limited, so the price comparison may move as more data arrives.");
   }

@@ -15,7 +15,7 @@ const SampleReportModal = dynamic(() => import("./SampleReportModal"), { ssr: fa
 /**
  * components/marketing/InstantSampleReportPreview.tsx
  *
- * The sheet of chapter 03 "Get your verdict" (chapters/ChVerdict.tsx has the
+ * The sheet of chapter 04 "See a sample verdict" (chapters/ChVerdict.tsx has the
  * photo and the opener): the product's output, typeset on dark glass, for the
  * sample home. Every figure comes from lib/marketingSamples.ts, which runs the
  * engine of the interactive demo, so it always matches what a visitor gets
@@ -45,7 +45,7 @@ const TABS = SAMPLE_ORDER.map((id) => {
 });
 
 export interface InstantSampleReportPreviewProps {
-  /** "Try the sample": scroll to the demo (chapter 02). */
+  /** "Try the sample": scroll to the demo (chapter 03). */
   onGetStarted: () => void;
 }
 
@@ -70,7 +70,7 @@ export default function InstantSampleReportPreview({ onGetStarted }: InstantSamp
           active={SAMPLE_ORDER.indexOf(picked)}
           play
           place={SAMPLE_PLACE}
-          note="A sample score. When the data is too thin, the card is designed to say so instead of guessing."
+          note="An example score. It doesn't say how likely this answer is to be right."
         />
       </div>
 

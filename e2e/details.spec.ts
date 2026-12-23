@@ -48,27 +48,27 @@ test("the menu's sheet travels to the item one presses next, and Escape gives th
   const item = (id: string) => nav.locator(`[aria-controls="nav-${id}"]`);
   const box = async (id: string) => (await page.locator(`#nav-${id}`).boundingBox())!;
 
-  await item("tours").click();
-  await expect(page.locator("#nav-tours")).toBeVisible();
-  const first = await box("tours");
   await item("pricing").click();
+  await expect(page.locator("#nav-pricing")).toBeVisible();
+  const first = await box("pricing");
+  await item("tours").click();
   // It never closed in between: the next one takes over from the right.
   await expect(nav).toHaveAttribute("data-side", "right");
-  await expect(item("pricing")).toHaveAttribute("aria-expanded", "true");
-  await expect(page.locator("#nav-tours")).toBeHidden();
-  const second = await box("pricing");
+  await expect(item("tours")).toHaveAttribute("aria-expanded", "true");
+  await expect(page.locator("#nav-pricing")).toBeHidden();
+  const second = await box("tours");
   expect(second.x).toBeGreaterThan(first.x + 40);
   expect(second.x + second.width).toBeLessThanOrEqual(page.viewportSize()!.width);
 
   await page.keyboard.press("Escape");
-  await expect(page.locator("#nav-pricing")).toBeHidden();
-  await expect(item("pricing")).toBeFocused();
+  await expect(page.locator("#nav-tours")).toBeHidden();
+  await expect(item("tours")).toBeFocused();
 
   // Leaving with the keyboard still closes it.
   await page.keyboard.press("Enter");
-  await expect(page.locator("#nav-pricing")).toBeVisible();
+  await expect(page.locator("#nav-tours")).toBeVisible();
   await page.keyboard.press("Shift+Tab");
-  await expect(page.locator("#nav-pricing")).toBeHidden();
+  await expect(page.locator("#nav-tours")).toBeHidden();
 });
 
 test("the phone menu closes on a press elsewhere and when the keyboard leaves it", async ({ page }, info) => {

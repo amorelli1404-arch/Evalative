@@ -62,11 +62,13 @@ function rememberedProperty(accountId: string | null): string | null {
 }
 
 /** What was open when this account was last here, splitting the old shared set the first time. */
-function loadSlot(options: AssumptionParseOptions, accountId: string | null): AssumptionSlot {
-  const propertyId = rememberedProperty(accountId);
-  if (propertyId) {
-    const split = splitSharedAssumptions(browserStore, propertyId, readStorage(LEGACY_SAMPLE_FIGURES_KEY), options);
-    if (split && writeAssumptions(browserStore, propertyId, split.property)) writeAssumptions(browserStore, null, split.sample);
+function loadSlot(options: AssumptionParseOptions, accountId: string | null, canReopen: boolean): AssumptionSlot {
+  // Where it cannot be loaded, it stays remembered for the page that can.
+  const propertyId = canReopen ? rememberedProperty(accountId) : null;
+  const sharedWith = canReopen ? propertyId : readStorage(PROPERTY_ID_STORAGE_KEY);
+  if (sharedWith) {
+    const split = splitSharedAssumptions(browserStore, sharedWith, readStorage(LEGACY_SAMPLE_FIGURES_KEY), options);
+    if (split && writeAssumptions(browserStore, sharedWith, split.property)) writeAssumptions(browserStore, null, split.sample);
   }
   writeStorage(LEGACY_SAMPLE_FIGURES_KEY, null);
   return { propertyId, assumptions: assumptionsForProperty(browserStore, propertyId, options) };
@@ -80,8 +82,11 @@ export interface PersistedAssumptions {
   switchTo: (propertyId: string | null) => void;
 }
 
-/** `options` must keep its identity between renders. `accountId` is undefined until it is known; nothing is read or kept before that. */
-export function usePersistedAssumptions(options: AssumptionParseOptions, accountId: string | null | undefined): PersistedAssumptions {
+/**
+ * `options` must keep its identity between renders. `accountId` is undefined until it is known; nothing is read or
+ * kept before that. Without `canReopen` the page starts on the sample property, whatever an account had open.
+ */
+export function usePersistedAssumptions(options: AssumptionParseOptions, accountId: string | null | undefined, canReopen: boolean): PersistedAssumptions {
   const [slot, setSlot] = useState<AssumptionSlot>({ propertyId: null, assumptions: DEFAULT_ASSUMPTIONS });
   const [loaded, setLoaded] = useState(false);
   const unsavedRef = useRef<AssumptionSlot | null>(null);
@@ -98,9 +103,9 @@ export function usePersistedAssumptions(options: AssumptionParseOptions, account
   useEffect(() => {
     if (accountId === undefined) return;
     flush();
-    setSlot(loadSlot(options, accountId));
+    setSlot(loadSlot(options, accountId, canReopen));
     setLoaded(true);
-  }, [options, accountId, flush]);
+  }, [options, accountId, canReopen, flush]);
 
   useEffect(() => {
     // Closing or leaving the page must not lose the last edits.

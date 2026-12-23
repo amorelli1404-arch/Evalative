@@ -1,15 +1,16 @@
 // components/marketing/chapters/chapters.ts
 //
-// THE single source for the homepage chapters (build-spec §1, §6.1, and the
-// OWNER FINAL DECISIONS of 18 Dec 2026, which put the drone tour first).
+// THE single source for the homepage chapters (build-spec §1, §6.1; the
+// order is the owner's of 23 Dec 2026: who we are and the prices first, the
+// drone tours last, because they are not what we sell yet).
 // The chapter number ("01"), the count ("of 07"), the rail labels, the
 // header chapter label, the mobile menu list and every opener's text all
 // read from this array. Numbers come from ARRAY ORDER: to move a chapter,
 // move its entry (and swap the wrapper in HomePageContent).
 //
-// Order: cover (hero, unnumbered) -> 01 tours -> 02 decisions (with the
-// interactive sample, inner anchor #demo) -> 03 verdict -> 04 how-it-works
-// -> 05 independence -> 06 pricing -> 07 faq.
+// Order: cover (hero, unnumbered) -> 01 independence -> 02 pricing
+// -> 03 decisions (with the interactive sample, inner anchor #demo)
+// -> 04 verdict -> 05 how-it-works -> 06 faq -> 07 tours.
 //
 // Honesty: every promise line here is true today. The tour is a
 // computer-generated concept home with demo prices, never a real, scanned
@@ -41,30 +42,36 @@ export interface ChapterDef {
   tags: { tone: ChapterTagTone; text?: string }[];
   /** The chapter's one primary action. onClick is supplied by the chapter wrapper. */
   cta?: { label: string; href?: string; plain?: boolean };
-  /** Where the primary action renders. "opener" (default) = inside ChapterIntro; "end" = the chapter's own closing block (01 end card, 07 last page). */
+  /** Where the primary action renders. "opener" (default) = inside ChapterIntro; "end" = the chapter's own closing block (tours' end card, the last page). */
   ctaPlacement?: "opener" | "end";
 }
 
 export const CHAPTERS: readonly ChapterDef[] = [
   {
-    id: "tours",
-    name: "Virtual drone tours",
-    promise:
-      "Fly a virtual drone through a computer-generated concept home and watch demo prices land on the furniture. A preview feature, separate from your verdict.",
+    id: "independence",
+    name: "About Evalative",
+    promise: "A second opinion on your home. We take no commissions and no referral fees.",
     theme: "ink",
-    hour: "ember",
-    layout: "film",
-    tags: [
-      { tone: "demo", text: "Demo, computer-generated home" },
-    ],
-    // Rendered in the ink end card (#tours-end) after the film, as a plain <a> (hard navigation).
-    cta: { label: "Fly it yourself", href: "/tours?home=penthouse", plain: true },
-    ctaPlacement: "end",
+    hour: "deep",
+    layout: "full",
+    tags: [],
+    cta: { label: "Compare plans", href: "#pricing" },
+  },
+  {
+    id: "pricing",
+    name: "Plans and pricing",
+    promise: "Look around for free today. Pro and Max aren't on sale yet, so nothing is charged.",
+    theme: "ink",
+    hour: "late",
+    layout: "split",
+    tags: [], // the promise says it, and the Pro and Max cards are tagged
+    // One source of truth for the waitlist's name: "Join" only when the form can store an email (build-spec §1).
+    cta: { label: FOUNDING_LIST_CTA, href: "#founding-list" },
   },
   {
     id: "decisions",
     name: "Choose your decision",
-    promise: "Pick the one you're facing, answer one or two questions, and read a sample verdict right here. No account needed.",
+    promise: "Pick the one you're facing, answer one or two questions, and see the answer for our sample home. No account needed.",
     theme: "ink",
     hour: "dusk",
     layout: "sticky",
@@ -73,8 +80,8 @@ export const CHAPTERS: readonly ChapterDef[] = [
   },
   {
     id: "verdict",
-    name: "Get your verdict",
-    promise: "Read the four-part card: the verdict, the number behind it, the reason and your next step.",
+    name: "See a sample verdict",
+    promise: "A verdict gives you a clear answer, the number behind it, the reason, and what to do next.",
     theme: "ink",
     hour: "blue",
     layout: "split",
@@ -85,47 +92,41 @@ export const CHAPTERS: readonly ChapterDef[] = [
   {
     id: "how-it-works",
     name: "How it works",
-    promise: "Formulas compute every number. In the live version, AI will only write the words around them.",
+    promise: "The answer comes from formulas, and you can see each step.",
     theme: "ink",
     hour: "night",
     layout: "split",
     tags: [
-      { tone: "live", text: "Formulas work today" },
-      { tone: "soon", text: "Live data coming next" },
+      { tone: "live", text: "Works on a sample home" },
+      { tone: "soon", text: "Real data comes later" },
     ],
     cta: { label: "See it on the sample home", href: "#demo" },
   },
   {
-    id: "independence",
-    name: "Independent by design",
-    promise: "No commissions and no referral fees.",
-    theme: "ink",
-    hour: "deep",
-    layout: "full",
-    tags: [],
-    cta: { label: "Compare plans", href: "#pricing" },
-  },
-  {
-    id: "pricing",
-    name: "Plans and pricing",
-    promise: "Free works today on the sample home. Pro and Max aren't on sale yet; nothing is charged.",
-    theme: "ink",
-    hour: "late",
-    layout: "split",
-    tags: [], // the promise says it, and the Pro and Max cards are tagged
-    // One source of truth for the waitlist's name: "Join" only when the form can store an email (build-spec §1).
-    cta: { label: FOUNDING_LIST_CTA, href: "#founding-list" },
-  },
-  {
     id: "faq",
     name: "FAQ",
-    promise: "Straight answers about accuracy, AI, data and money.",
+    promise: "Straight answers about accuracy, data, plans and money.",
     theme: "ink",
     hour: "midnight",
     layout: "band",
     tags: [],
     // Rendered on the last page, right after the chapter (closing/LastPage.tsx).
     cta: { label: "Try the sample", href: "#demo" },
+    ctaPlacement: "end",
+  },
+  {
+    id: "tours",
+    name: "Virtual drone tours",
+    promise:
+      "An extra we're trying out. Fly a virtual drone through a computer-generated concept home and see demo prices on the furniture. It has no effect on your verdict.",
+    theme: "ink",
+    hour: "midnight",
+    layout: "film",
+    tags: [
+      { tone: "demo", text: "Demo, computer-generated home" },
+    ],
+    // Rendered in the ink end card (#tours-end) after the film, as a plain <a> (hard navigation).
+    cta: { label: "Fly it yourself", href: "/tours?home=penthouse", plain: true },
     ctaPlacement: "end",
   },
 ];
@@ -155,7 +156,7 @@ export function chapterSrPrefix(id: ChapterId): string {
   return `Chapter ${chapterIndex(id) + 1}: `;
 }
 
-/** Header/rail label, "03/07 · Get your verdict". */
+/** Header/rail label, "04/07 · See a sample verdict". */
 export function chapterLabel(id: ChapterId): string {
   return `${chapterNumber(id)}/${CHAPTER_COUNT_LABEL} · ${getChapter(id).name}`;
 }

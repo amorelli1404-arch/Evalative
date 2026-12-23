@@ -41,10 +41,10 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 28px 32px;
 }
-/* On a phone the long first list stands beside the two short ones. */
+/* On a phone the long second list stands beside the two short ones. */
 @media (max-width: 639px) {
-  .site-footer nav > :first-child {
-    grid-row: span 2;
+  .site-footer nav > :nth-child(2) {
+    grid-area: 1 / 2 / span 2;
   }
 }
 .site-footer__name {

@@ -2,7 +2,7 @@
 
 import { useRef, useState, type CSSProperties } from "react";
 import type { SampleDecision } from "../../lib/marketingSamples";
-import { WORDMARK, WORDMARK_INK, WORDMARK_LETTERS } from "./brand/wordmark";
+import { WORDMARK, WORDMARK_INK, WORDMARK_LETTERS } from "./brand/outlines";
 import CornerDetails from "./cover/CornerDetails";
 import DawnPhoto from "./cover/DawnPhoto";
 import SampleCard from "./cover/SampleCard";

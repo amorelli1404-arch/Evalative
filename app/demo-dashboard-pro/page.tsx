@@ -15,7 +15,7 @@ import { COLORS } from "../../components/dashboard/theme";
 
 export const metadata: Metadata = {
   title: "Sample Pro dashboard",
-  description: "Explore the Pro dashboard on a fixed sample home. All figures are sample data.",
+  description: "Try the Pro dashboard with a sample home or your own numbers. Market figures are samples.",
   alternates: { canonical: "/demo-dashboard-pro" },
 };
 
@@ -23,7 +23,7 @@ export default function DemoDashboardProPage() {
   return (
     <main style={{ backgroundColor: COLORS.canvas, minHeight: "100vh" }} className="flex flex-col items-center">
       <SampleNote plan="Pro" />
-      <AccountRequests>
+      <AccountRequests isSample>
         <PremiumDashboard tier="pro" />
       </AccountRequests>
       <WorkspaceFooter />

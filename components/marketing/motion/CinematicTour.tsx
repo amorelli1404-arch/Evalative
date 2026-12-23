@@ -2,7 +2,7 @@
 
 // components/marketing/motion/CinematicTour.tsx
 //
-// Chapter 01's film: "window opens, then fly". A 16:9 window as wide as the
+// Chapter 07's film: "window opens, then fly". A 16:9 window as wide as the
 // page's measure shows the poster; as the visitor scrolls it grows to
 // full-bleed, then the scroll scrubs our pre-rendered fly-through of a
 // COMPUTER-GENERATED concept home with demo prices. One sheet of dark glass

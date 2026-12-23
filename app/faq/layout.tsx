@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 export const metadata: Metadata = {
   title: "FAQ",
   alternates: { canonical: "/faq" },
-  description: "Answers about how Evalative works, what the plans include, cancellation and refunds.",
+  description: "Straight answers about Evalative: what you can use today, what is planned, where the figures come from, what the plans cost and how we make money.",
 };
 
 export default function FaqLayout({ children }: { children: React.ReactNode }) {

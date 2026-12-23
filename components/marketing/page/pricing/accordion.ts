@@ -24,12 +24,21 @@ const EASING = "cubic-bezier(0.23, 1, 0.32, 1)"; // --ease-ui
 const moving = new Map<HTMLDetailsElement, Animation[]>();
 
 let late = 0;
-/** What follows on the page stands elsewhere now: its scroll scenes are measured again, once nothing slides and nobody scrolls. */
+/**
+ * What follows on the page stands elsewhere now: its scroll scenes are measured again, once nothing slides. All of
+ * them only when nobody scrolls, because the page goes to its top and back for that. Those that move with the scroll
+ * (the film right below the questions) cannot wait so long: each is measured where it is.
+ */
 export function measureScenes() {
   window.clearTimeout(late);
   late = window.setTimeout(() => {
     if (Array.from(moving.keys()).some((item) => item.isConnected)) measureScenes();
-    else ScrollTrigger.refresh(true);
+    else {
+      ScrollTrigger.getAll().forEach((scene) => {
+        if (scene.vars.scrub && scene.trigger && scene.trigger.getBoundingClientRect().bottom > 0) scene.refresh();
+      });
+      ScrollTrigger.refresh(true);
+    }
   }, 200);
 }
 

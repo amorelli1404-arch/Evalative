@@ -2,10 +2,10 @@ import { expect, isMobileProject, isWebkit, scrollElementToTop, scrollToY, test 
 import { SAMPLES, SAMPLE_ORDER } from "../lib/marketingSamples";
 import { TAPES } from "../lib/calcTape";
 
-// The parts one can press: the photographs of chapter 2, the answer of chapter 3, the steps of
-// chapter 4, the rooms of chapter 1 and the questions of chapter 7.
+// The parts one can press: the photographs of chapter 3, the answer of chapter 4, the steps of
+// chapter 5, the rooms of chapter 7 and the questions of chapter 6.
 
-test("2: a closed photo opens on a press, not on a hover, and one is open at a time", async ({ page }, info) => {
+test("3: a closed photo opens on a press, not on a hover, and one is open at a time", async ({ page }, info) => {
   await page.goto("/", { waitUntil: "load" });
   await scrollElementToTop(page, "#decisions", 0, 600);
   const row = (id: string) => page.locator(`[data-decision-row="${id}"]`);
@@ -23,7 +23,7 @@ test("2: a closed photo opens on a press, not on a hover, and one is open at a t
   }
 });
 
-test("2: no question is cut off at any width", async ({ page }, info) => {
+test("3: no question is cut off at any width", async ({ page }, info) => {
   for (const width of isMobileProject(info) ? [320, 390] : [1024, 1280, 1920]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/", { waitUntil: "load" });
@@ -45,7 +45,7 @@ test("2: no question is cut off at any width", async ({ page }, info) => {
   }
 });
 
-test("3: each tab shows its own sample, also after quick presses, and the working ends on that figure", async ({ page }) => {
+test("4: each tab shows its own sample, also after quick presses, and the working ends on that figure", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   await scrollElementToTop(page, "#verdict-panel", 200, 1800);
   const tabs = page.locator("#verdict").getByRole("tab");
@@ -73,7 +73,7 @@ test("3: each tab shows its own sample, also after quick presses, and the workin
   }
 });
 
-test("4: the scene holds still, turns with the scroll and with a press", async ({ page }, info) => {
+test("5: the scene holds still, turns with the scroll and with a press", async ({ page }, info) => {
   await page.goto("/", { waitUntil: "load" });
   if (isMobileProject(info)) {
     await expect(page.locator(".method-steps button")).toHaveCount(0);
@@ -83,7 +83,7 @@ test("4: the scene holds still, turns with the scroll and with a press", async (
   }
   const { top, vh } = await page.locator("#how-it-works").evaluate((el) => ({ top: el.getBoundingClientRect().top + scrollY, vh: innerHeight }));
   const now = page.locator(".method-steps [aria-current=step]");
-  for (const [at, step] of [[0.24, "You describe the home and your plans."], [1, "Formulas compute every figure."], [1.76, "A confidence score is attached."]] as const) {
+  for (const [at, step] of [[0.24, "You describe the home and your plans."], [1, "Formulas work out the answer."], [1.76, "You see a confidence score."]] as const) {
     await scrollToY(page, top + vh * at, 700);
     await expect(now).toContainText(step);
   }
@@ -91,7 +91,7 @@ test("4: the scene holds still, turns with the scroll and with a press", async (
   await expect(now).toContainText("You describe the home and your plans.");
 });
 
-test("1: the rooms turn by button and by arrow key, and stop at both ends", async ({ page }) => {
+test("7: the rooms turn by button and by arrow key, and stop at both ends", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   const rooms = page.locator(".rooms");
   await expect(rooms).toHaveAttribute("data-ready", "");
@@ -111,7 +111,7 @@ test("1: the rooms turn by button and by arrow key, and stop at both ends", asyn
   await expect(last).toHaveAttribute("aria-disabled", "true");
 });
 
-test("7: a question opens, turns round while it moves, and closes for good", async ({ page }) => {
+test("6: a question opens, turns round while it moves, and closes for good", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   const question = page.locator("#faq details").nth(2);
   await question.scrollIntoViewIfNeeded();
@@ -151,7 +151,7 @@ test("nothing on the page changes its height while the scripts arrive", async ({
   expect(heights).toHaveLength(1);
 });
 
-test("2: the line under the name comes once and stays", async ({ page }) => {
+test("3: the line under the name comes once and stays", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   const intro = page.locator(".decide__intro");
   await expect(intro).toHaveCount(1);
@@ -174,7 +174,7 @@ test("2: the line under the name comes once and stays", async ({ page }) => {
   expect(Math.min(...seen.slice(there))).toBeGreaterThan(0.99);
 });
 
-test("2: a photo's window, its place and its words set off in the same moment", async ({ page }, info) => {
+test("3: a photo's window, its place and its words set off in the same moment", async ({ page }, info) => {
   await page.goto("/", { waitUntil: "load" });
   await expect(page.locator(".cover-act[data-stays]")).toBeAttached(); // the page listens
   await scrollElementToTop(page, ".choices__row", 100, 900);
@@ -204,7 +204,7 @@ test("2: a photo's window, its place and its words set off in the same moment", 
 });
 
 // Safari applies the curve of a transition twice once its keyframes were set: the photos stood still, then leapt.
-test("2: the photos move along the curve the styles give them", async ({ page }) => {
+test("3: the photos move along the curve the styles give them", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   await expect(page.locator(".cover-act[data-stays]")).toBeAttached(); // the page listens
   await scrollElementToTop(page, ".choices__row", 100, 1600);

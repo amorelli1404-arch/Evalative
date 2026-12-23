@@ -147,7 +147,7 @@ export default function ProfileView({ onNavigate }: PanelProps) {
       <div>
         <SectionHeader level="view" className="" title={workspaceTitle(name)} description="What your dashboard is arranged around. Changes are saved as you make them." />
         <p className="mt-2 max-w-3xl" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-          This is kept in this browser and does not follow you to another device yet. If your browser blocks storage, it lasts until you close the page.
+          This is kept in this browser and does not follow you to another device. If your browser blocks storage, it lasts until you close the page.
         </p>
         <p role="status" className="sr-only">{saved?.text}</p>
       </div>

@@ -12,6 +12,7 @@ import { useState, type FormEvent, type ReactNode } from "react";
 import { Card, SecondaryButton } from "./cards";
 import { COLORS, TYPE } from "./theme";
 import { INPUT_STYLE } from "./ui";
+import { useWorkspace } from "./workspace/WorkspaceProvider";
 
 // The backend's own limits.
 const MAX_CHANGE_PERCENT = 100;
@@ -75,6 +76,7 @@ interface AddPropertyAlertProps {
 }
 
 export function AddPropertyAlert({ isConnected, address, isSaving, onInvalid, onAdd }: AddPropertyAlertProps) {
+  const { canConnect } = useWorkspace();
   const [type, setType] = useState<PropertyAlertType>("price_change");
   const [threshold, setThreshold] = useState("3");
   const submit = () => {
@@ -95,7 +97,7 @@ export function AddPropertyAlert({ isConnected, address, isSaving, onInvalid, on
           <PercentField label="Change, % or more" step={0.1} value={threshold} onChange={setThreshold} />
         </FormFrame>
       ) : (
-        <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>Connect a property first, under My Properties.</p>
+        <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>{canConnect ? "Connect a property first, under My Properties." : "Market alerts follow a home added by address."}</p>
       )}
     </Card>
   );

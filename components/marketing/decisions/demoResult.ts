@@ -3,6 +3,7 @@
 // The verdict of the interactive sample, from the same engine as every other
 // figure on the page (lib/mockEvaluation.ts via lib/marketingSamples.ts).
 
+import { TAPES, renovationTape, type TapeLine } from "../../../lib/calcTape";
 import { computeMockCapitalEvaluation, computeMockEvaluation } from "../../../lib/mockEvaluation";
 import { SAMPLES } from "../../../lib/marketingSamples";
 import { DEFAULT_ASSUMPTIONS as A, REINVESTMENT_RETURN_PERCENT, toCapitalInputs } from "../../../lib/premiumTypes";
@@ -17,24 +18,27 @@ const MONTHS = A.holdingYears * 12;
 export const SAMPLE_FACTS: [string, string][] = [
   ["Home value", usd(A.homeValue)],
   ["Size", `${A.livingAreaSqft.toLocaleString("en-US")} sq ft`],
-  ["Market rent", `${usd(A.monthlyRent)}/mo`],
-  ["Rate", `${A.interestRatePercent}%, ${A.loanTermYears}-yr`],
+  ["Rent", `${usd(A.monthlyRent)}/mo`],
+  ["Mortgage rate", `${A.interestRatePercent}%, ${A.loanTermYears}-yr`],
   ["Down payment", `${A.downPaymentPercent}%`],
-  ["Horizon", `${A.holdingYears} years`],
+  ["Kept for", `${A.holdingYears} years`],
 ];
 
 const CAPITAL_INPUTS: [string, string][] = [
   ["Home value", usd(A.homeValue)],
-  ["Market rent", `${usd(A.monthlyRent)}/mo`],
-  ["Rate", `${A.interestRatePercent}%, ${A.loanTermYears}-year loan, ${A.downPaymentPercent}% down`],
+  ["Rent", `${usd(A.monthlyRent)}/mo`],
+  ["Mortgage", `${A.interestRatePercent}%, ${A.loanTermYears}-year loan, ${A.downPaymentPercent}% down`],
   ["Monthly cost of owning", `${usd(toCapitalInputs(A).monthlyOwnCost)} (loan payment, property tax, insurance, upkeep)`],
   ["Property tax", `${A.annualPropertyTaxPercent}% a year`],
   ["Insurance", `${usd(A.annualInsurance)} a year`],
   ["Upkeep", `${A.annualMaintenancePercent}% of value a year`],
-  ["Price growth", `${A.annualAppreciationPercent}% a year`],
+  ["Rise in home prices", `${A.annualAppreciationPercent}% a year`],
   ["Selling costs", `${A.sellingCostPercent}% of the sale price`],
-  ["Horizon", `${A.holdingYears} years`],
+  ["Kept for", `${A.holdingYears} years`],
 ];
+
+/** Both money answers lean on this one assumption, so the visitor is told. */
+const GROWTH_NOTE = `This assumes home prices rise ${A.annualAppreciationPercent}% a year. If they rise much more slowly, the other choice can come out ahead.`;
 
 // Engine strings are plain text today; strip any leading emoji or symbol
 // defensively so the sheet never shows one.
@@ -47,6 +51,8 @@ export interface DemoResult {
   content: SampleCardContent;
   inputs: [string, string][];
   formula: string[];
+  /** The working behind the number, for the report. */
+  tape: readonly TapeLine[];
 }
 
 function cleanContent(c: SampleCardContent): SampleCardContent {
@@ -61,15 +67,19 @@ export function buildResult(goal: Goal, answers: ConditionSurveyAnswers): DemoRe
       goal === "rent_vs_buy"
         ? [
             `Cost of renting = monthly rent × ${MONTHS} months.`,
-            `Cost of buying = monthly cost of owning × ${MONTHS} months, minus the part of the loan you repay and the home's projected gain in value, plus selling costs at the end.`,
-            "The verdict goes to whichever costs less; the number is the gap between them.",
+            `Cost of buying = monthly cost of owning × ${MONTHS} months, minus the part of the loan you repay and the home's expected rise in value, plus the cost of selling at the end.`,
+            "The answer is whichever costs less. The number is the gap between them.",
+            GROWTH_NOTE,
+            "Not counted here: closing costs, rent increases, and what your down payment could earn elsewhere.",
           ]
         : [
-            `Sell path = sale price after selling costs and the loan, reinvested at an assumed ${REINVESTMENT_RETURN_PERCENT}% a year.`,
-            `Rent-out path = (rent − monthly cost of owning) × ${MONTHS} months, plus the home's projected value at the end, less the loan still owed and selling costs then.`,
-            "The verdict goes to whichever path ends with more; the number is the gap between them.",
+            `If you sell: the sale price after selling costs and the loan, invested at an assumed ${REINVESTMENT_RETURN_PERCENT}% a year.`,
+            `If you rent it out: (rent − monthly cost of owning) × ${MONTHS} months, plus the home's expected value at the end, minus the loan you still owe and the cost of selling then.`,
+            "The answer is whichever leaves you with more. The number is the gap between them.",
+            GROWTH_NOTE,
+            "Not counted here: months without a tenant, a property manager's fee, rent increases, and taxes on the rent or the sale.",
           ];
-    return { goal, project: null, content: cleanContent({ ...toCardContent(SAMPLES[goal]), confidence }), inputs: CAPITAL_INPUTS, formula };
+    return { goal, project: null, content: cleanContent({ ...toCardContent(SAMPLES[goal]), confidence }), inputs: CAPITAL_INPUTS, formula, tape: TAPES[goal] };
   }
 
   const category = answers.kitchen_condition === "never_updated" ? "major_kitchen_remodel" : "minor_kitchen_remodel";
@@ -90,12 +100,13 @@ export function buildResult(goal: Goal, answers: ConditionSurveyAnswers): DemoRe
       ["Project", project],
       ["Estimated cost", usd(cost)],
       ["Value added", usd(value)],
-      ["Return", `${evaluation.roi_percent}%`],
+      ["Comes back", `${evaluation.roi_percent}%`],
     ],
     formula: [
-      "Value added = project cost × the share of cost this kind of project typically recovers × a sample local price multiplier.",
-      "Return = value added ÷ project cost.",
+      "Value added = project cost × a sample share that comes back when you sell × a made-up local price factor.",
+      "Comes back = value added ÷ project cost. Above 100%, you get back more than you spent.",
     ],
+    tape: renovationTape(category),
   };
 }
 

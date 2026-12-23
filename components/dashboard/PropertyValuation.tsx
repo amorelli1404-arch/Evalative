@@ -43,6 +43,7 @@ import { useValuationEvidence, type ValuationEvidence } from "./useValuationEvid
 import ValuationComparables from "./ValuationComparables";
 import ValuationSpectrum from "./ValuationSpectrum";
 import { useOpenProperty } from "./workspace/useOpenProperty";
+import { useWorkspace } from "./workspace/WorkspaceProvider";
 
 const DAY_MS = 86_400_000;
 const STALE_VALUATION_DAYS = 90;
@@ -111,6 +112,7 @@ function valuationSource(evidence: ValuationEvidence, compCount: number): string
 }
 
 function Reliability({ evidence, compCount }: { evidence: ValuationEvidence; compCount: number }) {
+  const { canConnect } = useWorkspace();
   const age = daysSince(evidence.asOf);
   const isStale = age !== null && age > STALE_VALUATION_DAYS;
   const asOf = formatAsOf(evidence.asOf);
@@ -127,7 +129,7 @@ function Reliability({ evidence, compCount }: { evidence: ValuationEvidence; com
             note: isStale ? `As of ${asOf ?? "an earlier date"}, older than ${STALE_VALUATION_DAYS} days. Treat with care.` : asOf !== null ? `As of ${asOf}` : undefined,
             isWarning: isStale,
           },
-          { label: "Model confidence", value: confidence !== null ? `${confidence}%` : null, note: confidence === null ? "Confidence is only reported for a real automated valuation. Connect and sync a property to get one." : undefined },
+          { label: "Model confidence", value: confidence !== null ? `${confidence}%` : null, note: confidence === null ? `Confidence is only reported for a real automated valuation.${canConnect ? " Connect and sync a property to get one." : ""}` : undefined },
         ]}
       />
       {confidence !== null && <Meter percent={confidence} thin />}
@@ -294,6 +296,7 @@ export default function PropertyValuation({ onNavigate }: PanelProps) {
   const market = useMarketDataSource();
   const { property } = connectedProperty;
   const isOwnHome = useOpenProperty().ownRecord !== null;
+  const { canConnect } = useWorkspace();
   const isSynced = property?.data_sync_status === "synced";
   const { dots, medianPerSqft } = useIncludedComparables(evidence.isSampleData);
   // The starting size says nothing about this home, so no figure rests on it.
@@ -307,7 +310,7 @@ export default function PropertyValuation({ onNavigate }: PanelProps) {
         eyebrow="Valuation"
         title="Is the asking price supported by the evidence?"
         description={evidence.sourceLabel}
-        action={!isSynced ? <TextAction onClick={() => onNavigate("properties")} className="no-print">{property ? "See sync status" : "Connect a real property"}</TextAction> : undefined}
+        action={!isSynced && (canConnect || property) ? <TextAction onClick={() => onNavigate("properties")} className="no-print">{property ? "See sync status" : "Connect a real property"}</TextAction> : undefined}
       />
       <div className={SPACE.stack}>
         <SpectrumCard>

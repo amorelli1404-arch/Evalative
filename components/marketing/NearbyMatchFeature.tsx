@@ -8,7 +8,7 @@ import "./pricing.css";
 /**
  * components/marketing/NearbyMatchFeature.tsx
  *
- * "Nearby Match", a planned Max feature, below the plans of chapter 06. No
+ * "Nearby Match", a planned Max feature, below the plans of chapter 02. No
  * listings source is connected, so it is words only, in the future tense, with
  * its state beside its name: no map, no figures, no listings.
  */
@@ -27,9 +27,9 @@ export default function NearbyMatchFeature({ className = "" }: { className?: str
           </StatusTag>
         </div>
         <div>
-          <p className="nearby__why">A sell, rent or buy decision shouldn&apos;t be made in a vacuum.</p>
+          <p className="nearby__why">It helps to know what similar homes near you sell and rent for.</p>
           <p className="lede">
-            Nearby Match will set your verdict next to comparable homes around you, once a listings source is connected.
+            Nearby Match will show your verdict next to similar homes in your area. It needs live listings, which we don&apos;t have yet.
           </p>
         </div>
       </div>

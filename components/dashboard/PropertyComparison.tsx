@@ -67,7 +67,7 @@ function TooFewProperties({ count, onNavigate }: { count: number; onNavigate: Pa
       title={count === 0 ? "You haven't saved any properties yet" : "You've saved one property"}
       action={<SecondaryButton onClick={() => onNavigate("properties")}>Connect a property</SecondaryButton>}
     >
-      Comparisons need at least two. Connect another address and it will appear here.
+      Comparisons need at least two. Add another and it will appear here.
     </EmptyState>
   );
 }

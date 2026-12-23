@@ -1,6 +1,6 @@
 import { expect, scrollIntoChapter, test } from "./fixtures";
 
-// T2: the cover's button opens the demo on its questions; a decision row in 02 opens them in place.
+// T2: the cover's button opens the demo on its questions; a decision row in chapter 3 opens them in place.
 test.describe("with JS", () => {
   test("the cover hands its decision to the demo and focuses it", async ({ page, baseURL }) => {
     await page.goto("/");
@@ -38,6 +38,23 @@ test.describe("with JS", () => {
     await expect.poll(() => page.evaluate(() => document.activeElement?.getAttribute("data-decision-goal"))).toBe("rent_vs_buy");
   });
 
+  for (const [kitchen, project, figure] of [
+    ["Never updated", "Major kitchen remodel", "66%"],
+    ["Updated 5-15 years ago", "Minor kitchen remodel", "108%"],
+  ]) {
+    test(`the report is about the answer it was opened from: ${project}`, async ({ page }) => {
+      await page.goto("/?decision=renovation_evaluation#demo");
+      const card = page.locator("[data-demo-card]");
+      await card.getByRole("button", { name: "I own it and live in it" }).click();
+      await card.getByRole("button", { name: kitchen }).click();
+      await expect(card).toContainText(figure);
+      await card.getByRole("button", { name: "Open the full sample report" }).click();
+      const report = page.getByRole("dialog");
+      await expect(report).toContainText(figure);
+      await expect(report).toContainText(project);
+    });
+  }
+
   // The copy says "one or two questions": hold it to that.
   test("no path asks more than two questions", async ({ page }) => {
     for (const goal of ["renovation_evaluation", "sell_vs_rent", "rent_vs_buy"]) {
@@ -71,7 +88,7 @@ test.describe("with JS", () => {
   test("refinance is not offered as working", async ({ page }) => {
     await page.goto("/");
     const row = page.locator('[data-decision-row="refinance"]');
-    await expect(row).toContainText(/planned/i);
+    await expect(row).toContainText(/in the Max sample only/i);
     await expect(row.locator("a, button")).toHaveCount(0);
   });
 });

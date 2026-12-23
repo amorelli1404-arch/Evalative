@@ -236,7 +236,7 @@ export default function PropertyFactsEditor({ propertyId, propertyLabel = null, 
       />
       {!propertyId ? (
         <p className="max-w-2xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
-          The sample property&apos;s details are fixed. Open a property you connected, or one saved with your own figures, to record its details here.
+          The sample property&apos;s details are fixed. Open a home you saved to record its details here.
         </p>
       ) : !isLoaded ? (
         <LoadingState label="Loading the details saved in this browser" lines={2} />

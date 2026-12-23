@@ -15,7 +15,7 @@ import { COLORS } from "../../components/dashboard/theme";
 
 export const metadata: Metadata = {
   title: "Sample Max dashboard",
-  description: "Explore the Max dashboard on a fixed sample home. All figures are sample data.",
+  description: "Try the Max dashboard with a sample home or your own numbers. Market figures are samples.",
   alternates: { canonical: "/demo-dashboard-max" },
 };
 
@@ -23,7 +23,7 @@ export default function DemoDashboardMaxPage() {
   return (
     <main style={{ backgroundColor: COLORS.canvas, minHeight: "100vh" }} className="flex flex-col items-center">
       <SampleNote plan="Max" />
-      <AccountRequests>
+      <AccountRequests isSample>
         <PremiumDashboard tier="max" />
       </AccountRequests>
       <WorkspaceFooter />

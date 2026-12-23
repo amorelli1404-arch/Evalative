@@ -149,7 +149,7 @@ export function useMotionPattern(
       mm.add(MOTION_QUERY, () => {
         const root = scope.current;
         if (!motionAllowed() || !root) return;
-        // Not rendered (display: none, e.g. 02's inline row photos from 1024px):
+        // Not rendered (display: none, e.g. the decisions' inline row photos from 1024px):
         // build nothing and show the final state. ScrollTrigger measures such
         // elements as 0 and re-refreshes them inside every later trigger's
         // refresh; a once-trigger among them can kill several triggers in that

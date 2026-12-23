@@ -45,7 +45,7 @@ function Muted({ children }: { children: ReactNode }) {
 
 const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-const DEMO_WITHOUT_ACCOUNTS = "These figures are illustrative. Your own take their place once properties can be saved to an account, which is not available yet.";
+const DEMO_WITHOUT_ACCOUNTS = "These figures are illustrative. They describe the sample home, not a real address.";
 
 interface DemoIntroProps {
   subject: string;
@@ -90,7 +90,7 @@ export default function SourcedContent<T>({ sourced, subject, lines, skeleton, o
       </>
     );
   }
-  if (isNotSwitchedOn(sourced.error)) return <Muted>{capitalise(subject)} cannot be shown yet: live property data is not switched on.</Muted>;
+  if (isNotSwitchedOn(sourced.error)) return <Muted>{capitalise(subject)} cannot be shown: live property data is not switched on.</Muted>;
   if (sourced.error) return failure;
   if (sourced.source === "none") {
     return (

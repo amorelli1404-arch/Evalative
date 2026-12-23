@@ -14,6 +14,7 @@ import { Card } from "../cards";
 import { COLORS, TYPE } from "../theme";
 import { formatCurrency } from "../ui";
 import { LEVER_COPY, RATING_COPY, TOTAL_POINTS } from "./copy";
+import { useWorkspace } from "../workspace/WorkspaceProvider";
 
 function distance(change: VerdictChange): string {
   const gap = Math.abs(change.thresholdValue - change.currentValue);
@@ -61,10 +62,11 @@ interface VerdictChangesProps {
 }
 
 export default function VerdictChanges({ assessment, changes, isOwnFigures }: VerdictChangesProps) {
+  const { canConnect } = useWorkspace();
   const { price, rent, rate } = SENSITIVITY_RANGE;
   const range = `${price.maxPercent}% on price, ${rent.maxPercent}% on rent or ${rate.maxPoints} points on the rate`;
   const cappedNote = assessment.reliability === "sample"
-    ? "The numbers already score as a Buy. Connecting a real property lifts the cap."
+    ? `The numbers already score as a Buy. ${canConnect ? "Connecting a real property lifts the cap." : "The cap is there because the comparables are samples."}`
     : "The numbers already score as a Buy. Only stronger valuation evidence lifts the cap.";
   const improveEmpty = assessment.rating === "buy" ? "Already the top rating." : assessment.isCapped ? cappedNote : `No single move within ${range} lifts it.`;
   const weakenEmpty = assessment.rating === "avoid" ? "Already the lowest rating." : `No single move within ${range} drops it.`;

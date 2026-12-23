@@ -2,9 +2,9 @@
 
 // components/marketing/chapters/ChVerdict.tsx
 //
-// Chapter 03 "Get your verdict".
+// Chapter 04 "See a sample verdict".
 //
-//   <section id="verdict" data-chapter="03" data-hour="blue">
+//   <section id="verdict" data-chapter="04" data-hour="blue">
 //     a dining room above Malibu at dusk, behind the whole chapter
 //     opener: the photo has the screen, the words stand low on the left
 //     InstantSampleReportPreview: one large sheet of glass over the photo,

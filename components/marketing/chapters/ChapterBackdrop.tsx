@@ -14,7 +14,7 @@
 //
 // Phones get a 9:16 master (<picture>, below aspect 3:4). Decorative: alt ""
 // and aria-hidden. Motion: the photo settles from 1.1 to 1 while the chapter
-// scrolls in, or from `zoom.from` (04 pulls back from a few roofs to the whole
+// scrolls in, or from `zoom.from` ("How it works" pulls back from a few roofs to the whole
 // city); none with reduced motion, the failsafe or no JS.
 
 import { getImageProps } from "next/image";

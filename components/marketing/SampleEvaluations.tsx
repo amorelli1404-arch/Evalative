@@ -15,8 +15,8 @@ import { SAMPLE_HOME, type MarketingSample } from "../../lib/marketingSamples";
 
 const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 
-/** "Sample home, $425,000, 7-year horizon", from the demo assumptions. */
-export const SAMPLE_PLACE = `${SAMPLE_HOME.label}, ${usd(SAMPLE_HOME.value)}, ${SAMPLE_HOME.years}-year horizon`;
+/** "Sample home, $425,000, kept for 7 years", from the demo assumptions. */
+export const SAMPLE_PLACE = `${SAMPLE_HOME.label}, ${usd(SAMPLE_HOME.value)}, kept for ${SAMPLE_HOME.years} years`;
 
 /** Card content shape shared by the engine samples and the refusal example. */
 export interface SampleCardContent {
@@ -35,10 +35,10 @@ export const THIN_DATA_SAMPLE: SampleCardContent = {
   verdict: "Not enough data",
   number: "\u2014",
   numberCaption: "No figure given",
-  reason: "Illustration: when there are too few recent local sales to support a number, the card will say so instead of guessing.",
-  next: "Ask a local agent or appraiser for an in-person opinion.",
+  reason: "For example, when we can't find a figure we need, such as the home's value or the rent. We'd rather say so than guess.",
+  next: "Add the missing figure yourself, or ask a local agent or appraiser.",
   confidence: null,
-  confidenceNote: "Below the minimum: no verdict",
+  confidenceNote: "No score, because a figure is missing",
 };
 
 export function toCardContent(s: MarketingSample): SampleCardContent {

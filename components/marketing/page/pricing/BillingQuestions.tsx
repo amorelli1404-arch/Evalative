@@ -13,19 +13,19 @@ const BILLING_FAQ: { question: string; answer: string }[] = [
   {
     question: "Do I need a credit card to start?",
     answer:
-      "No. A free account needs no card. During the prototype, evaluations run on the sample demo; 3 evaluations a month are planned once real market data launches.",
+      "No. A free account needs no card, and you can open the demo and the sample dashboards without an account. Once real market data is connected, Free is planned to include 3 verdicts a month.",
   },
   {
     question: "Can I pay for Pro or Max today?",
-    answer: "Not yet. Paid plans aren't on sale, so nothing is charged today. They will open once real market data and payments are in place.",
+    answer: "Not yet. They'll go on sale once real market data is connected and we can take payments. Until then, nothing is charged.",
   },
   {
     question: "What will the billing terms be?",
-    answer: "They aren't final yet. The full terms for paid plans, including how to stop a plan, will be published here before anyone is charged.",
+    answer: "They aren't final yet. Before anyone is charged, our Terms page will explain how renewal, cancellation and refunds work.",
   },
   {
-    question: "Can I track multiple homes?",
-    answer: "That is planned: Pro for one property, Max for up to five with a side-by-side view. It isn't built yet.",
+    question: "Can I track more than one home?",
+    answer: "Yes, with your own numbers. In a sample dashboard you can save up to 12 homes in your browser and compare them. Looking up real homes by address is planned: one home on Pro, up to five on Max.",
   },
 ];
 

@@ -41,10 +41,10 @@ export default function WaitlistForm({ plan }: { plan: Plan }) {
     return (
       <div className="waitlist">
         <StatusTag tone="soon" onDark>
-          Waitlist opens soon
+          Waitlist not open yet
         </StatusTag>
         <p className="waitlist__note">
-          The waitlist isn&apos;t open yet. We&apos;re choosing a privacy-safe place to store emails, and we won&apos;t collect any until then.
+          We&apos;re still choosing a safe place to keep email addresses. We won&apos;t collect any until we have one.
         </p>
       </div>
     );

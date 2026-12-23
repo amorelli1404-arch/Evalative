@@ -9,7 +9,7 @@
 //
 // - active: the ChapterId whose section spans the middle of the viewport, or
 //   null over the cover and the last page.
-// - begun: more than 2% of the active chapter have passed the middle.
+// - begun: more than 5% of the active chapter have passed the middle.
 // - overEnd: the page's end ([data-page-end], the last page of the homepage)
 //   has passed the middle of the viewport.
 //
@@ -32,7 +32,7 @@ export interface ActiveChapterState {
 }
 
 const SERVER_STATE: ActiveChapterState = Object.freeze({ active: null, begun: false, overEnd: false });
-const BEGUN = 0.02;
+const BEGUN = 0.05;
 
 let state: ActiveChapterState = SERVER_STATE;
 /** 0 to 1 through the active chapter: the viewport's middle line between the section's top and bottom. */

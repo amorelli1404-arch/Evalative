@@ -30,6 +30,7 @@ import { DEFAULT_ASSUMPTIONS, recalculateEstimateFromComps } from "../../lib/pre
 import { calculateCompImpliedRange, type CompImpliedRange } from "../../lib/workspaceAnalytics";
 import { useAssumptions } from "./AssumptionsContext";
 import { useOpenProperty } from "./workspace/useOpenProperty";
+import { useWorkspace } from "./workspace/WorkspaceProvider";
 
 export type AnalysisStatus = "sample" | "syncing" | "failed" | "synced";
 
@@ -62,6 +63,7 @@ export function useValuationEvidence(): ValuationEvidence {
   const { propertyId, property, marketData, syncFailed } = connectedProperty;
   const { ownRecord } = useOpenProperty();
   const isOwn = ownRecord !== null;
+  const { canConnect } = useWorkspace();
 
   const isSynced = property?.data_sync_status === "synced";
   // Anything connected but neither synced nor failed is still syncing
@@ -81,10 +83,10 @@ export function useValuationEvidence(): ValuationEvidence {
     : compEstimate === null
       ? propertyId
         ? "No comparables available or included for this address, so no estimate is shown."
-        : "No comparables included. Include at least one, or connect a real property."
+        : `No comparables included. Include at least one${canConnect ? ", or connect a real property" : ""}.`
       : propertyId
         ? `Implied by ${includedCount} real comparable listing${includedCount === 1 ? "" : "s"}${scaledTo}; no automated valuation for this address yet.`
-        : `Implied by ${includedCount} sample comparable${includedCount === 1 ? "" : "s"}${scaledTo}. Connect a real property for a real valuation.`;
+        : `Implied by ${includedCount} sample comparable${includedCount === 1 ? "" : "s"}${scaledTo}.${canConnect ? " Connect a real property for a real valuation." : ""}`;
 
   const rawConfidence = usingRealAvm ? marketData?.current_avm_confidence ?? null : null;
 

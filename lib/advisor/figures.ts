@@ -87,6 +87,9 @@ export const GO = {
   rental: { label: "Open Rental", tab: "rental" },
   valuation: { label: "Open Valuation", tab: "valuation" },
   properties: { label: "Open My Properties", tab: "properties" },
+  /** Left out where addresses cannot be looked up (AnswerPanel). */
+  connect: { label: "Connect the address in My Properties", tab: "properties" },
+  addOwn: { label: "Add a home with your own figures", tab: "properties" },
   kitchen: { label: "Open the kitchen estimate", tab: "kitchen" },
   renovation: { label: "Open the renovation plan", tab: "renovation" },
   scenarios: { label: "Try it in Scenarios", tab: "simulator" },

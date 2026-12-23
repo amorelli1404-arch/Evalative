@@ -1,6 +1,13 @@
-/* Chapter 1, "Virtual drone tours" (chapters/ChTours.tsx): the opener, the
+/* Chapter 7, "Virtual drone tours" (chapters/ChTours.tsx): the opener, the
    slide show of the three rooms (tours/RoomSlides.tsx) and the total. The film
    between them brings its own styles (motion/CinematicTour.tsx). */
+
+/* ---- The night around it ---------------------------------------------------- */
+/* The chapter stands between the questions (faq.css) and the last page
+   (closing/last-page.css --zenith), and has their night for its ground. */
+.evening #tours.chapter {
+  --ground: #04122c;
+}
 
 /* ---- The film's light in the room ------------------------------------------ */
 /* A still, blurred and darkened beforehand (192 x 108 px), enlarged. It lies behind the
@@ -11,9 +18,10 @@
   inset: 0 0 auto;
   height: 150vh;
   height: 150svh;
-  /* It ends in the ground (evening.css --ground), laid over it: that needs no mask while one scrolls in. */
+  /* It comes out of the night above and ends in it, both laid over it (the ground at the top of this file):
+     that needs no mask while one scrolls in. */
   background:
-    linear-gradient(180deg, rgb(18 11 14 / 0) 45%, rgb(18 11 14)),
+    linear-gradient(180deg, rgb(4 18 44), rgb(4 18 44 / 0) 18% 45%, rgb(4 18 44)),
     linear-gradient(180deg, rgb(18 11 14 / 0.62), rgb(18 11 14 / 0.12) 60%),
     url("./tours/haze-living.webp") 50% 0 / cover no-repeat;
   pointer-events: none;
@@ -29,7 +37,7 @@
 /* Without the film this one begins on the lower part of the first, which must show through: it keeps its mask.
    With the film between them there is only the ground behind it. */
 .cinema-track:is([data-mode="film"], [data-mode="stills"]) ~ .tours-end > .tours-haze--end {
-  background: linear-gradient(180deg, rgb(18 11 14), rgb(18 11 14 / 0) 30% 55%, rgb(18 11 14)), url("./tours/haze-dining.webp") 0 0 / cover no-repeat;
+  background: linear-gradient(180deg, rgb(4 18 44), rgb(4 18 44 / 0) 30% 55%, rgb(4 18 44)), url("./tours/haze-dining.webp") 0 0 / cover no-repeat;
   -webkit-mask-image: none;
   mask-image: none;
 }

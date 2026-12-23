@@ -1,6 +1,6 @@
 import { CHAPTER_IDS, expect, isMobileProject, test } from "./fixtures";
 
-// T14: without JS every chapter reads in full; 02 says the sample needs it.
+// T14: without JS every chapter reads in full; the decisions say the sample needs it.
 test.use({ javaScriptEnabled: false });
 
 test("no-JS homepage", async ({ page }, info) => {

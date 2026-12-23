@@ -12,13 +12,13 @@ import "./faq.css";
 /**
  * components/marketing/HomeFaq.tsx
  *
- * The questions of chapter 07 "FAQ" (chapters/ChFaq.tsx supplies the section,
+ * The questions of chapter 06 "FAQ" (chapters/ChFaq.tsx supplies the section,
  * the h2 and the night around it): a list between hairlines, each
  * question a native <details> (closing/Question.tsx).
  *
  * The trust questions are answered plainly (design brief §2.13, fixes C14 to
- * C16). Future features are worded as future: the validator, the language
- * model and the data sources are not live yet.
+ * C16), in the same words as /faq (page/faq/questions.ts). Future features are
+ * worded as future: the data sources are not connected yet.
  *
  * The first item, "What works today, and what's next?", is the
  * site's roadmap. It renders WORKS_TODAY and COMING_NEXT from
@@ -33,35 +33,35 @@ import "./faq.css";
 const QA = [
   {
     q: "Is this an appraisal?",
-    a: "No. Evalative gives estimates and scenario math, not an appraisal by a licensed appraiser, and not financial, legal or tax advice. Check big decisions with a licensed professional.",
+    a: "No. Evalative gives you estimates to help you think a decision through. It isn't an appraisal by a licensed appraiser, and it isn't financial, legal or tax advice. Check big decisions with a licensed professional.",
   },
   {
     q: "How accurate is it?",
-    a: "We haven't published an accuracy test yet, so we won't quote a figure. The first test compares predictions with about 50 real sales; we'll describe the method before we run it and publish the results whatever they show.",
+    a: "We don't know yet, so we won't quote a figure. Once real market data is connected, we plan to compare our results with real home sales, explain how we did it, and publish what we find, whatever it shows.",
   },
   {
     q: "Does AI make up the numbers?",
-    a: "No. Formulas compute every number. In the live version a language model will only write the card around them, and a validator will check that every number in the text matches the formulas. Today's demo doesn't use a language model at all; it uses plain templates.",
+    a: "No. The answers come from formulas, and neither the demo nor the sample dashboards use AI. Later, AI may help put a result into words. If it does, we'll check the dollar amounts and percentages it writes against our own.",
   },
   {
     q: "Where does the data come from?",
-    a: "The planned sources are public US data: FRED, Zillow Research, the Redfin Data Center, the Bureau of Labor Statistics and the Census Bureau. None is connected yet, so the demo runs on a fixed sample home.",
+    a: "Today, from a sample home or from numbers you type in. Later, RentCast, a US property data company, will supply home details, estimated values and rents. Mortgage rates will come from Freddie Mac. Price trends, building costs, flood zones and most neighborhood facts will come from US government agencies. None of this is connected yet.",
   },
   {
     q: "How does Evalative make money?",
-    a: "From subscriptions, once paid plans open. We don't sell homes, loans or renovations, and we don't take commissions or referral fees.",
+    a: "From subscriptions, once Pro and Max open. We don't sell homes, loans or renovations, and we don't take commissions or referral fees.",
   },
   {
     q: "What does \u201cnot enough data\u201d mean?",
-    a: "It's designed so that, when there isn't enough recent local data to support a number we'd stand behind, the card will say so instead of guessing. That check isn't built yet; today's demo runs on a fixed sample home.",
+    a: "It means a figure we need is missing, such as the home's value or the rent. We'd rather say so than guess. The demo always has an answer, because its sample home has every figure filled in.",
   },
   {
     q: "Can I pay for Pro or Max today?",
-    a: "Not yet. Payments aren't live, so nothing is charged. You can explore the sample Pro and Max dashboards, and join the waitlist when it opens.",
+    a: "Not yet, so nothing is charged. In the meantime you can open the sample Pro and Max dashboards for free, without an account.",
   },
   {
-    q: "When is Refinance coming?",
-    a: "It's planned, and it's last in our build order. The sample Max dashboard has an early calculator that runs on sample figures or numbers you type in; it doesn't use live mortgage rates.",
+    q: "Can I check a refinance?",
+    a: "Yes, in the sample Max dashboard. Enter what you still owe, your current rate, and the new rate and fees a lender offered you. It isn't in the quick demo yet, and it doesn't look up today's mortgage rates.",
   },
 ];
 
@@ -73,7 +73,7 @@ function StatusList({ id, heading, tone, items }: { id: string; heading: string;
     <div>
       {/* The status tag is the list's heading ("Works today" / "Coming next"). */}
       <h3 id={id}>
-        <StatusTag tone={tone}>{heading}</StatusTag>
+        <StatusTag tone={tone} onDark>{heading}</StatusTag>
       </h3>
       <ul aria-labelledby={id}>
         {items.map((item) => (
@@ -133,8 +133,8 @@ export default function HomeFaq({ className = "" }: { className?: string }) {
       <ul>
         <Question id={WORKS_TODAY_ID} question={<>What works today, and what&rsquo;s next?</>}>
           <p>
-            Evalative is a working prototype. Here is what you can use today and what we&apos;re building next. Nothing moves
-            to &ldquo;Works today&rdquo; until you can actually use it.
+            Evalative is a working prototype. Here is what you can use today and what we plan to add. We only list something under
+            &ldquo;Works today&rdquo; once you can use it yourself.
           </p>
           <div className="today">
             <StatusList id="works-today-now" heading="Works today" tone="live" items={WORKS_TODAY} />

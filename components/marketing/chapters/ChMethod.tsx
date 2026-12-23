@@ -2,11 +2,11 @@
 
 // components/marketing/chapters/ChMethod.tsx
 //
-// Chapter 04 "How it works". Night, over the lights of Los Angeles.
+// Chapter 05 "How it works". Night, over the lights of Los Angeles.
 //
 //   ChapterFrame #how-it-works
 //     the city behind the whole chapter; it pulls back from a few streets
-//       (03 ends on one house) to the whole basin
+//       (the verdict ends on one house) to the whole basin
 //     Methodology: the opener with the three built steps, the two that come
 //       next, the planned data sources ("None of these is connected yet")
 //       and the chapter's action

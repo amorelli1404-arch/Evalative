@@ -152,7 +152,7 @@ function HomeWidgets({ widgets, records, lead, tier, onNavigate, onOpenAt }: Hom
 export default function DashboardHome({ tier, onNavigate }: PanelProps) {
   const { connectedProperty, assumptions } = useAssumptions();
   const { properties: localProperties } = useLocalPortfolio();
-  const { prefs, portfolio, isLoading: isListLoading, isAccountUnavailable, accountStatus, openRecord } = useWorkspace();
+  const { prefs, portfolio, isLoading: isListLoading, isAccountUnavailable, canConnect, openRecord } = useWorkspace();
   const { profile, isReady, updateProfile } = useProfile();
   const records = useKnownRecords();
   const setup = useSetupSession();
@@ -173,7 +173,6 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
   const isFirstRun = !isLoading && records.length === 0;
   const isSettingUp = display === "steps";
   // An address that cannot be looked up is not asked for.
-  const canConnect = accountStatus !== "notSwitchedOn";
   const lead = leadRecord(records, profile.primaryPropertyId);
   // A home's own assumptions: its stored ones, or the workspace's while it is the one open.
   const assumptionsOf = (record: PropertyRecord) => (record.status === "own" ? localProperties.find((home) => home.id === record.id)?.assumptions ?? null : record.isActive ? assumptions : null);

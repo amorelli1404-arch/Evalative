@@ -224,7 +224,7 @@ export default function UpdatesPanel({ onOpen }: UpdatesPanelProps) {
       {isUnavailable && (
         <div className="mb-4">
           <UnavailableState what="Your alerts">
-            {isNotSwitchedOn(updates.error) ? "Alerts watch properties saved to an account, and those are not available yet." : "Alerts from the server could not be read right now."}{" "}
+            {isNotSwitchedOn(updates.error) ? "Alerts watch homes saved to an account, so the sample has none." : "Alerts from the server could not be read right now."}{" "}
             {list.length > 0 ? "What this browser remembers is listed below." : "Nothing is shown in their place."}
           </UnavailableState>
         </div>

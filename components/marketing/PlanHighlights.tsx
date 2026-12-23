@@ -13,8 +13,8 @@ import { StatusTag, buttonProps } from "./ui";
  *
  * The heading stands on one photo; then each plan is a list of large lines
  * with its name beside them. Every line says at its end where it stands: "In
- * sample dashboard" (/demo-dashboard-pro, /demo-dashboard-max) or "Planned",
- * and what is planned is written in the future tense.
+ * sample dashboard" (/demo-dashboard-pro, /demo-dashboard-max: anyone can try
+ * it today) or "Planned" (nobody can use it yet, written in the future tense).
  */
 
 type Status = "sample" | "planned";
@@ -27,71 +27,81 @@ interface Feature {
 
 const PRO_FEATURES: Feature[] = [
   {
-    title: "Financial and ROI modeling",
-    body: "Return by project type, plus a financing calculator for the monthly cost.",
+    title: "Monthly costs and rental return",
+    body: "See the loan payment, taxes, insurance and upkeep, and what the home could earn as a rental.",
     status: "sample",
   },
   {
-    title: "Market analysis and what-if builder",
-    body: "Choose which comparable listings count, then test rate changes, holding periods and vacancy.",
+    title: "Similar homes and what-if tests",
+    body: "Choose which similar homes count. Then see what changes with a different mortgage rate, rent or number of years.",
     status: "sample",
   },
   {
-    title: "Neighborhood analytics",
-    body: "Local drivers and market momentum around the home.",
+    title: "Neighborhood facts",
+    body: "Flood zone, typical incomes and rents, how fast homes sell and how prices have moved. Example figures today.",
     status: "sample",
   },
   {
-    title: "Unlimited evaluations",
-    body: "Designed to let you run as many scenarios as you like on one property: renovate, sell, rent or buy.",
+    title: "Can you afford it?",
+    body: "Enter your income, debts and savings to see whether a home fits your budget.",
+    status: "sample",
+  },
+  {
+    title: "Kitchen cost planner",
+    body: "Enter your kitchen's size and choices to get a cost range, line by line, and a brief to hand to contractors.",
+    status: "sample",
+  },
+  {
+    title: "A report to print or save",
+    body: "Choose what goes in, then print it or save it as a PDF. It is not an appraisal.",
+    status: "sample",
+  },
+  {
+    title: "As many verdicts as you like",
+    body: "Will let you check your own address again whenever something changes.",
     status: "planned",
   },
   {
-    title: "Monthly refreshes",
-    body: "Will update prices, rents and mortgage rates each month, so the verdict can move with the market.",
+    title: "Monthly updates",
+    body: "Will update prices, rents and mortgage rates about once a month, so you can see whether a verdict still holds.",
     status: "planned",
   },
   {
-    title: "Full Decision Journal",
-    body: "Will log every verdict month by month, so you can see whether it still holds before you act.",
-    status: "planned",
-  },
-  {
-    title: "PDF report export",
-    body: "Will produce a formal report you can share with co-buyers or lenders.",
+    title: "Decision journal",
+    body: "Will keep a dated record of each verdict on your home and what has changed since the last one.",
     status: "planned",
   },
 ];
 
 const MAX_FEATURES: Feature[] = [
   {
-    title: "Capital decision engine",
-    body: "Rent-vs-buy and sell-vs-rent recommendations, with the dollar gap between them, from one set of assumptions.",
+    title: "Four big decisions, side by side",
+    body: "Buy or rent, sell or rent out, renovate or sell as is, refinance or not. See the dollar difference each time.",
     status: "sample",
   },
   {
-    title: "Up to five properties",
-    body: "Will add a portfolio view to compare decisions across all of them side by side.",
-    status: "planned",
+    title: "What a renovation costs today",
+    body: "Brings a 2024 project price up to today's, and shows how much might come back when you sell. Uses national averages and sample cost figures.",
+    status: "sample",
   },
   {
-    title: "Dynamic renovation ROI engine",
-    body: "Will adjust recoup rates for current material and labor cost movement, not a static average.",
-    status: "planned",
+    title: "What if mortgage rates change?",
+    body: "See what a change in mortgage rates could mean for your home's price. You choose how strong the effect is. Uses saved rates today, not live ones.",
+    status: "sample",
   },
   {
-    title: "Rate sensitivity tracking",
-    body: "Will show how much your local market moves for every 1% change in mortgage rates.",
+    title: "Up to five real homes",
+    body: "Will let you look up as many as five homes by address, keep them in your account and compare them.",
     status: "planned",
   },
   {
     title: "Nearby Match",
-    body: "Will set your verdict next to comparable homes around you, once a listings source is connected.",
+    body: "Will show your verdict next to similar homes in your area, once we have live listings.",
     status: "planned",
   },
   {
-    title: "Quarterly deep-dive report and early access",
-    body: "Designed to add a fuller written report each quarter, and new features before general release.",
+    title: "A longer report and early access",
+    body: "Will add a longer written report every quarter, and new features before everyone else gets them.",
     status: "planned",
   },
 ];
@@ -105,15 +115,15 @@ const PAID = [
   {
     id: "pro",
     name: "Pro",
-    title: "Everything you need for one property",
-    body: "The full deep-dive dashboard, designed to refresh every month. You can explore a sample of it today.",
+    title: "The numbers behind one home, in detail",
+    body: "What it costs, what it could earn as a rental, and a report to keep. You can open a sample today.",
     features: PRO_FEATURES,
   },
   {
     id: "max",
     name: "Max",
-    title: "For bigger projects and capital moves",
-    body: "Everything in Pro, plus extra decision engines and room for more than one property.",
+    title: "For bigger projects and bigger decisions",
+    body: "Everything in Pro, plus more decisions compared and, later, up to five real homes.",
     features: MAX_FEATURES,
   },
 ] as const;
@@ -129,12 +139,11 @@ export default function PlanHighlights() {
             <h2 id="plan-highlights-title" className="title">
               <LineReveal text="The paid plans, in detail" start="top 98%" />
             </h2>
-            <p>What the paid plans are designed to include.</p>
+            <p>What you can try today, and what is planned.</p>
           </div>
           <p className="lede">
-            Free gives you an account today; evaluations run on the sample demo, and a limit of 3 a month is planned for when real market
-            data launches. Pro and Max are designed to turn a one-time answer into something that keeps working as the market moves. Neither
-            is on sale yet.
+            Lines marked &ldquo;In sample dashboard&rdquo; are open to everyone today. Lines marked &ldquo;Planned&rdquo; aren&apos;t ready to use yet. The
+            sample dashboards judge the home as a rental investment, so their answer can differ from the quick demo&apos;s.
           </p>
         </div>
       </div>
@@ -153,7 +162,7 @@ export default function PlanHighlights() {
               <DashboardLink href={`/demo-dashboard-${plan.id}?view=overview`} className={cta.className} style={cta.style}>
                 <span>Explore the sample {plan.name} dashboard</span>
               </DashboardLink>
-              <p className="paid-plan__terms">Nothing is charged today. Terms will be published before anyone is charged.</p>
+              <p className="paid-plan__terms">We&apos;ll publish the terms before anyone is charged.</p>
             </div>
             <ul role="list" className="paid-plan__lines">
               {plan.features.map((f) => (

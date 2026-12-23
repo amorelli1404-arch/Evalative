@@ -5,7 +5,7 @@ import { DEFAULT_ASSUMPTIONS as A } from "../../../lib/premiumTypes";
 /**
  * components/marketing/method/figures.ts
  *
- * What the sheet of chapter 04 shows for each built step: the sample home,
+ * What the sheet of chapter 05 shows for each built step: the sample home,
  * the rent-or-buy calculation, and the score. Nothing is typed in here. The
  * rows come from the demo's own inputs and formulas (lib/), so the lines of
  * the calculation add up to the figure below them.
