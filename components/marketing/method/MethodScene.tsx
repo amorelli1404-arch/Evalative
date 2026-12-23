@@ -27,15 +27,15 @@ import { useFold, usePinned, useSceneStep } from "./usePinnedScene";
 const STEPS = [
   {
     title: "You describe the home and your plans.",
-    body: "In the live version, the address will only locate the home and its local data. The demo doesn\u2019t look addresses up.",
+    body: "The demo uses one sample home. In a sample dashboard you can type in your own numbers. Looking up addresses comes later.",
   },
   {
-    title: "Formulas compute every figure.",
-    body: "Each decision has its own formulas, covered by automated tests. Their accuracy against real sales hasn\u2019t been tested yet; that test comes after live data.",
+    title: "Formulas work out the answer.",
+    body: "Each decision has its own formulas, and we check that they add up correctly. We haven\u2019t compared the results with real home sales yet. That comes later.",
   },
   {
-    title: "A confidence score is attached.",
-    body: "Confidence is designed to reflect how much recent local data supports the number. Below a minimum, the card will say \u201cnot enough data\u201d instead. In the demo, the score is a sample.",
+    title: "You see a confidence score.",
+    body: "In the demo, the score is only an example. With real data, it will show how certain our estimates are. If a figure we need is missing, you\u2019ll see \u201cnot enough data\u201d.",
   },
 ];
 

@@ -4,7 +4,7 @@ import { expect, isMobileProject, scrollThrough, test } from "./fixtures";
 // Every page besides the homepage: it opens without errors, has one title, fits
 // every screen, is readable without scripts, passes axe and keeps its labels.
 const PAGES = [
-  { path: "/pricing", title: /Priced so the answer/i },
+  { path: "/pricing", title: /Three plans, and free to look around today/i },
   { path: "/about", title: /A straight answer/i },
   { path: "/faq", title: /Frequently asked questions/i },
   { path: "/privacy", title: /Privacy/i },

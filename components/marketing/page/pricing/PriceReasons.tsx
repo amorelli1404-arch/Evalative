@@ -7,19 +7,19 @@ import StaggerRise from "../../motion/StaggerRise";
 
 const REASONS: { title: string; body: string }[] = [
   {
-    title: "Independent by design",
+    title: "You pay us, and no one else does",
     body:
-      "We don't sell homes, loans or renovations, and we don't take commissions or referral fees. A clear, reasoned answer on a big property decision shouldn't depend on who you happen to know, so the plans are designed to be priced for an individual homeowner.",
+      "We don't sell homes, loans or renovations, and we don't take commissions or referral fees. That leaves subscriptions. A clear answer on a big decision shouldn't depend on who you happen to know, so we set the prices for one household, not for a company.",
   },
   {
     title: "Try it before you pay",
     body:
-      "That's why the Free plan exists: an account with no card needed, so you can judge the method first. Today it runs on the sample demo; a limit of 3 evaluations a month is planned for when real market data launches. Paid plans aren't on sale yet, and their terms will be published before anyone is charged.",
+      "You should be able to see how it works before you spend anything. The quick demo and both sample dashboards are open to everyone, and you can type your own numbers into the dashboards. A free account needs no card.",
   },
   {
-    title: "Built to stay with you",
+    title: "An answer you can check again",
     body:
-      "A single evaluation is a snapshot. Pro and Max are designed to stay with you as the market shifts, with monthly refreshes and a decision journal planned, so a verdict can be checked again before you act.",
+      "Prices, rents and mortgage rates change, so an answer can go out of date. That's why the plans are monthly. For Pro and Max, we plan to update your figures about once a month and keep a dated record, so you can check a verdict again before you act.",
   },
 ];
 

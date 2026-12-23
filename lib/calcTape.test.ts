@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { TAPES } from "./calcTape";
+import { TAPES, renovationTape } from "./calcTape";
 import { SAMPLES, SAMPLE_ORDER } from "./marketingSamples";
 
 const printed = (figure: string) => Number(figure.replace(/[$,%]/g, ""));
@@ -22,9 +22,11 @@ describe("the printed tape", () => {
   });
 
   it("renovation: cost × share × factor = value, ÷ cost = return", () => {
-    const [cost, share, local, value, by, result] = TAPES.renovation_evaluation.map((l) => printed(l.figure));
-    expect(Math.round(cost * share * local)).toBe(value);
-    expect(by).toBe(cost);
-    expect(Math.round((value / by) * 100)).toBe(result);
+    for (const kind of ["minor_kitchen_remodel", "major_kitchen_remodel"] as const) {
+      const [cost, share, local, value, by, result] = renovationTape(kind).map((l) => printed(l.figure));
+      expect({ kind, value }).toEqual({ kind, value: Math.round(cost * share * local) });
+      expect(by).toBe(cost);
+      expect({ kind, result }).toEqual({ kind, result: Math.round((value / by) * 100) });
+    }
   });
 });

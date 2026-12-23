@@ -37,15 +37,15 @@ export function computeMockEvaluation(
   if (roiPercent >= 100) {
     verdict = "renovate_now";
     verdictLine = "Worth it right now";
-    reasonText = "In this sample market, prices run above the national baseline, which lifts this project's return above its cost.";
+    reasonText = "This sample assumes higher local prices, which lifts what comes back above what the project costs.";
   } else if (roiPercent >= 70) {
     verdict = "wait";
-    verdictLine = "Worth monitoring";
-    reasonText = "This project returns a solid share of its cost, but it's close enough to the line that timing matters.";
+    verdictLine = "Worth another look later";
+    reasonText = "A good part of the cost comes back, but not all of it, so timing matters.";
   } else {
     verdict = "not_worth_it";
     verdictLine = "Not worth it right now";
-    reasonText = "This project type typically doesn't return its full cost, even in this sample market.";
+    reasonText = "On average, a project this size doesn't bring back its full cost, even with this sample's higher local prices.";
   }
 
   const evaluation: EvaluationOutput = {
@@ -66,7 +66,7 @@ export function computeMockEvaluation(
     verdict_line: verdictLine,
     number_line: `Est. $${valueAdded.toLocaleString("en-US")} value added vs. $${cost.toLocaleString("en-US")} cost (${roiPercent}% return)`,
     reason_text: reasonText,
-    next_step: roiPercent >= 100 ? "Get 2-3 contractor quotes now to lock in current pricing." : "Revisit this evaluation after finishing higher-return projects first.",
+    next_step: roiPercent >= 100 ? "Get two or three written quotes from contractors." : "Look at a smaller update first. In this sample, a minor remodel brings back more of its cost.",
     source_evaluation_calculation_version: "demo-1.0.0",
     ai_model_version: "demo_mock::no_llm",
     numeric_validation_passed: true,
@@ -105,7 +105,7 @@ const CAPITAL_VERDICT_COPY: Record<
     verdictLine: "Renting looks favorable for now",
     numberSuffix: "ahead by continuing to rent",
     keyDriver: "renting_total_cost_favorable_or_comparable",
-    nextStep: "Revisit this evaluation when rates or local prices move.",
+    nextStep: "Look at this again when mortgage rates or local prices change.",
   },
 };
 

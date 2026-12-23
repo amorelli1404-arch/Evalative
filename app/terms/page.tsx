@@ -6,12 +6,12 @@ import LegalDocument, { type LegalSection } from "../../components/marketing/pag
  *
  * Terms of Service. Payments are not live, so billing, cancellation and
  * refund terms are not stated yet: they will be published here before
- * anyone is charged. Refinance is planned, not a working scenario.
+ * anyone is charged. Refinancing is in the sample Max dashboard only.
  */
 
 export const metadata: Metadata = {
   title: "Terms of Service",
-  description: "The terms for using Evalative, a working prototype that runs on sample data.",
+  description: "The terms that apply when you use Evalative, a working prototype.",
   alternates: { canonical: "/terms" },
 };
 
@@ -25,8 +25,8 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "2. What Evalative is, and isn't",
     body: [
-      "Evalative provides automated, formula-built property evaluations covering renovation, sell-vs-rent and rent-vs-buy scenarios (refinance is planned). It is not an appraisal performed by a licensed appraiser and does not comply with USPAP. It is not personalized financial, investment, tax, or legal advice, and Evalative is not a registered investment advisor, licensed appraiser, real estate broker or lender.",
-      "Evalative is a working prototype. All figures today are sample data on a fixed sample home, not estimates for your property. Once live data is connected, figures will be modeled estimates that may differ from actual market value or actual outcomes. Always confirm significant decisions with a licensed real estate professional, appraiser, lender, or financial advisor before acting.",
+      "Evalative provides automated property evaluations, worked out with formulas. They cover renovating, selling or renting out a home, and renting or buying one. Refinancing can be tried in the sample Max dashboard only. An evaluation is not an appraisal performed by a licensed appraiser and does not comply with USPAP, the national appraisal standards. It is not personalized financial, investment, tax, or legal advice, and Evalative is not a registered investment advisor, licensed appraiser, real estate broker or lender.",
+      "Evalative is a working prototype. Today every result comes from a sample home, sample market data or numbers you type in yourself. None of it is an estimate of what your property is worth. Once live data is connected, figures will be modeled estimates that may differ from actual market value or actual outcomes. Always confirm significant decisions with a licensed real estate professional, appraiser, lender, or financial advisor before acting.",
     ],
   },
   {
@@ -44,7 +44,7 @@ const SECTIONS: LegalSection[] = [
   {
     heading: "5. Free tier",
     body: [
-      "The Free tier needs no credit card. During the prototype, evaluations use sample data. We may adjust the scope of the Free tier going forward, and we'll post changes here.",
+      "The Free tier needs no credit card. While Evalative is a prototype, results use sample data or numbers you type in. We may adjust the scope of the Free tier going forward, and we'll post changes here.",
     ],
   },
   {
@@ -88,5 +88,5 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function TermsPage() {
-  return <LegalDocument title="Terms of Service" updated="December 18, 2026" sections={SECTIONS} />;
+  return <LegalDocument title="Terms of Service" updated="December 23, 2026" sections={SECTIONS} />;
 }

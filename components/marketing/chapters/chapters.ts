@@ -49,8 +49,8 @@ export interface ChapterDef {
 export const CHAPTERS: readonly ChapterDef[] = [
   {
     id: "independence",
-    name: "Independent by design",
-    promise: "No commissions and no referral fees.",
+    name: "About Evalative",
+    promise: "A second opinion on your home. We take no commissions and no referral fees.",
     theme: "ink",
     hour: "deep",
     layout: "full",
@@ -60,7 +60,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
   {
     id: "pricing",
     name: "Plans and pricing",
-    promise: "Free works today on the sample home. Pro and Max aren't on sale yet; nothing is charged.",
+    promise: "Look around for free today. Pro and Max aren't on sale yet, so nothing is charged.",
     theme: "ink",
     hour: "late",
     layout: "split",
@@ -71,7 +71,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
   {
     id: "decisions",
     name: "Choose your decision",
-    promise: "Pick the one you're facing, answer one or two questions, and read a sample verdict right here. No account needed.",
+    promise: "Pick the one you're facing, answer one or two questions, and see the answer for our sample home. No account needed.",
     theme: "ink",
     hour: "dusk",
     layout: "sticky",
@@ -80,8 +80,8 @@ export const CHAPTERS: readonly ChapterDef[] = [
   },
   {
     id: "verdict",
-    name: "Get your verdict",
-    promise: "Read the four-part card: the verdict, the number behind it, the reason and your next step.",
+    name: "See a sample verdict",
+    promise: "A verdict gives you a clear answer, the number behind it, the reason, and what to do next.",
     theme: "ink",
     hour: "blue",
     layout: "split",
@@ -92,20 +92,20 @@ export const CHAPTERS: readonly ChapterDef[] = [
   {
     id: "how-it-works",
     name: "How it works",
-    promise: "Formulas compute every number. In the live version, AI will only write the words around them.",
+    promise: "The answer comes from formulas, and you can see each step.",
     theme: "ink",
     hour: "night",
     layout: "split",
     tags: [
-      { tone: "live", text: "Formulas work today" },
-      { tone: "soon", text: "Live data coming next" },
+      { tone: "live", text: "Works on a sample home" },
+      { tone: "soon", text: "Real data comes later" },
     ],
     cta: { label: "See it on the sample home", href: "#demo" },
   },
   {
     id: "faq",
     name: "FAQ",
-    promise: "Straight answers about accuracy, AI, data and money.",
+    promise: "Straight answers about accuracy, data, plans and money.",
     theme: "ink",
     hour: "midnight",
     layout: "band",
@@ -118,7 +118,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
     id: "tours",
     name: "Virtual drone tours",
     promise:
-      "Fly a virtual drone through a computer-generated concept home and watch demo prices land on the furniture. A preview feature, separate from your verdict.",
+      "An extra we're trying out. Fly a virtual drone through a computer-generated concept home and see demo prices on the furniture. It has no effect on your verdict.",
     theme: "ink",
     hour: "midnight",
     layout: "film",

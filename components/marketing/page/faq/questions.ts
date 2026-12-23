@@ -1,9 +1,9 @@
 // components/marketing/page/faq/questions.ts
 //
 // Every question on /faq, once, in its group. Answers must
-// agree with the homepage's (components/marketing/HomeFaq.tsx): anything not
-// built yet is written as planned, nothing promises refund or cancellation
-// terms, and nothing is charged today.
+// agree with the homepage's (components/marketing/HomeFaq.tsx): anything a
+// visitor can't use yet is written as planned, nothing promises refund or
+// cancellation terms, and nothing is charged today.
 //
 // The ids are addresses (/faq#can-i-export-a-report): do not rename them.
 
@@ -28,25 +28,25 @@ export const GROUPS: Group[] = [
         id: "is-this-an-appraisal",
         question: "Is this an appraisal?",
         answer:
-          "No. Evalative gives estimates and scenario math, not an appraisal by a licensed appraiser, and not financial, legal or tax advice. It is meant to help you judge whether a move is worth pursuing, not to meet a lender's or court's appraisal requirement. Check big decisions with a licensed professional.",
+          "No. Evalative gives you estimates to help you think a decision through. It isn't an appraisal by a licensed appraiser, and a lender or a court won't accept it as one. It isn't financial, legal or tax advice either. Check big decisions with a licensed professional.",
       },
       {
         id: "how-accurate-is-it",
         question: "How accurate is it?",
         answer:
-          "We haven't published an accuracy test yet, so we won't quote a figure. The first test compares predictions with about 50 real sales; we'll describe the method before we run it and publish the results whatever they show.",
+          "We don't know yet, so we won't quote a figure. Once real market data is connected, we plan to compare our results with real home sales, explain how we did it, and publish what we find, whatever it shows.",
       },
       {
         id: "does-ai-make-up-the-numbers",
         question: "Does AI make up the numbers?",
         answer:
-          "No. Formulas compute every number. In the live version a language model will only write the card around them, and a validator will check that every number in the text matches the formulas. Today's demo doesn't use a language model at all; it uses plain templates.",
+          "No. The answers come from formulas, and neither the demo nor the sample dashboards use AI. Later, AI may help put a result into words. If it does, we'll check the dollar amounts and percentages it writes against our own.",
       },
       {
         id: "what-does-not-enough-data-mean",
         question: "What does \u201cnot enough data\u201d mean?",
         answer:
-          "It's part of the planned live version. When there isn't enough recent local data to support a number we'd stand behind, the card will say so instead of guessing. The demo runs on a fixed sample home, so it always has a number.",
+          "It means a figure we need is missing, such as the home's value or the rent. We'd rather say so than guess. The demo always has an answer, because its sample home has every figure filled in. In a sample dashboard, you'll see which figure to add.",
       },
     ],
   },
@@ -58,19 +58,19 @@ export const GROUPS: Group[] = [
         id: "where-does-the-data-come-from",
         question: "Where does the data come from?",
         answer:
-          "The planned sources are public US data: FRED for mortgage rates, Zillow Research and the Redfin Data Center for prices and rents, the Bureau of Labor Statistics for construction costs and the Census Bureau for housing data. None is connected yet, so the demo runs on a fixed sample home and every figure on the site is sample data.",
+          "Today, from a sample home or from numbers you type in. The sample dashboards also use some published US averages, such as renovation costs. Later, RentCast, a US property data company, will supply home details, estimated values and rents. Mortgage rates will come from Freddie Mac. Price trends, building costs, flood zones and most neighborhood facts will come from US government agencies. None of these is connected yet.",
       },
       {
         id: "what-will-you-do-with-my-address",
         question: "What will you do with my address?",
         answer:
-          "Today the demo doesn't look up addresses: every result uses the same sample home. In the live version, your address will be used to place the home on a map and pick the local market data. The numbers will still come from the formulas.",
+          "Nothing today. The site doesn't look up addresses, and what you type into a sample dashboard stays in your own browser. Later, we'll send the address you enter to our property data provider to get the home's details, estimated value and rent. We'll also use its location to look up the neighborhood and the flood zone.",
       },
       {
         id: "will-my-property-refresh-over-time",
-        question: "Will my property refresh over time?",
+        question: "Will you keep my home's figures up to date?",
         answer:
-          "Monthly refreshes are planned for Pro and Max, with updated prices, rents and mortgage rates, so a verdict can follow the market. They need live data, which isn't connected yet. Today the demo runs on sample data.",
+          "That's planned for Pro and Max. About once a month, we'd update prices, rents and mortgage rates, so you can see whether a verdict still holds. It needs live data, which isn't connected yet.",
       },
     ],
   },
@@ -82,52 +82,52 @@ export const GROUPS: Group[] = [
         id: "what-will-free-pro-and-max-include",
         question: "What will Free, Pro and Max include?",
         answer:
-          "Free: sign up with no credit card; during the prototype, evaluations use sample data, and a limit of three evaluations a month is planned. Pro ($9.99/month, planned): financial and ROI modeling, comparative market analysis, a what-if scenario builder and neighborhood analytics, with PDF export planned. Max ($19.99/month, planned): everything in Pro plus a capital decision engine, with cost-adjusted renovation returns, rate tracking and Nearby Match planned. Paid plans aren't on sale yet.",
+          "Free: the quick demo and an account, with no credit card. Three verdicts a month on real data are planned. Pro ($9.99 a month): monthly costs and rental return, prices of similar homes, a what-if calculator, neighborhood facts, a kitchen cost planner and a report you can print. Max ($19.99 a month): everything in Pro, plus four big decisions compared, including refinancing, and what a renovation costs at today's prices. Pro and Max aren't on sale yet, but you can open a sample of each.",
       },
       {
         id: "can-i-pay-for-pro-or-max-today",
         question: "Can I pay for Pro or Max today?",
-        answer: "Not yet. Payments aren't live, so nothing is charged. You can explore the sample Pro and Max dashboards in the meantime.",
+        answer: "Not yet, so nothing is charged. In the meantime you can open the sample Pro and Max dashboards for free, without an account.",
       },
       {
         id: "what-about-cancellation-and-refunds",
         question: "What about cancellation and refunds?",
         answer:
-          "Paid plans aren't on sale yet, so nothing is charged and there is nothing to cancel. Pricing, renewal, cancellation and refund terms will be published before anyone is charged.",
+          "There's nothing to cancel yet, because Pro and Max aren't on sale. Before anyone is charged, our Terms page will explain how renewal, cancellation and refunds work.",
       },
       {
         id: "how-does-evalative-make-money",
         question: "How does Evalative make money?",
         answer:
-          "From subscriptions, once paid plans open. No commissions or referral fees. We don't sell homes, loans or renovations, so nothing we earn depends on what you decide.",
+          "From subscriptions, once Pro and Max open. We take no commissions or referral fees, and we don't sell homes, loans or renovations. Nothing we earn depends on what you decide.",
       },
     ],
   },
   {
     id: "what-comes-next",
-    label: "What comes next",
+    label: "Homes, reports and refinancing",
     questions: [
       {
         id: "can-i-track-more-than-one-home",
         question: "Can I track more than one home?",
         answer:
-          "That's planned: Pro for one property, Max for up to five, with a side-by-side view. Tracking real homes isn't built yet. The sample dashboards compare three made-up homes, and you can keep homes with your own figures in your browser.",
+          "Yes, with your own numbers. In a sample dashboard you can save up to 12 homes in your browser and compare them. Looking up real homes by address is planned: one home on Pro, up to five on Max.",
       },
       {
         id: "can-i-export-a-report",
-        question: "Can I export a report?",
+        question: "Can I print or save a report?",
         answer:
-          "A PDF report export is planned for Pro and Max. It isn't built yet. Today you can print the sample report from a sample dashboard, or save it as a PDF from your browser's print window.",
+          "Yes, from either sample dashboard. Open Reports, choose what to include, and print it. To keep a file, pick \u201cSave as PDF\u201d in your browser's print window. Saving reports to your account and sharing them by link are planned.",
       },
       {
         id: "what-is-the-decision-journal",
         question: "What is the decision journal?",
-        answer: "A planned feature that will keep a dated record of each verdict and what changed since the last one. It isn't built yet.",
+        answer: "A dated record of each verdict on your home and what has changed since the last one. It's planned, so you can't use it yet. The sample dashboards show example entries.",
       },
       {
         id: "when-is-refinance-coming",
-        question: "When is Refinance coming?",
-        answer: "It's planned, and it's last in our build order. The sample Max dashboard has an early calculator that runs on sample figures or numbers you type in; it doesn't use live mortgage rates.",
+        question: "Can I check a refinance?",
+        answer: "Yes, in the sample Max dashboard. Enter what you still owe, your current rate, and the new rate and fees a lender offered you. It isn't in the quick demo yet, and it doesn't look up today's mortgage rates.",
       },
     ],
   },

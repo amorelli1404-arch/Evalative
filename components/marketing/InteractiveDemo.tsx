@@ -133,7 +133,7 @@ function SampleHome() {
           </div>
         ))}
       </dl>
-      <p>The same fixed inputs for every visitor. The demo doesn&apos;t look up addresses yet. Illustrative photo.</p>
+      <p>Everyone sees the same sample home. The demo doesn&apos;t look up real addresses yet. Illustrative photo.</p>
     </div>
   );
 }
@@ -287,14 +287,14 @@ const InteractiveDemo = forwardRef<HTMLDivElement, InteractiveDemoProps>(functio
               {step === "wizard" && (
                 <div className="ask">
                   <Questions goal={goal} focusOnMount={fromPhoto} onBack={restart} onComplete={handleComplete} />
-                  <p className="ask__weighs">The formulas weigh {decision.weighs}.</p>
+                  <p className="ask__weighs">The answer counts {decision.weighs}.</p>
                 </div>
               )}
 
               {/* Announces the loading message, then that the verdict is ready;
                   focus then moves to the result heading. */}
               <div role="status" aria-live="polite" aria-atomic="true" className={step === "loading" ? "title title--sm sample__running" : "sr-only"}>
-                {step === "loading" ? "Running the formulas on the sample home\u2026" : step === "result" ? "Sample verdict ready." : ""}
+                {step === "loading" ? "Working out the numbers\u2026" : step === "result" ? "Sample verdict ready." : ""}
               </div>
 
               {step === "result" && result && <Result ref={resultHeadingRef} result={result} onRestart={restart} onOpenReport={() => setReportOpen(true)} />}
@@ -309,7 +309,7 @@ const InteractiveDemo = forwardRef<HTMLDivElement, InteractiveDemoProps>(functio
         </p>
       </noscript>
 
-      <SampleReportModal open={reportOpen} onClose={() => setReportOpen(false)} decision={goal ?? undefined} />
+      <SampleReportModal open={reportOpen} onClose={() => setReportOpen(false)} decision={goal ?? undefined} shown={result ?? undefined} />
     </div>
   );
 });

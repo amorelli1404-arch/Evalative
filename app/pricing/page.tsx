@@ -31,8 +31,8 @@ import "../../components/marketing/page/pricing-page.css";
 
 const REASSURANCES = [
   "Nothing is charged today",
-  "Paid plans aren't on sale yet",
-  "Terms will be published before anyone is charged",
+  "No account needed to look around",
+  "Terms published before anyone pays",
   "No commissions or referral fees",
 ];
 
@@ -42,11 +42,11 @@ export default function PricingPage() {
     <EveningPage hour="dusk">
       <EveningSection hour="dusk" photo="lakeHouse" labelledBy="page-title" className="pricing-open">
         <PageOpener
-          title="Priced so the answer is worth more than what you paid for it"
+          title="Three plans, and free to look around today"
           lede={
             <p>
-              Start free: sign-up works today and the sample demo is open to everyone. Pro and Max are designed to keep watching the market
-              for you; they will open once real market data and payments are in place.
+              Try the quick demo and both sample dashboards first. Pro and Max will go on sale once real market data is connected and we can
+              take payments.
             </p>
           }
         >
@@ -61,11 +61,11 @@ export default function PricingPage() {
           <div className="wrap">
             <div className="pricing-head">
               <h2 id="pricing-title" tabIndex={-1} className="title">
-                Simple plans. <span>Nothing is charged today.</span>
+                Compare the plans. <span>Start with Free.</span>
               </h2>
               <p className="lede">
-                Payments aren&apos;t live yet. Free accounts work now on sample data; Pro and Max open after real market data and payments are
-                in place.
+                Free shows you a clear answer on a sample home. Pro shows the numbers behind a home in detail. Max adds more decisions and
+                tools for bigger projects.
               </p>
             </div>
             <PricingSection />
@@ -90,8 +90,7 @@ export default function PricingPage() {
             <LineReveal text="Start free, no card needed" />
           </h2>
           <p className="lede">
-            Free accounts work today; evaluations run on the sample demo during the prototype. Paid plans aren&apos;t on sale yet, and their
-            terms will be published before anyone is charged.
+            You can look around without an account too. Pro and Max aren&apos;t on sale yet, but a sample of each is open to everyone.
           </p>
           <JumpLink to="pricing" focus="pricing-title" className={seePlans.className} style={seePlans.style}>
             <span>See the plans</span>

@@ -1,7 +1,8 @@
 // components/marketing/plans/data.ts
 //
-// What the three plans cost and hold (PricingSection.tsx). `planned`: needs
-// live data or isn't built yet, and is always shown as such.
+// What the three plans cost and hold (PricingSection.tsx). `planned`: nobody
+// can use it yet, and it is always shown as such. The rest of Pro and Max can be
+// tried in their sample dashboards, and is shown as "In the sample".
 
 export interface PlanFeature {
   label: string;
@@ -24,25 +25,25 @@ export const PLANS: readonly Plan[] = [
     id: "free",
     name: "Free",
     price: "$0",
-    blurb: "See how Evalative thinks before you pay anything.",
+    blurb: "See how it works before you pay anything.",
     features: [
-      { label: "The public sample demo" },
-      { label: "The four-part verdict" },
-      { label: "Confidence score on every answer" },
-      { label: "3 evaluations a month once real market data launches", planned: true },
+      { label: "The quick demo on a sample home" },
+      { label: "A clear verdict and the reason for it" },
+      { label: "The math behind the number" },
+      { label: "3 verdicts a month once real market data is connected", planned: true },
     ],
   },
   {
     id: "pro",
     name: "Pro",
     price: "$9.99",
-    blurb: "The full financial picture behind each decision.",
+    blurb: "The numbers behind one home, in detail.",
     features: [
-      { label: "Financial and ROI modeling" },
-      { label: "Comparative market analysis" },
-      { label: "What-if scenario builder" },
-      { label: "Neighborhood analytics" },
-      { label: "PDF report export", planned: true },
+      { label: "Monthly costs and rental return" },
+      { label: "Prices of similar homes nearby" },
+      { label: "What-if calculator" },
+      { label: "Neighborhood facts" },
+      { label: "A report to print or save as a PDF" },
     ],
     demo: "/demo-dashboard-pro?view=overview",
   },
@@ -50,12 +51,12 @@ export const PLANS: readonly Plan[] = [
     id: "max",
     name: "Max",
     price: "$19.99",
-    blurb: "For owners weighing bigger projects and capital moves.",
+    blurb: "For bigger projects and bigger money decisions.",
     features: [
       { label: "Everything in Pro" },
-      { label: "Capital decision engine" },
-      { label: "Dynamic renovation ROI with material and labor costs", planned: true },
-      { label: "Micro-market sensitivity and rate tracking", planned: true },
+      { label: "Four big decisions, including refinancing" },
+      { label: "What a renovation costs at today's prices" },
+      { label: "What if mortgage rates change?" },
       { label: "Nearby Match", planned: true },
     ],
     demo: "/demo-dashboard-max?view=overview",

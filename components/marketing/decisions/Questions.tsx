@@ -27,7 +27,7 @@ interface Question {
 const OCCUPANCY: Question = {
   key: "occupancy_type",
   question: "Which is closest to your situation?",
-  note: "In this sample, your answer doesn\u2019t change the numbers.",
+  note: "This answer won\u2019t change the sample\u2019s numbers.",
   options: [
     { value: "owner_occupied", label: "I own it and live in it" },
     { value: "rental_owned", label: "I own it and rent it out" },
@@ -39,7 +39,7 @@ const OWNER: Question = { ...OCCUPANCY, options: OCCUPANCY.options.filter((o) =>
 const KITCHEN: Question = {
   key: "kitchen_condition",
   question: "When was the kitchen last updated?",
-  note: "\u201cNever updated\u201d prices a major remodel. The other answers price a minor one.",
+  note: "\u201cNever updated\u201d shows the cost of a major remodel. The other answers show a minor one.",
   options: [
     { value: "never_updated", label: "Never updated" },
     { value: "0_5yr", label: "Updated in the last 5 years" },

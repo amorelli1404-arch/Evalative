@@ -76,21 +76,22 @@ function sellOrRent(): TapeLine[] {
     money(`Home value in ${A.holdingYears} years if you rent it out`, b.futureValue, op(1)),
     money("Loan you would still owe then", A.loanBalanceAtExit, op(-1)),
     money("Selling costs you would pay then", b.futureSellingCosts, op(-1)),
-    money(net < 0 ? "Rent that falls short of costs" : "Rent left after costs", net, op(net < 0 ? -1 : 1)),
+    money(net < 0 ? "Costs the rent doesn't cover" : "Rent left after costs", net, op(net < 0 ? -1 : 1)),
   ];
-  const now = money(`Sell now, repay the loan, reinvest at ${REINVESTMENT_RETURN_PERCENT}% a year`, b.sellPathValue, op(-1));
+  const now = money(`Money from selling now, after ${A.holdingYears} years at ${REINVESTMENT_RETURN_PERCENT}% a year`, b.sellPathValue, op(-1));
   const lines = rentAhead ? [...keep, now] : [now, ...keep];
   return [...settle(lines, Math.abs(result)), money(rentAhead ? "Renting it out is ahead by" : "Selling is ahead by", result, "=", true)];
 }
 
-function renovate(): TapeLine[] {
-  const kind = "minor_kitchen_remodel";
+const KITCHENS = { minor_kitchen_remodel: "Minor kitchen remodel", major_kitchen_remodel: "Major kitchen remodel" } as const;
+
+export function renovationTape(kind: keyof typeof KITCHENS): TapeLine[] {
   const { evaluation } = computeMockEvaluation(kind);
   const cost = NATIONAL_BASELINE_COST[kind];
   return [
-    money("Minor kitchen remodel", cost, ""),
-    factor("Share of cost it typically adds", NATIONAL_RECOUP_RATE[kind], "×"),
-    factor("Sample local price factor", LOCAL_MARKET_MULTIPLIER, "×"),
+    money(KITCHENS[kind], cost, ""),
+    factor("Sample share that comes back", NATIONAL_RECOUP_RATE[kind], "×"),
+    factor("Made-up local price factor", LOCAL_MARKET_MULTIPLIER, "×"),
     money("Value added", evaluation.value_added ?? 0, "=", true),
     money("Cost", cost, "÷"),
     { label: "Comes back as home value", figure: `${evaluation.roi_percent}%`, op: "=", value: evaluation.roi_percent ?? 0, strong: true },
@@ -98,7 +99,7 @@ function renovate(): TapeLine[] {
 }
 
 export const TAPES: Record<SampleDecision, TapeLine[]> = {
-  renovation_evaluation: renovate(),
+  renovation_evaluation: renovationTape("minor_kitchen_remodel"),
   sell_vs_rent: sellOrRent(),
   rent_vs_buy: rentOrBuy(),
 };

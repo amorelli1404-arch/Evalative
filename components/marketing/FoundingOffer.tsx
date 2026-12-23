@@ -32,12 +32,12 @@ export default function FoundingOffer({ onSeePricing, className = "" }: { onSeeP
     <div ref={rootRef} id="founding-list" role="region" aria-labelledby="founding-title" className={className}>
       <div data-rise="" className="founding">
         <h3 id="founding-title" className="title founding__title">
-          Be first in line <span>when Pro and Max open.</span>
+          Want to know <span>when Pro and Max open?</span>
         </h3>
         <div>
           <p className="lede">
-            Pro and Max open after real market data and payments are in place. People on the waitlist
-            will get one email, when they launch. Nothing is charged today.
+            They&apos;ll open once real market data and payments are ready. Everyone on the waitlist will get one email, on the day
+            they open.
           </p>
           <WaitlistForm plan="general" />
           <a href="#pricing" onClick={comparePlans} className="text-link">

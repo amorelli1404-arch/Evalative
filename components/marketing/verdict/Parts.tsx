@@ -26,7 +26,7 @@ export interface PartsProps {
 
 export default function Parts({ cards, active = 0, play = false, place, note }: PartsProps) {
   const score = cards[active]?.confidence ?? null;
-  const cut = (place?.lastIndexOf(", ") ?? 0) + 2; // "7-year horizon" stays on one line
+  const cut = (place?.lastIndexOf(", ") ?? 0) + 2; // "kept for 7 years" stays on one line
   const each = (show: (card: SampleCardContent, i: number) => ReactNode) =>
     cards.map((card, i) => (
       <dd key={i} data-on={i === active ? "" : undefined}>

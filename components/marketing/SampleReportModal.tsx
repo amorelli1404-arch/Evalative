@@ -2,9 +2,9 @@
 
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { TAPES } from "../../lib/calcTape";
+import { TAPES, type TapeLine } from "../../lib/calcTape";
 import { SAMPLES, SAMPLE_ORDER, type SampleDecision } from "../../lib/marketingSamples";
-import { SAMPLE_PLACE, THIN_DATA_SAMPLE, toCardContent } from "./SampleEvaluations";
+import { SAMPLE_PLACE, THIN_DATA_SAMPLE, toCardContent, type SampleCardContent } from "./SampleEvaluations";
 import { StatusTag } from "./ui";
 import Parts from "./verdict/Parts";
 import Tabs from "./verdict/Tabs";
@@ -16,10 +16,11 @@ import "./verdict/report.css";
  *
  * The sample report: a dark sheet over the page. The Verdict tab is one of
  * the sample verdicts (lib/marketingSamples.ts, computed by the demo engine)
- * with the working behind its figure (lib/calcTape.ts), and what a refusal
- * looks like. The Decision journal and Full report tabs describe planned
- * features and are labelled as such; their illustrations carry no dated
- * history and no invented figures.
+ * with the working behind its figure (lib/calcTape.ts), and an example of no
+ * answer. Opened from a result of the demo (`shown`), it is about that result.
+ * The Decision journal tab describes a planned feature and is labelled as such;
+ * its example carries no dated history and no invented figures. The Full report
+ * tab says what the reports of the sample dashboards hold.
  *
  * Behaviour: the dialog is portalled to <body>, and while it is open every
  * other top-level child of <body> gets the `inert` attribute, so the page
@@ -44,31 +45,36 @@ const planned = (first: string, second: string) => (
 const TABS: { id: TabId; label: ReactNode }[] = [
   { id: "verdict", label: "Verdict" },
   { id: "journal", label: planned("Decision", "journal") },
-  { id: "deep_dive", label: planned("Full report", "(PDF)") },
+  { id: "deep_dive", label: "Full report" },
 ];
 
 const FOCUSABLE = "button:not([disabled]), a[href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex='-1'])";
 
-function Verdict({ decision }: { decision: SampleDecision }) {
-  const sample = SAMPLES[decision];
+/** What the report is about: its card and the working behind the number. */
+interface Shown {
+  content: SampleCardContent;
+  tape: readonly TapeLine[];
+}
+
+function Verdict({ decision, shown }: { decision: SampleDecision; shown: Shown }) {
   return (
     <>
-      <Parts cards={[toCardContent(sample)]} place={`${sample.tab}. ${SAMPLE_PLACE}`} note="A sample score. Below a set minimum, the card is designed to give no verdict at all." />
+      <Parts cards={[shown.content]} place={`${SAMPLES[decision].tab}. ${SAMPLE_PLACE}`} note="An example score. It doesn't say how likely this answer is to be right." />
       <section className="report__part" aria-labelledby="sample-report-working">
         <div>
           <h3 id="sample-report-working" className="report__title">
             How the number was made
           </h3>
-          <p className="report__quiet">Sample inputs. The formulas are the ones in the demo.</p>
+          <p className="report__quiet">Sample figures, worked out with the same formulas as the demo.</p>
         </div>
-        <Working lines={TAPES[decision]} labelledBy="sample-report-working" />
+        <Working lines={shown.tape} labelledBy="sample-report-working" />
       </section>
       <section className="report__part" aria-labelledby="sample-report-thin">
         <div>
           <h3 id="sample-report-thin" className="report__title">
             {THIN_DATA_SAMPLE.verdict}
           </h3>
-          <p className="report__quiet">Planned, illustration of a refusal</p>
+          <p className="report__quiet">When you won&apos;t get an answer</p>
         </div>
         <div className="report__text">
           <p>{THIN_DATA_SAMPLE.reason}</p>
@@ -79,23 +85,22 @@ function Verdict({ decision }: { decision: SampleDecision }) {
   );
 }
 
-function Journal({ decision }: { decision: SampleDecision }) {
-  const sample = SAMPLES[decision];
+function Journal({ sample }: { sample: SampleCardContent }) {
   // Month 1 restates the sample; later rows are qualitative only, so nothing here reads as real tracked history.
   const entries: [month: string, note: string][] = [
-    ["Month 1", `Starting verdict: ${sample.verdict}. ${sample.number} ${sample.numberCaption}; confidence ${sample.confidence}%.`],
-    ["Month 2", "Illustration: nearby sale prices move a little. The verdict holds."],
-    ["Month 3", "Illustration: a cost assumption changes. The margin narrows, and the verdict still holds."],
-    ["Month 4", "Illustration: the numbers are re-run again. The verdict is unchanged."],
+    ["Month 1", `First verdict: ${sample.verdict}. ${sample.number} ${sample.numberCaption}.`],
+    ["Month 2", "Example: home prices nearby move a little. The verdict stays the same."],
+    ["Month 3", "Example: one of the costs goes up. The gap gets smaller, but the verdict stays the same."],
+    ["Month 4", "Example: nothing important has changed. The verdict stays the same."],
   ];
   return (
     <>
       <StatusTag tone="soon" onDark />
       <p className="report__lead">
-        Planned: Evalative will re-run the numbers each month and log what changed, so you can see whether a verdict still holds before you act on
-        it. Nothing is tracked today; the rows below illustrate the idea on the sample home.
+        Planned: a dated record of each verdict on your home, so you can see what has changed before you act on it. Nothing is tracked today. The rows
+        below show the idea, using the sample home.
       </p>
-      <p className="report__quiet">Illustration of a planned feature</p>
+      <p className="report__quiet">Example of a planned feature</p>
       <ol className="report__rows">
         {entries.map(([month, note]) => (
           <li key={month}>
@@ -108,23 +113,22 @@ function Journal({ decision }: { decision: SampleDecision }) {
   );
 }
 
-function FullReport({ decision }: { decision: SampleDecision }) {
-  const sample = SAMPLES[decision];
+function FullReport({ sample }: { sample: SampleCardContent }) {
   const parts: [title: string, body: string][] = [
     [
-      "Confidence score",
-      "Sample confidence score. In the live product, confidence is designed to reflect how much recent local data supports the number; below a minimum, the card will say \u201cnot enough data\u201d.",
+      "Your own numbers",
+      "Start from the sample home, or type in your own price, loan, rent and costs. What you type stays in your browser.",
     ],
-    ["The number", `In this sample, ${sample.number} ${sample.numberCaption}, computed by the demo formulas on the sample home.`],
-    ["Comparable sales", "Planned: the comparable sales behind the number, once live sales data is connected."],
+    ["A different question", `The dashboards judge the home as a rental. In this demo, the answer was: ${sample.verdict}, ${sample.number} ${sample.numberCaption}. The report's answer can be different.`],
+    ["Similar homes", "The homes nearby and their asking prices are made up. Real ones need live data, which isn't connected yet."],
   ];
   return (
     <>
-      <StatusTag tone="soon" onDark />
+      <StatusTag tone="sample" onDark />
       <p className="report__lead">
-        Planned: a full report you can save as a PDF, with the inputs, the assumptions you can change, and the math behind the verdict.
+        The sample Pro and Max dashboards have a full report. You choose what goes in, then print it or save it as a PDF.
       </p>
-      <p className="report__quiet">Illustration of a planned feature</p>
+      <p className="report__quiet">Good to know</p>
       <ol className="report__rows">
         {parts.map(([title, body]) => (
           <li key={title}>
@@ -142,9 +146,11 @@ export interface SampleReportModalProps {
   onClose: () => void;
   /** Which sample verdict the report is about. Default: the one the cover and chapter 04 open with. */
   decision?: SampleDecision;
+  /** The result the visitor has just seen in the demo. Without it: the sample of `decision`. */
+  shown?: Shown;
 }
 
-export default function SampleReportModal({ open, onClose, decision = SAMPLE_ORDER[0] }: SampleReportModalProps) {
+export default function SampleReportModal({ open, onClose, decision = SAMPLE_ORDER[0], shown = { content: toCardContent(SAMPLES[decision]), tape: TAPES[decision] } }: SampleReportModalProps) {
   const [tab, setTab] = useState<TabId>("verdict");
   // Closed, the sheet stays in the page just long enough to fade; opened again meanwhile, it turns back.
   const [wasOpen, setWasOpen] = useState(open);
@@ -266,12 +272,12 @@ export default function SampleReportModal({ open, onClose, decision = SAMPLE_ORD
         <div ref={scrollRef} className="report__scroll">
           <div id="sample-report-panel" role="tabpanel" aria-labelledby={`sample-report-tab-${tab}`} tabIndex={0} className="report__panel">
             <div key={tab} className="mk-swap">
-              {tab === "verdict" ? <Verdict decision={decision} /> : tab === "journal" ? <Journal decision={decision} /> : <FullReport decision={decision} />}
+              {tab === "verdict" ? <Verdict decision={decision} shown={shown} /> : tab === "journal" ? <Journal sample={shown.content} /> : <FullReport sample={shown.content} />}
             </div>
           </div>
           <p className="report__foot">
-            Sample data on a sample home. An estimate, not an appraisal or financial advice. Reports built from your own property are planned and not
-            available yet.
+            Sample data on a sample home. An estimate, not an appraisal or financial advice. Looking up your real address is planned and not available
+            yet.
           </p>
         </div>
       </div>

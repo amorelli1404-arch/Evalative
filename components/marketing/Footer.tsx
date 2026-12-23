@@ -40,8 +40,8 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
     title: "Product",
     links: [
       { label: "Pricing", href: "/#pricing" },
-      { label: "Sample demo", href: "/#demo" },
-      { label: "Sample report", href: "/#verdict" },
+      { label: "Quick demo", href: "/#demo" },
+      { label: "Sample verdict", href: "/#verdict" },
       { label: "Drone tours", href: "/#tours" },
       { label: "Drone tour demo", href: "/tours", plain: true },
     ],
@@ -69,8 +69,8 @@ export default function Footer() {
               <Logo onDark height={30} />
             </p>
             <p>
-              Independent, formula-built verdicts on renovating, selling, renting and buying a home in the United States. Working prototype on sample
-              data. Refinancing is planned, last in our build order.
+              Evalative helps you decide whether to renovate, sell, rent or buy a home in the United States, and shows you the math. It is an early version
+              that runs on sample data or your own numbers.
             </p>
           </div>
           <nav id="site-links" aria-label="Footer">
@@ -99,8 +99,8 @@ export default function Footer() {
         <div className="site-footer__small">
           <div>
             <p>
-              Evalative is not a real-estate brokerage, lender or appraiser and does not provide financial, legal or tax advice. Figures on this site are
-              sample data on a sample home. Tour listings and prices are demo figures.
+              Evalative is not a real-estate brokerage, lender or appraiser and does not provide financial, legal or tax advice. Figures on this site
+              come from a sample home, sample market data or numbers you type in. Tour listings and prices are made up for the demo.
             </p>
             <p>© {COPYRIGHT_YEAR} Evalative</p>
           </div>

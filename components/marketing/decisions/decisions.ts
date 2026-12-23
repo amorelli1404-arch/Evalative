@@ -1,7 +1,7 @@
 // components/marketing/decisions/decisions.ts
 //
 // The four decisions of chapter 03: their words, their photo and what the
-// formulas weigh. A decision without a `goal` is not built yet.
+// formulas weigh. A decision without a `goal` is not in the demo yet.
 
 import type { ConditionSurveyAnswers } from "../../../lib/types";
 import type { PhotoKey } from "../chapters/photos";
@@ -21,13 +21,13 @@ export const GOAL_LABEL: Record<Goal, string> = {
 
 export interface Decision {
   id: string;
-  /** Absent = not built yet. */
+  /** Absent = not in the demo yet. */
   goal?: Goal;
   /** The question in its two lines. */
   question: [string, string];
   /** What the verdict tells you. */
   gets: string;
-  /** What the formulas weigh; shown while the questions are open. */
+  /** What the formulas count; shown while the questions are open. */
   weighs?: string;
   photo: PhotoKey;
   /** object-position of the photo in its place. */
@@ -43,8 +43,8 @@ export const DECISIONS: Decision[] = [
     id: "renovate",
     goal: "renovation_evaluation",
     question: ["Renovate now,", "or wait?"],
-    gets: "The value a project adds against what it costs.",
-    weighs: "project cost, the share of it a project typically recovers, and your local price trend (a fixed sample value in the demo)",
+    gets: "What the work costs, and how much of it comes back.",
+    weighs: "what the project costs, about how much of that comes back when you sell, and local prices (a made-up figure in the demo)",
     photo: "kitchen",
     position: "30% 50%",
     focus: [0.5, 0.4],
@@ -54,8 +54,8 @@ export const DECISIONS: Decision[] = [
     id: "sell",
     goal: "sell_vs_rent",
     question: ["Sell, or", "rent it out?"],
-    gets: "Which path leaves you further ahead, and by how much.",
-    weighs: "sale proceeds after costs, rent after expenses, appreciation (a fixed sample value in the demo) and your time horizon",
+    gets: "Which one leaves you with more money, and how much more.",
+    weighs: "what you'd keep after selling, the rent left after expenses, how fast home prices rise (a made-up figure in the demo) and how long you'd keep the home",
     photo: "farmhouse",
     position: "52% 50%",
     focus: [0.5, 0.62],
@@ -65,8 +65,8 @@ export const DECISIONS: Decision[] = [
     id: "buy",
     goal: "rent_vs_buy",
     question: ["Keep renting,", "or buy?"],
-    gets: "Which costs less over your horizon, and by how much.",
-    weighs: "rent, purchase price, rate, down payment, taxes, insurance, upkeep and later selling costs",
+    gets: "Which costs less over the years you'd stay, and by how much.",
+    weighs: "rent, purchase price, mortgage rate, down payment, taxes, insurance, upkeep, how fast home prices rise (a made-up figure in the demo) and the cost of selling later",
     photo: "facade",
     position: "48% 50%",
     focus: [0.5, 0.52],
@@ -75,7 +75,7 @@ export const DECISIONS: Decision[] = [
   {
     id: "refinance",
     question: ["Refinance, or", "keep my rate?"],
-    gets: "Planned, and last in our build order.",
+    gets: "Not in this demo yet. You can try it in the sample Max dashboard.",
     photo: "lakeHouse",
     position: "50% 50%",
     focus: [0.7, 0.9],

@@ -720,9 +720,9 @@ const HOMES = [
 
 /** A line for each of the four parts of the answer: the shortest true version of the chapter's own promise. */
 const PARTS: { id: ChapterId; line: string; photo: PhotoKey }[] = [
-  { id: "decisions", line: "Pick the one you're facing. Three of four work today, no account needed.", photo: "kitchen" },
-  { id: "verdict", line: "The verdict, the number behind it, the reason and your next step.", photo: "living" },
-  { id: "how-it-works", line: "Formulas compute every number.", photo: "city" },
+  { id: "decisions", line: "Pick the one you're facing. Three of four work today, with no account.", photo: "kitchen" },
+  { id: "verdict", line: "The answer, the number behind it, the reason and what to do next.", photo: "living" },
+  { id: "how-it-works", line: "How the answer is worked out, step by step.", photo: "city" },
   { id: "independence", line: "No commissions and no referral fees.", photo: "dusk" },
 ];
 
@@ -741,7 +741,7 @@ const SHEETS: Record<MenuId, (pick: Follow) => ReactNode> = {
             <Image src="/media/tour/stills/tour-still-living-v1.jpg" alt="" width={1600} height={900} sizes="340px" quality={60} />
           </span>
           <span className="nav-title">The filmed fly-through</span>
-          <span className="nav-line">Scroll a virtual drone through a computer-generated concept home.</span>
+          <span className="nav-line">Scroll down to fly a virtual drone through a computer-generated concept home.</span>
         </Link>
         <div>
           <p className="nav-label" id="nav-homes">

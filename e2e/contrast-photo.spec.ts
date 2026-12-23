@@ -164,7 +164,7 @@ test("the three steps of the method keep AA contrast while the scene holds still
   await page.addStyleTag({ content: HIDE_TEXT });
   const { top, vh } = await page.locator("#how-it-works").evaluate((el) => ({ top: el.getBoundingClientRect().top + scrollY, vh: innerHeight }));
   await scrollToY(page, top - vh * 0.5, 900); // the title's entrance
-  for (const [at, step] of [[0.24, "You describe the home and your plans."], [1, "Formulas compute every figure."], [1.76, "A confidence score is attached."]] as const) {
+  for (const [at, step] of [[0.24, "You describe the home and your plans."], [1, "Formulas work out the answer."], [1.76, "You see a confidence score."]] as const) {
     await scrollToY(page, top + vh * at, 1100);
     await expect(page.locator(".method-steps [aria-current=step]")).toContainText(step);
     expect(await weakText(page)).toEqual([]);

@@ -8,7 +8,7 @@ import "./independence.css";
 /**
  * components/marketing/ComparisonMatrix.tsx
  *
- * The comparison inside chapter 01 "Independent by design". It keeps the
+ * The comparison inside chapter 01 "About Evalative". It keeps the
  * inner id `compare`; its "How it's paid for" row is the bridge from the
  * independence statement.
  *
@@ -31,28 +31,28 @@ const ROWS: { feature: string; typical: string; evalative: ReactNode }[] = [
     evalative: (
       <>
         <span className="versus__unit">Should I renovate, sell, rent or buy?</span>{" "}
-        <span className="versus__unit">(Refinance planned)</span>
+        <span className="versus__unit">(Refinancing: in the Max sample)</span>
       </>
     ),
   },
   {
     feature: "What you get",
     typical: "A price estimate",
-    evalative: "A verdict, the number behind it, the reason and a next step",
+    evalative: "A clear answer, the number behind it, the reason and a next step",
   },
   {
-    feature: "Uncertainty",
-    typical: "A single figure or a range",
+    feature: "How sure it is",
+    typical: "Often one figure, or a range",
     evalative: (
       <>
-        A confidence score, or <span className="versus__unit">{"\u201cnot enough data\u201d"}</span>
+        Planned: a score based on real data, or <span className="versus__unit">{"\u201cnot enough data\u201d"}</span>
       </>
     ),
   },
   {
     feature: "How it\u2019s paid for",
-    typical: "Varies; often free and supported by advertising, referrals or related services",
-    evalative: "Subscriptions. No commissions or referral fees. Paid plans aren\u2019t open yet.",
+    typical: "It varies. Often free, and paid for by ads, referral fees or related services",
+    evalative: "By subscribers, once paid plans open. No commissions or referral fees.",
   },
 ];
 
@@ -67,7 +67,7 @@ export default function ComparisonMatrix({ className = "" }: { className?: strin
           <span>Most tools price the house.</span> <span>Evalative weighs the decision.</span>
         </h3>
         <p className="lede">
-          Free estimate tools are useful for a ballpark price. Evalative starts where they stop: what you should do about it.
+          A free estimate tells you roughly what a home is worth. Evalative helps with the next question: should you renovate, sell, rent or buy?
         </p>
       </div>
 
@@ -99,7 +99,7 @@ export default function ComparisonMatrix({ className = "" }: { className?: strin
 
       <div data-rise="" className="compare__foot">
         <StatusTag tone="sample" onDark>
-          The Evalative column describes the product design; today it runs on sample data.
+          The Evalative column shows what we&apos;re building. Today it runs on sample data.
         </StatusTag>
         <a href="#works-today" className="text-link">
           See what works today

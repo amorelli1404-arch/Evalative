@@ -83,7 +83,7 @@ test("4: the scene holds still, turns with the scroll and with a press", async (
   }
   const { top, vh } = await page.locator("#how-it-works").evaluate((el) => ({ top: el.getBoundingClientRect().top + scrollY, vh: innerHeight }));
   const now = page.locator(".method-steps [aria-current=step]");
-  for (const [at, step] of [[0.24, "You describe the home and your plans."], [1, "Formulas compute every figure."], [1.76, "A confidence score is attached."]] as const) {
+  for (const [at, step] of [[0.24, "You describe the home and your plans."], [1, "Formulas work out the answer."], [1.76, "You see a confidence score."]] as const) {
     await scrollToY(page, top + vh * at, 700);
     await expect(now).toContainText(step);
   }

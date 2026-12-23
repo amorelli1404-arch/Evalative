@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { SAMPLES } from "./marketingSamples";
 import { computeMockCapitalEvaluation, computeMockEvaluation } from "./mockEvaluation";
+import { DEFAULT_ASSUMPTIONS, sellVsRentBreakdown, toCapitalInputs } from "./premiumTypes";
 
 const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
 
@@ -19,6 +20,11 @@ describe("marketing samples match the demo engine", () => {
     expect(s.number).toBe(`+${usd(evaluation.value_added ?? 0)}`);
     expect(s.confidence).toBe(Math.round(evaluation.confidence_score * 100));
     expect(s.verdict.startsWith(evaluation.verdict === "sell" ? "Sell" : "Rent")).toBe(true);
+  });
+
+  it("sell or rent: says so when the rent falls short of the monthly costs", () => {
+    const fallsShort = sellVsRentBreakdown(toCapitalInputs(DEFAULT_ASSUMPTIONS)).rentalCashFlow < 0;
+    expect(SAMPLES.sell_vs_rent.reason.includes("add money every month")).toBe(fallsShort);
   });
 
   it("renovation: same return, cost and value", () => {

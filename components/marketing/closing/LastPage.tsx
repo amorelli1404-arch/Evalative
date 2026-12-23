@@ -72,7 +72,7 @@ export default function LastPage({ cta, onTrySample }: { cta: ChapterDef["cta"];
               </a>
             ) : null}
             <div>
-              <p>No account needed, and nothing is charged.</p>
+              <p>No account or credit card needed.</p>
               <p className="last__place">Photo: Essex, Massachusetts, not the sample home</p>
             </div>
           </div>

@@ -2,7 +2,7 @@
 
 // components/marketing/chapters/ChIndependence.tsx
 //
-// Chapter 01 "Independent by design".
+// Chapter 01 "About Evalative".
 //
 //   ChapterFrame #independence (ink, mk-focus-dark)
 //     the opening screen: Long Beach at dusk (DuskPhoto), low on it the
@@ -12,8 +12,8 @@
 //       ValueProps: what follows for the verdict and the numbers, as lines
 //
 // The statement is the picture's one large line, so the h2 stays small here
-// (independence.css). ChapterIntro's promise line, "No commissions and no
-// referral fees.", is what the facts show: it is kept for screen readers only.
+// (independence.css). ChapterIntro's promise line is kept for screen readers
+// only: the statement and the facts say it to everyone else.
 //
 // Primary action "Compare plans" (#pricing): ChapterIntro prevents the
 // default jump and calls onComparePlans (HomePageContent scrolls there).

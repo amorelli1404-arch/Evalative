@@ -9,8 +9,8 @@ import { SAMPLES, SAMPLE_HOME, SAMPLE_ORDER, type SampleDecision } from "../../.
  *
  * The cover's one glass card: the sample verdict for the decision picked in
  * its three tabs. Every figure comes from lib/marketingSamples.ts, which runs
- * the same engine as the demo. "3 of 4" is a real count: refinancing is
- * planned and has no formulas yet.
+ * the same engine as the demo. "3 of 4" is a real count: refinancing is only
+ * in the sample Max dashboard for now.
  *
  * The figures roll to their new value with NumberFlow (MIT). It is loaded
  * after the page is up; until then, and for screen readers, they are text.
@@ -19,7 +19,7 @@ import { SAMPLES, SAMPLE_HOME, SAMPLE_ORDER, type SampleDecision } from "../../.
 type Flow = ComponentType<NumberFlowProps>;
 
 const READY = SAMPLE_ORDER.length;
-const PLANNED = 1; // refinance
+const NOT_IN_DEMO = 1; // refinance
 
 const sentence = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
@@ -67,7 +67,7 @@ export default function SampleCard({ decision, onDecision }: { decision: SampleD
       <p className="cover-card__top">
         <span>Sample verdict</span>
         <span>
-          {READY} of {READY + PLANNED} decisions in the demo
+          {READY} of {READY + NOT_IN_DEMO} decisions in the demo
         </span>
       </p>
 
@@ -97,7 +97,7 @@ export default function SampleCard({ decision, onDecision }: { decision: SampleD
             <dd>${SAMPLE_HOME.value.toLocaleString("en-US")}</dd>
           </div>
           <div>
-            <dt>Confidence</dt>
+            <dt>Example confidence</dt>
             <dd>
               <Figure text={`${sample.confidence}%`} flow={flow} />
             </dd>

@@ -9,7 +9,7 @@ test("chapter label, menu groups and the 7-segment bar", async ({ page }) => {
   await page.goto("/");
   await scrollIntoChapter(page, "verdict", 300);
   const label = page.locator("[data-chapter-label]");
-  await expect(label).toHaveText(/04\/07\s*·\s*Get your verdict/);
+  await expect(label).toHaveText(/04\/07\s*·\s*See a sample verdict/);
   await label.click();
   await expect(page.locator("#mobile-menu")).toBeVisible();
   await expect.poll(() => page.evaluate(() => Boolean(document.activeElement?.closest("[data-menu-chapters]")))).toBe(true);
