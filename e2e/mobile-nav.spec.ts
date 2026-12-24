@@ -26,7 +26,7 @@ test("the chapter label opens the seven chapters, with the current one marked", 
   await expect(list(page).locator("[aria-current]")).toHaveCount(1);
   await expect(list(page).locator('[aria-current="location"]')).toHaveAttribute("href", "#dashboard");
   await expect(list(page).locator('[aria-current="location"]')).toBeFocused();
-  for (const height of await list(page).locator("a").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))) expect(height).toBeGreaterThanOrEqual(44);
+  for (const height of await list(page).locator("a").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))) expect(height).toBeGreaterThan(43.9); // 44, less what the slide rounds off
   await expect(page.locator("[data-chapter-bar] [data-bar-segment]")).toHaveCount(7);
 
   await rows.first().click();

@@ -71,6 +71,7 @@ function track({ selector, tip, origin, onLayout, onSettled }: Tracking): () => 
   let calm = 0;
   let foundAt = 0;
   let goal: { box: Box; until: number } | null = null;
+  let width = window.innerWidth;
 
   const settle = () => {
     if (isSettled) return;
@@ -109,8 +110,19 @@ function track({ selector, tip, origin, onLayout, onSettled }: Tracking): () => 
       settle();
       return;
     }
+    // A phone that is turned lays the page out anew, and the control may end up off the screen: it is looked up again.
+    // Only the width counts: an address bar that slides away or a keyboard changes the height.
+    if (window.innerWidth !== width) {
+      width = window.innerWidth;
+      last = null;
+      calm = 0;
+      goal = null;
+    }
     const box = boxOf(target);
-    if (!hasArrived(target, box, now)) return;
+    if (!hasArrived(target, box, now)) {
+      if (isSettled) show(target, box, box);
+      return;
+    }
     if (goal && (now > goal.until || isNear(box, goal.box))) goal = null;
     show(target, boxOf(target), goal?.box ?? boxOf(target));
     settle();

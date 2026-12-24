@@ -222,6 +222,12 @@
 .choice__away .text-link {
   pointer-events: auto;
 }
+/* The whole photo is the link, as with the others: the line alone would slip away from under a press while the row comes up. */
+.choice__away .text-link::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
 .choice:last-child .choice__photo img {
   filter: brightness(0.6) saturate(0.7);
 }
@@ -250,7 +256,7 @@
   outline: 2px solid var(--gold);
 }
 @media (hover: hover) and (pointer: fine) {
-  .choice:not([data-open]):has(.choice__open:hover) .choice__photo img {
+  .choice:not([data-open]):has(:is(.choice__open, .choice__away .text-link):hover) .choice__photo img {
     transform: scale(1.045);
   }
 }

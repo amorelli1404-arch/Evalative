@@ -13,6 +13,7 @@ import { useEffect, useRef, useState } from "react";
 import { CHAPTERS, type ChapterId } from "../marketing/chapters/chapters";
 import { flyTo } from "../marketing/light/scroll";
 import { leaveErrand, SAMPLE_DASHBOARD } from "./openAssistant";
+import { isPlainClick } from "./TopicLinks";
 
 /** What each stop is for. The names are the chapters' own. */
 const ABOUT: Record<ChapterId, string> = {
@@ -73,7 +74,7 @@ export default function WalkCard({ onClose }: WalkCardProps) {
           </button>
         )}
         {isLast ? (
-          <Link href={SAMPLE_DASHBOARD} className="ask-main" onClick={() => leaveErrand("guide")}>
+          <Link href={SAMPLE_DASHBOARD} className="ask-main" onClick={(event) => void (isPlainClick(event) && leaveErrand("guide"))}>
             Open the dashboard
           </Link>
         ) : (

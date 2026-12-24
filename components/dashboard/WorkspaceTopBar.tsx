@@ -139,15 +139,16 @@ export default function WorkspaceTopBar({ workspace }: { workspace?: WorkspaceCo
         </Link>
         {workspace && <SidebarToggle {...workspace} />}
         {workspace && <SearchField {...workspace} />}
-        <div className="ml-auto flex items-center gap-2 sm:gap-5">
+        <div className="ml-auto flex items-center gap-1 min-[380px]:gap-2 sm:gap-5">
           {workspace && (
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-1 min-[380px]:gap-2">
               <AskBarButton className={`ws-secondary ${guideStyles.guideButton}`} />
               <GuideButton {...workspace} />
             </div>
           )}
-          <nav aria-label="Account" className="flex items-center gap-2 sm:gap-4">
-            <Link href="/pricing" className="ws-link" style={LINK_STYLE}>Plans</Link>
+          <nav aria-label="Account" className="flex items-center gap-1 min-[380px]:gap-2 sm:gap-4">
+            {/* On the smallest phones the bar is full: the assistant beside it leads to the plans too. */}
+            <Link href="/pricing" className={`ws-link ${workspace ? "max-[349px]:!hidden" : ""}`} style={LINK_STYLE}>Plans</Link>
             <SignedOut>
               <SignInButton mode="modal">
                 <button type="button" className="ws-link" style={{ ...TYPE.body, color: COLORS.ink }}>Sign in</button>

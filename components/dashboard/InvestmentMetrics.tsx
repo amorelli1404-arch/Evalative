@@ -70,7 +70,7 @@ const incomeMetrics = (metrics: InvestmentMetricsData): Metric[] => [
   {
     label: "Net rental yield",
     value: formatPercent(metrics.net_rental_yield_pct),
-    definition: "Net operating income ÷ current value. After operating costs, before debt service.",
+    definition: "Net operating income ÷ current value. After operating costs, before the mortgage.",
   },
   {
     label: "Cap rate",
@@ -93,18 +93,18 @@ const debtMetrics = (metrics: InvestmentMetricsData, downPaymentPct: number): Me
   {
     label: "Annual debt service",
     value: formatCurrency(metrics.annual_debt_service),
-    definition: `Mortgage payments at the ${downPaymentPct}% down payment above, and the mortgage rate above.`,
+    definition: `A year of mortgage payments, at the ${downPaymentPct}% down payment and the mortgage rate above.`,
   },
   {
     label: "Annual cash flow",
     value: formatCurrency(metrics.annual_cash_flow),
-    definition: "NOI minus annual debt service: what is left after the mortgage.",
+    definition: "Net operating income minus a year of mortgage payments: what is left over.",
     tone: signTone(metrics.annual_cash_flow),
   },
   {
     label: "DSCR",
     value: metrics.dscr !== null ? metrics.dscr.toFixed(2) : "—",
-    definition: "Debt service coverage: NOI ÷ annual debt service. Lenders typically want 1.20 or higher. Shown as — when there's no mortgage payment to divide by.",
+    definition: "Debt service coverage: net operating income ÷ a year of mortgage payments. Lenders typically want 1.20 or higher. Shown as — when there's no mortgage payment to divide by.",
   },
   {
     label: "Cash-on-cash return",

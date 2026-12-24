@@ -52,23 +52,23 @@ function occupancyMeasure(breakEvenPercent: number | null): Measure {
 function measuresOf({ yields, baseCase }: WorkspaceMetrics, holdingYears: number): Measure[] {
   const isBelowLenderFloor = yields.dscr !== null && yields.dscr < LENDER_MIN_DSCR;
   return [
-    { label: "Gross yield", value: formatPercent(yields.grossYieldPercent), note: "Full-occupancy rent ÷ price. Before any costs." },
-    { label: "Net yield", value: formatPercent(yields.netYieldPercent), note: "Net operating income ÷ total acquisition cost." },
-    { label: "Cap rate", value: formatPercent(yields.capRatePercent), note: "Net operating income ÷ purchase price. Ignores financing." },
+    { label: "Gross yield", value: formatPercent(yields.grossYieldPercent), note: "A full year's rent ÷ price. Before any costs." },
+    { label: "Net yield", value: formatPercent(yields.netYieldPercent), note: "Rent after every cost except the mortgage ÷ everything paid to buy." },
+    { label: "Cap rate", value: formatPercent(yields.capRatePercent), note: "The same rent ÷ the price alone. Leaves the mortgage out." },
     {
       label: "Cash-on-cash",
       value: formatPercent(baseCase.cashOnCashReturnPercent),
-      note: "Annual cash flow ÷ total capital you put in.",
+      note: "A year's cash flow ÷ all the cash you put in.",
       tone: baseCase.annualCashFlow < 0 ? "negative" : "neutral",
     },
     {
       label: "Debt coverage",
       value: yields.dscr !== null ? `${yields.dscr.toFixed(2)}×` : "No loan",
-      note: `NOI ÷ mortgage. Lenders look for ${LENDER_MIN_DSCR.toFixed(2)}× or more.`,
+      note: `Rent after every other cost ÷ mortgage. Lenders look for ${LENDER_MIN_DSCR.toFixed(2)}× or more.`,
       tone: isBelowLenderFloor ? "negative" : "neutral",
     },
     occupancyMeasure(yields.breakEvenOccupancyPercent),
-    { label: "Payback from rent alone", value: formatPayback(baseCase.breakevenYears), note: "Years of cash flow alone to recover the capital invested." },
+    { label: "Payback from rent alone", value: formatPayback(baseCase.breakevenYears), note: "Years of cash flow alone to get back the cash you put in." },
     {
       label: `Projected return, ${holdingYears} yrs`,
       value: formatSignedPercent(baseCase.roiPercent, 0),

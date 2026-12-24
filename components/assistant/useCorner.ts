@@ -13,6 +13,7 @@ import { useEffect, useState, type RefObject } from "react";
 const KEEP_CLEAR = "a[href], button, input, select, textarea, summary, [role='button'], [tabindex='0'], .cover-card";
 const LOOKS = 120; // ms between two looks at the page while it scrolls
 const RESTS = 350; // ms without scrolling
+const SETTLES = 900; // ms more: the page may still be moving into place
 const GAP = 6; // px kept free around it
 const TURN = 90; // px one way before it counts as a direction
 
@@ -50,6 +51,10 @@ export function useCorner(ref: RefObject<HTMLElement>, isWanted: boolean): boole
       // While the keyboard is on it, it stays: hiding it would lose the reader's place.
       setIsClear(button !== null && (button === document.activeElement || ((roomy.matches || !isReadingOn) && !liesOver(button))));
     };
+    const lookTwice = () => {
+      look();
+      timer = window.setTimeout(look, SETTLES);
+    };
     const onScroll = () => {
       const y = window.scrollY;
       if (y > last !== isDown && Math.abs(y - turned) > TURN) isDown = y > last;
@@ -57,10 +62,10 @@ export function useCorner(ref: RefObject<HTMLElement>, isWanted: boolean): boole
       last = y;
       window.clearTimeout(timer);
       if (performance.now() - looked >= LOOKS) look();
-      timer = window.setTimeout(look, RESTS);
+      timer = window.setTimeout(lookTwice, RESTS);
     };
     // Once the page has settled: photos and scripts still move it at first.
-    timer = window.setTimeout(look, RESTS);
+    timer = window.setTimeout(lookTwice, RESTS);
     window.addEventListener("scroll", onScroll, { passive: true });
     window.addEventListener("resize", onScroll);
     return () => {

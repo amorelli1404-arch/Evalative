@@ -72,6 +72,24 @@ test("the form works with the keyboard alone", async ({ page, browserName }) => 
   await expect(page.getByLabel("Estimated property analyses a month")).toHaveValue("Up to 10");
 });
 
+test("what is typed before the scripts arrive is still there afterwards", async ({ page }) => {
+  let release = () => {};
+  const held = new Promise<void>((resolve) => { release = resolve; });
+  await page.route(/\/_next\/static\/.*\.js/, async (route) => {
+    await held;
+    await route.continue().catch(() => undefined);
+  });
+  await page.goto("/contact-sales", { waitUntil: "commit" });
+  await fillIn(page);
+  await expect(page.locator("form.inquiry")).not.toHaveJSProperty("noValidate", true);
+  release();
+  await expect(page.locator("form.inquiry")).toHaveJSProperty("noValidate", true); // the scripts have taken over
+  await page.getByLabel(/^Message/).fill("Hello");
+  await expect(page.getByLabel("Name", { exact: true })).toHaveValue("Pat Example");
+  await expect(page.getByLabel("Business email")).toHaveValue("pat@example.com");
+  await expect(page.getByLabel("Number of team members")).toHaveValue("2 to 5");
+});
+
 test.describe("without a form service", () => {
   test.skip(Boolean(ENDPOINT), "this build has one");
 

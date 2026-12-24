@@ -262,7 +262,8 @@ test.describe("the dialog", () => {
       await expect(tour(page)).toHaveCount(0);
       await expect(tourButton(page)).toBeFocused();
     }
-    expect(await page.evaluate(() => document.documentElement.classList.contains("tour-open"))).toBe(false);
+    // The browser hands the focus back at once, and says that the dialog is closed a moment later.
+    await expect(page.locator("html")).not.toHaveClass(/tour-open/);
   });
 
   test("marking a figure with the mouse past the edge does not close it", async ({ page }, info) => {

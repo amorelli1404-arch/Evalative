@@ -105,7 +105,17 @@ export default function InquiryForm({ kind }: { kind: InquiryKind }) {
   const [errors, setErrors] = useState<InquiryErrors>({});
   const [state, setState] = useState<State>("idle");
   const [isReady, setIsReady] = useState(false);
-  useEffect(() => setIsReady(true), []);
+  useEffect(() => {
+    // On a slow connection people type before the scripts are there: what stands in the fields is kept.
+    const controls = formRef.current?.elements;
+    const typed: InquiryDraft = {};
+    for (const { name } of INQUIRY_FIELDS[kind]) {
+      const control = controls?.namedItem(name);
+      if (control && "value" in control && control.value !== "") typed[name] = control.value;
+    }
+    setDraft((now) => ({ ...typed, ...now }));
+    setIsReady(true);
+  }, [kind]);
   useEffect(() => {
     if (state === "sent") sentRef.current?.focus();
   }, [state]);

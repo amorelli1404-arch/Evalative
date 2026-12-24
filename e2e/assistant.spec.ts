@@ -121,13 +121,14 @@ test("the button in the corner never lies over anything to press", async ({ page
     // Up the page, where it shows itself.
     for (let y = height; y >= 0; y -= 450) {
       await scrollToY(page, y, 520);
-      const under = await corner(page).evaluate((el) => {
+      const under = () => corner(page).evaluate((el) => {
         if (getComputedStyle(el).visibility === "hidden") return null;
         const box = el.getBoundingClientRect();
         const found = document.elementsFromPoint(box.x + box.width / 2, box.y + box.height / 2).find((other) => !other.closest(".ask"));
         return found?.closest("a[href], button, input, select, textarea, summary, .cover-card")?.outerHTML.slice(0, 120) ?? null;
       });
-      expect(under, `${path} at ${y}`).toBeNull();
+      // At rest: a slow computer may take a moment to notice.
+      await expect.poll(under, { message: `${path} at ${y}`, timeout: 4000 }).toBeNull();
     }
   }
 });

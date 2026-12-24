@@ -34,7 +34,13 @@ test("links to a place in the page stop below the header", async ({ page }, info
     expect(await clear("demo")).toBeGreaterThanOrEqual(0);
   }
   // The status line stands under the first screen, until the first chapter slides over it.
-  await page.evaluate(() => window.scrollTo({ top: document.querySelector<HTMLElement>(".cover")!.offsetHeight - innerHeight + innerHeight * 0.1, behavior: "instant" }));
+  // The ride to the sample may still be ending: a visitor's own scroll stops it, this one has to be asked for again.
+  await expect.poll(() => page.evaluate(async () => {
+    const top = document.querySelector<HTMLElement>(".cover")!.offsetHeight - innerHeight + innerHeight * 0.1;
+    window.scrollTo({ top, behavior: "instant" });
+    await new Promise((done) => setTimeout(done, 300));
+    return Math.abs(window.scrollY - top);
+  })).toBeLessThan(2);
   await page.locator('.cover-status a[href="#works-today"]').click();
   await expect.poll(() => clear("works-today"), { timeout: 15_000 }).toBeLessThan(120);
   await page.waitForTimeout(500);

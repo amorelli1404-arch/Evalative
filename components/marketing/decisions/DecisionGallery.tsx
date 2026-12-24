@@ -12,7 +12,7 @@
 //       <h3><button aria-expanded>       the question; the whole photo can be pressed
 //       <div>                            the line and the button, of the open one only
 //
-// Refinancing is answered in the dashboard: its photo stays narrow and holds one
+// Refinancing is answered in the dashboard: its photo stays narrow and is one
 // link, straight to that page.
 //
 // Nothing is laid out again while one opens: every photo has the size it has

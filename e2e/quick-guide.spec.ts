@@ -353,11 +353,22 @@ test("the ring follows the page as it scrolls, changes and is resized", async ({
   await start(page, "max");
   await goTo(page, "max", 4);
   const { target } = GUIDE_STEPS.max[4];
+  // The page glides to the step first. A click that has to be tried again would scroll it away from there.
+  await expectAnchored(page, target);
+  await expect.poll(() => page.evaluate(async () => {
+    const before = window.scrollY;
+    await new Promise((done) => setTimeout(done, 200));
+    return window.scrollY - before;
+  })).toBe(0);
   await page.locator(target).locator("visible=true").locator("summary").click();
   await expectAnchored(page, target);
   await page.evaluate(() => window.scrollBy({ top: -80, behavior: "instant" as ScrollBehavior }));
   await expectAnchored(page, target);
   await page.setViewportSize(isMobileProject(info) ? { width: 700, height: 700 } : { width: 1100, height: 800 });
+  await expectAnchored(page, target);
+  // Far down the page, then the phone is turned: the control is brought back.
+  await page.evaluate(() => window.scrollTo({ top: document.body.scrollHeight, behavior: "instant" as ScrollBehavior }));
+  await page.setViewportSize(isMobileProject(info) ? { width: 412, height: 800 } : { width: 1280, height: 720 });
   await expectAnchored(page, target);
 });
 
@@ -478,26 +489,30 @@ test.describe("the invitation", () => {
   });
 });
 
-test("the top bar has room for everything at 320px, logged in or not", async ({ page, context }, info) => {
-  test.skip(!isMobileProject(info), "phones");
-  await logInAs(context, { name: "Pat Example", plan: "max" });
-  await page.setViewportSize({ width: 320, height: 700 });
-  await open(page, "/dashboard");
-  await expect(guideButton(page)).toBeVisible();
-  // The account service and Clerk's own button are not there in a test: parts of their size stand in for them.
-  const spill = await page.evaluate(() => {
-    const account = document.querySelector('.ws-bar nav[aria-label="Account"]')!;
-    for (const size of [36, 28]) {
-      const part = document.createElement("span");
-      part.style.cssText = `flex:none;width:${size}px;height:${size}px`;
-      account.append(part);
+for (const width of [320, 360]) {
+  test(`the top bar has room for everything at ${width}px, logged in or not`, async ({ page, context }, info) => {
+    test.skip(!isMobileProject(info), "phones");
+    await logInAs(context, { name: "Pat Example", plan: "max" });
+    await page.setViewportSize({ width, height: 700 });
+    await open(page, "/dashboard");
+    await expect(guideButton(page)).toBeVisible();
+    // The account service and Clerk's own button are not there in a test: parts of their size stand in for them.
+    const spill = await page.evaluate(() => {
+      const account = document.querySelector('.ws-bar nav[aria-label="Account"]')!;
+      for (const size of [36, 28]) {
+        const part = document.createElement("span");
+        part.style.cssText = `flex:none;width:${size}px;height:${size}px`;
+        account.append(part);
+      }
+      return account.getBoundingClientRect().right - (document.documentElement.clientWidth - 16);
+    });
+    expect(spill).toBeLessThanOrEqual(0.5);
+    for (const button of [guideButton(page), page.getByRole("button", { name: "Ask a question" })]) {
+      const box = (await button.boundingBox())!;
+      expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
     }
-    return account.getBoundingClientRect().right - (document.documentElement.clientWidth - 16);
   });
-  expect(spill).toBeLessThanOrEqual(0.5);
-  const box = (await guideButton(page).boundingBox())!;
-  expect(Math.min(box.width, box.height)).toBeGreaterThanOrEqual(44);
-});
+}
 
 test.describe("reduced motion", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
@@ -508,7 +523,8 @@ test.describe("reduced motion", () => {
       await expect(invitation(page)).toBeVisible();
       // The server's view stays hidden until the open one takes its place; its heading comes with it.
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      if (!isMobileProject(info)) expect(await axe()).toEqual([]);
+      // Once it has faded in: words that are still half there have half their contrast.
+      if (!isMobileProject(info)) await expect.poll(axe, { timeout: 10_000 }).toEqual([]);
       await start(page, tier);
       await goTo(page, tier, INPUTS);
       await expectAnchored(page, GUIDE_STEPS[tier][INPUTS].target);

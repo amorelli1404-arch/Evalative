@@ -89,6 +89,18 @@ test.describe("with JS", () => {
     await expect(page.getByLabel("New rate")).toBeVisible();
   });
 
+  test("a press on the refinance photo counts, also while the row is still coming up", async ({ page }) => {
+    await page.goto("/");
+    const link = page.locator('[data-decision-row="refinance"]').getByRole("link");
+    await link.scrollIntoViewIfNeeded();
+    const box = (await link.boundingBox())!;
+    await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+    await page.mouse.down();
+    await page.waitForTimeout(400);
+    await page.mouse.up();
+    await expect(page).toHaveURL(/decision=refinance/);
+  });
+
   test("the answer to selling or renting opens the dashboard on that decision", async ({ page }) => {
     await page.goto("/?decision=sell_vs_rent#demo");
     const href = await page.locator("[data-demo-card]").getByRole("link", { name: "See it in the dashboard", exact: true }).getAttribute("href");

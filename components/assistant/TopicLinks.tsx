@@ -23,7 +23,7 @@ interface TopicLinksProps {
   onLeave: (isOnThisPage: boolean) => void;
 }
 
-const isPlainClick = (event: MouseEvent) => !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0);
+export const isPlainClick = (event: MouseEvent) => !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0);
 
 /** The dashboard's shell follows the address on popstate (lib/viewUrl.ts). */
 function openInPlace(href: string): void {
@@ -53,7 +53,15 @@ export default function TopicLinks({ links, pathname, onWalk, onLeave }: TopicLi
         );
       }
       return (
-        <Link href={link.act === "walk" ? "/" : SAMPLE_DASHBOARD} prefetch={false} onClick={() => (leaveErrand(link.act), onLeave(false))}>
+        <Link
+          href={link.act === "walk" ? "/" : SAMPLE_DASHBOARD}
+          prefetch={false}
+          onClick={(event) => {
+            if (!isPlainClick(event)) return; // a new tab: nothing is left behind for this one
+            leaveErrand(link.act);
+            onLeave(false);
+          }}
+        >
           {link.label}
         </Link>
       );
