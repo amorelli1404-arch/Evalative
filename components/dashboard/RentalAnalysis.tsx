@@ -17,6 +17,8 @@ import { explainComparable } from "../../lib/comparableRelevance";
 import { DEMO_SUBJECT } from "../../lib/demo/demoSubject";
 import { figureKindOf } from "../../lib/figureKinds";
 import { summarizeRentalComps } from "../../lib/rentalAnalytics";
+import { rentToCheckAgainst } from "../../lib/rentEstimate";
+import { formatMoment } from "../../lib/sourceMeta";
 import { formatPercent } from "../../lib/chartScale";
 import { WORKSPACE_ANCHORS } from "../../lib/workspaceNav";
 import { useAssumptions } from "./AssumptionsContext";
@@ -40,9 +42,7 @@ import YieldLadder from "./YieldLadder";
 import type { PanelProps } from "./PremiumDashboard";
 
 function formatDate(value: string | null): string {
-  if (!value) return "unknown date";
-  const d = new Date(value);
-  return Number.isNaN(d.getTime()) ? value : d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+  return formatMoment(value) ?? (value || "unknown date");
 }
 
 const NONE = "—";
@@ -174,14 +174,13 @@ function RentEvidence({ marketIntelligence, isDemo }: { marketIntelligence: Mark
   const rentMetrics = useInvestmentMetricsSource(useDebouncedValue(assumptions.downPaymentPercent));
   const metrics = rentMetrics.data;
   const comps = marketIntelligence.rental_comparables;
-  // The home's own estimate is there even when the measures around it could not be worked out.
-  const ownEstimate = isDemo ? null : connectedProperty.rentEstimate;
-  const rentEstimate = metrics?.monthly_rent_used ?? ownEstimate?.value ?? null;
-  const confidence = metrics?.rent_estimate_confidence ?? null;
+  const estimate = rentToCheckAgainst(metrics, connectedProperty.rentEstimate);
+  const rentEstimate = estimate?.value ?? null;
+  const confidence = estimate?.confidence ?? null;
   const missingNote = rentMetrics.error ? "No rent estimate has loaded for this address yet." : rentMetrics.isLoading ? "Loading…" : "Not available with no cash invested.";
   const estimateNote = rentEstimate === null
     ? missingNote
-    : `As of ${formatDate(metrics?.rent_estimate_as_of ?? ownEstimate?.asOf ?? null)}${confidence !== null ? ` · ${Math.round(confidence * 100)}% confidence` : ""}.`;
+    : `As of ${formatDate(estimate?.asOf ?? null)}${confidence !== null ? ` · ${Math.round(confidence * 100)}% confidence` : ""}.`;
 
   return (
     <div className={SPACE.stack}>

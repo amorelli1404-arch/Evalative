@@ -10,6 +10,8 @@ import {
   REPORT_OWN_BANNER,
   REPORT_OWN_STARTING_BANNER,
   REPORT_STARTING_FIGURES_BANNER,
+  REPORT_STARTING_RENT_BANNER,
+  REPORT_STARTING_RENT_TOO,
   STARTING_PRICE_NOTE,
   REPORT_OWN_TAG,
   REPORT_SECTION_ORDER,
@@ -331,6 +333,12 @@ describe("a report on a price nobody entered", () => {
     expect(row(report, "verdict", "Verdict")).toEqual({ label: "Verdict", value: "Not yet", note: NO_VERDICT_REASON });
     expect(row(report, "verdict", "Score").note).toContain("not this home");
     expect(report.banner).toBe(REPORT_STARTING_FIGURES_BANNER);
+  });
+
+  test("says so when only the rent is still the starting one, and when it is one of several", () => {
+    expect(buildReportDocument(input({ hasStartingRent: true })).banner).toBe(REPORT_STARTING_RENT_BANNER);
+    expect(buildReportDocument(input({ ...starting, hasStartingRent: true })).banner).toBe(`${REPORT_STARTING_FIGURES_BANNER} ${REPORT_STARTING_RENT_TOO}`);
+    expect(buildReportDocument(input({ hasStartingRent: false })).banner).toBeNull();
   });
 
   test("never says the figures were entered for a home kept in the browser", () => {

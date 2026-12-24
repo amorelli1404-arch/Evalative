@@ -15,6 +15,7 @@ export const TOO_EARLY = "These figures are from December 3, 2026. You can updat
 export const VALUE = 512_300;
 export const NEW_VALUE = 534_900;
 export const RENT = 2_650;
+export const NEW_RENT = 2_790;
 
 type Outcome = "found" | "not found" | "answer lost" | "account full";
 
@@ -46,10 +47,10 @@ function marketData(value: number) {
   };
 }
 
-const marketIntelligence = {
+const marketIntelligence = (rent: number) => ({
   rental_comparables: [], price_trend: { state: "TX", points: [], source: "fhfa_hpi_state_nsa", has_sufficient_history: false },
-  rental_trend: { points: [{ recorded_at: "2026-12-03", monthly_rent: String(RENT) }], has_sufficient_history: false },
-};
+  rental_trend: { points: [{ recorded_at: "2026-12-03", monthly_rent: String(rent) }], has_sufficient_history: false },
+});
 
 function portfolio(homes: ReturnType<typeof home>[], value: number) {
   const properties = homes.map((one) => ({
@@ -69,6 +70,7 @@ export async function answerForTheService(page: Page, { adding = ["found"], upda
   const asked: string[] = [];
   let homes = hasHome ? [home("synced")] : [];
   let value = VALUE;
+  let rent = RENT;
   let additions = 0;
 
   const add = (route: Route) => {
@@ -81,6 +83,7 @@ export async function answerForTheService(page: Page, { adding = ["found"], upda
   const update = (route: Route) => {
     if (updating === "too early") return answer(route, 409, { detail: TOO_EARLY });
     value = NEW_VALUE;
+    rent = NEW_RENT;
     return answer(route, 202, homes[0]);
   };
 
@@ -96,7 +99,7 @@ export async function answerForTheService(page: Page, { adding = ["found"], upda
       case "GET /properties/{id}": return homes.length ? answer(route, 200, homes[0]) : answer(route, 404, { detail: "This home was not found." });
       case "POST /properties/{id}/resync": return update(route);
       case "GET /properties/{id}/market-data": return answer(route, 200, marketData(value));
-      case "GET /properties/{id}/market-intelligence": return answer(route, 200, marketIntelligence);
+      case "GET /properties/{id}/market-intelligence": return answer(route, 200, marketIntelligence(rent));
       case "GET /portfolio": return answer(route, 200, portfolio(homes, value));
       case "GET /notifications": return answer(route, 200, { unread_count: 0, notifications: [] });
       case "GET /alerts": case "GET /reports": return answer(route, 200, []);

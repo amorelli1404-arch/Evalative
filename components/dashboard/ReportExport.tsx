@@ -12,6 +12,7 @@
  */
 
 import { useCallback, useMemo, useRef, useState } from "react";
+import { rentToCheckAgainst } from "../../lib/rentEstimate";
 import { personaliseReport } from "../../lib/reportPersonalisation";
 import { versionFileName, type SavedPropertyReport } from "../../lib/reportVersions";
 import { useAssumptions } from "./AssumptionsContext";
@@ -46,7 +47,8 @@ type PaperChoice = "current" | SavedPropertyReport;
 function useCurrentReport(propertyId: string | null) {
   const { assumptions, connectedProperty } = useAssumptions();
   const rentSource = useInvestmentMetricsSource(useDebouncedValue(assumptions.downPaymentPercent));
-  const metrics = useWorkspaceMetrics({ rentEstimate: rentSource.source === "live" ? rentSource.data?.monthly_rent_used ?? null : null });
+  const rentCheck = rentToCheckAgainst(rentSource.source === "live" ? rentSource.data : undefined, connectedProperty.rentEstimate);
+  const metrics = useWorkspaceMetrics({ rentEstimate: rentCheck?.value ?? null });
   const intelligenceSource = useMarketIntelligenceSource();
   const valuationReportSource = useValuationReportSource();
   const { scenarios } = useSavedScenarios();

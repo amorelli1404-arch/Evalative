@@ -20,6 +20,7 @@ import type { DecisionId } from "../../lib/decisions";
 import { NEXT_ACTION_LABEL } from "../../lib/verdictSensitivity";
 import { useRef, useState } from "react";
 import { prefersReducedMotion, scrollBehaviorFor } from "../../lib/motion";
+import { rentToCheckAgainst } from "../../lib/rentEstimate";
 import AnalysisPath from "./AnalysisPath";
 import AnalysisTabs, { type AnalysisTab, type AnalysisTabKey } from "./AnalysisTabs";
 import { useAssumptions } from "./AssumptionsContext";
@@ -221,10 +222,10 @@ function NextStep({ action, onNavigate }: { action: WorkspaceMetrics["nextAction
 }
 
 export default function DashboardOverview({ tier, onNavigate, visitedViews = [] }: PanelProps) {
-  const { assumptions } = useAssumptions();
+  const { assumptions, connectedProperty } = useAssumptions();
   const rentSource = useInvestmentMetricsSource(useDebouncedValue(assumptions.downPaymentPercent));
   // Only a live estimate is worth comparing with; the demo one is derived from the same sample.
-  const realRent = rentSource.source === "live" ? rentSource.data?.monthly_rent_used ?? null : null;
+  const realRent = rentToCheckAgainst(rentSource.source === "live" ? rentSource.data : undefined, connectedProperty.rentEstimate)?.value ?? null;
   const metrics = useWorkspaceMetrics({ rentEstimate: realRent });
   const reads = useDecisionReads(tier);
 

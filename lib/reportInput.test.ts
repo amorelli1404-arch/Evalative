@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import type { ComparableSale, InvestmentMetrics, MarketConditions, RentalComparable } from "./api/client";
+import type { ComparableSale, MarketConditions, RentalComparable } from "./api/client";
 import { DEFAULT_ASSUMPTIONS, type CompProperty } from "./premiumTypes";
 import { STANDARD_STRESS_NOTE, reportComparables, reportMarket, reportRental, reportScenarios, reportSources, rentGapPercent } from "./reportInput";
 import { computeScenarioOutcome } from "./scenarioCompare";
@@ -63,7 +63,7 @@ describe("reportScenarios", () => {
   });
 });
 
-const METRICS = { monthly_rent_used: 2300, rent_estimate_as_of: "2026-12-02", rent_estimate_confidence: 0.8 } as InvestmentMetrics;
+const ESTIMATE = { value: 2300, asOf: "2026-12-02", confidence: 0.8 };
 const rental = (rent: number | null): RentalComparable => ({
   formatted_address: "9 Z St",
   listing_rent: rent,
@@ -92,7 +92,7 @@ describe("rentGapPercent", () => {
 
 describe("reportRental", () => {
   test("carries the live estimate and the range of advertised rents, skipping similar homes with no rent", () => {
-    const result = reportRental(2415, METRICS, [rental(2100), rental(null), rental(2650)]);
+    const result = reportRental(2415, ESTIMATE, [rental(2100), rental(null), rental(2650)]);
 
     expect(result.rentEstimate?.monthlyRent).toBe(2300);
     expect(result.rentEstimate?.asOf).toBe("2026-12-02");
@@ -101,8 +101,8 @@ describe("reportRental", () => {
   });
 
   test("reports no estimate and no similar homes when neither is live, never a zero", () => {
-    expect(reportRental(2400, undefined, undefined)).toEqual({ rentEstimate: null, comparables: null });
-    expect(reportRental(2400, undefined, [rental(null)])).toEqual({ rentEstimate: null, comparables: null });
+    expect(reportRental(2400, null, undefined)).toEqual({ rentEstimate: null, comparables: null });
+    expect(reportRental(2400, null, [rental(null)])).toEqual({ rentEstimate: null, comparables: null });
   });
 });
 

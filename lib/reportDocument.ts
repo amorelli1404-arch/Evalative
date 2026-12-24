@@ -103,6 +103,10 @@ export const REPORT_DEMO_BANNER =
   "DEMONSTRATION REPORT: sample property and sample comparables, not a real address or valuation.";
 export const REPORT_STARTING_FIGURES_BANNER =
   "INCOMPLETE: the price or size below is a starting figure, not this property's data. Enter the real one before relying on the verdict.";
+export const REPORT_STARTING_RENT_BANNER =
+  "INCOMPLETE: no rent estimate came in for this property, and the rent below is a starting figure. Enter the real one before relying on the money figures or the verdict.";
+/** Added to the banner above when the rent is a starting figure as well. */
+export const REPORT_STARTING_RENT_TOO = "The rent is a starting figure too.";
 export const REPORT_DEMO_TAG = "Sample data";
 export const REPORT_OWN_BANNER =
   "YOUR OWN FIGURES: price, rent and loan are the ones you entered. The similar homes and estimated value are sample data, so the verdict is not a valuation of this property.";
@@ -278,6 +282,8 @@ export interface ReportInput {
   ownProperty?: { title: string; locality: string } | null;
   /** True when a real property's price or size is still the untouched starting figure. */
   hasStartingFigures?: boolean;
+  /** True when a connected property has no rent estimate and its rent is still the untouched starting figure. */
+  hasStartingRent?: boolean;
   property: ReportPropertyInput;
   valuation: ReportValuationInput;
   confidence: ReportConfidenceInput;
@@ -707,6 +713,14 @@ function verdictSection(input: ReportInput): ReportSection {
   });
 }
 
+/** What has to be said above the figures, or null when they are all this property's own. */
+function reportBanner({ ownProperty, isDemo, hasStartingFigures, hasStartingRent }: ReportInput): string | null {
+  if (isDemo && ownProperty) return hasStartingFigures ? REPORT_OWN_STARTING_BANNER : REPORT_OWN_BANNER;
+  if (isDemo) return REPORT_DEMO_BANNER;
+  if (!hasStartingRent) return hasStartingFigures ? REPORT_STARTING_FIGURES_BANNER : null;
+  return hasStartingFigures ? `${REPORT_STARTING_FIGURES_BANNER} ${REPORT_STARTING_RENT_TOO}` : REPORT_STARTING_RENT_BANNER;
+}
+
 /** The whole report, fourteen parts in order, ready for a print component to render. */
 export function buildReportDocument(input: ReportInput): ReportDocument {
   const generatedOn = formatGeneratedOn(input.generatedOn);
@@ -734,7 +748,7 @@ export function buildReportDocument(input: ReportInput): ReportDocument {
     fileName: reportFileName(addressLine, input.generatedOn, isSampleProperty),
     generatedOn,
     isDemo: input.isDemo,
-    banner: own ? (input.hasStartingFigures ? REPORT_OWN_STARTING_BANNER : REPORT_OWN_BANNER) : input.isDemo ? REPORT_DEMO_BANNER : input.hasStartingFigures ? REPORT_STARTING_FIGURES_BANNER : null,
+    banner: reportBanner(input),
     disclaimer: REPORT_DISCLAIMER,
     sections: own ? sections.map((part) => ({ ...part, demoTag: REPORT_OWN_TAG })) : sections,
   };

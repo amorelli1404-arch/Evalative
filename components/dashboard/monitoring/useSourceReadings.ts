@@ -107,13 +107,7 @@ function useConnectedReadings() {
     },
   ];
   const hasFailed = Boolean(intelligence.error || report.error || loadError || marketDataError);
-  const retry = () => {
-    retryLoad();
-    // A failure here comes back through the hooks' own error values.
-    intelligence.refresh().catch(() => undefined);
-    report.refresh().catch(() => undefined);
-  };
-  return { propertyId, valuedAt: marketData?.current_avm_as_of ?? null, readings, retry: hasFailed ? retry : null };
+  return { propertyId, valuedAt: marketData?.current_avm_as_of ?? null, readings, retry: hasFailed ? retryLoad : null };
 }
 
 export function useSourceReadings(home: HomeMonitor): SourceReadings {

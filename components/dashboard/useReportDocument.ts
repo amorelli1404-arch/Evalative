@@ -16,7 +16,8 @@ import { useOpenProperty } from "./workspace/useOpenProperty";
 import { usePropertyFacts } from "./usePropertyFacts";
 import { PRICE_FROM_VALUATION_NOTE, STARTING_PRICE_NOTE, buildReportDocument, type ReportDocument, type ReportPropertyInput } from "../../lib/reportDocument";
 import { reportComparables, reportMarket, reportRental, reportScenarios, reportSources } from "../../lib/reportInput";
-import { toInvestmentScenarioInputs } from "../../lib/premiumTypes";
+import { DEFAULT_ASSUMPTIONS, toInvestmentScenarioInputs } from "../../lib/premiumTypes";
+import { rentToCheckAgainst } from "../../lib/rentEstimate";
 import { RISK_GRADE_LABEL, gradeRisk } from "../../lib/riskGrade";
 import { buildRiskScenarios, projectHorizons } from "../../lib/riskScenarios";
 import { classifyAssumptions, type NamedScenario } from "../../lib/scenarioCompare";
@@ -113,7 +114,7 @@ export function useReportDocument(metrics: WorkspaceMetrics, saved: NamedScenari
     vacancyPercent: assumptions.vacancyPercent,
   });
 
-  const rental = reportRental(assumptions.monthlyRent, liveMetrics, liveIntelligence?.rental_comparables);
+  const rental = reportRental(assumptions.monthlyRent, rentToCheckAgainst(liveMetrics, connectedProperty.rentEstimate), liveIntelligence?.rental_comparables);
 
   return buildReportDocument({
     generatedOn,
@@ -122,6 +123,7 @@ export function useReportDocument(metrics: WorkspaceMetrics, saved: NamedScenari
     isDemo,
     ownProperty: ownRecord ? { title: ownRecord.title, locality: ownRecord.locality } : null,
     hasStartingFigures: evidence.isStartingPrice || evidence.isStartingArea,
+    hasStartingRent: evidence.status === "synced" && rental.rentEstimate === null && assumptions.monthlyRent === DEFAULT_ASSUMPTIONS.monthlyRent,
     property: {
       ...describeProperty(property, evidence.isStartingArea ? 0 : assumptions.livingAreaSqft, relevance.subject.bedrooms, relevance.subject.bathrooms, evidence.status),
       // The sample home's rooms and age are not this property's; the user's own entries are.
@@ -158,7 +160,7 @@ export function useReportDocument(metrics: WorkspaceMetrics, saved: NamedScenari
       valuation: marketData ? { value: marketData.current_avm_value, asOf: marketData.current_avm_as_of } : null,
       comparableCount: liveListings.length,
       mortgageRate: mortgageRateFacts(marketData?.mortgage_rate, liveValuationReport?.mortgage_rates),
-      rentEstimate: liveMetrics && rental.rentEstimate !== null ? { asOf: liveMetrics.rent_estimate_as_of } : null,
+      rentEstimate: rental.rentEstimate,
       market: liveValuationReport?.market_conditions
         ? { asOfMonth: liveValuationReport.market_conditions.as_of_month, attribution: liveValuationReport.market_conditions.attribution }
         : null,

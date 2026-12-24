@@ -173,13 +173,19 @@ export function writeLiveFigures(store: AssumptionStore, propertyId: string, fig
  * The assumptions with fresh live figures put in. A figure the user has
  * changed since it was last applied is theirs and stays; one they left alone
  * follows the new data. With nothing applied before, a figure that is no longer
- * the starting default was typed while the property was syncing, so it stays too.
+ * the starting default was typed while the property was syncing, so it stays too,
+ * and so does one that was typed and happens to be the default (`typed`).
  */
-export function applyLiveFigures(current: PropertyAssumptions, live: LiveFigures, lastApplied: LiveFigures | null): PropertyAssumptions {
+export function applyLiveFigures(
+  current: PropertyAssumptions,
+  live: LiveFigures,
+  lastApplied: LiveFigures | null,
+  typed: ReadonlySet<keyof PropertyAssumptions> = new Set(),
+): PropertyAssumptions {
   return LIVE_FIGURE_KEYS.reduce<PropertyAssumptions>((next, key) => {
     const value = live[key];
-    const baseline = lastApplied?.[key] ?? DEFAULT_ASSUMPTIONS[key];
-    const isUserEdit = current[key] !== baseline;
+    const applied = lastApplied?.[key];
+    const isUserEdit = current[key] !== (applied ?? DEFAULT_ASSUMPTIONS[key]) || (applied === undefined && typed.has(key));
     return value === undefined || isUserEdit ? next : { ...next, [key]: value };
   }, current);
 }

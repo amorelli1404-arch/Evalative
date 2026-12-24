@@ -2,9 +2,12 @@ import AxeBuilder from "@axe-core/playwright";
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect, isMobileProject, test } from "./fixtures";
 import { logInAs } from "./account";
-import { ADDRESS, answerForTheService, NEW_VALUE, NOT_FOUND, RENT, TOO_EARLY, VALUE } from "./service";
+import { ADDRESS, answerForTheService, NEW_RENT, NEW_VALUE, NOT_FOUND, RENT, TOO_EARLY, VALUE } from "./service";
 
 // /dashboard for each kind of visitor. Nobody can buy a plan yet: whoever logs in must find something to use.
+
+// The readers are in the United States, west of the clock the service writes its dates by.
+test.use({ timezoneId: "America/Los_Angeles" });
 
 const note = (page: Page) => page.getByRole("note").filter({ hasText: "Sample dashboard." });
 /** What the decisions page asks anyone who comes without a decision. */
@@ -75,6 +78,17 @@ test("a home's analysis starts from its own rent estimate, not from the sample's
   await page.goto("/dashboard?view=rental", { waitUntil: "load" });
   await expect(content(page).getByText(`${dollars(RENT)}/mo`).locator("visible=true").first()).toBeVisible();
   await expect(content(page).getByText("$2,400")).toHaveCount(0);
+  await expect(content(page).getByText("As of Dec 3, 2026").locator("visible=true").first()).toBeVisible();
+  await expect(content(page).getByText("Dec 2, 2026")).toHaveCount(0);
+});
+
+test("a date from the service is the same day for every reader", async ({ page, context }) => {
+  await answerForTheService(page);
+  await openAccount(page, context, "?view=properties");
+  await addHome(page);
+  await expect(card(page)).toContainText("last updated Dec 3, 2026");
+  await page.goto("/dashboard?view=overview", { waitUntil: "load" });
+  await expect(content(page).getByText("Valued Dec 3, 2026")).toBeVisible();
 });
 
 test("an address without data says so in the service's own words", async ({ page, context }) => {
@@ -104,15 +118,20 @@ test("a full account says what to do, not to buy a plan nobody can buy", async (
   await expect(alert).not.toContainText(/upgrade|subscription/i);
 });
 
-test("updating a home brings its new value into the analysis", async ({ page, context }) => {
-  await answerForTheService(page, { adding: ["found"] });
+test("updating a home brings its new value and rent into the analysis", async ({ page, context }) => {
+  const asked = await answerForTheService(page, { adding: ["found"] });
   await openAccount(page, context, "?view=properties");
   await addHome(page);
   await expect(content(page).getByText(dollars(VALUE)).locator("visible=true").first()).toBeVisible();
+  const before = asked.length;
   await card(page).getByRole("button", { name: "Update again" }).click();
   await expect(card(page).getByRole("status")).toHaveText("The figures are up to date.");
   await expect(content(page).getByText(dollars(NEW_VALUE)).locator("visible=true").first()).toBeVisible();
   await expect(content(page).getByText(dollars(VALUE))).toHaveCount(0);
+  // The rent comes with its own request. It has to be asked for again, without a reload of the page.
+  expect(asked.slice(before)).toContain("GET /properties/{id}/market-intelligence");
+  const storedRent = () => page.evaluate(() => Object.entries(localStorage).filter(([key]) => key.startsWith("evalative.dashboard.liveFigures.v1")).map(([, value]) => JSON.parse(value).monthlyRent));
+  await expect.poll(storedRent).toEqual([NEW_RENT]);
 });
 
 test("an update that comes too early says when it can be done", async ({ page, context }) => {

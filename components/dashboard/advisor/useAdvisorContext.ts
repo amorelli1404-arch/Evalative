@@ -14,6 +14,7 @@ import { useEffect, useMemo, useState } from "react";
 import { hasPlanChoices, readKitchenPlan, type KitchenPlan } from "../../../lib/kitchenRenovation/planStorage";
 import { DEFAULT_PLAN_SETTINGS, defaultPlanProjects, readPlan, readPlanSettings, type PlanProject } from "../../../lib/renovationPlan";
 import { summarizeRentalComps } from "../../../lib/rentalAnalytics";
+import { rentToCheckAgainst } from "../../../lib/rentEstimate";
 import type { AdvisorContext, HomeKind } from "../../../lib/advisor/types";
 import { ASSUMPTION_FIELDS, useAssumptions } from "../AssumptionsContext";
 import type { DashboardTier } from "../PremiumDashboard";
@@ -71,12 +72,8 @@ function useRentEvidence() {
   const { livingAreaSqft } = assumptions;
   const rentListings = useMemo(() => (listings ? summarizeRentalComps(listings, livingAreaSqft) : null), [listings, livingAreaSqft]);
   const data = metrics.data;
-  // The home's own estimate is there even when the measures around it could not be worked out.
   const ownEstimate = connectedProperty.rentEstimate;
-  const rentEstimate = useMemo(() => {
-    if (data && data.monthly_rent_used > 0) return { value: data.monthly_rent_used, asOf: data.rent_estimate_as_of, confidence: data.rent_estimate_confidence };
-    return ownEstimate === null ? null : { ...ownEstimate, confidence: null };
-  }, [data, ownEstimate]);
+  const rentEstimate = useMemo(() => rentToCheckAgainst(data, ownEstimate), [data, ownEstimate]);
   return { rentEstimate, rentListings, isLoading: metrics.isLoading || market.isLoading };
 }
 

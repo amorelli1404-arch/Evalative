@@ -9,10 +9,11 @@
  * is passed straight through by components/dashboard/useReportDocument.ts.
  */
 
-import type { ComparableSale, InvestmentMetrics, MarketConditions, RentalComparable } from "./api/client";
+import type { ComparableSale, MarketConditions, RentalComparable } from "./api/client";
 import { explainComparable } from "./comparableRelevance";
 import type { MapRelevanceContext } from "./mapListings";
 import type { CompProperty, PropertyAssumptions } from "./premiumTypes";
+import type { RentEstimate } from "./rentEstimate";
 import type { ReportComparable, ReportMarketInput, ReportRentalInput, ReportScenarioColumn, ReportSourceInput } from "./reportDocument";
 import { computeScenarioOutcome, stressToAssumptions, type NamedScenario } from "./scenarioCompare";
 
@@ -73,21 +74,18 @@ export function rentGapPercent(rentUsed: number, estimate: number): number | nul
 }
 
 /**
- * The rent check for the rental part. `metrics` and `rentalComparables` must be
+ * The rent check for the rental part. `estimate` and `rentalComparables` must be
  * live data or undefined; a comparable with no advertised rent is not counted.
  */
-export function reportRental(monthlyRent: number, metrics: InvestmentMetrics | undefined, rentalComparables: RentalComparable[] | undefined): ReportRentalInput {
-  const hasEstimate = metrics !== undefined && Number.isFinite(metrics.monthly_rent_used) && metrics.monthly_rent_used > 0;
+export function reportRental(monthlyRent: number, estimate: RentEstimate | null, rentalComparables: RentalComparable[] | undefined): ReportRentalInput {
   const rents = (rentalComparables ?? []).map((comp) => comp.listing_rent).filter((rent): rent is number => rent !== null && Number.isFinite(rent) && rent > 0);
   return {
-    rentEstimate: hasEstimate
-      ? {
-          monthlyRent: metrics.monthly_rent_used,
-          asOf: metrics.rent_estimate_as_of,
-          confidence: metrics.rent_estimate_confidence,
-          rentUsedGapPercent: rentGapPercent(monthlyRent, metrics.monthly_rent_used),
-        }
-      : null,
+    rentEstimate: estimate && {
+      monthlyRent: estimate.value,
+      asOf: estimate.asOf,
+      confidence: estimate.confidence,
+      rentUsedGapPercent: rentGapPercent(monthlyRent, estimate.value),
+    },
     comparables: rents.length > 0 ? { count: rents.length, lowRent: Math.min(...rents), highRent: Math.max(...rents) } : null,
   };
 }

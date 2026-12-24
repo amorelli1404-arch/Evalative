@@ -49,6 +49,7 @@ import {
 import { SAMPLE_COMPS } from "../../lib/sampleData";
 import { excludeComps, readExcludedComps, writeExcludedComps } from "../../lib/compExclusions";
 import { applyLiveFigures, clampAssumptions, readLiveFigures, writeLiveFigures, type LiveFigures } from "../../lib/assumptionStorage";
+import { afterAdding, isAnswerAbout } from "../../lib/addedHome";
 import { latestRentEstimate, type RentEstimate } from "../../lib/rentEstimate";
 import { browserStore, usePersistedAssumptions } from "./usePersistedAssumptions";
 import { NumberField } from "./ui";
@@ -96,10 +97,10 @@ function liveFiguresFrom(property: Property, marketData: PropertyMarketData): Li
  * Fresh live figures for a property, remembered so that a later edit can be
  * told from them. Gives back what turns the old numbers into the new ones.
  */
-function takeLiveFigures(propertyId: string, live: LiveFigures): (prev: PropertyAssumptions) => PropertyAssumptions {
+function takeLiveFigures(propertyId: string, live: LiveFigures, typed: ReadonlySet<AssumptionKey>): (prev: PropertyAssumptions) => PropertyAssumptions {
   const lastApplied = readLiveFigures(browserStore, propertyId);
   writeLiveFigures(browserStore, propertyId, { ...lastApplied, ...live });
-  return (prev) => applyLiveFigures(prev, live, lastApplied);
+  return (prev) => applyLiveFigures(prev, live, lastApplied, typed);
 }
 
 /** Real comps from the backend's RentCast-derived data into the dashboard's shared CompProperty shape. */
@@ -193,16 +194,18 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
   const [connectError, setConnectError] = useState<string | null>(null);
   const seededForPropertyIdRef = useRef<string | null>(null);
   const seededFromRef = useRef<PropertyMarketData | null>(null);
-  // Latest values for callbacks that must stay stable between renders.
-  const latestRef = useRef({ propertyId, getToken });
-  useEffect(() => {
-    latestRef.current = { propertyId, getToken };
-  });
 
   const { property, error: propertyError, isValidating: isValidatingProperty, isSyncStalled, resumePolling } = useProperty(propertyId ?? undefined);
   const isSynced = property?.data_sync_status === "synced";
-  const { marketData, error: marketDataLoadError, refresh: refreshMarketData } = usePropertyMarketData(propertyId ?? undefined, isSynced);
+  const { marketData, error: marketDataLoadError } = usePropertyMarketData(propertyId ?? undefined, isSynced);
   const { marketIntelligence } = useMarketIntelligence(propertyId ?? undefined, isSynced);
+
+  // Read when figures are saved or fresh ones come in, so it never has to redraw anything.
+  // Cleared before anything below looks at it: what was typed belongs to one home.
+  const handledRef = useRef<{ typed: ReadonlySet<AssumptionKey>; isReset: boolean }>(UNTOUCHED);
+  useEffect(() => {
+    handledRef.current = UNTOUCHED;
+  }, [propertyId]);
 
   // Sample comparables are never evidence for a real address, so a property
   // reopened from a past visit starts with none until its own arrive.
@@ -220,7 +223,7 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
     seededForPropertyIdRef.current = propertyId;
     seededFromRef.current = marketData;
 
-    setAssumptions(takeLiveFigures(propertyId, liveFiguresFrom(property, marketData)));
+    setAssumptions(takeLiveFigures(propertyId, liveFiguresFrom(property, marketData), handledRef.current.typed));
     setComps(excludeComps(toCompProperties(marketData.comparables), readExcludedComps(browserStore, propertyId)));
   }, [propertyId, property, marketData, setAssumptions]);
 
@@ -228,7 +231,7 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
   const rentEstimate = useMemo(() => latestRentEstimate(marketIntelligence?.rental_trend), [marketIntelligence]);
   useEffect(() => {
     if (!propertyId || rentEstimate === null) return;
-    setAssumptions(takeLiveFigures(propertyId, { monthlyRent: rentEstimate.value }));
+    setAssumptions(takeLiveFigures(propertyId, { monthlyRent: rentEstimate.value }, handledRef.current.typed));
   }, [propertyId, rentEstimate, setAssumptions]);
 
   const show = useCallback((id: string | null) => {
@@ -252,12 +255,27 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
     previousStatusRef.current = currentStatus;
   }, [currentStatus, refreshLists]);
 
+  const retryLoad = useCallback(() => {
+    // A failure here is not lost: it comes back through the hooks' own error values.
+    resumePolling().catch(() => undefined);
+    if (propertyId !== null) mutate(isAnswerAbout(propertyId)).catch(() => undefined);
+  }, [resumePolling, mutate, propertyId]);
+
+  // Latest values for callbacks that must stay stable between renders.
+  const latestRef = useRef({ propertyId, getToken, retryLoad });
+  useEffect(() => {
+    latestRef.current = { propertyId, getToken, retryLoad };
+  });
+
   const connect = useCallback(async (input: CreatePropertyInput) => {
     setIsConnecting(true);
     setConnectError(null);
+    const openWhenAsked = latestRef.current.propertyId;
     try {
       const created = await createProperty(latestRef.current.getToken, input);
-      show(created.id);
+      const next = afterAdding(created.id, openWhenAsked, latestRef.current.propertyId);
+      if (next === "open") show(created.id);
+      if (next === "reload") latestRef.current.retryLoad();
       refreshLists();
     } catch (err) {
       setConnectError(describeConnectError(err));
@@ -274,17 +292,6 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
 
   const disconnect = useCallback(() => show(null), [show]);
 
-  const retryLoad = useCallback(() => {
-    // A failure here is not lost: it comes back through the hooks' own error values.
-    resumePolling().catch(() => undefined);
-    refreshMarketData().catch(() => undefined);
-  }, [resumePolling, refreshMarketData]);
-
-  // Only read when figures are saved, so it never has to redraw anything.
-  const handledRef = useRef<{ typed: ReadonlySet<AssumptionKey>; isReset: boolean }>(UNTOUCHED);
-  useEffect(() => {
-    handledRef.current = UNTOUCHED;
-  }, [propertyId]);
   const wasTyped = useCallback((key: AssumptionKey) => handledRef.current.typed.has(key), []);
   const wasReset = useCallback(() => handledRef.current.isReset, []);
   const setAssumption = useCallback((key: AssumptionKey, v: number) => {
