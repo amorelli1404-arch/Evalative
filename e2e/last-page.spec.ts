@@ -89,6 +89,8 @@ test("the menu steps aside on the way down, and is back on the way up and for th
     await toLast(page);
     for (const share of [0.5, 0.8, 1]) await toLast(page, share);
     await expect.poll(bottom).toBeLessThanOrEqual(0);
+    // The bar looks at the page once a frame. On a busy machine this jump and the next would otherwise be one to it.
+    await page.evaluate(() => new Promise<void>((done) => requestAnimationFrame(() => requestAnimationFrame(() => requestAnimationFrame(() => done())))));
   };
   await down();
   await toLast(page, 0.8);

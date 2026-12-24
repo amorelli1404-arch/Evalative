@@ -37,7 +37,8 @@ const address = (page: Page) => page.evaluate(() => `${location.pathname}${locat
 /** The page has taken over from the server's drawing of it once the invitation has been decided on. */
 async function open(page: Page, path: string) {
   await page.goto(path, { waitUntil: "load" });
-  await expect(page.locator("script", { hasText: TOUR_INVITE_KEY })).toHaveCount(0);
+  // Asked of the page itself: Playwright's own text search skips what stands in a <script>, and would never wait.
+  await page.waitForFunction((key) => !Array.from(document.scripts).some(({ textContent }) => textContent?.includes(`localStorage.getItem('${key}')===null`)), TOUR_INVITE_KEY);
 }
 
 async function start(page: Page, tier: Tier) {
