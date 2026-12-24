@@ -58,6 +58,7 @@ export default function PlanLedger() {
           <p className="lede">
             A check mark means it&apos;s part of the plan. Need just one answer? Ask for a <Link href="/property-report">one-time report</Link>. Work with
             clients? See <Link href="/contact-sales">Real Estate Professionals</Link>.
+            {isApiConfigured() ? " Until paid plans open, a free account opens the full dashboard for the one home it looks up." : null}
           </p>
         </div>
 

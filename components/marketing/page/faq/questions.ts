@@ -62,7 +62,7 @@ export const GROUPS: Group[] = [
         id: "where-does-the-data-come-from",
         question: "Where do the numbers come from?",
         answer: whenServiceIsOn(
-          "For a home you add by its address, the value, the rent and the similar listings come from RentCast, a US property data company, and the neighborhood facts from public sources. Everything else comes from you or from published US averages, and the dashboard names the source. In the sample dashboards, the similar homes and neighborhood facts are examples.",
+          "For a home you add by its address, the value, the rent, the home's size, age and taxes, and the similar listings come from RentCast, a US property data company, and the neighborhood facts from public sources. Everything else comes from you or from published US averages, and the dashboard names the source. In the sample dashboards, the similar homes and neighborhood facts are examples.",
           "From you, or from our sample home. The dashboard also uses some published US averages, such as renovation costs, and names the source. The similar homes and neighborhood facts you see are examples.",
         ),
       },
@@ -70,7 +70,7 @@ export const GROUPS: Group[] = [
         id: "what-will-you-do-with-my-address",
         question: "What do you do with my address?",
         answer: whenServiceIsOn(
-          "We use it to look up that home. We send it to RentCast, a US property data company, and to the U.S. Census Bureau, without your name or email. The home stays in your account until you remove it. What you type into a sample dashboard stays on your own device.",
+          "We use it to look up that home. We send the address to RentCast, a US property data company, and the address or its map location to the U.S. Census Bureau. A flood map service run by FEMA or Esri gets the map location. None of them gets your name or email. The home stays in your account until you remove it. What you type into a sample dashboard stays on your own device.",
           "Nothing. Evalative doesn't look up addresses. What you type into a sample dashboard stays on your own device. It is not sent to us.",
         ),
       },
@@ -104,7 +104,7 @@ export const GROUPS: Group[] = [
         id: "what-will-free-pro-and-max-include",
         question: "What do Free, Pro and Max include?",
         answer:
-          `${whenServiceIsOn("Free answers one question at a time, and looks up one home by its address.", "Free answers one question at a time, for our sample home.")} Pro ($9.99 a month) shows all the numbers behind a home: monthly costs and rental income, similar homes and neighborhood facts${whenServiceIsOn("", " (example figures)")}, a way to try out different numbers, a kitchen cost planner and a report to print. Max ($19.99 a month) adds four big decisions side by side, including refinancing (getting a new loan), and renovation costs brought up to date.`,
+          `${whenServiceIsOn("Free answers one question at a time, and looks up one home by its address.", "Free answers one question at a time, for our sample home.")} Pro ($9.99 a month) shows all the numbers behind a home: monthly costs and rental income, similar homes and neighborhood facts${whenServiceIsOn("", " (example figures)")}, a way to try out different numbers, a kitchen cost planner and a report to print. Max ($19.99 a month) adds four big decisions side by side, including refinancing (getting a new loan), and renovation costs brought up to date.${whenServiceIsOn(" Until paid plans open, a free account opens the full dashboard for the one home it looks up.", "")}`,
       },
       {
         id: "can-i-get-just-one-report",

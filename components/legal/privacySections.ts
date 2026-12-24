@@ -27,9 +27,9 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
   {
     heading: "Information we collect",
     body: [
-      "Account information: your email address and the sign-in details handled by our sign-in provider. Once paid plans open, billing details will be handled by a payment processor, and we won't store full card numbers ourselves.",
+      `Account information: ${whenServiceIsOn("your name, if you give one, your email address, and the sign-in details", "your email address and the sign-in details")} handled by our sign-in provider. Once paid plans open, billing details will be handled by a payment processor, and we won't store full card numbers ourselves.`,
       whenServiceIsOn(
-        "Homes you add by address: the address, the figures we find for it, and what you save about that home: answers about its condition, your mortgage balance and rate, the decisions you run, alerts, group names, and any report you choose to save to your account.",
+        "Homes you add by address: the address, the figures we find for it, and what you save about that home: your mortgage balance and rate, the decisions you run, alerts and group names.",
         "Property information you submit: details you enter about a property, such as an address or answers about its condition, where a feature asks for them.",
       ),
       "Technical data: our hosting provider handles your IP address and browser details to deliver the site. We don't track which pages you view or which features you use.",
@@ -56,7 +56,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     heading: "Data sources & third parties",
     body: [
       whenServiceIsOn(
-        "When you add a home by its address, we send the address to RentCast, a US property data company, and to the U.S. Census Bureau. We send the home's map location to a flood map service run by FEMA or, if that is unavailable, by Esri, a mapping company. We don't send them your name or email address. We also use published figures from sources such as Freddie Mac, the Federal Housing Finance Agency and the Bureau of Labor Statistics, which need no information about you.",
+        "When you add a home by its address, we send the address to RentCast, a US property data company, and the address or its map location to the U.S. Census Bureau. We send the map location to a flood map service run by FEMA or, if that is unavailable, by Esri, a mapping company. We don't send them your name or email address. We also use published figures from sources such as Freddie Mac, the Federal Housing Finance Agency and the Bureau of Labor Statistics, which need no information about you.",
         "Today we don't look up addresses. When real property data is switched on, we plan to send the address you enter to RentCast, a US property data company, and the address or its map location to the U.S. Census Bureau and to a flood map service run by FEMA or, if that is unavailable, by Esri, a mapping company. We also plan to use published figures from Freddie Mac, the Federal Housing Finance Agency and the Bureau of Labor Statistics, which need no information about you. We'll update this policy before any of this starts.",
       ),
       whenServiceIsOn(
@@ -73,7 +73,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     heading: "Data retention",
     body: [
       whenServiceIsOn(
-        "We keep your account information and the homes you add by address for as long as your account is active. When you remove a home, its figures, decisions and alerts are deleted with it. A report you saved to your account stays until you delete it. If you delete your account, we remove your personal information and the property data we hold for you within a reasonable period, except, once paid plans open, limited billing records we're required to keep for legal or tax purposes.",
+        "We keep your account information and the homes you add by address for as long as your account is active. When you remove a home, its figures, decisions and alerts are deleted with it. Reports you save in the dashboard stay in your own browser until you remove them. If you delete your account, we remove your personal information and the property data we hold for you within a reasonable period, except, once paid plans open, limited billing records we're required to keep for legal or tax purposes.",
         "We keep your account information for as long as your account is active. Today we don't store your evaluations. Once we do, we'll keep them for the same time. If you delete your account, we remove your personal information and any property data we hold within a reasonable period, except, once paid plans open, limited billing records we're required to keep for legal or tax purposes.",
       ),
     ],
@@ -97,7 +97,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     heading: "Cookies & analytics",
     body: [
       whenServiceIsOn(
-        "We use essential cookies to keep you logged in. Homes you add by address, and what you save about them, are kept in your account on our servers. Everything else you enter in a dashboard (homes and figures you type in yourself, names, income, contact details, notes and photos) is saved in your own browser. Anyone who uses the same browser can see what is saved there, and it stays until you remove it or clear this site's data, even if you delete your account. We don't run analytics or a newsletter today, and we don't use third-party ad-tracking cookies. If we add analytics, we'll update this policy first.",
+        "We use essential cookies to keep you logged in. Homes you add by address are kept in your account on our servers, with their mortgage balance and rate, group names, alerts and the decisions you run. Everything else you enter in a dashboard (other figures you change for those homes, homes you type in yourself, names, income, contact details, notes and photos) is saved in your own browser. Anyone who uses the same browser can see what is saved there, and it stays until you remove it or clear this site's data, even if you delete your account. We don't run analytics or a newsletter today, and we don't use third-party ad-tracking cookies. If we add analytics, we'll update this policy first.",
         "We use essential cookies to keep you logged in. What you enter in a dashboard (homes, names, figures, income, contact details, notes and photos) is saved in your own browser, not on our servers. Anyone who uses the same browser can see it, and it stays until you remove it or clear this site's data, even if you delete your account. We don't run analytics or a newsletter today, and we don't use third-party ad-tracking cookies. If we add analytics, we'll update this policy first.",
       ),
       "Questions you type into \"Ask a question\" are matched with ready answers in your browser. They aren't sent to us, and they're gone when you close the tab.",

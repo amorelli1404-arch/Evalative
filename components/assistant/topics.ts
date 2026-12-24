@@ -162,7 +162,7 @@ const START: Topic[] = [
     group: "start",
     question: "Does it work outside the United States?",
     asks: ["which countries", "is it only for the us", "canada", "uk", "europe", "which states", "does it work in california", "does it work in texas", "my city"],
-    answer: ["It's made for homes in the United States: the taxes, loans and costs work the way they do there. Any state is fine, because you type in the numbers yourself."],
+    answer: [`It's made for homes in the United States: the taxes, loans and costs work the way they do there. Any state is fine${whenServiceIsOn("", ", because you type in the numbers yourself")}.`],
     next: ["where-do-i-find-my-numbers", "can-i-use-my-own-home"],
   },
 ];
@@ -294,7 +294,7 @@ const NUMBERS: Topic[] = [
     question: "Is the market data live?",
     asks: ["real time data", "is it up to date", "live listings", "current prices", "how often is it updated", "mls", "real listings", "connect my property", "real data evaluation"],
     answer: whenServiceIsOn(
-      ["For a home you add by its address, yes: its value, rent and similar listings are looked up when you add it, and you can update them after 30 days. The sample dashboards use examples, marked as sample data."],
+      ["For a home you add by its address, yes: its value, rent and similar listings are looked up when you add it, and you can update them after 30 days, as long as lookups are left that month. The sample dashboards use examples, marked as sample data."],
       ["Not today. The listings, neighborhood facts and market figures you see are examples, and they're marked as sample data. Your own answers come from the numbers you type in."],
     ),
     next: ["can-i-use-my-own-home", "where-does-the-data-come-from"],
@@ -327,7 +327,7 @@ const NUMBERS: Topic[] = [
     question: "What are today's mortgage rates?",
     asks: ["current interest rate", "mortgage rates today", "what rate can i get", "30 year fixed rate", "will rates go down"],
     answer: whenServiceIsOn(
-      [`For a home you add by its address, the dashboard shows Freddie Mac's latest weekly average for a 30-year fixed loan, with its date. The sample home uses ${SAMPLE.interestRatePercent}%. For your own rate and fees, ask a lender for a Loan Estimate, the standard form they must give you after you apply. Then type it in.`],
+      [`For a home you add by its address, the dashboard shows Freddie Mac's average for a 30-year fixed loan and the date it is from. The sample home uses ${SAMPLE.interestRatePercent}%. For your own rate and fees, ask a lender for a Loan Estimate, the standard form they must give you after you apply. Then type it in.`],
       [`I don't have today's rates. The sample home uses ${SAMPLE.interestRatePercent}%. For your own rate and fees, ask a lender for a Loan Estimate, the standard form they must give you after you apply. Then type it in.`],
     ),
     links: [{ label: "What if rates change?", view: "micro_market" }],
@@ -346,7 +346,7 @@ const NUMBERS: Topic[] = [
     asks: ["is my data safe", "privacy", "who can see my information", "do you store my data", "do you sell my data", "is it secure", "will my numbers be lost", "see my numbers on another device", "sync between devices", "backup"],
     answer: [
       whenServiceIsOn(
-        "A home you add by its address is saved in your account, with what you save about it, so you see it wherever you log in. Homes and numbers you type in yourself are saved in your web browser, on your own device. They stay there until you remove them or clear this site's data.",
+        "A home you add by its address is saved in your account, with its mortgage, alerts and decisions, so you see it wherever you log in. Homes you type in yourself, and other numbers you change, are saved in your web browser, on your own device. They stay there until you remove them or clear this site's data.",
         "Your numbers are saved on your own device, in your web browser. They are not sent to us. They stay there until you remove them or clear this site's data. They don't follow you to another device.",
       ),
       whenServiceIsOn(
@@ -364,7 +364,7 @@ const NUMBERS: Topic[] = [
     asks: ["remove my information", "erase everything", "delete a saved home", "clear my numbers", "delete my account", "close my account"],
     answer: [
       whenServiceIsOn(
-        "Remove a home under All properties. That deletes it from your account, or from your browser if you typed it in yourself. To remove everything in the browser, clear this site's data in its settings.",
+        "Remove a home under All properties. That deletes it from your account, or from your browser if you typed it in yourself. Numbers you changed for a home in your account stay in the browser. To remove everything there, clear this site's data in its settings.",
         "Your homes and numbers are in your browser: remove a home under All properties, or clear this site's data in your browser's settings.",
       ),
       `To delete an account, use its settings, or write to ${COMPANY_EMAIL}.`,

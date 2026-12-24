@@ -10,6 +10,7 @@ import PlanHighlights from "../../components/marketing/PlanHighlights";
 import PricingSection from "../../components/marketing/PricingSection";
 import { WAITLIST_OPEN } from "../../components/marketing/roadmapData";
 import { buttonProps } from "../../components/marketing/ui";
+import { whenServiceIsOn } from "../../lib/api/config";
 import "../../components/marketing/page/pricing-page.css";
 
 /**
@@ -45,7 +46,7 @@ export default function PricingPage() {
         <PageOpener
           title="Simple prices. Free to try."
           lede={
-            <p>Free answers a question for our sample home. In the Pro and Max dashboards you can type in your own numbers.</p>
+            <p>{whenServiceIsOn("Free answers one question at a time and looks up one home by its address.", "Free answers a question for our sample home.")} In the Pro and Max dashboards you can type in your own numbers.</p>
           }
         >
           <ul role="list" className="pricing-facts">

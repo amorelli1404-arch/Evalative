@@ -30,6 +30,14 @@ const ONLY_WHILE_OFF = [
   /today every result comes from a sample home/i,
 ];
 const ONLY_WHILE_ON = [/RentCast, a US property data company/, /add one home by its address/i, /saved in your account/i, /One home looked up by its address/];
+/** What the service does not do, or no page of the dashboard offers. */
+const UNTRUE_WHILE_ON = [
+  /with what you save about it/i,
+  /answers about its condition/i,
+  /report you (choose to )?saved? to your account/i,
+  /latest weekly average/i,
+  /to RentCast, a US property data company, and to the U\.S\. Census Bureau/,
+];
 
 describe("what the public pages say about real property data", () => {
   beforeEach(() => void vi.resetModules());
@@ -46,7 +54,9 @@ describe("what the public pages say about real property data", () => {
     vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "https://api.example.test");
     const text = await wording();
     for (const claim of ONLY_WHILE_ON) expect(text).toMatch(claim);
-    for (const claim of ONLY_WHILE_OFF) expect(text).not.toMatch(claim);
+    for (const claim of [...ONLY_WHILE_OFF, ...UNTRUE_WHILE_ON]) expect(text).not.toMatch(claim);
+    // The name comes with the account, and it is kept.
+    expect(text).toMatch(/Account information: your name/);
   });
 
   it("never promises something for later, and uses no long dashes in the new answers", async () => {
