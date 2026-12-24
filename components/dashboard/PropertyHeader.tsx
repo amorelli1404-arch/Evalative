@@ -21,7 +21,7 @@ import { prefersReducedMotion, scrollBehaviorFor } from "../../lib/motion";
 import { DEMO_SUBJECT } from "../../lib/demo/demoSubject";
 import { DEFAULT_ASSUMPTIONS } from "../../lib/premiumTypes";
 import { formatMoment } from "../../lib/sourceMeta";
-import { verdictCapSentence } from "../../lib/verdictCopy";
+import { startingRentSentence, verdictCapSentence } from "../../lib/verdictCopy";
 import { askingPriceProvenance, describeFacts, livingAreaProvenance, mergeFacts, type FigureProvenance } from "../../lib/propertyFacts";
 import { roundEstimate, type InvestmentAssessment } from "../../lib/workspaceAnalytics";
 import AnimatedNumber from "./AnimatedNumber";
@@ -358,6 +358,7 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
           <p className="mt-2.5 max-w-3xl" style={{ ...TYPE.body, lineHeight: 1.5, color: COLORS.ink }}>
             {evidence.isStartingPrice ? "Enter the asking price to get a verdict on this home." : rating.line}
             {capSentence !== null && ` ${capSentence}`}
+            {evidence.isStartingRent && !evidence.isStartingPrice && ` ${startingRentSentence(assumptions.monthlyRent)}`}
             {/* The reason for a cap already says so. */}
             {evidence.isSampleData && capSentence === null && (ownRecord ? " Your own figures, judged against sample homes rather than real ones nearby." : " These are sample figures, not a real address.")}
           </p>

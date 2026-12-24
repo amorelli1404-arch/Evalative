@@ -34,6 +34,11 @@ type Cap = Pick<InvestmentAssessment, "isCapped" | "capReason">;
 /** For a home the reader saved in the browser: its figures are theirs, and only what they are compared with is a sample. */
 export const OWN_CAP_REASON = "This home is compared with example listings, not real ones, so we can't say Buy.";
 
+/** Shown beside the verdict on a real home for which no rent was found or typed. */
+export function startingRentSentence(monthlyRent: number): string {
+  return `This uses a starting rent of $${monthlyRent.toLocaleString("en-US")} a month, not this home's own. Enter the real rent before relying on it.`;
+}
+
 /** Why the verdict was capped, in words that are true of the home it is for. */
 export function capReasonOf({ isCapped, capReason }: Cap, isOwnHome = false): string | null {
   if (!isCapped) return null;

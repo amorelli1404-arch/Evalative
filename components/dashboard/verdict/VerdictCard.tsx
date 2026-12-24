@@ -11,8 +11,9 @@
 
 import { ASSESSMENT_THRESHOLDS } from "../../../lib/workspaceAnalytics";
 import { NEXT_ACTION_LABEL } from "../../../lib/verdictSensitivity";
-import { VERDICT_WORD, verdictCapSentence } from "../../../lib/verdictCopy";
+import { VERDICT_WORD, startingRentSentence, verdictCapSentence } from "../../../lib/verdictCopy";
 import AnimatedNumber from "../AnimatedNumber";
+import { useAssumptions } from "../AssumptionsContext";
 import { Card, SecondaryButton } from "../cards";
 import { COLORS, TINT, TYPE } from "../theme";
 import { formatCurrency } from "../ui";
@@ -52,9 +53,10 @@ function DecisionScale({ score, color }: { score: number; color: string }) {
 export default function VerdictCard({ metrics, onNavigate, className = "" }: { metrics: WorkspaceMetrics; onNavigate: (tab: TabKey) => void; className?: string }) {
   const { assessment, evidence, nextAction } = metrics;
   const rating = RATING_COPY[assessment.rating];
+  const { assumptions } = useAssumptions();
   const cap = verdictCapSentence(assessment, useOpenProperty().ownRecord !== null);
   // The starting price is not this home's, so the score on it is shown but not called a verdict.
-  const { isStartingPrice } = evidence;
+  const { isStartingPrice, isStartingRent } = evidence;
   const tone = isStartingPrice ? COLORS.inkMuted : rating.color;
   return (
     <Card title="Investment verdict" titleId="assessment-title" headingLevel={2} tag="Estimate" className={className}>
@@ -67,6 +69,7 @@ export default function VerdictCard({ metrics, onNavigate, className = "" }: { m
       </div>
       <p className="mt-2" style={{ ...TYPE.body, lineHeight: 1.5, color: COLORS.ink }}>
         {isStartingPrice ? `This scores the starting price of ${formatCurrency(evidence.askingPrice)}, not this home. Enter the real price before relying on it.` : rating.line}
+        {isStartingRent && !isStartingPrice && ` ${startingRentSentence(assumptions.monthlyRent)}`}
         {cap !== null && ` ${cap}`}
       </p>
       <div className="mt-5"><DecisionScale score={assessment.score} color={tone} /></div>

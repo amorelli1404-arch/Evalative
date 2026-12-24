@@ -50,6 +50,8 @@ export interface ValuationEvidence {
   isSampleData: boolean;
   /** A real property is open but its price is still the untouched starting figure, so no verdict on it means anything. */
   isStartingPrice: boolean;
+  /** The same for its rent: none was found for this home, and none was typed. */
+  isStartingRent: boolean;
   /** The same for its living area. */
   isStartingArea: boolean;
   /** The price is still the automated valuation that was filled in, so it is not an asking price. */
@@ -60,7 +62,7 @@ export interface ValuationEvidence {
 
 export function useValuationEvidence(): ValuationEvidence {
   const { assumptions, comps, connectedProperty } = useAssumptions();
-  const { propertyId, property, marketData, syncFailed } = connectedProperty;
+  const { propertyId, property, marketData, syncFailed, rentEstimate } = connectedProperty;
   const { ownRecord } = useOpenProperty();
   const isOwn = ownRecord !== null;
   const { canConnect } = useWorkspace();
@@ -93,6 +95,8 @@ export function useValuationEvidence(): ValuationEvidence {
   // Saved without a price, a browser-kept home still carries the model's starting one.
   const isUntouchedOwn = isOwn && !isFigureEntered("homeValue", assumptions.homeValue, ownRecord.confirmed);
 
+  const isUntouchedRent = !isFigureEntered("monthlyRent", assumptions.monthlyRent, ownRecord?.confirmed);
+
   return {
     askingPrice: assumptions.homeValue,
     estimatedValue: usingRealAvm ? avmValue : compEstimate,
@@ -106,6 +110,7 @@ export function useValuationEvidence(): ValuationEvidence {
     usingRealAvm,
     isSampleData: !propertyId,
     isStartingPrice: isUntouchedOwn || (Boolean(propertyId) && assumptions.homeValue === DEFAULT_ASSUMPTIONS.homeValue && avmValue !== assumptions.homeValue),
+    isStartingRent: isUntouchedRent && (isOwn || (isSynced && rentEstimate?.value !== assumptions.monthlyRent)),
     isStartingArea,
     isPriceFromValuation: usingRealAvm && avmValue === assumptions.homeValue,
     status,

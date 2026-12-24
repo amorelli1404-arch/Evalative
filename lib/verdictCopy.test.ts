@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { OWN_CAP_REASON, VERDICT_CAP_CAUSES, VERDICT_CAP_NOTE, VERDICT_LINE, VERDICT_WORD, verdictCapSentence } from "./verdictCopy";
+import { OWN_CAP_REASON, VERDICT_CAP_CAUSES, VERDICT_CAP_NOTE, VERDICT_LINE, VERDICT_WORD, startingRentSentence, verdictCapSentence } from "./verdictCopy";
 import { ASSESSMENT_CAP_REASON } from "./workspaceAnalytics";
 
 describe("verdict wording", () => {
@@ -45,6 +45,10 @@ describe("why a Buy is capped", () => {
 
   test("the reasons use the displayed word for a buy", () => {
     [OWN_CAP_REASON, ...Object.values(ASSESSMENT_CAP_REASON)].forEach((reason) => expect(reason).toContain(VERDICT_WORD.buy));
+  });
+
+  test("says that a verdict rests on a rent nobody gave", () => {
+    expect(startingRentSentence(2400)).toBe("This uses a starting rent of $2,400 a month, not this home's own. Enter the real rent before relying on it.");
   });
 
   test("the legend line names both causes", () => {
