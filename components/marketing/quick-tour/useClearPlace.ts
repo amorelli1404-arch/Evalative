@@ -22,7 +22,7 @@ const isShown = (el: Element): boolean => getComputedStyle(el).visibility !== "h
 /** Anything to press under the bar, in the page or floating over it like the way back to the top. */
 function liesOverControl(bar: HTMLElement, place: DOMRect): boolean {
   return Array.from(document.querySelectorAll(PRESSABLE)).some((el) => {
-    if (bar.contains(el)) return false;
+    if (bar.contains(el) || el.closest(".ask")) return false; // the assistant's button makes room (assistant.css)
     const box = el.getBoundingClientRect();
     if (box.width === 0 || box.height === 0) return false;
     const isApart = box.bottom < place.top - GAP || box.top > place.bottom + GAP || box.right < place.left - GAP || box.left > place.right + GAP;

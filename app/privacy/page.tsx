@@ -71,6 +71,7 @@ const SECTIONS: LegalSection[] = [
     heading: "Cookies & analytics",
     body: [
       "We use essential cookies to keep you logged in. What you enter in a dashboard (homes, names, figures, income, contact details, notes and photos) is saved in your own browser, not on our servers. Anyone who uses the same browser can see it, and it stays until you remove it or clear this site's data, even if you delete your account. We don't run analytics or a newsletter today, and we don't use third-party ad-tracking cookies. If we add analytics, we'll update this policy first.",
+      "Questions you type into \"Ask a question\" are matched with ready answers in your browser. They aren't sent to us, and they're gone when you close the tab.",
     ],
   },
   {

@@ -506,6 +506,8 @@ test.describe("reduced motion", () => {
       await open(page, PATHS[tier]);
       const axe = async () => (await new AxeBuilder({ page }).analyze()).violations.map((v) => `${v.id}: ${v.nodes[0]?.html.slice(0, 120)}`);
       await expect(invitation(page)).toBeVisible();
+      // The server's view stays hidden until the open one takes its place; its heading comes with it.
+      await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
       if (!isMobileProject(info)) expect(await axe()).toEqual([]);
       await start(page, tier);
       await goTo(page, tier, INPUTS);

@@ -39,8 +39,13 @@ test.describe("the row on the cover", () => {
       await page.setViewportSize({ width, height });
       await page.goto("/", { waitUntil: "load" });
       const row = page.locator("#top .cover-actions");
-      const place = async (name: string) => (await row.getByText(name, { exact: true }).locator("xpath=ancestor-or-self::a").boundingBox())!;
-      const [gold, quick, sample] = [await place("Open the dashboard"), await place("Quick tour"), await place("See a sample answer")];
+      // At one and the same moment: the photo's slow movement carries the words a fraction of a pixel along.
+      const [gold, quick, sample] = await row.evaluate((el) =>
+        ["Open the dashboard", "Quick tour", "See a sample answer"].map((name) => {
+          const link = Array.from(el.querySelectorAll("a")).find((a) => a.textContent?.trim() === name)!;
+          return link.getBoundingClientRect().toJSON() as DOMRect;
+        }),
+      );
       const headline = (await page.locator("#hero-title").boundingBox())!;
       expect(headline.y).toBeGreaterThan(60);
       for (const box of [gold, quick, sample]) {

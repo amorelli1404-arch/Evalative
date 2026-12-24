@@ -15,6 +15,7 @@ import { useEffect, useState, type CSSProperties, type RefObject } from "react";
 import { SignedIn, SignedOut, SignInButton, UserButton, useAuth } from "@clerk/nextjs";
 import BrandWordmark from "../BrandWordmark";
 import GuideIcon from "./guide/GuideIcon";
+import { AskBarButton } from "../assistant/AskButton";
 import guideStyles from "./guide/quickGuide.module.css";
 import { Icon } from "./workspace/icons";
 import { COLORS, TYPE } from "./theme";
@@ -139,7 +140,12 @@ export default function WorkspaceTopBar({ workspace }: { workspace?: WorkspaceCo
         {workspace && <SidebarToggle {...workspace} />}
         {workspace && <SearchField {...workspace} />}
         <div className="ml-auto flex items-center gap-2 sm:gap-5">
-          {workspace && <GuideButton {...workspace} />}
+          {workspace && (
+            <div className="flex items-center gap-2">
+              <AskBarButton className={`ws-secondary ${guideStyles.guideButton}`} />
+              <GuideButton {...workspace} />
+            </div>
+          )}
           <nav aria-label="Account" className="flex items-center gap-2 sm:gap-4">
             <Link href="/pricing" className="ws-link" style={LINK_STYLE}>Plans</Link>
             <SignedOut>

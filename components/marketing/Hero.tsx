@@ -1,6 +1,7 @@
 "use client";
 
 import { useRef, useState, type CSSProperties, type MouseEvent } from "react";
+import { AskLink } from "../assistant/AskButton";
 import type { SampleDecision } from "../../lib/marketingSamples";
 import { WORDMARK, WORDMARK_INK, WORDMARK_LETTERS } from "./brand/outlines";
 import CornerDetails from "./cover/CornerDetails";
@@ -99,6 +100,8 @@ export default function Hero({ onAsk }: { onAsk: (decision: HeroDecision) => voi
                 <a href={`/?decision=${decision}#demo`} className="cover-link" onClick={ask}>
                   See a sample answer
                 </a>
+                {/* Where the answer card stands in the corner; elsewhere the corner has a button of its own (Assistant.tsx). */}
+                <AskLink className="cover-link cover-ask" />
               </span>
             </p>
           </div>
