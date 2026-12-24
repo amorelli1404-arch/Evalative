@@ -105,7 +105,7 @@ function ReportStudio({ onExport, onNavigate }: PanelProps) {
     setViewed(saved);
   };
 
-  const sampleNotice = id === null ? "Every section of a sample-property report is marked as sample data." : ownRecord ? "Every section says that the comparables are sample data." : "";
+  const sampleNotice = id === null ? "Every section of a sample-property report is marked as sample data." : ownRecord ? "Every section says that the similar homes are sample data." : "";
   const versions = id !== null && (
     <ReportVersions propertyId={id} entry={entry} canSave={!isLoading} onRefreshDate={refreshDate} viewedVersion={viewed?.version ?? null} onToggleView={toggleVersion} onPrint={print} isPrinting={isPrinting} />
   );
@@ -116,8 +116,8 @@ function ReportStudio({ onExport, onNavigate }: PanelProps) {
         level="view"
         className=""
         eyebrow="Reports"
-        title="The decision, written down and ready to share"
-        description="For a co-buyer, a partner or a lender. The report is your analysis as it stands now, and changes whenever you change an assumption."
+        title="A report to print, save or share"
+        description="For your family, a co-buyer or a lender. It shows your figures as they are now, and changes when you change them."
       />
       <div className={styles.studio}>
         <ReportSettings

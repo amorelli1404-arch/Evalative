@@ -78,9 +78,9 @@ function useDecisionReads(tier: PanelProps["tier"]): DecisionRead[] {
       tab: "scenario",
   };
   const bestRenovation: DecisionRead = {
-      title: "Best-returning renovation",
+      title: "Renovation that pays back the most",
       headline: `${bestProject.label} · ${bestProject.roiPercent}%`,
-      detail: `Recoups about ${formatCurrency(bestProject.valueAdded)} of a ${formatCurrency(bestProject.costEstimate)} national-average cost.`,
+      detail: `Gets back about ${formatCurrency(bestProject.valueAdded)} of a ${formatCurrency(bestProject.costEstimate)} national-average cost.`,
       sentiment: bestProject.roiPercent >= 100 ? "favorable" : "caution",
       tab: tier === "max" ? "dynamic_renovation" : "renovation",
   };
@@ -115,7 +115,7 @@ function useDecisionReads(tier: PanelProps["tier"]): DecisionRead[] {
     {
       title: "Rent vs. buy · Sell vs. rent",
       headline: "Available on Max",
-      detail: "Which way your two biggest capital decisions point, and by how much, from these same numbers.",
+      detail: "Which choice leaves you better off, and by how much, using these same numbers.",
       sentiment: "neutral",
       tab: "capital_decision",
     },
@@ -127,8 +127,8 @@ function DecisionReads({ reads, onNavigate }: { reads: DecisionRead[] } & Pick<P
     <section aria-labelledby="decisions-title">
       <SectionHeader
         id="decisions-title"
-        title="The next questions, already answered."
-        description="The verdict judges this as an investment purchase. Each read here answers a different question, whether you would live in it or already own it, so they can point another way."
+        title="Other questions these numbers answer"
+        description="The verdict is about buying this home to rent it out. These answers are about living in it, or already owning it, so they can be different."
         className="mb-4"
       />
       <ul className="grid gap-4 md:grid-cols-3">
@@ -147,14 +147,14 @@ function DecisionReads({ reads, onNavigate }: { reads: DecisionRead[] } & Pick<P
 }
 
 function valuationSource(evidence: ValuationEvidence): { name: string; detail: string } {
-  if (evidence.usingRealAvm) return { name: "Automated valuation", detail: "RentCast, for this address" };
-  if (evidence.estimatedValue === null) return { name: "None yet", detail: "No valuation or comparable listings so far" };
-  return { name: "Comparables", detail: evidence.isSampleData ? "Sample listings, not a real valuation" : "Real listings near this address" };
+  if (evidence.usingRealAvm) return { name: "Computer estimate", detail: "RentCast, for this address" };
+  if (evidence.estimatedValue === null) return { name: "None yet", detail: "No valuation or similar listings so far" };
+  return { name: "Similar homes", detail: evidence.isSampleData ? "Sample listings, not a real valuation" : "Real listings near this address" };
 }
 
 function confidenceDetail({ confidencePercent, usingRealAvm }: ValuationEvidence): string {
   if (confidencePercent !== null) return "Reported by the valuation model";
-  return usingRealAvm ? "This valuation came without one" : "Only an automated valuation reports one";
+  return usingRealAvm ? "This valuation came without one" : "Only a computer estimate reports one";
 }
 
 /** How sure the estimate is, how old it is, and how it compares with the last one. */
@@ -167,10 +167,10 @@ function ValuationNotes({ evidence }: { evidence: ValuationEvidence }) {
         <StatTile label="Source" detail={source.detail}>
           <span style={TYPE.subTitle}>{source.name}</span>
         </StatTile>
-        <StatTile label="Model confidence" detail={confidenceDetail(evidence)}>
+        <StatTile label="How sure the estimate is" detail={confidenceDetail(evidence)}>
           <span style={TYPE.subTitle}>{evidence.confidencePercent !== null ? `${evidence.confidencePercent}%` : "Not reported"}</span>
         </StatTile>
-        <StatTile label="Last updated" detail={evidence.asOf ? "The date the valuation is as of" : undefined}>
+        <StatTile label="Last updated" detail={evidence.asOf ? "The date of this estimate" : undefined}>
           <span style={TYPE.subTitle}>{evidence.asOf ? formatDate(evidence.asOf) : evidence.isSampleData ? "Sample figures" : "No date reported"}</span>
         </StatTile>
         <StatTile label="Since the last valuation" detail={comparison?.previousAsOf ? `Since ${formatDate(comparison.previousAsOf)}` : undefined}>
@@ -251,11 +251,11 @@ export default function DashboardOverview({ tier, onNavigate, visitedViews = [] 
     },
     {
       key: "valuation",
-      label: "Valuation",
+      label: "Value",
       content: (
         <div className="grid gap-6">
           <Card
-            title="Where the asking price sits against the evidence"
+            title="How the asking price compares"
             titleId="spectrum-title"
             headingLevel={2}
             action={<TextAction onClick={() => onNavigate("valuation")} className="no-print">Open the full valuation</TextAction>}

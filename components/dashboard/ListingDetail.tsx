@@ -27,8 +27,8 @@ const orNotReported = (value: number | null, format: (value: number) => string):
 function medianSentence(listing: MapListing, listings: readonly MapListing[]): string | null {
   if (listing.kind !== "sale" || listing.amountPerSqft === null) return null;
   const result = medianSqftDifference(listing, listings);
-  if (result === null) return `Fewer than ${MIN_LISTINGS_FOR_MEDIAN} sale listings here report a price and a size, so there is no median to compare with.`;
-  const reference = `the ${formatPerSqft("sale", result.median)} median of the ${result.count} sale listings here that report a price and a size`;
+  if (result === null) return `Fewer than ${MIN_LISTINGS_FOR_MEDIAN} sale listings here report a price and a size, so there is no middle value to compare with.`;
+  const reference = `the ${formatPerSqft("sale", result.median)} middle value of the ${result.count} sale listings here that report a price and a size`;
   const size = Math.abs(result.differencePercent);
   if (size < LEVEL_WITHIN_PERCENT) return `About level with ${reference}.`;
   return `${formatPercent(size, 0)} ${result.differencePercent > 0 ? "above" : "below"} ${reference}.`;

@@ -34,7 +34,7 @@ type PathTab = "value" | "equity" | "cash";
 const TABS: readonly { key: PathTab; label: string }[] = [
   { key: "value", label: "Value" },
   { key: "equity", label: "Equity" },
-  { key: "cash", label: "Cash flow" },
+  { key: "cash", label: "Money left" },
 ];
 /** The slider's usual reach; a saved rate outside it stretches the end it passes. */
 const GROWTH = { min: -5, max: 10, step: 0.1 } as const;
@@ -148,7 +148,7 @@ export default function PathCard({ record, assumptions, onAddFigures }: PathCard
   const rateBasis = isSavedRate ? ", the rate you saved" : "";
   const termBasis = assumptions !== null ? "" : isSavedRate ? " The length is the model\u2019s starting one, not your loan\u2019s." : " These are the model\u2019s starting terms, not your loan.";
   const owedNote = `less what is owed, assuming it is paid off over ${basis.loanTermYears} years from today at ${interestRatePercent.toFixed(2)}%${rateBasis}.${termBasis}`;
-  const pastBasis = record.status === "own" ? "prices you saved" : "automated valuations seen in this browser";
+  const pastBasis = record.status === "own" ? "prices you saved" : "computer estimates seen in this browser";
   const missing = missingFigures(record, path);
   const note = {
     value: `Dotted: today's value growing ${growth.toFixed(1)}% a year. An illustration, not a forecast.${hasPast ? ` Solid: ${pastBasis} since ${formatAsOf(past[0].date)}, on a wider time scale.` : ""}`,

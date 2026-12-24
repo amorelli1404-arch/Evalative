@@ -73,7 +73,7 @@ describe("upsertMonthlyReport", () => {
   });
 
   test("advice worked out from an earlier value is not kept beside a new one", () => {
-    const advised = home("a", { advice: { opportunities: [], nextStep: "Check the comparables." } });
+    const advised = home("a", { advice: { opportunities: [], nextStep: "Check the similar homes." } });
     const [report] = upsertMonthlyReport([monthReport("2026-12", [advised])], update([home("a", { value: { amount: 310000, basis: "estimate", asOf: "2026-12-13" } })]));
 
     expect(report.homes[0].advice).toBeNull();

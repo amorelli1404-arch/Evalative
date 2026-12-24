@@ -31,7 +31,7 @@ describe("listRiskPoints", () => {
 
   it("calls sample figures sample figures, not thin evidence", () => {
     expect(listRiskPoints([finding("reliability", "against")], [], { reliability: "sample" })[0].title).toBe("Sample figures");
-    expect(listRiskPoints([finding("reliability", "against")], [], { reliability: "low" })[0].title).toBe("Thin valuation evidence");
+    expect(listRiskPoints([finding("reliability", "against")], [], { reliability: "low" })[0].title).toBe("Little evidence for the value");
   });
 
   it("says the verdict is held back only when it is", () => {
@@ -42,7 +42,7 @@ describe("listRiskPoints", () => {
 
   it("does not call a home the reader saved a sample", () => {
     const [point] = listRiskPoints([finding("reliability", "against")], [], { reliability: "sample", isOwnFigures: true });
-    expect(point.title).toBe("Sample comparables");
+    expect(point.title).toBe("Sample homes");
     expect(point.evidence).toContain("compared with sample listings");
   });
 
@@ -53,8 +53,8 @@ describe("listRiskPoints", () => {
 
 describe("listStrengthPoints", () => {
   it("lists only findings in favor, with the engine's own evidence", () => {
-    const points = listStrengthPoints([finding("yield", "for", "Gross yield of 9.0% is strong."), finding("cash_flow", "against")]);
+    const points = listStrengthPoints([finding("yield", "for", "Return before costs of 9.0% is strong."), finding("cash_flow", "against")]);
     expect(points).toHaveLength(1);
-    expect(points[0].evidence).toBe("Gross yield of 9.0% is strong.");
+    expect(points[0].evidence).toBe("Return before costs of 9.0% is strong.");
   });
 });

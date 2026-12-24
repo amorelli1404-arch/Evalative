@@ -76,7 +76,7 @@ export function ownPlanSummary(projects: readonly PlanProject[], settings: PlanS
 function verdictOpportunity(change: VerdictChange): Opportunity {
   const word = VERDICT_WORD[change.resultingRating];
   const gap = Math.abs(change.thresholdValue - change.currentValue);
-  const shared = { id: `verdict-${change.lever}`, basis: "The same assessment with one figure moved. Not a forecast." };
+  const shared = { id: `verdict-${change.lever}`, basis: "The same sum with one figure changed. Not a forecast." };
   if (change.lever === "price") {
     return { ...shared, title: `A price of ${dollars(change.thresholdValue)} or less`, detail: `The verdict would read ${word}. That is ${dollars(gap)} below the price used here.`, view: "financial" };
   }
@@ -95,7 +95,7 @@ function zeroCashFlowOpportunity({ financing, monthlyCashFlow, isStartingRent }:
     id: "zero-cash-flow",
     title: `${dollars(covering)} a month in rent would cover the costs`,
     detail: `At the rent used here, ${dollars(financing.monthlyRentalEstimate)}, the home runs ${dollars(-Math.round(monthlyCashFlow))} short each month.`,
-    basis: "Your price, loan, vacancy and running costs. Check what similar homes rent for.",
+    basis: "Your price, loan, empty months and running costs. Check what similar homes rent for.",
     view: "rental",
   };
 }

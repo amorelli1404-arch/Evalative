@@ -95,12 +95,12 @@ function compColumns(subjectBeds: number | null, summaryOf: (comp: RentalCompara
 function RentalComps({ comps, subjectBeds, isDemo }: { comps: RentalComparable[]; subjectBeds: number | null; isDemo: boolean }) {
   const relevance = useRelevanceContext();
   if (comps.length === 0) {
-    return <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>RentCast returned no rental comparables for this address.</p>;
+    return <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>RentCast returned no similar rentals for this address.</p>;
   }
   return (
     <>
       <DataTable
-        caption="Rental comparables"
+        caption="Similar rentals"
         columns={compColumns(subjectBeds, (comp) => explainComparable(comp, relevance.subject, relevance.today, relevance.options).summary)}
         rows={comps}
         rowKey={(comp, index) => `${comp.formatted_address}-${index}`}
@@ -130,20 +130,20 @@ function RentFigures({ marketIntelligence, isDemo, rentEstimate, estimateNote }:
   const summary = summarizeRentalComps(marketIntelligence.rental_comparables, assumptions.livingAreaSqft);
   const impliedRent = isStartingArea ? null : summary?.impliedRent ?? null;
   return (
-    <StatGrid label="Rent evidence" minWidth={210}>
+    <StatGrid label="What supports this rent" minWidth={210}>
       <StatTile label={isDemo ? "Rent estimate" : "RentCast rent estimate"} detail={estimateNote}>
         {rentEstimate !== null ? `${formatCurrency(rentEstimate)}/mo` : "Not yet"}
       </StatTile>
       <StatTile
-        label="Comparable rents"
-        detail={summary ? `Median ${formatCurrency(summary.medianRent)} across ${summary.count} listing${summary.count === 1 ? "" : "s"}.` : "No rental listings returned."}
+        label="Rents of similar homes"
+        detail={summary ? `Typical ${formatCurrency(summary.medianRent)} across ${summary.count} listing${summary.count === 1 ? "" : "s"}.` : "No rental listings returned."}
       >
         {summary ? `${formatCurrency(summary.lowRent)}–${formatCurrency(summary.highRent)}` : "None"}
       </StatTile>
-      <StatTile label="Rent per sq ft" detail="Median of listings that report their size.">
+      <StatTile label="Rent per sq ft" detail="Middle value of listings that report their size.">
         {summary?.medianRentPerSqft != null ? `$${summary.medianRentPerSqft.toFixed(2)}/mo` : NONE}
       </StatTile>
-      <StatTile label="Implied for this home" detail={isStartingArea ? "Needs this home's living area, which is not known yet." : `Median rent per sq ft × ${assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft.`}>
+      <StatTile label="What that means for this home" detail={isStartingArea ? "Needs this home's living area, which is not known yet." : `Typical rent per sq ft × ${assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft.`}>
         {impliedRent !== null ? `${formatCurrency(impliedRent)}/mo` : NONE}
       </StatTile>
     </StatGrid>
@@ -158,7 +158,7 @@ function EstimateOffer({ rentEstimate }: { rentEstimate: number }) {
     <Notice
       title={
         <span>
-          Your model assumes {formatCurrency(assumptions.monthlyRent)}/mo, {assumptions.monthlyRent > rentEstimate ? "above" : "below"} RentCast&apos;s estimate by{" "}
+          Your rent figure {formatCurrency(assumptions.monthlyRent)}/mo, {assumptions.monthlyRent > rentEstimate ? "above" : "below"} RentCast&apos;s estimate by{" "}
           {formatCurrency(Math.abs(assumptions.monthlyRent - rentEstimate))}.
         </span>
       }
@@ -174,7 +174,7 @@ function RentEvidence({ marketIntelligence, isDemo }: { marketIntelligence: Mark
   const comps = marketIntelligence.rental_comparables;
   const rentEstimate = metrics?.monthly_rent_used ?? null;
   const confidence = metrics?.rent_estimate_confidence ?? null;
-  const missingNote = rentMetrics.error ? "No rent estimate has synced for this address yet." : rentMetrics.isLoading ? "Loading…" : "Not available with no cash invested.";
+  const missingNote = rentMetrics.error ? "No rent estimate has loaded for this address yet." : rentMetrics.isLoading ? "Loading…" : "Not available with no cash invested.";
   const estimateNote = rentEstimate === null
     ? missingNote
     : `As of ${formatDate(metrics?.rent_estimate_as_of ?? null)}${confidence !== null ? ` · ${Math.round(confidence * 100)}% confidence` : ""}.`;
@@ -188,7 +188,7 @@ function RentEvidence({ marketIntelligence, isDemo }: { marketIntelligence: Mark
         <RentDistribution comps={comps} rentAssumption={assumptions.monthlyRent} rentEstimate={rentEstimate} isDemo={isDemo} />
       </Card>
 
-      <Card titleId="rental-comps-title" title={`Rental comparables · ${comps.length}`}>
+      <Card titleId="rental-comps-title" title={`Similar rentals · ${comps.length}`}>
         <RentalComps comps={comps} subjectBeds={isDemo ? DEMO_SUBJECT.bedrooms : connectedProperty.property?.bedrooms ?? null} isDemo={isDemo} />
       </Card>
 
@@ -196,9 +196,9 @@ function RentEvidence({ marketIntelligence, isDemo }: { marketIntelligence: Mark
         <RentalTrendPanel trend={marketIntelligence.rental_trend} isDemo={isDemo} />
       </Card>
 
-      <UnavailableState what="Seasonal patterns & occupancy">
+      <UnavailableState what="Seasons and empty nights">
         Evalative has no occupancy or seasonal booking data source, so it doesn&apos;t estimate them.
-        Vacancy in your model is your own assumption.
+        Empty months in your model is your own figure.
       </UnavailableState>
     </div>
   );
@@ -210,14 +210,14 @@ function YieldSummary({ onNavigate }: PanelProps) {
   const rentProvenance = useInputProvenance().monthlyRent;
   const isSampleHome = useIsSampleHome();
   return (
-    <StatGrid label="Yield on your figures" minWidth={220}>
-      <StatTile label="Rent in your model" tag={<FigureMark kind={figureKindOf(rentProvenance, isSampleHome)} />} detail={<TextAction onClick={() => onNavigate("financial")}>Adjust in Investment</TextAction>}>
+    <StatGrid label="Return on your figures" minWidth={220}>
+      <StatTile label="Rent used here" tag={<FigureMark kind={figureKindOf(rentProvenance, isSampleHome)} />} detail={<TextAction onClick={() => onNavigate("financial")}>Adjust in Investment</TextAction>}>
         <ChangingFigure value={assumptions.monthlyRent} format={(value) => `${formatCurrency(value)}/mo`} />
       </StatTile>
-      <StatTile label="Gross yield" detail="Before any cost, on the purchase price.">
+      <StatTile label="Return before costs" detail="Before any cost, on the purchase price.">
         {yields.grossYieldPercent.toFixed(1)}%
       </StatTile>
-      <StatTile label="Net yield" detail="After vacancy, management and running costs, on the total acquisition cost.">
+      <StatTile label="Return after costs" detail="After empty months, management and running costs, on the total cost to buy.">
         {formatPercent(yields.netYieldPercent)}
       </StatTile>
     </StatGrid>
@@ -231,17 +231,17 @@ export default function RentalAnalysis(props: PanelProps) {
   return (
     <div className={SPACE.view}>
       <div>
-        <SectionHeader level="view" eyebrow="Rental analysis" title="What will it rent for, and how should it be rented?" />
+        <SectionHeader level="view" eyebrow="Renting it out" title="What could this home rent for?" />
         <YieldSummary {...props} />
       </div>
 
-      <Card titleId="yield-ladder-title" title="Yield breakdown: where the rent goes before it reaches you" tag="Estimate">
+      <Card titleId="yield-ladder-title" title="Where the rent goes before it reaches you" tag="Estimate">
         <YieldLadder metrics={metrics} />
       </Card>
 
       <section aria-labelledby="rent-evidence-title">
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-4">
-          <h2 id="rent-evidence-title" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>Market evidence</h2>
+          <h2 id="rent-evidence-title" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>Rents nearby</h2>
           {rentalEvidence.source !== "none" && <DataTag kind={rentalEvidence.isDemo ? "Sample data" : "External data"} />}
         </div>
         <SourcedContent sourced={rentalEvidence} subject="rental evidence" onNavigate={props.onNavigate}>
@@ -249,7 +249,7 @@ export default function RentalAnalysis(props: PanelProps) {
         </SourcedContent>
       </section>
 
-      <Card titleId="rental-strategy-title" title="Long-term vs short-term let" tag="Estimate">
+      <Card titleId="rental-strategy-title" title="Long-term or short-term renting" tag="Estimate">
         <RentalStrategyComparison metrics={metrics} />
       </Card>
     </div>

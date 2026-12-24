@@ -43,7 +43,7 @@ export function reportComparables(listings: ComparableSale[], comps: CompPropert
 }
 
 export const STANDARD_STRESS_NOTE =
-  "No scenarios are saved for this property, so two standard stress tests are shown: the mortgage rate one point higher, and rent 10% lower.";
+  "No scenarios are saved for this property, so two standard what-if tests are shown: the mortgage rate one point higher, and rent 10% lower.";
 const STRESS_RATE_POINTS = 1;
 const STRESS_RENT_PERCENT = -10;
 

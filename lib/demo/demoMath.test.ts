@@ -13,7 +13,7 @@ describe("demoMath", () => {
     expect(roundDecimals(1.23456, 2)).toBe(1.23);
   });
 
-  it("takes the median of odd and even lists without mutating them", () => {
+  it("takes the middle value of odd and even lists without mutating them", () => {
     const values = [31, 9, 18, 14, 22];
 
     expect(median(values)).toBe(18);
@@ -21,7 +21,7 @@ describe("demoMath", () => {
     expect(values).toEqual([31, 9, 18, 14, 22]);
   });
 
-  it("returns null for the median of an empty list", () => {
+  it("returns null for the middle value of an empty list", () => {
     expect(median([])).toBeNull();
   });
 

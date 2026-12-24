@@ -40,7 +40,7 @@ describe("compareMonthlyReports", () => {
   test("a figure that appears or goes is said as such, not as a move from zero", () => {
     const texts = changesOf(home("local-1", { value: null, monthlyRent: null }), home("local-1", { monthlyCashFlow: null })).changes.map((change) => change.text);
 
-    expect(texts).toEqual(["You entered a price: $300,000.", "You entered a rent: $2,000 a month.", "Cash flow on your figures can no longer be worked out."]);
+    expect(texts).toEqual(["You entered a price: $300,000.", "You entered a rent: $2,000 a month.", "Money left on your figures can no longer be worked out."]);
   });
 
   test("less than a dollar is no change", () => {
@@ -68,7 +68,7 @@ describe("buildMonthlyDocument", () => {
     const rows = section(documentOf([home("a"), home("local-1"), home("local-2", { value: null, startingFigures: ["price"] })]), "Latest value").tables[0].rows;
 
     expect(rows.map((row) => row.slice(1))).toEqual([
-      ["$300,000", "Automated estimate, as of Dec 10, 2026"], ["$300,000", "Price you entered"], ["Not entered", "Still the model's starting price, so it is left out"],
+      ["$300,000", "Computer estimate, as of Dec 10, 2026"], ["$300,000", "Price you entered"], ["Not entered", "Still the model's starting price, so it is left out"],
     ]);
   });
 
@@ -86,7 +86,7 @@ describe("buildMonthlyDocument", () => {
   test("a section without data is one line, with no table", () => {
     const doc = documentOf([home("local-1")]);
 
-    (["Relevant comparables", "Local market", "Rental market", "Renovation and saved scenarios", "Important opportunities"] as const).forEach((title) => {
+    (["Relevant similar homes", "Local market", "Rental market", "Renovation and saved scenarios", "Important opportunities"] as const).forEach((title) => {
       expect(section(doc, title)).toMatchObject({ lines: [expect.any(String)], tables: [], lists: [] });
     });
   });
@@ -100,8 +100,8 @@ describe("buildMonthlyDocument", () => {
     });
     const doc = documentOf([full, home("b")]);
 
-    expect(section(doc, "Relevant comparables").tables[0].rows[0]).toEqual(["1 Comp St", "Not reported", "1,500 sq ft", "0.2 mi"]);
-    expect(section(doc, "Relevant comparables").notes[0]).toContain("1 of 8 listings, nearest first. Source: RentCast valuation response, as of Dec 10, 2026.");
+    expect(section(doc, "Relevant similar homes").tables[0].rows[0]).toEqual(["1 Comp St", "Not reported", "1,500 sq ft", "0.2 mi"]);
+    expect(section(doc, "Relevant similar homes").notes[0]).toContain("1 of 8 listings, nearest first. Source: RentCast valuation response, as of Dec 10, 2026.");
     expect(section(doc, "Local market").notes[0]).toBe("78704: figures for November 2026. Few homes were listed, so read them with care. Market data: Realtor.com Economic Research.");
     expect(section(doc, "Rental market").lists[0].items).toEqual([{ text: "Rent estimate: $2,150 a month, as of Dec 5, 2026.", detail: null }]);
     expect(section(doc, "Financial updates").lines[0]).toBe("The average 30-year mortgage rate was 6.21%, as of Dec 17, 2026.");

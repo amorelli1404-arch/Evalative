@@ -66,7 +66,7 @@ function kitchenNotes(plan: KitchenPlan, estimate: KitchenEstimate): string[] {
     ...(hasOwnQuantity ? ["At least one line uses a quantity the preparer entered."] : []),
     ...(estimate.missing.length > 0 ? [`Some selected work is not in the totals, so the real cost is higher. ${estimate.missing.join(" ")}`] : []),
     ...estimate.notes,
-    "The time is a planning assumption. It includes waiting for countertops to be made, but not ordering time for cabinets.",
+    "The time is a planning guess. It includes waiting for countertops to be made, but not ordering time for cabinets.",
   ];
 }
 

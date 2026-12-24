@@ -91,7 +91,7 @@ export default function MyProperties(props: PanelProps) {
         {isLoading && <Skeleton label="Loading your saved properties" variant="cards" columns={records.length > 0 ? 1 : 3} />}
         {!isLoading && records.length === 0 && accountStatus === "ready" && <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>You have no properties yet. Add one by address below, or save one with your own figures. Properties you add will be listed here.</p>}
         <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>
-          The sample property is a demonstration home with figures you can change.{!isSampleInNotice && <> <TextAction onClick={openSample}>Open the sample</TextAction></>}
+          The sample property is an example home with figures you can change.{!isSampleInNotice && <> <TextAction onClick={openSample}>Open the sample</TextAction></>}
         </p>
       </section>
 

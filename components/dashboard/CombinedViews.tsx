@@ -52,7 +52,7 @@ export function InvestmentAnalysisView(props: PanelProps) {
   return (
     <>
       <InvestmentModel key={homeKey} {...props} />
-      <Part id={WORKSPACE_ANCHORS.metrics} label={isSynced ? "This property's synced data" : "Investment metrics"}>
+      <Part id={WORKSPACE_ANCHORS.metrics} label={isSynced ? "This property's live data" : "Investment metrics"}>
         <InvestmentMetrics {...props} isSynced={isSynced} />
       </Part>
     </>
@@ -85,7 +85,7 @@ export function ReturnScenariosView() {
   return (
     <>
       <InvestmentScenarioSimulator key={homeKey} scenarios={saved.scenarios} />
-      <Part id={WORKSPACE_ANCHORS.whatIf} label="What if: stress-test rate, rent and occupancy">
+      <Part id={WORKSPACE_ANCHORS.whatIf} label="What if rates, rent or empty months change">
         <ScenarioBuilder key={homeKey} onSave={saved.save} />
       </Part>
       <Part id={SCENARIO_COMPARISON_ID} label="Scenario comparison">

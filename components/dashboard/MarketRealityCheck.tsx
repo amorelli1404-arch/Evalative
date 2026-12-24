@@ -22,15 +22,15 @@ const withFullStop = (text: string) => (/[.!?]$/.test(text.trim()) ? text.trim()
 const pct = (v: number) => `${v >= 0 ? "" : "−"}${Math.abs(v).toFixed(1)}%`;
 
 const APPRECIATION_VERDICT: Record<AppreciationCheck["position"], { text: string; color: string }> = {
-  above: { text: "Higher than every local figure: an optimistic assumption.", color: COLORS.ochre },
+  above: { text: "Higher than every local figure: a hopeful guess.", color: COLORS.ochre },
   within: { text: "Within the range of local figures.", color: COLORS.moss },
-  below: { text: "Lower than every local figure: a cautious assumption.", color: COLORS.inkMuted },
+  below: { text: "Lower than every local figure: a careful guess.", color: COLORS.inkMuted },
 };
 
 const RATE_VERDICT: Record<RateCheck["position"], { text: string; color: string }> = {
   below: { text: "Below today's national average. Check it matches a real quote.", color: COLORS.ochre },
   near: { text: "Close to today's national average.", color: COLORS.moss },
-  above: { text: "Above today's national average: a cautious assumption.", color: COLORS.inkMuted },
+  above: { text: "Above today's national average: a careful guess.", color: COLORS.inkMuted },
 };
 
 interface ComparisonProps {
@@ -84,14 +84,14 @@ export function MarketRealityPanel({
   return (
     <Card
       titleId="reality-check-title"
-      title={isDemo ? "Reality check: your assumptions against sample market figures" : "Reality check: your assumptions against public data"}
+      title={isDemo ? "Reality check: your figures against sample market figures" : "Reality check: your figures against public data"}
       tag={isDemo ? "Sample data" : undefined}
     >
       {/* Split by the room in the card, which is half the page on wide screens. */}
       <div className="grid gap-x-10 gap-y-8" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))" }}>
         {appreciation && (
           <Comparison
-            label="Your appreciation a year"
+            label="Your home price growth a year"
             value={pct(appreciation.assumed)}
             references={appreciation.references.map((reference) => ({ label: reference.label, value: pct(reference.value) }))}
             verdict={APPRECIATION_VERDICT[appreciation.position]}

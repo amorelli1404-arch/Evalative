@@ -62,7 +62,7 @@ export default function StageHeader({ record, photo, index, count, onStep, onOpe
         {detail && <StageChip isWarm><Icon name="home" size={14} />{detail}</StageChip>}
         <StageChip><StatusDot color={RECORD_STATUS_COLOR[record.status]} />{record.statusLabel}{record.isActive && ", open now"}</StageChip>
         {count > 1 && <Pager title={record.title} index={index} count={count} onStep={onStep} />}
-        {!photo.url && <span className="no-print"><StageChip>Illustrative photo, not this home</StageChip></span>}
+        {!photo.url && <span className="no-print"><StageChip>Example photo, not this home</StageChip></span>}
         <PhotoButton key={record.id} photo={photo} title={record.title} />
       </div>
       <div className="ws-in-up no-print mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">

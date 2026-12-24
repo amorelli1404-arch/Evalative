@@ -37,7 +37,7 @@ const CASH_PURCHASE: FinancingInputs = {
 };
 
 describe("calculateYieldMetrics", () => {
-  it("computes gross and net yield from rent, operating costs and price", () => {
+  it("computes gross and return after costs from rent, operating costs and price", () => {
     const m = calculateYieldMetrics(CASH_PURCHASE);
     // rent 36,000; opex = 1,200 + 1,200 + 4,000 + 4,000 = 10,400
     expect(m.annualRent).toBe(36000);
@@ -51,7 +51,7 @@ describe("calculateYieldMetrics", () => {
     expect(calculateYieldMetrics(CASH_PURCHASE).dscr).toBeNull();
   });
 
-  it("computes DSCR as NOI over annual debt service", () => {
+  it("computes DSCR as NOI over mortgage payments a year", () => {
     // 0% interest, 50% down -> 200,000 / 360 payments = 555.56/mo -> 6,666.67/yr
     const m = calculateYieldMetrics({ ...CASH_PURCHASE, downPaymentPercent: 50 });
     expect(m.annualDebtService).toBeCloseTo(6666.6667, 3);
@@ -76,12 +76,12 @@ describe("calculateCompImpliedRange", () => {
     expect(r).toEqual({ low: 300000, high: 375000, count: 2 });
   });
 
-  it("returns null with no included comps or no subject size", () => {
+  it("returns null with no included similar homes or no subject size", () => {
     expect(calculateCompImpliedRange([comp("a", 1, 1, false)], 1500)).toBeNull();
     expect(calculateCompImpliedRange([comp("a", 200000, 1000)], 0)).toBeNull();
   });
 
-  it("ignores comps with no usable square footage", () => {
+  it("ignores similar homes with no usable square footage", () => {
     expect(calculateCompImpliedRange([comp("a", 200000, 0), comp("b", 250000, 1000)], 1000)).toEqual({ low: 250000, high: 250000, count: 1 });
   });
 });
@@ -177,7 +177,7 @@ describe("calculateInvestmentAssessment", () => {
 });
 
 describe("operating analysis", () => {
-  it("includes vacancy and management in NOI and reports cap rate on price", () => {
+  it("includes empty months and management in NOI and reports return without a loan on price", () => {
     const m = calculateYieldMetrics({ ...CASH_PURCHASE, vacancyPercent: 5, managementPercent: 10 });
     // collected 34,200; management 3,420; opex 10,400 -> NOI 20,380
     expect(m.vacancyLossAnnual).toBeCloseTo(1800, 6);
@@ -188,7 +188,7 @@ describe("operating analysis", () => {
     expect(m.grossYieldPercent).toBeCloseTo(9, 6);
   });
 
-  it("measures net yield against the total cost of acquisition when given", () => {
+  it("measures return after costs against the total cost of acquisition when given", () => {
     const m = calculateYieldMetrics(CASH_PURCHASE, 512000);
     expect(m.capRatePercent).toBeCloseTo(6.4, 6);
     expect(m.netYieldPercent).toBeCloseTo(5, 6);
@@ -200,7 +200,7 @@ describe("operating analysis", () => {
     expect(m.breakEvenOccupancyPercent).toBeCloseTo((10400 / 32400) * 100, 6);
   });
 
-  it("has no break-even occupancy without rent", () => {
+  it("has no rented time needed to cover costs without rent", () => {
     expect(calculateYieldMetrics({ ...CASH_PURCHASE, monthlyRentalEstimate: 0 }).breakEvenOccupancyPercent).toBeNull();
   });
 
@@ -270,7 +270,7 @@ describe("rankAssessmentReasons", () => {
 
     const cash = rankAssessmentReasons(a).find((r) => r.factorKey === "cash_flow");
 
-    expect(cash?.text).toBe("Cash-on-cash return lifts the score: 2.0% a year.");
+    expect(cash?.text).toBe("Yearly return on your cash lifts the score: 2.0% a year.");
   });
 
   it("keeps factor order when two factors are equally strong", () => {
@@ -388,7 +388,7 @@ describe("sample data caps a buy at hold", () => {
     expect(sample.rating).toBe("hold");
     expect(sample.isCapped).toBe(true);
     expect(sample.capReason).toBe(ASSESSMENT_CAP_REASON.sample);
-    expect(sample.capReason).toContain("sample data");
+    expect(sample.capReason).toContain("example figures");
     expect(sample.score).toBe(real.score);
     expect(sample.factors).toEqual(real.factors);
   });

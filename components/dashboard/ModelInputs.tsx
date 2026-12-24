@@ -73,7 +73,7 @@ function InputGroup({ group, metrics, provenance, isChosen }: GroupProps) {
       </Disclosure>
       {isExpenses && (
         <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
-          Running costs are property tax, insurance, HOA and maintenance together. They leave out vacancy, management and the mortgage.
+          Running costs are property tax, insurance, HOA and maintenance together. They leave out empty months, management and the mortgage.
         </p>
       )}
     </div>
@@ -90,7 +90,7 @@ export default function ModelInputs({ metrics }: { metrics: WorkspaceMetrics }) 
   return (
     <Card
       titleId="model-inputs-title"
-      title="Your inputs"
+      title="Your figures"
       description={
         untouched > 0
           ? `${untouched} of ${ASSUMPTION_KEYS.length} figures are still the ones we filled in. Check those for this home first.`
@@ -108,8 +108,8 @@ export default function ModelInputs({ metrics }: { metrics: WorkspaceMetrics }) 
         </div>
       </div>
       <div className="no-print pt-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-6 gap-y-3" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-        <p style={{ ...TYPE.source, color: COLORS.inkMuted }}>Shared with the rest of the workspace and saved in this browser as you type.</p>
-        <SecondaryButton className="shrink-0" onClick={() => { resetAssumptions(); resetEdits(); }}>Reset every input to its starting value</SecondaryButton>
+        <p style={{ ...TYPE.source, color: COLORS.inkMuted }}>Used on every page, and saved in this browser as you type.</p>
+        <SecondaryButton className="shrink-0" onClick={() => { resetAssumptions(); resetEdits(); }}>Put every figure back to its starting value</SecondaryButton>
       </div>
     </Card>
   );

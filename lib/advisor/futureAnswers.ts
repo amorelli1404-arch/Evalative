@@ -30,7 +30,7 @@ function rentFigures(ctx: AdvisorContext): AnswerFigure[] {
     ...(rentEstimate ? [{ label: isSample ? "Sample rent estimate" : "RentCast rent estimate", value: `${money(rentEstimate.value)} a month` }] : []),
     ...(rentEstimate?.confidence != null ? [{ label: "Confidence reported", value: percent(Math.round(rentEstimate.confidence * 100)) }] : []),
     ...(rentListings ? [{ label: `Advertised rents nearby (${rentListings.count})`, value: `${money(rentListings.lowRent)} to ${money(rentListings.highRent)}` }] : []),
-    ...(rentListings?.impliedRent != null && !evidence.isStartingArea ? [{ label: "Implied by rent per square foot", value: `${money(rentListings.impliedRent)} a month` }] : []),
+    ...(rentListings?.impliedRent != null && !evidence.isStartingArea ? [{ label: "Worked out from rent per square foot", value: `${money(rentListings.impliedRent)} a month` }] : []),
     ...(hasRent(ctx) ? [{ label: isSample ? "Rent in the sample figures" : "Rent you entered", value: `${money(ctx.assumptions.monthlyRent)} a month` }] : []),
   ];
 }
@@ -152,7 +152,7 @@ export function answerPriceChange(ctx: AdvisorContext, { percent: change = 0 }: 
       ...(changed && hasRent(ctx) ? [{ label: "Change in total profit at that sale", value: signedMoney(changed.netProfit - base.netProfit) }] : []),
     ],
     assumptions: [askedRow("Change in prices", percent(change)), ...assumptionRows(ctx, ["homeValue", ...LOAN_KEYS, "holdingYears", "annualAppreciationPercent", "sellingCostPercent"])],
-    method: `${startingPoint(ctx)} The first figures move that price today and leave the loan as it is. The sale lines move the projected price at the end of the holding period instead.`,
+    method: `${startingPoint(ctx)} The first figures move that price today and leave the loan as it is. The sale lines move the projected price when you sell instead.`,
     sources: [ownSource(ctx)],
     gaps: ["This shows what a change would do. It does not say how likely one is.", ...loanGaps(ctx), ...(hasRent(ctx) ? [] : [rentGap(ctx)])],
     actions: [GO.scenarios, { label: "Open the local market", tab: "market_intelligence" }],
@@ -183,6 +183,6 @@ export function answerRateChange(ctx: AdvisorContext, { points = 0 }: QuestionPa
     method: "The standard fixed-payment mortgage formula, worked out at both rates for the whole loan.",
     sources: [ownSource(ctx)],
     gaps: ["A fixed-rate mortgage you already have does not change. This applies to a new loan, a refinance or an adjustable rate.", ...loanGaps(ctx), ...(hasRent(ctx) ? [] : [rentGap(ctx)])],
-    actions: [GO.figures, { label: ctx.tier === "max" ? "Open Rate sensitivity" : "See what Max includes", tab: "micro_market" }],
+    actions: [GO.figures, { label: ctx.tier === "max" ? "Open Mortgage rate changes" : "See what Max includes", tab: "micro_market" }],
   };
 }

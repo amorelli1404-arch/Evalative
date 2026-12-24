@@ -38,23 +38,23 @@ interface Measure {
 }
 
 function occupancyMeasure(breakEvenPercent: number | null): Measure {
-  const label = "Break-even occupancy";
+  const label = "Rented time needed to cover costs";
   if (breakEvenPercent !== null && breakEvenPercent > 100) {
     return { label, value: "Never", note: "Even fully rented, rent doesn't cover costs and the mortgage.", tone: "negative" };
   }
   return {
     label,
     value: breakEvenPercent === null ? "—" : `${breakEvenPercent.toFixed(0)}%`,
-    note: "Share of the year it must be let to cover costs and the mortgage.",
+    note: "The share of the year it must be rented to cover costs and the mortgage.",
   };
 }
 
 function measuresOf({ yields, baseCase }: WorkspaceMetrics, holdingYears: number): Measure[] {
   const isBelowLenderFloor = yields.dscr !== null && yields.dscr < LENDER_MIN_DSCR;
   return [
-    { label: "Gross yield", value: formatPercent(yields.grossYieldPercent), note: "A full year's rent ÷ price. Before any costs." },
-    { label: "Net yield", value: formatPercent(yields.netYieldPercent), note: "Rent after every cost except the mortgage ÷ everything paid to buy." },
-    { label: "Cap rate", value: formatPercent(yields.capRatePercent), note: "The same rent ÷ the price alone. Leaves the mortgage out." },
+    { label: "Return before costs", value: formatPercent(yields.grossYieldPercent), note: "A full year's rent ÷ price. Before any costs." },
+    { label: "Return after costs", value: formatPercent(yields.netYieldPercent), note: "Rent after every cost except the mortgage ÷ everything paid to buy." },
+    { label: "Return without a loan", value: formatPercent(yields.capRatePercent), note: "The same rent ÷ the price alone. Leaves the mortgage out." },
     {
       label: "Cash-on-cash",
       value: formatPercent(baseCase.cashOnCashReturnPercent),
@@ -62,13 +62,13 @@ function measuresOf({ yields, baseCase }: WorkspaceMetrics, holdingYears: number
       tone: baseCase.annualCashFlow < 0 ? "negative" : "neutral",
     },
     {
-      label: "Debt coverage",
+      label: "Mortgage covered by rent",
       value: yields.dscr !== null ? `${yields.dscr.toFixed(2)}×` : "No loan",
       note: `Rent after every other cost ÷ mortgage. Lenders look for ${LENDER_MIN_DSCR.toFixed(2)}× or more.`,
       tone: isBelowLenderFloor ? "negative" : "neutral",
     },
     occupancyMeasure(yields.breakEvenOccupancyPercent),
-    { label: "Payback from rent alone", value: formatPayback(baseCase.breakevenYears), note: "Years of cash flow alone to get back the cash you put in." },
+    { label: "Years for rent to pay you back", value: formatPayback(baseCase.breakevenYears), note: "How long the rent left over takes to return the cash you put in." },
     {
       label: `Projected return, ${holdingYears} yrs`,
       value: formatSignedPercent(baseCase.roiPercent, 0),
@@ -98,11 +98,11 @@ function OtherViews({ onNavigate }: Pick<PanelProps, "onNavigate">) {
   return (
     <div className="no-print flex flex-wrap gap-x-6 gap-y-2">
       {isSynced ? (
-        <TextAction onClick={() => onNavigate("metrics")}>Compare with this property&apos;s synced data</TextAction>
+        <TextAction onClick={() => onNavigate("metrics")}>Compare with this property&apos;s live data</TextAction>
       ) : (canConnect || connectedProperty.propertyId) && (
-        <TextAction onClick={() => onNavigate("properties")}>{connectedProperty.propertyId ? "See this property's sync status" : "Connect a property for real-data metrics"}</TextAction>
+        <TextAction onClick={() => onNavigate("properties")}>{connectedProperty.propertyId ? "See this property's update status" : "Connect a real home"}</TextAction>
       )}
-      <TextAction onClick={() => onNavigate("simulator")}>Conservative, expected and optimistic cases</TextAction>
+      <TextAction onClick={() => onNavigate("simulator")}>See the cautious, expected and hopeful cases</TextAction>
     </div>
   );
 }
@@ -134,9 +134,9 @@ export default function InvestmentModel({ onNavigate }: PanelProps) {
       <SectionHeader
         className="max-w-3xl"
         level="view"
-        eyebrow="Investment analysis"
-        title="What does this deal return at your numbers?"
-        description="Change an input and every figure updates at once: here, on the Overview and in every scenario."
+        eyebrow="Investment"
+        title="Would this home make you money?"
+        description="Change a figure and every other figure updates at once: here, on the Overview and in every scenario."
       />
       <ModelWorkspace metrics={metrics} />
       <DeferredAssumptions>

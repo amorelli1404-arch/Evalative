@@ -12,14 +12,14 @@ import type { GlossaryTerm } from "./glossary";
 
 export interface FieldTerm {
   term: GlossaryTerm;
-  /** The name of the help mark, e.g. "What is appreciation?". */
+  /** The name of the help mark, e.g. "What is home price growth?". */
   question: string;
 }
 
 export const FIELD_TERMS: Partial<Record<AssumptionKey, FieldTerm>> = {
-  holdingYears: { term: "holdingPeriod", question: "What is a holding period?" },
-  annualAppreciationPercent: { term: "appreciation", question: "What is appreciation?" },
+  holdingYears: { term: "holdingPeriod", question: "What are the years you keep it?" },
+  annualAppreciationPercent: { term: "appreciation", question: "What is home price growth?" },
   closingCostPercent: { term: "closingCosts", question: "What are closing costs?" },
   sellingCostPercent: { term: "sellingCosts", question: "What are selling costs?" },
-  vacancyPercent: { term: "vacancyAllowance", question: "What is a vacancy allowance?" },
+  vacancyPercent: { term: "vacancyAllowance", question: "What are empty months?" },
 };

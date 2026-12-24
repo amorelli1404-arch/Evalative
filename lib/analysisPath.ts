@@ -24,9 +24,9 @@ export interface ViewPathStep {
 }
 
 export const VIEW_PATH: readonly ViewPathStep[] = [
-  { stepKey: "valuation", tab: "valuation", label: "Valuation", question: "Is the price right?", views: ["valuation", "cma"] },
+  { stepKey: "valuation", tab: "valuation", label: "Home value", question: "Is the price right?", views: ["valuation", "cma"] },
   { stepKey: "investment", tab: "financial", label: "Investment", question: "Do the numbers work?", views: ["financial"] },
-  { stepKey: "rental", tab: "rental", label: "Rental", question: "What would it rent for?", views: ["rental"] },
+  { stepKey: "rental", tab: "rental", label: "Renting it out", question: "What would it rent for?", views: ["rental"] },
   {
     stepKey: "market",
     tab: "market_intelligence",
@@ -38,11 +38,11 @@ export const VIEW_PATH: readonly ViewPathStep[] = [
   {
     stepKey: "scenarios",
     tab: "simulator",
-    label: "Return cases & what-if",
+    label: "Best and worst cases",
     question: "What if things change?",
     views: ["simulator", "evaluate", "capital_decision"],
   },
-  { stepKey: "reports", tab: "export", label: "Report & export", question: "Take the decision with you.", views: ["export", "alerts"] },
+  { stepKey: "reports", tab: "export", label: "Property report", question: "Take the decision with you.", views: ["export", "alerts"] },
 ];
 
 /** The view the path starts from; it is not itself a step. */

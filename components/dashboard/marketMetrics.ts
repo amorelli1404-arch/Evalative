@@ -9,7 +9,7 @@ const count = (value: number) => Math.round(value).toLocaleString("en-US");
 const countTick = (value: number) => (Number.isInteger(value) ? count(value) : value.toFixed(1));
 
 export const METRIC_COPY: Record<HistoryMetric, { name: string; caption: string; format: (v: number) => string; tick: (v: number) => string }> = {
-  price: { name: "Median asking price", caption: "Median asking price, $", format: formatCurrency, tick: formatAxisCurrency },
+  price: { name: "Typical asking price", caption: "Typical asking price, $", format: formatCurrency, tick: formatAxisCurrency },
   listings: { name: "Homes for sale", caption: "Homes listed for sale", format: count, tick: countTick },
-  days: { name: "Median days on market", caption: "Median days on the market", format: (v) => `${Math.round(v)} days`, tick: countTick },
+  days: { name: "Typical days on market", caption: "Typical days on the market", format: (v) => `${Math.round(v)} days`, tick: countTick },
 };

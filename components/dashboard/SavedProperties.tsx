@@ -33,7 +33,7 @@ import { ownDraftStore, useWorkspace } from "./workspace/WorkspaceProvider";
 const METRIC_WORDS: Record<RankMetric, string> = {
   value: "highest value",
   valuePerSqft: "lowest price per sq ft",
-  grossYieldPercent: "highest gross yield",
+  grossYieldPercent: "highest return before costs",
   monthlyCashFlow: "best monthly cash flow",
   monthlyRent: "highest rent",
   equity: "most equity",
@@ -109,7 +109,7 @@ function TogetherFigures({ totals }: { totals: LocalPortfolioTotals }) {
         <StatTile label="Loans as a share of value">{percent(totals.loanToValuePercent)}</StatTile>
         <StatTile label="Rent per month">{formatCurrency(totals.monthlyRent)}</StatTile>
         <StatTile label="Cash flow per month" tone={signTone(totals.monthlyCashFlow)}>{formatSignedCurrency(totals.monthlyCashFlow)}</StatTile>
-        <StatTile label="Gross yield overall">{percent(totals.grossYieldPercent)}</StatTile>
+        <StatTile label="Return before costs overall">{percent(totals.grossYieldPercent)}</StatTile>
         <StatTile label="Cash needed to buy them all">{formatCurrency(totals.capitalRequired)}</StatTile>
       </StatGrid>
     </div>
@@ -290,9 +290,9 @@ export default function SavedProperties({ isMainAction = false }: { isMainAction
                 { key: "value", label: "Value", isNumeric: true, cell: (row) => money(isKnown(row, "price") ? row.value : null) },
                 { key: "equity", label: "Equity", isNumeric: true, cell: (row) => money(isKnown(row, "price") ? row.equity : null) },
                 { key: "rent", label: "Rent / mo", isNumeric: true, cell: (row) => money(isKnown(row, "rent") ? row.monthlyRent : null) },
-                { key: "cashFlow", label: "Cash flow / mo", isNumeric: true, cell: (row) => <span style={{ color: isKnown(row, "price", "rent") && row.monthlyCashFlow !== null && row.monthlyCashFlow < 0 ? COLORS.clay : undefined }}>{signed(isKnown(row, "price", "rent") ? row.monthlyCashFlow : null)}</span> },
-                { key: "yield", label: "Gross yield", isNumeric: true, cell: (row) => percent(isKnown(row, "price", "rent") ? row.grossYieldPercent : null) },
-                { key: "cap", label: "Cap rate", isNumeric: true, cell: (row) => percent(isKnown(row, "price", "rent") ? row.capRatePercent : null) },
+                { key: "cashFlow", label: "Money left / mo", isNumeric: true, cell: (row) => <span style={{ color: isKnown(row, "price", "rent") && row.monthlyCashFlow !== null && row.monthlyCashFlow < 0 ? COLORS.clay : undefined }}>{signed(isKnown(row, "price", "rent") ? row.monthlyCashFlow : null)}</span> },
+                { key: "yield", label: "Return before costs", isNumeric: true, cell: (row) => percent(isKnown(row, "price", "rent") ? row.grossYieldPercent : null) },
+                { key: "cap", label: "Return without a loan", isNumeric: true, cell: (row) => percent(isKnown(row, "price", "rent") ? row.capRatePercent : null) },
                 { key: "coc", label: "Cash-on-cash", isNumeric: true, cell: (row) => percent(isKnown(row, "price", "rent") ? row.cashOnCashPercent : null) },
                 {
                   key: "actions",
@@ -324,7 +324,7 @@ export default function SavedProperties({ isMainAction = false }: { isMainAction
       <div className="mt-4">
         <SourceNote>
           {portfolio.isKept
-            ? "Kept in this browser only: not synced, not backed up, and not visible on another device."
+            ? "Kept in this browser only: not loaded, not backed up, and not visible on another device."
             : "Your browser is not allowing these to be kept, so the list lasts for this visit only."}{" "}
           Every figure is calculated from the numbers you saved, not from market data. Opening a saved property replaces the figures in the sample workspace. Changes you have not saved are set aside and come back when you open that property again.
         </SourceNote>

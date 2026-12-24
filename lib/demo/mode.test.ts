@@ -23,15 +23,15 @@ describe("resolveDataSource", () => {
     expect(resolveDataSource("", "synced")).toBe("demo");
   });
 
-  it("returns live only when the connected property is synced", () => {
+  it("returns live only when the connected property is loaded", () => {
     expect(resolveDataSource("prop-1", "synced")).toBe("live");
   });
 
-  it("returns none, never demo, while a connected property is still syncing", () => {
+  it("returns none, never demo, while a connected property is still loading", () => {
     expect(resolveDataSource("prop-1", "pending")).toBe("none");
   });
 
-  it("returns none, never demo, when a connected property failed to sync", () => {
+  it("returns none, never demo, when a connected property failed to load", () => {
     expect(resolveDataSource("prop-1", "failed")).toBe("none");
   });
 
@@ -40,7 +40,7 @@ describe("resolveDataSource", () => {
     expect(resolveDataSource("prop-1", null)).toBe("none");
   });
 
-  it("ignores a sync status when there is no property id", () => {
+  it("ignores a update status when there is no property id", () => {
     expect(resolveDataSource(null, "synced")).toBe("demo");
   });
 });
@@ -100,7 +100,7 @@ describe("demo labels", () => {
   });
 
   it("recognizes a demo attribution by its prefix only", () => {
-    expect(isDemoAttribution("Sample data — illustrative")).toBe(true);
+    expect(isDemoAttribution("Sample data — example")).toBe(true);
     expect(isDemoAttribution("Source: not Sample data")).toBe(false);
   });
 });
@@ -117,13 +117,13 @@ describe("restoreSeededAssumptions", () => {
     expect(restored.interestRatePercent).toBe(sample.interestRatePercent);
   });
 
-  it("keeps the user's edits to every other assumption", () => {
+  it("keeps the user's edits to every other figure", () => {
     const restored = restoreSeededAssumptions(afterSeeding, snapshotSeededAssumptions(sample));
 
     expect(restored.monthlyRent).toBe(3100);
   });
 
-  it("returns the assumptions unchanged when there is no snapshot", () => {
+  it("returns the figures unchanged when there is no snapshot", () => {
     expect(restoreSeededAssumptions(afterSeeding, null)).toBe(afterSeeding);
   });
 

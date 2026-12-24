@@ -8,20 +8,20 @@ const series = (geography: string, name: string, yoy: number | null, fiveYr: num
 describe("checkAppreciation", () => {
   const trend = { neighborhood: series("tract", "Tract 48453001311", 5.62, 6.42), metro: series("metro", "Austin metro", -2.21, 0.36) };
 
-  it("lists every real reference for the assumption", () => {
+  it("lists every real reference for the figure", () => {
     const r = checkAppreciation(4.2, trend)!;
     expect(r.references.map((x) => x.value)).toEqual([6.42, 5.62, 0.36, -2.21]);
   });
 
-  it("calls an assumption inside the local range 'within'", () => {
+  it("calls a figure inside the local range 'within'", () => {
     expect(checkAppreciation(4.2, trend)!.position).toBe("within");
   });
 
-  it("flags an assumption above every local reference", () => {
+  it("flags a figure above every local reference", () => {
     expect(checkAppreciation(8, trend)!.position).toBe("above");
   });
 
-  it("flags an assumption below every local reference", () => {
+  it("flags a figure below every local reference", () => {
     expect(checkAppreciation(-3, trend)!.position).toBe("below");
   });
 

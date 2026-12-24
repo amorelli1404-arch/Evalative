@@ -107,7 +107,7 @@ export default function AdvisorView({ tier, onNavigate }: PanelProps) {
   return (
     <div className={SPACE.block}>
       <div>
-        <SectionHeader level="view" eyebrow="Property advisor" title="Ask about your home" description="Pick a home and a question. Each answer shows its figures, its assumptions and what is missing." className="mb-6" />
+        <SectionHeader level="view" eyebrow="Property advisor" title="Ask about your home" description="Pick a home and a question. Each answer shows the numbers it used and what is missing." className="mb-6" />
         <Card>
           <div className="grid lg:grid-cols-[minmax(0,1fr)_minmax(0,2fr)] gap-x-6 gap-y-4">
             <HomePicker onAddHome={() => onNavigate("properties")} />

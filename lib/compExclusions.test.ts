@@ -7,7 +7,7 @@ function memoryStore() {
   return { getItem: (key: string) => values.get(key) ?? null, setItem: (key: string, value: string) => void values.set(key, value) };
 }
 
-describe("excluded comparables", () => {
+describe("excluded similar homes", () => {
   test("stay excluded by address when the list comes back in another order", () => {
     const store = memoryStore();
     const chosen = SAMPLE_COMPS.map((comp, i) => (i === 0 ? { ...comp, included: false } : comp));

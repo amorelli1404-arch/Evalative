@@ -21,7 +21,7 @@ import { useWorkspace } from "./workspace/WorkspaceProvider";
 
 const JOURNAL_CONTENTS = [
   "Executive summary and confidence score",
-  "Valuation and comparable listings",
+  "Valuation and similar listings",
   "Location and market evidence: flood zone, census tract, ZIP conditions, price trends",
   "Investment metrics and scenario comparisons",
   "Risk notes, data sources and methodology",
@@ -80,10 +80,10 @@ function DecisionJournal({ onNavigate }: Pick<PanelProps, "onNavigate">) {
       description="The record kept for a connected property, with its location and market evidence and your past evaluations. A section without enough real data yet says so instead of guessing."
       action={isConnected
         ? <SecondaryButton onClick={() => void download()} disabled={isDownloading}>{isDownloading ? "Preparing PDF…" : "Download the Decision Journal"}</SecondaryButton>
-        : (canConnect || connectedProperty.propertyId) && <SecondaryButton onClick={() => onNavigate("properties")}>{connectedProperty.propertyId ? "See sync status" : "Connect a property"}</SecondaryButton>}
+        : (canConnect || connectedProperty.propertyId) && <SecondaryButton onClick={() => onNavigate("properties")}>{connectedProperty.propertyId ? "See update status" : "Connect a property"}</SecondaryButton>}
     >
       {!isConnected && (
-        <p style={{ ...TYPE.caption, color: COLORS.ink }}>Available once a real property is connected and synced. It is not generated for the sample property.</p>
+        <p style={{ ...TYPE.caption, color: COLORS.ink }}>Available once a real property is connected and loaded. It is not generated for the sample property.</p>
       )}
       {error && <p role="alert" style={{ ...TYPE.caption, color: COLORS.clay }}>{error}</p>}
       <div className="mb-3 [&>details]:mt-0">

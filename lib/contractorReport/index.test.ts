@@ -187,7 +187,7 @@ describe("cost", () => {
     expect(report.excludedPackages.map((p) => p.id)).toEqual(["island"]);
   });
 
-  it("states the sales tax assumption either way", () => {
+  it("states the sales tax figure either way", () => {
     expect(build(FULL).cost.salesTaxAssumption).toContain("No sales tax is included");
     expect(build(FULL).cost.exclusions).toContain("Sales tax.");
     const taxed = build(FULL, { plan: { adjustments: { ...DEFAULT_ADJUSTMENTS, salesTaxPercent: 8 } } });

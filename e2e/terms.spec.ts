@@ -11,7 +11,7 @@ const MIN_TOUCH_PX = 44;
 
 const content = (page: Page) => page.locator("#workspace-content");
 const openFolds = async (page: Page) => {
-  const folds = content(page).locator("summary:visible", { hasText: "Advanced assumptions" });
+  const folds = content(page).locator("summary:visible", { hasText: "More figures" });
   await expect(folds.first()).toBeVisible();
   for (const fold of await folds.all()) await fold.click();
 };

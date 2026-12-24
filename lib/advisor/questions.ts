@@ -28,7 +28,7 @@ const direction = (value: number, up: string, down: string): string => (value < 
 const TITLES: Record<QuestionId, (params: QuestionParams) => string> = {
   value: () => "What is my home worth now?",
   value_change: () => "Has the value changed since the last valuation?",
-  comparables: () => "Which homes are most comparable to mine?",
+  comparables: () => "Which homes are most similar home to mine?",
   rent: () => "What rent could I get, and what does it leave each month?",
   equity: ({ years = 0 }) => `How much equity might I have in ${yearsText(years)}?`,
   sell_later: ({ years = 0 }) => `What happens if I sell in ${yearsText(years)}?`,

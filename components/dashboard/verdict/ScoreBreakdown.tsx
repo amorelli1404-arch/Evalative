@@ -37,7 +37,7 @@ function FactorRow({ factor, reason, isStrongest }: { factor: AssessmentFactor; 
       </div>
       <div className="mt-2"><Meter percent={share * 100} color={shareColor(share)} /></div>
       <p className="mt-2 flex flex-wrap justify-between gap-x-4" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-        <span>{factor.points === null ? "Left out: there is no data for it. The other factors are rescaled." : factor.measure}</span>
+        <span>{factor.points === null ? "Left out, because there is no data for it. The other parts count for more." : factor.measure}</span>
         {reason && <span>{reason.direction === "for" ? "Lifts the score" : "Pulls the score down"}{isStrongest ? ", the strongest effect" : ""}</span>}
       </p>
     </li>
@@ -48,7 +48,7 @@ export default function ScoreBreakdown({ metrics, className = "" }: { metrics: W
   const { assessment, rankedReasons } = metrics;
   const { buy, hold } = ASSESSMENT_THRESHOLDS;
   return (
-    <Card title="What the score is made of" titleId="score-breakdown-title" description="Three factors, each scored on one figure you can check and change." className={className}>
+    <Card title="What the score is made of" titleId="score-breakdown-title" description="Three parts. Each one uses a figure you can check and change." className={className}>
       <ul>
         {assessment.factors.map((factor) => (
           <FactorRow
@@ -60,10 +60,10 @@ export default function ScoreBreakdown({ metrics, className = "" }: { metrics: W
         ))}
       </ul>
       <Disclosure summary="How the score is calculated">
-        Each factor scores linearly between a floor and a ceiling: price vs. value from 15% above to 15% below the estimate (35 points),
-        cash-on-cash return from −6% to +10% a year (35 points), gross yield from 3% to 10% (30 points), {TOTAL_POINTS} in all. A factor
+        Each part earns points between a lowest and a highest mark: price vs. value from 15% above to 15% below the estimate (35 points),
+        yearly return on your cash from −6% to +10% a year (35 points), return before costs from 3% to 10% (30 points), {TOTAL_POINTS} in all. A factor
         without data is left out and the rest rescaled to 100. {buy}+ reads as {VERDICT_WORD.buy}, {hold} to {buy - 1} as {VERDICT_WORD.hold},
-        below {hold} as {VERDICT_WORD.avoid}. These bands are Evalative&apos;s own judgment, not a market standard. Change any assumption and the
+        below {hold} as {VERDICT_WORD.avoid}. These bands are Evalative&apos;s own judgment, not a market standard. Change any figure and the
         score follows.
       </Disclosure>
     </Card>

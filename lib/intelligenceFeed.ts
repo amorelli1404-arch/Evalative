@@ -45,7 +45,7 @@ export interface FeedItem {
 }
 
 const WHY_IT_MATTERS: Record<FeedKind, string> = {
-  value: "Your equity is the value less what you still owe, so a change in value moves it by the same amount. This is an automated estimate, not an offer or an appraisal.",
+  value: "Your equity is the value less what you still owe, so a change in value moves it by the same amount. This is a computer estimate, not an offer or an appraisal.",
   rent: "Rent is the income side of monthly cash flow and rental yield, so both move with it. This is an estimate, not a signed lease.",
   market: "Asking prices nearby are what buyers see when they compare homes. They show what sellers want, not what homes sold for.",
   scenario: "It holds one complete set of figures, so you can compare it with the home as it stands. The result depends only on the figures saved with it.",
@@ -126,7 +126,7 @@ function valueItems(records: readonly PropertyRecord[], notifications: readonly 
       propertyTitle: record.title,
       title: `Estimated value ${upOrDown(movement.changeAmount)} ${money(Math.abs(movement.changeAmount))}`,
       detail: `Now ${money(value)}, against ${money(value - movement.changeAmount)} ${since ? `on ${since}` : "at the valuation before it"} (${formatSignedPercent(movement.changePercent)}).`,
-      source: "Automated valuation from your last sync",
+      source: "Computer estimate from your last update",
       asOf: movement.changedAt ?? record.valuedAt,
       view: "valuation",
       actionLabel: "See the valuation",
@@ -156,7 +156,7 @@ function rentItems(open: OpenHome, notifications: readonly Notification[]): Feed
     propertyTitle: open.title,
     title: `Rent estimate for this home ${upOrDown(changeAmount)} ${money(Math.abs(changeAmount))} per month`,
     detail: `Now ${money(currentValue)} per month, against ${money(previousValue)} on ${formatAsOf(previousAsOf)} (${formatSignedPercent(changePercent)}).`,
-    source: "RentCast rent estimate, recorded at each sync",
+    source: "RentCast rent estimate, recorded at each update",
     asOf: change.asOf,
     view: "rental",
     actionLabel: "See the rental view",
@@ -177,7 +177,7 @@ function marketItems(open: OpenHome): FeedItem[] {
     whyItMatters: WHY_IT_MATTERS.market,
     propertyId: open.propertyId,
     propertyTitle: open.title,
-    title: `Median asking price in ZIP ${open.market.zip_code} ${upOrDown(change)} ${formatPercent(Math.abs(change))}`,
+    title: `Typical asking price in ZIP ${open.market.zip_code} ${upOrDown(change)} ${formatPercent(Math.abs(change))}`,
     detail: `${money(latest.value)} in ${formatMonthName(latest.date)}, against ${money(previous.value)} in ${formatMonthName(previous.date)}. These are asking prices, not completed sales.${caution}`,
     source: open.market.attribution,
     asOf: monthStartDate(latest.date),

@@ -22,7 +22,7 @@ const difference = (page: Page) => content(page).getByText(/^About \$[\d,]+ ahea
 /** Each decision's page: its title, a figure that changes the answer, and one that waits under Advanced assumptions. */
 const PAGES = [
   { id: "rent_vs_buy", title: "Keep renting, or buy this home?", figure: "Rent you pay ($/mo)", value: "3100", advanced: "Property tax", changed: "2.4" },
-  { id: "sell_vs_rent", title: "Sell now, or keep it and rent it out?", figure: "Rent it would bring ($/mo)", value: "3100", advanced: "Vacancy", changed: "15" },
+  { id: "sell_vs_rent", title: "Sell now, or keep it and rent it out?", figure: "Rent it would bring ($/mo)", value: "3100", advanced: "Empty months", changed: "15" },
   { id: "renovate_vs_sell", title: null, figure: "Home value today ($)", value: "610000", advanced: "Selling cost", changed: "9" },
   { id: "refinance", title: "Keep your mortgage, or replace it with a new one?", figure: "New rate (%)", value: "5", advanced: null, changed: "" },
 ] as const;
@@ -102,7 +102,7 @@ for (const { id, title, figure, value, advanced, changed } of PAGES) {
     await expect(difference(page)).not.toHaveText(before);
     if (!advanced) return;
     const after = await difference(page).innerText();
-    await content(page).locator("summary", { hasText: "Advanced assumptions" }).locator("visible=true").first().click();
+    await content(page).locator("summary", { hasText: "More figures" }).locator("visible=true").first().click();
     await content(page).getByLabel(new RegExp(`^${advanced}`)).locator("visible=true").first().fill(changed);
     await expect(difference(page)).not.toHaveText(after);
   });
@@ -171,7 +171,7 @@ test("the figures of a refinance are still there after a look at another view", 
   await expect(content(page).getByLabel("Still owed ($)", { exact: true })).toHaveValue("212000");
   await expect(content(page).getByLabel("New rate (%)", { exact: true })).toHaveValue("5.1");
   await expect(difference(page)).toHaveText(answer);
-  await sections.getByRole("button", { name: /^Capital decisions/ }).click();
+  await sections.getByRole("button", { name: /^Compare your options/ }).click();
   await expect(page).toHaveURL(/\?view=capital_decision$/);
   await expect(question(page)).toBeVisible();
 });

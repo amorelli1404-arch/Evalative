@@ -292,28 +292,28 @@ describe("storage", () => {
   });
 });
 
-describe("merging synced and entered facts", () => {
-  test("marks a fact the sync supplied as synced", () => {
+describe("merging loaded and entered facts", () => {
+  test("marks a fact the update supplied as loaded", () => {
     const merged = mergeFacts({ bedrooms: 3, propertyType: "Single Family" }, {});
     expect(merged.bedrooms).toEqual({ value: 3, provenance: "synced" });
     expect(merged.propertyType).toEqual({ value: "Single Family", provenance: "synced" });
   });
 
-  test("uses an entered fact where the sync supplied nothing", () => {
+  test("uses an entered fact where the update supplied nothing", () => {
     const merged = mergeFacts({ bedrooms: null, yearBuilt: undefined }, { bedrooms: 4, yearBuilt: 1975, lotSizeSqft: 7200 });
     expect(merged.bedrooms).toEqual({ value: 4, provenance: "entered" });
     expect(merged.yearBuilt).toEqual({ value: 1975, provenance: "entered" });
     expect(merged.lotSizeSqft).toEqual({ value: 7200, provenance: "entered" });
   });
 
-  test("lets a synced value win over an entered one", () => {
+  test("lets a loaded value win over an entered one", () => {
     const merged = mergeFacts({ bedrooms: 3, bathrooms: 2, propertyType: "Condo" }, { bedrooms: 5, bathrooms: 4.5, propertyType: "Townhouse" });
     expect(merged.bedrooms).toEqual({ value: 3, provenance: "synced" });
     expect(merged.bathrooms).toEqual({ value: 2, provenance: "synced" });
     expect(merged.propertyType).toEqual({ value: "Condo", provenance: "synced" });
   });
 
-  test("keeps a synced zero rather than treating it as missing", () => {
+  test("keeps a loaded zero rather than treating it as missing", () => {
     expect(mergeFacts({ bedrooms: 0 }, { bedrooms: 2 }).bedrooms).toEqual({ value: 0, provenance: "synced" });
   });
 
@@ -322,7 +322,7 @@ describe("merging synced and entered facts", () => {
     for (const fact of Object.values(merged)) expect(fact).toEqual({ value: null, provenance: "missing" });
   });
 
-  test("treats blank synced text and non-finite synced numbers as not supplied", () => {
+  test("treats blank loaded text and non-finite loaded numbers as not supplied", () => {
     const merged = mergeFacts({ propertyType: "   ", bedrooms: Number.NaN }, { propertyType: "Condo", bedrooms: 2 });
     expect(merged.propertyType).toEqual({ value: "Condo", provenance: "entered" });
     expect(merged.bedrooms).toEqual({ value: 2, provenance: "entered" });
@@ -367,7 +367,7 @@ describe("where the asking price came from", () => {
     expect(askingPriceProvenance({ isSampleData: false, isStartingPrice: false, isPriceFromValuation: true })).toEqual({ kind: "estimate", label: "Filled from valuation" });
   });
 
-  test("is an assumption while it is still the starting figure", () => {
+  test("is a figure while it is still the starting figure", () => {
     expect(askingPriceProvenance({ isSampleData: false, isStartingPrice: true, isPriceFromValuation: false })).toEqual({ kind: "assumption", label: "Starting figure" });
   });
 
@@ -377,11 +377,11 @@ describe("where the asking price came from", () => {
 });
 
 describe("where the living area came from", () => {
-  test("is synced when the figure in use is the one the sync supplied", () => {
+  test("is loaded when the figure in use is the one the update supplied", () => {
     expect(livingAreaProvenance({ isSampleData: false, isStartingArea: false, syncedSqft: 1850, usedSqft: 1850 })).toEqual({ kind: "synced" });
   });
 
-  test("is the user's entry when it differs from the sync or the sync supplied none", () => {
+  test("is the user's entry when it differs from the update or the update supplied none", () => {
     expect(livingAreaProvenance({ isSampleData: false, isStartingArea: false, syncedSqft: 1850, usedSqft: 2000 })).toEqual({ kind: "entered" });
     expect(livingAreaProvenance({ isSampleData: false, isStartingArea: false, syncedSqft: null, usedSqft: 2000 })).toEqual({ kind: "entered" });
   });

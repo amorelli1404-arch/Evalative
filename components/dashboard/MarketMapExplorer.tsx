@@ -184,7 +184,7 @@ export default function MarketMapExplorer({ subjectLatitude, subjectLongitude, s
             />
           </div>
         ) : (
-          <UnavailableState what="Map of these listings">Coordinates aren&apos;t available for this property yet. The next sync adds them.</UnavailableState>
+          <UnavailableState what="Map of these listings">Coordinates aren&apos;t available for this property yet. The next update adds them.</UnavailableState>
         )}
         {selected && <ChosenListing listing={selected} onShowRow={() => showRow(selected.id)} />}
         <div className="flex min-w-0 flex-col overflow-hidden lg:h-[500px] print:!h-auto" style={{ border: MAP_FRAME.style.border, borderRadius: MAP_FRAME.style.borderRadius, backgroundColor: COLORS.inset }}>

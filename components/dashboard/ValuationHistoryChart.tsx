@@ -35,8 +35,8 @@ function useSeenValuations(evidence: ValuationEvidence): ValuationHistory {
 }
 
 function countSentence(count: number): string {
-  if (count === 0) return "No automated valuation of this home has been recorded in this browser yet.";
-  const seen = count === 1 ? "One automated valuation has" : `${count} different automated valuations have`;
+  if (count === 0) return "No computer estimate of this home has been recorded in this browser yet.";
+  const seen = count === 1 ? "One computer estimate has" : `${count} different computer estimates have`;
   return `${seen} been seen in this browser. A chart appears once there are ${MIN_HISTORY_POINTS}.`;
 }
 
@@ -47,15 +47,15 @@ export default function ValuationHistoryChart({ propertyId, evidence }: { proper
     <Card
       titleId="valuation-history-title"
       headingLevel={2}
-      title="Value over time: how the valuation has moved"
-      description={hasChart ? "Automated valuations seen in this browser, not a full history." : countSentence(points.length)}
+      title="How the value estimate has changed"
+      description={hasChart ? "Computer estimates seen in this browser, not a full history." : countSentence(points.length)}
     >
       {hasChart && (
         <>
           <LineChart
             labels={points.map((point) => formatAsOf(point.date) ?? point.date)}
-            series={[{ key: "value", label: "Automated valuation", color: COLORS.accent, values: points.map((point) => point.value) }]}
-            metric="Automated valuation"
+            series={[{ key: "value", label: "Computer estimate", color: COLORS.accent, values: points.map((point) => point.value) }]}
+            metric="Computer estimate"
             formatValue={formatCurrency}
             formatTick={formatAxisCurrency}
             hasAreaFill

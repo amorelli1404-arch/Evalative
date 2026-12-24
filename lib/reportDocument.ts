@@ -65,7 +65,7 @@ export const REPORT_SECTION_TITLES: Record<ReportSectionId, string> = {
   overview: "Property overview",
   valuation: "Estimated valuation",
   confidence: "Confidence and data limitations",
-  comparables: "Comparable evidence",
+  comparables: "Similar home evidence",
   financials: "Financial breakdown",
   rental: "Rental analysis",
   scenarios: "Scenario comparison",
@@ -73,7 +73,7 @@ export const REPORT_SECTION_TITLES: Record<ReportSectionId, string> = {
   market: "Local market conditions",
   projection: "Five- and ten-year projection",
   risk: "Risk assessment",
-  assumptions: "Supporting assumptions",
+  assumptions: "Supporting figures",
   sources: "Sources and data freshness",
   verdict: "Final verdict",
 };
@@ -105,15 +105,15 @@ export const REPORT_STARTING_FIGURES_BANNER =
   "INCOMPLETE: the price or size below is a starting figure, not this property's data. Enter the real one before relying on the verdict.";
 export const REPORT_DEMO_TAG = "Sample data";
 export const REPORT_OWN_BANNER =
-  "YOUR OWN FIGURES: price, rent and loan are the ones you entered. The comparables and estimated value are sample data, so the verdict is not a valuation of this property.";
+  "YOUR OWN FIGURES: price, rent and loan are the ones you entered. The similar homes and estimated value are sample data, so the verdict is not a valuation of this property.";
 export const REPORT_OWN_STARTING_BANNER =
-  "INCOMPLETE: the price or size below is a starting figure, not one you entered. The comparables and estimated value are sample data. Enter the real figures before relying on this report.";
+  "INCOMPLETE: the price or size below is a starting figure, not one you entered. The similar homes and estimated value are sample data. Enter the real figures before relying on this report.";
 /** The two notes beside a price that nobody entered. */
 export const STARTING_PRICE_NOTE = "Starting figure, not entered";
-export const PRICE_FROM_VALUATION_NOTE = "Automated valuation; asking price not entered";
+export const PRICE_FROM_VALUATION_NOTE = "Computer estimate; asking price not entered";
 /** Why a price nobody entered gets no verdict. */
 export const NO_VERDICT_REASON = "The price is still a starting figure, so a verdict would not be about this home.";
-export const REPORT_OWN_TAG = "Your figures, sample comparables";
+export const REPORT_OWN_TAG = "Your figures, sample homes";
 export const SAMPLE_PROPERTY_NAME = "Sample property";
 const UNNAMED_PROPERTY = "Connected property";
 const REPORT_BRAND = "Evalative";
@@ -334,7 +334,7 @@ export function formatGeneratedOn(generatedOn: Date): string {
 /** The document title, which browsers also offer as the saved PDF's name. */
 export function reportTitle(addressLine: string | null, isDemo: boolean): string {
   const subject = addressLine && addressLine.trim() ? addressLine.trim() : UNNAMED_PROPERTY;
-  return isDemo ? `${REPORT_BRAND} demonstration report - ${SAMPLE_PROPERTY_NAME}` : `${REPORT_BRAND} report - ${subject}`;
+  return isDemo ? `${REPORT_BRAND} example report - ${SAMPLE_PROPERTY_NAME}` : `${REPORT_BRAND} report - ${subject}`;
 }
 
 function slug(text: string): string {
@@ -390,7 +390,7 @@ function overviewSection(input: ReportInput, generatedOn: string): ReportSection
       { label: "Bathrooms", value: count(property.bathrooms) },
       { label: "Living area", value: property.livingAreaSqft === null ? NO_FIGURE : `${count(property.livingAreaSqft)} sq ft` },
       { label: "Year built", value: property.yearBuilt === null ? NO_FIGURE : String(property.yearBuilt) },
-      { label: "Data status", value: own ? "Your own figures, sample comparables" : input.isDemo ? "Demonstration data" : property.dataStatus ?? NO_FIGURE },
+      { label: "Data status", value: own ? "Your own figures, sample homes" : input.isDemo ? "Example data" : property.dataStatus ?? NO_FIGURE },
       { label: "Report prepared", value: generatedOn },
     ],
     notes: [`${NO_FIGURE} means no value was reported. It is not a guess.`],
@@ -426,11 +426,11 @@ function confidenceSection(input: ReportInput): ReportSection {
   const confidence = input.confidence;
   const excluded = input.verdict.factors.filter((factor) => factor.points === null).map((factor) => `${factor.label}: excluded, no data.`);
   const capped = confidence.isCapped ? [`The verdict was capped from Buy to Investigate.${confidence.capReason ? ` ${confidence.capReason}` : ""}`] : [];
-  const demo = input.isDemo ? [input.ownProperty ? "The estimated value comes from sample comparables, not from homes near this property." : "These figures use the demonstration property, not a real address."] : [];
+  const demo = input.isDemo ? [input.ownProperty ? "The estimated value comes from sample homes, not from homes near this property." : "These figures use the example property, not a real address."] : [];
   return section("confidence", input.isDemo, {
     rows: [
       { label: "Reliability", value: confidence.reliabilityLabel, note: confidence.reliabilityDetail },
-      { label: "Automated valuation confidence", value: confidence.confidence === null ? "Not available" : percent(confidence.confidence * 100, 0) },
+      { label: "Computer estimate confidence", value: confidence.confidence === null ? "Not available" : percent(confidence.confidence * 100, 0) },
     ],
     lists: [{ title: "Limitations", items: [...demo, ...capped, ...excluded, ...confidence.limitations] }],
     notes: [REPORT_DISCLAIMER],
@@ -462,20 +462,20 @@ function comparablesSection(input: ReportInput): ReportSection {
   const priceHeading = input.isDemo ? "Sample price" : "Listed price";
   const hasRange = comparables.impliedLow !== null && comparables.impliedHigh !== null;
   const table: ReportTable = {
-    caption: input.isDemo ? "Sample comparables" : "Comparable listings",
+    caption: input.isDemo ? "Sample homes" : "Similar listings",
     columns: ["Listing", priceHeading, "Sq ft", "$/sq ft", "Distance", "Days listed", "Listed", "In range", "Why it is relevant"],
     rows: comparables.rows.map(comparableRow),
   };
   const limitation = input.isDemo
-    ? "Demonstration figures, not real listings."
+    ? "Example figures, not real listings."
     : "Listing (asking) prices, not confirmed sale prices.";
   return section("comparables", input.isDemo, {
     rows: [
-      { label: "Comparables shown", value: String(comparables.rows.length) },
+      { label: "Similar homes shown", value: String(comparables.rows.length) },
       { label: "Range they imply", value: hasRange ? `${money(comparables.impliedLow)} to ${money(comparables.impliedHigh)}` : NO_FIGURE },
     ],
     tables: comparables.rows.length > 0 ? [table] : [],
-    notes: comparables.rows.length > 0 ? [comparables.sourceNote, limitation] : ["No comparables are available for this property.", limitation],
+    notes: comparables.rows.length > 0 ? [comparables.sourceNote, limitation] : ["No similar homes are available for this property.", limitation],
   });
 }
 
@@ -501,27 +501,27 @@ function financialsSection(input: ReportInput): ReportSection {
     columns: ["Item", "Amount"],
     rows: [
       ["Rent at full occupancy", monthly(monthlyRent)],
-      ["Vacancy allowance", monthly(-financing.monthlyVacancyLoss)],
+      ["Allowance for empty months", monthly(-financing.monthlyVacancyLoss)],
       ["Management", monthly(-financing.monthlyManagement)],
       ["Mortgage", monthly(-financing.monthlyMortgagePayment)],
       ["Property tax", monthly(-financing.monthlyPropertyTax)],
       ["Insurance", monthly(-financing.monthlyInsurance)],
       ["HOA", monthly(-financing.monthlyHoa)],
       ["Maintenance", monthly(-financing.monthlyMaintenance)],
-      ["Monthly cash flow", monthly(financing.monthlyRentalYield)],
+      ["Money left each month", monthly(financing.monthlyRentalYield)],
     ],
   };
   return section("financials", input.isDemo, {
     rows: [
-      { label: "Gross yield", value: percent(yields.grossYieldPercent) },
-      { label: "Cap rate", value: percent(yields.capRatePercent) },
-      { label: "Net yield", value: percent(yields.netYieldPercent) },
-      { label: "Net operating income per year", value: money(yields.noiAnnual) },
-      { label: "Debt service coverage", value: formatMetricValue("ratio", yields.dscr), note: yields.dscr === null ? "No mortgage." : undefined },
-      { label: "Break-even occupancy", value: percent(yields.breakEvenOccupancyPercent) },
+      { label: "Return before costs", value: percent(yields.grossYieldPercent) },
+      { label: "Return without a loan", value: percent(yields.capRatePercent) },
+      { label: "Return after costs", value: percent(yields.netYieldPercent) },
+      { label: "Rent left after running costs per year", value: money(yields.noiAnnual) },
+      { label: "Mortgage covered by rent", value: formatMetricValue("ratio", yields.dscr), note: yields.dscr === null ? "No mortgage." : undefined },
+      { label: "Rented time needed to cover costs", value: percent(yields.breakEvenOccupancyPercent) },
     ],
     tables: [cash, month],
-    notes: [`Model estimates calculated from the assumptions in part ${REPORT_SECTION_ORDER.indexOf("assumptions") + 1}.`],
+    notes: [`Model estimates calculated from the figures in part ${REPORT_SECTION_ORDER.indexOf("assumptions") + 1}.`],
   });
 }
 
@@ -587,7 +587,7 @@ function decisionsSection(input: ReportInput): ReportSection {
     rows: [
       ["Cash needed up front", ...report.options.map((option) => money(option.initialCapital))],
       ["Paid out over the period", ...report.options.map((option) => money(option.totalCost))],
-      ["Monthly cash flow", ...report.options.map((option) => signedMoney(option.monthlyCashFlow))],
+      ["Money left each month", ...report.options.map((option) => signedMoney(option.monthlyCashFlow))],
       ...report.scenarios.map((scenario) => [
         `${scenario.label} case`,
         ...report.options.map((option) => (option.key === scenario.recommendedKey ? `Ahead by ${money(scenario.advantage)}` : "")),
@@ -603,8 +603,8 @@ function decisionsSection(input: ReportInput): ReportSection {
     lists: ready.map((report) => ({ title: `${report.title}: risks to weigh`, items: report.risks })),
     notes: [
       ...notes,
-      "The three cases are fixed shifts applied to the assumptions in this report, not forecasts.",
-      "Renovating before a sale and refinancing depend on quotes this report does not hold; they are worked out under Capital decisions and are not included here.",
+      "The three cases are fixed shifts applied to the figures in this report, not forecasts.",
+      "Renovating before a sale and refinancing depend on quotes this report does not hold; they are worked out on the page Compare your options and are not included here.",
     ],
   });
 }
@@ -621,7 +621,7 @@ function projectionSection(input: ReportInput): ReportSection {
   }
   const table: ReportTable = {
     caption: "The expected case if held for five and ten years",
-    columns: ["After", "Property value", "Loan left", "Equity", "Cash flow to date", "Net if sold"],
+    columns: ["After", "Property value", "Loan left", "Equity", "Money left so far", "Net if sold"],
     rows: input.projection.map((point) => [
       `${point.years} years`,
       money(point.propertyValue),
@@ -635,7 +635,7 @@ function projectionSection(input: ReportInput): ReportSection {
     tables: [table],
     notes: [
       `Value grows at ${percent(input.assumptions.annualAppreciationPercent)} a year; ${rentAndCostClause(input.assumptions)}.`,
-      "Net if sold is the sale price after selling costs and the loan, plus cash flow so far, minus the cash put in. A projection of the assumptions above, not a forecast.",
+      "Net if sold is the sale price after selling costs and the loan, plus cash flow so far, minus the cash put in. A projection of the figures above, not a forecast.",
     ],
   });
 }
@@ -676,7 +676,7 @@ function assumptionsSection(input: ReportInput): ReportSection {
   };
   return section("assumptions", input.isDemo, {
     tables: [table],
-    notes: [`Across the holding period, ${rentAndCostClause(input.assumptions)}.`],
+    notes: [`Over the years you keep it, ${rentAndCostClause(input.assumptions)}.`],
   });
 }
 

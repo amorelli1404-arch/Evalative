@@ -4,7 +4,7 @@ import { DEFAULT_ASSUMPTIONS } from "./premiumTypes";
 import { ASSUMPTION_KEYS, addScenario } from "./scenarioCompare";
 
 describe("MODEL_INPUT_GROUPS", () => {
-  it("shows every assumption exactly once", () => {
+  it("shows every figure exactly once", () => {
     const shown = MODEL_INPUT_GROUPS.flatMap((group) => [...group.keys, ...group.advanced]);
     expect([...shown].sort()).toEqual([...ASSUMPTION_KEYS].sort());
   });
@@ -17,12 +17,12 @@ describe("MODEL_INPUT_GROUPS", () => {
   });
 
   it("runs in the order of a deal: buy, let, run, sell", () => {
-    expect(MODEL_INPUT_GROUPS.map((group) => group.title)).toEqual(["Purchase", "Income", "Expenses", "Exit"]);
+    expect(MODEL_INPUT_GROUPS.map((group) => group.title)).toEqual(["Purchase", "Income", "Expenses", "Selling"]);
   });
 });
 
 describe("MODEL_INPUT_COPY", () => {
-  it("gives every assumption a name and a unit", () => {
+  it("gives every figure a name and a unit", () => {
     for (const key of ASSUMPTION_KEYS) {
       const { label, prefix, suffix } = MODEL_INPUT_COPY[key];
       expect(label.length, key).toBeGreaterThan(0);

@@ -91,7 +91,7 @@ export default function PropertyManagement({ property, onChanged, onRemoved }: P
       setNotice({ text: "Asked for fresh figures. This page updates when they arrive.", isError: false });
       onChanged();
     } catch (error) {
-      setNotice({ text: messageOf(error, "A fresh sync could not be requested right now. Try again later."), isError: true });
+      setNotice({ text: messageOf(error, "A fresh update could not be requested right now. Try again later."), isError: true });
     } finally {
       setBusy(null);
     }
@@ -122,12 +122,12 @@ export default function PropertyManagement({ property, onChanged, onRemoved }: P
       description={
         <span className="inline-flex flex-wrap items-center gap-x-2">
           <StatusDot color={copy.color} />
-          Open now. {copy.label}{syncedOn && state !== "pending" ? `, last synced ${syncedOn}` : ""}
+          Open now. {copy.label}{syncedOn && state !== "pending" ? `, last updated ${syncedOn}` : ""}
         </span>
       }
       action={
         <div ref={actionsRef} tabIndex={-1} className="no-print flex flex-wrap items-center gap-x-5 gap-y-2">
-          <SecondaryButton onClick={() => void syncAgain()} disabled={busy !== null || state === "pending"}>{busy === "sync" ? "Asking…" : "Sync again"}</SecondaryButton>
+          <SecondaryButton onClick={() => void syncAgain()} disabled={busy !== null || state === "pending"}>{busy === "sync" ? "Asking…" : "Update again"}</SecondaryButton>
           <TextAction onClick={() => { setIsConfirming(true); setNotice(null); }} disabled={busy !== null || isConfirming}>Remove property</TextAction>
         </div>
       }
@@ -136,7 +136,7 @@ export default function PropertyManagement({ property, onChanged, onRemoved }: P
       <div className="-mt-4">
         {state === "synced_refresh_failed" && (
           <Notice tone="warning" className="mt-4" title="The latest refresh did not work">
-            The figures from {syncedOn ?? "the last sync"} are still in use.{property.last_sync_error ? ` The service said: ${property.last_sync_error}` : ""}
+            The figures from {syncedOn ?? "the last update"} are still in use.{property.last_sync_error ? ` The service said: ${property.last_sync_error}` : ""}
           </Notice>
         )}
         <Collapse isOpen={isConfirming} className="no-print">

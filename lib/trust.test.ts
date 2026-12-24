@@ -25,7 +25,7 @@ describe("testimonials", () => {
   });
 });
 
-describe("demonstration cases", () => {
+describe("example cases", () => {
   it("give the dashboard's own answer for the sample home", () => {
     const report = decideRentVsBuy(DEFAULT_ASSUMPTIONS);
     const [first] = DEMONSTRATION_CASES;

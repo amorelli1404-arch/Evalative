@@ -90,11 +90,11 @@ describe("buildPropertyList", () => {
     expect(rows.filter((row) => row.canOpen).map((row) => row.id)).toEqual([null, "p-birch"]);
   });
 
-  test("labels each sync state in plain words", () => {
+  test("labels each update state in plain words", () => {
     const rows = buildPropertyList({ properties: [oak, birch, cedar], activePropertyId: null, includeSample: false });
     const labelById = Object.fromEntries(rows.map((row) => [row.id, row.statusLabel]));
 
-    expect(labelById).toEqual({ "p-oak": "Live data", "p-birch": "Syncing", "p-cedar": "Sync failed" });
+    expect(labelById).toEqual({ "p-oak": "Live data", "p-birch": "Loading", "p-cedar": "Update failed" });
   });
 
   test("formats the locality from city, state and zip", () => {

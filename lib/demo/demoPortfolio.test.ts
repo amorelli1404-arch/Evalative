@@ -185,7 +185,7 @@ describe("buildDemoDecisionJournal", () => {
     });
   });
 
-  it("follows the user's assumptions", () => {
+  it("follows the user's figures", () => {
     const longer = buildDemoDecisionJournal({ ...DEFAULT_ASSUMPTIONS, holdingYears: 15 });
 
     expect(longer[0].card_number_line).toMatch(/over 15 years/);
@@ -216,7 +216,7 @@ describe("agreement with the workspace", () => {
     expect(row.monthly_mortgage_payment).toBeCloseTo(expected.monthlyMortgagePayment, 1);
   });
 
-  it("follows the comparables the user has included", () => {
+  it("follows the similar homes the user has included", () => {
     const excluded = SAMPLE_COMPS.map((c, i) => (i === 3 ? { ...c, included: false } : c));
 
     expect(buildDemoPortfolio(DEFAULT_ASSUMPTIONS, excluded).portfolio.properties[0].current_value).toBe(demoValueEstimate(DEFAULT_ASSUMPTIONS, excluded).value);

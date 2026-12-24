@@ -42,11 +42,11 @@ describe("buildDemoInvestmentMetrics", () => {
     expect(metrics.noi_annual).toBeCloseTo(metrics.monthly_rent_used * 12 - metrics.annual_operating_expenses, 1);
   });
 
-  it("computes gross yield as a year's rent over the value", () => {
+  it("computes return before costs as a year's rent over the value", () => {
     expect(metrics.gross_rental_yield_pct).toBeCloseTo(((metrics.monthly_rent_used * 12) / metrics.current_value_used) * 100, 2);
   });
 
-  it("reports cap rate and net yield as the same figure, as the backend does", () => {
+  it("reports return without a loan and return after costs as the same figure, as the backend does", () => {
     expect(metrics.cap_rate_pct).toBe(metrics.net_rental_yield_pct);
     expect(metrics.cap_rate_pct).toBeCloseTo((metrics.noi_annual / metrics.current_value_used) * 100, 2);
   });
@@ -58,7 +58,7 @@ describe("buildDemoInvestmentMetrics", () => {
     expect(metrics.annual_debt_service).toBeCloseTo(payment * 12, 1);
   });
 
-  it("computes DSCR and cash-on-cash from the figures it reports", () => {
+  it("computes DSCR and yearly return on your cash from the figures it reports", () => {
     expect(metrics.dscr as number).toBeCloseTo(metrics.noi_annual / metrics.annual_debt_service, 3);
     expect(metrics.cash_on_cash_return_pct).toBeCloseTo((metrics.annual_cash_flow / metrics.total_cash_invested) * 100, 1);
   });
@@ -109,7 +109,7 @@ describe("buildDemoInvestmentMetrics", () => {
     expect(build(Number.NaN).down_payment_pct_used).toBe(DEMO_DEFAULT_DOWN_PAYMENT_PCT);
   });
 
-  it("follows the user's running-cost and holding-period assumptions", () => {
+  it("follows the user's running-cost and holding-period figures", () => {
     const costlier = build(undefined, { annualInsurance: 3600, vacancyPercent: 5, managementPercent: 8 });
     const longer = build(undefined, { holdingYears: 12 });
 
@@ -124,7 +124,7 @@ describe("buildDemoInvestmentMetrics", () => {
     expect(withClosing.total_cash_invested).toBeCloseTo(metrics.total_cash_invested + metrics.current_value_used * 0.03, 1);
   });
 
-  it("does not move with the user's asking price or rent assumption", () => {
+  it("does not move with the user's asking price or rent figure", () => {
     expect(build(undefined, { homeValue: 900000, monthlyRent: 5000 })).toEqual(metrics);
   });
 
@@ -146,7 +146,7 @@ describe("calculateDemoInvestmentMetrics", () => {
     expect(InvestmentMetricsSchema.safeParse(metrics).success).toBe(true);
   });
 
-  it("holds for at least one year even if the assumption is zero", () => {
+  it("holds for at least one year even if the figure is zero", () => {
     const metrics = calculateDemoInvestmentMetrics(
       { currentValue: 400000, monthlyRent: 2400, mortgageRatePercent: 7, downPaymentPct: 20 },
       { ...DEFAULT_ASSUMPTIONS, holdingYears: 0 },

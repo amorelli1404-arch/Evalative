@@ -115,8 +115,8 @@ export function recordEnteredPrices(store: LocalStore, homes: readonly LocalProp
 export const WATCHES = {
   value: { label: "Value", description: "The current value, how it moved and its history." },
   rent: { label: "Rent", description: "The monthly rent and changes to it." },
-  market: { label: "Asking prices and mortgage rate", description: "The median asking price in the ZIP code and the 30-year rate." },
-  comparables: { label: "Comparable listings", description: "How many similar listings came with the last sync." },
+  market: { label: "Asking prices and mortgage rate", description: "The typical asking price in the ZIP code and the 30-year rate." },
+  comparables: { label: "Similar listings", description: "How many similar listings came with the last update." },
   assumptions: { label: "Saved figures and work", description: "Your saved figures, scenarios, renovation plans and reports." },
 } as const;
 export type WatchKey = keyof typeof WATCHES;
@@ -160,7 +160,7 @@ export function writeHiddenWatches(store: Pick<LocalStore, "setItem">, propertyI
 
 export type ValueBasis = "valuation" | "entered";
 
-export const BASIS_LABEL: Record<ValueBasis, string> = { valuation: "Automated valuation", entered: "Price you entered" };
+export const BASIS_LABEL: Record<ValueBasis, string> = { valuation: "Computer estimate", entered: "Price you entered" };
 
 export interface ValuePoint {
   value: number;
@@ -254,7 +254,7 @@ export interface MonitorEvent extends Omit<FeedSource, "kind" | "propertyId"> {
 const WATCH_OF_FEED: Record<FeedKind, WatchKey> = { value: "value", rent: "rent", market: "market", scenario: "assumptions", renovation: "assumptions", report: "assumptions" };
 
 const EVENT_COPY: Record<ValueBasis, { earliest: string; source: string; view: TabKey; actionLabel: string }> = {
-  valuation: { earliest: "The earliest valuation this browser remembers for this home.", source: "Automated valuation, as seen in this browser", view: "valuation", actionLabel: "See the valuation" },
+  valuation: { earliest: "The earliest valuation this browser remembers for this home.", source: "Computer estimate, as seen in this browser", view: "valuation", actionLabel: "See the valuation" },
   entered: { earliest: "The earliest price kept here for this home.", source: "Your saved figures in this browser", view: "properties", actionLabel: "Go to your saved homes" },
 };
 

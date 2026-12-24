@@ -18,7 +18,7 @@ export interface DecisionFigures {
   labels?: Partial<Record<AssumptionKey, string>>;
 }
 
-export const ADVANCED_TITLE = "Advanced assumptions";
+export const ADVANCED_TITLE = "More figures";
 
 const OWNING: readonly AssumptionKey[] = ["loanTermYears", "annualPropertyTaxPercent", "annualInsurance", "annualHoa", "annualMaintenancePercent"];
 const FIRST_FIGURES: readonly AssumptionKey[] = ["homeValue", "monthlyRent", "holdingYears", "downPaymentPercent", "interestRatePercent", "annualAppreciationPercent"];

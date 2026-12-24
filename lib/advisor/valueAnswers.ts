@@ -13,7 +13,7 @@ import { compareValuations } from "../valuationHistory";
 import { GO, about, assumptionRows, count, hasPrice, liveSource, loadingGaps, money, noPrice, ownSource, signedMoney } from "./figures";
 import type { AdvisorContext, AdvisorListing, AnswerBody, AnswerFigure, AnswerItem } from "./types";
 
-const VALUATION_SOURCE = "RentCast automated valuation";
+const VALUATION_SOURCE = "RentCast computer estimate";
 const NOT_AN_APPRAISAL = "This is an estimate, not an appraisal. It does not know the condition of the home.";
 const LISTINGS_SHOWN = 3;
 
@@ -30,7 +30,7 @@ function ownValue(ctx: AdvisorContext): AnswerBody {
     figures: priceFigure(ctx),
     assumptions: assumptionRows(ctx, ["homeValue"]),
     sources: [ownSource(ctx)],
-    gaps: ["This home is kept in this browser and has not been matched to an address, so its price has not been checked.", "The comparables shown beside it are samples, so no estimate is made from them."],
+    gaps: ["This home is kept in this browser and has not been matched to an address, so its price has not been checked.", "The similar homes shown beside it are samples, so no estimate is made from them."],
     actions: [GO.connect, GO.figures],
   };
 }
@@ -41,16 +41,16 @@ function valuationAnswer(ctx: AdvisorContext, value: number): AnswerBody {
   const hasCompCheck = compEstimate !== null && !isStartingArea;
   return {
     status: "answered",
-    headline: `The automated valuation puts it at about ${about(value)}${hasRange ? `, somewhere between ${about(rangeLow)} and ${about(rangeHigh)}` : ""}.`,
+    headline: `The computer estimate puts it at about ${about(value)}${hasRange ? `, somewhere between ${about(rangeLow)} and ${about(rangeHigh)}` : ""}.`,
     figures: [
-      { label: "Automated valuation", value: money(value), isStrong: true },
+      { label: "Computer estimate", value: money(value), isStrong: true },
       ...(hasRange ? [{ label: "Range", value: `${money(rangeLow)} to ${money(rangeHigh)}` }] : []),
       ...(confidencePercent !== null ? [{ label: "Confidence reported", value: `${confidencePercent}%` }] : []),
-      ...(hasCompCheck ? [{ label: `Implied by ${count(compCount, "comparable listing")}`, value: money(compEstimate) }] : []),
+      ...(hasCompCheck ? [{ label: `Worked out from ${count(compCount, "similar listing")}`, value: money(compEstimate) }] : []),
       ...priceFigure(ctx),
     ],
     assumptions: hasCompCheck ? assumptionRows(ctx, ["livingAreaSqft"]) : [],
-    method: `The valuation is RentCast's, shown as it arrived.${hasCompCheck ? " As a check, the average asking price per square foot of the included comparables is multiplied by the living area." : ""}`,
+    method: `The valuation is RentCast's, shown as it arrived.${hasCompCheck ? " As a check, the average asking price per square foot of the included similar homes is multiplied by the living area." : ""}`,
     sources: [liveSource(ctx, VALUATION_SOURCE, asOf, null)],
     gaps: [NOT_AN_APPRAISAL, ...(hasRange ? [] : ["No range came with it, so there is nothing to show how far it could be off."]), ...(confidencePercent === null ? ["No confidence figure came with it."] : [])],
     actions: [GO.valuation],
@@ -59,15 +59,15 @@ function valuationAnswer(ctx: AdvisorContext, value: number): AnswerBody {
 
 function comparablesValue(ctx: AdvisorContext, value: number): AnswerBody {
   const isSample = ctx.kind === "sample";
-  const basis = `${count(ctx.evidence.compCount, isSample ? "sample comparable" : "comparable listing")}`;
+  const basis = `${count(ctx.evidence.compCount, isSample ? "sample home" : "similar listing")}`;
   return {
     status: isSample ? "answered" : "partial",
     headline: `${basis} ${ctx.evidence.compCount === 1 ? "points" : "point"} to about ${about(value)}.`,
-    figures: [{ label: "Implied by comparables", value: money(value), isStrong: true }, ...priceFigure(ctx)],
+    figures: [{ label: "Worked out from similar homes", value: money(value), isStrong: true }, ...priceFigure(ctx)],
     assumptions: assumptionRows(ctx, ["livingAreaSqft"]),
-    method: "The average asking price per square foot of the included comparables, multiplied by the living area.",
-    sources: [liveSource(ctx, "RentCast comparable listings", null, "Asking prices, not confirmed sale prices.")],
-    gaps: [...(isSample ? [] : ["There is no automated valuation for this address."]), NOT_AN_APPRAISAL],
+    method: "The average asking price per square foot of the included similar homes, multiplied by the living area.",
+    sources: [liveSource(ctx, "RentCast similar listings", null, "Asking prices, not confirmed sale prices.")],
+    gaps: [...(isSample ? [] : ["There is no computer estimate for this address."]), NOT_AN_APPRAISAL],
     actions: [GO.valuation, ...(isSample ? [GO.connect] : [])],
   };
 }
@@ -77,14 +77,14 @@ export function answerValue(ctx: AdvisorContext): AnswerBody {
   const { estimatedValue, usingRealAvm, isStartingArea } = ctx.evidence;
   if (estimatedValue !== null && usingRealAvm) return valuationAnswer(ctx, estimatedValue);
   if (estimatedValue !== null && !isStartingArea && (ctx.kind === "sample" || ctx.kind === "synced")) return comparablesValue(ctx, estimatedValue);
-  const why = ctx.kind === "failed" ? ["Live data for this address could not be synced."] : loadingGaps(ctx);
+  const why = ctx.kind === "failed" ? ["Live data for this address could not be loaded."] : loadingGaps(ctx);
   return {
     status: "missing",
     headline: "There is no valuation for this address yet.",
     figures: priceFigure(ctx),
     gaps: [
-      ...(why.length > 0 ? why : ["No automated valuation came back for this address."]),
-      ...(estimatedValue !== null && isStartingArea ? ["The comparables cannot stand in for one, because the living area of this home is not known."] : []),
+      ...(why.length > 0 ? why : ["No computer estimate came back for this address."]),
+      ...(estimatedValue !== null && isStartingArea ? ["The similar homes cannot stand in for one, because the living area of this home is not known."] : []),
     ],
     actions: [GO.properties, GO.valuation],
   };
@@ -101,7 +101,7 @@ function purchaseComparison(ctx: AdvisorContext): AnswerFigure[] {
   ];
 }
 
-const sentencePrice = (ctx: AdvisorContext): string => (ctx.evidence.isPriceFromValuation ? "Automated valuation" : "Price you entered");
+const sentencePrice = (ctx: AdvisorContext): string => (ctx.evidence.isPriceFromValuation ? "Computer estimate" : "Price you entered");
 
 export function answerValueChange(ctx: AdvisorContext): AnswerBody {
   const { comparison, evidence } = ctx;
@@ -117,7 +117,7 @@ export function answerValueChange(ctx: AdvisorContext): AnswerBody {
         { label: "Valuation now", value: money(comparison.currentValue) },
         { label: "Change", value: signedMoney(comparison.changeAmount), isStrong: true },
       ],
-      method: "The latest automated valuation less the one this browser recorded before it.",
+      method: "The latest computer estimate less the one this browser recorded before it.",
       sources: [liveSource(ctx, VALUATION_SOURCE, evidence.asOf, null)],
       gaps: ["Earlier valuations are only known from visits in this browser.", "A move smaller than the valuation's own range can be noise."],
       actions: [GO.valuation],
@@ -162,14 +162,14 @@ export function answerComparables(ctx: AdvisorContext): AnswerBody {
     return {
       status: "missing",
       headline: "I can't name any, because this home has not been matched to an address.",
-      gaps: ["The comparables shown for it elsewhere are samples. They are not near this home."],
+      gaps: ["The similar homes shown for it elsewhere are samples. They are not near this home."],
       actions: [GO.connect],
     };
   }
   const ranked = rankListings(ctx);
   if (ranked.length === 0) {
-    const why = ctx.kind === "failed" ? ["Live data for this address could not be synced."] : loadingGaps(ctx);
-    return { status: "missing", headline: "There are no comparable listings for this address.", gaps: why.length > 0 ? why : ["None were returned for it."], actions: [GO.properties] };
+    const why = ctx.kind === "failed" ? ["Live data for this address could not be loaded."] : loadingGaps(ctx);
+    return { status: "missing", headline: "There are no similar listings for this address.", gaps: why.length > 0 ? why : ["None were returned for it."], actions: [GO.properties] };
   }
   const shown = ranked.slice(0, LISTINGS_SHOWN);
   const closeCount = ranked.filter(({ tier }) => tier === "close").length;
@@ -179,7 +179,7 @@ export function answerComparables(ctx: AdvisorContext): AnswerBody {
     items: { title: shown.length === 1 ? "The best match" : `The ${shown.length} best matches`, entries: shown.map(({ item }) => item) },
     assumptions: ctx.evidence.isStartingArea ? [] : assumptionRows(ctx, ["livingAreaSqft"]),
     method: "Each listing is described by distance, size, bedrooms, bathrooms, listing date and reported similarity. Close matches come first, then the nearest. The order does not change any valuation.",
-    sources: [liveSource(ctx, "RentCast comparable listings", ctx.evidence.asOf, "Asking prices, not confirmed sale prices.")],
+    sources: [liveSource(ctx, "RentCast similar listings", ctx.evidence.asOf, "Asking prices, not confirmed sale prices.")],
     gaps: [
       ...(ctx.evidence.isStartingArea ? ["The living area of this home is not known, so size is left out."] : []),
       "Condition and finish are not reported for any listing.",

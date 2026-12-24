@@ -83,14 +83,14 @@ describe("computeScenarioOutcome", () => {
     expect(outcome.breakevenYears).toBeNull();
   });
 
-  test("reports no debt coverage for a cash purchase", () => {
+  test("reports no mortgage covered by rent for a cash purchase", () => {
     const cash = withChange({ downPaymentPercent: 100 });
 
     expect(computeScenarioOutcome(cash).dscr).toBeNull();
     expect(calculateYieldMetrics(toFinancingInputs(cash)).dscr).toBeNull();
   });
 
-  test("does not change the assumptions it is given", () => {
+  test("does not change the figures it is given", () => {
     const frozen = Object.freeze({ ...BASE });
 
     expect(() => computeScenarioOutcome(frozen)).not.toThrow();
@@ -160,11 +160,11 @@ describe("diffAssumptions", () => {
     ]);
   });
 
-  test("is empty for identical assumptions", () => {
+  test("is empty for identical figures", () => {
     expect(diffAssumptions(BASE, { ...BASE })).toEqual([]);
   });
 
-  test("has a label for every assumption", () => {
+  test("has a label for every figure", () => {
     expect(ASSUMPTION_KEYS.every((key) => ASSUMPTION_LABEL[key].length > 0)).toBe(true);
     expect(ASSUMPTION_KEYS).toHaveLength(Object.keys(DEFAULT_ASSUMPTIONS).length);
   });
@@ -194,13 +194,13 @@ describe("classifyAssumption", () => {
   const synced = { isSynced: true, marketValue: 512000, marketRatePercent: 6.82, livingAreaSqft: 2140 };
   const notConnected = { isSynced: false, marketValue: null, marketRatePercent: null, livingAreaSqft: null };
 
-  test("is market data while the value still equals the synced figure", () => {
+  test("is market data while the value still equals the loaded figure", () => {
     expect(classifyAssumption("homeValue", 512000, synced)).toBe("market data");
     expect(classifyAssumption("interestRatePercent", 6.82, synced)).toBe("market data");
     expect(classifyAssumption("livingAreaSqft", 2140, synced)).toBe("market data");
   });
 
-  test("becomes your assumption once the user moves it off the synced figure", () => {
+  test("becomes your figure once the user moves it off the loaded figure", () => {
     expect(classifyAssumption("homeValue", 495000, synced)).toBe("your assumption");
   });
 
@@ -209,18 +209,18 @@ describe("classifyAssumption", () => {
     expect(classifyAssumption("homeValue", DEFAULT_ASSUMPTIONS.homeValue, notConnected)).toBe("model estimate");
   });
 
-  test("never calls anything market data without a synced property, even if figures are supplied", () => {
+  test("never calls anything market data without a loaded property, even if figures are supplied", () => {
     const demo = { ...synced, isSynced: false };
 
     expect(classifyAssumption("homeValue", 512000, demo)).toBe("your assumption");
   });
 
-  test("never calls a field market data when the synced figure is missing", () => {
+  test("never calls a field market data when the loaded figure is missing", () => {
     expect(classifyAssumption("homeValue", 512000, { ...synced, marketValue: null })).toBe("your assumption");
     expect(classifyAssumption("monthlyRent", 2400, synced)).toBe("model estimate");
   });
 
-  test("classifies every assumption at once", () => {
+  test("classifies every figure at once", () => {
     const result = classifyAssumptions({ ...DEFAULT_ASSUMPTIONS, homeValue: 512000, monthlyRent: 2900 }, synced);
 
     expect(Object.keys(result)).toHaveLength(ASSUMPTION_KEYS.length);
@@ -240,7 +240,7 @@ describe("saved scenario list", () => {
     expect(next).toEqual([{ id: "scenario-1", name: "Bigger deposit", assumptions: BASE }]);
   });
 
-  test("snapshots the assumptions so later edits to the live object do not leak in", () => {
+  test("snapshots the figures so later edits to the live object do not leak in", () => {
     const live = { ...BASE };
 
     const [saved] = addScenario([], "Snapshot", live);
@@ -325,7 +325,7 @@ describe("parseSavedScenarios", () => {
     expect(parseSavedScenarios({ 0: valid })).toEqual([]);
   });
 
-  test("drops entries with a missing, non-numeric or non-finite assumption", () => {
+  test("drops entries with a missing, non-numeric or non-finite figure", () => {
     const missingKey = { ...valid, id: "scenario-2", name: "B", assumptions: { ...BASE, monthlyRent: undefined } };
     const text = { ...valid, id: "scenario-3", name: "C", assumptions: { ...BASE, homeValue: "425000" } };
     const infinite = { ...valid, id: "scenario-4", name: "D", assumptions: { ...BASE, holdingYears: Number.POSITIVE_INFINITY } };
@@ -356,18 +356,18 @@ describe("parseSavedScenarios", () => {
 describe("stressToAssumptions", () => {
   const neutral = { interestRateDeltaPercent: 0, holdingPeriodYears: BASE.holdingYears, marketAdjustmentPercent: 0, occupancyRatePercent: 95 };
 
-  test("restates the sliders as assumptions without touching anything else", () => {
+  test("restates the sliders as figures without touching anything else", () => {
     const result = stressToAssumptions(BASE, { interestRateDeltaPercent: 1, holdingPeriodYears: 10, marketAdjustmentPercent: -10, occupancyRatePercent: 90 });
 
     expect(result).toEqual({ ...BASE, interestRatePercent: 7.5, monthlyRent: 2160, vacancyPercent: 10, holdingYears: 10 });
   });
 
-  test("the occupancy slider never lowers the vacancy already assumed", () => {
+  test("the occupancy slider never lowers the empty months already assumed", () => {
     expect(diffAssumptions(BASE, stressToAssumptions(BASE, neutral))).toEqual([]);
     expect(diffAssumptions(BASE, stressToAssumptions(BASE, { ...neutral, occupancyRatePercent: 100 }))).toEqual([]);
   });
 
-  test("never produces a negative rate, vacancy or holding period", () => {
+  test("never produces a negative rate, empty months or years you keep it", () => {
     const result = stressToAssumptions(BASE, { interestRateDeltaPercent: -20, holdingPeriodYears: -3, marketAdjustmentPercent: 0, occupancyRatePercent: 140 });
 
     expect(result.interestRatePercent).toBe(0);

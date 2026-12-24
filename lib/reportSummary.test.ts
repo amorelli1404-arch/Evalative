@@ -7,7 +7,7 @@ import { classifyAssumptions, computeScenarioOutcome } from "./scenarioCompare";
 import { summariseReport } from "./reportSummary";
 import { calculateAcquisitionCosts, calculateYieldMetrics } from "./workspaceAnalytics";
 
-const VALUATION: ReportInput["valuation"] = { estimatedValue: 440000, rangeLow: 420000, rangeHigh: 460000, askingPrice: 425000, deltaPercent: 3.5, sourceLabel: "Automated valuation from RentCast", asOf: "2026-12-01" };
+const VALUATION: ReportInput["valuation"] = { estimatedValue: 440000, rangeLow: 420000, rangeHigh: 460000, askingPrice: 425000, deltaPercent: 3.5, sourceLabel: "Computer estimate from RentCast", asOf: "2026-12-01" };
 
 function input(over: Partial<ReportInput> = {}, assumptions: PropertyAssumptions = DEFAULT_ASSUMPTIONS): ReportInput {
   const acquisition = calculateAcquisitionCosts({
@@ -19,7 +19,7 @@ function input(over: Partial<ReportInput> = {}, assumptions: PropertyAssumptions
   return {
     generatedOn: new Date(2026, 11, 19),
     isDemo: false,
-    property: { addressLine: "12 Main St.", locality: "Austin, TX 78704", bedrooms: 1, bathrooms: 2.5, livingAreaSqft: 1900, yearBuilt: null, dataStatus: "Live data synced" },
+    property: { addressLine: "12 Main St.", locality: "Austin, TX 78704", bedrooms: 1, bathrooms: 2.5, livingAreaSqft: 1900, yearBuilt: null, dataStatus: "Live data loaded" },
     valuation: VALUATION,
     confidence: { reliabilityLabel: "Medium", reliabilityDetail: "Between 50% and 80%.", confidence: 0.72, isCapped: false, capReason: null, limitations: ["One.", "Two.", "Three.", "Four.", "Five."] },
     comparables: {
@@ -49,7 +49,7 @@ describe("summariseReport", () => {
   test("names the property, its facts, the data status and the date of the valuation", () => {
     const page = summary();
 
-    expect(page).toMatchObject({ property: "12 Main St.", location: "Austin, TX 78704", dataStatus: "Live data synced", valuationAsOf: "Dec 1, 2026" });
+    expect(page).toMatchObject({ property: "12 Main St.", location: "Austin, TX 78704", dataStatus: "Live data loaded", valuationAsOf: "Dec 1, 2026" });
     // The year was not reported, so it is left out rather than shown as a dash.
     expect(page.facts).toBe("1 bedroom · 2.5 bathrooms · 1,900 sq ft");
   });
@@ -63,7 +63,7 @@ describe("summariseReport", () => {
     expect(page.positives).toEqual(["Value above asking."]);
     expect(page.risks).toEqual(["Rent does not cover the costs."]);
     expect(page.changes).toHaveLength(1);
-    expect(labels(page.figures)).toEqual(["Estimated value", "Asking price", "Monthly cash flow", "Cash needed", "Gross yield", "Cap rate", "Debt service coverage", "Estimate reliability"]);
+    expect(labels(page.figures)).toEqual(["Estimated value", "Asking price", "Money left each month", "Cash needed", "Return before costs", "Return without a loan", "Mortgage covered by rent", "Estimate reliability"]);
     page.figures.forEach((figure) => expect(text).toContain(`"${figure.value}"`));
   });
 
@@ -86,7 +86,7 @@ describe("summariseReport", () => {
     const copied = summary({ valuation: { ...VALUATION, askingPrice: 440000, askingPriceNote: PRICE_FROM_VALUATION_NOTE } });
     const missing = summary({ valuation: { ...VALUATION, estimatedValue: null, rangeLow: null, rangeHigh: null, deltaPercent: null } });
 
-    expect(copied.sentences).toContain("No asking price was entered, so the automated valuation of $440,000 stands in for it.");
+    expect(copied.sentences).toContain("No asking price was entered, so the computer estimate of $440,000 stands in for it.");
     expect(missing.sentences).toContain("The asking price is $425,000. There is no estimated value to compare it with.");
     expect(missing.evidence.chart).toBeNull();
     expect(missing.figures[0]).toEqual({ label: "Estimated value", value: "—", note: undefined });
@@ -104,7 +104,7 @@ describe("summariseReport", () => {
     const financialsAt = (monthlyRent: number) => input({}, { ...DEFAULT_ASSUMPTIONS, monthlyRent }).financials;
     const losing = summary({ financials: financialsAt(500) });
     const earning = summary({ financials: financialsAt(9000) });
-    const cashFlow = (page: typeof losing) => page.figures.find((figure) => figure.label === "Monthly cash flow");
+    const cashFlow = (page: typeof losing) => page.figures.find((figure) => figure.label === "Money left each month");
 
     expect(losing.sentences.at(-1)).toMatch(/holding it takes \$[\d,]+ a month more than the rent brings in\.$/);
     expect(cashFlow(losing)?.tone).toBe("negative");
@@ -128,15 +128,15 @@ describe("summariseReport", () => {
     expect(page.limits).toEqual(["One.", "Two.", "Three."]);
     expect(page.moreLimits).toBe(2);
     expect(page.sources).toHaveLength(5);
-    expect(page.sources[0]).toEqual({ name: "Automated valuation", supplier: "RentCast", asOf: "Dec 1, 2026" });
+    expect(page.sources[0]).toEqual({ name: "Computer estimate", supplier: "RentCast", asOf: "Dec 1, 2026" });
     expect(page.sources[1].supplier).toBe("Not available");
     expect(page.evidence.notes).toContain("Listing (asking) prices, not confirmed sale prices.");
   });
 
-  test("keeps the label of the user's own home among sample comparables", () => {
+  test("keeps the label of the user's own home among sample homes", () => {
     const own = summary({ isDemo: true, ownProperty: { title: "Lake Cabin", locality: "" } });
 
     expect(own).toMatchObject({ property: "Lake Cabin", location: null, valuationAsOf: null });
-    expect(own.figures[0].label).toBe("Estimated value (sample comparables)");
+    expect(own.figures[0].label).toBe("Estimated value (sample homes)");
   });
 });

@@ -20,7 +20,7 @@ describe("homeStatement", () => {
   });
 });
 
-describe("homeStatement for an automated estimate", () => {
+describe("homeStatement for a computer estimate", () => {
   test("rounds the estimate and still adds up to the dollar", () => {
     const { value, owed, yours, change } = homeStatement({ status: "synced", value: 432817, equity: 222367, purchasePrice: 400000 });
     expect(value).toBe(433000);

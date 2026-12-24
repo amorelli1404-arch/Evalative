@@ -118,7 +118,7 @@ export function Answer({ report, insight, hasQuestion }: { report: DecisionReady
 const OPTION_ROWS: { label: string; value: (option: Option) => string }[] = [
   { label: "Cash up front", value: (option) => formatCurrency(option.initialCapital) },
   { label: "Paid out over the period", value: (option) => formatCurrency(option.totalCost) },
-  { label: "Monthly cash flow", value: (option) => (option.monthlyCashFlow === 0 ? "$0" : formatSignedCurrency(option.monthlyCashFlow)) },
+  { label: "Money left each month", value: (option) => (option.monthlyCashFlow === 0 ? "$0" : formatSignedCurrency(option.monthlyCashFlow)) },
 ];
 
 function OptionTable({ report }: { report: DecisionReady }) {
@@ -251,7 +251,7 @@ function Detail({ report }: { report: DecisionReady }) {
       </div>
       <Scenarios report={report} />
       {report.risks.length > 0 && <Risks risks={report.risks} />}
-      <Disclosure summary="Assumptions used">
+      <Disclosure summary="Figures used">
         <ul className="list-disc pl-5 space-y-1">{report.assumptions.map((line) => <li key={line}>{line}</li>)}</ul>
       </Disclosure>
     </>

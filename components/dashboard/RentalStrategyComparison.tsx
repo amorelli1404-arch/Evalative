@@ -35,7 +35,7 @@ const STR_FIELDS: { key: keyof ShortTermRentalInput; label: string; step: number
   { key: "averageStayNights", label: "Average stay (nights)", step: 0.5 },
   { key: "cleaningCostPerStay", label: "Cleaning per stay ($)", step: 5 },
   { key: "platformFeePercent", label: "Platform fee (% of revenue)", step: 0.5 },
-  { key: "managementPercent", label: "Short-let management (%)", step: 1 },
+  { key: "managementPercent", label: "Manager for short stays (%)", step: 1 },
   { key: "monthlyUtilities", label: "Utilities & supplies ($/mo)", step: 10 },
 ];
 
@@ -83,7 +83,7 @@ function Strategy({ title, source, rows, cashFlow }: StrategyProps) {
 function ShortLetInputs({ values, onChange }: { values: ShortTermRentalInput; onChange: (key: keyof ShortTermRentalInput, value: number) => void }) {
   return (
     <div>
-      <h4 style={{ ...TYPE.subTitle, color: COLORS.ink }}>Short-let inputs</h4>
+      <h4 style={{ ...TYPE.subTitle, color: COLORS.ink }}>Figures for short-term renting</h4>
       <p className="mt-1 mb-4" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
         No short-term rental data source is connected, so Evalative does not guess local nightly rates or occupancy.
         Enter figures from your own research to compare.
@@ -122,18 +122,18 @@ function StrategyComparison({ metrics }: { metrics: WorkspaceMetrics }) {
       <div className="lg:col-span-8 min-w-0 flex flex-col gap-4">
         <div className="grid md:grid-cols-2 gap-4">
           <Strategy
-            title="Long-term let"
-            source="Your assumptions"
+            title="Long-term renting"
+            source="Your figures"
             rows={[
               ["Rent collected", `${formatCurrency(comparison.longTerm.revenue)}/yr`],
-              ["Vacancy assumed", `${assumptions.vacancyPercent}%`],
+              ["Empty months assumed", `${assumptions.vacancyPercent}%`],
               ["Management", asCost(comparison.longTerm.strategyCosts)],
               ["Running costs & mortgage", asCost(shared)],
             ]}
             cashFlow={comparison.longTerm.annualCashFlow}
           />
           <Strategy
-            title="Short-term let"
+            title="Short-term renting"
             source="Estimated from your inputs"
             rows={[
               ["Booking revenue", strReady ? `${formatCurrency(shortTerm.grossRevenue)}/yr` : "—"],
@@ -148,18 +148,18 @@ function StrategyComparison({ metrics }: { metrics: WorkspaceMetrics }) {
         <p role="status" style={{ ...TYPE.body, color: strReady ? COLORS.ink : COLORS.inkMuted }}>
           {strReady ? (
             <>
-              At these inputs a short let would earn{" "}
+              With these figures, short-term renting would earn{" "}
               <span style={{ ...TYPE.figure, fontWeight: 600, color: TONE[signTone(comparison.difference)].fg }}>{formatCurrency(Math.abs(comparison.difference))}</span>{" "}
-              a year {comparison.difference >= 0 ? "more" : "less"} than a long-term let.
+              a year {comparison.difference >= 0 ? "more" : "less"} than long-term renting.
             </>
           ) : (
-            "Enter a nightly rate, occupancy and average stay to compare the two strategies."
+            "Enter a nightly rate, occupancy and average stay to compare the two."
           )}
         </p>
         <SourceNote>
-          Risk differs as much as return: short-let income swings with season, reviews and local licensing rules,
-          and needs furnishing and more of your time; a long-term let trades upside for steadier income. Check local
-          short-term rental regulations before relying on this.
+          Short-term renting is less predictable. Income changes with the season, reviews and local rules, and it takes
+          furniture and more of your time. Long-term renting may bring in less, but it is steadier. Check your local
+          short-term rental rules first.
         </SourceNote>
       </div>
     </div>

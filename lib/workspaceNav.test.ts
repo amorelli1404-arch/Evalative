@@ -135,7 +135,7 @@ describe("sectionOfView", () => {
 
 describe("viewOf", () => {
   test("returns the entry of a view and of an alias's target", () => {
-    expect(viewOf("micro_market")).toEqual({ key: "micro_market", label: "Rate sensitivity", maxOnly: true });
+    expect(viewOf("micro_market")).toEqual({ key: "micro_market", label: "Mortgage rate changes", maxOnly: true });
     expect(viewOf("metrics")?.label).toBe("Investment");
   });
 

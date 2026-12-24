@@ -28,7 +28,7 @@ const SHOWN_PROJECTS = 3;
 const SHOWN_REPORTS = 4;
 
 function clientState(client: ClientSummary): string {
-  const parts = [client.waitingCount > 0 && `${client.waitingCount} syncing`, client.failedCount > 0 && `${client.failedCount} failed to sync`].filter(Boolean);
+  const parts = [client.waitingCount > 0 && `${client.waitingCount} loading`, client.failedCount > 0 && `${client.failedCount} failed to load`].filter(Boolean);
   return parts.length > 0 ? parts.join(", ") : "Up to date";
 }
 

@@ -12,7 +12,7 @@ describe("verdict wording", () => {
   });
 
   test("the cap note uses the displayed words", () => {
-    expect(VERDICT_CAP_NOTE).toBe("a Buy is capped at Investigate");
+    expect(VERDICT_CAP_NOTE).toBe("a Buy is shown as Investigate");
   });
 });
 
@@ -23,24 +23,24 @@ describe("why a Buy is capped", () => {
 
   test("gives the thin-valuation reason in the displayed words", () => {
     expect(verdictCapSentence({ isCapped: true, capReason: ASSESSMENT_CAP_REASON.low })).toBe(
-      "Capped from Buy to Investigate. The valuation evidence is too thin to support a Buy.",
+      "Shown as Investigate, not Buy. There is too little evidence for the home's value to say Buy.",
     );
   });
 
   test("gives the sample-data reason, without blaming the valuation", () => {
     const sentence = verdictCapSentence({ isCapped: true, capReason: ASSESSMENT_CAP_REASON.sample });
 
-    expect(sentence).toBe("Capped from Buy to Investigate. These figures are sample data, not a real property, so they cannot support a Buy.");
-    expect(sentence).not.toContain("thin");
+    expect(sentence).toBe("Shown as Investigate, not Buy. These are example figures, not a real home, so we can't say Buy.");
+    expect(sentence).not.toContain("too little");
   });
 
   test("does not call the reader's own figures sample data", () => {
     const sentence = verdictCapSentence({ isCapped: true, capReason: ASSESSMENT_CAP_REASON.sample }, true);
 
-    expect(sentence).toBe(`Capped from Buy to Investigate. ${OWN_CAP_REASON}`);
-    expect(sentence).not.toContain("sample data");
+    expect(sentence).toBe(`Shown as Investigate, not Buy. ${OWN_CAP_REASON}`);
+    expect(sentence).not.toContain("example figures");
     expect(verdictCapSentence({ isCapped: false, capReason: null }, true)).toBeNull();
-    expect(verdictCapSentence({ isCapped: true, capReason: ASSESSMENT_CAP_REASON.low }, true)).toContain("too thin");
+    expect(verdictCapSentence({ isCapped: true, capReason: ASSESSMENT_CAP_REASON.low }, true)).toContain("too little");
   });
 
   test("the reasons use the displayed word for a buy", () => {
@@ -48,6 +48,6 @@ describe("why a Buy is capped", () => {
   });
 
   test("the legend line names both causes", () => {
-    expect(VERDICT_CAP_CAUSES).toBe("A Buy is capped at Investigate when the valuation evidence is thin, and whenever the figures are sample data.");
+    expect(VERDICT_CAP_CAUSES).toBe("A Buy is shown as Investigate when there is too little evidence for the home's value, and whenever the figures are examples.");
   });
 });

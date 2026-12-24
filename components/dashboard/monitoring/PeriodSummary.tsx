@@ -47,7 +47,7 @@ export default function PeriodSummary({ homes, now }: { homes: readonly Monitore
       <p role="status" className="mb-3" style={{ ...TYPE.body, color: COLORS.ink }}>{summaryHeadline(summary)}</p>
       {summary.homes.length > 0 && <ul>{summary.homes.map((home) => <HomeSummary key={home.id} home={home} />)}</ul>}
       <div className="mt-3">
-        <SourceNote>Built from dated entries in this browser. Valuations are compared when a home syncs or you open the workspace, so a move in between shows up later. Entries without a date are left out.</SourceNote>
+        <SourceNote>Built from dated entries in this browser. Valuations are compared when a home updates or you open the workspace, so a move in between shows up later. Entries without a date are left out.</SourceNote>
       </div>
     </Card>
   );

@@ -45,7 +45,7 @@ function Muted({ children }: { children: ReactNode }) {
 
 const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
 
-const DEMO_WITHOUT_ACCOUNTS = "These figures are illustrative. They describe the sample home, not a real address.";
+const DEMO_WITHOUT_ACCOUNTS = "These are example figures. They describe the sample home, not a real address.";
 
 interface DemoIntroProps {
   subject: string;
@@ -97,12 +97,12 @@ export default function SourcedContent<T>({ sourced, subject, lines, skeleton, o
       <Muted>
         {syncFailed
           ? `This property's data could not be loaded, so ${subject} cannot be shown.`
-          : `This property is still syncing. ${capitalise(subject)} will appear here when it finishes.`}
+          : `This property is still loading. ${capitalise(subject)} will appear here when it finishes.`}
       </Muted>
     );
   }
   if (sourced.isDemo && sourced.data === undefined) {
-    return <Muted>There are no demo figures to show: include at least one comparable, and put some cash into the purchase.</Muted>;
+    return <Muted>There are no demo figures to show: include at least one similar home, and put some cash into the purchase.</Muted>;
   }
   if (sourced.data === undefined) return failure;
   return (

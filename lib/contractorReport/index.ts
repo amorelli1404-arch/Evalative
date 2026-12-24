@@ -58,7 +58,7 @@ export const NOT_INSPECTED_NOTE =
 export const CONDITION_NOT_REPORTED = "Condition not reported by the homeowner; to be assessed on site.";
 
 export const TIMELINE_NOTE =
-  "Provisional. Durations are planning assumptions in working days, not a contractor's schedule. Ordering lead times, inspections and the contractor's availability are not included.";
+  "Provisional. Durations are planning figures in working days, not a contractor's schedule. Ordering lead times, inspections and the contractor's availability are not included.";
 
 const CONDITION_LABELS: Record<Condition, string> = { good: "Good", worn: "Worn", damaged: "Damaged", unknown: "Not assessed" };
 const PART_LABELS: Record<AssessedPart, string> = {

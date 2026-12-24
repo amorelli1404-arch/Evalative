@@ -45,7 +45,7 @@ const HORIZON_ROWS: HorizonRow[] = [
   { key: "property-value", label: "Property value", cell: (row) => formatCurrency(row.propertyValue) },
   { key: "loan-left", label: "Loan left", cell: (row) => formatCurrency(row.loanBalance) },
   { key: "equity", label: "Equity", cell: (row) => formatCurrency(row.equity) },
-  { key: "cash-flow-to-date", label: "Cash flow to date", cell: (row) => <Signed value={row.cumulativeCashFlow} /> },
+  { key: "cash-flow-to-date", label: "Money left so far", cell: (row) => <Signed value={row.cumulativeCashFlow} /> },
   { key: "net-if-sold", label: "Net if sold", cell: (row) => <Signed value={row.netIfSold} /> },
 ];
 
@@ -53,7 +53,7 @@ const RISK_COLUMNS: DataTableColumn<RiskScenario>[] = [
   { key: "setback", label: "If this happens", isRowHeader: true, cell: (row) => <TwoLines first={row.title} second={row.change} /> },
   {
     key: "cash-flow",
-    label: "Cash flow",
+    label: "Money left",
     isNumeric: true,
     cell: (row) => <TwoLines first={<Signed value={row.monthlyCashFlowChange} suffix="/mo" />} second={row.annualCashFlowChange === 0 ? null : `${formatSignedCurrency(row.annualCashFlowChange)}/yr`} />,
   },
@@ -76,12 +76,12 @@ export function Horizons({ inputs }: { inputs: InvestmentScenarioInputs }) {
   return (
     <Card
       titleId="horizons-title"
-      title="Where this stands after five and ten years"
+      title="How this looks after five and ten years"
       tag="Estimate"
       description={`Your expected case, at ${formatPercent(assumptions.annualAppreciationPercent)} growth in value a year. ${rentAndCostSentence(assumptions)}`}
     >
       <DataTable caption="Expected case after five and ten years" columns={columns} rows={HORIZON_ROWS} rowKey={(row) => row.key} minWidth={TABLE_MIN_WIDTH_PX} />
-      <Disclosure summary="A projection of your own assumptions, not a forecast">
+      <Disclosure summary="A projection of your own figures, not a forecast">
         Net if sold is the sale price after selling costs and the loan, plus cash flow so far, minus the {formatCurrency(horizons[0].totalCashInvested)} put in.
       </Disclosure>
     </Card>
@@ -93,12 +93,12 @@ export function Setbacks({ inputs }: { inputs: InvestmentScenarioInputs }) {
   return (
     <Card
       titleId="risk-scenarios-title"
-      title="What each setback would cost"
+      title="If something goes wrong"
       tag="Estimate"
-      description={`One thing made worse at a time, measured against your expected case over the ${inputs.holdingYears}-year holding period.`}
+      description={`What one piece of bad luck would cost you, compared with your expected case over the ${inputs.holdingYears}-year period.`}
     >
       <DataTable caption="Cost of each setback against the expected case" columns={RISK_COLUMNS} rows={buildRiskScenarios(inputs)} rowKey={(row) => row.id} minWidth={TABLE_MIN_WIDTH_PX} />
-      <Disclosure summary="The sizes are fixed illustrations, not predictions">
+      <Disclosure summary="These are examples, not predictions">
         They are {RISK_SHOCKS.ratePoints} point on the rate, {RISK_SHOCKS.rentFallPercent}% off the rent, {RISK_SHOCKS.emptyMonths} more empty months, {RISK_SHOCKS.upkeepRisePercent}% on upkeep and {RISK_SHOCKS.valueFallPercent}% off the sale value. Setbacks can arrive together; these figures do not add them up.
       </Disclosure>
     </Card>

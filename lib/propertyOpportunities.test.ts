@@ -20,8 +20,8 @@ const build = (overrides: Partial<OpportunityInput> = {}) =>
 
 describe("rentForZeroCashFlow", () => {
   test.each([
-    { name: "no vacancy or management", inputs: FINANCING },
-    { name: "vacancy and management", inputs: { ...FINANCING, vacancyPercent: 7, managementPercent: 9 } },
+    { name: "no empty months or management", inputs: FINANCING },
+    { name: "empty months and management", inputs: { ...FINANCING, vacancyPercent: 7, managementPercent: 9 } },
     { name: "no rent entered", inputs: { ...FINANCING, monthlyRentalEstimate: 0 } },
   ])("gives a rent at which cash flow is zero: $name", ({ inputs }) => {
     const rent = rentForZeroCashFlow(inputs);
@@ -57,7 +57,7 @@ describe("ownPlanSummary", () => {
 });
 
 describe("buildOpportunities", () => {
-  test("lists what would lift the verdict for a synced home, each with its section", () => {
+  test("lists what would lift the verdict for a loaded home, each with its section", () => {
     const list = build({ verdictChanges: CHANGES, monthlyCashFlow: 100 });
 
     expect(list.map((entry) => [entry.id, entry.view])).toEqual([["verdict-price", "financial"], ["verdict-rent", "rental"], ["verdict-rate", "financial"]]);

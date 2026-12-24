@@ -52,11 +52,11 @@ export const ASSUMPTION_LABEL: Record<AssumptionKey, string> = {
   annualInsurance: "Insurance per year",
   annualMaintenancePercent: "Maintenance per year",
   annualPropertyTaxPercent: "Property tax per year",
-  annualAppreciationPercent: "Appreciation per year",
-  holdingYears: "Holding period (years)",
+  annualAppreciationPercent: "Home price growth per year",
+  holdingYears: "Years you keep it",
   sellingCostPercent: "Selling costs",
   renovationBudget: "Renovation budget",
-  vacancyPercent: "Vacancy",
+  vacancyPercent: "Empty months",
   managementPercent: "Management fee",
   closingCostPercent: "Closing costs",
   annualRentGrowthPercent: "Rent growth per year",
@@ -126,17 +126,17 @@ export interface ScenarioMetric {
 }
 
 export const SCENARIO_METRICS: ScenarioMetric[] = [
-  { key: "monthlyCashFlow", label: "Monthly cash flow", unit: "currencyPerMonth", higherIsBetter: true, isHeadline: true },
+  { key: "monthlyCashFlow", label: "Money left each month", unit: "currencyPerMonth", higherIsBetter: true, isHeadline: true },
   { key: "totalCashInvested", label: "Total cash invested", unit: "currency", higherIsBetter: false, isHeadline: true },
-  { key: "expectedAnnualReturnPercent", label: "Expected annual return (cash-on-cash)", unit: "percent", higherIsBetter: true, isHeadline: true },
-  { key: "equityAtEndOfHold", label: "Equity at end of hold", unit: "currency", higherIsBetter: true, isHeadline: true },
-  { key: "projectedOutcome", label: "Projected outcome (net profit)", unit: "currency", higherIsBetter: true, isHeadline: true },
-  { key: "totalReturnPercent", label: "Total return over the hold", unit: "percent", higherIsBetter: true, isHeadline: false },
-  { key: "projectedValueAtExit", label: "Projected value at exit", unit: "currency", higherIsBetter: true, isHeadline: false },
-  { key: "netSaleProceedsAtExit", label: "Net sale proceeds at exit", unit: "currency", higherIsBetter: true, isHeadline: false },
-  { key: "breakevenYears", label: "Years to recoup cash from rent", unit: "years", higherIsBetter: false, isHeadline: false },
-  { key: "grossYieldPercent", label: "Gross yield", unit: "percent", higherIsBetter: true, isHeadline: false },
-  { key: "dscr", label: "Debt service coverage", unit: "ratio", higherIsBetter: true, isHeadline: false },
+  { key: "expectedAnnualReturnPercent", label: "Yearly return on your cash", unit: "percent", higherIsBetter: true, isHeadline: true },
+  { key: "equityAtEndOfHold", label: "The part you own when you sell", unit: "currency", higherIsBetter: true, isHeadline: true },
+  { key: "projectedOutcome", label: "Expected profit", unit: "currency", higherIsBetter: true, isHeadline: true },
+  { key: "totalReturnPercent", label: "Total return by the time you sell", unit: "percent", higherIsBetter: true, isHeadline: false },
+  { key: "projectedValueAtExit", label: "Expected value when you sell", unit: "currency", higherIsBetter: true, isHeadline: false },
+  { key: "netSaleProceedsAtExit", label: "Money left from the sale", unit: "currency", higherIsBetter: true, isHeadline: false },
+  { key: "breakevenYears", label: "Years for rent to pay your cash back", unit: "years", higherIsBetter: false, isHeadline: false },
+  { key: "grossYieldPercent", label: "Return before costs", unit: "percent", higherIsBetter: true, isHeadline: false },
+  { key: "dscr", label: "Mortgage covered by rent", unit: "ratio", higherIsBetter: true, isHeadline: false },
 ];
 
 // ---------------------------------------------------------------------------
@@ -201,7 +201,7 @@ export interface ScenarioColumn {
 }
 
 export const LIVE_SCENARIO_ID = "live";
-export const LIVE_SCENARIO_NAME = "Current model";
+export const LIVE_SCENARIO_NAME = "Your figures now";
 
 /** The live assumptions as the first column, then each saved scenario compared against it. */
 export function buildScenarioComparison(current: PropertyAssumptions, saved: NamedScenario[]): ScenarioColumn[] {
@@ -227,8 +227,8 @@ export function buildScenarioComparison(current: PropertyAssumptions, saved: Nam
 export type InputProvenance = "market data" | "model estimate" | "your assumption";
 
 export const PROVENANCE_DESCRIPTION: Record<InputProvenance, string> = {
-  "market data": "From the connected property's synced data.",
-  "model estimate": "The model's starting figure, not yet changed by you.",
+  "market data": "From the connected property's live data.",
+  "model estimate": "A starting figure we filled in. You have not changed it yet.",
   "your assumption": "A number you set.",
 };
 

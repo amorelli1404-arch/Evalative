@@ -14,7 +14,7 @@ const build = (overrides: Partial<Parameters<typeof buildPropertyRecords>[0]> = 
   buildPropertyRecords({ properties: [property("a")], portfolio: portfolio([{ id: "a", value: 400000 }]), activePropertyId: null, history: [], notifications: [], factsOf: () => ({}), ...overrides });
 
 describe("valueMovement", () => {
-  test("dates a change by the first record of the present value, not by later syncs of it", () => {
+  test("dates a change by the first record of the present value, not by later updates of it", () => {
     const history = [["2026-10-01", 510000], ["2026-11-01", 500000], ["2026-12-20", 500000]].map(([asOf, value]) => ({ propertyId: "a", value: value as number, asOf: asOf as string }));
     expect(valueMovement("a", 500000, history, [])).toMatchObject({ changeAmount: -10000, since: "2026-10-01", changedAt: "2026-11-01" });
     expect(valueMovement("a", 520000, history, [])).not.toHaveProperty("changedAt");
@@ -85,7 +85,7 @@ describe("recordPortfolioValues", () => {
     expect(second).toBe(first);
   });
 
-  test("ignores properties that are not synced", () => {
+  test("ignores properties that are not loaded", () => {
     expect(recordPortfolioValues([], build({ properties: [property("a", "failed")] }))).toEqual([]);
   });
 });

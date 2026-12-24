@@ -22,7 +22,7 @@ describe("gradeRisk", () => {
     expect(result.factors[0].text).toContain("$643 a month");
   });
 
-  test("negative cash flow, thin debt cover and no vacancy allowance together are High", () => {
+  test("negative cash flow, thin debt cover and no allowance for empty months together are High", () => {
     const result = gradeRisk({ ...SOUND, monthlyCashFlow: -643, dscr: 0.7, vacancyPercent: 0 });
 
     expect(result.points).toBe(5);

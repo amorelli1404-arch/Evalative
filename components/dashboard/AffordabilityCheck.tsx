@@ -122,7 +122,7 @@ export default function AffordabilityCheck() {
         <AssessedFit result={result} profile={profile} setField={setField} />
       )}
       <div className="mt-3">
-        <SourceNote>Your income, debts and cash are kept in this browser only. Price, rate, down payment, tax, insurance and closing costs come from the assumptions on this page.</SourceNote>
+        <SourceNote>Your income, debts and cash are kept in this browser only. Price, rate, down payment, tax, insurance and closing costs come from the figures on this page.</SourceNote>
       </div>
     </Card>
   );

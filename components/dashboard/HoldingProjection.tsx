@@ -33,10 +33,10 @@ const CASES = CASE_ORDER.map((key) => ({ key, label: CASE_LABEL[key], color: CAS
 const VIEW_COPY: Record<HoldingView, { label: string; axis: string; explain: string }> = {
   net_if_sold: {
     label: "Net if sold",
-    axis: "Net position if sold, $",
+    axis: "What you would gain or lose, $",
     explain: "Each point is the sale proceeds after selling costs and the loan, plus rent collected so far, minus the cash you put in.",
   },
-  cash_flow: { label: "Rent to date", axis: "Cash flow to date, $", explain: "Each point is the rent left after the mortgage and every running cost, added up so far. No sale is assumed." },
+  cash_flow: { label: "Rent to date", axis: "Money left so far, $", explain: "Each point is the rent left after the mortgage and every running cost, added up so far. No sale is assumed." },
   equity: { label: "Equity", axis: "Equity, $", explain: "Each point is the projected value minus the remaining loan, before any selling costs." },
   value_and_loan: { label: "Value and loan", axis: "Value and loan balance, $", explain: "The expected case only. The gap between the two lines is your equity." },
 };
@@ -54,11 +54,11 @@ const formatYearLabel = (year: number) => (year === 0 ? "Purchase" : `Year ${Num
 
 function breakEvenSentence(year: number | null, laterYear: number | null, holdingYears: number): string {
   if (year === null) {
-    const inHold = `On the expected case, selling does not get back to break-even at any point in the ${holdingYears}-year holding period.`;
+    const inHold = `On the expected case, selling does not get your money back at any point in the ${holdingYears}-year period.`;
     return laterYear === null ? inHold : `${inHold} Held for longer, it would in year ${laterYear}.`;
   }
-  if (year === 0) return "On the expected case, the position is ahead from the day of purchase.";
-  return `On the expected case, selling first gets back to break-even in year ${Number.isInteger(year) ? year : year.toFixed(1)}.`;
+  if (year === 0) return "On the expected case, you are ahead from the day you buy.";
+  return `On the expected case, selling first gets your money back in year ${Number.isInteger(year) ? year : year.toFixed(1)}.`;
 }
 
 /** `spread` is how far the outer cases sit from the inputs, as chosen beside the cards. */
@@ -83,7 +83,7 @@ export default function HoldingProjection({ spread }: { spread?: CaseSpread }) {
   return (
     <Card
       titleId="holding-projection-title"
-      title="Year by year: how your position builds over the hold"
+      title="Year by year: how you would stand if you sold"
       tag="Estimate"
       description={breakEvenSentence(breakEvenYear, laterYear, assumptions.holdingYears)}
     >
@@ -92,7 +92,7 @@ export default function HoldingProjection({ spread }: { spread?: CaseSpread }) {
         <div className="flex flex-col items-start gap-3">
           <SlidingTabs label="What the chart shows" options={VIEW_TABS} active={view} onChange={setView} className="w-full sm:w-auto max-sm:grid-flow-row max-sm:grid-cols-2" />
           <SeriesToggle
-            label={`${VIEW_COPY[view].label}, at the end of the holding period (${formatYearLabel(base[last].year)})`}
+            label={`${VIEW_COPY[view].label}, when you sell (${formatYearLabel(base[last].year)})`}
             items={series.map((item) => ({ key: item.key, label: item.label, color: item.color, isDashed: item.dashed, value: formatValue(item.values[last]) }))}
           />
         </div>
@@ -111,7 +111,7 @@ export default function HoldingProjection({ spread }: { spread?: CaseSpread }) {
         <div>
           <p className="mb-1" style={{ ...TYPE.caption, color: COLORS.ink }}>{VIEW_COPY[view].explain}</p>
           <SourceNote>
-            A projection of your own inputs, not a forecast. Value grows at your entered appreciation rate.{" "}
+            A projection of your own inputs, not a forecast. The home's value grows at the rate you entered.{" "}
             {rentAndCostSentence(assumptions)}
             {view === "net_if_sold" && " The line starts below zero because selling on day one would still cost the selling fees and any renovation spend."}
           </SourceNote>

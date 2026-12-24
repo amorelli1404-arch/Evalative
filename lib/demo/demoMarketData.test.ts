@@ -18,11 +18,11 @@ describe("buildDemoMarketData", () => {
     expect(parsed.success && parsed.data).toEqual(data);
   });
 
-  it("uses the comparable-implied estimate the header already shows as the demo valuation", () => {
+  it("uses the similar home-implied estimate the header already shows as the demo valuation", () => {
     expect(data.current_avm_value).toBe(recalculateEstimateFromComps(SAMPLE_COMPS, DEFAULT_ASSUMPTIONS.livingAreaSqft));
   });
 
-  it("puts the valuation inside its own low/high range, which is the comparable-implied range", () => {
+  it("puts the valuation inside its own low/high range, which is the similar home-implied range", () => {
     const range = calculateCompImpliedRange(SAMPLE_COMPS, DEFAULT_ASSUMPTIONS.livingAreaSqft);
 
     expect(data.current_avm_value_low).toBe(Math.round(range?.low ?? 0));
@@ -37,7 +37,7 @@ describe("buildDemoMarketData", () => {
     expect(DEMO_AVM_CONFIDENCE).toBeLessThanOrEqual(1);
   });
 
-  it("maps every sample comparable one to one", () => {
+  it("maps every sample home one to one", () => {
     expect(data.comparables).toHaveLength(SAMPLE_COMPS.length);
     data.comparables.forEach((comp, i) => {
       expect(comp.listing_price).toBe(SAMPLE_COMPS[i].salePrice);
@@ -48,7 +48,7 @@ describe("buildDemoMarketData", () => {
     });
   });
 
-  it("gives every comparable and the subject a map position", () => {
+  it("gives every similar home and the subject a map position", () => {
     expect(data.subject_latitude).toBe(DEMO_SUBJECT.latitude);
     expect(data.subject_longitude).toBe(DEMO_SUBJECT.longitude);
     data.comparables.forEach((comp) => {
@@ -66,7 +66,7 @@ describe("buildDemoMarketData", () => {
     });
   });
 
-  it("reports market velocity from the comparables", () => {
+  it("reports market velocity from the similar homes", () => {
     expect(data.market_velocity).toEqual({ median_days_on_market: 18, comp_count: 5, estimated_inventory_level: "low" });
   });
 
@@ -83,7 +83,7 @@ describe("buildDemoMarketData", () => {
     expect(pricier.current_avm_value).toBe(data.current_avm_value);
   });
 
-  it("returns no valuation rather than a made-up one when there are no comparables", () => {
+  it("returns no valuation rather than a made-up one when there are no similar homes", () => {
     const empty = buildDemoMarketData(DEFAULT_ASSUMPTIONS, []);
 
     expect(PropertyMarketDataSchema.safeParse(empty).success).toBe(true);
@@ -129,7 +129,7 @@ describe("demo subject", () => {
     expect(demoValueEstimate({ ...DEFAULT_ASSUMPTIONS, livingAreaSqft: 0 })).toEqual({ value: null, low: null, high: null });
   });
 
-  it("ignores comparables with no floor area instead of dividing by zero", () => {
+  it("ignores similar homes with no floor area instead of dividing by zero", () => {
     const withBadComp = SAMPLE_COMPS.concat({ ...SAMPLE_COMPS[0], id: "x", sqft: 0 });
 
     expect(demoValueEstimate(DEFAULT_ASSUMPTIONS, withBadComp)).toEqual(demoValueEstimate(DEFAULT_ASSUMPTIONS));

@@ -21,7 +21,7 @@ export const ASSUMPTION_HELP: Record<AssumptionKey, string> = {
   annualInsurance: "Homeowners insurance for a full year. Use your policy or a quote.",
   annualMaintenancePercent: "Repairs and upkeep in a year, as a share of the home's value. Many owners start with 1%.",
   annualPropertyTaxPercent: "A year of property tax, as a share of the home's value. It's on the county tax bill.",
-  annualAppreciationPercent: "How much the home gains in value each year, also called appreciation. Nobody can know it, so try a lower figure too.",
+  annualAppreciationPercent: "How much the home gains in value each year, also called home price growth. Nobody can know it, so try a lower figure too.",
   holdingYears: "How many years you expect to keep the home.",
   sellingCostPercent: "Agent commission and closing costs when you sell, as a share of the sale price.",
   renovationBudget: "What you plan to spend on work right after buying.",

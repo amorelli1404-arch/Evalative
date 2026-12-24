@@ -89,8 +89,8 @@ function Evidence({ answer }: { answer: AdvisorAnswer }) {
       )}
       {answer.items && <Card titleId="answer-items-title" title={answer.items.title} headingLevel={4}><Items entries={answer.items.entries} /></Card>}
       {answer.assumptions.length > 0 && (
-        <Card titleId="answer-assumptions-title" title="Assumptions used" headingLevel={4}>
-          <DataTable caption="Assumptions used in this answer" columns={ASSUMPTION_COLUMNS} rows={answer.assumptions} rowKey={(row) => row.label} minWidth={ASSUMPTIONS_MIN_WIDTH_PX} />
+        <Card titleId="answer-assumptions-title" title="Figures used" headingLevel={4}>
+          <DataTable caption="Figures used in this answer" columns={ASSUMPTION_COLUMNS} rows={answer.assumptions} rowKey={(row) => row.label} minWidth={ASSUMPTIONS_MIN_WIDTH_PX} />
         </Card>
       )}
     </>

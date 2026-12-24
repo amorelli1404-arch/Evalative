@@ -166,20 +166,20 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
   const closeRef = useRef<HTMLDivElement>(null);
   const close = useActiveMark<MarkKey>(closeRef);
 
-  const estimateLabel = usingRealAvm ? "Estimated market value" : "Comparables estimate";
+  const estimateLabel = usingRealAvm ? "Estimated market value" : "Similar homes estimate";
   const rangeText = rangeLow !== null && rangeHigh !== null ? `${formatCurrency(rangeLow)} to ${formatCurrency(rangeHigh)}` : null;
   const estimateDetail = rangeText ?? (usingRealAvm ? "No range returned with it" : "A range needs a connected property");
   const compText = compRange ? `${formatCompactCurrency(compRange.low)} to ${formatCompactCurrency(compRange.high)}` : "None included";
-  const compDetail = compRange ? `From ${compRange.count} comparable${compRange.count === 1 ? "" : "s"}` : "Include one to see its range";
+  const compDetail = compRange ? `From ${compRange.count} similar home${compRange.count === 1 ? "" : "s"}` : "Include one to see its range";
 
   const estimateMark = (point: number | null, low: number | null, high: number | null): Mark | null =>
     point === null || estimatedValue === null ? null : {
       key: "estimate", point, band: low !== null && high !== null ? { low, high } : null, color: COLORS.accent, title: estimateLabel, value: formatEstimate(estimatedValue),
-      note: [rangeText ? `Range ${rangeText}` : null, confidencePercent !== null ? `${confidencePercent}% model confidence` : null].filter(Boolean).join(". ") || estimateDetail,
+      note: [rangeText ? `Range ${rangeText}` : null, confidencePercent !== null ? `${confidencePercent}% sure` : null].filter(Boolean).join(". ") || estimateDetail,
     };
   const compMark = (low: number | null, high: number | null): Mark | null =>
     low === null || high === null || !compRange ? null : {
-      key: "comparables", point: null, band: { low, high }, color: COLORS.forest, title: "Comparables imply", value: `${formatCurrency(compRange.low)} to ${formatCurrency(compRange.high)}`,
+      key: "comparables", point: null, band: { low, high }, color: COLORS.forest, title: "Similar homes suggest", value: `${formatCurrency(compRange.low)} to ${formatCurrency(compRange.high)}`,
       note: `${compDetail}, each price per square foot applied to this home's size`,
     };
   // A home kept in this browser also has sample comparables, but its own price is one the user typed.
@@ -189,28 +189,28 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
   return (
     <figure className="m-0">
       <Difference amount={spectrum.deltaAmount} percent={spectrum.deltaPercent} evidence={evidence} />
-      <div ref={rootRef} {...main.containerProps} className="mt-4 flex flex-col gap-3 md:gap-0" role="group" aria-label="Asking price against the valuation evidence, on one price scale">
+      <div ref={rootRef} {...main.containerProps} className="mt-4 flex flex-col gap-3 md:gap-0" role="group" aria-label="The asking price next to the value estimates">
         <Lane mark={estimateMark(spectrum.estimatePct, spectrum.rangeLowPct, spectrum.rangeHighPct)} askingPct={spectrum.askingPct} active={main} width={trackWidth} emptyText="No estimate yet" label={estimateLabel} value={estimatedValue === null ? "Not available" : formatEstimate(estimatedValue)} detail={estimateDetail} />
-        <Lane mark={compMark(spectrum.compLowPct, spectrum.compHighPct)} askingPct={spectrum.askingPct} active={main} width={trackWidth} emptyText="No comparables included" label="Comparables imply" value={compText} detail={compDetail} />
+        <Lane mark={compMark(spectrum.compLowPct, spectrum.compHighPct)} askingPct={spectrum.askingPct} active={main} width={trackWidth} emptyText="No similar homes included" label="Similar homes suggest" value={compText} detail={compDetail} />
         <Lane mark={askingMark} askingPct={spectrum.askingPct} active={main} width={trackWidth} emptyText="" label="Asking price" value={formatCurrency(askingPrice)} detail={askingMark.note} />
         <Axis ticks={axisTicks(spectrum.domainMin, spectrum.domainMax)}><div ref={trackRef} className="absolute inset-0" /></Axis>
       </div>
 
       {closeUp && (
         <div className="mt-6 pt-5" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-          <p style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>The evidence on its own scale</p>
+          <p style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>A closer look at the estimates</p>
           <p className="mb-3" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
             The asking price is so far from the estimate that the ranges are hard to tell apart above. Here they are again, closer up. The asking price is off this scale.
           </p>
           <div ref={closeRef} {...close.containerProps} className="flex flex-col gap-3 md:gap-0" role="group" aria-label="Valuation evidence on its own price scale, without the asking price">
             <Lane mark={estimateMark(closeUp.estimatePct, closeUp.rangeLowPct, closeUp.rangeHighPct)} askingPct={null} active={close} width={trackWidth} emptyText="No estimate yet" label={estimateLabel} value={estimatedValue === null ? "Not available" : formatEstimate(estimatedValue)} detail={estimateDetail} />
-            <Lane mark={compMark(closeUp.compLowPct, closeUp.compHighPct)} askingPct={null} active={close} width={trackWidth} emptyText="No comparables included" label="Comparables imply" value={compText} detail={compDetail} />
+            <Lane mark={compMark(closeUp.compLowPct, closeUp.compHighPct)} askingPct={null} active={close} width={trackWidth} emptyText="No similar homes included" label="Similar homes suggest" value={compText} detail={compDetail} />
             <Axis ticks={axisTicks(closeUp.domainMin, closeUp.domainMax)} />
           </div>
         </div>
       )}
       <figcaption className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
-        The dashed line is the asking price and the diamond is the estimate. {rangeText ? "The bands are the ranges that the valuation model and the comparables give." : "The band is the range the comparables imply."}
+        The dashed line is the asking price and the diamond is the estimate. {rangeText ? "The bands are the ranges that the valuation model and the similar homes give." : "The band is the range the similar homes suggest."}
       </figcaption>
     </figure>
   );

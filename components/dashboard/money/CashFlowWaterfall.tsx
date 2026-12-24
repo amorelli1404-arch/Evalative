@@ -23,7 +23,7 @@ const PERIOD_TABS = [{ key: "month", label: "Monthly" }, { key: "year", label: "
 
 const STEP_COPY: Record<CashFlowStepKey, { label: string; color: string }> = {
   rent: { label: "Rental income", color: COLORS.accent },
-  vacancy: { label: "Vacancy allowance", color: COLORS.slate },
+  vacancy: { label: "Allowance for empty months", color: COLORS.slate },
   management: { label: "Management", color: COLORS.slate },
   runningCosts: { label: "Operating expenses", color: COLORS.ochre },
   mortgage: { label: "Mortgage payment", color: COLORS.inkFaint },
@@ -59,7 +59,7 @@ function CostDetail({ financing, months }: { financing: FinancingOutput; months:
     ["HOA", financing.monthlyHoa],
     ["Maintenance", financing.monthlyMaintenance],
     ["Management", financing.monthlyManagement],
-    ["Vacancy allowance", financing.monthlyVacancyLoss],
+    ["Allowance for empty months", financing.monthlyVacancyLoss],
     ["Mortgage payment", financing.monthlyMortgagePayment],
   ] as const;
   return (

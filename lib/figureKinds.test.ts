@@ -12,7 +12,7 @@ describe("the four kinds of figure", () => {
     expect(figureKindOf("model estimate", false)).toBe("estimate");
   });
 
-  it("a typed figure is the reader's own, and only synced data counts as external", () => {
+  it("a typed figure is the reader's own, and only live data counts as external", () => {
     for (const isSample of [true, false]) {
       expect(figureKindOf("your assumption", isSample)).toBe("yours");
       expect(figureKindOf("market data", isSample)).toBe("external");

@@ -41,7 +41,7 @@ function RangeNote({ evidence, askingPrice }: { evidence: ValuationEvidence; ask
   if (evidence.rangeLow === null || evidence.rangeHigh === null) return null;
   return (
     <p className="mt-3" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-      The estimated value is a range, not a point: {formatCurrency(evidence.rangeLow)} to {formatCurrency(evidence.rangeHigh)}. Against that range the price difference runs from {formatSignedCurrency(askingPrice - evidence.rangeHigh)} to {formatSignedCurrency(askingPrice - evidence.rangeLow)}.
+      The estimated value is a range, not one exact number: {formatCurrency(evidence.rangeLow)} to {formatCurrency(evidence.rangeHigh)}. Against that range the price difference runs from {formatSignedCurrency(askingPrice - evidence.rangeHigh)} to {formatSignedCurrency(askingPrice - evidence.rangeLow)}.
     </p>
   );
 }
@@ -61,25 +61,25 @@ export default function VerdictFigures({ metrics, readings, realRent }: { metric
           {difference === null ? NOT_AVAILABLE : difference === 0 ? "At the estimate" : <ChangingFigure value={roundEstimate(difference)} format={formatSignedCurrency} />}
         </StatTile>
         <StatTile
-          label={<Term term="grossYield">Gross rental yield</Term>}
-          detail={hasPrice ? <><Term term="netYield">Net of costs</Term>: {formatPercent(yields.netYieldPercent)}. {rentNote}</> : "Needs the asking price."}
+          label={<Term term="grossYield">Yearly rent against the price</Term>}
+          detail={hasPrice ? <><Term term="netYield">After costs</Term>: {formatPercent(yields.netYieldPercent)}. {rentNote}</> : "Needs the asking price."}
         >
           {hasPrice ? <ChangingFigure value={yields.grossYieldPercent} format={(value) => formatPercent(value)} /> : NOT_AVAILABLE}
         </StatTile>
-        <StatTile label="Monthly cash flow" tone={hasPrice ? signTone(baseCase.monthlyCashFlow) : "neutral"} detail={hasPrice ? <>After the mortgage and running costs: <span className="whitespace-nowrap">{formatSignedCurrency(baseCase.annualCashFlow)}</span> a year.</> : "Needs the asking price."}>
+        <StatTile label="Money left each month" tone={hasPrice ? signTone(baseCase.monthlyCashFlow) : "neutral"} detail={hasPrice ? <>After the mortgage and running costs: <span className="whitespace-nowrap">{formatSignedCurrency(baseCase.annualCashFlow)}</span> a year.</> : "Needs the asking price."}>
           {hasPrice ? <ChangingFigure value={baseCase.monthlyCashFlow} format={formatSignedCurrency} /> : NOT_AVAILABLE}
         </StatTile>
         <StatTile
           label={<Term term="riskGrade">Risk</Term>}
           tone={hasPrice ? RISK_TONE[risk.grade] : "neutral"}
-          detail={!hasPrice ? "Needs the asking price." : signs === 0 ? "No warning signs in the model." : `${signs} warning sign${signs === 1 ? "" : "s"}, listed below.`}
+          detail={!hasPrice ? "Needs the asking price." : signs === 0 ? "No warning signs." : `${signs} warning sign${signs === 1 ? "" : "s"}, listed below.`}
         >
           {hasPrice ? RISK_GRADE_LABEL[risk.grade] : NOT_AVAILABLE}
         </StatTile>
         <StatTile
-          label={<Term term="dataConfidence">Data confidence</Term>}
+          label={<Term term="dataConfidence">How reliable the figures are</Term>}
           tone={LEVEL_TONE[confidence.level]}
-          detail={confidence.level === "sample" ? "Illustrative figures, not a real address." : `From ${confidence.measuredCount} of ${confidence.measures.length} measures, listed below.`}
+          detail={confidence.level === "sample" ? "Example figures, not a real address." : `From ${confidence.measuredCount} of ${confidence.measures.length} measures, listed below.`}
         >
           {CONFIDENCE_LEVEL_LABEL[confidence.level]}
         </StatTile>

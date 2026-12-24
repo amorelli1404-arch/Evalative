@@ -10,7 +10,7 @@
 import { annualisedPercent, compoundIndex, percentChange, roundDecimals } from "./demoMath";
 import { DEMO_ATTRIBUTION_PREFIX } from "./mode";
 
-export const DEMO_PRICE_INDEX_ATTRIBUTION = `${DEMO_ATTRIBUTION_PREFIX}: illustrative price index for the sample property, not published index figures.`;
+export const DEMO_PRICE_INDEX_ATTRIBUTION = `${DEMO_ATTRIBUTION_PREFIX}: example price index for the sample property, not published index figures.`;
 
 const INDEX_BASE = 100;
 const QUARTERS_PER_YEAR = 4;

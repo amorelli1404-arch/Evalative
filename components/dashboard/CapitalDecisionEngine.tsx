@@ -103,7 +103,7 @@ function DecisionPanel({ id, active, children }: { id: DecisionId; active: Decis
 }
 
 const DEFAULT_MONTHS_OF_WORK = 3;
-const EYEBROW = "Capital decisions";
+const EYEBROW = "Compare your options";
 const ALL_TITLE = "Four decisions, one set of numbers";
 
 /** What waits in the fold of the shared figures. The renovation and the refinance name their own (OwnFields.tsx). */
@@ -218,7 +218,7 @@ function AllDecisions({ decisions, onNavigate, onAsk }: { decisions: Record<Deci
         level="view"
         eyebrow={EYEBROW}
         title={ALL_TITLE}
-        description="Buy or rent, sell or rent out, renovate or sell as-is, refinance or not: what each costs, where it breaks even, and which way the figures point."
+        description="Buy or rent, sell or rent out, renovate or sell as-is, refinance or not: what each one costs, and which leaves you better off."
         action={<TextAction onClick={onAsk} className="no-print">Just one decision</TextAction>}
       />
       <SharedFigures onNavigate={onNavigate} />

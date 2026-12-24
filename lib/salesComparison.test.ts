@@ -13,21 +13,21 @@ describe("weightShares", () => {
 });
 
 describe("reconciliationShares", () => {
-  it("splits the reconciled value between the AVM and the comparables", () => {
+  it("splits the reconciled value between the AVM and the similar homes", () => {
     expect(reconciliationShares({ comp_weight_in_reconciliation: 0.275, avm_value: 500000, indicated_value: 480000 })).toEqual({
       compsPercent: 27.5,
       avmPercent: 72.5,
     });
   });
 
-  it("gives the comparables all the weight when there is no AVM", () => {
+  it("gives the similar homes all the weight when there is no AVM", () => {
     expect(reconciliationShares({ comp_weight_in_reconciliation: 1, avm_value: null, indicated_value: 480000 })).toEqual({
       compsPercent: 100,
       avmPercent: 0,
     });
   });
 
-  it("gives the AVM all the weight when no comparable could be adjusted", () => {
+  it("gives the AVM all the weight when no similar home could be adjusted", () => {
     expect(reconciliationShares({ comp_weight_in_reconciliation: 0, avm_value: 500000, indicated_value: null })).toEqual({
       compsPercent: 0,
       avmPercent: 100,

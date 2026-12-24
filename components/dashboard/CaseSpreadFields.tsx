@@ -31,7 +31,7 @@ function StandardSpreadButton({ spread, setSpread }: Pick<CaseSpreadControl, "sp
       className="no-print min-h-[40px]"
       style={{ ...TYPE.caption, color: isStandard ? COLORS.inkFaint : COLORS.ink }}
     >
-      <span role="status" className={isStandard ? "" : "ws-link"}>{isStandard ? "Using the standard spread" : "Use the standard spread"}</span>
+      <span role="status" className={isStandard ? "" : "ws-link"}>{isStandard ? "Using the standard range" : "Use the standard range"}</span>
     </button>
   );
 }
@@ -62,7 +62,7 @@ export default function CaseSpreadFields({ spread, setSpread, storageWarning }: 
           </div>
           <p role="status" className={storageWarning ? "mt-2" : ""} style={{ ...TYPE.caption, color: COLORS.ochre }}>{storageWarning}</p>
           <p className="mt-2" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
-            A stress test of your own numbers, not a market forecast. Capital decisions keep the standard spread:{" "}
+            A what-if test of your own numbers, not a market forecast. The four decisions keep the standard spread:{" "}
             {standard.appreciationPoints} points, {standard.rentPercent}% and {standard.costPercent}%.
           </p>
         </div>

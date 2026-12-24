@@ -62,7 +62,7 @@ describe("prices the user entered", () => {
     expect(store.writes).toHaveLength(2);
   });
 
-  it("never logs a synced home or the sample", () => {
+  it("never logs a loaded home or the sample", () => {
     const store = memoryStore();
     expect(recordEnteredPrices(store, [own(400000, NOW.toISOString(), 2000, "3f2c"), own(400000, NOW.toISOString(), 2000, "")], NOW)).toBe(false);
     expect(store.writes).toEqual([]);
@@ -146,7 +146,7 @@ describe("value over time", () => {
     expect(homeValue(starting, [point(400000, "2026-12-01T00:00:00Z")])).toEqual({ basis: "entered", value: null, asOf: null, comparison: null });
   });
 
-  it("uses the record's own movement for a synced home", () => {
+  it("uses the record's own movement for a loaded home", () => {
     const synced = record({ id: "p1", status: "synced", value: 510000, valuedAt: "2026-12-01", movement: { changeAmount: 10000, changePercent: 2, since: "2026-11-01" } });
     expect(homeValue(synced, []).comparison).toMatchObject({ previousValue: 500000, previousAsOf: "2026-11-01", changeAmount: 10000 });
     expect(homeValue(record({ status: "pending", value: null }), []).value).toBeNull();
@@ -178,7 +178,7 @@ describe("events", () => {
     expect(first).toMatchObject({ isChange: false, title: "Price you entered: $400,000" });
     expect(second).toMatchObject({ isChange: true, title: "Price you entered down $20,000" });
     expect(second.detail).toContain("$400,000 on Dec 1, 2026");
-    expect(valueEvents([point(500000, "2026-12-01", "valuation")])[0].title).toBe("Automated valuation: $500,000");
+    expect(valueEvents([point(500000, "2026-12-01", "valuation")])[0].title).toBe("Computer estimate: $500,000");
     expect(valueEvents([point(400000, "2026-12-01"), point(400000.2, "2026-12-02")])).toHaveLength(1);
   });
 

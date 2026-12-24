@@ -88,7 +88,7 @@ function ChangedInputs({ column, onLoad, onRemove }: { column: ScenarioColumn; o
         </span>
       </div>
       {column.changedInputs.length === 0 ? (
-        <p className="mt-1 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>Same inputs as the current model.</p>
+        <p className="mt-1 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>The same as your figures now.</p>
       ) : (
         <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           {column.changedInputs.map((input) => (
@@ -108,7 +108,7 @@ function InputSources() {
   const provenance = useInputProvenance();
   const isSampleHome = useIsSampleHome();
   return (
-    <Disclosure summary="Where each input comes from">
+    <Disclosure summary="Where each figure comes from">
       <div className="grid lg:grid-cols-3 gap-6 lg:gap-8">
         {inputSources(isSampleHome).map(({ key, title, description }) => {
           const inputs = ASSUMPTION_KEYS.filter((input) => provenance[input] === key);
@@ -162,17 +162,17 @@ export default function ScenarioComparison({ saved }: { saved: SavedScenarios })
       title="Compare plans side by side"
       description={`Save the numbers as they stand, change something, and the saved version stays here to compare against. Up to ${MAX_SCENARIOS} per property, kept in this browser.`}
     >
-      <SaveScenarioForm id={SAVE_CURRENT_FIELD_ID} label="Save the current model as" placeholder="e.g. 30% down payment" onSave={(name) => save(name, assumptions)} />
+      <SaveScenarioForm id={SAVE_CURRENT_FIELD_ID} label="Save these figures as" placeholder="e.g. 30% down payment" onSave={(name) => save(name, assumptions)} />
       {storageWarning && <p role="alert" className="mb-4" style={{ ...TYPE.caption, color: COLORS.ochre }}>{storageWarning}</p>}
 
       {scenarios.length === 0 ? (
         <p className="py-4" style={{ ...TYPE.caption, color: COLORS.inkMuted, borderTop: `1px solid ${COLORS.hairline}` }}>
-          Nothing saved yet. Save the current model, or a stress test above, to see it beside your live numbers.
+          Nothing saved yet. Save your figures, or a what-if test above, to see them side by side.
         </p>
       ) : (
         <div className="mt-2">
           <DataTable
-            caption="Scenario outcomes compared with the current model"
+            caption="Saved plans compared with your figures now"
             columns={tableColumns}
             rows={SCENARIO_METRICS}
             rowKey={(metric) => metric.key}
@@ -188,7 +188,7 @@ export default function ScenarioComparison({ saved }: { saved: SavedScenarios })
       )}
       <InputSources />
       <div className="mt-2">
-        <SourceNote>Every outcome is a model estimate calculated from the inputs, not a forecast or a guarantee.</SourceNote>
+        <SourceNote>Every result is an estimate worked out from the figures. It is not a forecast or a guarantee.</SourceNote>
       </div>
     </Card>
   );

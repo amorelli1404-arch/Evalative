@@ -66,7 +66,7 @@ export function overviewSection(homes: readonly HomeSnapshot[]): SectionContent 
   const entered = homes.filter((home) => home.value?.basis === "entered").length;
   const without = homes.length - estimated - entered;
   const parts = [
-    estimated > 0 ? `${estimated} with an automated estimate` : null,
+    estimated > 0 ? `${estimated} with a computer estimate` : null,
     entered > 0 ? `${entered} with a price you entered` : null,
     without > 0 ? `${without} without a value yet` : null,
   ].filter(isPresent);
@@ -80,7 +80,7 @@ export function overviewSection(homes: readonly HomeSnapshot[]): SectionContent 
 
 function valueBasis(home: HomeSnapshot): string {
   if (home.value?.basis === "entered") return "Price you entered";
-  if (home.value) return `Automated estimate, ${dated(home.value.asOf)}`;
+  if (home.value) return `Computer estimate, ${dated(home.value.asOf)}`;
   if (home.startingFigures.includes("price")) return "Still the model's starting price, so it is left out";
   return home.status === "own" ? "No price entered" : home.status === "synced" ? "No estimate returned" : PROPERTY_STATUS_LABELS[home.status];
 }
@@ -156,7 +156,7 @@ function comparablesTable({ home, part }: WithPart<ComparablesSnapshot>): PaperT
 
 export function comparablesSection(homes: readonly HomeSnapshot[]): SectionContent {
   const known = having(homes, (home) => home.comparables);
-  if (known.length === 0) return content({ lines: [`No comparable listings are in this report. ${ONLY_SYNCED}`] });
+  if (known.length === 0) return content({ lines: [`No similar listings are in this report. ${ONLY_SYNCED}`] });
   return content({
     tables: known.map(comparablesTable),
     notes: [
@@ -170,7 +170,7 @@ function marketTable(markets: readonly WithPart<MarketSnapshot>[]): PaperTable {
   const count = (value: number | null) => (value === null ? "Not reported" : Math.round(value).toLocaleString("en-US"));
   return {
     caption: "Asking prices and supply by ZIP code",
-    columns: [words("ZIP code"), number("Median asking price"), number("Against a year before"), number("Days on market"), number("Homes for sale")],
+    columns: [words("ZIP code"), number("Typical asking price"), number("Against a year before"), number("Days on market"), number("Homes for sale")],
     rows: markets.map(({ part }) => [
       part.zipCode,
       part.medianAskingPrice === null ? "Not reported" : dollars(part.medianAskingPrice),
@@ -196,7 +196,7 @@ function rentalLines({ home, part }: WithPart<RentalSnapshot>): PaperList {
     items: [
       part.estimate && { text: `Rent estimate: ${dollarsPerMonth(part.estimate.monthlyRent)}, ${dated(part.estimate.asOf)}.`, detail: null },
       part.listings && {
-        text: `Median asking rent nearby: ${dollarsPerMonth(part.listings.medianRent)}, from ${plural(part.listings.count, "listing", "listings")}.`,
+        text: `Typical asking rent nearby: ${dollarsPerMonth(part.listings.medianRent)}, from ${plural(part.listings.count, "listing", "listings")}.`,
         detail: part.listings.count > 1 ? `They run from ${dollars(part.listings.lowRent)} to ${dollars(part.listings.highRent)}.` : null,
       },
     ].filter(isPresent),
@@ -227,7 +227,7 @@ function scenarioTable(homes: readonly HomeSnapshot[]): PaperTable[] {
     `${home.title}: ${scenario.name}`, dollarsPerMonth(scenario.monthlyCashFlow), dollars(scenario.cashInvested), dollars(scenario.netProfit), plural(scenario.holdingYears, "year", "years"),
   ]));
   if (rows.length === 0) return [];
-  return [{ caption: "Saved scenarios", columns: [words("Scenario"), number("Cash flow"), number("Cash invested"), number("Net profit"), number("Held for")], rows }];
+  return [{ caption: "Saved scenarios", columns: [words("Scenario"), number("Money left"), number("Cash invested"), number("Net profit"), number("Held for")], rows }];
 }
 
 export function renovationSection(homes: readonly HomeSnapshot[]): SectionContent {

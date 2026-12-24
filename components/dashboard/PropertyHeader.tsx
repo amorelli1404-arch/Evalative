@@ -55,17 +55,17 @@ const ILLUSTRATIVE_PHOTO = {
   srcSet: [480, 800, 1080, 1800].map((width) => `${photoUrl(width)} ${width}w`).join(", "),
   // About a third of the page on wide screens; a low band across the top on phones.
   sizes: "(min-width: 1024px) 520px, 100vw",
-  alt: "Illustrative photograph of a family home at golden hour",
+  alt: "Example photograph of a family home at golden hour",
 };
 
 export const ASSESSMENT_ANCHOR = "view-assessment";
 
 /** A property kept in this browser: its price, rent and loan are the user's, the comparables around it are not. */
-const OWN_STATUS = { label: "Your figures · sample comparables", color: COLORS.accent };
+const OWN_STATUS = { label: "Your figures · sample homes", color: COLORS.accent };
 const STATUS_COPY: Record<AnalysisStatus, { label: string; color: string }> = {
-  sample: { label: "Sample property · illustrative figures", color: COLORS.ochre },
-  syncing: { label: "Syncing live data…", color: COLORS.ochre },
-  failed: { label: "Live sync failed · using your numbers", color: COLORS.clay },
+  sample: { label: "Sample property · example figures", color: COLORS.ochre },
+  syncing: { label: "Loading live data…", color: COLORS.ochre },
+  failed: { label: "Live update failed · using your numbers", color: COLORS.clay },
   synced: { label: "Live data · RentCast", color: COLORS.moss },
 };
 
@@ -182,11 +182,11 @@ function Visual({ status, propertyId, title }: { status: AnalysisStatus; propert
         {hasMap && photo.url && <VisualSwitch view={choice} onChange={setChoice} />}
         {showsMap && (
           <span className="px-2 py-1" style={PLATE_LABEL}>
-            Location · {marketData.comparables.length} comparables
+            Location · {marketData.comparables.length} similar homes
           </span>
         )}
         {!showsMap && !photo.url && (
-          <span className="px-2 py-1 text-right" style={PLATE_LABEL}>Illustrative photograph, not this property</span>
+          <span className="px-2 py-1 text-right" style={PLATE_LABEL}>Example photograph, not this property</span>
         )}
       </div>
       {/* Replace and Remove act on the photo, so they are offered while it is the thing on screen. */}
@@ -222,14 +222,14 @@ function HeadlineFigure({ label, children, note, provenance, tint }: HeadlineFig
 
 function valueNote(evidence: ValuationEvidence, canConnect: boolean): string {
   if (evidence.estimatedValue === null) {
-    return evidence.isSampleData ? `Include a comparable${canConnect ? ", or connect a property," : ""} to get an estimate.` : "No estimate for this address yet.";
+    return evidence.isSampleData ? `Include a similar home${canConnect ? ", or connect a property," : ""} to get an estimate.` : "No estimate for this address yet.";
   }
   if (evidence.usingRealAvm) {
     const range = evidence.rangeLow !== null && evidence.rangeHigh !== null ? `${formatCompactCurrency(evidence.rangeLow)} to ${formatCompactCurrency(evidence.rangeHigh)}` : null;
     const confidence = evidence.confidencePercent !== null ? `${evidence.confidencePercent}% confidence` : null;
-    return ["Automated valuation", range, confidence].filter(Boolean).join(" · ");
+    return ["Computer estimate", range, confidence].filter(Boolean).join(" · ");
   }
-  const source = evidence.isSampleData ? "Implied by sample comparables" : "Implied by real comparable listings";
+  const source = evidence.isSampleData ? "Worked out from sample homes" : "Worked out from real similar listings";
   // The comparables are scaled by the living area, so one nobody has entered is named.
   if (evidence.isStartingArea) return `${source}, scaled to a starting size`;
   return evidence.isSampleData ? `${source}, not a real valuation` : source;
@@ -259,7 +259,7 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
     : ownRecord
       ? ownRecord.locality || "Calculated from your own figures"
     : evidence.isSampleData
-      ? "A demonstration home"
+      ? "An example home"
       : "Its details have not loaded yet.";
 
   // A property kept in this browser has only what the user entered; the sample home's details must not appear as its own.
@@ -350,7 +350,7 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
               label="Verdict"
               tint={evidence.isStartingPrice ? COLORS.slate : rating.color}
               provenance={evidence.isStartingPrice ? null : { kind: "estimate" }}
-              note={evidence.isStartingPrice ? "A verdict on the starting figure would not be about this home." : <>Score {assessment.score}/100 · valuation reliability <span style={{ color: reliability.color }}>{reliability.label.toLowerCase()}</span></>}
+              note={evidence.isStartingPrice ? "A verdict on the starting figure would not be about this home." : <>Score {assessment.score}/100 · reliability of the value <span style={{ color: reliability.color }}>{reliability.label.toLowerCase()}</span></>}
             >
               {evidence.isStartingPrice ? <span style={{ color: COLORS.inkMuted }}>Not yet</span> : <span style={{ color: rating.color }}>{rating.label}</span>}
             </HeadlineFigure>
@@ -360,13 +360,13 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
             {evidence.isStartingPrice ? "Enter the asking price to get a verdict on this home." : rating.line}
             {capSentence !== null && ` ${capSentence}`}
             {/* The reason for a cap already says so. */}
-            {evidence.isSampleData && capSentence === null && (ownRecord ? " Your own figures, judged against sample comparables rather than real ones nearby." : " These are sample figures, not a real address.")}
+            {evidence.isSampleData && capSentence === null && (ownRecord ? " Your own figures, judged against sample homes rather than real ones nearby." : " These are sample figures, not a real address.")}
           </p>
 
           <div className="no-print mt-3 flex flex-wrap items-center gap-2">
             <PrimaryButton size="sm" onClick={primary.run}>{primary.label}</PrimaryButton>
             {primary.run !== scrollToAssessment && <SecondaryButton onClick={scrollToAssessment}>What drives the verdict</SecondaryButton>}
-            <SecondaryButton onClick={() => onNavigate("financial")}>Adjust assumptions</SecondaryButton>
+            <SecondaryButton onClick={() => onNavigate("financial")}>Adjust figures</SecondaryButton>
             <SecondaryButton onClick={() => onNavigate("export")}>Reports</SecondaryButton>
           </div>
         </div>
@@ -379,8 +379,8 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
       )}
 
       {evidence.status === "syncing" && !connectedProperty.loadError && !connectedProperty.isSyncStalled && (
-        <Notice role="status" tone="accent" title="Syncing live data for this address" className="mt-3">
-          The automated valuation, size, comparable listings and today&apos;s mortgage rate can take a minute. The figures update on their own when they arrive.
+        <Notice role="status" tone="accent" title="Loading live data for this address" className="mt-3">
+          The computer estimate, size, similar listings and today&apos;s mortgage rate can take a minute. The figures update on their own when they arrive.
         </Notice>
       )}
     </section>

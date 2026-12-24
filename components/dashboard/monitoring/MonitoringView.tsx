@@ -103,9 +103,9 @@ export default function MonitoringView({ onNavigate }: PanelProps) {
       <SectionHeader
         level="view"
         className=""
-        eyebrow="Monitoring"
-        title="What has changed, and how current is it?"
-        description="Valuations of synced homes are compared when the home syncs or you open the workspace. Homes kept in this browser follow the prices you save. Nothing is checked in the background."
+        eyebrow="What has changed"
+        title="What has changed since last time?"
+        description="Valuations of loaded homes are compared when the home updates or you open the workspace. Homes kept in this browser follow the prices you save. Nothing is checked in the background."
       />
       {shown === undefined ? (
         <NoHomes onNavigate={onNavigate} />

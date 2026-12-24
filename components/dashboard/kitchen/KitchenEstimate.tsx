@@ -67,7 +67,7 @@ function LineRow({ line, override, onOverride }: LineRowProps) {
                 : line.sourceName}
               {" "}({line.sourceDate})
               {line.verification === "search" && <span style={{ color: COLORS.ochre }}> · reported by a search summary, source page not confirmed</span>}
-              {line.laborShareBasis === "assumption" && line.labor > 0 && " · materials/labor split is Evalative's assumption"}
+              {line.laborShareBasis === "assumption" && line.labor > 0 && " · materials/labor split is Evalative's figure"}
               {line.note && ` · ${line.note}`}
             </>
           )}
@@ -175,7 +175,7 @@ function AreaAdjustments({ adjustments, onAdjustments, stateCode, onState }: Pic
       <RangeField label="Local labor vs national" display={signedPercent(adjustments.localLaborPercent)} value={adjustments.localLaborPercent} min={-30} max={60} step={1} onChange={(value) => onAdjustments({ ...adjustments, localLaborPercent: value })} />
       <RangeField label="Sales tax on materials" display={`${adjustments.salesTaxPercent}%`} value={adjustments.salesTaxPercent} min={0} max={12} step={0.25} onChange={(value) => onAdjustments({ ...adjustments, salesTaxPercent: value })} />
       <RangeField label="Contingency" display={`${adjustments.contingencyPercent}%`} value={adjustments.contingencyPercent} min={0} max={25} step={1} onChange={(value) => onAdjustments({ ...adjustments, contingencyPercent: value })} />
-      <SourceNote>Choosing a state sets labor to that state&apos;s wage level. A wage is not a contractor&apos;s price and cities differ within a state, so move the slider if you know local rates. Material prices stay national. Sales tax and contingency are your inputs; contingency starts at 10% as a planning assumption.</SourceNote>
+      <SourceNote>Choosing a state sets labor to that state&apos;s wage level. A wage is not a contractor&apos;s price and cities differ within a state, so move the slider if you know local rates. Material prices stay national. Sales tax and contingency are your inputs; contingency starts at 10% as a planning guess.</SourceNote>
     </div>
   );
 }

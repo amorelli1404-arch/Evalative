@@ -24,9 +24,9 @@ function isMoving(value: number): boolean {
 export function rentAndCostClause(assumptions: GrowthAssumptions): string {
   const rentMoves = isMoving(assumptions.annualRentGrowthPercent);
   const costsMove = isMoving(assumptions.annualCostInflationPercent);
-  if (!rentMoves && !costsMove) return "rent and running costs are held at today's figures";
-  const rent = rentMoves ? `rent changes by ${rate(assumptions.annualRentGrowthPercent)} a year` : "rent is held at today's figure";
-  const costs = costsMove ? `running costs by ${rate(assumptions.annualCostInflationPercent)} a year` : "running costs are held at today's figures";
+  if (!rentMoves && !costsMove) return "rent and running costs stay as they are today";
+  const rent = rentMoves ? `rent changes by ${rate(assumptions.annualRentGrowthPercent)} a year` : "rent stays as it is today";
+  const costs = costsMove ? `running costs by ${rate(assumptions.annualCostInflationPercent)} a year` : "running costs stay as they are today";
   return `${rent} and ${costs}`;
 }
 

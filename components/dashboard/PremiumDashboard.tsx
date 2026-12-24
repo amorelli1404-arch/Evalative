@@ -203,15 +203,15 @@ export default function PremiumDashboard({ tier, hasEntrance = false, openingVie
 function describeWorkspace(connected: ReturnType<typeof useConnectedProperty>): { label: string; state: string; dot: string } {
   const { propertyId, property, loadError, isSyncStalled } = connected;
   if (!property) {
-    if (!propertyId) return { label: "Sample property", state: "Illustrative figures", dot: COLORS.ochre };
+    if (!propertyId) return { label: "Sample property", state: "Example figures", dot: COLORS.ochre };
     if (loadError) return { label: "Connected property", state: "Could not load", dot: COLORS.clay };
     return { label: "Connected property", state: "Loading", dot: COLORS.ochre };
   }
   const label = `${property.address_line1}, ${property.city}`;
   const status = property.data_sync_status;
   if (status === "synced") return { label, state: "Live data", dot: COLORS.moss };
-  if (status === "failed") return { label, state: "Sync failed", dot: COLORS.clay };
-  return { label, state: isSyncStalled ? "Sync delayed" : "Syncing", dot: COLORS.ochre };
+  if (status === "failed") return { label, state: "Update failed", dot: COLORS.clay };
+  return { label, state: isSyncStalled ? "Update delayed" : "Loading", dot: COLORS.ochre };
 }
 
 /**
@@ -225,7 +225,7 @@ function ConnectionNotice({ onManage, onUsed }: { onManage: (() => void) | null;
   const { property, loadError, canRetryLoad, isSyncStalled, isLoadingProperty, retryLoad, disconnect } = useConnectedProperty();
   const hasSyncFailed = property?.data_sync_status === "failed";
   if (!loadError && !isSyncStalled && !hasSyncFailed) return null;
-  const message = loadError ?? (hasSyncFailed ? "Live data for this property could not be synced." : null) ?? "Syncing this property is taking longer than usual, so automatic checking has paused.";
+  const message = loadError ?? (hasSyncFailed ? "Live data for this property could not be loaded." : null) ?? "Loading this property is taking longer than usual, so automatic checking has paused.";
   const retryLabel = isLoadingProperty ? "Trying again…" : loadError ? "Try again" : "Check again";
   return (
     <Notice
@@ -236,7 +236,7 @@ function ConnectionNotice({ onManage, onUsed }: { onManage: (() => void) | null;
       actions={
         <>
           {/* A failed sync is a stored result: asking again only re-reads it. My Properties can start the sync itself again. */}
-          {hasSyncFailed && !loadError && onManage && <SecondaryButton onClick={() => { onManage(); onUsed(); }}>Sync again in My Properties</SecondaryButton>}
+          {hasSyncFailed && !loadError && onManage && <SecondaryButton onClick={() => { onManage(); onUsed(); }}>Update again in My Properties</SecondaryButton>}
           {((loadError && canRetryLoad) || isSyncStalled) && <SecondaryButton onClick={retryLoad} isBusy={isLoadingProperty}>{retryLabel}</SecondaryButton>}
           <SecondaryButton onClick={() => { disconnect(); onUsed(); }}>Use the sample property</SecondaryButton>
         </>
@@ -249,7 +249,7 @@ function ConnectionNotice({ onManage, onUsed }: { onManage: (() => void) | null;
 
 function MaxUpsell() {
   return (
-    <Card title="This engine is part of the Max plan" titleId="max-upsell-title" headingLevel={2} description="Cost-adjusted renovation returns, side-by-side capital decisions and rate-sensitivity tracking, built on the same assumptions you're already using.">
+    <Card title="This is part of the Max plan" titleId="max-upsell-title" headingLevel={2} description="Compare buying with renting, selling with renting out and more, using the figures you have already entered.">
       <a href="/pricing" className="ws-primary inline-flex items-center justify-center px-4 min-h-[44px] text-[15px]" style={{ fontWeight: 600, color: COLORS.canvas, backgroundColor: COLORS.accent }}>Compare plans</a>
     </Card>
   );

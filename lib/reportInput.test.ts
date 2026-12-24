@@ -53,7 +53,7 @@ describe("reportScenarios", () => {
     expect(note).toBeNull();
   });
 
-  test("falls back to two labelled stress tests, both worse than the current model", () => {
+  test("falls back to two labelled what-if tests, both worse than the current model", () => {
     const { columns, note } = reportScenarios(DEFAULT_ASSUMPTIONS, []);
     const [current, rateUp, rentDown] = columns.map((c) => c.outcome.monthlyCashFlow);
 
@@ -91,7 +91,7 @@ describe("rentGapPercent", () => {
 });
 
 describe("reportRental", () => {
-  test("carries the live estimate and the range of advertised rents, skipping comparables with no rent", () => {
+  test("carries the live estimate and the range of advertised rents, skipping similar homes with no rent", () => {
     const result = reportRental(2415, METRICS, [rental(2100), rental(null), rental(2650)]);
 
     expect(result.rentEstimate?.monthlyRent).toBe(2300);
@@ -100,7 +100,7 @@ describe("reportRental", () => {
     expect(result.comparables).toEqual({ count: 2, lowRent: 2100, highRent: 2650 });
   });
 
-  test("reports no estimate and no comparables when neither is live, never a zero", () => {
+  test("reports no estimate and no similar homes when neither is live, never a zero", () => {
     expect(reportRental(2400, undefined, undefined)).toEqual({ rentEstimate: null, comparables: null });
     expect(reportRental(2400, undefined, [rental(null)])).toEqual({ rentEstimate: null, comparables: null });
   });

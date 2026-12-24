@@ -76,7 +76,7 @@ function ValueBlock({ portfolio }: { portfolio: PortfolioSummary }) {
         {value === null ? <span style={{ color: COLORS.inkMuted }}>Not available</span> : <AnimatedNumber value={value} format={formatEstimate} />}
       </p>
       <p className="mt-2" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-        {value === null ? "None of your properties has a synced value yet." : `${coverageNote(portfolio.total_portfolio_value_property_count, total)} · automated valuations, not appraisals`}
+        {value === null ? "None of your properties has a loaded value yet." : `${coverageNote(portfolio.total_portfolio_value_property_count, total)} · computer estimates, not appraisals`}
       </p>
 
       {shares.length > 1 && (

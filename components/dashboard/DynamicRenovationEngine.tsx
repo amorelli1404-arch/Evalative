@@ -28,7 +28,7 @@ const PROJECT_CHOICES: readonly Choice<ProjectType>[] = PROJECT_TYPES.map((type)
 
 const HEADER = (
   <EngineHeader
-    title="Cost-adjusted renovation"
+    title="Renovation at today's prices"
     description="What a project costs today compared with 2024, from the government's construction cost indexes, and how much of that cost a sale is estimated to return."
     className="mb-4"
   />
@@ -61,7 +61,7 @@ export function CostAdjustedRenovation({ costs }: { costs: ConstructionCosts }) 
             onChange={(v) => setPrices2024((prev) => ({ ...prev, [selectedType]: v }))}
           />
           <p className="mt-2" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
-            Prefilled with a national rule-of-thumb cost, not a quote. Replace it with a 2024 quote or price you trust.
+            Prefilled with a rough national cost, not a quote. Replace it with a 2024 quote or price you trust.
           </p>
         </div>
 
@@ -85,7 +85,7 @@ export function CostAdjustedRenovation({ costs }: { costs: ConstructionCosts }) 
           Today&apos;s cost is your 2024 price × {costs.cost_multiplier_vs_2024.toFixed(4)}: the latest producer price index for
           residential construction materials and the construction wage index, each compared with its 2024 average and blended
           55% materials, 45% labor. The value added at resale is the national recoup rate for this project (
-          {result.nationalRecoupPercent}%) applied to the 2024 price, on the assumption that buyers don&apos;t pay more for a
+          {result.nationalRecoupPercent}%) applied to the 2024 price, assuming that buyers don&apos;t pay more for a
           finished project because it cost more to build. National figures, not quotes for this address.
         </Disclosure>
       </div>

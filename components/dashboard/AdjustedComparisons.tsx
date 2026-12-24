@@ -44,12 +44,12 @@ function Reconciliation({ sales, isDemo }: { sales: SalesComparison; isDemo: boo
     ? `Adjusted range ${formatEstimate(sales.indicated_value_low)} to ${formatEstimate(sales.indicated_value_high)}. `
     : "";
   return (
-    <StatGrid label="How the value is reconciled" minWidth={240}>
-      <StatTile label="Reconciled value" isMain detail="The other two figures, weighted">{estimateOrMissing(sales.reconciled_value)}</StatTile>
-      <StatTile label={isDemo ? "Automated valuation (demo)" : "Automated valuation (RentCast)"} detail={`${shares.avmPercent}% of the reconciled value`}>
+    <StatGrid label="How the estimates are combined" minWidth={240}>
+      <StatTile label="Combined estimate" isMain detail="The other two figures combined">{estimateOrMissing(sales.reconciled_value)}</StatTile>
+      <StatTile label={isDemo ? "Computer estimate (demo)" : "Computer estimate (RentCast)"} detail={`${shares.avmPercent}% of the combined estimate`}>
         {estimateOrMissing(sales.avm_value)}
       </StatTile>
-      <StatTile label="Asking-price indicated value" detail={`${range}${shares.compsPercent}% of the reconciled value`}>{estimateOrMissing(sales.indicated_value)}</StatTile>
+      <StatTile label="Estimate from asking prices" detail={`${range}${shares.compsPercent}% of the combined estimate`}>{estimateOrMissing(sales.indicated_value)}</StatTile>
     </StatGrid>
   );
 }
@@ -77,7 +77,7 @@ const unbrokenDate = (value: string): string => (formatAsOf(value) ?? value).rep
 const GRID_COLUMNS: DataTableColumn<GridRow>[] = [
   {
     key: "listing",
-    label: "Comparable listing",
+    label: "Similar listing",
     isRowHeader: true,
     minWidth: 165,
     sortValue: (row) => row.comparable.address,
@@ -125,7 +125,7 @@ function Grid({ sales }: { sales: SalesComparison }) {
   const rows: GridRow[] = sales.comparables.map((comparable, index) => ({ key: `${comparable.address}-${index}`, comparable, weightPercent: shares[index] }));
   return (
     <div className={printTable.fitsPaper}>
-      <DataTable caption="Comparable listings adjusted toward this home" columns={GRID_COLUMNS} rows={rows} rowKey={(row) => row.key} minWidth={780} />
+      <DataTable caption="Similar listings adjusted toward this home" columns={GRID_COLUMNS} rows={rows} rowKey={(row) => row.key} minWidth={780} />
     </div>
   );
 }
@@ -135,7 +135,7 @@ export function AdjustedComparisonGrid({ sales, isDemo = false }: { sales: Sales
   if (sales.comparables.length === 0) {
     return (
       <p className="max-w-2xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
-        No comparable listings with an asking price could be adjusted for this property yet, so the value rests on the automated
+        No similar listings with an asking price could be adjusted for this property yet, so the value rests on the automated
         valuation alone{sales.avm_value !== null ? ` (${formatEstimate(sales.avm_value)})` : ""}.
       </p>
     );
@@ -146,16 +146,16 @@ export function AdjustedComparisonGrid({ sales, isDemo = false }: { sales: Sales
       <Grid sales={sales} />
       <div>
         <SourceNote>{timeAdjustmentLabel(sales.time_adjustment_source)} Prices are asking prices, not completed sales.</SourceNote>
-        <Disclosure summary="How each listing is adjusted, weighted and reconciled">
+        <Disclosure summary="How each listing is adjusted, counted">
           Each listing is adjusted toward this home, the way an appraiser&apos;s sales grid works. Market: its price is moved by
           how much the local price index has changed since it was listed. Size: differences of {RULES.glaToleranceSqft} sq ft or
-          more are valued at {RULES.glaSharePercentOfPricePerSqft}% of the listings&apos; median price per sq ft (land and fixed
+          more are valued at {RULES.glaSharePercentOfPricePerSqft}% of the listings&apos; typical price per sq ft (land and fixed
           costs don&apos;t scale with size). Bedrooms: {RULES.bedroomAdjustmentPercent}% per bedroom; bathrooms:{" "}
           {RULES.fullBathAdjustmentPercent}% per full bath. A listing whose adjustments exceed {RULES.netAdjustmentLimitPercent}%
           net or {RULES.grossAdjustmentLimitPercent}% gross (Fannie Mae&apos;s review thresholds) is kept but counts at{" "}
           {RULES.overLimitWeightPercent}% weight. Weights favor the listing&apos;s similarity score and nearness; up to{" "}
-          {RULES.maxCompsInGrid} listings are used. Because these are asking prices, the comparables never carry more than{" "}
-          {RULES.maxCompReconciliationPercent}% of the reconciled value, and less when there are few of them or the automated
+          {RULES.maxCompsInGrid} listings are used. Because these are asking prices, the similar homes never carry more than{" "}
+          {RULES.maxCompReconciliationPercent}% of the combined estimate, and less when there are few of them or the automated
           valuation is confident. The adjustment rates are standard rules of thumb, not measured for this market.
         </Disclosure>
       </div>
@@ -167,9 +167,9 @@ function GridCard({ isDemo = false, children }: { isDemo?: boolean; children: Re
   return (
     <Card
       titleId="adjusted-comparison-title"
-      title="Adjusted comparison"
+      title="Compared with similar homes"
       tag={isDemo ? "Sample data" : undefined}
-      description="An appraiser-style grid: each listing's asking price adjusted toward this home, then weighed against the automated valuation."
+      description="Similar homes are never identical. Here each asking price is adjusted for size, bedrooms and baths to match this home, much as an appraiser would do it."
     >
       {children}
     </Card>

@@ -93,7 +93,7 @@ const CAPITAL_VERDICT_COPY: Record<
     verdictLine: "Renting it out looks favorable",
     numberSuffix: "ahead by renting it out",
     keyDriver: "rental_cash_flow_plus_appreciation_favors_holding",
-    nextStep: "Get a rental estimate from a local property manager to confirm the rent assumption.",
+    nextStep: "Get a rental estimate from a local property manager to confirm the rent figure.",
   },
   buy: {
     verdictLine: "Buying looks favorable",

@@ -51,7 +51,7 @@ function NumberPlate({ title }: { title: string }) {
 }
 
 function valueCaption(record: PropertyRecord): string {
-  if (record.value === null) return record.status === "failed" ? "No value: the sync failed" : record.status === "pending" ? "No value until it syncs" : record.status === "own" ? "No price entered yet" : "No value yet";
+  if (record.value === null) return record.status === "failed" ? "No value: the update failed" : record.status === "pending" ? "No value until it updates" : record.status === "own" ? "No price entered yet" : "No value yet";
   if (record.status === "own") return "The price you entered";
   const date = record.valuedAt ? formatAsOf(record.valuedAt) : null;
   return date ? `Estimated value, ${date}` : "Estimated value";
@@ -84,8 +84,8 @@ function Facts({ record }: { record: PropertyRecord }) {
   if (cash === null && grossYieldPercent === null && purchasePrice === null) return null;
   return (
     <dl className="mt-3 pt-2" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-      {cash !== null && <Fact label="Cash flow" color={cash < 0 ? COLORS.clay : COLORS.moss}>{formatSignedCurrency(cash)}/mo</Fact>}
-      {grossYieldPercent !== null && <Fact label="Gross yield">{formatPercent(grossYieldPercent)}</Fact>}
+      {cash !== null && <Fact label="Money left" color={cash < 0 ? COLORS.clay : COLORS.moss}>{formatSignedCurrency(cash)}/mo</Fact>}
+      {grossYieldPercent !== null && <Fact label="Return before costs">{formatPercent(grossYieldPercent)}</Fact>}
       {purchasePrice !== null && (
         <Fact label="You paid">
           {formatCurrency(purchasePrice)}
@@ -97,7 +97,7 @@ function Facts({ record }: { record: PropertyRecord }) {
 }
 
 const QUICK_ACTIONS: { view: TabKey; label: string }[] = [
-  { view: "valuation", label: "Valuation" },
+  { view: "valuation", label: "Value" },
   { view: "renovation", label: "Renovate" },
   { view: "export", label: "Report" },
 ];

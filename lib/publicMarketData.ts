@@ -102,8 +102,8 @@ const CONDITION_LABELS: Record<string, string> = {
 };
 
 const SIGNAL_LABELS: Record<string, string> = {
-  homes_selling_fast: `Homes are selling fast: a median under ${R.fastDomDays} days on market`,
-  homes_sitting_longer: `Homes are sitting longer: a median over ${R.slowDomDays} days on market`,
+  homes_selling_fast: `Homes are selling fast: typically under ${R.fastDomDays} days on market`,
+  homes_sitting_longer: `Homes are sitting longer: typically over ${R.slowDomDays} days on market`,
   few_price_cuts: `Few sellers are cutting prices: under ${R.lowPriceCutSharePercent}% of listings`,
   many_price_cuts: `Many sellers are cutting prices: over ${R.highPriceCutSharePercent}% of listings`,
   strong_pending_demand: `Strong demand: pending sales above ${R.highPendingRatio} of active listings`,

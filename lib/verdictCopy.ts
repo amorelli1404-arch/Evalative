@@ -16,7 +16,7 @@ export const VERDICT_WORD: Record<AssessmentRating, string> = {
 
 export const VERDICT_LINE: Record<AssessmentRating, string> = {
   buy: "The numbers support buying at this price.",
-  hold: "Workable, but not compelling at this price. Check the open points, or negotiate.",
+  hold: "It could work, but the price is not a clear bargain. Check the open points, or ask for a lower price.",
   avoid: "At this price the numbers don't support the purchase.",
 };
 
@@ -24,15 +24,15 @@ export const VERDICT_LINE: Record<AssessmentRating, string> = {
  * The clause used wherever a Buy is held back. It names no cause, so it is
  * true for both: low valuation reliability and sample data.
  */
-export const VERDICT_CAP_NOTE = `a ${VERDICT_WORD.buy} is capped at ${VERDICT_WORD.hold}`;
+export const VERDICT_CAP_NOTE = `a ${VERDICT_WORD.buy} is shown as ${VERDICT_WORD.hold}`;
 
 /** What the two causes of a cap are, for a legend or a help line. */
-export const VERDICT_CAP_CAUSES = `${VERDICT_CAP_NOTE.charAt(0).toUpperCase()}${VERDICT_CAP_NOTE.slice(1)} when the valuation evidence is thin, and whenever the figures are sample data.`;
+export const VERDICT_CAP_CAUSES = `${VERDICT_CAP_NOTE.charAt(0).toUpperCase()}${VERDICT_CAP_NOTE.slice(1)} when there is too little evidence for the home's value, and whenever the figures are examples.`;
 
 type Cap = Pick<InvestmentAssessment, "isCapped" | "capReason">;
 
 /** For a home the reader saved in the browser: its figures are theirs, and only what they are compared with is a sample. */
-export const OWN_CAP_REASON = "This home is compared with sample listings, which cannot support a Buy.";
+export const OWN_CAP_REASON = "This home is compared with example listings, not real ones, so we can't say Buy.";
 
 /** Why the verdict was capped, in words that are true of the home it is for. */
 export function capReasonOf({ isCapped, capReason }: Cap, isOwnHome = false): string | null {
@@ -47,5 +47,5 @@ export function capReasonOf({ isCapped, capReason }: Cap, isOwnHome = false): st
  */
 export function verdictCapSentence(assessment: Cap, isOwnHome = false): string | null {
   const reason = capReasonOf(assessment, isOwnHome);
-  return reason === null ? null : `Capped from ${VERDICT_WORD.buy} to ${VERDICT_WORD.hold}. ${reason}`;
+  return reason === null ? null : `Shown as ${VERDICT_WORD.hold}, not ${VERDICT_WORD.buy}. ${reason}`;
 }

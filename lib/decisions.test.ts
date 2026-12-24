@@ -144,7 +144,7 @@ describe("sell vs rent out", () => {
     expect(ready(decideSellVsRent({ ...a, monthlyRent: (rent as number) - 2 })).recommendedKey).toBe("sell");
   });
 
-  it("reports the landlord's monthly cash flow after vacancy and management", () => {
+  it("reports the landlord's monthly cash flow after empty months and management", () => {
     const a = { ...BASE, vacancyPercent: 5, managementPercent: 10 };
     const inputs = toCapitalInputs(a);
     const [, rentOut] = ready(decideSellVsRent(a)).options;

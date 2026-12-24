@@ -66,10 +66,10 @@ export default function VerdictChanges({ assessment, changes, isOwnFigures }: Ve
   const { price, rent, rate } = SENSITIVITY_RANGE;
   const range = `${price.maxPercent}% on price, ${rent.maxPercent}% on rent or ${rate.maxPoints} points on the rate`;
   const cappedNote = assessment.reliability === "sample"
-    ? `The numbers already score as a Buy. ${canConnect ? "Connecting a real property lifts the cap." : "The cap is there because the comparables are samples."}`
-    : "The numbers already score as a Buy. Only stronger valuation evidence lifts the cap.";
-  const improveEmpty = assessment.rating === "buy" ? "Already the top rating." : assessment.isCapped ? cappedNote : `No single move within ${range} lifts it.`;
-  const weakenEmpty = assessment.rating === "avoid" ? "Already the lowest rating." : `No single move within ${range} drops it.`;
+    ? `The numbers are already good enough for a Buy. ${canConnect ? "Connect a real home to see it." : "We don't show it because the similar homes are examples."}`
+    : "The numbers are already good enough for a Buy. We need better evidence of the home's value to show it.";
+  const improveEmpty = assessment.rating === "buy" ? "Already the top rating." : assessment.isCapped ? cappedNote : `No single change of up to ${range} improves it.`;
+  const weakenEmpty = assessment.rating === "avoid" ? "Already the lowest rating." : `No single change of up to ${range} makes it worse.`;
 
   const improving = changes.filter((change) => change.direction === "improves");
   const weakening = changes.filter((change) => change.direction === "weakens");
@@ -79,7 +79,7 @@ export default function VerdictChanges({ assessment, changes, isOwnFigures }: Ve
     <Card
       title="What would change the verdict"
       titleId="verdict-changes-title"
-      description="Each line moves one input, holds everything else and runs the same assessment again. These are the nearest values at which the rating changes, not forecasts."
+      description="Each line changes one figure and leaves the rest alone. It shows how far that figure must move before the verdict changes. These are not forecasts."
     >
       <div className={isOneSided ? "grid gap-y-4" : "grid sm:grid-cols-2 gap-x-10 gap-y-6"}>
         <ChangeList title="Would improve it" changes={improving} empty={improveEmpty} isAlone={isOneSided} />
@@ -87,7 +87,7 @@ export default function VerdictChanges({ assessment, changes, isOwnFigures }: Ve
       </div>
       {isOwnFigures && (
         <p className="mt-4" style={{ ...TYPE.caption, color: COLORS.ochre }}>
-          {ASSESSMENT_MAX_POINTS.valuation} of the {TOTAL_POINTS} points compare your price with sample comparables, so the values here, the price above all, are illustrative.
+          {ASSESSMENT_MAX_POINTS.valuation} of the {TOTAL_POINTS} points compare your price with sample homes, so the values here, the price above all, are only examples.
         </p>
       )}
     </Card>

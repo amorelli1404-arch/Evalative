@@ -57,7 +57,7 @@ function EmptyHeader({ isLoading, isUnavailable }: { isLoading: boolean; isUnava
           <p className="ws-in-up mt-3 max-w-md" style={{ ...TYPE.body, color: COLORS.ink }}>{isUnavailable ? "Their photos, values, equity and cash flow, once they load." : "Its photo, value, equity and cash flow, once you add it below."}</p>
         </>
       )}
-      <p className="ws-in-up no-print mt-4"><StageChip>Illustrative photo</StageChip></p>
+      <p className="ws-in-up no-print mt-4"><StageChip>Example photo</StageChip></p>
     </div>
   );
 }

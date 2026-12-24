@@ -25,15 +25,15 @@ import type { HomeMonitor } from "./useMonitoringData";
 const MIN_CHART_POINTS = 2;
 
 const CHART_NOTE: Record<ValueBasis, string> = {
-  valuation: "Automated valuations seen in this browser, not a full history. Points are evenly spaced, so read the dates for the time between them.",
+  valuation: "Computer estimates seen in this browser, not a full history. Points are evenly spaced, so read the dates for the time between them.",
   entered: "Prices you saved, not valuations. Points are evenly spaced, so read the dates for the time between them.",
 };
 
 function missingValueCopy({ record, value }: HomeMonitor): { title: string; text: string } {
   if (value.basis === "entered") return { title: "No price entered yet", text: "This home still holds the starting figures, which say nothing about it. Enter its price and rent, then save the changes under My Properties." };
-  if (record.status === "pending") return { title: "No valuation yet", text: "This home has not finished its first sync." };
-  if (record.status === "failed") return { title: "No valuation", text: "The sync for this home failed, so no valuation arrived." };
-  return { title: "No valuation", text: "No automated valuation came with the last sync." };
+  if (record.status === "pending") return { title: "No valuation yet", text: "This home has not finished its first update." };
+  if (record.status === "failed") return { title: "No valuation", text: "The update for this home failed, so no valuation arrived." };
+  return { title: "No valuation", text: "No computer estimate came with the last update." };
 }
 
 function historySentence({ history, value: { basis } }: HomeMonitor): string {

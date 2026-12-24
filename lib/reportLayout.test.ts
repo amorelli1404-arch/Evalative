@@ -117,18 +117,18 @@ describe("visibleSections and omittedLine", () => {
   test("names every part left out, and says nothing when none is", () => {
     const layout = withSectionHidden(withSectionHidden(EMPTY_REPORT_LAYOUT, "market", true), "comparables", true);
 
-    expect(omittedLine(layout)).toBe("Left out by the person who prepared this report: part 4 (Comparable evidence), part 8 (Local market conditions).");
+    expect(omittedLine(layout)).toBe("Left out by the person who prepared this report: part 4 (Similar home evidence), part 8 (Local market conditions).");
     expect(omittedLine(EMPTY_REPORT_LAYOUT)).toBeNull();
     expect(omittedLine({ ...EMPTY_REPORT_LAYOUT, hidden: ["overview"] })).toBeNull();
   });
 });
 
 describe("coverFigures", () => {
-  test("says the estimate rests on sample comparables for a home kept in this browser", () => {
-    expect(coverFigures(report({ isDemo: true }, REPORT_OWN_TAG))[0].label).toBe("Estimated value (sample comparables)");
+  test("says the estimate rests on sample homes for a home kept in this browser", () => {
+    expect(coverFigures(report({ isDemo: true }, REPORT_OWN_TAG))[0].label).toBe("Estimated value (sample homes)");
   });
 
-  test("keeps the plain label for the sample and for a synced home", () => {
+  test("keeps the plain label for the sample and for a loaded home", () => {
     expect(coverFigures(report({ isDemo: true }, REPORT_DEMO_TAG))[0].label).toBe("Estimated value");
     expect(coverFigures(report())[0].label).toBe("Estimated value");
   });

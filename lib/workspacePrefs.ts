@@ -24,7 +24,7 @@ export const HOME_WIDGETS = {
   portfolio: { label: "Portfolio value", description: "Combined value, equity and a month's rent", width: "full" },
   properties: { label: "Properties", description: "Each property with its value and quick actions", width: "full" },
   clients: { label: "Clients", description: "Properties grouped by client", width: "full" },
-  attention: { label: "Needs attention", description: "Triggered alerts, failed syncs and homes that lose money each month", width: "half" },
+  attention: { label: "Needs attention", description: "Triggered alerts, failed updates and homes that lose money each month", width: "half" },
   followUps: { label: "Follow-ups", description: "Your own reminders with due dates", width: "half" },
   updates: { label: "Your Property Intelligence", description: "Value, rent and market changes, and the scenarios, plans and reports you saved", width: "half" },
   opportunities: { label: "Opportunities", description: "Your properties ranked by rental yield", width: "half" },

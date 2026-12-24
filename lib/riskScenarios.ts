@@ -76,7 +76,7 @@ function buildShocks(base: InvestmentScenarioInputs, baseOutput: InvestmentScena
     {
       id: "vacancy",
       title: `${RISK_SHOCKS.emptyMonths} more empty months a year`,
-      change: `The vacancy allowance goes from ${percent(vacancy)} to ${percent(shockedVacancy)} of the rent.`,
+      change: `The allowance for empty months goes from ${percent(vacancy)} to ${percent(shockedVacancy)} of the rent.`,
       output: run({ ...base, vacancyPercent: shockedVacancy }),
     },
     {

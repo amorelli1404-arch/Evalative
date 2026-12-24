@@ -56,8 +56,8 @@ function RenovationReturn({ propertyId, onNavigate }: RenovationROIProps & { pro
         className=""
         level="view"
         eyebrow="Renovation return"
-        title="How much of the cost comes back at sale?"
-        description="Each project's estimated cost beside what a sale is estimated to return. Recovering the cost is not a profit, and no recovery is guaranteed."
+        title="How much would you get back when you sell?"
+        description="What each project may cost, next to what it may add to the sale price. Getting your money back is not a profit, and it is not guaranteed."
       />
 
       {plan.isSaveRefused && (
@@ -72,7 +72,7 @@ function RenovationReturn({ propertyId, onNavigate }: RenovationROIProps & { pro
         <SourceNote>
           Starting costs and recovery rates are published US national averages, named under each project, not local quotes: replace them with a
           contractor&apos;s quote and a local agent&apos;s view of the value added. The landscape figure is an estimate by landscape professionals
-          and REALTORS, not a record of sales.{canConnect && " Connect a real property for this address's own figures under Scenarios, Real-data evaluation."}
+          and REALTORS, not a record of sales.{canConnect && " Connect a real property for this address's own figures under Scenarios, Ask about your home."}
           Nothing here inspects the home: wiring, plumbing, damp and structure cannot be judged from a photo or a survey. Kept in this browser for this property.
         </SourceNote>
       </div>

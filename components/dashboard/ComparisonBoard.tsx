@@ -27,8 +27,8 @@ interface MetricCopy {
 }
 
 const METRICS: MetricCopy[] = [
-  { key: "grossYieldPercent", label: "Gross yield", tab: "Yield", format: (v) => `${v.toFixed(1)}%` },
-  { key: "monthlyCashFlow", label: "Monthly cash flow", tab: "Cash flow", format: formatSignedCurrency },
+  { key: "grossYieldPercent", label: "Return before costs", tab: "Yield", format: (v) => `${v.toFixed(1)}%` },
+  { key: "monthlyCashFlow", label: "Money left each month", tab: "Money left", format: formatSignedCurrency },
   { key: "valuePerSqft", label: "Value per sq ft", tab: "Per sq ft", format: (v) => `$${Math.round(v)}` },
   { key: "value", label: "Estimated value", tab: "Value", format: formatCurrency },
   { key: "monthlyRent", label: "Monthly rent", tab: "Rent", format: formatCurrency },
@@ -112,8 +112,8 @@ const TABLE_METRICS: { key: RankMetric; label: string }[] = [
   { key: "value", label: "Estimated value" },
   { key: "valuePerSqft", label: "Per sq ft" },
   { key: "monthlyRent", label: "Rent" },
-  { key: "grossYieldPercent", label: "Gross yield" },
-  { key: "monthlyCashFlow", label: "Cash flow" },
+  { key: "grossYieldPercent", label: "Return before costs" },
+  { key: "monthlyCashFlow", label: "Money left" },
   { key: "equity", label: "Equity" },
 ];
 const capitalise = (text: string) => text.charAt(0).toUpperCase() + text.slice(1);
@@ -175,8 +175,8 @@ export default function ComparisonBoard({ rows, activeId, onOpen }: ComparisonTa
         <div className="mt-4 max-w-4xl">
           <SourceNote>
             A small square marks the best figure in its column (for price per square foot, the lowest).{" "}
-            {onOpen ? "Values are each property's RentCast automated valuation; rent is its RentCast rent estimate." : "These homes are invented examples."} Cash flow applies
-            Evalative&apos;s standard allowances for management, vacancy, maintenance, tax and insurance plus the mortgage balance and
+            {onOpen ? "Values are each property's RentCast computer estimate; rent is its RentCast rent estimate." : "These homes are invented examples."} Cash flow applies
+            Evalative&apos;s standard allowances for management, empty months, maintenance, tax and insurance plus the mortgage balance and
             rate you entered for that property. That is the same basis for every row, so it can differ from your own Investment
             model. &quot;—&quot; means that figure isn&apos;t available yet, and it ranks last.
             {onOpen && " Analyze a property to see its full assessment, valuation spectrum and scenarios."}

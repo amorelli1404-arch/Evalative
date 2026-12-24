@@ -85,7 +85,7 @@ function PropertyName({ property }: { property: PortfolioProperty }) {
       {property.address_line1}, {property.city}, {property.state}
       {property.data_sync_status !== "synced" && (
         <span className="ml-2 whitespace-nowrap" style={{ ...TYPE.source, color: COLORS.ochre }}>
-          {property.data_sync_status === "pending" ? "Syncing" : "Sync failed"}
+          {property.data_sync_status === "pending" ? "Loading" : "Update failed"}
         </span>
       )}
     </>
@@ -108,8 +108,8 @@ function portfolioColumns(onGroupChange?: GroupChangeHandler): DataTableColumn<P
     { key: "value", label: "Current value", isNumeric: true, color: COLORS.ink, cell: (p) => estimate(p.current_value) },
     { key: "equity", label: "Equity", isNumeric: true, color: COLORS.ink, cell: (p) => estimate(p.estimated_equity) },
     { key: "rent", label: "Monthly rent", isNumeric: true, cell: (p) => money(p.monthly_rent) },
-    { key: "cashFlow", label: "Net cash flow", isNumeric: true, cell: (p) => <CashFlow value={p.monthly_net_cash_flow} /> },
-    { key: "yield", label: "Gross yield", isNumeric: true, cell: (p) => (p.gross_rental_yield_pct !== null ? formatPercent(p.gross_rental_yield_pct) : "—") },
+    { key: "cashFlow", label: "Money left", isNumeric: true, cell: (p) => <CashFlow value={p.monthly_net_cash_flow} /> },
+    { key: "yield", label: "Return before costs", isNumeric: true, cell: (p) => (p.gross_rental_yield_pct !== null ? formatPercent(p.gross_rental_yield_pct) : "—") },
     { key: "history", label: "History", isNumeric: true, cell: (p) => <EvaluationCount propertyId={p.property_id} /> },
   ];
 }

@@ -17,7 +17,7 @@ describe("buildDemoMarketIntelligence", () => {
     expect(parsed.success && parsed.data).toEqual(intelligence);
   });
 
-  it("fills every rental comparable field the rent evidence and the map read", () => {
+  it("fills every rental similar home field the rent evidence and the map read", () => {
     expect(intelligence.rental_comparables.length).toBeGreaterThanOrEqual(5);
     intelligence.rental_comparables.forEach((comp) => {
       expect(comp.formatted_address.indexOf("Sample data")).toBe(0);
@@ -40,7 +40,7 @@ describe("buildDemoMarketIntelligence", () => {
     expect(Math.abs((summary?.impliedRent ?? 0) - demoRent) / demoRent).toBeLessThan(0.02);
   });
 
-  it("sizes rents from the living area, not from the user's rent assumption", () => {
+  it("sizes rents from the living area, not from the user's rent figure", () => {
     const smaller = buildDemoMarketIntelligence({ ...DEFAULT_ASSUMPTIONS, livingAreaSqft: 950 });
     const otherRent = buildDemoMarketIntelligence({ ...DEFAULT_ASSUMPTIONS, monthlyRent: 9000 });
 

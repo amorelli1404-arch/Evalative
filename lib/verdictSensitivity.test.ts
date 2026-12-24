@@ -95,7 +95,7 @@ describe("findVerdictChanges", () => {
 });
 
 describe("VERDICT_ASSUMPTION_KEYS", () => {
-  test("every assumption left off the list leaves the score and rating untouched when it moves", () => {
+  test("every figure left off the list leaves the score and rating untouched when it moves", () => {
     const listed: readonly string[] = VERDICT_ASSUMPTION_KEYS;
     const unlisted = (Object.keys(DEFAULT_ASSUMPTIONS) as (keyof PropertyAssumptions)[]).filter((key) => !listed.includes(key));
     const baseline = assessProperty(DEFAULT_ASSUMPTIONS, REAL_BASIS).assessment;
@@ -114,7 +114,7 @@ describe("VERDICT_ASSUMPTION_KEYS", () => {
     }
   });
 
-  test("every assumption on the list changes at least one figure the assessment is built from", () => {
+  test("every figure on the list changes at least one figure the assessment is built from", () => {
     const baseline = assessProperty(DEFAULT_ASSUMPTIONS, REAL_BASIS);
 
     for (const key of VERDICT_ASSUMPTION_KEYS) {
@@ -187,7 +187,7 @@ const COMPLETE_ASSUMPTIONS: PropertyAssumptions = { ...DEFAULT_ASSUMPTIONS, mont
 const keysOf = (items: MissingInformationItem[]) => items.map((i) => i.key);
 
 describe("listMissingInformation", () => {
-  test("is empty when the property is synced, fully valued and every cost is entered", () => {
+  test("is empty when the property is loaded, fully valued and every cost is entered", () => {
     const items = listMissingInformation({ evidence: COMPLETE_EVIDENCE, assumptions: COMPLETE_ASSUMPTIONS, rentEstimate: 2500 });
 
     expect(items).toEqual([]);
@@ -209,7 +209,7 @@ describe("listMissingInformation", () => {
     expect(items[0].tab).toBe("properties");
   });
 
-  test("reports a sync that is pending or failed instead of a missing property", () => {
+  test("reports a update that is pending or failed instead of a missing property", () => {
     const base = { assumptions: COMPLETE_ASSUMPTIONS, rentEstimate: 2500 };
 
     const pending = listMissingInformation({ ...base, evidence: { ...SAMPLE_EVIDENCE, status: "syncing" } });
@@ -219,7 +219,7 @@ describe("listMissingInformation", () => {
     expect(keysOf(failed)).toEqual(["sync_failed"]);
   });
 
-  test("does not say an own home's figures describe the sample, only that its comparables do", () => {
+  test("does not say an own home's figures describe the sample, only that its similar homes do", () => {
     const [first] = listMissingInformation({ evidence: SAMPLE_EVIDENCE, assumptions: COMPLETE_ASSUMPTIONS, hasOwnFigures: true });
 
     expect(first.key).toBe("no_property");
@@ -227,7 +227,7 @@ describe("listMissingInformation", () => {
     expect(first.whyItMatters).not.toContain("describes a sample home");
   });
 
-  test("says when a synced property has no automated valuation and the estimate rests on comparables", () => {
+  test("says when a loaded property has no computer estimate and the estimate rests on similar homes", () => {
     const evidence: EvidenceCompleteness = { ...COMPLETE_EVIDENCE, usingRealAvm: false, confidence: null, rangeLow: null, rangeHigh: null };
 
     const items = listMissingInformation({ evidence, assumptions: COMPLETE_ASSUMPTIONS, rentEstimate: 2500 });
@@ -235,7 +235,7 @@ describe("listMissingInformation", () => {
     expect(keysOf(items)).toEqual(["no_avm"]);
   });
 
-  test("flags an automated valuation that came without a range or a confidence", () => {
+  test("flags a computer estimate that came without a range or a confidence", () => {
     const evidence: EvidenceCompleteness = { ...COMPLETE_EVIDENCE, rangeHigh: null, confidence: null };
 
     const items = listMissingInformation({ evidence, assumptions: COMPLETE_ASSUMPTIONS, rentEstimate: 2500 });
@@ -243,7 +243,7 @@ describe("listMissingInformation", () => {
     expect(keysOf(items)).toEqual(["no_avm_range", "no_avm_confidence"]);
   });
 
-  test("flags no estimate at all, and too few comparables, when none are included", () => {
+  test("flags no estimate at all, and too few similar homes, when none are included", () => {
     const evidence: EvidenceCompleteness = { ...SAMPLE_EVIDENCE, status: "synced", estimatedValue: null, compRange: null };
 
     const items = listMissingInformation({ evidence, assumptions: COMPLETE_ASSUMPTIONS, rentEstimate: 2500 });
@@ -252,7 +252,7 @@ describe("listMissingInformation", () => {
     expect(items.every((i) => i.tab === "cma")).toBe(true);
   });
 
-  test("counts comparables against the documented minimum", () => {
+  test("counts similar homes against the documented minimum", () => {
     const at = { ...COMPLETE_EVIDENCE, compRange: { count: MIN_COMPARABLES_FOR_ESTIMATE } };
     const below = { ...COMPLETE_EVIDENCE, compRange: { count: MIN_COMPARABLES_FOR_ESTIMATE - 1 } };
     const base = { assumptions: COMPLETE_ASSUMPTIONS, rentEstimate: 2500 };
@@ -261,7 +261,7 @@ describe("listMissingInformation", () => {
     expect(keysOf(listMissingInformation({ ...base, evidence: below }))).toEqual(["few_comparables"]);
   });
 
-  test("notices an asking price that is still the automated valuation", () => {
+  test("notices an asking price that is still the computer estimate", () => {
     const evidence = { ...COMPLETE_EVIDENCE, askingPrice: COMPLETE_EVIDENCE.estimatedValue as number };
 
     const items = listMissingInformation({ evidence, assumptions: COMPLETE_ASSUMPTIONS, rentEstimate: 2500 });
@@ -331,7 +331,7 @@ describe("suggestNextAction", () => {
 
     expect(action).toMatchObject({ kind, tab, change: null });
     expect(action.text).toContain(says);
-    expect(action.text).toContain("comparables here are samples");
+    expect(action.text).toContain("similar homes here are samples");
   });
 
   test("asks for the price and rent while both are still starting figures", () => {
@@ -379,7 +379,7 @@ describe("suggestNextAction", () => {
 
     expect(action.kind).toBe("check_valuation");
     expect(action.tab).toBe("valuation");
-    expect(action.text).toContain("too thin to support a Buy");
+    expect(action.text).toContain("too little evidence");
   });
 
   test("does not mention a Buy when the evidence is thin but the verdict was not capped", () => {
@@ -420,7 +420,7 @@ describe("suggestNextAction", () => {
     expect(rate.change?.lever).toBe("rate");
   });
 
-  test("for a Buy, suggests a stress test and carries the nearest change that would weaken it", () => {
+  test("for a Buy, suggests a what-if test and carries the nearest change that would weaken it", () => {
     const strong = { ...DEFAULT_ASSUMPTIONS, homeValue: 360000, monthlyRent: 3000 };
     const input = assessed(strong, REAL_BASIS);
     const weakening = input.changes.filter((c) => c.direction === "weakens");
@@ -445,7 +445,7 @@ describe("suggestNextAction", () => {
     expect(action.text).toContain(missing[0].whyItMatters);
   });
 
-  test("with no change in reach and nothing missing, suggests reviewing the assumptions", () => {
+  test("with no change in reach and nothing missing, suggests reviewing the figures", () => {
     const { assessment } = assessProperty(DEFAULT_ASSUMPTIONS, REAL_BASIS);
 
     const action = suggestNextAction({ assessment, changes: [], missing: [], status: "synced" });
@@ -483,7 +483,7 @@ describe("sample data and the verdict", () => {
     expect(real.rating).toBe("buy");
     expect(sample.rating).toBe("hold");
     expect(sample.isCapped).toBe(true);
-    expect(sample.capReason).toContain("sample data");
+    expect(sample.capReason).toContain("example figures");
     expect(sample.score).toBe(real.score);
   });
 
@@ -507,7 +507,7 @@ describe("sample data and the verdict", () => {
     const action = suggestNextAction({ assessment: assessed.assessment, changes: [], missing: [], status: "synced" });
 
     expect(action.kind).toBe("check_valuation");
-    expect(action.text).toContain("sample data");
-    expect(action.text).not.toContain("too thin");
+    expect(action.text).toContain("example figures");
+    expect(action.text).not.toContain("too little");
   });
 });

@@ -70,7 +70,7 @@ export function homeTiles(record: PropertyRecord, onOpen: OpenRecord): Tile[] {
     },
     { key: "equity", icon: "key", label: "Equity", value: record.equity, format: formatEstimate, note: record.equity === null ? (isOwn ? "Needs a price and your loan" : missing) : "Value less what you owe", opens: "Opens the investment view", onOpen: () => onOpen(record, "financial") },
     { key: "rent", icon: "reports", label: "Monthly rent", value: record.monthlyRent, format: perMonth, note: record.monthlyRent === null ? missing : isOwn ? "The rent you entered" : "Estimated rent", opens: "Opens the rental view", onOpen: () => onOpen(record, "rental") },
-    { key: "cash", icon: "cash", label: "Cash flow", value: record.monthlyCashFlow, format: (value) => `${formatSignedCurrency(value)}/mo`, color: cashColor(record.monthlyCashFlow), note: record.monthlyCashFlow === null ? (isOwn ? "Needs a price and a rent" : missing) : "After the mortgage and costs", opens: "Opens the investment view", onOpen: () => onOpen(record, "financial") },
+    { key: "cash", icon: "cash", label: "Money left", value: record.monthlyCashFlow, format: (value) => `${formatSignedCurrency(value)}/mo`, color: cashColor(record.monthlyCashFlow), note: record.monthlyCashFlow === null ? (isOwn ? "Needs a price and a rent" : missing) : "After the mortgage and costs", opens: "Opens the investment view", onOpen: () => onOpen(record, "financial") },
   ];
 }
 
@@ -86,7 +86,7 @@ function portfolioTiles(records: readonly PropertyRecord[], onNavigate: (view: T
     { key: "count", icon: "properties", label: "Properties", value: records.length, format: String, note: kept, ...list },
     { key: "value", icon: "home", label: "Combined value", value: value.total, format: formatEstimate, note: `${totalBasis(value)}${!hasOwn ? "" : ownCount === records.length ? ", at the prices you entered" : ", some at the price you entered"}`, ...list },
     { key: "equity", icon: "key", label: "Combined equity", value: equity.total, format: formatEstimate, note: totalBasis(equity), ...list },
-    { key: "cash", icon: "cash", label: "Monthly cash flow", value: cash.total, format: (total) => `${formatSignedCurrency(total)}/mo`, color: cashColor(cash.total), note: totalBasis(cash), ...list },
+    { key: "cash", icon: "cash", label: "Money left each month", value: cash.total, format: (total) => `${formatSignedCurrency(total)}/mo`, color: cashColor(cash.total), note: totalBasis(cash), ...list },
   ];
 }
 

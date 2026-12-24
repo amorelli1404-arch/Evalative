@@ -30,7 +30,7 @@ export interface SourceMetaOptions {
 }
 
 export const DATE_NOT_REPORTED = "date not reported";
-export const DEMO_LIMITATION = "Illustrative figures, not a real address. Connect a property to replace them.";
+export const DEMO_LIMITATION = "Example figures, not a real address. Connect a property to replace them.";
 
 const MONTH_ABBREVIATIONS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 const DATE_ONLY_PATTERN = /^(\d{4})-(\d{2})-(\d{2})$/;

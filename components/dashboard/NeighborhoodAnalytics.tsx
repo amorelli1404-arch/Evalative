@@ -94,29 +94,29 @@ function Demographics({ stats, homeValue, isDemo }: { stats: NeighborhoodStats |
   return (
     <>
       <StatGrid label="The neighborhood" className={SIX_FIGURES}>
-        <FigureTile label="Median home value" value={stats.median_home_value} format={money} />
-        <FigureTile label="Median household income" value={stats.median_household_income} format={money} />
-        <FigureTile label="Median gross rent" value={stats.median_gross_rent} format={(rent) => `${money(rent)}/mo`} />
+        <FigureTile label="Typical home value" value={stats.median_home_value} format={money} />
+        <FigureTile label="Typical household income" value={stats.median_household_income} format={money} />
+        <FigureTile label="Typical gross rent" value={stats.median_gross_rent} format={(rent) => `${money(rent)}/mo`} />
         <FigureTile label="Owner-occupied homes" value={stats.owner_occupied_share} format={(share) => formatPercent(share * 100, 0)} />
         <FigureTile label="Typical property tax bill" value={stats.median_real_estate_taxes} format={(taxes) => `${money(taxes)}/yr`} />
         <FigureTile
           label="Effective tax rate"
           value={stats.effective_tax_rate_pct}
           format={(rate) => formatPercent(rate, 2)}
-          note={stats.estimated_annual_property_tax !== null ? `≈ ${money(stats.estimated_annual_property_tax)}/yr on this home's automated valuation` : null}
+          note={stats.estimated_annual_property_tax !== null ? `≈ ${money(stats.estimated_annual_property_tax)}/yr on this home's computer estimate` : null}
         />
       </StatGrid>
       {stats.median_home_value !== null && homeValue > 0 && (
         <p className="mt-3" style={{ ...TYPE.body, color: COLORS.ink }}>
           Your price of {formatCurrency(homeValue)} is <strong style={{ ...TYPE.figure, fontWeight: 600 }}>{Math.round((homeValue / stats.median_home_value) * 100)}%</strong> of the
-          tract&apos;s median home value.
+          tract&apos;s typical home value.
         </p>
       )}
       <Disclosure summary="About these figures">
         {isDemo ? "The figures above are sample data. For a connected property they are " : ""}
         Census American Community Survey 5-year estimates{isDemo ? "" : ` (${stats.acs_year})`} for this home&apos;s census tract: owners&apos; own
-        estimates averaged over five years, so they lag the market. The effective tax rate is the tract&apos;s median tax bill ÷ its
-        median home value; your actual bill depends on the assessed value and local exemptions.
+        estimates averaged over five years, so they lag the market. The effective tax rate is the tract&apos;s typical tax bill ÷ its
+        typical home value; your actual bill depends on the assessed value and local exemptions.
       </Disclosure>
       <SourceNote>{endSentence(stats.attribution)}</SourceNote>
     </>
@@ -133,7 +133,7 @@ function ConditionsReading({ market, label }: { market: MarketConditions; label:
         </ul>
       )}
       <Disclosure summary="How this reading is made">
-        Three signals from this ZIP&apos;s latest month: median days on market (under {MARKET_CONDITION_RULES.fastDomDays} favors
+        Three signals from this ZIP&apos;s latest month: typical days on market (under {MARKET_CONDITION_RULES.fastDomDays} favors
         sellers, over {MARKET_CONDITION_RULES.slowDomDays} favors buyers), the share of listings with a price cut (under{" "}
         {MARKET_CONDITION_RULES.lowPriceCutSharePercent}% / over {MARKET_CONDITION_RULES.highPriceCutSharePercent}%), and pending
         sales ÷ active listings (above {MARKET_CONDITION_RULES.highPendingRatio} / below {MARKET_CONDITION_RULES.lowPendingRatio}).
@@ -149,11 +149,11 @@ function Momentum({ market }: { market: MarketConditions | null }) {
   return (
     <>
       {market.conditions_label && <ConditionsReading market={market} label={market.conditions_label} />}
-      <StatGrid label="Market momentum" className={SIX_FIGURES}>
-        <FigureTile label="Median days on market" value={market.median_days_on_market} format={(days) => `${Math.round(days)} days`} note={signedPct(market.median_days_on_market_yoy_pct)} />
+      <StatGrid label="How fast homes are selling" className={SIX_FIGURES}>
+        <FigureTile label="Typical days on market" value={market.median_days_on_market} format={(days) => `${Math.round(days)} days`} note={signedPct(market.median_days_on_market_yoy_pct)} />
         <FigureTile label="Active listings" value={market.active_listing_count} format={count} note={signedPct(market.active_listing_count_yoy_pct)} />
-        <FigureTile label="Median listing price" value={market.median_listing_price} format={money} note={signedPct(market.median_listing_price_yoy_pct)} />
-        <FigureTile label="Median listing price per sq ft" value={market.median_listing_price_per_sqft} format={money} />
+        <FigureTile label="Typical listing price" value={market.median_listing_price} format={money} note={signedPct(market.median_listing_price_yoy_pct)} />
+        <FigureTile label="Typical listing price per sq ft" value={market.median_listing_price_per_sqft} format={money} />
         <FigureTile label="Listings with a price cut" value={market.price_reduced_share} format={(share) => formatPercent(share * 100, 0)} />
         <FigureTile label="Pending ÷ active listings" value={market.pending_ratio} format={(ratio) => ratio.toFixed(2)} />
       </StatGrid>
@@ -209,8 +209,8 @@ export default function NeighborhoodAnalytics({ onNavigate }: PanelProps) {
     <div>
       <SectionHeader
         level="view"
-        eyebrow="Market research"
-        title="What is this neighborhood like, and which way is it moving?"
+        eyebrow="Neighborhood"
+        title="What is this neighborhood like?"
         description="Flood risk, who lives here and what homes cost, and how fast the local market is selling, from free public records."
       />
       {sourced.isLoading ? <NeighborhoodSkeleton /> : (
@@ -237,7 +237,7 @@ export function NeighborhoodReport({ report, homeValue, isDemo = false }: { repo
       <Card titleId="tract-title" title="The neighborhood" tag={tag} action={<ScopeTag>Census tract</ScopeTag>}>
         <Demographics stats={report.neighborhood} homeValue={homeValue} isDemo={isDemo} />
       </Card>
-      <Card titleId="momentum-title" title="Market momentum" tag={tag} action={<ScopeTag>{report.market_conditions ? `ZIP code ${report.market_conditions.zip_code}` : "ZIP code"}</ScopeTag>}>
+      <Card titleId="momentum-title" title="How fast homes are selling" tag={tag} action={<ScopeTag>{report.market_conditions ? `ZIP code ${report.market_conditions.zip_code}` : "ZIP code"}</ScopeTag>}>
         <Momentum market={report.market_conditions} />
       </Card>
       <SourceNote>

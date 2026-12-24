@@ -26,7 +26,7 @@ describe("buildDemoSalesComparison", () => {
     expect(byAsking(437000).living_area_adjustment).toBe(0);
   });
 
-  it("adjusts a smaller comparable up and a larger one down for living area", () => {
+  it("adjusts a smaller similar home up and a larger one down for living area", () => {
     expect(byAsking(392000).living_area_adjustment).toBeGreaterThan(0);
     expect(byAsking(451000).living_area_adjustment).toBeLessThan(0);
   });
@@ -43,7 +43,7 @@ describe("buildDemoSalesComparison", () => {
     undated.comparables.forEach((c) => expect(c.time_adjustment).toBe(0));
   });
 
-  it("makes no room adjustment when a comparable's room counts are unknown", () => {
+  it("makes no room adjustment when a similar home's room counts are unknown", () => {
     const unknown = buildDemoSalesComparison({ ...input, comparables: comparables.map((c) => ({ ...c, bedrooms: null, bathrooms: null })) });
 
     unknown.comparables.forEach((c) => {
@@ -52,7 +52,7 @@ describe("buildDemoSalesComparison", () => {
     });
   });
 
-  it("keeps the sample comparables within the adjustment guidelines", () => {
+  it("keeps the sample homes within the adjustment guidelines", () => {
     grid.comparables.forEach((c) => {
       expect(c.within_adjustment_guidelines).toBe(true);
       expect(Math.abs(c.net_adjustment_pct)).toBeLessThanOrEqual(SALES_COMPARISON_RULES.netAdjustmentLimitPercent);
@@ -60,7 +60,7 @@ describe("buildDemoSalesComparison", () => {
     });
   });
 
-  it("halves the weight of a comparable that breaks the guidelines", () => {
+  it("halves the weight of a similar home that breaks the guidelines", () => {
     const tiny = { ...comparables[0], square_footage: 600, bedrooms: 1, bathrooms: 1, correlation: 0.5 };
 
     const result = buildDemoSalesComparison({ ...input, comparables: [tiny] });
@@ -82,13 +82,13 @@ describe("buildDemoSalesComparison", () => {
     expect(Math.abs((grid.reconciled_value as number) - ((avmValue as number) * (1 - expectedShare) + (grid.indicated_value as number) * expectedShare))).toBeLessThanOrEqual(1);
   });
 
-  it("gives the comparables less say when there are fewer than three of them", () => {
+  it("gives the similar homes less say when there are fewer than three of them", () => {
     const one = buildDemoSalesComparison({ ...input, comparables: comparables.slice(0, 1) });
 
     expect(one.comp_weight_in_reconciliation).toBeCloseTo(grid.comp_weight_in_reconciliation / 3, 3);
   });
 
-  it("relies on the comparables alone when there is no automated valuation", () => {
+  it("relies on the similar homes alone when there is no computer estimate", () => {
     const result = buildDemoSalesComparison({ ...input, avmValue: null, avmConfidence: null });
 
     expect(result.comp_weight_in_reconciliation).toBe(1);
@@ -106,7 +106,7 @@ describe("buildDemoSalesComparison", () => {
     expect(result.comp_weight_in_reconciliation).toBe(0);
   });
 
-  it("shows at most the published number of comparables", () => {
+  it("shows at most the published number of similar homes", () => {
     const many = comparables.concat(comparables).concat(comparables);
 
     expect(buildDemoSalesComparison({ ...input, comparables: many }).comparables.length).toBe(SALES_COMPARISON_RULES.maxCompsInGrid);
@@ -121,7 +121,7 @@ describe("buildDemoSalesComparison", () => {
     expect(timeAdjustmentLabel(grid.time_adjustment_source)).toMatch(/demo price index/);
   });
 
-  it("does not mutate the comparables it is given", () => {
+  it("does not mutate the similar homes it is given", () => {
     const before = JSON.stringify(comparables);
 
     buildDemoSalesComparison(input);

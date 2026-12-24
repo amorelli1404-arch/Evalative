@@ -108,7 +108,7 @@ function useCommands(scope: CommandScope, { onNavigate, onAddProperty, onPrint, 
         detail: record.value === null ? record.statusLabel : formatEstimate(record.value), dot: RECORD_STATUS_COLOR[record.status],
         run: () => { openRecord(record.id); onNavigate("overview"); },
       })),
-      { id: "property:sample", group: "Properties", label: "Sample property", keywords: "demo example", detail: "Illustrative figures", dot: COLORS.ochre, run: () => { openRecord(null); onNavigate("overview"); } },
+      { id: "property:sample", group: "Properties", label: "Sample property", keywords: "demo example", detail: "Example figures", dot: COLORS.ochre, run: () => { openRecord(null); onNavigate("overview"); } },
       { id: "action:add", group: "Actions", label: "Add a property", keywords: "new address connect", icon: "plus", run: onAddProperty },
     ];
     if (scope === "properties") return properties;

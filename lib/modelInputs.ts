@@ -37,7 +37,7 @@ export const MODEL_INPUT_GROUPS: readonly ModelInputGroup[] = [
     keys: ["annualPropertyTaxPercent", "annualInsurance"],
     advanced: ["annualHoa", "annualMaintenancePercent", "managementPercent", "annualCostInflationPercent"],
   },
-  { key: "exit", title: "Exit", keys: ["holdingYears", "annualAppreciationPercent"], advanced: ["sellingCostPercent"] },
+  { key: "exit", title: "Selling", keys: ["holdingYears", "annualAppreciationPercent"], advanced: ["sellingCostPercent"] },
 ];
 
 export interface ModelInputCopy {
@@ -48,25 +48,25 @@ export interface ModelInputCopy {
 
 /** The name beside each box and the unit inside it. */
 export const MODEL_INPUT_COPY: Record<AssumptionKey, ModelInputCopy> = {
-  homeValue: { label: "Asking / purchase price", prefix: "$" },
+  homeValue: { label: "Price of the home", prefix: "$" },
   livingAreaSqft: { label: "Living area", suffix: "sq ft" },
-  monthlyRent: { label: "Market rent", prefix: "$", suffix: "/mo" },
+  monthlyRent: { label: "Monthly rent", prefix: "$", suffix: "/mo" },
   interestRatePercent: { label: "Interest rate", suffix: "%" },
   loanTermYears: { label: "Loan term", suffix: "years" },
   downPaymentPercent: { label: "Down payment", suffix: "%" },
-  annualHoa: { label: "HOA", prefix: "$", suffix: "/yr" },
+  annualHoa: { label: "HOA fees", prefix: "$", suffix: "/yr" },
   annualInsurance: { label: "Insurance", prefix: "$", suffix: "/yr" },
-  annualMaintenancePercent: { label: "Maintenance, of value", suffix: "%/yr" },
+  annualMaintenancePercent: { label: "Upkeep, of value", suffix: "%/yr" },
   annualPropertyTaxPercent: { label: "Property tax", suffix: "%/yr" },
-  annualAppreciationPercent: { label: "Appreciation", suffix: "%/yr" },
-  holdingYears: { label: "Holding period", suffix: "years" },
+  annualAppreciationPercent: { label: "Home price growth", suffix: "%/yr" },
+  holdingYears: { label: "Years you keep it", suffix: "years" },
   sellingCostPercent: { label: "Selling costs", suffix: "%" },
   renovationBudget: { label: "Renovation budget", prefix: "$" },
-  vacancyPercent: { label: "Vacancy", suffix: "% of rent" },
-  managementPercent: { label: "Management", suffix: "% of rent" },
+  vacancyPercent: { label: "Empty months", suffix: "% of rent" },
+  managementPercent: { label: "Property manager", suffix: "% of rent" },
   closingCostPercent: { label: "Closing costs", suffix: "% of price" },
   annualRentGrowthPercent: { label: "Rent growth", suffix: "%/yr" },
-  annualCostInflationPercent: { label: "Cost inflation", suffix: "%/yr" },
+  annualCostInflationPercent: { label: "Rise in costs", suffix: "%/yr" },
 };
 
 /** The saved scenario whose inputs are exactly the ones on screen, or null when they are not saved under any name. */

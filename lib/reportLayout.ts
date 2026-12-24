@@ -95,7 +95,7 @@ const COVER_ROWS: { section: ReportSectionId; label: string }[] = [
   { section: "verdict", label: "Verdict" },
   { section: "confidence", label: "Reliability" },
 ];
-const OWN_ESTIMATE_LABEL = "Estimated value (sample comparables)";
+const OWN_ESTIMATE_LABEL = "Estimated value (sample homes)";
 
 export function coverFigures(report: ReportDocument): { label: string; value: string }[] {
   // The user's own home among sample comparables: a demo document that does not carry the sample's tag.

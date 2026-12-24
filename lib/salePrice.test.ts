@@ -65,7 +65,7 @@ describe("breakEvenSalePrice", () => {
     expect(breakEvenSalePrice(calculateInvestmentScenario({ ...DEAL, monthlyRent: 20000 }), 7)).toBe(0);
   });
 
-  test("does not depend on the appreciation entered", () => {
+  test("does not depend on the home price growth entered", () => {
     const at = (rate: number) => breakEvenSalePrice(calculateInvestmentScenario({ ...DEAL, annualAppreciationPercent: rate }), 7);
     expect(at(-5)).toBe(at(9));
   });
@@ -84,7 +84,7 @@ describe("salePriceLimits", () => {
     expect(appreciationForSalePrice(350000, limits.max, 7)!).toBeLessThanOrEqual(20);
   });
 
-  test("is null without a price or a holding period", () => {
+  test("is null without a price or a years you keep it", () => {
     expect(salePriceLimits(0, 7, RATE_LIMITS)).toBeNull();
     expect(salePriceLimits(350000, 0, RATE_LIMITS)).toBeNull();
   });
@@ -116,7 +116,7 @@ describe("followSalePrice", () => {
     expect(followSalePrice(target, now, RATE_LIMITS)).toEqual({ kind: "keep" });
   });
 
-  test("solves again when the price or the holding period changes, then settles", () => {
+  test("solves again when the price or the years you keep it changes, then settles", () => {
     for (const change of [{ purchasePrice: 400000 }, { holdingYears: 10 }]) {
       const changed = { ...now, ...change };
       const step = followSalePrice(target, changed, RATE_LIMITS);
@@ -126,7 +126,7 @@ describe("followSalePrice", () => {
     }
   });
 
-  test("lets go when the appreciation was edited directly", () => {
+  test("lets go when the home price growth was edited directly", () => {
     expect(followSalePrice(target, { ...now, appreciationPercent: 3 }, RATE_LIMITS)).toEqual({ kind: "release" });
   });
 

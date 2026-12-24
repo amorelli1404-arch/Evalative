@@ -45,7 +45,7 @@ describe("recordValuation", () => {
     expect(before).toEqual([JUNE]);
   });
 
-  test("ignores a re-sync of a valuation already recorded for that date", () => {
+  test("ignores a re-update of a valuation already recorded for that date", () => {
     const history: ValuationHistory = [JUNE];
 
     expect(recordValuation(history, { ...JUNE, value: 999999 })).toBe(history);

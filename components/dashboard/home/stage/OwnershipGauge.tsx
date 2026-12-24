@@ -52,9 +52,9 @@ function Readings({ record, market }: { record: PropertyRecord; market: Property
     <dl className="mt-4 grid grid-cols-2 gap-2">
       {rate && rate.current_rate_percent !== null
         ? <Tile icon="reports" label="Market rate" value={`${rate.current_rate_percent.toFixed(2)}%`} note={`30-year average${rateDate ? `, ${rateDate}` : ""}`} />
-        : <Tile icon="reports" label="Gross yield" value={record.grossYieldPercent === null ? null : `${record.grossYieldPercent.toFixed(1)}%`} />}
+        : <Tile icon="reports" label="Return before costs" value={record.grossYieldPercent === null ? null : `${record.grossYieldPercent.toFixed(1)}%`} />}
       {market && days !== null
-        ? <Tile icon="market" label="Time to sell" value={`${Math.round(days)} days`} note={`Median of ${market.market_velocity.comp_count} listings`} />
+        ? <Tile icon="market" label="Time to sell" value={`${Math.round(days)} days`} note={`Middle value of ${market.market_velocity.comp_count} listings`} />
         : <Tile icon="overview" label="Per sq ft" value={perSqft === null ? null : `$${Math.round(perSqft).toLocaleString("en-US")}`} />}
     </dl>
   );

@@ -98,7 +98,7 @@ export function RisksCard({ points, grade, onNavigate }: RisksCardProps) {
         <Disclosure summary="How the risk grade is worked out">
           Five signs are checked: monthly cash flow below zero, net income under 1.20x the mortgage payments (<Term term="dscr">debt cover</Term>), an asking
           price more than 3% above the estimated value, a loan above 80% of the price (<Term term="ltv">loan size</Term>), and no
-          allowance for empty months (<Term term="vacancyAllowance">vacancy allowance</Term>). Each adds one point, or two when severe. Two points is Moderate,
+          allowance for empty months (<Term term="vacancyAllowance">what this means</Term>). Each adds one point, or two when severe. Two points is Moderate,
           five is High. These thresholds are Evalative&apos;s own judgment, not a market standard, and the grade does not change the
           verdict score.
         </Disclosure>

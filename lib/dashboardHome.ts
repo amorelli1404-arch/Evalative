@@ -80,11 +80,11 @@ export function accountInsights(records: readonly PropertyRecord[], alerts: read
   }
   const failed = records.filter((record) => record.status === "failed").length;
   if (failed > 0) {
-    insights.push({ id: "failed", tone: "risk", text: `${failed} ${plural(failed, "property", "properties")} could not be synced, so ${plural(failed, "its", "their")} figures are missing.`, target: "properties", actionLabel: "See which" });
+    insights.push({ id: "failed", tone: "risk", text: `${failed} ${plural(failed, "property", "properties")} could not be loaded, so ${plural(failed, "its", "their")} figures are missing.`, target: "properties", actionLabel: "See which" });
   }
   const pending = records.filter((record) => record.status === "pending").length;
   if (pending > 0) {
-    insights.push({ id: "pending", tone: "neutral", text: `${pending} ${plural(pending, "property is", "properties are")} still syncing.`, target: "properties", actionLabel: "See which" });
+    insights.push({ id: "pending", tone: "neutral", text: `${pending} ${plural(pending, "property is", "properties are")} still loading.`, target: "properties", actionLabel: "See which" });
   }
   const withCashFlow = records.filter((record) => record.monthlyCashFlow !== null);
   const losses = withCashFlow.filter((record) => (record.monthlyCashFlow as number) < 0);
@@ -149,7 +149,7 @@ export function orderForHome(records: readonly PropertyRecord[], primaryId: stri
 /** What the headline figure is: an estimate with its date, or the user's own price. */
 export function valueLabel(record: PropertyRecord): string {
   if (record.status === "own") return record.value === null ? "No price entered yet" : "Price you entered, not a valuation";
-  if (record.value === null) return record.status === "failed" ? "No value, because the sync failed" : record.status === "pending" ? "No value until the sync finishes" : "No value yet";
+  if (record.value === null) return record.status === "failed" ? "No value, because the update failed" : record.status === "pending" ? "No value until the update finishes" : "No value yet";
   const date = formatAsOf(record.valuedAt);
   return date ? `Estimated value, ${date}` : "Estimated value, date not recorded";
 }

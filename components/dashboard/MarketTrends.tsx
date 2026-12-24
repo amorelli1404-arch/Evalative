@@ -98,7 +98,7 @@ export function RentalTrendPanel({ trend, isDemo = false }: { trend: RentalTrend
         </>
       ) : (
         <p style={{ ...TYPE.body, color: COLORS.ink }}>
-          Not enough history yet. A rent estimate is recorded on every sync, so this builds up over time.{" "}
+          Not enough history yet. A rent estimate is recorded on every update, so this builds up over time.{" "}
           {trend.points.length === 1 && `Current estimate: ${formatCurrency(trend.points[0].monthly_rent)}.`}
         </p>
       )}
@@ -106,7 +106,7 @@ export function RentalTrendPanel({ trend, isDemo = false }: { trend: RentalTrend
         className="mt-3"
         source="RentCast"
         asOf={trend.points.length > 0 ? trend.points[trend.points.length - 1].recorded_at : null}
-        limitation="The rent estimate is recorded at each sync; a trend needs at least two recordings and nothing is extrapolated from one"
+        limitation="The rent estimate is recorded at each update; a trend needs at least two recordings and nothing is extrapolated from one"
         isDemo={isDemo}
       />
     </div>

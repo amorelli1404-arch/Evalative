@@ -157,7 +157,7 @@ function ScenarioHistorySection({ onNavigate }: Pick<PanelProps, "onNavigate">) 
     <Card
       titleId="scenario-history-title"
       title="Scenario history"
-      description="Every evaluation run for this property, grouped by scenario, so you can see how the verdict changed as the data changed. Running a scenario again never overwrites a past result."
+      description="Every answer you have had for this home, so you can see how it changed over time. Asking again never replaces an earlier answer."
     >
       <SourcedContent sourced={sourced} subject="evaluation history" skeleton={<Skeleton label="Loading evaluation history" variant="rows" rows={4} />} onNavigate={onNavigate}>
         {(entries) => <HistoryGroups entries={entries} />}
@@ -208,7 +208,7 @@ export default function AlertsManager(props: PanelProps) {
         className=""
         level="view"
         eyebrow="History & alerts"
-        title="What are you watching, and what has changed?"
+        title="Your alerts and past answers"
         description="Alerts you set on value, rent or mortgage rates, and every evaluation you have run."
       />
       <AlertsSection {...props} />

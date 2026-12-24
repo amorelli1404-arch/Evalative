@@ -89,7 +89,7 @@ describe("buildIntelligenceFeed", () => {
   test("names the two months behind a market change, skipping a latest month with no figure", () => {
     const conditions = market([["2026-08", 500000], ["2026-09", 510000], ["2026-10", 520200], ["2026-11", null]]);
     const [item] = buildIntelligenceFeed({ ...NOTHING, open: open({ market: conditions }) });
-    expect(item).toMatchObject({ kind: "market", title: "Median asking price in ZIP 78704 up 2.0%", asOf: "2026-10-01", source: "Realtor.com" });
+    expect(item).toMatchObject({ kind: "market", title: "Typical asking price in ZIP 78704 up 2.0%", asOf: "2026-10-01", source: "Realtor.com" });
     expect(item.detail).toContain("October 2026");
     expect(item.detail).toContain("September 2026");
     expect(item.detail).toContain("not completed sales");

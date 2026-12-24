@@ -210,13 +210,13 @@ describe("when storage is blocked", () => {
 describe("live figures", () => {
   const live = { homeValue: 510000, interestRatePercent: 6.1 };
 
-  test("the first sync puts every live figure in and leaves the rest", () => {
+  test("the first update puts every live figure in and leaves the rest", () => {
     const next = applyLiveFigures(edited, live, null);
 
     expect(next).toEqual({ ...edited, ...live });
   });
 
-  test("an asking price typed while the property was still syncing is kept", () => {
+  test("an asking price typed while the property was still loading is kept", () => {
     const next = applyLiveFigures({ ...DEFAULT_ASSUMPTIONS, homeValue: 399000 }, { homeValue: 520000, interestRatePercent: 5.9 }, null);
 
     expect(next.homeValue).toBe(399000);
@@ -231,7 +231,7 @@ describe("live figures", () => {
     expect(parsed?.holdingYears).toBe(40);
   });
 
-  test("a figure the user changed survives the next sync; one left alone follows the data", () => {
+  test("a figure the user changed survives the next update; one left alone follows the data", () => {
     const current = { ...DEFAULT_ASSUMPTIONS, homeValue: 495000, interestRatePercent: 6.1 };
 
     const next = applyLiveFigures(current, { homeValue: 520000, interestRatePercent: 5.9 }, live);

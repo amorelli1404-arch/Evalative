@@ -232,7 +232,7 @@ export default function UpdatesPanel({ onOpen }: UpdatesPanelProps) {
       {isListPending && <Skeleton label="Loading your updates" variant="rows" rows={3} />}
       {list.length === 0 && !isListPending && !isUnavailable && (
         <EmptyState title="Nothing has changed yet">
-          Values, rents and local asking prices are compared with your earlier syncs when you open the workspace. Scenarios, plans and reports you save appear here too.
+          Values, rents and local asking prices are compared with your earlier updates when you open the workspace. Scenarios, plans and reports you save appear here too.
         </EmptyState>
       )}
       {list.length > 0 && (
@@ -249,7 +249,7 @@ export default function UpdatesPanel({ onOpen }: UpdatesPanelProps) {
             </button>
           )}
           <div className="mt-3">
-            <SourceNote>From your last sync and from what this browser remembers. Rent and market items cover the open property only.</SourceNote>
+            <SourceNote>From your last update and from what this browser remembers. Rent and market items cover the open property only.</SourceNote>
           </div>
         </>
       )}

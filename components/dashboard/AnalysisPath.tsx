@@ -31,12 +31,12 @@ function useStepFindings(metrics: WorkspaceMetrics): Record<PathStepKey, string>
         : "No value estimate is available yet.",
     market:
       evidence.status === "synced"
-        ? "Comparable listings, the price trend and the neighborhood around this address."
+        ? "Similar listings, the price trend and the neighborhood around this address."
         : evidence.isSampleData
-          ? "Illustrative local figures until a real property is connected."
+          ? "Example local figures until a real property is connected."
           : "No local figures for this address yet.",
-    investment: `${formatSignedCurrency(Math.round(baseCase.monthlyCashFlow))}/mo cash flow, ${baseCase.cashOnCashReturnPercent === null ? "no cash invested" : `${formatPercent(baseCase.cashOnCashReturnPercent)} cash-on-cash`}.`,
-    rental: `${formatCurrency(assumptions.monthlyRent)}/mo rent, a ${yields.grossYieldPercent.toFixed(1)}% gross yield.`,
+    investment: `${formatSignedCurrency(Math.round(baseCase.monthlyCashFlow))}/mo cash flow, ${baseCase.cashOnCashReturnPercent === null ? "no cash invested" : `${formatPercent(baseCase.cashOnCashReturnPercent)} yearly return on your cash`}.`,
+    rental: `${formatCurrency(assumptions.monthlyRent)}/mo rent, a ${yields.grossYieldPercent.toFixed(1)}% return before costs.`,
     renovation: `${bestProject.label} recoups the most: ${bestProject.roiPercent}% at national-average cost.`,
     scenarios: `${formatSignedCurrency(Math.round(baseCase.netProfit))} over ${assumptions.holdingYears} years on the expected case.`,
     reports: "A summary sheet, the full PDF and a printable overview.",

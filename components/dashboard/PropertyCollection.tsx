@@ -111,8 +111,8 @@ function RecordTable({ records, onOpen }: { records: PropertyRecord[]; onOpen: O
         { key: "client", label: "Client", color: COLORS.inkMuted, cell: (row) => row.client ?? missing },
         { key: "value", label: "Value", isNumeric: true, color: COLORS.ink, cell: (row) => (row.value === null ? missing : formatEstimate(row.value)) },
         { key: "change", label: "Change", isNumeric: true, cell: (row) => (row.movement ? <span style={{ color: movementColor(row.movement.changeAmount) }}>{formatSignedPercent(row.movement.changePercent)}</span> : missing) },
-        { key: "cash", label: "Cash flow / mo", isNumeric: true, cell: (row) => (row.monthlyCashFlow === null ? missing : <span style={{ color: row.monthlyCashFlow < 0 ? COLORS.clay : COLORS.moss }}>{formatSignedCurrency(row.monthlyCashFlow)}</span>) },
-        { key: "yield", label: "Gross yield", isNumeric: true, cell: (row) => (row.grossYieldPercent === null ? missing : formatPercent(row.grossYieldPercent)) },
+        { key: "cash", label: "Money left / mo", isNumeric: true, cell: (row) => (row.monthlyCashFlow === null ? missing : <span style={{ color: row.monthlyCashFlow < 0 ? COLORS.clay : COLORS.moss }}>{formatSignedCurrency(row.monthlyCashFlow)}</span>) },
+        { key: "yield", label: "Return before costs", isNumeric: true, cell: (row) => (row.grossYieldPercent === null ? missing : formatPercent(row.grossYieldPercent)) },
         { key: "valued", label: "Last valued", isNumeric: true, cell: (row) => (row.valuedAt ? formatAsOf(row.valuedAt) ?? missing : missing) },
       ]}
     />
@@ -144,7 +144,7 @@ export default function PropertyCollection({ onOpen }: { onOpen: OpenRecord }) {
           <input type="search" value={query.text} maxLength={80} placeholder="Address, city or client" onChange={(event) => setQuery({ ...query, text: event.target.value })} className="ws-input w-full h-11 pl-9 pr-3 border" style={{ ...INPUT_STYLE, ...TYPE.body }} />
         </label>
         <Choice label="Status" value={query.status} options={STATUS_FILTERS} onChange={(status) => setQuery({ ...query, status: status as PropertyQuery["status"] })} />
-        <Choice label="Cash flow" value={query.cash} options={CASH_FILTERS} onChange={(cash) => setQuery({ ...query, cash: cash as PropertyQuery["cash"] })} />
+        <Choice label="Money left" value={query.cash} options={CASH_FILTERS} onChange={(cash) => setQuery({ ...query, cash: cash as PropertyQuery["cash"] })} />
         {(clients.length > 0 || query.client !== ANY_CLIENT) && <Choice label="Client" value={query.client} options={options} onChange={(client) => setQuery({ ...query, client })} />}
         <span className="hidden md:block flex-1" />
         <span className="flex flex-1 sm:flex-none items-center gap-2 min-w-[205px]">

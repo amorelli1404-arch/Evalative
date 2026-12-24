@@ -19,7 +19,7 @@ describe("buildRiskScenarios", () => {
     }
   });
 
-  test("a 10% rent fall costs 10% of the collected rent each month, after vacancy and management", () => {
+  test("a 10% rent fall costs 10% of the collected rent each month, after empty months and management", () => {
     const expected = -260 * (1 - 0.05) * (1 - 0.08);
 
     expect(byId("rent_fall").monthlyCashFlowChange).toBeCloseTo(expected, 6);
@@ -63,7 +63,7 @@ describe("buildRiskScenarios", () => {
 });
 
 describe("projectHorizons", () => {
-  test("gives the five- and ten-year positions whatever holding period is set", () => {
+  test("gives the five- and ten-year positions whatever years you keep it is set", () => {
     const [five, ten] = projectHorizons(BASE);
     const tenYearPath = projectHolding({ ...BASE, holdingYears: 10 });
 

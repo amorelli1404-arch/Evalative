@@ -181,8 +181,8 @@ export default function ComparablesTable({ footer, ...list }: ComparablesTablePr
   const { caption, rows, selectedId = null } = list;
   if (rows.length === 0) {
     return (
-      <EmptyState title="No comparable listings yet">
-        Listings of similar homes nearby appear here once the property&apos;s market data has been synced and the data provider returns some.
+      <EmptyState title="No similar listings yet">
+        Listings of similar homes nearby appear here once the property&apos;s market data has been loaded and the data provider returns some.
       </EmptyState>
     );
   }

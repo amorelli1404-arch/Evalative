@@ -22,7 +22,7 @@ export const SECTION_TITLES = [
   "Overview",
   "Latest value",
   "Changes since the previous report",
-  "Relevant comparables",
+  "Relevant similar homes",
   "Local market",
   "Rental market",
   "Renovation and saved scenarios",

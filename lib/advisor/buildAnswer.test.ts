@@ -43,7 +43,7 @@ function kitchenPlan(change: Partial<KitchenPlan> = {}): KitchenPlan {
 describe("every answer", () => {
   const contexts: [string, AdvisorContext][] = [
     ["sample", context("sample")], ["own", context("own")], ["own, untouched", untouched()], ["synced", synced()],
-    ["synced, untouched", untouched("synced")], ["syncing", untouched("syncing")], ["failed", context("failed")], ["pro", context("own", { tier: "pro" })],
+    ["loaded, untouched", untouched("synced")], ["syncing", untouched("syncing")], ["failed", context("failed")], ["pro", context("own", { tier: "pro" })],
   ];
 
   it.each(contexts)("is complete, plain and free of broken numbers: %s", (_name, ctx) => {
@@ -95,14 +95,14 @@ describe("value", () => {
     expect(answer.gaps[0]).toContain("starting figure");
   });
 
-  it("gives a synced home's valuation with range, confidence and date", () => {
+  it("gives a loaded home's valuation with range, confidence and date", () => {
     const answer = ask("value", synced());
     expect(answer.headline).toContain("$330,000");
     expect(figure(answer, /^Range/)).toBe("$310,000 to $350,000");
-    expect(answer.sources[0]).toMatchObject({ name: "RentCast automated valuation", asOf: "2026-12-10", kind: "data" });
+    expect(answer.sources[0]).toMatchObject({ name: "RentCast computer estimate", asOf: "2026-12-10", kind: "data" });
   });
 
-  it("will not scale comparables by an unknown living area", () => {
+  it("will not scale similar homes by an unknown living area", () => {
     const answer = ask("value", context("synced", { evidence: { ...EVIDENCE, isStartingArea: true } }));
     expect(answer.status).toBe("missing");
     expect(textOf(answer)).not.toContain("418,000");
@@ -215,7 +215,7 @@ describe("projections", () => {
     }
   });
 
-  it("agrees with the workspace's 10% fall stress test", () => {
+  it("agrees with the workspace's 10% fall what-if test", () => {
     const stress = buildRiskScenarios(toInvestmentScenarioInputs(OWN_FIGURES)).find(({ id }) => id === "value_fall");
     const answer = ask("price_change", context("own"), { percent: -10 });
     expect(figure(answer, /Change in total profit/)).toBe(money(stress?.netProfitChange ?? 0));

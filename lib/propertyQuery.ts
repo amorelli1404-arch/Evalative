@@ -9,7 +9,7 @@
 
 import type { PropertyRecord } from "./propertyRecords";
 
-export const STATUS_FILTERS = { all: "Any status", synced: "Live data", pending: "Syncing", failed: "Sync failed", own: "Your figures" } as const;
+export const STATUS_FILTERS = { all: "Any status", synced: "Live data", pending: "Loading", failed: "Update failed", own: "Your figures" } as const;
 export const CASH_FILTERS = { all: "Any cash flow", positive: "Makes money", negative: "Costs money" } as const;
 export const SORTS = {
   address: "Address",

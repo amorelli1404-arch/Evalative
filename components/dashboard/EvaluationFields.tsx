@@ -13,7 +13,7 @@ import { COLORS, TYPE } from "./theme";
 import { INPUT_STYLE, NumberField, SourceNote } from "./ui";
 
 export const QUESTIONS: { value: ScenarioType; label: string; description: string }[] = [
-  { value: "renovation_roi", label: "Renovation ROI", description: "Is a specific renovation worth it on this property?" },
+  { value: "renovation_roi", label: "Renovating", description: "Is a certain renovation worth it on this home?" },
   { value: "sell_vs_rent", label: "Sell vs. rent", description: "Sell now, or rent it out and hold?" },
   { value: "rent_vs_buy", label: "Rent vs. buy", description: "Keep renting, or buy at today's price and rate?" },
   { value: "refinance", label: "Refinance", description: "Does refinancing your current mortgage pay off?" },
@@ -105,7 +105,7 @@ export function QuestionFields({ question, inputs, onEdit }: { question: Scenari
   return (
     <div className="grid sm:grid-cols-2 gap-4">
       <NumberField label="Assumed market rent ($/mo)" value={inputs.monthlyRent} step={50} min={0} onChange={(monthlyRent) => onEdit({ monthlyRent })} />
-      <NumberField label="Holding period (years)" value={inputs.holdingYears} step={1} min={1} max={40} onChange={(holdingYears) => onEdit({ holdingYears })} />
+      <NumberField label="Years you keep it (years)" value={inputs.holdingYears} step={1} min={1} max={40} onChange={(holdingYears) => onEdit({ holdingYears })} />
     </div>
   );
 }

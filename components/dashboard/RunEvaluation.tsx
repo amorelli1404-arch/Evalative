@@ -27,7 +27,7 @@ import { COLORS, SPACE, TYPE } from "./theme";
 import { PrimaryButton, SectionHeader } from "./ui";
 import { useWorkspace } from "./workspace/WorkspaceProvider";
 
-const TITLE = { level: "view", eyebrow: "Real-data evaluation", title: "Put one question to your property's own data", className: "max-w-3xl" } as const;
+const TITLE = { level: "view", eyebrow: "Ask about your home", title: "Get an answer from your home's own data", className: "max-w-3xl" } as const;
 const FIRST_CATEGORY = "minor_kitchen_remodel";
 
 type RunInput = Parameters<typeof runEvaluation>[2];
@@ -109,14 +109,14 @@ function NotReady({ isSyncing, onNavigate }: { isSyncing: boolean } & Pick<Panel
   const canAct = canConnect || isSyncing;
   return (
     <div className={SPACE.view}>
-      <SectionHeader {...TITLE} description="Evaluations use a connected property's synced data, never sample numbers." />
+      <SectionHeader {...TITLE} description="This uses real data for your own home, never example numbers." />
       <EmptyState
-        title={isSyncing ? "This property has not finished syncing" : canConnect ? "Connect a property to run one" : "This page isn't part of the sample"}
-        action={canAct && <PrimaryButton onClick={() => onNavigate("properties")}>{isSyncing ? "See sync status" : "Connect a property"}</PrimaryButton>}
+        title={isSyncing ? "This property is still loading" : canConnect ? "Connect a property to run one" : "This page isn't part of the sample"}
+        action={canAct && <PrimaryButton onClick={() => onNavigate("properties")}>{isSyncing ? "See update status" : "Connect a property"}</PrimaryButton>}
       >
         {isSyncing
           ? "Evaluations open once its data has arrived."
-          : canConnect ? "Once it is connected and synced, it can answer any of these." : "It needs a home with its own live data. To work with numbers you type in, use Investment, Renovation and Scenarios."}
+          : canConnect ? "Once it is connected and loaded, it can answer any of these." : "It needs a home with its own live data. To work with numbers you type in, use Investment, Renovation and Scenarios."}
       </EmptyState>
       <div className="grid gap-4 sm:grid-cols-2">
         {QUESTIONS.map((question) => <Card key={question.value} title={question.label} description={question.description} />)}
@@ -134,7 +134,7 @@ function ResultColumn({ result, isSubmitting, onNavigate }: { result: Evaluation
     <div className="lg:col-span-5 min-w-0 ws-results">
       <h3 id="evaluation-result-title" className="mb-3" style={{ ...TYPE.subTitle, color: COLORS.ink }}>Result</h3>
       {isSubmitting && <LoadingState label="Calculating" />}
-      {!isSubmitting && !result && <EmptyState title="No result yet">Run the evaluation and its answer appears here. Changing an input clears it, so a result always matches the figures in the form.</EmptyState>}
+      {!isSubmitting && !result && <EmptyState title="No result yet">Your answer appears here. If you change a figure the answer clears, so it always matches what you typed.</EmptyState>}
       {!isSubmitting && result && (
         <div ref={resultRef} tabIndex={-1} role="region" aria-labelledby="evaluation-result-title" style={{ outline: "none" }}>
           <EvaluationResult result={result} onOpenReports={() => onNavigate("export")} />
@@ -148,7 +148,7 @@ function EvaluationForm({ propertyId, onNavigate }: { propertyId: string } & Pic
   const { question, inputs, isSubmitting, result, error, run, choose, edit } = useEvaluation();
   return (
     <div className={SPACE.view}>
-      <SectionHeader {...TITLE} description="Runs on your connected property's synced data. Every result is saved to your Decision Journal." />
+      <SectionHeader {...TITLE} description="Runs on your connected property's live data. Every result is saved to your Decision Journal." />
       <div className="grid lg:grid-cols-12 gap-6 items-start">
         <form
           noValidate
@@ -163,8 +163,8 @@ function EvaluationForm({ propertyId, onNavigate }: { propertyId: string } & Pic
             <QuestionPicker labelId="evaluation-question-title" active={question} onChange={choose} />
           </div>
           <QuestionFields question={question} inputs={inputs} onEdit={edit} />
-          {error && <Notice tone="negative" role="alert" title="The evaluation did not run">{error}</Notice>}
-          <div><PrimaryButton type="submit" isBusy={isSubmitting}>{isSubmitting ? "Calculating…" : "Run real evaluation"}</PrimaryButton></div>
+          {error && <Notice tone="negative" role="alert" title="We could not work this out">{error}</Notice>}
+          <div><PrimaryButton type="submit" isBusy={isSubmitting}>{isSubmitting ? "Calculating…" : "Get the answer"}</PrimaryButton></div>
         </form>
         <ResultColumn result={result} isSubmitting={isSubmitting} onNavigate={onNavigate} />
       </div>

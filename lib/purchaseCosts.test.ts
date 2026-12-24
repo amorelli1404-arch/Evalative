@@ -91,7 +91,7 @@ describe("purchaseCostsFromAssumptions", () => {
     expect(breakdown.totalCashNeeded).toBe(calculateInvestmentScenario(toInvestmentScenarioInputs(assumptions)).totalCashInvested);
   });
 
-  test("the starting assumptions have no closing costs entered", () => {
+  test("the starting figures have no closing costs entered", () => {
     expect(purchaseCostsFromAssumptions(DEFAULT_ASSUMPTIONS).isComplete).toBe(false);
   });
 });

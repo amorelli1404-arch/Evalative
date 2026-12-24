@@ -80,7 +80,7 @@ const COLUMNS: DataTableColumn<Row>[] = [
 function basisOf(isSample: boolean, isStartingPrice: boolean, isPriceFromValuation: boolean): string {
   if (isSample) return "the sample home's figures";
   if (isStartingPrice) return "a starting price, not one entered for this home, and your inputs";
-  if (isPriceFromValuation) return "the automated valuation, not an asking price, and your inputs";
+  if (isPriceFromValuation) return "the computer estimate, not an asking price, and your inputs";
   return "the purchase price and your inputs";
 }
 
@@ -105,7 +105,7 @@ export default function PurchaseCostBreakdown() {
       titleId="purchase-costs-title"
       title={`${formatCurrency(breakdown.totalCashNeeded)} ${breakdown.isComplete ? "to buy" : "to buy, before closing costs"}`}
       tag={kind === "sample" ? "Sample data" : "Estimate"}
-      description="Cash needed at purchase, and how each part is worked out."
+      description="The cash you need to buy, and what each part is for."
     >
       <DataTable
         caption="Cash needed at purchase, by cost"
@@ -118,7 +118,7 @@ export default function PurchaseCostBreakdown() {
         <div className="mt-4">
           <UnavailableState what="Closing costs">
             You have not entered closing costs yet, so the total leaves them out and the real figure will be higher. Add your own
-            estimate in Your inputs, under Purchase.
+            estimate in Your figures, under Purchase.
           </UnavailableState>
         </div>
       )}

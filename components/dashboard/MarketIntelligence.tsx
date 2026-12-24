@@ -74,13 +74,13 @@ function LocalFigures({ market, isDemo }: { market: PropertyMarketData; isDemo: 
   return (
     <Card titleId="local-figures-title" title="Listings around this address" tag={isDemo ? "Sample data" : undefined} action={<ScopeTag>{listingsArea(market.comparables)}</ScopeTag>}>
       <StatGrid isPaired label="Listings around this address">
-        <StatTile label="Median comparable price" detail={`Asking, from ${countOf(prices.length, "listing")}`}>
+        <StatTile label="Typical similar home price" detail={`Asking, from ${countOf(prices.length, "listing")}`}>
           {medianPrice !== null ? formatCurrency(medianPrice) : <MissingFigure />}
         </StatTile>
-        <StatTile label="Median price per sq ft" detail={`Asking, from ${perSqft.length} with a size`}>
+        <StatTile label="Typical price per sq ft" detail={`Asking, from ${perSqft.length} with a size`}>
           {medianPerSqft !== null ? `$${medianPerSqft.toFixed(0)}` : <MissingFigure />}
         </StatTile>
-        <StatTile label="Median days on market" detail="Time listed so far">
+        <StatTile label="Typical days on market" detail="Time listed so far">
           {days !== null ? `${days} day${days === 1 ? "" : "s"}` : <MissingFigure />}
         </StatTile>
         <StatTile label="Inventory (estimated)" detail="Low, medium or high">
@@ -88,8 +88,8 @@ function LocalFigures({ market, isDemo }: { market: PropertyMarketData; isDemo: 
         </StatTile>
       </StatGrid>
       <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
-        From the {countOf(compCount, "comparable listing")} {isDemo ? "in the sample data" : "RentCast returned for this address"}. These are listing prices, not
-        confirmed sale prices. Absorption rate and transaction counts are not available from the connected sources.
+        From the {countOf(compCount, "similar listing")} {isDemo ? "in the sample data" : "RentCast returned for this address"}. These are listing prices, not
+        confirmed sale prices. We do not have figures on how many homes were sold.
       </p>
     </Card>
   );
@@ -100,7 +100,7 @@ function ReadingRules() {
     <Disclosure summary="How these readings are made">
       <ul className="list-disc pl-5 flex flex-col gap-1">
         <li>
-          Supply: low inventory with a median under {MARKET_RULES.fastSaleDays} days on market reads as tight; high inventory with over{" "}
+          Supply: low inventory with typically under {MARKET_RULES.fastSaleDays} days on market reads as tight; high inventory with over{" "}
           {MARKET_RULES.slowSaleDays} days reads as favoring buyers; anything else is reported as mixed.
         </li>
         <li>
@@ -108,7 +108,7 @@ function ReadingRules() {
           −{Math.abs(MARKET_RULES.fallingIndexPercent)}% as falling. It is shown in the state card below.
         </li>
         <li>
-          Pricing: your asking price against the comparables&apos; median price per sq ft × this home&apos;s size, called out beyond ±{MARKET_RULES.pricingBandPercent}%.
+          Pricing: your asking price against the similar homes&apos; typical price per sq ft × this home&apos;s size, called out beyond ±{MARKET_RULES.pricingBandPercent}%.
         </li>
       </ul>
     </Disclosure>
@@ -117,9 +117,9 @@ function ReadingRules() {
 
 function LocalReading({ findings }: { findings: MarketFinding[] }) {
   return (
-    <Card titleId="market-reading-title" title="What the listings suggest" className="h-full">
+    <Card titleId="market-reading-title" title="What this tells you" className="h-full">
       {findings.length === 0 ? (
-        <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>Not enough market evidence for a reading yet.</p>
+        <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>There is not enough information to say yet.</p>
       ) : (
         <ol className="flex flex-col gap-4">
           {findings.map((finding, index) => (
@@ -168,8 +168,8 @@ function ListingsCard({ market, intelligence, isDemo, onNavigate }: { market: Pr
       <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>The source does not report a listing&apos;s property type or its status, so neither is shown.</p>
       {isDemo && <p className="mt-1" style={{ ...TYPE.caption, color: COLORS.ochre }}>{DEMO_MAP_NOTE}</p>}
       <div className="no-print mt-3 flex flex-wrap gap-x-6">
-        <TextAction onClick={() => onNavigate("valuation")}>Comparable listings in detail</TextAction>
-        <TextAction onClick={() => onNavigate("rental")}>Rental comparables and rent trend</TextAction>
+        <TextAction onClick={() => onNavigate("valuation")}>Similar listings in detail</TextAction>
+        <TextAction onClick={() => onNavigate("rental")}>Similar rentals and rent trend</TextAction>
       </div>
     </Card>
   );
@@ -210,7 +210,7 @@ export default function MarketIntelligence({ onNavigate }: PanelProps) {
 
   return (
     <div>
-      <SectionHeader level="view" eyebrow="Market research" title="What is the market around this address doing?" />
+      <SectionHeader level="view" eyebrow="Local market" title="What is happening around this address?" />
       {sourced.isLoading ? <MarketSkeleton /> : (
         <SourcedContent sourced={sourced} subject="market data" onNavigate={onNavigate}>
           {({ first: market, second: intelligence }, isDemo) => (
@@ -236,7 +236,7 @@ export default function MarketIntelligence({ onNavigate }: PanelProps) {
               <SourceNote>
                 {isDemo
                   ? "For a connected property, listings, days on market and inventory come from RentCast and the price index from FHFA."
-                  : "Comparable listings, days on market and inventory: RentCast. Price index: FHFA House Price Index (state level)."}{" "}
+                  : "Similar listings, days on market and inventory: RentCast. Price index: FHFA House Price Index (state level)."}{" "}
                 Map tiles © OpenStreetMap contributors.
               </SourceNote>
             </div>

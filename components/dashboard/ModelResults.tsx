@@ -70,13 +70,13 @@ function KeyResults({ metrics }: { metrics: WorkspaceMetrics }) {
       <ResultRow label="Expected profit" detail={`If sold after ${hold}, before tax`} tone={signTone(baseCase.netProfit)}>
         <ChangingFigure value={baseCase.netProfit} format={formatSignedCurrency} />
       </ResultRow>
-      <ResultRow label="Cash invested" detail="Down payment, closing costs and renovation">
+      <ResultRow label="Cash you put in" detail="Down payment, closing costs and renovation">
         <ChangingFigure value={baseCase.totalCashInvested} format={formatCurrency} />
       </ResultRow>
-      <ResultRow label="Return on cash" detail={`Over ${hold}. ${formatPercent(baseCase.cashOnCashReturnPercent)} in the first year`} tone={signTone(baseCase.roiPercent ?? 0)}>
+      <ResultRow label="Return on your cash" detail={`Over ${hold}. ${formatPercent(baseCase.cashOnCashReturnPercent)} in the first year`} tone={signTone(baseCase.roiPercent ?? 0)}>
         {baseCase.roiPercent === null ? formatPercent(null) : <ChangingFigure value={baseCase.roiPercent} format={formatSignedPercent} />}
       </ResultRow>
-      <ResultRow label="Break-even sale" detail={later === null ? breakEvenPrice : `After your hold. ${breakEvenPrice}`}>
+      <ResultRow label="When a sale gets your money back" detail={later === null ? breakEvenPrice : `After you plan to sell. ${breakEvenPrice}`}>
         <BreakEvenYear inHold={inHold} later={later} />
       </ResultRow>
     </dl>
@@ -89,24 +89,24 @@ export default function ModelResults({ metrics, footer }: { metrics: WorkspaceMe
   const { baseCase, yields } = metrics;
   return (
     <Card titleId="model-results-title" title="Results" tag="Estimate">
-      <p style={{ ...TYPE.fieldLabel, fontWeight: 500, color: COLORS.inkMuted }}>Monthly cash flow, after the mortgage</p>
+      <p style={{ ...TYPE.fieldLabel, fontWeight: 500, color: COLORS.inkMuted }}>Money left each month, after the mortgage</p>
       <p className="mt-1" style={{ ...TYPE.heroFigure, color: TONE[signTone(baseCase.monthlyCashFlow)].fg }}>
         <ChangingFigure value={baseCase.monthlyCashFlow} format={formatSignedCurrency} />
       </p>
       <p className="mt-1.5" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
         {formatCurrency(assumptions.monthlyRent)} rent − {formatCurrency(assumptions.monthlyRent - baseCase.monthlyCashFlow)} of mortgage, running
-        costs, vacancy and management. {formatSignedCurrency(baseCase.annualCashFlow)} a year.
+        costs, empty months and management. {formatSignedCurrency(baseCase.annualCashFlow)} a year.
       </p>
       <KeyResults metrics={metrics} />
       <div style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-        <StatRow label="Gross yield" value={formatPercent(yields.grossYieldPercent)} />
-        <StatRow label="Net yield" value={formatPercent(yields.netYieldPercent)} />
-        <StatRow label="Payback from rent alone" value={formatPayback(baseCase.breakevenYears)} />
+        <StatRow label="Return before costs" value={formatPercent(yields.grossYieldPercent)} />
+        <StatRow label="Return after costs" value={formatPercent(yields.netYieldPercent)} />
+        <StatRow label="Years for rent to pay you back" value={formatPayback(baseCase.breakevenYears)} />
       </div>
       {footer && <div className="mt-3">{footer}</div>}
       <Disclosure summary="A model estimate, not a forecast">
         Cash flow, yields and payback use the first year&apos;s figures. Break-even counts selling costs, the loan and the cash
-        flow up to the sale. All of it follows from your inputs.
+        flow up to the sale. All of it follows from your figures.
       </Disclosure>
     </Card>
   );

@@ -32,7 +32,7 @@ function record(id: string, overrides: Partial<PropertyRecord> = {}): PropertyRe
 }
 
 describe("rankOpportunities", () => {
-  test("ranks properties by gross yield, best first", () => {
+  test("ranks properties by return before costs, best first", () => {
     const ranked = rankOpportunities([record("a", { grossYieldPercent: 5 }), record("b", { grossYieldPercent: 8 }), record("c", { grossYieldPercent: 6.5 })]);
 
     expect(ranked.map((row) => row.id)).toEqual(["b", "c", "a"]);
@@ -42,7 +42,7 @@ describe("rankOpportunities", () => {
     expect(rankOpportunities([record("a")])).toEqual([]);
   });
 
-  test("leaves out properties that are not synced or have no yield, never reading them as zero", () => {
+  test("leaves out properties that are not loaded or have no yield, never reading them as zero", () => {
     const ranked = rankOpportunities([
       record("a"), record("b", { grossYieldPercent: null }), record("c", { status: "pending" }), record("d", { grossYieldPercent: 4 }),
     ]);
@@ -85,11 +85,11 @@ describe("accountInsights", () => {
     expect(insights[0].target).toBe("alerts");
   });
 
-  test("reports failed and pending syncs separately", () => {
+  test("reports failed and pending updates separately", () => {
     const insights = accountInsights([record("a", { status: "failed", monthlyCashFlow: null }), record("b", { status: "pending", monthlyCashFlow: null }), record("c", { status: "pending", monthlyCashFlow: null })], []);
 
     expect(insights.map((insight) => insight.id)).toEqual(["failed", "pending"]);
-    expect(insights[1].text).toBe("2 properties are still syncing.");
+    expect(insights[1].text).toBe("2 properties are still loading.");
   });
 
   test("counts negative cash flow only among properties that have a figure", () => {
@@ -171,7 +171,7 @@ describe("the home shown first", () => {
     expect(valueLabel(record("a", { status: "own" }))).toContain("Price you entered");
     expect(valueLabel(record("a", { status: "own", value: null }))).toBe("No price entered yet");
     expect(valueLabel(record("a", { valuedAt: "2026-12-10T12:00:00Z" }))).toBe("Estimated value, Dec 10, 2026");
-    expect(valueLabel(record("a", { value: null, status: "pending" }))).toContain("until the sync finishes");
+    expect(valueLabel(record("a", { value: null, status: "pending" }))).toContain("until the update finishes");
   });
 
   test("is described from what is known only", () => {

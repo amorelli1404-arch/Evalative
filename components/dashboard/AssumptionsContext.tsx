@@ -54,9 +54,9 @@ import { NumberField } from "./ui";
 type AssumptionKey = keyof PropertyAssumptions;
 
 export const ASSUMPTION_FIELDS: Record<AssumptionKey, { label: string; step: number; min: number; max?: number }> = {
-  homeValue: { label: "Asking / purchase price ($)", step: 5000, min: 0 },
+  homeValue: { label: "Price of the home ($)", step: 5000, min: 0 },
   livingAreaSqft: { label: "Living area (sq ft)", step: 50, min: 1 },
-  monthlyRent: { label: "Market rent ($/mo)", step: 50, min: 0 },
+  monthlyRent: { label: "Monthly rent ($/mo)", step: 50, min: 0 },
   interestRatePercent: { label: "Interest rate (%)", step: 0.1, min: 0, max: 30 },
   loanTermYears: { label: "Loan term (years)", step: 1, min: 1, max: 50 },
   downPaymentPercent: { label: "Down payment (%)", step: 1, min: 0, max: 100 },
@@ -64,15 +64,15 @@ export const ASSUMPTION_FIELDS: Record<AssumptionKey, { label: string; step: num
   annualInsurance: { label: "Annual insurance ($)", step: 50, min: 0 },
   annualMaintenancePercent: { label: "Maintenance (% of value/yr)", step: 0.1, min: 0, max: 100 },
   annualPropertyTaxPercent: { label: "Property tax (%/yr)", step: 0.1, min: 0, max: 100 },
-  annualAppreciationPercent: { label: "Appreciation (%/yr)", step: 0.1, min: -20, max: 20 },
-  holdingYears: { label: "Holding period (years)", step: 1, min: 1, max: 40 },
+  annualAppreciationPercent: { label: "Home price growth (%/yr)", step: 0.1, min: -20, max: 20 },
+  holdingYears: { label: "Years you keep it (years)", step: 1, min: 1, max: 40 },
   sellingCostPercent: { label: "Selling costs (%)", step: 0.5, min: 0, max: 100 },
   renovationBudget: { label: "Renovation budget ($)", step: 500, min: 0 },
-  vacancyPercent: { label: "Vacancy (% of rent)", step: 0.5, min: 0, max: 100 },
-  managementPercent: { label: "Management (% of rent collected)", step: 0.5, min: 0, max: 100 },
+  vacancyPercent: { label: "Empty months (% of rent)", step: 0.5, min: 0, max: 100 },
+  managementPercent: { label: "Property manager (% of rent collected)", step: 0.5, min: 0, max: 100 },
   closingCostPercent: { label: "Closing costs (% of price)", step: 0.25, min: 0, max: 100 },
   annualRentGrowthPercent: { label: "Rent growth (%/yr)", step: 0.1, min: -20, max: 20 },
-  annualCostInflationPercent: { label: "Cost inflation (%/yr)", step: 0.1, min: -20, max: 20 },
+  annualCostInflationPercent: { label: "Rise in costs (%/yr)", step: 0.1, min: -20, max: 20 },
 };
 
 const UNTOUCHED: { typed: ReadonlySet<AssumptionKey>; isReset: boolean } = { typed: new Set(), isReset: false };

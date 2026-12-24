@@ -79,14 +79,14 @@ export function useValuationEvidence(): ValuationEvidence {
   const isStartingArea = (Boolean(propertyId) || isOwn) && property?.living_area_sqft == null && !isFigureEntered("livingAreaSqft", assumptions.livingAreaSqft, ownRecord?.confirmed);
   const scaledTo = isStartingArea ? ", scaled to a starting size because the living area is not known" : "";
   const sourceLabel = usingRealAvm
-    ? "Automated valuation from RentCast for this address."
+    ? "Computer estimate from RentCast for this address."
     : compEstimate === null
       ? propertyId
-        ? "No comparables available or included for this address, so no estimate is shown."
-        : `No comparables included. Include at least one${canConnect ? ", or connect a real property" : ""}.`
+        ? "No similar homes available or included for this address, so no estimate is shown."
+        : `No similar homes included. Include at least one${canConnect ? ", or connect a real property" : ""}.`
       : propertyId
-        ? `Implied by ${includedCount} real comparable listing${includedCount === 1 ? "" : "s"}${scaledTo}; no automated valuation for this address yet.`
-        : `Implied by ${includedCount} sample comparable${includedCount === 1 ? "" : "s"}${scaledTo}.${canConnect ? " Connect a real property for a real valuation." : ""}`;
+        ? `Worked out from ${includedCount} real similar listing${includedCount === 1 ? "" : "s"}${scaledTo}; no computer estimate for this address yet.`
+        : `Worked out from ${includedCount} sample home${includedCount === 1 ? "" : "s"}${scaledTo}.${canConnect ? " Connect a real property for a real valuation." : ""}`;
 
   const rawConfidence = usingRealAvm ? marketData?.current_avm_confidence ?? null : null;
 

@@ -33,9 +33,9 @@ const NEUTRAL_SENSITIVITY = 1;
 const HEADER = (
   <EngineHeader
     level="view"
-    eyebrow="Rate sensitivity"
+    eyebrow="Mortgage rate changes"
     title="What if mortgage rates move?"
-    description="Test how a change in mortgage rates could move this home's price, using a sensitivity you choose."
+    description="See how a change in mortgage rates could change this home's price. You choose how strongly prices react."
   />
 );
 

@@ -108,8 +108,8 @@ function Findings({ title, items, mark, tone, empty }: { title: string; items: s
 function Reasons({ page }: { page: ReportSummary }) {
   return (
     <div className={styles.columns}>
-      <Findings title="Strongest reasons" items={page.positives} mark="+" tone="positive" empty="Nothing counts in its favor at these assumptions." />
-      <Findings title="Main risks" items={page.risks} mark="−" tone="negative" empty="No specific risks flagged at these assumptions." />
+      <Findings title="Strongest reasons" items={page.positives} mark="+" tone="positive" empty="Nothing counts in its favor at these figures." />
+      <Findings title="Main risks" items={page.risks} mark="−" tone="negative" empty="No specific risks flagged at these figures." />
       {page.changes.length > 0 && <Findings title="What would change the verdict" items={page.changes} mark="›" empty="" />}
     </div>
   );

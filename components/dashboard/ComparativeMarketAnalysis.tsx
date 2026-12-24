@@ -26,7 +26,7 @@ export default function ComparativeMarketAnalysis() {
         <SectionHeader
           className="mb-8"
           level="view"
-          eyebrow="Comparables estimator"
+          eyebrow="Similar homes"
           tag={isDemo ? "Sample data" : undefined}
           title="What are similar homes priced at?"
           description="Untick any home that isn't a fair match and the estimate updates."
@@ -38,18 +38,18 @@ export default function ComparativeMarketAnalysis() {
         />
 
         <div className="mb-6">
-          <ComparablesTable caption="Comparables used for the estimate" rows={rowsFromEstimatorComparables(comps)} onToggleIncluded={toggleComp} />
+          <ComparablesTable caption="Similar homes used for the estimate" rows={rowsFromEstimatorComparables(comps)} onToggleIncluded={toggleComp} />
         </div>
 
         <div className="grid md:grid-cols-2 gap-4">
           <Panel tone="accent">
-            <Eyebrow className="mb-1">Estimated value from included comps</Eyebrow>
+            <Eyebrow className="mb-1">Estimated value from the homes you ticked</Eyebrow>
             <span className="text-2xl" style={{ fontFamily: FONT_FAMILY.mono, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>
-              {estimatedValue !== null ? formatEstimate(estimatedValue) : "Include at least 1 comp"}
+              {estimatedValue !== null ? formatEstimate(estimatedValue) : "Tick at least 1 home"}
             </span>
             {estimatedValue !== null && (
               <p className="text-[13px] mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-                Average price per sq ft of the included comparables × your {assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft.
+                Average price per sq ft of the included similar homes × your {assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft.
               </p>
             )}
           </Panel>

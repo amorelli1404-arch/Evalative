@@ -36,10 +36,10 @@ const TABLE_MIN_WIDTH_PX = 280;
 
 const RESULT_COLUMNS: DataTableColumn<ScenarioMetricDiff>[] = [
   { key: "outcome", label: "Outcome", isRowHeader: true, cell: (diff) => diff.label },
-  { key: "model", label: "Current model", isNumeric: true, cell: (diff) => formatMetricValue(diff.unit, diff.base) },
+  { key: "model", label: "Your figures now", isNumeric: true, cell: (diff) => formatMetricValue(diff.unit, diff.base) },
   {
     key: "stressed",
-    label: "Stress test",
+    label: "What-if test",
     isNumeric: true,
     color: COLORS.ink,
     cell: (diff) => {
@@ -73,7 +73,7 @@ interface VariablesProps {
 function Variables({ inputs, assumptions, onMove }: VariablesProps) {
   const effectiveRate = Math.max(0, assumptions.interestRatePercent + inputs.interestRateDeltaPercent);
   return (
-    <div role="group" aria-label="Adjust the variables">
+    <div role="group" aria-label="Change these to see">
       <RangeField
         label={`Interest rate change (→ ${effectiveRate.toFixed(2)}%)`}
         display={signedPercent(inputs.interestRateDeltaPercent)}
@@ -81,19 +81,19 @@ function Variables({ inputs, assumptions, onMove }: VariablesProps) {
         onChange={(v) => onMove("interestRateDeltaPercent", v)}
       />
       <RangeField
-        label="Holding period"
+        label="Years you keep it"
         display={`${inputs.holdingPeriodYears} yrs`}
         value={inputs.holdingPeriodYears} min={1} max={Math.max(MAX_HOLDING_YEARS, assumptions.holdingYears)} step={1}
         onChange={(v) => onMove("holdingPeriodYears", v)}
       />
       <RangeField
-        label="Market rent adjustment"
+        label="Change in rent"
         display={signedPercent(inputs.marketAdjustmentPercent)}
         value={inputs.marketAdjustmentPercent} min={-10} max={10} step={1}
         onChange={(v) => onMove("marketAdjustmentPercent", v)}
       />
       <RangeField
-        label="Occupancy rate"
+        label="Share of the year it is rented"
         display={`${inputs.occupancyRatePercent}%`}
         value={inputs.occupancyRatePercent} min={MIN_OCCUPANCY_PERCENT} max={100} step={1}
         onChange={(v) => onMove("occupancyRatePercent", v)}
@@ -115,9 +115,9 @@ export default function ScenarioBuilder({ onSave }: { onSave: SavedScenarios["sa
   return (
     <Card
       titleId="what-if-title"
-      title="What if rates, rent or occupancy change?"
-      description="A stress test that starts from your current numbers and leaves them unchanged."
-      action={<SecondaryButton className="no-print" onClick={() => setMoved({})}>Reset the stress test</SecondaryButton>}
+      title="What if rates, rent or empty months change?"
+      description="Try a worse case here. Your own figures stay as they are."
+      action={<SecondaryButton className="no-print" onClick={() => setMoved({})}>Reset the what-if test</SecondaryButton>}
     >
       <div className="grid lg:grid-cols-2 gap-x-10 gap-y-4">
         <div className="min-w-0">
@@ -126,15 +126,15 @@ export default function ScenarioBuilder({ onSave }: { onSave: SavedScenarios["sa
             <span style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Hold, rent or sell</span>
             <span className="text-right" style={{ ...TYPE.subTitle, color: VERDICT_COLOR[output.verdict] }}>{output.verdictLabel}</span>
           </div>
-          <Disclosure summary="How the stress test works">
-            The mortgage is re-priced at the new rate, rent moves by the market adjustment, and empty time can raise your vacancy figure
+          <Disclosure summary="How the what-if test works">
+            The mortgage is worked out at the new rate, the rent changes by the amount you choose, and empty time can raise your empty months figure
             but never lower it.
           </Disclosure>
         </div>
         <div className="min-w-0">
-          <DataTable caption="The stress test against your current model" columns={RESULT_COLUMNS} rows={headline} rowKey={(diff) => diff.key} minWidth={TABLE_MIN_WIDTH_PX} />
+          <DataTable caption="The what-if test next to your figures now" columns={RESULT_COLUMNS} rows={headline} rowKey={(diff) => diff.key} minWidth={TABLE_MIN_WIDTH_PX} />
           <div className="mt-4">
-            <SaveScenarioForm id="save-stress-scenario" label="Save this stress test as" placeholder="e.g. Rates up 1 point" isSecondary onSave={(name) => onSave(name, stressed)} />
+            <SaveScenarioForm id="save-stress-scenario" label="Save this what-if test as" placeholder="e.g. Rates up 1 point" isSecondary onSave={(name) => onSave(name, stressed)} />
           </div>
         </div>
       </div>

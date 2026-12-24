@@ -65,13 +65,13 @@ export const GUIDE_STEPS: Record<"max" | "pro", readonly GuideStep[]> = {
     {
       topic: "results",
       title: "Read the answer",
-      text: "See which choice comes out ahead, and by about how much. Break-even, further down, shows when that changes.",
+      text: "See which choice comes out ahead, and by about how much. Break-even, further down, shows the point where that changes.",
       target: '[data-guide="answer"]',
       view: DECISION_PAGE,
     },
     {
       topic: "assumptions",
-      title: "Check the assumptions",
+      title: "Check the other figures",
       text: "Taxes, insurance and fees are filled in for you here. A wrong one can change the answer, so check them.",
       target: '[data-guide="advanced"]',
       view: DECISION_PAGE,
@@ -90,7 +90,7 @@ export const GUIDE_STEPS: Record<"max" | "pro", readonly GuideStep[]> = {
     {
       topic: "decisions",
       title: "Compare your options",
-      text: "Investment is for buying, Rental for renting out. For work on the home, open Renovation return under Scenarios.",
+      text: "Investment is for buying, Renting it out is for rent. For work on the home, open Renovation return under Scenarios.",
       target: '[data-guide="views"]',
       view: INVESTMENT_PAGE,
     },
@@ -103,7 +103,7 @@ export const GUIDE_STEPS: Record<"max" | "pro", readonly GuideStep[]> = {
     },
     {
       topic: "assumptions",
-      title: "Check the assumptions",
+      title: "Check the other figures",
       text: "More figures are filled in for you here. A wrong one can change the results, so check them.",
       target: '[data-guide="model-inputs"] details',
       view: INVESTMENT_PAGE,

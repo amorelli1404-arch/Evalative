@@ -73,8 +73,8 @@ export function daysBetween(from: string | null, to: string): number | null {
 
 function sourceMeasure(input: DataConfidenceInput): ConfidenceMeasure {
   const count = input.comparableCount ?? 0;
-  if (input.usingRealAvm) return { id: "source", label: "Valuation source", value: "Automated valuation for this address", rating: "good" };
-  if (count > 0) return { id: "source", label: "Valuation source", value: "Implied from comparable listings only", rating: "fair" };
+  if (input.usingRealAvm) return { id: "source", label: "Valuation source", value: "Computer estimate for this address", rating: "good" };
+  if (count > 0) return { id: "source", label: "Valuation source", value: "Implied from similar listings only", rating: "fair" };
   return { id: "source", label: "Valuation source", value: "No valuation", rating: "poor" };
 }
 
@@ -86,7 +86,7 @@ function modelMeasure(confidence: number | null): ConfidenceMeasure {
 }
 
 function comparablesMeasure(count: number | null): ConfidenceMeasure {
-  const base = { id: "comparables" as const, label: "Comparables used" };
+  const base = { id: "comparables" as const, label: "Similar homes used" };
   if (count === null) return { ...base, value: "Not known", rating: "unknown" };
   const rating: MeasureRating = count >= CONFIDENCE_LIMITS.compsGood ? "good" : count >= CONFIDENCE_LIMITS.compsFair ? "fair" : "poor";
   return { ...base, value: count === 0 ? "None" : String(count), rating };

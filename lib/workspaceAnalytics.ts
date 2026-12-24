@@ -295,8 +295,8 @@ function reliabilityOf(input: AssessmentInput): AssessmentReliability {
  * only ever shown on real figures with a valuation that can carry it.
  */
 export const ASSESSMENT_CAP_REASON: Record<"low" | "sample", string> = {
-  low: "The valuation evidence is too thin to support a Buy.",
-  sample: "These figures are sample data, not a real property, so they cannot support a Buy.",
+  low: "There is too little evidence for the home's value to say Buy.",
+  sample: "These are example figures, not a real home, so we can't say Buy.",
 };
 
 function capReasonFor(uncappedRating: AssessmentRating, reliability: AssessmentReliability): string | null {
@@ -320,25 +320,25 @@ function describeFindings(input: AssessmentInput, deltaPercent: number | null, r
   }
 
   if (input.monthlyCashFlow >= 0) {
-    positive("cash_flow", "Rent covers the mortgage and running costs at these assumptions.");
+    positive("cash_flow", "The rent covers the mortgage and running costs.");
   } else {
-    risk("cash_flow", "Rent does not cover the mortgage and running costs, so the property needs topping up every month.");
+    risk("cash_flow", "The rent does not cover the mortgage and running costs, so you would add your own money every month.");
   }
 
   if (input.grossYieldPercent >= STRONG_GROSS_YIELD_PCT) {
-    positive("yield", `Gross yield of ${input.grossYieldPercent.toFixed(1)}% is strong for a long-term rental.`);
+    positive("yield", `A year of rent is ${input.grossYieldPercent.toFixed(1)}% of the price, which is strong for a rental home.`);
   } else if (input.grossYieldPercent < WEAK_GROSS_YIELD_PCT) {
-    risk("yield", `Gross yield of ${input.grossYieldPercent.toFixed(1)}% leaves little room for vacancies or repairs.`);
+    risk("yield", `A year of rent is only ${input.grossYieldPercent.toFixed(1)}% of the price, which leaves little for empty months or repairs.`);
   }
 
   if (input.dscr !== null && input.dscr < LENDER_MIN_DSCR) {
-    risk("debt_cover", `Debt coverage of ${input.dscr.toFixed(2)}× is below the ${LENDER_MIN_DSCR.toFixed(2)}× lenders typically want.`);
+    risk("debt_cover", `The rent covers the mortgage ${input.dscr.toFixed(2)} times. Lenders usually want ${LENDER_MIN_DSCR.toFixed(2)} times.`);
   }
 
   if (reliability === "sample") {
     risk("reliability", "These figures use sample data. Check them against the real property before relying on them.");
   } else if (reliability === "low") {
-    risk("reliability", "Valuation confidence is limited, so the price comparison may move as more data arrives.");
+    risk("reliability", "The home's value is only a rough estimate, so this may change as more data arrives.");
   }
 
   return findings;
@@ -381,14 +381,14 @@ export function calculateInvestmentAssessment(input: AssessmentInput): Investmen
     },
     {
       key: "cash_flow",
-      label: "Cash-on-cash return",
+      label: "Yearly return on your cash",
       points: cashFlowPoints(input),
       maxPoints: ASSESSMENT_MAX_POINTS.cashFlow,
       measure: cashFlowMeasure(input),
     },
     {
       key: "yield",
-      label: "Gross rental yield",
+      label: "Return before costs",
       points: scaled(input.grossYieldPercent, GROSS_YIELD_FLOOR_PCT, GROSS_YIELD_CEILING_PCT, ASSESSMENT_MAX_POINTS.yield),
       maxPoints: ASSESSMENT_MAX_POINTS.yield,
       measure: `${input.grossYieldPercent.toFixed(1)}%`,

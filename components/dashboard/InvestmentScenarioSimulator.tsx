@@ -58,9 +58,9 @@ export default function InvestmentScenarioSimulator({ scenarios }: { scenarios: 
       <SectionHeader
         className="max-w-3xl"
         level="view"
-        eyebrow="Investment simulator"
-        title="How could this deal play out?"
-        description="Change an input and the profit, cash flow, yields, break-even and all three cases follow at once."
+        eyebrow="Best and worst cases"
+        title="How could this turn out?"
+        description="Change a figure and the profit, the monthly costs and all three cases change with it."
       />
       <ModelWorkspace metrics={metrics} resultsFooter={<SavedStatus scenarios={scenarios} />} />
       <ScenarioCases inputs={inputs} spreadControl={spreadControl} />

@@ -3,7 +3,7 @@ import { rentAndCostClause, rentAndCostSentence } from "./growthCopy";
 
 describe("rentAndCostClause", () => {
   it("says both are held when both rates are zero", () => {
-    expect(rentAndCostClause({ annualRentGrowthPercent: 0, annualCostInflationPercent: 0 })).toBe("rent and running costs are held at today's figures");
+    expect(rentAndCostClause({ annualRentGrowthPercent: 0, annualCostInflationPercent: 0 })).toBe("rent and running costs stay as they are today");
   });
 
   it("names both rates when both move", () => {
@@ -11,11 +11,11 @@ describe("rentAndCostClause", () => {
   });
 
   it("says costs are held when only rent moves", () => {
-    expect(rentAndCostClause({ annualRentGrowthPercent: 3, annualCostInflationPercent: 0 })).toBe("rent changes by 3% a year and running costs are held at today's figures");
+    expect(rentAndCostClause({ annualRentGrowthPercent: 3, annualCostInflationPercent: 0 })).toBe("rent changes by 3% a year and running costs stay as they are today");
   });
 
   it("says rent is held when only costs move", () => {
-    expect(rentAndCostClause({ annualRentGrowthPercent: 0, annualCostInflationPercent: 2 })).toBe("rent is held at today's figure and running costs by 2% a year");
+    expect(rentAndCostClause({ annualRentGrowthPercent: 0, annualCostInflationPercent: 2 })).toBe("rent stays as it is today and running costs by 2% a year");
   });
 
   it("keeps a negative rate's sign", () => {
@@ -23,12 +23,12 @@ describe("rentAndCostClause", () => {
   });
 
   it("treats a non-finite rate as held", () => {
-    expect(rentAndCostClause({ annualRentGrowthPercent: Number.NaN, annualCostInflationPercent: 0 })).toBe("rent and running costs are held at today's figures");
+    expect(rentAndCostClause({ annualRentGrowthPercent: Number.NaN, annualCostInflationPercent: 0 })).toBe("rent and running costs stay as they are today");
   });
 });
 
 describe("rentAndCostSentence", () => {
   it("capitalizes the clause and ends it", () => {
-    expect(rentAndCostSentence({ annualRentGrowthPercent: 0, annualCostInflationPercent: 0 })).toBe("Rent and running costs are held at today's figures.");
+    expect(rentAndCostSentence({ annualRentGrowthPercent: 0, annualCostInflationPercent: 0 })).toBe("Rent and running costs stay as they are today.");
   });
 });

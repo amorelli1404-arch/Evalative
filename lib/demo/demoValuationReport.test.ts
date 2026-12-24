@@ -53,7 +53,7 @@ describe("buildDemoValuationReport", () => {
     expect(report.flood.in_special_flood_hazard_area).toBe(false);
   });
 
-  it("agrees with the demo market data on the valuation and the comparables", () => {
+  it("agrees with the demo market data on the valuation and the similar homes", () => {
     const marketData = buildDemoMarketData(DEFAULT_ASSUMPTIONS);
 
     expect(report.sales_comparison.avm_value).toBe(marketData.current_avm_value);
@@ -71,7 +71,7 @@ describe("buildDemoValuationReport", () => {
     expect(again.mortgage_rates?.points).not.toBe(report.mortgage_rates?.points);
   });
 
-  it("still parses, with an empty sales grid, when there are no comparables", () => {
+  it("still parses, with an empty sales grid, when there are no similar homes", () => {
     const empty = buildDemoValuationReport(DEFAULT_ASSUMPTIONS, []);
 
     expect(ValuationReportSchema.safeParse(empty).success).toBe(true);
@@ -114,7 +114,7 @@ describe("demo price trends", () => {
 describe("demo market conditions", () => {
   const market = buildDemoMarketConditions();
 
-  it("takes its medians from the sample comparables", () => {
+  it("takes its medians from the sample homes", () => {
     expect(market.median_listing_price).toBe(418000);
     expect(market.median_days_on_market).toBe(18);
     expect(market.median_listing_price_per_sqft).toBe(228);
@@ -156,7 +156,7 @@ describe("demo market conditions", () => {
 describe("demo neighborhood", () => {
   const stats = buildDemoNeighbourhood(DEFAULT_ASSUMPTIONS);
 
-  it("uses the sample property's property-tax assumption as the effective rate", () => {
+  it("uses the sample property's property-tax figure as the effective rate", () => {
     expect(stats.effective_tax_rate_pct).toBe(DEFAULT_ASSUMPTIONS.annualPropertyTaxPercent);
   });
 
@@ -166,7 +166,7 @@ describe("demo neighborhood", () => {
     expect(Math.abs((stats.estimated_annual_property_tax as number) - value * 0.011)).toBeLessThanOrEqual(5);
   });
 
-  it("keeps the median taxes consistent with the median home value and the rate", () => {
+  it("keeps the typical taxes consistent with the typical home value and the rate", () => {
     expect(Math.abs((stats.median_real_estate_taxes as number) - (stats.median_home_value as number) * 0.011)).toBeLessThanOrEqual(5);
   });
 

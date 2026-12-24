@@ -91,13 +91,13 @@ function PricePerSqft({ evidence, sqft, compMedianPerSqft }: { evidence: Valuati
       <FactRows
         rows={[
           { label: "Asking price", value: perSqftOf(evidence.askingPrice), note: askingNote(evidence) },
-          { label: evidence.usingRealAvm ? "Estimated value" : "Comps estimate", value: perSqftOf(evidence.estimatedValue) },
-          { label: "Median comparable", value: compMedianPerSqft !== null ? perSqft(compMedianPerSqft) : null },
+          { label: evidence.usingRealAvm ? "Estimated value" : "Similar homes estimate", value: perSqftOf(evidence.estimatedValue) },
+          { label: "Typical similar home", value: compMedianPerSqft !== null ? perSqft(compMedianPerSqft) : null },
         ]}
       />
       <div className="mt-2">
         <SourceNote>
-          {sqft > 0 ? `On ${sqft.toLocaleString("en-US")} sq ft of living area. ` : "Living area is not known. "}The comparable figure is what sellers are asking, not sale prices.
+          {sqft > 0 ? `On ${sqft.toLocaleString("en-US")} sq ft of living area. ` : "Living area is not known. "}The figure for similar homes is what sellers are asking, not sale prices.
         </SourceNote>
       </div>
     </Card>
@@ -107,8 +107,8 @@ function PricePerSqft({ evidence, sqft, compMedianPerSqft }: { evidence: Valuati
 /** Null while there is neither a valuation nor a comparable to rest on. */
 function valuationSource(evidence: ValuationEvidence, compCount: number): string | null {
   if (evidence.usingRealAvm) return "RentCast AVM";
-  if (evidence.isSampleData) return "Sample comparables";
-  return compCount > 0 ? "Real comparables" : null;
+  if (evidence.isSampleData) return "Sample homes";
+  return compCount > 0 ? "Real similar homes" : null;
 }
 
 function Reliability({ evidence, compCount }: { evidence: ValuationEvidence; compCount: number }) {
@@ -118,18 +118,18 @@ function Reliability({ evidence, compCount }: { evidence: ValuationEvidence; com
   const asOf = formatAsOf(evidence.asOf);
   const confidence = evidence.confidencePercent;
   return (
-    <Card titleId="reliability-title" title="Reliability and coverage" className="h-full">
+    <Card titleId="reliability-title" title="How reliable this estimate is" className="h-full">
       <FactRows
         rows={[
           { label: "Valuation source", value: valuationSource(evidence, compCount) },
-          { label: "Comparables used", value: compCount > 0 ? String(compCount) : "None" },
+          { label: "Similar homes used", value: compCount > 0 ? String(compCount) : "None" },
           {
-            label: "Data age",
+            label: "Age of the figures",
             value: age === null ? null : `${age} day${age === 1 ? "" : "s"}`,
             note: isStale ? `As of ${asOf ?? "an earlier date"}, older than ${STALE_VALUATION_DAYS} days. Treat with care.` : asOf !== null ? `As of ${asOf}` : undefined,
             isWarning: isStale,
           },
-          { label: "Model confidence", value: confidence !== null ? `${confidence}%` : null, note: confidence === null ? `Confidence is only reported for a real automated valuation.${canConnect ? " Connect and sync a property to get one." : ""}` : undefined },
+          { label: "How sure the estimate is", value: confidence !== null ? `${confidence}%` : null, note: confidence === null ? `Confidence is only reported for a real computer estimate.${canConnect ? " Connect and update a property to get one." : ""}` : undefined },
         ]}
       />
       {confidence !== null && <Meter percent={confidence} thin />}
@@ -172,7 +172,7 @@ function Characteristics({ kind, onNavigate }: { kind: HomeKind; onNavigate: Pan
   const items = useHomeFacts(kind);
   const hasGap = items.some((item) => item.value === null);
   return (
-    <Card titleId="characteristics-title" title={kind === "own" ? "What you entered about this home" : "Recorded characteristics"}>
+    <Card titleId="characteristics-title" title={kind === "own" ? "What you entered about this home" : "Details on record"}>
       <StatGrid isPaired label="Characteristics">
         {items.map((item) => (
           // An own home's facts are all the user's, which the heading says once.
@@ -207,22 +207,22 @@ function ComparableSpread({ dots, priceName, askingPerSqft, medianPerSqft, isSam
   if (dots.length === 0) return null;
   const markers: DistributionMarker[] = [
     ...(askingPerSqft !== null ? [{ key: "asking", label: priceName, value: askingPerSqft, color: COLORS.ink }] : []),
-    ...(medianPerSqft !== null ? [{ key: "median", label: "Median comparable", value: medianPerSqft, color: COLORS.accent, dashed: true }] : []),
+    ...(medianPerSqft !== null ? [{ key: "median", label: "Typical similar home", value: medianPerSqft, color: COLORS.accent, dashed: true }] : []),
   ];
   const below = askingPerSqft !== null ? dots.filter((d) => d.value < askingPerSqft).length : null;
   const reading =
     below === null
       ? null
       : below === 0
-        ? `${priceName} per square foot is below every comparable.`
+        ? `${priceName} per square foot is below every similar home.`
         : below === dots.length
-          ? `${priceName} per square foot is above every comparable.`
-          : `${below} of ${dots.length} comparables are priced below ${priceName.charAt(0).toLowerCase()}${priceName.slice(1)} per square foot, ${dots.length - below} at or above it.`;
+          ? `${priceName} per square foot is above every similar home.`
+          : `${below} of ${dots.length} similar homes are priced below ${priceName.charAt(0).toLowerCase()}${priceName.slice(1)} per square foot, ${dots.length - below} at or above it.`;
 
   return (
     <Card
       titleId="comp-spread-title"
-      title="Where this price sits among the comparables"
+      title="Where this price sits among the similar homes"
       tag={isSample ? "Sample data" : undefined}
       description={reading ? `${reading} Price per square foot puts homes of different sizes on one scale.` : undefined}
     >
@@ -230,8 +230,8 @@ function ComparableSpread({ dots, priceName, askingPerSqft, medianPerSqft, isSam
       <div className="mt-2">
         <SourceNote>
           {isSample
-            ? "One dot per included sample comparable. These are demonstration figures, not real listings."
-            : "One dot per included RentCast comparable listing with a price and a size. Listing prices, not confirmed sale prices."}{" "}
+            ? "One dot per included sample home. These are example figures, not real listings."
+            : "One dot per included RentCast similar listing with a price and a size. Listing prices, not confirmed sale prices."}{" "}
           Hover or tab to a dot for its details.
         </SourceNote>
       </div>
@@ -254,9 +254,9 @@ function SpectrumCard({ children }: { children: ReactNode }) {
   return (
     <Card titleId="valuation-spectrum-title" title="Asking price against the estimate">
       {children}
-      <Disclosure summary="How to read the spectrum">
-        The diamond is the estimated market value; the blue band around it is the automated valuation&apos;s own likely range
-        (only shown for a real, synced property). The green band is the range your included comparables imply: their lowest and
+      <Disclosure summary="How to read this chart">
+        The diamond is the estimated market value; the blue band around it is the computer estimate&apos;s own likely range
+        (only shown for a real, loaded property). The green band is the range your included similar homes suggest: their lowest and
         highest price per square foot multiplied by this home&apos;s size. The ring is your asking price, and the dashed line carries
         it through the other rows, so you can see whether it falls inside each range. The difference between it and the estimate is
         the potential upside (green) or downside (red).
@@ -269,9 +269,9 @@ function ComparablesCard({ data, isDemo, onNavigate }: { data: PropertyMarketDat
   return (
     <Card
       titleId="valuation-comparables-title"
-      title={`Comparable listings (${data.comparables.length})`}
+      title={`Similar listings (${data.comparables.length})`}
       tag={isDemo ? "Sample data" : undefined}
-      action={<TextAction onClick={() => onNavigate("cma")} className="no-print">Choose which comps count</TextAction>}
+      action={<TextAction onClick={() => onNavigate("cma")} className="no-print">Choose which similar homes count</TextAction>}
     >
       <ValuationComparables comparables={data.comparables} subjectLatitude={data.subject_latitude} subjectLongitude={data.subject_longitude} isDemo={isDemo} />
     </Card>
@@ -283,7 +283,7 @@ function useIncludedComparables(isSampleData: boolean) {
   const included = useAssumptions().comps.filter((c) => c.included && c.sqft > 0);
   const dots: DistributionDot[] = included.map((c) => ({
     id: c.id,
-    label: isSampleData ? `Sample comparable · ${c.addressLabel}` : c.addressLabel,
+    label: isSampleData ? `Sample home · ${c.addressLabel}` : c.addressLabel,
     detail: `${formatCurrency(c.salePrice)} · ${c.sqft.toLocaleString("en-US")} sq ft`,
     value: c.salePrice / c.sqft,
   }));
@@ -307,10 +307,10 @@ export default function PropertyValuation({ onNavigate }: PanelProps) {
     <div>
       <SectionHeader
         level="view"
-        eyebrow="Valuation"
-        title="Is the asking price supported by the evidence?"
+        eyebrow="Home value"
+        title="Is the asking price fair?"
         description={evidence.sourceLabel}
-        action={!isSynced && (canConnect || property) ? <TextAction onClick={() => onNavigate("properties")} className="no-print">{property ? "See sync status" : "Connect a real property"}</TextAction> : undefined}
+        action={!isSynced && (canConnect || property) ? <TextAction onClick={() => onNavigate("properties")} className="no-print">{property ? "See update status" : "Connect a real property"}</TextAction> : undefined}
       />
       <div className={SPACE.stack}>
         <SpectrumCard>
@@ -327,12 +327,12 @@ export default function PropertyValuation({ onNavigate }: PanelProps) {
         {isOwnHome && <Characteristics kind="own" onNavigate={onNavigate} />}
 
         {market.isLoading ? (
-          <Skeleton label="Loading comparable listings">
+          <Skeleton label="Loading similar listings">
             <SkeletonShape variant="strip" columns={4} />
             <SkeletonShape variant="table" rows={5} columns={6} />
           </Skeleton>
         ) : (
-          <SourcedContent sourced={market} subject="comparable listings" onNavigate={onNavigate}>
+          <SourcedContent sourced={market} subject="similar listings" onNavigate={onNavigate}>
             {(data, isDemo) => (
               <div className={SPACE.stack}>
                 {!isOwnHome && <Characteristics kind={isDemo ? "sample" : "connected"} onNavigate={onNavigate} />}

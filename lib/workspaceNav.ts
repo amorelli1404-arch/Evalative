@@ -40,8 +40,8 @@ export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
   { key: "home", label: "Dashboard", views: [
     { key: HOME_VIEW_KEY, label: "Overview" },
     { key: "advisor", label: "Property advisor" },
-    { key: "monitoring", label: "Monitoring" },
-    { key: "profile", label: "Your workspace" },
+    { key: "monitoring", label: "What has changed" },
+    { key: "profile", label: "Your settings" },
   ] },
   { key: "overview", label: "Property analysis", views: [{ key: "overview", label: "Property analysis" }] },
   {
@@ -49,11 +49,11 @@ export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
     label: "My Properties",
     views: [
       { key: PROPERTIES_VIEW_KEY, label: "All properties" },
-      { key: "valuation", label: "Valuation" },
-      { key: "cma", label: "Comparables estimator" },
+      { key: "valuation", label: "Home value" },
+      { key: "cma", label: "Similar homes" },
       { key: "financial", label: "Investment" },
-      { key: "rental", label: "Rental" },
-      { key: "compare", label: "Compare" },
+      { key: "rental", label: "Renting it out" },
+      { key: "compare", label: "Compare homes" },
     ],
   },
   {
@@ -62,26 +62,26 @@ export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
     views: [
       { key: "market_intelligence", label: "Local market" },
       { key: "neighborhood", label: "Neighborhood" },
-      { key: "micro_market", label: "Rate sensitivity", maxOnly: true },
+      { key: "micro_market", label: "Mortgage rate changes", maxOnly: true },
     ],
   },
   {
     key: "scenarios",
     label: "Scenarios",
     views: [
-      { key: "simulator", label: "Return cases & what-if" },
+      { key: "simulator", label: "Best and worst cases" },
       { key: "renovation", label: "Renovation return" },
       { key: "projects", label: "Renovation projects" },
       { key: "kitchen", label: "Kitchen cost estimate" },
-      { key: "evaluate", label: "Real-data evaluation" },
-      { key: "capital_decision", label: "Capital decisions", maxOnly: true },
+      { key: "evaluate", label: "Ask about your home" },
+      { key: "capital_decision", label: "Compare your options", maxOnly: true },
     ],
   },
   {
     key: "reports",
     label: "Reports",
     views: [
-      { key: "export", label: "Report & export" },
+      { key: "export", label: "Property report" },
       { key: "monthly", label: "Monthly report" },
       { key: "alerts", label: "History & alerts" },
     ],

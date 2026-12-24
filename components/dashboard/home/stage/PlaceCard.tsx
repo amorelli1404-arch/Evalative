@@ -29,8 +29,8 @@ const ComparableSalesMap = dynamic(() => import("../../ComparableSalesMap"), { s
 
 function missingReason(record: PropertyRecord, isLoaded: boolean, error: string | null, canAddAddress: boolean): string {
   if (record.status === "own") return canAddAddress ? "This home is on your own figures. Add it by address to see it on the map with similar listings." : "This home is on your own figures, so there is no map of similar listings.";
-  if (record.status === "pending") return "The map appears when the sync finishes.";
-  if (record.status === "failed") return "The sync did not finish, so there is no location to show.";
+  if (record.status === "pending") return "The map appears when the update finishes.";
+  if (record.status === "failed") return "The update did not finish, so there is no location to show.";
   if (record.isActive && !isLoaded) return error === null ? "Loading this home's market data." : "This home's market data could not be loaded, so there is no map to show.";
   return record.isActive ? "No location was reported for this home." : "Open this home to see it on the map with similar listings.";
 }

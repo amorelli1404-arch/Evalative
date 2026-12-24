@@ -106,7 +106,7 @@ function homeChanges(before: HomeSnapshot, after: HomeSnapshot): HomeChange[] {
     ["rent", describeFigure(before.monthlyRent, after.monthlyRent, rentWords(isOwn))],
     // Equity follows the value, so it has the same basis problem.
     ["equity", isMixed ? null : describeFigure(before.equity, after.equity, resultWords("Equity", isOwn, dollars))],
-    ["cashFlow", describeFigure(before.monthlyCashFlow, after.monthlyCashFlow, resultWords("Cash flow", isOwn, dollarsPerMonth))],
+    ["cashFlow", describeFigure(before.monthlyCashFlow, after.monthlyCashFlow, resultWords("Money left", isOwn, dollarsPerMonth))],
   ];
   return lines.flatMap(([kind, text]) => (text === null ? [] : [{ homeId: after.id, homeTitle: after.title, kind, text }]));
 }

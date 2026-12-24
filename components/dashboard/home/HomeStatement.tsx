@@ -88,7 +88,7 @@ export default function HomeStatement({ record, market, onOpen }: HomeStatementP
         <p className="mt-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{valueLabel(record)}</p>
         {hasRange && low !== null && high !== null && <ValueRangeRuler low={low} value={value} high={high} />}
         <p className="mt-4 max-w-md" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-          {isOwn ? `This is the price you entered.${accountStatus === "notSwitchedOn" ? "" : " Add the home by address to compare it with an automated estimate."}` : `An automated estimate, not an appraisal.${hasRange ? " The low and high come from the same source." : ""}`}
+          {isOwn ? `This is the price you entered.${accountStatus === "notSwitchedOn" ? "" : " Add the home by address to compare it with a computer estimate."}` : `An computer estimate, not an appraisal.${hasRange ? " The low and high come from the same source." : ""}`}
         </p>
       </div>
       <div ref={figuresRef}>

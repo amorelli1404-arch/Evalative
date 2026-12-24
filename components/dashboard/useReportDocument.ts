@@ -38,10 +38,10 @@ import type { AnalysisStatus, ValuationEvidence } from "./useValuationEvidence";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 
 const STATUS_COPY: Record<AnalysisStatus, string> = {
-  sample: "Demonstration data",
-  syncing: "Live data still syncing",
-  failed: "Live data could not be synced",
-  synced: "Live data synced",
+  sample: "Example data",
+  syncing: "Live data still loading",
+  failed: "Live data could not be loaded",
+  synced: "Live data loaded",
 };
 
 /** Shown to a round figure, as on the Overview; an estimate is not known to the dollar. */
@@ -149,7 +149,7 @@ export function useReportDocument(metrics: WorkspaceMetrics, saved: NamedScenari
       rows: reportComparables(market.data?.comparables ?? [], comps, isDemo, relevance),
       impliedLow: rounded(evidence.compRange?.low ?? null),
       impliedHigh: rounded(evidence.compRange?.high ?? null),
-      sourceNote: isDemo ? "Source: Evalative demonstration set." : "Source: RentCast.",
+      sourceNote: isDemo ? "Source: Evalative example set." : "Source: RentCast.",
     },
     financials: { monthlyRent: assumptions.monthlyRent, acquisition: metrics.acquisition, financing: metrics.financing, yields: metrics.yields },
     rental,

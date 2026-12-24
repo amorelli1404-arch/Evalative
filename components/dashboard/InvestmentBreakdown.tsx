@@ -53,7 +53,7 @@ const PROJECTION_COLUMNS: DataTableColumn<ProjectionRow>[] = [
   { key: "value", label: "Property value", isNumeric: true, cell: ({ result }) => formatCurrency(result.projectedValueAtExit) },
   { key: "loan", label: "Loan left", isNumeric: true, cell: ({ result }) => formatCurrency(result.remainingLoanBalanceAtExit) },
   { key: "equity", label: "Equity", isNumeric: true, color: COLORS.ink, cell: ({ result }) => formatCurrency(result.totalEquityAtExit) },
-  { key: "cash-flow", label: "Cash flow to date", isNumeric: true, cell: ({ result }) => formatSignedCurrency(result.cumulativeCashFlow) },
+  { key: "cash-flow", label: "Money left so far", isNumeric: true, cell: ({ result }) => formatSignedCurrency(result.cumulativeCashFlow) },
   { key: "profit", label: "Net profit", isNumeric: true, cell: ({ result }) => <span style={{ color: TONE[signTone(result.netProfit)].fg }}>{formatSignedCurrency(result.netProfit)}</span> },
   { key: "return", label: "Return", isNumeric: true, color: COLORS.ink, cell: ({ result }) => formatSignedPercent(result.roiPercent, 0) },
 ];
@@ -83,16 +83,16 @@ interface StatementProps {
 
 function AcquisitionStatement({ metrics: { acquisition }, assumptions }: StatementProps) {
   return (
-    <Statement title="Acquisition: what it costs to buy" defaultOpen>
+    <Statement title="What it costs to buy" defaultOpen>
       <StatRow label="Purchase price" value={formatCurrency(assumptions.homeValue)} />
       <StatRow label={`Closing costs (${assumptions.closingCostPercent}%: taxes, legal and lender fees)`} value={formatCurrency(acquisition.closingCosts)} />
-      <StatRow label="Initial renovation" value={formatCurrency(acquisition.renovationBudget)} />
-      <StatRow label="Total acquisition cost" value={formatCurrency(acquisition.totalAcquisitionCost)} strong />
+      <StatRow label="Renovation" value={formatCurrency(acquisition.renovationBudget)} />
+      <StatRow label="Total cost to buy" value={formatCurrency(acquisition.totalAcquisitionCost)} strong />
       <StatRow label={`Down payment (${assumptions.downPaymentPercent}%)`} value={formatCurrency(acquisition.downPayment)} />
-      <StatRow label="Total capital required (down payment + closing + renovation)" value={formatCurrency(acquisition.totalCapitalRequired)} strong />
+      <StatRow label="Total cash you need (down payment + closing + renovation)" value={formatCurrency(acquisition.totalCapitalRequired)} strong />
       {assumptions.closingCostPercent === 0 && (
         <div className="mt-3">
-          <SourceNote>Closing costs are set to 0%. Enter your own estimate in Your inputs, under Purchase.</SourceNote>
+          <SourceNote>Closing costs are set to 0%. Enter your own estimate in Your figures, under Purchase.</SourceNote>
         </div>
       )}
     </Statement>
@@ -102,12 +102,12 @@ function AcquisitionStatement({ metrics: { acquisition }, assumptions }: Stateme
 function FinancingStatement({ metrics: { acquisition, financing, yields }, assumptions }: StatementProps) {
   const totalPaid = financing.monthlyMortgagePayment * assumptions.loanTermYears * 12;
   return (
-    <Statement title="Financing" defaultOpen>
+    <Statement title="The loan" defaultOpen>
       <StatRow label="Loan amount" value={formatCurrency(acquisition.loanAmount)} />
       <StatRow label="Interest rate" value={`${assumptions.interestRatePercent}%`} />
       <StatRow label="Term" value={`${assumptions.loanTermYears} years`} />
       <StatRow label="Monthly mortgage payment" value={formatCurrency(financing.monthlyMortgagePayment)} strong />
-      <StatRow label="Annual debt service" value={formatCurrency(yields.annualDebtService)} />
+      <StatRow label="Mortgage payments a year" value={formatCurrency(yields.annualDebtService)} />
       <StatRow label={`Interest paid over ${assumptions.loanTermYears} years`} value={formatCurrency(Math.max(0, totalPaid - acquisition.loanAmount))} />
     </Statement>
   );
@@ -121,16 +121,16 @@ function formatCost(amount: number): string {
 
 function OperatingStatement({ metrics: { financing, yields, baseCase }, assumptions }: StatementProps) {
   return (
-    <Statement title="Rental operating statement" defaultOpen>
-      <StatRow label="Gross potential rent" value={`${formatCurrency(yields.annualRent)}/yr`} />
-      <StatRow label={`Vacancy (${assumptions.vacancyPercent}%)`} value={formatCost(yields.vacancyLossAnnual)} />
-      <StatRow label="Effective rental income" value={`${formatCurrency(yields.effectiveGrossIncome)}/yr`} strong />
+    <Statement title="Rent and running costs" defaultOpen>
+      <StatRow label="Rent if never empty" value={`${formatCurrency(yields.annualRent)}/yr`} />
+      <StatRow label={`Empty months (${assumptions.vacancyPercent}%)`} value={formatCost(yields.vacancyLossAnnual)} />
+      <StatRow label="Rent you would collect" value={`${formatCurrency(yields.effectiveGrossIncome)}/yr`} strong />
       <StatRow label={`Management (${assumptions.managementPercent}% of rent collected)`} value={formatCost(yields.managementAnnual)} />
       <StatRow label="Property tax" value={formatCost(financing.monthlyPropertyTax * 12)} />
       <StatRow label="Insurance" value={formatCost(financing.monthlyInsurance * 12)} />
       <StatRow label="HOA" value={formatCost(financing.monthlyHoa * 12)} />
       <StatRow label="Maintenance allowance" value={formatCost(financing.monthlyMaintenance * 12)} />
-      <StatRow label="Net operating income (before mortgage)" value={<span className="block text-right">{formatCurrency(yields.noiAnnual)}/yr · {formatCurrency(yields.noiAnnual / 12)}/mo</span>} strong />
+      <StatRow label="Rent left after running costs (before mortgage)" value={<span className="block text-right">{formatCurrency(yields.noiAnnual)}/yr · {formatCurrency(yields.noiAnnual / 12)}/mo</span>} strong />
       <StatRow label="Mortgage payments" value={formatCost(yields.annualDebtService)} />
       <StatRow label="Cash flow after the mortgage" value={`${formatSignedCurrency(baseCase.annualCashFlow)}/yr`} strong color={TONE[signTone(baseCase.annualCashFlow)].fg} />
     </Statement>
@@ -141,7 +141,7 @@ export default function InvestmentBreakdown({ metrics }: { metrics: WorkspaceMet
   const { assumptions } = useAssumptions();
   const statement = { metrics, assumptions };
   return (
-    <Card titleId="statements-title" title="The full statements" tag="Estimate">
+    <Card titleId="statements-title" title="All the figures" tag="Estimate">
       <div className="grid lg:grid-cols-2 gap-x-10">
         <div className="min-w-0">
           <AcquisitionStatement {...statement} />
@@ -149,7 +149,7 @@ export default function InvestmentBreakdown({ metrics }: { metrics: WorkspaceMet
         </div>
         <div className="min-w-0"><OperatingStatement {...statement} /></div>
       </div>
-      <Statement title="Long-term projection">
+      <Statement title="Year by year">
         <Projection />
       </Statement>
     </Card>

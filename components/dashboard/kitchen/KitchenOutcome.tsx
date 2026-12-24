@@ -153,7 +153,7 @@ export function TimelinePanel({ timeline }: { timeline: RenovationTimeline }) {
         ))}
       </ol>
       <div className="mt-3">
-        <SourceNote>Durations are Evalative&apos;s planning assumptions for one crew working in sequence, not published data. Ordering lead times, permits and inspections come on top. Ask your contractor for a schedule.</SourceNote>
+        <SourceNote>Durations are Evalative&apos;s planning figures for one crew working in sequence, not published data. Ordering lead times, permits and inspections come on top. Ask your contractor for a schedule.</SourceNote>
       </div>
     </Card>
   );

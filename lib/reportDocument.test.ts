@@ -28,7 +28,7 @@ const GENERATED = new Date(2026, 11, 19, 15, 30);
 const ASSUMPTIONS: PropertyAssumptions = { ...DEFAULT_ASSUMPTIONS, vacancyPercent: 5, managementPercent: 8, closingCostPercent: 3 };
 const FACTORS: AssessmentFactor[] = [
   { key: "valuation", label: "Valuation", points: null, maxPoints: 35, measure: "No estimate" },
-  { key: "cash_flow", label: "Cash flow", points: 12.5, maxPoints: 35, measure: "−$310/mo" },
+  { key: "cash_flow", label: "Money left", points: 12.5, maxPoints: 35, measure: "−$310/mo" },
 ];
 
 function input(over: Partial<ReportInput> = {}): ReportInput {
@@ -42,7 +42,7 @@ function input(over: Partial<ReportInput> = {}): ReportInput {
     generatedOn: GENERATED,
     isDemo: false,
     property: { addressLine: "12 Main St.", locality: "Austin, TX 78704", bedrooms: 3, bathrooms: 2.5, livingAreaSqft: 1900, yearBuilt: 1998, dataStatus: "Synced" },
-    valuation: { estimatedValue: 440000, rangeLow: 420000, rangeHigh: 460000, askingPrice: 425000, deltaPercent: 3.5, sourceLabel: "Automated valuation from RentCast", asOf: "2026-12-01" },
+    valuation: { estimatedValue: 440000, rangeLow: 420000, rangeHigh: 460000, askingPrice: 425000, deltaPercent: 3.5, sourceLabel: "Computer estimate from RentCast", asOf: "2026-12-01" },
     confidence: { reliabilityLabel: "Medium", reliabilityDetail: "Confidence between 50% and 80%.", confidence: 0.72, isCapped: false, capReason: null, limitations: ["State-level price trend only."] },
     comparables: {
       rows: [
@@ -133,7 +133,7 @@ describe("buildReportDocument", () => {
   test("points readers to the parts by the numbers they now carry", () => {
     const doc = buildReportDocument(input());
 
-    expect(part(doc, "financials").notes[0]).toBe("Model estimates calculated from the assumptions in part 11.");
+    expect(part(doc, "financials").notes[0]).toBe("Model estimates calculated from the figures in part 11.");
     expect([part(doc, "valuation").number, part(doc, "comparables").number, part(doc, "rental").number, part(doc, "market").number, part(doc, "assumptions").number]).toEqual([2, 4, 6, 8, 11]);
   });
 
@@ -190,34 +190,34 @@ describe("buildReportDocument", () => {
     const doc = buildReportDocument({ ...base, confidence: { ...base.confidence, isCapped: true, capReason: "These are sample figures.", confidence: null } });
     const limitations = part(doc, "confidence").lists[0].items;
 
-    expect(row(doc, "confidence", "Automated valuation confidence").value).toBe("Not available");
+    expect(row(doc, "confidence", "Computer estimate confidence").value).toBe("Not available");
     expect(limitations).toContain("Valuation: excluded, no data.");
     expect(limitations).toContain("State-level price trend only.");
     expect(limitations.some((item) => item.indexOf("capped from Buy to Investigate") >= 0)).toBe(true);
     expect(part(doc, "confidence").notes).toContain(REPORT_DISCLAIMER);
   });
 
-  test("tabulates comparables as listed prices with price per sq ft and relevance", () => {
+  test("tabulates similar homes as listed prices with price per sq ft and relevance", () => {
     const table = part(buildReportDocument(input()), "comparables").tables[0];
 
-    expect(table.caption).toBe("Comparable listings");
+    expect(table.caption).toBe("Similar listings");
     expect(table.columns).toContain("Listed price");
     expect(table.rows[0]).toEqual(["1 A St", "$418,000", "1,850", "$226", "0.2 mi", "14", "Dec 5, 2026", "Yes", "0.2 mi away · 3% smaller."]);
     expect(table.rows.every((r) => r.length === table.columns.length)).toBe(true);
   });
 
-  test("shows a comparable's missing fields as dashes, never as zero", () => {
+  test("shows a similar home's missing fields as dashes, never as zero", () => {
     const table = part(buildReportDocument(input()), "comparables").tables[0];
 
     expect(table.rows[1]).toEqual(["2 B St", NO_FIGURE, NO_FIGURE, NO_FIGURE, NO_FIGURE, NO_FIGURE, NO_FIGURE, NO_FIGURE, NO_FIGURE]);
   });
 
-  test("says so plainly when there are no comparables and states the asking-price limitation", () => {
+  test("says so plainly when there are no similar homes and states the asking-price limitation", () => {
     const base = input();
     const empty = part(buildReportDocument({ ...base, comparables: { ...base.comparables, rows: [], impliedLow: null, impliedHigh: null } }), "comparables");
 
     expect(empty.tables).toEqual([]);
-    expect(empty.notes[0]).toBe("No comparables are available for this property.");
+    expect(empty.notes[0]).toBe("No similar homes are available for this property.");
     expect(part(buildReportDocument(base), "comparables").notes).toContain("Listing (asking) prices, not confirmed sale prices.");
   });
 
@@ -228,7 +228,7 @@ describe("buildReportDocument", () => {
 
     expect(financials.tables[0].rows[3]).toEqual(["Total cash required", "$97,750"]);
     expect(month[0]).toEqual(["Rent at full occupancy", "$2,400/mo"]);
-    expect(month[1]).toEqual(["Vacancy allowance", "−$120/mo"]);
+    expect(month[1]).toEqual(["Allowance for empty months", "−$120/mo"]);
     expect(month[month.length - 1][1]).toBe(`−$${Math.round(Math.abs(base.financials.financing.monthlyRentalYield)).toLocaleString("en-US")}/mo`);
   });
 
@@ -243,16 +243,16 @@ describe("buildReportDocument", () => {
 
   test("handles a single scenario and none at all", () => {
     const base = input();
-    const one = part(buildReportDocument({ ...base, scenarios: { columns: [base.scenarios.columns[0]], note: "Illustrative, not a forecast." } }), "scenarios");
+    const one = part(buildReportDocument({ ...base, scenarios: { columns: [base.scenarios.columns[0]], note: "Example, not a forecast." } }), "scenarios");
     const none = part(buildReportDocument({ ...base, scenarios: { columns: [], note: null } }), "scenarios");
 
     expect(one.tables[0].columns).toEqual(["Result", "Current model"]);
-    expect(one.notes).toContain("Illustrative, not a forecast.");
+    expect(one.notes).toContain("Example, not a forecast.");
     expect(none.tables).toEqual([]);
     expect(none.notes).toEqual(["No scenarios to compare."]);
   });
 
-  test("lists every assumption, with its source when one is supplied", () => {
+  test("lists every figure, with its source when one is supplied", () => {
     const base = input();
     const plain = part(buildReportDocument(base), "assumptions").tables[0];
     const provenance = classifyAssumptions(ASSUMPTIONS, { isSynced: false, marketValue: null, marketRatePercent: null, livingAreaSqft: null });
@@ -262,7 +262,7 @@ describe("buildReportDocument", () => {
     expect(plain.rows[0]).toEqual(["Purchase price", "$425,000"]);
     expect(plain.rows.filter((r) => r[0] === "Mortgage rate")[0][1]).toBe("6.50%");
     expect(sourced.columns).toEqual(["Assumption", "Value", "Source"]);
-    expect(sourced.rows.filter((r) => r[0] === "Vacancy")[0]).toEqual(["Vacancy", "5.00%", "Your figure"]);
+    expect(sourced.rows.filter((r) => r[0] === "Empty months")[0]).toEqual(["Empty months", "5.00%", "Your figure"]);
     expect(sourced.rows[0][2]).toBe("Estimate");
   });
 
@@ -272,7 +272,7 @@ describe("buildReportDocument", () => {
       part(buildReportDocument(input({ assumptionProvenance, ...overrides })), "assumptions").tables[0].rows.filter((r) => r[0] === label)[0][2];
 
     expect(sourceOf({ isDemo: true }, "Purchase price")).toBe("Sample data");
-    expect(sourceOf({ isDemo: true }, "Vacancy")).toBe("Your figure");
+    expect(sourceOf({ isDemo: true }, "Empty months")).toBe("Your figure");
     expect(sourceOf({ isDemo: true, ownProperty: { title: "77 Cedar Ln", locality: "Boise, ID" } }, "Purchase price")).toBe("Estimate");
   });
 
@@ -283,7 +283,7 @@ describe("buildReportDocument", () => {
     expect(verdict.rows[1].value).toBe("54 / 100");
     expect(verdict.tables[0].rows).toEqual([
       ["Valuation", "Excluded, no data", "No estimate"],
-      ["Cash flow", "12.5 / 35", "−$310/mo"],
+      ["Money left", "12.5 / 35", "−$310/mo"],
     ]);
     expect(verdict.lists.map((list) => list.title)).toEqual(["In its favor", "What would change the verdict"]);
   });
@@ -310,11 +310,11 @@ describe("a report on a property kept in the browser", () => {
     expect(own.sections.every((s) => s.demoTag === REPORT_OWN_TAG)).toBe(true);
   });
 
-  test("still marks the comparables as samples and never calls the user's own figures sample data", () => {
-    expect(part(own, "comparables").tables[0].caption).toBe("Sample comparables");
+  test("still marks the similar homes as samples and never calls the user's own figures sample data", () => {
+    expect(part(own, "comparables").tables[0].caption).toBe("Sample homes");
     expect(row(own, "rental", "Monthly rent used").note).toBeUndefined();
     expect(allText(own)).not.toContain("Every figure in this report is sample data");
-    expect(allText(own)).not.toContain("demonstration property");
+    expect(allText(own)).not.toContain("example property");
   });
 
   test("a connected property ignores it", () => {
@@ -340,7 +340,7 @@ describe("a report on a price nobody entered", () => {
   });
 });
 
-describe("a demonstration report", () => {
+describe("a example report", () => {
   const demo = buildReportDocument(input({ isDemo: true }));
 
   test("carries the banner and tags every one of the fourteen parts", () => {
@@ -353,18 +353,18 @@ describe("a demonstration report", () => {
     expect(allText(demo)).not.toContain("12 Main St");
     expect(allText(demo)).not.toContain("Austin");
     expect(allText(demo)).not.toContain("78704");
-    expect(demo.title).toBe("Evalative demonstration report - Sample property");
+    expect(demo.title).toBe("Evalative example report - Sample property");
     expect(demo.fileName).toBe("evalative-demo-report-sample-property-2026-12-19");
   });
 
-  test("labels prices and comparables as sample figures, not listings", () => {
+  test("labels prices and similar homes as sample figures, not listings", () => {
     const comparables = part(demo, "comparables");
 
-    expect(comparables.tables[0].caption).toBe("Sample comparables");
+    expect(comparables.tables[0].caption).toBe("Sample homes");
     expect(comparables.tables[0].columns).toContain("Sample price");
     expect(comparables.tables[0].columns).not.toContain("Listed price");
-    expect(comparables.notes).toContain("Demonstration figures, not real listings.");
-    expect(row(demo, "overview", "Data status").value).toBe("Demonstration data");
+    expect(comparables.notes).toContain("Example figures, not real listings.");
+    expect(row(demo, "overview", "Data status").value).toBe("Example data");
     expect(row(demo, "valuation", "Valuation as of").value).toBe("Not applicable to sample data");
   });
 });
@@ -418,7 +418,7 @@ describe("reportTitle and reportFileName", () => {
 
   test("always name a demo report as one", () => {
     expect(reportFileName("12 Main St", GENERATED, true)).toBe("evalative-demo-report-sample-property-2026-12-19");
-    expect(reportTitle("12 Main St", true)).toBe("Evalative demonstration report - Sample property");
+    expect(reportTitle("12 Main St", true)).toBe("Evalative example report - Sample property");
   });
 });
 
@@ -459,29 +459,29 @@ describe("projection and risk parts", () => {
 });
 
 describe("the rental part", () => {
-  test("reports the rent, the live estimate it was checked against, yields, allowances and rental comparables", () => {
+  test("reports the rent, the live estimate it was checked against, yields, allowances and similar rentals", () => {
     const base = input();
     const doc = buildReportDocument(base);
 
     expect(row(doc, "rental", "Monthly rent used")).toEqual({ label: "Monthly rent used", value: "$2,400/mo", note: undefined });
     expect(row(doc, "rental", "Checked against a live rent estimate")).toEqual({ label: "Checked against a live rent estimate", value: "Yes", note: "The rent used is 4.3% above the estimate." });
     expect(row(doc, "rental", "Live rent estimate")).toEqual({ label: "Live rent estimate", value: "$2,300/mo", note: "As of Dec 2, 2026 · 80% confidence." });
-    expect(row(doc, "rental", "Gross yield").value).toBe(row(doc, "financials", "Gross yield").value);
-    expect(row(doc, "rental", "Net yield").value).toBe(row(doc, "financials", "Net yield").value);
-    expect(row(doc, "rental", "Vacancy allowance").value).toBe("5.0% of rent, $120/mo");
+    expect(row(doc, "rental", "Return before costs").value).toBe(row(doc, "financials", "Return before costs").value);
+    expect(row(doc, "rental", "Return after costs").value).toBe(row(doc, "financials", "Return after costs").value);
+    expect(row(doc, "rental", "Allowance for empty months").value).toBe("5.0% of rent, $120/mo");
     expect(row(doc, "rental", "Management allowance").value).toBe(`8.0%, $${Math.round(base.financials.financing.monthlyManagement)}/mo`);
-    expect(row(doc, "rental", "Break-even occupancy").value).toBe(row(doc, "financials", "Break-even occupancy").value);
-    expect(row(doc, "rental", "Rental comparables").value).toBe("6");
+    expect(row(doc, "rental", "Rented time needed to cover costs").value).toBe(row(doc, "financials", "Rented time needed to cover costs").value);
+    expect(row(doc, "rental", "Similar rentals").value).toBe("6");
     expect(row(doc, "rental", "Advertised rent range").value).toBe("$2,100/mo to $2,650/mo");
   });
 
-  test("says the rent is unchecked and the comparables are not available, rather than printing zeros", () => {
+  test("says the rent is unchecked and the similar homes are not available, rather than printing zeros", () => {
     const doc = buildReportDocument(input({ rental: { rentEstimate: null, comparables: null } }));
 
     expect(row(doc, "rental", "Checked against a live rent estimate").value).toBe("No");
     expect(row(doc, "rental", "Checked against a live rent estimate").note).toContain("unchecked");
     expect(row(doc, "rental", "Live rent estimate").value).toBe("Not available");
-    expect(row(doc, "rental", "Rental comparables").value).toBe("Not available");
+    expect(row(doc, "rental", "Similar rentals").value).toBe("Not available");
     expect(row(doc, "rental", "Advertised rent range").value).toBe("Not available");
     expect(JSON.stringify(part(doc, "rental"))).not.toContain("$0");
   });
@@ -496,8 +496,8 @@ describe("the rental part", () => {
 
     expect(row(doc, "rental", "Checked against a live rent estimate").note).toBe("The rent used is 7.7% below the estimate.");
     expect(row(doc, "rental", "Live rent estimate").note).toBe("As of date not reported.");
-    expect(row(doc, "rental", "Break-even occupancy").value).toBe("Not available");
-    expect(row(doc, "rental", "Rental comparables").value).toBe("Not available");
+    expect(row(doc, "rental", "Rented time needed to cover costs").value).toBe("Not available");
+    expect(row(doc, "rental", "Similar rentals").value).toBe("Not available");
   });
 
   test("never claims a live rent estimate for the sample property, even if one is passed in", () => {
@@ -505,9 +505,9 @@ describe("the rental part", () => {
 
     expect(row(demo, "rental", "Checked against a live rent estimate").value).toBe("No");
     expect(row(demo, "rental", "Live rent estimate").value).toBe("Not applicable to sample data");
-    expect(row(demo, "rental", "Sample rental comparables").value).toBe("6");
+    expect(row(demo, "rental", "Sample similar rentals").value).toBe("6");
     expect(JSON.stringify(part(demo, "rental"))).not.toContain("$2,300");
-    expect(part(demo, "rental").notes).toContain("Sample rental comparables, not real listings.");
+    expect(part(demo, "rental").notes).toContain("Sample similar rentals, not real listings.");
   });
 });
 
@@ -521,9 +521,9 @@ describe("the local market part", () => {
     ]);
     expect(market.tables[0].caption).toBe("Listing market in ZIP 78704");
     expect(market.tables[0].rows).toEqual([
-      ["Median asking price", "$612,000", "+3.4%"],
+      ["Typical asking price", "$612,000", "+3.4%"],
       ["Homes for sale", "148", "−6.5%"],
-      ["Median days on market", "41", "Not available"],
+      ["Typical days on market", "41", "Not available"],
     ]);
     expect(market.notes).toContain("Source: Realtor.com residential listings data.");
   });
@@ -532,7 +532,7 @@ describe("the local market part", () => {
     const base = input();
     const market = part(buildReportDocument({ ...base, market: { ...(base.market as NonNullable<ReportInput["market"]>), medianListingPrice: null, isLowSample: true } }), "market");
 
-    expect(market.tables[0].rows[0]).toEqual(["Median asking price", "Not available", "+3.4%"]);
+    expect(market.tables[0].rows[0]).toEqual(["Typical asking price", "Not available", "+3.4%"]);
     expect(market.notes.some((note) => note.indexOf("Few listings") === 0)).toBe(true);
   });
 
@@ -560,10 +560,10 @@ describe("the sources part", () => {
   test("lists every source with who supplied it, what it supplied and its date", () => {
     const rows = table(buildReportDocument(input())).rows;
 
-    expect(rows.map((r) => r[0])).toEqual(["Automated valuation", "Comparable listings", "Mortgage rate", "Rent estimate", "Local market conditions"]);
-    expect(rows[0]).toEqual(["Automated valuation", "RentCast", "The estimated value and its range (part 2)", "Dec 1, 2026"]);
+    expect(rows.map((r) => r[0])).toEqual(["Computer estimate", "Similar listings", "Mortgage rate", "Rent estimate", "Local market conditions"]);
+    expect(rows[0]).toEqual(["Computer estimate", "RentCast", "The estimated value and its range (part 2)", "Dec 1, 2026"]);
     expect(rows[1][3]).toBe("Each listing's own date, in part 4");
-    expect(rows[2].slice(1)).toEqual(["Freddie Mac Primary Mortgage Market Survey.", "The market rate the mortgage rate assumption is compared with", "Dec 17, 2026"]);
+    expect(rows[2].slice(1)).toEqual(["Freddie Mac Primary Mortgage Market Survey.", "The market rate the mortgage rate figure is compared with", "Dec 17, 2026"]);
     expect(rows[4][3]).toBe("Nov 2026");
   });
 
@@ -575,22 +575,22 @@ describe("the sources part", () => {
     expect(rows.slice(1).every((r) => r[1] === "Not available" && r[3] === "Not available")).toBe(true);
   });
 
-  test("names the figures that are the reader's own assumptions and those still at starting values", () => {
+  test("names the figures that are the reader's own figures and those still at starting values", () => {
     const provenance = classifyAssumptions(ASSUMPTIONS, { isSynced: false, marketValue: null, marketRatePercent: null, livingAreaSqft: null });
     const sources = part(buildReportDocument(input({ assumptionProvenance: provenance })), "sources");
-    const own = sources.lists.filter((list) => list.title === "Your own assumptions")[0];
+    const own = sources.lists.filter((list) => list.title === "Your own figures")[0];
     const starting = sources.lists.filter((list) => list.title === "Starting values, not this property's data")[0];
 
-    expect(own.items).toContain("Vacancy: 5.00%");
+    expect(own.items).toContain("Empty months: 5.00%");
     expect(starting.items).toContain("Purchase price: $425,000");
     expect(own.items.length + starting.items.length).toBeLessThanOrEqual(ASSUMPTION_KEYS.length);
   });
 
-  test("says so when it was not told which assumptions were entered by hand", () => {
+  test("says so when it was not told which figures were entered by hand", () => {
     const sources = part(buildReportDocument(input()), "sources");
 
     expect(sources.lists).toEqual([]);
-    expect(sources.notes.some((note) => note.indexOf("does not record which assumptions") >= 0)).toBe(true);
+    expect(sources.notes.some((note) => note.indexOf("does not record which figures") >= 0)).toBe(true);
   });
 
   test("marks every row as sample data for the sample property and names no provider", () => {
@@ -620,7 +620,7 @@ describe("the buy, rent or sell part", () => {
     expect(decisions.rows.filter((r) => r.label === "Break-even").map((r) => r.value)).toEqual([rentVsBuy.breakEven.sentence, sellVsRent.breakEven.sentence]);
     expect(decisions.tables).toHaveLength(2);
     expect(decisions.tables[0].columns.filter((c) => c.includes("(recommended)"))).toHaveLength(1);
-    expect(decisions.tables[0].rows.map((r) => r[0])).toEqual(["Cash needed up front", "Paid out over the period", "Monthly cash flow", "Conservative case", "Expected case", "Optimistic case"]);
+    expect(decisions.tables[0].rows.map((r) => r[0])).toEqual(["Cash needed up front", "Paid out over the period", "Money left each month", "Conservative case", "Expected case", "Optimistic case"]);
     expect(decisions.tables[0].rows[4].join(" ")).toContain(rentVsBuy.advantage.toLocaleString("en-US"));
     expect(decisions.notes.join(" ")).toContain("not forecasts");
     expect(decisions.notes.join(" ")).toContain("not included here");

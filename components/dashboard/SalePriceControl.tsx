@@ -83,7 +83,7 @@ export default function SalePriceControl({ projectedValue }: { projectedValue: n
     const typed = readNumberDraft(draft);
     if (typed === salePrice || (typed !== null && apply(typed))) return;
     if (typed !== null && limits !== null) {
-      setRefusal(`${formatCurrency(typed)} was not used. Enter a price from ${formatCurrency(limits.min)} to ${formatCurrency(limits.max)} for this purchase price and holding period.`);
+      setRefusal(`${formatCurrency(typed)} was not used. Enter a price from ${formatCurrency(limits.min)} to ${formatCurrency(limits.max)} for this purchase price and number of years.`);
     }
     setDraft(formatNumberDraft(salePrice));
   };
@@ -99,7 +99,7 @@ export default function SalePriceControl({ projectedValue }: { projectedValue: n
 
   const message = refusal ?? (unreachablePrice === null
     ? null
-    : `${formatCurrency(unreachablePrice)} is out of reach at this purchase price and holding period, so value growth has not been changed to match it.`);
+    : `${formatCurrency(unreachablePrice)} is out of reach at this purchase price and number of years, so value growth has not been changed to match it.`);
   const shown = Math.min(slider.max, Math.max(slider.min, salePrice));
 
   return (

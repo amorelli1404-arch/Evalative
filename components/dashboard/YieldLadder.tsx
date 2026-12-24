@@ -17,11 +17,11 @@ import { SourceNote, formatCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 
 const STEP_LABEL: Record<YieldStep["key"], string> = {
-  gross: "Gross yield",
-  vacancy: "Vacancy",
+  gross: "Return before costs",
+  vacancy: "Empty months",
   management: "Management",
   running: "Tax, insurance, HOA and upkeep",
-  capRate: "Cap rate",
+  capRate: "Return without a loan",
 };
 
 const STEP_NOTE: Partial<Record<YieldStep["key"], string>> = {
@@ -42,7 +42,7 @@ const LEVERAGE_COPY: Record<LeverageReading, { headline: string; body: string; t
   },
   negative: {
     headline: "The property earns less than the loan costs.",
-    body: "Borrowing lowers the return on the cash you put in; the purchase leans on price growth rather than rent.",
+    body: "Borrowing lowers the return on the cash you put in; you would depend on the home gaining value, not on the rent.",
     tone: "negative",
   },
 };
@@ -67,7 +67,7 @@ export default function YieldLadder({ metrics }: { metrics: WorkspaceMetrics }) 
   if (!ladder) {
     return (
       <p className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-        Enter a purchase price and a monthly rent to see how the yield breaks down.
+        Enter a purchase price and a monthly rent to see where the rent goes.
       </p>
     );
   }
@@ -82,7 +82,7 @@ export default function YieldLadder({ metrics }: { metrics: WorkspaceMetrics }) 
   return (
     <div className="grid lg:grid-cols-12 gap-x-10 gap-y-6">
       <div className="lg:col-span-8">
-        <ol aria-label="Yield, step by step, as a percentage of the purchase price">
+        <ol aria-label="Return, step by step, as a percentage of the purchase price">
           {ladder.steps.map((step) => {
             const isTotal = step.kind === "total";
             const low = Math.min(step.start, step.end);
@@ -119,17 +119,17 @@ export default function YieldLadder({ metrics }: { metrics: WorkspaceMetrics }) 
         {leverage && ladder.loanCostPercent !== null ? (
           <Notice tone={leverage.tone} title={leverage.headline}>
             <p>{leverage.body}</p>
-            <p className="mt-1.5 tabular-nums">Cap rate {formatPoints(capRate)} · loan cost {formatPoints(ladder.loanCostPercent)}</p>
+            <p className="mt-1.5 tabular-nums">Return without a loan {formatPoints(capRate)} · loan cost {formatPoints(ladder.loanCostPercent)}</p>
           </Notice>
         ) : (
           <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-            With no loan in the model there is no borrowing cost to set the cap rate against.
+            With no loan in the model there is no borrowing cost to set the return without a loan against.
           </p>
         )}
         <div className="mt-5">
           <SourceNote>
-            Every step is a share of the {formatCurrency(assumptions.homeValue)} purchase price, from your own rent, vacancy, management and cost
-            assumptions. The net yield above uses the total acquisition cost instead, so it can sit slightly below the cap rate.
+            Every step is a share of the {formatCurrency(assumptions.homeValue)} purchase price, from your own rent, empty months, management and cost
+            figures. The return after costs above uses the total cost to buy instead, so it can sit slightly below the return without a loan.
           </SourceNote>
         </div>
       </div>

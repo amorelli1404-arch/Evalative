@@ -4,7 +4,7 @@ import { allocateMonthlyRent } from "./rentAllocation";
 const base = { monthlyRent: 2400, mortgage: 2100, runningCosts: 800, management: 190, vacancy: 120 };
 
 describe("allocateMonthlyRent", () => {
-  test("lists the outgoings largest commitment first: mortgage, running costs, management, vacancy", () => {
+  test("lists the outgoings largest commitment first: mortgage, running costs, management, empty months", () => {
     const { segments } = allocateMonthlyRent(base)!;
 
     expect(segments.map((s) => s.key)).toEqual(["mortgage", "runningCosts", "management", "vacancy"]);

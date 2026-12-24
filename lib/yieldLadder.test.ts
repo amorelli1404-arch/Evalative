@@ -13,7 +13,7 @@ const base: YieldLadderInput = {
 };
 
 describe("buildYieldLadder", () => {
-  test("starts at the gross yield and ends at the cap rate, both as a share of the price", () => {
+  test("starts at the return before costs and ends at the return without a loan, both as a share of the price", () => {
     const { steps } = buildYieldLadder(base)!;
 
     expect(steps[0]).toMatchObject({ key: "gross", kind: "total", start: 0 });
@@ -46,11 +46,11 @@ describe("buildYieldLadder", () => {
     expect(buildYieldLadder(base)!.loanCostPercent).toBeCloseTo(7.5);
   });
 
-  test("reads leverage as negative when the cap rate is under the loan cost", () => {
+  test("reads leverage as negative when the return without a loan is under the loan cost", () => {
     expect(buildYieldLadder(base)!.leverage).toBe("negative");
   });
 
-  test("reads leverage as positive when the cap rate is over the loan cost", () => {
+  test("reads leverage as positive when the return without a loan is over the loan cost", () => {
     expect(buildYieldLadder({ ...base, annualDebtService: 9600 })!.leverage).toBe("positive"); // 3.0% < 4.0%
   });
 
@@ -65,7 +65,7 @@ describe("buildYieldLadder", () => {
     expect(ladder.leverage).toBeNull();
   });
 
-  test("keeps a negative cap rate when costs exceed the rent", () => {
+  test("keeps a negative return without a loan when costs exceed the rent", () => {
     const ladder = buildYieldLadder({ ...base, annualOperatingCosts: 30000, noiAnnual: -5400 })!;
 
     expect(ladder.steps.at(-1)!.end).toBeCloseTo(-1.35);

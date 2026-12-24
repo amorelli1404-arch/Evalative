@@ -27,17 +27,17 @@ export interface VerdictPoint {
 type PointCopy = Pick<VerdictPoint, "title" | "meaning" | "view">;
 
 const RISK_COPY: Record<AssessmentFindingKey, PointCopy> = {
-  reliability: { title: "Thin valuation evidence", meaning: "Read the gap between the price and the estimate as a rough guide.", view: "valuation" },
+  reliability: { title: "Little evidence for the value", meaning: "Read the gap between the price and the estimate as a rough guide.", view: "valuation" },
   cash_flow: { title: "Monthly shortfall", meaning: "You would add your own money every month until the rent rises or the costs fall.", view: "financial" },
-  debt_cover: { title: "Low loan coverage", meaning: "A lender may want a larger down payment, and there is little room if the rent drops.", view: "financial" },
+  debt_cover: { title: "Rent barely covers the loan", meaning: "A lender may want a larger down payment, and there is little room if the rent drops.", view: "financial" },
   value_gap: { title: "Priced above the estimate", meaning: "You would start with less equity than you put in, unless the estimate is too low.", view: "valuation" },
-  yield: { title: "Low rent for the price", meaning: "The return would lean on the value rising rather than on the rent.", view: "financial" },
+  yield: { title: "Low rent for the price", meaning: "You would depend on the home gaining value, not on the rent.", view: "financial" },
 };
 
 /** Only where the evidence really kept the rating from going higher. */
 const HELD_BACK_MEANING = "The verdict is held back until stronger evidence arrives.";
 /** A home the reader saved in the browser: the address is real, what it is compared with is not. */
-const OWN_RELIABILITY: PointCopy = { title: "Sample comparables", meaning: "Real homes nearby could give a different picture.", view: "valuation" };
+const OWN_RELIABILITY: PointCopy = { title: "Sample homes", meaning: "Real homes nearby could give a different picture.", view: "valuation" };
 /** In place of the engine's sentence, which calls the figures themselves samples. */
 const OWN_RELIABILITY_EVIDENCE = "This home is compared with sample listings, not real ones.";
 const SAMPLE_RELIABILITY: PointCopy = { title: "Sample figures", meaning: "Nothing here describes a real address.", view: "properties" };
@@ -45,7 +45,7 @@ const SAMPLE_RELIABILITY: PointCopy = { title: "Sample figures", meaning: "Nothi
 const STRENGTH_COPY: Partial<Record<AssessmentFindingKey, PointCopy>> = {
   cash_flow: { title: "Pays its own way", meaning: "There is no monthly shortfall for you to fund.", view: "financial" },
   value_gap: { title: "Priced below the estimate", meaning: "There is room between the price and the value, if the estimate holds.", view: "valuation" },
-  yield: { title: "Strong rent for the price", meaning: "Higher income against the price absorbs surprises better.", view: "financial" },
+  yield: { title: "Strong rent for the price", meaning: "More rent for the price makes surprises easier to absorb.", view: "financial" },
 };
 
 const SIGN_COPY: Record<RiskFactor["id"], PointCopy> = {

@@ -38,8 +38,8 @@ export interface SourceReadings {
 
 const LOADING = "Loading";
 const FAILED = "Could not be read right now";
-const NOT_REPORTED = "Not reported at the last sync";
-const NOT_SYNCED = "Comes with the first sync";
+const NOT_REPORTED = "Not reported at the last update";
+const NOT_SYNCED = "Comes with the first update";
 
 /** Why a reading is missing. */
 function missingNote({ source, isLoading, error }: Pick<SourcedData<unknown>, "source" | "isLoading" | "error">): string {
@@ -62,7 +62,7 @@ function ownReadings(home: HomeMonitor, savedAt: string | null): SourceReading[]
 function valuationReading(home: HomeMonitor, valuedAt: string | null): SourceReading {
   const { value } = home.value;
   const note = home.record.status === "synced" ? NOT_REPORTED : NOT_SYNCED;
-  return { watch: "value", label: "Automated valuation", source: "valuation", value: value === null ? null : formatCurrency(value), asOf: value === null ? null : valuedAt, note };
+  return { watch: "value", label: "Computer estimate", source: "valuation", value: value === null ? null : formatCurrency(value), asOf: value === null ? null : valuedAt, note };
 }
 
 /** The open synced home's readings. Not meaningful while another home, or the sample, is open. */
@@ -82,7 +82,7 @@ function useConnectedReadings() {
     { watch: "rent", label: "Rent estimate", source: "rent", value: rent ? `${formatCurrency(rent.monthly_rent)} per month` : null, asOf: rent?.recorded_at ?? null, note: missingNote(intelligence) },
     {
       watch: "market",
-      label: market ? `Median asking price, ZIP ${market.zip_code}` : "Median asking price in the ZIP code",
+      label: market ? `Typical asking price, ZIP ${market.zip_code}` : "Typical asking price in the ZIP code",
       source: "market",
       value: market?.median_listing_price != null ? formatCurrency(market.median_listing_price) : null,
       asOf: market?.median_listing_price != null ? monthStartDate(market.as_of_month) : null,
@@ -99,9 +99,9 @@ function useConnectedReadings() {
     },
     {
       watch: "comparables",
-      label: "Comparable listings",
+      label: "Similar listings",
       source: "comparables",
-      value: marketData ? `${marketData.comparables.length} from the last sync` : null,
+      value: marketData ? `${marketData.comparables.length} from the last update` : null,
       asOf: marketData ? property?.last_synced_at ?? null : null,
       note: syncedNote,
     },

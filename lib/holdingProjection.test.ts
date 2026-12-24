@@ -39,7 +39,7 @@ const GROWING: InvestmentScenarioInputs = {
 };
 
 describe("projectHolding", () => {
-  test("returns one point per year from purchase to the end of the holding period", () => {
+  test("returns one point per year from purchase to the end of the years you keep it", () => {
     const points = projectHolding(FLAT);
 
     expect(points.map((p) => p.year)).toEqual([0, 1, 2, 3, 4, 5]);
@@ -87,14 +87,14 @@ describe("projectHolding", () => {
     }
   });
 
-  test("a holding period that is not a whole number ends on the exact period", () => {
+  test("a years you keep it that is not a whole number ends on the exact period", () => {
     const points = projectHolding({ ...GROWING, holdingYears: 2.5 });
 
     expect(points.map((p) => p.year)).toEqual([0, 1, 2, 2.5]);
     expect(points.at(-1)!.netIfSold).toBeCloseTo(calculateInvestmentScenario({ ...GROWING, holdingYears: 2.5 }).netProfit, 6);
   });
 
-  test("returns only the purchase point when the holding period is zero or invalid", () => {
+  test("returns only the purchase point when the years you keep it is zero or invalid", () => {
     expect(projectHolding({ ...FLAT, holdingYears: 0 }).map((p) => p.year)).toEqual([0]);
     expect(projectHolding({ ...FLAT, holdingYears: Number.NaN }).map((p) => p.year)).toEqual([0]);
   });
@@ -110,7 +110,7 @@ describe("breakEvenSaleYear", () => {
     expect(points.filter((p) => p.year < (year as number)).every((p) => p.netIfSold < 0)).toBe(true);
   });
 
-  test("is null when no year in the holding period gets back to zero", () => {
+  test("is null when no year in the years you keep it gets back to zero", () => {
     const losing = projectHolding({ ...FLAT, monthlyRent: 500 });
 
     expect(breakEvenSaleYear(losing)).toBeNull();

@@ -148,7 +148,7 @@ function PaperKitchen({ kitchen }: { kitchen: ReportKitchen }) {
       <h4>Work included</h4>
       <ul>{kitchen.items.map((item) => <li key={item}>{item}</li>)}</ul>
       {kitchen.notes.map((line) => <p key={line} className="rp-note">{line}</p>)}
-      <p className="rp-note">This plan is separate from the numbered parts. They use the renovation budget listed in the assumptions, which can differ from this estimate.</p>
+      <p className="rp-note">This plan is separate from the numbered parts. They use the renovation budget listed in the figures, which can differ from this estimate.</p>
     </section>
   );
 }

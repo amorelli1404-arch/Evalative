@@ -33,7 +33,7 @@ describe("assessDataConfidence", () => {
     expect(assessDataConfidence({ ...STRONG, isSampleData: true }).level).toBe("sample");
   });
 
-  test("an estimate implied from a few comparables, with unchecked inputs, is Low", () => {
+  test("an estimate implied from a few similar homes, with unchecked inputs, is Low", () => {
     const result = assessDataConfidence({ ...STRONG, usingRealAvm: false, avmConfidence: null, comparableCount: 2, valuationAsOf: null, hasEnteredPrice: false, hasCheckedRent: false });
 
     expect(result.level).toBe("low");
@@ -62,7 +62,7 @@ describe("assessDataConfidence", () => {
     expect(ratingOf({ ...STRONG, valuationAsOf: "2026-09-20" }, "recency")).toBe("poor");
   });
 
-  test("no valuation and no comparables is a poor source", () => {
+  test("no valuation and no similar homes is a poor source", () => {
     expect(ratingOf({ ...STRONG, usingRealAvm: false, comparableCount: 0 }, "source")).toBe("poor");
   });
 });

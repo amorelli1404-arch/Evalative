@@ -47,7 +47,7 @@ describe("interpretMarket", () => {
     const noDays = interpretMarket({ ...NONE, inventoryLevel: "low", medianDaysOnMarket: null });
     const noInventory = interpretMarket({ ...NONE, inventoryLevel: null, medianDaysOnMarket: 18 });
     expect(noDays[0].meaning).toMatch(/^Days on market was not reported/);
-    expect(noInventory[0].meaning).toMatch(/^Inventory was not reported/);
+    expect(noInventory[0].meaning).toMatch(/^The number of homes for sale was not reported/);
   });
 
   it("measures the year-on-year change in the price index", () => {
@@ -61,14 +61,14 @@ describe("interpretMarket", () => {
     expect(interpretMarket({ ...NONE, priceIndex: quarters([100, 101, 102, 103]) })).toEqual([]);
   });
 
-  it("flags an asking price well above recent comparables", () => {
+  it("flags an asking price well above recent similar homes", () => {
     const f = interpretMarket({ ...NONE, askingPrice: 500000, compMedianPricePerSqft: 200, subjectSqft: 2000 });
     expect(f[0].key).toBe("pricing");
     expect(f[0].tone).toBe("risk");
     expect(f[0].evidence).toMatch(/\+25\.0%/);
   });
 
-  it("calls an asking price within the comparables' band in line", () => {
+  it("calls an asking price within the similar homes' band in line", () => {
     const f = interpretMarket({ ...NONE, askingPrice: 404000, compMedianPricePerSqft: 200, subjectSqft: 2000 });
     expect(f[0].tone).toBe("neutral");
   });

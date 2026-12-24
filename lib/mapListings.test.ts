@@ -156,7 +156,7 @@ describe("medianSqftDifference", () => {
   const priced = (price: number | null, sqft: number | null = 1000) => sale({ listing_price: price, square_footage: sqft });
   const byId = (listings: ReturnType<typeof buildMapListings>, id: string) => listings.find((l) => l.id === id)!;
 
-  test("compares a sale listing with the median of the sale listings", () => {
+  test("compares a sale listing with the middle value of the sale listings", () => {
     const listings = buildMapListings([priced(200000), priced(250000), priced(300000)], []);
 
     expect(medianSqftDifference(byId(listings, "sale-2"), listings)).toEqual({ median: 250, differencePercent: 20, count: 3 });
@@ -170,7 +170,7 @@ describe("medianSqftDifference", () => {
     expect(medianSqftDifference(byId(listings, "sale-0"), listings)).toBeNull();
   });
 
-  test("ignores rentals, both in the median and as the listing asked about", () => {
+  test("ignores rentals, both in the typical and as the listing asked about", () => {
     const listings = buildMapListings([priced(200000), priced(250000), priced(300000)], [rental({}), rental({})]);
 
     expect(medianSqftDifference(byId(listings, "sale-1"), listings)).toEqual({ median: 250, differencePercent: 0, count: 3 });

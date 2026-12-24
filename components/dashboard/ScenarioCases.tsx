@@ -37,9 +37,9 @@ interface MoreRow {
 }
 
 const MORE_ROWS: MoreRow[] = [
-  { key: "payback", label: "Payback from rent alone", value: (output) => formatPayback(output.breakevenYears) },
-  { key: "equity", label: "Total equity at exit", value: (output) => formatCurrency(output.totalEquityAtExit) },
-  { key: "proceeds", label: "Net sale proceeds", value: (output) => formatCurrency(output.netSaleProceedsAtExit) },
+  { key: "payback", label: "Years for rent to pay you back", value: (output) => formatPayback(output.breakevenYears) },
+  { key: "equity", label: "The part you own at the sale", value: (output) => formatCurrency(output.totalEquityAtExit) },
+  { key: "proceeds", label: "Money left from the sale", value: (output) => formatCurrency(output.netSaleProceedsAtExit) },
 ];
 
 function CaseFigure({ label, value, color = COLORS.ink }: { label: string; value: string; color?: string }) {
@@ -60,7 +60,7 @@ function KeyAssumptions({ inputs }: { inputs: InvestmentScenarioInputs }) {
   ] as const;
   return (
     <div className="mt-3 p-3" style={{ backgroundColor: COLORS.inset, borderRadius: "var(--ws-radius)" }}>
-      <p className="mb-1.5" style={{ ...TYPE.fieldLabel, color: COLORS.inkMuted }}>Key assumptions</p>
+      <p className="mb-1.5" style={{ ...TYPE.fieldLabel, color: COLORS.inkMuted }}>Key figures</p>
       {/* Name and figure side by side while three narrow cards share the row. */}
       <dl className="grid grid-cols-2 md:grid-cols-1 xl:grid-cols-2 gap-x-4 gap-y-1.5">
         {assumptions.map(([label, value]) => (
@@ -86,13 +86,13 @@ function CaseCard({ scenarioCase, inputs, output }: { scenarioCase: ScenarioCase
         <ChangingFigure value={output.netProfit} format={formatSignedCurrency} />
       </p>
       <p className="mt-1 mb-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
-        At exit, before tax. {formatPercent(output.roiPercent)} return on cash invested.
+        When you sell, before tax. {formatPercent(output.roiPercent)} return on the cash you put in.
       </p>
       <dl>
-        <CaseFigure label="Monthly cash flow" value={`${formatSignedCurrency(output.monthlyCashFlow)}/mo`} color={TONE[signTone(output.monthlyCashFlow)].fg} />
-        <CaseFigure label="Cash-on-cash return" value={formatPercent(output.cashOnCashReturnPercent)} />
-        <CaseFigure label="Cash invested" value={formatCurrency(output.totalCashInvested)} />
-        <CaseFigure label="Projected exit value" value={formatCurrency(output.projectedValueAtExit)} />
+        <CaseFigure label="Money left each month" value={`${formatSignedCurrency(output.monthlyCashFlow)}/mo`} color={TONE[signTone(output.monthlyCashFlow)].fg} />
+        <CaseFigure label="Yearly return on your cash" value={formatPercent(output.cashOnCashReturnPercent)} />
+        <CaseFigure label="Cash you put in" value={formatCurrency(output.totalCashInvested)} />
+        <CaseFigure label="Expected sale price" value={formatCurrency(output.projectedValueAtExit)} />
       </dl>
       <KeyAssumptions inputs={inputs} />
     </Card>
@@ -101,14 +101,14 @@ function CaseCard({ scenarioCase, inputs, output }: { scenarioCase: ScenarioCase
 
 function MoreFigures({ cases }: { cases: Record<ScenarioCase, InvestmentScenarioOutput> }) {
   const columns: DataTableColumn<MoreRow>[] = [
-    { key: "figure", label: "At exit", isRowHeader: true, cell: (row) => row.label },
+    { key: "figure", label: "When you sell", isRowHeader: true, cell: (row) => row.label },
     ...CASES.map((key) => ({ key, label: CASE_LABEL[key], isNumeric: true, color: COLORS.ink, cell: (row: MoreRow) => row.value(cases[key]) })),
   ];
   return (
     <Disclosure isOpenInPrint summary="Equity, sale proceeds and payback for each case">
       <DataTable caption="More figures for each case" columns={columns} rows={MORE_ROWS} rowKey={(row) => row.key} minWidth={MORE_TABLE_MIN_WIDTH_PX} />
       <p className="mt-3">
-        Net sale proceeds are the exit value after selling costs and the remaining loan. Payback counts the first year&apos;s cash flow only, not the sale.
+        Money left from the sale is the price after selling costs and the loan. The years to pay you back count only the first year&apos;s rent, not the sale.
       </p>
     </Disclosure>
   );
@@ -122,7 +122,7 @@ export default function ScenarioCases({ inputs, spreadControl }: { inputs: Inves
       <SectionHeader
         id="scenario-cases-title"
         title={`Three cases, sold after ${yearCount(inputs.holdingYears)}`}
-        description="The expected case uses your inputs as entered. The other two move value growth, rent, maintenance and property tax the same distance each way."
+        description="The expected case uses your own figures. The other two show a worse and a better result, with home prices, rent, upkeep and tax changed by the same amount."
         tag="Estimate"
         className="mb-4"
       />

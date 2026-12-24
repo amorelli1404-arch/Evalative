@@ -53,20 +53,20 @@ function KeyMetrics({ metrics, realRent }: Omit<PanelProps, "onNavigate">) {
     : `RentCast estimates ${formatCurrency(realRent)} for this address.`;
   return (
     <StatGrid isPaired label="Key figures">
-      <StatTile label="Monthly cash flow" tone={signTone(baseCase.monthlyCashFlow)} detail={baseCase.monthlyCashFlow >= 0 ? "The rent carries the property." : "You would be topping it up each month."} isMain>
+      <StatTile label="Money left each month" tone={signTone(baseCase.monthlyCashFlow)} detail={baseCase.monthlyCashFlow >= 0 ? "The rent covers all the costs." : "You would add your own money each month."} isMain>
         <ChangingFigure value={baseCase.monthlyCashFlow} format={formatSignedCurrency} />
       </StatTile>
       <StatTile label="Monthly rent" detail={rentNote}><ChangingFigure value={assumptions.monthlyRent} format={formatCurrency} /></StatTile>
       <StatTile label="Mortgage payment" detail={`${formatCurrency(financing.loanAmount)} over ${assumptions.loanTermYears} years at ${assumptions.interestRatePercent.toFixed(2)}%.`}>
         <ChangingFigure value={financing.monthlyMortgagePayment} format={formatCurrency} />
       </StatTile>
-      <StatTile label="Operating costs" detail="Tax, insurance, HOA, upkeep, vacancy and management, per month."><ChangingFigure value={operatingCosts} format={formatCurrency} /></StatTile>
+      <StatTile label="Running costs" detail="Tax, insurance, HOA, upkeep, empty months and management, per month."><ChangingFigure value={operatingCosts} format={formatCurrency} /></StatTile>
       <StatTile label="Estimated value" detail={valueNote}>
         {evidence.estimatedValue === null ? "—" : <ChangingFigure value={roundEstimate(evidence.estimatedValue)} format={formatCurrency} />}
       </StatTile>
-      <StatTile label={<Term term="grossYield">Gross yield</Term>} detail="A year's rent against the price."><ChangingFigure value={yields.grossYieldPercent} format={(value) => formatPercent(value)} /></StatTile>
-      <StatTile label={<Term term="netYield">Net yield</Term>} detail="After running costs, before the mortgage."><ChangingFigure value={yields.netYieldPercent} format={(value) => formatPercent(value)} /></StatTile>
-      <StatTile label="Cash-on-cash return" tone={cashOnCash === null ? "neutral" : signTone(cashOnCash)} detail={cashOnCash === null ? "No cash goes in at these numbers." : `A year's cash flow against ${formatCurrency(baseCase.totalCashInvested)} put in.`}>
+      <StatTile label={<Term term="grossYield">Return before costs</Term>} detail="A year's rent against the price."><ChangingFigure value={yields.grossYieldPercent} format={(value) => formatPercent(value)} /></StatTile>
+      <StatTile label={<Term term="netYield">Return after costs</Term>} detail="After running costs, before the mortgage."><ChangingFigure value={yields.netYieldPercent} format={(value) => formatPercent(value)} /></StatTile>
+      <StatTile label="Yearly return on your cash" tone={cashOnCash === null ? "neutral" : signTone(cashOnCash)} detail={cashOnCash === null ? "No cash goes in at these numbers." : `A year's cash flow against ${formatCurrency(baseCase.totalCashInvested)} put in.`}>
         {cashOnCash === null ? "—" : <ChangingFigure value={cashOnCash} format={(value) => formatSignedPercent(value)} />}
       </StatTile>
     </StatGrid>
@@ -88,7 +88,7 @@ function Outcomes({ metrics, onNavigate, className }: { metrics: WorkspaceMetric
   const { assumptions } = useAssumptions();
   const { baseCase, dayOneEquity, annualReturnPercent } = metrics;
   return (
-    <Card title="What it adds up to" titleId="outcomes-title" tag="Estimate" className={className}>
+    <Card title="The results" titleId="outcomes-title" tag="Estimate" className={className}>
       <dl>
         <OutcomeRow
           label="Annual return on your cash"
@@ -99,7 +99,7 @@ function Outcomes({ metrics, onNavigate, className }: { metrics: WorkspaceMetric
             : `${formatSignedCurrency(baseCase.monthlyCashFlow * 12)} a year on ${formatCurrency(baseCase.totalCashInvested)} of cash, before any change in value.`}
         />
         <OutcomeRow
-          label="Equity on day one"
+          label="The part you own on day one"
           figure={dayOneEquity === null ? "—" : formatCurrency(roundEstimate(dayOneEquity.equity))}
           tone={dayOneEquity !== null && dayOneEquity.equity < 0 ? "negative" : "neutral"}
           context={dayOneEquity === null ? "Needs a value estimate." : dayOneEquity.equity < 0 ? `The ${formatCurrency(dayOneEquity.loanBalance)} loan would be larger than the estimated value.` : `${dayOneEquity.equitySharePercent.toFixed(0)}% of the estimated value, after a ${formatCurrency(dayOneEquity.loanBalance)} loan.`}
@@ -108,12 +108,12 @@ function Outcomes({ metrics, onNavigate, className }: { metrics: WorkspaceMetric
           label={`Potential return over ${assumptions.holdingYears} years`}
           figure={formatSignedPercent(baseCase.roiPercent, 0)}
           tone={baseCase.netProfit < 0 ? "negative" : "neutral"}
-          context={`Expected case: ${formatSignedCurrency(baseCase.netProfit)} net profit before tax on ${formatCurrency(baseCase.totalCashInvested)} of cash invested, assuming ${formatPercent(assumptions.annualAppreciationPercent)} a year appreciation and a sale at the end. A projection, not a guaranteed outcome.`}
+          context={`Expected case: ${formatSignedCurrency(baseCase.netProfit)} net profit before tax on ${formatCurrency(baseCase.totalCashInvested)} of cash invested, assuming ${formatPercent(assumptions.annualAppreciationPercent)} a year home price growth and a sale at the end. A projection, not a guaranteed outcome.`}
         />
       </dl>
       <div className="no-print mt-4 flex flex-wrap gap-2">
         <SecondaryButton onClick={() => onNavigate("simulator")}>Compare scenarios</SecondaryButton>
-        <SecondaryButton onClick={() => onNavigate("financial")}>Open the investment model</SecondaryButton>
+        <SecondaryButton onClick={() => onNavigate("financial")}>See all the figures</SecondaryButton>
       </div>
     </Card>
   );
@@ -127,22 +127,22 @@ function Methods({ metrics }: { metrics: WorkspaceMetrics }) {
     {
       term: "Estimated value",
       text: evidence.usingRealAvm
-        ? "RentCast's automated valuation model for this address, based on nearby market activity and property records. It is an estimate, not an appraisal."
-        : "The average price per square foot of the comparables you've included, multiplied by this home's living area.",
+        ? "RentCast's computer estimate for this address, based on nearby market activity and property records. It is an estimate, not an appraisal."
+        : "The average price per square foot of the similar homes you've included, multiplied by this home's living area.",
     },
     {
       term: "Gross and net yield",
-      text: `Gross yield = 12 months of rent ÷ purchase price. Net yield = net operating income (rent less ${assumptions.vacancyPercent}% vacancy, ${assumptions.managementPercent}% management, property tax, insurance, HOA and maintenance) ÷ total acquisition cost (price, closing costs and renovation). Neither includes the mortgage.`,
+      text: `Return before costs = 12 months of rent ÷ purchase price. Return after costs = rent left after running costs (rent less ${assumptions.vacancyPercent}% empty months, ${assumptions.managementPercent}% management, property tax, insurance, HOA and maintenance) ÷ total cost to buy (price, closing costs and renovation). Neither includes the mortgage.`,
     },
     {
-      term: "Monthly cash flow",
-      text: `Rent minus the monthly mortgage payment (${formatCurrency(financing.monthlyMortgagePayment)}), property tax (${formatCurrency(financing.monthlyPropertyTax)}), insurance (${formatCurrency(financing.monthlyInsurance)}), HOA (${formatCurrency(financing.monthlyHoa)}), maintenance (${formatCurrency(financing.monthlyMaintenance)}), vacancy (${formatCurrency(financing.monthlyVacancyLoss)}) and management (${formatCurrency(financing.monthlyManagement)}).`,
+      term: "Money left each month",
+      text: `Rent minus the monthly mortgage payment (${formatCurrency(financing.monthlyMortgagePayment)}), property tax (${formatCurrency(financing.monthlyPropertyTax)}), insurance (${formatCurrency(financing.monthlyInsurance)}), HOA (${formatCurrency(financing.monthlyHoa)}), maintenance (${formatCurrency(financing.monthlyMaintenance)}), empty months (${formatCurrency(financing.monthlyVacancyLoss)}) and management (${formatCurrency(financing.monthlyManagement)}).`,
     },
     {
       term: "Annual return on your cash",
-      text: "Twelve months of cash flow ÷ the cash you put in (down payment, closing costs and renovation). Also called cash-on-cash return. It leaves out appreciation and the loan you pay down.",
+      text: "Twelve months of cash flow ÷ the cash you put in (down payment, closing costs and renovation). Investors call this cash-on-cash return. It leaves out home price growth and the loan you pay down.",
     },
-    { term: "Equity on day one", text: "Estimated market value minus the loan on the day you buy. It moves with the estimate, so it is only as reliable as the valuation." },
+    { term: "The part you own on day one", text: "Estimated market value minus the loan on the day you buy. It moves with the estimate, so it is only as reliable as the valuation." },
     {
       term: `Return over ${assumptions.holdingYears} years`,
       text: `Sale proceeds after selling costs and paying off the remaining loan, plus all rental cash flow over the hold, minus the cash you put in (down payment, closing costs and renovation). Divided by that cash invested. ${rentAndCostSentence(assumptions)} See Scenarios for the conservative and optimistic cases.`,
@@ -168,8 +168,8 @@ export default function FinancialOverview({ metrics, realRent, onNavigate }: Pan
     <section aria-labelledby="financial-overview-title">
       <SectionHeader
         id="financial-overview-title"
-        title="What this property earns, and what it costs."
-        description="Built from your price, rent and financing assumptions plus the valuation evidence. Change any assumption and these figures move with it."
+        title="What this home brings in, and what it costs."
+        description="Worked out from your price, rent and loan. Change any of them and these figures change too."
         action={<TextAction onClick={() => onNavigate("financial")} className="no-print">Adjust rent and costs</TextAction>}
         className="mb-4"
       />

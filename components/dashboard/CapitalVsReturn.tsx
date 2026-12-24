@@ -16,7 +16,7 @@ import { SourceNote, formatCurrency, formatSignedCurrency } from "./ui";
 
 const SEGMENT_LABEL: Record<CapitalReturnSegment["key"], string> = {
   sale_proceeds: "Sale proceeds, after the loan and selling costs",
-  rental_cash_flow: "Rental cash flow over the hold",
+  rental_cash_flow: "Rent left over while you keep it",
 };
 
 const segmentColor = (segment: CapitalReturnSegment) =>
@@ -56,7 +56,7 @@ export default function CapitalVsReturn({ summary }: { summary: CapitalReturnSum
         />
       ))}
       <div className="mt-2">
-        <SourceNote>A model estimate from your inputs: the expected case, sold at the end of the hold.</SourceNote>
+        <SourceNote>A model estimate from your inputs: the expected case, with the home sold at the end.</SourceNote>
       </div>
     </Card>
   );

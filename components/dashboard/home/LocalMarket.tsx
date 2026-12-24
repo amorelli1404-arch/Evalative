@@ -121,7 +121,7 @@ export default function LocalMarket({ onNavigate, isSynced }: { onNavigate: Pane
         <UnavailableState what="Local market figures">
           {isSynced
             ? "No listing figures were returned for this property's ZIP code. Nothing is shown in their place."
-            : "These come from listing data for the ZIP code of a synced property. With none open, nothing is shown rather than national figures that say little about one street."}
+            : "These come from listing data for the ZIP code of a loaded property. With none open, nothing is shown rather than national figures that say little about one street."}
         </UnavailableState>
       )}
     </section>

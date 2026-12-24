@@ -318,8 +318,8 @@ export function calculateRentVsBuy(inputs: CapitalDecisionInputs): CapitalDecisi
     confidenceScore,
     netAdvantage: Math.abs(netAdvantage),
     reasoning: netAdvantage > 0
-      ? `Buying saves an estimated $${Math.abs(netAdvantage).toLocaleString("en-US")} over ${inputs.holdingYears} years after appreciation, the loan you repay and eventual selling costs.`
-      : `Renting saves an estimated $${Math.abs(netAdvantage).toLocaleString("en-US")} over ${inputs.holdingYears} years at these assumptions.`,
+      ? `Buying saves an estimated $${Math.abs(netAdvantage).toLocaleString("en-US")} over ${inputs.holdingYears} years after home price growth, the loan you repay and eventual selling costs.`
+      : `Renting saves an estimated $${Math.abs(netAdvantage).toLocaleString("en-US")} over ${inputs.holdingYears} years at these figures.`,
   };
 }
 
@@ -398,10 +398,10 @@ export function calculateMicroMarketSensitivity(
   const projectedLocalPriceImpactPercent = Math.round(-rateChange30dPercent * sensitivityCoefficient * 100) / 100;
   const interpretation =
     sensitivityCoefficient >= 1.2
-      ? "At this coefficient you are assuming this market reacts more strongly to rate changes than the national average. It is your assumption, not a measured history."
+      ? "With this number, prices here react more to mortgage rates than in the country as a whole. It is your own guess, not a measured fact."
       : sensitivityCoefficient <= 0.8
-      ? "At this coefficient you are assuming this market reacts less to rate changes than the national average. It is your assumption, not a measured history."
-      : "At this coefficient you are assuming this market moves roughly in line with national rate sensitivity. It is your assumption, not a measured history.";
+      ? "With this number, prices here react less to mortgage rates than in the country as a whole. It is your own guess, not a measured fact."
+      : "With this number, prices here react to mortgage rates about as much as in the country as a whole. It is your own guess, not a measured fact.";
 
   return {
     sensitivityCoefficient,

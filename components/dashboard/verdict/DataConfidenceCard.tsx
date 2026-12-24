@@ -109,14 +109,14 @@ export default function DataConfidenceCard({ confidence, reliabilityDetail, miss
   const untouched = assumptions.filter((assumption) => assumption.origin === "default").length;
   return (
     <Card
-      title={<Term term="dataConfidence">Data confidence</Term>}
+      title={<Term term="dataConfidence">How reliable these figures are</Term>}
       titleId="data-confidence-title"
-      description={`This is about the evidence, not the purchase: a high score on weak data is still weak. ${reliabilityDetail}`}
+      description={`This is about how good the information is, not whether to buy. ${reliabilityDetail}`}
       action={<span className="px-2 py-0.5" style={{ ...TYPE.fieldLabel, fontWeight: 600, color: fg, borderRadius: 6, backgroundColor: alpha(fg, 0.12) }}>{CONFIDENCE_LEVEL_LABEL[confidence.level]}</span>}
     >
       <div className="grid lg:grid-cols-2 gap-x-10 gap-y-6">
         <div>
-          <p className="mb-1" style={SUBHEAD}>What it rests on</p>
+          <p className="mb-1" style={SUBHEAD}>What we checked</p>
           <Measures confidence={confidence} />
         </div>
         <div>
@@ -124,13 +124,13 @@ export default function DataConfidenceCard({ confidence, reliabilityDetail, miss
           <MissingList items={missing} onNavigate={onNavigate} />
         </div>
       </div>
-      <Disclosure summary={`The ${assumptions.length} inputs behind this verdict${untouched > 0 ? ` · ${untouched} not checked yet` : ""}`}>
+      <Disclosure summary={`The ${assumptions.length} figures behind this verdict${untouched > 0 ? ` · ${untouched} not checked yet` : ""}`}>
         <InputList assumptions={assumptions} />
         <TextAction onClick={() => onNavigate("financial")} className="no-print mt-3">Change these</TextAction>
       </Disclosure>
-      <Disclosure summary="How data confidence is worked out">
-        Each measure is rated strong, adequate or weak: a model confidence of 80% or more is strong and under 50% weak; five or more
-        comparables is strong and fewer than three weak; a valuation up to 30 days old is strong and over 90 days weak. The level is the
+      <Disclosure summary="How we work this out">
+        Each measure is rated strong, adequate or weak: an estimate that is 80% sure or more is strong and under 50% weak; five or more
+        similar homes is strong and fewer than three weak; a valuation up to 30 days old is strong and over 90 days weak. The level is the
         average of the {confidence.measuredCount} of {confidence.measures.length} measures that could be made. One that could not be made is left out, not
         counted against the property.
       </Disclosure>

@@ -21,7 +21,7 @@ const OUTGOING_COPY: Record<OutgoingKey, { label: string; color: string; ink: st
   mortgage: { label: "Mortgage", color: COLORS.ink, ink: "#111" },
   runningCosts: { label: "Tax, insurance, HOA, upkeep", color: COLORS.slate, ink: "#555" },
   management: { label: "Management", color: COLORS.ochre, ink: "#888" },
-  vacancy: { label: "Vacancy", color: COLORS.lineStrong, ink: "#b4b4b4" },
+  vacancy: { label: "Empty months", color: COLORS.lineStrong, ink: "#b4b4b4" },
 };
 const LEFT_INK = "#d6d6d6";
 const SHORT_INK = "#111";

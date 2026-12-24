@@ -22,7 +22,7 @@ export const DEMO_LABEL = "Sample data";
 
 /** One sentence the UI can show wherever sample data appears. */
 export const DEMO_EXPLANATION =
-  "Illustrative figures for the sample property, not real market data. Connect an address to replace them with real data.";
+  "Example figures for the sample property, not real market data. Connect an address to replace them with real data.";
 
 /** Every attribution or source string in demo output starts with this. */
 export const DEMO_ATTRIBUTION_PREFIX = DEMO_LABEL;

@@ -26,7 +26,7 @@ import { useDecisionJournalSource } from "../usePropertyData";
 const INSIGHT_COLOR: Record<AccountInsight["tone"], string> = { risk: COLORS.clay, caution: COLORS.ochre, neutral: COLORS.slate };
 const RULE = `1px solid ${COLORS.hairline}`;
 
-const SAMPLE_CONTENTS = ["Verdict: Buy, Investigate or Pass", "Value range against comparables", "Cash flow, yield and risk", "5- and 10-year projections"];
+const SAMPLE_CONTENTS = ["Verdict: Buy, Investigate or Pass", "Value range against similar homes", "Cash flow, yield and risk", "5- and 10-year projections"];
 
 /** Without the address service, a home saved with the user's own figures is the way to begin. */
 function OwnFiguresStart({ onUseOwnFigures }: { onUseOwnFigures: () => void }) {
@@ -64,7 +64,7 @@ export function FirstRun({ onExplore, onUseOwnFigures, children }: FirstRunProps
       <Card title={children ? "No address yet? See a complete analysis first" : "Or see a complete analysis first"}>
         <div className={children ? "grid lg:grid-cols-2 gap-x-8 gap-y-3" : "flex flex-col gap-3"}>
           <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-            The sample property walks through the verdict, comparables, cash flow and risks using illustrative figures you can change. Every figure is labeled as sample data.
+            The sample property walks through the verdict, similar homes, cash flow and risks using example figures you can change. Every figure is labeled as sample data.
           </p>
           <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-1 list-disc pl-5" style={{ ...TYPE.caption, color: COLORS.ink }}>
             {SAMPLE_CONTENTS.map((line) => <li key={line}>{line}</li>)}
@@ -101,7 +101,7 @@ export function Opportunities({ records, onOpen, onCompare }: { records: readonl
           ))}
         </ol>
       )}
-      {ranked.length > 0 && <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>By <Term term="grossYield">gross rental yield</Term>, among your own properties. A ranking, not a recommendation.</p>}
+      {ranked.length > 0 && <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>By <Term term="grossYield">return before costs</Term>, among your own properties. A ranking, not a recommendation.</p>}
     </Card>
   );
 }
@@ -110,7 +110,7 @@ export function Attention({ insights, onNavigate }: { insights: AccountInsight[]
   return (
     <Card titleId="attention-title" title="What needs your attention">
       {insights.length === 0 ? (
-        <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>Nothing right now. Triggered alerts, failed syncs and properties running at a loss are listed here.</p>
+        <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>Nothing right now. Triggered alerts, failed updates and properties running at a loss are listed here.</p>
       ) : (
         <ul>
           {insights.map((insight) => (

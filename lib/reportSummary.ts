@@ -111,7 +111,7 @@ function priceSentence(valuation: ReportSection | undefined): string {
   const delta = valueOf(valuation, "Estimate against asking price");
   const price = asking?.value ?? NO_FIGURE;
   if (asking?.note === STARTING_PRICE_NOTE) return NO_VERDICT_REASON;
-  if (asking?.note === PRICE_FROM_VALUATION_NOTE) return `No asking price was entered, so the automated valuation of ${price} stands in for it.`;
+  if (asking?.note === PRICE_FROM_VALUATION_NOTE) return `No asking price was entered, so the computer estimate of ${price} stands in for it.`;
   if (estimate === null || delta === null) return `The asking price is ${price}. There is no estimated value to compare it with.`;
   return `The estimated value of ${estimate} is ${gapWords(delta)} the asking price of ${price}.`;
 }
@@ -123,7 +123,7 @@ function cashFlowSentence(cashFlow: string): string {
   return `After the mortgage and running costs, the rent leaves ${amount} a month.`;
 }
 
-const cashFlowOf = (financials: ReportSection | undefined): string | null => cellsOf(financials, "Monthly cash flow")?.[1] ?? null;
+const cashFlowOf = (financials: ReportSection | undefined): string | null => cellsOf(financials, "Money left each month")?.[1] ?? null;
 
 /** Where the price came from: the note printed beside it, else its source in the assumptions part. */
 function priceNote(parts: Parts): string | undefined {
@@ -148,17 +148,17 @@ function moneyFigures(financials: ReportSection | undefined): SummaryFigure[] {
     return row ? [{ label, value: row.value, note: row.note }] : [];
   };
   return [
-    ...(cashFlow ? [{ label: "Monthly cash flow", value: cashFlow, note: "After mortgage and running costs", tone: cashFlow.startsWith(MINUS) ? ("negative" as const) : ("positive" as const) }] : []),
+    ...(cashFlow ? [{ label: "Money left each month", value: cashFlow, note: "After mortgage and running costs", tone: cashFlow.startsWith(MINUS) ? ("negative" as const) : ("positive" as const) }] : []),
     ...(cash ? [{ label: "Cash needed", value: cash, note: "Down payment, closing costs, renovation" }] : []),
-    ...ratio("Gross yield"),
-    ...ratio("Cap rate"),
-    ...ratio("Debt service coverage"),
+    ...ratio("Return before costs"),
+    ...ratio("Return without a loan"),
+    ...ratio("Mortgage covered by rent"),
   ];
 }
 
 function reliabilityFigure(confidence: ReportSection | undefined): SummaryFigure[] {
   const reliability = rowOf(confidence, "Reliability");
-  const percent = valueOf(confidence, "Automated valuation confidence");
+  const percent = valueOf(confidence, "Computer estimate confidence");
   if (!reliability) return [];
   return [{ label: "Estimate reliability", value: reliability.value, note: percent && percent.endsWith("%") ? `Valuation confidence ${percent}` : undefined }];
 }
@@ -169,7 +169,7 @@ function evidenceOf(shown: Parts): ReportSummary["evidence"] {
   const isAvailable = (row: ReportRow | undefined): row is ReportRow => row !== undefined && row.value !== NO_FIGURE;
   return {
     chart: valuation?.chart ?? null,
-    rows: [basis, rowOf(comparables, "Comparables shown"), rowOf(comparables, "Range they imply")].filter(isAvailable),
+    rows: [basis, rowOf(comparables, "Similar homes shown"), rowOf(comparables, "Range they imply")].filter(isAvailable),
     // The part's own notes: who supplied the listings, and that their prices are asking prices.
     notes: comparables?.notes ?? [],
   };

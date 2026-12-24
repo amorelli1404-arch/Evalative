@@ -18,14 +18,14 @@ export const RATING_COPY: Record<AssessmentRating, { label: string; color: strin
 };
 
 export const RELIABILITY_COPY: Record<AssessmentReliability, { label: string; detail: string; color: string }> = {
-  high: { label: "High", detail: "Automated valuation confidence of 80% or more.", color: COLORS.moss },
-  medium: { label: "Medium", detail: "Automated valuation confidence between 50% and 80%.", color: COLORS.ochre },
-  low: { label: "Low", detail: `No automated valuation, or confidence below 50%: ${VERDICT_CAP_NOTE}.`, color: COLORS.clay },
-  sample: { label: "Sample data", detail: "Figures use the demonstration property, not a real address.", color: COLORS.ochre },
+  high: { label: "High", detail: "Computer estimate confidence of 80% or more.", color: COLORS.moss },
+  medium: { label: "Medium", detail: "Computer estimate confidence between 50% and 80%.", color: COLORS.ochre },
+  low: { label: "Low", detail: `No computer estimate, or confidence below 50%: ${VERDICT_CAP_NOTE}.`, color: COLORS.clay },
+  sample: { label: "Sample data", detail: "Figures use the example property, not a real address.", color: COLORS.ochre },
 };
 
 /** For a home kept in this browser: its price is the reader's, the comparables around it are not real. */
-export const OWN_RELIABILITY_DETAIL = "Your price is compared with sample comparables, not real homes nearby.";
+export const OWN_RELIABILITY_DETAIL = "Your price is compared with sample homes, not real homes nearby.";
 
 export const TOTAL_POINTS = Object.values(ASSESSMENT_MAX_POINTS).reduce((sum, points) => sum + points, 0);
 

@@ -57,7 +57,7 @@ function ComparablesMap({ comparables, latitude, longitude, selectedId, isDemo, 
         />
       </div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-        <MapKey items={[{ kind: "home", label: isDemo ? DEMO_SUBJECT_LABEL : "This home" }, { kind: "sale", label: "Comparable listing" }]} />
+        <MapKey items={[{ kind: "home", label: isDemo ? DEMO_SUBJECT_LABEL : "This home" }, { kind: "sale", label: "Similar listing" }]} />
         <p style={{ ...TYPE.source, color: COLORS.inkMuted }}>The listing you pick is drawn larger, with a light outline and its asking price.</p>
       </div>
       {isDemo && <p style={{ ...TYPE.caption, color: COLORS.ochre }}>{DEMO_MAP_NOTE}</p>}
@@ -108,7 +108,7 @@ export default function ValuationComparables({ comparables, subjectLatitude, sub
 
   const table = (
     <ComparablesTable
-      caption="Comparable listings near this home"
+      caption="Similar listings near this home"
       rows={rows}
       renderNote={renderNote}
       renderCaution={renderCaution}
@@ -132,7 +132,7 @@ export default function ValuationComparables({ comparables, subjectLatitude, sub
     <div className="flex flex-col gap-5">
       {subjectLatitude === null || subjectLongitude === null ? (
         <UnavailableState what="Map of these listings">
-          No coordinates have been returned for this property yet, so the listings cannot be placed around it. The next sync adds them.
+          No coordinates have been returned for this property yet, so the listings cannot be placed around it. The next update adds them.
         </UnavailableState>
       ) : (
         <div ref={mapRef} className="min-w-0 ws-anchor">

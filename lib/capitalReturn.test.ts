@@ -20,7 +20,7 @@ const PROFITABLE: CapitalReturnScenario = {
 };
 
 describe("summarizeCapitalReturn", () => {
-  test("splits what comes back into sale proceeds and rental cash flow over the holding period", () => {
+  test("splits what comes back into sale proceeds and rental cash flow over the years you keep it", () => {
     const summary = summarizeCapitalReturn(PROFITABLE, 10);
 
     expect(summary).not.toBeNull();
@@ -78,7 +78,7 @@ describe("summarizeCapitalReturn", () => {
     expect(summary?.segments.every((s) => s.isDeduction)).toBe(true);
   });
 
-  test("is null when no cash is invested, the holding period is not positive, or a figure is not finite", () => {
+  test("is null when no cash is invested, the years you keep it is not positive, or a figure is not finite", () => {
     expect(summarizeCapitalReturn({ ...PROFITABLE, totalCashInvested: 0 }, 10)).toBeNull();
     expect(summarizeCapitalReturn({ ...PROFITABLE, totalCashInvested: -1 }, 10)).toBeNull();
     expect(summarizeCapitalReturn(PROFITABLE, 0)).toBeNull();
@@ -130,7 +130,7 @@ describe("calculateDayOneEquity", () => {
 });
 
 describe("estimateAnnualReturnPercent", () => {
-  test("is the scenario's own cash-on-cash return, unchanged", () => {
+  test("is the scenario's own yearly return on your cash, unchanged", () => {
     const scenario = calculateInvestmentScenario(toInvestmentScenarioInputs(DEFAULT_ASSUMPTIONS));
 
     expect(estimateAnnualReturnPercent(scenario)).toBe(scenario.cashOnCashReturnPercent);

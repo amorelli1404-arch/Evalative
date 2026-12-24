@@ -21,7 +21,7 @@ export default function PathTable({ path }: { path: ValuePath }) {
           { key: "year", label: "When", isRowHeader: true, cell: (row) => row.label },
           { key: "value", label: "Value", isNumeric: true, color: COLORS.ink, cell: (row) => formatEstimate(row.value) },
           { key: "equity", label: "Equity", isNumeric: true, color: COLORS.ink, cell: (row) => (row.equity === null ? "Not known" : row === rows[0] ? formatCurrency(row.equity) : formatEstimate(row.equity)) },
-          { key: "cash", label: "Cash flow so far", isNumeric: true, color: COLORS.ink, cell: (row) => (row.cashFlow === null ? "Not known" : cash(row.cashFlow)) },
+          { key: "cash", label: "Money left so far", isNumeric: true, color: COLORS.ink, cell: (row) => (row.cashFlow === null ? "Not known" : cash(row.cashFlow)) },
         ]}
       />
     </div>

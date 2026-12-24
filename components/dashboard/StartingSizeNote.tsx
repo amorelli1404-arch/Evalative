@@ -22,7 +22,7 @@ export default function StartingSizeNote({ evidence, sqft, onNavigate }: Startin
   if (!evidence.isStartingArea || evidence.compRange === null) return null;
   return (
     <p className="mt-3" style={{ ...TYPE.caption, color: COLORS.ochre }}>
-      This home&apos;s living area is not known yet, so the comparables are scaled to a starting size of {sqft.toLocaleString("en-US")} sq ft.{" "}
+      This home&apos;s living area is not known yet, so the similar homes are scaled to a starting size of {sqft.toLocaleString("en-US")} sq ft.{" "}
       <TextAction onClick={() => onNavigate("financial")} className="no-print">Enter the living area</TextAction>
     </p>
   );

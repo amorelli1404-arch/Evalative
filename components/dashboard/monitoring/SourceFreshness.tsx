@@ -21,12 +21,12 @@ import { useSourceReadings, type SourceReading } from "./useSourceReadings";
 const FRESHNESS_COLOR: Record<Freshness, string> = { fresh: COLORS.moss, aging: COLORS.ochre, old: COLORS.clay, never: COLORS.slate };
 
 const LIMIT_LABEL: Record<FreshnessSource, string> = {
-  valuation: "Automated valuation",
+  valuation: "Computer estimate",
   entered: "Figures you entered",
   rent: "Rent estimate",
   market: "Asking prices",
   mortgage: "Mortgage rate",
-  comparables: "Comparable listings",
+  comparables: "Similar listings",
 };
 
 export function FreshnessMark({ source, asOf, now, isMonthly = false }: { source: FreshnessSource; asOf: string | null; now: Date; isMonthly?: boolean }) {
@@ -66,7 +66,7 @@ export default function SourceFreshness({ home, now, onOpenHome }: { home: HomeM
       <Card
         titleId="freshness-title"
         title="How old the figures are"
-        description={isOwn ? "These are the figures you saved. Rent estimates, local asking prices and mortgage rates only come with a synced home." : "Figures are refreshed when the home syncs, not in between."}
+        description={isOwn ? "These are the figures you saved. Rent estimates, local asking prices and mortgage rates only come with a loaded home." : "Figures are refreshed when the home updates, not in between."}
       >
         <ul style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
           {readings.map((reading) => <ReadingRow key={reading.label} reading={reading} now={now} />)}

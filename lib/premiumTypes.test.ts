@@ -76,7 +76,7 @@ describe("calculateInvestmentScenario", () => {
     annualAppreciationPercent: 0,
   };
 
-  it("matches a hand-calculated reference case at 0% interest and 0% appreciation", () => {
+  it("matches a hand-calculated reference case at 0% interest and 0% home price growth", () => {
     const result = calculateInvestmentScenario(CASE_A);
 
     const downPayment = 300000 * 0.2; // 60000
@@ -131,7 +131,7 @@ describe("calculateInvestmentScenario", () => {
   });
 });
 
-describe("capital decisions", () => {
+describe("big decisions", () => {
   // 0% interest, 0% growth, no tax, upkeep or insurance: every figure can be checked by hand.
   const PLAIN = {
     ...DEFAULT_ASSUMPTIONS, homeValue: 300000, downPaymentPercent: 20, interestRatePercent: 0, loanTermYears: 20, monthlyRent: 1500,
@@ -145,7 +145,7 @@ describe("capital decisions", () => {
     expect(result.netAdvantage).toBe(Math.round(225000 - 45000 * Math.pow(1.05, 10)));
   });
 
-  it("sell vs rent counts vacancy and the management fee, rent vs buy does not", () => {
+  it("sell vs rent counts empty months and the management fee, rent vs buy does not", () => {
     const withCosts = { ...PLAIN, vacancyPercent: 10, managementPercent: 10 };
     // Rent kept: 1500 x 0.9 x 0.9 = 1215, so 285 a month less over 120 months.
     const before = calculateSellVsRent(toCapitalInputs(PLAIN)).netAdvantage;
@@ -310,7 +310,7 @@ describe("calculateInvestmentVerdict", () => {
   });
 });
 
-describe("vacancy, management and closing costs", () => {
+describe("empty months, management and closing costs", () => {
   const BASE: InvestmentScenarioInputs = {
     purchasePrice: 300000,
     renovationBudget: 0,
@@ -332,7 +332,7 @@ describe("vacancy, management and closing costs", () => {
     expect(withZeros).toEqual(calculateInvestmentScenario(BASE));
   });
 
-  it("deducts vacancy from rent, then management from the rent actually collected", () => {
+  it("deducts empty months from rent, then management from the rent actually collected", () => {
     // 2,000 rent, 5% vacancy -> 1,900 collected; 10% management on 1,900 = 190
     const result = calculateInvestmentScenario({ ...BASE, vacancyPercent: 5, managementPercent: 10 });
     expect(result.monthlyCashFlow).toBeCloseTo(1710, 6);
@@ -343,7 +343,7 @@ describe("vacancy, management and closing costs", () => {
     expect(result.totalCashInvested).toBeCloseTo(309000, 6);
   });
 
-  it("keeps ownership costs free of vacancy and management (used by rent-vs-buy)", () => {
+  it("keeps ownership costs free of empty months and management (used by rent-vs-buy)", () => {
     const f = calculateFinancing({
       purchasePrice: 300000, interestRatePercent: 0, loanTermYears: 30, downPaymentPercent: 100,
       annualHoa: 1200, annualInsurance: 0, annualMaintenancePercent: 0, annualPropertyTaxPercent: 0,
@@ -362,11 +362,11 @@ describe("calculateMicroMarketSensitivity", () => {
     expect(r.projectedLocalPriceImpactPercent).toBeCloseTo(0.17, 2);
   });
 
-  it("describes the coefficient as the user's assumption, never as history", () => {
+  it("describes the coefficient as the user's figure, never as history", () => {
     for (const coefficient of [0.5, 1.0, 1.5]) {
       const text = calculateMicroMarketSensitivity(coefficient, 7, 0.1).interpretation;
       expect(text).not.toMatch(/historically/i);
-      expect(text).toMatch(/you are assuming/i);
+      expect(text).toMatch(/your own guess/i);
     }
   });
 });
@@ -465,7 +465,7 @@ describe("rent growth and cost inflation", () => {
     }
   });
 
-  it("the shared assumptions start with both rates at 0 and pass them to the engine", () => {
+  it("the shared figures start with both rates at 0 and pass them to the engine", () => {
     expect(DEFAULT_ASSUMPTIONS.annualRentGrowthPercent).toBe(0);
     expect(DEFAULT_ASSUMPTIONS.annualCostInflationPercent).toBe(0);
     expect(toInvestmentScenarioInputs({ ...DEFAULT_ASSUMPTIONS, annualRentGrowthPercent: 3, annualCostInflationPercent: 2 })).toMatchObject({
@@ -481,7 +481,7 @@ describe("rent growth and cost inflation", () => {
     expect(result.cumulativeCashFlow).toBeCloseTo(21960, 6);
   });
 
-  it("compounds running costs by cost inflation, vacancy and management with the rent, and holds the mortgage fixed", () => {
+  it("compounds running costs by cost inflation, empty months and management with the rent, and holds the mortgage fixed", () => {
     // Rent collected: 1,000 x 0.9 (vacancy) x 0.9 (management) = 810/mo = 9,720 a year.
     // Year 1: 9,720 - 1,200 - 10,000 mortgage = -1,480.
     // Year 2: 9,720 x 1.05 = 10,206; 1,200 x 1.02 = 1,224; 10,206 - 1,224 - 10,000 = -1,018.
@@ -543,7 +543,7 @@ describe("rent growth and cost inflation", () => {
   });
 });
 
-describe("assumptions saved before rent growth and cost inflation existed", () => {
+describe("figures saved before rent growth and cost inflation existed", () => {
   const { annualRentGrowthPercent: _growth, annualCostInflationPercent: _inflation, ...OLD_SHAPE } = { ...DEFAULT_ASSUMPTIONS, monthlyRent: 2750, holdingYears: 9 };
   void _growth;
   void _inflation;
