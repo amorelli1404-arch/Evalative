@@ -3,10 +3,13 @@
 // Every question on /faq, once, in its group. Answers must
 // agree with the homepage's (components/marketing/HomeFaq.tsx): short, plain and
 // about what one can do today. Nothing is promised for later, nothing promises
-// refund or cancellation terms, and nothing is charged today.
+// refund or cancellation terms, and nothing is charged today. Where an answer
+// depends on whether homes can be looked up by address, both wordings stand
+// here (lib/api/config.ts), the one for when they can first.
 //
 // The ids are addresses (/faq#can-i-export-a-report): do not rename them.
 
+import { whenServiceIsOn } from "../../../../lib/api/config";
 import { REPORT_PRICE } from "../../../../lib/offers";
 
 export interface Question {
@@ -58,18 +61,26 @@ export const GROUPS: Group[] = [
       {
         id: "where-does-the-data-come-from",
         question: "Where do the numbers come from?",
-        answer:
+        answer: whenServiceIsOn(
+          "For a home you add by its address, the value, the rent and the similar listings come from RentCast, a US property data company, and the neighborhood facts from public sources. Everything else comes from you or from published US averages, and the dashboard names the source. In the sample dashboards, the similar homes and neighborhood facts are examples.",
           "From you, or from our sample home. The dashboard also uses some published US averages, such as renovation costs, and names the source. The similar homes and neighborhood facts you see are examples.",
+        ),
       },
       {
         id: "what-will-you-do-with-my-address",
         question: "What do you do with my address?",
-        answer: "Nothing. Evalative doesn't look up addresses. What you type into a sample dashboard stays on your own device. It is not sent to us.",
+        answer: whenServiceIsOn(
+          "We use it to look up that home. We send it to RentCast, a US property data company, and to the U.S. Census Bureau, without your name or email. The home stays in your account until you remove it. What you type into a sample dashboard stays on your own device.",
+          "Nothing. Evalative doesn't look up addresses. What you type into a sample dashboard stays on your own device. It is not sent to us.",
+        ),
       },
       {
         id: "can-i-track-more-than-one-home",
         question: "Can I compare more than one home?",
-        answer: "Yes. In the dashboard, open My Properties, then All properties. You can save up to 12 homes, with your own numbers, and see them side by side in one table. They are kept on your own device.",
+        answer: whenServiceIsOn(
+          "Yes. In the dashboard, open My Properties, then All properties. You can save up to 12 homes, with your own numbers, and see them side by side in one table. Those are kept on your own device. A free account can also look up one home by its address, and that one is saved in your account.",
+          "Yes. In the dashboard, open My Properties, then All properties. You can save up to 12 homes, with your own numbers, and see them side by side in one table. They are kept on your own device.",
+        ),
       },
       {
         id: "can-i-export-a-report",
@@ -93,7 +104,7 @@ export const GROUPS: Group[] = [
         id: "what-will-free-pro-and-max-include",
         question: "What do Free, Pro and Max include?",
         answer:
-          "Free answers one question at a time, for our sample home. Pro ($9.99 a month) shows all the numbers behind a home: monthly costs and rental income, similar homes and neighborhood facts (example figures), a way to try out different numbers, a kitchen cost planner and a report to print. Max ($19.99 a month) adds four big decisions side by side, including refinancing (getting a new loan), and renovation costs brought up to date.",
+          `${whenServiceIsOn("Free answers one question at a time, and looks up one home by its address.", "Free answers one question at a time, for our sample home.")} Pro ($9.99 a month) shows all the numbers behind a home: monthly costs and rental income, similar homes and neighborhood facts${whenServiceIsOn("", " (example figures)")}, a way to try out different numbers, a kitchen cost planner and a report to print. Max ($19.99 a month) adds four big decisions side by side, including refinancing (getting a new loan), and renovation costs brought up to date.`,
       },
       {
         id: "can-i-get-just-one-report",

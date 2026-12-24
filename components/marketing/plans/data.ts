@@ -8,6 +8,7 @@
 // report and Real Estate Professionals. Neither can be bought on the site, so
 // each leads to a page with an inquiry form.
 
+import { whenServiceIsOn } from "../../../lib/api/config";
 import { REPORT_PRICE } from "../../../lib/offers";
 import { SAMPLE_DASHBOARD } from "../dashboard/links";
 
@@ -28,14 +29,14 @@ export const PLANS: readonly Plan[] = [
     name: "Free",
     price: "$0",
     blurb: "For a first look: one clear answer.",
-    features: ["Renovate, sell, rent or buy", "A clear answer for our sample home", "The reason, and the math behind it", "No credit card"],
+    features: ["Renovate, sell, rent or buy", whenServiceIsOn("One home looked up by its address", "A clear answer for our sample home"), "The reason, and the math behind it", "No credit card"],
   },
   {
     id: "pro",
     name: "Pro",
     price: "$9.99",
     blurb: "For owners and buyers who want all the numbers behind a home.",
-    features: ["Monthly costs and rental income", "Similar homes (example prices)", "Try out different numbers", "Neighborhood facts (example figures)", "A report to print or save as a PDF"],
+    features: ["Monthly costs and rental income", whenServiceIsOn("Similar homes nearby", "Similar homes (example prices)"), "Try out different numbers", whenServiceIsOn("Neighborhood facts", "Neighborhood facts (example figures)"), "A report to print or save as a PDF"],
     demo: SAMPLE_DASHBOARD.pro,
   },
   {

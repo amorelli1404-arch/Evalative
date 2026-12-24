@@ -8,8 +8,11 @@
 // `asks` are other ways to put the question (lib/assistant/match.ts compares
 // what is typed with them). `next` names the questions people tend to ask after.
 //
-// Never here: anything the site can't do yet as if it could.
+// Never here: anything the site can't do yet as if it could. Where an answer
+// depends on whether homes can be looked up by address, both wordings stand
+// here (lib/api/config.ts), the one for when they can first.
 
+import { whenServiceIsOn } from "../../lib/api/config";
 import type { Askable } from "../../lib/assistant/match";
 import { FIGURE_KIND_ORDER, FIGURE_KINDS, FIGURE_SOURCES } from "../../lib/figureKinds";
 import { GLOSSARY_TERMS, glossaryEntry, type GlossaryTerm } from "../../lib/glossary";
@@ -100,10 +103,16 @@ const START: Topic[] = [
     group: "start",
     question: "What can I do here today?",
     asks: ["what works today", "what features are there", "what can i do on this site", "is it finished", "is this a prototype", "is this real", "beta", "is it ready", "what is not working yet"],
-    answer: [
-      "Four things: open a full dashboard, see a sample answer, print a report, and fly through a home in 3D. All of it is free and needs no account.",
-      "Every result comes from our sample home, sample market data or numbers you type in.",
-    ],
+    answer: whenServiceIsOn(
+      [
+        "Look up your home by its address, open a full dashboard, see a sample answer, print a report, and fly through a home in 3D. All of it is free, and only looking up a home needs an account.",
+        "Results come from the home you add, from our sample home or from numbers you type in.",
+      ],
+      [
+        "Four things: open a full dashboard, see a sample answer, print a report, and fly through a home in 3D. All of it is free and needs no account.",
+        "Every result comes from our sample home, sample market data or numbers you type in.",
+      ],
+    ),
     links: [{ label: "Open the dashboard", view: "capital_decision" }, { label: "What you can do today", href: "/#works-today" }],
     next: ["can-i-use-my-own-home", "is-the-data-live", "what-does-it-cost"],
   },
@@ -121,7 +130,10 @@ const START: Topic[] = [
     group: "start",
     question: "Do I need an account?",
     asks: ["do i have to sign up", "register", "create an account", "without an account", "do i need to log in", "what do i get when i log in", "why sign up"],
-    answer: ["No. Both sample dashboards open without one. You can create an account, but today it opens the same sample dashboard, so there's nothing to miss."],
+    answer: whenServiceIsOn(
+      ["Only to look up a home by its address. A free account can add one home, and keeps it for you. Both sample dashboards open without an account."],
+      ["No. Both sample dashboards open without one. You can create an account, but today it opens the same sample dashboard, so there's nothing to miss."],
+    ),
     links: [{ label: "Open the dashboard", view: "capital_decision" }],
     next: ["what-does-it-cost", "is-my-data-saved"],
   },
@@ -281,7 +293,10 @@ const NUMBERS: Topic[] = [
     group: "numbers",
     question: "Is the market data live?",
     asks: ["real time data", "is it up to date", "live listings", "current prices", "how often is it updated", "mls", "real listings", "connect my property", "real data evaluation"],
-    answer: ["Not today. The listings, neighborhood facts and market figures you see are examples, and they're marked as sample data. Your own answers come from the numbers you type in."],
+    answer: whenServiceIsOn(
+      ["For a home you add by its address, yes: its value, rent and similar listings are looked up when you add it, and you can update them after 30 days. The sample dashboards use examples, marked as sample data."],
+      ["Not today. The listings, neighborhood facts and market figures you see are examples, and they're marked as sample data. Your own answers come from the numbers you type in."],
+    ),
     next: ["can-i-use-my-own-home", "where-does-the-data-come-from"],
   },
   {
@@ -299,7 +314,10 @@ const NUMBERS: Topic[] = [
     group: "numbers",
     question: "What is my home worth?",
     asks: ["home value estimate", "how much is my house worth", "value of my property", "price of my house", "can you value my home", "how much can i sell my house for"],
-    answer: ["Evalative can't look that up: it doesn't use addresses. An appraisal tells you, or a local agent's comparison with homes that sold nearby. If you know the prices of similar homes, the Similar homes page turns them into an estimate for our sample home, so you can see how it works."],
+    answer: whenServiceIsOn(
+      ["Add your home by its address, and the dashboard shows a computer estimate with a low and a high figure, where we find one. It isn't an appraisal. For a price to rely on, ask an appraiser, or a local agent for a comparison with homes that sold nearby."],
+      ["Evalative can't look that up: it doesn't use addresses. An appraisal tells you, or a local agent's comparison with homes that sold nearby. If you know the prices of similar homes, the Similar homes page turns them into an estimate for our sample home, so you can see how it works."],
+    ),
     links: [{ label: "See similar homes", view: "cma" }],
     next: ["what-will-you-do-with-my-address", "is-this-an-appraisal"],
   },
@@ -308,7 +326,10 @@ const NUMBERS: Topic[] = [
     group: "numbers",
     question: "What are today's mortgage rates?",
     asks: ["current interest rate", "mortgage rates today", "what rate can i get", "30 year fixed rate", "will rates go down"],
-    answer: [`I don't have today's rates. The sample home uses ${SAMPLE.interestRatePercent}%. For your own rate and fees, ask a lender for a Loan Estimate, the standard form they must give you after you apply. Then type it in.`],
+    answer: whenServiceIsOn(
+      [`For a home you add by its address, the dashboard shows Freddie Mac's latest weekly average for a 30-year fixed loan, with its date. The sample home uses ${SAMPLE.interestRatePercent}%. For your own rate and fees, ask a lender for a Loan Estimate, the standard form they must give you after you apply. Then type it in.`],
+      [`I don't have today's rates. The sample home uses ${SAMPLE.interestRatePercent}%. For your own rate and fees, ask a lender for a Loan Estimate, the standard form they must give you after you apply. Then type it in.`],
+    ),
     links: [{ label: "What if rates change?", view: "micro_market" }],
     next: ["when-is-refinance-coming", "where-do-i-find-my-numbers"],
   },
@@ -324,8 +345,14 @@ const NUMBERS: Topic[] = [
     question: "Where are my numbers saved?",
     asks: ["is my data safe", "privacy", "who can see my information", "do you store my data", "do you sell my data", "is it secure", "will my numbers be lost", "see my numbers on another device", "sync between devices", "backup"],
     answer: [
-      "Your numbers are saved on your own device, in your web browser. They are not sent to us. They stay there until you remove them or clear this site's data. They don't follow you to another device.",
-      "Anyone who uses the same browser can see them. We don't run analytics, and we don't use ad-tracking cookies.",
+      whenServiceIsOn(
+        "A home you add by its address is saved in your account, with what you save about it, so you see it wherever you log in. Homes and numbers you type in yourself are saved in your web browser, on your own device. They stay there until you remove them or clear this site's data.",
+        "Your numbers are saved on your own device, in your web browser. They are not sent to us. They stay there until you remove them or clear this site's data. They don't follow you to another device.",
+      ),
+      whenServiceIsOn(
+        "Anyone who uses the same browser can see what is saved there. We don't run analytics, and we don't use ad-tracking cookies.",
+        "Anyone who uses the same browser can see them. We don't run analytics, and we don't use ad-tracking cookies.",
+      ),
     ],
     links: [{ label: "Privacy Policy", href: "/privacy" }],
     next: ["delete-my-data", "what-will-you-do-with-my-address"],
@@ -336,7 +363,10 @@ const NUMBERS: Topic[] = [
     question: "How do I delete my data?",
     asks: ["remove my information", "erase everything", "delete a saved home", "clear my numbers", "delete my account", "close my account"],
     answer: [
-      "Your homes and numbers are in your browser: remove a home under All properties, or clear this site's data in your browser's settings.",
+      whenServiceIsOn(
+        "Remove a home under All properties. That deletes it from your account, or from your browser if you typed it in yourself. To remove everything in the browser, clear this site's data in its settings.",
+        "Your homes and numbers are in your browser: remove a home under All properties, or clear this site's data in your browser's settings.",
+      ),
       `To delete an account, use its settings, or write to ${COMPANY_EMAIL}.`,
     ],
     links: [{ label: "All properties", view: "properties" }, { label: "Privacy Policy", href: "/privacy" }],
@@ -463,7 +493,10 @@ const DASHBOARD: Topic[] = [
     group: "dashboard",
     question: "What if mortgage rates change?",
     asks: ["rate sensitivity", "interest rates go up", "effect of rates on the price", "rates drop"],
-    answer: ["The Max dashboard has a page for it. You choose how strongly prices react to rates, and it shows what that would do to the sample home. The rates there are sample data, not today's."],
+    answer: whenServiceIsOn(
+      ["The Max dashboard has a page for it. You choose how strongly prices react to rates, and it shows what that would do to the home. In the sample dashboard, the rates are examples."],
+      ["The Max dashboard has a page for it. You choose how strongly prices react to rates, and it shows what that would do to the sample home. The rates there are sample data, not today's."],
+    ),
     links: [{ label: "Open Mortgage rate changes", view: "micro_market" }],
     next: ["todays-mortgage-rates", "what-if"],
   },
@@ -472,7 +505,10 @@ const DASHBOARD: Topic[] = [
     group: "dashboard",
     question: "What could a home rent for?",
     asks: ["rental income", "how much rent can i charge", "monthly rent estimate", "rental analysis", "rental return", "is it a good rental", "airbnb", "short term rental", "cash flow"],
-    answer: ["Evalative doesn't look up rents. A local property manager can tell you what similar homes go for. Type that in, and the Renting it out page shows what is left after every cost."],
+    answer: whenServiceIsOn(
+      ["For a home you add by its address, the dashboard shows RentCast's rent estimate, where there is one. A local property manager can tell you what similar homes go for. Type that in, and the Renting it out page shows what is left after every cost."],
+      ["Evalative doesn't look up rents. A local property manager can tell you what similar homes go for. Type that in, and the Renting it out page shows what is left after every cost."],
+    ),
     links: [{ label: "Open Renting it out", view: "rental" }],
     next: ["word-netYield", "word-vacancyAllowance", "sell-or-rent-out"],
   },
@@ -508,7 +544,10 @@ const DASHBOARD: Topic[] = [
     group: "dashboard",
     question: "Can I see the neighborhood?",
     asks: ["flood risk", "schools", "crime", "is it a good area", "neighborhood data", "local market", "homes nearby", "area information", "demographics", "days on market"],
-    answer: ["The dashboard shows what that looks like: flood risk, home prices, who lives there and how fast homes sell. Today these are example figures for the sample home, not a real address. There are no school or crime ratings."],
+    answer: whenServiceIsOn(
+      ["Yes, for a home you add by its address: flood risk, home prices, who lives there and how fast homes sell, where we have the figures. Each one names its source. The sample dashboards use example figures. There are no school or crime ratings."],
+      ["The dashboard shows what that looks like: flood risk, home prices, who lives there and how fast homes sell. Today these are example figures for the sample home, not a real address. There are no school or crime ratings."],
+    ),
     links: [{ label: "See the example", view: "neighborhood" }, { label: "Local market", view: "market_intelligence" }],
     next: ["is-the-data-live", "what-will-you-do-with-my-address"],
   },
@@ -517,7 +556,10 @@ const DASHBOARD: Topic[] = [
     group: "dashboard",
     question: "Will you tell me when something changes?",
     asks: ["alerts", "email me", "notifications", "monitor my home", "monthly report", "price alerts", "newsletter", "watch my home value"],
-    answer: ["No emails and no push messages. The alerts you see are examples. For homes you've saved, the Monthly report is made in your browser when you open the dashboard in a new month; nothing runs while it's closed."],
+    answer: whenServiceIsOn(
+      ["No emails and no push messages. For a home you add by its address, the alerts you set are checked once a day, and you see them when you open the dashboard. For homes you typed in yourself, the Monthly report is made in your browser when you open the dashboard in a new month."],
+      ["No emails and no push messages. The alerts you see are examples. For homes you've saved, the Monthly report is made in your browser when you open the dashboard in a new month; nothing runs while it's closed."],
+    ),
     links: [{ label: "Monthly report", view: "monthly" }],
     next: ["is-the-data-live", "can-i-track-more-than-one-home"],
   },
@@ -596,7 +638,7 @@ const MORE: Topic[] = [
     group: "more",
     question: "Where are the terms and the privacy policy?",
     asks: ["terms of service", "privacy policy", "legal", "cookies", "gdpr", "conditions", "disclaimer", "liability", "are you licensed"],
-    answer: ["The terms and the privacy policy are linked at the foot of every page. In short: nothing is charged today, an answer is an estimate and not advice, and what you type into a dashboard stays in your browser."],
+    answer: [`The terms and the privacy policy are linked at the foot of every page. In short: nothing is charged today, an answer is an estimate and not advice, ${whenServiceIsOn("and only homes you add by their address are kept in your account", "and what you type into a dashboard stays in your browser")}.`],
     links: [{ label: "Terms of Service", href: "/terms" }, { label: "Privacy Policy", href: "/privacy" }],
     next: ["is-my-data-saved", "is-this-an-appraisal"],
   },
@@ -605,7 +647,10 @@ const MORE: Topic[] = [
     group: "more",
     question: "I can't log in. What can I do?",
     asks: ["forgot my password", "reset password", "login does not work", "sign in problem", "locked out"],
-    answer: [`You don't need to: the sample dashboards open without an account, and your numbers are in your browser, not in the account. If you want to get back in, write to ${COMPANY_EMAIL}.`],
+    answer: whenServiceIsOn(
+      [`The sample dashboards open without an account, and numbers you typed in are in your browser. A home you added by its address is in your account. To get back in, write to ${COMPANY_EMAIL}.`],
+      [`You don't need to: the sample dashboards open without an account, and your numbers are in your browser, not in the account. If you want to get back in, write to ${COMPANY_EMAIL}.`],
+    ),
     links: [{ label: "Open the dashboard", view: "capital_decision" }, { label: "Log in", href: "/sign-in" }],
     next: ["do-i-need-an-account"],
   },

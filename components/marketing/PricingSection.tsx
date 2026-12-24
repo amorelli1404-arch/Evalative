@@ -7,6 +7,7 @@ import { SignUpButton } from "@clerk/nextjs";
 import { useSeen } from "./cards/useSeen";
 import Fold from "./closing/Fold";
 import { useFolds } from "./closing/useFolds";
+import { whenServiceIsOn } from "../../lib/api/config";
 import { FOUNDING_LIST_CTA, WAITLIST_OPEN } from "./roadmapData";
 import { StatusTag, buttonProps } from "./ui";
 import { OFFERS, PLANS, type Offer, type Plan } from "./plans/data";
@@ -131,7 +132,7 @@ const TERMS: { says: string; more: ReactNode }[] = [
     says: "No account needed.",
     more: (
       <>
-        Open either dashboard with our sample home, or type in your own numbers. If you like, you can{" "}
+        Open either dashboard with our sample home, or type in your own numbers. {whenServiceIsOn("To look up your home by its address,", "If you like, you can")}{" "}
         <SignUpButton mode="modal">
           <button type="button" className="text-link">
             create a free account
@@ -154,7 +155,7 @@ const TERMS: { says: string; more: ReactNode }[] = [
     says: "Sample data is labeled.",
     more: (
       <>
-        The similar homes and the neighborhood facts are examples, not real listings or local data.
+        {whenServiceIsOn("In the sample dashboards, the", "The")} similar homes and the neighborhood facts are examples, not real listings or local data.
         {WAITLIST_OPEN ? (
           <>
             {" "}

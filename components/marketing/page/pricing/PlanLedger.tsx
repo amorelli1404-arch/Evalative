@@ -11,6 +11,7 @@
 // "Included" and "Not included" are drawn as a check mark and a short line.
 
 import Link from "next/link";
+import { isApiConfigured, whenServiceIsOn } from "../../../../lib/api/config";
 import LineReveal from "../../motion/LineReveal";
 import { PLANS, type Plan } from "../../plans/data";
 
@@ -19,13 +20,14 @@ type Row = { feature: string } & Record<Plan["id"], boolean>;
 
 const ROWS: Row[] = [
   { feature: "A clear answer for our sample home", free: true, pro: true, max: true },
+  ...(isApiConfigured() ? [{ feature: "One home looked up by its address", free: true, pro: true, max: true }] : []),
   { feature: "The reason, and the math behind it", free: true, pro: true, max: true },
   { feature: "Full dashboard for a home", free: false, pro: true, max: true },
   { feature: "Your own numbers, for up to 12 homes", free: false, pro: true, max: true },
   { feature: "Monthly costs and rental income", free: false, pro: true, max: true },
-  { feature: "Similar homes (example prices)", free: false, pro: true, max: true },
+  { feature: whenServiceIsOn("Similar homes nearby", "Similar homes (example prices)"), free: false, pro: true, max: true },
   { feature: "Try out different numbers", free: false, pro: true, max: true },
-  { feature: "Neighborhood facts (example figures)", free: false, pro: true, max: true },
+  { feature: whenServiceIsOn("Neighborhood facts", "Neighborhood facts (example figures)"), free: false, pro: true, max: true },
   { feature: "A check of what you can afford", free: false, pro: true, max: true },
   { feature: "Kitchen cost planner, with a summary for contractors", free: false, pro: true, max: true },
   { feature: "A report to print or save as a PDF", free: false, pro: true, max: true },
