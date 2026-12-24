@@ -8,7 +8,7 @@ import { profileKey } from "../lib/personalSlots";
 import { DEFAULT_ASSUMPTIONS } from "../lib/premiumTypes";
 import { GUIDE_SNAPSHOT_KEY, GUIDE_STEPS, PUT_BACK } from "../lib/quickGuide";
 import { logInAs } from "./account";
-import { expect, isMobileProject, test } from "./fixtures";
+import { expect, isMobileProject, openFigures, test } from "./fixtures";
 
 // The dashboard's Quick guide: six steps on the real controls, and the figures tried out in it given back.
 
@@ -28,9 +28,10 @@ const question = (page: Page) => page.getByRole("dialog", { name: PUT_BACK.title
 const ring = (page: Page) => page.locator("[data-guide-ring]");
 const invitation = (page: Page) => page.getByRole("region", { name: TOUR_INVITE.question });
 /** The rent on the Max decision page, and the answer that follows from it. */
-const rent = (page: Page) => content(page).getByLabel("Rent you pay ($/mo)", { exact: true }).locator("visible=true");
+const rent = (page: Page) => content(page).getByLabel("Rent you pay ($/mo)", { exact: true });
 const answer = (page: Page) => content(page).getByText(/^About \$[\d,]+ ahead /).locator("visible=true").first();
-const sampleMarks = (page: Page) => page.locator('[data-guide="figures"]').getByText("Sample data", { exact: true }).locator("visible=true");
+/** On the figures the reader changed. They count also while the form is closed. */
+const ownMarks = (page: Page) => page.locator('[data-guide="figures"]').getByText("Your figure", { exact: true });
 const storedFigures = (page: Page) => page.evaluate((key) => localStorage.getItem(key), ASSUMPTIONS_STORAGE_KEY);
 const address = (page: Page) => page.evaluate(() => `${location.pathname}${location.search}`);
 
@@ -162,11 +163,11 @@ test("a number changed during the guide changes the answer, and goes back as it 
   await open(page, PATHS.max);
   await start(page, "max");
   await goTo(page, "max", INPUTS);
-  const before = { answer: await answer(page).innerText(), rent: await rent(page).inputValue(), marks: await sampleMarks(page).count(), stored: await storedFigures(page) };
-  expect(before.marks).toBeGreaterThan(0);
+  const before = { answer: await answer(page).innerText(), rent: await rent(page).inputValue(), marks: await ownMarks(page).count(), stored: await storedFigures(page) };
+  expect(before.marks).toBe(0);
   await rent(page).fill("3900");
   await expect(answer(page)).not.toHaveText(before.answer);
-  await expect(sampleMarks(page)).toHaveCount(before.marks - 1);
+  await expect(ownMarks(page)).toHaveCount(1);
   await expect(tip(page, "max", INPUTS)).toBeVisible();
   await goTo(page, "max", LAST, INPUTS);
   await tip(page, "max", LAST).getByRole("button", { name: "Done" }).click();
@@ -177,20 +178,21 @@ test("a number changed during the guide changes the answer, and goes back as it 
   await expect(guideButton(page)).toBeFocused();
   await expect(rent(page)).toHaveValue(before.rent);
   await expect(answer(page)).toHaveText(before.answer);
-  await expect(sampleMarks(page)).toHaveCount(before.marks);
+  await expect(ownMarks(page)).toHaveCount(before.marks);
   await expect(page.getByRole("status").filter({ hasText: PUT_BACK.done })).toHaveCount(1);
   // Also after a reload: the figures kept in the browser are the earlier ones.
   await page.reload({ waitUntil: "load" });
   await expect(rent(page)).toHaveValue(before.rent);
-  await expect(sampleMarks(page)).toHaveCount(before.marks);
+  await expect(ownMarks(page)).toHaveCount(before.marks);
   await expect(question(page)).toHaveCount(0);
 });
 
 test("the reader's own figures are still their own after the guide", async ({ page }) => {
   await open(page, `${PATHS.max}?view=capital_decision&decision=rent_vs_buy`);
+  await openFigures(page);
   await rent(page).fill("2750");
   await rent(page).blur();
-  const marks = await sampleMarks(page).count();
+  const marks = await ownMarks(page).count();
   const own = await answer(page).innerText();
   await start(page, "max");
   await goTo(page, "max", INPUTS);
@@ -200,7 +202,7 @@ test("the reader's own figures are still their own after the guide", async ({ pa
   await question(page).getByRole("button", { name: PUT_BACK.putBack }).click();
   await expect(rent(page)).toHaveValue("2750");
   await expect(answer(page)).toHaveText(own);
-  await expect(sampleMarks(page)).toHaveCount(marks);
+  await expect(ownMarks(page)).toHaveCount(marks);
 });
 
 test("changes can be kept", async ({ page }) => {
@@ -241,7 +243,7 @@ test("a page reloaded in the middle offers the earlier figures", async ({ page }
   await open(page, PATHS.max);
   await start(page, "max");
   await goTo(page, "max", INPUTS);
-  const before = { rent: await rent(page).inputValue(), marks: await sampleMarks(page).count() };
+  const before = { rent: await rent(page).inputValue(), marks: await ownMarks(page).count() };
   await rent(page).fill("3900");
   await rent(page).blur();
   await page.reload({ waitUntil: "load" });
@@ -250,7 +252,7 @@ test("a page reloaded in the middle offers the earlier figures", async ({ page }
   // Asked once: whatever is answered, it does not come back.
   await question(page).getByRole("button", { name: PUT_BACK.putBack }).click();
   await expect(rent(page)).toHaveValue(before.rent);
-  await expect(sampleMarks(page)).toHaveCount(before.marks);
+  await expect(ownMarks(page)).toHaveCount(before.marks);
   await page.reload({ waitUntil: "load" });
   await expect(rent(page)).toHaveValue(before.rent);
   await page.waitForTimeout(1200);
@@ -262,7 +264,7 @@ test("a page reloaded with nothing changed asks nothing", async ({ page }) => {
   await start(page, "max");
   await goTo(page, "max", INPUTS);
   await page.reload({ waitUntil: "load" });
-  await expect(rent(page)).toBeVisible();
+  await expect(answer(page)).toBeVisible();
   await page.waitForTimeout(1200);
   await expect(anyTip(page)).toHaveCount(0);
 });

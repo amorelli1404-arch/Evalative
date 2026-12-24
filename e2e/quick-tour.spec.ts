@@ -172,7 +172,7 @@ test.describe("the figures type themselves in", () => {
   test("in about two seconds, once, and never past somebody who types their own", async ({ page }) => {
     await openTour(page);
     await next(page).click();
-    const years = tour(page).getByLabel("Years you would keep it");
+    const years = tour(page).getByLabel("Expected time in the home (years)");
     await expect(years).toHaveValue("");
     await expect(years).toHaveValue("7", { timeout: 6000 });
     await expect(tour(page).getByLabel("Price of the home ($)")).toHaveValue("425000");

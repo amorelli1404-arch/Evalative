@@ -8,7 +8,7 @@ import { profileKey } from "../lib/personalSlots";
 import { DEFAULT_ASSUMPTIONS, type PropertyAssumptions } from "../lib/premiumTypes";
 import { STARTING_NOTICE_TITLE } from "../lib/startingNotice";
 import { logInAs } from "./account";
-import { expect, isMobileProject, test } from "./fixtures";
+import { expect, isMobileProject, openFigures, test } from "./fixtures";
 
 // The guided start: one question, one decision to a page, an answer in five parts, and everything else one press away.
 
@@ -19,10 +19,10 @@ const choice = (page: Page, label: string) => content(page).getByRole("button", 
 /** The difference in dollars, as the answer states it. */
 const difference = (page: Page) => content(page).getByText(/^About \$[\d,]+ ahead /).locator("visible=true").first();
 
-/** Each decision's page: its title, a figure that changes the answer, and one that waits under Advanced assumptions. */
+/** Each decision's page: its title, a figure that changes the answer, and one that waits under Advanced settings. */
 const PAGES = [
-  { id: "rent_vs_buy", title: "Keep renting, or buy this home?", figure: "Rent you pay ($/mo)", value: "3100", advanced: "Property tax", changed: "2.4" },
-  { id: "sell_vs_rent", title: "Sell now, or keep it and rent it out?", figure: "Rent it would bring ($/mo)", value: "3100", advanced: "Empty months", changed: "15" },
+  { id: "rent_vs_buy", title: "Keep renting, or buy this home?", figure: "Rent you pay ($/mo)", value: "3100", advanced: "Property taxes", changed: "2.4" },
+  { id: "sell_vs_rent", title: "Sell now, or keep it and rent it out?", figure: "Rent it would bring ($/mo)", value: "3100", advanced: "Rent lost to empty months", changed: "15" },
   { id: "renovate_vs_sell", title: null, figure: "Home value today ($)", value: "610000", advanced: "Selling cost", changed: "9" },
   { id: "refinance", title: "Keep your mortgage, or replace it with a new one?", figure: "New rate (%)", value: "5", advanced: null, changed: "" },
 ] as const;
@@ -60,22 +60,21 @@ test("a new user is asked first, goes straight to the decision, and Back returns
   await expect(page).toHaveURL(/view=capital_decision&decision=sell_vs_rent$/);
   await expect(content(page).getByRole("heading", { name: PAGES[1].title! })).toBeVisible();
   await expect(difference(page)).toBeVisible();
-  // Answered once, it is not asked again on the home.
+  // The four tools keep their place on the home, for the next question.
   await page.goBack();
   await expect(content(page).getByRole("heading", { level: 1 }).first()).toBeVisible();
   await page.reload({ waitUntil: "load" });
   await expect(content(page).getByRole("heading", { level: 1 }).first()).toBeVisible();
-  await expect(question(page)).toHaveCount(0);
+  for (const { label } of GUIDE_OPTIONS) await expect(choice(page, label)).toBeVisible();
 });
 
-test("the question can be put aside, and stays away", async ({ page }) => {
+test("the first screen shows the home, its key figures and the four decisions", async ({ page }, info) => {
+  test.skip(isMobileProject(info), "a phone has room for one of them at a time");
+  await keepHomes(page, [{ id: "local-maple", name: "14 Maple Street", figures: { homeValue: 412000 } }]);
   await page.goto("/demo-dashboard-max", { waitUntil: "load" });
-  await content(page).getByRole("button", { name: "Not now" }).click();
-  await expect(question(page)).toHaveCount(0);
-  await page.reload({ waitUntil: "load" });
-  await expect(content(page).getByRole("heading", { level: 1 }).first()).toBeVisible();
-  await page.waitForTimeout(800);
-  await expect(question(page)).toHaveCount(0);
+  await expect(content(page).getByRole("heading", { name: "14 Maple Street" }).first()).toBeInViewport({ ratio: 1 });
+  await expect(content(page).getByText("Key figures", { exact: true }).first()).toBeInViewport({ ratio: 1 });
+  for (const { label } of GUIDE_OPTIONS.slice(0, 4)) await expect(choice(page, label)).toBeInViewport({ ratio: 1 });
 });
 
 for (const { id, title, figure, value, advanced, changed } of PAGES) {
@@ -94,15 +93,19 @@ for (const { id, title, figure, value, advanced, changed } of PAGES) {
     await expect(answer.getByText(/^(Below|Above) about .+ would come out ahead\.$/)).toBeVisible();
     await expect(content(page).locator('[data-guide="break-even"]:visible').getByRole("button", { name: "Break-even" })).toBeVisible();
     const before = await difference(page).innerText();
-    // Few figures to begin with; the rest are folded away.
+    // The key figures can be read at once; the form behind them opens with one press, with few figures to begin with.
     const fields = content(page).getByRole("spinbutton").locator("visible=true");
+    await expect(content(page).getByRole("heading", { name: /^Key figures/ }).locator("visible=true")).toHaveCount(1);
+    await expect(fields).toHaveCount(0);
+    await openFigures(page);
+    await expect(fields.first()).toBeVisible();
     expect(await fields.count()).toBeLessThanOrEqual(6);
     const own = content(page).getByLabel(figure, { exact: true });
     await own.fill(value);
     await expect(difference(page)).not.toHaveText(before);
     if (!advanced) return;
     const after = await difference(page).innerText();
-    await content(page).locator("summary", { hasText: "More figures" }).locator("visible=true").first().click();
+    await content(page).locator("summary", { hasText: "Advanced settings" }).locator("visible=true").first().click();
     await content(page).getByLabel(new RegExp(`^${advanced}`)).locator("visible=true").first().fill(changed);
     await expect(difference(page)).not.toHaveText(after);
   });
@@ -111,6 +114,7 @@ for (const { id, title, figure, value, advanced, changed } of PAGES) {
 test("a 0 on the way to another number does not take the field away", async ({ page }) => {
   await page.goto(`${DECISIONS}&decision=all`, { waitUntil: "load" });
   await content(page).getByRole("tab", { name: /^Renovate vs\. sell as-is/ }).click();
+  await openFigures(page);
   const cost = content(page).getByLabel("Renovation cost ($)", { exact: true }).locator("visible=true");
   await cost.fill("0");
   await expect(content(page).getByText(/^Not enough information to answer this yet\. Still needed:$/).locator("visible=true")).toBeVisible();
@@ -123,9 +127,13 @@ test("a 0 on the way to another number does not take the field away", async ({ p
 test("a figure says that it is a sample until it is the reader's own", async ({ page }) => {
   await page.goto(`${DECISIONS}&decision=rent_vs_buy`, { waitUntil: "load" });
   await expect(difference(page)).toBeVisible();
+  await openFigures(page);
+  await expect(content(page).locator('[data-guide="figures"]').getByText("Sample data", { exact: true }).locator("visible=true")).toHaveCount(1);
   await expect(content(page).getByText("Your figure", { exact: true }).locator("visible=true")).toHaveCount(0);
   await content(page).getByLabel("Rent you pay ($/mo)", { exact: true }).fill("2750");
-  await expect(content(page).getByText("Your figure", { exact: true }).locator("visible=true")).toHaveCount(1);
+  // Beside the field, and under the answer among the key figures.
+  await expect(content(page).locator('[data-guide="figures"]').getByText("Your figure", { exact: true }).locator("visible=true")).toHaveCount(1);
+  await expect(content(page).getByRole("region", { name: "Key figures" }).getByText("Your figure", { exact: true })).toHaveCount(1);
   // And it is kept.
   await page.reload({ waitUntil: "load" });
   await expect(content(page).getByLabel("Rent you pay ($/mo)", { exact: true })).toHaveValue("2750");
@@ -139,6 +147,7 @@ test("all four decisions are one press away, and so is one again", async ({ page
   await expect(content(page).getByRole("heading", { name: "Four decisions, one set of numbers" })).toBeVisible();
   await expect(content(page).getByRole("tab")).toHaveCount(4);
   await content(page).getByRole("tab", { name: /^Refinance vs\. current mortgage/ }).click();
+  await openFigures(page);
   await expect(content(page).getByLabel("New rate (%)", { exact: true })).toBeVisible();
   await content(page).getByRole("button", { name: "Just one decision" }).click();
   await expect(question(page)).toBeVisible();
@@ -146,19 +155,22 @@ test("all four decisions are one press away, and so is one again", async ({ page
 
 test("a figure typed for one decision is still the reader's own in the next", async ({ page }) => {
   await page.goto(`${DECISIONS}&decision=rent_vs_buy`, { waitUntil: "load" });
+  await openFigures(page);
   await expect(content(page).getByRole("heading", { name: "The figures", exact: true })).toBeVisible();
   await content(page).getByLabel("Interest rate (%)", { exact: true }).fill("7.4");
   await page.goto(`${DECISIONS}&decision=refinance`, { waitUntil: "load" });
+  await openFigures(page);
   await expect(content(page).getByLabel("Current rate (%)", { exact: true })).toHaveValue("7.4");
   await expect(field(page, "Current rate (%)")).toContainText("Your figure");
   // It follows the rate typed, but it is no offer and nobody typed it.
   await expect(field(page, "New rate (%)")).toContainText("Estimate");
-  await expect(field(page, "Years left")).toContainText("Sample data");
+  await expect(field(page, "Years left on the loan")).not.toContainText("Your figure");
 });
 
 test("the figures of a refinance are still there after a look at another view", async ({ page }, info) => {
   test.skip(isMobileProject(info), "the same code; the sidebar is the short way there");
   await page.goto(`${DECISIONS}&decision=refinance`, { waitUntil: "load" });
+  await openFigures(page);
   await content(page).getByLabel("Still owed ($)", { exact: true }).fill("212000");
   await content(page).getByLabel("New rate (%)", { exact: true }).fill("5.1");
   const answer = await difference(page).innerText();
@@ -196,6 +208,17 @@ test("the question on the home is answered for the home it shows", async ({ page
   await expect(content(page).getByLabel("Home value today ($)", { exact: true })).toHaveValue("510000");
 });
 
+test("stepping to another home takes the questions along", async ({ page }) => {
+  await keepHomes(page, [{ id: "local-first", name: "12 First Street", figures: { homeValue: 300000 } }, { id: "local-second", name: "34 Second Avenue", figures: { homeValue: 510000 } }], "local-first");
+  await page.goto("/demo-dashboard-max", { waitUntil: "load" });
+  const stage = content(page).getByRole("region", { name: /12 First Street|34 Second Avenue/ }).first();
+  const before = await stage.getAttribute("aria-label");
+  await content(page).getByRole("button", { name: "Show the next property" }).click();
+  await expect(stage).not.toHaveAttribute("aria-label", before!);
+  await choice(page, "Sell or rent out").click();
+  await expect(content(page).getByLabel("Home value today ($)", { exact: true })).toHaveValue(before === "12 First Street" ? "510000" : "300000");
+});
+
 test("an answer on figures nobody entered says so, until they are", async ({ page }) => {
   await keepHomes(page, [{ id: "local-new", name: "56 New Road" }]);
   await page.goto(`${DECISIONS}&decision=sell_vs_rent`, { waitUntil: "load" });
@@ -221,6 +244,13 @@ test("the question and its answer work with the keyboard alone", async ({ page, 
   await page.keyboard.press("Tab");
   await expect(content(page).getByRole("button", { name: "Change question" })).toBeFocused();
   await page.keyboard.press("Tab");
+  await expect(content(page).getByRole("button", { name: "Explore all decisions" })).toBeFocused();
+  // Next comes the way to the figures, and it opens them.
+  const edit = content(page).locator("summary:visible", { hasText: /^Edit figures/ });
+  for (let step = 0; step < 4 && !(await edit.evaluate((el) => el === document.activeElement)); step += 1) await page.keyboard.press("Tab");
+  await expect(edit).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(content(page).getByLabel("Home value today ($)", { exact: true })).toBeInViewport();
   await page.keyboard.press("Tab");
   await expect(content(page).getByLabel("Home value today ($)", { exact: true })).toBeFocused();
 });
@@ -240,6 +270,26 @@ test("where figures come from can be looked up beside them", async ({ page }) =>
   }
   await content(page).getByText("Where to find figures you can rely on").click();
   await expect(content(page).getByText(/county/i).locator("visible=true").first()).toBeVisible();
+});
+
+test("a link to a part that is folded away opens it", async ({ page }) => {
+  for (const [view, id] of [["metrics", "view-real-metrics"], ["scenario", "view-what-if"], ["dynamic_renovation", "view-cost-adjusted"], ["setbacks", "view-setbacks"], ["rent_trend", "view-rent-trend"], ["affordability", "view-affordability"], ["saved_scenarios", "view-scenario-comparison"]]) {
+    await page.goto(`/demo-dashboard-max?view=${view}`, { waitUntil: "load" });
+    await expect(page.locator(`#${id}`)).toHaveAttribute("open", "");
+    await expect(page.locator(`#${id} > summary`)).toBeInViewport();
+  }
+});
+
+test("what was typed in a form is still there after it was closed", async ({ page }) => {
+  await page.goto(`${DECISIONS}&decision=rent_vs_buy`, { waitUntil: "load" });
+  await openFigures(page);
+  const rent = content(page).getByLabel("Rent you pay ($/mo)", { exact: true });
+  await rent.fill("2750");
+  await openFigures(page);
+  await expect(rent).toBeHidden();
+  await openFigures(page);
+  await expect(rent).toBeVisible();
+  await expect(rent).toHaveValue("2750");
 });
 
 test("the report can be printed from the sample, and says what it is", async ({ page }) => {
@@ -291,7 +341,8 @@ test.describe("reduced motion", () => {
       await expect(content(page).getByRole("heading").first()).toBeVisible();
       await page.waitForTimeout(1200);
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
-      for (const fold of await content(page).locator("summary:visible").all()) await fold.click();
+      const closed = content(page).locator("details:not([open]) > summary:visible");
+      while ((await closed.count()) > 0) await closed.first().click();
       expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
       if (isMobileProject(info)) return;
       const { violations } = await new AxeBuilder({ page }).analyze();

@@ -21,6 +21,13 @@ export const test = base.extend({
 
 export { expect };
 
+/** On a decision's page the form waits behind one button, under the key figures. With all four side by side, the ones they share have a button of their own. */
+export async function openFigures(page: Page, label = "Edit figures"): Promise<void> {
+  await page.locator("#workspace-content").locator("summary:visible", { hasText: label }).first().click();
+  // The form takes the focus once it has been drawn, a frame after the press.
+  await page.evaluate(() => new Promise<void>((drawn) => requestAnimationFrame(() => requestAnimationFrame(() => drawn()))));
+}
+
 export const isMobileProject = (info: TestInfo) => info.project.name.endsWith("-mobile");
 export const isWebkit = (info: TestInfo) => info.project.name.startsWith("webkit");
 

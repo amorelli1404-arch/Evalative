@@ -1,7 +1,7 @@
 import type { Page } from "@playwright/test";
 import { FIELD_TERMS } from "../lib/fieldTerms";
 import { glossaryEntry } from "../lib/glossary";
-import { expect, isMobileProject, test } from "./fixtures";
+import { expect, isMobileProject, openFigures, test } from "./fixtures";
 
 // The question mark beside an input: it explains the word, and leaves the input alone.
 
@@ -11,7 +11,7 @@ const MIN_TOUCH_PX = 44;
 
 const content = (page: Page) => page.locator("#workspace-content");
 const openFolds = async (page: Page) => {
-  const folds = content(page).locator("summary:visible", { hasText: "More figures" });
+  const folds = content(page).locator("summary:visible", { hasText: "Advanced settings" });
   await expect(folds.first()).toBeVisible();
   for (const fold of await folds.all()) await fold.click();
 };
@@ -25,6 +25,7 @@ test.beforeEach(async ({ page }) => {
 
 test("a press on the mark explains the word with an example, and a second press puts it away", async ({ page }) => {
   await page.goto(RENTING_OUT, { waitUntil: "load" });
+  await openFigures(page);
   await openFolds(page);
   for (const { term, question } of [holdingYears, vacancyPercent]) {
     await mark(page, question).click();
@@ -39,6 +40,7 @@ test("a press on the mark explains the word with an example, and a second press 
 test("a click keeps open what pointing at the mark had opened", async ({ page }, info) => {
   test.skip(info.project.name.endsWith("-mobile"), "a mouse");
   await page.goto(RENTING_OUT, { waitUntil: "load" });
+  await openFigures(page);
   const help = mark(page, holdingYears.question);
   await help.hover();
   await expect(tooltip(page)).toHaveCount(1);
@@ -51,6 +53,7 @@ test("a click keeps open what pointing at the mark had opened", async ({ page },
 
 test("the name of the input still belongs to the input", async ({ page }) => {
   await page.goto(RENTING_OUT, { waitUntil: "load" });
+  await openFigures(page);
   const input = content(page).getByRole("spinbutton", { name: "Home price growth (%/yr)", exact: true });
   await content(page).getByText("Home price growth (%/yr)", { exact: true }).click();
   await expect(input).toBeFocused();
@@ -60,6 +63,7 @@ test("the name of the input still belongs to the input", async ({ page }) => {
 test("the keyboard opens it, and Escape closes it and nothing else", async ({ page, browserName }) => {
   test.skip(browserName === "webkit", "Safari's Tab key skips buttons by default");
   await page.goto(RENTING_OUT, { waitUntil: "load" });
+  await openFigures(page);
   await page.evaluate(() => {
     (window as unknown as { escapes: number }).escapes = 0;
     document.addEventListener("keydown", (event) => { if (event.key === "Escape") (window as unknown as { escapes: number }).escapes += 1; });
@@ -86,6 +90,7 @@ test("both forms explain the same words", async ({ page }, info) => {
   await openFolds(page);
   for (const { question } of Object.values(FIELD_TERMS)) await expect(mark(page, question)).toBeVisible();
   await page.goto("/demo-dashboard-max?view=capital_decision&decision=all", { waitUntil: "load" });
+  await openFigures(page, "Edit the figures all four share");
   await openFolds(page);
   for (const { question } of Object.values(FIELD_TERMS)) await expect(mark(page, question)).toBeVisible();
 });
@@ -95,6 +100,7 @@ test.describe("on a small phone", () => {
 
   test("every explanation stays on the screen", async ({ page }) => {
     await page.goto(RENTING_OUT, { waitUntil: "load" });
+    await openFigures(page);
     await openFolds(page);
     for (const { question } of [holdingYears, annualAppreciationPercent, vacancyPercent]) {
       await mark(page, question).scrollIntoViewIfNeeded();
@@ -111,6 +117,7 @@ test.describe("on a small phone", () => {
 
   test("a finger finds the mark, and still the name and the box beside it", async ({ page }) => {
     await page.goto(RENTING_OUT, { waitUntil: "load" });
+    await openFigures(page);
     const target = mark(page, holdingYears.question);
     await target.evaluate((el) => el.scrollIntoView({ block: "center" }));
     const reach = await target.evaluate((el) => {

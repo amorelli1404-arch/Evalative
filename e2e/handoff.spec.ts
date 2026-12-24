@@ -1,4 +1,4 @@
-import { expect, scrollIntoChapter, test } from "./fixtures";
+import { expect, openFigures, scrollIntoChapter, test } from "./fixtures";
 
 // T2: the cover's link opens the sample answer; a decision row in chapter 3 opens it in place.
 test.describe("with JS", () => {
@@ -86,6 +86,7 @@ test.describe("with JS", () => {
     await row.getByRole("link", { name: /See it in the dashboard/ }).click();
     await expect(page).toHaveURL(/\/demo-dashboard-max\?view=capital_decision&decision=refinance/);
     await expect(page.getByRole("heading", { name: "Keep your mortgage, or replace it with a new one?" })).toBeVisible();
+    await openFigures(page);
     await expect(page.getByLabel("New rate")).toBeVisible();
   });
 
