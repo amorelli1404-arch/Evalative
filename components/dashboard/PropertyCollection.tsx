@@ -129,8 +129,8 @@ export default function PropertyCollection({ onOpen }: { onOpen: OpenRecord }) {
   const filters = activeFilterCount(query);
   const clients = Array.from(new Set(records.map((record) => record.client).filter((name): name is string => name !== null))).sort();
   const clientOptions: Record<string, string> = { [ANY_CLIENT]: "Any client", ...Object.fromEntries(clients.map((name) => [clientFilter(name), name])), [NO_CLIENT]: "No client" };
-  // A view can name a client no property has any more; the filter still has to be visible to be removed.
-  const options = query.client in clientOptions ? clientOptions : { ...clientOptions, [query.client]: query.client.replace(/^client:/, "") };
+  // A view can name a client no property has any more, or another account's. The filter still has to be visible to be removed; the name does not.
+  const options = query.client in clientOptions ? clientOptions : { ...clientOptions, [query.client]: "A client not listed here" };
   const isSaved = prefs.savedViews.some((view) => isSameQuery(view.query, query));
   const canSave = !isSaved && !isSameQuery(query, { ...DEFAULT_PROPERTY_QUERY, layout: query.layout });
 

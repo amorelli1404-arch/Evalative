@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, type FormEvent, type ReactNode } from "react";
+import { useEffect, useRef, type FormEvent, type ReactNode } from "react";
 import { SecondaryButton } from "../cards";
 import { COLORS, TYPE } from "../theme";
 import { PrimaryButton, TextAction } from "../ui";
@@ -22,11 +22,16 @@ interface StepFormProps extends StepProps {
   onSubmit: () => boolean;
   /** Where a saved step leads, when that is not the same as skipping it. */
   onSaved?: () => void;
+  /** Puts the cursor in the first field: for a form that opens where the button that opened it was. */
+  isFocusedOnOpen?: boolean;
 }
 
 /** One step's fields with its Back, Continue and Skip. A refused step puts the focus on the first field to fix. */
-export function StepForm({ children, submitLabel = "Save and continue", skipLabel = "Skip this step", problem, onSubmit, onNext, onBack, onSaved = onNext }: StepFormProps) {
+export function StepForm({ children, submitLabel = "Save and continue", skipLabel = "Skip this step", problem, onSubmit, onNext, onBack, onSaved = onNext, isFocusedOnOpen = false }: StepFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
+  useEffect(() => {
+    if (isFocusedOnOpen) formRef.current?.querySelector<HTMLElement>("input")?.focus();
+  }, [isFocusedOnOpen]);
   const submit = (event: FormEvent) => {
     event.preventDefault();
     if (onSubmit()) onSaved();

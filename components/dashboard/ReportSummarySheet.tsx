@@ -49,6 +49,11 @@ function PreparedBy({ preparedBy, website }: Pick<ReportPersonalisation, "prepar
   );
 }
 
+/** Who it was made for, then who made it: the first two things a client looks for. */
+function PreparedFor({ name }: { name: string }) {
+  return <p className={styles.preparedBy}>Prepared for <span>{name}</span></p>;
+}
+
 function Identity({ page, photoUrl, personalisation }: { page: ReportSummary } & Pick<ReportSummarySheetProps, "photoUrl" | "personalisation">) {
   const status = [
     { label: "Data status", value: page.dataStatus },
@@ -64,6 +69,7 @@ function Identity({ page, photoUrl, personalisation }: { page: ReportSummary } &
         <dl className={styles.status}>
           {status.map((entry) => <div key={entry.label}><dt>{entry.label}: </dt><dd>{entry.value}</dd></div>)}
         </dl>
+        {personalisation?.preparedFor && <PreparedFor name={personalisation.preparedFor} />}
         {personalisation && personalisation.preparedBy.length > 0 && <PreparedBy {...personalisation} />}
       </div>
       {photoUrl && (

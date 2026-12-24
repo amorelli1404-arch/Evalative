@@ -16,7 +16,7 @@ import { Fragment, useEffect, useId, useState, type ReactNode } from "react";
 import { isStepEntryView, stepOfView, visitedStepKeys } from "../../../lib/analysisPath";
 import { isSameQuery } from "../../../lib/propertyQuery";
 import { MAX_PINNED, togglePinned } from "../../../lib/workspacePrefs";
-import { WORKSPACE_SECTIONS, groupViews, viewOf, type WorkspaceSection, type WorkspaceView, type WorkspaceViewGroup } from "../../../lib/workspaceNav";
+import { groupViews, sectionsFor, viewOf, type WorkspaceSection, type WorkspaceView, type WorkspaceViewGroup } from "../../../lib/workspaceNav";
 import BrandWordmark from "../../BrandWordmark";
 import type { DashboardTier, TabKey } from "../PremiumDashboard";
 import { MARKER_MOVE } from "../motion";
@@ -196,6 +196,7 @@ function ViewGroup({ group, activeView, children }: { group: WorkspaceViewGroup;
 
 function Sections({ activeSection, activeView, tier, visitedViews, onSelect, isCollapsed }: SidebarProps) {
   const { name } = useProfile();
+  const { prefs } = useWorkspace();
   const openedSteps = visitedStepKeys(visitedViews);
   const isOpened = (key: string) => {
     const step = isStepEntryView(key) ? stepOfView(key) : null;
@@ -204,7 +205,7 @@ function Sections({ activeSection, activeView, tier, visitedViews, onSelect, isC
   return (
     <nav aria-label="Workspace sections" data-guide="navigation">
       <ul className="flex flex-col gap-0.5">
-        {WORKSPACE_SECTIONS.map((section) => {
+        {sectionsFor(prefs.role, activeSection.key).map((section) => {
           const isActive = section.key === activeSection.key;
           const hasViews = section.views.length > 1;
           const isOpen = isActive && hasViews && !isCollapsed;

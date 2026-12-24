@@ -3,6 +3,8 @@ import {
   EXISTING_TAB_KEYS,
   PROPERTIES_VIEW_KEY,
   WORKSPACE_SECTIONS,
+  barSectionsFor,
+  sectionsFor,
   WORKSPACE_VIEW_ALIASES,
   firstViewOfSection,
   isWorkspaceViewKey,
@@ -17,10 +19,23 @@ import {
 const allViewKeys = (): string[] => WORKSPACE_SECTIONS.flatMap((section) => section.views.map((view) => view.key as string));
 
 describe("WORKSPACE_SECTIONS", () => {
-  test("has the six sections in reading order", () => {
+  test("has the sections in reading order", () => {
     const labels = WORKSPACE_SECTIONS.map((section) => section.label);
 
-    expect(labels).toEqual(["Dashboard", "Property analysis", "My Properties", "Market Insights", "Scenarios", "Reports"]);
+    expect(labels).toEqual(["Dashboard", "Clients", "Property analysis", "My Properties", "Market Insights", "Scenarios", "Reports"]);
+  });
+
+  test("lists Clients for an agency, or while it is open", () => {
+    const keys = (role: "owner" | "agency", open: Parameters<typeof sectionsFor>[1]) => sectionsFor(role, open).map((section) => section.key);
+
+    expect(keys("owner", "home")).not.toContain("clients");
+    expect(keys("owner", "clients")).toContain("clients");
+    expect(keys("agency", "home").slice(0, 3)).toEqual(["home", "clients", "overview"]);
+  });
+
+  test("never puts more than six in the bar of a phone", () => {
+    expect(barSectionsFor("owner", "home").map((section) => section.key)).toContain("overview");
+    (["owner", "agency"] as const).forEach((role) => WORKSPACE_SECTIONS.forEach((section) => expect(barSectionsFor(role, section.key)).toHaveLength(6)));
   });
 
   test("gives every section a unique key and at least one view", () => {

@@ -116,6 +116,8 @@ export interface ReportPersonalisation {
   preparedBy: string[];
   /** A safe http(s) address for the "Prepared by" block to link, or null. */
   website: string | null;
+  /** The client the home is filed under; left out when there is none or the user chose not to print them. */
+  preparedFor?: string;
   /** The user's own notes as paragraphs; empty when there are none or they chose not to print them. */
   notes: string[];
 }
@@ -125,7 +127,7 @@ export type PersonalisedReport = ReportDocument & { personalisation: ReportPerso
 /** The same report with the user's details and notes attached. The report's own figures are never touched. */
 export function personaliseReport(
   report: ReportDocument,
-  options: { branding: ReportBranding | null; notes: string; includeNotes: boolean },
+  options: { branding: ReportBranding | null; notes: string; includeNotes: boolean; preparedFor?: string | null },
 ): PersonalisedReport {
   return {
     ...report,
@@ -133,6 +135,7 @@ export function personaliseReport(
       preparedBy: brandingLines(options.branding),
       website: options.branding?.website ? normaliseWebsite(options.branding.website) : null,
       notes: options.includeNotes ? noteParagraphs(options.notes) : [],
+      ...(options.preparedFor && { preparedFor: options.preparedFor }),
     },
   };
 }

@@ -18,10 +18,22 @@ const AUTOCOMPLETE: Record<BrandingField, string> = {
   agency_name: "organization", contact_name: "name", phone: "tel", email: "email", website: "url", license_number: "off",
 };
 
-export default function ReportPersonalisationForm({ state }: { state: ReportPersonalisationState }) {
+export interface ReportClient {
+  name: string;
+  isIncluded: boolean;
+  onInclude: (isIncluded: boolean) => void;
+}
+
+export default function ReportPersonalisationForm({ state, client }: { state: ReportPersonalisationState; client: ReportClient | null }) {
   const { draft, setField, result, notes, setNotes, includeNotes, setIncludeNotes, isKept } = state;
   return (
     <div>
+      {client && (
+        <label className="flex items-center gap-2.5 min-h-[40px] mb-3 cursor-pointer" style={{ ...TYPE.caption, color: COLORS.ink }}>
+          <input type="checkbox" className={styles.check} checked={client.isIncluded} onChange={(event) => client.onInclude(event.target.checked)} />
+          Print &quot;Prepared for {client.name}&quot; on page one
+        </label>
+      )}
       <div className="grid sm:grid-cols-2 gap-3 mb-4">
         {BRANDING_FIELDS.map((field) => {
           const error = result.errors[field];

@@ -12,10 +12,12 @@
  */
 
 import { useCallback, useMemo, useRef, useState } from "react";
+import { clientOfProperty, nameInReports } from "../../lib/clients";
 import { rentToCheckAgainst } from "../../lib/rentEstimate";
 import { personaliseReport } from "../../lib/reportPersonalisation";
 import { versionFileName, type SavedPropertyReport } from "../../lib/reportVersions";
 import { useAssumptions } from "./AssumptionsContext";
+import { useClients } from "./clients/ClientsProvider";
 import type { PanelProps } from "./PremiumDashboard";
 import ReportOtherDocuments from "./ReportOtherDocuments";
 import { ReportPrintLayer, type ReportPaperProps } from "./ReportPaper";
@@ -56,7 +58,10 @@ function useCurrentReport(propertyId: string | null) {
   const baseReport = useReportDocument(metrics, scenarios, generatedOn);
   const personalisation = useReportPersonalisation(propertyId);
   const { result: { branding }, notes, includeNotes } = personalisation;
-  const report = useMemo(() => personaliseReport(baseReport, { branding, notes, includeNotes }), [baseReport, branding, notes, includeNotes]);
+  const { clients, updateClients } = useClients();
+  const holder = clientOfProperty(clients, propertyId);
+  const preparedFor = holder && !holder.isUnnamed ? holder.name : null;
+  const report = useMemo(() => personaliseReport(baseReport, { branding, notes, includeNotes, preparedFor }), [baseReport, branding, notes, includeNotes, preparedFor]);
 
   const isConnected = connectedProperty.property?.data_sync_status === "synced" && connectedProperty.propertyId !== null;
   const isLoadingProperty = connectedProperty.propertyId !== null && !connectedProperty.property;
@@ -65,7 +70,8 @@ function useCurrentReport(propertyId: string | null) {
     (!connectedProperty.marketData && connectedProperty.marketDataError === null)
     || [rentSource, intelligenceSource, valuationReportSource].some((source) => source.isLoading && source.data === undefined && source.error === undefined)
   );
-  return { report, personalisation, isLoading: isLoadingProperty || isLoadingEvidence, refreshDate: () => setGeneratedOn(new Date()) };
+  const client = holder && { name: holder.name, isIncluded: !holder.isUnnamed, onInclude: (isIncluded: boolean) => void updateClients((list) => nameInReports(list, holder.id, isIncluded)) };
+  return { report, personalisation, client, isLoading: isLoadingProperty || isLoadingEvidence, refreshDate: () => setGeneratedOn(new Date()) };
 }
 
 /** Starts afresh for each home, so nothing chosen for one is printed for another. */
@@ -76,7 +82,7 @@ export default function ReportExport(props: PanelProps) {
 
 function ReportStudio({ onExport, onNavigate }: PanelProps) {
   const { id, ownRecord, title } = useOpenProperty();
-  const { report, personalisation, isLoading, refreshDate } = useCurrentReport(id);
+  const { report, personalisation, client, isLoading, refreshDate } = useCurrentReport(id);
   const layoutState = useReportLayout(id);
   const plannedKitchen = useReportKitchen(id);
   const photo = usePropertyPhoto(id);
@@ -128,6 +134,7 @@ function ReportStudio({ onExport, onNavigate }: PanelProps) {
           kitchen={entry.kitchen}
           plannedKitchen={plannedKitchen}
           personalisation={personalisation}
+          client={client}
           photo={photo}
           gallery={gallery}
           home={id === null ? null : { title: title ?? "this property" }}

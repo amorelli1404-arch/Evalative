@@ -12,7 +12,7 @@ import { useEffect, useId, useState, type ReactNode } from "react";
 import type { PersonalisedReport } from "../../lib/reportPersonalisation";
 import type { SavedPropertyReport } from "../../lib/reportVersions";
 import ReportGallery from "./ReportGallery";
-import ReportPersonalisationForm from "./ReportPersonalisationForm";
+import ReportPersonalisationForm, { type ReportClient } from "./ReportPersonalisationForm";
 import ReportSectionsForm, { sectionCount } from "./ReportSectionsForm";
 import { Collapse } from "./motion";
 import styles from "./reportStudio.module.css";
@@ -66,6 +66,7 @@ function extrasLine(report: PersonalisedReport, kitchen: ReportKitchen | null, p
   const extras = [
     ...(kitchen ? ["the kitchen plan"] : []),
     ...(photoCount > 0 ? [photoCount === 1 ? "1 photo" : `${photoCount} photos`] : []),
+    ...(report.personalisation.preparedFor ? ["your client's name"] : []),
     ...(report.personalisation.preparedBy.length > 0 ? ["your details"] : []),
     ...(report.personalisation.notes.length > 0 ? ["your notes"] : []),
   ];
@@ -127,6 +128,8 @@ export interface ReportSettingsProps {
   /** The kitchen plan there is to add, printed or not. */
   plannedKitchen: ReportKitchen | null;
   personalisation: ReportPersonalisationState;
+  /** The client the open home is filed under, or null. */
+  client: ReportClient | null;
   photo: PropertyPhoto;
   gallery: PropertyGallery;
   /** The home the report is about; null for the sample property, which has no photos or saved versions. */
@@ -144,7 +147,7 @@ export interface ReportSettingsProps {
 }
 
 export default function ReportSettings(props: ReportSettingsProps) {
-  const { report, layoutState, plannedKitchen, personalisation, photo, gallery, home, versions, onOpenKitchen, onOpenProperties } = props;
+  const { report, layoutState, plannedKitchen, personalisation, client, photo, gallery, home, versions, onOpenKitchen, onOpenProperties } = props;
   const [openGroup, setOpenGroup] = useState<GroupKey | null>(null);
   // Stacked above the report on a narrow screen, an open list would push the report out of sight.
   useEffect(() => {
@@ -163,7 +166,7 @@ export default function ReportSettings(props: ReportSettingsProps) {
         </Group>
         <Group title="Your details and notes" hint={detailsHint(report)} {...groupProps("details")}>
           <Lead>Put your name or agency on the property report, and add your own notes. Anything left empty is simply not printed.</Lead>
-          <ReportPersonalisationForm state={personalisation} />
+          <ReportPersonalisationForm state={personalisation} client={client} />
         </Group>
         {home ? (
           <>

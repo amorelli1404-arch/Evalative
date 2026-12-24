@@ -15,11 +15,12 @@
 import { motion } from "framer-motion";
 import { useEffect, useRef } from "react";
 import { VIEW_PATH, nextViewStep, viewPathPosition } from "../../lib/analysisPath";
-import { WORKSPACE_SECTIONS, type WorkspaceSection, type WorkspaceView } from "../../lib/workspaceNav";
+import { barSectionsFor, type WorkspaceSection, type WorkspaceView } from "../../lib/workspaceNav";
 import type { DashboardTier, TabKey } from "./PremiumDashboard";
 import { MARKER_MOVE } from "./motion";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { Icon } from "./workspace/icons";
+import { useWorkspace } from "./workspace/WorkspaceProvider";
 
 interface NavProps {
   activeSection: WorkspaceSection;
@@ -39,12 +40,14 @@ function MaxMark({ view, tier }: { view: WorkspaceView; tier: DashboardTier }) {
 
 /** Short labels for the bottom bar, where six items share a phone's width. */
 const SHORT_LABEL: Record<WorkspaceSection["key"], string> = {
-  home: "Home", overview: "Analysis", properties: "Properties", market: "Market", scenarios: "Scenarios", reports: "Reports",
+  home: "Home", clients: "Clients", overview: "Analysis", properties: "Properties", market: "Market", scenarios: "Scenarios", reports: "Reports",
 };
 
-/** Narrow screens: the six sections as a bar fixed to the bottom of the screen, within reach of a thumb. */
+/** Narrow screens: six sections as a bar fixed to the bottom of the screen, within reach of a thumb. */
 export function BottomTabBar({ activeSection, onSelect }: Pick<NavProps, "activeSection" | "onSelect">) {
-  const activeIndex = WORKSPACE_SECTIONS.findIndex((section) => section.key === activeSection.key);
+  const { prefs } = useWorkspace();
+  const sections = barSectionsFor(prefs.role, activeSection.key);
+  const activeIndex = sections.findIndex((section) => section.key === activeSection.key);
   return (
     <nav
       aria-label="Workspace sections"
@@ -53,11 +56,11 @@ export function BottomTabBar({ activeSection, onSelect }: Pick<NavProps, "active
       style={{ backgroundColor: COLORS.paper, borderTop: `1px solid ${COLORS.hairline}` }}
     >
       <ul data-guide="navigation" className="relative grid grid-cols-6 max-w-xl mx-auto">
-        {/* One marker for all six, moved by CSS alone: it slides while the next section is being drawn. */}
-        <li aria-hidden="true" className="ws-bottom-marker absolute left-0 top-0 pointer-events-none" style={{ width: `${100 / WORKSPACE_SECTIONS.length}%`, transform: `translateX(${activeIndex * 100}%)` }}>
+        {/* One marker for all six, moved by CSS alone: it slides while the next section is being drawn. None while the open section has no place in the bar. */}
+        <li aria-hidden="true" hidden={activeIndex < 0} className="ws-bottom-marker absolute left-0 top-0 pointer-events-none" style={{ width: `${100 / sections.length}%`, transform: `translateX(${Math.max(activeIndex, 0) * 100}%)` }}>
           <span className="block mx-auto" style={{ width: 28, height: 2, backgroundColor: COLORS.accent, borderRadius: 1 }} />
         </li>
-        {WORKSPACE_SECTIONS.map((section) => {
+        {sections.map((section) => {
           const isActive = section.key === activeSection.key;
           return (
             <li key={section.key}>

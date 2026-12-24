@@ -14,6 +14,7 @@ import { groupByClient, type ClientSummary, type PropertyRecord } from "../../..
 import { listSavedReports, reportView, type SavedReport } from "../../../lib/savedReports";
 import { formatMoment } from "../../../lib/sourceMeta";
 import { Card } from "../cards";
+import { useClients } from "../clients/ClientsProvider";
 import type { PanelProps } from "../PremiumDashboard";
 import { EmptyState } from "../states";
 import { COLORS, TYPE } from "../theme";
@@ -34,11 +35,18 @@ function clientState(client: ClientSummary): string {
 
 export function Clients({ onNavigate, records }: NavigateProps & { records: readonly PropertyRecord[] }) {
   const { updatePrefs } = useWorkspace();
+  const { clients: ownList, setChosenId } = useClients();
   const clients = groupByClient(records);
   const hasClients = clients.some((client) => client.name !== null);
   const waiting = records.filter((record) => record.status === "pending").length;
 
   const openClient = (name: string | null) => {
+    // A group from the account can share a client's name without its homes being filed under them.
+    const listed = ownList.find((client) => client.name === name && records.every((record) => record.client !== name || client.propertyIds.includes(record.id)));
+    if (listed) {
+      setChosenId(listed.id);
+      return onNavigate("clients");
+    }
     updatePrefs((current) => ({
       ...current,
       propertyQuery: { ...DEFAULT_PROPERTY_QUERY, layout: current.propertyQuery.layout, client: name === null ? NO_CLIENT : clientFilter(name) },
@@ -49,12 +57,13 @@ export function Clients({ onNavigate, records }: NavigateProps & { records: read
   return (
     <Card
       titleId="clients-title"
-      title={hasClients ? "Your client workspaces" : "Group properties by client"}
+      title={hasClients ? "Your client workspaces" : "Clients"}
+      action={hasClients ? <TextAction onClick={() => onNavigate("clients")}>Open Clients</TextAction> : undefined}
       description={waiting > 0 ? `${waiting} ${waiting === 1 ? "analysis is" : "analyses are"} still waiting for data.` : undefined}
     >
       {!hasClients ? (
-        <EmptyState title="No property is filed under a client yet" action={<TextAction onClick={() => onNavigate("properties")}>Open My Properties</TextAction>}>
-          Give a property a group name in My Properties. Each group becomes a client here, with its own value and progress.
+        <EmptyState title={ownList.length > 0 ? "None of your clients has a home yet" : "No clients yet"} action={<TextAction onClick={() => onNavigate("clients")}>{ownList.length > 0 ? "Open Clients" : "Add your first client"}</TextAction>}>
+          Add a client and their home to compare their options and make a report with your agency&apos;s name on it.
         </EmptyState>
       ) : (
         <DataTable

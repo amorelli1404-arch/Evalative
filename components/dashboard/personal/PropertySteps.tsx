@@ -105,7 +105,7 @@ export function PropertyStep({ home, otherHomes, problem, onProblem, onSave, ...
   );
 }
 
-function LoanFields({ draft, errors, onChange }: { draft: FiguresDraft; errors: Partial<Record<keyof FiguresDraft, string>>; onChange: (change: Partial<FiguresDraft>) => void }) {
+export function LoanFields({ draft, errors, onChange }: { draft: FiguresDraft; errors: Partial<Record<keyof FiguresDraft, string>>; onChange: (change: Partial<FiguresDraft>) => void }) {
   return (
     <fieldset className="min-w-0">
       <legend className="mb-3" style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>Mortgage</legend>

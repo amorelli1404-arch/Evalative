@@ -46,7 +46,7 @@ describe("VIEW_PATH", () => {
       (key) => onPath.indexOf(key) === -1,
     );
 
-    expect(offPath.sort()).toEqual(["advisor", "compare", "home", "monitoring", "monthly", "overview", "profile", "projects", "properties"]);
+    expect(offPath.sort()).toEqual(["advisor", "clients", "compare", "home", "monitoring", "monthly", "overview", "profile", "projects", "properties"]);
   });
 
   test("never opens a step on a Max-only view", () => {

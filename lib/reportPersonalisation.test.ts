@@ -155,6 +155,12 @@ describe("personaliseReport", () => {
     expect(personaliseReport(REPORT, { branding: null, notes: "Private.", includeNotes: false }).personalisation).toEqual({ preparedBy: [], website: null, notes: [] });
   });
 
+  it("names the client only when there is one to name", () => {
+    const options = { branding: null, notes: "", includeNotes: false };
+    expect(personaliseReport(REPORT, { ...options, preparedFor: "Dana Ruiz" }).personalisation.preparedFor).toBe("Dana Ruiz");
+    expect(personaliseReport(REPORT, { ...options, preparedFor: null }).personalisation).not.toHaveProperty("preparedFor");
+  });
+
   it("never links a website that is not http(s), even if one was stored", () => {
     expect(personaliseReport(REPORT, { branding: { website: "javascript:alert(1)" }, notes: "", includeNotes: true }).personalisation.website).toBeNull();
   });

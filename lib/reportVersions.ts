@@ -61,6 +61,8 @@ const versionSchema = z.object({
       // Printed as a link, so a stored address is checked again.
       website: text.nullable().transform((website) => (website === null ? null : normaliseWebsite(website))),
       notes: texts,
+      // Copies saved before there were clients have none.
+      preparedFor: text.optional(),
     }),
   }),
   layout: z.unknown().transform(toReportLayout),

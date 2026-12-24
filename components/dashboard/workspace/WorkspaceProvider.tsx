@@ -23,8 +23,10 @@ import { readPropertyFacts, type EnteredFacts } from "../../../lib/propertyFacts
 import { buildPropertyRecords, ownRecords, recordPortfolioValues, type PropertyRecord } from "../../../lib/propertyRecords";
 import { readValuationHistory, writeValuationHistory, type ValuationHistory } from "../../../lib/valuationHistory";
 import { DEFAULT_PREFS, WORKSPACE_PREFS_KEY, parsePrefs, type WorkspacePrefs } from "../../../lib/workspacePrefs";
+import { withClientNames } from "../../../lib/clients";
 import type { PortfolioSummary } from "../../../lib/api/client";
 import { ASSUMPTION_FIELDS, useAssumptions } from "../AssumptionsContext";
+import { useClients } from "../clients/ClientsProvider";
 import { useLocalPortfolio } from "../useLocalPortfolio";
 import { browserStore } from "../usePersistedAssumptions";
 import { FACTS_CHANGED_EVENT, factStore } from "../usePropertyFacts";
@@ -200,6 +202,7 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
   const portfolioSource = usePortfolioSource();
   const notifications = useNotificationsSource({ limit: 20 });
   const own = useLocalPortfolio();
+  const { clients } = useClients();
   const { ownId, rememberOwnId } = useOpenOwnId();
   const factsVersion = useFactsVersion();
   const [history, setHistory] = useState<ValuationHistory>(NO_HISTORY);
@@ -222,9 +225,9 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
     [saved, portfolio, propertyId, history, notices, factsVersion],
   );
   const records = useMemo(
-    () => [...accountRecords, ...ownRecords(own.rows, activeOwnId, readFacts, readConfirmed)],
+    () => withClientNames([...accountRecords, ...ownRecords(own.rows, activeOwnId, readFacts, readConfirmed)], clients),
     // eslint-disable-next-line react-hooks/exhaustive-deps -- as above
-    [accountRecords, own.rows, activeOwnId, factsVersion],
+    [accountRecords, own.rows, activeOwnId, clients, factsVersion],
   );
 
   // Remember today's values, so the next visit can say how they moved.

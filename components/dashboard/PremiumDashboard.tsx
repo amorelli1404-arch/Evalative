@@ -3,7 +3,7 @@
 /**
  * components/dashboard/PremiumDashboard.tsx
  *
- * The property workspace shell: the AssumptionsProvider, the five-section
+ * The property workspace shell: the AssumptionsProvider, the
  * navigation and whichever view is open. The sections, their views and the
  * old keys that now open part of another view are a table in
  * lib/workspaceNav.ts; this file attaches a component to each view. Max-only
@@ -36,6 +36,7 @@ import { ViewTransition, WorkspaceMotion } from "./motion";
 import { STAGE_SLOT_ID } from "./home/stage/StageBackdrop";
 import WorkspaceTopBar from "./WorkspaceTopBar";
 import { BottomTabBar, PathFooter, ViewPills } from "./WorkspaceNavigation";
+import ClientsProvider from "./clients/ClientsProvider";
 import CommandMenu from "./workspace/CommandMenu";
 import Sidebar from "./workspace/Sidebar";
 import { Icon } from "./workspace/icons";
@@ -81,6 +82,7 @@ const AdvisorView = dynamic<PanelProps>(() => import("./advisor/AdvisorView"), {
 const MonitoringView = dynamic<PanelProps>(() => import("./monitoring/MonitoringView"), { loading: SectionLoading });
 const ProfileView = dynamic<PanelProps>(() => import("./personal/ProfileView"), { loading: SectionLoading });
 const RenovationProjects = dynamic<PanelProps>(() => import("./projects/RenovationProjects"), { loading: SectionLoading });
+const ClientsView = dynamic<PanelProps>(() => import("./clients/ClientsView"), { loading: SectionLoading });
 const MonthlyReportView = dynamic<PanelProps>(() => import("./monthly/MonthlyReportView"), { loading: SectionLoading });
 
 export type DashboardTier = "pro" | "max";
@@ -117,7 +119,8 @@ export type TabKey =
   | "monitoring"
   | "profile"
   | "projects"
-  | "monthly";
+  | "monthly"
+  | "clients";
 
 export interface PanelProps {
   tier: DashboardTier;
@@ -157,6 +160,7 @@ const VIEW_COMPONENTS: Record<ViewKey, ComponentType<PanelProps>> = {
   profile: ProfileView,
   projects: RenovationProjects,
   monthly: MonthlyReportView,
+  clients: ClientsView,
 };
 
 const PRINT_DELAY_MS = 150;
@@ -191,14 +195,16 @@ export default function PremiumDashboard({ tier, hasEntrance = false, openingVie
     <SWRConfig value={SWR_DEFAULTS}>
       <AssumptionsProvider>
         <WorkspaceMotion>
-          <WorkspaceProvider>
-            <ProfileProvider>
-              <DecisionEditsProvider>
-                {!hasEntrance && <script dangerouslySetInnerHTML={{ __html: OTHER_VIEW_SCRIPT }} />}
-                {hasEntrance ? <Entrance>{shell}</Entrance> : shell}
-              </DecisionEditsProvider>
-            </ProfileProvider>
-          </WorkspaceProvider>
+          <ClientsProvider>
+            <WorkspaceProvider>
+              <ProfileProvider>
+                <DecisionEditsProvider>
+                  {!hasEntrance && <script dangerouslySetInnerHTML={{ __html: OTHER_VIEW_SCRIPT }} />}
+                  {hasEntrance ? <Entrance>{shell}</Entrance> : shell}
+                </DecisionEditsProvider>
+              </ProfileProvider>
+            </WorkspaceProvider>
+          </ClientsProvider>
         </WorkspaceMotion>
       </AssumptionsProvider>
     </SWRConfig>
@@ -495,7 +501,7 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
         </div>
       </div>
 
-      {/* Narrow screens: the six sections stay one tap away at the bottom of the screen. */}
+      {/* Narrow screens: six sections stay one tap away at the bottom of the screen. */}
       <BottomTabBar activeSection={activeSection} onSelect={navigate} />
       <QuickGuide tier={tier} openingView={openingView} run={guide.run} buttonRef={guide.buttonRef} />
     </div>

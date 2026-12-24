@@ -1,8 +1,8 @@
 /**
  * lib/workspaceNav.ts
  *
- * The workspace's navigation as a pure key table: six sections, each an
- * ordered list of views. It holds keys and labels only -- no components --
+ * The workspace's navigation as a pure key table: the sections, each an
+ * ordered list of views. Clients is there for agencies only (sectionsFor). It holds keys and labels only -- no components --
  * so the shell can attach a component to each view key and tests can check
  * that no existing view key (TabKey) is orphaned by the regrouping.
  *
@@ -11,6 +11,7 @@
  */
 
 import type { TabKey } from "../components/dashboard/PremiumDashboard";
+import type { WorkspaceRole } from "./workspacePrefs";
 
 /** The landing view of My Properties. New in the five-section layout, so it may not be in TabKey yet. */
 export const PROPERTIES_VIEW_KEY = "properties";
@@ -21,7 +22,7 @@ export const HOME_VIEW_KEY = "home";
 /** Every key the workspace can navigate to: the existing tab keys plus the My Properties landing view. */
 export type WorkspaceViewKey = TabKey | typeof PROPERTIES_VIEW_KEY;
 
-export type WorkspaceSectionKey = "home" | "overview" | "properties" | "market" | "scenarios" | "reports";
+export type WorkspaceSectionKey = "home" | "clients" | "overview" | "properties" | "market" | "scenarios" | "reports";
 
 export interface WorkspaceView {
   key: WorkspaceViewKey;
@@ -36,6 +37,8 @@ export interface WorkspaceSection {
   key: WorkspaceSectionKey;
   label: string;
   views: readonly WorkspaceView[];
+  /** Listed for people who work for clients; anyone can still search for it or follow a link. */
+  isAgencyOnly?: boolean;
 }
 
 const SCENARIO_TOOLS = "Scenario tools";
@@ -48,6 +51,7 @@ export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
     { key: "monitoring", label: "What has changed" },
     { key: "profile", label: "Your settings" },
   ] },
+  { key: "clients", label: "Clients", isAgencyOnly: true, views: [{ key: "clients", label: "Clients" }] },
   { key: "overview", label: "Property analysis", views: [{ key: "overview", label: "Property analysis" }] },
   {
     key: "properties",
@@ -92,6 +96,20 @@ export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
     ],
   },
 ];
+
+/** The sections to list for this role. One that is open is always listed, whoever opened it. */
+export function sectionsFor(role: WorkspaceRole, openSection: WorkspaceSectionKey): WorkspaceSection[] {
+  return WORKSPACE_SECTIONS.filter((section) => !section.isAgencyOnly || role === "agency" || section.key === openSection);
+}
+
+/**
+ * The same for the bar of a phone, which has room for six. With Clients in it the analysis
+ * makes way: an agency opens it from a client's home.
+ */
+export function barSectionsFor(role: WorkspaceRole, openSection: WorkspaceSectionKey): WorkspaceSection[] {
+  const sections = sectionsFor(role, openSection);
+  return sections.some((section) => section.key === "clients") ? sections.filter((section) => section.key !== "overview") : sections;
+}
 
 export interface WorkspaceViewGroup {
   /** Null for the views that stand on their own. */
@@ -182,6 +200,7 @@ const TAB_KEY_COVERAGE: Record<Exclude<TabKey, typeof PROPERTIES_VIEW_KEY>, true
   profile: true,
   projects: true,
   monthly: true,
+  clients: true,
 };
 
 /** Every view key that existed before the five-section layout, for checks that none is orphaned. */
