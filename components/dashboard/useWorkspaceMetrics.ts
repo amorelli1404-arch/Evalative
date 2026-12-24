@@ -112,6 +112,7 @@ export function useWorkspaceMetrics({ rentEstimate = null }: { rentEstimate?: nu
   const { marketData } = connectedProperty;
   const liveHomeValue = status === "synced" ? marketData?.current_avm_value ?? null : null;
   const liveRate = status === "synced" ? marketData?.mortgage_rate.current_rate_percent ?? null : null;
+  const liveRent = status === "synced" ? connectedProperty.rentEstimate?.value ?? null : null;
 
   const basis = useMemo<ValuationBasis>(() => ({ estimatedValue, confidence, isSampleData }), [estimatedValue, confidence, isSampleData]);
   const verdictInputs = useVerdictAssumptions(assumptions);
@@ -128,8 +129,8 @@ export function useWorkspaceMetrics({ rentEstimate = null }: { rentEstimate?: nu
   const mainRisks = useMemo(() => selectMainRisks(assessment), [assessment]);
 
   const verdictAssumptions = useMemo(
-    () => listVerdictAssumptions(verdictInputs, { homeValue: liveHomeValue, interestRatePercent: liveRate }),
-    [verdictInputs, liveHomeValue, liveRate],
+    () => listVerdictAssumptions(verdictInputs, { homeValue: liveHomeValue, monthlyRent: liveRent, interestRatePercent: liveRate }),
+    [verdictInputs, liveHomeValue, liveRent, liveRate],
   );
   const missingInformation = useMemo(
     () =>

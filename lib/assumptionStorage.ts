@@ -138,7 +138,7 @@ export function writeAssumptions(store: AssumptionStore, propertyId: string | nu
 // ---------------------------------------------------------------------------
 
 /** The assumptions a synced property supplies. */
-export const LIVE_FIGURE_KEYS = ["homeValue", "livingAreaSqft", "interestRatePercent"] as const;
+export const LIVE_FIGURE_KEYS = ["homeValue", "monthlyRent", "livingAreaSqft", "interestRatePercent"] as const;
 export type LiveFigures = Partial<Pick<PropertyAssumptions, (typeof LIVE_FIGURE_KEYS)[number]>>;
 
 const LIVE_FIGURES_STORAGE_KEY = "evalative.dashboard.liveFigures.v1";

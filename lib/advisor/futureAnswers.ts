@@ -31,7 +31,8 @@ function rentFigures(ctx: AdvisorContext): AnswerFigure[] {
     ...(rentEstimate?.confidence != null ? [{ label: "Confidence reported", value: percent(Math.round(rentEstimate.confidence * 100)) }] : []),
     ...(rentListings ? [{ label: `Advertised rents nearby (${rentListings.count})`, value: `${money(rentListings.lowRent)} to ${money(rentListings.highRent)}` }] : []),
     ...(rentListings?.impliedRent != null && !evidence.isStartingArea ? [{ label: "Worked out from rent per square foot", value: `${money(rentListings.impliedRent)} a month` }] : []),
-    ...(hasRent(ctx) ? [{ label: isSample ? "Rent in the sample figures" : "Rent you entered", value: `${money(ctx.assumptions.monthlyRent)} a month` }] : []),
+    // A rent that is the estimate itself is already in the list.
+    ...(hasRent(ctx) && ctx.assumptions.monthlyRent !== ctx.live.monthlyRent ? [{ label: isSample ? "Rent in the sample figures" : "Rent you entered", value: `${money(ctx.assumptions.monthlyRent)} a month` }] : []),
   ];
 }
 

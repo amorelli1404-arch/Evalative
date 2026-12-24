@@ -14,6 +14,7 @@ export const NOT_FOUND = "We found no data for this address. Check the street, c
 export const TOO_EARLY = "These figures are from December 3, 2026. You can update them again from January 2, 2027.";
 export const VALUE = 512_300;
 export const NEW_VALUE = 534_900;
+export const RENT = 2_650;
 
 type Outcome = "found" | "not found" | "answer lost" | "account full";
 
@@ -44,6 +45,11 @@ function marketData(value: number) {
     mortgage_rate: { rate_type: "30yr_fixed", current_rate_percent: "6.25", current_as_of: "2026-12-17", rate_30_days_ago_percent: null, change_30_days_percent: null },
   };
 }
+
+const marketIntelligence = {
+  rental_comparables: [], price_trend: { state: "TX", points: [], source: "fhfa_hpi_state_nsa", has_sufficient_history: false },
+  rental_trend: { points: [{ recorded_at: "2026-12-03", monthly_rent: String(RENT) }], has_sufficient_history: false },
+};
 
 function portfolio(homes: ReturnType<typeof home>[], value: number) {
   const properties = homes.map((one) => ({
@@ -90,6 +96,7 @@ export async function answerForTheService(page: Page, { adding = ["found"], upda
       case "GET /properties/{id}": return homes.length ? answer(route, 200, homes[0]) : answer(route, 404, { detail: "This home was not found." });
       case "POST /properties/{id}/resync": return update(route);
       case "GET /properties/{id}/market-data": return answer(route, 200, marketData(value));
+      case "GET /properties/{id}/market-intelligence": return answer(route, 200, marketIntelligence);
       case "GET /portfolio": return answer(route, 200, portfolio(homes, value));
       case "GET /notifications": return answer(route, 200, { unread_count: 0, notifications: [] });
       case "GET /alerts": case "GET /reports": return answer(route, 200, []);

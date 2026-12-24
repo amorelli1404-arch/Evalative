@@ -2,7 +2,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { BrowserContext, Page } from "@playwright/test";
 import { expect, isMobileProject, test } from "./fixtures";
 import { logInAs } from "./account";
-import { ADDRESS, answerForTheService, NEW_VALUE, NOT_FOUND, TOO_EARLY, VALUE } from "./service";
+import { ADDRESS, answerForTheService, NEW_VALUE, NOT_FOUND, RENT, TOO_EARLY, VALUE } from "./service";
 
 // /dashboard for each kind of visitor. Nobody can buy a plan yet: whoever logs in must find something to use.
 
@@ -64,6 +64,17 @@ test("adding a home by its address opens it with its own figures", async ({ page
   await expect(content(page).getByText(dollars(VALUE)).locator("visible=true").first()).toBeVisible();
   await expect(content(page).getByText(/Single-family home/).first()).toBeVisible();
   expect(asked.filter((call) => call === "POST /properties")).toHaveLength(1);
+});
+
+test("a home's analysis starts from its own rent estimate, not from the sample's rent", async ({ page, context }) => {
+  await answerForTheService(page);
+  await openAccount(page, context, "?view=properties");
+  await addHome(page);
+  await expect(card(page)).toContainText("last updated Dec 3, 2026");
+  // The open home is remembered in this browser, so another page of the dashboard opens on it too.
+  await page.goto("/dashboard?view=rental", { waitUntil: "load" });
+  await expect(content(page).getByText(`${dollars(RENT)}/mo`).locator("visible=true").first()).toBeVisible();
+  await expect(content(page).getByText("$2,400")).toHaveCount(0);
 });
 
 test("an address without data says so in the service's own words", async ({ page, context }) => {

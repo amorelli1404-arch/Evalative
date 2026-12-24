@@ -34,7 +34,7 @@ import {
   describeConnectError,
 } from "../../lib/api/client";
 import { useAccountService } from "../../lib/api/accountService";
-import { PORTFOLIO_KEY, PROPERTIES_KEY, useProperty, usePropertyMarketData } from "../../lib/api/hooks";
+import { PORTFOLIO_KEY, PROPERTIES_KEY, useMarketIntelligence, useProperty, usePropertyMarketData } from "../../lib/api/hooks";
 import {
   DEFAULT_ASSUMPTIONS,
   calculateFinancing,
@@ -49,6 +49,7 @@ import {
 import { SAMPLE_COMPS } from "../../lib/sampleData";
 import { excludeComps, readExcludedComps, writeExcludedComps } from "../../lib/compExclusions";
 import { applyLiveFigures, clampAssumptions, readLiveFigures, writeLiveFigures, type LiveFigures } from "../../lib/assumptionStorage";
+import { latestRentEstimate, type RentEstimate } from "../../lib/rentEstimate";
 import { browserStore, usePersistedAssumptions } from "./usePersistedAssumptions";
 import { NumberField } from "./ui";
 
@@ -91,6 +92,16 @@ function liveFiguresFrom(property: Property, marketData: PropertyMarketData): Li
   };
 }
 
+/**
+ * Fresh live figures for a property, remembered so that a later edit can be
+ * told from them. Gives back what turns the old numbers into the new ones.
+ */
+function takeLiveFigures(propertyId: string, live: LiveFigures): (prev: PropertyAssumptions) => PropertyAssumptions {
+  const lastApplied = readLiveFigures(browserStore, propertyId);
+  writeLiveFigures(browserStore, propertyId, { ...lastApplied, ...live });
+  return (prev) => applyLiveFigures(prev, live, lastApplied);
+}
+
 /** Real comps from the backend's RentCast-derived data into the dashboard's shared CompProperty shape. */
 function toCompProperties(comparables: ComparableSale[]): CompProperty[] {
   return comparables
@@ -113,6 +124,8 @@ export interface ConnectedPropertyValue {
   propertyId: string | null;
   property: Property | undefined;
   marketData: PropertyMarketData | undefined;
+  /** The rent estimated for the connected property, or null while there is none. */
+  rentEstimate: RentEstimate | null;
   isConnecting: boolean;
   isSyncing: boolean;
   /** The sync failed, or the connected property could not be loaded at all (see loadError). */
@@ -189,6 +202,7 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
   const { property, error: propertyError, isValidating: isValidatingProperty, isSyncStalled, resumePolling } = useProperty(propertyId ?? undefined);
   const isSynced = property?.data_sync_status === "synced";
   const { marketData, error: marketDataLoadError, refresh: refreshMarketData } = usePropertyMarketData(propertyId ?? undefined, isSynced);
+  const { marketIntelligence } = useMarketIntelligence(propertyId ?? undefined, isSynced);
 
   // Sample comparables are never evidence for a real address, so a property
   // reopened from a past visit starts with none until its own arrive.
@@ -206,12 +220,16 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
     seededForPropertyIdRef.current = propertyId;
     seededFromRef.current = marketData;
 
-    const live = liveFiguresFrom(property, marketData);
-    const lastApplied = readLiveFigures(browserStore, propertyId);
-    writeLiveFigures(browserStore, propertyId, { ...lastApplied, ...live });
-    setAssumptions((prev) => applyLiveFigures(prev, live, lastApplied));
+    setAssumptions(takeLiveFigures(propertyId, liveFiguresFrom(property, marketData)));
     setComps(excludeComps(toCompProperties(marketData.comparables), readExcludedComps(browserStore, propertyId)));
   }, [propertyId, property, marketData, setAssumptions]);
+
+  // The rent comes with another request, so it goes in when that one is answered.
+  const rentEstimate = useMemo(() => latestRentEstimate(marketIntelligence?.rental_trend), [marketIntelligence]);
+  useEffect(() => {
+    if (!propertyId || rentEstimate === null) return;
+    setAssumptions(takeLiveFigures(propertyId, { monthlyRent: rentEstimate.value }));
+  }, [propertyId, rentEstimate, setAssumptions]);
 
   const show = useCallback((id: string | null) => {
     seededForPropertyIdRef.current = null;
@@ -317,6 +335,7 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
     propertyId,
     property,
     marketData,
+    rentEstimate,
     isConnecting,
     isSyncing: syncStatus === "pending",
     syncFailed: syncStatus === "failed" || loadError !== null,
@@ -330,7 +349,7 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
     connect,
     open,
     disconnect,
-  }), [propertyId, property, marketData, isConnecting, syncStatus, connectError, loadError, canRetryLoad, marketDataError, isLoadingProperty, isSyncStalled, retryLoad, connect, open, disconnect]);
+  }), [propertyId, property, marketData, rentEstimate, isConnecting, syncStatus, connectError, loadError, canRetryLoad, marketDataError, isLoadingProperty, isSyncStalled, retryLoad, connect, open, disconnect]);
 
   return (
     <ConnectedPropertyContext.Provider value={connectedProperty}>

@@ -240,6 +240,8 @@ export interface ProvenanceContext {
   isSynced: boolean;
   marketValue: number | null;
   marketRatePercent: number | null;
+  /** The rent estimated for the property, when one has come in. */
+  monthlyRent?: number | null;
   livingAreaSqft: number | null;
 }
 
@@ -247,6 +249,7 @@ function marketFigure(key: AssumptionKey, context: ProvenanceContext): number | 
   if (!context.isSynced) return null;
   if (key === "homeValue") return context.marketValue;
   if (key === "interestRatePercent") return context.marketRatePercent;
+  if (key === "monthlyRent") return context.monthlyRent ?? null;
   if (key === "livingAreaSqft") return context.livingAreaSqft;
   return null;
 }

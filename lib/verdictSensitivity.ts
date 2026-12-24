@@ -227,6 +227,7 @@ export interface VerdictAssumption {
 /** Figures the connected property supplied, when it did. Null or omitted = nothing live for that input. */
 export interface LiveAssumptionSeeds {
   homeValue?: number | null;
+  monthlyRent?: number | null;
   interestRatePercent?: number | null;
 }
 

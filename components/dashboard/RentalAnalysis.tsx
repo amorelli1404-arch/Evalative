@@ -160,7 +160,7 @@ function EstimateOffer({ rentEstimate }: { rentEstimate: number }) {
     <Notice
       title={
         <span>
-          Your rent figure {formatCurrency(assumptions.monthlyRent)}/mo, {assumptions.monthlyRent > rentEstimate ? "above" : "below"} RentCast&apos;s estimate by{" "}
+          The rent used here is {formatCurrency(assumptions.monthlyRent)}/mo, {assumptions.monthlyRent > rentEstimate ? "above" : "below"} RentCast&apos;s estimate by{" "}
           {formatCurrency(Math.abs(assumptions.monthlyRent - rentEstimate))}.
         </span>
       }
@@ -174,12 +174,14 @@ function RentEvidence({ marketIntelligence, isDemo }: { marketIntelligence: Mark
   const rentMetrics = useInvestmentMetricsSource(useDebouncedValue(assumptions.downPaymentPercent));
   const metrics = rentMetrics.data;
   const comps = marketIntelligence.rental_comparables;
-  const rentEstimate = metrics?.monthly_rent_used ?? null;
+  // The home's own estimate is there even when the measures around it could not be worked out.
+  const ownEstimate = isDemo ? null : connectedProperty.rentEstimate;
+  const rentEstimate = metrics?.monthly_rent_used ?? ownEstimate?.value ?? null;
   const confidence = metrics?.rent_estimate_confidence ?? null;
   const missingNote = rentMetrics.error ? "No rent estimate has loaded for this address yet." : rentMetrics.isLoading ? "Loading…" : "Not available with no cash invested.";
   const estimateNote = rentEstimate === null
     ? missingNote
-    : `As of ${formatDate(metrics?.rent_estimate_as_of ?? null)}${confidence !== null ? ` · ${Math.round(confidence * 100)}% confidence` : ""}.`;
+    : `As of ${formatDate(metrics?.rent_estimate_as_of ?? ownEstimate?.asOf ?? null)}${confidence !== null ? ` · ${Math.round(confidence * 100)}% confidence` : ""}.`;
 
   return (
     <div className={SPACE.stack}>

@@ -63,7 +63,7 @@ function useStoredPlans(propertyId: string | null): Omit<StoredPlans, "propertyI
 
 /** What is known about the rent: the estimate for this address and the rents advertised near it. */
 function useRentEvidence() {
-  const { assumptions } = useAssumptions();
+  const { assumptions, connectedProperty } = useAssumptions();
   // The same request Rental makes, down to the delay, so it is answered from the cache.
   const metrics = useInvestmentMetricsSource(useDebouncedValue(assumptions.downPaymentPercent));
   const market = useMarketIntelligenceSource();
@@ -71,10 +71,12 @@ function useRentEvidence() {
   const { livingAreaSqft } = assumptions;
   const rentListings = useMemo(() => (listings ? summarizeRentalComps(listings, livingAreaSqft) : null), [listings, livingAreaSqft]);
   const data = metrics.data;
-  const rentEstimate = useMemo(
-    () => (data && data.monthly_rent_used > 0 ? { value: data.monthly_rent_used, asOf: data.rent_estimate_as_of, confidence: data.rent_estimate_confidence } : null),
-    [data],
-  );
+  // The home's own estimate is there even when the measures around it could not be worked out.
+  const ownEstimate = connectedProperty.rentEstimate;
+  const rentEstimate = useMemo(() => {
+    if (data && data.monthly_rent_used > 0) return { value: data.monthly_rent_used, asOf: data.rent_estimate_as_of, confidence: data.rent_estimate_confidence };
+    return ownEstimate === null ? null : { ...ownEstimate, confidence: null };
+  }, [data, ownEstimate]);
   return { rentEstimate, rentListings, isLoading: metrics.isLoading || market.isLoading };
 }
 
@@ -101,7 +103,7 @@ export function useAdvisorContext(tier: DashboardTier): AdvisorContext {
     tier,
     assumptions,
     confirmed: ownRecord?.confirmed ?? [],
-    live: isSynced ? { homeValue: marketData?.current_avm_value, interestRatePercent: marketData?.mortgage_rate.current_rate_percent, livingAreaSqft: property?.living_area_sqft } : {},
+    live: isSynced ? { homeValue: marketData?.current_avm_value, monthlyRent: connectedProperty.rentEstimate?.value, interestRatePercent: marketData?.mortgage_rate.current_rate_percent, livingAreaSqft: property?.living_area_sqft } : {},
     limits: LIMITS,
     evidence: { ...evidence, compCount: evidence.compRange?.count ?? 0 },
     isLoading,
@@ -118,5 +120,5 @@ export function useAdvisorContext(tier: DashboardTier): AdvisorContext {
     kitchenPlan: plans.kitchenPlan,
     renovationProjects: plans.projects,
     renovationMonths: plans.monthsOfWork,
-  }), [kind, tier, assumptions, isSynced, marketData, property, evidence, isLoading, loadError, marketDataError, comparison, ownRecord, rentEstimate, rentListings, market.data, relevance, assessment, verdictChanges, missingInformation, plans]);
+  }), [kind, tier, assumptions, isSynced, marketData, property, evidence, isLoading, loadError, marketDataError, comparison, ownRecord, connectedProperty.rentEstimate, rentEstimate, rentListings, market.data, relevance, assessment, verdictChanges, missingInformation, plans]);
 }

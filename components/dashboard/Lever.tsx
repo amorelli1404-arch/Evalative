@@ -76,19 +76,21 @@ const isSliderKey = (key: AssumptionKey): key is SliderKey => key in SLIDER_RANG
 /** Where every assumption's current value came from. */
 export function useInputProvenance(): Record<AssumptionKey, InputProvenance> {
   const { assumptions, connectedProperty } = useAssumptions();
-  const { property, marketData } = connectedProperty;
+  const { property, marketData, rentEstimate } = connectedProperty;
   return classifyAssumptions(assumptions, {
     isSynced: property?.data_sync_status === "synced",
     marketValue: marketData?.current_avm_value ?? null,
     marketRatePercent: marketData?.mortgage_rate.current_rate_percent ?? null,
+    monthlyRent: rentEstimate?.value ?? null,
     livingAreaSqft: property?.living_area_sqft ?? null,
   });
 }
 
-/** What a live figure is not, for the two that are easily taken for more than they are. */
+/** What a live figure is not, for those that are easily taken for more than they are. */
 export function marketNote(key: AssumptionKey, provenance: InputProvenance): string | undefined {
   if (provenance !== "market data") return undefined;
   if (key === "homeValue") return "Starts as the computer estimate, not an asking price.";
+  if (key === "monthlyRent") return "Starts as the rent estimate for this home, not an agreed rent.";
   if (key === "interestRatePercent") return "Starts as the average rate in this property's live data, not a quote.";
   return undefined;
 }

@@ -150,6 +150,15 @@ describe("rent", () => {
     expect(answer.gaps[0]).toContain("no market rent");
   });
 
+  it("never says the reader entered a rent that is the estimate itself", () => {
+    const rentEstimate = { value: 2_650, asOf: "2026-12-24", confidence: null };
+    const ctx = synced({ rentEstimate, live: { monthlyRent: 2_650 }, assumptions: { ...OWN_FIGURES, monthlyRent: 2_650 } });
+
+    expect(textOf(ask("rent", ctx))).toContain("$2,650");
+    expect(textOf(ask("rent", ctx))).not.toContain("Rent you entered");
+    expect(textOf(ask("rent", { ...ctx, assumptions: { ...ctx.assumptions, monthlyRent: 2_900 } }))).toContain("Rent you entered");
+  });
+
   it("prefers a live estimate, dated", () => {
     const answer = ask("rent", synced({ rentEstimate: { value: 2_350, asOf: "2026-12-01", confidence: 0.8 } }));
     expect(answer.headline).toContain("$2,350");

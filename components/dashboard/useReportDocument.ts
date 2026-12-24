@@ -169,6 +169,7 @@ export function useReportDocument(metrics: WorkspaceMetrics, saved: NamedScenari
       isSynced: evidence.status === "synced",
       marketValue: marketData?.current_avm_value ?? null,
       marketRatePercent: marketData?.mortgage_rate.current_rate_percent ?? null,
+      monthlyRent: connectedProperty.rentEstimate?.value ?? null,
       livingAreaSqft: property?.living_area_sqft ?? null,
     }),
     verdict: {

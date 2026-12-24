@@ -128,8 +128,8 @@ export default function YieldLadder({ metrics }: { metrics: WorkspaceMetrics }) 
         )}
         <div className="mt-5">
           <SourceNote>
-            Every step is a share of the {formatCurrency(assumptions.homeValue)} purchase price, from your own rent, empty months, management and cost
-            figures. The return after costs above uses the total cost to buy instead, so it can sit slightly below the return without a loan.
+            Every step is a share of the {formatCurrency(assumptions.homeValue)} purchase price, from the rent, empty months, management and cost
+            figures used here. The return after costs above uses the total cost to buy instead, so it can sit slightly below the return without a loan.
           </SourceNote>
         </div>
       </div>
