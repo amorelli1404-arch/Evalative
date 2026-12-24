@@ -11,6 +11,7 @@
 import { seriesChange } from "../../lib/chartScale";
 import type { PriceTrend, RentalTrend } from "../../lib/api/client";
 import type { MarketFinding } from "../../lib/marketInterpretation";
+import { formatMoment } from "../../lib/sourceMeta";
 import { Card } from "./cards";
 import TrendChart from "./charts/TrendChart";
 import { Finding, ScopeTag } from "./marketParts";
@@ -24,8 +25,7 @@ function formatQuarter(isoDate: string): string {
 }
 
 function formatShortDate(isoDate: string): string {
-  const date = new Date(isoDate);
-  return Number.isNaN(date.getTime()) ? isoDate : date.toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" });
+  return formatMoment(isoDate) ?? isoDate;
 }
 
 /** The headline above a trend: how far the series moved, and over what span. */

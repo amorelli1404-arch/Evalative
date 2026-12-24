@@ -20,6 +20,7 @@ import { useState } from "react";
 import { prefersReducedMotion, scrollBehaviorFor } from "../../lib/motion";
 import { DEMO_SUBJECT } from "../../lib/demo/demoSubject";
 import { DEFAULT_ASSUMPTIONS } from "../../lib/premiumTypes";
+import { formatMoment } from "../../lib/sourceMeta";
 import { verdictCapSentence } from "../../lib/verdictCopy";
 import { askingPriceProvenance, describeFacts, livingAreaProvenance, mergeFacts, type FigureProvenance } from "../../lib/propertyFacts";
 import { roundEstimate, type InvestmentAssessment } from "../../lib/workspaceAnalytics";
@@ -70,9 +71,7 @@ const STATUS_COPY: Record<AnalysisStatus, { label: string; color: string }> = {
 };
 
 export function formatDate(iso: string | null): string {
-  if (!iso) return "—";
-  const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? "—" : d.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
+  return formatMoment(iso) ?? "—";
 }
 
 interface Characteristic {
