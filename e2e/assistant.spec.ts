@@ -111,7 +111,7 @@ test("in the dashboard an answer opens the page it names, in the dashboard that 
   // Pro has no page for this one: the Max sample does.
   await openIt(page);
   await ask(page, "what happens if interest rates go up");
-  await expect(last(page).getByRole("link", { name: "Open Rate sensitivity" })).toHaveAttribute("href", "/demo-dashboard-max?view=micro_market");
+  await expect(last(page).getByRole("link", { name: "Open Mortgage rate changes" })).toHaveAttribute("href", "/demo-dashboard-max?view=micro_market");
 });
 
 test("the button in the corner never lies over anything to press", async ({ page }) => {
