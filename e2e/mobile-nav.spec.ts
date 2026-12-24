@@ -1,0 +1,113 @@
+import type { Page } from "@playwright/test";
+import { CHAPTER_IDS, expect, isMobileProject, scrollIntoChapter, test } from "./fixtures";
+
+// T4: header chapter label, its list of chapters, the menu and the segmented bar below 1280px.
+test.beforeEach(({}, info) => {
+  test.skip(!isMobileProject(info), "mobile only");
+});
+
+const label = (page: Page) => page.locator("[data-chapter-label]");
+const list = (page: Page) => page.locator("#chapter-list");
+
+test("the chapter label opens the seven chapters, with the current one marked", async ({ page }) => {
+  await page.goto("/");
+  await scrollIntoChapter(page, "dashboard", 300);
+  await expect(label(page)).toHaveText(/04\/07\s*·\s*See your dashboard/);
+  await expect(label(page)).toHaveAttribute("aria-expanded", "false");
+  expect((await label(page).boundingBox())!.height).toBeGreaterThanOrEqual(44);
+  await label(page).click();
+  await expect(list(page)).toBeVisible();
+  await expect(label(page)).toHaveAttribute("aria-expanded", "true");
+  // The short list, not the whole menu.
+  await expect(page.locator("#mobile-menu")).toHaveCount(0);
+  const rows = list(page).locator("ol a");
+  await expect(rows).toHaveCount(CHAPTER_IDS.length);
+  expect(await rows.evaluateAll((els) => els.map((el) => el.getAttribute("href")))).toEqual(CHAPTER_IDS.map((id) => `#${id}`));
+  await expect(list(page).locator("[aria-current]")).toHaveCount(1);
+  await expect(list(page).locator('[aria-current="location"]')).toHaveAttribute("href", "#dashboard");
+  await expect(list(page).locator('[aria-current="location"]')).toBeFocused();
+  for (const height of await list(page).locator("a").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))) expect(height).toBeGreaterThan(43.9); // 44, less what the slide rounds off
+  await expect(page.locator("[data-chapter-bar] [data-bar-segment]")).toHaveCount(7);
+
+  await rows.first().click();
+  await expect(list(page)).toHaveCount(0);
+  await expect(page).toHaveURL(/#independence$/);
+  await expect.poll(() => page.evaluate(() => document.activeElement?.id), { timeout: 8000 }).toBe("independence-title");
+});
+
+test("Previous and Next move one chapter at a time, and each end of the page has only the other one", async ({ page }) => {
+  await page.goto("/");
+  await scrollIntoChapter(page, "decisions", 300);
+  const step = (way: "previous" | "next") => list(page).locator(`[data-chapter-step="${way}"]`);
+  await label(page).click();
+  await expect(step("previous")).toHaveAccessibleName(/^Previous\s*: Plans and pricing$/);
+  await expect(step("next")).toHaveAccessibleName(/^Next\s*: See your dashboard$/);
+  await step("next").click();
+  await expect(list(page)).toHaveCount(0);
+  await expect(label(page)).toHaveText(/04\/07/, { timeout: 8000 });
+  await expect.poll(() => page.evaluate(() => document.activeElement?.id), { timeout: 8000 }).toBe("dashboard-title");
+
+  await scrollIntoChapter(page, "independence", 300);
+  await label(page).click();
+  await expect(step("previous")).toHaveCount(0);
+  await expect(step("next")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await scrollIntoChapter(page, "faq", 300);
+  await label(page).click();
+  await expect(step("previous")).toBeVisible();
+  await expect(step("next")).toHaveCount(0);
+});
+
+test("the chapter list closes on Escape, on a press outside, and when the menu opens", async ({ page }) => {
+  await page.goto("/");
+  await scrollIntoChapter(page, "dashboard", 300);
+  await label(page).click();
+  await expect(list(page)).toBeVisible();
+  await page.keyboard.press("Escape");
+  await expect(list(page)).toHaveCount(0);
+  await expect(label(page)).toBeFocused();
+
+  await label(page).click();
+  await expect(list(page)).toBeVisible();
+  const { width, height } = page.viewportSize()!;
+  const y = await page.evaluate(() => scrollY);
+  await page.locator("#dashboard").evaluate((el) => el.addEventListener("click", (e) => e.preventDefault(), { capture: true }));
+  await page.mouse.click(width - 4, height - 6);
+  await expect(list(page)).toHaveCount(0);
+  expect(Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThan(4);
+
+  await label(page).click();
+  await expect(list(page)).toBeVisible();
+  await page.getByRole("button", { name: "Open menu" }).click();
+  await expect(page.locator("#mobile-menu")).toBeVisible();
+  await expect(list(page)).toHaveCount(0);
+  await expect(page.locator("#mobile-menu [data-menu-chapters] a")).toHaveCount(CHAPTER_IDS.length);
+  await label(page).click();
+  await expect(list(page)).toBeVisible();
+  await expect(page.locator("#mobile-menu")).toHaveCount(0);
+});
+
+for (const width of [320, 360]) {
+  test(`the chapter label and its list fit at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 640 });
+    await page.goto("/");
+    await scrollIntoChapter(page, "decisions", 300); // the longest name
+    await label(page).click();
+    await expect(list(page)).toBeVisible();
+    const cut = await page.locator(".header-label__name").evaluate((el) => el.scrollWidth > el.clientWidth);
+    expect(cut).toBe(false);
+    const { left, right } = await list(page).evaluate((el) => el.getBoundingClientRect().toJSON());
+    expect(left).toBeGreaterThanOrEqual(0);
+    expect(right).toBeLessThanOrEqual(width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+  });
+}
+
+for (const width of [1200, 900]) {
+  test(`menu-button header and no rail at ${width}px`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto("/");
+    await expect(page.getByRole("button", { name: "Open menu" })).toBeVisible();
+    await expect(page.locator("[data-progress-rail]")).toBeHidden();
+  });
+}

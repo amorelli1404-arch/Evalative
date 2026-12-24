@@ -1,0 +1,370 @@
+/* The homepage and every other public page (HomePageContent.tsx, page/EveningPage.tsx).
+
+   The whole site speaks the language of its cover: a real photograph from edge
+   to edge, the team's letters large on it, one sheet of dark glass where there
+   is something to read, one gold button. The homepage is one day: first light on
+   the cover, the evening through the chapters, midnight at the end.
+
+   Shared parts. Everything else belongs to its chapter's own file.
+     .title        a chapter's or page's name, in the letters of the logo
+     .title--sm    a smaller heading in the same letters (never under 28px)
+     .figure       a large number in the same letters
+     .glass        the sheet: dark, the photo shows through it a little (no blur)
+     .hair         a hairline
+     .mk-btn       the pill (ui.tsx buttonProps)
+     .text-link    the second action beside it
+
+   The logo's typeface has old-style figures by default. Never set it with the
+   `font` shorthand: that would switch them back on. */
+
+.evening,
+.site-header {
+  --ground: #120b0e;
+  --gold: #d4af37;
+  --gold-text: #eccb6a; /* on dark: 11:1 on the ground */
+  --navy: #152466;
+  --ink: #1a1a1a;
+  --light: #fffaf0;
+  --soft: #e6dccf;
+  --line: rgb(255 250 240 / 0.18);
+  --line-strong: rgb(255 250 240 / 0.34);
+  --sheet-solid: #1b1216; /* a sheet nothing shows through */
+  --letters: var(--font-cormorant), "Cormorant Garamond", Georgia, serif;
+  --gutter: clamp(20px, 4.2vw, 72px);
+  --ease-panel: cubic-bezier(0.65, 0, 0.35, 1);
+  /* Older names, still used by the chapters. */
+  --night: #100f18;
+  --paper: #fbf5e9;
+  --on-night: var(--light);
+  --on-night-soft: var(--soft);
+}
+.evening {
+  position: relative;
+  isolation: isolate;
+  background-color: var(--ground);
+}
+:where(.evening, .site-header) :where(*) {
+  font-variant-numeric: lining-nums;
+}
+
+/* The measure of the page: the header's bar, and room for the rail beside it. */
+.wrap {
+  width: 100%;
+  max-width: calc(1296px + 2 * var(--gutter));
+  margin-inline: auto;
+  padding-inline: var(--gutter);
+}
+
+/* ---- Letters ------------------------------------------------------------ */
+.title {
+  position: relative;
+  font-family: var(--letters);
+  font-size: clamp(2.75rem, 1.75rem + 3.7vw, 5.25rem);
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+  line-height: 0.98;
+  letter-spacing: -0.014em;
+  text-wrap: balance;
+  color: var(--light);
+  outline: none;
+}
+.title--sm {
+  font-size: clamp(1.875rem, 1.5rem + 1.3vw, 2.75rem);
+  line-height: 1.04;
+  letter-spacing: -0.01em;
+}
+.figure {
+  font-family: var(--letters);
+  font-size: clamp(3rem, 2.4rem + 2.2vw, 4.75rem);
+  font-weight: 500;
+  font-variant-numeric: lining-nums;
+  line-height: 1;
+  letter-spacing: -0.01em;
+}
+/* A chapter's name. The seven chapters are a sequence, so its number leads it, small and gold. */
+.title--chapter {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.2em;
+}
+.title__no {
+  overflow: hidden;
+  align-self: start;
+  margin-top: 0.12em;
+  font-size: 0.46em;
+  line-height: 1.1;
+  letter-spacing: 0;
+  color: var(--gold-text);
+}
+.lede {
+  max-width: 48ch;
+  font-size: clamp(1.0625rem, 1rem + 0.3vw, 1.1875rem);
+  font-weight: 500;
+  line-height: 1.6;
+  text-wrap: pretty;
+  color: var(--soft);
+}
+
+/* A dot and plain words (ui.tsx StatusTag). */
+.status-tag {
+  display: inline-flex;
+  align-items: center;
+  gap: 9px;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.status-tag > span[aria-hidden] {
+  flex: none;
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+}
+
+/* ---- The sheet ------------------------------------------------------------ */
+.glass {
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 18px;
+  color: var(--light);
+  /* The photo shows through, but it is not blurred: it stands still while the sheet scrolls over it, so
+     the blur would be worked out again for most of the screen in every frame. */
+  background-color: var(--glass, rgb(25 18 20 / 0.86));
+  isolation: isolate;
+}
+.hair {
+  height: 1px;
+  border: 0;
+  background-color: var(--line);
+}
+
+/* ---- Buttons -------------------------------------------------------------- */
+.evening .mk-btn {
+  min-height: 54px;
+  padding-inline: 28px;
+  border-radius: 999px;
+  font-size: 16px;
+  font-weight: 600;
+  white-space: nowrap;
+  box-shadow: none;
+  transition: transform 160ms var(--ease-ui), background-color 200ms ease, color 200ms ease, border-color 200ms ease;
+}
+.evening .mk-btn--gold {
+  border-color: transparent;
+  background-color: var(--gold);
+  color: var(--ink);
+}
+.evening .mk-btn:active {
+  transform: scale(0.97);
+}
+@media (hover: hover) and (pointer: fine) {
+  .evening .mk-btn:hover {
+    transform: none;
+    box-shadow: none;
+  }
+  .evening .mk-btn:hover:active {
+    transform: scale(0.97);
+  }
+  .evening .mk-btn--gold:hover {
+    background-color: #e3c25a;
+  }
+  .evening .mk-btn--outlineDark:hover {
+    background-color: rgb(255 250 240 / 0.12) !important;
+  }
+}
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  font-size: 16px;
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-decoration-color: rgb(255 250 240 / 0.6);
+  text-underline-offset: 7px;
+  transition: text-decoration-color 200ms ease;
+}
+@media (hover: hover) and (pointer: fine) {
+  .text-link:hover {
+    text-decoration-color: var(--gold);
+  }
+}
+@media (forced-colors: active) {
+  .glass,
+  .evening .mk-btn {
+    border: 1px solid ButtonText !important;
+  }
+}
+
+/* ---- Chapters --------------------------------------------------------------- */
+.evening .chapter {
+  isolation: isolate;
+  background-color: var(--ground);
+}
+.evening .chapter-backdrop {
+  background-color: rgb(var(--veil));
+}
+.evening .chapter[data-hour="ember"] { --veil: 22 12 12; }
+.evening .chapter[data-hour="dusk"] { --veil: 24 14 20; }
+.evening .chapter[data-hour="blue"] { --veil: 18 13 22; }
+.evening .chapter[data-hour="night"] { --veil: 12 11 20; }
+.evening .chapter[data-hour="deep"] { --veil: 14 9 16; }
+.evening .chapter[data-hour="late"] { --veil: 16 10 16; }
+.evening .chapter[data-hour="midnight"] { --veil: 4 18 44; }
+.evening .chapter[data-hour="dawn"] {
+  --veil: 240 220 213;
+  background-color: #f0dcd5; /* the sky of cover/DawnPhoto.tsx */
+}
+
+/* ---- The visitor's light ---------------------------------------------------- */
+.hand-light {
+  position: fixed;
+  inset: 0;
+  z-index: 70;
+  overflow: hidden;
+  pointer-events: none;
+  contain: strict;
+}
+.hand-light > div {
+  position: absolute;
+  left: 0;
+  top: 0;
+  opacity: 0;
+}
+.hand-light__pool {
+  width: 560px;
+  height: 560px;
+  margin: -280px 0 0 -280px;
+  background: radial-gradient(closest-side, rgb(255 206 140 / 0.13), rgb(255 180 110 / 0.045) 50%, rgb(255 170 100 / 0));
+}
+.hand-light__ring {
+  display: grid;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  margin: -19px 0 0 -19px;
+  border: 1px solid rgb(236 203 106 / 0.85);
+  border-radius: 50%;
+  transition: background-color 200ms var(--ease-ui), border-color 200ms var(--ease-ui);
+}
+.hand-light__ring[data-state="press"] {
+  background-color: rgb(255 205 120 / 0.16);
+  border-color: #ffd98c;
+}
+.hand-light__ring[data-state="say"] {
+  background-color: rgb(20 12 9 / 0.78);
+}
+.hand-light__ring span {
+  max-width: 84px;
+  font: 600 12px/1.25 var(--font-montserrat);
+  text-align: center;
+  color: #fff6e4;
+  opacity: 0;
+  transition: opacity 140ms linear;
+}
+.hand-light__ring[data-state="say"] span {
+  opacity: 1;
+}
+@media (forced-colors: active) {
+  .hand-light {
+    display: none;
+  }
+}
+
+/* ---- Back to the top ---------------------------------------------------------- */
+.to-top {
+  position: fixed;
+  right: clamp(13px, calc((100vw - 1296px) / 4 - 23px), 28px); /* in the margin beside the content from 1440px */
+  bottom: clamp(14px, 2vw, 28px);
+  z-index: 45;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  background-color: #1b1216;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16), 0 16px 28px -10px rgb(4 2 6 / 0.6);
+  opacity: 0;
+  visibility: hidden;
+  scale: 0.86;
+  transition: opacity 220ms var(--ease-ui), scale 320ms var(--ease-ui), visibility 0s 220ms;
+}
+.to-top[data-shown="true"] {
+  opacity: 1;
+  visibility: visible;
+  scale: 1;
+  transition-delay: 0s;
+}
+.to-top:active {
+  scale: 0.95;
+}
+.to-top svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  fill: none;
+}
+.to-top__track {
+  stroke: rgb(255 250 240 / 0.2);
+  stroke-width: 2;
+}
+.to-top__read {
+  stroke: #d4af37;
+  stroke-width: 2.5;
+  stroke-dasharray: 1;
+  stroke-dashoffset: 1; /* then BackToTop.tsx */
+  rotate: -90deg;
+  transform-origin: 50% 50%;
+}
+.to-top__arrow {
+  stroke: #fffaf0;
+  stroke-width: 2.25;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: transform 260ms var(--ease-ui);
+}
+@media (forced-colors: active) {
+  .to-top__arrow {
+    stroke: ButtonText;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .to-top:hover .to-top__arrow {
+    transform: translateY(-3px);
+  }
+}
+.to-top:focus-visible {
+  outline: 2px solid #d4af37;
+  outline-offset: 4px;
+}
+
+
+/* ---- On paper: dark letters on white, in every chapter and on every page ------
+   With or without "background graphics", and whether or not something has been
+   scrolled into view before. What only one part needs stands in its own file. */
+@media print {
+  .evening,
+  .evening *,
+  .evening *::before,
+  .evening *::after {
+    color: #1a1a1a !important;
+    background: none !important;
+    border-color: #cfc8bc !important;
+    box-shadow: none !important;
+    text-shadow: none !important;
+  }
+  .evening .chapter {
+    min-height: 0 !important;
+    padding-block: 28px !important;
+  }
+  .evening :is(h2, h3) {
+    break-after: avoid;
+  }
+  html .evening :is([data-line-reveal], [data-line-reveal] > *, .title *, .choice, .tiers, .board-sheet, .facts__figure > span, .facts__label) {
+    visibility: visible !important;
+    opacity: 1 !important;
+    transform: none !important;
+    translate: none !important;
+  }
+  .choice__photo,
+  .to-top {
+    display: none !important;
+  }
+}

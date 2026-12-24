@@ -1,27 +1,40 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import SitePage, { PageHead } from "../components/marketing/SitePage";
+import EveningPage, { EveningSection } from "../components/marketing/page/EveningPage";
+import LineReveal from "../components/marketing/motion/LineReveal";
+import { buttonProps } from "../components/marketing/ui";
+import "../components/marketing/page/not-found.css";
+
+/**
+ * app/not-found.tsx
+ *
+ * Every address without a page: what happened in one large line, and two ways
+ * on. The photo is a dining room nobody sits in, with the sea behind it.
+ */
 
 export const metadata: Metadata = { title: "Page not found" };
 
-/** app/not-found.tsx: every address without a page, and three ways on. */
 export default function NotFound() {
   return (
-    <SitePage>
-      <PageHead title="We can't find that page">
-        <p className="lede">The link may be out of date, or the address may have a typo.</p>
-        <div className="actions">
-          <Link href="/" className="btn btn--primary">
-            Go to the homepage
-          </Link>
-          <Link href="/#dashboard" className="btn btn--secondary">
-            See the dashboard
-          </Link>
-          <Link href="/faq" className="btn btn--secondary">
-            Get help
-          </Link>
+    <EveningPage hour="dusk">
+      <EveningSection hour="dusk" photo="living" labelledBy="page-title" className="nowhere">
+        <div className="page-open">
+          <div className="page-open__in">
+            <h1 id="page-title" tabIndex={-1} data-page-title="" className="title">
+              <LineReveal text="No page at this address" start="top bottom" />
+            </h1>
+            <p className="lede page-open__lede">The link may be out of date, or the address may have a typo.</p>
+            <div className="page-open__more nowhere__ways">
+              <Link href="/" {...buttonProps("gold")}>
+                <span>Go to the homepage</span>
+              </Link>
+              <Link href="/#dashboard" className="text-link">
+                See the dashboard
+              </Link>
+            </div>
+          </div>
         </div>
-      </PageHead>
-    </SitePage>
+      </EveningSection>
+    </EveningPage>
   );
 }

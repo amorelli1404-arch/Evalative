@@ -1,7 +1,6 @@
 import { describe, expect, it } from "vitest";
-import { COMPARISONS, WORKED_EXAMPLE } from "../components/marketing/home/comparisons";
-import { DASHBOARD_VIEWS } from "../components/marketing/dashboard/views";
-import { decideAll, refinanceInputsFrom, renovateVsSellInputsFrom } from "./decisions";
+import { buildResult } from "../components/marketing/decisions/demoResult";
+import { rentVsBuyInsight, sellVsRentInsight } from "./decisionInsight";
 import { SAMPLES } from "./marketingSamples";
 import { computeMockCapitalEvaluation, computeMockEvaluation } from "./mockEvaluation";
 import { DEFAULT_ASSUMPTIONS, sellVsRentBreakdown, toCapitalInputs } from "./premiumTypes";
@@ -53,32 +52,33 @@ describe("marketing samples match the demo engine", () => {
   });
 });
 
-describe("the homepage's sample comparisons", () => {
-  const reports = decideAll(DEFAULT_ASSUMPTIONS, renovateVsSellInputsFrom(DEFAULT_ASSUMPTIONS, "kitchen_minor"), refinanceInputsFrom(DEFAULT_ASSUMPTIONS));
-
-  it("are the dashboard's own four decisions, answers and amounts", () => {
-    expect(COMPARISONS.map(({ id }) => id)).toEqual(["rent_vs_buy", "sell_vs_rent", "renovate_vs_sell", "refinance"]);
-    COMPARISONS.forEach((comparison, i) => {
-      const report = reports[i];
-      if (report.status !== "ok") throw new Error(`${report.id} has no answer`);
-      expect(comparison.answer).toBe(report.recommendation);
-      expect(comparison.difference).toContain(usd(report.advantage));
-      expect(comparison.bars.filter(({ isAhead }) => isAhead)).toHaveLength(1);
-      expect(Math.max(...comparison.bars.map(({ percent }) => percent))).toBe(100);
-    });
-  });
-
-  it("the better bar is the one its caption calls better", () => {
-    for (const { measure, bars } of COMPARISONS) {
-      const ahead = bars.find(({ isAhead }) => isAhead)?.percent ?? 0;
-      const other = bars.find(({ isAhead }) => !isAhead)?.percent ?? 0;
-      expect(ahead < other, measure).toBe(measure.endsWith("Lower is better."));
+describe("the homepage's sample answer names what it depends on", () => {
+  it("rent or buy, sell or rent: the figure, its turning point and the next step are the dashboard's own", () => {
+    for (const [goal, insightOf] of [["rent_vs_buy", rentVsBuyInsight], ["sell_vs_rent", sellVsRentInsight]] as const) {
+      const { influence, content } = buildResult(goal);
+      const insight = insightOf(DEFAULT_ASSUMPTIONS);
+      expect(influence.assumption).toBe(insight.assumption);
+      expect(influence.dependence).toBe(insight.dependence);
+      expect(influence.canFlip).toBe(true);
+      expect(content.next).toBe(insight.check);
     }
   });
 
-  it("the calculation shown line by line ends at the same answer", () => {
-    expect(COMPARISONS[0].difference).toContain(WORKED_EXAMPLE.difference);
-    expect(COMPARISONS[0].bars.map(({ amount }) => amount)).toEqual([WORKED_EXAMPLE.rentTotal, WORKED_EXAMPLE.buyTotal]);
-    expect(DASHBOARD_VIEWS[0].text).toContain(WORKED_EXAMPLE.difference);
+  it("renovating: from the sample's own cost and value, and it turns where the cost is just covered", () => {
+    for (const [kitchen, category, other] of [["0_5yr", "minor_kitchen_remodel", "waiting"], ["never_updated", "major_kitchen_remodel", "renovating now"]] as const) {
+      const { evaluation } = computeMockEvaluation(category);
+      const { influence } = buildResult("renovation_evaluation", kitchen);
+      expect(influence.assumption).toBe("The value the work adds");
+      expect(influence.entered).toBe(usd(evaluation.value_added ?? 0));
+      const [, side, turn, named] = influence.dependence.match(/^(Below|Above) about (\$[\d,]+), (.+) would come out ahead\.$/) ?? [];
+      expect(turn).toBe(usd(evaluation.cost_estimate ?? 0));
+      expect(side).toBe((evaluation.roi_percent ?? 0) >= 100 ? "Below" : "Above");
+      expect(named).toBe(other);
+    }
+  });
+
+  it("answers the question that was asked", () => {
+    expect(buildResult("renovation_evaluation", "0_5yr").content.verdict).toMatch(/^Renovating/);
+    expect(buildResult("renovation_evaluation", "never_updated").content.verdict).toMatch(/^Waiting/);
   });
 });

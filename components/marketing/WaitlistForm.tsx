@@ -1,6 +1,8 @@
 "use client";
 
 import { useId, useState } from "react";
+import { buttonProps } from "./ui";
+import "./pricing.css";
 
 /**
  * components/marketing/WaitlistForm.tsx
@@ -11,6 +13,10 @@ import { useId, useState } from "react";
  * POST, e.g. a Formspree form URL). Until then nothing is shown, here or by
  * the parts around it (roadmapData.ts WAITLIST_OPEN). There is never a success message for an email that wasn't stored
  * (design brief §6.1).
+ *
+ * One pill with the field and the button in it (below 520px, two pills). It
+ * stands on a dark ground; every colour meets WCAG 2.2 AA there, and the edge
+ * of the field meets 3:1.
  */
 const ENDPOINT = process.env.NEXT_PUBLIC_WAITLIST_ENDPOINT || "";
 
@@ -64,6 +70,7 @@ export default function WaitlistForm({ plan }: { plan: Plan }) {
     }
   };
 
+  const button = buttonProps("gold");
   return (
     <form
       noValidate
@@ -94,7 +101,7 @@ export default function WaitlistForm({ plan }: { plan: Plan }) {
           aria-invalid={error ? true : undefined}
           aria-describedby={[error ? errId : "", noteId].filter(Boolean).join(" ")}
         />
-        <button type="submit" disabled={state === "sending"} className="btn btn--primary">
+        <button type="submit" disabled={state === "sending"} className={button.className} style={button.style}>
           <span>{state === "sending" ? "Joining…" : plan === "general" ? "Join the waitlist" : `Join the ${PLAN_NAME[plan]} waitlist`}</span>
         </button>
       </div>

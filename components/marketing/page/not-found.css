@@ -1,0 +1,29 @@
+/* The page for an address without one (app/not-found.tsx): one photo, one line, two ways on. */
+.evening.evening-page .nowhere {
+  --veil: 18 11 14; /* the ground (evening.css --ground): the photo ends in it */
+  font-family: var(--font-montserrat);
+  color: var(--light);
+}
+.nowhere .page-open::before {
+  background:
+    linear-gradient(180deg, rgb(var(--veil) / 0.3) 0, rgb(var(--veil) / 0) 26%, rgb(var(--veil) / 0) 40%, rgb(var(--veil) / 0.66) 78%, rgb(var(--veil)) 100%),
+    linear-gradient(90deg, rgb(var(--veil) / 0.6) 0, rgb(var(--veil) / 0.34) 40%, rgb(var(--veil) / 0) 74%);
+}
+.nowhere .page-open__in {
+  min-height: 100vh;
+  min-height: 100svh;
+  padding-block: 128px clamp(48px, 6vw, 88px);
+}
+.nowhere .page-open h1 {
+  max-width: 11ch;
+  font-size: clamp(3.25rem, 1.7rem + 6vw, 7.25rem);
+}
+.nowhere .lede {
+  color: var(--light);
+}
+.nowhere__ways {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 12px 28px;
+}

@@ -9,16 +9,13 @@ const panel = (page: Page) => page.getByRole("dialog", { name: "Ask a question" 
 const field = (page: Page) => page.getByRole("textbox", { name: "Your question" });
 const corner = (page: Page) => page.locator(".ask-button");
 
-/** Opens it with whatever the page offers: the corner's button or the dashboard's top bar. */
+/** Opens it with whatever the page offers: the link on the cover, the corner's button or the dashboard's top bar. */
 async function openIt(page: Page) {
   const way = page.getByRole("button", { name: "Ask a question" }).first();
+  await expect(way).toBeVisible();
   await expect(async () => {
-    // On a phone the button waits until nothing one can press lies under it.
-    for (const y of [0, 160, 80, 1e6]) {
-      if (await way.isVisible()) break;
-      await page.evaluate((top) => window.scrollTo({ top, behavior: "instant" }), y);
-      await page.waitForTimeout(1500);
-    }
+    // A click that has to be tried again scrolls the page first, and the cover's link would be gone.
+    await page.evaluate(() => window.scrollTo({ top: 0, behavior: "instant" }));
     if (!(await panel(page).isVisible())) await way.click({ timeout: 2000 });
     await expect(panel(page)).toBeVisible({ timeout: 2500 });
   }).toPass();
@@ -84,7 +81,7 @@ test("the keyboard opens it, Escape closes it and comes back to where it was", a
   await expect(corner(page)).toBeFocused();
 });
 
-test("the walk goes through all seven parts and hands over to the dashboard's guide", async ({ page }) => {
+test("the walk goes through all seven chapters and hands over to the dashboard's guide", async ({ page }) => {
   await page.goto("/about");
   await openIt(page);
   await page.getByRole("link", { name: "Show me around" }).click();
@@ -128,7 +125,7 @@ test("the button in the corner never lies over anything to press", async ({ page
         if (getComputedStyle(el).visibility === "hidden") return null;
         const box = el.getBoundingClientRect();
         const found = document.elementsFromPoint(box.x + box.width / 2, box.y + box.height / 2).find((other) => !other.closest(".ask"));
-        return found?.closest("a[href], button, input, select, textarea, summary")?.outerHTML.slice(0, 120) ?? null;
+        return found?.closest("a[href], button, input, select, textarea, summary, .cover-card")?.outerHTML.slice(0, 120) ?? null;
       });
       // At rest: a slow computer may take a moment to notice.
       await expect.poll(under, { message: `${path} at ${y}`, timeout: 4000 }).toBeNull();
@@ -171,9 +168,9 @@ test("on a small and on a low screen the whole window can be reached", async ({ 
 
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
-  test("there is no dead button, and Help leads to the questions", async ({ page }) => {
+  test("the link on the cover leads to the FAQ, and there is no dead button", async ({ page }) => {
     await page.goto("/");
     await expect(corner(page)).toHaveCount(0);
-    await expect(page.locator("[data-site-footer]").getByRole("link", { name: "Questions and answers" })).toHaveAttribute("href", "/faq");
+    await expect(page.locator(".cover-ask")).toHaveAttribute("href", "/faq");
   });
 });

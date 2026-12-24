@@ -20,8 +20,8 @@ import { DEFAULT_ASSUMPTIONS as SAMPLE } from "../../lib/premiumTypes";
 import type { DecisionChoice } from "../../lib/viewUrl";
 import { ASSESSMENT_THRESHOLDS } from "../../lib/workspaceAnalytics";
 import type { WorkspaceViewKey } from "../../lib/workspaceNav";
-import { HOME_QUESTIONS } from "../marketing/faq/homeQuestions";
-import { GROUPS } from "../marketing/faq/questions";
+import { HOME_QUESTIONS } from "../marketing/page/faq/homeQuestions";
+import { GROUPS } from "../marketing/page/faq/questions";
 
 export type TopicGroup = "start" | "answer" | "numbers" | "plans" | "dashboard" | "words" | "more";
 
@@ -102,7 +102,7 @@ const START: Topic[] = [
     asks: ["what works today", "what features are there", "what can i do on this site", "is it finished", "is this a prototype", "is this real", "beta", "is it ready", "what is not working yet"],
     answer: [
       "Four things: open a full dashboard, see a sample answer, print a report, and fly through a home in 3D. All of it is free and needs no account.",
-      "Every result comes from our sample home, sample market data or numbers you type in.",
+      "Evalative is a working prototype. Every result comes from our sample home, sample market data or numbers you type in.",
     ],
     links: [{ label: "Open the dashboard", view: "capital_decision" }, { label: "What you can do today", href: "/#works-today" }],
     next: ["can-i-use-my-own-home", "is-the-data-live", "what-does-it-cost"],
@@ -111,7 +111,7 @@ const START: Topic[] = [
     id: "can-i-use-my-own-home",
     group: "start",
     question: HOME_QUESTIONS.ownHome.q,
-    asks: ["use my own numbers", "use this for my own house", "use my own home", "enter my own house", "add my property", "can i put in my own figures", "try it with my home", "type in my numbers", "evaluate my house", "analyze my property", "where do i enter my numbers", "type in my price and rent", "change the numbers"],
+    asks: ["use my own numbers", "enter my own house", "add my property", "can i put in my own figures", "try it with my home", "type in my numbers", "evaluate my house", "analyze my property", "where do i enter my numbers", "type in my price and rent", "change the numbers"],
     answer: [HOME_QUESTIONS.ownHome.a, "In the dashboard, Investment has all the numbers in one place. Anything you haven't changed is marked, so you can see what is still a starting value."],
     links: [{ label: "Enter my numbers", view: "financial" }],
     next: ["where-do-i-find-my-numbers", "is-my-data-saved", "reset-the-numbers"],
@@ -211,7 +211,7 @@ const ANSWER: Topic[] = [
     question: HOME_QUESTIONS.accuracy.q,
     asks: ["can i trust the results", "how reliable is this", "is this accurate", "how precise are the estimates", "margin of error", "is it legit", "is this a scam", "have you tested it"],
     answer: [HOME_QUESTIONS.accuracy.a],
-    links: [{ label: "See a calculation", href: "/#trust" }],
+    links: [{ label: "See the math", href: "/#how-it-works" }],
     next: ["does-ai-make-up-the-numbers", "where-does-the-data-come-from", "is-this-an-appraisal"],
   },
   {

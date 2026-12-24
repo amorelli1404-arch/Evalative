@@ -3,16 +3,28 @@
 /**
  * components/assistant/WalkCard.tsx
  *
- * "Show me around": the homepage, one part at a time. A small card says
+ * "Show me around": the homepage, one chapter at a time. A small card says
  * what one is looking at; Next moves the page on. The page stays in use, and
  * scrolling by oneself ends nothing. The keyboard stays on the card.
  */
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { goToSection, HOME_STOPS } from "../marketing/sections";
+import { CHAPTERS, type ChapterId } from "../marketing/chapters/chapters";
+import { flyTo } from "../marketing/light/scroll";
 import { leaveErrand, SAMPLE_DASHBOARD } from "./openAssistant";
 import { isPlainClick } from "./TopicLinks";
+
+/** What each stop is for. The names are the chapters' own. */
+const ABOUT: Record<ChapterId, string> = {
+  independence: "Who we are: a second opinion on your home. We take no commissions and no referral fees.",
+  pricing: "Three plans: Free, Pro and Max. Nothing is charged today, so you can try them all.",
+  decisions: "Have a question about a home? Pick it here and see the answer for our sample home.",
+  dashboard: "This is the tool itself. It opens without an account, and you can type in your own numbers.",
+  flight: "A short flight through a 3D scan of a home. The prices on the furniture are samples.",
+  "how-it-works": "You give the numbers, we do the math, and you can see how each answer is made.",
+  faq: "The questions people ask most. For anything else, press the speech bubble.",
+};
 
 export interface WalkCardProps {
   onClose: () => void;
@@ -21,15 +33,16 @@ export interface WalkCardProps {
 export default function WalkCard({ onClose }: WalkCardProps) {
   const [at, setAt] = useState(0);
   const card = useRef<HTMLElement>(null);
-  const stop = HOME_STOPS[at];
-  const isLast = at === HOME_STOPS.length - 1;
+  const chapter = CHAPTERS[at];
+  const isLast = at === CHAPTERS.length - 1;
 
   useEffect(() => {
     card.current?.focus({ preventScroll: true });
   }, []);
 
   useEffect(() => {
-    goToSection(HOME_STOPS[at].id);
+    const section = document.getElementById(CHAPTERS[at].id);
+    if (section) void flyTo(section, 0);
   }, [at]);
 
   useEffect(() => {
@@ -44,15 +57,15 @@ export default function WalkCard({ onClose }: WalkCardProps) {
     <section ref={card} className="ask-walk" aria-label="Guided walk" tabIndex={-1}>
       <div className="ask-walk__head">
         <p className="ask-walk__count">
-          Step {at + 1} of {HOME_STOPS.length}
+          Step {at + 1} of {CHAPTERS.length}
         </p>
         <button type="button" className="ask-text" onClick={onClose}>
           {isLast ? "Close" : "Stop"}
         </button>
       </div>
       <div role="status">
-        <p className="ask-walk__name">{stop.name}</p>
-        <p className="ask-walk__text">{stop.about}</p>
+        <p className="ask-walk__name">{chapter.name}</p>
+        <p className="ask-walk__text">{ABOUT[chapter.id]}</p>
       </div>
       <div className="ask-walk__moves">
         {at > 0 && (

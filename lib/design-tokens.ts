@@ -1,32 +1,11 @@
 // lib/design-tokens.ts
 //
-// SITE is the look of the public pages. COLORS is what the disclaimer and the
-// dashboards' printouts still use. (The dashboards' dark side:
+// The light side of the brand, for what does not stand on the marketing shell:
+// the disclaimer and the dashboards' printouts. (The dashboards' dark side:
 // components/dashboard/theme.ts, same keys.)
 //
 // Contrast on `paper`: ink 16.0:1, inkMuted 9.3:1, moss 6.0:1, ochre 5.9:1,
 // clay 6.3:1, slate 6.7:1. `gold` is metal, for fills and lines, never for text.
-export const SITE = {
-  ground: "#F5F7FA",
-  surface: "#FFFFFF",
-  text: "#172B4D",
-  muted: "#4A5B76",
-  accent: "#176B70",
-  accentDark: "#10555A",
-  line: "#DCE2E8",
-  /** Edges of fields and outlined buttons: at least 3:1 on white. */
-  fieldLine: "#7A8699",
-  focus: "#2F6FDE",
-  success: "#1E7045",
-  warning: "#8A5200",
-  error: "#B3261E",
-  /** Controls. */
-  radius: "8px",
-  /** Panels. */
-  radiusLarge: "12px",
-  shadow: "0 8px 24px -12px rgb(23 43 77 / 0.22)",
-} as const;
-
 export const COLORS = {
   paper: "#FBF5E9",
   ink: "#1A1A1A",

@@ -31,19 +31,20 @@ export default function PropertyReportPage() {
   return (
     <InquiryPage
       kind="report"
-      title="One-time property report"
+      photo="farmhouse"
+      title="One home. One clear report."
       price={REPORT_OFFER.price}
       priceNote={REPORT_OFFER.priceNote}
       lede="For homeowners with one decision to make and no need for a monthly plan."
       formTitle="Ask for your report"
     >
       <InquiryLines title="What's included" lines={INCLUDED}>
-        <DashboardLink href={dashboardHref("export")} className="link">
+        <DashboardLink href={dashboardHref("export")} className="text-link">
           See an example report for our sample home
         </DashboardLink>
       </InquiryLines>
       <InquiryLines title="What it isn't" lines={NOT_INCLUDED} />
-      <p className="fine">
+      <p className="ask__fine">
         You can&apos;t pay for a report on this site, and asking for one costs nothing. We&apos;ll reply by email and agree on everything before you
         pay.
       </p>

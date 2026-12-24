@@ -1,0 +1,209 @@
+/* Chapter 04 "See the dashboard" (chapters/ChDashboard.tsx): the name on the
+   photo, and right under it one large sheet of glass with a page of the sample
+   dashboard on it. The tabs are in cards/cards.css. */
+
+.board-view {
+  position: relative;
+  padding-bottom: clamp(48px, 9svh, 96px);
+}
+/* The veil scrolls with the words, so each word keeps the ground it was
+   measured on (e2e/contrast-photo.spec.ts). It leaves the room and the sea their
+   light above the name, and lies closest where the name and the line under it stand. */
+.board-view::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(
+    180deg,
+    rgb(var(--veil) / 0.5) 0,
+    rgb(var(--veil) / 0.66) 90px,
+    rgb(var(--veil) / 0.68) 260px,
+    rgb(var(--veil) / 0.5) 460px,
+    rgb(var(--veil) / 0.56) 100%
+  );
+}
+.board-view__open {
+  position: relative;
+  padding-block: 84px 26px;
+}
+
+/* ---- The sheet ------------------------------------------------------------ */
+.board-sheet {
+  padding: 8px 20px 24px;
+}
+.board-sheet__head {
+  display: flex;
+  flex-direction: column-reverse;
+  border-bottom: 1px solid var(--line);
+}
+.board-sheet__head .status-tag {
+  padding-top: 14px;
+}
+.board-sheet__panel {
+  padding-block: 20px 22px;
+  border-radius: 4px;
+}
+.board-page > .title {
+  text-wrap: balance;
+}
+.board-page > p {
+  max-width: 62ch;
+  margin-top: 10px;
+  font-size: 17px;
+  line-height: 1.6;
+  text-wrap: pretty;
+  color: var(--soft);
+}
+/* The page of the dashboard, as a window of its own on the glass. */
+.board-page__picture {
+  display: block;
+  margin-top: 18px;
+  overflow: hidden;
+  border: 1px solid var(--line-strong);
+  border-radius: 10px;
+  padding: clamp(8px, 1.2vw, 16px) clamp(4px, 1vw, 14px) 0;
+  background-color: rgb(12 17 24); /* the dashboard's own ground, so the picture has no edge */
+  transition: border-color 200ms ease;
+}
+.board-page__picture img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.board-page__picture:focus-visible {
+  outline: 2px solid var(--gold);
+  outline-offset: 3px;
+}
+@media (hover: hover) and (pointer: fine) {
+  .board-page__picture:hover {
+    border-color: var(--gold);
+  }
+}
+.board-sheet__foot {
+  display: flex;
+  flex-direction: column-reverse;
+  gap: 12px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+.board-sheet__foot > p {
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--soft);
+}
+.board-sheet__foot > p span {
+  display: inline-block;
+  text-wrap: pretty;
+}
+.board-sheet__foot > div {
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: stretch;
+  gap: 4px;
+}
+.board-sheet__foot .text-link {
+  align-self: center;
+  white-space: nowrap;
+}
+@media (min-width: 640px) {
+  .board-sheet {
+    padding: 8px 36px 26px;
+  }
+  .board-sheet__head {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 24px;
+  }
+  .board-sheet__head .status-tag {
+    padding-top: 0;
+  }
+  .board-sheet__panel {
+    padding-block: 26px 28px;
+  }
+  .board-sheet__foot > div {
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: flex-end;
+    gap: 28px;
+  }
+}
+@media (min-width: 1024px) {
+  .board-view__open {
+    padding-block: clamp(104px, 15svh, 164px) 30px;
+  }
+  /* The name on the left, the promise on its foot line on the right, as above the plans. */
+  .board-view__intro {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 27rem);
+    column-gap: 64px;
+    align-items: end;
+  }
+  .board-view__intro > .lede {
+    margin: 0 0 4px;
+    text-wrap: balance;
+  }
+  .board-view::before {
+    background: linear-gradient(
+      180deg,
+      rgb(var(--veil) / 0.42) 0,
+      rgb(var(--veil) / 0.62) 130px,
+      rgb(var(--veil) / 0.64) 290px,
+      rgb(var(--veil) / 0.34) 460px,
+      rgb(var(--veil) / 0.5) 100%
+    );
+  }
+  .board-sheet {
+    padding: 10px 48px 28px;
+  }
+  .board-sheet__panel {
+    padding-block: 28px 30px;
+  }
+  .board-sheet__foot {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 32px;
+    padding-top: 22px;
+  }
+  .board-sheet__foot > div {
+    flex-direction: row;
+  }
+}
+
+/* The tabs need JS; without it, and on paper, the three pages follow one another. */
+@media print {
+  .board-page[hidden] {
+    display: block;
+  }
+  .board-page + .board-page {
+    margin-top: 40px;
+  }
+}
+html:not(.js) .board-sheet :is(.quiet-tabs, .board-sheet__foot button) {
+  display: none;
+}
+html:not(.js) .board-page[hidden] {
+  display: block;
+}
+html:not(.js) .board-page + .board-page {
+  margin-top: 40px;
+}
+html:not(.js) .board-sheet__head {
+  padding-block: 10px 14px;
+}
+
+/* One entrance: the sheet rises. */
+html.motion-ok .board-sheet:not([data-seen]) {
+  transform: translateY(64px);
+}
+html.motion-ok .board-sheet {
+  transition: transform 1100ms var(--ease-enter);
+}
+
+@media print {
+  .board-sheet__foot > div {
+    display: none;
+  }
+}

@@ -1,23 +1,22 @@
 /* components/assistant/assistant.css
    The assistant: its button in the corner, its window and the card of the
-   guided walk. In the public pages' colours, or in the
+   guided walk. In the evening's colours on the public pages, in the
    workspace's on the dashboards. Questions are set like headings and answers
    like text, between hairlines. */
 
 .ask {
-  --ask-ground: var(--site-surface);
-  --ask-raised: var(--site-ground);
-  --ask-line: var(--site-line);
-  --ask-edge: var(--site-field-line);
-  --ask-ink: var(--site-text);
-  --ask-soft: var(--site-muted);
-  --ask-accent: var(--site-accent);
-  --ask-main: var(--site-accent);
-  --ask-on-main: #ffffff;
-  --ask-letters: var(--font-inter), system-ui, sans-serif;
-  --ask-text: var(--font-inter), system-ui, sans-serif;
-  --ask-radius: var(--site-radius);
-  --ask-corner: clamp(13px, calc((100vw - 1296px) / 4 - 23px), 28px);
+  --ask-ground: #181011;
+  --ask-raised: rgb(255 250 240 / 0.07);
+  --ask-line: rgb(255 255 255 / 0.16);
+  --ask-edge: rgb(255 250 240 / 0.46);
+  --ask-ink: #f7f5ef;
+  --ask-soft: #d3c8ba;
+  --ask-accent: #eccb6a;
+  --ask-main: #f7f5ef;
+  --ask-on-main: #1a1a1a;
+  --ask-letters: var(--font-cormorant), Georgia, "Times New Roman", serif;
+  --ask-text: var(--font-montserrat), system-ui, sans-serif;
+  --ask-corner: clamp(13px, calc((100vw - 1296px) / 4 - 23px), 28px); /* as .to-top */
   --ask-foot: max(clamp(14px, 2vw, 28px), env(safe-area-inset-bottom));
 }
 .ask[data-tone="slate"] {
@@ -30,11 +29,10 @@
   --ask-accent: #8cc8ef;
   --ask-main: #8cc8ef;
   --ask-on-main: #0b1118;
-  --ask-letters: var(--font-cormorant), Georgia, "Times New Roman", serif;
-  --ask-radius: 10px;
+  --ask-text: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 
-/* ---- The button in the corner. ---- */
+/* ---- The button in the corner. The way back to the top moves up for it. ---- */
 .ask-button {
   position: fixed;
   right: var(--ask-corner);
@@ -45,9 +43,9 @@
   width: 46px;
   height: 46px;
   border-radius: 50%;
-  background-color: var(--ask-main);
-  color: var(--ask-on-main);
-  box-shadow: 0 0 0 2px #ffffff, 0 8px 20px -6px rgb(23 43 77 / 0.4);
+  background-color: #1b1216;
+  color: #fffaf0;
+  box-shadow: 0 0 0 1px rgb(255 255 255 / 0.16), 0 16px 28px -10px rgb(4 2 6 / 0.6);
   opacity: 0;
   visibility: hidden;
   scale: 0.86;
@@ -62,11 +60,26 @@
 .ask-button:active {
   scale: 0.95;
 }
+.to-top {
+  margin-bottom: 58px;
+}
 /* Something else has the floor. */
-html:has(:is([aria-modal="true"], dialog[open], .site-menu[open])) .ask-button,
-html:has(.ask[data-open]) .ask-button {
+html:has(:is([aria-modal="true"], dialog[open], .site-header[data-open])) .ask-button,
+html:has(.ask[data-open]) :is(.ask-button, .to-top, .invite) {
   opacity: 0;
   visibility: hidden;
+}
+@media (max-width: 899px) {
+  html:has(.invite[data-shown="true"]) .ask-button {
+    opacity: 0;
+    visibility: hidden;
+  }
+}
+/* The link on the cover: only where the answer card takes the corner. */
+@media (max-width: 1023px) {
+  .cover-ask.cover-ask {
+    display: none;
+  }
 }
 
 /* ---- The window. ---- */
@@ -85,10 +98,10 @@ html:has(.ask[data-open]) .ask-button {
   background-color: var(--ask-ground);
   color: var(--ask-ink);
   font-family: var(--ask-text);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.55;
   text-align: left;
-  box-shadow: 0 28px 60px -18px rgb(23 43 77 / 0.35);
+  box-shadow: 0 28px 60px -18px rgb(4 2 6 / 0.75);
   transform-origin: 100% 100%;
   animation: ask-in 240ms var(--ease-ui);
 }
@@ -118,7 +131,7 @@ html:has(.ask[data-open]) .ask-button {
 }
 .ask-panel__head h2 {
   font-family: var(--ask-letters);
-  font-size: 21px;
+  font-size: 27px;
   font-weight: 600;
   line-height: 1.15;
   letter-spacing: 0;
@@ -126,7 +139,7 @@ html:has(.ask[data-open]) .ask-button {
 }
 .ask-panel__head p {
   margin-top: 3px;
-  font-size: 14px;
+  font-size: 13px;
   color: var(--ask-soft);
 }
 .ask-close {
@@ -158,7 +171,7 @@ html:has(.ask[data-open]) .ask-button {
 }
 .ask-turn h3 {
   font-family: var(--ask-letters);
-  font-size: 18px;
+  font-size: 23px;
   font-weight: 600;
   line-height: 1.2;
   letter-spacing: 0;
@@ -207,7 +220,7 @@ html:has(.ask[data-open]) .ask-button {
 
 .ask-label {
   margin-top: 6px;
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ask-soft);
 }
@@ -248,7 +261,7 @@ html:has(.ask[data-open]) .ask-button {
   justify-content: space-between;
   min-height: 52px;
   font-family: var(--ask-letters);
-  font-size: 17px;
+  font-size: 21px;
   font-weight: 600;
   line-height: 1.2;
   cursor: pointer;
@@ -286,7 +299,7 @@ html:has(.ask[data-open]) .ask-button {
   justify-content: center;
   min-height: 44px;
   padding: 0 20px;
-  border-radius: var(--ask-radius);
+  border-radius: 999px;
   background-color: var(--ask-main);
   color: var(--ask-on-main);
   font-size: 15px;
@@ -299,6 +312,9 @@ html:has(.ask[data-open]) .ask-button {
   background-color: transparent;
   color: var(--ask-ink);
   box-shadow: inset 0 0 0 1px var(--ask-edge);
+}
+.ask[data-tone="slate"] :is(.ask-main, .ask-second, .ask-start .ask-links :is(a, button)) {
+  border-radius: 10px;
 }
 .ask :is(.ask-main, .ask-second, .ask-start .ask-links :is(a, button)):active {
   transform: scale(0.97);
@@ -331,10 +347,13 @@ html:has(.ask[data-open]) .ask-button {
   height: 46px;
   padding: 0 16px;
   border: 1px solid var(--ask-edge);
-  border-radius: var(--ask-radius);
+  border-radius: 999px;
   background-color: var(--ask-raised);
   color: var(--ask-ink);
   font-size: 16px; /* under 16px, iOS zooms the page in */
+}
+.ask[data-tone="slate"] .ask-form input {
+  border-radius: 10px;
 }
 .ask-form input::placeholder {
   color: var(--ask-soft);
@@ -361,9 +380,9 @@ html:has(.ask[data-open]) .ask-button {
   background-color: var(--ask-ground);
   color: var(--ask-ink);
   font-family: var(--ask-text);
-  font-size: 16px;
+  font-size: 15px;
   line-height: 1.5;
-  box-shadow: 0 28px 60px -18px rgb(23 43 77 / 0.35);
+  box-shadow: 0 28px 60px -18px rgb(4 2 6 / 0.75);
   animation: ask-in 240ms var(--ease-ui);
 }
 .ask-walk__head {
@@ -372,13 +391,13 @@ html:has(.ask[data-open]) .ask-button {
   justify-content: space-between;
 }
 .ask-walk__count {
-  font-size: 14px;
+  font-size: 13px;
   font-weight: 600;
   color: var(--ask-soft);
 }
 .ask-walk__name {
   font-family: var(--ask-letters);
-  font-size: 19px;
+  font-size: 24px;
   font-weight: 600;
   line-height: 1.2;
 }

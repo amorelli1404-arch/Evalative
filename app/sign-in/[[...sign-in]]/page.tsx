@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import AuthPage from "../../../components/marketing/AuthPage";
+import AuthPage from "../../../components/marketing/page/about/AuthPage";
 
 export const metadata: Metadata = {
   title: "Log in",

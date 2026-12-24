@@ -1,0 +1,591 @@
+/* Chapter 02, "Plans and pricing" (chapters/ChPricing.tsx).
+
+   .plans-open    the lake house at dusk, the name, the sheet; below the sheet
+                  the photo stands clear
+   .tiers         the sheet of glass with the three plans, and under them the
+                  one-time report and Real Estate Professionals
+                  (PricingSection.tsx, also on /pricing)
+   .tiers--brief  the homepage's: what is included is folded (closing/Fold.tsx)
+   .plans-after   once the waitlist is open: the photo goes out over .founding
+                  (FoundingOffer.tsx, also on /pricing) and in it the
+                  .waitlist (WaitlistForm.tsx). Until then it goes out at the
+                  foot of .plans-open */
+
+/* ---- The chapter ------------------------------------------------------------ */
+#pricing.chapter {
+  --veil: 18 11 14; /* the ground (evening.css --ground), so the photo begins and ends in it */
+}
+.plans-open {
+  position: relative;
+  padding: 84px 0 clamp(80px, 10.5svh, 124px);
+  background: linear-gradient(180deg, rgb(var(--veil)) 0, rgb(var(--veil) / 0.58) 180px, rgb(var(--veil) / 0.44) 480px, rgb(var(--veil) / 0.12) calc(100% - 200px));
+}
+/* No .plans-after yet. */
+.plans-open:not(:has(~ .plans-after)) {
+  background: linear-gradient(180deg, rgb(var(--veil)) 0, rgb(var(--veil) / 0.58) 180px, rgb(var(--veil) / 0.44) 480px, rgb(var(--veil) / 0.2) calc(100% - 160px), rgb(var(--veil)) 100%);
+}
+.plans-intro {
+  margin-bottom: 26px;
+}
+.plans-after {
+  --clear: 240px; /* how long the photo takes to go out before the words begin */
+  position: relative;
+  padding-block: 0 clamp(56px, 6vw, 88px);
+  background: linear-gradient(180deg, rgb(var(--veil) / 0.12) 0, rgb(var(--veil) / 0.82) var(--clear), rgb(var(--veil) / 0.88) calc(100% - 320px), rgb(var(--veil)) 100%);
+}
+.plans-after > .wrap {
+  padding-top: calc(var(--clear) - 40px);
+}
+
+/* ---- The sheet ---------------------------------------------------------------- */
+.tiers {
+  --pad: 22px;
+  padding-block: 8px 26px;
+  font-family: var(--font-montserrat);
+}
+.tier {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  margin-inline: var(--pad);
+  padding-block: 28px 32px;
+}
+.tier + .tier {
+  border-top: 1px solid var(--line-strong);
+}
+.tier__name {
+  font-family: var(--letters);
+  font-size: 2rem;
+  font-weight: 500;
+  line-height: 1.1;
+  letter-spacing: -0.008em;
+}
+.tier__price {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 500;
+  color: var(--soft);
+}
+.tier__price .figure {
+  margin-left: -0.03em;
+  font-size: clamp(4rem, 2.2rem + 2.9vw, 5.5rem);
+  line-height: 1.06;
+  letter-spacing: -0.02em;
+  color: var(--light);
+}
+.tier__for {
+  margin-top: 8px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: balance;
+  color: var(--soft);
+}
+.tier__list {
+  margin: 22px 0 0;
+  padding: 0;
+  list-style: none;
+}
+.tier__list li {
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.tier__foot {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 14px;
+  padding-top: 22px;
+}
+.tier__foot .text-link {
+  min-height: 54px; /* level with the button beside it */
+}
+@media (max-width: 379px) {
+  .tier__list li {
+    font-size: 15px;
+  }
+  .tier .tier__foot .mk-btn {
+    padding-inline: 20px;
+  }
+  .tier__foot .text-link {
+    font-size: 14.5px;
+    letter-spacing: -0.01em;
+  }
+}
+@media (min-width: 340px) {
+  .tier__list li {
+    text-wrap: balance;
+  }
+}
+/* The two offers without a subscription, under the plans. */
+.tiers__offers {
+  border-top: 1px solid var(--line-strong);
+}
+.tier--offer .tier__price .figure {
+  font-size: clamp(2.75rem, 2rem + 1.6vw, 3.75rem);
+}
+.tier__note {
+  font-size: 15px;
+  line-height: 1.5;
+  text-wrap: balance;
+  color: var(--soft);
+}
+.tiers__terms {
+  display: grid;
+  gap: 14px;
+  margin-inline: var(--pad);
+  padding-top: 24px;
+  border-top: 1px solid var(--line-strong);
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--soft);
+}
+.tiers__terms strong {
+  font-weight: 600;
+  color: var(--light);
+}
+.tiers__terms .text-link {
+  margin-block: -11px; /* 44px to press, one line of text high */
+  font-size: inherit;
+  color: var(--light);
+}
+
+/* Room for two: the plan on the left, what it holds on the right. */
+@media (min-width: 760px) {
+  .tiers {
+    --pad: 36px;
+    padding-block: 12px 34px;
+  }
+}
+@media (min-width: 760px) and (max-width: 1023px) {
+  .tier {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto auto 1fr;
+    column-gap: 40px;
+    padding-block: 36px 40px;
+  }
+  .tier__list {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    margin-top: 6px;
+  }
+  .tier__foot {
+    align-self: end;
+  }
+  .tiers__terms {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 40px;
+  }
+}
+/* Room for three. */
+@media (min-width: 1024px) {
+  .tiers__offers {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    margin-top: 34px;
+    padding-top: 34px;
+    border-top: 0;
+    position: relative;
+  }
+  .tiers__offers::before {
+    content: "";
+    position: absolute;
+    inset: 0 var(--pad) auto;
+    height: 1px;
+    background-color: var(--line);
+  }
+  .tiers {
+    --pad: clamp(24px, 2.6vw, 38px);
+    padding-block: 34px 30px;
+  }
+  .tiers__plans {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    grid-template-rows: repeat(3, auto) repeat(5, auto) auto;
+  }
+  .tier {
+    grid-row: 1 / -1;
+    margin: 0;
+    padding: 0 var(--pad);
+  }
+  .tier + .tier {
+    border-top: 0;
+    border-left: 1px solid var(--line);
+  }
+  .tier__list li {
+    padding-block: 11px 12px;
+    font-size: 15px;
+  }
+  .tier__foot {
+    margin-top: auto;
+  }
+  .tiers__terms {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0;
+    margin: 30px 0 0;
+    padding-top: 0;
+    border-top: 0;
+    font-size: 14px;
+  }
+  .tiers__terms::before {
+    content: "";
+    grid-column: 1 / -1;
+    height: 1px;
+    margin: 0 var(--pad) 22px;
+    background-color: var(--line);
+  }
+  .tiers__terms > p {
+    padding-inline: calc(var(--pad) + 1px) var(--pad); /* and the hairline between the columns above */
+  }
+  .tier.tier--offer {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-rows: auto auto auto 1fr;
+    grid-row: auto;
+    column-gap: 28px;
+  }
+  .tier--offer .tier__list {
+    grid-column: 2;
+    grid-row: 1 / -1;
+    margin-top: 6px;
+  }
+  .tier--offer .tier__foot {
+    margin-top: 0;
+  }
+  @supports (grid-template-rows: subgrid) {
+    /* The columns share their rows: every hairline runs level through all three. */
+    .tiers__plans > .tier {
+      display: grid;
+      grid-template-rows: subgrid;
+    }
+    .tiers__plans .tier__list {
+      display: grid;
+      grid-row: span 5;
+      grid-template-rows: subgrid;
+    }
+  }
+}
+
+@media (min-width: 1024px) and (max-width: 1159px) {
+  .tiers {
+    --pad: 21px;
+  }
+  .tier__foot .text-link {
+    font-size: 14.5px; /* on one line, in the width of its column */
+    letter-spacing: -0.015em;
+    white-space: nowrap;
+  }
+}
+
+/* ---- The brief sheet, on the homepage --------------------------------------------- */
+/* Its height follows what is open in it. The status stands beside the plan's name. */
+.tiers--brief {
+  padding-block: 4px 12px;
+}
+.tiers--brief .tier {
+  position: relative;
+  padding-block: 20px 2px;
+}
+.tiers--brief .tier__foot {
+  gap: 10px;
+  padding-top: 14px;
+}
+.tiers--brief .tier__foot .status-tag {
+  position: absolute;
+  top: 29px;
+  right: 0;
+}
+.tiers--brief .tier__foot .text-link {
+  min-height: 44px;
+}
+.tiers--brief .fold > summary {
+  min-height: 48px;
+}
+.tier > .fold {
+  margin-top: 10px;
+  border-top: 1px solid var(--line);
+}
+.tier > .fold .tier__list {
+  margin: 0;
+}
+.tier > .fold li {
+  font-size: 16px;
+}
+.tier > .fold .tier__note {
+  padding: 12px 0 18px;
+  border-top: 1px solid var(--line);
+}
+.tiers--brief .tiers__terms {
+  gap: 0;
+  padding-top: 4px;
+  font-size: 16px;
+}
+.tiers__terms .fold + .fold {
+  border-top: 1px solid var(--line);
+}
+.tiers__terms .fold__inside > p {
+  max-width: 60ch;
+  padding-bottom: 18px;
+}
+/* A plan is a row: what it is on the left, what one can do on the right. */
+@media (min-width: 760px) and (max-width: 1023px) {
+  .tiers--brief .tier {
+    grid-template-rows: auto auto 1fr;
+    padding-block: 24px 12px;
+  }
+  .tiers--brief .tier__foot {
+    grid-area: 1 / 2 / span 2 / auto;
+    align-self: center;
+    padding-top: 0;
+  }
+  .tiers--brief .tier__foot .status-tag {
+    position: static;
+  }
+  .tiers--brief .tier > .fold {
+    grid-area: 3 / 2;
+    margin-top: 6px;
+  }
+  .tiers--brief .tiers__terms {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (min-width: 1024px) {
+  .tiers--brief {
+    padding-block: 28px 12px;
+  }
+  .tiers--brief .fold > summary {
+    min-height: 54px;
+  }
+  .tiers--brief .tiers__plans {
+    grid-template-rows: repeat(5, auto);
+  }
+  .tiers--brief .tier {
+    padding-block: 0;
+  }
+  .tiers--brief .tier__foot {
+    margin-top: 0;
+  }
+  .tiers--brief .tier__foot .status-tag {
+    top: 10px;
+    right: var(--pad);
+  }
+  .tiers--brief .tier__foot .text-link {
+    min-height: 54px; /* level with the button beside it */
+  }
+  .tier > .fold {
+    margin-top: 18px;
+  }
+  .tiers--brief .tiers__offers {
+    grid-template-rows: repeat(4, auto);
+    margin-top: 0;
+    padding-top: 28px;
+  }
+  /* An offer: its button beside it. */
+  .tiers--brief .tier--offer {
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-rows: repeat(3, auto) 1fr;
+    grid-row: 1 / -1;
+  }
+  @supports (grid-template-rows: subgrid) {
+    .tiers--brief .tier--offer {
+      grid-template-rows: subgrid; /* the two folds stand level, and stay there when one opens */
+    }
+  }
+  .tiers--brief .tier--offer .tier__foot {
+    grid-area: 1 / 2 / span 3 / auto;
+    align-self: center;
+    padding-top: 0;
+  }
+  .tiers--brief .tier--offer > .fold {
+    grid-area: 4 / 1 / auto / span 2;
+  }
+  .tiers--brief .tiers__terms {
+    margin-top: 14px;
+    padding-top: 0;
+  }
+  .tiers--brief .tiers__terms::before {
+    margin-bottom: 6px;
+  }
+  .tiers--brief .tiers__terms > .fold {
+    margin-inline: calc(var(--pad) + 1px) var(--pad);
+    border: 0;
+  }
+}
+
+/* One entrance, for the sheet as a whole. */
+html.motion-ok .tiers {
+  transition: transform 1100ms var(--ease-enter);
+}
+html.motion-ok .tiers:not([data-seen]) {
+  transform: translateY(64px);
+}
+
+/* ---- After the plans ------------------------------------------------------------ */
+.plans-after #founding-list {
+  margin-top: clamp(72px, 7vw, 104px);
+  padding-top: clamp(64px, 6.4vw, 96px);
+  border-top: 1px solid var(--line);
+}
+.founding .founding__title {
+  padding-right: 32px;
+  font-size: clamp(2.5rem, 1.5rem + 3.2vw, 4.75rem);
+}
+.founding__title > span {
+  display: inline-block; /* the line ends before "when", wherever there is room for it */
+}
+.founding > :last-child {
+  margin-top: 28px;
+}
+.founding .waitlist {
+  margin-block: 32px 14px;
+}
+.founding .text-link {
+  color: var(--light);
+}
+@media (min-width: 900px) {
+  .founding {
+    display: grid;
+    grid-template-columns: 58% minmax(0, 1fr);
+    align-items: start;
+  }
+  .founding > :last-child {
+    margin-top: 0;
+  }
+}
+
+/* ---- The waitlist ------------------------------------------------------------------ */
+.waitlist {
+  --edge: rgb(255 250 240 / 0.52);
+  --bad: #ffb4ab;
+  max-width: 540px;
+  font-family: var(--font-montserrat);
+  color: var(--light);
+}
+.waitlist label {
+  display: block;
+  margin-bottom: 10px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.4;
+}
+.waitlist__line {
+  display: grid;
+  gap: 12px;
+}
+.waitlist input {
+  width: 100%;
+  min-width: 0;
+  height: 60px;
+  padding: 0 26px;
+  border: 1px solid var(--edge);
+  border-radius: 999px;
+  background-color: rgb(255 250 240 / 0.06);
+  color: inherit;
+  font-family: inherit;
+  font-size: 17px;
+  font-weight: 500;
+  transition: border-color 200ms ease, background-color 200ms ease;
+}
+.waitlist input::placeholder {
+  color: var(--soft);
+  opacity: 0.86;
+}
+.waitlist input[aria-invalid] {
+  border-color: var(--bad);
+}
+.waitlist__note {
+  margin-top: 14px;
+  max-width: 58ch;
+  font-size: 15px;
+  line-height: 1.6;
+  color: var(--soft);
+}
+.waitlist__bad {
+  margin-top: 12px;
+  font-size: 15px;
+  font-weight: 500;
+  line-height: 1.5;
+  color: var(--bad);
+}
+.waitlist__done {
+  font-family: var(--letters);
+  font-size: 1.75rem;
+  font-weight: 500;
+  line-height: 1.2;
+  text-wrap: balance;
+}
+@media (min-width: 520px) {
+  /* The button lies in the pill, at its end. */
+  .waitlist__line {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .waitlist input {
+    grid-area: 1 / 1 / 2 / 3;
+    height: 66px;
+    padding-right: 214px;
+  }
+  .waitlist .mk-btn {
+    grid-area: 1 / 2;
+    align-self: center;
+    margin-right: 6px;
+  }
+}
+@media (hover: hover) and (pointer: fine) {
+  .waitlist input:hover {
+    background-color: rgb(255 250 240 / 0.1);
+  }
+}
+
+/* ---- Wider ------------------------------------------------------------------------- */
+@media (min-width: 1024px) {
+  .plans-open {
+    padding-block: clamp(100px, 12svh, 132px) clamp(96px, 15svh, 160px);
+  }
+  /* The name on the left; the promise on its foot line, over the last column of the sheet. */
+  .plans-intro {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+    align-items: end;
+    margin-bottom: 28px;
+  }
+  .plans-intro > .lede {
+    margin: 0;
+    padding-inline: clamp(21px, 2.6vw, 38px) 8px;
+    text-wrap: balance;
+  }
+}
+
+/* Ink on white: printers leave the grounds out. */
+@media print {
+  #pricing.chapter,
+  .plans-open,
+  .plans-after {
+    background: none;
+  }
+  .plans-open,
+  .plans-after,
+  .tiers {
+    --light: #1a1a1a;
+    --soft: #3f3f3f;
+    --gold-text: #5e480b;
+    --line: #c9c4ba;
+    --line-strong: #8a8a8a;
+    --pad: 14px;
+    padding-block: 20px;
+  }
+  .tiers.glass {
+    border-color: var(--line);
+    background-color: #fff;
+    transform: none !important;
+  }
+  :is(.tiers, .plans-after) .status-tag {
+    color: var(--light) !important;
+  }
+}

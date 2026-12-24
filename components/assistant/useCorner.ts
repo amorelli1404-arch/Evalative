@@ -2,29 +2,29 @@
  * components/assistant/useCorner.ts
  *
  * When the round button may stand in the corner of a public page. Never over
- * anything one can press. Where the page
+ * anything one can press, nor over the answer on the cover. Where the page
  * has a free margin (from 1440px) it stays; on narrower windows it would lie
  * over the text, so it goes while one reads on and comes back when one scrolls
- * up, at the start and at the end.
+ * up, at the start and at the end, like the way back to the top.
  */
 
 import { useEffect, useState, type RefObject } from "react";
 
-const KEEP_CLEAR = "a[href], button, input, select, textarea, summary, [role='button'], [tabindex='0']";
+const KEEP_CLEAR = "a[href], button, input, select, textarea, summary, [role='button'], [tabindex='0'], .cover-card";
 const LOOKS = 120; // ms between two looks at the page while it scrolls
 const RESTS = 350; // ms without scrolling
 const SETTLES = 900; // ms more: the page may still be moving into place
 const GAP = 6; // px kept free around it
 const TURN = 90; // px one way before it counts as a direction
 
-/** Whether the page has something to press under the button. What lies on top counts. */
+/** Whether the page has something to press, or the cover's answer, under the button. What lies on top counts. */
 function liesOver(button: HTMLElement): boolean {
   const { left, top, right, bottom, width, height } = button.getBoundingClientRect();
   const xs = [left - GAP, left + width / 2, Math.min(right + GAP, window.innerWidth - 1)];
   const ys = [top - GAP, top + height / 2, Math.min(bottom + GAP, window.innerHeight - 1)];
   return xs.some((x) =>
     ys.some((y) => {
-      const under = document.elementsFromPoint(x, y).find((el) => !el.closest(".ask"));
+      const under = document.elementsFromPoint(x, y).find((el) => !el.closest(".ask, .to-top"));
       return under?.closest(KEEP_CLEAR) != null;
     }),
   );

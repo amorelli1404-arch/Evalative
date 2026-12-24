@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import LegalDocument, { type LegalSection } from "../../components/marketing/LegalDocument";
+import LegalDocument, { type LegalSection } from "../../components/marketing/page/LegalDocument";
 
 /**
  * app/terms/page.tsx
