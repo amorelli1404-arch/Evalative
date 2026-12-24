@@ -5,10 +5,8 @@
 html,
 body {
   background-color: #FFFFFF;
-  /* Brand ink (components/marketing/tokens.ts). This is only the
-     base/fallback text color; every dashboard and marketing component
-     sets its own explicit color. */
-  color: #1A1A1A;
+  /* Only a fallback: the public pages and the workspace set their own. */
+  color: #172B4D;
 }
 
 * {
@@ -40,288 +38,52 @@ body {
   }
 }
 
-/* Focus ring: ink on light surfaces. Dark sections add .mk-focus-dark,
-   which switches the ring to gold (see below). */
+/* Focus ring on light surfaces; the public pages and the workspace set their own. */
 button:focus-visible,
 input:focus-visible,
 select:focus-visible,
 textarea:focus-visible,
 summary:focus-visible,
 a:focus-visible {
-  outline: 2px solid #1A1A1A;
+  outline: 2px solid #172B4D;
   outline-offset: 2px;
 }
 
-/* ---------------------------------------------------------------------
- * Marketing motion system (components/marketing/* only)
- *
- * Shared easing/keyframes for the ivory/serif/gold public site: Ken Burns
- * drift on PhotoCarousel's background photography, a scroll-reveal
- * utility used by components/marketing/Reveal.tsx, and an underline-sweep
- * link treatment. Everything here animates only `transform`, `opacity`,
- * or `clip-path` (compositor-friendly) and is additionally gated in JS by
- * each component checking `prefers-reduced-motion` directly -- this
- * block's reduced-motion override above is a second line of defense, not
- * the only one.
- * --------------------------------------------------------------------- */
+/* The public pages (components/marketing/site.css). The same values as SITE in
+   lib/design-tokens.ts: lib/design-tokens.test.ts fails if either drifts. */
 :root {
-  /* v2 motion tokens (build-spec §3.3; TS mirror: components/marketing/motion/tokens.ts). */
+  --site-ground: #F5F7FA;
+  --site-surface: #FFFFFF;
+  --site-text: #172B4D;
+  --site-muted: #4A5B76;
+  --site-accent: #176B70;
+  --site-accent-dark: #10555A;
+  --site-line: #DCE2E8;
+  --site-field-line: #7A8699;
+  --site-focus: #2F6FDE;
+  --site-bar: #8C9AAD;
+  --site-success: #1E7045;
+  --site-warning: #8A5200;
+  --site-error: #B3261E;
+  --site-radius: 8px;
+  --site-radius-large: 12px;
+  --site-shadow: 0 8px 24px -12px rgb(23 43 77 / 0.22);
+
+  /* Motion, also used by the workspace and the assistant. */
   --ease-enter: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-ui: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-inout: cubic-bezier(0.65, 0, 0.35, 1);
-  --ease-editorial: var(--ease-enter); /* alias so existing .reveal/.link-sweep keep working */
   --dur-press: 120ms;
   --dur-hover: 200ms;
   --dur-ui: 320ms;
-  --dur-text: 900ms;
-  --dur-media: 1400ms;
 }
 
-@keyframes kenburns-a {
-  0% { transform: scale(1.06) translate3d(0, 0, 0); }
-  100% { transform: scale(1.17) translate3d(-1.6%, -1.1%, 0); }
-}
-
-@keyframes kenburns-b {
-  0% { transform: scale(1.15) translate3d(1.4%, 1%, 0); }
-  100% { transform: scale(1.04) translate3d(0, -0.4%, 0); }
-}
-
-/* Content is hidden for its entrance only once JS is known to run
-   (app/layout.tsx adds .js to <html> before first paint), so the page
-   stays fully readable without JavaScript. */
-.reveal {
-  transition: opacity 700ms var(--ease-editorial), transform 700ms var(--ease-editorial), clip-path 700ms var(--ease-editorial);
-}
-
-.js .reveal {
-  opacity: 0;
-  transform: translateY(16px);
-}
-
-.js .reveal:not(.reveal--visible) {
-  will-change: opacity, transform;
-}
-
-.js .reveal--clip {
-  opacity: 1;
-  transform: none;
-  clip-path: inset(0 0 100% 0);
-}
-
-.js .reveal--fade {
-  transform: none;
-}
-
-.js .reveal--visible {
-  opacity: 1;
-  transform: translateY(0);
-  clip-path: none;
-}
-
-.js .reveal--clip.reveal--visible {
-  clip-path: inset(0 0 0% 0);
-}
-
-/* Underline-sweep hover treatment for inline text links -- the rule
-   grows from 0 to full width on hover/focus rather than just snapping
-   a color or a static border on, so it reads as a designed interaction. */
-.link-sweep {
-  position: relative;
-  text-decoration: none;
-}
-
-.link-sweep::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: -2px;
-  width: 100%;
-  height: 1px;
-  background-color: currentColor;
-  transform: scaleX(0);
-  transform-origin: right;
-  transition: transform var(--dur-ui) var(--ease-ui);
-}
-
-.link-sweep:hover::after,
-.link-sweep:focus-visible::after {
-  transform: scaleX(1);
-  transform-origin: left;
-}
-
-/* Per-word stagger for headline reveals (components/marketing/WordReveal.tsx). */
-.word-reveal__word {
-  display: inline-block;
-  opacity: 0;
-  transform: translateY(0.4em);
-  transition: opacity 650ms var(--ease-editorial), transform 650ms var(--ease-editorial);
-  will-change: opacity, transform;
-}
-
-.word-reveal__word--visible {
-  opacity: 1;
-  transform: translateY(0);
-}
-
-/* Hand-stamped verdict badge (InstantSampleReportPreview, InteractiveDemo). */
-.verdict-stamp {
-  display: inline-block;
-  border: 2px solid currentColor;
-  border-radius: 2px;
-  padding: 4px 14px;
-  transform: rotate(-2deg);
-}
-
-/* ---------------------------------------------------------------------
- * Reference-design replication utilities (components/marketing/* only).
- * Measured from evalative.lovable.app's computed styles: a gold accent
- * line under key verdict figures, and a progressive scroll-reveal text
- * treatment for long paragraphs (dim -> full ink as each line scrolls
- * into the lower half of the viewport).
- * --------------------------------------------------------------------- */
-.key-underline {
-  position: relative;
-}
-
-.key-underline::after {
-  content: "";
-  position: absolute;
-  left: 0;
-  bottom: -0.2em;
-  width: 2.2em;
-  height: 3px;
-  background-color: #D4AF37;
-}
-
-
-/* ---------------------------------------------------------------------
- * Marketing controls (components/marketing/ui.tsx and friends).
- * Press feedback on every button, hover only where a real pointer can
- * hover, no grey tap flash on mobile.
- * --------------------------------------------------------------------- */
-/* CtaMotion (build-spec §3.4): colour 200ms, press scale(.98) 120ms; with a
-   fine pointer also a 1px hover lift and a 3px nudge on a trailing
-   .mk-arrow. Reduced motion keeps the colour changes only. */
-.mk-btn,
-.mk-press {
-  -webkit-tap-highlight-color: transparent;
-  touch-action: manipulation;
-  user-select: none;
-  transition: transform var(--dur-press) var(--ease-ui), background-color var(--dur-hover) var(--ease-ui), color var(--dur-hover) var(--ease-ui), border-color var(--dur-hover) var(--ease-ui), box-shadow var(--dur-hover) var(--ease-ui);
-}
-.mk-btn:active,
-.mk-press:active {
-  transform: scale(0.98);
-}
-.mk-btn .mk-arrow {
-  display: inline-block;
-  transition: transform var(--dur-hover) var(--ease-ui);
-}
-@media (hover: hover) and (pointer: fine) {
-  .mk-btn:hover {
-    transform: translateY(-1px);
-    box-shadow: 0 10px 24px -12px rgba(26, 26, 26, 0.55);
-  }
-  .mk-btn:hover:active {
-    transform: translateY(-1px) scale(0.98);
-  }
-  .mk-btn:hover .mk-arrow {
-    transform: translateX(3px);
-  }
-}
-@media (prefers-reduced-motion: reduce) {
-  .mk-btn:hover,
-  .mk-btn:active,
-  .mk-btn:hover:active,
-  .mk-press:active,
-  .mk-btn:hover .mk-arrow {
-    transform: none;
-  }
-}
-@media (forced-colors: active) {
-  .mk-btn {
-    border: 1px solid ButtonText;
-  }
-}
-.mk-btn--gold {
-  border: 1px solid #D4AF37;
-  background-color: #D4AF37;
-  color: #1A1A1A;
-}
-.mk-btn:disabled {
-  cursor: not-allowed;
-  opacity: 0.55;
-  transform: none;
-  box-shadow: none;
-}
-.mk-focus-dark :is(a, button, input, select, textarea, summary):focus-visible {
-  outline-color: #D4AF37;
-}
-/* Content swap inside tab panels: the new content settles in quickly. */
-/* Tabs (CtaMotion): the outgoing panel fades out in 120ms (.mk-swap-out),
-   the incoming one fades in over 320ms with y 8 -> 0 (.mk-swap); a tab
-   underline slides with .mk-tab-underline. */
-@keyframes mk-swap-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
-}
-@keyframes mk-swap-out {
-  from { opacity: 1; }
-  to { opacity: 0; }
-}
-.mk-swap {
-  animation: mk-swap-in var(--dur-ui) var(--ease-ui);
-}
-.mk-swap-out {
-  animation: mk-swap-out var(--dur-press) var(--ease-ui) forwards;
-}
-.mk-tab-underline {
-  transition: transform var(--dur-ui) var(--ease-inout);
-}
-.mk-bar {
-  transition: width 600ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-/* FAQ accordion (components/marketing/HomeFaq.tsx). */
-.mk-faq summary::-webkit-details-marker {
-  display: none;
-}
-.mk-faq-v {
-  transition: transform 220ms cubic-bezier(0.23, 1, 0.32, 1);
-}
-.mk-faq[open] .mk-faq-v {
-  transform: translateX(-50%) scaleY(0);
-}
-.mk-faq summary:active {
-  transform: none;
-}
-
-/* Hero copy: transform-only entrance that starts at first paint (no JS),
-   so the headline stays visible for LCP and without hydration. */
-@keyframes mk-hero-in {
-  from { transform: translateY(18px); }
-  to { transform: none; }
-}
-.mk-hero-in {
-  animation: mk-hero-in 900ms cubic-bezier(0.23, 1, 0.32, 1) both;
-}
-@media (prefers-reduced-motion: reduce) {
-  .mk-hero-in { animation: none; }
-}
-
-/* The skip link shows for the keyboard only. Safari before 15.4 drops this rule and shows it on every focus. */
+/* The skip link shows for the keyboard only. */
 .skip-link:focus:not(:focus-visible) {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
   clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
 }
 
-/* Keep anchor targets and focused elements clear of the fixed header. */
+/* Keep anchor targets and focused elements clear of the header. */
 html {
   scroll-padding-top: 88px;
 }
@@ -329,138 +91,6 @@ html {
 html:has(.ws-root) {
   scroll-padding-top: 0;
 }
-
-/* =====================================================================
- * v2 homepage chapters and motion (build-spec §1, §3; WP-A)
- * ===================================================================== */
-
-/* ChapterFrame: each chapter paints its own solid background (D5).
-   overflow-x: clip, never hidden: hidden/auto/scroll on an ancestor breaks
-   position: sticky (the decisions' panel). */
-.chapter {
-  position: relative;
-  overflow-x: clip;
-  /* No child margin may leak out of a chapter (it would show main's white between chapters). */
-  display: flow-root;
-}
-@supports not (overflow: clip) {
-  body {
-    overflow-x: hidden; /* set on body alone it counts for the window: sticky parts keep working */
-  }
-}
-.chapter[data-theme="ivory"] {
-  background-color: #F8F6F1;
-  color: #1A1A1A;
-}
-.chapter[data-theme="white"] {
-  background-color: #FFFFFF;
-  color: #1A1A1A;
-}
-.chapter[data-theme="ink"] {
-  background-color: #1A1A1A;
-  color: #F7F5EF;
-}
-/* Chapter h2s take programmatic focus (rail click, skip links): no ring. */
-[data-chapter-title]:focus {
-  outline: none;
-}
-
-/* Pre-hide (build-spec §3.5). Scoped to html.motion-ok (set before first
-   paint only when reduced motion is off; the failsafe removes it), so with
-   no JS, reduced motion or a late/failed GSAP everything shows. An element
-   whose entrance has played gets [data-motion-done] and leaves these rules.
-   Never use these attributes inside the cover (LCP). */
-html.motion-ok [data-line-reveal]:not([data-motion-done]) {
-  visibility: hidden;
-}
-html.motion-ok [data-rise]:not([data-motion-done]) {
-  opacity: 0;
-  transform: translateY(24px);
-}
-html.motion-ok [data-numeral-roll]:not([data-motion-done]) > span {
-  transform: translateY(100%);
-}
-/* Anything that takes keyboard focus is shown at once, even mid-reveal
-   (WCAG 2.4.7 / 2.4.11; motion/gsap.ts also finishes its reveal on focusin). */
-html.motion-ok [data-rise]:focus-within {
-  opacity: 1 !important;
-  transform: none !important;
-}
-@media print {
-  html.motion-ok [data-line-reveal],
-  html.motion-ok [data-rise],
-  html.motion-ok [data-numeral-roll] > span {
-    visibility: visible !important;
-    opacity: 1 !important;
-    transform: none !important;
-  }
-}
-
-/* LineReveal: the aria-hidden visual copy is a block so it measures
-   against the heading's width; its inner copy rises inside it. */
-[data-line-reveal] {
-  display: block;
-}
-.lr-line,
-.lr-line-mask {
-  display: block;
-}
-
-/* Chapter photo backdrops (components/marketing/chapters/ChapterBackdrop.tsx).
-   The photo holds still behind the chapter; a veil in the chapter's own colour
-   scrolls with the text. The alphas are measured: e2e/contrast-photo.spec.ts
-   checks every text over a photo against 4.5:1. */
-.photo-tones,
-.chapter--photo {
-  --mk-ink-muted: #3F3F3F;
-  --mk-gold-text: #5E480B;
-  --mk-on-dark-muted: #C9C6BE;
-}
-.chapter--photo {
-  --veil: 248 246 241;
-  --veil-body: 0.8;
-  isolation: isolate;
-}
-.chapter--photo[data-theme="white"] {
-  --veil: 255 255 255;
-}
-.chapter--photo[data-theme="ink"] {
-  --veil: 18 18 18;
-}
-.chapter-backdrop {
-  position: absolute;
-  inset: 0 0 1px; /* ends inside the veil: rounded apart, Safari showed a dark line of bare photo at the seam */
-  z-index: -1;
-  pointer-events: none;
-}
-.chapter-backdrop__frame {
-  position: sticky;
-  top: 0;
-  height: 100vh;
-  height: 100lvh;
-  max-height: 100%;
-  overflow: hidden;
-}
-@media print {
-  .chapter-backdrop {
-    display: none;
-  }
-}
-
-/* Progress rail: numerals lean out near the pointer. */
-[data-rail-numeral] {
-  transition: transform 200ms var(--ease-ui), color 200ms var(--ease-ui);
-}
-@media (hover: hover) {
-  [data-progress-rail] li:hover [data-rail-numeral] {
-    transform: translateX(4px);
-  }
-  [data-progress-rail] li:hover + li [data-rail-numeral],
-  [data-progress-rail] li:has(+ li:hover) [data-rail-numeral] {
-    transform: translateX(2px);
-  }
-}
-
 
 /* ---------------------------------------------------------------------
  * Property workspace (components/dashboard/* only, scoped to .ws-root)

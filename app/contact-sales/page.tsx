@@ -32,7 +32,6 @@ export default function ContactSalesPage() {
   return (
     <InquiryPage
       kind="professionals"
-      photo="city"
       title="For real estate professionals"
       price={PROFESSIONAL_OFFER.price}
       priceNote={PROFESSIONAL_OFFER.priceNote}
@@ -40,12 +39,12 @@ export default function ContactSalesPage() {
       formTitle="Contact Sales"
     >
       <InquiryLines title="In the dashboard today" lines={TODAY}>
-        <DashboardLink href={dashboardHref("export")} className="text-link">
+        <DashboardLink href={dashboardHref("export")} className="link">
           See an example report
         </DashboardLink>
       </InquiryLines>
       <InquiryLines title="Let's talk about" lines={TO_DISCUSS} />
-      <p className="ask__fine">
+      <p className="fine">
         Every result is an estimate from the numbers you enter. It isn&apos;t an appraisal or a broker price opinion. We take no commissions or
         referral fees.
       </p>

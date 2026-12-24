@@ -18,16 +18,16 @@ const button = (page: Page) => page.locator("form.inquiry button[type=submit]");
 
 test("the pricing sheet has all five options, and says who each is for", async ({ page }) => {
   await page.goto("/pricing", { waitUntil: "load" });
-  const sheet = page.locator(".tiers");
-  await expect(sheet.locator("h3")).toHaveText(["Free", "Pro", "Max", "One-Time Report", "Real Estate Professionals"]);
-  await expect(sheet.locator(".tier__price")).toHaveText([/^\$0$/, /^\$9\.99 a month$/, /^\$19\.99 a month$/, /^\$29 per report$/, /^Custom pricing$/]);
-  await expect(sheet.locator(".tier__for")).toHaveText([/^For /, /^For /, /^For /, /^For /, /^For /]);
+  const sheet = page.locator(".plans");
+  await expect(sheet.getByRole("heading")).toHaveText(["Free", "Pro", "Max", "One-Time Report", "Real Estate Professionals"]);
+  await expect(sheet.locator(".plan__price")).toHaveText([/^\$0 no charge$/, /^\$9\.99 a month$/, /^\$19\.99 a month$/, /^\$29 per report$/, /^Custom pricing$/]);
+  await expect(sheet.locator(".plan__for")).toHaveText([/^For /, /^For /, /^For /, /^For /, /^For /]);
 });
 
 for (const [name, path] of [["Ask for a report", "/property-report"], ["Contact Sales", "/contact-sales"]] as const) {
   test(`"${name}" leads from the homepage to its form`, async ({ page }) => {
     await page.goto("/#pricing", { waitUntil: "load" });
-    await page.locator(".tiers").getByRole("link", { name, exact: true }).click();
+    await page.locator(".plans").getByRole("link", { name, exact: true }).click();
     await expect(page).toHaveURL(new RegExp(`${path}$`));
     await expect(page.locator("form.inquiry")).toBeVisible();
     // Nothing here looks like a checkout.

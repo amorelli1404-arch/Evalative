@@ -17,7 +17,6 @@ import {
   INQUIRY_FIELDS, INQUIRY_SUBJECT, checkInquiry, inquiryDestination, inquiryMailto, inquiryText, maxLengthOf, sendInquiry,
   type InquiryDraft, type InquiryErrors, type InquiryField, type InquiryKind,
 } from "../../../lib/inquiry";
-import { buttonProps } from "../ui";
 
 const DESTINATION = inquiryDestination(process.env.NEXT_PUBLIC_SALES_ENDPOINT, process.env.NEXT_PUBLIC_SALES_EMAIL);
 
@@ -87,7 +86,7 @@ function PreparedEmail({ address, text, href }: { address: string; text: string;
         Did no email open? <a href={href}>Try again</a>, or copy the text and send it to <span className="inquiry__address">{address}</span>.
       </p>
       <pre tabIndex={0} aria-label="Your message">{text}</pre>
-      <button type="button" className="text-link" onClick={() => void copy()}>
+      <button type="button" className="btn btn--secondary btn--small" onClick={() => void copy()}>
         Copy the text
       </button>
       <span role="status" className="inquiry__copied">
@@ -122,7 +121,6 @@ export default function InquiryForm({ kind }: { kind: InquiryKind }) {
 
   const fields = INQUIRY_FIELDS[kind];
   const { values } = checkInquiry(kind, draft);
-  const gold = buttonProps("gold");
 
   const change = (field: InquiryField, value: string) => {
     const next = { ...draft, [field.name]: value };
@@ -153,7 +151,7 @@ export default function InquiryForm({ kind }: { kind: InquiryKind }) {
 
   if (state === "sent") {
     return (
-      <p ref={sentRef} tabIndex={-1} role="status" className="title title--sm inquiry__sent">
+      <p ref={sentRef} tabIndex={-1} role="status" className="inquiry__sent">
         Thank you. We have your message and will reply by email.
       </p>
     );
@@ -180,7 +178,7 @@ export default function InquiryForm({ kind }: { kind: InquiryKind }) {
           onChange={(value) => change(field, value)}
         />
       ))}
-      <button type="submit" aria-disabled={state === "sending" ? true : undefined} className={gold.className} style={gold.style}>
+      <button type="submit" aria-disabled={state === "sending" ? true : undefined} className="btn btn--primary">
         <span>{isByEmail ? "Open it in my email app" : state === "sending" ? "Sending\u2026" : "Send my inquiry"}</span>
       </button>
       {state === "failed" ? (

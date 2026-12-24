@@ -2,7 +2,7 @@ import type { TabKey } from "../components/dashboard/PremiumDashboard";
 import { pictureHref, type DashboardViewId } from "../components/marketing/dashboard/links";
 import PICTURES from "../components/marketing/dashboard/pictures.json";
 import { DASHBOARD_VIEWS, MONTHLY_COST } from "../components/marketing/dashboard/views";
-import { ANSWER_LABELS } from "../lib/decisionInsight";
+import { COMPARISONS } from "../components/marketing/home/comparisons";
 import { SAMPLES } from "../lib/marketingSamples";
 import { viewOf } from "../lib/workspaceNav";
 import { expect, isMobileProject, test } from "./fixtures";
@@ -109,28 +109,18 @@ test("the pages on the homepage's pictures still show the figures in the picture
   }
 });
 
-for (const [goal, kitchen] of [["rent_vs_buy", null], ["sell_vs_rent", null], ["renovation_evaluation", "Updated in the last 5 years"], ["renovation_evaluation", "Never updated"]] as const) {
-  test(`the homepage's answer comes in the dashboard's order: ${goal}${kitchen ? `, ${kitchen}` : ""}`, async ({ page }) => {
-    await page.goto(`/?decision=${goal}#demo`, { waitUntil: "load" });
-    const card = page.locator("[data-demo-card]");
-    if (kitchen) await card.getByRole("button", { name: kitchen }).click();
-    const sheet = card.locator(".outcome");
-    await expect(sheet).toBeVisible();
-    await expect(sheet.locator("dl").first().locator("dt")).toHaveText([ANSWER_LABELS.reason, ANSWER_LABELS.influence, ANSWER_LABELS.next]);
-    await expect(sheet.locator(".outcome__label")).toHaveText(ANSWER_LABELS.option);
-    // What would turn the answer around stands apart, and the sheet says what it is.
-    await expect(sheet.locator("dl").first().locator("strong")).toHaveText(/^(Below|Above) about .+, .+ would come out ahead\.$/);
-    await expect(sheet).toContainText("Sample data");
-    await expect(sheet).toContainText("An estimate");
-    if (kitchen) return;
-    const turning = await sheet.locator("dl").first().locator("strong").innerText();
-    const next = await sheet.locator("dl").first().locator("dd").last().innerText();
-    await sheet.getByRole("link", { name: "See it in the dashboard" }).click();
-    const answer = page.locator('[data-guide="answer"]:visible');
-    await expect(answer).toContainText(turning);
-    await expect(answer).toContainText(next);
-  });
-}
+test("every sample comparison on the homepage opens on the same answer in the dashboard", async ({ page }) => {
+  for (const { id, difference, answer } of COMPARISONS) {
+    await page.goto(`/?decision=${id}#demo`, { waitUntil: "load" });
+    const panel = page.locator(`#compare-panel-${id}`);
+    await expect(panel).toBeVisible();
+    await expect(panel).toContainText(difference);
+    await panel.getByRole("link", { name: "Explore this sample" }).click();
+    const shown = page.locator('[data-guide="answer"]:visible');
+    await expect(shown, id).toContainText(answer);
+    await expect(shown, id).toContainText(difference);
+  }
+});
 
 test("the homepage names figures that can be read in its pictures of the dashboard", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
@@ -165,7 +155,7 @@ test("public pages do not fetch the workspace's typefaces", async ({ page }, inf
   await page.goto("/", { waitUntil: "load" });
   await page.waitForTimeout(1500);
   expect(fonts.length).toBeGreaterThan(0);
-  expect(fonts.length).toBeLessThanOrEqual(2);
+  expect(fonts.length).toBe(1); // Inter
 });
 
 test("between 1024 and 1280 px the analysis stands in its place before the scripts are there", async ({ page }, info) => {

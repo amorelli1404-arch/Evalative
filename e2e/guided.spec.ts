@@ -257,22 +257,22 @@ test("the report can be printed from the sample, and says what it is", async ({ 
   expect(await content(page).innerText()).toMatch(/sample/i);
 });
 
-test("the cover opens the dashboard on the question", async ({ page }) => {
+test("the homepage opens the dashboard on the question", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
-  await page.locator("#top").getByRole("link", { name: "Open the dashboard" }).click();
+  await page.locator(".hero").getByRole("link", { name: "Open the dashboard" }).click();
   await expect(page).toHaveURL(/\/demo-dashboard-max\?view=capital_decision$/);
   await expect(question(page)).toBeVisible();
 });
 
 test("demonstration cases are marked as such, and agree with the dashboard they open", async ({ page }) => {
   await page.goto("/about", { waitUntil: "load" });
-  const proof = page.locator(".about-proof");
+  const proof = page.locator("#examples");
   await expect(proof).toContainText("not customers");
-  await expect(proof.getByText("Demonstration case", { exact: true })).toHaveCount(2);
+  await expect(proof.getByText("Sample figures", { exact: true })).toHaveCount(2);
   await expect(proof.getByText("Example report", { exact: true })).toHaveCount(1);
   await expect(proof.locator("blockquote")).toHaveCount(0);
-  const stated = (await proof.locator(".about-proof__answer").first().innerText()).match(/About \$[\d,]+ ahead [^\n]+/)![0];
-  await proof.getByRole("link", { name: /^Open this case/ }).first().click();
+  const stated = (await proof.locator("li").first().innerText()).match(/About \$[\d,]+ ahead [^\n.]+/)![0];
+  await proof.getByRole("link", { name: /^Open this example/ }).first().click();
   await expect(difference(page)).toHaveText(stated.trim());
 });
 

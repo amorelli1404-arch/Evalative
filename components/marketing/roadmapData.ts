@@ -1,32 +1,25 @@
 /**
  * components/marketing/roadmapData.ts
  *
- * The one place that says what a visitor can do here today. The footer's facts
- * and the FAQ item "What can I do here today?" (#works-today) both read
+ * The one place that says what a visitor can do here today. The homepage's
+ * question "What can I do here today?" (#works-today) reads
  * from here, so nothing is typed twice. An entry goes in only when a visitor
  * can really use it, and nothing on the site promises what is still to come.
  */
 
-import { REPORT_PRICE } from "../../lib/offers";
-
-const ROADMAP_UPDATED = "Dec 2026";
-
 /**
  * True once NEXT_PUBLIC_WAITLIST_ENDPOINT is set (inlined at build time).
  * Until then there is no waitlist on the site at all: no call to action may
- * invite a join that can't be stored (build-spec §1). WaitlistForm reads the
+ * invite a join that can't be stored. WaitlistForm reads the
  * same variable.
  */
 export const WAITLIST_OPEN = Boolean(process.env.NEXT_PUBLIC_WAITLIST_ENDPOINT);
-
-/** Label for the links to the waitlist (shown only while WAITLIST_OPEN). */
-export const FOUNDING_LIST_CTA = "Join the waitlist";
 
 /**
  * Year shown in the footer copyright. A constant, not new Date(): the
  * footer renders inside client trees that are prerendered at build time,
  * so a computed year would mismatch on hydration after New Year. Update it
- * together with ROADMAP_UPDATED.
+ * each January.
  */
 export const COPYRIGHT_YEAR = 2026;
 
@@ -60,16 +53,7 @@ export const WORKS_TODAY: TodayItem[] = [
   {
     title: "Fly through a home in 3D",
     body: "Watch the prices add up, one piece at a time. A demo home with demo prices.",
-    href: "/#flight",
-    linkLabel: "Go to the flight",
+    href: "/flight",
+    linkLabel: "Start the 3D flight",
   },
-];
-
-/** The footer's facts, in reading order. */
-export const SITE_FACTS: { k: string; v: string }[] = [
-  { k: "Where", v: "United States" },
-  { k: "Today", v: "Free to try, nothing is charged" },
-  { k: "Plans", v: `Free, Pro $9.99 and Max $19.99 a month, one report ${REPORT_PRICE}` }, // third: footer.css gives it the width of two
-  { k: "Figures", v: "A sample home, or your own numbers" },
-  { k: "Updated", v: ROADMAP_UPDATED },
 ];

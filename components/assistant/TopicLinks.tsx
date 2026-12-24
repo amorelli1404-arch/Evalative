@@ -10,6 +10,7 @@
 import Link from "next/link";
 import type { MouseEvent } from "react";
 import { DECISION_PARAM, VIEW_PARAM } from "../../lib/viewUrl";
+import { goToSection } from "../marketing/sections";
 import { findView } from "./findView";
 import { isDashboard, leaveErrand, SAMPLE_DASHBOARD } from "./openAssistant";
 import { startQuickGuide } from "./startQuickGuide";
@@ -100,7 +101,7 @@ export default function TopicLinks({ links, pathname, onWalk, onLeave }: TopicLi
           if (!isPlainClick(event)) return;
           if (hash && pathname === "/") {
             event.preventDefault();
-            void import("../marketing/ProgressRail").then(({ scrollToChapter }) => scrollToChapter(hash));
+            goToSection(hash);
           }
           onLeave(hash !== null && pathname === "/");
         }}

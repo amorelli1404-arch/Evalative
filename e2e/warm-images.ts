@@ -9,7 +9,7 @@ import type { FullConfig } from "@playwright/test";
  * that was prepared once is safe. Vercel resizes photos with a service of its
  * own, so this is about `next start` only.
  */
-const PAGES = ["/", "/pricing", "/about", "/faq", "/contact-sales", "/property-report", "/demo", "/privacy", "/terms"];
+const PAGES = ["/", "/pricing", "/about", "/faq", "/contact-sales", "/property-report", "/privacy", "/terms"];
 /** Only Chromium (AVIF) is measured on a sharper screen, which takes the sizes above this one. */
 const WIDE = 1920;
 const AT_ONCE = 4;
