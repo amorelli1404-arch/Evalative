@@ -7,7 +7,7 @@
  * came from and what it is: in a line under the box, or behind the question
  * mark beside its name where the word itself needs explaining. The few that
  * matter for a first answer stand in the open; the rest have starting values
- * and wait under "Advanced assumptions".
+ * and wait under "Advanced settings".
  */
 
 import type { ReactNode } from "react";
@@ -25,7 +25,7 @@ import { Disclosure, NumberField } from "../ui";
 import { useIsSampleHome } from "../workspace/useOpenProperty";
 
 /** One field to a row on a phone, so the text under it stays easy to read. */
-export const FIELD_GRID = "grid gap-x-4 gap-y-5 sm:grid-cols-2 lg:grid-cols-3 items-start";
+export const FIELD_GRID = "grid gap-x-4 gap-y-4 sm:grid-cols-2 lg:grid-cols-3 items-start";
 
 interface FieldNoteProps {
   kind: FigureKind;
@@ -37,7 +37,8 @@ interface FieldNoteProps {
 export function FieldNote({ kind, isExplained = false, children }: FieldNoteProps) {
   return (
     <>
-      <span className="block"><FigureMark kind={kind} /></span>
+      {/* On the sample home the form says once that its figures are samples. */}
+      {kind !== "sample" && <span className="block"><FigureMark kind={kind} /></span>}
       <span className={`mt-0.5 ${isExplained ? "hidden print:block" : "block"}`}>{children}</span>
     </>
   );

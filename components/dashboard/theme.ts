@@ -49,9 +49,9 @@ export const COLORS = {
   lineStrong: "#3F5060",
   // Type.
   ink: "#F1F5F9",
-  inkMuted: "#A4B1BF",
+  inkMuted: "#B4C0CC",
   // Lightest tone still readable as small text: 4.5:1 or better on canvas, paper and raised.
-  inkFaint: "#8D9BA9",
+  inkFaint: "#9BA9B6",
   // The one brand colour: active navigation, focus, links, primary actions,
   // value ranges and the user's own assumptions. Never good or bad.
   accent: "#8CC8EF",
@@ -125,7 +125,7 @@ export const RADIUS = { dot: "50%" } as const;
 
 /** Headings are weight 600 with tight tracking; labels 500; running text 400. */
 const DISPLAY = { fontFamily: FONT_FAMILY.display, fontWeight: 600 } as const;
-const LABEL = { fontFamily: FONT_FAMILY.body, fontSize: "13px", fontWeight: 600, letterSpacing: 0 } as const;
+const LABEL = { fontFamily: FONT_FAMILY.body, fontSize: "0.875rem", fontWeight: 600, letterSpacing: 0 } as const;
 const TABULAR = "tabular-nums lining-nums";
 
 /**
@@ -137,12 +137,12 @@ export const TYPE = {
   personName: { fontFamily: FONT_FAMILY.name, fontWeight: 500, fontSize: "clamp(2.25rem, 1.7rem + 1.7vw, 3.25rem)", lineHeight: 1.02, letterSpacing: "-0.01em" },
   /** The name of a home over its photograph. */
   homeName: { fontFamily: FONT_FAMILY.name, fontWeight: 600, fontSize: "clamp(1.75rem, 1.5rem + 0.8vw, 2.25rem)", lineHeight: 1.08, letterSpacing: "-0.005em" },
-  /** The name of a home over the photograph that fills the first screen. */
-  stageName: { fontFamily: FONT_FAMILY.name, fontWeight: 500, fontSize: "clamp(2.875rem, 1.6rem + 4.2vw, 5.75rem)", lineHeight: 0.98, letterSpacing: "-0.025em" },
+  /** The name of a home over its photograph: 32px on a phone, 48px on a desktop. */
+  stageName: { fontFamily: FONT_FAMILY.name, fontWeight: 500, fontSize: "clamp(2rem, 1.65rem + 1.5vw, 3rem)", lineHeight: 1.04, letterSpacing: "-0.025em" },
   /** The property name at the top of the workspace (the page h1): 26px on a phone, 36px on a desktop. */
   pageTitle: { ...DISPLAY, fontSize: "clamp(1.625rem, 1.42rem + 0.92vw, 2.25rem)", lineHeight: 1.12, letterSpacing: "-0.022em" },
-  /** The one title at the top of a view (h2 under the page h1), on the same scale. */
-  viewTitle: { ...DISPLAY, fontSize: "clamp(1.625rem, 1.42rem + 0.92vw, 2.25rem)", lineHeight: 1.15, letterSpacing: "-0.022em" },
+  /** The one title at the top of a view (h2 under the page h1): 24px on a phone, 30px on a desktop. */
+  viewTitle: { ...DISPLAY, fontSize: "clamp(1.5rem, 1.37rem + 0.57vw, 1.875rem)", lineHeight: 1.18, letterSpacing: "-0.022em" },
   /** A section inside a view: 19px to 22px. */
   sectionTitle: { ...DISPLAY, fontSize: "clamp(1.1875rem, 1.1rem + 0.35vw, 1.375rem)", lineHeight: 1.25, letterSpacing: "-0.015em" },
   /** A sub-section or card heading (h3): 17px. */
@@ -159,12 +159,12 @@ export const TYPE = {
   eyebrow: LABEL,
   /** Form-field labels and table headers. */
   fieldLabel: LABEL,
-  /** Body copy. */
-  body: { fontFamily: FONT_FAMILY.body, fontSize: "0.9375rem", lineHeight: 1.6 },
+  /** Body copy: 16px. Nothing meant to be read is set smaller than the 14px of `caption` and `source`. */
+  body: { fontFamily: FONT_FAMILY.body, fontSize: "1rem", lineHeight: 1.5 },
   /** Supporting text under a figure or heading. */
-  caption: { fontFamily: FONT_FAMILY.body, fontSize: "14px", lineHeight: 1.45 },
+  caption: { fontFamily: FONT_FAMILY.body, fontSize: "0.875rem", lineHeight: 1.45 },
   /** Where a figure comes from and when: source lines and notes. */
-  source: { fontFamily: FONT_FAMILY.body, fontSize: "13px", lineHeight: 1.45 },
+  source: { fontFamily: FONT_FAMILY.body, fontSize: "0.875rem", lineHeight: 1.45 },
 } as const;
 
 /**
@@ -173,19 +173,21 @@ export const TYPE = {
  */
 export const SPACE = {
   /** Root of a view: its major sections. */
-  view: "flex flex-col gap-8",
+  view: "flex flex-col gap-6",
   /** Blocks inside one section. */
-  block: "flex flex-col gap-6",
+  block: "flex flex-col gap-4",
   /** Tightly related items: a heading, its figures and its note. */
-  stack: "flex flex-col gap-4",
+  stack: "flex flex-col gap-3",
+  /** Rows that open in place (Fold.tsx), one under the other. */
+  folds: "flex flex-col gap-2",
   /** Cards beside and below each other. */
   cards: "grid gap-4",
   /** A ruled break between two merged views. */
-  divider: "mt-12 pt-8",
+  divider: "mt-8 pt-6",
   /** Heading on the left, body on the right; one column below lg. */
-  split: "grid lg:grid-cols-12 gap-6 lg:gap-8",
+  split: "grid lg:grid-cols-12 gap-5 lg:gap-6",
   /** The one padding a Panel or Card uses. */
-  panel: "p-4 md:p-6",
+  panel: "p-4 md:p-5",
 } as const;
 
 /** Motion, by the names call sites use. The one table of timings is INTERACTION_MS in lib/motion.ts; app/globals.css mirrors it. */

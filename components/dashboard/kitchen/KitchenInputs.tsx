@@ -120,7 +120,7 @@ export function PhotoStage({
   };
 
   return (
-    <section aria-label="Photos" className="ws-panel p-4 md:p-6">
+    <section aria-label="Photos" className="ws-panel p-4 md:p-5">
       <StageHeading number="01" title="Photos of the kitchen">
         Add photos, a floor plan and inspiration images to print with this estimate. They are held only while this page is open: nothing is uploaded or saved, so add them again after leaving or reloading.
       </StageHeading>
@@ -173,7 +173,7 @@ export function AssessmentStage({
   const setMeasure = (key: keyof KitchenMeasurements) => (value: number | undefined) => onMeasurements({ ...measurements, [key]: value });
 
   return (
-    <section aria-label="Your kitchen" className="ws-panel p-4 md:p-6">
+    <section aria-label="Your kitchen" className="ws-panel p-4 md:p-5">
       <StageHeading number="02" title="Your kitchen today">
         Measure with a tape. Floor area and cabinet run drive most of the cost; leave countertop and backsplash empty to have them derived from the cabinet run.
       </StageHeading>
@@ -258,7 +258,7 @@ export function ConfigStage({ config, onConfig }: { config: KitchenConfig; onCon
   const scope = matchScope(config);
 
   return (
-    <section aria-label="Renovation choices" className="ws-panel p-4 md:p-6">
+    <section aria-label="Renovation choices" className="ws-panel p-4 md:p-5">
       <StageHeading number="03" title="What to renovate">
         Start from a scope, then change any part. Each choice is priced separately, so the estimate below updates as you go.
       </StageHeading>

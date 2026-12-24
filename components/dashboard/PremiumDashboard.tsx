@@ -29,6 +29,7 @@ import Entrance from "./entrance/Entrance";
 import FigureGuide from "./FigureGuide";
 import SectionErrorBoundary from "./SectionErrorBoundary";
 import { Card, Notice, SecondaryButton } from "./cards";
+import { openFoldsAt } from "./Fold";
 import { LoadingState, StatusDot } from "./states";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { ViewTransition, WorkspaceMotion } from "./motion";
@@ -98,6 +99,11 @@ export type TabKey =
   | "financial"
   | "cma"
   | "scenario"
+  | "setbacks"
+  | "rental_comparables"
+  | "rent_trend"
+  | "affordability"
+  | "saved_scenarios"
   | "neighborhood"
   | "export"
   | "renovation"
@@ -122,8 +128,8 @@ export interface PanelProps {
   visitedViews?: readonly string[];
 }
 
-/** Old keys that open part of another view; see WORKSPACE_VIEW_ALIASES. */
-type AliasKey = "metrics" | "dynamic_renovation" | "scenario" | "portfolio";
+/** Keys that open part of a view; see WORKSPACE_VIEW_ALIASES. */
+type AliasKey = "metrics" | "dynamic_renovation" | "scenario" | "setbacks" | "rental_comparables" | "rent_trend" | "affordability" | "saved_scenarios" | "portfolio";
 
 export type ViewKey = Exclude<TabKey, AliasKey>;
 
@@ -250,7 +256,7 @@ function ConnectionNotice({ onManage, onUsed }: { onManage: (() => void) | null;
 function MaxUpsell() {
   return (
     <Card title="This is part of the Max plan" titleId="max-upsell-title" headingLevel={2} description="Compare buying with renting, selling with renting out and more, using the figures you have already entered.">
-      <a href="/pricing" className="ws-primary inline-flex items-center justify-center px-4 min-h-[44px] text-[15px]" style={{ fontWeight: 600, color: COLORS.canvas, backgroundColor: COLORS.accent }}>Compare plans</a>
+      <a href="/pricing" className="ws-primary inline-flex items-center justify-center px-4 min-h-[44px] text-[16px]" style={{ fontWeight: 600, color: COLORS.canvas, backgroundColor: COLORS.accent }}>Compare plans</a>
     </Card>
   );
 }
@@ -279,7 +285,10 @@ function scrollToAnchorWhenReady(anchor: string, frameRef: MutableRefObject<numb
   const deadline = window.performance.now() + ANCHOR_WAIT_MS;
   const attempt = () => {
     const part = document.getElementById(anchor);
-    if (part) part.scrollIntoView({ block: "start" });
+    if (part) {
+      openFoldsAt(part);
+      part.scrollIntoView({ block: "start" });
+    }
     else if (window.performance.now() < deadline) frameRef.current = window.requestAnimationFrame(attempt);
   };
   frameRef.current = window.requestAnimationFrame(attempt);
@@ -412,7 +421,7 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
 
   const badge = (
     <span
-      className="ws-over-photo text-[13px] px-1.5 py-0.5 shrink-0"
+      className="ws-over-photo text-[14px] px-1.5 py-0.5 shrink-0"
       style={{ borderRadius: 5, border: `1px solid ${tier === "max" ? COLORS.accent : COLORS.lineStrong}`, color: tier === "max" ? COLORS.accent : COLORS.inkMuted, fontFamily: FONT_FAMILY.body, letterSpacing: "0.08em" }}
     >
       {tier === "max" ? "Max" : "Pro"}
@@ -445,11 +454,11 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
         <div ref={topRef} className="ws-anchor w-full lg:hidden" >
           <div className="px-4 md:px-6">
             <div className="no-print flex items-center gap-2 py-3">
-              <button type="button" onClick={() => setCommandScope("properties")} className="ws-switcher min-w-0 flex-1 md:flex-none md:w-80 flex items-center gap-2.5 px-3 py-2.5 text-left text-[13px]" style={{ fontFamily: FONT_FAMILY.body, border: `1px solid ${COLORS.hairline}`, borderRadius: "var(--ws-radius)", backgroundColor: COLORS.paper }}>
+              <button type="button" onClick={() => setCommandScope("properties")} className="ws-switcher min-w-0 flex-1 md:flex-none md:w-80 flex items-center gap-2.5 px-3 py-2.5 text-left text-[14px]" style={{ fontFamily: FONT_FAMILY.body, border: `1px solid ${COLORS.hairline}`, borderRadius: "var(--ws-radius)", backgroundColor: COLORS.paper }}>
                 <StatusDot color={openProperty.dot} />
                 <span className="min-w-0">
                   <span className="block truncate" style={{ fontWeight: 550, color: COLORS.ink }}>{openProperty.label}</span>
-                  <span className="block truncate text-[13px]" style={{ color: COLORS.inkMuted }}>{openProperty.state}</span>
+                  <span className="block truncate text-[14px]" style={{ color: COLORS.inkMuted }}>{openProperty.state}</span>
                   <span className="sr-only">Switch property</span>
                 </span>
                 <span className="ml-auto" style={{ color: COLORS.inkFaint }}><Icon name="switcher" size={16} /></span>

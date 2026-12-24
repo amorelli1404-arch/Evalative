@@ -202,7 +202,7 @@ function AroundTheProperty({ evidence, onNavigate }: { evidence: ValuationEviden
     <>
       <ValuationHistoryChart propertyId={propertyId} evidence={evidence} />
       {isSynced && <ClosestComparables onNavigate={onNavigate} />}
-      {isSynced && <div className="ws-panel p-4 md:p-6"><LocalMarket onNavigate={onNavigate} isSynced /></div>}
+      {isSynced && <div className="ws-panel p-4 md:p-5"><LocalMarket onNavigate={onNavigate} isSynced /></div>}
     </>
   );
 }
@@ -210,7 +210,7 @@ function AroundTheProperty({ evidence, onNavigate }: { evidence: ValuationEviden
 /** The one suggested step. Left out of the print, where the verdict part already gives it. */
 function NextStep({ action, onNavigate }: { action: WorkspaceMetrics["nextAction"]; onNavigate: (tab: TabKey) => void }) {
   return (
-    <section aria-labelledby="next-step-title" className="ws-panel no-print flex flex-wrap items-center justify-between gap-x-8 gap-y-4 p-4 md:p-6">
+    <section aria-labelledby="next-step-title" className="ws-panel no-print flex flex-wrap items-center justify-between gap-x-8 gap-y-4 p-4 md:p-5">
       <div className="min-w-0 flex-1 basis-72">
         <Eyebrow>Next step</Eyebrow>
         <h2 id="next-step-title" className="max-w-3xl" style={{ ...TYPE.subTitle, lineHeight: 1.45, color: COLORS.ink }}>{action.text}</h2>

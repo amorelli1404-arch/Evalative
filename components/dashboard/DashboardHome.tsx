@@ -19,7 +19,7 @@ import { accountInsights, leadRecord, orderForHome } from "../../lib/dashboardHo
 import type { PropertyRecord } from "../../lib/propertyRecords";
 import type { DecisionChoice } from "../../lib/viewUrl";
 import { setupDisplay } from "../../lib/setupSession";
-import { ROLE_LABEL, placeWidgets, visibleWidgets, type HomeWidgetKey, type PlacedWidget, type WorkspaceRole } from "../../lib/workspacePrefs";
+import { HOME_WIDGETS, ROLE_LABEL, placeWidgets, visibleWidgets, type HomeWidgetKey, type PlacedWidget, type WorkspaceRole } from "../../lib/workspacePrefs";
 import AccountNotice from "./AccountNotice";
 import { useAssumptions } from "./AssumptionsContext";
 import { SecondaryButton } from "./cards";
@@ -33,6 +33,7 @@ import FollowUps from "./home/FollowUps";
 import GuidedStart from "./home/GuidedStart";
 import HomeWelcome from "./home/HomeWelcome";
 import LocalMarket from "./home/LocalMarket";
+import Fold from "./Fold";
 import PackedCards from "./home/PackedCards";
 import PropertyStage from "./home/PropertyStage";
 import { Clients, Renovation, Reports } from "./home/WorkWidgets";
@@ -63,7 +64,7 @@ const ROLES = (Object.keys(ROLE_LABEL) as WorkspaceRole[]).map((key) => ({ key, 
 
 function RoleSwitch() {
   const { prefs, updatePrefs } = useWorkspace();
-  return <SlidingTabs label="Dashboard for" options={ROLES} active={prefs.role} onChange={(role) => updatePrefs((current) => ({ ...current, role }))} className="w-full" />;
+  return <SlidingTabs label="Dashboard for" options={ROLES} active={prefs.role} onChange={(role) => updatePrefs((current) => ({ ...current, role }))} className="w-full max-w-[340px]" />;
 }
 
 /** Which home leads the page. */
@@ -107,7 +108,7 @@ function Properties({ records, leadId, onNavigate, onOpen }: Pick<PanelProps, "o
 /** For someone who already has homes: the setup is offered, never put in the way. */
 function SetupOffer({ onStart, onDismiss }: { onStart: () => void; onDismiss: () => void }) {
   return (
-    <div className="ws-panel no-print flex flex-wrap items-center justify-between gap-x-6 gap-y-3 px-4 md:px-6 py-4">
+    <div className="ws-panel no-print flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2">
       <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>Add your name and goals to arrange this page around them.</p>
       <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
         <SecondaryButton onClick={onStart}>Set up my workspace</SecondaryButton>
@@ -144,7 +145,7 @@ function HomeWidgets({ widgets, records, lead, tier, onNavigate, onOpenAt }: Hom
       case "decisions": return <Decisions records={records} lead={lead} tier={tier} onOpen={onOpenAt} />;
       case "research": return <Research onNavigate={onNavigate} hasProperty={connectedProperty.propertyId !== null} />;
       // Shared with the overview, which frames it itself.
-      case "market": return <div className="ws-panel p-4 md:p-6"><LocalMarket onNavigate={onNavigate} isSynced={connectedProperty.property?.data_sync_status === "synced"} /></div>;
+      case "market": return <div className="ws-panel p-4 md:p-5"><LocalMarket onNavigate={onNavigate} isSynced={connectedProperty.property?.data_sync_status === "synced"} /></div>;
       case "reports": return <Reports onNavigate={onNavigate} />;
     }
   };
@@ -201,7 +202,7 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
   };
   const dismissSetup = () => {
     updateProfile((current) => ({ ...current, onboarding: { ...current.onboarding, status: "dismissed" } }));
-    setNotice("You can set this up later under Your workspace.");
+    setNotice("You can set this up later under Your settings.");
   };
 
   const hasUpdates = updates.source !== "none" || updates.isLoading || Boolean(updates.error) || records.length > 0;
@@ -211,14 +212,28 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
     if (key === "properties") return records.length > 1;
     return key === "updates" ? hasUpdates : true;
   };
+  // Sections that cannot show anything yet, whatever else is loaded, wait together behind one row.
+  const isWaiting = (key: HomeWidgetKey) => {
+    if (key === "opportunities") return records.length < 2;
+    return (key === "market" || key === "research") && connectedProperty.propertyId === null;
+  };
   const chosen = visibleWidgets(prefs.layouts[prefs.role]);
+  const shown = chosen.filter(canShow);
+  const waiting = isFirstRun ? [] : placeWidgets(shown.filter(isWaiting));
+  const namesOf = (widgetsOf: readonly PlacedWidget[]) => widgetsOf.map(({ key }) => HOME_WIDGETS[key].label.toLowerCase()).join(", ");
+  const forAnotherHome = waiting.filter(({ key }) => key === "opportunities");
+  const forAnAddress = waiting.filter(({ key }) => key !== "opportunities");
+  const waitingFor = [
+    forAnotherHome.length > 0 && `Add a second property to see: ${namesOf(forAnotherHome)}.`,
+    forAnAddress.length > 0 && `For homes added by address: ${namesOf(forAnAddress)}.`,
+  ].filter(Boolean).join(" ");
   // The bell in the top bar leads to this list, so real updates are shown before there is a property too.
   const firstRunUpdates: readonly PlacedWidget[] = (updates.data?.notifications.length ?? 0) > 0 ? [{ key: "updates", isWide: true }] : [];
-  const widgets = isFirstRun ? [...firstRunUpdates, ...(isSettingUp ? [] : FIRST_RUN_WIDGETS)] : placeWidgets(chosen.filter(canShow));
+  const widgets = isFirstRun ? [...firstRunUpdates, ...(isSettingUp ? [] : FIRST_RUN_WIDGETS)] : placeWidgets(shown.filter((key) => !isWaiting(key)));
 
   return (
     <div className="flex flex-col gap-4">
-      <PropertyStage records={orderForHome(records, profile.primaryPropertyId)} leadId={lead?.id ?? null} isLoading={!isFirstRun} isUnavailable={isAccountUnavailable && canConnect} assumptionsOf={assumptionsOf} marketOf={marketOf} marketError={connectedProperty.marketDataError} onOpen={openView} onManage={() => onNavigate("properties")} onAddAddress={canConnect ? addProperty : null}>
+      <PropertyStage records={orderForHome(records, profile.primaryPropertyId)} leadId={lead?.id ?? null} isLoading={!isFirstRun} isUnavailable={isAccountUnavailable && canConnect} assumptionsOf={assumptionsOf} marketOf={marketOf} marketError={connectedProperty.marketDataError} onOpen={openView} onManage={() => onNavigate("properties")} onAddAddress={canConnect ? addProperty : null} tools={(onScreen) => <GuidedStart tier={tier} onNavigate={(view, decision) => openAt(onScreen?.id ?? null, view, decision)} />}>
         <HomeWelcome headingRef={headingRef} onOpenProfile={() => onNavigate("profile")}>
           <div className="flex flex-wrap items-center gap-2">
             {!isFirstRun && !isLoading && <SecondaryButton size="md" onClick={addProperty}>Add a property</SecondaryButton>}
@@ -232,8 +247,6 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
         <p ref={noticeRef} role="status" tabIndex={-1} className={notice === "" ? "sr-only" : "px-1 py-2"} style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{notice}</p>
       </div>
 
-      {/* The answer is about the home shown above, which need not be the one that is open. */}
-      <GuidedStart tier={tier} onNavigate={(view, decision) => openAt(lead?.id ?? null, view, decision)} onDismiss={() => headingRef.current?.focus()} />
       <AccountNotice onExploreSample={exploreSample} />
       {isSettingUp && <Onboarding setup={setup} onClosed={setNotice} onOpenHome={(id) => openAt(id, "overview")} onExploreSample={exploreSample} />}
       {isLoading ? (
@@ -250,6 +263,11 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
           <FigureTiles records={records} onNavigate={onNavigate} />
           {!isFirstRun && chosen.length === 0 && <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>Every section is hidden. Choose Customize to bring some back.</p>}
           <HomeWidgets widgets={widgets} records={records} lead={lead} tier={tier} onNavigate={onNavigate} onOpenAt={openAt} />
+          {waiting.length > 0 && (
+            <Fold title="More for your homes" detail={waitingFor}>
+              <HomeWidgets widgets={waiting} records={records} lead={lead} tier={tier} onNavigate={onNavigate} onOpenAt={openAt} />
+            </Fold>
+          )}
         </>
       )}
     </div>

@@ -18,12 +18,14 @@ import { DEMO_SUBJECT } from "../../lib/demo/demoSubject";
 import { figureKindOf } from "../../lib/figureKinds";
 import { summarizeRentalComps } from "../../lib/rentalAnalytics";
 import { formatPercent } from "../../lib/chartScale";
+import { WORKSPACE_ANCHORS } from "../../lib/workspaceNav";
 import { useAssumptions } from "./AssumptionsContext";
 import { Card, ChangingFigure, Notice, StatGrid, StatTile } from "./cards";
 import FigureMark from "./FigureMark";
 import { useInputProvenance } from "./Lever";
 import { RentalTrendPanel } from "./MarketIntelligence";
 import RentalStrategyComparison from "./RentalStrategyComparison";
+import Fold from "./Fold";
 import RentDistribution from "./RentDistribution";
 import SourcedContent from "./SourcedContent";
 import { DataTag, SourceLine, UnavailableState } from "./states";
@@ -188,18 +190,22 @@ function RentEvidence({ marketIntelligence, isDemo }: { marketIntelligence: Mark
         <RentDistribution comps={comps} rentAssumption={assumptions.monthlyRent} rentEstimate={rentEstimate} isDemo={isDemo} />
       </Card>
 
-      <Card titleId="rental-comps-title" title={`Similar rentals · ${comps.length}`}>
-        <RentalComps comps={comps} subjectBeds={isDemo ? DEMO_SUBJECT.bedrooms : connectedProperty.property?.bedrooms ?? null} isDemo={isDemo} />
-      </Card>
-
-      <Card>
-        <RentalTrendPanel trend={marketIntelligence.rental_trend} isDemo={isDemo} />
-      </Card>
-
-      <UnavailableState what="Seasons and empty nights">
-        Evalative has no occupancy or seasonal booking data source, so it doesn&apos;t estimate them.
-        Empty months in your model is your own figure.
-      </UnavailableState>
+      <div className={SPACE.folds}>
+        <Fold id={WORKSPACE_ANCHORS.rentalComparables} headingLevel={3} title={`Similar rentals (${comps.length})`} detail="The listings behind these figures, with their rent, size and distance">
+          <Card>
+            <RentalComps comps={comps} subjectBeds={isDemo ? DEMO_SUBJECT.bedrooms : connectedProperty.property?.bedrooms ?? null} isDemo={isDemo} />
+          </Card>
+        </Fold>
+        <Fold id={WORKSPACE_ANCHORS.rentTrend} headingLevel={3} title="Rent over time" detail="How this property’s rent estimate has moved, and what is not known about seasons">
+          <Card>
+            <RentalTrendPanel trend={marketIntelligence.rental_trend} isDemo={isDemo} />
+          </Card>
+          <UnavailableState what="Seasons and empty nights">
+            Evalative has no occupancy or seasonal booking data source, so it doesn&apos;t estimate them.
+            Empty months in your model is your own figure.
+          </UnavailableState>
+        </Fold>
+      </div>
     </div>
   );
 }
@@ -249,9 +255,11 @@ export default function RentalAnalysis(props: PanelProps) {
         </SourcedContent>
       </section>
 
-      <Card titleId="rental-strategy-title" title="Long-term or short-term renting" tag="Estimate">
-        <RentalStrategyComparison metrics={metrics} />
-      </Card>
+      <Fold title="Yearly lease or short-term stays" detail="Compare the two on your own nightly rate and occupancy">
+        <Card titleId="rental-strategy-title" title="Long-term or short-term renting" headingLevel={3} tag="Estimate">
+          <RentalStrategyComparison metrics={metrics} />
+        </Card>
+      </Fold>
     </div>
   );
 }

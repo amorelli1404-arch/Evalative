@@ -47,7 +47,7 @@ export const GROUPS: Group[] = [
         id: "what-does-not-enough-data-mean",
         question: "What does \u201cNeeds more information\u201d mean?",
         answer:
-          "A number we need was left blank, such as the home's value or the rent. The dashboard tells you which one to add. Numbers you haven't changed use our starting values, and the dashboard marks them.",
+          "A number we need was left blank, such as the home's value or the rent. The dashboard tells you which one to add. Numbers you haven't changed use our starting values, and the dashboard marks the ones you change.",
       },
     ],
   },

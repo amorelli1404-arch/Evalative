@@ -105,7 +105,7 @@ export function QuestionFields({ question, inputs, onEdit }: { question: Scenari
   return (
     <div className="grid sm:grid-cols-2 gap-4">
       <NumberField label="Assumed market rent ($/mo)" value={inputs.monthlyRent} step={50} min={0} onChange={(monthlyRent) => onEdit({ monthlyRent })} />
-      <NumberField label="Years you keep it (years)" value={inputs.holdingYears} step={1} min={1} max={40} onChange={(holdingYears) => onEdit({ holdingYears })} />
+      <NumberField label="Expected time in the home (years)" value={inputs.holdingYears} step={1} min={1} max={40} onChange={(holdingYears) => onEdit({ holdingYears })} />
     </div>
   );
 }

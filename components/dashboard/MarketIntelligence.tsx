@@ -169,7 +169,8 @@ function ListingsCard({ market, intelligence, isDemo, onNavigate }: { market: Pr
       {isDemo && <p className="mt-1" style={{ ...TYPE.caption, color: COLORS.ochre }}>{DEMO_MAP_NOTE}</p>}
       <div className="no-print mt-3 flex flex-wrap gap-x-6">
         <TextAction onClick={() => onNavigate("valuation")}>Similar listings in detail</TextAction>
-        <TextAction onClick={() => onNavigate("rental")}>Similar rentals and rent trend</TextAction>
+        <TextAction onClick={() => onNavigate("rental_comparables")}>Similar rentals</TextAction>
+        <TextAction onClick={() => onNavigate("rent_trend")}>Rent over time</TextAction>
       </div>
     </Card>
   );

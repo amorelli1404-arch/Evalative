@@ -21,6 +21,7 @@ import {
 } from "../../lib/premiumTypes";
 import { CaseMark } from "./caseStyle";
 import CaseSpreadFields from "./CaseSpreadFields";
+import { ADVANCED_TITLE } from "../../lib/decisionFigures";
 import { Card, ChangingFigure, TONE, signTone } from "./cards";
 import { formatPayback, yearCount } from "./ModelResults";
 import { COLORS, TYPE } from "./theme";
@@ -130,7 +131,7 @@ export default function ScenarioCases({ inputs, spreadControl }: { inputs: Inves
         {CASES.map((key) => <CaseCard key={key} scenarioCase={key} inputs={scenarioCaseInputs(inputs, key, spread)} output={cases[key]} />)}
       </div>
       <MoreFigures cases={cases} />
-      <div className="mt-3"><CaseSpreadFields {...spreadControl} /></div>
+      <Disclosure isOpenInPrint summary={`${ADVANCED_TITLE}: how far apart the cases are`}><CaseSpreadFields {...spreadControl} /></Disclosure>
     </section>
   );
 }

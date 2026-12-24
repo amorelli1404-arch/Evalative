@@ -81,7 +81,7 @@ function Variables({ inputs, assumptions, onMove }: VariablesProps) {
         onChange={(v) => onMove("interestRateDeltaPercent", v)}
       />
       <RangeField
-        label="Years you keep it"
+        label="Expected time in the home"
         display={`${inputs.holdingPeriodYears} yrs`}
         value={inputs.holdingPeriodYears} min={1} max={Math.max(MAX_HOLDING_YEARS, assumptions.holdingYears)} step={1}
         onChange={(v) => onMove("holdingPeriodYears", v)}
@@ -115,7 +115,7 @@ export default function ScenarioBuilder({ onSave }: { onSave: SavedScenarios["sa
   return (
     <Card
       titleId="what-if-title"
-      title="What if rates, rent or empty months change?"
+      title="Your what-if test"
       description="Try a worse case here. Your own figures stay as they are."
       action={<SecondaryButton className="no-print" onClick={() => setMoved({})}>Reset the what-if test</SecondaryButton>}
     >

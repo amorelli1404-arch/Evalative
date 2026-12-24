@@ -135,7 +135,7 @@ function FlowRow({ label, amount, share, color, ink, delay, sign }: { label: str
       <Track label={`${label}: ${formatCurrency(amount)} a month`} height={6}>
         <Segment share={Math.min(1, Math.max(0, share))} color={color} ink={ink} delay={delay} />
       </Track>
-      <span className="text-right" style={{ ...TYPE.figure, fontSize: "13px", color: sign === "=" ? (amount < 0 ? COLORS.clay : COLORS.moss) : COLORS.ink }}>
+      <span className="text-right" style={{ ...TYPE.figure, fontSize: "14px", color: sign === "=" ? (amount < 0 ? COLORS.clay : COLORS.moss) : COLORS.ink }}>
         {sign === "=" ? formatSignedCurrency(amount) : `${sign}${formatCurrency(amount)}`}
       </span>
     </li>

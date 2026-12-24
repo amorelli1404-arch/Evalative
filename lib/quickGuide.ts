@@ -51,7 +51,7 @@ export const GUIDE_STEPS: Record<"max" | "pro", readonly GuideStep[]> = {
     {
       topic: "inputs",
       title: "Change the numbers",
-      text: "Enter the price, rent, loan and years. Try one now: the answer follows, and you can put everything back at the end.",
+      text: "Edit figures opens the price, rent, loan and years. Try one now: the answer follows, and you can put everything back at the end.",
       target: '[data-guide="figures"]',
       view: DECISION_PAGE,
     },

@@ -167,7 +167,7 @@ export default function PropertyCollection({ onOpen }: { onOpen: OpenRecord }) {
       {found.length === 0 ? (
         <EmptyState title="No property matches">Change or clear the filters to see the rest.</EmptyState>
       ) : query.layout === "table" ? (
-        <div className="ws-panel p-4 md:p-6"><RecordTable records={found} onOpen={onOpen} /></div>
+        <div className="ws-panel p-4 md:p-5"><RecordTable records={found} onOpen={onOpen} /></div>
       ) : (
         <PropertyCards records={found} onOpen={onOpen} />
       )}

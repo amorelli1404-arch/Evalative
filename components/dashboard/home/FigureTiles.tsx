@@ -10,6 +10,7 @@
 
 import { formatSignedPercent } from "../../../lib/chartScale";
 import { valueLabel } from "../../../lib/dashboardHome";
+import { homeStatement } from "../../../lib/homeStatement";
 import { totalBasis, totalOf } from "../../../lib/homeTotals";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import { formatAsOf } from "../../../lib/sourceMeta";
@@ -39,7 +40,7 @@ const cashColor = (cash: number | null) => (cash === null ? undefined : cash < 0
 
 function TileButton({ tile }: { tile: Tile }) {
   return (
-    <button type="button" onClick={tile.onOpen} className="ws-lift ws-card ws-panel w-full h-full p-4 md:p-6 flex items-start gap-4 text-left">
+    <button type="button" onClick={tile.onOpen} className="ws-lift ws-card ws-panel w-full h-full p-4 md:p-5 flex items-start gap-4 text-left">
       <span aria-hidden="true" className="hidden min-[1440px]:inline-flex shrink-0 items-center justify-center" style={{ width: 42, height: 42, borderRadius: "50%", color: COLORS.accent, border: `1px solid ${COLORS.lineStrong}` }}><Icon name={tile.icon} size={19} /></span>
       <span className="min-w-0 flex-1">
         <span className="block" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{tile.label}</span>
@@ -61,6 +62,9 @@ export function homeTiles(record: PropertyRecord, onOpen: OpenRecord): Tile[] {
   const since = movement?.since ? formatAsOf(movement.since) : null;
   const missing = isOwn ? "Not entered yet" : "Not reported for this property";
   const perMonth = (value: number) => `${formatCurrency(value)}/mo`;
+  // The same sum as the dial and the statement below, to the dollar.
+  const { yours } = homeStatement(record);
+  const equityNote = isOwn ? "Needs a price and your loan" : record.value === null ? missing : "Needs what you still owe";
   return [
     {
       key: "value", icon: "home", label: "Value", value: record.value, format: isOwn ? formatCurrency : formatEstimate,
@@ -68,7 +72,7 @@ export function homeTiles(record: PropertyRecord, onOpen: OpenRecord): Tile[] {
       change: movement ? { text: `${formatSignedCurrency(movement.changeAmount)} (${formatSignedPercent(movement.changePercent)}) ${since ? `since ${since}` : "since the valuation before it"}`, color: movementColor(movement.changeAmount) } : undefined,
       opens: isOwn ? "Opens your figures" : "Opens the valuation", onOpen: () => onOpen(record, isOwn ? "financial" : "valuation"),
     },
-    { key: "equity", icon: "key", label: "Equity", value: record.equity, format: formatEstimate, note: record.equity === null ? (isOwn ? "Needs a price and your loan" : missing) : "Value less what you owe", opens: "Opens the investment view", onOpen: () => onOpen(record, "financial") },
+    { key: "equity", icon: "key", label: "Equity", value: yours, format: formatCurrency, note: yours === null ? equityNote : "Value less what you owe", opens: "Opens the investment view", onOpen: () => onOpen(record, "financial") },
     { key: "rent", icon: "reports", label: "Monthly rent", value: record.monthlyRent, format: perMonth, note: record.monthlyRent === null ? missing : isOwn ? "The rent you entered" : "Estimated rent", opens: "Opens the rental view", onOpen: () => onOpen(record, "rental") },
     { key: "cash", icon: "cash", label: "Money left", value: record.monthlyCashFlow, format: (value) => `${formatSignedCurrency(value)}/mo`, color: cashColor(record.monthlyCashFlow), note: record.monthlyCashFlow === null ? (isOwn ? "Needs a price and a rent" : missing) : "After the mortgage and costs", opens: "Opens the investment view", onOpen: () => onOpen(record, "financial") },
   ];

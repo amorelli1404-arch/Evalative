@@ -86,7 +86,7 @@ function LineRow({ line, override, onOverride }: LineRowProps) {
         </div>
         {hasOverride && <span className="flex items-center min-h-[40px]"><TextAction onClick={() => onOverride(undefined)}>Reset<span className="sr-only"> {line.label}</span></TextAction></span>}
       </div>
-      <span className="lg:text-right tabular-nums" style={{ ...TYPE.figure, fontSize: "15px", fontWeight: 600, color: isMissing ? COLORS.ochre : COLORS.ink }}>
+      <span className="lg:text-right tabular-nums" style={{ ...TYPE.figure, fontSize: "16px", fontWeight: 600, color: isMissing ? COLORS.ochre : COLORS.ink }}>
         {isMissing ? "Needs a measurement" : formatCurrency(line.expected)}
       </span>
     </li>
@@ -118,7 +118,7 @@ function StatePicker({ stateCode, onState, laborPercent }: { stateCode: StateCod
         <select
           value={stateCode ?? ""}
           onChange={(event) => onState(isStateCode(event.target.value) ? event.target.value : null)}
-          className="ws-input w-full h-11 border px-3 text-[15px]"
+          className="ws-input w-full h-11 border px-3 text-[16px]"
           style={INPUT_STYLE}
         >
           <option value="">National average (no state)</option>
@@ -285,7 +285,7 @@ export default function KitchenEstimate({ estimate, adjustments, onAdjustments, 
 
   return (
     <>
-      <section aria-label="Cost estimate" className="ws-panel p-4 md:p-6">
+      <section aria-label="Cost estimate" className="ws-panel p-4 md:p-5">
         <StageHeading number="04" title="Cost estimate">
           Each line is a quantity multiplied by a published unit price. Prices are {PRICE_REGION} from consumer cost guides, read on {formatAsOf(RETRIEVED_ON)}. They are provisional: use them to plan, then get contractor quotes.
         </StageHeading>

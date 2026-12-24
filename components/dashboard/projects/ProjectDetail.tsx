@@ -12,7 +12,6 @@ import { PROJECT_LIMITS, PROJECT_STATUS, PROJECT_STATUS_KEYS, ROOMS, ROOM_KEYS, 
 import { formatMoment } from "../../../lib/sourceMeta";
 import type { PanelProps } from "../PremiumDashboard";
 import { Card } from "../cards";
-import { Reveal } from "../motion";
 import { COLORS, SPACE, TYPE } from "../theme";
 import { PrimaryButton, SectionHeader } from "../ui";
 import ProjectPhotos from "./ProjectPhotos";
@@ -93,20 +92,16 @@ export default function ProjectDetail({ propertyId, openCount, hasProject, onDel
       </div>
       {isKitchenProject(project) && <KitchenLink onNavigate={onNavigate} />}
       <ProjectBasics project={project} onChange={onChange} />
-      <Reveal><ProjectSpending {...section} /></Reveal>
-      <Reveal><ProjectQuotes {...section} /></Reveal>
-      <Reveal><ProjectTimeline {...section} /></Reveal>
-      <Reveal>
-        <div className="grid lg:grid-cols-2 gap-4 items-start">
-          <ProjectPhotos propertyId={propertyId} projectId={project.id} projectName={name} hasProject={hasProject} />
-          <ProjectValue {...section} />
-        </div>
-      </Reveal>
-      <Reveal>
-        <Card title="Notes" titleId="project-notes">
-          <TextArea label="Anything else to remember" value={project.notes} maxLength={PROJECT_LIMITS.notes} rows={4} onChange={(notes) => onChange({ notes })} />
-        </Card>
-      </Reveal>
+      <ProjectSpending {...section} />
+      <ProjectQuotes {...section} />
+      <ProjectTimeline {...section} />
+      <div className="grid lg:grid-cols-2 gap-4 items-start">
+        <ProjectPhotos propertyId={propertyId} projectId={project.id} projectName={name} hasProject={hasProject} />
+        <ProjectValue {...section} />
+      </div>
+      <Card title="Notes" titleId="project-notes">
+        <TextArea label="Anything else to remember" value={project.notes} maxLength={PROJECT_LIMITS.notes} rows={4} onChange={(notes) => onChange({ notes })} />
+      </Card>
       <div className="no-print">
         <RemoveAction label="Delete project" what={name} consequence="Its costs, quotes, dates, notes and photos are deleted from this browser. This cannot be undone." onRemove={onDelete} />
       </div>

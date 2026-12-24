@@ -13,7 +13,6 @@ import { DECISION_QUESTIONS, savedDecisions, type SavedDecision } from "../../..
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import { formatMetricValue } from "../../../lib/scenarioCompare";
 import { formatMoment } from "../../../lib/sourceMeta";
-import type { DecisionChoice } from "../../../lib/viewUrl";
 import { viewOf } from "../../../lib/workspaceNav";
 import { Card } from "../cards";
 import type { DashboardTier, TabKey } from "../PremiumDashboard";
@@ -23,14 +22,14 @@ import { browserStore } from "../usePersistedAssumptions";
 const RULE = `1px solid ${COLORS.hairline}`;
 const SHOWN_SCENARIOS = 3;
 
-type OpenAt = (propertyId: string | null, view: TabKey, decision?: DecisionChoice) => void;
+type OpenAt = (propertyId: string | null, view: TabKey) => void;
 
 function ScenarioRow({ decision, onOpen }: { decision: SavedDecision; onOpen: OpenAt }) {
   const { outcome, startingFigures, holdingYears } = decision;
   return (
     <li className="py-3" style={{ borderTop: RULE }}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
-        <button type="button" onClick={() => onOpen(decision.propertyId, "simulator")} className="ws-link min-w-0 break-words text-left" style={{ ...TYPE.body, fontWeight: 500, color: COLORS.ink }}>{decision.name}</button>
+        <button type="button" onClick={() => onOpen(decision.propertyId, "saved_scenarios")} className="ws-link min-w-0 break-words text-left" style={{ ...TYPE.body, fontWeight: 500, color: COLORS.ink }}>{decision.name}</button>
         <span style={{ ...TYPE.source, color: COLORS.inkMuted }}>{formatMoment(decision.savedAt) ?? "Date not recorded"}</span>
       </div>
       <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{decision.propertyTitle}</p>
@@ -49,10 +48,10 @@ function Questions({ lead, tier, onOpen }: { lead: PropertyRecord | null; tier: 
     <>
       <h4 className="mt-6 mb-2" style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>{lead ? `Questions about ${lead.title}` : "Questions to look at"}</h4>
       <ul>
-        {DECISION_QUESTIONS.map(({ view, decision, question, detail }) => (
+        {DECISION_QUESTIONS.map(({ view, question, detail }) => (
           <li key={question} className="py-3" style={{ borderTop: RULE }}>
             <span className="flex flex-wrap items-baseline justify-between gap-x-4">
-              <button type="button" onClick={() => onOpen(lead?.id ?? null, view, decision)} className="ws-link text-left" style={{ ...TYPE.body, fontWeight: 500, color: COLORS.ink }}>{question}</button>
+              <button type="button" onClick={() => onOpen(lead?.id ?? null, view)} className="ws-link text-left" style={{ ...TYPE.body, fontWeight: 500, color: COLORS.ink }}>{question}</button>
               {viewOf(view)?.maxOnly && <span style={{ ...TYPE.caption, color: tier === "max" ? COLORS.accent : COLORS.inkMuted }}>{tier === "max" ? "Max" : "Needs the Max plan"}</span>}
             </span>
             <span className="block" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{detail}</span>

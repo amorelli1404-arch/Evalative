@@ -10,7 +10,8 @@
  */
 
 import type { AssumptionKey } from "./assumptionStorage";
-import type { RefinanceInputs, RenovateVsSellInputs } from "./decisions";
+import { DECISION_FIGURES } from "./decisionFigures";
+import type { DecisionId, RefinanceInputs, RenovateVsSellInputs } from "./decisions";
 import { figureKindOf, workedOutKindOf, type FigureKind } from "./figureKinds";
 import type { InputProvenance } from "./scenarioCompare";
 
@@ -45,7 +46,8 @@ const REFINANCE_FOLLOWS: Partial<Record<RefinanceField, RefinanceField>> = { new
 
 type Provenance = Record<AssumptionKey, InputProvenance>;
 
-function startingKind(origin: FigureOrigin, provenance: Provenance, isSampleHome: boolean): FigureKind {
+/** What to call a figure nobody has typed on the form itself. */
+export function startingKind(origin: FigureOrigin, provenance: Provenance, isSampleHome: boolean): FigureKind {
   if (origin === "published") return "estimate";
   if ("copyOf" in origin) return figureKindOf(provenance[origin.copyOf], isSampleHome);
   return workedOutKindOf(origin.workedOutFrom.map((key) => provenance[key]), isSampleHome);
@@ -60,4 +62,20 @@ export function refinanceFigureKind(field: RefinanceField, edits: Partial<Refina
 
 export function renovationFigureKind(field: RenovationField, edits: Partial<RenovateVsSellInputs>, provenance: Provenance, isSampleHome: boolean): FigureKind {
   return field in edits ? "yours" : startingKind(RENOVATION_ORIGIN[field], provenance, isSampleHome);
+}
+
+const sharedOf = (origins: Record<string, FigureOrigin>): readonly AssumptionKey[] =>
+  Object.values(origins).flatMap((origin) => (origin === "published" ? [] : "copyOf" in origin ? [origin.copyOf] : origin.workedOutFrom));
+
+/** The shared figures behind a decision's answer, whether its form asks for them or works them into one of its own. */
+export function sharedFiguresBehind(id: DecisionId): ReadonlySet<AssumptionKey> {
+  const { essential, advanced } = DECISION_FIGURES[id];
+  const own = id === "refinance" ? sharedOf(REFINANCE_ORIGIN) : id === "renovate_vs_sell" ? sharedOf(RENOVATION_ORIGIN) : [];
+  return new Set([...essential, ...advanced, ...own]);
+}
+
+/** Whether anything the reader typed is in this answer. A figure changed for another question does not count. */
+export function restsOnOwnFigures(id: DecisionId, provenance: Provenance, edits: { renovation: Partial<RenovateVsSellInputs>; refinance: Partial<RefinanceInputs> }): boolean {
+  const typed = id === "refinance" ? edits.refinance : id === "renovate_vs_sell" ? edits.renovation : {};
+  return Object.keys(typed).length > 0 || Array.from(sharedFiguresBehind(id)).some((key) => provenance[key] === "your assumption");
 }

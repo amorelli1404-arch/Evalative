@@ -5,13 +5,15 @@
  *
  * Sections that used to split one question across two sub-tabs -- one on
  * your own typed-in figures, one on the connected property's real data --
- * now show both on a single page, the model first. Each part carries an id so that the
+ * now show both on a single page: the model, then the other part behind one
+ * row. Each part carries an id so that the
  * old view keys (metrics, dynamic_renovation, scenario) can still deep-link
  * to it; see VIEW_ALIASES in PremiumDashboard.
  */
 
-import type { ReactNode } from "react";
 import { useConnectedProperty } from "./AssumptionsContext";
+import Fold from "./Fold";
+import { MaxBadge } from "./ui";
 import DynamicRenovationEngine from "./DynamicRenovationEngine";
 import InvestmentMetrics from "./InvestmentMetrics";
 import InvestmentModel from "./InvestmentModel";
@@ -21,18 +23,9 @@ import ScenarioBuilder from "./ScenarioBuilder";
 import ScenarioComparison, { SCENARIO_COMPARISON_ID } from "./ScenarioComparison";
 import { useSavedScenarios } from "./useSavedScenarios";
 import { useOpenProperty } from "./workspace/useOpenProperty";
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS, FONT_FAMILY, SPACE } from "./theme";
 import type { PanelProps } from "./PremiumDashboard";
 import { WORKSPACE_ANCHORS } from "../../lib/workspaceNav";
-
-/** One part of a merged view, spaced like any other section. Its content carries the visible heading. */
-function Part({ id, label, children }: { id: string; label: string; children: ReactNode }) {
-  return (
-    <section id={id} aria-label={label} className="ws-anchor mt-8">
-      {children}
-    </section>
-  );
-}
 
 /** Remounts a model when another home opens, so slider ranges and stress tests do not carry over. */
 function useHomeKey(): string {
@@ -52,9 +45,9 @@ export function InvestmentAnalysisView(props: PanelProps) {
   return (
     <>
       <InvestmentModel key={homeKey} {...props} />
-      <Part id={WORKSPACE_ANCHORS.metrics} label={isSynced ? "This property's live data" : "Investment metrics"}>
-        <InvestmentMetrics {...props} isSynced={isSynced} />
-      </Part>
+      <Fold id={WORKSPACE_ANCHORS.metrics} className="mt-4" title={isSynced ? "This property’s live data" : "For investors: more measures"} detail="Net income, how far the rent covers the loan, and total return, from the value and rent estimate">
+        <InvestmentMetrics {...props} />
+      </Fold>
     </>
   );
 }
@@ -65,9 +58,9 @@ export function RenovationView(props: PanelProps) {
     <>
       <RenovationROI onNavigate={props.onNavigate} />
       {props.tier === "max" ? (
-        <Part id={WORKSPACE_ANCHORS.costAdjusted} label="Adjusted for today's construction costs">
+        <Fold id={WORKSPACE_ANCHORS.costAdjusted} className="mt-2" title="Renovation at today’s prices" detail="The same projects at today’s construction costs, from the government’s cost indexes" badge={<MaxBadge />}>
           <DynamicRenovationEngine {...props} />
-        </Part>
+        </Fold>
       ) : (
         <p id={WORKSPACE_ANCHORS.costAdjusted} className="ws-anchor mt-10 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           Max adjusts these projects for today&apos;s construction costs, using the government cost index.{" "}
@@ -85,12 +78,15 @@ export function ReturnScenariosView() {
   return (
     <>
       <InvestmentScenarioSimulator key={homeKey} scenarios={saved.scenarios} />
-      <Part id={WORKSPACE_ANCHORS.whatIf} label="What if rates, rent or empty months change">
-        <ScenarioBuilder key={homeKey} onSave={saved.save} />
-      </Part>
-      <Part id={SCENARIO_COMPARISON_ID} label="Scenario comparison">
-        <ScenarioComparison saved={saved} />
-      </Part>
+      <div className={`mt-2 ${SPACE.folds}`}>
+        <Fold id={WORKSPACE_ANCHORS.whatIf} title="What if rates, rent or empty months change?" detail="Try a worse case. Your own figures stay as they are">
+          <ScenarioBuilder key={homeKey} onSave={saved.save} />
+        </Fold>
+        {/* A browser that refuses to keep a plan says so in here, so it opens then. */}
+        <Fold id={SCENARIO_COMPARISON_ID} isOpen={saved.storageWarning !== null} title="Save and compare plans" detail={saved.scenarios.length === 0 ? "Keep these numbers under a name, change something and see both side by side" : `${saved.scenarios.length} saved for this property`}>
+          <ScenarioComparison saved={saved} />
+        </Fold>
+      </div>
     </>
   );
 }

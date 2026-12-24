@@ -66,7 +66,7 @@ export function formatAxisCurrency(value: number): string {
   return `${sign}$${abs.toLocaleString("en-US", { maximumFractionDigits: 2 })}`;
 }
 
-const CHAR_PX = 7.6;
+const CHAR_PX = 8.2;
 const GUTTER_GAP_PX = 14;
 const GUTTER_STEP_PX = 16;
 
@@ -77,7 +77,7 @@ export function axisGutter(tickLabels: string[]): number {
 }
 
 /** Time labels are mostly narrow letters, so they run a little tighter than figures. */
-const TIME_CHAR_PX = 7.1;
+const TIME_CHAR_PX = 7.6;
 const TIME_LABEL_GAP_PX = 10;
 const MAX_TIME_LABELS = 11;
 

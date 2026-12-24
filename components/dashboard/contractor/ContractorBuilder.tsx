@@ -85,7 +85,7 @@ function Group({ number, title, hint, children, isOpen, onToggle }: { number: nu
   return (
     <section className="ws-panel shrink-0" style={{ overflow: "hidden" }}>
       <button type="button" onClick={onToggle} aria-expanded={isOpen} aria-controls={id} className="ws-row w-full flex items-center gap-3 px-4 py-3 text-left">
-        <span style={{ ...TYPE.figure, fontSize: "13px", color: COLORS.accent }}>{String(number).padStart(2, "0")}</span>
+        <span style={{ ...TYPE.figure, fontSize: "14px", color: COLORS.accent }}>{String(number).padStart(2, "0")}</span>
         <span className="flex-1 min-w-0">
           <span className="block" style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>{title}</span>
           <span className="block truncate" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{hint}</span>
@@ -339,7 +339,7 @@ export default function ContractorBuilder({
         <div className="min-w-0 flex-1">
           <span style={{ ...TYPE.fieldLabel, color: COLORS.accent }}>Contractor-ready report</span>
           <p className="truncate" style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>
-            {shown.title} <span style={{ ...TYPE.figure, fontSize: "13px", color: COLORS.inkMuted }}>· {shown.reference.ref} · v{shown.reference.version}{viewing ? " (saved)" : " (draft)"}</span>
+            {shown.title} <span style={{ ...TYPE.figure, fontSize: "14px", color: COLORS.inkMuted }}>· {shown.reference.ref} · v{shown.reference.version}{viewing ? " (saved)" : " (draft)"}</span>
           </p>
         </div>
         {/* On a phone Close stays beside the title and the other two get a line of their own. */}

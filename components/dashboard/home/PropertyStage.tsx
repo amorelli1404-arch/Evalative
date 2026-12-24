@@ -3,8 +3,8 @@
 /**
  * components/dashboard/home/PropertyStage.tsx
  *
- * The first screen: one home's photograph behind everything, its name, and
- * what matters about it in panels floating over it (./stage). With several
+ * The first screen: one home's name over its photograph with its key figures
+ * beside it, the decision tools under both, then the rest about it (./stage). With several
  * homes the reader steps through them in place; nothing is opened until they
  * ask. The panels are given only figures that are really known.
  */
@@ -40,6 +40,8 @@ interface PropertyStageProps {
   onManage: () => void;
   /** Null while an address cannot be looked up. */
   onAddAddress: (() => void) | null;
+  /** The decision tools, for the home on screen. */
+  tools: (record: PropertyRecord | null) => ReactNode;
   /** The greeting panel. */
   children: ReactNode;
 }
@@ -54,16 +56,16 @@ function EmptyHeader({ isLoading, isUnavailable }: { isLoading: boolean; isUnava
       {!isLoading && (
         <>
           <StageTitle id="stage-title">{isUnavailable ? "Your properties go here" : "Your first property goes here"}</StageTitle>
-          <p className="ws-in-up mt-3 max-w-md" style={{ ...TYPE.body, color: COLORS.ink }}>{isUnavailable ? "Their photos, values, equity and cash flow, once they load." : "Its photo, value, equity and cash flow, once you add it below."}</p>
+          <p className="ws-in-up mt-2 max-w-md" style={{ ...TYPE.body, color: COLORS.ink }}>{isUnavailable ? "Their photos, values, equity and cash flow, once they load." : "Its photo, value, equity and cash flow, once you add it below."}</p>
         </>
       )}
-      <p className="ws-in-up no-print mt-4"><StageChip>Example photo</StageChip></p>
+      <p className="ws-in-up no-print mt-3"><StageChip>Example photo</StageChip></p>
     </div>
   );
 }
 
 /** One component for every state, so the photo and the greeting stay put when the homes arrive. */
-export default function PropertyStage({ records, leadId, isLoading, isUnavailable, assumptionsOf, marketOf, marketError, onOpen, onManage, onAddAddress, children }: PropertyStageProps) {
+export default function PropertyStage({ records, leadId, isLoading, isUnavailable, assumptionsOf, marketOf, marketError, onOpen, onManage, onAddAddress, tools, children }: PropertyStageProps) {
   const [enter, setEnter] = useState<"first" | "again" | "next" | "previous">(hasEntered ? "again" : "first");
   useEffect(() => { hasEntered = true; }, []);
   // Stepping lasts until another home is put first.
@@ -87,6 +89,8 @@ export default function PropertyStage({ records, leadId, isLoading, isUnavailabl
       {record
         ? <StageHeader record={record} photo={photo} index={index} count={records.length} onStep={step} onOpen={onOpen} onManage={onManage} />
         : <EmptyHeader isLoading={isLoading} isUnavailable={isUnavailable} />}
+      {record && <HomeFacts key={`facts-${record.id}`} record={record} onOpen={onOpen} />}
+      {tools(record ?? null)}
       <div className="ws-stage-left">
         {children}
         {record && <PlaceCard key={record.id} record={record} market={market} marketError={marketError} onOpen={onOpen} onAddAddress={onAddAddress} />}
@@ -95,7 +99,6 @@ export default function PropertyStage({ records, leadId, isLoading, isUnavailabl
       {record && (
         <div className="ws-stage-right">
           <OwnershipGauge key={`gauge-${record.id}`} record={record} market={market} onAddFigures={() => onOpen(record, "financial")} />
-          <HomeFacts key={`facts-${record.id}`} record={record} onOpen={onOpen} />
         </div>
       )}
     </div>

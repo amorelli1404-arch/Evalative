@@ -88,7 +88,7 @@ function AddProject({ plan, fieldRef }: { plan: RenovationPlanState; fieldRef: R
           onChange={(event) => setLabel(event.target.value)}
           onKeyDown={(event) => { if (event.key === "Enter") add(); }}
           disabled={!canAdd}
-          className="ws-input w-full h-11 px-3 text-[15px] border"
+          className="ws-input w-full h-11 px-3 text-[16px] border"
           style={INPUT_STYLE}
         />
       </label>

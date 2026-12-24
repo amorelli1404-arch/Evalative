@@ -12,6 +12,8 @@
 import { useState } from "react";
 import { Notice, SecondaryButton } from "./cards";
 import { ErrorState } from "./states";
+import { COLORS, TYPE } from "./theme";
+import { TextAction } from "./ui";
 import { useWorkspace } from "./workspace/WorkspaceProvider";
 
 /** Asks again and says so while it does, so a press that fails again was still seen to work. */
@@ -33,7 +35,15 @@ export default function AccountNotice({ onExploreSample }: { onExploreSample: ()
   const retry = canRetry && <RetryButton onRetry={refresh} />;
   const sample = <SecondaryButton onClick={onExploreSample}>Open the sample analysis</SecondaryButton>;
 
-  if (accountStatus === "notSwitchedOn") return <Notice role="status" title={title} actions={sample}>{detail}</Notice>;
+  // Nothing went wrong, so it is a line and not a box.
+  if (accountStatus === "notSwitchedOn") {
+    return (
+      <p role="status" className="flex flex-wrap items-center gap-x-5 gap-y-1 px-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+        <span>{title}. {detail}</span>
+        <TextAction onClick={onExploreSample}>Open the sample analysis</TextAction>
+      </p>
+    );
+  }
   if (accountStatus === "outdated" || accountStatus === "partial") return <Notice role="status" tone="warning" title={title} actions={retry}>{detail}</Notice>;
   return <ErrorState message={`${title}.`} actions={<>{retry}{sample}</>}>{detail}</ErrorState>;
 }

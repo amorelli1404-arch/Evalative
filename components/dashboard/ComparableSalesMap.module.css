@@ -43,7 +43,7 @@
 /* The credit stays, on a plate dark enough to read over the streets. */
 .map:global(.leaflet-container) :global(.leaflet-control-attribution) {
   padding: 2px 8px;
-  font-size: 13px;
+  font-size: 14px;
   color: var(--ws-ink-muted);
   background-color: var(--ws-sidebar);
   border-top-left-radius: var(--ws-radius);
@@ -94,7 +94,7 @@
 
 .label:global(.leaflet-tooltip) {
   padding: 5px 9px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 600;
   line-height: 1.4;
   color: var(--ws-ink);

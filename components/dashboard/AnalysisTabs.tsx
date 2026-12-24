@@ -35,7 +35,7 @@ export interface AnalysisTab {
 function KeyFigure({ label, value, color }: { label: string; value: string; color?: string }) {
   return (
     <span className="flex flex-col items-end leading-tight">
-      <span style={{ ...TYPE.fieldLabel, fontSize: "13px", color: COLORS.inkFaint }}>{label}</span>
+      <span style={{ ...TYPE.fieldLabel, fontSize: "14px", color: COLORS.inkFaint }}>{label}</span>
       <span style={{ ...TYPE.figure, fontSize: "14px", fontWeight: 600, color: color ?? COLORS.ink }}>{value}</span>
     </span>
   );

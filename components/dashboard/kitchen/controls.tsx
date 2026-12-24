@@ -90,7 +90,7 @@ export function OptionalNumber({
           onChange(readOptionalNumber(event.target.value, allowZero));
         }}
         onBlur={() => setDraft(shown)}
-        className={`ws-input border px-3 tabular-nums ${compact ? "w-24 h-10 text-sm" : "w-full min-w-0 h-11 text-[15px]"}`}
+        className={`ws-input border px-3 tabular-nums ${compact ? "w-24 h-10 text-sm" : "w-full min-w-0 h-11 text-[16px]"}`}
         style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.mono }}
       />
       {unit && <span className="shrink-0" style={{ ...TYPE.source, color: COLORS.inkMuted }}>{unit}</span>}

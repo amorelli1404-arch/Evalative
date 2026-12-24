@@ -23,6 +23,14 @@ export function findTarget(selector: string): Element | null {
   return Array.from(document.querySelectorAll(selector)).find(isShown) ?? null;
 }
 
+/** Opens the folds a control waits in, and the control's own where it says so (EditFigures.tsx), so a step never points at a closed form. */
+export function openFoldsAround(selector: string): void {
+  document.querySelectorAll(selector).forEach((element) => {
+    element.querySelector<HTMLDetailsElement>(":scope > details[data-guide-open]:not([open])")?.setAttribute("open", "");
+    for (let fold = element.parentElement?.closest("details:not([open])"); fold; fold = fold.parentElement?.closest("details:not([open])")) fold.setAttribute("open", "");
+  });
+}
+
 export const isPinned = (element: Element): boolean => element.closest(PINNED) !== null;
 
 /** The screen without the bar at its top and, on narrow screens, the one at its bottom. */

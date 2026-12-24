@@ -93,9 +93,9 @@ export default function YieldLadder({ metrics }: { metrics: WorkspaceMetrics }) 
                 <div className="flex items-baseline justify-between gap-4">
                   <span className="text-sm" style={{ fontFamily: FONT_FAMILY.body, color: isTotal ? COLORS.ink : COLORS.inkMuted, fontWeight: isTotal ? 500 : 400 }}>
                     {isTotal ? STEP_LABEL[step.key] : `Less ${STEP_LABEL[step.key].toLowerCase().replace("hoa", "HOA")}`}
-                    {STEP_NOTE[step.key] && <span className="hidden sm:inline text-[13px] font-normal" style={{ color: COLORS.inkFaint }}> · {STEP_NOTE[step.key]}</span>}
+                    {STEP_NOTE[step.key] && <span className="hidden sm:inline text-[14px] font-normal" style={{ color: COLORS.inkFaint }}> · {STEP_NOTE[step.key]}</span>}
                   </span>
-                  <span className="tabular-nums whitespace-nowrap shrink-0" style={{ fontFamily: isTotal ? FONT_FAMILY.display : FONT_FAMILY.mono, fontSize: isTotal ? "1.25rem" : "0.8125rem", color: isTotal ? COLORS.ink : COLORS.inkMuted }}>
+                  <span className="tabular-nums whitespace-nowrap shrink-0" style={{ fontFamily: isTotal ? FONT_FAMILY.display : FONT_FAMILY.mono, fontSize: isTotal ? "1.25rem" : "0.875rem", color: isTotal ? COLORS.ink : COLORS.inkMuted }}>
                     {isTotal ? formatPoints(step.percent) : `−${step.percent.toFixed(1)} pts`}
                   </span>
                 </div>
@@ -108,7 +108,7 @@ export default function YieldLadder({ metrics }: { metrics: WorkspaceMetrics }) 
           })}
         </ol>
         {ladder.loanCostPercent !== null && (
-          <p className="mt-3 flex items-center gap-2 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+          <p className="mt-3 flex items-center gap-2 text-[14px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
             <span aria-hidden="true" className="ws-print-ink inline-block" style={{ width: 1, height: 12, ...inkFill(COLORS.ochre, "#000") }} />
             Loan cost {formatPoints(ladder.loanCostPercent)}: a year of mortgage payments as a share of the {formatCurrency(financing.loanAmount)} borrowed.
           </p>

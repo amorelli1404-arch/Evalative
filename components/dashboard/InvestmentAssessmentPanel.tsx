@@ -13,7 +13,9 @@
 
 import { listRiskPoints, listStrengthPoints } from "../../lib/verdictRisks";
 import { MAIN_RISK_LIMIT, selectMainRisks } from "../../lib/workspaceAnalytics";
+import Fold from "./Fold";
 import type { TabKey } from "./PremiumDashboard";
+import { SPACE } from "./theme";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 import DataConfidenceCard from "./verdict/DataConfidenceCard";
 import { OWN_RELIABILITY_DETAIL, RELIABILITY_COPY } from "./verdict/copy";
@@ -50,14 +52,20 @@ export default function InvestmentAssessmentPanel({ metrics, realRent, onNavigat
       <VerdictFigures metrics={metrics} readings={readings} realRent={realRent} />
       <StrengthsCard points={listStrengthPoints(assessment.findings)} onNavigate={onNavigate} />
       <RisksCard points={risks} grade={readings.hasPrice ? readings.risk.grade : null} onNavigate={onNavigate} />
-      <DataConfidenceCard
-        confidence={readings.confidence}
-        reliabilityDetail={isOwnFigures ? OWN_RELIABILITY_DETAIL : RELIABILITY_COPY[assessment.reliability].detail}
-        missing={missingInformation}
-        assumptions={verdictAssumptions}
-        onNavigate={onNavigate}
-      />
-      <VerdictChanges assessment={assessment} changes={verdictChanges} isOwnFigures={isOwnFigures} />
+      <div className={SPACE.folds}>
+        <Fold title="How far these figures can be trusted" detail="Where the value, rent and inputs come from, and what is missing">
+          <DataConfidenceCard
+            confidence={readings.confidence}
+            reliabilityDetail={isOwnFigures ? OWN_RELIABILITY_DETAIL : RELIABILITY_COPY[assessment.reliability].detail}
+            missing={missingInformation}
+            assumptions={verdictAssumptions}
+            onNavigate={onNavigate}
+          />
+        </Fold>
+        <Fold title="What could change this answer" detail="The nearest price, rent and mortgage rate that lead to another verdict">
+          <VerdictChanges assessment={assessment} changes={verdictChanges} isOwnFigures={isOwnFigures} />
+        </Fold>
+      </div>
     </div>
   );
 }

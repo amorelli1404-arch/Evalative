@@ -105,9 +105,9 @@ export default function MyProperties(props: PanelProps) {
 
       <PropertyFactsEditor propertyId={open.id} propertyLabel={open.title} synced={syncedFacts} isOwnHome={open.ownRecord !== null} />
 
-      <section id={WORKSPACE_ANCHORS.portfolio} aria-label="Portfolio" className="ws-anchor">
+      <div id={WORKSPACE_ANCHORS.portfolio} className="ws-anchor">
         <PortfolioManager />
-      </section>
+      </div>
     </div>
   );
 }

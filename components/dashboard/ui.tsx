@@ -68,7 +68,7 @@ export function Eyebrow({ children, className = "mb-2" }: { children: ReactNode;
 export function MaxBadge() {
   return (
     <span
-      className="inline-block text-[13px] px-2 py-1 mb-2"
+      className="inline-block text-[14px] leading-5 px-2"
       style={{ borderRadius: 6, backgroundColor: COLORS.accentSoft, color: COLORS.accent, fontFamily: FONT_FAMILY.body, fontWeight: 600 }}
     >
       Max
@@ -77,12 +77,9 @@ export function MaxBadge() {
 }
 
 /** Title block for the Max-only engines: badge, heading and one-line description. */
-export function EngineHeader({ className = "mb-8", ...header }: Pick<SectionHeaderProps, "title" | "description" | "eyebrow" | "level" | "action" | "className">) {
+export function EngineHeader({ className = "mb-6", eyebrow, ...header }: Pick<SectionHeaderProps, "title" | "description" | "eyebrow" | "level" | "action" | "className">) {
   return (
-    <div className={className}>
-      <div className="mb-2"><MaxBadge /></div>
-      <SectionHeader {...header} className="" />
-    </div>
+    <SectionHeader {...header} eyebrow={<>{eyebrow}<MaxBadge /></>} className={className} />
   );
 }
 
@@ -160,7 +157,7 @@ export function NumberField({ label, value, step, min, max, emptyValue, onChange
   const noteId = `${id}-note`;
   return (
     <div className="min-w-0">
-      <div className="mb-1.5 flex items-center gap-1" style={{ ...TYPE.fieldLabel, fontWeight: 400, color: COLORS.inkMuted }}>
+      <div className="mb-1.5 flex items-center gap-1" style={{ ...TYPE.fieldLabel, fontWeight: 500, color: COLORS.ink }}>
         <label htmlFor={id} className={help ? "min-w-0" : "min-w-0 flex-1"}>{label}</label>
         {help}
       </div>
@@ -172,7 +169,7 @@ export function NumberField({ label, value, step, min, max, emptyValue, onChange
         max={max}
         {...draft}
         aria-describedby={note ? noteId : undefined}
-        className="ws-input block w-full px-3 h-11 text-[15px] border tabular-nums"
+        className="ws-input block w-full px-3 h-11 text-[16px] border tabular-nums"
         style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.mono }}
       />
       {note && <div id={noteId} className="mt-1.5" style={{ ...TYPE.source, color: COLORS.inkMuted }}>{note}</div>}
@@ -238,7 +235,7 @@ export function Meter({ percent, thin = false, color = COLORS.accent }: { percen
 }
 
 export function Panel({
-  children, tone = "plain", padding = "p-4 md:p-6",
+  children, tone = "plain", padding = "p-4 md:p-5",
 }: { children: ReactNode; tone?: "plain" | "accent"; padding?: string }) {
   return (
     <div
@@ -290,8 +287,8 @@ export function Disclosure({ summary, isOpenAtFirst = false, isOpenInPrint = fal
   return (
     <details className="ws-disclosure mt-2" open={isOpenAtFirst || undefined} data-print-open={isOpenInPrint || undefined}>
       <summary
-        className="cursor-pointer list-none inline-flex items-center gap-1.5 min-h-[40px] select-none"
-        style={{ ...TYPE.caption, color: COLORS.inkMuted }}
+        className="cursor-pointer list-none inline-flex items-center gap-1.5 min-h-[44px] select-none"
+        style={{ ...TYPE.caption, fontWeight: 500, color: COLORS.ink }}
       >
         <span className="ws-disclosure-mark" aria-hidden="true">+</span>
         {summary}
@@ -339,7 +336,7 @@ export function PrimaryButton({
       onClick={onClick}
       disabled={disabled || isBusy}
       aria-busy={isBusy || undefined}
-      className={`ws-primary inline-flex items-center justify-center gap-2.5 font-semibold disabled:cursor-not-allowed ${isBusy ? "" : "disabled:opacity-50"} ${size === "sm" ? "px-4 min-h-[40px] text-sm" : "px-5 min-h-[44px] text-[15px]"}`}
+      className={`ws-primary inline-flex items-center justify-center gap-2.5 font-semibold disabled:cursor-not-allowed ${isBusy ? "" : "disabled:opacity-50"} ${size === "sm" ? "px-4 min-h-[40px] text-sm" : "px-5 min-h-[44px] text-[16px]"}`}
       style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.accent, color: COLORS.canvas }}
     >
       {isBusy && <span aria-hidden="true" className="ws-spinner" />}
@@ -372,7 +369,7 @@ export function SectionHeader({ title, eyebrow, description, level = "section", 
     <header className={className}>
       {(eyebrow || tag) && (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 mb-2">
-          {eyebrow && <Eyebrow className="">{eyebrow}</Eyebrow>}
+          {eyebrow && <Eyebrow className="flex items-center gap-2.5">{eyebrow}</Eyebrow>}
           {tag && <DataTag kind={tag} />}
         </div>
       )}
@@ -487,16 +484,16 @@ interface SortableThProps {
 /** A column header that sorts: a real button, the state on the th, and a mark whose shape gives the direction. */
 function SortableTh({ label, children, isNumeric = false, minWidth, direction, onSort }: SortableThProps) {
   return (
-    <th scope="col" aria-sort={direction ?? "none"} className={`py-1 pr-4 last:pr-0 ${CELL_ALIGN[isNumeric ? "right" : "left"]}`} style={{ minWidth }}>
+    <th scope="col" aria-sort={direction ?? "none"} className={`pr-4 last:pr-0 ${CELL_ALIGN[isNumeric ? "right" : "left"]}`} style={{ minWidth }}>
       <button
         type="button"
         onClick={onSort}
         title={`Sort by ${label}`}
-        className={`inline-flex items-center gap-1.5 py-1.5 ${isNumeric ? "flex-row-reverse" : ""}`}
+        className={`inline-flex min-h-[44px] items-center gap-1.5 ${isNumeric ? "flex-row-reverse" : ""}`}
         style={{ ...TYPE.fieldLabel, color: direction === null ? COLORS.inkMuted : COLORS.ink }}
       >
         <span>{children}</span>
-        <span aria-hidden="true" style={{ fontSize: "13px", lineHeight: 1, color: direction === null ? COLORS.inkFaint : COLORS.accent }}>{SORT_MARK[direction ?? "none"]}</span>
+        <span aria-hidden="true" style={{ fontSize: "14px", lineHeight: 1, color: direction === null ? COLORS.inkFaint : COLORS.accent }}>{SORT_MARK[direction ?? "none"]}</span>
       </button>
     </th>
   );

@@ -40,7 +40,8 @@ export function useElementWidth<T extends HTMLElement>(): [RefObject<T>, number]
     const observer = new ResizeObserver((entries) => setWidth(Math.round(entries[0].contentRect.width)));
     observer.observe(element);
     // The browser lays out the paper right after this event, without waiting for a scheduled render.
-    const beforePrint = () => { if (element.clientWidth === 0) flushSync(() => setWidth(PRINT_WIDTH_PX)); };
+    // A chart in a part that was never opened has not been measured, though the part is open by now.
+    const beforePrint = () => flushSync(() => setWidth((current) => current || element.clientWidth || PRINT_WIDTH_PX));
     const afterPrint = () => { if (element.clientWidth === 0) setWidth(0); };
     window.addEventListener("beforeprint", beforePrint);
     window.addEventListener("afterprint", afterPrint);
@@ -174,7 +175,7 @@ export interface TooltipRow {
 /** A tooltip's main figure: tabular, in the house currency / percent format. */
 export function TooltipValue({ value, format = "currency" }: { value: number | string; format?: ChartValueFormat }) {
   return (
-    <span className="block" style={{ ...TYPE.figure, fontSize: "15px", fontWeight: 600, lineHeight: 1.35 }}>
+    <span className="block" style={{ ...TYPE.figure, fontSize: "16px", fontWeight: 600, lineHeight: 1.35 }}>
       {typeof value === "number" ? formatChartValue(value, format) : value}
     </span>
   );
@@ -405,4 +406,4 @@ export function SeriesToggle({ items, hidden = [], onToggle, label = "Series sho
   );
 }
 
-export const AXIS_TEXT = { fontSize: 13, fontFamily: TYPE.figure.fontFamily, fill: COLORS.inkMuted, style: { fontVariantNumeric: TYPE.figure.fontVariantNumeric } } as const;
+export const AXIS_TEXT = { fontSize: 14, fontFamily: TYPE.figure.fontFamily, fill: COLORS.inkMuted, style: { fontVariantNumeric: TYPE.figure.fontVariantNumeric } } as const;

@@ -57,7 +57,7 @@ export function Card({ title, description, tag, action, children, titleId, headi
   return (
     <section
       aria-labelledby={title !== undefined ? titleId : undefined}
-      className={`ws-panel min-w-0 p-4 md:p-6 ${className}`}
+      className={`ws-panel min-w-0 p-4 md:p-5 ${className}`}
       style={isEmphasised ? { borderColor: alpha(COLORS.accent, 0.55), backgroundColor: COLORS.raised } : undefined}
     >
       {hasHeader && (
@@ -230,7 +230,7 @@ export function SecondaryButton({ children, onClick, disabled = false, isBusy = 
       aria-disabled={isBusy || undefined}
       aria-label={ariaLabel}
       aria-expanded={ariaExpanded}
-      className={`ws-secondary inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${isBusy ? "opacity-50 cursor-not-allowed" : ""} ${size === "sm" ? "px-3.5 min-h-[40px] text-sm" : "px-4 min-h-[44px] text-[15px]"} ${className}`}
+      className={`ws-secondary inline-flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed ${isBusy ? "opacity-50 cursor-not-allowed" : ""} ${size === "sm" ? "px-3.5 min-h-[40px] text-sm" : "px-4 min-h-[44px] text-[16px]"} ${className}`}
     >
       {children}
     </button>

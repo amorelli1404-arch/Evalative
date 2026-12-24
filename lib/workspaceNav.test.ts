@@ -11,6 +11,7 @@ import {
   sectionOfView,
   viewDirection,
   viewOf,
+  groupViews,
 } from "./workspaceNav";
 
 const allViewKeys = (): string[] => WORKSPACE_SECTIONS.flatMap((section) => section.views.map((view) => view.key as string));
@@ -90,6 +91,14 @@ describe("WORKSPACE_VIEW_ALIASES", () => {
     expect(resolveView("metrics")).toEqual({ view: "financial", anchor: "view-real-metrics" });
     expect(resolveView("dynamic_renovation")).toEqual({ view: "renovation", anchor: "view-cost-adjusted" });
     expect(resolveView("scenario")).toEqual({ view: "simulator", anchor: "view-what-if" });
+  });
+
+  test("opens the part a link names", () => {
+    expect(resolveView("setbacks")).toEqual({ view: "simulator", anchor: "view-setbacks" });
+    expect(resolveView("rental_comparables")).toEqual({ view: "rental", anchor: "view-rental-comparables" });
+    expect(resolveView("rent_trend")).toEqual({ view: "rental", anchor: "view-rent-trend" });
+    expect(resolveView("affordability")).toEqual({ view: "financial", anchor: "view-affordability" });
+    expect(resolveView("saved_scenarios")).toEqual({ view: "simulator", anchor: "view-scenario-comparison" });
   });
 
   test("folds the portfolio into the My Properties landing view", () => {
@@ -189,5 +198,21 @@ describe("viewDirection", () => {
     expect(viewDirection("home", "valuation")).toBe("other");
     expect(viewDirection("rental", "rental")).toBe("other");
     expect(viewDirection("rental", "nowhere")).toBe("other");
+  });
+});
+
+describe("groupViews", () => {
+  const scenarios = WORKSPACE_SECTIONS.find((section) => section.key === "scenarios")!.views;
+
+  test("puts the scenario and the renovation tools under a heading each, in their order", () => {
+    const groups = groupViews(scenarios);
+    expect(groups.map((group) => group.label)).toEqual(["Scenario tools", "Renovation tools", null]);
+    expect(groups.flatMap((group) => group.views)).toEqual(scenarios);
+  });
+
+  test("leaves a section without groups as one list", () => {
+    const properties = WORKSPACE_SECTIONS.find((section) => section.key === "properties")!.views;
+    expect(groupViews(properties)).toEqual([{ label: null, views: properties }]);
+    expect(groupViews([])).toEqual([]);
   });
 });

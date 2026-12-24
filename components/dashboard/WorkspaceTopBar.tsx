@@ -72,7 +72,7 @@ function UpdatesBell({ onOpen }: { onOpen?: () => void }) {
       {unread > 0 && (
         <span
           aria-hidden="true"
-          className="absolute top-0 right-0 min-w-[16px] h-4 px-1 inline-flex items-center justify-center text-[13px] font-semibold tabular-nums"
+          className="absolute top-0 right-0 min-w-[16px] h-4 px-1 inline-flex items-center justify-center text-[14px] font-semibold tabular-nums"
           style={{ backgroundColor: COLORS.accent, color: COLORS.canvas, borderRadius: 8 }}
         >
           {unread > 9 ? "9+" : unread}

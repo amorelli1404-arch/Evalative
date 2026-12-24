@@ -38,7 +38,7 @@ const NO_NOTIFICATIONS: Notification[] = [];
 
 const NOTIFICATION_KIND: Record<Notification["kind"], { label: string; view: TabKey; actionLabel: string }> = {
   price_change: { label: "Value", view: "valuation", actionLabel: "See the valuation" },
-  rent_change: { label: "Rent", view: "rental", actionLabel: "See the rental view" },
+  rent_change: { label: "Rent", view: "rent_trend", actionLabel: "See rent over time" },
   mortgage_rate: { label: "Mortgage rate", view: "alerts", actionLabel: "Review your alerts" },
 };
 
@@ -184,7 +184,7 @@ export default function UpdatesPanel({ onOpen }: UpdatesPanelProps) {
         propertyTitle={home?.title ?? null}
         title={<>
           {item.title}
-          {item.change_pct !== null && <span className="ml-2" style={{ ...TYPE.figure, fontSize: "13px", color: changeColor(item) }}>{formatSignedPercent(item.change_pct)}</span>}
+          {item.change_pct !== null && <span className="ml-2" style={{ ...TYPE.figure, fontSize: "14px", color: changeColor(item) }}>{formatSignedPercent(item.change_pct)}</span>}
         </>}
         detail={item.body}
         whyItMatters={whyNotificationMatters(item.kind)}

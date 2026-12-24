@@ -25,7 +25,7 @@ function validate(addressLine1: string, city: string, state: string, zipCode: st
   return null;
 }
 
-const INPUT_CLASS = "ws-input w-full px-3 h-11 text-[15px] border";
+const INPUT_CLASS = "ws-input w-full px-3 h-11 text-[16px] border";
 
 function Field({ label, className, children }: { label: string; className?: string; children: ReactNode }) {
   return (

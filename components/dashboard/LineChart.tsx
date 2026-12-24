@@ -50,7 +50,7 @@ export default function LineChart({
 
   return (
     <figure className="m-0" style={{ fontFamily: FONT_FAMILY.body }}>
-      <div aria-hidden="true" className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4 text-[13px] leading-none" style={{ color: COLORS.inkMuted }}>
+      <div aria-hidden="true" className="grid grid-cols-[auto_minmax(0,1fr)_auto] gap-x-4 text-[14px] leading-none" style={{ color: COLORS.inkMuted }}>
         <div className="relative mt-12 h-32 text-right">
           {/* Gives the column its width; the two marks are placed on their lines. */}
           <span className="invisible">{formatValue(max)}</span>
@@ -83,7 +83,7 @@ export default function LineChart({
             )}
             {hovered !== null && (
               <span className="absolute -top-9 whitespace-nowrap" style={{ left: `${x(at)}%`, transform: anchor(x(at)) }}>
-                <strong className="text-[15px] font-semibold" style={{ color: COLORS.ink }}>{formatValue(points[at].value)}</strong>
+                <strong className="text-[16px] font-semibold" style={{ color: COLORS.ink }}>{formatValue(points[at].value)}</strong>
                 <span className="ml-1.5">{points[at].label}</span>
               </span>
             )}
@@ -94,7 +94,7 @@ export default function LineChart({
             ))}
           </div>
         </div>
-        <div className="relative mt-12 h-32 text-[15px] font-semibold" style={{ color: COLORS.ink }}>
+        <div className="relative mt-12 h-32 text-[16px] font-semibold" style={{ color: COLORS.ink }}>
           <span className="invisible">{formatValue(points[last].value)}</span>
           <span className="absolute left-0 -translate-y-1/2" style={{ top: `${y(points[last].value)}%` }}>{formatValue(points[last].value)}</span>
         </div>

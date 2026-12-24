@@ -112,7 +112,7 @@ const START: Topic[] = [
     group: "start",
     question: HOME_QUESTIONS.ownHome.q,
     asks: ["use my own numbers", "enter my own house", "add my property", "can i put in my own figures", "try it with my home", "type in my numbers", "evaluate my house", "analyze my property", "where do i enter my numbers", "type in my price and rent", "change the numbers"],
-    answer: [HOME_QUESTIONS.ownHome.a, "In the dashboard, Investment has all the numbers in one place. Anything you haven't changed is marked, so you can see what is still a starting value."],
+    answer: [HOME_QUESTIONS.ownHome.a, "In the dashboard, Investment has all the numbers in one place. Each figure you change is marked, so you can see which ones are still starting values."],
     links: [{ label: "Enter my numbers", view: "financial" }],
     next: ["where-do-i-find-my-numbers", "is-my-data-saved", "reset-the-numbers"],
   },

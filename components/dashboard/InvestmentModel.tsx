@@ -13,10 +13,12 @@
 
 import { memo, type ReactNode } from "react";
 import { formatPercent, formatSignedPercent } from "../../lib/chartScale";
+import { WORKSPACE_ANCHORS } from "../../lib/workspaceNav";
 import AffordabilityCheck from "./AffordabilityCheck";
 import { DeferredAssumptions, useAssumptions } from "./AssumptionsContext";
 import CapitalVsReturn from "./CapitalVsReturn";
 import { Card, StatTile, type Tone } from "./cards";
+import Fold from "./Fold";
 import InvestmentBreakdown from "./InvestmentBreakdown";
 import { formatPayback } from "./ModelResults";
 import ModelWorkspace from "./ModelWorkspace";
@@ -116,12 +118,20 @@ const BehindTheResults = memo(function BehindTheResults({ onNavigate }: Pick<Pan
         <MonthlyRentSplit metrics={metrics} />
         <CapitalVsReturn summary={metrics.capitalReturn} />
       </div>
-      <ReturnMeasures metrics={metrics} />
-      <div className="grid lg:grid-cols-2 gap-4">
-        <PurchaseCostBreakdown />
-        <AffordabilityCheck />
+      <div className={SPACE.folds}>
+        <Fold id={WORKSPACE_ANCHORS.affordability} title="Cash to buy, and whether you can afford it" detail="What you need on the day, then your income and debts against this home">
+          <div className="grid lg:grid-cols-2 gap-4">
+            <PurchaseCostBreakdown />
+            <AffordabilityCheck />
+          </div>
+        </Fold>
+        <Fold title="Returns and mortgage cover" detail="Return before and after costs, how far the rent covers the mortgage, and how much of the year it must be rented">
+          <ReturnMeasures metrics={metrics} />
+        </Fold>
+        <Fold title="Full statements" detail="Purchase, financing, rent and the long-term projection, line by line">
+          <InvestmentBreakdown metrics={metrics} />
+        </Fold>
       </div>
-      <InvestmentBreakdown metrics={metrics} />
       <OtherViews onNavigate={onNavigate} />
     </div>
   );

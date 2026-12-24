@@ -27,15 +27,16 @@ export default function DisclaimerBanner({ variant, onDark = false }: Disclaimer
   const muted = onDark ? ON_DARK_MUTED : COLORS.inkMuted;
   const line = onDark ? ON_DARK_LINE : COLORS.hairline;
   const fontFamily = onDark ? "inherit" : FONT_FAMILY.body;
+  const size = onDark ? "text-[14px]" : "text-[13px]";
   if (variant === "compact") {
     return (
-      <p className="text-[13px] leading-normal" style={{ color: muted, fontFamily }}>
+      <p className={`${size} leading-normal`} style={{ color: muted, fontFamily }}>
         {COMPACT_TEXT}
       </p>
     );
   }
   return (
-    <div className="text-[13px] leading-relaxed p-4 rounded-sm border" style={{ color: muted, borderColor: line, fontFamily }}>
+    <div className={`${size} leading-relaxed p-4 rounded-sm border`} style={{ color: muted, borderColor: line, fontFamily }}>
       {FULL_TEXT}
     </div>
   );

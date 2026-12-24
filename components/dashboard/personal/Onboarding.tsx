@@ -89,7 +89,7 @@ export default function Onboarding({ setup, onClosed, onOpenHome, onExploreSampl
           home={home}
           onBack={back}
           onFixHome={() => goTo("property")}
-          onDone={() => close("done", "Setup finished. You can change any of it under Your workspace.")}
+          onDone={() => close("done", "Setup finished. You can change any of it under Your settings.")}
           onOpenHome={(id) => {
             close("done", "Setup finished.");
             onOpenHome(id);
@@ -100,10 +100,10 @@ export default function Onboarding({ setup, onClosed, onOpenHome, onExploreSampl
   };
 
   return (
-    <section aria-labelledby="setup-title" className="ws-enter ws-panel no-print p-4 md:p-6">
+    <section aria-labelledby="setup-title" className="ws-enter ws-panel no-print p-4 md:p-5">
       <div className="flex flex-wrap items-center justify-between gap-4 mb-5">
         <BrandWordmark height={18} onDark />
-        <TextAction onClick={() => close("dismissed", "Setup put away. You can start it again under Your workspace.")}>Finish later</TextAction>
+        <TextAction onClick={() => close("dismissed", "Setup put away. You can start it again under Your settings.")}>Finish later</TextAction>
       </div>
       <p className="mb-2" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Step {place} of {ONBOARDING_STEPS.length}</p>
       <div aria-hidden="true" className="mb-6"><Meter thin percent={(place / ONBOARDING_STEPS.length) * 100} /></div>

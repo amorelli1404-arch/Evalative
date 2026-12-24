@@ -3,7 +3,7 @@
 /**
  * components/dashboard/personal/ProfileView.tsx
  *
- * "Your workspace": the name, photo, goals and first home the dashboard is
+ * "Your settings": the name, photo, goals and first home the dashboard is
  * arranged around. Each change is saved as it is made (text when its field
  * is left), announced, and confirmed in the card it was made in. All of it
  * is kept in this browser.

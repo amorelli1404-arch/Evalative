@@ -14,7 +14,6 @@ import type { ReactNode } from "react";
 import { formatPercent, formatSignedPercent } from "../../lib/chartScale";
 import { houseNumber, type PropertyRecord } from "../../lib/propertyRecords";
 import { formatAsOf } from "../../lib/sourceMeta";
-import { Reveal } from "./motion";
 import { StatusDot } from "./states";
 import { COLORS, TYPE, alpha } from "./theme";
 import { formatCurrency, formatEstimate, formatSignedCurrency } from "./ui";
@@ -125,7 +124,7 @@ function Card({ record, isWide, onOpen }: { record: PropertyRecord; isWide: bool
         <div className="absolute right-3 bottom-3 z-[2]"><PhotoButton photo={photo} title={record.title} /></div>
       </div>
 
-      <div className={`flex flex-col flex-1 ${isWide ? "p-4 md:p-6" : "p-4 md:p-5"}`}>
+      <div className={`flex flex-col flex-1 ${isWide ? "p-4 md:p-5" : "p-4 md:p-5"}`}>
         <h3 style={{ ...TYPE.subTitle, color: COLORS.ink }}>
           {/* Stretched over the whole card, so the photograph opens the property too. */}
           <button type="button" onClick={() => onOpen(record, "overview")} className="ws-property-link text-left">{record.title}</button>
@@ -162,9 +161,9 @@ export default function PropertyCards({ records, onOpen }: { records: readonly P
   return (
     <ul className={`grid gap-4 ${columns}`} aria-label="Your properties">
       {records.map((record, index) => (
-        <Reveal as="li" key={record.id} index={index}>
+        <li key={record.id}>
           <Card record={record} isWide={records.length === 1} onOpen={onOpen} />
-        </Reveal>
+        </li>
       ))}
     </ul>
   );

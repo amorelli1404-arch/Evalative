@@ -33,6 +33,7 @@ import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { DataTable, Disclosure, Eyebrow, SourceNote, TextAction, type DataTableColumn } from "./ui";
 import type { SavedScenarios } from "./useSavedScenarios";
 import { useIsSampleHome } from "./workspace/useOpenProperty";
+import { WORKSPACE_ANCHORS } from "../../lib/workspaceNav";
 
 interface InputSource {
   key: InputProvenance;
@@ -53,7 +54,7 @@ const LABEL_COLUMN_PX = 170;
 const SCENARIO_COLUMN_PX = 140;
 
 /** Where the simulator's "Save or compare" leads: this section, with the cursor in its name field. */
-export const SCENARIO_COMPARISON_ID = "view-scenario-comparison";
+export const SCENARIO_COMPARISON_ID = WORKSPACE_ANCHORS.savedScenarios;
 export const SAVE_CURRENT_FIELD_ID = "save-current-scenario";
 
 /** Color and wording for a difference; the words carry the meaning on their own. */
@@ -69,7 +70,7 @@ function MetricCell({ column, metric }: { column: ScenarioColumn; metric: Scenar
     <span className="block">
       <span className="block" style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{formatMetricValue(metric.unit, column.outcome[metric.key])}</span>
       {diff && diff.delta !== null && (
-        <span className="block text-[13px] mt-0.5" style={{ fontFamily: FONT_FAMILY.body, color: tone.color }}>
+        <span className="block text-[14px] mt-0.5" style={{ fontFamily: FONT_FAMILY.body, color: tone.color }}>
           {formatMetricDelta(metric.unit, diff.delta)}{tone.word}
         </span>
       )}
@@ -88,9 +89,9 @@ function ChangedInputs({ column, onLoad, onRemove }: { column: ScenarioColumn; o
         </span>
       </div>
       {column.changedInputs.length === 0 ? (
-        <p className="mt-1 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>The same as your figures now.</p>
+        <p className="mt-1 text-[14px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>The same as your figures now.</p>
       ) : (
-        <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-[13px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+        <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-[14px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           {column.changedInputs.map((input) => (
             <li key={input.key}>
               {input.label}: <span style={{ fontFamily: FONT_FAMILY.mono, color: COLORS.ink }}>{formatAssumption(input.key, input.to)}</span>{" "}
@@ -115,11 +116,11 @@ function InputSources() {
           return (
             <div key={key}>
               <Eyebrow className="mb-1">{title}</Eyebrow>
-              <p className="text-[13px] mb-2">{description}</p>
+              <p className="text-[14px] mb-2">{description}</p>
               {inputs.length === 0 ? (
-                <p className="text-[13px]">None right now.</p>
+                <p className="text-[14px]">None right now.</p>
               ) : (
-                <ul className="flex flex-col gap-1 text-[13px]">
+                <ul className="flex flex-col gap-1 text-[14px]">
                   {inputs.map((input) => (
                     <li key={input} className="flex justify-between gap-3">
                       {ASSUMPTION_LABEL[input]}

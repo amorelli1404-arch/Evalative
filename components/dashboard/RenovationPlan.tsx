@@ -13,6 +13,7 @@ import { useRef } from "react";
 import { MAX_MONTHS_OF_WORK, planVerdict } from "../../lib/renovationPlan";
 import { Card, ChangingFigure, StatGrid, StatTile, signTone } from "./cards";
 import styles from "./renovationComparison.module.css";
+import Fold from "./Fold";
 import { COLORS, TYPE, alpha, inkFill } from "./theme";
 import { NumberField, PrimaryButton, formatCurrency, formatSignedCurrency, formatSignedPercent } from "./ui";
 import type { RenovationPlanState } from "./useRenovationPlan";
@@ -140,7 +141,9 @@ export default function RenovationPlan({ plan }: { plan: RenovationPlanState }) 
   return (
     <>
       <PlanCard plan={plan} />
-      <BudgetCard plan={plan} />
+      <Fold title="Best use of a budget" detail="Which projects gain the most within the amount you set">
+        <BudgetCard plan={plan} />
+      </Fold>
     </>
   );
 }

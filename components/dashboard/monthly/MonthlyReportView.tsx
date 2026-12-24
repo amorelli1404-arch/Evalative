@@ -13,7 +13,6 @@ import { useCallback, useId, useMemo, useState } from "react";
 import { formatMonthName } from "../../../lib/marketHistory";
 import { MONTHLY_REPORT_TITLE, buildMonthlyDocument, monthOf, type MonthlyReport } from "../../../lib/monthlyReport";
 import { Notice } from "../cards";
-import { Reveal } from "../motion";
 import type { PanelProps } from "../PremiumDashboard";
 import styles from "../reportStudio.module.css";
 import { EmptyState, LoadingState } from "../states";
@@ -100,7 +99,7 @@ function ReportReader({ reports, isKept, isAccountIncomplete }: MonthlyReportsSt
         <Notices isKept={isKept} isAccountIncomplete={isAccountIncomplete && isCurrentMonth && canConnect} />
       </aside>
       <div className={`min-w-0 ${styles.preview}`}>
-        <Reveal><div className={styles.sheet} style={{ boxShadow: SHADOW.sheet }}><MonthlyPaper report={paper} /></div></Reveal>
+        <div className={styles.sheet} style={{ boxShadow: SHADOW.sheet }}><MonthlyPaper report={paper} /></div>
       </div>
       {isPrinting && <MonthlyPrintLayer report={paper} onDone={finishPrinting} />}
     </div>

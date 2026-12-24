@@ -37,7 +37,7 @@ export default function ProvenanceTag({ kind, label, className = "" }: Provenanc
   return (
     <span
       className={`inline-flex items-center gap-1 whitespace-nowrap px-1.5 py-px ${className}`}
-      style={{ ...TYPE.eyebrow, fontSize: "12px", lineHeight: 1.4, color: style.color, borderRadius: 6, border: `1px ${style.borderStyle} ${alpha(style.color, 0.5)}` }}
+      style={{ ...TYPE.eyebrow, fontSize: "14px", lineHeight: 1.4, color: style.color, borderRadius: 6, border: `1px ${style.borderStyle} ${alpha(style.color, 0.5)}` }}
     >
       <span aria-hidden="true">{style.mark}</span>
       {label ?? style.label}

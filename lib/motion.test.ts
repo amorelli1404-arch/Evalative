@@ -156,7 +156,7 @@ function sizeRange(fontSize: string): [number, number] {
 describe("type scale", () => {
   test("every role is the size the scale sets, on a phone and on a desktop", () => {
     expect(sizeRange(TYPE.pageTitle.fontSize)).toEqual([26, 36]);
-    expect(sizeRange(TYPE.viewTitle.fontSize)).toEqual([26, 36]);
+    expect(sizeRange(TYPE.viewTitle.fontSize)).toEqual([24, 30]);
     expect(sizeRange(TYPE.sectionTitle.fontSize)).toEqual([19, 22]);
     expect(sizeRange(TYPE.subTitle.fontSize)).toEqual([17, 17]);
     expect(sizeRange(TYPE.heroFigure.fontSize)).toEqual([30, 38]);

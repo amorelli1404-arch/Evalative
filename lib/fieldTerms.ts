@@ -17,7 +17,7 @@ export interface FieldTerm {
 }
 
 export const FIELD_TERMS: Partial<Record<AssumptionKey, FieldTerm>> = {
-  holdingYears: { term: "holdingPeriod", question: "What are the years you keep it?" },
+  holdingYears: { term: "holdingPeriod", question: "What is the expected time in the home?" },
   annualAppreciationPercent: { term: "appreciation", question: "What is home price growth?" },
   closingCostPercent: { term: "closingCosts", question: "What are closing costs?" },
   sellingCostPercent: { term: "sellingCosts", question: "What are selling costs?" },

@@ -113,7 +113,7 @@ const GRID_COLUMNS: DataTableColumn<GridRow>[] = [
     cell: ({ comparable: c }) => (
       <span style={{ color: c.within_adjustment_guidelines ? COLORS.inkMuted : COLORS.ochre }}>
         {formatPercent(c.net_adjustment_pct)} / {c.gross_adjustment_pct.toFixed(1)}%
-        {!c.within_adjustment_guidelines && <span className="block text-[13px]" style={{ fontFamily: FONT_FAMILY.body }}>beyond guidelines</span>}
+        {!c.within_adjustment_guidelines && <span className="block text-[14px]" style={{ fontFamily: FONT_FAMILY.body }}>beyond guidelines</span>}
       </span>
     ),
   },
@@ -146,7 +146,7 @@ export function AdjustedComparisonGrid({ sales, isDemo = false }: { sales: Sales
       <Grid sales={sales} />
       <div>
         <SourceNote>{timeAdjustmentLabel(sales.time_adjustment_source)} Prices are asking prices, not completed sales.</SourceNote>
-        <Disclosure summary="How each listing is adjusted, counted">
+        <Disclosure summary="How each listing is adjusted and counted">
           Each listing is adjusted toward this home, the way an appraiser&apos;s sales grid works. Market: its price is moved by
           how much the local price index has changed since it was listed. Size: differences of {RULES.glaToleranceSqft} sq ft or
           more are valued at {RULES.glaSharePercentOfPricePerSqft}% of the listings&apos; typical price per sq ft (land and fixed

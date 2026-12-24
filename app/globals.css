@@ -484,8 +484,8 @@ html.motion-ok [data-rise]:focus-within {
   --ws-line: #293744;
   --ws-line-strong: #3F5060;
   --ws-ink: #F1F5F9;
-  --ws-ink-muted: #A4B1BF;
-  --ws-ink-faint: #8D9BA9;
+  --ws-ink-muted: #B4C0CC;
+  --ws-ink-faint: #9BA9B6;
   --ws-accent: #8CC8EF;
   --ws-accent-strong: #A9D7F5;
   --ws-accent-soft: #17303F;
@@ -528,8 +528,8 @@ html.motion-ok [data-rise]:focus-within {
   --ws-header-h: var(--ws-bar-h);
 
   /* Two corners: controls, and the panels that hold them. */
-  --ws-radius: 10px;
-  --ws-radius-panel: 14px;
+  --ws-radius: 8px;
+  --ws-radius-panel: 10px;
   --ws-shadow-panel: 0 1px 0 rgba(255, 255, 255, 0.025) inset;
 }
 @media (min-width: 1024px) {
@@ -681,16 +681,7 @@ html.motion-ok [data-rise]:focus-within {
   border-radius: var(--ws-radius-panel);
   box-shadow: var(--ws-shadow-panel);
 }
-@media (prefers-reduced-motion: reduce) {
-  .ws-reveal {
-    transform: none !important; /* it only fades */
-  }
-}
 @media print {
-  .ws-reveal {
-    opacity: 1 !important;
-    transform: none !important;
-  }
   .ws-panel {
     box-shadow: none !important;
   }
@@ -1012,7 +1003,7 @@ html[data-other-view] [data-view-content="unread"] {
 .ws-disclosure summary:hover {
   color: var(--ws-ink) !important;
 }
-.ws-disclosure[open] .ws-disclosure-mark {
+.ws-disclosure[open] > summary .ws-disclosure-mark {
   transform: rotate(45deg);
 }
 .ws-disclosure[open] > :not(summary) {
@@ -1032,6 +1023,10 @@ html[data-other-view] [data-view-content="unread"] {
   }
   .ws-disclosure[open]::details-content {
     height: auto;
+  }
+  /* Opened by a link that scrolls to it (openFoldsAt). */
+  .ws-disclosure[data-instant]::details-content {
+    transition: none;
   }
 }
 /* Opened just before printing (useOpenForPrint), so it must not slide open. */
@@ -1216,7 +1211,7 @@ a.ws-row:active,
     content: attr(data-label);
     flex: none;
     text-align: left;
-    font-size: 13px;
+    font-size: 14px;
     color: var(--ws-ink-muted);
   }
 }
@@ -1332,14 +1327,9 @@ a.ws-row:active,
  * sidebar, the top bar and the home's figures as solid dark panels over it.
  * ------------------------------------------------------------------- */
 :root {
-  --ws-stage-h: 62vh;
+  --ws-photo-h: 380px;
   /* Solid enough that small muted type stays readable over a white wall in the sun. */
   --ws-glass: rgba(17, 26, 35, 0.95);
-}
-@media (min-width: 1280px) {
-  :root {
-    --ws-stage-h: clamp(700px, calc(100vh - var(--ws-header-h) - var(--ws-gap)), 980px);
-  }
 }
 .ws-frame {
   position: relative;
@@ -1354,7 +1344,7 @@ main:has(.ws-backdrop) {
   z-index: -1;
   top: 0;
   inset-inline: min(0px, calc((1680px - 100vw) / 2));
-  height: 62vh;
+  height: calc(var(--ws-header-h) + var(--ws-photo-h));
   overflow: hidden;
 }
 .ws-backdrop-photo {
@@ -1374,9 +1364,6 @@ main:has(.ws-backdrop) {
     linear-gradient(100deg, rgba(11, 17, 24, 0.7) 0%, rgba(11, 17, 24, 0.42) 50%, rgba(11, 17, 24, 0.1) 100%);
 }
 @media (min-width: 1280px) {
-  .ws-backdrop {
-    height: calc(var(--ws-header-h) + var(--ws-stage-h) * 0.86);
-  }
   .ws-backdrop-scrim {
     background-image:
       linear-gradient(to top, var(--ws-canvas) 0%, rgba(11, 17, 24, 0) 26%),
@@ -1426,8 +1413,7 @@ main:has(.ws-backdrop) {
   flex-direction: column;
   align-items: flex-start;
   justify-content: flex-end;
-  min-height: calc(62vh - 250px);
-  padding-bottom: 20px;
+  padding: 8px 0 12px;
   text-shadow: 0 1px 18px rgba(11, 17, 24, 0.55);
 }
 .ws-stage-crumbs {
@@ -1456,6 +1442,8 @@ main:has(.ws-backdrop) {
     align-items: start;
   }
   .ws-stage-header,
+  .ws-stage-facts,
+  .ws-stage-tools,
   .ws-stage-path {
     grid-column: 1 / -1;
   }
@@ -1466,35 +1454,34 @@ main:has(.ws-backdrop) {
 @media (min-width: 1280px) {
   .ws-stage {
     display: grid;
-    grid-template-columns: minmax(270px, 304px) minmax(0, 1fr) minmax(290px, 320px);
-    grid-template-rows: 1fr auto;
-    min-height: var(--ws-stage-h);
+    grid-template-columns: minmax(290px, 330px) minmax(0, 1fr) minmax(300px, 340px);
+    align-items: start;
   }
   .ws-stage-header {
     grid-area: 1 / 1 / 2 / 3;
-    justify-content: flex-start;
-    min-height: 0;
-    padding: 8px 0 24px 4px;
+    align-self: center;
+    padding: 8px 0 8px 4px;
+  }
+  .ws-stage-facts {
+    grid-area: 1 / 3;
+  }
+  .ws-stage-tools {
+    grid-area: 2 / 1 / 3 / 4;
   }
   .ws-stage-left {
-    grid-area: 2 / 1;
+    grid-area: 3 / 1;
   }
   .ws-stage-path {
-    grid-area: 2 / 2;
-    align-self: end;
+    grid-area: 3 / 2;
   }
   .ws-stage-right {
-    grid-area: 1 / 3 / 3 / 4;
+    grid-area: 3 / 3;
   }
   .ws-stage-map {
     height: 168px;
   }
-  .ws-stage--empty {
-    min-height: 460px;
-  }
   .ws-stage--empty .ws-stage-left {
-    grid-column: 1 / 3;
-    max-width: 420px;
+    grid-column: 1 / -1;
   }
 }
 
@@ -1823,8 +1810,8 @@ main:has(.ws-backdrop) {
   flex: none;
   padding: 2px 7px;
   font-family: inherit;
-  font-size: 12px;
-  line-height: 1.5;
+  font-size: 14px;
+  line-height: 1.4;
   color: var(--ws-ink-muted);
   background-color: var(--ws-raised);
   border: 1px solid var(--ws-line);
@@ -2611,5 +2598,73 @@ main:has(.ws-backdrop) {
   .ws-property:hover .ws-property-photo,
   .ws-property:hover .ws-plate > span {
     transform: scale(1.035);
+  }
+}
+
+/* The one button of a decision page: it opens the figures behind the answer. */
+.ws-edit {
+  margin: 0;
+}
+.ws-disclosure.ws-edit > .ws-edit-button {
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--ws-canvas);
+  background-color: var(--ws-accent);
+  border-radius: var(--ws-radius);
+  transition: background-color var(--ws-fast) ease;
+}
+.ws-disclosure.ws-edit > .ws-edit-button:hover {
+  color: var(--ws-canvas) !important;
+  background-color: var(--ws-accent-strong);
+}
+.ws-edit-mark {
+  transition: transform var(--ws-base) ease;
+}
+.ws-edit[open] .ws-edit-mark {
+  transform: rotate(180deg);
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-edit-mark {
+    transition: none;
+  }
+}
+
+/* A part of a view behind one row (components/dashboard/Fold.tsx). */
+.ws-fold-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  min-height: 60px;
+  padding: 10px 16px;
+  background-color: var(--ws-paper);
+  border: 1px solid var(--ws-line);
+  border-radius: var(--ws-radius-panel);
+  transition: background-color var(--ws-fast) ease, border-color var(--ws-fast) ease;
+}
+.ws-fold-head:hover {
+  background-color: var(--ws-raised);
+  border-color: var(--ws-line-strong);
+}
+.ws-fold-mark {
+  display: inline-flex;
+  flex: none;
+  color: var(--ws-accent);
+  transform: rotate(90deg);
+  transition: transform var(--ws-base) ease;
+}
+.ws-fold[open] > .ws-fold-head .ws-fold-mark {
+  transform: rotate(-90deg);
+}
+.ws-fold-body {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 12px 0 16px;
+}
+@media (prefers-reduced-motion: reduce) {
+  .ws-fold-mark {
+    transition: none;
   }
 }

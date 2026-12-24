@@ -61,7 +61,7 @@ const AXIS_GAP = 12;
 const DOMAIN_PADDING = 0.12;
 const PX_PER_TICK = 90;
 /** Average width of a character in a marker label, on the wide side. */
-const LABEL_CHAR_PX = 7;
+const LABEL_CHAR_PX = 7.5;
 /** The most any dot waits to appear, so a long list has settled when an entrance should be over. */
 const STAGGER_MAX_MS = ENTRANCE_TOTAL_MS - SLIDE_MS;
 
@@ -83,7 +83,7 @@ function MarkerLine({ marker, text, label, row, x, axisY }: MarkerLineProps) {
   return (
     <g className={styles.mark} style={slideTo(x)}>
       <line x1={0} x2={0} y1={labelY + 5} y2={axisY} stroke={marker.color} strokeWidth="1.5" strokeDasharray={marker.dashed ? "3 3" : undefined} />
-      <text x={label.x - x} y={labelY} textAnchor={label.side === "left" ? "end" : "start"} fontSize="13" fontFamily={FONT_FAMILY.body} fill={marker.color}>
+      <text x={label.x - x} y={labelY} textAnchor={label.side === "left" ? "end" : "start"} fontSize="14" fontFamily={FONT_FAMILY.body} fill={marker.color}>
         {text}
       </text>
     </g>

@@ -23,7 +23,7 @@ import { useInvestmentMetricsSource } from "./usePropertyData";
 import { Card, Notice, StatGrid, StatTile, signTone, type Tone } from "./cards";
 import { COLORS, SPACE, TYPE } from "./theme";
 import { ApiError, type InvestmentMetrics as InvestmentMetricsData } from "../../lib/api/client";
-import { Disclosure, RangeField, SectionHeader, formatCurrency, formatEstimate } from "./ui";
+import { Disclosure, RangeField, formatCurrency, formatEstimate } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
 /** Yields and rates are shown to two decimals here. */
@@ -170,7 +170,7 @@ function MetricsPanels({ metrics, isDemo, downPaymentPct }: { metrics: Investmen
   );
 }
 
-export default function InvestmentMetrics({ onNavigate, isSynced = false }: PanelProps & { isSynced?: boolean }) {
+export default function InvestmentMetrics({ onNavigate }: PanelProps) {
   const [downPaymentPct, setDownPaymentPct] = useState(20);
   const sourced = useInvestmentMetricsSource(useDebouncedValue(downPaymentPct));
   const { error } = sourced;
@@ -179,12 +179,7 @@ export default function InvestmentMetrics({ onNavigate, isSynced = false }: Pane
 
   return (
     <div>
-      <SectionHeader
-        className="mb-4"
-        eyebrow={isSynced ? "This property's live data" : undefined}
-        title="For investors: more measures"
-        description="The measures investors use, worked out from this home's value and rent estimate."
-      />
+      <p className="mb-4" style={{ ...TYPE.body, color: COLORS.inkMuted }}>The measures investors use, worked out from this home&apos;s value and rent estimate.</p>
       <Card>
         {noRentEstimateYet ? (
           <Notice title="No rent estimate is available for this property yet">

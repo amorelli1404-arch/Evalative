@@ -72,7 +72,7 @@ export function RateTracking({ rates, homeValue, isDemo = false }: { rates: Mort
 
   return (
     <div className="grid lg:grid-cols-2 gap-4 items-start">
-      <Card titleId="rate-history-title" title="30-year fixed rate" description={`The national average over the last ${rates.points.length} weeks.`}>
+      <Card titleId="rate-history-title" title="30-year mortgage rate over time" description={`The national average over the last ${rates.points.length} weeks.`}>
         <div className="mb-4">
           <TrendChart
             points={rates.points.map((p) => ({ label: formatWeek(p.week_ending), value: p.rate_percent }))}

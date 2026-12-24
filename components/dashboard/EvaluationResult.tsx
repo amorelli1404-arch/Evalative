@@ -22,7 +22,7 @@ export default function EvaluationResult({ result, onOpenReports }: { result: Ev
   const confidencePercent = Math.round(Number(result.confidence_score) * 100);
   const needsMortgageInfo = result.verdict === "insufficient_data" && result.key_driver === "missing_current_mortgage_data";
   return (
-    <div className="ws-panel p-4 md:p-6">
+    <div className="ws-panel p-4 md:p-5">
       <p style={{ ...TYPE.fieldLabel, color: COLORS.inkMuted }}>{card.verdict_line}</p>
       <p className="mt-1" style={{ ...TYPE.figureLarge, lineHeight: 1.2, color: SENTIMENT_STYLE[VERDICT_SENTIMENT[result.verdict as Verdict] ?? "neutral"].fg }}>{card.number_line}</p>
       <p className="mt-3" style={{ ...TYPE.body, color: COLORS.ink }}>{card.reason_text}</p>

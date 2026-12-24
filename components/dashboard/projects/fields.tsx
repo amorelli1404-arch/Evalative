@@ -15,8 +15,8 @@ import { noticeFrame } from "../states";
 import { COLORS, FONT_FAMILY, TYPE } from "../theme";
 import { INPUT_STYLE, TextAction } from "../ui";
 
-const INPUT_CLASS = "ws-input w-full min-w-0 h-11 px-3 text-[15px] border";
-const AREA_CLASS = "ws-input block w-full min-w-0 px-3 py-2.5 text-[15px] border resize-y";
+const INPUT_CLASS = "ws-input w-full min-w-0 h-11 px-3 text-[16px] border";
+const AREA_CLASS = "ws-input block w-full min-w-0 px-3 py-2.5 text-[16px] border resize-y";
 /** Sets something without a label level with the fields beside it, whose labels are above them: one line of label text and its margin. */
 export const LEVEL_WITH_FIELDS = "md:mt-[26px]";
 const LABEL_STYLE = { ...TYPE.fieldLabel, fontWeight: 400, color: COLORS.inkMuted } as const;

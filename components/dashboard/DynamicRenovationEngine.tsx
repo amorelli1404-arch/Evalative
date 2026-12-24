@@ -20,18 +20,16 @@ import { endSentence } from "../../lib/sentence";
 import { Card, ChangingFigure, StatGrid, StatTile } from "./cards";
 import { ChoiceGroup, type Choice } from "./kitchen/controls";
 import { COLORS, TYPE } from "./theme";
-import { Disclosure, EngineHeader, NumberField, SourceNote, formatCurrency } from "./ui";
+import { Disclosure, NumberField, SourceNote, formatCurrency } from "./ui";
 
 type ConstructionCosts = NonNullable<ValuationReport["construction_costs"]>;
 
 const PROJECT_CHOICES: readonly Choice<ProjectType>[] = PROJECT_TYPES.map((type) => ({ value: type, label: NATIONAL_ROI_BY_PROJECT[type].label }));
 
 const HEADER = (
-  <EngineHeader
-    title="Renovation at today's prices"
-    description="What a project costs today compared with 2024, from the government's construction cost indexes, and how much of that cost a sale is estimated to return."
-    className="mb-4"
-  />
+  <p className="mb-4" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
+    What a project costs today compared with 2024, from the government&apos;s construction cost indexes, and how much of that cost a sale is estimated to return.
+  </p>
 );
 
 function monthYear(iso: string): string {

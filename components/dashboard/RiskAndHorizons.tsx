@@ -95,7 +95,7 @@ export function Setbacks({ inputs }: { inputs: InvestmentScenarioInputs }) {
       titleId="risk-scenarios-title"
       title="If something goes wrong"
       tag="Estimate"
-      description={`What one piece of bad luck would cost you, compared with your expected case over the ${inputs.holdingYears}-year period.`}
+      description={`What one piece of bad luck would cost you, compared with your expected case over the ${inputs.holdingYears === 1 ? "year" : `${inputs.holdingYears} years`} you expect to keep the home.`}
     >
       <DataTable caption="Cost of each setback against the expected case" columns={RISK_COLUMNS} rows={buildRiskScenarios(inputs)} rowKey={(row) => row.id} minWidth={TABLE_MIN_WIDTH_PX} />
       <Disclosure summary="These are examples, not predictions">

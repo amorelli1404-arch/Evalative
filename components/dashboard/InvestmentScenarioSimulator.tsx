@@ -14,7 +14,9 @@ import { prefersReducedMotion, scrollBehaviorFor } from "../../lib/motion";
 import { scenarioMatching } from "../../lib/modelInputs";
 import { toInvestmentScenarioInputs } from "../../lib/premiumTypes";
 import type { NamedScenario } from "../../lib/scenarioCompare";
+import { WORKSPACE_ANCHORS } from "../../lib/workspaceNav";
 import { useAssumptions } from "./AssumptionsContext";
+import Fold, { openFoldsAt } from "./Fold";
 import HoldingProjection from "./HoldingProjection";
 import MarketRealityCheck from "./MarketRealityCheck";
 import ModelWorkspace from "./ModelWorkspace";
@@ -29,7 +31,9 @@ import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
 
 /** Shows the saved scenarios and puts the cursor in the field that names a new one. */
 function goToScenarioComparison() {
-  document.getElementById(SCENARIO_COMPARISON_ID)?.scrollIntoView({ block: "start", behavior: scrollBehaviorFor(prefersReducedMotion()) });
+  const comparison = document.getElementById(SCENARIO_COMPARISON_ID);
+  if (comparison) openFoldsAt(comparison);
+  comparison?.scrollIntoView({ block: "start", behavior: scrollBehaviorFor(prefersReducedMotion()) });
   document.getElementById(SAVE_CURRENT_FIELD_ID)?.focus({ preventScroll: true });
 }
 
@@ -70,10 +74,12 @@ export default function InvestmentScenarioSimulator({ scenarios }: { scenarios: 
           <Horizons inputs={inputs} />
         </div>
         {/* The reality check renders nothing until public data has loaded; the setbacks then take the full row. */}
-        <div className={styles.pair}>
-          <Setbacks inputs={inputs} />
-          <MarketRealityCheck />
-        </div>
+        <Fold id={WORKSPACE_ANCHORS.setbacks} title="What could go wrong" detail="What five setbacks would cost, and your assumptions beside market figures">
+          <div className={styles.pair}>
+            <Setbacks inputs={inputs} />
+            <MarketRealityCheck />
+          </div>
+        </Fold>
       </div>
     </div>
   );

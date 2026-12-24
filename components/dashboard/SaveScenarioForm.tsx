@@ -37,7 +37,7 @@ export default function SaveScenarioForm({ id, label, placeholder, isSecondary =
   const Button = isSecondary ? SecondaryButton : PrimaryButton;
   return (
     <form onSubmit={handleSubmit} noValidate className="no-print">
-      <label htmlFor={id} className="block text-[13px] mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{label}</label>
+      <label htmlFor={id} className="block text-[14px] mb-1.5" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>{label}</label>
       <div className="flex flex-wrap gap-3">
         <input
           id={id}
@@ -51,12 +51,12 @@ export default function SaveScenarioForm({ id, label, placeholder, isSecondary =
           }}
           aria-invalid={message?.isError || undefined}
           aria-describedby={`${id}-message`}
-          className="ws-input flex-1 min-w-[12rem] max-w-sm px-3 py-2 text-sm border"
+          className="ws-input min-h-[44px] flex-1 min-w-[12rem] max-w-sm px-3 py-2 text-[16px] border"
           style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }}
         />
         <Button type="submit" size="sm">Save scenario</Button>
       </div>
-      <p id={`${id}-message`} role="status" className="mt-1.5 text-[13px] min-h-[1rem]" style={{ fontFamily: FONT_FAMILY.body, color: message?.isError ? COLORS.clay : COLORS.moss }}>
+      <p id={`${id}-message`} role="status" className="mt-1.5 text-[14px] min-h-[1rem]" style={{ fontFamily: FONT_FAMILY.body, color: message?.isError ? COLORS.clay : COLORS.moss }}>
         {message?.text}
       </p>
     </form>

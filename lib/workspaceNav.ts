@@ -28,6 +28,8 @@ export interface WorkspaceView {
   label: string;
   /** Available on the Max plan only; the shell shows the upsell otherwise. */
   maxOnly?: boolean;
+  /** The fold it sits in on the sidebar. Views of one group follow each other. */
+  group?: string;
 }
 
 export interface WorkspaceSection {
@@ -35,6 +37,9 @@ export interface WorkspaceSection {
   label: string;
   views: readonly WorkspaceView[];
 }
+
+const SCENARIO_TOOLS = "Scenario tools";
+const RENOVATION_TOOLS = "Renovation tools";
 
 export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
   { key: "home", label: "Dashboard", views: [
@@ -69,11 +74,11 @@ export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
     key: "scenarios",
     label: "Scenarios",
     views: [
-      { key: "simulator", label: "Best and worst cases" },
-      { key: "renovation", label: "Renovation return" },
-      { key: "projects", label: "Renovation projects" },
-      { key: "kitchen", label: "Kitchen cost estimate" },
-      { key: "evaluate", label: "Ask about your home" },
+      { key: "simulator", label: "Best and worst cases", group: SCENARIO_TOOLS },
+      { key: "evaluate", label: "Ask about your home", group: SCENARIO_TOOLS },
+      { key: "renovation", label: "Renovation return", group: RENOVATION_TOOLS },
+      { key: "projects", label: "Renovation projects", group: RENOVATION_TOOLS },
+      { key: "kitchen", label: "Kitchen cost estimate", group: RENOVATION_TOOLS },
       { key: "capital_decision", label: "Compare your options", maxOnly: true },
     ],
   },
@@ -88,6 +93,22 @@ export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
   },
 ];
 
+export interface WorkspaceViewGroup {
+  /** Null for the views that stand on their own. */
+  label: string | null;
+  views: readonly WorkspaceView[];
+}
+
+/** A section's views in their order, those of one group together. */
+export function groupViews(views: readonly WorkspaceView[]): WorkspaceViewGroup[] {
+  return views.reduce<WorkspaceViewGroup[]>((groups, view) => {
+    const label = view.group ?? null;
+    const last = groups[groups.length - 1];
+    if (last && last.label === label) return [...groups.slice(0, -1), { label, views: [...last.views, view] }];
+    return [...groups, { label, views: [view] }];
+  }, []);
+}
+
 /**
  * Element ids the aliases scroll to. CombinedViews and MyProperties put them
  * on the parts they name.
@@ -96,6 +117,11 @@ export const WORKSPACE_ANCHORS = {
   metrics: "view-real-metrics",
   costAdjusted: "view-cost-adjusted",
   whatIf: "view-what-if",
+  setbacks: "view-setbacks",
+  rentalComparables: "view-rental-comparables",
+  rentTrend: "view-rent-trend",
+  affordability: "view-affordability",
+  savedScenarios: "view-scenario-comparison",
   portfolio: "view-portfolio",
 } as const;
 
@@ -104,11 +130,16 @@ export interface WorkspaceViewAlias {
   anchor: string;
 }
 
-/** Old view keys whose content now lives inside another view. */
+/** Keys that open one part of a view: old views that were merged into another, and parts that links lead to. */
 export const WORKSPACE_VIEW_ALIASES = {
   metrics: { view: "financial", anchor: WORKSPACE_ANCHORS.metrics },
   dynamic_renovation: { view: "renovation", anchor: WORKSPACE_ANCHORS.costAdjusted },
   scenario: { view: "simulator", anchor: WORKSPACE_ANCHORS.whatIf },
+  setbacks: { view: "simulator", anchor: WORKSPACE_ANCHORS.setbacks },
+  rental_comparables: { view: "rental", anchor: WORKSPACE_ANCHORS.rentalComparables },
+  rent_trend: { view: "rental", anchor: WORKSPACE_ANCHORS.rentTrend },
+  affordability: { view: "financial", anchor: WORKSPACE_ANCHORS.affordability },
+  saved_scenarios: { view: "simulator", anchor: WORKSPACE_ANCHORS.savedScenarios },
   portfolio: { view: PROPERTIES_VIEW_KEY, anchor: WORKSPACE_ANCHORS.portfolio },
 } as const satisfies Partial<Record<TabKey, WorkspaceViewAlias>>;
 
@@ -132,6 +163,11 @@ const TAB_KEY_COVERAGE: Record<Exclude<TabKey, typeof PROPERTIES_VIEW_KEY>, true
   financial: true,
   cma: true,
   scenario: true,
+  setbacks: true,
+  rental_comparables: true,
+  rent_trend: true,
+  affordability: true,
+  saved_scenarios: true,
   neighborhood: true,
   export: true,
   renovation: true,

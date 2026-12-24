@@ -10,7 +10,6 @@
 
 import { useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { packCards } from "../../../lib/packCards";
-import { Reveal } from "../motion";
 import styles from "./packedCards.module.css";
 
 /** Both as in packedCards.module.css. */
@@ -55,7 +54,7 @@ export default function PackedCards({ cards }: { cards: readonly PackedCard[] })
         const { column, rowStart, rowSpan } = places[index];
         return (
           <div key={key} data-wide={isWide} className={styles.cell} style={{ "--column": column, "--rows": `${rowStart} / span ${rowSpan}` } as CSSProperties}>
-            <div data-card={key}><Reveal>{content}</Reveal></div>
+            <div data-card={key}>{content}</div>
           </div>
         );
       })}

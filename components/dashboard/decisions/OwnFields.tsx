@@ -41,7 +41,7 @@ export function RenovationFields({ projectType, onProjectChange, inputs, edits, 
       <div className={FIELD_GRID}>
         <div className="min-w-0">
           <label className="block">
-            <span className="block mb-1.5" style={{ ...TYPE.fieldLabel, fontWeight: 400, color: COLORS.inkMuted }}>Project</span>
+            <span className="block mb-1.5" style={{ ...TYPE.fieldLabel, fontWeight: 500, color: COLORS.ink }}>Project</span>
             <select value={projectType} onChange={(event) => onProjectChange(event.target.value as ProjectType)} aria-describedby="renovation-project-note" className="ws-input w-full px-3 h-11 border" style={{ ...INPUT_STYLE, ...TYPE.body }}>
               {PROJECT_TYPES.map((type) => (
                 <option key={type} value={type}>{NATIONAL_ROI_BY_PROJECT[type].label}</option>
@@ -56,7 +56,7 @@ export function RenovationFields({ projectType, onProjectChange, inputs, edits, 
       </div>
       <AdvancedFields contents={isAlone ? "time, loan, selling costs" : "time and loan"}>
         <NumberField label="Months of work" value={inputs.monthsOfWork} step={1} min={0} max={36} onChange={edit("monthsOfWork")} note={note("monthsOfWork")} />
-        <NumberField label="Carrying cost per month ($)" value={inputs.monthlyCarryingCost} step={50} min={0} onChange={edit("monthlyCarryingCost")} note={note("monthlyCarryingCost")} />
+        <NumberField label="Monthly cost during the work ($)" value={inputs.monthlyCarryingCost} step={50} min={0} onChange={edit("monthlyCarryingCost")} note={note("monthlyCarryingCost")} />
         <NumberField label="Still owed on the loan ($)" value={inputs.loanBalance} step={1000} min={0} onChange={edit("loanBalance")} note={note("loanBalance")} />
         {isAlone && <SharedFields keys={DECISION_FIGURES.renovate_vs_sell.advanced} />}
       </AdvancedFields>
@@ -83,10 +83,10 @@ export function RefinanceFields({ inputs, edits, edit, onRollCostsChange }: Refi
       <div className={FIELD_GRID}>
         <NumberField label="Still owed ($)" value={inputs.balance} step={1000} min={0} onChange={edit("balance")} note={note("balance")} />
         <NumberField label="Current rate (%)" value={inputs.currentRatePercent} step={0.125} min={0} max={25} onChange={edit("currentRatePercent")} note={note("currentRatePercent")} />
-        <NumberField label="Years left" value={inputs.remainingYears} step={1} min={1} max={40} onChange={edit("remainingYears")} note={note("remainingYears")} />
+        <NumberField label="Years left on the loan" value={inputs.remainingYears} step={1} min={1} max={40} onChange={edit("remainingYears")} note={note("remainingYears")} />
         <NumberField label="New rate (%)" value={inputs.newRatePercent} step={0.125} min={0} max={25} onChange={edit("newRatePercent")} note={note("newRatePercent")} />
         <NumberField label="Refinancing fees ($)" value={inputs.closingCosts} step={250} min={0} onChange={edit("closingCosts")} note={note("closingCosts")} />
-        <NumberField label="Years you plan to stay" value={inputs.yearsPlanned} step={1} min={1} max={30} onChange={edit("yearsPlanned")} note={note("yearsPlanned")} />
+        <NumberField label="Expected time in the home (years)" value={inputs.yearsPlanned} step={1} min={1} max={30} onChange={edit("yearsPlanned")} note={note("yearsPlanned")} />
       </div>
       <AdvancedFields contents="new loan's length, how fees are paid">
         <NumberField label="New term (years)" value={inputs.newTermYears} step={1} min={1} max={40} onChange={edit("newTermYears")} note={note("newTermYears")} />

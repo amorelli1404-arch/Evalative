@@ -27,6 +27,7 @@ import DisclaimerBanner from "../legal/DisclaimerBanner";
 import AdjustedComparisons from "./AdjustedComparisons";
 import { useAssumptions } from "./AssumptionsContext";
 import { Card, StatGrid, StatTile } from "./cards";
+import Fold from "./Fold";
 import DistributionChart, { type DistributionDot, type DistributionMarker } from "./charts/DistributionChart";
 import { MissingFigure } from "./marketParts";
 import { PriceTrendPanel } from "./MarketTrends";
@@ -337,13 +338,17 @@ export default function PropertyValuation({ onNavigate }: PanelProps) {
               <div className={SPACE.stack}>
                 {!isOwnHome && <Characteristics kind={isDemo ? "sample" : "connected"} onNavigate={onNavigate} />}
                 <ComparablesCard data={data} isDemo={isDemo} onNavigate={onNavigate} />
-                <AdjustedComparisons />
+                <Fold title="Compared with similar homes" detail="Each asking price adjusted to match this home, then combined with the computer estimate">
+                  <AdjustedComparisons />
+                </Fold>
               </div>
             )}
           </SourcedContent>
         )}
 
-        <PriceHistory />
+        <Fold title="House prices across the state" detail="A state-wide index, quarter by quarter">
+          <PriceHistory />
+        </Fold>
         <DisclaimerBanner variant="compact" onDark />
       </div>
     </div>

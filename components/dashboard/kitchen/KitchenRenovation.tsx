@@ -31,6 +31,7 @@ import BeforeAfterPhotos from "../BeforeAfterPhotos";
 import type { PanelProps } from "../PremiumDashboard";
 import { browserStore } from "../usePersistedAssumptions";
 import { Card, Notice } from "../cards";
+import Fold from "../Fold";
 import { COLORS, SHADOW, TYPE } from "../theme";
 import { PrimaryButton, SectionHeader, SourceNote, TextAction, formatCurrency } from "../ui";
 import { useOpenProperty, type OpenProperty } from "../workspace/useOpenProperty";
@@ -59,7 +60,7 @@ function RunningTotal({ label, low, expected, high }: { label: string; low: numb
       aria-hidden="true"
     >
       <span style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{label}, expected cost</span>
-      <span className="tabular-nums" style={{ ...TYPE.figure, fontSize: "15px", fontWeight: 600, color: COLORS.ink }}>
+      <span className="tabular-nums" style={{ ...TYPE.figure, fontSize: "16px", fontWeight: 600, color: COLORS.ink }}>
         {formatCurrency(expected)}
         <span style={{ fontWeight: 400, color: COLORS.inkMuted }}> · {formatCurrency(low)}–{formatCurrency(high)}</span>
       </span>
@@ -243,7 +244,9 @@ function KitchenPlanner({ home, onNavigate }: { home: OpenProperty } & Pick<Pane
         <PhotoStage photos={photos} onAdd={(added) => setPhotos((current) => [...current, ...added])} onRemove={removePhoto} description={description} onDescription={setDescription} />
         <AssessmentStage assessment={assessment} onAssessment={setAssessment} measurements={measurements} onMeasurements={setMeasurements} onApplyScope={setConfig} />
         <ConfigStage config={config} onConfig={setConfig} />
-        <OptionComparison config={config} onConfig={setConfig} measurements={measurements} adjustments={adjustments} overrides={overrides} />
+        <Fold title="Compare options by cost" detail="The whole kitchen priced with each cabinet, countertop, floor and finish">
+          <OptionComparison config={config} onConfig={setConfig} measurements={measurements} adjustments={adjustments} overrides={overrides} />
+        </Fold>
 
         <KitchenEstimate
           estimate={estimate}
@@ -274,20 +277,30 @@ function KitchenPlanner({ home, onNavigate }: { home: OpenProperty } & Pick<Pane
           renovationCost={estimate.expected.total}
           onOpenRenovation={() => onNavigate("renovation")}
         />
-        <TimelinePanel timeline={timeline} />
-        <ComparisonPanel
-          current={{ ...outcomeOf(config, afterValue), id: "current", name: `Now · ${scopeLabel}`, isOpen: true }}
-          saved={savedOptions}
-          hasCost={hasCost}
-          hasOwnAfterValue={afterValue !== undefined}
-          onSave={saveConfiguration}
-          onOpen={openConfiguration}
-          onPutBack={canPutBack ? () => { setConfig(replaced.was); setReplaced(null); } : null}
-          onRemove={(id) => setSaved((current) => current.filter((item) => item.id !== id))}
-        />
+        {timeline.phases.length > 0 && (
+          <Fold title="How long the work takes" detail="Each stage in order, in working days">
+            <TimelinePanel timeline={timeline} />
+          </Fold>
+        )}
+        <Fold title="Save and compare kitchens" detail={savedOptions.length === 0 ? "Keep these choices, change them and see both side by side" : `${savedOptions.length} saved`}>
+          <ComparisonPanel
+            current={{ ...outcomeOf(config, afterValue), id: "current", name: `Now · ${scopeLabel}`, isOpen: true }}
+            saved={savedOptions}
+            hasCost={hasCost}
+            hasOwnAfterValue={afterValue !== undefined}
+            onSave={saveConfiguration}
+            onOpen={openConfiguration}
+            onPutBack={canPutBack ? () => { setConfig(replaced.was); setReplaced(null); } : null}
+            onRemove={(id) => setSaved((current) => current.filter((item) => item.id !== id))}
+          />
+        </Fold>
 
-        <BeforeAfterPhotos propertyId={propertyId} kind={afterPhotoKind} onKind={setAfterPhotoKind} />
-        <ConceptBrief config={config} description={description} look={look} onLook={setLook} colors={colors} onColors={setColors} />
+        <Fold title="Before and after photos" detail="Put two photos of the room side by side and slide between them">
+          <BeforeAfterPhotos propertyId={propertyId} kind={afterPhotoKind} onKind={setAfterPhotoKind} />
+        </Fold>
+        <Fold title="Describe the look" detail="A short brief of your choices for a designer">
+          <ConceptBrief config={config} description={description} look={look} onLook={setLook} colors={colors} onColors={setColors} />
+        </Fold>
         <ContractorCard onGenerate={() => setIsReportOpen(true)} />
 
         <div className="no-print">

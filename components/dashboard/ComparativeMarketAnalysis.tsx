@@ -48,7 +48,7 @@ export default function ComparativeMarketAnalysis() {
               {estimatedValue !== null ? formatEstimate(estimatedValue) : "Tick at least 1 home"}
             </span>
             {estimatedValue !== null && (
-              <p className="text-[13px] mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              <p className="text-[14px] mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
                 Average price per sq ft of the included similar homes × your {assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft.
               </p>
             )}

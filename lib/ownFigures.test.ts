@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { AssumptionKey } from "./assumptionStorage";
 import { refinanceInputsFrom, renovateVsSellInputsFrom } from "./decisions";
-import { REFINANCE_ORIGIN, RENOVATION_ORIGIN, refinanceFigureKind, renovationFigureKind, type FigureOrigin, type RefinanceField, type RenovationField } from "./ownFigures";
+import { REFINANCE_ORIGIN, RENOVATION_ORIGIN, refinanceFigureKind, renovationFigureKind, restsOnOwnFigures, sharedFiguresBehind, type FigureOrigin, type RefinanceField, type RenovationField } from "./ownFigures";
 import { DEFAULT_ASSUMPTIONS, type PropertyAssumptions } from "./premiumTypes";
 import { ASSUMPTION_KEYS, classifyAssumptions } from "./scenarioCompare";
 
@@ -82,5 +82,35 @@ describe("the mark on a renovation field", () => {
       expect(renovationFigureKind(field, {}, provenanceOf({ homeValue: 610000 }), true), field).toBe("estimate");
       expect(renovationFigureKind(field, { [field]: 1 }, UNTOUCHED, true), field).toBe("yours");
     }
+  });
+});
+
+describe("whether an answer rests on the reader's own figures", () => {
+  const NONE = { renovation: {}, refinance: {} };
+
+  it("does not count a figure the decision never reads", () => {
+    const rentTyped = provenanceOf({ monthlyRent: 3100 });
+    expect(restsOnOwnFigures("rent_vs_buy", rentTyped, NONE)).toBe(true);
+    expect(restsOnOwnFigures("refinance", rentTyped, NONE)).toBe(false);
+    expect(restsOnOwnFigures("renovate_vs_sell", rentTyped, NONE)).toBe(false);
+  });
+
+  it("counts a shared figure that a form works into one of its own", () => {
+    expect(restsOnOwnFigures("refinance", provenanceOf({ interestRatePercent: 3.1 }), NONE)).toBe(true);
+    expect(restsOnOwnFigures("renovate_vs_sell", provenanceOf({ annualInsurance: 999 }), NONE)).toBe(true);
+  });
+
+  it("counts a figure typed on the form, for that decision only", () => {
+    const edits = { renovation: {}, refinance: { newTermYears: 15 } };
+    expect(restsOnOwnFigures("refinance", UNTOUCHED, edits)).toBe(true);
+    expect(restsOnOwnFigures("renovate_vs_sell", UNTOUCHED, edits)).toBe(false);
+  });
+
+  it("is false for the untouched sample home", () => {
+    for (const id of ["rent_vs_buy", "sell_vs_rent", "renovate_vs_sell", "refinance"] as const) expect(restsOnOwnFigures(id, UNTOUCHED, NONE), id).toBe(false);
+  });
+
+  it("reads the loan behind a refinance, which its form does not ask for", () => {
+    expect([...sharedFiguresBehind("refinance")].sort()).toEqual(["downPaymentPercent", "holdingYears", "homeValue", "interestRatePercent", "loanTermYears"]);
   });
 });

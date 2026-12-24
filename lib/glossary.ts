@@ -27,7 +27,7 @@ export const GLOSSARY = {
     example: "At 3% a year, a $400,000 home is worth about $412,000 after one year.",
   },
   holdingPeriod: {
-    label: "Years you keep it",
+    label: "Expected time in the home",
     definition: "How many years you expect to keep the home before you sell it. A longer stay spreads the cost of buying and selling over more years.",
     example: "Buy this year and sell seven years from now: 7 years.",
   },

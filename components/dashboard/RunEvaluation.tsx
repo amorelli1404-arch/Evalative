@@ -156,7 +156,7 @@ function EvaluationForm({ propertyId, onNavigate }: { propertyId: string } & Pic
             event.preventDefault();
             void run(propertyId);
           }}
-          className="ws-panel lg:col-span-7 min-w-0 p-4 md:p-6 flex flex-col gap-6"
+          className="ws-panel lg:col-span-7 min-w-0 p-4 md:p-5 flex flex-col gap-6"
         >
           <div>
             <h3 id="evaluation-question-title" className="mb-3" style={{ ...TYPE.subTitle, color: COLORS.ink }}>What do you want to know?</h3>

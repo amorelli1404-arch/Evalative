@@ -19,7 +19,7 @@ export interface ModelInputGroup {
   title: string;
   /** What a first answer needs. */
   keys: readonly AssumptionKey[];
-  /** The rest, folded away under "Advanced assumptions". */
+  /** The rest, folded away under "Advanced settings". */
   advanced: readonly AssumptionKey[];
 }
 
@@ -55,14 +55,14 @@ export const MODEL_INPUT_COPY: Record<AssumptionKey, ModelInputCopy> = {
   loanTermYears: { label: "Loan term", suffix: "years" },
   downPaymentPercent: { label: "Down payment", suffix: "%" },
   annualHoa: { label: "HOA fees", prefix: "$", suffix: "/yr" },
-  annualInsurance: { label: "Insurance", prefix: "$", suffix: "/yr" },
+  annualInsurance: { label: "Home insurance", prefix: "$", suffix: "/yr" },
   annualMaintenancePercent: { label: "Upkeep, of value", suffix: "%/yr" },
-  annualPropertyTaxPercent: { label: "Property tax", suffix: "%/yr" },
+  annualPropertyTaxPercent: { label: "Property taxes", suffix: "%/yr" },
   annualAppreciationPercent: { label: "Home price growth", suffix: "%/yr" },
-  holdingYears: { label: "Years you keep it", suffix: "years" },
+  holdingYears: { label: "Expected time in the home", suffix: "years" },
   sellingCostPercent: { label: "Selling costs", suffix: "%" },
   renovationBudget: { label: "Renovation budget", prefix: "$" },
-  vacancyPercent: { label: "Empty months", suffix: "% of rent" },
+  vacancyPercent: { label: "Rent lost to empty months", suffix: "% of rent" },
   managementPercent: { label: "Property manager", suffix: "% of rent" },
   closingCostPercent: { label: "Closing costs", suffix: "% of price" },
   annualRentGrowthPercent: { label: "Rent growth", suffix: "%/yr" },

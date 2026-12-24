@@ -34,7 +34,7 @@ const LABELS: Record<Key, { label: string; format: (value: number) => string }> 
   annualMaintenancePercent: { label: "Maintenance, share of price a year", format: percent },
   annualPropertyTaxPercent: { label: "Property tax a year", format: percent },
   annualAppreciationPercent: { label: "Price growth a year", format: percent },
-  holdingYears: { label: "Years you keep it", format: yearsText },
+  holdingYears: { label: "Expected time in the home", format: yearsText },
   sellingCostPercent: { label: "Selling costs, share of sale price", format: percent },
   renovationBudget: { label: "Renovation budget", format: money },
   vacancyPercent: { label: "Rent lost to empty months", format: percent },

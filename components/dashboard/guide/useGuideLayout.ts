@@ -14,7 +14,7 @@
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { guideScrollBy, placeGuide, ringAround, type Box, type GuidePlacement } from "../../../lib/guidePlacement";
 import { prefersReducedMotion, scrollBehaviorFor } from "../../../lib/motion";
-import { boxOf, findTarget, freeArea, freeAreaAfterScroll, isPinned } from "./guideDom";
+import { boxOf, findTarget, openFoldsAround, freeArea, freeAreaAfterScroll, isPinned } from "./guideDom";
 
 /** How long a step looks for its control before it is shown in the corner. It keeps looking after that. */
 const WAIT_MS = 1200;
@@ -101,6 +101,8 @@ function track({ selector, tip, origin, onLayout, onSettled }: Tracking): () => 
   };
   const measure = (now: number) => {
     frame = window.requestAnimationFrame(measure);
+    // Only until the control is found: after that a reader may close the form again.
+    if (selector !== null && last === null) openFoldsAround(selector);
     const target = selector === null ? null : findTarget(selector);
     if (target === null) {
       last = null;

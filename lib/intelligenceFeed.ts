@@ -158,8 +158,8 @@ function rentItems(open: OpenHome, notifications: readonly Notification[]): Feed
     detail: `Now ${money(currentValue)} per month, against ${money(previousValue)} on ${formatAsOf(previousAsOf)} (${formatSignedPercent(changePercent)}).`,
     source: "RentCast rent estimate, recorded at each update",
     asOf: change.asOf,
-    view: "rental",
-    actionLabel: "See the rental view",
+    view: "rent_trend",
+    actionLabel: "See rent over time",
   }];
 }
 
@@ -206,7 +206,7 @@ function scenarioItems(scenarios: FeedWork["scenarios"], records: readonly Prope
         detail: `Monthly cash flow ${formatMetricValue("currencyPerMonth", outcome.monthlyCashFlow)}. Projected outcome ${money(outcome.projectedOutcome)} after ${formatMetricValue("years", scenario.assumptions.holdingYears)}, before tax.${startingNote(scenario.assumptions, records.find((record) => record.id === propertyId))}`,
         source: "Calculated from the figures saved with it",
         asOf: scenario.savedAt ?? null,
-        view: "simulator",
+        view: "saved_scenarios",
         actionLabel: "Compare scenarios",
       };
     }),

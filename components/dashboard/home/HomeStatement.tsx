@@ -16,6 +16,7 @@ import { homeStatement, positionInRange } from "../../../lib/homeStatement";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import AnimatedNumber from "../AnimatedNumber";
 import { useConnectedProperty } from "../AssumptionsContext";
+import Fold from "../Fold";
 import { Collapse } from "../motion";
 import { movementColor, type OpenRecord } from "../PropertyCards";
 import { COLORS, TYPE } from "../theme";
@@ -81,44 +82,46 @@ export default function HomeStatement({ record, market, onOpen }: HomeStatementP
   };
 
   return (
-    <section aria-labelledby="statement-title" className="ws-panel ws-statement ws-home-part p-4 md:p-6 grid lg:grid-cols-2 gap-x-12 gap-y-6">
-      <div>
-        <h3 ref={titleRef} tabIndex={-1} id="statement-title" style={{ ...TYPE.subTitle, color: COLORS.ink }}>What {record.title} is worth to you</h3>
-        <p className="mt-4" style={{ ...TYPE.heroFigure, color: COLORS.ink }}>{isOwn ? formatCurrency(value) : formatEstimate(value)}</p>
-        <p className="mt-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{valueLabel(record)}</p>
-        {hasRange && low !== null && high !== null && <ValueRangeRuler low={low} value={value} high={high} />}
-        <p className="mt-4 max-w-md" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-          {isOwn ? `This is the price you entered.${accountStatus === "notSwitchedOn" ? "" : " Add the home by address to compare it with a computer estimate."}` : `An computer estimate, not an appraisal.${hasRange ? " The low and high come from the same source." : ""}`}
-        </p>
-      </div>
-      <div ref={figuresRef}>
-        <dl>
-          <Line label={isOwn ? "Price you entered" : "Estimated value"}>{amount(value)}</Line>
-          <Line label="Less what you owe">
-            {owed !== null ? amount(owed) : (
-              <Unknown>
-                {isOwn
-                  ? <TextAction onClick={() => onOpen(record, "financial")}>Add your figures</TextAction>
-                  : !hasSaved && <button ref={addRef} type="button" disabled={isSaving} aria-expanded={isAdding} aria-controls={isAdding ? FORM_ID : undefined} onClick={() => setIsAdding(!isAdding)} className="ws-link" style={{ color: COLORS.ink }}>Add your mortgage</button>}
-              </Unknown>
-            )}
-          </Line>
-        </dl>
-        {!isOwn && <Collapse id={FORM_ID} isOpen={isAdding && owed === null} className="no-print"><MortgageForm propertyId={record.id} onSaved={saved} onSavingChange={setIsSaving} onLateFailure={lateFailure} onCancel={cancel} /></Collapse>}
-        <p role="status" className="no-print" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-          {hasSaved && <span className="block pb-3">{owed !== null ? "Your mortgage is saved." : <>Your mortgage is saved. The new figures have not loaded yet. <TextAction onClick={() => void reload()}>Load them again</TextAction></>}</span>}
-        </p>
-        <dl>
-          <Line label="Yours today" isTotal>{yours === null ? <Unknown /> : amount(yours)}</Line>
-          <Line label="What you paid">{paid !== null ? amount(paid) : <Unknown><TextAction onClick={() => onOpen(record, "properties")}>Add what you paid</TextAction></Unknown>}</Line>
-          {change && (
-            <Line label="Change since you bought">
-              <span style={{ color: movementColor(change.amount) }}>{change.amount === 0 ? "No change" : `${formatSignedCurrency(change.amount)} (${formatSignedPercent(change.percent)})`}</span>
+    <Fold title="Value, mortgage and what you paid" detail={`How ${formatCurrency(value)} becomes what is yours today`} isOpen={owed === null || isAdding || hasSaved} className="ws-statement ws-home-part">
+      <section aria-labelledby="statement-title" className="ws-panel p-4 md:p-5 grid lg:grid-cols-2 gap-x-12 gap-y-6">
+        <div>
+          <h3 ref={titleRef} tabIndex={-1} id="statement-title" style={{ ...TYPE.subTitle, color: COLORS.ink }}>What {record.title} is worth to you</h3>
+          <p className="mt-4" style={{ ...TYPE.heroFigure, color: COLORS.ink }}>{isOwn ? formatCurrency(value) : formatEstimate(value)}</p>
+          <p className="mt-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{valueLabel(record)}</p>
+          {hasRange && low !== null && high !== null && <ValueRangeRuler low={low} value={value} high={high} />}
+          <p className="mt-4 max-w-md" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+            {isOwn ? `This is the price you entered.${accountStatus === "notSwitchedOn" ? "" : " Add the home by address to compare it with a computer estimate."}` : `A computer estimate, not an appraisal.${hasRange ? " The low and high come from the same source." : ""}`}
+          </p>
+        </div>
+        <div ref={figuresRef}>
+          <dl>
+            <Line label={isOwn ? "Price you entered" : "Estimated value"}>{amount(value)}</Line>
+            <Line label="Less what you owe">
+              {owed !== null ? amount(owed) : (
+                <Unknown>
+                  {isOwn
+                    ? <TextAction onClick={() => onOpen(record, "financial")}>Add your figures</TextAction>
+                    : !hasSaved && <button ref={addRef} type="button" disabled={isSaving} aria-expanded={isAdding} aria-controls={isAdding ? FORM_ID : undefined} onClick={() => setIsAdding(!isAdding)} className="ws-link" style={{ color: COLORS.ink }}>Add your mortgage</button>}
+                </Unknown>
+              )}
             </Line>
-          )}
-        </dl>
-        {change && <p className="mt-2" style={{ ...TYPE.source, color: COLORS.inkMuted }}>Compares {isOwn ? "the price you entered" : "today\u2019s estimate"} with the price you paid. Improvements, selling costs and inflation are not included.</p>}
-      </div>
-    </section>
+          </dl>
+          {!isOwn && <Collapse id={FORM_ID} isOpen={isAdding && owed === null} className="no-print"><MortgageForm propertyId={record.id} onSaved={saved} onSavingChange={setIsSaving} onLateFailure={lateFailure} onCancel={cancel} /></Collapse>}
+          <p role="status" className="no-print" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+            {hasSaved && <span className="block pb-3">{owed !== null ? "Your mortgage is saved." : <>Your mortgage is saved. The new figures have not loaded yet. <TextAction onClick={() => void reload()}>Load them again</TextAction></>}</span>}
+          </p>
+          <dl>
+            <Line label="Yours today" isTotal>{yours === null ? <Unknown /> : amount(yours)}</Line>
+            <Line label="What you paid">{paid !== null ? amount(paid) : <Unknown><TextAction onClick={() => onOpen(record, "properties")}>Add what you paid</TextAction></Unknown>}</Line>
+            {change && (
+              <Line label="Change since you bought">
+                <span style={{ color: movementColor(change.amount) }}>{change.amount === 0 ? "No change" : `${formatSignedCurrency(change.amount)} (${formatSignedPercent(change.percent)})`}</span>
+              </Line>
+            )}
+          </dl>
+          {change && <p className="mt-2" style={{ ...TYPE.source, color: COLORS.inkMuted }}>Compares {isOwn ? "the price you entered" : "today\u2019s estimate"} with the price you paid. Improvements, selling costs and inflation are not included.</p>}
+        </div>
+      </section>
+    </Fold>
   );
 }

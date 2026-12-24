@@ -221,6 +221,6 @@ export function answerBeforeBuying(ctx: AdvisorContext): AnswerBody {
     method: "The open points come from the workspace's own check of what is missing. The rest is a general list.",
     sources: [ownSource(ctx)],
     gaps: ["Nothing is known about the property you may buy until you add it.", "Your income, savings and other debts are not part of these figures."],
-    actions: [{ label: "Check what you can afford", tab: "financial" }, { label: "Add or compare homes", tab: "properties" }],
+    actions: [{ label: "Check what you can afford", tab: "affordability" }, { label: "Add or compare homes", tab: "properties" }],
   };
 }

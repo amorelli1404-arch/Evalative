@@ -31,7 +31,7 @@ interface NavProps {
 function MaxMark({ view, tier }: { view: WorkspaceView; tier: DashboardTier }) {
   if (!view.maxOnly) return null;
   return (
-    <span className="ml-1.5 text-[13px]" style={{ color: tier === "max" ? COLORS.accent : COLORS.inkFaint }}>
+    <span className="ml-1.5 text-[14px]" style={{ color: tier === "max" ? COLORS.accent : COLORS.inkFaint }}>
       Max
     </span>
   );
@@ -69,7 +69,7 @@ export function BottomTabBar({ activeSection, onSelect }: Pick<NavProps, "active
                 style={{ fontFamily: FONT_FAMILY.body, color: isActive ? COLORS.accent : COLORS.inkMuted }}
               >
                 <Icon name={section.key} size={22} strokeWidth={isActive ? 1.9 : 1.6} />
-                <span className="text-[clamp(12px,3.2vw,13px)] tracking-[-0.01em] leading-none" style={{ fontWeight: isActive ? 600 : 500, color: isActive ? COLORS.ink : COLORS.inkMuted }}>{SHORT_LABEL[section.key]}</span>
+                <span className="text-[clamp(12px,3.6vw,14px)] tracking-[-0.01em] leading-none" style={{ fontWeight: isActive ? 600 : 500, color: isActive ? COLORS.ink : COLORS.inkMuted }}>{SHORT_LABEL[section.key]}</span>
               </button>
             </li>
           );

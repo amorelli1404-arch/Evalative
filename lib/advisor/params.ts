@@ -32,7 +32,7 @@ export const pointsText = (points: number): string => `${tidy(Math.abs(points))}
 function resolveYears({ years }: QuestionParams, { assumptions, limits }: ParamContext): ResolvedParams {
   if (!isNumber(years)) {
     const own = clamp(assumptions.holdingYears, limits.years);
-    return { params: { years: own }, notes: [`No number of years was given, so this uses the years you keep it in the figures: ${yearsText(own)}.`] };
+    return { params: { years: own }, notes: [`No number of years was given, so this uses your expected time in the home: ${yearsText(own)}.`] };
   }
   const settled = tidy(clamp(years, limits.years));
   const isMoved = settled !== tidy(years);

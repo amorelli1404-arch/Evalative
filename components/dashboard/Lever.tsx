@@ -93,8 +93,8 @@ export function marketNote(key: AssumptionKey, provenance: InputProvenance): str
   return undefined;
 }
 
-/** Room for the unit inside the box, from its length: the text is 13px. */
-const UNIT_CHAR_PX = 6.8;
+/** Room for the unit inside the box, from its length: the text is 14px. */
+const UNIT_CHAR_PX = 7.3;
 const UNIT_GAP_PX = 18;
 const unitSpace = (unit: string | undefined) => (unit ? unit.length * UNIT_CHAR_PX + UNIT_GAP_PX : 12);
 
@@ -107,7 +107,7 @@ export function UnitInput({ prefix, suffix, ...input }: { prefix?: string; suffi
       <input
         {...input}
         type="number"
-        className="ws-input block w-full h-11 text-[15px] text-ellipsis border tabular-nums"
+        className="ws-input block w-full h-11 text-[16px] text-ellipsis border tabular-nums"
         style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.mono, paddingLeft: prefix ? 24 : 12, paddingRight: unitSpace(suffix) }}
       />
       {prefix && <span aria-hidden="true" className={`${unit} left-3`} style={unitStyle}>{prefix}</span>}
@@ -203,6 +203,7 @@ export default function Lever({ assumptionKey, provenance }: { assumptionKey: As
   const reading = READING[assumptionKey]?.(assumptions);
   const term = FIELD_TERMS[assumptionKey];
   const note = term ? ASSUMPTION_HELP[assumptionKey] : marketNote(assumptionKey, provenance) ?? FIELD_NOTES[assumptionKey];
+  const kind = figureKindOf(provenance, isSampleHome);
   const noteId = `${id}-note`;
   const describedBy = `${id}-caption ${noteId}`;
 
@@ -214,7 +215,8 @@ export default function Lever({ assumptionKey, provenance }: { assumptionKey: As
       caption={
         <span id={`${id}-caption`} className="inline-flex flex-wrap items-center gap-x-2">
           {reading && <span className="tabular-nums" style={{ color: COLORS.ink }}>{reading}</span>}
-          <FigureMark kind={figureKindOf(provenance, isSampleHome)} />
+          {/* A sample home is named once, at the head of the form (ModelInputs.tsx). */}
+          {kind !== "sample" && <FigureMark kind={kind} />}
         </span>
       }
       box={<UnitInput id={id} prefix={copy.prefix} suffix={copy.suffix} aria-label={`${label} exact value`} aria-describedby={describedBy} step={step} min={min} max={max} {...draft} value={boxText} onFocus={() => setIsEditing(true)} onBlur={() => { setIsEditing(false); draft.onBlur(); }} />}

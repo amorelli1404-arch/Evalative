@@ -14,7 +14,6 @@ import { watchesFor } from "../../../lib/monitoring";
 import { primaryFirst } from "../../../lib/profile";
 import AccountNotice from "../AccountNotice";
 import { Card, SecondaryButton } from "../cards";
-import { Reveal } from "../motion";
 import type { PanelProps, TabKey } from "../PremiumDashboard";
 import { EmptyState, Skeleton, SkeletonShape } from "../states";
 import { COLORS, SPACE, TYPE } from "../theme";
@@ -129,8 +128,8 @@ export default function MonitoringView({ onNavigate }: PanelProps) {
             )}
             <WatchSettings home={shown} onToggle={(key) => toggle(shown.id, key)} />
           </section>
-          <Reveal><PeriodSummary homes={homes} now={now} /></Reveal>
-          <Reveal><AllHomes homes={ordered} shownId={shown.id} now={now} onSelect={pickFromTable} /></Reveal>
+          <PeriodSummary homes={homes} now={now} />
+          <AllHomes homes={ordered} shownId={shown.id} now={now} onSelect={pickFromTable} />
         </>
       )}
       <AlertsNote onNavigate={onNavigate} />

@@ -78,7 +78,7 @@ export function ValueImpactPanel(props: ValueImpactPanelProps) {
     : "The value impact appears once the estimate above has a cost.";
 
   return (
-    <section aria-label="Value and return" className="ws-panel p-4 md:p-6">
+    <section aria-label="Value and return" className="ws-panel p-4 md:p-5">
       <StageHeading number="05" title="Value and return">
         Money spent on a kitchen does not turn into the same amount of value. This compares the expected cost with what the work may add.
       </StageHeading>

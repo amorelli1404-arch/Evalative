@@ -262,7 +262,7 @@ describe("buildReportDocument", () => {
     expect(plain.rows[0]).toEqual(["Purchase price", "$425,000"]);
     expect(plain.rows.filter((r) => r[0] === "Mortgage rate")[0][1]).toBe("6.50%");
     expect(sourced.columns).toEqual(["Assumption", "Value", "Source"]);
-    expect(sourced.rows.filter((r) => r[0] === "Empty months")[0]).toEqual(["Empty months", "5.00%", "Your figure"]);
+    expect(sourced.rows.filter((r) => r[0] === "Rent lost to empty months")[0]).toEqual(["Rent lost to empty months", "5.00%", "Your figure"]);
     expect(sourced.rows[0][2]).toBe("Estimate");
   });
 
@@ -272,7 +272,7 @@ describe("buildReportDocument", () => {
       part(buildReportDocument(input({ assumptionProvenance, ...overrides })), "assumptions").tables[0].rows.filter((r) => r[0] === label)[0][2];
 
     expect(sourceOf({ isDemo: true }, "Purchase price")).toBe("Sample data");
-    expect(sourceOf({ isDemo: true }, "Empty months")).toBe("Your figure");
+    expect(sourceOf({ isDemo: true }, "Rent lost to empty months")).toBe("Your figure");
     expect(sourceOf({ isDemo: true, ownProperty: { title: "77 Cedar Ln", locality: "Boise, ID" } }, "Purchase price")).toBe("Estimate");
   });
 
@@ -581,7 +581,7 @@ describe("the sources part", () => {
     const own = sources.lists.filter((list) => list.title === "Your own figures")[0];
     const starting = sources.lists.filter((list) => list.title === "Starting values, not this property's data")[0];
 
-    expect(own.items).toContain("Empty months: 5.00%");
+    expect(own.items).toContain("Rent lost to empty months: 5.00%");
     expect(starting.items).toContain("Purchase price: $425,000");
     expect(own.items.length + starting.items.length).toBeLessThanOrEqual(ASSUMPTION_KEYS.length);
   });

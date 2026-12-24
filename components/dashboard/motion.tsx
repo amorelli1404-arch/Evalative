@@ -14,8 +14,6 @@
  *   the new view is being drawn, and a page from the server is not blank
  *   until its scripts have loaded.
  * - Collapse: a panel that slides open and shut.
- * - Reveal: a block that fades up the first time it scrolls into view,
- *   optionally staggered by its index in a group.
  *
  * Every animation ends on `transform: none`, so nothing leaves a transform
  * behind that would become the containing block for fixed-position
@@ -24,7 +22,7 @@
 
 import { AnimatePresence, MotionConfig, motion, useAnimate, type Transition } from "framer-motion";
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { DURATION_MS, ENTRANCE_RISE_PX, ENTRANCE_TOTAL_MS, INTERACTION_MS, SLIDE_MS, STAGGER_STEP_MS, staggerDelayMs } from "../../lib/motion";
+import { DURATION_MS, INTERACTION_MS, SLIDE_MS } from "../../lib/motion";
 
 /** The curves from lib/motion.ts, as Framer beziers: out for arrivals, in and out for changes of size or place. */
 export const EASE_EDITORIAL: [number, number, number, number] = [0.16, 1, 0.3, 1];
@@ -38,9 +36,6 @@ export const MARKER_MOVE: Transition = { duration: seconds(INTERACTION_MS.tab), 
 /** Where a view enters from. */
 const ENTER_CLASS = { left: "ws-in-left", right: "ws-in-side", below: "ws-in-up" } as const;
 export type EnterFrom = keyof typeof ENTER_CLASS;
-
-/** The most any staggered item waits, so the last one has settled when the entrance should be over. */
-const STAGGER_MAX_MS = ENTRANCE_TOTAL_MS - SLIDE_MS;
 
 export function WorkspaceMotion({ children }: { children: ReactNode }) {
   return (
@@ -94,31 +89,5 @@ export function Collapse({ isOpen, children, id, className }: { isOpen: boolean;
         </motion.div>
       )}
     </AnimatePresence>
-  );
-}
-
-/**
- * Written as `transform`, not as Framer's `y`: only the whole property is left to the browser to
- * move, and a block rises while the page scrolls. For less motion, .ws-reveal in app/globals.css holds it still.
- */
-const RISE_FROM = { opacity: 0, transform: `translateY(${ENTRANCE_RISE_PX}px)` };
-const RISE_TO = { opacity: 1, transform: "translateY(0px)", transitionEnd: { transform: "none" } };
-
-/** Fades a block up once, when it first comes into view. `index` staggers siblings. */
-export function Reveal({
-  children, index = 0, className, as = "div",
-}: { children: ReactNode; index?: number; className?: string; as?: "div" | "section" | "li" }) {
-  const Component = motion[as];
-  return (
-    <Component
-      // .ws-reveal prints fully visible even if the block was never scrolled to on screen.
-      className={className ? `ws-reveal ${className}` : "ws-reveal"}
-      initial={RISE_FROM}
-      whileInView={RISE_TO}
-      viewport={{ once: true, margin: "0px 0px -8% 0px" }}
-      transition={{ duration: seconds(SLIDE_MS), ease: EASE_EDITORIAL, delay: seconds(staggerDelayMs(index, STAGGER_STEP_MS, STAGGER_MAX_MS)) }}
-    >
-      {children}
-    </Component>
   );
 }

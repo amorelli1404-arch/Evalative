@@ -58,14 +58,14 @@ export default function StageHeader({ record, photo, index, count, onStep, onOpe
         <span>{record.locality || "No location recorded"}</span>
       </p>
       <StageTitle id="stage-title">{record.title}</StageTitle>
-      <div className="ws-in-up mt-4 flex flex-wrap items-center gap-2">
+      <div className="ws-in-up mt-3 flex flex-wrap items-center gap-2">
         {detail && <StageChip isWarm><Icon name="home" size={14} />{detail}</StageChip>}
         <StageChip><StatusDot color={RECORD_STATUS_COLOR[record.status]} />{record.statusLabel}{record.isActive && ", open now"}</StageChip>
         {count > 1 && <Pager title={record.title} index={index} count={count} onStep={onStep} />}
         {!photo.url && <span className="no-print"><StageChip>Example photo, not this home</StageChip></span>}
         <PhotoButton key={record.id} photo={photo} title={record.title} />
       </div>
-      <div className="ws-in-up no-print mt-5 flex flex-wrap items-center gap-x-6 gap-y-3">
+      <div className="ws-in-up no-print mt-4 flex flex-wrap items-center gap-x-6 gap-y-3">
         <PrimaryButton onClick={() => onOpen(record, "overview")}>Open the analysis</PrimaryButton>
         {isOwn
           ? <TextAction onClick={() => onOpen(record, "financial")}>{needsFigures ? "Add your figures" : "Change your figures"}</TextAction>

@@ -16,6 +16,7 @@ import BeforeAfterPhotos from "./BeforeAfterPhotos";
 import RenovationComparison from "./RenovationComparison";
 import RenovationPlan from "./RenovationPlan";
 import { Notice } from "./cards";
+import Fold from "./Fold";
 import { SectionHeader, SourceNote } from "./ui";
 import { useRenovationPlan } from "./useRenovationPlan";
 import { browserStore } from "./usePersistedAssumptions";
@@ -77,7 +78,9 @@ function RenovationReturn({ propertyId, onNavigate }: RenovationROIProps & { pro
         </SourceNote>
       </div>
 
-      <BeforeAfterPhotos propertyId={propertyId} kind={photoKind.kind} onKind={photoKind.change} kindProblem={photoKind.problem} />
+      <Fold title="Before and after photos" detail="Put two photos of a room side by side and slide between them">
+        <BeforeAfterPhotos propertyId={propertyId} kind={photoKind.kind} onKind={photoKind.change} kindProblem={photoKind.problem} />
+      </Fold>
     </div>
   );
 }

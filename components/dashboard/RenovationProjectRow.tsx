@@ -38,7 +38,7 @@ function MoneyInput({ label, name, value, onChange }: { label: string; name: str
       </span>
       <span className="relative block">
         <span aria-hidden="true" className="absolute left-3 top-1/2 -translate-y-1/2" style={{ ...TYPE.caption, color: COLORS.inkFaint }}>$</span>
-        <input type="number" step={COST_STEP} min={0} {...draft} className="ws-input w-full h-11 pl-6 pr-2 text-[15px] border tabular-nums" style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.mono }} />
+        <input type="number" step={COST_STEP} min={0} {...draft} className="ws-input w-full h-11 pl-6 pr-2 text-[16px] border tabular-nums" style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.mono }} />
       </span>
     </label>
   );
@@ -140,7 +140,7 @@ export default function RenovationProjectRow({ project, result, bar, fullAt, onP
       </div>
       <div className={styles.net}>
         <span className={`block ${styles.label}`} style={{ ...TYPE.fieldLabel, fontWeight: 400, color: COLORS.inkMuted }}>After selling costs</span>
-        <span className="block tabular-nums" style={{ ...TYPE.figure, fontSize: "15px", fontWeight: 600, color: result?.isComplete ? TONE[signTone(result.netGain)].fg : COLORS.inkMuted }}>
+        <span className="block tabular-nums" style={{ ...TYPE.figure, fontSize: "16px", fontWeight: 600, color: result?.isComplete ? TONE[signTone(result.netGain)].fg : COLORS.inkMuted }}>
           {result?.isComplete ? formatSignedCurrency(result.netGain) : "Enter both"}
         </span>
       </div>

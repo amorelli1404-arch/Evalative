@@ -79,7 +79,7 @@ function CardsSkeleton({ count }: { count: number }) {
   return (
     <div aria-hidden="true" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
       {Array.from({ length: count }, (_, i) => (
-        <div key={i} className="ws-panel flex flex-col gap-4 p-4 md:p-6">
+        <div key={i} className="ws-panel flex flex-col gap-4 p-4 md:p-5">
           <SkeletonBar width="56%" height={16} order={i} />
           <SkeletonBar width="42%" height={28} order={i} />
           <SkeletonBar width="88%" order={i + 1} />
@@ -205,10 +205,10 @@ interface EmptyStateProps {
 /** A space with nothing in it yet: says what belongs there and how to fill it. */
 export function EmptyState({ title, children, action }: EmptyStateProps) {
   return (
-    <div className="p-4 md:p-6" style={{ backgroundColor: COLORS.inset, border: `1px dashed ${COLORS.lineStrong}`, borderRadius: "var(--ws-radius-panel)" }}>
-      <p style={{ ...TYPE.subTitle, color: COLORS.ink }}>{title}</p>
-      <p className="mt-1.5 max-w-2xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{children}</p>
-      {action && <div className="mt-4">{action}</div>}
+    <div className="py-1">
+      <p style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>{title}</p>
+      <p className="mt-0.5 max-w-2xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{children}</p>
+      {action && <div className="mt-3">{action}</div>}
     </div>
   );
 }
@@ -363,7 +363,7 @@ interface DemoNoticeProps {
 /** The banner above anything running on demonstration data: the tag, one sentence and the way out of it. */
 export function DemoNotice({ children = DEMO_NOTICE_TEXT, action, className = "" }: DemoNoticeProps) {
   return (
-    <div role="note" className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3 ${className}`} style={noticeFrame(COLORS.ochre)}>
+    <div role="note" className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 ${className}`}>
       <DataTag kind="Sample data" />
       <p className="min-w-0 flex-1 basis-64" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{children}</p>
       {action && <div className="flex flex-wrap gap-x-5 gap-y-1">{action}</div>}

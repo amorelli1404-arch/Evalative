@@ -56,6 +56,8 @@ export default function PlaceCard({ record, market, marketError, onOpen, onAddAd
   const [view, setView] = useState<PlaceView>("map");
   const hasListings = market !== null && market.comparables.length > 0;
   const placed = market !== null && latitude !== null && longitude !== null;
+  // Nothing to show and no way to change that: a card would only say so.
+  if (record.status === "own" && !hasListings && onAddAddress === null) return null;
   return (
     <section aria-labelledby="place-title" className="ws-glass ws-stage-card ws-in-left ws-home-part flex flex-col" style={{ animationDelay: "var(--ws-step)" }}>
       <StageLabel id="place-title" action={placed || hasListings ? <TextAction onClick={() => onOpen(record, "cma")}>Compare</TextAction> : undefined}>Similar homes nearby</StageLabel>

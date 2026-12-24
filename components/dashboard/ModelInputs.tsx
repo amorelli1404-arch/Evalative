@@ -25,6 +25,7 @@ import SlidingTabs from "./SlidingTabs";
 import { COLORS, TYPE } from "./theme";
 import { Disclosure, formatCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
+import { useIsSampleHome } from "./workspace/useOpenProperty";
 
 const GROUP_TABS = MODEL_INPUT_GROUPS.map(({ key, title }) => ({ key, label: title }));
 /** What waits in each group's fold, in a few words. */
@@ -84,6 +85,7 @@ export default function ModelInputs({ metrics }: { metrics: WorkspaceMetrics }) 
   const { resetAssumptions } = useAssumptions();
   const { resetEdits } = useDecisionEdits();
   const provenance = useInputProvenance();
+  const isSampleHome = useIsSampleHome();
   const [chosen, setChosen] = useState<ModelInputGroupKey>("purchase");
   const untouched = ASSUMPTION_KEYS.filter((key) => provenance[key] === "model estimate").length;
 
@@ -91,9 +93,10 @@ export default function ModelInputs({ metrics }: { metrics: WorkspaceMetrics }) 
     <Card
       titleId="model-inputs-title"
       title="Your figures"
+      tag={isSampleHome && untouched > 0 ? "Sample data" : undefined}
       description={
         untouched > 0
-          ? `${untouched} of ${ASSUMPTION_KEYS.length} figures are still the ones we filled in. Check those for this home first.`
+          ? `${untouched} of ${ASSUMPTION_KEYS.length} figures are still the ones we filled in. A figure you change is marked, so check the others first.`
           : "Every figure has been set for this home."
       }
     >
