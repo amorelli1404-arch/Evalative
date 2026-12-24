@@ -141,6 +141,27 @@ test("the home page stays short", async ({ page }) => {
   }
 });
 
+test("the flight's start screen has a way back to the homepage", async ({ page }) => {
+  test.skip(!THERE, "the flight is not in public/flight");
+  await page.goto("/flight", { waitUntil: "load" });
+  const back = page.getByRole("link", { name: "Back to the homepage" });
+  // Big enough for a finger, on the screen, and clear of the name and the button at every size.
+  for (const [width, height] of [[320, 568], [390, 844], [844, 390], [768, 1024], [1280, 720], [1920, 1080]]) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(150);
+    const box = (await back.boundingBox())!;
+    const name = (await page.locator(".cover-word").boundingBox())!;
+    expect(box.height, `${width}x${height}`).toBeGreaterThan(43.9);
+    expect(box.x, `${width}x${height}`).toBeGreaterThanOrEqual(12);
+    expect(box.x + box.width, `${width}x${height}`).toBeLessThan(width);
+    expect(box.y + box.height, `${width}x${height}`).toBeLessThanOrEqual(name.y);
+  }
+  await back.focus();
+  await page.keyboard.press("Enter");
+  await expect(page).toHaveURL(/\/$/);
+  await expect(page.getByRole("link", { name: "Open the dashboard" }).first()).toBeAttached();
+});
+
 test("the flight's own page opens, starts on a press and counts sample prices only", async ({ page }) => {
   test.skip(!THERE, "the flight is not in public/flight");
   const failed: string[] = [];

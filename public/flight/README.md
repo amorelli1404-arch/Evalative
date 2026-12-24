@@ -20,5 +20,6 @@ It downloads about 11 MB, so link to it. Do not preload it on the homepage.
 
 ## Keep
 
+- On the Evalative site: the link back to the homepage on the start screen (`.cover-back` in `index.html`). It is not in the flight's own repository, so add it again after copying a newer version.
 - The 3D scene credit on screen (CC BY 4.0) and `CREDITS.txt`.
 - The words "sample prices".
