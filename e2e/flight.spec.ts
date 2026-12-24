@@ -140,3 +140,19 @@ test("the home page stays short", async ({ page }) => {
     expect(await page.evaluate(() => document.documentElement.scrollHeight), `${width} by ${height}`).toBeLessThan(limit);
   }
 });
+
+test("the flight's own page opens, starts on a press and counts sample prices only", async ({ page }) => {
+  test.skip(!THERE, "the flight is not in public/flight");
+  const failed: string[] = [];
+  page.on("pageerror", (error) => failed.push(error.message));
+  page.on("response", (response) => response.status() >= 400 && failed.push(`${response.status()} ${response.url()}`));
+  await page.goto("/flight");
+  const start = page.getByRole("button", { name: "Start the flight" });
+  await expect(page.locator("body")).toHaveClass(/\bready\b/, { timeout: 30_000 });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), "nothing wider than the screen").toBeLessThanOrEqual(0);
+  await start.click({ force: true }); // the drone goes round it all the time
+  await expect(page.locator("body")).toHaveClass(/\bflying\b/);
+  await expect(page.getByText(/of 12 items.*sample prices/)).toBeVisible({ timeout: 20_000 });
+  expect(await page.locator("body").innerText()).not.toMatch(/king county|home value|estimated value|upgrade/i);
+  expect(failed).toEqual([]);
+});

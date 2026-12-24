@@ -27,7 +27,8 @@ import "./closing/footer.css";
  * what useActiveChapter watches to hide the rail; `data-hour` keeps the
  * header dark over it (Header.tsx useHourUnderBar).
  */
-type FooterLink = { label: string; href: string };
+/** `plain`: a static page, which needs a plain <a> (a hard navigation). */
+type FooterLink = { label: string; href: string; plain?: boolean };
 
 const COLUMNS: { title: string; links: FooterLink[] }[] = [
   {
@@ -46,7 +47,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
       { label: "One-time report", href: "/property-report" },
       { label: "Sample dashboard", href: dashboardHref() },
       { label: "See a sample answer", href: "/#demo" },
-      { label: "3D flight", href: "/#flight" },
+      { label: "3D flight", href: "/flight", plain: true },
     ],
   },
   {
@@ -78,7 +79,7 @@ export default function Footer() {
                 <p className="site-footer__name">{col.title}</p>
                 <ul>
                   {col.links.map((l) => {
-                    const To = l.href.startsWith("/demo-dashboard") ? DashboardLink : Link;
+                    const To = l.plain ? "a" : l.href.startsWith("/demo-dashboard") ? DashboardLink : Link;
                     return (
                       <li key={l.label}>
                         <To href={l.href}>{l.label}</To>
@@ -104,7 +105,7 @@ export default function Footer() {
           <div>
             <p>
               Evalative is not a real-estate brokerage, lender or appraiser and does not provide financial, legal or tax advice. Figures on this site
-              come from a sample home, sample market data or numbers you type in. The home in the 3D flight and its prices are a demo.
+              come from a sample home, sample market data or numbers you type in. The 3D flight shows a demo home from a public 3D scan, with sample prices.
             </p>
             <p>© {COPYRIGHT_YEAR} Evalative</p>
           </div>

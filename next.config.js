@@ -15,6 +15,10 @@ const nextConfig = {
   async rewrites() {
     return [{ source: "/flight", destination: "/flight/index.html" }];
   },
+  async headers() {
+    // The flight's clips have a version in their names, so a browser may keep them: a new clip gets a new name.
+    return [{ source: "/flight/media/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] }];
+  },
 };
 
 module.exports = nextConfig;
