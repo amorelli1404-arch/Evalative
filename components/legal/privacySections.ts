@@ -63,7 +63,10 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
         "We use standard infrastructure providers for hosting, our database and sign-in, and will use a payment processor once paid plans open. These providers process data on our behalf under their own security and confidentiality obligations, and none of them receive your information for their own marketing use.",
         "We use standard infrastructure providers for hosting and sign-in, and will use a payment processor once paid plans open. These providers process data on our behalf under their own security and confidentiality obligations, and none of them receive your information for their own marketing use.",
       ),
-      "The sample dashboards load a photo from Unsplash and map tiles from OpenStreetMap, which see your IP address when you open those views.",
+      whenServiceIsOn(
+        "The dashboards load a photo from Unsplash and map tiles from OpenStreetMap. Both see your IP address when you open those views, and OpenStreetMap sees the area the map shows, which is the one around the home you have open.",
+        "The sample dashboards load a photo from Unsplash and map tiles from OpenStreetMap, which see your IP address when you open those views.",
+      ),
     ],
   },
   {

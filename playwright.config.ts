@@ -57,8 +57,8 @@ export default defineConfig({
   webServer: {
     command: `npm run build && npm run start -- -p ${PORT}`,
     url: baseURL,
-    // The live site is built with an address for the account service, answering or not. So are the tests:
-    // the public samples must not depend on it.
+    // Built with an address for the account service, where nothing listens: e2e/service.ts answers in its place.
+    // The public samples must not depend on it. lib/publicWording.test.ts covers a site built without one.
     env: { NEXT_PUBLIC_API_BASE_URL: "http://localhost:9" },
     reuseExistingServer: true,
     timeout: 600_000,
