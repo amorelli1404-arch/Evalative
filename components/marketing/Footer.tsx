@@ -47,7 +47,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
       { label: "One-time report", href: "/property-report" },
       { label: "Sample dashboard", href: dashboardHref() },
       { label: "See a sample answer", href: "/#demo" },
-      { label: "3D flight", href: "/flight", plain: true },
+      { label: "Home in 3D", href: "/flight", plain: true },
     ],
   },
   {
@@ -55,7 +55,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
     links: [
       { label: "How it works", href: "/#how-it-works" },
       { label: "What you can do today", href: "/#works-today" },
-      { label: "FAQ", href: "/faq" },
+      { label: "Common questions", href: "/faq" },
     ],
   },
 ];

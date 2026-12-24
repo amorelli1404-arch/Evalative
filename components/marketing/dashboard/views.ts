@@ -28,7 +28,7 @@ export const MONTHLY_COST = usd(COSTS.totalMonthlyCost);
 
 /** The page's largest figure is what is left when the home is rented out: the caption has to explain it. */
 const LEFT_OVER = Math.round(DEFAULT_ASSUMPTIONS.monthlyRent) - Math.round(COSTS.totalMonthlyCost);
-const AS_A_RENTAL = `Rent it out for ${usd(DEFAULT_ASSUMPTIONS.monthlyRent)} and you\u2019d ${LEFT_OVER < 0 ? `be ${usd(-LEFT_OVER)} short` : `have ${usd(LEFT_OVER)} left`} each month.`;
+const AS_A_RENTAL = `Rent it out for ${usd(DEFAULT_ASSUMPTIONS.monthlyRent)} and you\u2019d ${LEFT_OVER < 0 ? `still pay ${usd(-LEFT_OVER)} yourself` : `have ${usd(LEFT_OVER)} left`} each month.`;
 
 const { number, verdict } = SAMPLES.rent_vs_buy;
 const [ahead, behind] = verdict.startsWith("Buying") ? ["buying", "renting"] : ["renting", "buying"];
@@ -38,19 +38,19 @@ export const DASHBOARD_VIEWS: readonly DashboardView[] = [
     id: "capital_decision",
     tab: "Answer",
     title: "Which choice leaves you better off?",
-    text: `Four big decisions, side by side. For this sample home, ${ahead} comes out ${number.replace("+", "")} ahead of ${behind} over ${SAMPLE_HOME.years} years.`,
+    text: `Four big decisions, side by side. For this sample home, ${ahead} costs ${number.replace("+", "")} less than ${behind} over ${SAMPLE_HOME.years} years.`,
   },
   {
     id: "financial",
     tab: "Costs",
     title: "What does the home cost each month?",
-    text: `The loan, taxes, insurance and upkeep: ${MONTHLY_COST} a month here. ${AS_A_RENTAL} Move a slider and the results update.`,
+    text: `The loan, taxes, insurance and upkeep: ${MONTHLY_COST} a month here. ${AS_A_RENTAL} Change a number and the results change too.`,
   },
   {
     id: "renovation",
     tab: "Renovation",
     title: "How much of a renovation comes back when you sell?",
-    text: "Kitchens, bathrooms, additions and yards, at US average costs. Got a quote? Type it in and see what changes.",
+    text: "Kitchens, bathrooms, additions and yards, at US average costs. If a contractor gave you a price, type it in.",
   },
 ];
 

@@ -22,8 +22,8 @@ interface Feature {
 }
 
 const PRO_FEATURES: Feature[] = [
-  { title: "Monthly costs and rental return", body: "Your loan payment, taxes, insurance and upkeep, and what the home could earn as a rental." },
-  { title: "Similar homes and what-if tests", body: "Choose which similar homes count (example prices). Then try a different mortgage rate, rent or number of years." },
+  { title: "Monthly costs and rental income", body: "Your loan payment, taxes, insurance and upkeep, and what the home could earn as a rental." },
+  { title: "Similar homes, and trying new numbers", body: "Choose which similar homes count (example prices). Then try a different mortgage rate, rent or number of years." },
   { title: "Neighborhood facts", body: "Flood zone, typical incomes and rents, and how fast homes sell. Example figures." },
   { title: "What you can afford", body: "Enter your income, debts and savings to see whether a home fits your budget." },
   { title: "Kitchen cost planner", body: "Enter your kitchen's size and choices to get a cost range, and a summary to give to contractors." },
@@ -31,7 +31,7 @@ const PRO_FEATURES: Feature[] = [
 ];
 
 const MAX_FEATURES: Feature[] = [
-  { title: "Four big decisions, side by side", body: "Buy or rent, sell or rent out, renovate or sell as is, refinance or not. See the dollar difference each time." },
+  { title: "Four big decisions, side by side", body: "Buy or rent, sell or rent out, renovate or sell as is, get a new loan or keep yours. See the dollar difference each time." },
   { title: "Renovation costs, brought up to date", body: "Takes the 2024 national average cost, adds the rise in building costs since then, and shows how much might come back when you sell. Uses saved figures, not live ones." },
   { title: "What if mortgage rates change?", body: "See what the last four weeks' change in mortgage rates could mean for your home's price. You choose how strong the effect is. Uses saved rates, not live ones." },
 ];

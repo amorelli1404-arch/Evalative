@@ -37,7 +37,7 @@ export default function Methodology({ onTrySample }: { onTrySample: () => void }
         <div className="wrap">
           <div data-rise="" className="method-part">
             <p>
-              <strong>No guesswork, and no sales pitch.</strong> An answer is an estimate, as good as the numbers you put in. It isn&apos;t an appraisal or
+              <strong>Please remember:</strong> an answer is an estimate. It is only as good as the numbers you put in. It isn&apos;t an appraisal or
               financial advice.
             </p>
             {cta ? (

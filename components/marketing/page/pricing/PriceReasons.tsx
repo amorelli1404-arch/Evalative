@@ -7,9 +7,9 @@ import StaggerRise from "../../motion/StaggerRise";
 
 const REASONS: { title: string; body: string }[] = [
   {
-    title: "Paid for by you, not by commissions",
+    title: "We take no commissions",
     body:
-      "We don't sell homes, loans or renovations, and we take no commissions or referral fees. Pro and Max are priced for one household. Professionals get pricing of their own.",
+      "We don't sell homes, loans or renovations, and nobody pays us to send you to them. Pro and Max are priced for one household. Professionals get pricing of their own.",
   },
   {
     title: "Try it before you pay",
@@ -17,9 +17,9 @@ const REASONS: { title: string; body: string }[] = [
       "See how it works before you spend anything. Both sample dashboards are open to everyone, and you can type in your own numbers.",
   },
   {
-    title: "An answer you can check again",
+    title: "Why the plans are monthly",
     body:
-      "Prices, rents and mortgage rates change, and so can the right answer. That's why the plans are monthly: change a number and check again before you act.",
+      "Prices, rents and mortgage rates change, and so can the right answer. With a monthly plan you can change a number and check again before you act.",
   },
 ];
 

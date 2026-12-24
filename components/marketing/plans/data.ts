@@ -35,7 +35,7 @@ export const PLANS: readonly Plan[] = [
     name: "Pro",
     price: "$9.99",
     blurb: "For owners and buyers who want all the numbers behind a home.",
-    features: ["Monthly costs and rental return", "Similar homes (example prices)", "What-if calculator", "Neighborhood facts (example figures)", "A report to print or save as a PDF"],
+    features: ["Monthly costs and rental income", "Similar homes (example prices)", "Try out different numbers", "Neighborhood facts (example figures)", "A report to print or save as a PDF"],
     demo: SAMPLE_DASHBOARD.pro,
   },
   {
@@ -43,7 +43,7 @@ export const PLANS: readonly Plan[] = [
     name: "Max",
     price: "$19.99",
     blurb: "For bigger projects and bigger decisions.",
-    features: ["Everything in Pro", "Four big decisions, side by side", "Refinance or keep your rate", "Renovation costs, brought up to date", "What if mortgage rates change?"],
+    features: ["Everything in Pro", "Four big decisions, side by side", "Get a new loan or keep yours", "Renovation costs, brought up to date", "What if mortgage rates change?"],
     demo: SAMPLE_DASHBOARD.max,
   },
 ];
@@ -80,8 +80,8 @@ export const PROFESSIONAL_OFFER: Offer = {
   features: [
     "Everything in Max, for one property after another",
     "Reports with your company name and contact details",
-    "Saved properties and scenarios, side by side",
-    "Team access and higher volumes: ask us",
+    "Saved properties and what-if tests, side by side",
+    "Team access or more properties: ask us",
   ],
   action: { label: "Contact Sales", href: "/contact-sales" },
   note: "Tell us about your team. We reply by email.",

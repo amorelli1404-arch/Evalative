@@ -9,7 +9,7 @@ import { REPORT_PRICE } from "../../../../lib/offers";
 export const HOME_QUESTIONS = {
   ownHome: {
     q: "Can I use my own home?",
-    a: "Yes. Type your price, loan, rent and costs into the dashboard, and it does the math for your home. Evalative doesn't look up addresses, so you stay in charge of the numbers.",
+    a: "Yes. Type your price, loan, rent and costs into the dashboard, and it does the math for your home. Evalative doesn't look up addresses, so you type in the numbers yourself.",
   },
   accuracy: {
     q: "How accurate is it?",
@@ -17,10 +17,10 @@ export const HOME_QUESTIONS = {
   },
   appraisal: {
     q: "Is this an appraisal?",
-    a: "No. It's a second opinion to help you think a decision through. It isn't an appraisal, and it isn't financial, legal or tax advice. Check big decisions with a licensed professional.",
+    a: "No. It helps you compare your choices before you decide. It isn't an appraisal, and it isn't financial, legal or tax advice. Check big decisions with a licensed professional.",
   },
   cost: {
     q: "What does it cost?",
-    a: `Nothing today. You can open every dashboard for free, without an account. Pro is $9.99 a month and Max is $19.99 a month, but you can't be charged yet, and you'll see the full terms before you ever pay. Need just one report? It's ${REPORT_PRICE}, arranged by email. Real estate professionals get custom pricing. Our business is our plans and reports, not commissions or referral fees.`,
+    a: `Nothing today. You can open every dashboard for free, without an account. Pro is $9.99 a month and Max is $19.99 a month, but you can't buy them yet, and you'll see the full terms before you ever pay. Need just one report? It's ${REPORT_PRICE}, arranged by email. Real estate professionals get custom pricing. We earn money only from our plans and reports, not from commissions or referral fees.`,
   },
 } as const;

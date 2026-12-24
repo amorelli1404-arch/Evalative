@@ -72,7 +72,7 @@ const START: Topic[] = [
     asks: ["what does evalative do", "what is this site", "what is this", "explain this website to me", "who are you", "what do you do", "tell me about evalative", "purpose of this site"],
     answer: [
       "Evalative helps you decide whether to renovate, sell, rent or buy a home in the United States. It adds up what each choice would cost or earn you, and shows the math.",
-      "It's a second opinion. We take no commissions and no referral fees.",
+      "It helps you compare before you decide. We take no commissions and no referral fees.",
     ],
     links: [{ label: "Show me around", act: "walk" }, { label: "About Evalative", href: "/about" }],
     next: ["how-it-works", "what-can-i-do-today", "how-does-evalative-make-money"],
@@ -102,7 +102,7 @@ const START: Topic[] = [
     asks: ["what works today", "what features are there", "what can i do on this site", "is it finished", "is this a prototype", "is this real", "beta", "is it ready", "what is not working yet"],
     answer: [
       "Four things: open a full dashboard, see a sample answer, print a report, and fly through a home in 3D. All of it is free and needs no account.",
-      "Evalative is a working prototype. Every result comes from our sample home, sample market data or numbers you type in.",
+      "Every result comes from our sample home, sample market data or numbers you type in.",
     ],
     links: [{ label: "Open the dashboard", view: "capital_decision" }, { label: "What you can do today", href: "/#works-today" }],
     next: ["can-i-use-my-own-home", "is-the-data-live", "what-does-it-cost"],
@@ -324,7 +324,7 @@ const NUMBERS: Topic[] = [
     question: "Where are my numbers saved?",
     asks: ["is my data safe", "privacy", "who can see my information", "do you store my data", "do you sell my data", "is it secure", "will my numbers be lost", "see my numbers on another device", "sync between devices", "backup"],
     answer: [
-      "Your numbers are saved in your own browser, not on our servers. They stay there until you remove them or clear this site's data. They don't follow you to another device.",
+      "Your numbers are saved on your own device, in your web browser. They are not sent to us. They stay there until you remove them or clear this site's data. They don't follow you to another device.",
       "Anyone who uses the same browser can see them. We don't run analytics, and we don't use ad-tracking cookies.",
     ],
     links: [{ label: "Privacy Policy", href: "/privacy" }],
@@ -577,7 +577,7 @@ const MORE: Topic[] = [
   {
     id: "the-3d-flight",
     group: "more",
-    question: "What is the 3D flight?",
+    question: "What is the home in 3D?",
     asks: ["3d flight", "drone", "fly through a home", "3d tour", "virtual tour", "is the house in the flight real", "3d homes", "can you scan my home", "video of a house"],
     answer: ["A 39-second flight through a 3D scan of a home, with price tags on twelve pieces of furniture. The prices are samples, and it isn't a tour of your home. It downloads about 11 MB, so Wi-Fi is best."],
     links: [{ label: "Start the flight", href: "/flight" }],

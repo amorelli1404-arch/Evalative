@@ -91,7 +91,7 @@ export default function SampleCard({ decision, onDecision }: { decision: SampleD
             <dd>${SAMPLE_HOME.value.toLocaleString("en-US")}</dd>
           </div>
           <div>
-            <dt>Kept for</dt>
+            <dt>Time you own it</dt>
             <dd>{SAMPLE_HOME.years} years</dd>
           </div>
           <div className="cover-card__figure">

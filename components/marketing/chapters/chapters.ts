@@ -49,12 +49,12 @@ export const CHAPTERS: readonly ChapterDef[] = [
   {
     id: "independence",
     name: "About Evalative",
-    promise: "A second opinion on your home. We take no commissions and no referral fees.",
+    promise: "We help you compare your choices. We take no commissions and no referral fees.",
     theme: "ink",
     hour: "deep",
     layout: "full",
     tags: [],
-    cta: { label: "Compare plans", href: "#pricing" },
+    cta: { label: "See the prices", href: "#pricing" },
   },
   {
     id: "pricing",
@@ -68,8 +68,8 @@ export const CHAPTERS: readonly ChapterDef[] = [
   },
   {
     id: "decisions",
-    name: "Choose your decision",
-    promise: "Pick a question and see the answer for our sample home, with the reason and the math.",
+    name: "Pick a question",
+    promise: "See the answer for our sample home, with the reason and the math.",
     theme: "ink",
     hour: "dusk",
     layout: "sticky",
@@ -79,7 +79,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
   {
     id: "dashboard",
     name: "See your dashboard",
-    promise: "One place for your home: a clear answer, your monthly costs, and a report you can print.",
+    promise: "A dashboard keeps it all in one place: your answer, your monthly costs, and a report you can print.",
     theme: "ink",
     hour: "blue",
     layout: "split",
@@ -89,7 +89,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
   {
     id: "flight",
     name: "Fly through a home",
-    promise: "Take off and glide through a home in 3D. Price tags show what each piece costs, and the total adds up as you go.",
+    promise: "Move through a home in 3D, just for fun. Price tags show what each piece of furniture costs, and the total adds up as you go.",
     theme: "ink",
     hour: "night",
     layout: "full",
@@ -110,8 +110,8 @@ export const CHAPTERS: readonly ChapterDef[] = [
   },
   {
     id: "faq",
-    name: "FAQ",
-    promise: "Straight answers, in plain English.",
+    name: "Questions",
+    promise: "Press a question to read the answer.",
     theme: "ink",
     hour: "midnight",
     layout: "band",

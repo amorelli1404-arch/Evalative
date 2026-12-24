@@ -41,12 +41,12 @@ const QUESTIONS: { question: string; answer: string; href: string; link: string 
   { question: "Should I renovate now or wait?", answer: "Compares what a project costs with how much of it comes back when you sell.", href: "/?decision=renovation_evaluation#demo", link: "See the answer" },
   { question: "Should I sell or rent it out?", answer: "Compares selling now with keeping the home as a rental.", href: "/?decision=sell_vs_rent#demo", link: "See the answer" },
   { question: "Should I buy or keep renting?", answer: "Adds up the main costs of each choice over the years you plan to stay.", href: "/?decision=rent_vs_buy#demo", link: "See the answer" },
-  { question: "Should I refinance or keep my rate?", answer: "Type in the rate and fees a lender offered you, and see which loan costs less.", href: decisionHref("refinance"), link: "Compare loans" },
+  { question: "Should I refinance or keep my rate?", answer: "Refinancing means a new loan in place of the old one. Type in the rate and fees a lender offered you, and see which loan costs less.", href: decisionHref("refinance"), link: "Compare loans" },
 ];
 
 const STEPS = [
   { title: "Give us the numbers", body: "The price, the loan, the rent and how long you plan to stay. Or start with our sample home." },
-  { title: "We do the math", body: "Loan payments, monthly costs, the rise in home prices and what a renovation brings back. Formulas, not guesses." },
+  { title: "We do the math", body: "Loan payments, monthly costs, the rise in home prices and what a renovation brings back. We add it all up." },
   { title: "You get a clear answer", body: "Which choice leaves you better off, why, and the one thing to do next. The full math is there if you want it." },
 ];
 

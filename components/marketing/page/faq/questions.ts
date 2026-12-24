@@ -30,7 +30,7 @@ export const GROUPS: Group[] = [
         id: "is-this-an-appraisal",
         question: "Is this an appraisal?",
         answer:
-          "No. It's a second opinion to help you think a decision through. It isn't an appraisal by a licensed appraiser, and a lender or a court won't accept it as one. It isn't financial, legal or tax advice either. Check big decisions with a licensed professional.",
+          "No. It helps you compare your choices before you decide. It isn't an appraisal by a licensed appraiser, and a lender or a court won't accept it as one. It isn't financial, legal or tax advice either. Check big decisions with a licensed professional.",
       },
       {
         id: "how-accurate-is-it",
@@ -64,12 +64,12 @@ export const GROUPS: Group[] = [
       {
         id: "what-will-you-do-with-my-address",
         question: "What do you do with my address?",
-        answer: "Nothing. Evalative doesn't look up addresses. What you type into a sample dashboard stays in your own browser.",
+        answer: "Nothing. Evalative doesn't look up addresses. What you type into a sample dashboard stays on your own device. It is not sent to us.",
       },
       {
         id: "can-i-track-more-than-one-home",
         question: "Can I compare more than one home?",
-        answer: "Yes. In the dashboard, open My Properties, then All properties. You can save up to 12 homes in your browser, with your own numbers, and see them side by side in one table.",
+        answer: "Yes. In the dashboard, open My Properties, then All properties. You can save up to 12 homes, with your own numbers, and see them side by side in one table. They are kept on your own device.",
       },
       {
         id: "can-i-export-a-report",
@@ -79,9 +79,9 @@ export const GROUPS: Group[] = [
       },
       {
         id: "when-is-refinance-coming",
-        question: "Can I check a refinance?",
+        question: "Can I compare a new loan with my current one?",
         answer:
-          "Yes, in the Max dashboard. Type in what you still owe, your current rate, and the new rate and fees a lender offered you.",
+          "Yes, in the Max dashboard. This is called refinancing. Type in what you still owe, your current rate, and the new rate and fees a lender offered you.",
       },
     ],
   },
@@ -93,7 +93,7 @@ export const GROUPS: Group[] = [
         id: "what-will-free-pro-and-max-include",
         question: "What do Free, Pro and Max include?",
         answer:
-          "Free answers one question at a time, for our sample home. Pro ($9.99 a month) shows all the numbers behind a home: monthly costs and rental return, similar homes and neighborhood facts (example figures), a what-if calculator, a kitchen cost planner and a report to print. Max ($19.99 a month) adds four big decisions side by side, including refinancing, and renovation costs brought up to date.",
+          "Free answers one question at a time, for our sample home. Pro ($9.99 a month) shows all the numbers behind a home: monthly costs and rental income, similar homes and neighborhood facts (example figures), a way to try out different numbers, a kitchen cost planner and a report to print. Max ($19.99 a month) adds four big decisions side by side, including refinancing (getting a new loan), and renovation costs brought up to date.",
       },
       {
         id: "can-i-get-just-one-report",
@@ -104,7 +104,7 @@ export const GROUPS: Group[] = [
         id: "is-there-a-plan-for-professionals",
         question: "I'm a real estate professional. Is there a plan for me?",
         answer:
-          "Yes, with custom pricing for agents, brokers, investors and teams. The dashboard already prints reports with your company name and contact details, and compares up to 12 saved properties. For team access or higher volumes, contact Sales.",
+          "Yes, with custom pricing for agents, brokers, investors and teams. The dashboard already prints reports with your company name and contact details, and compares up to 12 saved properties. For team access or more properties, use Contact Sales.",
       },
       {
         id: "can-i-pay-for-pro-or-max-today",
@@ -120,7 +120,7 @@ export const GROUPS: Group[] = [
         id: "how-does-evalative-make-money",
         question: "How does Evalative make money?",
         answer:
-          "Our business is our plans and reports, not commissions or referral fees. We don't sell homes, loans or renovations. Nothing we earn depends on what you decide.",
+          "We earn money only from our plans and reports, not from commissions or referral fees. We don't sell homes, loans or renovations. Nothing we earn depends on what you decide.",
       },
     ],
   },

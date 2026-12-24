@@ -6,7 +6,7 @@ import { expect, isMobileProject, scrollThrough, test } from "./fixtures";
 const PAGES = [
   { path: "/pricing", title: /Simple prices\. Free to try/i },
   { path: "/about", title: /A straight answer/i },
-  { path: "/faq", title: /Frequently asked questions/i },
+  { path: "/faq", title: /Common questions/i },
   { path: "/contact-sales", title: /For real estate professionals/i },
   { path: "/property-report", title: /One home\. One clear report/i },
   { path: "/privacy", title: /Privacy/i },

@@ -34,11 +34,11 @@ const STEPS = [
   },
   {
     title: "We do the math.",
-    body: "Plain formulas, not guesses. You can see every line of the sum and check it yourself.",
+    body: "We add up the costs of each choice. You can see every step and check it yourself.",
   },
   {
     title: "You get a clear answer.",
-    body: "Which choice leaves you better off, by how much, and what to do next. In the dashboard, change a number and the answer changes with it.",
+    body: "Which choice leaves you better off, by how much, and what to do next. In the dashboard you can change any number and see the new answer.",
   },
 ];
 

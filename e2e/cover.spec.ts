@@ -130,7 +130,7 @@ test("a control that gets the focus under the chapter comes back into view", asy
 test("the card shows the engine's own figures for every decision", async ({ page }) => {
   await page.goto("/");
   const card = page.locator(".cover-card");
-  await expect(card).toContainText(`Kept for${SAMPLE_HOME.years} years`);
+  await expect(card).toContainText(`Time you own it${SAMPLE_HOME.years} years`);
   for (const id of [...SAMPLE_ORDER].reverse()) {
     await card.locator(`label[for="cover-decision-${id}"]`).click();
     await expect(card.locator(".cover-card__verdict")).toHaveText(SAMPLES[id].verdict);

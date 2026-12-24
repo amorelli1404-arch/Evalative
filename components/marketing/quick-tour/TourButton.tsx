@@ -30,7 +30,7 @@ export default function TourButton({ className }: { className: string }) {
 
   return (
     <a href="#dashboard" className={className} {...(isButton ? { role: "button", "aria-haspopup": "dialog" as const } : {})} {...warming} onClick={onClick} onKeyDown={onKeyDown}>
-      Quick tour
+      Take a tour
     </a>
   );
 }

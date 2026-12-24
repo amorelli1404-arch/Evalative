@@ -40,15 +40,15 @@ export default function Proof() {
         Check it before you trust it
       </h2>
       <p className="about-proof__lede">
-        These are demonstration cases, not customers. Each one is our sample home, worked out by the same formulas you&apos;ll use. Open one and
-        change any number. The dashboard keeps your changes; to see these cases again, reset the inputs under Investment.
+        These are examples, not customers. Each one is our sample home, worked out by the same formulas you&apos;ll use. Open one and
+        change any number. The dashboard keeps your changes. To see these examples again, open Investment and reset the inputs.
       </p>
       <Words testimonials={publishable(TESTIMONIALS)} />
       <StaggerRise as="ul" role="list" className="about-proof__cases">
         {DEMONSTRATION_CASES.map(({ id, question, answer, difference, dependence }) => (
           <li key={id} data-rise="">
             <StatusTag tone="sample" onDark>
-              Demonstration case
+              Example
             </StatusTag>
             <h3>{question}</h3>
             <p className="about-proof__answer">
@@ -57,7 +57,7 @@ export default function Proof() {
             <p>{dependence}</p>
             <DashboardLink href={decisionHref(id)} className="text-link">
               <span>
-                Open this case<span className="sr-only">: {question}</span>
+                Open this example<span className="sr-only">: {question}</span>
               </span>
             </DashboardLink>
           </li>

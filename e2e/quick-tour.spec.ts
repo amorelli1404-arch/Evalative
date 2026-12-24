@@ -7,9 +7,9 @@ import { docTop, expect, isMobileProject, scrollToY, test } from "./fixtures";
 
 // The homepage's quick tour, and the invitation to it for people who are here for the first time.
 
-const tourButton = (page: Page) => page.locator("#top").getByRole("button", { name: "Quick tour" });
-const tour = (page: Page) => page.getByRole("dialog", { name: "Quick tour" });
-const invitation = (page: Page) => page.getByRole("region", { name: "Quick tour" });
+const tourButton = (page: Page) => page.locator("#top").getByRole("button", { name: "Take a tour" });
+const tour = (page: Page) => page.getByRole("dialog", { name: "Take a tour" });
+const invitation = (page: Page) => page.getByRole("region", { name: "Take a tour" });
 const next = (page: Page) => tour(page).getByRole("button", { name: "Next" });
 const step = (page: Page, number: number) => tour(page).getByRole("heading", { level: 2, name: TOUR_STEPS[number - 1].title });
 const usd = (value: number) => `$${Math.round(value).toLocaleString("en-US")}`;
@@ -41,7 +41,7 @@ test.describe("the row on the cover", () => {
       const row = page.locator("#top .cover-actions");
       // At one and the same moment: the photo's slow movement carries the words a fraction of a pixel along.
       const [gold, quick, sample] = await row.evaluate((el) =>
-        ["Open the dashboard", "Quick tour", "See a sample answer"].map((name) => {
+        ["Open the dashboard", "Take a tour", "See a sample answer"].map((name) => {
           const link = Array.from(el.querySelectorAll("a")).find((a) => a.textContent?.trim() === name)!;
           return link.getBoundingClientRect().toJSON() as DOMRect;
         }),
@@ -73,7 +73,7 @@ test.describe("without JS", () => {
   test.use({ javaScriptEnabled: false });
   test("the control leads to the dashboard's chapter, and nobody is invited", async ({ page }) => {
     await page.goto("/");
-    const link = page.locator("#top").getByRole("link", { name: "Quick tour" });
+    const link = page.locator("#top").getByRole("link", { name: "Take a tour" });
     await expect(link).toHaveAttribute("href", "#dashboard");
     await link.click();
     await expect(page.locator("#dashboard")).toBeInViewport();

@@ -45,7 +45,7 @@ export default function Invitation({ isAnswered, onAnswer }: InvitationProps) {
   };
 
   return (
-    <section ref={bar} aria-label="Quick tour" className="invite no-print mk-focus-dark" data-shown={isClear}>
+    <section ref={bar} aria-label="Take a tour" className="invite no-print mk-focus-dark" data-shown={isClear}>
       <p>
         <strong>{TOUR_INVITE.question}</strong> {TOUR_INVITE.offer}
       </p>

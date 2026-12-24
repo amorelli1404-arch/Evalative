@@ -49,9 +49,9 @@ function PlanLink(props: ComponentProps<typeof DashboardLink>) {
 const NAV_ITEMS: NavItem[] = [
   { href: "/about", label: "About" },
   { href: "/#pricing", label: "Pricing", menu: "pricing" },
-  { href: "/#flight", label: "3D flight" },
+  { href: "/#flight", label: "Home in 3D" },
   { href: "/#how-it-works", label: "How it works", menu: "how" },
-  { href: "/#faq", label: "FAQ" },
+  { href: "/#faq", label: "Questions" },
 ];
 
 /** Straight to the sample dashboard, which asks what one wants to decide. */
@@ -741,7 +741,7 @@ function MainNav({
 const PARTS: { id: ChapterId; line: string; photo: PhotoKey }[] = [
   { id: "decisions", line: "Pick a question and see the answer.", photo: "kitchen" },
   { id: "dashboard", line: "Your answer, your monthly costs and a report to print.", photo: "living" },
-  { id: "how-it-works", line: "You give the numbers, we do the math.", photo: "city" },
+  { id: "how-it-works", line: "Three simple steps, from start to answer.", photo: "city" },
   { id: "independence", line: "No commissions and no referral fees.", photo: "dusk" },
 ];
 

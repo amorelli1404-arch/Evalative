@@ -101,7 +101,7 @@ export default function TourDialog({ onClose }: { onClose: () => void }) {
     // The sheet fills the dialog, so a press on the dialog itself is one outside. It has to start there too: a figure marked with the mouse can end there.
     <dialog
       ref={dialog}
-      aria-label="Quick tour"
+      aria-label="Take a tour"
       data-lenis-prevent=""
       className="tour mk-focus-dark"
       onKeyDown={onKeyDown}

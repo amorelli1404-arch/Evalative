@@ -33,7 +33,7 @@ import "./cover/cover.css";
 
 export type HeroDecision = SampleDecision;
 
-const HEADLINE = ["Renovate, sell, rent or buy?", "One independent answer,", "with the math behind it."];
+const HEADLINE = ["Renovate, sell, rent or buy?", "We compare the costs,", "and show you the math."];
 
 const REST_SCRIPT = "document.documentElement.style.setProperty('--cover-rest',Math.min(0,innerHeight-document.getElementById('top').offsetHeight)+'px')";
 

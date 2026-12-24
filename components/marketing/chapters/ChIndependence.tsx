@@ -39,7 +39,7 @@ export default function ChIndependence({ onComparePlans }: { onComparePlans: () 
           <div className="wrap">
             <ChapterIntro id="independence" onCtaClick={() => onComparePlans()} className="stand__intro">
               <h3 id="independence-statement" className="title stand__words">
-                <LineReveal text="Evalative has no stake in what you decide." start="top 88%" />
+                <LineReveal text="What you decide never changes what we earn." start="top 88%" />
               </h3>
             </ChapterIntro>
             <Facts />

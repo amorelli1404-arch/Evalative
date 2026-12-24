@@ -23,7 +23,7 @@ export const SAMPLE_FACTS: [string, string][] = [
   ["Rent", `${usd(A.monthlyRent)}/mo`],
   ["Mortgage rate", `${A.interestRatePercent}%, ${A.loanTermYears}-yr`],
   ["Down payment", `${A.downPaymentPercent}%`],
-  ["Kept for", `${A.holdingYears} years`],
+  ["Time you own it", `${A.holdingYears} years`],
 ];
 
 const CAPITAL_INPUTS: [string, string][] = [
@@ -36,7 +36,7 @@ const CAPITAL_INPUTS: [string, string][] = [
   ["Upkeep", `${A.annualMaintenancePercent}% of value a year`],
   ["Rise in home prices", `${A.annualAppreciationPercent}% a year`],
   ["Selling costs", `${A.sellingCostPercent}% of the sale price`],
-  ["Kept for", `${A.holdingYears} years`],
+  ["Time you own it", `${A.holdingYears} years`],
 ];
 
 // Engine strings are plain text today; strip any leading emoji or symbol

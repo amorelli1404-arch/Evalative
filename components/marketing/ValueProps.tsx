@@ -25,7 +25,7 @@ import "./independence.css";
  * the chapter's start (independence/Facts.tsx), and not again here.
  */
 
-const POINTS = ["Worked out by formulas, not by AI", "The math is shown with every answer", "You see which numbers are yours"];
+const POINTS = ["Worked out by formulas, not by AI", "The math is shown with every answer", "Example numbers are clearly marked"];
 
 export default function ValueProps() {
   const rootRef = useRef<HTMLDivElement>(null);
@@ -35,10 +35,10 @@ export default function ValueProps() {
     <div ref={rootRef}>
       <div data-rise="" className="ind-head">
         <h3 className="title">
-          <span>Most tools price the house.</span> <span>Evalative weighs the decision.</span>
+          <span>Many websites give you a price.</span> <span>Evalative helps you choose.</span>
         </h3>
         <p className="lede">
-          <span>It&apos;s the second opinion you get before you call an agent, a lender or a contractor.</span>{" "}
+          <span>Use it to compare your choices before you call an agent, a lender or a contractor.</span>{" "}
           <span>We don&apos;t sell homes, loans or renovations.</span>
         </p>
       </div>

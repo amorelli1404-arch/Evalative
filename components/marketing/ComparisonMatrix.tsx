@@ -36,17 +36,17 @@ const ROWS: { feature: string; typical: string; evalative: string }[] = [
   {
     feature: "What you get",
     typical: "A price estimate",
-    evalative: "A clear answer, the number behind it, the reason and a next step",
+    evalative: "Which choice leaves you better off, by how much, why, and what to do next",
   },
   {
     feature: "Your own numbers",
-    typical: "Often not part of it",
+    typical: "Often you can't enter them",
     evalative: "Type in your price, loan and rent, and see every step of the math",
   },
   {
     feature: "How it\u2019s paid for",
-    typical: "It varies. Often free, and paid for by ads, referral fees or related services",
-    evalative: "Free to try. Our business is our plans and reports, not commissions or referral fees.",
+    typical: "It varies. Many are free to use, and earn money from ads or referral fees",
+    evalative: "Free to try. We earn money only from our plans and reports.",
   },
 ];
 

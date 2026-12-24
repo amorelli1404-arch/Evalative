@@ -20,7 +20,7 @@ export const metadata: Metadata = {
 
 const TODAY = [
   "Every analysis in Max, for one property after another",
-  "Up to 12 properties saved in your browser, side by side in one table",
+  "Up to 12 properties saved on your own device, side by side in one table",
   "Reports with your company, name, contact details and license number",
   "Your own notes and photos in each report, ready to print or save as a PDF",
   "Saved scenarios, to show a client what changes when a number does",

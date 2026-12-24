@@ -25,7 +25,7 @@ const BILLING_FAQ: { question: string; answer: string }[] = [
   },
   {
     question: "Can I compare more than one home?",
-    answer: "Yes. In the dashboard, open My Properties, then All properties. You can save up to 12 homes in your browser, with your own numbers, and see them side by side in one table.",
+    answer: "Yes. In the dashboard, open My Properties, then All properties. You can save up to 12 homes, with your own numbers, and see them side by side in one table. They are kept on your own device.",
   },
 ];
 
@@ -34,12 +34,12 @@ export default function BillingQuestions() {
     <section aria-labelledby="billing-title" className="wrap pricing-ask">
       <div className="pricing-ask__head">
         <h2 id="billing-title" className="title">
-          <LineReveal text="Billing questions, answered" />
+          <LineReveal text="Questions about paying" />
         </h2>
         <p>
           More questions about the plans?{" "}
           <Link href="/faq" className="text-link">
-            Read the full FAQ
+            Read all the questions
           </Link>
         </p>
       </div>

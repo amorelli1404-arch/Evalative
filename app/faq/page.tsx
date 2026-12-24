@@ -17,8 +17,8 @@ import { buttonProps } from "../../components/marketing/ui";
  */
 
 export const metadata: Metadata = {
-  title: "FAQ",
-  description: "Straight answers about Evalative: what it does, where the numbers come from, what the plans cost and how we make money.",
+  title: "Common questions",
+  description: "Answers about Evalative: what it does, where the numbers come from, what the plans cost and how we make money.",
   alternates: { canonical: "/faq" },
 };
 
@@ -33,10 +33,10 @@ export default function FaqPage() {
         </div>
         <div aria-hidden="true" data-hour="late" className="chapter faq-sky__foot" />
         <PageOpener
-          title="Frequently asked questions"
+          title="Common questions"
           onDark={false}
           lede={
-            <p>Short answers, in plain English.</p>
+            <p>Press a question to read the answer.</p>
           }
         />
       </section>

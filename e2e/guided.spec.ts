@@ -268,11 +268,11 @@ test("demonstration cases are marked as such, and agree with the dashboard they 
   await page.goto("/about", { waitUntil: "load" });
   const proof = page.locator(".about-proof");
   await expect(proof).toContainText("not customers");
-  await expect(proof.getByText("Demonstration case", { exact: true })).toHaveCount(2);
+  await expect(proof.getByText("Example", { exact: true })).toHaveCount(2);
   await expect(proof.getByText("Example report", { exact: true })).toHaveCount(1);
   await expect(proof.locator("blockquote")).toHaveCount(0);
   const stated = (await proof.locator(".about-proof__answer").first().innerText()).match(/About \$[\d,]+ ahead [^\n]+/)![0];
-  await proof.getByRole("link", { name: /^Open this case/ }).first().click();
+  await proof.getByRole("link", { name: /^Open this example/ }).first().click();
   await expect(difference(page)).toHaveText(stated.trim());
 });
 

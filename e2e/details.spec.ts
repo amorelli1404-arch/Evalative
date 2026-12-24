@@ -133,5 +133,5 @@ test("print shows the figures and the answers themselves", async ({ page }) => {
 test("a damaged link to the FAQ still opens the page", async ({ page }) => {
   await page.goto("/faq#100%", { waitUntil: "load" });
   await page.waitForTimeout(600);
-  await expect(page.locator("h1")).toContainText("Frequently");
+  await expect(page.locator("h1")).toContainText("Common questions");
 });
