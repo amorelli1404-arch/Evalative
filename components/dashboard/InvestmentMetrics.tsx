@@ -7,8 +7,8 @@
  * equity buildup and total return -- all read from GET /properties/{id}/
  * investment-metrics (routes/investment_metrics.py / core/
  * investment_metrics.py), computed from REAL data only: the connected
- * property's current AVM value, RentCast's real rent estimate, and today's
- * real mortgage rate. Only the down-payment percentage is editable here;
+ * property's current AVM value, RentCast's real rent estimate, and the
+ * latest weekly average mortgage rate. Only the down-payment percentage is editable here;
  * everything else is fixed to real data, unlike the fully-editable
  * Investment Scenario Simulator (Task 3) -- that is the deliberate
  * distinction between the two tabs, not an oversight. Nothing here assumes
@@ -23,6 +23,8 @@ import { useInvestmentMetricsSource } from "./usePropertyData";
 import { Card, Notice, StatGrid, StatTile, signTone, type Tone } from "./cards";
 import { COLORS, SPACE, TYPE } from "./theme";
 import { ApiError, type InvestmentMetrics as InvestmentMetricsData } from "../../lib/api/client";
+import { formatAsOf } from "../../lib/sourceMeta";
+import { useConnectedProperty } from "./AssumptionsContext";
 import { Disclosure, RangeField, formatCurrency, formatEstimate } from "./ui";
 import type { PanelProps } from "./PremiumDashboard";
 
@@ -134,13 +136,15 @@ const holdMetrics = (metrics: InvestmentMetricsData): Metric[] => [
 
 /** The figures everything below is worked out from. */
 function Basis({ metrics, isDemo }: { metrics: InvestmentMetricsData; isDemo: boolean }) {
+  const { marketData } = useConnectedProperty();
+  const rateDate = formatAsOf(marketData?.mortgage_rate.current_as_of);
   const confidence = metrics.rent_estimate_confidence !== null ? `${Math.round(metrics.rent_estimate_confidence * 100)}%` : "—";
   return (
     <div>
       <StatGrid label="Computed from" minWidth={150}>
         <StatTile label="Current value" detail={isDemo ? "Demo valuation, from the sample homes." : "Current computer estimate."}>{formatEstimate(metrics.current_value_used)}</StatTile>
         <StatTile label="Monthly rent" detail={isDemo ? `Demo rent estimate. Confidence ${confidence}.` : `RentCast long-term rent estimate. Confidence ${confidence}.`}>{formatCurrency(metrics.monthly_rent_used)}</StatTile>
-        <StatTile label="Mortgage rate" detail={isDemo ? "The rate in your own figures." : "Today's 30-year fixed rate."}>{formatPercent(metrics.mortgage_rate_used_pct)}</StatTile>
+        <StatTile label="Mortgage rate" detail={isDemo ? "The rate in your own figures." : `Freddie Mac's average for a 30-year fixed loan${rateDate ? `, ${rateDate}` : ""}.`}>{formatPercent(metrics.mortgage_rate_used_pct)}</StatTile>
       </StatGrid>
       <p className="mt-2" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
         {isDemo
@@ -175,15 +179,16 @@ export default function InvestmentMetrics({ onNavigate }: PanelProps) {
   const sourced = useInvestmentMetricsSource(useDebouncedValue(downPaymentPct));
   const { error } = sourced;
 
-  const noRentEstimateYet = error instanceof ApiError && error.status === 409;
+  // The service refuses rather than make up a figure it does not have.
+  const isFigureMissing = error instanceof ApiError && error.status === 409;
 
   return (
     <div>
       <p className="mb-4" style={{ ...TYPE.body, color: COLORS.inkMuted }}>The measures investors use, worked out from this home&apos;s value and rent estimate.</p>
       <Card>
-        {noRentEstimateYet ? (
-          <Notice title="No rent estimate is available for this property yet">
-            We ask RentCast for one at the next update. We never make up a rent in its place.
+        {isFigureMissing ? (
+          <Notice title="These measures need a value and a rent estimate">
+            At least one of them is not available for this home. We never make up a figure in its place. To work with your own rent, use Scenarios.
           </Notice>
         ) : (
           <>

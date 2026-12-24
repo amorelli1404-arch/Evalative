@@ -15,8 +15,9 @@ interface SampleDashboardProps {
  *
  * A dashboard on the sample home, open to everyone: both public samples
  * (/demo-dashboard-pro and /demo-dashboard-max), and /dashboard for somebody
- * who is logged in without a plan. The note above it keeps every screenshot
- * honest, and it asks the account service for nothing.
+ * without a plan while there is no account service (DashboardWithoutPlan.tsx).
+ * The note above it keeps every screenshot honest, and it asks the account
+ * service for nothing.
  */
 export default function SampleDashboard({ plan, openingView }: SampleDashboardProps) {
   return (

@@ -224,8 +224,12 @@ export function useAlerts() {
   return { alerts: data, error, isLoading, refresh: mutate, addPropertyAlert, addMortgageRateAlert, removeAlert };
 }
 
-/** How often an open dashboard re-reads notifications. The backend writes them once a day. */
-const NOTIFICATIONS_REFRESH_MS = 10 * 60 * 1000;
+/**
+ * How often an open dashboard re-reads notifications. The backend writes them
+ * once a day, and its database sleeps when nobody asks: reading more often
+ * would only keep it awake, and use up its free hours.
+ */
+const NOTIFICATIONS_REFRESH_MS = 60 * 60 * 1000;
 
 /**
  * The signed-in user's notifications. Makes no request at all until Clerk

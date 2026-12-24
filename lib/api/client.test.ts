@@ -16,6 +16,7 @@ import {
   ApiError,
   InvestmentMetricsSchema,
   MarketIntelligenceSchema,
+  describeConnectError,
   describeErrorResponse,
   describeRequestError,
   PortfolioSummarySchema,
@@ -462,6 +463,11 @@ describe("describeErrorResponse", () => {
     expect(describeErrorResponse(500, '{"detail":"psycopg2 traceback"}')).toBe("The property service had a problem. Try again in a moment.");
   });
 
+  it("never sends somebody to buy a plan when the account is full", () => {
+    const answer = describeErrorResponse(402, '{"detail":"Your current plan allows 1 property. Upgrade your subscription to add more."}');
+    expect(answer).toBe("Your account already has all the homes it can look up. Remove one to add another, or save a home with your own numbers.");
+  });
+
   it("falls back to a plain sentence when the detail is a list or the body is not JSON", () => {
     expect(describeErrorResponse(422, '{"detail":[{"loc":["body"],"msg":"x"}]}')).toBe("Some of those details were not accepted. Check them and try again.");
     expect(describeErrorResponse(404, "<html>")).toBe("That could not be found. It may have been removed.");
@@ -472,6 +478,24 @@ describe("describeRequestError", () => {
   it("keeps a worded API error and hides a raw network one", () => {
     expect(describeRequestError(new ApiError(409, "No rent estimate yet."))).toBe("No rent estimate yet.");
     expect(describeRequestError(new TypeError("Failed to fetch"))).toBe("The property service could not be reached. Try again.");
+  });
+});
+
+describe("describeConnectError", () => {
+  it("keeps the service's own sentence when it refused the address", () => {
+    expect(describeConnectError(new ApiError(422, "Enter a 5-digit ZIP code."))).toBe("Enter a 5-digit ZIP code.");
+  });
+
+  it("says it is safe to ask again when the answer got lost, since the home may already be saved", () => {
+    const timeout = new Error("The request timed out after 90 seconds.");
+    timeout.name = TIMEOUT_ERROR_NAME;
+    const lost = "The answer did not reach this page. Try again: the same address is never added twice.";
+    expect(describeConnectError(timeout)).toBe(lost);
+    expect(describeConnectError(new TypeError("Failed to fetch"))).toBe(lost);
+  });
+
+  it("does not suggest trying again when the service is not switched on", () => {
+    expect(describeConnectError(new Error(API_NOT_CONFIGURED_MESSAGE))).toBe(API_NOT_CONFIGURED_MESSAGE);
   });
 });
 
@@ -505,9 +529,28 @@ describe("PropertySchema sync fields", () => {
       last_synced_at: "2026-12-01T03:00:00Z",
       last_sync_error: "RentCast returned 503",
     });
-    expect(parsed.property_type).toBe("condo");
+    expect(parsed.property_type).toBe("Condo");
     expect(parsed.last_synced_at).toBe("2026-12-01T03:00:00Z");
     expect(parsed.last_sync_error).toBe("RentCast returned 503");
+  });
+});
+
+describe("the type of a home", () => {
+  const typeOf = (sent: Record<string, unknown>) => PropertySchema.parse({ ...PROPERTY_PAYLOAD, last_synced_at: "2026-12-01T03:00:00Z", ...sent }).property_type;
+
+  it("is in words, the same ones the reader can choose for a home of their own", () => {
+    expect(["single_family", "townhouse", "multi_family_2_4", "manufactured"].map((code) => typeOf({ property_type: code }))).toEqual([
+      "Single-family home", "Townhouse", "Multi-family", "Manufactured home",
+    ]);
+  });
+
+  it("is not known when the service has no word for it", () => {
+    expect(typeOf({ property_type: "other" })).toBeNull();
+    expect(typeOf({ property_type: "houseboat" })).toBeNull();
+  });
+
+  it("is not known for a home that never loaded, whatever its row says", () => {
+    expect(typeOf({ property_type: "single_family", data_sync_status: "failed", last_synced_at: null })).toBeNull();
   });
 });
 

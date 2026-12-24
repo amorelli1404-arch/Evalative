@@ -248,7 +248,7 @@ function ConnectionNotice({ onManage, onUsed }: { onManage: (() => void) | null;
         </>
       }
     >
-      The figures below are typed-in or starting numbers, not live data for this property. Everything still works on your own numbers.
+      {hasSyncFailed && !loadError && property.last_sync_error ? `${property.last_sync_error} ` : ""}The figures below are typed-in or starting numbers, not live data for this property. Everything still works on your own numbers.
     </Notice>
   );
 }

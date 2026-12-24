@@ -11,7 +11,7 @@
 
 import { useEffect, useId, useRef, useState } from "react";
 import { useAccountService } from "../../lib/api/accountService";
-import { ApiError, deleteProperty, propertySyncState, resyncProperty, type Property } from "../../lib/api/client";
+import { ApiError, deleteProperty, describeRequestError, propertySyncState, resyncProperty, type Property } from "../../lib/api/client";
 import { Card, Notice, SecondaryButton } from "./cards";
 import { Collapse } from "./motion";
 import { formatDate } from "./PropertyHeader";
@@ -26,10 +26,22 @@ const STATE_COPY = {
   synced_refresh_failed: { label: "Showing earlier figures", color: COLORS.ochre },
 } as const;
 
-function messageOf(error: unknown, fallback: string): string {
-  // A 409 carries a sentence meant for the user ("already queued", "less than a day old").
+interface ActionNotice {
+  text: string;
+  isError: boolean;
+}
+
+function removalMessage(error: unknown, fallback: string): string {
+  // A 409 carries a sentence meant for the user.
   if (error instanceof ApiError && error.status === 409 && error.message) return error.message;
   return fallback;
+}
+
+/** How the update that was asked for went. It may already be finished, or still be on its way. */
+function updateNotice(updated: Property): ActionNotice {
+  if (updated.data_sync_status === "pending") return { text: "Asked for fresh figures. This page updates when they arrive.", isError: false };
+  if (propertySyncState(updated) === "synced") return { text: "The figures are up to date.", isError: false };
+  return { text: updated.last_sync_error ?? "The figures could not be updated. Try again later.", isError: true };
 }
 
 interface RemoveDialogProps {
@@ -65,7 +77,7 @@ function RemoveDialog({ name, isBusy, isRemoving, onRemove, onKeep }: RemoveDial
 
 interface PropertyManagementProps {
   property: Property;
-  /** Load the property and the list again after a sync request. */
+  /** Load the property, the list and its totals again after a sync request. */
   onChanged: () => void;
   /** The property is gone: return the workspace to the sample if it is still open, and refresh the list. */
   onRemoved: () => void;
@@ -75,7 +87,7 @@ export default function PropertyManagement({ property, onChanged, onRemoved }: P
   const { getToken } = useAccountService();
   const [busy, setBusy] = useState<"sync" | "remove" | null>(null);
   const [isConfirming, setIsConfirming] = useState(false);
-  const [notice, setNotice] = useState<{ text: string; isError: boolean } | null>(null);
+  const [notice, setNotice] = useState<ActionNotice | null>(null);
   const actionsRef = useRef<HTMLDivElement>(null);
 
   const state = propertySyncState(property);
@@ -87,11 +99,12 @@ export default function PropertyManagement({ property, onChanged, onRemoved }: P
     setBusy("sync");
     setNotice(null);
     try {
-      await resyncProperty(getToken, property.id);
-      setNotice({ text: "Asked for fresh figures. This page updates when they arrive.", isError: false });
+      setNotice(updateNotice(await resyncProperty(getToken, property.id)));
       onChanged();
     } catch (error) {
-      setNotice({ text: messageOf(error, "A fresh update could not be requested right now. Try again later."), isError: true });
+      setNotice({ text: describeRequestError(error), isError: true });
+      // Without an answer the update may have worked all the same.
+      if (!(error instanceof ApiError)) onChanged();
     } finally {
       setBusy(null);
     }
@@ -104,7 +117,7 @@ export default function PropertyManagement({ property, onChanged, onRemoved }: P
       await deleteProperty(getToken, property.id);
       onRemoved();
     } catch (error) {
-      setNotice({ text: messageOf(error, `${name} could not be removed right now. Nothing has changed.`), isError: true });
+      setNotice({ text: removalMessage(error, `${name} could not be removed right now. Nothing has changed.`), isError: true });
       setBusy(null);
       setIsConfirming(false);
     }
@@ -127,14 +140,17 @@ export default function PropertyManagement({ property, onChanged, onRemoved }: P
       }
       action={
         <div ref={actionsRef} tabIndex={-1} className="no-print flex flex-wrap items-center gap-x-5 gap-y-2">
-          <SecondaryButton onClick={() => void syncAgain()} disabled={busy !== null || state === "pending"}>{busy === "sync" ? "Asking…" : "Update again"}</SecondaryButton>
+          <SecondaryButton onClick={() => void syncAgain()} disabled={busy !== null || state === "pending"}>{busy === "sync" ? "Updating…" : "Update again"}</SecondaryButton>
           <TextAction onClick={() => { setIsConfirming(true); setNotice(null); }} disabled={busy !== null || isConfirming}>Remove property</TextAction>
         </div>
       }
     >
       {/* Most of the time there is nothing here: each part brings its own space, and the card keeps none for it. */}
       <div className="-mt-4">
-        {state === "synced_refresh_failed" && (
+        {state === "failed" && property.last_sync_error && !notice && (
+          <Notice tone="warning" className="mt-4" title="We could not load this address">{property.last_sync_error}</Notice>
+        )}
+        {state === "synced_refresh_failed" && !notice && (
           <Notice tone="warning" className="mt-4" title="The latest refresh did not work">
             The figures from {syncedOn ?? "the last update"} are still in use.{property.last_sync_error ? ` The service said: ${property.last_sync_error}` : ""}
           </Notice>

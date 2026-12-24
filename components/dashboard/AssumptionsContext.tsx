@@ -10,7 +10,7 @@
  *
  * Optionally, a user can connect a real property (an address synced
  * against the real evalative-backend service). When that sync completes,
- * the real home value, living area, comparable sales and today's mortgage
+ * the real home value, living area, similar listings and the latest mortgage
  * rate fill in these same assumptions -- the user can still edit any of
  * them, and an edited figure is kept when the property syncs again. Each
  * property, the sample included, keeps its own numbers in this browser. Everything else
@@ -23,6 +23,7 @@ import { useAuth } from "@clerk/nextjs";
 import { useSWRConfig } from "swr";
 import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import {
+  ApiError,
   type CreatePropertyInput,
   type ComparableSale,
   type Property,
@@ -30,7 +31,7 @@ import {
   createProperty,
   describeLoadError,
   shouldRetryRequest,
-  describeRequestError,
+  describeConnectError,
 } from "../../lib/api/client";
 import { useAccountService } from "../../lib/api/accountService";
 import { PORTFOLIO_KEY, PROPERTIES_KEY, useProperty, usePropertyMarketData } from "../../lib/api/hooks";
@@ -178,6 +179,7 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
   const [isConnecting, setIsConnecting] = useState(false);
   const [connectError, setConnectError] = useState<string | null>(null);
   const seededForPropertyIdRef = useRef<string | null>(null);
+  const seededFromRef = useRef<PropertyMarketData | null>(null);
   // Latest values for callbacks that must stay stable between renders.
   const latestRef = useRef({ propertyId, getToken });
   useEffect(() => {
@@ -195,12 +197,14 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
     else if (seededForPropertyIdRef.current !== propertyId) setComps([]);
   }, [propertyId]);
 
-  // Put the synced property's real figures into its numbers once per
-  // opening. A figure the user has changed since it last went in is kept.
+  // Put the synced property's real figures into its numbers when it opens and
+  // whenever fresh ones arrive. A figure the user has changed since it last
+  // went in is kept.
   useEffect(() => {
     if (!propertyId || !property || property.data_sync_status !== "synced" || !marketData) return;
-    if (seededForPropertyIdRef.current === propertyId) return;
+    if (seededForPropertyIdRef.current === propertyId && seededFromRef.current === marketData) return;
     seededForPropertyIdRef.current = propertyId;
+    seededFromRef.current = marketData;
 
     const live = liveFiguresFrom(property, marketData);
     const lastApplied = readLiveFigures(browserStore, propertyId);
@@ -238,7 +242,9 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
       show(created.id);
       refreshLists();
     } catch (err) {
-      setConnectError(describeRequestError(err));
+      setConnectError(describeConnectError(err));
+      // Without an answer the home may be saved all the same: the lists know.
+      if (!(err instanceof ApiError)) refreshLists();
     } finally {
       setIsConnecting(false);
     }

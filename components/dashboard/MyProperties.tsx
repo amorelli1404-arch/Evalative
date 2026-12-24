@@ -83,7 +83,7 @@ export default function MyProperties(props: PanelProps) {
           <PropertyManagement
             key={openProperty.id}
             property={openProperty}
-            onChanged={() => { connectedProperty.retryLoad(); void properties.refresh(); }}
+            onChanged={() => { connectedProperty.retryLoad(); void properties.refresh(); void portfolio.refresh(); }}
             onRemoved={() => { workspace.closeRecord(openProperty.id); void properties.refresh(); void portfolio.refresh(); }}
           />
         )}

@@ -76,15 +76,15 @@ function liveOnly<T>(sourced: SourcedData<T>): T | undefined {
 }
 
 /**
- * The weekly rate series names its publisher, so it is preferred; the rate
- * synced with the property is used otherwise, with no provider claimed for it.
+ * The weekly rate series is preferred; the rate read with the property is
+ * the newest entry of the same series, so it has the same publisher.
  */
 function mortgageRateFacts(synced: MortgageRateSnapshot | undefined, series: ValuationReport["mortgage_rates"] | undefined) {
   if (series) {
     const latest = series.points.length > 0 ? series.points[series.points.length - 1].week_ending : null;
     return { ratePercent: series.current_rate_percent, asOf: latest, attribution: series.attribution };
   }
-  return synced ? { ratePercent: synced.current_rate_percent, asOf: synced.current_as_of, attribution: null } : null;
+  return synced ? { ratePercent: synced.current_rate_percent, asOf: synced.current_as_of, attribution: "Source: Freddie Mac Primary Mortgage Market Survey" } : null;
 }
 
 export function useReportDocument(metrics: WorkspaceMetrics, saved: NamedScenario[], generatedOn: Date): ReportDocument {

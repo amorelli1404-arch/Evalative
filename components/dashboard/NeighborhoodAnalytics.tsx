@@ -144,7 +144,7 @@ function ConditionsReading({ market, label }: { market: MarketConditions; label:
 }
 
 function Momentum({ market }: { market: MarketConditions | null }) {
-  if (!market) return <Muted>Realtor.com has no ZIP-level market data for this address&apos;s ZIP code yet.</Muted>;
+  if (!market) return <Muted>Listing figures are not available for this ZIP code yet.</Muted>;
   const count = (value: number) => value.toLocaleString("en-US");
   return (
     <>
@@ -158,7 +158,7 @@ function Momentum({ market }: { market: MarketConditions | null }) {
         <FigureTile label="Pending ÷ active listings" value={market.pending_ratio} format={(ratio) => ratio.toFixed(2)} />
       </StatGrid>
       {market.low_sample_warning && (
-        <Notice tone="warning" className="mt-3">Realtor.com flags this ZIP&apos;s figures as based on few listings. Treat them with caution.</Notice>
+        <Notice tone="warning" className="mt-3">These figures are based on few listings. Treat them with caution.</Notice>
       )}
       <div className="mt-3">
         <SourceNote>

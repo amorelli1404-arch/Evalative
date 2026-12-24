@@ -43,6 +43,10 @@ export interface EvaluationInputs {
 
 type Edit = (change: Partial<EvaluationInputs>) => void;
 
+/** The most the service accepts (evalative-backend, docs/API.md). */
+const MAX_BUDGET = 100_000_000;
+const MAX_MONTHLY_RENT = 1_000_000;
+
 export function QuestionPicker({ labelId, active, onChange }: { labelId: string; active: ScenarioType; onChange: (value: ScenarioType) => void }) {
   return (
     <div role="radiogroup" aria-labelledby={labelId} onKeyDown={handleRadioKeys} className="grid sm:grid-cols-2 gap-3">
@@ -81,7 +85,7 @@ function RenovationFields({ inputs, onEdit }: { inputs: EvaluationInputs; onEdit
         </select>
       </label>
       <div>
-        <NumberField label="Your budget ($, optional)" value={inputs.renovationBudget ?? 0} emptyValue={0} step={500} min={0} onChange={(value) => onEdit({ renovationBudget: value === 0 ? null : value })} />
+        <NumberField label="Your budget ($, optional)" value={inputs.renovationBudget ?? 0} emptyValue={0} step={500} min={0} max={MAX_BUDGET} onChange={(value) => onEdit({ renovationBudget: value === 0 ? null : value })} />
         <div className="mt-1.5"><SourceNote>Leave 0 to use a regional cost estimate.</SourceNote></div>
       </div>
     </div>
@@ -98,13 +102,13 @@ export function QuestionFields({ question, inputs, onEdit }: { question: Scenari
           <NumberField label="Current mortgage balance ($)" value={inputs.mortgageBalance} emptyValue={0} step={1000} min={0} onChange={(mortgageBalance) => onEdit({ mortgageBalance })} />
           <NumberField label="Current mortgage rate (%)" value={inputs.mortgageRate} emptyValue={0} step={0.1} min={0} max={25} onChange={(mortgageRate) => onEdit({ mortgageRate })} />
         </div>
-        <SourceNote>Compared with today&apos;s 30-year fixed rate. Your mortgage is saved with this property when you run it.</SourceNote>
+        <SourceNote>Compared with the latest average 30-year fixed rate from Freddie Mac. Your mortgage is saved with this property when you run it.</SourceNote>
       </div>
     );
   }
   return (
     <div className="grid sm:grid-cols-2 gap-4">
-      <NumberField label="Assumed market rent ($/mo)" value={inputs.monthlyRent} step={50} min={0} onChange={(monthlyRent) => onEdit({ monthlyRent })} />
+      <NumberField label="Assumed market rent ($/mo)" value={inputs.monthlyRent} step={50} min={0} max={MAX_MONTHLY_RENT} onChange={(monthlyRent) => onEdit({ monthlyRent })} />
       <NumberField label="Expected time in the home (years)" value={inputs.holdingYears} step={1} min={1} max={40} onChange={(holdingYears) => onEdit({ holdingYears })} />
     </div>
   );

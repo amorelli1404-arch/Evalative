@@ -7,13 +7,13 @@ import { COLORS, FONT_FAMILY } from "./theme";
 
 interface PlanGateProps {
   condition: (has: (check: { plan: string }) => boolean) => boolean;
-  /** For somebody who is logged in without the plan. It must hold nothing that a plan pays for. */
-  sample: ReactNode;
+  /** For somebody who is logged in without the plan. */
+  withoutPlan: ReactNode;
   children: ReactNode;
 }
 
-/** With the plan: `children`. Logged in without it: `sample`. Otherwise the way to log in. */
-export default function PlanGate({ condition, sample, children }: PlanGateProps) {
+/** With the plan: `children`. Logged in without it: `withoutPlan`. Otherwise the way to log in. */
+export default function PlanGate({ condition, withoutPlan, children }: PlanGateProps) {
   return (
     <Protect
       condition={condition}
@@ -34,7 +34,7 @@ export default function PlanGate({ condition, sample, children }: PlanGateProps)
             </SignInButton>
           </div>
         </SignedOut>
-        <SignedIn>{sample}</SignedIn>
+        <SignedIn>{withoutPlan}</SignedIn>
       </>}
     >
       {children}

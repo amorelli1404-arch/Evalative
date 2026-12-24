@@ -82,7 +82,7 @@ export default function ConnectPropertyCard({ connectedProperty }: { connectedPr
     <div className="no-print">
       <h3 style={{ ...TYPE.subTitle, color: COLORS.ink }}>Analyze a real property</h3>
       <p className="mt-1 mb-4 max-w-3xl" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-        Enter an address to load its computer estimate, size, similar listings and today&apos;s mortgage rate.
+        Enter an address to load its computer estimate, size, similar listings and the latest average mortgage rate.
         {isSampleOpen && " Until then every figure in this workspace runs on a clearly labeled sample property."}
       </p>
       <form onSubmit={handleSubmit} className="grid grid-cols-2 md:grid-cols-12 items-end gap-3" aria-label="Connect a property">
@@ -105,7 +105,8 @@ export default function ConnectPropertyCard({ connectedProperty }: { connectedPr
           <PrimaryButton type="submit" isBusy={isConnecting}>
             {isConnecting ? "Connecting…" : "Connect property"}
           </PrimaryButton>
-          {message && <span role="alert" style={{ ...TYPE.caption, color: COLORS.clay }}>{message}</span>}
+          {isConnecting && <span role="status" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Looking up the home. This can take up to a minute.</span>}
+          {message && !isConnecting && <span role="alert" style={{ ...TYPE.caption, color: COLORS.clay }}>{message}</span>}
         </div>
       </form>
     </div>

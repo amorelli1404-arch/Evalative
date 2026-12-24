@@ -17,9 +17,9 @@
  */
 
 import { z } from "zod";
+import type { PROPERTY_TYPE_OPTIONS } from "../propertyFacts";
 import type { ReportDocument } from "../reportDocument";
-
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL;
+import { API_BASE_URL } from "./config";
 
 export class ApiError extends Error {
   readonly status: number;
@@ -33,14 +33,10 @@ export class ApiError extends Error {
 
 export type GetToken = () => Promise<string | null>;
 
-/** Whether the site was built with an address for the service. */
-export function isApiConfigured(): boolean {
-  return Boolean(API_BASE_URL);
-}
-
 /** Thrown when NEXT_PUBLIC_API_BASE_URL is not set. Worded for the user, who may see it. */
 export const API_NOT_CONFIGURED_MESSAGE = "Live property data is not switched on yet.";
 const NO_SESSION_MESSAGE = "Your session has ended. Sign in again.";
+const ACCOUNT_IS_FULL_MESSAGE = "Your account already has all the homes it can look up. Remove one to add another, or save a home with your own numbers.";
 const UNEXPECTED_RESPONSE_MESSAGE = "The property service sent an answer this page could not read.";
 
 /** How long one request may wait for the backend to answer before it is abandoned. */
@@ -81,6 +77,8 @@ export async function fetchWithTimeout(url: string, init: RequestInit = {}, time
 /** The backend's own sentence when it sent one for a 4xx, otherwise a plain one. Never a raw response body. */
 export function describeErrorResponse(status: number, body: string): string {
   if (status >= SERVER_ERROR_MIN) return "The property service had a problem. Try again in a moment.";
+  // The service's own sentence says to buy a bigger plan, and plans are not on sale.
+  if (status === STATUS_PLAN_IS_FULL) return ACCOUNT_IS_FULL_MESSAGE;
   try {
     const parsed: unknown = JSON.parse(body);
     if (typeof parsed === "object" && parsed !== null && "detail" in parsed && typeof parsed.detail === "string" && parsed.detail) return parsed.detail;
@@ -101,9 +99,22 @@ export function describeRequestError(err: unknown): string {
   return "The property service could not be reached. Try again.";
 }
 
+/**
+ * Why adding a home did not work. When the answer got lost, the home may
+ * already be saved and its figures on the way. Sending the address again is
+ * safe: the service answers with the home it already has.
+ */
+export function describeConnectError(err: unknown): string {
+  const isRefusal = err instanceof ApiError;
+  const isKnown = err instanceof Error && (err.message === API_NOT_CONFIGURED_MESSAGE || err.message === UNEXPECTED_RESPONSE_MESSAGE);
+  if (isRefusal || isKnown) return describeRequestError(err);
+  return "The answer did not reach this page. Try again: the same address is never added twice.";
+}
+
 const CLIENT_ERROR_MIN = 400;
 const SERVER_ERROR_MIN = 500;
 const STATUS_UNAUTHORISED = 401;
+const STATUS_PLAN_IS_FULL = 402;
 const STATUS_FORBIDDEN = 403;
 const STATUS_NOT_FOUND = 404;
 const STATUS_UNPROCESSABLE = 422;
@@ -187,7 +198,23 @@ async function request<T>(
 
 export const DataSyncStatusSchema = z.enum(["pending", "synced", "failed"]);
 
-export const PropertySchema = z.object({
+/** The backend's codes (schema/002_properties.sql) in the words the reader can choose for a home of their own. */
+const PROPERTY_TYPE_LABEL: Readonly<Record<string, (typeof PROPERTY_TYPE_OPTIONS)[number]>> = {
+  single_family: "Single-family home",
+  condo: "Condo",
+  townhouse: "Townhouse",
+  multi_family_2_4: "Multi-family",
+  manufactured: "Manufactured home",
+};
+
+/** A home that never loaded has the type its row starts with, which says nothing about the home. */
+function propertyTypeLabel(property: Property): string | null | undefined {
+  if (property.property_type === undefined) return undefined;
+  if (!property.property_type || !property.last_synced_at) return null;
+  return PROPERTY_TYPE_LABEL[property.property_type] ?? null;
+}
+
+const PropertyPayloadSchema = z.object({
   id: z.string(),
   address_line1: z.string(),
   city: z.string(),
@@ -209,6 +236,7 @@ export const PropertySchema = z.object({
   bathrooms: z.coerce.number().nullable(),
   year_built: z.number().nullable(),
   // Optional: sent by backends from 2026-12-21 on; absent on older ones.
+  // A code when it arrives, and words (or null) from then on: see below.
   property_type: z.string().nullable().optional(),
   // When the figures were last refreshed, and why the latest attempt failed.
   // A property that has synced before stays "synced" with its last good
@@ -216,7 +244,8 @@ export const PropertySchema = z.object({
   last_synced_at: z.string().nullable().optional(),
   last_sync_error: z.string().nullable().optional(),
 });
-export type Property = z.infer<typeof PropertySchema>;
+export type Property = z.infer<typeof PropertyPayloadSchema>;
+export const PropertySchema = PropertyPayloadSchema.transform((property): Property => ({ ...property, property_type: propertyTypeLabel(property) }));
 
 /**
  * What to show for a property's data:
@@ -863,10 +892,11 @@ export function deleteProperty(getToken: GetToken, propertyId: string): Promise<
 }
 
 /**
- * Asks the backend to sync a property again. Resolves with the property (a
- * failed one comes back "pending": resume polling). Rejects with an ApiError
- * of status 409, whose message is a sentence to show, when a sync is already
- * queued or the figures are less than a day old.
+ * Asks the backend to sync a property again. The property it resolves with
+ * says how that went: "pending" while a worker does it (resume polling), or
+ * else already "synced" or "failed", with last_sync_error when the latest
+ * attempt did not work. Rejects with an ApiError whose message is a sentence
+ * to show when it is too early to ask, or a sync is already running.
  */
 export function resyncProperty(getToken: GetToken, propertyId: string): Promise<Property> {
   return request(getToken, `/properties/${propertyId}/resync`, PropertySchema, { method: "POST" });
