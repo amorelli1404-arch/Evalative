@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { ClerkProvider } from "@clerk/nextjs";
+import PressKeeper from "../components/PressKeeper";
 import Assistant from "../components/assistant/Assistant";
 import { CLERK_APPEARANCE } from "../lib/clerk-appearance";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_SOCIAL_DESCRIPTION, SITE_TITLE, SITE_URL } from "../lib/site";
@@ -92,6 +93,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <ClerkProvider appearance={CLERK_APPEARANCE}>
           {children}
           <Assistant />
+          <PressKeeper />
         </ClerkProvider>
       </body>
     </html>
