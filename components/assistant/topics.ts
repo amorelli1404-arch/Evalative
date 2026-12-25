@@ -24,7 +24,7 @@ import type { DecisionChoice } from "../../lib/viewUrl";
 import { ASSESSMENT_THRESHOLDS } from "../../lib/workspaceAnalytics";
 import type { WorkspaceViewKey } from "../../lib/workspaceNav";
 import { HOME_QUESTIONS } from "../marketing/page/faq/homeQuestions";
-import { GROUPS } from "../marketing/page/faq/questions";
+import { PLANS_ANSWER, GROUPS } from "../marketing/page/faq/questions";
 
 export type TopicGroup = "start" | "answer" | "numbers" | "plans" | "dashboard" | "words" | "more";
 
@@ -418,6 +418,7 @@ const PLANS: Topic[] = [
   },
   {
     ...faq("what-will-free-pro-and-max-include"),
+    answer: PLANS_ANSWER,
     group: "plans",
     asks: ["difference between pro and max", "what is in pro", "what is in max", "compare plans", "which plan should i choose", "best plan for me", "the right plan", "free vs pro", "pro vs max", "what do i get with max"],
     links: [{ label: "Compare every feature", href: "/pricing" }, { label: "Open the dashboard", view: "capital_decision" }],

@@ -12,7 +12,7 @@ import type { LegalSection } from "../marketing/page/LegalDocument";
  */
 
 /** The day the policy changed. Set the first one to the day the service is switched on. */
-export const PRIVACY_UPDATED = whenServiceIsOn("December 24, 2026", "December 23, 2026");
+export const PRIVACY_UPDATED = whenServiceIsOn("December 25, 2026", "December 23, 2026");
 
 export const PRIVACY_SECTIONS: LegalSection[] = [
   {

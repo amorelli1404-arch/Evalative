@@ -24,6 +24,12 @@ export interface Group {
   questions: Question[];
 }
 
+/** What each plan includes, in paragraphs: the help window shows them one by one. */
+export const PLANS_ANSWER: readonly string[] = [
+  `${whenServiceIsOn("Free answers one question at a time, and looks up one home by its address.", "Free answers one question at a time, for our sample home.")} Pro ($9.99 a month) shows all the numbers behind a home: monthly costs and rental income, similar homes and neighborhood facts${whenServiceIsOn("", " (example figures)")}, a way to try out different numbers, a kitchen cost planner and a report to print.`,
+  `Max ($19.99 a month) adds four big decisions side by side, including refinancing (getting a new loan), and renovation costs brought up to date.${whenServiceIsOn(" Until paid plans open, a free account opens the full dashboard for the one home it looks up.", "")}`,
+];
+
 export const GROUPS: Group[] = [
   {
     id: "the-verdict",
@@ -103,8 +109,7 @@ export const GROUPS: Group[] = [
       {
         id: "what-will-free-pro-and-max-include",
         question: "What do Free, Pro and Max include?",
-        answer:
-          `${whenServiceIsOn("Free answers one question at a time, and looks up one home by its address.", "Free answers one question at a time, for our sample home.")} Pro ($9.99 a month) shows all the numbers behind a home: monthly costs and rental income, similar homes and neighborhood facts${whenServiceIsOn("", " (example figures)")}, a way to try out different numbers, a kitchen cost planner and a report to print. Max ($19.99 a month) adds four big decisions side by side, including refinancing (getting a new loan), and renovation costs brought up to date.${whenServiceIsOn(" Until paid plans open, a free account opens the full dashboard for the one home it looks up.", "")}`,
+        answer: PLANS_ANSWER.join(" "),
       },
       {
         id: "can-i-get-just-one-report",
