@@ -23,7 +23,7 @@ import { CASE_STYLE } from "./caseStyle";
 import LineChart, { type LineSeries } from "./charts/LineChart";
 import { SeriesToggle } from "./charts/shared";
 import SlidingTabs from "./SlidingTabs";
-import { COLORS, SPACE, TYPE } from "./theme";
+import { COLORS, METRIC_COLOR, SPACE, TYPE } from "./theme";
 import { SourceNote, formatCurrency, formatSignedCurrency } from "./ui";
 
 /** The expected case first: it is the one drawn solid and read out before the others. */
@@ -42,8 +42,8 @@ const VIEW_COPY: Record<HoldingView, { label: string; axis: string; explain: str
 };
 
 const VALUE_AND_LOAN_LINES: Record<string, { label: string; color: string; dashed: boolean }> = {
-  propertyValue: { label: "Projected value", color: COLORS.accent, dashed: false },
-  loanBalance: { label: "Loan balance", color: COLORS.clay, dashed: true },
+  propertyValue: { label: "Projected value", color: METRIC_COLOR.value, dashed: false },
+  loanBalance: { label: "Loan balance", color: METRIC_COLOR.loan, dashed: true },
 };
 
 const lineStyle = (key: string) => CASES.find((c) => c.key === key) ?? VALUE_AND_LOAN_LINES[key];

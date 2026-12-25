@@ -261,7 +261,7 @@ export default function SavedProperties({ isMainAction = false }: { isMainAction
       )}
 
       {portfolio.rows.length === 0 ? (
-        <EmptyState title="Nothing saved yet">Your saved properties and their totals will appear here.</EmptyState>
+        <EmptyState title="Nothing saved yet">Name the home above and select &quot;Save the current figures&quot;. It appears here with its totals, and you can open it to record its details.</EmptyState>
       ) : (
         <>
           {/* Large figures can make the row wider than a tablet; the table scrolls then, not the page. */}

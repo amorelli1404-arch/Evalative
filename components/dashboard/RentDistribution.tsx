@@ -17,7 +17,7 @@ import type { RentalComparable } from "../../lib/api/client";
 import { MIN_RENTS_FOR_DISTRIBUTION, hasEnoughRents, rentDistributionDots, rentPosition } from "../../lib/rentDistribution";
 import DistributionChart, { type DistributionMarker } from "./charts/DistributionChart";
 import { SourceLine, StatusDot, UnavailableState } from "./states";
-import { COLORS, TYPE } from "./theme";
+import { COLORS, METRIC_COLOR, TYPE } from "./theme";
 import { formatCurrency, formatPercent } from "./ui";
 
 interface RentDistributionProps {
@@ -92,10 +92,11 @@ export default function RentDistribution({ comps, rentAssumption, rentEstimate, 
         formatValue={formatCurrency}
         formatTick={formatCurrency}
         axisCaption="Advertised rent, $ per month"
+        dotColor={METRIC_COLOR.rent}
         isDemo={isDemo}
       />
       <ul aria-label="Chart key" className="mt-3 flex flex-wrap gap-x-6 gap-y-1.5" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-        <LegendItem swatch={<StatusDot color={COLORS.moss} size={DOT_SWATCH_PX} />}>Dot: one rental listing. Point at, tap or Tab to a dot for its address.</LegendItem>
+        <LegendItem swatch={<StatusDot color={METRIC_COLOR.rent} size={DOT_SWATCH_PX} />}>Dot: one rental listing. Point at, tap or Tab to a dot for its address.</LegendItem>
         <LegendItem swatch={<LineSwatch color={COLORS.accent} isDashed={false} />}>Solid line: this home ({rentEstimate !== null && rentEstimate > 0 ? `the rent used here and the ${isDemo ? "rent estimate" : "RentCast estimate"}` : "the rent used here"})</LegendItem>
         <LegendItem swatch={<LineSwatch color={COLORS.slate} isDashed />}>Dashed line: middle value of the listings</LegendItem>
       </ul>

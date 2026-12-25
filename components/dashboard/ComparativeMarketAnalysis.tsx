@@ -7,7 +7,7 @@
  * switches, and the value the included listings imply for this home.
  */
 
-import { COLORS, FONT_FAMILY } from "./theme";
+import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { rowsFromEstimatorComparables } from "../../lib/comparableRows";
 import { recalculateEstimateFromComps } from "../../lib/premiumTypes";
 import { AssumptionFields, useAssumptions } from "./AssumptionsContext";
@@ -48,7 +48,7 @@ export default function ComparativeMarketAnalysis() {
               {estimatedValue !== null ? formatEstimate(estimatedValue) : "Tick at least 1 home"}
             </span>
             {estimatedValue !== null && (
-              <p className="text-[14px] mt-2" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
+              <p className="mt-2" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
                 Average price per sq ft of the included similar homes × your {assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft.
               </p>
             )}

@@ -12,8 +12,8 @@
  * switch appears only where the caller passes `onToggleIncluded`, and the
  * "show on map" control only where it passes `onSelect`.
  *
- * Sold prices and photographs have no source, so the table says so once
- * underneath instead of showing either.
+ * Sold prices and photographs have no source, so one line under the
+ * table says so instead of showing either.
  *
  * The table needs the width of a desktop. Below it the same listings are
  * compact rows with the same choices (ComparableCards.tsx).
@@ -23,7 +23,7 @@ import type { ReactNode } from "react";
 import { formatBedsBaths, hasComparableField, listedDateSortValue, type ComparableRow } from "../../lib/comparableRows";
 import ComparableCards from "./ComparableCards";
 import { ComparableActions, IncludeBox, LISTING_SCROLL_MARGIN, formatListedDate } from "./comparableControls";
-import { EmptyState, UnavailableState } from "./states";
+import { EmptyState } from "./states";
 import { COLORS, TYPE } from "./theme";
 import { DataTable, formatCurrency, type DataTableColumn } from "./ui";
 
@@ -96,7 +96,7 @@ function comparableColumns({ rows, renderNote, renderCaution, selectedId, onTogg
       isNumeric: true,
       color: COLORS.ink,
       sortValue: (row) => row.askingPrice,
-      cell: (row) => figure(row, row.askingPrice !== null ? formatCurrency(row.askingPrice) : null),
+      cell: (row) => <strong style={{ fontWeight: 600 }}>{figure(row, row.askingPrice !== null ? formatCurrency(row.askingPrice) : null)}</strong>,
     },
     {
       key: "perSqft",
@@ -188,6 +188,10 @@ export default function ComparablesTable({ footer, ...list }: ComparablesTablePr
   }
   return (
     <div className="flex flex-col gap-4 min-w-0">
+      <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>
+        <strong style={{ fontWeight: 600, color: COLORS.ink }}>{rows.length} listing{rows.length === 1 ? "" : "s"}.</strong>{" "}
+        Prices are what sellers ask, not what homes sold for.
+      </p>
       <div className="hidden xl:block">
         <DataTable
           caption={caption}
@@ -199,14 +203,12 @@ export default function ComparablesTable({ footer, ...list }: ComparablesTablePr
           defaultSort={{ key: "distance", direction: "ascending" }}
         />
         <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
-          Opens nearest first. Select a column heading to sort by it; a dash means the listing did not report that figure, and those listings stay at the bottom.
+          Opens nearest first. Select a column heading to sort by it. A dash means the listing did not report that figure; those listings stay at the bottom.
         </p>
       </div>
       <div className="xl:hidden"><ComparableCards {...list} /></div>
       {footer}
-      <UnavailableState what="Sold prices and photos">
-        The listing data has asking prices only, and no property type, listing status or photographs. Every price here is what a seller is asking, not what a home sold for.
-      </UnavailableState>
+      <p style={{ ...TYPE.source, color: COLORS.inkMuted }}>Not in the listing data: sold prices, property type, listing status and photos.</p>
     </div>
   );
 }

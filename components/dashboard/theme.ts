@@ -163,8 +163,20 @@ export const TYPE = {
   body: { fontFamily: FONT_FAMILY.body, fontSize: "1rem", lineHeight: 1.5 },
   /** Supporting text under a figure or heading. A page can set it at body size with --ws-caption-size. */
   caption: { fontFamily: FONT_FAMILY.body, fontSize: "var(--ws-caption-size, 0.875rem)", lineHeight: 1.45 },
-  /** Where a figure comes from and when: source lines and notes. */
-  source: { fontFamily: FONT_FAMILY.body, fontSize: "0.875rem", lineHeight: 1.45 },
+  /** Where a figure comes from and when: source lines and notes. A page can set it at body size with --ws-source-size. */
+  source: { fontFamily: FONT_FAMILY.body, fontSize: "var(--ws-source-size, 0.875rem)", lineHeight: 1.45 },
+} as const;
+
+/** One color for each thing a chart measures, so a line means the same on every page. */
+export const METRIC_COLOR = {
+  /** What the home is worth, asks or could sell for, and the price index. */
+  value: COLORS.accent,
+  /** Rent, and rental listings (the amber diamond on the map). */
+  rent: COLORS.ochre,
+  /** The mortgage: what is still owed and its rate. */
+  loan: COLORS.slate,
+  /** Homes for sale and how long they have been listed (the green circle on the map). */
+  listings: COLORS.moss,
 } as const;
 
 /**

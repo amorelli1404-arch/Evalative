@@ -19,7 +19,7 @@ import AnimatedNumber from "./AnimatedNumber";
 import { Card } from "./cards";
 import { EASE_EDITORIAL, seconds } from "./motion";
 import Term from "./Term";
-import { COLORS, TYPE, alpha } from "./theme";
+import { COLORS, METRIC_COLOR, TYPE, alpha } from "./theme";
 import { formatCurrency, formatEstimate, formatSignedCurrency } from "./ui";
 
 /** Value slices take the accent at falling strength, so the largest property reads first. */
@@ -151,7 +151,7 @@ function FlowBlock({ portfolio }: { portfolio: PortfolioSummary }) {
       {flow && flow.rent > 0 ? (
         <>
           <ul className="mt-3 flex flex-col gap-2.5">
-            <FlowRow label="Rent in" amount={flow.rent} share={1} color={COLORS.accent} ink={PRINT_INK.accent} delay={0} sign="+" />
+            <FlowRow label="Rent in" amount={flow.rent} share={1} color={METRIC_COLOR.rent} ink={PRINT_INK.accent} delay={0} sign="+" />
             <FlowRow label="Mortgage" amount={flow.mortgage} share={flow.mortgage / flow.rent} color={COLORS.slate} ink={PRINT_INK.loan} delay={staggered(1)} sign="−" />
             {flow.otherCosts !== null && <FlowRow label="Running costs" amount={flow.otherCosts} share={flow.otherCosts / flow.rent} color={COLORS.slate} ink={PRINT_INK.cost} delay={staggered(2)} sign="−" />}
             <FlowRow label="Left over" amount={flow.net} share={Math.abs(flow.net) / flow.rent} color={flow.net < 0 ? COLORS.clay : COLORS.moss} ink={flow.net < 0 ? PRINT_INK.loss : PRINT_INK.gain} delay={staggered(3)} sign="=" />

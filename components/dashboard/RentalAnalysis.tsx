@@ -30,11 +30,11 @@ import RentalStrategyComparison from "./RentalStrategyComparison";
 import Fold from "./Fold";
 import RentDistribution from "./RentDistribution";
 import SourcedContent from "./SourcedContent";
-import { DataTag, SourceLine, UnavailableState } from "./states";
+import { DataTag, SourceLine } from "./states";
 import { useDebouncedValue } from "./useDebouncedValue";
 import { useInvestmentMetricsSource, useMarketIntelligenceSource, useRelevanceContext } from "./usePropertyData";
 import { COLORS, SPACE, TYPE } from "./theme";
-import { DataTable, PrimaryButton, SectionHeader, TextAction, formatCurrency, type DataTableColumn } from "./ui";
+import { DataTable, PrimaryButton, SectionHeader, SourceNote, TextAction, formatCurrency, type DataTableColumn } from "./ui";
 import { useValuationEvidence } from "./useValuationEvidence";
 import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
 import { useIsSampleHome } from "./workspace/useOpenProperty";
@@ -200,11 +200,10 @@ function RentEvidence({ marketIntelligence, isDemo }: { marketIntelligence: Mark
         <Fold id={WORKSPACE_ANCHORS.rentTrend} headingLevel={3} title="Rent over time" detail="How this property’s rent estimate has moved, and what is not known about seasons">
           <Card>
             <RentalTrendPanel trend={marketIntelligence.rental_trend} isDemo={isDemo} />
+            <div className="mt-3">
+              <SourceNote>Seasons and empty nights are not shown: Evalative has no booking data, so it doesn&apos;t estimate them. Empty months in your model is your own figure.</SourceNote>
+            </div>
           </Card>
-          <UnavailableState what="Seasons and empty nights">
-            Evalative has no occupancy or seasonal booking data source, so it doesn&apos;t estimate them.
-            Empty months in your model is your own figure.
-          </UnavailableState>
         </Fold>
       </div>
     </div>

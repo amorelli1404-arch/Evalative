@@ -127,7 +127,8 @@ export default function MyProperties(props: PanelProps) {
 
       <SavedProperties isMainAction={!canConnect} />
 
-      <PropertyFactsEditor propertyId={open.id} propertyLabel={open.title} synced={syncedFacts} isOwnHome={open.ownRecord !== null} asksPrice={!isFound} />
+      {/* The sample's details are fixed, so there is nothing to fill in until a home of the user's own is open. */}
+      {open.id && <PropertyFactsEditor propertyId={open.id} propertyLabel={open.title} synced={syncedFacts} isOwnHome={open.ownRecord !== null} asksPrice={!isFound} />}
 
       <div id={WORKSPACE_ANCHORS.portfolio} className="ws-anchor">
         <PortfolioManager />

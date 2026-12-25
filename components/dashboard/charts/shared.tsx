@@ -8,7 +8,7 @@
  * down with the chart on a phone), ONE way of deciding which mark is active
  * (hover, keyboard focus, arrow keys, tap to open and tap again to close),
  * the tooltip that describes it, and the frame around a chart: a caption
- * that says what the axis measures, "Projected" and "Sample data" labels and a
+ * that says what the axis measures, "Illustrative projection" and "Sample data" labels and a
  * legend that switches series on and off.
  *
  * Every chart, SVG or HTML bars, should take its interaction from
@@ -305,7 +305,7 @@ export function DemoCornerLabel() {
 export function ProjectedCornerLabel() {
   return (
     <span className="flex-none whitespace-nowrap px-1.5 py-px" style={{ ...TYPE.eyebrow, lineHeight: 1.4, color: COLORS.slate, borderRadius: 6, border: `1px dashed ${alpha(COLORS.slate, 0.7)}` }}>
-      Projected
+      Illustrative projection
     </span>
   );
 }
@@ -313,7 +313,7 @@ export function ProjectedCornerLabel() {
 interface ChartFrameProps {
   /** What the axis measures, e.g. "Days on the market so far". */
   caption?: string;
-  /** Drawn from assumptions about the years ahead: adds the "Projected" corner label. */
+  /** Drawn from assumptions about the years ahead: adds the "Illustrative projection" corner label. */
   isProjected?: boolean;
   /** Drawn from demonstration data: adds the "Sample data" corner label. */
   isDemo?: boolean;
@@ -383,7 +383,9 @@ export function SeriesToggle({ items, hidden = [], onToggle, label = "Series sho
             {item.value && !isOff && <span style={{ ...TYPE.figure, fontWeight: 600, color: COLORS.ink }}>{item.value}</span>}
           </>
         );
-        const entry = "inline-flex items-center gap-2 min-h-[32px]";
+        // An entry that switches its line on and off is tall enough for a finger; plain text need not be.
+        const isButton = !item.isLocked && onToggle !== undefined;
+        const entry = `inline-flex items-center gap-2 ${isButton ? "min-h-[44px]" : "min-h-[32px]"}`;
         return (
           <li key={item.key}>
             {item.isLocked || !onToggle ? (

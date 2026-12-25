@@ -37,7 +37,7 @@ import { PriceTrendPanel } from "./MarketTrends";
 import type { PanelProps } from "./PremiumDashboard";
 import SellingSpeed from "./SellingSpeed";
 import SourcedContent from "./SourcedContent";
-import { Skeleton, SkeletonShape, SourceLine, UnavailableState } from "./states";
+import { Skeleton, SkeletonShape, SourceLine } from "./states";
 import { COLORS, SPACE, TYPE } from "./theme";
 import { Disclosure, SectionHeader, SourceNote, TextAction, formatCurrency } from "./ui";
 import { combineSources, useMarketDataSource, useMarketIntelligenceSource, useValuationReportSource } from "./usePropertyData";
@@ -48,9 +48,9 @@ const PERCENT = 100;
 
 /** Area figures a reader would look for here that no connected source provides. Said plainly, never estimated. */
 const AREA_GAPS = [
-  { what: "Area rent trend", why: "No connected source reports how rents across this area have moved over time. The rent estimate history under Rental analysis is for this property only." },
-  { what: "Population", why: "No connected source reports how many people live in this area or how that is changing, so population growth is not part of any reading here." },
-  { what: "Employment", why: "No connected source reports local jobs or unemployment, so the strength of the local job market is not shown or assumed." },
+  { what: "Area rent trend", why: "no connected source reports how rents across this area have moved over time. The rent estimate history under Rental analysis is for this property only." },
+  { what: "Population", why: "no connected source reports how many people live in this area or how that is changing, so population growth is not part of any reading here." },
+  { what: "Employment", why: "no connected source reports local jobs or unemployment, so the strength of the local job market is not shown or assumed." },
 ];
 
 const countOf = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
@@ -224,16 +224,15 @@ export default function MarketIntelligence({ onNavigate }: PanelProps) {
                 </div>
               </div>
               <ListingsCard market={market} intelligence={intelligence} isDemo={isDemo} onNavigate={onNavigate} />
-              <LocalMarketHistory>
+              <LocalMarketHistory onAddHome={() => onNavigate("properties")}>
                 {zipMarket && <ZipContext market={zipMarket} onOpen={() => onNavigate("neighborhood")} />}
               </LocalMarketHistory>
               <PriceTrendPanel trend={intelligence.price_trend} isDemo={isDemo} finding={findings.state} />
-              <section aria-labelledby="market-gaps-title" className="mt-4">
-                <h3 id="market-gaps-title" className="mb-3" style={{ ...TYPE.subTitle, color: COLORS.ink }}>Area rents, population and jobs</h3>
-                <div className={`${SPACE.cards} lg:grid-cols-3`}>
-                  {AREA_GAPS.map((gap) => <UnavailableState key={gap.what} what={gap.what}>{gap.why}</UnavailableState>)}
-                </div>
-              </section>
+              <Disclosure summary="Not shown here: area rents, population and jobs">
+                <ul className="list-disc pl-5 flex flex-col gap-1">
+                  {AREA_GAPS.map((gap) => <li key={gap.what}>{gap.what}: {gap.why}</li>)}
+                </ul>
+              </Disclosure>
               <SourceNote>
                 {isDemo
                   ? "For a connected property, listings, days on market and inventory come from RentCast and the price index from FHFA."

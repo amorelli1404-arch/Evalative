@@ -69,7 +69,7 @@ function MarketRow({ metric, value, yearChange, market, isOpen, onToggle }: RowP
           </p>
           <LineChart
             labels={points.map((point) => formatMonthLabel(point.date))}
-            series={[{ key: metric, label: copy.name, color: COLORS.accent, values: points.map((point) => point.value) }]}
+            series={[{ key: metric, label: copy.name, color: copy.color, values: points.map((point) => point.value) }]}
             metric={`${copy.name}, ZIP code ${market.zip_code}, by month`}
             axisCaption={copy.caption}
             formatValue={copy.format}

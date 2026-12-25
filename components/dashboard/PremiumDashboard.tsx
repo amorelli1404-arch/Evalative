@@ -270,6 +270,8 @@ function MaxUpsell() {
 }
 
 const CONTENT_ID = "workspace-content";
+/** The sections whose supporting text is set at body size (`ws-readable` in globals.css). */
+const READABLE_SECTIONS: readonly string[] = ["properties", "market", "scenarios", "reports"];
 
 /**
  * Puts the open view in the address bar. "push" adds a history entry, so
@@ -492,7 +494,7 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
 
         <GuideInvitation isHere={activeTab !== "home"} run={guide.run} onStart={guide.start} onDismissed={() => guide.buttonRef.current?.focus({ preventScroll: true })} />
 
-        <div ref={contentRef} id={CONTENT_ID} onFocus={keepFieldClear} tabIndex={-1} role="region" aria-label={viewOf(activeTab)?.label} className={`ws-anchor px-4 md:px-6 lg:px-0 pt-3 ${activeTab === "home" ? "lg:pt-0" : "lg:pt-1"} pb-2 lg:pb-16 print:!pb-0`} style={{ outline: "none" }}>
+        <div ref={contentRef} id={CONTENT_ID} onFocus={keepFieldClear} tabIndex={-1} role="region" aria-label={viewOf(activeTab)?.label} className={`ws-anchor px-4 md:px-6 lg:px-0 pt-3 ${activeTab === "home" ? "lg:pt-0" : "lg:pt-1"} pb-2 lg:pb-16 print:!pb-0 ${READABLE_SECTIONS.includes(activeSection.key) ? "ws-readable" : ""}`} style={{ outline: "none" }}>
           <ViewPills activeSection={activeSection} activeView={activeTab} tier={tier} isSidebarCollapsed={isRail} onSelect={navigate} />
 
           {/* The property overview shows the address as its heading; every other view is named here. */}

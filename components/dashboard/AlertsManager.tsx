@@ -172,7 +172,7 @@ function HistoryGroups({ entries }: { entries: DecisionJournalEntry[] }) {
     [entry.scenario_type]: [...(acc[entry.scenario_type] ?? []), entry],
   }), {});
   if (entries.length === 0) {
-    return <EmptyState title="No evaluations run on this property yet">Each one you run will be kept here with its date and result.</EmptyState>;
+    return <EmptyState title="No evaluations run on this property yet">Run one under &quot;Ask about your home&quot;. It is kept here with its date and result.</EmptyState>;
   }
   return (
     <div className="flex flex-col gap-6">

@@ -41,7 +41,7 @@ interface Mark {
   note: string;
 }
 
-const LANE_GRID = "grid gap-x-5 md:grid-cols-[176px_minmax(0,1fr)_176px] items-center";
+const LANE_GRID = "grid gap-x-5 md:grid-cols-[176px_minmax(0,1fr)_200px] md:py-1.5 lg:grid-cols-[200px_minmax(0,1fr)_290px] items-center";
 
 function LaneMarks({ mark, active }: { mark: Mark; active: ActiveMark<MarkKey> }) {
   const isActive = active.active === mark.key;

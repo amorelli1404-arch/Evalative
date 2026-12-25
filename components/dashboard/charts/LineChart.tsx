@@ -49,7 +49,7 @@ interface LineChartProps {
   axisCaption?: string;
   /** Drawn from demonstration data: the chart carries a "Sample data" label. */
   isDemo?: boolean;
-  /** The figures are worked out from assumptions about the years ahead, not recorded: the chart says "Projected". */
+  /** The figures are worked out from assumptions about the years ahead, not recorded: the chart says "Illustrative projection". */
   isProjected?: boolean;
   /** Turns the legend into switches so a series can be hidden and the axis rescales. Needs two or more series. */
   hasSeriesToggle?: boolean;
@@ -119,7 +119,7 @@ function readingPlace(area: PlotArea, lines: PlotLine[], side: "left" | "right")
 
 /** The exact figures at the guide: over the point for one line, beside the guide for several. */
 function Reading({ series, metric, formatValue, isProjected = false, title, index, x, area, lines }: ReadingProps) {
-  const note = isProjected ? "Projected" : undefined;
+  const note = isProjected ? "Illustrative" : undefined;
   if (series.length === 1) {
     return (
       <ChartTooltip x={x} y={area.yFor(series[0].values[index])} chartWidth={area.width} title={title} note={note}>
@@ -209,7 +209,7 @@ export default function LineChart(props: LineChartProps) {
   const visible = canToggle ? allSeries.filter((item) => !hidden.includes(item.key)) : allSeries;
   // If the caller swaps its series so that every remaining one was hidden, show them all rather than nothing.
   const series = visible.length > 0 ? visible : allSeries;
-  const summary = `${isDemo ? "Sample data. " : ""}${isProjected ? "Projected, not recorded. " : ""}${describeSeries({ labels, series, metric, formatValue })}`;
+  const summary = `${isDemo ? "Sample data. " : ""}${isProjected ? "Illustrative projection, not recorded. " : ""}${describeSeries({ labels, series, metric, formatValue })}`;
 
   return (
     <ChartFrame
@@ -235,7 +235,7 @@ export default function LineChart(props: LineChartProps) {
         isProjected={isProjected}
         description={`${summary} ${KEYBOARD_HELP}${hasTable ? " The same figures are in a table below." : ""}`}
       />
-      {hasTable && <ChartTable caption={`${isProjected ? "Projected: " : ""}${metric}`} labels={labels} series={allSeries} pointName={pointName} formatValue={formatValue} />}
+      {hasTable && <ChartTable caption={`${isProjected ? "Illustrative projection: " : ""}${metric}`} labels={labels} series={allSeries} pointName={pointName} formatValue={formatValue} />}
     </ChartFrame>
   );
 }

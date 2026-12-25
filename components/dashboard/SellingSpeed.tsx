@@ -51,8 +51,8 @@ export default function SellingSpeed({ comparables, medianDaysOnMarket, isDemo =
     }));
 
   const markers: DistributionMarker[] = [
-    { key: "fast", label: "Quick", value: MARKET_RULES.fastSaleDays, color: COLORS.inkFaint, dashed: true },
-    { key: "slow", label: "Slow", value: MARKET_RULES.slowSaleDays, color: COLORS.inkFaint, dashed: true },
+    { key: "fast", label: "Quick", value: MARKET_RULES.fastSaleDays, color: COLORS.inkMuted, dashed: true },
+    { key: "slow", label: "Slow", value: MARKET_RULES.slowSaleDays, color: COLORS.inkMuted, dashed: true },
     ...(medianDaysOnMarket !== null ? [{ key: "median", label: "Median", value: medianDaysOnMarket, color: COLORS.accent }] : []),
   ];
 
@@ -67,7 +67,7 @@ export default function SellingSpeed({ comparables, medianDaysOnMarket, isDemo =
       <StatGrid label="Listings by time on the market" minWidth={92} className="mb-4">
         {groups.map((group) => <StatTile key={group.label} label={group.label} detail={group.count === 1 ? "listing" : "listings"}>{group.count}</StatTile>)}
       </StatGrid>
-      <DistributionChart dots={dots} markers={markers} metric="Days on the market" axisCaption="Days listed so far" isDemo={isDemo} formatValue={formatDays} formatTick={(value) => `${Math.round(value)}`} tickStep={1} />
+      <DistributionChart dots={dots} markers={markers} metric="Days on the market" axisCaption="Time listed so far, days" isDemo={isDemo} formatValue={formatDays} formatTick={(value) => `${Math.round(value)}`} tickStep={1} />
       <div className="mt-2">
         <SourceNote>
           One dot per {isDemo ? "demo" : "RentCast"} similar listing that reports its days on market: {summary.count} listing{summary.count === 1 ? "" : "s"}, from{" "}

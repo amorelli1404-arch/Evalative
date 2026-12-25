@@ -2,11 +2,12 @@
 
 import { useState } from "react";
 import SourcedContent from "./SourcedContent";
+import { ProjectedCornerLabel } from "./charts/shared";
 import TrendChart from "./charts/TrendChart";
 import { useValuationReportSource } from "./usePropertyData";
 import { endSentence } from "../../lib/sentence";
 import { Card, Notice, TONE, signTone } from "./cards";
-import { COLORS, FONT_FAMILY, TYPE } from "./theme";
+import { COLORS, FONT_FAMILY, METRIC_COLOR, TYPE } from "./theme";
 import { calculateMicroMarketSensitivity } from "../../lib/premiumTypes";
 import type { MortgageRateHistory } from "../../lib/api/client";
 import { summarizeRateHistory } from "../../lib/publicMarketData";
@@ -76,7 +77,7 @@ export function RateTracking({ rates, homeValue, isDemo = false }: { rates: Mort
         <div className="mb-4">
           <TrendChart
             points={rates.points.map((p) => ({ label: formatWeek(p.week_ending), value: p.rate_percent }))}
-            color={COLORS.accent}
+            color={METRIC_COLOR.loan}
             metric="30-year fixed rate"
             axisCaption="Average rate, % a year"
             formatValue={(v) => `${v.toFixed(2)}%`}
@@ -94,6 +95,7 @@ export function RateTracking({ rates, homeValue, isDemo = false }: { rates: Mort
           label="% price change per 1 point of rates" display={`${sensitivityCoefficient.toFixed(1)}%`}
           value={sensitivityCoefficient} min={0.4} max={2.0} step={0.1} onChange={setSensitivityCoefficient}
         />
+        <p className="mb-2"><ProjectedCornerLabel /></p>
         <p style={{ ...TYPE.heroFigure, color: impactColor }}>{signedPercent(result.projectedLocalPriceImpactPercent)}</p>
         <p className="mt-1 tabular-nums" style={{ ...TYPE.body, fontFamily: FONT_FAMILY.mono, color: impactColor }}>≈ {formatSignedCurrency(dollarImpact)} on {isDemo ? "the sample home" : "this home"}</p>
         <p className="mt-3" style={{ ...TYPE.body, color: COLORS.ink }}>{result.interpretation}</p>

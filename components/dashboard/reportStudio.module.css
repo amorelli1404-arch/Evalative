@@ -107,7 +107,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  min-height: 40px;
+  min-height: 44px;
   padding-inline: 6px;
   margin-right: -6px;
   color: var(--ws-ink-muted);

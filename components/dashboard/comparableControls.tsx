@@ -33,23 +33,36 @@ export function IncludeBox({ row, onToggleIncluded }: { row: ComparableRow; onTo
   );
 }
 
+interface MapButtonProps {
+  address: string;
+  /** Whether the listing is the one picked out on the map. Leave out where the button only brings the map into view. */
+  isPressed?: boolean;
+  onClick: () => void;
+  className?: string;
+}
+
+/** The one control that finds a listing on the map, the same wherever listings are listed. */
+export function MapButton({ address, isPressed, onClick, className = "" }: MapButtonProps) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={isPressed}
+      aria-label={`Show ${address} on the map`}
+      className={`ws-secondary no-print inline-flex min-h-[44px] shrink-0 items-center gap-1.5 whitespace-nowrap px-3 ${className}`}
+      style={{ ...TYPE.source, fontWeight: 500, ...(isPressed ? { color: COLORS.accent, borderColor: COLORS.accent } : {}) }}
+    >
+      {isPressed ? <span aria-hidden="true">✓</span> : <PlaceIcon />}
+      Map
+    </button>
+  );
+}
+
 /** Finds the listing on the map beside it, or says why it is not there. */
 function MapToggle({ row, isSelected, onSelect }: { row: ComparableRow; isSelected: boolean; onSelect: (id: string | null) => void }) {
   if (row.isOnMap === false) return <span className="block max-w-[150px]" style={{ ...TYPE.source, color: COLORS.inkMuted }}>Not on the map: no coordinates returned</span>;
   if (row.isOnMap !== true) return null;
-  return (
-    <button
-      type="button"
-      onClick={() => onSelect(isSelected ? null : row.id)}
-      aria-pressed={isSelected}
-      aria-label={`Show ${row.address} on the map`}
-      className="ws-secondary no-print inline-flex min-h-[40px] shrink-0 items-center gap-1.5 whitespace-nowrap px-3"
-      style={{ ...TYPE.source, fontWeight: 500, ...(isSelected ? { color: COLORS.accent, borderColor: COLORS.accent } : {}) }}
-    >
-      {isSelected ? <span aria-hidden="true">✓</span> : <PlaceIcon />}
-      Map
-    </button>
-  );
+  return <MapButton address={row.address} isPressed={isSelected} onClick={() => onSelect(isSelected ? null : row.id)} />;
 }
 
 interface ComparableActionsProps {
@@ -73,7 +86,7 @@ export function ComparableActions({ row, note, isSelected, onSelect }: Comparabl
             onClick={() => setIsOpen(!isOpen)}
             aria-expanded={isOpen}
             aria-controls={noteId}
-            className="inline-flex min-h-[40px] items-center gap-1.5 text-left"
+            className="inline-flex min-h-[44px] items-center gap-1.5 text-left"
             style={{ ...TYPE.source, color: isOpen ? COLORS.ink : COLORS.inkMuted }}
           >
             <span aria-hidden="true">{isOpen ? "−" : "+"}</span>

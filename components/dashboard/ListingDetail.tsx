@@ -13,6 +13,7 @@
 import type { ReactNode } from "react";
 import { MIN_LISTINGS_FOR_MEDIAN, medianSqftDifference, type MapListing } from "../../lib/mapListings";
 import { formatAsOf } from "../../lib/sourceMeta";
+import { MapButton } from "./comparableControls";
 import { KIND_COPY, formatPerSqft } from "./ListingRow";
 import { COLORS, TYPE } from "./theme";
 import { TextAction, formatCurrency, formatPercent } from "./ui";
@@ -94,7 +95,7 @@ export default function ListingDetail({ id, listing, listings, onClose, onShowMa
       </dl>
       <Relevance listing={listing} />
       <div className="no-print mt-3 flex flex-wrap items-center gap-x-6 gap-y-2">
-        {onShowMap && <TextAction onClick={onShowMap} className="lg:hidden">Show on the map</TextAction>}
+        {onShowMap && <MapButton address={listing.address} onClick={onShowMap} className="lg:hidden" />}
         <TextAction onClick={onClose}>Close details</TextAction>
       </div>
     </div>

@@ -16,7 +16,7 @@ import { Card } from "./cards";
 import TrendChart from "./charts/TrendChart";
 import { Finding, ScopeTag } from "./marketParts";
 import { SourceLine } from "./states";
-import { COLORS, TYPE } from "./theme";
+import { COLORS, METRIC_COLOR, TYPE } from "./theme";
 import { formatCurrency } from "./ui";
 
 function formatQuarter(isoDate: string): string {
@@ -67,7 +67,7 @@ export function PriceTrendPanel({ trend, isDemo = false, finding = null }: Price
           {trend.has_sufficient_history ? (
             <>
               <TrendHeadline values={points.map((p) => p.value)} from={points[0].label} to={points[points.length - 1].label} />
-              <TrendChart points={points} color={COLORS.accent} metric={isDemo ? "House price index" : `House price index, ${trend.state}`} formatValue={(v) => v.toFixed(1)} axisCaption="Index level, not a price" isDemo={isDemo} />
+              <TrendChart points={points} color={METRIC_COLOR.value} metric={isDemo ? "House price index" : `House price index, ${trend.state}`} formatValue={(v) => v.toFixed(1)} axisCaption="Price index, in points (not dollars)" isDemo={isDemo} />
             </>
           ) : (
             <p style={{ ...TYPE.body, color: COLORS.ink }}>Not enough FHFA history is loaded yet for {trend.state} to show a trend.</p>
@@ -94,7 +94,7 @@ export function RentalTrendPanel({ trend, isDemo = false }: { trend: RentalTrend
       {trend.has_sufficient_history ? (
         <>
           <TrendHeadline values={points.map((p) => p.value)} from={points[0].label} to={points[points.length - 1].label} positiveIsGood />
-          <TrendChart points={points} color={COLORS.moss} metric="Estimated monthly rent" formatValue={formatCurrency} axisCaption="Estimated rent, $ per month" isDemo={isDemo} />
+          <TrendChart points={points} color={METRIC_COLOR.rent} metric="Estimated monthly rent" formatValue={formatCurrency} axisCaption="Estimated rent, $ per month" isDemo={isDemo} />
         </>
       ) : (
         <p style={{ ...TYPE.body, color: COLORS.ink }}>

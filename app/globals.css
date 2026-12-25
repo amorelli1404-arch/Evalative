@@ -1501,6 +1501,29 @@ main:has(.ws-backdrop) {
   font-size: 1rem;
 }
 
+/* My Properties, Market Insights, Scenarios and Reports: supporting text, notes and tables at body
+   size, every button and field tall enough for a finger. On screen only, so printed pages keep their
+   own sizes. Tags, table headings and field labels stay smaller. */
+@media screen {
+  .ws-readable {
+    --ws-caption-size: 1rem;
+    --ws-source-size: 1rem;
+  }
+  .ws-readable .text-sm {
+    font-size: 1rem;
+    line-height: 1.5;
+  }
+  .ws-readable .text-\[14px\] {
+    font-size: 1rem;
+  }
+  .ws-readable .ws-link.text-sm,
+  .ws-readable .ws-secondary,
+  .ws-readable .ws-input,
+  .ws-readable .min-h-\[40px\] {
+    min-height: 44px;
+  }
+}
+
 /* The four decisions: side by side, each line of a card stands level with the same line of the others. */
 @media (min-width: 640px) {
   .ws-decision-rows {

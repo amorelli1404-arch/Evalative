@@ -21,12 +21,12 @@ import {
   HISTORY_RANGES, INDEX_BASE, MIN_HISTORY_POINTS, compareIndexSeries, compareWithYearBefore, hasEnoughPoints, lastMonths, periodChangePercent, formatMonthLabel, formatMonthName, metricSeries, monthStartDate,
   type HistoryMetric, type HistoryRange, type IndexLine, type IndexPoint, type SeriesPoint,
 } from "../../lib/marketHistory";
-import { Card } from "./cards";
+import { Card, SecondaryButton } from "./cards";
 import LineChart, { type LineSeries } from "./charts/LineChart";
 import { METRIC_COPY } from "./marketMetrics";
 import { ScopeTag } from "./marketParts";
 import SlidingTabs from "./SlidingTabs";
-import { ErrorState, Skeleton, SourceLine, UnavailableState } from "./states";
+import { EmptyState, ErrorState, Skeleton, SourceLine, UnavailableState } from "./states";
 import { COLORS, SPACE, TYPE } from "./theme";
 import { formatPercent, formatSignedPercent } from "./ui";
 import { useValuationReportSource } from "./usePropertyData";
@@ -122,7 +122,7 @@ function metricView(report: ValuationReport, metric: HistoryMetric, period: Peri
       : `The source returned ${built.points.length} month${built.points.length === 1 ? "" : "s"} with a figure for ${zip}; at least ${MIN_HISTORY_POINTS} are needed to show a trend.`;
   const view: HistoryView = {
     labels: dates.map(formatMonthLabel),
-    series: [{ key: metric, label: copy.name, color: COLORS.accent, values: points.map((p) => p.value) }],
+    series: [{ key: metric, label: copy.name, color: copy.color, values: points.map((p) => p.value) }],
     metric: `${copy.name}, ${zip}, by month`,
     caption: `${copy.caption} · ${zip} · monthly`,
     format: copy.format,
@@ -228,8 +228,14 @@ function HistoryCharts({ report }: { report: ValuationReport }) {
 const CARD_TITLE = "Local market history, month by month";
 const LOAD_FAILED = "Could not load the local market history right now.";
 
-/** `children` follow the charts, inside the same card. */
-export default function LocalMarketHistory({ children }: { children?: ReactNode }) {
+interface LocalMarketHistoryProps {
+  /** Opens the page where a home is added. */
+  onAddHome: () => void;
+  /** Follow the charts, inside the same card. */
+  children?: ReactNode;
+}
+
+export default function LocalMarketHistory({ onAddHome, children }: LocalMarketHistoryProps) {
   const report = useValuationReportSource();
   const { canConnect } = useWorkspace();
   const retry = () => { void report.refresh(); };
@@ -238,10 +244,11 @@ export default function LocalMarketHistory({ children }: { children?: ReactNode 
   if (report.error) return <ErrorState message={LOAD_FAILED} onRetry={retry} />;
   if (report.source === "demo") {
     return (
-      <UnavailableState what="Local market history">
-        This chart is drawn from the monthly listing history of a connected property&apos;s ZIP code. No property is connected, and no sample or national
-        figures are shown in its place.{canConnect && " Connect a property to see its history."}
-      </UnavailableState>
+      <Card>
+        <EmptyState title={CARD_TITLE} action={canConnect && <SecondaryButton size="md" onClick={onAddHome}>Add a home</SecondaryButton>}>
+          Add a home to see asking prices, homes for sale and days on market in its ZIP code. No sample or national figures stand in for them.
+        </EmptyState>
+      </Card>
     );
   }
   if (report.source !== "live") {
