@@ -11,7 +11,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { adjacentStep, resumedStep } from "../../../lib/onboarding";
-import { ONBOARDING_STEPS, type OnboardingStatus, type OnboardingStep } from "../../../lib/profile";
+import { FIRST_STEP, ONBOARDING_STEPS, type OnboardingStatus, type OnboardingStep } from "../../../lib/profile";
 import BrandWordmark from "../../BrandWordmark";
 import { COLORS, TYPE } from "../theme";
 import { Meter, SourceNote, TextAction } from "../ui";
@@ -63,7 +63,10 @@ export default function Onboarding({ setup, onClosed, onOpenHome, onExploreSampl
   // Shown means open: a home connected in the middle of a step must not take the setup away.
   const { session, setSession } = setup;
   useEffect(() => {
-    if (!session.isOpen) setSession({ isOpen: true });
+    if (session.isOpen) return;
+    setSession({ isOpen: true });
+    // Come back to with no home yet, it starts at the address again, whichever step was reached before.
+    if (records.length === 0) updateProfile((current) => ({ ...current, onboarding: { ...current.onboarding, step: FIRST_STEP } }));
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once, when shown; closing sets it back
   }, []);
 

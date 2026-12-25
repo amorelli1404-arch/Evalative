@@ -21,7 +21,7 @@ export interface SetupSession {
 
 export const NO_SESSION: SetupSession = { isOpen: false, homeId: null };
 
-export const setupSessionKey = (accountId: string | null): string => `evalative.setup.session.v1:${encodeURIComponent(accountId ?? "guest")}`;
+export const setupSessionKey = (accountId: string | null): string => `evalative.setup.session.v2:${encodeURIComponent(accountId ?? "guest")}`;
 
 export function readSetupSession(store: Pick<Storage, "getItem">, accountId: string | null): SetupSession {
   try {

@@ -43,6 +43,7 @@ interface SidebarProps {
   openProperty: OpenPropertyLabel;
   onSelect: (tab: TabKey) => void;
   onPrint: () => void;
+  onAddProperty: () => void;
 }
 
 /** The fill behind the open item, with a short bar on its left edge; it slides from the last one to this one. */
@@ -267,7 +268,7 @@ function Identity({ tier, isCollapsed, isCurrent, onOpen }: { tier: DashboardTie
 }
 
 export default function Sidebar(props: SidebarProps) {
-  const { setCommandScope } = useWorkspace();
+  const { setCommandScope, canConnect, accountStatus } = useWorkspace();
   const { openProperty, isCollapsed } = props;
 
   return (
@@ -278,7 +279,7 @@ export default function Sidebar(props: SidebarProps) {
         onClick={() => setCommandScope("properties")}
         aria-label={isCollapsed ? `Switch property. Open now: ${openProperty.label}, ${openProperty.state}` : undefined}
         title={isCollapsed ? openProperty.label : undefined}
-        className="ws-switcher w-full min-h-[44px] shrink-0 mb-4 flex items-center gap-3 text-left py-2 pr-3"
+        className="ws-switcher w-full min-h-[44px] shrink-0 mb-2 flex items-center gap-3 text-left py-2 pr-3"
         style={{ paddingLeft: ICON_INSET_PX + 4, border: `1px solid ${COLORS.hairline}`, borderRadius: "var(--ws-radius)", backgroundColor: COLORS.canvas }}
       >
         <StatusDot color={openProperty.dot} />
@@ -293,6 +294,14 @@ export default function Sidebar(props: SidebarProps) {
           </>
         )}
       </button>
+
+      {canConnect && accountStatus !== "signedOut" && (
+        <button type="button" onClick={props.onAddProperty} title={isCollapsed ? "Add a home" : undefined} aria-label="Add a home" className="ws-secondary w-full h-11 shrink-0 flex items-center gap-3 text-left text-[14px]" style={{ paddingLeft: ICON_INSET_PX - 1, color: COLORS.accent, borderColor: COLORS.accent }}>
+          <Icon name="plus" />
+          {!isCollapsed && <span className="ws-nav-label truncate" style={{ fontWeight: 600 }}>Add a home</span>}
+        </button>
+      )}
+      <div className="shrink-0 h-4" />
 
       {/* Only the list scrolls, so printing and the account stay in view on a short window. */}
       <div className="flex-1 min-h-[160px] overflow-y-auto overflow-x-hidden ws-scroll -mx-3 px-3">

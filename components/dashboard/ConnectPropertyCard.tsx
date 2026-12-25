@@ -57,13 +57,14 @@ function PartFields({ parts, errors, onChange }: PartFieldsProps) {
 }
 
 interface ConnectPropertyCardProps {
+  title?: string;
   connectedProperty: ConnectedPropertyValue;
   /** A home nothing was found for: the form starts from its address, to be corrected. */
   failed?: Property | null;
   onFound?: () => void;
 }
 
-export default function ConnectPropertyCard({ connectedProperty, failed = null, onFound }: ConnectPropertyCardProps) {
+export default function ConnectPropertyCard({ connectedProperty, title = "Start with the address", failed = null, onFound }: ConnectPropertyCardProps) {
   const { isConnecting, connectError, connect } = connectedProperty;
   const formRef = useRef<HTMLFormElement>(null);
   const [line, setLine] = useState("");
@@ -129,7 +130,7 @@ export default function ConnectPropertyCard({ connectedProperty, failed = null, 
 
   return (
     <div className="no-print">
-      <h3 style={{ ...TYPE.subTitle, color: COLORS.ink }}>Start with the address</h3>
+      <h3 style={{ ...TYPE.subTitle, color: COLORS.ink }}>{title}</h3>
       <p className="mt-1 mb-4 max-w-3xl" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
         We find the estimated value, the rent, the size and similar homes for you. Then you add your own numbers.
       </p>

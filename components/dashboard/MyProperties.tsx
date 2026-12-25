@@ -64,7 +64,7 @@ export default function MyProperties(props: PanelProps) {
   };
 
   const isFound = openProperty?.data_sync_status === "synced";
-  // A failed lookup is corrected in the address form further down, which is where it was typed.
+  // A failed lookup is corrected in the address form above, which is where it was typed.
   const isJustAdded = isFound && connectedProperty.addedId === openProperty.id;
   const [addedNotice, setAddedNotice] = useState("");
   const addedNoticeRef = useRef<HTMLParagraphElement>(null);
@@ -94,6 +94,12 @@ export default function MyProperties(props: PanelProps) {
           className="mb-0"
         />
         <AccountNotice onExploreSample={openSample} />
+        {canConnect && !isJustAdded && (
+          <Card>
+            <ConnectPropertyCard connectedProperty={connectedProperty} title={records.length === 0 ? "Add your home" : "Add another home"} />
+            {!adding.allowed && <p role="status" className="mt-3" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{adding.reason}</p>}
+          </Card>
+        )}
         {openProperty && connectedProperty.propertyId && (
           <PropertyManagement
             key={openProperty.id}
@@ -113,18 +119,12 @@ export default function MyProperties(props: PanelProps) {
         )}
         {records.length > 0 && <PropertyCollection onOpen={openRecord} />}
         {isLoading && <Skeleton label="Loading your saved properties" variant="cards" columns={records.length > 0 ? 1 : 3} />}
-        {!isLoading && records.length === 0 && accountStatus === "ready" && <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>You have no properties yet. Add one by address below, or save one with your own figures. Properties you add will be listed here.</p>}
+        {!isLoading && records.length === 0 && accountStatus === "ready" && <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>You have no properties yet. Add one by its address above, or save one with your own figures. Properties you add will be listed here.</p>}
         <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>
           The sample property is an example home with figures you can change.{!isSampleInNotice && <> <TextAction onClick={openSample}>Open the sample</TextAction></>}
         </p>
       </section>
 
-      {canConnect && (
-        <Card>
-          <ConnectPropertyCard connectedProperty={connectedProperty} />
-          {!adding.allowed && <p role="status" className="mt-3" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{adding.reason}</p>}
-        </Card>
-      )}
       <SavedProperties isMainAction={!canConnect} />
 
       <PropertyFactsEditor propertyId={open.id} propertyLabel={open.title} synced={syncedFacts} isOwnHome={open.ownRecord !== null} asksPrice={!isFound} />

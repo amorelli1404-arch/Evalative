@@ -44,25 +44,16 @@ function OwnFiguresStart({ onUseOwnFigures }: { onUseOwnFigures: () => void }) {
 interface FirstRunProps {
   onExplore: () => void;
   onUseOwnFigures: () => void;
-  /** The address form. Left out while addresses cannot be looked up. */
-  children?: ReactNode;
+  /** The address box is already at the top of the page. */
+  hasAddressBox: boolean;
 }
 
-export function FirstRun({ onExplore, onUseOwnFigures, children }: FirstRunProps) {
+export function FirstRun({ onExplore, onUseOwnFigures, hasAddressBox }: FirstRunProps) {
   return (
-    <section aria-label="Your first property" className={`grid gap-4 ${children ? "" : "lg:grid-cols-2"}`}>
-      <Card>
-        {children ? (
-          <>
-            {children}
-            <p className="mt-4 max-w-3xl" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-              Add a US property and this screen fills with its valuation, rental return and risk. Nothing is shown here until it is real.
-            </p>
-          </>
-        ) : <OwnFiguresStart onUseOwnFigures={onUseOwnFigures} />}
-      </Card>
-      <Card title={children ? "No address yet? See a complete analysis first" : "Or see a complete analysis first"}>
-        <div className={children ? "grid lg:grid-cols-2 gap-x-8 gap-y-3" : "flex flex-col gap-3"}>
+    <section aria-label="Your first property" className={`grid gap-4 ${hasAddressBox ? "" : "lg:grid-cols-2"}`}>
+      {!hasAddressBox && <Card><OwnFiguresStart onUseOwnFigures={onUseOwnFigures} /></Card>}
+      <Card title={hasAddressBox ? "No address yet? See a complete analysis first" : "Or see a complete analysis first"}>
+        <div className={hasAddressBox ? "grid lg:grid-cols-2 gap-x-8 gap-y-3" : "flex flex-col gap-3"}>
           <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
             The sample property walks through the verdict, similar homes, cash flow and risks using example figures you can change. Every figure is labeled as sample data.
           </p>
@@ -72,7 +63,7 @@ export function FirstRun({ onExplore, onUseOwnFigures, children }: FirstRunProps
         </div>
         <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
           <SecondaryButton onClick={onExplore}>Explore the sample analysis</SecondaryButton>
-          {children && <TextAction onClick={onUseOwnFigures}>Save a property with your own figures</TextAction>}
+          {hasAddressBox && <TextAction onClick={onUseOwnFigures}>Save a property with your own figures</TextAction>}
         </div>
       </Card>
     </section>

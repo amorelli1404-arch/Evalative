@@ -158,7 +158,7 @@ function HomeWidgets({ widgets, records, lead, tier, onNavigate, onOpenAt }: Hom
 export default function DashboardHome({ tier, onNavigate }: PanelProps) {
   const { connectedProperty, assumptions } = useAssumptions();
   const { properties: localProperties } = useLocalPortfolio();
-  const { prefs, portfolio, isLoading: isListLoading, isAccountUnavailable, canConnect, openRecord } = useWorkspace();
+  const { prefs, portfolio, isLoading: isListLoading, isAccountUnavailable, accountStatus, canConnect, openRecord } = useWorkspace();
   const { profile, isReady, updateProfile } = useProfile();
   const records = useKnownRecords();
   const setup = useSetupSession();
@@ -178,7 +178,8 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
   const display = isLoading || !isReady || !setup.isRead ? "none" : setupDisplay({ status: profile.onboarding.status, homeCount: records.length, isOpen: setup.session.isOpen, isAccountUnavailable });
   const isFirstRun = !isLoading && records.length === 0;
   const isSettingUp = display === "steps";
-  // An address that cannot be looked up is not asked for.
+  // The setup has the box itself. An address that cannot be looked up is not asked for.
+  const hasAddressBox = !isLoading && !isSettingUp && canConnect && accountStatus !== "signedOut" && connectedProperty.addedId === null;
   const lead = leadRecord(records, profile.primaryPropertyId);
   // A home's own assumptions: its stored ones, or the workspace's while it is the one open.
   const assumptionsOf = (record: PropertyRecord) => (record.status === "own" ? localProperties.find((home) => home.id === record.id)?.assumptions ?? null : record.isActive ? assumptions : null);
@@ -194,7 +195,7 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
     onNavigate("overview");
   };
   const addProperty = () => {
-    onNavigate("properties");
+    if (!hasAddressBox) onNavigate("properties");
     if (canConnect) focusAddressForm();
   };
   const startSetup = () => {
@@ -236,8 +237,10 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      {/* Before everything else: for a new account the address box is the page. */}
+      {/* Before everything else, whatever the account has: nobody should have to look for where a home goes in. */}
       {isSettingUp && <Onboarding setup={setup} onClosed={setNotice} onOpenHome={(id) => openAt(id, "overview")} onExploreSample={exploreSample} />}
+      {!isSettingUp && connectedProperty.addedId !== null && <AddedHome onClosed={setNotice} />}
+      {hasAddressBox && <div className="ws-panel no-print p-4 md:p-5"><ConnectPropertyCard connectedProperty={connectedProperty} title={isFirstRun ? "Add your home" : "Add another home"} /></div>}
       <PropertyStage records={orderForHome(records, profile.primaryPropertyId)} leadId={lead?.id ?? null} isLoading={!isFirstRun} isUnavailable={isAccountUnavailable && canConnect} assumptionsOf={assumptionsOf} marketOf={marketOf} marketError={connectedProperty.marketDataError} onOpen={openView} onManage={() => onNavigate("properties")} onAddAddress={canConnect ? addProperty : null} tools={(onScreen) => <GuidedStart tier={tier} onNavigate={(view, decision) => openAt(onScreen?.id ?? null, view, decision)} />}>
         <HomeWelcome headingRef={headingRef} onOpenProfile={() => onNavigate("profile")}>
           <div className="flex flex-wrap items-center gap-2">
@@ -253,7 +256,6 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
       </div>
 
       <AccountNotice onExploreSample={exploreSample} />
-      {!isSettingUp && connectedProperty.addedId !== null && <AddedHome onClosed={setNotice} />}
       {isLoading ? (
         <Skeleton label="Loading your properties">
           <SkeletonShape variant="strip" columns={4} />
@@ -261,7 +263,7 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
         </Skeleton>
       ) : (
         <>
-          {isFirstRun && !isSettingUp && connectedProperty.addedId === null && <FirstRun onExplore={exploreSample} onUseOwnFigures={() => onNavigate("properties")}>{canConnect && <ConnectPropertyCard connectedProperty={connectedProperty} />}</FirstRun>}
+          {isFirstRun && !isSettingUp && connectedProperty.addedId === null && <FirstRun onExplore={exploreSample} onUseOwnFigures={() => onNavigate("properties")} hasAddressBox={hasAddressBox} />}
           {display === "offer" && <SetupOffer onStart={startSetup} onDismiss={dismissSetup} />}
           {isFirstRun && display === "none" && <p className="no-print px-1" style={{ ...TYPE.body, color: COLORS.inkMuted }}>Prefer to go step by step? <TextAction onClick={startSetup}>Set up my workspace</TextAction></p>}
           {!isFirstRun && <ContinueStrip onNavigate={onNavigate} />}

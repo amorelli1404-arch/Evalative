@@ -103,6 +103,45 @@ test("a home can still be typed in by hand", async ({ page, context }) => {
   await expect(setup(page).getByLabel("Price, or what you think it is worth ($)")).toBeVisible();
 });
 
+test("the address box is in sight on arrival: setup half done, put away, or a home already there", async ({ page, context }, info) => {
+  await answerForTheService(page);
+  await openAccount(page, context);
+  await setup(page).getByRole("button", { name: "Skip this step" }).click();
+  await expect(setup(page).getByRole("form", { name: "Add a home by its address" })).toHaveCount(0);
+
+  // Another visit, with the setup left at a later step.
+  const visit = await context.newPage();
+  await answerForTheService(visit);
+  await skipEntrance(visit);
+  await visit.goto("/dashboard", { waitUntil: "load" });
+  const form = visit.getByRole("form", { name: "Add a home by its address" });
+  const box = form.getByRole("textbox", { name: "Address" });
+  await expect(box).toBeInViewport();
+  await visit.screenshot({ path: `test-results/box-setup-${info.project.name}.png` });
+
+  await setup(visit).getByRole("button", { name: "Finish later" }).click();
+  await expect(visit.getByRole("heading", { name: "Add your home" })).toBeVisible();
+  await visit.evaluate(() => window.scrollTo(0, 0));
+  await expect(box).toBeInViewport();
+  await expect(form).toHaveCount(1);
+  await visit.screenshot({ path: `test-results/box-closed-${info.project.name}.png` });
+
+  await addHome(visit);
+  await visit.getByRole("region", { name: "The home you added" }).getByRole("button", { name: "Not now" }).click();
+  await expect(visit.getByRole("heading", { name: "Add another home" })).toBeVisible();
+  // Arrived at from another page: a reload would keep the place it was scrolled to.
+  await visit.goto("/dashboard?view=capital_decision", { waitUntil: "load" });
+  await visit.goto("/dashboard", { waitUntil: "load" });
+  await expect(box).toBeInViewport();
+  await visit.screenshot({ path: `test-results/box-home-${info.project.name}.png` });
+
+  if (isMobileProject(info)) return;
+  await visit.goto("/dashboard?view=capital_decision", { waitUntil: "load" });
+  await visit.getByRole("button", { name: "Add a home", exact: true }).click();
+  await expect(box).toBeFocused();
+  await expect(box).toBeInViewport();
+});
+
 test("an address nothing is found for stays in the form with the reason, on the dashboard too", async ({ page, context }) => {
   await answerForTheService(page, { adding: ["not found", "found"] });
   await openAccount(page, context);
