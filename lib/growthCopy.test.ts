@@ -15,7 +15,7 @@ describe("rentAndCostClause", () => {
   });
 
   it("says rent is held when only costs move", () => {
-    expect(rentAndCostClause({ annualRentGrowthPercent: 0, annualCostInflationPercent: 2 })).toBe("rent stays as it is today and running costs by 2% a year");
+    expect(rentAndCostClause({ annualRentGrowthPercent: 0, annualCostInflationPercent: 2 })).toBe("rent stays as it is today and running costs change by 2% a year");
   });
 
   it("keeps a negative rate's sign", () => {

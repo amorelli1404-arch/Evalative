@@ -98,11 +98,11 @@ const ALL_TITLE = "Four decisions, one set of numbers";
 
 /** What waits in the fold of the shared figures. The renovation and the refinance name their own (OwnFields.tsx). */
 const ADVANCED_CONTENTS: Record<DecisionId | "all", string> = {
-  rent_vs_buy: "taxes, insurance, fees",
-  sell_vs_rent: "taxes, insurance, empty months",
+  rent_vs_buy: "taxes, insurance, fees, yearly rises",
+  sell_vs_rent: "taxes, insurance, empty months, yearly rises",
   renovate_vs_sell: "selling costs",
   refinance: "loan terms",
-  all: "taxes, insurance, fees, empty months",
+  all: "taxes, insurance, fees, empty months, yearly rises",
 };
 
 /** The figures all four decisions read, with what owning costs a month beside them. */

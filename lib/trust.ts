@@ -1,4 +1,5 @@
 import { influenceLine, rentVsBuyInsight, sellVsRentInsight, type DecisionInsight } from "./decisionInsight";
+import { answerInWords } from "./answerWording";
 import { decideRentVsBuy, decideSellVsRent, type DecisionId, type DecisionReport } from "./decisions";
 import { DEFAULT_ASSUMPTIONS } from "./premiumTypes";
 
@@ -44,7 +45,7 @@ export interface DemonstrationCase {
   question: string;
   /** e.g. "Buy". */
   answer: string;
-  /** e.g. "About $80,755 ahead over 7 years". */
+  /** e.g. "About $35,917 ahead over 7 years". */
   difference: string;
   /** What the answer rests on most, and where it turns. */
   dependence: string;
@@ -56,7 +57,7 @@ function toCase(report: DecisionReport, insight: DecisionInsight): Demonstration
     {
       id: report.id,
       question: report.question,
-      answer: report.recommendation,
+      answer: answerInWords(report),
       difference: `About $${Math.round(report.advantage).toLocaleString("en-US")} ahead ${report.horizon}`,
       dependence: `${influenceLine(insight)} ${insight.dependence}`,
     },

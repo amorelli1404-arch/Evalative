@@ -73,9 +73,6 @@ function KeyResults({ metrics }: { metrics: WorkspaceMetrics }) {
       <ResultRow label="Cash you put in" detail="Down payment, closing costs and renovation">
         <ChangingFigure value={baseCase.totalCashInvested} format={formatCurrency} />
       </ResultRow>
-      <ResultRow label="Return on your cash" detail={`Over ${hold}. ${formatPercent(baseCase.cashOnCashReturnPercent)} in the first year`} tone={signTone(baseCase.roiPercent ?? 0)}>
-        {baseCase.roiPercent === null ? formatPercent(null) : <ChangingFigure value={baseCase.roiPercent} format={formatSignedPercent} />}
-      </ResultRow>
       <ResultRow label="When a sale gets your money back" detail={later === null ? breakEvenPrice : `After you plan to sell. ${breakEvenPrice}`}>
         <BreakEvenYear inHold={inHold} later={later} />
       </ResultRow>
@@ -83,10 +80,36 @@ function KeyResults({ metrics }: { metrics: WorkspaceMetrics }) {
   );
 }
 
+/** The rest of the results. The two returns on the cash cover different times, so each is named by its own. */
+function MoreResults({ metrics }: { metrics: WorkspaceMetrics }) {
+  const { assumptions } = useAssumptions();
+  const { baseCase, yields } = metrics;
+  return (
+    <>
+      <p className="mt-1" style={{ ...TYPE.caption, fontWeight: 600, color: COLORS.ink }}>Return on the money you put in</p>
+      <StatRow label={`Total over ${yearCount(assumptions.holdingYears)}`} value={formatSignedPercent(baseCase.roiPercent)} color={TONE[signTone(baseCase.roiPercent ?? 0)].fg} />
+      {baseCase.cashAddedLater > 0 && (
+        <p style={{ ...TYPE.source, color: COLORS.inkMuted }}>
+          Counts the {formatCurrency(baseCase.totalCashInvested)} at the start and the {formatCurrency(baseCase.cashAddedLater)} you would add along the way to cover the costs.
+        </p>
+      )}
+      <StatRow label="First year" value={formatSignedPercent(baseCase.cashOnCashReturnPercent)} color={TONE[signTone(baseCase.cashOnCashReturnPercent ?? 0)].fg} />
+      <p className="mt-3" style={{ ...TYPE.caption, fontWeight: 600, color: COLORS.ink }}>Rent against the price</p>
+      <StatRow label="Return before costs" value={formatPercent(yields.grossYieldPercent)} />
+      <StatRow label="Return after costs" value={formatPercent(yields.netYieldPercent)} />
+      <StatRow label="Years for rent to pay you back" value={formatPayback(baseCase.breakevenYears)} />
+      <p className="mt-3">
+        Cash flow, yields and payback use the first year&apos;s figures. Break-even counts selling costs, the loan and the cash
+        flow up to the sale. All of it follows from your figures.
+      </p>
+    </>
+  );
+}
+
 /** `footer`: a line of the page's own under the figures, e.g. whether these numbers are saved. */
 export default function ModelResults({ metrics, footer }: { metrics: WorkspaceMetrics; footer?: ReactNode }) {
   const { assumptions } = useAssumptions();
-  const { baseCase, yields } = metrics;
+  const { baseCase } = metrics;
   return (
     <Card titleId="model-results-title" title="Results" tag="Estimate">
       <p style={{ ...TYPE.fieldLabel, fontWeight: 500, color: COLORS.inkMuted }}>Money left each month, after the mortgage</p>
@@ -98,22 +121,15 @@ export default function ModelResults({ metrics, footer }: { metrics: WorkspaceMe
         costs, empty months and management. {formatSignedCurrency(baseCase.annualCashFlow)} a year.
       </p>
       <KeyResults metrics={metrics} />
-      <div style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-        <StatRow label="Return before costs" value={formatPercent(yields.grossYieldPercent)} />
-        <StatRow label="Return after costs" value={formatPercent(yields.netYieldPercent)} />
-        <StatRow label="Years for rent to pay you back" value={formatPayback(baseCase.breakevenYears)} />
-      </div>
+      <p style={{ ...TYPE.source, color: COLORS.inkMuted }}>A model estimate, not a forecast.</p>
       {footer && <div className="mt-3">{footer}</div>}
-      <Disclosure summary="A model estimate, not a forecast">
-        Cash flow, yields and payback use the first year&apos;s figures. Break-even counts selling costs, the loan and the cash
-        flow up to the sale. All of it follows from your figures.
-      </Disclosure>
+      <Disclosure summary="Returns, and how this is worked out" isOpenInPrint><MoreResults metrics={metrics} /></Disclosure>
     </Card>
   );
 }
 
 /** Reads the headline results out once the inputs have rested. Silent until something changes. */
 export function ResultAnnouncement({ output, holdingYears }: { output: InvestmentScenarioOutput; holdingYears: number }) {
-  const sentence = `Monthly cash flow: ${formatSignedCurrency(output.monthlyCashFlow)}. Expected profit if sold after ${yearCount(holdingYears)}: ${formatSignedCurrency(output.netProfit)}. Return on cash: ${formatSignedPercent(output.roiPercent)}.`;
+  const sentence = `Monthly cash flow: ${formatSignedCurrency(output.monthlyCashFlow)}. Expected profit if sold after ${yearCount(holdingYears)}: ${formatSignedCurrency(output.netProfit)}. Return on all the money you put in: ${formatSignedPercent(output.roiPercent)}.`;
   return <p role="status" aria-live="polite" className="sr-only no-print">{useDebouncedValue(sentence, ANNOUNCE_DELAY_MS)}</p>;
 }

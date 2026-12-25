@@ -49,7 +49,7 @@ function BarFigures({ metrics }: { metrics: WorkspaceMetrics }) {
   const cash = baseCase.monthlyCashFlow;
   return (
     <span className="hidden md:flex items-center gap-6">
-      <KeyFigure label="Verdict" value={evidence.isStartingPrice ? "—" : rating.label} color={evidence.isStartingPrice ? undefined : rating.color} />
+      <KeyFigure label="As a rental" value={evidence.isStartingPrice ? "—" : rating.label} color={evidence.isStartingPrice ? undefined : rating.color} />
       <KeyFigure className="hidden xl:flex" label="Value" value={evidence.estimatedValue === null ? "—" : formatCurrency(roundEstimate(evidence.estimatedValue))} />
       <KeyFigure className="hidden xl:flex" label="Price" value={evidence.isStartingPrice ? "—" : formatCurrency(assumptions.homeValue)} />
       <KeyFigure label="Cash / mo" value={formatSignedCurrency(cash)} color={cash < 0 ? COLORS.clay : COLORS.moss} />

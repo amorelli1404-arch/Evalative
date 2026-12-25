@@ -16,11 +16,15 @@ export interface MarketFinding {
   title: string;
   meaning: string;
   evidence: string;
+  /** Said right beside the title when the reading rests on very little. */
+  caution?: string;
 }
 
 export interface MarketEvidence {
   medianDaysOnMarket: number | null;
   inventoryLevel: "low" | "medium" | "high" | null;
+  /** How many listings those two rest on. */
+  listingCount?: number;
   /** Price index points in date order (e.g. FHFA quarterly, state level). */
   priceIndex: { date: string; value: number }[];
   askingPrice: number | null;
@@ -36,6 +40,8 @@ export const MARKET_RULES = {
   /** Asking price this far from comps (either way) is called out. */
   pricingBandPercent: 5,
   quartersPerYear: 4,
+  /** With fewer listings than this, one more or less could change the reading. */
+  fewListings: 10,
 } as const;
 
 const pct = (v: number) => `${v >= 0 ? "+" : "−"}${Math.abs(v).toFixed(1)}%`;
@@ -99,6 +105,11 @@ function readPricing(e: MarketEvidence): MarketFinding | null {
   return { key: "pricing", tone: "neutral", title: "Asking price is in line with similar homes", meaning: "Priced close to what similar homes nearby are listed at.", evidence };
 }
 
+function withCaution(finding: MarketFinding | null, count: number | undefined): MarketFinding | null {
+  if (finding === null || !count || count >= MARKET_RULES.fewListings) return finding;
+  return { ...finding, caution: `Based on only ${count} listing${count === 1 ? "" : "s"}` };
+}
+
 export function interpretMarket(evidence: MarketEvidence): MarketFinding[] {
-  return [readSupply(evidence), readPrices(evidence), readPricing(evidence)].filter((f): f is MarketFinding => f !== null);
+  return [withCaution(readSupply(evidence), evidence.listingCount), readPrices(evidence), readPricing(evidence)].filter((f): f is MarketFinding => f !== null);
 }

@@ -18,7 +18,7 @@ export type PropertyListStatus = "sample" | Property["data_sync_status"];
 
 /** Short state shown beside each row; the wording matches the workspace's own status line. */
 export const PROPERTY_STATUS_LABELS: Record<PropertyListStatus, string> = {
-  sample: "Example figures",
+  sample: "Sample data",
   pending: "Loading",
   synced: "Live data",
   failed: "Update failed",

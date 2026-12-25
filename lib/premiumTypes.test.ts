@@ -155,9 +155,13 @@ describe("big decisions", () => {
 
   it("rent vs buy does not count principal repaid as a cost", () => {
     // Rent: 180000. Buy: 120000 paid, all of it principal, plus 15000 selling costs.
+    // Renting keeps the 60000 down payment invested at 5%, but costs 500 a month more, which the buyer invests.
+    const monthlyRate = Math.pow(1.05, 1 / 12) - 1;
+    const fromSavings = 500 * ((Math.pow(1.05, 10) - 1) / monthlyRate) - 500 * 120;
+    const earned = 60000 * (Math.pow(1.05, 10) - 1) - fromSavings;
     const result = calculateRentVsBuy(toCapitalInputs(PLAIN));
     expect(result.recommendedAction).toBe("Buy");
-    expect(result.netAdvantage).toBe(180000 - 15000);
+    expect(result.netAdvantage).toBe(Math.round(180000 - 15000 - earned));
   });
 
   it("stays finite when a sale would not clear the loan", () => {
@@ -461,7 +465,7 @@ describe("rent growth and cost inflation", () => {
       });
       const paymentsSaved = financing.monthlyMortgagePayment * 12 * Math.max(0, inputs.holdingYears - inputs.loanTermYears);
 
-      expect(result.cumulativeCashFlow).toBe(financing.monthlyRentalYield * 12 * inputs.holdingYears + paymentsSaved);
+      expect(result.cumulativeCashFlow).toBeCloseTo(financing.monthlyRentalYield * 12 * inputs.holdingYears + paymentsSaved, 6);
     }
   });
 
@@ -519,7 +523,7 @@ describe("rent growth and cost inflation", () => {
     expect(growing.breakevenYears).toBe(flat.breakevenYears);
     expect(growing.netSaleProceedsAtExit).toBe(flat.netSaleProceedsAtExit);
     expect(growing.netProfit - flat.netProfit).toBeCloseTo(growing.cumulativeCashFlow - flat.cumulativeCashFlow, 6);
-    expect(growing.roiPercent).toBeCloseTo((growing.netProfit / growing.totalCashInvested) * 100, 6);
+    expect(growing.roiPercent).toBeCloseTo((growing.netProfit / (growing.totalCashInvested + growing.cashAddedLater)) * 100, 6);
   });
 
   it("cost inflation alone lowers cumulative cash flow and falling rent lowers it too", () => {

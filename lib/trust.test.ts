@@ -31,7 +31,7 @@ describe("example cases", () => {
     const [first] = DEMONSTRATION_CASES;
 
     if (report.status !== "ok") throw new Error("the sample home has every figure this decision needs");
-    expect(first.answer).toBe(report.recommendation);
+    expect(first.answer).toBe("Buy, if you plan to live here");
     expect(first.difference).toBe(`About $${Math.round(report.advantage).toLocaleString("en-US")} ahead ${report.horizon}`);
   });
 

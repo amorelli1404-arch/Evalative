@@ -40,7 +40,7 @@ const HELD_BACK_MEANING = "The verdict is held back until stronger evidence arri
 const OWN_RELIABILITY: PointCopy = { title: "Sample homes", meaning: "Real homes nearby could give a different picture.", view: "valuation" };
 /** In place of the engine's sentence, which calls the figures themselves samples. */
 const OWN_RELIABILITY_EVIDENCE = "This home is compared with sample listings, not real ones.";
-const SAMPLE_RELIABILITY: PointCopy = { title: "Sample figures", meaning: "Nothing here describes a real address.", view: "properties" };
+const SAMPLE_RELIABILITY: PointCopy = { title: "Sample data", meaning: "Nothing here describes a real address.", view: "properties" };
 
 const STRENGTH_COPY: Partial<Record<AssessmentFindingKey, PointCopy>> = {
   cash_flow: { title: "Pays its own way", meaning: "There is no monthly shortfall for you to fund.", view: "financial" },

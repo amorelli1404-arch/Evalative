@@ -17,6 +17,7 @@
 import { FIGURE_KINDS, figureKindOf } from "./figureKinds";
 import { rentAndCostClause } from "./growthCopy";
 import type { FinancingOutput, PropertyAssumptions } from "./premiumTypes";
+import { answerInWords } from "./answerWording";
 import { decideRentVsBuy, decideSellVsRent, type DecisionReady } from "./decisions";
 import type { AcquisitionCosts, AssessmentFactor, YieldMetrics } from "./workspaceAnalytics";
 import {
@@ -396,7 +397,7 @@ function overviewSection(input: ReportInput, generatedOn: string): ReportSection
       { label: "Bathrooms", value: count(property.bathrooms) },
       { label: "Living area", value: property.livingAreaSqft === null ? NO_FIGURE : `${count(property.livingAreaSqft)} sq ft` },
       { label: "Year built", value: property.yearBuilt === null ? NO_FIGURE : String(property.yearBuilt) },
-      { label: "Data status", value: own ? "Your own figures, sample homes" : input.isDemo ? "Example data" : property.dataStatus ?? NO_FIGURE },
+      { label: "Data status", value: own ? "Your own figures, sample homes" : input.isDemo ? "Sample data" : property.dataStatus ?? NO_FIGURE },
       { label: "Report prepared", value: generatedOn },
     ],
     notes: [`${NO_FIGURE} means no value was reported. It is not a guess.`],
@@ -602,7 +603,7 @@ function decisionsSection(input: ReportInput): ReportSection {
   }));
   return section("decisions", input.isDemo, {
     rows: ready.flatMap((report) => [
-      { label: report.title, value: report.recommendation, note: report.explanation },
+      { label: report.title, value: answerInWords(report), note: report.explanation },
       { label: "Break-even", value: report.breakEven.sentence },
     ]),
     tables,

@@ -63,10 +63,10 @@ export function buildResult(goal: Goal, kitchen?: KitchenAge): DemoResult {
     const formula =
       goal === "rent_vs_buy"
         ? [
-            `Cost of renting = monthly rent × ${MONTHS} months.`,
+            `Cost of renting = monthly rent × ${MONTHS} months, minus what your down payment and each month's saving could earn at an assumed ${REINVESTMENT_RETURN_PERCENT}% a year.`,
             `Cost of buying = monthly cost of owning × ${MONTHS} months, minus the part of the loan you repay and the home's expected rise in value, plus the cost of selling at the end.`,
             "The answer is whichever costs less. The number is the gap between them.",
-            "Not counted here: closing costs, rent increases, and what your down payment could earn elsewhere.",
+            "Not counted here: closing costs, rent increases and taxes on what your savings earn.",
           ]
         : [
             `If you sell: the sale price after selling costs and the loan, invested at an assumed ${REINVESTMENT_RETURN_PERCENT}% a year.`,

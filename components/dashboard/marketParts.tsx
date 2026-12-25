@@ -54,7 +54,10 @@ export function Finding({ finding }: { finding: MarketFinding }) {
         <span aria-hidden="true" style={{ fontSize: 10 }}>{tone.mark}</span>
         {tone.label}
       </p>
-      <h4 className="mt-1" style={{ ...TYPE.body, fontWeight: 600, lineHeight: 1.4, color: COLORS.ink }}>{finding.title}</h4>
+      <div className="mt-1 flex flex-wrap items-baseline gap-x-3">
+        <h4 style={{ ...TYPE.body, fontWeight: 600, lineHeight: 1.4, color: COLORS.ink }}>{finding.title}</h4>
+        {finding.caution && <span style={{ ...TYPE.caption, fontWeight: 500, color: COLORS.ochre }}>{finding.caution}</span>}
+      </div>
       <p className="mt-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{finding.meaning}</p>
       <p className="mt-2" style={{ ...TYPE.caption, color: COLORS.ink }}>
         <span style={{ color: COLORS.inkMuted }}>Evidence: </span>

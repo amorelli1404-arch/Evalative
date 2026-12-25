@@ -10,6 +10,7 @@
 import type { AssumptionKey } from "./assumptionStorage";
 import { renovationSideCosts, type DecisionId, type RefinanceInputs, type RenovateVsSellInputs } from "./decisions";
 import type { FigureKind } from "./figureKinds";
+import { rentAndCostSentence } from "./growthCopy";
 import type { FigureOrigin, RefinanceField, RenovationField } from "./ownFigures";
 import type { PropertyAssumptions } from "./premiumTypes";
 
@@ -18,14 +19,27 @@ export interface KeyFigure {
   value: string;
   /** None for a choice, such as the project. */
   kind?: FigureKind;
+  /** Why this figure and not another, where a reader could wonder. */
+  note?: string;
 }
 
 const SIDE_COSTS = "Owning the home during the work, plus extra selling costs";
 
+/** The price stands in for the home's value. It is called what it is, so nobody takes it for our estimate. */
+const HOME_VALUE_LABEL: Record<FigureKind, string> = { sample: "Asking price", yours: "Price you entered", estimate: "Home value used", external: "Home value used" };
+const PRICE_NOTE = "The price is used as the home's value, so every answer starts from the same figure.";
+
+const homeValueFigure = (value: number, kind: FigureKind): KeyFigure => ({
+  label: HOME_VALUE_LABEL[kind],
+  value: usd(value),
+  kind,
+  ...(kind === "sample" || kind === "yours" ? { note: PRICE_NOTE } : {}),
+});
+
 /** The few that say the most about an answer, for a card: enough to see where its difference comes from. */
 const MAIN_FIGURES: Record<DecisionId, readonly string[]> = {
   rent_vs_buy: ["Price of the home", "Rent you pay"],
-  sell_vs_rent: ["Home value used", "Rent it would bring"],
+  sell_vs_rent: [...Object.values(HOME_VALUE_LABEL), "Rent it would bring"],
   renovate_vs_sell: ["Renovation cost", "Value the work adds", SIDE_COSTS],
   refinance: ["Current rate", "New rate", "Refinancing fees"],
 };
@@ -58,7 +72,7 @@ export function rentVsBuyKeyFigures(figures: PropertyAssumptions, monthly: Month
   return [
     { label: "Expected time in the home", value: count(figures.holdingYears, "year"), kind: kindOf({ copyOf: "holdingYears" }) },
     { label: "Price of the home", value: usd(figures.homeValue), kind: kindOf({ copyOf: "homeValue" }) },
-    { label: "Rent you pay", value: `${usd(figures.monthlyRent)} a month`, kind: kindOf({ copyOf: "monthlyRent" }) },
+    { label: "Rent you pay", value: `${usd(figures.monthlyRent)} a month`, kind: kindOf({ copyOf: "monthlyRent" }), note: rentAndCostSentence(figures) },
     ...ownership(figures, monthly, kindOf),
   ];
 }
@@ -66,8 +80,8 @@ export function rentVsBuyKeyFigures(figures: PropertyAssumptions, monthly: Month
 export function sellVsRentKeyFigures(figures: PropertyAssumptions, monthly: MonthlyCosts, kindOf: KindOfOrigin): KeyFigure[] {
   return [
     { label: "Time you would keep it", value: count(figures.holdingYears, "year"), kind: kindOf({ copyOf: "holdingYears" }) },
-    { label: "Home value used", value: usd(figures.homeValue), kind: kindOf({ copyOf: "homeValue" }) },
-    { label: "Rent it would bring", value: `${usd(figures.monthlyRent)} a month`, kind: kindOf({ copyOf: "monthlyRent" }) },
+    homeValueFigure(figures.homeValue, kindOf({ copyOf: "homeValue" })),
+    { label: "Rent it would bring", value: `${usd(figures.monthlyRent)} a month`, kind: kindOf({ copyOf: "monthlyRent" }), note: rentAndCostSentence(figures) },
     ...ownership(figures, monthly, kindOf),
   ];
 }
@@ -79,7 +93,7 @@ export function renovationKeyFigures(inputs: RenovateVsSellInputs, project: stri
     { label: "Renovation cost", value: usd(inputs.renovationCost), kind: kindOf("renovationCost") },
     { label: "Value the work adds", value: usd(inputs.valueAdded), kind: kindOf("valueAdded") },
     { label: SIDE_COSTS, value: usd(renovationSideCosts(inputs)), kind: "estimate" },
-    { label: "Home value used", value: usd(inputs.homeValue), kind: homeValueKind },
+    homeValueFigure(inputs.homeValue, homeValueKind),
     { label: "Still owed on the loan", value: usd(inputs.loanBalance), kind: kindOf("loanBalance") },
   ];
 }

@@ -312,7 +312,7 @@
 
 @media (min-width: 640px) {
   .verdict {
-    grid-template-columns: minmax(8em, max-content) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     align-items: center;
   }
   .identityWithPhoto {
@@ -334,7 +334,7 @@
     max-height: 1.45in;
   }
   .verdict {
-    grid-template-columns: minmax(8em, max-content) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
     align-items: center;
     padding-block: 0.65em;
     break-inside: avoid;

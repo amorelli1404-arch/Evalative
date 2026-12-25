@@ -189,7 +189,7 @@ export function answerVerdict(ctx: AdvisorContext): AnswerBody {
   const lead = first ? `${LEVER[first.lever].noun} of ${LEVER[first.lever].format(first.thresholdValue)} ${first.thresholdValue < first.currentValue ? "or less" : "or more"} would ${first.direction === "improves" ? "lift" : "drop"} it to ${VERDICT_WORD[first.resultingRating]}` : "";
   return {
     status: "answered",
-    headline: first ? `It reads as ${word} now, and a ${lead}.` : `It reads as ${word}, and no price, rent or rate within reach changes that.`,
+    headline: first ? `As a rental investment it reads as ${word} now, and a ${lead}.` : `As a rental investment it reads as ${word}, and no price, rent or rate within reach changes that.`,
     ...(first ? { items: { title: "What would move it", entries: ctx.verdictChanges.map(changeItem) } } : {}),
     assumptions: assumptionRows(ctx, ["homeValue", "monthlyRent", ...LOAN_KEYS, ...COST_KEYS, "closingCostPercent", "renovationBudget"]),
     method: "The same assessment is run again with one figure moved at a time: price up to 30%, rent up to 50% and the mortgage rate up to 3 points either way.",

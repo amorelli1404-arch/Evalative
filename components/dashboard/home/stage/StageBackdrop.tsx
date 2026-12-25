@@ -10,10 +10,10 @@
 
 import { useEffect, useState } from "react";
 import { createPortal } from "react-dom";
+import { EXAMPLE_PHOTO } from "../../examplePhoto";
 
 export const STAGE_SLOT_ID = "workspace-stage-slot";
 const SCROLLED_PAST = 8;
-const STAND_IN = { src: "/workspace/lake-house.webp", width: 2200, height: 1100 } as const;
 
 interface Layer {
   id: number;
@@ -27,7 +27,7 @@ function useLayers(photoUrl: string | null, isRead: boolean): readonly Layer[] {
   useEffect(() => {
     // Until the browser has answered, whatever is there stays.
     if (!isRead) return;
-    const src = photoUrl ?? STAND_IN.src;
+    const src = photoUrl ?? EXAMPLE_PHOTO.src;
     setLayers((current) => {
       const top = current[current.length - 1];
       return top?.src === src ? current : [...current.slice(-1), { id: (top?.id ?? 0) + 1, src, isOwn: photoUrl !== null }];
@@ -54,7 +54,7 @@ export default function StageBackdrop({ photoUrl, isRead }: { photoUrl: string |
     <div className="ws-backdrop" data-scrolled={isScrolled} data-own={layers[layers.length - 1]?.isOwn ?? false} aria-hidden="true">
       {layers.map((layer) => (
         // eslint-disable-next-line @next/next/no-img-element -- a file in this browser, or one local photo
-        <img key={layer.id} src={layer.src} alt="" width={STAND_IN.width} height={STAND_IN.height} className="ws-backdrop-photo" />
+        <img key={layer.id} src={layer.src} alt="" width={EXAMPLE_PHOTO.width} height={EXAMPLE_PHOTO.height} className="ws-backdrop-photo" />
       ))}
       <span className="ws-backdrop-scrim" />
     </div>,

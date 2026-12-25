@@ -424,14 +424,14 @@ test("a control that is missing does not stop the guide", async ({ page }) => {
 });
 
 test.describe("the invitation", () => {
-  // The first page offers the tour among the other ways to begin; the line stands above every other view.
-  const VIEW = `${PATHS.max}?view=capital_decision`;
+  // Only the first page has the line; everywhere else the tour is behind the Quick guide button.
+  const VIEW = PATHS.max;
 
-  test("the first page offers the tour once, among the ways to begin", async ({ page, context }) => {
+  test("stays away from the other views, where the button still starts the tour", async ({ page, context }) => {
     await logInAs(context, { name: null });
-    await open(page, PATHS.max);
+    await open(page, `${PATHS.max}?view=capital_decision`);
     await expect(invitation(page)).toHaveCount(0);
-    await content(page).getByRole("button", { name: "Take the tour" }).click();
+    await guideButton(page).click();
     await expect(tip(page, "max", 0)).toBeFocused();
   });
 
@@ -448,7 +448,7 @@ test.describe("the invitation", () => {
   });
 
   test("can be dismissed for good, and leaves the button", async ({ page }) => {
-    await open(page, `${PATHS.max}?view=capital_decision`);
+    await open(page, VIEW);
     await invitation(page).getByRole("button", { name: TOUR_INVITE.dismiss }).click();
     await expect(invitation(page)).toHaveCount(0);
     await expect(guideButton(page)).toBeFocused();
@@ -480,7 +480,7 @@ test.describe("the invitation", () => {
       };
       requestAnimationFrame(look);
     });
-    await open(page, `${PATHS.max}?view=capital_decision`);
+    await open(page, VIEW);
     await expect(invitation(page)).toBeVisible();
     await page.waitForTimeout(1500);
     const line = (await invitation(page).boundingBox())!;

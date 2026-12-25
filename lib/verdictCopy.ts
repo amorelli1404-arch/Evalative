@@ -14,6 +14,12 @@ export const VERDICT_WORD: Record<AssessmentRating, string> = {
   avoid: "Pass",
 };
 
+/** After the word, wherever the verdict stands on its own: it judges the home as a rental, not as a place to live. */
+export const VERDICT_SCOPE = "as a rental investment";
+
+/** Beside the verdict, because the rent-or-buy answer for the same home can be the opposite. */
+export const VERDICT_SCOPE_NOTE = "Buying it to live in is a different question, with its own answer.";
+
 export const VERDICT_LINE: Record<AssessmentRating, string> = {
   buy: "The numbers support buying at this price.",
   hold: "It could work, but the price is not a clear bargain. Check the open points, or ask for a lower price.",

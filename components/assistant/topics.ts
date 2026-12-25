@@ -238,7 +238,7 @@ const ANSWER: Topic[] = [
     question: "What do Buy, Investigate and Pass mean?",
     asks: ["what does pass mean", "what does the verdict mean", "what does investigate mean", "verdict", "is pass good or bad", "did my house pass", "recommendation meaning"],
     answer: [
-      "These words say what the numbers think of buying the home at this price. Buy: they support it. Investigate: they're mixed, so look closer. Pass: they don't support it, so you'd leave it.",
+      "These words say what the numbers think of buying the home as a rental at this price. Buy: they support it. Investigate: they're mixed, so look closer. Pass: they don't support it, so you'd leave it.",
       `Pass doesn't mean the home passed a test. The word follows the score: ${ASSESSMENT_THRESHOLDS.buy} and more is Buy, ${ASSESSMENT_THRESHOLDS.hold} to ${ASSESSMENT_THRESHOLDS.buy - 1} is Investigate, below ${ASSESSMENT_THRESHOLDS.hold} is Pass.`,
     ],
     links: [{ label: "See the verdict", view: "overview" }],

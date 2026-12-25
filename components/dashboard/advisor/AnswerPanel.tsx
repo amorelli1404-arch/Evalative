@@ -27,7 +27,7 @@ const SOURCE_LABEL: Record<AssumptionSource, { label: string; color: string }> =
   question: { label: "From the question", color: COLORS.accent },
   plan: { label: "From your saved plan", color: COLORS.accent },
   starting: { label: "Starting figure", color: COLORS.ochre },
-  sample: { label: "Sample figure", color: COLORS.ochre },
+  sample: { label: "Sample data", color: COLORS.ochre },
   published: { label: "Published average", color: COLORS.slate },
 };
 
@@ -57,7 +57,7 @@ function Items({ entries }: { entries: AnswerItem[] }) {
 function Source({ source }: { source: AnswerSource }) {
   if (source.kind === "data") return <SourceLine source={source.name} asOf={source.asOf} limitation={source.note} />;
   const text = <SourceNote>{source.name}.{source.note ? ` ${source.note}` : ""}</SourceNote>;
-  // The name is already "Sample figures", so there is no real source to say these do not come from.
+  // The name is already "Sample data", so there is no real source to say these do not come from.
   return source.kind === "demo" ? <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1"><DataTag kind="Sample data" />{text}</div> : text;
 }
 

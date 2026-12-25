@@ -29,8 +29,9 @@ const VERDICT_INK: Record<AssessmentRating, { ink: string; wash: string }> = {
 };
 const TONE_CLASS: Record<SummaryTone, string> = { positive: styles.positive, negative: styles.negative };
 
+/** By its first word, so a report kept from before the verdict said what it is about keeps its color. */
 function verdictStyle(label: string | undefined): CSSProperties {
-  const rating = (Object.keys(RATING_COPY) as AssessmentRating[]).find((key) => RATING_COPY[key].label === label);
+  const rating = (Object.keys(RATING_COPY) as AssessmentRating[]).find((key) => label?.startsWith(RATING_COPY[key].label));
   return rating ? ({ "--verdict-ink": VERDICT_INK[rating].ink, "--verdict-wash": VERDICT_INK[rating].wash } as CSSProperties) : {};
 }
 

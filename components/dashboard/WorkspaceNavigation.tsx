@@ -6,9 +6,8 @@
  * The workspace's navigation outside the sidebar (workspace/Sidebar.tsx):
  * the bottom tab bar (narrow screens), the view pills (narrow screens and a
  * collapsed sidebar) and the suggested next step at the foot of a view. The
- * marker of the open section or view slides to its new place (in the tab bar a
- * CSS transform, in the pills a shared Framer Motion layoutId) instead of
- * jumping. Sections, views and their order come from lib/workspaceNav.ts and
+ * marker of the open view slides to its new place in the pills (a shared
+ * Framer Motion layoutId) instead of jumping. Sections, views and their order come from lib/workspaceNav.ts and
  * lib/analysisPath.ts; nothing here names a section itself.
  */
 
@@ -47,7 +46,6 @@ const SHORT_LABEL: Record<WorkspaceSection["key"], string> = {
 export function BottomTabBar({ activeSection, onSelect }: Pick<NavProps, "activeSection" | "onSelect">) {
   const { prefs } = useWorkspace();
   const sections = barSectionsFor(prefs.role, activeSection.key);
-  const activeIndex = sections.findIndex((section) => section.key === activeSection.key);
   return (
     <nav
       aria-label="Workspace sections"
@@ -55,15 +53,13 @@ export function BottomTabBar({ activeSection, onSelect }: Pick<NavProps, "active
       // Solid: a blur behind it would be worked out again for every frame of a scroll.
       style={{ backgroundColor: COLORS.paper, borderTop: `1px solid ${COLORS.hairline}` }}
     >
-      <ul data-guide="navigation" className="relative grid grid-cols-6 max-w-xl mx-auto">
-        {/* One marker for all six, moved by CSS alone: it slides while the next section is being drawn. None while the open section has no place in the bar. */}
-        <li aria-hidden="true" hidden={activeIndex < 0} className="ws-bottom-marker absolute left-0 top-0 pointer-events-none" style={{ width: `${100 / sections.length}%`, transform: `translateX(${Math.max(activeIndex, 0) * 100}%)` }}>
-          <span className="block mx-auto" style={{ width: 28, height: 2, backgroundColor: COLORS.accent, borderRadius: 1 }} />
-        </li>
+      {/* Each as wide as its name plus an equal share of the rest, so the gaps between the names are even. */}
+      <ul data-guide="navigation" className="relative flex max-w-xl mx-auto">
         {sections.map((section) => {
           const isActive = section.key === activeSection.key;
           return (
-            <li key={section.key}>
+            <li key={section.key} className="relative min-w-[44px] flex-auto">
+              {isActive && <span aria-hidden="true" className="absolute inset-x-0 top-0 mx-auto" style={{ width: 28, height: 2, backgroundColor: COLORS.accent, borderRadius: 1 }} />}
               <button
                 type="button"
                 onClick={() => onSelect(section.views[0].key)}

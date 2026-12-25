@@ -35,10 +35,11 @@ const SIZES = {
 
 /**
  * Where each picture begins: a little above the first words of the part that shows the answer.
- * The homepage has its own heading over it. A phone has room for less and may start lower.
+ * The homepage has its own heading over it. A phone has room for less and may start lower,
+ * at a label that also holds words for screen readers.
  */
 const VIEWS = {
-  capital_decision: { search: "&decision=all", start: "Rent vs. buy", above: 40 },
+  capital_decision: { search: "&decision=all", start: "Rent vs. buy", above: 30 },
   financial: { start: "Results", above: 36 },
   renovation: { start: "Compare projects", above: 36, phone: "Minor Kitchen Remodel" },
 };
@@ -75,7 +76,7 @@ for (const [size, box] of Object.entries(SIZES)) {
     await page.goto(`${base}/demo-dashboard-max?view=${view}${at.search ?? ""}`, { waitUntil: "load" });
     const isPhone = size === "phone";
     const text = (isPhone && at.phone) || at.start;
-    const start = page.locator("#workspace-content").getByText(text, { exact: true }).locator("visible=true").first();
+    const start = page.locator("#workspace-content").getByText(text, { exact: text === at.start }).locator("visible=true").first();
     await start.waitFor();
     await page.evaluate(() => document.fonts.ready);
     await page.addStyleTag({ content: "nextjs-portal { display: none; }" }); // the badge of a development server

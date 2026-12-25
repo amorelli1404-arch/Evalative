@@ -21,7 +21,7 @@ import { COLORS, TYPE } from "../theme";
 
 function HomeAnswer({ id, decision }: { id: DecisionId; decision: Decision }) {
   const notice = useStartingNotice(id);
-  if (notice === null) return <DecisionResult report={decision.report} keyFigures={decision.keyFigures} />;
+  if (notice === null) return <DecisionResult report={decision.report} keyFigures={decision.keyFigures} condition={id === "rent_vs_buy" ? decision.insight?.condition : null} />;
   return (
     <>
       <span className="mt-1 block" style={{ ...TYPE.subTitle, color: COLORS.ochre }}>Needs your figures</span>

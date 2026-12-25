@@ -13,6 +13,7 @@
  */
 
 import type { ReactNode } from "react";
+import { answerInWords } from "../../lib/answerWording";
 import { formatAxisCurrency } from "../../lib/chartPlot";
 import type { KeyFigure } from "../../lib/decisionKeyFigures";
 import { ANSWER_LABELS, influenceLine, type DecisionInsight } from "../../lib/decisionInsight";
@@ -87,7 +88,7 @@ export function Answer({ report, insight, hasQuestion }: { report: DecisionReady
       <div role="status" aria-atomic="true">
         <p style={{ ...TYPE.fieldLabel, color: COLORS.inkMuted }}>{ANSWER_LABELS.option}</p>
         <div className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <h3 style={{ ...TYPE.figureLarge, color: report.isCloseCall ? COLORS.ochre : COLORS.accent }}>{report.recommendation}</h3>
+          <h3 style={{ ...TYPE.figureLarge, color: report.isCloseCall ? COLORS.ochre : COLORS.accent }}>{answerInWords(report)}</h3>
           <p style={{ ...TYPE.subTitle, fontVariantNumeric: "tabular-nums", color: COLORS.ink }}>About {formatCurrency(report.advantage)} ahead {report.horizon}</p>
           {report.isCloseCall && <span className="px-2" style={{ ...TYPE.fieldLabel, color: COLORS.ochre, border: `1px solid ${COLORS.ochre}`, borderRadius: 6 }}>Close call</span>}
         </div>

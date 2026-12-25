@@ -333,7 +333,7 @@ describe("decisions", () => {
     const change = { lever: "price", direction: "improves", currentValue: 310_000, thresholdValue: 290_000, previousValue: 291_000, resultingRating: "buy" } as const;
     expect(ask("verdict", context("own", { verdictChanges: [change] })).status).toBe("missing");
     const answer = ask("verdict", synced({ verdictChanges: [change] }));
-    expect(answer.headline).toBe("It reads as Investigate now, and a price of $290,000 or less would lift it to Buy.");
+    expect(answer.headline).toBe("As a rental investment it reads as Investigate now, and a price of $290,000 or less would lift it to Buy.");
   });
 
   it("lists the workspace's own open points before buying again", () => {

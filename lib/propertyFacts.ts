@@ -333,7 +333,7 @@ export interface AskingPriceFlags {
 
 /** The asking price is the user's own figure unless it is still a sample figure, the untouched starting figure, or the valuation that was filled in. */
 export function askingPriceProvenance(flags: AskingPriceFlags): FigureProvenance {
-  if (flags.isSampleData) return { kind: "assumption", label: "Sample figure" };
+  if (flags.isSampleData) return { kind: "assumption", label: "Sample data" };
   if (flags.isPriceFromValuation) return { kind: "estimate", label: "Filled from valuation" };
   if (flags.isStartingPrice) return { kind: "assumption", label: "Starting figure" };
   return { kind: "entered" };

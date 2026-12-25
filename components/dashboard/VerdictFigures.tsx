@@ -33,12 +33,15 @@ function differenceNote(evidence: ValuationEvidence, { hasPrice, difference, dif
   return `Asking is ${formatPercent(Math.abs(differencePercent ?? 0))} ${difference > 0 ? "above" : "below"} the estimated value.`;
 }
 
+/** In words, because a minus sign beside a price below the estimate reads as a loss. */
+const againstEstimate = (difference: number): string => (difference === 0 ? "at the estimate" : `${formatCurrency(Math.abs(difference))} ${difference > 0 ? "above" : "below"}`);
+
 /** The estimate is a range, so the difference is one too. */
 function RangeNote({ evidence, askingPrice }: { evidence: ValuationEvidence; askingPrice: number }) {
   if (evidence.rangeLow === null || evidence.rangeHigh === null) return null;
   return (
     <p className="mt-3" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-      The estimated value is a range, not one exact number: {formatCurrency(evidence.rangeLow)} to {formatCurrency(evidence.rangeHigh)}. Against that range the price difference runs from {formatSignedCurrency(askingPrice - evidence.rangeHigh)} to {formatSignedCurrency(askingPrice - evidence.rangeLow)}.
+      The estimated value is a range, not one exact number: {formatCurrency(evidence.rangeLow)} to {formatCurrency(evidence.rangeHigh)}. Against that range the asking price is anywhere from {againstEstimate(askingPrice - evidence.rangeHigh)} to {againstEstimate(askingPrice - evidence.rangeLow)}.
     </p>
   );
 }
@@ -53,7 +56,9 @@ export default function VerdictFigures({ metrics, readings }: { metrics: Workspa
     <section aria-label="The figures the decision rests on">
       <StatGrid minWidth={150}>
         <StatTile label="Price against value" tone={difference === null ? "neutral" : signTone(-difference)} detail={differenceNote(evidence, readings)}>
-          {difference === null ? NOT_AVAILABLE : difference === 0 ? "At the estimate" : <ChangingFigure value={roundEstimate(difference)} format={formatSignedCurrency} />}
+          {difference === null ? NOT_AVAILABLE : roundEstimate(difference) === 0 ? "At the estimate" : (
+            <><ChangingFigure value={Math.abs(roundEstimate(difference))} format={formatCurrency} /> <span className="inline-block" style={{ ...TYPE.body, fontWeight: 600 }}>{difference > 0 ? "above" : "below"} estimate</span></>
+          )}
         </StatTile>
         <StatTile label="Money left each month" tone={hasPrice ? signTone(baseCase.monthlyCashFlow) : "neutral"} detail={hasPrice ? <>After the mortgage and running costs: <span className="whitespace-nowrap">{formatSignedCurrency(baseCase.annualCashFlow)}</span> a year.</> : "Needs the asking price."}>
           {hasPrice ? <ChangingFigure value={baseCase.monthlyCashFlow} format={formatSignedCurrency} /> : NOT_AVAILABLE}

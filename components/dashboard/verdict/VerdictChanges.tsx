@@ -69,11 +69,11 @@ export default function VerdictChanges({ assessment, changes, isOwnFigures }: Ve
     ? `The numbers are already good enough for a Buy. ${canConnect ? "Connect a real home to see it." : "We don't show it because the similar homes are examples."}`
     : "The numbers are already good enough for a Buy. We need better evidence of the home's value to show it.";
   const improveEmpty = assessment.rating === "buy" ? "Already the top rating." : assessment.isCapped ? cappedNote : `No single change of up to ${range} improves it.`;
-  const weakenEmpty = assessment.rating === "avoid" ? "Already the lowest rating." : `No single change of up to ${range} makes it worse.`;
+  const weakenEmpty = `No single change of up to ${range} makes it worse.`;
 
   const improving = changes.filter((change) => change.direction === "improves");
   const weakening = changes.filter((change) => change.direction === "weakens");
-  const isOneSided = (improving.length === 0) !== (weakening.length === 0);
+  const isOneSided = assessment.rating === "avoid" || (improving.length === 0) !== (weakening.length === 0);
 
   return (
     <Card
@@ -85,7 +85,7 @@ export default function VerdictChanges({ assessment, changes, isOwnFigures }: Ve
     >
       <div className={isOneSided ? "grid gap-y-4" : "grid sm:grid-cols-2 gap-x-10 gap-y-6"}>
         <ChangeList title="Would improve it" changes={improving} empty={improveEmpty} isAlone={isOneSided} />
-        <ChangeList title="Would weaken it" changes={weakening} empty={weakenEmpty} isAlone={isOneSided} />
+        {assessment.rating !== "avoid" && <ChangeList title="Would weaken it" changes={weakening} empty={weakenEmpty} isAlone={isOneSided} />}
       </div>
       {isOwnFigures && (
         <p className="mt-4" style={{ ...TYPE.caption, color: COLORS.ochre }}>

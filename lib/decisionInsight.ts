@@ -56,6 +56,8 @@ export interface Influence {
   dependence: string;
   /** Whether that figure alone can turn the answer around. */
   canFlip: boolean;
+  /** `dependence` as a sentence of its own, for a card with no room for the figure's name. Null when nothing turns the answer around. */
+  condition: string | null;
   /** How to find out the real figure, for a page where nothing can be entered. */
   check: string;
   /** The same, with what to do with it then. */
@@ -275,6 +277,19 @@ function dependenceOf<Inputs>(pair: PairOf<Inputs>, weighed: Weighed<Inputs>, in
   return `${turn < entered ? "Below" : "Above"} about ${say(roundTurn(pair, weighed, inputs, turn), unit)}, ${other} would come out ahead.`;
 }
 
+const startLower = (text: string): string => text.charAt(0).toLowerCase() + text.slice(1);
+
+/** "Renting wins if prices grow less than about 3.1% a year", from the same turning point as the sentence above. */
+function conditionOf<Inputs>(pair: PairOf<Inputs>, weighed: Weighed<Inputs>, inputs: Inputs): string | null {
+  const { lever, turn } = weighed;
+  if (turn === null) return null;
+  const isAtTheEdge = Math.abs(turn - lever.read(inputs)) < stepOf(turn, lever.unit);
+  if (lever.name !== GROWTH.name || isAtTheEdge) return `${lever.name}: ${startLower(dependenceOf(pair, weighed, inputs))}`;
+  const [a, b] = pair(inputs);
+  const other = IN_A_SENTENCE[(b.endPosition > a.endPosition ? a : b).key];
+  return `${other.charAt(0).toUpperCase()}${other.slice(1)} wins if prices grow ${turn < lever.read(inputs) ? "less" : "more"} than about ${say(roundTurn(pair, weighed, inputs, turn), lever.unit)}.`;
+}
+
 /** Of the figures that can turn the answer around, the one that moves it furthest. Of all of them only when none can. */
 function influenceFrom<Inputs>(pair: PairOf<Inputs>, levers: readonly Lever<Inputs>[], inputs: Inputs): Influence {
   const all = levers.map((lever) => weigh(pair, lever, inputs));
@@ -286,6 +301,7 @@ function influenceFrom<Inputs>(pair: PairOf<Inputs>, levers: readonly Lever<Inpu
     entered: say(read(inputs), unit),
     dependence: dependenceOf(pair, strongest, inputs),
     canFlip: strongest.turn !== null,
+    condition: conditionOf(pair, strongest, inputs),
     check,
     nextStep: `${check} ${enter}`,
   };
@@ -296,11 +312,11 @@ type ReasonOf<Inputs> = (inputs: Inputs, options: readonly [Side, Side]) => stri
 /** "leave you $90,000", or "leave you $4,000 short" for a home worth less than its loan. */
 const leaves = (amount: number): string => `leave you ${dollars(Math.abs(amount))}${amount < 0 ? " short" : ""}`;
 
-/** What buying brings in beyond its costs. The down payment comes back on top, so this is never the money in hand after the sale. */
-const buyingWould = (net: number): string => (net > 0 ? `bring in ${dollars(net)} more than it costs, with your down payment back` : `cost ${dollars(-net)}`);
+/** What a choice brings in beyond its costs. The down payment is kept either way, so this is never the money in hand at the end. */
+const wouldCost = (net: number): string => (net > 0 ? `bring in ${dollars(net)} more than it costs` : `cost ${dollars(-net)}`);
 
 const rentVsBuyReason: ReasonOf<PropertyAssumptions> = (a, [rent, buy]) =>
-  `Rent would come to ${dollars(-rent.endPosition)} over ${counted(a.holdingYears, "year")}. Buying would ${buyingWould(buy.endPosition)}, once the change in the home's value, the loan repaid and the cost of selling are counted.`;
+  `Renting would ${wouldCost(rent.endPosition)} over ${counted(a.holdingYears, "year")}, with the money you keep invested at ${plain(REINVESTMENT_RETURN_PERCENT)}% a year. Buying would ${wouldCost(buy.endPosition)}, once the change in the home's value, the loan repaid and the cost of selling are counted.`;
 
 const sellVsRentReason: ReasonOf<PropertyAssumptions> = (a, [sell, rentOut]) =>
   `Sold now${sell.endPosition > 0 ? `, with the money invested at ${plain(REINVESTMENT_RETURN_PERCENT)}% a year` : ""}, the home would ${leaves(sell.endPosition)} after ${counted(a.holdingYears, "year")}. Rented out until then and sold, it would ${leaves(rentOut.endPosition)}.`;

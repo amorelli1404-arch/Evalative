@@ -24,6 +24,7 @@ import {
   type ReportInput,
   type ReportSectionId,
 } from "./reportDocument";
+import { answerInWords } from "./answerWording";
 import { decideRentVsBuy, decideSellVsRent } from "./decisions";
 
 const GENERATED = new Date(2026, 11, 19, 15, 30);
@@ -372,7 +373,7 @@ describe("a example report", () => {
     expect(comparables.tables[0].columns).toContain("Sample price");
     expect(comparables.tables[0].columns).not.toContain("Listed price");
     expect(comparables.notes).toContain("Example figures, not real listings.");
-    expect(row(demo, "overview", "Data status").value).toBe("Example data");
+    expect(row(demo, "overview", "Data status").value).toBe("Sample data");
     expect(row(demo, "valuation", "Valuation as of").value).toBe("Not applicable to sample data");
   });
 });
@@ -622,7 +623,7 @@ describe("the buy, rent or sell part", () => {
     if (rentVsBuy.status !== "ok" || sellVsRent.status !== "ok") throw new Error("expected both decisions to be ready");
 
     expect(decisions.number).toBe(12);
-    expect(row(doc, "decisions", "Rent vs. buy").value).toBe(rentVsBuy.recommendation);
+    expect(row(doc, "decisions", "Rent vs. buy").value).toBe(answerInWords(rentVsBuy));
     expect(row(doc, "decisions", "Rent vs. buy").note).toBe(rentVsBuy.explanation);
     expect(row(doc, "decisions", "Sell vs. rent out").value).toBe(sellVsRent.recommendation);
     expect(decisions.rows.filter((r) => r.label === "Break-even").map((r) => r.value)).toEqual([rentVsBuy.breakEven.sentence, sellVsRent.breakEven.sentence]);

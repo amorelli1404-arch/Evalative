@@ -30,7 +30,7 @@ describe("listRiskPoints", () => {
   });
 
   it("calls sample figures sample figures, not thin evidence", () => {
-    expect(listRiskPoints([finding("reliability", "against")], [], { reliability: "sample" })[0].title).toBe("Sample figures");
+    expect(listRiskPoints([finding("reliability", "against")], [], { reliability: "sample" })[0].title).toBe("Sample data");
     expect(listRiskPoints([finding("reliability", "against")], [], { reliability: "low" })[0].title).toBe("Little evidence for the value");
   });
 

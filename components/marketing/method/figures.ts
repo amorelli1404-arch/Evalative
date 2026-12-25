@@ -1,6 +1,6 @@
 import { TAPES } from "../../../lib/calcTape";
 import { SAMPLES } from "../../../lib/marketingSamples";
-import { DEFAULT_ASSUMPTIONS as A } from "../../../lib/premiumTypes";
+import { DEFAULT_ASSUMPTIONS as A, rentVsBuyBreakdown, toCapitalInputs } from "../../../lib/premiumTypes";
 
 /**
  * components/marketing/method/figures.ts
@@ -34,10 +34,12 @@ export const SUM_RESULT: Row = [result.label, SAMPLES.rent_vs_buy.number];
 /** The answer: which of the two costs less, and by how much. */
 export const ANSWER = SAMPLES.rent_vs_buy.verdict;
 export const ANSWER_FIGURE = SAMPLES.rent_vs_buy.number.replace("+", "");
-const renting = A.monthlyRent * 12 * A.holdingYears;
-const buying = renting - result.value;
+/** The rent, less what the money kept by renting would earn: the dashboard counts it the same way. */
+const costs = rentVsBuyBreakdown(toCapitalInputs(A));
+const renting = Math.round(costs.netRentCost);
+const buying = Math.round(costs.totalBuyCost);
 export const ANSWER_ROWS: Row[] = [
-  ["Cost of renting", usd(renting)],
+  ["Cost of renting, minus the earnings", usd(renting)],
   ["Cost of buying", usd(buying)],
 ];
 /** How long the cheaper one is beside the dearer one, 0 to 1. */

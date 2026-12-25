@@ -8,8 +8,8 @@
  * round (lib/firstVisit.ts). It takes its place before the page is painted,
  * so nothing moves down for it; only where that is impossible, on a page
  * drawn without the server or after the house entrance, does it open gently.
- * The first page offers the tour itself, among the other ways to begin, so
- * the line stays away there.
+ * Only the first page has it. On every other view the tour stays behind the
+ * Quick guide button.
  */
 
 import { useEffect, useId, useRef, useState } from "react";
@@ -21,9 +21,9 @@ import styles from "./quickGuide.module.css";
 
 const SHOWN_EARLY = "data-tour-invite";
 
-/** shouldInvite(), as a line of script in the page, for an address that names another view than the first page. Whatever it decides, the component decides again. */
+/** shouldInvite(), as a line of script in the page, for an address that names no other view than the first page. Whatever it decides, the component decides again. */
 const EARLY_SCRIPT =
-  `try{if(/[?&]view=(?!home(&|$))/.test(location.search)&&localStorage.getItem('${TOUR_INVITE_KEY}')===null&&localStorage.getItem('${GUIDE_SEEN_KEY}')===null)` +
+  `try{if(!/[?&]view=(?!home(&|$))/.test(location.search)&&localStorage.getItem('${TOUR_INVITE_KEY}')===null&&localStorage.getItem('${GUIDE_SEEN_KEY}')===null)` +
   `document.documentElement.setAttribute('${SHOWN_EARLY}','')}catch(e){}`;
 
 interface InvitationProps {
@@ -77,7 +77,7 @@ function useInvitation(hasStarted: boolean) {
 }
 
 /** `run` counts the starts of the guide, from here or from its button. `onDismissed` gives the keyboard a new place. */
-export default function GuideInvitation({ isHere, run, onStart, onDismissed }: { /** False on the first page. */ isHere: boolean; run: number; onStart: () => void; onDismissed: () => void }) {
+export default function GuideInvitation({ isHere, run, onStart, onDismissed }: { /** Only on the first page. */ isHere: boolean; run: number; onStart: () => void; onDismissed: () => void }) {
   const { ref, isOffered, close } = useInvitation(run > 0);
   const dismiss = () => {
     rememberInvite(browserStore, "dismissed");

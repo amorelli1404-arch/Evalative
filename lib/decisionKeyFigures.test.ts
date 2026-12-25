@@ -49,7 +49,7 @@ describe("the key figures under an answer", () => {
   it("lead a card with the few that explain its answer", () => {
     const labels = (figures: readonly { label: string }[]) => figures.map(({ label }) => label);
     expect(labels(mainFigures("rent_vs_buy", rentVsBuyKeyFigures(FIGURES, MONTHLY, shared)))).toEqual(["Price of the home", "Rent you pay"]);
-    expect(labels(mainFigures("sell_vs_rent", sellVsRentKeyFigures(FIGURES, MONTHLY, shared)))).toEqual(["Home value used", "Rent it would bring"]);
+    expect(labels(mainFigures("sell_vs_rent", sellVsRentKeyFigures(FIGURES, MONTHLY, shared)))).toEqual(["Asking price", "Rent it would bring"]);
     expect(labels(mainFigures("renovate_vs_sell", renovationKeyFigures(renovateVsSellInputsFrom(FIGURES, "kitchen_minor", 3), "Kitchen", "sample", renovationKind)))).toEqual(["Renovation cost", "Value the work adds", "Owning the home during the work, plus extra selling costs"]);
     expect(labels(mainFigures("refinance", refinanceKeyFigures(refinanceInputsFrom(FIGURES), refinanceKind)))).toEqual(["Current rate", "New rate", "Refinancing fees"]);
   });
@@ -77,7 +77,7 @@ describe("the key figures under an answer", () => {
     const kinds = kindsOn(false, ["homeValue", "monthlyRent", "downPaymentPercent"]);
     const kindOf = (figures: readonly { label: string; kind?: string }[], label: string) => figures.find((figure) => figure.label === label)?.kind;
     const renovation = renovationKeyFigures(renovateVsSellInputsFrom(FIGURES, "kitchen_minor", 3), "Kitchen", kinds.shared({ copyOf: "homeValue" }), kinds.renovation);
-    expect(kindOf(renovation, "Home value used")).toBe("yours");
+    expect(kindOf(renovation, "Price you entered")).toBe("yours");
     expect(kindOf(renovation, "Renovation cost")).toBe("estimate");
     expect(kindOf(renovation, "Value the work adds")).toBe("estimate");
     expect(kindOf(renovation, "Project")).toBeUndefined();

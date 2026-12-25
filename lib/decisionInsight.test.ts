@@ -15,7 +15,7 @@ const BASE = DEFAULT_ASSUMPTIONS;
 const recommended = (report: DecisionReport): string => (report.status === "ok" ? report.recommendedKey : "nothing");
 /** Bought in cash for a short stay beside a high rent: renting loses whatever single figure changes. */
 const UNMOVED: PropertyAssumptions = { ...BASE, downPaymentPercent: 100, monthlyRent: 9000, holdingYears: 3 };
-/** The figure named in "Below about 1.7% a year, ...". */
+/** The figure named in "Below about 3.1% a year, ...". */
 const figureIn = (insight: DecisionInsight): number => Number(insight.dependence.match(/about \$?([\d,.]*\d)/)?.[1].replace(/,/g, ""));
 
 describe("the figure an answer depends on most", () => {

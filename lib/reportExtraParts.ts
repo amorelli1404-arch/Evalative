@@ -184,7 +184,7 @@ export function rentalPartBody(input: RentalPartInput): ExtraPartBody {
   const comparableNote = isDemo ? "Sample similar rentals, not real listings." : "Similar rentals are advertised rents, not signed leases.";
   return {
     rows: [
-      { label: "Monthly rent used", value: monthly(monthlyRent), note: isDemo && !input.hasOwnFigures ? "Sample figure." : undefined },
+      { label: "Monthly rent used", value: monthly(monthlyRent), note: isDemo && !input.hasOwnFigures ? "Sample data." : undefined },
       ...rentCheckRows(isDemo, rental.rentEstimate),
       { label: "Return before costs", value: percent(yields.grossYieldPercent) },
       { label: "Return after costs", value: percent(yields.netYieldPercent) },

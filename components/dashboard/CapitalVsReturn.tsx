@@ -43,7 +43,7 @@ export default function CapitalVsReturn({ summary }: { summary: CapitalReturnSum
     <Card
       titleId="capital-return-title"
       title="Cash in, cash out"
-      description={`${formatCurrency(cashInvested)} in, ${formatCurrency(Math.abs(netProfit))} ${netProfit >= 0 ? "profit" : "loss"} after ${holdingYears} ${holdingYears === 1 ? "year" : "years"}.`}
+      description={`${formatCurrency(cashInvested)} at the start, ${formatCurrency(Math.abs(netProfit))} ${netProfit >= 0 ? "profit" : "loss"} after ${holdingYears} ${holdingYears === 1 ? "year" : "years"}.`}
     >
       <Bar label="Cash you put in" value={formatCurrency(cashInvested)} widthPercent={summary.investedWidthPercent} color={COLORS.ink} />
       {segments.map((segment) => (

@@ -32,16 +32,15 @@ import {
   PESSIMISTIC_COST_DELTA_PCT,
   PESSIMISTIC_RENT_DELTA_PCT,
   REINVESTMENT_RETURN_PERCENT,
-  calculateFinancing,
-  calculateMonthlyMortgagePayment,
-  calculateRemainingLoanBalance,
-  rentVsBuyBreakdown,
-  sellVsRentBreakdown,
+  calculateFinancing, calculateMonthlyMortgagePayment, calculateRemainingLoanBalance,
+  rentVsBuyBreakdown, sellVsRentBreakdown,
   toCapitalInputs,
   toFinancingInputs,
   type ProjectType,
   type PropertyAssumptions,
 } from "./premiumTypes";
+import { buyingLeadSentence, findBuyingLead, type BuyingLead } from "./buyingLead";
+import { hasYearlyRise, rentAndCostAssumption } from "./growthCopy";
 
 export type DecisionId = "rent_vs_buy" | "sell_vs_rent" | "renovate_vs_sell" | "refinance";
 export type DecisionCase = "conservative" | "expected" | "optimistic";
@@ -202,6 +201,12 @@ function missingPropertyBasics(a: PropertyAssumptions, loanTerm: string): string
   return missing;
 }
 
+/** For how long the first month's figures hold: costs rise, and a loan ends. */
+function monthsThatHolds(a: PropertyAssumptions, always: string): string {
+  if (hasYearlyRise(a)) return " in the first year";
+  return a.holdingYears > a.loanTermYears && a.downPaymentPercent < 100 ? " until the loan is paid off" : always;
+}
+
 function financingAssumptions(a: PropertyAssumptions, loan: string): string[] {
   return [
     `Home value ${usd(a.homeValue)}, growing ${pct(a.annualAppreciationPercent)} a year.`,
@@ -221,7 +226,7 @@ export function rentVsBuyPair(a: PropertyAssumptions): Pair {
   const parts = rentVsBuyBreakdown(inputs);
   const downPayment = a.homeValue * (a.downPaymentPercent / 100);
   return [
-    { key: "rent", label: "Keep renting", initialCapital: 0, totalCost: parts.totalRentCost, monthlyCashFlow: -a.monthlyRent, endPosition: -parts.totalRentCost },
+    { key: "rent", label: "Keep renting", initialCapital: 0, totalCost: parts.totalRentCost, monthlyCashFlow: -a.monthlyRent, endPosition: -parts.netRentCost },
     {
       key: "buy",
       label: "Buy",
@@ -233,12 +238,11 @@ export function rentVsBuyPair(a: PropertyAssumptions): Pair {
   ];
 }
 
+const buyingLeadOf = (a: PropertyAssumptions): BuyingLead => findBuyingLead((year) => better(rentVsBuyPair({ ...a, holdingYears: year })).key === "buy", MAX_YEARS);
+
 /** The first whole year in which buying is ahead of renting, or null if it never is within MAX_YEARS. */
 export function rentVsBuyBreakEvenYear(a: PropertyAssumptions): number | null {
-  for (let year = 1; year <= MAX_YEARS; year += 1) {
-    if (better(rentVsBuyPair({ ...a, holdingYears: year })).key === "buy") return year;
-  }
-  return null;
+  return buyingLeadOf(a).from;
 }
 
 export function decideRentVsBuy(a: PropertyAssumptions): DecisionReport {
@@ -247,7 +251,8 @@ export function decideRentVsBuy(a: PropertyAssumptions): DecisionReport {
 
   const pair = rentVsBuyPair(a);
   const result = better(pair);
-  const breakEvenYear = rentVsBuyBreakEvenYear(a);
+  const lead = buyingLeadOf(a);
+  const breakEvenYear = lead.from;
 
   const risks: string[] = [];
   if (result.key === "buy" && breakEvenYear !== null && breakEvenYear > 1) {
@@ -258,7 +263,7 @@ export function decideRentVsBuy(a: PropertyAssumptions): DecisionReport {
     risks.push(`This depends on prices rising. With no price growth, "${flat.label}" comes out ahead by ${usd(flat.advantage)}.`);
   }
   if (pair[1].monthlyCashFlow < pair[0].monthlyCashFlow) {
-    risks.push(`Owning costs ${usd(pair[0].monthlyCashFlow - pair[1].monthlyCashFlow)} more a month than the rent, every month, whatever the home is worth later.`);
+    risks.push(`Owning costs ${usd(pair[0].monthlyCashFlow - pair[1].monthlyCashFlow)} more a month than the rent${monthsThatHolds(a, ", every month")}, whatever the home is worth later.`);
   }
   if (a.closingCostPercent === 0) risks.push("No closing costs are counted. They are often 2% to 5% of the price, and they count against buying.");
   if (result.isCloseCall) risks.push("The two options are within 2% of each other. A small change in any figure can flip the answer.");
@@ -274,18 +279,13 @@ export function decideRentVsBuy(a: PropertyAssumptions): DecisionReport {
     isCloseCall: result.isCloseCall,
     explanation:
       result.key === "buy"
-        ? `At these figures, buying would leave you about ${usd(result.advantage)} better off than renting over ${years(a.holdingYears)}, after counting the loan you repay, the value the home gains and the cost of selling it.`
-        : `At these figures, renting would leave you about ${usd(result.advantage)} better off over ${years(a.holdingYears)}. Buying's payments and selling costs would outweigh the loan repaid and the value gained in that time.`,
+        ? `At these figures, buying would leave you about ${usd(result.advantage)} better off than renting over ${years(a.holdingYears)}, after counting the loan you repay, the value the home gains, the cost of selling it and what your money could earn if you kept renting.`
+        : `At these figures, renting would leave you about ${usd(result.advantage)} better off over ${years(a.holdingYears)}. Buying's payments, its selling costs and what your money could earn elsewhere would outweigh the loan repaid and the value gained in that time.`,
     breakEven: {
       label: "Buying pulls ahead",
       value: breakEvenYear,
       unit: "years",
-      sentence:
-        breakEvenYear === null
-          ? `Buying does not pull ahead of renting within ${MAX_YEARS} years at these figures.`
-          : breakEvenYear === 1
-            ? "Buying is ahead from the first year."
-            : `Buying pulls ahead of renting from year ${breakEvenYear}.`,
+      sentence: buyingLeadSentence(lead, MAX_YEARS),
     },
     series: {
       axisLabel: "Years held",
@@ -299,12 +299,12 @@ export function decideRentVsBuy(a: PropertyAssumptions): DecisionReport {
       scenario(kind, MARKET_CASE_DESCRIPTION[kind], rentVsBuyPair(marketCase(a, kind))),
     ),
     assumptions: [
-      `Rent ${usd(a.monthlyRent)} a month, held flat for the whole period.`,
+      `Rent ${usd(a.monthlyRent)} a month. ${rentAndCostAssumption(a)}`,
       ...financingAssumptions(a, `Loan: ${pct(a.downPaymentPercent)} down, ${pct(a.interestRatePercent)} over ${years(a.loanTermYears)}.`),
       a.closingCostPercent > 0
         ? `Closing costs ${pct(a.closingCostPercent)} of the price (${usd(pair[1].initialCapital - a.homeValue * (a.downPaymentPercent / 100))}).`
         : "Closing costs are set to 0%. Enter your own to count them.",
-      "What the down payment could earn if invested elsewhere is not counted.",
+      `If you keep renting, the down payment, the closing costs and each month's difference between owning and renting are invested at ${pct(REINVESTMENT_RETURN_PERCENT)} a year, before tax.`,
     ],
     risks,
   };
@@ -325,7 +325,7 @@ export function sellVsRentPair(a: PropertyAssumptions): Pair {
       key: "rent_out",
       label: "Rent it out",
       initialCapital: 0,
-      totalCost: inputs.monthlyOwnCost * 12 * inputs.holdingYears - inputs.mortgagePaymentsSaved + parts.futureSellingCosts,
+      totalCost: parts.ownershipPayments + parts.futureSellingCosts,
       monthlyCashFlow: inputs.monthlyRentCollected - inputs.monthlyOwnCost,
       endPosition: parts.rentPathValue,
     },
@@ -360,7 +360,7 @@ export function decideSellVsRent(a: PropertyAssumptions): DecisionReport {
   const monthly = pair[1].monthlyCashFlow;
 
   const risks: string[] = [];
-  if (monthly < 0) risks.push(`At this rent the home costs you ${usd(monthly)} a month out of pocket while you hold it.`);
+  if (monthly < 0) risks.push(`At this rent the home costs you ${usd(monthly)} a month out of pocket${monthsThatHolds(a, " while you hold it")}.`);
   if (a.vacancyPercent === 0 && a.managementPercent === 0) {
     risks.push("No empty months and no management fee are assumed. Enter both for a landlord's real income.");
   }
@@ -405,7 +405,7 @@ export function decideSellVsRent(a: PropertyAssumptions): DecisionReport {
       scenario(kind, MARKET_CASE_DESCRIPTION[kind], sellVsRentPair(marketCase(a, kind))),
     ),
     assumptions: [
-      `Rent ${usd(a.monthlyRent)} a month; ${pct(a.vacancyPercent)} lost to empty months and ${pct(a.managementPercent)} to management.`,
+      `Rent ${usd(a.monthlyRent)} a month; ${pct(a.vacancyPercent)} lost to empty months and ${pct(a.managementPercent)} to management. ${rentAndCostAssumption(a)}`,
       ...financingAssumptions(a, `Mortgage: ${pct(a.downPaymentPercent)} of the home owned outright, the rest at ${pct(a.interestRatePercent)} with ${years(a.loanTermYears)} left.`),
       `Sale proceeds invested elsewhere earn ${pct(REINVESTMENT_RETURN_PERCENT)} a year.`,
       "The rental path also sells at the end and pays selling costs then. Tax on rent or on the sale is not counted.",

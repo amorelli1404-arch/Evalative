@@ -21,7 +21,7 @@ import { prefersReducedMotion, scrollBehaviorFor } from "../../lib/motion";
 import { DEMO_SUBJECT } from "../../lib/demo/demoSubject";
 import { DEFAULT_ASSUMPTIONS } from "../../lib/premiumTypes";
 import { formatMoment } from "../../lib/sourceMeta";
-import { startingRentSentence, verdictCapSentence } from "../../lib/verdictCopy";
+import { VERDICT_SCOPE, VERDICT_SCOPE_NOTE, startingRentSentence, verdictCapSentence } from "../../lib/verdictCopy";
 import { askingPriceProvenance, describeFacts, livingAreaProvenance, mergeFacts, type FigureProvenance } from "../../lib/propertyFacts";
 import { roundEstimate, type AssessmentReason, type InvestmentAssessment } from "../../lib/workspaceAnalytics";
 import AnimatedNumber from "./AnimatedNumber";
@@ -32,6 +32,7 @@ import { RATING_COPY, RELIABILITY_COPY } from "./InvestmentAssessmentPanel";
 import ProvenanceTag from "./ProvenanceTag";
 import { handleRadioKeys, radioTabIndex } from "./radioKeys";
 import { StatusDot } from "./states";
+import { EXAMPLE_PHOTO } from "./examplePhoto";
 import { COLORS, TINT, TYPE, alpha } from "./theme";
 import { FitFigure, Notice, SecondaryButton } from "./cards";
 import { Collapse } from "./motion";
@@ -49,23 +50,12 @@ const ComparableSalesMap = dynamic(() => import("./ComparableSalesMap"), {
   loading: () => <div className="w-full h-full" style={{ backgroundColor: COLORS.paper }} />,
 });
 
-// Photo credit: Bailey Anselme (@pbanselme) on Unsplash -- Unsplash License.
-// Same licensed photograph the marketing site already uses.
-const photoUrl = (width: number) => `https://images.unsplash.com/photo-1558036117-15d82a90b9b1?auto=format&fit=crop&w=${width}&q=72`;
-const ILLUSTRATIVE_PHOTO = {
-  url: photoUrl(1800),
-  srcSet: [480, 800, 1080, 1800].map((width) => `${photoUrl(width)} ${width}w`).join(", "),
-  // About a third of the page on wide screens; a low band across the top on phones.
-  sizes: "(min-width: 1024px) 520px, 100vw",
-  alt: "Example photograph of a family home at golden hour",
-};
-
 export const ASSESSMENT_ANCHOR = "view-assessment";
 
 /** A property kept in this browser: its price, rent and loan are the user's, the comparables around it are not. */
 const OWN_STATUS = { label: "Your figures · sample homes", color: COLORS.accent };
 const STATUS_COPY: Record<AnalysisStatus, { label: string; color: string }> = {
-  sample: { label: "Sample property · example figures", color: COLORS.ochre },
+  sample: { label: "Sample property · sample data", color: COLORS.ochre },
   syncing: { label: "Loading live data…", color: COLORS.ochre },
   failed: { label: "Live update failed · using your numbers", color: COLORS.clay },
   synced: { label: "Live data · RentCast", color: COLORS.moss },
@@ -136,12 +126,7 @@ function IllustrativePhoto() {
   return (
     // eslint-disable-next-line @next/next/no-img-element -- remote licensed photo, same pattern as components/marketing
     <img
-      src={ILLUSTRATIVE_PHOTO.url}
-      srcSet={ILLUSTRATIVE_PHOTO.srcSet}
-      sizes={ILLUSTRATIVE_PHOTO.sizes}
-      alt={ILLUSTRATIVE_PHOTO.alt}
-      width={1800}
-      height={1125}
+      {...EXAMPLE_PHOTO}
       loading="eager"
       fetchPriority="high"
       className="ws-hero-photo w-full h-full object-cover"
@@ -364,12 +349,12 @@ export default function PropertyHeader({ assessment, rankedReasons, onNavigate, 
             >
               {evidence.isStartingPrice ? <span style={{ color: COLORS.inkMuted }}>Not yet</span> : (
                 <span className="flex flex-wrap items-baseline gap-x-3">
-                  <span style={{ color: rating.color }}>{rating.label}</span>
+                  <span style={{ color: rating.color }}>{rating.label} <span style={TYPE.subTitle}>{VERDICT_SCOPE}</span></span>
                   <span style={TYPE.stat}><span className="sr-only">Score </span>{assessment.score}<span style={{ ...TYPE.body, color: COLORS.inkMuted }}>/100</span></span>
                 </span>
               )}
             </HeadlineFigure>
-            <HeadlineFigure label="Estimated value" note={valueNote(evidence, canConnect)} provenance={evidence.estimatedValue === null ? null : { kind: "estimate", label: evidence.isSampleData ? "Sample" : undefined }}>
+            <HeadlineFigure label="Estimated value" note={valueNote(evidence, canConnect)} provenance={evidence.estimatedValue === null ? null : { kind: "estimate", label: evidence.isSampleData ? "Sample data" : undefined }}>
               {evidence.estimatedValue === null ? "—" : <FitFigure text={formatCurrency(roundEstimate(evidence.estimatedValue))}><AnimatedNumber value={roundEstimate(evidence.estimatedValue)} format={formatCurrency} /></FitFigure>}
             </HeadlineFigure>
             <HeadlineFigure label="Asking price" note={askingNote} provenance={evidence.isPriceFromValuation && askingProvenance ? { kind: askingProvenance.kind } : askingProvenance}>
@@ -379,7 +364,7 @@ export default function PropertyHeader({ assessment, rankedReasons, onNavigate, 
 
           <p className="mt-2.5 max-w-3xl" style={{ ...TYPE.body, lineHeight: 1.5, color: COLORS.ink }}>
             {reason !== null && <><span style={{ fontWeight: 600 }}>Biggest reason: {reason.text}</span>{" "}</>}
-            {evidence.isStartingPrice ? "Enter the asking price to get a verdict on this home." : rating.line}
+            {evidence.isStartingPrice ? "Enter the asking price to get a verdict on this home." : `${rating.line} ${VERDICT_SCOPE_NOTE}`}
             {capSentence !== null && ` ${capSentence}`}
             {evidence.isStartingRent && !evidence.isStartingPrice && ` ${startingRentSentence(assumptions.monthlyRent)}`}
             {/* The reason for a cap already says so, and the sample home says it beside every figure. */}

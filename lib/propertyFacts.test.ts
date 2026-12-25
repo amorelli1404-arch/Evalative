@@ -372,7 +372,7 @@ describe("where the asking price came from", () => {
   });
 
   test("is a sample figure for the sample property whatever else is set", () => {
-    expect(askingPriceProvenance({ isSampleData: true, isStartingPrice: true, isPriceFromValuation: true })).toEqual({ kind: "assumption", label: "Sample figure" });
+    expect(askingPriceProvenance({ isSampleData: true, isStartingPrice: true, isPriceFromValuation: true })).toEqual({ kind: "assumption", label: "Sample data" });
   });
 });
 

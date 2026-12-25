@@ -183,6 +183,7 @@ function useMarketFindings(market: PropertyMarketData | undefined, intelligence:
     return groupFindingsByArea(interpretMarket({
       medianDaysOnMarket: market.market_velocity.median_days_on_market,
       inventoryLevel: market.market_velocity.estimated_inventory_level,
+      listingCount: market.market_velocity.comp_count,
       priceIndex: intelligence.price_trend.has_sufficient_history
         ? intelligence.price_trend.points.map((p) => ({ date: p.quarter_end, value: p.index_value }))
         : [],

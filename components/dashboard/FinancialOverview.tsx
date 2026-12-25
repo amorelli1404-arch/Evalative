@@ -66,7 +66,7 @@ function Outcomes({ metrics, onNavigate, className }: { metrics: WorkspaceMetric
           figure={formatSignedPercent(baseCase.roiPercent, 0)}
           tone={baseCase.netProfit < 0 ? "negative" : "neutral"}
           tag={<ProvenanceTag kind="estimate" label="Projection" />}
-          context={`Expected case: a projected ${formatSignedCurrency(baseCase.netProfit)} net profit before tax on ${formatCurrency(baseCase.totalCashInvested)} of cash invested, assuming ${formatPercent(assumptions.annualAppreciationPercent)} a year home price growth and a sale at the end. Not a guaranteed outcome.`}
+          context={`Expected case: a projected ${formatSignedCurrency(baseCase.netProfit)} net profit before tax on ${formatCurrency(baseCase.totalCashInvested)} of cash invested${baseCase.cashAddedLater > 0 ? ` and ${formatCurrency(baseCase.cashAddedLater)} added along the way` : ""}, assuming ${formatPercent(assumptions.annualAppreciationPercent)} a year home price growth and a sale at the end. Not a guaranteed outcome.`}
         />
       </dl>
       <div className="no-print mt-4 flex flex-wrap gap-2">
@@ -103,7 +103,7 @@ function Methods({ metrics }: { metrics: WorkspaceMetrics }) {
     { term: "The part you own on day one", text: "Estimated market value minus the loan on the day you buy. It moves with the estimate, so it is only as reliable as the valuation." },
     {
       term: `Return over ${assumptions.holdingYears} years`,
-      text: `Sale proceeds after selling costs and paying off the remaining loan, plus all rental cash flow over the hold, minus the cash you put in (down payment, closing costs and renovation). Divided by that cash invested. ${rentAndCostSentence(assumptions)} See Scenarios for the conservative and optimistic cases.`,
+      text: `Sale proceeds after selling costs and paying off the remaining loan, plus all rental cash flow over the hold, minus the cash you put in (down payment, closing costs and renovation). Divided by that cash, plus any money you add in years the rent does not cover the costs. ${rentAndCostSentence(assumptions)} See Scenarios for the conservative and optimistic cases.`,
     },
   ];
   return (

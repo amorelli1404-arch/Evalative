@@ -52,7 +52,7 @@ function settle(lines: TapeLine[], result: number): TapeLine[] {
 
 function rentOrBuy(): TapeLine[] {
   const b = rentVsBuyBreakdown(A);
-  const result = Math.round(b.totalRentCost - b.totalBuyCost);
+  const result = Math.round(b.netRentCost - b.totalBuyCost);
   return [
     ...settle(
       [
@@ -60,6 +60,7 @@ function rentOrBuy(): TapeLine[] {
         money(`Gain in home value, ${A.annualAppreciationPercent}% a year`, b.equityGained, "+"),
         money("Part of the loan you repay", b.principalRepaid, "+"),
         money(`Selling costs later, ${A.sellingCostPercent}%`, b.sellingCosts, "−"),
+        money(`Earnings if you invest instead, ${REINVESTMENT_RETURN_PERCENT}% a year`, b.investmentEarnings, b.investmentEarnings < 0 ? "+" : "−"),
         money(`Cost of owning, ${MONTHS} months`, b.ownershipPayments, "−"),
       ],
       result,

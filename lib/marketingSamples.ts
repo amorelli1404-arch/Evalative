@@ -18,7 +18,7 @@ export interface MarketingSample {
   tab: string;
   place: string;
   verdict: string;
-  /** Headline figure, e.g. "+$80,755" or "108%". */
+  /** Headline figure, e.g. "+$35,917" or "108%". */
   number: string;
   numberCaption: string;
   reason: string;
@@ -92,7 +92,7 @@ function capitalSample(goal: "sell_vs_rent" | "rent_vs_buy"): MarketingSample {
     number: `+${usd(advantage)}`,
     numberCaption: buy ? `better off than renting, over ${years} years` : `better off than buying, over ${years} years`,
     reason: buy
-      ? "Once the rise in home prices, the loan you pay down and the cost of selling later are counted, owning costs less than the rent."
+      ? "Once the rise in home prices, the loan you pay down and the cost of selling later are counted, owning costs less than renting. That holds even if you kept renting and invested the money you save."
       : "Once the loan, the upkeep and the cost of selling later are counted, the rent comes to less.",
     next: CHECK_GROWTH,
     confidence,

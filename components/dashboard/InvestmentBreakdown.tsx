@@ -69,7 +69,7 @@ function Projection() {
       <div className="mt-3">
         <SourceNote>
           A projection, not a forecast: value grows at your {formatPercent(assumptions.annualAppreciationPercent)} a year, {rentAndCostClause(assumptions)},
-          and each row assumes a sale that year after {assumptions.sellingCostPercent}% selling costs. Returns are not guaranteed.
+          and each row assumes a sale that year after {assumptions.sellingCostPercent}% selling costs. The return counts all the money you put in, with any you add along the way. Returns are not guaranteed.
         </SourceNote>
       </div>
     </>

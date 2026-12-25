@@ -147,7 +147,7 @@ export function loadingGaps(ctx: AdvisorContext): string[] {
 }
 
 export function ownSource(ctx: AdvisorContext): AnswerSource {
-  if (ctx.kind === "sample") return { name: "Sample figures", asOf: null, note: "They describe an example home, not yours.", kind: "demo" };
+  if (ctx.kind === "sample") return { name: "Sample data", asOf: null, note: "They describe an example home, not yours.", kind: "demo" };
   return { name: "The figures held for this home", asOf: null, note: "Kept in this browser. Each one is marked above as live, entered by you or a starting figure.", kind: "user" };
 }
 

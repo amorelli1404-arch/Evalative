@@ -30,7 +30,7 @@ export default function DecisionRows({ tier, onChoose, resultOf }: DecisionRowsP
     <ul className="ws-decision-rows grid gap-2 sm:grid-cols-2 xl:grid-cols-4" style={{ "--ws-card-rows": resultOf ? ANSWER_ROWS : DETAIL_ROWS } as CSSProperties}>
       {DECISIONS.map((option) => (
         <li key={option.choice} className="flex min-w-0">
-          <button type="button" onClick={() => onChoose(option)} className="ws-card ws-stage-well flex min-h-[56px] w-full flex-col justify-start px-3.5 py-3 text-left">
+          <button type="button" onClick={() => onChoose(option)} className="ws-card ws-stage-well flex min-h-[56px] w-full flex-col justify-start px-3.5 py-2.5 text-left sm:py-3">
             <span className="flex w-full items-start justify-between gap-2">
               <span className="min-w-0" style={{ ...TYPE.body, lineHeight: 1.35, fontWeight: 600, color: COLORS.ink }}>{option.label}</span>
               <span aria-hidden="true" className="ws-card-arrow mt-0.5 shrink-0" style={{ color: COLORS.accent }}><Icon name="chevron" size={16} /></span>

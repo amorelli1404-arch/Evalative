@@ -25,7 +25,7 @@ import ModelWorkspace from "./ModelWorkspace";
 import MonthlyRentSplit from "./MonthlyRentSplit";
 import PurchaseCostBreakdown from "./PurchaseCostBreakdown";
 import { SPACE } from "./theme";
-import { SectionHeader, TextAction, formatSignedCurrency } from "./ui";
+import { SectionHeader, TextAction, formatCurrency, formatSignedCurrency } from "./ui";
 import { useWorkspaceMetrics, type WorkspaceMetrics } from "./useWorkspaceMetrics";
 import type { PanelProps } from "./PremiumDashboard";
 import { useWorkspace } from "./workspace/WorkspaceProvider";
@@ -60,7 +60,7 @@ function measuresOf({ yields, baseCase }: WorkspaceMetrics, holdingYears: number
     {
       label: "Cash-on-cash",
       value: formatPercent(baseCase.cashOnCashReturnPercent),
-      note: "A year's cash flow ÷ all the cash you put in.",
+      note: "The first year's cash flow ÷ the cash you put in at the start.",
       tone: baseCase.annualCashFlow < 0 ? "negative" : "neutral",
     },
     {
@@ -74,7 +74,7 @@ function measuresOf({ yields, baseCase }: WorkspaceMetrics, holdingYears: number
     {
       label: `Projected return, ${holdingYears} yrs`,
       value: formatSignedPercent(baseCase.roiPercent, 0),
-      note: `${formatSignedCurrency(baseCase.netProfit)} net profit if sold then. Not guaranteed.`,
+      note: `${formatSignedCurrency(baseCase.netProfit)} net profit if sold then ÷ all the money you put in${baseCase.cashAddedLater > 0 ? `, with the ${formatCurrency(baseCase.cashAddedLater)} added along the way` : ""}. Not guaranteed.`,
       tone: baseCase.netProfit < 0 ? "negative" : "neutral",
     },
   ];

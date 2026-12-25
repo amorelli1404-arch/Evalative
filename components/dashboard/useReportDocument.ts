@@ -21,7 +21,7 @@ import { rentToCheckAgainst } from "../../lib/rentEstimate";
 import { RISK_GRADE_LABEL, gradeRisk } from "../../lib/riskGrade";
 import { buildRiskScenarios, projectHorizons } from "../../lib/riskScenarios";
 import { classifyAssumptions, type NamedScenario } from "../../lib/scenarioCompare";
-import { capReasonOf } from "../../lib/verdictCopy";
+import { VERDICT_SCOPE, VERDICT_SCOPE_NOTE, capReasonOf } from "../../lib/verdictCopy";
 import type { VerdictChange } from "../../lib/verdictSensitivity";
 import { buildValuationSpectrum, roundEstimate } from "../../lib/workspaceAnalytics";
 import { useAssumptions } from "./AssumptionsContext";
@@ -39,7 +39,7 @@ import type { AnalysisStatus, ValuationEvidence } from "./useValuationEvidence";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 
 const STATUS_COPY: Record<AnalysisStatus, string> = {
-  sample: "Example data",
+  sample: "Sample data",
   syncing: "Live data still loading",
   failed: "Live data could not be loaded",
   synced: "Live data loaded",
@@ -175,8 +175,8 @@ export function useReportDocument(metrics: WorkspaceMetrics, saved: NamedScenari
       livingAreaSqft: property?.living_area_sqft ?? null,
     }),
     verdict: {
-      ratingLabel: rating.label,
-      ratingLine: rating.line,
+      ratingLabel: `${rating.label} ${VERDICT_SCOPE}`,
+      ratingLine: `${rating.line} ${VERDICT_SCOPE_NOTE}`,
       score: assessment.score,
       factors: assessment.factors,
       positives: assessment.positives,

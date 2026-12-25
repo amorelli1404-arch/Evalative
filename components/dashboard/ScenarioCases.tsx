@@ -87,7 +87,7 @@ function CaseCard({ scenarioCase, inputs, output }: { scenarioCase: ScenarioCase
         <ChangingFigure value={output.netProfit} format={formatSignedCurrency} />
       </p>
       <p className="mt-1 mb-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
-        When you sell, before tax. {formatPercent(output.roiPercent)} return on the cash you put in.
+        When you sell, before tax. {formatPercent(output.roiPercent)} return on {output.cashAddedLater > 0 ? `all you put in, with the ${formatCurrency(output.cashAddedLater)} added along the way` : "the cash you put in"}.
       </p>
       <dl>
         <CaseFigure label="Money left each month" value={`${formatSignedCurrency(output.monthlyCashFlow)}/mo`} color={TONE[signTone(output.monthlyCashFlow)].fg} />

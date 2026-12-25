@@ -217,7 +217,7 @@ export default function PremiumDashboard({ tier, hasEntrance = false, openingVie
 function describeWorkspace(connected: ReturnType<typeof useConnectedProperty>): { label: string; state: string; dot: string } {
   const { propertyId, property, loadError, isSyncStalled } = connected;
   if (!property) {
-    if (!propertyId) return { label: "Sample property", state: "Example figures", dot: COLORS.ochre };
+    if (!propertyId) return { label: "Sample property", state: "Sample data", dot: COLORS.ochre };
     if (loadError) return { label: "Connected property", state: "Could not load", dot: COLORS.clay };
     return { label: "Connected property", state: "Loading", dot: COLORS.ochre };
   }
@@ -492,7 +492,7 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
           </div>
         </div>
 
-        <GuideInvitation isHere={activeTab !== "home"} run={guide.run} onStart={guide.start} onDismissed={() => guide.buttonRef.current?.focus({ preventScroll: true })} />
+        <GuideInvitation isHere={activeTab === "home"} run={guide.run} onStart={guide.start} onDismissed={() => guide.buttonRef.current?.focus({ preventScroll: true })} />
 
         <div ref={contentRef} id={CONTENT_ID} onFocus={keepFieldClear} tabIndex={-1} role="region" aria-label={viewOf(activeTab)?.label} className={`ws-anchor px-4 md:px-6 lg:px-0 pt-3 ${activeTab === "home" ? "lg:pt-0" : "lg:pt-1"} pb-2 lg:pb-16 print:!pb-0 ${READABLE_SECTIONS.includes(activeSection.key) ? "ws-readable" : ""}`} style={{ outline: "none" }}>
           <ViewPills activeSection={activeSection} activeView={activeTab} tier={tier} isSidebarCollapsed={isRail} onSelect={navigate} />
