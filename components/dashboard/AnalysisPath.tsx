@@ -13,6 +13,7 @@
 import { VIEW_PATH, viewPathProgress, visitedStepKeys, type PathStepKey } from "../../lib/analysisPath";
 import { PROJECT_TYPES, calculateProjectROI } from "../../lib/premiumTypes";
 import { useAssumptions } from "./AssumptionsContext";
+import ProvenanceTag from "./ProvenanceTag";
 import { COLORS, TYPE } from "./theme";
 import { SectionHeader, formatCurrency, formatEstimate, formatPercent, formatSignedCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
@@ -75,7 +76,10 @@ export default function AnalysisPath({ metrics, visitedViews, onNavigate }: Anal
                   {step.question}
                   <span className="block" style={{ ...TYPE.caption, fontWeight: 400, color: COLORS.inkMuted }}>{step.label}</span>
                 </span>
-                <span className="order-last col-span-2 col-start-2 md:order-none md:col-span-1 md:col-start-auto" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{findings[step.stepKey]}</span>
+                <span className="order-last col-span-2 col-start-2 md:order-none md:col-span-1 md:col-start-auto" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+                  {step.stepKey === "scenarios" && <ProvenanceTag kind="estimate" label="Projection" className="mr-2" />}
+                  {findings[step.stepKey]}
+                </span>
                 <span className="text-right" style={{ ...TYPE.caption, fontWeight: 600, color: isVisited ? COLORS.moss : COLORS.accent }}>{isVisited ? "Opened" : isNext ? "Next" : ""}</span>
               </button>
             </li>

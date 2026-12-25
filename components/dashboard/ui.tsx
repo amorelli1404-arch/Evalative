@@ -303,7 +303,7 @@ export function Disclosure({ summary, isOpenAtFirst = false, isOpenInPrint = fal
 /** Small provenance line: where a number came from. */
 export function SourceNote({ children }: { children: ReactNode }) {
   return (
-    <p style={{ ...TYPE.source, color: COLORS.inkMuted }}>
+    <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
       {children}
     </p>
   );

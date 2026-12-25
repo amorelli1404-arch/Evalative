@@ -5,16 +5,18 @@
  *
  * What the score is made of: each factor with the figure it read, the points
  * it earned out of the points it could have, and whether it helped or hurt.
- * All bars share one length, so their fill compares like with like.
+ * All bars share one length, so their fill compares like with like. The
+ * whole score then stands on its scale of three bands.
  */
 
 import { ASSESSMENT_THRESHOLDS, type AssessmentFactor, type AssessmentReason } from "../../../lib/workspaceAnalytics";
 import { VERDICT_WORD } from "../../../lib/verdictCopy";
 import { Card } from "../cards";
 import { COLORS, TYPE } from "../theme";
-import { Disclosure, Meter } from "../ui";
+import { Disclosure, Meter, formatCurrency } from "../ui";
 import type { WorkspaceMetrics } from "../useWorkspaceMetrics";
-import { TOTAL_POINTS } from "./copy";
+import DecisionScale from "./DecisionScale";
+import { RATING_COPY, TOTAL_POINTS } from "./copy";
 
 const STRONG_SHARE = 0.65;
 const WEAK_SHARE = 0.35;
@@ -45,10 +47,10 @@ function FactorRow({ factor, reason, isStrongest }: { factor: AssessmentFactor; 
 }
 
 export default function ScoreBreakdown({ metrics, className = "" }: { metrics: WorkspaceMetrics; className?: string }) {
-  const { assessment, rankedReasons } = metrics;
+  const { assessment, evidence, rankedReasons } = metrics;
   const { buy, hold } = ASSESSMENT_THRESHOLDS;
   return (
-    <Card title="What the score is made of" titleId="score-breakdown-title" description="Three parts. Each one uses a figure you can check and change." className={className}>
+    <Card title="The parts of the score" titleId="score-breakdown-title" description="Each part uses a figure you can check and change." className={className}>
       <ul>
         {assessment.factors.map((factor) => (
           <FactorRow
@@ -59,6 +61,14 @@ export default function ScoreBreakdown({ metrics, className = "" }: { metrics: W
           />
         ))}
       </ul>
+      <div className="mt-5">
+        {evidence.isStartingPrice && (
+          <p className="mb-4" style={{ ...TYPE.body, color: COLORS.ochre }}>
+            This scores the starting price of {formatCurrency(evidence.askingPrice)}, not this home. Enter the real price before relying on it.
+          </p>
+        )}
+        <DecisionScale score={assessment.score} color={evidence.isStartingPrice ? COLORS.inkMuted : RATING_COPY[assessment.rating].color} />
+      </div>
       <Disclosure summary="How the score is calculated">
         Each part earns points between a lowest and a highest mark: price vs. value from 15% above to 15% below the estimate (35 points),
         yearly return on your cash from −6% to +10% a year (35 points), return before costs from 3% to 10% (30 points), {TOTAL_POINTS} in all. A factor

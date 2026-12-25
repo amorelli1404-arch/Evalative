@@ -3,9 +3,8 @@
 /**
  * components/dashboard/DashboardOverview.tsx
  *
- * The workspace landing page, in the order a buyer asks: which property,
- * what it is worth, what it earns, whether to buy it and why, then where to
- * look next. It summarises; every number links to the view that explains it.
+ * The property analysis, in the order a buyer asks: which property, whether
+ * to buy it and why, what it is worth, what it earns, then where to look next. It summarises; every number links to the view that explains it.
  */
 
 import {
@@ -31,17 +30,17 @@ import ValuationHistoryChart from "./ValuationHistoryChart";
 import { useDebouncedValue } from "./useDebouncedValue";
 import { useInvestmentMetricsSource } from "./usePropertyData";
 import FinancialOverview from "./FinancialOverview";
-import InvestmentAssessmentPanel from "./InvestmentAssessmentPanel";
+import { openFoldsAt } from "./Fold";
+import InvestmentAssessmentPanel, { SCORE_ANCHOR } from "./InvestmentAssessmentPanel";
 import PropertyHeader, { ASSESSMENT_ANCHOR, formatDate } from "./PropertyHeader";
 import { COLORS, SENTIMENT_STYLE, type VerdictSentiment, TYPE } from "./theme";
 import { Eyebrow, PrimaryButton, SectionHeader, SourceNote, TextAction, formatCurrency, formatPercent, formatSignedCurrency } from "./ui";
-import { Card, SecondaryButton, StatGrid, StatTile } from "./cards";
-import { EmptyState } from "./states";
+import { Card, StatGrid, StatTile } from "./cards";
+import ProvenanceTag from "./ProvenanceTag";
+import { MISSING_ANCHOR, MissingLink } from "./verdict/MissingList";
 import { usePreviousValuation } from "./usePreviousValuation";
 import type { ValuationEvidence } from "./useValuationEvidence";
 import { useWorkspaceMetrics, type WorkspaceMetrics } from "./useWorkspaceMetrics";
-import { useWorkspace } from "./workspace/WorkspaceProvider";
-import StartingSizeNote from "./StartingSizeNote";
 import ValuationSpectrum from "./ValuationSpectrum";
 import type { PanelProps, TabKey } from "./PremiumDashboard";
 
@@ -58,6 +57,8 @@ interface DecisionRead {
   headline: string;
   detail: string;
   sentiment: VerdictSentiment;
+  /** The detail looks years ahead, so it is marked beside its figure. */
+  isProjection?: boolean;
   tab: TabKey;
   decision?: DecisionId;
 }
@@ -93,7 +94,8 @@ function useDecisionReads(tier: PanelProps["tier"]): DecisionRead[] {
     return [
       bestRenovation,
       {
-        title: `If you would live in it · rent or buy · ${formatCurrency(rentVsBuy.netAdvantage)} apart`,
+        title: "If you would live in it · rent or buy",
+        isProjection: true,
         headline: rentVsBuy.recommendedAction,
         detail: rentVsBuy.reasoning,
         sentiment: rentVsBuy.recommendedAction === "Buy" ? "favorable" : "caution",
@@ -101,7 +103,8 @@ function useDecisionReads(tier: PanelProps["tier"]): DecisionRead[] {
         decision: "rent_vs_buy",
       },
       {
-        title: `If you already own it · sell or rent it out · ${formatCurrency(sellVsRent.netAdvantage)} apart`,
+        title: "If you already own it · sell or rent it out",
+        isProjection: true,
         headline: sellVsRent.recommendedAction,
         detail: sellVsRent.reasoning,
         sentiment: sellVsRent.recommendedAction === "Rent it out" ? "favorable" : "caution",
@@ -138,7 +141,10 @@ function DecisionReads({ reads, onNavigate }: { reads: DecisionRead[] } & Pick<P
             <button type="button" onClick={() => onNavigate(read.tab, read.decision)} className="ws-panel ws-lift flex h-full w-full flex-col p-4 text-left md:p-5">
               <span style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{read.title}</span>
               <span className="mt-1.5" style={{ ...TYPE.subTitle, color: SENTIMENT_STYLE[read.sentiment].fg }}>{read.headline}</span>
-              <span className="mt-1.5" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{read.detail}</span>
+              <span className="mt-1.5" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+                {read.isProjection && <ProvenanceTag kind="estimate" label="Projection" className="mr-2" />}
+                {read.detail}
+              </span>
             </button>
           </li>
         ))}
@@ -153,33 +159,29 @@ function valuationSource(evidence: ValuationEvidence): { name: string; detail: s
   return { name: "Similar homes", detail: evidence.isSampleData ? "Sample listings, not a real valuation" : "Real listings near this address" };
 }
 
-function confidenceDetail({ confidencePercent, usingRealAvm }: ValuationEvidence): string {
-  if (confidencePercent !== null) return "Reported by the valuation model";
-  return usingRealAvm ? "This valuation came without one" : "Only a computer estimate reports one";
-}
-
-/** How sure the estimate is, how old it is, and how it compares with the last one. */
+/** Where the estimate came from, how sure and how old it is. What was not reported is left to the missing list and the data checks. */
 function ValuationNotes({ evidence }: { evidence: ValuationEvidence }) {
   const comparison = usePreviousValuation(evidence);
   const source = valuationSource(evidence);
+  const hasDetails = evidence.confidencePercent !== null || evidence.asOf !== null || comparison !== null;
   return (
     <>
-      <StatGrid isPaired label="About the estimate" className="mt-5">
-        <StatTile label="Source" detail={source.detail}>
-          <span style={TYPE.subTitle}>{source.name}</span>
-        </StatTile>
-        <StatTile label="How sure the estimate is" detail={confidenceDetail(evidence)}>
-          <span style={TYPE.subTitle}>{evidence.confidencePercent !== null ? `${evidence.confidencePercent}%` : "Not reported"}</span>
-        </StatTile>
-        <StatTile label="Last updated" detail={evidence.asOf ? "The date of this estimate" : undefined}>
-          <span style={TYPE.subTitle}>{evidence.asOf ? formatDate(evidence.asOf) : evidence.isSampleData ? "Sample figures" : "No date reported"}</span>
-        </StatTile>
-        <StatTile label="Since the last valuation" detail={comparison?.previousAsOf ? `Since ${formatDate(comparison.previousAsOf)}` : undefined}>
-          <span style={TYPE.subTitle}>
-            {comparison ? `${formatSignedCurrency(comparison.changeAmount)} (${comparison.changePercent >= 0 ? "+" : "−"}${Math.abs(comparison.changePercent).toFixed(1)}%)` : "No earlier one"}
-          </span>
-        </StatTile>
-      </StatGrid>
+      {hasDetails && (
+        <StatGrid label="About the estimate" className="mt-5">
+          <StatTile label="Source" detail={source.detail}><span style={TYPE.subTitle}>{source.name}</span></StatTile>
+          {evidence.confidencePercent !== null && (
+            <StatTile label="How sure the estimate is" detail="Reported by the valuation model"><span style={TYPE.subTitle}>{evidence.confidencePercent}%</span></StatTile>
+          )}
+          {evidence.asOf !== null && (
+            <StatTile label="Last updated" detail="The date of this estimate"><span style={TYPE.subTitle}>{formatDate(evidence.asOf)}</span></StatTile>
+          )}
+          {comparison && (
+            <StatTile label="Since the last valuation" detail={comparison.previousAsOf ? `Since ${formatDate(comparison.previousAsOf)}` : undefined}>
+              <span style={TYPE.subTitle}>{`${formatSignedCurrency(comparison.changeAmount)} (${comparison.changePercent >= 0 ? "+" : "−"}${Math.abs(comparison.changePercent).toFixed(1)}%)`}</span>
+            </StatTile>
+          )}
+        </StatGrid>
+      )}
       <div className="mt-3">
         <SourceNote>{evidence.sourceLabel} An estimate, not an appraisal; shown to the nearest sensible round figure.</SourceNote>
       </div>
@@ -190,14 +192,7 @@ function ValuationNotes({ evidence }: { evidence: ValuationEvidence }) {
 /** What only a connected address can show: how its value moved, the nearest listings and its local market. */
 function AroundTheProperty({ evidence, onNavigate }: { evidence: ValuationEvidence; onNavigate: (tab: TabKey) => void }) {
   const { propertyId } = useAssumptions().connectedProperty;
-  const { canConnect } = useWorkspace();
-  if (propertyId === null) {
-    return (
-      <EmptyState title="Value history, nearby listings and local figures" action={canConnect && <SecondaryButton onClick={() => onNavigate("properties")} className="no-print">Connect an address</SecondaryButton>}>
-        {canConnect ? "These describe a real place, so they appear once an address is connected." : "These describe a real place, so the sample home has none."}
-      </EmptyState>
-    );
-  }
+  if (propertyId === null) return null;
   const isSynced = evidence.status === "synced";
   return (
     <>
@@ -208,15 +203,15 @@ function AroundTheProperty({ evidence, onNavigate }: { evidence: ValuationEviden
   );
 }
 
-/** The one suggested step. Left out of the print, where the verdict part already gives it. */
+/** The one suggested step. */
 function NextStep({ action, onNavigate }: { action: WorkspaceMetrics["nextAction"]; onNavigate: (tab: TabKey) => void }) {
   return (
-    <section aria-labelledby="next-step-title" className="ws-panel no-print flex flex-wrap items-center justify-between gap-x-8 gap-y-4 p-4 md:p-5">
+    <section aria-labelledby="next-step-title" className="ws-panel flex flex-wrap items-center justify-between gap-x-8 gap-y-4 p-4 md:p-5">
       <div className="min-w-0 flex-1 basis-72">
         <Eyebrow>Next step</Eyebrow>
         <h2 id="next-step-title" className="max-w-3xl" style={{ ...TYPE.subTitle, lineHeight: 1.45, color: COLORS.ink }}>{action.text}</h2>
       </div>
-      <PrimaryButton onClick={() => onNavigate(action.tab)}>{NEXT_ACTION_LABEL[action.kind]}</PrimaryButton>
+      <div className="no-print"><PrimaryButton onClick={() => onNavigate(action.tab)}>{NEXT_ACTION_LABEL[action.kind]}</PrimaryButton></div>
     </section>
   );
 }
@@ -232,13 +227,19 @@ export default function DashboardOverview({ tier, onNavigate, visitedViews = [] 
   const [tab, setTab] = useState<AnalysisTabKey>("verdict");
   const headerRef = useRef<HTMLDivElement>(null);
 
-  // "See what drives the verdict": open the verdict part, then bring the assessment into view.
-  const showAssessment = () => {
+  // Open the verdict part, unfold what was asked for, then bring it into view with the keyboard focus on it.
+  const showInVerdict = (anchor: string) => {
     setTab("verdict");
-    window.requestAnimationFrame(() =>
-      document.getElementById(ASSESSMENT_ANCHOR)?.scrollIntoView({ behavior: scrollBehaviorFor(prefersReducedMotion()), block: "start" }),
-    );
+    window.requestAnimationFrame(() => {
+      const part = document.getElementById(anchor);
+      if (!part) return;
+      openFoldsAt(part);
+      (part.querySelector("summary") ?? part).focus({ preventScroll: true });
+      part.scrollIntoView({ behavior: scrollBehaviorFor(prefersReducedMotion()), block: "start" });
+    });
   };
+  const showAssessment = () => showInVerdict(SCORE_ANCHOR);
+  const showMissing = () => showInVerdict(MISSING_ANCHOR);
 
   const tabs: AnalysisTab[] = [
     {
@@ -262,14 +263,14 @@ export default function DashboardOverview({ tier, onNavigate, visitedViews = [] 
             action={<TextAction onClick={() => onNavigate("valuation")} className="no-print">Open the full valuation</TextAction>}
           >
             <ValuationSpectrum evidence={metrics.evidence} />
-            <StartingSizeNote evidence={metrics.evidence} sqft={assumptions.livingAreaSqft} onNavigate={onNavigate} />
             <ValuationNotes evidence={metrics.evidence} />
           </Card>
+          <MissingLink metrics={metrics} onShow={showMissing} />
           <AroundTheProperty evidence={metrics.evidence} onNavigate={onNavigate} />
         </div>
       ),
     },
-    { key: "money", label: "Money", content: <FinancialOverview metrics={metrics} realRent={realRent} onNavigate={onNavigate} /> },
+    { key: "money", label: "Money", content: <FinancialOverview metrics={metrics} realRent={realRent} onNavigate={onNavigate} onShowMissing={showMissing} /> },
     {
       key: "next",
       label: "Next steps",
@@ -285,9 +286,9 @@ export default function DashboardOverview({ tier, onNavigate, visitedViews = [] 
   ];
 
   return (
-    <div>
+    <div className="ws-analysis">
       <div ref={headerRef}>
-        <PropertyHeader assessment={metrics.assessment} onNavigate={onNavigate} onShowAssessment={showAssessment} />
+        <PropertyHeader assessment={metrics.assessment} rankedReasons={metrics.rankedReasons} onNavigate={onNavigate} onShowAssessment={showAssessment} />
       </div>
       <div className="mt-3">
         <AnalysisTabs tabs={tabs} active={tab} onSelect={setTab} metrics={metrics} watchRef={headerRef} />

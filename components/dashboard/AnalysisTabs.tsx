@@ -32,16 +32,16 @@ export interface AnalysisTab {
   content: ReactNode;
 }
 
-function KeyFigure({ label, value, color }: { label: string; value: string; color?: string }) {
+function KeyFigure({ label, value, color, className = "flex" }: { label: string; value: string; color?: string; className?: string }) {
   return (
-    <span className="flex flex-col items-end leading-tight">
+    <span className={`${className} flex-col items-end leading-tight`}>
       <span style={{ ...TYPE.fieldLabel, fontSize: "14px", color: COLORS.inkFaint }}>{label}</span>
-      <span style={{ ...TYPE.figure, fontSize: "14px", fontWeight: 600, color: color ?? COLORS.ink }}>{value}</span>
+      <span style={{ ...TYPE.figure, fontSize: "16px", fontWeight: 600, color: color ?? COLORS.ink }}>{value}</span>
     </span>
   );
 }
 
-/** The decision in five figures, shown in the bar once the header is out of view. */
+/** The decision in five figures, shown in the bar once the header is out of view. The two prices need a wide screen. */
 function BarFigures({ metrics }: { metrics: WorkspaceMetrics }) {
   const { assumptions } = useAssumptions();
   const { evidence, assessment, yields, baseCase } = metrics;
@@ -49,11 +49,11 @@ function BarFigures({ metrics }: { metrics: WorkspaceMetrics }) {
   const cash = baseCase.monthlyCashFlow;
   return (
     <span className="hidden md:flex items-center gap-6">
-      <KeyFigure label="Value" value={evidence.estimatedValue === null ? "—" : formatCurrency(roundEstimate(evidence.estimatedValue))} />
-      <KeyFigure label="Price" value={evidence.isStartingPrice ? "—" : formatCurrency(assumptions.homeValue)} />
-      <KeyFigure label="Yield" value={formatPercent(yields.grossYieldPercent)} />
-      <KeyFigure label="Cash / mo" value={formatSignedCurrency(cash)} color={cash < 0 ? COLORS.clay : COLORS.moss} />
       <KeyFigure label="Verdict" value={evidence.isStartingPrice ? "—" : rating.label} color={evidence.isStartingPrice ? undefined : rating.color} />
+      <KeyFigure className="hidden xl:flex" label="Value" value={evidence.estimatedValue === null ? "—" : formatCurrency(roundEstimate(evidence.estimatedValue))} />
+      <KeyFigure className="hidden xl:flex" label="Price" value={evidence.isStartingPrice ? "—" : formatCurrency(assumptions.homeValue)} />
+      <KeyFigure label="Cash / mo" value={formatSignedCurrency(cash)} color={cash < 0 ? COLORS.clay : COLORS.moss} />
+      <KeyFigure label="Yield" value={formatPercent(yields.grossYieldPercent)} />
     </span>
   );
 }
@@ -100,7 +100,7 @@ export default function AnalysisTabs({
         className="ws-analysis-bar no-print sticky z-[50] -mx-4 md:-mx-6 lg:mx-0 px-4 md:px-6 lg:px-0 flex items-center justify-between gap-6"
         style={{ top: "var(--ws-header-h)", backgroundColor: COLORS.canvas, borderBottom: `1px solid ${COLORS.hairline}` }}
       >
-        <div role="tablist" aria-label="Parts of the analysis" onKeyDown={onKeyDown} className="ws-scroll flex gap-1 overflow-x-auto -mx-3">
+        <div role="tablist" aria-label="Parts of the analysis" onKeyDown={onKeyDown} className="ws-scroll flex md:gap-1 overflow-x-auto -mx-3">
           {tabs.map((tab) => {
             const isActive = tab.key === active;
             return (
@@ -125,7 +125,7 @@ export default function AnalysisTabs({
         </div>
         <AnimatePresence>
           {isHeaderGone && (
-            <motion.div key="figures" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: seconds(DURATION_MS.base), ease: EASE_EDITORIAL }}>
+            <motion.div key="figures" className="hidden md:block" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: seconds(DURATION_MS.base), ease: EASE_EDITORIAL }}>
               <BarFigures metrics={metrics} />
             </motion.div>
           )}

@@ -3,9 +3,9 @@
 /**
  * components/dashboard/FinancialOverview.tsx
  *
- * The money side of the analysis: the eight figures a buyer asks for first,
- * where each month's rent goes, and what the purchase adds up to over the
- * holding period -- each with what it means here and how it was calculated.
+ * The money side of the analysis: where each month's rent goes, and what the
+ * purchase adds up to, from its yields to the whole holding period -- each
+ * figure once, with what it means here and how it was calculated.
  * Every number comes from useWorkspaceMetrics (the same engines the
  * Investment section uses); the only extra read is RentCast's real rent
  * estimate, shown purely as a comparison against the user's rent assumption
@@ -18,80 +18,37 @@ import { rentAndCostSentence } from "../../lib/growthCopy";
 import { roundEstimate } from "../../lib/workspaceAnalytics";
 import { formatPercent, formatSignedPercent } from "../../lib/chartScale";
 import { useAssumptions } from "./AssumptionsContext";
-import { Card, ChangingFigure, Notice, SecondaryButton, StatGrid, StatTile, TONE, signTone, type Tone } from "./cards";
+import { Card, SecondaryButton, TONE, signTone, type Tone } from "./cards";
 import CashFlowWaterfall from "./money/CashFlowWaterfall";
+import ProvenanceTag from "./ProvenanceTag";
+import { MissingLink } from "./verdict/MissingList";
 import Term from "./Term";
 import { COLORS, TYPE } from "./theme";
 import { Disclosure, SectionHeader, SourceNote, TextAction, formatCurrency, formatSignedCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 import type { TabKey } from "./PremiumDashboard";
 
-interface PanelProps {
-  metrics: WorkspaceMetrics;
-  realRent: number | null;
-  onNavigate: (tab: TabKey) => void;
-}
-
-function useValueDifference({ evidence }: WorkspaceMetrics): string {
-  const { assumptions } = useAssumptions();
-  if (evidence.estimatedValue === null || assumptions.homeValue <= 0) return "Not enough evidence for an estimate yet.";
-  const percent = ((evidence.estimatedValue - assumptions.homeValue) / assumptions.homeValue) * 100;
-  const price = evidence.isStartingPrice ? "the starting price" : "your asking price";
-  if (evidence.isPriceFromValuation) return "The price used here is this valuation, filled in.";
-  if (Math.abs(percent) < 0.05) return `Level with ${price}.`;
-  return `${Math.abs(percent).toFixed(1)}% ${percent > 0 ? "above" : "below"} ${price}.`;
-}
-
-function KeyMetrics({ metrics, realRent }: Omit<PanelProps, "onNavigate">) {
-  const { assumptions } = useAssumptions();
-  const { financing, yields, baseCase, evidence } = metrics;
-  const valueNote = useValueDifference(metrics);
-  const cashOnCash = baseCase.cashOnCashReturnPercent;
-  const operatingCosts = financing.monthlyPropertyTax + financing.monthlyInsurance + financing.monthlyHoa + financing.monthlyMaintenance + financing.monthlyVacancyLoss + financing.monthlyManagement;
-  const rentNote = realRent === null
-    ? assumptions.monthlyRent === DEFAULT_ASSUMPTIONS.monthlyRent ? "The model's starting figure." : "Your own figure."
-    : `RentCast estimates ${formatCurrency(realRent)} for this address.`;
-  return (
-    <StatGrid isPaired label="Key figures">
-      <StatTile label="Money left each month" tone={signTone(baseCase.monthlyCashFlow)} detail={baseCase.monthlyCashFlow >= 0 ? "The rent covers all the costs." : "You would add your own money each month."} isMain>
-        <ChangingFigure value={baseCase.monthlyCashFlow} format={formatSignedCurrency} />
-      </StatTile>
-      <StatTile label="Monthly rent" detail={rentNote}><ChangingFigure value={assumptions.monthlyRent} format={formatCurrency} /></StatTile>
-      <StatTile label="Mortgage payment" detail={`${formatCurrency(financing.loanAmount)} over ${assumptions.loanTermYears} years at ${assumptions.interestRatePercent.toFixed(2)}%.`}>
-        <ChangingFigure value={financing.monthlyMortgagePayment} format={formatCurrency} />
-      </StatTile>
-      <StatTile label="Running costs" detail="Tax, insurance, HOA, upkeep, empty months and management, per month."><ChangingFigure value={operatingCosts} format={formatCurrency} /></StatTile>
-      <StatTile label="Estimated value" detail={valueNote}>
-        {evidence.estimatedValue === null ? "—" : <ChangingFigure value={roundEstimate(evidence.estimatedValue)} format={formatCurrency} />}
-      </StatTile>
-      <StatTile label={<Term term="grossYield">Return before costs</Term>} detail="A year's rent against the price."><ChangingFigure value={yields.grossYieldPercent} format={(value) => formatPercent(value)} /></StatTile>
-      <StatTile label={<Term term="netYield">Return after costs</Term>} detail="After running costs, before the mortgage."><ChangingFigure value={yields.netYieldPercent} format={(value) => formatPercent(value)} /></StatTile>
-      <StatTile label="Yearly return on your cash" tone={cashOnCash === null ? "neutral" : signTone(cashOnCash)} detail={cashOnCash === null ? "No cash goes in at these numbers." : `A year's cash flow against ${formatCurrency(baseCase.totalCashInvested)} put in.`}>
-        {cashOnCash === null ? "—" : <ChangingFigure value={cashOnCash} format={(value) => formatSignedPercent(value)} />}
-      </StatTile>
-    </StatGrid>
-  );
-}
-
-function OutcomeRow({ label, figure, tone = "neutral", context }: { label: string; figure: string; tone?: Tone; context: ReactNode }) {
+function OutcomeRow({ label, figure, tone = "neutral", tag, context }: { label: ReactNode; figure: string; tone?: Tone; tag?: ReactNode; context: ReactNode }) {
   return (
     <div className="py-3 first:pt-0" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
       <dt style={{ ...TYPE.fieldLabel, fontWeight: 500, color: COLORS.inkMuted }}>{label}</dt>
-      <dd className="mt-1 tabular-nums" style={{ ...TYPE.stat, color: TONE[tone].fg }}>{figure}</dd>
+      <dd className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 tabular-nums" style={{ ...TYPE.stat, color: TONE[tone].fg }}>{figure}{tag}</dd>
       <dd className="mt-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{context}</dd>
     </div>
   );
 }
 
-/** What the purchase comes to: the cash return, the equity on day one, and the whole holding period. */
+/** What the purchase comes to: the two yields, the cash return, the equity on day one, and the whole holding period. */
 function Outcomes({ metrics, onNavigate, className }: { metrics: WorkspaceMetrics; onNavigate: (tab: TabKey) => void; className?: string }) {
   const { assumptions } = useAssumptions();
-  const { baseCase, dayOneEquity, annualReturnPercent } = metrics;
+  const { yields, baseCase, dayOneEquity, annualReturnPercent } = metrics;
   return (
     <Card title="The results" titleId="outcomes-title" tag="Estimate" className={className}>
       <dl>
+        <OutcomeRow label={<Term term="grossYield">Return before costs</Term>} figure={formatPercent(yields.grossYieldPercent)} context="A year's rent against the price." />
+        <OutcomeRow label={<Term term="netYield">Return after costs</Term>} figure={formatPercent(yields.netYieldPercent)} context="After running costs, before the mortgage." />
         <OutcomeRow
-          label="Annual return on your cash"
+          label="Yearly return on your cash"
           figure={annualReturnPercent === null ? "—" : formatSignedPercent(annualReturnPercent)}
           tone={annualReturnPercent === null ? "neutral" : signTone(annualReturnPercent)}
           context={annualReturnPercent === null
@@ -108,12 +65,13 @@ function Outcomes({ metrics, onNavigate, className }: { metrics: WorkspaceMetric
           label={`Potential return over ${assumptions.holdingYears} years`}
           figure={formatSignedPercent(baseCase.roiPercent, 0)}
           tone={baseCase.netProfit < 0 ? "negative" : "neutral"}
-          context={`Expected case: ${formatSignedCurrency(baseCase.netProfit)} net profit before tax on ${formatCurrency(baseCase.totalCashInvested)} of cash invested, assuming ${formatPercent(assumptions.annualAppreciationPercent)} a year home price growth and a sale at the end. A projection, not a guaranteed outcome.`}
+          tag={<ProvenanceTag kind="estimate" label="Projection" />}
+          context={`Expected case: a projected ${formatSignedCurrency(baseCase.netProfit)} net profit before tax on ${formatCurrency(baseCase.totalCashInvested)} of cash invested, assuming ${formatPercent(assumptions.annualAppreciationPercent)} a year home price growth and a sale at the end. Not a guaranteed outcome.`}
         />
       </dl>
       <div className="no-print mt-4 flex flex-wrap gap-2">
-        <SecondaryButton onClick={() => onNavigate("simulator")}>Compare scenarios</SecondaryButton>
-        <SecondaryButton onClick={() => onNavigate("financial")}>See all the figures</SecondaryButton>
+        <SecondaryButton size="md" onClick={() => onNavigate("simulator")}>Compare scenarios</SecondaryButton>
+        <SecondaryButton size="md" onClick={() => onNavigate("financial")}>See all the figures</SecondaryButton>
       </div>
     </Card>
   );
@@ -139,7 +97,7 @@ function Methods({ metrics }: { metrics: WorkspaceMetrics }) {
       text: `Rent minus the monthly mortgage payment (${formatCurrency(financing.monthlyMortgagePayment)}), property tax (${formatCurrency(financing.monthlyPropertyTax)}), insurance (${formatCurrency(financing.monthlyInsurance)}), HOA (${formatCurrency(financing.monthlyHoa)}), maintenance (${formatCurrency(financing.monthlyMaintenance)}), empty months (${formatCurrency(financing.monthlyVacancyLoss)}) and management (${formatCurrency(financing.monthlyManagement)}).`,
     },
     {
-      term: "Annual return on your cash",
+      term: "Yearly return on your cash",
       text: "Twelve months of cash flow ÷ the cash you put in (down payment, closing costs and renovation). Investors call this cash-on-cash return. It leaves out home price growth and the loan you pay down.",
     },
     { term: "The part you own on day one", text: "Estimated market value minus the loan on the day you buy. It moves with the estimate, so it is only as reliable as the valuation." },
@@ -150,7 +108,7 @@ function Methods({ metrics }: { metrics: WorkspaceMetrics }) {
   ];
   return (
     <Disclosure summary="How each figure is calculated">
-      <dl className="grid gap-x-10 gap-y-4 lg:grid-cols-2">
+      <dl className="grid gap-y-4">
         {entries.map((entry) => (
           <div key={entry.term}>
             <dt style={{ ...TYPE.caption, fontWeight: 600, color: COLORS.ink }}>{entry.term}</dt>
@@ -162,8 +120,19 @@ function Methods({ metrics }: { metrics: WorkspaceMetrics }) {
   );
 }
 
-export default function FinancialOverview({ metrics, realRent, onNavigate }: PanelProps) {
+interface FinancialOverviewProps {
+  metrics: WorkspaceMetrics;
+  realRent: number | null;
+  onNavigate: (tab: TabKey) => void;
+  /** Leads to the one list of what is missing. */
+  onShowMissing: () => void;
+}
+
+export default function FinancialOverview({ metrics, realRent, onNavigate, onShowMissing }: FinancialOverviewProps) {
   const { assumptions } = useAssumptions();
+  const rentNote = realRent === null
+    ? assumptions.monthlyRent === DEFAULT_ASSUMPTIONS.monthlyRent ? "The rent is the model's starting figure." : "The rent is your own figure."
+    : `RentCast estimates a rent of ${formatCurrency(realRent)} for this address.`;
   return (
     <section aria-labelledby="financial-overview-title">
       <SectionHeader
@@ -173,24 +142,17 @@ export default function FinancialOverview({ metrics, realRent, onNavigate }: Pan
         action={<TextAction onClick={() => onNavigate("financial")} className="no-print">Adjust rent and costs</TextAction>}
         className="mb-4"
       />
-      <div className="grid gap-4">
-        {metrics.evidence.isStartingPrice && (
-          <Notice tone="warning" title="These figures are not about this home yet" actions={<SecondaryButton onClick={() => onNavigate("financial")}>Enter the asking price</SecondaryButton>}>
-            They use the model&apos;s starting price of {formatCurrency(assumptions.homeValue)} until you enter the real one.
-          </Notice>
-        )}
-        <KeyMetrics metrics={metrics} realRent={realRent} />
-        <div className="grid gap-4 lg:grid-cols-12">
-          <CashFlowWaterfall financing={metrics.financing} monthlyRent={assumptions.monthlyRent} className="lg:col-span-7" />
-          <Outcomes metrics={metrics} onNavigate={onNavigate} className="lg:col-span-5" />
+      <div className="grid items-start gap-4 lg:grid-cols-12 lg:grid-rows-[auto_1fr]">
+        <CashFlowWaterfall financing={metrics.financing} monthlyRent={assumptions.monthlyRent} className="lg:col-span-7" />
+        <Outcomes metrics={metrics} onNavigate={onNavigate} className="lg:col-span-5 lg:row-span-2" />
+        <div className="flex flex-col gap-1 lg:col-span-7">
+        <SourceNote>
+          {rentNote} {assumptions.downPaymentPercent}% down · {assumptions.interestRatePercent.toFixed(2)}% over {assumptions.loanTermYears} years · {assumptions.holdingYears}-year hold. {metrics.evidence.sourceLabel}
+        </SourceNote>
+        <MissingLink metrics={metrics} onShow={onShowMissing} />
+          <Methods metrics={metrics} />
         </div>
       </div>
-      <div className="mt-3">
-        <SourceNote>
-          Rent {formatCurrency(assumptions.monthlyRent)}/mo · {assumptions.downPaymentPercent}% down · {assumptions.interestRatePercent.toFixed(2)}% over {assumptions.loanTermYears} years · {assumptions.holdingYears}-year hold. {metrics.evidence.sourceLabel}
-        </SourceNote>
-      </div>
-      <Methods metrics={metrics} />
     </section>
   );
 }

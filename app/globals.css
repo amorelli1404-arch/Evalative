@@ -1253,7 +1253,7 @@ a.ws-row:active,
     border: 1px solid var(--ws-line);
   }
 }
-/* The two prices and the verdict: three across, or the prices side by side with the verdict under them. */
+/* The verdict and the two prices: three across, or the verdict on a line of its own above the prices. */
 .ws-hero-text {
   container-type: inline-size;
 }
@@ -1264,7 +1264,7 @@ a.ws-row:active,
 }
 /* "Estimated value" already says what this tag says, so it goes first where it would push the figure down a line. */
 @container (max-width: 190px) {
-  .ws-hero-figure:first-child .ws-hero-tag-spare {
+  .ws-hero-figure:nth-child(2) .ws-hero-tag-spare {
     display: none;
   }
 }
@@ -1272,7 +1272,7 @@ a.ws-row:active,
   .ws-hero-figures {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .ws-hero-figures > :last-child {
+  .ws-hero-figures > :first-child {
     grid-column: 1 / -1;
   }
 }
@@ -1489,8 +1489,14 @@ main:has(.ws-backdrop) {
   }
 }
 
-/* On the overview a link reads at the size of the text around it and is tall enough for a finger. */
-.ws-overview .ws-link.text-sm {
+/* On the property analysis the supporting text is set at body size; only tags and minor labels stay smaller. */
+.ws-analysis,
+#workspace-content:has(.ws-analysis) {
+  --ws-caption-size: 1rem;
+}
+/* On these pages a link reads at the size of the text around it and is tall enough for a finger. */
+.ws-overview .ws-link.text-sm,
+.ws-analysis .ws-link.text-sm {
   min-height: 44px;
   font-size: 1rem;
 }

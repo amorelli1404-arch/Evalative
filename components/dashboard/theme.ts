@@ -161,8 +161,8 @@ export const TYPE = {
   fieldLabel: LABEL,
   /** Body copy: 16px. Nothing meant to be read is set smaller than the 14px of `caption` and `source`. */
   body: { fontFamily: FONT_FAMILY.body, fontSize: "1rem", lineHeight: 1.5 },
-  /** Supporting text under a figure or heading. */
-  caption: { fontFamily: FONT_FAMILY.body, fontSize: "0.875rem", lineHeight: 1.45 },
+  /** Supporting text under a figure or heading. A page can set it at body size with --ws-caption-size. */
+  caption: { fontFamily: FONT_FAMILY.body, fontSize: "var(--ws-caption-size, 0.875rem)", lineHeight: 1.45 },
   /** Where a figure comes from and when: source lines and notes. */
   source: { fontFamily: FONT_FAMILY.body, fontSize: "0.875rem", lineHeight: 1.45 },
 } as const;

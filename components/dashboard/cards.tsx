@@ -116,7 +116,7 @@ export function StatTile({ label, children, detail, tone = "neutral", tag, isMai
         {tag}
       </dt>
       <dd className="mt-1 tabular-nums" style={{ ...(isMain ? TYPE.heroFigure : TYPE.stat), color: TONE[tone].fg }}>{children}</dd>
-      {detail && <dd className="mt-1" style={{ ...TYPE.source, color: COLORS.inkMuted }}>{detail}</dd>}
+      {detail && <dd className="mt-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{detail}</dd>}
     </div>
   );
 }

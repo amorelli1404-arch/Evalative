@@ -45,22 +45,22 @@ function StepRow({ step, zero, months }: { step: CashFlowStep; zero: number; mon
         <span className="absolute inset-y-0 ws-print-mark" style={{ left: `${zero * 100}%`, width: 1, backgroundColor: COLORS.lineStrong }} />
         <span className="ws-grow absolute ws-print-mark" style={{ left: `${step.start * 100}%`, width: `${Math.max(step.length * 100, 0.4)}%`, top: 3, height: 16, borderRadius: 4, backgroundColor: stepColor(step) }} />
       </span>
-      <span className="text-right tabular-nums" style={{ ...TYPE.body, lineHeight: 1.4, fontWeight: isResult ? 700 : 500, color: isResult ? stepColor(step) : COLORS.ink }}>
+      <span className="text-right tabular-nums" style={{ ...TYPE.body, lineHeight: 1.4, fontWeight: isResult ? 700 : 500, ...(isResult ? TYPE.stat : {}), color: isResult ? stepColor(step) : COLORS.ink }}>
         <ChangingFigure value={amount} format={step.key === "rent" ? formatCurrency : formatSignedCurrency} />
       </span>
     </li>
   );
 }
 
+/** The costs the rows above add together or leave out, so none of them is given twice. */
 function CostDetail({ financing, months }: { financing: FinancingOutput; months: number }) {
+  const unused = ([["Management", financing.monthlyManagement], ["Allowance for empty months", financing.monthlyVacancyLoss]] as const).filter(([, amount]) => amount <= 0);
   const lines = [
     ["Property tax", financing.monthlyPropertyTax],
     ["Insurance", financing.monthlyInsurance],
     ["HOA", financing.monthlyHoa],
     ["Maintenance", financing.monthlyMaintenance],
-    ["Management", financing.monthlyManagement],
-    ["Allowance for empty months", financing.monthlyVacancyLoss],
-    ["Mortgage payment", financing.monthlyMortgagePayment],
+    ...unused,
   ] as const;
   return (
     <dl className="grid sm:grid-cols-2 gap-x-8">
@@ -89,12 +89,13 @@ export default function CashFlowWaterfall({ financing, monthlyRent, className = 
     <Card
       title={`Where a ${unit}'s rent goes`}
       titleId="cash-flow-title"
-      description={left < 0 ? `The rent does not cover the costs. You would add ${formatCurrency(-left * months)} a ${unit}.` : `The rent covers the costs, with ${formatCurrency(left * months)} left a ${unit}.`}
+      tag="Estimate"
+      description={left < 0 ? `The rent does not cover the costs, so you would add your own money each ${unit}.` : "The rent covers all the costs."}
       action={<SlidingTabs label="Period shown" options={PERIOD_TABS} active={period} onChange={setPeriod} />}
       className={className}
     >
       <ul>{steps.map((step) => <StepRow key={step.key} step={step} zero={zero} months={months} />)}</ul>
-      <Disclosure summary="Every cost on its own line" isOpenAtFirst><CostDetail financing={financing} months={months} /></Disclosure>
+      <Disclosure summary="What the operating expenses are" isOpenInPrint><CostDetail financing={financing} months={months} /></Disclosure>
     </Card>
   );
 }

@@ -5,12 +5,13 @@
  *
  * How far the figures under the verdict can be trusted, kept apart from the
  * verdict itself: where the valuation came from, how many comparables stand
- * behind it, how old it is, which inputs are confirmed and what is missing.
+ * behind it, how old it is and which inputs are confirmed. What is missing
+ * has a list of its own (MissingList.tsx).
  */
 
 import { FIGURE_KINDS } from "../../../lib/figureKinds";
 import { CONFIDENCE_LEVEL_LABEL, type ConfidenceLevel, type DataConfidence, type MeasureRating } from "../../../lib/dataConfidence";
-import type { AssumptionOrigin, MissingInformationItem, VerdictAssumption } from "../../../lib/verdictSensitivity";
+import type { AssumptionOrigin, VerdictAssumption } from "../../../lib/verdictSensitivity";
 import { ASSUMPTION_FIELDS } from "../AssumptionsContext";
 import { Card, TONE, type Tone } from "../cards";
 import type { TabKey } from "../PremiumDashboard";
@@ -59,23 +60,6 @@ function Measures({ confidence }: { confidence: DataConfidence }) {
   );
 }
 
-function MissingList({ items, onNavigate }: { items: MissingInformationItem[]; onNavigate: (tab: TabKey) => void }) {
-  if (items.length === 0) return <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>Nothing the verdict needs is missing.</p>;
-  return (
-    <ul>
-      {items.map((item, index) => (
-        <li key={item.key} className="flex items-baseline justify-between gap-4 py-2.5" style={{ borderTop: index === 0 ? undefined : RULE }}>
-          <span className="min-w-0">
-            <span className="block" style={{ ...TYPE.body, fontWeight: 500, lineHeight: 1.45, color: COLORS.ink }}>{item.label}</span>
-            <span className="block" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{item.whyItMatters}</span>
-          </span>
-          <TextAction onClick={() => onNavigate(item.tab)} className="no-print shrink-0">Review<span className="sr-only">: {item.label}</span></TextAction>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
 function InputList({ assumptions }: { assumptions: VerdictAssumption[] }) {
   const isSampleHome = useIsSampleHome();
   return (
@@ -93,18 +77,15 @@ function InputList({ assumptions }: { assumptions: VerdictAssumption[] }) {
   );
 }
 
-const SUBHEAD = { ...TYPE.fieldLabel, fontWeight: 600, color: COLORS.inkMuted };
-
 interface DataConfidenceCardProps {
   confidence: DataConfidence;
   /** What the valuation's own reliability band means here. */
   reliabilityDetail: string;
-  missing: MissingInformationItem[];
   assumptions: VerdictAssumption[];
   onNavigate: (tab: TabKey) => void;
 }
 
-export default function DataConfidenceCard({ confidence, reliabilityDetail, missing, assumptions, onNavigate }: DataConfidenceCardProps) {
+export default function DataConfidenceCard({ confidence, reliabilityDetail, assumptions, onNavigate }: DataConfidenceCardProps) {
   const { fg } = TONE[LEVEL_TONE[confidence.level]];
   const untouched = assumptions.filter((assumption) => assumption.origin === "default").length;
   return (
@@ -114,16 +95,7 @@ export default function DataConfidenceCard({ confidence, reliabilityDetail, miss
       description={`This is about how good the information is, not whether to buy. ${reliabilityDetail}`}
       action={<span className="px-2 py-0.5" style={{ ...TYPE.fieldLabel, fontWeight: 600, color: fg, borderRadius: 6, backgroundColor: alpha(fg, 0.12) }}>{CONFIDENCE_LEVEL_LABEL[confidence.level]}</span>}
     >
-      <div className="grid lg:grid-cols-2 gap-x-10 gap-y-6">
-        <div>
-          <p className="mb-1" style={SUBHEAD}>What we checked</p>
-          <Measures confidence={confidence} />
-        </div>
-        <div>
-          <p className="mb-1" style={SUBHEAD}>Missing or unchecked</p>
-          <MissingList items={missing} onNavigate={onNavigate} />
-        </div>
-      </div>
+      <Measures confidence={confidence} />
       <Disclosure summary={`The ${assumptions.length} figures behind this verdict${untouched > 0 ? ` · ${untouched} not checked yet` : ""}`}>
         <InputList assumptions={assumptions} />
         <TextAction onClick={() => onNavigate("financial")} className="no-print mt-3">Change these</TextAction>

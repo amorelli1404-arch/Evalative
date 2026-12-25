@@ -4,14 +4,12 @@
  * components/dashboard/VerdictFigures.tsx
  *
  * The figures the decision rests on, in one strip: how far the price is
- * from the estimate, the rental yield, the monthly cash flow, the risk
- * grade and how far the data can be trusted. Every figure comes from the
+ * from the estimate, the monthly cash flow, the two yields and the risk
+ * grade. Every figure comes from the
  * shared workspace metrics, so it cannot drift from the model. A figure that
  * cannot be worked out says so.
  */
 
-import { DEFAULT_ASSUMPTIONS } from "../../lib/premiumTypes";
-import { CONFIDENCE_LEVEL_LABEL } from "../../lib/dataConfidence";
 import { RISK_GRADE_LABEL } from "../../lib/riskGrade";
 import { roundEstimate } from "../../lib/workspaceAnalytics";
 import { useAssumptions } from "./AssumptionsContext";
@@ -21,7 +19,6 @@ import { COLORS, TYPE } from "./theme";
 import { formatCurrency, formatPercent, formatSignedCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 import type { ValuationEvidence } from "./useValuationEvidence";
-import { LEVEL_TONE } from "./verdict/DataConfidenceCard";
 import { RISK_TONE } from "./verdict/VerdictPoints";
 import type { VerdictReadings } from "./verdict/useVerdictReadings";
 
@@ -46,12 +43,10 @@ function RangeNote({ evidence, askingPrice }: { evidence: ValuationEvidence; ask
   );
 }
 
-export default function VerdictFigures({ metrics, readings, realRent }: { metrics: WorkspaceMetrics; readings: VerdictReadings; realRent: number | null }) {
+export default function VerdictFigures({ metrics, readings }: { metrics: WorkspaceMetrics; readings: VerdictReadings }) {
   const { assumptions } = useAssumptions();
   const { evidence, yields, baseCase } = metrics;
-  const isStartingRent = assumptions.monthlyRent === DEFAULT_ASSUMPTIONS.monthlyRent;
-  const rentNote = realRent !== null ? "Rent checked against a live estimate." : isStartingRent ? "Rent is the model's starting figure." : "Rent is your own figure.";
-  const { hasPrice, difference, risk, confidence } = readings;
+  const { hasPrice, difference, risk } = readings;
   const signs = risk.factors.length;
 
   return (
@@ -60,28 +55,21 @@ export default function VerdictFigures({ metrics, readings, realRent }: { metric
         <StatTile label="Price against value" tone={difference === null ? "neutral" : signTone(-difference)} detail={differenceNote(evidence, readings)}>
           {difference === null ? NOT_AVAILABLE : difference === 0 ? "At the estimate" : <ChangingFigure value={roundEstimate(difference)} format={formatSignedCurrency} />}
         </StatTile>
-        <StatTile
-          label={<Term term="grossYield">Yearly rent against the price</Term>}
-          detail={hasPrice ? <><Term term="netYield">After costs</Term>: {formatPercent(yields.netYieldPercent)}. {rentNote}</> : "Needs the asking price."}
-        >
-          {hasPrice ? <ChangingFigure value={yields.grossYieldPercent} format={(value) => formatPercent(value)} /> : NOT_AVAILABLE}
-        </StatTile>
         <StatTile label="Money left each month" tone={hasPrice ? signTone(baseCase.monthlyCashFlow) : "neutral"} detail={hasPrice ? <>After the mortgage and running costs: <span className="whitespace-nowrap">{formatSignedCurrency(baseCase.annualCashFlow)}</span> a year.</> : "Needs the asking price."}>
           {hasPrice ? <ChangingFigure value={baseCase.monthlyCashFlow} format={formatSignedCurrency} /> : NOT_AVAILABLE}
+        </StatTile>
+        <StatTile label={<Term term="grossYield">Return before costs</Term>} detail={hasPrice ? "A year's rent against the price." : "Needs the asking price."}>
+          {hasPrice ? <ChangingFigure value={yields.grossYieldPercent} format={(value) => formatPercent(value)} /> : NOT_AVAILABLE}
+        </StatTile>
+        <StatTile label={<Term term="netYield">Return after costs</Term>} detail={hasPrice ? "After running costs, before the mortgage." : "Needs the asking price."}>
+          {hasPrice ? <ChangingFigure value={yields.netYieldPercent} format={(value) => formatPercent(value)} /> : NOT_AVAILABLE}
         </StatTile>
         <StatTile
           label={<Term term="riskGrade">Risk</Term>}
           tone={hasPrice ? RISK_TONE[risk.grade] : "neutral"}
-          detail={!hasPrice ? "Needs the asking price." : signs === 0 ? "No warning signs." : `${signs} warning sign${signs === 1 ? "" : "s"}, listed below.`}
+          detail={!hasPrice ? "Needs the asking price." : signs === 0 ? "No warning signs." : `${signs} of 5 warning signs.`}
         >
           {hasPrice ? RISK_GRADE_LABEL[risk.grade] : NOT_AVAILABLE}
-        </StatTile>
-        <StatTile
-          label={<Term term="dataConfidence">How reliable the figures are</Term>}
-          tone={LEVEL_TONE[confidence.level]}
-          detail={confidence.level === "sample" ? "Example figures, not a real address." : `From ${confidence.measuredCount} of ${confidence.measures.length} measures, listed below.`}
-        >
-          {CONFIDENCE_LEVEL_LABEL[confidence.level]}
         </StatTile>
       </StatGrid>
       {difference !== null && <RangeNote evidence={evidence} askingPrice={assumptions.homeValue} />}

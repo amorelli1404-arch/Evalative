@@ -209,7 +209,7 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
           </div>
         </div>
       )}
-      <figcaption className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
+      <figcaption className="mt-3" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
         The dashed line is the asking price and the diamond is the estimate. {rangeText ? "The bands are the ranges that the valuation model and the similar homes give." : "The band is the range the similar homes suggest."}
       </figcaption>
     </figure>

@@ -4,8 +4,8 @@
  * components/dashboard/PropertyHeader.tsx
  *
  * The compact block every analysis opens with: which property this is and
- * where its data comes from, what it is worth, what it costs, the verdict,
- * and the one thing to do next, with a photograph or map beside it.
+ * where its data comes from, the verdict with its score and the biggest
+ * reason for it, what it is worth, what it costs and the one thing to do next, with a photograph or map beside it.
  *
  * The visual is the user's own photograph when they have added one (kept in
  * this browser). A synced property with coordinates also has a real,
@@ -23,7 +23,7 @@ import { DEFAULT_ASSUMPTIONS } from "../../lib/premiumTypes";
 import { formatMoment } from "../../lib/sourceMeta";
 import { startingRentSentence, verdictCapSentence } from "../../lib/verdictCopy";
 import { askingPriceProvenance, describeFacts, livingAreaProvenance, mergeFacts, type FigureProvenance } from "../../lib/propertyFacts";
-import { roundEstimate, type InvestmentAssessment } from "../../lib/workspaceAnalytics";
+import { roundEstimate, type AssessmentReason, type InvestmentAssessment } from "../../lib/workspaceAnalytics";
 import AnimatedNumber from "./AnimatedNumber";
 import { useAssumptions } from "./AssumptionsContext";
 import AddedHome from "./addhome/AddedHome";
@@ -122,7 +122,7 @@ function VisualSwitch({ view, onChange }: { view: VisualView; onChange: (view: V
           aria-checked={view === key}
           tabIndex={radioTabIndex(view === key, index, true)}
           onClick={() => onChange(key)}
-          className="ws-chip px-3 h-8"
+          className="ws-chip px-3 h-11"
           style={{ ...TYPE.caption, borderRadius: "var(--ws-radius)", color: view === key ? COLORS.ink : COLORS.inkMuted, backgroundColor: view === key ? COLORS.raised : "transparent" }}
         >
           {VISUAL_VIEWS[key]}
@@ -211,11 +211,11 @@ function HeadlineFigure({ label, children, note, provenance, tint }: HeadlineFig
   return (
     <div className="ws-hero-figure min-w-0" style={tint ? { backgroundColor: alpha(tint, 0.1), borderColor: alpha(tint, 0.4) } : undefined}>
       <dt className="flex flex-wrap items-center gap-x-2 gap-y-1" style={{ ...TYPE.fieldLabel, color: COLORS.inkMuted }}>
-        {label}
+        <span>{label}</span>
         {provenance && <ProvenanceTag kind={provenance.kind} label={provenance.label} className={provenance.kind === "estimate" && !provenance.label ? "ws-hero-tag-spare" : undefined} />}
       </dt>
       <dd className="mt-1 tabular-nums" style={{ ...TYPE.heroFigure, fontSize: "clamp(1.625rem, 1.2rem + 0.95vw, 2.125rem)", color: COLORS.ink }}>{children}</dd>
-      <dd className="mt-1" style={{ ...TYPE.source, lineHeight: 1.4, color: COLORS.inkMuted }}>{note}</dd>
+      <dd className="mt-1" style={{ ...TYPE.caption, lineHeight: 1.4, color: COLORS.inkMuted }}>{note}</dd>
     </div>
   );
 }
@@ -235,14 +235,22 @@ function valueNote(evidence: ValuationEvidence, canConnect: boolean): string {
   return evidence.isSampleData ? `${source}, not a real valuation` : source;
 }
 
+/** The strongest reason that points the way the verdict does; in the middle band, simply the strongest one. */
+function biggestReason({ rating }: InvestmentAssessment, ranked: readonly AssessmentReason[]): AssessmentReason | null {
+  const direction = rating === "buy" ? "for" : rating === "avoid" ? "against" : null;
+  return ranked.find((reason) => direction === null || reason.direction === direction) ?? ranked[0] ?? null;
+}
+
 interface PropertyHeaderProps {
   assessment: InvestmentAssessment;
+  /** What the score rests on, strongest first. */
+  rankedReasons: readonly AssessmentReason[];
   onNavigate: (tab: TabKey) => void;
   /** Opens the part of the page holding the assessment and scrolls to it; without it the header scrolls itself. */
   onShowAssessment?: () => void;
 }
 
-export default function PropertyHeader({ assessment, onNavigate, onShowAssessment }: PropertyHeaderProps) {
+export default function PropertyHeader({ assessment, rankedReasons, onNavigate, onShowAssessment }: PropertyHeaderProps) {
   const { assumptions, connectedProperty } = useAssumptions();
   const evidence = useValuationEvidence();
   const { property, propertyId, disconnect, marketData } = connectedProperty;
@@ -252,6 +260,7 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
   const rating = RATING_COPY[assessment.rating];
   const capSentence = evidence.isStartingPrice ? null : verdictCapSentence(assessment, ownRecord !== null);
   const reliability = RELIABILITY_COPY[assessment.reliability];
+  const reason = evidence.isStartingPrice ? null : biggestReason(assessment, rankedReasons);
 
   const title = property ? property.address_line1 : ownRecord ? ownRecord.title : evidence.isSampleData ? "Sample property" : "Connected property";
   const subtitle = property
@@ -347,35 +356,41 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
           <div className="mt-1"><Characteristics place={subtitle} items={characteristics} /></div>
 
           <dl className="ws-hero-figures mt-3">
+            <HeadlineFigure
+              label="Investment verdict"
+              tint={evidence.isStartingPrice ? COLORS.slate : rating.color}
+              provenance={evidence.isStartingPrice ? null : { kind: "estimate" }}
+              note={evidence.isStartingPrice ? "A verdict on the starting figure would not be about this home." : <>Reliability of the value: <span style={{ color: reliability.color }}>{reliability.label.toLowerCase()}</span></>}
+            >
+              {evidence.isStartingPrice ? <span style={{ color: COLORS.inkMuted }}>Not yet</span> : (
+                <span className="flex flex-wrap items-baseline gap-x-3">
+                  <span style={{ color: rating.color }}>{rating.label}</span>
+                  <span style={TYPE.stat}><span className="sr-only">Score </span>{assessment.score}<span style={{ ...TYPE.body, color: COLORS.inkMuted }}>/100</span></span>
+                </span>
+              )}
+            </HeadlineFigure>
             <HeadlineFigure label="Estimated value" note={valueNote(evidence, canConnect)} provenance={evidence.estimatedValue === null ? null : { kind: "estimate", label: evidence.isSampleData ? "Sample" : undefined }}>
               {evidence.estimatedValue === null ? "—" : <FitFigure text={formatCurrency(roundEstimate(evidence.estimatedValue))}><AnimatedNumber value={roundEstimate(evidence.estimatedValue)} format={formatCurrency} /></FitFigure>}
             </HeadlineFigure>
             <HeadlineFigure label="Asking price" note={askingNote} provenance={evidence.isPriceFromValuation && askingProvenance ? { kind: askingProvenance.kind } : askingProvenance}>
               <FitFigure text={formatCurrency(assumptions.homeValue)}><AnimatedNumber value={assumptions.homeValue} format={formatCurrency} /></FitFigure>
             </HeadlineFigure>
-            <HeadlineFigure
-              label="Verdict"
-              tint={evidence.isStartingPrice ? COLORS.slate : rating.color}
-              provenance={evidence.isStartingPrice ? null : { kind: "estimate" }}
-              note={evidence.isStartingPrice ? "A verdict on the starting figure would not be about this home." : <>Score {assessment.score}/100 · reliability of the value <span style={{ color: reliability.color }}>{reliability.label.toLowerCase()}</span></>}
-            >
-              {evidence.isStartingPrice ? <span style={{ color: COLORS.inkMuted }}>Not yet</span> : <span style={{ color: rating.color }}>{rating.label}</span>}
-            </HeadlineFigure>
           </dl>
 
           <p className="mt-2.5 max-w-3xl" style={{ ...TYPE.body, lineHeight: 1.5, color: COLORS.ink }}>
+            {reason !== null && <><span style={{ fontWeight: 600 }}>Biggest reason: {reason.text}</span>{" "}</>}
             {evidence.isStartingPrice ? "Enter the asking price to get a verdict on this home." : rating.line}
             {capSentence !== null && ` ${capSentence}`}
             {evidence.isStartingRent && !evidence.isStartingPrice && ` ${startingRentSentence(assumptions.monthlyRent)}`}
-            {/* The reason for a cap already says so. */}
-            {evidence.isSampleData && capSentence === null && (ownRecord ? " Your own figures, judged against sample homes rather than real ones nearby." : " These are sample figures, not a real address.")}
+            {/* The reason for a cap already says so, and the sample home says it beside every figure. */}
+            {capSentence === null && ownRecord !== null && " Your own figures, judged against sample homes rather than real ones nearby."}
           </p>
 
           <div className="no-print mt-3 flex flex-wrap items-center gap-2">
-            <PrimaryButton size="sm" onClick={primary.run}>{primary.label}</PrimaryButton>
-            {primary.run !== scrollToAssessment && <SecondaryButton onClick={scrollToAssessment}>What drives the verdict</SecondaryButton>}
-            <SecondaryButton onClick={() => onNavigate("financial")}>Adjust figures</SecondaryButton>
-            <SecondaryButton onClick={() => onNavigate("export")}>Reports</SecondaryButton>
+            <PrimaryButton onClick={primary.run}>{primary.label}</PrimaryButton>
+            {primary.run !== scrollToAssessment && <SecondaryButton size="md" onClick={scrollToAssessment}>What drives the verdict</SecondaryButton>}
+            <SecondaryButton size="md" onClick={() => onNavigate("financial")}>Adjust figures</SecondaryButton>
+            <SecondaryButton size="md" onClick={() => onNavigate("export")}>Reports</SecondaryButton>
           </div>
         </div>
       </div>
