@@ -59,6 +59,15 @@ describe("what the public pages say about real property data", () => {
     expect(text).toMatch(/Account information: your name/);
   });
 
+  it.each([
+    ["on", "https://api.example.test", "Your home by its address, a sample home, or your own numbers"],
+    ["off", "", "A sample home, or your own numbers"],
+  ])("names in the footer where the figures come from while the service is %s", async (_state, address, expected) => {
+    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", address);
+    const { SITE_FACTS } = await import("../components/marketing/roadmapData");
+    expect(SITE_FACTS.find((fact) => fact.k === "Figures")?.v).toBe(expected);
+  });
+
   it("never promises something for later, and uses no long dashes in the new answers", async () => {
     vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "https://api.example.test");
     const { GROUPS } = await import("../components/marketing/page/faq/questions");

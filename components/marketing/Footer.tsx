@@ -4,6 +4,7 @@ import DashboardLink from "./DashboardLink";
 import { dashboardHref } from "./dashboard/links";
 import { COPYRIGHT_YEAR, SITE_FACTS } from "./roadmapData";
 import { PHOTO_CREDIT_LINE } from "./chapters/photos";
+import { whenServiceIsOn } from "../../lib/api/config";
 import "./closing/footer.css";
 
 /**
@@ -105,7 +106,7 @@ export default function Footer() {
           <div>
             <p>
               Evalative is not a real-estate brokerage, lender or appraiser and does not provide financial, legal or tax advice. Figures on this site
-              come from a sample home, sample market data or numbers you type in. The 3D flight shows a demo home from a public 3D scan, with sample prices.
+              come from {whenServiceIsOn("a home you look up by its address, ", "")}a sample home, sample market data or numbers you type in. The 3D flight shows a demo home from a public 3D scan, with sample prices.
             </p>
             <p>© {COPYRIGHT_YEAR} Evalative</p>
           </div>
