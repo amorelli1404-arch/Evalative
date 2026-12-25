@@ -52,9 +52,13 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem("evalative.dashboard.entranceSeen.v1", "1"));
 });
 
-test("a new user is asked first, goes straight to the decision, and Back returns", async ({ page }) => {
+test("a new user is asked first, goes straight to the decision, and Back returns", async ({ page, context }) => {
+  await logInAs(context, { name: null });
   await page.goto("/demo-dashboard-max", { waitUntil: "load" });
   await expect(question(page)).toBeVisible();
+  // The answers are there at once, and nobody can take them for their own home's.
+  await expect(content(page).getByText("Answers for a sample home, not yours.")).toBeVisible();
+  await expect(choice(page, GUIDE_OPTIONS[0].label)).toContainText(/About \$[\d,]+ ahead/);
   for (const { label } of GUIDE_OPTIONS) await expect(choice(page, label)).toBeVisible();
   await choice(page, "Sell or rent out").click();
   await expect(page).toHaveURL(/view=capital_decision&decision=sell_vs_rent$/);

@@ -179,6 +179,8 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
   const display = isLoading || !isReady || !setup.isRead ? "none" : setupDisplay({ status: profile.onboarding.status, homeCount: records.length, isOpen: setup.session.isOpen, isAccountUnavailable });
   const isFirstRun = !isLoading && records.length === 0;
   const isSettingUp = display === "steps";
+  // Homes that failed to load. The public samples have no account to load them from, which is no failure.
+  const isMissingHomes = isAccountUnavailable && canConnect;
   // Only while the home just added is the one open: opening another, or the sample, leaves it behind.
   const isAddedOpen = connectedProperty.addedId !== null && connectedProperty.addedId === connectedProperty.propertyId;
   // Once there is a home to show, it comes first and the box is one press away. A lookup that failed is not a home yet.
@@ -248,7 +250,7 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
       {isSettingUp && <Onboarding setup={setup} onClosed={setNotice} onOpenHome={(id) => openAt(id, "overview")} onExploreSample={exploreSample} />}
       {!isSettingUp && isAddedOpen && <AddedHome onClosed={setNotice} />}
       {hasAddressBox && <div className="ws-panel no-print p-4 md:p-5"><ConnectPropertyCard connectedProperty={connectedProperty} title={isFirstRun ? "Add your home" : "Add another home"} /></div>}
-      <PropertyStage records={orderForHome(records, profile.primaryPropertyId)} leadId={lead?.id ?? null} isLoading={!isFirstRun} isUnavailable={isAccountUnavailable && canConnect} assumptionsOf={assumptionsOf} marketOf={marketOf} marketError={connectedProperty.marketDataError} onOpen={openView} onManage={() => onNavigate("properties")} onAddAddress={canConnect ? addProperty : null} tools={(onScreen) => <GuidedStart tier={tier} answersFor={onScreen ? (onScreen.isActive ? "home" : null) : isFirstRun && !isAccountUnavailable ? "sample" : null} onNavigate={(view, decision) => openAt(onScreen?.id ?? null, view, decision)} />}>
+      <PropertyStage records={orderForHome(records, profile.primaryPropertyId)} leadId={lead?.id ?? null} isLoading={!isFirstRun} isUnavailable={isMissingHomes} assumptionsOf={assumptionsOf} marketOf={marketOf} marketError={connectedProperty.marketDataError} onOpen={openView} onManage={() => onNavigate("properties")} onAddAddress={canConnect ? addProperty : null} tools={(onScreen) => <GuidedStart tier={tier} answersFor={onScreen ? (onScreen.isActive ? "home" : null) : isFirstRun && !isMissingHomes ? "sample" : null} onNavigate={(view, decision) => openAt(onScreen?.id ?? null, view, decision)} />}>
         <HomeWelcome headingRef={headingRef} onOpenProfile={() => onNavigate("profile")}>
           <div className="flex flex-wrap items-center gap-2">
             {!isFirstRun && !isLoading && <SecondaryButton size="md" onClick={addProperty}>Add a property</SecondaryButton>}
