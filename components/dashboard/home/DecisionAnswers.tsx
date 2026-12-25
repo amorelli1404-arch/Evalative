@@ -25,7 +25,7 @@ function HomeAnswer({ id, decision }: { id: DecisionId; decision: Decision }) {
   return (
     <>
       <span className="mt-1 block" style={{ ...TYPE.subTitle, color: COLORS.ochre }}>Needs your figures</span>
-      <span className="mt-0.5 block" style={{ ...TYPE.body, lineHeight: 1.4, color: COLORS.inkMuted }}>The answer still rests on starting figures, not yours. Open it to enter your own.</span>
+      <span className="ws-decision-rest mt-0.5 block" style={{ ...TYPE.body, lineHeight: 1.4, color: COLORS.inkMuted }}>The answer still rests on starting figures, not yours. Open it to enter your own.</span>
     </>
   );
 }

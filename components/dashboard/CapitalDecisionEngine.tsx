@@ -75,7 +75,7 @@ function DecisionChooser({ decisions, active, onSelect }: { decisions: Decisions
             <span className="relative flex w-full min-w-0 flex-col">
               <span style={{ ...TYPE.body, lineHeight: 1.35, fontWeight: 600, color: isActive ? COLORS.accent : COLORS.inkMuted }}>{report.title}</span>
               {/* The chosen one lists its figures in full right below; on a phone that is enough. */}
-              <DecisionResult report={report} keyFigures={keyFigures} figuresClassName="hidden sm:grid" />
+              <DecisionResult report={report} keyFigures={keyFigures} hidesFiguresOnPhone />
             </span>
           </button>
         );

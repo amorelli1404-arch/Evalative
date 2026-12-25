@@ -15,20 +15,24 @@ import { Icon } from "../../workspace/icons";
 import { openMortgageForm } from "../HomeStatement";
 import { keyFigures, type KeyFigure } from "./keyFigures";
 
+/** On a phone the tag stands beside the figure, to save a line; the sentence goes under both. */
 function FigureText({ figure, children }: { figure: KeyFigure; children?: ReactNode }) {
   const isKnown = figure.value !== null;
   return (
     <>
       <span className="flex items-center justify-between gap-3" style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>{figure.label}{children}</span>
-      <span className="mt-1 block whitespace-nowrap" style={{ ...TYPE.heroFigure, color: isKnown ? figure.color ?? COLORS.ink : COLORS.inkMuted }}>
-        {figure.value === null ? "Not known" : <AnimatedNumber value={figure.value} format={figure.format} />}
-      </span>
-      <span className="mt-2 block" style={{ ...TYPE.body, color: COLORS.ink }}>{figure.meaning}</span>
-      {isKnown && (
-        <span className="mt-1 block" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
-          <span className="inline-flex align-bottom"><FigureMark kind={figure.kind} />,</span> {figure.source}
+      <span className="mt-1 flex flex-wrap items-baseline gap-x-3 md:block">
+        <span className="block whitespace-nowrap" style={{ ...TYPE.heroFigure, color: isKnown ? figure.color ?? COLORS.ink : COLORS.inkMuted }}>
+          {figure.value === null ? "Not known" : <AnimatedNumber value={figure.value} format={figure.format} />}
+          {isKnown && figure.unit && <span style={{ ...TYPE.body, letterSpacing: 0, fontWeight: 500 }}> {figure.unit}</span>}
         </span>
-      )}
+        <span className="order-1 mt-1 block w-full md:mt-2" style={{ ...TYPE.body, color: COLORS.ink }}>{figure.meaning}</span>
+        {isKnown && (
+          <span className="mt-1 block" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
+            <span className="inline-flex align-bottom"><FigureMark kind={figure.kind} />{figure.source && ","}</span> {figure.source}
+          </span>
+        )}
+      </span>
       {figure.change && <span className="mt-1 block" style={{ ...TYPE.body, color: figure.change.color }}>{figure.change.text}</span>}
     </>
   );
@@ -51,12 +55,8 @@ function Figure({ figure }: { figure: KeyFigure }) {
   );
 }
 
-export default function HomeFacts({ record, onOpen }: { record: PropertyRecord; onOpen: OpenRecord }) {
-  const { propertyId, rentEstimate } = useConnectedProperty();
-  const basis = basisNote(record);
-  // The date belongs to the figure on show, not to a newer estimate that has not reached the list yet.
-  const isSameRent = propertyId === record.id && rentEstimate !== null && record.monthlyRent !== null && rentEstimate.value === Math.round(record.monthlyRent);
-  const figures = keyFigures(record, isSameRent ? rentEstimate.asOf : null, { onOpen, onAddMortgage: openMortgageForm });
+/** The row itself, for a home of the reader's or the sample. */
+export function FactsPanel({ figures, basis }: { figures: readonly KeyFigure[]; basis: string | null }) {
   return (
     <section aria-labelledby="facts-title" className="ws-glass ws-stage-card ws-stage-facts ws-in-side ws-home-part" style={{ animationDelay: "var(--ws-step)" }}>
       <h3 id="facts-title" style={{ ...TYPE.subTitle, color: COLORS.ink }}>Key figures</h3>
@@ -66,4 +66,12 @@ export default function HomeFacts({ record, onOpen }: { record: PropertyRecord; 
       {basis && <p className="mt-1" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{basis}</p>}
     </section>
   );
+}
+
+export default function HomeFacts({ record, onOpen }: { record: PropertyRecord; onOpen: OpenRecord }) {
+  const { propertyId, rentEstimate } = useConnectedProperty();
+  // The date belongs to the figure on show, not to a newer estimate that has not reached the list yet.
+  const isSameRent = propertyId === record.id && rentEstimate !== null && record.monthlyRent !== null && rentEstimate.value === Math.round(record.monthlyRent);
+  const figures = keyFigures(record, isSameRent ? rentEstimate.asOf : null, { onOpen, onAddMortgage: openMortgageForm });
+  return <FactsPanel figures={figures} basis={basisNote(record)} />;
 }

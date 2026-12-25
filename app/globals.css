@@ -1414,14 +1414,6 @@ main:has(.ws-backdrop) {
   align-items: flex-start;
   gap: 16px;
 }
-/* Before there is a home its place lies straight on the photo. */
-.ws-stage--empty .ws-stage-header {
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 0;
-  padding: 8px 0 12px;
-  text-shadow: 0 1px 18px rgba(11, 17, 24, 0.55);
-}
 /* Shared controls, at the size of the text around them. */
 .ws-stage-header .ws-photo-button {
   min-height: 44px;
@@ -1497,6 +1489,36 @@ main:has(.ws-backdrop) {
   }
 }
 
+/* On the overview a link reads at the size of the text around it and is tall enough for a finger. */
+.ws-overview .ws-link.text-sm {
+  min-height: 44px;
+  font-size: 1rem;
+}
+
+/* The four decisions: side by side, each line of a card stands level with the same line of the others. */
+@media (min-width: 640px) {
+  .ws-decision-rows {
+    row-gap: 0;
+    margin-bottom: -8px;
+  }
+  .ws-decision-rows > li {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-row: span var(--ws-card-rows);
+    margin-bottom: 8px;
+  }
+  .ws-decision-rows > li > button {
+    display: grid;
+    grid-template-rows: subgrid;
+    grid-template-columns: minmax(0, 1fr);
+    grid-row: 1 / -1;
+  }
+  /* Takes every line that is left, so a long sentence does not push the others apart. */
+  .ws-decision-rest {
+    grid-row: 3 / -1;
+  }
+}
+
 /* The first screen and the statement under it. */
 .ws-stage-group {
   display: flex;
@@ -1565,7 +1587,7 @@ main:has(.ws-backdrop) {
   justify-content: center;
   position: relative;
   gap: 7px;
-  min-height: 40px;
+  min-height: 44px;
   border-radius: calc(var(--ws-radius) - 2px);
   color: var(--ws-ink-muted);
   transition: background-color var(--ws-fast) ease, color var(--ws-fast) ease;

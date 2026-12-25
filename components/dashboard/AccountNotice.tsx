@@ -12,8 +12,6 @@
 import { useState } from "react";
 import { Notice, SecondaryButton } from "./cards";
 import { ErrorState } from "./states";
-import { COLORS, TYPE } from "./theme";
-import { TextAction } from "./ui";
 import { useWorkspace } from "./workspace/WorkspaceProvider";
 
 /** Asks again and says so while it does, so a press that fails again was still seen to work. */
@@ -25,25 +23,17 @@ export function RetryButton({ onRetry }: { onRetry: () => Promise<unknown> }) {
     await onRetry().catch(() => undefined);
     setIsTrying(false);
   };
-  return <SecondaryButton onClick={() => { void retry(); }} isBusy={isTrying}>{isTrying ? "Trying again…" : "Try again"}</SecondaryButton>;
+  return <SecondaryButton size="md" onClick={() => { void retry(); }} isBusy={isTrying}>{isTrying ? "Trying again…" : "Try again"}</SecondaryButton>;
 }
 
-export default function AccountNotice({ onExploreSample }: { onExploreSample: () => void }) {
+export default function AccountNotice({ onExploreSample }: { /** Null where the page already offers it. */ onExploreSample: (() => void) | null }) {
   const { accountStatus, accountMessage, refresh } = useWorkspace();
-  if (accountMessage === null) return null;
+  // That homes are kept in this browser is said where one is added; it is no fault to report.
+  if (accountMessage === null || accountStatus === "notSwitchedOn") return null;
   const { title, detail, canRetry } = accountMessage;
   const retry = canRetry && <RetryButton onRetry={refresh} />;
-  const sample = <SecondaryButton onClick={onExploreSample}>Open the sample analysis</SecondaryButton>;
+  const sample = onExploreSample && <SecondaryButton size="md" onClick={onExploreSample}>Open the sample analysis</SecondaryButton>;
 
-  // Nothing went wrong, so it is a line and not a box.
-  if (accountStatus === "notSwitchedOn") {
-    return (
-      <p role="status" className="flex flex-wrap items-center gap-x-5 gap-y-1 px-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-        <span>{title}. {detail}</span>
-        <TextAction onClick={onExploreSample}>Open the sample analysis</TextAction>
-      </p>
-    );
-  }
   if (accountStatus === "outdated" || accountStatus === "partial") return <Notice role="status" tone="warning" title={title} actions={retry}>{detail}</Notice>;
   return <ErrorState message={`${title}.`} actions={<>{retry}{sample}</>}>{detail}</ErrorState>;
 }

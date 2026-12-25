@@ -48,8 +48,7 @@ interface StageHeaderProps {
   onStep: (step: 1 | -1) => void;
   onOpen: OpenRecord;
   onManage: () => void;
-  /** Null while an address cannot be looked up. */
-  onAddAddress: (() => void) | null;
+  onAddHome: () => void;
 }
 
 /** "Live data, updated Dec 3, 2026, open now", from what is recorded. */
@@ -58,7 +57,7 @@ function statusText(record: PropertyRecord): string {
   return [record.statusLabel, updated && `updated ${updated}`, record.isActive && "open now"].filter(Boolean).join(", ");
 }
 
-export default function StageHeader({ record, photo, index, count, onStep, onOpen, onManage, onAddAddress }: StageHeaderProps) {
+export default function StageHeader({ record, photo, index, count, onStep, onOpen, onManage, onAddHome }: StageHeaderProps) {
   const detail = describeHome(record);
   const isOwn = record.status === "own";
   const needsFigures = record.value === null || record.monthlyRent === null;
@@ -84,7 +83,7 @@ export default function StageHeader({ record, photo, index, count, onStep, onOpe
         {isOwn
           ? <TextAction className={ACTION} onClick={() => onOpen(record, "financial")}>{needsFigures ? "Add your figures" : "Change your figures"}</TextAction>
           : <TextAction className={ACTION} onClick={() => onOpen(record, "valuation")}>See the valuation</TextAction>}
-        {onAddAddress && <SecondaryButton size="md" onClick={onAddAddress}><Icon name="plus" size={16} />Add another home</SecondaryButton>}
+        <SecondaryButton size="md" onClick={onAddHome}><Icon name="plus" size={16} />Add another home</SecondaryButton>
       </div>
     </div>
   );

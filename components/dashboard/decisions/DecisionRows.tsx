@@ -2,15 +2,19 @@
  * components/dashboard/decisions/DecisionRows.tsx
  *
  * The four decisions as cards: one under the other on a phone, side by side
- * where there is room. Each says what it answers, or leads with the answer
+ * where there is room, line for line level with each other. Each says what it answers, or leads with the answer
  * itself where the caller has one.
  */
 
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { GUIDE_OPTIONS, type GuideOption } from "../../../lib/decisionGuide";
 import type { DashboardTier } from "../PremiumDashboard";
 import { COLORS, TYPE } from "../theme";
 import { Icon } from "../workspace/icons";
+
+/** The lines of a card: its name and answer, how far ahead, the figures, their tag. Without an answer, its name and a sentence. */
+const ANSWER_ROWS = 5;
+const DETAIL_ROWS = 2;
 
 const DECISIONS = GUIDE_OPTIONS.filter((option) => option.choice !== "all");
 
@@ -23,7 +27,7 @@ interface DecisionRowsProps {
 
 export default function DecisionRows({ tier, onChoose, resultOf }: DecisionRowsProps) {
   return (
-    <ul className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+    <ul className="ws-decision-rows grid gap-2 sm:grid-cols-2 xl:grid-cols-4" style={{ "--ws-card-rows": resultOf ? ANSWER_ROWS : DETAIL_ROWS } as CSSProperties}>
       {DECISIONS.map((option) => (
         <li key={option.choice} className="flex min-w-0">
           <button type="button" onClick={() => onChoose(option)} className="ws-card ws-stage-well flex min-h-[56px] w-full flex-col justify-start px-3.5 py-3 text-left">

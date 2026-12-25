@@ -131,7 +131,7 @@ export default function ConnectPropertyCard({ connectedProperty, title = "Start 
   return (
     <div className="no-print">
       <h3 style={{ ...TYPE.subTitle, color: COLORS.ink }}>{title}</h3>
-      <p className="mt-1 mb-4 max-w-3xl" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+      <p className="mt-1 mb-4 max-w-3xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
         We find the estimated value, the rent, the size and similar homes for you. Then you add your own numbers.
       </p>
       <form ref={formRef} id={ADDRESS_FORM_ID} onSubmit={submit} noValidate className="flex flex-col gap-4" aria-label="Add a home by its address">
@@ -145,8 +145,8 @@ export default function ConnectPropertyCard({ connectedProperty, title = "Start 
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           <PrimaryButton type="submit" isBusy={isConnecting}>{isConnecting ? "Looking it up" : "Find this home"}</PrimaryButton>
           {parts !== null && !isConnecting && <TextAction onClick={backToOneLine}>Type it on one line</TextAction>}
-          <span role="status" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{isConnecting ? "Looking up the home. This can take up to a minute." : isGuess && CHECK_GUESS}</span>
-          {message && parts !== null && <span role="alert" style={{ ...TYPE.caption, color: COLORS.clay }}>{message}</span>}
+          <span role="status" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{isConnecting ? "Looking up the home. This can take up to a minute." : isGuess && CHECK_GUESS}</span>
+          {message && parts !== null && <span role="alert" style={{ ...TYPE.body, color: COLORS.clay }}>{message}</span>}
         </div>
       </form>
     </div>

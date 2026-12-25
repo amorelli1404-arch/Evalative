@@ -25,11 +25,13 @@ export interface KeyFigure {
   label: string;
   value: number | null;
   format: (value: number) => string;
+  /** Said after the figure, smaller: "a month". */
+  unit?: string;
   color?: string;
   /** In one line: what the figure means or, while it is not known, what it needs. */
   meaning: string;
   kind: FigureKind;
-  source: string;
+  source?: string;
   /** How the figure has moved. */
   change?: { text: string; color: string };
   /** Where the missing input is added. */
@@ -45,8 +47,10 @@ interface KeyFigureActions {
   onAddMortgage: () => void;
 }
 
-const perMonth = (value: number) => `${formatCurrency(value)}/mo`;
-const signedPerMonth = (value: number) => `${formatSignedCurrency(value)}/mo`;
+export const A_MONTH = "a month";
+export const CASH_LABEL = "Money left each month";
+export const cashColor = (cash: number) => (cash < 0 ? COLORS.clay : COLORS.moss);
+export const cashMeaning = (cash: number | null) => (cash !== null && cash < 0 ? "The rent does not cover the costs." : "Rent left after the mortgage and costs.");
 const dated = (asOf: string | null) => `${ESTIMATE_SOURCE}, ${formatAsOf(asOf) ?? DATE_NOT_REPORTED}`;
 
 function valueFigure(record: PropertyRecord, onOpen: OpenRecord): KeyFigure {
@@ -89,7 +93,7 @@ function rentFigure(record: PropertyRecord, rentAsOf: string | null, onOpen: Ope
   const isMissing = record.monthlyRent === null;
   const known = isOwn ? "The rent you entered for this home." : "What the home could rent for.";
   return {
-    key: "rent", label: "Monthly rent", value: record.monthlyRent, format: perMonth,
+    key: "rent", label: "Monthly rent", value: record.monthlyRent, format: formatCurrency, unit: A_MONTH,
     meaning: !isMissing ? known : isOwn ? "No rent entered yet." : "No rent estimate was reported for this home.",
     kind: isOwn ? "yours" : "estimate",
     source: isOwn ? "not a market estimate" : rentAsOf === null ? ESTIMATE_SOURCE : dated(rentAsOf),
@@ -111,9 +115,9 @@ function missingCashInput(record: PropertyRecord, actions: KeyFigureActions): Pi
 function cashFigure(record: PropertyRecord, actions: KeyFigureActions): KeyFigure {
   const cash = record.monthlyCashFlow;
   return {
-    key: "cash", label: "Monthly cash flow", value: cash, format: signedPerMonth, kind: "estimate",
-    color: cash === null ? undefined : cash < 0 ? COLORS.clay : COLORS.moss,
-    meaning: "Rent left after the mortgage and costs.",
+    key: "cash", label: CASH_LABEL, value: cash, format: formatSignedCurrency, unit: A_MONTH, kind: "estimate",
+    color: cash === null ? undefined : cashColor(cash),
+    meaning: cashMeaning(cash),
     source: "with typical running costs",
     ...(cash === null && missingCashInput(record, actions)),
     opens: "Opens the investment view", onOpen: () => actions.onOpen(record, "financial"),

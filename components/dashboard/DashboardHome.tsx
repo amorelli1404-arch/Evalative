@@ -6,8 +6,7 @@
  * The first screen: the home they put first, or the address box while there is
  * none to show; the home stands over its own photograph with the
  * person's name and that home's figures (./home/PropertyStage), why the
- * account's homes are missing when they are (./AccountNotice), the first-time
- * setup while it is wanted, totals across all homes, then whichever sections
+ * account's homes are missing when they are (./AccountNotice), totals across all homes, then whichever sections
  * they keep and in the order they choose (lib/workspacePrefs.ts). The sections are in ./home. One
  * that has nothing to draw from (no portfolio, no signed-in account) takes
  * no space. Homes kept in this browser are shown without the figures the
@@ -19,14 +18,14 @@ import { useEffect, useRef, useState } from "react";
 import { accountInsights, leadRecord, orderForHome } from "../../lib/dashboardHome";
 import type { PropertyRecord } from "../../lib/propertyRecords";
 import type { DecisionChoice } from "../../lib/viewUrl";
-import { FIRST_STEP } from "../../lib/profile";
+import { FIRST_STEP, isFullName } from "../../lib/profile";
 import { setupDisplay } from "../../lib/setupSession";
 import { HOME_WIDGETS, ROLE_LABEL, placeWidgets, visibleWidgets, type HomeWidgetKey, type PlacedWidget, type WorkspaceRole } from "../../lib/workspacePrefs";
 import AccountNotice from "./AccountNotice";
 import { useAssumptions } from "./AssumptionsContext";
 import { SecondaryButton } from "./cards";
 import ConnectPropertyCard, { focusAddressForm } from "./ConnectPropertyCard";
-import { Attention, FirstRun, Opportunities, Research } from "./home/AccountWidgets";
+import { Attention, Opportunities, Research } from "./home/AccountWidgets";
 import ContinueStrip from "./home/ContinueStrip";
 import CustomizePanel from "./home/CustomizePanel";
 import Decisions from "./home/Decisions";
@@ -38,6 +37,8 @@ import LocalMarket from "./home/LocalMarket";
 import Fold from "./Fold";
 import PackedCards from "./home/PackedCards";
 import PropertyStage from "./home/PropertyStage";
+import SampleHome from "./home/stage/SampleHome";
+import StartActions, { QUIET_LINK } from "./home/StartActions";
 import { Clients, Renovation, Reports } from "./home/WorkWidgets";
 import { Collapse } from "./motion";
 import { useSetupSession } from "./personal/useSetupSession";
@@ -51,6 +52,7 @@ import UpdatesPanel from "./UpdatesPanel";
 import { useLocalPortfolio } from "./useLocalPortfolio";
 import { useKnownRecords } from "./useKnownRecords";
 import { useAlertsSource, useNotificationsSource } from "./usePropertyData";
+import { useIsSampleHome } from "./workspace/useOpenProperty";
 import { useProfile } from "./workspace/ProfileProvider";
 import { useWorkspace } from "./workspace/WorkspaceProvider";
 import type { PanelProps, TabKey } from "./PremiumDashboard";
@@ -76,12 +78,12 @@ function ShowFirst({ records, leadId }: { records: readonly PropertyRecord[]; le
   const { updateProfile } = useProfile();
   return (
     <label className="inline-flex items-center gap-2.5 min-w-0">
-      <span className="shrink-0" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Show first</span>
+      <span className="shrink-0" style={{ ...TYPE.body, color: COLORS.inkMuted }}>Show first</span>
       <select
         value={leadId ?? ""}
         onChange={(event) => { const primaryPropertyId = event.target.value || null; updateProfile((current) => ({ ...current, primaryPropertyId })); }}
         className="ws-input h-11 px-3 border min-w-0 w-full max-w-[260px]"
-        style={{ ...INPUT_STYLE, ...TYPE.caption }}
+        style={{ ...INPUT_STYLE, ...TYPE.body }}
       >
         <option value="">The one that is open</option>
         {records.map((record) => <option key={record.id} value={record.id}>{record.title}</option>)}
@@ -109,18 +111,11 @@ function Properties({ records, leadId, onNavigate, onOpen }: Pick<PanelProps, "o
   );
 }
 
-/** For someone who already has homes: the setup is offered, never put in the way. */
-function SetupOffer({ onStart, onDismiss }: { onStart: () => void; onDismiss: () => void }) {
-  return (
-    <div className="ws-panel no-print flex flex-wrap items-center justify-between gap-x-6 gap-y-2 px-4 py-2">
-      <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>Add your name and goals to arrange this page around them.</p>
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
-        <SecondaryButton onClick={onStart}>Set up my workspace</SecondaryButton>
-        <TextAction onClick={onDismiss}>No, thanks</TextAction>
-      </div>
-    </div>
-  );
-}
+const START = {
+  title: "See these answers for your own home",
+  address: "Type its address in the box at the top of this page, or enter your own figures.",
+  figures: "Enter its price, rent and loan, and this page shows its value, equity and monthly cash flow. It is saved in this browser.",
+} as const;
 
 interface HomeWidgetsProps extends Pick<PanelProps, "tier" | "onNavigate"> {
   widgets: readonly PlacedWidget[];
@@ -156,11 +151,12 @@ function HomeWidgets({ widgets, records, lead, tier, onNavigate, onOpenAt }: Hom
   return <PackedCards cards={widgets.map((widget) => ({ ...widget, content: render(widget) }))} />;
 }
 
-export default function DashboardHome({ tier, onNavigate }: PanelProps) {
+export default function DashboardHome({ tier, onNavigate, onStartTour }: PanelProps) {
   const { connectedProperty, assumptions } = useAssumptions();
   const { properties: localProperties } = useLocalPortfolio();
   const { prefs, portfolio, isLoading: isListLoading, isAccountUnavailable, accountStatus, canConnect, openRecord } = useWorkspace();
-  const { profile, isReady, updateProfile } = useProfile();
+  const { profile, name, isReady, updateProfile } = useProfile();
+  const isSampleHome = useIsSampleHome();
   const records = useKnownRecords();
   const setup = useSetupSession();
   const updates = useNotificationsSource({ limit: 20 });
@@ -188,6 +184,10 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
   // The setup has the box itself. An address that cannot be looked up is not asked for.
   const canAskAddress = !isLoading && !isSettingUp && canConnect && accountStatus !== "signedOut" && needsAddress;
   const hasAddressBox = canAskAddress && !isAddedOpen;
+  // One place to begin: it stands in for the greeting until there is a home.
+  const isBrowserOnly = accountStatus === "notSwitchedOn";
+  const isStarting = isFirstRun && !isSettingUp && !isAddedOpen;
+  const showsSample = isFirstRun && !isMissingHomes && isSampleHome;
   const lead = leadRecord(records, profile.primaryPropertyId);
   // A home's own assumptions: its stored ones, or the workspace's while it is the one open.
   const assumptionsOf = (record: PropertyRecord) => (record.status === "own" ? localProperties.find((home) => home.id === record.id)?.assumptions ?? null : record.isActive ? assumptions : null);
@@ -202,6 +202,7 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
     openRecord(null);
     onNavigate("overview");
   };
+  const openProfile = () => onNavigate("profile");
   const addProperty = () => {
     if (isAddedOpen && !isSettingUp) connectedProperty.closeAdded();
     if (!canAskAddress) onNavigate("properties");
@@ -245,26 +246,40 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
   const widgets = isFirstRun ? [...firstRunUpdates, ...(isSettingUp ? [] : FIRST_RUN_WIDGETS)] : placeWidgets(shown.filter((key) => !isWaiting(key)));
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="ws-overview flex flex-col gap-4">
       {/* Before everything else, whatever the account has: nobody should have to look for where a home goes in. */}
       {isSettingUp && <Onboarding setup={setup} onClosed={setNotice} onOpenHome={(id) => openAt(id, "overview")} onExploreSample={exploreSample} />}
       {!isSettingUp && isAddedOpen && <AddedHome onClosed={setNotice} />}
       {hasAddressBox && <div className="ws-panel no-print p-4 md:p-5"><ConnectPropertyCard connectedProperty={connectedProperty} title={isFirstRun ? "Add your home" : "Add another home"} /></div>}
-      <PropertyStage records={orderForHome(records, profile.primaryPropertyId)} leadId={lead?.id ?? null} isLoading={!isFirstRun} isUnavailable={isMissingHomes} assumptionsOf={assumptionsOf} marketOf={marketOf} marketError={connectedProperty.marketDataError} onOpen={openView} onManage={() => onNavigate("properties")} onAddAddress={canConnect ? addProperty : null} tools={(onScreen) => <GuidedStart tier={tier} answersFor={onScreen ? (onScreen.isActive ? "home" : null) : isFirstRun && !isMissingHomes ? "sample" : null} onNavigate={(view, decision) => openAt(onScreen?.id ?? null, view, decision)} />}>
-        <HomeWelcome headingRef={headingRef} onOpenProfile={() => onNavigate("profile")}>
-          <div className="flex flex-wrap items-center gap-2">
-            {!isFirstRun && !isLoading && <SecondaryButton size="md" onClick={addProperty}>Add a property</SecondaryButton>}
-            {!isFirstRun && !isLoading && <SecondaryButton size="md" ariaExpanded={isCustomizing} onClick={() => setIsCustomizing(!isCustomizing)}>Customize</SecondaryButton>}
-            <RoleSwitch />
-          </div>
+      <PropertyStage records={orderForHome(records, profile.primaryPropertyId)} leadId={lead?.id ?? null} isLoading={!isFirstRun} isUnavailable={isMissingHomes} assumptionsOf={assumptionsOf} marketOf={marketOf} marketError={connectedProperty.marketDataError} onOpen={openView} onManage={() => onNavigate("properties")} onAddAddress={canConnect ? addProperty : null} onAddHome={addProperty} sample={showsSample ? <SampleHome onNavigate={onNavigate} /> : null} tools={(onScreen) => <GuidedStart tier={tier} answersFor={onScreen ? (onScreen.isActive ? "home" : null) : isFirstRun && !isMissingHomes ? "sample" : null} onNavigate={(view, decision) => openAt(onScreen?.id ?? null, view, decision)} />}>
+        <HomeWelcome headingRef={headingRef} onOpenProfile={openProfile} start={isStarting ? { title: START.title, text: hasAddressBox ? START.address : START.figures } : null}>
+          {isStarting ? (
+            <StartActions
+              onAddHome={addProperty}
+              onExploreSample={exploreSample}
+              onUseOwnFigures={canConnect ? () => onNavigate("properties") : null}
+              onSetUp={startSetup}
+              onAddName={isReady && !isFullName(name) ? openProfile : null}
+              onStartTour={onStartTour}
+              roleSwitch={<RoleSwitch />}
+            />
+          ) : (
+            <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+              {!isFirstRun && !isLoading && <SecondaryButton size="md" ariaExpanded={isCustomizing} onClick={() => setIsCustomizing(!isCustomizing)}>Customize</SecondaryButton>}
+              <RoleSwitch />
+              {display === "offer" && <TextAction className={QUIET_LINK} onClick={startSetup}>Set up my workspace</TextAction>}
+              {display === "offer" && <TextAction className={QUIET_LINK} onClick={dismissSetup}>Skip the setup</TextAction>}
+              {isBrowserOnly && !isLoading && <TextAction className={QUIET_LINK} onClick={exploreSample}>Open the sample analysis</TextAction>}
+            </div>
+          )}
         </HomeWelcome>
       </PropertyStage>
       <div className={`ws-flush ${isCustomizing || notice !== "" ? "" : "ws-flush--empty"}`}>
         <Collapse isOpen={isCustomizing && !isFirstRun} className="no-print"><CustomizePanel onClose={() => setIsCustomizing(false)} /></Collapse>
-        <p ref={noticeRef} role="status" tabIndex={-1} className={notice === "" ? "sr-only" : "px-1 py-2"} style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{notice}</p>
+        <p ref={noticeRef} role="status" tabIndex={-1} className={notice === "" ? "sr-only" : "px-1 py-2"} style={{ ...TYPE.body, color: COLORS.inkMuted }}>{notice}</p>
       </div>
 
-      <AccountNotice onExploreSample={exploreSample} />
+      <AccountNotice onExploreSample={isStarting ? null : exploreSample} />
       {isLoading ? (
         <Skeleton label="Loading your properties">
           <SkeletonShape variant="strip" columns={4} />
@@ -272,9 +287,6 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
         </Skeleton>
       ) : (
         <>
-          {isFirstRun && !isSettingUp && !isAddedOpen && <FirstRun onExplore={exploreSample} onUseOwnFigures={() => onNavigate("properties")} hasAddressBox={hasAddressBox} />}
-          {display === "offer" && <SetupOffer onStart={startSetup} onDismiss={dismissSetup} />}
-          {isFirstRun && display === "none" && <p className="no-print px-1" style={{ ...TYPE.body, color: COLORS.inkMuted }}>Prefer to go step by step? <TextAction onClick={startSetup}>Set up my workspace</TextAction></p>}
           {!isFirstRun && <ContinueStrip onNavigate={onNavigate} />}
           <FigureTiles records={records} onNavigate={onNavigate} />
           {!isFirstRun && chosen.length === 0 && <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>Every section is hidden. Choose Customize to bring some back.</p>}

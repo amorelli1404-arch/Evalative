@@ -66,7 +66,7 @@ export default function CustomizePanel({ onClose }: { onClose: () => void }) {
               <input id={`widget-${key}`} type="checkbox" checked={isShown} onChange={() => change((current) => toggleWidget(current, key))} className="h-5 w-5 shrink-0" style={{ accentColor: COLORS.accent }} />
               <label htmlFor={`widget-${key}`} className="flex-1 min-w-0 py-1 cursor-pointer">
                 <span className="block" style={{ ...TYPE.body, fontWeight: 500, color: isShown ? COLORS.ink : COLORS.inkMuted }}>{widget.label}</span>
-                <span className="block" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{widget.description}</span>
+                <span className="block" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{widget.description}</span>
               </label>
               <MoveButton step={-1} label={widget.label} isAtEnd={index === 0} onMove={() => change((current) => moveWidget(current, key, -1))} />
               <MoveButton step={1} label={widget.label} isAtEnd={index === layout.order.length - 1} onMove={() => change((current) => moveWidget(current, key, 1))} />

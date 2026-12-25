@@ -91,7 +91,7 @@ export default function OwnershipGauge({ record, market, onAddFigures }: { recor
           <Side value={formatCurrency(Math.max(0, owed))} align="right">still owed</Side>
         </div>
       ) : (
-        <p className="mt-3" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+        <p className="mt-3" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
           {isOwn ? <>Needs {value === null ? "a price and " : ""}your down payment. <TextAction onClick={onAddFigures}>Add your figures</TextAction></> : value === null ? "Shown once this home has a value." : "Shown once you add your mortgage in the statement below."}
         </p>
       )}

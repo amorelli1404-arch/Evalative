@@ -424,15 +424,26 @@ test("a control that is missing does not stop the guide", async ({ page }) => {
 });
 
 test.describe("the invitation", () => {
-  test("is there for a newcomer, starts the guide, and does not come back", async ({ page }) => {
+  // The first page offers the tour among the other ways to begin; the line stands above every other view.
+  const VIEW = `${PATHS.max}?view=capital_decision`;
+
+  test("the first page offers the tour once, among the ways to begin", async ({ page, context }) => {
+    await logInAs(context, { name: null });
     await open(page, PATHS.max);
+    await expect(invitation(page)).toHaveCount(0);
+    await content(page).getByRole("button", { name: "Take the tour" }).click();
+    await expect(tip(page, "max", 0)).toBeFocused();
+  });
+
+  test("is there for a newcomer, starts the guide, and does not come back", async ({ page }) => {
+    await open(page, VIEW);
     await expect(invitation(page)).toContainText(`${TOUR_INVITE.question} ${TOUR_INVITE.offer}`);
     await invitation(page).getByRole("button", { name: TOUR_INVITE.start }).click();
     await expect(tip(page, "max", 0)).toBeFocused();
     await expect(invitation(page)).toHaveCount(0);
     await page.keyboard.press("Escape");
     await expect(anyTip(page)).toHaveCount(0);
-    await open(page, PATHS.pro);
+    await open(page, `${PATHS.pro}?view=overview`);
     await expect(invitation(page)).toHaveCount(0);
   });
 
@@ -441,7 +452,7 @@ test.describe("the invitation", () => {
     await invitation(page).getByRole("button", { name: TOUR_INVITE.dismiss }).click();
     await expect(invitation(page)).toHaveCount(0);
     await expect(guideButton(page)).toBeFocused();
-    await open(page, PATHS.max);
+    await open(page, VIEW);
     await expect(invitation(page)).toHaveCount(0);
     await start(page, "max");
   });
@@ -449,7 +460,7 @@ test.describe("the invitation", () => {
   for (const [name, key] of [["answered on the website", TOUR_INVITE_KEY], ["has already used the dashboard", GUIDE_SEEN_KEY]] as const) {
     test(`does not appear to somebody who ${name}`, async ({ page }) => {
       await page.addInitScript((seen) => localStorage.setItem(seen, "dismissed"), key);
-      await page.goto(PATHS.max, { waitUntil: "commit" });
+      await page.goto(VIEW, { waitUntil: "commit" });
       await expect(content(page).getByRole("heading").first()).toBeVisible();
       await expect(invitation(page)).toBeHidden();
       await page.waitForTimeout(800);
@@ -481,7 +492,8 @@ test.describe("the invitation", () => {
   });
 
   test("neither it nor the guide is printed", async ({ page }) => {
-    await open(page, PATHS.max);
+    await open(page, VIEW);
+    await expect(invitation(page)).toBeVisible();
     await page.emulateMedia({ media: "print" });
     await expect(invitation(page)).toBeHidden();
     await page.emulateMedia({ media: "screen" });

@@ -154,7 +154,7 @@ export function valueLabel(record: PropertyRecord): string {
 }
 
 /** "Condo · 2 beds · 1.5 baths · 900 sq ft", from what is known. */
-export function describeHome(record: PropertyRecord): string {
+export function describeHome(record: Pick<PropertyRecord, "propertyType" | "bedrooms" | "bathrooms" | "livingAreaSqft">): string {
   const count = (value: number | null, one: string) => (value === null ? null : `${value} ${one}${value === 1 ? "" : "s"}`);
   return [record.propertyType, count(record.bedrooms, "bed"), count(record.bathrooms, "bath"), record.livingAreaSqft === null ? null : `${record.livingAreaSqft.toLocaleString("en-US")} sq ft`].filter(Boolean).join(" \u00b7 ");
 }

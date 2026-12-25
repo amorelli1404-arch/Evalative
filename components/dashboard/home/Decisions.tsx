@@ -32,12 +32,12 @@ function ScenarioRow({ decision, onOpen }: { decision: SavedDecision; onOpen: Op
         <button type="button" onClick={() => onOpen(decision.propertyId, "saved_scenarios")} className="ws-link min-w-0 break-words text-left" style={{ ...TYPE.body, fontWeight: 500, color: COLORS.ink }}>{decision.name}</button>
         <span style={{ ...TYPE.source, color: COLORS.inkMuted }}>{formatMoment(decision.savedAt) ?? "Date not recorded"}</span>
       </div>
-      <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{decision.propertyTitle}</p>
-      <p className="mt-1" style={{ ...TYPE.caption, color: COLORS.ink }}>
+      <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>{decision.propertyTitle}</p>
+      <p className="mt-1" style={{ ...TYPE.body, color: COLORS.ink }}>
         Cash flow {formatMetricValue("currencyPerMonth", outcome.monthlyCashFlow)}. Projected outcome {formatMetricValue("currency", outcome.projectedOutcome)} after {formatMetricValue("years", holdingYears)}, before tax.
       </p>
       {startingFigures.length > 0 && (
-        <p style={{ ...TYPE.caption, color: COLORS.ochre }}>Uses the model&apos;s starting {startingFigures.join(" and ")}, which you had not changed.</p>
+        <p style={{ ...TYPE.body, color: COLORS.ochre }}>Uses the model&apos;s starting {startingFigures.join(" and ")}, which you had not changed.</p>
       )}
     </li>
   );
@@ -52,9 +52,9 @@ function Questions({ lead, tier, onOpen }: { lead: PropertyRecord | null; tier: 
           <li key={question} className="py-3" style={{ borderTop: RULE }}>
             <span className="flex flex-wrap items-baseline justify-between gap-x-4">
               <button type="button" onClick={() => onOpen(lead?.id ?? null, view)} className="ws-link text-left" style={{ ...TYPE.body, fontWeight: 500, color: COLORS.ink }}>{question}</button>
-              {viewOf(view)?.maxOnly && <span style={{ ...TYPE.caption, color: tier === "max" ? COLORS.accent : COLORS.inkMuted }}>{tier === "max" ? "Max" : "Needs the Max plan"}</span>}
+              {viewOf(view)?.maxOnly && <span style={{ ...TYPE.body, color: tier === "max" ? COLORS.accent : COLORS.inkMuted }}>{tier === "max" ? "Max" : "Needs the Max plan"}</span>}
             </span>
-            <span className="block" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{detail}</span>
+            <span className="block" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{detail}</span>
           </li>
         ))}
       </ul>
@@ -87,7 +87,7 @@ export default function Decisions({ records, lead, tier, onOpen }: DecisionsProp
       ) : (
         <>
           <ul>{saved.slice(0, SHOWN_SCENARIOS).map((decision) => <ScenarioRow key={decision.key} decision={decision} onOpen={onOpen} />)}</ul>
-          <p className="mt-2" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
+          <p className="mt-2" style={{ ...TYPE.body, lineHeight: 1.4, color: COLORS.inkMuted }}>
             {saved.length > SHOWN_SCENARIOS ? `The latest ${SHOWN_SCENARIOS} of ${saved.length}. ` : ""}Worked out from the figures saved with each scenario. Not a forecast.
           </p>
         </>

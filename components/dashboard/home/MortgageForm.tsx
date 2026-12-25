@@ -87,17 +87,17 @@ export default function MortgageForm({ propertyId, onSaved, onSavingChange, onLa
                 className="ws-input w-full min-h-[44px] px-3 border"
                 style={{ ...TYPE.body, ...INPUT_STYLE, borderColor: error ? COLORS.clay : INPUT_STYLE.borderColor }}
               />
-              {error && <p id={`${id}-${key}-error`} className="mt-1" style={{ ...TYPE.caption, color: COLORS.clay }}>{error}</p>}
+              {error && <p id={`${id}-${key}-error`} className="mt-1" style={{ ...TYPE.body, color: COLORS.clay }}>{error}</p>}
             </div>
           );
         })}
       </div>
-      <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>Both are on your latest mortgage statement. They are saved to your account and used for this home&apos;s equity and cash flow.</p>
+      <p className="mt-3" style={{ ...TYPE.body, lineHeight: 1.4, color: COLORS.inkMuted }}>Both are on your latest mortgage statement. They are saved to your account and used for this home&apos;s equity and cash flow.</p>
       <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
         <PrimaryButton type="submit" disabled={isSaving}>{isSaving ? "Saving" : "Save"}</PrimaryButton>
         <TextAction onClick={onCancel} disabled={isSaving}>Cancel</TextAction>
       </div>
-      <p role="alert" style={{ ...TYPE.caption, color: COLORS.clay }}>{problem && <span className="block mt-3">{problem}</span>}</p>
+      <p role="alert" style={{ ...TYPE.body, color: COLORS.clay }}>{problem && <span className="block mt-3">{problem}</span>}</p>
     </form>
   );
 }

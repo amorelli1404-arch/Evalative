@@ -17,7 +17,7 @@ export const VERDICT_WORD: Record<AssessmentRating, string> = {
 export const VERDICT_LINE: Record<AssessmentRating, string> = {
   buy: "The numbers support buying at this price.",
   hold: "It could work, but the price is not a clear bargain. Check the open points, or ask for a lower price.",
-  avoid: "At this price the numbers don't support the purchase.",
+  avoid: "As a rental, the price and first-year rent don't support buying. Future price growth is not counted.",
 };
 
 /**

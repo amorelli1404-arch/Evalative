@@ -82,6 +82,9 @@ export function BottomTabBar({ activeSection, onSelect }: Pick<NavProps, "active
   );
 }
 
+/** Up to this many views wrap onto a second line on a phone, so none is cut off; longer rows scroll. */
+const MOST_WRAPPED = 4;
+
 /** The open section's views, wherever the sidebar does not list them. The open one is tinted like the sidebar's and bolder. */
 export function ViewPills({ activeSection, activeView, tier, isSidebarCollapsed, onSelect }: NavProps & { isSidebarCollapsed: boolean }) {
   const stripRef = useRef<HTMLElement>(null);
@@ -97,7 +100,7 @@ export function ViewPills({ activeSection, activeView, tier, isSidebarCollapsed,
   return (
     <nav ref={stripRef} data-guide="views" aria-label={`${activeSection.label} views`} className={`ws-scroll no-print mb-5 -mx-1 overflow-x-auto ${isSidebarCollapsed ? "" : "lg:hidden"}`}>
       {/* The padding leaves room for the focus ring, which the scrolling strip would otherwise clip. */}
-      <ul className="flex gap-1.5 min-w-max p-1.5">
+      <ul className={`flex gap-1.5 p-1.5 ${activeSection.views.length > MOST_WRAPPED ? "min-w-max" : "flex-wrap"}`}>
         {activeSection.views.map((view) => {
           const isActive = view.key === activeView;
           return (
@@ -106,7 +109,7 @@ export function ViewPills({ activeSection, activeView, tier, isSidebarCollapsed,
                 type="button"
                 onClick={() => onSelect(view.key)}
                 aria-current={isActive ? "page" : undefined}
-                className="ws-pill relative px-3 min-h-[40px] text-[14px] whitespace-nowrap"
+                className="ws-pill relative px-3 min-h-[44px] text-[14px] whitespace-nowrap"
                 style={{
                   fontFamily: FONT_FAMILY.body,
                   fontWeight: isActive ? 600 : 500,

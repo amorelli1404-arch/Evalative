@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { mainFigures, refinanceKeyFigures, renovationKeyFigures, rentVsBuyKeyFigures, sellVsRentKeyFigures } from "./decisionKeyFigures";
-import { refinanceInputsFrom, renovateVsSellInputsFrom } from "./decisions";
+import { decideRefinance, decideRenovateVsSell, refinanceInputsFrom, renovateVsSellInputsFrom, renovationSideCosts } from "./decisions";
 import type { AssumptionKey } from "./assumptionStorage";
 import { startingKind, refinanceFigureKind, renovationFigureKind, type RefinanceField, type RenovationField } from "./ownFigures";
 import { ASSUMPTION_KEYS, type InputProvenance } from "./scenarioCompare";
@@ -46,12 +46,25 @@ describe("the key figures under an answer", () => {
     expect(valueOf(shown, "Home price growth")).toBe("\u22121.25% a year");
   });
 
-  it("lead a card with two of them", () => {
+  it("lead a card with the few that explain its answer", () => {
     const labels = (figures: readonly { label: string }[]) => figures.map(({ label }) => label);
     expect(labels(mainFigures("rent_vs_buy", rentVsBuyKeyFigures(FIGURES, MONTHLY, shared)))).toEqual(["Price of the home", "Rent you pay"]);
-    expect(labels(mainFigures("sell_vs_rent", sellVsRentKeyFigures(FIGURES, MONTHLY, shared)))).toEqual(["Home value today", "Rent it would bring"]);
-    expect(labels(mainFigures("renovate_vs_sell", renovationKeyFigures(renovateVsSellInputsFrom(FIGURES, "kitchen_minor", 3), "Kitchen", "sample", renovationKind)))).toEqual(["Renovation cost", "Value the work adds"]);
-    expect(labels(mainFigures("refinance", refinanceKeyFigures(refinanceInputsFrom(FIGURES), refinanceKind)))).toEqual(["Current rate", "New rate"]);
+    expect(labels(mainFigures("sell_vs_rent", sellVsRentKeyFigures(FIGURES, MONTHLY, shared)))).toEqual(["Home value used", "Rent it would bring"]);
+    expect(labels(mainFigures("renovate_vs_sell", renovationKeyFigures(renovateVsSellInputsFrom(FIGURES, "kitchen_minor", 3), "Kitchen", "sample", renovationKind)))).toEqual(["Renovation cost", "Value the work adds", "Owning the home during the work, plus extra selling costs"]);
+    expect(labels(mainFigures("refinance", refinanceKeyFigures(refinanceInputsFrom(FIGURES), refinanceKind)))).toEqual(["Current rate", "New rate", "Refinancing fees"]);
+  });
+
+  it("add up to the difference on the renovation card and the refinance card at equal rates", () => {
+    const renovation = renovateVsSellInputsFrom(DEFAULT_ASSUMPTIONS, "kitchen_minor", 3);
+    const { renovationCost, valueAdded } = renovation;
+    const answer = decideRenovateVsSell(renovation);
+    const fees = decideRefinance(refinanceInputsFrom(DEFAULT_ASSUMPTIONS));
+    if (answer.status !== "ok" || fees.status !== "ok") throw new Error("Both have an answer on the starting figures.");
+    expect(answer.recommendedKey).toBe("sell_as_is");
+    expect(Math.round(renovationCost - valueAdded + renovationSideCosts(renovation))).toBe(Math.round(answer.advantage));
+    const refinance = refinanceInputsFrom(DEFAULT_ASSUMPTIONS);
+    expect(refinance.newRatePercent).toBe(refinance.currentRatePercent);
+    expect(Math.round(refinance.closingCosts)).toBe(Math.round(fees.advantage));
   });
 
   it("name each figure once", () => {
@@ -64,7 +77,7 @@ describe("the key figures under an answer", () => {
     const kinds = kindsOn(false, ["homeValue", "monthlyRent", "downPaymentPercent"]);
     const kindOf = (figures: readonly { label: string; kind?: string }[], label: string) => figures.find((figure) => figure.label === label)?.kind;
     const renovation = renovationKeyFigures(renovateVsSellInputsFrom(FIGURES, "kitchen_minor", 3), "Kitchen", kinds.shared({ copyOf: "homeValue" }), kinds.renovation);
-    expect(kindOf(renovation, "Home value today")).toBe("yours");
+    expect(kindOf(renovation, "Home value used")).toBe("yours");
     expect(kindOf(renovation, "Renovation cost")).toBe("estimate");
     expect(kindOf(renovation, "Value the work adds")).toBe("estimate");
     expect(kindOf(renovation, "Project")).toBeUndefined();

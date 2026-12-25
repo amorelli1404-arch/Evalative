@@ -51,20 +51,20 @@ export default function ContinueStrip({ onNavigate }: Pick<PanelProps, "onNaviga
             <ul aria-label="Other recent properties" className="flex flex-wrap items-baseline gap-x-5 gap-y-3">
               {others.slice(0, OTHERS_SHOWN).map((entry) => (
                 <li key={entry.record.id} className="min-w-0">
-                  <button type="button" onClick={() => resume(entry)} className="ws-link text-left" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+                  <button type="button" onClick={() => resume(entry)} className="ws-link text-left" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
                     {entry.record.title}: {viewOf(entry.visit.view)?.label}
                   </button>
                 </li>
               ))}
             </ul>
           )}
-          <span className="lg:ml-auto flex flex-wrap items-baseline gap-x-4 gap-y-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+          <span className="lg:ml-auto flex flex-wrap items-baseline gap-x-4 gap-y-1" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
             <span>Kept in this browser. Properties, scenarios and reports are not affected.</span>
             <TextAction onClick={() => setStatus(clear() ? CLEARED : NOT_CLEARED)}>Clear<span className="sr-only"> recent properties</span></TextAction>
           </span>
         </nav>
       )}
-      <p ref={statusRef} role="status" tabIndex={-1} className={status === "" ? "sr-only" : "mt-2"} style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{status}</p>
+      <p ref={statusRef} role="status" tabIndex={-1} className={status === "" ? "sr-only" : "mt-2"} style={{ ...TYPE.body, color: COLORS.inkMuted }}>{status}</p>
     </div>
   );
 }

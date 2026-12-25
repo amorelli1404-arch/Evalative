@@ -3,72 +3,26 @@
 /**
  * components/dashboard/home/AccountWidgets.tsx
  *
- * Dashboard sections about the account's properties: the first-run screen,
- * the yield ranking, what needs attention and recent evaluations. Everything shown is counted from real rows; where there is nothing
+ * Dashboard sections about the account's properties: the yield ranking, what needs attention and recent evaluations. Everything shown is counted from real rows; where there is nothing
  * real to show, the section says what belongs there.
  */
 
-import type { ReactNode } from "react";
 import { formatPercent } from "../../../lib/chartScale";
 import { isNotSwitchedOn } from "../../../lib/accountAccess";
 import { RESEARCH_LABELS, rankOpportunities, recentResearch, type AccountInsight } from "../../../lib/dashboardHome";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import { formatMoment } from "../../../lib/sourceMeta";
 import { RetryButton } from "../AccountNotice";
-import { Card, SecondaryButton } from "../cards";
+import { Card } from "../cards";
 import type { PanelProps } from "../PremiumDashboard";
 import { EmptyState, ErrorState, Skeleton, StatusDot } from "../states";
 import Term from "../Term";
 import { COLORS, TYPE } from "../theme";
-import { PrimaryButton, TextAction, formatSignedCurrency } from "../ui";
+import { TextAction, formatSignedCurrency } from "../ui";
 import { useDecisionJournalSource } from "../usePropertyData";
 
 const INSIGHT_COLOR: Record<AccountInsight["tone"], string> = { risk: COLORS.clay, caution: COLORS.ochre, neutral: COLORS.slate };
 const RULE = `1px solid ${COLORS.hairline}`;
-
-const SAMPLE_CONTENTS = ["Verdict: Buy, Investigate or Pass", "Value range against similar homes", "Cash flow, yield and risk", "5- and 10-year projections"];
-
-/** Without the address service, a home saved with the user's own figures is the way to begin. */
-function OwnFiguresStart({ onUseOwnFigures }: { onUseOwnFigures: () => void }) {
-  return (
-    <>
-      <h3 style={{ ...TYPE.subTitle, color: COLORS.ink }}>Start with your own figures</h3>
-      <p className="mt-1 mb-4 max-w-xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
-        Set the price, rent and loan of a home you know and save it under a name. It is kept in this browser, and this page fills with its value, equity and cash flow.
-      </p>
-      <PrimaryButton onClick={onUseOwnFigures}>Save a property with your own figures</PrimaryButton>
-    </>
-  );
-}
-
-interface FirstRunProps {
-  onExplore: () => void;
-  onUseOwnFigures: () => void;
-  /** The address box is already at the top of the page. */
-  hasAddressBox: boolean;
-}
-
-export function FirstRun({ onExplore, onUseOwnFigures, hasAddressBox }: FirstRunProps) {
-  return (
-    <section aria-label="Your first property" className={`grid gap-4 ${hasAddressBox ? "" : "lg:grid-cols-2"}`}>
-      {!hasAddressBox && <Card><OwnFiguresStart onUseOwnFigures={onUseOwnFigures} /></Card>}
-      <Card title={hasAddressBox ? "No address yet? See a complete analysis first" : "Or see a complete analysis first"}>
-        <div className={hasAddressBox ? "grid lg:grid-cols-2 gap-x-8 gap-y-3" : "flex flex-col gap-3"}>
-          <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-            The sample property walks through the verdict, similar homes, cash flow and risks using example figures you can change. Every figure is labeled as sample data.
-          </p>
-          <ul className="grid sm:grid-cols-2 gap-x-6 gap-y-1 list-disc pl-5" style={{ ...TYPE.caption, color: COLORS.ink }}>
-            {SAMPLE_CONTENTS.map((line) => <li key={line}>{line}</li>)}
-          </ul>
-        </div>
-        <div className="mt-4 flex flex-wrap items-center gap-x-5 gap-y-3">
-          <SecondaryButton onClick={onExplore}>Explore the sample analysis</SecondaryButton>
-          {hasAddressBox && <TextAction onClick={onUseOwnFigures}>Save a property with your own figures</TextAction>}
-        </div>
-      </Card>
-    </section>
-  );
-}
 
 export function Opportunities({ records, onOpen, onCompare }: { records: readonly PropertyRecord[]; onOpen: (id: string) => void; onCompare: () => void }) {
   const ranked = rankOpportunities(records);
@@ -92,7 +46,7 @@ export function Opportunities({ records, onOpen, onCompare }: { records: readonl
           ))}
         </ol>
       )}
-      {ranked.length > 0 && <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>By <Term term="grossYield">return before costs</Term>, among your own properties. A ranking, not a recommendation.</p>}
+      {ranked.length > 0 && <p className="mt-3" style={{ ...TYPE.body, lineHeight: 1.4, color: COLORS.inkMuted }}>By <Term term="grossYield">return before costs</Term>, among your own properties. A ranking, not a recommendation.</p>}
     </Card>
   );
 }
@@ -143,7 +97,7 @@ export function Research({ onNavigate, hasProperty }: { onNavigate: PanelProps["
                 <span style={{ ...TYPE.source, color: COLORS.inkFaint }}>{formatMoment(entry.shown_at) ?? "Date not recorded"}</span>
               </div>
               <p className="mt-1" style={{ ...TYPE.body, fontWeight: 500, color: COLORS.ink }}>{entry.card_verdict_line}</p>
-              <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{entry.card_number_line}</p>
+              <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>{entry.card_number_line}</p>
             </li>
           ))}
         </ul>

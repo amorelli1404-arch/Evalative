@@ -466,6 +466,11 @@ export function renovateVsSellPair(inputs: RenovateVsSellInputs): Pair {
   ];
 }
 
+/** What renovating first costs besides the work itself: owning the home meanwhile, and the selling costs on the extra price. */
+export function renovationSideCosts(inputs: RenovateVsSellInputs): number {
+  return inputs.monthlyCarryingCost * inputs.monthsOfWork + inputs.valueAdded * (inputs.sellingCostPercent / 100);
+}
+
 /** The extra sale price the work must produce to pay for itself, the months of carrying costs and the selling costs on that extra price. */
 export function renovationBreakEvenValueAdded(inputs: RenovateVsSellInputs): number | null {
   const keepShare = 1 - inputs.sellingCostPercent / 100;

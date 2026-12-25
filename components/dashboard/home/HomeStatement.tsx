@@ -97,9 +97,9 @@ export default function HomeStatement({ record, market, onOpen }: HomeStatementP
         <div>
           <h3 ref={titleRef} tabIndex={-1} id="statement-title" style={{ ...TYPE.subTitle, color: COLORS.ink }}>What {record.title} is worth to you</h3>
           <p className="mt-4" style={{ ...TYPE.heroFigure, color: COLORS.ink }}>{isOwn ? formatCurrency(value) : formatEstimate(value)}</p>
-          <p className="mt-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{valueLabel(record)}</p>
+          <p className="mt-1" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{valueLabel(record)}</p>
           {hasRange && low !== null && high !== null && <ValueRangeRuler low={low} value={value} high={high} />}
-          <p className="mt-4 max-w-md" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+          <p className="mt-4 max-w-md" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
             {isOwn ? `This is the price you entered.${accountStatus === "notSwitchedOn" ? "" : " Add the home by address to compare it with a computer estimate."}` : `A computer estimate, not an appraisal.${hasRange ? " The low and high come from the same source." : ""}`}
           </p>
         </div>
@@ -117,7 +117,7 @@ export default function HomeStatement({ record, market, onOpen }: HomeStatementP
             </Line>
           </dl>
           {!isOwn && <Collapse id={FORM_ID} isOpen={isAdding && owed === null} className="no-print"><MortgageForm propertyId={record.id} onSaved={saved} onSavingChange={setIsSaving} onLateFailure={lateFailure} onCancel={cancel} /></Collapse>}
-          <p role="status" className="no-print" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+          <p role="status" className="no-print" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
             {hasSaved && <span className="block pb-3">{owed !== null ? "Your mortgage is saved." : <>Your mortgage is saved. The new figures have not loaded yet. <TextAction onClick={() => void reload()}>Load them again</TextAction></>}</span>}
           </p>
           <dl>
@@ -129,7 +129,7 @@ export default function HomeStatement({ record, market, onOpen }: HomeStatementP
               </Line>
             )}
           </dl>
-          {change && <p className="mt-2" style={{ ...TYPE.source, color: COLORS.inkMuted }}>Compares {isOwn ? "the price you entered" : "today\u2019s estimate"} with the price you paid. Improvements, selling costs and inflation are not included.</p>}
+          {change && <p className="mt-2" style={{ ...TYPE.body, lineHeight: 1.4, color: COLORS.inkMuted }}>Compares {isOwn ? "the price you entered" : "today\u2019s estimate"} with the price you paid. Improvements, selling costs and inflation are not included.</p>}
         </div>
       </section>
     </Fold>

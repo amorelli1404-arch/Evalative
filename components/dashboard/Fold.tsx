@@ -38,7 +38,7 @@ export default function Fold({ id, title, detail, badge, headingLevel = 2, isOpe
             <Heading style={{ ...TYPE.body, lineHeight: 1.4, fontWeight: 600, color: COLORS.ink }}>{title}</Heading>
             {badge}
           </span>
-          <span className="block" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{detail}</span>
+          <span className="block" style={{ ...TYPE.body, lineHeight: 1.4, color: COLORS.inkMuted }}>{detail}</span>
         </span>
         <span aria-hidden="true" className="ws-fold-mark no-print"><Icon name="chevron" size={16} /></span>
       </summary>

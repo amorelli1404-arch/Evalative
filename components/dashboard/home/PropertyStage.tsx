@@ -40,6 +40,9 @@ interface PropertyStageProps {
   onManage: () => void;
   /** Null while an address cannot be looked up. */
   onAddAddress: (() => void) | null;
+  onAddHome: () => void;
+  /** The sample home, while it is the one open and there is none of the reader's own. */
+  sample: ReactNode | null;
   /** The decision tools, for the home on screen. */
   tools: (record: PropertyRecord | null) => ReactNode;
   /** The greeting panel. */
@@ -52,20 +55,20 @@ let hasEntered = false;
 /** Where the home's name goes, before there is a home to name. */
 function EmptyHeader({ isLoading, isUnavailable }: { isLoading: boolean; isUnavailable: boolean }) {
   return (
-    <div className="ws-stage-header">
+    <div className="ws-stage-header ws-glass ws-stage-card">
       {!isLoading && (
-        <>
+        <div className="min-w-0">
           <StageTitle id="stage-title">{isUnavailable ? "Your properties go here" : "Your first property goes here"}</StageTitle>
           <p className="ws-in-up mt-2 max-w-md" style={{ ...TYPE.body, color: COLORS.ink }}>{isUnavailable ? "Their photos, values, equity and cash flow, once they load." : "Its photo, value, equity and cash flow, once you add it."}</p>
-        </>
+        </div>
       )}
-      <p className="ws-in-up no-print mt-3"><StageChip>Example photo</StageChip></p>
+      <p className="ws-in-up no-print"><StageChip>Example photo</StageChip></p>
     </div>
   );
 }
 
 /** One component for every state, so the photo and the greeting stay put when the homes arrive. */
-export default function PropertyStage({ records, leadId, isLoading, isUnavailable, assumptionsOf, marketOf, marketError, onOpen, onManage, onAddAddress, tools, children }: PropertyStageProps) {
+export default function PropertyStage({ records, leadId, isLoading, isUnavailable, assumptionsOf, marketOf, marketError, onOpen, onManage, onAddAddress, onAddHome, sample, tools, children }: PropertyStageProps) {
   const [enter, setEnter] = useState<"first" | "again" | "next" | "previous">(hasEntered ? "again" : "first");
   useEffect(() => { hasEntered = true; }, []);
   // Stepping lasts until another home is put first.
@@ -80,15 +83,15 @@ export default function PropertyStage({ records, leadId, isLoading, isUnavailabl
     setStepped({ leadId, id: records[(index + by + records.length) % records.length].id });
   };
   return (
-    <div role="region" aria-label={record?.title ?? "Your property"} data-enter={enter} className="ws-stage-group">
+    <div role="region" aria-label={record?.title ?? (sample ? "Sample property" : "Your property")} data-enter={enter} className="ws-stage-group">
     <div data-enter={enter} className={`ws-stage ${record ? "" : "ws-stage--empty"}`}>
       <StageBackdrop photoUrl={photo.url} isRead={photo.isRead} />
       {/* On paper the photo sits in the page; only the user's own is printed. */}
       {/* eslint-disable-next-line @next/next/no-img-element -- a file in this browser */}
       {record && photo.url && <img src={photo.url} alt={`Your photo of ${record.title}`} className="ws-print-photo" />}
       {record
-        ? <StageHeader record={record} photo={photo} index={index} count={records.length} onStep={step} onOpen={onOpen} onManage={onManage} onAddAddress={onAddAddress} />
-        : <EmptyHeader isLoading={isLoading} isUnavailable={isUnavailable} />}
+        ? <StageHeader record={record} photo={photo} index={index} count={records.length} onStep={step} onOpen={onOpen} onManage={onManage} onAddHome={onAddHome} />
+        : sample ?? <EmptyHeader isLoading={isLoading} isUnavailable={isUnavailable} />}
       {record && <HomeFacts key={`facts-${record.id}`} record={record} onOpen={onOpen} />}
       {tools(record ?? null)}
       <div className="ws-stage-left">

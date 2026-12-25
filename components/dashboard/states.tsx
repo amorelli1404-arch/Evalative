@@ -248,7 +248,7 @@ export function ErrorState({ message, onRetry, children = "Nothing is shown in i
   return (
     <div role="alert" className="p-4" style={noticeFrame(COLORS.clay)}>
       <p style={{ ...TYPE.body, fontWeight: 600, lineHeight: 1.45, color: COLORS.ink }}>{message}</p>
-      <div className="mt-1 max-w-3xl" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{children}</div>
+      <div className="mt-1 max-w-3xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{children}</div>
       {(onRetry || actions) && (
         <div className="no-print mt-3 flex flex-wrap items-center gap-2">
           {onRetry && (

@@ -129,6 +129,8 @@ export interface PanelProps {
   onExport: () => void;
   /** Views opened so far for the current property, for the analysis path. */
   visitedViews?: readonly string[];
+  /** Starts the Quick guide. */
+  onStartTour?: () => void;
 }
 
 /** Keys that open part of a view; see WORKSPACE_VIEW_ALIASES. */
@@ -488,9 +490,9 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
           </div>
         </div>
 
-        <GuideInvitation run={guide.run} onStart={guide.start} onDismissed={() => guide.buttonRef.current?.focus({ preventScroll: true })} />
+        <GuideInvitation isHere={activeTab !== "home"} run={guide.run} onStart={guide.start} onDismissed={() => guide.buttonRef.current?.focus({ preventScroll: true })} />
 
-        <div ref={contentRef} id={CONTENT_ID} onFocus={keepFieldClear} tabIndex={-1} role="region" aria-label={viewOf(activeTab)?.label} className={`ws-anchor px-4 md:px-6 lg:px-0 pt-3 ${activeTab === "home" ? "lg:pt-0" : "lg:pt-1"} pb-28 lg:pb-16 print:!pb-0`} style={{ outline: "none" }}>
+        <div ref={contentRef} id={CONTENT_ID} onFocus={keepFieldClear} tabIndex={-1} role="region" aria-label={viewOf(activeTab)?.label} className={`ws-anchor px-4 md:px-6 lg:px-0 pt-3 ${activeTab === "home" ? "lg:pt-0" : "lg:pt-1"} pb-2 lg:pb-16 print:!pb-0`} style={{ outline: "none" }}>
           <ViewPills activeSection={activeSection} activeView={activeTab} tier={tier} isSidebarCollapsed={isRail} onSelect={navigate} />
 
           {/* The property overview shows the address as its heading; every other view is named here. */}
@@ -504,7 +506,7 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
           <ViewTransition key={activeTab} from={enterFrom} subject={openId ?? "sample"} data-view-content={isAddressRead ? true : "unread"}>
             {/* A section that fails to render or download is replaced by an error with "Try again"; the rest of the workspace carries on. */}
             <SectionErrorBoundary>
-              {isLocked ? <MaxUpsell /> : <ActiveComponent tier={tier} onNavigate={navigate} onExport={exportReport} visitedViews={visitedViews} />}
+              {isLocked ? <MaxUpsell /> : <ActiveComponent tier={tier} onNavigate={navigate} onExport={exportReport} visitedViews={visitedViews} onStartTour={guide.start} />}
             </SectionErrorBoundary>
             {!isLocked && hasFigureGuide(activeTab) && <FigureGuide />}
             <PathFooter activeView={activeTab} onSelect={navigate} />

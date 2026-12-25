@@ -76,7 +76,7 @@ export default function PlaceCard({ record, market, marketError, onOpen, onAddAd
         <NearbyList comparables={market.comparables} />
       ) : (
         <div className="mt-3">
-          <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{missingReason(record, market !== null, marketError, onAddAddress !== null)}</p>
+          <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>{missingReason(record, market !== null, marketError, onAddAddress !== null)}</p>
           {record.status === "own" && onAddAddress && <p className="no-print mt-2"><TextAction onClick={onAddAddress}>Add an address</TextAction></p>}
           {record.status === "synced" && !record.isActive && <p className="no-print mt-2"><TextAction onClick={() => onOpen(record, "overview")}>Open this home</TextAction></p>}
         </div>
