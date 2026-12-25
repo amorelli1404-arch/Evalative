@@ -112,7 +112,7 @@ export default function ModelInputs({ metrics }: { metrics: WorkspaceMetrics }) 
       </div>
       <div className="no-print pt-4 flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-6 gap-y-3" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
         <p style={{ ...TYPE.source, color: COLORS.inkMuted }}>Used on every page, and saved in this browser as you type.</p>
-        <SecondaryButton className="shrink-0" onClick={() => { resetAssumptions(); resetEdits(); }}>Put every figure back to its starting value</SecondaryButton>
+        <SecondaryButton className="sm:shrink-0" onClick={() => { resetAssumptions(); resetEdits(); }}>Put every figure back to its starting value</SecondaryButton>
       </div>
     </Card>
   );
