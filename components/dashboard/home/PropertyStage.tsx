@@ -3,8 +3,8 @@
 /**
  * components/dashboard/home/PropertyStage.tsx
  *
- * The first screen: one home's name over its photograph with its key figures
- * beside it, the decision tools under both, then the rest about it (./stage). With several
+ * The first screen: one home's name and what is known of it, its key figures
+ * right under that, then the decision tools, then the rest about it (./stage). With several
  * homes the reader steps through them in place; nothing is opened until they
  * ask. The panels are given only figures that are really known.
  */
@@ -87,7 +87,7 @@ export default function PropertyStage({ records, leadId, isLoading, isUnavailabl
       {/* eslint-disable-next-line @next/next/no-img-element -- a file in this browser */}
       {record && photo.url && <img src={photo.url} alt={`Your photo of ${record.title}`} className="ws-print-photo" />}
       {record
-        ? <StageHeader record={record} photo={photo} index={index} count={records.length} onStep={step} onOpen={onOpen} onManage={onManage} />
+        ? <StageHeader record={record} photo={photo} index={index} count={records.length} onStep={step} onOpen={onOpen} onManage={onManage} onAddAddress={onAddAddress} />
         : <EmptyHeader isLoading={isLoading} isUnavailable={isUnavailable} />}
       {record && <HomeFacts key={`facts-${record.id}`} record={record} onOpen={onOpen} />}
       {tools(record ?? null)}

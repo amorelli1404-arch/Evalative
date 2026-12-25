@@ -7,7 +7,7 @@
  */
 
 import type { AssumptionKey } from "./assumptionStorage";
-import type { RefinanceInputs, RenovateVsSellInputs } from "./decisions";
+import type { DecisionId, RefinanceInputs, RenovateVsSellInputs } from "./decisions";
 import type { FigureKind } from "./figureKinds";
 import type { FigureOrigin, RefinanceField, RenovationField } from "./ownFigures";
 import type { PropertyAssumptions } from "./premiumTypes";
@@ -18,6 +18,16 @@ export interface KeyFigure {
   /** None for a choice, such as the project. */
   kind?: FigureKind;
 }
+
+/** The two that say the most about an answer, for a card with room for no more. */
+const MAIN_FIGURES: Record<DecisionId, readonly string[]> = {
+  rent_vs_buy: ["Price of the home", "Rent you pay"],
+  sell_vs_rent: ["Home value today", "Rent it would bring"],
+  renovate_vs_sell: ["Renovation cost", "Value the work adds"],
+  refinance: ["Current rate", "New rate"],
+};
+
+export const mainFigures = (id: DecisionId, figures: readonly KeyFigure[]): KeyFigure[] => figures.filter(({ label }) => MAIN_FIGURES[id].includes(label));
 
 /** What to call a figure, from where it comes. */
 export type KindOfOrigin = (origin: FigureOrigin) => FigureKind;

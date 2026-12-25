@@ -83,9 +83,10 @@ function UpdatesBell({ onOpen }: { onOpen?: () => void }) {
 }
 
 /** The way to add a home from any page. */
-export function AddHomeButton({ onClick, className }: { onClick: () => void; className: string }) {
+/** Outlined once there is a home on show, which then comes first. */
+export function AddHomeButton({ onClick, isQuiet, className }: { onClick: () => void; isQuiet: boolean; className: string }) {
   return (
-    <button type="button" onClick={onClick} className={`ws-primary h-11 lg:h-10 shrink-0 items-center justify-center gap-2 pl-3 pr-4 text-[14px] whitespace-nowrap ${className}`} style={{ fontWeight: 600, color: COLORS.canvas, backgroundColor: COLORS.accent }}>
+    <button type="button" onClick={onClick} className={`${isQuiet ? "ws-secondary" : "ws-primary"} h-11 shrink-0 items-center justify-center gap-2 pl-3 pr-4 text-[14px] whitespace-nowrap ${className}`} style={{ fontWeight: 600, ...(isQuiet ? { color: COLORS.accent } : { color: COLORS.canvas, backgroundColor: COLORS.accent }) }}>
       <Icon name="plus" size={18} />
       Add a home
     </button>
@@ -95,6 +96,7 @@ export function AddHomeButton({ onClick, className }: { onClick: () => void; cla
 interface WorkspaceControls {
   /** Null where an address cannot be looked up. */
   onAddHome: (() => void) | null;
+  hasHome: boolean;
   isSidebarCollapsed: boolean;
   onToggleSidebar: () => void;
   onSearch: () => void;
@@ -151,7 +153,7 @@ export default function WorkspaceTopBar({ workspace }: { workspace?: WorkspaceCo
         </Link>
         {workspace && <SidebarToggle {...workspace} />}
         {workspace && <SearchField {...workspace} />}
-        {workspace?.onAddHome && <AddHomeButton onClick={workspace.onAddHome} className="hidden lg:inline-flex" />}
+        {workspace?.onAddHome && <AddHomeButton onClick={workspace.onAddHome} isQuiet={workspace.hasHome} className="hidden lg:inline-flex" />}
         <div className="ml-auto flex items-center gap-1 min-[380px]:gap-2 sm:gap-5">
           {workspace && (
             <div className="flex items-center gap-1 min-[380px]:gap-2">

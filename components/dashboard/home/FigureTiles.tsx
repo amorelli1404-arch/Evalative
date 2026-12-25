@@ -5,23 +5,18 @@
  *
  * Four totals across all the homes, each saying how many homes it comes from
  * and opening the list. A figure nobody has says so. One home's own figures
- * (homeTiles) are shown over its photo, by ./stage/HomeFacts.
+ * are at the top of the page, by ./stage/HomeFacts.
  */
 
-import { formatSignedPercent } from "../../../lib/chartScale";
-import { valueLabel } from "../../../lib/dashboardHome";
-import { homeStatement } from "../../../lib/homeStatement";
 import { totalBasis, totalOf } from "../../../lib/homeTotals";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
-import { formatAsOf } from "../../../lib/sourceMeta";
 import AnimatedNumber from "../AnimatedNumber";
 import type { TabKey } from "../PremiumDashboard";
-import { movementColor, type OpenRecord } from "../PropertyCards";
 import { COLORS, TYPE } from "../theme";
-import { formatCurrency, formatEstimate, formatSignedCurrency } from "../ui";
+import { formatEstimate, formatSignedCurrency } from "../ui";
 import { Icon, type IconName } from "../workspace/icons";
 
-export interface Tile {
+interface Tile {
   key: string;
   icon: IconName;
   label: string;
@@ -29,8 +24,6 @@ export interface Tile {
   format: (value: number) => string;
   color?: string;
   note: string;
-  /** A second line, for how the figure has moved. */
-  change?: { text: string; color: string };
   /** What the tile opens, for screen readers. */
   opens: string;
   onOpen: () => void;
@@ -48,34 +41,11 @@ function TileButton({ tile }: { tile: Tile }) {
           {tile.value === null ? "Not known" : <AnimatedNumber value={tile.value} format={tile.format} />}
         </span>
         <span className="block mt-1.5" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{tile.note}</span>
-        {tile.change && <span className="block mt-0.5" style={{ ...TYPE.caption, color: tile.change.color }}>{tile.change.text}</span>}
         <span className="sr-only">. {tile.opens}</span>
       </span>
       <span aria-hidden="true" className="ws-card-arrow no-print mt-0.5" style={{ color: COLORS.inkFaint }}><Icon name="chevron" size={16} /></span>
     </button>
   );
-}
-
-export function homeTiles(record: PropertyRecord, onOpen: OpenRecord): Tile[] {
-  const { movement } = record;
-  const isOwn = record.status === "own";
-  const since = movement?.since ? formatAsOf(movement.since) : null;
-  const missing = isOwn ? "Not entered yet" : "Not reported for this property";
-  const perMonth = (value: number) => `${formatCurrency(value)}/mo`;
-  // The same sum as the dial and the statement below, to the dollar.
-  const { yours } = homeStatement(record);
-  const equityNote = isOwn ? "Needs a price and your loan" : record.value === null ? missing : "Needs what you still owe";
-  return [
-    {
-      key: "value", icon: "home", label: "Value", value: record.value, format: isOwn ? formatCurrency : formatEstimate,
-      note: valueLabel(record),
-      change: movement ? { text: `${formatSignedCurrency(movement.changeAmount)} (${formatSignedPercent(movement.changePercent)}) ${since ? `since ${since}` : "since the valuation before it"}`, color: movementColor(movement.changeAmount) } : undefined,
-      opens: isOwn ? "Opens your figures" : "Opens the valuation", onOpen: () => onOpen(record, isOwn ? "financial" : "valuation"),
-    },
-    { key: "equity", icon: "key", label: "Equity", value: yours, format: formatCurrency, note: yours === null ? equityNote : "Value less what you owe", opens: "Opens the investment view", onOpen: () => onOpen(record, "financial") },
-    { key: "rent", icon: "reports", label: "Monthly rent", value: record.monthlyRent, format: perMonth, note: record.monthlyRent === null ? missing : isOwn ? "The rent you entered" : "Estimated rent", opens: "Opens the rental view", onOpen: () => onOpen(record, "rental") },
-    { key: "cash", icon: "cash", label: "Money left", value: record.monthlyCashFlow, format: (value) => `${formatSignedCurrency(value)}/mo`, color: cashColor(record.monthlyCashFlow), note: record.monthlyCashFlow === null ? (isOwn ? "Needs a price and a rent" : missing) : "After the mortgage and costs", opens: "Opens the investment view", onOpen: () => onOpen(record, "financial") },
-  ];
 }
 
 function portfolioTiles(records: readonly PropertyRecord[], onNavigate: (view: TabKey) => void): Tile[] {

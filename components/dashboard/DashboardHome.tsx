@@ -3,7 +3,8 @@
 /**
  * components/dashboard/DashboardHome.tsx
  *
- * The first screen: the home they put first over its own photograph with the
+ * The first screen: the home they put first, or the address box while there is
+ * none to show; the home stands over its own photograph with the
  * person's name and that home's figures (./home/PropertyStage), why the
  * account's homes are missing when they are (./AccountNotice), the first-time
  * setup while it is wanted, totals across all homes, then whichever sections
@@ -180,8 +181,11 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
   const isSettingUp = display === "steps";
   // Only while the home just added is the one open: opening another, or the sample, leaves it behind.
   const isAddedOpen = connectedProperty.addedId !== null && connectedProperty.addedId === connectedProperty.propertyId;
+  // Once there is a home to show, it comes first and the box is one press away. A lookup that failed is not a home yet.
+  const needsAddress = !records.some((record) => record.status !== "failed");
   // The setup has the box itself. An address that cannot be looked up is not asked for.
-  const hasAddressBox = !isLoading && !isSettingUp && canConnect && accountStatus !== "signedOut" && !isAddedOpen;
+  const canAskAddress = !isLoading && !isSettingUp && canConnect && accountStatus !== "signedOut" && needsAddress;
+  const hasAddressBox = canAskAddress && !isAddedOpen;
   const lead = leadRecord(records, profile.primaryPropertyId);
   // A home's own assumptions: its stored ones, or the workspace's while it is the one open.
   const assumptionsOf = (record: PropertyRecord) => (record.status === "own" ? localProperties.find((home) => home.id === record.id)?.assumptions ?? null : record.isActive ? assumptions : null);
@@ -198,7 +202,7 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
   };
   const addProperty = () => {
     if (isAddedOpen && !isSettingUp) connectedProperty.closeAdded();
-    else if (!hasAddressBox) onNavigate("properties");
+    if (!canAskAddress) onNavigate("properties");
     if (canConnect) focusAddressForm();
   };
   const startSetup = () => {
@@ -244,7 +248,7 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
       {isSettingUp && <Onboarding setup={setup} onClosed={setNotice} onOpenHome={(id) => openAt(id, "overview")} onExploreSample={exploreSample} />}
       {!isSettingUp && isAddedOpen && <AddedHome onClosed={setNotice} />}
       {hasAddressBox && <div className="ws-panel no-print p-4 md:p-5"><ConnectPropertyCard connectedProperty={connectedProperty} title={isFirstRun ? "Add your home" : "Add another home"} /></div>}
-      <PropertyStage records={orderForHome(records, profile.primaryPropertyId)} leadId={lead?.id ?? null} isLoading={!isFirstRun} isUnavailable={isAccountUnavailable && canConnect} assumptionsOf={assumptionsOf} marketOf={marketOf} marketError={connectedProperty.marketDataError} onOpen={openView} onManage={() => onNavigate("properties")} onAddAddress={canConnect ? addProperty : null} tools={(onScreen) => <GuidedStart tier={tier} onNavigate={(view, decision) => openAt(onScreen?.id ?? null, view, decision)} />}>
+      <PropertyStage records={orderForHome(records, profile.primaryPropertyId)} leadId={lead?.id ?? null} isLoading={!isFirstRun} isUnavailable={isAccountUnavailable && canConnect} assumptionsOf={assumptionsOf} marketOf={marketOf} marketError={connectedProperty.marketDataError} onOpen={openView} onManage={() => onNavigate("properties")} onAddAddress={canConnect ? addProperty : null} tools={(onScreen) => <GuidedStart tier={tier} answersFor={onScreen ? (onScreen.isActive ? "home" : null) : isFirstRun && !isAccountUnavailable ? "sample" : null} onNavigate={(view, decision) => openAt(onScreen?.id ?? null, view, decision)} />}>
         <HomeWelcome headingRef={headingRef} onOpenProfile={() => onNavigate("profile")}>
           <div className="flex flex-wrap items-center gap-2">
             {!isFirstRun && !isLoading && <SecondaryButton size="md" onClick={addProperty}>Add a property</SecondaryButton>}

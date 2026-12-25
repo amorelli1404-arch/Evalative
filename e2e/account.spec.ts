@@ -103,7 +103,7 @@ test("a home can still be typed in by hand", async ({ page, context }) => {
   await expect(setup(page).getByLabel("Price, or what you think it is worth ($)")).toBeVisible();
 });
 
-test("the address box is in sight on arrival: setup half done, put away, or a home already there", async ({ page, context }, info) => {
+test("the address box is in sight on arrival until there is a home, then one press away", async ({ page, context }, info) => {
   await answerForTheService(page);
   await openAccount(page, context);
   await setup(page).getByRole("button", { name: "Skip this step" }).click();
@@ -132,16 +132,20 @@ test("the address box is in sight on arrival: setup half done, put away, or a ho
 
   await addHome(visit);
   await visit.getByRole("region", { name: "The home you added" }).getByRole("button", { name: "Not now" }).click();
-  await expect(visit.getByRole("heading", { name: "Add another home" })).toBeVisible();
   // Arrived at from another page: a reload would keep the place it was scrolled to.
   await visit.goto("/dashboard?view=capital_decision", { waitUntil: "load" });
   await visit.goto("/dashboard", { waitUntil: "load" });
-  await expect(box).toBeInViewport();
+  // The home itself comes first now.
+  await expect(content(visit).getByRole("heading", { name: ADDRESS.street }).first()).toBeInViewport();
+  await expect(form).toHaveCount(0);
   await visit.screenshot({ path: `test-results/box-home-${info.project.name}.png` });
+  await visit.getByRole("button", { name: "Add another home" }).click();
+  await expect(box).toBeFocused();
+  await expect(box).toBeInViewport();
 
   // From any other page, on a phone too.
   await visit.goto("/dashboard?view=capital_decision", { waitUntil: "load" });
-  const button = visit.locator(".ws-primary:visible", { hasText: "Add a home" });
+  const button = visit.locator("button:visible", { hasText: /^Add a home$/ }).last();
   await expect(button).toBeInViewport();
   await visit.screenshot({ path: `test-results/box-button-${info.project.name}.png` });
   await button.click();

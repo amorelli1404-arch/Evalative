@@ -319,7 +319,7 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
   const [isAddressRead, setIsAddressRead] = useState(false);
   // The connection only: the shell and its navigation do not re-render when an assumption is edited.
   const connectedProperty = useConnectedProperty();
-  const { setCommandScope, saveProblem, setSaveProblem, updatePrefs, canConnect, accountStatus } = useWorkspace();
+  const { setCommandScope, saveProblem, setSaveProblem, updatePrefs, canConnect, accountStatus, records } = useWorkspace();
   const { id: openId, ownRecord } = useOpenProperty();
   const { record: recordVisit } = useRecentActivity();
   useRecordEnteredValues();
@@ -429,7 +429,8 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
   const openProperty = ownRecord ? { label: ownRecord.title, state: "Your figures", dot: COLORS.accent } : describeWorkspace(connectedProperty);
 
   const onAddHome = canConnect && accountStatus !== "signedOut" ? addProperty : null;
-  // These two open with the address box itself.
+  const hasHome = records.some((record) => record.status !== "failed");
+  // These two have the address box or a button of their own near the top.
   const hasBoxOnTop = activeTab === "home" || activeTab === "properties";
 
   const badge = (
@@ -457,6 +458,7 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
         <WorkspaceTopBar
           workspace={{
             onAddHome,
+            hasHome,
             isSidebarCollapsed: isRail,
             onToggleSidebar: toggleRail,
             onSearch: () => setCommandScope("all"),
@@ -478,7 +480,7 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
                 <span className="ml-auto" style={{ color: COLORS.inkFaint }}><Icon name="switcher" size={16} /></span>
               </button>
               <span className="hidden md:block flex-1" />
-              {onAddHome && <AddHomeButton onClick={onAddHome} className={`${hasBoxOnTop ? "hidden md:inline-flex" : "inline-flex"} order-last w-full md:order-none md:w-auto`} />}
+              {onAddHome && <AddHomeButton onClick={onAddHome} isQuiet={hasHome} className={`${hasBoxOnTop ? "hidden md:inline-flex" : "inline-flex"} order-last w-full md:order-none md:w-auto`} />}
               <button type="button" onClick={() => setCommandScope("all")} aria-label="Search the workspace" className="ws-icon-button ws-over-photo" style={{ width: 44, height: 44 }}><Icon name="search" /></button>
               <button type="button" data-guide="print" onClick={exportReport} aria-label="Print the analysis" className="ws-icon-button ws-over-photo" style={{ width: 44, height: 44 }}><Icon name="print" /></button>
               {badge}

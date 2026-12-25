@@ -16,7 +16,7 @@ import { homeStatement, positionInRange } from "../../../lib/homeStatement";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import AnimatedNumber from "../AnimatedNumber";
 import { useConnectedProperty } from "../AssumptionsContext";
-import Fold from "../Fold";
+import Fold, { openFoldsAt } from "../Fold";
 import { Collapse } from "../motion";
 import { movementColor, type OpenRecord } from "../PropertyCards";
 import { COLORS, TYPE } from "../theme";
@@ -26,6 +26,16 @@ import MortgageForm from "./MortgageForm";
 import ValueRangeRuler from "./ValueRangeRuler";
 
 const FORM_ID = "statement-mortgage";
+const ADD_MORTGAGE_ID = "statement-add-mortgage";
+
+/** Opens the mortgage form of the home on show, from anywhere on the page. */
+export function openMortgageForm(): void {
+  const button = document.getElementById(ADD_MORTGAGE_ID);
+  if (!button) return;
+  openFoldsAt(button);
+  if (button.getAttribute("aria-expanded") === "false") button.click();
+  button.scrollIntoView({ block: "center" });
+}
 
 function Line({ label, children, isTotal = false }: { label: string; children: ReactNode; isTotal?: boolean }) {
   return (
@@ -101,7 +111,7 @@ export default function HomeStatement({ record, market, onOpen }: HomeStatementP
                 <Unknown>
                   {isOwn
                     ? <TextAction onClick={() => onOpen(record, "financial")}>Add your figures</TextAction>
-                    : !hasSaved && <button ref={addRef} type="button" disabled={isSaving} aria-expanded={isAdding} aria-controls={isAdding ? FORM_ID : undefined} onClick={() => setIsAdding(!isAdding)} className="ws-link" style={{ color: COLORS.ink }}>Add your mortgage</button>}
+                    : !hasSaved && <button ref={addRef} id={ADD_MORTGAGE_ID} type="button" disabled={isSaving} aria-expanded={isAdding} aria-controls={isAdding ? FORM_ID : undefined} onClick={() => setIsAdding(!isAdding)} className="ws-link" style={{ color: COLORS.ink }}>Add your mortgage</button>}
                 </Unknown>
               )}
             </Line>

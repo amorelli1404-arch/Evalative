@@ -74,7 +74,8 @@ test("the first screen shows the home, its key figures and the four decisions", 
   await page.goto("/demo-dashboard-max", { waitUntil: "load" });
   await expect(content(page).getByRole("heading", { name: "14 Maple Street" }).first()).toBeInViewport({ ratio: 1 });
   await expect(content(page).getByText("Key figures", { exact: true }).first()).toBeInViewport({ ratio: 1 });
-  for (const { label } of GUIDE_OPTIONS.slice(0, 4)) await expect(choice(page, label)).toBeInViewport({ ratio: 1 });
+  // Each card leads with its answer; the figures behind it may go on below.
+  for (const { label } of GUIDE_OPTIONS.slice(0, 4)) await expect(choice(page, label).getByText(label, { exact: true })).toBeInViewport({ ratio: 1 });
 });
 
 for (const { id, title, figure, value, advanced, changed } of PAGES) {

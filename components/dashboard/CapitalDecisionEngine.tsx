@@ -10,30 +10,17 @@
  */
 
 import { motion } from "framer-motion";
-import { useEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { ALL_DECISION_FIGURES, DECISION_FIGURES } from "../../lib/decisionFigures";
-import { refinanceKeyFigures, renovationKeyFigures, rentVsBuyKeyFigures, sellVsRentKeyFigures, type KeyFigure, type KindOfOrigin } from "../../lib/decisionKeyFigures";
 import { GUIDE_QUESTION } from "../../lib/decisionGuide";
-import { refinanceInsight, renovateVsSellInsight, rentVsBuyInsight, sellVsRentInsight, type DecisionInsight } from "../../lib/decisionInsight";
-import {
-  decideRefinance,
-  decideRenovateVsSell,
-  decideRentVsBuy,
-  decideSellVsRent,
-  refinanceInputsFrom,
-  refinanceInputsWith,
-  renovateVsSellInputsFrom,
-  type DecisionId,
-  type DecisionReport,
-  type RefinanceInputs,
-  type RenovateVsSellInputs,
-} from "../../lib/decisions";
-import { NATIONAL_ROI_BY_PROJECT, type ProjectType } from "../../lib/premiumTypes";
-import { refinanceFigureKind, renovationFigureKind, restsOnOwnFigures, startingKind } from "../../lib/ownFigures";
+import type { DecisionId, RefinanceInputs, RenovateVsSellInputs } from "../../lib/decisions";
+import type { ProjectType } from "../../lib/premiumTypes";
+import { restsOnOwnFigures } from "../../lib/ownFigures";
 import type { DecisionChoice } from "../../lib/viewUrl";
 import { useAssumptions } from "./AssumptionsContext";
 import { ChangingFigure, SecondaryButton, StatGrid, StatTile } from "./cards";
 import DecisionReportCard from "./DecisionReportCard";
+import DecisionResult from "./decisions/DecisionResult";
 import { useDecisionEdits } from "./decisions/DecisionEditsProvider";
 import EditFigures from "./decisions/EditFigures";
 import GuideChoices from "./decisions/GuideChoices";
@@ -41,6 +28,7 @@ import { RefinanceFields, RenovationFields } from "./decisions/OwnFields";
 import { AdvancedFields, FIELD_GRID, SharedFields } from "./decisions/SharedFields";
 import StartingFigures, { useStartingNotice } from "./decisions/StartingFigures";
 import { useDecisionChoice } from "./decisions/useDecisionChoice";
+import useDecisions, { type Decision, type Decisions } from "./decisions/useDecisions";
 import { MARKER_MOVE } from "./motion";
 import { marketNote, useInputProvenance } from "./Lever";
 import type { PanelProps } from "./PremiumDashboard";
@@ -65,13 +53,12 @@ function handleTabKeys(event: KeyboardEvent<HTMLElement>): void {
 }
 
 /** The four decisions as tiles: each shows its answer, and picking one opens it in full below. */
-function DecisionChooser({ reports, active, onSelect }: { reports: DecisionReport[]; active: DecisionId; onSelect: (id: DecisionId) => void }) {
+function DecisionChooser({ decisions, active, onSelect }: { decisions: Decisions["byId"]; active: DecisionId; onSelect: (id: DecisionId) => void }) {
   return (
     <div role="tablist" aria-label="Decisions" data-guide="decisions" onKeyDown={handleTabKeys} className="no-print grid grid-cols-2 lg:grid-cols-4 gap-3 md:gap-4">
-      {reports.map((report) => {
-        const isActive = report.id === active;
-        const answer = report.status === "ok" ? report.recommendation : "Needs more information";
-        const detail = report.status === "ok" ? `${formatCurrency(report.advantage)} ahead ${report.horizon}` : `${report.missing.length} figure${report.missing.length === 1 ? "" : "s"} missing`;
+      {DECISION_ORDER.map((id) => {
+        const { report, keyFigures } = decisions[id];
+        const isActive = id === active;
         return (
           <button
             key={report.id}
@@ -85,10 +72,10 @@ function DecisionChooser({ reports, active, onSelect }: { reports: DecisionRepor
             className="ws-panel ws-lift relative flex items-start text-left p-4"
           >
             {isActive && <motion.span layoutId="ws-decision-marker" layoutDependency={active} aria-hidden="true" className="ws-tab-marker" style={{ borderRadius: "calc(var(--ws-radius-panel) - 1px)" }} transition={MARKER_MOVE} />}
-            <span className="relative flex flex-col gap-1">
-              <span style={{ ...TYPE.fieldLabel, color: isActive ? COLORS.accent : COLORS.inkMuted }}>{report.title}</span>
-              <span style={{ ...TYPE.subTitle, color: report.status === "ok" ? COLORS.ink : COLORS.ochre }}>{answer}</span>
-              <span style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{detail}</span>
+            <span className="relative flex w-full min-w-0 flex-col">
+              <span style={{ ...TYPE.body, lineHeight: 1.35, fontWeight: 600, color: isActive ? COLORS.accent : COLORS.inkMuted }}>{report.title}</span>
+              {/* The chosen one lists its figures in full right below; on a phone that is enough. */}
+              <DecisionResult report={report} keyFigures={keyFigures} figuresClassName="hidden sm:grid" />
             </span>
           </button>
         );
@@ -106,7 +93,6 @@ function DecisionPanel({ id, active, children }: { id: DecisionId; active: Decis
   );
 }
 
-const DEFAULT_MONTHS_OF_WORK = 3;
 const EYEBROW = "Compare your options";
 const ALL_TITLE = "Four decisions, one set of numbers";
 
@@ -148,45 +134,9 @@ function SharedFigures({ onNavigate, isNeeded }: Pick<PanelProps, "onNavigate"> 
   );
 }
 
-interface Decision {
-  report: DecisionReport;
-  insight: DecisionInsight | null;
-  /** The ones it rests on, the period first. */
-  keyFigures: readonly KeyFigure[];
-  /** The figures only this decision needs. `isAlone` adds the shared ones it reads. */
-  ownFields?: (isAlone: boolean) => ReactNode;
-}
-
-/** An insight explains an answer, so there is none until there is one. */
-const withInsight = <Inputs,>(report: DecisionReport, insightOf: (inputs: Inputs) => DecisionInsight, inputs: Inputs): Pick<Decision, "report" | "insight"> => ({
-  report,
-  insight: report.status === "ok" ? insightOf(inputs) : null,
-});
-
-/**
- * Renovation and refinance need figures the shared assumptions do not hold;
- * those start from the shared home, loan and published project costs, and
- * only what the user actually changes is kept, so they keep following the
- * shared figures everywhere else.
- */
-function useDecisions(): Record<DecisionId, Decision> {
-  const { assumptions, financing } = useAssumptions();
-  const provenance = useInputProvenance();
-  const isSampleHome = useIsSampleHome();
+/** The figures only the renovation or the refinance needs. `isAlone` adds the shared ones it reads. */
+function OwnFigures({ id, isAlone, renovation, refinance }: { id: "renovate_vs_sell" | "refinance"; isAlone: boolean; renovation: RenovateVsSellInputs; refinance: RefinanceInputs }) {
   const { edits, changeEdits } = useDecisionEdits();
-  const { projectType, renovation: renovationEdits, refinance: refinanceEdits } = edits;
-
-  const renovation = useMemo(
-    () => ({ ...renovateVsSellInputsFrom(assumptions, projectType, DEFAULT_MONTHS_OF_WORK), ...renovationEdits }),
-    [assumptions, projectType, renovationEdits],
-  );
-  const refinance = useMemo(() => refinanceInputsWith(refinanceInputsFrom(assumptions), refinanceEdits), [assumptions, refinanceEdits]);
-
-  const rentVsBuy = useMemo(() => withInsight(decideRentVsBuy(assumptions), rentVsBuyInsight, assumptions), [assumptions]);
-  const sellVsRent = useMemo(() => withInsight(decideSellVsRent(assumptions), sellVsRentInsight, assumptions), [assumptions]);
-  const renovateVsSell = useMemo(() => withInsight(decideRenovateVsSell(renovation), renovateVsSellInsight, renovation), [renovation]);
-  const refinanced = useMemo(() => withInsight(decideRefinance(refinance), refinanceInsight, refinance), [refinance]);
-
   const changeRefinance = (change: Partial<RefinanceInputs>) => changeEdits((current) => ({ ...current, refinance: { ...current.refinance, ...change } }));
   const editRenovation = (key: keyof RenovateVsSellInputs) => (value: number) => changeEdits((current) => ({ ...current, renovation: { ...current.renovation, [key]: value } }));
   const editRefinance = (key: keyof RefinanceInputs) => (value: number) => changeRefinance({ [key]: value });
@@ -196,29 +146,16 @@ function useDecisions(): Record<DecisionId, Decision> {
       const { renovationCost: _cost, valueAdded: _value, ...rest } = current.renovation;
       return { ...current, projectType: type, renovation: rest };
     });
-
-  const monthly = { mortgagePayment: financing.monthlyMortgagePayment, ownCost: financing.totalMonthlyCost };
-  const kindOf: KindOfOrigin = (origin) => startingKind(origin, provenance, isSampleHome);
-  return {
-    rent_vs_buy: { ...rentVsBuy, keyFigures: rentVsBuyKeyFigures(assumptions, monthly, kindOf) },
-    sell_vs_rent: { ...sellVsRent, keyFigures: sellVsRentKeyFigures(assumptions, monthly, kindOf) },
-    renovate_vs_sell: {
-      ...renovateVsSell,
-      keyFigures: renovationKeyFigures(renovation, NATIONAL_ROI_BY_PROJECT[projectType].label, kindOf({ copyOf: "homeValue" }), (field) => renovationFigureKind(field, renovationEdits, provenance, isSampleHome)),
-      ownFields: (isAlone) => <RenovationFields projectType={projectType} onProjectChange={changeProject} inputs={renovation} edits={renovationEdits} edit={editRenovation} isAlone={isAlone} />,
-    },
-    refinance: {
-      ...refinanced,
-      keyFigures: refinanceKeyFigures(refinance, (field) => refinanceFigureKind(field, refinanceEdits, provenance, isSampleHome)),
-      ownFields: () => <RefinanceFields inputs={refinance} edits={refinanceEdits} edit={editRefinance} onRollCostsChange={(rollCostsIntoLoan) => changeRefinance({ rollCostsIntoLoan })} />,
-    },
-  };
+  if (id === "refinance") return <RefinanceFields inputs={refinance} edits={edits.refinance} edit={editRefinance} onRollCostsChange={(rollCostsIntoLoan) => changeRefinance({ rollCostsIntoLoan })} />;
+  return <RenovationFields projectType={edits.projectType} onProjectChange={changeProject} inputs={renovation} edits={edits.renovation} edit={editRenovation} isAlone={isAlone} />;
 }
+
+const hasOwnFigures = (id: DecisionId): id is "renovate_vs_sell" | "refinance" => id === "renovate_vs_sell" || id === "refinance";
 
 const DECISION_ORDER: readonly DecisionId[] = ["rent_vs_buy", "sell_vs_rent", "renovate_vs_sell", "refinance"];
 
 /** All four side by side: a tile for each answer, the figures they share, and the chosen one in full. */
-function AllDecisions({ decisions, onNavigate, onAsk }: { decisions: Record<DecisionId, Decision>; onAsk: () => void } & Pick<PanelProps, "onNavigate">) {
+function AllDecisions({ decisions, onNavigate, onAsk }: { decisions: Decisions; onAsk: () => void } & Pick<PanelProps, "onNavigate">) {
   const [active, setActive] = useState<DecisionId>("rent_vs_buy");
   const notice = useStartingNotice("all");
   return (
@@ -231,15 +168,15 @@ function AllDecisions({ decisions, onNavigate, onAsk }: { decisions: Record<Deci
         description="Pick a decision to see its answer in full."
         action={<TextAction onClick={onAsk} className="no-print">Just one decision</TextAction>}
       />
-      <DecisionChooser reports={DECISION_ORDER.map((id) => decisions[id].report)} active={active} onSelect={setActive} />
+      <DecisionChooser decisions={decisions.byId} active={active} onSelect={setActive} />
       <StartingFigures notice={notice} />
       <SharedFigures onNavigate={onNavigate} isNeeded={notice !== null} />
       <div>
         {DECISION_ORDER.map((id) => {
-          const { report, insight, keyFigures, ownFields } = decisions[id];
+          const { report, insight, keyFigures } = decisions.byId[id];
           return (
             <DecisionPanel key={id} id={id} active={active}>
-              <DecisionReportCard report={report} insight={insight} keyFigures={keyFigures}>{ownFields?.(false)}</DecisionReportCard>
+              <DecisionReportCard report={report} insight={insight} keyFigures={keyFigures}>{hasOwnFigures(id) && <OwnFigures id={id} isAlone={false} renovation={decisions.renovation} refinance={decisions.refinance} />}</DecisionReportCard>
             </DecisionPanel>
           );
         })}
@@ -249,13 +186,13 @@ function AllDecisions({ decisions, onNavigate, onAsk }: { decisions: Record<Deci
 }
 
 /** One decision on a page of its own: the question, its answer, and the figures behind it. */
-function OneDecision({ id, decision, onAsk, onShowAll }: { id: DecisionId; decision: Decision; onAsk: () => void; onShowAll: () => void }) {
+function OneDecision({ id, decisions, onAsk, onShowAll }: { id: DecisionId; decisions: Decisions; onAsk: () => void; onShowAll: () => void }) {
   const isSampleHome = useIsSampleHome();
   const provenance = useInputProvenance();
   const { edits } = useDecisionEdits();
   const notice = useStartingNotice(id);
   const { essential, advanced, labels } = DECISION_FIGURES[id];
-  const { report, insight, keyFigures, ownFields } = decision;
+  const { report, insight, keyFigures }: Decision = decisions.byId[id];
   const sampleNote = restsOnOwnFigures(id, provenance, edits)
     ? "This answer uses your figures, and the sample home\u2019s for the rest."
     : "This answer uses a sample home. Choose Edit figures to put in your own.";
@@ -276,7 +213,7 @@ function OneDecision({ id, decision, onAsk, onShowAll }: { id: DecisionId; decis
       />
       <StartingFigures notice={notice} />
       <DecisionReportCard report={report} insight={insight} hasQuestion={false} keyFigures={keyFigures} isEditNeeded={notice !== null}>
-        {ownFields?.(true) ?? (
+        {hasOwnFigures(id) ? <OwnFigures id={id} isAlone renovation={decisions.renovation} refinance={decisions.refinance} /> : (
           <>
             <div className={FIELD_GRID}><SharedFields keys={essential} labels={labels} /></div>
             <AdvancedFields contents={ADVANCED_CONTENTS[id]}><SharedFields keys={advanced} labels={labels} /></AdvancedFields>
@@ -309,7 +246,7 @@ function DecisionEngine({ tier, onNavigate }: PanelProps) {
   const topRef = useRef<HTMLDivElement>(null);
   const shown = useRef(choice);
   // What a screen reader hears when the focus lands on the new page.
-  const shownTitle = choice === null ? GUIDE_QUESTION : choice === "all" ? ALL_TITLE : decisions[choice].report.question;
+  const shownTitle = choice === null ? GUIDE_QUESTION : choice === "all" ? ALL_TITLE : decisions.byId[choice].report.question;
 
   // The button that changed the page went with the old one: the reader and the keyboard start at the top of the new one.
   useEffect(() => {
@@ -323,7 +260,7 @@ function DecisionEngine({ tier, onNavigate }: PanelProps) {
     <div ref={topRef} tabIndex={-1} role="group" aria-label={shownTitle} className={`ws-anchor ${SPACE.block}`} style={{ outline: "none" }}>
       {choice === null && <GuideQuestion tier={tier} onChoose={choose} />}
       {choice === "all" && <AllDecisions decisions={decisions} onNavigate={onNavigate} onAsk={askAgain} />}
-      {choice !== null && choice !== "all" && <OneDecision key={choice} id={choice} decision={decisions[choice]} onAsk={askAgain} onShowAll={() => choose("all")} />}
+      {choice !== null && choice !== "all" && <OneDecision key={choice} id={choice} decisions={decisions} onAsk={askAgain} onShowAll={() => choose("all")} />}
     </div>
   );
 }
