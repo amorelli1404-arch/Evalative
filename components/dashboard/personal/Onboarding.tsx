@@ -18,6 +18,7 @@ import { Meter, SourceNote, TextAction } from "../ui";
 import { useProfile } from "../workspace/ProfileProvider";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 import { useConnectedProperty } from "../AssumptionsContext";
+import ConnectPropertyCard from "../ConnectPropertyCard";
 import { FinancesStep, LookedUpFinancesStep, PropertyStep } from "./PropertySteps";
 import { GoalsStep, NameStep, OverviewStep, WorkspaceStep } from "./steps";
 import { useSetupHome } from "./useSetup";
@@ -43,7 +44,8 @@ interface OnboardingProps {
 export default function Onboarding({ setup, onClosed, onOpenHome, onExploreSample }: OnboardingProps) {
   const { profile, updateProfile } = useProfile();
   const { records, canConnect } = useWorkspace();
-  const { property, closeAdded } = useConnectedProperty();
+  const connectedProperty = useConnectedProperty();
+  const { property, closeAdded } = connectedProperty;
   const { home, saveHome, saveFigures } = useSetupHome(setup);
   // A home typed into this setup comes before one that happens to be open.
   const lookedUp = home === null && property?.data_sync_status === "synced" ? property : null;
@@ -116,6 +118,12 @@ export default function Onboarding({ setup, onClosed, onOpenHome, onExploreSampl
         <BrandWordmark height={18} onDark />
         <TextAction onClick={() => close("dismissed", "Setup put away. You can start it again under Your settings.")}>Finish later</TextAction>
       </div>
+      {/* Skipping the home must not hide where it goes in. What is found is shown on the home's own step. */}
+      {canConnect && !hasHome && step !== FIRST_STEP && (
+        <div className="mb-6 pb-5" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
+          <ConnectPropertyCard connectedProperty={connectedProperty} title="Add your home" onFound={() => goTo(FIRST_STEP)} />
+        </div>
+      )}
       <p className="mb-2" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Step {place} of {ONBOARDING_STEPS.length}</p>
       <div aria-hidden="true" className="mb-6"><Meter thin percent={(place / ONBOARDING_STEPS.length) * 100} /></div>
       <h3 ref={headingRef} id="setup-title" tabIndex={-1} className="mb-5" style={{ ...TYPE.sectionTitle, color: COLORS.ink, outline: "none" }}>

@@ -34,7 +34,7 @@ import { LoadingState, StatusDot } from "./states";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { ViewTransition, WorkspaceMotion } from "./motion";
 import { STAGE_SLOT_ID } from "./home/stage/StageBackdrop";
-import WorkspaceTopBar from "./WorkspaceTopBar";
+import WorkspaceTopBar, { AddHomeButton } from "./WorkspaceTopBar";
 import { BottomTabBar, PathFooter, ViewPills } from "./WorkspaceNavigation";
 import ClientsProvider from "./clients/ClientsProvider";
 import CommandMenu from "./workspace/CommandMenu";
@@ -319,7 +319,7 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
   const [isAddressRead, setIsAddressRead] = useState(false);
   // The connection only: the shell and its navigation do not re-render when an assumption is edited.
   const connectedProperty = useConnectedProperty();
-  const { setCommandScope, saveProblem, setSaveProblem, updatePrefs } = useWorkspace();
+  const { setCommandScope, saveProblem, setSaveProblem, updatePrefs, canConnect, accountStatus } = useWorkspace();
   const { id: openId, ownRecord } = useOpenProperty();
   const { record: recordVisit } = useRecentActivity();
   useRecordEnteredValues();
@@ -411,11 +411,14 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
   };
 
   // The menu keeps its list of commands between renders, so it is given functions that do not change.
-  const latest = useRef({ navigate, exportReport });
-  latest.current = { navigate, exportReport };
+  const { closeAdded } = connectedProperty;
+  const latest = useRef({ navigate, exportReport, closeAdded });
+  latest.current = { navigate, exportReport, closeAdded };
   const goTo = useCallback((tab: TabKey) => latest.current.navigate(tab), []);
   const print = useCallback(() => latest.current.exportReport(), []);
   const addProperty = useCallback(() => {
+    // A home just added stands where the form goes until its next step is done or put off.
+    latest.current.closeAdded();
     latest.current.navigate("properties");
     focusAddressForm();
   }, []);
@@ -424,6 +427,10 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
   const guide = useGuideSwitch();
   // A property kept in this browser is remembered by its id, so it stays open while its figures are edited.
   const openProperty = ownRecord ? { label: ownRecord.title, state: "Your figures", dot: COLORS.accent } : describeWorkspace(connectedProperty);
+
+  const onAddHome = canConnect && accountStatus !== "signedOut" ? addProperty : null;
+  // These two open with the address box itself.
+  const hasBoxOnTop = activeTab === "home" || activeTab === "properties";
 
   const badge = (
     <span
@@ -449,6 +456,7 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
       <div ref={columnRef} className="min-w-0">
         <WorkspaceTopBar
           workspace={{
+            onAddHome,
             isSidebarCollapsed: isRail,
             onToggleSidebar: toggleRail,
             onSearch: () => setCommandScope("all"),
@@ -459,7 +467,7 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
         />
         <div ref={topRef} className="ws-anchor w-full lg:hidden" >
           <div className="px-4 md:px-6">
-            <div className="no-print flex items-center gap-2 py-3">
+            <div className="no-print flex flex-wrap md:flex-nowrap items-center gap-2 py-3">
               <button type="button" onClick={() => setCommandScope("properties")} className="ws-switcher min-w-0 flex-1 md:flex-none md:w-80 flex items-center gap-2.5 px-3 py-2.5 text-left text-[14px]" style={{ fontFamily: FONT_FAMILY.body, border: `1px solid ${COLORS.hairline}`, borderRadius: "var(--ws-radius)", backgroundColor: COLORS.paper }}>
                 <StatusDot color={openProperty.dot} />
                 <span className="min-w-0">
@@ -470,6 +478,7 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
                 <span className="ml-auto" style={{ color: COLORS.inkFaint }}><Icon name="switcher" size={16} /></span>
               </button>
               <span className="hidden md:block flex-1" />
+              {onAddHome && <AddHomeButton onClick={onAddHome} className={`${hasBoxOnTop ? "hidden md:inline-flex" : "inline-flex"} order-last w-full md:order-none md:w-auto`} />}
               <button type="button" onClick={() => setCommandScope("all")} aria-label="Search the workspace" className="ws-icon-button ws-over-photo" style={{ width: 44, height: 44 }}><Icon name="search" /></button>
               <button type="button" data-guide="print" onClick={exportReport} aria-label="Print the analysis" className="ws-icon-button ws-over-photo" style={{ width: 44, height: 44 }}><Icon name="print" /></button>
               {badge}

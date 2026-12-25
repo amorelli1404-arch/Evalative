@@ -107,7 +107,11 @@ test("the address box is in sight on arrival: setup half done, put away, or a ho
   await answerForTheService(page);
   await openAccount(page, context);
   await setup(page).getByRole("button", { name: "Skip this step" }).click();
-  await expect(setup(page).getByRole("form", { name: "Add a home by its address" })).toHaveCount(0);
+  const skipped = setup(page).getByRole("form", { name: "Add a home by its address" });
+  await expect(skipped.getByRole("textbox", { name: "Address" })).toBeInViewport();
+  await page.reload({ waitUntil: "load" });
+  await expect(skipped.getByRole("textbox", { name: "Address" })).toBeVisible();
+  await page.screenshot({ path: `test-results/box-skipped-${info.project.name}.png` });
 
   // Another visit, with the setup left at a later step.
   const visit = await context.newPage();
@@ -135,9 +139,12 @@ test("the address box is in sight on arrival: setup half done, put away, or a ho
   await expect(box).toBeInViewport();
   await visit.screenshot({ path: `test-results/box-home-${info.project.name}.png` });
 
-  if (isMobileProject(info)) return;
+  // From any other page, on a phone too.
   await visit.goto("/dashboard?view=capital_decision", { waitUntil: "load" });
-  await visit.getByRole("button", { name: "Add a home", exact: true }).click();
+  const button = visit.locator(".ws-primary:visible", { hasText: "Add a home" });
+  await expect(button).toBeInViewport();
+  await visit.screenshot({ path: `test-results/box-button-${info.project.name}.png` });
+  await button.click();
   await expect(box).toBeFocused();
   await expect(box).toBeInViewport();
 });
@@ -157,6 +164,21 @@ test("an address nothing is found for stays in the form with the reason, on the 
   await added.getByRole("button", { name: "Not now" }).click();
   await expect(added).toHaveCount(0);
   await expect(page.getByText("You can add your numbers at any time under My Properties.")).toBeFocused();
+});
+
+test("the address box stays when a lookup fails and the sample is opened instead", async ({ page, context }, info) => {
+  await answerForTheService(page, { adding: ["not found", "found"] });
+  await openAccount(page, context);
+  await setup(page).getByRole("button", { name: "Finish later" }).click();
+  await addHome(page);
+  const form = page.getByRole("form", { name: "Add a home by its address" });
+  await expect(form.getByRole("alert")).toHaveText(NOT_FOUND);
+  await page.getByRole("button", { name: "Use the sample property" }).click();
+  await page.evaluate(() => window.scrollTo(0, 0));
+  await expect(form.getByRole("textbox", { name: "Address" })).toBeInViewport();
+  await page.screenshot({ path: `test-results/box-sample-${info.project.name}.png` });
+  await addHome(page);
+  await expect(page.getByRole("region", { name: "The home you added" }).getByRole("heading", { name: "Now add your numbers" })).toBeVisible();
 });
 
 test("an address that had to be guessed is checked before anything is looked up", async ({ page, context }) => {
