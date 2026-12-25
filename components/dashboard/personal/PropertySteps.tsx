@@ -3,19 +3,24 @@
 /**
  * components/dashboard/personal/PropertySteps.tsx
  *
- * The setup's two steps about a home: what it is, then its figures. Both
- * save to the one home the setup creates. Anything left blank stays blank
+ * The setup's two steps about a home: what it is, then its figures. A home
+ * looked up by its address brings most of them (../addhome); one typed in by
+ * hand is the setup's own, and both steps save to it. Anything left blank stays blank
  * for the user, and the step says what the analysis uses meanwhile.
  */
 
-import { useId, useState } from "react";
+import { useRef, useState } from "react";
 import { MAX_LOCATION_LENGTH, MAX_NAME_LENGTH, type LocalProperty } from "../../../lib/localPortfolio";
 import { EMPTY_FIGURES_DRAFT, EMPTY_HOME_DRAFT, checkFiguresDraft, checkHomeDraft, figureChanges, figuresDraftFrom, homeDraftFrom, type FiguresDraft, type HomeDraft } from "../../../lib/onboarding";
 import { PROPERTY_TYPE_OPTIONS } from "../../../lib/propertyFacts";
-import { useConnectedProperty } from "../AssumptionsContext";
-import ConnectPropertyCard from "../ConnectPropertyCard";
+import type { Property } from "../../../lib/api/client";
+import AddressFirst from "../addhome/AddressFirst";
+import HomeNumbers from "../addhome/HomeNumbers";
+import { focusAddressForm } from "../ConnectPropertyCard";
+import LoanFields from "../addhome/LoanFields";
+import { SecondaryButton } from "../cards";
 import { COLORS, TYPE } from "../theme";
-import { TextAction } from "../ui";
+import { PrimaryButton, TextAction } from "../ui";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 import { SelectField, TextField } from "./fields";
 import { FIX_FIELDS, StepForm, type StepProps } from "./stepParts";
@@ -25,33 +30,44 @@ export const TYPE_OPTIONS = PROPERTY_TYPE_OPTIONS.map((value) => ({ value, label
 const thisYear = () => new Date().getFullYear();
 const NOTE = { ...TYPE.caption, color: COLORS.inkMuted } as const;
 
-/** The existing address connection, for a home with synced data instead of typed figures. */
-function AddressInstead() {
-  const connectedProperty = useConnectedProperty();
-  const { accountStatus } = useWorkspace();
-  const [isOpen, setIsOpen] = useState(false);
-  const panelId = useId();
-  // Nothing can look an address up while the service is off, so it is not offered.
-  if (accountStatus === "notSwitchedOn") return null;
+interface PropertyStepProps extends TypedHomeProps {
+  /** The home looked up by its address, once its figures are here. */
+  lookedUp: Property | null;
+}
+
+/** The address first. Typing a home in by hand is the second choice, or the only one while addresses cannot be looked up. */
+export function PropertyStep({ lookedUp, ...typed }: PropertyStepProps) {
+  const { canConnect } = useWorkspace();
+  const [isByHand, setIsByHand] = useState(false);
+  const { home, onNext, onBack } = typed;
+  const typedRef = useRef<HTMLDivElement>(null);
+  const returnToAddress = () => {
+    setIsByHand(false);
+    focusAddressForm();
+  };
+  const enterByHand = () => {
+    setIsByHand(true);
+    window.requestAnimationFrame(() => typedRef.current?.querySelector("input")?.focus());
+  };
+  if (home !== null || !canConnect || isByHand) return <div ref={typedRef}><TypedHome {...typed} onUseAddress={home === null && canConnect ? returnToAddress : null} /></div>;
+  const back = onBack && <SecondaryButton size="md" onClick={onBack}>Back</SecondaryButton>;
   return (
-    <div className="mt-6 pt-5" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-      <button type="button" aria-expanded={isOpen} aria-controls={panelId} onClick={() => setIsOpen(!isOpen)} className="ws-link text-left" style={{ ...TYPE.body, color: COLORS.ink }}>Look up a US address instead</button>
-      <p className="mt-1.5" style={NOTE}>This one sends the address to Evalative to find its estimated value and size. The form above keeps everything in this browser.</p>
-      <div id={panelId} hidden={!isOpen}>
-        {isOpen && (
-          <div className="ws-enter mt-5">
-            <ConnectPropertyCard connectedProperty={connectedProperty} />
-          </div>
-        )}
-      </div>
-      <p role="status" className={connectedProperty.property ? "mt-3" : "sr-only"} style={NOTE}>
-        {connectedProperty.property ? `${connectedProperty.property.address_line1} is connected and open. Choose Skip this step to go on.` : ""}
-      </p>
-    </div>
+    <AddressFirst
+      canLookUpAnother
+      whileAsking={
+        <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
+          {back}
+          <TextAction onClick={enterByHand}>Enter it by hand instead</TextAction>
+          <TextAction onClick={onNext}>Skip this step</TextAction>
+        </div>
+      }
+    >
+      {lookedUp && <div className="flex flex-wrap items-center gap-3"><PrimaryButton onClick={onNext}>Next: add your numbers</PrimaryButton>{back}</div>}
+    </AddressFirst>
   );
 }
 
-interface PropertyStepProps extends StepProps {
+interface TypedHomeProps extends StepProps {
   home: LocalProperty | null;
   /** Homes there already are, not counting the one this setup made. */
   otherHomes: number;
@@ -62,7 +78,7 @@ interface PropertyStepProps extends StepProps {
   onSaved: () => void;
 }
 
-export function PropertyStep({ home, otherHomes, problem, onProblem, onSave, ...step }: PropertyStepProps) {
+function TypedHome({ home, otherHomes, problem, onProblem, onSave, onUseAddress, ...step }: TypedHomeProps & { onUseAddress: (() => void) | null }) {
   const [initial] = useState<HomeDraft>(() => (home ? homeDraftFrom(home, readFactsOf(home.id), readConfirmedOf(home.id)) : EMPTY_HOME_DRAFT));
   const [draft, setDraft] = useState(initial);
   const [hasTried, setHasTried] = useState(false);
@@ -79,6 +95,7 @@ export function PropertyStep({ home, otherHomes, problem, onProblem, onSave, ...
 
   return (
     <>
+      {onUseAddress && <p className="mb-5"><TextAction onClick={onUseAddress}>Look it up by its address instead</TextAction></p>}
       <StepForm {...step} onSubmit={save} problem={problem}>
         {otherHomes > 0 && <p style={NOTE}>You already have {otherHomes} {otherHomes === 1 ? "property" : "properties"} here. Fill this in to add another, or skip it.</p>}
         {home ? (
@@ -100,27 +117,17 @@ export function PropertyStep({ home, otherHomes, problem, onProblem, onSave, ...
         </div>
         <p style={NOTE}>Only the name is needed. Leave anything else blank if you are not sure.</p>
       </StepForm>
-      {!home && <AddressInstead />}
     </>
   );
 }
 
-export function LoanFields({ draft, errors, onChange }: { draft: FiguresDraft; errors: Partial<Record<keyof FiguresDraft, string>>; onChange: (change: Partial<FiguresDraft>) => void }) {
+/** The same step for a home looked up by its address: its value and rent are filled in already. */
+export function LookedUpFinancesStep({ property, onNext, onBack }: StepProps & { property: Property }) {
   return (
-    <fieldset className="min-w-0">
-      <legend className="mb-3" style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>Mortgage</legend>
-      <label className="inline-flex items-center gap-2.5 mb-4 cursor-pointer" style={{ ...TYPE.body, color: COLORS.ink }}>
-        <input type="checkbox" checked={draft.isPaidOff} onChange={(event) => onChange({ isPaidOff: event.target.checked })} className="h-5 w-5 shrink-0" style={{ accentColor: COLORS.accent }} />
-        There is no mortgage on it
-      </label>
-      {!draft.isPaidOff && (
-        <div className="grid sm:grid-cols-3 gap-x-6 gap-y-5">
-          <TextField label="What you still owe ($)" value={draft.loanBalance} onChange={(loanBalance) => onChange({ loanBalance })} error={errors.loanBalance} inputMode="decimal" />
-          <TextField label="Interest rate (%)" value={draft.rate} onChange={(rate) => onChange({ rate })} error={errors.rate} inputMode="decimal" />
-          <TextField label="Years left" value={draft.yearsLeft} onChange={(yearsLeft) => onChange({ yearsLeft })} error={errors.yearsLeft} inputMode="numeric" />
-        </div>
-      )}
-    </fieldset>
+    <HomeNumbers property={property} submitLabel="Save and continue" onSaved={onNext}>
+      {onBack && <SecondaryButton size="md" onClick={onBack}>Back</SecondaryButton>}
+      <TextAction onClick={onNext}>Skip this step</TextAction>
+    </HomeNumbers>
   );
 }
 

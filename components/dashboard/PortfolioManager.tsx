@@ -19,7 +19,7 @@
 import { useState } from "react";
 import { formatPercent as formatChartPercent } from "../../lib/chartScale";
 import SourcedContent from "./SourcedContent";
-import { ADDRESS_INPUT_ID } from "./ConnectPropertyCard";
+import { focusAddressForm } from "./ConnectPropertyCard";
 import { describeRequestError } from "../../lib/api/client";
 import { useDecisionJournalSource, usePortfolioSource } from "./usePropertyData";
 import { Card, StatGrid, StatTile, signTone } from "./cards";
@@ -117,7 +117,6 @@ function portfolioColumns(onGroupChange?: GroupChangeHandler): DataTableColumn<P
 const PORTFOLIO_TABLE_MIN_WIDTH_PX = 900;
 
 /** The address form sits above the portfolio on the same view. */
-const focusAddressForm = () => document.getElementById(ADDRESS_INPUT_ID)?.focus();
 
 /** All six totals on one row on a laptop, and two to a row on most phones. */
 const STAT_MIN_WIDTH_PX = 150;

@@ -14,16 +14,20 @@ const figures = (changes: Partial<FiguresDraft>) => checkFiguresDraft({ ...EMPTY
 describe("steps", () => {
   test("ask for finances only when a home was added, in both directions", () => {
     expect(adjacentStep("property", 1, true)).toBe("finances");
-    expect(adjacentStep("property", 1, false)).toBe("workspace");
-    expect(adjacentStep("workspace", -1, false)).toBe("property");
+    expect(adjacentStep("property", 1, false)).toBe("name");
+    expect(adjacentStep("name", -1, false)).toBe("property");
     expect(adjacentStep("finances", -1, false)).toBe("property");
   });
 
   test("stop at both ends, and resume where there is something to do", () => {
-    expect(adjacentStep("name", -1, false)).toBe("name");
+    expect(adjacentStep("property", -1, false)).toBe("property");
     expect(adjacentStep("overview", 1, true)).toBe("overview");
-    expect(resumedStep("finances", false)).toBe("property");
-    expect(resumedStep("finances", true)).toBe("finances");
+    expect(resumedStep({ status: "started", step: "finances" }, false)).toBe("property");
+    expect(resumedStep({ status: "started", step: "finances" }, true)).toBe("finances");
+  });
+
+  test("an account from before the address came first starts with the address too", () => {
+    expect(resumedStep({ status: "new", step: "name" }, false)).toBe("property");
   });
 });
 

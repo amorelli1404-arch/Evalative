@@ -18,6 +18,7 @@ import { useEffect, useRef, useState } from "react";
 import { accountInsights, leadRecord, orderForHome } from "../../lib/dashboardHome";
 import type { PropertyRecord } from "../../lib/propertyRecords";
 import type { DecisionChoice } from "../../lib/viewUrl";
+import { FIRST_STEP } from "../../lib/profile";
 import { setupDisplay } from "../../lib/setupSession";
 import { HOME_WIDGETS, ROLE_LABEL, placeWidgets, visibleWidgets, type HomeWidgetKey, type PlacedWidget, type WorkspaceRole } from "../../lib/workspacePrefs";
 import AccountNotice from "./AccountNotice";
@@ -55,6 +56,8 @@ import type { PanelProps, TabKey } from "./PremiumDashboard";
 
 // Most visits never show the setup, so its forms are downloaded only when they are wanted.
 const Onboarding = dynamic(() => import("./personal/Onboarding"), { loading: () => <LoadingState label="Loading the setup" /> });
+
+const AddedHome = dynamic(() => import("./addhome/AddedHome"), { loading: () => <LoadingState label="Loading your home" /> });
 
 const SHOWN_PROPERTIES = 6;
 /** What the first screen still offers before there is a property to show. */
@@ -197,7 +200,7 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
   const startSetup = () => {
     setNotice("");
     setup.setSession({ isOpen: true });
-    updateProfile((current) => ({ ...current, onboarding: { status: "started", step: current.onboarding.status === "done" ? "name" : current.onboarding.step } }));
+    updateProfile((current) => ({ ...current, onboarding: { status: "started", step: current.onboarding.status === "done" ? FIRST_STEP : current.onboarding.step } }));
     headingRef.current?.focus();
   };
   const dismissSetup = () => {
@@ -233,6 +236,8 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
 
   return (
     <div className="flex flex-col gap-4">
+      {/* Before everything else: for a new account the address box is the page. */}
+      {isSettingUp && <Onboarding setup={setup} onClosed={setNotice} onOpenHome={(id) => openAt(id, "overview")} onExploreSample={exploreSample} />}
       <PropertyStage records={orderForHome(records, profile.primaryPropertyId)} leadId={lead?.id ?? null} isLoading={!isFirstRun} isUnavailable={isAccountUnavailable && canConnect} assumptionsOf={assumptionsOf} marketOf={marketOf} marketError={connectedProperty.marketDataError} onOpen={openView} onManage={() => onNavigate("properties")} onAddAddress={canConnect ? addProperty : null} tools={(onScreen) => <GuidedStart tier={tier} onNavigate={(view, decision) => openAt(onScreen?.id ?? null, view, decision)} />}>
         <HomeWelcome headingRef={headingRef} onOpenProfile={() => onNavigate("profile")}>
           <div className="flex flex-wrap items-center gap-2">
@@ -248,7 +253,7 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
       </div>
 
       <AccountNotice onExploreSample={exploreSample} />
-      {isSettingUp && <Onboarding setup={setup} onClosed={setNotice} onOpenHome={(id) => openAt(id, "overview")} onExploreSample={exploreSample} />}
+      {!isSettingUp && connectedProperty.addedId !== null && <AddedHome onClosed={setNotice} />}
       {isLoading ? (
         <Skeleton label="Loading your properties">
           <SkeletonShape variant="strip" columns={4} />
@@ -256,7 +261,7 @@ export default function DashboardHome({ tier, onNavigate }: PanelProps) {
         </Skeleton>
       ) : (
         <>
-          {isFirstRun && !isSettingUp && <FirstRun onExplore={exploreSample} onUseOwnFigures={() => onNavigate("properties")}>{canConnect && <ConnectPropertyCard connectedProperty={connectedProperty} />}</FirstRun>}
+          {isFirstRun && !isSettingUp && connectedProperty.addedId === null && <FirstRun onExplore={exploreSample} onUseOwnFigures={() => onNavigate("properties")}>{canConnect && <ConnectPropertyCard connectedProperty={connectedProperty} />}</FirstRun>}
           {display === "offer" && <SetupOffer onStart={startSetup} onDismiss={dismissSetup} />}
           {isFirstRun && display === "none" && <p className="no-print px-1" style={{ ...TYPE.body, color: COLORS.inkMuted }}>Prefer to go step by step? <TextAction onClick={startSetup}>Set up my workspace</TextAction></p>}
           {!isFirstRun && <ContinueStrip onNavigate={onNavigate} />}

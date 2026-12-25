@@ -16,6 +16,8 @@ interface FieldProps {
   label: string;
   hint?: ReactNode;
   error?: string;
+  /** The error is read out as it appears: for a field whose answer comes back later. */
+  isErrorAlert?: boolean;
   value: string;
   onChange: (value: string) => void;
 }
@@ -35,23 +37,23 @@ function useFieldIds(hint: ReactNode, error: string | undefined) {
   };
 }
 
-function FieldFrame({ id, label, hint, error, children }: { id: string; label: string; hint?: ReactNode; error?: string; children: ReactNode }) {
+function FieldFrame({ id, label, hint, error, isErrorAlert = false, children }: Pick<FieldProps, "label" | "hint" | "error" | "isErrorAlert"> & { id: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
       <label htmlFor={id} className="block mb-1.5" style={{ ...TYPE.caption, fontWeight: 500, color: COLORS.ink }}>{label}</label>
       {children}
       {hint && <p id={`${id}-hint`} className="mt-1.5" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{hint}</p>}
-      {error && <p id={`${id}-error`} className="mt-1" style={{ ...TYPE.caption, color: COLORS.clay }}>{error}</p>}
+      {error && <p id={`${id}-error`} role={isErrorAlert ? "alert" : undefined} className="mt-1" style={{ ...TYPE.caption, color: COLORS.clay }}>{error}</p>}
     </div>
   );
 }
 
 type InputOptions = Pick<InputHTMLAttributes<HTMLInputElement>, "inputMode" | "maxLength" | "autoComplete" | "placeholder" | "disabled" | "onBlur" | "onKeyDown">;
 
-export function TextField({ label, hint, error, value, onChange, ...input }: FieldProps & InputOptions) {
+export function TextField({ label, hint, error, isErrorAlert, value, onChange, ...input }: FieldProps & InputOptions) {
   const { id, control } = useFieldIds(hint, error);
   return (
-    <FieldFrame id={id} label={label} hint={hint} error={error}>
+    <FieldFrame id={id} label={label} hint={hint} error={error} isErrorAlert={isErrorAlert}>
       <input autoComplete="off" {...input} {...control} type="text" value={value} onChange={(event) => onChange(event.target.value)} />
     </FieldFrame>
   );

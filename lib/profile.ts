@@ -33,8 +33,10 @@ export type Ownership = keyof typeof OWNERSHIP;
 
 export type PropertyTypeOption = (typeof PROPERTY_TYPE_OPTIONS)[number];
 
-export const ONBOARDING_STEPS = ["name", "objective", "property", "finances", "workspace", "overview"] as const;
+/** The home comes first: an address already shows what the workspace does. */
+export const ONBOARDING_STEPS = ["property", "finances", "name", "objective", "workspace", "overview"] as const;
 export type OnboardingStep = (typeof ONBOARDING_STEPS)[number];
+export const FIRST_STEP: OnboardingStep = ONBOARDING_STEPS[0];
 export type OnboardingStatus = "new" | "started" | "done" | "dismissed";
 
 export interface WorkspaceProfile {
@@ -57,7 +59,7 @@ export const EMPTY_PROFILE: WorkspaceProfile = {
   propertyType: null,
   objectives: [],
   primaryPropertyId: null,
-  onboarding: { status: "new", step: "name" },
+  onboarding: { status: "new", step: FIRST_STEP },
 };
 
 export const MAX_PREFERRED_NAME = 80;
@@ -91,7 +93,7 @@ export function parseProfile(raw: string | null): WorkspaceProfile {
     primaryPropertyId: tidyText(stored.primaryPropertyId, 200),
     onboarding: {
       status: oneOf<OnboardingStatus>(onboarding.status, ["new", "started", "done", "dismissed"]) ?? "new",
-      step: oneOf(onboarding.step, ONBOARDING_STEPS) ?? "name",
+      step: oneOf(onboarding.step, ONBOARDING_STEPS) ?? FIRST_STEP,
     },
   };
 }

@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { whenServiceIsOn } from "../../lib/api/config";
 import { COLORS, TYPE } from "./theme";
 
 const OTHER = { Pro: "Max", Max: "Pro" } as const;
@@ -14,9 +15,9 @@ export default function SampleNote({ plan }: { plan: keyof typeof OTHER }) {
     <div className="ws-note ws-root no-print w-full" style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
       <div className="ws-frame-width w-full flex flex-wrap lg:flex-nowrap items-baseline justify-between gap-x-6 gap-y-1 px-4 py-2.5">
         <p role="note" style={{ ...TYPE.caption, color: COLORS.ink }}>
-          <strong style={{ fontWeight: 600, color: COLORS.gold }}>Sample dashboard.</strong> The figures are for a sample home, not a real address. Type in your own and every answer
-          updates.
+          <strong style={{ fontWeight: 600, color: COLORS.gold }}>Sample dashboard.</strong> The figures are for a sample home, not a real address. {whenServiceIsOn("To see your own home, look it up by its address.", "Type in your own and every answer updates.")}
         </p>
+        {whenServiceIsOn(<Link href="/dashboard" className="ws-link shrink-0" style={{ ...TYPE.caption, fontWeight: 600, color: COLORS.gold }}>Look up my home</Link>, null)}
         <Link href={`/demo-dashboard-${OTHER[plan].toLowerCase()}?view=overview`} className="ws-link shrink-0" style={{ ...TYPE.caption, color: COLORS.ink }}>
           See the {OTHER[plan]} sample
         </Link>

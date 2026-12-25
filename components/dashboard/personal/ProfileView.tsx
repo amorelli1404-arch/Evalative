@@ -10,7 +10,7 @@
  */
 
 import { useEffect, useState, type ReactNode } from "react";
-import { MAX_PREFERRED_NAME, MAX_PROFILE_LOCATION, layoutForObjectives, tidyText, workspaceTitle, type Ownership, type PropertyTypeOption, type WorkspaceProfile } from "../../../lib/profile";
+import { FIRST_STEP, MAX_PREFERRED_NAME, MAX_PROFILE_LOCATION, layoutForObjectives, tidyText, workspaceTitle, type Ownership, type PropertyTypeOption, type WorkspaceProfile } from "../../../lib/profile";
 import { MAX_PINNED } from "../../../lib/workspacePrefs";
 import { viewOf } from "../../../lib/workspaceNav";
 import { Card, SecondaryButton } from "../cards";
@@ -137,7 +137,7 @@ export default function ProfileView({ onNavigate }: PanelProps) {
   };
   const restart = () => {
     reopenSetup(accountId);
-    updateProfile((current) => ({ ...current, onboarding: { status: "started", step: "name" } }));
+    updateProfile((current) => ({ ...current, onboarding: { status: "started", step: FIRST_STEP } }));
     onNavigate("home");
   };
   const pinned = prefs.pinned.flatMap((key) => viewOf(key)?.label ?? []);

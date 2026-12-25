@@ -2,6 +2,7 @@ import { describe, expect, test } from "vitest";
 import {
   ASSUMPTIONS_STORAGE_KEY,
   applyLiveFigures,
+  keepOwed,
   readLiveFigures,
   splitSharedAssumptions,
   writeLiveFigures,
@@ -273,5 +274,22 @@ describe("splitting the old shared set", () => {
 
     expect(splitSharedAssumptions(done, "prop-a", null)).toBeNull();
     expect(splitSharedAssumptions(memoryStore(), "prop-a", null)).toBeNull();
+  });
+});
+
+describe("keepOwed", () => {
+  const before = { ...DEFAULT_ASSUMPTIONS, homeValue: 500_000, downPaymentPercent: 50 };
+  const owedIn = (figures: PropertyAssumptions) => figures.homeValue * (1 - figures.downPaymentPercent / 100);
+
+  test("a new estimate leaves what is owed where it is", () => {
+    expect(owedIn(keepOwed(before, { ...before, homeValue: 550_000 }, 250_000))).toBeCloseTo(250_000);
+    expect(keepOwed(before, { ...before, homeValue: 200_000 }, 250_000).downPaymentPercent).toBe(0);
+  });
+
+  test("leaves a share alone that is not that balance, and a home without one", () => {
+    const after = { ...before, homeValue: 550_000 };
+    expect(keepOwed(before, after, 100_000)).toBe(after);
+    expect(keepOwed(before, after, null)).toBe(after);
+    expect(keepOwed(before, before, 250_000)).toBe(before);
   });
 });

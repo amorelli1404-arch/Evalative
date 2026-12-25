@@ -190,6 +190,21 @@ export function applyLiveFigures(
   }, current);
 }
 
+/** How far the loan worked out from the share may be from the balance and still be that balance. */
+const SAME_BALANCE = 0.001;
+
+/**
+ * The loan is kept as a share of the price. When a new estimate moves the
+ * price, the share moves too, so what the reader owes stays the balance on
+ * their account. A share they have set to something else is theirs and stays.
+ */
+export function keepOwed(before: PropertyAssumptions, after: PropertyAssumptions, owed: number | null | undefined): PropertyAssumptions {
+  if (owed == null || after.homeValue === before.homeValue || after.homeValue <= 0) return after;
+  const loan = before.homeValue * (1 - before.downPaymentPercent / 100);
+  if (Math.abs(loan - owed) > before.homeValue * SAME_BALANCE) return after;
+  return { ...after, downPaymentPercent: Math.max(0, (1 - owed / after.homeValue) * 100) };
+}
+
 /**
  * Splits the single shared set an earlier version kept into one for the
  * connected property and one for the sample. `sampleFigures` is what that

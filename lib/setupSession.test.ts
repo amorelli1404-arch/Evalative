@@ -13,6 +13,8 @@ describe("setupDisplay", () => {
 
   test("stays up once its own home exists, or when reopened", () => {
     expect(setupDisplay({ ...base, status: "started", homeCount: 1, isOpen: true })).toBe("steps");
+    // The first step adds the home, before the setup counts as started.
+    expect(setupDisplay({ ...base, homeCount: 1, isOpen: true })).toBe("steps");
   });
 
   test("is gone when finished or dismissed, whatever the tab remembers", () => {

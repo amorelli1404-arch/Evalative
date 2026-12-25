@@ -13,7 +13,7 @@ import { confirmFigures } from "../../../lib/enteredFigures";
 import { MAX_LOCATION_LENGTH, MAX_NAME_LENGTH, readLocalProperties } from "../../../lib/localPortfolio";
 import { EMPTY_FIGURES_DRAFT, checkFiguresDraft, figureChanges, type FiguresDraft } from "../../../lib/onboarding";
 import { DEFAULT_ASSUMPTIONS } from "../../../lib/premiumTypes";
-import { LoanFields } from "../personal/PropertySteps";
+import LoanFields from "../addhome/LoanFields";
 import { TextField } from "../personal/fields";
 import { FIX_FIELDS, StepForm } from "../personal/stepParts";
 import { COLORS, TYPE } from "../theme";

@@ -137,11 +137,13 @@ function ListingReference({ url }: { url: string | undefined }) {
 interface FactsFormProps {
   savedFacts: EnteredFacts;
   synced: SyncedFacts;
+  /** False where another form on the page asks what they paid (addhome/HomeNumbers.tsx); this one then leaves the answer alone. */
+  asksPrice: boolean;
   onSave: (facts: EnteredFacts) => boolean;
   onClear: () => boolean;
 }
 
-function FactsForm({ savedFacts, synced, onSave, onClear }: FactsFormProps) {
+function FactsForm({ savedFacts, synced, asksPrice, onSave, onClear }: FactsFormProps) {
   const [draft, setDraft] = useState<FactsDraft>(() => draftFromFacts(savedFacts));
   const [hasTriedToSave, setHasTriedToSave] = useState(false);
   const [message, setMessage] = useState<{ text: string; isProblem: boolean } | null>(null);
@@ -163,8 +165,9 @@ function FactsForm({ savedFacts, synced, onSave, onClear }: FactsFormProps) {
       setMessage({ text: FIX_FIELDS_MESSAGE, isProblem: true });
       return;
     }
-    const isSaved = onSave(validation.facts);
-    if (isSaved) setDraft(draftFromFacts(validation.facts));
+    const next = asksPrice ? validation.facts : { ...validation.facts, purchasePrice: savedFacts.purchasePrice };
+    const isSaved = onSave(next);
+    if (isSaved) setDraft(draftFromFacts(next));
     setMessage(isSaved ? { text: SAVED_MESSAGE, isProblem: false } : { text: STORAGE_REFUSED_MESSAGE, isProblem: true });
   };
 
@@ -180,7 +183,7 @@ function FactsForm({ savedFacts, synced, onSave, onClear }: FactsFormProps) {
   return (
     <form onSubmit={handleSubmit} noValidate aria-labelledby={SECTION_TITLE_ID}>
       <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-x-5 gap-y-5">
-        {FIELDS.map((spec) => (
+        {FIELDS.filter(({ key }) => asksPrice || key !== "purchasePrice").map((spec) => (
           <FactField
             key={spec.key}
             spec={spec}
@@ -214,6 +217,8 @@ interface PropertyFactsEditorProps {
   synced?: SyncedFacts;
   /** The property is kept in this browser, so there is no sync to speak of. */
   isOwnHome?: boolean;
+  /** False where HomeNumbers asks what they paid. */
+  asksPrice?: boolean;
 }
 
 const NO_SYNCED_FACTS: SyncedFacts = {};
@@ -223,7 +228,7 @@ const DESCRIPTION = {
   synced: `Fill in what the update did not give. These details are ${KEPT_HERE} A loaded value always takes the place of yours.`,
 } as const;
 
-export default function PropertyFactsEditor({ propertyId, propertyLabel = null, synced = NO_SYNCED_FACTS, isOwnHome = false }: PropertyFactsEditorProps) {
+export default function PropertyFactsEditor({ propertyId, propertyLabel = null, synced = NO_SYNCED_FACTS, isOwnHome = false, asksPrice = true }: PropertyFactsEditorProps) {
   const { facts, isLoaded, save, clear } = usePropertyFacts(propertyId);
 
   return (
@@ -241,7 +246,7 @@ export default function PropertyFactsEditor({ propertyId, propertyLabel = null, 
       ) : !isLoaded ? (
         <LoadingState label="Loading the details saved in this browser" lines={2} />
       ) : (
-        <FactsForm key={propertyId} savedFacts={facts} synced={synced} onSave={save} onClear={clear} />
+        <FactsForm key={propertyId} savedFacts={facts} synced={synced} asksPrice={asksPrice} onSave={save} onClear={clear} />
       )}
     </div>
   );

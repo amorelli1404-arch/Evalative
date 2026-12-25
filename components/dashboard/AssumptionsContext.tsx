@@ -34,7 +34,7 @@ import {
   describeConnectError,
 } from "../../lib/api/client";
 import { useAccountService } from "../../lib/api/accountService";
-import { PORTFOLIO_KEY, PROPERTIES_KEY, useMarketIntelligence, useProperty, usePropertyMarketData } from "../../lib/api/hooks";
+import { PORTFOLIO_KEY, PROPERTIES_KEY, PROPERTY_DETAIL_KEY, useMarketIntelligence, useProperty, usePropertyMarketData } from "../../lib/api/hooks";
 import {
   DEFAULT_ASSUMPTIONS,
   calculateFinancing,
@@ -48,7 +48,7 @@ import {
 } from "../../lib/premiumTypes";
 import { SAMPLE_COMPS } from "../../lib/sampleData";
 import { excludeComps, readExcludedComps, writeExcludedComps } from "../../lib/compExclusions";
-import { applyLiveFigures, clampAssumptions, readLiveFigures, writeLiveFigures, type LiveFigures } from "../../lib/assumptionStorage";
+import { applyLiveFigures, clampAssumptions, keepOwed, readLiveFigures, writeLiveFigures, type LiveFigures } from "../../lib/assumptionStorage";
 import { afterAdding, isAnswerAbout } from "../../lib/addedHome";
 import { latestRentEstimate, type RentEstimate } from "../../lib/rentEstimate";
 import { browserStore, usePersistedAssumptions } from "./usePersistedAssumptions";
@@ -144,7 +144,11 @@ export interface ConnectedPropertyValue {
   isSyncStalled: boolean;
   /** Ask the backend for the connected property (and its market data) again. */
   retryLoad: () => void;
-  connect: (input: CreatePropertyInput) => Promise<void>;
+  /** The home that was added, whatever its lookup found; null when it could not be added (see connectError). */
+  connect: (input: CreatePropertyInput) => Promise<Property | null>;
+  /** The home added by its address on this visit, until its next step is done or put off. */
+  addedId: string | null;
+  closeAdded: () => void;
   /** Make an already-saved property the one the workspace analyses. */
   open: (propertyId: string) => void;
   /** Return to the sample property and its own numbers. */
@@ -192,6 +196,7 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
 
   const [isConnecting, setIsConnecting] = useState(false);
   const [connectError, setConnectError] = useState<string | null>(null);
+  const [addedId, setAddedId] = useState<string | null>(null);
   const seededForPropertyIdRef = useRef<string | null>(null);
   const seededFromRef = useRef<PropertyMarketData | null>(null);
 
@@ -223,7 +228,8 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
     seededForPropertyIdRef.current = propertyId;
     seededFromRef.current = marketData;
 
-    setAssumptions(takeLiveFigures(propertyId, liveFiguresFrom(property, marketData), handledRef.current.typed));
+    const withLive = takeLiveFigures(propertyId, liveFiguresFrom(property, marketData), handledRef.current.typed);
+    setAssumptions((prev) => keepOwed(prev, withLive(prev), property.estimated_mortgage_balance));
     setComps(excludeComps(toCompProperties(marketData.comparables), readExcludedComps(browserStore, propertyId)));
   }, [propertyId, property, marketData, setAssumptions]);
 
@@ -273,24 +279,30 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
     const openWhenAsked = latestRef.current.propertyId;
     try {
       const created = await createProperty(latestRef.current.getToken, input);
+      // Its answer is here already, so the page does not wait for it a second time.
+      await mutate([PROPERTY_DETAIL_KEY, created.id], created, { revalidate: false });
       const next = afterAdding(created.id, openWhenAsked, latestRef.current.propertyId);
+      if (next !== "leave") setAddedId(created.id);
       if (next === "open") show(created.id);
       if (next === "reload") latestRef.current.retryLoad();
       refreshLists();
+      return created;
     } catch (err) {
       setConnectError(describeConnectError(err));
       // Without an answer the home may be saved all the same: the lists know.
       if (!(err instanceof ApiError)) refreshLists();
+      return null;
     } finally {
       setIsConnecting(false);
     }
-  }, [show, refreshLists]);
+  }, [show, refreshLists, mutate]);
 
   const open = useCallback((id: string) => {
     if (id !== latestRef.current.propertyId) show(id);
   }, [show]);
 
   const disconnect = useCallback(() => show(null), [show]);
+  const closeAdded = useCallback(() => setAddedId(null), []);
 
   const wasTyped = useCallback((key: AssumptionKey) => handledRef.current.typed.has(key), []);
   const wasReset = useCallback(() => handledRef.current.isReset, []);
@@ -354,9 +366,11 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
     isSyncStalled,
     retryLoad,
     connect,
+    addedId,
+    closeAdded,
     open,
     disconnect,
-  }), [propertyId, property, marketData, rentEstimate, isConnecting, syncStatus, connectError, loadError, canRetryLoad, marketDataError, isLoadingProperty, isSyncStalled, retryLoad, connect, open, disconnect]);
+  }), [propertyId, property, marketData, rentEstimate, isConnecting, syncStatus, connectError, loadError, canRetryLoad, marketDataError, isLoadingProperty, isSyncStalled, retryLoad, connect, addedId, closeAdded, open, disconnect]);
 
   return (
     <ConnectedPropertyContext.Provider value={connectedProperty}>

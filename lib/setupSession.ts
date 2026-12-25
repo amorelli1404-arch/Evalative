@@ -46,8 +46,9 @@ export function writeSetupSession(store: Pick<Storage, "setItem">, accountId: st
 export type SetupDisplay = "steps" | "offer" | "none";
 
 export function setupDisplay(input: { status: WorkspaceProfile["onboarding"]["status"]; homeCount: number; isOpen: boolean; isAccountUnavailable: boolean }): SetupDisplay {
-  if (input.status === "started" && input.isOpen) return "steps";
   if (input.status === "done" || input.status === "dismissed") return "none";
+  // Also before the first step is finished: that step is what adds the home.
+  if (input.isOpen) return "steps";
   // An account that could not be read may well have homes.
   return input.homeCount === 0 && !input.isAccountUnavailable ? "steps" : "offer";
 }

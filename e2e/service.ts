@@ -98,6 +98,9 @@ export async function answerForTheService(page: Page, { adding = ["found"], upda
       case "POST /properties": return add(route);
       case "GET /properties/{id}": return homes.length ? answer(route, 200, homes[0]) : answer(route, 404, { detail: "This home was not found." });
       case "POST /properties/{id}/resync": return update(route);
+      case "PATCH /properties/{id}/mortgage-info":
+        homes = homes.map((one) => ({ ...one, ...request.postDataJSON() }));
+        return answer(route, 200, homes[0]);
       case "GET /properties/{id}/market-data": return answer(route, 200, marketData(value));
       case "GET /properties/{id}/market-intelligence": return answer(route, 200, marketIntelligence(rent));
       case "GET /portfolio": return answer(route, 200, portfolio(homes, value));

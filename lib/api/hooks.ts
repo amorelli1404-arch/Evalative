@@ -52,6 +52,7 @@ import { withAllNotificationsRead, withNotificationRead } from "../notifications
 
 /** Cache keys of the account-wide lists, for re-reading them after a change made elsewhere. */
 export const PROPERTIES_KEY = "properties:list";
+export const PROPERTY_DETAIL_KEY = "properties:detail";
 export const PORTFOLIO_KEY = "portfolio:summary";
 
 /** A failed request is asked again this many times, then the error stands until the user retries. */
@@ -111,7 +112,7 @@ export function useProperty(propertyId: string | undefined) {
   const elapsedInWindow = () => (pollWindowRef.current.key === windowKey ? Date.now() - pollWindowRef.current.startedAt : 0);
 
   const { data, error, isLoading, isValidating, mutate } = useAccountRequest<Property>(
-    propertyId ? ["properties:detail", propertyId] : null,
+    propertyId ? [PROPERTY_DETAIL_KEY, propertyId] : null,
     (getToken) => getProperty(getToken, propertyId as string),
     {
       dedupingInterval: SYNC_POLL_DEDUPING_MS,

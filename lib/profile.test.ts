@@ -12,7 +12,7 @@ describe("parseProfile", () => {
     expect(parseProfile(JSON.stringify(profile))).toEqual(profile);
   });
   test("drops only the fields it cannot use", () => {
-    const parsed = parseProfile(JSON.stringify({ preferredName: "  Jo \n Ann ", ownership: "toString", objectives: ["rent", "rent", "x", 3], onboarding: { status: "constructor", step: "name" } }));
+    const parsed = parseProfile(JSON.stringify({ preferredName: "  Jo \n Ann ", ownership: "toString", objectives: ["rent", "rent", "x", 3], onboarding: { status: "constructor", step: "property" } }));
     expect(parsed).toEqual({ ...EMPTY_PROFILE, preferredName: "Jo Ann", objectives: ["rent"] });
   });
 });

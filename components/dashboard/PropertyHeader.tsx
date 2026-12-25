@@ -16,7 +16,7 @@
  */
 
 import dynamic from "next/dynamic";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import { prefersReducedMotion, scrollBehaviorFor } from "../../lib/motion";
 import { DEMO_SUBJECT } from "../../lib/demo/demoSubject";
 import { DEFAULT_ASSUMPTIONS } from "../../lib/premiumTypes";
@@ -26,6 +26,7 @@ import { askingPriceProvenance, describeFacts, livingAreaProvenance, mergeFacts,
 import { roundEstimate, type InvestmentAssessment } from "../../lib/workspaceAnalytics";
 import AnimatedNumber from "./AnimatedNumber";
 import { useAssumptions } from "./AssumptionsContext";
+import AddedHome from "./addhome/AddedHome";
 import ConnectPropertyCard, { focusAddressForm } from "./ConnectPropertyCard";
 import { RATING_COPY, RELIABILITY_COPY } from "./InvestmentAssessmentPanel";
 import ProvenanceTag from "./ProvenanceTag";
@@ -300,6 +301,13 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
   const [isFormOpen, setIsFormOpen] = useState(false);
   const isSample = propertyId === null && ownRecord === null;
   const { canConnect } = useWorkspace();
+  const [addedNotice, setAddedNotice] = useState("");
+  const addedNoticeRef = useRef<HTMLParagraphElement>(null);
+  const closeAdded = (message: string) => {
+    setIsFormOpen(false);
+    setAddedNotice(message);
+    window.requestAnimationFrame(() => addedNoticeRef.current?.focus());
+  };
   const openForm = () => {
     setIsFormOpen(true);
     focusAddressForm();
@@ -378,9 +386,12 @@ export default function PropertyHeader({ assessment, onNavigate, onShowAssessmen
         </Collapse>
       )}
 
-      {evidence.status === "syncing" && !connectedProperty.loadError && !connectedProperty.isSyncStalled && (
+      {connectedProperty.addedId !== null && <div className="mt-3"><AddedHome onClosed={closeAdded} /></div>}
+      <p ref={addedNoticeRef} role="status" tabIndex={-1} className={addedNotice === "" ? "sr-only" : "no-print mt-3 px-1"} style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{addedNotice}</p>
+
+      {evidence.status === "syncing" && connectedProperty.addedId === null && !connectedProperty.loadError && !connectedProperty.isSyncStalled && (
         <Notice role="status" tone="accent" title="Loading live data for this address" className="mt-3">
-          The computer estimate, size, similar listings and today&apos;s mortgage rate can take a minute. The figures update on their own when they arrive.
+          The estimated value, rent, size and similar homes can take a minute. The figures update on their own when they arrive.
         </Notice>
       )}
     </section>

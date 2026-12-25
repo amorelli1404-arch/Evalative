@@ -23,13 +23,12 @@ const openAccount = async (page: Page, context: BrowserContext, view = "") => {
   await page.goto(`/dashboard${view}`, { waitUntil: "load" });
 };
 const addHome = async (page: Page) => {
-  const form = page.getByRole("form", { name: "Connect a property" });
-  await form.getByLabel("Street address").fill(ADDRESS.street);
-  await form.getByLabel("City").fill(ADDRESS.city);
-  await form.getByLabel("State").selectOption(ADDRESS.state);
-  await form.getByLabel("ZIP code").fill(ADDRESS.zip);
-  await form.getByRole("button", { name: "Connect property" }).click();
+  const form = page.getByRole("form", { name: "Add a home by its address" });
+  await form.getByLabel("Address").fill(ONE_LINE);
+  await form.getByRole("button", { name: "Find this home" }).click();
 };
+const ONE_LINE = `${ADDRESS.street}, ${ADDRESS.city}, ${ADDRESS.state} ${ADDRESS.zip}`;
+const setup = (page: Page) => page.getByRole("region", { name: /, step \d of 6$/ });
 const card = (page: Page) => page.getByRole("region", { name: ADDRESS.street });
 const dollars = (value: number) => `$${value.toLocaleString("en-US")}`;
 
@@ -69,6 +68,73 @@ test("adding a home by its address opens it with its own figures", async ({ page
   expect(asked.filter((call) => call === "POST /properties")).toHaveLength(1);
 });
 
+test("a new account starts with the address, sees what was found, then adds its own numbers", async ({ page, context }) => {
+  const asked = await answerForTheService(page);
+  await openAccount(page, context);
+  // Nothing but the address is asked for first.
+  await expect(setup(page).getByRole("heading", { name: "Add a property" })).toBeVisible();
+  await expect(setup(page).getByRole("textbox")).toHaveCount(1);
+  await addHome(page);
+  await expect(setup(page).getByRole("heading", { name: `What we found for ${ADDRESS.street}` })).toBeFocused();
+  await expect(setup(page)).toContainText("$512,000");
+  await expect(setup(page)).toContainText(`${dollars(RENT)}/mo`);
+  await expect(setup(page)).toContainText("1,840 sq ft");
+  await setup(page).getByRole("button", { name: "Next: add your numbers" }).click();
+
+  await expect(setup(page).getByLabel("Value ($)")).toHaveValue("512,000");
+  await expect(setup(page).getByLabel("Monthly rent ($)")).toHaveValue("2,650");
+  await setup(page).getByLabel("What you still owe ($)").fill("210,000");
+  await setup(page).getByRole("button", { name: "Save and continue" }).click();
+  // The account takes the balance and the rate together.
+  await expect(setup(page).getByLabel("Interest rate (%)")).toBeFocused();
+  await setup(page).getByLabel("Interest rate (%)").fill("6.5");
+  await setup(page).getByRole("button", { name: "Save and continue" }).click();
+  await expect(setup(page).getByRole("heading", { name: "Your name" })).toBeVisible();
+  expect(asked.filter((call) => call === "PATCH /properties/{id}/mortgage-info")).toHaveLength(1);
+  expect(asked.filter((call) => call === "POST /properties")).toHaveLength(1);
+});
+
+test("a home can still be typed in by hand", async ({ page, context }) => {
+  await answerForTheService(page);
+  await openAccount(page, context);
+  await setup(page).getByRole("button", { name: "Enter it by hand instead" }).click();
+  await setup(page).getByLabel("Name or street address").fill("The lake house");
+  await setup(page).getByRole("button", { name: "Save and continue" }).click();
+  await expect(setup(page).getByLabel("Price, or what you think it is worth ($)")).toBeVisible();
+});
+
+test("an address nothing is found for stays in the form with the reason, on the dashboard too", async ({ page, context }) => {
+  await answerForTheService(page, { adding: ["not found", "found"] });
+  await openAccount(page, context);
+  await setup(page).getByRole("button", { name: "Finish later" }).click();
+  await addHome(page);
+  const form = page.getByRole("form", { name: "Add a home by its address" });
+  await expect(form).toHaveCount(1);
+  await expect(form.getByRole("alert")).toHaveText(NOT_FOUND);
+  await expect(form.getByLabel("Street address")).toHaveValue(ADDRESS.street);
+  await form.getByRole("button", { name: "Find this home" }).click();
+  const added = page.getByRole("region", { name: "The home you added" });
+  await expect(added.getByRole("heading", { name: "Now add your numbers" })).toBeVisible();
+  await added.getByRole("button", { name: "Not now" }).click();
+  await expect(added).toHaveCount(0);
+  await expect(page.getByText("You can add your numbers at any time under My Properties.")).toBeFocused();
+});
+
+test("an address that had to be guessed is checked before anything is looked up", async ({ page, context }) => {
+  const asked = await answerForTheService(page);
+  await openAccount(page, context, "?view=properties");
+  const form = page.getByRole("form", { name: "Add a home by its address" });
+  await form.getByLabel("Address").fill(`${ADDRESS.street} ${ADDRESS.city} ${ADDRESS.state}`);
+  await form.getByRole("button", { name: "Find this home" }).click();
+  await expect(form.getByRole("alert")).toHaveText("Check each part and fill in what is missing.");
+  await expect(form.getByLabel("City")).toHaveValue(ADDRESS.city);
+  await expect(form.getByLabel("ZIP code")).toBeFocused();
+  expect(asked).not.toContain("POST /properties");
+  await form.getByLabel("ZIP code").fill(ADDRESS.zip);
+  await form.getByRole("button", { name: "Find this home" }).click();
+  await expect(card(page)).toContainText("last updated Dec 3, 2026");
+});
+
 test("a home's analysis starts from its own rent estimate, not from the sample's rent", async ({ page, context }) => {
   await answerForTheService(page);
   await openAccount(page, context, "?view=properties");
@@ -103,9 +169,9 @@ test("a lost answer can be asked for again, and the home is there once", async (
   await answerForTheService(page, { adding: ["answer lost", "found"] });
   await openAccount(page, context, "?view=properties");
   await addHome(page);
-  const form = page.getByRole("form", { name: "Connect a property" });
+  const form = page.getByRole("form", { name: "Add a home by its address" });
   await expect(form.getByRole("alert")).toHaveText("The answer did not reach this page. Try again: the same address is never added twice.");
-  await form.getByRole("button", { name: "Connect property" }).click();
+  await form.getByRole("button", { name: "Find this home" }).click();
   await expect(card(page)).toContainText("last updated Dec 3, 2026");
 });
 
@@ -113,7 +179,7 @@ test("a full account says what to do, not to buy a plan nobody can buy", async (
   await answerForTheService(page, { adding: ["account full"] });
   await openAccount(page, context, "?view=properties");
   await addHome(page);
-  const alert = page.getByRole("form", { name: "Connect a property" }).getByRole("alert");
+  const alert = page.getByRole("form", { name: "Add a home by its address" }).getByRole("alert");
   await expect(alert).toContainText("Your account already has all the homes it can look up.");
   await expect(alert).not.toContainText(/upgrade|subscription/i);
 });

@@ -74,7 +74,7 @@ for (const plan of ["pro", "max"] as const) {
       const content = page.getByRole("region", { name: viewOf(view)?.label, exact: true }).first();
       await expect(content.locator("h1, h2").first(), view).toBeVisible();
       await expect(content.locator('[aria-busy="true"]'), view).toHaveCount(0);
-      await expect(page.getByLabel("Street address"), view).toHaveCount(0);
+      await expect(page.getByRole("form", { name: "Add a home by its address" }), view).toHaveCount(0);
       await expect(page.getByRole("button", { name: /^(connect|analyze your own)\b/i }), view).toHaveCount(0);
       await expect(page.getByRole("button", { name: /try (again|loading mine again)/i }), view).toHaveCount(0);
       expect(await content.innerText(), view).not.toMatch(NOT_FOR_A_SAMPLE);

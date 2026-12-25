@@ -95,6 +95,7 @@ export function useValuationEvidence(): ValuationEvidence {
   // Saved without a price, a browser-kept home still carries the model's starting one.
   const isUntouchedOwn = isOwn && !isFigureEntered("homeValue", assumptions.homeValue, ownRecord.confirmed);
 
+  // An estimate goes in by itself, so a starting figure that stands beside one was typed.
   const isUntouchedRent = !isFigureEntered("monthlyRent", assumptions.monthlyRent, ownRecord?.confirmed);
 
   return {
@@ -109,8 +110,8 @@ export function useValuationEvidence(): ValuationEvidence {
     compEstimate,
     usingRealAvm,
     isSampleData: !propertyId,
-    isStartingPrice: isUntouchedOwn || (Boolean(propertyId) && assumptions.homeValue === DEFAULT_ASSUMPTIONS.homeValue && avmValue !== assumptions.homeValue),
-    isStartingRent: isUntouchedRent && (isOwn || (isSynced && rentEstimate?.value !== assumptions.monthlyRent)),
+    isStartingPrice: isUntouchedOwn || (Boolean(propertyId) && assumptions.homeValue === DEFAULT_ASSUMPTIONS.homeValue && avmValue === null),
+    isStartingRent: isUntouchedRent && (isOwn || (isSynced && rentEstimate === null)),
     isStartingArea,
     isPriceFromValuation: usingRealAvm && avmValue === assumptions.homeValue,
     status,

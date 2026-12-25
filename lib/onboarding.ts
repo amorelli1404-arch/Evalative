@@ -10,7 +10,7 @@
 import { enteredFigures, type ConfirmableFigure, type ConfirmedFigures } from "./enteredFigures";
 import { localRow, type LocalProperty } from "./localPortfolio";
 import { DEFAULT_ASSUMPTIONS, type PropertyAssumptions } from "./premiumTypes";
-import { ONBOARDING_STEPS, type OnboardingStep } from "./profile";
+import { FIRST_STEP, ONBOARDING_STEPS, type OnboardingStep, type WorkspaceProfile } from "./profile";
 import { EMPTY_FACTS_DRAFT, FACT_LIMITS, validateFactsDraft, type EnteredFacts } from "./propertyFacts";
 import { formatMetricValue } from "./scenarioCompare";
 
@@ -18,15 +18,18 @@ import { formatMetricValue } from "./scenarioCompare";
 // The order of its steps
 // ---------------------------------------------------------------------------
 
-/** The step after (1) or before (-1). Finances are only asked for a home this setup added. */
+/** The step after (1) or before (-1). Finances are only asked for a home: one this setup added or one looked up by its address. */
 export function adjacentStep(step: OnboardingStep, direction: 1 | -1, hasHome: boolean): OnboardingStep {
   const steps = ONBOARDING_STEPS.filter((key) => hasHome || key !== "finances" || key === step);
   const index = steps.indexOf(step) + direction;
   return steps[Math.min(steps.length - 1, Math.max(0, index))];
 }
 
-/** Where a saved step resumes: finances mean nothing once their home is gone. */
-export const resumedStep = (step: OnboardingStep, hasHome: boolean): OnboardingStep => (step === "finances" && !hasHome ? "property" : step);
+/** Where the setup resumes: at its first step until it was started, and finances mean nothing once their home is gone. */
+export function resumedStep({ status, step }: WorkspaceProfile["onboarding"], hasHome: boolean): OnboardingStep {
+  if (status !== "started") return FIRST_STEP;
+  return step === "finances" && !hasHome ? "property" : step;
+}
 
 // ---------------------------------------------------------------------------
 // The home

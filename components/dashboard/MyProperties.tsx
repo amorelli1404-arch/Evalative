@@ -17,6 +17,11 @@ import { WORKSPACE_ANCHORS } from "../../lib/workspaceNav";
 import AccountNotice from "./AccountNotice";
 import { useConnectedProperty } from "./AssumptionsContext";
 import { Card } from "./cards";
+import { useRef, useState } from "react";
+import AddedHome from "./addhome/AddedHome";
+import HomeFound from "./addhome/HomeFound";
+import HomeNumbers from "./addhome/HomeNumbers";
+import Fold from "./Fold";
 import ConnectPropertyCard from "./ConnectPropertyCard";
 import PortfolioManager from "./PortfolioManager";
 import PropertyFactsEditor from "./PropertyFactsEditor";
@@ -58,6 +63,16 @@ export default function MyProperties(props: PanelProps) {
     yearBuilt: openProperty?.year_built,
   };
 
+  const isFound = openProperty?.data_sync_status === "synced";
+  // A failed lookup is corrected in the address form further down, which is where it was typed.
+  const isJustAdded = isFound && connectedProperty.addedId === openProperty.id;
+  const [addedNotice, setAddedNotice] = useState("");
+  const addedNoticeRef = useRef<HTMLParagraphElement>(null);
+  const closeAdded = (message: string) => {
+    setAddedNotice(message);
+    window.requestAnimationFrame(() => addedNoticeRef.current?.focus());
+  };
+
   const openRecord: OpenRecord = (record, view) => {
     workspace.openRecord(record.id);
     props.onNavigate(view);
@@ -87,6 +102,15 @@ export default function MyProperties(props: PanelProps) {
             onRemoved={() => { workspace.closeRecord(openProperty.id); void properties.refresh(); void portfolio.refresh(); }}
           />
         )}
+        <p ref={addedNoticeRef} role="status" tabIndex={-1} className={addedNotice === "" ? "sr-only" : ""} style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{addedNotice}</p>
+        {isJustAdded ? <AddedHome onClosed={closeAdded} /> : isFound && (
+          <Fold key={`numbers-${openProperty.id}`} title="Your numbers" detail={`The value, rent, mortgage and what you paid for ${openProperty.address_line1}`} headingLevel={3} className="no-print">
+            <div className="flex flex-col gap-6">
+              <HomeFound property={openProperty} />
+              <HomeNumbers property={openProperty} />
+            </div>
+          </Fold>
+        )}
         {records.length > 0 && <PropertyCollection onOpen={openRecord} />}
         {isLoading && <Skeleton label="Loading your saved properties" variant="cards" columns={records.length > 0 ? 1 : 3} />}
         {!isLoading && records.length === 0 && accountStatus === "ready" && <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>You have no properties yet. Add one by address below, or save one with your own figures. Properties you add will be listed here.</p>}
@@ -103,7 +127,7 @@ export default function MyProperties(props: PanelProps) {
       )}
       <SavedProperties isMainAction={!canConnect} />
 
-      <PropertyFactsEditor propertyId={open.id} propertyLabel={open.title} synced={syncedFacts} isOwnHome={open.ownRecord !== null} />
+      <PropertyFactsEditor propertyId={open.id} propertyLabel={open.title} synced={syncedFacts} isOwnHome={open.ownRecord !== null} asksPrice={!isFound} />
 
       <div id={WORKSPACE_ANCHORS.portfolio} className="ws-anchor">
         <PortfolioManager />

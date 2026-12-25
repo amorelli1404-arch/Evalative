@@ -8,10 +8,12 @@
  */
 
 import { useState } from "react";
+import type { Property } from "../../../lib/api/client";
 import type { LocalProperty } from "../../../lib/localPortfolio";
 import { summariseSetup } from "../../../lib/onboarding";
 import { MAX_PREFERRED_NAME, MAX_PROFILE_LOCATION, OBJECTIVES, OWNERSHIP, layoutForObjectives, tidyText, type Objective, type Ownership, type PropertyTypeOption } from "../../../lib/profile";
 import { HOME_WIDGETS, ROLE_LABEL, visibleWidgets } from "../../../lib/workspacePrefs";
+import HomeFound from "../addhome/HomeFound";
 import { SecondaryButton } from "../cards";
 import { COLORS, TYPE } from "../theme";
 import { PrimaryButton, StatRow } from "../ui";
@@ -108,21 +110,24 @@ export function WorkspaceStep(step: StepProps) {
 
 interface OverviewStepProps {
   home: LocalProperty | null;
+  /** The home looked up by its address, when none was typed in. */
+  lookedUp: Property | null;
   onBack: () => void;
   onFixHome: () => void;
   onOpenHome: (id: string) => void;
   onDone: () => void;
 }
 
-export function OverviewStep({ home, onBack, onFixHome, onOpenHome, onDone }: OverviewStepProps) {
+export function OverviewStep({ home, lookedUp, onBack, onFixHome, onOpenHome, onDone }: OverviewStepProps) {
   const { profile, name } = useProfile();
   const summary = home ? summariseSetup(home, readFactsOf(home.id), readConfirmedOf(home.id)) : null;
+  const homeId = home?.id ?? lookedUp?.id ?? null;
   return (
     <div className="flex flex-col gap-6">
       <div className="max-w-2xl">
         {name && <StatRow label="Name" value={name} />}
         <StatRow label="Goals" value={profile.objectives.length === 0 ? "None chosen" : profile.objectives.map((key) => OBJECTIVES[key].short).join(", ")} />
-        {home && <StatRow label="Property" value={home.name} />}
+        {homeId !== null && <StatRow label="Property" value={home?.name ?? lookedUp?.address_line1 ?? ""} />}
         {summary?.entered.map((line) => <StatRow key={line.label} label={line.label} value={line.value} />)}
       </div>
       {summary ? (
@@ -130,12 +135,12 @@ export function OverviewStep({ home, onBack, onFixHome, onOpenHome, onDone }: Ov
           <MissingFigures missing={summary.missing} onFix={onFixHome} />
           {summary.startingNote && <p style={NOTE}>{summary.startingNote}</p>}
         </div>
-      ) : (
-        <p className="max-w-2xl" style={NOTE}>You did not add a property with your own figures in this setup. You can add one from the dashboard at any time.</p>
+      ) : lookedUp ? <HomeFound property={lookedUp} /> : (
+        <p className="max-w-2xl" style={NOTE}>You did not add a property. You can add one from the dashboard at any time.</p>
       )}
       <div className="flex flex-wrap items-center gap-3">
-        {home && <PrimaryButton onClick={() => onOpenHome(home.id)}>Open my first overview</PrimaryButton>}
-        {home ? <SecondaryButton size="md" onClick={onDone}>Go to my dashboard</SecondaryButton> : <PrimaryButton onClick={onDone}>Go to my dashboard</PrimaryButton>}
+        {homeId !== null && <PrimaryButton onClick={() => onOpenHome(homeId)}>Open my first overview</PrimaryButton>}
+        {homeId !== null ? <SecondaryButton size="md" onClick={onDone}>Go to my dashboard</SecondaryButton> : <PrimaryButton onClick={onDone}>Go to my dashboard</PrimaryButton>}
         <SecondaryButton size="md" onClick={onBack}>Back</SecondaryButton>
       </div>
     </div>
