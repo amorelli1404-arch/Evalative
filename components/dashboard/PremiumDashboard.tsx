@@ -33,7 +33,6 @@ import { openFoldsAt } from "./Fold";
 import { LoadingState, StatusDot } from "./states";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { ViewTransition, WorkspaceMotion } from "./motion";
-import { STAGE_SLOT_ID } from "./home/stage/StageBackdrop";
 import WorkspaceTopBar, { AddHomeButton } from "./WorkspaceTopBar";
 import { BottomTabBar, PathFooter, ViewPills } from "./WorkspaceNavigation";
 import ClientsProvider from "./clients/ClientsProvider";
@@ -451,7 +450,6 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
   return (
     <div className="ws-root ws-frame ws-frame-width w-full" data-sidebar={isRail ? "rail" : "open"} style={{ minHeight: "100vh" }}>
       {/* Keyboard users can jump past the section list straight to the open section. */}
-      <div id={STAGE_SLOT_ID} className="no-print contents" />
       <a href={`#${CONTENT_ID}`} className="ws-skip no-print" style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}>
         Skip to the section content
       </a>
@@ -494,7 +492,7 @@ function WorkspaceShell({ tier, initialView, openingView }: { tier: DashboardTie
 
         <GuideInvitation isHere={activeTab === "home"} run={guide.run} onStart={guide.start} onDismissed={() => guide.buttonRef.current?.focus({ preventScroll: true })} />
 
-        <div ref={contentRef} id={CONTENT_ID} onFocus={keepFieldClear} tabIndex={-1} role="region" aria-label={viewOf(activeTab)?.label} className={`ws-anchor px-4 md:px-6 lg:px-0 pt-3 ${activeTab === "home" ? "lg:pt-0" : "lg:pt-1"} pb-2 lg:pb-16 print:!pb-0 ${READABLE_SECTIONS.includes(activeSection.key) ? "ws-readable" : ""}`} style={{ outline: "none" }}>
+        <div ref={contentRef} id={CONTENT_ID} onFocus={keepFieldClear} tabIndex={-1} role="region" aria-label={viewOf(activeTab)?.label} className={`ws-anchor ${activeTab === "home" ? "ws-home-content" : "px-4 md:px-6 pt-3 lg:pt-6"} pb-2 lg:pb-16 print:!pb-0 ${READABLE_SECTIONS.includes(activeSection.key) ? "ws-readable" : ""}`} style={{ outline: "none" }}>
           <ViewPills activeSection={activeSection} activeView={activeTab} tier={tier} isSidebarCollapsed={isRail} onSelect={navigate} />
 
           {/* The property overview shows the address as its heading; every other view is named here. */}

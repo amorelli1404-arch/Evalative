@@ -23,8 +23,7 @@ const SIDEBAR_SCREEN = "(min-width: 1024px)";
 /** The open sidebar and what the rail is narrower by, as in .ws-frame. */
 const OPEN_PX = 240;
 const RAIL_SHIFT_PX = OPEN_PX - 72;
-/** The panel's corners and padding: --ws-radius-panel and p-3 in Sidebar.tsx. */
-const PANEL_RADIUS = "14px";
+/** The sidebar's padding: p-3 in Sidebar.tsx. */
 const PANEL_PADDING_PX = 12;
 
 // The slide starts before the new width is painted; the server has nothing to slide.
@@ -73,7 +72,7 @@ function useRailSlide(hasSidebar: boolean, isRail: boolean): RefObject<HTMLDivEl
 
     const timing = { duration: DURATION_MS.slow, easing: EASING.layout };
     const animations = [column.animate([{ transform: `translateX(${from}px)` }, { transform: "none" }], timing)];
-    const cut = (right: number) => `inset(0 ${right}px 0 0 round ${PANEL_RADIUS})`;
+    const cut = (right: number) => `inset(0 ${right}px 0 0)`;
     // The rail keeps the open panel's width until the edge has passed, with its contents already in their place.
     const held = { width: `${OPEN_PX}px`, paddingRight: `${PANEL_PADDING_PX + RAIL_SHIFT_PX}px` };
     const sidebar = column.closest(".ws-frame")?.querySelector(".ws-sidebar");

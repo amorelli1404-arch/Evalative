@@ -144,7 +144,7 @@
   right: clamp(16px, 3vw, 40px);
   z-index: 1;
   border: 1px solid #3F5060;
-  background: rgba(11, 17, 24, 0.82);
+  background: rgba(10, 10, 10, 0.82);
   color: #F1F5F9;
 }
 .skip:hover {

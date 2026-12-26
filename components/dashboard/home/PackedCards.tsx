@@ -13,7 +13,7 @@ import { packCards } from "../../../lib/packCards";
 import styles from "./packedCards.module.css";
 
 /** Both as in packedCards.module.css. */
-const GAP_PX = 16;
+const GAP_PX = 0;
 const ROW_PX = 4;
 
 export interface PackedCard {

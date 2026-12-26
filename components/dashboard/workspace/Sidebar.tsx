@@ -46,12 +46,10 @@ interface SidebarProps {
   onAddProperty: () => void;
 }
 
-/** The fill behind the open item, with a short bar on its left edge; it slides from the last one to this one. */
+/** The fill behind the open item; it slides from the last one to this one. */
 function Marker({ place }: { place: string }) {
   return (
-    <motion.span layoutId="ws-view-marker" layoutDependency={place} aria-hidden="true" className="absolute inset-0 -z-10 overflow-hidden" style={{ backgroundColor: COLORS.accentSoft, borderRadius: "var(--ws-radius)" }} transition={MARKER_MOVE}>
-      <span className="absolute left-0 top-1/2 -translate-y-1/2" style={{ width: 3, height: 18, borderRadius: "0 2px 2px 0", backgroundColor: COLORS.accent }} />
-    </motion.span>
+    <motion.span layoutId="ws-view-marker" layoutDependency={place} aria-hidden="true" className="absolute inset-0 -z-10" style={{ backgroundColor: COLORS.accentSoft, borderRadius: "var(--ws-radius)" }} transition={MARKER_MOVE} />
   );
 }
 

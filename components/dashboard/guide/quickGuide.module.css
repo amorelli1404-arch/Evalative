@@ -27,7 +27,7 @@
   border: 2px solid var(--ws-accent);
   border-radius: var(--ws-radius-panel);
   /* A soft edge, then the rest of the page a shade darker: enough to lead the eye, not enough to hide anything. */
-  box-shadow: 0 0 0 5px rgba(140, 200, 239, 0.22), 0 0 0 200vmax rgba(5, 9, 13, 0.2);
+  box-shadow: 0 0 0 5px rgba(232, 232, 232, 0.22), 0 0 0 200vmax rgba(0, 0, 0, 0.35);
   pointer-events: none;
   animation: guide-in var(--ws-slow) var(--ws-ease);
 }
@@ -249,7 +249,12 @@
 }
 @media (min-width: 1024px) {
   .space {
-    padding-block: 0 var(--ws-gap);
+    padding: 0;
+  }
+  .invitation {
+    padding-inline: 24px 14px;
+    border-width: 0 0 1px;
+    border-radius: 0;
   }
 }
 

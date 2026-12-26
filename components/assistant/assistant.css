@@ -20,15 +20,15 @@
   --ask-foot: max(clamp(14px, 2vw, 28px), env(safe-area-inset-bottom));
 }
 .ask[data-tone="slate"] {
-  --ask-ground: #16212b;
-  --ask-raised: #1c2935;
-  --ask-line: #293744;
-  --ask-edge: #8d9ba9;
-  --ask-ink: #f1f5f9;
-  --ask-soft: #a4b1bf;
-  --ask-accent: #8cc8ef;
-  --ask-main: #8cc8ef;
-  --ask-on-main: #0b1118;
+  --ask-ground: #0e0e0e;
+  --ask-raised: #1c1c1c;
+  --ask-line: #282828;
+  --ask-edge: #8f8f8f;
+  --ask-ink: #fafafa;
+  --ask-soft: #b8b8b8;
+  --ask-accent: #e8e8e8;
+  --ask-main: #e8e8e8;
+  --ask-on-main: #0a0a0a;
   --ask-text: var(--font-inter), ui-sans-serif, system-ui, sans-serif;
 }
 

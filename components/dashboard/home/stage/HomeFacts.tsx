@@ -19,7 +19,7 @@ function FigureText({ figure, isMarkedAbove, children }: { figure: KeyFigure; is
   const isKnown = figure.value !== null;
   return (
     <>
-      <span className="flex items-center justify-between gap-3" style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>{figure.label}{children}</span>
+      <span className="flex items-center justify-between gap-3" style={{ ...TYPE.body, fontWeight: 500, color: COLORS.inkMuted }}>{figure.label}{children}</span>
       <span className="mt-1 block">
         <span className="block max-md:!text-[1.375rem]" style={{ ...TYPE.heroFigure, color: isKnown ? figure.color ?? COLORS.ink : COLORS.inkMuted }}>
           {figure.value === null ? "Not known" : <FitFigure className="inline-block" text={figure.format(figure.value)}><AnimatedNumber value={figure.value} format={figure.format} /></FitFigure>}
@@ -40,14 +40,14 @@ function FigureText({ figure, isMarkedAbove, children }: { figure: KeyFigure; is
 function Figure({ figure, isMarkedAbove }: { figure: KeyFigure; isMarkedAbove: boolean }) {
   if (figure.add) {
     return (
-      <div className="py-3">
+      <div className="ws-kpi">
         <FigureText figure={figure} isMarkedAbove={isMarkedAbove} />
         <SecondaryButton size="md" onClick={figure.add.onAdd} className="no-print mt-3">{figure.add.label}<span className="sr-only"> to see {figure.label.toLowerCase()}</span></SecondaryButton>
       </div>
     );
   }
   return (
-    <button type="button" onClick={figure.onOpen} className="ws-card flex h-full w-full flex-col justify-start py-2.5 text-left md:py-3">
+    <button type="button" onClick={figure.onOpen} className="ws-card ws-kpi flex h-full w-full flex-col justify-start text-left">
       <FigureText figure={figure} isMarkedAbove={isMarkedAbove}><span aria-hidden="true" className="ws-card-arrow no-print shrink-0"><Icon name="chevron" size={16} /></span></FigureText>
       <span className="sr-only">. {figure.opens}</span>
     </button>
@@ -60,14 +60,14 @@ export function FactsPanel({ figures, basis }: { figures: readonly KeyFigure[]; 
   const isAllSample = figures.every(({ value, kind, source }) => value !== null && kind === "sample" && !source);
   return (
     <section aria-labelledby="facts-title" className="ws-glass ws-stage-card ws-stage-facts ws-in-side ws-home-part" style={{ animationDelay: "var(--ws-step)" }}>
-      <div className="flex flex-wrap items-baseline justify-between gap-x-3">
+      <div className="ws-facts-head flex flex-wrap items-baseline justify-between gap-x-3">
         <h3 id="facts-title" style={{ ...TYPE.subTitle, color: COLORS.ink }}>Key figures</h3>
         {isAllSample && <span className="md:hidden" style={TYPE.body}><FigureMark kind="sample" /></span>}
       </div>
-      <ul className="mt-2 grid grid-flow-row-dense grid-cols-2 gap-x-4 md:gap-x-6 xl:grid-cols-4">
-        {figures.map((figure) => <li key={figure.key} className={`min-w-0 ${figure.add ? "col-span-2 md:col-span-1" : ""}`} style={{ containerType: "inline-size", borderTop: `1px solid ${COLORS.hairline}` }}><Figure figure={figure} isMarkedAbove={isAllSample} /></li>)}
+      <ul className="ws-cells grid grid-flow-row-dense grid-cols-2 xl:grid-cols-4">
+        {figures.map((figure) => <li key={figure.key} className={`min-w-0 ${figure.add ? "col-span-2 md:col-span-1" : ""}`} style={{ containerType: "inline-size" }}><Figure figure={figure} isMarkedAbove={isAllSample} /></li>)}
       </ul>
-      {basis && <p className="mt-1" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{basis}</p>}
+      {basis && <p className="ws-facts-basis" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{basis}</p>}
     </section>
   );
 }

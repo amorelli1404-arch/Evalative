@@ -1,9 +1,10 @@
 /**
  * components/dashboard/theme.ts
  *
- * The property workspace's own identity: rounded panels on a deep slate,
- * soft neutral type, one restrained sky-blue accent, green for gains, red
- * for risk and amber for caution and sample data. Inter with tabular figures
+ * The property workspace's own identity: one near-black sheet divided by thin
+ * lines, white and gray type, a white main action, and color only where it
+ * means something: green for gains, red for risk, amber for caution and sample
+ * data, the company's gold for the years ahead. Inter with tabular figures
  * for everything that is read or compared; the serif of the wordmark only for
  * the person's name and the names of their homes.
  *
@@ -34,46 +35,46 @@ export const FONT_FAMILY = { name: SERIF, display: INTER, body: INTER, mono: INT
 
 export const COLORS = {
   // Surfaces, darkest to lightest.
-  canvas: "#0B1118",
+  canvas: "#0A0A0A",
   /** The sidebar and the top bar: one step off the canvas, one below a card. */
-  sidebar: "#111A23",
-  paper: "#16212B",
-  raised: "#1C2935",
+  sidebar: "#0B0B0B",
+  paper: "#0E0E0E",
+  raised: "#1C1C1C",
   /** A block set into a card. */
-  inset: "#121C25",
+  inset: "#131313",
   // Row and nav hover: one step up from `paper`, one below `raised`.
-  hover: "#19252F",
+  hover: "#161616",
   // Lines -- thin separators instead of boxed cards. Too faint to be the
   // only edge of a control; fields use `inkFaint`.
-  hairline: "#293744",
-  lineStrong: "#3F5060",
+  hairline: "#282828",
+  lineStrong: "#474747",
   // Type.
-  ink: "#F1F5F9",
-  inkMuted: "#B4C0CC",
+  ink: "#FAFAFA",
+  inkMuted: "#B8B8B8",
   // Lightest tone still readable as small text: 4.5:1 or better on canvas, paper and raised.
-  inkFaint: "#9BA9B6",
-  // The one brand colour: active navigation, focus, links, primary actions,
-  // value ranges and the user's own assumptions. Never good or bad.
-  accent: "#8CC8EF",
+  inkFaint: "#9E9E9E",
+  // White: active navigation, focus, links, primary actions, value ranges
+  // and the user's own assumptions. Never good or bad.
+  accent: "#E8E8E8",
   /** The accent under the pointer. */
-  accentStrong: "#A9D7F5",
-  accentSoft: "#17303F",
+  accentStrong: "#FFFFFF",
+  accentSoft: "#242424",
   // Gains.
   moss: "#55C99A",
-  mossSoft: "#143028",
+  mossSoft: "#122A21",
   // Fills and marks only: too dark for text.
   forest: "#3F8E6E",
   // Caution and sample data.
   ochre: "#E9B66D",
-  ochreSoft: "#31281A",
+  ochreSoft: "#2B2316",
   // The first screen's warm light, from the company's gold: the dial, the years ahead, marks over the photo. Never a judgment.
   gold: "#F0BC5E",
   goldLight: "#F9DFAE",
   // Risk.
   clay: "#F08080",
-  claySoft: "#372122",
-  slate: "#9BA8B5",
-  slateSoft: "#1C2935",
+  claySoft: "#331D1D",
+  slate: "#9E9E9E",
+  slateSoft: "#1C1C1C",
 } as const;
 
 export const SENTIMENT_STYLE: Record<VerdictSentiment, { fg: string; bg: string; label: string; symbol: string }> = {

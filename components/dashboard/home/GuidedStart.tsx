@@ -40,7 +40,7 @@ export default function GuidedStart({ tier, onNavigate, answersFor }: GuidedStar
   };
   return (
     <section aria-labelledby="guided-start-title" className="ws-glass ws-stage-card ws-stage-tools no-print">
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-x-6">
+      <div className="ws-sheet-head flex flex-wrap items-center justify-between gap-x-6">
         <div className="flex flex-wrap items-baseline gap-x-4">
           <h2 id="guided-start-title" style={{ ...TYPE.subTitle, color: COLORS.ink }}>{GUIDE_QUESTION}</h2>
           {intro && <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>{intro}</p>}

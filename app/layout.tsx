@@ -6,6 +6,7 @@ import Assistant from "../components/assistant/Assistant";
 import { CLERK_APPEARANCE } from "../lib/clerk-appearance";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_SOCIAL_DESCRIPTION, SITE_TITLE, SITE_URL } from "../lib/site";
 import "./globals.css";
+import "../components/dashboard/sheet.css";
 
 // Every typeface is in the repository (public/fonts, latin, SIL OFL), so a
 // build never waits for Google: next/font/google 14 fails whenever Google answers with a font address

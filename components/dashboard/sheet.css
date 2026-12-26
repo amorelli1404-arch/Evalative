@@ -1,0 +1,262 @@
+/* ---------------------------------------------------------------------
+ * The dashboard as one sheet: the sidebar, the top bar and the sections of
+ * the home page stand edge to edge, and a thin line is all that is between
+ * them. No gaps, no floating boxes. On screen only; printed pages keep the
+ * layout of app/globals.css.
+ * ------------------------------------------------------------------- */
+@media screen {
+  /* The frame */
+  @media (min-width: 1024px) {
+    .ws-bar-panel {
+      border-width: 0 0 1px;
+      border-radius: 0;
+    }
+    .ws-sidebar {
+      border-width: 0 1px 0 0;
+      border-radius: 0;
+    }
+  }
+  /* A window wider than the frame: the sheet keeps its edges. */
+  @media (min-width: 1681px) {
+    .ws-frame {
+      border-inline: 1px solid var(--ws-line);
+    }
+  }
+
+  /* Cells side by side with a line between them. The lines at the outer edge are pulled out of sight. */
+  .ws-cells {
+    margin: -1px 0 0 -1px;
+  }
+  .ws-cells > * {
+    border-top: 1px solid var(--ws-line);
+    border-left: 1px solid var(--ws-line);
+  }
+  .ws-cells .ws-panel {
+    border: 0;
+    border-radius: 0;
+  }
+  /* The ring stays inside a cell, where its neighbour cannot cover it. */
+  .ws-cells > * > button:focus-visible {
+    outline-offset: -3px;
+  }
+  .ws-cells > * > button:hover {
+    background-color: var(--ws-hover);
+  }
+
+  /* The home page */
+  .ws-overview {
+    --ws-pad: 16px;
+    gap: 0;
+    overflow-x: clip;
+  }
+  @media (min-width: 768px) {
+    .ws-overview {
+      --ws-pad: 24px;
+    }
+  }
+  .ws-home-content > nav {
+    margin: 0;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--ws-line);
+  }
+  .ws-overview > .ws-panel,
+  .ws-overview > .ws-cells,
+  .ws-overview > div > nav.ws-panel,
+  .ws-overview [data-card] > * {
+    border-width: 0 0 1px;
+    border-style: solid;
+    border-color: var(--ws-line);
+    border-radius: 0;
+  }
+  .ws-overview > .ws-panel,
+  .ws-overview [data-card] > * {
+    padding: 20px var(--ws-pad);
+    background-color: var(--ws-canvas);
+  }
+  .ws-overview .ws-cells .ws-panel {
+    padding: 20px var(--ws-pad);
+    background-color: var(--ws-canvas);
+  }
+  .ws-overview .ws-cells .ws-panel:hover {
+    background-color: var(--ws-hover);
+    box-shadow: none;
+  }
+  /* A section that is only a wrapper around its card has one frame, not two. */
+  .ws-overview [data-card] > :not(.ws-panel) > .ws-panel {
+    padding: 0;
+    background-color: transparent;
+    border: 0;
+  }
+  .ws-overview .ws-fold {
+    border-bottom: 1px solid var(--ws-line);
+  }
+  .ws-overview .ws-fold > .ws-fold-head {
+    padding-inline: var(--ws-pad);
+    background-color: var(--ws-canvas);
+    border: 0;
+    border-radius: 0;
+  }
+  .ws-overview .ws-fold > .ws-fold-head:hover {
+    background-color: var(--ws-hover);
+  }
+  .ws-overview .ws-statement > .ws-fold-body {
+    padding: 0 var(--ws-pad) 20px;
+  }
+
+  .ws-stage {
+    display: grid;
+    position: relative;
+    isolation: isolate;
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .ws-stage-card {
+    padding: 20px var(--ws-pad);
+    border: 0 solid var(--ws-line);
+    border-bottom-width: 1px;
+    border-radius: 0;
+  }
+  .ws-stage-card.ws-glass {
+    background-color: var(--ws-canvas);
+  }
+
+  /* The home's name, over its photo */
+  .ws-stage-header.ws-stage-card {
+    padding-top: 144px;
+    background-color: transparent;
+  }
+  @media (max-width: 767.98px) {
+    .ws-backdrop-photo {
+      height: 220px;
+      object-position: 62% 70%;
+    }
+  }
+  @media (min-width: 768px) {
+    .ws-stage {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      align-items: stretch;
+    }
+    .ws-stage-header.ws-stage-card {
+      min-height: 208px;
+      padding-block: 28px;
+      justify-content: flex-end;
+    }
+    /* Links and outlined buttons need a ground of their own on the bright side of a photo. */
+    .ws-stage-actions {
+      padding: 10px 12px 10px 10px;
+      background-color: var(--ws-glass);
+      border: 1px solid var(--ws-line);
+      border-radius: calc(var(--ws-radius) + 4px);
+    }
+  }
+  @media (min-width: 1280px) {
+    .ws-stage {
+      grid-template-columns: minmax(290px, 330px) minmax(0, 1fr) minmax(300px, 340px);
+    }
+    .ws-stage-header.ws-stage-card {
+      justify-content: space-between;
+    }
+  }
+
+  /* The key figures */
+  .ws-stage-facts.ws-stage-card {
+    overflow: hidden;
+    padding: 0;
+  }
+  .ws-facts-head {
+    padding: 14px var(--ws-pad);
+    border-bottom: 1px solid var(--ws-line);
+  }
+  .ws-facts-basis {
+    padding: 12px var(--ws-pad);
+    border-top: 1px solid var(--ws-line);
+  }
+  .ws-kpi {
+    padding: 16px var(--ws-pad);
+  }
+  @media (min-width: 768px) {
+    .ws-kpi {
+      padding-block: 20px 22px;
+    }
+    .ws-facts-head {
+      padding-block: 12px;
+    }
+  }
+
+  /* The four decisions */
+  .ws-stage-tools.ws-stage-card {
+    overflow: hidden;
+    padding: 0;
+  }
+  .ws-sheet-head {
+    padding: 14px var(--ws-pad);
+    border-bottom: 1px solid var(--ws-line);
+  }
+  .ws-stage-tools .ws-decision-rows {
+    gap: 0;
+    margin: -1px 0 0 -1px;
+  }
+  .ws-stage-tools .ws-decision-rows > li {
+    margin-bottom: 0;
+    border-top: 1px solid var(--ws-line);
+    border-left: 1px solid var(--ws-line);
+  }
+  .ws-stage-tools .ws-stage-well {
+    padding: 18px var(--ws-pad);
+    background-color: transparent;
+    border: 0;
+    border-radius: 0;
+  }
+  .ws-stage-tools .ws-stage-well:hover {
+    background-color: var(--ws-hover);
+  }
+  .ws-stage-tools .ws-stage-well:focus-visible {
+    outline-offset: -3px;
+  }
+
+  /* Its place, the ten years ahead and what is owned: columns as tall as the tallest, with one line under them */
+  @media (min-width: 768px) {
+    .ws-stage-left {
+      border-right: 1px solid var(--ws-line);
+    }
+    .ws-stage-left,
+    .ws-stage-right {
+      border-bottom: 1px solid var(--ws-line);
+    }
+    .ws-stage-left > :last-child,
+    .ws-stage-right > :last-child {
+      border-bottom: 0;
+    }
+    .ws-stage--empty .ws-stage-left {
+      grid-column: 1 / -1;
+      border-right: 0;
+    }
+  }
+  @media (min-width: 1280px) {
+    .ws-stage-right {
+      border-left: 1px solid var(--ws-line);
+    }
+  }
+
+  /* The sections below, in two columns with a line down the middle */
+  @media (min-width: 1024px) {
+    .ws-overview .ws-home-panels {
+      position: relative;
+      isolation: isolate;
+    }
+    .ws-overview .ws-home-panels::before {
+      content: "";
+      position: absolute;
+      inset-block: 0;
+      left: 50%;
+      width: 1px;
+      background-color: var(--ws-line);
+    }
+    /* A full-width section covers the line for as many rows as it takes. */
+    .ws-overview .ws-home-panels > [data-wide="true"] {
+      position: relative;
+      z-index: 1;
+      align-self: stretch;
+      background-color: var(--ws-canvas);
+    }
+  }
+}

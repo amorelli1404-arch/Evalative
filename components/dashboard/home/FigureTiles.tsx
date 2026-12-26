@@ -69,7 +69,7 @@ export default function FigureTiles({ records, onNavigate }: { records: readonly
   if (records.length < 2) return null;
   const tiles = portfolioTiles(records, onNavigate);
   return (
-    <ul aria-label="All your properties in figures" className="grid grid-cols-2 xl:grid-cols-4 gap-4">
+    <ul aria-label="All your properties in figures" className="ws-cells grid grid-cols-2 xl:grid-cols-4">
       {tiles.map((tile) => <li key={tile.key}><TileButton tile={tile} /></li>)}
     </ul>
   );

@@ -476,23 +476,25 @@ html.motion-ok [data-rise]:focus-within {
  * out-of-shell pieces (skip link, plan gate) can read them too.
  * --------------------------------------------------------------------- */
 :root {
-  --ws-canvas: #0B1118;
-  --ws-sidebar: #111A23;
-  --ws-paper: #16212B;
-  --ws-hover: #19252F;
-  --ws-raised: #1C2935;
-  --ws-line: #293744;
-  --ws-line-strong: #3F5060;
-  --ws-ink: #F1F5F9;
-  --ws-ink-muted: #B4C0CC;
-  --ws-ink-faint: #9BA9B6;
-  --ws-accent: #8CC8EF;
-  --ws-accent-strong: #A9D7F5;
-  --ws-accent-soft: #17303F;
-  --ws-accent-line: rgba(140, 200, 239, 0.28);
+  --ws-canvas: #0A0A0A;
+  --ws-sidebar: #0B0B0B;
+  --ws-paper: #0E0E0E;
+  --ws-hover: #161616;
+  --ws-raised: #1C1C1C;
+  --ws-line: #282828;
+  --ws-line-strong: #474747;
+  --ws-ink: #FAFAFA;
+  --ws-ink-muted: #B8B8B8;
+  --ws-ink-faint: #9E9E9E;
+  --ws-accent: #E8E8E8;
+  --ws-accent-strong: #FFFFFF;
+  --ws-accent-soft: #242424;
+  --ws-accent-line: rgba(232, 232, 232, 0.28);
   /* A block set into a card: a touch darker than the card around it. */
-  --ws-inset: #121C25;
+  --ws-inset: #131313;
   --ws-ochre: #E9B66D;
+  /* The part of a slider past the thumb: seen on every surface, and plainly not the filled part. */
+  --ws-track-rest: #6E6E6E;
   --ws-gold: #F0BC5E;
   --ws-gold-light: #F9DFAE;
 
@@ -521,7 +523,7 @@ html.motion-ok [data-rise]:focus-within {
   --ws-turn: 800ms;
 
   /* Gap between the frame's panels, and around them on wide screens. */
-  --ws-gap: 12px;
+  --ws-gap: 0px;
   --ws-bar-h: 56px;
   /* What the sticky top bar covers. Everything that must clear it (anchor
      targets, the analysis tabs, skip link) reads this one value. */
@@ -529,13 +531,13 @@ html.motion-ok [data-rise]:focus-within {
 
   /* Two corners: controls, and the panels that hold them. */
   --ws-radius: 8px;
-  --ws-radius-panel: 10px;
-  --ws-shadow-panel: 0 1px 0 rgba(255, 255, 255, 0.025) inset;
+  --ws-radius-panel: 8px;
+  --ws-shadow-panel: none;
 }
 @media (min-width: 1024px) {
   :root {
-    --ws-gap: 12px;
-    --ws-bar-h: 64px;
+    --ws-gap: 0px;
+    --ws-bar-h: 60px;
     --ws-header-h: calc(var(--ws-bar-h) + var(--ws-gap) * 2);
   }
 }
@@ -887,7 +889,7 @@ html[data-other-view] [data-view-content="unread"] {
 }
 .ws-range {
   /* Filled up to the thumb. --ws-fill is the thumb's place from 0 to 1; without it the track is plain. */
-  --ws-track: linear-gradient(to right, var(--ws-accent) calc(var(--ws-fill, 0) * 100%), var(--ws-ink-faint) calc(var(--ws-fill, 0) * 100%));
+  --ws-track: linear-gradient(to right, var(--ws-accent) calc(var(--ws-fill, 0) * 100%), var(--ws-track-rest) calc(var(--ws-fill, 0) * 100%));
   cursor: pointer;
 }
 .ws-range::-webkit-slider-runnable-track {
@@ -1319,24 +1321,19 @@ a.ws-row:active,
  * sidebar, the top bar and the home's figures as solid dark panels over it.
  * ------------------------------------------------------------------- */
 :root {
-  --ws-photo-h: 380px;
   /* Solid enough that small muted type stays readable over a white wall in the sun. */
-  --ws-glass: rgba(17, 26, 35, 0.95);
+  --ws-glass: rgba(10, 10, 10, 0.94);
 }
 .ws-frame {
   position: relative;
   isolation: isolate;
 }
-/* The photo reaches the edges of a window wider than the frame. */
-main:has(.ws-backdrop) {
-  overflow-x: clip;
-}
+/* Behind the home's name, and only there: the first row of the stage. */
 .ws-backdrop {
   position: absolute;
   z-index: -1;
-  top: 0;
-  inset-inline: min(0px, calc((1680px - 100vw) / 2));
-  height: calc(var(--ws-header-h) + var(--ws-photo-h));
+  inset: 0;
+  grid-area: 1 / 1 / 2 / -1;
   overflow: hidden;
 }
 .ws-backdrop-photo {
@@ -1351,48 +1348,18 @@ main:has(.ws-backdrop) {
 .ws-backdrop-scrim {
   position: absolute;
   inset: 0;
-  background-image:
-    linear-gradient(to top, var(--ws-canvas) 0%, rgba(11, 17, 24, 0) 42%),
-    linear-gradient(100deg, rgba(11, 17, 24, 0.7) 0%, rgba(11, 17, 24, 0.42) 50%, rgba(11, 17, 24, 0.1) 100%);
+  background-image: linear-gradient(to bottom, rgba(10, 10, 10, 0.1) 0, rgba(10, 10, 10, 0.8) 144px, var(--ws-canvas) 220px);
 }
-@media (min-width: 1280px) {
+/* The name stands on the dark side, the photo shows on the other. */
+@media (min-width: 768px) {
   .ws-backdrop-scrim {
-    background-image:
-      linear-gradient(to top, var(--ws-canvas) 0%, rgba(11, 17, 24, 0) 26%),
-      linear-gradient(100deg, rgba(11, 17, 24, 0.6) 14%, rgba(11, 17, 24, 0.42) 42%, rgba(11, 17, 24, 0) 68%);
-  }
-}
-/* A customer's photo can have a bright sky: darker behind the name, right across. */
-.ws-backdrop[data-own="true"] .ws-backdrop-scrim::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  background-color: rgba(11, 17, 24, 0.45);
-}
-@media (min-width: 1280px) {
-  .ws-backdrop[data-own="true"] .ws-backdrop-scrim::before {
-    background-color: transparent;
-    background-image: linear-gradient(to bottom, rgba(11, 17, 24, 0.56) 0, rgba(11, 17, 24, 0.56) 290px, rgba(11, 17, 24, 0) 460px);
+    background-image: linear-gradient(90deg, var(--ws-canvas) 0%, rgba(10, 10, 10, 0.94) 36%, rgba(10, 10, 10, 0.4) 72%, rgba(10, 10, 10, 0.2) 100%);
   }
 }
 
-.ws-glass,
-.ws-frame:has(.ws-backdrop) .ws-sidebar,
-.ws-frame:has(.ws-backdrop) .ws-bar-panel {
+.ws-glass {
   background-color: var(--ws-glass);
-  border: 1px solid rgba(241, 245, 249, 0.12);
-}
-/* Small controls that lie straight on the photo on narrow screens. */
-.ws-frame:has(.ws-backdrop) .ws-pill:not([aria-current]),
-.ws-frame:has(.ws-backdrop) .ws-over-photo {
-  background-color: var(--ws-glass) !important;
-  color: var(--ws-ink) !important;
-}
-.ws-frame .ws-bar {
-  transition: background-color var(--ws-fast) ease;
-}
-.ws-frame:has(.ws-backdrop[data-scrolled="false"]) .ws-bar {
-  background-color: transparent;
+  border: 1px solid var(--ws-line);
 }
 
 .ws-stage {
@@ -1567,8 +1534,8 @@ main:has(.ws-backdrop) {
 
 /* Set into a glass panel: a row, a reading, the tab bar. */
 .ws-stage-well {
-  background-color: rgba(241, 245, 249, 0.05);
-  border: 1px solid rgba(241, 245, 249, 0.07);
+  background-color: rgba(250, 250, 250, 0.05);
+  border: 1px solid rgba(250, 250, 250, 0.07);
   border-radius: calc(var(--ws-radius) + 2px);
 }
 .ws-stage-chip {

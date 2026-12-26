@@ -14,7 +14,7 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import AnimatedNumber from "./AnimatedNumber";
 import { DataTag, noticeFrame, type DataTagKind } from "./states";
-import { COLORS, TYPE, alpha } from "./theme";
+import { COLORS, TYPE } from "./theme";
 
 export type Tone = "neutral" | "accent" | "positive" | "warning" | "negative";
 
@@ -58,7 +58,7 @@ export function Card({ title, description, tag, action, children, titleId, headi
     <section
       aria-labelledby={title !== undefined ? titleId : undefined}
       className={`ws-panel min-w-0 p-4 md:p-5 ${className}`}
-      style={isEmphasised ? { borderColor: alpha(COLORS.accent, 0.55), backgroundColor: COLORS.raised } : undefined}
+      style={isEmphasised ? { borderColor: COLORS.lineStrong, backgroundColor: COLORS.raised } : undefined}
     >
       {hasHeader && (
         <header className={`flex flex-wrap items-start justify-between gap-x-6 gap-y-2 ${children ? "mb-4" : ""}`}>
