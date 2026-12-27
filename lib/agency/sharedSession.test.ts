@@ -5,6 +5,10 @@ import { EMPTY_CLIENT, addClient, clientsKey, parseClients } from "../clients";
 import { FOLLOW_UPS_KEY } from "../followUps";
 import { MONTHLY_REPORTS_KEY } from "../personalSlots";
 import { arrivalOf, hasOtherAccount, inBatches, readBrowserWork, receiptOf, removableKeys, withOwnHomes } from "./browserImport";
+import { sampleAgency } from "../sampleAgency";
+import { parseValuations } from "../valuations";
+import { decisionsKey } from "../agencyRepository";
+import { decide, parseDecisions, type DecisionChange } from "../opportunityDecisions";
 import { SharedSession } from "./sharedSession";
 
 type Api = Pick<AgencyApi, "listRecords" | "saveRecords">;
@@ -77,6 +81,25 @@ describe("the agency's shared records", () => {
     expect(ben.read()).toEqual(ann.read());
     expect(ann.heard).toContain(clientsKey("ann"));
     expect(ann.browser.map.size).toBe(0);
+  });
+
+  test("two people deciding about one opportunity at the same moment lose neither decision", async () => {
+    const server = fakeServer();
+    const [ann, ben] = [await openFor("ann", server.api), await openFor("ben", server.api)];
+    const read = ({ session }: typeof ann, id: string) => parseDecisions(session.getItem(decisionsKey(id)));
+    const choose = (who: typeof ann, id: string, change: DecisionChange) => who.session.setItem(decisionsKey(id), JSON.stringify(decide(read(who, id), { id: "price:l1", title: "" }, change, "2026-12-27")));
+    choose(ann, "ann", { isSaved: true });
+    choose(ben, "ben", { assignee: { id: "b", name: "Ben" } });
+    await ann.session.sync();
+    await ben.session.sync();
+    expect(read(ben, "ben")).toMatchObject([{ isSaved: true, assignee: { name: "Ben" } }]);
+
+    await ann.session.sync();
+    choose(ann, "ann", { isSaved: false, assignee: null });
+    choose(ben, "ben", { dismissedKey: "evidence" });
+    await ann.session.sync();
+    await ben.session.sync();
+    expect(read(ben, "ben")).toMatchObject([{ isSaved: false, dismissedKey: "evidence" }]);
   });
 
   test("a change made without a connection is counted, kept, and sent once it is back", async () => {
@@ -159,6 +182,23 @@ describe("the agency's shared records", () => {
     expect(arrivalOf(report, merged, new Set())).toBe("arrived");
     // Once in, a colleague may change it without it counting as missing.
     expect(arrivalOf(notes, { text: "changed since" }, new Set([receiptOf(notes)]))).toBe("arrived");
+  });
+
+  test("what reading an older valuation fills in does not replace what a colleague wrote", async () => {
+    const server = fakeServer();
+    const key = (account: string) => `evalative.valuations.v1:${account}`;
+    const { nextSteps: _nextSteps, ...older } = sampleAgency("2026-12-27").valuations[0];
+    const ann = await openFor("ann", server.api);
+    ann.session.setItem(key("ann"), JSON.stringify([older]));
+    await ann.session.sync();
+    const ben = await openFor("ben", server.api);
+    const change = ({ session }: typeof ann, account: string, by: object) => session.setItem(key(account), JSON.stringify(parseValuations(session.getItem(key(account))).map((valuation) => ({ ...valuation, ...by }))));
+    change(ben, "ben", { nextSteps: ["Call the lawyer."] });
+    change(ann, "ann", { step: "prices" });
+    await ben.session.sync();
+    await ann.session.sync();
+    expect(parseValuations(ann.session.getItem(key("ann")))[0]).toMatchObject({ nextSteps: ["Call the lawyer."], step: "prices" });
+    expect(ann.session.getStatus().clash).toBeNull();
   });
 
   test("two people's notes and two saved reports are both kept, and a page that failed is asked for again", async () => {

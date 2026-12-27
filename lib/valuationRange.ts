@@ -70,6 +70,8 @@ export interface EvidenceRule {
   moderate: string;
   /** What this valuation has. */
   found: string;
+  /** The same as a sentence, for when this rule decides the rating. */
+  reason: string;
   level: EvidenceLevel;
 }
 
@@ -94,32 +96,34 @@ function monthsBetween(from: string, to: string): number {
 function recencyRule(sales: readonly ValuationComparable[], day: string): EvidenceRule {
   const rule = { key: "months", label: "How recent the sales are", strong: `All within ${LIMITS.months.strong} months`, moderate: `All within ${LIMITS.months.moderate} months` } as const;
   const dates = sales.flatMap(({ soldOn }) => (soldOn === null ? [] : [soldOn])).sort();
-  if (dates.length < sales.length) return { ...rule, found: countText(sales.length - dates.length, "sale date"), level: "limited" };
+  if (dates.length < sales.length) return { ...rule, found: countText(sales.length - dates.length, "sale date"), reason: `${countText(sales.length - dates.length, "sale date")}.`, level: "limited" };
   const months = Math.max(0, monthsBetween(dates[0], day));
-  return { ...rule, found: `Oldest within ${months} ${months === 1 ? "month" : "months"}`, level: levelUpTo(months, LIMITS.months) };
+  return { ...rule, found: `Oldest within ${months} ${months === 1 ? "month" : "months"}`, reason: `The oldest sale goes back ${months} ${months === 1 ? "month" : "months"}.`, level: levelUpTo(months, LIMITS.months) };
 }
 
 function sizeRule(sales: readonly ValuationComparable[], subjectSqft: number | null): EvidenceRule {
   const rule = { key: "sizePercent", label: "How close they are in size", strong: `All within ${LIMITS.sizePercent.strong}%`, moderate: `All within ${LIMITS.sizePercent.moderate}%` } as const;
-  if (subjectSqft === null) return { ...rule, found: "The size of the property is missing", level: "limited" };
+  if (subjectSqft === null) return { ...rule, found: "The size of the property is missing", reason: "The size of the property is missing, so it cannot be compared with the sales.", level: "limited" };
   const sizes = sales.flatMap(({ sqft }) => (sqft === null ? [] : [sqft]));
-  if (sizes.length < sales.length) return { ...rule, found: countText(sales.length - sizes.length, "size"), level: "limited" };
+  if (sizes.length < sales.length) return { ...rule, found: countText(sales.length - sizes.length, "size"), reason: `${countText(sales.length - sizes.length, "size")}.`, level: "limited" };
   const largest = Math.max(...sizes.map((sqft) => (Math.abs(sqft - subjectSqft) / subjectSqft) * PERCENT));
-  return { ...rule, found: `Largest difference ${percentText(largest)}`, level: levelUpTo(largest, LIMITS.sizePercent) };
+  return { ...rule, found: `Largest difference ${percentText(largest)}`, reason: `One of the sales differs in size by ${percentText(largest)}.`, level: levelUpTo(largest, LIMITS.sizePercent) };
 }
+
+const NO_ADJUSTMENTS = "No adjustments";
 
 /** Up and down added together, so two large adjustments that cancel out still count. */
 function adjustmentRule(sales: readonly ValuationComparable[]): EvidenceRule {
   const largest = Math.max(...sales.map(({ price, adjustments }) => (adjustments.reduce((sum, { amount }) => sum + Math.abs(amount), 0) / price) * PERCENT));
   return {
     key: "adjustmentPercent", label: "How much was adjusted", strong: `At most ${LIMITS.adjustmentPercent.strong}% of any price`, moderate: `At most ${LIMITS.adjustmentPercent.moderate}% of any price`,
-    found: largest === 0 ? "No adjustments" : `Largest ${percentText(largest)}`, level: levelUpTo(largest, LIMITS.adjustmentPercent),
+    found: largest === 0 ? NO_ADJUSTMENTS : `Largest ${percentText(largest)}`, reason: `One sale was adjusted by ${percentText(largest)} of its price.`, level: levelUpTo(largest, LIMITS.adjustmentPercent),
   };
 }
 
 function spreadRule({ low, midpoint, high }: ValueRange): EvidenceRule {
   const spread = ((high - low) / midpoint) * PERCENT;
-  return { key: "spreadPercent", label: "How closely the prices agree", strong: `Range within ${LIMITS.spreadPercent.strong}% of the midpoint`, moderate: `Range within ${LIMITS.spreadPercent.moderate}% of the midpoint`, found: percentText(spread), level: levelUpTo(spread, LIMITS.spreadPercent) };
+  return { key: "spreadPercent", label: "How closely the prices agree", strong: `Range within ${LIMITS.spreadPercent.strong}% of the midpoint`, moderate: `Range within ${LIMITS.spreadPercent.moderate}% of the midpoint`, found: percentText(spread), reason: `The adjusted prices lie ${percentText(spread)} apart.`, level: levelUpTo(spread, LIMITS.spreadPercent) };
 }
 
 /** The weakest rule decides. Null until there is a range to rate. `today` counts for one not approved yet. */
@@ -128,13 +132,32 @@ export function evidenceOf(valuation: Pick<Valuation, "comparables" | "property"
   if (result.status !== "ok") return null;
   const sales = usedSales(valuation);
   const rules: EvidenceRule[] = [
-    { key: "sales", label: "Number of sales", strong: `${LIMITS.sales.strong} or more`, moderate: `${LIMITS.sales.moderate} or more`, found: `${sales.length} sales`, level: sales.length >= LIMITS.sales.strong ? "strong" : "moderate" },
+    { key: "sales", label: "Number of sales", strong: `${LIMITS.sales.strong} or more`, moderate: `${LIMITS.sales.moderate} or more`, found: `${sales.length} sales`, reason: `There are only ${sales.length} sales behind it.`, level: sales.length >= LIMITS.sales.strong ? "strong" : "moderate" },
     recencyRule(sales, valuation.approvedOn ?? today),
     sizeRule(sales, valuation.property.sqft),
     adjustmentRule(sales),
     spreadRule(result.range),
   ];
   return { rules, level: WEAKEST_FIRST.find((level) => rules.some((rule) => rule.level === level)) ?? "limited" };
+}
+
+/** Why the evidence is rated as it is, in a sentence: the first rule that holds it down, or that none does. */
+export function evidenceReason({ level, rules }: Evidence): string {
+  if (level === "strong") {
+    const found = (key: EvidenceRule["key"]): string | undefined => rules.find((rule) => rule.key === key)?.found;
+    const start = `${found("sales") ?? "The sales"}, all recent and close in size, with`;
+    return found("adjustmentPercent") === NO_ADJUSTMENTS ? `${start} prices that agree. None of them was adjusted.` : `${start} small adjustments and prices that agree.`;
+  }
+  return rules.find((rule) => rule.level === level)?.reason ?? "";
+}
+
+const dollars = (value: number): string => `$${Math.round(value).toLocaleString("en-US")}`;
+
+/** Where a list price stands beside the range, in words. */
+export function placeInRange(price: number, { low, high }: Pick<ValueRange, "low" | "high">): string {
+  if (price > high) return `${dollars(price - high)} above the highest adjusted sale`;
+  if (price < low) return `${dollars(low - price)} below the lowest adjusted sale`;
+  return "Inside the value range";
 }
 
 // ---------------------------------------------------------------------------
@@ -160,6 +183,7 @@ export function approvalGaps(valuation: Valuation): ValuationGap[] {
     ...(valuation.hasDataRights ? [] : [{ step: "comparables" as const, text: "Your confirmation that you may use the comparables' data" }]),
     ...(range.status === "ok" ? [] : [{ step: rangeGapStep(valuation), text: `At least ${MIN_SALES} included homes that sold. You have ${range.count}` }]),
     ...(missingPrices === 0 ? [] : [{ step: "prices" as const, text: missingPrices === 1 ? "One more list price" : `${missingPrices} list prices` }]),
+    ...(valuation.recommended === null ? [{ step: "prices" as const, text: "The price you recommend" }] : []),
     ...(costs.length === 0 ? [] : [{ step: "proceeds" as const, text: `Costs of the sale: ${costs.join(", ").toLowerCase()}` }]),
   ];
 }

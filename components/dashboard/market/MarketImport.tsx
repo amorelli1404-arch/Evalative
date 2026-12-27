@@ -10,7 +10,7 @@
 
 import { useId, useState } from "react";
 import { isBlankStatus, type CheckedRow } from "../../../lib/csvImport";
-import { MARKET_FIELDS, checkMarketRows, guessMarketMapping, type MarketMapping } from "../../../lib/marketImport";
+import { MARKET_FIELDS, checkMarketRows, fileKeyOf, guessMarketMapping, type MarketMapping } from "../../../lib/marketImport";
 import { MAX_AREA_LENGTH, MAX_MARKET_RECORDS, addMarketRecords, type MarketRecord, type NewMarketRecord } from "../../../lib/marketRecords";
 import { MAX_SOURCE_LENGTH } from "../../../lib/valuations";
 import KeptWhere from "../agency/KeptWhere";
@@ -21,7 +21,7 @@ import { KIND_OPTIONS } from "../valuations/ComparableEntry";
 import CsvPreview from "../valuations/CsvPreview";
 import { ColumnMapping, FilePicker, Part, type OpenFile } from "../valuations/csvParts";
 
-const TEMPLATE = { headers: "Address,Unit,ZIP,Status,Sold Price,Sale Date,Days on Market,Sq Ft,List Price,List Date", fileName: "market-records-template.csv" };
+const TEMPLATE = { headers: "Address,Unit,ZIP,Status,Sold Price,Sale Date,Days on Market,Sq Ft,List Price,Original List Price,List Date,Off Market Date", fileName: "market-records-template.csv" };
 const EXTRA_COLUMNS: readonly DataTableColumn<CheckedRow<NewMarketRecord>>[] = [
   { key: "area", label: "Area", cell: ({ comparable }) => comparable?.area ?? "Not read" },
   { key: "days", label: "Days on market", isNumeric: true, cell: ({ comparable }) => (comparable === null ? "Not read" : comparable.daysOnMarket ?? "Not given") },
@@ -31,8 +31,8 @@ interface MarketImportProps {
   /** The agency's own records; none while the sample is shown. */
   existing: readonly MarketRecord[];
   today: string;
-  /** Returns what went wrong, or null. */
-  onAdd: (homes: readonly NewMarketRecord[]) => string | null;
+  /** Returns what went wrong, or null. `fileKey` tells the file when it is imported again. */
+  onAdd: (homes: readonly NewMarketRecord[], fileKey: string) => string | null;
   onClose: () => void;
 }
 
@@ -62,6 +62,7 @@ export default function MarketImport({ existing, today, onAdd, onClose }: Market
   });
   const chosen = ticked ?? rows.filter(({ status }) => status === "ready").map(({ line }) => line);
   const homes = rows.flatMap(({ line, status, comparable }) => (comparable !== null && status === "ready" && chosen.includes(line) ? [comparable] : []));
+  const isNothingNew = rows.some(({ status }) => status === "duplicate") && !rows.some(({ status }) => status === "ready");
   const isBlankIn = (column: number | null): boolean => file !== null && (column === null || file.table.rows.some(({ cells }) => (cells[column] ?? "").trim() === ""));
   const statusColumn = mapping?.status ?? null;
   const hasBlankStatus = file !== null && (statusColumn === null || file.table.rows.some(({ cells }) => isBlankStatus(cells[statusColumn])));
@@ -73,11 +74,12 @@ export default function MarketImport({ existing, today, onAdd, onClose }: Market
     setProblem(null);
   };
   const add = () => {
+    if (file === null) return;
     const wrong = !hasRights ? "Confirm that you have the right to use this data first."
       : source.trim() === "" ? "Enter where the data comes from first."
-      : homes.length === 0 ? "No row is chosen."
+      : homes.length === 0 ? (isNothingNew ? "Everything in this file is in your records already. Nothing changed." : "No row is chosen.")
       : addMarketRecords(existing, homes, "check", today).length > MAX_MARKET_RECORDS ? `You can keep up to ${MAX_MARKET_RECORDS.toLocaleString("en-US")} records. Remove an older file first.`
-      : onAdd(homes);
+      : onAdd(homes, fileKeyOf(file.table));
     setProblem(wrong);
     if (wrong === null) onClose();
   };
@@ -85,7 +87,7 @@ export default function MarketImport({ existing, today, onAdd, onClose }: Market
   return (
     <div className="flex flex-col gap-5" data-unsaved={file === null ? undefined : ""}>
       <div className="flex flex-col gap-3">
-        <p className="max-w-2xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>Export sold homes, and homes for sale if you like, from your MLS as a CSV file with column names in the first row. <KeptWhere shared="The file itself is not sent anywhere. The homes you add are saved with your agency." here="The file is read in this browser and is not sent anywhere." /></p>
+        <p className="max-w-2xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>Export sold homes from your MLS as a CSV file with column names in the first row. Homes for sale or under contract and expired or withdrawn listings can be in it too. <KeptWhere shared="The file itself is not sent anywhere. The homes you add are saved with your agency." here="The file is read in this browser and is not sent anywhere." /></p>
         <FilePicker
           file={file}
           template={TEMPLATE}

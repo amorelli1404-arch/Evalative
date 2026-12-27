@@ -198,8 +198,8 @@ describe("period summary", () => {
   it("says so when nothing changed", () => {
     const quiet = summarisePeriod([home([point(400000, "2026-10-01T00:00:00Z")])], "month", NOW);
     expect(quiet.homes).toEqual([]);
-    expect(summaryHeadline(quiet)).toBe("Nothing recorded in this browser changed in the last 30 days.");
-    expect(summaryHeadline(summarisePeriod([], "week", NOW))).toBe("Nothing recorded in this browser changed in the last 7 days.");
+    expect(summaryHeadline(quiet)).toBe("Nothing recorded for your properties changed in the last 30 days.");
+    expect(summaryHeadline(summarisePeriod([], "week", NOW))).toBe("Nothing recorded for your properties changed in the last 7 days.");
   });
 
   it("does not call a first figure a change", () => {

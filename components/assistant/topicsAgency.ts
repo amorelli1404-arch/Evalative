@@ -34,7 +34,7 @@ export const AGENCY: readonly Topic[] = [
     group: "agency",
     question: "How do I put our logo on the reports?",
     asks: ["agency logo", "branding", "add our logo", "our name and logo on the presentation", "white label", "brand color", "contact details on reports", "license number on reports"],
-    answer: ["An owner adds the agency's name, logo and contact details in Settings. The name and logo are printed on every report. An agent who adds their own contact details there has those printed instead of the agency's. A field you leave blank prints nothing."],
+    answer: ["An owner adds the agency's name, logo and contact details in Settings. The name and logo are printed on your listing presentations, property reports, investor reports, market reports and client updates. An agent can add their own contact details there, and those are printed instead of the agency's. Where an agent leaves a field blank, the agency's own is printed."],
     links: [{ label: "Open Settings", view: "agency_details" }],
     next: ["can-i-export-a-report", "agency-workspace"],
   },

@@ -45,19 +45,6 @@ test.beforeEach(async ({ page }) => {
   await page.addInitScript(() => sessionStorage.setItem("evalative.dashboard.entranceSeen.v1", "1"));
 });
 
-test("Today shows what needs attention, the pipeline and the recent work of the sample agency", async ({ page, context }) => {
-  // The clients belong to an account, so the page waits for the log-in to say whose they are.
-  await logInAs(context, { name: null });
-  await page.goto("/sample-dashboard?view=home", { waitUntil: "load" });
-  for (const name of ["What needs attention", "Listing pipeline", "Recent clients", "Recent properties"]) await expect(content(page).getByRole("heading", { name, exact: true })).toBeVisible();
-  await expect(content(page).getByText("Sample data", { exact: true }).first()).toBeVisible();
-  await expect(content(page).getByRole("button", { name: "Analyze a property" }).locator("visible=true")).toHaveCount(1);
-  // Both figures behind a listing to review are said.
-  await expect(content(page).getByRole("button", { name: /^Listing to review 42 Example Court/ })).toContainText(/On the market 36 days\. Local typical: \d+ days/);
-  await content(page).getByRole("button", { name: /^Client next step Call about the list price/ }).click();
-  await expect(page).toHaveURL(/view=clients$/);
-});
-
 for (const { id, figure, value, advanced, changed } of PAGES) {
   test(`${id}: the answer comes in five parts and follows the figures`, async ({ page }) => {
     await page.goto(`${DECISIONS}&decision=${id}`, { waitUntil: "load" });

@@ -13,9 +13,10 @@ import { DataTable, formatCurrency, type DataTableColumn } from "../ui";
 /** Where the focus returns to when the valuation is closed again. */
 export const valuationButtonId = (id: string): string => `valuation-row-${id}`;
 
-/** "Step 4 of 7, Value range", or the day it was approved. */
-export function progressText({ approvedOn, step }: Valuation): string {
+/** "Step 4 of 7, Value range", the day it was approved, or that it was changed since. */
+export function progressText({ approval, approvedOn, step }: Valuation): string {
   if (approvedOn !== null) return `Approved ${dayText(approvedOn)}`;
+  if (approval !== null) return "Changed after approval, approve it again";
   const index = stepIndex(step);
   return `Step ${index + 1} of ${VALUATION_STEPS.length}, ${VALUATION_STEPS[index].label.toLowerCase()}`;
 }
@@ -32,7 +33,7 @@ const midpointOf = (valuation: Valuation): number | null => {
   return result.status === "ok" ? result.range.midpoint : null;
 };
 
-const columnsFor = (clients: readonly Client[], today: string, onOpen: (id: string) => void): DataTableColumn<Valuation>[] => [
+const allColumns = (clients: readonly Client[], today: string, onOpen: (id: string) => void): DataTableColumn<Valuation>[] => [
   {
     key: "property", label: "Property", isRowHeader: true, minWidth: 170, sortValue: ({ property }) => property.address,
     cell: ({ id, property }) => (
@@ -43,16 +44,23 @@ const columnsFor = (clients: readonly Client[], today: string, onOpen: (id: stri
     ),
   },
   { key: "client", label: "Client", cell: ({ clientId }) => (clientId === null ? "None chosen" : clients.find(({ id }) => id === clientId)?.name ?? "No longer in your list") },
-  { key: "progress", label: "Progress", minWidth: 150, cell: progressText, sortValue: ({ approvedOn, step }) => (approvedOn === null ? stepIndex(step) : VALUATION_STEPS.length) },
+  { key: "agent", label: "Agent", cell: ({ agent }) => agent || "Not entered" },
+  { key: "progress", label: "Step", minWidth: 150, cell: progressText, sortValue: ({ approvedOn, step }) => (approvedOn === null ? stepIndex(step) : VALUATION_STEPS.length) },
   { key: "range", label: "Estimated value range", minWidth: 170, color: COLORS.ink, cell: rangeText, sortValue: midpointOf },
   { key: "evidence", label: "Evidence", cell: (valuation) => { const evidence = evidenceOf(valuation, today); return evidence === null ? "Not rated yet" : EVIDENCE_LEVELS[evidence.level]; } },
   { key: "updated", label: "Last change", sortFirstDirection: "descending", cell: ({ updatedAt }) => formatMoment(updatedAt) ?? "Not recorded", sortValue: ({ updatedAt }) => updatedAt },
 ];
 
+const LIST_COLUMNS: readonly string[] = ["property", "client", "progress", "range", "evidence", "updated"];
+
+/** The columns a table asks for, in the order they are kept here. */
+export const valuationColumns = (clients: readonly Client[], today: string, onOpen: (id: string) => void, keys: readonly string[] = LIST_COLUMNS): DataTableColumn<Valuation>[] =>
+  allColumns(clients, today, onOpen).filter(({ key }) => keys.includes(key));
+
 export default function ValuationList({ valuations, clients, today, onOpen }: { valuations: readonly Valuation[]; clients: readonly Client[]; today: string; onOpen: (id: string) => void }) {
   return (
     <div className="ws-panel min-w-0 p-4 md:p-5">
-      <div className="min-w-0 overflow-x-auto"><DataTable caption="Valuations" mobile="stack" columns={columnsFor(clients, today, onOpen)} rows={sortValuations(valuations)} rowKey={({ id }) => id} /></div>
+      <div className="min-w-0 overflow-x-auto"><DataTable caption="Valuations" mobile="stack" columns={valuationColumns(clients, today, onOpen)} rows={sortValuations(valuations)} rowKey={({ id }) => id} /></div>
     </div>
   );
 }

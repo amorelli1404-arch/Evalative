@@ -62,7 +62,7 @@ export function Card({ title, description, tag, action, children, titleId, headi
     >
       {hasHeader && (
         <header className={`flex flex-wrap items-start justify-between gap-x-6 gap-y-2 ${children ? "mb-4" : ""}`}>
-          <div className="min-w-0 flex-1 basis-56">
+          <div className="min-w-0 flex-1 basis-32">
             <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
               {title !== undefined && <Heading id={titleId} style={{ ...TYPE.subTitle, color: COLORS.ink }}>{title}</Heading>}
               {tag && <DataTag kind={tag} />}

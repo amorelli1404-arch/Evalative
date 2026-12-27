@@ -228,7 +228,7 @@ export default function UpdatesPanel({ onOpen }: UpdatesPanelProps) {
         <div className="mb-4">
           <UnavailableState what="The alerts">
             {isNotSwitchedOn(updates.error) ? "Alerts watch properties saved to your account." : "Alerts from the server could not be read right now."}{" "}
-            {list.length > 0 ? "What this browser remembers is listed below." : "Nothing is shown in their place."}
+            {list.length > 0 ? "Saved work is listed below." : "Nothing is shown in their place."}
           </UnavailableState>
         </div>
       )}
@@ -252,7 +252,7 @@ export default function UpdatesPanel({ onOpen }: UpdatesPanelProps) {
             </button>
           )}
           <div className="mt-3">
-            <SourceNote>From the last update and from what this browser remembers. Rent and market items cover the open property only.</SourceNote>
+            <SourceNote>From the last update and the work saved for these properties. Rent and market items cover the open property only.</SourceNote>
           </div>
         </>
       )}

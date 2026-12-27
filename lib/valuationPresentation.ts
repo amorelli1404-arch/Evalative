@@ -1,31 +1,44 @@
 /**
  * lib/valuationPresentation.ts
  *
- * An approved valuation as a listing presentation: the value range, the sales
- * it is made of with every adjustment and its reason, how strong the evidence
- * is, the three list prices and the net proceeds at each. It prints on the
- * same paper as the presentation of a listing (lib/listingPresentation.ts).
+ * A valuation as a listing presentation. Page one is the answer: the value
+ * range, the list price the agent recommends and how strong the evidence is.
+ * The pages after it are how it was made: every sale with its adjustments,
+ * the three list prices, the net proceeds, the market and the next steps.
  *
  * Your client reads the paper, so on it "you" is the client. It only sets out
- * what the agent entered and approved: nothing is recommended or filled in.
+ * what the agent entered and chose: nothing is recommended or filled in here.
+ * A paper that is not approved, or was changed since, says so in every part.
  */
 
 import type { ReportBranding } from "./api/client";
 import {
-  NOT_GIVEN, countOf, emptySection, factsLine, figure, fileNameOf, money, netSection, orNotGiven, preparer, pricedOptions, pricingSection, text, whole,
-  type PresentationDocument, type PresentationSection, type PresentationTable, type PricedSale,
+  NOT_GIVEN, countOf, emptySection, factsLine, figure, fileNameOf, money, netSection, orNotGiven, preparer, pricingSection, text, whole,
+  type PresentationDocument, type PresentationMarket, type PresentationSection, type PresentationSummary, type PresentationTable, type PricedOption, type PricedSale,
 } from "./listingPresentation";
+import { PRICE_OPTIONS, PRICE_OPTION_KEYS } from "./listings";
+import type { MarketRecord } from "./marketRecords";
+import type { PresentationStatus } from "./presentedValuation";
 import { REPORT_DISCLAIMER } from "./reportDocument";
 import { formatAsOf } from "./sourceMeta";
-import { EVIDENCE_LEVELS, adjustedPrice, asPricingComparables, evidenceOf, totalAdjustment, usedAsking, usedSales, valueRange, type Evidence, type ValueRange } from "./valuationRange";
-import type { Valuation, ValuationComparable } from "./valuations";
+import { valuationMarket } from "./valuationMarket";
+import { EVIDENCE_LEVELS, adjustedPrice, asPricingComparables, evidenceOf, evidenceReason, placeInRange, totalAdjustment, usedAsking, usedSales, valueRange, type Evidence, type ValueRange } from "./valuationRange";
+import type { ValuationComparable, ValuationContent } from "./valuations";
 
 const CMA_DISCLAIMER = "This is a comparative market analysis prepared by a real estate agent. It is not an appraisal and was not made by a licensed appraiser.";
 
 export interface ValuationPresentationInput {
-  valuation: Valuation;
+  /** What was approved, or the valuation as it stands while it is a draft. */
+  content: ValuationContent;
+  status: PresentationStatus;
   client: { name: string; isUnnamed?: true } | null;
   branding: ReportBranding | null;
+  marketRecords: readonly MarketRecord[];
+  /** What was looked up around the property, and who published it. */
+  lookedUp: PresentationMarket;
+  lookupSource: string | null;
+  /** The agent's day, YYYY-MM-DD: what "the last six months" counts back from. */
+  today: string;
   generatedOn: Date;
   isSample: boolean;
 }
@@ -33,38 +46,44 @@ export interface ValuationPresentationInput {
 const dayText = (day: string | null): string => (day === null ? NOT_GIVEN : formatAsOf(day) ?? NOT_GIVEN);
 const signedMoney = (value: number): string => (value === 0 ? "None" : `${value > 0 ? "+" : "\u2212"}${money(Math.abs(value))}`);
 const roomsText = ({ bedrooms, bathrooms }: ValuationComparable): string => (bedrooms === null && bathrooms === null ? NOT_GIVEN : `${orNotGiven(bedrooms, String)} / ${orNotGiven(bathrooms, String)}`);
-const milesText = (miles: number): string => (miles < 0.1 ? "Under 0.1 mi" : `${miles.toFixed(1)} mi`);
+const milesText = (miles: number): string => (miles < 0.1 ? "under 0.1 mi" : `${miles.toFixed(1)} mi`);
 
-function rangeSection({ low, midpoint, high, count }: ValueRange, evidence: Evidence): PresentationSection {
+const isRecommended = (content: ValuationContent, key: string): boolean => content.recommended === key;
+
+function summaryOf(content: ValuationContent, { low, midpoint, high, count }: ValueRange, evidence: Evidence): PresentationSummary {
+  const recommended = content.recommended === null ? null : content.prices[content.recommended];
   return {
-    ...emptySection(1, "Estimated value range"),
-    lines: [`Based on ${countOf(count, "comparable home", "comparable homes")} that sold, the estimated value of your home is between ${money(low)} and ${money(high)}.`],
-    rows: [
-      { label: "Lowest adjusted sale", value: money(low) },
-      { label: "Midpoint", value: money(midpoint), note: "The median: half of the adjusted sales are above it and half below." },
-      { label: "Highest adjusted sale", value: money(high) },
-      { label: "Evidence", value: EVIDENCE_LEVELS[evidence.level], note: "How this is rated is set out under Evidence." },
-    ],
+    low, midpoint, high, saleCount: count,
+    prices: PRICE_OPTION_KEYS.flatMap((key) => { const price = content.prices[key]; return price === null ? [] : [{ label: PRICE_OPTIONS[key], price, isRecommended: isRecommended(content, key) }]; }),
+    recommendedPlace: recommended === null ? null : placeInRange(recommended, { low, high }),
+    evidence: EVIDENCE_LEVELS[evidence.level],
+    evidenceReason: evidenceReason(evidence),
   };
 }
 
+/** With how far away it is, where that is known. */
+const placeText = ({ address, distanceMiles }: ValuationComparable): string => (distanceMiles === null ? address : `${address}, ${milesText(distanceMiles)} away`);
+
 const saleRow = (sale: ValuationComparable): string[] => [
-  sale.address, dayText(sale.soldOn), orNotGiven(sale.sqft, whole), roomsText(sale), orNotGiven(sale.distanceMiles, milesText), money(sale.price), signedMoney(totalAdjustment(sale)), money(adjustedPrice(sale)),
+  placeText(sale), dayText(sale.soldOn), orNotGiven(sale.sqft, whole), roomsText(sale), money(sale.price), signedMoney(totalAdjustment(sale)), money(adjustedPrice(sale)),
 ];
 
 function adjustmentsTable(sales: readonly ValuationComparable[]): PresentationTable[] {
-  const rows = sales.flatMap((sale) => sale.adjustments.map(({ amount, reason }) => [sale.address, reason, signedMoney(amount)]));
-  return rows.length === 0 ? [] : [{ caption: "What was adjusted, and why", columns: [text("Address"), text("Reason"), figure("Adjustment")], rows }];
+  if (sales.every(({ adjustments }) => adjustments.length === 0)) return [];
+  // Every sale has its line, so one without adjustments is not taken for one that was forgotten.
+  const rows = sales.flatMap((sale) => (sale.adjustments.length === 0 ? [[sale.address, "No adjustment needed", "None"]] : sale.adjustments.map(({ amount, reason }) => [sale.address, reason, signedMoney(amount)])));
+  return [{ caption: "What was adjusted, and why", columns: [text("Address"), text("Reason"), figure("Adjustment")], rows }];
 }
 
 function salesSection(sales: readonly ValuationComparable[], leftOutCount: number): PresentationSection {
   return {
-    ...emptySection(2, "Comparable homes that sold"),
+    ...emptySection(1, "Comparable homes that sold"),
     tables: [
-      { caption: "Each sale before and after adjustments", columns: [text("Address"), text("Sold on"), figure("Sq ft"), figure("Bed / bath"), figure("Distance"), figure("Sold for"), figure("Adjustments"), figure("Adjusted price")], rows: sales.map(saleRow) },
+      { caption: "Each sale before and after adjustments", columns: [text("Address"), text("Sold on"), figure("Sq ft"), figure("Bed / bath"), figure("Sold for"), figure("Adjustments"), figure("Adjusted price")], rows: sales.map(saleRow) },
       ...adjustmentsTable(sales),
     ],
     notes: [
+      ...(sales.every(({ adjustments }) => adjustments.length === 0) ? ["Your agent did not adjust any of these prices."] : []),
       "An adjustment allows for a difference between a sold home and yours. It is added where the sold home lacks something yours has, and taken off where it has something yours does not. The amounts are your agent's judgment.",
       ...(leftOutCount > 0 ? [`Your agent looked at ${countOf(leftOutCount, "other home", "other homes")} and left ${leftOutCount === 1 ? "it" : "them"} out of the range.`] : []),
     ],
@@ -73,33 +92,48 @@ function salesSection(sales: readonly ValuationComparable[], leftOutCount: numbe
 
 function evidenceSection({ rules, level }: Evidence): PresentationSection {
   return {
-    ...emptySection(3, "Evidence"),
-    lines: [`The evidence is rated ${EVIDENCE_LEVELS[level]}. The rating is the lowest of the five below.`],
+    ...emptySection(2, "How strong the evidence is"),
+    lines: [`The evidence is rated ${EVIDENCE_LEVELS[level]}. The rating is the lowest of the five below. Anything under Moderate is Limited.`],
     tables: [{
       caption: "How the evidence is rated",
       columns: [text("Rule"), text("This analysis"), text("Strong"), text("Moderate"), text("Rating")],
       rows: rules.map((rule) => [rule.label, rule.found, rule.strong, rule.moderate, EVIDENCE_LEVELS[rule.level]]),
     }],
-    notes: ["Anything below Moderate is rated Limited."],
   };
 }
 
-function pricesSection(sale: PricedSale): PresentationSection {
-  return { ...pricingSection(sale, pricedOptions(sale.listing)), number: 4, title: "Three list prices", notes: ["The comparable homes are the sales above at their adjusted prices. Their median price is the midpoint of the value range."] };
+/** The three prices under the names the paper uses for them, the recommended one marked. */
+const optionsOf = (content: ValuationContent): PricedOption[] =>
+  PRICE_OPTION_KEYS.flatMap((key) => { const price = content.prices[key]; return price === null ? [] : [{ label: `${PRICE_OPTIONS[key]}${isRecommended(content, key) ? " (recommended)" : ""}`, price }]; });
+
+function pricesSection(sale: PricedSale, options: readonly PricedOption[]): PresentationSection {
+  return { ...pricingSection(sale, options), number: 3, title: "Three list prices", notes: ["The comparable homes are the sales above at their adjusted prices. Their median price is the midpoint of the value range."] };
 }
 
-function competitionSection(asking: readonly ValuationComparable[], number: number): PresentationSection[] {
+function competitionTable(asking: readonly ValuationComparable[]): PresentationTable[] {
   if (asking.length === 0) return [];
   return [{
-    ...emptySection(number, "Homes for sale"),
-    tables: [{
-      caption: "Asking prices entered or imported by your agent",
-      columns: [text("Address"), figure("Asking"), figure("Sq ft"), figure("Bed / bath"), figure("Distance")],
-      rows: asking.map((home) => [home.address, money(home.price), orNotGiven(home.sqft, whole), roomsText(home), orNotGiven(home.distanceMiles, milesText)]),
-    }],
-    notes: ["These are asking prices, not sale prices. They are not part of the value range."],
+    caption: "Homes for sale, with their asking prices",
+    columns: [text("Address"), figure("Asking"), figure("Sq ft"), figure("Bed / bath")],
+    rows: asking.map((home) => [placeText(home), money(home.price), orNotGiven(home.sqft, whole), roomsText(home)]),
   }];
 }
+
+const nextStepsSection = (steps: readonly string[]): PresentationSection => ({
+  ...emptySection(6, "Next steps"),
+  ...(steps.length === 0 ? { lines: ["Your agent will go through the next steps with you."] } : { steps: [...steps] }),
+});
+
+const MARK_LABELS = { draft: "Draft", outdated: "Out of date" } as const;
+
+function markOf(status: PresentationStatus): PresentationDocument["mark"] {
+  if (status.kind === "approved") return undefined;
+  const label = MARK_LABELS[status.kind];
+  if (status.kind === "draft") return { label, text: "DRAFT: the agent has not approved this valuation. The figures can still change." };
+  return { label, text: `OUT OF DATE: approved on ${dayText(status.on)}, and the valuation was changed after that. Ask your agent for the new one.` };
+}
+
+const approvalText = (status: PresentationStatus): string => (status.kind === "draft" ? "Not approved yet." : `Analysis approved ${dayText(status.on)}.`);
 
 /** Each place the homes come from, with how many and, for sales, the days they sold between. */
 function sourcesOf(homes: readonly ValuationComparable[], one: string, many: string): string[] {
@@ -113,42 +147,59 @@ function sourcesOf(homes: readonly ValuationComparable[], one: string, many: str
   });
 }
 
-/** Null until the valuation is approved and has a range: there is nothing to hand a client before that. */
-export function buildValuationPresentation({ valuation, client, branding, generatedOn, isSample }: ValuationPresentationInput): PresentationDocument | null {
-  const result = valueRange(valuation);
-  const { approvedOn, property } = valuation;
-  const evidence = approvedOn === null ? null : evidenceOf(valuation, approvedOn);
-  if (approvedOn === null || result.status !== "ok" || evidence === null) return null;
-  const sales = usedSales(valuation);
-  const asking = usedAsking(valuation);
-  const sale: PricedSale = { listing: { prices: valuation.prices, listPrice: null, costs: valuation.costs }, property: { livingAreaSqft: property.sqft }, comparables: asPricingComparables(sales) };
-  const leftOutCount = valuation.comparables.filter(({ isIncluded }) => !isIncluded).length;
-  const competition = competitionSection(asking, 6);
+function valuationSources({ content, status }: ValuationPresentationInput, marketSources: readonly string[]): string[] {
+  return [
+    ...sourcesOf(usedSales(content), "home that sold", "homes that sold"),
+    ...sourcesOf(usedAsking(content), "home for sale", "homes for sale"),
+    ...marketSources,
+    // A saved property may have come from a lookup, so the paper does not say the agent typed it.
+    ...(content.propertyId === null ? [] : ["Property details: your agent's saved record of the property and your agent's own entries."]),
+    `${content.propertyId === null ? "Property details, adjustments" : "Adjustments"}, list prices and costs: entered by your agent. ${approvalText(status)}`,
+  ];
+}
+
+const factsOf = ({ property }: ValuationContent): string =>
+  [factsLine({ title: property.address, locality: property.locality, livingAreaSqft: property.sqft, bedrooms: property.bedrooms, bathrooms: property.bathrooms }), property.yearBuilt === null ? "" : `built ${property.yearBuilt}`].filter(Boolean).join(", ");
+
+const FILE_KINDS = { approved: "listing-presentation", draft: "draft-listing-presentation", outdated: "out-of-date-listing-presentation" } as const;
+
+function sectionsOf(content: ValuationContent, evidence: Evidence, market: PresentationSection): PresentationSection[] {
+  const sales = usedSales(content);
+  const asking = usedAsking(content);
+  const options = optionsOf(content);
+  const sale: PricedSale = { listing: { prices: content.prices, listPrice: null, costs: content.costs }, property: { livingAreaSqft: content.property.sqft }, comparables: asPricingComparables(sales) };
+  return [
+    salesSection(sales, content.comparables.filter(({ isIncluded }) => !isIncluded).length),
+    evidenceSection(evidence),
+    pricesSection(sale, options),
+    { ...netSection(sale, options), number: 4 },
+    { ...market, tables: competitionTable(asking), notes: [...market.notes, ...(asking.length === 0 ? [] : ["Asking prices are not sale prices, and they are not part of the value range."])] },
+    nextStepsSection(content.nextSteps),
+  ];
+}
+
+/** Null without a value range: there is nothing to show a client then. */
+export function buildValuationPresentation(input: ValuationPresentationInput): PresentationDocument | null {
+  const { content, status, client, branding, generatedOn, isSample } = input;
+  const { property } = content;
+  const result = valueRange(content);
+  const evidence = evidenceOf({ ...content, approvedOn: status.kind === "draft" ? null : status.on }, input.today);
+  if (result.status !== "ok" || evidence === null) return null;
+  const market = valuationMarket({ number: 5, property, records: input.marketRecords, lookedUp: input.lookedUp, lookupSource: input.lookupSource, today: input.today });
   return {
-    fileName: fileNameOf(property.address, generatedOn, isSample),
+    mark: markOf(status),
+    summary: summaryOf(content, result.range, evidence),
+    fileName: fileNameOf(property.address, generatedOn, isSample, FILE_KINDS[status.kind]),
     agencyName: branding?.agency_name || null,
     preparedOn: generatedOn.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }),
     isSample,
     address: property.address,
     locality: property.locality,
-    facts: [factsLine({ title: property.address, locality: property.locality, livingAreaSqft: property.sqft, bedrooms: property.bedrooms, bathrooms: property.bathrooms }), property.yearBuilt === null ? "" : `built ${property.yearBuilt}`].filter(Boolean).join(", "),
+    facts: factsOf(content),
     preparedFor: client === null || client.isUnnamed || client.name === "" ? null : client.name,
-    ...preparer(branding, valuation.agent),
-    sections: [
-      rangeSection(result.range, evidence),
-      salesSection(sales, leftOutCount),
-      evidenceSection(evidence),
-      pricesSection(sale),
-      { ...netSection(sale, pricedOptions(sale.listing)), number: 5 },
-      ...competition,
-    ],
-    sources: [
-      ...sourcesOf(sales, "home that sold", "homes that sold"),
-      ...sourcesOf(asking, "home for sale", "homes for sale"),
-      // A saved property may have come from a lookup, so the paper does not say the agent typed it.
-      ...(valuation.propertyId === null ? [] : ["Property details: your agent's saved record of the property and your agent's own entries."]),
-      `${valuation.propertyId === null ? "Property details, adjustments" : "Adjustments"}, list prices and costs: entered by your agent. Analysis approved ${dayText(approvedOn)}.`,
-    ],
+    ...preparer(branding, content.agent),
+    sections: sectionsOf(content, evidence, market.section),
+    sources: valuationSources(input, market.sources),
     disclaimer: `${CMA_DISCLAIMER} ${REPORT_DISCLAIMER}`,
     gaps: [],
   };

@@ -84,22 +84,7 @@ function UpdatesBell() {
   );
 }
 
-/** The way to analyze a property from any page. Outlined where the page has a main button of its own. */
-export function AnalyzeButton({ onClick, isQuiet, className }: { onClick: () => void; isQuiet: boolean; className: string }) {
-  return (
-    <button type="button" onClick={onClick} className={`${isQuiet ? "ws-secondary" : "ws-primary"} h-11 shrink-0 items-center justify-center gap-2 pl-3 pr-4 text-[14px] whitespace-nowrap ${className}`} style={{ fontWeight: 600, ...(isQuiet ? { color: COLORS.accent } : { color: COLORS.canvas, backgroundColor: COLORS.accent }) }}>
-      <Icon name="plus" size={18} />
-      Analyze a property
-    </button>
-  );
-}
-
 interface WorkspaceControls {
-  onAnalyze: () => void;
-  /** The open page has a main button of its own. */
-  isQuiet: boolean;
-  /** The open page offers this itself, so the bar leaves it out. */
-  isAnalyzeOnPage: boolean;
   isSidebarCollapsed: boolean;
   onToggleSidebar: () => void;
   onSearch: () => void;
@@ -141,7 +126,6 @@ export default function WorkspaceTopBar({ workspace }: { workspace?: WorkspaceCo
         </Link>
         {workspace && <SidebarToggle {...workspace} />}
         {workspace && <SearchField {...workspace} />}
-        {workspace && !workspace.isAnalyzeOnPage && <AnalyzeButton onClick={workspace.onAnalyze} isQuiet={workspace.isQuiet} className="hidden lg:inline-flex" />}
         <div className="ml-auto flex items-center gap-1 min-[380px]:gap-2 sm:gap-5">
           <nav aria-label="Account" className="flex items-center gap-1 min-[380px]:gap-2 sm:gap-4">
             <SignedOut>

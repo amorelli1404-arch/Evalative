@@ -50,11 +50,9 @@ const listingsStart = (page, size) =>
     ? content(page).getByRole("table", { name: "Listings" }).getByRole("button", { name: SAMPLE_HOME, exact: true })
     : content(page).getByRole("group", { name: "Show listings by stage" });
 
-/** The top of the paper: the agency's name and the line that says SAMPLE DATA. The low, wide picture starts at the home, so that its comparable homes fit. */
-function presentationStart(page, size) {
-  const paper = content(page).getByRole("article", { name: `Listing presentation, ${SAMPLE_HOME}` });
-  return size === "wide" ? paper.getByText("Listing presentation", { exact: true }) : paper;
-}
+/** The home, with the value range and the recommended price under it. The homepage says itself that it is a sample. */
+const presentationStart = (page) =>
+  content(page).getByRole("article", { name: `Listing presentation, ${SAMPLE_HOME}` }).getByText("Listing presentation", { exact: true });
 
 /**
  * Where each picture begins: a little above the element that shows the answer
@@ -64,7 +62,7 @@ function presentationStart(page, size) {
 const VIEWS = {
   valuations: { open: openRange, start: (page) => content(page).getByText("Lowest adjusted sale", { exact: true }), above: { wide: 37, middle: 24, phone: 20 } },
   listings: { start: listingsStart, above: { wide: 18, middle: 19, phone: 6 } },
-  presentation: { start: presentationStart, above: { wide: 26, middle: 16, phone: 14 } },
+  presentation: { start: presentationStart, above: { wide: 18, middle: 2, phone: 2 } },
 };
 
 /** Every dollar amount and percentage in the visible text inside a part of the page, once each, as it is written there. */

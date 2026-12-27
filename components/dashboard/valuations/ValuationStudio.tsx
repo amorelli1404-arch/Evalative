@@ -40,7 +40,7 @@ const STEP_TEXT: Record<ValuationStep, string> = {
 };
 
 /** What would be lost by leaving the step: a field that cannot be read, or a form or file that is still open. */
-const UNREAD = 'input:not([type="checkbox"])[aria-invalid="true"], select[aria-invalid="true"]';
+const UNREAD = 'input:not([type="checkbox"])[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"]';
 const OPEN_ENTRY = "form, [data-unsaved]";
 
 function unsavedIn(content: HTMLElement | null, step: ValuationStep): HTMLElement | null {
@@ -50,7 +50,7 @@ function unsavedIn(content: HTMLElement | null, step: ValuationStep): HTMLElemen
 }
 
 function showEntry(entry: HTMLElement) {
-  const field = entry.matches("input, select") ? entry : entry.querySelector<HTMLElement>("input:not(.sr-only), select, button");
+  const field = entry.matches("input, select, textarea") ? entry : entry.querySelector<HTMLElement>("input:not(.sr-only), select, button");
   field?.focus();
   field?.scrollIntoView({ block: "center" });
 }
@@ -77,7 +77,7 @@ interface ValuationStudioProps extends Pick<PanelProps, "onNavigate"> {
   onClose: () => void;
 }
 
-function Step({ valuation, desk, today, onNavigate, onClose, onOpen, onPatch }: Omit<ValuationStudioProps, "headingRef" | "onRemoved"> & { onOpen: (step: ValuationStep) => void; onPatch: PatchValuation }) {
+function Step({ valuation, desk, today, onNavigate, onClose, onOpen, onPatch, hasUnsaved }: Omit<ValuationStudioProps, "headingRef" | "onRemoved"> & { onOpen: (step: ValuationStep) => void; onPatch: PatchValuation; hasUnsaved: () => boolean }) {
   const { clients } = useAgency();
   const { records } = useAgencyProperties();
   switch (valuation.step) {
@@ -95,7 +95,7 @@ function Step({ valuation, desk, today, onNavigate, onClose, onOpen, onPatch }: 
     case "range": return <RangeStep valuation={valuation} today={today} onOpen={onOpen} />;
     case "prices": return <PricesStep valuation={valuation} onPatch={onPatch} onOpen={onOpen} />;
     case "proceeds": return <NetSheetPanel listing={{ prices: valuation.prices, listPrice: null, costs: valuation.costs }} onPatch={onPatch} missingPriceText="A list price, from the list prices step" />;
-    case "approval": return <ApprovalStep valuation={valuation} today={today} onOpen={onOpen} onApprove={() => desk.approve(valuation)} onOpenSettings={() => onNavigate("profile")} />;
+    case "approval": return <ApprovalStep valuation={valuation} today={today} onOpen={onOpen} onApprove={() => desk.approve(valuation)} hasUnsaved={hasUnsaved} onPatch={onPatch} onOpenSettings={() => onNavigate("profile")} />;
   }
 }
 
@@ -108,18 +108,21 @@ export default function ValuationStudio(props: ValuationStudioProps) {
   const [held, setHeld] = useState(0);
   const stepRef = useRef<HTMLHeadingElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const { property, step, approvedOn } = valuation;
+  const { property, step, approval, approvedOn } = valuation;
   const index = stepIndex(step);
   const previous = VALUATION_STEPS[index - 1];
   const next = VALUATION_STEPS[index + 1];
   const client = clients.find(({ id }) => id === valuation.clientId);
 
   const onPatch: PatchValuation = (change, message) => desk.patch(valuation, change, message);
-  const open = (key: ValuationStep) => {
-    // The field being typed in saves when it is left, which has to happen before the step goes.
+  /** The field being typed in saves when it is left, which has to happen first. What was refused is still there after that. */
+  const hasUnsaved = (): boolean => {
     const field = document.activeElement;
-    if (field instanceof HTMLInputElement) flushSync(() => field.blur());
-    if (key !== step && unsavedIn(contentRef.current, step) !== null) {
+    if (field instanceof HTMLInputElement || field instanceof HTMLTextAreaElement) flushSync(() => field.blur());
+    return unsavedIn(contentRef.current, step) !== null;
+  };
+  const open = (key: ValuationStep) => {
+    if (hasUnsaved() && key !== step) {
       setHeld((count) => count + 1);
       return;
     }
@@ -139,7 +142,7 @@ export default function ValuationStudio(props: ValuationStudioProps) {
         <div className="min-w-0">
           <h2 ref={headingRef} tabIndex={-1} className="break-words" style={{ ...TYPE.viewTitle, color: COLORS.ink }}>{property.address}</h2>
           <p className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
-            {[property.locality, client?.name, approvedOn === null ? "In progress" : `Approved ${dayText(approvedOn)}`].filter(Boolean).join(" \u00b7 ")}
+            {[property.locality, client?.name, approvedOn !== null ? `Approved ${dayText(approvedOn)}` : approval !== null ? "Changed after approval" : "In progress"].filter(Boolean).join(" \u00b7 ")}
             {isSample && <DataTag kind="Sample data" />}
           </p>
         </div>
@@ -168,7 +171,7 @@ export default function ValuationStudio(props: ValuationStudioProps) {
       {problem && <p role="alert" style={{ ...TYPE.body, color: COLORS.clay }}>{problem}</p>}
       {held > 0 && <Unsaved key={held} onShow={() => { const entry = unsavedIn(contentRef.current, step); setHeld(0); if (entry !== null) showEntry(entry); }} />}
       <div ref={contentRef} onClick={() => { if (held > 0) window.requestAnimationFrame(() => { if (unsavedIn(contentRef.current, step) === null) setHeld(0); }); }}>
-        <Step {...props} onOpen={open} onPatch={onPatch} />
+        <Step {...props} onOpen={open} onPatch={onPatch} hasUnsaved={hasUnsaved} />
       </div>
       {step !== "property" && (
         <div

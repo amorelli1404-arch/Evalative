@@ -4,7 +4,7 @@
  * components/dashboard/home/FollowUps.tsx
  *
  * The agent's own reminders, each with an optional due date and property.
- * The ones that are due stand in the list above this (today/Attention.tsx);
+ * The ones that are due stand in the list above this (today/Attention.tsx, on Tasks);
  * here are the rest, and the form that adds one. Kept in this browser;
  * nothing is sent, and the screen says so.
  */

@@ -16,6 +16,7 @@ import { PRESENTATION_SAMPLE_BANNER, PRESENTATION_TITLE, type PresentationDocume
 import PaperBrand from "../PaperBrand";
 import styles from "../reportPaper.module.css";
 import own from "./presentation.module.css";
+import PresentationSummary from "./PresentationSummary";
 
 /** Set on <html> while the report prints, so the print rules hide everything else. */
 const PRINTING_ATTRIBUTE = "data-printing-report";
@@ -52,19 +53,20 @@ function Table({ table }: { table: PresentationTable }) {
   );
 }
 
-function Section({ section, isSample, isForPrint }: { section: PresentationSection; isSample: boolean; isForPrint: boolean }) {
+function Section({ section, isSample, markLabel, isForPrint }: { section: PresentationSection; isSample: boolean; markLabel: string | undefined; isForPrint: boolean }) {
   return (
     <section className="rp-section">
       <div className="rp-section-head">
         <span className="rp-number" aria-hidden="true">{section.number}</span>
         <h3>{section.title}</h3>
+        {markLabel && <span className={`rp-tag ${own.markTag}`}>{markLabel}</span>}
         {isSample && <span className="rp-tag">Sample data</span>}
       </div>
       {section.lines.map((line) => <p key={line} style={{ marginTop: "8pt" }}>{line}</p>)}
       {section.rows.length > 0 && (
         <dl className="rp-rows">
-          {section.rows.map((row) => (
-            <div key={row.label}>
+          {section.rows.map((row, index) => (
+            <div key={`${index} ${row.label}`}>
               <dt>{row.label}</dt>
               <dd>
                 {row.value}
@@ -75,6 +77,7 @@ function Section({ section, isSample, isForPrint }: { section: PresentationSecti
         </dl>
       )}
       {section.tables.map((table) => <Table key={table.caption} table={table} />)}
+      {section.steps && <ol className={own.steps}>{section.steps.map((step, index) => <li key={index}>{step}</li>)}</ol>}
       {section.notes.map((note) => <p key={note} className="rp-note">{note}</p>)}
       {!isForPrint && section.screenNote && <p className={own.screenNote}><strong>For you, not printed.</strong> {section.screenNote}</p>}
     </section>
@@ -117,8 +120,10 @@ export default function PresentationPaper({ report, isForPrint = false }: { repo
     <article className={className} aria-label={`${report.title ?? PRESENTATION_TITLE}, ${report.address}`}>
       <PaperBrand mark={report.agencyName ?? ""} date={report.preparedOn} />
       {report.isSample && <p className="rp-banner">{report.sampleBanner ?? PRESENTATION_SAMPLE_BANNER}</p>}
+      {report.mark && <p className={`rp-banner ${own.mark}`}>{report.mark.text}</p>}
       <Identity report={report} />
-      {report.sections.map((section) => <Section key={section.number} section={section} isSample={report.isSample} isForPrint={isForPrint} />)}
+      {report.summary && <PresentationSummary summary={report.summary} />}
+      {report.sections.map((section) => <Section key={section.number} section={section} isSample={report.isSample} markLabel={report.mark?.label} isForPrint={isForPrint} />)}
       <section className={`rp-section ${own.sources}`}>
         <div className="rp-section-head"><h3>Sources</h3></div>
         {report.sources.length > 0 && <ul style={{ marginTop: "8pt" }}>{report.sources.map((source) => <li key={source}>{source}</li>)}</ul>}

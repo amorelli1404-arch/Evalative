@@ -3,24 +3,28 @@
 /**
  * components/dashboard/today/RecentWork.tsx
  *
- * The way back to what the agent works on: the clients with the nearest next
+ * On Pipeline (listings/ListingsView.tsx), the way back to what the agent works on: the clients with the nearest next
  * step or added last, and the properties opened last.
  */
 
 import type { ReactNode } from "react";
-import { CLIENT_GOALS, clientOfProperty, type Client, type ClientRow } from "../../../lib/clients";
+import { CLIENT_GOALS, clientOfProperty, clientRows, type Client, type ClientRow } from "../../../lib/clients";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import { resolveRecent } from "../../../lib/recentActivity";
 import { formatMoment } from "../../../lib/sourceMeta";
+import { useAgency } from "../agency/AgencyProvider";
+import { useAgencyProperties } from "../agency/useAgencyProperties";
 import { Card, SecondaryButton } from "../cards";
 import DueText from "../clients/DueText";
+import type { PanelProps } from "../PremiumDashboard";
+import { useListPriceText, valueLabel, valueText } from "../propertyValue";
 import { EmptyState, Skeleton } from "../states";
 import { COLORS, TYPE } from "../theme";
-import { TextAction, formatCurrency, formatEstimate } from "../ui";
+import { TextAction } from "../ui";
 import { Icon } from "../workspace/icons";
 import { useRecentActivity } from "../workspace/useRecentActivity";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
-import { canOpenProperty, type TodayActions } from "./useTodayActions";
+import { canOpenProperty, useTodayActions, type TodayActions } from "./useTodayActions";
 
 const SHOWN = 4;
 const NO_DAY = "9999";
@@ -34,7 +38,7 @@ function recentClients(rows: readonly ClientRow[]): ClientRow[] {
 }
 
 /** One line of either list. Without `onOpen` there is nothing behind it to open. */
-export function Row({ onOpen, title, details, aside }: { onOpen?: () => void; title: string; details: readonly string[]; aside: ReactNode }) {
+function Row({ onOpen, title, details, aside }: { onOpen?: () => void; title: string; details: readonly string[]; aside: ReactNode }) {
   const content = (
     <>
       <span className="min-w-0 flex-1">
@@ -57,7 +61,7 @@ function RecentClients({ rows, isSample, actions }: { rows: readonly ClientRow[]
   const shown = recentClients(rows);
   if (shown.length === 0) {
     return (
-      <Card headingLevel={2} titleId="recent-clients-title" title="Recent clients">
+      <Card headingLevel={3} titleId="recent-clients-title" title="Recent clients">
         <EmptyState title={rows.length === 0 ? "No clients yet" : "No open clients"} action={<SecondaryButton size="md" onClick={actions.openClients}>{rows.length === 0 ? "Add a client" : "All clients"}</SecondaryButton>}>
           Clients you are working for appear here, with what you do next for each.
         </EmptyState>
@@ -65,7 +69,7 @@ function RecentClients({ rows, isSample, actions }: { rows: readonly ClientRow[]
     );
   }
   return (
-    <Card headingLevel={2} titleId="recent-clients-title" title="Recent clients" tag={isSample ? "Sample data" : undefined} action={<TextAction className="no-print" onClick={actions.openClients}>All clients</TextAction>}>
+    <Card headingLevel={3} titleId="recent-clients-title" title="Recent clients" tag={isSample ? "Sample data" : undefined} action={<TextAction className="no-print" onClick={actions.openClients}>All clients</TextAction>}>
       <ul>
         {shown.map(({ client, homes, due }) => (
           <Row
@@ -83,12 +87,12 @@ function RecentClients({ rows, isSample, actions }: { rows: readonly ClientRow[]
 
 /** The value and what kind of figure it is: an estimate, or the price somebody typed in. */
 function ValueOf({ record }: { record: PropertyRecord }) {
-  const isEntered = record.status === "own";
-  if (record.value === null) return <span style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{isEntered ? "No value entered" : "No estimate yet"}</span>;
+  const value = valueText(record);
+  if (value === null) return <span style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{record.status === "own" ? "No value entered" : "No estimate yet"}</span>;
   return (
     <>
-      <span className="block tabular-nums" style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>{isEntered ? formatCurrency(record.value) : formatEstimate(record.value)}</span>
-      <span className="block" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{isEntered ? "Value entered" : "Estimated value"}</span>
+      <span className="block tabular-nums" style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>{value}</span>
+      <span className="block" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{valueLabel(record)}</span>
     </>
   );
 }
@@ -105,6 +109,7 @@ interface RecentPropertiesProps {
 function RecentProperties({ clients, records, ownRecords, isSample, actions }: RecentPropertiesProps) {
   const { recent } = useRecentActivity();
   const { isLoading } = useWorkspace();
+  const listPriceOf = useListPriceText();
   const visits = resolveRecent(recent, ownRecords);
   // A property the visitor saved themselves comes before the made-up ones.
   const showsSample = isSample && ownRecords.length === 0;
@@ -113,20 +118,20 @@ function RecentProperties({ clients, records, ownRecords, isSample, actions }: R
 
   if (shown.length === 0) {
     return (
-      <Card headingLevel={2} titleId="recent-properties-title" title="Recent properties">
+      <Card headingLevel={3} titleId="recent-properties-title" title="Recent properties">
         {isLoading ? <Skeleton label="Loading your properties" variant="rows" rows={SHOWN} /> : <EmptyState title="No properties yet">Properties you analyze appear here, the one opened last first.</EmptyState>}
       </Card>
     );
   }
   return (
-    <Card headingLevel={2} titleId="recent-properties-title" title="Recent properties" tag={showsSample ? "Sample data" : undefined} action={<TextAction className="no-print" onClick={actions.openProperties}>All properties</TextAction>}>
+    <Card headingLevel={3} titleId="recent-properties-title" title="Recent properties" tag={showsSample ? "Sample data" : undefined} action={<TextAction className="no-print" onClick={actions.openProperties}>All properties</TextAction>}>
       <ul>
         {shown.map(({ record, at }) => (
           <Row
             key={record.id}
             onOpen={canOpenProperty(record.id) ? () => actions.openProperty(record.id) : undefined}
             title={record.title}
-            details={[[record.locality, clientOfProperty(clients, record.id)?.name ?? record.client].filter(Boolean).join(" \u00b7 "), at ? `Opened ${at}` : ""]}
+            details={[[record.locality, clientOfProperty(clients, record.id)?.name ?? record.client].filter(Boolean).join(" \u00b7 "), [listPriceOf(record.id) === null ? "" : `List price ${listPriceOf(record.id)}`, at ? `Opened ${at}` : ""].filter(Boolean).join(" \u00b7 ")]}
             aside={<ValueOf record={record} />}
           />
         ))}
@@ -135,11 +140,16 @@ function RecentProperties({ clients, records, ownRecords, isSample, actions }: R
   );
 }
 
-export default function RecentWork({ rows, ...properties }: RecentPropertiesProps & { rows: readonly ClientRow[] }) {
+export default function RecentWork({ today, onNavigate }: { today: string } & Pick<PanelProps, "onNavigate">) {
+  const { clients, isSample } = useAgency();
+  const { records, ownRecords } = useAgencyProperties();
+  const actions = useTodayActions(onNavigate);
+  // Nothing to go back to yet: the page above already says how to start.
+  if (clients.length === 0 && records.length === 0) return null;
   return (
     <div className="grid items-start gap-5 xl:grid-cols-2">
-      <RecentClients rows={rows} isSample={properties.isSample} actions={properties.actions} />
-      <RecentProperties {...properties} />
+      <RecentClients rows={clientRows(clients, records, today)} isSample={isSample} actions={actions} />
+      <RecentProperties clients={clients} records={records} ownRecords={ownRecords} isSample={isSample} actions={actions} />
     </div>
   );
 }

@@ -25,7 +25,7 @@ import type { HomeMonitor } from "./useMonitoringData";
 const MIN_CHART_POINTS = 2;
 
 const CHART_NOTE: Record<ValueBasis, string> = {
-  valuation: "Computer estimates seen in this browser, not a full history. Points are evenly spaced, so read the dates for the time between them.",
+  valuation: "Computer estimates seen so far, not a full history. Points are evenly spaced, so read the dates for the time between them.",
   entered: "Prices you saved, not valuations. Points are evenly spaced, so read the dates for the time between them.",
 };
 
@@ -38,7 +38,7 @@ function missingValueCopy({ record, value }: HomeMonitor): { title: string; text
 
 function historySentence({ history, value: { basis } }: HomeMonitor): string {
   const noun = basis === "entered" ? "price" : "valuation";
-  return `${history.length === 0 ? `No ${noun} of this property has been recorded in this browser yet.` : `One ${noun} has been recorded so far.`} A chart appears once there are two different ones.`;
+  return `${history.length === 0 ? `No ${noun} of this property has been recorded yet.` : `One ${noun} has been recorded so far.`} A chart appears once there are two different ones.`;
 }
 
 function MissingValue({ home, onEnterPrice }: { home: HomeMonitor; onEnterPrice: () => void }) {

@@ -24,7 +24,7 @@ import { resolveView, sectionOfView, viewDirection, viewOf, type ResolvedView, t
 import { AssumptionsProvider, useConnectedProperty } from "./AssumptionsContext";
 import AgencyAccountProvider from "./agency/AgencyAccountProvider";
 import AgencyNotice from "./agency/AgencyNotice";
-import AgencyProvider from "./agency/AgencyProvider";
+import AgencyProvider, { useAgency } from "./agency/AgencyProvider";
 import DashboardOverview from "./DashboardOverview";
 import Entrance from "./entrance/Entrance";
 import FigureGuide from "./FigureGuide";
@@ -36,7 +36,7 @@ import { LoadingState, StatusDot } from "./states";
 import { COLORS, FONT_FAMILY } from "./theme";
 import { ViewTransition, WorkspaceMotion } from "./motion";
 import TodayView from "./today/TodayView";
-import WorkspaceTopBar, { AnalyzeButton } from "./WorkspaceTopBar";
+import WorkspaceTopBar from "./WorkspaceTopBar";
 import { BottomTabBar, PathFooter, ViewPills } from "./WorkspaceNavigation";
 import CommandMenu from "./workspace/CommandMenu";
 import Sidebar from "./workspace/Sidebar";
@@ -66,6 +66,8 @@ const ComparativeMarketAnalysis = dynamic<PanelProps>(() => import("./Comparativ
 const InvestmentAnalysisView = dynamic<PanelProps>(() => import("./CombinedViews").then((m) => m.InvestmentAnalysisView), { loading: SectionLoading });
 const ListingsView = dynamic<PanelProps>(() => import("./listings/ListingsView"), { loading: SectionLoading });
 const ValuationsView = dynamic<PanelProps>(() => import("./valuations/ValuationsView"), { loading: SectionLoading });
+const OpportunitiesView = dynamic<PanelProps>(() => import("./opportunities/OpportunitiesView"), { loading: SectionLoading });
+const MarketReportView = dynamic<PanelProps>(() => import("./market/MarketReportView"), { loading: SectionLoading });
 const PresentationView = dynamic<PanelProps>(() => import("./presentation/PresentationView"), { loading: SectionLoading });
 const InvestorReportView = dynamic<PanelProps>(() => import("./deals/InvestorReportView"), { loading: SectionLoading });
 const MarketRecordsView = dynamic<PanelProps>(() => import("./market/MarketRecordsView"), { loading: SectionLoading });
@@ -83,6 +85,7 @@ const MonitoringView = dynamic<PanelProps>(() => import("./monitoring/Monitoring
 const ProfileView = dynamic<PanelProps>(() => import("./personal/ProfileView"), { loading: SectionLoading });
 const ClientsView = dynamic<PanelProps>(() => import("./clients/ClientsView"), { loading: SectionLoading });
 const MonthlyReportView = dynamic<PanelProps>(() => import("./monthly/MonthlyReportView"), { loading: SectionLoading });
+const TasksView = dynamic<PanelProps>(() => import("./today/TasksView"), { loading: SectionLoading });
 const HelpView = dynamic<PanelProps>(() => import("./help/HelpView"), { loading: SectionLoading });
 
 export type TabKey =
@@ -120,7 +123,10 @@ export type TabKey =
   | "monthly"
   | "clients"
   | "listings"
+  | "tasks"
   | "valuations"
+  | "opportunities"
+  | "market_report"
   | "presentation"
   | "investor"
   | "market_records"
@@ -134,7 +140,7 @@ export interface PanelProps {
   onExport: () => void;
   /** Views opened so far for the current property, for the analysis path. */
   visitedViews?: readonly string[];
-  /** Opens the box where a property is looked up or typed in. */
+  /** Opens the box where a property is looked up or typed in. Offered by search, Valuations and the Deal Analyzer. */
   onAnalyze?: () => void;
 }
 
@@ -145,6 +151,8 @@ export type ViewKey = Exclude<TabKey, AliasKey>;
 
 const VIEW_COMPONENTS: Record<ViewKey, ComponentType<PanelProps>> = {
   home: TodayView,
+  opportunities: OpportunitiesView,
+  market_report: MarketReportView,
   overview: DashboardOverview,
   properties: MyProperties,
   valuation: PropertyValuation,
@@ -165,6 +173,7 @@ const VIEW_COMPONENTS: Record<ViewKey, ComponentType<PanelProps>> = {
   monthly: MonthlyReportView,
   clients: ClientsView,
   listings: ListingsView,
+  tasks: TasksView,
   valuations: ValuationsView,
   presentation: PresentationView,
   investor: InvestorReportView,
@@ -272,11 +281,6 @@ function ConnectionNotice({ onManage, onUsed }: { onManage: (() => void) | null;
 const CONTENT_ID = "workspace-content";
 /** The seller tools, opened from inside a listing: they lead back to it. */
 const VIEWS_OF_A_LISTING: readonly string[] = ["capital_decision", "renovation"];
-/** The views with a main button of their own, where the top bar's stands back. */
-const VIEWS_WITH_MAIN_BUTTON: readonly string[] = ["home", "properties", "clients", "listings", "valuations", "presentation", "investor", "market_records"];
-/** The ones that offer the lookup themselves: a phone has no room to say it twice. */
-const VIEWS_WITH_LOOKUP: readonly string[] = ["home", "properties"];
-
 /**
  * Puts the open view in the address bar. "push" adds a history entry, so
  * Back returns to the view before; "replace" corrects the current entry.
@@ -327,7 +331,10 @@ function WorkspaceShell({ initialView, openingView }: { initialView: ViewKey; op
   const [isAddressRead, setIsAddressRead] = useState(false);
   // The connection only: the shell and its navigation do not re-render when an assumption is edited.
   const connectedProperty = useConnectedProperty();
-  const { setCommandScope, saveProblem, setSaveProblem } = useWorkspace();
+  const { setCommandScope, saveProblem, setSaveProblem, records } = useWorkspace();
+  const { isSample, isReady } = useAgency();
+  // Something of the reader's own is on the screen beside the sample, so each part says which it is (app/globals.css).
+  const isMixed = isReady && (!isSample || records.length > 0);
   const { id: openId, ownRecord } = useOpenProperty();
   const { record: recordVisit } = useRecentActivity();
   useRecordEnteredValues();
@@ -436,25 +443,20 @@ function WorkspaceShell({ initialView, openingView }: { initialView: ViewKey; op
   // A property kept in this browser is remembered by its id, so it stays open while its figures are edited.
   const openProperty = ownRecord ? { label: ownRecord.title, state: "Your figures", dot: COLORS.accent } : describeWorkspace(connectedProperty);
 
-  const isAnalyzeQuiet = VIEWS_WITH_MAIN_BUTTON.includes(activeTab);
-
   const focusContent = () => contentRef.current?.focus({ preventScroll: true });
 
   return (
-    <div className="ws-root ws-frame ws-frame-width w-full" data-sidebar={isRail ? "rail" : "open"} style={{ minHeight: "100vh" }}>
+    <div className="ws-root ws-frame ws-frame-width w-full" data-sidebar={isRail ? "rail" : "open"} data-mixed={isMixed || undefined} style={{ minHeight: "100vh" }}>
       {/* Keyboard users can jump past the section list straight to the open section. */}
       <a href={`#${CONTENT_ID}`} className="ws-skip no-print" style={{ fontFamily: FONT_FAMILY.body, backgroundColor: COLORS.ink, color: COLORS.canvas }}>
         Skip to the section content
       </a>
-      <Sidebar isCollapsed={isRail} activeSection={activeSection} activeView={activeTab} visitedViews={visitedViews} openProperty={openProperty} onSelect={navigate} onPrint={exportReport} onAddProperty={addProperty} />
+      <Sidebar isCollapsed={isRail} activeSection={activeSection} activeView={activeTab} visitedViews={visitedViews} openProperty={openProperty} onSelect={navigate} onPrint={exportReport} />
       <CommandMenu onNavigate={goTo} onAddProperty={addProperty} onPrint={print} isSidebarCollapsed={isRail} onToggleSidebar={hasSidebar ? toggleRail : null} />
 
       <div ref={columnRef} className="min-w-0">
         <WorkspaceTopBar
           workspace={{
-            onAnalyze: addProperty,
-            isQuiet: isAnalyzeQuiet,
-            isAnalyzeOnPage: VIEWS_WITH_LOOKUP.includes(activeTab),
             isSidebarCollapsed: isRail,
             onToggleSidebar: toggleRail,
             onSearch: () => setCommandScope("all"),
@@ -473,7 +475,7 @@ function WorkspaceShell({ initialView, openingView }: { initialView: ViewKey; op
                 <span className="ml-auto" style={{ color: COLORS.inkFaint }}><Icon name="switcher" size={16} /></span>
               </button>
               <span className="hidden md:block flex-1" />
-              <AnalyzeButton onClick={addProperty} isQuiet={isAnalyzeQuiet} className={`${VIEWS_WITH_LOOKUP.includes(activeTab) ? "hidden md:inline-flex" : "inline-flex"} order-last w-full md:order-none md:w-auto`} />
+              <button type="button" onClick={() => navigate("overview")} aria-label="Deal Analyzer" aria-current={activeSection.key === "deals" ? "page" : undefined} className="ws-icon-button ws-over-photo" style={{ width: 44, height: 44 }}><Icon name="deals" /></button>
               <button type="button" onClick={() => setCommandScope("all")} aria-label="Search the workspace" className="ws-icon-button ws-over-photo" style={{ width: 44, height: 44 }}><Icon name="search" /></button>
               <button type="button" data-guide="print" onClick={exportReport} aria-label="Print the analysis" className="ws-icon-button ws-over-photo" style={{ width: 44, height: 44 }}><Icon name="print" /></button>
               <button type="button" onClick={() => navigate("profile")} aria-label="Settings" aria-current={activeTab === "profile" ? "page" : undefined} className="ws-icon-button ws-over-photo" style={{ width: 44, height: 44 }}><Icon name="settings" /></button>
@@ -505,7 +507,7 @@ function WorkspaceShell({ initialView, openingView }: { initialView: ViewKey; op
         </div>
       </div>
 
-      {/* Narrow screens: every section but Settings and Help stays one tap away at the bottom of the screen. */}
+      {/* Narrow screens: the agent's daily sections stay one tap away at the bottom of the screen. */}
       <BottomTabBar activeSection={activeSection} onSelect={navigate} />
     </div>
   );

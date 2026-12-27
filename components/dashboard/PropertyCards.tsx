@@ -14,9 +14,10 @@ import type { ReactNode } from "react";
 import { formatPercent, formatSignedPercent } from "../../lib/chartScale";
 import { houseNumber, type PropertyRecord } from "../../lib/propertyRecords";
 import { formatAsOf } from "../../lib/sourceMeta";
+import { useListPriceText, valueLabel, valueText } from "./propertyValue";
 import { StatusDot } from "./states";
 import { COLORS, TYPE, alpha } from "./theme";
-import { formatCurrency, formatEstimate, formatSignedCurrency } from "./ui";
+import { formatCurrency, formatSignedCurrency } from "./ui";
 import type { TabKey } from "./PremiumDashboard";
 import PhotoButton from "./workspace/PhotoButton";
 import { RECORD_STATUS_COLOR } from "./workspace/recordStatus";
@@ -51,7 +52,7 @@ function NumberPlate({ title }: { title: string }) {
 
 function valueCaption(record: PropertyRecord): string {
   if (record.value === null) return record.status === "failed" ? "No value: the update failed" : record.status === "pending" ? "No value until it updates" : record.status === "own" ? "No value entered yet" : "No value yet";
-  if (record.status === "own") return "Value you entered";
+  if (record.status === "own") return valueLabel(record);
   const date = record.valuedAt ? formatAsOf(record.valuedAt) : null;
   return date ? `Estimated value, ${date}` : "Estimated value";
 }
@@ -104,6 +105,7 @@ const QUICK_ACTIONS: { view: TabKey; label: string }[] = [
 function Card({ record, isWide, onOpen }: { record: PropertyRecord; isWide: boolean; onOpen: OpenRecord }) {
   const photo = usePropertyPhoto(record.id);
   const detail = describe(record);
+  const listPrice = useListPriceText()(record.id);
   return (
     <article
       className={`ws-property ws-panel relative h-full overflow-hidden flex flex-col ${isWide ? "md:grid md:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)]" : ""}`}
@@ -135,9 +137,10 @@ function Card({ record, isWide, onOpen }: { record: PropertyRecord; isWide: bool
         <div className="mt-4 flex items-start justify-between gap-4">
           <p>
             <span className="block" style={{ ...TYPE.figureLarge, color: record.value === null ? COLORS.inkFaint : COLORS.ink }}>
-              {record.value === null ? "—" : formatEstimate(record.value)}
+              {valueText(record) ?? "—"}
             </span>
             <span className="block mt-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{valueCaption(record)}</span>
+            {listPrice !== null && <span className="block mt-1" style={{ ...TYPE.caption, color: COLORS.ink }}>List price {listPrice}</span>}
           </p>
           <Movement record={record} />
         </div>

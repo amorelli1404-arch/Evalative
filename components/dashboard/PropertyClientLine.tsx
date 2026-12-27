@@ -20,7 +20,7 @@ import { formatCurrency } from "./ui";
 
 function listingText(listing: Listing | null): string {
   if (listing === null) return "No open listing.";
-  const price = listing.listPrice === null ? "no list price entered" : formatCurrency(listing.listPrice);
+  const price = listing.listPrice === null ? "no list price entered" : `list price ${formatCurrency(listing.listPrice)}`;
   return `Listing: ${LISTING_STAGES[listing.stage]}, ${price}.`;
 }
 

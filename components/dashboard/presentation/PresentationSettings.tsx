@@ -8,6 +8,7 @@
  */
 
 import { useEffect, useId, useRef, useState } from "react";
+import { localDay } from "../../../lib/followUps";
 import { updateListing, type Listing } from "../../../lib/listings";
 import { useAgency } from "../agency/AgencyProvider";
 import { SecondaryButton } from "../cards";
@@ -57,7 +58,7 @@ function StatusControl({ listing }: { listing: Listing }) {
   const save = (presentation: PresentationStatus): boolean => {
     // Which listing opens by itself depends on the status, so this one is kept open.
     setChosenListingId(listing.id);
-    const isKept = updateListings((list) => updateListing(list, listing.id, { presentation }, new Date()));
+    const isKept = updateListings((list) => updateListing(list, listing.id, { presentation, presentationOn: listing.presentation === "none" ? localDay(new Date()) : listing.presentationOn }, new Date()));
     setMessage(isKept ? { text: presentation === "ready" ? "Marked as ready." : "Saved as a draft.", isError: false } : { text: NOT_KEPT, isError: true });
     return isKept;
   };
@@ -127,7 +128,7 @@ export default function PresentationSettings({ listing, options, onChoose, gaps,
       <div className={styles.groups}>
         <div className="mt-5 pt-5" style={{ borderTop: RULE }}><StatusControl key={listing.id} listing={listing} /></div>
         {gaps !== null && <Gaps gaps={gaps} onOpenListing={onOpenListing} />}
-        <p className="mt-5 pt-5" style={{ ...TYPE.caption, color: COLORS.inkMuted, borderTop: RULE }}>Listing notes, client contact details and next steps are never printed.</p>
+        <p className="mt-5 pt-5" style={{ ...TYPE.caption, color: COLORS.inkMuted, borderTop: RULE }}>Listing notes, tasks and client contact details are never printed.</p>
       </div>
     </aside>
   );

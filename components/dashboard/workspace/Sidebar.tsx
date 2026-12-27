@@ -5,8 +5,8 @@
  *
  * The workspace's sidebar on wide screens, a panel of its own: the logo, the
  * open property (which is also the switcher), pinned tools and saved views,
- * the sections with the open one's views under it, and at the foot whose
- * workspace it is. Collapsed (from the top bar), it is a rail of icons and
+ * the sections with the open one's views under it, the Deal Analyzer under
+ * Tools, and at the foot Settings, Help and whose workspace it is. Collapsed (from the top bar), it is a rail of icons and
  * the views move to the strip above the content.
  */
 
@@ -16,7 +16,7 @@ import { Fragment, useEffect, useId, useState, type ReactNode } from "react";
 import { isStepEntryView, stepOfView, visitedStepKeys } from "../../../lib/analysisPath";
 import { isSameQuery } from "../../../lib/propertyQuery";
 import { MAX_PINNED, togglePinned } from "../../../lib/workspacePrefs";
-import { groupViews, listedViews, viewOf, WORKSPACE_SECTIONS, type WorkspaceSection, type WorkspaceView, type WorkspaceViewGroup } from "../../../lib/workspaceNav";
+import { groupViews, listedViews, sectionsAt, viewOf, type SectionPlace, type WorkspaceSection, type WorkspaceView, type WorkspaceViewGroup } from "../../../lib/workspaceNav";
 import BrandWordmark from "../../BrandWordmark";
 import { useAgencyIdentity } from "../agency/useAgencyIdentity";
 import type { TabKey } from "../PremiumDashboard";
@@ -43,7 +43,6 @@ interface SidebarProps {
   openProperty: OpenPropertyLabel;
   onSelect: (tab: TabKey) => void;
   onPrint: () => void;
-  onAddProperty: () => void;
 }
 
 /** The fill behind the open item; it slides from the last one to this one. */
@@ -189,35 +188,49 @@ function ViewGroup({ group, activeView, children }: { group: WorkspaceViewGroup;
   );
 }
 
-function Sections({ activeSection, activeView, visitedViews, onSelect, isCollapsed }: SidebarProps) {
+function SectionList({ place, activeSection, activeView, visitedViews, onSelect, isCollapsed }: SidebarProps & { place: SectionPlace }) {
   const openedSteps = visitedStepKeys(visitedViews);
   const isOpened = (key: string) => {
     const step = isStepEntryView(key) ? stepOfView(key) : null;
     return step !== null && openedSteps.includes(step.stepKey);
   };
   return (
+    <ul className="flex flex-col gap-0.5">
+      {sectionsAt(place).map((section) => {
+        const isActive = section.key === activeSection.key;
+        const views = listedViews(section);
+        const hasViews = views.length > 1;
+        const isOpen = isActive && hasViews && !isCollapsed;
+        return (
+          <li key={section.key}>
+            <Row icon={section.key} label={section.label} isCollapsed={isCollapsed} isStrong={isActive} isCurrent={isActive && !hasViews} isExpanded={hasViews && !isCollapsed ? isActive : undefined} markerPlace={isActive && !isOpen ? activeView : undefined} onClick={() => onSelect(section.views[0].key)} />
+            {isOpen && (
+              <ul data-guide="views" className="ws-enter mt-0.5 mb-2 pl-1.5 flex flex-col gap-0.5" style={{ marginLeft: ICON_INSET_PX + 8, borderLeft: `1px solid ${COLORS.hairline}` }}>
+                {groupViews(views).map((group) => {
+                  const rows = group.views.map((view) => <ViewRow key={view.key} view={view} hasBeenOpened={isOpened(view.key)} activeView={activeView} onSelect={onSelect} />);
+                  return group.label === null ? <Fragment key={group.views[0].key}>{rows}</Fragment> : <ViewGroup key={group.label} group={group} activeView={activeView}>{rows}</ViewGroup>;
+                })}
+              </ul>
+            )}
+          </li>
+        );
+      })}
+    </ul>
+  );
+}
+
+function Sections(props: SidebarProps) {
+  const titleId = useId();
+  return (
     <nav aria-label="Workspace sections" data-guide="navigation">
-      <ul className="flex flex-col gap-0.5">
-        {WORKSPACE_SECTIONS.map((section) => {
-          const isActive = section.key === activeSection.key;
-          const views = listedViews(section);
-          const hasViews = views.length > 1;
-          const isOpen = isActive && hasViews && !isCollapsed;
-          return (
-            <li key={section.key}>
-              <Row icon={section.key} label={section.label} isCollapsed={isCollapsed} isStrong={isActive} isCurrent={isActive && !hasViews} isExpanded={hasViews && !isCollapsed ? isActive : undefined} markerPlace={isActive && !isOpen ? activeView : undefined} onClick={() => onSelect(section.views[0].key)} />
-              {isOpen && (
-                <ul data-guide="views" className="ws-enter mt-0.5 mb-2 pl-1.5 flex flex-col gap-0.5" style={{ marginLeft: ICON_INSET_PX + 8, borderLeft: `1px solid ${COLORS.hairline}` }}>
-                  {groupViews(views).map((group) => {
-                    const rows = group.views.map((view) => <ViewRow key={view.key} view={view} hasBeenOpened={isOpened(view.key)} activeView={activeView} onSelect={onSelect} />);
-                    return group.label === null ? <Fragment key={group.views[0].key}>{rows}</Fragment> : <ViewGroup key={group.label} group={group} activeView={activeView}>{rows}</ViewGroup>;
-                  })}
-                </ul>
-              )}
-            </li>
-          );
-        })}
-      </ul>
+      <SectionList {...props} place="main" />
+      <div role="group" aria-labelledby={titleId} className="mt-4">
+        {/* On the rail there is no room for the word, so a line stands in for it. */}
+        <p id={titleId} className={props.isCollapsed ? "sr-only" : "pb-1"} style={{ ...TYPE.caption, paddingLeft: ICON_INSET_PX, color: COLORS.inkMuted }}>Tools</p>
+        {props.isCollapsed && <div className="mb-2" style={{ borderTop: `1px solid ${COLORS.hairline}` }} />}
+        <SectionList {...props} place="tools" />
+        <Row icon="print" label="Print analysis" isCollapsed={props.isCollapsed} onClick={props.onPrint} />
+      </div>
     </nav>
   );
 }
@@ -287,20 +300,16 @@ export default function Sidebar(props: SidebarProps) {
         )}
       </button>
 
-      <button type="button" onClick={props.onAddProperty} title={isCollapsed ? "Analyze a property" : undefined} aria-label="Analyze a property" className="ws-secondary w-full h-11 shrink-0 flex items-center gap-3 text-left text-[14px]" style={{ paddingLeft: ICON_INSET_PX - 1, color: COLORS.accent, borderColor: COLORS.accent }}>
-        <Icon name="plus" />
-        {!isCollapsed && <span className="ws-nav-label truncate" style={{ fontWeight: 600 }}>Analyze a property</span>}
-      </button>
-      <div className="shrink-0 h-4" />
+      <div className="shrink-0 h-2" />
 
-      {/* Only the list scrolls, so printing and the account stay in view on a short window. */}
+      {/* Only the list scrolls, so the settings and the account stay in view on a short window. */}
       <div className="flex-1 min-h-[160px] overflow-y-auto overflow-x-hidden ws-scroll -mx-3 px-3">
         {!isCollapsed && <Shortcuts activeView={props.activeView} onSelect={props.onSelect} />}
         <Sections {...props} />
       </div>
 
       <div className="shrink-0 pt-3">
-        <Row icon="print" label="Print analysis" isCollapsed={isCollapsed} onClick={props.onPrint} />
+        <nav aria-label="Settings and help"><SectionList {...props} place="foot" /></nav>
         <div className="mt-2 pt-2" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
           <Identity isCollapsed={isCollapsed} isCurrent={props.activeView === "profile"} onOpen={() => props.onSelect("profile")} />
         </div>

@@ -15,6 +15,7 @@ import { readProfile, removeProfile, writeProfile, type AffordabilityProfile } f
 import { clientsKey, parseClients, type Client } from "./clients";
 import { parseListings, type Listing } from "./listings";
 import { parseMarketRecords, type MarketRecord } from "./marketRecords";
+import { DECISIONS_NAME, WATCHED_AREAS_NAME, parseDecisions, parseWatchedAreas, type OpportunityDecision, type WatchedArea } from "./opportunityDecisions";
 import { parseValuations, type Valuation } from "./valuations";
 
 export interface AgencyRecords {
@@ -22,6 +23,9 @@ export interface AgencyRecords {
   listings: Listing[];
   valuations: Valuation[];
   marketRecords: MarketRecord[];
+  /** What was decided about the opportunities: whose they are, which are saved or dismissed. */
+  decisions: OpportunityDecision[];
+  watchedAreas: WatchedArea[];
 }
 
 export interface AgencyRepository {
@@ -31,6 +35,8 @@ export interface AgencyRepository {
   writeListings(accountId: string | null, listings: readonly Listing[]): boolean;
   writeValuations(accountId: string | null, valuations: readonly Valuation[]): boolean;
   writeMarketRecords(accountId: string | null, records: readonly MarketRecord[]): boolean;
+  writeDecisions(accountId: string | null, decisions: readonly OpportunityDecision[]): boolean;
+  writeWatchedAreas(accountId: string | null, areas: readonly WatchedArea[]): boolean;
   /** One client's income, debts and cash; a null client is a check for nobody in particular. */
   readAffordability(clientId: string | null): AffordabilityProfile;
   writeAffordability(clientId: string | null, profile: AffordabilityProfile): boolean;
@@ -43,6 +49,8 @@ export interface AgencyRepository {
 export const listingsKey = (accountId: string | null): string => `evalative.listings.v1:${encodeURIComponent(accountId ?? "guest")}`;
 export const valuationsKey = (accountId: string | null): string => `evalative.valuations.v1:${encodeURIComponent(accountId ?? "guest")}`;
 export const marketRecordsKey = (accountId: string | null): string => `evalative.market.v1:${encodeURIComponent(accountId ?? "guest")}`;
+export const decisionsKey = (accountId: string | null): string => `${DECISIONS_NAME}:${encodeURIComponent(accountId ?? "guest")}`;
+export const watchedAreasKey = (accountId: string | null): string => `${WATCHED_AREAS_NAME}:${encodeURIComponent(accountId ?? "guest")}`;
 
 const readText = (key: string): string | null => {
   try {
@@ -63,16 +71,25 @@ const writeJson = (key: string, value: unknown): boolean => {
 };
 
 export const browserAgencyRepository: AgencyRepository = {
-  read: (accountId) => ({ clients: parseClients(readText(clientsKey(accountId))), listings: parseListings(readText(listingsKey(accountId))), valuations: parseValuations(readText(valuationsKey(accountId))), marketRecords: parseMarketRecords(readText(marketRecordsKey(accountId))) }),
+  read: (accountId) => ({
+    clients: parseClients(readText(clientsKey(accountId))),
+    listings: parseListings(readText(listingsKey(accountId))),
+    valuations: parseValuations(readText(valuationsKey(accountId))),
+    marketRecords: parseMarketRecords(readText(marketRecordsKey(accountId))),
+    decisions: parseDecisions(readText(decisionsKey(accountId))),
+    watchedAreas: parseWatchedAreas(readText(watchedAreasKey(accountId))),
+  }),
   writeClients: (accountId, clients) => writeJson(clientsKey(accountId), clients),
   writeListings: (accountId, listings) => writeJson(listingsKey(accountId), listings),
   writeValuations: (accountId, valuations) => writeJson(valuationsKey(accountId), valuations),
   writeMarketRecords: (accountId, records) => writeJson(marketRecordsKey(accountId), records),
+  writeDecisions: (accountId, decisions) => writeJson(decisionsKey(accountId), decisions),
+  writeWatchedAreas: (accountId, areas) => writeJson(watchedAreasKey(accountId), areas),
   readAffordability: (clientId) => readProfile(workspaceStorage, clientId),
   writeAffordability: (clientId, profile) => writeProfile(workspaceStorage, profile, clientId),
   removeAffordability: (clientId) => removeProfile(workspaceStorage, clientId),
   subscribe: (accountId, onChange) => {
-    const keys = [clientsKey(accountId), listingsKey(accountId), valuationsKey(accountId), marketRecordsKey(accountId)];
+    const keys = [clientsKey(accountId), listingsKey(accountId), valuationsKey(accountId), marketRecordsKey(accountId), decisionsKey(accountId), watchedAreasKey(accountId)];
     return onStoredChange((key) => keys.includes(key), onChange);
   },
 };

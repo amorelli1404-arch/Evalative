@@ -254,8 +254,8 @@ export interface MonitorEvent extends Omit<FeedSource, "kind" | "propertyId"> {
 const WATCH_OF_FEED: Record<FeedKind, WatchKey> = { value: "value", rent: "rent", market: "market", scenario: "assumptions", renovation: "assumptions", report: "assumptions" };
 
 const EVENT_COPY: Record<ValueBasis, { earliest: string; source: string; view: TabKey; actionLabel: string }> = {
-  valuation: { earliest: "The earliest valuation this browser remembers for this property.", source: "Computer estimate, as seen in this browser", view: "valuation", actionLabel: "See the valuation" },
-  entered: { earliest: "The earliest price kept here for this property.", source: "Figures saved in this browser", view: "properties", actionLabel: "Go to all properties" },
+  valuation: { earliest: "The earliest valuation on record for this property.", source: "Computer estimate", view: "valuation", actionLabel: "See the valuation" },
+  entered: { earliest: "The earliest price on record for this property.", source: "Entered figures", view: "properties", actionLabel: "Go to all properties" },
 };
 
 /** One event per value: the earliest as a record, each later one as a change. */
@@ -348,7 +348,7 @@ export function summarisePeriod(homes: readonly MonitoredHome[], period: Period,
 
 export function summaryHeadline({ period, homes, changeCount }: PeriodSummary): string {
   const when = `in the last ${PERIODS[period].days} days`;
-  if (homes.length === 0) return `Nothing recorded in this browser changed ${when}.`;
+  if (homes.length === 0) return `Nothing recorded for your properties changed ${when}.`;
   if (changeCount === 0) return `Nothing changed ${when}. A first figure was recorded for ${homes.length === 1 ? "one property" : `${homes.length} properties`}.`;
   const changed = homes.filter((home) => home.events.some((event) => event.isChange)).length;
   return `${changeCount} ${changeCount === 1 ? "update" : "updates"} across ${changed} ${changed === 1 ? "property" : "properties"} ${when}.`;

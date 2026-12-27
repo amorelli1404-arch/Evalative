@@ -5,6 +5,8 @@
  * is built from what the listing holds and what was looked up around the
  * property, and only sets those figures side by side. No price and no
  * commission is recommended, and what is missing is said, never filled in.
+ * A property that was valued is presented from its valuation instead
+ * (lib/valuationPresentation.ts), which prints on the same paper.
  *
  * The seller reads the paper, so on it "you" is the seller. The listing's
  * notes, the client's contact details and next steps never reach this file's
@@ -42,11 +44,30 @@ export interface PresentationSection {
   rows: { label: string; value: string; note?: string }[];
   tables: PresentationTable[];
   notes: string[];
+  /** What happens next, in order. */
+  steps?: string[];
   /** For the agent, on screen only: what the section is still waiting for. */
   screenNote: string | null;
 }
 
+/** Page one: what the valuation comes to, before how it was made. */
+export interface PresentationSummary {
+  low: number;
+  midpoint: number;
+  high: number;
+  saleCount: number;
+  /** The three list prices, with the one the agent recommends marked. */
+  prices: { label: string; price: number; isRecommended: boolean }[];
+  /** Where the recommended price stands beside the range; null when none is recommended. */
+  recommendedPlace: string | null;
+  evidence: string;
+  evidenceReason: string;
+}
+
 export interface PresentationDocument {
+  /** On a paper that is not to be relied on: a word for every section and a line for the top. */
+  mark?: { label: string; text: string };
+  summary?: PresentationSummary;
   /** What the paper is called; a listing presentation unless it says otherwise. */
   title?: string;
   /** The line over a made-up document, in place of the usual one. */
@@ -270,7 +291,7 @@ export function netSection({ listing }: PricedSale, options: readonly PricedOpti
 // ---------------------------------------------------------------------------
 
 type MarketRow = PresentationSection["rows"][number];
-interface Sourced {
+export interface Sourced {
   rows: MarketRow[];
   sources: string[];
 }
@@ -352,12 +373,13 @@ function inventory({ inventoryLevel }: PresentationMarket, source: string | null
   };
 }
 
-const widerMarket = ({ market, comparablesSource }: PresentationInput): Sourced[] => [inventory(market, comparablesSource), zipFigures(market.report), priceTrend(market), mortgageRate(market)];
+/** What was looked up around the property; `source` is who published the listings near it. */
+export const widerMarket = (market: PresentationMarket, source: string | null): Sourced[] => [inventory(market, source), zipFigures(market.report), priceTrend(market), mortgageRate(market)];
 
 function marketSection(input: PresentationInput): PresentationSection {
   return {
     ...emptySection(4, "Market summary"),
-    rows: [...comparableRows(input), ...widerMarket(input).flatMap(({ rows }) => rows)],
+    rows: [...comparableRows(input), ...widerMarket(input.market, input.comparablesSource).flatMap(({ rows }) => rows)],
     screenNote: input.typical === null ? "No typical days on market yet. Enter the figure from your MLS on the listing." : null,
   };
 }
@@ -373,7 +395,7 @@ function sourcesOf(input: PresentationInput, options: readonly PricedOption[]): 
   return [
     ...comparableSources(comparables, comparablesSource),
     ...(typical === null ? [] : [`Typical days on market: ${typical.basis === "entered by the agent" ? "entered by your agent" : typical.basis}`]),
-    ...widerMarket(input).flatMap(({ sources }) => sources),
+    ...widerMarket(input.market, input.comparablesSource).flatMap(({ sources }) => sources),
     ...(entered === "" ? [] : [`${entered.charAt(0).toUpperCase()}${entered.slice(1)}: entered by your agent`]),
   ].map(fullStop);
 }

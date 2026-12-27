@@ -45,7 +45,7 @@ function NewValuation({ desk, draftName, start, onAdded, onCancel }: { desk: Val
   );
 }
 
-export default function ValuationsView({ onNavigate }: PanelProps) {
+export default function ValuationsView({ onNavigate, onAnalyze }: PanelProps) {
   const { isReady, isSample, clients, chosenValuationId, setChosenValuationId, valuationRequest } = useAgency();
   const desk = useValuationDesk();
   const shelf = useDraftShelf();
@@ -126,6 +126,11 @@ export default function ValuationsView({ onNavigate }: PanelProps) {
                 Enter the property, add homes that sold nearby and adjust for the differences. You get a value range, three list prices, your client&apos;s net proceeds and a listing presentation to print.
               </EmptyState>
             </Card>
+          )}
+          {!isAdding && onAnalyze && (
+            <p className="no-print" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
+              Weighing up a purchase or a rental instead? <TextAction onClick={onAnalyze}>Analyze a property</TextAction>
+            </p>
           )}
           {valuations.length > 0 && <ValuationList valuations={valuations} clients={clients} today={today} onOpen={open} />}
           <RecentlyDeleted kind="valuation" onChanged={desk.clearStatus} />

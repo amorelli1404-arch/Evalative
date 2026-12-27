@@ -91,7 +91,9 @@ async function heightsWhileLoading(page: Page) {
       if (now && seen[seen.length - 1] !== now) seen.push(now);
       requestAnimationFrame(look);
     };
-    document.addEventListener("DOMContentLoaded", () => document.fonts.ready.then(look));
+    // A typeface that is ready is put on the page a frame or two later.
+    const afterFrames = (count: number) => { if (count === 0) look(); else requestAnimationFrame(() => afterFrames(count - 1)); };
+    document.addEventListener("DOMContentLoaded", () => document.fonts.ready.then(() => afterFrames(3)));
   });
   await page.goto("/", { waitUntil: "load" });
   // React has taken the page over, then everything that comes late.

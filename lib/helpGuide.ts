@@ -91,8 +91,8 @@ export const HELP_QUESTIONS: readonly HelpQuestion[] = [
   {
     id: "samples",
     question: "Which figures are samples?",
-    about: "The Sample data mark",
-    answer: ["The ones marked Sample data. They are made up to show how the dashboard works, and never describe a real address, listing or sale."],
+    about: "The sample dashboard, and the Sample data mark",
+    answer: ["Everything in the sample dashboard, as the line at its top says, until you enter your own. Elsewhere, only what is marked Sample data. Samples are made up to show how the dashboard works, and never describe a real address, listing or sale."],
   },
 ];
 

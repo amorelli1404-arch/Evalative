@@ -3,7 +3,7 @@
 /**
  * components/dashboard/today/Attention.tsx
  *
- * What needs the agent today (./attentionItems.ts), each row opening what it is
+ * The list on Tasks (TasksView.tsx): what needs the agent today (./attentionItems.ts), each row opening what it is
  * about, and below it their own follow-ups: the ones that are due stand in
  * the list and are finished there, the rest wait under it.
  */
@@ -19,10 +19,10 @@ import { COLORS, TYPE } from "../theme";
 import { TextAction } from "../ui";
 import { Icon } from "../workspace/icons";
 import { attentionList, type AttentionInput, type FollowUpItem, type OpenableItem } from "./attentionItems";
-import type { TodayActions } from "./useTodayActions";
+import { openAttentionItem, type TodayActions } from "./useTodayActions";
 
 /** The rest wait behind one button. */
-const SHOWN = 8;
+const SHOWN = 20;
 /** What it is, what to do, and when: one line on a wide screen, one under the other on a phone. */
 const ROW_GRID = "grid w-full items-center gap-x-5 gap-y-1 md:grid-cols-[150px_minmax(0,1fr)_170px_16px]";
 
@@ -92,11 +92,6 @@ export default function Attention({ ownRecords, isSample, isLoadingTypical, acti
       if (box === null || document.activeElement !== box) statusRef.current?.focus();
     });
   };
-  const open = (item: OpenableItem) => {
-    if (item.kind === "client") actions.openClient(item.id);
-    else if (item.kind === "listing") actions.openListing(item.id);
-    else actions.openPresentation(item.id);
-  };
 
   return (
     <Card headingLevel={2} titleId="attention-title" title="What needs attention" tag={isSample ? "Sample data" : undefined}>
@@ -105,7 +100,7 @@ export default function Attention({ ownRecords, isSample, isLoadingTypical, acti
         <ul id={listId}>
           {shown.map((item) => (
             <li key={item.kind === "followUp" ? item.id : `${item.label}:${item.id}`} className="-mx-2" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-              {item.kind === "followUp" ? <DueFollowUpRow entry={item} records={ownRecords} onToggle={toggle} onOpenProperty={actions.openProperty} /> : <OpenableRow item={item} onOpen={() => open(item)} />}
+              {item.kind === "followUp" ? <DueFollowUpRow entry={item} records={ownRecords} onToggle={toggle} onOpenProperty={actions.openProperty} /> : <OpenableRow item={item} onOpen={() => openAttentionItem(item, actions)} />}
             </li>
           ))}
         </ul>

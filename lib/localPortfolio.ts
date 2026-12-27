@@ -51,7 +51,7 @@ export type SaveError = "name_missing" | "name_taken" | "list_full";
 export const SAVE_ERROR_COPY: Record<SaveError, string> = {
   name_missing: "Give the property a name, such as its street address.",
   name_taken: "You already have a saved property with that name.",
-  list_full: `You can keep up to ${MAX_LOCAL_PROPERTIES} properties in this browser. Remove one to add another.`,
+  list_full: `You can keep up to ${MAX_LOCAL_PROPERTIES} properties that you entered yourself. Remove one to add another.`,
 };
 
 /** Why a new property cannot be added under this name, or null. Names are compared without case. */

@@ -82,6 +82,8 @@ export interface Listing extends ListingDetails {
   typicalDaysEntered: number | null;
   /** The listing presentation: not started, being prepared, or marked ready by the agent. */
   presentation: "none" | "draft" | "ready";
+  /** The day it was started, YYYY-MM-DD; null when it was not, or before the day was kept. */
+  presentationOn: string | null;
   addedAt: string;
   updatedAt: string;
 }
@@ -164,7 +166,7 @@ export function listingErrors(list: readonly Listing[], details: ListingDetails,
 /** The list with a listing added. Call listingErrors first. */
 export function addListing(list: readonly Listing[], details: ListingDetails, id: string, now: Date): Listing[] {
   const at = now.toISOString();
-  return [...list, { ...tidyDetails(details), id, prices: NO_PRICES, costs: EMPTY_COSTS, comparables: [], typicalDaysEntered: null, presentation: "none", addedAt: at, updatedAt: at }];
+  return [...list, { ...tidyDetails(details), id, prices: NO_PRICES, costs: EMPTY_COSTS, comparables: [], typicalDaysEntered: null, presentation: "none", presentationOn: null, addedAt: at, updatedAt: at }];
 }
 
 type ListingChange = Partial<Omit<Listing, "id" | "addedAt" | "updatedAt">>;
@@ -180,6 +182,8 @@ export const removeListing = (list: readonly Listing[], id: string): Listing[] =
 // Reading the pipeline
 // ---------------------------------------------------------------------------
 
+/** A lead or an appointment: the client has not signed yet. */
+export const isBeforeSigning = ({ stage }: Pick<Listing, "stage">): boolean => stage === "lead" || stage === "appointment";
 export const isOpenListing = (listing: Pick<Listing, "stage">): boolean => listing.stage !== "closed";
 export const listingsOfClient = (list: readonly Listing[], clientId: string): Listing[] => list.filter((listing) => listing.clientId === clientId);
 export const listingOfProperty = (list: readonly Listing[], propertyId: string | null): Listing | null => (propertyId === null ? null : list.find((listing) => listing.propertyId === propertyId && isOpenListing(listing)) ?? null);
@@ -215,6 +219,8 @@ export interface TypicalDays {
   /** For example "median of 5 comparable listings". */
   basis: string;
   kind: "lookup" | "entered" | "records" | "sample";
+  /** The newest file behind it, for telling whether it rests on something new. */
+  version?: string;
 }
 
 export type PriceReview =
@@ -256,7 +262,7 @@ function parseComparable(raw: unknown): EnteredComparable | null {
 export function parseListing(raw: unknown): Listing | null {
   const r = asRecord(raw);
   if (typeof r.id !== "string" || r.id === "" || typeof r.propertyId !== "string" || r.propertyId === "") return null;
-  const day = (key: ListingDate) => (isDay(r[key]) ? (r[key] as string) : null);
+  const day = (key: ListingDate | "presentationOn") => (isDay(r[key]) ? (r[key] as string) : null);
   const time = (value: unknown) => (typeof value === "string" && !Number.isNaN(Date.parse(value)) ? value : new Date(0).toISOString());
   const prices = asRecord(r.prices);
   const costs = asRecord(r.costs);
@@ -287,6 +293,7 @@ export function parseListing(raw: unknown): Listing | null {
     comparables: Array.isArray(r.comparables) ? r.comparables.map(parseComparable).filter((item): item is EnteredComparable => item !== null).slice(0, MAX_COMPARABLES) : [],
     typicalDaysEntered: amount(r.typicalDaysEntered, MAX_DAYS),
     presentation: r.presentation === "draft" || r.presentation === "ready" ? r.presentation : "none",
+    presentationOn: day("presentationOn"),
     addedAt: time(r.addedAt),
     updatedAt: time(r.updatedAt),
   };

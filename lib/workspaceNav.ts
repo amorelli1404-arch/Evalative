@@ -15,13 +15,13 @@ import type { TabKey } from "../components/dashboard/PremiumDashboard";
 /** Every property the agency has saved for its clients. */
 export const PROPERTIES_VIEW_KEY = "properties";
 
-/** The first screen, Dashboard: what needs attention, the pipeline and the recent clients. */
+/** The first screen, Dashboard: the market, the valuations, what is due today and the pipeline. */
 export const HOME_VIEW_KEY = "home";
 
 /** Every key the workspace can navigate to. */
 export type WorkspaceViewKey = TabKey | typeof PROPERTIES_VIEW_KEY;
 
-export type WorkspaceSectionKey = "dashboard" | "pipeline" | "valuations" | "market" | "deals" | "reports" | "settings" | "help";
+export type WorkspaceSectionKey = "dashboard" | "pipeline" | "valuations" | "opportunities" | "market" | "deals" | "reports" | "settings" | "help";
 
 export interface WorkspaceView {
   key: WorkspaceViewKey;
@@ -35,26 +35,21 @@ export interface WorkspaceView {
 export interface WorkspaceSection {
   key: WorkspaceSectionKey;
   label: string;
+  /** Where the sidebar lists it: with the agent's daily work, under Tools, or at its foot. */
+  place: SectionPlace;
   views: readonly WorkspaceView[];
 }
 
+export type SectionPlace = "main" | "tools" | "foot";
+
 export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
-  { key: "dashboard", label: "Dashboard", views: [{ key: HOME_VIEW_KEY, label: "Dashboard" }] },
-  {
-    key: "pipeline",
-    label: "Pipeline",
-    views: [
-      { key: "listings", label: "Listings" },
-      { key: "clients", label: "Clients" },
-      { key: PROPERTIES_VIEW_KEY, label: "All properties" },
-      { key: "capital_decision", label: "Seller advice", isUnlisted: true },
-      { key: "renovation", label: "Work before listing", isUnlisted: true },
-    ],
-  },
-  { key: "valuations", label: "Valuations", views: [{ key: "valuations", label: "Valuations" }] },
+  { key: "dashboard", label: "Dashboard", place: "main", views: [{ key: HOME_VIEW_KEY, label: "Dashboard" }] },
+  { key: "valuations", label: "Valuations", place: "main", views: [{ key: "valuations", label: "Valuations" }] },
+  { key: "opportunities", label: "Opportunities", place: "main", views: [{ key: "opportunities", label: "Opportunities" }] },
   {
     key: "market",
     label: "Market",
+    place: "main",
     views: [
       { key: "market_records", label: "Your market records" },
       { key: "market_intelligence", label: "Local market" },
@@ -63,8 +58,34 @@ export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
     ],
   },
   {
+    key: "pipeline",
+    label: "Pipeline",
+    place: "main",
+    views: [
+      { key: "listings", label: "Listings" },
+      { key: "tasks", label: "Tasks" },
+      { key: "clients", label: "Clients" },
+      { key: PROPERTIES_VIEW_KEY, label: "All properties" },
+      { key: "capital_decision", label: "Seller advice", isUnlisted: true },
+      { key: "renovation", label: "Work before listing", isUnlisted: true },
+    ],
+  },
+  {
+    key: "reports",
+    label: "Reports",
+    place: "main",
+    views: [
+      { key: "presentation", label: "Listing presentation" },
+      { key: "market_report", label: "Market report" },
+      { key: "investor", label: "Investor report" },
+      { key: "export", label: "Property report" },
+      { key: "monthly", label: "Client update" },
+    ],
+  },
+  {
     key: "deals",
     label: "Deal Analyzer",
+    place: "tools",
     views: [
       { key: "overview", label: "Summary" },
       { key: "valuation", label: "Estimated value" },
@@ -77,22 +98,14 @@ export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
       { key: "alerts", label: "Alerts and history", isUnlisted: true },
     ],
   },
-  {
-    key: "reports",
-    label: "Reports",
-    views: [
-      { key: "presentation", label: "Listing presentation" },
-      { key: "investor", label: "Investor report" },
-      { key: "export", label: "Property report" },
-      { key: "monthly", label: "Client update" },
-    ],
-  },
-  { key: "settings", label: "Settings", views: [{ key: "profile", label: "Settings" }] },
-  { key: "help", label: "Help", views: [{ key: "help", label: "Help" }] },
+  { key: "settings", label: "Settings", place: "foot", views: [{ key: "profile", label: "Settings" }] },
+  { key: "help", label: "Help", place: "foot", views: [{ key: "help", label: "Help" }] },
 ];
 
-/** The bar at the foot of a phone. Settings has its own button at the top there, and Help is opened from Settings. */
-export const BAR_SECTIONS: readonly WorkspaceSection[] = WORKSPACE_SECTIONS.filter((section) => section.key !== "settings" && section.key !== "help");
+/** The bar at the foot of a phone. The Deal Analyzer and Settings have their own buttons at the top there, and Help is opened from Settings. */
+export const BAR_SECTIONS: readonly WorkspaceSection[] = WORKSPACE_SECTIONS.filter((section) => section.place === "main");
+
+export const sectionsAt = (place: SectionPlace): readonly WorkspaceSection[] => WORKSPACE_SECTIONS.filter((section) => section.place === place);
 
 /** The views of a section that a menu lists. */
 export const listedViews = (section: WorkspaceSection): readonly WorkspaceView[] => section.views.filter((view) => !view.isUnlisted);
@@ -202,7 +215,10 @@ const TAB_KEY_COVERAGE: Record<Exclude<TabKey, typeof PROPERTIES_VIEW_KEY>, true
   monthly: true,
   clients: true,
   listings: true,
+  tasks: true,
   valuations: true,
+  opportunities: true,
+  market_report: true,
   presentation: true,
   help: true,
   agency_details: true,

@@ -28,7 +28,7 @@ interface NavProps {
 
 /** Short labels for the bottom bar, where the sections share a phone's width. */
 const SHORT_LABEL: Record<WorkspaceSection["key"], string> = {
-  dashboard: "Dashboard", pipeline: "Pipeline", valuations: "Valuations", market: "Market", deals: "Deals", reports: "Reports", settings: "Settings", help: "Help",
+  dashboard: "Home", pipeline: "Pipeline", valuations: "Valuations", opportunities: "Opportunities", market: "Market", deals: "Deals", reports: "Reports", settings: "Settings", help: "Help",
 };
 
 /** Narrow screens: the sections as a bar fixed to the bottom of the screen, within reach of a thumb. */
@@ -55,7 +55,7 @@ export function BottomTabBar({ activeSection, onSelect }: Pick<NavProps, "active
                 style={{ fontFamily: FONT_FAMILY.body, color: isActive ? COLORS.accent : COLORS.inkMuted }}
               >
                 <Icon name={section.key} size={22} strokeWidth={isActive ? 1.9 : 1.6} />
-                <span className="text-[clamp(12px,3.6vw,14px)] tracking-[-0.01em] leading-none" style={{ fontWeight: isActive ? 600 : 500, color: isActive ? COLORS.ink : COLORS.inkMuted }}>{SHORT_LABEL[section.key]}</span>
+                <span className="text-[clamp(12px,3.1vw,14px)] tracking-[-0.01em] leading-none" style={{ fontWeight: isActive ? 600 : 500, color: isActive ? COLORS.ink : COLORS.inkMuted }}>{SHORT_LABEL[section.key]}</span>
               </button>
             </li>
           );

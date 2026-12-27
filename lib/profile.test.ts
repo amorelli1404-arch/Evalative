@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import { perHomePersonalKeys, profileKey } from "./personalSlots";
-import { EMPTY_PROFILE, displayName, greeting, parseProfile, primaryFirst } from "./profile";
+import { EMPTY_PROFILE, displayName, parseProfile, primaryFirst } from "./profile";
 
 describe("parseProfile", () => {
   test("damaged storage gives an empty profile", () => {
@@ -24,9 +24,6 @@ describe("naming", () => {
     expect(displayName(typed("Mo"), "Mohammed")).toBe("Mo");
     expect(displayName(EMPTY_PROFILE, " Mohammed ")).toBe("Mohammed");
     expect(displayName(EMPTY_PROFILE, "  ")).toBeNull();
-  });
-  test("greets by the hour", () => {
-    expect([4, 5, 11, 12, 17, 18].map((hour) => greeting(hour))).toEqual(["Good evening", "Good morning", "Good morning", "Good afternoon", "Good afternoon", "Good evening"]);
   });
 });
 

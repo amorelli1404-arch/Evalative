@@ -1,13 +1,11 @@
 /**
  * lib/agency/setupSteps.ts
  *
- * The first things an owner does in a new agency workspace. Each step is
- * worked out from what the agency has, so nothing is ticked by hand.
+ * The short way into an empty workspace: sales, a listing, a valuation. Each
+ * step is worked out from what the agency has, so nothing is ticked by hand.
  */
 
-import type { AgencyState } from "../api/agency";
-
-export type SetupStepKey = "logo" | "invite" | "valuation";
+export type SetupStepKey = "sales" | "listing" | "valuation";
 
 export interface SetupStep {
   key: SetupStepKey;
@@ -19,12 +17,16 @@ export interface SetupStep {
   isDone: boolean;
 }
 
-/** Empty for everybody but an owner: an agent cannot do the first two. */
-export function setupSteps(state: AgencyState | null, valuationCount: number): SetupStep[] {
-  if (!state?.agency || state.role !== "owner") return [];
+export interface SetupCounts {
+  marketRecords: number;
+  listings: number;
+  valuations: number;
+}
+
+export function setupSteps({ marketRecords, listings, valuations }: SetupCounts): SetupStep[] {
   return [
-    { key: "logo", label: "Add your logo", detail: "It is printed on every report.", action: "Add the logo", isDone: Boolean(state.agency.logo) },
-    { key: "invite", label: "Invite an agent", detail: "They share your clients, listings and valuations.", action: "Invite an agent", isDone: state.team.length > 1 || state.invitations.length > 0 },
-    { key: "valuation", label: "Create your first valuation", detail: "From comparable sales to a list price for your client.", action: "New valuation", isDone: valuationCount > 0 },
+    { key: "sales", label: "Import sales", detail: "A file of sold homes from your MLS shows your local prices and selling times.", action: "Import sales", isDone: marketRecords > 0 },
+    { key: "listing", label: "Add a listing", detail: "From first contact to closing, with its next task.", action: "Add a listing", isDone: listings > 0 },
+    { key: "valuation", label: "Start a valuation", detail: "From comparable sales to a list price for your client.", action: "Start a valuation", isDone: valuations > 0 },
   ];
 }

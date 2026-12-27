@@ -9,6 +9,7 @@
 
 import { useState } from "react";
 import type { CheckedRow, RowStatus } from "../../../lib/csvImport";
+import { OFF_STATUSES, type NewMarketRecord } from "../../../lib/marketRecords";
 import type { NewComparable } from "../../../lib/valuations";
 import { dayText, sqftText } from "../listings/listingText";
 import { COLORS, TYPE } from "../theme";
@@ -23,7 +24,8 @@ const STATUS_KEYS = Object.keys(STATUS) as RowStatus[];
 type Filter = RowStatus | "all";
 
 /** What every imported home has, whatever it is imported for. */
-export type PreviewHome = Pick<NewComparable, "kind" | "price" | "soldOn" | "sqft">;
+export type PreviewHome = Pick<NewComparable, "price" | "soldOn" | "sqft"> & Pick<NewMarketRecord, "kind" | "offStatus">;
+const statusText = ({ kind, offStatus }: PreviewHome): string => (kind === "sold" ? "Sold" : kind === "held" ? "Under contract or not yet for sale" : offStatus === undefined ? "For sale" : OFF_STATUSES[offStatus]);
 
 interface CsvPreviewProps<Home extends PreviewHome> {
   rows: readonly CheckedRow<Home>[];
@@ -57,7 +59,7 @@ const columnsFor = <Home extends PreviewHome>(chosen: readonly number[], canAddD
   },
   { key: "line", label: "Row", isNumeric: true, cell: ({ line }) => line },
   { key: "result", label: "Result", minWidth: 180, cell: (row) => <Result row={row} /> },
-  { key: "kind", label: "Status", cell: ({ comparable }) => (comparable === null ? "Not read" : comparable.kind === "sold" ? "Sold" : "For sale") },
+  { key: "kind", label: "Status", cell: ({ comparable }) => (comparable === null ? "Not read" : statusText(comparable)) },
   { key: "price", label: "Price", isNumeric: true, color: COLORS.ink, cell: ({ comparable }) => (comparable === null ? "Not read" : formatCurrency(comparable.price)) },
   { key: "soldOn", label: "Sale date", cell: ({ comparable }) => (comparable === null ? "Not read" : comparable.soldOn !== null ? dayText(comparable.soldOn) : comparable.kind === "sold" ? "Not given" : "Not sold") },
   { key: "sqft", label: "Size", isNumeric: true, cell: ({ comparable }) => (comparable === null ? "Not read" : comparable.sqft === null ? "Not given" : sqftText(comparable.sqft)) },

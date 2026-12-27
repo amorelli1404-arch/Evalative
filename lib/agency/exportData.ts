@@ -18,8 +18,9 @@ import { enteredFigures, readConfirmedFigures } from "../enteredFigures";
 import { parseFollowUps } from "../followUps";
 import { LISTING_DATES, LISTING_DATE_KEYS, LISTING_STAGES, PRICE_OPTIONS, PRICE_OPTION_KEYS, parseListings, type PriceOption } from "../listings";
 import { localRow, readLocalProperties, type LocalProperty } from "../localPortfolio";
-import { parseMarketRecords } from "../marketRecords";
+import { OFF_STATUSES, parseMarketRecords } from "../marketRecords";
 import type { NetSheetCosts } from "../netSheet";
+import { DECISIONS_NAME, WATCHED_AREAS_NAME, isDecided, parseDecisions, parseWatchedAreas } from "../opportunityDecisions";
 import { readPropertyFacts, type FactStore } from "../propertyFacts";
 import type { TextFile } from "../zipFile";
 import { parseValuations, type Valuation } from "../valuations";
@@ -64,6 +65,8 @@ interface Library {
 }
 
 const textOf = (records: readonly NewRecord[], kind: RecordKind): string => JSON.stringify(records.filter((record) => record.kind === kind).map((record) => record.data));
+/** The same for one of the lists that share a kind. */
+const listTextOf = (records: readonly NewRecord[], name: string): string => JSON.stringify(records.filter(({ kind, key }) => kind === "report" && key.startsWith(`${name}~`)).map(({ data }) => data));
 const homeAddress = (home: Property): string => `${home.address_line1}, ${home.city}, ${home.state} ${home.zip_code}`;
 
 function slotsOf(records: readonly NewRecord[]): FactStore {
@@ -94,7 +97,7 @@ const PRICE_HEADERS = PRICE_OPTION_KEYS.map((key) => PRICE_OPTIONS[key]);
 const priceCells = (prices: Record<PriceOption, number | null>): CsvValue[] => PRICE_OPTION_KEYS.map((key) => prices[key]);
 const COST_HEADERS = ["Mortgage payoff", "Commission %", "Closing costs", "Other costs"];
 const costCells = ({ mortgagePayoff, commissionPercent, closingCosts, otherCosts }: NetSheetCosts): CsvValue[] => [mortgagePayoff, commissionPercent, closingCosts, otherCosts];
-const SALE_KINDS = { sold: "Sold", asking: "For sale" } as const;
+const SALE_KINDS = { sold: "Sold", asking: "For sale", held: "Under contract or not yet for sale" } as const;
 
 function clientTable({ clients, propertyName }: Library): Table {
   return {
@@ -127,11 +130,11 @@ function valuationTable({ valuations, clientName }: Library): Table {
     name: "valuations.csv",
     headers: [
       "Valuation ID", "Address", "City and state", "Property ID", "Client ID", "Client", "Agent", "Square feet", "Bedrooms", "Bathrooms", "Year built",
-      ...PRICE_HEADERS, ...COST_HEADERS, "Comparables used", "Approved on", "Added", "Changed",
+      ...PRICE_HEADERS, "Recommended price", ...COST_HEADERS, "Comparables used", "Next steps", "Approved on", "Last approved on", "Added", "Changed",
     ],
-    rows: valuations.map(({ id, property, propertyId, clientId, agent, prices, costs, comparables, approvedOn, addedAt, updatedAt }) => [
+    rows: valuations.map(({ id, property, propertyId, clientId, agent, prices, recommended, costs, comparables, nextSteps, approvedOn, approval, addedAt, updatedAt }) => [
       id, property.address, property.locality, propertyId, clientId, clientName(clientId), agent, property.sqft, property.bedrooms, property.bathrooms, property.yearBuilt,
-      ...priceCells(prices), ...costCells(costs), comparables.filter((comparable) => comparable.isIncluded).length, approvedOn, addedAt, updatedAt,
+      ...priceCells(prices), recommended === null ? null : prices[recommended], ...costCells(costs), comparables.filter((comparable) => comparable.isIncluded).length, nextSteps.join("; "), approvedOn, approval?.on ?? null, addedAt, updatedAt,
     ]),
   };
 }
@@ -156,11 +159,38 @@ function comparableTable({ valuations }: Library): Table {
 function marketTable({ source }: Library): Table {
   return {
     name: "market-records.csv",
-    headers: ["Record ID", "Address", "Area", "Sold or for sale", "Price", "Sold on", "Square feet", "Days on market", "Source", "Imported on"],
+    headers: ["Record ID", "Address", "Area", "Status", "Price", "Sold on", "Square feet", "Days on market", "List price", "Original list price", "Price before", "Ended on", "Source", "Imported on"],
     rows: parseMarketRecords(textOf(source.records, "market_record")).map((home) => [
-      home.id, home.address, home.area, SALE_KINDS[home.kind], home.price, home.soldOn, home.sqft, home.daysOnMarket, home.source, home.importedOn,
+      home.id, home.address, home.area, home.kind === "off" ? home.offStatus && OFF_STATUSES[home.offStatus] : SALE_KINDS[home.kind], home.price, home.soldOn, home.sqft, home.daysOnMarket,
+      home.kind === "asking" ? home.price : home.listPrice, home.originalPrice, home.previousPrice, home.offOn, home.source, home.importedOn,
     ]),
   };
+}
+
+/** The client and property an opportunity is about, by what is in its id. Null once they are deleted; an ended listing of a file has neither. */
+function subjectOf(id: string, { source, clients, clientName, propertyName }: Library): { client: string | null; property: string | null } | null {
+  if (id.startsWith("ended:")) return { client: null, property: null };
+  if (id.startsWith("past:")) {
+    const client = clients.find((one) => id.startsWith(`past:${one.id}:`));
+    return client === undefined ? null : { client: client.name, property: propertyName(id.slice(`past:${client.id}:`.length)) };
+  }
+  const listing = parseListings(textOf(source.records, "listing")).find((one) => one.id === id.slice(id.indexOf(":") + 1));
+  return listing === undefined ? null : { client: clientName(listing.clientId), property: propertyName(listing.propertyId) };
+}
+
+function opportunityTable(library: Library): Table {
+  return {
+    name: "opportunities.csv",
+    headers: ["Opportunity ID", "Opportunity", "Property", "Client", "Assigned to", "Saved", "Dismissed", "Changed"],
+    rows: parseDecisions(listTextOf(library.source.records, DECISIONS_NAME)).filter(isDecided).flatMap(({ id, title, assignee, isSaved, dismissedKey, changedOn }) => {
+      const about = subjectOf(id, library);
+      return about === null ? [] : [[id, title, about.property, about.client, assignee?.name ?? null, isSaved, dismissedKey !== null, changedOn]];
+    }),
+  };
+}
+
+function areaTable({ source }: Library): Table {
+  return { name: "watched-areas.csv", headers: ["Area"], rows: parseWatchedAreas(listTextOf(source.records, WATCHED_AREAS_NAME)).map(({ area }) => [area]) };
 }
 
 function taskTable({ source, propertyName }: Library): Table {
@@ -226,7 +256,7 @@ function teamTable({ source }: Library): Table {
   };
 }
 
-const TABLES = [clientTable, listingTable, valuationTable, comparableTable, marketTable, taskTable, propertyTable, decisionTable, teamTable] as const;
+const TABLES = [clientTable, listingTable, valuationTable, comparableTable, marketTable, opportunityTable, areaTable, taskTable, propertyTable, decisionTable, teamTable] as const;
 
 /** The complete file first, then a table for each kind there is anything of. */
 export function exportFiles(source: ExportSource): TextFile[] {

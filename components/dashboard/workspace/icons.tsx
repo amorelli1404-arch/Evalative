@@ -17,6 +17,7 @@ const PATHS = {
   clients: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.4-4 3-6 6.5-6s6.1 2 6.5 6M15.5 4.9a3.5 3.5 0 0 1 0 6.2M17.5 14.3c2.3.7 3.7 2.6 4 5.7" /></>,
   pipeline: <><path d="M5 3v18M5 5.5h14v8H5" /><path d="M9 9.5h6" /></>,
   valuations: <><path d="M4 11.5V4h7.5l8.5 8.5-7.5 7.5z" /><path d="M8 8v.01" /></>,
+  opportunities: <><circle cx="12" cy="12" r="8.5" /><circle cx="12" cy="12" r="4" /><path d="M12 12v.01" /></>,
   deals: <><rect x="5" y="3.5" width="14" height="17" rx="1.5" /><path d="M8.5 7.5h7M8.5 12v.01M12 12v.01M15.5 12v.01M8.5 16v.01M12 16v.01M15.5 16v.01" /></>,
   listings: <><path d="M5 3v18M5 5.5h14v8H5" /><path d="M9 9.5h6" /></>,
   settings: <><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20c.6-4 3.6-6 7.5-6s6.9 2 7.5 6" /></>,

@@ -20,10 +20,11 @@ import { formatAsOf } from "../../lib/sourceMeta";
 import { MAX_VIEW_NAME_LENGTH, SAVE_VIEW_ERROR_COPY, addSavedView, saveViewError } from "../../lib/workspacePrefs";
 import { SecondaryButton } from "./cards";
 import PropertyCards, { movementColor, type OpenRecord } from "./PropertyCards";
+import { useListPriceText, valueLabel, valueText } from "./propertyValue";
 import SlidingTabs from "./SlidingTabs";
 import { EmptyState, StatusDot } from "./states";
 import { COLORS, TYPE } from "./theme";
-import { DataTable, INPUT_STYLE, TextAction, formatEstimate, formatSignedCurrency } from "./ui";
+import { DataTable, INPUT_STYLE, TextAction, formatSignedCurrency } from "./ui";
 import { Icon } from "./workspace/icons";
 import { useKnownRecords } from "./useKnownRecords";
 import { RECORD_STATUS_COLOR } from "./workspace/recordStatus";
@@ -89,6 +90,7 @@ function ViewStrip({ query, onQuery }: { query: PropertyQuery; onQuery: (query: 
 
 function RecordTable({ records, onOpen }: { records: PropertyRecord[]; onOpen: OpenRecord }) {
   const missing = "—";
+  const listPriceOf = useListPriceText();
   return (
     <DataTable
       caption="Your clients' properties"
@@ -109,7 +111,8 @@ function RecordTable({ records, onOpen }: { records: PropertyRecord[]; onOpen: O
         },
         { key: "status", label: "Status", cell: (row) => <span className="inline-flex items-center gap-2 whitespace-nowrap" style={{ color: COLORS.inkMuted }}><StatusDot color={RECORD_STATUS_COLOR[row.status]} />{row.statusLabel}</span> },
         { key: "client", label: "Client", color: COLORS.inkMuted, cell: (row) => row.client ?? missing },
-        { key: "value", label: "Value", isNumeric: true, color: COLORS.ink, cell: (row) => (row.value === null ? missing : formatEstimate(row.value)) },
+        { key: "value", label: "Value", isNumeric: true, color: COLORS.ink, cell: (row) => (row.value === null ? missing : <>{valueText(row)}<span className="block" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{valueLabel(row)}</span></>) },
+        { key: "listPrice", label: "List price", isNumeric: true, color: COLORS.ink, cell: (row) => listPriceOf(row.id) ?? missing },
         { key: "change", label: "Change", isNumeric: true, cell: (row) => (row.movement ? <span style={{ color: movementColor(row.movement.changeAmount) }}>{formatSignedPercent(row.movement.changePercent)}</span> : missing) },
         { key: "cash", label: "Cash flow / mo", isNumeric: true, cell: (row) => (row.monthlyCashFlow === null ? missing : <span style={{ color: row.monthlyCashFlow < 0 ? COLORS.clay : COLORS.moss }}>{formatSignedCurrency(row.monthlyCashFlow)}</span>) },
         { key: "yield", label: "Gross yield", isNumeric: true, cell: (row) => (row.grossYieldPercent === null ? missing : formatPercent(row.grossYieldPercent)) },

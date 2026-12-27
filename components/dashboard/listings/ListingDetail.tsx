@@ -14,12 +14,13 @@ import { LISTING_DATES, LISTING_DATE_KEYS, LISTING_STAGES, type Listing } from "
 import { isLocalId } from "../../../lib/localPortfolio";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import { ANALYZABLE_SAMPLE_ID, isSampleId } from "../../../lib/sampleAgency";
-import { valuationOfProperty } from "../../../lib/valuations";
+import { valuationForListing, valuationToOpen } from "../../../lib/presentedValuation";
 import { useAgency } from "../agency/AgencyProvider";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
 import { useListingMarket } from "../agency/useListingMarket";
 import { Card, Notice, SecondaryButton } from "../cards";
 import type { PanelProps } from "../PremiumDashboard";
+import { presentationText } from "../presentation/ValuationPaper";
 import RemoveQuestion from "../removed/RemoveQuestion";
 import { DataTag } from "../states";
 import { COLORS, TYPE } from "../theme";
@@ -85,10 +86,10 @@ function OpenAnalysis({ propertyId, record, onNavigate }: { propertyId: string; 
   return <SecondaryButton size="md" onClick={open}>Open the analysis</SecondaryButton>;
 }
 
-/** The valuation of the listing's property, or the way to start one. */
+/** The valuation made for this listing, or the way to start one. */
 function ValuationCard({ listing, onNavigate }: { listing: Listing } & Pick<PanelProps, "onNavigate">) {
   const { valuations, setChosenValuationId, requestValuation } = useAgency();
-  const valuation = valuationOfProperty(valuations, listing.propertyId);
+  const valuation = valuationToOpen(valuations, listing);
   const open = () => {
     if (valuation === null) requestValuation({ clientId: listing.clientId, propertyId: listing.propertyId });
     else setChosenValuationId(valuation.id);
@@ -112,7 +113,8 @@ interface ListingDetailProps extends Pick<PanelProps, "onNavigate"> {
 }
 
 export default function ListingDetail({ listing, desk, headingRef, today, onNavigate, onRemoved }: ListingDetailProps) {
-  const { isSample, setChosenId, setChosenListingId } = useAgency();
+  const { isSample, valuations, setChosenId, setChosenListingId } = useAgency();
+  const presented = valuationForListing(valuations, listing);
   const { records, recordOf } = useAgencyProperties();
   const { isLoading, isAccountUnavailable } = useWorkspace();
   const draftName = draftKey("listing", listing.id);
@@ -198,7 +200,7 @@ export default function ListingDetail({ listing, desk, headingRef, today, onNavi
           <NetSheetPanel listing={listing} onPatch={onPatch} />
           <SellerAdvice listingId={listing.id} propertyId={listing.propertyId} record={record} onNavigate={onNavigate} />
           <ListingComparables listing={listing} record={record} market={market} onPatch={onPatch} />
-          <Card title="Listing presentation" titleId="listing-presentation-title" description={`${PRESENTATION[listing.presentation]} It takes its prices, net sheet and comparables from this page.`}>
+          <Card title="Listing presentation" titleId="listing-presentation-title" description={presented === null ? `${PRESENTATION[listing.presentation]} It takes its prices, net sheet and comparables from this page.` : `${presentationText(presented.status)}. It is made from the valuation of this property.`}>
             <PrimaryButton onClick={() => { setChosenListingId(listing.id); onNavigate("presentation"); }}>Open the listing presentation</PrimaryButton>
           </Card>
         </>

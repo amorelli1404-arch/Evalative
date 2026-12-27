@@ -14,9 +14,10 @@ import { ANALYZABLE_SAMPLE_ID, isSampleId } from "../../../lib/sampleAgency";
 import type { SellerChoice } from "../../../lib/viewUrl";
 import { SecondaryButton } from "../cards";
 import type { TabKey } from "../PremiumDashboard";
+import { useListPriceText, valueLabel, valueText } from "../propertyValue";
 import { EmptyState } from "../states";
 import { COLORS, TYPE } from "../theme";
-import { INPUT_STYLE, TextAction, formatCurrency, formatEstimate, formatSignedCurrency } from "../ui";
+import { INPUT_STYLE, TextAction, formatCurrency, formatSignedCurrency } from "../ui";
 import { draftKey, useDraftShelf } from "../useKeptDraft";
 import ClientHomeForm from "./ClientHomeForm";
 
@@ -47,11 +48,12 @@ function Figure({ label, isLoss = false, children }: { label: string; isLoss?: b
 }
 
 function HomeFigures({ home }: { home: PropertyRecord }) {
-  const { value, monthlyRent, monthlyCashFlow } = home;
-  const valueLabel = isSampleId(home.id) ? "Sample value" : home.status === "own" ? "Value you entered" : "Estimated value";
+  const { monthlyRent, monthlyCashFlow } = home;
+  const listPrice = useListPriceText()(home.id);
   return (
     <dl className="flex flex-wrap gap-x-6 gap-y-1">
-      <Figure label={valueLabel}>{value !== null ? (home.status === "own" && !isSampleId(home.id) ? formatCurrency(value) : formatEstimate(value)) : home.status === "own" ? "Not entered" : "Not known"}</Figure>
+      <Figure label={valueLabel(home)}>{valueText(home) ?? (home.status === "own" ? "Not entered" : "Not known")}</Figure>
+      {listPrice !== null && <Figure label="List price">{listPrice}</Figure>}
       <Figure label="Rent per month">{monthlyRent === null ? "Not known" : formatCurrency(monthlyRent)}</Figure>
       <Figure label="Cash flow per month" isLoss={monthlyCashFlow !== null && monthlyCashFlow < 0}>{monthlyCashFlow === null ? "Not known" : formatSignedCurrency(monthlyCashFlow)}</Figure>
     </dl>

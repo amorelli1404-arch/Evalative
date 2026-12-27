@@ -3,7 +3,8 @@
  *
  * What needs the agent today, from the records as they are: next steps, tasks
  * and follow-ups that are due, active listings that have been on the market
- * longer than is typical nearby, and listing presentations still in draft.
+ * longer than is typical nearby, and listing presentations that are still in
+ * draft or out of date.
  * A listing that cannot be checked is named apart from these: a missing
  * figure is not a problem with the listing.
  */
@@ -11,7 +12,9 @@
 import type { Client, ClientRow } from "../../../lib/clients";
 import { dueState, type DueState, type FollowUp } from "../../../lib/followUps";
 import { isOpenListing, priceReview, type Listing, type TypicalDays } from "../../../lib/listings";
+import { valuationForListing } from "../../../lib/presentedValuation";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
+import type { Valuation } from "../../../lib/valuations";
 
 export const NO_PROPERTY = "Property not available";
 /** The date sorts after every real one. */
@@ -44,6 +47,7 @@ export interface AttentionInput {
   rows: readonly ClientRow[];
   clients: readonly Client[];
   listings: readonly Listing[];
+  valuations: readonly Valuation[];
   followUps: readonly FollowUp[];
   recordOf: (propertyId: string | null) => PropertyRecord | null;
   typicalOf: (listing: Listing) => TypicalDays | null;
@@ -92,7 +96,7 @@ function dueItems({ rows, listings, clients, followUps, recordOf, today }: Atten
 }
 
 export function attentionList(input: AttentionInput): AttentionList {
-  const { clients, listings, recordOf, typicalOf, today } = input;
+  const { clients, listings, valuations, recordOf, typicalOf, today } = input;
   const titleOf = (listing: Listing) => recordOf(listing.propertyId)?.title ?? NO_PROPERTY;
   const clientOf = (listing: Listing) => clients.find((client) => client.id === listing.clientId)?.name ?? "No client linked";
   const reviews = listings.map((listing) => ({ listing, review: priceReview(listing, typicalOf(listing), today) }));
@@ -102,12 +106,15 @@ export function attentionList(input: AttentionInput): AttentionList {
     details: [clientOf(listing), `On the market ${dayCount(review.days)}. Local typical: ${dayCount(review.typical.days)} (${review.typical.basis}).`],
     flag: "Past the local typical", tone: "warning",
   }]));
-  const drafts = listings.filter((listing) => isOpenListing(listing) && listing.presentation === "draft").map((listing): AttentionItem => ({
-    kind: "presentation", id: listing.id, label: "Report in draft", title: titleOf(listing),
-    details: [clientOf(listing), "Listing presentation"], flag: "Draft", tone: "neutral",
-  }));
+  // A valued property is presented from its valuation, so that says how far the presentation is.
+  const reports = listings.filter(isOpenListing).flatMap((listing): AttentionItem[] => {
+    const state = valuationForListing(valuations, listing)?.status.kind ?? listing.presentation;
+    const item = { kind: "presentation" as const, id: listing.id, title: titleOf(listing), details: [clientOf(listing), "Listing presentation"] };
+    if (state === "outdated") return [{ ...item, label: "Report out of date", details: [clientOf(listing), "The valuation was changed after you approved it."], flag: "Out of date", tone: "warning" }];
+    return state === "draft" ? [{ ...item, label: "Report in draft", flag: "Draft", tone: "neutral" }] : [];
+  });
   return {
-    items: [...dueItems(input), ...toReview, ...drafts],
+    items: [...dueItems(input), ...toReview, ...reports],
     unchecked: reviews.filter(({ review }) => review.status === "missing").map(({ listing }) => titleOf(listing)),
   };
 }

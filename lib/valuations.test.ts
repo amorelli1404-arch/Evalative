@@ -30,12 +30,17 @@ describe("value range", () => {
   });
 });
 
-test("an approval is taken back by a change to the content, not by looking at another step", () => {
-  const ready = updateValuation([withSales(sale("1 A St", 400_000), sale("2 B St", 430_000), sale("3 C St", 410_000))], "v1", () => ({ prices: { low: 400_000, middle: 415_000, high: 430_000 }, costs: { mortgagePayoff: 460_000, commissionPercent: 5, closingCosts: 6_000, otherCosts: null } }), NOW);
+test("an approval is taken back by a change to the content, and what was approved is kept", () => {
+  const ready = updateValuation([withSales(sale("1 A St", 400_000), sale("2 B St", 430_000), sale("3 C St", 410_000))], "v1", () => ({ prices: { low: 400_000, middle: 415_000, high: 430_000 }, recommended: "middle", costs: { mortgagePayoff: 460_000, commissionPercent: 5, closingCosts: 6_000, otherCosts: null } }), NOW);
   expect(approvalGaps(ready[0])).toEqual([]);
   const approved = approveValuation(ready, "v1", TODAY, NOW);
   expect(updateValuation(approved, "v1", () => ({ step: "range" }), NOW)[0].approvedOn).toBe(TODAY);
-  expect(updateValuation(approved, "v1", () => ({ prices: { low: 400_000, middle: 415_000, high: 431_000 } }), NOW)[0].approvedOn).toBeNull();
+  const changed = updateValuation(approved, "v1", () => ({ prices: { low: 400_000, middle: 415_000, high: 431_000 } }), NOW);
+  expect(changed[0].approvedOn).toBeNull();
+  expect(changed[0].approval).toMatchObject({ on: TODAY, content: { prices: { high: 430_000 } } });
+  // One approved before the copy was kept stays approved, as it stands.
+  const { approval: _copy, recommended: _price, nextSteps: _steps, ...old } = approved[0];
+  expect(parseValuations(JSON.stringify([old]))[0]).toMatchObject({ approvedOn: TODAY, recommended: null, nextSteps: [] });
   expect(parseValuations(JSON.stringify(approved))).toEqual(approved);
   const net = netSheet(400_000, ready[0].costs);
   expect(net.status === "ok" && [net.sheet.net, net.sheet.isShortfall]).toEqual([-86_000, true]);

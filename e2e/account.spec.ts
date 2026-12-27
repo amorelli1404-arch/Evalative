@@ -17,6 +17,8 @@ const deadEnd = (page: Page) => page.getByText(/Subscribe to unlock|plan require
 const skipEntrance = (page: Page) => page.addInitScript(() => sessionStorage.setItem("evalative.dashboard.entranceSeen.v1", "1"));
 
 const content = (page: Page) => page.locator("#workspace-content");
+/** The dashboard of somebody who has entered nothing yet. */
+const ownDashboard = (page: Page) => content(page).getByRole("heading", { name: "Start here", exact: true });
 const openAccount = async (page: Page, context: BrowserContext, view = "") => {
   await logInAs(context, { name: "Pat Example" });
   await skipEntrance(page);
@@ -35,7 +37,7 @@ const dollars = (value: number) => `$${value.toLocaleString("en-US")}`;
 test("logged in without a plan: their own dashboard, not the sample, and no dead end", async ({ page, context }) => {
   const asked = await answerForTheService(page);
   await openAccount(page, context);
-  await expect(content(page).getByText("Pat Example")).toBeVisible();
+  await expect(ownDashboard(page)).toBeVisible();
   await expect(page).toHaveURL(/\/dashboard$/);
   await expect(note(page)).toHaveCount(0);
   await expect(deadEnd(page)).toHaveCount(0);
@@ -46,14 +48,14 @@ test("logged in without a plan: their own dashboard, not the sample, and no dead
 test("logged in without a plan: a page of the dashboard survives a reload, and Back", async ({ page, context }) => {
   await answerForTheService(page);
   await openAccount(page, context);
-  await expect(content(page).getByText("Pat Example")).toBeVisible();
+  await expect(ownDashboard(page)).toBeVisible();
   await page.goto("/dashboard?view=capital_decision", { waitUntil: "load" });
   await expect(decisions(page)).toBeVisible();
   await page.reload({ waitUntil: "load" });
   await expect(decisions(page)).toBeVisible();
   await expect(page).toHaveURL(/\/dashboard\?view=capital_decision$/);
   await page.goBack();
-  await expect(content(page).getByText("Pat Example")).toBeVisible();
+  await expect(ownDashboard(page)).toBeVisible();
 });
 
 test("adding a home by its address opens it with its own figures", async ({ page, context }) => {
@@ -90,13 +92,20 @@ test("a property just looked up shows what was found, then takes the agent's own
   expect(asked.filter((call) => call === "POST /properties")).toHaveLength(1);
 });
 
-test("the address box is one press away from Today and from any other page", async ({ page, context }) => {
+test("search opens the address box from the Dashboard and from any other page", async ({ page, context }) => {
   await answerForTheService(page);
   await openAccount(page, context);
   const box = page.getByRole("form", { name: ADDRESS_FORM }).getByRole("textbox", { name: "Address" });
   for (const view of ["", "?view=capital_decision"]) {
     await page.goto(`/dashboard${view}`, { waitUntil: "load" });
-    await page.locator("button:visible", { hasText: /^\s*Analyze a property\s*$/ }).last().click();
+    const search = page.getByRole("combobox", { name: /^Search clients/ });
+    // The shortcut works once the scripts are there.
+    await expect(async () => {
+      await page.keyboard.press("Control+k");
+      await expect(search).toBeVisible({ timeout: 1000 });
+    }).toPass();
+    await search.fill("Analyze a property");
+    await page.getByRole("option", { name: /^Analyze a property/ }).click();
     await expect(box).toBeFocused();
     await expect(box).toBeInViewport();
   }
@@ -204,7 +213,7 @@ test("an update that comes too early says when it can be done", async ({ page, c
 test("logging out closes the dashboard and asks to log in again", async ({ page, context }) => {
   await answerForTheService(page);
   await openAccount(page, context);
-  await expect(content(page).getByText("Pat Example")).toBeVisible();
+  await expect(ownDashboard(page)).toBeVisible();
   await page.evaluate(() => (window as unknown as { Clerk: { signOut: () => Promise<void> } }).Clerk.signOut());
   await expect(page.getByRole("heading", { name: "Log in to open your dashboard" })).toBeVisible();
   await expect(content(page)).toHaveCount(0);
@@ -224,7 +233,7 @@ for (const plan of ["pro", "max"] as const) {
     await logInAs(context, { name: "Pat Example", plan });
     await skipEntrance(page);
     await page.goto("/dashboard", { waitUntil: "load" });
-    await expect(page.locator("#workspace-content").getByText("Pat Example")).toBeVisible();
+    await expect(ownDashboard(page)).toBeVisible();
     await expect(page).toHaveURL(/\/dashboard$/);
     await expect(decisions(page)).toHaveCount(0);
     await expect(note(page)).toHaveCount(0);

@@ -16,7 +16,7 @@ import { ApiError, TIMEOUT_ERROR_NAME } from "../api/client";
 import type { AgencyApi, NewRecord, RecordChange, RecordState } from "../api/agency";
 import { canonical, mergeRecords, type MergeRule, type RecordData } from "./merge";
 import {
-  isRecordOf, mapRecordKey, partOfMapKey, sharedValueOf, slotRecord, storageKeyOf,
+  asRead, isRecordOf, mapRecordKey, partOfMapKey, sharedValueOf, slotRecord, storageKeyOf,
   type ListValue, type MapValue, type RecordKind, type RecordName,
 } from "./sharedKeys";
 
@@ -388,7 +388,8 @@ export class SharedSession {
       say(`A colleague changed a ${noun} while you were removing it, so it was kept. Remove it again if you still want to.`);
       return taken;
     }
-    const { data, isClash } = mergeRecords(entry.saved ?? {}, entry.data, remote.data, rule);
+    // What reading a record fills in is no change of anybody's, in an older one or in one that is new on both sides.
+    const { data, isClash } = mergeRecords(asRead(entry, entry.saved ?? { id: entry.data.id }), entry.data, asRead(entry, remote.data), rule);
     if (isClash) say(clash);
     return { ...taken, data };
   }

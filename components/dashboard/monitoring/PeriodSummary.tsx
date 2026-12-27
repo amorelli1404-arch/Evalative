@@ -10,6 +10,7 @@
 import { useMemo, useState } from "react";
 import { formatSignedPercent } from "../../../lib/chartScale";
 import { BASIS_LABEL, PERIODS, summarisePeriod, summaryHeadline, type MonitoredHome, type Period, type PeriodSummary as Summary } from "../../../lib/monitoring";
+import KeptWhere from "../agency/KeptWhere";
 import { Card } from "../cards";
 import SlidingTabs from "../SlidingTabs";
 import { COLORS, TYPE } from "../theme";
@@ -50,7 +51,7 @@ export default function PeriodSummary({ homes, now }: { homes: readonly Monitore
       <p role="status" className="mb-3" style={{ ...TYPE.body, color: COLORS.ink }}>{summaryHeadline(summary)}</p>
       {summary.homes.length > 0 && <ul>{summary.homes.map((home) => <HomeSummary key={home.id} home={home} />)}</ul>}
       <div className="mt-3">
-        <SourceNote>Built from dated entries in this browser. Valuations are compared when a property updates or you open the workspace, so a move in between shows up later. Entries without a date are left out.</SourceNote>
+        <SourceNote><KeptWhere shared="Built from the dated entries of your team." here="Built from dated entries in this browser." /> Valuations are compared when a property updates or you open the workspace, so a move in between shows up later. Entries without a date are left out.</SourceNote>
       </div>
     </Card>
   );

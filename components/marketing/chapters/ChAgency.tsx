@@ -33,8 +33,8 @@ const PARTS = [
     text: "The Deal Analyzer works out the cap rate and the cash flow and compares scenarios. Your client gets an investor report.",
   },
   {
-    title: "Your name on every report",
-    text: "Your agency\u2019s name and logo, set once and printed on every report your agents make. Each agent can add their own contact details.",
+    title: "Reports in your name",
+    text: "Your agency\u2019s name and logo, set once and printed on the presentations and reports you give your clients. Each agent can add their own contact details.",
   },
 ];
 

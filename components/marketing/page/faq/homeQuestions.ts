@@ -25,7 +25,7 @@ export const HOME_QUESTIONS = {
   },
   client: {
     q: "What can I give my client?",
-    a: "A listing presentation with your agency's name and logo. Once you approve a valuation, it shows the value range, the sales behind it, your three list prices and, from the costs you enter, what your client keeps at each one. Print it or save it as a PDF.",
+    a: "A listing presentation with your agency's name and logo. Once you approve a valuation, it shows the value range, the list price you recommend, the sales behind it and, from the costs you enter, what your client keeps at each price. Print it or save it as a PDF.",
   },
   cost: {
     q: "What does it cost, and how do we start?",

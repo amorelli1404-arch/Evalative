@@ -35,9 +35,9 @@ function useSeenValuations(evidence: ValuationEvidence): ValuationHistory {
 }
 
 function countSentence(count: number): string {
-  if (count === 0) return "No computer estimate of this property has been recorded in this browser yet.";
+  if (count === 0) return "No computer estimate of this property has been recorded yet.";
   const seen = count === 1 ? "One computer estimate has" : `${count} different computer estimates have`;
-  return `${seen} been seen in this browser. A chart appears once there are ${MIN_HISTORY_POINTS}.`;
+  return `${seen} been recorded. A chart appears once there are ${MIN_HISTORY_POINTS}.`;
 }
 
 export default function ValuationHistoryChart({ propertyId, evidence }: { propertyId: string; evidence: ValuationEvidence }) {
@@ -48,7 +48,7 @@ export default function ValuationHistoryChart({ propertyId, evidence }: { proper
       titleId="valuation-history-title"
       headingLevel={2}
       title="How the value estimate has changed"
-      description={hasChart ? "Computer estimates seen in this browser, not a full history." : countSentence(points.length)}
+      description={hasChart ? "Computer estimates recorded so far, not a full history." : countSentence(points.length)}
     >
       {hasChart && (
         <>

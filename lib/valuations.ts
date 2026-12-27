@@ -7,16 +7,19 @@
  * list prices, the seller's costs, and whether the agent approved it.
  *
  * Every figure is entered by the agent or read from a file they chose. A
- * figure nobody gave is null and shown as missing. Changing anything after
- * approval takes the approval back, so what a client is shown was approved
- * exactly as it stands.
+ * figure nobody gave is null and shown as missing.
+ *
+ * Approving keeps a copy of everything a client could be shown. A valuation
+ * counts as approved only while it still says the same as that copy, whoever
+ * changed it and wherever; after a change the copy is what the client was
+ * given, and the presentation made from it is out of date.
  *
  * Stored data is external data: every field is checked on the way in, and a
  * damaged valuation is left out without costing the rest.
  */
 
 import { MAX_KEPT } from "./keptLimit";
-import { NO_PRICES, amount, asRecord, asText, isDay, price, tidy, type PriceOption } from "./listings";
+import { NO_PRICES, PRICE_OPTION_KEYS, amount, asRecord, asText, isDay, price, tidy, type PriceOption } from "./listings";
 import { EMPTY_COSTS, MAX_COMMISSION_PERCENT, MAX_COST, type NetSheetCosts } from "./netSheet";
 
 export const MAX_VALUATIONS = 2000;
@@ -27,6 +30,16 @@ export const MAX_LOCALITY_LENGTH = 80;
 export const MAX_REASON_LENGTH = 140;
 export const MAX_SOURCE_LENGTH = 80;
 export const MAX_AGENT_LENGTH = 80;
+export const MAX_NEXT_STEPS = 8;
+export const MAX_NEXT_STEP_LENGTH = 140;
+
+/** What a new presentation ends with, until the agent writes their own. */
+export const DEFAULT_NEXT_STEPS: readonly string[] = [
+  "Agree on the list price.",
+  "Confirm the costs of the sale.",
+  "Choose a day to sign the listing agreement.",
+  "Choose the days for the photos and for going on the market.",
+];
 
 export const MAX_SQFT = 1_000_000;
 export const MAX_ROOMS = 100;
@@ -95,17 +108,33 @@ export interface ValuationDetails {
   agent: string;
 }
 
-export interface Valuation extends ValuationDetails {
-  id: string;
+/** Everything a client could be shown, and what an approval is about. Where the agent stands in the steps is not part of it. */
+export interface ValuationContent extends ValuationDetails {
   /** The agent said they may use the comparables' data. */
   hasDataRights: boolean;
   comparables: ValuationComparable[];
   prices: Record<PriceOption, number | null>;
+  /** Which of the three prices the agent recommends; null until they choose one. */
+  recommended: PriceOption | null;
   costs: NetSheetCosts;
+  /** What the client does next, one line each, in the agent's words. */
+  nextSteps: string[];
+}
+
+/** The day the agent approved it, YYYY-MM-DD, and what they approved. */
+export interface Approval {
+  on: string;
+  content: ValuationContent;
+}
+
+export interface Valuation extends ValuationContent {
+  id: string;
   /** Where the agent left off, and the last step they have opened. */
   step: ValuationStep;
   furthestStep: ValuationStep;
-  /** The day the agent approved it, YYYY-MM-DD, or null. */
+  /** The last approval, also when the valuation was changed after it. */
+  approval: Approval | null;
+  /** The day of that approval while it still holds, or null. */
   approvedOn: string | null;
   addedAt: string;
   updatedAt: string;
@@ -121,23 +150,24 @@ export const EMPTY_VALUATION_DETAILS: ValuationDetails = { property: EMPTY_PROPE
 /** The list with a new valuation, opened at the comparables. */
 export function addValuation(list: readonly Valuation[], details: ValuationDetails, id: string, now: Date): Valuation[] {
   const at = now.toISOString();
-  const added = parseValuation({ ...details, id, hasDataRights: false, comparables: [], prices: NO_PRICES, costs: EMPTY_COSTS, step: "comparables", furthestStep: "comparables", approvedOn: null, addedAt: at, updatedAt: at });
+  const added = parseValuation({ ...details, id, hasDataRights: false, comparables: [], prices: NO_PRICES, recommended: null, costs: EMPTY_COSTS, nextSteps: DEFAULT_NEXT_STEPS, step: "comparables", furthestStep: "comparables", approval: null, addedAt: at, updatedAt: at });
   return added === null || list.length >= MAX_VALUATIONS ? [...list] : [...list, added];
 }
 
-export type ValuationChange = Partial<Omit<Valuation, "id" | "addedAt" | "updatedAt" | "approvedOn" | "furthestStep">>;
+export type ValuationChange = Partial<Omit<Valuation, "id" | "addedAt" | "updatedAt" | "approval" | "approvedOn" | "furthestStep">>;
 
-/** Everything a client could be shown. Where the agent stands in the steps is not part of it. */
-const contentOf = ({ property, propertyId, clientId, agent, hasDataRights, comparables, prices, costs }: Valuation): string =>
-  JSON.stringify([property, propertyId, clientId, agent, hasDataRights, comparables, prices, costs]);
+const contentOf = ({ property, propertyId, clientId, agent, hasDataRights, comparables, prices, recommended, costs, nextSteps }: ValuationContent): ValuationContent =>
+  ({ property, propertyId, clientId, agent, hasDataRights, comparables, prices, recommended, costs, nextSteps });
 
-/** One valuation changed, checked again on the way in. A change to its content takes the approval back. */
+/** Both were read by parseContent, which writes the fields in one order, so equal contents have equal text. */
+const isSameContent = (a: ValuationContent, b: ValuationContent): boolean => JSON.stringify(contentOf(a)) === JSON.stringify(contentOf(b));
+
+/** One valuation changed, checked again on the way in. A change to its content takes the approval back; the copy stays. */
 export function changeValuation(valuation: Valuation, change: ValuationChange, now: Date): Valuation {
   const next = parseValuation({ ...valuation, ...change });
   if (next === null) return valuation;
   const furthestStep = stepIndex(next.step) > stepIndex(valuation.furthestStep) ? next.step : valuation.furthestStep;
-  if (contentOf(next) === contentOf(valuation)) return { ...next, furthestStep };
-  return { ...next, furthestStep, approvedOn: null, updatedAt: now.toISOString() };
+  return { ...next, furthestStep, updatedAt: isSameContent(next, valuation) ? valuation.updatedAt : now.toISOString() };
 }
 
 export const updateValuation = (list: readonly Valuation[], id: string, change: (current: Valuation) => ValuationChange, now: Date): Valuation[] =>
@@ -145,7 +175,7 @@ export const updateValuation = (list: readonly Valuation[], id: string, change: 
 
 /** `today` is the agent's own day. Call approvalGaps (lib/valuationRange.ts) first. */
 export const approveValuation = (list: readonly Valuation[], id: string, today: string, now: Date): Valuation[] =>
-  list.map((valuation) => (valuation.id === id ? { ...valuation, approvedOn: today, updatedAt: now.toISOString() } : valuation));
+  list.map((valuation) => (valuation.id === id ? { ...valuation, approval: { on: today, content: contentOf(valuation) }, approvedOn: today, updatedAt: now.toISOString() } : valuation));
 
 export const removeValuation = (list: readonly Valuation[], id: string): Valuation[] => list.filter((valuation) => valuation.id !== id);
 
@@ -162,9 +192,6 @@ export const changeComparable = (list: readonly ValuationComparable[], id: strin
 
 /** The one changed last first. */
 export const sortValuations = (list: readonly Valuation[]): Valuation[] => [...list].sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
-export const valuationsInProgress = (list: readonly Valuation[]): Valuation[] => sortValuations(list).filter((valuation) => valuation.approvedOn === null);
-export const valuationOfProperty = (list: readonly Valuation[], propertyId: string | null): Valuation | null =>
-  propertyId === null ? null : sortValuations(list).find((valuation) => valuation.propertyId === propertyId) ?? null;
 
 const SUFFIXES: Record<string, string> = {
   street: "st", avenue: "ave", av: "ave", road: "rd", drive: "dr", lane: "ln", court: "ct", boulevard: "blvd", place: "pl", terrace: "ter", circle: "cir", parkway: "pkwy", highway: "hwy", trail: "trl", square: "sq",
@@ -235,32 +262,59 @@ function parseProperty(raw: unknown): ValuationProperty {
 
 const time = (value: unknown): string => (typeof value === "string" && !Number.isNaN(Date.parse(value)) ? value : new Date(0).toISOString());
 
-/** Null when it has no id or no address: there is nothing to value then. */
-export function parseValuation(raw: unknown): Valuation | null {
+const isPriceOption = (value: unknown): value is PriceOption => PRICE_OPTION_KEYS.some((key) => key === value);
+export const tidySteps = (lines: readonly unknown[]): string[] => lines.map((line) => tidy(asText(line), MAX_NEXT_STEP_LENGTH)).filter((line) => line !== "").slice(0, MAX_NEXT_STEPS);
+
+/** Null without an address: there is nothing to value then. `missingSteps` stands in where the next steps were never kept. */
+function parseContent(raw: unknown, missingSteps: readonly string[]): ValuationContent | null {
   const r = asRecord(raw);
-  const id = idOf(r.id);
   const property = parseProperty(r.property);
-  if (id === null || property.address === "") return null;
+  if (property.address === "") return null;
   const prices = asRecord(r.prices);
   const costs = asRecord(r.costs);
-  const step = isStep(r.step) ? r.step : "property";
+  const kept = { low: price(prices.low), middle: price(prices.middle), high: price(prices.high) };
   return {
-    id, property,
+    property,
     propertyId: idOf(r.propertyId),
     clientId: idOf(r.clientId),
     agent: tidy(asText(r.agent), MAX_AGENT_LENGTH),
     hasDataRights: r.hasDataRights === true,
     comparables: listOf(r.comparables, parseComparable, MAX_VALUATION_COMPARABLES),
-    prices: { low: price(prices.low), middle: price(prices.middle), high: price(prices.high) },
+    prices: kept,
+    // A price that was taken out can no longer be the one that is recommended.
+    recommended: isPriceOption(r.recommended) && kept[r.recommended] !== null ? r.recommended : null,
     costs: {
       mortgagePayoff: amount(costs.mortgagePayoff, MAX_COST),
       commissionPercent: amount(costs.commissionPercent, MAX_COMMISSION_PERCENT),
       closingCosts: amount(costs.closingCosts, MAX_COST),
       otherCosts: amount(costs.otherCosts, MAX_COST),
     },
-    step,
+    nextSteps: Array.isArray(r.nextSteps) ? tidySteps(r.nextSteps) : [...missingSteps],
+  };
+}
+
+/** A valuation approved before copies were kept stands as it was approved: a change took its approval away. */
+function parseApproval(raw: unknown, approvedOn: unknown, content: ValuationContent): Approval | null {
+  const r = asRecord(raw);
+  const kept = isDay(r.on) ? parseContent(r.content, []) : null;
+  if (kept !== null && isDay(r.on)) return { on: r.on, content: kept };
+  return isDay(approvedOn) ? { on: approvedOn, content } : null;
+}
+
+/** Null when it has no id or no address. */
+export function parseValuation(raw: unknown): Valuation | null {
+  const r = asRecord(raw);
+  const id = idOf(r.id);
+  // Next steps nobody saw are not part of what was approved.
+  const content = parseContent(raw, isDay(r.approvedOn) ? [] : DEFAULT_NEXT_STEPS);
+  if (id === null || content === null) return null;
+  const approval = parseApproval(r.approval, r.approvedOn, content);
+  const step = isStep(r.step) ? r.step : "property";
+  return {
+    ...content, id, step,
     furthestStep: isStep(r.furthestStep) ? r.furthestStep : step,
-    approvedOn: isDay(r.approvedOn) ? r.approvedOn : null,
+    approval,
+    approvedOn: approval !== null && isSameContent(approval.content, content) ? approval.on : null,
     addedAt: time(r.addedAt),
     updatedAt: time(r.updatedAt),
   };

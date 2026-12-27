@@ -73,7 +73,7 @@ export const DEALS: readonly Topic[] = [
     question: "Where do the market figures come from?",
     asks: ["market medians", "median sold price", "local market data", "market statistics", "median days on market", "import market records", "how is the median calculated", "market trends in my area"],
     answer: [
-      "From the sales your agency imports as a CSV file, under Market. You get the median price, the price per square foot and the days on market for a ZIP code or town, with the source, the number of homes and the dates.",
+      "From the sales your agency imports as a CSV file, under Market. You get the median price, the price per square foot and the days on market for a ZIP code or town, with the source, the number of homes and the dates. After each import it lists what changed since the previous file.",
       `With fewer than ${MIN_SAMPLE} homes, no median is shown. The figures in the sample dashboard are made up.`,
     ],
     links: [{ label: "Open your market records", view: "market_records" }],

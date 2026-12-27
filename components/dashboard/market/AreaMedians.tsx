@@ -9,8 +9,11 @@
  */
 
 import { useMemo, useState } from "react";
-import { MARKET_PERIODS, MIN_SAMPLE, areaFigures, areasOf, salesIn, sampleText, type AreaFigures, type MarketFigure, type MarketPeriod, type MarketRecord } from "../../../lib/marketRecords";
-import { Card, StatGrid, StatTile } from "../cards";
+import { MARKET_PERIODS, MIN_SAMPLE, areaFigures, areasOf, listPriceFigures, salesIn, sampleText, type AreaFigures, type MarketFigure, type MarketPeriod, type MarketRecord } from "../../../lib/marketRecords";
+import { shownMarket } from "../../../lib/marketSnapshot";
+import { isWatched, toggleWatched } from "../../../lib/opportunityDecisions";
+import { useAgency } from "../agency/AgencyProvider";
+import { Card, SecondaryButton, StatGrid, StatTile } from "../cards";
 import { daysText } from "../listings/listingText";
 import { SelectField } from "../personal/fields";
 import SlidingTabs from "../SlidingTabs";
@@ -19,6 +22,7 @@ import { DataTable, SourceNote, formatCurrency, type DataTableColumn } from "../
 
 const PERIOD_TABS = MARKET_PERIODS.map((months) => ({ key: String(months), label: `${months} months` }));
 const TOO_FEW = "Too few sales";
+const percent = (value: number): string => `${value.toLocaleString("en-US", { minimumFractionDigits: 1, maximumFractionDigits: 1 })}%`;
 const perSqft = (value: number): string => `${formatCurrency(value)} per sq ft`;
 const shown = ({ value }: MarketFigure, format: (value: number) => string): string => (value === null ? TOO_FEW : format(value));
 /** Where there are enough sales, what is missing is the figure on them. */
@@ -43,24 +47,31 @@ const COLUMNS: DataTableColumn<AreaFigures>[] = [
 
 export default function AreaMedians({ records, today, isSample }: { records: readonly MarketRecord[]; today: string; isSample: boolean }) {
   const areas = useMemo(() => areasOf(records), [records]);
-  const [chosen, setChosen] = useState<string | null>(null);
-  const [months, setMonths] = useState<MarketPeriod>(12);
+  const { marketChoice, setMarketChoice, watchedAreas, updateWatchedAreas } = useAgency();
+  const [hasFailed, setHasFailed] = useState(false);
+  const shownNow = shownMarket(records, marketChoice, today);
+  const months: MarketPeriod = shownNow?.months ?? 12;
   const all = useMemo(() => areas.map((area) => areaFigures(records, area, months, today)), [areas, records, months, today]);
-  const busiest = [...all].sort((a, b) => b.price.count - a.price.count)[0];
-  const figures = all.find(({ area }) => area === chosen) ?? busiest;
+  const figures = all.find(({ area }) => area === shownNow?.area);
   if (figures === undefined) return null;
+  const { saleToList, priceCuts } = listPriceFigures(records, figures.area, months, today);
+  const isOn = isWatched(watchedAreas, figures.area);
   const sources = Array.from(new Set(salesIn(records, figures.area, months, today).map(({ source }) => source))).join(", ");
   return (
-    <Card title={`Homes sold in ${figures.area}`} titleId="area-medians-title" tag={isSample ? "Sample data" : undefined}>
+    <Card title={`Homes sold in ${figures.area}`} titleId="area-medians-title" tag={isSample ? "Sample data" : undefined} action={<SecondaryButton size="md" className="no-print" onClick={() => setHasFailed(!updateWatchedAreas((list) => toggleWatched(list, figures.area)))}>{isOn ? "Stop watching" : "Watch"} {figures.area}</SecondaryButton>}>
       <div className="flex flex-col gap-5">
+        {hasFailed && <p role="alert" style={{ ...TYPE.body, color: COLORS.clay }}>This browser refused to keep the change, so nothing was saved.</p>}
         <div className="grid sm:grid-cols-2 gap-x-6 gap-y-4 items-end max-w-2xl">
-          <SelectField label="Area" value={chosen ?? ""} onChange={setChosen} options={areas.map((area) => ({ value: area, label: area }))} emptyLabel="The area with the most sales" />
-          <SlidingTabs label="Sold in the last" options={PERIOD_TABS} active={String(months)} onChange={(key) => setMonths(Number(key) as MarketPeriod)} />
+          <SelectField label="Area" value={figures.area} onChange={(area) => setMarketChoice({ ...marketChoice, area })} options={areas.map((area) => ({ value: area, label: area }))} />
+          <SlidingTabs label="Sold in the last" options={PERIOD_TABS} active={String(months)} onChange={(key) => setMarketChoice({ area: figures.area, months: Number(key) as MarketPeriod })} />
         </div>
         <StatGrid label={`Medians for ${figures.area}`} minWidth={240}>
           <Median label="Median sold price" figure={figures.price} format={formatCurrency} missing="" />
           <Median label="Median price per square foot" figure={figures.pricePerSqft} format={perSqft} missing=" with a size" />
           <Median label="Median days on market" figure={figures.days} format={daysText} missing=" with days on market" />
+          {/* Only where the files have the columns for them. */}
+          {saleToList.value !== null && <Median label="Sold price against list price" figure={saleToList} format={percent} missing="" />}
+          {priceCuts.value !== null && <StatTile label="Sold after a price reduction" detail={sampleText(priceCuts)}>{priceCuts.cut} of {priceCuts.count}</StatTile>}
         </StatGrid>
         <SourceNote>{sources === "" ? "" : `Source: ${sources}. `}Medians of the sales in your files, which may not be every sale in the area.</SourceNote>
         {all.length > 1 && <DataTable caption={`Every area, last ${months} months`} mobile="stack" columns={COLUMNS} rows={all} rowKey={({ area }) => area} isRowEmphasised={({ area }) => area === figures.area} />}

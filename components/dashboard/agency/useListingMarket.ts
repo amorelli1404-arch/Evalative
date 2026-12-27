@@ -84,6 +84,12 @@ export function useListingMarket(listing: Listing | null, record: PropertyRecord
   }, [listing, record, fromRecords, marketData, isSynced, isLoading, error]);
 }
 
+/** The typical days without anything that was looked up: what the agent entered, else the agency's own imported sales. */
+export function useOwnTypicalDays(recordOf: (propertyId: string | null) => PropertyRecord | null): (listing: Listing) => TypicalDays | null {
+  const fromRecords = useRecordMedian();
+  return (listing) => typicalOf(listing, fromRecords(recordOf(listing.propertyId)), undefined);
+}
+
 /** The typical days on market for every active listing at once, by listing id, for lists and counts. */
 export function useTypicalDays(listings: readonly Listing[], records: readonly PropertyRecord[]): { typicalOf: (listing: Listing) => TypicalDays | null; isLoading: boolean } {
   const { isOn, getToken } = useAccountService();

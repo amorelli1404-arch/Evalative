@@ -8,8 +8,8 @@ import { expect, isMobileProject, test } from "./fixtures";
 
 const CLIENTS = "/sample-dashboard?view=clients";
 const PROPERTIES = "/sample-dashboard?view=properties";
-/** The demo opens on made-up clients until the visitor adds one. */
-const SAMPLE_NOTICE = /^These clients, properties and listings are made up/;
+/** The demo opens on made-up clients, this one among them, until the visitor adds one. */
+const SAMPLE_CLIENT = "Jordan Avery";
 const CLIENT = "Dana Ruiz";
 const HOME = "18 Alder Court";
 const content = (page: Page) => page.locator("#workspace-content");
@@ -46,9 +46,9 @@ const fitsTheScreen = (page: Page) => page.evaluate(() => document.documentEleme
 test("a client, their property, the tool for their goal and a report with their name", async ({ page, context }, info) => {
   await logInAs(context, signedOut);
   await page.goto(CLIENTS);
-  await expect(content(page).getByText(SAMPLE_NOTICE)).toBeVisible();
+  await expect(content(page).getByText(SAMPLE_CLIENT).locator("visible=true").first()).toBeVisible();
   await addClient(page);
-  await expect(content(page).getByText(SAMPLE_NOTICE)).toHaveCount(0);
+  await expect(content(page).getByText(SAMPLE_CLIENT)).toHaveCount(0);
   await expect(content(page).getByRole("link", { name: "dana@example.com" })).toHaveAttribute("href", "mailto:dana@example.com");
   await expect(content(page).getByRole("link", { name: "(555) 010-0199" })).toHaveAttribute("href", "tel:5550100199");
   await addHome(page);
@@ -93,7 +93,7 @@ test("removing a client asks first and leaves their property under All propertie
   await expect(heading(page, CLIENT)).toBeFocused();
   await button(page, "Remove").click();
   await button(page, "Yes, remove").click();
-  await expect(content(page).getByText(SAMPLE_NOTICE)).toBeVisible();
+  await expect(content(page).getByText(SAMPLE_CLIENT).locator("visible=true").first()).toBeVisible();
   await page.goto(PROPERTIES);
   await expect(content(page).getByText(HOME).locator("visible=true").first()).toBeVisible();
 });
@@ -108,7 +108,7 @@ test("a form that cannot be saved says why and adds nobody", async ({ page, cont
   await expect(content(page).getByLabel("Client name")).toBeFocused();
   await expect(content(page).getByText("This does not look like an email address.")).toBeVisible();
   await button(page, "Cancel").click();
-  await expect(content(page).getByText(SAMPLE_NOTICE)).toBeVisible();
+  await expect(content(page).getByText(SAMPLE_CLIENT).locator("visible=true").first()).toBeVisible();
 });
 
 test("the list belongs to the account that wrote it", async ({ page, context }) => {
@@ -118,7 +118,7 @@ test("the list belongs to the account that wrote it", async ({ page, context }) 
   // The last stand-in to be set answers first: the next person on this computer.
   await logInAs(context, signedOut);
   await page.goto(CLIENTS);
-  await expect(content(page).getByText(SAMPLE_NOTICE)).toBeVisible();
+  await expect(content(page).getByText(SAMPLE_CLIENT).locator("visible=true").first()).toBeVisible();
   await expect(content(page).getByText(CLIENT)).toHaveCount(0);
 });
 

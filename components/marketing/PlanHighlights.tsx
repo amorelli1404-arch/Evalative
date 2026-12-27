@@ -63,7 +63,7 @@ const PLAN_GROUPS: readonly PlanGroup[] = [
     title: "Your agency's workspace",
     lines: [
       { title: `Up to ${PLAN_MAX_AGENTS} agents`, body: "The owner counts as one of them. Each agent has their own login, and everyone sees the same clients, listings and valuations." },
-      { title: "Your branding", body: "Set your agency's name and logo once, and every report carries them. Each agent can add their own contact details." },
+      { title: "Your branding", body: "Set your agency's name and logo once. They are printed on your listing presentations, property reports, investor reports, market reports and client updates. Each agent can add their own contact details." },
       { title: "Download your data", body: "An owner can download the agency's records in Settings." },
       { title: "Restore", body: "Bring back a client, listing or valuation for 30 days after you remove it." },
     ],

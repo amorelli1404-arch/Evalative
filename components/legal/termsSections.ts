@@ -8,15 +8,12 @@ import type { LegalSection } from "../marketing/page/LegalDocument";
  * looked up by address, both wordings stand here, the one for a site with the
  * account service first (lib/api/config.ts). Payments are not live, so
  * billing, cancellation and refund terms are not stated yet: they will be
- * published here before anyone is charged.
+ * published here before anyone is charged. It is legal text: it changes only
+ * when the owner approves new wording, so the price is written out here.
  */
 
 /** The day the terms last changed. */
 export const TERMS_UPDATED = "December 27, 2026";
-
-/** What this version of the terms says about prices. It is legal text: it changes only when the owner approves new wording. */
-const MAX_PRICE = "$19.99";
-const REPORT_PRICE = "$14.99";
 
 export const TERMS_SECTIONS: LegalSection[] = [
   {
@@ -47,55 +44,45 @@ export const TERMS_SECTIONS: LegalSection[] = [
   {
     heading: "4. Subscriptions & billing",
     body: [
-      `Evalative Max, our one paid plan, is not on sale yet, and nothing is charged today. When it opens, it will be a monthly subscription at ${MAX_PRICE} a month. Renewal, cancellation and refund terms will be published here before anyone is charged.`,
-      `A one-time report covers one home and costs ${REPORT_PRICE}, with no subscription. Reports can't be bought on this site: we arrange each one by email and agree on everything before you pay.`,
+      "Evalative for Agencies, our one paid plan, is $499 a month per agency, for up to 10 agents. It can't be bought on this site: we arrange it with you after a demo. Nothing is charged today. Renewal, cancellation and refund terms will be published here before anyone is charged.",
     ],
   },
   {
-    heading: "5. Free tier",
-    body: [
-      whenServiceIsOn(
-        "The Free tier needs no credit card. With a free account you can look up one home by its address, with a limited number of lookups and updates each month. We may adjust the scope of the Free tier going forward, and we'll post changes here.",
-        "The Free tier needs no credit card. While Evalative is a prototype, results use sample data or numbers you type in. We may adjust the scope of the Free tier going forward, and we'll post changes here.",
-      ),
-    ],
-  },
-  {
-    heading: "6. Cancellation & refunds",
+    heading: "5. Cancellation & refunds",
     body: [
       "Because nothing is charged today, there is nothing to cancel or refund. Cancellation and refund terms will be published here before the paid plan opens.",
     ],
   },
   {
-    heading: "7. Acceptable use",
+    heading: "6. Acceptable use",
     body: [
       "Don't use Evalative to scrape, resell, or redistribute our data or reports at scale, attempt to reverse-engineer our evaluation methodology for a competing product, or interfere with the normal operation of the service.",
     ],
   },
   {
-    heading: "8. Disclaimer of warranties",
+    heading: "7. Disclaimer of warranties",
     body: [
       "The service is provided \"as is\" without warranties of any kind, express or implied, including accuracy, merchantability, or fitness for a particular purpose. We work to keep our formulas sound, but we don't guarantee any particular evaluation, verdict, or outcome.",
     ],
   },
   {
-    heading: "9. Limitation of liability",
+    heading: "8. Limitation of liability",
     body: [
       "To the maximum extent permitted by law, Evalative and its team aren't liable for indirect, incidental, or consequential damages arising from your use of the service, including decisions made based on an evaluation. Our total liability for any claim is limited to the amount you paid us in the twelve months before the claim arose.",
     ],
   },
   {
-    heading: "10. Changes to the service or these terms",
+    heading: "9. Changes to the service or these terms",
     body: [
       "We may update features, plans, or these terms over time. We'll post material changes here with an updated date, and continued use of the service after a change constitutes acceptance of the updated terms.",
     ],
   },
   {
-    heading: "11. Governing law",
+    heading: "10. Governing law",
     body: ["The governing law for these terms will be named here before the paid plan opens. Until then, nothing in these terms limits rights you have under the laws where you live."],
   },
   {
-    heading: "12. Contact",
+    heading: "11. Contact",
     body: ["Questions about these terms can be sent to support@evalative.com."],
   },
 ];

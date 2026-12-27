@@ -22,7 +22,7 @@ export default function ReportMissingIdentity({ branding, onOpenSettings, classN
   if (missing.length === 0) return null;
   return (
     <Notice tone="warning" title={`Add your ${missing.join(" and ")}`} className={`no-print ${className ?? ""}`} actions={<SecondaryButton size="md" onClick={onOpenSettings}>Open Settings</SecondaryButton>}>
-      Page one shows your client who prepared the report. You enter it once and it prints on every report.
+      Page one shows your client who prepared the report. You enter it once and it prints on your reports.
     </Notice>
   );
 }

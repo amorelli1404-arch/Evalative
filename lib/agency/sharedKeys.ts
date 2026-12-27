@@ -18,6 +18,7 @@ import { FOLLOW_UPS_KEY, parseFollowUps } from "../followUps";
 import { LOCAL_PORTFOLIO_KEY, readLocalProperties } from "../localPortfolio";
 import { parseListings } from "../listings";
 import { parseMarketRecords } from "../marketRecords";
+import { DECISIONS_NAME, WATCHED_AREAS_NAME, parseDecisions, parseWatchedAreas } from "../opportunityDecisions";
 import { MONTHLY_REPORTS_KEY } from "../personalSlots";
 import { SCENARIOS_STORAGE_KEY } from "../scenarioCompare";
 import { VALUATION_HISTORY_STORAGE_KEY } from "../valuationHistory";
@@ -68,6 +69,8 @@ const parseObjects = (text: string): object[] => {
   }
 };
 const ownId = (item: RecordData): string => encodeURIComponent(String(item.id ?? ""));
+/** For lists that share a kind: the name in front tells whose record it is. */
+const namedId = (name: string): ListValue["idOf"] => (item) => `${name}~${ownId(item)}`;
 const accountList = (kind: RecordKind, name: string, parse: ListValue["parse"]): ListValue => ({ shape: "list", kind, name, isPerAccount: true, parse, idOf: ownId });
 
 export const LISTS: readonly ListValue[] = [
@@ -77,6 +80,8 @@ export const LISTS: readonly ListValue[] = [
   accountList("market_record", "evalative.market.v1", parseMarketRecords),
   { shape: "list", kind: "task", name: FOLLOW_UPS_KEY, isPerAccount: false, parse: parseFollowUps, idOf: ownId },
   { shape: "list", kind: "property", name: LOCAL_PORTFOLIO_KEY, isPerAccount: false, parse: (text) => readLocalProperties({ getItem: () => text, setItem: () => undefined }), idOf: ownId },
+  { ...accountList("report", DECISIONS_NAME, parseDecisions), idOf: namedId(DECISIONS_NAME) },
+  { ...accountList("report", WATCHED_AREAS_NAME, parseWatchedAreas), idOf: namedId(WATCHED_AREAS_NAME) },
   // One entry per property and date, the same whoever's browser saw it.
   { shape: "list", kind: "property_work", name: VALUATION_HISTORY_STORAGE_KEY, isPerAccount: false, parse: parseObjects, idOf: (item) => `${VALUATION_HISTORY_STORAGE_KEY}~${encodeURIComponent(`${String(item.propertyId)}~${String(item.asOf)}`)}` },
   { shape: "list", kind: "report", name: MONTHLY_REPORTS_KEY, isPerAccount: false, parse: parseObjects, idOf: (item) => `${MONTHLY_REPORTS_KEY}~${encodeURIComponent(String(item.month))}` },
@@ -118,6 +123,13 @@ export const partOfMapKey = (value: MapValue, key: string): string => decodeURIC
 export function isRecordOf(value: ListValue | MapValue, { kind, key }: RecordName): boolean {
   if (kind !== value.kind) return false;
   return kind === "property_work" || kind === "report" ? key.startsWith(`${value.name}~`) : true;
+}
+
+/** A record as the screens read it: what an older one lacks is filled in. Fields they do not know stay. */
+export function asRead(record: RecordName, data: RecordData): RecordData {
+  const list = LISTS.find((candidate) => isRecordOf(candidate, record));
+  const [read] = list?.parse(JSON.stringify([data])) ?? [];
+  return { ...data, ...read };
 }
 
 /** The stored value a record is shown in, for telling the screens what changed. */

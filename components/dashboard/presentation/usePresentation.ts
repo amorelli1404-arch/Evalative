@@ -9,6 +9,7 @@
  */
 
 import { useMemo, useState } from "react";
+import type { ReportBranding } from "../../../lib/api/client";
 import { useMarketIntelligence, usePropertyMarketData, useValuationReport } from "../../../lib/api/hooks";
 import { buildListingPresentation, type PresentationDocument } from "../../../lib/listingPresentation";
 import { sortListings, type Listing } from "../../../lib/listings";
@@ -44,11 +45,12 @@ export interface PresentationState {
 }
 
 /** The looked-up figures around a property. Nothing is asked for one that was typed in. */
-function useAreaFigures(record: PropertyRecord) {
-  const isSynced = record.status === "synced";
-  const listings = usePropertyMarketData(record.id, isSynced);
-  const intelligence = useMarketIntelligence(record.id, isSynced);
-  const valuation = useValuationReport(record.id, isSynced);
+export function useAreaFigures(record: PropertyRecord | null) {
+  const isSynced = record?.status === "synced";
+  const id = record?.id ?? "";
+  const listings = usePropertyMarketData(id, isSynced);
+  const intelligence = useMarketIntelligence(id, isSynced);
+  const valuation = useValuationReport(id, isSynced);
   const { marketData } = listings;
   const { marketIntelligence } = intelligence;
   const { valuationReport } = valuation;
@@ -59,6 +61,7 @@ function useAreaFigures(record: PropertyRecord) {
     report: valuationReport ?? null,
   }), [marketData, marketIntelligence, valuationReport]);
   const area = [
+    { ...listings, hasData: marketData !== undefined },
     { ...intelligence, hasData: marketIntelligence !== undefined },
     { ...valuation, hasData: valuationReport !== undefined },
   ];
@@ -72,6 +75,12 @@ function useAreaFigures(record: PropertyRecord) {
     },
   };
 }
+
+/** What the paper cannot name: nobody as the preparer, or no agency. */
+export const missingIdentity = (branding: ReportBranding | null, agent: string): string[] => [
+  ...(branding?.agency_name ? [] : ["agency name"]),
+  ...(branding?.contact_name || agent !== "" ? [] : ["agent name"]),
+];
 
 export function usePresentation(listing: Listing, record: PropertyRecord): PresentationState {
   const { clients, isSample } = useAgency();
@@ -96,9 +105,6 @@ export function usePresentation(listing: Listing, record: PropertyRecord): Prese
     hasAreaFailed: area.hasFailed && !hasFailed,
     retry: area.retry,
     refreshDate: () => setGeneratedOn(new Date()),
-    missingIdentity: [
-      ...(branding?.agency_name ? [] : ["agency name"]),
-      ...(branding?.contact_name || listing.agent !== "" ? [] : ["agent name"]),
-    ],
+    missingIdentity: missingIdentity(branding, listing.agent),
   };
 }

@@ -23,6 +23,8 @@ import { removeClient, type Client } from "../../../lib/clients";
 import { localDay } from "../../../lib/followUps";
 import { removeListing, type Listing, type StageFilter } from "../../../lib/listings";
 import type { MarketRecord } from "../../../lib/marketRecords";
+import type { MarketChoice } from "../../../lib/marketSnapshot";
+import type { OpportunityDecision, WatchedArea } from "../../../lib/opportunityDecisions";
 import { keepRemoved, readRemoved, type RemovableKind, type RemovableRecord } from "../../../lib/removedRecords";
 import { isSampleId, sampleAgency } from "../../../lib/sampleAgency";
 import { removeValuation, type Valuation } from "../../../lib/valuations";
@@ -50,15 +52,20 @@ export interface AgencyValue {
   listings: readonly Listing[];
   valuations: readonly Valuation[];
   marketRecords: readonly MarketRecord[];
+  /** What was decided about the opportunities, and the areas whose market changes are watched. */
+  decisions: readonly OpportunityDecision[];
+  watchedAreas: readonly WatchedArea[];
   /** False until the right account's records have been read. */
   isReady: boolean;
-  /** The clients, listings, valuations and market records are the made-up ones of the demo: mark them "Sample data". */
+  /** The clients, listings, valuations and market records are the made-up ones of the demo. The banner above it says so (SampleNote.tsx). */
   isSample: boolean;
   /** False when the browser refused to store the change: nothing was changed then. */
   updateClients: (change: Change<Client>) => boolean;
   updateListings: (change: Change<Listing>) => boolean;
   updateValuations: (change: Change<Valuation>) => boolean;
   updateMarketRecords: (change: Change<MarketRecord>) => boolean;
+  updateDecisions: (change: Change<OpportunityDecision>) => boolean;
+  updateWatchedAreas: (change: Change<WatchedArea>) => boolean;
   /** Takes a client, listing or valuation off its list and keeps it where it can be brought back from. `isWithoutCopy`: the person agreed that it cannot be. */
   removeRecord: (kind: RemovableKind, id: string, isWithoutCopy?: boolean) => Removal;
   /** Where other records of a client are read and written (lib/agencyRepository.ts). */
@@ -72,6 +79,9 @@ export interface AgencyValue {
   /** The stage the pipeline shows. */
   stageFilter: StageFilter;
   setStageFilter: (stage: StageFilter) => void;
+  /** The area and period of the market figures, the same on the Dashboard and under Market. Null until the agent chooses. */
+  marketChoice: MarketChoice;
+  setMarketChoice: (choice: MarketChoice) => void;
   /** Set once by "Add a listing" on another page; the pipeline opens the form for it and clears it. */
   listingRequest: ListingStart | null;
   requestListing: (start: ListingStart) => void;
@@ -82,7 +92,9 @@ export interface AgencyValue {
   requestValuation: (start: ListingStart) => void;
 }
 
-const NOTHING: AgencyRecords = { clients: [], listings: [], valuations: [], marketRecords: [] };
+const NOTHING: AgencyRecords = { clients: [], listings: [], valuations: [], marketRecords: [], decisions: [], watchedAreas: [] };
+/** Said about the sample itself, so they never take its place. */
+const ABOUT_SAMPLE: readonly (keyof AgencyRecords)[] = ["decisions", "watchedAreas"];
 const AgencyContext = createContext<AgencyValue | null>(null);
 
 export function useAgency(): AgencyValue {
@@ -122,6 +134,7 @@ export default function AgencyProvider({ children, repository = browserAgencyRep
   const [chosenId, setChosenId] = useState<string | null>(null);
   const [chosenListingId, setChosenListing] = useState<string | null>(null);
   const [stageFilter, setStageFilter] = useState<StageFilter>("all");
+  const [marketChoice, setMarketChoice] = useState<MarketChoice>({ area: null, months: null });
   const [listingRequest, setListingRequest] = useState<ListingStart | null>(null);
   const [chosenValuationId, setChosenValuation] = useState<string | null>(null);
   const [valuationRequest, setValuationRequest] = useState<ListingStart | null>(null);
@@ -170,7 +183,7 @@ export default function AgencyProvider({ children, repository = browserAgencyRep
     if (!current.isReady) return false;
     const next = change(current.shown[kind]) as AgencyRecords[K];
     if (current.isSample) {
-      const added = (next as readonly { id: string }[]).filter((item) => !isSampleId(item.id));
+      const added = ABOUT_SAMPLE.includes(kind) ? [] : (next as readonly { id: string }[]).filter((item) => !isSampleId(item.id));
       if (added.length === 0) {
         latest.current = { ...current, shown: { ...current.shown, [kind]: next } };
         setSample((records) => ({ ...records, [kind]: next }));
@@ -195,6 +208,8 @@ export default function AgencyProvider({ children, repository = browserAgencyRep
   const updateListings = useCallback((change: Change<Listing>) => update("listings", change, repository.writeListings), [update, repository]);
   const updateValuations = useCallback((change: Change<Valuation>) => update("valuations", change, repository.writeValuations), [update, repository]);
   const updateMarketRecords = useCallback((change: Change<MarketRecord>) => update("marketRecords", change, repository.writeMarketRecords), [update, repository]);
+  const updateDecisions = useCallback((change: Change<OpportunityDecision>) => update("decisions", change, repository.writeDecisions), [update, repository]);
+  const updateWatchedAreas = useCallback((change: Change<WatchedArea>) => update("watchedAreas", change, repository.writeWatchedAreas), [update, repository]);
 
   const removeRecord = useCallback((kind: RemovableKind, id: string, isWithoutCopy = false): Removal => {
     const { shown: before, accountId: owner, isSample: wasSample } = latest.current;
@@ -223,10 +238,10 @@ export default function AgencyProvider({ children, repository = browserAgencyRep
 
   const value = useMemo<AgencyValue>(
     () => ({
-      ...shown, isReady, isSample, updateClients, updateListings, updateValuations, updateMarketRecords, removeRecord, repository, chosenId, setChosenId, chosenListingId, setChosenListingId, stageFilter, setStageFilter, listingRequest, requestListing,
+      ...shown, isReady, isSample, updateClients, updateListings, updateValuations, updateMarketRecords, updateDecisions, updateWatchedAreas, removeRecord, repository, chosenId, setChosenId, chosenListingId, setChosenListingId, stageFilter, setStageFilter, marketChoice, setMarketChoice, listingRequest, requestListing,
       chosenValuationId, setChosenValuationId, valuationRequest, requestValuation,
     }),
-    [shown, isReady, isSample, repository, updateClients, updateListings, updateValuations, updateMarketRecords, removeRecord, chosenId, chosenListingId, setChosenListingId, stageFilter, listingRequest, requestListing, chosenValuationId, setChosenValuationId, valuationRequest, requestValuation],
+    [shown, isReady, isSample, repository, updateClients, updateListings, updateValuations, updateMarketRecords, updateDecisions, updateWatchedAreas, removeRecord, chosenId, chosenListingId, setChosenListingId, stageFilter, marketChoice, listingRequest, requestListing, chosenValuationId, setChosenValuationId, valuationRequest, requestValuation],
   );
   return <AgencyContext.Provider value={value}><DraftShelfContext.Provider value={drafts}>{children}</DraftShelfContext.Provider></AgencyContext.Provider>;
 }

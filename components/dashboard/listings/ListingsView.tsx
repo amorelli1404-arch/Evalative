@@ -19,6 +19,7 @@ import WaitingForAccount from "../agency/WaitingForAccount";
 import { Card } from "../cards";
 import type { PanelProps } from "../PremiumDashboard";
 import RecentlyDeleted from "../removed/RecentlyDeleted";
+import RecentWork from "../today/RecentWork";
 import { DemoNotice, EmptyState } from "../states";
 import { COLORS, TYPE } from "../theme";
 import { PrimaryButton, SectionHeader, SourceNote, TextAction } from "../ui";
@@ -159,6 +160,7 @@ export default function ListingsView({ onNavigate }: PanelProps) {
           {isAdding && <AddListing key={draftName} draftName={draftName} desk={desk} today={today} onAdded={() => { shouldFocusListing.current = true; setIsAdding(false); }} onCancel={cancelAdding} />}
           {listings.length === 0 && !isAdding && <FirstListing onAdd={startAdding} />}
           {listings.length > 0 && <ListingList listings={listings} clients={clients} records={records} isLoading={isLoading} isAccountUnavailable={isAccountUnavailable} today={today} filter={stageFilter} onFilter={setStageFilter} onOpen={open} />}
+          {!isAdding && <RecentWork today={today} onNavigate={onNavigate} />}
           <RecentlyDeleted kind="listing" onChanged={desk.clearStatus} />
         </>
       )}

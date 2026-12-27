@@ -12,6 +12,7 @@ import type { StageFilter } from "../../../lib/listings";
 import { useAgency } from "../agency/AgencyProvider";
 import type { PanelProps } from "../PremiumDashboard";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
+import type { OpenableItem } from "./attentionItems";
 
 export interface TodayActions {
   openClient: (id: string) => void;
@@ -20,6 +21,10 @@ export interface TodayActions {
   /** One valuation where it was left, or the list of them for null. */
   openValuation: (id: string | null) => void;
   newValuation: () => void;
+  newListing: () => void;
+  /** Everything that needs doing, with the follow-ups. */
+  openTasks: () => void;
+  openMarket: () => void;
   /** The list, with none of them chosen. */
   openClients: () => void;
   /** The pipeline, all of it or one stage. */
@@ -28,11 +33,18 @@ export interface TodayActions {
   openProperty: (id: string) => void;
 }
 
+/** Opens what a row of the tasks is about. */
+export function openAttentionItem(item: OpenableItem, actions: TodayActions): void {
+  if (item.kind === "client") actions.openClient(item.id);
+  else if (item.kind === "listing") actions.openListing(item.id);
+  else actions.openPresentation(item.id);
+}
+
 /** A made-up property has no analysis behind it, except the one that is the workspace's own sample. */
 export const canOpenProperty = (id: string): boolean => !isSampleId(id) || id === ANALYZABLE_SAMPLE_ID;
 
 export function useTodayActions(onNavigate: PanelProps["onNavigate"]): TodayActions {
-  const { setChosenId, setChosenListingId, setStageFilter, setChosenValuationId, requestValuation } = useAgency();
+  const { setChosenId, setChosenListingId, setStageFilter, setChosenValuationId, requestListing, requestValuation } = useAgency();
   const { records, openRecord } = useWorkspace();
   const openClientAt = (id: string | null) => {
     setChosenId(id);
@@ -54,6 +66,12 @@ export function useTodayActions(onNavigate: PanelProps["onNavigate"]): TodayActi
       requestValuation({ clientId: null, propertyId: null });
       onNavigate("valuations");
     },
+    newListing: () => {
+      requestListing({ clientId: null, propertyId: null });
+      onNavigate("listings");
+    },
+    openTasks: () => onNavigate("tasks"),
+    openMarket: () => onNavigate("market_records"),
     openClients: () => openClientAt(null),
     openListings: (stage = "all") => {
       setStageFilter(stage);

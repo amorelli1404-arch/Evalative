@@ -91,7 +91,7 @@ export default function ReportPersonalisationForm({ state, client }: { state: Re
       <SourceNote>
         {isKept
           ? isShared ? "Notes belong to this property. Your colleagues see them here; your client only when you check the box."
-          : "Kept in this browser only. The agency details appear on every report; notes belong to this property and stay private unless you check the box."
+          : "Kept in this browser only. The agency details appear on your reports; notes belong to this property and stay private unless you check the box."
           : "Your browser is not allowing these to be kept, so they apply to this visit only."}
       </SourceNote>
     </div>

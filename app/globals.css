@@ -498,6 +498,14 @@ html.motion-ok [data-rise]:focus-within {
   }
 }
 
+/* One banner (SampleNote.tsx) says it for a dashboard that shows nothing but the sample. Each part keeps its own mark
+   once records of the visitor's own stand beside the sample, on paper, and wherever there is no banner. */
+@media screen {
+  main:has(> .ws-note) .ws-frame:not([data-mixed]) .ws-sample-mark {
+    display: none;
+  }
+}
+
 /* Figures that belong together: one frame, a hairline between neighbours, and every row filled. */
 .ws-stats {
   display: flex;
@@ -1202,6 +1210,10 @@ a.ws-row:active,
   }
   .ws-readable .text-\[14px\] {
     font-size: 1rem;
+  }
+  /* Tall for a finger, yet its words stay on the line of the card's title. */
+  .ws-readable .ws-panel > header > .ws-link.text-sm {
+    margin-block: -11px;
   }
   .ws-readable .ws-link.text-sm,
   .ws-readable .ws-secondary,

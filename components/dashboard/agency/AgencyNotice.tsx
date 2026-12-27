@@ -62,7 +62,7 @@ function StartNotice({ isHome, onOpenSettings, onUsed }: Omit<AgencyNoticeProps,
   }
   if (isPutOff || !isHome) return null;
   if (agency === null) {
-    return <Notice title="Set up your agency's workspace." className="no-print mb-4" actions={<><SecondaryButton onClick={onOpenSettings}>Set it up</SecondaryButton>{later}</>}>Put your logo on every report, invite your agents, and work on the same clients and listings.</Notice>;
+    return <Notice title="Set up your agency's workspace." className="no-print mb-4" actions={<><SecondaryButton onClick={onOpenSettings}>Set it up</SecondaryButton>{later}</>}>Put your logo on your reports, invite your agents, and work on the same clients and listings. Until then, your clients, listings and valuations are kept in this browser only.</Notice>;
   }
   if (work === null || (work.waiting.length === 0 && work.homesWaiting === 0)) return null;
   return (

@@ -134,6 +134,27 @@ const FOR_SALE = /^(for sale|active.*|act|a|listed|asking|new)$/;
 /** Neither sold nor for sale: such a price says nothing about either. */
 const OFF_MARKET = /^(expired|withdrawn|cancell?ed|terminated|off market|temporarily off market|hold)$/;
 
+/** How a listing ended without a sale, where the status says so. One on hold still has its broker, so it has not ended. */
+export function endedStatus(text: string): "expired" | "withdrawn" | "cancelled" | null {
+  const status = headerKey(text);
+  if (/^(expired|exp)$/.test(status)) return "expired";
+  if (/^(withdrawn|wth)$/.test(status)) return "withdrawn";
+  return /^(cancell?ed|terminated)$/.test(status) ? "cancelled" : null;
+}
+
+/** Under contract, coming soon or on hold: not for sale to a buyer, and still with its broker. */
+export function isHeld(text: string): boolean {
+  const status = headerKey(text);
+  return !SOLD.test(status) && (UNDER_CONTRACT.test(status) || NOT_YET.test(status) || /^(on hold|hold|temporarily off market)$/.test(status));
+}
+
+/** Whether a row with this status speaks of a home a broker has. A status nobody knows counts too: it cannot say that the home is free. */
+export function mayHaveBroker(text: string, defaultKind: "sold" | "asking" | null): boolean {
+  const status = headerKey(text);
+  if (status === "") return defaultKind === "asking";
+  return !SOLD.test(status) && endedStatus(text) === null && status !== "off market";
+}
+
 const MONTHS = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const pad = (value: string | number): string => String(value).padStart(2, "0");
 

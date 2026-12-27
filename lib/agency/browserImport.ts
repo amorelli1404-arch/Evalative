@@ -14,6 +14,7 @@
 import { clientsKey, parseClients } from "../clients";
 import { FOLLOW_UPS_KEY } from "../followUps";
 import { LOCAL_PORTFOLIO_KEY, readLocalProperties } from "../localPortfolio";
+import { DECISIONS_NAME, WATCHED_AREAS_NAME } from "../opportunityDecisions";
 import { MONTHLY_REPORTS_KEY } from "../personalSlots";
 import { SCENARIOS_STORAGE_KEY } from "../scenarioCompare";
 import { VALUATION_HISTORY_STORAGE_KEY } from "../valuationHistory";
@@ -154,6 +155,7 @@ function fingerprint(text: string): string {
 export const receiptOf = (record: NewRecord): string => `${recordId(record)}#${fingerprint(canonical(record.data))}`;
 
 const isMonthly = (record: NewRecord): boolean => record.key.startsWith(`${MONTHLY_REPORTS_KEY}~`);
+const isListedApart = ({ key }: NewRecord): boolean => [DECISIONS_NAME, WATCHED_AREAS_NAME].some((name) => key.startsWith(`${name}~`));
 const homesOf = (data: RecordData | null | undefined): RecordData[] => (Array.isArray(data?.homes) ? (data.homes as RecordData[]) : []);
 const missingHomes = (held: RecordData | null, mine: RecordData): RecordData[] => {
   const ids = new Set(homesOf(held).map((home) => home.id));
@@ -195,7 +197,8 @@ const COUNTED: readonly { kind: RecordKind; one: string; many: string }[] = [
 /** "3 clients, 1 listing and 2 tasks", for the person to check before they bring them in. */
 export function describeWork(records: readonly NewRecord[]): string {
   const parts = COUNTED.flatMap(({ kind, one, many }) => {
-    const count = records.filter((record) => record.kind === kind).length;
+    // What was decided about an opportunity, and the areas watched, go along unnamed.
+    const count = records.filter((record) => record.kind === kind && !isListedApart(record)).length;
     return count === 0 ? [] : [`${count.toLocaleString("en-US")} ${count === 1 ? one : many}`];
   });
   if (parts.length === 0) return "the figures and notes you entered for your properties";

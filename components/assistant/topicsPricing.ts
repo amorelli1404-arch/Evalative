@@ -107,7 +107,7 @@ const STEP_TEXT: Record<ValuationStep, string> = {
   comparables: "Homes that sold nearby, typed in or from a CSV file.",
   adjustments: "Dollars added or taken off for each difference, with a reason.",
   range: "The lowest, the middle and the highest adjusted price, and how strong the evidence is.",
-  prices: "A lower, a middle and a higher price, set by you.",
+  prices: "A lower, a middle and a higher price, set by you, and the one you recommend.",
   proceeds: "What your client keeps at each price.",
   approval: "You approve it, and the listing presentation is ready.",
 };
@@ -212,7 +212,7 @@ export const PRICING: readonly Topic[] = [
     group: "pricing",
     question: "What happens when I approve a valuation?",
     asks: ["approve a valuation", "approval step", "why do i have to approve", "change an approved valuation", "edit after approval", "finish the valuation"],
-    answer: ["The listing presentation made from this valuation is ready to print. By approving, you confirm that the comparables, adjustments, prices and costs are your own professional judgment. If you change the valuation afterwards, you approve it again before you can print it."],
+    answer: ["The listing presentation made from this valuation is ready to print. By approving, you confirm that the comparables, adjustments, prices and costs are your own professional judgment. If you change the valuation afterwards, its presentation is marked out of date until you approve it again."],
     links: [{ label: "Open Valuations", view: "valuations" }],
     next: ["can-i-export-a-report", "is-this-an-appraisal"],
   },

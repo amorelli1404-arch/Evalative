@@ -54,12 +54,6 @@ export function displayName(profile: WorkspaceProfile, accountName: string | nul
   return isFullName(account) ? account : profile.preferredName ?? account;
 }
 
-/** "Good morning" from 5 to 12, "Good afternoon" to 18, "Good evening" otherwise. */
-export function greeting(hour: number): string {
-  const part = hour >= 5 && hour < 12 ? "morning" : hour >= 12 && hour < 18 ? "afternoon" : "evening";
-  return `Good ${part}`;
-}
-
 /** The chosen property first, every other in the order given. */
 export function primaryFirst<T extends { id: string }>(records: readonly T[], primaryId: string | null): T[] {
   const primary = records.find((record) => record.id === primaryId);

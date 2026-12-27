@@ -11,16 +11,17 @@
 import { useRef, useState } from "react";
 import KeptWhere from "../agency/KeptWhere";
 import { localDay } from "../../../lib/followUps";
-import { addMarketRecords, importsOf, withoutImport, type MarketImport as ImportedFile, type MarketRecord, type NewMarketRecord } from "../../../lib/marketRecords";
+import { addMarketRecords, importsOf, newImportId, undoOf, withUndone, withoutImport, type MarketImport as ImportedFile, type MarketUndo, type NewMarketRecord } from "../../../lib/marketRecords";
 import { useAgency } from "../agency/AgencyProvider";
 import WaitingForAccount from "../agency/WaitingForAccount";
-import { Card } from "../cards";
+import { Card, SecondaryButton } from "../cards";
 import { dayText } from "../listings/listingText";
 import type { PanelProps } from "../PremiumDashboard";
 import { DemoNotice, EmptyState } from "../states";
 import { COLORS, TYPE } from "../theme";
 import { PrimaryButton, SectionHeader, SourceNote, TextAction } from "../ui";
 import AreaMedians from "./AreaMedians";
+import MarketChanges from "./MarketChanges";
 import MarketImport from "./MarketImport";
 import PastMedian from "./PastMedian";
 
@@ -33,7 +34,7 @@ function Files({ files, onRemove }: { files: readonly ImportedFile[]; onRemove: 
       <ul>
         {files.map((file) => (
           <li key={file.importId} className="flex flex-wrap items-center justify-between gap-x-6 py-1" style={{ ...TYPE.body, color: COLORS.ink, borderTop: `1px solid ${COLORS.hairline}` }}>
-            <span className="min-w-0 break-words py-1">{file.source}, imported {dayText(file.importedOn)}: {countText(file.soldCount, "sold home", "sold homes")}, {countText(file.askingCount, "home for sale", "homes for sale")}</span>
+            <span className="min-w-0 break-words py-1">{file.source}, imported {dayText(file.importedOn)}: {countText(file.soldCount, "sold home", "sold homes")}, {countText(file.askingCount, "home for sale", "homes for sale")}{file.heldCount > 0 && `, ${file.heldCount.toLocaleString("en-US")} under contract or not yet for sale`}{file.offCount > 0 && `, ${countText(file.offCount, "ended listing", "ended listings")}`}</span>
             <TextAction className="min-h-[44px]" onClick={() => onRemove(file)}>Remove<span className="sr-only"> the file from {file.source}, imported {dayText(file.importedOn)}</span></TextAction>
           </li>
         ))}
@@ -46,8 +47,8 @@ export default function MarketRecordsView({ onNavigate }: PanelProps) {
   const { isReady, isSample, marketRecords, updateMarketRecords, setChosenListingId } = useAgency();
   const [isImporting, setIsImporting] = useState(false);
   const [message, setMessage] = useState("");
-  /** The list as it was before the last import or removal, for Undo. */
-  const [previous, setPrevious] = useState<readonly MarketRecord[] | null>(null);
+  /** The last import or removal, for Undo. */
+  const [lastChange, setLastChange] = useState<MarketUndo | null>(null);
   const importRef = useRef<HTMLDivElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
   const today = localDay(new Date());
@@ -57,11 +58,11 @@ export default function MarketRecordsView({ onNavigate }: PanelProps) {
     setMessage(text);
     window.requestAnimationFrame(() => statusRef.current?.focus());
   };
-  const add = (homes: readonly NewMarketRecord[]): string | null => {
+  const add = (homes: readonly NewMarketRecord[], fileKey: string): string | null => {
     const before = isSample ? [] : marketRecords;
-    const importId = `import-${crypto.randomUUID()}`;
+    const importId = newImportId(new Date(), fileKey);
     if (!updateMarketRecords((list) => addMarketRecords(list, homes, importId, today))) return NOT_KEPT;
-    setPrevious(before);
+    setLastChange(undoOf(before, addMarketRecords(before, homes, importId, today), importId));
     setMessage(`${countText(homes.length, "record", "records")} added.`);
     return null;
   };
@@ -70,20 +71,23 @@ export default function MarketRecordsView({ onNavigate }: PanelProps) {
     window.requestAnimationFrame(() => statusRef.current?.focus());
   };
   const remove = (file: ImportedFile) => {
-    const before = marketRecords;
+    const change = undoOf(marketRecords, withoutImport(marketRecords, file.importId), null);
     if (!updateMarketRecords((list) => withoutImport(list, file.importId))) return say(NOT_KEPT);
-    setPrevious(before);
-    return say(`${countText(file.soldCount + file.askingCount, "record", "records")} removed.`);
+    setLastChange(change);
+    // Their earlier versions gave way when this file came in.
+    const updated = change.removed.filter(({ olderFiles }) => olderFiles !== undefined).length;
+    const lost = updated === 0 ? "" : ` That includes ${countText(updated, "home", "homes")} from an earlier file that this one had updated. Import the earlier file again to have ${updated === 1 ? "it" : "them"} back.`;
+    return say(`${countText(change.removed.length, "record", "records")} removed.${lost}`);
   };
   const undo = () => {
-    if (previous === null) return;
-    if (!updateMarketRecords(() => [...previous])) return say(NOT_KEPT);
-    setPrevious(null);
-    say("Your records are as they were before.");
+    if (lastChange === null) return;
+    if (!updateMarketRecords((list) => withUndone(list, lastChange))) return say(NOT_KEPT);
+    setLastChange(null);
+    say("Undone.");
   };
   const startImport = () => {
     setMessage("");
-    setPrevious(null);
+    setLastChange(null);
     setIsImporting(true);
     // The button that was pressed is gone by then.
     window.requestAnimationFrame(() => importRef.current?.focus());
@@ -92,11 +96,16 @@ export default function MarketRecordsView({ onNavigate }: PanelProps) {
   if (!isReady) return <WaitingForAccount what="market records" />;
   return (
     <div className="flex flex-col gap-5">
-      <SectionHeader level="view" className="" title="Your market records" description="Median prices and selling times from the sales records you import." action={hasRecords && !isImporting ? <PrimaryButton onClick={startImport}>Import records</PrimaryButton> : undefined} />
+      <SectionHeader level="view" className="" title="Your market records" description="Median prices and selling times from the sales records you import." action={hasRecords && !isImporting ? (
+        <div className="flex flex-wrap items-center gap-3">
+          <SecondaryButton size="md" onClick={() => onNavigate("market_report")}>Market report</SecondaryButton>
+          <PrimaryButton onClick={startImport}>Import records</PrimaryButton>
+        </div>
+      ) : undefined} />
       {isSample && <DemoNotice>These sales and homes for sale are made up. Your own records replace all sample data.</DemoNotice>}
       <div className={message === "" ? "sr-only" : "flex flex-wrap items-center gap-x-4"}>
         <p ref={statusRef} role="status" tabIndex={-1} style={{ ...TYPE.body, color: COLORS.ink, outline: "none" }}>{message}</p>
-        {previous !== null && <TextAction className="min-h-[44px]" onClick={undo}>Undo</TextAction>}
+        {lastChange !== null && <TextAction className="min-h-[44px]" onClick={undo}>Undo</TextAction>}
       </div>
       {isImporting && (
         <div ref={importRef} tabIndex={-1} role="group" aria-labelledby="market-import-title" style={{ outline: "none" }}>
@@ -110,6 +119,7 @@ export default function MarketRecordsView({ onNavigate }: PanelProps) {
       )}
       {hasRecords && (
         <>
+          <MarketChanges records={marketRecords} today={today} isSample={isSample} />
           <AreaMedians records={marketRecords} today={today} isSample={isSample} />
           <PastMedian records={marketRecords} today={today} isSample={isSample} onOpenListing={(listing) => { setChosenListingId(listing.id); onNavigate("listings"); }} />
           <Files files={importsOf(marketRecords)} onRemove={remove} />

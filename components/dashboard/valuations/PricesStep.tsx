@@ -4,13 +4,15 @@
  * components/dashboard/valuations/PricesStep.tsx
  *
  * Step five: three list prices the agent chooses, each beside the value
- * range. The page compares them and never says which one to take.
+ * range, and which of them they recommend. The page compares them and never
+ * says which one to take.
  */
 
+import { useId, useState } from "react";
 import { PRICE_OPTIONS, PRICE_OPTION_KEYS } from "../../../lib/listings";
 import { comparePrice, type PriceAgainstComparables } from "../../../lib/pricingStrategy";
 import type { Valuation, ValuationStep } from "../../../lib/valuations";
-import { asPricingComparables, usedSales, valueRange, type ValueRange } from "../../../lib/valuationRange";
+import { asPricingComparables, placeInRange, usedSales, valueRange, type ValueRange } from "../../../lib/valuationRange";
 import { Card } from "../cards";
 import { AmountField, PRICE_RULE } from "../listings/fields";
 import { percentAgainst } from "../listings/listingText";
@@ -23,16 +25,10 @@ import type { PatchValuation } from "./useValuationDesk";
 
 const BODY = { ...TYPE.body, color: COLORS.ink } as const;
 
-function place(price: number, { low, high }: ValueRange): string {
-  if (price > high) return `${formatCurrency(price - high)} above the highest adjusted sale`;
-  if (price < low) return `${formatCurrency(low - price)} below the lowest adjusted sale`;
-  return "Inside the value range";
-}
-
 function Against({ price, range, result }: { price: number; range: ValueRange; result: PriceAgainstComparables | null }) {
   return (
     <ul className="flex flex-col gap-2" style={BODY}>
-      <li style={{ fontWeight: 600 }}>{place(price, range)}.</li>
+      <li style={{ fontWeight: 600 }}>{placeInRange(price, range)}.</li>
       <li>{percentAgainst(((price - range.midpoint) / range.midpoint) * 100, `the midpoint of ${formatCurrency(range.midpoint)}`)}.</li>
       {result !== null && <li>{result.belowCount} of {result.count} adjusted sales are below it.</li>}
       {result?.pricePerSqft != null && (
@@ -42,6 +38,33 @@ function Against({ price, range, result }: { price: number; range: ValueRange; r
         </li>
       )}
     </ul>
+  );
+}
+
+/** Which price the agent recommends. Nothing is chosen for them. */
+function Recommendation({ valuation, onPatch }: { valuation: Valuation; onPatch: PatchValuation }) {
+  const [problem, setProblem] = useState<string | null>(null);
+  const name = useId();
+  return (
+    <Card title="The list price you recommend" titleId="recommended-price-title" description="Page one of your client's presentation shows this price.">
+      <fieldset>
+        <legend className="sr-only">The list price you recommend</legend>
+        <div className="flex flex-wrap gap-3">
+          {PRICE_OPTION_KEYS.map((key) => {
+            const price = valuation.prices[key];
+            const isOn = valuation.recommended === key;
+            if (price === null) return null;
+            return (
+              <label key={key} className="ws-quick inline-flex min-h-[44px] cursor-pointer items-center gap-3 px-4 py-2" style={{ ...TYPE.body, fontWeight: isOn ? 600 : 400, color: COLORS.ink, border: `1px solid ${isOn ? COLORS.accent : COLORS.inkFaint}`, backgroundColor: isOn ? COLORS.accentSoft : undefined, borderRadius: "var(--ws-radius)" }}>
+                <input type="radio" name={name} checked={isOn} onChange={() => setProblem(onPatch(() => ({ recommended: key }), `${PRICE_OPTIONS[key]} recommended.`))} style={{ width: 18, height: 18, accentColor: COLORS.accent }} />
+                {PRICE_OPTIONS[key]}, {formatCurrency(price)}
+              </label>
+            );
+          })}
+        </div>
+      </fieldset>
+      {problem && <p role="alert" className="mt-2" style={{ ...TYPE.body, color: COLORS.clay }}>{problem}</p>}
+    </Card>
   );
 }
 
@@ -70,6 +93,7 @@ export default function PricesStep({ valuation, onPatch, onOpen }: { valuation: 
           {isOutOfOrder(prices) && <p role="status" style={{ ...TYPE.body, color: COLORS.ochre }}>The prices are not in order from lower to higher. Check them.</p>}
         </div>
       </Card>
+      {rows.length > 0 && <Recommendation valuation={valuation} onPatch={onPatch} />}
       {range !== null && rows.length > 0 && (
         <Card title="Beside the value range" titleId="prices-chart-title">
           <RangeChart range={range} rows={rows} label="The list prices against the value range" dotLabel="List price" />

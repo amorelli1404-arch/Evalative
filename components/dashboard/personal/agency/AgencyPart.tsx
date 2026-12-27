@@ -83,7 +83,7 @@ function ColorField({ color, onChange }: { color: string | null; onChange: (colo
       <p style={LABEL}>Brand color</p>
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <input type="color" aria-label="Brand color" value={color ?? FIRST_COLOR} onChange={(event) => onChange(event.target.value)} className="ws-input border cursor-pointer" style={{ width: 64, height: 44, padding: 4, backgroundColor: COLORS.canvas, borderColor: COLORS.hairline }} />
-        <span style={BODY}>{color === null ? "Not set. Choose one and save." : `${color.toUpperCase()}, the line across the top of every report.`}</span>
+        <span style={BODY}>{color === null ? "Not set. Choose one and save." : `${color.toUpperCase()}, the line across the top of your reports.`}</span>
         {color !== null && <TextAction onClick={() => onChange(null)}>Use no color</TextAction>}
       </div>
     </div>
@@ -129,7 +129,7 @@ export default function AgencyPart({ state, saved, onStatus }: { state: AgencySt
   const { agency, role } = state;
   if (agency === null) return null;
   return (
-    <Part id={WORKSPACE_ANCHORS.agencyDetails} title={agency.agency_name} description="What your clients see on every report. A field left blank prints nothing." saved={saved}>
+    <Part id={WORKSPACE_ANCHORS.agencyDetails} title={agency.agency_name} description="What your clients see on your reports. A field left blank prints nothing." saved={saved}>
       {role === "owner" ? <OwnerForm agency={agency} onStatus={onStatus} /> : <ReadOnly agency={agency} />}
     </Part>
   );

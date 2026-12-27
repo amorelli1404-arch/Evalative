@@ -20,9 +20,9 @@ import { WORKSPACE_SECTIONS, listedViews, viewOf } from "../../../lib/workspaceN
 import { useAgency } from "../agency/AgencyProvider";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
 import { SecondaryButton } from "../cards";
+import { valueLabel, valueText } from "../propertyValue";
 import { StatusDot } from "../states";
 import { COLORS, TYPE } from "../theme";
-import { formatEstimate } from "../ui";
 import type { TabKey } from "../PremiumDashboard";
 import { browserStore } from "../usePersistedAssumptions";
 import { Icon, type IconName } from "./icons";
@@ -136,7 +136,7 @@ function useCommands(scope: CommandScope, { onNavigate, onAddProperty, onPrint, 
     const properties: Command[] = [
       ...records.map((record): Command => ({
         id: `property:${record.id}`, group: "Properties", label: record.title, keywords: `${record.locality} ${record.client ?? ""}`,
-        detail: record.value === null ? record.statusLabel : formatEstimate(record.value), dot: RECORD_STATUS_COLOR[record.status],
+        detail: record.value === null ? record.statusLabel : `${valueLabel(record)} ${valueText(record)}`, dot: RECORD_STATUS_COLOR[record.status],
         run: () => { openRecord(record.id); onNavigate("overview"); },
       })),
       { id: "property:sample", group: "Properties", label: "Sample property", keywords: "demo example", detail: "Sample data", dot: COLORS.ochre, run: () => { openRecord(null); onNavigate("overview"); } },

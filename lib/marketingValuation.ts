@@ -9,7 +9,7 @@
 
 import { PRICE_OPTIONS, PRICE_OPTION_KEYS } from "./listings";
 import { ANALYZABLE_SAMPLE_ID, sampleAgency } from "./sampleAgency";
-import { EVIDENCE_LEVELS, adjustedPrice, evidenceOf, totalAdjustment, usedSales, valueRange, type ValueRange } from "./valuationRange";
+import { EVIDENCE_LEVELS, adjustedPrice, evidenceOf, placeInRange, totalAdjustment, usedSales, valueRange, type ValueRange } from "./valuationRange";
 
 /** The sales are dated from this day backwards, so no figure depends on the day of the visit. */
 const SAMPLE_DAY = "2026-12-01";
@@ -73,14 +73,8 @@ export const SAMPLE_SALES: readonly SampleSaleRow[] = sales.map((sale) => ({
   reasons: sale.adjustments.map(({ reason }) => reason),
 }));
 
-function place(price: number): string {
-  if (price > range.high) return `${usd(price - range.high)} above the highest adjusted sale`;
-  if (price < range.low) return `${usd(range.low - price)} below the lowest adjusted sale`;
-  return "Inside the value range";
-}
-
 export const SAMPLE_PRICES: readonly SamplePrice[] = PRICE_OPTION_KEYS.flatMap((key) => {
   const amount = valuation.prices[key];
   if (amount === null) return [];
-  return [{ key, label: PRICE_OPTIONS[key], price: usd(amount), amount, place: place(amount) }];
+  return [{ key, label: PRICE_OPTIONS[key], price: usd(amount), amount, place: placeInRange(amount, range) }];
 });

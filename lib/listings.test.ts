@@ -23,7 +23,7 @@ describe("the next task of a listing", () => {
 
   test("needs attention on its day, and not before", () => {
     const listings = addListing([], withTask, "l1", NOW);
-    const at = (today: string) => attentionList({ rows: [], clients: [], listings, followUps: [], recordOf: () => null, typicalOf: () => null, today }).items;
+    const at = (today: string) => attentionList({ rows: [], clients: [], listings, valuations: [], followUps: [], recordOf: () => null, typicalOf: () => null, today }).items;
     expect(at(TODAY)).toMatchObject([{ kind: "listing", id: "l1", title: "Send the net sheet", flag: "Today" }]);
     expect(at("2026-12-26")).toEqual([]);
   });

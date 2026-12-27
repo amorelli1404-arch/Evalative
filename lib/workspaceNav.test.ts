@@ -22,11 +22,11 @@ describe("WORKSPACE_SECTIONS", () => {
   test("has the sections in reading order", () => {
     const labels = WORKSPACE_SECTIONS.map((section) => section.label);
 
-    expect(labels).toEqual(["Dashboard", "Pipeline", "Valuations", "Market", "Deal Analyzer", "Reports", "Settings", "Help"]);
+    expect(labels).toEqual(["Dashboard", "Valuations", "Opportunities", "Market", "Pipeline", "Reports", "Deal Analyzer", "Settings", "Help"]);
   });
 
-  test("puts all but Settings and Help in the bar of a phone", () => {
-    expect(BAR_SECTIONS.map((section) => section.key)).toEqual(["dashboard", "pipeline", "valuations", "market", "deals", "reports"]);
+  test("puts the daily work, without tools, in the bar of a phone", () => {
+    expect(BAR_SECTIONS.map((section) => section.key)).toEqual(["dashboard", "valuations", "opportunities", "market", "pipeline", "reports"]);
   });
 
   test("lists no seller tool in a menu: they are opened from inside a listing", () => {
@@ -127,7 +127,7 @@ describe("resolveView", () => {
 
 describe("sectionOfView", () => {
   test("places the listings, clients, properties and seller tools under Pipeline and the analysis under Deal Analyzer", () => {
-    ["listings", "clients", "properties", "capital_decision", "renovation"].forEach((key) => expect(sectionOfView(key)?.key).toBe("pipeline"));
+    ["listings", "tasks", "clients", "properties", "capital_decision", "renovation"].forEach((key) => expect(sectionOfView(key)?.key).toBe("pipeline"));
     ["overview", "valuation", "cma", "financial", "rental", "simulator", "compare"].forEach((key) => expect(sectionOfView(key)?.key).toBe("deals"));
   });
 
