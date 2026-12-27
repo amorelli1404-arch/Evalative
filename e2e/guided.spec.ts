@@ -314,8 +314,9 @@ test("the report can be printed from the sample, and says what it is", async ({ 
 
 test("the cover opens the dashboard on the question", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
-  // Not click(): it scrolls the page itself while the button still comes in, and the first chapter then covers the cover.
-  await page.locator("#top").getByRole("link", { name: "Open the dashboard" }).evaluate((el: HTMLElement) => el.click());
+  // A real press where the button is. click() would scroll the page itself while the button still comes in, and the first chapter then covers the cover.
+  const button = (await page.locator("#top").getByRole("link", { name: "Open the dashboard" }).boundingBox())!;
+  await page.mouse.click(button.x + button.width / 2, button.y + button.height / 2);
   await expect(page).toHaveURL(/\/demo-dashboard-max\?view=capital_decision$/);
   await expect(question(page)).toBeVisible();
 });
