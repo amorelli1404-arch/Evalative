@@ -17,13 +17,14 @@
  */
 
 import { parseStoredAssumptions, serialiseAssumptions, type AssumptionParseOptions } from "./assumptionStorage";
+import { MAX_KEPT } from "./keptLimit";
 import { calculateFinancing, calculateInvestmentScenario, toFinancingInputs, toInvestmentScenarioInputs, type PropertyAssumptions } from "./premiumTypes";
 import type { ComparisonRow } from "./propertyComparison";
 import { calculateAcquisitionCosts, calculateYieldMetrics } from "./workspaceAnalytics";
 
 export const LOCAL_ID_PREFIX = "local-";
 export const LOCAL_PORTFOLIO_KEY = "evalative.local.properties.v1";
-export const MAX_LOCAL_PROPERTIES = 12;
+export const MAX_LOCAL_PROPERTIES = 500;
 export const MAX_NAME_LENGTH = 60;
 export const MAX_LOCATION_LENGTH = 80;
 /** Shown wherever a row's status is printed: these are the user's figures, not synced data. */
@@ -216,7 +217,7 @@ export function readLocalProperties(store: LocalStore, options: AssumptionParseO
         seen.add(property.id);
         return true;
       })
-      .slice(0, MAX_LOCAL_PROPERTIES);
+      .slice(0, MAX_KEPT);
   } catch {
     return [];
   }
@@ -224,7 +225,7 @@ export function readLocalProperties(store: LocalStore, options: AssumptionParseO
 
 export function writeLocalProperties(store: LocalStore, list: readonly LocalProperty[]): boolean {
   try {
-    store.setItem(LOCAL_PORTFOLIO_KEY, JSON.stringify(list.slice(0, MAX_LOCAL_PROPERTIES)));
+    store.setItem(LOCAL_PORTFOLIO_KEY, JSON.stringify(list.slice(0, MAX_KEPT)));
     return true;
   } catch {
     return false;

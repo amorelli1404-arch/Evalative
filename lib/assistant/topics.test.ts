@@ -76,11 +76,11 @@ const ASKED: readonly [string, string | readonly string[]][] = [
   ["is it free?", "what-does-it-cost"],
   ["what are your prices", "what-does-it-cost"],
   ["do you need my credit card", "what-does-it-cost"],
-  ["what's the difference between Pro and Max", "what-will-free-pro-and-max-include"],
-  ["which plan is right for me", "what-will-free-pro-and-max-include"],
-  ["what's included in max", "what-will-free-pro-and-max-include"],
-  ["how can i subscribe to pro", "can-i-pay-for-pro-or-max-today"],
-  ["how do i upgrade", "can-i-pay-for-pro-or-max-today"],
+  ["what's the difference between Free and Max", "what-will-free-and-max-include"],
+  ["which plan is right for me", "what-will-free-and-max-include"],
+  ["what's included in max", "what-will-free-and-max-include"],
+  ["how can i subscribe to max", "can-i-pay-for-max-today"],
+  ["how do i upgrade", "can-i-pay-for-max-today"],
   ["I only need one report", "can-i-get-just-one-report"],
   ["i'm a real estate agent", "is-there-a-plan-for-professionals"],
   ["do you have something for brokers", "is-there-a-plan-for-professionals"],
@@ -96,8 +96,7 @@ const ASKED: readonly [string, string | readonly string[]][] = [
   ["how much rent can i get", "what-could-it-rent-for"],
   ["how much house can i afford", "can-i-afford-it"],
   ["what would my monthly payment be", "can-i-afford-it"],
-  ["how much is a new kitchen", "kitchen-cost"],
-  ["can i track my renovation budget", "track-a-renovation"],
+  ["how much is a new kitchen", "renovate-or-not"],
   ["is there flood risk information", "neighborhood-facts"],
   ["do you show schools nearby", "neighborhood-facts"],
   ["will you email me updates", ["will-you-tell-me-when-something-changes"]],
@@ -130,7 +129,7 @@ const MISTYPED: readonly [string, string][] = [
   ["can i refinace", "when-is-refinance-coming"],
   ["prnt a reprot", "can-i-export-a-report"],
   ["do i need an acount", "do-i-need-an-account"],
-  ["differnce between pro and max", "what-will-free-pro-and-max-include"],
+  ["differnce between free and max", "what-will-free-and-max-include"],
   ["is a rennovation worth it", "renovate-or-not"],
   ["what is a vacency allowance", "word-vacancyAllowance"],
   ["wat is evalative", "what-is-evalative"],
@@ -214,7 +213,7 @@ describe("the answers themselves", () => {
     }
   });
   it("have something to begin with on every page", () => {
-    for (const path of ["/", "/pricing", "/faq", "/about", "/privacy", "/contact-sales", "/demo-dashboard-max", "/demo-dashboard-pro", "/dashboard", "/nowhere"]) expect(startersFor(path), path).toHaveLength(4);
+    for (const path of ["/", "/pricing", "/faq", "/about", "/privacy", "/contact-sales", "/demo-dashboard-max", "/dashboard", "/nowhere"]) expect(startersFor(path), path).toHaveLength(4);
   });
 });
 

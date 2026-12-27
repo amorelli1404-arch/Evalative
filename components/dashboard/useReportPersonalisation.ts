@@ -10,9 +10,11 @@
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { onStoredChange, workspaceStorage, type WorkspaceStorage } from "../../lib/agency/workspaceStorage";
 import {
   EMPTY_BRANDING_DRAFT,
   normaliseBranding,
+  notesStorageKey,
   readBrandingDraft,
   readNotes,
   writeBrandingDraft,
@@ -35,9 +37,13 @@ export interface ReportPersonalisationState {
   isKept: boolean;
 }
 
-function browserStore(): Storage | null {
+/** Tells the other places on the page that show the agency's name; the storage event only reaches other tabs. */
+const BRANDING_CHANGED_EVENT = "evalative:branding-changed";
+
+/** Null when the browser is blocking storage. */
+function browserStore(): WorkspaceStorage | null {
   try {
-    return typeof window === "undefined" ? null : window.localStorage;
+    return typeof window === "undefined" || !window.localStorage ? null : workspaceStorage;
   } catch {
     return null;
   }
@@ -50,14 +56,27 @@ export function useReportPersonalisation(propertyId: string | null): ReportPerso
   const [isKept, setIsKept] = useState(true);
 
   useEffect(() => {
-    const store = browserStore();
-    if (store) setDraft(readBrandingDraft(store));
+    const load = () => {
+      const store = browserStore();
+      if (store) setDraft(readBrandingDraft(store));
+    };
+    load();
+    window.addEventListener(BRANDING_CHANGED_EVENT, load);
+    window.addEventListener("storage", load);
+    return () => {
+      window.removeEventListener(BRANDING_CHANGED_EVENT, load);
+      window.removeEventListener("storage", load);
+    };
   }, []);
 
   // Another property's notes must never show while this one's load.
   useEffect(() => {
-    const store = browserStore();
-    setNotesState(store ? readNotes(store, propertyId) : "");
+    const read = () => {
+      const store = browserStore();
+      setNotesState(store ? readNotes(store, propertyId) : "");
+    };
+    read();
+    return onStoredChange((key) => key === notesStorageKey(propertyId), read);
   }, [propertyId]);
 
   // Storage is written outside the state updater: an updater must stay free of side effects.
@@ -66,7 +85,9 @@ export function useReportPersonalisation(propertyId: string | null): ReportPerso
       const next = { ...draft, [field]: value };
       setDraft(next);
       const store = browserStore();
-      setIsKept(store ? writeBrandingDraft(store, next) : false);
+      const isStored = store ? writeBrandingDraft(store, next) : false;
+      setIsKept(isStored);
+      if (isStored) window.dispatchEvent(new Event(BRANDING_CHANGED_EVENT));
     },
     [draft],
   );

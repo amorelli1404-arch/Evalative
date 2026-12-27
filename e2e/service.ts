@@ -65,6 +65,9 @@ function portfolio(homes: ReturnType<typeof home>[], value: number) {
 const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers": "*", "access-control-allow-methods": "*" };
 const answer = (route: Route, status: number, body: unknown) => route.fulfill({ status, headers: CORS, contentType: "application/json", body: JSON.stringify(body) });
 
+/** Somebody who does not work in an agency workspace: everything they save stays in their browser. */
+const NO_AGENCY = { agency: null, role: null, contact: {}, team: [], invitations: [], invitations_for_you: [], seat_limit: 10, seats_used: 0 };
+
 /** Answers every request of the page to the service. Gives back what was asked, as "POST /properties". */
 export async function answerForTheService(page: Page, { adding = ["found"], updating = "fresh figures", hasHome = false }: Options = {}): Promise<string[]> {
   const asked: string[] = [];
@@ -104,6 +107,7 @@ export async function answerForTheService(page: Page, { adding = ["found"], upda
       case "GET /properties/{id}/market-data": return answer(route, 200, marketData(value));
       case "GET /properties/{id}/market-intelligence": return answer(route, 200, marketIntelligence(rent));
       case "GET /portfolio": return answer(route, 200, portfolio(homes, value));
+      case "GET /agency": return answer(route, 200, NO_AGENCY);
       case "GET /notifications": return answer(route, 200, { unread_count: 0, notifications: [] });
       case "GET /alerts": case "GET /reports": return answer(route, 200, []);
       default: return answer(route, 409, { detail: "Not part of this test." });

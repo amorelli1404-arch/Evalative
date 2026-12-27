@@ -45,7 +45,7 @@ export default function ReportValueBar({ chart }: { chart: ReportValueChart }) {
         </svg>
       </div>
       <div className={styles.barLabel}><span style={labelStyle(askingAt)}>{asking.text}</span></div>
-      {range && <p className={styles.small}>Shaded: {range.text.toLowerCase()}. Diamond: estimate. Dashed line: asking price.</p>}
+      {range && <p className={styles.small}>Shaded: {range.text.toLowerCase()}. Diamond: estimate. Dashed line: list price.</p>}
     </div>
   );
 }

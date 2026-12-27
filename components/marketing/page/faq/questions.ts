@@ -26,8 +26,8 @@ export interface Group {
 
 /** What each plan includes, in paragraphs: the help window shows them one by one. */
 export const PLANS_ANSWER: readonly string[] = [
-  `${whenServiceIsOn("Free answers one question at a time, and looks up one home by its address.", "Free answers one question at a time, for our sample home.")} Pro ($9.99 a month) shows all the numbers behind a home: monthly costs and rental income, similar homes and neighborhood facts${whenServiceIsOn("", " (example figures)")}, a way to try out different numbers, a kitchen cost planner and a report to print.`,
-  `Max ($19.99 a month) adds four big decisions side by side, including refinancing (getting a new loan), and renovation costs brought up to date.${whenServiceIsOn(" Until paid plans open, a free account opens the full dashboard for the one home it looks up.", "")}`,
+  `${whenServiceIsOn("Free answers one question at a time, and looks up one home by its address.", "Free answers one question at a time, for our sample home.")} Evalative Max ($19.99 a month) shows all the numbers behind a home: monthly costs and rental income, similar homes and neighborhood facts${whenServiceIsOn("", " (example figures)")}, a way to try out different numbers, a kitchen cost planner and a report to print.`,
+  `Evalative Max also compares four big decisions side by side, including refinancing (getting a new loan), and brings renovation costs up to date.${whenServiceIsOn(" Until Evalative Max opens, a free account opens the full dashboard for the one home it looks up.", "")}`,
 ];
 
 export const GROUPS: Group[] = [
@@ -68,7 +68,7 @@ export const GROUPS: Group[] = [
         id: "where-does-the-data-come-from",
         question: "Where do the numbers come from?",
         answer: whenServiceIsOn(
-          "For a home you add by its address, the value, the rent, the home's size, age and taxes, and the similar listings come from RentCast, a US property data company, and the neighborhood facts from public sources. Everything else comes from you or from published US averages, and the dashboard names the source. In the sample dashboards, the similar homes and neighborhood facts are examples.",
+          "For a home you add by its address, the value, the rent, the home's size, age and taxes, and the similar listings come from RentCast, a US property data company, and the neighborhood facts from public sources. Everything else comes from you or from published US averages, and the dashboard names the source. In the sample dashboard, the similar homes and neighborhood facts are examples.",
           "From you, or from our sample home. The dashboard also uses some published US averages, such as renovation costs, and names the source. The similar homes and neighborhood facts you see are examples.",
         ),
       },
@@ -92,13 +92,13 @@ export const GROUPS: Group[] = [
         id: "can-i-export-a-report",
         question: "Can I print or save a report?",
         answer:
-          "Yes. Open Reports in either sample dashboard, choose what to include, and print it. To keep a file, pick \u201cSave as PDF\u201d in your browser's print window.",
+          "Yes. Open Reports in the sample dashboard, choose what to include, and print it. To keep a file, pick \u201cSave as PDF\u201d in your browser's print window.",
       },
       {
         id: "when-is-refinance-coming",
         question: "Can I compare a new loan with my current one?",
         answer:
-          "Yes, in the Max dashboard. This is called refinancing. Type in what you still owe, your current rate, and the new rate and fees a lender offered you.",
+          "Yes, in the dashboard. This is called refinancing. Type in what you still owe, your current rate, and the new rate and fees a lender offered you.",
       },
     ],
   },
@@ -107,14 +107,14 @@ export const GROUPS: Group[] = [
     label: "Plans and money",
     questions: [
       {
-        id: "what-will-free-pro-and-max-include",
-        question: "What do Free, Pro and Max include?",
+        id: "what-will-free-and-max-include",
+        question: "What do Free and Evalative Max include?",
         answer: PLANS_ANSWER.join(" "),
       },
       {
         id: "can-i-get-just-one-report",
         question: "Can I get just one report?",
-        answer: `Yes. A one-time report covers one property and costs ${REPORT_PRICE}, with no subscription. You can't pay for it on this site: ask for one, and we'll reply by email.`,
+        answer: `Yes. A one-time report covers one home and costs ${REPORT_PRICE}, with no subscription. You can't pay for it on this site: ask for one, and we'll reply by email.`,
       },
       {
         id: "is-there-a-plan-for-professionals",
@@ -123,9 +123,9 @@ export const GROUPS: Group[] = [
           "Yes, with custom pricing for agents, brokers, investors and teams. The dashboard already prints reports with your company name and contact details, and compares up to 12 saved properties. For team access or more properties, use Contact Sales.",
       },
       {
-        id: "can-i-pay-for-pro-or-max-today",
+        id: "can-i-pay-for-max-today",
         question: "Do I have to pay today?",
-        answer: "No. Nothing is charged today, and you can't buy Pro or Max yet. You can open both sample dashboards for free, without an account.",
+        answer: "No. Nothing is charged today, and you can't buy Evalative Max yet. You can open the sample dashboard for free, without an account.",
       },
       {
         id: "what-about-cancellation-and-refunds",

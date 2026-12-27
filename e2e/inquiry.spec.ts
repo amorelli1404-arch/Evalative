@@ -16,12 +16,12 @@ async function fillIn(page: Page) {
 }
 const button = (page: Page) => page.locator("form.inquiry button[type=submit]");
 
-test("the pricing sheet has all five options, and says who each is for", async ({ page }) => {
+test("the pricing sheet has all four options, and says who each is for", async ({ page }) => {
   await page.goto("/pricing", { waitUntil: "load" });
   const sheet = page.locator(".tiers");
-  await expect(sheet.locator("h3")).toHaveText(["Free", "Pro", "Max", "One-Time Report", "Real Estate Professionals"]);
-  await expect(sheet.locator(".tier__price")).toHaveText([/^\$0$/, /^\$9\.99 a month$/, /^\$19\.99 a month$/, /^\$29 per report$/, /^Custom pricing$/]);
-  await expect(sheet.locator(".tier__for")).toHaveText([/^For /, /^For /, /^For /, /^For /, /^For /]);
+  await expect(sheet.locator("h3")).toHaveText(["Free", "Evalative Max", "One-Time Report", "Real Estate Professionals"]);
+  await expect(sheet.locator(".tier__price")).toHaveText([/^\$0$/, /^\$19\.99 a month$/, /^\$14\.99 per report$/, /^Custom pricing$/]);
+  await expect(sheet.locator(".tier__for")).toHaveText([/^For /, /^For /, /^For /, /^For /]);
 });
 
 for (const [name, path] of [["Ask for a report", "/property-report"], ["Contact Sales", "/contact-sales"]] as const) {

@@ -1,0 +1,33 @@
+/* The listing presentation on paper (PresentationPaper.tsx): what it adds to reportPaper.module.css. */
+
+/* Read on a screen beside the workspace, so its text is as large as the workspace's own. Print keeps the report's sizes. */
+@media screen {
+  .readable:global(.rp) {
+    --paper-body: 16px;
+    --paper-small: 16px;
+  }
+}
+
+/* The result under a column of figures. */
+:global(.rp) .result > th,
+:global(.rp) .result > td {
+  border-bottom-color: #1a1a1a;
+  font-weight: 650;
+}
+
+/* A word to the agent, inside the paper but never on the printed page. */
+.screenNote {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px dashed #234d75;
+  color: #234d75;
+}
+@media print {
+  .screenNote {
+    display: none;
+  }
+}
+
+.sources {
+  break-inside: avoid;
+}

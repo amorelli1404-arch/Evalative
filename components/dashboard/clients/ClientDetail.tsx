@@ -4,7 +4,8 @@
  * components/dashboard/clients/ClientDetail.tsx
  *
  * One client: how to reach them, what happens next, the agency's own notes
- * and their homes. Changing or removing the client happens in place.
+ * and their properties and listings. Changing or removing the client happens
+ * in place.
  */
 
 import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
@@ -14,6 +15,7 @@ import { COLORS, TYPE } from "../theme";
 import { TextAction } from "../ui";
 import ClientForm from "./ClientForm";
 import ClientHomes, { type ClientHomesProps } from "./ClientHomes";
+import ClientListings, { type ClientListingsProps } from "./ClientListings";
 import DueText from "./DueText";
 
 const MUTED = { ...TYPE.caption, color: COLORS.inkMuted } as const;
@@ -40,7 +42,7 @@ function Contact({ client }: { client: Client }) {
 }
 
 /** Asks before a client goes, and says what stays. */
-function RemoveClient({ client, onConfirm, onCancel }: { client: Client; onConfirm: () => void; onCancel: () => void }) {
+function RemoveClient({ client, hasListings, onConfirm, onCancel }: { client: Client; hasListings: boolean; onConfirm: () => void; onCancel: () => void }) {
   const textId = useId();
   const keepRef = useRef<HTMLButtonElement>(null);
   useEffect(() => { keepRef.current?.focus(); }, []);
@@ -51,24 +53,24 @@ function RemoveClient({ client, onConfirm, onCancel }: { client: Client; onConfi
         title={`Remove ${client.name}?`}
         actions={
           <>
-            <button type="button" className="ws-secondary px-3.5 min-h-[40px] text-sm" onClick={onConfirm}><span style={{ color: COLORS.clay }}>Yes, remove</span></button>
-            <button ref={keepRef} type="button" className="ws-secondary px-3.5 min-h-[40px] text-sm" onClick={onCancel}>Keep</button>
+            <button type="button" className="ws-secondary px-4 min-h-[44px] text-[16px]" onClick={onConfirm}><span style={{ color: COLORS.clay }}>Yes, remove</span></button>
+            <button ref={keepRef} type="button" className="ws-secondary px-4 min-h-[44px] text-[16px]" onClick={onCancel}>Keep</button>
           </>
         }
       >
-        <p id={textId}>Their contact details, next step and your notes are deleted. This cannot be undone. Their homes and saved reports stay in My Properties.</p>
+        <p id={textId}>Their contact details, next step and your notes are deleted. This cannot be undone. Their properties, with any saved reports, stay under All properties.{hasListings && " Their listings stay too, with the client shown as missing."}</p>
       </Notice>
     </div>
   );
 }
 
-interface ClientDetailProps extends ClientHomesProps {
+interface ClientDetailProps extends ClientHomesProps, ClientListingsProps {
   headingRef: RefObject<HTMLHeadingElement>;
   onSave: (details: ClientDetails) => string | null;
   onRemove: () => void;
 }
 
-export default function ClientDetail({ headingRef, onSave, onRemove, ...homes }: ClientDetailProps) {
+export default function ClientDetail({ headingRef, onSave, onRemove, listings, recordOf, onOpenListing, ...homes }: ClientDetailProps) {
   const { row, clients } = homes;
   const { client, due } = row;
   const [mode, setMode] = useState<"view" | "edit" | "remove">("view");
@@ -86,8 +88,8 @@ export default function ClientDetail({ headingRef, onSave, onRemove, ...homes }:
         </div>
         {mode === "view" && (
           <div className="no-print flex flex-wrap items-center gap-x-4 gap-y-2">
-            <SecondaryButton onClick={() => setMode("edit")}>Edit details</SecondaryButton>
-            <TextAction className="min-h-[40px]" onClick={() => setMode("remove")}>Remove</TextAction>
+            <SecondaryButton size="md" onClick={() => setMode("edit")}>Edit details</SecondaryButton>
+            <TextAction className="min-h-[44px]" onClick={() => setMode("remove")}>Remove</TextAction>
           </div>
         )}
       </header>
@@ -104,14 +106,15 @@ export default function ClientDetail({ headingRef, onSave, onRemove, ...homes }:
         />
       ) : (
         <div className="flex flex-col gap-6">
-          {mode === "remove" && <RemoveClient client={client} onConfirm={onRemove} onCancel={close} />}
+          {mode === "remove" && <RemoveClient client={client} hasListings={listings.length > 0} onConfirm={onRemove} onCancel={close} />}
           <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-4">
             <Fact label="Contact"><Contact client={client} /></Fact>
-            <Fact label="Deciding">{CLIENT_GOALS[client.goal]}</Fact>
+            <Fact label="Goal">{CLIENT_GOALS[client.goal]}</Fact>
             <Fact label="Next step">{client.nextStep || <span style={{ color: COLORS.inkMuted }}>None</span>}{due && <DueText due={due} />}</Fact>
             {client.notes && <Fact label="Private notes"><span className="whitespace-pre-line">{client.notes}</span></Fact>}
           </dl>
           <ClientHomes {...homes} />
+          <ClientListings listings={listings} recordOf={recordOf} onOpenListing={onOpenListing} />
         </div>
       )}
     </Card>

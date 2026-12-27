@@ -6,7 +6,7 @@
  * again. Every place that names the price reads it from here.
  */
 
-export const DEFAULT_REPORT_PRICE_USD = 29;
+export const DEFAULT_REPORT_PRICE_USD = 14.99;
 const HIGHEST_REPORT_PRICE_USD = 999;
 
 /** A price as set, or the normal one when nothing sensible is set. A typo must never put a wrong price on the site. */
@@ -17,7 +17,7 @@ export function reportPriceFrom(raw: string | undefined): number {
   return price > 0 && price <= HIGHEST_REPORT_PRICE_USD ? price : DEFAULT_REPORT_PRICE_USD;
 }
 
-/** "$29", or "$29.50" when there are cents. */
+/** "$15", or "$14.99" when there are cents. */
 export function formatPrice(price: number): string {
   return `$${Number.isInteger(price) ? price : price.toFixed(2)}`;
 }

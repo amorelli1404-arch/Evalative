@@ -1,39 +1,16 @@
 /**
  * lib/onboarding.ts
  *
- * The rules behind the first-time setup's forms: how its steps follow each
- * other, and how what was typed becomes a browser-kept home. A figure left
- * blank stays the model's starting one and is reported as not entered, never
- * as the user's. When the setup is shown is in lib/setupSession.ts.
+ * The rules behind the forms that ask for a property's figures (a client's
+ * property, one just added): how what was typed becomes a value, a loan and a
+ * rent. A figure left blank stays the model's starting one and is reported as
+ * not entered, never as the agent's.
  */
 
 import { enteredFigures, type ConfirmableFigure, type ConfirmedFigures } from "./enteredFigures";
 import { localRow, type LocalProperty } from "./localPortfolio";
 import { DEFAULT_ASSUMPTIONS, type PropertyAssumptions } from "./premiumTypes";
-import { FIRST_STEP, ONBOARDING_STEPS, type OnboardingStep, type WorkspaceProfile } from "./profile";
 import { EMPTY_FACTS_DRAFT, FACT_LIMITS, validateFactsDraft, type EnteredFacts } from "./propertyFacts";
-import { formatMetricValue } from "./scenarioCompare";
-
-// ---------------------------------------------------------------------------
-// The order of its steps
-// ---------------------------------------------------------------------------
-
-/** The step after (1) or before (-1). Finances are only asked for a home: one this setup added or one looked up by its address. */
-export function adjacentStep(step: OnboardingStep, direction: 1 | -1, hasHome: boolean): OnboardingStep {
-  const steps = ONBOARDING_STEPS.filter((key) => hasHome || key !== "finances" || key === step);
-  const index = steps.indexOf(step) + direction;
-  return steps[Math.min(steps.length - 1, Math.max(0, index))];
-}
-
-/** Where the setup resumes: at its first step until it was started, and finances mean nothing once their home is gone. */
-export function resumedStep({ status, step }: WorkspaceProfile["onboarding"], hasHome: boolean): OnboardingStep {
-  if (status !== "started") return FIRST_STEP;
-  return step === "finances" && !hasHome ? "property" : step;
-}
-
-// ---------------------------------------------------------------------------
-// The home
-// ---------------------------------------------------------------------------
 
 export const MAX_LIVING_AREA_SQFT = 100_000;
 
@@ -88,23 +65,8 @@ export function checkHomeDraft(draft: HomeDraft, currentYear: number): CheckedHo
   };
 }
 
-export function homeDraftFrom(property: LocalProperty, facts: EnteredFacts, confirmed?: ConfirmedFigures): HomeDraft {
-  return {
-    name: property.name,
-    location: property.location,
-    propertyType: facts.propertyType ?? "",
-    bedrooms: textOf(facts.bedrooms),
-    bathrooms: textOf(facts.bathrooms),
-    livingArea: enteredFigures(property.assumptions, confirmed).area ? String(property.assumptions.livingAreaSqft) : "",
-  };
-}
-
 /** Blank means the model's starting size, which the workspace shows as not known. */
 export const withLivingArea = (assumptions: PropertyAssumptions, sqft: number | null): PropertyAssumptions => ({ ...assumptions, livingAreaSqft: sqft ?? DEFAULT_ASSUMPTIONS.livingAreaSqft });
-
-// ---------------------------------------------------------------------------
-// Its figures
-// ---------------------------------------------------------------------------
 
 export interface FiguresDraft {
   value: string;
@@ -124,7 +86,7 @@ const MAX_MONTHLY_RENT = 1_000_000;
 export type SetupFigures = Pick<PropertyAssumptions, "homeValue" | "monthlyRent" | "downPaymentPercent" | "interestRatePercent" | "loanTermYears">;
 
 export interface CheckedFigures {
-  /** Every figure the step covers: the user's, or the starting one where it was left blank. */
+  /** Every figure the form covers: the one typed, or the starting one where it was left blank. */
   figures: SetupFigures;
   purchasePrice: number | undefined;
   errors: Errors<FiguresDraft>;
@@ -136,10 +98,10 @@ function checkLoan(draft: FiguresDraft, value: number | null): { figures: Partia
   const rate = isBlank(draft.rate) ? null : readFigure(draft.rate);
   const years = positive(draft.yearsLeft, MAX_LOAN_YEARS);
   const errors: Errors<FiguresDraft> = {
-    ...(balance === "invalid" && { loanBalance: "Enter what you still owe, above $0, or leave it blank." }),
-    ...(balance === null && !(isBlank(draft.rate) && isBlank(draft.yearsLeft)) && { loanBalance: "Add what you still owe, or clear the rate and the years." }),
+    ...(balance === "invalid" && { loanBalance: "Enter the mortgage balance, above $0, or leave it blank." }),
+    ...(balance === null && !(isBlank(draft.rate) && isBlank(draft.yearsLeft)) && { loanBalance: "Add the mortgage balance, or clear the rate and the years." }),
     ...(typeof balance === "number" && value === null && { loanBalance: "Add the price or value above first, so the loan can be compared with it." }),
-    ...(typeof balance === "number" && value !== null && balance > value && { loanBalance: "This is more than the price or value above. The analysis cannot work with a loan larger than the home\u2019s value yet." }),
+    ...(typeof balance === "number" && value !== null && balance > value && { loanBalance: "This is more than the price or value above. The analysis cannot work with a loan larger than the property\u2019s value." }),
     ...(!isBlank(draft.rate) && (rate === null || rate > MAX_RATE_PERCENT) && { rate: `Enter a rate from 0 to ${MAX_RATE_PERCENT} percent.` }),
     ...(years === "invalid" && { yearsLeft: `Enter the years left, up to ${MAX_LOAN_YEARS}.` }),
   };
@@ -178,7 +140,7 @@ export function checkFiguresDraft(draft: FiguresDraft, currentYear: number): Che
 }
 
 export interface FigureChanges {
-  /** Only what the user changed in the form. Anything else keeps its value, on screen and saved. */
+  /** Only what was changed in the form. Anything else keeps its value, on screen and saved. */
   figures: Partial<SetupFigures>;
   /** Typed figures that equal the model's starting ones, which nothing else would tell apart. */
   confirmed: Partial<Record<ConfirmableFigure, boolean>>;
@@ -222,41 +184,5 @@ export function figuresDraftFrom(property: LocalProperty, facts: EnteredFacts, c
     rate: hasLoan && a.interestRatePercent !== DEFAULT_ASSUMPTIONS.interestRatePercent ? String(a.interestRatePercent) : "",
     yearsLeft: hasLoan && a.loanTermYears !== DEFAULT_ASSUMPTIONS.loanTermYears ? String(a.loanTermYears) : "",
     rent: known.rent ? String(a.monthlyRent) : "",
-  };
-}
-
-// ---------------------------------------------------------------------------
-// The summary at the end
-// ---------------------------------------------------------------------------
-
-export interface SetupSummary {
-  entered: { label: string; value: string }[];
-  missing: string[];
-  /** What the analysis uses instead of a missing price or rent; null when both were entered. */
-  startingNote: string | null;
-}
-
-const money = (value: number): string => formatMetricValue("currency", value);
-
-export function summariseSetup(property: LocalProperty, facts: EnteredFacts, confirmed?: ConfirmedFigures): SetupSummary {
-  const { assumptions: a } = property;
-  const known = enteredFigures(a, confirmed);
-  const loan = !known.loan ? null : a.downPaymentPercent === 100 ? "Paid off" : known.price ? money(localRow(property).loanBalance) : null;
-  const lines: [string, string | null][] = [
-    ["Location", property.location || null],
-    ["Property type", facts.propertyType ?? null],
-    ["Bedrooms", facts.bedrooms === undefined ? null : String(facts.bedrooms)],
-    ["Bathrooms", facts.bathrooms === undefined ? null : String(facts.bathrooms)],
-    ["Living area", known.area ? `${a.livingAreaSqft.toLocaleString("en-US")} sq ft` : null],
-    ["Price or value", known.price ? money(a.homeValue) : null],
-    ["What you paid", facts.purchasePrice === undefined ? null : money(facts.purchasePrice)],
-    ["Mortgage", loan],
-    ["Monthly rent", known.rent ? money(a.monthlyRent) : null],
-  ];
-  const starting = [known.price ? "" : `a price of ${money(a.homeValue)}`, known.rent ? "" : `a rent of ${money(a.monthlyRent)} a month`].filter(Boolean);
-  return {
-    entered: lines.flatMap(([label, value]) => (value === null ? [] : [{ label, value }])),
-    missing: lines.filter(([, value]) => value === null).map(([label]) => label),
-    startingNote: starting.length === 0 ? null : `Until you add your own, the analysis starts from ${starting.join(" and ")}. ${starting.length === 1 ? "That figure is" : "Those figures are"} not about this home.`,
   };
 }

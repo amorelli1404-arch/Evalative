@@ -22,7 +22,7 @@ import "../../components/marketing/page/pricing-page.css";
  *
  *   the lake house   the promise, then the plans and the two offers without a subscription (#pricing)
  *   dark ground      every feature in one table (#compare)
- *   a house at dusk  what the paid plans add, line by line
+ *   a house at dusk  what the paid plan holds, line by line
  *   dark ground      the reasons, billing questions, and the waitlist once it is open
  *   the city         the last invitation
  *
@@ -46,7 +46,7 @@ export default function PricingPage() {
         <PageOpener
           title="Simple prices. Free to try."
           lede={
-            <p>{whenServiceIsOn("Free answers one question at a time and looks up one home by its address.", "Free answers a question for our sample home.")} In the Pro and Max dashboards you can type in your own numbers.</p>
+            <p>{whenServiceIsOn("Free answers one question at a time and looks up one home by its address.", "Free answers a question for our sample home.")} In the dashboard you can type in your own numbers.</p>
           }
         >
           <ul role="list" className="pricing-facts">
@@ -63,7 +63,7 @@ export default function PricingPage() {
                 Compare the plans. <span>Start with Free.</span>
               </h2>
               <p className="lede">
-                Free gives you one clear answer. Pro shows all the numbers behind a home. Max adds the bigger decisions.
+                Free gives you one clear answer. Evalative Max shows all the numbers behind a home, and compares the big decisions.
               </p>
             </div>
             <PricingSection />
@@ -92,7 +92,7 @@ export default function PricingPage() {
           <p className="lede">
             Open the dashboard, look around the sample home, then type in your own numbers.
           </p>
-          <DashboardLink href={SAMPLE_DASHBOARD.max} {...gold}>
+          <DashboardLink href={SAMPLE_DASHBOARD} {...gold}>
             <span>Open the sample dashboard</span>
           </DashboardLink>
         </div>

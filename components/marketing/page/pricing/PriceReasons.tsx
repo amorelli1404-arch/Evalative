@@ -9,15 +9,15 @@ const REASONS: { title: string; body: string }[] = [
   {
     title: "We take no commissions",
     body:
-      "We don't sell homes, loans or renovations, and nobody pays us to send you to them. Pro and Max are priced for one household. Professionals get pricing of their own.",
+      "We don't sell homes, loans or renovations, and nobody pays us to send you to them. Evalative Max is priced for one household. Professionals get pricing of their own.",
   },
   {
     title: "Try it before you pay",
     body:
-      "See how it works before you spend anything. Both sample dashboards are open to everyone, and you can type in your own numbers.",
+      "See how it works before you spend anything. The sample dashboard is open to everyone, and you can type in your own numbers.",
   },
   {
-    title: "Why the plans are monthly",
+    title: "Why the plan is monthly",
     body:
       "Prices, rents and mortgage rates change, and so can the right answer. With a monthly plan you can change a number and check again before you act.",
   },

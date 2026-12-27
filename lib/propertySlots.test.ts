@@ -1,12 +1,12 @@
 import { describe, expect, test } from "vitest";
-import { listReportVersions, reportVersionsKey } from "./contractorReport";
-import { readKitchenPlan, writeAfterPhotoKind, writeKitchenPlan } from "./kitchenRenovation/planStorage";
+import { kitchenPlanKey } from "./kitchenRenovation/planStorage";
+import { renovationProjectsKey } from "./personalSlots";
 import { DEFAULT_ASSUMPTIONS } from "./premiumTypes";
 import {
   contractorDraftKey,
+  contractorVersionsKey,
   copySampleWork,
   hasSlotWork,
-  kitchenPlanKey,
   propertyReportVersionsKey,
   removePropertySlots,
   reportLayoutKey,
@@ -35,32 +35,30 @@ const refuse = (): never => {
 const blocked: SlotStore = { getItem: refuse, setItem: refuse, removeItem: refuse };
 
 const ownPlan = () => defaultPlanProjects().map((project, index) => (index === 0 ? { ...project, isSelected: true } : project));
-const kitchen = (description: string) => JSON.stringify({ description });
+/** What removed features stored for a property. */
+const formerKeys = (id: string) => [kitchenPlanKey(id), renovationProjectsKey(id), contractorDraftKey(id), contractorVersionsKey(id)];
 
 /** Every kind of work, saved for one home (null is the sample). */
 function fill(store: SlotStore, id: string | null, label: string): void {
   writeScenarios(store, id, addScenario([], label, DEFAULT_ASSUMPTIONS));
-  writeKitchenPlan(store, id, kitchen(label));
   writePlan(store, id, ownPlan());
   writeNotes(store, id, label);
 }
 
 describe("keys", () => {
-  test("finds the kitchen plan, renovation plan and notes the workspace writes", () => {
+  test("finds the renovation plan and notes the workspace writes", () => {
     const store = memory();
 
     fill(store, "local/ü 1", "x");
-    fill(store, null, "sample work");
 
-    expect(store.getItem(kitchenPlanKey("local/ü 1"))).toBe(kitchen("x"));
-    expect(store.getItem(kitchenPlanKey(null))).toBe(kitchen("sample work"));
     expect(store.getItem(planStorageKey("local/ü 1"))).not.toBeNull();
     expect(store.getItem(notesStorageKey("local/ü 1"))).toBe("x");
   });
 
-  test("keeps the contractor draft's strings as they are in use, and names the new ones", () => {
+  test("keeps the strings already in use", () => {
     expect(contractorDraftKey(null)).toBe("evalative.contractorReport.draft.v1:sample");
     expect(contractorDraftKey("a b")).toBe("evalative.contractorReport.draft.v1:a%20b");
+    expect(contractorVersionsKey("a b")).toBe("evalative.contractorReport.v1:a%20b");
     expect(propertyReportVersionsKey("a b")).toBe("evalative.propertyReport.v1:a%20b");
     expect(reportLayoutKey("a b")).toBe("evalative.report.layout.v1:a%20b");
   });
@@ -71,7 +69,6 @@ describe("keys", () => {
     fill(store, A, "for A");
 
     expect(readScenarios(store, B)).toEqual([]);
-    expect(readKitchenPlan(store, B)).toBeNull();
     expect(readPlan(store, B)).toEqual(defaultPlanProjects());
     expect(readNotes(store, B)).toBe("");
     expect(readScenarios(store, A)[0].name).toBe("for A");
@@ -82,7 +79,6 @@ describe("hasSlotWork", () => {
   test("is true for any one kind of work and false for a home without any", () => {
     const writers: ((store: SlotStore) => void)[] = [
       (store) => writeScenarios(store, A, addScenario([], "one", DEFAULT_ASSUMPTIONS)),
-      (store) => writeKitchenPlan(store, A, kitchen("one")),
       (store) => writePlan(store, A, ownPlan()),
       (store) => writeNotes(store, A, "one"),
     ];
@@ -115,10 +111,9 @@ describe("copySampleWork", () => {
 
     const result = copySampleWork(store, A);
 
-    expect(result).toEqual({ copied: ["scenarios", "kitchen plan", "renovation plan", "notes"], failed: [] });
+    expect(result).toEqual({ copied: ["scenarios", "renovation plan", "notes"], failed: [] });
     expect(readScenarios(store, A)).toEqual(readScenarios(store, null));
     expect(readScenarios(store, null)).toHaveLength(1);
-    expect(readKitchenPlan(store, A)?.description).toBe("sample work");
     expect(readPlan(store, A)).toEqual(ownPlan());
     expect(readNotes(store, A)).toBe("sample work");
     before.forEach(([key, value]) => expect(store.getItem(key)).toBe(value));
@@ -134,7 +129,6 @@ describe("copySampleWork", () => {
 
     expect(result.copied).toEqual(["notes"]);
     expect(readScenarios(store, A)[0].name).toBe("A's own");
-    expect(readKitchenPlan(store, A)?.description).toBe("A's own");
   });
 
   test("copies nothing without an id, and says what a full store refused", () => {
@@ -143,7 +137,7 @@ describe("copySampleWork", () => {
     const full: SlotStore = { ...store, setItem: refuse };
 
     expect(copySampleWork(store, "")).toEqual({ copied: [], failed: [] });
-    expect(copySampleWork(full, A)).toEqual({ copied: [], failed: ["scenarios", "kitchen plan", "renovation plan", "notes"] });
+    expect(copySampleWork(full, A)).toEqual({ copied: [], failed: ["scenarios", "renovation plan", "notes"] });
   });
 });
 
@@ -158,26 +152,22 @@ describe("work that belongs together", () => {
     expect(readPlanSettings(store, A)).toEqual({ budget: 42000, monthsOfWork: 5 });
   });
 
-  test("saying only what the second photo shows does not count as a kitchen plan", () => {
-    const store = memory();
-    writeAfterPhotoKind(store, A, "concept");
-
-    expect(hasSlotWork(store, A)).toBe(false);
-  });
-
-  test("copying a kitchen plan keeps what the home's own second photo shows", () => {
+  test("what removed features stored does not count as work, and copying leaves it alone", () => {
     const store = memory();
     fill(store, null, "sample work");
-    writeAfterPhotoKind(store, A, "inspiration");
+    store.setItem(kitchenPlanKey(null), "sample kitchen");
+    formerKeys(A).forEach((key) => store.setItem(key, "kept"));
 
+    expect(hasSlotWork(store, A)).toBe(false);
     copySampleWork(store, A);
 
-    expect(readKitchenPlan(store, A)).toMatchObject({ description: "sample work", afterPhotoKind: "inspiration" });
+    formerKeys(A).forEach((key) => expect(store.getItem(key)).toBe("kept"));
+    expect(store.getItem(kitchenPlanKey(null))).toBe("sample kitchen");
   });
 });
 
 describe("removePropertySlots", () => {
-  const extraKeys = (id: string) => [contractorDraftKey(id), reportVersionsKey(id), propertyReportVersionsKey(id), reportLayoutKey(id), planSettingsKey(id)];
+  const extraKeys = (id: string) => [...formerKeys(id), propertyReportVersionsKey(id), reportLayoutKey(id), planSettingsKey(id)];
 
   test("clears one home and leaves other homes and the sample untouched", () => {
     const store = memory();
@@ -198,7 +188,7 @@ describe("removePropertySlots", () => {
     expect(readNotes(store, B)).toBe(B);
     extraKeys(B).forEach((key) => expect(store.getItem(key)).toBe("[]"));
     expect(readScenarios(store, null)[0].name).toBe("sample work");
-    expect(readKitchenPlan(store, null)?.description).toBe("sample work");
+    expect(readNotes(store, null)).toBe("sample work");
     expect(store.getItem(contractorDraftKey(null))).toBe("{}");
   });
 
@@ -216,5 +206,4 @@ test("blocked storage reads as empty and never throws", () => {
   expect(hasSlotWork(blocked, A)).toBe(false);
   expect(copySampleWork(blocked, A)).toEqual({ copied: [], failed: [] });
   expect(removePropertySlots(blocked, A)).toBe(false);
-  expect(listReportVersions(blocked, A)).toEqual([]);
 });

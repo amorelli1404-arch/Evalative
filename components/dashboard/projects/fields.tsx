@@ -3,13 +3,13 @@
 /**
  * components/dashboard/projects/fields.tsx
  *
- * The inputs of a renovation project. Dollar and date fields save each
+ * The inputs shared by the agency's forms. Dollar and date fields save each
  * usable value as it is typed and say why when one is not usable; the last
  * good value is then kept.
  */
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
-import { formatAmountDraft, readAmount, readDay, type FieldReading } from "../../../lib/renovationProjects";
+import { formatAmountDraft, readAmount, readDay, type FieldReading } from "../../../lib/fieldInput";
 import { SecondaryButton } from "../cards";
 import { noticeFrame } from "../states";
 import { COLORS, FONT_FAMILY, TYPE } from "../theme";
@@ -193,8 +193,8 @@ export function RemoveAction({ what, label = "Remove", consequence = "This canno
     >
       <p className="min-w-0 break-words" style={{ ...TYPE.body, color: COLORS.ink }}>Remove {what}? {consequence}</p>
       <span className="flex items-center gap-2">
-        <SecondaryButton onClick={() => setIsAsking(false)}>Keep</SecondaryButton>
-        <button type="button" onClick={onRemove} className="px-4 min-h-[40px] text-sm font-semibold" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.canvas, backgroundColor: COLORS.clay, borderRadius: "var(--ws-radius)" }}>Yes, remove</button>
+        <SecondaryButton size="md" onClick={() => setIsAsking(false)}>Keep</SecondaryButton>
+        <button type="button" onClick={onRemove} className="px-4 min-h-[44px] text-[16px] font-semibold" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.canvas, backgroundColor: COLORS.clay, borderRadius: "var(--ws-radius)" }}>Yes, remove</button>
       </span>
     </div>
   );

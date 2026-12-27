@@ -48,7 +48,7 @@ export interface ModelInputCopy {
 
 /** The name beside each box and the unit inside it. */
 export const MODEL_INPUT_COPY: Record<AssumptionKey, ModelInputCopy> = {
-  homeValue: { label: "Price of the home", prefix: "$" },
+  homeValue: { label: "Purchase price", prefix: "$" },
   livingAreaSqft: { label: "Living area", suffix: "sq ft" },
   monthlyRent: { label: "Monthly rent", prefix: "$", suffix: "/mo" },
   interestRatePercent: { label: "Interest rate", suffix: "%" },

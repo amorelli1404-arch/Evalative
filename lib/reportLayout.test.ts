@@ -18,7 +18,7 @@ import {
 } from "./reportLayout";
 
 function reportSection(id: ReportSection["id"], demoTag: string | null): ReportSection {
-  const rows = id === "valuation" ? [{ label: "Estimated value", value: "$440,000" }, { label: "Asking price", value: "$425,000" }] : id === "verdict" ? [{ label: "Verdict", value: "Hold" }] : [];
+  const rows = id === "valuation" ? [{ label: "Estimated value", value: "$440,000" }, { label: "List price", value: "$425,000" }] : id === "verdict" ? [{ label: "Verdict", value: "Hold" }] : [];
   return { id, number: REPORT_SECTION_ORDER.indexOf(id) + 1, title: REPORT_SECTION_TITLES[id], demoTag, startsNewPage: false, rows, chart: null, tables: [], lists: [], notes: [] };
 }
 
@@ -32,8 +32,8 @@ function memoryStore(initial: Record<string, string> = {}) {
 }
 
 describe("parseReportLayout", () => {
-  test("starts with every part printed, no notes and no kitchen plan", () => {
-    expect(parseReportLayout(null)).toEqual({ hidden: [], sectionNotes: {}, includeKitchen: false });
+  test("starts with every part printed and no notes", () => {
+    expect(parseReportLayout(null)).toEqual({ hidden: [], sectionNotes: {} });
   });
 
   test.each(["{oops", "[]", "7", "null", '"text"', '{"hidden":"market","sectionNotes":[1],"includeKitchen":"yes"}'])("reads %s as an untouched layout", (raw) => {
@@ -97,7 +97,7 @@ describe("visibleSections and omittedLine", () => {
     expect(JSON.stringify(original)).toBe(before);
     expect(coverFigures(original)).toEqual([
       { label: "Estimated value", value: "$440,000" },
-      { label: "Asking price", value: "$425,000" },
+      { label: "List price", value: "$425,000" },
       { label: "Verdict", value: "Hold" },
     ]);
   });
@@ -109,7 +109,7 @@ describe("visibleSections and omittedLine", () => {
   });
 
   test("prints a locked part whatever the layout holds", () => {
-    const shown = visibleSections(report(), { hidden: [...REPORT_SECTION_ORDER], sectionNotes: {}, includeKitchen: false });
+    const shown = visibleSections(report(), { hidden: [...REPORT_SECTION_ORDER], sectionNotes: {} });
 
     expect(shown.map((section) => section.id)).toEqual(["overview", "confidence", "sources"]);
   });
@@ -117,18 +117,18 @@ describe("visibleSections and omittedLine", () => {
   test("names every part left out, and says nothing when none is", () => {
     const layout = withSectionHidden(withSectionHidden(EMPTY_REPORT_LAYOUT, "market", true), "comparables", true);
 
-    expect(omittedLine(layout)).toBe("Left out by the person who prepared this report: part 4 (Similar home evidence), part 8 (Local market conditions).");
+    expect(omittedLine(layout)).toBe("Left out by the person who prepared this report: part 4 (Comparable evidence), part 8 (Local market conditions).");
     expect(omittedLine(EMPTY_REPORT_LAYOUT)).toBeNull();
     expect(omittedLine({ ...EMPTY_REPORT_LAYOUT, hidden: ["overview"] })).toBeNull();
   });
 });
 
 describe("coverFigures", () => {
-  test("says the estimate rests on sample homes for a home kept in this browser", () => {
-    expect(coverFigures(report({ isDemo: true }, REPORT_OWN_TAG))[0].label).toBe("Estimated value (sample homes)");
+  test("says the estimate rests on sample comparables for a property kept in this browser", () => {
+    expect(coverFigures(report({ isDemo: true }, REPORT_OWN_TAG))[0].label).toBe("Estimated value (sample comparables)");
   });
 
-  test("keeps the plain label for the sample and for a loaded home", () => {
+  test("keeps the plain label for the sample and for a loaded property", () => {
     expect(coverFigures(report({ isDemo: true }, REPORT_DEMO_TAG))[0].label).toBe("Estimated value");
     expect(coverFigures(report())[0].label).toBe("Estimated value");
   });

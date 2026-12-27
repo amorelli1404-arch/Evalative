@@ -37,14 +37,14 @@ interface FieldNoteProps {
 export function FieldNote({ kind, isExplained = false, children }: FieldNoteProps) {
   return (
     <>
-      {/* On the sample home the form says once that its figures are samples. */}
+      {/* On the sample property the form says once that its figures are samples. */}
       {kind !== "sample" && <span className="block"><FigureMark kind={kind} /></span>}
       <span className={`mt-0.5 ${isExplained ? "hidden print:block" : "block"}`}>{children}</span>
     </>
   );
 }
 
-/** For figures of this app's shared model, on whichever home is open. */
+/** For figures of this app's shared model, on whichever property is open. */
 export function SharedFields({ keys, labels = {} }: { keys: readonly AssumptionKey[]; labels?: Partial<Record<AssumptionKey, string>> }) {
   const { assumptions, setAssumption } = useAssumptions();
   const provenance = useInputProvenance();

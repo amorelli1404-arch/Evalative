@@ -8,7 +8,7 @@ import {
   viewPathProgress,
   visitedStepKeys,
 } from "./analysisPath";
-import { WORKSPACE_SECTIONS, resolveView, sectionOfView, viewOf } from "./workspaceNav";
+import { WORKSPACE_SECTIONS, resolveView, sectionOfView } from "./workspaceNav";
 
 describe("VIEW_PATH", () => {
   test("runs from valuation to reports with no step repeated", () => {
@@ -17,14 +17,6 @@ describe("VIEW_PATH", () => {
     expect(keys[0]).toBe("valuation");
     expect(keys[keys.length - 1]).toBe("reports");
     expect(new Set(keys).size).toBe(keys.length);
-  });
-
-  test("moves forward through the five sections without doubling back", () => {
-    const sectionOrder = WORKSPACE_SECTIONS.map((section) => section.key as string);
-    const positions = VIEW_PATH.map((step) => sectionOrder.indexOf(sectionOfView(step.tab)?.key ?? ""));
-
-    expect(positions).toEqual(positions.slice().sort((a, b) => a - b));
-    expect(positions.every((position) => position > 0)).toBe(true);
   });
 
   test("opens every step on one of its own views, all of them real views", () => {
@@ -40,30 +32,23 @@ describe("VIEW_PATH", () => {
     expect(new Set(views).size).toBe(views.length);
   });
 
-  test("covers every workspace view except the summaries, the property list, the comparison and the personal views", () => {
+  test("covers every workspace view except the summaries, the property list, the comparison, the seller tools and the agency's own views", () => {
     const onPath = VIEW_PATH.flatMap((step) => step.views.slice() as string[]);
     const offPath = WORKSPACE_SECTIONS.flatMap((section) => section.views.map((view) => view.key as string)).filter(
       (key) => onPath.indexOf(key) === -1,
     );
 
-    expect(offPath.sort()).toEqual(["advisor", "clients", "compare", "home", "monitoring", "monthly", "overview", "profile", "projects", "properties"]);
-  });
-
-  test("never opens a step on a Max-only view", () => {
-    VIEW_PATH.forEach((step) => expect(viewOf(step.tab)?.maxOnly).toBeFalsy());
+    expect(offPath.sort()).toEqual(["alerts", "capital_decision", "clients", "compare", "home", "investor", "listings", "market_records", "monitoring", "monthly", "overview", "presentation", "profile", "properties", "renovation", "valuations"]);
   });
 });
 
 describe("stepOfView", () => {
   test("maps a secondary view to the step it belongs to", () => {
     expect(stepOfView("cma")?.stepKey).toBe("valuation");
-    expect(stepOfView("kitchen")?.stepKey).toBe("renovation");
-    expect(stepOfView("alerts")?.stepKey).toBe("reports");
   });
 
   test("follows an alias to its merged view's step", () => {
     expect(stepOfView("metrics")?.stepKey).toBe("investment");
-    expect(stepOfView("dynamic_renovation")?.stepKey).toBe("renovation");
     expect(stepOfView("scenario")?.stepKey).toBe("scenarios");
   });
 
@@ -72,6 +57,7 @@ describe("stepOfView", () => {
     expect(stepOfView("properties")).toBeNull();
     expect(stepOfView("portfolio")).toBeNull();
     expect(stepOfView("compare")).toBeNull();
+    expect(stepOfView("capital_decision")).toBeNull();
     expect(stepOfView("investment")).toBeNull();
     expect(stepOfView("")).toBeNull();
   });
@@ -86,13 +72,12 @@ describe("nextViewStep", () => {
     expect(nextViewStep("valuation")?.stepKey).toBe("investment");
     expect(nextViewStep("cma")?.stepKey).toBe("investment");
     expect(nextViewStep("rental")?.tab).toBe("market_intelligence");
-    expect(nextViewStep("neighborhood")?.tab).toBe("renovation");
-    expect(nextViewStep("capital_decision")?.tab).toBe("export");
+    expect(nextViewStep("neighborhood")?.tab).toBe("simulator");
+    expect(nextViewStep("simulator")?.tab).toBe("export");
   });
 
   test("has nothing after the last step", () => {
     expect(nextViewStep("export")).toBeNull();
-    expect(nextViewStep("alerts")).toBeNull();
   });
 
   test("has nothing for a view off the path", () => {
@@ -107,7 +92,7 @@ describe("viewPathPosition", () => {
     expect(viewPathPosition("valuation")).toBe(1);
     expect(viewPathPosition("cma")).toBe(1);
     expect(viewPathPosition("financial")).toBe(2);
-    expect(viewPathPosition("alerts")).toBe(VIEW_PATH.length);
+    expect(viewPathPosition("export")).toBe(VIEW_PATH.length);
   });
 
   test("is null off the path", () => {
@@ -128,7 +113,7 @@ describe("isStepEntryView", () => {
 
 describe("visitedStepKeys", () => {
   test("lists opened steps once each in path order, whatever was opened and in what order", () => {
-    const keys = visitedStepKeys(["alerts", "overview", "cma", "valuation", "metrics", "compare", "nonsense"]);
+    const keys = visitedStepKeys(["export", "overview", "cma", "valuation", "metrics", "compare", "nonsense"]);
 
     expect(keys).toEqual(["valuation", "investment", "reports"]);
   });

@@ -24,7 +24,7 @@ interface RentDistributionProps {
   comps: RentalComparable[];
   /** The rent the reader's model uses, $ per month. */
   rentAssumption: number;
-  /** The sourced rent estimate for this home, when one has synced. */
+  /** The sourced rent estimate for this property, when one has synced. */
   rentEstimate: number | null;
   isDemo: boolean;
 }
@@ -54,7 +54,7 @@ export default function RentDistribution({ comps, rentAssumption, rentEstimate, 
   if (hasEnoughRents(dots.length) && position === null) {
     return (
       <UnavailableState what="Spread of advertised rents">
-        {dots.length} rental listings came back, but this home's rent cannot be placed among them until a monthly rent above $0 is entered in the figures.
+        {dots.length} rental listings came back, but this property's rent cannot be placed among them until a monthly rent above $0 is entered in the figures.
       </UnavailableState>
     );
   }
@@ -68,7 +68,7 @@ export default function RentDistribution({ comps, rentAssumption, rentEstimate, 
     );
   }
 
-  // Solid for this home's own figures, dashed for a statistic of the listings: told apart by line style and by the label on each line.
+  // Solid for this property's own figures, dashed for a statistic of the listings: told apart by line style and by the label on each line.
   const markers: DistributionMarker[] = [
     { key: "assumption", label: "Rent used here", value: rentAssumption, color: COLORS.accent },
     ...(rentEstimate !== null && rentEstimate > 0 ? [{ key: "estimate", label: estimateLabel, value: rentEstimate, color: COLORS.ink }] : []),
@@ -97,7 +97,7 @@ export default function RentDistribution({ comps, rentAssumption, rentEstimate, 
       />
       <ul aria-label="Chart key" className="mt-3 flex flex-wrap gap-x-6 gap-y-1.5" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
         <LegendItem swatch={<StatusDot color={METRIC_COLOR.rent} size={DOT_SWATCH_PX} />}>Dot: one rental listing. Point at, tap or Tab to a dot for its address.</LegendItem>
-        <LegendItem swatch={<LineSwatch color={COLORS.accent} isDashed={false} />}>Solid line: this home ({rentEstimate !== null && rentEstimate > 0 ? `the rent used here and the ${isDemo ? "rent estimate" : "RentCast estimate"}` : "the rent used here"})</LegendItem>
+        <LegendItem swatch={<LineSwatch color={COLORS.accent} isDashed={false} />}>Solid line: this property ({rentEstimate !== null && rentEstimate > 0 ? `the rent used here and the ${isDemo ? "rent estimate" : "RentCast estimate"}` : "the rent used here"})</LegendItem>
         <LegendItem swatch={<LineSwatch color={COLORS.slate} isDashed />}>Dashed line: middle value of the listings</LegendItem>
       </ul>
       <div className="mt-3">

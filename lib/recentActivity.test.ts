@@ -40,6 +40,8 @@ describe("recordVisit", () => {
     expect(recordVisit(list, visit("a", 2, "properties"))).toEqual(list);
     expect(recordVisit(list, visit("a", 2, "portfolio"))).toEqual(list);
     expect(recordVisit(list, visit("a", 2, "compare"))).toEqual(list);
+    expect(recordVisit(list, visit("a", 2, "listings"))).toEqual(list);
+    expect(recordVisit(list, visit("a", 2, "presentation"))).toEqual(list);
     expect(recordVisit(list, visit("", 2))).toEqual(list);
   });
 

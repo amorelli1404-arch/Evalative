@@ -3,8 +3,8 @@
 /**
  * components/dashboard/decisions/StartingFigures.tsx
  *
- * Said once beside the answer while a home of the reader's own still holds a
- * value or a rent nobody entered (lib/startingNotice.ts). The sample home
+ * Said once beside the answer while a saved property still holds a
+ * value or a rent nobody entered (lib/startingNotice.ts). The sample property
  * never needs it: it is called a sample everywhere.
  */
 
@@ -17,7 +17,7 @@ import { useValuationEvidence } from "../useValuationEvidence";
 import { useOpenProperty } from "../workspace/useOpenProperty";
 import { useDecisionEdits } from "./DecisionEditsProvider";
 
-/** Null once every figure this decision rests on has been entered, and on the sample home. */
+/** Null once every figure this decision rests on has been entered, and on the sample property. */
 export function useStartingNotice(decision: DecisionId | "all"): StartingNotice | null {
   const { assumptions } = useAssumptions();
   const { id, ownRecord } = useOpenProperty();

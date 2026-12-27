@@ -1,9 +1,9 @@
-/* /pricing (app/pricing/page.tsx and page/pricing/*). The three plans
+/* /pricing (app/pricing/page.tsx and page/pricing/*). The plans
    themselves are the homepage's sheet (PricingSection.tsx, pricing.css).
 
    .pricing-open     the lake house: the promise, then the plans
    .pricing-compare  every feature in one table (.plan-table)
-   .pricing-detail   a house at dusk, then the two paid plans in large lines
+   .pricing-detail   a house at dusk, then the paid plan in large lines
    .pricing-ground   the reasons, billing questions, the waitlist
    .pricing-end      the city: the last invitation */
 
@@ -217,7 +217,7 @@
       top: 0;
       z-index: 2;
       display: grid;
-      grid-template-columns: repeat(3, minmax(0, 1fr));
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       margin: calc(40px - var(--bar)) 0 0;
       padding: var(--bar) 0 12px;
       background-color: var(--ground);
@@ -235,16 +235,13 @@
       content: "";
       position: absolute;
       inset: calc(var(--bar) + 4px) auto 16px 4px;
-      width: calc((100% - 8px) / 3);
+      width: calc((100% - 8px) / 2);
       border-radius: 999px;
       background-color: var(--light);
       transition: transform 380ms var(--ease-ui);
     }
-    .plan-table__pick:has([value="pro"]:checked)::after {
-      transform: translateX(100%);
-    }
     .plan-table__pick:has([value="max"]:checked)::after {
-      transform: translateX(200%);
+      transform: translateX(100%);
     }
     .plan-table__pick label {
       position: relative;
@@ -284,7 +281,6 @@
       outline-offset: 2px;
     }
     .plan-table:has([value="free"]:checked) :is(th, td)[data-plan]:not([data-plan="free"]),
-    .plan-table:has([value="pro"]:checked) :is(th, td)[data-plan]:not([data-plan="pro"]),
     .plan-table:has([value="max"]:checked) :is(th, td)[data-plan]:not([data-plan="max"]) {
       display: none;
     }
@@ -322,20 +318,20 @@
   from { opacity: 0; }
 }
 
-/* Three plans side by side: their names stay in view, the lines pass under them. */
+/* The plans side by side: their names stay in view, the lines pass under them. */
 @media (min-width: 720px) {
   .plan-table table {
     table-layout: fixed;
     margin-top: calc(48px - var(--bar));
   }
   .plan-table thead th {
-    width: 20%;
+    width: 25%;
     padding: calc(var(--bar) + 12px) 12px 16px 0;
     border-color: var(--line-strong);
     background-color: var(--ground);
   }
   .plan-table thead th:first-child {
-    width: 40%;
+    width: 50%;
   }
   .plan-table thead [data-plan] {
     font-size: 2.125rem;
@@ -380,7 +376,7 @@
   }
 }
 
-/* ---- The paid plans, line by line ---------------------------------------------------- */
+/* ---- The paid plan, line by line ---------------------------------------------------- */
 .pricing-detail__open {
   position: relative;
   isolation: isolate;
@@ -405,9 +401,6 @@
   position: relative;
   padding-block: 40px clamp(72px, 9vw, 136px);
   background-color: var(--ground);
-}
-.paid-plan + .paid-plan {
-  margin-top: clamp(88px, 9vw, 144px);
 }
 .paid-plan__side {
   display: flex;

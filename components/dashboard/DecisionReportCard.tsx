@@ -14,6 +14,7 @@
 
 import type { ReactNode } from "react";
 import { answerInWords } from "../../lib/answerWording";
+import { clientAnswer } from "../../lib/clientWording";
 import { formatAxisCurrency } from "../../lib/chartPlot";
 import type { KeyFigure } from "../../lib/decisionKeyFigures";
 import { ANSWER_LABELS, influenceLine, type DecisionInsight } from "../../lib/decisionInsight";
@@ -74,8 +75,16 @@ function TurningPoint({ children }: { children: ReactNode }) {
   );
 }
 
+interface AnswerProps {
+  report: DecisionReady;
+  insight: DecisionInsight;
+  hasQuestion: boolean;
+  /** The answer in a few words, where it is said to somebody else than the public tour's reader. */
+  words?: string;
+}
+
 /** The answer on its own. The homepage's quick tour shows this same part. */
-export function Answer({ report, insight, hasQuestion }: { report: DecisionReady; insight: DecisionInsight; hasQuestion: boolean }) {
+export function Answer({ report, insight, hasQuestion, words = answerInWords(report) }: AnswerProps) {
   return (
     <div data-guide="answer">
       {hasQuestion && (
@@ -88,7 +97,7 @@ export function Answer({ report, insight, hasQuestion }: { report: DecisionReady
       <div role="status" aria-atomic="true">
         <p style={{ ...TYPE.fieldLabel, color: COLORS.inkMuted }}>{ANSWER_LABELS.option}</p>
         <div className="mt-1 flex flex-wrap items-baseline gap-x-4 gap-y-1">
-          <h3 style={{ ...TYPE.figureLarge, color: report.isCloseCall ? COLORS.ochre : COLORS.accent }}>{answerInWords(report)}</h3>
+          <h3 style={{ ...TYPE.figureLarge, color: report.isCloseCall ? COLORS.ochre : COLORS.accent }}>{words}</h3>
           <p style={{ ...TYPE.subTitle, fontVariantNumeric: "tabular-nums", color: COLORS.ink }}>About {formatCurrency(report.advantage)} ahead {report.horizon}</p>
           {report.isCloseCall && <span className="px-2" style={{ ...TYPE.fieldLabel, color: COLORS.ochre, border: `1px solid ${COLORS.ochre}`, borderRadius: 6 }}>Close call</span>}
         </div>
@@ -110,7 +119,7 @@ export function Answer({ report, insight, hasQuestion }: { report: DecisionReady
 const OPTION_ROWS: { label: string; value: (option: Option) => string }[] = [
   { label: "Cash up front", value: (option) => formatCurrency(option.initialCapital) },
   { label: "Paid out over the period", value: (option) => formatCurrency(option.totalCost) },
-  { label: "Money left each month", value: (option) => (option.monthlyCashFlow === 0 ? "$0" : formatSignedCurrency(option.monthlyCashFlow)) },
+  { label: "Monthly cash flow", value: (option) => (option.monthlyCashFlow === 0 ? "$0" : formatSignedCurrency(option.monthlyCashFlow)) },
 ];
 
 function OptionTable({ report }: { report: DecisionReady }) {
@@ -267,7 +276,7 @@ export default function DecisionReportCard({ report, insight, hasQuestion = true
   if (isReady && insight === null) return null;
   return (
     <article className={CARD} aria-label={report.title}>
-      {isReady && insight !== null ? <Answer report={report} insight={insight} hasQuestion={hasQuestion} /> : null}
+      {isReady && insight !== null ? <Answer report={report} insight={insight} hasQuestion={hasQuestion} words={clientAnswer(report)} /> : null}
       {report.status === "insufficient_data" ? <Unavailable report={report} hasQuestion={hasQuestion} /> : null}
       {isReady ? <KeyFigures figures={keyFigures} /> : null}
       {children ? <EditFigures isNeeded={isEditNeeded || !isReady}>{children}</EditFigures> : null}

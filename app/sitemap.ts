@@ -8,7 +8,6 @@ const PUBLIC_PATHS = [
   "/about",
   "/faq",
   "/flight",
-  "/demo-dashboard-pro",
   "/demo-dashboard-max",
   "/property-report",
   "/contact-sales",

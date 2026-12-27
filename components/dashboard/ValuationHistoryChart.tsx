@@ -35,7 +35,7 @@ function useSeenValuations(evidence: ValuationEvidence): ValuationHistory {
 }
 
 function countSentence(count: number): string {
-  if (count === 0) return "No computer estimate of this home has been recorded in this browser yet.";
+  if (count === 0) return "No computer estimate of this property has been recorded in this browser yet.";
   const seen = count === 1 ? "One computer estimate has" : `${count} different computer estimates have`;
   return `${seen} been seen in this browser. A chart appears once there are ${MIN_HISTORY_POINTS}.`;
 }

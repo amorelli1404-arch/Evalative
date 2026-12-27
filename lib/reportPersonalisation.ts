@@ -23,7 +23,7 @@ export type BrandingDraft = Record<BrandingField, string>;
 
 export const BRANDING_LABELS: Record<BrandingField, string> = {
   agency_name: "Agency or company",
-  contact_name: "Your name",
+  contact_name: "Agent name",
   phone: "Phone",
   email: "Email",
   website: "Website",

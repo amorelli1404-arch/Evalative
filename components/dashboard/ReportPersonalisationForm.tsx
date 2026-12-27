@@ -3,11 +3,13 @@
 /**
  * components/dashboard/ReportPersonalisationForm.tsx
  *
- * The form for the user's own details and notes on a report. State and rules
+ * The form for the agency's details, the client's name and the agent's notes
+ * on a report. State and rules
  * live in useReportPersonalisation / lib/reportPersonalisation.ts.
  */
 
 import { BRANDING_FIELDS, BRANDING_LABELS, BRANDING_MAX_LENGTH, NOTES_MAX_LENGTH, type BrandingField } from "../../lib/reportPersonalisation";
+import { useIsShared } from "./agency/AgencyAccountProvider";
 import styles from "./reportStudio.module.css";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { INPUT_STYLE, SourceNote } from "./ui";
@@ -26,6 +28,7 @@ export interface ReportClient {
 
 export default function ReportPersonalisationForm({ state, client }: { state: ReportPersonalisationState; client: ReportClient | null }) {
   const { draft, setField, result, notes, setNotes, includeNotes, setIncludeNotes, isKept } = state;
+  const isShared = useIsShared();
   return (
     <div>
       {client && (
@@ -34,7 +37,8 @@ export default function ReportPersonalisationForm({ state, client }: { state: Re
           Print &quot;Prepared for {client.name}&quot; on page one
         </label>
       )}
-      <div className="grid sm:grid-cols-2 gap-3 mb-4">
+      {isShared && <SourceNote>Your agency&apos;s logo, color and contact details, and your own, are printed as they are in Settings.</SourceNote>}
+      {!isShared && <div className="grid sm:grid-cols-2 gap-3 mb-4">
         {BRANDING_FIELDS.map((field) => {
           const error = result.errors[field];
           const errorId = `report-branding-${field}-error`;
@@ -64,11 +68,11 @@ export default function ReportPersonalisationForm({ state, client }: { state: Re
             </label>
           );
         })}
-      </div>
+      </div>}
 
       <label className="block mb-2">
         <span className="block mb-1" style={{ ...TYPE.fieldLabel, color: COLORS.inkMuted }}>
-          Your notes on this property
+          Notes on this property
         </span>
         <textarea
           value={notes}
@@ -86,7 +90,8 @@ export default function ReportPersonalisationForm({ state, client }: { state: Re
 
       <SourceNote>
         {isKept
-          ? "Kept in this browser only. Your details appear on every report; notes belong to this property and stay private unless you check the box."
+          ? isShared ? "Notes belong to this property. Your colleagues see them here; your client only when you check the box."
+          : "Kept in this browser only. The agency details appear on every report; notes belong to this property and stay private unless you check the box."
           : "Your browser is not allowing these to be kept, so they apply to this visit only."}
       </SourceNote>
     </div>

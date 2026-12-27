@@ -1,0 +1,86 @@
+"use client";
+
+/**
+ * components/dashboard/listings/useListingDesk.ts
+ *
+ * The listings joined to their properties and clients, and every change to
+ * them with what to tell the agent. A change that this browser refused to
+ * keep comes back as a sentence, for the field or form it was made in.
+ */
+
+import { useState } from "react";
+import { assignProperty, clientOfProperty } from "../../../lib/clients";
+import { EMPTY_LISTING, addListing, removeListing, updateListing, type Listing, type ListingDetails } from "../../../lib/listings";
+import { useAgency } from "../agency/AgencyProvider";
+import { useAgencyProperties } from "../agency/useAgencyProperties";
+
+const NOT_KEPT = "This browser refused to keep the change, so nothing was saved. Its storage may be full or blocked.";
+const DETAIL_KEYS = Object.keys(EMPTY_LISTING) as (keyof ListingDetails)[];
+
+export type ListingChange = Parameters<typeof updateListing>[2];
+
+/** Only what was edited: another tab may have changed the rest since the form opened. */
+function editedDetails(opened: ListingDetails, draft: ListingDetails): Partial<ListingDetails> {
+  return DETAIL_KEYS.reduce<Partial<ListingDetails>>((edits, key) => (draft[key] === opened[key] ? edits : { ...edits, [key]: draft[key] }), {});
+}
+
+export interface DeskStatus {
+  text: string;
+  /** Written on the page. Otherwise it is only read out, so that saving a field moves nothing under the pointer. */
+  isShown: boolean;
+}
+
+const NO_STATUS: DeskStatus = { text: "", isShown: false };
+
+export function useListingDesk() {
+  const { clients, listings, updateClients, updateListings, setChosenListingId } = useAgency();
+  const { recordOf } = useAgencyProperties();
+  const [status, setStatus] = useState<DeskStatus>(NO_STATUS);
+
+  /** A property without a client goes under the client of its listing, so the client's page and reports agree with it. */
+  const fileProperty = ({ clientId, propertyId }: ListingDetails): string => {
+    const client = clients.find((entry) => entry.id === clientId);
+    if (!client || clientOfProperty(clients, propertyId) !== null) return "";
+    const isFiled = updateClients((list) => assignProperty(list, propertyId, client.id));
+    return isFiled ? ` The property is now filed under ${client.name}.` : ` The property could not be filed under ${client.name}.`;
+  };
+
+  const add = (details: ListingDetails): string | null => {
+    const id = `listing-${crypto.randomUUID()}`;
+    if (!updateListings((list) => addListing(list, details, id, new Date()))) return NOT_KEPT;
+    setStatus({ text: `The listing was added.${fileProperty(details)}`, isShown: true });
+    setChosenListingId(id);
+    return null;
+  };
+
+  const save = (id: string, opened: ListingDetails, draft: ListingDetails): string | null => {
+    if (!updateListings((list) => updateListing(list, id, editedDetails(opened, draft), new Date()))) return NOT_KEPT;
+    setStatus({ text: `The listing was saved.${fileProperty(draft)}`, isShown: true });
+    return null;
+  };
+
+  /** One change made in place. `change` is given the listing as it is now. */
+  const patch = (id: string, change: (current: Listing) => ListingChange, message: string): string | null => {
+    const isKept = updateListings((list) => {
+      const current = list.find((listing) => listing.id === id);
+      return current ? updateListing(list, id, change(current), new Date()) : [...list];
+    });
+    if (!isKept) return NOT_KEPT;
+    setStatus({ text: message, isShown: false });
+    return null;
+  };
+
+  const remove = (listing: Listing): boolean => {
+    const isKept = updateListings((list) => removeListing(list, listing.id));
+    const title = recordOf(listing.propertyId)?.title;
+    setStatus({ text: isKept ? `The listing${title ? ` for ${title}` : ""} was removed. The property and the client are still saved.` : NOT_KEPT, isShown: true });
+    if (isKept) setChosenListingId(null);
+    return isKept;
+  };
+
+  return { listings, clients, status, clearStatus: () => setStatus(NO_STATUS), add, save, patch, remove };
+}
+
+export type ListingDesk = ReturnType<typeof useListingDesk>;
+/** Changes the listing on screen. Returns what went wrong, or null. */
+export type PatchListing = (change: (current: Listing) => ListingChange, message: string) => string | null;

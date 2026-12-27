@@ -1,0 +1,113 @@
+/**
+ * components/dashboard/today/attentionItems.ts
+ *
+ * What needs the agent today, from the records as they are: next steps, tasks
+ * and follow-ups that are due, active listings that have been on the market
+ * longer than is typical nearby, and listing presentations still in draft.
+ * A listing that cannot be checked is named apart from these: a missing
+ * figure is not a problem with the listing.
+ */
+
+import type { Client, ClientRow } from "../../../lib/clients";
+import { dueState, type DueState, type FollowUp } from "../../../lib/followUps";
+import { isOpenListing, priceReview, type Listing, type TypicalDays } from "../../../lib/listings";
+import type { PropertyRecord } from "../../../lib/propertyRecords";
+
+export const NO_PROPERTY = "Property not available";
+/** The date sorts after every real one. */
+const NO_DAY = "9999";
+
+/** A row that opens its client, its listing or its presentation. */
+export interface OpenableItem {
+  kind: "client" | "listing" | "presentation";
+  id: string;
+  /** What sort of thing it is. */
+  label: string;
+  title: string;
+  /** The client, the property and the figures behind it, one line each. */
+  details: string[];
+  flag: string;
+  tone: "negative" | "warning" | "neutral";
+}
+
+/** The agent's own follow-up, which is finished where it stands. */
+export interface FollowUpItem {
+  kind: "followUp";
+  id: string;
+  item: FollowUp;
+  due: DueState;
+}
+
+export type AttentionItem = OpenableItem | FollowUpItem;
+
+export interface AttentionInput {
+  rows: readonly ClientRow[];
+  clients: readonly Client[];
+  listings: readonly Listing[];
+  followUps: readonly FollowUp[];
+  recordOf: (propertyId: string | null) => PropertyRecord | null;
+  typicalOf: (listing: Listing) => TypicalDays | null;
+  today: string;
+}
+
+export interface AttentionList {
+  items: AttentionItem[];
+  /** Addresses of active listings without the figures to check them. */
+  unchecked: string[];
+}
+
+export const isDue = (due: DueState | null): due is DueState => due !== null && due.tone !== "later";
+
+const dayCount = (days: number): string => `${days.toLocaleString("en-US", { maximumFractionDigits: 1 })} ${days === 1 ? "day" : "days"}`;
+const present = (parts: readonly (string | null | undefined)[]): string[] => parts.filter((part): part is string => Boolean(part));
+
+/** Clients' next steps, the listings' tasks and the agent's own follow-ups together, the one due longest first. */
+function dueItems({ rows, listings, clients, followUps, recordOf, today }: AttentionInput): AttentionItem[] {
+  const steps = rows.flatMap(({ client, homes, due }) => {
+    if (!isDue(due)) return [];
+    const item: OpenableItem = {
+      kind: "client", id: client.id, label: "Client next step", title: client.nextStep,
+      details: present([[client.name, ...homes.map((home) => home.title)].join(" \u00b7 ")]),
+      flag: due.label, tone: due.tone === "overdue" ? "negative" : "warning",
+    };
+    return [{ day: client.nextStepOn ?? NO_DAY, item: item as AttentionItem }];
+  });
+  const tasks = listings.flatMap((listing) => {
+    const due = dueState({ dueOn: listing.nextTaskOn, isDone: false }, today);
+    if (!isDue(due)) return [];
+    const item: OpenableItem = {
+      kind: "listing", id: listing.id, label: "Listing task", title: listing.nextTask,
+      details: present([[recordOf(listing.propertyId)?.title ?? NO_PROPERTY, clients.find((client) => client.id === listing.clientId)?.name].filter(Boolean).join(" \u00b7 ")]),
+      flag: due.label, tone: due.tone === "overdue" ? "negative" : "warning",
+    };
+    return [{ day: listing.nextTaskOn ?? NO_DAY, item: item as AttentionItem }];
+  });
+  const own = followUps.flatMap((followUp) => {
+    const due = dueState(followUp, today);
+    if (followUp.isDone || !isDue(due)) return [];
+    const item: AttentionItem = { kind: "followUp", id: followUp.id, item: followUp, due };
+    return [{ day: followUp.dueOn ?? NO_DAY, item }];
+  });
+  return [...steps, ...tasks, ...own].sort((a, b) => a.day.localeCompare(b.day)).map(({ item }) => item);
+}
+
+export function attentionList(input: AttentionInput): AttentionList {
+  const { clients, listings, recordOf, typicalOf, today } = input;
+  const titleOf = (listing: Listing) => recordOf(listing.propertyId)?.title ?? NO_PROPERTY;
+  const clientOf = (listing: Listing) => clients.find((client) => client.id === listing.clientId)?.name ?? "No client linked";
+  const reviews = listings.map((listing) => ({ listing, review: priceReview(listing, typicalOf(listing), today) }));
+
+  const toReview = reviews.flatMap(({ listing, review }): AttentionItem[] => (review.status !== "review" ? [] : [{
+    kind: "listing", id: listing.id, label: "Listing to review", title: titleOf(listing),
+    details: [clientOf(listing), `On the market ${dayCount(review.days)}. Local typical: ${dayCount(review.typical.days)} (${review.typical.basis}).`],
+    flag: "Past the local typical", tone: "warning",
+  }]));
+  const drafts = listings.filter((listing) => isOpenListing(listing) && listing.presentation === "draft").map((listing): AttentionItem => ({
+    kind: "presentation", id: listing.id, label: "Report in draft", title: titleOf(listing),
+    details: [clientOf(listing), "Listing presentation"], flag: "Draft", tone: "neutral",
+  }));
+  return {
+    items: [...dueItems(input), ...toReview, ...drafts],
+    unchecked: reviews.filter(({ review }) => review.status === "missing").map(({ listing }) => titleOf(listing)),
+  };
+}

@@ -12,13 +12,12 @@ import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import { CHAPTERS, type ChapterId } from "../marketing/chapters/chapters";
 import { flyTo } from "../marketing/light/scroll";
-import { leaveErrand, SAMPLE_DASHBOARD } from "./openAssistant";
-import { isPlainClick } from "./TopicLinks";
+import { SAMPLE_DASHBOARD } from "./openAssistant";
 
 /** What each stop is for. The names are the chapters' own. */
 const ABOUT: Record<ChapterId, string> = {
   independence: "Who we are: a second opinion on your home. We take no commissions and no referral fees.",
-  pricing: "Three plans: Free, Pro and Max. Nothing is charged today, so you can try them all.",
+  pricing: "Two plans: Free and Evalative Max. Nothing is charged today, so you can try both.",
   decisions: "Have a question about a home? Pick it here and see the answer for our sample home.",
   dashboard: "This is the tool itself. It opens without an account, and you can type in your own numbers.",
   flight: "A short flight through a 3D scan of a home. The prices on the furniture are samples.",
@@ -74,7 +73,7 @@ export default function WalkCard({ onClose }: WalkCardProps) {
           </button>
         )}
         {isLast ? (
-          <Link href={SAMPLE_DASHBOARD} className="ask-main" onClick={(event) => void (isPlainClick(event) && leaveErrand("guide"))}>
+          <Link href={SAMPLE_DASHBOARD} className="ask-main">
             Open the dashboard
           </Link>
         ) : (

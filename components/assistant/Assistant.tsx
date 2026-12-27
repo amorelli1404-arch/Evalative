@@ -17,7 +17,6 @@ import { useCallback, useEffect, useRef, useState, type ComponentType } from "re
 import type { AssistantPanelProps } from "./AssistantPanel";
 import { AskIcon } from "./AskButton";
 import { ASK_EVENT, isDashboard, loadPanel, loadWalk, openAssistant, takeErrand, warmAssistant } from "./openAssistant";
-import { startQuickGuide } from "./startQuickGuide";
 import { useCorner } from "./useCorner";
 import type { WalkCardProps } from "./WalkCard";
 import "./assistant.css";
@@ -72,7 +71,6 @@ export default function Assistant() {
     } else {
       setOpen((now) => (now === "walk" ? null : now));
     }
-    if (isDashboard(pathname) && takeErrand("guide")) return startQuickGuide();
   }, [pathname, startWalk]);
 
   const close = useCallback((returnsFocus: boolean) => {

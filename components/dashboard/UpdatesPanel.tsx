@@ -39,7 +39,7 @@ const NO_NOTIFICATIONS: Notification[] = [];
 const NOTIFICATION_KIND: Record<Notification["kind"], { label: string; view: TabKey; actionLabel: string }> = {
   price_change: { label: "Value", view: "valuation", actionLabel: "See the valuation" },
   rent_change: { label: "Rent", view: "rent_trend", actionLabel: "See rent over time" },
-  mortgage_rate: { label: "Mortgage rate", view: "alerts", actionLabel: "Review your alerts" },
+  mortgage_rate: { label: "Mortgage rate", view: "alerts", actionLabel: "Review alerts" },
 };
 
 const FEED_LABEL: Record<FeedKind, string> = {
@@ -124,6 +124,9 @@ function UpdateRow({ kind, propertyTitle, title, detail, whyItMatters, source, d
   );
 }
 
+/** Whose property it is, beside its address. */
+const withClient = (title: string, client: string | null | undefined): string => (client ? `${title} · ${client}` : title);
+
 function feedDate(item: FeedItem): string {
   // Market figures are monthly, so a day would claim more than is known.
   const date = item.kind === "market" && item.asOf ? formatMonthLabel(item.asOf) : formatAsOf(item.asOf);
@@ -147,7 +150,7 @@ export default function UpdatesPanel({ onOpen }: UpdatesPanelProps) {
   const isUnavailable = Boolean(updates.error);
   // A retry after a failure also counts as loading; the note about the failure stays up meanwhile.
   const isWaiting = updates.isLoading && !isUnavailable;
-  // Signed out with nothing of the user's own to report on: no panel at all.
+  // Signed out with no property saved to report on: no panel at all.
   if (updates.source === "none" && !isWaiting && !isUnavailable && records.length === 0) return null;
 
   const list = orderUpdates(notifications, feed.items);
@@ -173,15 +176,15 @@ export default function UpdatesPanel({ onOpen }: UpdatesPanelProps) {
 
   const notificationRow = (item: Notification, key: string) => {
     const kind = NOTIFICATION_KIND[item.kind];
-    const home = item.property_id === null ? undefined : records.find((record) => record.id === item.property_id);
+    const property = item.property_id === null ? undefined : records.find((record) => record.id === item.property_id);
     // A property since removed has nothing to open. A rate change belongs to none.
-    const canOpen = home !== undefined || item.kind === "mortgage_rate";
+    const canOpen = property !== undefined || item.kind === "mortgage_rate";
     const isUnread = item.read_at === null;
     return (
       <UpdateRow
         key={key}
         kind={kind.label}
-        propertyTitle={home?.title ?? null}
+        propertyTitle={property ? withClient(property.title, property.client) : null}
         title={<>
           {item.title}
           {item.change_pct !== null && <span className="ml-2" style={{ ...TYPE.figure, fontSize: "14px", color: changeColor(item) }}>{formatSignedPercent(item.change_pct)}</span>}
@@ -192,7 +195,7 @@ export default function UpdatesPanel({ onOpen }: UpdatesPanelProps) {
         date={formatMoment(item.created_at) ?? "Date not recorded"}
         isUnread={isUnread}
         actions={(canOpen || isUnread) && <>
-          {canOpen && <TextAction onClick={() => onOpen(home?.id ?? null, kind.view)}>{kind.actionLabel}<span className="sr-only">: {item.title}</span></TextAction>}
+          {canOpen && <TextAction onClick={() => onOpen(property?.id ?? null, kind.view)}>{kind.actionLabel}<span className="sr-only">: {item.title}</span></TextAction>}
           {isUnread && <TextAction onClick={() => markRead(item)}>Mark read<span className="sr-only">: {item.title}</span></TextAction>}
         </>}
       />
@@ -203,7 +206,7 @@ export default function UpdatesPanel({ onOpen }: UpdatesPanelProps) {
     <UpdateRow
       key={key}
       kind={FEED_LABEL[item.kind]}
-      propertyTitle={item.propertyTitle}
+      propertyTitle={withClient(item.propertyTitle, records.find((record) => record.id === item.propertyId)?.client)}
       title={item.title}
       detail={item.detail}
       whyItMatters={item.whyItMatters}
@@ -223,21 +226,21 @@ export default function UpdatesPanel({ onOpen }: UpdatesPanelProps) {
     >
       {isUnavailable && (
         <div className="mb-4">
-          <UnavailableState what="Your alerts">
-            {isNotSwitchedOn(updates.error) ? "Alerts watch homes saved to an account, so the sample has none." : "Alerts from the server could not be read right now."}{" "}
+          <UnavailableState what="The alerts">
+            {isNotSwitchedOn(updates.error) ? "Alerts watch properties saved to your account." : "Alerts from the server could not be read right now."}{" "}
             {list.length > 0 ? "What this browser remembers is listed below." : "Nothing is shown in their place."}
           </UnavailableState>
         </div>
       )}
-      {isListPending && <Skeleton label="Loading your updates" variant="rows" rows={3} />}
+      {isListPending && <Skeleton label="Loading the updates" variant="rows" rows={3} />}
       {list.length === 0 && !isListPending && !isUnavailable && (
         <EmptyState title="Nothing has changed yet">
-          Values, rents and local asking prices are compared with your earlier updates when you open the workspace. Scenarios, plans and reports you save appear here too.
+          Values, rents and local asking prices are compared with earlier updates when you open the workspace. Scenarios, renovation plans and reports you save appear here too.
         </EmptyState>
       )}
       {list.length > 0 && (
         <>
-          {isWaiting && <p role="status" className="mb-3" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Loading your alerts…</p>}
+          {isWaiting && <p role="status" className="mb-3" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Loading the alerts…</p>}
           <ul id={LIST_ID}>
             <AnimatePresence initial={false}>
               {shown.map((entry) => (entry.type === "notification" ? notificationRow(entry.notification, entry.key) : feedRow(entry.item, entry.key)))}
@@ -249,7 +252,7 @@ export default function UpdatesPanel({ onOpen }: UpdatesPanelProps) {
             </button>
           )}
           <div className="mt-3">
-            <SourceNote>From your last update and from what this browser remembers. Rent and market items cover the open property only.</SourceNote>
+            <SourceNote>From the last update and from what this browser remembers. Rent and market items cover the open property only.</SourceNote>
           </div>
         </>
       )}

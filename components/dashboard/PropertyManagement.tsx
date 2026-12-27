@@ -69,7 +69,7 @@ function RemoveDialog({ name, isBusy, isRemoving, onRemove, onKeep }: RemoveDial
           </>
         }
       >
-        <span id={textId}>Its figures and history are deleted, and this cannot be undone.</span>
+        <span id={textId}>Its figures and history are deleted, and this cannot be undone. A client or listing it belongs to stays, without the property.</span>
       </Notice>
     </div>
   );

@@ -350,7 +350,7 @@ export function SourceLine({ source, asOf = null, limitation = null, isDemo = fa
   );
 }
 
-export const DEMO_NOTICE_TEXT = "These figures are made up for the sample home. Connecting a property replaces them with its own data.";
+export const DEMO_NOTICE_TEXT = "These figures are made up for the sample property. Connecting a property replaces them with its own data.";
 
 interface DemoNoticeProps {
   /** One calm sentence. Defaults to DEMO_NOTICE_TEXT. */

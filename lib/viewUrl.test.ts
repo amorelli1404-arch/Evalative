@@ -1,9 +1,9 @@
 import { describe, expect, test } from "vitest";
 import { WORKSPACE_ANCHORS, WORKSPACE_SECTIONS } from "./workspaceNav";
-import { DECISION_PARAM, VIEW_PARAM, buildViewHref, buildViewSearch, decisionFromSearch, hasViewParam, viewFromSearch } from "./viewUrl";
+import { DECISION_PARAM, VIEW_PARAM, buildViewHref, buildViewSearch, decisionFromSearch, hasViewParam, viewFromSearch, sellerChoiceFromSearch } from "./viewUrl";
 
 describe("viewFromSearch", () => {
-  test("opens the dashboard home when the query string names no view", () => {
+  test("opens the Dashboard when the query string names no view", () => {
     expect(viewFromSearch("")).toEqual({ view: "home", anchor: null });
     expect(viewFromSearch("?utm_source=mail")).toEqual({ view: "home", anchor: null });
   });
@@ -18,6 +18,12 @@ describe("viewFromSearch", () => {
 
   test("follows an old key to the view that now holds it, with its anchor", () => {
     expect(viewFromSearch("?view=metrics")).toEqual({ view: "financial", anchor: WORKSPACE_ANCHORS.metrics });
+  });
+
+  test("opens both seller answers for an old link to buying or refinancing", () => {
+    for (const id of ["rent_vs_buy", "refinance", "all", "nonsense"]) expect(sellerChoiceFromSearch(`?view=capital_decision&decision=${id}`), id).toBe("all");
+    expect(sellerChoiceFromSearch("?view=capital_decision&decision=sell_vs_rent")).toBe("sell_vs_rent");
+    expect(viewFromSearch("?view=affordability").view).toBe("overview");
   });
 
   test("falls back to home for an unknown, empty or hostile value", () => {

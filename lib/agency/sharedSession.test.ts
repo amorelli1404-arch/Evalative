@@ -1,0 +1,166 @@
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { ApiError } from "../api/client";
+import type { AgencyApi, RecordState } from "../api/agency";
+import { EMPTY_CLIENT, addClient, clientsKey, parseClients } from "../clients";
+import { FOLLOW_UPS_KEY } from "../followUps";
+import { MONTHLY_REPORTS_KEY } from "../personalSlots";
+import { arrivalOf, hasOtherAccount, inBatches, readBrowserWork, receiptOf, removableKeys, withOwnHomes } from "./browserImport";
+import { SharedSession } from "./sharedSession";
+
+type Api = Pick<AgencyApi, "listRecords" | "saveRecords">;
+
+/** The rules of routes/agency_records.py in memory: one version count, and a change must name the version it was made on. */
+function fakeServer() {
+  const records = new Map<string, RecordState>();
+  let version = 0;
+  let failure: Error | null = null;
+  const api: Api = {
+    listRecords: async (_agencyId, after) => {
+      if (failure) throw failure;
+      const found = Array.from(records.values()).filter((record) => record.version > after).sort((a, b) => a.version - b.version);
+      return { records: found, next_after: Math.max(after, ...found.map((record) => record.version)), has_more: false };
+    },
+    saveRecords: async (_agencyId, changes) => {
+      if (failure) throw failure;
+      return {
+        results: changes.map(({ kind, key, data, base_version }) => {
+          const id = `${kind}/${key}`;
+          const now = records.get(id);
+          const isLive = now !== undefined && now.data !== null;
+          if (isLive ? now.version !== base_version : base_version !== null) return { version: null, current: now ?? null, refused: null };
+          version += 1;
+          records.set(id, { kind, key, version, created_at: now?.created_at ?? new Date(version).toISOString(), data });
+          return { version, current: null, refused: null };
+        }),
+      };
+    },
+  };
+  return { api, records, failWith: (error: Error | null) => { failure = error; } };
+}
+
+function fakeBrowser(values: Record<string, string> = {}) {
+  const map = new Map(Object.entries(values));
+  return { getItem: (key: string) => map.get(key) ?? null, setItem: (key: string, value: string) => void map.set(key, value), removeItem: (key: string) => void map.delete(key), map };
+}
+
+async function openFor(accountId: string, api: Api) {
+  const browser = fakeBrowser();
+  const heard: string[] = [];
+  const session = new SharedSession({ accountId, agencyId: "a1", api, browser, onRemoteChange: (keys) => heard.push(...keys) });
+  await session.open();
+  const read = () => parseClients(session.getItem(clientsKey(accountId)));
+  const write = (clients: ReturnType<typeof read>) => session.setItem(clientsKey(accountId), JSON.stringify(clients));
+  return { session, browser, heard, read, write };
+}
+
+const added = (list: ReturnType<typeof parseClients>, name: string, id: string) => addClient(list, { ...EMPTY_CLIENT, name }, id, new Date("2026-12-27T10:00:00Z"));
+
+describe("the agency's shared records", () => {
+  beforeEach(() => { vi.useFakeTimers(); });
+  afterEach(() => { vi.useRealTimers(); });
+
+  test("a colleague sees what was added, and changes to different details of one client are both kept", async () => {
+    const server = fakeServer();
+    const ann = await openFor("ann", server.api);
+    ann.write(added(ann.read(), "Rivera", "one"));
+    await ann.session.sync();
+    const ben = await openFor("ben", server.api);
+    expect(ben.read().map((client) => client.name)).toEqual(["Rivera"]);
+
+    ann.write(ann.read().map((client) => ({ ...client, phone: "555-010-0199" })));
+    ben.write(ben.read().map((client) => ({ ...client, email: "r@example.com" })));
+    await ann.session.sync();
+    await ben.session.sync();
+    await ann.session.sync();
+
+    expect(ann.read()[0]).toMatchObject({ phone: "555-010-0199", email: "r@example.com" });
+    expect(ben.read()).toEqual(ann.read());
+    expect(ann.heard).toContain(clientsKey("ann"));
+    expect(ann.browser.map.size).toBe(0);
+  });
+
+  test("a change made without a connection is counted, kept, and sent once it is back", async () => {
+    const server = fakeServer();
+    const ann = await openFor("ann", server.api);
+    server.failWith(new Error("offline"));
+    ann.write(added(ann.read(), "Rivera", "one"));
+    await ann.session.sync();
+    expect(ann.session.getStatus()).toMatchObject({ unsaved: 1 });
+    expect(ann.session.getStatus().problem).not.toBeNull();
+
+    server.failWith(null);
+    await vi.advanceTimersByTimeAsync(3_100);
+    expect(ann.session.getStatus()).toMatchObject({ unsaved: 0, problem: null });
+    expect(server.records.size).toBe(1);
+  });
+
+  test("somebody who was removed keeps nothing of the agency's", async () => {
+    const server = fakeServer();
+    const ann = await openFor("ann", server.api);
+    ann.write(added(ann.read(), "Rivera", "one"));
+    await ann.session.sync();
+    server.failWith(new ApiError(403, "Not a member."));
+    await ann.session.sync();
+    expect(ann.session.getStatus().isEnded).toBe(true);
+    expect(ann.read()).toEqual([]);
+    expect(ann.browser.map.size).toBe(0);
+  });
+
+  test("only the person's own work is taken from the browser, which keeps its copy", () => {
+    const own = JSON.stringify(added([], "Rivera", "one"));
+    const other = JSON.stringify(added([], "Somebody else's", "two"));
+    const browser = fakeBrowser({ [clientsKey("ann")]: own, [clientsKey("ben")]: other });
+    const work = readBrowserWork(browser, { accountId: "ann", agencyId: "a1", lookedUpIds: [], isBrowserShared: false, chosenIds: new Set() });
+    expect(work.records.map(({ kind, data }) => [kind, data.name])).toEqual([["client", "Rivera"]]);
+    expect(browser.getItem(clientsKey("ann"))).toBe(own);
+    expect(inBatches(Array.from({ length: 450 }, () => work.records[0])).map((batch) => batch.length)).toEqual([200, 200, 50]);
+  });
+
+  test("the only copy of something is never counted as brought in", () => {
+    const month = (homeId: string) => JSON.stringify([{ accountId: "ann", month: "2026-11", updatedAt: "2026-11-30T00:00:00Z", homes: [{ id: homeId }] }]);
+    const task = JSON.stringify([{ id: "t1", text: "Call the seller", dueOn: null, propertyId: null, isDone: false }]);
+    const notesKey = "evalative.report.notes.v1:home-1";
+    const browser = fakeBrowser({ [MONTHLY_REPORTS_KEY]: month("home-1"), [notesKey]: "My notes", [FOLLOW_UPS_KEY]: task, [clientsKey("ben")]: "[]" });
+    const isBrowserShared = hasOtherAccount(Array.from(browser.map.keys()), "ann");
+    const work = readBrowserWork(browser, { accountId: "ann", agencyId: "a1", lookedUpIds: ["home-1"], isBrowserShared, chosenIds: new Set() });
+    // Another account used this browser, so the task may be theirs: it is asked about, not taken.
+    expect(work.unsure.map(({ label }) => label)).toEqual(["Call the seller"]);
+    expect(work.records.map(({ key }) => key)).toEqual([`${MONTHLY_REPORTS_KEY}~2026-11`, notesKey]);
+
+    // The agency has a report of that month and notes on that home already, both a colleague's.
+    const [report, notes] = work.records;
+    const theirs = { ...report.data, homes: [{ id: "home-2" }] };
+    const held = [theirs, { text: "A colleague's notes" }];
+    const arrivals = work.records.map((record, index) => arrivalOf(record, held[index], new Set()));
+    expect(arrivals).toEqual(["waiting", "apart"]);
+    expect(removableKeys(work.records, arrivals)).toEqual([]);
+
+    const merged = withOwnHomes(report, theirs);
+    expect(merged.homes).toEqual([{ id: "home-2" }, { id: "home-1" }]);
+    expect(arrivalOf(report, merged, new Set())).toBe("arrived");
+    // Once in, a colleague may change it without it counting as missing.
+    expect(arrivalOf(notes, { text: "changed since" }, new Set([receiptOf(notes)]))).toBe("arrived");
+  });
+
+  test("two people's notes and two saved reports are both kept, and a page that failed is asked for again", async () => {
+    const server = fakeServer();
+    const [notesKey, reportKey] = ["evalative.report.notes.v1:home-1", "evalative.propertyReport.v1:home-1"];
+    const ann = await openFor("ann", server.api);
+    const ben = await openFor("ben", server.api);
+    ann.session.setItem(notesKey, "Roof is new.");
+    ann.session.setItem(reportKey, JSON.stringify([{ version: 1, by: "ann" }]));
+    ben.session.setItem(notesKey, "Seller moves in May.");
+    ben.session.setItem(reportKey, JSON.stringify([{ version: 1, by: "ben" }]));
+    await ann.session.sync();
+    server.failWith(new Error("offline"));
+    await ben.session.sync();
+    server.failWith(null);
+    await ben.session.sync();
+    await ann.session.sync();
+
+    expect(ann.session.getItem(notesKey)).toBe("Seller moves in May.\n\nRoof is new.");
+    expect(JSON.parse(ann.session.getItem(reportKey) ?? "")).toEqual(expect.arrayContaining([{ version: 1, by: "ann" }, { version: 2, by: "ben" }]));
+    expect(ben.session.getStatus().clash).not.toBeNull();
+    expect(ben.session.getStatus().unsaved).toBe(0);
+  });
+});

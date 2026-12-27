@@ -3,9 +3,9 @@
 /**
  * components/dashboard/monitoring/useMonitoringData.ts
  *
- * Each home joined with its dated values, its events and what the user chose
- * to see. This browser's storage is read after mount, and again when the
- * homes, an entry or a setting change here or in another tab.
+ * Each property joined with its client, its dated values, its events and what
+ * the agent chose to see. This browser's storage is read after mount, and
+ * again when the properties, an entry or a setting change here or in another tab.
  */
 
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -29,7 +29,7 @@ const NO_WATCHES: readonly WatchKey[] = [];
 export interface HomeMonitor extends MonitoredHome {
   record: PropertyRecord;
   value: HomeValue;
-  /** Every dated value, also when the user turned the value off. */
+  /** Every dated value, also when the value is turned off. */
   history: ValuePoint[];
   hidden: readonly WatchKey[];
 }
@@ -78,6 +78,7 @@ export function useMonitoringData(): MonitoringData {
         return {
           id: record.id,
           title: record.title,
+          client: record.client,
           record,
           hidden,
           history,

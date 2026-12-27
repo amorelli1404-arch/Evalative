@@ -1,4 +1,6 @@
 import type { Page } from "@playwright/test";
+import type { AssumptionKey } from "../lib/assumptionStorage";
+import { DECISION_FIGURES } from "../lib/decisionFigures";
 import { FIELD_TERMS } from "../lib/fieldTerms";
 import { glossaryEntry } from "../lib/glossary";
 import { expect, isMobileProject, openFigures, test } from "./fixtures";
@@ -81,18 +83,21 @@ test("the keyboard opens it, and Escape closes it and nothing else", async ({ pa
   await page.keyboard.press("Escape");
   expect(await escapes()).toBe(1);
   await page.keyboard.press("Tab");
-  await expect(content(page).getByLabel("Years you would keep it", { exact: true })).toBeFocused();
+  await expect(content(page).getByLabel("Years your client would keep it", { exact: true })).toBeFocused();
 });
 
-test("both forms explain the same words", async ({ page }, info) => {
+test("every form explains the same words", async ({ page }, info) => {
   test.skip(isMobileProject(info), "a phone shows one group of the inputs at a time");
   await page.goto(INVESTMENT, { waitUntil: "load" });
   await openFolds(page);
   for (const { question } of Object.values(FIELD_TERMS)) await expect(mark(page, question)).toBeVisible();
   await page.goto("/demo-dashboard-max?view=capital_decision&decision=all", { waitUntil: "load" });
-  await openFigures(page, "Edit the figures all four share");
+  await openFigures(page, "Edit the figures both answers share");
   await openFolds(page);
-  for (const { question } of Object.values(FIELD_TERMS)) await expect(mark(page, question)).toBeVisible();
+  const { essential, advanced } = DECISION_FIGURES.sell_vs_rent;
+  const asked = Object.entries(FIELD_TERMS).filter(([key]) => [...essential, ...advanced].includes(key as AssumptionKey));
+  expect(asked.length).toBeGreaterThan(0);
+  for (const [, { question }] of asked) await expect(mark(page, question)).toBeVisible();
 });
 
 test.describe("on a small phone", () => {
@@ -133,7 +138,7 @@ test.describe("on a small phone", () => {
     });
     expect(reach.width).toBeGreaterThanOrEqual(MIN_TOUCH_PX);
     expect(reach.height).toBeGreaterThanOrEqual(MIN_TOUCH_PX);
-    const input = content(page).getByLabel("Years you would keep it", { exact: true });
+    const input = content(page).getByLabel("Years your client would keep it", { exact: true });
     await input.click({ position: { x: 150, y: 4 } });
     await expect(input).toBeFocused();
     await expect(tooltip(page)).toHaveCount(0);

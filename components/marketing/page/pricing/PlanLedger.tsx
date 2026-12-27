@@ -3,11 +3,11 @@
 // "Compare every feature": one plain table. The names and prices of the plans
 // stay in view under the site's header while one reads down the lines.
 //
-// Phones have room for one plan at a time. Three radio buttons choose it, and
+// Phones have room for one plan at a time. Two radio buttons choose it, and
 // CSS alone does the rest (pricing-page.css, :has), so it works without
-// JavaScript; a browser that can't do that shows the three columns.
+// JavaScript; a browser that can't do that shows both columns.
 //
-// Every value is in the HTML in words. Where three columns stand side by side,
+// Every value is in the HTML in words. Where the columns stand side by side,
 // "Included" and "Not included" are drawn as a check mark and a short line.
 
 import Link from "next/link";
@@ -19,21 +19,21 @@ import { PLANS, type Plan } from "../../plans/data";
 type Row = { feature: string } & Record<Plan["id"], boolean>;
 
 const ROWS: Row[] = [
-  { feature: "A clear answer for our sample home", free: true, pro: true, max: true },
-  ...(isApiConfigured() ? [{ feature: "One home looked up by its address", free: true, pro: true, max: true }] : []),
-  { feature: "The reason, and the math behind it", free: true, pro: true, max: true },
-  { feature: "Full dashboard for a home", free: false, pro: true, max: true },
-  { feature: "Your own numbers, for up to 12 homes", free: false, pro: true, max: true },
-  { feature: "Monthly costs and rental income", free: false, pro: true, max: true },
-  { feature: whenServiceIsOn("Similar homes nearby", "Similar homes (example prices)"), free: false, pro: true, max: true },
-  { feature: "Try out different numbers", free: false, pro: true, max: true },
-  { feature: whenServiceIsOn("Neighborhood facts", "Neighborhood facts (example figures)"), free: false, pro: true, max: true },
-  { feature: "A check of what you can afford", free: false, pro: true, max: true },
-  { feature: "Kitchen cost planner, with a summary for contractors", free: false, pro: true, max: true },
-  { feature: "A report to print or save as a PDF", free: false, pro: true, max: true },
-  { feature: "Four big decisions, including refinancing", free: false, pro: false, max: true },
-  { feature: "Renovation costs, brought up to date", free: false, pro: false, max: true },
-  { feature: "What if mortgage rates change?", free: false, pro: false, max: true },
+  { feature: "A clear answer for our sample home", free: true, max: true },
+  ...(isApiConfigured() ? [{ feature: "One home looked up by its address", free: true, max: true }] : []),
+  { feature: "The reason, and the math behind it", free: true, max: true },
+  { feature: "Full dashboard for a home", free: false, max: true },
+  { feature: "Your own numbers, for up to 12 homes", free: false, max: true },
+  { feature: "Monthly costs and rental income", free: false, max: true },
+  { feature: whenServiceIsOn("Similar homes nearby", "Similar homes (example prices)"), free: false, max: true },
+  { feature: "Try out different numbers", free: false, max: true },
+  { feature: whenServiceIsOn("Neighborhood facts", "Neighborhood facts (example figures)"), free: false, max: true },
+  { feature: "A check of what you can afford", free: false, max: true },
+  { feature: "Kitchen cost planner, with a summary for contractors", free: false, max: true },
+  { feature: "A report to print or save as a PDF", free: false, max: true },
+  { feature: "Four big decisions, including refinancing", free: false, max: true },
+  { feature: "Renovation costs, brought up to date", free: false, max: true },
+  { feature: "What if mortgage rates change?", free: false, max: true },
 ];
 
 function Value({ value }: { value: boolean }) {
@@ -58,7 +58,7 @@ export default function PlanLedger() {
           <p className="lede">
             A check mark means it&apos;s part of the plan. Need just one answer? Ask for a <Link href="/property-report">one-time report</Link>. Work with
             clients? See <Link href="/contact-sales">Real Estate Professionals</Link>.
-            {isApiConfigured() ? " Until paid plans open, a free account opens the full dashboard for the one home it looks up." : null}
+            {isApiConfigured() ? " Until Evalative Max opens, a free account opens the full dashboard for the one home it looks up." : null}
           </p>
         </div>
 
@@ -67,7 +67,7 @@ export default function PlanLedger() {
             <legend className="sr-only">Show one plan</legend>
             {PLANS.map((p) => (
               <label key={p.id} htmlFor={`compare-${p.id}`}>
-                <input id={`compare-${p.id}`} type="radio" name="compare-plan" value={p.id} defaultChecked={p.id === "pro"} className="sr-only" />
+                <input id={`compare-${p.id}`} type="radio" name="compare-plan" value={p.id} defaultChecked={p.id === "max"} className="sr-only" />
                 <span>
                   {p.name} <span>{p.price}</span>
                 </span>
@@ -76,7 +76,7 @@ export default function PlanLedger() {
           </fieldset>
 
           <table>
-            <caption className="sr-only">What the Free, Pro and Max plans include.</caption>
+            <caption className="sr-only">What the Free and Evalative Max plans include.</caption>
             <thead>
               <tr>
                 <th scope="col">

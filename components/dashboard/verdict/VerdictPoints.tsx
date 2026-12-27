@@ -69,7 +69,7 @@ const MAIN_SHOWN = 3;
 
 interface RisksCardProps {
   points: VerdictPoint[];
-  /** Null until a price is entered: a grade on the starting figure would not be about this home. */
+  /** Null until a price is entered: a grade on the starting figure would not be about this property. */
   grade: RiskGrade | null;
   onNavigate: (tab: TabKey) => void;
 }
@@ -93,11 +93,11 @@ export function RisksCard({ points, grade, onNavigate }: RisksCardProps) {
         <Disclosure isOpenInPrint summary={`${rest.length} more`}><PointList points={rest} tone="warning" onNavigate={onNavigate} /></Disclosure>
       )}
       {grade === null ? (
-        <p className="mt-3" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Risk is graded once the asking price is entered.</p>
+        <p className="mt-3" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Risk is graded once the list price is entered.</p>
       ) : (
         <Disclosure summary="How the risk grade is worked out">
-          Five signs are checked: monthly cash flow below zero, net income under 1.20x the mortgage payments (<Term term="dscr">debt cover</Term>), an asking
-          price more than 3% above the estimated value, a loan above 80% of the price (<Term term="ltv">loan size</Term>), and no
+          Five signs are checked: monthly cash flow below zero, net income under 1.20x the mortgage payments (<Term term="dscr">DSCR</Term>), a list
+          price more than 3% above the estimated value, a loan above 80% of the price (<Term term="ltv">loan-to-value</Term>), and no
           allowance for empty months (<Term term="vacancyAllowance">what this means</Term>). Each adds one point, or two when severe. Two points is Moderate,
           five is High. These thresholds are Evalative&apos;s own judgment, not a market standard, and the grade does not change the
           verdict score.

@@ -285,7 +285,7 @@ export default function Entrance({ children }: { children: ReactNode }) {
               <div ref={welcomeRef} className={styles.moment}>
                 <div className={styles.arrive}>
                   <h1>Welcome{isReady && name ? `, ${name}` : ""}</h1>
-                  <p>Your homes, what they are worth and what they earn, all under one roof.</p>
+                  <p>Your clients, their properties and your listings, all under one roof.</p>
                   <div className={styles.actions}>
                     <button type="button" onClick={play} className={styles.enter}>Come inside</button>
                     <span className={styles.hint}>or scroll</span>
@@ -294,7 +294,7 @@ export default function Entrance({ children }: { children: ReactNode }) {
               </div>
               <div ref={figuresRef} className={`${styles.moment} ${styles.figures}`} style={{ opacity: 0 }}>
                 <h2>Every figure has a source.</h2>
-                <p>Value, equity, rent and the local market. Estimates are marked as estimates, and what is not known says so.</p>
+                <p>Value, comparables, rent and the local market. Estimates are marked as estimates, and what is not known says so.</p>
               </div>
               <div ref={doorRef} className={`${styles.moment} ${styles.door}`} style={{ opacity: 0 }}>
                 <h2>Your dashboard is just inside.</h2>

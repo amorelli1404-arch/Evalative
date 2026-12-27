@@ -6,10 +6,10 @@
  * The workspace's signature graphic: every piece of valuation evidence on
  * one price scale, a lane each, with its exact figure beside it --
  *   - the estimated market value and the range the model gave with it,
- *   - the range the included comparables imply for this size of home,
- *   - the asking price, whose line runs through every lane, so it is plain
+ *   - the range the included comparables imply for this size of property,
+ *   - the list price, whose line runs through every lane, so it is plain
  *     whether it falls inside a range or outside it.
- * The scale is never bent. When the asking price is far from everything
+ * The scale is never bent. When the list price is far from everything
  * else the evidence is drawn a second time on a scale of its own, and the
  * chart says so. Evidence that is missing is named, never filled in.
  */
@@ -134,20 +134,20 @@ function Axis({ ticks, children }: { ticks: AxisTick[]; children?: ReactNode }) 
 /** The answer in words, above the picture of it. */
 function Difference({ amount, percent, evidence }: { amount: number | null; percent: number | null; evidence: ValuationEvidence }) {
   if (amount === null || percent === null) {
-    return <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>There is no estimate to compare the asking price with yet.</p>;
+    return <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>There is no estimate to compare the list price with yet.</p>;
   }
-  // Neither of these is a real asking price, so there is no difference to report.
-  if (evidence.isPriceFromValuation) return <p style={{ ...TYPE.body, color: COLORS.ink }}>The price here is the valuation filled in. Enter the real asking price to see the difference.</p>;
-  if (evidence.isStartingPrice) return <p style={{ ...TYPE.body, color: COLORS.ink }}>The price here is a starting figure. Enter the asking price to see how it compares.</p>;
+  // Neither of these is a real list price, so there is no difference to report.
+  if (evidence.isPriceFromValuation) return <p style={{ ...TYPE.body, color: COLORS.ink }}>The price here is the valuation filled in. Enter the real list price to see the difference.</p>;
+  if (evidence.isStartingPrice) return <p style={{ ...TYPE.body, color: COLORS.ink }}>The price here is a starting figure. Enter the list price to see how it compares.</p>;
   const isLevel = Math.abs(percent) < LEVEL_WITHIN_PERCENT;
   const isUpside = amount > 0;
   const color = isLevel ? COLORS.ink : isUpside ? COLORS.moss : COLORS.clay;
   return (
     <p className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
-      <span className="tabular-nums" style={{ ...TYPE.figureLarge, color }}>{isLevel ? "Level with asking" : formatEstimate(Math.abs(roundEstimate(amount)))}</span>
+      <span className="tabular-nums" style={{ ...TYPE.figureLarge, color }}>{isLevel ? "Level with the list price" : formatEstimate(Math.abs(roundEstimate(amount)))}</span>
       {!isLevel && (
         <span style={{ ...TYPE.body, color: COLORS.ink }}>
-          {isUpside ? "potential upside" : "potential downside"}: the estimate is {formatPercent(Math.abs(percent))} {isUpside ? "above" : "below"} the asking price.
+          {isUpside ? "potential upside" : "potential downside"}: the estimate is {formatPercent(Math.abs(percent))} {isUpside ? "above" : "below"} the list price.
         </span>
       )}
     </p>
@@ -166,11 +166,11 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
   const closeRef = useRef<HTMLDivElement>(null);
   const close = useActiveMark<MarkKey>(closeRef);
 
-  const estimateLabel = usingRealAvm ? "Estimated market value" : "Similar homes estimate";
+  const estimateLabel = usingRealAvm ? "Estimated market value" : "Comparables estimate";
   const rangeText = rangeLow !== null && rangeHigh !== null ? `${formatCurrency(rangeLow)} to ${formatCurrency(rangeHigh)}` : null;
   const estimateDetail = rangeText ?? (usingRealAvm ? "No range returned with it" : "A range needs a connected property");
   const compText = compRange ? `${formatCompactCurrency(compRange.low)} to ${formatCompactCurrency(compRange.high)}` : "None included";
-  const compDetail = compRange ? `From ${compRange.count} similar home${compRange.count === 1 ? "" : "s"}` : "Include one to see its range";
+  const compDetail = compRange ? `From ${compRange.count} comparable${compRange.count === 1 ? "" : "s"}` : "Include one to see its range";
 
   const estimateMark = (point: number | null, low: number | null, high: number | null): Mark | null =>
     point === null || estimatedValue === null ? null : {
@@ -179,20 +179,20 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
     };
   const compMark = (low: number | null, high: number | null): Mark | null =>
     low === null || high === null || !compRange ? null : {
-      key: "comparables", point: null, band: { low, high }, color: COLORS.forest, title: "Similar homes suggest", value: `${formatCurrency(compRange.low)} to ${formatCurrency(compRange.high)}`,
-      note: `${compDetail}, each price per square foot applied to this home's size`,
+      key: "comparables", point: null, band: { low, high }, color: COLORS.forest, title: "Comparables suggest", value: `${formatCurrency(compRange.low)} to ${formatCurrency(compRange.high)}`,
+      note: `${compDetail}, each price per square foot applied to this property's size`,
     };
-  // A home kept in this browser also has sample comparables, but its own price is one the user typed.
+  // A property kept in this browser also has sample comparables, but its own price is one the user typed.
   const isSamplePrice = evidence.isSampleData && askingPrice === DEFAULT_ASSUMPTIONS.homeValue;
-  const askingMark: Mark = { key: "asking", point: spectrum.askingPct, band: null, color: COLORS.ink, title: "Asking price", value: formatCurrency(askingPrice), note: evidence.isPriceFromValuation ? "Filled in from the valuation" : evidence.isStartingPrice ? "A starting figure, not entered yet" : isSamplePrice ? "The sample property's price" : "The price you entered" };
+  const askingMark: Mark = { key: "asking", point: spectrum.askingPct, band: null, color: COLORS.ink, title: "List price", value: formatCurrency(askingPrice), note: evidence.isPriceFromValuation ? "Filled in from the valuation" : evidence.isStartingPrice ? "A starting figure, not entered yet" : isSamplePrice ? "The sample property's price" : "The price you entered" };
 
   return (
     <figure className="m-0">
       <Difference amount={spectrum.deltaAmount} percent={spectrum.deltaPercent} evidence={evidence} />
-      <div ref={rootRef} {...main.containerProps} className="mt-4 flex flex-col gap-3 md:gap-0" role="group" aria-label="The asking price next to the value estimates">
+      <div ref={rootRef} {...main.containerProps} className="mt-4 flex flex-col gap-3 md:gap-0" role="group" aria-label="The list price next to the value estimates">
         <Lane mark={estimateMark(spectrum.estimatePct, spectrum.rangeLowPct, spectrum.rangeHighPct)} askingPct={spectrum.askingPct} active={main} width={trackWidth} emptyText="No estimate yet" label={estimateLabel} value={estimatedValue === null ? "Not available" : formatEstimate(estimatedValue)} detail={estimateDetail} />
-        <Lane mark={compMark(spectrum.compLowPct, spectrum.compHighPct)} askingPct={spectrum.askingPct} active={main} width={trackWidth} emptyText="No similar homes included" label="Similar homes suggest" value={compText} detail={compDetail} />
-        <Lane mark={askingMark} askingPct={spectrum.askingPct} active={main} width={trackWidth} emptyText="" label="Asking price" value={formatCurrency(askingPrice)} detail={askingMark.note} />
+        <Lane mark={compMark(spectrum.compLowPct, spectrum.compHighPct)} askingPct={spectrum.askingPct} active={main} width={trackWidth} emptyText="No comparables included" label="Comparables suggest" value={compText} detail={compDetail} />
+        <Lane mark={askingMark} askingPct={spectrum.askingPct} active={main} width={trackWidth} emptyText="" label="List price" value={formatCurrency(askingPrice)} detail={askingMark.note} />
         <Axis ticks={axisTicks(spectrum.domainMin, spectrum.domainMax)}><div ref={trackRef} className="absolute inset-0" /></Axis>
       </div>
 
@@ -200,17 +200,17 @@ export default function ValuationSpectrum({ evidence }: { evidence: ValuationEvi
         <div className="mt-6 pt-5" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
           <p style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>A closer look at the estimates</p>
           <p className="mb-3" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-            The asking price is so far from the estimate that the ranges are hard to tell apart above. Here they are again, closer up. The asking price is off this scale.
+            The list price is so far from the estimate that the ranges are hard to tell apart above. Here they are again, closer up. The list price is off this scale.
           </p>
-          <div ref={closeRef} {...close.containerProps} className="flex flex-col gap-3 md:gap-0" role="group" aria-label="Valuation evidence on its own price scale, without the asking price">
+          <div ref={closeRef} {...close.containerProps} className="flex flex-col gap-3 md:gap-0" role="group" aria-label="Valuation evidence on its own price scale, without the list price">
             <Lane mark={estimateMark(closeUp.estimatePct, closeUp.rangeLowPct, closeUp.rangeHighPct)} askingPct={null} active={close} width={trackWidth} emptyText="No estimate yet" label={estimateLabel} value={estimatedValue === null ? "Not available" : formatEstimate(estimatedValue)} detail={estimateDetail} />
-            <Lane mark={compMark(closeUp.compLowPct, closeUp.compHighPct)} askingPct={null} active={close} width={trackWidth} emptyText="No similar homes included" label="Similar homes suggest" value={compText} detail={compDetail} />
+            <Lane mark={compMark(closeUp.compLowPct, closeUp.compHighPct)} askingPct={null} active={close} width={trackWidth} emptyText="No comparables included" label="Comparables suggest" value={compText} detail={compDetail} />
             <Axis ticks={axisTicks(closeUp.domainMin, closeUp.domainMax)} />
           </div>
         </div>
       )}
       <figcaption className="mt-3" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-        The dashed line is the asking price and the diamond is the estimate. {rangeText ? "The bands are the ranges that the valuation model and the similar homes give." : "The band is the range the similar homes suggest."}
+        The dashed line is the list price and the diamond is the estimate. {rangeText ? "The bands are the ranges that the valuation model and the comparables give." : "The band is the range the comparables suggest."}
       </figcaption>
     </figure>
   );

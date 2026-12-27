@@ -1,9 +1,9 @@
 /**
  * lib/monthlyReport/compare.ts
  *
- * What differs between two monthly reports. A price the user edited is their
- * change, never the market's, and an estimate is never compared with a price
- * the user entered.
+ * What differs between two monthly reports. An edited price is somebody's
+ * change, never the market's, and an estimate is never compared with an
+ * entered price.
  */
 
 import { formatSignedPercent } from "../chartScale";
@@ -26,7 +26,7 @@ export interface MonthComparison {
   notCompared: string[];
   addedHomes: string[];
   removedHomes: string[];
-  /** Same homes, and no change in value, rent, equity or cash flow. */
+  /** Same properties, and no change in value, rent, equity or cash flow. */
   isUnchanged: boolean;
 }
 
@@ -61,8 +61,8 @@ function estimateMove(from: number, to: number, format: (value: number) => strin
 function valueWords(isOwn: boolean): FigureWords {
   return isOwn
     ? {
-        changed: (from, to) => `You changed the price from ${dollars(from)} to ${dollars(to)}.`,
-        appeared: (to) => `You entered a price: ${dollars(to)}.`,
+        changed: (from, to) => `The entered price was changed from ${dollars(from)} to ${dollars(to)}.`,
+        appeared: (to) => `A price was entered: ${dollars(to)}.`,
         gone: () => "There is no entered price any more.",
       }
     : {
@@ -75,8 +75,8 @@ function valueWords(isOwn: boolean): FigureWords {
 function rentWords(isOwn: boolean): FigureWords {
   return isOwn
     ? {
-        changed: (from, to) => `You changed the rent from ${dollars(from)} to ${dollarsPerMonth(to)}.`,
-        appeared: (to) => `You entered a rent: ${dollarsPerMonth(to)}.`,
+        changed: (from, to) => `The entered rent was changed from ${dollars(from)} to ${dollarsPerMonth(to)}.`,
+        appeared: (to) => `A rent was entered: ${dollarsPerMonth(to)}.`,
         gone: () => "There is no entered rent any more.",
       }
     : {
@@ -87,7 +87,7 @@ function rentWords(isOwn: boolean): FigureWords {
 }
 
 function resultWords(name: string, isOwn: boolean, format: (value: number) => string): FigureWords {
-  const label = isOwn ? `${name} on your figures` : `Estimated ${name.toLowerCase()}`;
+  const label = isOwn ? `${name} on the entered figures` : `Estimated ${name.toLowerCase()}`;
   return {
     changed: (from, to) => `${label} went from ${format(from)} to ${format(to)}.`,
     appeared: (to) => `${label} can now be worked out: ${format(to)}.`,
@@ -106,7 +106,7 @@ function homeChanges(before: HomeSnapshot, after: HomeSnapshot): HomeChange[] {
     ["rent", describeFigure(before.monthlyRent, after.monthlyRent, rentWords(isOwn))],
     // Equity follows the value, so it has the same basis problem.
     ["equity", isMixed ? null : describeFigure(before.equity, after.equity, resultWords("Equity", isOwn, dollars))],
-    ["cashFlow", describeFigure(before.monthlyCashFlow, after.monthlyCashFlow, resultWords("Money left", isOwn, dollarsPerMonth))],
+    ["cashFlow", describeFigure(before.monthlyCashFlow, after.monthlyCashFlow, resultWords("Cash flow", isOwn, dollarsPerMonth))],
   ];
   return lines.flatMap(([kind, text]) => (text === null ? [] : [{ homeId: after.id, homeTitle: after.title, kind, text }]));
 }
@@ -119,7 +119,7 @@ export function compareMonthlyReports(previous: MonthlyReport, current: MonthlyR
   const changes = pairs.flatMap(({ before, after }) => homeChanges(before, after));
   const notCompared = pairs
     .filter(({ before, after }) => hasMixedBasis(before, after))
-    .map(({ after }) => `${after.title}: one report holds an estimate and the other a price you entered, so the two are not compared.`);
+    .map(({ after }) => `${after.title}: one update holds an estimate and the other an entered price, so the two are not compared.`);
   const titlesOnlyIn = (report: MonthlyReport, other: MonthlyReport) => report.homes.filter((home) => !other.homes.some((entry) => entry.id === home.id)).map((home) => home.title);
   const addedHomes = titlesOnlyIn(current, previous);
   const removedHomes = titlesOnlyIn(previous, current);

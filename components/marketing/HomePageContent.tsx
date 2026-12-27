@@ -45,7 +45,7 @@ const Light = memo(LightLayer);
  * product; numbers come from the array order in chapters/chapters.ts):
  *   cover (Hero)     Los Angeles at first light, unnumbered, with the status line
  *   1 independence   ChIndependence  Long Beach at dusk, who we are, the comparison
- *   2 pricing        ChPricing       three plans on one sheet
+ *   2 pricing        ChPricing       the plans on one sheet
  *   3 decisions      ChDecisions     four tall photographs, a sample answer behind each (#demo)
  *   4 dashboard      ChDashboard     three pages of the real sample dashboard
  *   5 flight         ChFlight        one large button: the 3D flight, a page of its own

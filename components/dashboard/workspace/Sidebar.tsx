@@ -16,9 +16,10 @@ import { Fragment, useEffect, useId, useState, type ReactNode } from "react";
 import { isStepEntryView, stepOfView, visitedStepKeys } from "../../../lib/analysisPath";
 import { isSameQuery } from "../../../lib/propertyQuery";
 import { MAX_PINNED, togglePinned } from "../../../lib/workspacePrefs";
-import { groupViews, sectionsFor, viewOf, type WorkspaceSection, type WorkspaceView, type WorkspaceViewGroup } from "../../../lib/workspaceNav";
+import { groupViews, listedViews, viewOf, WORKSPACE_SECTIONS, type WorkspaceSection, type WorkspaceView, type WorkspaceViewGroup } from "../../../lib/workspaceNav";
 import BrandWordmark from "../../BrandWordmark";
-import type { DashboardTier, TabKey } from "../PremiumDashboard";
+import { useAgencyIdentity } from "../agency/useAgencyIdentity";
+import type { TabKey } from "../PremiumDashboard";
 import { MARKER_MOVE } from "../motion";
 import Avatar from "../personal/Avatar";
 import { StatusDot } from "../states";
@@ -38,7 +39,6 @@ interface SidebarProps {
   isCollapsed: boolean;
   activeSection: WorkspaceSection;
   activeView: TabKey;
-  tier: DashboardTier;
   visitedViews: readonly string[];
   openProperty: OpenPropertyLabel;
   onSelect: (tab: TabKey) => void;
@@ -52,9 +52,6 @@ function Marker({ place }: { place: string }) {
     <motion.span layoutId="ws-view-marker" layoutDependency={place} aria-hidden="true" className="absolute inset-0 -z-10" style={{ backgroundColor: COLORS.accentSoft, borderRadius: "var(--ws-radius)" }} transition={MARKER_MOVE} />
   );
 }
-
-/** Left out of the list while the row at the foot of the sidebar has the same name. With a name typed in, that row carries the name instead. */
-const PROFILE_VIEW = "profile";
 
 /** Icons sit on one line whether the sidebar is open or a rail, so nothing jumps when it changes width. */
 const ICON_INSET_PX = 14;
@@ -82,7 +79,7 @@ function Row({ icon, label, isCurrent = false, isStrong = false, isCollapsed = f
       aria-current={isCurrent ? "page" : undefined}
       aria-expanded={isExpanded}
       data-guide={icon === "print" ? "print" : undefined}
-      className={`ws-nav-item relative isolate w-full min-w-0 h-10 flex items-center text-left text-[14px] ${icon ? "gap-3" : "gap-2 pr-1"}`}
+      className={`ws-nav-item relative isolate w-full min-w-0 h-11 flex items-center text-left text-[14px] ${icon ? "gap-3" : "gap-2 pr-1"}`}
       style={{ fontFamily: TYPE.body.fontFamily, paddingLeft: ICON_INSET_PX, paddingRight: icon ? 12 : undefined, borderRadius: "var(--ws-radius)", color: isStrong ? COLORS.ink : COLORS.inkMuted, fontWeight: isStrong ? 600 : 500 }}
     >
       {markerPlace && <Marker place={markerPlace} />}
@@ -105,7 +102,7 @@ function PinButton({ view, label }: { view: TabKey; label: string }) {
       title={isFull ? `You can pin ${MAX_PINNED} tools` : isPinned ? "Unpin" : "Pin to the top"}
       disabled={isFull}
       onClick={() => updatePrefs((current) => ({ ...current, pinned: togglePinned(current.pinned, view) }))}
-      className="ws-pin absolute right-1.5 top-2 h-6 w-6 flex items-center justify-center"
+      className="ws-pin absolute right-0 top-0 h-11 w-8 flex items-center justify-center"
       style={{ color: isPinned ? COLORS.accent : COLORS.inkFaint, borderRadius: "var(--ws-radius)" }}
     >
       <Icon name="pin" size={13} />
@@ -150,9 +147,9 @@ function Shortcuts({ activeView, onSelect }: Pick<SidebarProps, "activeView" | "
   );
 }
 
-type ViewRowProps = Pick<SidebarProps, "activeView" | "tier" | "onSelect"> & { view: WorkspaceView; hasBeenOpened: boolean };
+type ViewRowProps = Pick<SidebarProps, "activeView" | "onSelect"> & { view: WorkspaceView; hasBeenOpened: boolean };
 
-function ViewRow({ view, hasBeenOpened, activeView, tier, onSelect }: ViewRowProps) {
+function ViewRow({ view, hasBeenOpened, activeView, onSelect }: ViewRowProps) {
   const { prefs } = useWorkspace();
   const isCurrent = view.key === activeView;
   return (
@@ -163,8 +160,7 @@ function ViewRow({ view, hasBeenOpened, activeView, tier, onSelect }: ViewRowPro
         isStrong={isCurrent}
         markerPlace={isCurrent ? `${activeView}/view` : undefined}
         trailing={
-          <span className="flex items-center gap-2" style={{ marginRight: prefs.pinned.includes(view.key) ? 26 : view.maxOnly || hasBeenOpened ? 4 : 0 }}>
-            {view.maxOnly && <span style={{ ...TYPE.caption, color: tier === "max" ? COLORS.accent : COLORS.inkFaint }}>Max</span>}
+          <span className="flex items-center gap-2" style={{ marginRight: prefs.pinned.includes(view.key) ? 30 : hasBeenOpened ? 4 : 0 }}>
             {hasBeenOpened && <><StatusDot color={COLORS.moss} size={5} /><span className="sr-only"> (opened)</span></>}
           </span>
         }
@@ -193,9 +189,7 @@ function ViewGroup({ group, activeView, children }: { group: WorkspaceViewGroup;
   );
 }
 
-function Sections({ activeSection, activeView, tier, visitedViews, onSelect, isCollapsed }: SidebarProps) {
-  const { name } = useProfile();
-  const { prefs } = useWorkspace();
+function Sections({ activeSection, activeView, visitedViews, onSelect, isCollapsed }: SidebarProps) {
   const openedSteps = visitedStepKeys(visitedViews);
   const isOpened = (key: string) => {
     const step = isStepEntryView(key) ? stepOfView(key) : null;
@@ -204,17 +198,18 @@ function Sections({ activeSection, activeView, tier, visitedViews, onSelect, isC
   return (
     <nav aria-label="Workspace sections" data-guide="navigation">
       <ul className="flex flex-col gap-0.5">
-        {sectionsFor(prefs.role, activeSection.key).map((section) => {
+        {WORKSPACE_SECTIONS.map((section) => {
           const isActive = section.key === activeSection.key;
-          const hasViews = section.views.length > 1;
+          const views = listedViews(section);
+          const hasViews = views.length > 1;
           const isOpen = isActive && hasViews && !isCollapsed;
           return (
             <li key={section.key}>
               <Row icon={section.key} label={section.label} isCollapsed={isCollapsed} isStrong={isActive} isCurrent={isActive && !hasViews} isExpanded={hasViews && !isCollapsed ? isActive : undefined} markerPlace={isActive && !isOpen ? activeView : undefined} onClick={() => onSelect(section.views[0].key)} />
               {isOpen && (
                 <ul data-guide="views" className="ws-enter mt-0.5 mb-2 pl-1.5 flex flex-col gap-0.5" style={{ marginLeft: ICON_INSET_PX + 8, borderLeft: `1px solid ${COLORS.hairline}` }}>
-                  {groupViews(section.views.filter((view) => name !== null || view.key !== PROFILE_VIEW)).map((group) => {
-                    const rows = group.views.map((view) => <ViewRow key={view.key} view={view} hasBeenOpened={isOpened(view.key)} activeView={activeView} tier={tier} onSelect={onSelect} />);
+                  {groupViews(views).map((group) => {
+                    const rows = group.views.map((view) => <ViewRow key={view.key} view={view} hasBeenOpened={isOpened(view.key)} activeView={activeView} onSelect={onSelect} />);
                     return group.label === null ? <Fragment key={group.views[0].key}>{rows}</Fragment> : <ViewGroup key={group.label} group={group} activeView={activeView}>{rows}</ViewGroup>;
                   })}
                 </ul>
@@ -230,18 +225,17 @@ function Sections({ activeSection, activeView, tier, visitedViews, onSelect, isC
 /** The logo, or its first letter's worth of it on the collapsed rail. */
 function Brand({ isCollapsed }: { isCollapsed: boolean }) {
   return (
-    <Link href="/" aria-label="Evalative home" className="shrink-0 flex items-center h-10 mb-4 overflow-hidden" style={{ paddingLeft: ICON_INSET_PX - 1 }}>
+    <Link href="/" aria-label="Evalative home" className="shrink-0 flex items-center h-11 mb-4 overflow-hidden" style={{ paddingLeft: ICON_INSET_PX - 1 }}>
       {isCollapsed ? <span className="block overflow-hidden" style={{ width: 20 }}><BrandWordmark height={26} onDark alt="" /></span> : <BrandWordmark height={27} onDark alt="" />}
     </Link>
   );
 }
 
-/** Whose workspace this is, by their full name; opens their profile. */
-function Identity({ tier, isCollapsed, isCurrent, onOpen }: { tier: DashboardTier; isCollapsed: boolean; isCurrent: boolean; onOpen: () => void }) {
+/** Whose workspace this is: the agent and their agency; opens the settings. */
+function Identity({ isCollapsed, isCurrent, onOpen }: { isCollapsed: boolean; isCurrent: boolean; onOpen: () => void }) {
   const { name, photoUrl } = useProfile();
-  const title = name ?? "Your settings";
-  // The dashboard that is open, not a plan someone has: the samples open without one.
-  const tierLabel = tier === "max" ? "Max dashboard" : "Pro dashboard";
+  const { branding } = useAgencyIdentity();
+  const title = name ?? branding?.contact_name ?? "Agent and agency details";
   return (
     <button
       type="button"
@@ -252,12 +246,12 @@ function Identity({ tier, isCollapsed, isCurrent, onOpen }: { tier: DashboardTie
       className="ws-nav-item w-full min-w-0 shrink-0 flex items-center gap-3 text-left h-[52px] pr-2"
       style={{ paddingLeft: ICON_INSET_PX - 8, borderRadius: "var(--ws-radius)", backgroundColor: isCurrent ? COLORS.accentSoft : undefined }}
     >
-      <Avatar name={name} photoUrl={photoUrl} size={34} />
+      <Avatar name={name ?? branding?.contact_name ?? null} photoUrl={photoUrl} size={34} />
       {!isCollapsed && (
         <span className="ws-nav-label min-w-0 flex-1">
           {/* A long name takes a second line rather than losing its end. */}
           <span className="line-clamp-2 text-[14px] leading-tight" style={{ fontWeight: 600, color: COLORS.ink }}>{title}</span>
-          <span className="block" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{tierLabel}</span>
+          {branding?.agency_name && <span className="block truncate" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{branding.agency_name}</span>}
           <span className="sr-only">Open your settings</span>
         </span>
       )}
@@ -266,7 +260,7 @@ function Identity({ tier, isCollapsed, isCurrent, onOpen }: { tier: DashboardTie
 }
 
 export default function Sidebar(props: SidebarProps) {
-  const { setCommandScope, canConnect, accountStatus } = useWorkspace();
+  const { setCommandScope } = useWorkspace();
   const { openProperty, isCollapsed } = props;
 
   return (
@@ -293,12 +287,10 @@ export default function Sidebar(props: SidebarProps) {
         )}
       </button>
 
-      {canConnect && accountStatus !== "signedOut" && (
-        <button type="button" onClick={props.onAddProperty} title={isCollapsed ? "Add a home" : undefined} aria-label="Add a home" className="ws-secondary w-full h-11 shrink-0 flex items-center gap-3 text-left text-[14px]" style={{ paddingLeft: ICON_INSET_PX - 1, color: COLORS.accent, borderColor: COLORS.accent }}>
-          <Icon name="plus" />
-          {!isCollapsed && <span className="ws-nav-label truncate" style={{ fontWeight: 600 }}>Add a home</span>}
-        </button>
-      )}
+      <button type="button" onClick={props.onAddProperty} title={isCollapsed ? "Analyze a property" : undefined} aria-label="Analyze a property" className="ws-secondary w-full h-11 shrink-0 flex items-center gap-3 text-left text-[14px]" style={{ paddingLeft: ICON_INSET_PX - 1, color: COLORS.accent, borderColor: COLORS.accent }}>
+        <Icon name="plus" />
+        {!isCollapsed && <span className="ws-nav-label truncate" style={{ fontWeight: 600 }}>Analyze a property</span>}
+      </button>
       <div className="shrink-0 h-4" />
 
       {/* Only the list scrolls, so printing and the account stay in view on a short window. */}
@@ -310,7 +302,7 @@ export default function Sidebar(props: SidebarProps) {
       <div className="shrink-0 pt-3">
         <Row icon="print" label="Print analysis" isCollapsed={isCollapsed} onClick={props.onPrint} />
         <div className="mt-2 pt-2" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-          <Identity tier={props.tier} isCollapsed={isCollapsed} isCurrent={props.activeView === "profile"} onOpen={() => props.onSelect("profile")} />
+          <Identity isCollapsed={isCollapsed} isCurrent={props.activeView === "profile"} onOpen={() => props.onSelect("profile")} />
         </div>
       </div>
     </aside>

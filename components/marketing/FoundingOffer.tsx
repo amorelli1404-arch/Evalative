@@ -8,7 +8,7 @@ import "./pricing.css";
 /**
  * components/marketing/FoundingOffer.tsx
  *
- * The end of the pricing chapter: the waitlist for the paid plans. It keeps the
+ * The end of the pricing chapter: the waitlist for the paid plan. It keeps the
  * inner id `founding-list` (the links in the sheet above and in the header's
  * menu point here). Nothing is charged, and no price
  * or founding-member discount is promised.
@@ -32,13 +32,13 @@ export default function FoundingOffer({ onSeePricing, className = "" }: { onSeeP
     <div ref={rootRef} id="founding-list" role="region" aria-labelledby="founding-title" className={className}>
       <div data-rise="" className="founding">
         <h3 id="founding-title" className="title founding__title">
-          Want to know <span>when Pro and Max open?</span>
+          Want to know <span>when Evalative Max opens?</span>
         </h3>
         <div>
           <p className="lede">
-            Leave your email address. We&apos;ll write to you once, on the day they go on sale.
+            Leave your email address. We&apos;ll write to you once, on the day it goes on sale.
           </p>
-          <WaitlistForm plan="general" />
+          <WaitlistForm />
           <a href="#pricing" onClick={comparePlans} className="text-link">
             Compare the plans
           </a>

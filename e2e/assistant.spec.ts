@@ -1,5 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
+import { logInAs } from "./account";
 import { expect, isMobileProject, scrollToY, test } from "./fixtures";
 
 // The assistant: ready answers to the questions people ask, and a walk through the homepage.
@@ -9,7 +10,7 @@ const panel = (page: Page) => page.getByRole("dialog", { name: "Ask a question" 
 const field = (page: Page) => page.getByRole("textbox", { name: "Your question" });
 const corner = (page: Page) => page.locator(".ask-button");
 
-/** Opens it with whatever the page offers: the link on the cover, the corner's button or the dashboard's top bar. */
+/** Opens it with whatever the page offers: the link on the cover or the corner's button. */
 async function openIt(page: Page) {
   const way = page.getByRole("button", { name: "Ask a question" }).first();
   await expect(way).toBeVisible();
@@ -35,7 +36,7 @@ test("a typed question gets its answer, a link and the next questions, and nothi
   await expect(last(page)).toContainText("Nothing today.");
   await expect(last(page)).toContainText("What does it cost?");
   await expect(last(page).getByRole("link", { name: "See the plans" })).toHaveAttribute("href", "/pricing");
-  await panel(page).getByRole("button", { name: "What do Free, Pro and Max include?" }).click();
+  await panel(page).getByRole("button", { name: "What do Free and Evalative Max include?" }).click();
   await expect(page.locator(".ask-turn")).toHaveCount(2);
   await page.waitForTimeout(500);
   expect(sent.filter((line) => /cots|include/i.test(line))).toEqual([]);
@@ -81,7 +82,9 @@ test("the keyboard opens it, Escape closes it and comes back to where it was", a
   await expect(corner(page)).toBeFocused();
 });
 
-test("the walk goes through all seven chapters and hands over to the dashboard's guide", async ({ page }) => {
+test("the walk goes through all seven chapters and hands over to the dashboard", async ({ page, context }) => {
+  // The dashboard's first page waits to hear whether somebody is logged in.
+  await logInAs(context, { name: null });
   await page.goto("/about");
   await openIt(page);
   await page.getByRole("link", { name: "Show me around" }).click();
@@ -98,20 +101,7 @@ test("the walk goes through all seven chapters and hands over to the dashboard's
   await card.getByRole("button", { name: "Next" }).click();
   await card.getByRole("link", { name: "Open the dashboard" }).click();
   await expect(page).toHaveURL(/\/demo-dashboard-max/);
-  await expect(page.getByRole("dialog", { name: "Find your way" })).toBeVisible({ timeout: 20_000 });
-});
-
-test("in the dashboard an answer opens the page it names, in the dashboard that is open", async ({ page }) => {
-  await page.goto("/demo-dashboard-pro");
-  await openIt(page);
-  await ask(page, "how do i enter my own numbers");
-  await last(page).getByRole("link", { name: "Enter my numbers" }).click();
-  await expect(page).toHaveURL(/\/demo-dashboard-pro\?view=financial$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(/investment/i);
-  // Pro has no page for this one: the Max sample does.
-  await openIt(page);
-  await ask(page, "what happens if interest rates go up");
-  await expect(last(page).getByRole("link", { name: "Open Mortgage rate changes" })).toHaveAttribute("href", "/demo-dashboard-max?view=micro_market");
+  await expect(page.locator("#workspace-content").locator("h1, h2").locator("visible=true").first()).toBeVisible({ timeout: 20_000 });
 });
 
 test("the button in the corner never lies over anything to press", async ({ page }) => {
@@ -133,7 +123,7 @@ test("the button in the corner never lies over anything to press", async ({ page
   }
 });
 
-for (const path of ["/", "/demo-dashboard-max"]) {
+for (const path of ["/", "/pricing"]) {
   test(`it can be used by everyone on ${path}`, async ({ page }) => {
     await page.goto(path);
     await openIt(page);

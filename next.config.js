@@ -9,8 +9,12 @@ const nextConfig = {
     minimumCacheTTL: 86400,
   },
   async redirects() {
-    // The drone tours that stood here before the 3D flight.
-    return ["/tours", "/tours/:path*"].map((source) => ({ source, destination: "/flight", permanent: false }));
+    return [
+      // The drone tours that stood here before the 3D flight.
+      ...["/tours", "/tours/:path*"].map((source) => ({ source, destination: "/flight", permanent: false })),
+      // Pro and Max became one plan. The rest of the address (?view=) goes along.
+      { source: "/demo-dashboard-pro", destination: "/demo-dashboard-max", permanent: true },
+    ];
   },
   async rewrites() {
     return [{ source: "/flight", destination: "/flight/index.html" }];

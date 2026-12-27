@@ -7,7 +7,7 @@
 
 const slot = (prefix: string, propertyId: string): string => `${prefix}:${encodeURIComponent(propertyId)}`;
 
-/** Renovation projects of one home. Never the sample property. */
+/** The former renovation projects of one property. No longer read; the key stays so they go when the property is removed. */
 export const renovationProjectsKey = (propertyId: string): string => slot("evalative.renovation.projects.v1", propertyId);
 /** The prices the user entered for one browser-kept home, over time. */
 export const enteredValueLogKey = (propertyId: string): string => slot("evalative.monitoring.enteredValues.v1", propertyId);
@@ -17,6 +17,9 @@ export const monitorSettingsKey = (propertyId: string): string => slot("evalativ
 /** Figures the user typed that equal the model's starting ones; see lib/enteredFigures.ts. */
 export const confirmedFiguresKey = (propertyId: string): string => slot("evalative.home.confirmedFigures.v1", propertyId);
 
+/** Figures the agent said are right as they stand; see lib/checkedFigures.ts. */
+export const checkedFiguresKey = (propertyId: string): string => slot("evalative.home.checkedFigures.v1", propertyId);
+
 /** One array of month snapshots, each holding figures of several homes. */
 export const MONTHLY_REPORTS_KEY = "evalative.monthlyReports.v1";
 
@@ -25,4 +28,4 @@ export const profileKey = (accountId: string | null): string => slot("evalative.
 /** Id of the profile photo in lib/photoStore.ts. */
 export const profilePhotoId = (accountId: string | null): string => `profile:${accountId ?? "guest"}`;
 
-export const perHomePersonalKeys = (propertyId: string): string[] => [renovationProjectsKey(propertyId), enteredValueLogKey(propertyId), monitorSettingsKey(propertyId), confirmedFiguresKey(propertyId)];
+export const perHomePersonalKeys = (propertyId: string): string[] => [renovationProjectsKey(propertyId), enteredValueLogKey(propertyId), monitorSettingsKey(propertyId), confirmedFiguresKey(propertyId), checkedFiguresKey(propertyId)];

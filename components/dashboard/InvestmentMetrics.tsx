@@ -68,16 +68,16 @@ function MetricGroup({ title, metrics, children }: MetricGroupData & { children?
 }
 
 const incomeMetrics = (metrics: InvestmentMetricsData): Metric[] => [
-  { label: "Return before costs", value: formatPercent(metrics.gross_rental_yield_pct), definition: "Annual rent ÷ current value. Before any operating costs." },
+  { label: "Gross yield", value: formatPercent(metrics.gross_rental_yield_pct), definition: "Annual rent ÷ current value. Before any operating costs." },
   {
-    label: "Return after costs",
+    label: "Net yield",
     value: formatPercent(metrics.net_rental_yield_pct),
-    definition: "Rent left after running costs ÷ current value. After operating costs, before the mortgage.",
+    definition: "Net operating income ÷ current value. After operating costs, before the mortgage.",
   },
   {
-    label: "Return without a loan",
+    label: "Cap rate",
     value: formatPercent(metrics.cap_rate_pct),
-    definition: "Worked out the same way as the return after costs, so the two always match. Investors call it the cap rate.",
+    definition: "Net operating income ÷ current value. Here that is the same sum as the net yield, so the two always match.",
   },
   {
     label: "Running costs a year",
@@ -85,7 +85,7 @@ const incomeMetrics = (metrics: InvestmentMetricsData): Metric[] => [
     definition: "Management fee, allowance for empty months, maintenance, property tax and insurance. The same figures are used everywhere else in this platform.",
   },
   {
-    label: "Rent left after running costs (NOI)",
+    label: "Net operating income (NOI)",
     value: formatCurrency(metrics.noi_annual),
     definition: "Annual rent minus annual operating expenses, before any mortgage payment.",
   },
@@ -93,23 +93,23 @@ const incomeMetrics = (metrics: InvestmentMetricsData): Metric[] => [
 
 const debtMetrics = (metrics: InvestmentMetricsData, downPaymentPct: number): Metric[] => [
   {
-    label: "Mortgage payments a year",
+    label: "Annual debt service",
     value: formatCurrency(metrics.annual_debt_service),
     definition: `A year of mortgage payments, at the ${downPaymentPct}% down payment and the mortgage rate above.`,
   },
   {
-    label: "Left over in a year",
+    label: "Annual cash flow",
     value: formatCurrency(metrics.annual_cash_flow),
-    definition: "Rent left after running costs minus a year of mortgage payments: what is left over.",
+    definition: "Net operating income minus a year of mortgage payments.",
     tone: signTone(metrics.annual_cash_flow),
   },
   {
     label: "DSCR",
-    value: metrics.dscr !== null ? metrics.dscr.toFixed(2) : "—",
-    definition: "Rent left after running costs ÷ a year of mortgage payments. Lenders typically want 1.20 or higher. Shown as — when there's no mortgage payment to divide by.",
+    value: metrics.dscr !== null ? metrics.dscr.toFixed(2) : "No loan",
+    definition: "Net operating income ÷ a year of mortgage payments. Lenders typically want 1.20 or higher. Not shown when there is no mortgage payment to divide by.",
   },
   {
-    label: "Yearly return on your cash",
+    label: "Cash-on-cash return",
     value: formatPercent(metrics.cash_on_cash_return_pct),
     definition: "Annual cash flow ÷ total cash invested (down payment + closing costs).",
   },
@@ -125,12 +125,12 @@ const holdMetrics = (metrics: InvestmentMetricsData): Metric[] => [
   {
     label: "Total return",
     value: formatPercent(metrics.total_return_pct),
-    definition: "All the money left over plus the loan paid off, as a share of the cash you put in. A rise in home prices is not counted: see the note below.",
+    definition: "All the cash flow plus the loan paid off, as a share of the cash invested. A rise in home prices is not counted: see the note below.",
   },
   {
-    label: "Average yearly return",
+    label: "Internal rate of return (IRR)",
     value: metrics.irr_pct !== null ? formatPercent(metrics.irr_pct) : "It cannot be worked out from these figures",
-    definition: "Your average return per year, counting the rent left over and what you own at the end. No rise in home prices is counted. Investors call this IRR.",
+    definition: "The average return per year, counting the cash flow and the equity at the end. No rise in home prices is counted.",
   },
 ];
 
@@ -138,13 +138,13 @@ const holdMetrics = (metrics: InvestmentMetricsData): Metric[] => [
 function Basis({ metrics, isDemo }: { metrics: InvestmentMetricsData; isDemo: boolean }) {
   const { marketData } = useConnectedProperty();
   const rateDate = formatAsOf(marketData?.mortgage_rate.current_as_of);
-  const confidence = metrics.rent_estimate_confidence !== null ? `${Math.round(metrics.rent_estimate_confidence * 100)}%` : "—";
+  const confidence = metrics.rent_estimate_confidence !== null ? `${Math.round(metrics.rent_estimate_confidence * 100)}%` : "not reported";
   return (
     <div>
       <StatGrid label="Computed from" minWidth={150}>
-        <StatTile label="Current value" detail={isDemo ? "Demo valuation, from the sample homes." : "Current computer estimate."}>{formatEstimate(metrics.current_value_used)}</StatTile>
+        <StatTile label="Current value" detail={isDemo ? "Demo valuation, from the sample comparables." : "Current computer estimate."}>{formatEstimate(metrics.current_value_used)}</StatTile>
         <StatTile label="Monthly rent" detail={isDemo ? `Demo rent estimate. Confidence ${confidence}.` : `RentCast long-term rent estimate. Confidence ${confidence}.`}>{formatCurrency(metrics.monthly_rent_used)}</StatTile>
-        <StatTile label="Mortgage rate" detail={isDemo ? "The rate in your own figures." : `Freddie Mac's average for a 30-year fixed loan${rateDate ? `, ${rateDate}` : ""}.`}>{formatPercent(metrics.mortgage_rate_used_pct)}</StatTile>
+        <StatTile label="Mortgage rate" detail={isDemo ? "The rate in your figures." : `Freddie Mac's average for a 30-year fixed loan${rateDate ? `, ${rateDate}` : ""}.`}>{formatPercent(metrics.mortgage_rate_used_pct)}</StatTile>
       </StatGrid>
       <p className="mt-2" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
         {isDemo
@@ -160,10 +160,10 @@ function MetricsPanels({ metrics, isDemo, downPaymentPct }: { metrics: Investmen
     <div className={SPACE.stack}>
       <Basis metrics={metrics} isDemo={isDemo} />
       <MetricGroup title="Rent" metrics={incomeMetrics(metrics)} />
-      <MetricGroup title="Loan and money left over" metrics={debtMetrics(metrics, downPaymentPct)} />
+      <MetricGroup title="Debt and cash flow" metrics={debtMetrics(metrics, downPaymentPct)} />
       <MetricGroup title={`Longer-term return over ${metrics.holding_period_years} years`} metrics={holdMetrics(metrics)}>
         <p className="mt-3">
-          For a projection that includes home price growth and lets you edit every figure, see Scenarios.
+          For a projection that includes home price growth and lets you edit every figure, see Best and worst cases.
         </p>
       </MetricGroup>
       <p style={{ ...TYPE.source, color: COLORS.inkMuted }}>
@@ -184,11 +184,11 @@ export default function InvestmentMetrics({ onNavigate }: PanelProps) {
 
   return (
     <div>
-      <p className="mb-4" style={{ ...TYPE.body, color: COLORS.inkMuted }}>The measures investors use, worked out from this home&apos;s value and rent estimate.</p>
+      <p className="mb-4" style={{ ...TYPE.body, color: COLORS.inkMuted }}>The measures investors use, worked out from this property&apos;s value and rent estimate.</p>
       <Card>
         {isFigureMissing ? (
           <Notice title="These measures need a value and a rent estimate">
-            At least one of them is not available for this home. We never make up a figure in its place. To work with your own rent, use Scenarios.
+            At least one of them is not available for this property. We never make up a figure in its place. To work with a rent you enter, use Best and worst cases.
           </Notice>
         ) : (
           <>

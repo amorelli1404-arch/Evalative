@@ -7,10 +7,19 @@
 
 import type { ReactNode } from "react";
 
+const HOUSE = <path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />;
+const LENS = <><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></>;
+
 const PATHS = {
-  home: <path d="M3 10.5 12 4l9 6.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z" />,
+  home: HOUSE,
+  overview: LENS,
+  dashboard: HOUSE,
   clients: <><circle cx="9" cy="8" r="3.5" /><path d="M2.5 20c.4-4 3-6 6.5-6s6.1 2 6.5 6M15.5 4.9a3.5 3.5 0 0 1 0 6.2M17.5 14.3c2.3.7 3.7 2.6 4 5.7" /></>,
-  overview: <><circle cx="11" cy="11" r="6.5" /><path d="m16 16 4.5 4.5" /></>,
+  pipeline: <><path d="M5 3v18M5 5.5h14v8H5" /><path d="M9 9.5h6" /></>,
+  valuations: <><path d="M4 11.5V4h7.5l8.5 8.5-7.5 7.5z" /><path d="M8 8v.01" /></>,
+  deals: <><rect x="5" y="3.5" width="14" height="17" rx="1.5" /><path d="M8.5 7.5h7M8.5 12v.01M12 12v.01M15.5 12v.01M8.5 16v.01M12 16v.01M15.5 16v.01" /></>,
+  listings: <><path d="M5 3v18M5 5.5h14v8H5" /><path d="M9 9.5h6" /></>,
+  settings: <><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20c.6-4 3.6-6 7.5-6s6.9 2 7.5 6" /></>,
   properties: <><rect x="3.5" y="4" width="7" height="7" rx="1" /><rect x="13.5" y="4" width="7" height="7" rx="1" /><rect x="3.5" y="14" width="7" height="6" rx="1" /><rect x="13.5" y="14" width="7" height="6" rx="1" /></>,
   market: <path d="M3.5 19.5h17M5 15l4.5-4.5 3.5 3.5L19.5 7" />,
   scenarios: <path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 4.5v5M10 14.5v5" />,

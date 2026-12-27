@@ -1,35 +1,12 @@
 import { describe, expect, test } from "vitest";
 import { addLocalProperty, localRow, type LocalProperty } from "./localPortfolio";
-import {
-  EMPTY_FIGURES_DRAFT, EMPTY_HOME_DRAFT, adjacentStep, checkFiguresDraft, checkHomeDraft, figureChanges, figuresDraftFrom, homeDraftFrom, resumedStep,
-  summariseSetup, withLivingArea, type FiguresDraft,
-} from "./onboarding";
+import { EMPTY_FIGURES_DRAFT, EMPTY_HOME_DRAFT, checkFiguresDraft, checkHomeDraft, figureChanges, figuresDraftFrom, withLivingArea, type FiguresDraft } from "./onboarding";
 import { DEFAULT_ASSUMPTIONS, type PropertyAssumptions } from "./premiumTypes";
 
 const YEAR = 2026;
 const home = (changes: Partial<PropertyAssumptions> = {}): LocalProperty =>
   addLocalProperty([], { name: "12 Oak St", location: "Austin, TX", assumptions: { ...DEFAULT_ASSUMPTIONS, ...changes } }, new Date("2026-12-01"), "a")[0];
 const figures = (changes: Partial<FiguresDraft>) => checkFiguresDraft({ ...EMPTY_FIGURES_DRAFT, ...changes }, YEAR);
-
-describe("steps", () => {
-  test("ask for finances only when a home was added, in both directions", () => {
-    expect(adjacentStep("property", 1, true)).toBe("finances");
-    expect(adjacentStep("property", 1, false)).toBe("name");
-    expect(adjacentStep("name", -1, false)).toBe("property");
-    expect(adjacentStep("finances", -1, false)).toBe("property");
-  });
-
-  test("stop at both ends, and resume where there is something to do", () => {
-    expect(adjacentStep("property", -1, false)).toBe("property");
-    expect(adjacentStep("overview", 1, true)).toBe("overview");
-    expect(resumedStep({ status: "started", step: "finances" }, false)).toBe("property");
-    expect(resumedStep({ status: "started", step: "finances" }, true)).toBe("finances");
-  });
-
-  test("an account from before the address came first starts with the address too", () => {
-    expect(resumedStep({ status: "new", step: "name" }, false)).toBe("property");
-  });
-});
 
 describe("checkHomeDraft", () => {
   test("needs a name and nothing else", () => {
@@ -44,10 +21,8 @@ describe("checkHomeDraft", () => {
     expect(Object.keys(bad.errors).sort()).toEqual(["bathrooms", "bedrooms", "livingArea", "propertyType"]);
   });
 
-  test("a size left blank goes back to the starting one and reads as blank again", () => {
+  test("a size left blank goes back to the starting one", () => {
     expect(withLivingArea({ ...DEFAULT_ASSUMPTIONS, livingAreaSqft: 900 }, null)).toEqual(DEFAULT_ASSUMPTIONS);
-    expect(homeDraftFrom(home(), {}).livingArea).toBe("");
-    expect(homeDraftFrom(home({ livingAreaSqft: 900 }), { bedrooms: 0 })).toMatchObject({ livingArea: "900", bedrooms: "0", bathrooms: "" });
   });
 });
 
@@ -91,23 +66,6 @@ describe("checkFiguresDraft", () => {
   });
 });
 
-describe("summariseSetup", () => {
-  test("reports blank figures as not entered and names what stands in for them", () => {
-    const summary = summariseSetup(home(), {});
-    expect(summary.entered).toEqual([{ label: "Location", value: "Austin, TX" }]);
-    expect(summary.missing).toEqual(expect.arrayContaining(["Price or value", "Mortgage", "Monthly rent", "Living area"]));
-    expect(summary.startingNote).toContain("$425,000");
-    expect(summary.startingNote).toContain("not about this home");
-  });
-
-  test("lists what was entered", () => {
-    const { figures: result } = figures({ value: "500000", isPaidOff: true, rent: "2900" });
-    const summary = summariseSetup(home(result), { bedrooms: 3 });
-    expect(summary.startingNote).toBeNull();
-    expect(summary.entered).toEqual(expect.arrayContaining([{ label: "Mortgage", value: "Paid off" }, { label: "Monthly rent", value: "$2,900" }, { label: "Bedrooms", value: "3" }]));
-  });
-});
-
 describe("figureChanges", () => {
   const change = (initial: FiguresDraft, edit: Partial<FiguresDraft>) => {
     const draft = { ...initial, ...edit };
@@ -134,7 +92,6 @@ describe("figureChanges", () => {
     const { figures: saved, confirmed } = change(EMPTY_FIGURES_DRAFT, { value: "425000", loanBalance: "340000", rent: "2400" });
     expect(confirmed).toEqual({ homeValue: true, monthlyRent: true, downPaymentPercent: true });
     const keys = ["homeValue", "monthlyRent", "downPaymentPercent"] as const;
-    expect(summariseSetup(home(saved), {}, keys).missing).not.toEqual(expect.arrayContaining(["Mortgage"]));
     expect(figuresDraftFrom(home(saved), {}, keys)).toMatchObject({ value: "425000", loanBalance: "340000", rent: "2400" });
   });
 

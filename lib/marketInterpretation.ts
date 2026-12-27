@@ -95,14 +95,14 @@ function readPricing(e: MarketEvidence): MarketFinding | null {
   const compValue = e.compMedianPricePerSqft * e.subjectSqft;
   if (compValue <= 0) return null;
   const gap = ((e.askingPrice - compValue) / compValue) * 100;
-  const evidence = `Asking ${pct(gap)} vs the similar homes' typical price per sq ft × this home's size`;
+  const evidence = `List price ${pct(gap)} vs the comparables' typical price per sq ft × this property's size`;
   if (gap > MARKET_RULES.pricingBandPercent) {
-    return { key: "pricing", tone: "risk", title: "Asking price is above recent similar homes", meaning: "It may be priced too high, unless this home is better than the similar homes in ways size doesn't capture.", evidence };
+    return { key: "pricing", tone: "risk", title: "List price is above recent comparables", meaning: "It may be priced too high, unless this property is better than the comparables in ways size doesn't capture.", evidence };
   }
   if (gap < -MARKET_RULES.pricingBandPercent) {
-    return { key: "pricing", tone: "positive", title: "Asking price is below recent similar homes", meaning: "It could be a good price, but check why: condition, location or a problem the similar homes don't share.", evidence };
+    return { key: "pricing", tone: "positive", title: "List price is below recent comparables", meaning: "It could be a good price, but check why: condition, location or a problem the comparables don't share.", evidence };
   }
-  return { key: "pricing", tone: "neutral", title: "Asking price is in line with similar homes", meaning: "Priced close to what similar homes nearby are listed at.", evidence };
+  return { key: "pricing", tone: "neutral", title: "List price is in line with comparables", meaning: "Priced close to what comparables nearby are listed at.", evidence };
 }
 
 function withCaution(finding: MarketFinding | null, count: number | undefined): MarketFinding | null {

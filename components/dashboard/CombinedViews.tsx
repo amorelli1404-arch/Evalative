@@ -3,17 +3,14 @@
 /**
  * components/dashboard/CombinedViews.tsx
  *
- * Sections that used to split one question across two sub-tabs -- one on
- * your own typed-in figures, one on the connected property's real data --
- * now show both on a single page: the model, then the other part behind one
- * row. Each part carries an id so that the
- * old view keys (metrics, dynamic_renovation, scenario) can still deep-link
- * to it; see VIEW_ALIASES in PremiumDashboard.
+ * Views that answer one question in two parts: the model on the figures
+ * entered, then the other part behind one row. Each part carries an id so
+ * that the old view keys (metrics, dynamic_renovation, scenario) can still
+ * deep-link to it; see WORKSPACE_VIEW_ALIASES in lib/workspaceNav.ts.
  */
 
 import { useConnectedProperty } from "./AssumptionsContext";
 import Fold from "./Fold";
-import { MaxBadge } from "./ui";
 import DynamicRenovationEngine from "./DynamicRenovationEngine";
 import InvestmentMetrics from "./InvestmentMetrics";
 import InvestmentModel from "./InvestmentModel";
@@ -23,11 +20,11 @@ import ScenarioBuilder from "./ScenarioBuilder";
 import ScenarioComparison, { SCENARIO_COMPARISON_ID } from "./ScenarioComparison";
 import { useSavedScenarios } from "./useSavedScenarios";
 import { useOpenProperty } from "./workspace/useOpenProperty";
-import { COLORS, FONT_FAMILY, SPACE } from "./theme";
+import { SPACE } from "./theme";
 import type { PanelProps } from "./PremiumDashboard";
 import { WORKSPACE_ANCHORS } from "../../lib/workspaceNav";
 
-/** Remounts a model when another home opens, so slider ranges and stress tests do not carry over. */
+/** Remounts a model when another property opens, so slider ranges and stress tests do not carry over. */
 function useHomeKey(): string {
   return useOpenProperty().id ?? "sample";
 }
@@ -45,28 +42,21 @@ export function InvestmentAnalysisView(props: PanelProps) {
   return (
     <>
       <InvestmentModel key={homeKey} {...props} />
-      <Fold id={WORKSPACE_ANCHORS.metrics} className="mt-4" title={isSynced ? "This property’s live data" : "For investors: more measures"} detail="Net income, how far the rent covers the loan, and total return, from the value and rent estimate">
+      <Fold id={WORKSPACE_ANCHORS.metrics} className="mt-4" title={isSynced ? "This property’s live data" : "More return measures"} detail="Net operating income, debt coverage and total return, from the value and rent estimate">
         <InvestmentMetrics {...props} />
       </Fold>
     </>
   );
 }
 
-/** Renovation: national recoup rates on your costs, then (Max) the same projects at today's construction costs. */
+/** Work before listing: national recoup rates on the costs entered, then the same projects at today's construction costs. */
 export function RenovationView(props: PanelProps) {
   return (
     <>
-      <RenovationROI onNavigate={props.onNavigate} />
-      {props.tier === "max" ? (
-        <Fold id={WORKSPACE_ANCHORS.costAdjusted} className="mt-2" title="Renovation at today’s prices" detail="The same projects at today’s construction costs, from the government’s cost indexes" badge={<MaxBadge />}>
-          <DynamicRenovationEngine {...props} />
-        </Fold>
-      ) : (
-        <p id={WORKSPACE_ANCHORS.costAdjusted} className="ws-anchor mt-10 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-          Max adjusts these projects for today&apos;s construction costs, using the government cost index.{" "}
-          <a href="/pricing" className="ws-link" style={{ color: COLORS.ink }}>Compare plans</a>
-        </p>
-      )}
+      <RenovationROI />
+      <Fold id={WORKSPACE_ANCHORS.costAdjusted} className="mt-2" title="The same work at today’s costs" detail="What each project costs now compared with 2024, from the government’s construction cost indexes">
+        <DynamicRenovationEngine {...props} />
+      </Fold>
     </>
   );
 }
@@ -79,11 +69,11 @@ export function ReturnScenariosView() {
     <>
       <InvestmentScenarioSimulator key={homeKey} scenarios={saved.scenarios} />
       <div className={`mt-2 ${SPACE.folds}`}>
-        <Fold id={WORKSPACE_ANCHORS.whatIf} title="What if rates, rent or empty months change?" detail="Try a worse case. Your own figures stay as they are">
+        <Fold id={WORKSPACE_ANCHORS.whatIf} title="What if rates, rent or vacancy change?" detail="Test a worse case. The figures you entered stay as they are">
           <ScenarioBuilder key={homeKey} onSave={saved.save} />
         </Fold>
         {/* A browser that refuses to keep a plan says so in here, so it opens then. */}
-        <Fold id={SCENARIO_COMPARISON_ID} isOpen={saved.storageWarning !== null} title="Save and compare plans" detail={saved.scenarios.length === 0 ? "Keep these numbers under a name, change something and see both side by side" : `${saved.scenarios.length} saved for this property`}>
+        <Fold id={SCENARIO_COMPARISON_ID} isOpen={saved.storageWarning !== null} title="Save and compare plans" detail={saved.scenarios.length === 0 ? "Save these figures under a name, change something and see both side by side" : `${saved.scenarios.length} saved for this property`}>
           <ScenarioComparison saved={saved} />
         </Fold>
       </div>

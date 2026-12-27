@@ -126,17 +126,17 @@ export interface ScenarioMetric {
 }
 
 export const SCENARIO_METRICS: ScenarioMetric[] = [
-  { key: "monthlyCashFlow", label: "Money left each month", unit: "currencyPerMonth", higherIsBetter: true, isHeadline: true },
+  { key: "monthlyCashFlow", label: "Monthly cash flow", unit: "currencyPerMonth", higherIsBetter: true, isHeadline: true },
   { key: "totalCashInvested", label: "Total cash invested", unit: "currency", higherIsBetter: false, isHeadline: true },
-  { key: "expectedAnnualReturnPercent", label: "Yearly return on your cash", unit: "percent", higherIsBetter: true, isHeadline: true },
-  { key: "equityAtEndOfHold", label: "The part you own when you sell", unit: "currency", higherIsBetter: true, isHeadline: true },
-  { key: "projectedOutcome", label: "Expected profit", unit: "currency", higherIsBetter: true, isHeadline: true },
-  { key: "totalReturnPercent", label: "Total return by the time you sell", unit: "percent", higherIsBetter: true, isHeadline: false },
-  { key: "projectedValueAtExit", label: "Expected value when you sell", unit: "currency", higherIsBetter: true, isHeadline: false },
-  { key: "netSaleProceedsAtExit", label: "Money left from the sale", unit: "currency", higherIsBetter: true, isHeadline: false },
-  { key: "breakevenYears", label: "Years for rent to pay your cash back", unit: "years", higherIsBetter: false, isHeadline: false },
-  { key: "grossYieldPercent", label: "Return before costs", unit: "percent", higherIsBetter: true, isHeadline: false },
-  { key: "dscr", label: "Mortgage covered by rent", unit: "ratio", higherIsBetter: true, isHeadline: false },
+  { key: "expectedAnnualReturnPercent", label: "Cash-on-cash return", unit: "percent", higherIsBetter: true, isHeadline: true },
+  { key: "equityAtEndOfHold", label: "Equity at sale", unit: "currency", higherIsBetter: true, isHeadline: true },
+  { key: "projectedOutcome", label: "Projected profit", unit: "currency", higherIsBetter: true, isHeadline: true },
+  { key: "totalReturnPercent", label: "Total return at sale", unit: "percent", higherIsBetter: true, isHeadline: false },
+  { key: "projectedValueAtExit", label: "Projected value at sale", unit: "currency", higherIsBetter: true, isHeadline: false },
+  { key: "netSaleProceedsAtExit", label: "Net sale proceeds", unit: "currency", higherIsBetter: true, isHeadline: false },
+  { key: "breakevenYears", label: "Payback from rent", unit: "years", higherIsBetter: false, isHeadline: false },
+  { key: "grossYieldPercent", label: "Gross yield", unit: "percent", higherIsBetter: true, isHeadline: false },
+  { key: "dscr", label: "DSCR", unit: "ratio", higherIsBetter: true, isHeadline: false },
 ];
 
 // ---------------------------------------------------------------------------
@@ -201,7 +201,7 @@ export interface ScenarioColumn {
 }
 
 export const LIVE_SCENARIO_ID = "live";
-export const LIVE_SCENARIO_NAME = "Your figures now";
+export const LIVE_SCENARIO_NAME = "Current figures";
 
 /** The live assumptions as the first column, then each saved scenario compared against it. */
 export function buildScenarioComparison(current: PropertyAssumptions, saved: NamedScenario[]): ScenarioColumn[] {

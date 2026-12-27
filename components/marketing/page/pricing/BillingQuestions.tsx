@@ -13,7 +13,7 @@ import { toggleSmoothly } from "./accordion";
 const BILLING_FAQ: { question: string; answer: string }[] = [
   {
     question: "Will I be charged today?",
-    answer: "No. You can't buy Pro or Max yet. You can open both dashboards for free, without a credit card or an account.",
+    answer: "No. You can't buy Evalative Max yet. You can open the sample dashboard for free, without a credit card or an account.",
   },
   {
     question: "Is there anything to cancel?",
@@ -21,7 +21,7 @@ const BILLING_FAQ: { question: string; answer: string }[] = [
   },
   {
     question: "How do I get a one-time report?",
-    answer: `Ask for one on its page and tell us what you are deciding. A report is ${REPORT_PRICE}. You can't pay for it on this site: we reply by email and agree on everything first.`,
+    answer: `Ask for one on its page and tell us what you are deciding. A report covers one home and costs ${REPORT_PRICE}. You can't pay for it on this site: we reply by email and agree on everything first.`,
   },
   {
     question: "Can I compare more than one home?",

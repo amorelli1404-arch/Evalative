@@ -1,42 +1,13 @@
 import { describe, expect, test } from "vitest";
 import { DEFAULT_PROPERTY_QUERY } from "./propertyQuery";
-import {
-  DEFAULT_LAYOUT, DEFAULT_PREFS, HOME_WIDGET_KEYS, MAX_PINNED, MAX_SAVED_VIEWS, addSavedView, moveWidget, normaliseLayout, parsePrefs, placeWidgets,
-  saveViewError, showWidget, togglePinned, toggleWidget, visibleWidgets, type SavedPropertyView,
-} from "./workspacePrefs";
-
-describe("layouts", () => {
-  test("each default lists every section exactly once", () => {
-    Object.values(DEFAULT_LAYOUT).forEach((layout) => expect([...layout.order].sort()).toEqual([...HOME_WIDGET_KEYS].sort()));
-  });
-  test("a stored layout drops unknown and repeated sections and gains the missing ones", () => {
-    const layout = normaliseLayout({ order: ["market", "nope", "market", "portfolio"], hidden: ["market", 3] }, "owner");
-    expect(layout.order.slice(0, 2)).toEqual(["market", "portfolio"]);
-    expect([...layout.order].sort()).toEqual([...HOME_WIDGET_KEYS].sort());
-    expect(layout.hidden).toEqual(["market", "followUps", "clients"]);
-  });
-  test("moving stops at both ends and hiding is reversible", () => {
-    const layout = DEFAULT_LAYOUT.owner;
-    expect(moveWidget(layout, layout.order[0], -1)).toBe(layout);
-    expect(moveWidget(layout, "properties", -1).order.slice(0, 2)).toEqual(["properties", "portfolio"]);
-    expect(visibleWidgets(toggleWidget(layout, "market"))).not.toContain("market");
-    expect(toggleWidget(toggleWidget(layout, "market"), "market")).toEqual(layout);
-    expect(showWidget(toggleWidget(layout, "market"), "market")).toEqual(layout);
-    expect(showWidget(layout, "market")).toBe(layout);
-  });
-});
-
-test("half sections pair up, and one without a partner takes the full row", () => {
-  const placed = placeWidgets(["attention", "updates", "market", "properties", "research"]);
-  expect(placed.map((widget) => widget.isWide)).toEqual([false, false, true, true, true]);
-});
+import { DEFAULT_PREFS, MAX_PINNED, MAX_SAVED_VIEWS, addSavedView, overStored, parsePrefs, saveViewError, togglePinned, type SavedPropertyView } from "./workspacePrefs";
 
 test("pins toggle, ignore unknown views and stop at the limit", () => {
   expect(togglePinned(["rental"], "rental")).toEqual([]);
   expect(togglePinned([], "nope")).toEqual([]);
   const full = ["valuation", "cma", "financial", "rental", "compare", "simulator"];
   expect(full).toHaveLength(MAX_PINNED);
-  expect(togglePinned(full, "kitchen")).toEqual(full);
+  expect(togglePinned(full, "clients")).toEqual(full);
 });
 
 describe("saved views", () => {
@@ -53,8 +24,11 @@ describe("parsePrefs", () => {
   test("damaged storage gives the defaults", () => {
     [null, "", "{", "[]", "4"].forEach((raw) => expect(parsePrefs(raw)).toEqual(DEFAULT_PREFS));
   });
-  test("reads back what was stored", () => {
-    const prefs = { ...DEFAULT_PREFS, role: "agency" as const, pinned: ["rental"], isSidebarCollapsed: true, savedViews: [{ id: "1", name: "A", query: DEFAULT_PROPERTY_QUERY }] };
-    expect(parsePrefs(JSON.stringify(prefs))).toEqual(prefs);
+  test("reads back what was stored, and leaves the role and layouts of an old record stored but unread", () => {
+    const prefs = { ...DEFAULT_PREFS, pinned: ["rental"], isSidebarCollapsed: true, savedViews: [{ id: "1", name: "A", query: DEFAULT_PROPERTY_QUERY }] };
+    const old = { role: "owner", layouts: { owner: { order: ["market"], hidden: [] } } };
+    const stored = overStored(JSON.stringify(old), prefs);
+    expect(parsePrefs(stored)).toEqual(prefs);
+    expect(JSON.parse(stored)).toMatchObject(old);
   });
 });

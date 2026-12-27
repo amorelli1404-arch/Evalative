@@ -684,10 +684,10 @@ html:not(.js) .header-menu {
   opacity: 1;
 }
 
-/* Pricing: three columns between hairlines. */
+/* Pricing: a column for each plan, between hairlines. */
 .nav-plans {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(2, 1fr);
   gap: 0;
   flex: 1;
   padding-bottom: 24px;

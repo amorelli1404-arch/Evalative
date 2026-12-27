@@ -465,7 +465,7 @@ describe("describeErrorResponse", () => {
 
   it("never sends somebody to buy a plan when the account is full", () => {
     const answer = describeErrorResponse(402, '{"detail":"Your current plan allows 1 property. Upgrade your subscription to add more."}');
-    expect(answer).toBe("Your account already has all the homes it can look up. Remove one to add another, or save a home with your own numbers.");
+    expect(answer).toBe("Your account already has all the properties it can look up. Remove one to add another, or save a property with its own figures.");
   });
 
   it("falls back to a plain sentence when the detail is a list or the body is not JSON", () => {

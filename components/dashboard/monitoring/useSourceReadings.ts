@@ -3,9 +3,9 @@
 /**
  * components/dashboard/monitoring/useSourceReadings.ts
  *
- * The latest reading from each source for one home, with its date. A home
- * kept in this browser has only what the user saved. For a synced home the
- * rent, market and rate readings are requested for the open home alone, and
+ * The latest reading from each source for one property, with its date. One kept
+ * in this browser has only what the agent saved. For a synced property the
+ * rent, market and rate readings are requested for the open one alone, and
  * the sample's demo figures are never used.
  */
 
@@ -30,7 +30,7 @@ export interface SourceReading {
 
 export interface SourceReadings {
   readings: SourceReading[];
-  /** A synced home that is not open: only its valuation is known here. */
+  /** A synced property that is not open: only its valuation is known here. */
   needsOpening: boolean;
   /** Asks again for what could not be read; null when nothing failed. */
   retry: (() => void) | null;
@@ -52,10 +52,10 @@ function ownReadings(home: HomeMonitor, savedAt: string | null): SourceReading[]
   const { value, asOf } = home.value;
   const rent = enteredRentOf(home.record);
   return [
-    { watch: "value", label: "Price you entered", source: "entered", value: value === null ? null : formatCurrency(value), asOf: value === null ? null : asOf, note: "Not entered yet" },
+    { watch: "value", label: "Entered price", source: "entered", value: value === null ? null : formatCurrency(value), asOf: value === null ? null : asOf, note: "Not entered yet" },
     // Only the date of the last save is known, and that save may have changed something else.
-    { watch: "rent", label: "Rent you entered", source: "entered", value: rent === null ? null : `${formatCurrency(rent)} per month`, asOf: null, note: "Not entered yet" },
-    { watch: "assumptions", label: "All your figures for this home", source: "entered", value: "Last saved", asOf: savedAt },
+    { watch: "rent", label: "Entered rent", source: "entered", value: rent === null ? null : `${formatCurrency(rent)} per month`, asOf: null, note: "Not entered yet" },
+    { watch: "assumptions", label: "All figures for this property", source: "entered", value: "Last saved", asOf: savedAt },
   ];
 }
 
@@ -65,7 +65,7 @@ function valuationReading(home: HomeMonitor, valuedAt: string | null): SourceRea
   return { watch: "value", label: "Computer estimate", source: "valuation", value: value === null ? null : formatCurrency(value), asOf: value === null ? null : valuedAt, note };
 }
 
-/** The open synced home's readings. Not meaningful while another home, or the sample, is open. */
+/** The open synced property's readings. Not meaningful while another one, or the sample, is open. */
 function useConnectedReadings() {
   const { propertyId, property, marketData, marketDataError, loadError, retryLoad } = useConnectedProperty();
   const intelligence = useMarketIntelligenceSource();
@@ -99,7 +99,7 @@ function useConnectedReadings() {
     },
     {
       watch: "comparables",
-      label: "Similar listings",
+      label: "Comparables",
       source: "comparables",
       value: marketData ? `${marketData.comparables.length} from the last update` : null,
       asOf: marketData ? property?.last_synced_at ?? null : null,

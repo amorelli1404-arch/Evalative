@@ -7,7 +7,7 @@ import "./pricing.css";
 /**
  * components/marketing/WaitlistForm.tsx
  *
- * Email waitlist for the paid plans. Where the emails are stored has not
+ * Email waitlist for the paid plan. Where the emails are stored has not
  * been decided yet, so the form only accepts emails once
  * NEXT_PUBLIC_WAITLIST_ENDPOINT is set (any service that accepts a JSON
  * POST, e.g. a Formspree form URL). Until then nothing is shown, here or by
@@ -22,12 +22,11 @@ const ENDPOINT = process.env.NEXT_PUBLIC_WAITLIST_ENDPOINT || "";
 
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 
-type Plan = "pro" | "max" | "general";
 type State = "idle" | "sending" | "done" | "error";
 
-const PLAN_NAME: Record<Plan, string> = { pro: "Pro", max: "Max", general: "Pro and Max" };
+const PLAN = { id: "max", name: "Evalative Max" } as const;
 
-export default function WaitlistForm({ plan }: { plan: Plan }) {
+export default function WaitlistForm() {
   const id = useId();
   const inputId = `${id}-email`;
   const noteId = `${id}-note`;
@@ -42,8 +41,7 @@ export default function WaitlistForm({ plan }: { plan: Plan }) {
     return (
       <div className="waitlist">
         <p role="status" className="waitlist__done">
-          You&apos;re on the {plan === "general" ? "" : `${PLAN_NAME[plan]} `}waitlist. We&apos;ll email you once, when {PLAN_NAME[plan]}{" "}
-          {plan === "general" ? "open" : "opens"}.
+          You&apos;re on the waitlist. We&apos;ll email you once, when {PLAN.name} opens.
         </p>
       </div>
     );
@@ -61,7 +59,7 @@ export default function WaitlistForm({ plan }: { plan: Plan }) {
       const res = await fetch(ENDPOINT, {
         method: "POST",
         headers: { "Content-Type": "application/json", Accept: "application/json" },
-        body: JSON.stringify({ email: value, plan }),
+        body: JSON.stringify({ email: value, plan: PLAN.id }),
       });
       if (!res.ok) throw new Error(String(res.status));
       setState("done");
@@ -80,7 +78,7 @@ export default function WaitlistForm({ plan }: { plan: Plan }) {
         void send();
       }}
     >
-      <label htmlFor={inputId}>{plan === "general" ? "Email address" : `Email for ${PLAN_NAME[plan]} launch updates`}</label>
+      <label htmlFor={inputId}>Email address</label>
       <div className="waitlist__line">
         <input
           id={inputId}
@@ -102,7 +100,7 @@ export default function WaitlistForm({ plan }: { plan: Plan }) {
           aria-describedby={[error ? errId : "", noteId].filter(Boolean).join(" ")}
         />
         <button type="submit" disabled={state === "sending"} className={button.className} style={button.style}>
-          <span>{state === "sending" ? "Joining…" : plan === "general" ? "Join the waitlist" : `Join the ${PLAN_NAME[plan]} waitlist`}</span>
+          <span>{state === "sending" ? "Joining…" : "Join the waitlist"}</span>
         </button>
       </div>
       {error ? (
@@ -116,7 +114,7 @@ export default function WaitlistForm({ plan }: { plan: Plan }) {
         </p>
       ) : null}
       <p id={noteId} className="waitlist__note">
-        We&apos;ll only email you about Evalative&apos;s paid plans. See our{" "}
+        We&apos;ll only email you about {PLAN.name}. See our{" "}
         <a href="/privacy" className="underline underline-offset-2">
           Privacy Policy
         </a>

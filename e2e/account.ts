@@ -9,7 +9,7 @@ import type { BrowserContext } from "@playwright/test";
 export interface TestAccount {
   /** null: nobody is logged in. */
   name: string | null;
-  /** The plan the account has, as Clerk writes it in the session. */
+  /** The plan the account has, as Clerk writes it in the session. "pro" is from before the plans became one. */
   plan?: "pro" | "max";
 }
 

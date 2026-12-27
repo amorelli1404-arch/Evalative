@@ -3,12 +3,13 @@
 /**
  * components/dashboard/ReportVersions.tsx
  *
- * Earlier copies of a home's report, kept in this browser
+ * Earlier copies of a property's report, kept in this browser
  * (lib/reportVersions.ts): save the report as it stands, then read or print
  * any copy later. A copy shows only the text that was saved with it.
  */
 
 import { useCallback, useEffect, useState } from "react";
+import KeptWhere from "./agency/KeptWhere";
 import { formatGeneratedOn } from "../../lib/reportDocument";
 import { MAX_PROPERTY_REPORTS, listPropertyReports, savePropertyReport, type PropertyReportEntry, type SavedPropertyReport } from "../../lib/reportVersions";
 import { SecondaryButton } from "./cards";
@@ -91,7 +92,7 @@ export default function ReportVersions({ propertyId, entry, canSave, onRefreshDa
       )}
       <div className="mt-3">
         <SourceNote>
-          Kept in this browser, with your details and any notes you chose to print; photos are not kept with versions. The newest {MAX_PROPERTY_REPORTS} are kept.
+          <KeptWhere shared="Kept with your agency" here="Kept in this browser" />, with your agency details, your client's name and any notes you chose to print. Photos are not kept with versions. The newest {MAX_PROPERTY_REPORTS} are kept.
         </SourceNote>
       </div>
     </div>

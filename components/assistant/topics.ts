@@ -29,7 +29,7 @@ import { PLANS_ANSWER, GROUPS } from "../marketing/page/faq/questions";
 export type TopicGroup = "start" | "answer" | "numbers" | "plans" | "dashboard" | "words" | "more";
 
 /** Something the assistant does instead of leading somewhere. */
-export type AssistantAct = "walk" | "guide";
+export type AssistantAct = "walk";
 
 export type TopicLink =
   | { label: string; href: string }
@@ -94,9 +94,9 @@ const START: Topic[] = [
     group: "start",
     question: "Can you show me around?",
     asks: ["show me around", "give me a tour", "guide me", "walk me through the site", "take a tour", "quick tour", "i am new here", "i am lost", "help me", "help"],
-    answer: ["Yes. I'll walk you through the homepage in seven short stops. You press Next, and you can stop at any time.", "Inside the dashboard, the Quick guide does the same for its controls."],
-    links: [{ label: "Show me around", act: "walk" }, { label: "Start the Quick guide", act: "guide" }],
-    next: ["what-can-i-do-today", "what-is-evalative"],
+    answer: ["Yes. I'll walk you through the homepage in seven short stops. You press Next, and you can stop at any time."],
+    links: [{ label: "Show me around", act: "walk" }],
+    next: ["what-can-i-do-today", "find-my-way", "what-is-evalative"],
   },
   {
     id: "what-can-i-do-today",
@@ -121,7 +121,7 @@ const START: Topic[] = [
     group: "start",
     question: HOME_QUESTIONS.ownHome.q,
     asks: ["use my own numbers", "enter my own house", "add my property", "can i put in my own figures", "try it with my home", "type in my numbers", "evaluate my house", "analyze my property", "where do i enter my numbers", "type in my price and rent", "change the numbers"],
-    answer: [HOME_QUESTIONS.ownHome.a, "In the dashboard, Investment has all the numbers in one place. Each figure you change is marked, so you can see which ones are still starting values."],
+    answer: [HOME_QUESTIONS.ownHome.a, "In the dashboard, Investment returns has all the numbers in one place. Each figure you change is marked, so you can see which ones are still starting values."],
     links: [{ label: "Enter my numbers", view: "financial" }],
     next: ["where-do-i-find-my-numbers", "is-my-data-saved", "reset-the-numbers"],
   },
@@ -131,8 +131,8 @@ const START: Topic[] = [
     question: "Do I need an account?",
     asks: ["do i have to sign up", "register", "create an account", "without an account", "do i need to log in", "what do i get when i log in", "why sign up"],
     answer: whenServiceIsOn(
-      ["Only to look up a home by its address. A free account can add one home, and keeps it for you. Both sample dashboards open without an account."],
-      ["No. Both sample dashboards open without one. You can create an account, but today it opens the same sample dashboard, so there's nothing to miss."],
+      ["Only to look up a home by its address. A free account can add one home, and keeps it for you. The sample dashboard opens without an account."],
+      ["No. The sample dashboard opens without one. You can create an account, but today it opens the same one, so there's nothing to miss."],
     ),
     links: [{ label: "Open the dashboard", view: "capital_decision" }],
     next: ["what-does-it-cost", "is-my-data-saved"],
@@ -140,14 +140,14 @@ const START: Topic[] = [
   {
     id: "what-is-the-sample-home",
     group: "start",
-    question: "What is the sample home?",
-    asks: ["is the sample property real", "what is the example house", "demo home", "sample property", "whose house is this", "why does it say sample data"],
+    question: "What is the sample agency?",
+    asks: ["what is the sample home", "is the sample property real", "are the sample clients real", "what is the example house", "demo home", "sample property", "whose house is this", "why does it say sample data"],
     answer: [
-      `A made-up home we use to show how everything works: ${usd(SAMPLE.homeValue)}, ${SAMPLE.livingAreaSqft.toLocaleString("en-US")} sq ft, ${usd(SAMPLE.monthlyRent)} rent a month, ${SAMPLE.downPaymentPercent}% down at ${SAMPLE.interestRatePercent}%, kept for ${SAMPLE.holdingYears} years. It isn't a real address.`,
-      "Type over any of these numbers and the answer changes with them.",
+      "The sample dashboard belongs to a made-up agency, with made-up clients and listings. No person or address in it is real, and all of it is marked as sample data.",
+      `Its sample property has these starting values: ${usd(SAMPLE.homeValue)}, ${SAMPLE.livingAreaSqft.toLocaleString("en-US")} sq ft, ${usd(SAMPLE.monthlyRent)} rent a month, ${SAMPLE.downPaymentPercent}% down at ${SAMPLE.interestRatePercent}%, kept for ${SAMPLE.holdingYears} years. Type over any of them and the answer changes.`,
     ],
-    links: [{ label: "See the sample home", view: "overview" }],
-    next: ["can-i-use-my-own-home", "what-do-the-labels-mean"],
+    links: [{ label: "See the sample property", view: "overview" }],
+    next: ["clients-and-listings", "can-i-use-my-own-home", "what-do-the-labels-mean"],
   },
   {
     id: "does-it-work-on-a-phone",
@@ -173,8 +173,8 @@ const ANSWER: Topic[] = [
     group: "answer",
     question: "Which decisions can it help with?",
     asks: ["what questions can it answer", "what decisions", "should i sell or keep my house", "what should i do with my house", "options for my home"],
-    answer: ["Four decisions: buy or keep renting, sell or rent out, renovate or sell as it is, and refinance or keep your loan. Each one compares both choices in dollars over the years you plan to stay."],
-    links: [{ label: "All four, side by side", view: "capital_decision", decision: "all" }],
+    answer: ["Four decisions: buy or keep renting, sell or rent out, renovate or sell as it is, and refinance or keep the loan. Each one compares both choices in dollars over the years planned. Sellers and buyers each have their own page under Property Analysis."],
+    links: [{ label: "Sell, rent out or renovate", view: "capital_decision", decision: "all" }, { label: "Buy or keep renting", view: "affordability" }],
     next: ["rent-or-buy", "sell-or-rent-out", "renovate-or-not", "when-is-refinance-coming"],
   },
   {
@@ -183,7 +183,7 @@ const ANSWER: Topic[] = [
     question: "Should I buy or keep renting?",
     asks: ["rent vs buy", "is it better to rent or buy", "should i buy a house", "buying versus renting", "is now a good time to buy", "stop renting"],
     answer: ["It depends on your price, your rent, your rate and how long you'll stay. Evalative adds up both sides and shows from which year buying comes out ahead, if it does. Start with the sample home, then type in your own numbers."],
-    links: [{ label: "Compare buying and renting", view: "capital_decision", decision: "rent_vs_buy" }],
+    links: [{ label: "Compare buying and renting", view: "affordability" }],
     next: ["word-breakEven", "word-closingCosts", "can-i-afford-it"],
   },
   {
@@ -199,10 +199,10 @@ const ANSWER: Topic[] = [
     id: "renovate-or-not",
     group: "answer",
     question: "Should I renovate or sell as it is?",
-    asks: ["is a renovation worth it", "renovation roi", "should i remodel", "does renovating pay off", "which renovation adds the most value", "renovate before selling", "return on a new kitchen", "bathroom remodel"],
+    asks: ["is a renovation worth it", "renovation roi", "should i remodel", "does renovating pay off", "which renovation adds the most value", "renovate before selling", "return on a new kitchen", "cost of a new kitchen", "bathroom remodel"],
     answer: ["Put in what the work costs, and Evalative sets it against what tends to come back at sale. For most projects that is less than the cost. The figures are published US averages with the source named, so check them against your own quotes."],
-    links: [{ label: "Compare renovating and selling", view: "capital_decision", decision: "renovate_vs_sell" }, { label: "Projects, one by one", view: "renovation" }],
-    next: ["kitchen-cost", "track-a-renovation"],
+    links: [{ label: "Compare renovating and selling", view: "capital_decision", decision: "renovate_vs_sell" }, { label: "Work before listing", view: "renovation" }],
+    next: ["sell-or-rent-out", "can-i-export-a-report"],
   },
   {
     ...faq("when-is-refinance-coming"),
@@ -260,7 +260,7 @@ const ANSWER: Topic[] = [
     asks: ["verdict says pass but buying is ahead", "contradiction between answers", "two different answers", "results do not match", "why do the answers disagree"],
     answer: [
       "The dashboard answers two questions. The verdict looks at the home as an investment to rent out: the sample's rent doesn't cover its costs, so it's a Pass.",
-      "“Buy or keep renting” looks at living there yourself. Then owning replaces the rent you'd pay anyway, and buying comes out ahead.",
+      "“Buy or keep renting” looks at a buyer who will live there. Then owning replaces the rent they would pay anyway, and buying comes out ahead.",
     ],
     next: ["what-does-the-verdict-mean", "rent-or-buy"],
   },
@@ -294,7 +294,7 @@ const NUMBERS: Topic[] = [
     question: "Is the market data live?",
     asks: ["real time data", "is it up to date", "live listings", "current prices", "how often is it updated", "mls", "real listings", "connect my property", "real data evaluation"],
     answer: whenServiceIsOn(
-      ["For a home you add by its address, yes: its value, rent and similar listings are looked up when you add it, and you can update them after 30 days, as long as lookups are left that month. The sample dashboards use examples, marked as sample data."],
+      ["For a home you add by its address, yes: its value, rent and similar listings are looked up when you add it, and you can update them after 30 days, as long as lookups are left that month. The sample dashboard uses examples, marked as sample data."],
       ["Not today. The listings, neighborhood facts and market figures you see are examples, and they're marked as sample data. Your own answers come from the numbers you type in."],
     ),
     next: ["can-i-use-my-own-home", "where-does-the-data-come-from"],
@@ -316,9 +316,9 @@ const NUMBERS: Topic[] = [
     asks: ["home value estimate", "how much is my house worth", "value of my property", "price of my house", "can you value my home", "how much can i sell my house for"],
     answer: whenServiceIsOn(
       ["Add your home by its address, and the dashboard shows a computer estimate with a low and a high figure, where we find one. It isn't an appraisal. For a price to rely on, ask an appraiser, or a local agent for a comparison with homes that sold nearby."],
-      ["Evalative can't look that up: it doesn't use addresses. An appraisal tells you, or a local agent's comparison with homes that sold nearby. If you know the prices of similar homes, the Similar homes page turns them into an estimate for our sample home, so you can see how it works."],
+      ["Evalative can't look that up: it doesn't use addresses. An appraisal tells you, or a local agent's comparison with homes that sold nearby. If you know the prices of similar homes, the Comparables page turns them into an estimate for our sample property, so you can see how it works."],
     ),
-    links: [{ label: "See similar homes", view: "cma" }],
+    links: [{ label: "Open Comparables", view: "cma" }],
     next: ["what-will-you-do-with-my-address", "is-this-an-appraisal"],
   },
   {
@@ -350,7 +350,7 @@ const NUMBERS: Topic[] = [
         "Your numbers are saved on your own device, in your web browser. They are not sent to us. They stay there until you remove them or clear this site's data. They don't follow you to another device.",
       ),
       whenServiceIsOn(
-        "Anyone who uses the same browser can see what is saved there. We don't run analytics, and we don't use ad-tracking cookies.",
+        "Anyone who uses the same browser can see what is saved there. If you work in an agency's workspace, your clients, listings and properties are saved with your agency instead, and your team sees them. We don't run analytics, and we don't use ad-tracking cookies.",
         "Anyone who uses the same browser can see them. We don't run analytics, and we don't use ad-tracking cookies.",
       ),
     ],
@@ -375,13 +375,17 @@ const NUMBERS: Topic[] = [
   {
     ...faq("can-i-track-more-than-one-home"),
     group: "numbers",
+    answer: [
+      `Yes. Under Property Analysis, All properties lists every property you have saved, and Compare properties sets them side by side. You can keep up to ${MAX_LOCAL_PROPERTIES} with figures you type in, on your own device.${whenServiceIsOn(" A free account can also look up one by its address, and that one is saved in your account.", "")}`,
+    ],
     asks: ["compare two houses", "several properties", "multiple homes", "save a home", "add another property", "how many homes can i save", "compare properties side by side"],
-    links: [{ label: "All properties", view: "properties" }, { label: "Compare homes", view: "compare" }],
+    links: [{ label: "All properties", view: "properties" }, { label: "Compare properties", view: "compare" }],
     next: ["is-my-data-saved", "can-i-export-a-report"],
   },
   {
     ...faq("can-i-export-a-report"),
     group: "numbers",
+    answer: ["Yes. In the dashboard, open Reports, then Property report. Choose what to include, and print it. To keep a file, pick “Save as PDF” in your browser's print window."],
     asks: ["print a report", "download pdf", "save as pdf", "export my analysis", "share the report with my partner", "send this to my agent", "where is the report"],
     links: [{ label: "Open the report", view: "export" }],
     next: ["can-i-get-just-one-report", "can-i-track-more-than-one-home"],
@@ -400,8 +404,8 @@ const NUMBERS: Topic[] = [
     group: "numbers",
     question: "How do I put the numbers back?",
     asks: ["reset", "undo my changes", "start over", "go back to the sample", "restore the original values", "clear what i typed"],
-    answer: ["Open Investment. Under Your figures, press “Put every figure back to its starting value”. The sample's numbers come back everywhere."],
-    links: [{ label: "Open Investment", view: "financial" }],
+    answer: ["Open Investment returns. Under Your figures, press “Put every figure back to its starting value”. The starting numbers come back everywhere."],
+    links: [{ label: "Open Investment returns", view: "financial" }],
     next: ["what-is-the-sample-home", "delete-my-data"],
   },
 ];
@@ -414,22 +418,23 @@ const PLANS: Topic[] = [
     asks: ["how much is it", "is it free", "price", "pricing", "how much does evalative cost", "is there a free version", "free trial", "subscription price", "monthly fee", "do i need a credit card"],
     answer: [HOME_QUESTIONS.cost.a],
     links: [{ label: "See the plans", href: "/pricing" }],
-    next: ["what-will-free-pro-and-max-include", "can-i-get-just-one-report", "can-i-pay-for-pro-or-max-today"],
+    next: ["what-will-free-and-max-include", "can-i-get-just-one-report", "can-i-pay-for-max-today"],
   },
   {
-    ...faq("what-will-free-pro-and-max-include"),
-    answer: PLANS_ANSWER,
+    ...faq("what-will-free-and-max-include"),
+    // The dashboard has no kitchen planner any more.
+    answer: PLANS_ANSWER.map((paragraph) => paragraph.replace(", a kitchen cost planner and a report", " and a report")),
     group: "plans",
-    asks: ["difference between pro and max", "what is in pro", "what is in max", "compare plans", "which plan should i choose", "best plan for me", "the right plan", "free vs pro", "pro vs max", "what do i get with max"],
+    asks: ["difference between free and max", "what is in evalative max", "what is in max", "compare plans", "which plan should i choose", "best plan for me", "the right plan", "free vs max", "is there a pro plan", "what do i get with max"],
     links: [{ label: "Compare every feature", href: "/pricing" }, { label: "Open the dashboard", view: "capital_decision" }],
-    next: ["what-does-it-cost", "can-i-pay-for-pro-or-max-today"],
+    next: ["what-does-it-cost", "can-i-pay-for-max-today"],
   },
   {
-    ...faq("can-i-pay-for-pro-or-max-today"),
+    ...faq("can-i-pay-for-max-today"),
     group: "plans",
-    asks: ["how do i buy pro", "how do i subscribe", "upgrade to max", "where do i pay", "can i buy a plan", "payment methods", "will i be charged", "checkout"],
+    asks: ["how do i buy max", "how do i subscribe", "upgrade to max", "where do i pay", "can i buy a plan", "payment methods", "will i be charged", "checkout"],
     links: [{ label: "Open the dashboard", view: "capital_decision" }],
-    next: ["what-will-free-pro-and-max-include", "what-about-cancellation-and-refunds"],
+    next: ["what-will-free-and-max-include", "what-about-cancellation-and-refunds"],
   },
   {
     ...faq("can-i-get-just-one-report"),
@@ -441,16 +446,17 @@ const PLANS: Topic[] = [
   {
     ...faq("is-there-a-plan-for-professionals"),
     group: "plans",
+    answer: [`Yes, with custom pricing for agents, brokers, investors and teams. The dashboard already keeps your clients, your listings and up to ${MAX_LOCAL_PROPERTIES} properties, and prints reports with your company name and contact details. For team access or more properties, use Contact Sales.`],
     asks: ["i am a realtor", "plan for agents", "broker", "investor", "team plan", "business plan", "enterprise", "white label", "my company logo on reports", "api access", "volume pricing"],
     links: [{ label: "Contact Sales", href: "/contact-sales" }],
-    next: ["what-will-free-pro-and-max-include", "can-i-export-a-report"],
+    next: ["what-will-free-and-max-include", "can-i-export-a-report"],
   },
   {
     ...faq("what-about-cancellation-and-refunds"),
     group: "plans",
     asks: ["cancel my subscription", "refund", "money back", "how do i cancel", "stop my plan"],
     links: [{ label: "Terms of Service", href: "/terms" }],
-    next: ["can-i-pay-for-pro-or-max-today", "contact-a-person"],
+    next: ["can-i-pay-for-max-today", "contact-a-person"],
   },
   {
     ...faq("how-does-evalative-make-money"),
@@ -466,18 +472,30 @@ const DASHBOARD: Topic[] = [
     id: "find-my-way",
     group: "dashboard",
     question: "How do I use the dashboard?",
-    asks: ["how does the dashboard work", "dashboard help", "where do i start in the dashboard", "quick guide", "i do not understand the dashboard", "where is everything", "dashboard menu", "navigate the dashboard"],
-    answer: ["The menu has six parts: your homes at a glance, the analysis of one home, all your properties, the market, scenarios (trying out different numbers), and reports. The search field at the top finds any page by name.", "The Quick guide points at each control in six short steps."],
-    links: [{ label: "Start the Quick guide", act: "guide" }],
-    next: ["can-i-use-my-own-home", "which-decisions", "can-i-export-a-report"],
+    asks: ["how does the dashboard work", "dashboard help", "where do i start in the dashboard", "guide to the dashboard", "i do not understand the dashboard", "where is everything", "dashboard menu", "navigate the dashboard"],
+    answer: [
+      "The menu follows an agent's day. Today shows what needs attention. Clients and Listings hold the people and properties you work for. Property Analysis has the value, the comparables and the returns of one property. Market and Reports have the local figures and what you hand over.",
+      "Settings holds your name and the agency details printed on reports. The search field at the top finds any page, client or property by name.",
+    ],
+    links: [{ label: "Open Today", view: "home" }, { label: "Open Settings", view: "profile" }],
+    next: ["clients-and-listings", "which-decisions", "can-i-export-a-report"],
+  },
+  {
+    id: "clients-and-listings",
+    group: "dashboard",
+    question: "Can I keep my clients and listings here?",
+    asks: ["add a client", "client list", "add a listing", "seller net sheet", "net proceeds", "listing presentation", "pricing strategy for a listing"],
+    answer: ["Yes. Add a client, then the properties you handle for them. A listing holds its list price, its dates and a net sheet that shows what the seller keeps after costs. They are kept in your browser, on this computer. If you work in an agency's workspace, they are saved with your agency instead, and your team sees them."],
+    links: [{ label: "Open Clients", view: "clients" }, { label: "Open Listings", view: "listings" }],
+    next: ["is-my-data-saved", "can-i-export-a-report"],
   },
   {
     id: "ask-about-one-home",
     group: "dashboard",
-    question: "Can I ask about one home?",
+    question: "Can I ask about one property?",
     asks: ["property advisor", "ask a question about my home", "what happens if i sell in 7 years", "what if prices fall 10 percent", "how much equity will i have", "advisor"],
-    answer: ["Yes, in the Property advisor. Pick a home and a question, such as what happens if prices fall 10%, and it answers from that home's numbers with set formulas. I answer questions about the site itself."],
-    links: [{ label: "Open the Property advisor", view: "advisor" }],
+    answer: ["Yes, under Questions and answers. Pick a property and a question, such as what happens if prices fall 10%, and it answers from that property's numbers with set formulas. I answer questions about the site itself."],
+    links: [{ label: "Open Questions and answers", view: "advisor" }],
     next: ["what-if", "word-equity"],
   },
   {
@@ -485,7 +503,7 @@ const DASHBOARD: Topic[] = [
     group: "dashboard",
     question: "Can I try different numbers?",
     asks: ["what if calculator", "scenarios", "best case and worst case", "simulate", "stress test", "what if the price drops", "optimistic and conservative", "change the assumptions"],
-    answer: ["Yes. Open Scenarios, then Best and worst cases. Change a number and see what happens to the profit and the money left each month, in three cases: Conservative (careful), Expected and Optimistic (hopeful)."],
+    answer: ["Yes. Open Property Analysis, then Best and worst cases. Change a number and see what happens to the profit and the monthly cash flow, in three cases: Conservative (careful), Expected and Optimistic (hopeful)."],
     links: [{ label: "Try different numbers", view: "simulator" }],
     next: ["what-if-rates-change", "reset-the-numbers"],
   },
@@ -495,8 +513,8 @@ const DASHBOARD: Topic[] = [
     question: "What if mortgage rates change?",
     asks: ["rate sensitivity", "interest rates go up", "effect of rates on the price", "rates drop"],
     answer: whenServiceIsOn(
-      ["The Max dashboard has a page for it. You choose how strongly prices react to rates, and it shows what that would do to the home. In the sample dashboard, the rates are examples."],
-      ["The Max dashboard has a page for it. You choose how strongly prices react to rates, and it shows what that would do to the sample home. The rates there are sample data, not today's."],
+      ["The dashboard has a page for it. You choose how strongly prices react to rates, and it shows what that would do to the property. In the sample dashboard, the rates are examples."],
+      ["The dashboard has a page for it. You choose how strongly prices react to rates, and it shows what that would do to the sample property. The rates there are sample data, not today's."],
     ),
     links: [{ label: "Open Mortgage rate changes", view: "micro_market" }],
     next: ["todays-mortgage-rates", "what-if"],
@@ -507,10 +525,10 @@ const DASHBOARD: Topic[] = [
     question: "What could a home rent for?",
     asks: ["rental income", "how much rent can i charge", "monthly rent estimate", "rental analysis", "rental return", "is it a good rental", "airbnb", "short term rental", "cash flow"],
     answer: whenServiceIsOn(
-      ["For a home you add by its address, the dashboard shows RentCast's rent estimate, where there is one. A local property manager can tell you what similar homes go for. Type that in, and the Renting it out page shows what is left after every cost."],
-      ["Evalative doesn't look up rents. A local property manager can tell you what similar homes go for. Type that in, and the Renting it out page shows what is left after every cost."],
+      ["For a home you add by its address, the dashboard shows RentCast's rent estimate, where there is one. A local property manager can tell you what similar homes go for. Type that in, and the Rental income page shows what is left after every cost."],
+      ["Evalative doesn't look up rents. A local property manager can tell you what similar homes go for. Type that in, and the Rental income page shows what is left after every cost."],
     ),
-    links: [{ label: "Open Renting it out", view: "rental" }],
+    links: [{ label: "Open Rental income", view: "rental" }],
     next: ["word-netYield", "word-vacancyAllowance", "sell-or-rent-out"],
   },
   {
@@ -518,36 +536,18 @@ const DASHBOARD: Topic[] = [
     group: "dashboard",
     question: "Can I afford this home?",
     asks: ["how much house can i afford", "affordability", "monthly payment", "mortgage calculator", "what will my mortgage be", "income needed", "debt to income", "down payment needed"],
-    answer: ["Investment works out the monthly payment and can check whether you can afford it: type in your income, debts and savings. They stay in your browser. A lender decides what you can really borrow."],
-    links: [{ label: "Open Investment", view: "financial" }],
+    answer: ["Under Property Analysis, Buy or keep renting checks the monthly cost of a property against a buyer's income, debts and cash. Type them in. They stay in your browser. A lender decides what a buyer can really borrow."],
+    links: [{ label: "Open Buy or keep renting", view: "affordability" }],
     next: ["rent-or-buy", "word-ltv", "is-my-data-saved"],
-  },
-  {
-    id: "kitchen-cost",
-    group: "dashboard",
-    question: "What would a new kitchen cost?",
-    asks: ["kitchen remodel cost", "kitchen planner", "price of a kitchen", "cabinet costs", "kitchen renovation budget", "estimate my kitchen"],
-    answer: ["Measure your kitchen, pick what you want to change, and the kitchen page adds it up line by line, with the source of every price. Photos you add stay on the page: nothing is uploaded."],
-    links: [{ label: "Plan a kitchen", view: "kitchen" }],
-    next: ["renovate-or-not", "track-a-renovation"],
-  },
-  {
-    id: "track-a-renovation",
-    group: "dashboard",
-    question: "Can I keep track of a renovation?",
-    asks: ["renovation projects", "track my budget", "contractor quotes", "renovation planner", "project photos", "renovation dates"],
-    answer: ["Yes. Add a home of your own first, then keep each project's budget, quotes, dates and photos under Renovation projects. It's all kept in your browser."],
-    links: [{ label: "Renovation projects", view: "projects" }, { label: "Add a home", view: "properties" }],
-    next: ["renovate-or-not", "is-my-data-saved"],
   },
   {
     id: "neighborhood-facts",
     group: "dashboard",
     question: "Can I see the neighborhood?",
-    asks: ["flood risk", "schools", "crime", "is it a good area", "neighborhood data", "local market", "homes nearby", "area information", "demographics", "days on market"],
+    asks: ["flood risk", "schools", "crime", "is it a good area", "neighborhood data", "local market", "homes nearby", "area information", "days on market"],
     answer: whenServiceIsOn(
-      ["Yes, for a home you add by its address: flood risk, home prices, who lives there and how fast homes sell, where we have the figures. Each one names its source. The sample dashboards use example figures. There are no school or crime ratings."],
-      ["The dashboard shows what that looks like: flood risk, home prices, who lives there and how fast homes sell. Today these are example figures for the sample home, not a real address. There are no school or crime ratings."],
+      ["Yes, for a home you add by its address: flood risk, home prices, housing and how fast homes sell, where we have the figures. Each one names its source. The sample dashboard uses example figures. Areas are not rated, and there are no school or crime scores."],
+      ["The dashboard shows what that looks like: flood risk, home prices, housing and how fast homes sell. Today these are example figures for the sample property, not a real address. Areas are not rated, and there are no school or crime scores."],
     ),
     links: [{ label: "See the example", view: "neighborhood" }, { label: "Local market", view: "market_intelligence" }],
     next: ["is-the-data-live", "what-will-you-do-with-my-address"],
@@ -556,12 +556,12 @@ const DASHBOARD: Topic[] = [
     id: "will-you-tell-me-when-something-changes",
     group: "dashboard",
     question: "Will you tell me when something changes?",
-    asks: ["alerts", "email me", "notifications", "monitor my home", "monthly report", "price alerts", "newsletter", "watch my home value"],
+    asks: ["alerts", "email me", "notifications", "monitor my home", "monthly report", "client update", "send my client an update", "price alerts", "newsletter", "watch my home value"],
     answer: whenServiceIsOn(
-      ["No emails and no push messages. For a home you add by its address, the alerts you set are checked once a day, and you see them when you open the dashboard. For homes you typed in yourself, the Monthly report is made in your browser when you open the dashboard in a new month."],
-      ["No emails and no push messages. The alerts you see are examples. For homes you've saved, the Monthly report is made in your browser when you open the dashboard in a new month; nothing runs while it's closed."],
+      ["No emails and no push messages. For a home you add by its address, the alerts you set are checked once a day, and you see them when you open the dashboard. For properties you typed in yourself, the Client update is made in your browser when you open the dashboard in a new month."],
+      ["No emails and no push messages. The alerts you see are examples. For properties you've saved, the Client update is made in your browser when you open the dashboard in a new month; nothing runs while it's closed."],
     ),
-    links: [{ label: "Monthly report", view: "monthly" }],
+    links: [{ label: "Open Client update", view: "monthly" }],
     next: ["is-the-data-live", "can-i-track-more-than-one-home"],
   },
 ];
@@ -649,8 +649,8 @@ const MORE: Topic[] = [
     question: "I can't log in. What can I do?",
     asks: ["forgot my password", "reset password", "login does not work", "sign in problem", "locked out"],
     answer: whenServiceIsOn(
-      [`The sample dashboards open without an account, and numbers you typed in are in your browser. A home you added by its address is in your account. To get back in, write to ${COMPANY_EMAIL}.`],
-      [`You don't need to: the sample dashboards open without an account, and your numbers are in your browser, not in the account. If you want to get back in, write to ${COMPANY_EMAIL}.`],
+      [`The sample dashboard opens without an account, and numbers you typed in are in your browser. A home you added by its address is in your account. To get back in, write to ${COMPANY_EMAIL}.`],
+      [`You don't need to: the sample dashboard opens without an account, and your numbers are in your browser, not in the account. If you want to get back in, write to ${COMPANY_EMAIL}.`],
     ),
     links: [{ label: "Open the dashboard", view: "capital_decision" }, { label: "Log in", href: "/sign-in" }],
     next: ["do-i-need-an-account"],
@@ -688,9 +688,9 @@ export const topicOf = (id: string): Topic | null => BY_ID.get(id) ?? null;
 /** The questions to begin with, by where one is. */
 export function startersFor(pathname: string): readonly Topic[] {
   const ids = pathname.startsWith("/demo-dashboard") || pathname.startsWith("/dashboard")
-    ? ["can-i-use-my-own-home", "what-does-the-verdict-mean", "can-i-export-a-report", "what-do-the-labels-mean"]
+    ? ["find-my-way", "clients-and-listings", "can-i-export-a-report", "what-do-the-labels-mean"]
     : pathname.startsWith("/pricing")
-      ? ["what-will-free-pro-and-max-include", "can-i-pay-for-pro-or-max-today", "can-i-get-just-one-report", "is-there-a-plan-for-professionals"]
+      ? ["what-will-free-and-max-include", "can-i-pay-for-max-today", "can-i-get-just-one-report", "is-there-a-plan-for-professionals"]
       : pathname.startsWith("/property-report") || pathname.startsWith("/contact-sales")
         ? ["can-i-get-just-one-report", "is-there-a-plan-for-professionals", "is-this-an-appraisal", "contact-a-person"]
         : pathname.startsWith("/privacy") || pathname.startsWith("/terms")
@@ -698,4 +698,3 @@ export function startersFor(pathname: string): readonly Topic[] {
           : ["what-is-evalative", "what-does-it-cost", "how-accurate-is-it", "can-i-use-my-own-home"];
   return ids.map((id) => BY_ID.get(id)).filter((topic): topic is Topic => topic !== undefined);
 }
-

@@ -2,7 +2,7 @@
  * lib/workspaceNav.ts
  *
  * The workspace's navigation as a pure key table: the sections, each an
- * ordered list of views. Clients is there for agencies only (sectionsFor). It holds keys and labels only -- no components --
+ * ordered list of views. It holds keys and labels only -- no components --
  * so the shell can attach a component to each view key and tests can check
  * that no existing view key (TabKey) is orphaned by the regrouping.
  *
@@ -11,105 +11,90 @@
  */
 
 import type { TabKey } from "../components/dashboard/PremiumDashboard";
-import type { WorkspaceRole } from "./workspacePrefs";
 
-/** The landing view of My Properties. New in the five-section layout, so it may not be in TabKey yet. */
+/** Every property the agency has saved for its clients. */
 export const PROPERTIES_VIEW_KEY = "properties";
 
-/** The first screen: every saved property, what was researched last and what needs attention. */
+/** The first screen, Dashboard: what needs attention, the pipeline and the recent clients. */
 export const HOME_VIEW_KEY = "home";
 
-/** Every key the workspace can navigate to: the existing tab keys plus the My Properties landing view. */
+/** Every key the workspace can navigate to. */
 export type WorkspaceViewKey = TabKey | typeof PROPERTIES_VIEW_KEY;
 
-export type WorkspaceSectionKey = "home" | "clients" | "overview" | "properties" | "market" | "scenarios" | "reports";
+export type WorkspaceSectionKey = "dashboard" | "pipeline" | "valuations" | "market" | "deals" | "reports" | "settings";
 
 export interface WorkspaceView {
   key: WorkspaceViewKey;
   label: string;
-  /** Available on the Max plan only; the shell shows the upsell otherwise. */
-  maxOnly?: boolean;
   /** The fold it sits in on the sidebar. Views of one group follow each other. */
   group?: string;
+  /** Opened from inside a listing or another view, so no menu lists it. */
+  isUnlisted?: boolean;
 }
 
 export interface WorkspaceSection {
   key: WorkspaceSectionKey;
   label: string;
   views: readonly WorkspaceView[];
-  /** Listed for people who work for clients; anyone can still search for it or follow a link. */
-  isAgencyOnly?: boolean;
 }
 
-const SCENARIO_TOOLS = "Scenario tools";
-const RENOVATION_TOOLS = "Renovation tools";
-
 export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
-  { key: "home", label: "Dashboard", views: [
-    { key: HOME_VIEW_KEY, label: "Overview" },
-    { key: "advisor", label: "Property advisor" },
-    { key: "monitoring", label: "What has changed" },
-    { key: "profile", label: "Your settings" },
-  ] },
-  { key: "clients", label: "Clients", isAgencyOnly: true, views: [{ key: "clients", label: "Clients" }] },
-  { key: "overview", label: "Property analysis", views: [{ key: "overview", label: "Property analysis" }] },
+  { key: "dashboard", label: "Dashboard", views: [{ key: HOME_VIEW_KEY, label: "Dashboard" }] },
   {
-    key: "properties",
-    label: "My Properties",
+    key: "pipeline",
+    label: "Pipeline",
     views: [
+      { key: "listings", label: "Listings" },
+      { key: "clients", label: "Clients" },
       { key: PROPERTIES_VIEW_KEY, label: "All properties" },
-      { key: "valuation", label: "Home value" },
-      { key: "cma", label: "Similar homes" },
-      { key: "financial", label: "Investment" },
-      { key: "rental", label: "Renting it out" },
-      { key: "compare", label: "Compare homes" },
+      { key: "capital_decision", label: "Seller advice", isUnlisted: true },
+      { key: "renovation", label: "Work before listing", isUnlisted: true },
     ],
   },
+  { key: "valuations", label: "Valuations", views: [{ key: "valuations", label: "Valuations" }] },
   {
     key: "market",
-    label: "Market Insights",
+    label: "Market",
     views: [
+      { key: "market_records", label: "Your market records" },
       { key: "market_intelligence", label: "Local market" },
-      { key: "neighborhood", label: "Neighborhood" },
-      { key: "micro_market", label: "Mortgage rate changes", maxOnly: true },
+      { key: "neighborhood", label: "Area data" },
+      { key: "micro_market", label: "Mortgage rate changes" },
     ],
   },
   {
-    key: "scenarios",
-    label: "Scenarios",
+    key: "deals",
+    label: "Deal Analyzer",
     views: [
-      { key: "simulator", label: "Best and worst cases", group: SCENARIO_TOOLS },
-      { key: "evaluate", label: "Ask about your home", group: SCENARIO_TOOLS },
-      { key: "renovation", label: "Renovation return", group: RENOVATION_TOOLS },
-      { key: "projects", label: "Renovation projects", group: RENOVATION_TOOLS },
-      { key: "kitchen", label: "Kitchen cost estimate", group: RENOVATION_TOOLS },
-      { key: "capital_decision", label: "Compare your options", maxOnly: true },
+      { key: "overview", label: "Summary" },
+      { key: "valuation", label: "Estimated value" },
+      { key: "cma", label: "Comparables" },
+      { key: "financial", label: "Investment returns" },
+      { key: "rental", label: "Rental income" },
+      { key: "simulator", label: "Best and worst cases" },
+      { key: "compare", label: "Compare properties" },
+      { key: "monitoring", label: "What has changed" },
+      { key: "alerts", label: "Alerts and history", isUnlisted: true },
     ],
   },
   {
     key: "reports",
     label: "Reports",
     views: [
+      { key: "presentation", label: "Listing presentation" },
+      { key: "investor", label: "Investor report" },
       { key: "export", label: "Property report" },
-      { key: "monthly", label: "Monthly report" },
-      { key: "alerts", label: "History & alerts" },
+      { key: "monthly", label: "Client update" },
     ],
   },
+  { key: "settings", label: "Settings", views: [{ key: "profile", label: "Settings" }] },
 ];
 
-/** The sections to list for this role. One that is open is always listed, whoever opened it. */
-export function sectionsFor(role: WorkspaceRole, openSection: WorkspaceSectionKey): WorkspaceSection[] {
-  return WORKSPACE_SECTIONS.filter((section) => !section.isAgencyOnly || role === "agency" || section.key === openSection);
-}
+/** The bar at the foot of a phone. Settings has its own button at the top there. */
+export const BAR_SECTIONS: readonly WorkspaceSection[] = WORKSPACE_SECTIONS.filter((section) => section.key !== "settings");
 
-/**
- * The same for the bar of a phone, which has room for six. With Clients in it the analysis
- * makes way: an agency opens it from a client's home.
- */
-export function barSectionsFor(role: WorkspaceRole, openSection: WorkspaceSectionKey): WorkspaceSection[] {
-  const sections = sectionsFor(role, openSection);
-  return sections.some((section) => section.key === "clients") ? sections.filter((section) => section.key !== "overview") : sections;
-}
+/** The views of a section that a menu lists. */
+export const listedViews = (section: WorkspaceSection): readonly WorkspaceView[] => section.views.filter((view) => !view.isUnlisted);
 
 export interface WorkspaceViewGroup {
   /** Null for the views that stand on their own. */
@@ -138,14 +123,14 @@ export const WORKSPACE_ANCHORS = {
   setbacks: "view-setbacks",
   rentalComparables: "view-rental-comparables",
   rentTrend: "view-rent-trend",
-  affordability: "view-affordability",
   savedScenarios: "view-scenario-comparison",
   portfolio: "view-portfolio",
 } as const;
 
 export interface WorkspaceViewAlias {
   view: WorkspaceViewKey;
-  anchor: string;
+  /** Null opens the top of the view. */
+  anchor: string | null;
 }
 
 /** Keys that open one part of a view: old views that were merged into another, and parts that links lead to. */
@@ -156,7 +141,14 @@ export const WORKSPACE_VIEW_ALIASES = {
   setbacks: { view: "simulator", anchor: WORKSPACE_ANCHORS.setbacks },
   rental_comparables: { view: "rental", anchor: WORKSPACE_ANCHORS.rentalComparables },
   rent_trend: { view: "rental", anchor: WORKSPACE_ANCHORS.rentTrend },
-  affordability: { view: "financial", anchor: WORKSPACE_ANCHORS.affordability },
+  /** Two homeowner tools that are gone; their old addresses open what the work returns. */
+  projects: { view: "renovation", anchor: null },
+  kitchen: { view: "renovation", anchor: null },
+  /** Buying a home to live in is no longer worked out here. */
+  affordability: { view: "overview", anchor: null },
+  /** The question tools: the seller's questions are asked inside a listing, the rest is in the analysis. */
+  evaluate: { view: "capital_decision", anchor: null },
+  advisor: { view: "overview", anchor: null },
   saved_scenarios: { view: "simulator", anchor: WORKSPACE_ANCHORS.savedScenarios },
   portfolio: { view: PROPERTIES_VIEW_KEY, anchor: WORKSPACE_ANCHORS.portfolio },
 } as const satisfies Partial<Record<TabKey, WorkspaceViewAlias>>;
@@ -176,6 +168,8 @@ const TAB_KEY_COVERAGE: Record<Exclude<TabKey, typeof PROPERTIES_VIEW_KEY>, true
   simulator: true,
   metrics: true,
   market_intelligence: true,
+  market_records: true,
+  investor: true,
   portfolio: true,
   alerts: true,
   financial: true,
@@ -201,9 +195,12 @@ const TAB_KEY_COVERAGE: Record<Exclude<TabKey, typeof PROPERTIES_VIEW_KEY>, true
   projects: true,
   monthly: true,
   clients: true,
+  listings: true,
+  valuations: true,
+  presentation: true,
 };
 
-/** Every view key that existed before the five-section layout, for checks that none is orphaned. */
+/** Every view key, for checks that none is orphaned. */
 export const EXISTING_TAB_KEYS = Object.keys(TAB_KEY_COVERAGE) as TabKey[];
 
 interface ViewEntry {
@@ -254,7 +251,7 @@ export function sectionOfView(key: string): WorkspaceSection | null {
   return resolved ? VIEW_INDEX[resolved.view].section : null;
 }
 
-/** The view's own entry (label, maxOnly), following aliases. Null for an unknown key. */
+/** The view's own entry (label, group), following aliases. Null for an unknown key. */
 export function viewOf(key: string): WorkspaceView | null {
   const resolved = resolveView(key);
   return resolved ? VIEW_INDEX[resolved.view].view : null;

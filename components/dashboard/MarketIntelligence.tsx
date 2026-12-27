@@ -7,7 +7,7 @@
  * the listings around it, what they suggest and how long they have been for
  * sale, the listings themselves on a map, the ZIP code month by month
  * (LocalMarketHistory), and last the state's price index in a card of its
- * own, so a state-wide movement is never read as this neighborhood's.
+ * own, so a state-wide movement is never read as this area's.
  *
  * Combines TWO real endpoints deliberately, rather than duplicating either:
  *   - GET /properties/{id}/market-data (usePropertyMarketData): subject
@@ -48,9 +48,8 @@ const PERCENT = 100;
 
 /** Area figures a reader would look for here that no connected source provides. Said plainly, never estimated. */
 const AREA_GAPS = [
-  { what: "Area rent trend", why: "no connected source reports how rents across this area have moved over time. The rent estimate history under Rental analysis is for this property only." },
-  { what: "Population", why: "no connected source reports how many people live in this area or how that is changing, so population growth is not part of any reading here." },
-  { what: "Employment", why: "no connected source reports local jobs or unemployment, so the strength of the local job market is not shown or assumed." },
+  { what: "Area rent trend", why: "no connected source reports how rents across this area have moved over time. The rent estimate history under Rental income is for this property only." },
+  { what: "Closed sales", why: "no connected source reports sold prices or how many properties sold, so every price here is an asking price from a listing." },
 ];
 
 const countOf = (count: number, noun: string) => `${count} ${noun}${count === 1 ? "" : "s"}`;
@@ -74,7 +73,7 @@ function LocalFigures({ market, isDemo }: { market: PropertyMarketData; isDemo: 
   return (
     <Card titleId="local-figures-title" title="Listings around this address" tag={isDemo ? "Sample data" : undefined} action={<ScopeTag>{listingsArea(market.comparables)}</ScopeTag>}>
       <StatGrid isPaired label="Listings around this address">
-        <StatTile label="Typical similar home price" detail={`Asking, from ${countOf(prices.length, "listing")}`}>
+        <StatTile label="Typical comparable price" detail={`Asking, from ${countOf(prices.length, "listing")}`}>
           {medianPrice !== null ? formatCurrency(medianPrice) : <MissingFigure />}
         </StatTile>
         <StatTile label="Typical price per sq ft" detail={`Asking, from ${perSqft.length} with a size`}>
@@ -88,8 +87,8 @@ function LocalFigures({ market, isDemo }: { market: PropertyMarketData; isDemo: 
         </StatTile>
       </StatGrid>
       <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
-        From the {countOf(compCount, "similar listing")} {isDemo ? "in the sample data" : "RentCast returned for this address"}. These are listing prices, not
-        confirmed sale prices. We do not have figures on how many homes were sold.
+        From the {countOf(compCount, "comparable listing")} {isDemo ? "in the sample data" : "RentCast returned for this address"}. These are listing prices, not
+        confirmed sale prices. We do not have figures on how many properties were sold.
       </p>
     </Card>
   );
@@ -108,7 +107,7 @@ function ReadingRules() {
           −{Math.abs(MARKET_RULES.fallingIndexPercent)}% as falling. It is shown in the state card below.
         </li>
         <li>
-          Pricing: your asking price against the similar homes&apos; typical price per sq ft × this home&apos;s size, called out beyond ±{MARKET_RULES.pricingBandPercent}%.
+          Pricing: the list price against the comparables&apos; typical price per sq ft × this property&apos;s size, called out beyond ±{MARKET_RULES.pricingBandPercent}%.
         </li>
       </ul>
     </Disclosure>
@@ -117,7 +116,7 @@ function ReadingRules() {
 
 function LocalReading({ findings }: { findings: MarketFinding[] }) {
   return (
-    <Card titleId="market-reading-title" title="What this tells you" className="h-full">
+    <Card titleId="market-reading-title" title="What the listings show" className="h-full">
       {findings.length === 0 ? (
         <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>There is not enough information to say yet.</p>
       ) : (
@@ -148,7 +147,7 @@ function ZipContext({ market, onOpen }: { market: MarketConditions; onOpen: () =
         className="mt-1"
         source={market.attribution}
         asOf={monthStartDate(market.as_of_month)}
-        limitation={market.low_sample_warning ? "Few homes are listed here, so treat this figure with caution" : null}
+        limitation={market.low_sample_warning ? "Few properties are listed here, so treat this figure with caution" : null}
       />
       <TextAction className="no-print mt-2" onClick={onOpen}>More about this ZIP code</TextAction>
     </div>
@@ -168,8 +167,8 @@ function ListingsCard({ market, intelligence, isDemo, onNavigate }: { market: Pr
       <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>The source does not report a listing&apos;s property type or its status, so neither is shown.</p>
       {isDemo && <p className="mt-1" style={{ ...TYPE.caption, color: COLORS.ochre }}>{DEMO_MAP_NOTE}</p>}
       <div className="no-print mt-3 flex flex-wrap gap-x-6">
-        <TextAction onClick={() => onNavigate("valuation")}>Similar listings in detail</TextAction>
-        <TextAction onClick={() => onNavigate("rental_comparables")}>Similar rentals</TextAction>
+        <TextAction onClick={() => onNavigate("valuation")}>Comparables in detail</TextAction>
+        <TextAction onClick={() => onNavigate("rental_comparables")}>Comparable rentals</TextAction>
         <TextAction onClick={() => onNavigate("rent_trend")}>Rent over time</TextAction>
       </div>
     </Card>
@@ -229,7 +228,7 @@ export default function MarketIntelligence({ onNavigate }: PanelProps) {
                 {zipMarket && <ZipContext market={zipMarket} onOpen={() => onNavigate("neighborhood")} />}
               </LocalMarketHistory>
               <PriceTrendPanel trend={intelligence.price_trend} isDemo={isDemo} finding={findings.state} />
-              <Disclosure summary="Not shown here: area rents, population and jobs">
+              <Disclosure summary="Not shown here: area rents and closed sales">
                 <ul className="list-disc pl-5 flex flex-col gap-1">
                   {AREA_GAPS.map((gap) => <li key={gap.what}>{gap.what}: {gap.why}</li>)}
                 </ul>
@@ -237,7 +236,7 @@ export default function MarketIntelligence({ onNavigate }: PanelProps) {
               <SourceNote>
                 {isDemo
                   ? "For a connected property, listings, days on market and inventory come from RentCast and the price index from FHFA."
-                  : "Similar listings, days on market and inventory: RentCast. Price index: FHFA House Price Index (state level)."}{" "}
+                  : "Comparable listings, days on market and inventory: RentCast. Price index: FHFA House Price Index (state level)."}{" "}
                 Map tiles © OpenStreetMap contributors.
               </SourceNote>
             </div>

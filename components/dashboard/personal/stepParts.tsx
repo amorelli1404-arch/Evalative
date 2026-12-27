@@ -5,10 +5,10 @@ import { SecondaryButton } from "../cards";
 import { COLORS, TYPE } from "../theme";
 import { PrimaryButton, TextAction } from "../ui";
 
-/** What every setup step is given to move on with. */
+/** What a form is given to move on with. */
 export interface StepProps {
   onNext: () => void;
-  /** Null on the first step. */
+  /** Null where there is nothing to go back to. */
   onBack: (() => void) | null;
 }
 
@@ -16,17 +16,17 @@ interface StepFormProps extends StepProps {
   children: ReactNode;
   submitLabel?: string;
   skipLabel?: string;
-  /** What is wrong with the step as a whole. */
+  /** What is wrong with the form as a whole. */
   problem?: string | null;
-  /** Saves the step. True when there is nothing left to fix. */
+  /** Saves the form. True when there is nothing left to fix. */
   onSubmit: () => boolean;
-  /** Where a saved step leads, when that is not the same as skipping it. */
+  /** Where a saved form leads, when that is not the same as leaving it. */
   onSaved?: () => void;
   /** Puts the cursor in the first field: for a form that opens where the button that opened it was. */
   isFocusedOnOpen?: boolean;
 }
 
-/** One step's fields with its Back, Continue and Skip. A refused step puts the focus on the first field to fix. */
+/** A form's fields with its save button and the ways out of it. A refused form puts the focus on the first field to fix. */
 export function StepForm({ children, submitLabel = "Save and continue", skipLabel = "Skip this step", problem, onSubmit, onNext, onBack, onSaved = onNext, isFocusedOnOpen = false }: StepFormProps) {
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {

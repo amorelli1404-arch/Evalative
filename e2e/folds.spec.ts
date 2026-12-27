@@ -6,7 +6,7 @@ import { expect, isWebkit, scrollElementToTop, test } from "./fixtures";
 // links, on paper and without scripts, and say the same as the plans page, where nothing is folded.
 
 const TERMS = ["No account needed.", "Nothing is charged today.", "Sample data is labeled."];
-const PRICES = [/^\$0$/, /^\$9\.99 a month$/, /^\$19\.99 a month$/, /^\$29 per report$/, /^Custom pricing$/];
+const PRICES = [/^\$0$/, /^\$19\.99 a month$/, /^\$14\.99 per report$/, /^Custom pricing$/];
 
 /** How far below the menu an element stands, in pixels. */
 const belowMenu = (page: Page, selector: string) =>
@@ -49,18 +49,18 @@ test("the plans show price, purpose and button at once, and what is included aft
   const sheet = page.locator("#pricing .tiers");
   await expect(sheet.locator(".tier__price")).toHaveText(PRICES);
   for (const price of await sheet.locator(".tier__price").all()) await expect(price).toBeVisible();
-  await expect(sheet.locator(".tier .status-tag")).toHaveText([/Free to use/, /Free to try/, /Free to try/]);
+  await expect(sheet.locator(".tier .status-tag")).toHaveText([/Free to use/, /Free to try/]);
   for (const words of TERMS) await expect(sheet.getByText(words, { exact: true })).toBeVisible();
   await expect(sheet.locator("details[open]")).toHaveCount(0);
 
-  const pro = sheet.locator("details", { hasText: "What's included: Pro" });
-  const first = pro.getByRole("listitem").first();
+  const max = sheet.locator("details", { hasText: "What's included: Evalative Max" });
+  const first = max.getByRole("listitem").first();
   await expect(first).toBeHidden();
-  await pro.locator("summary").focus();
+  await max.locator("summary").focus();
   await page.keyboard.press("Enter");
   await expect(first).toBeVisible();
   await page.keyboard.press("Enter");
-  await expect(pro).not.toHaveAttribute("open", "", { timeout: 3000 });
+  await expect(max).not.toHaveAttribute("open", "", { timeout: 3000 });
   await expect(first).toBeHidden();
 });
 
@@ -82,7 +82,7 @@ test("an open fold moves what is below it along, and a link further down still a
   await page.goto("/", { waitUntil: "load" });
   await scrollElementToTop(page, ".tiers", 100, 900);
   for (const fold of await page.locator("#pricing details").all()) await fold.locator("summary").click();
-  await expect(page.locator("#pricing details[open]")).toHaveCount(8);
+  await expect(page.locator("#pricing details[open]")).toHaveCount(7);
   await page.waitForTimeout(600);
   await page.locator('footer a[href$="#faq"], footer a[href$="#how-it-works"]').first().evaluate((el: HTMLElement) => el.click());
   const id = await page.evaluate(() => document.querySelector('footer a[href$="#faq"], footer a[href$="#how-it-works"]')!.getAttribute("href")!.split("#")[1]);
@@ -104,7 +104,7 @@ test("on paper every fold is open", async ({ page }, info) => {
   await page.goto("/", { waitUntil: "load" });
   await page.emulateMedia({ media: "print" });
   const shown = await page.locator("#independence .fold__inside, #pricing .fold__inside").evaluateAll((all) => all.map((el) => el.checkVisibility() && el.getBoundingClientRect().height > 20));
-  expect(shown).toHaveLength(9);
+  expect(shown).toHaveLength(8);
   expect(shown).not.toContain(false);
 });
 
@@ -115,7 +115,7 @@ test.describe("without scripts", () => {
     const sheet = page.locator("#pricing .tiers");
     await expect(sheet.locator(".tier__price").first()).toBeVisible();
     await expect(sheet.getByText("Nothing is charged today.", { exact: true })).toBeVisible();
-    const max = sheet.locator("details", { hasText: "What's included: Max" });
+    const max = sheet.locator("details", { hasText: "What's included: Evalative Max" });
     await max.locator("summary").click();
     await expect(max.getByRole("listitem").first()).toBeVisible();
     await page.locator("#compare > summary").click();

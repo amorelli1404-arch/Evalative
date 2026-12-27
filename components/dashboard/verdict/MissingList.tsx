@@ -32,13 +32,13 @@ interface MissingItem {
 
 const FIX_LABEL: Record<Exclude<MissingInformationKey, "no_property">, string> = {
   sync_pending: "See update status",
-  sync_failed: "Open My Properties",
-  no_estimate: "Choose similar homes",
+  sync_failed: "Open All properties",
+  no_estimate: "Choose comparables",
   no_avm: "Check the valuation",
   no_avm_range: "Check the valuation",
   no_avm_confidence: "Check the valuation",
-  few_comparables: "Choose similar homes",
-  asking_price_not_entered: "Enter the asking price",
+  few_comparables: "Choose comparables",
+  asking_price_not_entered: "Enter the list price",
   no_rent: "Enter the rent",
   rent_unverified: "Check the rent",
   no_vacancy_allowance: "Add an allowance",
@@ -59,21 +59,21 @@ export function useMissingItems({ evidence, missingInformation }: WorkspaceMetri
       return {
         ...item,
         whyItMatters: `${item.whyItMatters} There is no value history, nearby listings or local figures without a real address.`,
-        action: canConnect ? "Connect an address" : isOwn ? "Open My Properties" : "Use your own figures",
+        action: canConnect ? "Connect an address" : isOwn ? "Open All properties" : "Enter a property's figures",
       };
     }
     if (item.key === "rent_unverified" && evidence.isStartingRent) {
-      return { ...item, label: "Rent is still the starting figure", whyItMatters: `The figures use ${formatCurrency(DEFAULT_ASSUMPTIONS.monthlyRent)} a month, not this home's rent.`, action: "Enter the rent" };
+      return { ...item, label: "Rent is still the starting figure", whyItMatters: `The figures use ${formatCurrency(DEFAULT_ASSUMPTIONS.monthlyRent)} a month, not this property's rent.`, action: "Enter the rent" };
     }
     return { ...item, action: FIX_LABEL[item.key] };
   };
 
   const starting: MissingItem[] = [];
   if (evidence.isStartingPrice) {
-    starting.push({ key: "asking_price_not_entered", label: "Asking price not entered", whyItMatters: `The figures use a starting price of ${formatCurrency(evidence.askingPrice)}, not this home's.`, action: FIX_LABEL.asking_price_not_entered, tab: "financial" });
+    starting.push({ key: "asking_price_not_entered", label: "List price not entered", whyItMatters: `The figures use a starting price of ${formatCurrency(evidence.askingPrice)}, not this property's.`, action: FIX_LABEL.asking_price_not_entered, tab: "financial" });
   }
   if (evidence.isStartingArea && evidence.compRange !== null) {
-    starting.push({ key: "living_area", label: "Living area not known", whyItMatters: `The similar homes are scaled to a starting size of ${assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft.`, action: "Enter the living area", tab: "financial" });
+    starting.push({ key: "living_area", label: "Living area not known", whyItMatters: `The comparables are scaled to a starting size of ${assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft.`, action: "Enter the living area", tab: "financial" });
   }
   const known = new Set(starting.map((item) => item.key));
   return [...starting, ...missingInformation.filter((item) => !known.has(item.key)).map(toItem)];
@@ -115,7 +115,7 @@ export function MissingLink({ metrics, onShow }: { metrics: WorkspaceMetrics; on
   return (
     <p className="flex flex-wrap items-center gap-x-3" style={{ ...TYPE.caption, color: evidence.isStartingPrice ? COLORS.ochre : COLORS.inkMuted }}>
       <span>
-        {evidence.isStartingPrice && `These figures use a starting price of ${formatCurrency(evidence.askingPrice)}, not this home's. `}
+        {evidence.isStartingPrice && `These figures use a starting price of ${formatCurrency(evidence.askingPrice)}, not this property's. `}
         {count === 1 ? "1 thing is" : `${count} things are`} missing or unchecked.
       </span>
       <TextAction onClick={onShow} className="no-print">See what to fix</TextAction>

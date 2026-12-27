@@ -3,7 +3,7 @@
 /**
  * components/dashboard/monthly/MonthlyPaper.tsx
  *
- * The monthly report on white paper, the same on screen as in print. It uses
+ * The client update on white paper, the same on screen as in print. It uses
  * the property report's styles and print rules (globals.css and
  * reportPaper.module.css), and like it avoids header, nav and footer
  * elements, which those rules hide.
@@ -13,6 +13,7 @@ import { useEffect } from "react";
 import { createPortal } from "react-dom";
 import type { MonthlyDocument, MonthlySection, PaperTable } from "../../../lib/monthlyReport";
 import BrandWordmark from "../../BrandWordmark";
+import PaperBrand from "../PaperBrand";
 import styles from "../reportPaper.module.css";
 
 /** Set on <html> while the report prints, so the print rules hide everything else. */
@@ -79,14 +80,13 @@ function Section({ section }: { section: MonthlySection }) {
 export default function MonthlyPaper({ report }: { report: MonthlyDocument }) {
   return (
     <article className={`rp ${styles.paper}`} aria-label={`${report.title}, ${report.monthName}`}>
-      <div className="rp-brand">
-        <BrandWordmark height={20} />
-        <span>{report.monthName}</span>
-      </div>
+      <PaperBrand mark={<BrandWordmark height={20} />} date={report.monthName} />
       <div className={styles.identity}>
         <div>
-          <p className={styles.small}>{report.preparedFor ? `Prepared for ${report.preparedFor}` : "Monthly report"}</p>
+          <p className={styles.small}>Monthly property update</p>
           <h2 className={styles.name}>{report.title}</h2>
+          {report.preparedFor && <p className={styles.preparedBy}>Prepared for <span>{report.preparedFor}</span></p>}
+          {report.preparedBy.length > 0 && <p className={styles.preparedBy}>Prepared by <span>{report.preparedBy.join(" · ")}</span></p>}
         </div>
       </div>
       <dl className={styles.figures}>

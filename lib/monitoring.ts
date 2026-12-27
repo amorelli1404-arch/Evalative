@@ -1,10 +1,10 @@
 /**
  * lib/monitoring.ts
  *
- * What the Monitoring view knows about each home over time, from three
- * dated sources: automated valuations this browser has seen (synced homes),
- * prices the user saved (homes kept in this browser) and the intelligence
- * feed. A price the user entered is never called a valuation, and the model's
+ * What the "What has changed" view knows about each property over time, from
+ * three dated sources: automated valuations this browser has seen (synced
+ * properties), prices the agent saved (properties kept in this browser) and
+ * the intelligence feed. A price somebody entered is never called a valuation, and the model's
  * starting figures are never recorded as if they had been entered.
  *
  * Nothing runs in the background. An entry exists because a figure was synced
@@ -31,7 +31,7 @@ const timeOf = (iso: string | null): number | null => {
 };
 
 // ---------------------------------------------------------------------------
-// Prices the user entered
+// Prices the agent entered
 // ---------------------------------------------------------------------------
 
 export interface EnteredPrice {
@@ -40,18 +40,18 @@ export interface EnteredPrice {
   at: string;
 }
 
-/** Oldest entries beyond this are dropped, per home. */
+/** Oldest entries beyond this are dropped, per property. */
 export const MAX_ENTERED_PRICES = 24;
 
-/** What the two readers below need of a home; a PropertyRecord has it all. */
+/** What the two readers below need of a property; a PropertyRecord has it all. */
 type EnteredHome = Partial<Pick<PropertyRecord, "value" | "monthlyRent" | "confirmed">>;
 
-/** The price of a browser-kept home. The model's starting price counts as not entered. */
+/** The price of a browser-kept property. The model's starting price counts as not entered. */
 export function enteredPriceOf({ value = null, confirmed }: EnteredHome): number | null {
   return value !== null && Number.isFinite(value) && value > 0 && isFigureEntered("homeValue", value, confirmed) ? value : null;
 }
 
-/** The rent of a browser-kept home, by the same rule. */
+/** The rent of a browser-kept property, by the same rule. */
 export function enteredRentOf({ monthlyRent = null, confirmed }: EnteredHome): number | null {
   return isFigureEntered("monthlyRent", monthlyRent, confirmed) ? monthlyRent : null;
 }
@@ -63,7 +63,7 @@ function parseEnteredPrice(raw: unknown): EnteredPrice | null {
   return typeof at === "string" && timeOf(at) !== null ? { value, at } : null;
 }
 
-/** Oldest first. Damaged entries are dropped; a synced home or the sample has none. */
+/** Oldest first. Damaged entries are dropped; a synced property or the sample has none. */
 export function readEnteredPrices(store: Pick<LocalStore, "getItem">, propertyId: string): EnteredPrice[] {
   if (!isLocalId(propertyId)) return [];
   try {
@@ -90,7 +90,7 @@ export function appendEnteredPrice(log: readonly EnteredPrice[], price: number |
   return [...log, { value: price, at: new Date(inOrder).toISOString() }].slice(-MAX_ENTERED_PRICES);
 }
 
-/** Logs the saved price of each browser-kept home that has a new one. True when anything was written. */
+/** Logs the saved price of each browser-kept property that has a new one. True when anything was written. */
 export function recordEnteredPrices(store: LocalStore, homes: readonly LocalProperty[], now: Date): boolean {
   const written = homes.map((home) => {
     if (!isLocalId(home.id)) return false;
@@ -109,20 +109,20 @@ export function recordEnteredPrices(store: LocalStore, homes: readonly LocalProp
 }
 
 // ---------------------------------------------------------------------------
-// What to show for a home
+// What to show for a property
 // ---------------------------------------------------------------------------
 
 export const WATCHES = {
   value: { label: "Value", description: "The current value, how it moved and its history." },
   rent: { label: "Rent", description: "The monthly rent and changes to it." },
   market: { label: "Asking prices and mortgage rate", description: "The typical asking price in the ZIP code and the 30-year rate." },
-  comparables: { label: "Similar listings", description: "How many similar listings came with the last update." },
-  assumptions: { label: "Saved figures and work", description: "Your saved figures, scenarios, renovation plans and reports." },
+  comparables: { label: "Comparables", description: "How many comparable listings came with the last update." },
+  assumptions: { label: "Saved figures and work", description: "Saved figures, scenarios, renovation plans and reports." },
 } as const;
 export type WatchKey = keyof typeof WATCHES;
 export const WATCH_KEYS = Object.keys(WATCHES) as WatchKey[];
 
-/** Market data and comparable listings only ever arrive with a synced home. */
+/** Market data and comparable listings only ever arrive with a synced property. */
 export function watchesFor(status: RecordStatus): WatchKey[] {
   return status === "own" ? ["value", "rent", "assumptions"] : WATCH_KEYS;
 }
@@ -143,7 +143,7 @@ export function toggleWatch(hidden: readonly WatchKey[], key: WatchKey): WatchKe
   return hidden.includes(key) ? hidden.filter((entry) => entry !== key) : [...hidden, key];
 }
 
-/** False when the browser refused, or when there is no home to keep it for. */
+/** False when the browser refused, or when there is no property to keep it for. */
 export function writeHiddenWatches(store: Pick<LocalStore, "setItem">, propertyId: string, hidden: readonly WatchKey[]): boolean {
   if (propertyId === "") return false;
   try {
@@ -160,7 +160,7 @@ export function writeHiddenWatches(store: Pick<LocalStore, "setItem">, propertyI
 
 export type ValueBasis = "valuation" | "entered";
 
-export const BASIS_LABEL: Record<ValueBasis, string> = { valuation: "Computer estimate", entered: "Price you entered" };
+export const BASIS_LABEL: Record<ValueBasis, string> = { valuation: "Computer estimate", entered: "Entered price" };
 
 export interface ValuePoint {
   value: number;
@@ -168,7 +168,7 @@ export interface ValuePoint {
   basis: ValueBasis;
 }
 
-/** One home's dated values, oldest first, each marked with what it is. */
+/** One property's dated values, oldest first, each marked with what it is. */
 export function valueHistory(propertyId: string, valuations: ValuationHistory, entered: readonly EnteredPrice[]): ValuePoint[] {
   if (isLocalId(propertyId)) return entered.map(({ value, at }) => ({ value, at, basis: "entered" as const }));
   return valuationSeries(valuations, propertyId).map(({ value, date }) => ({ value, at: date, basis: "valuation" as const }));
@@ -254,8 +254,8 @@ export interface MonitorEvent extends Omit<FeedSource, "kind" | "propertyId"> {
 const WATCH_OF_FEED: Record<FeedKind, WatchKey> = { value: "value", rent: "rent", market: "market", scenario: "assumptions", renovation: "assumptions", report: "assumptions" };
 
 const EVENT_COPY: Record<ValueBasis, { earliest: string; source: string; view: TabKey; actionLabel: string }> = {
-  valuation: { earliest: "The earliest valuation this browser remembers for this home.", source: "Computer estimate, as seen in this browser", view: "valuation", actionLabel: "See the valuation" },
-  entered: { earliest: "The earliest price kept here for this home.", source: "Your saved figures in this browser", view: "properties", actionLabel: "Go to your saved homes" },
+  valuation: { earliest: "The earliest valuation this browser remembers for this property.", source: "Computer estimate, as seen in this browser", view: "valuation", actionLabel: "See the valuation" },
+  entered: { earliest: "The earliest price kept here for this property.", source: "Figures saved in this browser", view: "properties", actionLabel: "Go to all properties" },
 };
 
 /** One event per value: the earliest as a record, each later one as a change. */
@@ -277,7 +277,7 @@ export function valueEvents(points: readonly ValuePoint[]): MonitorEvent[] {
   });
 }
 
-/** A home's history and feed items as one list, newest first with undated items last, without what the user turned off. */
+/** A property's history and feed items as one list, newest first with undated items last, without what the user turned off. */
 export function homeEvents(propertyId: string, points: readonly ValuePoint[], feed: readonly FeedSource[], hidden: readonly WatchKey[]): MonitorEvent[] {
   // The history already lists every change, the one in the feed included.
   const hasChanges = points.length > 1;
@@ -300,15 +300,17 @@ export type Period = keyof typeof PERIODS;
 export interface MonitoredHome {
   id: string;
   title: string;
-  /** Empty when the user turned the value off for this home. */
+  /** The client it is filed under. */
+  client?: string | null;
+  /** Empty when the value is turned off for this property. */
   points: readonly ValuePoint[];
   events: readonly MonitorEvent[];
 }
 
 export interface PeriodSummary {
   period: Period;
-  /** Homes with something dated inside the period. */
-  homes: { id: string; title: string; basis: ValueBasis | null; netChange: ValuationComparison | null; events: MonitorEvent[] }[];
+  /** Properties with something dated inside the period. */
+  homes: { id: string; title: string; client: string | null; basis: ValueBasis | null; netChange: ValuationComparison | null; events: MonitorEvent[] }[];
   changeCount: number;
 }
 
@@ -332,6 +334,7 @@ export function summarisePeriod(homes: readonly MonitoredHome[], period: Period,
     .map((home) => ({
       id: home.id,
       title: home.title,
+      client: home.client ?? null,
       basis: home.points[0]?.basis ?? null,
       netChange: netChange(home.points, start, end),
       events: home.events.filter((event) => {
@@ -346,7 +349,7 @@ export function summarisePeriod(homes: readonly MonitoredHome[], period: Period,
 export function summaryHeadline({ period, homes, changeCount }: PeriodSummary): string {
   const when = `in the last ${PERIODS[period].days} days`;
   if (homes.length === 0) return `Nothing recorded in this browser changed ${when}.`;
-  if (changeCount === 0) return `Nothing changed ${when}. A first figure was recorded for ${homes.length === 1 ? "one home" : `${homes.length} homes`}.`;
+  if (changeCount === 0) return `Nothing changed ${when}. A first figure was recorded for ${homes.length === 1 ? "one property" : `${homes.length} properties`}.`;
   const changed = homes.filter((home) => home.events.some((event) => event.isChange)).length;
-  return `${changeCount} ${changeCount === 1 ? "update" : "updates"} across ${changed} ${changed === 1 ? "home" : "homes"} ${when}.`;
+  return `${changeCount} ${changeCount === 1 ? "update" : "updates"} across ${changed} ${changed === 1 ? "property" : "properties"} ${when}.`;
 }

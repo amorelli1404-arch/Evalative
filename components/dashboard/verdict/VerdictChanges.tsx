@@ -66,8 +66,8 @@ export default function VerdictChanges({ assessment, changes, isOwnFigures }: Ve
   const { price, rent, rate } = SENSITIVITY_RANGE;
   const range = `${price.maxPercent}% on price, ${rent.maxPercent}% on rent or ${rate.maxPoints} points on the rate`;
   const cappedNote = assessment.reliability === "sample"
-    ? `The numbers are already good enough for a Buy. ${canConnect ? "Connect a real home to see it." : "We don't show it because the similar homes are examples."}`
-    : "The numbers are already good enough for a Buy. We need better evidence of the home's value to show it.";
+    ? `The numbers are already good enough for a Buy. ${canConnect ? "Connect a real property to see it." : "We don't show it because the comparables are examples."}`
+    : "The numbers are already good enough for a Buy. We need better evidence of the property's value to show it.";
   const improveEmpty = assessment.rating === "buy" ? "Already the top rating." : assessment.isCapped ? cappedNote : `No single change of up to ${range} improves it.`;
   const weakenEmpty = `No single change of up to ${range} makes it worse.`;
 
@@ -89,7 +89,7 @@ export default function VerdictChanges({ assessment, changes, isOwnFigures }: Ve
       </div>
       {isOwnFigures && (
         <p className="mt-4" style={{ ...TYPE.caption, color: COLORS.ochre }}>
-          {ASSESSMENT_MAX_POINTS.valuation} of the {TOTAL_POINTS} points compare your price with sample homes, so the values here, the price above all, are only examples.
+          {ASSESSMENT_MAX_POINTS.valuation} of the {TOTAL_POINTS} points compare the price with sample comparables, so the values here, the price above all, are only examples.
         </p>
       )}
     </Card>

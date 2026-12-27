@@ -7,8 +7,8 @@
  * then the fourteen numbered parts from lib/reportDocument.ts: text, tables
  * and one static chart. The same component is the on-screen preview and,
  * through ReportPrintLayer, the only thing on the printed page. Parts the
- * preparer left out are named on page one; their own notes, photos and
- * kitchen plan are marked as such. Styles are the `rp-*` classes in
+ * preparer left out are named on page one; their own notes and photos are
+ * marked as such. Styles are the `rp-*` classes in
  * globals.css with reportPaper.module.css on top; it avoids header, nav and
  * footer elements, which the print rules hide.
  */
@@ -17,9 +17,9 @@ import { Fragment, useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import BrandWordmark from "../BrandWordmark";
 import type { ReportDocument, ReportSection, ReportTable } from "../../lib/reportDocument";
-import type { ReportKitchen } from "../../lib/reportKitchen";
 import { omittedLine, sectionNote, visibleSections, type ReportLayout } from "../../lib/reportLayout";
 import type { ReportPersonalisation } from "../../lib/reportPersonalisation";
+import PaperBrand from "./PaperBrand";
 import ReportSummarySheet from "./ReportSummarySheet";
 import ReportValueBar from "./ReportValueBar";
 import styles from "./reportPaper.module.css";
@@ -122,37 +122,6 @@ function PaperSection({ section, note }: { section: ReportSection; note: string 
   );
 }
 
-/** The preparer's kitchen plan. It has no part number, because it is not part of the analysis. */
-function PaperKitchen({ kitchen }: { kitchen: ReportKitchen }) {
-  const rows = [
-    { label: "Scope", value: kitchen.scope },
-    { label: "Low", value: kitchen.low },
-    { label: "Expected", value: kitchen.expected },
-    { label: "High", value: kitchen.high },
-    { label: "Time to complete", value: kitchen.weeks },
-  ];
-  return (
-    <section className="rp-section rp-kitchen">
-      <div className="rp-section-head">
-        <h3>Addendum: kitchen plan</h3>
-        <span className="rp-tag">{kitchen.priceTag}</span>
-      </div>
-      <dl className="rp-rows">
-        {rows.map((row) => (
-          <div key={row.label}>
-            <dt>{row.label}</dt>
-            <dd>{row.value}</dd>
-          </div>
-        ))}
-      </dl>
-      <h4>Work included</h4>
-      <ul>{kitchen.items.map((item) => <li key={item}>{item}</li>)}</ul>
-      {kitchen.notes.map((line) => <p key={line} className="rp-note">{line}</p>)}
-      <p className="rp-note">This plan is separate from the numbered parts. They use the renovation budget listed in the figures, which can differ from this estimate.</p>
-    </section>
-  );
-}
-
 function PaperGallery({ photos }: { photos: ShownGalleryPhoto[] }) {
   return (
     <section className="rp-section rp-gallery">
@@ -171,44 +140,38 @@ function PaperGallery({ photos }: { photos: ShownGalleryPhoto[] }) {
   );
 }
 
-/** A report, optionally with the user's own details and notes (lib/reportPersonalisation.ts). */
+/** A report, optionally with the preparer's details and notes (lib/reportPersonalisation.ts). */
 type PaperReport = ReportDocument & { personalisation?: ReportPersonalisation };
 
 export interface ReportPaperProps {
   report: PaperReport;
   layout: ReportLayout;
-  /** The kitchen plan to print at the end; null leaves it out. */
-  kitchen: ReportKitchen | null;
   photos: ShownGalleryPhoto[];
-  /** The user's own photo of the property, for page one. */
+  /** The photo of the property the preparer added, for page one. */
   photoUrl: string | null;
 }
 
 /** `isPageOneOnly`: the preview's first page. The whole report always prints. */
-export default function ReportPaper({ report, layout, kitchen, photos, photoUrl, isPageOneOnly = false }: ReportPaperProps & { isPageOneOnly?: boolean }) {
+export default function ReportPaper({ report, layout, photos, photoUrl, isPageOneOnly = false }: ReportPaperProps & { isPageOneOnly?: boolean }) {
   const omitted = omittedLine(layout);
   return (
     <article className={report.isDemo ? `rp ${styles.paper} ${styles.sample}` : `rp ${styles.paper}`} aria-label={report.title}>
-      <div className="rp-brand">
-        <BrandWordmark height={20} />
-        <span>Prepared {report.generatedOn}</span>
-      </div>
+      <PaperBrand mark={<BrandWordmark height={20} />} date={`Prepared ${report.generatedOn}`} />
       {report.banner && <p className="rp-banner">{report.banner}</p>}
       <ReportSummarySheet report={report} layout={layout} personalisation={report.personalisation} photoUrl={photoUrl}>
         <p>{report.disclaimer}</p>
         {omitted && <p className="rp-omitted">{omitted}</p>}
       </ReportSummarySheet>
-      {!isPageOneOnly && <PaperParts report={report} layout={layout} kitchen={kitchen} photos={photos} />}
+      {!isPageOneOnly && <PaperParts report={report} layout={layout} photos={photos} />}
     </article>
   );
 }
 
-function PaperParts({ report, layout, kitchen, photos }: Omit<ReportPaperProps, "photoUrl">) {
+function PaperParts({ report, layout, photos }: Omit<ReportPaperProps, "photoUrl">) {
   const userNotes = report.personalisation?.notes ?? [];
   return (
     <>
       {visibleSections(report, layout).map((section) => <PaperSection key={section.id} section={section} note={sectionNote(layout, section.id)} />)}
-      {kitchen && <PaperKitchen kitchen={kitchen} />}
       {photos.length > 0 && <PaperGallery photos={photos} />}
       {userNotes.length > 0 && (
         <section className="rp-user-notes">

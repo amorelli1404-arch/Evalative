@@ -1,7 +1,7 @@
 /**
  * lib/reportVersions.ts
  *
- * Earlier copies of a home's report, kept in this browser. A copy is the
+ * Earlier copies of a property's report, kept in this browser. A copy is the
  * printed text itself, so opening it later never picks up today's figures.
  * It can hold the preparer's contact details and notes, and stays on this
  * device. Photos are not part of a copy.
@@ -10,7 +10,6 @@
 import { z } from "zod";
 import { propertyReportVersionsKey } from "./propertySlots";
 import { REPORT_SECTION_ORDER, type ReportSectionId } from "./reportDocument";
-import type { ReportKitchen } from "./reportKitchen";
 import { toReportLayout, type LayoutStore, type ReportLayout } from "./reportLayout";
 import { normaliseWebsite, type PersonalisedReport } from "./reportPersonalisation";
 
@@ -19,12 +18,13 @@ export const MAX_PROPERTY_REPORTS = 5;
 export interface PropertyReportEntry {
   report: PersonalisedReport;
   layout: ReportLayout;
-  kitchen: ReportKitchen | null;
 }
 
 export interface SavedPropertyReport extends PropertyReportEntry {
   version: number;
   savedAt: string;
+  /** The kitchen plan some earlier copies hold. It is no longer printed, and stays stored as it was. */
+  kitchen?: unknown;
 }
 
 const text = z.string();
@@ -66,14 +66,14 @@ const versionSchema = z.object({
     }),
   }),
   layout: z.unknown().transform(toReportLayout),
-  kitchen: z.object({ scope: text, items: texts, low: text, expected: text, high: text, weeks: text, notes: texts, priceTag: text }).nullable(),
+  kitchen: z.unknown().optional(),
 });
 
 function readEntry(raw: unknown): SavedPropertyReport[] {
   const parsed = versionSchema.safeParse(raw);
   if (!parsed.success) return [];
   const { version, savedAt, report, layout, kitchen } = parsed.data;
-  return [{ version, savedAt, report, layout, kitchen }];
+  return [{ version, savedAt, report, layout, ...(kitchen === undefined || kitchen === null ? {} : { kitchen }) }];
 }
 
 /** Saved copies, newest first. Damaged ones are left out. */
@@ -91,7 +91,7 @@ export function listPropertyReports(store: Pick<LayoutStore, "getItem">, propert
 export function savePropertyReport(store: LayoutStore, propertyId: string, entry: PropertyReportEntry, now: Date = new Date()): SavedPropertyReport | null {
   if (propertyId === "") return null;
   const earlier = listPropertyReports(store, propertyId);
-  const saved: SavedPropertyReport = { version: (earlier[0]?.version ?? 0) + 1, savedAt: now.toISOString(), report: entry.report, layout: entry.layout, kitchen: entry.kitchen };
+  const saved: SavedPropertyReport = { version: (earlier[0]?.version ?? 0) + 1, savedAt: now.toISOString(), report: entry.report, layout: entry.layout };
   try {
     store.setItem(propertyReportVersionsKey(propertyId), JSON.stringify([saved, ...earlier].slice(0, MAX_PROPERTY_REPORTS)));
     return saved;

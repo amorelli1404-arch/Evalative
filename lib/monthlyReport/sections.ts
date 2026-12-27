@@ -1,12 +1,14 @@
 /**
  * lib/monthlyReport/sections.ts
  *
- * The ten sections of the monthly report, each from the homes as recorded.
- * No figure is worked out here: this file only chooses words and columns.
+ * The ten sections of the client update, each from the properties as
+ * recorded. No figure is worked out here: this file only chooses words and
+ * columns. What the agent still has to do is kept off the paper, in
+ * tasksBeforeSending.
  */
 
 import { formatPercent, formatSignedPercent } from "../chartScale";
-import { accountInsights } from "../dashboardHome";
+import { accountInsights, type AccountInsight } from "../dashboardHome";
 import { formatMonthName } from "../marketHistory";
 import { PROPERTY_STATUS_LABELS } from "../propertyList";
 import type { PropertyRecord } from "../propertyRecords";
@@ -50,16 +52,22 @@ const sentence = (text: string): string => (/[.!?]$/.test(text) ? text : `${text
 
 // ---------------------------------------------------------------- 01, 02
 
-/** The stored home as a record, so the workspace's own account rules can read it. */
+/** The stored property as a record, so the workspace's own account rules can read it. */
 function asRecord(home: HomeSnapshot): PropertyRecord {
   return {
     id: home.id, title: home.title, locality: home.locality, status: home.status,
-    statusLabel: home.status === "own" ? "Your figures" : PROPERTY_STATUS_LABELS[home.status],
+    statusLabel: home.status === "own" ? "Entered figures" : PROPERTY_STATUS_LABELS[home.status],
     value: home.value?.amount ?? null, monthlyCashFlow: home.monthlyCashFlow, equity: home.equity, monthlyRent: home.monthlyRent,
     valuedAt: home.value?.asOf ?? null, isActive: false, client: null, propertyType: null, bedrooms: null, bathrooms: null,
     livingAreaSqft: null, grossYieldPercent: null, movement: null, purchasePrice: null,
   };
 }
+
+/** Alerts are checked by the server, which this update does not rely on. */
+const insightsOf = (homes: readonly HomeSnapshot[]): AccountInsight[] => accountInsights(homes.map(asRecord), []);
+
+/** Said to the client rather than to the person who entered the figures. */
+const forClient = (text: string): string => text.replace("on your figures", "on the figures entered");
 
 export function overviewSection(homes: readonly HomeSnapshot[]): SectionContent {
   const estimated = homes.filter((home) => home.value?.basis === "estimate").length;
@@ -67,21 +75,20 @@ export function overviewSection(homes: readonly HomeSnapshot[]): SectionContent 
   const without = homes.length - estimated - entered;
   const parts = [
     estimated > 0 ? `${estimated} with a computer estimate` : null,
-    entered > 0 ? `${entered} with a price you entered` : null,
+    entered > 0 ? `${entered} with an entered price` : null,
     without > 0 ? `${without} without a value yet` : null,
   ].filter(isPresent);
-  // Alerts are checked by the server, which this report does not rely on.
-  const insights = accountInsights(homes.map(asRecord), []);
+  const insights = insightsOf(homes).filter(({ id }) => id === "cash-flow");
   return content({
-    lines: [`This report covers ${plural(homes.length, "property", "properties")}: ${parts.join(", ")}.`],
-    lists: insights.length > 0 ? [{ title: "Worth knowing", items: insights.map(({ text }) => ({ text, detail: null })) }] : [],
+    lines: [`This update covers ${plural(homes.length, "property", "properties")}: ${parts.join(", ")}.`],
+    lists: insights.length > 0 ? [{ title: "Worth knowing", items: insights.map(({ text }) => ({ text: forClient(text), detail: null })) }] : [],
   });
 }
 
 function valueBasis(home: HomeSnapshot): string {
-  if (home.value?.basis === "entered") return "Price you entered";
+  if (home.value?.basis === "entered") return "Entered price";
   if (home.value) return `Computer estimate, ${dated(home.value.asOf)}`;
-  if (home.startingFigures.includes("price")) return "Still the model's starting price, so it is left out";
+  if (home.startingFigures.includes("price")) return "No price entered yet";
   return home.status === "own" ? "No price entered" : home.status === "synced" ? "No estimate returned" : PROPERTY_STATUS_LABELS[home.status];
 }
 
@@ -93,7 +100,7 @@ export function valueSection(homes: readonly HomeSnapshot[]): SectionContent {
       columns: [words("Property"), number("Value"), words("Where it comes from")],
       rows: homes.map((home) => [home.title, home.value ? dollars(home.value.amount) : missing(home), valueBasis(home)]),
     }],
-    notes: hasEntered ? ["A price you entered is your own figure. It is not a valuation, and it only changes when you change it."] : [],
+    notes: hasEntered ? ["An entered price was typed in. It is not a valuation, and it changes only when someone edits it."] : [],
   });
 }
 
@@ -108,16 +115,16 @@ function changeLists(changes: readonly HomeChange[]): PaperList[] {
 }
 
 export function changesSection(comparison: MonthComparison | null, previousMonth: string | null): SectionContent {
-  if (comparison === null || previousMonth === null) return content({ lines: ["There is no earlier report to compare this one with."] });
+  if (comparison === null || previousMonth === null) return content({ lines: ["There is no earlier update to compare this one with."] });
   if (comparison.isUnchanged) {
-    return content({ lines: [`Nothing changed. Value, rent, equity and cash flow are the same as in the ${previousMonth} report.`] });
+    return content({ lines: [`Nothing changed. Value, rent, equity and cash flow are the same as in the ${previousMonth} update.`] });
   }
   const { changes, addedHomes, removedHomes, notCompared } = comparison;
   return content({
     lines: [
-      changes.length > 0 ? `Compared with the ${previousMonth} report.` : `No value, rent, equity or cash flow that can be compared with the ${previousMonth} report changed.`,
-      ...(addedHomes.length > 0 ? [`In this report but not the earlier one: ${addedHomes.join(", ")}.`] : []),
-      ...(removedHomes.length > 0 ? [`In the earlier report but not this one: ${removedHomes.join(", ")}.`] : []),
+      changes.length > 0 ? `Compared with the ${previousMonth} update.` : `No value, rent, equity or cash flow that can be compared with the ${previousMonth} update changed.`,
+      ...(addedHomes.length > 0 ? [`In this update but not the earlier one: ${addedHomes.join(", ")}.`] : []),
+      ...(removedHomes.length > 0 ? [`In the earlier update but not this one: ${removedHomes.join(", ")}.`] : []),
     ],
     lists: changeLists(changes),
     notes: notCompared,
@@ -131,15 +138,13 @@ interface WithPart<T> {
   part: T;
 }
 
-/** The homes that have this part, with it. */
+/** The properties that have this part, with it. */
 function having<T>(homes: readonly HomeSnapshot[], pick: (home: HomeSnapshot) => T | null): WithPart<T>[] {
   return homes.flatMap((home) => {
     const part = pick(home);
     return part === null ? [] : [{ home, part }];
   });
 }
-
-const ONLY_SYNCED = "It is recorded for an account property while that property is open in the workspace.";
 
 function comparablesTable({ home, part }: WithPart<ComparablesSnapshot>): PaperTable {
   return {
@@ -156,7 +161,7 @@ function comparablesTable({ home, part }: WithPart<ComparablesSnapshot>): PaperT
 
 export function comparablesSection(homes: readonly HomeSnapshot[]): SectionContent {
   const known = having(homes, (home) => home.comparables);
-  if (known.length === 0) return content({ lines: [`No similar listings are in this report. ${ONLY_SYNCED}`] });
+  if (known.length === 0) return content({ lines: ["No comparable listings are on record for this month."] });
   return content({
     tables: known.map(comparablesTable),
     notes: [
@@ -170,7 +175,7 @@ function marketTable(markets: readonly WithPart<MarketSnapshot>[]): PaperTable {
   const count = (value: number | null) => (value === null ? "Not reported" : Math.round(value).toLocaleString("en-US"));
   return {
     caption: "Asking prices and supply by ZIP code",
-    columns: [words("ZIP code"), number("Typical asking price"), number("Against a year before"), number("Days on market"), number("Homes for sale")],
+    columns: [words("ZIP code"), number("Typical asking price"), number("Against a year before"), number("Days on market"), number("Active listings")],
     rows: markets.map(({ part }) => [
       part.zipCode,
       part.medianAskingPrice === null ? "Not reported" : dollars(part.medianAskingPrice),
@@ -183,10 +188,10 @@ function marketTable(markets: readonly WithPart<MarketSnapshot>[]): PaperTable {
 
 export function marketSection(homes: readonly HomeSnapshot[]): SectionContent {
   const markets = having(homes, (home) => home.market).filter(({ part }, index, all) => all.findIndex((other) => other.part.zipCode === part.zipCode && other.part.month === part.month) === index);
-  if (markets.length === 0) return content({ lines: [`No local market data is in this report. ${ONLY_SYNCED}`] });
+  if (markets.length === 0) return content({ lines: ["No local market data is on record for this month."] });
   return content({
     tables: [marketTable(markets)],
-    notes: markets.map(({ part }) => `${part.zipCode}: figures for ${formatMonthName(part.month)}.${part.isSmallSample ? " Few homes were listed, so read them with care." : ""} ${sentence(part.source)}`),
+    notes: markets.map(({ part }) => `${part.zipCode}: figures for ${formatMonthName(part.month)}.${part.isSmallSample ? " Few properties were listed, so read them with care." : ""} ${sentence(part.source)}`),
   });
 }
 
@@ -205,7 +210,7 @@ function rentalLines({ home, part }: WithPart<RentalSnapshot>): PaperList {
 
 export function rentalSection(homes: readonly HomeSnapshot[]): SectionContent {
   const known = having(homes, (home) => home.rental);
-  if (known.length === 0) return content({ lines: [`No rental market data is in this report. ${ONLY_SYNCED}`] });
+  if (known.length === 0) return content({ lines: ["No rental market data is on record for this month."] });
   const sources = known.map(({ part }) => part.source).filter((source, index, all) => all.indexOf(source) === index);
   return content({ lists: known.map(rentalLines), notes: [`Source: ${sources.join(", ")}. Listed rents are what owners ask, not signed leases.`] });
 }
@@ -227,7 +232,7 @@ function scenarioTable(homes: readonly HomeSnapshot[]): PaperTable[] {
     `${home.title}: ${scenario.name}`, dollarsPerMonth(scenario.monthlyCashFlow), dollars(scenario.cashInvested), dollars(scenario.netProfit), plural(scenario.holdingYears, "year", "years"),
   ]));
   if (rows.length === 0) return [];
-  return [{ caption: "Saved scenarios", columns: [words("Scenario"), number("Money left"), number("Cash invested"), number("Net profit"), number("Held for")], rows }];
+  return [{ caption: "Saved scenarios", columns: [words("Scenario"), number("Cash flow"), number("Cash invested"), number("Net profit"), number("Held for")], rows }];
 }
 
 export function renovationSection(homes: readonly HomeSnapshot[]): SectionContent {
@@ -235,11 +240,11 @@ export function renovationSection(homes: readonly HomeSnapshot[]): SectionConten
   const omitted = homes.reduce((sum, home) => sum + home.omittedScenarios, 0);
   const usesAverages = homes.some((home) => home.plan?.usesNationalAverages);
   return content({
-    lines: tables.length === 0 ? ["No renovation plan or scenario with your own figures is saved."] : [],
+    lines: tables.length === 0 ? ["No renovation plan or scenario is saved for this month."] : [],
     tables,
     notes: [
-      ...(tables.length > 0 ? ["Worked out from the figures you saved. These are projections, not results."] : []),
-      ...(usesAverages ? ["At least one plan rests on national average figures you kept."] : []),
+      ...(tables.length > 0 ? ["Worked out from the saved figures. These are projections, not results."] : []),
+      ...(usesAverages ? ["At least one plan rests on national average figures."] : []),
       ...(omitted > 0 ? [`${plural(omitted, "saved scenario is", "saved scenarios are")} left out, because the price or rent is still the model's starting figure.`] : []),
     ],
   });
@@ -265,33 +270,48 @@ export function financialSection(homes: readonly HomeSnapshot[]): SectionContent
       rows: homes.map((home) => [home.title, rentCell(home), home.equity === null ? NOT_AVAILABLE : dollars(home.equity), home.monthlyCashFlow === null ? NOT_AVAILABLE : dollars(home.monthlyCashFlow)]),
     }],
     notes: [
-      ...(hasOwn ? ["For homes kept in this browser, equity and cash flow follow the price, rent, loan and costs saved with the home. Loan and cost figures you did not change are the model's starting ones."] : []),
-      ...(hasAccount ? ["For account properties, rent is an estimate, and equity and cash flow are calculated from it, the estimated value and the mortgage details on file."] : []),
+      ...(hasOwn ? ["For a property with entered figures, equity and cash flow follow the price, rent, loan and costs on file. Loan and cost figures nobody changed are the model's starting ones."] : []),
+      ...(hasAccount ? ["For a property with a computer estimate, rent is an estimate too, and equity and cash flow are calculated from it, the estimated value and the mortgage details on file."] : []),
       ...(rate ? [sentence(rate.source)] : []),
     ],
   });
 }
 
+/** The analysis behind the last two sections has one point of view, which a seller has to know. */
+const AS_A_PURCHASE = "From the property analysis, which treats each property as a purchase at the price on record.";
+
+/** A step that only asks for a missing figure is the agent's to do, not the client's to read. */
+const isAgentTask = (home: HomeSnapshot): boolean => home.advice?.isAssessed === false;
+
 export function opportunitiesSection(homes: readonly HomeSnapshot[]): SectionContent {
   const known = homes.filter((home) => home.advice !== null && home.advice.opportunities.length > 0);
   const unchecked = homes.filter((home) => home.advice === null || home.advice.isAssessed === false).map((home) => home.title);
-  const reason = "That takes a price and a rent you entered, or for an account property, opening it in the workspace.";
-  if (homes.length > 0 && unchecked.length === homes.length) return content({ lines: [`Opportunities could not be looked for yet. ${reason}`] });
-  const notes = unchecked.length > 0 ? [`Not checked: ${unchecked.join(", ")}. ${reason}`] : [];
+  if (homes.length > 0 && unchecked.length === homes.length) return content({ lines: ["There is not enough on record to look for opportunities."] });
+  const notes = unchecked.length > 0 ? [`Not enough on record for: ${unchecked.join(", ")}.`] : [];
   if (known.length === 0) return content({ lines: ["The recorded figures do not point to an opportunity."], notes });
   return content({
-    notes,
+    notes: [AS_A_PURCHASE, ...notes],
     lists: known.map((home) => ({ title: home.title, items: (home.advice?.opportunities ?? []).map(({ title, detail, basis }) => ({ text: sentence(title), detail: `${detail} ${basis}` })) })),
   });
 }
 
-export function nextStepsSection(homes: readonly HomeSnapshot[], isCurrentMonth: boolean): SectionContent {
-  const items = homes.flatMap((home) => (home.advice?.nextStep ? [{ text: `${home.title}: ${home.advice.nextStep}`, detail: null }] : []));
-  // A finished month takes no more data, so opening a home would not add any.
-  const unopened = !isCurrentMonth ? [] : homes.filter((home) => home.status === "synced" && home.advice === null).map((home) => home.title);
+export function nextStepsSection(homes: readonly HomeSnapshot[]): SectionContent {
+  const items = homes.filter((home) => !isAgentTask(home)).flatMap((home) => (home.advice?.nextStep ? [{ text: `${home.title}: ${home.advice.nextStep}`, detail: null }] : []));
   return content({
-    lines: items.length === 0 ? ["No next step could be worked out from the recorded figures."] : [],
+    lines: items.length === 0 ? ["The recorded figures do not raise a point to discuss."] : [],
     lists: items.length > 0 ? [{ title: null, items }] : [],
-    notes: unopened.length > 0 ? [`Open ${unopened.join(", ")} in the workspace to add market data and a next step to this month's report.`] : [],
+    notes: items.length > 0 ? [AS_A_PURCHASE] : [],
   });
+}
+
+/** What the agent can still add before the update goes out. Shown on the page, never on the paper. */
+export function tasksBeforeSending(homes: readonly HomeSnapshot[], isCurrentMonth: boolean): string[] {
+  // A finished month takes no more data, so there is nothing left to add.
+  if (!isCurrentMonth) return [];
+  const unopened = homes.filter((home) => home.status === "synced" && home.advice === null).map((home) => home.title);
+  return [
+    ...insightsOf(homes).filter(({ id }) => id === "failed" || id === "pending").map(({ text }) => text),
+    ...homes.flatMap((home) => (isAgentTask(home) && home.advice?.nextStep ? [`${home.title}: ${home.advice.nextStep}`] : [])),
+    ...(unopened.length > 0 ? [`Open ${unopened.join(", ")} to add comparables, market data and points to discuss.`] : []),
+  ];
 }

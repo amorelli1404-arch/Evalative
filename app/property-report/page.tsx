@@ -14,12 +14,12 @@ import { REPORT_OFFER } from "../../components/marketing/plans/data";
 
 export const metadata: Metadata = {
   title: "One-time property report",
-  description: `One property, one clear report, ${REPORT_OFFER.price}. See what it includes and ask for yours. No subscription.`,
+  description: `One home, one clear report, ${REPORT_OFFER.price}. See what it includes and ask for yours. No subscription.`,
   alternates: { canonical: "/property-report" },
 };
 
 const INCLUDED = [
-  "One property, worked out from your own numbers",
+  "One home, worked out from your own numbers",
   "Buy or rent, and sell or rent out, compared in dollars",
   "Every assumption, and the math line by line",
   "A PDF to keep, print or share",

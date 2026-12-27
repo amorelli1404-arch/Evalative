@@ -3,7 +3,7 @@
 /**
  * components/dashboard/AnalysisPath.tsx
  *
- * The suggested order for reading a property, on the Overview: seven
+ * The suggested order for reading a property, on the Overview: a few
  * questions, each with the workspace's current answer and a link to the
  * section behind it. The answers are the same figures those sections show
  * (useWorkspaceMetrics and the shared assumptions); the order and progress
@@ -11,7 +11,6 @@
  */
 
 import { VIEW_PATH, viewPathProgress, visitedStepKeys, type PathStepKey } from "../../lib/analysisPath";
-import { PROJECT_TYPES, calculateProjectROI } from "../../lib/premiumTypes";
 import { useAssumptions } from "./AssumptionsContext";
 import ProvenanceTag from "./ProvenanceTag";
 import { COLORS, TYPE } from "./theme";
@@ -23,22 +22,20 @@ import type { TabKey } from "./PremiumDashboard";
 function useStepFindings(metrics: WorkspaceMetrics): Record<PathStepKey, string> {
   const { assumptions } = useAssumptions();
   const { evidence, baseCase, yields } = metrics;
-  const bestProject = PROJECT_TYPES.map((type) => calculateProjectROI(type)).sort((a, b) => b.roiPercent - a.roiPercent)[0];
 
   return {
     valuation:
       evidence.estimatedValue !== null
-        ? `Estimated at ${formatEstimate(evidence.estimatedValue)} against ${formatCurrency(evidence.askingPrice)} asked.`
+        ? `Estimated at ${formatEstimate(evidence.estimatedValue)} against a list price of ${formatCurrency(evidence.askingPrice)}.`
         : "No value estimate is available yet.",
     market:
       evidence.status === "synced"
-        ? "Similar listings, the price trend and the neighborhood around this address."
+        ? "Comparable listings, the price trend and the neighborhood around this address."
         : evidence.isSampleData
           ? "Example local figures until a real property is connected."
           : "No local figures for this address yet.",
-    investment: `${formatSignedCurrency(Math.round(baseCase.monthlyCashFlow))}/mo cash flow, ${baseCase.cashOnCashReturnPercent === null ? "no cash invested" : `${formatPercent(baseCase.cashOnCashReturnPercent)} yearly return on your cash`}.`,
-    rental: `${formatCurrency(assumptions.monthlyRent)}/mo rent, a ${yields.grossYieldPercent.toFixed(1)}% return before costs.`,
-    renovation: `${bestProject.label} recoups the most: ${bestProject.roiPercent}% at national-average cost.`,
+    investment: `${formatSignedCurrency(Math.round(baseCase.monthlyCashFlow))}/mo cash flow, ${baseCase.cashOnCashReturnPercent === null ? "no cash invested" : `${formatPercent(baseCase.cashOnCashReturnPercent)} cash-on-cash return`}.`,
+    rental: `${formatCurrency(assumptions.monthlyRent)}/mo rent, a ${yields.grossYieldPercent.toFixed(1)}% gross yield.`,
     scenarios: `${formatSignedCurrency(Math.round(baseCase.netProfit))} over ${assumptions.holdingYears} years on the expected case.`,
     reports: "A summary sheet, the full PDF and a printable overview.",
   };
@@ -54,7 +51,7 @@ export default function AnalysisPath({ metrics, visitedViews, onNavigate }: Anal
   const findings = useStepFindings(metrics);
   const progress = viewPathProgress(visitedViews);
   const openedSteps = visitedStepKeys(visitedViews);
-  const heading = progress.next === null ? "You have been through every step." : progress.reviewed === 0 ? "Seven questions, in the order worth asking them." : `Next: ${progress.next.label}.`;
+  const heading = progress.next === null ? "You have been through every step." : progress.reviewed === 0 ? `${progress.total} questions, in the order worth asking them.` : `Next: ${progress.next.label}.`;
 
   return (
     <section aria-labelledby="analysis-path-title" className="no-print">

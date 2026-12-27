@@ -20,7 +20,7 @@ export interface PlanProject {
   id: string;
   label: string;
   cost: number;
-  /** How much more the home would sell for with this done. */
+  /** How much more the property would sell for with this done. */
   valueAdded: number;
   isSelected: boolean;
   /** "national": both figures are still the survey's. "own": the user changed or entered them. */
@@ -105,9 +105,9 @@ export function withValueAdded(project: PlanProject, valueAdded: number): PlanPr
   return { ...project, valueAdded, basis: "own" };
 }
 
-/** A project of the user's own. Cost and value start at zero: they must enter both. */
+/** A project the user adds. Cost and value start at zero: they must enter both. */
 export function customProject(id: string, label: string): PlanProject {
-  return { id, label: label.replace(/\s+/g, " ").trim().slice(0, MAX_LABEL_LENGTH) || "My project", cost: 0, valueAdded: 0, isSelected: true, basis: "own" };
+  return { id, label: label.replace(/\s+/g, " ").trim().slice(0, MAX_LABEL_LENGTH) || "Other work", cost: 0, valueAdded: 0, isSelected: true, basis: "own" };
 }
 
 export function projectResult(project: PlanProject, sellingCostPercent: number): ProjectResult {
@@ -200,13 +200,14 @@ export const usesNationalFigures = (project: PlanProject): boolean => project.ba
 export function planVerdict(summary: PlanSummary): string {
   const money = (value: number) => `$${Math.round(Math.abs(value)).toLocaleString("en-US")}`;
   if (summary.selectedCount === 0) {
-    return summary.incompleteIds.length > 0 ? "Enter a cost and the value added for the projects you picked to see the result." : "Pick the projects you are considering to see what they add up to.";
+    return summary.incompleteIds.length > 0 ? "Enter a cost and the value added for the projects you picked to see the result." : "Pick the projects your client is considering to see what they add up to.";
   }
-  const count = `${summary.selectedCount} ${summary.selectedCount === 1 ? "project" : "projects"}`;
+  const isOne = summary.selectedCount === 1;
+  const work = isOne ? `This project costs ${money(summary.totalCost)} and leaves` : `These ${summary.selectedCount} projects cost ${money(summary.totalCost)} and leave`;
   const carrying = summary.carryingCost > 0 ? ` and ${money(summary.carryingCost)} of carrying costs` : "";
   return summary.netGain >= 0
-    ? `These ${count} cost ${money(summary.totalCost)} and leave you ${money(summary.netGain)} ahead at sale, after selling costs${carrying}.`
-    : `These ${count} cost ${money(summary.totalCost)} and leave you ${money(summary.netGain)} worse off at sale, after selling costs${carrying}. Worth doing only for your own enjoyment of the home.`;
+    ? `${work} your client ${money(summary.netGain)} ahead at sale, after selling costs${carrying}.`
+    : `${work} your client ${money(summary.netGain)} worse off at sale, after selling costs${carrying}. At these figures, listing without the work leaves more.`;
 }
 
 // ---------------------------------------------------------------------------

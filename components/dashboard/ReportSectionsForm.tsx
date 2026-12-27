@@ -3,19 +3,18 @@
 /**
  * components/dashboard/ReportSectionsForm.tsx
  *
- * Which sections of the property report to print, an optional note on each,
- * and whether the kitchen plan goes at the end. Rules live in
- * lib/reportLayout.ts.
+ * Which sections of the property report to print, and an optional note on
+ * each. Rules live in lib/reportLayout.ts.
  */
 
 import { useId, useRef, useState } from "react";
+import KeptWhere from "./agency/KeptWhere";
 import { REPORT_SECTION_ORDER, REPORT_SECTION_TITLES, type ReportSectionId } from "../../lib/reportDocument";
-import type { ReportKitchen } from "../../lib/reportKitchen";
 import { SECTION_NOTE_MAX_LENGTH, isLockedSection, sectionNote, type ReportLayout } from "../../lib/reportLayout";
 import { Collapse } from "./motion";
 import styles from "./reportStudio.module.css";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
-import { INPUT_STYLE, SourceNote, TextAction } from "./ui";
+import { INPUT_STYLE, SourceNote } from "./ui";
 import type { ReportLayoutState } from "./useReportLayout";
 
 const TEXT = { ...TYPE.caption, color: COLORS.ink } as const;
@@ -40,7 +39,7 @@ function NoteField({ id, title, state }: { id: ReportSectionId; title: string; s
         className="ws-input w-full px-3 py-2 text-sm border"
         style={{ ...INPUT_STYLE, fontFamily: FONT_FAMILY.body }}
       />
-      <p style={QUIET}>Prints at the end of this section, marked as yours.</p>
+      <p style={QUIET}>Prints at the end of this section, marked as a note from the person who prepared the report.</p>
     </div>
   );
 }
@@ -84,33 +83,7 @@ function SectionRow({ id, number, state }: { id: ReportSectionId; number: number
   );
 }
 
-function KitchenRow({ state, kitchen, onOpenKitchen }: ReportSectionsFormProps) {
-  const { layout, setIncludeKitchen } = state;
-  return (
-    <div className="py-1.5">
-      <label className="flex items-center gap-2.5 min-h-[40px]" style={{ ...TEXT, color: kitchen ? COLORS.ink : COLORS.inkMuted }}>
-        <input type="checkbox" className={styles.check} checked={layout.includeKitchen && kitchen !== null} disabled={kitchen === null} onChange={(event) => setIncludeKitchen(event.target.checked)} />
-        Add the kitchen plan at the end
-      </label>
-      <p className="pl-[30px]" style={QUIET}>
-        {kitchen
-          ? `${kitchen.scope}, ${kitchen.expected} expected. ${kitchen.priceTag}.`
-          : "There is no kitchen plan with a priced item here yet. "}
-        {!kitchen && <TextAction onClick={onOpenKitchen}>Open the kitchen plan</TextAction>}
-      </p>
-    </div>
-  );
-}
-
-interface ReportSectionsFormProps {
-  state: ReportLayoutState;
-  /** Null when there is no priced plan to add. */
-  kitchen: ReportKitchen | null;
-  onOpenKitchen: () => void;
-}
-
-export default function ReportSectionsForm(props: ReportSectionsFormProps) {
-  const { state } = props;
+export default function ReportSectionsForm({ state }: { state: ReportLayoutState }) {
   return (
     <div>
       <fieldset>
@@ -121,11 +94,10 @@ export default function ReportSectionsForm(props: ReportSectionsFormProps) {
           {REPORT_SECTION_ORDER.map((id, index) => <SectionRow key={id} id={id} number={index + 1} state={state} />)}
         </ul>
       </fieldset>
-      <KitchenRow {...props} />
       <div className="mt-3">
         <SourceNote>
           {state.isKept
-            ? "These choices and notes are kept in this browser, for this property only."
+            ? <KeptWhere shared="These choices and notes are shared with your team, for this property only." here="These choices and notes are kept in this browser, for this property only." />
             : "Your browser is not allowing these to be kept, so they apply to this visit only."}
         </SourceNote>
       </div>

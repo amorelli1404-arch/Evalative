@@ -8,6 +8,7 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import { workspaceStorage } from "../../lib/agency/workspaceStorage";
 import type { PropertyAssumptions } from "../../lib/premiumTypes";
 import { SCENARIO_ERROR_COPY, addScenario, readScenarios, removeScenario, scenarioAddError, writeScenarios, type NamedScenario } from "../../lib/scenarioCompare";
 import { useOpenProperty } from "./workspace/useOpenProperty";
@@ -23,11 +24,8 @@ export interface SavedScenarios {
   storageWarning: string | null;
 }
 
-// Looked up per call: reading window.localStorage can itself throw when storage is blocked.
-const browserStore = {
-  getItem: (key: string) => window.localStorage.getItem(key),
-  setItem: (key: string, value: string) => window.localStorage.setItem(key, value),
-};
+/** Throws when storage is blocked; the readers and writers handle it. */
+const browserStore = workspaceStorage;
 
 const NONE: NamedScenario[] = [];
 

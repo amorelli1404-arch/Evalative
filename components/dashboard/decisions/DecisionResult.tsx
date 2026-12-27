@@ -3,12 +3,11 @@
  *
  * A decision's answer in short, for a card: the better option, how far ahead
  * it is, and the few figures that explain it, each marked with what kind of
- * figure it is, or once for all when they are all of one kind. Each
- * span is one line of the card (./DecisionRows). Spans only, because the card is a button. Every
+ * figure it is, or once for all when they are all of one kind. Spans only, because the card is a button. Every
  * figure is the one the full analysis shows.
  */
 
-import { answerInWords } from "../../../lib/answerWording";
+import { clientAnswer } from "../../../lib/clientWording";
 import { mainFigures, type KeyFigure } from "../../../lib/decisionKeyFigures";
 import type { DecisionReport } from "../../../lib/decisions";
 import FigureMark from "../FigureMark";
@@ -18,13 +17,11 @@ import { formatCurrency } from "../ui";
 interface DecisionResultProps {
   report: DecisionReport;
   keyFigures: readonly KeyFigure[];
-  /** When the other option would win, on a card that stands without the full answer. */
-  condition?: string | null;
   /** Leaves the figures out on a phone, where they stand in full elsewhere. */
   hidesFiguresOnPhone?: boolean;
 }
 
-export default function DecisionResult({ report, keyFigures, condition = null, hidesFiguresOnPhone = false }: DecisionResultProps) {
+export default function DecisionResult({ report, keyFigures, hidesFiguresOnPhone = false }: DecisionResultProps) {
   const isReady = report.status === "ok";
   const figures = isReady ? mainFigures(report.id, keyFigures) : [];
   const sharedKind = figures.every(({ kind }) => kind === figures[0].kind) ? figures[0]?.kind : undefined;
@@ -32,14 +29,13 @@ export default function DecisionResult({ report, keyFigures, condition = null, h
   return (
     <>
       <span className="mt-1 flex flex-wrap items-baseline justify-between gap-x-3">
-        <span style={{ ...TYPE.subTitle, fontSize: "1.25rem", color: isReady ? COLORS.ink : COLORS.ochre }}>{isReady ? answerInWords(report) : "Needs more information"}</span>
+        <span style={{ ...TYPE.subTitle, fontSize: "1.25rem", color: isReady ? COLORS.ink : COLORS.ochre }}>{isReady ? clientAnswer(report) : "Needs more information"}</span>
         {/* On a phone the tag stands beside the answer, to save a line. */}
         {sharedKind && !hidesFiguresOnPhone && <span className="sm:hidden" style={TYPE.body}><FigureMark kind={sharedKind} /></span>}
       </span>
       <span className="block tabular-nums" style={{ ...TYPE.body, lineHeight: 1.4, textWrap: "balance", color: COLORS.inkMuted }}>
         {isReady ? `About ${formatCurrency(report.advantage)} ahead ${report.horizon}` : `${report.missing.length} figure${report.missing.length === 1 ? "" : "s"} missing`}
         {isReady && report.isCloseCall && <span className="block" style={{ color: COLORS.ochre }}>Close call</span>}
-        {isReady && condition && <span className="block" style={{ color: COLORS.ink }}>{condition}</span>}
       </span>
       {isReady && (
         <span className={`mt-2 content-start gap-x-3 gap-y-1 pt-2 sm:mt-2.5 sm:gap-y-1.5 sm:pt-2.5 ${hidesFiguresOnPhone ? "hidden sm:grid" : "grid"}`} style={{ borderTop: `1px solid ${COLORS.hairline}` }}>

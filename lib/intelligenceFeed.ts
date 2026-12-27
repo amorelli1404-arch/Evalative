@@ -1,16 +1,16 @@
 /**
  * lib/intelligenceFeed.ts
  *
- * One dated list of what has really changed: a home's estimated value, its
+ * One dated list of what has really changed: a property's estimated value, its
  * rent estimate, asking prices in its ZIP code, and the scenarios,
- * renovation plans and reports the user saved. Each item says where it came
+ * renovation plans and property reports the agent saved. Each item says where it came
  * from and offers one place to go.
  *
  * Nothing is calculated here that the workspace does not already show: value
  * changes come from the property records, the rest from compareValuations,
  * metricSeries, computeScenarioOutcome and planVerdict. A figure with nothing
  * to compare against gives no item. Work kept under the sample property is
- * never listed, because it belongs to no home.
+ * never listed, because it belongs to no saved property.
  */
 
 import { startingFiguresIn } from "./enteredFigures";
@@ -45,23 +45,23 @@ export interface FeedItem {
 }
 
 const WHY_IT_MATTERS: Record<FeedKind, string> = {
-  value: "Your equity is the value less what you still owe, so a change in value moves it by the same amount. This is a computer estimate, not an offer or an appraisal.",
+  value: "Your client's equity is the value less what they still owe, so a change in value moves it by the same amount. This is a computer estimate, not an offer or an appraisal.",
   rent: "Rent is the income side of monthly cash flow and rental yield, so both move with it. This is an estimate, not a signed lease.",
-  market: "Asking prices nearby are what buyers see when they compare homes. They show what sellers want, not what homes sold for.",
-  scenario: "It holds one complete set of figures, so you can compare it with the home as it stands. The result depends only on the figures saved with it.",
-  renovation: "It sets what the work costs against what it may add at sale, after selling costs. Added value is an estimate until the home sells.",
-  report: "A saved version does not change when your figures do, so what you share stays the same.",
+  market: "Asking prices nearby are what buyers compare a listing with. They show what sellers want, not what properties sold for.",
+  scenario: "It holds one complete set of figures, so you can compare it with the property as it stands. The result depends only on the figures saved with it.",
+  renovation: "It sets what the work costs against what it may add at sale, after selling costs. Added value is an estimate until the property sells.",
+  report: "A saved version does not change when the figures do, so what your client has in hand stays the same.",
 };
 
 const WHY_NOTICE_MATTERS: Record<Notification["kind"], string> = {
   price_change: WHY_IT_MATTERS.value,
   rent_change: WHY_IT_MATTERS.rent,
-  mortgage_rate: "The rate sets the monthly payment on a new loan or a refinance. The payment on a fixed-rate loan you already have does not change with it.",
+  mortgage_rate: "The rate sets the monthly payment on a new loan or a refinance, so it changes what a buyer can afford. The payment on an existing fixed-rate loan does not change with it.",
 };
 
 export const whyNotificationMatters = (kind: Notification["kind"]): string => WHY_NOTICE_MATTERS[kind];
 
-/** What is known about the open home from its last sync. Never sample data. */
+/** What is known about the open property from its last sync. Never sample data. */
 export interface OpenHome {
   propertyId: string;
   title: string;
@@ -70,16 +70,13 @@ export interface OpenHome {
 }
 
 export interface FeedReport {
-  /** Null for a report made on the sample property; it is not listed. */
-  propertyId: string | null;
+  propertyId: string;
   title: string;
   version: number;
   savedAt: string;
-  /** A contractor report when left out. */
-  kind?: "contractor" | "property";
 }
 
-/** Work the user saved in this browser, per home. `title` is the home's. */
+/** Work saved in this browser, per property. `title` is the property's. */
 export interface FeedWork {
   scenarios: readonly { propertyId: string; title: string; saved: readonly NamedScenario[] }[];
   renovationPlans: readonly { propertyId: string; title: string; projects: readonly PlanProject[]; sellingCostPercent: number }[];
@@ -154,7 +151,7 @@ function rentItems(open: OpenHome, notifications: readonly Notification[]): Feed
     whyItMatters: WHY_IT_MATTERS.rent,
     propertyId: open.propertyId,
     propertyTitle: open.title,
-    title: `Rent estimate for this home ${upOrDown(changeAmount)} ${money(Math.abs(changeAmount))} per month`,
+    title: `Rent estimate ${upOrDown(changeAmount)} ${money(Math.abs(changeAmount))} per month`,
     detail: `Now ${money(currentValue)} per month, against ${money(previousValue)} on ${formatAsOf(previousAsOf)} (${formatSignedPercent(changePercent)}).`,
     source: "RentCast rent estimate, recorded at each update",
     asOf: change.asOf,
@@ -218,7 +215,7 @@ function renovationItems(plans: FeedWork["renovationPlans"]): FeedItem[] {
     // How long the work takes is not known here, so carrying costs are left out, and the item says so.
     const summary = summarisePlan([...projects], { sellingCostPercent, monthsOfWork: 0, monthlyCarryingCost: 0 });
     const counted = projects.filter((project) => project.isSelected && !summary.incompleteIds.includes(project.id));
-    // A plan on the survey's figures alone says nothing about this home.
+    // A plan on the survey's figures alone says nothing about this property.
     if (!counted.some((project) => project.basis === "own")) return [];
     const missing = summary.incompleteIds.length;
     const notes = [
@@ -232,9 +229,9 @@ function renovationItems(plans: FeedWork["renovationPlans"]): FeedItem[] {
       whyItMatters: WHY_IT_MATTERS.renovation,
       propertyId,
       propertyTitle: title,
-      title: "Renovation plan on your figures",
+      title: "Renovation plan with figures you entered",
       detail: [planVerdict(summary), ...notes].join(" "),
-      source: "Your renovation plan in this browser",
+      source: "Renovation plan saved in this browser",
       asOf: null,
       view: "renovation",
       actionLabel: "Open the plan",
@@ -242,23 +239,18 @@ function renovationItems(plans: FeedWork["renovationPlans"]): FeedItem[] {
   });
 }
 
-const REPORT_COPY = {
-  contractor: { name: "Contractor report", view: "kitchen" },
-  property: { name: "Property report", view: "export" },
-} as const satisfies Record<NonNullable<FeedReport["kind"]>, { name: string; view: TabKey }>;
-
 function reportItems(reports: readonly FeedReport[]): FeedItem[] {
-  return reports.map(({ propertyId, title, version, savedAt, kind = "contractor" }) => ({
-    id: `report:${kind}:${propertyId}:${version}`,
+  return reports.map(({ propertyId, title, version, savedAt }) => ({
+    id: `report:property:${propertyId}:${version}`,
     kind: "report",
     whyItMatters: WHY_IT_MATTERS.report,
     propertyId,
     propertyTitle: title,
-    title: `${REPORT_COPY[kind].name}, version ${version} saved`,
+    title: `Property report, version ${version} saved`,
     detail: "It keeps the figures as they stood when you saved it.",
     source: "Saved in this browser",
     asOf: savedAt,
-    view: REPORT_COPY[kind].view,
+    view: "export",
     actionLabel: "Go to the report",
   }));
 }
@@ -266,14 +258,14 @@ function reportItems(reports: readonly FeedReport[]): FeedItem[] {
 /** Everything that changed, newest first, with undated items last in the order they were given. */
 export function buildIntelligenceFeed(input: FeedInput): FeedItem[] {
   const { records, notifications, open } = input;
-  const homes = new Set(records.map((record) => record.id));
-  const isForListedHome = (entry: { propertyId: string | null }): boolean => entry.propertyId !== null && homes.has(entry.propertyId);
+  const listed = new Set(records.map((record) => record.id));
+  const isListed = (entry: { propertyId: string }): boolean => listed.has(entry.propertyId);
   return [
     ...valueItems(records, notifications),
     ...(open ? [...rentItems(open, notifications), ...marketItems(open)] : []),
-    ...scenarioItems(input.scenarios.filter(isForListedHome), records),
-    ...renovationItems(input.renovationPlans.filter(isForListedHome)),
-    ...reportItems(input.reports.filter(isForListedHome)),
+    ...scenarioItems(input.scenarios.filter(isListed), records),
+    ...renovationItems(input.renovationPlans.filter(isListed)),
+    ...reportItems(input.reports.filter(isListed)),
   ].sort((a, b) => newestFirst(a.asOf, b.asOf));
 }
 
@@ -290,16 +282,16 @@ export function orderUpdates(notifications: readonly Notification[], feed: reado
   return entries.sort((a, b) => newestFirst(a.asOf, b.asOf));
 }
 
-/** The work saved in this browser for each listed home. Storage that cannot be read gives no work. */
+/** The work saved in this browser for each listed property. Storage that cannot be read gives no work. */
 export function readFeedWork(
   store: Pick<Storage, "getItem" | "setItem">,
   records: readonly PropertyRecord[],
   sellingCostPercentOf: (propertyId: string) => number,
 ): FeedWork {
-  const homes = records.map((record) => ({ propertyId: record.id, title: record.title }));
+  const properties = records.map((record) => ({ propertyId: record.id, title: record.title }));
   return {
-    scenarios: homes.map((home) => ({ ...home, saved: readScenarios(store, home.propertyId) })),
-    renovationPlans: homes.map((home) => ({ ...home, projects: readPlan(store, home.propertyId), sellingCostPercent: sellingCostPercentOf(home.propertyId) })),
-    reports: listSavedReports(store, records).map(({ propertyId, propertyTitle, version, savedAt, kind }) => ({ propertyId, title: propertyTitle ?? "", version, savedAt, kind })),
+    scenarios: properties.map((property) => ({ ...property, saved: readScenarios(store, property.propertyId) })),
+    renovationPlans: properties.map((property) => ({ ...property, projects: readPlan(store, property.propertyId), sellingCostPercent: sellingCostPercentOf(property.propertyId) })),
+    reports: listSavedReports(store, records).map(({ propertyId, propertyTitle, version, savedAt }) => ({ propertyId, title: propertyTitle ?? "", version, savedAt })),
   };
 }

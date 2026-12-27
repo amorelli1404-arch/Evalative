@@ -26,11 +26,11 @@ const NOT_AVAILABLE = <span style={{ ...TYPE.subTitle, color: COLORS.inkMuted }}
 
 function differenceNote(evidence: ValuationEvidence, { hasPrice, difference, differencePercent }: VerdictReadings): string {
   if (difference === null) {
-    if (evidence.isPriceFromValuation) return "The price is the valuation filled in. Enter the real asking price to compare.";
-    return hasPrice ? "There is no value estimate to compare the price with." : "Enter the asking price to compare it with the estimate.";
+    if (evidence.isPriceFromValuation) return "The price is the valuation filled in. Enter the real list price to compare.";
+    return hasPrice ? "There is no value estimate to compare the price with." : "Enter the list price to compare it with the estimate.";
   }
-  if (difference === 0) return "Asking price equals the estimated value.";
-  return `Asking is ${formatPercent(Math.abs(differencePercent ?? 0))} ${difference > 0 ? "above" : "below"} the estimated value.`;
+  if (difference === 0) return "The list price equals the estimated value.";
+  return `The list price is ${formatPercent(Math.abs(differencePercent ?? 0))} ${difference > 0 ? "above" : "below"} the estimated value.`;
 }
 
 /** In words, because a minus sign beside a price below the estimate reads as a loss. */
@@ -41,7 +41,7 @@ function RangeNote({ evidence, askingPrice }: { evidence: ValuationEvidence; ask
   if (evidence.rangeLow === null || evidence.rangeHigh === null) return null;
   return (
     <p className="mt-3" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-      The estimated value is a range, not one exact number: {formatCurrency(evidence.rangeLow)} to {formatCurrency(evidence.rangeHigh)}. Against that range the asking price is anywhere from {againstEstimate(askingPrice - evidence.rangeHigh)} to {againstEstimate(askingPrice - evidence.rangeLow)}.
+      The estimated value is a range, not one exact number: {formatCurrency(evidence.rangeLow)} to {formatCurrency(evidence.rangeHigh)}. Against that range the list price is anywhere from {againstEstimate(askingPrice - evidence.rangeHigh)} to {againstEstimate(askingPrice - evidence.rangeLow)}.
     </p>
   );
 }
@@ -60,19 +60,19 @@ export default function VerdictFigures({ metrics, readings }: { metrics: Workspa
             <><ChangingFigure value={Math.abs(roundEstimate(difference))} format={formatCurrency} /> <span className="inline-block" style={{ ...TYPE.body, fontWeight: 600 }}>{difference > 0 ? "above" : "below"} estimate</span></>
           )}
         </StatTile>
-        <StatTile label="Money left each month" tone={hasPrice ? signTone(baseCase.monthlyCashFlow) : "neutral"} detail={hasPrice ? <>After the mortgage and running costs: <span className="whitespace-nowrap">{formatSignedCurrency(baseCase.annualCashFlow)}</span> a year.</> : "Needs the asking price."}>
+        <StatTile label="Monthly cash flow" tone={hasPrice ? signTone(baseCase.monthlyCashFlow) : "neutral"} detail={hasPrice ? <>After the mortgage and running costs: <span className="whitespace-nowrap">{formatSignedCurrency(baseCase.annualCashFlow)}</span> a year.</> : "Needs the list price."}>
           {hasPrice ? <ChangingFigure value={baseCase.monthlyCashFlow} format={formatSignedCurrency} /> : NOT_AVAILABLE}
         </StatTile>
-        <StatTile label={<Term term="grossYield">Return before costs</Term>} detail={hasPrice ? "A year's rent against the price." : "Needs the asking price."}>
+        <StatTile label={<Term term="grossYield">Gross yield</Term>} detail={hasPrice ? "A year's rent against the price." : "Needs the list price."}>
           {hasPrice ? <ChangingFigure value={yields.grossYieldPercent} format={(value) => formatPercent(value)} /> : NOT_AVAILABLE}
         </StatTile>
-        <StatTile label={<Term term="netYield">Return after costs</Term>} detail={hasPrice ? "After running costs, before the mortgage." : "Needs the asking price."}>
+        <StatTile label={<Term term="netYield">Net yield</Term>} detail={hasPrice ? "After running costs, before the mortgage." : "Needs the list price."}>
           {hasPrice ? <ChangingFigure value={yields.netYieldPercent} format={(value) => formatPercent(value)} /> : NOT_AVAILABLE}
         </StatTile>
         <StatTile
           label={<Term term="riskGrade">Risk</Term>}
           tone={hasPrice ? RISK_TONE[risk.grade] : "neutral"}
-          detail={!hasPrice ? "Needs the asking price." : signs === 0 ? "No warning signs." : `${signs} of 5 warning signs.`}
+          detail={!hasPrice ? "Needs the list price." : signs === 0 ? "No warning signs." : `${signs} of 5 warning signs.`}
         >
           {hasPrice ? RISK_GRADE_LABEL[risk.grade] : NOT_AVAILABLE}
         </StatTile>

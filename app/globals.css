@@ -1362,105 +1362,18 @@ a.ws-row:active,
   border: 1px solid var(--ws-line);
 }
 
-.ws-stage {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ws-gap);
-}
-.ws-stage-header {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 16px;
-}
-/* Shared controls, at the size of the text around them. */
-.ws-stage-header .ws-photo-button {
-  min-height: 44px;
-  font-size: 1rem !important;
-}
-.ws-stage-left,
-.ws-stage-right {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ws-gap);
-  min-width: 0;
-}
-.ws-stage-card {
-  padding: 16px;
-  border-radius: var(--ws-radius-panel);
-  min-width: 0;
-}
-.ws-stage-map {
-  height: 220px;
-  border-radius: calc(var(--ws-radius) + 2px);
-}
-@media (min-width: 768px) and (max-width: 1279px) {
-  .ws-stage {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    align-items: start;
-  }
-  .ws-stage-header,
-  .ws-stage-facts,
-  .ws-stage-tools,
-  .ws-stage-path {
-    grid-column: 1 / -1;
-  }
-  .ws-stage-path {
-    order: 1;
-  }
-}
-@media (min-width: 1280px) {
-  .ws-stage {
-    display: grid;
-    grid-template-columns: minmax(290px, 330px) minmax(0, 1fr) minmax(300px, 340px);
-    align-items: start;
-  }
-  .ws-stage-header {
-    grid-area: 1 / 1 / 2 / 4;
-    flex-direction: row;
-    align-items: flex-end;
-    justify-content: space-between;
-  }
-  .ws-stage-facts {
-    grid-area: 2 / 1 / 3 / 4;
-  }
-  .ws-stage-tools {
-    grid-area: 3 / 1 / 4 / 4;
-  }
-  .ws-stage-left {
-    grid-area: 4 / 1;
-  }
-  .ws-stage-path {
-    grid-area: 4 / 2;
-  }
-  .ws-stage-right {
-    grid-area: 4 / 3;
-  }
-  .ws-stage-actions {
-    flex: none;
-  }
-  .ws-stage-map {
-    height: 168px;
-  }
-  .ws-stage--empty .ws-stage-left {
-    grid-column: 1 / -1;
-  }
-}
-
 /* On the property analysis the supporting text is set at body size; only tags and minor labels stay smaller. */
 .ws-analysis,
 #workspace-content:has(.ws-analysis) {
   --ws-caption-size: 1rem;
 }
 /* On these pages a link reads at the size of the text around it and is tall enough for a finger. */
-.ws-overview .ws-link.text-sm,
 .ws-analysis .ws-link.text-sm {
   min-height: 44px;
   font-size: 1rem;
 }
 
-/* My Properties, Market Insights, Scenarios and Reports: supporting text, notes and tables at body
+/* Property Analysis, Market and Reports: supporting text, notes and tables at body
    size, every button and field tall enough for a finger. On screen only, so printed pages keep their
    own sizes. Tags, table headings and field labels stay smaller. */
 @media screen {
@@ -1483,42 +1396,6 @@ a.ws-row:active,
   }
 }
 
-/* The four decisions: side by side, each line of a card stands level with the same line of the others. */
-@media (min-width: 640px) {
-  .ws-decision-rows {
-    row-gap: 0;
-    margin-bottom: -8px;
-  }
-  .ws-decision-rows > li {
-    display: grid;
-    grid-template-rows: subgrid;
-    grid-row: span var(--ws-card-rows);
-    margin-bottom: 8px;
-  }
-  .ws-decision-rows > li > button {
-    display: grid;
-    grid-template-rows: subgrid;
-    grid-template-columns: minmax(0, 1fr);
-    grid-row: 1 / -1;
-  }
-  /* Takes every line that is left, so a long sentence does not push the others apart. */
-  .ws-decision-rest {
-    grid-row: 3 / -1;
-  }
-}
-
-/* The first screen and the statement under it. */
-.ws-stage-group {
-  display: flex;
-  flex-direction: column;
-  gap: var(--ws-gap);
-}
-.ws-stage-group[data-enter="next"] > .ws-statement {
-  animation: ws-in-side var(--ws-slide) var(--ws-ease) backwards;
-}
-.ws-stage-group[data-enter="previous"] > .ws-statement {
-  animation: ws-in-left var(--ws-slide) var(--ws-ease) backwards;
-}
 /* A row that is empty takes no gap of its own. */
 .ws-flush--empty {
   margin-top: calc(var(--ws-gap) * -1);
@@ -1537,37 +1414,6 @@ a.ws-row:active,
   background-color: rgba(250, 250, 250, 0.05);
   border: 1px solid rgba(250, 250, 250, 0.07);
   border-radius: calc(var(--ws-radius) + 2px);
-}
-.ws-stage-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  min-height: 32px;
-  padding: 4px 11px;
-  border-radius: var(--ws-radius);
-  color: var(--ws-ink);
-  text-shadow: none;
-}
-.ws-stage-disc,
-.ws-stage-icon {
-  display: inline-flex;
-  flex: none;
-  align-items: center;
-  justify-content: center;
-  background-color: var(--ws-gold);
-  color: var(--ws-canvas);
-}
-.ws-stage-disc {
-  width: 20px;
-  height: 20px;
-  border-radius: 50%;
-}
-.ws-stage-icon {
-  width: 36px;
-  height: 36px;
-  border-radius: var(--ws-radius);
-  background-color: rgba(240, 188, 94, 0.16);
-  color: var(--ws-gold);
 }
 .ws-stage-tab {
   display: inline-flex;
@@ -1596,34 +1442,6 @@ a.ws-row:active,
   box-shadow: inset 0 0 0 1px var(--ws-accent-line);
 }
 
-/* The ten years ahead: its controls and table at the size of the text around them, tall enough for a finger. */
-.ws-stage-path .ws-stage-tab {
-  min-height: 44px;
-  font-size: 1rem !important;
-}
-.ws-stage-path .ws-range {
-  display: block;
-  height: 44px;
-}
-.ws-stage-path .ws-table,
-.ws-stage-path .ws-table th,
-.ws-stage-path .ws-table-hint {
-  font-size: 1rem !important;
-}
-@media (max-width: 639px) {
-  .ws-stage-path .ws-table th,
-  .ws-stage-path .ws-table td {
-    padding-right: 8px;
-    letter-spacing: -0.02em;
-  }
-  .ws-stage-path .ws-table th[scope="row"] {
-    white-space: nowrap;
-  }
-  .ws-stage-path .ws-table tr > :last-child {
-    padding-right: 0;
-  }
-}
-
 /* The slider that reads the chart lies unseen over the plot; the plot shows its focus. */
 .ws-scrub {
   position: absolute;
@@ -1643,12 +1461,6 @@ a.ws-row:active,
 }
 
 /* The entrance, once per visit: each column slides in from its own side and the chart from below. */
-@keyframes ws-stage-title {
-  from {
-    opacity: 0;
-    transform: translateY(8px);
-  }
-}
 @keyframes ws-in-up {
   from {
     opacity: 0;
@@ -1672,9 +1484,6 @@ a.ws-row:active,
     opacity: 0;
   }
 }
-.ws-stage-title {
-  animation: ws-stage-title var(--ws-settle) var(--ws-ease) backwards;
-}
 .ws-in-up {
   animation: ws-in-up var(--ws-settle) var(--ws-ease) backwards;
 }
@@ -1687,16 +1496,6 @@ a.ws-row:active,
 .ws-in-fade {
   animation: ws-in-fade var(--ws-settle) ease backwards;
 }
-/* Back on the dashboard, or stepping: only what belongs to the home moves, the way the reader went. */
-.ws-stage:not([data-enter="first"]) :is(.ws-in-up, .ws-in-side, .ws-in-left, .ws-stage-title, .ws-stage-crumbs) {
-  animation: none;
-}
-.ws-stage[data-enter="next"] .ws-home-part {
-  animation: ws-in-side var(--ws-slide) var(--ws-ease) backwards !important;
-}
-.ws-stage[data-enter="previous"] .ws-home-part {
-  animation: ws-in-left var(--ws-slide) var(--ws-ease) backwards !important;
-}
 /* Parts of an analysis slide in as they are opened. */
 .ws-tabpanel-body {
   animation: ws-in-side var(--ws-slide) var(--ws-ease) backwards;
@@ -1706,13 +1505,11 @@ a.ws-row:active,
 }
 @media (prefers-reduced-motion: reduce) {
   .ws-backdrop-photo,
-  .ws-stage-title,
   .ws-in-up,
   .ws-in-side,
   .ws-in-left,
   .ws-in-fade,
   .ws-tabpanel-body,
-  .ws-stage[data-enter] .ws-home-part,
   .ws-dial {
     animation: none !important;
   }
@@ -1723,89 +1520,28 @@ a.ws-row:active,
   .ws-disclosure::details-content {
     transition: none;
   }
-  .ws-stage-group[data-enter] > .ws-statement {
-    animation: none !important;
-  }
   .ws-turn,
   .ws-stage-tab {
     transition: none;
   }
 }
 @media print {
-  .ws-stage {
-    display: block !important;
-    min-height: 0 !important;
-  }
-  .ws-stage-left,
-  .ws-stage-right {
-    display: block;
-  }
   .ws-property,
-  .ws-statement,
-  .ws-stage-header,
-  .ws-stage-card {
+  .ws-statement {
     margin-bottom: 12px;
-    break-inside: avoid;
-  }
-  /* A panel moves to the next page whole. One longer than a page still breaks, between its rows. */
-  .ws-home-panels .ws-panel,
-  .ws-home-panels li {
     break-inside: avoid;
   }
   /* The heading goes to the next page with the first card, not without it. */
   .ws-properties > :first-child {
     break-after: avoid;
   }
-  /* The map has tiles for its size on screen and the home at the middle of that, so it keeps that width. */
-  .ws-stage-map {
-    width: var(--ws-map-w);
-    max-width: 100%;
-    height: 168px;
-  }
-  .ws-stage-map .leaflet-control-zoom {
-    display: none;
-  }
-  /* The credit lies on the dark map. */
-  .ws-root .ws-stage-map .leaflet-control-attribution,
-  .ws-root .ws-stage-map .leaflet-control-attribution * {
-    color: #fff !important;
-  }
-  .ws-root .ws-stage-path .ws-print-dotted {
-    border-color: #8a6414 !important;
-  }
-  .ws-stage-header {
-    min-height: 0 !important;
-    text-shadow: none !important;
-  }
-  .ws-stage-title,
   .ws-in-up,
   .ws-in-left,
   .ws-tabpanel-body,
-  .ws-stage[data-enter] .ws-home-part,
   .ws-in-side,
   .ws-in-fade,
   .ws-dial {
     animation: none !important;
-  }
-  /* Drawn for its width on screen, which can be wider than the page. */
-  .ws-stage-path svg {
-    max-width: 100%;
-    height: auto;
-  }
-  .ws-stage-path svg text {
-    fill: #333 !important;
-  }
-  .ws-stage-path svg line {
-    stroke: #bbb;
-  }
-  .ws-stage-path .ws-path-recorded {
-    stroke: #111;
-  }
-  .ws-stage-path .ws-path-ahead {
-    stroke: #8a6414;
-  }
-  .ws-stage-path svg circle {
-    fill: #8a6414;
   }
   .ws-print-photo {
     display: block;
@@ -1813,15 +1549,6 @@ a.ws-row:active,
     height: 260px;
     margin-bottom: 12px;
     object-fit: cover;
-  }
-}
-/* The panels are one column on paper, and blocks break between pages more reliably than a grid. */
-@media print and (max-width: 1023px) {
-  .ws-home-panels {
-    display: block;
-  }
-  .ws-home-panels > * + * {
-    margin-top: 12px;
   }
 }
 /* One column of cards on portrait paper: browsers keep a heading with a block, not always with a grid. */
@@ -2313,7 +2040,6 @@ a.ws-row:active,
 .rp-gallery-grid .rp-note {
   margin-top: 3pt;
 }
-.rp-print-layer .rp-kitchen,
 .rp-print-layer .rp-gallery {
   break-before: page;
   margin-top: 0;

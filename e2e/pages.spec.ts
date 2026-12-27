@@ -14,7 +14,6 @@ const PAGES = [
   { path: "/sign-in", title: /Log in to your account/i },
   { path: "/sign-up", title: /Create your account/i },
   { path: "/a-page-that-is-not-there", title: /lot|not found|no page/i, status: 404 },
-  { path: "/demo-dashboard-pro?view=overview", title: /Sample property/i },
   { path: "/demo-dashboard-max?view=overview", title: /Sample property/i },
 ] as const;
 
@@ -38,9 +37,10 @@ for (const { path, title, ...rest } of PAGES) {
 
     await scrollThrough(page, 600, 60);
     await page.waitForTimeout(1500);
+    // A pin shows once the pointer or the keyboard reaches its row.
     const hidden = await page.evaluate(() =>
       Array.from(document.querySelectorAll<HTMLElement>("main h2, main h3, main p, main li, main a, main button"))
-        .filter((el) => el.getClientRects().length > 0 && !el.closest("[aria-hidden=true], .sr-only, [data-hidden], details:not([open]) > :not(summary)"))
+        .filter((el) => el.getClientRects().length > 0 && !el.closest(".ws-pin, [aria-hidden=true], .sr-only, [data-hidden], details:not([open]) > :not(summary)"))
         .filter((el) => {
           let shown = 1;
           for (let n: Element | null = el; n; n = n.parentElement) shown *= Number(getComputedStyle(n).opacity);
@@ -90,7 +90,7 @@ test.describe("without scripts", () => {
       await expect(page.locator("h1")).toHaveText(title);
       const hidden = await page.evaluate(() =>
         Array.from(document.querySelectorAll<HTMLElement>("main :is(h1, h2, h3, p, li)"))
-          .filter((el) => el.getClientRects().length > 0 && !el.closest("[aria-hidden=true], details:not([open]) > :not(summary)"))
+          .filter((el) => el.getClientRects().length > 0 && !el.closest(".ws-pin, [aria-hidden=true], details:not([open]) > :not(summary)"))
           .filter((el) => {
             for (let n: Element | null = el; n; n = n.parentElement) {
               const cs = getComputedStyle(n);
@@ -122,7 +122,7 @@ test("prices and answers are labelled as what they are", async ({ page }) => {
   await page.goto("/pricing");
   const pricing = await page.locator("main").innerText();
   expect(pricing).toMatch(/nothing is charged today/i);
-  expect(pricing).toMatch(/you can.t buy Pro or Max yet/i);
+  expect(pricing).toMatch(/you can.t buy Evalative Max yet/i);
   expect(pricing).toMatch(/full terms\s+before you ever pay/i);
   expect(pricing).toMatch(/similar homes and the neighborhood facts/i);
 
@@ -135,10 +135,8 @@ test("prices and answers are labelled as what they are", async ({ page }) => {
   await page.goto("/faq");
   expect(await page.locator("main details").count()).toBe(15);
 
-  for (const plan of ["pro", "max"]) {
-    await page.goto(`/demo-dashboard-${plan}`);
-    expect(await page.locator("body").innerText()).toMatch(/sample/i);
-  }
+  await page.goto("/demo-dashboard-max");
+  expect(await page.locator("body").innerText()).toMatch(/sample/i);
 });
 
 // The owner's rule of 23 Dec 2026: the site says what it does, and does not sound like something being tried out.

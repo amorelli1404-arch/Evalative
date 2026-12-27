@@ -1,7 +1,7 @@
 /**
  * components/dashboard/monthly/removeMonthlyHome.ts
  *
- * Takes a deleted home out of every monthly report, in the browser's storage
+ * Takes a deleted property out of every monthly report, in the browser's storage
  * and in the copy held in memory. False when the browser refused.
  */
 

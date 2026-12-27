@@ -168,7 +168,7 @@ function Limits({ page }: { page: ReportSummary }) {
 interface ReportSummarySheetProps {
   report: ReportDocument;
   layout: ReportLayout;
-  /** The user's own details, when the report carries them. */
+  /** The preparer's details, when the report carries them. */
   personalisation?: ReportPersonalisation;
   photoUrl: string | null;
   /** What else belongs at the foot of page one. */

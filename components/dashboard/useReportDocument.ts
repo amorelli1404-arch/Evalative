@@ -126,7 +126,7 @@ export function useReportDocument(metrics: WorkspaceMetrics, saved: NamedScenari
     hasStartingRent: evidence.status === "synced" && rental.rentEstimate === null && assumptions.monthlyRent === DEFAULT_ASSUMPTIONS.monthlyRent,
     property: {
       ...describeProperty(property, evidence.isStartingArea ? 0 : assumptions.livingAreaSqft, relevance.subject.bedrooms, relevance.subject.bathrooms, evidence.status),
-      // The sample home's rooms and age are not this property's; the user's own entries are.
+      // The sample property's rooms and age are not this one's; what was typed in for it is.
       ...(ownRecord ? { propertyType: facts.propertyType ?? null, bedrooms: facts.bedrooms ?? null, bathrooms: facts.bathrooms ?? null, yearBuilt: facts.yearBuilt ?? null } : {}),
     },
     valuation: {

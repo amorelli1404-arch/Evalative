@@ -7,7 +7,7 @@
      .about-steps       the demo in three steps, beside one tall photo
      .about-means       what the numbers are
    .about-stand     Long Beach at dusk: independence
-   .about-end       the farmhouse: the way into the sample dashboards */
+   .about-end       the farmhouse: the way into the sample dashboard */
 
 .evening.evening-page .chapter:is(.about-open, .about-ground, .about-stand, .about-end) {
   --veil: 18 11 14; /* the ground (evening.css --ground), so every photo begins and ends in it */

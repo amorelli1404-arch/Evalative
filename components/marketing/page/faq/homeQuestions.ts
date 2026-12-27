@@ -25,6 +25,6 @@ export const HOME_QUESTIONS = {
   },
   cost: {
     q: "What does it cost?",
-    a: `Nothing today. You can open every dashboard for free, without an account. Pro is $9.99 a month and Max is $19.99 a month, but you can't buy them yet, and you'll see the full terms before you ever pay. Need just one report? It's ${REPORT_PRICE}, arranged by email. Real estate professionals get custom pricing. We earn money only from our plans and reports, not from commissions or referral fees.`,
+    a: `Nothing today. You can open the sample dashboard for free, without an account. Evalative Max is $19.99 a month, but you can't buy it yet, and you'll see the full terms before you ever pay. Need just one report? It covers one home and costs ${REPORT_PRICE}, arranged by email. Real estate professionals get custom pricing. We earn money only from subscriptions and reports, not from commissions or referral fees.`,
   },
 } as const;

@@ -13,6 +13,7 @@ import { calculateAcquisitionCosts } from "./workspaceAnalytics";
 
 const PROFITABLE: CapitalReturnScenario = {
   totalCashInvested: 100000,
+  cashAddedLater: 0,
   netSaleProceedsAtExit: 150000,
   cumulativeCashFlow: 50000,
   netProfit: 100000,
@@ -44,15 +45,16 @@ describe("summarizeCapitalReturn", () => {
     ]);
   });
 
-  test("shows rent that does not cover costs as a deduction from the sale proceeds", () => {
-    const summary = summarizeCapitalReturn({ ...PROFITABLE, cumulativeCashFlow: -40000, netProfit: 10000, roiPercent: 10 }, 10);
+  test("counts what the owner adds when the rent does not cover the costs as money put in", () => {
+    const summary = summarizeCapitalReturn({ ...PROFITABLE, cumulativeCashFlow: -40000, cashAddedLater: 40000, netProfit: 10000, roiPercent: (10000 / 140000) * 100 }, 10);
 
-    expect(summary?.rentalCashFlow).toBe(-40000);
-    expect(summary?.totalReturned).toBe(110000);
+    expect(summary?.cashAddedLater).toBe(40000);
+    expect(summary?.rentalCashFlow).toBe(0);
+    expect(summary?.totalReturned).toBe(150000);
     expect(summary?.scaleMax).toBe(150000);
-    expect(summary?.returnedWidthPercent).toBeCloseTo((110000 / 150000) * 100, 6);
-    expect(summary?.segments[1].isDeduction).toBe(true);
-    expect(summary?.segments[1].widthPercent).toBeCloseTo((40000 / 150000) * 100, 6);
+    expect(summary?.returnedWidthPercent).toBe(100);
+    expect(summary?.segments[1].isDeduction).toBe(false);
+    expect(summary?.addedWidthPercent).toBeCloseTo((40000 / 150000) * 100, 6);
   });
 
   test("scales to the cash invested when less comes back than went in", () => {
@@ -93,7 +95,7 @@ describe("summarizeCapitalReturn", () => {
     const summary = summarizeCapitalReturn(scenario, inputs.holdingYears);
 
     expect(summary).not.toBeNull();
-    expect((summary?.totalReturned as number) - (summary?.cashInvested as number)).toBeCloseTo(scenario.netProfit, 6);
+    expect((summary?.totalReturned as number) - (summary?.cashInvested as number) - (summary?.cashAddedLater as number)).toBeCloseTo(scenario.netProfit, 6);
     expect(summary?.netProfit).toBe(scenario.netProfit);
     expect(summary?.roiPercent).toBe(scenario.roiPercent);
   });

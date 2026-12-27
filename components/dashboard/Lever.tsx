@@ -89,8 +89,8 @@ export function useInputProvenance(): Record<AssumptionKey, InputProvenance> {
 /** What a live figure is not, for those that are easily taken for more than they are. */
 export function marketNote(key: AssumptionKey, provenance: InputProvenance): string | undefined {
   if (provenance !== "market data") return undefined;
-  if (key === "homeValue") return "Starts as the computer estimate, not an asking price.";
-  if (key === "monthlyRent") return "Starts as the rent estimate for this home, not an agreed rent.";
+  if (key === "homeValue") return "Starts as the computer estimate, not a list price.";
+  if (key === "monthlyRent") return "Starts as the rent estimate for this property, not an agreed rent.";
   if (key === "interestRatePercent") return "Starts as the average rate in this property's live data, not a quote.";
   return undefined;
 }

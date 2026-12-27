@@ -75,7 +75,7 @@ export function MarketRealityPanel({
 }: { report: ValuationReport; appreciationPercent: number; interestRatePercent: number; isDemo?: boolean }) {
   const metroName = report.location.metro_name ?? (report.price_trend.metro?.geography === "state" ? "This state" : "This metro area");
   const appreciation = checkAppreciation(appreciationPercent, {
-    neighborhood: report.price_trend.neighborhood ? { ...report.price_trend.neighborhood, name: "This neighborhood" } : null,
+    neighborhood: report.price_trend.neighborhood ? { ...report.price_trend.neighborhood, name: "This census tract" } : null,
     metro: report.price_trend.metro ? { ...report.price_trend.metro, name: metroName } : null,
   });
   const rate = checkInterestRate(interestRatePercent, report.mortgage_rates);
@@ -91,7 +91,7 @@ export function MarketRealityPanel({
       <div className="grid gap-x-10 gap-y-8" style={{ gridTemplateColumns: "repeat(auto-fit, minmax(min(100%, 320px), 1fr))" }}>
         {appreciation && (
           <Comparison
-            label="Your home price growth a year"
+            label="Home price growth in your figures, a year"
             value={pct(appreciation.assumed)}
             references={appreciation.references.map((reference) => ({ label: reference.label, value: pct(reference.value) }))}
             verdict={APPRECIATION_VERDICT[appreciation.position]}
@@ -101,7 +101,7 @@ export function MarketRealityPanel({
         )}
         {rate && (
           <Comparison
-            label="Your mortgage rate"
+            label="Mortgage rate in your figures"
             value={`${rate.assumed.toFixed(2)}%`}
             references={[
               { label: `30-year average, week ending ${formatAsOf(rate.latestWeek) ?? rate.latestWeek}`, value: `${rate.current.toFixed(2)}%` },
@@ -109,7 +109,7 @@ export function MarketRealityPanel({
             ]}
             verdict={RATE_VERDICT[rate.position]}
           >
-            {withFullStop(report.mortgage_rates?.attribution ?? "")} A national average for borrowers with strong credit; your own quote can differ.
+            {withFullStop(report.mortgage_rates?.attribution ?? "")} A national average for borrowers with strong credit; a lender's quote can differ.
           </Comparison>
         )}
       </div>

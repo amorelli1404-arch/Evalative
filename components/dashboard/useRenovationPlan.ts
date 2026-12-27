@@ -3,18 +3,21 @@
 /**
  * components/dashboard/useRenovationPlan.ts
  *
- * The renovation plan of one home: its projects, budget and months of work
+ * The work considered for one property before it is listed: its projects, budget and months of work
  * as they are kept in this browser (lib/renovationPlan.ts), and what the
  * checked projects add up to.
  */
 
 import { useEffect, useMemo, useState } from "react";
+import { onStoredChange, workspaceStorage, type WorkspaceStorage } from "../../lib/agency/workspaceStorage";
 import { calculateFinancing, toFinancingInputs } from "../../lib/premiumTypes";
 import {
   DEFAULT_PLAN_SETTINGS,
   bestWithinBudget,
   defaultPlanProjects,
   readPlan,
+  planSettingsKey,
+  planStorageKey,
   readPlanSettings,
   summarisePlan,
   writePlan,
@@ -25,9 +28,10 @@ import {
 import { orderByRecovery } from "../../lib/renovationRecovery";
 import { useAssumptions } from "./AssumptionsContext";
 
-function browserStore(): Storage | null {
+/** Null when the browser is blocking storage. */
+function browserStore(): WorkspaceStorage | null {
   try {
-    return typeof window === "undefined" ? null : window.localStorage;
+    return typeof window === "undefined" || !window.localStorage ? null : workspaceStorage;
   } catch {
     return null;
   }
@@ -51,12 +55,18 @@ export function useRenovationPlan(propertyId: string | null) {
 
   // Read after mount (and when the property changes) so server and first browser render agree.
   useEffect(() => {
-    const store = browserStore();
-    const saved = store ? readPlan(store, propertyId) : defaultPlanProjects();
-    setProjects(saved);
-    setOrder(orderByRecovery(saved));
-    setSettings(store ? readPlanSettings(store, propertyId) : DEFAULT_PLAN_SETTINGS);
+    const read = () => {
+      const store = browserStore();
+      const saved = store ? readPlan(store, propertyId) : defaultPlanProjects();
+      setProjects(saved);
+      setSettings(store ? readPlanSettings(store, propertyId) : DEFAULT_PLAN_SETTINGS);
+      return saved;
+    };
+    setOrder(orderByRecovery(read()));
     setIsSaveRefused(false);
+    const keys = [planStorageKey(propertyId), planSettingsKey(propertyId)];
+    // The order stays: a row must not move because a colleague saved something.
+    return onStoredChange((key) => keys.includes(key), read);
   }, [propertyId]);
 
   const update = (change: (current: PlanProject[]) => PlanProject[]) => {

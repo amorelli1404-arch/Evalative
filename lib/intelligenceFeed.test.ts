@@ -1,10 +1,10 @@
 import { describe, expect, test } from "vitest";
 import type { MarketConditions, Notification } from "./api/client";
 import { buildIntelligenceFeed, orderUpdates, readFeedWork, whyNotificationMatters, type FeedInput } from "./intelligenceFeed";
-import { reportVersionsKey } from "./contractorReport";
 import { DEFAULT_ASSUMPTIONS } from "./premiumTypes";
 import type { PropertyRecord } from "./propertyRecords";
 import { customProject, defaultPlanProjects, writePlan, type PlanProject } from "./renovationPlan";
+import { contractorVersionsKey, propertyReportVersionsKey } from "./propertySlots";
 import { computeScenarioOutcome, formatMetricValue, writeScenarios, type NamedScenario } from "./scenarioCompare";
 import { isWorkspaceViewKey } from "./workspaceNav";
 
@@ -74,7 +74,7 @@ describe("buildIntelligenceFeed", () => {
   test("compares the last two rent estimates, whatever order they arrive in", () => {
     const rentPoints = [rent("2026-12-01T00:00:00Z", 2500), rent("2026-08-01T00:00:00Z", 2000), rent("2026-10-01T00:00:00Z", 2400)];
     const [item] = buildIntelligenceFeed({ ...NOTHING, open: open({ rentPoints }) });
-    expect(item).toMatchObject({ kind: "rent", title: "Rent estimate for this home up $100 per month", asOf: "2026-12-01T00:00:00Z" });
+    expect(item).toMatchObject({ kind: "rent", title: "Rent estimate up $100 per month", asOf: "2026-12-01T00:00:00Z" });
     expect(item.detail).toContain("$2,400");
     expect(item.detail).not.toContain("local");
   });
@@ -110,7 +110,7 @@ describe("buildIntelligenceFeed", () => {
     expect(item.detail).toContain(formatMetricValue("currency", outcome.projectedOutcome));
   });
 
-  test("says when a browser-kept home's scenario rests on starting figures, and only on which", () => {
+  test("says when a browser-kept property's scenario rests on starting figures, and only on which", () => {
     const detailOf = (assumptions: NamedScenario["assumptions"], status: "own" | "synced" = "own") =>
       buildIntelligenceFeed({ ...NOTHING, records: [{ ...record("a"), status }], scenarios: [{ propertyId: "a", title: "a", saved: [scenario({ assumptions })] }] })[0].detail;
     expect(detailOf(DEFAULT_ASSUMPTIONS)).toContain("starting price and rent, which you had not changed.");
@@ -146,20 +146,20 @@ describe("buildIntelligenceFeed", () => {
     expect(item.detail).toContain("1 selected project is not counted");
   });
 
-  test("lists saved reports of both kinds under different ids", () => {
+  test("lists each saved version of a property report", () => {
     const report = { propertyId: "a", title: "a Alder St", version: 2, savedAt: "2026-12-01T00:00:00Z" };
-    const feed = buildIntelligenceFeed({ ...NOTHING, records: [record("a")], reports: [report, { ...report, kind: "property" }] });
-    expect(feed.map((item) => [item.title, item.view])).toEqual([["Contractor report, version 2 saved", "kitchen"], ["Property report, version 2 saved", "export"]]);
+    const feed = buildIntelligenceFeed({ ...NOTHING, records: [record("a")], reports: [report, { ...report, version: 1 }] });
+    expect(feed.map((item) => [item.title, item.view])).toEqual([["Property report, version 2 saved", "export"], ["Property report, version 1 saved", "export"]]);
     expect(new Set(feed.map((item) => item.id)).size).toBe(2);
   });
 
-  test("never lists work that belongs to no listed home, such as the sample's", () => {
+  test("never lists work that belongs to no listed property, such as the sample's", () => {
     const feed = buildIntelligenceFeed({
       ...NOTHING,
       records: [record("a")],
       scenarios: [{ propertyId: "sample", title: "Sample", saved: [scenario()] }],
       renovationPlans: [plan([ownProject("roof", 10000, 14000)], "sample")],
-      reports: [{ propertyId: null, title: "Sample", version: 1, savedAt: "2026-12-01T00:00:00Z" }],
+      reports: [{ propertyId: "sample", title: "Sample", version: 1, savedAt: "2026-12-01T00:00:00Z" }],
     });
     expect(feed).toEqual([]);
   });
@@ -196,7 +196,7 @@ describe("orderUpdates", () => {
 });
 
 describe("readFeedWork", () => {
-  test("reads each listed home's work and nothing from the sample", () => {
+  test("reads each listed property's work and nothing from the sample", () => {
     const store = memory();
     writeScenarios(store, "a", [scenario()]);
     writeScenarios(store, null, [scenario({ name: "Sample work" })]);
@@ -206,15 +206,19 @@ describe("readFeedWork", () => {
     expect(buildIntelligenceFeed({ ...NOTHING, ...work, records: [record("a"), record("b")] }).map((item) => item.kind)).toEqual(["scenario"]);
   });
 
-  test("lists a home's saved contractor report by the home's name", () => {
-    const saved = [{ version: 3, savedAt: "2026-12-02T00:00:00Z", report: { kind: "kitchen", title: "Kitchen renovation", packages: [], reference: {}, cost: {} } }];
-    const store = memory({ [reportVersionsKey("a")]: JSON.stringify(saved), [reportVersionsKey(null)]: JSON.stringify(saved) });
+  test("lists a saved property report by the property's name, and none of the removed contractor reports", () => {
+    const overview = { id: "overview", number: 1, title: "Property overview", demoTag: null, startsNewPage: false, rows: [], chart: null, tables: [], lists: [], notes: [] };
+    const report = { title: "Report", fileName: "report", generatedOn: "Dec 2, 2026", isDemo: false, banner: null, disclaimer: "Estimate only.", sections: [overview], personalisation: { preparedBy: [], website: null, notes: [] } };
+    const store = memory({
+      [propertyReportVersionsKey("a")]: JSON.stringify([{ version: 3, savedAt: "2026-12-02T00:00:00Z", report, layout: {} }]),
+      [contractorVersionsKey("a")]: JSON.stringify([{ version: 1, savedAt: "2026-12-02T00:00:00Z", report: { kind: "kitchen", title: "Kitchen renovation" } }]),
+    });
     const feed = buildIntelligenceFeed({ ...NOTHING, records: [record("a")], ...readFeedWork(store, [record("a")], () => 6) });
     expect(feed).toHaveLength(1);
-    expect(feed[0]).toMatchObject({ propertyId: "a", propertyTitle: "a Alder St", title: "Contractor report, version 3 saved", view: "kitchen" });
+    expect(feed[0]).toMatchObject({ propertyId: "a", propertyTitle: "a Alder St", title: "Property report, version 3 saved", view: "export" });
   });
 
-  test("uses each home's own selling costs and survives damaged or blocked storage", () => {
+  test("uses each property's own selling costs and survives damaged or blocked storage", () => {
     const store = memory();
     writePlan(store, "b", [ownProject("roof", 10000, 14000)]);
     const work = readFeedWork(store, [record("a"), record("b")], (id) => (id === "b" ? 7 : 5));

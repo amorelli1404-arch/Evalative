@@ -20,7 +20,7 @@ export function openAssistant(opener: HTMLElement): void {
 export const warmAssistant = (): void => void loadPanel().catch(() => undefined);
 
 /** Started on one page, done on the next. */
-export type Errand = "walk" | "guide";
+export type Errand = "walk";
 const ERRAND_KEY = "evalative_assistant_next";
 
 /** Session storage can be switched off: then the errand is simply not run. */

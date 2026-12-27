@@ -1,7 +1,7 @@
 /**
  * lib/propertyList.ts
  *
- * Shapes the My Properties list: one row per saved property (GET /properties)
+ * Shapes the All properties list: one row per saved property (GET /properties)
  * joined with its portfolio figures (GET /portfolio), plus the sample
  * property as a first row. It says which row is being analyzed, what state
  * each is in, and whether a row can be opened.

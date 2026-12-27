@@ -29,7 +29,7 @@ import { useRelevanceContext } from "./usePropertyData";
 import { formatCurrency } from "./ui";
 import { Icon } from "./workspace/icons";
 
-/** The marker in the middle of a demo map is a city center, not anyone's home. */
+/** The marker in the middle of a demo map is a city center, not a real property. */
 export const DEMO_SUBJECT_LABEL = "Demo location";
 export const DEMO_MAP_NOTE = "Demo location. The pins are placed around a city center to show how the map works; none is a real listing or address.";
 

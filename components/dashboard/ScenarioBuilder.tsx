@@ -36,7 +36,7 @@ const TABLE_MIN_WIDTH_PX = 280;
 
 const RESULT_COLUMNS: DataTableColumn<ScenarioMetricDiff>[] = [
   { key: "outcome", label: "Outcome", isRowHeader: true, cell: (diff) => diff.label },
-  { key: "model", label: "Your figures now", isNumeric: true, cell: (diff) => formatMetricValue(diff.unit, diff.base) },
+  { key: "model", label: "Current figures", isNumeric: true, cell: (diff) => formatMetricValue(diff.unit, diff.base) },
   {
     key: "stressed",
     label: "What-if test",
@@ -115,8 +115,8 @@ export default function ScenarioBuilder({ onSave }: { onSave: SavedScenarios["sa
   return (
     <Card
       titleId="what-if-title"
-      title="Your what-if test"
-      description="Try a worse case here. Your own figures stay as they are."
+      title="What-if test"
+      description="Try a worse case here. Your figures stay as they are."
       action={<SecondaryButton className="no-print" onClick={() => setMoved({})}>Reset the what-if test</SecondaryButton>}
     >
       <div className="grid lg:grid-cols-2 gap-x-10 gap-y-4">
@@ -127,12 +127,12 @@ export default function ScenarioBuilder({ onSave }: { onSave: SavedScenarios["sa
             <span className="text-right" style={{ ...TYPE.subTitle, color: VERDICT_COLOR[output.verdict] }}>{output.verdictLabel}</span>
           </div>
           <Disclosure summary="How the what-if test works">
-            The mortgage is worked out at the new rate, the rent changes by the amount you choose, and empty time can raise your empty months figure
+            The mortgage is worked out at the new rate, the rent changes by the amount you choose, and empty time can raise the empty months figure
             but never lower it.
           </Disclosure>
         </div>
         <div className="min-w-0">
-          <DataTable caption="The what-if test next to your figures now" columns={RESULT_COLUMNS} rows={headline} rowKey={(diff) => diff.key} minWidth={TABLE_MIN_WIDTH_PX} />
+          <DataTable caption="The what-if test next to the current figures" columns={RESULT_COLUMNS} rows={headline} rowKey={(diff) => diff.key} minWidth={TABLE_MIN_WIDTH_PX} />
           <div className="mt-4">
             <SaveScenarioForm id="save-stress-scenario" label="Save this what-if test as" placeholder="e.g. Rates up 1 point" isSecondary onSave={(name) => onSave(name, stressed)} />
           </div>

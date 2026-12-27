@@ -7,18 +7,23 @@
  * shape it, and below them the other documents that can be taken away. The
  * report is laid out in the browser, for the sample property too.
  *
- * It can be shaped per home: which sections print, notes, photos and the
- * kitchen plan. Copies of it can be kept in this browser.
+ * It carries the agency's and the client's names, and can be shaped per
+ * property: which sections print, notes and photos. Copies of it can be kept
+ * in this browser.
  */
 
 import { useCallback, useMemo, useRef, useState } from "react";
 import { clientOfProperty, nameInReports } from "../../lib/clients";
 import { rentToCheckAgainst } from "../../lib/rentEstimate";
+import type { ReportBranding } from "../../lib/api/client";
 import { personaliseReport } from "../../lib/reportPersonalisation";
 import { versionFileName, type SavedPropertyReport } from "../../lib/reportVersions";
+import { ANALYZABLE_SAMPLE_ID } from "../../lib/sampleAgency";
 import { useAssumptions } from "./AssumptionsContext";
-import { useClients } from "./clients/ClientsProvider";
+import { useAgency } from "./agency/AgencyProvider";
+import { useAgencyIdentity } from "./agency/useAgencyIdentity";
 import type { PanelProps } from "./PremiumDashboard";
+import ReportMissingIdentity from "./ReportMissingIdentity";
 import ReportOtherDocuments from "./ReportOtherDocuments";
 import { ReportPrintLayer, type ReportPaperProps } from "./ReportPaper";
 import ReportPreview from "./ReportPreview";
@@ -29,7 +34,7 @@ import { SectionHeader } from "./ui";
 import { useDebouncedValue } from "./useDebouncedValue";
 import { useInvestmentMetricsSource, useMarketIntelligenceSource, useValuationReportSource } from "./usePropertyData";
 import { useReportDocument } from "./useReportDocument";
-import { useReportKitchen, useReportLayout } from "./useReportLayout";
+import { useReportLayout } from "./useReportLayout";
 import { useReportPersonalisation } from "./useReportPersonalisation";
 import { useSavedScenarios } from "./useSavedScenarios";
 import { useWorkspaceMetrics } from "./useWorkspaceMetrics";
@@ -39,13 +44,28 @@ import { usePropertyPhoto } from "./workspace/usePropertyPhoto";
 
 /** A saved copy as it was: its own text, and no photos. */
 function versionPaper(saved: SavedPropertyReport): ReportPaperProps {
-  return { report: { ...saved.report, fileName: versionFileName(saved) }, layout: saved.layout, kitchen: saved.kitchen, photos: [], photoUrl: null };
+  return { report: { ...saved.report, fileName: versionFileName(saved) }, layout: saved.layout, photos: [], photoUrl: null };
 }
 
 /** The report as it stands now, or a saved copy of it. */
 type PaperChoice = "current" | SavedPropertyReport;
 
-/** The report of the open home, with the user's own details, and whether its evidence is still on its way. */
+/** The client the open property is filed under. The sample client's property is the workspace's own sample, which has no id. */
+function useReportClient(propertyId: string | null) {
+  const { clients, isSample, updateClients } = useAgency();
+  const holder = clientOfProperty(clients, propertyId === null && isSample ? ANALYZABLE_SAMPLE_ID : propertyId);
+  const client = holder && { name: holder.name, isIncluded: !holder.isUnnamed, onInclude: (isIncluded: boolean) => void updateClients((list) => nameInReports(list, holder.id, isIncluded)) };
+  return { client, preparedFor: holder && !holder.isUnnamed ? holder.name : null };
+}
+
+/** The agency on the report: what is typed on this page, and otherwise what the rest of the workspace shows. */
+function useReportAgency(typed: ReportBranding | null) {
+  const { isReady } = useAgency();
+  const { branding, isSample } = useAgencyIdentity();
+  return { branding: typed ?? branding, isSampleAgency: typed === null && isSample, isAgencyKnown: isReady };
+}
+
+/** The report of the open property, with the names on it, and whether its evidence is still on its way. */
 function useCurrentReport(propertyId: string | null) {
   const { assumptions, connectedProperty } = useAssumptions();
   const rentSource = useInvestmentMetricsSource(useDebouncedValue(assumptions.downPaymentPercent));
@@ -57,10 +77,9 @@ function useCurrentReport(propertyId: string | null) {
   const [generatedOn, setGeneratedOn] = useState(() => new Date());
   const baseReport = useReportDocument(metrics, scenarios, generatedOn);
   const personalisation = useReportPersonalisation(propertyId);
-  const { result: { branding }, notes, includeNotes } = personalisation;
-  const { clients, updateClients } = useClients();
-  const holder = clientOfProperty(clients, propertyId);
-  const preparedFor = holder && !holder.isUnnamed ? holder.name : null;
+  const { result, notes, includeNotes } = personalisation;
+  const { branding, isSampleAgency, isAgencyKnown } = useReportAgency(result.branding);
+  const { client, preparedFor } = useReportClient(propertyId);
   const report = useMemo(() => personaliseReport(baseReport, { branding, notes, includeNotes, preparedFor }), [baseReport, branding, notes, includeNotes, preparedFor]);
 
   const isConnected = connectedProperty.property?.data_sync_status === "synced" && connectedProperty.propertyId !== null;
@@ -70,11 +89,10 @@ function useCurrentReport(propertyId: string | null) {
     (!connectedProperty.marketData && connectedProperty.marketDataError === null)
     || [rentSource, intelligenceSource, valuationReportSource].some((source) => source.isLoading && source.data === undefined && source.error === undefined)
   );
-  const client = holder && { name: holder.name, isIncluded: !holder.isUnnamed, onInclude: (isIncluded: boolean) => void updateClients((list) => nameInReports(list, holder.id, isIncluded)) };
-  return { report, personalisation, client, isLoading: isLoadingProperty || isLoadingEvidence, refreshDate: () => setGeneratedOn(new Date()) };
+  return { report, personalisation, branding, isSampleAgency, isAgencyKnown, client, isLoading: isLoadingProperty || isLoadingEvidence, refreshDate: () => setGeneratedOn(new Date()) };
 }
 
-/** Starts afresh for each home, so nothing chosen for one is printed for another. */
+/** Starts afresh for each property, so nothing chosen for one is printed for another. */
 export default function ReportExport(props: PanelProps) {
   const { id } = useOpenProperty();
   return <ReportStudio key={id ?? "sample"} {...props} />;
@@ -82,14 +100,13 @@ export default function ReportExport(props: PanelProps) {
 
 function ReportStudio({ onExport, onNavigate }: PanelProps) {
   const { id, ownRecord, title } = useOpenProperty();
-  const { report, personalisation, client, isLoading, refreshDate } = useCurrentReport(id);
+  const { report, personalisation, branding, isSampleAgency, isAgencyKnown, client, isLoading, refreshDate } = useCurrentReport(id);
   const layoutState = useReportLayout(id);
-  const plannedKitchen = useReportKitchen(id);
   const photo = usePropertyPhoto(id);
   const gallery = usePropertyGallery(id);
 
   const { layout } = layoutState;
-  const entry = { report, layout, kitchen: layout.includeKitchen ? plannedKitchen : null };
+  const entry = { report, layout };
   const paperFor = (choice: PaperChoice): ReportPaperProps => (choice === "current" ? { ...entry, photos: gallery.photos, photoUrl: photo.url } : versionPaper(choice));
 
   const [viewed, setViewed] = useState<SavedPropertyReport | null>(null);
@@ -113,7 +130,7 @@ function ReportStudio({ onExport, onNavigate }: PanelProps) {
     setViewed(saved);
   };
 
-  const sampleNotice = id === null ? "Every section of a sample-property report is marked as sample data." : ownRecord ? "Every section says that the similar homes are sample data." : "";
+  const sampleNotice = id === null ? "Every section of a sample-property report is marked as sample data." : ownRecord ? "Every section says that the comparables are sample data." : "";
   const versions = id !== null && (
     <ReportVersions propertyId={id} entry={entry} canSave={!isLoading} onRefreshDate={refreshDate} viewedVersion={viewed?.version ?? null} onToggleView={toggleVersion} onPrint={print} isPrinting={isPrinting} />
   );
@@ -124,16 +141,16 @@ function ReportStudio({ onExport, onNavigate }: PanelProps) {
         level="view"
         className=""
         eyebrow="Reports"
-        title="A report to print, save or share"
-        description="For your family, a co-buyer or a lender. It shows your figures as they are now, and changes when you change them."
+        title="Property report"
+        description="For your client, a co-buyer or a lender. It carries your agency's name and shows the figures as they stand now."
       />
+      {isAgencyKnown && <ReportMissingIdentity branding={branding} onOpenSettings={() => onNavigate("profile")} />}
       <div className={styles.studio}>
         <ReportSettings
           report={report}
           layoutState={layoutState}
-          kitchen={entry.kitchen}
-          plannedKitchen={plannedKitchen}
           personalisation={personalisation}
+          isSampleAgency={isSampleAgency}
           client={client}
           photo={photo}
           gallery={gallery}
@@ -144,7 +161,6 @@ function ReportStudio({ onExport, onNavigate }: PanelProps) {
           isPrinting={isPrinting}
           isLoadingEvidence={isLoading}
           sampleNotice={sampleNotice}
-          onOpenKitchen={() => onNavigate("kitchen")}
           onOpenProperties={() => onNavigate("properties")}
         />
         <ReportPreview paper={paperFor(viewed ?? "current")} viewed={viewed} onCloseVersion={closeVersion} />

@@ -7,7 +7,7 @@
  * like a number plate, when there is none), the value and how it has moved,
  * what was paid, and the ways into the property. A figure that is not known
  * is left out or said to be missing; nothing stands in for it, and no stock
- * photograph is shown as if it were the home.
+ * photograph is shown as if it were the property.
  */
 
 import type { ReactNode } from "react";
@@ -50,8 +50,8 @@ function NumberPlate({ title }: { title: string }) {
 }
 
 function valueCaption(record: PropertyRecord): string {
-  if (record.value === null) return record.status === "failed" ? "No value: the update failed" : record.status === "pending" ? "No value until it updates" : record.status === "own" ? "No price entered yet" : "No value yet";
-  if (record.status === "own") return "The price you entered";
+  if (record.value === null) return record.status === "failed" ? "No value: the update failed" : record.status === "pending" ? "No value until it updates" : record.status === "own" ? "No value entered yet" : "No value yet";
+  if (record.status === "own") return "Value you entered";
   const date = record.valuedAt ? formatAsOf(record.valuedAt) : null;
   return date ? `Estimated value, ${date}` : "Estimated value";
 }
@@ -83,10 +83,10 @@ function Facts({ record }: { record: PropertyRecord }) {
   if (cash === null && grossYieldPercent === null && purchasePrice === null) return null;
   return (
     <dl className="mt-3 pt-2" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-      {cash !== null && <Fact label="Money left" color={cash < 0 ? COLORS.clay : COLORS.moss}>{formatSignedCurrency(cash)}/mo</Fact>}
-      {grossYieldPercent !== null && <Fact label="Return before costs">{formatPercent(grossYieldPercent)}</Fact>}
+      {cash !== null && <Fact label="Cash flow" color={cash < 0 ? COLORS.clay : COLORS.moss}>{formatSignedCurrency(cash)}/mo</Fact>}
+      {grossYieldPercent !== null && <Fact label="Gross yield">{formatPercent(grossYieldPercent)}</Fact>}
       {purchasePrice !== null && (
-        <Fact label="You paid">
+        <Fact label="Purchase price paid">
           {formatCurrency(purchasePrice)}
           {sincePurchase !== null && <span className="ml-2" style={{ color: movementColor(sincePurchase) }}>{formatSignedPercent(sincePurchase)}</span>}
         </Fact>
@@ -97,7 +97,7 @@ function Facts({ record }: { record: PropertyRecord }) {
 
 const QUICK_ACTIONS: { view: TabKey; label: string }[] = [
   { view: "valuation", label: "Value" },
-  { view: "renovation", label: "Renovate" },
+  { view: "cma", label: "Comparables" },
   { view: "export", label: "Report" },
 ];
 
@@ -145,7 +145,7 @@ function Card({ record, isWide, onOpen }: { record: PropertyRecord; isWide: bool
 
         <div className="relative z-[2] mt-auto pt-3 -mx-2 -mb-2 flex flex-wrap gap-1 no-print">
           {QUICK_ACTIONS.map((action) => (
-            <button key={action.view} type="button" onClick={() => onOpen(record, action.view)} className="ws-quick px-2.5 min-h-[40px]" style={{ ...TYPE.caption, fontWeight: 500, color: COLORS.inkMuted, borderRadius: "var(--ws-radius)" }}>
+            <button key={action.view} type="button" onClick={() => onOpen(record, action.view)} className="ws-quick px-2.5 min-h-[44px]" style={{ ...TYPE.caption, fontWeight: 500, color: COLORS.inkMuted, borderRadius: "var(--ws-radius)" }}>
               {action.label}<span className="sr-only">: {record.title}</span>
             </button>
           ))}
@@ -156,10 +156,10 @@ function Card({ record, isWide, onOpen }: { record: PropertyRecord; isWide: bool
 }
 
 export default function PropertyCards({ records, onOpen }: { records: readonly PropertyRecord[]; onOpen: OpenRecord }) {
-  // One home fills the row, two share it, three or more settle into columns.
+  // One property fills the row, two share it, three or more settle into columns.
   const columns = records.length === 1 ? "" : records.length === 2 || records.length === 4 ? "md:grid-cols-2" : "md:grid-cols-2 xl:grid-cols-3";
   return (
-    <ul className={`grid gap-4 ${columns}`} aria-label="Your properties">
+    <ul className={`grid gap-4 ${columns}`} aria-label="Your clients' properties">
       {records.map((record, index) => (
         <li key={record.id}>
           <Card record={record} isWide={records.length === 1} onOpen={onOpen} />

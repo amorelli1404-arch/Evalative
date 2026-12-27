@@ -3,15 +3,16 @@
 /**
  * components/dashboard/RenovationROI.tsx
  *
- * Renovation return: every project compared on what it costs and how much
- * of that a sale is estimated to return, the plan the checked ones make up,
- * and two photos of the room. Starting figures are the published national
- * averages (NATIONAL_ROI_BY_PROJECT); the plan and photos belong to the
- * home that is open.
+ * Work before listing: every project compared on what it costs and what it
+ * may add to the sale price, the plan the checked ones make up, and two
+ * photos of the room. Starting figures are the published national averages
+ * (NATIONAL_ROI_BY_PROJECT); the plan and photos belong to the property
+ * that is open.
  */
 
 import { useEffect, useState } from "react";
-import { readKitchenPlan, writeAfterPhotoKind, type AfterPhotoKind } from "../../lib/kitchenRenovation/planStorage";
+import KeptWhere from "./agency/KeptWhere";
+import { readAfterPhotoKind, writeAfterPhotoKind, type AfterPhotoKind } from "../../lib/kitchenRenovation/planStorage";
 import BeforeAfterPhotos from "./BeforeAfterPhotos";
 import RenovationComparison from "./RenovationComparison";
 import RenovationPlan from "./RenovationPlan";
@@ -20,16 +21,14 @@ import Fold from "./Fold";
 import { SectionHeader, SourceNote } from "./ui";
 import { useRenovationPlan } from "./useRenovationPlan";
 import { browserStore } from "./usePersistedAssumptions";
-import type { PanelProps } from "./PremiumDashboard";
 import { useOpenProperty } from "./workspace/useOpenProperty";
-import { useWorkspace } from "./workspace/WorkspaceProvider";
 
-/** What the second photo shows, kept with the home's kitchen plan so both renovation views agree. The sample keeps nothing. */
+/** What the second photo shows, kept per property. The sample keeps nothing. */
 function useAfterPhotoKind(propertyId: string | null) {
   const [kind, setKind] = useState<AfterPhotoKind | undefined>(undefined);
   const [problem, setProblem] = useState<string | null>(null);
   useEffect(() => {
-    setKind(propertyId === null ? undefined : readKitchenPlan(browserStore, propertyId)?.afterPhotoKind);
+    setKind(propertyId === null ? undefined : readAfterPhotoKind(browserStore, propertyId));
   }, [propertyId]);
   const change = (next: AfterPhotoKind | undefined) => {
     setKind(next);
@@ -39,15 +38,12 @@ function useAfterPhotoKind(propertyId: string | null) {
   return { kind, change, problem };
 }
 
-type RenovationROIProps = Partial<Pick<PanelProps, "onNavigate">>;
-
-export default function RenovationROI(props: RenovationROIProps) {
+export default function RenovationROI() {
   const { id } = useOpenProperty();
-  return <RenovationReturn key={id ?? "sample"} propertyId={id} {...props} />;
+  return <WorkBeforeListing key={id ?? "sample"} propertyId={id} />;
 }
 
-function RenovationReturn({ propertyId, onNavigate }: RenovationROIProps & { propertyId: string | null }) {
-  const { canConnect } = useWorkspace();
+function WorkBeforeListing({ propertyId }: { propertyId: string | null }) {
   const photoKind = useAfterPhotoKind(propertyId);
   const plan = useRenovationPlan(propertyId);
 
@@ -56,9 +52,9 @@ function RenovationReturn({ propertyId, onNavigate }: RenovationROIProps & { pro
       <SectionHeader
         className=""
         level="view"
-        eyebrow="Renovation return"
-        title="How much would you get back when you sell?"
-        description="What each project may cost, next to what it may add to the sale price. Getting your money back is not a profit, and it is not guaranteed."
+        eyebrow="Work before listing"
+        title="What work costs, and what it may add to the price"
+        description="Compare projects with your client before you list. Recovering the cost is not a profit, and it is not guaranteed."
       />
 
       {plan.isSaveRefused && (
@@ -68,17 +64,17 @@ function RenovationReturn({ propertyId, onNavigate }: RenovationROIProps & { pro
       )}
 
       <div className="flex flex-col gap-4">
-        <RenovationComparison plan={plan} onOpenKitchen={onNavigate ? () => onNavigate("kitchen") : undefined} />
+        <RenovationComparison plan={plan} />
         <RenovationPlan plan={plan} />
         <SourceNote>
           Starting costs and recovery rates are published US national averages, named under each project, not local quotes: replace them with a
-          contractor&apos;s quote and a local agent&apos;s view of the value added. The landscape figure is an estimate by landscape professionals
-          and REALTORS, not a record of sales.{canConnect && " Connect a real property for this address's own figures under Scenarios, Ask about your home."}
-          Nothing here inspects the home: wiring, plumbing, damp and structure cannot be judged from a photo or a survey. Kept in this browser for this property.
+          contractor&apos;s quote and your own view of the value added in this market. The landscape figure is an estimate by landscape professionals
+          and REALTORS, not a record of sales.
+          Nothing here inspects the property: wiring, plumbing, damp and structure cannot be judged from a photo or a survey. <KeptWhere shared="Kept with your agency for this property." here="Kept in this browser for this property." />
         </SourceNote>
       </div>
 
-      <Fold title="Before and after photos" detail="Put two photos of a room side by side and slide between them">
+      <Fold title="Before and after photos" detail="Show your client two photos of a room and slide between them">
         <BeforeAfterPhotos propertyId={propertyId} kind={photoKind.kind} onKind={photoKind.change} kindProblem={photoKind.problem} />
       </Fold>
     </div>

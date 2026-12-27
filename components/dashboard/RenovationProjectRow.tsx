@@ -4,7 +4,7 @@
  * components/dashboard/RenovationProjectRow.tsx
  *
  * One project of the renovation comparison: its cost and estimated resale
- * recovery, both of which the reader can replace, the share recovered on
+ * price, both of which the reader can replace, the share recovered on
  * the scale all projects are drawn on, and what is left after selling costs.
  */
 
@@ -18,8 +18,7 @@ import styles from "./renovationComparison.module.css";
 import { COLORS, FONT_FAMILY, TYPE, alpha, inkFill } from "./theme";
 import { INPUT_STYLE, TextAction, formatCurrency, formatSignedCurrency, useNumberDraft } from "./ui";
 
-/** Returned at resale, not recovered, and returned beyond the cost. */
-/** Each part of a bar: its color on screen, and a gray on paper that stays apart from its neighbor's. */
+/** Each part of a bar (returned at resale, not recovered, returned beyond the cost): its color on screen, and a gray on paper that stays apart from its neighbor's. */
 export const PART_COLOR = {
   returned: { color: COLORS.accent, ink: "#555" },
   missing: { color: alpha(COLORS.clay, 0.42), ink: "#aaa" },
@@ -46,10 +45,10 @@ function MoneyInput({ label, name, value, onChange }: { label: string; name: str
 
 /** Whose figures the row shows, always beside the published rate and where it was published. */
 function SourceText({ project }: { project: PlanProject }) {
-  if (!project.type) return <>Your figures</>;
+  if (!project.type) return <>Figures you entered</>;
   const { recoupRate, source } = NATIONAL_ROI_BY_PROJECT[project.type];
   const rate = `${Math.round(recoupRate * 1000) / 10}%`;
-  const own = [...(hasPublishedCost(project) ? [] : ["cost"]), ...(project.basis === "own" ? ["recovery"] : [])].join(" and ");
+  const own = [...(hasPublishedCost(project) ? [] : ["cost"]), ...(project.basis === "own" ? ["value added"] : [])].join(" and ");
   return (
     <>
       {own && <span style={{ color: COLORS.accent }}>Your {own}. </span>}
@@ -129,7 +128,7 @@ export default function RenovationProjectRow({ project, result, bar, fullAt, onP
         </div>
       </div>
       <MoneyInput label="Estimated cost" name={label} value={cost} onChange={(value) => onPatch((current) => withCost(current, value))} />
-      <MoneyInput label="Resale recovery" name={label} value={valueAdded} onChange={(value) => onPatch((current) => withValueAdded(current, value))} />
+      <MoneyInput label="Added to price" name={label} value={valueAdded} onChange={(value) => onPatch((current) => withValueAdded(current, value))} />
       <div className={styles.share}>
         <span className={`block ${styles.label}`} style={{ ...TYPE.fieldLabel, fontWeight: 400, color: COLORS.inkMuted }}>Recovered</span>
         <span className="block tabular-nums" style={{ ...TYPE.stat, fontSize: "1.25rem", color: percent !== null && percent >= 100 ? COLORS.moss : COLORS.ink }}>{percent === null ? "–" : `${percent}%`}</span>

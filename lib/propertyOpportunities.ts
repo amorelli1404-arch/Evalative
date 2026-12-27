@@ -6,7 +6,7 @@
  * come from lib/verdictSensitivity.ts, cash flow from calculateFinancing and
  * renovation from the user's plan (lib/renovationPlan.ts).
  *
- * A home kept in this browser is judged against sample comparables, so its
+ * A property kept in this browser is judged against sample comparables, so its
  * verdict moves are left out; its own cash flow and plan are not affected.
  */
 
@@ -28,11 +28,11 @@ export interface Opportunity {
 }
 
 export interface OpportunityInput {
-  /** The price is still the untouched starting figure, so nothing said about it would be about this home. */
+  /** The price is still the untouched starting figure, so nothing said about it would be about this property. */
   isStartingPrice: boolean;
-  /** The rent is, so what it leaves each month is not this home's. */
+  /** The rent is, so what it leaves each month is not this property's. */
   isStartingRent?: boolean;
-  /** A home kept in this browser on the user's figures. */
+  /** A property kept in this browser on the user's figures. */
   isOwnFigures: boolean;
   verdictChanges: readonly VerdictChange[];
   financing: FinancingInputs;
@@ -66,7 +66,7 @@ export function rentForZeroCashFlow(inputs: FinancingInputs): number | null {
 /**
  * The plan's totals, but only once a selected project carries the user's own
  * figures: a stored-nothing plan reads as national averages, which say
- * nothing about this home.
+ * nothing about this property.
  */
 export function ownPlanSummary(projects: readonly PlanProject[], settings: PlanSettings): PlanSummary | null {
   const hasOwnProject = projects.some((project) => project.isSelected && project.basis === "own" && project.cost > 0);
@@ -94,8 +94,8 @@ function zeroCashFlowOpportunity({ financing, monthlyCashFlow, isStartingRent }:
   return {
     id: "zero-cash-flow",
     title: `${dollars(covering)} a month in rent would cover the costs`,
-    detail: `At the rent used here, ${dollars(financing.monthlyRentalEstimate)}, the home runs ${dollars(-Math.round(monthlyCashFlow))} short each month.`,
-    basis: "Your price, loan, empty months and running costs. Check what similar homes rent for.",
+    detail: `At the rent used here, ${dollars(financing.monthlyRentalEstimate)}, the property runs ${dollars(-Math.round(monthlyCashFlow))} short each month.`,
+    basis: "The price, loan, vacancy and running costs entered. Check them against rental comparables.",
     view: "rental",
   };
 }
@@ -104,9 +104,9 @@ function planOpportunity({ plan }: OpportunityInput): Opportunity | null {
   if (plan === null || plan.selectedCount === 0 || Math.round(plan.netGain) <= 0) return null;
   return {
     id: "renovation-plan",
-    title: `Your renovation plan could leave ${dollars(plan.netGain)} at sale`,
-    detail: `It costs ${dollars(plan.totalCost)}. The gain is after selling costs and the cost of owning the home during the work.`,
-    basis: "The figures in your plan, including any national averages you kept.",
+    title: `The renovation plan could leave ${dollars(plan.netGain)} at sale`,
+    detail: `It costs ${dollars(plan.totalCost)}. The gain is after selling costs and the cost of holding the property during the work.`,
+    basis: "The figures in the plan, including any national averages kept in it.",
     view: "renovation",
   };
 }

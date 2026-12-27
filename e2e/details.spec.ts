@@ -123,7 +123,7 @@ test("the dashboard's three tabs stand side by side on the smallest phones", asy
 test("print shows the figures and the answers themselves", async ({ page }) => {
   await page.goto("/pricing", { waitUntil: "load" });
   await page.emulateMedia({ media: "print" });
-  for (const price of ["$0", "$9.99", "$19.99"]) await expect(page.locator("main").getByText(price, { exact: true }).first()).toBeVisible();
+  for (const price of ["$0", "$19.99", "$14.99"]) await expect(page.locator("main").getByText(price, { exact: true }).first()).toBeVisible();
   await page.emulateMedia({ media: null });
   await page.goto("/faq", { waitUntil: "load" });
   await page.emulateMedia({ media: "print" });

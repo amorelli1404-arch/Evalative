@@ -3,12 +3,11 @@
 /**
  * components/dashboard/personal/fields.tsx
  *
- * Form controls shared by the setup steps and the profile: a labelled field
- * whose hint and error are read out with it, and the choice of goals.
+ * Form controls shared by the client, listing and property forms and the
+ * settings: a labelled field whose hint and error are read out with it.
  */
 
 import { useId, type InputHTMLAttributes, type ReactNode } from "react";
-import { OBJECTIVES, OBJECTIVE_KEYS, type Objective } from "../../../lib/profile";
 import { COLORS, TYPE } from "../theme";
 import { INPUT_STYLE } from "../ui";
 
@@ -74,33 +73,5 @@ export function SelectField({ label, hint, error, value, onChange, options, empt
         {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
       </select>
     </FieldFrame>
-  );
-}
-
-/** Any number of goals, kept in the order they were chosen. */
-export function ObjectivePicker({ value, onChange }: { value: readonly Objective[]; onChange: (next: Objective[]) => void }) {
-  return (
-    <fieldset className="min-w-0">
-      <legend className="mb-2" style={{ ...TYPE.caption, fontWeight: 500, color: COLORS.ink }}>What would you like to do? Choose any that apply. The first one you choose leads your dashboard.</legend>
-      <div className="grid sm:grid-cols-2 gap-2">
-        {OBJECTIVE_KEYS.map((key) => {
-          const place = value.indexOf(key);
-          const isOn = place >= 0;
-          return (
-            <button
-              key={key}
-              type="button"
-              aria-pressed={isOn}
-              onClick={() => onChange(isOn ? value.filter((other) => other !== key) : [...value, key])}
-              className="ws-quick flex items-baseline justify-between gap-3 px-3.5 py-3 text-left"
-              style={{ ...TYPE.body, color: COLORS.ink, border: `1px solid ${isOn ? COLORS.accent : COLORS.lineStrong}`, backgroundColor: isOn ? COLORS.accentSoft : undefined, borderRadius: "var(--ws-radius)" }}
-            >
-              {OBJECTIVES[key].label}
-              {isOn && <span className="shrink-0" style={{ ...TYPE.caption, color: COLORS.accent }}>{place === 0 ? "Leads" : "Chosen"}</span>}
-            </button>
-          );
-        })}
-      </div>
-    </fieldset>
   );
 }

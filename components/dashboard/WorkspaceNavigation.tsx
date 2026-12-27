@@ -14,38 +14,25 @@
 import { motion } from "framer-motion";
 import { useEffect, useRef } from "react";
 import { VIEW_PATH, nextViewStep, viewPathPosition } from "../../lib/analysisPath";
-import { barSectionsFor, type WorkspaceSection, type WorkspaceView } from "../../lib/workspaceNav";
-import type { DashboardTier, TabKey } from "./PremiumDashboard";
+import { BAR_SECTIONS, listedViews, type WorkspaceSection } from "../../lib/workspaceNav";
+import type { TabKey } from "./PremiumDashboard";
 import { MARKER_MOVE } from "./motion";
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
 import { Icon } from "./workspace/icons";
-import { useWorkspace } from "./workspace/WorkspaceProvider";
 
 interface NavProps {
   activeSection: WorkspaceSection;
   activeView: TabKey;
-  tier: DashboardTier;
   onSelect: (tab: TabKey) => void;
 }
 
-function MaxMark({ view, tier }: { view: WorkspaceView; tier: DashboardTier }) {
-  if (!view.maxOnly) return null;
-  return (
-    <span className="ml-1.5 text-[14px]" style={{ color: tier === "max" ? COLORS.accent : COLORS.inkFaint }}>
-      Max
-    </span>
-  );
-}
-
-/** Short labels for the bottom bar, where six items share a phone's width. */
+/** Short labels for the bottom bar, where the sections share a phone's width. */
 const SHORT_LABEL: Record<WorkspaceSection["key"], string> = {
-  home: "Home", clients: "Clients", overview: "Analysis", properties: "Properties", market: "Market", scenarios: "Scenarios", reports: "Reports",
+  dashboard: "Dashboard", pipeline: "Pipeline", valuations: "Valuations", market: "Market", deals: "Deals", reports: "Reports", settings: "Settings",
 };
 
-/** Narrow screens: six sections as a bar fixed to the bottom of the screen, within reach of a thumb. */
+/** Narrow screens: the sections as a bar fixed to the bottom of the screen, within reach of a thumb. */
 export function BottomTabBar({ activeSection, onSelect }: Pick<NavProps, "activeSection" | "onSelect">) {
-  const { prefs } = useWorkspace();
-  const sections = barSectionsFor(prefs.role, activeSection.key);
   return (
     <nav
       aria-label="Workspace sections"
@@ -55,7 +42,7 @@ export function BottomTabBar({ activeSection, onSelect }: Pick<NavProps, "active
     >
       {/* Each as wide as its name plus an equal share of the rest, so the gaps between the names are even. */}
       <ul data-guide="navigation" className="relative flex max-w-xl mx-auto">
-        {sections.map((section) => {
+        {BAR_SECTIONS.map((section) => {
           const isActive = section.key === activeSection.key;
           return (
             <li key={section.key} className="relative min-w-[44px] flex-auto">
@@ -82,7 +69,7 @@ export function BottomTabBar({ activeSection, onSelect }: Pick<NavProps, "active
 const MOST_WRAPPED = 4;
 
 /** The open section's views, wherever the sidebar does not list them. The open one is tinted like the sidebar's and bolder. */
-export function ViewPills({ activeSection, activeView, tier, isSidebarCollapsed, onSelect }: NavProps & { isSidebarCollapsed: boolean }) {
+export function ViewPills({ activeSection, activeView, isSidebarCollapsed, onSelect }: NavProps & { isSidebarCollapsed: boolean }) {
   const stripRef = useRef<HTMLElement>(null);
   // On a phone the row is wider than the screen, so the open view is brought into it. Only the row scrolls, never the page.
   useEffect(() => {
@@ -92,12 +79,13 @@ export function ViewPills({ activeSection, activeView, tier, isSidebarCollapsed,
     const offset = pill.getBoundingClientRect().left - strip.getBoundingClientRect().left;
     strip.scrollLeft += offset - (strip.clientWidth - pill.offsetWidth) / 2;
   }, [activeView]);
-  if (activeSection.views.length < 2) return null;
+  const views = listedViews(activeSection);
+  if (views.length < 2) return null;
   return (
     <nav ref={stripRef} data-guide="views" aria-label={`${activeSection.label} views`} className={`ws-scroll no-print mb-5 -mx-1 overflow-x-auto ${isSidebarCollapsed ? "" : "lg:hidden"}`}>
       {/* The padding leaves room for the focus ring, which the scrolling strip would otherwise clip. */}
-      <ul className={`flex gap-1.5 p-1.5 ${activeSection.views.length > MOST_WRAPPED ? "min-w-max" : "flex-wrap"}`}>
-        {activeSection.views.map((view) => {
+      <ul className={`flex gap-1.5 p-1.5 ${views.length > MOST_WRAPPED ? "min-w-max" : "flex-wrap"}`}>
+        {views.map((view) => {
           const isActive = view.key === activeView;
           return (
             <li key={view.key}>
@@ -116,10 +104,7 @@ export function ViewPills({ activeSection, activeView, tier, isSidebarCollapsed,
               >
                 {/* The fill slides from the last open view to this one. */}
                 {isActive && <motion.span layoutId="ws-pill-marker" layoutDependency={activeView} aria-hidden="true" className="absolute inset-0" style={{ backgroundColor: COLORS.accentSoft, borderRadius: "calc(var(--ws-radius) - 1px)" }} transition={MARKER_MOVE} />}
-                <span className="relative">
-                  {view.label}
-                  <MaxMark view={view} tier={tier} />
-                </span>
+                <span className="relative">{view.label}</span>
               </button>
             </li>
           );

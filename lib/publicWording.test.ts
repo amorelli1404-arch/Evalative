@@ -24,7 +24,7 @@ const ONLY_WHILE_OFF = [
   /doesn't look up addresses/i,
   /doesn't use addresses/i,
   /we don't look up addresses/i,
-  /opens the same sample dashboard/i,
+  /today it opens the same one/i,
   /today we don't store your evaluations/i,
   /I don't have today's rates/i,
   /today every result comes from a sample home/i,

@@ -17,13 +17,13 @@ import "./pricing.css";
  * components/marketing/PricingSection.tsx
  *
  * The plans, on the homepage (chapter 02) and on /pricing: one sheet of glass
- * with three open columns, and under them, in the same sheet, the two ways
+ * with two open columns, and under them, in the same sheet, the two ways
  * without a subscription: a one-time report and Real Estate Professionals. The
  * heading above it, and the waitlist below it, belong to the page.
  *
  * Payments are not live, so nothing here can be bought, and the terms at the
- * foot say so: Free leads to the sample answers, Pro and Max open their sample
- * dashboards, and the two offers lead to an inquiry form. An account adds nothing to that yet, so signing up is a quiet
+ * foot say so: Free leads to the sample answers, Evalative Max opens the sample
+ * dashboard, and the two offers lead to an inquiry form. An account adds nothing to that yet, so signing up is a quiet
  * link in the terms. Every feature is one line, and can be tried today.
  *
  * The columns share their rows (subgrid, pricing.css), so names, prices, lines
@@ -38,7 +38,7 @@ function Action({ plan }: { plan: Plan }) {
   if (plan.demo) {
     return (
       <DashboardLink href={plan.demo} className="text-link">
-        Open the sample {plan.name} dashboard
+        Open the sample dashboard
       </DashboardLink>
     );
   }
@@ -78,7 +78,7 @@ function Features({ name, features }: { name: string; features: string[] }) {
 function Tier({ plan, brief }: { plan: Plan; brief: boolean }) {
   const id = `tier-${plan.id}`;
   return (
-    <article aria-labelledby={id} className="tier">
+    <article aria-labelledby={id} data-plan={plan.id} className="tier">
       <h3 id={id} className="tier__name">
         {plan.name}
       </h3>
@@ -132,7 +132,7 @@ const TERMS: { says: string; more: ReactNode }[] = [
     says: "No account needed.",
     more: (
       <>
-        Open either dashboard with our sample home, or type in your own numbers. {whenServiceIsOn("To look up your home by its address,", "If you like, you can")}{" "}
+        Open the sample dashboard with our sample home, or type in your own numbers. {whenServiceIsOn("To look up your home by its address,", "If you like, you can")}{" "}
         <SignUpButton mode="modal">
           <button type="button" className="text-link">
             create a free account
@@ -146,7 +146,7 @@ const TERMS: { says: string; more: ReactNode }[] = [
     says: "Nothing is charged today.",
     more: (
       <>
-        You can&apos;t buy Pro or Max yet, but both dashboards are free to use. Reports and professional pricing are arranged by email. You&apos;ll see the full
+        You can&apos;t buy Evalative Max yet, but the sample dashboard is free to use. Reports and professional pricing are arranged by email. You&apos;ll see the full
         terms before you ever pay.
       </>
     ),
@@ -155,7 +155,7 @@ const TERMS: { says: string; more: ReactNode }[] = [
     says: "Sample data is labeled.",
     more: (
       <>
-        {whenServiceIsOn("In the sample dashboards, the", "The")} similar homes and the neighborhood facts are examples, not real listings or local data.
+        {whenServiceIsOn("In the sample dashboard, the", "The")} similar homes and the neighborhood facts are examples, not real listings or local data.
         {WAITLIST_OPEN ? (
           <>
             {" "}

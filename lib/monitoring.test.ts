@@ -175,8 +175,8 @@ describe("freshness", () => {
 describe("events", () => {
   it("calls the earliest figure a record and later ones changes", () => {
     const [first, second] = valueEvents([point(400000, "2026-12-01T00:00:00Z"), point(380000, "2026-12-15T00:00:00Z")]);
-    expect(first).toMatchObject({ isChange: false, title: "Price you entered: $400,000" });
-    expect(second).toMatchObject({ isChange: true, title: "Price you entered down $20,000" });
+    expect(first).toMatchObject({ isChange: false, title: "Entered price: $400,000" });
+    expect(second).toMatchObject({ isChange: true, title: "Entered price down $20,000" });
     expect(second.detail).toContain("$400,000 on Dec 1, 2026");
     expect(valueEvents([point(500000, "2026-12-01", "valuation")])[0].title).toBe("Computer estimate: $500,000");
     expect(valueEvents([point(400000, "2026-12-01"), point(400000.2, "2026-12-02")])).toHaveLength(1);
@@ -205,14 +205,14 @@ describe("period summary", () => {
   it("does not call a first figure a change", () => {
     const summary = summarisePeriod([home([point(400000, "2026-12-20T00:00:00Z")])], "week", NOW);
     expect(summary).toMatchObject({ changeCount: 0, homes: [{ netChange: null, basis: "entered" }] });
-    expect(summaryHeadline(summary)).toBe("Nothing changed in the last 7 days. A first figure was recorded for one home.");
+    expect(summaryHeadline(summary)).toBe("Nothing changed in the last 7 days. A first figure was recorded for one property.");
   });
 
   it("measures from the last value before the period", () => {
     const points = [point(400000, "2026-11-01T00:00:00Z"), point(410000, "2026-12-10T00:00:00Z"), point(420000, "2026-12-20T00:00:00Z")];
     const week = summarisePeriod([home(points)], "week", NOW);
     expect(week.homes[0].netChange).toMatchObject({ previousValue: 410000, currentValue: 420000 });
-    expect(summaryHeadline(week)).toBe("1 update across 1 home in the last 7 days.");
+    expect(summaryHeadline(week)).toBe("1 update across 1 property in the last 7 days.");
     const month = summarisePeriod([home(points)], "month", NOW);
     expect(month.homes[0].netChange).toMatchObject({ previousValue: 400000, currentValue: 420000 });
     expect(month.changeCount).toBe(2);

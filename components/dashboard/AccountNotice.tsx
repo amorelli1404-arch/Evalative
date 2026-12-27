@@ -28,7 +28,7 @@ export function RetryButton({ onRetry }: { onRetry: () => Promise<unknown> }) {
 
 export default function AccountNotice({ onExploreSample }: { /** Null where the page already offers it. */ onExploreSample: (() => void) | null }) {
   const { accountStatus, accountMessage, refresh } = useWorkspace();
-  // That homes are kept in this browser is said where one is added; it is no fault to report.
+  // That properties are kept in this browser is said where one is added; it is no fault to report.
   if (accountMessage === null || accountStatus === "notSwitchedOn") return null;
   const { title, detail, canRetry } = accountMessage;
   const retry = canRetry && <RetryButton onRetry={refresh} />;

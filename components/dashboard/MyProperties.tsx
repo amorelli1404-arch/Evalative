@@ -3,13 +3,12 @@
 /**
  * components/dashboard/MyProperties.tsx
  *
- * The landing view of My Properties: every property the user can work on
- * (the sample one included), which one the workspace is analysing, a form to
- * add another, and the portfolio totals. An empty account starts with that
- * form; without the account service the homes kept in this browser come
- * first (./AccountNotice says why). Only real saved properties are
- * listed here (PropertyCollection); demo homes appear in the portfolio below, labelled, and can
- * never be opened.
+ * All properties: every property saved for the agency's clients, which one
+ * the workspace is analyzing, the box where another is looked up or typed in,
+ * and the account's portfolio totals. Without the account service nothing can
+ * be looked up, so the typed-in form is the box (addhome/ByHand). Only real
+ * saved properties are listed in PropertyCollection; the made-up ones of the
+ * demo have a table of their own, labelled.
  */
 
 import { buildPropertyList, canAddProperty } from "../../lib/propertyList";
@@ -19,8 +18,11 @@ import { useConnectedProperty } from "./AssumptionsContext";
 import { Card } from "./cards";
 import { useRef, useState } from "react";
 import AddedHome from "./addhome/AddedHome";
+import ByHand from "./addhome/ByHand";
 import HomeFound from "./addhome/HomeFound";
 import HomeNumbers from "./addhome/HomeNumbers";
+import SampleProperties from "./addhome/SampleProperties";
+import { useAgency } from "./agency/AgencyProvider";
 import Fold from "./Fold";
 import ConnectPropertyCard from "./ConnectPropertyCard";
 import PortfolioManager from "./PortfolioManager";
@@ -41,6 +43,7 @@ export default function MyProperties(props: PanelProps) {
   const connectedProperty = useConnectedProperty();
   const workspace = useWorkspace();
   const open = useOpenProperty();
+  const { isSample } = useAgency();
   const properties = usePropertiesSource();
   const portfolio = usePortfolioSource();
 
@@ -52,8 +55,8 @@ export default function MyProperties(props: PanelProps) {
   });
   const adding = canAddProperty({ rows, isConnecting: connectedProperty.isConnecting });
   const { accountStatus, canConnect, records, isLoading } = workspace;
-  // With none of the account's properties to show, the notice itself offers the sample.
-  const isSampleInNotice = accountStatus === "notSwitchedOn" || accountStatus === "signedOut" || accountStatus === "failed";
+  // With none of the account's properties to show, the notice itself offers the sample; the sample agency's table does too.
+  const isSampleOffered = isSample || accountStatus === "signedOut" || accountStatus === "failed";
 
   const openProperty = connectedProperty.property;
   const syncedFacts = {
@@ -77,6 +80,10 @@ export default function MyProperties(props: PanelProps) {
     workspace.openRecord(record.id);
     props.onNavigate(view);
   };
+  const analyzeTyped = (propertyId: string) => {
+    workspace.openRecord(propertyId);
+    props.onNavigate("overview");
+  };
   const openSample = () => {
     workspace.openRecord(null);
     props.onNavigate("overview");
@@ -88,18 +95,19 @@ export default function MyProperties(props: PanelProps) {
         <SectionHeader
           id="my-properties-title"
           level="view"
-          eyebrow="My Properties"
-          title="Your properties"
-          description="Open one and every section of the workspace switches to it."
+          eyebrow="All properties"
+          title="Your clients' properties"
+          description="Open one and every analysis switches to it."
           className="mb-0"
         />
         <AccountNotice onExploreSample={openSample} />
         {canConnect && !isJustAdded && (
           <Card>
-            <ConnectPropertyCard connectedProperty={connectedProperty} title={records.length === 0 ? "Add your home" : "Add another home"} />
+            <ConnectPropertyCard connectedProperty={connectedProperty} title="Analyze a property" />
             {!adding.allowed && <p role="status" className="mt-3" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{adding.reason}</p>}
           </Card>
         )}
+        {!isJustAdded && <ByHand canLookUp={canConnect} isOpen={!canConnect && !isSample && records.length === 0} onAdded={analyzeTyped} />}
         {openProperty && connectedProperty.propertyId && (
           <PropertyManagement
             key={openProperty.id}
@@ -109,8 +117,8 @@ export default function MyProperties(props: PanelProps) {
           />
         )}
         <p ref={addedNoticeRef} role="status" tabIndex={-1} className={addedNotice === "" ? "sr-only" : ""} style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{addedNotice}</p>
-        {isJustAdded ? <AddedHome onClosed={closeAdded} /> : isFound && (
-          <Fold key={`numbers-${openProperty.id}`} title="Your numbers" detail={`The value, rent, mortgage and what you paid for ${openProperty.address_line1}`} headingLevel={3} className="no-print">
+        {isJustAdded ? <AddedHome onClosed={closeAdded} onOpenAnalysis={() => props.onNavigate("overview")} /> : isFound && (
+          <Fold key={`numbers-${openProperty.id}`} title="Your figures" detail={`The value, rent, mortgage and purchase price of ${openProperty.address_line1}`} headingLevel={3} className="no-print">
             <div className="flex flex-col gap-6">
               <HomeFound property={openProperty} />
               <HomeNumbers property={openProperty} />
@@ -119,20 +127,26 @@ export default function MyProperties(props: PanelProps) {
         )}
         {records.length > 0 && <PropertyCollection onOpen={openRecord} />}
         {isLoading && <Skeleton label="Loading your saved properties" variant="cards" columns={records.length > 0 ? 1 : 3} />}
-        {!isLoading && records.length === 0 && accountStatus === "ready" && <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>You have no properties yet. Add one by its address above, or save one with your own figures. Properties you add will be listed here.</p>}
-        <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>
-          The sample property is an example home with figures you can change.{!isSampleInNotice && <> <TextAction onClick={openSample}>Open the sample</TextAction></>}
-        </p>
+        {!isLoading && records.length === 0 && accountStatus === "ready" && <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>No properties yet. Look one up by its address above, or type in its figures. The properties you analyze are listed here.</p>}
+        <SampleProperties onOpenSample={openSample} />
+        {!isSampleOffered && (
+          <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>
+            The sample property is an example with figures you can change. <TextAction onClick={openSample}>Open the sample</TextAction>
+          </p>
+        )}
       </section>
 
-      <SavedProperties isMainAction={!canConnect} />
+      <SavedProperties />
 
-      {/* The sample's details are fixed, so there is nothing to fill in until a home of the user's own is open. */}
+      {/* The sample's details are fixed, so there is nothing to fill in until a saved property is open. */}
       {open.id && <PropertyFactsEditor propertyId={open.id} propertyLabel={open.title} synced={syncedFacts} isOwnHome={open.ownRecord !== null} asksPrice={!isFound} />}
 
-      <div id={WORKSPACE_ANCHORS.portfolio} className="ws-anchor">
-        <PortfolioManager />
-      </div>
+      {/* The totals are the account's. Without one there is nothing real to add up here. */}
+      {accountStatus !== "notSwitchedOn" && (
+        <div id={WORKSPACE_ANCHORS.portfolio} className="ws-anchor">
+          <PortfolioManager />
+        </div>
+      )}
     </div>
   );
 }

@@ -19,10 +19,11 @@ export const VIEW_PARAM = "view";
  */
 export function viewFromSearch(search: string, opening: WorkspaceViewKey = HOME_VIEW_KEY): ResolvedView {
   const value = new URLSearchParams(search).get(VIEW_PARAM);
-  return resolveView(value?.trim() ?? "") ?? { view: opening, anchor: null };
+  const resolved = resolveView(value?.trim() ?? "") ?? { view: opening, anchor: null };
+  return resolved;
 }
 
-/** Which of the four decisions the Capital decisions view opens on: `&decision=refinance`. */
+/** Which decision the seller advice opens on: `&decision=sell_vs_rent`. Buying and refinancing are gone from it; their old links open both answers. */
 export const DECISION_PARAM = "decision";
 const DECISION_IDS: readonly DecisionId[] = ["rent_vs_buy", "sell_vs_rent", "renovate_vs_sell", "refinance"];
 
@@ -32,8 +33,17 @@ export function decisionFromSearch(search: string): DecisionId | null {
   return DECISION_IDS.find((id) => id === value) ?? null;
 }
 
-/** One decision on its own, or the page with all four side by side (`&decision=all`). */
+/** One decision on its own, or both of a seller's answers side by side (`&decision=all`). */
 export type DecisionChoice = DecisionId | "all";
+
+/** What the seller advice can open on. */
+export type SellerChoice = "sell_vs_rent" | "renovate_vs_sell" | "all";
+
+/** What an address opens the seller advice on: both answers, unless it names one of them. */
+export function sellerChoiceFromSearch(search: string): SellerChoice {
+  const choice = decisionChoiceFromSearch(search);
+  return choice === "sell_vs_rent" || choice === "renovate_vs_sell" ? choice : "all";
+}
 
 /** What a query string asks the decisions view to open on, or null when it leaves that to the reader. */
 export function decisionChoiceFromSearch(search: string): DecisionChoice | null {

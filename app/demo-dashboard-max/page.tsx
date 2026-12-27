@@ -6,22 +6,22 @@ import { COLORS } from "../../components/dashboard/theme";
 /**
  * app/demo-dashboard-max/page.tsx
  *
- * The public sample Max dashboard. It opens on a sample home, so it is not
- * plan-gated (paid plans aren't on sale; a subscriber's own /dashboard stays
+ * The public sample of the agency dashboard. Its clients, listings and figures are made up, so it is not
+ * plan-gated (the paid plan isn't on sale; a subscriber's own /dashboard stays
  * gated, and opens this sample for whoever logs in without a plan).
  * The note above it keeps every screenshot honest.
  */
 
 export const metadata: Metadata = {
-  title: "Sample Max dashboard",
-  description: "Try the Max dashboard with a sample home or your own numbers. Market figures are samples.",
+  title: "Sample dashboard for real estate agencies",
+  description: "See the Evalative dashboard for real estate agents and brokers, with a sample agency, its clients and its listings. Type in your own figures. Market figures are samples.",
   alternates: { canonical: "/demo-dashboard-max" },
 };
 
 export default function DemoDashboardMaxPage() {
   return (
     <main style={{ backgroundColor: COLORS.canvas, minHeight: "100vh" }} className="flex flex-col items-center">
-      <SampleDashboard plan="Max" />
+      <SampleDashboard />
       <WorkspaceFooter />
     </main>
   );

@@ -14,17 +14,15 @@
  */
 
 import { useEffect, useState } from "react";
+import { FACTS_CHANGED_EVENT } from "../../lib/agency/events";
+import { workspaceStorage } from "../../lib/agency/workspaceStorage";
 import { clearPropertyFacts, readPropertyFacts, writePropertyFacts, type EnteredFacts, type FactStore } from "../../lib/propertyFacts";
 
-export const FACTS_CHANGED_EVENT = "evalative:property-facts-changed";
+export { FACTS_CHANGED_EVENT };
 const NO_FACTS: EnteredFacts = {};
 
-// Looked up per call: reading window.localStorage can itself throw when storage is blocked.
-export const factStore: FactStore = {
-  getItem: (key) => window.localStorage.getItem(key),
-  setItem: (key, value) => window.localStorage.setItem(key, value),
-  removeItem: (key) => window.localStorage.removeItem(key),
-};
+/** This browser's storage, or the agency's records. Throws when storage is blocked. */
+export const factStore: FactStore = workspaceStorage;
 
 export interface PropertyFactsState {
   facts: EnteredFacts;

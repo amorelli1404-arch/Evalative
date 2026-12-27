@@ -33,16 +33,16 @@ export const VERDICT_LINE: Record<AssessmentRating, string> = {
 export const VERDICT_CAP_NOTE = `a ${VERDICT_WORD.buy} is shown as ${VERDICT_WORD.hold}`;
 
 /** What the two causes of a cap are, for a legend or a help line. */
-export const VERDICT_CAP_CAUSES = `${VERDICT_CAP_NOTE.charAt(0).toUpperCase()}${VERDICT_CAP_NOTE.slice(1)} when there is too little evidence for the home's value, and whenever the figures are examples.`;
+export const VERDICT_CAP_CAUSES = `${VERDICT_CAP_NOTE.charAt(0).toUpperCase()}${VERDICT_CAP_NOTE.slice(1)} when there is too little evidence for the property's value, and whenever the figures are examples.`;
 
 type Cap = Pick<InvestmentAssessment, "isCapped" | "capReason">;
 
 /** For a home the reader saved in the browser: its figures are theirs, and only what they are compared with is a sample. */
-export const OWN_CAP_REASON = "This home is compared with example listings, not real ones, so we can't say Buy.";
+export const OWN_CAP_REASON = "This property is compared with sample listings, not real ones, so we can't say Buy.";
 
 /** Shown beside the verdict on a real home for which no rent was found or typed. */
 export function startingRentSentence(monthlyRent: number): string {
-  return `This uses a starting rent of $${monthlyRent.toLocaleString("en-US")} a month, not this home's own. Enter the real rent before relying on it.`;
+  return `This uses a starting rent of $${monthlyRent.toLocaleString("en-US")} a month, not this property's own. Enter the real rent before relying on it.`;
 }
 
 /** Why the verdict was capped, in words that are true of the home it is for. */

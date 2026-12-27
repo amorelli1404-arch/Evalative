@@ -1,10 +1,10 @@
 // components/marketing/plans/data.ts
 //
 // What the plans cost and hold (PricingSection.tsx, PlanLedger.tsx). Only what a
-// visitor can open today: Free on the homepage, Pro and Max in their sample
-// dashboards. A line about figures that are examples says so itself.
+// visitor can open today: Free on the homepage, Evalative Max in the sample
+// dashboard. A line about figures that are examples says so itself.
 //
-// Beside the three plans stand two offers without a subscription: a one-time
+// Beside the two plans stand two offers without a subscription: a one-time
 // report and Real Estate Professionals. Neither can be bought on the site, so
 // each leads to a page with an inquiry form.
 
@@ -13,13 +13,13 @@ import { REPORT_PRICE } from "../../../lib/offers";
 import { SAMPLE_DASHBOARD } from "../dashboard/links";
 
 export interface Plan {
-  id: "free" | "pro" | "max";
+  id: "free" | "max";
   name: string;
   price: string;
   /** One line: who it is for. */
   blurb: string;
   features: string[];
-  /** The sample dashboard of a paid plan. */
+  /** The sample dashboard of the paid plan. */
   demo?: string;
 }
 
@@ -32,20 +32,23 @@ export const PLANS: readonly Plan[] = [
     features: ["Renovate, sell, rent or buy", whenServiceIsOn("One home looked up by its address", "A clear answer for our sample home"), "The reason, and the math behind it", "No credit card"],
   },
   {
-    id: "pro",
-    name: "Pro",
-    price: "$9.99",
-    blurb: "For owners and buyers who want all the numbers behind a home.",
-    features: ["Monthly costs and rental income", whenServiceIsOn("Similar homes nearby", "Similar homes (example prices)"), "Try out different numbers", whenServiceIsOn("Neighborhood facts", "Neighborhood facts (example figures)"), "A report to print or save as a PDF"],
-    demo: SAMPLE_DASHBOARD.pro,
-  },
-  {
     id: "max",
-    name: "Max",
+    name: "Evalative Max",
     price: "$19.99",
-    blurb: "For bigger projects and bigger decisions.",
-    features: ["Everything in Pro", "Four big decisions, side by side", "Get a new loan or keep yours", "Renovation costs, brought up to date", "What if mortgage rates change?"],
-    demo: SAMPLE_DASHBOARD.max,
+    blurb: "For owners and buyers who want all the numbers behind a home, and the big decisions compared.",
+    features: [
+      "Everything in Free",
+      "Monthly costs and rental income",
+      whenServiceIsOn("Similar homes nearby", "Similar homes (example prices)"),
+      whenServiceIsOn("Neighborhood facts", "Neighborhood facts (example figures)"),
+      "Try out different numbers",
+      "Four big decisions, side by side",
+      "Get a new loan or keep yours",
+      "Renovation costs, brought up to date",
+      "What if mortgage rates change?",
+      "A report to print or save as a PDF",
+    ],
+    demo: SAMPLE_DASHBOARD,
   },
 ];
 
@@ -67,7 +70,7 @@ export const REPORT_OFFER: Offer = {
   price: REPORT_PRICE,
   priceNote: "per report",
   blurb: "For homeowners with one decision to make.",
-  features: ["One property, with your own numbers", "The choices compared in dollars", "Every assumption and the math", "A PDF to keep, print or share"],
+  features: ["One home, with your own numbers", "The choices compared in dollars", "Every assumption and the math", "A PDF to keep, print or share"],
   action: { label: "Ask for a report", href: "/property-report" },
   note: "No subscription. We reply by email.",
 };
@@ -79,7 +82,7 @@ export const PROFESSIONAL_OFFER: Offer = {
   priceNote: "pricing",
   blurb: "For agents, brokers, investors and teams who analyze homes often.",
   features: [
-    "Everything in Max, for one property after another",
+    "Everything in Evalative Max, for one property after another",
     "Reports with your company name and contact details",
     "Saved properties and what-if tests, side by side",
     "Team access or more properties: ask us",

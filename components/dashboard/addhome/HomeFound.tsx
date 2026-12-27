@@ -4,7 +4,7 @@
  * components/dashboard/addhome/HomeFound.tsx
  *
  * What a lookup by address brought in, shown at once: the estimated value and
- * rent, and the home's own facts. Anything the record leaves out says so; no
+ * rent, and the property's own facts. Anything the record leaves out says so; no
  * typical figure takes its place.
  */
 
@@ -20,7 +20,7 @@ import { formatCurrency } from "../ui";
 
 const Missing = ({ children }: { children: ReactNode }) => <span style={{ ...TYPE.body, color: COLORS.inkMuted }}>{children}</span>;
 
-/** The last home whose arrival took the focus, so coming back to the page does not take it again. */
+/** The last property whose arrival took the focus, so coming back to the page does not take it again. */
 let announcedId: string | null = null;
 
 export default function HomeFound({ property }: { property: Property }) {
@@ -57,7 +57,7 @@ export default function HomeFound({ property }: { property: Property }) {
           <StatTile label="Estimated value" isMain detail={low !== null && high !== null ? `Likely between ${formatCurrency(roundEstimate(low))} and ${formatCurrency(roundEstimate(high))}` : undefined}>{valueText}</StatTile>
           <StatTile label="Estimated rent" isMain>{rentText}</StatTile>
         </StatGrid>
-        <StatGrid label="The home" minWidth={130}>
+        <StatGrid label="The property" minWidth={130}>
           {facts.map((fact) => <StatTile key={fact.label} label={fact.label}>{fact.value || <Missing>Not on record</Missing>}</StatTile>)}
         </StatGrid>
       </div>

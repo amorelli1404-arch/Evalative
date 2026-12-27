@@ -70,7 +70,7 @@ export const WORKS_TODAY: TodayItem[] = [
 export const SITE_FACTS: { k: string; v: string }[] = [
   { k: "Where", v: "United States" },
   { k: "Today", v: "Free to try, nothing is charged" },
-  { k: "Plans", v: `Free, Pro $9.99 and Max $19.99 a month, one report ${REPORT_PRICE}` }, // third: footer.css gives it the width of two
+  { k: "Plans", v: `Free, Evalative Max $19.99 a month, one report ${REPORT_PRICE}` }, // third: footer.css gives it the width of two
   { k: "Figures", v: whenServiceIsOn("Your home by its address, a sample home, or your own numbers", "A sample home, or your own numbers") },
   { k: "Updated", v: ROADMAP_UPDATED },
 ];
