@@ -16,10 +16,11 @@ import {
   arrivalOf, hasOtherAccount, inBatches, readBrowserWork, receiptOf, removableKeys, removeBrowserWork, withOwnHomes,
   type BrowserRecord, type BrowserWork, type UnsureItem,
 } from "../../../lib/agency/browserImport";
-import type { SharedSession } from "../../../lib/agency/sharedSession";
+import { describeSyncError, type SharedSession } from "../../../lib/agency/sharedSession";
 import type { AgencyApi, NewRecord } from "../../../lib/api/agency";
 import { ApiError, describeRequestError } from "../../../lib/api/client";
 import { useProperties } from "../../../lib/api/hooks";
+import { removedKey } from "../../../lib/removedRecords";
 import { useProfile } from "../workspace/ProfileProvider";
 import { useAgencyAccount, useSyncStatus } from "./AgencyAccountProvider";
 
@@ -151,7 +152,7 @@ export function useBrowserWork(): BrowserWorkState | null {
       else if (missing > 0) setProblem(refused.length > 0 ? `${missing} of ${waiting.length} could not be brought in: ${refused[0]} The copy in this browser is unchanged.` : `${missing} of ${waiting.length} have not arrived yet. The copy in this browser is unchanged. Try again.`);
       return missing === 0 && unsent === null;
     } catch (err) {
-      setProblem(`${describeRequestError(err)} The copy in this browser is unchanged, and nothing is brought in twice.`);
+      setProblem(`${describeSyncError(err)} The copy in this browser is unchanged, and nothing is brought in twice.`);
       return false;
     } finally {
       setIsBusy(false);
@@ -162,7 +163,8 @@ export function useBrowserWork(): BrowserWorkState | null {
   const removeCopy = (): boolean => {
     // Not before the server has every change: until then this is the only copy that lasts.
     if (waiting.length > 0 || session.getStatus().unsaved > 0) return false;
-    const isRemoved = removeBrowserWork(window.localStorage, removable);
+    // With what was removed here before: those details would otherwise stay behind, with no page to see them on.
+    const isRemoved = removeBrowserWork(window.localStorage, [...removable, removedKey(accountId)]);
     if (!isRemoved) setProblem("This browser did not allow the copy to be removed. You can clear this site's data in the browser settings.");
     read();
     return isRemoved;

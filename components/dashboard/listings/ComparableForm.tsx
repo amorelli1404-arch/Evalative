@@ -10,7 +10,9 @@
 import { useState } from "react";
 import { MAX_COMPARABLE_ADDRESS_LENGTH, type EnteredComparable } from "../../../lib/listings";
 import { SelectField, TextField } from "../personal/fields";
+import ReturnedNote from "../clients/ReturnedNote";
 import { FIX_FIELDS, StepForm } from "../personal/stepParts";
+import { useKeptDraft } from "../useKeptDraft";
 import { DAYS_RULE, PRICE_RULE, SQFT_RULE, readRuled } from "./fields";
 
 export const COMPARABLE_KINDS: Record<EnteredComparable["kind"], string> = { sold: "Sold", asking: "Asking" };
@@ -53,13 +55,15 @@ function checkDraft(draft: Draft): Checked {
 }
 
 interface ComparableFormProps {
+  /** What is typed is kept under this name until it is saved (useKeptDraft). */
+  draftName: string;
   /** Returns what went wrong, in words for the user, or null. */
   onAdd: (comparable: EnteredComparable) => string | null;
   onCancel: () => void;
 }
 
-export default function ComparableForm({ onAdd, onCancel }: ComparableFormProps) {
-  const [draft, setDraft] = useState<Draft>(EMPTY_DRAFT);
+export default function ComparableForm({ draftName, onAdd, onCancel }: ComparableFormProps) {
+  const { draft, setDraft, isReturned, isFresh, forget } = useKeptDraft<Draft>(draftName, () => EMPTY_DRAFT);
   const [hasTried, setHasTried] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const checked = checkDraft(draft);
@@ -69,10 +73,16 @@ export default function ComparableForm({ onAdd, onCancel }: ComparableFormProps)
     setHasTried(true);
     const wrong = "errors" in checked ? FIX_FIELDS : onAdd({ ...checked.comparable, id: crypto.randomUUID() });
     setProblem(wrong);
+    if (wrong === null) forget();
     return wrong === null;
   };
+  const cancel = () => {
+    forget();
+    onCancel();
+  };
   return (
-    <StepForm isFocusedOnOpen submitLabel="Add comparable" skipLabel="Cancel" onSubmit={save} onSaved={() => undefined} onNext={onCancel} onBack={null} problem={problem}>
+    <StepForm isFocusedOnOpen={isFresh} submitLabel="Add comparable" skipLabel="Cancel" onSubmit={save} onSaved={() => undefined} onNext={cancel} onBack={null} problem={problem}>
+      <ReturnedNote isShown={isReturned} />
       <div className="grid sm:grid-cols-2 xl:grid-cols-3 gap-x-6 gap-y-5">
         <TextField label="Address" value={draft.address} onChange={set("address")} error={errors.address} maxLength={MAX_COMPARABLE_ADDRESS_LENGTH} />
         <TextField label="Price ($)" value={draft.price} onChange={set("price")} error={errors.price} inputMode="decimal" />

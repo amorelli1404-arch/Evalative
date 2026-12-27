@@ -10,9 +10,10 @@
 
 import { useState } from "react";
 import { assignProperty, clientOfProperty } from "../../../lib/clients";
-import { EMPTY_LISTING, addListing, removeListing, updateListing, type Listing, type ListingDetails } from "../../../lib/listings";
-import { useAgency } from "../agency/AgencyProvider";
+import { EMPTY_LISTING, addListing, updateListing, type Listing, type ListingDetails } from "../../../lib/listings";
+import { useAgency, type Removal } from "../agency/AgencyProvider";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
+import { afterRemoval } from "../removed/removedText";
 
 const NOT_KEPT = "This browser refused to keep the change, so nothing was saved. Its storage may be full or blocked.";
 const DETAIL_KEYS = Object.keys(EMPTY_LISTING) as (keyof ListingDetails)[];
@@ -33,7 +34,7 @@ export interface DeskStatus {
 const NO_STATUS: DeskStatus = { text: "", isShown: false };
 
 export function useListingDesk() {
-  const { clients, listings, updateClients, updateListings, setChosenListingId } = useAgency();
+  const { clients, listings, updateClients, updateListings, removeRecord, setChosenListingId } = useAgency();
   const { recordOf } = useAgencyProperties();
   const [status, setStatus] = useState<DeskStatus>(NO_STATUS);
 
@@ -70,12 +71,17 @@ export function useListingDesk() {
     return null;
   };
 
-  const remove = (listing: Listing): boolean => {
-    const isKept = updateListings((list) => removeListing(list, listing.id));
+  const remove = (listing: Listing, isWithoutCopy: boolean): Removal => {
     const title = recordOf(listing.propertyId)?.title;
-    setStatus({ text: isKept ? `The listing${title ? ` for ${title}` : ""} was removed. The property and the client are still saved.` : NOT_KEPT, isShown: true });
-    if (isKept) setChosenListingId(null);
-    return isKept;
+    const removal = removeRecord("listing", listing.id, isWithoutCopy);
+    if (removal === "noRoom") return removal;
+    if (removal === "refused") {
+      setStatus({ text: NOT_KEPT, isShown: true });
+      return removal;
+    }
+    setStatus({ text: `${afterRemoval(`The listing${title ? ` for ${title}` : ""}`, removal)} The property and the client are still saved.`, isShown: true });
+    setChosenListingId(null);
+    return removal;
   };
 
   return { listings, clients, status, clearStatus: () => setStatus(NO_STATUS), add, save, patch, remove };

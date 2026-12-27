@@ -7,7 +7,7 @@
  * each change is saved as it is made, so the agent can leave and come back.
  */
 
-import { useEffect, useId, useRef, useState, type RefObject } from "react";
+import { useEffect, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
 import { VALUATION_STEPS, stepIndex, type Valuation, type ValuationStep } from "../../../lib/valuations";
 import { useAgency } from "../agency/AgencyProvider";
@@ -16,6 +16,7 @@ import { Card, Notice, SecondaryButton } from "../cards";
 import NetSheetPanel from "../listings/NetSheetPanel";
 import { dayText } from "../listings/listingText";
 import type { PanelProps } from "../PremiumDashboard";
+import RemoveQuestion from "../removed/RemoveQuestion";
 import { DataTag } from "../states";
 import { COLORS, TYPE } from "../theme";
 import { PrimaryButton, TextAction } from "../ui";
@@ -63,28 +64,6 @@ function Unsaved({ onShow }: { onShow: () => void }) {
   return (
     <div ref={showRef}>
       <Notice tone="warning" role="alert" title="Something here is not saved yet" actions={<SecondaryButton size="md" onClick={onShow}>Show me</SecondaryButton>}>Save it, correct it or cancel it. Then you can go to another step.</Notice>
-    </div>
-  );
-}
-
-function RemoveValuation({ address, onConfirm, onCancel }: { address: string; onConfirm: () => void; onCancel: () => void }) {
-  const textId = useId();
-  const keepRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => { keepRef.current?.focus(); }, []);
-  return (
-    <div role="group" aria-label={`Remove the valuation of ${address}`} aria-describedby={textId}>
-      <Notice
-        tone="negative"
-        title={`Remove the valuation of ${address}?`}
-        actions={
-          <>
-            <button type="button" className="ws-secondary px-3.5 min-h-[44px]" onClick={onConfirm}><span style={{ color: COLORS.clay }}>Yes, remove</span></button>
-            <button ref={keepRef} type="button" className="ws-secondary px-3.5 min-h-[44px]" onClick={onCancel}>Keep</button>
-          </>
-        }
-      >
-        <p id={textId}>Its comparables, adjustments, prices and costs are deleted. This cannot be undone. The client and the saved property stay.</p>
-      </Notice>
     </div>
   );
 }
@@ -166,7 +145,21 @@ export default function ValuationStudio(props: ValuationStudioProps) {
         </div>
         <div className="no-print"><TextAction className="min-h-[44px]" onClick={() => setIsRemoving(true)}>Remove</TextAction></div>
       </header>
-      {isRemoving && <RemoveValuation address={property.address} onConfirm={() => { if (desk.remove(valuation)) onRemoved(); else setIsRemoving(false); }} onCancel={() => { setIsRemoving(false); headingRef.current?.focus(); }} />}
+      {isRemoving && (
+        <RemoveQuestion
+          subject={`the valuation of ${property.address}`}
+          goes="Its comparables, adjustments, prices and costs are removed."
+          stays="The client and the saved property stay."
+          isSample={isSample}
+          onRemove={(isWithoutCopy) => {
+            const removal = desk.remove(valuation, isWithoutCopy);
+            if (removal === "refused") setIsRemoving(false);
+            else if (removal !== "noRoom") onRemoved();
+            return removal;
+          }}
+          onCancel={() => { setIsRemoving(false); headingRef.current?.focus(); }}
+        />
+      )}
       <StepNav valuation={valuation} onOpen={open} />
       <div>
         <h3 ref={stepRef} tabIndex={-1} style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>{VALUATION_STEPS[index].label}</h3>

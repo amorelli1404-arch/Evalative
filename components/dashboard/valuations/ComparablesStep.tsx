@@ -15,6 +15,7 @@ import { dayText, sqftText } from "../listings/listingText";
 import { EmptyState } from "../states";
 import { COLORS, TYPE } from "../theme";
 import { DataTable, TextAction, formatCurrency, type DataTableColumn } from "../ui";
+import { draftKey, useDraftShelf, type DraftShelf } from "../useKeptDraft";
 import ComparableEntry from "./ComparableEntry";
 import CsvImport from "./CsvImport";
 import type { PatchValuation } from "./useValuationDesk";
@@ -65,8 +66,19 @@ function DataRights({ isConfirmed, problem, onChange }: { isConfirmed: boolean; 
 type Mode = { kind: "list" } | { kind: "add" } | { kind: "import" } | { kind: "edit"; id: string };
 const LIST: Mode = { kind: "list" };
 
+/** What is typed about one home is kept under its id, or under "new" for one that is being added. */
+const entryName = (valuationId: string, homeId: string | null): string => `${draftKey("compared", valuationId)}/${homeId === null ? "new" : `home:${encodeURIComponent(homeId)}`}`;
+
+/** Open again on the home where something was typed and not saved. */
+function firstMode(shelf: DraftShelf, { id, comparables }: Valuation): Mode {
+  if (shelf.find(entryName(id, null)) !== null) return { kind: "add" };
+  const home = comparables.find((comparable) => shelf.find(entryName(id, comparable.id)) !== null);
+  return home === undefined ? LIST : { kind: "edit", id: home.id };
+}
+
 export default function ComparablesStep({ valuation, today, onPatch }: { valuation: Valuation; today: string; onPatch: PatchValuation }) {
-  const [mode, setMode] = useState<Mode>(LIST);
+  const shelf = useDraftShelf();
+  const [mode, setMode] = useState<Mode>(() => firstMode(shelf, valuation));
   const [problem, setProblem] = useState<string | null>(null);
   const [removed, setRemoved] = useState<{ home: ValuationComparable; at: number } | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
@@ -93,6 +105,7 @@ export default function ComparablesStep({ valuation, today, onPatch }: { valuati
     setProblem(wrong);
     if (wrong === null) {
       setRemoved({ home, at });
+      shelf.forget(entryName(valuation.id, home.id));
       if (mode.kind === "edit" && mode.id === home.id) setMode(LIST);
     }
     listRef.current?.focus();
@@ -108,13 +121,13 @@ export default function ComparablesStep({ valuation, today, onPatch }: { valuati
   return (
     <div className="flex flex-col gap-5">
       <DataRights isConfirmed={hasDataRights} problem={hasDataRights ? null : problem} onChange={(isConfirmed) => setProblem(onPatch(() => ({ hasDataRights: isConfirmed }), isConfirmed ? "Confirmed." : "No longer confirmed."))} />
-      {mode.kind === "add" && <Card title="Add a home" titleId="add-home-title"><ComparableEntry home={null} others={comparables} subjectAddress={property.address} lastSource={lastSource} today={today} onSave={(home) => add([home])} onClose={close} /></Card>}
+      {mode.kind === "add" && <Card title="Add a home" titleId="add-home-title"><ComparableEntry draftName={entryName(valuation.id, null)} home={null} others={comparables} subjectAddress={property.address} lastSource={lastSource} today={today} onSave={(home) => add([home])} onClose={close} /></Card>}
       {mode.kind === "import" && <Card title="Import from a CSV file" titleId="import-title"><CsvImport valuation={valuation} lastSource={lastSource} today={today} onAdd={add} onClose={close} /></Card>}
       {editing !== null && (
         <Card title={`Edit ${editing.address}`} titleId="edit-home-title">
           <ComparableEntry
-            key={editing.id} home={editing} others={comparables.filter(({ id }) => id !== editing.id)} subjectAddress={property.address} lastSource={lastSource} today={today}
-            onSave={(home) => onPatch((current) => ({ comparables: changeComparable(current.comparables, editing.id, () => home) }), `${home.address} saved.`)} onClose={close}
+            key={editing.id} draftName={entryName(valuation.id, editing.id)} home={editing} others={comparables.filter(({ id }) => id !== editing.id)} subjectAddress={property.address} lastSource={lastSource} today={today}
+            onSave={(_, edits) => onPatch((current) => ({ comparables: changeComparable(current.comparables, editing.id, () => edits) }), `${edits.address ?? editing.address} saved.`)} onClose={close}
           />
         </Card>
       )}

@@ -28,6 +28,7 @@ import { useWorkspace } from "../workspace/WorkspaceProvider";
 import Attention from "./Attention";
 import ListingPipeline from "./ListingPipeline";
 import RecentWork from "./RecentWork";
+import SetupChecklist from "./SetupChecklist";
 import TodayHeader from "./TodayHeader";
 import { useTodayActions } from "./useTodayActions";
 import ValuationsInProgress from "./ValuationsInProgress";
@@ -86,6 +87,7 @@ function TodayContent({ today, onNavigate }: { today: string } & Pick<PanelProps
           These clients, listings, valuations and properties are made up. They make way for your own once you add a client.
         </DemoNotice>
       )}
+      <SetupChecklist actions={actions} onNavigate={onNavigate} />
       <Attention rows={rows} clients={clients} listings={listings} recordOf={recordOf} typicalOf={typicalOf} today={today} ownRecords={ownRecords} isSample={isSample} isLoadingTypical={isLoadingTypical} actions={actions} />
       <ValuationsInProgress valuations={valuations} clients={clients} isSample={isSample} actions={actions} />
       <ListingPipeline listings={listings} isSample={isSample} onOpenListings={actions.openListings} />

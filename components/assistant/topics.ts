@@ -647,11 +647,14 @@ const MORE: Topic[] = [
     id: "cannot-log-in",
     group: "more",
     question: "I can't log in. What can I do?",
-    asks: ["forgot my password", "reset password", "login does not work", "sign in problem", "locked out"],
-    answer: whenServiceIsOn(
-      [`The sample dashboard opens without an account, and numbers you typed in are in your browser. A home you added by its address is in your account. To get back in, write to ${COMPANY_EMAIL}.`],
-      [`You don't need to: the sample dashboard opens without an account, and your numbers are in your browser, not in the account. If you want to get back in, write to ${COMPANY_EMAIL}.`],
-    ),
+    asks: ["forgot my password", "reset password", "login does not work", "sign in problem", "locked out", "change my password", "too many attempts", "the code did not arrive"],
+    answer: [
+      "On the log in page, enter your email and choose Forgot password. You get a code by email and set a new password. After several wrong passwords an account is locked for a while, then it opens again. If a code doesn't arrive, look in your spam folder.",
+      whenServiceIsOn(
+        `The sample dashboard opens without an account. If you still can't get in, write to ${COMPANY_EMAIL}.`,
+        `You don't need to log in: the sample dashboard opens without an account, and your numbers are in your browser. If you still want to get back in, write to ${COMPANY_EMAIL}.`,
+      ),
+    ],
     links: [{ label: "Open the dashboard", view: "capital_decision" }, { label: "Log in", href: "/sign-in" }],
     next: ["do-i-need-an-account"],
   },

@@ -20,6 +20,7 @@ const PATHS = {
   deals: <><rect x="5" y="3.5" width="14" height="17" rx="1.5" /><path d="M8.5 7.5h7M8.5 12v.01M12 12v.01M15.5 12v.01M8.5 16v.01M12 16v.01M15.5 16v.01" /></>,
   listings: <><path d="M5 3v18M5 5.5h14v8H5" /><path d="M9 9.5h6" /></>,
   settings: <><circle cx="12" cy="8.5" r="3.8" /><path d="M4.5 20c.6-4 3.6-6 7.5-6s6.9 2 7.5 6" /></>,
+  help: <><circle cx="12" cy="12" r="8.5" /><path d="M9.6 9.6a2.5 2.5 0 1 1 3.6 2.3c-.8.4-1.2.9-1.2 1.8M12 16.6v.01" /></>,
   properties: <><rect x="3.5" y="4" width="7" height="7" rx="1" /><rect x="13.5" y="4" width="7" height="7" rx="1" /><rect x="3.5" y="14" width="7" height="6" rx="1" /><rect x="13.5" y="14" width="7" height="6" rx="1" /></>,
   market: <path d="M3.5 19.5h17M5 15l4.5-4.5 3.5 3.5L19.5 7" />,
   scenarios: <path d="M4 7h10M18 7h2M4 17h4M12 17h8M16 4.5v5M10 14.5v5" />,
@@ -40,6 +41,7 @@ const PATHS = {
   chevron: <path d="m9 6 6 6-6 6" />,
   key: <><circle cx="8" cy="15.5" r="4" /><path d="m11 12.5 8-8M15.5 8l2.5 2.5" /></>,
   cash: <><rect x="3" y="6.5" width="18" height="11" rx="1.5" /><circle cx="12" cy="12" r="2.6" /><path d="M6.5 12v.01M17.5 12v.01" /></>,
+  check: <path d="m5 12.5 4.5 4.5L19 7.5" />,
   plus: <path d="M12 5v14M5 12h14" />,
 } satisfies Record<string, ReactNode>;
 

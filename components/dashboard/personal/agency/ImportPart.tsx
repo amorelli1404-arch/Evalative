@@ -44,7 +44,7 @@ function RemoveCopy({ work, agencyName, onStatus }: { work: BrowserWorkState; ag
         cancel="Keep it"
         onConfirm={() => { if (work.removeCopy()) onStatus("The copy was removed from this browser."); }}
       >
-        The copy on this computer is deleted for good. What is in {agencyName} stays. If you leave the agency later, you start with an empty workspace here.
+        The copy on this computer is deleted for good. So is anything you removed here in the last 30 days, which is not in {agencyName}. What is in {agencyName} stays. If you leave the agency later, you start with an empty workspace here.
       </ConfirmStep>
     </>
   );

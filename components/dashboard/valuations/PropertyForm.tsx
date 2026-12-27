@@ -12,10 +12,12 @@ import { useState } from "react";
 import { clientOfProperty, type Client } from "../../../lib/clients";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import { FIRST_YEAR_BUILT, MAX_ADDRESS_LENGTH, MAX_AGENT_LENGTH, MAX_LOCALITY_LENGTH, MAX_ROOMS, type ValuationDetails, type ValuationProperty } from "../../../lib/valuations";
+import ReturnedNote from "../clients/ReturnedNote";
 import { SQFT_RULE, amountText, readRuled, type AmountRule } from "../listings/fields";
 import { SelectField, TextField, type SelectOption } from "../personal/fields";
 import { FIX_FIELDS, StepForm } from "../personal/stepParts";
 import { COLORS, TYPE } from "../theme";
+import { useKeptDraft } from "../useKeptDraft";
 
 export const ROOMS_RULE: AmountRule = { min: 0, max: MAX_ROOMS, message: "Enter a number, such as 3 or 2.5." };
 const THIS_YEAR = new Date().getFullYear();
@@ -61,6 +63,8 @@ interface PropertyFormProps {
   /** Keeps what can be read whenever a field is left. */
   onAutosave?: (details: ValuationDetails) => string | null;
   isFocusedOnOpen?: boolean;
+  /** For a form that does not save as it goes: what is typed is kept under this name until it is saved (useKeptDraft). */
+  draftName?: string;
 }
 
 /** What is known about a saved property, for the fields. */
@@ -72,8 +76,8 @@ export function withRecord(details: ValuationDetails, record: PropertyRecord | n
   return record === null ? details : check({ ...draftOf({ ...details, propertyId: record.id }), ...fromRecord(record) }).details;
 }
 
-export default function PropertyForm({ start, records, clients, submitLabel, cancelLabel, onSave, onSaved, onCancel, onAutosave, isFocusedOnOpen }: PropertyFormProps) {
-  const [draft, setDraft] = useState<Draft>(() => draftOf(start));
+export default function PropertyForm({ start, records, clients, submitLabel, cancelLabel, onSave, onSaved, onCancel, onAutosave, isFocusedOnOpen, draftName }: PropertyFormProps) {
+  const { draft, setDraft, isReturned, isFresh, forget } = useKeptDraft<Draft>(draftName ?? null, () => draftOf(start));
   const [hasTried, setHasTried] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const { details, errors: found } = check(draft);
@@ -97,14 +101,20 @@ export default function PropertyForm({ start, records, clients, submitLabel, can
     setHasTried(true);
     const wrong = isValid ? onSave(details) : FIX_FIELDS;
     setProblem(wrong);
+    if (wrong === null) forget();
     return wrong === null;
+  };
+  const cancel = () => {
+    forget();
+    onCancel();
   };
 
   const propertyOptions = withChosen(records.map((record) => ({ value: record.id, label: [record.title, record.locality].filter(Boolean).join(", ") })), draft.propertyId, "Property no longer saved");
   const clientOptions = withChosen(clients.map((client) => ({ value: client.id, label: client.name })), draft.clientId, "Client no longer in your list");
   return (
     <div onBlur={autosave}>
-      <StepForm submitLabel={submitLabel} skipLabel={cancelLabel} onSubmit={save} onSaved={onSaved} onNext={onCancel} onBack={null} problem={problem} isFocusedOnOpen={isFocusedOnOpen}>
+      <StepForm submitLabel={submitLabel} skipLabel={cancelLabel} onSubmit={save} onSaved={onSaved} onNext={cancel} onBack={null} problem={problem} isFocusedOnOpen={isFocusedOnOpen && isFresh}>
+        <ReturnedNote isShown={isReturned} cancelLabel={cancelLabel} />
         <div className="grid sm:grid-cols-2 gap-x-6 gap-y-5">
           {propertyOptions.length > 0 && <SelectField label="Saved property (optional)" value={draft.propertyId} onChange={chooseProperty} options={propertyOptions} emptyLabel="None, type it in" hint="Fills in what you saved about it. Check the figures." />}
           <SelectField label="Client (optional)" value={draft.clientId} onChange={set("clientId")} options={clientOptions} emptyLabel="No client" hint={clientOptions.length === 0 ? "Add clients under Pipeline, then choose one here." : "Named on the listing presentation."} />

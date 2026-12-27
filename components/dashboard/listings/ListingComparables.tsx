@@ -16,6 +16,7 @@ import type { ListingMarket } from "../agency/useListingMarket";
 import { Card, SecondaryButton } from "../cards";
 import { COLORS, TYPE } from "../theme";
 import { DataTable, TextAction, formatCurrency, type DataTableColumn } from "../ui";
+import { draftKey, useDraftShelf } from "../useKeptDraft";
 import ComparableForm, { COMPARABLE_KINDS } from "./ComparableForm";
 import { MarketFailed, MarketSource, missingComparables } from "./MarketSource";
 import type { PatchListing } from "./useListingDesk";
@@ -55,7 +56,10 @@ interface ListingComparablesProps {
 }
 
 export default function ListingComparables({ listing, record, market, onPatch }: ListingComparablesProps) {
-  const [isAdding, setIsAdding] = useState(false);
+  const draftName = draftKey("comparable", listing.id);
+  const shelf = useDraftShelf();
+  // Open again where something was typed and not saved.
+  const [isAdding, setIsAdding] = useState(() => shelf.find(draftName) !== null);
   const [message, setMessage] = useState("");
   const messageRef = useRef<HTMLParagraphElement>(null);
   const addRef = useRef<HTMLDivElement>(null);
@@ -92,6 +96,7 @@ export default function ListingComparables({ listing, record, market, onPatch }:
         {isAdding ? (
           <div className="no-print pt-4" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
             <ComparableForm
+              draftName={draftName}
               onCancel={cancel}
               onAdd={(comparable) => {
                 const problem = onPatch((current) => ({ comparables: [...current.comparables, comparable] }), "");

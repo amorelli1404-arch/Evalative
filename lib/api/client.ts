@@ -868,7 +868,8 @@ export function deleteAlert(getToken: GetToken, alertId: string): Promise<void> 
   return deleteResource(getToken, `/alerts/${alertId}`);
 }
 
-async function deleteResource(getToken: GetToken, path: string): Promise<void> {
+/** For a DELETE that answers 204, with no body to read. lib/api/agency.ts uses it too. */
+export async function deleteResource(getToken: GetToken, path: string): Promise<void> {
   if (!API_BASE_URL) {
     throw new Error(API_NOT_CONFIGURED_MESSAGE);
   }

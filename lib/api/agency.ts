@@ -10,7 +10,7 @@
 import { z } from "zod";
 import type { RecordData } from "../agency/merge";
 import type { RecordKind, RecordName } from "../agency/sharedKeys";
-import { request, type GetToken } from "./client";
+import { deleteResource, request, type GetToken } from "./client";
 
 const Contact = z.object({
   agency_name: z.string().nullish(),
@@ -39,6 +39,19 @@ const PersonSchema = z.object({
 
 const InvitationSchema = z.object({ id: z.string(), email: z.string(), created_at: z.string(), expires_at: z.string() });
 
+/** The agency's subscription (core/agency_billing.py). Sent to an owner, and only where billing is switched on. */
+const BillingSchema = z.object({
+  state: z.enum(["none", "confirming", "active", "payment_failed", "ending", "ended"]),
+  price_cents: z.number(),
+  renews_on: z.string().nullish(),
+  ends_on: z.string().nullish(),
+  payment_failed_on: z.string().nullish(),
+  can_subscribe: z.boolean(),
+  can_manage: z.boolean(),
+  is_test: z.boolean(),
+});
+const PaymentPageSchema = z.object({ url: z.string() });
+
 export const AgencyStateSchema = z.object({
   agency: AgencySchema.nullable(),
   role: z.enum(["owner", "agent"]).nullable(),
@@ -48,6 +61,9 @@ export const AgencyStateSchema = z.object({
   invitations_for_you: z.array(z.object({ id: z.string(), agency_name: z.string() })),
   seat_limit: z.number(),
   seats_used: z.number(),
+  /** When an owner asked for the agency to be deleted. Nothing is deleted because of it. */
+  deletion_requested_at: z.string().nullish(),
+  billing: BillingSchema.nullish(),
 });
 
 const RecordStateSchema = z.object({
@@ -59,6 +75,20 @@ const RecordStateSchema = z.object({
 });
 
 const RecordPageSchema = z.object({ records: z.array(RecordStateSchema), next_after: z.number(), has_more: z.boolean() });
+/** What was removed in the last 30 days, newest first, with the content it had. */
+const RemovedListSchema = z.object({
+  records: z.array(
+    z.object({
+      kind: z.string().transform((kind) => kind as RecordKind),
+      key: z.string(),
+      data: z.record(z.string(), z.unknown()),
+      removed_at: z.string(),
+      removed_by: z.string().nullable(),
+    }),
+  ),
+  /** There are more, which the answer had no room for. */
+  has_more: z.boolean().default(false),
+});
 const SaveResultSchema = z.object({
   results: z.array(z.object({ version: z.number().nullish(), current: RecordStateSchema.nullish(), refused: z.string().nullish() })),
 });
@@ -68,7 +98,11 @@ const HomesResultSchema = z.object({ homes: z.number(), reports: z.number() });
 export type AgencyState = z.infer<typeof AgencyStateSchema>;
 export type AgencyPerson = z.infer<typeof PersonSchema>;
 export type AgencyInvitation = z.infer<typeof InvitationSchema>;
+export type AgencyBilling = z.infer<typeof BillingSchema>;
 export type RecordState = z.infer<typeof RecordStateSchema>;
+/** A removed record as the server lists it. */
+export type RemovedListState = z.infer<typeof RemovedListSchema>;
+export type RemovedRecordState = RemovedListState["records"][number];
 
 /** Null empties a field; a field left out stays as it is. */
 export type AgencyChange = Partial<Record<"agency_name" | "phone" | "email" | "website" | "license_number" | "logo" | "brand_color", string | null>>;
@@ -100,9 +134,19 @@ export function agencyApi(getToken: GetToken) {
     // The agency on screen is named only so that a page left open is refused once the person works elsewhere.
     listRecords: (agencyId: string, after: number) => request(getToken, `/agency/records?after=${after}&agency_id=${one(agencyId)}`, RecordPageSchema),
     saveRecords: (agencyId: string, changes: readonly RecordChange[]) => request(getToken, "/agency/records", SaveResultSchema, send("POST", { changes, agency_id: agencyId })),
+    /** Bringing one back is saving it again, with saveRecords and no base version. */
+    listRemoved: (agencyId: string, kind: RecordKind): Promise<RemovedListState> => request(getToken, `/agency/records/removed?kind=${one(kind)}&agency_id=${one(agencyId)}`, RemovedListSchema),
+    /** Deletes a removed record for good. There is no undo: ask first. */
+    deleteRemoved: (agencyId: string, kind: RecordKind, key: string) => deleteResource(getToken, `/agency/records/removed?kind=${one(kind)}&key=${one(key)}&agency_id=${one(agencyId)}`),
     importRecords: (agencyId: string, records: readonly NewRecord[]) => request(getToken, "/agency/import", ImportResultSchema, send("POST", { records, agency_id: agencyId })),
     /** Shares the homes this account looked up, and its saved reports. */
     importHomes: () => request(getToken, "/agency/import/homes", HomesResultSchema, send("POST")),
+    /** Records the owner's request. Nothing is deleted by it. */
+    requestDeletion: (agencyId: string) => change(`/agency/deletion-request?agency_id=${one(agencyId)}`, "POST"),
+    withdrawDeletion: (agencyId: string) => change(`/agency/deletion-request?agency_id=${one(agencyId)}`, "DELETE"),
+    // Both answer with the address of a page of Stripe's, which is where a card is typed in.
+    startCheckout: (agencyId: string) => request(getToken, `/agency/billing/checkout?agency_id=${one(agencyId)}`, PaymentPageSchema, send("POST")),
+    openBilling: (agencyId: string) => request(getToken, `/agency/billing/portal?agency_id=${one(agencyId)}`, PaymentPageSchema, send("POST")),
   };
 }
 

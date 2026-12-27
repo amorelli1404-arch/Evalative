@@ -10,15 +10,16 @@
 
 import { useState } from "react";
 import { localDay } from "../../../lib/followUps";
-import { MAX_VALUATIONS, addValuation, approveValuation, removeValuation, updateValuation, type Valuation, type ValuationChange, type ValuationDetails } from "../../../lib/valuations";
-import { useAgency } from "../agency/AgencyProvider";
+import { MAX_VALUATIONS, addValuation, approveValuation, updateValuation, type Valuation, type ValuationChange, type ValuationDetails } from "../../../lib/valuations";
+import { useAgency, type Removal } from "../agency/AgencyProvider";
 import type { DeskStatus } from "../listings/useListingDesk";
+import { afterRemoval } from "../removed/removedText";
 
 const NOT_KEPT = "This browser refused to keep the change, so nothing was saved. Its storage may be full or blocked.";
 const NO_STATUS: DeskStatus = { text: "", isShown: false };
 
 export function useValuationDesk() {
-  const { valuations, isSample, updateValuations, setChosenValuationId } = useAgency();
+  const { valuations, isSample, updateValuations, removeRecord, setChosenValuationId } = useAgency();
   const [status, setStatus] = useState<DeskStatus>(NO_STATUS);
 
   const add = (details: ValuationDetails): string | null => {
@@ -44,11 +45,13 @@ export function useValuationDesk() {
     return null;
   };
 
-  const remove = (valuation: Valuation): boolean => {
-    const isKept = updateValuations((list) => removeValuation(list, valuation.id));
-    setStatus({ text: isKept ? `The valuation of ${valuation.property.address} was removed.` : NOT_KEPT, isShown: true });
-    if (isKept) setChosenValuationId(null);
-    return isKept;
+  const remove = (valuation: Valuation, isWithoutCopy: boolean): Removal => {
+    const removal = removeRecord("valuation", valuation.id, isWithoutCopy);
+    if (removal === "noRoom") return removal;
+    setStatus({ text: removal === "refused" ? NOT_KEPT : afterRemoval(`The valuation of ${valuation.property.address}`, removal), isShown: true });
+    if (removal === "refused") return removal;
+    setChosenValuationId(null);
+    return removal;
   };
 
   return { valuations, status, clearStatus: () => setStatus(NO_STATUS), add, patch, approve, remove };

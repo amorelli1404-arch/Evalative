@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import ErrorListeners from "../../components/dashboard/ErrorListeners";
 
 export const metadata: Metadata = {
   title: "Dashboard",
@@ -6,5 +7,10 @@ export const metadata: Metadata = {
 };
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
-  return children;
+  return (
+    <>
+      <ErrorListeners />
+      {children}
+    </>
+  );
 }

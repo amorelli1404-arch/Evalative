@@ -4,6 +4,7 @@ import { ClerkProvider } from "@clerk/nextjs";
 import PressKeeper from "../components/PressKeeper";
 import Assistant from "../components/assistant/Assistant";
 import { CLERK_APPEARANCE } from "../lib/clerk-appearance";
+import { COMPANY_EMAIL } from "../lib/inquiry";
 import { SITE_DESCRIPTION, SITE_NAME, SITE_SOCIAL_DESCRIPTION, SITE_TITLE, SITE_URL } from "../lib/site";
 import "./globals.css";
 import "../components/dashboard/sheet.css";
@@ -91,7 +92,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <script dangerouslySetInnerHTML={{ __html: MOTION_GATE_SCRIPT }} />
       </head>
       <body className="font-body">
-        <ClerkProvider appearance={CLERK_APPEARANCE}>
+        <ClerkProvider appearance={CLERK_APPEARANCE} supportEmail={COMPANY_EMAIL}>
           {children}
           <Assistant />
           <PressKeeper />

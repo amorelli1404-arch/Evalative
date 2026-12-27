@@ -8,11 +8,14 @@
  * in place.
  */
 
-import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useState, type ReactNode, type RefObject } from "react";
 import { CLIENT_GOALS, CLIENT_STAGES, dialNumber, mailLink, type Client, type ClientDetails } from "../../../lib/clients";
-import { Card, Notice, SecondaryButton } from "../cards";
+import { Card, SecondaryButton } from "../cards";
+import type { Removal } from "../agency/AgencyProvider";
+import RemoveQuestion from "../removed/RemoveQuestion";
 import { COLORS, TYPE } from "../theme";
 import { TextAction } from "../ui";
+import { draftKey, useDraftShelf } from "../useKeptDraft";
 import ClientForm from "./ClientForm";
 import ClientHomes, { type ClientHomesProps } from "./ClientHomes";
 import ClientListings, { type ClientListingsProps } from "./ClientListings";
@@ -41,39 +44,18 @@ function Contact({ client }: { client: Client }) {
   );
 }
 
-/** Asks before a client goes, and says what stays. */
-function RemoveClient({ client, hasListings, onConfirm, onCancel }: { client: Client; hasListings: boolean; onConfirm: () => void; onCancel: () => void }) {
-  const textId = useId();
-  const keepRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => { keepRef.current?.focus(); }, []);
-  return (
-    <div role="group" aria-label={`Remove ${client.name}`} aria-describedby={textId}>
-      <Notice
-        tone="negative"
-        title={`Remove ${client.name}?`}
-        actions={
-          <>
-            <button type="button" className="ws-secondary px-4 min-h-[44px] text-[16px]" onClick={onConfirm}><span style={{ color: COLORS.clay }}>Yes, remove</span></button>
-            <button ref={keepRef} type="button" className="ws-secondary px-4 min-h-[44px] text-[16px]" onClick={onCancel}>Keep</button>
-          </>
-        }
-      >
-        <p id={textId}>Their contact details, next step and your notes are deleted. This cannot be undone. Their properties, with any saved reports, stay under All properties.{hasListings && " Their listings stay too, with the client shown as missing."}</p>
-      </Notice>
-    </div>
-  );
-}
-
 interface ClientDetailProps extends ClientHomesProps, ClientListingsProps {
   headingRef: RefObject<HTMLHeadingElement>;
   onSave: (details: ClientDetails) => string | null;
-  onRemove: () => void;
+  onRemove: (isWithoutCopy: boolean) => Removal;
 }
 
 export default function ClientDetail({ headingRef, onSave, onRemove, listings, recordOf, onOpenListing, ...homes }: ClientDetailProps) {
   const { row, clients } = homes;
   const { client, due } = row;
-  const [mode, setMode] = useState<"view" | "edit" | "remove">("view");
+  const shelf = useDraftShelf();
+  // Open again where something was typed and not saved.
+  const [mode, setMode] = useState<"view" | "edit" | "remove">(() => (shelf.find(draftKey("client", client.id)) === null ? "view" : "edit"));
   const close = () => {
     setMode("view");
     headingRef.current?.focus();
@@ -106,7 +88,16 @@ export default function ClientDetail({ headingRef, onSave, onRemove, listings, r
         />
       ) : (
         <div className="flex flex-col gap-6">
-          {mode === "remove" && <RemoveClient client={client} hasListings={listings.length > 0} onConfirm={onRemove} onCancel={close} />}
+          {mode === "remove" && (
+            <RemoveQuestion
+              subject={client.name}
+              goes="Their contact details, next step and your notes are removed."
+              stays={`Their properties, with any saved reports, stay under All properties.${listings.length > 0 ? " Their listings stay too, with the client shown as missing." : ""}`}
+              isSample={homes.isSample}
+              onRemove={onRemove}
+              onCancel={close}
+            />
+          )}
           <dl className="grid sm:grid-cols-2 gap-x-6 gap-y-4">
             <Fact label="Contact"><Contact client={client} /></Fact>
             <Fact label="Goal">{CLIENT_GOALS[client.goal]}</Fact>

@@ -9,35 +9,12 @@
  * most pressing one is shown, never two.
  */
 
-import { useState } from "react";
 import { describeWork } from "../../../lib/agency/browserImport";
 import { Notice, SecondaryButton } from "../cards";
 import { TextAction } from "../ui";
 import { useAgencyAccount, useSyncStatus } from "./AgencyAccountProvider";
 import { useBrowserWork } from "./useBrowserWork";
-
-const LATER_PREFIX = "evalative.agency.later.v1";
-
-/** Put off on this computer, for this agency (or for having none). */
-function usePutOff(what: string) {
-  const key = `${LATER_PREFIX}:${what}`;
-  const [version, setVersion] = useState(0);
-  let isPutOff = version > 0;
-  try {
-    isPutOff = isPutOff || window.localStorage.getItem(key) !== null;
-  } catch {
-    // Storage is blocked: it is put off for this visit.
-  }
-  const putOff = () => {
-    try {
-      window.localStorage.setItem(key, "1");
-    } catch {
-      // As above.
-    }
-    setVersion((current) => current + 1);
-  };
-  return { isPutOff, putOff };
-}
+import { usePutOff } from "./usePutOff";
 
 interface AgencyNoticeProps {
   isHome: boolean;
@@ -49,7 +26,7 @@ interface AgencyNoticeProps {
 
 function SyncNotice({ onUsed }: Pick<AgencyNoticeProps, "onUsed">) {
   const { session } = useAgencyAccount();
-  const { unsaved, problem, refused, clash } = useSyncStatus(session);
+  const { unsaved, problem, refused, clash, isBehind } = useSyncStatus(session);
   if (session === null) return null;
   const close = (what: "clash" | "refused") => () => { session.dismiss(what); onUsed(); };
   if (refused) return <Notice role="alert" tone="negative" title="A change could not be saved to your agency." className="no-print mb-4" actions={<SecondaryButton onClick={close("refused")}>Close</SecondaryButton>}>{refused} Your colleagues do not see it, and it is lost when you close this page.</Notice>;
@@ -61,12 +38,15 @@ function SyncNotice({ onUsed }: Pick<AgencyNoticeProps, "onUsed">) {
     );
   }
   if (clash) return <Notice role="status" tone="warning" title={clash} className="no-print mb-4" actions={<SecondaryButton onClick={close("clash")}>Close</SecondaryButton>} />;
+  if (isBehind) {
+    return <Notice role="status" tone="warning" title="Changes from your colleagues are not coming in right now." className="no-print mb-4" actions={<SecondaryButton onClick={() => void session.sync()}>Try again</SecondaryButton>}>{problem}</Notice>;
+  }
   return null;
 }
 
 function useHasSyncNotice(): boolean {
-  const { unsaved, problem, refused, clash } = useSyncStatus(useAgencyAccount().session);
-  return refused !== null || clash !== null || (problem !== null && unsaved > 0);
+  const { unsaved, problem, refused, clash, isBehind } = useSyncStatus(useAgencyAccount().session);
+  return refused !== null || clash !== null || (problem !== null && unsaved > 0) || isBehind === true;
 }
 
 function StartNotice({ isHome, onOpenSettings, onUsed }: Omit<AgencyNoticeProps, "isSettings">) {

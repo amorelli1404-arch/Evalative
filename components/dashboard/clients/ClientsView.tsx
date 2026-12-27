@@ -12,19 +12,22 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import KeptWhere from "../agency/KeptWhere";
-import { CLIENT_GOALS, addClient, assignProperty, clientRows, clientTotals, removeClient, searchClients, updateClient, type ClientDetails, type ClientRow } from "../../../lib/clients";
+import { CLIENT_GOALS, addClient, assignProperty, clientRows, clientTotals, searchClients, updateClient, type ClientDetails, type ClientRow } from "../../../lib/clients";
 import { localDay } from "../../../lib/followUps";
 import { listingsOfClient } from "../../../lib/listings";
 import { isSampleId } from "../../../lib/sampleAgency";
 import type { SellerChoice } from "../../../lib/viewUrl";
-import { useAgency } from "../agency/AgencyProvider";
+import { useAgency, type Removal } from "../agency/AgencyProvider";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
 import { Card, StatGrid, StatTile } from "../cards";
 import type { PanelProps, TabKey } from "../PremiumDashboard";
 import { TextField } from "../personal/fields";
+import RecentlyDeleted from "../removed/RecentlyDeleted";
+import { afterRemoval } from "../removed/removedText";
 import { DemoNotice, EmptyState, ErrorState, LoadingState } from "../states";
 import { COLORS, TYPE } from "../theme";
 import { PrimaryButton, SectionHeader, SourceNote, TextAction, formatEstimate } from "../ui";
+import { newDraftKey, useDraftShelf } from "../useKeptDraft";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 import ClientDetail from "./ClientDetail";
 import ClientForm from "./ClientForm";
@@ -80,7 +83,7 @@ function ClientList({ rows, chosenId, onChoose }: { rows: readonly ClientRow[]; 
 
 /** The list joined to the properties and listings, and every change to it with what to tell the user. */
 function useClientDesk() {
-  const { clients, listings, isReady, isSample, updateClients, repository, chosenId, setChosenId, setChosenListingId, requestListing } = useAgency();
+  const { clients, listings, isReady, isSample, updateClients, removeRecord, repository, chosenId, setChosenId, setChosenListingId, requestListing } = useAgency();
   const { records, recordOf } = useAgencyProperties();
   const [status, setStatus] = useState("");
   // Read on every render, so a list left open overnight marks what is due by the new day.
@@ -100,12 +103,19 @@ function useClientDesk() {
   };
   const save = (id: string, details: ClientDetails) => change((list) => updateClient(list, id, details), `${details.name.trim()} was saved.`);
   const assign = (propertyId: string, clientId: string | null, message: string) => change((list) => assignProperty(list, propertyId, clientId), message);
-  const remove = (row: ClientRow) => {
-    if (change((list) => removeClient(list, row.client.id), `${row.client.name} was removed. Their properties and listings stay.`) !== null) return;
+  const remove = (row: ClientRow, isWithoutCopy: boolean): Removal => {
+    const removal = removeRecord("client", row.client.id, isWithoutCopy);
+    if (removal === "noRoom") return removal;
+    if (removal === "refused") {
+      setStatus(NOT_KEPT);
+      return removal;
+    }
+    setStatus(`${afterRemoval(row.client.name, removal, "them")} Their properties and listings stay.`);
     if (!isSample && !repository.removeAffordability(row.client.id)) setStatus(`${row.client.name} was removed, but the income figures saved for them earlier could not be deleted from this browser.`);
     setChosenId(null);
+    return removal;
   };
-  return { clients, listings, isReady, isSample, records, recordOf, rows, chosenId, setChosenId, setChosenListingId, requestListing, status, add, save, assign, remove };
+  return { clients, listings, isReady, isSample, records, recordOf, rows, chosenId, setChosenId, setChosenListingId, requestListing, status, clearStatus: () => setStatus(""), add, save, assign, remove };
 }
 
 /** The ways from a client to a tool, a property or a listing. */
@@ -159,7 +169,9 @@ export default function ClientsView({ onNavigate }: PanelProps) {
   const desk = useClientDesk();
   const { clients, listings, isReady, isSample, records, recordOf, rows, chosenId, setChosenId, status } = desk;
   const { leaveFrom, openHome, openListing } = useWaysOut(desk, onNavigate);
-  const [isAdding, setIsAdding] = useState(false);
+  const shelf = useDraftShelf();
+  // Open again where something was typed and not saved.
+  const [isAdding, setIsAdding] = useState(() => shelf.find(newDraftKey("client", null)) !== null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const pageRef = useRef<HTMLDivElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
@@ -233,7 +245,11 @@ export default function ClientsView({ onNavigate }: PanelProps) {
               recordOf={recordOf}
               headingRef={headingRef}
               onSave={(details) => desk.save(shown.client.id, details)}
-              onRemove={() => { desk.remove(shown); statusRef.current?.focus(); }}
+              onRemove={(isWithoutCopy) => {
+                const removal = desk.remove(shown, isWithoutCopy);
+                if (removal !== "noRoom") statusRef.current?.focus();
+                return removal;
+              }}
               onAssign={desk.assign}
               onOpenHome={(propertyId, view, decision) => openHome(shown.client.id, propertyId, view, decision)}
               onOpenListing={(listingId) => openListing(shown.client.id, listingId)}
@@ -241,6 +257,7 @@ export default function ClientsView({ onNavigate }: PanelProps) {
           </div>
         </div>
       )}
+      <RecentlyDeleted kind="client" onChanged={desk.clearStatus} className={chosen ? "hidden xl:block" : ""} />
       <SourceNote><KeptWhere shared="Clients are kept with your agency: everyone on your team sees and can change them." here="The clients you add are kept in this browser only: not backed up, and not visible on another device or to a colleague." /> Nothing here is sent to your clients.</SourceNote>
     </div>
   );

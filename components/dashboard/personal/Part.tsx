@@ -6,6 +6,8 @@ import { StatusDot } from "../states";
 import { COLORS, SPACE, TYPE } from "../theme";
 
 interface PartProps {
+  /** Where links to this card lead (WORKSPACE_ANCHORS). */
+  id?: string;
   title: string;
   description?: string;
   /** What was just saved here. The page announces it, so this copy is for the eye only. */
@@ -14,8 +16,8 @@ interface PartProps {
 }
 
 /** One card of the settings. */
-export default function Part({ title, description, saved = null, children }: PartProps) {
-  return (
+export default function Part({ id, title, description, saved = null, children }: PartProps) {
+  const card = (
     <Card
       title={title}
       description={description}
@@ -24,4 +26,5 @@ export default function Part({ title, description, saved = null, children }: Par
       <div className={SPACE.block}>{children}</div>
     </Card>
   );
+  return id === undefined ? card : <div id={id} className="ws-anchor">{card}</div>;
 }

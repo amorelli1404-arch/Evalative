@@ -20,8 +20,10 @@ import LoanFields from "../addhome/LoanFields";
 import { SelectField, TextField } from "../personal/fields";
 import { FIX_FIELDS, StepForm } from "../personal/stepParts";
 import { COLORS, TYPE } from "../theme";
+import { newDraftKey, useKeptDraft } from "../useKeptDraft";
 import { useLocalPortfolio } from "../useLocalPortfolio";
 import { FACTS_CHANGED_EVENT, factStore } from "../usePropertyFacts";
+import ReturnedNote from "./ReturnedNote";
 
 const NOT_KEPT = "This browser refused to keep the property, so it was not added. Its storage may be full or blocked.";
 const TYPE_OPTIONS = PROPERTY_TYPE_OPTIONS.map((value) => ({ value, label: value }));
@@ -72,12 +74,19 @@ interface ClientHomeFormProps {
   cancelLabel?: string;
   /** Puts the cursor in the first field as the form opens. */
   isFocusedOnOpen?: boolean;
+  /** What is typed is kept under this name until it is saved (useKeptDraft). Two places that add a property each have their own. */
+  draftName?: string;
 }
 
-export default function ClientHomeForm({ onAdded, onCancel, submitLabel = "Add this property", cancelLabel = "Cancel", isFocusedOnOpen = true }: ClientHomeFormProps) {
+interface Typed {
+  home: HomeDraft;
+  figures: FiguresDraft;
+}
+const NOTHING_TYPED: Typed = { home: EMPTY_HOME_DRAFT, figures: EMPTY_FIGURES_DRAFT };
+
+export default function ClientHomeForm({ onAdded, onCancel, submitLabel = "Add this property", cancelLabel = "Cancel", isFocusedOnOpen = true, draftName = newDraftKey("home", null) }: ClientHomeFormProps) {
   const addTyped = useAddTyped(onAdded);
-  const [home, setHome] = useState<HomeDraft>(EMPTY_HOME_DRAFT);
-  const [draft, setDraft] = useState<FiguresDraft>(EMPTY_FIGURES_DRAFT);
+  const { draft: { home, figures: draft }, setDraft, isReturned, isFresh, forget } = useKeptDraft<Typed>(draftName, () => NOTHING_TYPED);
   const [hasTried, setHasTried] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const year = new Date().getFullYear();
@@ -85,18 +94,24 @@ export default function ClientHomeForm({ onAdded, onCancel, submitLabel = "Add t
   const foundInFigures = checkFiguresDraft(draft, year).errors;
   const homeErrors = hasTried ? foundInHome : {};
   const errors = hasTried ? foundInFigures : {};
-  const set = (key: keyof HomeDraft) => (value: string) => setHome((current) => ({ ...current, [key]: value }));
-  const change = (next: Partial<FiguresDraft>) => setDraft((current) => ({ ...current, ...next }));
+  const set = (key: keyof HomeDraft) => (value: string) => setDraft((current) => ({ ...current, home: { ...current.home, [key]: value } }));
+  const change = (next: Partial<FiguresDraft>) => setDraft((current) => ({ ...current, figures: { ...current.figures, ...next } }));
 
   const save = (): boolean => {
     setHasTried(true);
     const wrong = Object.keys({ ...foundInHome, ...foundInFigures }).length > 0 ? FIX_FIELDS : addTyped(home, draft);
     setProblem(wrong);
+    if (wrong === null) forget();
     return wrong === null;
+  };
+  const cancel = () => {
+    forget();
+    onCancel();
   };
 
   return (
-    <StepForm isFocusedOnOpen={isFocusedOnOpen} submitLabel={submitLabel} skipLabel={cancelLabel} onSubmit={save} onSaved={() => undefined} onNext={onCancel} onBack={null} problem={problem}>
+    <StepForm isFocusedOnOpen={isFocusedOnOpen && isFresh} submitLabel={submitLabel} skipLabel={cancelLabel} onSubmit={save} onSaved={() => undefined} onNext={cancel} onBack={null} problem={problem}>
+      <ReturnedNote isShown={isReturned} cancelLabel={cancelLabel} />
       <div className="grid sm:grid-cols-2 gap-x-6 gap-y-5">
         <TextField label="Street address or name" value={home.name} onChange={set("name")} error={homeErrors.name} maxLength={MAX_NAME_LENGTH} />
         <TextField label="City and state (optional)" value={home.location} onChange={set("location")} maxLength={MAX_LOCATION_LENGTH} />

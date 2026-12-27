@@ -19,16 +19,18 @@ import { useAgencyProperties } from "../agency/useAgencyProperties";
 import WaitingForAccount from "../agency/WaitingForAccount";
 import { Card } from "../cards";
 import type { PanelProps } from "../PremiumDashboard";
+import RecentlyDeleted from "../removed/RecentlyDeleted";
 import { DemoNotice, EmptyState } from "../states";
 import { COLORS, TYPE } from "../theme";
 import { PrimaryButton, SectionHeader, SourceNote, TextAction } from "../ui";
+import { newDraftKey, useDraftShelf } from "../useKeptDraft";
 import PropertyForm, { withRecord } from "./PropertyForm";
 import { useValuationDesk, type ValuationDesk } from "./useValuationDesk";
 import ValuationList, { valuationButtonId } from "./ValuationList";
 import ValuationStudio from "./ValuationStudio";
 
 /** A new valuation starts from the agent's own records, never from the sample's. */
-function NewValuation({ desk, start, onAdded, onCancel }: { desk: ValuationDesk; start: ListingStart | null; onAdded: () => void; onCancel: () => void }) {
+function NewValuation({ desk, draftName, start, onAdded, onCancel }: { desk: ValuationDesk; draftName: string; start: ListingStart | null; onAdded: () => void; onCancel: () => void }) {
   const agency = useAgency();
   const { ownRecords } = useAgencyProperties();
   const identity = useAgencyIdentity();
@@ -38,7 +40,7 @@ function NewValuation({ desk, start, onAdded, onCancel }: { desk: ValuationDesk;
   const details = withRecord({ ...EMPTY_VALUATION_DETAILS, clientId, agent: identity.isSample ? "" : identity.branding?.contact_name ?? "" }, record);
   return (
     <Card title="New valuation" titleId="new-valuation-title" description={agency.isSample ? "Your own valuation replaces the sample clients, listings and valuations." : "Start with the property. It is saved from here on."}>
-      <PropertyForm start={details} records={ownRecords} clients={clients} submitLabel="Start the valuation" cancelLabel="Cancel" onSave={desk.add} onSaved={onAdded} onCancel={onCancel} isFocusedOnOpen />
+      <PropertyForm draftName={draftName} start={details} records={ownRecords} clients={clients} submitLabel="Start the valuation" cancelLabel="Cancel" onSave={desk.add} onSaved={onAdded} onCancel={onCancel} isFocusedOnOpen />
     </Card>
   );
 }
@@ -46,8 +48,13 @@ function NewValuation({ desk, start, onAdded, onCancel }: { desk: ValuationDesk;
 export default function ValuationsView({ onNavigate }: PanelProps) {
   const { isReady, isSample, clients, chosenValuationId, setChosenValuationId, valuationRequest } = useAgency();
   const desk = useValuationDesk();
-  const [isAdding, setIsAdding] = useState(false);
+  const shelf = useDraftShelf();
+  /** What was typed for a new valuation and not saved, whichever client or property it was started for. */
+  const heldDraft = (): string | null => shelf.find(newDraftKey("valuation", null));
+  // Open again where something was typed and not saved.
+  const [isAdding, setIsAdding] = useState(() => heldDraft() !== null);
   const [start, setStart] = useState<ListingStart | null>(null);
+  const [draftName, setDraftName] = useState(() => heldDraft() ?? newDraftKey("valuation", null));
   const pageRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
@@ -60,6 +67,7 @@ export default function ValuationsView({ onNavigate }: PanelProps) {
   useEffect(() => {
     if (valuationRequest === null) return;
     setStart(valuationRequest);
+    setDraftName(newDraftKey("valuation", valuationRequest));
     setIsAdding(true);
     setChosenValuationId(null);
   }, [valuationRequest, setChosenValuationId]);
@@ -91,6 +99,7 @@ export default function ValuationsView({ onNavigate }: PanelProps) {
   const startAdding = () => {
     desk.clearStatus();
     setStart(null);
+    setDraftName(heldDraft() ?? newDraftKey("valuation", null));
     setIsAdding(true);
   };
   const cancelAdding = () => {
@@ -110,7 +119,7 @@ export default function ValuationsView({ onNavigate }: PanelProps) {
         <ValuationStudio key={chosen.id} valuation={chosen} desk={desk} headingRef={headingRef} today={today} onNavigate={onNavigate} onRemoved={() => statusRef.current?.focus()} onClose={backToList} />
       ) : (
         <>
-          {isAdding && <NewValuation desk={desk} start={start} onAdded={() => { shouldFocus.current = true; setIsAdding(false); }} onCancel={cancelAdding} />}
+          {isAdding && <NewValuation key={draftName} draftName={draftName} desk={desk} start={start} onAdded={() => { shouldFocus.current = true; setIsAdding(false); }} onCancel={cancelAdding} />}
           {valuations.length === 0 && !isAdding && (
             <Card>
               <EmptyState title="Start your first valuation" action={<PrimaryButton onClick={startAdding}>New valuation</PrimaryButton>}>
@@ -119,6 +128,7 @@ export default function ValuationsView({ onNavigate }: PanelProps) {
             </Card>
           )}
           {valuations.length > 0 && <ValuationList valuations={valuations} clients={clients} today={today} onOpen={open} />}
+          <RecentlyDeleted kind="valuation" onChanged={desk.clearStatus} />
         </>
       )}
       <SourceNote><KeptWhere shared="Valuations are kept with your agency: everyone on your team sees and can change them." here="Valuations are kept in this browser only: not backed up, and not visible on another device or to a colleague." /></SourceNote>

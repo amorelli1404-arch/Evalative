@@ -11,6 +11,7 @@ import { useRef, useState } from "react";
 import type { AgencyState } from "../../../../lib/api/agency";
 import { readLogo } from "../../../../lib/agency/logoFile";
 import type { BrandingField } from "../../../../lib/reportPersonalisation";
+import { WORKSPACE_ANCHORS } from "../../../../lib/workspaceNav";
 import { SecondaryButton } from "../../cards";
 import { COLORS, TYPE } from "../../theme";
 import { TextAction } from "../../ui";
@@ -128,7 +129,7 @@ export default function AgencyPart({ state, saved, onStatus }: { state: AgencySt
   const { agency, role } = state;
   if (agency === null) return null;
   return (
-    <Part title={agency.agency_name} description="What your clients see on every report. A field left blank prints nothing." saved={saved}>
+    <Part id={WORKSPACE_ANCHORS.agencyDetails} title={agency.agency_name} description="What your clients see on every report. A field left blank prints nothing." saved={saved}>
       {role === "owner" ? <OwnerForm agency={agency} onStatus={onStatus} /> : <ReadOnly agency={agency} />}
     </Part>
   );

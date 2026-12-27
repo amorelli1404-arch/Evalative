@@ -18,23 +18,26 @@ import { SecondaryButton } from "../cards";
 import type { PanelProps } from "../PremiumDashboard";
 import { DataTag, ErrorState, Skeleton } from "../states";
 import { COLORS, SPACE, TYPE } from "../theme";
-import { SectionHeader } from "../ui";
+import { SectionHeader, TextAction } from "../ui";
 import PhotoButton from "../workspace/PhotoButton";
 import { useProfile } from "../workspace/ProfileProvider";
 import AgencyDetails from "./AgencyDetails";
 import Avatar from "./Avatar";
+import ExportPart from "./ExportPart";
 import { TextField } from "./fields";
 import Part from "./Part";
 import AgencyPart from "./agency/AgencyPart";
+import DeleteAgencyPart from "./agency/DeleteAgencyPart";
 import ImportPart from "./agency/ImportPart";
 import JoinAgencyPart from "./agency/JoinAgencyPart";
 import MyContactPart from "./agency/MyContactPart";
+import PlanPart from "./agency/PlanPart";
 import TeamPart from "./agency/TeamPart";
 
 const AVATAR_PX = 88;
 const BODY = { ...TYPE.body, color: COLORS.inkMuted } as const;
 
-type PartKey = "agent" | "agency" | "me" | "team" | "import";
+type PartKey = "agent" | "agency" | "me" | "team" | "import" | "export" | "deletion";
 interface Saved {
   part: PartKey;
   text: string;
@@ -135,7 +138,9 @@ function AgencyParts({ savedIn, sayIn, onOpenReport }: { savedIn: (part: PartKey
         <AgencyPart state={state} saved={savedIn("agency")} onStatus={sayIn("agency")} />
         <MyContactPart state={state} saved={savedIn("me")} onStatus={sayIn("me")} />
         <TeamPart state={state} saved={savedIn("team")} onStatus={sayIn("team")} />
+        {state.billing && <PlanPart billing={state.billing} seatLimit={state.seat_limit} />}
         <div><SecondaryButton size="md" onClick={onOpenReport}>Open the property report</SecondaryButton></div>
+        <DeleteAgencyPart state={state} saved={savedIn("deletion")} onStatus={sayIn("deletion")} />
       </>
     );
   }
@@ -163,7 +168,13 @@ export default function ProfileView({ onNavigate }: PanelProps) {
 
   return (
     <div className={SPACE.block}>
-      <SectionHeader level="view" className="" title="Settings" description="Your name in the workspace, and the agency details on the reports you give to clients." />
+      <SectionHeader
+        level="view"
+        className=""
+        title="Settings"
+        description="Your name in the workspace, and the agency details on the reports you give to clients."
+        action={<TextAction onClick={() => onNavigate("help")} className="inline-flex items-center min-h-[44px]">Help</TextAction>}
+      />
       <p role="status" className="sr-only">{saved?.text}</p>
 
       <div className="grid xl:grid-cols-3 items-start gap-4">
@@ -174,7 +185,10 @@ export default function ProfileView({ onNavigate }: PanelProps) {
           </Part>
           <AgencyParts savedIn={savedIn} sayIn={sayIn} onOpenReport={() => onNavigate("export")} />
         </div>
-        <div className="min-w-0"><DataPart /></div>
+        <div className={`min-w-0 ${SPACE.block}`}>
+          <DataPart />
+          <ExportPart saved={savedIn("export")} onStatus={sayIn("export")} />
+        </div>
       </div>
     </div>
   );

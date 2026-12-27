@@ -17,10 +17,12 @@ import {
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import { SecondaryButton } from "../cards";
 import ClientHomeForm from "../clients/ClientHomeForm";
+import ReturnedNote from "../clients/ReturnedNote";
 import { SelectField, TextField, type SelectOption } from "../personal/fields";
 import { FIX_FIELDS, StepForm } from "../personal/stepParts";
 import { COLORS, TYPE } from "../theme";
 import { INPUT_STYLE } from "../ui";
+import { useDraftShelf, useKeptDraft } from "../useKeptDraft";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 import { DateField, LABEL_STYLE, PRICE_RULE, amountText, readRuled } from "./fields";
 import { missingTitle } from "./listingText";
@@ -43,19 +45,27 @@ function NotesField({ value, onChange }: { value: string; onChange: (value: stri
 }
 
 /** The step before the listing itself, for a property that is not saved yet. */
-function NewProperty({ onAdded, onCancel }: { onAdded: (propertyId: string) => void; onCancel: () => void }) {
+function NewProperty({ draftName, onAdded, onCancel }: { draftName: string; onAdded: (propertyId: string) => void; onCancel: () => void }) {
   return (
     <div className="flex flex-col gap-5">
       <div>
         <h4 style={{ ...TYPE.subTitle, color: COLORS.ink }}>First, the property</h4>
         <p className="mt-1 max-w-2xl" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>It is saved with your properties. The details of the listing come next.</p>
       </div>
-      <ClientHomeForm onCancel={onCancel} onAdded={(propertyId) => { onAdded(propertyId); return null; }} />
+      <ClientHomeForm draftName={draftName} onCancel={onCancel} onAdded={(propertyId) => { onAdded(propertyId); return null; }} />
     </div>
   );
 }
 
+interface Typed {
+  details: ListingDetails;
+  priceText: string;
+  hasTypedAgent: boolean;
+}
+
 interface ListingFormProps {
+  /** What is typed is kept under this name until it is saved (useKeptDraft). */
+  draftName: string;
   listings: readonly Listing[];
   /** The listing being changed; null for a new one. */
   listing: Listing | null;
@@ -76,20 +86,27 @@ interface ListingFormProps {
   onCancel: () => void;
 }
 
-export default function ListingForm({ listings, listing, records, clients, defaultAgent, start, canAddProperty, startsWithProperty = false, today, onSave, onCancel }: ListingFormProps) {
-  const [opened] = useState<ListingDetails>(() => listing ?? { ...EMPTY_LISTING, agent: defaultAgent, ...start });
+export default function ListingForm({ draftName, listings, listing, records, clients, defaultAgent, start, canAddProperty, startsWithProperty = false, today, onSave, onCancel }: ListingFormProps) {
   const workspace = useWorkspace();
-  const [draft, setDraft] = useState<ListingDetails>(opened);
+  const shelf = useDraftShelf();
+  const { opened: { details: opened }, draft: { details: draft, priceText, hasTypedAgent }, setDraft: setTyped, isReturned, isFresh, forget } = useKeptDraft<Typed>(draftName, () => {
+    const details = listing ?? { ...EMPTY_LISTING, agent: defaultAgent, ...start };
+    return { details, priceText: amountText(details.listPrice), hasTypedAgent: listing !== null };
+  });
+  const setDraft = (change: (current: ListingDetails) => ListingDetails) => setTyped((current) => ({ ...current, details: change(current.details) }));
   // The agent's name can arrive after the form opens, so it is followed until one is typed.
-  const [hasTypedAgent, setHasTypedAgent] = useState(listing !== null);
   const agent = hasTypedAgent ? draft.agent : defaultAgent;
-  const [priceText, setPriceText] = useState(() => amountText(opened.listPrice));
-  const [isAddingProperty, setIsAddingProperty] = useState(startsWithProperty && canAddProperty);
+  const propertyDraftName = `${draftName}/property`;
+  const [isAddingProperty, setIsAddingProperty] = useState(() => canAddProperty && (startsWithProperty || shelf.find(propertyDraftName) !== null));
   const [hasTried, setHasTried] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const fieldsRef = useRef<HTMLDivElement>(null);
   // The property comes first, and its field is where the step for a new one returns to.
-  useEffect(() => { if (!isAddingProperty) fieldsRef.current?.querySelector<HTMLElement>("select")?.focus(); }, [isAddingProperty]);
+  const shouldFocus = useRef(isFresh);
+  useEffect(() => {
+    if (shouldFocus.current && !isAddingProperty) fieldsRef.current?.querySelector<HTMLElement>("select")?.focus();
+    shouldFocus.current = true;
+  }, [isAddingProperty]);
 
   const price = readRuled(priceText, PRICE_RULE);
   const details: ListingDetails = { ...draft, agent, listPrice: "error" in price ? null : price.value };
@@ -108,25 +125,31 @@ export default function ListingForm({ listings, listing, records, clients, defau
     setHasTried(true);
     const wrong = Object.keys(found).length > 0 ? found.list ?? FIX_FIELDS : onSave(details, opened);
     setProblem(wrong);
+    if (wrong === null) forget();
     return wrong === null;
   };
+  const cancel = () => {
+    forget();
+    onCancel();
+  };
 
-  if (isAddingProperty) return <NewProperty onCancel={() => setIsAddingProperty(false)} onAdded={(id) => { chooseProperty(id); setIsAddingProperty(false); }} />;
+  if (isAddingProperty) return <NewProperty draftName={propertyDraftName} onCancel={() => setIsAddingProperty(false)} onAdded={(id) => { chooseProperty(id); setIsAddingProperty(false); }} />;
 
   const propertyOptions = withChosen(records.map((record) => ({ value: record.id, label: [record.title, record.locality].filter(Boolean).join(", ") })), draft.propertyId, missingTitle(draft.propertyId, workspace));
   const clientOptions = withChosen(clients.map((client) => ({ value: client.id, label: client.name })), draft.clientId, "Client no longer in your list");
   return (
     // A saved form is closed by whoever opened it.
-    <StepForm submitLabel={listing ? "Save changes" : "Add listing"} skipLabel="Cancel" onSubmit={save} onSaved={() => undefined} onNext={onCancel} onBack={null} problem={problem}>
+    <StepForm submitLabel={listing ? "Save changes" : "Add listing"} skipLabel="Cancel" onSubmit={save} onSaved={() => undefined} onNext={cancel} onBack={null} problem={problem}>
+      <ReturnedNote isShown={isReturned} />
       <div ref={fieldsRef} className="grid sm:grid-cols-2 gap-x-6 gap-y-5">
         <div className="min-w-0">
           <SelectField label="Property" value={draft.propertyId} onChange={chooseProperty} options={propertyOptions} emptyLabel="Choose the property" error={errors.propertyId} />
           {canAddProperty && <div className="mt-2"><SecondaryButton onClick={() => setIsAddingProperty(true)}>Type in a new property</SecondaryButton></div>}
         </div>
         <SelectField label="Client" value={draft.clientId ?? ""} onChange={(value) => set("clientId")(value || null)} options={clientOptions} emptyLabel="No client" hint={clientOptions.length === 0 ? "You have no clients yet. Add one under Clients and choose it here later." : undefined} />
-        <TextField label="Agent" value={agent} onChange={(value) => { setHasTypedAgent(true); set("agent")(value); }} maxLength={MAX_AGENT_LENGTH} />
+        <TextField label="Agent" value={agent} onChange={(value) => setTyped((current) => ({ ...current, hasTypedAgent: true, details: { ...current.details, agent: value } }))} maxLength={MAX_AGENT_LENGTH} />
         <SelectField label="Stage" value={draft.stage === "lead" ? "" : draft.stage} onChange={(value) => set("stage")((value || "lead") as ListingStage)} options={STAGE_OPTIONS} emptyLabel={LISTING_STAGES.lead} />
-        <TextField label="List price ($, optional)" value={priceText} onChange={setPriceText} inputMode="decimal" error={errors.listPrice} />
+        <TextField label="List price ($, optional)" value={priceText} onChange={(value) => setTyped((current) => ({ ...current, priceText: value }))} inputMode="decimal" error={errors.listPrice} />
       </div>
       <div className="grid sm:grid-cols-2 gap-x-6 gap-y-5">
         <TextField label="Next task (optional)" value={draft.nextTask} onChange={set("nextTask")} maxLength={MAX_NEXT_TASK_LENGTH} hint="For example: send the net sheet, book the photographer." />

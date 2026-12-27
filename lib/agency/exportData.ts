@@ -1,0 +1,236 @@
+/**
+ * lib/agency/exportData.ts
+ *
+ * Everything somebody has saved, as files to take away: one complete file as
+ * it is stored, and a table for each kind of record that a spreadsheet opens.
+ * An agency's records and those of one browser have the same shape, so both
+ * go through here.
+ *
+ * The tables leave an unknown figure empty. A property starts out with
+ * figures nobody entered; those are not written as if somebody had.
+ */
+
+import type { AgencyState, NewRecord } from "../api/agency";
+import type { Alert, DecisionJournalEntry, PortfolioSummary, Property, SavedReport } from "../api/client";
+import { CLIENT_GOALS, CLIENT_STAGES, clientOfProperty, parseClients, type Client } from "../clients";
+import { toCsv, type CsvValue } from "../csvWrite";
+import { enteredFigures, readConfirmedFigures } from "../enteredFigures";
+import { parseFollowUps } from "../followUps";
+import { LISTING_DATES, LISTING_DATE_KEYS, LISTING_STAGES, PRICE_OPTIONS, PRICE_OPTION_KEYS, parseListings, type PriceOption } from "../listings";
+import { localRow, readLocalProperties, type LocalProperty } from "../localPortfolio";
+import { parseMarketRecords } from "../marketRecords";
+import type { NetSheetCosts } from "../netSheet";
+import { readPropertyFacts, type FactStore } from "../propertyFacts";
+import type { TextFile } from "../zipFile";
+import { parseValuations, type Valuation } from "../valuations";
+import type { RecordKind } from "./sharedKeys";
+
+export interface ExportSource {
+  /** ISO time. */
+  exportedAt: string;
+  agency: Pick<AgencyState, "agency" | "team"> | null;
+  /** What reports print as their author; null when nothing was filled in. */
+  branding: unknown;
+  records: readonly NewRecord[];
+  homes: readonly Property[];
+  portfolio: PortfolioSummary | null;
+  alerts: readonly Alert[];
+  decisions: readonly { propertyId: string; entries: readonly DecisionJournalEntry[] }[];
+  reports: readonly SavedReport[];
+}
+
+export const COMPLETE_FILE = "everything.json";
+
+/** True when nobody has saved anything yet. */
+export const isNothingSaved = ({ agency, branding, records, homes, alerts, reports }: ExportSource): boolean =>
+  agency === null && branding === null && records.length + homes.length + alerts.length + reports.length === 0;
+
+interface Table {
+  name: string;
+  headers: readonly string[];
+  rows: readonly (readonly CsvValue[])[];
+}
+
+/** The records as the dashboard itself reads them, and the names their ids stand for. */
+interface Library {
+  source: ExportSource;
+  clients: readonly Client[];
+  valuations: readonly Valuation[];
+  local: readonly LocalProperty[];
+  /** The figures kept beside a property, under the names the dashboard stores them by. */
+  slots: FactStore;
+  clientName: (id: string | null) => string | null;
+  propertyName: (id: string | null) => string | null;
+}
+
+const textOf = (records: readonly NewRecord[], kind: RecordKind): string => JSON.stringify(records.filter((record) => record.kind === kind).map((record) => record.data));
+const homeAddress = (home: Property): string => `${home.address_line1}, ${home.city}, ${home.state} ${home.zip_code}`;
+
+function slotsOf(records: readonly NewRecord[]): FactStore {
+  const texts = new Map(records.filter((record) => record.kind === "property_work").map((record) => [record.key, record.data.text]));
+  const textAt = (key: string): string | null => {
+    const text = texts.get(key);
+    return typeof text === "string" ? text : null;
+  };
+  return { getItem: textAt, setItem: () => undefined, removeItem: () => undefined };
+}
+
+function libraryOf(source: ExportSource): Library {
+  const { records, homes } = source;
+  const clients = parseClients(textOf(records, "client"));
+  const local = readLocalProperties({ getItem: () => textOf(records, "property"), setItem: () => undefined });
+  const clientNames = new Map(clients.map((client) => [client.id, client.name]));
+  const propertyNames = new Map([...local.map((property): [string, string] => [property.id, property.name]), ...homes.map((home): [string, string] => [home.id, homeAddress(home)])]);
+  return {
+    source, clients, local,
+    valuations: parseValuations(textOf(records, "valuation")),
+    slots: slotsOf(records),
+    clientName: (id) => (id === null ? null : clientNames.get(id) ?? null),
+    propertyName: (id) => (id === null ? null : propertyNames.get(id) ?? null),
+  };
+}
+
+const PRICE_HEADERS = PRICE_OPTION_KEYS.map((key) => PRICE_OPTIONS[key]);
+const priceCells = (prices: Record<PriceOption, number | null>): CsvValue[] => PRICE_OPTION_KEYS.map((key) => prices[key]);
+const COST_HEADERS = ["Mortgage payoff", "Commission %", "Closing costs", "Other costs"];
+const costCells = ({ mortgagePayoff, commissionPercent, closingCosts, otherCosts }: NetSheetCosts): CsvValue[] => [mortgagePayoff, commissionPercent, closingCosts, otherCosts];
+const SALE_KINDS = { sold: "Sold", asking: "For sale" } as const;
+
+function clientTable({ clients, propertyName }: Library): Table {
+  return {
+    name: "clients.csv",
+    headers: ["Client ID", "Name", "Email", "Phone", "Goal", "Stage", "Next step", "Next step due", "Properties", "Notes", "Added"],
+    rows: clients.map((client) => [
+      client.id, client.name, client.email, client.phone, CLIENT_GOALS[client.goal], CLIENT_STAGES[client.stage], client.nextStep, client.nextStepOn,
+      client.propertyIds.map((id) => propertyName(id) ?? id).join("; "), client.notes, client.addedAt,
+    ]),
+  };
+}
+
+function listingTable({ source, clientName, propertyName }: Library): Table {
+  return {
+    name: "listings.csv",
+    headers: [
+      "Listing ID", "Property ID", "Property", "Client ID", "Client", "Agent", "Stage", "List price", ...PRICE_HEADERS, ...LISTING_DATE_KEYS.map((key) => LISTING_DATES[key]),
+      "Next task", "Next task due", ...COST_HEADERS, "Typical days on market", "Notes", "Added", "Changed",
+    ],
+    rows: parseListings(textOf(source.records, "listing")).map((listing) => [
+      listing.id, listing.propertyId, propertyName(listing.propertyId), listing.clientId, clientName(listing.clientId), listing.agent, LISTING_STAGES[listing.stage], listing.listPrice,
+      ...priceCells(listing.prices), ...LISTING_DATE_KEYS.map((key) => listing[key]),
+      listing.nextTask, listing.nextTaskOn, ...costCells(listing.costs), listing.typicalDaysEntered, listing.notes, listing.addedAt, listing.updatedAt,
+    ]),
+  };
+}
+
+function valuationTable({ valuations, clientName }: Library): Table {
+  return {
+    name: "valuations.csv",
+    headers: [
+      "Valuation ID", "Address", "City and state", "Property ID", "Client ID", "Client", "Agent", "Square feet", "Bedrooms", "Bathrooms", "Year built",
+      ...PRICE_HEADERS, ...COST_HEADERS, "Comparables used", "Approved on", "Added", "Changed",
+    ],
+    rows: valuations.map(({ id, property, propertyId, clientId, agent, prices, costs, comparables, approvedOn, addedAt, updatedAt }) => [
+      id, property.address, property.locality, propertyId, clientId, clientName(clientId), agent, property.sqft, property.bedrooms, property.bathrooms, property.yearBuilt,
+      ...priceCells(prices), ...costCells(costs), comparables.filter((comparable) => comparable.isIncluded).length, approvedOn, addedAt, updatedAt,
+    ]),
+  };
+}
+
+function comparableTable({ valuations }: Library): Table {
+  return {
+    name: "valuation-comparables.csv",
+    headers: [
+      "Valuation ID", "Valuation of", "Comparable", "Sold or for sale", "Price", "Sold on", "Square feet", "Bedrooms", "Bathrooms", "Miles away", "Source",
+      "Used", "Why it is left out", "Adjustments total", "Adjustments",
+    ],
+    rows: valuations.flatMap(({ id, property, comparables }) =>
+      comparables.map((home) => [
+        id, property.address, home.address, SALE_KINDS[home.kind], home.price, home.soldOn, home.sqft, home.bedrooms, home.bathrooms, home.distanceMiles, home.source,
+        home.isIncluded, home.leftOutReason, home.adjustments.length === 0 ? null : home.adjustments.reduce((total, { amount }) => total + amount, 0),
+        // The reason comes first, so a deduction does not look like a formula.
+        home.adjustments.map(({ amount, reason }) => `${reason}: ${amount}`).join("; "),
+      ])),
+  };
+}
+
+function marketTable({ source }: Library): Table {
+  return {
+    name: "market-records.csv",
+    headers: ["Record ID", "Address", "Area", "Sold or for sale", "Price", "Sold on", "Square feet", "Days on market", "Source", "Imported on"],
+    rows: parseMarketRecords(textOf(source.records, "market_record")).map((home) => [
+      home.id, home.address, home.area, SALE_KINDS[home.kind], home.price, home.soldOn, home.sqft, home.daysOnMarket, home.source, home.importedOn,
+    ]),
+  };
+}
+
+function taskTable({ source, propertyName }: Library): Table {
+  return {
+    name: "tasks.csv",
+    headers: ["Task ID", "Task", "Due", "Done", "Property ID", "Property"],
+    rows: parseFollowUps(textOf(source.records, "task")).map((task) => [task.id, task.text, task.dueOn, task.isDone, task.propertyId, propertyName(task.propertyId)]),
+  };
+}
+
+/** A typed-in property, with only the figures somebody entered. */
+function typedInRow(property: LocalProperty, { clients, slots, source }: Library): CsvValue[] {
+  const known = enteredFigures(property.assumptions, readConfirmedFigures(slots, property.id));
+  const facts = readPropertyFacts(slots, property.id, new Date(source.exportedAt).getFullYear());
+  const row = localRow(property);
+  const isLoanKnown = known.price && known.loan;
+  return [
+    property.id, property.name, property.location, "Typed in", clientOfProperty(clients, property.id)?.name, known.price ? row.value : null, known.rent ? row.monthlyRent : null,
+    isLoanKnown ? row.loanBalance : null, isLoanKnown ? row.equity : null, known.area ? row.sqft : null,
+    facts.bedrooms, facts.bathrooms, facts.yearBuilt, facts.propertyType, facts.purchasePrice, property.savedAt,
+  ];
+}
+
+function lookedUpRow(home: Property, { clients, slots, source }: Library): CsvValue[] {
+  const figures = source.portfolio?.properties.find((entry) => entry.property_id === home.id);
+  const facts = readPropertyFacts(slots, home.id, new Date(source.exportedAt).getFullYear());
+  return [
+    home.id, home.address_line1, `${home.city}, ${home.state} ${home.zip_code}`, "Looked up", clientOfProperty(clients, home.id)?.name, figures?.current_value, figures?.monthly_rent,
+    figures?.mortgage_balance, figures?.estimated_equity, home.living_area_sqft,
+    home.bedrooms ?? facts.bedrooms, home.bathrooms ?? facts.bathrooms, home.year_built ?? facts.yearBuilt, home.property_type ?? facts.propertyType, facts.purchasePrice, home.last_synced_at,
+  ];
+}
+
+function propertyTable(library: Library): Table {
+  return {
+    name: "properties.csv",
+    headers: [
+      "Property ID", "Name", "Location", "Typed in or looked up", "Client", "Value", "Monthly rent", "Mortgage balance", "Equity", "Square feet",
+      "Bedrooms", "Bathrooms", "Year built", "Type", "Purchase price", "Figures from",
+    ],
+    rows: [...library.local.map((property) => typedInRow(property, library)), ...library.source.homes.map((home) => lookedUpRow(home, library))],
+  };
+}
+
+const DECISION_NAMES: Record<DecisionJournalEntry["scenario_type"], string> = { renovation_roi: "Renovate", sell_vs_rent: "Sell or rent out", rent_vs_buy: "Rent or buy", refinance: "Refinance" };
+
+function decisionTable({ source, propertyName }: Library): Table {
+  return {
+    name: "decisions.csv",
+    headers: ["Property ID", "Property", "Shown on", "Decision", "Result", "Figures", "Reason", "Next step", "Value at the time"],
+    rows: source.decisions.flatMap(({ propertyId, entries }) =>
+      entries.map((entry) => [
+        propertyId, propertyName(propertyId), entry.shown_at, DECISION_NAMES[entry.scenario_type], entry.card_verdict_line, entry.card_number_line, entry.card_reason_text, entry.card_next_step, entry.home_value_at_time,
+      ])),
+  };
+}
+
+function teamTable({ source }: Library): Table {
+  return {
+    name: "team.csv",
+    headers: ["Name", "Email", "Role", "Joined"],
+    rows: (source.agency?.team ?? []).map((person) => [person.name, person.email, person.role === "owner" ? "Owner" : "Agent", person.joined_at]),
+  };
+}
+
+const TABLES = [clientTable, listingTable, valuationTable, comparableTable, marketTable, taskTable, propertyTable, decisionTable, teamTable] as const;
+
+/** The complete file first, then a table for each kind there is anything of. */
+export function exportFiles(source: ExportSource): TextFile[] {
+  const library = libraryOf(source);
+  const tables = TABLES.map((tableOf) => tableOf(library)).filter((table) => table.rows.length > 0);
+  return [{ name: COMPLETE_FILE, text: JSON.stringify(source, null, 2) }, ...tables.map(({ name, headers, rows }) => ({ name, text: toCsv(headers, rows) }))];
+}

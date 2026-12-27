@@ -16,14 +16,17 @@
 
 import { useUser } from "@clerk/nextjs";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { sharedRecords, workspaceStorage } from "../../../lib/agency/workspaceStorage";
 import { browserAgencyRepository, type AgencyRecords, type AgencyRepository } from "../../../lib/agencyRepository";
 import { AccountServiceContext } from "../../../lib/api/accountService";
-import type { Client } from "../../../lib/clients";
+import { removeClient, type Client } from "../../../lib/clients";
 import { localDay } from "../../../lib/followUps";
-import type { Listing, StageFilter } from "../../../lib/listings";
+import { removeListing, type Listing, type StageFilter } from "../../../lib/listings";
 import type { MarketRecord } from "../../../lib/marketRecords";
+import { keepRemoved, readRemoved, type RemovableKind, type RemovableRecord } from "../../../lib/removedRecords";
 import { isSampleId, sampleAgency } from "../../../lib/sampleAgency";
-import type { Valuation } from "../../../lib/valuations";
+import { removeValuation, type Valuation } from "../../../lib/valuations";
+import { DraftShelfContext, useNewDraftShelf } from "../useKeptDraft";
 
 type Change<T> = (current: readonly T[]) => T[];
 
@@ -32,6 +35,15 @@ export interface ListingStart {
   clientId: string | null;
   propertyId: string | null;
 }
+
+/**
+ * What became of a record that was to be removed: the browser refused the
+ * change; it can be brought back for 30 days; it was not removed, because this
+ * browser has no room for a copy ("noRoom": ask again); it is gone without a
+ * copy; the agency's server had never received it; or it was a sample, which
+ * nothing is kept of.
+ */
+export type Removal = "refused" | "recoverable" | "noRoom" | "gone" | "unsaved" | "sample";
 
 export interface AgencyValue {
   clients: readonly Client[];
@@ -47,6 +59,8 @@ export interface AgencyValue {
   updateListings: (change: Change<Listing>) => boolean;
   updateValuations: (change: Change<Valuation>) => boolean;
   updateMarketRecords: (change: Change<MarketRecord>) => boolean;
+  /** Takes a client, listing or valuation off its list and keeps it where it can be brought back from. `isWithoutCopy`: the person agreed that it cannot be. */
+  removeRecord: (kind: RemovableKind, id: string, isWithoutCopy?: boolean) => Removal;
   /** Where other records of a client are read and written (lib/agencyRepository.ts). */
   repository: AgencyRepository;
   /** The client and the listing their pages show. Kept here, so coming back from a report returns to them. */
@@ -75,6 +89,20 @@ export function useAgency(): AgencyValue {
   const value = useContext(AgencyContext);
   if (value === null) throw new Error("useAgency must be used inside AgencyProvider");
   return value;
+}
+
+function findRecord({ clients, listings, valuations }: AgencyRecords, kind: RemovableKind, id: string): RemovableRecord | null {
+  const hasId = (item: { id: string }) => item.id === id;
+  if (kind === "client") {
+    const data = clients.find(hasId);
+    return data ? { kind, data } : null;
+  }
+  if (kind === "listing") {
+    const data = listings.find(hasId);
+    return data ? { kind, data } : null;
+  }
+  const data = valuations.find(hasId);
+  return data ? { kind, data } : null;
 }
 
 interface Latest {
@@ -132,6 +160,8 @@ export default function AgencyProvider({ children, repository = browserAgencyRep
     };
     setSample(sampleAgency(localDay(new Date())));
     load();
+    // Deletes what is past its 30 days, also for somebody who has joined an agency since.
+    readRemoved(workspaceStorage, accountId, new Date());
     return repository.subscribe(accountId, load);
   }, [isLoaded, accountId, repository]);
 
@@ -166,12 +196,37 @@ export default function AgencyProvider({ children, repository = browserAgencyRep
   const updateValuations = useCallback((change: Change<Valuation>) => update("valuations", change, repository.writeValuations), [update, repository]);
   const updateMarketRecords = useCallback((change: Change<MarketRecord>) => update("marketRecords", change, repository.writeMarketRecords), [update, repository]);
 
+  const removeRecord = useCallback((kind: RemovableKind, id: string, isWithoutCopy = false): Removal => {
+    const { shown: before, accountId: owner, isSample: wasSample } = latest.current;
+    const record = findRecord(before, kind, id);
+    // Off the list first, so that deleting works in a browser that is full.
+    const isRemoved = kind === "client" ? updateClients((list) => removeClient(list, id)) : kind === "listing" ? updateListings((list) => removeListing(list, id)) : updateValuations((list) => removeValuation(list, id));
+    if (!isRemoved) return "refused";
+    if (wasSample) return "sample";
+    // Another tab, or a colleague, removed it already, and it was kept then.
+    if (record === null) return "recoverable";
+    // The agency's server keeps what it has received; nothing of the agency's is written to this browser.
+    const session = sharedRecords();
+    if (session !== null) return session.dataOf({ kind, key: encodeURIComponent(id) }) === undefined ? "unsaved" : "recoverable";
+    if (isWithoutCopy) return "gone";
+    if (keepRemoved(workspaceStorage, owner, record, new Date())) return "recoverable";
+    // Back on its list, where it fitted a moment ago, until the person agrees to lose it.
+    const isBack = kind === "client" ? updateClients(() => [...before.clients]) : kind === "listing" ? updateListings(() => [...before.listings]) : updateValuations(() => [...before.valuations]);
+    return isBack ? "noRoom" : "gone";
+  }, [updateClients, updateListings, updateValuations]);
+
+  const drafts = useNewDraftShelf(accountId);
+  // Something a colleague or another tab removed has no page left to finish a draft on.
+  useEffect(() => {
+    if (isReady) drafts.keepOnly(new Set([...shown.clients, ...shown.listings, ...shown.valuations].map(({ id }) => id)));
+  }, [drafts, isReady, shown]);
+
   const value = useMemo<AgencyValue>(
     () => ({
-      ...shown, isReady, isSample, updateClients, updateListings, updateValuations, updateMarketRecords, repository, chosenId, setChosenId, chosenListingId, setChosenListingId, stageFilter, setStageFilter, listingRequest, requestListing,
+      ...shown, isReady, isSample, updateClients, updateListings, updateValuations, updateMarketRecords, removeRecord, repository, chosenId, setChosenId, chosenListingId, setChosenListingId, stageFilter, setStageFilter, listingRequest, requestListing,
       chosenValuationId, setChosenValuationId, valuationRequest, requestValuation,
     }),
-    [shown, isReady, isSample, repository, updateClients, updateListings, updateValuations, updateMarketRecords, chosenId, chosenListingId, setChosenListingId, stageFilter, listingRequest, requestListing, chosenValuationId, setChosenValuationId, valuationRequest, requestValuation],
+    [shown, isReady, isSample, repository, updateClients, updateListings, updateValuations, updateMarketRecords, removeRecord, chosenId, chosenListingId, setChosenListingId, stageFilter, listingRequest, requestListing, chosenValuationId, setChosenValuationId, valuationRequest, requestValuation],
   );
-  return <AgencyContext.Provider value={value}>{children}</AgencyContext.Provider>;
+  return <AgencyContext.Provider value={value}><DraftShelfContext.Provider value={drafts}>{children}</DraftShelfContext.Provider></AgencyContext.Provider>;
 }

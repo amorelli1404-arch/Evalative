@@ -1,0 +1,99 @@
+/**
+ * lib/helpGuide.ts
+ *
+ * The words of the Help page (components/dashboard/help/HelpView.tsx): the
+ * way from a first meeting to a priced listing, and the common questions.
+ * Only what the dashboard does today.
+ */
+
+import { COMPANY_EMAIL } from "./inquiry";
+import type { WorkspaceViewKey } from "./workspaceNav";
+
+/** Where a button leads: a page, or a valuation that starts empty. */
+export type HelpTarget = WorkspaceViewKey | "new_valuation";
+
+export interface HelpStep {
+  title: string;
+  detail: string;
+  action: string;
+  opens: HelpTarget;
+}
+
+export const HELP_STEPS: readonly HelpStep[] = [
+  { title: "Add your client", detail: "Save their name, how to reach them and what they want to do.", action: "Open Clients", opens: "clients" },
+  { title: "Start a valuation", detail: "Enter the property and choose the client it is for.", action: "New valuation", opens: "new_valuation" },
+  { title: "Work out the value range", detail: "Add homes that sold nearby, adjust for the differences, set your prices and approve the valuation.", action: "Open Valuations", opens: "valuations" },
+  { title: "Create the listing", detail: "Set the list price and check what your client keeps after costs.", action: "Open Listings", opens: "listings" },
+  { title: "Print the listing presentation", detail: "One report for your client, on paper or as a PDF.", action: "Open the presentation", opens: "presentation" },
+];
+
+export interface HelpQuestion {
+  id: string;
+  question: string;
+  /** What the answer covers, in a few words. */
+  about: string;
+  answer: readonly string[];
+  /** For somebody whose work is kept in this browser, where that changes the answer. */
+  answerInBrowser?: readonly string[];
+  link?: { label: string; opens: HelpTarget };
+  /** True where an agency's service has to offer it, which an earlier version of the service does not. */
+  needsRemovals?: boolean;
+}
+
+export const HELP_QUESTIONS: readonly HelpQuestion[] = [
+  {
+    id: "kept",
+    question: "Where is my work kept?",
+    about: "Who can see it, and on which device",
+    answer: ["Your clients, listings, valuations and reports are kept with your agency. Everyone on your team sees them, on any computer. Photos stay in this browser."],
+    answerInBrowser: ["Your clients, listings and valuations are kept in this browser, on this computer. Clearing this site's data removes them. To keep them with your agency and share them with your team, sign in to your own dashboard, then set up or join its workspace in Settings."],
+    link: { label: "Open Settings", opens: "profile" },
+  },
+  {
+    id: "invite",
+    question: "How do I add an agent?",
+    about: "Invitations and seats",
+    answer: ["An owner of the agency enters the agent's email address in Settings, under Team. Evalative does not send an email, so let them know yourself. They sign up with exactly that address and find the invitation in their own Settings."],
+    answerInBrowser: ["Sign in to your own dashboard and set up your agency's workspace in Settings first. Then you invite agents there, under Team."],
+    link: { label: "Open Settings", opens: "team" },
+  },
+  {
+    id: "restore",
+    question: "Can I bring back something I removed?",
+    about: "Recently deleted, for 30 days",
+    answer: ["Yes, for 30 days. A client, listing or valuation you remove waits under Recently deleted, below the list it was in. A property you remove cannot be brought back."],
+    needsRemovals: true,
+  },
+  {
+    id: "export",
+    question: "Can I download my data?",
+    about: "A copy of what is saved",
+    answer: ["Yes, from your own dashboard. Open Settings and look for Download your data. In an agency's workspace, an owner downloads the data of the whole agency. Settings lists what is not included, such as photos."],
+    link: { label: "Open Settings", opens: "profile" },
+  },
+  {
+    id: "delete",
+    question: "How do I delete an agency or an account?",
+    about: "What asking does, and what it does not",
+    needsRemovals: true,
+    answer: [
+      "An owner can ask in Settings for the agency to be deleted. Asking deletes nothing by itself, and an owner can withdraw the request. Download your data first.",
+      `To delete your own account, write to ${COMPANY_EMAIL}.`,
+    ],
+    link: { label: "Open Settings", opens: "profile" },
+  },
+  {
+    id: "appraisal",
+    question: "Is a valuation an appraisal?",
+    about: "What you can tell your client",
+    answer: ["No. It is a comparative market analysis: an estimate from the sales you choose and the adjustments you make. Only a licensed or certified appraiser can give an appraisal."],
+  },
+  {
+    id: "samples",
+    question: "Which figures are samples?",
+    about: "The Sample data mark",
+    answer: ["The ones marked Sample data. They are made up to show how the dashboard works, and never describe a real address, listing or sale."],
+  },
+];
+
+export const HELP_MAIL_SUBJECT = "Help with Evalative";

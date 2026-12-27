@@ -94,6 +94,25 @@ describe("the agency's shared records", () => {
     expect(server.records.size).toBe(1);
   });
 
+  test("a client a colleague removed can be put back, and everybody sees them again", async () => {
+    const server = fakeServer();
+    const ann = await openFor("ann", server.api);
+    ann.write(added(ann.read(), "Rivera", "one"));
+    await ann.session.sync();
+    const ben = await openFor("ben", server.api);
+    const [rivera] = ben.read();
+    ben.write([]);
+    await ben.session.sync();
+    await ann.session.sync();
+    expect(ann.read()).toEqual([]);
+
+    ann.write([...ann.read(), rivera]);
+    await ann.session.sync();
+    await ben.session.sync();
+    expect(ben.read()).toEqual([rivera]);
+    expect(ann.session.getStatus()).toMatchObject({ unsaved: 0, refused: null, clash: null });
+  });
+
   test("somebody who was removed keeps nothing of the agency's", async () => {
     const server = fakeServer();
     const ann = await openFor("ann", server.api);

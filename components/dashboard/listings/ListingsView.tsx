@@ -12,15 +12,17 @@ import { useEffect, useRef, useState } from "react";
 import KeptWhere from "../agency/KeptWhere";
 import { localDay } from "../../../lib/followUps";
 import { listingOfProperty, type ListingDetails } from "../../../lib/listings";
-import { useAgency, type ListingStart } from "../agency/AgencyProvider";
+import { useAgency } from "../agency/AgencyProvider";
 import { useAgencyIdentity } from "../agency/useAgencyIdentity";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
 import WaitingForAccount from "../agency/WaitingForAccount";
 import { Card } from "../cards";
 import type { PanelProps } from "../PremiumDashboard";
+import RecentlyDeleted from "../removed/RecentlyDeleted";
 import { DemoNotice, EmptyState } from "../states";
 import { COLORS, TYPE } from "../theme";
 import { PrimaryButton, SectionHeader, SourceNote, TextAction } from "../ui";
+import { newDraftKey, outerDraft, useDraftShelf } from "../useKeptDraft";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 import ListingDetail from "./ListingDetail";
 import ListingForm from "./ListingForm";
@@ -38,19 +40,22 @@ function FirstListing({ onAdd }: { onAdd: () => void }) {
 }
 
 /** A new listing starts from the agent's own records, never from the sample's. */
-function AddListing({ desk, start, today, onAdded, onCancel }: { desk: ListingDesk; start: ListingStart | null; today: string; onAdded: () => void; onCancel: () => void }) {
+function AddListing({ desk, draftName, today, onAdded, onCancel }: { desk: ListingDesk; draftName: string; today: string; onAdded: () => void; onCancel: () => void }) {
   const { isSample } = useAgency();
   const { ownRecords } = useAgencyProperties();
   const { isLoading } = useWorkspace();
   const identity = useAgencyIdentity();
   const listings = isSample ? [] : desk.listings;
   const clients = isSample ? [] : desk.clients;
+  // The client and property it was started for are in the draft's name (newDraftKey), so coming back to a half-typed property keeps them.
+  const startedFor = draftName.split(":").slice(2).map((id) => decodeURIComponent(id));
   // Only what the form can offer: a sample client or property is not one of the agent's own.
-  const clientId = clients.find((client) => client.id === start?.clientId)?.id ?? null;
-  const propertyId = ownRecords.find((record) => record.id === start?.propertyId && listingOfProperty(listings, record.id) === null)?.id ?? "";
+  const clientId = clients.find((client) => startedFor.includes(client.id))?.id ?? null;
+  const propertyId = ownRecords.find((record) => startedFor.includes(record.id) && listingOfProperty(listings, record.id) === null)?.id ?? "";
   return (
     <Card title="Add a listing" titleId="add-listing-title" description={isSample ? "Your own listing replaces the sample clients and listings." : undefined}>
       <ListingForm
+        draftName={draftName}
         listings={listings}
         listing={null}
         records={ownRecords}
@@ -76,8 +81,12 @@ export default function ListingsView({ onNavigate }: PanelProps) {
   const { records } = useAgencyProperties();
   const { isLoading, isAccountUnavailable } = useWorkspace();
   const desk = useListingDesk();
-  const [isAdding, setIsAdding] = useState(false);
-  const [start, setStart] = useState<ListingStart | null>(null);
+  const shelf = useDraftShelf();
+  /** What was typed for a new listing and not saved, whichever client or property it was started for. */
+  const heldDraft = (): string | null => shelf.find(newDraftKey("listing", null));
+  // Open again where something was typed and not saved.
+  const [isAdding, setIsAdding] = useState(() => heldDraft() !== null);
+  const [draftName, setDraftName] = useState(() => outerDraft(heldDraft() ?? newDraftKey("listing", null)));
   const pageRef = useRef<HTMLDivElement>(null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   const statusRef = useRef<HTMLParagraphElement>(null);
@@ -89,7 +98,7 @@ export default function ListingsView({ onNavigate }: PanelProps) {
   // "Add a listing" was pressed on another page. Taken once, so the next visit opens on the list again.
   useEffect(() => {
     if (listingRequest === null) return;
-    setStart(listingRequest);
+    setDraftName(newDraftKey("listing", listingRequest));
     setIsAdding(true);
     setChosenListingId(null);
   }, [listingRequest, setChosenListingId]);
@@ -120,7 +129,7 @@ export default function ListingsView({ onNavigate }: PanelProps) {
   };
   const startAdding = () => {
     desk.clearStatus();
-    setStart(null);
+    setDraftName(outerDraft(heldDraft() ?? newDraftKey("listing", null)));
     setIsAdding(true);
   };
   const cancelAdding = () => {
@@ -147,9 +156,10 @@ export default function ListingsView({ onNavigate }: PanelProps) {
         <ListingDetail key={chosen.id} listing={chosen} desk={desk} headingRef={headingRef} today={today} onNavigate={onNavigate} onRemoved={() => statusRef.current?.focus()} />
       ) : (
         <>
-          {isAdding && <AddListing desk={desk} start={start} today={today} onAdded={() => { shouldFocusListing.current = true; setIsAdding(false); }} onCancel={cancelAdding} />}
+          {isAdding && <AddListing key={draftName} draftName={draftName} desk={desk} today={today} onAdded={() => { shouldFocusListing.current = true; setIsAdding(false); }} onCancel={cancelAdding} />}
           {listings.length === 0 && !isAdding && <FirstListing onAdd={startAdding} />}
           {listings.length > 0 && <ListingList listings={listings} clients={clients} records={records} isLoading={isLoading} isAccountUnavailable={isAccountUnavailable} today={today} filter={stageFilter} onFilter={setStageFilter} onOpen={open} />}
+          <RecentlyDeleted kind="listing" onChanged={desk.clearStatus} />
         </>
       )}
       <SourceNote><KeptWhere shared="Listings are kept with your agency: everyone on your team sees and can change them." here="Listings are kept in this browser only: not backed up, and not visible on another device or to a colleague." /> Nothing here is sent to your clients.</SourceNote>

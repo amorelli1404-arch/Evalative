@@ -11,6 +11,7 @@
 import { useState, type ReactNode } from "react";
 import { useAccountService } from "../../lib/api/accountService";
 import { describeRequestError, getDecisionJournalReportPdf } from "../../lib/api/client";
+import { saveFile } from "../../lib/saveFile";
 import { useAssumptions } from "./AssumptionsContext";
 import type { PanelProps } from "./PremiumDashboard";
 import { Card, SecondaryButton } from "./cards";
@@ -27,7 +28,7 @@ const JOURNAL_CONTENTS = [
   "Evaluation history",
 ];
 
-/** Saves the backend's PDF through a link of its own, because the request needs the user's token. */
+/** Fetches the backend's PDF and saves it here, because the request needs the user's token. */
 function useJournalDownload() {
   const { getToken } = useAccountService();
   const { propertyId } = useAssumptions().connectedProperty;
@@ -39,14 +40,7 @@ function useJournalDownload() {
     setIsDownloading(true);
     setError(null);
     try {
-      const url = URL.createObjectURL(await getDecisionJournalReportPdf(getToken, propertyId));
-      const link = document.createElement("a");
-      link.href = url;
-      link.download = `evalative-report-${propertyId}.pdf`;
-      document.body.appendChild(link);
-      link.click();
-      link.remove();
-      URL.revokeObjectURL(url);
+      saveFile(`evalative-report-${propertyId}.pdf`, await getDecisionJournalReportPdf(getToken, propertyId));
     } catch (err) {
       setError(`The report could not be downloaded. ${describeRequestError(err)}`);
     } finally {

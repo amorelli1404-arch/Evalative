@@ -12,8 +12,8 @@
  * in the status until it is saved.
  */
 
-import { ApiError, describeRequestError } from "../api/client";
-import type { AgencyApi, RecordChange, RecordState } from "../api/agency";
+import { ApiError, TIMEOUT_ERROR_NAME } from "../api/client";
+import type { AgencyApi, NewRecord, RecordChange, RecordState } from "../api/agency";
 import { canonical, mergeRecords, type MergeRule, type RecordData } from "./merge";
 import {
   isRecordOf, mapRecordKey, partOfMapKey, sharedValueOf, slotRecord, storageKeyOf,
@@ -26,7 +26,19 @@ const RETRY_MS = [3_000, 10_000, 30_000, 60_000] as const;
 const MAX_BATCH = 200;
 /** The host refuses a request of more than 4.5 MB. */
 const MAX_BATCH_CHARS = 2_000_000;
+const STATUS_UNAUTHORISED = 401;
 const STATUS_FORBIDDEN = 403;
+const SERVER_ERROR_MIN = 500;
+/** One short drop is nothing to tell; this many failures in a row is. */
+const FAILURES_UNTIL_BEHIND = 3;
+
+/** Why the agency's workspace did not answer, in words for the person. It names the workspace, and leaves what happens next to whoever shows it. */
+export function describeSyncError(err: unknown): string {
+  if (err instanceof ApiError && err.status === STATUS_UNAUTHORISED) return "Your session has ended. Sign in again.";
+  if (err instanceof ApiError && err.status < SERVER_ERROR_MIN) return err.message;
+  const isUnanswered = err instanceof TypeError || (err instanceof Error && err.name === TIMEOUT_ERROR_NAME);
+  return isUnanswered ? "Your agency's workspace could not be reached. Check your connection." : "The agency's workspace had a problem.";
+}
 
 /** The kinds a person edits knowingly. Elsewhere the newer figures simply replace the older. */
 const SPOKEN_KIND: Partial<Record<RecordKind, string>> = { client: "client", listing: "listing", valuation: "valuation", task: "task", property: "property" };
@@ -71,9 +83,11 @@ export interface SyncStatus {
   clash: string | null;
   /** The person no longer works at the agency: everything here is gone. */
   isEnded: boolean;
+  /** Fetching has failed several times in a row, so what colleagues changed is not coming in. */
+  isBehind?: boolean;
 }
 
-const ALL_SAVED: SyncStatus = { unsaved: 0, problem: null, refused: null, clash: null, isEnded: false };
+const ALL_SAVED: SyncStatus = { unsaved: 0, problem: null, refused: null, clash: null, isEnded: false, isBehind: false };
 
 export interface SharedSessionOptions {
   accountId: string;
@@ -165,6 +179,11 @@ export class SharedSession {
     return entry === undefined || entry.version === null ? undefined : entry.data;
   }
 
+  /** Every record as it is shown here, for taking all of it away in a file. What was removed is not among them. */
+  records(): NewRecord[] {
+    return Array.from(this.entries.values()).flatMap(({ kind, key, data }) => (data === null ? [] : [{ kind, key, data }]));
+  }
+
   /** Changes one record by its own name, for work that is brought in from elsewhere. */
   change(record: RecordName, data: RecordData): void {
     if (this.isClosed) return;
@@ -209,12 +228,12 @@ export class SharedSession {
       await this.readNew((page) => this.announce(page.flatMap((record) => this.adopt(record))));
       await this.sendChanges();
       this.failures = 0;
-      this.setStatus({ ...this.status, problem: null });
+      this.setStatus({ ...this.status, problem: null, isBehind: false });
     } catch (err) {
       if (err instanceof ApiError && err.status === STATUS_FORBIDDEN) this.end();
       else {
         this.failures += 1;
-        this.setStatus({ ...this.status, problem: describeRequestError(err) });
+        this.setStatus({ ...this.status, problem: describeSyncError(err), isBehind: this.failures >= FAILURES_UNTIL_BEHIND });
       }
     } finally {
       this.running = null;

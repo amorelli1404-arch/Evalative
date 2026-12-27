@@ -12,6 +12,7 @@
 import { useRef, useState } from "react";
 import type { AgencyInvitation, AgencyPerson, AgencyState } from "../../../../lib/api/agency";
 import { SITE_URL } from "../../../../lib/site";
+import { WORKSPACE_ANCHORS } from "../../../../lib/workspaceNav";
 import { SecondaryButton } from "../../cards";
 import { COLORS, TYPE } from "../../theme";
 import { TextAction } from "../../ui";
@@ -126,7 +127,7 @@ export default function TeamPart({ state, saved, onStatus }: { state: AgencyStat
   const isOwner = role === "owner";
   const isOnlyOwner = team.filter((person) => person.role === "owner").length === 1;
   return (
-    <Part title="Team" description={`${used} of ${limit} seats used${invitations.length > 0 ? ", open invitations included" : ""}.`} saved={saved}>
+    <Part id={WORKSPACE_ANCHORS.team} title="Team" description={`${used} of ${limit} seats used${invitations.length > 0 ? ", open invitations included" : ""}.`} saved={saved}>
       <ul ref={list} tabIndex={-1} aria-label="People in the workspace">
         {team.map((person) => <PersonRow key={person.id} person={person} isOwner={isOwner} isOnlyOwner={isOnlyOwner} agencyName={agency.agency_name} onStatus={say} />)}
         {invitations.map((invitation) => <InvitationRow key={invitation.id} invitation={invitation} agencyName={agency.agency_name} onStatus={say} />)}

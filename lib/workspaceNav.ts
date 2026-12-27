@@ -21,7 +21,7 @@ export const HOME_VIEW_KEY = "home";
 /** Every key the workspace can navigate to. */
 export type WorkspaceViewKey = TabKey | typeof PROPERTIES_VIEW_KEY;
 
-export type WorkspaceSectionKey = "dashboard" | "pipeline" | "valuations" | "market" | "deals" | "reports" | "settings";
+export type WorkspaceSectionKey = "dashboard" | "pipeline" | "valuations" | "market" | "deals" | "reports" | "settings" | "help";
 
 export interface WorkspaceView {
   key: WorkspaceViewKey;
@@ -88,10 +88,11 @@ export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
     ],
   },
   { key: "settings", label: "Settings", views: [{ key: "profile", label: "Settings" }] },
+  { key: "help", label: "Help", views: [{ key: "help", label: "Help" }] },
 ];
 
-/** The bar at the foot of a phone. Settings has its own button at the top there. */
-export const BAR_SECTIONS: readonly WorkspaceSection[] = WORKSPACE_SECTIONS.filter((section) => section.key !== "settings");
+/** The bar at the foot of a phone. Settings has its own button at the top there, and Help is opened from Settings. */
+export const BAR_SECTIONS: readonly WorkspaceSection[] = WORKSPACE_SECTIONS.filter((section) => section.key !== "settings" && section.key !== "help");
 
 /** The views of a section that a menu lists. */
 export const listedViews = (section: WorkspaceSection): readonly WorkspaceView[] => section.views.filter((view) => !view.isUnlisted);
@@ -113,8 +114,8 @@ export function groupViews(views: readonly WorkspaceView[]): WorkspaceViewGroup[
 }
 
 /**
- * Element ids the aliases scroll to. CombinedViews and MyProperties put them
- * on the parts they name.
+ * Element ids the aliases scroll to. CombinedViews, MyProperties and the
+ * parts of Settings put them on the parts they name.
  */
 export const WORKSPACE_ANCHORS = {
   metrics: "view-real-metrics",
@@ -125,6 +126,8 @@ export const WORKSPACE_ANCHORS = {
   rentTrend: "view-rent-trend",
   savedScenarios: "view-scenario-comparison",
   portfolio: "view-portfolio",
+  agencyDetails: "view-agency-details",
+  team: "view-team",
 } as const;
 
 export interface WorkspaceViewAlias {
@@ -151,6 +154,9 @@ export const WORKSPACE_VIEW_ALIASES = {
   advisor: { view: "overview", anchor: null },
   saved_scenarios: { view: "simulator", anchor: WORKSPACE_ANCHORS.savedScenarios },
   portfolio: { view: PROPERTIES_VIEW_KEY, anchor: WORKSPACE_ANCHORS.portfolio },
+  /** Two cards of Settings, for whoever works in an agency. */
+  agency_details: { view: "profile", anchor: WORKSPACE_ANCHORS.agencyDetails },
+  team: { view: "profile", anchor: WORKSPACE_ANCHORS.team },
 } as const satisfies Partial<Record<TabKey, WorkspaceViewAlias>>;
 
 export type WorkspaceAliasKey = keyof typeof WORKSPACE_VIEW_ALIASES;
@@ -198,6 +204,9 @@ const TAB_KEY_COVERAGE: Record<Exclude<TabKey, typeof PROPERTIES_VIEW_KEY>, true
   listings: true,
   valuations: true,
   presentation: true,
+  help: true,
+  agency_details: true,
+  team: true,
 };
 
 /** Every view key, for checks that none is orphaned. */

@@ -37,6 +37,10 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
         [] as string[],
       ),
       "Technical data: our hosting provider handles your IP address and browser details to deliver the site. We don't track which pages you view or which features you use.",
+      ...whenServiceIsOn(
+        ["Error reports: when a page of the dashboard or our service fails, we record the kind of error, the page and where in our code it happened. The report holds no name, address or anything you typed, and we delete it after 90 days."],
+        [] as string[],
+      ),
     ],
   },
   {
@@ -77,7 +81,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
     heading: "Data retention",
     body: [
       whenServiceIsOn(
-        "We keep your account information and the homes you add by address for as long as your account is active. When you remove a home, its figures, decisions and alerts are deleted with it. Outside an agency workspace, reports you save in the dashboard stay in your own browser until you remove them. If you delete your account, we remove your personal information and the property data we hold for you within a reasonable period, except, once the paid plan opens, limited billing records we're required to keep for legal or tax purposes.",
+        "We keep your account information and the homes you add by address for as long as your account is active. When you remove a home, its figures, decisions and alerts are deleted with it. Outside an agency workspace, reports you save in the dashboard stay in your own browser until you remove them. A client, listing or valuation you remove there is kept in your browser for 30 days so you can bring it back, and is cleared the next time you open the dashboard after that. If you delete your account, we remove your personal information and the property data we hold for you within a reasonable period, except, once the paid plan opens, limited billing records we're required to keep for legal or tax purposes.",
         "We keep your account information for as long as your account is active. Today we don't store your evaluations. Once we do, we'll keep them for the same time. If you delete your account, we remove your personal information and any property data we hold within a reasonable period, except, once the paid plan opens, limited billing records we're required to keep for legal or tax purposes.",
       ),
       ...whenServiceIsOn(

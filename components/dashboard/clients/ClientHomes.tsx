@@ -17,6 +17,7 @@ import type { TabKey } from "../PremiumDashboard";
 import { EmptyState } from "../states";
 import { COLORS, TYPE } from "../theme";
 import { INPUT_STYLE, TextAction, formatCurrency, formatEstimate, formatSignedCurrency } from "../ui";
+import { draftKey, useDraftShelf } from "../useKeptDraft";
 import ClientHomeForm from "./ClientHomeForm";
 
 const RULE = `1px solid ${COLORS.hairline}`;
@@ -114,8 +115,11 @@ function ExistingHome({ row, clients, records, onAssign }: Pick<ClientHomesProps
 }
 
 export default function ClientHomes({ row, clients, records, isSample, onAssign, onOpenHome }: ClientHomesProps) {
-  const [isAdding, setIsAdding] = useState(false);
   const { client, homes } = row;
+  const draftName = draftKey("home", client.id);
+  const shelf = useDraftShelf();
+  // Open again where something was typed and not saved.
+  const [isAdding, setIsAdding] = useState(() => shelf.find(draftName) !== null);
   const headingRef = useRef<HTMLHeadingElement>(null);
   // What was pressed is gone after each of these, so the focus stays with the list it changed.
   const close = () => {
@@ -143,7 +147,7 @@ export default function ClientHomes({ row, clients, records, isSample, onAssign,
       )}
       <div className="no-print mt-4 pt-4" style={{ borderTop: RULE }}>
         {isAdding ? (
-          <ClientHomeForm onCancel={close} onAdded={fileNew} />
+          <ClientHomeForm draftName={draftName} onCancel={close} onAdded={fileNew} />
         ) : (
           <div className="flex flex-wrap items-center gap-x-5 gap-y-3">
             {isSample ? <p style={MUTED}>To add a property, add a client of your own first.</p> : <SecondaryButton size="md" onClick={() => setIsAdding(true)}>Add a property</SecondaryButton>}

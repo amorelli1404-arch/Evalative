@@ -8,7 +8,7 @@
  * comparables and the presentation. Changing or removing the listing happens in place.
  */
 
-import { useEffect, useId, useRef, useState, type ReactNode, type RefObject } from "react";
+import { useState, type ReactNode, type RefObject } from "react";
 import type { Client } from "../../../lib/clients";
 import { LISTING_DATES, LISTING_DATE_KEYS, LISTING_STAGES, type Listing } from "../../../lib/listings";
 import { isLocalId } from "../../../lib/localPortfolio";
@@ -20,9 +20,11 @@ import { useAgencyProperties } from "../agency/useAgencyProperties";
 import { useListingMarket } from "../agency/useListingMarket";
 import { Card, Notice, SecondaryButton } from "../cards";
 import type { PanelProps } from "../PremiumDashboard";
+import RemoveQuestion from "../removed/RemoveQuestion";
 import { DataTag } from "../states";
 import { COLORS, TYPE } from "../theme";
 import { PrimaryButton, TextAction, formatCurrency } from "../ui";
+import { draftKey, useDraftShelf } from "../useKeptDraft";
 import { progressText, rangeText } from "../valuations/ValuationList";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 import ListingComparables from "./ListingComparables";
@@ -70,29 +72,6 @@ function Facts({ listing, client, onOpenClient }: { listing: Listing; client: Cl
   );
 }
 
-/** Asks before a listing goes, and says what stays. */
-function RemoveListing({ title, onConfirm, onCancel }: { title: string; onConfirm: () => void; onCancel: () => void }) {
-  const textId = useId();
-  const keepRef = useRef<HTMLButtonElement>(null);
-  useEffect(() => { keepRef.current?.focus(); }, []);
-  return (
-    <div role="group" aria-label={`Remove the listing for ${title}`} aria-describedby={textId}>
-      <Notice
-        tone="negative"
-        title={`Remove the listing for ${title}?`}
-        actions={
-          <>
-            <button type="button" className="ws-secondary px-3.5 min-h-[44px]" onClick={onConfirm}><span style={{ color: COLORS.clay }}>Yes, remove</span></button>
-            <button ref={keepRef} type="button" className="ws-secondary px-3.5 min-h-[44px]" onClick={onCancel}>Keep</button>
-          </>
-        }
-      >
-        <p id={textId}>Its next task, dates, prices, costs, comparables and notes are deleted. This cannot be undone. The property and the client stay.</p>
-      </Notice>
-    </div>
-  );
-}
-
 function OpenAnalysis({ propertyId, record, onNavigate }: { propertyId: string; record: PropertyRecord | null } & Pick<PanelProps, "onNavigate">) {
   const { openRecord } = useWorkspace();
   const isSample = isSampleId(propertyId);
@@ -136,7 +115,10 @@ export default function ListingDetail({ listing, desk, headingRef, today, onNavi
   const { isSample, setChosenId, setChosenListingId } = useAgency();
   const { records, recordOf } = useAgencyProperties();
   const { isLoading, isAccountUnavailable } = useWorkspace();
-  const [mode, setMode] = useState<"view" | "edit" | "remove">("view");
+  const draftName = draftKey("listing", listing.id);
+  const shelf = useDraftShelf();
+  // Open again where something was typed and not saved.
+  const [mode, setMode] = useState<"view" | "edit" | "remove">(() => (shelf.find(draftName) === null ? "view" : "edit"));
   const record = recordOf(listing.propertyId);
   const market = useListingMarket(listing, record);
   const title = record?.title ?? missingTitle(listing.propertyId, { isLoading, isAccountUnavailable });
@@ -168,6 +150,7 @@ export default function ListingDetail({ listing, desk, headingRef, today, onNavi
       {mode === "edit" ? (
         <Card title="Edit the listing" titleId="edit-listing-title">
           <ListingForm
+            draftName={draftName}
             listings={desk.listings}
             listing={listing}
             records={records}
@@ -185,7 +168,21 @@ export default function ListingDetail({ listing, desk, headingRef, today, onNavi
         </Card>
       ) : (
         <>
-          {mode === "remove" && <RemoveListing title={title} onConfirm={() => { if (desk.remove(listing)) onRemoved(); else close(); }} onCancel={close} />}
+          {mode === "remove" && (
+            <RemoveQuestion
+              subject={`the listing for ${title}`}
+              goes="Its next task, dates, prices, costs, comparables and notes are removed."
+              stays="The property and the client stay."
+              isSample={isSample}
+              onRemove={(isWithoutCopy) => {
+                const removal = desk.remove(listing, isWithoutCopy);
+                if (removal === "refused") close();
+                else if (removal !== "noRoom") onRemoved();
+                return removal;
+              }}
+              onCancel={close}
+            />
+          )}
           {record === null && !isLoading && isNotLoaded && <Notice tone="warning" title="The property of this listing could not be loaded">The properties in your account did not answer. The listing itself is still here. Reload the page to try again.</Notice>}
           {record === null && !isLoading && !isNotLoaded && <Notice tone="warning" title="The property of this listing is no longer saved">Choose another one under Edit details. Everything else about the listing is still here.</Notice>}
           <Card title="Listing" titleId="listing-facts-title" action={<div className="no-print"><OpenAnalysis propertyId={listing.propertyId} record={record} onNavigate={onNavigate} /></div>}>

@@ -26,6 +26,8 @@ interface Options {
   updating?: "fresh figures" | "too early";
   /** The account already has the home. */
   hasHome?: boolean;
+  /** The person owns an agency with nothing in it yet. Left out, they work in no agency. */
+  ownsAgency?: boolean;
 }
 
 function home(state: "synced" | "failed") {
@@ -66,15 +68,26 @@ const CORS = { "access-control-allow-origin": "*", "access-control-allow-headers
 const answer = (route: Route, status: number, body: unknown) => route.fulfill({ status, headers: CORS, contentType: "application/json", body: JSON.stringify(body) });
 
 /** Somebody who does not work in an agency workspace: everything they save stays in their browser. */
-const NO_AGENCY = { agency: null, role: null, contact: {}, team: [], invitations: [], invitations_for_you: [], seat_limit: 10, seats_used: 0 };
+const NO_AGENCY = { agency: null, role: null, contact: {}, team: [], invitations: [], invitations_for_you: [], seat_limit: 10, seats_used: 0, deletion_requested_at: null, billing: null };
+
+export const AGENCY_NAME = "Test Street Realty";
+const AGENCY_ID = "22222222-2222-4222-8222-222222222222";
+const AN_AGENCY = {
+  ...NO_AGENCY,
+  agency: { id: AGENCY_ID, agency_name: AGENCY_NAME, contact_name: null, phone: null, email: null, website: null, license_number: null, logo: null, brand_color: null },
+  role: "owner",
+  team: [{ id: ID, name: "Test Owner", email: "owner@example.com", role: "owner", joined_at: "2026-12-01T15:00:00Z", is_you: true }],
+  seats_used: 1,
+};
 
 /** Answers every request of the page to the service. Gives back what was asked, as "POST /properties". */
-export async function answerForTheService(page: Page, { adding = ["found"], updating = "fresh figures", hasHome = false }: Options = {}): Promise<string[]> {
+export async function answerForTheService(page: Page, { adding = ["found"], updating = "fresh figures", hasHome = false, ownsAgency = false }: Options = {}): Promise<string[]> {
   const asked: string[] = [];
   let homes = hasHome ? [home("synced")] : [];
   let value = VALUE;
   let rent = RENT;
   let additions = 0;
+  let deletionRequestedAt: string | null = null;
 
   const add = (route: Route) => {
     const outcome = adding[Math.min(additions++, adding.length - 1)];
@@ -88,6 +101,13 @@ export async function answerForTheService(page: Page, { adding = ["found"], upda
     value = NEW_VALUE;
     rent = NEW_RENT;
     return answer(route, 202, homes[0]);
+  };
+  const agency = (route: Route) => answer(route, 200, ownsAgency ? { ...AN_AGENCY, deletion_requested_at: deletionRequestedAt } : NO_AGENCY);
+  /** Asking a second time keeps the first date. */
+  const requestDeletion = (route: Route, at: string | null) => {
+    if (!ownsAgency) return answer(route, 403, { detail: "You do not work in this agency." });
+    deletionRequestedAt = at;
+    return agency(route);
   };
 
   await page.route(`${SERVICE}/**`, (route) => {
@@ -107,7 +127,12 @@ export async function answerForTheService(page: Page, { adding = ["found"], upda
       case "GET /properties/{id}/market-data": return answer(route, 200, marketData(value));
       case "GET /properties/{id}/market-intelligence": return answer(route, 200, marketIntelligence(rent));
       case "GET /portfolio": return answer(route, 200, portfolio(homes, value));
-      case "GET /agency": return answer(route, 200, NO_AGENCY);
+      case "GET /properties/{id}/decision-journal": return answer(route, 200, []);
+      case "GET /agency": return agency(route);
+      case "GET /agency/records": return answer(route, 200, { records: [], next_after: 0, has_more: false });
+      case "GET /agency/records/removed": return answer(route, 200, { records: [] });
+      case "POST /agency/deletion-request": return requestDeletion(route, deletionRequestedAt ?? "2026-12-27T15:00:00Z");
+      case "DELETE /agency/deletion-request": return requestDeletion(route, null);
       case "GET /notifications": return answer(route, 200, { unread_count: 0, notifications: [] });
       case "GET /alerts": case "GET /reports": return answer(route, 200, []);
       default: return answer(route, 409, { detail: "Not part of this test." });

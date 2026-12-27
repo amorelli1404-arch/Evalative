@@ -18,6 +18,7 @@ import { useCallback, useEffect, useRef, useState, type ComponentType, type Muta
 import { SWRConfig } from "swr";
 import { SWR_DEFAULTS } from "../../lib/api/hooks";
 import { hasFigureGuide } from "../../lib/figureKinds";
+import { reportError } from "../../lib/reportError";
 import { ADDRESS_WRITTEN_EVENT, VIEW_PARAM, buildViewHref, decisionChoiceFromSearch, sellerChoiceFromSearch, viewFromSearch, type SellerChoice } from "../../lib/viewUrl";
 import { resolveView, sectionOfView, viewDirection, viewOf, type ResolvedView, type WorkspaceSection } from "../../lib/workspaceNav";
 import { AssumptionsProvider, useConnectedProperty } from "./AssumptionsContext";
@@ -82,6 +83,7 @@ const MonitoringView = dynamic<PanelProps>(() => import("./monitoring/Monitoring
 const ProfileView = dynamic<PanelProps>(() => import("./personal/ProfileView"), { loading: SectionLoading });
 const ClientsView = dynamic<PanelProps>(() => import("./clients/ClientsView"), { loading: SectionLoading });
 const MonthlyReportView = dynamic<PanelProps>(() => import("./monthly/MonthlyReportView"), { loading: SectionLoading });
+const HelpView = dynamic<PanelProps>(() => import("./help/HelpView"), { loading: SectionLoading });
 
 export type TabKey =
   | "home"
@@ -121,7 +123,10 @@ export type TabKey =
   | "valuations"
   | "presentation"
   | "investor"
-  | "market_records";
+  | "market_records"
+  | "help"
+  | "agency_details"
+  | "team";
 
 export interface PanelProps {
   /** `decision` is the one the seller advice opens on; without it both answers are shown. */
@@ -134,7 +139,7 @@ export interface PanelProps {
 }
 
 /** Keys that open part of a view; see WORKSPACE_VIEW_ALIASES. */
-type AliasKey = "metrics" | "dynamic_renovation" | "scenario" | "setbacks" | "rental_comparables" | "rent_trend" | "saved_scenarios" | "portfolio" | "projects" | "kitchen" | "affordability" | "evaluate" | "advisor";
+type AliasKey = "metrics" | "dynamic_renovation" | "scenario" | "setbacks" | "rental_comparables" | "rent_trend" | "saved_scenarios" | "portfolio" | "projects" | "kitchen" | "affordability" | "evaluate" | "advisor" | "agency_details" | "team";
 
 export type ViewKey = Exclude<TabKey, AliasKey>;
 
@@ -164,6 +169,7 @@ const VIEW_COMPONENTS: Record<ViewKey, ComponentType<PanelProps>> = {
   presentation: PresentationView,
   investor: InvestorReportView,
   market_records: MarketRecordsView,
+  help: HelpView,
 };
 
 const PRINT_DELAY_MS = 150;
@@ -490,7 +496,7 @@ function WorkspaceShell({ initialView, openingView }: { initialView: ViewKey; op
           {/* Keyed by view, so each slides in once, from the side it lies on. */}
           <ViewTransition key={activeTab} from={enterFrom} subject={openId ?? "sample"} data-view-content={isAddressRead ? true : "unread"}>
             {/* A section that fails to render or download is replaced by an error with "Try again"; the rest of the workspace carries on. */}
-            <SectionErrorBoundary>
+            <SectionErrorBoundary onError={(error) => reportError(error, "section", activeTab)}>
               <ActiveComponent onNavigate={navigate} onExport={exportReport} visitedViews={visitedViews} onAnalyze={addProperty} />
             </SectionErrorBoundary>
             {hasFigureGuide(activeTab) && <FigureGuide />}
@@ -499,7 +505,7 @@ function WorkspaceShell({ initialView, openingView }: { initialView: ViewKey; op
         </div>
       </div>
 
-      {/* Narrow screens: every section but Settings stays one tap away at the bottom of the screen. */}
+      {/* Narrow screens: every section but Settings and Help stays one tap away at the bottom of the screen. */}
       <BottomTabBar activeSection={activeSection} onSelect={navigate} />
     </div>
   );
