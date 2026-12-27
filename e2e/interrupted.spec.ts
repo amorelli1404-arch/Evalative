@@ -22,11 +22,11 @@ test("a press while the wheel still glides takes one there", async ({ page }, in
   };
 
   await turnAndPress("#top a", "See a sample answer");
-  await expect.poll(() => cardTop(page), { timeout: 6000 }).toBe(88);
+  await expect.poll(async () => Math.abs((await cardTop(page)) - 88), { timeout: 6000 }).toBeLessThanOrEqual(1); // WebKit scrolls by whole pixels
 
   await scrollElementToTop(page, ".tiers", 300);
   await turnAndPress("#pricing .tiers a", "See a sample answer");
-  await expect.poll(() => cardTop(page), { timeout: 6000 }).toBe(88);
+  await expect.poll(async () => Math.abs((await cardTop(page)) - 88), { timeout: 6000 }).toBeLessThanOrEqual(1); // WebKit scrolls by whole pixels
 });
 
 test("while the wheel still glides, End goes to the end and a new page opens at its top", async ({ page }, info) => {
