@@ -16,7 +16,7 @@ import "./pricing.css";
 /**
  * components/marketing/PricingSection.tsx
  *
- * The plans, on the homepage (chapter 02) and on /pricing: one sheet of glass
+ * The plans, on the homepage (chapter 04) and on /pricing: one sheet of glass
  * with three open columns, and under them, in the same sheet, the two ways
  * without a subscription: a one-time report and Real Estate Professionals. The
  * heading above it, and the waitlist below it, belong to the page.

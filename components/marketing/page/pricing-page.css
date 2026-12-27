@@ -3,8 +3,9 @@
 
    .pricing-open     the lake house: the promise, then the plans
    .pricing-compare  every feature in one table (.plan-table)
-   .pricing-detail   a house at dusk, then the two paid plans in large lines
-   .pricing-ground   the reasons, billing questions, the waitlist
+   .pricing-detail   a house at dusk, then the two paid plans in large lines and the
+                     reasons for the prices, each in a fold
+   .pricing-ground   billing questions, the waitlist
    .pricing-end      the city: the last invitation */
 
 .evening.evening-page .chapter:is(.pricing-open, .pricing-compare, .pricing-detail, .pricing-ground, .pricing-end) {
@@ -403,11 +404,9 @@
 }
 .pricing-detail__plans {
   position: relative;
-  padding-block: 40px clamp(72px, 9vw, 136px);
-  background-color: var(--ground);
 }
-.paid-plan + .paid-plan {
-  margin-top: clamp(88px, 9vw, 144px);
+.pricing-detail__plans .fold__inside {
+  padding-block: 20px 44px;
 }
 .paid-plan__side {
   display: flex;
@@ -488,14 +487,14 @@
   }
 }
 
-/* ---- The reasons ------------------------------------------------------------------------ */
 .pricing-ground {
-  padding-block: clamp(24px, 3vw, 48px) clamp(88px, 10vw, 152px);
+  padding-bottom: clamp(88px, 10vw, 152px);
 }
+
+/* ---- The reasons ------------------------------------------------------------------------ */
 .pricing-why__text {
   display: grid;
   gap: 36px;
-  margin-top: 36px;
 }
 .pricing-why__text p {
   max-width: 62ch;
@@ -512,7 +511,6 @@
   .pricing-why__text {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     gap: 56px;
-    margin-top: 56px;
   }
 }
 

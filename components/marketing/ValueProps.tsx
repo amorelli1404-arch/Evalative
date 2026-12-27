@@ -8,8 +8,9 @@ import "./independence.css";
  * components/marketing/ValueProps.tsx
  *
  * What stands below the opening screen of chapter 01 "About Evalative": what
- * Evalative is for, in one heading and one short paragraph, and what holds for
- * every answer, in one row.
+ * Evalative is for and who it is for, in one heading and one short paragraph.
+ * The steps (independence/Steps.tsx) and why to trust an answer
+ * (independence/Trust.tsx) follow.
  *
  * Independence is stated as a fact about Evalative, never as a criticism
  * of agents, lenders or contractors, and in words that stay true under a
@@ -18,15 +19,10 @@ import "./independence.css";
  *
  * Deliberately left out until the founder confirms them: the
  * "Your details are: Not sold" group and the "if we ever partner" footer.
- * The dashboards mark every figure one has not changed as a starting value;
- * that is what the last point says.
  *
  * That no commission and no referral fee is paid stands in the three figures at
  * the chapter's start (independence/Facts.tsx), and not again here.
  */
-
-const POINTS = ["Worked out by formulas, not by AI", "The math is shown with every answer", "Example numbers are clearly marked"];
-
 export default function ValueProps() {
   const rootRef = useRef<HTMLDivElement>(null);
   useStaggerRise(rootRef);
@@ -38,15 +34,10 @@ export default function ValueProps() {
           <span>Many websites give you a price.</span> <span>Evalative helps you choose.</span>
         </h3>
         <p className="lede">
-          <span>Use it to compare your choices before you call an agent, a lender or a contractor.</span>{" "}
-          <span>We don&apos;t sell homes, loans or renovations.</span>
+          <span>It&apos;s for anyone in the United States who owns a home, or is thinking of buying one.</span>{" "}
+          <span>Use it to compare your choices before you call an agent, a lender or a contractor.</span>
         </p>
       </div>
-      <ul data-rise="" aria-label="Our answers" className="points">
-        {POINTS.map((point) => (
-          <li key={point}>{point}</li>
-        ))}
-      </ul>
     </div>
   );
 }

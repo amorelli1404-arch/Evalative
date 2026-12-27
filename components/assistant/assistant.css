@@ -75,12 +75,6 @@ html:has(.ask[data-open]) :is(.ask-button, .to-top, .invite) {
     visibility: hidden;
   }
 }
-/* The link on the cover: only where the answer card takes the corner. */
-@media (max-width: 1023px) {
-  .cover-ask.cover-ask {
-    display: none;
-  }
-}
 
 /* ---- The window. ---- */
 .ask-panel {

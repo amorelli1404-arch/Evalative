@@ -14,7 +14,7 @@ import "./decisions.css";
 /**
  * components/marketing/InteractiveDemo.tsx
  *
- * The interactive sample inside chapter 03 "Choose your decision"
+ * The interactive sample inside chapter 02 "Choose your decision"
  * (chapters/ChDecisions.tsx supplies the frame, the opener and the photo
  * behind it). Its root carries the anchor id="demo". The demo always runs on
  * one fixed sample home (DEFAULT_ASSUMPTIONS); it never asks for or looks up
@@ -31,7 +31,7 @@ import "./decisions.css";
  * the heading of what has opened (the page is scrolled to it separately).
  *
  * The demo needs JavaScript. Without it the photographs show, with a note
- * pointing at the dashboard below.
+ * pointing at the pictures of the dashboard on /about.
  */
 
 type Step = "decision" | "question" | "loading" | "result";
@@ -49,19 +49,6 @@ export interface DemoPrefill {
 const LOADING_MS = 900;
 /** The row of photographs has faded by then, so only the growing photo is seen while the page moves up. */
 const SCROLL_AFTER_MS = 200;
-
-/** Controls inside the demo card, in DOM order. */
-export const DEMO_CONTROL_SELECTOR = "button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href]";
-
-/** Focuses the first control in the demo card ([data-demo-card]) under `root`, without scrolling. Returns whether it found one. */
-export function focusFirstDemoControl(root: ParentNode | null): boolean {
-  const card = root?.querySelector<HTMLElement>("[data-demo-card]");
-  // The photographs keep their place behind an open sample, but take no part in it.
-  const control = Array.from(card?.querySelectorAll<HTMLElement>(DEMO_CONTROL_SELECTOR) ?? []).find((el) => !el.closest("[inert]"));
-  if (!control) return false;
-  control.focus({ preventScroll: true });
-  return true;
-}
 
 const prefersReducedMotion = () => typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -296,7 +283,7 @@ const InteractiveDemo = forwardRef<HTMLDivElement, InteractiveDemoProps>(functio
 
       <noscript>
         <p className="decide__noscript">
-          The answers need JavaScript. You can still see <a href="#dashboard">the dashboard</a> below.
+          The answers need JavaScript. You can still see <a href="/about#dashboard">pictures of the dashboard</a>.
         </p>
       </noscript>
     </div>

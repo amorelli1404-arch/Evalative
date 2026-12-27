@@ -1,16 +1,21 @@
 // components/marketing/chapters/chapters.ts
 //
-// THE single source for the homepage chapters (build-spec §1, §6.1; the
-// order is the owner's of 23 Dec 2026: who we are and the prices first, then
-// the product: a decision, the dashboard, and the 3D flight).
-// The chapter number ("01"), the count ("of 07"), the rail labels, the
-// header chapter label, the mobile menu list and every opener's text all
-// read from this array. Numbers come from ARRAY ORDER: to move a chapter,
-// move its entry (and swap the wrapper in HomePageContent).
+// THE single source for the homepage chapters. The chapter number ("01"), the
+// count ("of 04"), the rail labels, the header chapter label, the mobile menu
+// list and every opener's text all read from this array. Numbers come from
+// ARRAY ORDER: to move a chapter, move its entry (and swap the wrapper in
+// HomePageContent).
 //
-// Order: cover (hero, unnumbered) -> 01 independence -> 02 pricing
-// -> 03 decisions (with the sample answers, inner anchor #demo)
-// -> 04 dashboard -> 05 flight -> 06 how-it-works -> 07 faq.
+// Five sections since 27 Dec 2026, so that anyone who comes here for the first
+// time understands it by reading on: the cover (hero, unnumbered)
+// -> 01 independence, what Evalative is, how it works and why to trust it
+//    (inner anchors #how-it-works and #compare)
+// -> 02 decisions (with the sample answers, inner anchor #demo)
+// -> 03 flight
+// -> 04 pricing, with the questions below the plans (inner anchors #faq and
+//    #works-today).
+// The pictures of the dashboard and the sums behind the three steps are on
+// /about (#dashboard, #how-it-works).
 //
 // Wording: short, plain and sure of itself. Say what the product does today,
 // and nothing it can't do yet. Every promise line here is true. The flight
@@ -19,7 +24,7 @@
 //
 // Plain data: safe to import from server or client code.
 
-export type ChapterId = "decisions" | "dashboard" | "flight" | "how-it-works" | "independence" | "pricing" | "faq";
+export type ChapterId = "independence" | "decisions" | "flight" | "pricing";
 export type ChapterTheme = "ivory" | "white" | "ink";
 /** One day: first light on the cover, the evening through the chapters, midnight at the end. */
 export type ChapterHour = "dawn" | "ember" | "dusk" | "blue" | "night" | "deep" | "late" | "midnight";
@@ -30,7 +35,7 @@ export interface ChapterDef {
   id: ChapterId;
   /** h2 text = rail label = header label. */
   name: string;
-  /** "What you do here" line under the h2. */
+  /** The text under the h2. */
   promise: string;
   /** Dark or light, for the text, the header and the rail. */
   theme: ChapterTheme;
@@ -41,7 +46,7 @@ export interface ChapterDef {
   tags: { tone: ChapterTagTone; text?: string }[];
   /** The chapter's one primary action. onClick is supplied by the chapter wrapper. */
   cta?: { label: string; href?: string; plain?: boolean };
-  /** Where the primary action renders. "opener" (default) = inside ChapterIntro; "end" = the chapter's own closing block (the last page). */
+  /** Where the primary action renders. "opener" (default) = inside ChapterIntro; "end" = placed by the chapter itself. */
   ctaPlacement?: "opener" | "end";
 }
 
@@ -49,22 +54,13 @@ export const CHAPTERS: readonly ChapterDef[] = [
   {
     id: "independence",
     name: "About Evalative",
-    promise: "We help you compare your choices. We take no commissions and no referral fees.",
+    promise:
+      "Renovate it, sell it, rent it out, or buy one? Each choice costs you money and can bring some back. We add it all up, show you which choice leaves you better off, and show you the math.",
     theme: "ink",
     hour: "deep",
     layout: "full",
     tags: [],
-    cta: { label: "See the prices", href: "#pricing" },
-  },
-  {
-    id: "pricing",
-    name: "Plans and pricing",
-    promise: "Every plan is free to try. No account or credit card needed.",
-    theme: "ink",
-    hour: "late",
-    layout: "split",
-    tags: [], // the promise says it, and every plan is tagged
-    // No opener CTA: the plans below carry the buttons.
+    // No action: one reads on. The tour stands beside the three steps (independence/Steps.tsx).
   },
   {
     id: "decisions",
@@ -75,16 +71,6 @@ export const CHAPTERS: readonly ChapterDef[] = [
     layout: "sticky",
     tags: [],
     // No opener CTA: the decision rows below it are the chapter's action (the inner anchor #demo is their card).
-  },
-  {
-    id: "dashboard",
-    name: "See your dashboard",
-    promise: "A dashboard keeps it all in one place: your answer, your monthly costs, and a report you can print.",
-    theme: "ink",
-    hour: "blue",
-    layout: "split",
-    tags: [], // the sheet below carries the "Sample home" tag, next to its figures
-    // The button into the dashboard is at the foot of the sheet.
   },
   {
     id: "flight",
@@ -99,32 +85,20 @@ export const CHAPTERS: readonly ChapterDef[] = [
     ctaPlacement: "end",
   },
   {
-    id: "how-it-works",
-    name: "How it works",
-    promise: "You give us the numbers. We do the math. You get a clear answer.",
+    id: "pricing",
+    name: "Plans and pricing",
+    promise: "Every plan is free to try. No account or credit card needed.",
     theme: "ink",
-    hour: "night",
+    hour: "late",
     layout: "split",
-    tags: [],
-    cta: { label: "Try it on the sample home", href: "#demo" },
-  },
-  {
-    id: "faq",
-    name: "Questions",
-    promise: "Press a question to read the answer.",
-    theme: "ink",
-    hour: "midnight",
-    layout: "band",
-    tags: [],
-    // Rendered on the last page, right after the chapter (closing/LastPage.tsx).
-    cta: { label: "Open the sample dashboard", href: "/demo-dashboard-max?view=capital_decision" },
-    ctaPlacement: "end",
+    tags: [], // the promise says it, and every plan is tagged
+    // No opener CTA: the plans below carry the buttons.
   },
 ];
 
 const pad2 = (n: number) => String(n).padStart(2, "0");
 
-/** Two-digit count, "07". */
+/** Two-digit count, "04". */
 export const CHAPTER_COUNT_LABEL: string = pad2(CHAPTERS.length);
 
 /** Zero-based position in CHAPTERS (-1 if unknown). */
@@ -132,7 +106,7 @@ export function chapterIndex(id: ChapterId): number {
   return CHAPTERS.findIndex((c) => c.id === id);
 }
 
-/** Two-digit chapter number from array order, "03". */
+/** Two-digit chapter number from array order, "02". */
 export const chapterNumber = (id: ChapterId): string => pad2(chapterIndex(id) + 1);
 
 /** The chapter's definition. Throws on an unknown id (a programming error). */
@@ -142,12 +116,12 @@ export function getChapter(id: ChapterId): ChapterDef {
   return def;
 }
 
-/** Screen-reader prefix for the h2, "Chapter 3: " (no leading zero). */
+/** Screen-reader prefix for the h2, "Chapter 2: " (no leading zero). */
 export function chapterSrPrefix(id: ChapterId): string {
   return `Chapter ${chapterIndex(id) + 1}: `;
 }
 
-/** Header/rail label, "04/07 · See your dashboard". */
+/** Header/rail label, "02/04 · Pick a question". */
 export function chapterLabel(id: ChapterId): string {
   return `${chapterNumber(id)}/${CHAPTER_COUNT_LABEL} · ${getChapter(id).name}`;
 }

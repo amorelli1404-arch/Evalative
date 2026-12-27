@@ -21,8 +21,8 @@ import "./quick-tour.css";
 
 type Tour = ComponentType<{ onClose: () => void }>;
 
-/** In a browser without the dialog element, or offline, the chapter about the dashboard says the same. */
-const readInstead = () => void scrollToChapter("dashboard");
+/** In a browser without the dialog element, or offline, the three steps say the same. */
+const readInstead = () => void scrollToChapter("how-it-works");
 
 export default function QuickTour() {
   const [Dialog, setDialog] = useState<Tour | null>(null);

@@ -7,7 +7,7 @@ import { docTop, expect, isMobileProject, scrollToY, test } from "./fixtures";
 
 // The homepage's quick tour, and the invitation to it for people who are here for the first time.
 
-const tourButton = (page: Page) => page.locator("#top").getByRole("button", { name: "Take a tour" });
+const tourButton = (page: Page) => page.locator("#how-it-works").getByRole("button", { name: "Take a tour" });
 const tour = (page: Page) => page.getByRole("dialog", { name: "Take a tour" });
 const invitation = (page: Page) => page.getByRole("region", { name: "Take a tour" });
 const next = (page: Page) => tour(page).getByRole("button", { name: "Next" });
@@ -34,34 +34,32 @@ async function goToFirstChapter(page: Page, into = 0) {
 test.describe("the row on the cover", () => {
   const SIZES = [[1440, 900], [820, 1180], [390, 844], [360, 640], [320, 640], [844, 390]] as const;
   for (const [width, height] of SIZES) {
-    test(`${width}x${height}: everything is on the first screen, the two quiet ones side by side`, async ({ page }, info) => {
+    test(`${width}x${height}: everything is on the first screen, one button and one link`, async ({ page }, info) => {
       test.skip(info.project.name !== "chromium-desktop", "geometry: once is enough");
       await page.setViewportSize({ width, height });
       await page.goto("/", { waitUntil: "load" });
       const row = page.locator("#top .cover-actions");
       // At one and the same moment: the photo's slow movement carries the words a fraction of a pixel along.
-      const [gold, quick, sample] = await row.evaluate((el) =>
-        ["Open the dashboard", "Take a tour", "See a sample answer"].map((name) => {
+      const [gold, sample] = await row.evaluate((el) =>
+        ["Open the dashboard", "See a sample answer"].map((name) => {
           const link = Array.from(el.querySelectorAll("a")).find((a) => a.textContent?.trim() === name)!;
           return link.getBoundingClientRect().toJSON() as DOMRect;
         }),
       );
       const headline = (await page.locator("#hero-title").boundingBox())!;
       expect(headline.y).toBeGreaterThan(60);
-      for (const box of [gold, quick, sample]) {
+      for (const box of [gold, sample]) {
         expect(box.y + box.height).toBeLessThanOrEqual(height);
         expect(box.x + box.width).toBeLessThanOrEqual(width);
         expect(box.height).toBeGreaterThanOrEqual(44);
       }
-      expect(quick.y).toBeCloseTo(sample.y, 1);
-      expect(sample.x).toBeGreaterThan(quick.x + quick.width);
-      // On a phone the gold button stands alone above them.
-      if (width < 560) expect(quick.y).toBeGreaterThanOrEqual(gold.y + gold.height);
-      else expect(quick.x).toBeGreaterThan(gold.x + gold.width);
+      await expect(row.locator("a, button")).toHaveCount(2);
+      // Beside the button, or on a phone under it.
+      expect(sample.x >= gold.x + gold.width || sample.y >= gold.y + gold.height).toBe(true);
     });
   }
 
-  test("one gold button, and the tour says that it opens a dialog", async ({ page }) => {
+  test("one gold button, and the tour beside the steps says that it opens a dialog", async ({ page }) => {
     await page.goto("/", { waitUntil: "load" });
     await expect(page.locator("#top .mk-btn")).toHaveCount(1);
     await expect(tourButton(page)).toHaveAttribute("aria-haspopup", "dialog");
@@ -71,11 +69,12 @@ test.describe("the row on the cover", () => {
 
 test.describe("without JS", () => {
   test.use({ javaScriptEnabled: false });
-  test("the control leads to the dashboard's chapter, and nobody is invited", async ({ page }) => {
+  test("the control leads to the pictures of the dashboard, and nobody is invited", async ({ page }) => {
     await page.goto("/");
-    const link = page.locator("#top").getByRole("link", { name: "Take a tour" });
-    await expect(link).toHaveAttribute("href", "#dashboard");
+    const link = page.locator("#how-it-works").getByRole("link", { name: "Take a tour" });
+    await expect(link).toHaveAttribute("href", "/about#dashboard");
     await link.click();
+    await expect(page).toHaveURL(/\/about#dashboard$/);
     await expect(page.locator("#dashboard")).toBeInViewport();
     await expect(page.locator(".invite")).toHaveCount(0);
   });
@@ -281,19 +280,19 @@ test.describe("the dialog", () => {
   test("the page behind stands still and can't be pressed", async ({ page }, info) => {
     test.skip(isMobileProject(info), "a wheel");
     await page.goto("/", { waitUntil: "load" });
+    await scrollToY(page, (await docTop(page, "#how-it-works")) - 200, 900);
     const width = () => page.locator("#top").evaluate((el) => el.getBoundingClientRect().width);
-    const before = await width();
+    const [before, y] = [await width(), await page.evaluate(() => scrollY)];
     await tourButton(page).click();
     await expect(step(page, 1)).toBeVisible({ timeout: 30_000 });
     expect(await width()).toBe(before); // nothing jumps sideways
-    for (const [x, y] of [[20, 500], [720, 450]]) {
-      await page.mouse.move(x, y);
+    for (const [x, down] of [[20, 500], [720, 450]]) {
+      await page.mouse.move(x, down);
       await page.mouse.wheel(0, 900);
     }
     await page.waitForTimeout(500);
-    expect(await page.evaluate(() => scrollY)).toBe(0);
+    expect(await page.evaluate(() => scrollY)).toBe(y);
     expect(await page.evaluate(() => document.elementFromPoint(100, 100)?.closest("dialog") !== null)).toBe(true);
-    await expect(page.locator("[data-progress-rail]")).toHaveCSS("opacity", "0");
   });
 
   test("a double click moves one step, and does not press the button that comes under it", async ({ page }) => {
@@ -367,6 +366,15 @@ test.describe("the invitation", () => {
     await expect(invitation(page)).toBeHidden();
   });
 
+  test("goes where the steps begin: the tour has a link of its own there", async ({ page }) => {
+    await page.goto("/", { waitUntil: "load" });
+    await goToFirstChapter(page);
+    await expect(invitation(page)).toBeVisible();
+    await scrollToY(page, (await docTop(page, "#how-it-works")) - 120, 900);
+    await expect(tourButton(page)).toBeInViewport();
+    await expect(invitation(page)).toBeHidden();
+  });
+
   test("dismissed, it is gone for good", async ({ page }) => {
     await page.goto("/", { waitUntil: "load" });
     await goToFirstChapter(page);
@@ -428,7 +436,6 @@ test.describe("the invitation", () => {
       await page.waitForTimeout(600);
       await expect(page.locator(".invite")).toHaveCount(0);
       // The tour itself needs none.
-      await scrollToY(page, 0, 300);
       await tourButton(page).click();
       await expect(step(page, 1)).toBeVisible({ timeout: 30_000 });
     });

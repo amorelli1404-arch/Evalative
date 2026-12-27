@@ -2,6 +2,7 @@
 
 import { useRef } from "react";
 import Link from "next/link";
+import { AskLink } from "../assistant/AskButton";
 import { useSeen } from "./cards/useSeen";
 import Question from "./closing/Question";
 import { useFolds } from "./closing/useFolds";
@@ -13,8 +14,8 @@ import "./faq.css";
 /**
  * components/marketing/HomeFaq.tsx
  *
- * The questions of chapter 07 "FAQ" (chapters/ChFaq.tsx supplies the section,
- * the h2 and the night around it): a list between hairlines, each
+ * The questions below the plans of chapter 04 (closing/Questions.tsx supplies the
+ * section, the h2 and the night around it): a list between hairlines, each
  * question a native <details> (closing/Question.tsx).
  *
  * Short and plain, in the same words as /faq (page/faq/questions.ts), which has
@@ -65,9 +66,12 @@ export default function HomeFaq({ className = "" }: { className?: string }) {
           </Question>
         ))}
       </ul>
-      <Link href="/faq" className="text-link qa__more">
-        More questions
-      </Link>
+      <p className="qa__more">
+        <Link href="/faq" className="text-link">
+          More questions
+        </Link>
+        <AskLink className="text-link" />
+      </p>
     </div>
   );
 }

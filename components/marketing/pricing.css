@@ -1,5 +1,7 @@
-/* Chapter 02, "Plans and pricing" (chapters/ChPricing.tsx).
+/* Chapter 04, "Plans and pricing" (chapters/ChPricing.tsx).
 
+   .plans-place   as far as the photo goes: the questions below it have a night of
+                  their own (faq.css)
    .plans-open    the lake house at dusk, the name, the sheet; below the sheet
                   the photo stands clear
    .tiers         the sheet of glass with the three plans, and under them the
@@ -14,6 +16,10 @@
 /* ---- The chapter ------------------------------------------------------------ */
 #pricing.chapter {
   --veil: 18 11 14; /* the ground (evening.css --ground), so the photo begins and ends in it */
+}
+.plans-place {
+  position: relative;
+  isolation: isolate;
 }
 .plans-open {
   position: relative;

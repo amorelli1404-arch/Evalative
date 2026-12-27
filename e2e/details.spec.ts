@@ -108,7 +108,7 @@ test("the dashboard's three tabs stand side by side on the smallest phones", asy
   test.skip(!isMobileProject(info), "phones only");
   for (const width of [320, 360, 390]) {
     await page.setViewportSize({ width, height: 660 });
-    await page.goto("/", { waitUntil: "load" });
+    await page.goto("/about", { waitUntil: "load" });
     const { tops, over } = await page.locator("#dashboard").evaluate((el) => {
       const sheet = el.querySelector(".board-sheet")!.getBoundingClientRect();
       const tabs = Array.from(el.querySelectorAll('[role="tab"]'), (tab) => tab.getBoundingClientRect());

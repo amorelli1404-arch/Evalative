@@ -4,7 +4,7 @@ import DashboardLink from "@/components/marketing/DashboardLink";
 import DawnPhoto from "../../components/marketing/cover/DawnPhoto";
 import EveningPage, { PageOpener } from "../../components/marketing/page/EveningPage";
 import FaqList from "../../components/marketing/page/faq/FaqList";
-import { dashboardHref } from "../../components/marketing/dashboard/links";
+import { OPEN_DASHBOARD, dashboardHref } from "../../components/marketing/dashboard/links";
 import { buttonProps } from "../../components/marketing/ui";
 
 /**
@@ -49,7 +49,7 @@ export default function FaqPage() {
             </h2>
             <div className="faq-end__ways">
               <DashboardLink href={dashboardHref()} className={primary.className} style={primary.style}>
-                <span>Open the sample dashboard</span>
+                <span>{OPEN_DASHBOARD}</span>
               </DashboardLink>
               <Link href="/#demo" className="text-link">
                 See a sample answer

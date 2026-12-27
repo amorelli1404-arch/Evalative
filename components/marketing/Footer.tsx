@@ -1,7 +1,7 @@
 import Link from "next/link";
 import Logo from "./Logo";
 import DashboardLink from "./DashboardLink";
-import { dashboardHref } from "./dashboard/links";
+import { OPEN_DASHBOARD, dashboardHref } from "./dashboard/links";
 import { COPYRIGHT_YEAR, SITE_FACTS } from "./roadmapData";
 import { PHOTO_CREDIT_LINE } from "./chapters/photos";
 import { whenServiceIsOn } from "../../lib/api/config";
@@ -46,7 +46,7 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
     links: [
       { label: "Pricing", href: "/#pricing" },
       { label: "One-time report", href: "/property-report" },
-      { label: "Sample dashboard", href: dashboardHref() },
+      { label: OPEN_DASHBOARD, href: dashboardHref() },
       { label: "See a sample answer", href: "/#demo" },
       { label: "Home in 3D", href: "/flight", plain: true },
     ],

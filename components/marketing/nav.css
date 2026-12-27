@@ -290,7 +290,7 @@ html.motion-ok:not([data-name="menu"]) .site-header[data-overlay]:not([data-open
   }
 }
 
-/* The seven chapters as a thin line on the bar's lower edge. */
+/* The chapters as a thin line on the bar's lower edge. */
 .chapter-bar {
   position: fixed;
   z-index: 50;
@@ -727,7 +727,7 @@ html:not(.js) .header-menu {
   }
 }
 
-/* ---- The chapter rail (ProgressRail.tsx): seven hairlines ------------------------- */
+/* ---- The chapter rail (ProgressRail.tsx): one hairline each ------------------------- */
 [data-progress-rail] {
   --rail-fg: #1a1a1a;
   --rail-idle: rgb(26 26 26 / 0.42);

@@ -10,9 +10,9 @@ test("rail hidden over the cover, tracks the active chapter, focuses headings", 
   const rail = page.locator("[data-progress-rail]");
   await expect(rail).toHaveCSS("opacity", "0");
 
-  await scrollIntoChapter(page, "dashboard", 300);
-  await expect(rail.locator('a[href="#dashboard"]')).toHaveAttribute("aria-current", "location");
-  await expect(rail.locator('a[href="#dashboard"]')).toContainText("4");
+  await scrollIntoChapter(page, "flight", 300);
+  await expect(rail.locator('a[href="#flight"]')).toHaveAttribute("aria-current", "location");
+  await expect(rail.locator('a[href="#flight"]')).toContainText("3");
   await expect(rail).toHaveCSS("opacity", "1");
 
   await rail.locator('a[href="#independence"]').click();
@@ -68,6 +68,6 @@ test("tab order: header, then the rail, then main", async ({ page, browserName }
   const lastRail = where.lastIndexOf("rail");
   const firstMain = where.indexOf("main");
   expect(firstRail).toBeGreaterThan(lastHeader);
-  expect(lastRail - firstRail + 1).toBe(7);
+  expect(lastRail - firstRail + 1).toBe(CHAPTER_IDS.length);
   expect(firstMain).toBeGreaterThan(lastRail);
 });

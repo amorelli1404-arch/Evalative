@@ -2,7 +2,7 @@ import { expect, scrollToY, test } from "./fixtures";
 import type { Page } from "@playwright/test";
 
 // 1: Long Beach drifts a little slower than the page.
-// 6: the photo pulls back from a few roofs to the whole city.
+// "How it works" on /about: the photo pulls back from a few roofs to the whole city.
 const top = (page: Page, id: string) => page.locator(`#${id}`).evaluate((el) => el.getBoundingClientRect().top + scrollY);
 const drift = (page: Page) => page.locator("#independence .dusk__drift").evaluate((el) => (getComputedStyle(el).transform === "none" ? null : new DOMMatrix(getComputedStyle(el).transform).f));
 
@@ -25,8 +25,8 @@ test("1's photo drifts slower than the page and never shows its edge", async ({ 
   expect(edge.below).toBeLessThanOrEqual(0.5);
 });
 
-test("6's photo pulls back to the whole city", async ({ page }) => {
-  await page.goto("/", { waitUntil: "load" });
+test("the city behind the steps on /about pulls back to the whole city", async ({ page }) => {
+  await page.goto("/about", { waitUntil: "load" });
   const y = await top(page, "how-it-works");
   const vh = await page.evaluate(() => innerHeight);
   const scale = () => page.locator("#how-it-works .chapter-backdrop__frame > div").evaluate((el) => new DOMMatrix(getComputedStyle(el).transform).a);
@@ -42,6 +42,7 @@ test.describe("reduced motion", () => {
     await page.goto("/", { waitUntil: "load" });
     await scrollToY(page, await top(page, "independence"), 300);
     expect(await drift(page)).toBeNull();
+    await page.goto("/about", { waitUntil: "load" });
     const zoom = await page.locator("#how-it-works .chapter-backdrop__frame > div").evaluate((el) => getComputedStyle(el).transform);
     expect(zoom).toBe("none");
   });

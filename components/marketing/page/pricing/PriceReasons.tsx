@@ -1,9 +1,7 @@
 // components/marketing/page/pricing/PriceReasons.tsx
 //
-// "Why we priced it this way": three reasons, set as text and nothing else.
-
-import LineReveal from "../../motion/LineReveal";
-import StaggerRise from "../../motion/StaggerRise";
+// "Why we priced it this way", in a fold on /pricing (PlanHighlights.tsx): three
+// reasons, set as text and nothing else.
 
 const REASONS: { title: string; body: string }[] = [
   {
@@ -25,20 +23,13 @@ const REASONS: { title: string; body: string }[] = [
 
 export default function PriceReasons() {
   return (
-    <section aria-labelledby="thinking-title" className="wrap pricing-why">
-      <h2 id="thinking-title" className="title">
-        <LineReveal text="Why we priced it this way" />
-      </h2>
-      <StaggerRise>
-        <div data-rise="" className="pricing-why__text">
-          {REASONS.map((r) => (
-            <div key={r.title}>
-              <h3 className="title title--sm">{r.title}</h3>
-              <p>{r.body}</p>
-            </div>
-          ))}
+    <div className="pricing-why__text">
+      {REASONS.map((r) => (
+        <div key={r.title}>
+          <h3 className="title title--sm">{r.title}</h3>
+          <p>{r.body}</p>
         </div>
-      </StaggerRise>
-    </section>
+      ))}
+    </div>
   );
 }

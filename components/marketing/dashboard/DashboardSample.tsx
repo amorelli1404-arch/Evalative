@@ -2,9 +2,9 @@
 
 // components/marketing/dashboard/DashboardSample.tsx
 //
-// The sheet of chapter 04 "See the dashboard" (chapters/ChDashboard.tsx has the
-// photo and the opener): three pages of the real sample dashboard, one at a
-// time, each with the question it answers.
+// The sheet of "See your dashboard" on /about (app/about/page.tsx has the photo
+// and the name): three pages of the real sample dashboard, one at a time, each
+// with the question it answers.
 //
 // - Three tabs. All three pictures are in the page. The first one loads when one
 //   gets near; the other two follow it, so no tab opens on an empty frame.
@@ -12,14 +12,16 @@
 // - The picture and the gold button open that very page of the dashboard.
 // - One entrance (dashboard.css): the sheet rises. Reduced motion or no JS: there.
 
+import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import DashboardLink from "../DashboardLink";
 import { useSeen } from "../cards/useSeen";
 import { useMeasuredAgain } from "../motion/useMeasuredAgain";
 import { StatusTag, buttonProps } from "../ui";
 import Tabs from "./Tabs";
-import { pictureHref, type DashboardViewId } from "./links";
+import { OPEN_DASHBOARD, pictureHref, type DashboardViewId } from "./links";
 import { DASHBOARD_VIEWS, PICTURE_SIZES, pictureSrc, type DashboardView } from "./views";
+import "./dashboard.css";
 
 const TABS = DASHBOARD_VIEWS.map(({ id, tab }) => ({ id, label: tab }));
 
@@ -62,12 +64,7 @@ function Page({ view, open, ...picture }: { view: DashboardView; open: boolean }
   );
 }
 
-export interface DashboardSampleProps {
-  /** "See a sample answer": scroll to the demo (chapter 03). */
-  onGetStarted: () => void;
-}
-
-export default function DashboardSample({ onGetStarted }: DashboardSampleProps) {
+export default function DashboardSample() {
   const [picked, setPicked] = useState<DashboardViewId>(DASHBOARD_VIEWS[0].id);
   const [ready, setReady] = useState(false);
   const onReady = useCallback(() => setReady(true), []);
@@ -96,11 +93,11 @@ export default function DashboardSample({ onGetStarted }: DashboardSampleProps) 
           <span>Works with your own numbers too.</span> <span>An estimate, not an appraisal or financial advice.</span>
         </p>
         <div>
-          <button type="button" className="text-link" onClick={onGetStarted}>
+          <Link href="/#demo" className="text-link">
             See a sample answer
-          </button>
+          </Link>
           <DashboardLink href={pictureHref(picked)} className={gold.className} style={gold.style}>
-            <span>Open the sample dashboard</span>
+            <span>{OPEN_DASHBOARD}</span>
           </DashboardLink>
         </div>
       </div>

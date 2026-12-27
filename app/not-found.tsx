@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
+import DashboardLink from "../components/marketing/DashboardLink";
+import { OPEN_DASHBOARD, dashboardHref } from "../components/marketing/dashboard/links";
 import EveningPage, { EveningSection } from "../components/marketing/page/EveningPage";
 import LineReveal from "../components/marketing/motion/LineReveal";
 import { buttonProps } from "../components/marketing/ui";
@@ -28,9 +30,9 @@ export default function NotFound() {
               <Link href="/" {...buttonProps("gold")}>
                 <span>Go to the homepage</span>
               </Link>
-              <Link href="/#dashboard" className="text-link">
-                See the dashboard
-              </Link>
+              <DashboardLink href={dashboardHref()} className="text-link">
+                {OPEN_DASHBOARD}
+              </DashboardLink>
             </div>
           </div>
         </div>

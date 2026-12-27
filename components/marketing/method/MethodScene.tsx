@@ -3,19 +3,22 @@
 import Image from "next/image";
 import { Fragment, useRef, type CSSProperties, type ReactNode } from "react";
 import { useSeen } from "../cards/useSeen";
-import ChapterIntro from "../chapters/ChapterIntro";
+import PartIntro from "../chapters/PartIntro";
 import { PHOTOS } from "../chapters/photos";
 import Fold from "../closing/Fold";
 import { useFolds } from "../closing/useFolds";
 import { StatusTag } from "../ui";
 import { ANSWER, ANSWER_FIGURE, ANSWER_ROWS, ANSWER_SHARE, HOME_ROWS, SUM_RESULT, SUM_ROWS, type Row } from "./figures";
+import { STEPS } from "./steps";
 import { useFold, usePinned, useSceneStep } from "./usePinnedScene";
+import "../method.css";
 
 /**
  * components/marketing/method/MethodScene.tsx
  *
- * The opener of chapter 06 and its three steps, each with what it gives on a
- * sheet of glass: the home's details, the calculation, the answer.
+ * "How it works" on /about: its name and the three steps (steps.ts), each with
+ * what it gives on a sheet of glass: the home's details, the calculation, the
+ * answer. The page supplies the section and the photo of the city.
  *
  * One markup, three layouts (method.css). With room and motion the scene stands
  * still for one more screen: the steps on the left, one photo with one sheet
@@ -26,21 +29,6 @@ import { useFold, usePinned, useSceneStep } from "./usePinnedScene";
  * and the CSS shows one of them, so it is right before the scripts come, and
  * without them. The words are the same.
  */
-
-const STEPS = [
-  {
-    title: "Tell us about the home.",
-    body: "The price, the loan, the rent and how long you plan to stay. Or start with our sample home.",
-  },
-  {
-    title: "We do the math.",
-    body: "We add up the costs of each choice. You can see every step and check it yourself.",
-  },
-  {
-    title: "You get a clear answer.",
-    body: "Which choice leaves you better off, by how much, and what to do next. In the dashboard you can change any number and see the new answer.",
-  },
-];
 
 function Rows({ rows, children }: { rows: Row[]; children?: ReactNode }) {
   return (
@@ -91,12 +79,12 @@ const SHEETS: { title: string; content: ReactNode }[] = [
 
 const ANSWER_STEP = STEPS.length - 1;
 
-/** The house of an owner, with the scene's one sheet of glass on it. */
+/** One photo, with the scene's one sheet of glass on it. */
 function HousePhoto() {
   return (
     <figure className="method-photo">
       <div className="method-photo__frame">
-        <Image src={PHOTOS.farmhouse.mobile.src} alt="" fill quality={60} sizes="(min-width: 1440px) 560px, (min-width: 700px) 44vw, 100vw" />
+        <Image src={PHOTOS.kitchen.mobile.src} alt="" fill quality={60} sizes="(min-width: 1440px) 560px, (min-width: 700px) 44vw, 100vw" />
         <div className="glass method-glass" aria-hidden="true" />
       </div>
       <figcaption>Illustrative photo</figcaption>
@@ -129,42 +117,44 @@ export default function MethodScene() {
   useFolds(scene);
 
   return (
-    <div ref={track} className="method-track">
-      <div ref={scene} className="method-scene">
-        <div className="wrap">
-          <div className="method-stage">
-            <ChapterIntro id="how-it-works" cta={null} className="method-intro" />
-            <div className="method-line" aria-hidden="true">
-              <span ref={gold} />
+    <div className="method">
+      <div ref={track} className="method-track">
+        <div ref={scene} className="method-scene">
+          <div className="wrap">
+            <div className="method-stage">
+              <PartIntro id="how-it-works" name="How it works" text="You give us the numbers. We do the math. You get a clear answer." className="method-intro" />
+              <div className="method-line" aria-hidden="true">
+                <span ref={gold} />
+              </div>
+              <ol className="method-steps" aria-label="Three steps, from your numbers to an answer">
+                {STEPS.map(({ title, body }, i) => (
+                  <li key={title} data-when={i === at ? "now" : i < at ? "before" : "after"} style={{ "--fold": `${fold[i] ?? 0}px` } as CSSProperties}>
+                    <div className="method-step">
+                      <h3 className="method-step__title">
+                        {pinned ? (
+                          <button type="button" aria-current={i === at ? "step" : undefined} onClick={() => goTo(i)}>
+                            {title}
+                          </button>
+                        ) : (
+                          title
+                        )}
+                      </h3>
+                      <p className="method-step__text">{body}</p>
+                    </div>
+                    <div className="method-show" data-folded={i < ANSWER_STEP ? "" : undefined}>
+                      <Sample step={i} />
+                    </div>
+                    {i < ANSWER_STEP ? (
+                      <Fold label="See the sample numbers" className="method-fold">
+                        <div className="method-show">
+                          <Sample step={i} />
+                        </div>
+                      </Fold>
+                    ) : null}
+                  </li>
+                ))}
+              </ol>
             </div>
-            <ol className="method-steps" aria-label="Three steps, from your numbers to an answer">
-              {STEPS.map(({ title, body }, i) => (
-                <li key={title} data-when={i === at ? "now" : i < at ? "before" : "after"} style={{ "--fold": `${fold[i] ?? 0}px` } as CSSProperties}>
-                  <div className="method-step">
-                    <h3 className="method-step__title">
-                      {pinned ? (
-                        <button type="button" aria-current={i === at ? "step" : undefined} onClick={() => goTo(i)}>
-                          {title}
-                        </button>
-                      ) : (
-                        title
-                      )}
-                    </h3>
-                    <p className="method-step__text">{body}</p>
-                  </div>
-                  <div className="method-show" data-folded={i < ANSWER_STEP ? "" : undefined}>
-                    <Sample step={i} />
-                  </div>
-                  {i < ANSWER_STEP ? (
-                    <Fold label="See the sample numbers" className="method-fold">
-                      <div className="method-show">
-                        <Sample step={i} />
-                      </div>
-                    </Fold>
-                  ) : null}
-                </li>
-              ))}
-            </ol>
           </div>
         </div>
       </div>

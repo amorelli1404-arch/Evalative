@@ -1,4 +1,4 @@
-/* Chapter 7 "FAQ" on the homepage (chapters/ChFaq.tsx, HomeFaq.tsx). /faq shares
+/* The questions below the plans on the homepage (closing/Questions.tsx, HomeFaq.tsx). /faq shares
    the list of questions (page/faq-page.css).
 
      .night-in   the name beside the questions
@@ -6,7 +6,7 @@
      .today      what one can do today, inside the first answer
      .fold       one thing that is a press away in another chapter (closing/Fold.tsx) */
 
-/* ---- The chapter ----------------------------------------------------------- */
+/* ---- The part ----------------------------------------------------------- */
 /* The night of the last page (closing/last-page.css --zenith) begins here: the
    ground goes over from the chapter before's dark plum into its navy. */
 .evening #faq.chapter {
@@ -111,7 +111,12 @@
   color: var(--qa-soft);
 }
 .qa .qa__more {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 28px;
   margin-top: 18px;
+}
+.qa .qa__more .text-link {
   color: var(--qa-fg);
   text-decoration-color: var(--qa-mark);
 }
@@ -139,6 +144,30 @@
 .fold .qa__mark {
   width: 16px;
   height: 16px;
+}
+/* The same between hairlines and in the letters of a question, for something that stands by itself. */
+.fold--large {
+  border-block: 1px solid var(--line);
+}
+.fold--large + .fold--large {
+  border-top: 0;
+}
+.fold--large > summary {
+  min-height: 72px;
+  padding-block: 14px 16px;
+}
+.fold--large .fold__label {
+  font-family: var(--letters);
+  font-size: clamp(1.75rem, 1.6rem + 0.45vw, 2.0625rem);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.006em;
+  text-wrap: balance;
+}
+.fold--large > summary .qa__mark {
+  width: 20px;
+  height: 20px;
+  margin-right: 4px;
 }
 @media (hover: hover) and (pointer: fine) {
   .fold > summary:hover .fold__label {

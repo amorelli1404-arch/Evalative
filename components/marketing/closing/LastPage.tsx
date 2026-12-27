@@ -15,9 +15,9 @@
 
 import { getImageProps } from "next/image";
 import DashboardLink from "../DashboardLink";
+import { OPEN_DASHBOARD, dashboardHref } from "../dashboard/links";
 import { useRef, type MouseEvent } from "react";
 import { useSeen } from "../cards/useSeen";
-import type { ChapterDef } from "../chapters/chapters";
 import Footer from "../Footer";
 import { isModifiedClick, scrollToChapter } from "../ProgressRail";
 import { buttonProps } from "../ui";
@@ -44,7 +44,7 @@ function House() {
   );
 }
 
-export default function LastPage({ cta }: { cta: ChapterDef["cta"] }) {
+export default function LastPage() {
   const primary = buttonProps("gold");
 
   /** The footer's links to a place on this page take the focus there, as the header's do. In the capture phase: next/link must not have gone there yet. */
@@ -62,11 +62,9 @@ export default function LastPage({ cta }: { cta: ChapterDef["cta"] }) {
             Know the numbers before you decide.
           </h2>
           <div className="last__way">
-            {cta?.href ? (
-              <DashboardLink href={cta.href} className={primary.className} style={primary.style}>
-                <span>{cta.label}</span>
-              </DashboardLink>
-            ) : null}
+            <DashboardLink href={dashboardHref()} className={primary.className} style={primary.style}>
+              <span>{OPEN_DASHBOARD}</span>
+            </DashboardLink>
             <div>
               <p>No account or credit card needed.</p>
               <p className="last__place">Photo: Essex, Massachusetts, not the sample home</p>

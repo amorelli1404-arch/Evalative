@@ -81,8 +81,8 @@ test("the plans page folds nothing, and both say the same", async ({ page }) => 
 test("an open fold moves what is below it along, and a link further down still arrives", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   await scrollElementToTop(page, ".tiers", 100, 900);
-  for (const fold of await page.locator("#pricing details").all()) await fold.locator("summary").click();
-  await expect(page.locator("#pricing details[open]")).toHaveCount(8);
+  for (const fold of await page.locator("#pricing .plans-place details").all()) await fold.locator("summary").click();
+  await expect(page.locator("#pricing .plans-place details[open]")).toHaveCount(8);
   await page.waitForTimeout(600);
   await page.locator('footer a[href$="#faq"], footer a[href$="#how-it-works"]').first().evaluate((el: HTMLElement) => el.click());
   const id = await page.evaluate(() => document.querySelector('footer a[href$="#faq"], footer a[href$="#how-it-works"]')!.getAttribute("href")!.split("#")[1]);

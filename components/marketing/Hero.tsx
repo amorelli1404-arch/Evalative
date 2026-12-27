@@ -1,7 +1,6 @@
 "use client";
 
 import { useRef, useState, type CSSProperties, type MouseEvent } from "react";
-import { AskLink } from "../assistant/AskButton";
 import type { SampleDecision } from "../../lib/marketingSamples";
 import { WORDMARK, WORDMARK_INK, WORDMARK_LETTERS } from "./brand/outlines";
 import CornerDetails from "./cover/CornerDetails";
@@ -9,10 +8,9 @@ import DawnPhoto from "./cover/DawnPhoto";
 import SampleCard from "./cover/SampleCard";
 import { useCoverMotion } from "./cover/useCoverMotion";
 import DashboardLink from "./DashboardLink";
-import { dashboardHref } from "./dashboard/links";
+import { OPEN_DASHBOARD, dashboardHref } from "./dashboard/links";
 import { isModifiedClick } from "./ProgressRail";
 import StageStrip from "./StageStrip";
-import TourButton from "./quick-tour/TourButton";
 import { buttonProps } from "./ui";
 import "./cover/cover.css";
 
@@ -20,8 +18,8 @@ import "./cover/cover.css";
  * components/marketing/Hero.tsx
  *
  * The cover: Los Angeles at first light, with the team's name standing flat in
- * the open sky above the city, as wide as the page. One button with two quiet
- * links beside it, one glass card, two corner details.
+ * the open sky above the city, as wide as the page. One button with one quiet
+ * link beside it, one glass card, two corner details.
  *
  * Back to front, all in .cover-box (cover.css has the geometry):
  *   1. the photo; its sky runs out into the colour behind it (cover/DawnPhoto.tsx)
@@ -37,7 +35,7 @@ const HEADLINE = ["Renovate, sell, rent or buy?", "We compare the costs,", "and 
 
 const REST_SCRIPT = "document.documentElement.style.setProperty('--cover-rest',Math.min(0,innerHeight-document.getElementById('top').offsetHeight)+'px')";
 
-/** `onAsk`: hand the decision picked on the card over to the sample (chapter 03). */
+/** `onAsk`: hand the decision picked on the card over to the sample (chapter 02). */
 export default function Hero({ onAsk }: { onAsk: (decision: HeroDecision) => void }) {
   const [decision, setDecision] = useState<HeroDecision>("rent_vs_buy");
   const rootRef = useRef<HTMLDivElement>(null);
@@ -92,17 +90,12 @@ export default function Hero({ onAsk }: { onAsk: (decision: HeroDecision) => voi
             </h1>
             <p className="cover-actions">
               <DashboardLink href={dashboardHref()} className={`${buttonProps("gold").className} cover-button`}>
-                <span>Open the dashboard</span>
+                <span>{OPEN_DASHBOARD}</span>
               </DashboardLink>
-              {/* Together: on a phone they share the row under the button. Without JS both are links further down the page. */}
-              <span className="cover-more">
-                <TourButton className="cover-link" />
-                <a href={`/?decision=${decision}#demo`} className="cover-link" onClick={ask}>
-                  See a sample answer
-                </a>
-                {/* Where the answer card stands in the corner; elsewhere the corner has a button of its own (Assistant.tsx). */}
-                <AskLink className="cover-link cover-ask" />
-              </span>
+              {/* Without JS a link further down the page. */}
+              <a href={`/?decision=${decision}#demo`} className="cover-link" onClick={ask}>
+                See a sample answer
+              </a>
             </p>
           </div>
         </div>

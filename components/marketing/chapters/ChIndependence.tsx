@@ -2,33 +2,34 @@
 
 // components/marketing/chapters/ChIndependence.tsx
 //
-// Chapter 01 "About Evalative".
+// Chapter 01 "About Evalative": everything one needs to know, in the order one
+// asks it.
 //
 //   ChapterFrame #independence (ink, mk-focus-dark)
 //     the opening screen: Long Beach at dusk (DuskPhoto), low on it the
-//       chapter's name, the statement in large letters and three facts
+//       chapter's name, what Evalative does in large letters and in three
+//       short sentences, and what it takes for that: $0 (Facts)
 //     on the ground below it (.weighs):
-//       ValueProps: what Evalative is for, and what holds for every answer
-//       ComparisonMatrix: a table in a fold (inner id "compare")
+//       ValueProps  what sets it apart, and who it is for
+//       Steps       how it works, in three steps (inner id "how-it-works")
+//       Trust       why to trust an answer, with a table in a fold
+//                   (ComparisonMatrix, inner id "compare")
 //
 // The statement is the picture's one large line, so the h2 stays small here
-// (independence.css). ChapterIntro's promise line is kept for screen readers
-// only: the statement and the facts say it to everyone else.
-//
-// Primary action "Compare plans" (#pricing): ChapterIntro prevents the
-// default jump and calls onComparePlans (HomePageContent scrolls there).
-// Without JS it is a plain #pricing link.
+// (independence.css).
 
 import ChapterFrame from "./ChapterFrame";
 import ChapterIntro from "./ChapterIntro";
-import ComparisonMatrix from "../ComparisonMatrix";
+import { getChapter } from "./chapters";
 import DuskPhoto from "../independence/DuskPhoto";
 import Facts from "../independence/Facts";
+import Steps from "../independence/Steps";
+import Trust from "../independence/Trust";
 import LineReveal from "../motion/LineReveal";
 import ValueProps from "../ValueProps";
 import "../independence.css";
 
-export default function ChIndependence({ onComparePlans }: { onComparePlans: () => void }) {
+export default function ChIndependence() {
   return (
     // chapter--photo without a backdrop prop: the photo belongs to the first screen only.
     <ChapterFrame id="independence" className="chapter--photo">
@@ -37,10 +38,13 @@ export default function ChIndependence({ onComparePlans }: { onComparePlans: () 
         <DuskPhoto />
         <div className="stand__text">
           <div className="wrap">
-            <ChapterIntro id="independence" onCtaClick={() => onComparePlans()} className="stand__intro">
+            <ChapterIntro id="independence" promise={null} className="stand__intro">
               <h3 id="independence-statement" className="title stand__words">
-                <LineReveal text="What you decide never changes what we earn." start="top 88%" />
+                <LineReveal text="Evalative helps you decide what to do with your home." start="top 88%" />
               </h3>
+              <p data-rise="intro" className="lede">
+                {getChapter("independence").promise}
+              </p>
             </ChapterIntro>
             <Facts />
           </div>
@@ -48,7 +52,8 @@ export default function ChIndependence({ onComparePlans }: { onComparePlans: () 
       </div>
       <div className="wrap weighs">
         <ValueProps />
-        <ComparisonMatrix />
+        <Steps />
+        <Trust />
       </div>
     </ChapterFrame>
   );

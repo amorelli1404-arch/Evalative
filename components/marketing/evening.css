@@ -81,7 +81,7 @@
   line-height: 1;
   letter-spacing: -0.01em;
 }
-/* A chapter's name. The seven chapters are a sequence, so its number leads it, small and gold. */
+/* A chapter's name. The chapters are a sequence, so its number leads it, small and gold. */
 .title--chapter {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);

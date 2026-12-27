@@ -5,8 +5,9 @@ import { onScrollFrame } from "../light/clock";
  * components/marketing/quick-tour/useClearPlace.ts
  *
  * When the invitation has room at the foot of the screen: over the first
- * chapter only, from the moment that has covered the cover's buttons until the
- * prices begin, and only while nothing one can press lies under it. It goes at
+ * chapter only, from the moment that has covered the cover's buttons until "How
+ * it works" comes up, where the tour has a link of its own, and only while
+ * nothing one can press lies under it. It goes at
  * once when something does, and comes back only when the page rests, so
  * that it does not flicker past the buttons of a scroll. While the keyboard
  * is on it, it stays: hiding it would lose the reader's place.
@@ -34,12 +35,13 @@ function hasRoom(bar: HTMLElement): boolean {
   if (bar.contains(document.activeElement)) return true;
   const place = bar.getBoundingClientRect();
   const first = document.querySelector(".cover-act + *")?.getBoundingClientRect();
+  const steps = document.getElementById("how-it-works")?.getBoundingClientRect();
   const actions = document.querySelector(".cover-actions")?.getBoundingClientRect();
-  if (!first || !actions) return false;
+  if (!first || !steps || !actions) return false;
   // The chapter slides over the cover: from its edge on down nothing of the cover is left to press.
-  const isOverChapter = first.top < place.top - GAP && first.bottom > place.bottom;
+  const isOverOpening = first.top < place.top - GAP && steps.top > window.innerHeight;
   const isCoverDone = actions.bottom <= 0 || first.top <= actions.top;
-  return isOverChapter && isCoverDone && !liesOverControl(bar, place);
+  return isOverOpening && isCoverDone && !liesOverControl(bar, place);
 }
 
 export function useClearPlace(ref: RefObject<HTMLElement>, isAsking: boolean): boolean {

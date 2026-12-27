@@ -2,10 +2,10 @@
 
 // components/marketing/chapters/ChDecisions.tsx
 //
-// Chapter 03 "Choose your decision": the decision picker and the sample in
+// Chapter 02 "Choose your decision": the decision picker and the sample in
 // one place.
 //
-//   <section id="decisions" data-chapter="03">
+//   <section id="decisions" data-chapter="02">
 //     the photo behind the chapter: none while the visitor chooses (plain
 //       dark ground), then the chosen one from edge to edge (DecisionBackdrop)
 //     the opener: the name, and beside it (from 1024px) the promise
@@ -21,7 +21,7 @@
 // so the caller must not move focus.
 
 import { forwardRef, useCallback, useState } from "react";
-import InteractiveDemo, { focusFirstDemoControl, type DemoPrefill, type Goal } from "../InteractiveDemo";
+import InteractiveDemo, { type DemoPrefill, type Goal } from "../InteractiveDemo";
 import DecisionBackdrop from "../decisions/DecisionBackdrop";
 import { flyTo } from "../light/scroll";
 import ChapterFrame from "./ChapterFrame";
@@ -32,12 +32,6 @@ export function scrollToDemoCard(root: HTMLElement | null) {
   if (!root || typeof window === "undefined") return;
   const target = root.querySelector<HTMLElement>("[data-demo-card]") ?? root;
   void flyTo(target); // it goes on when the page, still loading, stops it halfway
-}
-
-/** Scroll to the demo card and focus its first control (the "See a sample answer" actions). */
-export function startSample(root: HTMLElement | null) {
-  scrollToDemoCard(root);
-  focusFirstDemoControl(root);
 }
 
 export interface ChDecisionsProps {

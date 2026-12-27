@@ -237,12 +237,6 @@ html:not(.motion-ok) .cover-corners {
   gap: 12px 28px;
   margin-top: 24px;
 }
-/* The two quiet ones. Where they do not fit beside the button, both go under it. */
-.cover-more {
-  display: inline-flex;
-  flex-wrap: wrap;
-  column-gap: 24px;
-}
 .cover-link {
   display: inline-flex;
   align-items: center;

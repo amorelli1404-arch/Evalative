@@ -1,9 +1,8 @@
 import DashboardLink from "../../components/marketing/DashboardLink";
 import BillingQuestions from "../../components/marketing/page/pricing/BillingQuestions";
 import FoundingList from "../../components/marketing/page/pricing/FoundingList";
-import { SAMPLE_DASHBOARD } from "../../components/marketing/dashboard/links";
+import { OPEN_DASHBOARD, SAMPLE_DASHBOARD } from "../../components/marketing/dashboard/links";
 import PlanLedger from "../../components/marketing/page/pricing/PlanLedger";
-import PriceReasons from "../../components/marketing/page/pricing/PriceReasons";
 import LineReveal from "../../components/marketing/motion/LineReveal";
 import EveningPage, { EveningSection, PageOpener } from "../../components/marketing/page/EveningPage";
 import PlanHighlights from "../../components/marketing/PlanHighlights";
@@ -22,8 +21,9 @@ import "../../components/marketing/page/pricing-page.css";
  *
  *   the lake house   the promise, then the plans and the two offers without a subscription (#pricing)
  *   dark ground      every feature in one table (#compare)
- *   a house at dusk  what the paid plans add, line by line
- *   dark ground      the reasons, billing questions, and the waitlist once it is open
+ *   a house at dusk  the long explanations, each a press away: what the paid plans
+ *                    add, line by line, and the reasons for the prices
+ *   dark ground      billing questions, and the waitlist once it is open
  *   the city         the last invitation
  *
  * Honesty rules for this page: payments are not live, so nothing here can be
@@ -75,7 +75,6 @@ export default function PricingPage() {
       <PlanHighlights />
 
       <div data-hour="late" data-theme="ink" className="chapter mk-focus-dark pricing-ground">
-        <PriceReasons />
         <BillingQuestions />
         {WAITLIST_OPEN ? (
           <div className="wrap pricing-list">
@@ -93,7 +92,7 @@ export default function PricingPage() {
             Open the dashboard, look around the sample home, then type in your own numbers.
           </p>
           <DashboardLink href={SAMPLE_DASHBOARD.max} {...gold}>
-            <span>Open the sample dashboard</span>
+            <span>{OPEN_DASHBOARD}</span>
           </DashboardLink>
         </div>
       </EveningSection>

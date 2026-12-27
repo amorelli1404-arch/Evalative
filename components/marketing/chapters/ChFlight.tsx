@@ -2,7 +2,7 @@
 
 // components/marketing/chapters/ChFlight.tsx
 //
-// Chapter 05 "Fly through a home": the way into the 3D flight, a page of its
+// Chapter 03 "Fly through a home": the way into the 3D flight, a page of its
 // own (/flight, public/flight). The name, one large button from edge to edge
 // (flight/FlightButton) and, under it, what happens when one presses it.
 

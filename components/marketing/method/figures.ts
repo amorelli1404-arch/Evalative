@@ -5,7 +5,7 @@ import { DEFAULT_ASSUMPTIONS as A, rentVsBuyBreakdown, toCapitalInputs } from ".
 /**
  * components/marketing/method/figures.ts
  *
- * What the sheet of chapter 06 shows for each step: the sample home, the
+ * What the sheet of "How it works" on /about shows for each step: the sample home, the
  * rent-or-buy calculation, and the answer. Nothing is typed in here. The
  * rows come from the demo's own inputs and formulas (lib/), so the lines of
  * the calculation add up to the figure below them.

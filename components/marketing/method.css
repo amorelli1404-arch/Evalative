@@ -1,5 +1,5 @@
-/* Chapter 06 (Methodology.tsx, method/MethodScene.tsx): the city at night, the
-   steps on it, one photo of a house with one sheet of glass.
+/* "How it works" on /about (method/MethodScene.tsx): the city at night, the steps
+   on it, one photo with one sheet of glass.
 
    First the plain layout, one step after the other: phones (the first two
    samples in a fold), tablets, low windows, reduced motion, no JS. Then, for a window with room for it and motion on,
@@ -468,54 +468,6 @@
 @media (hover: hover) and (pointer: fine) {
   .method-step__title button:hover {
     color: rgb(255 250 240 / 0.9);
-  }
-}
-
-/* ---- What comes next ---------------------------------------------------------------- */
-.method-more {
-  position: relative;
-  padding: 0 0 56px;
-}
-.method-more::before {
-  content: "";
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  background-color: rgb(var(--veil) / 0.8);
-}
-@media screen and (min-width: 1024px) and (min-height: 720px), screen and (min-width: 1180px) and (min-height: 640px) {
-  html.motion-ok:not([data-method-tight]) .method-more {
-    padding-top: 24px;
-  }
-  html.motion-ok:not([data-method-tight]) .method-more::before {
-    background: linear-gradient(180deg, rgb(var(--veil) / 0) 0, rgb(var(--veil) / 0.84) 160px);
-  }
-}
-/* One line: what an answer is, and the button to try it. */
-.method-part {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px clamp(32px, 5vw, 72px);
-  padding-top: 26px;
-  border-top: 1px solid var(--line-strong);
-}
-.method-part p {
-  flex: 1 1 22rem;
-  max-width: 62ch;
-  font-size: 17px;
-  line-height: 1.6;
-  text-wrap: pretty;
-  color: var(--soft);
-}
-.method-part strong {
-  font-weight: 600;
-  color: var(--light);
-}
-@media (max-width: 640px) {
-  .method-part .mk-btn {
-    width: 100%;
   }
 }
 

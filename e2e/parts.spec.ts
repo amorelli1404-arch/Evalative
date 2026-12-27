@@ -3,10 +3,10 @@ import { expect, isMobileProject, isWebkit, scrollElementToTop, scrollToY, test 
 import { pictureHref } from "../components/marketing/dashboard/links";
 import { DASHBOARD_VIEWS } from "../components/marketing/dashboard/views";
 
-// The parts one can press: the photographs of chapter 3, the dashboard of chapter 4, the steps
-// of chapter 6 and the questions of chapter 7. Chapter 5 has flight.spec.ts.
+// The parts one can press: the photographs of chapter 2 and the questions below the plans, and on
+// /about the pictures of the dashboard and the steps. The flight has flight.spec.ts.
 
-test("3: a closed photo opens on a press, not on a hover, and one is open at a time", async ({ page }, info) => {
+test("2: a closed photo opens on a press, not on a hover, and one is open at a time", async ({ page }, info) => {
   await page.goto("/", { waitUntil: "load" });
   await scrollElementToTop(page, "#decisions", 0, 600);
   const row = (id: string) => page.locator(`[data-decision-row="${id}"]`);
@@ -24,7 +24,7 @@ test("3: a closed photo opens on a press, not on a hover, and one is open at a t
   }
 });
 
-test("3: no question is cut off at any width", async ({ page }, info) => {
+test("2: no question is cut off at any width", async ({ page }, info) => {
   for (const width of isMobileProject(info) ? [320, 390] : [1024, 1280, 1920]) {
     await page.setViewportSize({ width, height: 800 });
     await page.goto("/", { waitUntil: "load" });
@@ -46,7 +46,7 @@ test("3: no question is cut off at any width", async ({ page }, info) => {
   }
 });
 
-test("3: an open photo's question stands clear of the text under it at any width", async ({ page }, info) => {
+test("2: an open photo's question stands clear of the text under it at any width", async ({ page }, info) => {
   await page.goto("/", { waitUntil: "load" });
   await scrollElementToTop(page, "#decisions", 0, 600);
   for (const width of isMobileProject(info) ? [320, 360, 390] : [700, 1024, 1280, 1440, 1920]) {
@@ -60,8 +60,8 @@ test("3: an open photo's question stands clear of the text under it at any width
   }
 });
 
-test("4: each tab shows its own page of the dashboard, also after quick presses, and opens that page", async ({ page }) => {
-  await page.goto("/", { waitUntil: "load" });
+test("/about: each tab shows its own page of the dashboard, also after quick presses, and opens that page", async ({ page }) => {
+  await page.goto("/about", { waitUntil: "load" });
   await scrollElementToTop(page, "#board-panel", 200, 1200);
   const tabs = page.locator("#dashboard").getByRole("tab");
   await expect(tabs).toHaveCount(DASHBOARD_VIEWS.length);
@@ -77,14 +77,14 @@ test("4: each tab shows its own page of the dashboard, also after quick presses,
     await picture.scrollIntoViewIfNeeded();
     await expect.poll(() => picture.evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0 && el.currentSrc)).toContain(`/dashboard/${view.id}-`);
     await expect(open.locator("a")).toHaveAttribute("href", pictureHref(view.id));
-    await expect(page.locator("#dashboard").getByRole("link", { name: "Open the sample dashboard" })).toHaveAttribute("href", pictureHref(view.id));
+    await expect(page.locator("#dashboard").getByRole("link", { name: "Open the dashboard" })).toHaveAttribute("href", pictureHref(view.id));
   }
-  await page.locator("#dashboard").getByRole("link", { name: "Open the sample dashboard" }).click();
+  await page.locator("#dashboard").getByRole("link", { name: "Open the dashboard" }).click();
   await expect(page).toHaveURL(/\/demo-dashboard-max\?view=renovation/);
 });
 
-test("6: the scene holds still, turns with the scroll and with a press", async ({ page }, info) => {
-  await page.goto("/", { waitUntil: "load" });
+test("/about: the scene holds still, turns with the scroll and with a press", async ({ page }, info) => {
+  await page.goto("/about", { waitUntil: "load" });
   if (isMobileProject(info)) {
     await expect(page.locator(".method-steps button")).toHaveCount(0);
     await scrollElementToTop(page, "#how-it-works", 0, 600);
@@ -113,7 +113,7 @@ test("6: the scene holds still, turns with the scroll and with a press", async (
   await expect(now).toContainText("Tell us about the home.");
 });
 
-test("7: a question opens, turns round while it moves, and closes for good", async ({ page }) => {
+test("4: a question opens, turns round while it moves, and closes for good", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   const question = page.locator("#faq details").nth(2);
   await question.scrollIntoViewIfNeeded();
@@ -166,7 +166,7 @@ test.describe("reduced motion", () => {
   });
 });
 
-test("3: the line under the name comes once and stays", async ({ page }) => {
+test("2: the line under the name comes once and stays", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   const intro = page.locator(".decide__intro");
   await expect(intro).toHaveCount(1);
@@ -189,7 +189,7 @@ test("3: the line under the name comes once and stays", async ({ page }) => {
   expect(Math.min(...seen.slice(there))).toBeGreaterThan(0.99);
 });
 
-test("3: a photo's window, its place and its words set off in the same moment", async ({ page }, info) => {
+test("2: a photo's window, its place and its words set off in the same moment", async ({ page }, info) => {
   await page.goto("/", { waitUntil: "load" });
   await expect(page.locator(".cover-act[data-stays]")).toBeAttached(); // the page listens
   await scrollElementToTop(page, ".choices__row", 100, 900);
@@ -219,7 +219,7 @@ test("3: a photo's window, its place and its words set off in the same moment", 
 });
 
 // Safari applies the curve of a transition twice once its keyframes were set: the photos stood still, then leapt.
-test("3: the photos move along the curve the styles give them", async ({ page }) => {
+test("2: the photos move along the curve the styles give them", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   await expect(page.locator(".cover-act[data-stays]")).toBeAttached(); // the page listens
   await scrollElementToTop(page, ".choices__row", 100, 1600);

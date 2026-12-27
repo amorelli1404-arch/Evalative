@@ -3,9 +3,9 @@
 /**
  * components/assistant/AskButton.tsx
  *
- * The two quiet ways into the assistant that stand in a page: a link on the
- * cover, which without JS leads to the FAQ, and a button in the dashboard's
- * top bar.
+ * The two quiet ways into the assistant that stand in a page: a link under the
+ * homepage's questions, which without JS leads to the FAQ, and a button in the
+ * dashboard's top bar.
  */
 
 import { useEffect, useState, type KeyboardEvent, type MouseEvent } from "react";

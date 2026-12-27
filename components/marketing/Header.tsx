@@ -16,7 +16,7 @@ import {
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { SAMPLE_DASHBOARD, dashboardHref } from "./dashboard/links";
+import { OPEN_DASHBOARD, SAMPLE_DASHBOARD, dashboardHref } from "./dashboard/links";
 import { ClerkFailed, ClerkLoading, SignedIn, SignedOut, SignInButton, UserButton } from "@clerk/nextjs";
 import Logo from "./Logo";
 import { CHAPTERS, getChapter, type ChapterHour, type ChapterId } from "./chapters/chapters";
@@ -46,17 +46,18 @@ function PlanLink(props: ComponentProps<typeof DashboardLink>) {
   return props.href.startsWith("/demo-dashboard") ? <DashboardLink {...props} /> : <Link {...props} />;
 }
 
+/** In the order of the homepage. */
 const NAV_ITEMS: NavItem[] = [
   { href: "/about", label: "About" },
-  { href: "/#pricing", label: "Pricing", menu: "pricing" },
-  { href: "/#flight", label: "Home in 3D" },
   { href: "/#how-it-works", label: "How it works", menu: "how" },
+  { href: "/#flight", label: "Home in 3D" },
+  { href: "/#pricing", label: "Pricing", menu: "pricing" },
   { href: "/#faq", label: "Questions" },
 ];
 
 /** Straight to the sample dashboard, which asks what one wants to decide. */
 const CTA_HREF = dashboardHref();
-const CTA_LABEL = "Open the dashboard";
+const CTA_LABEL = OPEN_DASHBOARD;
 
 /** Desktop header from 1280px (xl). Below it: logo, chapter label, menu button. */
 const DESKTOP_QUERY = "(min-width: 1280px)";
@@ -93,7 +94,7 @@ type Panel = "menu" | "chapters";
  * - The menu-button pattern runs below 1280px (xl), where the desktop
  *   ProgressRail is not shown. There the bar carries a centred chapter
  *   label ("04/07 See your dashboard", after the cover) that opens a short
- *   list of the chapters (chapters/ChapterNav.tsx), and a bar of 7 segments
+ *   list of the chapters (chapters/ChapterNav.tsx), and a bar of one segment each
  *   sits on its lower edge. The menu and that list are never open together.
  * - The bar is a sibling layer of the <header>, not a child, so it stays
  *   pinned at the top when the header slides away.
@@ -201,7 +202,7 @@ export default function Header({ overlay = false, evening, inFlow = false }: { o
   /** On the homepage, links to a place on it scroll there smoothly and move focus to it. */
   const follow = useCallback<Follow>(
     (e, href) => {
-      if (!home || isModifiedClick(e) || !href.includes("#")) return;
+      if (!home || isModifiedClick(e) || !/^\/?#/.test(href)) return;
       if (scrollToChapter(href.slice(href.indexOf("#") + 1))) e.preventDefault();
     },
     [home],
@@ -737,18 +738,18 @@ function MainNav({
 /* What is on the sheets                                               */
 /* ------------------------------------------------------------------ */
 
-/** A line for each of the four parts: the shortest version of the chapter's own promise. */
-const PARTS: { id: ChapterId; line: string; photo: PhotoKey }[] = [
-  { id: "decisions", line: "Pick a question and see the answer.", photo: "kitchen" },
-  { id: "dashboard", line: "Your answer, your monthly costs and a report to print.", photo: "living" },
-  { id: "how-it-works", line: "Three simple steps, from start to answer.", photo: "city" },
-  { id: "independence", line: "No commissions and no referral fees.", photo: "dusk" },
+/** Four places that explain it: each under its own name there, with the shortest version of what it says. */
+const PARTS: { href: string; name: string; line: string; photo: PhotoKey }[] = [
+  { href: "/#independence", name: getChapter("independence").name, line: "What it does, and who it is for.", photo: "dusk" },
+  { href: "/#how-it-works", name: "How it works", line: "Three simple steps, from start to answer.", photo: "city" },
+  { href: "/#decisions", name: getChapter("decisions").name, line: "Pick a question and see the answer.", photo: "kitchen" },
+  { href: "/about#dashboard", name: "See your dashboard", line: "Your answer, your monthly costs and a report to print.", photo: "living" },
 ];
 
 const PLANS: { name: string; price: string; per?: string; note: string; href: string }[] = [
   { name: "Free", price: "$0", note: "Free to use", href: "/#demo" },
-  { name: "Pro", price: "$9.99", per: "/mo", note: "Free to try. Open the sample dashboard", href: SAMPLE_DASHBOARD.pro },
-  { name: "Max", price: "$19.99", per: "/mo", note: "Free to try. Open the sample dashboard", href: SAMPLE_DASHBOARD.max },
+  { name: "Pro", price: "$9.99", per: "/mo", note: "Free to try. Open the Pro dashboard", href: SAMPLE_DASHBOARD.pro },
+  { name: "Max", price: "$19.99", per: "/mo", note: "Free to try. Open the Max dashboard", href: SAMPLE_DASHBOARD.max },
 ];
 
 const SHEETS: Record<MenuId, (pick: Follow) => ReactNode> = {
@@ -757,14 +758,14 @@ const SHEETS: Record<MenuId, (pick: Follow) => ReactNode> = {
       <div className="nav-how">
         <span aria-hidden="true" className="nav-photo">
           {PARTS.map((p) => (
-            <Image key={p.id} src={PHOTOS[p.photo].src} alt="" width={PHOTOS[p.photo].width} height={PHOTOS[p.photo].height} sizes="460px" quality={60} />
+            <Image key={p.href} src={PHOTOS[p.photo].src} alt="" width={PHOTOS[p.photo].width} height={PHOTOS[p.photo].height} sizes="460px" quality={60} />
           ))}
         </span>
         <ul>
           {PARTS.map((p, i) => (
-            <li key={p.id}>
-              <Link href={`/#${p.id}`} onClick={(e) => pick(e, `/#${p.id}`)} className="nav-part" data-part={i + 1}>
-                <span className="nav-title">{getChapter(p.id).name}</span>
+            <li key={p.href}>
+              <Link href={p.href} onClick={(e) => pick(e, p.href)} className="nav-part" data-part={i + 1}>
+                <span className="nav-title">{p.name}</span>
                 <span className="nav-line">{p.line}</span>
               </Link>
             </li>
@@ -841,7 +842,7 @@ function RunningHead({ active, visible }: { active: ChapterId | null; visible: b
 }
 
 /**
- * The progress bar on the pill's lower edge (7 segments; aria-hidden). Done
+ * The progress bar on the pill's lower edge (one segment per chapter; aria-hidden). Done
  * segments are brass, the active one fills with scaleX(progress). Its own
  * fixed layer, moved to the top of the screen while the header is hidden.
  * Below 1280px only.

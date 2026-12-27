@@ -1,8 +1,11 @@
 import { whenServiceIsOn } from "../../lib/api/config";
 import DashboardLink from "./DashboardLink";
 import ChapterBackdrop from "./chapters/ChapterBackdrop";
+import Fold from "./closing/Fold";
+import Folds from "./closing/Folds";
 import LineReveal from "./motion/LineReveal";
 import { SAMPLE_DASHBOARD } from "./dashboard/links";
+import PriceReasons from "./page/pricing/PriceReasons";
 import { StatusTag, buttonProps } from "./ui";
 
 /**
@@ -12,9 +15,10 @@ import { StatusTag, buttonProps } from "./ui";
  * (page/pricing-page.css). Prices are not repeated here; PricingSection shows
  * them. Payments are not live, so nothing here can be bought.
  *
- * The heading stands on one photo; then each plan is a list of large lines
- * with its name beside them. Every line can be tried today in the plan's sample
- * dashboard (/demo-dashboard-pro, /demo-dashboard-max).
+ * The heading stands on one photo. Below it three things are a press away: each
+ * plan as a list of large lines with its name beside them, and why the prices
+ * are what they are. The comparison above says it all in short. Every line can be
+ * tried today in the plan's sample dashboard (/demo-dashboard-pro, /demo-dashboard-max).
  */
 
 interface Feature {
@@ -40,6 +44,7 @@ const MAX_FEATURES: Feature[] = [
 const PAID = [
   {
     id: "pro",
+    fold: "What Pro gives you",
     name: "Pro",
     title: "All the numbers behind a home",
     body: "What it costs, what it could earn as a rental, and a report to keep.",
@@ -47,6 +52,7 @@ const PAID = [
   },
   {
     id: "max",
+    fold: "What Max adds",
     name: "Max",
     title: "For bigger projects and bigger decisions",
     body: "Everything in Pro, plus the four biggest decisions compared.",
@@ -67,37 +73,42 @@ export default function PlanHighlights() {
             </h2>
           </div>
           <p className="lede">
-            What you get with Pro, and what Max adds.
+            Press a line to read more.
           </p>
         </div>
       </div>
 
-      <div className="pricing-detail__plans">
+      <Folds className="wrap pricing-detail__plans">
         {PAID.map((plan) => (
-          <article key={plan.id} aria-labelledby={`detail-${plan.id}`} className="wrap paid-plan">
-            <div className="paid-plan__side">
-              <h3 id={`detail-${plan.id}`}>
-                <span className="title">{plan.name}</span> <span className="title title--sm">{plan.title}</span>
-              </h3>
-              <p className="lede">{plan.body}</p>
-              <StatusTag tone="live" onDark>
-                Free to try
-              </StatusTag>
-              <DashboardLink href={SAMPLE_DASHBOARD[plan.id]} className={cta.className} style={cta.style}>
-                <span>Open the sample {plan.name} dashboard</span>
-              </DashboardLink>
-            </div>
-            <ul role="list" className="paid-plan__lines">
-              {plan.features.map((f) => (
-                <li key={f.title}>
-                  <b className="title title--sm">{f.title}</b>
-                  <p>{f.body}</p>
-                </li>
-              ))}
-            </ul>
-          </article>
+          <Fold key={plan.id} label={plan.fold} className="fold--large">
+            <article aria-labelledby={`detail-${plan.id}`} className="paid-plan">
+              <div className="paid-plan__side">
+                <h3 id={`detail-${plan.id}`}>
+                  <span className="title">{plan.name}</span> <span className="title title--sm">{plan.title}</span>
+                </h3>
+                <p className="lede">{plan.body}</p>
+                <StatusTag tone="live" onDark>
+                  Free to try
+                </StatusTag>
+                <DashboardLink href={SAMPLE_DASHBOARD[plan.id]} className={cta.className} style={cta.style}>
+                  <span>Open the sample {plan.name} dashboard</span>
+                </DashboardLink>
+              </div>
+              <ul role="list" className="paid-plan__lines">
+                {plan.features.map((f) => (
+                  <li key={f.title}>
+                    <b className="title title--sm">{f.title}</b>
+                    <p>{f.body}</p>
+                  </li>
+                ))}
+              </ul>
+            </article>
+          </Fold>
         ))}
-      </div>
+        <Fold label="Why we priced it this way" className="fold--large">
+          <PriceReasons />
+        </Fold>
+      </Folds>
     </section>
   );
 }

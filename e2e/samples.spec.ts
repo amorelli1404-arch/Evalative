@@ -132,8 +132,8 @@ for (const [goal, kitchen] of [["rent_vs_buy", null], ["sell_vs_rent", null], ["
   });
 }
 
-test("the homepage names figures that can be read in its pictures of the dashboard", async ({ page }) => {
-  await page.goto("/", { waitUntil: "load" });
+test("/about names figures that can be read in its pictures of the dashboard", async ({ page }) => {
+  await page.goto("/about", { waitUntil: "load" });
   const beside = await page.locator("#dashboard").evaluate((el) => el.textContent ?? "");
   const answer = SAMPLES.rent_vs_buy.number.replace("+", "");
   expect(beside).toContain(answer);

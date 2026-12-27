@@ -4,11 +4,11 @@
 //
 // The opener text block every chapter uses:
 //
-//   4 See your dashboard   h2 id="{id}-title" tabIndex={-1}: the number small and
+//   3 Fly through a home   h2 id="{id}-title" tabIndex={-1}: the number small and
 //                            gold beside the name (aria-hidden), sr-only "Chapter 3: "
-//   One place for your home …  promise line
-//   • Sample data            StatusTag(s)
-//   ( Try it on the … )      the one primary action
+//   Move through a home …    promise line
+//   • Demo home, demo …      StatusTag(s)
+//   ( … )                    the one primary action, where the chapter has one
 //
 // Text comes from chapters.ts, the look from evening.css (.title, .lede). The
 // photo is the chapter's <ChapterBackdrop/>.
@@ -42,6 +42,8 @@ export interface ChapterIntroProps {
   /** Between the name and the promise line (the flight's large button). */
   lead?: ReactNode;
   leadClassName?: string;
+  /** null leaves the promise line out: the chapter shows it itself, further down. */
+  promise?: null;
   /** Rendered after the CTA (e.g. a note). */
   children?: ReactNode;
   className?: string;
@@ -57,6 +59,7 @@ export default function ChapterIntro({
   ctaProps,
   lead,
   leadClassName,
+  promise,
   children,
   className = "",
 }: ChapterIntroProps) {
@@ -138,9 +141,11 @@ export default function ChapterIntro({
         </div>
       ) : null}
 
-      <p data-rise="intro" className="lede mt-6">
-        {def.promise}
-      </p>
+      {promise === null ? null : (
+        <p data-rise="intro" className="lede mt-6">
+          {def.promise}
+        </p>
+      )}
 
       {def.tags.length > 0 || extraTags ? (
         <div data-rise="intro" className="mt-6 flex flex-wrap items-center gap-x-6 gap-y-2">

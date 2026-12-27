@@ -151,14 +151,16 @@ test.describe("in its final state", () => {
     test(`every text on ${path} keeps AA contrast`, async ({ page }) => {
       await page.goto(path, { waitUntil: "load" });
       await page.addStyleTag({ content: HIDE_TEXT });
+      // The long explanations of /pricing are in folds.
+      await page.evaluate(() => document.querySelectorAll<HTMLDetailsElement>("main .fold--large").forEach((fold) => (fold.open = true)));
       expect(await walk(page, "main")).toEqual([]);
     });
   }
 });
 
-test("the three steps of the method keep AA contrast while the scene holds still", async ({ page }, info) => {
+test("the three steps on /about keep AA contrast while the scene holds still", async ({ page }, info) => {
   test.skip(isMobileProject(info), "the scene holds still from 1024px");
-  await page.goto("/", { waitUntil: "load" });
+  await page.goto("/about", { waitUntil: "load" });
   await page.addStyleTag({ content: HIDE_TEXT });
   const { top, vh } = await page.locator("#how-it-works").evaluate((el) => ({ top: el.getBoundingClientRect().top + scrollY, vh: innerHeight }));
   await scrollToY(page, top - vh * 0.5, 900); // the title's entrance

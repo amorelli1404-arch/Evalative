@@ -9,6 +9,7 @@
 
 import { whenServiceIsOn } from "../../lib/api/config";
 import { REPORT_PRICE } from "../../lib/offers";
+import { OPEN_DASHBOARD, dashboardHref } from "./dashboard/links";
 
 const ROADMAP_UPDATED = "Dec 2026";
 
@@ -43,8 +44,8 @@ export const WORKS_TODAY: TodayItem[] = [
   {
     title: "Open a full dashboard",
     body: "Start with our sample home, or type in your own price, loan and rent. Your costs and answers update as you go.",
-    href: "/demo-dashboard-max?view=capital_decision",
-    linkLabel: "Open the sample dashboard",
+    href: dashboardHref(),
+    linkLabel: OPEN_DASHBOARD,
   },
   {
     title: "See a sample answer",

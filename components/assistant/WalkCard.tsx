@@ -17,13 +17,10 @@ import { isPlainClick } from "./TopicLinks";
 
 /** What each stop is for. The names are the chapters' own. */
 const ABOUT: Record<ChapterId, string> = {
-  independence: "Who we are: a second opinion on your home. We take no commissions and no referral fees.",
-  pricing: "Three plans: Free, Pro and Max. Nothing is charged today, so you can try them all.",
+  independence: "What Evalative is, how it works in three steps, and why you can check every answer. We take no commissions and no referral fees.",
   decisions: "Have a question about a home? Pick it here and see the answer for our sample home.",
-  dashboard: "This is the tool itself. It opens without an account, and you can type in your own numbers.",
   flight: "A short flight through a 3D scan of a home. The prices on the furniture are samples.",
-  "how-it-works": "You give the numbers, we do the math, and you can see how each answer is made.",
-  faq: "The questions people ask most. For anything else, press the speech bubble.",
+  pricing: "Three plans: Free, Pro and Max. Nothing is charged today, so you can try them all. The questions people ask most are right below. The dashboard opens without an account.",
 };
 
 export interface WalkCardProps {

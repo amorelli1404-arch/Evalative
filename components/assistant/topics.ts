@@ -94,7 +94,7 @@ const START: Topic[] = [
     group: "start",
     question: "Can you show me around?",
     asks: ["show me around", "give me a tour", "guide me", "walk me through the site", "take a tour", "quick tour", "i am new here", "i am lost", "help me", "help"],
-    answer: ["Yes. I'll walk you through the homepage in seven short stops. You press Next, and you can stop at any time.", "Inside the dashboard, the Quick guide does the same for its controls."],
+    answer: ["Yes. I'll walk you through the homepage in four short stops. You press Next, and you can stop at any time.", "Inside the dashboard, the Quick guide does the same for its controls."],
     links: [{ label: "Show me around", act: "walk" }, { label: "Start the Quick guide", act: "guide" }],
     next: ["what-can-i-do-today", "what-is-evalative"],
   },
@@ -223,7 +223,7 @@ const ANSWER: Topic[] = [
     question: HOME_QUESTIONS.accuracy.q,
     asks: ["can i trust the results", "how reliable is this", "is this accurate", "how precise are the estimates", "margin of error", "is it legit", "is this a scam", "have you tested it"],
     answer: [HOME_QUESTIONS.accuracy.a],
-    links: [{ label: "See the math", href: "/#how-it-works" }],
+    links: [{ label: "See the math", href: "/about#how-it-works" }],
     next: ["does-ai-make-up-the-numbers", "where-does-the-data-come-from", "is-this-an-appraisal"],
   },
   {

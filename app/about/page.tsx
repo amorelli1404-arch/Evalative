@@ -1,17 +1,16 @@
 import type { Metadata } from "next";
-import Image from "next/image";
 import Link from "next/link";
 import DashboardLink from "@/components/marketing/DashboardLink";
-import { DEFAULT_ASSUMPTIONS } from "../../lib/premiumTypes";
-import { PHOTOS } from "../../components/marketing/chapters/photos";
+import PartIntro from "../../components/marketing/chapters/PartIntro";
+import DashboardSample from "../../components/marketing/dashboard/DashboardSample";
 import DuskPhoto from "../../components/marketing/independence/DuskPhoto";
+import MethodScene from "../../components/marketing/method/MethodScene";
 import LineReveal from "../../components/marketing/motion/LineReveal";
 import StaggerRise from "../../components/marketing/motion/StaggerRise";
 import EveningPage, { EveningSection } from "../../components/marketing/page/EveningPage";
 import Proof from "../../components/marketing/page/about/Proof";
-import Seen from "../../components/marketing/page/about/Seen";
-import { dashboardHref, decisionHref } from "../../components/marketing/dashboard/links";
-import { StatusTag, buttonProps } from "../../components/marketing/ui";
+import { OPEN_DASHBOARD, dashboardHref, decisionHref } from "../../components/marketing/dashboard/links";
+import { buttonProps } from "../../components/marketing/ui";
 import "../../components/marketing/independence.css"; // .dusk, the photo behind the independence statement
 import "../../components/marketing/page/about.css";
 
@@ -24,7 +23,10 @@ import "../../components/marketing/page/about.css";
  * scarcity lines, and nothing about people (not confirmed by the founder).
  *
  *   a house at dusk   the promise
- *   dark ground       what it is, the questions it answers, how it works, demonstration cases
+ *   dark ground       what it is, the questions it answers
+ *   Los Angeles       how it works, with the sample home's numbers (#how-it-works)
+ *   a dining room     three pages of the sample dashboard (#dashboard)
+ *   dark ground       demonstration cases
  *   Long Beach        independence
  *   dark ground       what the numbers are
  *   the farmhouse     the way into the sample dashboard
@@ -44,23 +46,11 @@ const QUESTIONS: { question: string; answer: string; href: string; link: string 
   { question: "Should I refinance or keep my rate?", answer: "Refinancing means a new loan in place of the old one. Type in the rate and fees a lender offered you, and see which loan costs less.", href: decisionHref("refinance"), link: "Compare loans" },
 ];
 
-const STEPS = [
-  { title: "Give us the numbers", body: "The price, the loan, the rent and how long you plan to stay. Or start with our sample home." },
-  { title: "We do the math", body: "Loan payments, monthly costs, the rise in home prices and what a renovation brings back. We add it all up." },
-  { title: "You get a clear answer", body: "Which choice leaves you better off, why, and the one thing to do next. The full math is there if you want it." },
-];
-
 /** A heading appears together with the text under it, which is there from the start. */
 const IN_VIEW = "top 92%";
 
-const usd = (n: number) => `$${n.toLocaleString("en-US")}`;
-const { homeValue, monthlyRent, interestRatePercent } = DEFAULT_ASSUMPTIONS;
-/** The sample home's numbers, shown with the first step. */
-const NUMBERS = [
-  { k: "Home value", v: usd(homeValue) },
-  { k: "Rent a month", v: usd(monthlyRent) },
-  { k: "Mortgage rate", v: `${interestRatePercent}%` },
-];
+/** From a few roofs back to the whole city. */
+const PULL_BACK = { from: 2.2, origin: "44% 62%", settle: "-20%" };
 
 export default function AboutPage() {
   const dashboards = buttonProps("gold");
@@ -109,49 +99,29 @@ export default function AboutPage() {
             })}
           </StaggerRise>
         </section>
+      </div>
 
-        <section aria-labelledby="steps-title" className="wrap about-steps">
-          <div className="about-steps__text">
-            <h2 id="steps-title" className="title">
-              <LineReveal text="How it works" start={IN_VIEW} />
-            </h2>
-            <StaggerRise as="ol" role="list">
-              {STEPS.map((step, i) => (
-                <li key={step.title} data-rise="">
-                  <span aria-hidden="true" className="figure">
-                    {i + 1}
-                  </span>
-                  <div>
-                    <h3 className="title title--sm">{step.title}</h3>
-                    <p>{step.body}</p>
-                    {i === 0 ? (
-                      <div className="about-numbers">
-                        <dl>
-                          {NUMBERS.map((n) => (
-                            <div key={n.k}>
-                              <dt>{n.k}</dt>
-                              <dd>{n.v}</dd>
-                            </div>
-                          ))}
-                        </dl>
-                        <StatusTag tone="sample" onDark />
-                      </div>
-                    ) : null}
-                  </div>
-                </li>
-              ))}
-            </StaggerRise>
+      <EveningSection id="how-it-works" hour="night" photo="city" zoom={PULL_BACK} labelledBy="how-it-works-title">
+        <MethodScene />
+      </EveningSection>
+
+      <EveningSection id="dashboard" hour="blue" photo="living" labelledBy="dashboard-title">
+        <div className="board-view">
+          <div className="wrap board-view__open">
+            <PartIntro
+              id="dashboard"
+              name="See your dashboard"
+              text="A dashboard keeps it all in one place: your answer, your monthly costs, and a report you can print."
+              className="board-view__intro"
+            />
           </div>
-          <Seen share={0.2} className="about-steps__photo">
-            <figure>
-              <div>
-                <Image src={PHOTOS.kitchen.mobile.src} alt="" fill quality={70} sizes="(min-width: 1024px) 42vw, 92vw" />
-              </div>
-              <figcaption>Illustrative photo, not the sample home</figcaption>
-            </figure>
-          </Seen>
-        </section>
+          <div className="wrap">
+            <DashboardSample />
+          </div>
+        </div>
+      </EveningSection>
 
+      <div data-hour="late" data-theme="ink" className="chapter mk-focus-dark about-ground about-ground--proof">
         <Proof />
       </div>
 
@@ -194,7 +164,7 @@ export default function AboutPage() {
             </p>
             <div className="about-end__ways">
               <DashboardLink href={dashboardHref()} {...dashboards}>
-                <span>Open the sample dashboard</span>
+                <span>{OPEN_DASHBOARD}</span>
               </DashboardLink>
               <Link href="/pricing" className="text-link">
                 See plans

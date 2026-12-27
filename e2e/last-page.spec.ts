@@ -130,11 +130,11 @@ test("a footer link to a place on the page takes the keyboard there", async ({ p
   }
 });
 
-test("it says that the house is not the sample home, and its button opens the sample dashboard", async ({ page }) => {
+test("it says that the house is not the sample home, and its button opens the dashboard", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   await toLast(page);
   await expect(page.locator(".last__ask")).toContainText("Photo: Essex, Massachusetts, not the sample home");
-  await page.locator(".last__ask").getByRole("link", { name: "Open the sample dashboard" }).click();
+  await page.locator(".last__ask").getByRole("link", { name: "Open the dashboard" }).click();
   await expect(page).toHaveURL(/\/demo-dashboard-max\?view=capital_decision/);
 });
 

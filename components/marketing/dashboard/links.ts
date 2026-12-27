@@ -7,6 +7,9 @@ import type { DecisionChoice } from "../../../lib/viewUrl";
 
 export type DashboardViewId = "capital_decision" | "financial" | "renovation";
 
+/** What every button that goes there says, so that one always knows where it leads. */
+export const OPEN_DASHBOARD = "Open the dashboard";
+
 /** One page of the sample dashboard. It has everything Pro has too, so every link opens Max. Without a view it asks what one wants to decide. */
 export const dashboardHref = (view: DashboardViewId | "export" = "capital_decision") => `/demo-dashboard-max?view=${view}`;
 

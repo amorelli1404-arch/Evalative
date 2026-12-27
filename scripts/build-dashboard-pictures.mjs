@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // scripts/build-dashboard-pictures.mjs
 //
-// Photographs the sample dashboard for chapter 04 of the homepage
+// Photographs the sample dashboard for "See your dashboard" on /about
 // (components/marketing/dashboard/DashboardSample.tsx). The pictures are the
 // real pages with their real figures: nothing is drawn or typed in here.
 //

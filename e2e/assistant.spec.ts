@@ -1,6 +1,6 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
-import { expect, isMobileProject, scrollToY, test } from "./fixtures";
+import { CHAPTER_IDS, expect, isMobileProject, scrollToY, test } from "./fixtures";
 
 // The assistant: ready answers to the questions people ask, and a walk through the homepage.
 // Nothing that is typed may leave the browser, and its button may not lie over anything to press.
@@ -81,20 +81,20 @@ test("the keyboard opens it, Escape closes it and comes back to where it was", a
   await expect(corner(page)).toBeFocused();
 });
 
-test("the walk goes through all seven chapters and hands over to the dashboard's guide", async ({ page }) => {
+test("the walk goes through all chapters and hands over to the dashboard's guide", async ({ page }) => {
   await page.goto("/about");
   await openIt(page);
   await page.getByRole("link", { name: "Show me around" }).click();
   const card = page.getByRole("region", { name: "Guided walk" });
-  await expect(card).toContainText("Step 1 of 7", { timeout: 15_000 });
+  await expect(card).toContainText(`Step 1 of ${CHAPTER_IDS.length}`, { timeout: 15_000 });
   await expect(page).toHaveURL(/\/$/);
-  for (let step = 2; step <= 7; step++) {
+  for (let step = 2; step <= CHAPTER_IDS.length; step++) {
     await card.getByRole("button", { name: "Next" }).click();
-    await expect(card).toContainText(`Step ${step} of 7`);
+    await expect(card).toContainText(`Step ${step} of ${CHAPTER_IDS.length}`);
   }
-  await expect(page.locator("#faq")).toBeInViewport({ timeout: 15_000 });
+  await expect(page.locator("#pricing-title")).toBeInViewport({ timeout: 15_000 });
   await card.getByRole("button", { name: "Back" }).click();
-  await expect(card).toContainText("Step 6 of 7");
+  await expect(card).toContainText(`Step ${CHAPTER_IDS.length - 1} of ${CHAPTER_IDS.length}`);
   await card.getByRole("button", { name: "Next" }).click();
   await card.getByRole("link", { name: "Open the dashboard" }).click();
   await expect(page).toHaveURL(/\/demo-dashboard-max/);
@@ -168,9 +168,9 @@ test("on a small and on a low screen the whole window can be reached", async ({ 
 
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
-  test("the link on the cover leads to the FAQ, and there is no dead button", async ({ page }) => {
+  test("the link under the questions leads to the FAQ, and there is no dead button", async ({ page }) => {
     await page.goto("/");
     await expect(corner(page)).toHaveCount(0);
-    await expect(page.locator(".cover-ask")).toHaveAttribute("href", "/faq");
+    await expect(page.locator("#faq").getByRole("link", { name: "Ask a question" })).toHaveAttribute("href", "/faq");
   });
 });

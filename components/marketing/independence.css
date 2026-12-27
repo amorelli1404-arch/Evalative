@@ -1,8 +1,9 @@
 /* Chapter 01 "About Evalative" (chapters/ChIndependence.tsx).
 
-   .stand     the opening screen: Long Beach at dusk, the statement, three facts
-   .weighs    on the ground below it: what Evalative is for, and what holds for
-              every answer (ValueProps.tsx)
+   .stand     the opening screen: Long Beach at dusk, what Evalative does, three facts
+   .weighs    on the ground below it, one heading each: what it is for and for
+              whom (ValueProps.tsx), .ways the three steps (independence/Steps.tsx),
+              .trust what holds for every answer (independence/Trust.tsx)
    .compare   the comparison, in a fold (ComparisonMatrix.tsx)
 
    The heading and the table keep one set of columns: names from 0, lines from
@@ -77,21 +78,11 @@
   font-size: var(--words);
   line-height: 0.96;
 }
-/* The facts below show it. (The size keeps its hidden lines out of measurements of the page's text.) */
 .stand__intro > .lede {
-  position: absolute;
-  overflow: hidden;
-  width: 1px;
-  height: 1px;
-  margin: 0;
-  clip: rect(0 0 0 0);
-  font-size: 1px;
-  white-space: nowrap;
-}
-/* The button. In the source it comes before the statement, to the eye after it. */
-.stand__intro > div {
-  order: 1;
-  margin-top: 26px;
+  max-width: 44em;
+  margin-top: 20px;
+  text-wrap: pretty;
+  color: var(--light);
 }
 
 /* ---- Three facts ------------------------------------------------------------ */
@@ -186,22 +177,6 @@
     -webkit-mask-image: linear-gradient(180deg, transparent, #000 calc(var(--rise) + 10px));
     mask-image: linear-gradient(180deg, transparent, #000 calc(var(--rise) + 10px));
   }
-  .stand__intro {
-    grid-template-columns: minmax(0, 1fr) auto;
-    column-gap: 48px;
-  }
-  .stand__intro > :is(h2, h3) {
-    grid-column: 1;
-  }
-  /* The button stands on the line of the statement's last words, at the right edge of the page. */
-  .stand__intro > div {
-    grid-area: 2 / 2;
-    align-self: end;
-    margin: 0 0 calc(var(--words) * 0.2);
-  }
-  .stand__intro .stand__words {
-    grid-row: 2;
-  }
   .facts {
     margin-top: 40px;
   }
@@ -294,6 +269,84 @@
   }
 }
 
+/* A sentence and a link beside a heading. */
+.ind-head__aside {
+  margin-top: 18px;
+}
+.ind-head__aside .lede {
+  margin: 0;
+}
+@media (min-width: 1180px) {
+  .ind-head__aside {
+    margin: 0 0 4px;
+    padding-left: var(--in);
+  }
+  .ind-head__aside .lede {
+    margin: 0;
+    padding-left: 0;
+  }
+}
+.weighs > * + * {
+  margin-top: clamp(72px, 8.4vw, 124px);
+}
+
+/* The three steps, in one row like the points below them. */
+.ways {
+  scroll-margin-top: 28px; /* a link to it: the heading clear of the menu */
+}
+.ways__list {
+  margin: clamp(30px, 3.6vw, 48px) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ways__list li {
+  position: relative;
+  padding: 20px 0 22px 56px;
+  border-top: 1px solid var(--line);
+}
+.ways__no {
+  position: absolute;
+  top: 22px;
+  left: 0;
+  font-size: 2.5rem;
+  line-height: 0.86;
+  color: var(--gold-text);
+}
+.ways__list p {
+  max-width: 34em;
+  margin-top: 10px;
+  font-size: 17px;
+  line-height: 1.6;
+  text-wrap: pretty;
+  color: var(--soft);
+}
+@media (min-width: 768px) {
+  .ways__list {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    border-top: 1px solid var(--line);
+  }
+  .ways__list li {
+    padding: 26px clamp(18px, 2vw, 30px) 8px;
+    border-top: 0;
+  }
+  .ways__list li + li {
+    border-left: 1px solid var(--line);
+  }
+  .ways__list li:first-child {
+    padding-left: 0;
+  }
+  .ways__no {
+    position: static;
+    display: block;
+    margin-bottom: 20px;
+    font-size: 3.25rem;
+  }
+}
+.trust__more {
+  margin-top: 18px;
+}
+
 /* What holds for every answer, in one row. */
 .points {
   margin: clamp(30px, 3.6vw, 48px) 0 0;
@@ -328,27 +381,8 @@
 }
 
 /* ---- The comparison ---------------------------------------------------------------- */
-/* Its line is a question's line (faq.css). */
 .compare .fold {
   scroll-margin-top: 24px; /* a link to it arrives while the block still has its last 24px to rise */
-  border-block: 1px solid var(--line);
-}
-.compare .fold > summary {
-  min-height: 72px;
-  padding-block: 14px 16px;
-}
-.compare .fold__label {
-  font-family: var(--letters);
-  font-size: clamp(1.75rem, 1.6rem + 0.45vw, 2.0625rem);
-  font-weight: 500;
-  line-height: 1.12;
-  letter-spacing: -0.006em;
-  text-wrap: balance;
-}
-.compare .qa__mark {
-  width: 20px;
-  height: 20px;
-  margin-right: 4px;
 }
 .compare .fold__inside {
   padding-block: 4px 24px;

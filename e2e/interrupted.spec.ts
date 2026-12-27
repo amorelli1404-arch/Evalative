@@ -24,8 +24,8 @@ test("a press while the wheel still glides takes one there", async ({ page }, in
   await turnAndPress("#top a", "See a sample answer");
   await expect.poll(() => cardTop(page), { timeout: 6000 }).toBe(88);
 
-  await scrollElementToTop(page, ".board-sheet__foot", 300);
-  await turnAndPress("#dashboard button", "See a sample answer");
+  await scrollElementToTop(page, ".tiers", 300);
+  await turnAndPress("#pricing .tiers a", "See a sample answer");
   await expect.poll(() => cardTop(page), { timeout: 6000 }).toBe(88);
 });
 
@@ -303,23 +303,25 @@ for (const path of ["/", "/about", "/pricing"]) {
   });
 }
 
+// Whatever changes the page's height moves the photos below it, which are still on their way to their size.
 for (const part of ["a closed sample answer", "opened plan details"] as const) {
-  test(`${part}: the photo of chapter 6 follows at once, also for somebody who scrolls straight on`, async ({ page }) => {
-    await page.goto("/?decision=sell_vs_rent#demo", { waitUntil: "load" });
-    await ready(page);
+  test(`${part}: the next photo follows at once, also for somebody who scrolls straight on`, async ({ page }) => {
     const answer = part === "a closed sample answer";
+    await page.goto(answer ? "/?decision=sell_vs_rent#demo" : "/pricing", { waitUntil: "load" });
+    if (answer) await ready(page);
+    const next = answer ? "#pricing" : ".pricing-end";
     if (answer) await page.locator("[data-demo-card]").getByText("Show the math").click();
-    await scrollElementToTop(page, answer ? "#demo" : "#pricing", 88, 600);
+    await scrollElementToTop(page, answer ? "#demo" : ".pricing-detail__plans", 88, 600);
     await page.waitForTimeout(1500); // opened, measured, at rest
-    const zoom = await page.evaluate(async (answer) => {
+    const zoom = await page.evaluate(async ({ answer, next }) => {
       const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
-      const scene = document.querySelector<HTMLElement>("#how-it-works")!;
+      const scene = document.querySelector<HTMLElement>(next)!;
       const photo = scene.querySelector(".chapter-backdrop__frame > div")!;
       const top = () => scene.getBoundingClientRect().top + window.scrollY;
       const before = top();
       const press = answer
         ? [Array.from(document.querySelectorAll<HTMLElement>("#demo button")).find((el) => el.textContent?.trim() === "Start over")!]
-        : Array.from(document.querySelectorAll<HTMLElement>("#pricing details:not([open]) > summary"));
+        : Array.from(document.querySelectorAll<HTMLElement>(".pricing-detail__plans details:not([open]) > summary"));
       press.forEach((el) => el.click());
       // Never at rest: a finger that keeps flicking.
       const roll = async (ms: number, to: () => number) => {
@@ -336,16 +338,17 @@ for (const part of ["a closed sample answer", "opened plan details"] as const) {
       const underway = now();
       await wait(1500); // at rest: everything has been measured again
       return { moved: Math.abs(top() - before), underway, rested: now() };
-    }, answer);
+    }, { answer, next });
     expect(zoom.moved).toBeGreaterThan(200); // the chapter really stands elsewhere
-    expect(zoom.rested).toBeGreaterThan(1.05); // in the middle of its way
+    expect(zoom.rested).toBeGreaterThan(1.03); // in the middle of its way, from 1.1 to 1
+    expect(zoom.rested).toBeLessThan(1.09);
     // What it should be: another width has the browser measure everything afresh.
     const { width, height } = page.viewportSize()!;
     await page.setViewportSize({ width: width - 2, height });
     await page.waitForTimeout(1000);
-    await scrollElementToTop(page, "#how-it-works", height * 0.5, 800);
-    const right = await page.locator("#how-it-works .chapter-backdrop__frame > div").evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).a);
-    expect(Math.abs(zoom.underway - right), JSON.stringify({ ...zoom, right })).toBeLessThan(0.05);
-    expect(Math.abs(zoom.rested - right), JSON.stringify({ ...zoom, right })).toBeLessThan(0.05);
+    await scrollElementToTop(page, next, height * 0.5, 800);
+    const right = await page.locator(`${next} .chapter-backdrop__frame > div`).first().evaluate((el) => new DOMMatrixReadOnly(getComputedStyle(el).transform).a);
+    expect(Math.abs(zoom.underway - right), JSON.stringify({ ...zoom, right })).toBeLessThan(0.01);
+    expect(Math.abs(zoom.rested - right), JSON.stringify({ ...zoom, right })).toBeLessThan(0.01);
   });
 }

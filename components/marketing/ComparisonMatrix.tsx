@@ -1,6 +1,8 @@
 "use client";
 
 import { useRef } from "react";
+import DashboardLink from "./DashboardLink";
+import { OPEN_DASHBOARD, dashboardHref } from "./dashboard/links";
 import Fold from "./closing/Fold";
 import { useFolds } from "./closing/useFolds";
 import { useLinkedFold } from "./closing/useLinkedFold";
@@ -12,7 +14,7 @@ import "./independence.css";
  * components/marketing/ComparisonMatrix.tsx
  *
  * The comparison inside chapter 01 "About Evalative", folded: the heading above
- * it (ValueProps.tsx) says the same in one line. The fold has the id `compare`,
+ * the chapter's second part (ValueProps.tsx) says the same in one line. The fold has the id `compare`,
  * and a link to it opens it. Its "How it's paid for" row is the bridge from
  * the independence statement.
  *
@@ -87,9 +89,9 @@ function Versus() {
         <StatusTag tone="sample" onDark>
           The dashboard opens with a sample home. You can type in your own numbers.
         </StatusTag>
-        <a href="#dashboard" className="text-link">
-          See the dashboard
-        </a>
+        <DashboardLink href={dashboardHref()} className="text-link">
+          {OPEN_DASHBOARD}
+        </DashboardLink>
       </div>
     </>
   );
@@ -104,7 +106,7 @@ export default function ComparisonMatrix() {
   return (
     <div ref={rootRef} className="compare">
       <div data-rise="">
-        <Fold id={NAMES[0]} label="Compare with a free estimate">
+        <Fold id={NAMES[0]} className="fold--large" label="Compare with a free estimate">
           <Versus />
         </Fold>
       </div>

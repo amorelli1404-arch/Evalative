@@ -2,11 +2,10 @@ import { expect, isMobileProject, test } from "./fixtures";
 
 // People who change their browser: larger text, a page at 400%, high contrast, paper, no scripts.
 
-test("larger browser text: chapter 6 stands still only while its words fit the window", async ({ page }, info) => {
+test("larger browser text: the steps on /about stand still only while its words fit the window", async ({ page }, info) => {
   test.skip(isMobileProject(info), "the scene stands still on desktop only");
   await page.setViewportSize({ width: 1440, height: 900 });
-  await page.goto("/");
-  await expect(page.locator(".cover-act[data-stays]")).toBeAttached();
+  await page.goto("/about", { waitUntil: "load" });
   const scene = page.locator(".method-scene");
   await expect(scene).toHaveCSS("position", "sticky");
   await expect(page.locator(".method-step__title button")).toHaveCount(3);
@@ -64,8 +63,7 @@ test("larger browser text: the questions stay inside their photos", async ({ pag
 
 test("a page at 400%: the dashboard's sheet fits the window, with its tabs and its button", async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 256 });
-  await page.goto("/");
-  await expect(page.locator(".cover-act[data-stays]")).toBeAttached();
+  await page.goto("/about", { waitUntil: "load" });
   const sheet = page.locator(".board-sheet");
   await sheet.scrollIntoViewIfNeeded();
   const over = await sheet.evaluate((el) =>
@@ -74,7 +72,7 @@ test("a page at 400%: the dashboard's sheet fits the window, with its tabs and i
       .map((part) => part.outerHTML.slice(0, 80)),
   );
   expect(over).toEqual([]);
-  await expect(sheet.getByRole("link", { name: "Open the sample dashboard" })).toBeVisible();
+  await expect(sheet.getByRole("link", { name: "Open the dashboard" })).toBeVisible();
 });
 
 test("on paper every billing answer is open", async ({ page, browserName }) => {
