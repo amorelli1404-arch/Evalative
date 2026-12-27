@@ -26,7 +26,7 @@ export default function DashboardError({ error, reset }: DashboardErrorProps) {
         <h1 className="mb-6" style={{ fontFamily: FONT_FAMILY.display, fontWeight: 500, fontSize: "2rem", lineHeight: 1.1, color: COLORS.ink }}>
           The workspace could not be displayed.
         </h1>
-        <ErrorState message="Something went wrong while opening the property workspace. What you saved is still there." onRetry={reset} />
+        <ErrorState message="Something went wrong while opening your workspace. What you saved is still there." onRetry={reset} />
         <p className="mt-8 text-sm" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           If it keeps happening,{" "}
           <a href="/" className="ws-link" style={{ color: COLORS.ink }}>return to the home page</a>

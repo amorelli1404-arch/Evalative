@@ -12,10 +12,10 @@ import SampleDashboard from "./SampleDashboard";
  * address for the account service there is nothing to look up, so it is the
  * public sample.
  *
- * The paid plan is not on sale, so a free account opens the full dashboard
- * (app/pricing). How many properties it can look up is the service's own rule: one
- * without a plan (evalative-backend, users.max_properties). When the plan goes
- * on sale, this is the place that decides what a free account opens.
+ * Nothing is bought on the site, so every account opens the full dashboard. How
+ * many properties it can look up is the service's own rule: one without a plan
+ * (evalative-backend, users.max_properties). This is the place that decides
+ * what an account without a plan opens.
  */
 export default function DashboardWithoutPlan() {
   if (!isApiConfigured()) return <SampleDashboard />;

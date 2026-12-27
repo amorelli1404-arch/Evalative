@@ -13,13 +13,15 @@
 import Link from "next/link";
 import { useEffect, useState, type CSSProperties } from "react";
 import { SignedIn, SignedOut, SignInButton, UserButton, useAuth } from "@clerk/nextjs";
+import { BOOK_DEMO } from "../../lib/plan";
 import BrandWordmark from "../BrandWordmark";
 import { Icon } from "./workspace/icons";
 import { COLORS, TYPE } from "./theme";
 import { UPDATES_ANCHOR } from "./UpdatesPanel";
 import { useNotificationsSource } from "./usePropertyData";
 
-const LINK_STYLE: CSSProperties = { ...TYPE.body, color: COLORS.inkMuted };
+const LOG_IN_STYLE: CSSProperties = { ...TYPE.body, color: COLORS.inkMuted };
+const DEMO_STYLE: CSSProperties = { ...TYPE.body, color: COLORS.ink, fontWeight: 600 };
 
 /** Two seconds or so, for a page that is still loading. */
 const UPDATES_WAIT_FRAMES = 120;
@@ -142,10 +144,10 @@ export default function WorkspaceTopBar({ workspace }: { workspace?: WorkspaceCo
         {workspace && !workspace.isAnalyzeOnPage && <AnalyzeButton onClick={workspace.onAnalyze} isQuiet={workspace.isQuiet} className="hidden lg:inline-flex" />}
         <div className="ml-auto flex items-center gap-1 min-[380px]:gap-2 sm:gap-5">
           <nav aria-label="Account" className="flex items-center gap-1 min-[380px]:gap-2 sm:gap-4">
-            <Link href="/pricing" className="ws-link" style={LINK_STYLE}>Plans</Link>
             <SignedOut>
+              <Link href={BOOK_DEMO.href} className="ws-secondary inline-flex h-11 shrink-0 items-center px-3 sm:px-4 whitespace-nowrap" style={DEMO_STYLE}>{BOOK_DEMO.label}</Link>
               <SignInButton mode="modal">
-                <button type="button" className="ws-link" style={{ ...TYPE.body, color: COLORS.ink }}>Sign in</button>
+                <button type="button" className="ws-link min-h-[44px] whitespace-nowrap" style={LOG_IN_STYLE}>Log in</button>
               </SignInButton>
             </SignedOut>
             <SignedIn>

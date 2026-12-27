@@ -14,10 +14,11 @@
 // without JS, it is never there.
 
 import { getImageProps } from "next/image";
-import DashboardLink from "../DashboardLink";
+import Link from "next/link";
 import { useRef, type MouseEvent } from "react";
+import { BOOK_DEMO, PLAN_LINE, SEE_SAMPLE } from "../../../lib/plan";
 import { useSeen } from "../cards/useSeen";
-import type { ChapterDef } from "../chapters/chapters";
+import DashboardLink from "../DashboardLink";
 import Footer from "../Footer";
 import { isModifiedClick, scrollToChapter } from "../ProgressRail";
 import { buttonProps } from "../ui";
@@ -44,8 +45,9 @@ function House() {
   );
 }
 
-export default function LastPage({ cta }: { cta: ChapterDef["cta"] }) {
+export default function LastPage() {
   const primary = buttonProps("gold");
+  const second = buttonProps("outlineDark");
 
   /** The footer's links to a place on this page take the focus there, as the header's do. In the capture phase: next/link must not have gone there yet. */
   const follow = (event: MouseEvent<HTMLDivElement>) => {
@@ -59,17 +61,18 @@ export default function LastPage({ cta }: { cta: ChapterDef["cta"] }) {
         <House />
         <div className="wrap">
           <h2 id="closing-title" className="title">
-            Know the numbers before you decide.
+            Take a clear price to your next listing appointment.
           </h2>
           <div className="last__way">
-            {cta?.href ? (
-              <DashboardLink href={cta.href} className={primary.className} style={primary.style}>
-                <span>{cta.label}</span>
-              </DashboardLink>
-            ) : null}
-            <div>
-              <p>No account or credit card needed.</p>
-              <p className="last__place">Photo: Essex, Massachusetts, not the sample home</p>
+            <Link href={BOOK_DEMO.href} className={primary.className} style={primary.style}>
+              <span>{BOOK_DEMO.label}</span>
+            </Link>
+            <DashboardLink href={SEE_SAMPLE.href} className={second.className} style={second.style}>
+              <span>{SEE_SAMPLE.label}</span>
+            </DashboardLink>
+            <div className="last__small">
+              <p>{PLAN_LINE}.</p>
+              <p className="last__place">Photo: Essex, Massachusetts</p>
             </div>
           </div>
         </div>

@@ -1,51 +1,37 @@
 import { existsSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { dashboardHref, decisionHref, pictureHref } from "../components/marketing/dashboard/links";
-import { DASHBOARD_VIEWS, MONTHLY_COST, PICTURE_SIZES, pictureSrc } from "../components/marketing/dashboard/views";
+import { dashboardHref } from "../components/marketing/dashboard/links";
+import { DASHBOARD_VIEWS, PICTURE_SIZES, pictureSrc } from "../components/marketing/dashboard/views";
 import PICTURES from "../components/marketing/dashboard/pictures.json";
-import { SAMPLES } from "./marketingSamples";
+import { SAMPLE_VALUATION } from "./marketingValuation";
 
-// The homepage's dashboard sample: a visitor can add it up.
+// The pages of the sample dashboard on the homepage: the words agree with the pictures.
 
-const dollars = (text: string) => Number(text.replace(/[$,]/g, ""));
+/** The figures read in each wide picture (scripts/build-dashboard-pictures.mjs). */
+const inPicture: Record<string, readonly string[]> = PICTURES;
 
 describe("the sample dashboard on the homepage", () => {
-  it("names the engine's own figures beside the pictures", () => {
-    const text = Object.fromEntries(DASHBOARD_VIEWS.map((view) => [view.id, view.text]));
-    expect(text.capital_decision).toContain(SAMPLES.rent_vs_buy.number.replace("+", ""));
-    expect(text.financial).toContain(MONTHLY_COST);
-  });
-
-  it("explains the largest figure of the costs picture: what is left after the rent", () => {
-    const amounts = DASHBOARD_VIEWS.find((view) => view.id === "financial")!.text.match(/\$[\d,]+/g) ?? [];
-    const [cost, rent, left] = amounts.map(dollars);
-    expect(amounts).toHaveLength(3);
-    expect(Math.abs(rent - cost)).toBe(left);
+  it("names the sample valuation's own figures", () => {
+    const { text } = DASHBOARD_VIEWS.find(({ id }) => id === "valuations")!;
+    expect(text.match(/\$[\d,]*\d/g)).toEqual([SAMPLE_VALUATION.low, SAMPLE_VALUATION.high, SAMPLE_VALUATION.midpoint]);
   });
 
   it("names only figures that can be read in the pictures", () => {
-    for (const view of DASHBOARD_VIEWS) {
-      for (const figure of view.text.match(/\$[\d,]+/g) ?? []) expect(PICTURES[view.id], `${figure} on ${view.id}`).toContain(figure);
+    for (const { id, text } of DASHBOARD_VIEWS) {
+      expect(inPicture[id], id).not.toHaveLength(0);
+      for (const figure of text.match(/\$[\d,]*\d/g) ?? []) expect(inPicture[id], `${figure} on ${id}`).toContain(figure);
     }
   });
 
   it("has a picture of every page in every size", () => {
-    for (const view of DASHBOARD_VIEWS) {
-      for (const size of PICTURE_SIZES) {
-        expect(existsSync(join(process.cwd(), "public", pictureSrc(view.id, size.name))), `${view.id} ${size.name}`).toBe(true);
-      }
+    for (const { id } of DASHBOARD_VIEWS) {
+      for (const { name } of PICTURE_SIZES) expect(existsSync(join(process.cwd(), "public", pictureSrc(id, name))), `${id} ${name}`).toBe(true);
     }
   });
 
-  it("opens the page a picture shows", () => {
-    expect(pictureHref("capital_decision")).toBe("/demo-dashboard-max?view=capital_decision&decision=all");
-    expect(pictureHref("renovation")).toBe("/demo-dashboard-max?view=renovation");
-  });
-
-  it("opens the sample dashboard on the page asked for, and on the question otherwise", () => {
-    expect(dashboardHref()).toBe("/demo-dashboard-max?view=capital_decision");
-    expect(dashboardHref("financial")).toBe("/demo-dashboard-max?view=financial");
-    expect(decisionHref("refinance")).toBe("/demo-dashboard-max?view=capital_decision&decision=refinance");
+  it("opens the page a picture shows, and the first page otherwise", () => {
+    expect(DASHBOARD_VIEWS.map(({ id }) => dashboardHref(id))).toEqual(["/sample-dashboard?view=valuations", "/sample-dashboard?view=listings", "/sample-dashboard?view=presentation"]);
+    expect(dashboardHref()).toBe("/sample-dashboard");
   });
 });

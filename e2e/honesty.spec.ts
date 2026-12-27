@@ -1,14 +1,14 @@
 import { CHAPTER_IDS, expect, scrollThrough, test } from "./fixtures";
 
 // T8: honesty checks on the homepage.
-test("figures are tagged, the flight is labelled, no false CTAs or photos", async ({ page }) => {
+test("figures are tagged, the photographers are named, no photo without a licence", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   await scrollThrough(page, 700, 40);
 
   for (const id of CHAPTER_IDS) {
-    if (id === "pricing") continue; // its figures are the plans' own prices
+    if (id === "pricing") continue; // its figure is the plan's own price
     const section = page.locator(`section#${id}`);
-    // "$0 in commissions" is what Evalative itself earns that way, not a figure about a home.
+    // "$0 of your commission" is what Evalative itself takes, not a figure about a home.
     const own = await section.locator(".facts").allInnerTexts();
     const text = own.reduce((rest, fact) => rest.replace(fact, ""), await section.innerText());
     if (!/\$\d|\d%/.test(text)) continue;
@@ -22,19 +22,6 @@ test("figures are tagged, the flight is labelled, no false CTAs or photos", asyn
       ),
     );
     expect(tagged, `chapter ${id} shows a figure without a Sample/Demo tag`).toBe(true);
-  }
-
-  // The flight goes through a demo home: it says so, and never claims somebody's real one.
-  const flight = await page.locator("section#flight").innerText();
-  expect(flight).toMatch(/demo home, demo prices/i);
-  expect(flight).not.toMatch(/\bdrone\b|\bscan\b|real home|American home/i);
-
-  // The waitlist endpoint is unset in this build: nothing invites a join.
-  const joins = page.getByRole("link", { name: /Join the (founding )?list|Join the waitlist/i }).or(page.getByRole("button", { name: /Join the (founding )?list|Join the waitlist/i }));
-  const n = await joins.count();
-  for (let i = 0; i < n; i++) {
-    const el = joins.nth(i);
-    if (await el.isVisible()) expect(await el.isEnabled()).toBe(false);
   }
 
   const footer = await page.locator("footer").innerText();

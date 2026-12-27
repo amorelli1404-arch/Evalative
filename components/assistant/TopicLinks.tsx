@@ -9,8 +9,9 @@
 
 import Link from "next/link";
 import type { MouseEvent } from "react";
-import { DECISION_PARAM, VIEW_PARAM } from "../../lib/viewUrl";
-import { isDashboard, leaveErrand, SAMPLE_DASHBOARD } from "./openAssistant";
+import { SEE_SAMPLE } from "../../lib/plan";
+import { VIEW_PARAM } from "../../lib/viewUrl";
+import { isDashboard, leaveErrand } from "./openAssistant";
 import type { TopicLink } from "./topics";
 
 interface TopicLinksProps {
@@ -63,9 +64,9 @@ export default function TopicLinks({ links, pathname, onWalk, onLeave }: TopicLi
       );
     }
     if ("view" in link) {
-      const query = `?${VIEW_PARAM}=${link.view}${link.decision ? `&${DECISION_PARAM}=${link.decision}` : ""}`;
+      const query = `?${VIEW_PARAM}=${link.view}`;
       const isHere = isDashboard(pathname);
-      const href = `${isHere ? pathname : SAMPLE_DASHBOARD}${query}`;
+      const href = `${isHere ? pathname : SEE_SAMPLE.href}${query}`;
       return (
         <Link
           href={href}
@@ -84,8 +85,8 @@ export default function TopicLinks({ links, pathname, onWalk, onLeave }: TopicLi
       );
     }
     const { href, label } = link;
-    // The flight is a page of its own, without the site's scripts; a mail address is no page at all.
-    if (href === "/flight" || href.startsWith("mailto:")) return <a href={href}>{label}</a>;
+    // A mail address is no page at all.
+    if (href.startsWith("mailto:")) return <a href={href}>{label}</a>;
     const hash = href.startsWith("/#") ? href.slice(2) : null;
     return (
       <Link

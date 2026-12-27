@@ -1,16 +1,16 @@
 // components/marketing/page/faq/questions.ts
 //
-// Every question on /faq, once, in its group. Answers must
-// agree with the homepage's (components/marketing/HomeFaq.tsx): short, plain and
-// about what one can do today. Nothing is promised for later, nothing promises
-// refund or cancellation terms, and nothing is charged today. Where an answer
-// depends on whether homes can be looked up by address, both wordings stand
-// here (lib/api/config.ts), the one for when they can first.
+// Every question on /faq, once, in its group. Answers must agree with the
+// homepage's (homeQuestions.ts): short, plain, spoken to the agent, and about
+// what the dashboard does today. Nothing is promised for later, and nothing
+// states refund or cancellation terms. Where an answer depends on whether
+// homes can be looked up by address, both wordings stand here
+// (lib/api/config.ts), the one for when they can first.
 //
-// The ids are addresses (/faq#can-i-export-a-report): do not rename them.
+// The ids are addresses (/faq#is-this-an-appraisal): do not rename them.
 
 import { whenServiceIsOn } from "../../../../lib/api/config";
-import { REPORT_PRICE } from "../../../../lib/offers";
+import { PLAN_LINE, PLAN_MAX_AGENTS, PLAN_NAME, PLAN_PRICE } from "../../../../lib/plan";
 
 export interface Question {
   id: string;
@@ -24,119 +24,110 @@ export interface Group {
   questions: Question[];
 }
 
-/** What each plan includes, in paragraphs: the help window shows them one by one. */
-export const PLANS_ANSWER: readonly string[] = [
-  `${whenServiceIsOn("Free answers one question at a time, and looks up one home by its address.", "Free answers one question at a time, for our sample home.")} Evalative Max ($19.99 a month) shows all the numbers behind a home: monthly costs and rental income, similar homes and neighborhood facts${whenServiceIsOn("", " (example figures)")}, a way to try out different numbers, a kitchen cost planner and a report to print.`,
-  `Evalative Max also compares four big decisions side by side, including refinancing (getting a new loan), and brings renovation costs up to date.${whenServiceIsOn(" Until Evalative Max opens, a free account opens the full dashboard for the one home it looks up.", "")}`,
-];
-
 export const GROUPS: Group[] = [
   {
-    id: "the-verdict",
-    label: "The answer",
+    id: "pricing-a-listing",
+    label: "Pricing a listing",
     questions: [
+      {
+        id: "how-does-a-valuation-work",
+        question: "How do I price a listing?",
+        answer:
+          "Enter the property, then the homes that sold nearby, by hand or from a CSV file. Adjust each sale for what makes it different. Evalative works out the value range and rates how strong the evidence is. You set three list prices, see what your client keeps at each one, and approve the valuation.",
+      },
       {
         id: "is-this-an-appraisal",
         question: "Is this an appraisal?",
         answer:
-          "No. It helps you compare your choices before you decide. It isn't an appraisal by a licensed appraiser, and a lender or a court won't accept it as one. It isn't financial, legal or tax advice either. Check big decisions with a licensed professional.",
+          "No. It is a comparative market analysis that you prepare from the sales you choose. It isn't made by a licensed appraiser, and a lender or a court won't accept it as an appraisal. Every report says so.",
       },
       {
         id: "how-accurate-is-it",
-        question: "How accurate is it?",
+        question: "How accurate is the value range?",
         answer:
-          "The math is exact, and you can check every line. The answer is still an estimate: it's as good as the numbers you put in, such as the rent or how fast home prices rise. We haven't tested our answers against real home sales, so we don't quote an accuracy figure.",
+          "The math is exact, and you can check every line. The range is still an estimate: it is as good as the sales you choose and the adjustments you make. We haven't tested it against final sale prices, so we don't quote an accuracy figure.",
       },
       {
         id: "does-ai-make-up-the-numbers",
         question: "Does AI make up the numbers?",
-        answer: "No. Every answer comes from formulas you can see. There's no AI in it.",
+        answer: whenServiceIsOn(
+          "No. The value range comes from the sales and adjustments you enter and formulas you can see. There's no AI in it. If you look up a property, you also see RentCast's own computer estimate, marked as an estimate.",
+          "No. The value range comes from the sales and adjustments you enter and formulas you can see. There's no AI in it.",
+        ),
       },
       {
-        id: "what-does-not-enough-data-mean",
-        question: "What does \u201cNeeds more information\u201d mean?",
+        id: "can-i-export-a-report",
+        question: "What can I give my client?",
         answer:
-          "A number we need was left blank, such as the home's value or the rent. The dashboard tells you which one to add. Numbers you haven't changed use our starting values, and the dashboard marks the ones you change.",
+          "A listing presentation with your agency's name and logo and your contact details. Once you approve a valuation, it shows the value range, the sales and adjustments behind it, your three list prices and, from the costs you enter, what your client keeps at each one. Print it, or save it as a PDF from your browser's print window. There are also an investor report, a property report and a client update.",
       },
     ],
   },
   {
     id: "the-data",
-    label: "Your numbers",
+    label: "Data and privacy",
     questions: [
       {
         id: "where-does-the-data-come-from",
-        question: "Where do the numbers come from?",
+        question: "Where do the comparable sales come from?",
         answer: whenServiceIsOn(
-          "For a home you add by its address, the value, the rent, the home's size, age and taxes, and the similar listings come from RentCast, a US property data company, and the neighborhood facts from public sources. Everything else comes from you or from published US averages, and the dashboard names the source. In the sample dashboard, the similar homes and neighborhood facts are examples.",
-          "From you, or from our sample home. The dashboard also uses some published US averages, such as renovation costs, and names the source. The similar homes and neighborhood facts you see are examples.",
+          "From you. Type them in, or import a CSV file you have the right to use, such as an export from your MLS. You can also look up a property by its address: the estimated value, the rent, the home's facts and the similar listings come from RentCast, a US property data company, and the neighborhood facts from public sources. Each account can keep a limited number of these properties, and the number of lookups is limited each month. The dashboard shows where each figure comes from.",
+          "From you. Type them in, or import a CSV file you have the right to use, such as an export from your MLS. Evalative doesn't look up addresses. The dashboard shows where each figure comes from.",
         ),
+      },
+      {
+        id: "is-evalative-connected-to-my-mls",
+        question: "Does Evalative connect to my MLS?",
+        answer: "No. You bring the sales as a CSV file or type them in. In a valuation, you confirm that you have the right to use them.",
       },
       {
         id: "what-will-you-do-with-my-address",
-        question: "What do you do with my address?",
+        question: "What do you do with an address I look up?",
         answer: whenServiceIsOn(
-          "We use it to look up that home. We send the address to RentCast, a US property data company, and the address or its map location to the U.S. Census Bureau. A flood map service run by FEMA or Esri gets the map location. None of them gets your name or email. The home stays in your account until you remove it. What you type into a sample dashboard stays on your own device.",
-          "Nothing. Evalative doesn't look up addresses. What you type into a sample dashboard stays on your own device. It is not sent to us.",
+          "We use it to look up that home. We send the address to RentCast, a US property data company, and the address or its map location to the U.S. Census Bureau. A flood map service run by FEMA or Esri gets the map location. None of them gets your name, your client's name or your email. The home is saved in your account until you remove it. In an agency's workspace your colleagues see it too, and it stays with the agency if you leave.",
+          "Nothing. Evalative doesn't look up addresses.",
         ),
       },
       {
-        id: "can-i-track-more-than-one-home",
-        question: "Can I compare more than one home?",
-        answer: whenServiceIsOn(
-          "Yes. In the dashboard, open My Properties, then All properties. You can save up to 12 homes, with your own numbers, and see them side by side in one table. Those are kept on your own device. A free account can also look up one home by its address, and that one is saved in your account.",
-          "Yes. In the dashboard, open My Properties, then All properties. You can save up to 12 homes, with your own numbers, and see them side by side in one table. They are kept on your own device.",
-        ),
-      },
-      {
-        id: "can-i-export-a-report",
-        question: "Can I print or save a report?",
-        answer:
-          "Yes. Open Reports in the sample dashboard, choose what to include, and print it. To keep a file, pick \u201cSave as PDF\u201d in your browser's print window.",
-      },
-      {
-        id: "when-is-refinance-coming",
-        question: "Can I compare a new loan with my current one?",
-        answer:
-          "Yes, in the dashboard. This is called refinancing. Type in what you still owe, your current rate, and the new rate and fees a lender offered you.",
+        id: "what-happens-in-the-sample-dashboard",
+        question: "What happens to what I type into the sample dashboard?",
+        answer: "It stays in your own browser. It isn't sent to us. The clients, listings and figures you find there are made up and marked as sample data. Once you add a client, listing or valuation of your own, you see your records instead.",
       },
     ],
   },
   {
-    id: "the-plans",
-    label: "Plans and money",
+    id: "the-plan",
+    label: "The plan",
     questions: [
       {
-        id: "what-will-free-and-max-include",
-        question: "What do Free and Evalative Max include?",
-        answer: PLANS_ANSWER.join(" "),
+        id: "what-does-it-cost",
+        question: "What does it cost?",
+        answer: `${PLAN_NAME} is ${PLAN_LINE}. Everything in the dashboard is included, and there is only this one plan.`,
       },
       {
-        id: "can-i-get-just-one-report",
-        question: "Can I get just one report?",
-        answer: `Yes. A one-time report covers one home and costs ${REPORT_PRICE}, with no subscription. You can't pay for it on this site: ask for one, and we'll reply by email.`,
+        id: "how-do-we-start",
+        question: "How do we start?",
+        answer: "Book a demo. Tell us about your agency, and we reply by email. You can't pay on this site, so nothing is charged when you ask.",
       },
       {
-        id: "is-there-a-plan-for-professionals",
-        question: "I'm a real estate professional. Is there a plan for me?",
-        answer:
-          "Yes, with custom pricing for agents, brokers, investors and teams. The dashboard already prints reports with your company name and contact details, and compares up to 12 saved properties. For team access or more properties, use Contact Sales.",
+        id: "can-i-try-it-first",
+        question: "Can I look around first?",
+        answer: "Yes. The sample dashboard opens without an account. It shows a made-up agency with its clients, listings and valuations, and you can type in your own figures.",
       },
       {
-        id: "can-i-pay-for-max-today",
-        question: "Do I have to pay today?",
-        answer: "No. Nothing is charged today, and you can't buy Evalative Max yet. You can open the sample dashboard for free, without an account.",
+        id: "how-many-agents",
+        question: "How many agents can use it?",
+        answer: `Up to ${PLAN_MAX_AGENTS} people in one agency, the owner included, for the same ${PLAN_PRICE} a month. Each agent has their own login, and everyone sees the same clients, listings and valuations.`,
       },
       {
         id: "what-about-cancellation-and-refunds",
         question: "What about cancellation and refunds?",
-        answer: "Nothing is charged today, so there's nothing to cancel or refund. You'll see the full terms before you ever pay.",
+        answer: "You see the full terms, including cancellation and refunds, before you pay anything.",
       },
       {
         id: "how-does-evalative-make-money",
         question: "How does Evalative make money?",
-        answer:
-          "We earn money only from our plans and reports, not from commissions or referral fees. We don't sell homes, loans or renovations. Nothing we earn depends on what you decide.",
+        answer: "From the plan, and nothing else. We take no share of your commission and no referral fees, and we don't sell homes or loans.",
       },
     ],
   },

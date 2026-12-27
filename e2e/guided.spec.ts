@@ -11,7 +11,7 @@ import { expect, isMobileProject, openFigures, test } from "./fixtures";
 
 // Today, and the advice for a seller: both answers side by side, and each of them in five parts.
 
-const DECISIONS = "/demo-dashboard-max?view=capital_decision";
+const DECISIONS = "/sample-dashboard?view=capital_decision";
 const content = (page: Page) => page.locator("#workspace-content");
 /** The title of the seller consultation: both of its answers side by side. */
 const bothAnswers = (page: Page) => content(page).getByRole("heading", { name: "Sell, rent out or renovate first?", exact: true });
@@ -48,7 +48,7 @@ test.beforeEach(async ({ page }) => {
 test("Today shows what needs attention, the pipeline and the recent work of the sample agency", async ({ page, context }) => {
   // The clients belong to an account, so the page waits for the log-in to say whose they are.
   await logInAs(context, { name: null });
-  await page.goto("/demo-dashboard-max?view=home", { waitUntil: "load" });
+  await page.goto("/sample-dashboard?view=home", { waitUntil: "load" });
   for (const name of ["What needs attention", "Listing pipeline", "Recent clients", "Recent properties"]) await expect(content(page).getByRole("heading", { name, exact: true })).toBeVisible();
   await expect(content(page).getByText("Sample data", { exact: true }).first()).toBeVisible();
   await expect(content(page).getByRole("button", { name: "Analyze a property" }).locator("visible=true")).toHaveCount(1);
@@ -186,7 +186,7 @@ test("where figures come from can be looked up beside them", async ({ page }) =>
 
 test("a link to a part that is folded away opens it", async ({ page }) => {
   for (const [view, id] of [["metrics", "view-real-metrics"], ["scenario", "view-what-if"], ["dynamic_renovation", "view-cost-adjusted"], ["setbacks", "view-setbacks"], ["rent_trend", "view-rent-trend"], ["saved_scenarios", "view-scenario-comparison"]]) {
-    await page.goto(`/demo-dashboard-max?view=${view}`, { waitUntil: "load" });
+    await page.goto(`/sample-dashboard?view=${view}`, { waitUntil: "load" });
     await expect(page.locator(`#${id}`)).toHaveAttribute("open", "");
     await expect(page.locator(`#${id} > summary`)).toBeInViewport();
   }
@@ -211,7 +211,7 @@ test("the report can be printed from the sample, and says what it is", async ({ 
       (window as unknown as { printed: number }).printed += 1;
     };
   });
-  await page.goto("/demo-dashboard-max?view=export", { waitUntil: "load" });
+  await page.goto("/sample-dashboard?view=export", { waitUntil: "load" });
   const print = content(page).getByRole("button", { name: /print|PDF/i }).locator("visible=true").first();
   await expect(print).toBeEnabled();
   await print.click();
@@ -219,34 +219,14 @@ test("the report can be printed from the sample, and says what it is", async ({ 
   expect(await content(page).innerText()).toMatch(/sample/i);
 });
 
-test("the cover opens the dashboard on the seller consultation", async ({ page }) => {
-  await page.goto("/", { waitUntil: "load" });
-  await page.locator("#top").getByRole("link", { name: "Open the dashboard" }).click();
-  await expect(page).toHaveURL(/\/demo-dashboard-max\?view=capital_decision$/);
-  await expect(bothAnswers(page)).toBeVisible();
-});
-
-test("demonstration cases are marked as such, and agree with the dashboard they open", async ({ page }) => {
-  test.fixme(true, "The homepage still offers an answer the dashboard no longer has. Its pages are rewritten in Stage 6.");
-  await page.goto("/about", { waitUntil: "load" });
-  const proof = page.locator(".about-proof");
-  await expect(proof).toContainText("not customers");
-  await expect(proof.getByText("Example", { exact: true })).toHaveCount(2);
-  await expect(proof.getByText("Example report", { exact: true })).toHaveCount(1);
-  await expect(proof.locator("blockquote")).toHaveCount(0);
-  const stated = (await proof.locator(".about-proof__answer").first().innerText()).match(/About \$[\d,]+ ahead [^\n]+/)![0];
-  await proof.getByRole("link", { name: /^Open this example/ }).first().click();
-  await expect(difference(page)).toHaveText(stated.trim());
-});
-
 test.describe("reduced motion", () => {
   test.use({ contextOptions: { reducedMotion: "reduce" } });
   for (const [name, path] of [
-    ["Today", "/demo-dashboard-max"],
+    ["Today", "/sample-dashboard"],
     ["selling or renting out", `${DECISIONS}&decision=sell_vs_rent`],
     ["renovating", `${DECISIONS}&decision=renovate_vs_sell`],
     ["both seller answers", DECISIONS],
-    ["the inputs of the model", "/demo-dashboard-max?view=financial"],
+    ["the inputs of the model", "/sample-dashboard?view=financial"],
   ] as const) {
     test(`${name}: fits the screen, and axe finds nothing`, async ({ page, context }, info) => {
       await logInAs(context, { name: null });

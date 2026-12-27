@@ -3,11 +3,12 @@
    .about-open      a house at dusk, the page's name on its drive
    .about-ground    dark ground: the text between the photos
      .about-lead        what Evalative is
-     .about-questions   four questions, each a line between hairlines
-     .about-steps       the demo in three steps, beside one tall photo
-     .about-means       what the numbers are
-   .about-stand     Long Beach at dusk: independence
-   .about-end       the farmhouse: the way into the sample dashboard */
+     .about-questions   what one does with it, each a line between hairlines
+     .about-steps       how a price is built, beside one tall photo
+     .about-proof       how figures are treated, three rules side by side
+     .about-means       what Evalative is not
+   .about-stand     Long Beach at dusk: how Evalative earns money
+   .about-end       the farmhouse: the demo and the sample dashboard */
 
 .evening.evening-page .chapter:is(.about-open, .about-ground, .about-stand, .about-end) {
   --veil: 18 11 14; /* the ground (evening.css --ground), so every photo begins and ends in it */
@@ -64,7 +65,7 @@
   color: var(--soft);
 }
 
-/* ---- The questions -------------------------------------------------------------- */
+/* ---- What one does with it ------------------------------------------------------- */
 .about-questions {
   padding-top: clamp(96px, 11vw, 168px);
 }
@@ -189,7 +190,7 @@ html.motion-ok .about-steps__photo[data-seen] img {
   transition: transform 1.5s var(--ease-enter);
 }
 
-/* ---- Independence ------------------------------------------------------------------ */
+/* ---- How Evalative earns ------------------------------------------------------------ */
 .about-stand {
   display: flex;
   align-items: flex-end;
@@ -230,7 +231,7 @@ html.motion-ok .about-steps__photo[data-seen] img {
   text-wrap: pretty;
 }
 
-/* ---- What the numbers are ------------------------------------------------------------ */
+/* ---- What it is not ------------------------------------------------------------------- */
 .about-means {
   display: grid;
   gap: 20px 48px;
@@ -247,7 +248,7 @@ html.motion-ok .about-steps__photo[data-seen] img {
   color: var(--soft);
 }
 
-/* ---- Demonstration cases, and the words of real people once there are some ------------ */
+/* ---- How figures are treated ------------------------------------------------------------ */
 .about-proof {
   padding-bottom: clamp(88px, 10vw, 152px);
 }
@@ -267,15 +268,10 @@ html.motion-ok .about-steps__photo[data-seen] img {
   border-bottom: 1px solid var(--line);
 }
 .about-proof__cases li {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  padding-block: 26px 18px;
+  padding-block: 24px 26px;
   border-top: 1px solid var(--line);
 }
 .about-proof__cases h3 {
-  margin-top: 16px;
   font-size: 18px;
   font-weight: 600;
   line-height: 1.4;
@@ -288,48 +284,6 @@ html.motion-ok .about-steps__photo[data-seen] img {
   font-weight: 500;
   line-height: 1.6;
   text-wrap: pretty;
-  color: var(--soft);
-}
-.about-proof__cases .about-proof__answer {
-  font-weight: 600;
-  color: var(--light);
-}
-.about-proof__answer .figure {
-  display: block;
-  margin-bottom: 8px;
-  font-size: 2.5rem;
-  line-height: 1;
-  color: var(--gold-text);
-}
-.about-proof__cases .text-link {
-  margin-top: 8px;
-}
-/* The whole case is the link. */
-.about-proof__cases .text-link::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-}
-.about-words {
-  margin-top: clamp(32px, 4vw, 56px);
-}
-.about-words ul {
-  display: grid;
-  gap: 28px 48px;
-  margin: 24px 0 0;
-  padding: 0;
-  list-style: none;
-}
-.about-words blockquote {
-  max-width: 34em;
-  margin: 0;
-  font-size: 18px;
-  font-weight: 500;
-  line-height: 1.6;
-}
-.about-words figcaption {
-  margin-top: 10px;
-  font-size: 16px;
   color: var(--soft);
 }
 
@@ -383,7 +337,7 @@ html.motion-ok .about-steps__photo[data-seen] img {
     border-top: 1px solid var(--line);
   }
   .about-proof__cases li {
-    padding: 32px clamp(20px, 2.6vw, 40px) 24px;
+    padding: 28px clamp(20px, 2.6vw, 40px);
     border-top: 0;
     border-left: 1px solid var(--line);
   }
@@ -393,13 +347,6 @@ html.motion-ok .about-steps__photo[data-seen] img {
   }
   .about-proof__cases li:last-child {
     padding-right: 0;
-  }
-  /* The three links stand on one line. */
-  .about-proof__cases .text-link {
-    margin-top: auto;
-  }
-  .about-words ul {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 }
 @media (min-width: 1024px) {
@@ -417,7 +364,7 @@ html.motion-ok .about-steps__photo[data-seen] img {
   }
   .about-questions .text-link {
     justify-self: end;
-    min-width: 124px;
+    min-width: 192px; /* the longest of them, so that the lines of text stand in one column */
     justify-content: flex-end;
     white-space: nowrap;
   }

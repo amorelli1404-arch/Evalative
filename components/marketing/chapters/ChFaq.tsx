@@ -2,10 +2,9 @@
 
 // components/marketing/chapters/ChFaq.tsx
 //
-// Chapter 07 "FAQ", at night: from 1024px the name stands on the left (sticky)
+// Chapter "Questions", at night: from 1024px the name stands on the left (sticky)
 // beside the questions (HomeFaq.tsx). Its ground is the sky of the last page
-// (closing/LastPage.tsx), which follows without a seam and carries the
-// chapter's action (chapters.ts: ctaPlacement "end").
+// (closing/LastPage.tsx), which follows without a seam and has the button.
 
 import ChapterFrame from "./ChapterFrame";
 import ChapterIntro from "./ChapterIntro";

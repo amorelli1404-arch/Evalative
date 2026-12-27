@@ -1,9 +1,8 @@
-/* Chapter 7 "FAQ" on the homepage (chapters/ChFaq.tsx, HomeFaq.tsx). /faq shares
+/* The chapter "Questions" on the homepage (chapters/ChFaq.tsx, HomeFaq.tsx). /faq shares
    the list of questions (page/faq-page.css).
 
      .night-in   the name beside the questions
      .qa         questions between hairlines
-     .today      what one can do today, inside the first answer
      .fold       one thing that is a press away in another chapter (closing/Fold.tsx) */
 
 /* ---- The chapter ----------------------------------------------------------- */
@@ -159,44 +158,6 @@ html.motion-ok .qa[data-seen] > ul > li:nth-child(3) { transition-delay: 100ms; 
 html.motion-ok .qa[data-seen] > ul > li:nth-child(4) { transition-delay: 150ms; }
 html.motion-ok .qa[data-seen] > ul > li:nth-child(n + 5) { transition-delay: 200ms; }
 
-/* What one can do today. */
-.today {
-  display: grid;
-  gap: 0 56px;
-  padding: 6px 0 14px;
-}
-@media (min-width: 768px) {
-  .today {
-    grid-template-columns: 1fr 1fr;
-  }
-}
-.today li {
-  padding: 14px 0 16px;
-  border-top: 1px solid var(--qa-line);
-  font-size: 15px;
-  font-weight: 500;
-  line-height: 1.55;
-  color: var(--qa-soft);
-}
-.today li > b {
-  display: block;
-  margin-bottom: 2px;
-  font-size: 16px;
-  font-weight: 600;
-  color: var(--qa-fg);
-}
-.today li > a {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  margin-bottom: -10px;
-  font-weight: 600;
-  color: var(--qa-fg);
-  text-decoration: underline;
-  text-decoration-color: var(--qa-mark);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 5px;
-}
 @media (forced-colors: active) {
   .qa__mark::before,
   .qa__mark::after {

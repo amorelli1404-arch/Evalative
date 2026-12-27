@@ -2,10 +2,11 @@
 
 // components/marketing/independence/DuskPhoto.tsx
 //
-// Long Beach from the air at dusk, behind the opening screen of chapter 01.
+// Long Beach from the air at dusk, behind the opening screen of "For your
+// whole agency" (and on the page About).
 // The same <picture> as chapters/ChapterBackdrop.tsx (a 9:16 master below
 // aspect 3:4), but it belongs to one screen instead of the whole chapter: its
-// foot goes over into the ground the comparison stands on.
+// foot goes over into the ground the next lines stand on.
 //
 // Written by scripts/build-independence.py. Photo: Logan Voss, Unsplash.
 //

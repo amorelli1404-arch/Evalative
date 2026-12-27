@@ -12,12 +12,12 @@ test("rail hidden over the cover, tracks the active chapter, focuses headings", 
 
   await scrollIntoChapter(page, "dashboard", 300);
   await expect(rail.locator('a[href="#dashboard"]')).toHaveAttribute("aria-current", "location");
-  await expect(rail.locator('a[href="#dashboard"]')).toContainText("4");
+  await expect(rail.locator('a[href="#dashboard"]')).toContainText("02");
   await expect(rail).toHaveCSS("opacity", "1");
 
-  await rail.locator('a[href="#independence"]').click();
-  await expect(page).toHaveURL(/#independence$/);
-  await expect.poll(() => page.evaluate(() => document.activeElement?.id), { timeout: 8000 }).toBe("independence-title");
+  await rail.locator('a[href="#agency"]').click();
+  await expect(page).toHaveURL(/#agency$/);
+  await expect.poll(() => page.evaluate(() => document.activeElement?.id), { timeout: 8000 }).toBe("agency-title");
 });
 
 test("the rail never sits on the cover's headline or button", async ({ page }) => {
@@ -68,6 +68,6 @@ test("tab order: header, then the rail, then main", async ({ page, browserName }
   const lastRail = where.lastIndexOf("rail");
   const firstMain = where.indexOf("main");
   expect(firstRail).toBeGreaterThan(lastHeader);
-  expect(lastRail - firstRail + 1).toBe(7);
+  expect(lastRail - firstRail + 1).toBe(CHAPTER_IDS.length);
   expect(firstMain).toBeGreaterThan(lastRail);
 });

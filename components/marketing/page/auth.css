@@ -64,6 +64,9 @@ html:not(.js) .auth__form {
   text-wrap: pretty;
   color: var(--light); /* the lights of the city stand behind it */
 }
+.auth__note p + p {
+  margin-top: 8px;
+}
 .auth__note a {
   color: inherit;
 }

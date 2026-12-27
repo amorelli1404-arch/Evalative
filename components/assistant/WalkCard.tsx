@@ -10,19 +10,17 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
+import { PLAN_LINE, SEE_SAMPLE } from "../../lib/plan";
 import { CHAPTERS, type ChapterId } from "../marketing/chapters/chapters";
 import { flyTo } from "../marketing/light/scroll";
-import { SAMPLE_DASHBOARD } from "./openAssistant";
 
 /** What each stop is for. The names are the chapters' own. */
 const ABOUT: Record<ChapterId, string> = {
-  independence: "Who we are: a second opinion on your home. We take no commissions and no referral fees.",
-  pricing: "Two plans: Free and Evalative Max. Nothing is charged today, so you can try both.",
-  decisions: "Have a question about a home? Pick it here and see the answer for our sample home.",
-  dashboard: "This is the tool itself. It opens without an account, and you can type in your own numbers.",
-  flight: "A short flight through a 3D scan of a home. The prices on the furniture are samples.",
-  "how-it-works": "You give the numbers, we do the math, and you can see how each answer is made.",
-  faq: "The questions people ask most. For anything else, press the speech bubble.",
+  "how-it-works": "You bring the sales and give a reason for each adjustment. Evalative works out the value range.",
+  dashboard: "These are pages of the sample dashboard. It opens without an account, and you can type in your own figures.",
+  agency: "Your agents share clients, listings and valuations, and every report carries your agency's name and logo.",
+  pricing: `One plan: ${PLAN_LINE}. To start, book a demo.`,
+  faq: "The questions agents ask most. For anything else, press the speech bubble.",
 };
 
 export interface WalkCardProps {
@@ -73,8 +71,8 @@ export default function WalkCard({ onClose }: WalkCardProps) {
           </button>
         )}
         {isLast ? (
-          <Link href={SAMPLE_DASHBOARD} className="ask-main">
-            Open the dashboard
+          <Link href={SEE_SAMPLE.href} className="ask-main">
+            {SEE_SAMPLE.label}
           </Link>
         ) : (
           <button type="button" className="ask-main" onClick={() => setAt(at + 1)}>

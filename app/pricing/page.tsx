@@ -1,56 +1,55 @@
+import type { Metadata } from "next";
+import Link from "next/link";
 import DashboardLink from "../../components/marketing/DashboardLink";
-import BillingQuestions from "../../components/marketing/page/pricing/BillingQuestions";
-import FoundingList from "../../components/marketing/page/pricing/FoundingList";
-import { SAMPLE_DASHBOARD } from "../../components/marketing/dashboard/links";
-import PlanLedger from "../../components/marketing/page/pricing/PlanLedger";
-import PriceReasons from "../../components/marketing/page/pricing/PriceReasons";
 import LineReveal from "../../components/marketing/motion/LineReveal";
 import EveningPage, { EveningSection, PageOpener } from "../../components/marketing/page/EveningPage";
+import { GROUPS } from "../../components/marketing/page/faq/questions";
+import PlanQuestions from "../../components/marketing/page/pricing/PlanQuestions";
 import PlanHighlights from "../../components/marketing/PlanHighlights";
 import PricingSection from "../../components/marketing/PricingSection";
-import { WAITLIST_OPEN } from "../../components/marketing/roadmapData";
 import { buttonProps } from "../../components/marketing/ui";
-import { whenServiceIsOn } from "../../lib/api/config";
+import { BOOK_DEMO, PLAN_LINE, PLAN_NAME, SEE_SAMPLE } from "../../lib/plan";
+import { pageMetadata } from "../../lib/site";
 import "../../components/marketing/page/pricing-page.css";
 
 /**
  * app/pricing/page.tsx
  *
- * The plans at their own address, with room for the comparison, the reasoning
- * and billing questions; the homepage has a chapter about them for visitors
- * who are reading through. Metadata: ./layout.tsx.
+ * The one plan at its own address, with room for everything it holds.
  *
- *   the lake house   the promise, then the plans and the two offers without a subscription (#pricing)
- *   dark ground      every feature in one table (#compare)
- *   a house at dusk  what the paid plan holds, line by line
- *   dark ground      the reasons, billing questions, and the waitlist once it is open
+ *   the lake house   the promise and the price, then the plan (#pricing)
+ *   a house at dusk  what the plan holds, in groups, and what it does not do
+ *   dark ground      questions about the plan
  *   the city         the last invitation
  *
- * Honesty rules for this page: payments are not live, so nothing here can be
- * bought, and it says so. Only what one can open today is listed. The page
- * makes no promises about money back, stopping a plan or future prices:
- * billing terms will be published before anyone is charged.
+ * Nothing can be bought on the site, and the page says so. It makes no
+ * promises about money back, cancellation or future prices.
  */
 
-const REASSURANCES = [
-  "Nothing is charged today",
-  "No account or credit card needed",
-  "No commissions or referral fees",
-];
+export const metadata: Metadata = pageMetadata({
+  title: "Pricing",
+  description: `One plan for your whole agency. ${PLAN_NAME} is ${PLAN_LINE}, with everything included. Book a demo or open the sample dashboard.`,
+  path: "/pricing",
+});
+
+const FACTS = ["Everything is included", "Each agent has their own login", "No share of your commission"];
+
+/** Asked here as well as on /faq, in this order. */
+const QUESTION_IDS = ["how-do-we-start", "how-many-agents", "what-about-cancellation-and-refunds", "how-does-evalative-make-money"];
+const ALL_QUESTIONS = GROUPS.flatMap((group) => group.questions);
+const PLAN_QUESTIONS = QUESTION_IDS.flatMap((id) => ALL_QUESTIONS.filter((question) => question.id === id));
 
 export default function PricingPage() {
-  const gold = buttonProps("gold");
   return (
     <EveningPage hour="dusk">
       <EveningSection hour="dusk" photo="lakeHouse" labelledBy="page-title" className="pricing-open">
-        <PageOpener
-          title="Simple prices. Free to try."
-          lede={
-            <p>{whenServiceIsOn("Free answers one question at a time and looks up one home by its address.", "Free answers a question for our sample home.")} In the dashboard you can type in your own numbers.</p>
-          }
-        >
+        <PageOpener title="One plan for your whole agency." lede={<p>Your clients, listings and valuations in one dashboard. {PLAN_LINE}.</p>}>
+          {/* Below 1280px the header has no button of its own (nav.css). */}
+          <Link href={BOOK_DEMO.href} {...buttonProps("gold", "pricing-open__ask")}>
+            <span>{BOOK_DEMO.label}</span>
+          </Link>
           <ul role="list" className="pricing-facts">
-            {REASSURANCES.map((fact) => (
+            {FACTS.map((fact) => (
               <li key={fact}>{fact}</li>
             ))}
           </ul>
@@ -60,41 +59,35 @@ export default function PricingPage() {
           <div className="wrap">
             <div className="pricing-head">
               <h2 id="pricing-title" tabIndex={-1} className="title">
-                Compare the plans. <span>Start with Free.</span>
+                What it costs
               </h2>
-              <p className="lede">
-                Free gives you one clear answer. Evalative Max shows all the numbers behind a home, and compares the big decisions.
-              </p>
+              <p className="lede">The price is for the agency, not for each agent.</p>
             </div>
             <PricingSection />
           </div>
         </section>
       </EveningSection>
 
-      <PlanLedger />
       <PlanHighlights />
 
       <div data-hour="late" data-theme="ink" className="chapter mk-focus-dark pricing-ground">
-        <PriceReasons />
-        <BillingQuestions />
-        {WAITLIST_OPEN ? (
-          <div className="wrap pricing-list">
-            <FoundingList />
-          </div>
-        ) : null}
+        <PlanQuestions questions={PLAN_QUESTIONS} />
       </div>
 
       <EveningSection hour="late" photo="city" labelledBy="closing-title" className="pricing-end">
         <div className="wrap pricing-end__in">
           <h2 id="closing-title" className="title">
-            <LineReveal text="Start free, no card needed" />
+            <LineReveal text="See it before you decide" />
           </h2>
-          <p className="lede">
-            Open the dashboard, look around the sample home, then type in your own numbers.
-          </p>
-          <DashboardLink href={SAMPLE_DASHBOARD} {...gold}>
-            <span>Open the sample dashboard</span>
-          </DashboardLink>
+          <p className="lede">Tell us about your agency and we reply by email. Or look around the sample dashboard now, without an account.</p>
+          <div className="pricing-end__ways">
+            <Link href={BOOK_DEMO.href} {...buttonProps("gold")}>
+              <span>{BOOK_DEMO.label}</span>
+            </Link>
+            <DashboardLink href={SEE_SAMPLE.href} className="text-link">
+              {SEE_SAMPLE.label}
+            </DashboardLink>
+          </div>
         </div>
       </EveningSection>
     </EveningPage>

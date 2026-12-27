@@ -8,16 +8,16 @@
  * would sit on the first column, so the header's chapter label + segmented
  * bar take over (§4.3, Header.tsx).
  *
- * - <nav aria-label="Chapters"><ol> of 7 links, in the DOM after the header
+ * - <nav aria-label="Chapters"><ol> of the chapters' links, in the DOM after the header
  *   and before <main>, so the tab order is skip link -> header -> rail ->
  *   main. Numbers and names come from chapters.ts (array order).
- * - Seven hairlines (nav.css): the active one is longer and fills with gold as
+ * - One hairline per chapter (nav.css): the active one is longer and fills with gold as
  *   one reads (scaleX(progress)), those already read stay gold.
  *   aria-current="location" on the active one. No aria-live on scroll.
  * - Name: from 1560px the active name is always shown, wrapping inside the
  *   left gutter so it never reaches the content column. Any item shows its
  *   name on a chip on hover or focus. The link's accessible name is always
- *   "04 See your dashboard" (WCAG 2.5.3).
+ *   "02 See the dashboard" (WCAG 2.5.3).
  * - Theme follows what is painted under the rail (sampled at its top,
  *   middle and bottom): dark on ink, light on ivory/white. Where it
  *   straddles two backgrounds or sits on a photo, it gets an 88% ink backing:
@@ -134,7 +134,7 @@ function paintedAt(rail: HTMLElement, x: number, y: number): Sample {
   };
   for (const el of hits) {
     if (!shown(el)) continue;
-    // Backdrops take no pointer events, so the clear part of one is marked by hand (chapter 01's opener).
+    // Backdrops take no pointer events, so the clear part of one is marked by hand.
     if (el.hasAttribute("data-clear-photo")) return "media";
     if (el instanceof HTMLImageElement || el instanceof HTMLVideoElement || el instanceof HTMLCanvasElement) return "media";
     const bg = parseColor(getComputedStyle(el).backgroundColor);
@@ -292,10 +292,4 @@ export default function ProgressRail() {
       </div>
     </nav>
   );
-}
-
-/** Exposed for tests and the header: the chapter id for an in-page hash ("#pricing" or "/#pricing"). */
-export function chapterIdFromHref(href: string): ChapterId | null {
-  const hash = href.slice(href.indexOf("#") + 1);
-  return href.includes("#") && isChapterId(hash) ? hash : null;
 }

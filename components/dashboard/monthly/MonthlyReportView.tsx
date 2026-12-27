@@ -196,7 +196,7 @@ export default function MonthlyReportView({ onNavigate }: PanelProps) {
         level="view"
         eyebrow="Reports"
         title={MONTHLY_REPORT_TITLE}
-        description="A monthly summary to send to a client about their property. It is prepared from saved figures when you open the workspace in a new month. Nothing is checked while the workspace is closed."
+        description="A monthly summary to send to a client about their property. It is prepared from saved figures and kept up to date until the month ends. Nothing is checked while the workspace is closed."
       />
       {isLoading && <LoadingState label="Preparing this month's update" />}
       {!isLoading && state.reports.length === 0 && <NoUpdate isAccountIncomplete={state.isAccountIncomplete} onNavigate={onNavigate} />}

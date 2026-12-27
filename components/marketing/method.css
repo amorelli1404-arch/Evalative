@@ -1,4 +1,4 @@
-/* Chapter 06 (Methodology.tsx, method/MethodScene.tsx): the city at night, the
+/* Chapter "Price a listing" (Methodology.tsx, method/MethodScene.tsx): the city at night, the
    steps on it, one photo of a house with one sheet of glass.
 
    First the plain layout, one step after the other: phones (the first two
@@ -163,41 +163,51 @@
 .method-rows dt {
   color: var(--soft);
 }
-.method-rows dt > span + span {
-  white-space: nowrap; /* "84 months" goes to the next line as a whole */
+.method-rows__name {
+  color: var(--light);
+}
+.method-rows__note {
+  display: block; /* the adjustment and its reason, under the address */
 }
 .method-rows dd {
   flex: none;
   font-weight: 600;
   font-variant-numeric: lining-nums tabular-nums;
 }
-.method-rows > .method-rows__result {
-  align-items: center;
-  padding: 10px 0 0;
-}
-.method-rows__result dd {
-  font-family: var(--letters);
-  font-size: clamp(2.375rem, 1.9rem + 1vw, 2.875rem);
-  font-weight: 500;
-  font-variant-numeric: lining-nums;
-  line-height: 1;
-  letter-spacing: -0.01em;
+/* The range, as large as one line of the narrowest sheet allows. */
+.method-sheet .method-score {
+  margin-top: 12px;
+  font-size: clamp(1.75rem, 1rem + 1.5vw, 2.5rem);
+  text-wrap: balance;
   color: var(--gold-text);
 }
-.method-score {
-  margin-top: 8px;
-}
+/* The range as a bar on a line, and a dot for each list price. */
 .method-gauge {
-  height: 2px;
-  margin: 12px 0 6px;
+  position: relative;
+  height: 10px;
+  margin: 14px 0 6px;
+}
+.method-gauge::before {
+  content: "";
+  position: absolute;
+  inset: 4px 0;
   background-color: var(--line-strong);
 }
 .method-gauge > span {
-  display: block;
-  height: 100%;
+  position: absolute;
+  inset-block: 1px;
   background-color: var(--gold);
-  transform: scaleX(var(--score));
   transform-origin: 0 50%;
+}
+.method-gauge > i {
+  position: absolute;
+  top: 0;
+  width: 10px;
+  height: 10px;
+  margin-left: -5px;
+  border-radius: 50%;
+  background-color: var(--light);
+  box-shadow: 0 0 0 2px rgb(20 12 16);
 }
 .method-sheet__tag {
   margin-top: auto;
@@ -231,7 +241,7 @@
   }
 }
 
-/* A tablet: wider sheets, so that no line of the sum breaks, and a lower photo. */
+/* A tablet: wider sheets, so that few lines break, and a lower photo. */
 @media screen and (min-width: 700px) and (max-width: 1023.98px) {
   .method {
     --columns: minmax(0, 1fr) minmax(0, 1.4fr);
@@ -240,7 +250,7 @@
   .method-sheet {
     padding-block: 18px;
   }
-  .method-rows > div:not(.method-rows__result) {
+  .method-rows > div {
     padding-block: 8px;
   }
   .method-photo__frame {
@@ -461,7 +471,7 @@
   html.motion-ok:not([data-method-tight]) .method-sheet {
     padding-block: 18px;
   }
-  html.motion-ok:not([data-method-tight]) .method-rows > div:not(.method-rows__result) {
+  html.motion-ok:not([data-method-tight]) .method-rows > div {
     padding-block: 8px;
   }
 }
@@ -491,7 +501,7 @@
     background: linear-gradient(180deg, rgb(var(--veil) / 0) 0, rgb(var(--veil) / 0.84) 160px);
   }
 }
-/* One line: what an answer is, and the button to try it. */
+/* One line: what the result is, and the button to the sample dashboard. */
 .method-part {
   display: flex;
   flex-wrap: wrap;

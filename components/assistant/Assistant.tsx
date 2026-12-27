@@ -32,6 +32,8 @@ export default function Assistant() {
   const [open, setOpen] = useState<Open>(null);
   const [Panel, setPanel] = useState<ComponentType<AssistantPanelProps> | null>(null);
   const [Walk, setWalk] = useState<ComponentType<WalkCardProps> | null>(null);
+  /** The window gave the focus back to the button, and it is still there. */
+  const [hasFocusBack, setHasFocusBack] = useState(false);
   const opener = useRef<HTMLElement | null>(null);
   const button = useRef<HTMLButtonElement>(null);
 
@@ -51,6 +53,7 @@ export default function Assistant() {
     const onAsk = (event: Event) => {
       const { detail } = event as CustomEvent<HTMLElement>;
       opener.current = detail;
+      setHasFocusBack(false);
       loadPanel().then(
         ({ default: Window }) => {
           setPanel(() => Window);
@@ -76,12 +79,19 @@ export default function Assistant() {
   const close = useCallback((returnsFocus: boolean) => {
     setOpen(null);
     if (!returnsFocus) return;
-    const back = opener.current?.isConnected && opener.current.getClientRects().length > 0 ? opener.current : button.current;
-    back?.focus({ preventScroll: true });
+    const back = opener.current;
+    if (back !== button.current && back?.isConnected && back.getClientRects().length > 0) back.focus({ preventScroll: true });
+    else setHasFocusBack(button.current !== null);
   }, []);
+
+  // The button is hidden while the window is open, so it can only take the focus once that is gone.
+  useEffect(() => {
+    if (hasFocusBack && open === null) button.current?.focus({ preventScroll: true });
+  }, [hasFocusBack, open]);
 
   const hasButton = isMounted && !isDashboard(pathname) && !isQuiet(pathname);
   const isClear = useCorner(button, hasButton && open === null);
+  const isShown = isClear || (hasFocusBack && open === null);
 
   if (!isMounted || isQuiet(pathname)) return null;
   return (
@@ -91,13 +101,14 @@ export default function Assistant() {
           ref={button}
           type="button"
           className="ask-button"
-          data-shown={isClear}
+          data-shown={isShown}
           aria-label="Ask a question"
           aria-haspopup="dialog"
-          tabIndex={isClear ? 0 : -1}
-          aria-hidden={!isClear}
+          tabIndex={isShown ? 0 : -1}
+          aria-hidden={!isShown}
           onPointerEnter={warmAssistant}
           onFocus={warmAssistant}
+          onBlur={() => setHasFocusBack(false)}
           onClick={(event) => openAssistant(event.currentTarget)}
         >
           <AskIcon size={21} />

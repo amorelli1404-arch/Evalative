@@ -10,7 +10,6 @@
      .title--sm    a smaller heading in the same letters (never under 28px)
      .figure       a large number in the same letters
      .glass        the sheet: dark, the photo shows through it a little (no blur)
-     .hair         a hairline
      .mk-btn       the pill (ui.tsx buttonProps)
      .text-link    the second action beside it
 
@@ -81,7 +80,7 @@
   line-height: 1;
   letter-spacing: -0.01em;
 }
-/* A chapter's name. The seven chapters are a sequence, so its number leads it, small and gold. */
+/* A chapter's name. The chapters are a sequence, so its number leads it, small and gold. */
 .title--chapter {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -130,11 +129,6 @@
      the blur would be worked out again for most of the screen in every frame. */
   background-color: var(--glass, rgb(25 18 20 / 0.86));
   isolation: isolate;
-}
-.hair {
-  height: 1px;
-  border: 0;
-  background-color: var(--line);
 }
 
 /* ---- Buttons -------------------------------------------------------------- */
@@ -237,8 +231,6 @@
   background: radial-gradient(closest-side, rgb(255 206 140 / 0.13), rgb(255 180 110 / 0.045) 50%, rgb(255 170 100 / 0));
 }
 .hand-light__ring {
-  display: grid;
-  place-items: center;
   width: 38px;
   height: 38px;
   margin: -19px 0 0 -19px;
@@ -249,20 +241,6 @@
 .hand-light__ring[data-state="press"] {
   background-color: rgb(255 205 120 / 0.16);
   border-color: #ffd98c;
-}
-.hand-light__ring[data-state="say"] {
-  background-color: rgb(20 12 9 / 0.78);
-}
-.hand-light__ring span {
-  max-width: 84px;
-  font: 600 12px/1.25 var(--font-montserrat);
-  text-align: center;
-  color: #fff6e4;
-  opacity: 0;
-  transition: opacity 140ms linear;
-}
-.hand-light__ring[data-state="say"] span {
-  opacity: 1;
 }
 @media (forced-colors: active) {
   .hand-light {
@@ -357,13 +335,12 @@
   .evening :is(h2, h3) {
     break-after: avoid;
   }
-  html .evening :is([data-line-reveal], [data-line-reveal] > *, .title *, .choice, .tiers, .board-sheet, .facts__figure > span, .facts__label) {
+  html .evening :is([data-line-reveal], [data-line-reveal] > *, .title *, .tiers, .board-sheet, .facts__figure > span, .facts__label) {
     visibility: visible !important;
     opacity: 1 !important;
     transform: none !important;
     translate: none !important;
   }
-  .choice__photo,
   .to-top {
     display: none !important;
   }

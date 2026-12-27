@@ -1,77 +1,76 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-/** Everything the public pages say about addresses and where numbers go, as one text. */
-async function wording(): Promise<string> {
-  const [{ GROUPS }, { HOME_QUESTIONS }, { TOPICS }, privacy, terms, { PLANS }] = await Promise.all([
+/** What the public pages say about the product, as one text. Without the Terms and the Privacy Policy, which are worded on their own. */
+async function siteWording(): Promise<string> {
+  const [{ GROUPS }, { HOME_QUESTIONS }, { TOPICS }, { CHAPTERS }, { SITE_FACTS }, plan, site] = await Promise.all([
     import("../components/marketing/page/faq/questions"),
     import("../components/marketing/page/faq/homeQuestions"),
     import("../components/assistant/topics"),
-    import("../components/legal/privacySections"),
-    import("../components/legal/termsSections"),
-    import("../components/marketing/plans/data"),
+    import("../components/marketing/chapters/chapters"),
+    import("../components/marketing/roadmapData"),
+    import("./plan"),
+    import("./site"),
   ]);
   return [
     ...GROUPS.flatMap((group) => group.questions.map((question) => question.answer)),
     ...Object.values(HOME_QUESTIONS).map((question) => question.a),
-    ...TOPICS.flatMap((topic) => topic.answer),
-    ...privacy.PRIVACY_SECTIONS.flatMap((section) => section.body),
-    ...terms.TERMS_SECTIONS.flatMap((section) => section.body),
-    ...PLANS.flatMap((plan) => plan.features),
+    ...TOPICS.flatMap((topic) => [...topic.answer, ...(topic.list ?? []).map(({ text }) => text), ...(topic.links ?? []).map(({ label }) => label)]),
+    ...CHAPTERS.flatMap((chapter) => [chapter.name, chapter.promise]),
+    ...SITE_FACTS.map((fact) => `${fact.k}: ${fact.v}`),
+    plan.PLAN_LINE,
+    ...plan.PLAN_FEATURES,
+    site.SITE_TITLE,
+    site.SITE_DESCRIPTION,
+    site.SITE_SOCIAL_DESCRIPTION,
   ].join("\n");
 }
 
-const ONLY_WHILE_OFF = [
-  /doesn't look up addresses/i,
-  /doesn't use addresses/i,
-  /we don't look up addresses/i,
-  /today it opens the same one/i,
-  /today we don't store your evaluations/i,
-  /I don't have today's rates/i,
-  /today every result comes from a sample home/i,
-];
-const ONLY_WHILE_ON = [/RentCast, a US property data company/, /add one home by its address/i, /saved in your account/i, /One home looked up by its address/];
-/** What the service does not do, or no page of the dashboard offers. */
-const UNTRUE_WHILE_ON = [
-  /with what you save about it/i,
-  /answers about its condition/i,
-  /report you (choose to )?saved? to your account/i,
-  /latest weekly average/i,
-  /to RentCast, a US property data company, and to the U\.S\. Census Bureau/,
-];
+async function legalWording(): Promise<string> {
+  const [privacy, terms] = await Promise.all([import("../components/legal/privacySections"), import("../components/legal/termsSections")]);
+  return [...privacy.PRIVACY_SECTIONS, ...terms.TERMS_SECTIONS].flatMap((section) => section.body).join("\n");
+}
+
+const SERVICE = { on: "https://api.example.test", off: "" } as const;
+const turn = (state: keyof typeof SERVICE) => vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", SERVICE[state]);
+
+/** True only while no address can be looked up. */
+const ONLY_WHILE_OFF = [/doesn't look up addresses/i, /doesn't look up rents/i, /isn't sent to us\. It stays until/i];
+/** True only once one can. */
+const ONLY_WHILE_ON = [/RentCast, a US property data company/, /U\.S\. Census Bureau/, /number of lookups is limited each month/i, /saved in your account/i];
 
 describe("what the public pages say about real property data", () => {
   beforeEach(() => void vi.resetModules());
   afterEach(() => void vi.unstubAllEnvs());
 
-  it("says addresses are not looked up while the service is off", async () => {
-    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "");
-    const text = await wording();
+  it("claims no lookups while the service is off", async () => {
+    turn("off");
+    const text = await siteWording();
     for (const claim of ONLY_WHILE_OFF) expect(text).toMatch(claim);
-    expect(text).not.toMatch(/add one home by its address/i);
+    for (const claim of [...ONLY_WHILE_ON, /RentCast|Freddie Mac/, /you can (also )?look up/i]) expect(text).not.toMatch(claim);
+    expect(await legalWording()).toMatch(/Today we don't look up addresses/);
   });
 
-  it("says what is looked up, where it goes and where it is kept once the service is on", async () => {
-    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "https://api.example.test");
-    const text = await wording();
+  it("names RentCast and says where an address goes once the service is on", async () => {
+    turn("on");
+    const text = await siteWording();
     for (const claim of ONLY_WHILE_ON) expect(text).toMatch(claim);
-    for (const claim of [...ONLY_WHILE_OFF, ...UNTRUE_WHILE_ON]) expect(text).not.toMatch(claim);
+    for (const claim of ONLY_WHILE_OFF) expect(text).not.toMatch(claim);
+    const legal = await legalWording();
+    expect(legal).toMatch(/we send the address to RentCast, a US property data company/);
+    expect(legal).not.toMatch(/we don't look up addresses/i);
     // The name comes with the account, and it is kept.
-    expect(text).toMatch(/Account information: your name/);
+    expect(legal).toMatch(/Account information: your name/);
   });
 
-  it.each([
-    ["on", "https://api.example.test", "Your home by its address, a sample home, or your own numbers"],
-    ["off", "", "A sample home, or your own numbers"],
-  ])("names in the footer where the figures come from while the service is %s", async (_state, address, expected) => {
-    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", address);
-    const { SITE_FACTS } = await import("../components/marketing/roadmapData");
-    expect(SITE_FACTS.find((fact) => fact.k === "Figures")?.v).toBe(expected);
-  });
-
-  it("never promises something for later, and uses no long dashes in the new answers", async () => {
-    vi.stubEnv("NEXT_PUBLIC_API_BASE_URL", "https://api.example.test");
-    const { GROUPS } = await import("../components/marketing/page/faq/questions");
-    const answers = GROUPS.flatMap((group) => group.questions.map((question) => question.answer)).join("\n");
-    expect(answers).not.toMatch(/prototype|coming soon|waitlist|—/i);
+  it.each(["on", "off"] as const)("sells one plan, promises nothing for later and calls nothing an appraisal while the service is %s", async (state) => {
+    turn(state);
+    const text = await siteWording();
+    expect(text).not.toMatch(/prototype|coming soon|coming next|waitlist|early version|not ready yet|works today|\u2014/i);
+    expect(text).not.toMatch(/free plan|free account|evalative max|pro plan|one-time report|custom pricing|\$19\.99|\$14\.99/i);
+    expect(text).toContain("$499");
+    // Wherever the word stands, it is said that this is not one, or who can give one.
+    const claims = text.split(/\n|(?<=[.!?]) /).filter((sentence) => /\bapprais/i.test(sentence));
+    expect(claims.length).toBeGreaterThan(0);
+    for (const claim of claims) expect(claim).toMatch(/\b(not|never|only a licensed)\b|n't\b|ask a local agent or an appraiser/i);
   });
 });

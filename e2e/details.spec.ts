@@ -1,3 +1,4 @@
+import { PLAN_PRICE } from "../lib/plan";
 import { expect, isMobileProject, test } from "./fixtures";
 
 // Small things that broke once: the skip link, where links stop, the phone menu, the tabs of the dashboard and print.
@@ -19,62 +20,14 @@ test("the skip link shows for the keyboard only, not after a click on a page lin
   if (await skip.evaluate((el) => el === document.activeElement)) await expect.poll(wide).toBeGreaterThan(80);
 });
 
-test("links to a place in the page stop below the header", async ({ page }, info) => {
+test("links to a chapter stop with its name below the header", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
-  const clear = (id: string) =>
-    page.evaluate((id) => {
-      const header = document.querySelector(".header-pill")!.getBoundingClientRect().bottom;
-      return Math.round(document.getElementById(id)!.getBoundingClientRect().top - header);
-    }, id);
-  if (!isMobileProject(info)) {
-    await page.evaluate(() => window.scrollTo({ top: innerHeight * 1.6, behavior: "instant" }));
-    await page.locator('footer a[href="/#demo"]').evaluate((el: HTMLElement) => el.click());
-    await expect.poll(() => clear("demo"), { timeout: 15_000 }).toBeLessThan(80);
-    await page.waitForTimeout(500);
-    expect(await clear("demo")).toBeGreaterThanOrEqual(0);
+  for (const id of ["pricing", "how-it-works"]) {
+    await page.locator(`[data-site-header] a[href="/#${id}"], footer a[href="/#${id}"]`).first().evaluate((el: HTMLElement) => el.click());
+    await expect.poll(() => page.locator(`#${id}`).evaluate((el) => Math.abs(el.getBoundingClientRect().top)), { timeout: 15_000 }).toBeLessThan(3);
+    const clear = await page.evaluate((id) => document.getElementById(`${id}-title`)!.getBoundingClientRect().top - document.querySelector(".header-pill")!.getBoundingClientRect().bottom, id);
+    expect(clear, id).toBeGreaterThanOrEqual(0);
   }
-  // The status line stands under the first screen, until the first chapter slides over it.
-  // The ride to the sample may still be ending: a visitor's own scroll stops it, this one has to be asked for again.
-  await expect.poll(() => page.evaluate(async () => {
-    const top = document.querySelector<HTMLElement>(".cover")!.offsetHeight - innerHeight + innerHeight * 0.1;
-    window.scrollTo({ top, behavior: "instant" });
-    await new Promise((done) => setTimeout(done, 300));
-    return Math.abs(window.scrollY - top);
-  })).toBeLessThan(2);
-  await page.locator('.cover-status a[href="#works-today"]').click();
-  await expect.poll(() => clear("works-today"), { timeout: 15_000 }).toBeLessThan(120);
-  await page.waitForTimeout(500);
-  expect(await clear("works-today")).toBeGreaterThanOrEqual(0);
-});
-
-test("the menu's sheet travels to the item one presses next, and Escape gives the focus back", async ({ page, isMobile }) => {
-  test.skip(isMobile, "the wide header only");
-  await page.goto("/about", { waitUntil: "load" });
-  const nav = page.locator(".header-nav");
-  const item = (id: string) => nav.locator(`[aria-controls="nav-${id}"]`);
-  const box = async (id: string) => (await page.locator(`#nav-${id}`).boundingBox())!;
-
-  await item("pricing").click();
-  await expect(page.locator("#nav-pricing")).toBeVisible();
-  const first = await box("pricing");
-  await item("how").click();
-  // It never closed in between: the next one takes over from the right.
-  await expect(nav).toHaveAttribute("data-side", "right");
-  await expect(item("how")).toHaveAttribute("aria-expanded", "true");
-  await expect(page.locator("#nav-pricing")).toBeHidden();
-  const second = await box("how");
-  expect(second.x).toBeGreaterThan(first.x + 40);
-  expect(second.x + second.width).toBeLessThanOrEqual(page.viewportSize()!.width);
-
-  await page.keyboard.press("Escape");
-  await expect(page.locator("#nav-how")).toBeHidden();
-  await expect(item("how")).toBeFocused();
-
-  // Leaving with the keyboard still closes it.
-  await page.keyboard.press("Enter");
-  await expect(page.locator("#nav-how")).toBeVisible();
-  await page.keyboard.press("Shift+Tab");
-  await expect(page.locator("#nav-how")).toBeHidden();
 });
 
 test("the phone menu closes on a press elsewhere and when the keyboard leaves it", async ({ page }, info) => {
@@ -123,7 +76,8 @@ test("the dashboard's three tabs stand side by side on the smallest phones", asy
 test("print shows the figures and the answers themselves", async ({ page }) => {
   await page.goto("/pricing", { waitUntil: "load" });
   await page.emulateMedia({ media: "print" });
-  for (const price of ["$0", "$19.99", "$14.99"]) await expect(page.locator("main").getByText(price, { exact: true }).first()).toBeVisible();
+  await expect(page.locator("main .tier__price")).toContainText(PLAN_PRICE);
+  await expect(page.locator("main .tier__price")).toBeVisible();
   await page.emulateMedia({ media: null });
   await page.goto("/faq", { waitUntil: "load" });
   await page.emulateMedia({ media: "print" });

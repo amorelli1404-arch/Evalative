@@ -6,8 +6,8 @@ import { expect, isMobileProject, test } from "./fixtures";
 
 // An agency's own path: a client, their property, the tool for what they want to do, and a report with both names on it.
 
-const CLIENTS = "/demo-dashboard-max?view=clients";
-const PROPERTIES = "/demo-dashboard-max?view=properties";
+const CLIENTS = "/sample-dashboard?view=clients";
+const PROPERTIES = "/sample-dashboard?view=properties";
 /** The demo opens on made-up clients until the visitor adds one. */
 const SAMPLE_NOTICE = /^These clients, properties and listings are made up/;
 const CLIENT = "Dana Ruiz";

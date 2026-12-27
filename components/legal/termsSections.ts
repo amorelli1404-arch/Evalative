@@ -1,6 +1,4 @@
 import { whenServiceIsOn } from "../../lib/api/config";
-import { REPORT_PRICE } from "../../lib/offers";
-import { PLANS } from "../marketing/plans/data";
 import type { LegalSection } from "../marketing/page/LegalDocument";
 
 /**
@@ -16,7 +14,9 @@ import type { LegalSection } from "../marketing/page/LegalDocument";
 /** The day the terms last changed. */
 export const TERMS_UPDATED = "December 27, 2026";
 
-const MAX_PRICE = PLANS.find((plan) => plan.id === "max")?.price;
+/** What this version of the terms says about prices. It is legal text: it changes only when the owner approves new wording. */
+const MAX_PRICE = "$19.99";
+const REPORT_PRICE = "$14.99";
 
 export const TERMS_SECTIONS: LegalSection[] = [
   {

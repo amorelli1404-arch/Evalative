@@ -1,24 +1,27 @@
 /**
  * components/marketing/StageStrip.tsx
  *
- * What the visitor is looking at, in one line. No counts, no revenue, no team
- * details. No motion.
+ * Who this is for, what it costs and what the visitor is looking at, in one
+ * line. No motion.
  *
  * The status line directly under the homepage cover's first screen (styles:
  * cover/cover.css). It is not a section and has no h2: a labelled group around
- * a <dl>, "Not financial advice" and the "What you can do today" link.
+ * a <dl>, "Not an appraisal" and the link to the questions.
  */
 
+import { PLAN_LINE } from "../../lib/plan";
+
 /** In reading order. */
-const ITEMS: { k: string; v: string }[] = [
-  { k: "Shown here", v: "A sample home" },
-  { k: "Price", v: "Free to try" },
-  { k: "Photo", v: "Los Angeles, not the sample home" },
+const ITEMS: readonly { k: string; v: string }[] = [
+  { k: "For", v: "Real estate agencies" },
+  { k: "Plan", v: PLAN_LINE },
+  { k: "Shown here", v: "Sample valuation, made up" },
+  { k: "Photo", v: "Los Angeles" },
 ];
 
 export default function StageStrip() {
   return (
-    <div role="group" aria-label="What to know today" className="cover-status" data-quiet="">
+    <div role="group" aria-label="At a glance" className="cover-status" data-quiet="">
       <dl>
         {ITEMS.map((item) => (
           <div key={item.k}>
@@ -27,8 +30,8 @@ export default function StageStrip() {
           </div>
         ))}
       </dl>
-      <span>Not financial advice</span>
-      <a href="#works-today">What you can do today</a>
+      <span>Not an appraisal</span>
+      <a href="#faq">Common questions</a>
     </div>
   );
 }

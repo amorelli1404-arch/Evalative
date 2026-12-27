@@ -30,3 +30,14 @@ test("nothing makes the page wider than the window", async ({ page }, info) => {
     expect({ width, ...over }).toEqual({ width, x: 0, wide: 0 });
   }
 });
+
+// The whole home page was once 19,500px long on a desktop and 23,000px on a phone. It may not grow back.
+test("the home page stays short", async ({ page }, info) => {
+  test.skip(info.project.name !== "chromium-desktop", "the sizes are set here: once is enough");
+  await page.goto("/", { waitUntil: "load" });
+  for (const [width, height, limit] of [[1440, 900, 12_500], [820, 1180, 15_000], [390, 844, 15_000]] as const) {
+    await page.setViewportSize({ width, height });
+    await page.waitForTimeout(600);
+    expect(await page.evaluate(() => document.documentElement.scrollHeight), `${width} by ${height}`).toBeLessThan(limit);
+  }
+});

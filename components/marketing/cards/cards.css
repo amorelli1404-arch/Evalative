@@ -47,6 +47,14 @@
     gap: 12px;
   }
 }
+@media (max-width: 359px) {
+  .quiet-tabs__list {
+    gap: 6px;
+  }
+  .quiet-tabs button {
+    font-size: 15px;
+  }
+}
 @media (forced-colors: active) {
   .quiet-tabs__line {
     background-color: Highlight;

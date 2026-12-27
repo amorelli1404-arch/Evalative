@@ -4,11 +4,11 @@ import "../faq.css";
 /**
  * components/marketing/closing/Fold.tsx
  *
- * One thing that is a press away, outside a list of questions: what a plan
- * includes, a term, the comparison. The same native <details> and the same thin
+ * One thing that is a press away, outside a list of questions: the
+ * sample numbers of a step on a phone. The same native <details> and the same thin
  * plus as Question.tsx, so it works without JavaScript, with every screen
  * reader and with find in page, and is open on paper (faq.css .fold).
- * useFolds makes it open and shut smoothly, useLinkedFold opens it for a link.
+ * useFolds makes it open and shut smoothly.
  */
 export default function Fold({
   label,

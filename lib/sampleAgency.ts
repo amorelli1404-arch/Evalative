@@ -19,7 +19,6 @@ import { NO_PRICES, type Listing, type TypicalDays } from "./listings";
 import { EMPTY_COSTS } from "./netSheet";
 import { median, type PricingComparable } from "./pricingStrategy";
 import type { PropertyRecord } from "./propertyRecords";
-import { SAMPLE_COMPS } from "./sampleData";
 import type { Valuation, ValuationComparable } from "./valuations";
 
 const SAMPLE_PREFIX = "sample-";
@@ -84,9 +83,10 @@ const COMPARABLES: Record<string, readonly (readonly [price: number, sqft: numbe
   "sample-property-4": [[289_000, 1150, 14, 0.3], [299_900, 1210, 27, 0.5], [281_500, 1120, 22, 0.4]],
 };
 
+/** The sample home stands beside the very sales its valuation uses, so its two presentations tell one story. */
 export function sampleComparables(propertyId: string): PricingComparable[] {
   if (propertyId === ANALYZABLE_SAMPLE_ID) {
-    return SAMPLE_COMPS.map((comp, index) => ({ id: comp.id, address: `Sample listing ${index + 1}`, price: comp.salePrice, sqft: comp.sqft, distanceMiles: comp.distanceMiles, daysOnMarket: comp.daysOnMarket, kind: "asking", source: "sample" }));
+    return SAMPLE_SALES.map(([address, price, sqft, , , distanceMiles], index) => ({ id: `${propertyId}-${index}`, address, price, sqft, distanceMiles, daysOnMarket: daysOnMarketOf(address), kind: "sold", source: "sample" }));
   }
   return (COMPARABLES[propertyId] ?? []).map(([price, sqft, days, miles], index) => ({ id: `${propertyId}-${index}`, address: `Sample listing ${index + 1}`, price, sqft, distanceMiles: miles, daysOnMarket: days, kind: "asking", source: "sample" }));
 }
@@ -94,7 +94,7 @@ export function sampleComparables(propertyId: string): PricingComparable[] {
 export function sampleTypicalDays(propertyId: string): TypicalDays | null {
   const comparables = sampleComparables(propertyId);
   const days = median(comparables.flatMap((comp) => (comp.daysOnMarket === null ? [] : [comp.daysOnMarket])));
-  return days === null ? null : { days, basis: `median of ${comparables.length} sample listings`, kind: "sample" };
+  return days === null ? null : { days, basis: `median of ${comparables.length} sample homes`, kind: "sample" };
 }
 
 /** A made-up sale: price, square feet, bedrooms, bathrooms, miles away, days since it sold, and what was adjusted. */
@@ -139,6 +139,8 @@ const SAMPLE_MARKET: readonly (readonly [address: string, area: string, price: n
   ["40 Example Hill", "Exampleville", 471_000, 2120, 88, 27],
   ["6 Sample Mill Road", "Exampleville", 438_500, 1940, 140, 38],
 ];
+const daysOnMarketOf = (address: string): number | null => SAMPLE_MARKET.find(([sold]) => sold === address)?.[5] ?? null;
+
 /** And homes for sale there: asking price, square feet and days on market so far. */
 const SAMPLE_ACTIVE: readonly (readonly [address: string, area: string, price: number, sqft: number, days: number])[] = [
   ["31 Sample Lane", "Sampleton", 439_900, 1940, 12],

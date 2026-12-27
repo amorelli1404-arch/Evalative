@@ -1,4 +1,4 @@
-/* Chapter 04 "See the dashboard" (chapters/ChDashboard.tsx): the name on the
+/* Chapter "See the dashboard" (chapters/ChDashboard.tsx): the name on the
    photo, and right under it one large sheet of glass with a page of the sample
    dashboard on it. The tabs are in cards/cards.css. */
 
@@ -63,13 +63,26 @@
   border: 1px solid var(--line-strong);
   border-radius: 10px;
   padding: clamp(8px, 1.2vw, 16px) clamp(4px, 1vw, 14px) 0;
-  background-color: rgb(12 17 24); /* the dashboard's own ground, so the picture has no edge */
+  background-color: rgb(10 10 10); /* the dashboard's own ground, so the picture has no edge */
   transition: border-color 200ms ease;
 }
 .board-page__picture img {
   display: block;
   width: 100%;
   height: auto;
+}
+/* Phones: from edge to edge of the sheet, so that the letters in it can be read. */
+@media (max-width: 599px) {
+  .board-page__picture {
+    margin-inline: -20px;
+    padding-inline: 4px;
+    border-inline-width: 0;
+    border-radius: 0;
+  }
+  .board-page__picture img {
+    max-width: 420px;
+    margin-inline: auto;
+  }
 }
 .board-page__picture:focus-visible {
   outline: 2px solid var(--gold);
@@ -83,12 +96,12 @@
 .board-sheet__foot {
   display: flex;
   flex-direction: column-reverse;
-  gap: 12px;
+  gap: 16px;
   padding-top: 20px;
   border-top: 1px solid var(--line);
 }
 .board-sheet__foot > p {
-  font-size: 15px;
+  font-size: 16px;
   line-height: 1.6;
   color: var(--soft);
 }
@@ -96,15 +109,14 @@
   display: inline-block;
   text-wrap: pretty;
 }
-.board-sheet__foot > div {
-  display: flex;
-  flex-direction: column-reverse;
-  align-items: stretch;
-  gap: 4px;
-}
-.board-sheet__foot .text-link {
-  align-self: center;
-  white-space: nowrap;
+/* The smallest phones: the three tabs need the room (cards/cards.css). */
+@media (max-width: 359px) {
+  .board-sheet {
+    padding-inline: 14px;
+  }
+  .board-page__picture {
+    margin-inline: -14px;
+  }
 }
 @media (min-width: 640px) {
   .board-sheet {
@@ -122,11 +134,8 @@
   .board-sheet__panel {
     padding-block: 26px 28px;
   }
-  .board-sheet__foot > div {
-    flex-direction: row-reverse;
-    align-items: center;
-    justify-content: flex-end;
-    gap: 28px;
+  .board-sheet__foot > a {
+    align-self: flex-start;
   }
 }
 @media (min-width: 1024px) {
@@ -167,8 +176,9 @@
     gap: 32px;
     padding-top: 22px;
   }
-  .board-sheet__foot > div {
-    flex-direction: row;
+  .board-sheet__foot > a {
+    flex: none;
+    align-self: center;
   }
 }
 
@@ -181,7 +191,7 @@
     margin-top: 40px;
   }
 }
-html:not(.js) .board-sheet :is(.quiet-tabs, .board-sheet__foot button) {
+html:not(.js) .board-sheet .quiet-tabs {
   display: none;
 }
 html:not(.js) .board-page[hidden] {
@@ -203,7 +213,7 @@ html.motion-ok .board-sheet {
 }
 
 @media print {
-  .board-sheet__foot > div {
+  .board-sheet__foot > a {
     display: none;
   }
 }

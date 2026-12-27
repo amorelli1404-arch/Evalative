@@ -3,10 +3,9 @@
 // components/marketing/light/LightLayer.tsx
 //
 // The visitor's light as one sees it: a warm pool on the page and a thin ring
-// that follows the pointer, opens over things one can press, and carries a
-// word over a few places ([data-cursor="Scroll to fly"]). The pointer itself
-// stays the system's own: it never lags and never disappears. Also starts the rest of the light (layer.ts), smooth
-// scrolling (scroll.ts) and the ring that travels with keyboard focus.
+// that follows the pointer and opens over things one can press. The pointer
+// itself stays the system's own: it never lags and never disappears. Also
+// starts the rest of the light (layer.ts) and smooth scrolling (scroll.ts).
 
 import { useEffect, useRef } from "react";
 import { calm, finePointer, onHand } from "./hand";
@@ -17,12 +16,11 @@ const WRITING = "input:not([type='radio'], [type='checkbox'], [type='range']), t
 export default function LightLayer() {
   const pool = useRef<HTMLDivElement>(null);
   const ring = useRef<HTMLDivElement>(null);
-  const word = useRef<HTMLSpanElement>(null);
 
   useEffect(() => {
     if (calm() || !finePointer()) return;
-    const [p, r, w] = [pool.current, ring.current, word.current];
-    if (!p || !r || !w) return;
+    const [p, r] = [pool.current, ring.current];
+    if (!p || !r) return;
     let size = 1;
     let wanted = 1;
     let state = "";
@@ -35,11 +33,9 @@ export default function LightLayer() {
     const over = (e: PointerEvent) => {
       const t = e.target as Element | null;
       if (!t?.closest || e.pointerType === "touch") return;
-      const says = t.closest<HTMLElement>("[data-cursor]")?.dataset.cursor ?? "";
-      const next = t.closest(WRITING) ? "write" : t.closest(PRESSABLE) ? "press" : says ? "say" : "";
-      wanted = next === "press" ? 1.45 : next === "write" ? 0 : next === "say" ? 2.7 : 1;
+      const next = t.closest(WRITING) ? "write" : t.closest(PRESSABLE) ? "press" : "";
+      wanted = next === "press" ? 1.45 : next === "write" ? 0 : 1;
       if (next !== state) r.dataset.state = state = next;
-      if (says && next === "say" && w.textContent !== says) w.textContent = says;
     };
     document.addEventListener("pointerover", over, { passive: true });
     const off = onHand((hand) => {
@@ -49,7 +45,6 @@ export default function LightLayer() {
       p.style.opacity = hand.on.toFixed(3);
       r.style.transform = `${at} scale(${size.toFixed(3)})`;
       r.style.opacity = hand.on.toFixed(3);
-      w.style.transform = `scale(${(1 / Math.max(0.4, size)).toFixed(3)})`;
       return Math.abs(wanted - size) > 0.004;
     });
     return () => {
@@ -64,9 +59,7 @@ export default function LightLayer() {
   return (
     <div className="hand-light no-print" aria-hidden="true">
       <div ref={pool} className="hand-light__pool" />
-      <div ref={ring} className="hand-light__ring">
-        <span ref={word} />
-      </div>
+      <div ref={ring} className="hand-light__ring" />
     </div>
   );
 }

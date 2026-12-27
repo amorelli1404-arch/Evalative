@@ -4,13 +4,11 @@ import { SITE_URL } from "../lib/site";
 /** The public pages worth finding in a search. Add a new public page here. */
 const PUBLIC_PATHS = [
   "/",
+  "/sample-dashboard",
+  "/book-a-demo",
   "/pricing",
   "/about",
   "/faq",
-  "/flight",
-  "/demo-dashboard-max",
-  "/property-report",
-  "/contact-sales",
   "/privacy",
   "/terms",
 ] as const;

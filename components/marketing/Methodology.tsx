@@ -1,7 +1,8 @@
 "use client";
 
-import { useRef, type MouseEvent } from "react";
-import { getChapter } from "./chapters/chapters";
+import { useRef } from "react";
+import { SEE_SAMPLE } from "../../lib/plan";
+import DashboardLink from "./DashboardLink";
 import MethodScene from "./method/MethodScene";
 import { useStaggerRise } from "./motion/StaggerRise";
 import { buttonProps } from "./ui";
@@ -10,25 +11,18 @@ import "./method.css";
 /**
  * components/marketing/Methodology.tsx
  *
- * Chapter 06 "How it works": how an answer is made. The wrapper
+ * Chapter "Price a listing": how a price is built. The wrapper
  * (chapters/ChMethod.tsx) supplies the section and the photo of the city.
  *
  *   MethodScene   the opener and the three steps
- *   The way on    one line: what an answer is and isn't, and the button to the
- *                 sample home (#demo)
+ *   The way on    one line: what the result is and isn't, and the button to
+ *                 the sample dashboard
  */
 
-export default function Methodology({ onTrySample }: { onTrySample: () => void }) {
+export default function Methodology() {
   const more = useRef<HTMLDivElement>(null);
   useStaggerRise(more);
-  const { cta } = getChapter("how-it-works");
-  const gold = buttonProps("gold");
-
-  // Without JS it is a plain #demo link.
-  const go = (e: MouseEvent) => {
-    e.preventDefault();
-    onTrySample();
-  };
+  const button = buttonProps("outlineDark");
 
   return (
     <div className="method">
@@ -37,14 +31,12 @@ export default function Methodology({ onTrySample }: { onTrySample: () => void }
         <div className="wrap">
           <div data-rise="" className="method-part">
             <p>
-              <strong>Please remember:</strong> an answer is an estimate. It is only as good as the numbers you put in. It isn&apos;t an appraisal or
-              financial advice.
+              <strong>What you get is a comparative market analysis.</strong> It is an estimate, only as good as the sales you put in. It isn&apos;t an
+              appraisal.
             </p>
-            {cta ? (
-              <a href={cta.href} className={gold.className} style={gold.style} onClick={go}>
-                <span>{cta.label}</span>
-              </a>
-            ) : null}
+            <DashboardLink href={SEE_SAMPLE.href} className={button.className} style={button.style}>
+              <span>{SEE_SAMPLE.label}</span>
+            </DashboardLink>
           </div>
         </div>
       </div>

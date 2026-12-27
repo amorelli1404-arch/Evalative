@@ -1,29 +1,29 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import DashboardLink from "@/components/marketing/DashboardLink";
+import DashboardLink from "../../components/marketing/DashboardLink";
 import DawnPhoto from "../../components/marketing/cover/DawnPhoto";
 import EveningPage, { PageOpener } from "../../components/marketing/page/EveningPage";
 import FaqList from "../../components/marketing/page/faq/FaqList";
-import { dashboardHref } from "../../components/marketing/dashboard/links";
 import { buttonProps } from "../../components/marketing/ui";
+import { BOOK_DEMO, SEE_SAMPLE } from "../../lib/plan";
+import { pageMetadata } from "../../lib/site";
 
 /**
  * app/faq/page.tsx
  *
- * The long-form FAQ. It opens at first light, with its title in the sky over
- * Los Angeles; below the city the ground is dark, and there the thirteen
- * questions stand in three groups. The questions and the rules for their
- * wording are in components/marketing/page/faq/questions.ts.
+ * Every question, for agents and brokers. It opens at first light, with its
+ * title in the sky over Los Angeles; below the city the ground is dark, and
+ * there the questions stand in their groups. The questions and the rules for
+ * their wording are in components/marketing/page/faq/questions.ts.
  */
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   title: "Common questions",
-  description: "Answers about Evalative: what it does, where the numbers come from, what the plans cost and how we make money.",
-  alternates: { canonical: "/faq" },
-};
+  description: "Answers for real estate agencies: how a listing is priced, where the comparable sales come from, what the plan costs and how to start.",
+  path: "/faq",
+});
 
 export default function FaqPage() {
-  const primary = buttonProps("gold");
   return (
     <EveningPage hour="dawn">
       {/* .chapter and data-hour: the header takes its light or dark version from what lies under it. */}
@@ -32,13 +32,7 @@ export default function FaqPage() {
           <DawnPhoto first />
         </div>
         <div aria-hidden="true" data-hour="late" className="chapter faq-sky__foot" />
-        <PageOpener
-          title="Common questions"
-          onDark={false}
-          lede={
-            <p>Press a question to read the answer.</p>
-          }
-        />
+        <PageOpener title="Common questions" onDark={false} lede={<p>For agents and brokers. Press a question to read the answer.</p>} />
       </section>
       <section aria-label="Questions" data-hour="late" data-theme="ink" className="chapter mk-focus-dark faq-ground">
         <FaqList />
@@ -48,12 +42,12 @@ export default function FaqPage() {
               See it for yourself.
             </h2>
             <div className="faq-end__ways">
-              <DashboardLink href={dashboardHref()} className={primary.className} style={primary.style}>
-                <span>Open the sample dashboard</span>
-              </DashboardLink>
-              <Link href="/#demo" className="text-link">
-                See a sample answer
+              <Link href={BOOK_DEMO.href} {...buttonProps("gold")}>
+                <span>{BOOK_DEMO.label}</span>
               </Link>
+              <DashboardLink href={SEE_SAMPLE.href} className="text-link">
+                {SEE_SAMPLE.label}
+              </DashboardLink>
             </div>
           </div>
         </section>

@@ -1,8 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { answerTo, LONGEST } from "../../components/assistant/conversation";
 import { GROUP_LABELS, startersFor, TOPICS, topicOf } from "../../components/assistant/topics";
-import { PLANS } from "../../components/marketing/plans/data";
-import { REPORT_PRICE } from "../offers";
+import { isChapterId } from "../../components/marketing/chapters/chapters";
+import { PLAN_PRICE } from "../plan";
 import { isWorkspaceViewKey } from "../workspaceNav";
 import { finderFor, isOtherLanguage, slips } from "./match";
 
@@ -12,110 +12,60 @@ const found = (text: string) => finder.find(text).topic?.id ?? null;
 /** What people type, in their own words. */
 const ASKED: readonly [string, string | readonly string[]][] = [
   ["what's evalative?", "what-is-evalative"],
-  ["What exactly is this website for", "what-is-evalative"],
-  ["how do u work out the answer", "how-it-works"],
-  ["how does evalative work", "how-it-works"],
+  ["how does evalative work", "how-does-a-valuation-work"],
+  ["how do I price a home for my client", "how-does-a-valuation-work"],
   ["can u show me around the site", "show-me-around"],
-  ["i want a tour pls", "show-me-around"],
-  ["which features work today?", "what-can-i-do-today"],
-  ["can I use this for my own house?", "can-i-use-my-own-home"],
-  ["how do I enter my own numbers", "can-i-use-my-own-home"],
-  ["where can i type my own price and rent", "can-i-use-my-own-home"],
+  ["can i see the sample dashboard", "can-i-try-it-first"],
   ["do I have to create an account first?", "do-i-need-an-account"],
-  ["is signing up required", "do-i-need-an-account"],
-  ["is the sample home a real house", "what-is-the-sample-home"],
-  ["is there an iphone app", "does-it-work-on-a-phone"],
   ["does this work on mobile", "does-it-work-on-a-phone"],
   ["does it work in Canada?", "which-countries"],
-  ["can i use this in the uk", "which-countries"],
-  ["what kind of decisions can you help me with", "which-decisions"],
-  ["is it better to buy or to rent", "rent-or-buy"],
-  ["should we buy a house or keep renting", "rent-or-buy"],
-  ["should I sell my house or rent it out", "sell-or-rent-out"],
-  ["is renovating worth it", "renovate-or-not"],
-  ["should i remodel before i sell", "renovate-or-not"],
-  ["can I refinance", "when-is-refinance-coming"],
-  ["refi or keep my loan", "when-is-refinance-coming"],
-  ["is it an official appraisal", "is-this-an-appraisal"],
-  ["will my bank accept this report", ["is-this-an-appraisal", "can-i-export-a-report"]],
-  ["how accurate are the results?", "how-accurate-is-it"],
-  ["can i trust this", "how-accurate-is-it"],
-  ["is this a scam?", "how-accurate-is-it"],
-  ["do you use AI", ["does-ai-make-up-the-numbers", "are-you-a-robot"]],
-  ["are the numbers made up by ai?", "does-ai-make-up-the-numbers"],
-  ["what does pass mean", "what-does-the-verdict-mean"],
-  ["what's the meaning of investigate", "what-does-the-verdict-mean"],
-  ["how is the score calculated?", "how-is-the-score-made"],
-  ["why is the score so low", "how-is-the-score-made"],
-  ["why does it say pass when buying is ahead", "why-is-the-sample-a-pass"],
-  ["what does needs more information mean", "what-does-not-enough-data-mean"],
-  ["how is this different from zillow?", "different-from-home-value-sites"],
+  ["how do i use the dashboard", "find-my-way"],
+  ["how do i upload my comps", "import-sales"],
+  ["can I import an excel spreadsheet", "import-sales"],
+  ["am I allowed to use my MLS data", "data-rights"],
+  ["does it connect to the mls", "is-evalative-connected-to-my-mls"],
   ["where does your data come from", "where-does-the-data-come-from"],
-  ["what are your sources", "where-does-the-data-come-from"],
-  ["is the data real time", "is-the-data-live"],
-  ["are these live listings", "is-the-data-live"],
-  ["where can i find my property tax", "where-do-i-find-my-numbers"],
-  ["what information do I need to start", "where-do-i-find-my-numbers"],
-  ["how much is my house worth?", "what-is-my-home-worth"],
-  ["what's the mortgage rate today", "todays-mortgage-rates"],
-  ["can you look up my address", "what-will-you-do-with-my-address"],
-  ["is my data private?", "is-my-data-saved"],
-  ["do you sell my information", "is-my-data-saved"],
-  ["where is my data stored", "is-my-data-saved"],
-  ["can I see my numbers on my other computer", "is-my-data-saved"],
-  ["how do i delete my account", "delete-my-data"],
-  ["remove my data please", "delete-my-data"],
-  ["can i compare two homes", "can-i-track-more-than-one-home"],
-  ["how many properties can I save", "can-i-track-more-than-one-home"],
+  ["how do i adjust a comp for a garage", "adjustments"],
+  ["how many comps do i need", "value-range"],
+  ["why is the evidence limited", "evidence-rating"],
+  ["which list price should i pick", "three-list-prices"],
+  ["what will my seller net", "net-sheet"],
+  ["how do i approve the valuation", "approval"],
   ["how do I print the report", "can-i-export-a-report"],
   ["can i download a pdf", "can-i-export-a-report"],
+  ["is it an official appraisal", "is-this-an-appraisal"],
+  ["how accurate are the results?", "how-accurate-is-it"],
+  ["do you use AI", ["does-ai-make-up-the-numbers", "are-you-a-robot"]],
+  ["how is this different from zillow?", "different-from-home-value-sites"],
+  ["can you look up an address", "look-up-an-address"],
+  ["what do you do with the address", "what-will-you-do-with-my-address"],
+  ["how do i add a client", "clients-and-listings"],
+  ["will my clients get emails from you", "does-it-send-anything"],
+  ["where do the market medians come from", "market-figures"],
+  ["do you show schools nearby", "neighborhood-facts"],
+  ["can i analyze a rental for an investor", ["deal-analyzer", "investor-report"]],
+  ["what does pass mean", "what-does-the-verdict-mean"],
+  ["what happens if interest rates go up", "what-if-rates-change"],
   ["what does sample data mean", "what-do-the-labels-mean"],
-  ["how can i reset everything", "reset-the-numbers"],
-  ["undo what i changed", "reset-the-numbers"],
+  ["do my colleagues see my listings", "agency-workspace"],
+  ["how do i invite a new agent", "add-an-agent"],
+  ["can we put our logo on it", "branding"],
+  ["is my data private?", "is-my-data-saved"],
+  ["can we export all our data", "export-our-data"],
+  ["i deleted a client by mistake", "restore-removed"],
+  ["how do i delete my account", "delete-my-data"],
   ["how much does it cost", "what-does-it-cost"],
   ["is it free?", "what-does-it-cost"],
-  ["what are your prices", "what-does-it-cost"],
-  ["do you need my credit card", "what-does-it-cost"],
-  ["what's the difference between Free and Max", "what-will-free-and-max-include"],
-  ["which plan is right for me", "what-will-free-and-max-include"],
-  ["what's included in max", "what-will-free-and-max-include"],
-  ["how can i subscribe to max", "can-i-pay-for-max-today"],
-  ["how do i upgrade", "can-i-pay-for-max-today"],
-  ["I only need one report", "can-i-get-just-one-report"],
-  ["i'm a real estate agent", "is-there-a-plan-for-professionals"],
-  ["do you have something for brokers", "is-there-a-plan-for-professionals"],
-  ["how do i cancel", "what-about-cancellation-and-refunds"],
+  ["what's included in the plan", "what-does-the-plan-include"],
+  ["i want to book a demo", "how-do-we-start"],
+  ["do you need my credit card", "how-do-we-start"],
+  ["how many people can use it", "how-many-agents"],
   ["can i get a refund", "what-about-cancellation-and-refunds"],
-  ["how do you make money", "how-does-evalative-make-money"],
   ["do you take a commission", "how-does-evalative-make-money"],
-  ["how do i use the dashboard", "find-my-way"],
-  ["i don't understand this dashboard", "find-my-way"],
-  ["what if prices drop 10%", ["what-if", "ask-about-one-home"]],
-  ["can i test different scenarios", "what-if"],
-  ["what happens if interest rates go up", "what-if-rates-change"],
-  ["how much rent can i get", "what-could-it-rent-for"],
-  ["how much house can i afford", "can-i-afford-it"],
-  ["what would my monthly payment be", "can-i-afford-it"],
-  ["how much is a new kitchen", "renovate-or-not"],
-  ["is there flood risk information", "neighborhood-facts"],
-  ["do you show schools nearby", "neighborhood-facts"],
-  ["will you email me updates", ["will-you-tell-me-when-something-changes"]],
-  ["can i get alerts", "will-you-tell-me-when-something-changes"],
   ["what is cap rate", "word-capRate"],
-  ["what does ltv mean?", "word-ltv"],
   ["explain cash on cash return", "word-cashOnCash"],
-  ["whats equity", "word-equity"],
-  ["what are closing costs", "word-closingCosts"],
-  ["meaning of dscr", "word-dscr"],
-  ["how do i contact you", "contact-a-person"],
-  ["is there a phone number", "contact-a-person"],
   ["i want to talk to a real person", "contact-a-person"],
   ["are you a bot?", "are-you-a-robot"],
-  ["is this chat ai", "are-you-a-robot"],
-  ["what is the drone thing", "the-3d-flight"],
-  ["show me the 3d house", "the-3d-flight"],
-  ["are the houses in the pictures for sale", "photos-on-the-site"],
-  ["where is your privacy policy", "terms-and-privacy"],
   ["i forgot my password", "cannot-log-in"],
   ["hi!", "hello"],
   ["thanks!!", "thanks"],
@@ -126,12 +76,9 @@ const MISTYPED: readonly [string, string][] = [
   ["how acurate is it", "how-accurate-is-it"],
   ["how much dose it cots", "what-does-it-cost"],
   ["is this an apraisal", "is-this-an-appraisal"],
-  ["can i refinace", "when-is-refinance-coming"],
   ["prnt a reprot", "can-i-export-a-report"],
   ["do i need an acount", "do-i-need-an-account"],
-  ["differnce between free and max", "what-will-free-and-max-include"],
-  ["is a rennovation worth it", "renovate-or-not"],
-  ["what is a vacency allowance", "word-vacancyAllowance"],
+  ["how do adjustmnets work", "adjustments"],
   ["wat is evalative", "what-is-evalative"],
 ];
 
@@ -164,7 +111,7 @@ describe("the assistant finds the answer", () => {
     expect(found(text)).toBeNull();
   });
   it("names what might be meant when it has no answer", () => {
-    const { topic, near } = finder.find("the report, the tax, the kitchen, the flood and the loan");
+    const { topic, near } = finder.find("the report, the tax, the kitchen, the flood and the logo");
     expect(topic).toBeNull();
     expect(near.length).toBeGreaterThan(0);
     expect(near.length).toBeLessThanOrEqual(3);
@@ -206,14 +153,24 @@ describe("the answers themselves", () => {
   it("are short enough to read in a small window", () => {
     for (const { id, answer } of TOPICS) for (const paragraph of answer) expect(paragraph.length, id).toBeLessThanOrEqual(440);
   });
-  it("never say another price than the plans do", () => {
-    const real = new Set([...PLANS.map(({ price }) => price), REPORT_PRICE]);
-    for (const { id, answer, group } of TOPICS.filter((topic) => topic.group === "plans")) {
-      for (const price of answer.join(" ").match(/\$\d+(?:\.\d\d)?/g) ?? []) expect(real, `${id}, ${group}: ${price}`).toContain(price);
+  it("never say another price than the plan's", () => {
+    const priced = TOPICS.filter((topic) => topic.group !== "words").flatMap(({ id, answer }) => (answer.join(" ").match(/\$\d+(?:\.\d\d)?/g) ?? []).map((price) => `${id}: ${price}`));
+    expect(priced.length).toBeGreaterThan(0);
+    for (const said of priced) expect(said).toMatch(new RegExp(`: \\${PLAN_PRICE}$`));
+  });
+  it("lead only to pages the site has", () => {
+    const pages = ["/", "/about", "/pricing", "/faq", "/book-a-demo", "/sample-dashboard", "/sign-in", "/sign-up", "/privacy", "/terms"];
+    for (const { id, links = [] } of TOPICS) {
+      for (const link of links) {
+        if (!("href" in link) || link.href.startsWith("mailto:")) continue;
+        const [path, anchor] = link.href.split("#");
+        expect(pages, `${id} -> ${link.href}`).toContain(path);
+        if (anchor) expect(isChapterId(anchor), `${id} -> ${link.href}`).toBe(true);
+      }
     }
   });
   it("have something to begin with on every page", () => {
-    for (const path of ["/", "/pricing", "/faq", "/about", "/privacy", "/contact-sales", "/demo-dashboard-max", "/dashboard", "/nowhere"]) expect(startersFor(path), path).toHaveLength(4);
+    for (const path of ["/", "/pricing", "/faq", "/about", "/privacy", "/book-a-demo", "/sample-dashboard", "/dashboard", "/nowhere"]) expect(startersFor(path), path).toHaveLength(4);
   });
 });
 

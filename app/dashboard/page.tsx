@@ -11,10 +11,9 @@ import { COLORS } from "../../components/dashboard/theme";
 /**
  * app/dashboard/page.tsx
  *
- * The one place customers are sent: the header's Dashboard link and the
- * post-checkout redirect both land here. Subscribers get their dashboard:
- * Pro and Max are one plan now, so an account that still has "pro" opens it
- * too. Everyone else who is logged in gets what DashboardWithoutPlan decides.
+ * An agency's own dashboard, where the site's "Your dashboard" links lead. The
+ * account service knows the plan by its older names, "max" and "pro": both open
+ * it. Everyone else who is logged in gets what DashboardWithoutPlan decides.
  */
 export default function DashboardPage() {
   return (

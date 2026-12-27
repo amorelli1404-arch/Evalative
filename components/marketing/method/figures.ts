@@ -1,46 +1,48 @@
-import { TAPES } from "../../../lib/calcTape";
-import { SAMPLES } from "../../../lib/marketingSamples";
-import { DEFAULT_ASSUMPTIONS as A, rentVsBuyBreakdown, toCapitalInputs } from "../../../lib/premiumTypes";
+import { SAMPLE_PRICES, SAMPLE_RANGE, SAMPLE_SALES, SAMPLE_VALUATION } from "../../../lib/marketingValuation";
 
 /**
  * components/marketing/method/figures.ts
  *
- * What the sheet of chapter 06 shows for each step: the sample home, the
- * rent-or-buy calculation, and the answer. Nothing is typed in here. The
- * rows come from the demo's own inputs and formulas (lib/), so the lines of
- * the calculation add up to the figure below them.
+ * What the sheet of "Price a listing" shows for each step: the sales, the
+ * same sales adjusted, and the range with the three prices. Nothing is typed
+ * in here: every figure is the sample valuation's own (lib/marketingValuation.ts).
  */
 
-export type Row = [label: string, value: string];
+export interface Row {
+  label: string;
+  value: string;
+  /** A second line under the label. */
+  note?: string;
+}
 
-const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
+/** Step 1: what each home sold for. */
+export const SALE_ROWS: readonly Row[] = SAMPLE_SALES.map(({ address, soldFor }) => ({ label: address, value: soldFor }));
 
-/** What one tells about the home and the plans. */
-export const HOME_ROWS: Row[] = [
-  ["Home value", usd(A.homeValue)],
-  ["Living area", `${A.livingAreaSqft.toLocaleString("en-US")} sq ft`],
-  ["Monthly rent", usd(A.monthlyRent)],
-  ["Mortgage rate", `${A.interestRatePercent}%`],
-  ["Time in the home", `${A.holdingYears} years`],
+/** Step 2: the same homes, with the adjustment, its reasons and the adjusted price. */
+export const ADJUSTED_ROWS: readonly Row[] = SAMPLE_SALES.map(({ address, adjustment, reasons, adjusted }) => ({
+  label: address,
+  note: reasons.length === 0 ? "No adjustment" : `${adjustment}: ${reasons.join(", ")}`,
+  value: adjusted,
+}));
+
+/** Step 3: what stands under the range. */
+export const RESULT_ROWS: readonly Row[] = [
+  { label: "Midpoint", value: SAMPLE_VALUATION.midpoint },
+  ...(SAMPLE_VALUATION.evidence === null ? [] : [{ label: "Evidence", value: SAMPLE_VALUATION.evidence }]),
+  ...SAMPLE_PRICES.map(({ label, price }) => ({ label, value: price })),
 ];
 
-const lines = TAPES.rent_vs_buy;
-const result = lines[lines.length - 1];
+/** Room at both ends of the drawing, as a share of what it shows. */
+const ROOM = 0.06;
+const amounts = [SAMPLE_RANGE.low, SAMPLE_RANGE.high, ...SAMPLE_PRICES.map(({ amount }) => amount)];
+const lowest = Math.min(...amounts);
+const span = Math.max(...amounts) - lowest;
+/** Where an amount stands along the drawing, in percent from the left. */
+const along = (amount: number): number => ((amount - lowest) / span + ROOM) * (100 / (1 + 2 * ROOM));
+const percent = (value: number): string => `${value.toFixed(2)}%`;
 
-/** The calculation, line by line, and what it comes to. */
-export const SUM_ROWS: Row[] = lines.slice(0, -1).map((l) => [l.label, `${l.op}${l.figure}`]);
-export const SUM_RESULT: Row = [result.label, SAMPLES.rent_vs_buy.number];
-
-/** The answer: which of the two costs less, and by how much. */
-export const ANSWER = SAMPLES.rent_vs_buy.verdict;
-export const ANSWER_FIGURE = SAMPLES.rent_vs_buy.number.replace("+", "");
-/** The rent, less what the money kept by renting would earn: the dashboard counts it the same way. */
-const costs = rentVsBuyBreakdown(toCapitalInputs(A));
-const renting = Math.round(costs.netRentCost);
-const buying = Math.round(costs.totalBuyCost);
-export const ANSWER_ROWS: Row[] = [
-  ["Cost of renting, minus the earnings", usd(renting)],
-  ["Cost of buying", usd(buying)],
-];
-/** How long the cheaper one is beside the dearer one, 0 to 1. */
-export const ANSWER_SHARE = Math.min(renting, buying) / Math.max(renting, buying);
+/** The drawing of step 3: the range as a bar, the three prices as dots. */
+export const GAUGE = {
+  range: { left: percent(along(SAMPLE_RANGE.low)), width: percent(along(SAMPLE_RANGE.high) - along(SAMPLE_RANGE.low)) },
+  prices: SAMPLE_PRICES.map(({ key, amount }) => ({ key, left: percent(along(amount)) })),
+};

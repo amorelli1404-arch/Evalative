@@ -2,7 +2,7 @@ import { expect, isMobileProject, test } from "./fixtures";
 
 // People who change their browser: larger text, a page at 400%, high contrast, paper, no scripts.
 
-test("larger browser text: chapter 6 stands still only while its words fit the window", async ({ page }, info) => {
+test("larger browser text: the first chapter stands still only while its words fit the window", async ({ page }, info) => {
   test.skip(isMobileProject(info), "the scene stands still on desktop only");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
@@ -25,6 +25,7 @@ test("larger browser text: chapter 6 stands still only while its words fit the w
       .toBeGreaterThan(4);
   }
   // While it stands still, every word is inside the window.
+  await page.evaluate(() => (document.documentElement.style.fontSize = "175%"));
   await expect(scene).toHaveCSS("position", "sticky");
   const below = await scene.evaluate((el) => {
     const words = Array.from(el.querySelectorAll(".method-intro > *, .method-steps, .method-glass"), (part) => part.getBoundingClientRect().bottom);
@@ -36,30 +37,6 @@ test("larger browser text: chapter 6 stands still only while its words fit the w
   await expect(page.locator(".method-step__title button")).toHaveCount(0);
   await page.evaluate(() => (document.documentElement.style.fontSize = ""));
   await expect(scene).toHaveCSS("position", "sticky");
-});
-
-test("larger browser text: the questions stay inside their photos", async ({ page }) => {
-  await page.goto("/");
-  await page.evaluate(() => (document.documentElement.style.fontSize = "200%"));
-  const out = await page.evaluate(() =>
-    Array.from(document.querySelectorAll<HTMLElement>(".choice"))
-      .filter((el) => !el.hasAttribute("data-open") && el.querySelector(".choice__open"))
-      .map((el) => {
-        const words = el.querySelector(".choice__question")!.getBoundingClientRect();
-        const seen = el.querySelector(".choice__open")!.getBoundingClientRect();
-        // the ring lies 7px inside the visible part, whatever the layout
-        const ring = getComputedStyle(el.querySelector(".choice__open")!, "::after");
-        const part = {
-          left: seen.left + parseFloat(ring.left) - 7,
-          right: seen.right - parseFloat(ring.right) + 7,
-          top: seen.top + parseFloat(ring.top) - 7,
-          bottom: seen.bottom - parseFloat(ring.bottom) + 7,
-        };
-        return Math.max(words.right - part.right, words.bottom - part.bottom, part.top - words.top, part.left - words.left);
-      }),
-  );
-  expect(out).toHaveLength(2); // the open one has room, and the one the dashboard answers is no button
-  for (const over of out) expect(over).toBeLessThanOrEqual(1);
 });
 
 test("a page at 400%: the dashboard's sheet fits the window, with its tabs and its button", async ({ page }) => {
@@ -74,7 +51,7 @@ test("a page at 400%: the dashboard's sheet fits the window, with its tabs and i
       .map((part) => part.outerHTML.slice(0, 80)),
   );
   expect(over).toEqual([]);
-  await expect(sheet.getByRole("link", { name: "Open the sample dashboard" })).toBeVisible();
+  await expect(sheet.getByRole("link", { name: "See the sample dashboard" })).toBeVisible();
 });
 
 test("on paper every billing answer is open", async ({ page, browserName }) => {

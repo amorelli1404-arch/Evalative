@@ -7,8 +7,8 @@ import { expect, isMobileProject, openFigures, test } from "./fixtures";
 
 // The question mark beside an input: it explains the word, and leaves the input alone.
 
-const RENTING_OUT = "/demo-dashboard-max?view=capital_decision&decision=sell_vs_rent";
-const INVESTMENT = "/demo-dashboard-max?view=financial";
+const RENTING_OUT = "/sample-dashboard?view=capital_decision&decision=sell_vs_rent";
+const INVESTMENT = "/sample-dashboard?view=financial";
 const MIN_TOUCH_PX = 44;
 
 const content = (page: Page) => page.locator("#workspace-content");
@@ -91,7 +91,7 @@ test("every form explains the same words", async ({ page }, info) => {
   await page.goto(INVESTMENT, { waitUntil: "load" });
   await openFolds(page);
   for (const { question } of Object.values(FIELD_TERMS)) await expect(mark(page, question)).toBeVisible();
-  await page.goto("/demo-dashboard-max?view=capital_decision&decision=all", { waitUntil: "load" });
+  await page.goto("/sample-dashboard?view=capital_decision&decision=all", { waitUntil: "load" });
   await openFigures(page, "Edit the figures both answers share");
   await openFolds(page);
   const { essential, advanced } = DECISION_FIGURES.sell_vs_rent;

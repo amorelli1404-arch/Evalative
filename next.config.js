@@ -9,19 +9,15 @@ const nextConfig = {
     minimumCacheTTL: 86400,
   },
   async redirects() {
+    const lead = (sources, destination, permanent) => sources.map((source) => ({ source, destination, permanent }));
     return [
-      // The drone tours that stood here before the 3D flight.
-      ...["/tours", "/tours/:path*"].map((source) => ({ source, destination: "/flight", permanent: false })),
-      // Pro and Max became one plan. The rest of the address (?view=) goes along.
-      { source: "/demo-dashboard-pro", destination: "/demo-dashboard-max", permanent: true },
+      // Earlier addresses of the sample dashboard. The rest of the address (?view=) goes along by itself.
+      ...lead(["/demo-dashboard-max", "/demo-dashboard-pro", "/demo-dashboard", "/demo"], "/sample-dashboard", true),
+      ...lead(["/contact-sales"], "/book-a-demo", true),
+      // Pages that are gone: the nearest one that is left.
+      ...lead(["/property-report", "/plans"], "/pricing", false),
+      ...lead(["/tours", "/tours/:path*", "/flight", "/flight/:path*"], "/", false),
     ];
-  },
-  async rewrites() {
-    return [{ source: "/flight", destination: "/flight/index.html" }];
-  },
-  async headers() {
-    // The flight's clips have a version in their names, so a browser may keep them: a new clip gets a new name.
-    return [{ source: "/flight/media/:path*", headers: [{ key: "Cache-Control", value: "public, max-age=31536000, immutable" }] }];
   },
 };
 

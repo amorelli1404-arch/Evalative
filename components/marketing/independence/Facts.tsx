@@ -2,9 +2,8 @@
 
 // components/marketing/independence/Facts.tsx
 //
-// The statement in three figures. They are facts about Evalative, not sample
-// data: "No commissions and no referral fees" (chapters.ts) and "We don't sell
-// homes, loans or renovations" (ValueProps.tsx), counted.
+// Two figures at the start of "For your whole agency". They are facts about
+// Evalative, not sample data: the plan is the whole price.
 //
 // Motion, once, when first seen: the lines are drawn and the figures rise out
 // of theirs (independence.css). Reduced motion, the failsafe or no JS: there.
@@ -13,16 +12,15 @@ import { useRef } from "react";
 import { useSeen } from "../cards/useSeen";
 
 const FACTS = [
-  { figure: "$0", label: "in commissions" },
-  { figure: "$0", label: "in referral fees" },
-  { figure: "0", label: "homes, loans or renovations for sale" },
+  { figure: "$0", label: "of your commission goes to us" },
+  { figure: "$0", label: "in referral fees. You pay one monthly price" },
 ];
 
 export default function Facts() {
   const ref = useRef<HTMLUListElement>(null);
   useSeen(ref);
   return (
-    <ul ref={ref} className="facts needs-seen">
+    <ul ref={ref} aria-label="What we never take" className="facts needs-seen">
       {FACTS.map((f) => (
         <li key={f.label}>
           <span className="figure facts__figure">

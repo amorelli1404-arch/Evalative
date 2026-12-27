@@ -3,7 +3,7 @@ import AuthPage from "../../../components/marketing/page/about/AuthPage";
 
 export const metadata: Metadata = {
   title: "Create your account",
-  description: "Create a free Evalative account. No credit card needed.",
+  description: "Create an Evalative account to open the dashboard for real estate agents. A plan for your agency starts with a demo.",
   alternates: { canonical: "/sign-up" },
 };
 
@@ -12,7 +12,7 @@ export default function SignUpPage() {
     <AuthPage
       form="sign-up"
       title="Create your account"
-      note="No credit card needed."
+      note="An account opens the dashboard."
     />
   );
 }

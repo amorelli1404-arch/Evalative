@@ -6,6 +6,7 @@
 // arrives.
 
 import Link from "next/link";
+import { BOOK_DEMO, SEE_SAMPLE } from "../../../../lib/plan";
 import DashboardLink from "../../DashboardLink";
 import EveningPage, { EveningSection } from "../EveningPage";
 import ClerkForm from "./ClerkForm";
@@ -14,7 +15,7 @@ import "../auth.css";
 export interface AuthPageProps {
   form: "sign-in" | "sign-up";
   title: string;
-  /** What an account is today, in front of the way in without one. */
+  /** What the account opens, in front of the way to a plan and the way in without an account. */
   note?: string;
 }
 
@@ -33,7 +34,10 @@ export default function AuthPage({ form, title, note }: AuthPageProps) {
             <div className="auth__note">
               <p>
                 {note ? `${note} ` : ""}
-                Just looking? The <DashboardLink href="/demo-dashboard-max?view=overview">sample dashboard</DashboardLink> is open without an account.
+                A plan for your agency starts with a demo: <Link href={BOOK_DEMO.href}>book a demo</Link>.
+              </p>
+              <p>
+                Just looking? The <DashboardLink href={SEE_SAMPLE.href}>sample dashboard</DashboardLink> is open without an account.
               </p>
               <Link href="/" className="text-link">
                 Back to the homepage

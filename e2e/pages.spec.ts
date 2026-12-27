@@ -4,17 +4,16 @@ import { expect, isMobileProject, scrollThrough, test } from "./fixtures";
 // Every page besides the homepage: it opens without errors, has one title, fits
 // every screen, is readable without scripts, passes axe and keeps its labels.
 const PAGES = [
-  { path: "/pricing", title: /Simple prices\. Free to try/i },
-  { path: "/about", title: /A straight answer/i },
+  { path: "/pricing", title: /One plan for your whole agency\./i },
+  { path: "/about", title: /A listing price you can defend, line by line/i },
   { path: "/faq", title: /Common questions/i },
-  { path: "/contact-sales", title: /For real estate professionals/i },
-  { path: "/property-report", title: /One home\. One clear report/i },
+  { path: "/book-a-demo", title: /Book a demo/i },
   { path: "/privacy", title: /Privacy/i },
   { path: "/terms", title: /Terms/i },
-  { path: "/sign-in", title: /Log in to your account/i },
+  { path: "/sign-in", title: /Log in to your agency's workspace/i },
   { path: "/sign-up", title: /Create your account/i },
   { path: "/a-page-that-is-not-there", title: /lot|not found|no page/i, status: 404 },
-  { path: "/demo-dashboard-max?view=overview", title: /Sample property/i },
+  { path: "/sample-dashboard?view=overview", title: /Sample property/i },
 ] as const;
 
 /** Clerk's script can't load with the local dummy key: its complaint is not ours. */
@@ -82,7 +81,7 @@ test.describe("reduced motion", () => {
 
 test.describe("without scripts", () => {
   test.use({ javaScriptEnabled: false });
-  for (const { path, title } of PAGES.slice(0, 5)) {
+  for (const { path, title } of PAGES.slice(0, 4)) {
     test(`${path} can be read`, async ({ page }, info) => {
       test.skip(isMobileProject(info), "desktop");
       await page.goto(path);
@@ -121,27 +120,27 @@ test.describe("without scripts", () => {
 test("prices and answers are labelled as what they are", async ({ page }) => {
   await page.goto("/pricing");
   const pricing = await page.locator("main").innerText();
-  expect(pricing).toMatch(/nothing is charged today/i);
-  expect(pricing).toMatch(/you can.t buy Evalative Max yet/i);
-  expect(pricing).toMatch(/full terms\s+before you ever pay/i);
-  expect(pricing).toMatch(/similar homes and the neighborhood facts/i);
+  expect(pricing).toMatch(/\$499\s+per month, per agency/i);
+  expect(pricing).toMatch(/up to 10 agents/i);
+  expect(pricing).toMatch(/you can.t pay on this site/i);
+  expect(pricing).toMatch(/not an appraisal/i);
 
   await page.goto("/about");
   const about = await page.locator("main").innerText();
-  expect(about).toMatch(/every result is an estimate/i);
-  expect(about).toMatch(/isn't an appraisal/i);
+  expect(about).toMatch(/it is an estimate/i);
+  expect(about).toMatch(/won't accept it as an appraisal/i);
   expect(about).not.toMatch(/\b(our team|founder|founded in|headquarter)/i);
 
   await page.goto("/faq");
   expect(await page.locator("main details").count()).toBe(15);
 
-  await page.goto("/demo-dashboard-max");
+  await page.goto("/sample-dashboard");
   expect(await page.locator("body").innerText()).toMatch(/sample/i);
 });
 
 // The owner's rule of 23 Dec 2026: the site says what it does, and does not sound like something being tried out.
 test("no page speaks of what is still to come", async ({ page }) => {
-  for (const path of ["/", "/about", "/pricing", "/faq", "/contact-sales", "/property-report", "/sign-up"]) {
+  for (const path of ["/", "/about", "/pricing", "/faq", "/book-a-demo", "/sign-up"]) {
     await page.goto(path, { waitUntil: "load" });
     await page.locator("details").evaluateAll((all) => all.forEach((el) => el.setAttribute("open", "")));
     expect(await page.locator("body").innerText(), path).not.toMatch(/prototype|coming (soon|next)|\bplanned\b|early version|works today|not (on sale|ready|open|live) yet|waitlist/i);

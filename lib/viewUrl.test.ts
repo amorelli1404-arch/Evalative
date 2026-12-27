@@ -92,14 +92,14 @@ describe("buildViewSearch", () => {
 describe("buildViewHref", () => {
   test("keeps the path and the fragment around the new query string", () => {
     // Arrange
-    const current = { pathname: "/demo-dashboard-max", search: "?view=cma", hash: "#top" };
+    const current = { pathname: "/sample-dashboard", search: "?view=cma", hash: "#top" };
 
     // Act
     const href = buildViewHref(current, "export");
 
     // Assert
-    expect(href).toBe("/demo-dashboard-max?view=export#top");
-    expect(current).toEqual({ pathname: "/demo-dashboard-max", search: "?view=cma", hash: "#top" });
+    expect(href).toBe("/sample-dashboard?view=export#top");
+    expect(current).toEqual({ pathname: "/sample-dashboard", search: "?view=cma", hash: "#top" });
   });
 
   test("is the bare path for home", () => {

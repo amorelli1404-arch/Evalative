@@ -1,80 +1,122 @@
 import { whenServiceIsOn } from "../../lib/api/config";
-import DashboardLink from "./DashboardLink";
+import { PLAN_MAX_AGENTS } from "../../lib/plan";
 import ChapterBackdrop from "./chapters/ChapterBackdrop";
 import LineReveal from "./motion/LineReveal";
-import { SAMPLE_DASHBOARD } from "./dashboard/links";
-import { StatusTag, buttonProps } from "./ui";
 
 /**
  * components/marketing/PlanHighlights.tsx
  *
- * What the paid plan holds, on /pricing below the comparison
- * (page/pricing-page.css). Prices are not repeated here; PricingSection shows
- * them. Payments are not live, so nothing here can be bought.
- *
- * The heading stands on one photo; then the plan is a list of large lines with
- * its name beside them. Every line can be tried today in the sample dashboard
- * (/demo-dashboard-max).
+ * What the plan holds, on /pricing below the sheet (page/pricing-page.css):
+ * the heading on one photo, then five groups in the order an agent works.
+ * Every line is something the dashboard does today; most can be seen in the
+ * sample dashboard, the shared workspace only with an account.
  */
 
-interface Feature {
+interface PlanGroup {
+  id: string;
   title: string;
-  body: string;
+  lines: readonly { title: string; body: string }[];
 }
 
-const FEATURES: Feature[] = [
-  { title: "Monthly costs and rental income", body: "Your loan payment, taxes, insurance and upkeep, and what the home could earn as a rental." },
-  { title: "Similar homes, and trying new numbers", body: `Choose which similar homes count${whenServiceIsOn("", " (example prices)")}. Then try a different mortgage rate, rent or number of years.` },
-  { title: "Neighborhood facts", body: `Flood zone, typical incomes and rents, and how fast homes sell.${whenServiceIsOn("", " Example figures.")}` },
-  { title: "What you can afford", body: "Enter your income, debts and savings to see whether a home fits your budget." },
-  { title: "Kitchen cost planner", body: "Enter your kitchen's size and choices to get a cost range, and a summary to give to contractors." },
-  { title: "Four big decisions, side by side", body: "Buy or rent, sell or rent out, renovate or sell as is, get a new loan or keep yours. See the dollar difference each time." },
-  { title: "Renovation costs, brought up to date", body: `Takes the 2024 national average cost, adds the rise in building costs since then, and shows how much might come back when you sell.${whenServiceIsOn("", " Uses saved figures, not live ones.")}` },
-  { title: "What if mortgage rates change?", body: `See what the last four weeks' change in mortgage rates could mean for your home's price. You choose how strong the effect is.${whenServiceIsOn("", " Uses saved rates, not live ones.")}` },
-  { title: "A report to print or save", body: "Choose what goes in, then print it or save it as a PDF. It is not an appraisal." },
+const PLAN_GROUPS: readonly PlanGroup[] = [
+  {
+    id: "price-a-listing",
+    title: "Price a listing",
+    lines: [
+      { title: "Comparable sales", body: "Type in the homes that sold nearby, or import them from a CSV file you have the right to use." },
+      { title: "Adjustments with a reason", body: "Adjust each sale for what makes it different, and write down why." },
+      { title: "A value range", body: "It comes from your adjusted sales, with a rating of how strong the evidence is." },
+      { title: "Three list prices", body: "You set them. See how each one compares with the sales." },
+      { title: "Seller net sheet", body: "Show your client what they keep at each price, after the costs of selling." },
+      { title: "Listing presentation", body: "Approve the valuation, and the whole case is on paper, with your agency's name and logo and your contact details. Print it or save it as a PDF." },
+    ],
+  },
+  {
+    id: "run-the-pipeline",
+    title: "Run the pipeline",
+    lines: [
+      { title: "Clients", body: "How to reach them, what they want to do and the next step." },
+      { title: "Listings", body: "Every listing from lead to closed, with its next task, list price and days on market." },
+      { title: "Client update", body: "A report on your client's properties for the month. You print it or save it, and pass it on." },
+      { title: "Property report", body: "One property on paper, with the figures and where they come from." },
+    ],
+  },
+  {
+    id: "know-your-market",
+    title: "Know your market",
+    lines: [
+      { title: "Market medians", body: "Worked out from the sales your agency imports." },
+      { title: "Sources and dates", body: "Each figure shows the sales it comes from and their dates." },
+    ],
+  },
+  {
+    id: "advise-investors",
+    title: "Advise investors",
+    lines: [
+      { title: "Deal Analyzer", body: "Cap rate and cash flow for a rental property, from the numbers you enter." },
+      { title: "Scenarios", body: "Change the price, the rent or the mortgage rate, and compare the results." },
+      { title: "Investor report", body: "The deal and its numbers, ready to print or save as a PDF." },
+    ],
+  },
+  {
+    id: "agency-workspace",
+    title: "Your agency's workspace",
+    lines: [
+      { title: `Up to ${PLAN_MAX_AGENTS} agents`, body: "The owner counts as one of them. Each agent has their own login, and everyone sees the same clients, listings and valuations." },
+      { title: "Your branding", body: "Set your agency's name and logo once, and every report carries them. Each agent can add their own contact details." },
+      { title: "Download your data", body: "An owner can download the agency's records in Settings." },
+      { title: "Restore", body: "Bring back a client, listing or valuation for 30 days after you remove it." },
+    ],
+  },
 ];
 
+/** What the plan does not do, so that nobody has to ask after a demo. */
+const PLAN_LIMITS: readonly { title: string; body: string }[] = [
+  { title: "No MLS connection", body: "You bring the sales, typed in or as a CSV file, and confirm that you have the right to use them." },
+  { title: "Not an appraisal", body: "A valuation is a comparative market analysis that you prepare. A lender or a court won't accept it as an appraisal." },
+  whenServiceIsOn(
+    { title: "Limited property lookups", body: "You can look up a property by its address. Each account can keep a limited number of these properties, and the number of lookups is limited each month." },
+    { title: "No address lookups", body: "You enter the property's details yourself. Evalative doesn't look up addresses." },
+  ),
+];
+
+function Group({ id, title, lines }: PlanGroup) {
+  return (
+    <section aria-labelledby={`plan-${id}`} className="plan-group">
+      <h3 id={`plan-${id}`} className="title title--sm">
+        {title}
+      </h3>
+      <ul role="list">
+        {lines.map((line) => (
+          <li key={line.title}>
+            <b>{line.title}</b>
+            <p>{line.body}</p>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export default function PlanHighlights() {
-  const cta = buttonProps("outlineDark");
   return (
     <section data-hour="late" data-theme="ink" aria-labelledby="plan-highlights-title" className="chapter mk-focus-dark pricing-detail">
       <div className="pricing-detail__open">
         <ChapterBackdrop photo="facade" />
         <div className="wrap pricing-head">
-          <div>
-            <h2 id="plan-highlights-title" className="title">
-              <LineReveal text="Everything in Evalative Max" start="top 98%" />
-            </h2>
-          </div>
-          <p className="lede">
-            One plan, with every tool we have.
-          </p>
+          <h2 id="plan-highlights-title" className="title">
+            <LineReveal text="Everything in the plan" start="top 98%" />
+          </h2>
+          <p className="lede">From the first meeting with your client to a closed listing.</p>
         </div>
       </div>
-
       <div className="pricing-detail__plans">
-        <article aria-labelledby="detail-max" className="wrap paid-plan">
-          <div className="paid-plan__side">
-            <h3 id="detail-max">
-              <span className="title">Evalative Max</span> <span className="title title--sm">All the numbers behind a home</span>
-            </h3>
-            <p className="lede">What it costs, what it could earn as a rental, and the four biggest decisions compared.</p>
-            <StatusTag tone="live" onDark>
-              Free to try
-            </StatusTag>
-            <DashboardLink href={SAMPLE_DASHBOARD} className={cta.className} style={cta.style}>
-              <span>Open the sample dashboard</span>
-            </DashboardLink>
-          </div>
-          <ul role="list" className="paid-plan__lines">
-            {FEATURES.map((f) => (
-              <li key={f.title}>
-                <b className="title title--sm">{f.title}</b>
-                <p>{f.body}</p>
-              </li>
-            ))}
-          </ul>
-        </article>
+        <div className="wrap">
+          {PLAN_GROUPS.map((group) => (
+            <Group key={group.id} {...group} />
+          ))}
+          <Group id="limits" title="What it doesn't do" lines={PLAN_LIMITS} />
+        </div>
       </div>
     </section>
   );

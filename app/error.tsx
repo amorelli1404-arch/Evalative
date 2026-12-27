@@ -9,6 +9,7 @@
  */
 
 import { useEffect, type CSSProperties } from "react";
+import { SEE_SAMPLE } from "../lib/plan";
 import { reportError } from "../lib/reportError";
 
 interface SiteErrorProps {
@@ -23,6 +24,7 @@ const GOLD = "#d4af37";
 const SANS = "var(--font-montserrat), system-ui, sans-serif";
 
 const ACTION: CSSProperties = { display: "inline-flex", alignItems: "center", minHeight: 48, fontFamily: SANS, fontSize: 16, fontWeight: 600 };
+const TEXT_LINK: CSSProperties = { ...ACTION, color: LIGHT, textDecoration: "underline", textUnderlineOffset: 6 };
 
 export default function SiteError({ error, reset }: SiteErrorProps) {
   useEffect(() => reportError(error, "site"), [error]);
@@ -35,8 +37,9 @@ export default function SiteError({ error, reset }: SiteErrorProps) {
         </div>
         <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "12px 28px", marginTop: 32 }}>
           <button type="button" onClick={reset} style={{ ...ACTION, padding: "0 28px", border: 0, borderRadius: 999, backgroundColor: GOLD, color: GROUND, cursor: "pointer" }}>Try again</button>
-          {/* A plain link: it loads the site afresh, whatever is broken here. */}
-          <a href="/" style={{ ...ACTION, color: LIGHT, textDecoration: "underline", textUnderlineOffset: 6 }}>Go to the homepage</a>
+          {/* Plain links: they load the site afresh, whatever is broken here. */}
+          <a href="/" style={TEXT_LINK}>Go to the homepage</a>
+          <a href={SEE_SAMPLE.href} style={TEXT_LINK}>{SEE_SAMPLE.label}</a>
         </div>
       </div>
     </main>
