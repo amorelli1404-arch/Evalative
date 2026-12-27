@@ -526,11 +526,11 @@ html:not(.js) .header-menu {
 }
 #nav-how {
   --w: 780px;
-  --shift: 10px;
+  --shift: -60px;
 }
 #nav-pricing {
   --w: 800px;
-  --shift: -60px;
+  --shift: 10px;
 }
 /* The glass itself: a layer of its own, so it can grow from the last sheet's size. */
 .nav-sheet::before {

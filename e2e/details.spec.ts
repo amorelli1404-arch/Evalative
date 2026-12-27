@@ -58,13 +58,14 @@ test("the menu's sheet travels to the item one presses next, and Escape gives th
   await expect(page.locator("#nav-pricing")).toBeVisible();
   const first = await box("pricing");
   await item("how").click();
-  // It never closed in between: the next one takes over from the right.
-  await expect(nav).toHaveAttribute("data-side", "right");
+  // It never closed in between: the next one takes over from the left.
+  await expect(nav).toHaveAttribute("data-side", "left");
   await expect(item("how")).toHaveAttribute("aria-expanded", "true");
   await expect(page.locator("#nav-pricing")).toBeHidden();
   const second = await box("how");
-  expect(second.x).toBeGreaterThan(first.x + 40);
-  expect(second.x + second.width).toBeLessThanOrEqual(page.viewportSize()!.width);
+  expect(second.x).toBeLessThan(first.x - 40);
+  expect(second.x).toBeGreaterThanOrEqual(0);
+  expect(first.x + first.width).toBeLessThanOrEqual(page.viewportSize()!.width);
 
   await page.keyboard.press("Escape");
   await expect(page.locator("#nav-how")).toBeHidden();

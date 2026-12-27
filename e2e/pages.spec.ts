@@ -41,6 +41,8 @@ for (const { path, title, ...rest } of PAGES) {
     const hidden = await page.evaluate(() =>
       Array.from(document.querySelectorAll<HTMLElement>("main h2, main h3, main p, main li, main a, main button"))
         .filter((el) => el.getClientRects().length > 0 && !el.closest("[aria-hidden=true], .sr-only, [data-hidden], details:not([open]) > :not(summary)"))
+        // On /about the steps stand still and take turns: only the one it is at shows its words.
+        .filter((el) => !el.closest('.method-scene li:not([data-when="now"])'))
         .filter((el) => {
           let shown = 1;
           for (let n: Element | null = el; n; n = n.parentElement) shown *= Number(getComputedStyle(n).opacity);
@@ -102,7 +104,7 @@ test.describe("without scripts", () => {
       );
       expect(hidden).toEqual([]);
       // Closed answers open without scripts too.
-      const card = page.locator("main details:not([open])").first();
+      const card = page.locator("main details:not([open])").filter({ has: page.locator("summary:visible") }).first(); // some folds are for phones only
       if (await card.count()) {
         const summary = await card.locator("summary").innerText();
         await card.locator("summary").click();

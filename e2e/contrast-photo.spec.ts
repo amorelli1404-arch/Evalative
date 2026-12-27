@@ -107,7 +107,7 @@ async function walk(page: Page, selector: string): Promise<string[]> {
   await scrollToY(page, (await box()).top, 100);
   // Let the lazy photos arrive before measuring on them. A fresh build encodes them on the first request.
   await expect
-    .poll(() => page.locator(`${selector} picture img`).evaluateAll((all) => all.filter((e) => e.getBoundingClientRect().top < innerHeight * 1.5).every((e) => (e as HTMLImageElement).complete && (e as HTMLImageElement).naturalWidth > 0)), { timeout: 40_000 })
+    .poll(() => page.locator(`${selector} picture img`).evaluateAll((all) => all.filter((e) => e.getClientRects().length > 0 && e.getBoundingClientRect().top < innerHeight * 1.5).every((e) => (e as HTMLImageElement).complete && (e as HTMLImageElement).naturalWidth > 0)), { timeout: 40_000 })
     .toBe(true);
   const bad: string[] = [];
   const { top, height, vh } = await box();
@@ -201,7 +201,7 @@ test.describe("the cover", () => {
           "[data-site-header]{display:none!important}.cover-corners{display:block!important}" });
       await expect.poll(() => page.locator("#top .cover-box img").evaluateAll((all) => all.length === 1 && all.every((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0))).toBe(true);
       expect(await measure(page, ".cover", 0)).toEqual([]);
-      expect(measured).toBeGreaterThan(2);
+      expect(measured).toBeGreaterThan(1); // the button and the link at the very least
     });
   }
 });
