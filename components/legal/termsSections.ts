@@ -50,7 +50,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
   {
     heading: "5. Cancellation & refunds",
     body: [
-      "Because nothing is charged today, there is nothing to cancel or refund. Cancellation and refund terms will be published here before the paid plan opens.",
+      "Because nothing is charged today, there is nothing to cancel or refund. Cancellation and refund terms will be published here before anyone is charged.",
     ],
   },
   {
@@ -79,7 +79,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
   },
   {
     heading: "10. Governing law",
-    body: ["The governing law for these terms will be named here before the paid plan opens. Until then, nothing in these terms limits rights you have under the laws where you live."],
+    body: ["The governing law for these terms will be named here before anyone is charged. Until then, nothing in these terms limits rights you have under the laws where you live."],
   },
   {
     heading: "11. Contact",
