@@ -5,7 +5,7 @@
  *
  * What could improve the open property, at the end of the analysis: the
  * price, rent or rate that would lift the verdict, the rent that covers the
- * costs, and the user's own renovation plan when it gains. Rules and figures:
+ * costs, and the renovation plan when it gains. Rules and figures:
  * lib/propertyOpportunities.ts. Hidden when there is nothing to list, and for
  * the sample property.
  */
@@ -28,13 +28,13 @@ interface StoredPlan {
   monthsOfWork: number;
 }
 
-/** The renovation plan kept for this home. Read after mount, so the server and the first browser render agree. */
+/** The renovation plan kept for this property. Read after mount, so the server and the first browser render agree. */
 function useStoredPlan(propertyId: string | null): StoredPlan | null {
   const [stored, setStored] = useState<(StoredPlan & { propertyId: string }) | null>(null);
   useEffect(() => {
     setStored(propertyId === null ? null : { propertyId, projects: readPlan(factStore, propertyId), monthsOfWork: readPlanSettings(factStore, propertyId).monthsOfWork });
   }, [propertyId]);
-  // Never the plan of the home that was open a moment ago.
+  // Never the plan of the property that was open a moment ago.
   return stored !== null && stored.propertyId === propertyId ? stored : null;
 }
 
@@ -69,8 +69,8 @@ export default function OpportunityList({ metrics, onNavigate }: { metrics: Work
     <section aria-labelledby="opportunity-list-title">
       <SectionHeader
         id="opportunity-list-title"
-        title="What would make this a better buy"
-        description={isOwnFigures ? "Worked out from your own figures only. The sample homes are not used here." : "Each line changes one thing and keeps the rest of your figures as they are."}
+        title="What would improve the numbers"
+        description={isOwnFigures ? "Worked out from your own figures only. The sample comparables are not used here." : "Each line changes one thing and keeps the rest of your figures as they are."}
         className="mb-4"
       />
       <ul className="ws-panel">

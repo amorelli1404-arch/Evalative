@@ -1,6 +1,6 @@
 // components/marketing/page/pricing/accordion.ts
 //
-// Opens and closes a native <details> smoothly: the billing questions, and
+// Opens and closes a native <details> smoothly: the questions of /pricing, and
 // through closing/useFolds.ts the lists of the homepage and /faq. The layout
 // changes once; what stands around the answer then moves from its old place to
 // the new one, and the answer is uncovered at the same pace, so only

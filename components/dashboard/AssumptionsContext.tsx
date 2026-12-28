@@ -48,16 +48,16 @@ import {
 } from "../../lib/premiumTypes";
 import { SAMPLE_COMPS } from "../../lib/sampleData";
 import { excludeComps, readExcludedComps, writeExcludedComps } from "../../lib/compExclusions";
-import { applyLiveFigures, clampAssumptions, keepOwed, readLiveFigures, writeLiveFigures, type LiveFigures } from "../../lib/assumptionStorage";
+import { applyLiveFigures, clampAssumptions, keepOwed, type LiveFigures } from "../../lib/assumptionStorage";
 import { afterAdding, isAnswerAbout } from "../../lib/addedHome";
 import { latestRentEstimate, type RentEstimate } from "../../lib/rentEstimate";
-import { browserStore, usePersistedAssumptions } from "./usePersistedAssumptions";
+import { browserStore, keepLiveFigures, readLastLiveFigures, usePersistedAssumptions } from "./usePersistedAssumptions";
 import { NumberField } from "./ui";
 
 type AssumptionKey = keyof PropertyAssumptions;
 
 export const ASSUMPTION_FIELDS: Record<AssumptionKey, { label: string; step: number; min: number; max?: number }> = {
-  homeValue: { label: "Price of the home ($)", step: 5000, min: 0 },
+  homeValue: { label: "Purchase price ($)", step: 5000, min: 0 },
   livingAreaSqft: { label: "Living area (sq ft)", step: 50, min: 1 },
   monthlyRent: { label: "Monthly rent ($/mo)", step: 50, min: 0 },
   interestRatePercent: { label: "Interest rate (%)", step: 0.1, min: 0, max: 30 },
@@ -98,8 +98,8 @@ function liveFiguresFrom(property: Property, marketData: PropertyMarketData): Li
  * told from them. Gives back what turns the old numbers into the new ones.
  */
 function takeLiveFigures(propertyId: string, live: LiveFigures, typed: ReadonlySet<AssumptionKey>): (prev: PropertyAssumptions) => PropertyAssumptions {
-  const lastApplied = readLiveFigures(browserStore, propertyId);
-  writeLiveFigures(browserStore, propertyId, { ...lastApplied, ...live });
+  const lastApplied = readLastLiveFigures(propertyId);
+  keepLiveFigures(propertyId, { ...lastApplied, ...live });
   return (prev) => applyLiveFigures(prev, live, lastApplied, typed);
 }
 
@@ -187,7 +187,7 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
   const { isLoaded, userId } = useAuth();
   const { isOn, getToken } = useAccountService();
   const { mutate } = useSWRConfig();
-  const { propertyId, assumptions, setAssumptions, switchTo } = usePersistedAssumptions(
+  const { propertyId, assumptions, setAssumptions, takeIn, switchTo } = usePersistedAssumptions(
     READ_OPTIONS,
     isOn && !isLoaded ? undefined : userId ?? null,
     isOn,
@@ -229,16 +229,16 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
     seededFromRef.current = marketData;
 
     const withLive = takeLiveFigures(propertyId, liveFiguresFrom(property, marketData), handledRef.current.typed);
-    setAssumptions((prev) => keepOwed(prev, withLive(prev), property.estimated_mortgage_balance));
+    takeIn((prev) => keepOwed(prev, withLive(prev), property.estimated_mortgage_balance));
     setComps(excludeComps(toCompProperties(marketData.comparables), readExcludedComps(browserStore, propertyId)));
-  }, [propertyId, property, marketData, setAssumptions]);
+  }, [propertyId, property, marketData, takeIn]);
 
   // The rent comes with another request, so it goes in when that one is answered.
   const rentEstimate = useMemo(() => latestRentEstimate(marketIntelligence?.rental_trend), [marketIntelligence]);
   useEffect(() => {
     if (!propertyId || rentEstimate === null) return;
-    setAssumptions(takeLiveFigures(propertyId, { monthlyRent: rentEstimate.value }, handledRef.current.typed));
-  }, [propertyId, rentEstimate, setAssumptions]);
+    takeIn(takeLiveFigures(propertyId, { monthlyRent: rentEstimate.value }, handledRef.current.typed));
+  }, [propertyId, rentEstimate, takeIn]);
 
   const show = useCallback((id: string | null) => {
     seededForPropertyIdRef.current = null;
@@ -315,7 +315,7 @@ export function AssumptionsProvider({ children }: { children: ReactNode }) {
     setAssumptions(clampAssumptions(next, ASSUMPTION_FIELDS));
   }, [setAssumptions]);
   const resetAssumptions = useCallback(() => {
-    const live = propertyId ? readLiveFigures(browserStore, propertyId) : null;
+    const live = propertyId ? readLastLiveFigures(propertyId) : null;
     handledRef.current = { typed: new Set(), isReset: true };
     setAssumptions({ ...DEFAULT_ASSUMPTIONS, ...live });
   }, [propertyId, setAssumptions]);

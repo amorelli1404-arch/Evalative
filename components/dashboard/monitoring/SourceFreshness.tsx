@@ -3,7 +3,7 @@
 /**
  * components/dashboard/monitoring/SourceFreshness.tsx
  *
- * How old each figure for a home is, by source. The limits behind "Fresh",
+ * How old each figure for a property is, by source. The limits behind "Fresh",
  * "Getting old" and "Old" are FRESHNESS_DAYS in lib/monitoring.ts.
  */
 
@@ -26,7 +26,7 @@ const LIMIT_LABEL: Record<FreshnessSource, string> = {
   rent: "Rent estimate",
   market: "Asking prices",
   mortgage: "Mortgage rate",
-  comparables: "Similar listings",
+  comparables: "Comparables",
 };
 
 export function FreshnessMark({ source, asOf, now, isMonthly = false }: { source: FreshnessSource; asOf: string | null; now: Date; isMonthly?: boolean }) {
@@ -66,15 +66,15 @@ export default function SourceFreshness({ home, now, onOpenHome }: { home: HomeM
       <Card
         titleId="freshness-title"
         title="How old the figures are"
-        description={isOwn ? "These are the figures you saved. Rent estimates, local asking prices and mortgage rates only come with a loaded home." : "Figures are refreshed when the home updates, not in between."}
+        description={isOwn ? "These are the figures you saved. Rent estimates, local asking prices and mortgage rates only come with a connected property." : "Figures are refreshed when the property updates, not in between."}
       >
         <ul style={{ borderBottom: `1px solid ${COLORS.hairline}` }}>
           {readings.map((reading) => <ReadingRow key={reading.label} reading={reading} now={now} />)}
         </ul>
         {needsOpening && (
           <div className="mt-4">
-            <p className="mb-2" style={{ ...TYPE.body, color: COLORS.inkMuted }}>Rent, market and mortgage rate figures are read for the open home only.</p>
-            <SecondaryButton onClick={keepingFocus(onOpenHome)}>Open this home</SecondaryButton>
+            <p className="mb-2" style={{ ...TYPE.body, color: COLORS.inkMuted }}>Rent, market and mortgage rate figures are read for the open property only.</p>
+            <SecondaryButton onClick={keepingFocus(onOpenHome)}>Open this property</SecondaryButton>
           </div>
         )}
         {retry && (

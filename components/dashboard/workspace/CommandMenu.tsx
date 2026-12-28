@@ -3,7 +3,7 @@
 /**
  * components/dashboard/workspace/CommandMenu.tsx
  *
- * Search across the workspace: every view, property and saved report and a few
+ * Search across the workspace: every view, client, listing, valuation, property and saved report and a few
  * actions, from Ctrl+K (or Cmd+K) or the sidebar. Limited to properties it is also the
  * property switcher. A native modal <dialog> keeps focus inside and hands it
  * back on close; the list follows the combobox pattern, so focus stays in
@@ -12,26 +12,29 @@
 
 import { useEffect, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { gatherGroups, searchCommands, type CommandEntry } from "../../../lib/commandSearch";
+import { LISTING_STAGES } from "../../../lib/listings";
 import { resolveRecent } from "../../../lib/recentActivity";
 import { listSavedReports, reportView } from "../../../lib/savedReports";
 import { formatMoment } from "../../../lib/sourceMeta";
-import { ROLE_LABEL } from "../../../lib/workspacePrefs";
-import { WORKSPACE_SECTIONS, viewOf } from "../../../lib/workspaceNav";
+import { WORKSPACE_SECTIONS, listedViews, viewOf } from "../../../lib/workspaceNav";
+import { useAgency } from "../agency/AgencyProvider";
+import { useAgencyProperties } from "../agency/useAgencyProperties";
 import { SecondaryButton } from "../cards";
+import { valueLabel, valueText } from "../propertyValue";
 import { StatusDot } from "../states";
 import { COLORS, TYPE } from "../theme";
-import { formatEstimate } from "../ui";
 import type { TabKey } from "../PremiumDashboard";
 import { browserStore } from "../usePersistedAssumptions";
 import { Icon, type IconName } from "./icons";
 import { RECORD_STATUS_COLOR } from "./recordStatus";
 import { useOpenProperty } from "./useOpenProperty";
 import { useKnownRecords } from "../useKnownRecords";
+import { progressText } from "../valuations/ValuationList";
 import { useRecentActivity } from "./useRecentActivity";
 import { useWorkspace, type CommandScope } from "./WorkspaceProvider";
 
 interface Command extends CommandEntry {
-  group: "Recent" | "Properties" | "Go to" | "Reports" | "Actions";
+  group: "Recent" | "Clients" | "Listings" | "Valuations" | "Properties" | "Go to" | "Reports" | "Actions";
   /** Offered only before anything is typed, or only as a result. Always, when left out. */
   only?: "browsing" | "results";
   detail?: string;
@@ -96,40 +99,68 @@ function useReportCommands(onNavigate: CommandMenuProps["onNavigate"]): Command[
   );
 }
 
+/** Clients, listings and valuations by name. Sample ones say so. */
+function useAgencyCommands(onNavigate: CommandMenuProps["onNavigate"]): Command[] {
+  const { clients, listings, valuations, isSample, setChosenId, setChosenListingId, setChosenValuationId, requestValuation } = useAgency();
+  const { recordOf } = useAgencyProperties();
+  return useMemo(
+    () => [
+      ...clients.map((client): Command => ({
+        id: `client:${client.id}`, group: "Clients", only: "results", label: client.name, keywords: `client ${client.email} ${client.phone}`, detail: isSample ? "Sample data" : undefined, icon: "clients",
+        run: () => { setChosenId(client.id); onNavigate("clients"); },
+      })),
+      ...listings.map((listing): Command => ({
+        id: `listing:${listing.id}`, group: "Listings", only: "results", label: recordOf(listing.propertyId)?.title ?? "Listing without a property", keywords: "listing", detail: `${LISTING_STAGES[listing.stage]}${isSample ? ", sample data" : ""}`, icon: "listings",
+        run: () => { setChosenListingId(listing.id); onNavigate("listings"); },
+      })),
+      ...valuations.map((valuation): Command => ({
+        id: `valuation:${valuation.id}`, group: "Valuations", only: "results", label: valuation.property.address, keywords: "valuation cma", detail: `${progressText(valuation)}${isSample ? ", sample data" : ""}`, icon: "valuations",
+        run: () => { setChosenValuationId(valuation.id); onNavigate("valuations"); },
+      })),
+      {
+        id: "action:valuation", group: "Actions", label: "New valuation", keywords: "cma comparables price", icon: "plus",
+        run: () => { requestValuation({ clientId: null, propertyId: null }); onNavigate("valuations"); },
+      },
+    ],
+    [clients, listings, valuations, isSample, recordOf, setChosenId, setChosenListingId, setChosenValuationId, requestValuation, onNavigate],
+  );
+}
+
 function useCommands(scope: CommandScope, { onNavigate, onAddProperty, onPrint, isSidebarCollapsed, onToggleSidebar }: CommandMenuProps): Command[] {
-  const { openRecord, prefs, updatePrefs } = useWorkspace();
+  const { openRecord } = useWorkspace();
   const records = useKnownRecords();
   const recent = useRecentCommands(onNavigate);
   const reports = useReportCommands(onNavigate);
+  const agency = useAgencyCommands(onNavigate);
   return useMemo(() => {
     const properties: Command[] = [
       ...records.map((record): Command => ({
         id: `property:${record.id}`, group: "Properties", label: record.title, keywords: `${record.locality} ${record.client ?? ""}`,
-        detail: record.value === null ? record.statusLabel : formatEstimate(record.value), dot: RECORD_STATUS_COLOR[record.status],
+        detail: record.value === null ? record.statusLabel : `${valueLabel(record)} ${valueText(record)}`, dot: RECORD_STATUS_COLOR[record.status],
         run: () => { openRecord(record.id); onNavigate("overview"); },
       })),
       { id: "property:sample", group: "Properties", label: "Sample property", keywords: "demo example", detail: "Sample data", dot: COLORS.ochre, run: () => { openRecord(null); onNavigate("overview"); } },
-      { id: "action:add", group: "Actions", label: "Add a property", keywords: "new address connect", icon: "plus", run: onAddProperty },
+      { id: "action:add", group: "Actions", label: "Analyze a property", keywords: "new address add connect", icon: "plus", run: onAddProperty },
     ];
     if (scope === "properties") return properties;
     const views = WORKSPACE_SECTIONS.flatMap((section) =>
-      section.views.map((view): Command => ({
+      listedViews(section).map((view): Command => ({
         id: `view:${view.key}`, group: "Go to", label: view.label, keywords: section.label, icon: section.key,
-        detail: section.views.length > 1 ? section.label : undefined, run: () => onNavigate(view.key),
+        detail: listedViews(section).length > 1 ? section.label : undefined, run: () => onNavigate(view.key),
       })),
     );
-    const otherRole = prefs.role === "owner" ? "agency" : "owner";
     return [
       ...recent,
+      ...agency.filter(({ group }) => group !== "Actions"),
       ...properties.slice(0, -1),
       ...views,
       ...reports,
+      ...agency.filter(({ group }) => group === "Actions"),
       properties[properties.length - 1],
       { id: "action:print", group: "Actions", label: "Print the analysis", keywords: "pdf export", icon: "print", run: onPrint },
-      { id: "action:role", group: "Actions", label: `Switch to the ${ROLE_LABEL[otherRole].toLowerCase()} dashboard`, keywords: "layout role", icon: "home", run: () => { updatePrefs((p) => ({ ...p, role: otherRole })); onNavigate("home"); } },
       ...(onToggleSidebar ? [{ id: "action:sidebar", group: "Actions" as const, label: isSidebarCollapsed ? "Expand the sidebar" : "Collapse the sidebar", icon: "sidebar" as const, run: onToggleSidebar }] : []),
     ];
-  }, [records, openRecord, prefs.role, updatePrefs, scope, onNavigate, onAddProperty, onPrint, isSidebarCollapsed, onToggleSidebar, recent, reports]);
+  }, [records, openRecord, agency, scope, onNavigate, onAddProperty, onPrint, isSidebarCollapsed, onToggleSidebar, recent, reports]);
 }
 
 function Palette({ scope, onClose, ...actions }: CommandMenuProps & { scope: CommandScope; onClose: () => void }) {
@@ -176,15 +207,15 @@ function Palette({ scope, onClose, ...actions }: CommandMenuProps & { scope: Com
           aria-controls={LIST_ID}
           aria-activedescendant={found.length > 0 ? optionId(current) : undefined}
           aria-autocomplete="list"
-          aria-label={scope === "properties" ? "Find a property" : "Search properties, reports and views"}
-          placeholder={scope === "properties" ? "Find a property" : "Search properties, reports and views"}
+          aria-label={scope === "properties" ? "Find a property" : "Search clients, listings, valuations and tools"}
+          placeholder={scope === "properties" ? "Find a property" : "Search clients, listings, valuations and tools"}
           value={query}
           onChange={(event) => { setQuery(event.target.value); setActive(0); }}
           onKeyDown={onKeyDown}
           className="ws-command-input w-full bg-transparent py-4"
           style={{ ...TYPE.body, fontSize: "16px", color: COLORS.ink, outline: "none" }}
         />
-        <button type="button" onClick={onClose} aria-label="Close" className="ws-icon-button"><Icon name="close" size={16} /></button>
+        <button type="button" onClick={onClose} aria-label="Close" className="ws-icon-button" style={{ width: 44, height: 44 }}><Icon name="close" size={16} /></button>
       </div>
       <ul ref={listRef} id={LIST_ID} role="listbox" aria-label="Results" className="ws-scroll overflow-y-auto p-2" style={{ maxHeight: "min(420px, 56vh)" }}>
         {found.map((command, index) => (
@@ -215,11 +246,11 @@ function Palette({ scope, onClose, ...actions }: CommandMenuProps & { scope: Com
         <div role="status" className="px-5 pb-5">
           <p style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>Nothing matches “{query.trim()}”.</p>
           <p className="mt-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-            {scope === "properties" ? "Try part of the street or the city, or add the property." : "Try part of an address, a city, a client's name, or a page such as Scenarios or Reports."}
+            {scope === "properties" ? "Try part of the street or the city, or analyze it as a new property." : "Try part of an address, a city, a client's name, or a page such as Scenarios or Reports."}
           </p>
           <div className="mt-3 flex flex-wrap gap-2">
             <SecondaryButton onClick={() => { setQuery(""); setActive(0); inputRef.current?.focus(); }}>Clear the search</SecondaryButton>
-            <SecondaryButton onClick={() => { onClose(); actions.onAddProperty(); }}>Add a property</SecondaryButton>
+            <SecondaryButton onClick={() => { onClose(); actions.onAddProperty(); }}>Analyze a property</SecondaryButton>
           </div>
         </div>
       )}

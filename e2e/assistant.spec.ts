@@ -1,5 +1,7 @@
 import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "@playwright/test";
+import { BOOK_DEMO, PLAN_LINE, SEE_SAMPLE } from "../lib/plan";
+import { logInAs } from "./account";
 import { CHAPTER_IDS, expect, isMobileProject, scrollToY, test } from "./fixtures";
 
 // The assistant: ready answers to the questions people ask, and a walk through the homepage.
@@ -9,7 +11,7 @@ const panel = (page: Page) => page.getByRole("dialog", { name: "Ask a question" 
 const field = (page: Page) => page.getByRole("textbox", { name: "Your question" });
 const corner = (page: Page) => page.locator(".ask-button");
 
-/** Opens it with whatever the page offers: the link on the cover, the corner's button or the dashboard's top bar. */
+/** Opens it with whatever the page offers: the link on the cover or the corner's button. */
 async function openIt(page: Page) {
   const way = page.getByRole("button", { name: "Ask a question" }).first();
   await expect(way).toBeVisible();
@@ -32,10 +34,10 @@ test("a typed question gets its answer, a link and the next questions, and nothi
   const sent: string[] = [];
   page.on("request", (request) => sent.push(`${request.method()} ${request.url()} ${request.postData() ?? ""}`));
   await ask(page, "how much dose it cots");
-  await expect(last(page)).toContainText("Nothing today.");
+  await expect(last(page)).toContainText(PLAN_LINE);
   await expect(last(page)).toContainText("What does it cost?");
-  await expect(last(page).getByRole("link", { name: "See the plans" })).toHaveAttribute("href", "/pricing");
-  await panel(page).getByRole("button", { name: "What do Free, Pro and Max include?" }).click();
+  await expect(last(page).getByRole("link", { name: "See the plan" })).toHaveAttribute("href", "/pricing");
+  await panel(page).getByRole("button", { name: "What does the plan include?" }).click();
   await expect(page.locator(".ask-turn")).toHaveCount(2);
   await page.waitForTimeout(500);
   expect(sent.filter((line) => /cots|include/i.test(line))).toEqual([]);
@@ -49,16 +51,16 @@ test("it says so when it has no answer, and helps on", async ({ page }) => {
   await ask(page, "bu site kaç para");
   await expect(last(page)).toContainText("I can only answer in English.");
   await last(page).getByRole("button", { name: "See all questions" }).click();
-  await panel(page).locator("summary", { hasText: "Plans and money" }).click();
-  await panel(page).getByRole("button", { name: "Can I get just one report?" }).click();
-  await expect(last(page).getByRole("link", { name: "Ask for a report" })).toBeVisible();
+  await panel(page).locator("summary", { hasText: "Plan and demo" }).click();
+  await panel(page).getByRole("button", { name: "How do we start?" }).click();
+  await expect(last(page).getByRole("link", { name: BOOK_DEMO.label })).toHaveAttribute("href", BOOK_DEMO.href);
 });
 
 test("the conversation goes along to the next page, and can be cleared", async ({ page }) => {
   await page.goto("/about");
   await openIt(page);
   await ask(page, "is it free?");
-  await last(page).getByRole("link", { name: "See the plans" }).click();
+  await last(page).getByRole("link", { name: "See the plan" }).click();
   await expect(page).toHaveURL(/\/pricing$/);
   await openIt(page);
   await expect(last(page)).toContainText("is it free?");
@@ -79,39 +81,33 @@ test("the keyboard opens it, Escape closes it and comes back to where it was", a
   await page.keyboard.press("Escape");
   await expect(panel(page)).toBeHidden();
   await expect(corner(page)).toBeFocused();
+  // And so does its close button.
+  await page.keyboard.press("Enter");
+  await panel(page).getByRole("button", { name: "Close", exact: true }).click();
+  await expect(corner(page)).toBeFocused();
 });
 
-test("the walk goes through all chapters and hands over to the dashboard's guide", async ({ page }) => {
+test("the walk goes through every chapter and hands over to the sample dashboard", async ({ page, context }) => {
+  // The dashboard's first page waits to hear whether somebody is logged in.
+  await logInAs(context, { name: null });
+  const steps = CHAPTER_IDS.length;
   await page.goto("/about");
   await openIt(page);
   await page.getByRole("link", { name: "Show me around" }).click();
   const card = page.getByRole("region", { name: "Guided walk" });
-  await expect(card).toContainText(`Step 1 of ${CHAPTER_IDS.length}`, { timeout: 15_000 });
+  await expect(card).toContainText(`Step 1 of ${steps}`, { timeout: 15_000 });
   await expect(page).toHaveURL(/\/$/);
-  for (let step = 2; step <= CHAPTER_IDS.length; step++) {
+  for (let step = 2; step <= steps; step++) {
     await card.getByRole("button", { name: "Next" }).click();
-    await expect(card).toContainText(`Step ${step} of ${CHAPTER_IDS.length}`);
+    await expect(card).toContainText(`Step ${step} of ${steps}`);
   }
-  await expect(page.locator("#pricing-title")).toBeInViewport({ timeout: 15_000 });
+  await expect(page.locator("#faq")).toBeInViewport({ timeout: 15_000 });
   await card.getByRole("button", { name: "Back" }).click();
-  await expect(card).toContainText(`Step ${CHAPTER_IDS.length - 1} of ${CHAPTER_IDS.length}`);
+  await expect(card).toContainText(`Step ${steps - 1} of ${steps}`);
   await card.getByRole("button", { name: "Next" }).click();
-  await card.getByRole("link", { name: "Open the dashboard" }).click();
-  await expect(page).toHaveURL(/\/demo-dashboard-max/);
-  await expect(page.getByRole("dialog", { name: "Find your way" })).toBeVisible({ timeout: 20_000 });
-});
-
-test("in the dashboard an answer opens the page it names, in the dashboard that is open", async ({ page }) => {
-  await page.goto("/demo-dashboard-pro");
-  await openIt(page);
-  await ask(page, "how do i enter my own numbers");
-  await last(page).getByRole("link", { name: "Enter my numbers" }).click();
-  await expect(page).toHaveURL(/\/demo-dashboard-pro\?view=financial$/);
-  await expect(page.getByRole("heading", { level: 1 })).toContainText(/investment/i);
-  // Pro has no page for this one: the Max sample does.
-  await openIt(page);
-  await ask(page, "what happens if interest rates go up");
-  await expect(last(page).getByRole("link", { name: "Open Mortgage rate changes" })).toHaveAttribute("href", "/demo-dashboard-max?view=micro_market");
+  await card.getByRole("link", { name: SEE_SAMPLE.label }).click();
+  await expect(page).toHaveURL(/\/sample-dashboard/);
+  await expect(page.locator("#workspace-content").locator("h1, h2").locator("visible=true").first()).toBeVisible({ timeout: 20_000 });
 });
 
 test("the button in the corner never lies over anything to press", async ({ page }) => {
@@ -133,7 +129,7 @@ test("the button in the corner never lies over anything to press", async ({ page
   }
 });
 
-for (const path of ["/", "/demo-dashboard-max"]) {
+for (const path of ["/", "/pricing"]) {
   test(`it can be used by everyone on ${path}`, async ({ page }) => {
     await page.goto(path);
     await openIt(page);
@@ -168,9 +164,9 @@ test("on a small and on a low screen the whole window can be reached", async ({ 
 
 test.describe("without JavaScript", () => {
   test.use({ javaScriptEnabled: false });
-  test("the link under the questions leads to the FAQ, and there is no dead button", async ({ page }) => {
+  test("the link on the cover leads to the FAQ, and there is no dead button", async ({ page }) => {
     await page.goto("/");
     await expect(corner(page)).toHaveCount(0);
-    await expect(page.locator("#faq").getByRole("link", { name: "Ask a question" })).toHaveAttribute("href", "/faq");
+    await expect(page.locator(".cover-ask")).toHaveAttribute("href", "/faq");
   });
 });

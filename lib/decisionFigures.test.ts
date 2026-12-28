@@ -27,7 +27,7 @@ describe("the figures a decision asks for", () => {
     };
     // The wrong one of the two can turn the answer around.
     expect(answer(30)).not.toBe(answer(15));
-    expect(DECISION_FIGURES.sell_vs_rent.labels?.loanTermYears).toBe("Years left on your mortgage");
+    expect(DECISION_FIGURES.sell_vs_rent.labels?.loanTermYears).toBe("Years left on the mortgage");
     expect(ASSUMPTION_HELP.loanTermYears).toMatch(/left/);
   });
 

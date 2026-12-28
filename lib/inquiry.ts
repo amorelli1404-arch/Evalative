@@ -1,9 +1,8 @@
 /**
  * lib/inquiry.ts
  *
- * The two inquiry forms: Real Estate Professionals (custom pricing) and the
- * one-time property report. What they ask, what counts as filled in, and
- * where an inquiry goes. No page here says a message was sent unless the
+ * The form behind "Book a demo": what it asks, what counts as filled in, and
+ * where an inquiry goes. The page never says a message was sent unless the
  * service that takes it has said so.
  *
  * Where it goes (see .env.example):
@@ -14,9 +13,7 @@
  * With neither set, the address in the Terms of Service is used.
  */
 
-export type InquiryKind = "professionals" | "report";
-
-export type InquiryFieldName = "name" | "email" | "company" | "teamSize" | "monthlyAnalyses" | "decision" | "message";
+export type InquiryFieldName = "name" | "email" | "company" | "teamSize" | "message";
 
 export interface InquiryField {
   name: InquiryFieldName;
@@ -29,34 +26,16 @@ export interface InquiryField {
   whenEmpty?: string;
 }
 
-const NAME_FIELD: InquiryField = { name: "name", label: "Name", control: "text", autoComplete: "name", whenEmpty: "Enter your name." };
-const MESSAGE_FIELD: InquiryField = { name: "message", label: "Message", control: "textarea", isOptional: true };
-
-export const INQUIRY_FIELDS: Record<InquiryKind, readonly InquiryField[]> = {
-  professionals: [
-    NAME_FIELD,
-    { name: "email", label: "Business email", control: "email", autoComplete: "email", whenEmpty: "Enter your business email." },
-    { name: "company", label: "Company name", control: "text", autoComplete: "organization", whenEmpty: "Enter your company name." },
-    {
-      name: "teamSize", label: "Number of team members", control: "select", whenEmpty: "Choose the size of your team.",
-      options: ["Just me", "2 to 5", "6 to 20", "21 to 50", "More than 50"],
-    },
-    {
-      name: "monthlyAnalyses", label: "Estimated property analyses a month", control: "select", whenEmpty: "Choose how many. A rough guess is fine.",
-      options: ["Up to 10", "11 to 50", "51 to 200", "More than 200", "Not sure yet"],
-    },
-    MESSAGE_FIELD,
-  ],
-  report: [
-    NAME_FIELD,
-    { name: "email", label: "Email", control: "email", autoComplete: "email", whenEmpty: "Enter your email address." },
-    {
-      name: "decision", label: "What are you trying to decide?", control: "select", whenEmpty: "Choose what you are deciding.",
-      options: ["Buy or keep renting", "Sell or rent out", "Renovate or sell as is", "Refinance or keep my current mortgage", "More than one of these"],
-    },
-    MESSAGE_FIELD,
-  ],
-};
+export const INQUIRY_FIELDS: readonly InquiryField[] = [
+  { name: "name", label: "Name", control: "text", autoComplete: "name", whenEmpty: "Enter your name." },
+  { name: "email", label: "Business email", control: "email", autoComplete: "email", whenEmpty: "Enter your business email." },
+  { name: "company", label: "Agency name", control: "text", autoComplete: "organization", whenEmpty: "Enter your agency's name." },
+  {
+    name: "teamSize", label: "Number of agents", control: "select", whenEmpty: "Choose how many agents you have.",
+    options: ["Just me", "2 to 5", "6 to 10", "More than 10"],
+  },
+  { name: "message", label: "What would you like to see?", control: "textarea", isOptional: true },
+];
 
 export type InquiryDraft = Partial<Record<InquiryFieldName, string>>;
 export type InquiryErrors = Partial<Record<InquiryFieldName, string>>;
@@ -90,8 +69,8 @@ export interface CheckedInquiry {
   errors: InquiryErrors;
 }
 
-export function checkInquiry(kind: InquiryKind, draft: InquiryDraft): CheckedInquiry {
-  return INQUIRY_FIELDS[kind].reduce<CheckedInquiry>(
+export function checkInquiry(draft: InquiryDraft): CheckedInquiry {
+  return INQUIRY_FIELDS.reduce<CheckedInquiry>(
     ({ values, errors }, field) => {
       const value = clean(field, draft[field.name]);
       const problem = problemWith(field, value);
@@ -130,32 +109,31 @@ export function inquiryDestination(endpoint: string | undefined, email: string |
   return { by: "email", address: EMAIL_SHAPE.test(address) ? address : COMPANY_EMAIL };
 }
 
-export const INQUIRY_SUBJECT: Record<InquiryKind, string> = {
-  professionals: "Evalative for real estate professionals",
-  report: "One-time property report",
-};
+export const INQUIRY_SUBJECT = "Book a demo of Evalative";
+/** What a form service is told the inquiry is about. */
+const INQUIRY_ABOUT = "demo";
 
-/** The inquiry as plain lines: "Company name: Acme". */
-export function inquiryText(kind: InquiryKind, values: InquiryDraft): string {
-  const lines = INQUIRY_FIELDS[kind].filter((field) => values[field.name] && field.control !== "textarea").map((field) => `${field.label}: ${values[field.name]}`);
+/** The inquiry as plain lines: "Agency name: Acme". */
+export function inquiryText(values: InquiryDraft): string {
+  const lines = INQUIRY_FIELDS.filter((field) => values[field.name] && field.control !== "textarea").map((field) => `${field.label}: ${values[field.name]}`);
   return values.message ? [...lines, "", values.message].join("\n") : lines.join("\n");
 }
 
 /** A link that opens an email with everything filled in. Nothing is sent by opening it. */
-export function inquiryMailto(kind: InquiryKind, values: InquiryDraft, address: string): string {
-  const body = inquiryText(kind, values).replace(/\n/g, "\r\n");
-  return `mailto:${encodeURIComponent(address).replace("%40", "@")}?subject=${encodeURIComponent(INQUIRY_SUBJECT[kind])}&body=${encodeURIComponent(body)}`;
+export function inquiryMailto(values: InquiryDraft, address: string): string {
+  const body = inquiryText(values).replace(/\n/g, "\r\n");
+  return `mailto:${encodeURIComponent(address).replace("%40", "@")}?subject=${encodeURIComponent(INQUIRY_SUBJECT)}&body=${encodeURIComponent(body)}`;
 }
 
 const SEND_TIMEOUT_MS = 15_000;
 
 /** Hands the inquiry to the service. True only when the service has accepted it. */
-export async function sendInquiry(url: string, kind: InquiryKind, values: InquiryDraft, send: typeof fetch = fetch): Promise<boolean> {
+export async function sendInquiry(url: string, values: InquiryDraft, send: typeof fetch = fetch): Promise<boolean> {
   try {
     const response = await send(url, {
       method: "POST",
       headers: { "Content-Type": "application/json", Accept: "application/json" },
-      body: JSON.stringify({ subject: INQUIRY_SUBJECT[kind], about: kind, ...values }),
+      body: JSON.stringify({ subject: INQUIRY_SUBJECT, about: INQUIRY_ABOUT, ...values }),
       signal: AbortSignal.timeout(SEND_TIMEOUT_MS),
     });
     return response.ok;

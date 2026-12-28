@@ -17,13 +17,14 @@
  */
 
 import { parseStoredAssumptions, serialiseAssumptions, type AssumptionParseOptions } from "./assumptionStorage";
+import { MAX_KEPT } from "./keptLimit";
 import { calculateFinancing, calculateInvestmentScenario, toFinancingInputs, toInvestmentScenarioInputs, type PropertyAssumptions } from "./premiumTypes";
 import type { ComparisonRow } from "./propertyComparison";
 import { calculateAcquisitionCosts, calculateYieldMetrics } from "./workspaceAnalytics";
 
 export const LOCAL_ID_PREFIX = "local-";
 export const LOCAL_PORTFOLIO_KEY = "evalative.local.properties.v1";
-export const MAX_LOCAL_PROPERTIES = 12;
+export const MAX_LOCAL_PROPERTIES = 500;
 export const MAX_NAME_LENGTH = 60;
 export const MAX_LOCATION_LENGTH = 80;
 /** Shown wherever a row's status is printed: these are the user's figures, not synced data. */
@@ -50,7 +51,7 @@ export type SaveError = "name_missing" | "name_taken" | "list_full";
 export const SAVE_ERROR_COPY: Record<SaveError, string> = {
   name_missing: "Give the property a name, such as its street address.",
   name_taken: "You already have a saved property with that name.",
-  list_full: `You can keep up to ${MAX_LOCAL_PROPERTIES} properties in this browser. Remove one to add another.`,
+  list_full: `You can keep up to ${MAX_LOCAL_PROPERTIES} properties that you entered yourself. Remove one to add another.`,
 };
 
 /** Why a new property cannot be added under this name, or null. Names are compared without case. */
@@ -216,7 +217,7 @@ export function readLocalProperties(store: LocalStore, options: AssumptionParseO
         seen.add(property.id);
         return true;
       })
-      .slice(0, MAX_LOCAL_PROPERTIES);
+      .slice(0, MAX_KEPT);
   } catch {
     return [];
   }
@@ -224,7 +225,7 @@ export function readLocalProperties(store: LocalStore, options: AssumptionParseO
 
 export function writeLocalProperties(store: LocalStore, list: readonly LocalProperty[]): boolean {
   try {
-    store.setItem(LOCAL_PORTFOLIO_KEY, JSON.stringify(list.slice(0, MAX_LOCAL_PROPERTIES)));
+    store.setItem(LOCAL_PORTFOLIO_KEY, JSON.stringify(list.slice(0, MAX_KEPT)));
     return true;
   } catch {
     return false;

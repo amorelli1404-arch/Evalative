@@ -2,7 +2,7 @@
  * lib/clients.ts
  *
  * An agency's own client list: who the client is, how to reach them, what
- * they are deciding, which homes are theirs and what happens next. Every
+ * they want to do, which properties are theirs and what happens next. Every
  * word is typed in by the user. The list is kept in this browser, one per
  * signed-in account; nothing here is sent to the client or to a server.
  *
@@ -13,13 +13,15 @@
  * damaged entry is left out without costing the rest.
  */
 
-import type { DecisionId } from "./decisions";
 import { dueState, type DueState } from "./followUps";
+import { MAX_KEPT } from "./keptLimit";
 import type { PropertyRecord } from "./propertyRecords";
+import type { SellerChoice } from "./viewUrl";
+import type { WorkspaceViewKey } from "./workspaceNav";
 
 export const clientsKey = (accountId: string | null): string => `evalative.clients.v1:${encodeURIComponent(accountId ?? "guest")}`;
 
-export const MAX_CLIENTS = 200;
+export const MAX_CLIENTS = 2000;
 export const MAX_CLIENT_NAME_LENGTH = 80;
 export const MAX_CONTACT_LENGTH = 120;
 export const MAX_NEXT_STEP_LENGTH = 140;
@@ -29,7 +31,7 @@ export const CLIENT_STAGES = { new: "New", working: "Working on it", decided: "D
 export type ClientStage = keyof typeof CLIENT_STAGES;
 export const CLIENT_STAGE_KEYS = Object.keys(CLIENT_STAGES) as ClientStage[];
 
-export const CLIENT_GOALS = { unsure: "Not sure yet", sell: "Sell", rent: "Rent it out", renovate: "Renovate", refinance: "Refinance", buy: "Buy" } as const;
+export const CLIENT_GOALS = { unsure: "Not sure yet", sell: "Sell", buy: "Buy", invest: "Invest", rent: "Rent it out", renovate: "Renovate", refinance: "Other" } as const;
 export type ClientGoal = keyof typeof CLIENT_GOALS;
 export const CLIENT_GOAL_KEYS = Object.keys(CLIENT_GOALS) as ClientGoal[];
 
@@ -92,7 +94,7 @@ export function clientErrors(list: readonly Client[], details: ClientDetails, id
   else if (list.some((client) => client.id !== id && client.name.toLowerCase() === name.toLowerCase())) errors.name = "You already have a client with this name. Add something to tell them apart.";
   if (email !== "" && !EMAIL_SHAPE.test(email)) errors.email = "This does not look like an email address.";
   if (phone !== "" && phone.replace(/\D/g, "").length < FEWEST_PHONE_DIGITS) errors.phone = "This does not look like a phone number.";
-  if (id === null && list.length >= MAX_CLIENTS) errors.list = `You can keep up to ${MAX_CLIENTS} clients. Remove one to add another.`;
+  if (id === null && list.length >= MAX_CLIENTS) errors.list = `You can keep up to ${MAX_CLIENTS.toLocaleString("en-US")} clients. Remove one to add another.`;
   return errors;
 }
 
@@ -213,8 +215,23 @@ export function dialNumber(phone: string): string | null {
 /** Only an address: anything after a "?" would otherwise fill in the message too. */
 export const mailLink = (email: string): string => `mailto:${encodeURIComponent(email).replace("%40", "@")}`;
 
-/** The decision that answers what the client asked; null shows all four. Buying is not about a home they have. */
-export const GOAL_DECISION: Record<ClientGoal, DecisionId | null> = { unsure: null, sell: "sell_vs_rent", rent: "sell_vs_rent", renovate: "renovate_vs_sell", refinance: "refinance", buy: "rent_vs_buy" };
+export interface GoalTool {
+  view: WorkspaceViewKey;
+  /** The seller advice opens on this one. */
+  decision?: SellerChoice;
+  label: string;
+}
+
+/** The tool for the conversation the client's goal leads to. A buyer's property opens its analysis like any other. */
+export const GOAL_TOOL: Record<ClientGoal, GoalTool | null> = {
+  unsure: { view: "capital_decision", decision: "all", label: "Seller advice" },
+  sell: { view: "capital_decision", decision: "renovate_vs_sell", label: "Seller advice" },
+  rent: { view: "capital_decision", decision: "sell_vs_rent", label: "Seller advice" },
+  renovate: { view: "capital_decision", decision: "renovate_vs_sell", label: "Seller advice" },
+  buy: null,
+  invest: { view: "financial", label: "Investment returns" },
+  refinance: null,
+};
 
 const asText = (value: unknown): string => (typeof value === "string" ? value : "");
 
@@ -249,7 +266,7 @@ export function parseClients(raw: string | null): Client[] {
     return stored
       .map(parseClient)
       .filter((client): client is Client => client !== null && isFirst(clientIds, client.id))
-      .slice(0, MAX_CLIENTS)
+      .slice(0, MAX_KEPT)
       .map((client) => ({ ...client, propertyIds: client.propertyIds.filter((id) => isFirst(claimed, id)) }));
   } catch {
     return [];

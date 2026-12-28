@@ -270,7 +270,7 @@ describe("rankAssessmentReasons", () => {
 
     const cash = rankAssessmentReasons(a).find((r) => r.factorKey === "cash_flow");
 
-    expect(cash?.text).toBe("Yearly return on your cash lifts the score: 2.0% a year.");
+    expect(cash?.text).toBe("Cash-on-cash return lifts the score: 2.0% a year.");
   });
 
   it("keeps factor order when two factors are equally strong", () => {

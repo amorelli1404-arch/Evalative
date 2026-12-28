@@ -29,7 +29,7 @@ describe("what is recorded for a home kept in this browser", () => {
 
     const [home] = homesIn(store);
     expect(home).toMatchObject({ value: null, monthlyRent: null, equity: null, monthlyCashFlow: null, startingFigures: ["price", "rent"] });
-    expect(home.advice).toEqual({ isAssessed: false, opportunities: [], nextStep: "Enter this home's price and rent. Both are still the model's starting figures." });
+    expect(home.advice).toEqual({ isAssessed: false, opportunities: [], nextStep: "Enter this property's price and rent. Both are still the model's starting figures, so the update leaves them out." });
     expect(store.data[MONTHLY_REPORTS_KEY]).not.toContain("425000");
   });
 
@@ -39,7 +39,7 @@ describe("what is recorded for a home kept in this browser", () => {
     captureMonthlyReport(store, captureInput(records), DEC);
 
     expect(homesIn(store)[0]).toMatchObject({ value: { amount: 300000 }, equity: 60000, monthlyRent: null, monthlyCashFlow: null, startingFigures: ["rent"] });
-    expect(homesIn(store)[0].advice?.nextStep).toContain("Enter this home's rent.");
+    expect(homesIn(store)[0].advice?.nextStep).toContain("Enter this property's rent.");
   });
 
   test("a starting figure the user typed is reported like any other", () => {
@@ -80,7 +80,7 @@ describe("saved work", () => {
 
     const [first, second] = homesIn(store);
     expect(first.plan).toMatchObject({ projectCount: 1, cost: 10000, valueAdded: 30000, usesNationalAverages: false });
-    expect(first.advice?.opportunities.map((entry) => entry.title)).toContainEqual(expect.stringContaining("Your renovation plan could leave"));
+    expect(first.advice?.opportunities.map((entry) => entry.title)).toContainEqual(expect.stringContaining("The renovation plan could leave"));
     expect(second.plan).toBeNull();
   });
 
@@ -117,7 +117,7 @@ describe("account homes", () => {
 
     captureMonthlyReport(store, captureInput([accountRecord("a")], { connected: FACTS }), DEC);
 
-    expect(homesIn(store)[0].advice).toEqual({ isAssessed: false, opportunities: [], nextStep: expect.stringContaining("Enter the rent for this home.") });
+    expect(homesIn(store)[0].advice).toEqual({ isAssessed: false, opportunities: [], nextStep: expect.stringContaining("Enter the rent for this property.") });
   });
 
   test("advice comes from the assessment once the figures are the user's", () => {

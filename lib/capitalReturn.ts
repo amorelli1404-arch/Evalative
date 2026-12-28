@@ -17,7 +17,7 @@ import type { InvestmentScenarioOutput } from "./premiumTypes";
 
 export type CapitalReturnScenario = Pick<
   InvestmentScenarioOutput,
-  "totalCashInvested" | "netSaleProceedsAtExit" | "cumulativeCashFlow" | "netProfit" | "roiPercent"
+  "totalCashInvested" | "cashAddedLater" | "netSaleProceedsAtExit" | "cumulativeCashFlow" | "netProfit" | "roiPercent"
 >;
 
 export interface CapitalReturnSegment {
@@ -31,10 +31,13 @@ export interface CapitalReturnSegment {
 
 export interface CapitalReturnSummary {
   holdingYears: number;
+  /** Paid at the start. */
   cashInvested: number;
+  /** The owner's own money added in years the rent does not cover the costs. */
+  cashAddedLater: number;
   /** What the sale leaves after selling costs and the loan. */
   saleProceeds: number;
-  /** Rental cash flow over the whole holding period. */
+  /** What the rent leaves in the years it covers the costs. The other years are in cashAddedLater. */
   rentalCashFlow: number;
   /** saleProceeds + rentalCashFlow. */
   totalReturned: number;
@@ -44,6 +47,7 @@ export interface CapitalReturnSummary {
   /** The dollar amount that 100% of the scale stands for. */
   scaleMax: number;
   investedWidthPercent: number;
+  addedWidthPercent: number;
   /** Net amount returned on the same scale; 0 when nothing comes back. */
   returnedWidthPercent: number;
   segments: CapitalReturnSegment[];
@@ -51,14 +55,19 @@ export interface CapitalReturnSummary {
 
 const FULL_SCALE_PERCENT = 100;
 
+const HALF_A_DOLLAR = 0.5;
+
 /**
- * Two bars on one scale: the cash put in, and what comes back over the
- * holding period split into sale proceeds and rental cash flow. Null when
+ * Bars on one scale: the cash put in at the start and along the way, and what
+ * comes back split into sale proceeds and rental cash flow. Null when
  * there is no cash invested or no holding period to compare over, or when a
  * figure is not a finite number.
  */
 export function summarizeCapitalReturn(scenario: CapitalReturnScenario, holdingYears: number): CapitalReturnSummary | null {
-  const { totalCashInvested, netSaleProceedsAtExit, cumulativeCashFlow: rentalCashFlow, netProfit, roiPercent } = scenario;
+  const { totalCashInvested, cashAddedLater, netSaleProceedsAtExit, netProfit, roiPercent } = scenario;
+  // The two sums are made in a different order, so what is really nothing can come out as a sliver of a cent.
+  const leftOver = scenario.cumulativeCashFlow + cashAddedLater;
+  const rentalCashFlow = Math.abs(leftOver) < HALF_A_DOLLAR ? 0 : leftOver;
   const figures = [totalCashInvested, netSaleProceedsAtExit, rentalCashFlow, netProfit, holdingYears];
   if (!figures.every((figure) => Number.isFinite(figure))) return null;
   if (totalCashInvested <= 0 || holdingYears <= 0 || roiPercent === null || !Number.isFinite(roiPercent)) return null;
@@ -69,13 +78,14 @@ export function summarizeCapitalReturn(scenario: CapitalReturnScenario, holdingY
   ];
   const gains = parts.reduce((sum, part) => sum + Math.max(0, part.amount), 0);
   // A loss larger than both bars still has to fit on the scale.
-  const scaleMax = Math.max(totalCashInvested, gains, ...parts.map((part) => Math.abs(part.amount)));
+  const scaleMax = Math.max(totalCashInvested, cashAddedLater, gains, ...parts.map((part) => Math.abs(part.amount)));
   const onScale = (amount: number) => (Math.abs(amount) / scaleMax) * FULL_SCALE_PERCENT;
   const totalReturned = netSaleProceedsAtExit + rentalCashFlow;
 
   return {
     holdingYears,
     cashInvested: totalCashInvested,
+    cashAddedLater,
     saleProceeds: netSaleProceedsAtExit,
     rentalCashFlow,
     totalReturned,
@@ -83,6 +93,7 @@ export function summarizeCapitalReturn(scenario: CapitalReturnScenario, holdingY
     roiPercent,
     scaleMax,
     investedWidthPercent: onScale(totalCashInvested),
+    addedWidthPercent: onScale(cashAddedLater),
     returnedWidthPercent: onScale(Math.max(0, totalReturned)),
     segments: parts.map((part) => ({
       key: part.key,

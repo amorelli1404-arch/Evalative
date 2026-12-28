@@ -3,7 +3,7 @@
 /**
  * components/dashboard/monitoring/ActivityList.tsx
  *
- * One home's dated values, changes and saved work, newest first.
+ * One property's dated values, changes and saved work, newest first.
  */
 
 import { useState } from "react";
@@ -44,7 +44,7 @@ export default function ActivityList({ events, onOpen }: { events: readonly Moni
   return (
     <Card titleId="activity-title" title="Recent activity">
       {events.length === 0 ? (
-        <EmptyState title="Nothing recorded yet">Changes in value and the work you save for this home will be listed here.</EmptyState>
+        <EmptyState title="Nothing recorded yet">Changes in value and the work you save for this property are listed here.</EmptyState>
       ) : (
         <ul id={LIST_ID}>
           {(isExpanded ? events : events.slice(0, SHOWN)).map((event) => <EventRow key={event.id} event={event} onOpen={onOpen} />)}

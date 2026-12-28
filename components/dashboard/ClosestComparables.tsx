@@ -26,16 +26,16 @@ export default function ClosestComparables({ onNavigate }: { onNavigate: (tab: T
   return (
     <Card
       titleId="closest-comparables-title"
-      title="The closest similar listings"
+      title="The closest comparables"
       description="What sellers nearby are asking. No sold prices are available."
       action={total > 0 ? <TextAction onClick={() => onNavigate("valuation")} className="no-print">{total > ROWS_SHOWN ? `See all ${total}` : "See them on the map"}</TextAction> : undefined}
     >
-      {market.isLoading ? <Skeleton label="Loading similar listings" variant="rows" rows={ROWS_SHOWN} /> : (
-        <SourcedContent sourced={market} subject="similar listings">
+      {market.isLoading ? <Skeleton label="Loading comparables" variant="rows" rows={ROWS_SHOWN} /> : (
+        <SourcedContent sourced={market} subject="comparables">
           {(data, isDemo) => {
             if (isDemo) return null;
             const rows = nearestFirst(rowsFromComparableSales(data.comparables)).slice(0, ROWS_SHOWN);
-            if (rows.length === 0) return <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>No similar listings were returned for this address.</p>;
+            if (rows.length === 0) return <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>No comparable listings were returned for this address.</p>;
             return (
               <>
                 <ul>

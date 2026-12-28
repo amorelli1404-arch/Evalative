@@ -1,13 +1,15 @@
 /**
  * lib/followUps.ts
  *
- * The user's own reminders: a line of text, an optional due date and an
+ * The agent's own reminders: a line of text, an optional due date and an
  * optional property. Kept in this browser; nothing is sent or scheduled, so
  * the screen must not promise a notification.
  */
 
+import { MAX_KEPT } from "./keptLimit";
+
 export const FOLLOW_UPS_KEY = "evalative.workspace.followUps.v1";
-export const MAX_FOLLOW_UPS = 50;
+export const MAX_FOLLOW_UPS = 2000;
 export const MAX_FOLLOW_UP_LENGTH = 140;
 
 export interface FollowUp {
@@ -70,7 +72,7 @@ export function parseFollowUps(raw: string | null): FollowUp[] {
         propertyId: typeof entry.propertyId === "string" ? entry.propertyId : null,
         isDone: entry.isDone === true,
       }))
-      .slice(0, MAX_FOLLOW_UPS);
+      .slice(0, MAX_KEPT);
   } catch {
     return [];
   }

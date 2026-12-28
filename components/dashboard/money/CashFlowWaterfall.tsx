@@ -90,7 +90,7 @@ export default function CashFlowWaterfall({ financing, monthlyRent, className = 
       title={`Where a ${unit}'s rent goes`}
       titleId="cash-flow-title"
       tag="Estimate"
-      description={left < 0 ? `The rent does not cover the costs, so you would add your own money each ${unit}.` : "The rent covers all the costs."}
+      description={left < 0 ? `The rent does not cover the costs, so the owner would add money each ${unit}.` : "The rent covers all the costs."}
       action={<SlidingTabs label="Period shown" options={PERIOD_TABS} active={period} onChange={setPeriod} />}
       className={className}
     >

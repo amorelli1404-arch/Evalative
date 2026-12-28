@@ -8,11 +8,11 @@
  * one too. Nothing is calculated here.
  *
  * A part the preparer left out does not come back through page one. The
- * figures the cover has always carried stay: the estimate, the asking price,
+ * figures the cover has always carried stay: the estimate, the list price,
  * the verdict and the reliability.
  */
 
-import { NO_VERDICT_REASON, PRICE_FROM_VALUATION_NOTE, STARTING_PRICE_NOTE } from "./reportDocument";
+import { NO_VERDICT_REASON, PRICE_FROM_VALUATION_NOTE, STARTING_PRICE_NOTE, isWording } from "./reportDocument";
 import type { ReportDocument, ReportRow, ReportSection, ReportSectionId, ReportValueChart } from "./reportDocument";
 import { coverFigures, visibleSections, type ReportLayout } from "./reportLayout";
 import { ASSUMPTION_LABEL, NO_FIGURE } from "./scenarioCompare";
@@ -43,7 +43,7 @@ export interface ReportSummary {
   facts: string | null;
   dataStatus: string | null;
   valuationAsOf: string | null;
-  /** Null while the price is still a starting figure: a verdict would not be about this home. */
+  /** Null while the price is still a starting figure: a verdict would not be about this property. */
   verdict: { label: string; score: string | null } | null;
   /** The executive summary, one sentence each. */
   sentences: string[];
@@ -66,7 +66,7 @@ type Parts = Partial<Record<ReportSectionId, ReportSection>>;
 
 const byId = (sections: ReportSection[]): Parts => Object.fromEntries(sections.map((section) => [section.id, section]));
 
-const rowOf = (section: ReportSection | undefined, label: string): ReportRow | undefined => section?.rows.find((row) => row.label === label);
+const rowOf = (section: ReportSection | undefined, label: string): ReportRow | undefined => section?.rows.find((row) => isWording(row.label, label));
 
 /** A row's value, or null when there is none to show. */
 function valueOf(section: ReportSection | undefined, label: string): string | null {
@@ -75,7 +75,7 @@ function valueOf(section: ReportSection | undefined, label: string): string | nu
 }
 
 function cellsOf(section: ReportSection | undefined, name: string): string[] | null {
-  return section?.tables.flatMap((table) => table.rows).find((cells) => cells[0] === name) ?? null;
+  return section?.tables.flatMap((table) => table.rows).find((cells) => isWording(cells[0], name)) ?? null;
 }
 
 const listOf = (section: ReportSection | undefined, title: string): string[] => section?.lists.find((list) => list.title === title)?.items ?? [];
@@ -106,14 +106,14 @@ function gapWords(delta: string): string {
 }
 
 function priceSentence(valuation: ReportSection | undefined): string {
-  const asking = rowOf(valuation, "Asking price");
+  const asking = rowOf(valuation, "List price");
   const estimate = valueOf(valuation, "Estimated value");
-  const delta = valueOf(valuation, "Estimate against asking price");
+  const delta = valueOf(valuation, "Estimate against list price");
   const price = asking?.value ?? NO_FIGURE;
   if (asking?.note === STARTING_PRICE_NOTE) return NO_VERDICT_REASON;
-  if (asking?.note === PRICE_FROM_VALUATION_NOTE) return `No asking price was entered, so the computer estimate of ${price} stands in for it.`;
-  if (estimate === null || delta === null) return `The asking price is ${price}. There is no estimated value to compare it with.`;
-  return `The estimated value of ${estimate} is ${gapWords(delta)} the asking price of ${price}.`;
+  if (isWording(asking?.note, PRICE_FROM_VALUATION_NOTE)) return `No list price was entered, so the computer estimate of ${price} stands in for it.`;
+  if (estimate === null || delta === null) return `The list price is ${price}. There is no estimated value to compare it with.`;
+  return `The estimated value of ${estimate} is ${gapWords(delta)} the list price of ${price}.`;
 }
 
 function cashFlowSentence(cashFlow: string): string {
@@ -123,15 +123,15 @@ function cashFlowSentence(cashFlow: string): string {
   return `After the mortgage and running costs, the rent leaves ${amount} a month.`;
 }
 
-const cashFlowOf = (financials: ReportSection | undefined): string | null => cellsOf(financials, "Money left each month")?.[1] ?? null;
+const cashFlowOf = (financials: ReportSection | undefined): string | null => cellsOf(financials, "Monthly cash flow")?.[1] ?? null;
 
 /** Where the price came from: the note printed beside it, else its source in the assumptions part. */
 function priceNote(parts: Parts): string | undefined {
-  return rowOf(parts.valuation, "Asking price")?.note ?? cellsOf(parts.assumptions, ASSUMPTION_LABEL.homeValue)?.[2];
+  return rowOf(parts.valuation, "List price")?.note ?? cellsOf(parts.assumptions, ASSUMPTION_LABEL.homeValue)?.[2];
 }
 
 function valueFigures(report: ReportDocument, all: Parts): SummaryFigure[] {
-  const [estimate, asking] = ["Estimated value", "Asking price"].map((label) => coverFigures(report).find((figure) => figure.label.startsWith(label)));
+  const [estimate, asking] = ["Estimated value", "List price"].map((label) => coverFigures(report).find((figure) => figure.label.startsWith(label)));
   const range = valueOf(all.valuation, "Estimate range");
   return [
     ...(estimate ? [{ ...estimate, note: range ? `Range ${range}` : undefined }] : []),
@@ -148,11 +148,11 @@ function moneyFigures(financials: ReportSection | undefined): SummaryFigure[] {
     return row ? [{ label, value: row.value, note: row.note }] : [];
   };
   return [
-    ...(cashFlow ? [{ label: "Money left each month", value: cashFlow, note: "After mortgage and running costs", tone: cashFlow.startsWith(MINUS) ? ("negative" as const) : ("positive" as const) }] : []),
+    ...(cashFlow ? [{ label: "Monthly cash flow", value: cashFlow, note: "After mortgage and running costs", tone: cashFlow.startsWith(MINUS) ? ("negative" as const) : ("positive" as const) }] : []),
     ...(cash ? [{ label: "Cash needed", value: cash, note: "Down payment, closing costs, renovation" }] : []),
-    ...ratio("Return before costs"),
-    ...ratio("Return without a loan"),
-    ...ratio("Mortgage covered by rent"),
+    ...ratio("Gross yield"),
+    ...ratio("Cap rate"),
+    ...ratio("DSCR"),
   ];
 }
 
@@ -169,7 +169,7 @@ function evidenceOf(shown: Parts): ReportSummary["evidence"] {
   const isAvailable = (row: ReportRow | undefined): row is ReportRow => row !== undefined && row.value !== NO_FIGURE;
   return {
     chart: valuation?.chart ?? null,
-    rows: [basis, rowOf(comparables, "Similar homes shown"), rowOf(comparables, "Range they imply")].filter(isAvailable),
+    rows: [basis, rowOf(comparables, "Comparables shown"), rowOf(comparables, "Range they imply")].filter(isAvailable),
     // The part's own notes: who supplied the listings, and that their prices are asking prices.
     notes: comparables?.notes ?? [],
   };
@@ -178,7 +178,7 @@ function evidenceOf(shown: Parts): ReportSummary["evidence"] {
 export function summariseReport(report: ReportDocument, layout: ReportLayout): ReportSummary {
   const all = byId(report.sections);
   const shown = byId(visibleSections(report, layout));
-  const isPriceStarting = rowOf(all.valuation, "Asking price")?.note === STARTING_PRICE_NOTE;
+  const isPriceStarting = rowOf(all.valuation, "List price")?.note === STARTING_PRICE_NOTE;
   const verdictRow = rowOf(all.verdict, "Verdict");
   const cashFlow = cashFlowOf(shown.financials);
   const limits = listOf(all.confidence, "Limitations");

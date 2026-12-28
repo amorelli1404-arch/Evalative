@@ -15,9 +15,9 @@ import { useAssumptions } from "../AssumptionsContext";
 import type { WorkspaceMetrics } from "../useWorkspaceMetrics";
 
 export interface VerdictReadings {
-  /** A price has been entered, so the figures built on it describe this home. */
+  /** A price has been entered, so the figures built on it describe this property. */
   hasPrice: boolean;
-  /** Asking price minus estimated value; null when there is nothing honest to compare. */
+  /** List price minus estimated value; null when there is nothing honest to compare. */
   difference: number | null;
   differencePercent: number | null;
   risk: RiskAssessment;

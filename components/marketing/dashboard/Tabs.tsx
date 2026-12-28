@@ -2,7 +2,7 @@
 
 // components/marketing/dashboard/Tabs.tsx
 //
-// Quiet words on a hairline, used by the sheet of "See your dashboard".
+// Quiet words on a hairline, used by the sheet of "See the dashboard".
 // A thin gold line slides to the open one. Arrow keys, Home
 // and End as in every tab list (cards/cards.css).
 

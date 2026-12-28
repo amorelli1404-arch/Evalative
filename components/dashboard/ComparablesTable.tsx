@@ -160,7 +160,7 @@ function comparableColumns({ rows, renderNote, renderCaution, selectedId, onTogg
 }
 
 export interface ComparablesTableProps {
-  /** Names the table for screen readers, e.g. "Comparable listings near this home". */
+  /** Names the table for screen readers, e.g. "Comparable listings near this property". */
   caption: string;
   rows: ComparableRow[];
   /** A line under a listing's address, e.g. why it is comparable. */
@@ -181,8 +181,8 @@ export default function ComparablesTable({ footer, ...list }: ComparablesTablePr
   const { caption, rows, selectedId = null } = list;
   if (rows.length === 0) {
     return (
-      <EmptyState title="No similar listings yet">
-        Listings of similar homes nearby appear here once the property&apos;s market data has been loaded and the data provider returns some.
+      <EmptyState title="No comparable listings yet">
+        Comparable listings nearby appear here once the property&apos;s market data has been loaded and the data provider returns some.
       </EmptyState>
     );
   }
@@ -190,7 +190,7 @@ export default function ComparablesTable({ footer, ...list }: ComparablesTablePr
     <div className="flex flex-col gap-4 min-w-0">
       <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>
         <strong style={{ fontWeight: 600, color: COLORS.ink }}>{rows.length} listing{rows.length === 1 ? "" : "s"}.</strong>{" "}
-        Prices are what sellers ask, not what homes sold for.
+        Asking prices from listings, not sale prices.
       </p>
       <div className="hidden xl:block">
         <DataTable

@@ -3,7 +3,7 @@
 /**
  * components/dashboard/ConnectPropertyCard.tsx
  *
- * Adds a home by its address: one box to type or paste it in, read by
+ * Looks a property up by its address: one box to type or paste it in, read by
  * lib/addressLine.ts. When a part is missing or had to be guessed, the parts
  * are shown to be checked instead, because every lookup counts. The lookup
  * itself is AssumptionsContext's `connect` (POST /properties).
@@ -14,26 +14,34 @@ import type { Property } from "../../lib/api/client";
 import { addressErrors, joinAddress, splitAddress, type AddressParts } from "../../lib/addressLine";
 import { STATE_CODES, STATE_TRADE_WAGES } from "../../lib/kitchenRenovation/stateLabor";
 import type { ConnectedPropertyValue } from "./AssumptionsContext";
+import { SecondaryButton } from "./cards";
+import { openFoldsAt } from "./Fold";
 import { SelectField, TextField } from "./personal/fields";
 import { COLORS, TYPE } from "./theme";
 import { PrimaryButton, TextAction } from "./ui";
 
 /** The box is found through the form around it: its own id belongs to its label. */
 export const ADDRESS_FORM_ID = "add-home-by-address";
+/** Around the form for a property typed in by hand (MyProperties), the only one where addresses cannot be looked up. */
+export const BY_HAND_FORM_ID = "add-property-by-hand";
 const ADDRESS_FORM_WAIT_MS = 2000;
 const STATE_OPTIONS = STATE_CODES.map((code) => ({ value: code, label: STATE_TRADE_WAGES[code].name }));
 const CHECK_PARTS = "Check each part and fill in what is missing.";
-const CHECK_GUESS = "Is this right? Check the street and the city, then press Find this home.";
+const CHECK_GUESS = "Is this right? Check the street and the city, then press Analyze a property.";
 const NOTHING_FOUND = "We found no data for this address. Check it and try again.";
 const partsOf = ({ address_line1, city, state, zip_code }: Property): AddressParts => ({ street: address_line1, city, state, zip: zip_code });
 
-/** Puts the cursor in the address form once it is on the page; the view holding it may still be loading. */
+const firstField = (formId: string): HTMLInputElement | null => document.getElementById(formId)?.querySelector("input") ?? null;
+
+/** Puts the cursor in the address form, or without one in the typed-in form, once it is on the page; the view holding it may still be loading. */
 export function focusAddressForm(): void {
   const deadline = window.performance.now() + ADDRESS_FORM_WAIT_MS;
   const attempt = () => {
-    const field = document.getElementById(ADDRESS_FORM_ID)?.querySelector("input");
-    if (field) field.focus();
-    else if (window.performance.now() < deadline) window.requestAnimationFrame(attempt);
+    const field = firstField(ADDRESS_FORM_ID) ?? firstField(BY_HAND_FORM_ID);
+    if (field) {
+      openFoldsAt(field);
+      field.focus();
+    } else if (window.performance.now() < deadline) window.requestAnimationFrame(attempt);
   };
   // After the frame that opens the view, which moves focus itself.
   window.requestAnimationFrame(attempt);
@@ -59,12 +67,14 @@ function PartFields({ parts, errors, onChange }: PartFieldsProps) {
 interface ConnectPropertyCardProps {
   title?: string;
   connectedProperty: ConnectedPropertyValue;
-  /** A home nothing was found for: the form starts from its address, to be corrected. */
+  /** A property nothing was found for: the form starts from its address, to be corrected. */
   failed?: Property | null;
   onFound?: () => void;
+  /** The page has a main button of its own. */
+  isQuiet?: boolean;
 }
 
-export default function ConnectPropertyCard({ connectedProperty, title = "Start with the address", failed = null, onFound }: ConnectPropertyCardProps) {
+export default function ConnectPropertyCard({ connectedProperty, title = "Analyze a property", failed = null, onFound, isQuiet = false }: ConnectPropertyCardProps) {
   const { isConnecting, connectError, connect } = connectedProperty;
   const formRef = useRef<HTMLFormElement>(null);
   const [line, setLine] = useState("");
@@ -126,15 +136,16 @@ export default function ConnectPropertyCard({ connectedProperty, title = "Start 
     focusFirst("input");
   };
 
+  const buttonLabel = isConnecting ? "Looking it up" : "Analyze a property";
   const message = isConnecting ? null : error ?? connectError;
 
   return (
     <div className="no-print">
       <h3 style={{ ...TYPE.subTitle, color: COLORS.ink }}>{title}</h3>
       <p className="mt-1 mb-4 max-w-3xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
-        We find the estimated value, the rent, the size and similar homes for you. Then you add your own numbers.
+        The lookup brings in the estimated value, the estimated rent, the size and comparable listings. Then you can add your own figures.
       </p>
-      <form ref={formRef} id={ADDRESS_FORM_ID} onSubmit={submit} noValidate className="flex flex-col gap-4" aria-label="Add a home by its address">
+      <form ref={formRef} id={ADDRESS_FORM_ID} onSubmit={submit} noValidate className="flex flex-col gap-4" aria-label="Look up a property by its address">
         {parts === null ? (
           <div className="max-w-2xl">
             <TextField label="Address" value={line} onChange={setLine} error={message ?? undefined} isErrorAlert autoComplete="street-address" hint="Street, city, state and ZIP code. For example: 123 Main St, Austin, TX 78701" />
@@ -143,9 +154,9 @@ export default function ConnectPropertyCard({ connectedProperty, title = "Start 
           <PartFields parts={parts} errors={error === null ? {} : addressErrors(parts)} onChange={(change) => setParts({ ...parts, ...change })} />
         )}
         <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-          <PrimaryButton type="submit" isBusy={isConnecting}>{isConnecting ? "Looking it up" : "Find this home"}</PrimaryButton>
+          {isQuiet ? <SecondaryButton type="submit" size="md" isBusy={isConnecting}>{buttonLabel}</SecondaryButton> : <PrimaryButton type="submit" isBusy={isConnecting}>{buttonLabel}</PrimaryButton>}
           {parts !== null && !isConnecting && <TextAction onClick={backToOneLine}>Type it on one line</TextAction>}
-          <span role="status" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{isConnecting ? "Looking up the home. This can take up to a minute." : isGuess && CHECK_GUESS}</span>
+          <span role="status" style={{ ...TYPE.body, color: COLORS.inkMuted }}>{isConnecting ? "Looking up the property. This can take up to a minute." : isGuess && CHECK_GUESS}</span>
           {message && parts !== null && <span role="alert" style={{ ...TYPE.body, color: COLORS.clay }}>{message}</span>}
         </div>
       </form>

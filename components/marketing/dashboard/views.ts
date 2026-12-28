@@ -2,13 +2,11 @@
 //
 // The three pages of the sample dashboard that the homepage shows (links.ts has
 // the addresses that open them). The pictures are photographs of those very pages
-// (scripts/build-dashboard-pictures.mjs). The figures beside them come from the
-// same formulas as the dashboard's own, and are never typed in.
+// (scripts/build-dashboard-pictures.mjs). The figures beside them are the sample
+// valuation's own (lib/marketingValuation.ts), and are never typed in.
 
-import { SAMPLES, SAMPLE_HOME } from "../../../lib/marketingSamples";
-import { DEFAULT_ASSUMPTIONS, calculateFinancing, toFinancingInputs } from "../../../lib/premiumTypes";
+import { SAMPLE_VALUATION } from "../../../lib/marketingValuation";
 import type { DashboardViewId } from "./links";
-
 
 export interface DashboardView {
   id: DashboardViewId;
@@ -19,46 +17,34 @@ export interface DashboardView {
   text: string;
 }
 
-const usd = (n: number) => `$${Math.round(n).toLocaleString("en-US")}`;
-
-const COSTS = calculateFinancing(toFinancingInputs(DEFAULT_ASSUMPTIONS));
-
-/** What the sample home costs its owner a month: the loan, taxes, insurance and upkeep. */
-export const MONTHLY_COST = usd(COSTS.totalMonthlyCost);
-
-/** The page's largest figure is what is left when the home is rented out: the caption has to explain it. */
-const LEFT_OVER = Math.round(DEFAULT_ASSUMPTIONS.monthlyRent) - Math.round(COSTS.totalMonthlyCost);
-const AS_A_RENTAL = `Rent it out for ${usd(DEFAULT_ASSUMPTIONS.monthlyRent)} and you\u2019d ${LEFT_OVER < 0 ? `still pay ${usd(-LEFT_OVER)} yourself` : `have ${usd(LEFT_OVER)} left`} each month.`;
-
-const { number, verdict } = SAMPLES.rent_vs_buy;
-const [ahead, behind] = verdict.startsWith("Buying") ? ["buying", "renting"] : ["renting", "buying"];
+const { address, saleCount, range, midpoint } = SAMPLE_VALUATION;
 
 export const DASHBOARD_VIEWS: readonly DashboardView[] = [
   {
-    id: "capital_decision",
-    tab: "Answer",
-    title: "Which choice leaves you better off?",
-    text: `Four big decisions, side by side. For this sample home, ${ahead} costs ${number.replace("+", "")} less than ${behind} over ${SAMPLE_HOME.years} years.`,
+    id: "valuations",
+    tab: "Valuation",
+    title: "What is the home worth, and why?",
+    text: `${saleCount} adjusted sales put ${address} at ${range}, with a midpoint of ${midpoint}. You see each sale behind the range and how strong the evidence is.`,
   },
   {
-    id: "financial",
-    tab: "Costs",
-    title: "What does the home cost each month?",
-    text: `The loan, taxes, insurance and upkeep: ${MONTHLY_COST} a month here. ${AS_A_RENTAL} Change a number and the results change too.`,
+    id: "listings",
+    tab: "Pipeline",
+    title: "Where does every listing stand?",
+    text: "Stage, next task, list price and days on market, from the first contact to closing. Your whole agency works from the same list.",
   },
   {
-    id: "renovation",
-    tab: "Renovation",
-    title: "How much of a renovation comes back when you sell?",
-    text: "Kitchens, bathrooms, additions and yards, at US average costs. If a contractor gave you a price, type it in.",
+    id: "presentation",
+    tab: "Presentation",
+    title: "What do you hand your client?",
+    text: "A listing presentation with your agency\u2019s name: the value range, the list price you recommend, every sale behind it and, once you enter the costs, what your client keeps at each price. Print it or save it as a PDF.",
   },
 ];
 
 /** The sizes the pictures are made in: CSS pixels, and the window each is for. */
 export const PICTURE_SIZES = [
   { name: "wide", width: 1156, height: 528, media: "(min-width: 1024px)" },
-  { name: "middle", width: 820, height: 680, media: "(min-width: 600px)" },
-  { name: "phone", width: 390, height: 560, media: null },
+  { name: "middle", width: 820, height: 670, media: "(min-width: 600px)" },
+  { name: "phone", width: 340, height: 560, media: null },
 ] as const;
 
-export const pictureSrc = (view: DashboardViewId, size: (typeof PICTURE_SIZES)[number]["name"]) => `/dashboard/${view}-${size}.webp`;
+export const pictureSrc = (view: DashboardViewId, size: (typeof PICTURE_SIZES)[number]["name"]) => `/pictures/${view}-${size}.webp`;

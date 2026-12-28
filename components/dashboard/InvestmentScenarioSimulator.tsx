@@ -63,7 +63,7 @@ export default function InvestmentScenarioSimulator({ scenarios }: { scenarios: 
         className="max-w-3xl"
         level="view"
         eyebrow="Best and worst cases"
-        title="How could this turn out?"
+        title="The deal in the worst, expected and best case"
         description="Change a figure and the profit, the monthly costs and all three cases change with it."
       />
       <ModelWorkspace metrics={metrics} resultsFooter={<SavedStatus scenarios={scenarios} />} />

@@ -19,7 +19,7 @@ import SlidingTabs from "./SlidingTabs";
 import { Card, SecondaryButton } from "./cards";
 import styles from "./renovationComparison.module.css";
 import { COLORS, TYPE } from "./theme";
-import { INPUT_STYLE, TextAction, formatCurrency } from "./ui";
+import { INPUT_STYLE, formatCurrency } from "./ui";
 import type { RenovationPlanState } from "./useRenovationPlan";
 
 const MEASURES = [{ key: "share", label: "Percent of cost" }, { key: "dollars", label: "Dollars" }] as const;
@@ -41,7 +41,7 @@ function ListHeading({ measure, scale }: { measure: RecoveryMeasure; scale: Reco
     <div className={styles.head} style={HEAD_STYLE} aria-hidden="true">
       <span>Project</span>
       <span>Estimated cost</span>
-      <span>Resale recovery</span>
+      <span>Added to price</span>
       <span>Recovered</span>
       <ScaleHeading measure={measure} scale={scale} />
       <span className="text-right">After selling costs</span>
@@ -78,7 +78,7 @@ function AddProject({ plan, fieldRef }: { plan: RenovationPlanState; fieldRef: R
   return (
     <div className="no-print flex flex-wrap items-end gap-3">
       <label className="block grow max-w-sm">
-        <span className="block mb-1.5" style={{ ...TYPE.fieldLabel, fontWeight: 400, color: COLORS.inkMuted }}>Add a project of your own</span>
+        <span className="block mb-1.5" style={{ ...TYPE.fieldLabel, fontWeight: 400, color: COLORS.inkMuted }}>Add another project</span>
         <input
           ref={fieldRef}
           type="text"
@@ -98,7 +98,7 @@ function AddProject({ plan, fieldRef }: { plan: RenovationPlanState; fieldRef: R
   );
 }
 
-export default function RenovationComparison({ plan, onOpenKitchen }: { plan: RenovationPlanState; onOpenKitchen?: () => void }) {
+export default function RenovationComparison({ plan }: { plan: RenovationPlanState }) {
   const [measure, setMeasure] = useState<RecoveryMeasure>("share");
   const { projects, summary } = plan;
   const addFieldRef = useRef<HTMLInputElement>(null);
@@ -112,13 +112,13 @@ export default function RenovationComparison({ plan, onOpenKitchen }: { plan: Re
     <Card
       titleId="renovation-comparison-title"
       title="Compare projects"
-      description="Put your own quote in any row and its figures follow. Check the projects you are considering to add them to the plan below."
+      description="Put a contractor&apos;s quote in any row and its figures follow. Check the projects your client is considering to add them up below."
       action={<SlidingTabs label="Show the bars as" options={MEASURES} active={measure} onChange={setMeasure} />}
     >
       <RenovationStakes projects={projects} />
       <div className={`mt-5 ${styles.list}`}>
         <ListHeading measure={measure} scale={scale} />
-        <ul aria-label="Renovation projects">
+        <ul aria-label="Projects before listing">
           {projects.map((project, index) => (
             <RenovationProjectRow
               key={project.id}
@@ -133,14 +133,8 @@ export default function RenovationComparison({ plan, onOpenKitchen }: { plan: Re
         </ul>
       </div>
       <Legend measure={measure} hasBeyond={scale.bars.some((bar) => bar.recoveredEnd > bar.costEnd)} />
-      <div className="mt-5 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
+      <div className="mt-5">
         <AddProject plan={plan} fieldRef={addFieldRef} />
-        {onOpenKitchen && (
-          <p className="no-print flex flex-wrap items-baseline gap-x-3 gap-y-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-            Planning a kitchen? Price it item by item and compare finishes.
-            <TextAction onClick={onOpenKitchen}>Open the kitchen cost estimate</TextAction>
-          </p>
-        )}
       </div>
     </Card>
   );

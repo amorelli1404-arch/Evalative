@@ -11,8 +11,7 @@
 // and anything that takes the scroll wheel away from the visitor.
 //
 // Asked for by the owner since, and kept small: buttons that lean a few pixels
-// towards the pointer (light/layer.ts), the pointer's own ring, and the photo
-// that moves towards its front door under the pointer (flight/FlightButton.tsx).
+// towards the pointer (light/layer.ts), and the pointer's own ring.
 //
 // Plain data only: safe to import from server or client code.
 

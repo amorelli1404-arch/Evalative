@@ -1,6 +1,6 @@
 import { expect, test } from "./fixtures";
 
-// T12: links resolve; the works-today item opens.
+// T12: links resolve, and so do the addresses the site had before.
 test("every header and footer link resolves", async ({ page, request }) => {
   await page.goto("/");
   const hrefs = await page.locator("[data-site-header] a[href], #mobile-menu a[href], footer a[href]").evaluateAll((els) =>
@@ -17,9 +17,20 @@ test("every header and footer link resolves", async ({ page, request }) => {
   }
 });
 
-for (const hash of ["works-today", "roadmap"]) {
-  test(`/#${hash} opens the works-today item`, async ({ page }) => {
-    await page.goto(`/#${hash}`);
-    await expect(page.locator("details#works-today")).toHaveAttribute("open", "");
-  });
-}
+/** Earlier addresses, and where each one leads now (next.config.js). */
+const OLD_ADDRESSES = {
+  "/demo-dashboard-max?view=listings": "/sample-dashboard?view=listings",
+  "/demo-dashboard-pro": "/sample-dashboard",
+  "/contact-sales": "/book-a-demo",
+  "/property-report": "/pricing",
+  "/flight": "/",
+  "/tours/x": "/",
+};
+
+test("each old address leads to the page that took its place", async ({ request, baseURL }) => {
+  for (const [from, to] of Object.entries(OLD_ADDRESSES)) {
+    const res = await request.get(from);
+    expect(res.status(), from).toBe(200);
+    expect(res.url().replace(baseURL!, ""), from).toBe(to);
+  }
+});

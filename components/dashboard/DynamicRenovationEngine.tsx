@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Renovation › cost-adjusted renovation.
+ * Work before listing: the same projects at today's construction costs.
  *
  * Takes a price for each project in 2024 dollars and brings it to today's
  * cost with the BLS construction-cost multiplier from the valuation report,
@@ -68,8 +68,8 @@ export function CostAdjustedRenovation({ costs }: { costs: ConstructionCosts }) 
           <StatTile label="Cost today" detail={`${formatCurrency(Math.abs(result.extraCostSince2024))} ${result.extraCostSince2024 >= 0 ? "more than in 2024" : "less than in 2024"}`}>
             <ChangingFigure value={result.todayCost} format={formatCurrency} />
           </StatTile>
-          <StatTile label="Value added at resale"><ChangingFigure value={result.valueAdded} format={formatCurrency} /></StatTile>
-          <StatTile label={outOfPocket > 0 ? "Out of pocket after resale" : "Gain after resale"} tone={outOfPocket > 0 ? "negative" : "positive"}>
+          <StatTile label="Added to sale price"><ChangingFigure value={result.valueAdded} format={formatCurrency} /></StatTile>
+          <StatTile label={outOfPocket > 0 ? "Not recovered at sale" : "Gain at sale"} tone={outOfPocket > 0 ? "negative" : "positive"}>
             <ChangingFigure value={Math.abs(outOfPocket)} format={formatCurrency} />
           </StatTile>
         </StatGrid>

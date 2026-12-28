@@ -70,7 +70,7 @@ function AlertRow({ alert, propertyAddress, onRemove }: { alert: Alert; property
   );
 }
 
-function AlertsSection({ tier, onNavigate }: PanelProps) {
+function AlertsSection({ onNavigate }: PanelProps) {
   const { connectedProperty } = useAssumptions();
   const sourced = useAlertsSource();
   const { canWrite, addPropertyAlert, addMortgageRateAlert, removeAlert } = sourced;
@@ -130,7 +130,6 @@ function AlertsSection({ tier, onNavigate }: PanelProps) {
           }
         </SourcedContent>
         </div>
-        {tier === "pro" && <p className="mt-4" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Alerts are available on every plan.</p>}
       </Card>
 
       {formError && <p role="alert" style={{ ...TYPE.caption, color: COLORS.clay }}>{formError}</p>}
@@ -157,7 +156,7 @@ function ScenarioHistorySection({ onNavigate }: Pick<PanelProps, "onNavigate">) 
     <Card
       titleId="scenario-history-title"
       title="Scenario history"
-      description="Every answer you have had for this home, so you can see how it changed over time. Asking again never replaces an earlier answer."
+      description="Every result for this property, so you can see how it changed over time. A new run never replaces an earlier one."
     >
       <SourcedContent sourced={sourced} subject="evaluation history" skeleton={<Skeleton label="Loading evaluation history" variant="rows" rows={4} />} onNavigate={onNavigate}>
         {(entries) => <HistoryGroups entries={entries} />}
@@ -172,7 +171,7 @@ function HistoryGroups({ entries }: { entries: DecisionJournalEntry[] }) {
     [entry.scenario_type]: [...(acc[entry.scenario_type] ?? []), entry],
   }), {});
   if (entries.length === 0) {
-    return <EmptyState title="No evaluations run on this property yet">Run one under &quot;Ask about your home&quot;. It is kept here with its date and result.</EmptyState>;
+    return <EmptyState title="No saved evaluations">Evaluations run for this property earlier are kept here with their date and result.</EmptyState>;
   }
   return (
     <div className="flex flex-col gap-6">
@@ -207,9 +206,9 @@ export default function AlertsManager(props: PanelProps) {
       <SectionHeader
         className=""
         level="view"
-        eyebrow="History & alerts"
-        title="Your alerts and past answers"
-        description="Alerts you set on value, rent or mortgage rates, and every evaluation you have run."
+        eyebrow="Alerts and history"
+        title="Alerts and past results for this property"
+        description="Alerts you set on value, rent or mortgage rates, and every evaluation run on this property."
       />
       <AlertsSection {...props} />
       <ScenarioHistorySection onNavigate={props.onNavigate} />

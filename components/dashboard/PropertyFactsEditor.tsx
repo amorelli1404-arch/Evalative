@@ -4,9 +4,8 @@
  * components/dashboard/PropertyFactsEditor.tsx
  *
  * Where the user records facts the sync did not give for the property that
- * is open: property type, bedrooms, bathrooms, year built, lot size, the price
- * they paid, and a
- * link to the listing kept as a reference. Saved in this browser only
+ * is open: property type, bedrooms, bathrooms, year built, lot size, what the
+ * owner paid, and a link to the listing kept as a reference. Saved in this browser only
  * (lib/propertyFacts.ts); nothing is sent to Evalative and the listing link
  * is never fetched -- it is only shown back as a link the user can follow.
  *
@@ -17,6 +16,7 @@
  */
 
 import { useState, type FormEvent } from "react";
+import { useIsShared } from "./agency/AgencyAccountProvider";
 import {
   EMPTY_FACTS_DRAFT,
   FACT_LIMITS,
@@ -40,8 +40,8 @@ import { INPUT_STYLE, SectionHeader, TextAction } from "./ui";
 import { usePropertyFacts } from "./usePropertyFacts";
 
 const SECTION_TITLE_ID = "property-facts-title";
-const SAVED_MESSAGE = "Saved in this browser.";
-const CLEARED_MESSAGE = "Your entries for this property were removed from this browser.";
+const SAVED_MESSAGE = "Saved.";
+const CLEARED_MESSAGE = "Your entries for this property were removed.";
 const STORAGE_REFUSED_MESSAGE = "Not saved: this browser is blocking storage for this site.";
 const FIX_FIELDS_MESSAGE = "Not saved yet. Fix the marked fields and save again.";
 
@@ -58,7 +58,7 @@ const FIELDS: readonly FieldSpec[] = [
   { key: "bathrooms", label: "Bathrooms", hint: "Count a half bath as 0.5, for example 2.5.", inputMode: "decimal" },
   { key: "yearBuilt", label: "Year built", hint: `Four digits, ${FACT_LIMITS.minYearBuilt} or later.`, inputMode: "numeric" },
   { key: "lotSizeSqft", label: "Lot size (sq ft)", hint: "The land, not the living area. One acre is 43,560 sq ft.", inputMode: "decimal" },
-  { key: "purchasePrice", label: "What you paid ($)", hint: "Compared with today's value on your dashboard. Never used in the analysis.", inputMode: "decimal" },
+  { key: "purchasePrice", label: "Purchase price paid ($)", hint: "What the owner paid. Compared with the value today under All properties. Never used in the analysis.", inputMode: "decimal" },
   { key: "listingUrl", label: "Listing link", hint: "Kept as a reference for you. Evalative does not read or import the listing.", inputMode: "url" },
 ];
 
@@ -137,7 +137,7 @@ function ListingReference({ url }: { url: string | undefined }) {
 interface FactsFormProps {
   savedFacts: EnteredFacts;
   synced: SyncedFacts;
-  /** False where another form on the page asks what they paid (addhome/HomeNumbers.tsx); this one then leaves the answer alone. */
+  /** False where another form on the page asks what the owner paid (addhome/HomeNumbers.tsx); this one then leaves the answer alone. */
   asksPrice: boolean;
   onSave: (facts: EnteredFacts) => boolean;
   onClear: () => boolean;
@@ -211,40 +211,42 @@ function FactsForm({ savedFacts, synced, asksPrice, onSave, onClear }: FactsForm
 interface PropertyFactsEditorProps {
   /** The open property, synced or kept in this browser; null for the sample property, which cannot be edited. */
   propertyId: string | null;
-  /** The property's street address, to say which home the details belong to. */
+  /** The property's street address, to say which property the details belong to. */
   propertyLabel?: string | null;
   /** What the sync supplied, so the form can say when an entry would not be used. */
   synced?: SyncedFacts;
   /** The property is kept in this browser, so there is no sync to speak of. */
   isOwnHome?: boolean;
-  /** False where HomeNumbers asks what they paid. */
+  /** False where HomeNumbers asks what the owner paid. */
   asksPrice?: boolean;
 }
 
 const NO_SYNCED_FACTS: SyncedFacts = {};
 const KEPT_HERE = "saved in this browser only: they are not sent to Evalative, do not follow you to another device, and are marked “Your figure” wherever they appear.";
-const DESCRIPTION = {
-  own: `Add what you know about this home. These details are ${KEPT_HERE} To change the living area, open Investment and look under Purchase, Advanced settings.`,
-  synced: `Fill in what the update did not give. These details are ${KEPT_HERE} A loaded value always takes the place of yours.`,
-} as const;
+const KEPT_SHARED = "saved with your agency for the whole team, and are marked “Your figure” wherever they appear.";
+const describe = (kept: string) => ({
+  own: `Add what you know about the property. These details are ${kept} To change the living area, open Investment returns and look under Purchase, Advanced settings.`,
+  synced: `Fill in what the update did not give. These details are ${kept} A loaded value always takes the place of yours.`,
+});
 
 export default function PropertyFactsEditor({ propertyId, propertyLabel = null, synced = NO_SYNCED_FACTS, isOwnHome = false, asksPrice = true }: PropertyFactsEditorProps) {
   const { facts, isLoaded, save, clear } = usePropertyFacts(propertyId);
+  const description = describe(useIsShared() ? KEPT_SHARED : KEPT_HERE);
 
   return (
     <div className={`ws-panel ${SPACE.panel}`}>
       <SectionHeader
         id={SECTION_TITLE_ID}
         className="mb-5"
-        title={propertyLabel ? `Property details: what you know about ${propertyLabel}` : "Property details: what you know about this property"}
-        description={propertyId ? DESCRIPTION[isOwnHome ? "own" : "synced"] : undefined}
+        title={propertyLabel ? `Property details: ${propertyLabel}` : "Property details"}
+        description={propertyId ? description[isOwnHome ? "own" : "synced"] : undefined}
       />
       {!propertyId ? (
         <p className="max-w-2xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>
-          The sample property&apos;s details are fixed. Open a home you saved to record its details here.
+          The sample property&apos;s details are fixed. Open a property you saved to record its details here.
         </p>
       ) : !isLoaded ? (
-        <LoadingState label="Loading the details saved in this browser" lines={2} />
+        <LoadingState label="Loading the saved details" lines={2} />
       ) : (
         <FactsForm key={propertyId} savedFacts={facts} synced={synced} asksPrice={asksPrice} onSave={save} onClear={clear} />
       )}

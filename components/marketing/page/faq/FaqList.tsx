@@ -2,7 +2,7 @@
 
 // components/marketing/page/faq/FaqList.tsx
 //
-// The questions of /faq in four groups (questions.ts), each a list between
+// The questions of /faq in their groups (questions.ts), each a list between
 // hairlines as on the homepage (closing/Question.tsx, faq.css .qa). From
 // 1024px the names of the groups and the search stand beside them and stay in
 // view; a gold line marks the group one is reading.
@@ -67,6 +67,8 @@ function useMarkedWords(root: { current: HTMLElement | null }, words: string[]) 
 
 /** Where a group stops under the header. */
 const HEAD = 112;
+/** A pause in typing. Not before: every key would end the scroll that the one before it began (light/scroll.ts). */
+const PAUSE = 300; // ms
 
 const itemOf = (id: string) => (id ? document.getElementById(id)?.closest<HTMLDetailsElement>("details.qa__item") ?? null : null);
 const hashId = () => {
@@ -82,6 +84,7 @@ export default function FaqList() {
   const listRef = useRef<HTMLDivElement>(null);
   const formRef = useRef<HTMLFormElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const pause = useRef(0);
   const [query, setQuery] = useState("");
   const [here, setHere] = useState(GROUPS[0].id);
   const words = useMemo(() => wordsOf(query), [query]);
@@ -94,6 +97,8 @@ export default function FaqList() {
   const asked = words.length > 2 ? "all these words" : query.trim().split(/\s+/).map((w) => `\u201c${w}\u201d`).join(" and ");
   useMarkedWords(listRef, words);
   useFolds(listRef);
+
+  useEffect(() => () => window.clearTimeout(pause.current), []);
 
   // A link to a question opens it.
   useEffect(() => {
@@ -139,6 +144,7 @@ export default function FaqList() {
   const go = (event: MouseEvent<HTMLAnchorElement>, id: string) => {
     if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return;
     event.preventDefault();
+    window.clearTimeout(pause.current);
     setQuery("");
     setHere(id);
     // After the whole group is back on the page.
@@ -150,18 +156,22 @@ export default function FaqList() {
     });
   };
 
+  /** Brings what is found next to the search (wide) or right under it. */
+  const showFound = (goal: HTMLElement | null) => {
+    if (goal && goal.getBoundingClientRect().top > window.innerHeight * 0.4) void flyTo(goal, -HEAD);
+  };
+
   const type = (value: string) => {
     const list = listRef.current;
+    window.clearTimeout(pause.current);
     if (list && wordsOf(value).length) {
       const wide = window.matchMedia("(min-width: 1024px)").matches;
-      const goal = wide ? list : formRef.current;
       const top = list.getBoundingClientRect().top;
       if (wide && top < HEAD) {
         // Read further down: the list is about to get short, and its foot would pull the search off the screen.
         window.scrollTo({ top: window.scrollY + top - HEAD, behavior: "instant" });
-      } else if (goal && !words.length && goal.getBoundingClientRect().top > window.innerHeight * 0.4) {
-        // The first letter: bring what is found next to the search (wide) or right under it.
-        void flyTo(goal, -HEAD);
+      } else {
+        pause.current = window.setTimeout(() => showFound(wide ? list : formRef.current), PAUSE);
       }
     }
     setQuery(value);
@@ -169,6 +179,7 @@ export default function FaqList() {
 
   const toFirst = (event: FormEvent) => {
     event.preventDefault();
+    window.clearTimeout(pause.current);
     const first = listRef.current?.querySelector<HTMLElement>(".faq-group:not([hidden]) li:not([hidden]) summary");
     if (!first || !words.length) return;
     first.focus({ preventScroll: true });
@@ -176,6 +187,7 @@ export default function FaqList() {
   };
 
   const clear = () => {
+    window.clearTimeout(pause.current);
     setQuery("");
     inputRef.current?.focus();
   };
@@ -193,7 +205,7 @@ export default function FaqList() {
               value={query}
               onChange={(e) => type(e.target.value)}
               autoComplete="off"
-              placeholder="such as refund"
+              placeholder="such as MLS"
               spellCheck={false}
               enterKeyHint="search"
               aria-describedby="faq-find-count"
@@ -226,7 +238,7 @@ export default function FaqList() {
           </ul>
         </nav>
       </div>
-      <div ref={listRef} className="faq__list">
+      <div ref={listRef} data-searching={words.length ? "" : undefined} className="faq__list">
         {GROUPS.map((g) => (
           <QuestionGroup key={g.id} group={g} words={words} />
         ))}

@@ -17,7 +17,7 @@ import type { ReactNode } from "react";
 import Footer from "../Footer";
 import Header from "../Header";
 import type { ChapterHour } from "../chapters/chapters";
-import ChapterBackdrop, { type ChapterBackdropProps } from "../chapters/ChapterBackdrop";
+import ChapterBackdrop from "../chapters/ChapterBackdrop";
 import type { PhotoKey } from "../chapters/photos";
 import BackToTop from "../light/BackToTop";
 import LightLayer from "../light/LightLayer";
@@ -49,8 +49,6 @@ export default function EveningPage({ hour, children }: { hour: ChapterHour; chi
 export interface EveningSectionProps {
   hour: ChapterHour;
   photo: PhotoKey;
-  /** How the photo comes in, where that is not the usual way (ChapterBackdrop). */
-  zoom?: ChapterBackdropProps["zoom"];
   /** The id of its heading. */
   labelledBy: string;
   id?: string;
@@ -59,7 +57,7 @@ export interface EveningSectionProps {
 }
 
 /** A stretch of the page at one hour, with one photo behind all of it. */
-export function EveningSection({ hour, photo, zoom, labelledBy, id, className = "", children }: EveningSectionProps) {
+export function EveningSection({ hour, photo, labelledBy, id, className = "", children }: EveningSectionProps) {
   const light = hour === "dawn";
   return (
     <section
@@ -70,7 +68,7 @@ export function EveningSection({ hour, photo, zoom, labelledBy, id, className = 
       className={`chapter chapter--photo ${light ? "" : "mk-focus-dark"} ${className}`}
     >
       {/* The section with the page's title is its first screen. */}
-      <ChapterBackdrop photo={photo} zoom={zoom} first={labelledBy === "page-title"} />
+      <ChapterBackdrop photo={photo} first={labelledBy === "page-title"} />
       {children}
     </section>
   );

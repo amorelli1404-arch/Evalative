@@ -17,8 +17,8 @@ export default function KeyFigures({ figures }: { figures: readonly KeyFigure[] 
   const isMixed = isSampleHome && figures.some(({ kind }) => kind === "yours");
   return (
     <section aria-label="Key figures">
-      <h4 style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>{isSampleHome && !isMixed ? "Key figures of the sample home" : "Key figures"}</h4>
-      {isMixed && <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>A figure without a mark is still the sample home&apos;s.</p>}
+      <h4 style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>{isSampleHome && !isMixed ? "Key figures of the sample property" : "Key figures"}</h4>
+      {isMixed && <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>A figure without a mark is still the sample property&apos;s.</p>}
       <dl className="mt-2 grid grid-cols-2 gap-x-6 gap-y-3 md:grid-cols-3 xl:grid-cols-6">
         {figures.map(({ label, value, kind, note }) => (
           <div key={label} className="min-w-0">

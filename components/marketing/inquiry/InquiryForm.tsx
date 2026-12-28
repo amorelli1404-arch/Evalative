@@ -2,8 +2,8 @@
 
 // components/marketing/inquiry/InquiryForm.tsx
 //
-// The form of /contact-sales and /property-report. What it asks and where it
-// goes: lib/inquiry.ts, .env.example.
+// The form of /book-a-demo. What it asks and where it goes: lib/inquiry.ts,
+// .env.example.
 //
 // - With a form service set, "sent" shows only once the service has said yes.
 //   If it doesn't, the form says so and keeps what was typed.
@@ -15,7 +15,7 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from "react";
 import {
   INQUIRY_FIELDS, INQUIRY_SUBJECT, checkInquiry, inquiryDestination, inquiryMailto, inquiryText, maxLengthOf, sendInquiry,
-  type InquiryDraft, type InquiryErrors, type InquiryField, type InquiryKind,
+  type InquiryDraft, type InquiryErrors, type InquiryField,
 } from "../../../lib/inquiry";
 import { buttonProps } from "../ui";
 
@@ -97,7 +97,7 @@ function PreparedEmail({ address, text, href }: { address: string; text: string;
   );
 }
 
-export default function InquiryForm({ kind }: { kind: InquiryKind }) {
+export default function InquiryForm() {
   const id = useId();
   const formRef = useRef<HTMLFormElement>(null);
   const sentRef = useRef<HTMLParagraphElement>(null);
@@ -109,19 +109,18 @@ export default function InquiryForm({ kind }: { kind: InquiryKind }) {
     // On a slow connection people type before the scripts are there: what stands in the fields is kept.
     const controls = formRef.current?.elements;
     const typed: InquiryDraft = {};
-    for (const { name } of INQUIRY_FIELDS[kind]) {
+    for (const { name } of INQUIRY_FIELDS) {
       const control = controls?.namedItem(name);
       if (control && "value" in control && control.value !== "") typed[name] = control.value;
     }
     setDraft((now) => ({ ...typed, ...now }));
     setIsReady(true);
-  }, [kind]);
+  }, []);
   useEffect(() => {
     if (state === "sent") sentRef.current?.focus();
   }, [state]);
 
-  const fields = INQUIRY_FIELDS[kind];
-  const { values } = checkInquiry(kind, draft);
+  const { values } = checkInquiry(draft);
   const gold = buttonProps("gold");
 
   const change = (field: InquiryField, value: string) => {
@@ -129,26 +128,26 @@ export default function InquiryForm({ kind }: { kind: InquiryKind }) {
     setDraft(next);
     if (state !== "sending") setState("idle");
     // No new complaints while someone types; one that is there goes once the field is right.
-    if (errors[field.name] && !checkInquiry(kind, next).errors[field.name]) setErrors({ ...errors, [field.name]: undefined });
+    if (errors[field.name] && !checkInquiry(next).errors[field.name]) setErrors({ ...errors, [field.name]: undefined });
   };
 
   const submit = async (event: FormEvent) => {
     event.preventDefault();
     if (state === "sending") return;
-    const checked = checkInquiry(kind, draft);
+    const checked = checkInquiry(draft);
     setErrors(checked.errors);
-    const firstWrong = fields.find((field) => checked.errors[field.name]);
+    const firstWrong = INQUIRY_FIELDS.find((field) => checked.errors[field.name]);
     if (firstWrong) {
       formRef.current?.querySelector<HTMLElement>(`[name="${firstWrong.name}"]`)?.focus();
       return;
     }
     if (DESTINATION.by === "email") {
-      window.location.href = inquiryMailto(kind, checked.values, DESTINATION.address);
+      window.location.href = inquiryMailto(checked.values, DESTINATION.address);
       setState("prepared");
       return;
     }
     setState("sending");
-    setState((await sendInquiry(DESTINATION.url, kind, checked.values)) ? "sent" : "failed");
+    setState((await sendInquiry(DESTINATION.url, checked.values)) ? "sent" : "failed");
   };
 
   if (state === "sent") {
@@ -166,11 +165,11 @@ export default function InquiryForm({ kind }: { kind: InquiryKind }) {
       className="inquiry"
       noValidate={isReady}
       method="post"
-      action={isByEmail ? `mailto:${DESTINATION.address}?subject=${encodeURIComponent(INQUIRY_SUBJECT[kind])}` : DESTINATION.url}
+      action={isByEmail ? `mailto:${DESTINATION.address}?subject=${encodeURIComponent(INQUIRY_SUBJECT)}` : DESTINATION.url}
       encType={isByEmail ? "text/plain" : undefined}
       onSubmit={(event) => void submit(event)}
     >
-      {fields.map((field) => (
+      {INQUIRY_FIELDS.map((field) => (
         <Field
           key={field.name}
           field={field}
@@ -180,8 +179,11 @@ export default function InquiryForm({ kind }: { kind: InquiryKind }) {
           onChange={(value) => change(field, value)}
         />
       ))}
+      {DESTINATION.by === "email" ? (
+        <p className="inquiry__note">The button writes an email to {DESTINATION.address} for you. You look it over and press Send.</p>
+      ) : null}
       <button type="submit" aria-disabled={state === "sending" ? true : undefined} className={gold.className} style={gold.style}>
-        <span>{isByEmail ? "Open it in my email app" : state === "sending" ? "Sending\u2026" : "Send my inquiry"}</span>
+        <span>{isByEmail ? "Write the email for me" : state === "sending" ? "Sending\u2026" : "Send my request"}</span>
       </button>
       {state === "failed" ? (
         <p role="alert" className="inquiry__bad">
@@ -189,12 +191,10 @@ export default function InquiryForm({ kind }: { kind: InquiryKind }) {
         </p>
       ) : null}
       {state === "prepared" && DESTINATION.by === "email" ? (
-        <PreparedEmail address={DESTINATION.address} text={inquiryText(kind, values)} href={inquiryMailto(kind, values, DESTINATION.address)} />
+        <PreparedEmail address={DESTINATION.address} text={inquiryText(values)} href={inquiryMailto(values, DESTINATION.address)} />
       ) : (
         <p className="inquiry__note">
-          {DESTINATION.by === "email"
-            ? `This writes an email to ${DESTINATION.address} for you. You look it over and press Send.`
-            : "We only use this to answer you."}{" "}
+          {isByEmail ? null : "We only use this to answer you. "}
           <a href="/privacy">Privacy Policy</a>
         </p>
       )}

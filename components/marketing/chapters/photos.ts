@@ -33,19 +33,19 @@ const portrait = (name: string) => ({ src: `/photos/${name}-mobile-1080x1920.jpg
 
 // One evening, hour by hour.
 export const PHOTOS: Record<PhotoKey, ChapterPhotoAsset> = {
-  // Jonathan Ikemura, Unsplash. 02 "Renovate or wait".
+  // Jonathan Ikemura, Unsplash. /about.
   kitchen: { src: "/photos/kitchen-evening-2400.jpg", width: 2400, height: 1600, fpDesktop: "50% 40%", fpMobile: "50% 50%", mobile: portrait("kitchen-evening") },
-  // Clay Banks, Unsplash, Eldred, NY. 02 "Sell or rent". The house number is retouched out.
+  // Clay Banks, Unsplash, Eldred, NY. 01 "Price a listing", beside the scene, and /about. The house number is retouched out.
   farmhouse: { src: "/photos/farmhouse-evening-2400.jpg", width: 2400, height: 1600, fpDesktop: "50% 42%", fpMobile: "50% 50%", mobile: portrait("farmhouse-evening") },
-  // Roberto Nickson, Unsplash, Malibu, CA. "See your dashboard" on /about.
+  // Roberto Nickson, Unsplash, Malibu, CA. 02 "See the dashboard".
   living: { src: "/photos/dining-malibu-2400.jpg", width: 2400, height: 1600, fpDesktop: "50% 40%", fpMobile: "50% 50%", mobile: portrait("dining-malibu") },
-  // Naomi August, Unsplash. 02 "Keep renting or buy", 03 "Fly through a home".
+  // Naomi August, Unsplash. /pricing and /about.
   facade: { src: "/photos/shingle-dusk-2400.jpg", width: 2400, height: 1548, fpDesktop: "50% 42%", fpMobile: "50% 50%", mobile: portrait("shingle-dusk") },
-  // Kevin Wu, Unsplash, Los Angeles. "How it works" on /about.
+  // Kevin Wu, Unsplash, Los Angeles. 01 "Price a listing".
   city: { src: "/photos/la-night-2400.jpg", width: 2400, height: 1248, fpDesktop: "30% 60%", fpMobile: "50% 50%", mobile: portrait("la-night") },
-  // Logan Voss, Unsplash, Long Beach, CA, at dusk (scripts/build-independence.py). 01 "About Evalative".
+  // Logan Voss, Unsplash, Long Beach, CA, at dusk (scripts/build-independence.py). 03 "For your whole agency".
   dusk: { src: "/photos/long-beach-dusk-2400.jpg", width: 2400, height: 1440, fpDesktop: "50% 30%", fpMobile: "50% 30%", mobile: portrait("long-beach-dusk") },
-  // Clay Banks, Unsplash, Owasco Lake, NY. 04 "Plans and pricing".
+  // Clay Banks, Unsplash, Owasco Lake, NY. 04 "One plan".
   lakeHouse: { src: "/photos/lake-house-2400.jpg", width: 2400, height: 1600, fpDesktop: "50% 70%", fpMobile: "50% 60%", mobile: portrait("lake-house") },
 };
 

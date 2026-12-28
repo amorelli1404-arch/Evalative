@@ -17,32 +17,32 @@ import { SourceNote, formatCurrency } from "./ui";
 import type { WorkspaceMetrics } from "./useWorkspaceMetrics";
 
 const STEP_LABEL: Record<YieldStep["key"], string> = {
-  gross: "Return before costs",
+  gross: "Gross yield",
   vacancy: "Empty months",
   management: "Management",
   running: "Tax, insurance, HOA and upkeep",
-  capRate: "Return without a loan",
+  capRate: "Cap rate",
 };
 
 const STEP_NOTE: Partial<Record<YieldStep["key"], string>> = {
   gross: "A full year's rent, before any cost",
-  capRate: "What is left before the mortgage",
+  capRate: "Net operating income against the price, before the mortgage",
 };
 
 const LEVERAGE_COPY: Record<LeverageReading, { headline: string; body: string; tone: Tone }> = {
   positive: {
     headline: "The property earns more than the loan costs.",
-    body: "Borrowing raises the return on the cash you put in.",
+    body: "Borrowing raises the return on the cash invested.",
     tone: "positive",
   },
   neutral: {
     headline: "The property earns about what the loan costs.",
-    body: "Borrowing neither helps nor hurts the return on your cash by much.",
+    body: "Borrowing neither helps nor hurts the return on the cash invested by much.",
     tone: "warning",
   },
   negative: {
     headline: "The property earns less than the loan costs.",
-    body: "Borrowing lowers the return on the cash you put in; you would depend on the home gaining value, not on the rent.",
+    body: "Borrowing lowers the return on the cash invested. The deal would depend on the property gaining value, not on the rent.",
     tone: "negative",
   },
 };
@@ -119,17 +119,17 @@ export default function YieldLadder({ metrics }: { metrics: WorkspaceMetrics }) 
         {leverage && ladder.loanCostPercent !== null ? (
           <Notice tone={leverage.tone} title={leverage.headline}>
             <p>{leverage.body}</p>
-            <p className="mt-1.5 tabular-nums">Return without a loan {formatPoints(capRate)} · loan cost {formatPoints(ladder.loanCostPercent)}</p>
+            <p className="mt-1.5 tabular-nums">Cap rate {formatPoints(capRate)} · loan cost {formatPoints(ladder.loanCostPercent)}</p>
           </Notice>
         ) : (
           <p className="text-sm leading-relaxed" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
-            With no loan in the model there is no borrowing cost to set the return without a loan against.
+            With no loan in the model there is no borrowing cost to set the cap rate against.
           </p>
         )}
         <div className="mt-5">
           <SourceNote>
             Every step is a share of the {formatCurrency(assumptions.homeValue)} purchase price, from the rent, empty months, management and cost
-            figures used here. The return after costs above uses the total cost to buy instead, so it can sit slightly below the return without a loan.
+            figures used here. The net yield above uses the total cost to buy instead, so it can sit slightly below the cap rate.
           </SourceNote>
         </div>
       </div>

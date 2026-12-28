@@ -10,14 +10,14 @@ test("rail hidden over the cover, tracks the active chapter, focuses headings", 
   const rail = page.locator("[data-progress-rail]");
   await expect(rail).toHaveCSS("opacity", "0");
 
-  await scrollIntoChapter(page, "flight", 300);
-  await expect(rail.locator('a[href="#flight"]')).toHaveAttribute("aria-current", "location");
-  await expect(rail.locator('a[href="#flight"]')).toContainText("3");
+  await scrollIntoChapter(page, "dashboard", 300);
+  await expect(rail.locator('a[href="#dashboard"]')).toHaveAttribute("aria-current", "location");
+  await expect(rail.locator('a[href="#dashboard"]')).toContainText("02");
   await expect(rail).toHaveCSS("opacity", "1");
 
-  await rail.locator('a[href="#independence"]').click();
-  await expect(page).toHaveURL(/#independence$/);
-  await expect.poll(() => page.evaluate(() => document.activeElement?.id), { timeout: 8000 }).toBe("independence-title");
+  await rail.locator('a[href="#agency"]').click();
+  await expect(page).toHaveURL(/#agency$/);
+  await expect.poll(() => page.evaluate(() => document.activeElement?.id), { timeout: 8000 }).toBe("agency-title");
 });
 
 test("the rail never sits on the cover's headline or button", async ({ page }) => {

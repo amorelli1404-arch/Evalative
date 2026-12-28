@@ -36,7 +36,7 @@ export type GetToken = () => Promise<string | null>;
 /** Thrown when NEXT_PUBLIC_API_BASE_URL is not set. Worded for the user, who may see it. */
 export const API_NOT_CONFIGURED_MESSAGE = "Live property data is not switched on yet.";
 const NO_SESSION_MESSAGE = "Your session has ended. Sign in again.";
-const ACCOUNT_IS_FULL_MESSAGE = "Your account already has all the homes it can look up. Remove one to add another, or save a home with your own numbers.";
+const ACCOUNT_IS_FULL_MESSAGE = "Your account already has all the properties it can look up. Remove one to add another, or save a property with its own figures.";
 const UNEXPECTED_RESPONSE_MESSAGE = "The property service sent an answer this page could not read.";
 
 /** How long one request may wait for the backend to answer before it is abandoned. */
@@ -158,7 +158,8 @@ export function nextSyncPollInterval(status: string | undefined, elapsedMs: numb
   return SYNC_POLL_INTERVAL_MS;
 }
 
-async function request<T>(
+/** Every signed-in request. The other files in lib/api use it too. */
+export async function request<T>(
   getToken: GetToken,
   path: string,
   schema: z.ZodType<T>,
@@ -243,6 +244,8 @@ const PropertyPayloadSchema = z.object({
   // figures when a later refresh fails; last_sync_error is how to tell.
   last_synced_at: z.string().nullable().optional(),
   last_sync_error: z.string().nullable().optional(),
+  // False for a home that belongs to the account's agency.
+  is_only_yours: z.boolean().optional(),
 });
 export type Property = z.infer<typeof PropertyPayloadSchema>;
 export const PropertySchema = PropertyPayloadSchema.transform((property): Property => ({ ...property, property_type: propertyTypeLabel(property) }));
@@ -865,7 +868,8 @@ export function deleteAlert(getToken: GetToken, alertId: string): Promise<void> 
   return deleteResource(getToken, `/alerts/${alertId}`);
 }
 
-async function deleteResource(getToken: GetToken, path: string): Promise<void> {
+/** For a DELETE that answers 204, with no body to read. lib/api/agency.ts uses it too. */
+export async function deleteResource(getToken: GetToken, path: string): Promise<void> {
   if (!API_BASE_URL) {
     throw new Error(API_NOT_CONFIGURED_MESSAGE);
   }

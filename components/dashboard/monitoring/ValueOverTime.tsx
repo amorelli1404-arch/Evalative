@@ -3,9 +3,9 @@
 /**
  * components/dashboard/monitoring/ValueOverTime.tsx
  *
- * One home's value now, the one before it and a chart of every dated value
- * this browser holds. Says each time whether it is an automated valuation or
- * a price the user entered.
+ * One property's value now, the one before it and a chart of every dated
+ * value this browser holds. Says each time whether it is an automated
+ * valuation or a price somebody entered.
  */
 
 import { formatAxisCurrency } from "../../../lib/chartPlot";
@@ -25,20 +25,20 @@ import type { HomeMonitor } from "./useMonitoringData";
 const MIN_CHART_POINTS = 2;
 
 const CHART_NOTE: Record<ValueBasis, string> = {
-  valuation: "Computer estimates seen in this browser, not a full history. Points are evenly spaced, so read the dates for the time between them.",
+  valuation: "Computer estimates seen so far, not a full history. Points are evenly spaced, so read the dates for the time between them.",
   entered: "Prices you saved, not valuations. Points are evenly spaced, so read the dates for the time between them.",
 };
 
 function missingValueCopy({ record, value }: HomeMonitor): { title: string; text: string } {
-  if (value.basis === "entered") return { title: "No price entered yet", text: "This home still holds the starting figures, which say nothing about it. Enter its price and rent, then save the changes under My Properties." };
-  if (record.status === "pending") return { title: "No valuation yet", text: "This home has not finished its first update." };
-  if (record.status === "failed") return { title: "No valuation", text: "The update for this home failed, so no valuation arrived." };
+  if (value.basis === "entered") return { title: "No price entered yet", text: "This property still holds the starting figures, which say nothing about it. Enter its price and rent, then save the changes under All properties." };
+  if (record.status === "pending") return { title: "No valuation yet", text: "This property has not finished its first update." };
+  if (record.status === "failed") return { title: "No valuation", text: "The update for this property failed, so no valuation arrived." };
   return { title: "No valuation", text: "No computer estimate came with the last update." };
 }
 
 function historySentence({ history, value: { basis } }: HomeMonitor): string {
   const noun = basis === "entered" ? "price" : "valuation";
-  return `${history.length === 0 ? `No ${noun} of this home has been recorded in this browser yet.` : `One ${noun} has been recorded so far.`} A chart appears once there are two different ones.`;
+  return `${history.length === 0 ? `No ${noun} of this property has been recorded yet.` : `One ${noun} has been recorded so far.`} A chart appears once there are two different ones.`;
 }
 
 function MissingValue({ home, onEnterPrice }: { home: HomeMonitor; onEnterPrice: () => void }) {
@@ -62,7 +62,7 @@ function CurrentValue({ home, value }: { home: HomeMonitor; value: number }) {
       <Figure><AnimatedNumber value={value} format={formatCurrency} /></Figure>
       <p className="mt-2 mb-4" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
         {date ? `${basis === "entered" ? "Saved" : "Refreshed"} ${date}. ` : "Date not recorded. "}
-        {basis === "entered" ? "This is your own figure, not a valuation." : "An estimate, not an appraisal."}
+        {basis === "entered" ? "A figure you entered, not a valuation." : "An estimate, not an appraisal."}
       </p>
       {comparison ? (
         <div style={{ borderTop: `1px solid ${COLORS.hairline}` }}>

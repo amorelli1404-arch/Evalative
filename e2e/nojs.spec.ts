@@ -1,17 +1,11 @@
 import { CHAPTER_IDS, expect, isMobileProject, test } from "./fixtures";
 
-// T14: without JS every chapter reads in full; the decisions say the sample needs it.
+// T14: without JS every chapter reads in full.
 test.use({ javaScriptEnabled: false });
 
 test("no-JS homepage", async ({ page }, info) => {
   test.skip(isMobileProject(info), "desktop");
   await page.goto("/");
-  await expect(page.locator("[data-decision-row]")).toHaveCount(4);
-  await expect(page.locator("#demo noscript p")).toBeVisible();
-  await expect(page.locator("#decisions li img").first()).toBeVisible();
-
-  await expect(page.getByRole("link", { name: "Start the flight" })).toBeVisible();
-
   for (const id of CHAPTER_IDS) {
     await expect(page.locator(`#${id}-title`)).toBeVisible();
   }
@@ -36,13 +30,13 @@ test("no-JS: the menu doesn't lie over the chapters", async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(0);
 });
 
-// Without JS the rail can know neither its place nor its tone. The menu has the same links.
-test("no-JS: no rail, and the menu reaches every chapter", async ({ page }, info) => {
+// Without JS the rail can know neither its place nor its tone. The menu has the main ones.
+test("no-JS: no rail, and the menu's links are there", async ({ page }, info) => {
   test.skip(isMobileProject(info), "the rail shows from 1280px");
   await page.setViewportSize({ width: 1440, height: 900 });
   await page.goto("/");
   await expect(page.locator("[data-progress-rail]")).toBeHidden();
-  for (const id of ["flight", "how-it-works", "pricing", "faq"]) {
-    await expect(page.locator(`.header-nav a[href$="#${id}"]`).first()).toBeVisible();
+  for (const href of ["/#how-it-works", "/#dashboard", "/#pricing", "/faq", "/about"]) {
+    await expect(page.locator(`.header-nav a[href="${href}"]`)).toBeVisible();
   }
 });

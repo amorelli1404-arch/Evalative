@@ -1,8 +1,8 @@
 /**
  * lib/monthlyReport/build.ts
  *
- * One home as the monthly report records it. Every figure comes from the
- * property record, the user's saved work or the open home's last sync; the
+ * One property as the client update records it. Every figure comes from the
+ * property record, the saved work or the open property's last sync; the
  * results come from the workspace's own calculators.
  *
  * A figure still at the model's starting value was never entered, so it is
@@ -26,7 +26,7 @@ import { assessProperty, findVerdictChanges, listMissingInformation, suggestNext
 import type { MonthlyStore } from "./store";
 import { MAX_COMPARABLES, type AdviceSnapshot, type ComparablesSnapshot, type HomeSnapshot, type MarketSnapshot, type MortgageRateSnapshot, type PlanSnapshot, type RentalSnapshot } from "./types";
 
-/** The open account home's data from its last sync. Never sample data; a part still loading is undefined. */
+/** The open account property's data from its last sync. Never sample data; a part still loading is undefined. */
 export interface ConnectedFacts {
   propertyId: string;
   marketData: PropertyMarketData | undefined;
@@ -41,7 +41,7 @@ export interface BuildContext {
 }
 
 
-/** The home's saved figures; null when it has none of its own. */
+/** The property's saved figures; null when it has none of its own. */
 function savedAssumptions(record: PropertyRecord, { store, limits }: BuildContext): PropertyAssumptions | null {
   if (record.status !== "own") return readAssumptions(store, record.id, { limits });
   return readLocalProperties(store, { limits }).find((property) => property.id === record.id)?.assumptions ?? null;
@@ -129,14 +129,15 @@ function rentalSnapshot(intelligence: MarketIntelligence): RentalSnapshot | null
   };
 }
 
-/** What to enter first; null when both the price and the rent are the user's. */
+/** What to enter first; null when both the price and the rent were entered. */
 function missingFigureStep(record: PropertyRecord, starting: readonly StartingFigure[]): string | null {
-  if (record.value === null) return "Enter this home's price. The report cannot say anything about its value without one.";
-  if (starting.length !== 1) return null;
-  return `Enter this home's ${starting[0]}. It is still the model's starting figure, so the report leaves it out.`;
+  if (record.value === null) return "Enter this property's price. The update cannot say anything about its value without one.";
+  if (starting.length === 0) return null;
+  if (starting.length > 1) return "Enter this property's price and rent. Both are still the model's starting figures, so the update leaves them out.";
+  return `Enter this property's ${starting[0]}. It is still the model's starting figure, so the update leaves it out.`;
 }
 
-/** A browser-kept home: only its own arithmetic counts, because the comparables around it are samples. */
+/** A browser-kept property: only its own arithmetic counts, because the comparables around it are samples. */
 function ownAdvice(record: PropertyRecord, assumptions: PropertyAssumptions, starting: readonly StartingFigure[], store: MonthlyStore): AdviceSnapshot {
   const basis = { estimatedValue: null, confidence: null, isSampleData: true };
   const { assessment, baseCase } = assessProperty(assumptions, basis);
@@ -158,13 +159,13 @@ function opportunitiesFor(record: PropertyRecord, assumptions: PropertyAssumptio
     .map(({ title, detail, basis }) => ({ title, detail, basis }));
 }
 
-/** The open account home. Null without an automated valuation: the verdict would have nothing to stand on. */
+/** The open account property. Null without an automated valuation: the verdict would have nothing to stand on. */
 function connectedAdvice(record: PropertyRecord, assumptions: PropertyAssumptions, marketData: PropertyMarketData, store: MonthlyStore): AdviceSnapshot | null {
   const estimatedValue = marketData.current_avm_value;
   if (estimatedValue === null) return null;
   const starting = startingFigures(assumptions.homeValue === estimatedValue ? null : assumptions.homeValue, assumptions.monthlyRent);
   if (starting.length > 0) {
-    return { isAssessed: false, opportunities: [], nextStep: `Enter the ${starting.join(" and ")} for this home. The analysis still uses the model's starting ${starting.length > 1 ? "figures" : "figure"}.` };
+    return { isAssessed: false, opportunities: [], nextStep: `Enter the ${starting.join(" and ")} for this property. The analysis still uses the model's starting ${starting.length > 1 ? "figures" : "figure"}.` };
   }
   const basis = { estimatedValue, confidence: toConfidenceFraction(marketData.current_avm_confidence), isSampleData: false };
   const { assessment, baseCase } = assessProperty(assumptions, basis);
@@ -184,7 +185,7 @@ function connectedAdvice(record: PropertyRecord, assumptions: PropertyAssumption
 }
 
 function connectedParts(record: PropertyRecord, assumptions: PropertyAssumptions | null, { store, connected }: BuildContext): Pick<HomeSnapshot, "comparables" | "market" | "rental" | "mortgageRate" | "advice"> {
-  // Sample comparables surround a browser-kept home, so it never has market facts.
+  // Sample comparables surround a browser-kept property, so it never has market facts.
   const facts = record.status === "synced" && connected?.propertyId === record.id ? connected : null;
   const { marketData, report, intelligence } = facts ?? {};
   return {
@@ -196,7 +197,7 @@ function connectedParts(record: PropertyRecord, assumptions: PropertyAssumptions
   };
 }
 
-/** One home for the report. The caller passes real records only; the sample property has none. */
+/** One property for the update. The caller passes real records only; the sample property has none. */
 export function buildHomeSnapshot(record: PropertyRecord, context: BuildContext): HomeSnapshot {
   const assumptions = savedAssumptions(record, context);
   const isOwn = record.status === "own";

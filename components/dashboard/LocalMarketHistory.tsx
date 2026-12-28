@@ -5,7 +5,7 @@
  *
  * The local market history the valuation report already returns, drawn:
  * the ZIP code's monthly median asking price, homes for sale and days on
- * market, and the neighborhood and metro price indexes side by side. One
+ * market, and the census tract and metro price indexes side by side. One
  * metric at a time, over a chosen period, or the last twelve months beside
  * the same months a year earlier.
  *
@@ -114,7 +114,7 @@ function metricView(report: ValuationReport, metric: HistoryMetric, period: Peri
   const dates = points.map((p) => p.date);
   const zip = market ? `ZIP code ${market.zip_code}` : "this ZIP code";
   const missing = built.missingCount > 0 ? ` ${built.missingCount} month${built.missingCount === 1 ? " has" : "s have"} no figure and ${built.missingCount === 1 ? "is" : "are"} left out, not counted as zero.` : "";
-  const lowSample = market?.low_sample_warning ? " Few homes are listed here, so month-to-month moves can be noise." : "";
+  const lowSample = market?.low_sample_warning ? " Few properties are listed here, so month-to-month moves can be noise." : "";
   const unavailable = market === null
     ? "No listing data came back for this property's ZIP code, so there is no monthly history to draw."
     : built.hasEnoughPoints
@@ -141,8 +141,8 @@ function metricView(report: ValuationReport, metric: HistoryMetric, period: Peri
 function indexView(report: ValuationReport, range: HistoryRange): HistoryView {
   const comparison = compareIndexSeries(cutIndex(report.price_trend.neighborhood?.points, range), cutIndex(report.price_trend.metro?.points, range));
   const wideLabel = report.price_trend.metro?.geography === "state" ? "The state" : report.location.metro_name ?? "The metro area";
-  const lineLabel: Record<IndexLine["key"], string> = { neighborhood: "This neighborhood (census tract)", metro: wideLabel };
-  // Solid for the neighborhood, dashed for the wider area: the two are told apart by line style, not hue.
+  const lineLabel: Record<IndexLine["key"], string> = { neighborhood: "This census tract", metro: wideLabel };
+  // Solid for the census tract, dashed for the wider area: the two are told apart by line style, not hue.
   const series = comparison.lines.map((line) => ({
     key: line.key,
     label: lineLabel[line.key],
@@ -160,7 +160,7 @@ function indexView(report: ValuationReport, range: HistoryRange): HistoryView {
     format: formatIndex,
     tick: (v) => v.toFixed(Number.isInteger(v) ? 0 : 1),
     headline: comparison.lines.length > 0 ? changeHeadline(comparison.lines[0].changePercent, comparison.dates) : null,
-    unavailable: comparison.hasEnoughPoints ? null : `Fewer than ${MIN_HISTORY_POINTS} index periods came back for this neighborhood and its wider area, so no trend is drawn.`,
+    unavailable: comparison.hasEnoughPoints ? null : `Fewer than ${MIN_HISTORY_POINTS} index periods came back for this census tract and its wider area, so no trend is drawn.`,
     source: {
       name: report.price_trend.attribution,
       asOf: comparison.dates.length > 0 ? comparison.dates[comparison.dates.length - 1] : null,
@@ -185,7 +185,7 @@ function HistoryCharts({ report }: { report: ValuationReport }) {
   const view = active === "index" ? indexView(report, shownPeriod === "yearBefore" ? "all" : shownPeriod) : metricView(report, active, shownPeriod);
   const activeLabel = options.find((option) => option.key === active)?.label ?? "";
   const isComparison = view.series.length > 1;
-  const area = active === "index" ? "Neighborhood and wider area" : report.market_conditions ? `ZIP code ${report.market_conditions.zip_code}` : "This ZIP code";
+  const area = active === "index" ? "Census tract and wider area" : report.market_conditions ? `ZIP code ${report.market_conditions.zip_code}` : "This ZIP code";
 
   return (
     <div className={SPACE.stack}>
@@ -229,7 +229,7 @@ const CARD_TITLE = "Local market history, month by month";
 const LOAD_FAILED = "Could not load the local market history right now.";
 
 interface LocalMarketHistoryProps {
-  /** Opens the page where a home is added. */
+  /** Opens the page where a property is added. */
   onAddHome: () => void;
   /** Follow the charts, inside the same card. */
   children?: ReactNode;
@@ -245,8 +245,8 @@ export default function LocalMarketHistory({ onAddHome, children }: LocalMarketH
   if (report.source === "demo") {
     return (
       <Card>
-        <EmptyState title={CARD_TITLE} action={canConnect && <SecondaryButton size="md" onClick={onAddHome}>Add a home</SecondaryButton>}>
-          Add a home to see asking prices, homes for sale and days on market in its ZIP code. No sample or national figures stand in for them.
+        <EmptyState title={CARD_TITLE} action={canConnect && <SecondaryButton size="md" onClick={onAddHome}>Add a property</SecondaryButton>}>
+          Add a property to see asking prices, homes for sale and days on market in its ZIP code. No sample or national figures stand in for them.
         </EmptyState>
       </Card>
     );

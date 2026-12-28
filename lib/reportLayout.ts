@@ -1,14 +1,13 @@
 /**
  * lib/reportLayout.ts
  *
- * What the person preparing a report chose to print: which parts, a note on
- * each, and whether the kitchen plan goes at the end. The report document
- * itself is never changed. Hidden parts are only left out when it is drawn,
- * keep their numbers, and are named on the paper.
+ * What the person preparing a report chose to print: which parts, and a note
+ * on each. The report document itself is never changed. Hidden parts are only
+ * left out when it is drawn, keep their numbers, and are named on the paper.
  */
 
 import { reportLayoutKey } from "./propertySlots";
-import { REPORT_DEMO_TAG, REPORT_SECTION_ORDER, REPORT_SECTION_TITLES, type ReportDocument, type ReportSection, type ReportSectionId } from "./reportDocument";
+import { REPORT_DEMO_TAG, REPORT_SECTION_ORDER, REPORT_SECTION_TITLES, isWording, type ReportDocument, type ReportSection, type ReportSectionId } from "./reportDocument";
 
 /** Parts that say what the figures are and how far to trust them. They always print. */
 export const LOCKED_SECTIONS: readonly ReportSectionId[] = ["overview", "confidence", "sources"];
@@ -18,10 +17,9 @@ export interface ReportLayout {
   hidden: ReportSectionId[];
   /** As typed. Use sectionNote for the text to print. */
   sectionNotes: Partial<Record<ReportSectionId, string>>;
-  includeKitchen: boolean;
 }
 
-export const EMPTY_REPORT_LAYOUT: ReportLayout = { hidden: [], sectionNotes: {}, includeKitchen: false };
+export const EMPTY_REPORT_LAYOUT: ReportLayout = { hidden: [], sectionNotes: {} };
 
 export interface LayoutStore {
   getItem(key: string): string | null;
@@ -35,10 +33,10 @@ function omittedSections(hidden: readonly unknown[]): ReportSectionId[] {
   return REPORT_SECTION_ORDER.filter((id) => hidden.includes(id) && !isLockedSection(id));
 }
 
-/** A layout from data of any shape. Whatever cannot be used reads as untouched. */
+/** A layout from data of any shape. Whatever cannot be used, such as the kitchen choice of earlier layouts, is passed over. */
 export function toReportLayout(value: unknown): ReportLayout {
   if (typeof value !== "object" || value === null) return EMPTY_REPORT_LAYOUT;
-  const { hidden, sectionNotes, includeKitchen } = value as Record<string, unknown>;
+  const { hidden, sectionNotes } = value as Record<string, unknown>;
   const notes = (typeof sectionNotes === "object" && sectionNotes !== null ? sectionNotes : {}) as Record<string, unknown>;
   return {
     hidden: omittedSections(Array.isArray(hidden) ? hidden : []),
@@ -46,7 +44,6 @@ export function toReportLayout(value: unknown): ReportLayout {
       const note = notes[id];
       return typeof note === "string" && note.trim() !== "" ? { ...kept, [id]: note.slice(0, SECTION_NOTE_MAX_LENGTH) } : kept;
     }, {}),
-    includeKitchen: includeKitchen === true,
   };
 }
 
@@ -91,18 +88,18 @@ export function omittedLine(layout: ReportLayout): string | null {
 /** Where the cover's summary takes its figures from. */
 const COVER_ROWS: { section: ReportSectionId; label: string }[] = [
   { section: "valuation", label: "Estimated value" },
-  { section: "valuation", label: "Asking price" },
+  { section: "valuation", label: "List price" },
   { section: "verdict", label: "Verdict" },
   { section: "confidence", label: "Reliability" },
 ];
-const OWN_ESTIMATE_LABEL = "Estimated value (sample homes)";
+const OWN_ESTIMATE_LABEL = "Estimated value (sample comparables)";
 
 export function coverFigures(report: ReportDocument): { label: string; value: string }[] {
-  // The user's own home among sample comparables: a demo document that does not carry the sample's tag.
-  const isOwnHome = report.isDemo && report.sections[0]?.demoTag !== REPORT_DEMO_TAG;
+  // A saved property among sample comparables: a demo document that does not carry the sample's tag.
+  const isSavedProperty = report.isDemo && report.sections[0]?.demoTag !== REPORT_DEMO_TAG;
   return COVER_ROWS.flatMap(({ section, label }) => {
-    const row = report.sections.find((entry) => entry.id === section)?.rows.find((entry) => entry.label === label);
-    return row ? [{ label: isOwnHome && label === "Estimated value" ? OWN_ESTIMATE_LABEL : label, value: row.value }] : [];
+    const row = report.sections.find((entry) => entry.id === section)?.rows.find((entry) => isWording(entry.label, label));
+    return row ? [{ label: isSavedProperty && label === "Estimated value" ? OWN_ESTIMATE_LABEL : label, value: row.value }] : [];
   });
 }
 

@@ -1,19 +1,17 @@
 import Link from "next/link";
+import { BOOK_DEMO, SEE_SAMPLE } from "../../lib/plan";
 import Logo from "./Logo";
 import DashboardLink from "./DashboardLink";
-import { OPEN_DASHBOARD, dashboardHref } from "./dashboard/links";
 import { COPYRIGHT_YEAR, SITE_FACTS } from "./roadmapData";
 import { PHOTO_CREDIT_LINE } from "./chapters/photos";
-import { whenServiceIsOn } from "../../lib/api/config";
 import "./closing/footer.css";
 
 /**
  * components/marketing/Footer.tsx
  *
- * Shared footer (design brief §2.14). Rendered on every page, so the
- * homepage anchors are written as "/#..." and work from anywhere. No contact
- * details by founder decision: "Contact Sales" leads to
- * the inquiry form.
+ * Shared footer, rendered on every page, so the homepage anchors are written
+ * as "/#..." and work from anywhere. No contact details, by the founder's
+ * decision: "Book a demo" leads to the inquiry form.
  *
  * No hooks, so it can render as a server component. The copyright year is
  * a constant (COPYRIGHT_YEAR in roadmapData.ts), never new Date(): the
@@ -26,37 +24,28 @@ import "./closing/footer.css";
  * The facts come from SITE_FACTS (roadmapData.ts).
  * The credit line is PHOTO_CREDIT_LINE from photos.ts. `data-site-footer` is
  * what useActiveChapter watches to hide the rail; `data-hour` keeps the
- * header dark over it (Header.tsx useHourUnderBar).
+ * header dark over it (useHourUnderBar in site-header/headerHooks.ts).
  */
-/** `plain`: a static page, which needs a plain <a> (a hard navigation). */
-type FooterLink = { label: string; href: string; plain?: boolean };
+type FooterLink = { label: string; href: string };
 
 const COLUMNS: { title: string; links: FooterLink[] }[] = [
+  {
+    title: "Product",
+    links: [{ label: "How it works", href: "/#how-it-works" }, { label: "Pricing", href: "/pricing" }, SEE_SAMPLE, BOOK_DEMO],
+  },
   {
     title: "Company",
     links: [
       { label: "About", href: "/about" },
-      { label: "Contact Sales", href: "/contact-sales" },
       { label: "Privacy", href: "/privacy" },
       { label: "Terms", href: "/terms" },
     ],
   },
   {
-    title: "Product",
-    links: [
-      { label: "Pricing", href: "/#pricing" },
-      { label: "One-time report", href: "/property-report" },
-      { label: OPEN_DASHBOARD, href: dashboardHref() },
-      { label: "See a sample answer", href: "/#demo" },
-      { label: "Home in 3D", href: "/flight", plain: true },
-    ],
-  },
-  {
     title: "Help",
     links: [
-      { label: "How it works", href: "/#how-it-works" },
-      { label: "What you can do today", href: "/#works-today" },
       { label: "Common questions", href: "/faq" },
+      { label: "Log in", href: "/sign-in" },
     ],
   },
 ];
@@ -71,7 +60,7 @@ export default function Footer() {
               <Logo onDark height={30} />
             </p>
             <p>
-              Evalative helps you decide whether to renovate, sell, rent or buy a home in the United States, and shows you the math.
+              Evalative helps real estate agencies in the United States price listings and explain the price to their clients.
             </p>
           </div>
           <nav id="site-links" aria-label="Footer">
@@ -80,7 +69,7 @@ export default function Footer() {
                 <p className="site-footer__name">{col.title}</p>
                 <ul>
                   {col.links.map((l) => {
-                    const To = l.plain ? "a" : l.href.startsWith("/demo-dashboard") ? DashboardLink : Link;
+                    const To = l.href === SEE_SAMPLE.href ? DashboardLink : Link;
                     return (
                       <li key={l.label}>
                         <To href={l.href}>{l.label}</To>
@@ -105,8 +94,8 @@ export default function Footer() {
         <div className="site-footer__small">
           <div>
             <p>
-              Evalative is not a real-estate brokerage, lender or appraiser and does not provide financial, legal or tax advice. Figures on this site
-              come from {whenServiceIsOn("a home you look up by its address, ", "")}a sample home, sample market data or numbers you type in. The 3D flight shows a demo home from a public 3D scan, with sample prices.
+              Evalative is not a real estate brokerage, lender or appraiser and does not provide financial, legal or tax advice. Its results are
+              estimates and comparative market analyses, not appraisals. The clients, listings and figures shown on this site are sample data.
             </p>
             <p>© {COPYRIGHT_YEAR} Evalative</p>
           </div>

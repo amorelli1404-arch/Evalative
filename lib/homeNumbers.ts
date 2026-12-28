@@ -1,8 +1,8 @@
 /**
  * lib/homeNumbers.ts
  *
- * The figures only the owner knows about a home that was looked up by its
- * address. The form starts from what was found and only what the reader
+ * The figures the agent knows, not the record, about a property that was
+ * looked up by its address. The form starts from what was found and only what the reader
  * changes is saved, so an estimate they left alone still follows the next
  * update. The balance and the rate go to the account, which takes the two
  * together; everything else stays in this browser.

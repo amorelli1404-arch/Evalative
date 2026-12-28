@@ -2,15 +2,14 @@
  * lib/analysisPath.ts
  *
  * The order in which the workspace suggests reading a property: price first,
- * then whether it works as an investment, then the market around it, then
- * what could be done with it, and finally taking the result away. It moves
- * forward through the navigation without doubling back, and is a suggestion
- * only -- every view stays reachable at any time.
+ * then whether it works as an investment, then the market around it and what
+ * could change, and finally taking the result to the client. It
+ * is a suggestion only -- every view stays reachable at any time.
  */
 
 import { resolveView, type WorkspaceViewKey } from "./workspaceNav";
 
-export type PathStepKey = "valuation" | "investment" | "rental" | "market" | "renovation" | "scenarios" | "reports";
+export type PathStepKey = "valuation" | "investment" | "rental" | "market" | "scenarios" | "reports";
 
 /** One step: the views that count as having read it, and the one it opens on. */
 export interface ViewPathStep {
@@ -24,9 +23,9 @@ export interface ViewPathStep {
 }
 
 export const VIEW_PATH: readonly ViewPathStep[] = [
-  { stepKey: "valuation", tab: "valuation", label: "Home value", question: "Is the price right?", views: ["valuation", "cma"] },
-  { stepKey: "investment", tab: "financial", label: "Investment", question: "Do the numbers work?", views: ["financial"] },
-  { stepKey: "rental", tab: "rental", label: "Renting it out", question: "What would it rent for?", views: ["rental"] },
+  { stepKey: "valuation", tab: "valuation", label: "Estimated value", question: "Is the price right?", views: ["valuation", "cma"] },
+  { stepKey: "investment", tab: "financial", label: "Investment returns", question: "Do the numbers work for an investor?", views: ["financial"] },
+  { stepKey: "rental", tab: "rental", label: "Rental income", question: "What would it rent for?", views: ["rental"] },
   {
     stepKey: "market",
     tab: "market_intelligence",
@@ -34,15 +33,14 @@ export const VIEW_PATH: readonly ViewPathStep[] = [
     question: "What is the local market doing?",
     views: ["market_intelligence", "neighborhood", "micro_market"],
   },
-  { stepKey: "renovation", tab: "renovation", label: "Renovation return", question: "Would improving it pay back?", views: ["renovation", "kitchen"] },
   {
     stepKey: "scenarios",
     tab: "simulator",
     label: "Best and worst cases",
     question: "What if things change?",
-    views: ["simulator", "evaluate", "capital_decision"],
+    views: ["simulator"],
   },
-  { stepKey: "reports", tab: "export", label: "Property report", question: "Take the decision with you.", views: ["export", "alerts"] },
+  { stepKey: "reports", tab: "export", label: "Property report", question: "Take it to your client.", views: ["export"] },
 ];
 
 /** The view the path starts from; it is not itself a step. */

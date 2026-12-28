@@ -19,12 +19,15 @@ async function checkImages(page: Page, dpr: number) {
   });
   await page.goto("/", { waitUntil: "load" });
 
-  // The cover's photo comes first. Below it, every picture waits.
+  // The cover's photo comes first. Below it, every picture waits. Read from what the server sends: in the page,
+  // the dashboard's other pictures stop waiting once its first one is there (dashboard/DashboardSample.tsx).
   const first = await page.locator('img[fetchpriority="high"]').evaluateAll((imgs) => imgs.map((img) => Boolean(img.closest("#top"))));
   expect(first).toEqual([true]);
-  const notLazy = await page.locator("main img, .last img").evaluateAll((imgs) =>
-    imgs.filter((img) => !img.closest("#top") && img.getAttribute("loading") !== "lazy").map((img) => img.outerHTML.slice(0, 120)),
-  );
+  const sent = await (await page.request.get("/")).text();
+  const notLazy = await page.evaluate((html) => {
+    const images = new DOMParser().parseFromString(html, "text/html").querySelectorAll("main img, .last img");
+    return Array.from(images).filter((img) => !img.closest("#top") && img.getAttribute("loading") !== "lazy").map((img) => img.outerHTML.slice(0, 120));
+  }, sent);
   expect(notLazy).toEqual([]);
 
   await scrollThrough(page, 300, 150);
@@ -36,8 +39,7 @@ async function checkImages(page: Page, dpr: number) {
   }
 
   // Sharpness: the chosen srcset width covers the drawn width at this DPR,
-  // capped at the master's own width (next/image never enlarges; e.g. the
-  // independence's portrait master is 1200 px wide by spec, so a 3x phone cannot get more).
+  // capped at the master's own width (next/image never enlarges).
   const soft = await page.evaluate(async (ratio) => {
     const masterWidth = async (src: string) => {
       const probe = new Image();

@@ -17,8 +17,7 @@ import ReportSectionsForm, { sectionCount } from "./ReportSectionsForm";
 import { Collapse } from "./motion";
 import styles from "./reportStudio.module.css";
 import { COLORS, TYPE } from "./theme";
-import { PrimaryButton, SourceNote, TextAction } from "./ui";
-import type { ReportKitchen } from "../../lib/reportKitchen";
+import { DataTag, PrimaryButton, SourceNote, TextAction } from "./ui";
 import type { ReportLayoutState } from "./useReportLayout";
 import type { ReportPersonalisationState } from "./useReportPersonalisation";
 import PhotoButton from "./workspace/PhotoButton";
@@ -61,13 +60,12 @@ function Lead({ children }: { children: ReactNode }) {
   return <p className="mb-3" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{children}</p>;
 }
 
-/** "Also prints: the kitchen plan, 3 photos and your notes." Null when only the sections print. */
-function extrasLine(report: PersonalisedReport, kitchen: ReportKitchen | null, photoCount: number): string | null {
+/** "Also prints 3 photos, your client's name and your notes." Null when only the sections print. */
+function extrasLine(report: PersonalisedReport, photoCount: number): string | null {
   const extras = [
-    ...(kitchen ? ["the kitchen plan"] : []),
     ...(photoCount > 0 ? [photoCount === 1 ? "1 photo" : `${photoCount} photos`] : []),
     ...(report.personalisation.preparedFor ? ["your client's name"] : []),
-    ...(report.personalisation.preparedBy.length > 0 ? ["your details"] : []),
+    ...(report.personalisation.preparedBy.length > 0 ? ["your agency details"] : []),
     ...(report.personalisation.notes.length > 0 ? ["your notes"] : []),
   ];
   if (extras.length === 0) return null;
@@ -80,19 +78,19 @@ function detailsHint(report: PersonalisedReport): string {
   const hasNotes = report.personalisation.notes.length > 0;
   if (hasDetails && hasNotes) return "Details and notes";
   if (hasDetails) return "Details added";
-  return hasNotes ? "Notes added" : "Optional";
+  return hasNotes ? "Notes added" : "Not added";
 }
 
-interface PrintCardProps extends Pick<ReportSettingsProps, "report" | "layoutState" | "kitchen" | "viewed" | "onPrint" | "isPrinting" | "isLoadingEvidence" | "sampleNotice"> {
+interface PrintCardProps extends Pick<ReportSettingsProps, "report" | "layoutState" | "viewed" | "onPrint" | "isPrinting" | "isLoadingEvidence" | "sampleNotice"> {
   photoCount: number;
 }
 
-function PrintCard({ report, layoutState, kitchen, photoCount, viewed, onPrint, isPrinting, isLoadingEvidence, sampleNotice }: PrintCardProps) {
-  const extras = extrasLine(report, kitchen, photoCount);
+function PrintCard({ report, layoutState, photoCount, viewed, onPrint, isPrinting, isLoadingEvidence, sampleNotice }: PrintCardProps) {
+  const extras = extrasLine(report, photoCount);
   return (
     <div className="pb-5">
       <div className="flex flex-wrap items-baseline justify-between gap-x-4 gap-y-1 mb-3">
-        <h2 style={{ ...TYPE.subTitle, color: COLORS.ink }}>Property report</h2>
+        <h2 style={{ ...TYPE.subTitle, color: COLORS.ink }}>Print or save</h2>
         <p aria-live="polite" className="tabular-nums" style={{ ...TYPE.caption, fontWeight: 600, color: COLORS.ink }}>{sectionCount(viewed?.layout ?? layoutState.layout)}</p>
       </div>
       <div className="grid"><PrimaryButton onClick={onPrint} disabled={isPrinting}>{viewed ? `Print version ${viewed.version}` : "Print or save as PDF"}</PrimaryButton></div>
@@ -112,7 +110,7 @@ function PhotoSettings({ photo, gallery, title }: Pick<ReportSettingsProps, "pho
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
-        <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{photo.url ? "Your photo is on page one." : "Add a photo of the property for page one."}</p>
+        <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{photo.url ? "This photo is on page one." : "Add a photo of the property for page one."}</p>
         <PhotoButton photo={photo} title={title} />
       </div>
       <ReportGallery gallery={gallery} />
@@ -123,16 +121,14 @@ function PhotoSettings({ photo, gallery, title }: Pick<ReportSettingsProps, "pho
 export interface ReportSettingsProps {
   report: PersonalisedReport;
   layoutState: ReportLayoutState;
-  /** The kitchen plan that will print, or null. */
-  kitchen: ReportKitchen | null;
-  /** The kitchen plan there is to add, printed or not. */
-  plannedKitchen: ReportKitchen | null;
   personalisation: ReportPersonalisationState;
-  /** The client the open home is filed under, or null. */
+  /** The agency on the report is the made-up one of the demo. */
+  isSampleAgency: boolean;
+  /** The client the open property is filed under, or null. */
   client: ReportClient | null;
   photo: PropertyPhoto;
   gallery: PropertyGallery;
-  /** The home the report is about; null for the sample property, which has no photos or saved versions. */
+  /** The property the report is about; null for the sample property, which has no photos or saved versions. */
   home: { title: string } | null;
   /** The saved copy on screen, or null for the report as it stands. */
   viewed: SavedPropertyReport | null;
@@ -142,12 +138,11 @@ export interface ReportSettingsProps {
   isPrinting: boolean;
   isLoadingEvidence: boolean;
   sampleNotice: string;
-  onOpenKitchen: () => void;
   onOpenProperties: () => void;
 }
 
 export default function ReportSettings(props: ReportSettingsProps) {
-  const { report, layoutState, plannedKitchen, personalisation, client, photo, gallery, home, versions, onOpenKitchen, onOpenProperties } = props;
+  const { report, layoutState, personalisation, isSampleAgency, client, photo, gallery, home, versions, onOpenProperties } = props;
   const [openGroup, setOpenGroup] = useState<GroupKey | null>(null);
   // Stacked above the report on a narrow screen, an open list would push the report out of sight.
   useEffect(() => {
@@ -162,10 +157,15 @@ export default function ReportSettings(props: ReportSettingsProps) {
       <PrintCard {...props} photoCount={photoCount} />
       <div className={styles.groups}>
         <Group title="Sections" hint={noteCount > 0 ? `${noteCount} with a note` : undefined} {...groupProps("sections")}>
-          <ReportSectionsForm state={layoutState} kitchen={plannedKitchen} onOpenKitchen={onOpenKitchen} />
+          <ReportSectionsForm state={layoutState} />
         </Group>
-        <Group title="Your details and notes" hint={detailsHint(report)} {...groupProps("details")}>
-          <Lead>Put your name or agency on the property report, and add your own notes. Anything left empty is simply not printed.</Lead>
+        <Group title="Agency, client and notes" hint={detailsHint(report)} {...groupProps("details")}>
+          <Lead>Page one says who prepared the report and for whom. The agency details are the ones under Settings. A field left empty is not printed.</Lead>
+          {isSampleAgency && (
+            <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
+              <DataTag kind="Sample data" /> The report shows a sample agency until you enter your own.
+            </p>
+          )}
           <ReportPersonalisationForm state={personalisation} client={client} />
         </Group>
         {home ? (
@@ -174,13 +174,13 @@ export default function ReportSettings(props: ReportSettingsProps) {
               <PhotoSettings photo={photo} gallery={gallery} title={home.title} />
             </Group>
             <Group title="Saved versions" {...groupProps("versions")}>
-              <Lead>Keep a copy of the report as it stands, to compare or print again after your figures change.</Lead>
+              <Lead>Keep a copy of the report as it stands, to compare or print again after the figures change.</Lead>
               {versions}
             </Group>
           </>
         ) : (
           <Group title="Photos and saved versions" {...groupProps("photos")}>
-            <Lead>Photos and saved versions belong to a property of your own. The sample property has neither.</Lead>
+            <Lead>Photos and saved versions belong to a property you have added. The sample property has neither.</Lead>
             <TextAction onClick={onOpenProperties}>Open or add a property</TextAction>
           </Group>
         )}

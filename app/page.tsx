@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import HomePageContent from "../components/marketing/HomePageContent";
-import { SITE_NAME, SITE_SOCIAL_DESCRIPTION, SITE_TITLE, SITE_STRUCTURED_DESCRIPTION } from "../lib/site";
+import { PLAN_LINE, PLAN_NAME, PLAN_PRICE_USD } from "../lib/plan";
+import { SITE_NAME, SITE_SOCIAL_DESCRIPTION, SITE_STRUCTURED_DESCRIPTION, SITE_TITLE, SITE_URL } from "../lib/site";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/" },
@@ -13,19 +14,33 @@ export const metadata: Metadata = {
   },
 };
 
-// Structured data so search engines can describe the product. The offer
-// reflects the Free tier; paid plan prices live in Clerk.
+/** Nothing is sold on the site: the offer names the plan's price and leads to the plan. */
+const PLAN_OFFER = {
+  "@type": "Offer",
+  name: PLAN_NAME,
+  description: `${PLAN_LINE}.`,
+  url: `${SITE_URL}/pricing`,
+  price: String(PLAN_PRICE_USD),
+  priceCurrency: "USD",
+  priceSpecification: {
+    "@type": "UnitPriceSpecification",
+    price: String(PLAN_PRICE_USD),
+    priceCurrency: "USD",
+    unitText: "month",
+    billingDuration: "P1M",
+  },
+};
+
+// Structured data so search engines can describe the product.
 const STRUCTURED_DATA = {
   "@context": "https://schema.org",
   "@type": "SoftwareApplication",
   name: SITE_NAME,
-  applicationCategory: "FinanceApplication",
+  url: SITE_URL,
+  applicationCategory: "BusinessApplication",
   operatingSystem: "All",
-  offers: {
-    "@type": "Offer",
-    price: "0",
-    priceCurrency: "USD",
-  },
+  audience: { "@type": "BusinessAudience", audienceType: "Real estate agencies" },
+  offers: PLAN_OFFER,
   description: SITE_STRUCTURED_DESCRIPTION,
 };
 

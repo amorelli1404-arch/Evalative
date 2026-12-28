@@ -65,21 +65,10 @@ export function Eyebrow({ children, className = "mb-2" }: { children: ReactNode;
   );
 }
 
-export function MaxBadge() {
+/** Title block for the decision engines: heading and one-line description. */
+export function EngineHeader({ className = "mb-6", ...header }: Pick<SectionHeaderProps, "title" | "description" | "eyebrow" | "level" | "action" | "className">) {
   return (
-    <span
-      className="inline-block text-[14px] leading-5 px-2"
-      style={{ borderRadius: 6, backgroundColor: COLORS.accentSoft, color: COLORS.accent, fontFamily: FONT_FAMILY.body, fontWeight: 600 }}
-    >
-      Max
-    </span>
-  );
-}
-
-/** Title block for the Max-only engines: badge, heading and one-line description. */
-export function EngineHeader({ className = "mb-6", eyebrow, ...header }: Pick<SectionHeaderProps, "title" | "description" | "eyebrow" | "level" | "action" | "className">) {
-  return (
-    <SectionHeader {...header} eyebrow={<>{eyebrow}<MaxBadge /></>} className={className} />
+    <SectionHeader {...header} className={className} />
   );
 }
 

@@ -4,7 +4,7 @@
  * components/dashboard/ComparativeMarketAnalysis.tsx
  *
  * The comparables estimator: the shared comparables table with its include
- * switches, and the value the included listings imply for this home.
+ * switches, and the value the included listings imply for this property.
  */
 
 import { COLORS, FONT_FAMILY, TYPE } from "./theme";
@@ -26,10 +26,10 @@ export default function ComparativeMarketAnalysis() {
         <SectionHeader
           className="mb-8"
           level="view"
-          eyebrow="Similar homes"
+          eyebrow="Comparables"
           tag={isDemo ? "Sample data" : undefined}
-          title="What are similar homes priced at?"
-          description="Untick any home that isn't a fair match and the estimate updates."
+          title="Comparable listings and their asking prices"
+          description="These are asking prices from listings, not sale prices. Untick any that is not a fair match and the estimate updates."
           action={
             <span className="text-sm" aria-live="polite" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
               {includedCount} of {comps.length} included
@@ -38,18 +38,18 @@ export default function ComparativeMarketAnalysis() {
         />
 
         <div className="mb-6">
-          <ComparablesTable caption="Similar homes used for the estimate" rows={rowsFromEstimatorComparables(comps)} onToggleIncluded={toggleComp} />
+          <ComparablesTable caption="Comparables used for the estimate" rows={rowsFromEstimatorComparables(comps)} onToggleIncluded={toggleComp} />
         </div>
 
         <div className="grid md:grid-cols-2 gap-4">
           <Panel tone="accent">
-            <Eyebrow className="mb-1">Estimated value from the homes you ticked</Eyebrow>
+            <Eyebrow className="mb-1">Estimated value from the comparables you ticked</Eyebrow>
             <span className="text-2xl" style={{ fontFamily: FONT_FAMILY.mono, fontWeight: 600, letterSpacing: "-0.02em", color: COLORS.ink }}>
-              {estimatedValue !== null ? formatEstimate(estimatedValue) : "Tick at least 1 home"}
+              {estimatedValue !== null ? formatEstimate(estimatedValue) : "Tick at least 1 comparable"}
             </span>
             {estimatedValue !== null && (
               <p className="mt-2" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
-                Average price per sq ft of the included similar homes × your {assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft.
+                Average price per sq ft of the included comparables × {assumptions.livingAreaSqft.toLocaleString("en-US")} sq ft of living area.
               </p>
             )}
           </Panel>

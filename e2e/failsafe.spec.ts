@@ -56,7 +56,7 @@ test("a #link does not switch the motion off", async ({ page }) => {
       else if (had) w.motionLostAt ??= performance.now();
     }).observe(document, { subtree: true, attributes: true, attributeFilter: ["class"] });
   });
-  for (const url of ["/#pricing", "/?decision=rent_vs_buy#demo"]) {
+  for (const url of ["/#pricing", "/#agency"]) {
     await page.goto("about:blank");
     await page.goto(url, { waitUntil: "load" });
     await expect.poll(() => page.evaluate(() => window.scrollY / window.innerHeight)).toBeGreaterThan(1);
@@ -77,7 +77,7 @@ test("from a dashboard the logo leads to a cover that can be read to its end", a
     if (body.includes("ScrollTrigger")) await held;
     await route.fulfill({ response: res, body }).catch(() => {});
   });
-  await page.goto("/demo-dashboard-max?view=overview", { waitUntil: "domcontentloaded" });
+  await page.goto("/sample-dashboard", { waitUntil: "domcontentloaded" });
   await expect.poll(() => page.evaluate(() => document.documentElement.classList.contains("motion-ok")), { timeout: 12_000 }).toBe(false);
   release();
   await page.locator('a[href="/"]:visible').first().click();

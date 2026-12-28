@@ -1,0 +1,433 @@
+/**
+ * lib/agency/sharedSession.ts
+ *
+ * The agency's records while the dashboard is open. The screens read and
+ * write them at once, in memory, under the same names they use for the
+ * browser's own storage; this file sends what changed a moment later and
+ * fetches what colleagues changed. Nothing of the agency's is written to the
+ * browser, so somebody who loses access keeps nothing.
+ *
+ * One request at a time: first what changed elsewhere, then what changed
+ * here. A change that could not be sent stays, is sent again, and is counted
+ * in the status until it is saved.
+ */
+
+import { ApiError, TIMEOUT_ERROR_NAME } from "../api/client";
+import type { AgencyApi, NewRecord, RecordChange, RecordState } from "../api/agency";
+import { canonical, mergeRecords, type MergeRule, type RecordData } from "./merge";
+import {
+  asRead, isRecordOf, mapRecordKey, partOfMapKey, sharedValueOf, slotRecord, storageKeyOf,
+  type ListValue, type MapValue, type RecordKind, type RecordName,
+} from "./sharedKeys";
+
+const SAVE_DELAY_MS = 800;
+const POLL_MS = 45_000;
+const RETRY_MS = [3_000, 10_000, 30_000, 60_000] as const;
+const MAX_BATCH = 200;
+/** The host refuses a request of more than 4.5 MB. */
+const MAX_BATCH_CHARS = 2_000_000;
+const STATUS_UNAUTHORISED = 401;
+const STATUS_FORBIDDEN = 403;
+const SERVER_ERROR_MIN = 500;
+/** One short drop is nothing to tell; this many failures in a row is. */
+const FAILURES_UNTIL_BEHIND = 3;
+
+/** Why the agency's workspace did not answer, in words for the person. It names the workspace, and leaves what happens next to whoever shows it. */
+export function describeSyncError(err: unknown): string {
+  if (err instanceof ApiError && err.status === STATUS_UNAUTHORISED) return "Your session has ended. Sign in again.";
+  if (err instanceof ApiError && err.status < SERVER_ERROR_MIN) return err.message;
+  const isUnanswered = err instanceof TypeError || (err instanceof Error && err.name === TIMEOUT_ERROR_NAME);
+  return isUnanswered ? "Your agency's workspace could not be reached. Check your connection." : "The agency's workspace had a problem.";
+}
+
+/** The kinds a person edits knowingly. Elsewhere the newer figures simply replace the older. */
+const SPOKEN_KIND: Partial<Record<RecordKind, string>> = { client: "client", listing: "listing", valuation: "valuation", task: "task", property: "property" };
+
+interface Spoken {
+  noun: string | null;
+  rule: MergeRule;
+  /** Said when both people changed the same part. */
+  clash: string;
+}
+
+/** What to call a record, and how two versions of it go together. */
+function spokenOf({ kind, key }: RecordName): Spoken {
+  if (key.startsWith("evalative.report.notes.v1:")) {
+    return { noun: "property's notes", rule: "prose", clash: "You and a colleague changed a property's notes at the same time. Both texts were kept. Check that they read well together." };
+  }
+  if (key.startsWith("evalative.propertyReport.v1:")) {
+    return { noun: "property's saved reports", rule: "versions", clash: "You and a colleague saved a report of the same property at the same time. Both were kept, and yours has the next number." };
+  }
+  const noun = SPOKEN_KIND[kind] ?? null;
+  return { noun, rule: "fields", clash: `You and a colleague changed the same detail of a ${noun} at the same time. Yours was kept. Check that it is right.` };
+}
+
+interface Entry extends RecordName {
+  /** As shown here; null when it is removed. */
+  data: RecordData | null;
+  /** As the server last had it. */
+  saved: RecordData | null;
+  version: number | null;
+  /** What the server would not take, so it is not sent again until it changes. */
+  refused: string | null;
+}
+
+export interface SyncStatus {
+  /** Changes not saved yet. */
+  unsaved: number;
+  /** Why the last try did not work; null while all is well. */
+  problem: string | null;
+  /** Changes the server will not take as they are. */
+  refused: string | null;
+  /** What became of a change a colleague made at the same time. */
+  clash: string | null;
+  /** The person no longer works at the agency: everything here is gone. */
+  isEnded: boolean;
+  /** Fetching has failed several times in a row, so what colleagues changed is not coming in. */
+  isBehind?: boolean;
+}
+
+const ALL_SAVED: SyncStatus = { unsaved: 0, problem: null, refused: null, clash: null, isEnded: false, isBehind: false };
+
+export interface SharedSessionOptions {
+  accountId: string;
+  /** Said with every request, so a page left open after the person moved to another agency is refused. */
+  agencyId: string;
+  api: Pick<AgencyApi, "listRecords" | "saveRecords">;
+  /** The browser's own storage, for the parts of a map that are the person's. */
+  browser: Pick<Storage, "getItem" | "setItem">;
+  /** Called with the names of the stored values a colleague changed. */
+  onRemoteChange: (storageKeys: readonly string[]) => void;
+}
+
+const entryId = ({ kind, key }: RecordName): string => `${kind}/${key}`;
+const isDirty = (entry: Entry): boolean => canonical(entry.data) !== canonical(entry.saved);
+const readMap = (text: string | null): RecordData => {
+  try {
+    const parsed: unknown = JSON.parse(text ?? "null");
+    return typeof parsed === "object" && parsed !== null && !Array.isArray(parsed) ? (parsed as RecordData) : {};
+  } catch {
+    return {};
+  }
+};
+
+export class SharedSession {
+  private readonly options: SharedSessionOptions;
+  private readonly entries = new Map<string, Entry>();
+  private readonly texts = new Map<string, string | null>();
+  private readonly fixed = new Map<string, string>();
+  private readonly listeners = new Set<() => void>();
+  private status: SyncStatus = ALL_SAVED;
+  private after = 0;
+  private timer: ReturnType<typeof setTimeout> | null = null;
+  private running: Promise<void> | null = null;
+  private isClosed = false;
+  private failures = 0;
+
+  constructor(options: SharedSessionOptions) {
+    this.options = options;
+  }
+
+  // ------------------------------------------------------------ for the screens
+  getItem(storageKey: string): string | null {
+    const fixed = this.fixed.get(storageKey);
+    if (fixed !== undefined) return fixed;
+    const known = this.texts.get(storageKey);
+    if (known !== undefined) return known;
+    const text = this.buildText(storageKey);
+    this.texts.set(storageKey, text);
+    return text;
+  }
+
+  setItem(storageKey: string, text: string): void {
+    // Said by the settings, which save these another way.
+    if (this.fixed.has(storageKey)) throw new Error("These details are changed in the agency's settings.");
+    const value = sharedValueOf(storageKey);
+    if (value === null || this.isClosed) return;
+    if (value.shape === "slot") this.put(slotRecord(value, storageKey), { text });
+    else if (value.shape === "list") this.putList(value, storageKey, text);
+    else this.putMap(value, storageKey, text);
+    this.texts.delete(storageKey);
+    this.refreshStatus();
+    if (this.status.unsaved > 0) this.schedule(SAVE_DELAY_MS);
+  }
+
+  removeItem(storageKey: string): void {
+    const value = sharedValueOf(storageKey);
+    if (value?.shape === "slot") {
+      this.put(slotRecord(value, storageKey), null);
+      this.texts.delete(storageKey);
+      this.refreshStatus();
+      if (this.status.unsaved > 0) this.schedule(SAVE_DELAY_MS);
+    } else if (value !== null) this.setItem(storageKey, value.shape === "list" ? "[]" : "{}");
+  }
+
+  /** A value the screens read like the others and cannot change: the agency's details for reports. */
+  setFixed(storageKey: string, text: string): void {
+    if (this.fixed.get(storageKey) === text) return;
+    this.fixed.set(storageKey, text);
+    this.options.onRemoteChange([storageKey]);
+  }
+
+  owns(storageKey: string): boolean {
+    return this.fixed.has(storageKey) || sharedValueOf(storageKey) !== null;
+  }
+
+  /** The record as the agency has it: null when somebody removed it, undefined when it never had it. */
+  dataOf(record: RecordName): RecordData | null | undefined {
+    const entry = this.entries.get(entryId(record));
+    return entry === undefined || entry.version === null ? undefined : entry.data;
+  }
+
+  /** Every record as it is shown here, for taking all of it away in a file. What was removed is not among them. */
+  records(): NewRecord[] {
+    return Array.from(this.entries.values()).flatMap(({ kind, key, data }) => (data === null ? [] : [{ kind, key, data }]));
+  }
+
+  /** Changes one record by its own name, for work that is brought in from elsewhere. */
+  change(record: RecordName, data: RecordData): void {
+    if (this.isClosed) return;
+    this.put(record, data);
+    this.announce([storageKeyOf(record, this.options.accountId)]);
+    this.refreshStatus();
+    if (this.status.unsaved > 0) this.schedule(SAVE_DELAY_MS);
+  }
+
+  readonly subscribe = (listener: () => void): (() => void) => {
+    this.listeners.add(listener);
+    return () => { this.listeners.delete(listener); };
+  };
+
+  readonly getStatus = (): SyncStatus => this.status;
+
+  dismiss(what: "clash" | "refused"): void {
+    this.setStatus({ ...this.status, [what]: null });
+  }
+
+  // ------------------------------------------------------------------ lifetime
+  /** Reads everything there is. Rejects when it cannot: half a workspace is never shown. */
+  async open(): Promise<void> {
+    const records: RecordState[] = [];
+    await this.readNew((page) => { records.push(...page); });
+    records.sort((a, b) => a.created_at.localeCompare(b.created_at)).forEach((record) => this.adopt(record));
+    this.texts.clear();
+    if (!this.isClosed) this.schedule(POLL_MS);
+  }
+
+  /** Sends and fetches now. Resolves when that was tried; the status says how it went. */
+  sync(): Promise<void> {
+    if (this.isClosed) return Promise.resolve();
+    // The one under way may have passed the point where the latest change would have been sent; what it leaves goes with the next.
+    if (this.running === null) this.running = this.syncOnce();
+    return this.running;
+  }
+
+  private async syncOnce(): Promise<void> {
+    this.stopTimer();
+    try {
+      await this.readNew((page) => this.announce(page.flatMap((record) => this.adopt(record))));
+      await this.sendChanges();
+      this.failures = 0;
+      this.setStatus({ ...this.status, problem: null, isBehind: false });
+    } catch (err) {
+      if (err instanceof ApiError && err.status === STATUS_FORBIDDEN) this.end();
+      else {
+        this.failures += 1;
+        this.setStatus({ ...this.status, problem: describeSyncError(err), isBehind: this.failures >= FAILURES_UNTIL_BEHIND });
+      }
+    } finally {
+      this.running = null;
+      this.refreshStatus();
+      this.schedule(this.nextDelay());
+    }
+  }
+
+  /** The dashboard is closing. What is not saved yet is sent once more. */
+  leave(): void {
+    const last = async () => {
+      if (this.running !== null) await this.running;
+      if (this.status.unsaved > 0) await this.sync();
+    };
+    void last().finally(() => {
+      this.isClosed = true;
+      this.stopTimer();
+      this.listeners.clear();
+    });
+  }
+
+  /** The person no longer works here. Nothing of the agency's stays behind. */
+  end(): void {
+    this.isClosed = true;
+    this.stopTimer();
+    this.entries.clear();
+    this.texts.clear();
+    this.fixed.clear();
+    this.setStatus({ ...ALL_SAVED, isEnded: true });
+  }
+
+  // ------------------------------------------------------- stored values as text
+  private recordsOf(value: ListValue | MapValue): Entry[] {
+    return Array.from(this.entries.values()).filter((entry) => entry.data !== null && isRecordOf(value, entry));
+  }
+
+  private buildText(storageKey: string): string | null {
+    const value = sharedValueOf(storageKey);
+    if (value === null) return null;
+    if (value.shape === "slot") {
+      const text = this.entries.get(entryId(slotRecord(value, storageKey)))?.data?.text;
+      return typeof text === "string" ? text : null;
+    }
+    const records = this.recordsOf(value);
+    if (value.shape === "list") return records.length === 0 ? null : JSON.stringify(records.map((entry) => entry.data));
+    const personal = Object.entries(readMap(this.options.browser.getItem(storageKey))).filter(([part]) => !value.isShared(part));
+    return JSON.stringify(Object.fromEntries([...personal, ...records.map((entry) => [partOfMapKey(value, entry.key), entry.data?.value])]));
+  }
+
+  /** Only what differs from what the screen was shown is a change, and only what it was shown can be removed. */
+  private putList(value: ListValue, storageKey: string, text: string): void {
+    const shown = new Map(value.parse(this.getItem(storageKey) ?? "[]").map((item) => [value.idOf(item as RecordData), canonical(item)]));
+    const next = new Map((JSON.parse(text) as RecordData[]).map((item) => [value.idOf(item), item]));
+    next.forEach((item, key) => {
+      if (shown.get(key) !== canonical(item)) this.put({ kind: value.kind, key }, item);
+    });
+    shown.forEach((_, key) => {
+      if (!next.has(key)) this.put({ kind: value.kind, key }, null);
+    });
+  }
+
+  private putMap(value: MapValue, storageKey: string, text: string): void {
+    const next = readMap(text);
+    const shown = readMap(this.getItem(storageKey));
+    const parts = Array.from(new Set([...Object.keys(shown), ...Object.keys(next)]));
+    const changed = parts.filter((part) => canonical(shown[part]) !== canonical(next[part]));
+    changed.filter(value.isShared).forEach((part) => this.put({ kind: value.kind, key: mapRecordKey(value, part) }, next[part] === undefined ? null : { value: next[part] }));
+    if (changed.some((part) => !value.isShared(part))) {
+      const personal = Object.entries(next).filter(([part]) => !value.isShared(part));
+      this.options.browser.setItem(storageKey, JSON.stringify(Object.fromEntries(personal)));
+    }
+  }
+
+  private put(record: RecordName, data: RecordData | null): void {
+    const id = entryId(record);
+    const entry = this.entries.get(id) ?? { ...record, data: null, saved: null, version: null, refused: null };
+    if (canonical(entry.data) === canonical(data)) return;
+    this.entries.set(id, { ...entry, data, refused: null });
+  }
+
+  // --------------------------------------------------------------- the server
+  /** A page at a time. The place is moved on only once a page was taken in, so one that failed is asked for again. */
+  private async readNew(take: (page: readonly RecordState[]) => void): Promise<void> {
+    for (let hasMore = true; hasMore && !this.isClosed;) {
+      const page = await this.options.api.listRecords(this.options.agencyId, this.after);
+      if (this.isClosed) return;
+      take(page.records);
+      this.after = page.next_after;
+      hasMore = page.has_more;
+    }
+  }
+
+  private nextBatch(): Entry[] {
+    let size = 0;
+    return Array.from(this.entries.values())
+      .filter((entry) => entry.refused === null && isDirty(entry))
+      .slice(0, MAX_BATCH)
+      .filter((entry, index) => {
+        size += canonical(entry.data).length;
+        return index === 0 || size <= MAX_BATCH_CHARS;
+      });
+  }
+
+  private async sendChanges(): Promise<void> {
+    for (let batch = this.nextBatch(); batch.length > 0 && !this.isClosed; batch = this.nextBatch()) {
+      const changes = batch.map((entry): RecordChange => ({ kind: entry.kind, key: entry.key, data: entry.data, base_version: entry.saved === null ? null : entry.version }));
+      const { results } = await this.options.api.saveRecords(this.options.agencyId, changes);
+      if (this.isClosed) return;
+      const changed = batch.flatMap((sent, index) => {
+        const result = results[index];
+        const entry = this.entries.get(entryId(sent)) ?? sent;
+        if (result?.current) return this.adopt(result.current);
+        if (typeof result?.version === "number") this.entries.set(entryId(sent), { ...entry, saved: sent.data, version: result.version });
+        else {
+          // Changed again meanwhile: the newer one is tried in its own right.
+          if (canonical(entry.data) === canonical(sent.data)) this.entries.set(entryId(sent), { ...entry, refused: result?.refused ?? "It was not accepted." });
+          this.setStatus({ ...this.status, refused: result?.refused ?? "It was not accepted." });
+        }
+        return [];
+      });
+      this.announce(changed);
+      this.refreshStatus();
+      // Refused for a version this page has already: sending it again at once would never end.
+      const isStuck = batch.every((sent, index) => results[index]?.current && this.entries.get(entryId(sent))?.version === sent.version);
+      if (isStuck) throw new Error("The changes and the agency's records do not match yet.");
+    }
+  }
+
+  /** Takes in a record from the server. Answers its name when what is shown here changed. */
+  private adopt(remote: RecordState): string[] {
+    const record: RecordName = { kind: remote.kind, key: remote.key };
+    const id = entryId(record);
+    const entry = this.entries.get(id) ?? { ...record, data: null, saved: null, version: null, refused: null };
+    if (entry.version !== null && remote.version <= entry.version) return [];
+    const next = this.combine(entry, remote);
+    this.entries.set(id, next);
+    return canonical(next.data) === canonical(entry.data) ? [] : [storageKeyOf(record, this.options.accountId)];
+  }
+
+  private combine(entry: Entry, remote: RecordState): Entry {
+    const taken: Entry = { ...entry, data: remote.data, saved: remote.data, version: remote.version, refused: null };
+    if (!isDirty(entry)) return taken;
+    const { noun, rule, clash } = spokenOf(entry);
+    const say = (text: string) => { if (noun !== null) this.setStatus({ ...this.status, clash: text }); };
+    if (remote.data === null) {
+      // Not known here before it was removed there: this one is new, and stays.
+      if (entry.saved === null) return { ...taken, data: entry.data };
+      if (entry.data !== null) say(`A colleague removed a ${noun} while you were changing it, so your change was not kept.`);
+      return taken;
+    }
+    if (entry.data === null) {
+      say(`A colleague changed a ${noun} while you were removing it, so it was kept. Remove it again if you still want to.`);
+      return taken;
+    }
+    // What reading a record fills in is no change of anybody's, in an older one or in one that is new on both sides.
+    const { data, isClash } = mergeRecords(asRead(entry, entry.saved ?? { id: entry.data.id }), entry.data, asRead(entry, remote.data), rule);
+    if (isClash) say(clash);
+    return { ...taken, data };
+  }
+
+  private announce(storageKeys: readonly string[]): void {
+    if (storageKeys.length === 0) return;
+    const names = Array.from(new Set(storageKeys));
+    names.forEach((name) => this.texts.delete(name));
+    this.options.onRemoteChange(names);
+  }
+
+  // ------------------------------------------------------------- status and time
+  private refreshStatus(): void {
+    if (this.status.isEnded) return;
+    const dirty = Array.from(this.entries.values()).filter(isDirty);
+    // What was refused and has been put right since is no longer worth a warning.
+    const refused = dirty.some((entry) => entry.refused !== null) ? this.status.refused : null;
+    this.setStatus({ ...this.status, unsaved: dirty.length, refused });
+  }
+
+  private setStatus(next: SyncStatus): void {
+    if (canonical(next) === canonical(this.status)) return;
+    this.status = next;
+    this.listeners.forEach((listener) => listener());
+  }
+
+  private nextDelay(): number {
+    if (this.status.problem !== null) return RETRY_MS[Math.min(this.failures, RETRY_MS.length) - 1];
+    return this.nextBatch().length > 0 ? SAVE_DELAY_MS : POLL_MS;
+  }
+
+  private schedule(delay: number): void {
+    this.stopTimer();
+    if (!this.isClosed && this.running === null) this.timer = setTimeout(() => { void this.sync(); }, delay);
+  }
+
+  private stopTimer(): void {
+    if (this.timer !== null) clearTimeout(this.timer);
+    this.timer = null;
+  }
+}

@@ -15,6 +15,8 @@ import { SelectField, TextField } from "../personal/fields";
 import { FIX_FIELDS, StepForm } from "../personal/stepParts";
 import { COLORS, TYPE } from "../theme";
 import { INPUT_STYLE } from "../ui";
+import { draftKey, newDraftKey, useKeptDraft } from "../useKeptDraft";
+import ReturnedNote from "./ReturnedNote";
 
 const LABEL = { ...TYPE.caption, fontWeight: 500, color: COLORS.ink } as const;
 const FIELD = { ...INPUT_STYLE, ...TYPE.body } as const;
@@ -31,8 +33,7 @@ interface ClientFormProps {
 }
 
 export default function ClientForm({ clients, client, onSave, onCancel }: ClientFormProps) {
-  const [opened] = useState<ClientDetails>(client ?? EMPTY_CLIENT);
-  const [draft, setDraft] = useState<ClientDetails>(opened);
+  const { opened, draft, setDraft, isReturned, isFresh, forget } = useKeptDraft<ClientDetails>(client ? draftKey("client", client.id) : newDraftKey("client", null), () => client ?? EMPTY_CLIENT);
   const [hasTried, setHasTried] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const id = useId();
@@ -44,18 +45,24 @@ export default function ClientForm({ clients, client, onSave, onCancel }: Client
     setHasTried(true);
     const wrong = Object.keys(found).length > 0 ? found.list ?? FIX_FIELDS : onSave(client ? withEdits(opened, draft, client) : draft);
     setProblem(wrong);
+    if (wrong === null) forget();
     return wrong === null;
+  };
+  const cancel = () => {
+    forget();
+    onCancel();
   };
 
   return (
     // A saved form is closed by whoever opened it.
-    <StepForm isFocusedOnOpen submitLabel={client ? "Save changes" : "Add client"} skipLabel="Cancel" onSubmit={save} onSaved={() => undefined} onNext={onCancel} onBack={null} problem={problem}>
+    <StepForm isFocusedOnOpen={isFresh} submitLabel={client ? "Save changes" : "Add client"} skipLabel="Cancel" onSubmit={save} onSaved={() => undefined} onNext={cancel} onBack={null} problem={problem}>
+      <ReturnedNote isShown={isReturned} />
       <div className="grid sm:grid-cols-2 gap-x-6 gap-y-5">
         <TextField label="Client name" value={draft.name} onChange={set("name")} error={errors.name} maxLength={MAX_CLIENT_NAME_LENGTH} />
-        <SelectField label="What are they deciding?" value={draft.goal === "unsure" ? "" : draft.goal} onChange={(value) => set("goal")((value || "unsure") as ClientGoal)} options={GOAL_OPTIONS} emptyLabel={CLIENT_GOALS.unsure} />
+        <SelectField label="What do they want to do?" value={draft.goal === "unsure" ? "" : draft.goal} onChange={(value) => set("goal")((value || "unsure") as ClientGoal)} options={GOAL_OPTIONS} emptyLabel={CLIENT_GOALS.unsure} />
         <TextField label="Email (optional)" value={draft.email} onChange={set("email")} error={errors.email} maxLength={MAX_CONTACT_LENGTH} inputMode="email" />
         <TextField label="Phone (optional)" value={draft.phone} onChange={set("phone")} error={errors.phone} maxLength={MAX_CONTACT_LENGTH} inputMode="tel" />
-        <TextField label="Next step (optional)" value={draft.nextStep} onChange={set("nextStep")} maxLength={MAX_NEXT_STEP_LENGTH} hint="For example: send the report, call about the offer." />
+        <TextField label="Next step (optional)" value={draft.nextStep} onChange={set("nextStep")} maxLength={MAX_NEXT_STEP_LENGTH} hint="For example: send the CMA, call about the list price." />
         <div className="min-w-0">
           <label htmlFor={`${id}-day`} className="block mb-1.5" style={LABEL}>Do it by (optional)</label>
           <input id={`${id}-day`} type="date" value={draft.nextStepOn ?? ""} disabled={draft.nextStep.trim() === ""} onChange={(event) => set("nextStepOn")(event.target.value || null)} className="ws-input w-full px-3 h-11 border disabled:opacity-50" style={{ ...FIELD, colorScheme: "dark" }} />

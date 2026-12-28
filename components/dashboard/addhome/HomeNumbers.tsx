@@ -3,18 +3,20 @@
 /**
  * components/dashboard/addhome/HomeNumbers.tsx
  *
- * "Now add your numbers", for a home looked up by its address: the figures
- * only its owner knows, with the value and rent already filled in. The rules
+ * "Now add your figures", for a property looked up by its address: what the
+ * agent knows from the client, with the value and rent already filled in. The rules
  * are in lib/homeNumbers.ts. What this browser keeps is saved first, so a
  * failed request to the account can simply be sent again.
  */
 
 import { useEffect, useRef, useState, type FormEvent, type ReactNode } from "react";
+import KeptWhere from "../agency/KeptWhere";
 import { useAccountService } from "../../../lib/api/accountService";
 import { describeRequestError, updateMortgageInfo, type Property } from "../../../lib/api/client";
 import { checkNumbers, numbersDraft, type KnownNumbers } from "../../../lib/homeNumbers";
 import type { FiguresDraft } from "../../../lib/onboarding";
 import { useAssumptions } from "../AssumptionsContext";
+import { SecondaryButton } from "../cards";
 import { TextField } from "../personal/fields";
 import { FIX_FIELDS } from "../personal/stepParts";
 import { LoadingState } from "../states";
@@ -25,17 +27,19 @@ import { useValuationEvidence } from "../useValuationEvidence";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 import LoanFields from "./LoanFields";
 
-const NOT_KEPT = "This browser is blocking storage, so what you paid was not kept. Allow storage for this site and save again.";
+const NOT_KEPT = "This browser is blocking storage, so the purchase price was not kept. Allow storage for this site and save again.";
 
 interface HomeNumbersProps {
   property: Property;
   submitLabel?: string;
   onSaved?: () => void;
+  /** The page has a main button of its own. */
+  isQuiet?: boolean;
   /** Other ways on, beside the button. */
   children?: ReactNode;
 }
 
-export default function HomeNumbers({ property, submitLabel = "Save my numbers", onSaved, children }: HomeNumbersProps) {
+export default function HomeNumbers({ property, submitLabel = "Save your figures", onSaved, isQuiet = false, children }: HomeNumbersProps) {
   const { getToken } = useAccountService();
   const { assumptions, applyAssumptions, connectedProperty } = useAssumptions();
   const evidence = useValuationEvidence();
@@ -54,7 +58,7 @@ export default function HomeNumbers({ property, submitLabel = "Save my numbers",
     return () => { isShown.current = false; };
   }, []);
 
-  if (!facts.isLoaded) return <LoadingState label="Loading your numbers" lines={2} />;
+  if (!facts.isLoaded) return <LoadingState label="Loading your figures" lines={2} />;
 
   const known: KnownNumbers = {
     isEstimate: evidence.isPriceFromValuation,
@@ -65,6 +69,7 @@ export default function HomeNumbers({ property, submitLabel = "Save my numbers",
     ratePercent: property.estimated_mortgage_rate,
     assumptions,
   };
+  const buttonLabel = isSaving ? "Saving" : submitLabel;
   const draft: FiguresDraft = { ...numbersDraft(known), ...typed };
   const checked = checkNumbers(known, draft, new Date().getFullYear());
   const errors = hasTried ? checked.errors : {};
@@ -81,7 +86,7 @@ export default function HomeNumbers({ property, submitLabel = "Save my numbers",
       try {
         await updateMortgageInfo(getToken, property.id, { estimated_mortgage_balance: account.balance, estimated_mortgage_rate: account.ratePercent });
       } catch (error) {
-        return `Your mortgage was not saved. ${describeRequestError(error)}`;
+        return `The mortgage was not saved. ${describeRequestError(error)}`;
       }
       connectedProperty.retryLoad();
       await refresh();
@@ -108,23 +113,23 @@ export default function HomeNumbers({ property, submitLabel = "Save my numbers",
     setIsSaving(false);
     // An emptied value or rent goes back to what was found.
     setTyped(({ value, rent, ...rest }) => ({ ...rest, ...(value?.trim() && { value }), ...(rent?.trim() && { rent }) }));
-    setMessage(problem === null ? { text: "Your numbers are saved.", isProblem: false } : { text: problem, isProblem: true });
+    setMessage(problem === null ? { text: "Your figures are saved.", isProblem: false } : { text: problem, isProblem: true });
     if (problem === null) onSaved?.();
   };
 
   return (
-    <form ref={formRef} onSubmit={save} noValidate aria-label="Your numbers" className="flex flex-col gap-6">
-      <p className="max-w-2xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>The value and rent are filled in for you. Add what only you know. All of it is optional, and you can change it later under My Properties.</p>
+    <form ref={formRef} onSubmit={save} noValidate aria-label="Your figures" className="flex flex-col gap-6">
+      <p className="max-w-2xl" style={{ ...TYPE.body, color: COLORS.inkMuted }}>The value and rent are filled in from the lookup. Add what you know from your client. All of it is optional, and you can change it later under All properties.</p>
       <div className="grid sm:grid-cols-3 gap-x-6 gap-y-5">
         <TextField label="Value ($)" value={draft.value} onChange={(value) => change({ value })} error={errors.value} inputMode="decimal" hint={evidence.isPriceFromValuation ? "The estimate. Change it if you know better." : "Your own figure."} />
-        <TextField label="Monthly rent ($)" value={draft.rent} onChange={(rent) => change({ rent })} error={errors.rent} inputMode="decimal" hint="What it earns, or could earn." />
-        <TextField label="What you paid ($)" value={draft.purchasePrice} onChange={(purchasePrice) => change({ purchasePrice })} error={errors.purchasePrice} inputMode="decimal" />
+        <TextField label="Monthly rent ($)" value={draft.rent} onChange={(rent) => change({ rent })} error={errors.rent} inputMode="decimal" hint="Current rent, or the market rent you expect." />
+        <TextField label="Purchase price paid ($)" value={draft.purchasePrice} onChange={(purchasePrice) => change({ purchasePrice })} error={errors.purchasePrice} inputMode="decimal" />
       </div>
       <LoanFields draft={draft} errors={errors} onChange={change} canBePaidOff={property.estimated_mortgage_balance === null} />
-      <p style={{ ...TYPE.source, color: COLORS.inkMuted }}>The balance and rate are saved to your account. The rest is kept in this browser.</p>
+      <p style={{ ...TYPE.source, color: COLORS.inkMuted }}><KeptWhere shared="These figures are saved for your whole team." here="The balance and rate are saved to your account. The rest is kept in this browser." /></p>
       <p role={message?.isProblem ? "alert" : "status"} className={message ? "" : "sr-only"} style={{ ...TYPE.caption, color: message?.isProblem ? COLORS.clay : COLORS.moss }}>{message?.text}</p>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-3">
-        <PrimaryButton type="submit" isBusy={isSaving}>{isSaving ? "Saving" : submitLabel}</PrimaryButton>
+        {isQuiet ? <SecondaryButton type="submit" size="md" isBusy={isSaving}>{buttonLabel}</SecondaryButton> : <PrimaryButton type="submit" isBusy={isSaving}>{buttonLabel}</PrimaryButton>}
         {children}
       </div>
     </form>

@@ -6,7 +6,7 @@
  * Comparisons section: loads every property the user has saved and hands
  * the rows to ComparisonBoard (leaders, ranking, side-by-side table). Figures come only from
  * GET /portfolio and GET /properties. If neither can be loaded and no property
- * is connected, three labelled demo homes are compared instead; they cannot be
+ * is connected, three labelled demo properties are compared instead; they cannot be
  * opened. A property without a figure shows "—" and ranks last.
  */
 
@@ -29,8 +29,8 @@ const LOADING = (
 
 const LIVE_DESCRIPTION =
   "Every property you've saved, on the same measures. Figures come from each property's own live data and the mortgage details you've entered for it.";
-/** Homes saved in the browser are compared on their own page, not here. */
-const DEMO_DESCRIPTION = "Example homes, on the same measures. To compare homes you've saved with your own numbers, open All properties.";
+/** Properties saved in the browser are compared on their own page, not here. */
+const DEMO_DESCRIPTION = "Example properties, on the same measures. To compare saved properties on the figures you entered, open All properties.";
 
 export default function PropertyComparison({ onNavigate }: PanelProps) {
   const { connectedProperty } = useAssumptions();
@@ -42,8 +42,8 @@ export default function PropertyComparison({ onNavigate }: PanelProps) {
       <SectionHeader
         className=""
         level="view"
-        eyebrow="Compare homes"
-        title="Which of your properties is the better investment?"
+        eyebrow="Compare properties"
+        title="Which property is the better investment?"
         description={sourced.isDemo ? DEMO_DESCRIPTION : LIVE_DESCRIPTION}
       />
       <div>
@@ -55,7 +55,7 @@ export default function PropertyComparison({ onNavigate }: PanelProps) {
               <ComparisonBoard
                 rows={rows}
                 activeId={connectedProperty.propertyId}
-                // A demo home has no record to open, so the action is not offered.
+                // A demo property has no record to open, so the action is not offered.
                 onOpen={isDemo ? undefined : (id) => { connectedProperty.open(id); onNavigate("overview"); }}
               />
             );
@@ -69,7 +69,7 @@ export default function PropertyComparison({ onNavigate }: PanelProps) {
 function TooFewProperties({ count, onNavigate }: { count: number; onNavigate: PanelProps["onNavigate"] }) {
   return (
     <EmptyState
-      title={count === 0 ? "You haven't saved any properties yet" : "You've saved one property"}
+      title={count === 0 ? "No properties saved yet" : "One property saved"}
       action={<SecondaryButton onClick={() => onNavigate("properties")}>Connect a property</SecondaryButton>}
     >
       Comparisons need at least two. Add another and it will appear here.

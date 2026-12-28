@@ -2,7 +2,6 @@ import { describe, expect, test } from "vitest";
 import { propertyReportVersionsKey } from "./propertySlots";
 import { EMPTY_REPORT_LAYOUT, withSectionHidden } from "./reportLayout";
 import type { PersonalisedReport } from "./reportPersonalisation";
-import type { ReportKitchen } from "./reportKitchen";
 import { MAX_PROPERTY_REPORTS, listPropertyReports, savePropertyReport, versionFileName, type PropertyReportEntry } from "./reportVersions";
 
 const NOW = new Date("2026-12-21T15:00:00.000Z");
@@ -27,8 +26,9 @@ const REPORT: PersonalisedReport = {
   ],
   personalisation: { preparedBy: ["Jo Reyes", "https://example.com"], website: "https://example.com", notes: ["Roof is new."] },
 };
-const KITCHEN: ReportKitchen = { scope: "Partial renovation", items: ["Quartz countertop"], low: "$10,000", expected: "$15,000", high: "$20,000", weeks: "3 to 6 weeks", notes: ["National prices."], priceTag: "National provisional prices" };
-const ENTRY: PropertyReportEntry = { report: REPORT, layout: withSectionHidden(EMPTY_REPORT_LAYOUT, "market", true), kitchen: KITCHEN };
+/** What copies saved before the kitchen plan was dropped can hold. */
+const KITCHEN = { scope: "Partial renovation", items: ["Quartz countertop"], low: "$10,000", expected: "$15,000", high: "$20,000", weeks: "3 to 6 weeks", notes: ["National prices."], priceTag: "National provisional prices" };
+const ENTRY: PropertyReportEntry = { report: REPORT, layout: withSectionHidden(EMPTY_REPORT_LAYOUT, "market", true) };
 
 function memoryStore() {
   const values = new Map<string, string>();
@@ -98,15 +98,23 @@ describe("listPropertyReports", () => {
     ["a table without rows", (saved) => ({ ...saved, report: { ...saved.report, sections: [{ ...saved.report.sections[0], tables: [{ caption: "x", columns: [] }] }] } })],
     ["a list without items", (saved) => ({ ...saved, report: { ...saved.report, sections: [{ ...saved.report.sections[0], lists: [{ title: "x" }] }] } })],
     ["no details", (saved) => ({ ...saved, report: { ...saved.report, personalisation: undefined } })],
-    ["a damaged kitchen plan", (saved) => ({ ...saved, kitchen: { scope: "x" } })],
   ])("drops an entry with %s and keeps the good one", (_, change) => {
     expect(listPropertyReports(withDamaged(change), "a").map((saved) => saved.version)).toEqual([1]);
+  });
+
+  test.each([["a kitchen plan", KITCHEN], ["a damaged kitchen plan", { scope: "x" }]])("opens a copy that holds %s, and leaves it stored", (_, kitchen) => {
+    const store = withDamaged((saved) => ({ ...saved, kitchen }));
+
+    savePropertyReport(store, "a", ENTRY, NOW);
+
+    const second = listPropertyReports(store, "a").find((saved) => saved.version === 2);
+    expect(second).toMatchObject({ report: REPORT, kitchen });
   });
 
   test("never lets a stored layout hide a locked part", () => {
     const store = withDamaged((saved) => ({ ...saved, layout: { hidden: ["confidence", "market"] } }));
 
-    expect(listPropertyReports(store, "a")[0].layout).toEqual({ hidden: ["market"], sectionNotes: {}, includeKitchen: false });
+    expect(listPropertyReports(store, "a")[0].layout).toEqual({ hidden: ["market"], sectionNotes: {} });
   });
 
   test("never links an address that is not an ordinary web address", () => {

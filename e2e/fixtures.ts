@@ -8,7 +8,7 @@ import { test as base, expect, type Page, type TestInfo } from "@playwright/test
  * - Helpers for the chapter ids, scrolling and project checks.
  */
 
-export const CHAPTER_IDS = ["independence", "decisions", "flight", "pricing"] as const;
+export const CHAPTER_IDS = ["how-it-works", "dashboard", "agency", "pricing", "faq"] as const;
 
 const CLERK_HOST = /^https?:\/\/(?!localhost[:/]|127\.0\.0\.1[:/])[^/]*clerk[^/]*\//i;
 
@@ -21,7 +21,7 @@ export const test = base.extend({
 
 export { expect };
 
-/** On a decision's page the form waits behind one button, under the key figures. With all four side by side, the ones they share have a button of their own. */
+/** On a decision's page the form waits behind one button, under the key figures. With both seller answers side by side, the ones they share have a button of their own. */
 export async function openFigures(page: Page, label = "Edit figures"): Promise<void> {
   await page.locator("#workspace-content").locator("summary:visible", { hasText: label }).first().click();
   // The form takes the focus once it has been drawn, a frame after the press.

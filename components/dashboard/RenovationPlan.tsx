@@ -49,7 +49,7 @@ function MoneyBars({ cost, carrying, valueAdded }: { cost: number; carrying: num
           </div>
         </div>
       ))}
-      <p style={{ ...TYPE.source, color: COLORS.inkMuted }}>Money out is the work (solid) plus carrying the home while it is done (light).</p>
+      <p style={{ ...TYPE.source, color: COLORS.inkMuted }}>Money out is the work (solid) plus carrying the property while it is done (light).</p>
     </div>
   );
 }
@@ -60,7 +60,7 @@ function PlanHints({ plan }: { plan: RenovationPlanState }) {
   if (dragIds.length + missedIds.length + incompleteIds.length === 0) return null;
   return (
     <ul className="list-disc pl-5 space-y-1" style={{ ...TYPE.caption, color: COLORS.ink }}>
-      {dragIds.length > 0 && <li>Loses money at sale: {names(dragIds)}. Dropping it improves the plan.</li>}
+      {dragIds.length > 0 && <li>Loses money at sale: {names(dragIds)}. Leaving it out improves the result.</li>}
       {missedIds.length > 0 && <li>Not checked, but would add to the gain: {names(missedIds)}.</li>}
       {incompleteIds.length > 0 && <li>Not counted until it has a cost and a value: {names(incompleteIds)}.</li>}
     </ul>
@@ -86,7 +86,7 @@ function PlanCard({ plan }: { plan: RenovationPlanState }) {
   const { summary, settings, monthlyCarryingCost } = plan;
   const hasResult = summary.selectedCount > 0;
   return (
-    <Card titleId="renovation-plan-title" title="Your renovation plan">
+    <Card titleId="renovation-plan-title" title="The work you checked">
       <p role="status" className="max-w-3xl" style={{ ...TYPE.body, color: COLORS.ink }}>{planVerdict(summary)}</p>
       <div className="mt-4 flex flex-col gap-5">
         {hasResult && <PlanFigures plan={plan} />}
@@ -94,7 +94,7 @@ function PlanCard({ plan }: { plan: RenovationPlanState }) {
           {hasResult && <div className="lg:col-span-8"><MoneyBars cost={summary.totalCost} carrying={summary.carryingCost} valueAdded={summary.totalValueAdded} /></div>}
           <div className={hasResult ? "lg:col-span-4" : "lg:col-span-12 flex flex-wrap items-end gap-x-5 gap-y-2"}>
             <div className="w-36"><NumberField label="Months of work" value={settings.monthsOfWork} step={1} min={0} max={MAX_MONTHS_OF_WORK} onChange={(value) => plan.updateSettings({ monthsOfWork: value })} /></div>
-            <p className={hasResult ? "mt-2" : "pb-3"} style={{ ...TYPE.source, color: COLORS.inkMuted }}>The home costs {formatCurrency(monthlyCarryingCost)} a month to carry while the work is done.</p>
+            <p className={hasResult ? "mt-2" : "pb-3"} style={{ ...TYPE.source, color: COLORS.inkMuted }}>The property costs {formatCurrency(monthlyCarryingCost)} a month to carry while the work is done.</p>
           </div>
         </div>
         <PlanHints plan={plan} />
@@ -107,7 +107,7 @@ function BudgetResult({ plan }: { plan: RenovationPlanState }) {
   const { settings: { budget }, budgetChoice: choice, projects } = plan;
   const resultRef = useRef<HTMLParagraphElement>(null);
   const text = { ...TYPE.body, color: COLORS.ink };
-  if (budget <= 0) return <p style={{ ...text, color: COLORS.inkMuted }}>Enter a budget to see which projects gain the most within it.</p>;
+  if (budget <= 0) return <p style={{ ...text, color: COLORS.inkMuted }}>Enter your client&apos;s budget to see which projects gain the most within it.</p>;
   if (choice.ids.length === 0) return <p style={text}>No project that gains money at sale fits within {formatCurrency(budget)} at these figures.</p>;
   const isChecked = projects.every((project) => project.isSelected === choice.ids.includes(project.id));
   // The button goes with the press, so the keyboard moves to the sentence it acted on.
@@ -121,7 +121,7 @@ function BudgetResult({ plan }: { plan: RenovationPlanState }) {
         {choice.ids.map(plan.labelOf).join(" + ")}: {formatCurrency(choice.totalCost)} spent, {formatCurrency(choice.netGain)} ahead after selling costs, {formatCurrency(choice.left)} of the budget left.
       </p>
       <p role="status" style={{ ...TYPE.caption, color: COLORS.moss }}>{isChecked ? "These are the projects you have checked." : ""}</p>
-      {!isChecked && <span className="no-print"><PrimaryButton size="sm" onClick={checkThese}>Check exactly these</PrimaryButton></span>}
+      {!isChecked && <span className="no-print"><PrimaryButton onClick={checkThese}>Check exactly these</PrimaryButton></span>}
     </div>
   );
 }
@@ -141,7 +141,7 @@ export default function RenovationPlan({ plan }: { plan: RenovationPlanState }) 
   return (
     <>
       <PlanCard plan={plan} />
-      <Fold title="Best use of a budget" detail="Which projects gain the most within the amount you set">
+      <Fold title="Best use of a budget" detail="Which projects gain the most within the amount your client wants to spend">
         <BudgetCard plan={plan} />
       </Fold>
     </>

@@ -24,8 +24,8 @@ export const RELIABILITY_COPY: Record<AssessmentReliability, { label: string; de
   sample: { label: "Sample data", detail: "Figures use the example property, not a real address.", color: COLORS.ochre },
 };
 
-/** For a home kept in this browser: its price is the reader's, the comparables around it are not real. */
-export const OWN_RELIABILITY_DETAIL = "Your price is compared with sample homes, not real homes nearby.";
+/** For a property kept in this browser: its price is the reader's, the comparables around it are not real. */
+export const OWN_RELIABILITY_DETAIL = "The price is compared with sample comparables, not real ones nearby.";
 
 export const TOTAL_POINTS = Object.values(ASSESSMENT_MAX_POINTS).reduce((sum, points) => sum + points, 0);
 

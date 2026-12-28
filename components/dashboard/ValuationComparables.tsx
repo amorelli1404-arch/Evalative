@@ -57,7 +57,7 @@ function ComparablesMap({ comparables, latitude, longitude, selectedId, isDemo, 
         />
       </div>
       <div className="flex flex-wrap items-center gap-x-6 gap-y-1">
-        <MapKey items={[{ kind: "home", label: isDemo ? DEMO_SUBJECT_LABEL : "This home" }, { kind: "sale", label: "Sale listing" }]} />
+        <MapKey items={[{ kind: "home", label: isDemo ? DEMO_SUBJECT_LABEL : "This property" }, { kind: "sale", label: "Sale listing" }]} />
         <p style={{ ...TYPE.source, color: COLORS.inkMuted }}>The listing you pick is drawn larger, with a light outline and its asking price.</p>
       </div>
       {isDemo && <p style={{ ...TYPE.caption, color: COLORS.ochre }}>{DEMO_MAP_NOTE}</p>}
@@ -108,7 +108,7 @@ export default function ValuationComparables({ comparables, subjectLatitude, sub
 
   const table = (
     <ComparablesTable
-      caption="Similar listings near this home"
+      caption="Comparable listings near this property"
       rows={rows}
       renderNote={renderNote}
       renderCaution={renderCaution}

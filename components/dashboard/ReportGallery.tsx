@@ -3,7 +3,7 @@
 /**
  * components/dashboard/ReportGallery.tsx
  *
- * The photos printed with a home's report: add, caption and remove. The
+ * The photos printed with a property's report: add, caption and remove. The
  * files stay in this browser (workspace/usePropertyGallery.ts).
  */
 

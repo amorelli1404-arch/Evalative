@@ -3,8 +3,8 @@
 /**
  * components/dashboard/monitoring/AllHomes.tsx
  *
- * Every home on one line: its value and what kind of figure that is, the
- * last change and how old it is.
+ * Every property on one line: whose it is, its value and what kind of figure
+ * that is, the last change and how old it is.
  */
 
 import { formatSignedPercent } from "../../../lib/chartScale";
@@ -50,7 +50,7 @@ export default function AllHomes({ homes, shownId, now, onSelect }: AllHomesProp
   const columns: DataTableColumn<HomeMonitor>[] = [
     {
       key: "home",
-      label: "Home",
+      label: "Property",
       isRowHeader: true,
       cell: (home) => (
         <button type="button" className="ws-link text-left break-words" aria-current={home.id === shownId ? "true" : undefined} onClick={() => onSelect(home.id)}>
@@ -58,13 +58,14 @@ export default function AllHomes({ homes, shownId, now, onSelect }: AllHomesProp
         </button>
       ),
     },
+    { key: "client", label: "Client", cell: (home) => <span style={{ color: COLORS.inkMuted }}>{home.client ?? "None"}</span> },
     { key: "value", label: "Value", isNumeric: true, cell: (home) => <Value home={home} /> },
     { key: "change", label: "Last change", isNumeric: true, cell: (home) => <LastChange home={home} /> },
     { key: "age", label: "Value dated", isNumeric: true, cell: (home) => <FreshnessMark source={home.value.basis} asOf={home.value.value === null ? null : home.value.asOf} now={now} /> },
   ];
   return (
-    <Card titleId="all-homes-title" title="Every home at a glance">
-      <DataTable caption="Value, last change and age of the value for every home" columns={columns} rows={homes} rowKey={(home) => home.id} mobile="stack" isRowEmphasised={(home) => homes.length > 1 && home.id === shownId} />
+    <Card titleId="all-homes-title" title="All properties">
+      <DataTable caption="Value, last change and age of the value for every property" columns={columns} rows={homes} rowKey={(home) => home.id} mobile="stack" isRowEmphasised={(home) => homes.length > 1 && home.id === shownId} />
     </Card>
   );
 }

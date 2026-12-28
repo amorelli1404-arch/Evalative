@@ -84,11 +84,11 @@ export function useValuationEvidence(): ValuationEvidence {
     ? "Computer estimate from RentCast for this address."
     : compEstimate === null
       ? propertyId
-        ? "No similar homes available or included for this address, so no estimate is shown."
-        : `No similar homes included. Include at least one${canConnect ? ", or connect a real property" : ""}.`
+        ? "No comparables available or included for this address, so no estimate is shown."
+        : `No comparables included. Include at least one${canConnect ? ", or connect a real property" : ""}.`
       : propertyId
-        ? `Worked out from ${includedCount} real similar listing${includedCount === 1 ? "" : "s"}${scaledTo}; no computer estimate for this address yet.`
-        : `Worked out from ${includedCount} sample home${includedCount === 1 ? "" : "s"}${scaledTo}.${canConnect ? " Connect a real property for a real valuation." : ""}`;
+        ? `Worked out from ${includedCount} real comparable listing${includedCount === 1 ? "" : "s"}${scaledTo}; no computer estimate for this address yet.`
+        : `Worked out from ${includedCount} sample comparable${includedCount === 1 ? "" : "s"}${scaledTo}.${canConnect ? " Connect a real property for a real valuation." : ""}`;
 
   const rawConfidence = usingRealAvm ? marketData?.current_avm_confidence ?? null : null;
 

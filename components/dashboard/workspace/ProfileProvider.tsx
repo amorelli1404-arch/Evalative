@@ -6,7 +6,7 @@
  * The signed-in person's profile (lib/profile.ts) for every part of the
  * workspace. The record belongs to the account that is signed in: it is read
  * once Clerk says who that is, and read again when that changes, so one
- * person never sees another's name or goals. Signed out it is "guest".
+ * person never sees another's name or photo. Signed out it is "guest".
  */
 
 import { useUser } from "@clerk/nextjs";
@@ -15,6 +15,7 @@ import { withMemoryFallback } from "../../../lib/ownDraft";
 import { profileKey, profilePhotoId } from "../../../lib/personalSlots";
 import { photoFileProblem, deletePhoto, readPhoto, resizePhoto, writePhoto } from "../../../lib/photoStore";
 import { EMPTY_PROFILE, displayName, parseProfile, type WorkspaceProfile } from "../../../lib/profile";
+import { overStored } from "../../../lib/workspacePrefs";
 import { factStore } from "../usePropertyFacts";
 
 const profileStore = withMemoryFallback(factStore);
@@ -128,7 +129,8 @@ export default function ProfileProvider({ children }: { children: ReactNode }) {
     latest.current = { ...current, profile: next };
     setStored({ accountId: current.accountId, profile: next });
     try {
-      profileStore.setItem(profileKey(current.accountId), JSON.stringify(next));
+      const key = profileKey(current.accountId);
+      profileStore.setItem(key, overStored(profileStore.getItem(key), next));
     } catch {
       // Storage is blocked: the profile lasts for this visit.
     }

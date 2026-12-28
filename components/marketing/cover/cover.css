@@ -55,9 +55,9 @@ html.cover-stays .cover-act + * {
   --below: 90px; /* plain ground under the photo, at most */
   --skyline: max(calc(var(--head) + var(--word) * 0.2117 + var(--clear)), calc(var(--screen) - var(--below) - var(--ph) * (1 - var(--towers))));
   --top: calc(var(--skyline) - var(--ph) * var(--towers));
-  --copy: calc(var(--headline) * 3.66 + 126px); /* three lines, the button, the space around them */
+  --copy: calc(var(--headline) * 2.44 + 180px); /* the headline, two lines of text, the buttons, the space around them */
   --edge: clamp(20px, 3.4vw, 48px);
-  --headline: min(6vw, clamp(1.4375rem, 1rem + 1vw, 2.125rem)); /* 6vw: three lines stay three lines on a 320px phone */
+  --headline: min(6vw, clamp(1.4375rem, 1rem + 1vw, 2.125rem)); /* 6vw: two lines stay two lines on a 320px phone */
   --ground: #120b0e;
   position: relative;
   overflow: hidden;
@@ -76,13 +76,23 @@ html.cover-stays .cover-act + * {
   .cover {
     --pw: max(112vw, calc(var(--screen) * 0.62));
     --head: 76px;
-    --copy: 236px;
   }
 }
-/* As narrow as a phone but not as tall: here too the two quiet links stand under the button. */
-@media (max-width: 567px) and (min-aspect-ratio: 3/4) {
+/* Phones: the text takes three or four lines and the buttons stand one under the other. */
+@media (max-width: 499px) {
   .cover {
-    --copy: calc(var(--headline) * 3.66 + 182px);
+    --copy: calc(var(--headline) * 2.44 + 274px);
+  }
+}
+@media (max-width: 499px) and (min-aspect-ratio: 3/4) {
+  .cover {
+    --screen: max(100svh, 680px);
+  }
+}
+/* The smallest phones: a little more room, so that the headline stays clear of the bright sky. */
+@media (max-width: 340px) {
+  .cover {
+    --screen: max(100svh, 650px);
   }
 }
 
@@ -230,17 +240,36 @@ html:not(.motion-ok) .cover-corners {
 .cover-copy h1 span {
   display: block;
 }
+.cover-support {
+  max-width: 34rem;
+  margin-top: 10px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 1.5;
+  text-wrap: pretty;
+  color: #e6dccf;
+}
 .cover-actions {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 12px 28px;
+  gap: 12px 14px;
   margin-top: 24px;
 }
+/* One under the other, equally wide. */
+@media (max-width: 499px) {
+  .cover-actions {
+    display: grid;
+    width: max-content;
+    max-width: 100%;
+  }
+}
+/* The quiet one. */
 .cover-link {
   display: inline-flex;
   align-items: center;
   min-height: 44px;
+  margin-left: 10px;
   font-size: 15px;
   font-weight: 500;
   text-decoration: underline;
@@ -251,6 +280,12 @@ html:not(.motion-ok) .cover-corners {
 @media (hover: hover) and (pointer: fine) {
   .cover-link:hover {
     text-decoration-color: #d4af37;
+  }
+}
+/* Beside the card there is just room for all three in one row. */
+@media (min-width: 1024px) and (max-width: 1099px) {
+  .cover-actions .mk-btn.mk-btn {
+    padding-inline: 18px;
   }
 }
 
@@ -278,7 +313,7 @@ html:not(.motion-ok) .cover-corners {
     pointer-events: none;
   }
   .cover-card {
-    width: 372px;
+    width: 380px;
     pointer-events: auto;
     background-color: rgb(24 14 15 / 0.86); /* no blur: the photo under it moves */
   }
@@ -287,7 +322,7 @@ html:not(.motion-ok) .cover-corners {
   display: flex;
   justify-content: space-between;
   gap: 12px;
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   color: #d9d3c8;
 }
@@ -304,7 +339,7 @@ html:not(.motion-ok) .cover-corners {
   border-radius: 999px;
   background-color: rgb(255 255 255 / 0.09);
 }
-/* The tabs need JS; without it the card is one plain sample. */
+/* The tabs need JS; without it the card shows the middle price. */
 html:not(.js) .cover-card__tabs {
   display: none;
 }
@@ -319,7 +354,7 @@ html:not(.js) .cover-card__tabs {
   min-height: 36px;
   padding: 0 6px;
   border-radius: 999px;
-  font-size: 12.5px;
+  font-size: 14px;
   font-weight: 500;
   white-space: nowrap;
   color: #f7f5ef;
@@ -345,142 +380,194 @@ html:not(.js) .cover-card__tabs {
     min-height: 44px;
   }
 }
-/* Small phones: room for the three tabs side by side. */
-@media (max-width: 384px) {
+/* Phones: room for the three tabs side by side, and for the sentence on one line. */
+@media (max-width: 430px) {
   .cover-card {
     margin-inline: -8px;
     padding-inline: 14px;
   }
-  .cover-card__top {
-    gap: 8px;
-    font-size: 12px;
-  }
   .cover-card__tabs label > span {
-    padding: 0 3px;
-    font-size: min(12.5px, 3.55vw);
+    padding: 0 2px;
+    font-size: min(14px, 4vw);
   }
 }
-.cover-card__verdict {
-  margin-top: 18px;
-  font-family: var(--font-cormorant);
-  font-size: 32px;
-  font-weight: 500;
-  line-height: 1.1;
-}
-.cover-card__rows {
-  margin-top: 12px;
-  font-size: 14px;
-}
-.cover-card__rows > div {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 16px;
-  padding: 7px 0;
-}
-.cover-card__rows dt {
-  color: #d9d3c8;
-}
-.cover-card__rows dd {
-  font-weight: 600;
-  font-variant-numeric: tabular-nums;
-}
-.cover-card__rows > .cover-card__figure {
-  align-items: center;
-  margin-top: 7px;
-  padding: 12px 0 0;
-  border-top: 1px solid rgb(255 255 255 / 0.16);
-}
-.cover-card__figure dt {
-  max-width: 160px;
-  text-wrap: balance;
-  font-size: 13px;
-  line-height: 1.4;
-}
-.cover-card__rows .cover-card__figure dd {
+.cover-card__price {
   height: 48px;
+  margin-top: 14px;
   font-family: var(--font-cormorant);
-  font-size: 46px;
+  font-size: 48px;
   font-weight: 500;
   font-variant-numeric: lining-nums;
   line-height: 48px;
   letter-spacing: -0.01em;
   color: #fffaf0;
 }
-/* Phones: the longest verdict ("The kitchen can pay off") fits on one line, so the card keeps its height. */
-@media (max-width: 639px) {
-  .cover-card__verdict {
-    font-size: min(32px, calc((100vw - 82px) / 10.4));
-    line-height: 35px;
+.cover-card__place {
+  margin-top: 4px;
+  font-size: 16px;
+  font-weight: 500;
+  line-height: 23px;
+}
+/* Here the longest sentence takes two lines: room for them, so the card keeps its height. */
+@media (max-width: 384px) {
+  .cover-card__place {
+    min-height: 46px;
   }
+}
+/* The value range in gold on a line, its midpoint, and the chosen price as a pin (SampleCard.tsx sets the places). */
+.cover-card__bar {
+  position: relative;
+  height: 28px;
+  margin-top: 12px;
+}
+.cover-card__bar::before,
+.cover-card__bar > span {
+  content: "";
+  position: absolute;
+}
+.cover-card__bar::before {
+  inset: 20px 0 auto;
+  height: 3px;
+  border-radius: 2px;
+  background-color: rgb(255 250 240 / 0.28);
+}
+.cover-card__bar > .cover-card__range {
+  left: var(--low);
+  right: calc(100% - var(--high));
+  top: 16px;
+  height: 11px;
+  border-radius: 3px;
+  background-color: #d4af37;
+}
+.cover-card__bar > .cover-card__mid {
+  left: var(--mid);
+  top: 16px;
+  width: 2px;
+  height: 11px;
+  margin-left: -1px;
+  background-color: #1b1216;
+}
+.cover-card__bar > .cover-card__mark {
+  top: 4px;
+  width: 2px;
+  height: 24px;
+  margin-left: -1px;
+  background-color: #fffaf0;
+}
+.cover-card__mark::before {
+  content: "";
+  position: absolute;
+  left: -5px;
+  top: -4px;
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  background-color: #fffaf0;
+}
+html.motion-ok .cover-card__mark {
+  transition: left 420ms var(--ease-ui);
+}
+@media (forced-colors: active) {
+  .cover-card__bar {
+    forced-color-adjust: none;
+  }
+}
+.cover-card__rows {
+  margin-top: 8px;
+  font-size: min(16px, 4.5vw);
+}
+.cover-card__rows > div {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 5px 0;
+}
+.cover-card__rows > div + div {
+  border-top: 1px solid rgb(255 255 255 / 0.16);
+}
+.cover-card__rows dt {
+  color: #d9d3c8;
+}
+.cover-card__rows dd {
+  font-weight: 600;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 /* Low windows: the card stays under the name's line. */
 @media (min-width: 1024px) and (max-height: 699px) {
   .cover-card {
-    padding: 14px 18px;
+    padding: 12px 18px;
   }
   .cover-card__tabs {
-    margin-top: 10px;
+    margin-top: 8px;
   }
-  .cover-card__verdict {
-    margin-top: 10px;
-    font-size: 28px;
+  .cover-card__price {
+    margin-top: 6px;
+  }
+  .cover-card__place {
+    margin-top: 0;
+  }
+  .cover-card__bar {
+    margin-top: 6px;
   }
   .cover-card__rows {
-    margin-top: 4px;
+    margin-top: 2px;
   }
   .cover-card__rows > div {
-    padding: 4px 0;
-  }
-  .cover-card__rows > div:first-child {
-    display: none;
-  }
-  .cover-card__rows > .cover-card__figure {
-    margin-top: 4px;
-    padding-top: 8px;
+    padding: 2px 0;
   }
 }
-.cover-card__rows number-flow-react {
+.cover-card__price number-flow-react {
   --number-flow-char-height: 1em;
   --number-flow-mask-height: 0.12em;
   line-height: 1;
 }
 
-/* What is real today, right under the first screen. */
+/* Who it is for, what it costs and what is shown, right under the first screen. */
 .cover-status {
   position: relative;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
   gap: 8px 32px;
-  padding: 18px max(var(--edge), calc((100vw - 1104px) / 2)) 20px; /* in line with the chapters, clear of the rail */
+  padding: 18px max(var(--edge), calc((100vw - 1296px) / 2)) 20px;
   border-top: 1px solid rgb(255 255 255 / 0.12);
-  font-size: 13px;
+  font-size: 14px;
   font-weight: 500;
   line-height: 1.6;
 }
+/* The facts in rows of their own; the note and the link under them. */
 .cover-status dl {
-  display: contents;
+  display: flex;
+  flex: 1 0 100%;
+  flex-wrap: wrap;
+  gap: 8px 32px;
 }
 .cover-status dl > div {
   display: flex;
   gap: 8px;
 }
+/* On a phone a long fact breaks beside its label, not under it. */
 .cover-status dt {
+  flex: none;
   color: #a39c93;
 }
 .cover-status a {
   display: inline-flex;
   align-items: center;
-  min-height: 24px;
+  min-height: 44px;
+  margin-block: -10px;
   text-decoration: underline;
   text-decoration-color: #d4af37;
   text-underline-offset: 4px;
 }
-@media (min-width: 1280px) {
+@media (min-width: 1440px) {
   .cover-status {
-    column-gap: 16px; /* all six on one row from 1280px */
+    column-gap: 16px; /* all six on one row */
     justify-content: space-between;
+  }
+  .cover-status dl {
+    display: contents;
   }
 }
 
@@ -489,13 +576,13 @@ html:has(.header-logo:focus-visible) .cover-corners {
   display: none;
 }
 
-/* Phones on their side: name, headline and button on the first screen. */
+/* Phones on their side: name, headline and buttons on the first screen. */
 @media (max-height: 500px) and (min-aspect-ratio: 11/10) {
   .cover {
     --screen: max(100svh, 340px);
     --word: min(46vw, calc(var(--screen) * 0.95));
     --head: 66px;
-    --copy: 178px;
+    --copy: 190px;
   }
   .cover-screen {
     padding-bottom: 18px;
@@ -503,26 +590,32 @@ html:has(.header-logo:focus-visible) .cover-corners {
   .cover-copy h1 {
     font-size: 1.25rem;
   }
+  .cover-support {
+    margin-top: 8px;
+  }
   .cover-actions {
     margin-top: 12px;
   }
 }
 @media (max-width: 567px) and (max-height: 500px) and (min-aspect-ratio: 11/10) {
   .cover {
-    --copy: 234px;
+    --copy: 250px;
+  }
+  .cover-support {
+    display: none;
   }
 }
 
-/* On paper: the words and the sample, dark on white. */
 /* A desktop window at 400%: the words stay below the towers, and one scrolls to them. */
 @media (max-width: 500px) and (max-height: 300px) and (min-aspect-ratio: 11/10) {
   .cover {
     --screen: 400px;
     --below: 200px;
-    --copy: 238px;
+    --copy: 250px;
   }
 }
 
+/* On paper: the words and the sample, dark on white. */
 @media print {
   .cover {
     background: none;
@@ -530,7 +623,8 @@ html:has(.header-logo:focus-visible) .cover-corners {
   }
   .cover-box,
   .cover-corners,
-  .cover-card__tabs {
+  .cover-card__tabs,
+  .cover-card__bar {
     display: none;
   }
   .cover-screen {

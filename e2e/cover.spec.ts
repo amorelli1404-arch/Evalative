@@ -1,11 +1,12 @@
-import { SAMPLES, SAMPLE_HOME, SAMPLE_ORDER } from "../lib/marketingSamples";
+import { SAMPLE_PRICES, SAMPLE_VALUATION } from "../lib/marketingValuation";
+import { BOOK_DEMO, SEE_SAMPLE } from "../lib/plan";
 import { expect, isMobileProject, scrollToY, test } from "./fixtures";
 
-// The cover: one photo, the name standing flat in its sky, one button, one glass card.
-test("one filled button, and the header's own is filled only once the cover's is covered", async ({ page }, info) => {
+// The cover: one photo, the name standing flat in its sky, one gold button, one glass card.
+test("one gold button, and the header's own is filled only once the cover's is covered", async ({ page }, info) => {
   await page.goto("/");
   const cover = page.locator("#top");
-  await expect(cover.locator(".mk-btn")).toHaveCount(1);
+  await expect(cover.locator(".mk-btn--gold")).toHaveCount(1);
   await expect(cover.locator(".cover-word svg")).toBeVisible();
   const header = page.locator("[data-site-header]");
   await expect(header).toHaveAttribute("data-top", "");
@@ -108,7 +109,7 @@ test("a press on a button the chapter half covers stays where it is, and counts"
   await page.waitForTimeout(120);
   expect(Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThan(3);
   await page.mouse.up();
-  await expect(page).toHaveURL(/\/demo-dashboard-max\?view=capital_decision$/);
+  await expect(page).toHaveURL(new RegExp(`${BOOK_DEMO.href}$`));
 });
 
 test("a control that gets the focus under the chapter comes back into view", async ({ page }) => {
@@ -127,23 +128,24 @@ test("a control that gets the focus under the chapter comes back into view", asy
     .toBe(true);
 });
 
-test("the card shows the engine's own figures for every decision", async ({ page }) => {
+test("the three price tabs change the price and its sentence, with the sample valuation's own figures", async ({ page }) => {
   await page.goto("/");
   const card = page.locator(".cover-card");
-  await expect(card).toContainText(`Time you own it${SAMPLE_HOME.years} years`);
-  for (const id of [...SAMPLE_ORDER].reverse()) {
-    await card.locator(`label[for="cover-decision-${id}"]`).click();
-    await expect(card.locator(".cover-card__verdict")).toHaveText(SAMPLES[id].verdict);
+  await expect(card).toContainText(SAMPLE_VALUATION.range);
+  await expect(card.locator(".cover-card__tabs label")).toHaveText(SAMPLE_PRICES.map(({ label }) => label));
+  for (const { key, label, price, place } of [...SAMPLE_PRICES].reverse()) {
+    await card.locator(`label[for="cover-price-${key}"]`).click();
     // The figure is in the DOM as text, with or without the rolling digits.
-    await expect(card.locator(".cover-card__figure dd")).toContainText(SAMPLES[id].number);
+    await expect(card.locator(".cover-card__price .sr-only")).toHaveText(`${label}: ${price}`);
+    await expect(card.locator(".cover-card__place")).toHaveText(place);
   }
 });
 
-test("switching decisions does not move the card", async ({ page }, info) => {
+test("switching prices does not move the card", async ({ page }, info) => {
   await page.goto("/");
   const card = page.locator(".cover-card");
   // The rolling digits are fetched when a mouse comes near, or with the first change.
-  if (isMobileProject(info)) await card.locator(`label[for="cover-decision-${SAMPLE_ORDER[1]}"]`).tap();
+  if (isMobileProject(info)) await card.locator(`label[for="cover-price-${SAMPLE_PRICES[0].key}"]`).tap();
   else await card.hover();
   await expect(card.locator("number-flow-react").first()).toBeAttached();
   await page.waitForTimeout(1200); // the entrance
@@ -155,13 +157,13 @@ test("switching decisions does not move the card", async ({ page }, info) => {
     });
   };
   const before = await box();
-  for (const id of SAMPLE_ORDER) {
-    await card.locator(`label[for="cover-decision-${id}"]`).click();
+  for (const { key } of SAMPLE_PRICES) {
+    await card.locator(`label[for="cover-price-${key}"]`).click();
     expect(await box()).toEqual(before);
   }
 });
 
-test("small phones: three headline lines, and the tabs stay in their track", async ({ page }, info) => {
+test("small phones: two headline lines, and the tabs stay in their track", async ({ page }, info) => {
   test.skip(!isMobileProject(info), "phones");
   for (const width of [320, 360, 375, 390]) {
     await page.setViewportSize({ width, height: 640 });
@@ -175,7 +177,7 @@ test("small phones: three headline lines, and the tabs stay in their track", asy
         spill: Math.max(...labels.map((r) => r.right)) - track.right,
       };
     });
-    expect(m.lines, `${width}px`).toBe(3);
+    expect(m.lines, `${width}px`).toBe(2);
     expect(m.spill, `${width}px`).toBeLessThanOrEqual(0);
   }
 });
@@ -263,8 +265,8 @@ test("the status line under the first screen comes into view for the keyboard", 
   test.skip(isMobileProject(info), "a keyboard");
   await page.goto("/", { waitUntil: "load" });
   await expect(page.locator(".cover-act[data-stays]")).toBeAttached();
-  const link = page.locator('.cover-status a[href="#works-today"]');
-  await page.locator("#top").getByRole("link", { name: "See a sample answer" }).focus();
+  const link = page.locator('.cover-status a[href="#faq"]');
+  await page.locator("#top").getByRole("link", { name: SEE_SAMPLE.label }).focus();
   for (let i = 0; i < 6 && !(await link.evaluate((el) => el === document.activeElement)); i++) await page.keyboard.press("Tab");
   await expect(link).toBeFocused();
   await expect(link).toBeInViewport({ ratio: 1 });

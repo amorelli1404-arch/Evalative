@@ -4,10 +4,8 @@
    here as one scrolls (cover/useCoverMotion.ts sets <html data-name>).
    Loaded on every page, so it brings what it needs.
 
-   Inside .header-row, from back to front:
-     0  the sheets
-     1  the bar
-     2  what one reads and presses on it */
+   Inside .header-row the bar lies at the back (1), what one reads and presses
+   on it in front (2). */
 
 .site-header {
   --bar-h: 56px;
@@ -148,12 +146,12 @@ html.motion-ok:not([data-name="menu"]) .site-header[data-overlay]:not([data-open
 .header-running {
   display: none;
 }
-/* An outline while the cover's own gold button is on the screen, then gold. */
+/* An outline while a gold button of the page is on the screen, otherwise gold. */
 .site-header .header-cta.mk-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  width: 180px;
+  width: 150px;
   min-height: 44px;
   border: 1px solid transparent;
   border-color: color-mix(in srgb, var(--fg) 45%, transparent);
@@ -360,7 +358,7 @@ html.motion-ok:not([data-name="menu"]) .site-header[data-overlay]:not([data-open
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    width: 150px;
+    width: 180px; /* "Your dashboard" and the account beside it */
     min-height: 44px;
   }
   /* The chapter one is in, beside the name. */
@@ -405,8 +403,6 @@ html.motion-ok:not([data-name="menu"]) .site-header[data-overlay]:not([data-open
   white-space: nowrap;
   color: inherit;
 }
-html:not(.js) .nav-top--button,
-html.js .nav-top--plain,
 html:not(.js) .header-menu {
   display: none;
 }
@@ -451,7 +447,7 @@ html:not(.js) .header-menu {
   transform: rotate(45deg);
   transition: transform 260ms var(--ease-ui);
 }
-:is(.nav-top, .header-label button)[aria-expanded="true"] .nav-chevron {
+.header-label button[aria-expanded="true"] .nav-chevron {
   transform: translateY(3px) rotate(225deg);
 }
 /* The light that slides from item to item. */
@@ -469,7 +465,7 @@ html:not(.js) .header-menu {
   opacity: 1;
 }
 
-/* ---- The sheets --------------------------------------------------------------- */
+/* ---- The sheet below the bar: the menu, or the list of chapters ----------------- */
 .nav-stock {
   border: 1px solid var(--bar-line);
   border-radius: 20px;
@@ -482,252 +478,7 @@ html:not(.js) .header-menu {
   outline: 2px solid var(--mark);
   outline-offset: 2px;
 }
-.nav-label {
-  font: 500 14px/1.3 var(--font-montserrat);
-  color: var(--sheet-soft);
-}
-.nav-title {
-  display: block;
-  font-family: var(--letters);
-  font-size: 28px;
-  font-weight: 500;
-  line-height: 1.08;
-}
-.nav-name {
-  display: block;
-  font: 600 16px/1.3 var(--font-montserrat);
-}
-.nav-line {
-  display: block;
-  margin-top: 5px;
-  font: 400 14px/1.5 var(--font-montserrat);
-  color: var(--sheet-soft);
-  text-wrap: pretty;
-}
-/* Each sheet stands under its own item, as wide as it needs. */
-.nav-sheet {
-  --w: 820px;
-  --shift: 60px;
-  position: absolute;
-  z-index: 0;
-  top: calc(100% + 10px);
-  left: 50%;
-  width: var(--w);
-  margin-left: calc(var(--w) / -2 + var(--shift));
-  padding: 27px 29px 19px;
-  border: 0;
-  background: none;
-  box-shadow: none;
-  transform-origin: 50% 0;
-  opacity: 0;
-  visibility: hidden;
-  transform: translateY(-10px) scale(0.98);
-  transition: transform 160ms var(--ease-ui), opacity 120ms linear, visibility 0s 160ms;
-}
-#nav-how {
-  --w: 780px;
-  --shift: -60px;
-}
-#nav-pricing {
-  --w: 800px;
-  --shift: 10px;
-}
-/* The glass itself: a layer of its own, so it can grow from the last sheet's size. */
-.nav-sheet::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  border: 1px solid var(--bar-line);
-  border-radius: 20px;
-  background-color: var(--sheet-bg);
-  box-shadow: 0 30px 70px -20px rgb(6 2 5 / 0.7);
-  transform-origin: 0 0;
-}
-.header-nav:not([data-warm]) .nav-sheet {
-  display: none; /* and its pictures are not fetched */
-}
-.nav-sheet[data-open] {
-  opacity: 1;
-  visibility: visible;
-  transform: none;
-  transition: transform 300ms var(--ease-enter), opacity 120ms linear, visibility 0s;
-}
-.nav-sheet__in {
-  display: flex;
-  flex-direction: column;
-  isolation: isolate;
-}
-/* From one item to the next the glass travels and takes the new size while the content moves on. */
-.header-nav[data-side] .nav-sheet {
-  transition: none;
-  transform: none;
-}
-.header-nav[data-side] .nav-sheet[data-open]::before {
-  animation: glass-travel 380ms var(--ease-ui);
-}
-@keyframes glass-travel {
-  from { transform: translateX(var(--from-x, 0px)) scale(var(--from-w, 1), var(--from-h, 1)); }
-}
-.header-nav[data-side] .nav-sheet:not([data-open]) {
-  z-index: 1;
-  opacity: 1;
-  pointer-events: none;
-  transition: visibility 0s 140ms;
-}
-.header-nav[data-side] .nav-sheet:not([data-open])::before {
-  opacity: 0;
-}
-.header-nav[data-side] .nav-sheet:not([data-open]) .nav-sheet__in {
-  opacity: 0;
-  transition: opacity 120ms linear, transform 140ms var(--ease-ui);
-}
-.header-nav[data-side="right"] .nav-sheet:not([data-open]) .nav-sheet__in { transform: translateX(-24px); }
-.header-nav[data-side="left"] .nav-sheet:not([data-open]) .nav-sheet__in { transform: translateX(24px); }
-.header-nav[data-side="right"] .nav-sheet[data-open] .nav-sheet__in { animation: from-right 260ms var(--ease-ui); }
-.header-nav[data-side="left"] .nav-sheet[data-open] .nav-sheet__in { animation: from-left 260ms var(--ease-ui); }
-@keyframes from-right {
-  from { opacity: 0; transform: translateX(32px); }
-}
-@keyframes from-left {
-  from { opacity: 0; transform: translateX(-32px); }
-}
-/* The way from the item down to the sheet belongs to both. */
-.nav-top--button[aria-expanded="true"]::before {
-  content: "";
-  position: absolute;
-  inset: 100% -8px -22px;
-}
-
-.nav-foot {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0 24px;
-  margin-top: auto;
-  padding-top: 10px;
-  border-top: 1px solid var(--sheet-line);
-}
-.nav-foot p {
-  margin-left: auto;
-  font: 400 14px/1.4 var(--font-montserrat);
-  color: var(--sheet-soft);
-}
-.nav-more {
-  display: inline-flex;
-  align-items: center;
-  min-height: 44px;
-  font: 500 15px/1.2 var(--font-montserrat);
-  text-decoration: underline;
-  text-decoration-color: color-mix(in srgb, var(--sheet-fg) 45%, transparent);
-  text-decoration-thickness: 1px;
-  text-underline-offset: 6px;
-  transition: text-decoration-color 180ms linear;
-}
-/* One long area to press, a little larger than its content. */
-.nav-part,
-.nav-plan {
-  position: relative;
-  display: block;
-}
-.nav-part::before,
-.nav-plan::before {
-  content: "";
-  position: absolute;
-  z-index: -1;
-  inset: -10px -12px;
-  border-radius: 12px;
-  background-color: var(--sheet-wash);
-  opacity: 0;
-  transition: opacity 160ms linear;
-}
-.nav-photo {
-  position: relative;
-  display: block;
-  overflow: hidden;
-  border-radius: 6px;
-  background-color: #33232a;
-}
-.nav-photo img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-/* How it works: a photo that belongs to the part one points at. */
-.nav-how {
-  display: grid;
-  grid-template-columns: 300px 1fr;
-  gap: 40px;
-  padding-bottom: 24px;
-}
-.nav-how > .nav-photo {
-  min-height: 300px;
-}
-.nav-how > .nav-photo img {
-  opacity: 0;
-  transition: opacity 420ms linear;
-}
-.nav-how > .nav-photo img:first-child {
-  opacity: 1;
-}
-.nav-how ul {
-  display: grid;
-  align-content: space-between;
-  gap: 18px;
-}
-.nav-how:has([data-part="2"]:is(:hover, :focus-visible)) img:nth-child(2),
-.nav-how:has([data-part="3"]:is(:hover, :focus-visible)) img:nth-child(3),
-.nav-how:has([data-part="4"]:is(:hover, :focus-visible)) img:nth-child(4) {
-  opacity: 1;
-}
-
-/* Pricing: three columns between hairlines. */
-.nav-plans {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 0;
-  flex: 1;
-  padding-bottom: 24px;
-}
-.nav-plans > li:not(:last-child) {
-  padding-right: 28px;
-}
-.nav-plans > li + li {
-  padding-left: 28px;
-  border-left: 1px solid var(--sheet-line);
-}
-.nav-plan {
-  display: flex;
-  flex-direction: column;
-  height: 100%;
-}
-.nav-price {
-  margin: 20px 0 14px;
-  font-family: var(--letters);
-  font-size: 58px;
-  font-weight: 500;
-  font-variant-numeric: lining-nums;
-  line-height: 1;
-}
-.nav-price small {
-  margin-left: 4px;
-  font: 500 15px/1 var(--font-montserrat);
-  color: var(--sheet-soft);
-}
-
-@media (hover: hover) and (pointer: fine) {
-  :is(.nav-part, .nav-plan):hover::before {
-    opacity: 1;
-  }
-  .nav-more:hover {
-    text-decoration-color: var(--mark);
-  }
-}
-
-/* ---- The chapter rail (ProgressRail.tsx): one hairline each ------------------------- */
+/* ---- The chapter rail (ProgressRail.tsx): one hairline for each chapter ------------------------- */
 [data-progress-rail] {
   --rail-fg: #1a1a1a;
   --rail-idle: rgb(26 26 26 / 0.42);
@@ -865,12 +616,6 @@ html:not(.js) [data-progress-rail] {
   pointer-events: none;
   transition: opacity 120ms linear, transform 160ms var(--ease-ui);
 }
-.menu-list {
-  margin-top: 8px;
-}
-.menu-sheet > .menu-list {
-  margin-top: 0;
-}
 .menu-row {
   display: flex;
   align-items: baseline;
@@ -889,29 +634,11 @@ html:not(.js) [data-progress-rail] {
   font-variant-numeric: lining-nums tabular-nums;
   color: var(--mark);
 }
-.menu-row[aria-current] > .min-w-0 {
+.menu-row[aria-current] {
   text-decoration: underline;
   text-decoration-color: var(--mark);
   text-decoration-thickness: 1px;
   text-underline-offset: 7px;
-}
-.nav-groove {
-  height: 1px;
-  margin: 14px 0 18px;
-  border: 0;
-  background-color: var(--sheet-line);
-}
-.menu-more {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0 26px;
-}
-.menu-more :is(a, button) {
-  display: inline-flex;
-  align-items: center;
-  min-height: 46px;
-  font: 500 16px/1.2 var(--font-montserrat);
-  text-align: left;
 }
 .menu-user {
   display: flex;
@@ -944,34 +671,22 @@ html:not(.js) [data-progress-rail] {
   .menu-sheet {
     padding: 32px 36px 28px;
   }
-  [data-menu-chapters] .menu-list {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    grid-template-rows: repeat(4, auto);
-    grid-auto-flow: column;
-    gap: 0 56px;
-  }
 }
 
 /* ---- Exceptions -------------------------------------------------------------------- */
 @media (prefers-reduced-motion: reduce) {
   .site-header,
-  .site-header :is(.header-pill, .nav-sheet, .nav-sheet__in, .nav-glide, .nav-chevron, .nav-photo img, .header-running > span),
-  .site-header .nav-sheet::before,
+  .site-header :is(.header-pill, .nav-glide, .nav-chevron, .header-running > span),
   .header-label button::before,
   .menu-sheet {
     animation: none !important;
     transition: none !important;
-  }
-  .site-header .nav-sheet {
-    transform: none;
   }
 }
 @media print {
   .site-header {
     position: static !important;
   }
-  .nav-sheet,
   .chapter-bar {
     display: none;
   }

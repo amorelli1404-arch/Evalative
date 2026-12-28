@@ -108,21 +108,19 @@ function portfolioColumns(onGroupChange?: GroupChangeHandler): DataTableColumn<P
     { key: "value", label: "Current value", isNumeric: true, color: COLORS.ink, cell: (p) => estimate(p.current_value) },
     { key: "equity", label: "Equity", isNumeric: true, color: COLORS.ink, cell: (p) => estimate(p.estimated_equity) },
     { key: "rent", label: "Monthly rent", isNumeric: true, cell: (p) => money(p.monthly_rent) },
-    { key: "cashFlow", label: "Money left", isNumeric: true, cell: (p) => <CashFlow value={p.monthly_net_cash_flow} /> },
-    { key: "yield", label: "Return before costs", isNumeric: true, cell: (p) => (p.gross_rental_yield_pct !== null ? formatPercent(p.gross_rental_yield_pct) : "—") },
+    { key: "cashFlow", label: "Cash flow", isNumeric: true, cell: (p) => <CashFlow value={p.monthly_net_cash_flow} /> },
+    { key: "yield", label: "Gross yield", isNumeric: true, cell: (p) => (p.gross_rental_yield_pct !== null ? formatPercent(p.gross_rental_yield_pct) : "—") },
     { key: "history", label: "History", isNumeric: true, cell: (p) => <EvaluationCount propertyId={p.property_id} /> },
   ];
 }
 
 const PORTFOLIO_TABLE_MIN_WIDTH_PX = 900;
 
-/** The address form sits above the portfolio on the same view. */
-
 /** All six totals on one row on a laptop, and two to a row on most phones. */
 const STAT_MIN_WIDTH_PX = 150;
 
 const LOADING = (
-  <Skeleton label="Loading your portfolio">
+  <Skeleton label="Loading the portfolio">
     <SkeletonShape variant="strip" columns={5} />
     <SkeletonShape variant="table" rows={3} columns={6} />
   </Skeleton>
@@ -131,11 +129,11 @@ const LOADING = (
 export default function PortfolioManager() {
   const sourced = usePortfolioSource();
   return (
-    <Card titleId="portfolio-title" title="Portfolio" description="Every saved property at a glance: total value, equity, rental income and cash flow.">
+    <Card titleId="portfolio-title" title="Portfolio" description="Every property saved to your account: total value, equity, rental income and cash flow.">
       <SourcedContent sourced={sourced} subject="your portfolio" skeleton={LOADING} onNavigate={focusAddressForm}>
         {(portfolio) =>
           portfolio.properties.length === 0 ? (
-            <EmptyState title="You have not saved any properties yet">Add an address in the form above and it will appear here.</EmptyState>
+            <EmptyState title="No properties saved to your account yet">Analyze an address in the form above and it appears here.</EmptyState>
           ) : (
             <PortfolioSummaryView portfolio={portfolio} onGroupChange={sourced.canWrite ? sourced.setPortfolioGroup : undefined} />
           )
@@ -155,7 +153,7 @@ function PortfolioTotals({ portfolio }: { portfolio: PortfolioSummary }) {
     { label: "Total monthly rental income", value: portfolio.total_monthly_rental_income, count: portfolio.total_monthly_rental_income_property_count, format: formatCurrency },
   ];
   return (
-    <StatGrid label="Your portfolio in total" minWidth={STAT_MIN_WIDTH_PX}>
+    <StatGrid label="The portfolio in total" minWidth={STAT_MIN_WIDTH_PX}>
       <StatTile label="Properties in portfolio">{total}</StatTile>
       {figures.map(({ label, value, count, format }) => (
         <StatTile key={label} label={label} detail={coverage(value, count, total)}>{value === null ? "Not available" : format(value)}</StatTile>

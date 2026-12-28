@@ -313,16 +313,16 @@ const item = (key: MissingInformationKey, tab: TabKey, label: string, whyItMatte
 
 function missingPropertyData(evidence: EvidenceCompleteness, hasOwnFigures: boolean): MissingInformationItem[] {
   if (evidence.status === "sample" && hasOwnFigures) {
-    return [item("no_property", "properties", "No address connected", "The similar homes are samples, so your price has not been checked against real homes nearby.")];
+    return [item("no_property", "properties", "No address connected", "The comparables are samples, so the price has not been checked against real listings nearby.")];
   }
   if (evidence.status === "sample") {
-    return [item("no_property", "properties", "No property connected", "Every figure here describes a sample home, not the one you are considering.")];
+    return [item("no_property", "properties", "No property connected", "Every figure here describes the sample property, not your client's.")];
   }
   if (evidence.status === "syncing") {
-    return [item("sync_pending", "properties", "Property data is still loading", "The valuation and similar homes for this address have not arrived yet.")];
+    return [item("sync_pending", "properties", "Property data is still loading", "The valuation and comparables for this address have not arrived yet.")];
   }
   if (evidence.status === "failed") {
-    return [item("sync_failed", "properties", "Property data could not be loaded", "The valuation and similar homes for this address are missing until the update succeeds.")];
+    return [item("sync_failed", "properties", "Property data could not be loaded", "The valuation and comparables for this address are missing until the update succeeds.")];
   }
   return [];
 }
@@ -334,7 +334,7 @@ function missingValuationEvidence(evidence: EvidenceCompleteness): MissingInform
   if (evidence.estimatedValue === null) {
     items.push(item("no_estimate", "cma", "No value estimate", "Without one we can't judge the price, so that part of the score is left out."));
   } else if (evidence.status === "synced" && !evidence.usingRealAvm) {
-    items.push(item("no_avm", "valuation", "No computer estimate for this address", "The estimate comes only from similar homes."));
+    items.push(item("no_avm", "valuation", "No computer estimate for this address", "The estimate comes only from comparables."));
   }
   if (evidence.usingRealAvm && (evidence.rangeLow === null || evidence.rangeHigh === null)) {
     items.push(item("no_avm_range", "valuation", "Valuation range not returned", "There is a single figure with no low and high to show how far it could be off."));
@@ -347,22 +347,22 @@ function missingValuationEvidence(evidence: EvidenceCompleteness): MissingInform
       item(
         "few_comparables",
         "cma",
-        `Fewer than ${MIN_COMPARABLES_FOR_ESTIMATE} similar homes included`,
-        "A range drawn from so few homes can move a long way when one more is added.",
+        `Fewer than ${MIN_COMPARABLES_FOR_ESTIMATE} comparables included`,
+        "A range drawn from so few comparables can move a long way when one more is added.",
       ),
     );
   }
   if (evidence.usingRealAvm && evidence.askingPrice === evidence.estimatedValue) {
     items.push(
-      item("asking_price_not_entered", "financial", "Asking price not entered", "The price is still the computer estimate, so price and value will always match."),
+      item("asking_price_not_entered", "financial", "List price not entered", "The price is still the computer estimate, so price and value will always match."),
     );
   }
   return items;
 }
 
 const UNSET_COST_CHECKS: { assumption: VerdictAssumptionKey; key: MissingInformationKey; label: string; whyItMatters: string }[] = [
-  { assumption: "vacancyPercent", key: "no_vacancy_allowance", label: "No allowance for empty months", whyItMatters: "Cash flow assumes the home is rented every month of the year." },
-  { assumption: "managementPercent", key: "no_management_cost", label: "No management cost", whyItMatters: "Right if you will manage it yourself; otherwise you would have less left each month than shown." },
+  { assumption: "vacancyPercent", key: "no_vacancy_allowance", label: "No allowance for empty months", whyItMatters: "Cash flow assumes the property is rented every month of the year." },
+  { assumption: "managementPercent", key: "no_management_cost", label: "No management cost", whyItMatters: "Right if the owner will manage it; otherwise there would be less left each month than shown." },
   { assumption: "closingCostPercent", key: "no_closing_costs", label: "No closing costs", whyItMatters: "Cash needed on day one, and the return on it, leave out purchase fees and taxes." },
   { assumption: "annualInsurance", key: "no_insurance_cost", label: "No insurance cost", whyItMatters: "Running costs leave out the insurance premium." },
   { assumption: "annualPropertyTaxPercent", key: "no_property_tax", label: "No property tax", whyItMatters: "Running costs leave out property tax." },
@@ -413,9 +413,9 @@ export type NextActionKind =
 /** What the button beside each suggestion says. */
 export const NEXT_ACTION_LABEL: Record<NextActionKind, string> = {
   connect_property: "Connect a property",
-  use_own_figures: "Use your own figures",
+  use_own_figures: "Enter a property's figures",
   wait_for_sync: "See update status",
-  retry_sync: "Open My Properties",
+  retry_sync: "Open All properties",
   check_valuation: "Check the valuation",
   negotiate_price: "Try another price",
   verify_rent: "Check the rent",
@@ -460,7 +460,7 @@ const dollars = (value: number): string => value.toLocaleString("en-US", { style
 const STATUS_ACTIONS: Partial<Record<EvidenceCompleteness["status"], NextAction>> = {
   sample: {
     kind: "connect_property",
-    text: "Connect the real address. This verdict describes a sample home.",
+    text: "Connect the property's address. This verdict describes the sample property.",
     tab: "properties",
     change: null,
   },
@@ -472,7 +472,7 @@ const STATUS_ACTIONS: Partial<Record<EvidenceCompleteness["status"], NextAction>
   },
   failed: {
     kind: "retry_sync",
-    text: "This property's valuation and similar homes could not be loaded, so the verdict uses only your own numbers. Treat it as a first look.",
+    text: "This property's valuation and comparables could not be loaded, so the verdict uses only the figures entered. Treat it as a first look.",
     tab: "properties",
     change: null,
   },
@@ -486,16 +486,16 @@ const STATUS_ACTIONS: Partial<Record<EvidenceCompleteness["status"], NextAction>
 function ownFiguresAction({ monthlyCashFlow, missing = [] }: OwnFigures): NextAction {
   if (missing.length > 0) {
     const text = missing.length > 1
-      ? "Enter this home's price and rent. Both are still the model's starting figures."
-      : `Enter this home's ${missing[0]}. It is still the model's starting figure.`;
+      ? "Enter this property's price and rent. Both are still the model's starting figures."
+      : `Enter this property's ${missing[0]}. It is still the model's starting figure.`;
     return { kind: "review_assumptions", text, tab: "financial", change: null };
   }
   const monthly = Math.round(monthlyCashFlow);
-  const limit = "The similar homes here are samples, so the price has not been checked against real homes.";
+  const limit = "The comparables here are samples, so the price has not been checked against real listings.";
   if (monthly < 0) {
-    return { kind: "review_assumptions", text: `Review the rent and costs. Your figures leave this home ${dollars(-monthly)} short each month. ${limit}`, tab: "financial", change: null };
+    return { kind: "review_assumptions", text: `Review the rent and costs. At the figures entered, the property runs ${dollars(-monthly)} short each month. ${limit}`, tab: "financial", change: null };
   }
-  const reading = monthly === 0 ? "Your figures just cover the monthly costs." : `Your figures leave ${dollars(monthly)} a month after costs.`;
+  const reading = monthly === 0 ? "At the figures entered, the rent just covers the monthly costs." : `At the figures entered, ${dollars(monthly)} a month is left after costs.`;
   return { kind: "stress_test", text: `Try a bad year. ${reading} ${limit}`, tab: "simulator", change: null };
 }
 
@@ -506,7 +506,7 @@ function improvingActions(changes: VerdictChange[]): NextAction | null {
     const gap = price.currentValue - price.thresholdValue;
     return {
       kind: "negotiate_price",
-      text: `Negotiate the price. It reads as ${RATING_LABEL[price.resultingRating]} at ${dollars(price.thresholdValue)} or less, ${dollars(gap)} below your price.`,
+      text: `Negotiate the price. It reads as ${RATING_LABEL[price.resultingRating]} at ${dollars(price.thresholdValue)} or less, ${dollars(gap)} below the price used here.`,
       tab: "financial",
       change: price,
     };
@@ -541,7 +541,7 @@ function nearestWeakening(changes: VerdictChange[]): VerdictChange | null {
 
 const SAMPLE_WITHOUT_ADDRESSES: NextAction = {
   kind: "use_own_figures",
-  text: "Put in your own figures. This verdict describes a sample home.",
+  text: "Enter the property's figures. This verdict describes the sample property.",
   tab: "properties",
   change: null,
 };
@@ -561,8 +561,8 @@ export function suggestNextAction(input: NextActionInput): NextAction {
 
   const { assessment, changes, missing } = input;
   if (assessment.isCapped || assessment.reliability === "low") {
-    const reason = assessment.capReason ?? "There is little evidence for the home's value behind this verdict.";
-    return { kind: "check_valuation", text: `Check the similar homes. ${reason}`, tab: "valuation", change: null };
+    const reason = assessment.capReason ?? "There is little evidence for the property's value behind this verdict.";
+    return { kind: "check_valuation", text: `Check the comparables. ${reason}`, tab: "valuation", change: null };
   }
   if (assessment.rating !== "buy") {
     const improving = improvingActions(changes);

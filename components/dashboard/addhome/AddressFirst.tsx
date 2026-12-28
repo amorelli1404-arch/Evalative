@@ -3,7 +3,7 @@
 /**
  * components/dashboard/addhome/AddressFirst.tsx
  *
- * Adding a home the short way: the address goes in, and what was found takes
+ * Adding a property the short way: the address goes in, and what was found takes
  * the form's place. An address nobody has data for keeps the form, so it can
  * be corrected.
  */
@@ -22,12 +22,14 @@ interface AddressFirstProps {
   /** Under the address form. */
   whileAsking?: ReactNode;
   canLookUpAnother?: boolean;
+  /** The page has a main button of its own. */
+  isQuiet?: boolean;
 }
 
-export default function AddressFirst({ children, whileAsking, canLookUpAnother = false }: AddressFirstProps) {
+export default function AddressFirst({ children, whileAsking, canLookUpAnother = false, isQuiet = false }: AddressFirstProps) {
   const connected = useConnectedProperty();
   const { propertyId, property, isSyncStalled, retryLoad } = connected;
-  /** The home on screen when another one was asked for. */
+  /** The property on screen when another one was asked for. */
   const [replacing, setReplacing] = useState<string | null>(null);
   const partRef = useRef<HTMLDivElement>(null);
   const isReplacing = replacing !== null && replacing === propertyId;
@@ -60,10 +62,10 @@ export default function AddressFirst({ children, whileAsking, canLookUpAnother =
       </Notice>
     );
   }
-  if (!isAsking && !property && connected.loadError === null) return <LoadingState label="Loading your home" lines={2} />;
+  if (!isAsking && !property && connected.loadError === null) return <LoadingState label="Loading the property" lines={2} />;
   return (
     <div ref={partRef} className="flex flex-col gap-6">
-      <ConnectPropertyCard connectedProperty={connected} failed={!isAsking && property?.data_sync_status === "failed" ? property : null} onFound={() => setReplacing(null)} />
+      <ConnectPropertyCard connectedProperty={connected} failed={!isAsking && property?.data_sync_status === "failed" ? property : null} onFound={() => setReplacing(null)} isQuiet={isQuiet} />
       {isReplacing && property && <p><TextAction onClick={showFound}>Keep {property.address_line1}</TextAction></p>}
       {whileAsking}
     </div>

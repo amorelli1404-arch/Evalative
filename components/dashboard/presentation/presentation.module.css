@@ -1,0 +1,191 @@
+/* The listing presentation on paper (PresentationPaper.tsx): what it adds to reportPaper.module.css. */
+
+/* Read on a screen beside the workspace, so its text is as large as the workspace's own. Print keeps the report's sizes. */
+@media screen {
+  .readable:global(.rp) {
+    --paper-body: 16px;
+    --paper-small: 16px;
+  }
+}
+
+/* The result under a column of figures. */
+:global(.rp) .result > th,
+:global(.rp) .result > td {
+  border-bottom-color: #1a1a1a;
+  font-weight: 650;
+}
+
+/* A word to the agent, inside the paper but never on the printed page. */
+.screenNote {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px dashed #234d75;
+  color: #234d75;
+}
+@media print {
+  .screenNote {
+    display: none;
+  }
+}
+
+.sources {
+  break-inside: avoid;
+}
+
+/* ---- Page one of a presentation made from a valuation (PresentationSummary.tsx) ---- */
+.mark:global(.rp-banner) {
+  border-width: 1.5pt;
+  border-color: #8a2f1d;
+  color: #8a2f1d;
+}
+.markTag:global(.rp-tag) {
+  color: #8a2f1d;
+}
+.summary {
+  margin-top: calc(var(--paper-gap) * 1.4);
+}
+.answers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 15em), 1fr));
+  gap: 1em 2em;
+}
+.answer {
+  min-width: 0;
+  padding-top: 0.7em;
+  border-top: 2px solid var(--paper-rule);
+}
+.main {
+  border-top-color: var(--paper-navy);
+}
+:global(.rp) .answer h3 {
+  margin: 0;
+  color: var(--paper-muted);
+  font-size: var(--paper-body);
+  font-weight: 600;
+}
+.value {
+  margin: 0.1em 0 0.25em;
+  font-size: 1.5em;
+  font-weight: 650;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
+}
+.picture {
+  margin: calc(var(--paper-gap) * 1.5) 0 0;
+  break-inside: avoid;
+}
+.picture ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.picture .key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25em 1.5em;
+  margin-bottom: 0.6em;
+  color: var(--paper-muted);
+  font-size: var(--paper-small);
+}
+.key li {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5em;
+}
+.keyBand,
+.band {
+  background: #d3e0ec;
+  border: 1px solid #8fabc6;
+}
+.keyBand {
+  width: 20px;
+  height: 12px;
+}
+.keyLine {
+  width: 0;
+  height: 15px;
+  border-left: 2px solid var(--paper-ink);
+}
+.keyDot,
+.dot {
+  width: 13px;
+  height: 13px;
+  border: 2.5px solid var(--paper-navy);
+  border-radius: 50%;
+  background: #ffffff;
+}
+.priceRow {
+  display: grid;
+  grid-template-columns: minmax(0, 20em) minmax(0, 1fr);
+  align-items: center;
+  gap: 0.2em 1.5em;
+  padding: 0.4em 0;
+  border-top: 1px solid var(--paper-rule);
+}
+.recommended {
+  font-weight: 600;
+}
+.recommendedWord {
+  margin-left: 0.6em;
+  color: var(--paper-navy);
+}
+.track {
+  position: relative;
+  display: block;
+  height: 30px;
+}
+.track > * {
+  position: absolute;
+}
+.band {
+  inset-block: 0;
+}
+.midpoint {
+  inset-block: 0;
+  border-left: 2px solid var(--paper-ink);
+  transform: translateX(-1px);
+}
+.dot {
+  top: 50%;
+  transform: translate(-50%, -50%);
+}
+.dotOn {
+  width: 18px;
+  height: 18px;
+  background: var(--paper-navy);
+}
+.band,
+.keyBand,
+.dot,
+.keyDot,
+.dotOn {
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.explained {
+  margin-top: calc(var(--paper-gap) * 1.2);
+}
+/* The numbers of the paper's own list, in the order the client takes them. */
+.steps {
+  margin: 8pt 0 0;
+  padding-left: 1.6em;
+  list-style: decimal;
+}
+.steps li {
+  padding: 0.25em 0;
+  break-inside: avoid;
+}
+@media screen and (max-width: 639px) {
+  .priceRow {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+/* Page one is the answer; how it was made starts on the next. */
+@media print {
+  .summary {
+    break-after: page;
+  }
+  .summary + section {
+    margin-top: 0;
+  }
+}

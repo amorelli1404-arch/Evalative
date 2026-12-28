@@ -53,7 +53,7 @@ interface StrategyProps {
   cashFlow: number | null;
 }
 
-/** One way of letting the home: what comes in, what goes out, and what is left. Both sides list the same steps in the same order. */
+/** One way of letting the property: what comes in, what goes out, and what is left. Both sides list the same steps in the same order. */
 function Strategy({ title, source, rows, cashFlow }: StrategyProps) {
   const isKnown = cashFlow !== null;
   return (
@@ -86,7 +86,7 @@ function ShortLetInputs({ values, onChange }: { values: ShortTermRentalInput; on
       <h4 style={{ ...TYPE.subTitle, color: COLORS.ink }}>Figures for short-term renting</h4>
       <p className="mt-1 mb-4" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
         No short-term rental data source is connected, so Evalative does not guess local nightly rates or occupancy.
-        Enter figures from your own research to compare.
+        Enter figures from your research to compare.
       </p>
       {/* Aligned at the bottom, so a label that wraps does not push its field out of the row. */}
       <div className="grid grid-cols-2 gap-x-3 gap-y-4 items-end">
@@ -158,7 +158,7 @@ function StrategyComparison({ metrics }: { metrics: WorkspaceMetrics }) {
         </p>
         <SourceNote>
           Short-term renting is less predictable. Income changes with the season, reviews and local rules, and it takes
-          furniture and more of your time. Long-term renting may bring in less, but it is steadier. Check your local
+          furniture and more management time. Long-term renting may bring in less, but it is steadier. Check the local
           short-term rental rules first.
         </SourceNote>
       </div>
@@ -166,7 +166,7 @@ function StrategyComparison({ metrics }: { metrics: WorkspaceMetrics }) {
   );
 }
 
-/** Keyed on the open home, so a nightly rate typed for one home is not applied to another. */
+/** Keyed on the open property, so a nightly rate typed for one property is not applied to another. */
 export default function RentalStrategyComparison(props: { metrics: WorkspaceMetrics }) {
   return <StrategyComparison key={useOpenProperty().id ?? "sample"} {...props} />;
 }

@@ -49,7 +49,7 @@ describe("defaults", () => {
   it("a project the user adds starts with no figures at all", () => {
     const added = customProject("c1", "  New   roof ");
     expect(added).toMatchObject({ label: "New roof", cost: 0, valueAdded: 0, basis: "own", isSelected: true });
-    expect(customProject("c2", "   ").label).toBe("My project");
+    expect(customProject("c2", "   ").label).toBe("Other work");
     expect(projectResult(added, 6).isComplete).toBe(false);
   });
 });
@@ -104,7 +104,7 @@ describe("summarisePlan", () => {
   });
 
   it("says in words whether the plan gains or loses", () => {
-    expect(planVerdict(summarisePlan([project("bath", 20000, 25000)], { ...SETTINGS, monthsOfWork: 0 }))).toBe("These 1 project cost $20,000 and leave you $3,500 ahead at sale, after selling costs.");
+    expect(planVerdict(summarisePlan([project("bath", 20000, 25000)], { ...SETTINGS, monthsOfWork: 0 }))).toBe("This project costs $20,000 and leaves your client $3,500 ahead at sale, after selling costs.");
     expect(planVerdict(summarisePlan(PROJECTS, SETTINGS))).toContain("$40 worse off");
     expect(planVerdict(summarisePlan([], SETTINGS))).toContain("Pick the projects");
     expect(planVerdict(summarisePlan([project("blank", 0, 0)], SETTINGS))).toContain("Enter a cost");

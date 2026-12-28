@@ -14,19 +14,17 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { accountMessage, accountStatus, type AccountMessage, type AccountStatus } from "../../../lib/accountAccess";
-import { readAssumptions } from "../../../lib/assumptionStorage";
 import { readConfirmedFigures, type ConfirmedFigures } from "../../../lib/enteredFigures";
-import { isLocalId, matchesSaved, readLocalProperties, type LocalProperty } from "../../../lib/localPortfolio";
+import { isLocalId, matchesSaved, readLocalProperties } from "../../../lib/localPortfolio";
 import { clearOwnDraft, readOwnDraft, withMemoryFallback, writeOwnDraft } from "../../../lib/ownDraft";
-import type { PropertyAssumptions } from "../../../lib/premiumTypes";
 import { readPropertyFacts, type EnteredFacts } from "../../../lib/propertyFacts";
 import { buildPropertyRecords, ownRecords, recordPortfolioValues, type PropertyRecord } from "../../../lib/propertyRecords";
 import { readValuationHistory, writeValuationHistory, type ValuationHistory } from "../../../lib/valuationHistory";
-import { DEFAULT_PREFS, WORKSPACE_PREFS_KEY, parsePrefs, type WorkspacePrefs } from "../../../lib/workspacePrefs";
+import { DEFAULT_PREFS, WORKSPACE_PREFS_KEY, overStored, parsePrefs, type WorkspacePrefs } from "../../../lib/workspacePrefs";
 import { withClientNames } from "../../../lib/clients";
 import type { PortfolioSummary } from "../../../lib/api/client";
 import { ASSUMPTION_FIELDS, useAssumptions } from "../AssumptionsContext";
-import { useClients } from "../clients/ClientsProvider";
+import { useAgency } from "../agency/AgencyProvider";
 import { useLocalPortfolio } from "../useLocalPortfolio";
 import { browserStore } from "../usePersistedAssumptions";
 import { FACTS_CHANGED_EVENT, factStore } from "../usePropertyFacts";
@@ -37,7 +35,7 @@ export type CommandScope = "all" | "properties";
 export interface WorkspaceValue {
   prefs: WorkspacePrefs;
   updatePrefs: (change: (current: WorkspacePrefs) => WorkspacePrefs) => void;
-  /** Account properties and the ones kept in this browser. Never demo homes. */
+  /** Account properties and the ones kept in this browser. Never sample properties. */
   records: PropertyRecord[];
   /** The account's portfolio totals; null until they have really loaded. */
   portfolio: PortfolioSummary | null;
@@ -46,7 +44,7 @@ export interface WorkspaceValue {
   isAccountUnavailable: boolean;
   /** Why, and whether an earlier list is still being shown: a service that is not switched on is not a failed request. */
   accountStatus: AccountStatus;
-  /** Whether a home can be added by address. An address that cannot be looked up is not asked for. */
+  /** Whether a property can be added by address. An address that cannot be looked up is not asked for. */
   canConnect: boolean;
   /** What to tell the user about it; null when all is well. Shown by ../AccountNotice. */
   accountMessage: AccountMessage | null;
@@ -117,7 +115,7 @@ function usePrefs() {
     const next = change(latest.current);
     show(next);
     try {
-      browserStore.setItem(WORKSPACE_PREFS_KEY, JSON.stringify(next));
+      browserStore.setItem(WORKSPACE_PREFS_KEY, overStored(browserStore.getItem(WORKSPACE_PREFS_KEY), next));
     } catch {
       // Same as above: still applied on screen.
     }
@@ -139,23 +137,6 @@ function readSeenMark(): string | null {
   } catch {
     return null;
   }
-}
-
-/**
- * A home's figures with changes not saved yet, while it is not the one on
- * screen: set aside, or left in the sample workspace behind an account
- * property. Null when there are none.
- */
-export function readWaitingFigures(property: LocalProperty, isAccountPropertyOpen: boolean): PropertyAssumptions | null {
-  try {
-    const mark = readSeenMark();
-    const isBehind = isAccountPropertyOpen && browserStore.getItem(OPEN_OWN_KEY) === property.id && (mark === null || mark === seenMark(property.id, property.savedAt));
-    const held = isBehind ? readAssumptions(browserStore, null, DRAFT_OPTIONS) : null;
-    if (held !== null) return matchesSaved(property, held) ? null : held;
-  } catch {
-    // Storage is blocked: only what was set aside in memory can be known.
-  }
-  return readOwnDraft(ownDraftStore, property, DRAFT_OPTIONS);
 }
 
 /**
@@ -202,7 +183,7 @@ export default function WorkspaceProvider({ children }: { children: ReactNode })
   const portfolioSource = usePortfolioSource();
   const notifications = useNotificationsSource({ limit: 20 });
   const own = useLocalPortfolio();
-  const { clients } = useClients();
+  const { clients } = useAgency();
   const { ownId, rememberOwnId } = useOpenOwnId();
   const factsVersion = useFactsVersion();
   const [history, setHistory] = useState<ValuationHistory>(NO_HISTORY);

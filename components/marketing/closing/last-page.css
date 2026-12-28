@@ -71,17 +71,21 @@ html.motion-ok .house__dark:not([data-seen]) {
 }
 
 .last .title {
-  max-width: 9.6em;
+  max-width: 11em;
   font-size: clamp(2.75rem, 1.6rem + 3.4vw, 4.75rem);
 }
 .last__way {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 16px 28px;
-  /* Never as far as the house: in a narrow window the line goes under the button. */
+  gap: 14px;
+  /* Never as far as the house: in a narrow window the second button goes under the first. */
   max-width: 56vw;
   margin-top: clamp(26px, 4svh, 36px);
+}
+/* The price and the photo's place, on a line of their own under the buttons. */
+.last__small {
+  flex: 1 0 100%;
 }
 .last__way p {
   font-size: 16px;

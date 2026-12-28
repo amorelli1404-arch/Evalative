@@ -1,10 +1,10 @@
 /**
  * lib/recentActivity.ts
  *
- * The homes the user worked on last and the view each was left on, kept in
- * this browser so they can carry on from there. One entry per home, newest
- * first. It holds ids only: a home that has been removed drops out when the
- * list is joined to the homes that still exist.
+ * The properties the agent worked on last and the view each was left on, kept in
+ * this browser so they can carry on from there. One entry per property, newest
+ * first. It holds ids only: a removed property drops out when the
+ * list is joined to the properties that still exist.
  */
 
 import type { PropertyRecord } from "./propertyRecords";
@@ -25,8 +25,8 @@ export interface ResolvedVisit {
   record: PropertyRecord;
 }
 
-/** Views across all homes: opening one is not work on the home that happens to be open. */
-const SHARED_VIEWS: readonly WorkspaceViewKey[] = [HOME_VIEW_KEY, PROPERTIES_VIEW_KEY, "clients", "compare", "advisor", "monitoring", "profile", "monthly"];
+/** Views across all properties: opening one is not work on the property that happens to be open. */
+const SHARED_VIEWS: readonly WorkspaceViewKey[] = [HOME_VIEW_KEY, PROPERTIES_VIEW_KEY, "clients", "listings", "valuations", "presentation", "market_records", "compare", "monitoring", "profile", "monthly", "help"];
 
 const isOneHomesView = (key: string): boolean => {
   const resolved = resolveView(key);
@@ -43,7 +43,7 @@ function isVisit(raw: unknown): raw is RecentVisit {
   );
 }
 
-/** The list with this visit first, in place of the home's earlier one. A visit that is not to one home leaves it as it was. */
+/** The list with this visit first, in place of the property's earlier one. A visit that is not to one property leaves it as it was. */
 export function recordVisit(list: readonly RecentVisit[], visit: RecentVisit): RecentVisit[] {
   if (!isVisit(visit)) return [...list];
   return [visit, ...list.filter((entry) => entry.propertyId !== visit.propertyId)].slice(0, MAX_RECENT);
@@ -65,7 +65,7 @@ export function parseRecent(raw: string | null): RecentVisit[] {
   }
 }
 
-/** Each visit with its home, in the same order. A visit to a home that no longer exists is left out. */
+/** Each visit with its property, in the same order. A visit to one that no longer exists is left out. */
 export function resolveRecent(list: readonly RecentVisit[], records: readonly PropertyRecord[]): ResolvedVisit[] {
   return list.flatMap((visit) => {
     const record = records.find((entry) => entry.id === visit.propertyId);

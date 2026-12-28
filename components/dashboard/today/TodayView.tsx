@@ -1,0 +1,147 @@
+"use client";
+
+/**
+ * components/dashboard/today/TodayView.tsx
+ *
+ * The Dashboard: what changed in the agency's market, the first of its
+ * opportunities, the valuations worked on last beside what needs doing today,
+ * the pipeline in one row, and for an owner the agency's month. While there
+ * are no market records, a short way in takes the market's place. The one
+ * main button starts a valuation.
+ */
+
+import { useAgencyAccount } from "../agency/AgencyAccountProvider";
+import KeptWhere from "../agency/KeptWhere";
+import dynamic from "next/dynamic";
+import { useEffect, useRef, useState } from "react";
+import { clientRows } from "../../../lib/clients";
+import { localDay } from "../../../lib/followUps";
+import { areasOf } from "../../../lib/marketRecords";
+import { marketSnapshot, shownMarket } from "../../../lib/marketSnapshot";
+import AccountNotice from "../AccountNotice";
+import { useAgency } from "../agency/AgencyProvider";
+import { useAgencyProperties } from "../agency/useAgencyProperties";
+import { useTypicalDays } from "../agency/useListingMarket";
+import { useConnectedProperty } from "../AssumptionsContext";
+import type { PanelProps } from "../PremiumDashboard";
+import { ErrorState, LoadingState, Skeleton, SkeletonShape } from "../states";
+import { COLORS, TYPE } from "../theme";
+import { useFollowUps } from "../home/useFollowUps";
+import { SourceNote } from "../ui";
+import { useWorkspace } from "../workspace/WorkspaceProvider";
+import AgencyHeader from "./AgencyHeader";
+import LatestValuations from "./LatestValuations";
+import ListingPipeline from "./ListingPipeline";
+import MarketSnapshot from "./MarketSnapshot";
+import MonthSummary from "./MonthSummary";
+import SetupPath from "./SetupPath";
+import TodayList from "./TodayList";
+import TopOpportunities from "./TopOpportunities";
+import { useTodayActions } from "./useTodayActions";
+
+// Only wanted right after an address was looked up.
+const AddedHome = dynamic(() => import("../addhome/AddedHome"), { loading: () => <LoadingState label="Loading the property" /> });
+
+/** Long enough for a slow connection. After it, waiting is the wrong word. */
+const ACCOUNT_WAIT_MS = 8000;
+
+/** The time in this browser, read again when the page comes back into view: a tab is often left open overnight. */
+function useNow(): Date | null {
+  const [now, setNow] = useState<Date | null>(null);
+  useEffect(() => {
+    const read = () => setNow(new Date());
+    const onReturn = () => { if (!document.hidden) read(); };
+    read();
+    document.addEventListener("visibilitychange", onReturn);
+    return () => document.removeEventListener("visibilitychange", onReturn);
+  }, []);
+  return now;
+}
+
+/** Until sign-in has said whose records to read. */
+function WaitingForAccount() {
+  const [isLate, setIsLate] = useState(false);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setIsLate(true), ACCOUNT_WAIT_MS);
+    return () => window.clearTimeout(timer);
+  }, []);
+  if (isLate) {
+    return (
+      <ErrorState message="Your clients and listings could not be opened." onRetry={() => window.location.reload()}>
+        Sign-in did not answer, so this page cannot tell whose records to show. Nothing is lost. Check your connection, or an ad blocker, and try again.
+      </ErrorState>
+    );
+  }
+  return (
+    <Skeleton label="Loading your clients and listings">
+      <SkeletonShape variant="strip" columns={4} />
+      <SkeletonShape variant="rows" rows={4} />
+    </Skeleton>
+  );
+}
+
+function TodayContent({ today, onNavigate }: { today: string } & Pick<PanelProps, "onNavigate">) {
+  const { clients, listings, valuations, marketRecords, isSample, marketChoice, setMarketChoice } = useAgency();
+  const { records, recordOf } = useAgencyProperties();
+  const { typicalOf, isLoading: isLoadingTypical } = useTypicalDays(listings, records);
+  const actions = useTodayActions(onNavigate);
+  const { state } = useAgencyAccount();
+  const isOwner = isSample || state?.role === "owner";
+  const canSetUpAgency = state !== null && state.agency === null && state.invitations_for_you.length === 0;
+  const market = shownMarket(marketRecords, marketChoice, today);
+  const followUps = useFollowUps();
+  // An empty workspace shows the way in and nothing else.
+  const hasWork = market !== null || clients.length + listings.length + valuations.length + followUps.items.length > 0;
+  return (
+    <>
+      {market === null
+        ? <SetupPath counts={{ marketRecords: marketRecords.length, listings: listings.length, valuations: valuations.length }} actions={actions} />
+        : <MarketSnapshot snapshot={marketSnapshot(marketRecords, market.area, market.months, today)} isSample={isSample} onPeriod={(months) => setMarketChoice({ area: market.area, months })} onOpenMarket={actions.openMarket} />}
+      {hasWork && (
+        <>
+          <TopOpportunities today={today} onNavigate={onNavigate} />
+          <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
+            <LatestValuations valuations={valuations} clients={clients} today={today} isSample={isSample} actions={actions} />
+            <TodayList rows={clientRows(clients, records, today)} clients={clients} listings={listings} valuations={valuations} recordOf={recordOf} typicalOf={typicalOf} today={today} isSample={isSample} isLoadingTypical={isLoadingTypical} actions={actions} />
+          </div>
+          <ListingPipeline listings={listings} isSample={isSample} onOpenListings={actions.openListings} />
+          {isOwner && <MonthSummary listings={listings} valuations={valuations} today={today} isSample={isSample} />}
+        </>
+      )}
+      <SourceNote><KeptWhere shared="Clients, listings, valuations and follow-ups are kept with your agency, and shared with your team." here="Clients, listings, valuations and follow-ups are kept in this browser only: not backed up, and not visible on another device or to a colleague." />{canSetUpAgency && " Set up your agency's workspace in Settings to keep them there and share them with your team."}</SourceNote>
+    </>
+  );
+}
+
+export default function TodayView({ onNavigate }: PanelProps) {
+  const { isReady, marketRecords, marketChoice, setMarketChoice } = useAgency();
+  const { openRecord } = useWorkspace();
+  const { addedId, propertyId } = useConnectedProperty();
+  const { newValuation } = useTodayActions(onNavigate);
+  const now = useNow();
+  const [notice, setNotice] = useState("");
+  const noticeRef = useRef<HTMLParagraphElement>(null);
+
+  // What closed the added property's form went with it, so the focus moves to what happened.
+  useEffect(() => {
+    if (notice !== "") noticeRef.current?.focus();
+  }, [notice]);
+
+  const exploreSample = () => {
+    openRecord(null);
+    onNavigate("overview");
+  };
+
+  const market = now === null || !isReady ? null : shownMarket(marketRecords, marketChoice, localDay(now));
+
+  return (
+    <div className="flex flex-col gap-5">
+      <AgencyHeader now={now} choice={market && { areas: areasOf(marketRecords), area: market.area, onChoose: (area) => setMarketChoice({ ...marketChoice, area }) }} onNewValuation={newValuation} />
+      {/* Only while the property just added is the one open: opening another leaves it behind. */}
+      {addedId !== null && addedId === propertyId && <AddedHome isQuiet onClosed={setNotice} />}
+      <p ref={noticeRef} role="status" tabIndex={-1} className={notice === "" ? "sr-only" : ""} style={{ ...TYPE.body, color: COLORS.inkMuted }}>{notice}</p>
+      <AccountNotice onExploreSample={exploreSample} />
+      {now === null || !isReady ? <WaitingForAccount /> : <TodayContent today={localDay(now)} onNavigate={onNavigate} />}
+    </div>
+  );
+}

@@ -3,7 +3,7 @@
 // The container every numbered chapter uses (build-spec §3.4 ChapterFrame,
 // motion.md §6.1). No motion of its own.
 //
-//   <section id="dashboard" data-chapter="04" data-theme="ivory"
+//   <section id="dashboard" data-chapter="02" data-theme="ink"
 //            aria-labelledby="dashboard-title" class="chapter">
 //     …ChapterIntro, the chapter body…
 //     <span id="dashboard-end" data-chapter-end tabindex="-1"></span>
@@ -13,7 +13,7 @@
 // - The solid background comes from `.chapter[data-theme]` in globals.css
 //   (ivory #F8F6F1, white #FFFFFF, ink #1A1A1A; D5: no animated page
 //   background). `.chapter` also sets `overflow-x: clip` (never `hidden`:
-//   that would break position: sticky in the decisions).
+//   that would break position: sticky inside a chapter).
 // - data-chapter holds the two-digit number from chapters.ts and is what
 //   useActiveChapter observes; the section id is the ChapterId.
 // - The `{id}-end` sentinel is a skip-link target. Pass sentinel={false}

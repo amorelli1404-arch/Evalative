@@ -20,7 +20,7 @@ No photo here is AI-generated, and none was altered beyond what is listed. The c
 | cover | `/photos/la-dawn-3000.jpg`, `/photos/la-dawn-upright-1200.jpg` | Martin Adams | [unsplash.com/photos/pTCcJSBOTxY](https://unsplash.com/photos/pTCcJSBOTxY) | [Unsplash License](https://unsplash.com/license) | Los Angeles, CA, USA | 22 Dec 2026 | the sky is continued upwards in its own colours to make room above the city; two distant airliners are painted out; the city is unchanged (no house finish) | The city, not a sample home |
 | last page | `/photos/marsh-house-2580.jpg`, `/photos/marsh-house-upright-1080.jpg`, `/photos/marsh-house-dark.webp` | Keith Polischuk | [unsplash.com/photos/15RpelTxDls](https://unsplash.com/photos/white-house-under-blue-sky-15RpelTxDls) | [Unsplash License](https://unsplash.com/license) | Essex, MA, USA | 22 Dec 2026 | see "The last page's photo" below | Representative photo, not a sample home |
 
-The four decisions show `kitchen`, `farmhouse`, `facade` and `lakeHouse`; the sample dashboard stands on `living`, the button that starts the 3D flight on `facade`, the method on `city` with `farmhouse` beside it.
+On the homepage, "Price a listing" stands on `city` with `farmhouse` beside its steps, the dashboard on `living`, "For your whole agency" on `dusk` and the plan on `lakeHouse`.
 
 ## The cover's photo
 
@@ -44,13 +44,14 @@ The other pages use photos from the table above, most of them with a dark layer 
 | Page | Photos |
 |---|---|
 | `/pricing` | `lakeHouse`, `facade`, `city` |
+| `/book-a-demo` | `city` |
 | `/about` | `facade`, `kitchen`, `dusk`, `farmhouse` |
 | `/faq` | the cover's photo |
 | `/privacy`, `/terms`, `/sign-in`, `/sign-up` | `city` |
 | The page for a wrong address | `living` |
 | Sample dashboards | `lakeHouse`, as a copy of its own: `/workspace/lake-house.webp` (resized, cropped and brightened; details in `/workspace/CREDITS.md`). It stands in because the dashboards have no photo of a listing |
 
-The picture shown when someone shares a link (`/brand/link-preview.jpg`) is the cover's photo with the name, put together by `scripts/build-link-preview.mjs`.
+The picture shown when someone shares a link starts from `/brand/link-preview.jpg`: the cover's photo with the name, put together by `scripts/build-link-preview.mjs`; `scripts/build-link-preview-words.mjs` sets the headline on it (`/brand/link-preview-words.jpg`).
 
 `/hero/sunset-*` (Los Angeles at sunset by Soly Moses, [Pexels License](https://www.pexels.com/license/), [pexels.com/photo/28451047](https://www.pexels.com/photo/stunning-los-angeles-sunset-skyline-view-28451047/)) was the cover before and is not shown any more.
 

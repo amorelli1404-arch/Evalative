@@ -224,7 +224,7 @@ describe("listMissingInformation", () => {
 
     expect(first.key).toBe("no_property");
     expect(first.whyItMatters).toContain("samples");
-    expect(first.whyItMatters).not.toContain("describes a sample home");
+    expect(first.whyItMatters).not.toContain("describes the sample property");
   });
 
   test("says when a loaded property has no computer estimate and the estimate rests on similar homes", () => {
@@ -308,7 +308,7 @@ describe("suggestNextAction", () => {
   test("keeps the plain sample wording when no own figures are given", () => {
     const action = suggestNextAction({ ...assessed(DEFAULT_ASSUMPTIONS, SAMPLE_BASIS), missing: [], status: "sample" });
 
-    expect(action.text).toBe("Connect the real address. This verdict describes a sample home.");
+    expect(action.text).toBe("Connect the property's address. This verdict describes the sample property.");
   });
 
   test("does not ask for an address while none can be looked up", () => {
@@ -321,8 +321,8 @@ describe("suggestNextAction", () => {
 
   test.each([
     { monthlyCashFlow: -412.4, kind: "review_assumptions", tab: "financial", says: "$412 short" },
-    { monthlyCashFlow: -0.3, kind: "stress_test", tab: "simulator", says: "just cover" },
-    { monthlyCashFlow: 0, kind: "stress_test", tab: "simulator", says: "just cover" },
+    { monthlyCashFlow: -0.3, kind: "stress_test", tab: "simulator", says: "just covers" },
+    { monthlyCashFlow: 0, kind: "stress_test", tab: "simulator", says: "just covers" },
     { monthlyCashFlow: 250, kind: "stress_test", tab: "simulator", says: "$250" },
   ])("for a home on the user's own figures, reads only its cash flow ($monthlyCashFlow)", ({ monthlyCashFlow, kind, tab, says }) => {
     const input = assessed(DEFAULT_ASSUMPTIONS, SAMPLE_BASIS);
@@ -331,7 +331,7 @@ describe("suggestNextAction", () => {
 
     expect(action).toMatchObject({ kind, tab, change: null });
     expect(action.text).toContain(says);
-    expect(action.text).toContain("similar homes here are samples");
+    expect(action.text).toContain("comparables here are samples");
   });
 
   test("asks for the price and rent while both are still starting figures", () => {
@@ -344,7 +344,7 @@ describe("suggestNextAction", () => {
 
   test.each(["price", "rent"] as const)("asks only for the %s when the other was entered, and gives no cash flow", (figure) => {
     const { text } = suggestNextAction({ ...assessed(DEFAULT_ASSUMPTIONS, SAMPLE_BASIS), missing: [], status: "sample", ownFigures: { monthlyCashFlow: -900, missing: [figure] } });
-    expect(text).toBe(`Enter this home's ${figure}. It is still the model's starting figure.`);
+    expect(text).toBe(`Enter this property's ${figure}. It is still the model's starting figure.`);
   });
 
   test("never turns own figures into a price, rent or rate target", () => {

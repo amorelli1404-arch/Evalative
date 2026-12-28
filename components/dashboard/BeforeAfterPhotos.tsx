@@ -4,7 +4,7 @@
  * components/dashboard/BeforeAfterPhotos.tsx
  *
  * Compare two of the user's own photos of a room, before and after, with a
- * slider. For a home the user has saved, each photo is kept in this browser
+ * slider. For a property the user has saved, each photo is kept in this browser
  * (lib/photoStore.ts); on the sample property both last only while the view
  * is open. Nothing is uploaded or analyzed, and nothing is generated.
  *
@@ -27,7 +27,7 @@ const SIDES: readonly RoomPhotoSide[] = ["before", "after"];
 const SIDE_LABEL: Record<RoomPhotoSide, string> = { before: "Before", after: "After" };
 const KIND_LABEL: Record<AfterPhotoKind, string> = {
   finished: "Finished work",
-  inspiration: "Inspiration, not this home",
+  inspiration: "Inspiration, not this property",
   concept: "Concept, not a prediction",
 };
 const KIND_CHOICES: readonly Choice<AfterPhotoKind>[] = [
@@ -180,7 +180,7 @@ function Comparison({ before, after, kind }: { before: string; after: string; ki
 }
 
 interface BeforeAfterPhotosProps {
-  /** The open home, synced or kept in this browser; null is the sample, whose photos are not kept. */
+  /** The open property, synced or kept in this browser; null is the sample, whose photos are not kept. */
   propertyId: string | null;
   /** What the second photo shows; undefined until the user says. */
   kind: AfterPhotoKind | undefined;
@@ -222,7 +222,7 @@ function PhotoComparison({ photos, isKept, kind, onKind, kindProblem }: Omit<Bef
       className="no-print"
       titleId="before-after-title"
       title="Before and after, side by side"
-      description="Add a photo of the room as it is, and one of the finished work, a room you like or a concept image. Then slide between them."
+      description="Add a photo of the room as it is, and one of the finished work, an inspiration image or a concept. Then slide between them."
     >
       <div className={isComparing ? "grid lg:grid-cols-12 gap-4 items-start" : ""}>
         <div className={`grid grid-cols-2 gap-4 ${isComparing ? "lg:col-span-3 lg:grid-cols-1" : hasBoth ? "max-w-3xl" : ""}`}>
@@ -254,8 +254,8 @@ function PhotoComparison({ photos, isKept, kind, onKind, kindProblem }: Omit<Bef
           <p role="status" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{status && <span className="block mt-2">{status}</span>}</p>
           <p className="mt-2" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
             {isKept
-              ? "Kept in this browser for this home. Nothing is uploaded or analyzed, and no image is generated."
-              : "On the sample property, photos last only while this view is open. Open or save a home of your own to keep them. Nothing is uploaded or analyzed, and no image is generated."}
+              ? "Kept in this browser for this property. Nothing is uploaded or analyzed, and no image is generated."
+              : "On the sample property, photos last only while this view is open. Open a saved property to keep them. Nothing is uploaded or analyzed, and no image is generated."}
           </p>
         </div>
       </div>

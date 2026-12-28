@@ -51,7 +51,7 @@ function Relevance({ listing }: { listing: MapListing }) {
   const missing = lines.filter((line) => line.standing === "missing");
   return (
     <div className="mt-3 pt-3" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>
-      <h4 style={{ ...TYPE.fieldLabel, color: COLORS.ink }}>Compared with this home: {tierLabel.toLowerCase()}</h4>
+      <h4 style={{ ...TYPE.fieldLabel, color: COLORS.ink }}>Compared with this property: {tierLabel.toLowerCase()}</h4>
       {reported.length > 0 && (
         <ul className="mt-1 grid sm:grid-cols-2 gap-x-4">
           {reported.map((line) => (

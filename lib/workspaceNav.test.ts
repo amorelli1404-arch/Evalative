@@ -1,10 +1,9 @@
 import { describe, expect, test } from "vitest";
 import {
   EXISTING_TAB_KEYS,
+  BAR_SECTIONS,
   PROPERTIES_VIEW_KEY,
   WORKSPACE_SECTIONS,
-  barSectionsFor,
-  sectionsFor,
   WORKSPACE_VIEW_ALIASES,
   firstViewOfSection,
   isWorkspaceViewKey,
@@ -14,6 +13,7 @@ import {
   viewDirection,
   viewOf,
   groupViews,
+  listedViews,
 } from "./workspaceNav";
 
 const allViewKeys = (): string[] => WORKSPACE_SECTIONS.flatMap((section) => section.views.map((view) => view.key as string));
@@ -22,20 +22,18 @@ describe("WORKSPACE_SECTIONS", () => {
   test("has the sections in reading order", () => {
     const labels = WORKSPACE_SECTIONS.map((section) => section.label);
 
-    expect(labels).toEqual(["Dashboard", "Clients", "Property analysis", "My Properties", "Market Insights", "Scenarios", "Reports"]);
+    expect(labels).toEqual(["Dashboard", "Valuations", "Opportunities", "Market", "Pipeline", "Reports", "Deal Analyzer", "Settings", "Help"]);
   });
 
-  test("lists Clients for an agency, or while it is open", () => {
-    const keys = (role: "owner" | "agency", open: Parameters<typeof sectionsFor>[1]) => sectionsFor(role, open).map((section) => section.key);
-
-    expect(keys("owner", "home")).not.toContain("clients");
-    expect(keys("owner", "clients")).toContain("clients");
-    expect(keys("agency", "home").slice(0, 3)).toEqual(["home", "clients", "overview"]);
+  test("puts the daily work, without tools, in the bar of a phone", () => {
+    expect(BAR_SECTIONS.map((section) => section.key)).toEqual(["dashboard", "valuations", "opportunities", "market", "pipeline", "reports"]);
   });
 
-  test("never puts more than six in the bar of a phone", () => {
-    expect(barSectionsFor("owner", "home").map((section) => section.key)).toContain("overview");
-    (["owner", "agency"] as const).forEach((role) => WORKSPACE_SECTIONS.forEach((section) => expect(barSectionsFor(role, section.key)).toHaveLength(6)));
+  test("lists no seller tool in a menu: they are opened from inside a listing", () => {
+    const listed = WORKSPACE_SECTIONS.flatMap((section) => listedViews(section).map((view) => view.key));
+    expect(listed).not.toContain("capital_decision");
+    expect(listed).not.toContain("renovation");
+    WORKSPACE_SECTIONS.forEach((section) => expect(listedViews(section)[0]).toBe(section.views[0]));
   });
 
   test("gives every section a unique key and at least one view", () => {
@@ -53,12 +51,6 @@ describe("WORKSPACE_SECTIONS", () => {
 
   test("gives every view a label", () => {
     WORKSPACE_SECTIONS.forEach((section) => section.views.forEach((view) => expect(view.label.trim()).not.toBe("")));
-  });
-
-  test("keeps the two Max-only engines gated", () => {
-    const maxOnly = WORKSPACE_SECTIONS.flatMap((section) => section.views.filter((view) => view.maxOnly).map((view) => view.key));
-
-    expect(maxOnly.sort()).toEqual(["capital_decision", "micro_market"]);
   });
 });
 
@@ -85,7 +77,7 @@ describe("existing tab keys", () => {
     });
   });
 
-  test("the table adds only the My Properties landing view to them", () => {
+  test("the table adds only the list of all properties to them", () => {
     const added = allViewKeys().filter((key) => EXISTING_TAB_KEYS.indexOf(key as never) === -1);
 
     expect(added).toEqual([PROPERTIES_VIEW_KEY]);
@@ -93,7 +85,7 @@ describe("existing tab keys", () => {
 });
 
 describe("WORKSPACE_VIEW_ALIASES", () => {
-  test("every alias points at a real view, with an anchor, and never at another alias", () => {
+  test("every alias points at a real view, never at another alias, and never has an empty anchor", () => {
     const viewKeys = allViewKeys();
 
     Object.values(WORKSPACE_VIEW_ALIASES).forEach((alias) => {
@@ -112,11 +104,10 @@ describe("WORKSPACE_VIEW_ALIASES", () => {
     expect(resolveView("setbacks")).toEqual({ view: "simulator", anchor: "view-setbacks" });
     expect(resolveView("rental_comparables")).toEqual({ view: "rental", anchor: "view-rental-comparables" });
     expect(resolveView("rent_trend")).toEqual({ view: "rental", anchor: "view-rent-trend" });
-    expect(resolveView("affordability")).toEqual({ view: "financial", anchor: "view-affordability" });
     expect(resolveView("saved_scenarios")).toEqual({ view: "simulator", anchor: "view-scenario-comparison" });
   });
 
-  test("folds the portfolio into the My Properties landing view", () => {
+  test("folds the portfolio into the list of all properties", () => {
     expect(resolveView("portfolio")).toEqual({ view: PROPERTIES_VIEW_KEY, anchor: "view-portfolio" });
   });
 });
@@ -135,21 +126,25 @@ describe("resolveView", () => {
 });
 
 describe("sectionOfView", () => {
-  test("places the per-property analysis under My Properties", () => {
-    ["properties", "valuation", "cma", "financial", "rental", "compare"].forEach((key) => {
-      expect(sectionOfView(key)?.key).toBe("properties");
-    });
+  test("places the listings, clients, properties and seller tools under Pipeline and the analysis under Deal Analyzer", () => {
+    ["listings", "tasks", "clients", "properties", "capital_decision", "renovation"].forEach((key) => expect(sectionOfView(key)?.key).toBe("pipeline"));
+    ["overview", "valuation", "cma", "financial", "rental", "simulator", "compare"].forEach((key) => expect(sectionOfView(key)?.key).toBe("deals"));
   });
 
-  test("places renovation and kitchen under Scenarios", () => {
-    expect(sectionOfView("renovation")?.key).toBe("scenarios");
-    expect(sectionOfView("kitchen")?.key).toBe("scenarios");
+  test("sends the buyer and question tools that are gone to a page that is there", () => {
+    expect(resolveView("affordability")).toEqual({ view: "overview", anchor: null });
+    expect(resolveView("advisor")).toEqual({ view: "overview", anchor: null });
+    expect(resolveView("evaluate")).toEqual({ view: "capital_decision", anchor: null });
+  });
+
+  test("opens the work before listing for the two homeowner tools that are gone", () => {
+    expect(resolveView("kitchen")).toEqual({ view: "renovation", anchor: null });
+    expect(resolveView("projects")).toEqual({ view: "renovation", anchor: null });
   });
 
   test("follows an alias to the section of its target view", () => {
-    expect(sectionOfView("metrics")?.key).toBe("properties");
-    expect(sectionOfView("portfolio")?.key).toBe("properties");
-    expect(sectionOfView("scenario")?.key).toBe("scenarios");
+    ["metrics", "scenario"].forEach((key) => expect(sectionOfView(key)?.key).toBe("deals"));
+    expect(sectionOfView("portfolio")?.key).toBe("pipeline");
   });
 
   test("is null for an unknown key", () => {
@@ -159,8 +154,8 @@ describe("sectionOfView", () => {
 
 describe("viewOf", () => {
   test("returns the entry of a view and of an alias's target", () => {
-    expect(viewOf("micro_market")).toEqual({ key: "micro_market", label: "Mortgage rate changes", maxOnly: true });
-    expect(viewOf("metrics")?.label).toBe("Investment");
+    expect(viewOf("micro_market")).toEqual({ key: "micro_market", label: "Mortgage rate changes" });
+    expect(viewOf("metrics")?.label).toBe("Investment returns");
   });
 
   test("is null for an unknown key", () => {
@@ -170,18 +165,14 @@ describe("viewOf", () => {
 
 describe("firstViewOfSection", () => {
   test("is the view each section opens on", () => {
-    expect(firstViewOfSection("overview")).toBe("overview");
-    expect(firstViewOfSection("properties")).toBe("properties");
-    expect(firstViewOfSection("market")).toBe("market_intelligence");
-    expect(firstViewOfSection("scenarios")).toBe("simulator");
-    expect(firstViewOfSection("reports")).toBe("export");
+    expect(firstViewOfSection("dashboard")).toBe("home");
+    expect(firstViewOfSection("pipeline")).toBe("listings");
+    expect(firstViewOfSection("deals")).toBe("overview");
+    expect(firstViewOfSection("market")).toBe("market_records");
+    expect(firstViewOfSection("reports")).toBe("presentation");
   });
 
-  test("never opens a section on a Max-only view", () => {
-    WORKSPACE_SECTIONS.forEach((section) => expect(section.views[0].maxOnly).toBeFalsy());
-  });
-
-  test("is null for an unknown section, including the nine old section keys that no longer exist", () => {
+  test("is null for an unknown section, including old section keys that no longer exist", () => {
     expect(firstViewOfSection("investment")).toBeNull();
     expect(firstViewOfSection("nonsense")).toBeNull();
     expect(sectionByKey("valuation")).toBeNull();
@@ -217,17 +208,16 @@ describe("viewDirection", () => {
 });
 
 describe("groupViews", () => {
-  const scenarios = WORKSPACE_SECTIONS.find((section) => section.key === "scenarios")!.views;
-
-  test("puts the scenario and the renovation tools under a heading each, in their order", () => {
-    const groups = groupViews(scenarios);
-    expect(groups.map((group) => group.label)).toEqual(["Scenario tools", "Renovation tools", null]);
-    expect(groups.flatMap((group) => group.views)).toEqual(scenarios);
+  test("puts tools of one group under a heading, in their order", () => {
+    const views = [{ key: "a", label: "A" }, { key: "b", label: "B", group: "Tools" }, { key: "c", label: "C", group: "Tools" }] as never;
+    const groups = groupViews(views);
+    expect(groups.map((group) => group.label)).toEqual([null, "Tools"]);
+    expect(groups.flatMap((group) => group.views)).toEqual(views);
   });
 
   test("leaves a section without groups as one list", () => {
-    const properties = WORKSPACE_SECTIONS.find((section) => section.key === "properties")!.views;
-    expect(groupViews(properties)).toEqual([{ label: null, views: properties }]);
+    const market = WORKSPACE_SECTIONS.find((section) => section.key === "market")!.views;
+    expect(groupViews(market)).toEqual([{ label: null, views: market }]);
     expect(groupViews([])).toEqual([]);
   });
 });

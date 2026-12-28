@@ -1,15 +1,38 @@
+import type { Metadata } from "next";
+
 // Site-wide identity used by page metadata, link previews and structured data.
 // NEXT_PUBLIC_SITE_URL overrides the address for previews and local runs.
 //
-// Wording rule: say what a visitor can do today. No live data source is
-// connected, so no "data-driven" claim.
+// Wording rule: speak to real estate agents and brokers, and say only what the
+// dashboard does today. Results are comparative market analyses or estimates,
+// never appraisals.
 export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.evalative.com";
 
 export const SITE_NAME = "Evalative";
-export const SITE_TITLE = "Evalative | Independent Property Evaluations";
+export const SITE_TITLE = "Evalative | Listing Pricing for Real Estate Agencies";
 export const SITE_DESCRIPTION =
-  "Should you renovate, sell, rent or buy? Evalative gives you a clear answer and shows you the math. Free to try with a sample home or your own numbers. No commissions or referral fees.";
+  "Win listings with a price you can defend. Evalative turns comparable sales into a value range, three list prices and a listing presentation your client can follow. $499 a month per agency, up to 10 agents.";
 export const SITE_SOCIAL_DESCRIPTION =
-  "Should you renovate, sell, rent or buy? Evalative gives you a clear answer and shows you the math. Free to try with a sample home or your own numbers.";
+  "Win listings with a price you can defend: comparable sales, a value range, three list prices and a listing presentation, in one dashboard for your whole agency.";
 // For JSON-LD and other structured descriptions of the product.
 export const SITE_STRUCTURED_DESCRIPTION = SITE_DESCRIPTION;
+
+/** The picture shown when a page is shared. It is served by app/opengraph-image.tsx. */
+export const LINK_PREVIEW = {
+  url: "/opengraph-image",
+  width: 1200,
+  height: 630,
+  alt: "Evalative, in large navy letters in the morning sky over Los Angeles. Win the listing with a price you can defend.",
+  type: "image/jpeg",
+} as const;
+
+/** A public page's title and description, for search results and for the preview when the page is shared. */
+export function pageMetadata({ title, description, path }: { title: string; description: string; path: string }): Metadata {
+  return {
+    title,
+    description,
+    alternates: { canonical: path },
+    // A page with its own openGraph gets nothing from the layout's, so the picture is named again.
+    openGraph: { title: `${title} | ${SITE_NAME}`, description, url: path, siteName: SITE_NAME, type: "website", images: [LINK_PREVIEW] },
+  };
+}

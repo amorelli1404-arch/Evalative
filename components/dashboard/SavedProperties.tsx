@@ -13,6 +13,8 @@
  */
 
 import { useEffect, useId, useRef, useState } from "react";
+import { useIsShared } from "./agency/AgencyAccountProvider";
+import KeptWhere from "./agency/KeptWhere";
 import { MAX_LOCAL_PROPERTIES, MAX_LOCATION_LENGTH, MAX_NAME_LENGTH, localTotals, matchesSaved, type LocalPortfolioRow, type LocalPortfolioTotals } from "../../lib/localPortfolio";
 import { clearOwnDraft } from "../../lib/ownDraft";
 import { deletePropertyPhotos } from "../../lib/photoStore";
@@ -25,7 +27,7 @@ import { useAssumptions } from "./AssumptionsContext";
 import { Card, Notice, SecondaryButton, StatGrid, StatTile, signTone } from "./cards";
 import { EmptyState } from "./states";
 import { COLORS, TYPE } from "./theme";
-import { DataTable, INPUT_STYLE, PrimaryButton, SourceNote, formatCurrency, formatPercent, formatSignedCurrency } from "./ui";
+import { DataTable, INPUT_STYLE, SourceNote, formatCurrency, formatPercent, formatSignedCurrency } from "./ui";
 import { useLocalPortfolio } from "./useLocalPortfolio";
 import { FACTS_CHANGED_EVENT, factStore } from "./usePropertyFacts";
 import { ownDraftStore, useWorkspace } from "./workspace/WorkspaceProvider";
@@ -33,13 +35,13 @@ import { ownDraftStore, useWorkspace } from "./workspace/WorkspaceProvider";
 const METRIC_WORDS: Record<RankMetric, string> = {
   value: "highest value",
   valuePerSqft: "lowest price per sq ft",
-  grossYieldPercent: "highest return before costs",
+  grossYieldPercent: "highest gross yield",
   monthlyCashFlow: "best monthly cash flow",
   monthlyRent: "highest rent",
   equity: "most equity",
 };
 
-const NOTES_REFUSED = "The home was saved, but this browser refused to note which figures you typed, so some may read as not entered.";
+const NOTES_REFUSED = "The property was saved, but this browser refused to note which figures you typed, so some may read as not entered.";
 const dash = "—";
 const money = (value: number | null) => (value === null ? dash : formatCurrency(value));
 const signed = (value: number | null) => (value === null ? dash : formatSignedCurrency(value));
@@ -61,13 +63,13 @@ function RemoveConfirmation({ name, isOpen, onConfirm, onCancel }: { name: strin
         title={<span id={titleId}>Remove {name}?</span>}
         actions={
           <>
-            <button type="button" className="ws-secondary px-3.5 min-h-[40px] text-sm" aria-describedby={textId} onClick={onConfirm}><span style={{ color: COLORS.clay }}>Yes, remove</span></button>
-            <button ref={keepRef} type="button" className="ws-secondary px-3.5 min-h-[40px] text-sm" onClick={onCancel}>Keep</button>
+            <button type="button" className="ws-secondary px-4 min-h-[44px] text-[16px]" aria-describedby={textId} onClick={onConfirm}><span style={{ color: COLORS.clay }}>Yes, remove</span></button>
+            <button ref={keepRef} type="button" className="ws-secondary px-4 min-h-[44px] text-[16px]" onClick={onCancel}>Keep</button>
           </>
         }
       >
         <p id={textId} className="max-w-3xl">
-          Everything this browser keeps for this home goes too: its figures and any unsaved changes, the details you entered, photos, scenarios, kitchen and renovation plans, notes, contractor report drafts, saved reports, renovation projects with their quotes, its price history, and its place in your monthly reports. Follow-ups you wrote about it stay on your dashboard. This cannot be undone.
+          <KeptWhere shared="It is removed for your whole team. " here="" />Everything saved for it goes too: its figures and any unsaved changes, the details you entered, photos, scenarios, renovation plans, notes, saved reports, its price history, its place in client updates, and any kitchen plans, projects or contractor reports made for it earlier. A client or listing it belongs to stays, without the property. Follow-ups you wrote about it stay too. This cannot be undone.
           {isOpen ? " The workspace then goes back to the sample property." : ""}
         </p>
       </Notice>
@@ -75,7 +77,7 @@ function RemoveConfirmation({ name, isOpen, onConfirm, onCancel }: { name: strin
   );
 }
 
-/** Offers work done in the sample workspace to a home that has none of its own. */
+/** Offers work done in the sample workspace to a property that has none of its own. */
 function EarlierWorkOffer({ propertyId, name, onDone }: { propertyId: string; name: string; onDone: (message: string) => void }) {
   // Read after mount: the server cannot know what this browser holds.
   const [isOffered, setIsOffered] = useState(false);
@@ -92,8 +94,8 @@ function EarlierWorkOffer({ propertyId, name, onDone }: { propertyId: string; na
     onDone([copied.length > 0 ? `Copied to ${name}: ${inWords(copied)}.` : "", refused].filter(Boolean).join(" "));
   };
   return (
-    <Notice className="mb-4" title="You have earlier scenarios, plans or notes" actions={<SecondaryButton onClick={bringIn}>Bring in scenarios, plans and notes made earlier</SecondaryButton>}>
-      {name} has none of its own yet. The earlier ones were made in the sample workspace and may belong to another home, so check them after copying. The originals stay with the sample property.
+    <Notice className="mb-4" title="You have earlier scenarios, plans or notes" actions={<SecondaryButton size="md" onClick={bringIn}>Bring in scenarios, plans and notes made earlier</SecondaryButton>}>
+      {name} has none of its own yet. The earlier ones were made in the sample workspace and may belong to another property, so check them after copying. The originals stay with the sample property.
     </Notice>
   );
 }
@@ -109,7 +111,7 @@ function TogetherFigures({ totals }: { totals: LocalPortfolioTotals }) {
         <StatTile label="Loans as a share of value">{percent(totals.loanToValuePercent)}</StatTile>
         <StatTile label="Rent per month">{formatCurrency(totals.monthlyRent)}</StatTile>
         <StatTile label="Cash flow per month" tone={signTone(totals.monthlyCashFlow)}>{formatSignedCurrency(totals.monthlyCashFlow)}</StatTile>
-        <StatTile label="Return before costs overall">{percent(totals.grossYieldPercent)}</StatTile>
+        <StatTile label="Gross yield overall">{percent(totals.grossYieldPercent)}</StatTile>
         <StatTile label="Cash needed to buy them all">{formatCurrency(totals.capitalRequired)}</StatTile>
       </StatGrid>
     </div>
@@ -142,8 +144,8 @@ const FIELD_CLASS = "ws-input w-full px-3 h-11 border";
 const FIELD_STYLE = { ...INPUT_STYLE, ...TYPE.body } as const;
 const LABEL_STYLE = { ...TYPE.fieldLabel, color: COLORS.inkMuted } as const;
 
-/** `isMainAction`: nothing else on the page adds a property, so saving one here is the way to begin. */
-export default function SavedProperties({ isMainAction = false }: { isMainAction?: boolean }) {
+export default function SavedProperties() {
+  const isShared = useIsShared();
   const { assumptions, applyAssumptions, wasTyped, wasReset, connectedProperty } = useAssumptions();
   const { records, openRecord, adoptOwnRecord } = useWorkspace();
   const portfolio = useLocalPortfolio();
@@ -216,11 +218,11 @@ export default function SavedProperties({ isMainAction = false }: { isMainAction
     const cleared = [removePropertySlots(factStore, id), clearOwnDraft(ownDraftStore, id), clearPropertyFacts(factStore, id), removeMonthlyHome(id), await deletePropertyPhotos(id)];
     setStatus(
       cleared.every(Boolean)
-        ? `${propertyName} was removed, with its photos, plans, projects, notes and reports. Follow-ups you wrote about it stay on your dashboard.`
+        ? `${propertyName} was removed, with its photos, plans, projects, notes and reports. Follow-ups you wrote about it stay.`
         : `${propertyName} was removed from the list, but this browser did not allow some of its photos, plans or notes to be deleted. Clearing this site's data in the browser settings removes them.`,
     );
   };
-  /** What the user has said about each home. A starting figure is left out of the table and the totals. */
+  /** What the user has said about each property. A starting figure is left out of the table and the totals. */
   const known = new Map(portfolio.properties.map((property) => [property.id, enteredFigures(property.assumptions, records.find((record) => record.id === property.id)?.confirmed)]));
   const isKnown = (row: LocalPortfolioRow, ...figures: (keyof EnteredFigures)[]) => figures.every((figure) => known.get(row.id)?.[figure]);
   const countedRows = portfolio.rows.filter((row) => isKnown(row, "price", "rent"));
@@ -232,8 +234,8 @@ export default function SavedProperties({ isMainAction = false }: { isMainAction
   return (
     <Card
       titleId="saved-here-title"
-      title="Saved in this browser"
-      description="Keep several properties side by side using your own figures. Set the price, rent and loan in the workspace, then save them here under a name."
+      title={isShared ? "Your agency's properties" : "Saved in this browser"}
+      description="Your clients' properties side by side, on the figures you typed in. You can also save the figures now in the workspace here under a name of their own."
     >
       <div className="flex flex-wrap items-end gap-3 mb-2">
         <label className="block grow sm:max-w-xs min-w-[200px]">
@@ -244,9 +246,7 @@ export default function SavedProperties({ isMainAction = false }: { isMainAction
           <span className="block mb-1.5" style={LABEL_STYLE}>City and state (optional)</span>
           <input type="text" value={location} maxLength={MAX_LOCATION_LENGTH} disabled={isFull} onChange={(event) => setLocation(event.target.value)} onKeyDown={(event) => { if (event.key === "Enter") save(); }} className={FIELD_CLASS} style={FIELD_STYLE} />
         </label>
-        {isMainAction
-          ? <PrimaryButton onClick={save} disabled={isFull}>Save the current figures</PrimaryButton>
-          : <SecondaryButton size="md" onClick={save} disabled={isFull}>Save the current figures</SecondaryButton>}
+        <SecondaryButton size="md" onClick={save} disabled={isFull}>Save the current figures</SecondaryButton>
       </div>
       <p className="mb-4" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
         Saves {formatCurrency(assumptions.homeValue)} at {formatCurrency(assumptions.monthlyRent)}/mo rent and every other figure now in the workspace.
@@ -261,13 +261,13 @@ export default function SavedProperties({ isMainAction = false }: { isMainAction
       )}
 
       {portfolio.rows.length === 0 ? (
-        <EmptyState title="Nothing saved yet">Name the home above and select &quot;Save the current figures&quot;. It appears here with its totals, and you can open it to record its details.</EmptyState>
+        <EmptyState title="Nothing saved yet">Analyze a property with typed-in figures, or name the current figures above and save them. It appears here with its totals.</EmptyState>
       ) : (
         <>
           {/* Large figures can make the row wider than a tablet; the table scrolls then, not the page. */}
           <div className="relative overflow-x-auto print:overflow-visible">
             <DataTable<LocalPortfolioRow>
-              caption="Properties saved in this browser"
+              caption={isShared ? "Properties saved with your agency" : "Properties saved in this browser"}
               rows={portfolio.rows}
               rowKey={(row) => row.id}
               mobile="stack"
@@ -290,9 +290,9 @@ export default function SavedProperties({ isMainAction = false }: { isMainAction
                 { key: "value", label: "Value", isNumeric: true, cell: (row) => money(isKnown(row, "price") ? row.value : null) },
                 { key: "equity", label: "Equity", isNumeric: true, cell: (row) => money(isKnown(row, "price") ? row.equity : null) },
                 { key: "rent", label: "Rent / mo", isNumeric: true, cell: (row) => money(isKnown(row, "rent") ? row.monthlyRent : null) },
-                { key: "cashFlow", label: "Money left / mo", isNumeric: true, cell: (row) => <span style={{ color: isKnown(row, "price", "rent") && row.monthlyCashFlow !== null && row.monthlyCashFlow < 0 ? COLORS.clay : undefined }}>{signed(isKnown(row, "price", "rent") ? row.monthlyCashFlow : null)}</span> },
-                { key: "yield", label: "Return before costs", isNumeric: true, cell: (row) => percent(isKnown(row, "price", "rent") ? row.grossYieldPercent : null) },
-                { key: "cap", label: "Return without a loan", isNumeric: true, cell: (row) => percent(isKnown(row, "price", "rent") ? row.capRatePercent : null) },
+                { key: "cashFlow", label: "Cash flow / mo", isNumeric: true, cell: (row) => <span style={{ color: isKnown(row, "price", "rent") && row.monthlyCashFlow !== null && row.monthlyCashFlow < 0 ? COLORS.clay : undefined }}>{signed(isKnown(row, "price", "rent") ? row.monthlyCashFlow : null)}</span> },
+                { key: "yield", label: "Gross yield", isNumeric: true, cell: (row) => percent(isKnown(row, "price", "rent") ? row.grossYieldPercent : null) },
+                { key: "cap", label: "Cap rate", isNumeric: true, cell: (row) => percent(isKnown(row, "price", "rent") ? row.capRatePercent : null) },
                 { key: "coc", label: "Cash-on-cash", isNumeric: true, cell: (row) => percent(isKnown(row, "price", "rent") ? row.cashOnCashPercent : null) },
                 {
                   key: "actions",
@@ -300,10 +300,10 @@ export default function SavedProperties({ isMainAction = false }: { isMainAction
                   isNumeric: true,
                   cell: (row) => (
                     <span className="inline-flex flex-wrap justify-end gap-x-4 gap-y-2" style={{ ...TYPE.caption, color: COLORS.ink }}>
-                      {row.id !== showingId && <button type="button" className="ws-link" onClick={() => openRecord(row.id)}>Open</button>}
-                      {(row.id !== showingId || hasUnsavedChanges) && <button type="button" className="ws-link whitespace-normal text-right" onClick={() => replaceWithCurrent(row.id)}>{row.id === showingId ? "Save changes" : "Replace with current figures"}</button>}
-                      {row.id === showingId && hasUnsavedChanges && <button type="button" className="ws-link" onClick={undoChanges}>Undo changes</button>}
-                      <button type="button" id={`${removeButtonId}-${row.id}`} className="ws-link" onClick={() => setConfirmRemoveId(row.id)}>Remove<span className="sr-only"> {row.address}</span></button>
+                      {row.id !== showingId && <button type="button" className="ws-link min-h-[44px]" onClick={() => openRecord(row.id)}>Open<span className="sr-only"> {row.address}</span></button>}
+                      {(row.id !== showingId || hasUnsavedChanges) && <button type="button" className="ws-link min-h-[44px] whitespace-normal text-right" onClick={() => replaceWithCurrent(row.id)}>{row.id === showingId ? "Save changes" : "Replace with current figures"}<span className="sr-only">: {row.address}</span></button>}
+                      {row.id === showingId && hasUnsavedChanges && <button type="button" className="ws-link min-h-[44px]" onClick={undoChanges}>Undo changes</button>}
+                      <button type="button" id={`${removeButtonId}-${row.id}`} className="ws-link min-h-[44px]" onClick={() => setConfirmRemoveId(row.id)}>Remove<span className="sr-only"> {row.address}</span></button>
                     </span>
                   ),
                 },
@@ -324,8 +324,9 @@ export default function SavedProperties({ isMainAction = false }: { isMainAction
       <div className="mt-4">
         <SourceNote>
           {portfolio.isKept
-            ? "Kept in this browser only: not loaded, not backed up, and not visible on another device."
-            : "Your browser is not allowing these to be kept, so the list lasts for this visit only."}{" "}
+            ? isShared ? "Kept with your agency and shared with your team. The figures were typed in, not looked up."
+            : "Kept in this browser only: not looked up, not backed up, and not visible on another device."
+            : "This browser is not allowing these to be kept, so the list lasts for this visit only."}{" "}
           Every figure is calculated from the numbers you saved, not from market data. Opening a saved property replaces the figures in the sample workspace. Changes you have not saved are set aside and come back when you open that property again.
         </SourceNote>
       </div>

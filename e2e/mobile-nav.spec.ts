@@ -9,10 +9,10 @@ test.beforeEach(({}, info) => {
 const label = (page: Page) => page.locator("[data-chapter-label]");
 const list = (page: Page) => page.locator("#chapter-list");
 
-test("the chapter label opens the chapters, with the current one marked", async ({ page }) => {
+test("the chapter label opens the five chapters, with the current one marked", async ({ page }) => {
   await page.goto("/");
-  await scrollIntoChapter(page, "flight", 300);
-  await expect(label(page)).toHaveText(/03\/04\s*·\s*Fly through a home/);
+  await scrollIntoChapter(page, "dashboard", 300);
+  await expect(label(page)).toHaveText(/02\/05\s*·\s*See the dashboard/);
   await expect(label(page)).toHaveAttribute("aria-expanded", "false");
   expect((await label(page).boundingBox())!.height).toBeGreaterThanOrEqual(44);
   await label(page).click();
@@ -24,35 +24,35 @@ test("the chapter label opens the chapters, with the current one marked", async 
   await expect(rows).toHaveCount(CHAPTER_IDS.length);
   expect(await rows.evaluateAll((els) => els.map((el) => el.getAttribute("href")))).toEqual(CHAPTER_IDS.map((id) => `#${id}`));
   await expect(list(page).locator("[aria-current]")).toHaveCount(1);
-  await expect(list(page).locator('[aria-current="location"]')).toHaveAttribute("href", "#flight");
+  await expect(list(page).locator('[aria-current="location"]')).toHaveAttribute("href", "#dashboard");
   await expect(list(page).locator('[aria-current="location"]')).toBeFocused();
   for (const height of await list(page).locator("a").evaluateAll((els) => els.map((el) => el.getBoundingClientRect().height))) expect(height).toBeGreaterThan(43.9); // 44, less what the slide rounds off
   await expect(page.locator("[data-chapter-bar] [data-bar-segment]")).toHaveCount(CHAPTER_IDS.length);
 
   await rows.first().click();
   await expect(list(page)).toHaveCount(0);
-  await expect(page).toHaveURL(/#independence$/);
-  await expect.poll(() => page.evaluate(() => document.activeElement?.id), { timeout: 8000 }).toBe("independence-title");
+  await expect(page).toHaveURL(/#how-it-works$/);
+  await expect.poll(() => page.evaluate(() => document.activeElement?.id), { timeout: 8000 }).toBe("how-it-works-title");
 });
 
 test("Previous and Next move one chapter at a time, and each end of the page has only the other one", async ({ page }) => {
   await page.goto("/");
-  await scrollIntoChapter(page, "decisions", 300);
+  await scrollIntoChapter(page, "dashboard", 300);
   const step = (way: "previous" | "next") => list(page).locator(`[data-chapter-step="${way}"]`);
   await label(page).click();
-  await expect(step("previous")).toHaveAccessibleName(/^Previous\s*: About Evalative$/);
-  await expect(step("next")).toHaveAccessibleName(/^Next\s*: Fly through a home$/);
+  await expect(step("previous")).toHaveAccessibleName(/^Previous\s*: Price a listing$/);
+  await expect(step("next")).toHaveAccessibleName(/^Next\s*: For your whole agency$/);
   await step("next").click();
   await expect(list(page)).toHaveCount(0);
-  await expect(label(page)).toHaveText(/03\/04/, { timeout: 8000 });
-  await expect.poll(() => page.evaluate(() => document.activeElement?.id), { timeout: 8000 }).toBe("flight-title");
+  await expect(label(page)).toHaveText(/03\/05/, { timeout: 8000 });
+  await expect.poll(() => page.evaluate(() => document.activeElement?.id), { timeout: 8000 }).toBe("agency-title");
 
-  await scrollIntoChapter(page, "independence", 300);
+  await scrollIntoChapter(page, "how-it-works", 300);
   await label(page).click();
   await expect(step("previous")).toHaveCount(0);
   await expect(step("next")).toBeVisible();
   await page.keyboard.press("Escape");
-  await scrollIntoChapter(page, "faq", 300) /* a part of the last one */;
+  await scrollIntoChapter(page, "faq", 300);
   await label(page).click();
   await expect(step("previous")).toBeVisible();
   await expect(step("next")).toHaveCount(0);
@@ -60,7 +60,7 @@ test("Previous and Next move one chapter at a time, and each end of the page has
 
 test("the chapter list closes on Escape, on a press outside, and when the menu opens", async ({ page }) => {
   await page.goto("/");
-  await scrollIntoChapter(page, "flight", 300);
+  await scrollIntoChapter(page, "dashboard", 300);
   await label(page).click();
   await expect(list(page)).toBeVisible();
   await page.keyboard.press("Escape");
@@ -71,7 +71,7 @@ test("the chapter list closes on Escape, on a press outside, and when the menu o
   await expect(list(page)).toBeVisible();
   const { width, height } = page.viewportSize()!;
   const y = await page.evaluate(() => scrollY);
-  await page.locator("#flight").evaluate((el) => el.addEventListener("click", (e) => e.preventDefault(), { capture: true }));
+  await page.locator("#dashboard").evaluate((el) => el.addEventListener("click", (e) => e.preventDefault(), { capture: true }));
   await page.mouse.click(width - 4, height - 6);
   await expect(list(page)).toHaveCount(0);
   expect(Math.abs((await page.evaluate(() => scrollY)) - y)).toBeLessThan(4);
@@ -81,7 +81,7 @@ test("the chapter list closes on Escape, on a press outside, and when the menu o
   await page.getByRole("button", { name: "Open menu" }).click();
   await expect(page.locator("#mobile-menu")).toBeVisible();
   await expect(list(page)).toHaveCount(0);
-  await expect(page.locator("#mobile-menu [data-menu-chapters] a")).toHaveCount(CHAPTER_IDS.length);
+  await expect(page.locator("#mobile-menu .menu-row")).toHaveText(["How it works", "Dashboard", "Pricing", "FAQ", "About"]);
   await label(page).click();
   await expect(list(page)).toBeVisible();
   await expect(page.locator("#mobile-menu")).toHaveCount(0);
@@ -91,7 +91,7 @@ for (const width of [320, 360]) {
   test(`the chapter label and its list fit at ${width}px`, async ({ page }) => {
     await page.setViewportSize({ width, height: 640 });
     await page.goto("/");
-    await scrollIntoChapter(page, "flight", 300); // the longest name
+    await scrollIntoChapter(page, "agency", 300); // the longest name
     await label(page).click();
     await expect(list(page)).toBeVisible();
     const cut = await page.locator(".header-label__name").evaluate((el) => el.scrollWidth > el.clientWidth);

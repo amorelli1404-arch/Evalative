@@ -38,9 +38,9 @@ interface MoreRow {
 }
 
 const MORE_ROWS: MoreRow[] = [
-  { key: "payback", label: "Years for rent to pay you back", value: (output) => formatPayback(output.breakevenYears) },
-  { key: "equity", label: "The part you own at the sale", value: (output) => formatCurrency(output.totalEquityAtExit) },
-  { key: "proceeds", label: "Money left from the sale", value: (output) => formatCurrency(output.netSaleProceedsAtExit) },
+  { key: "payback", label: "Payback from rent", value: (output) => formatPayback(output.breakevenYears) },
+  { key: "equity", label: "Equity at sale", value: (output) => formatCurrency(output.totalEquityAtExit) },
+  { key: "proceeds", label: "Net sale proceeds", value: (output) => formatCurrency(output.netSaleProceedsAtExit) },
 ];
 
 function CaseFigure({ label, value, color = COLORS.ink }: { label: string; value: string; color?: string }) {
@@ -87,13 +87,13 @@ function CaseCard({ scenarioCase, inputs, output }: { scenarioCase: ScenarioCase
         <ChangingFigure value={output.netProfit} format={formatSignedCurrency} />
       </p>
       <p className="mt-1 mb-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
-        When you sell, before tax. {formatPercent(output.roiPercent)} return on {output.cashAddedLater > 0 ? `all you put in, with the ${formatCurrency(output.cashAddedLater)} added along the way` : "the cash you put in"}.
+        At sale, before tax. {formatPercent(output.roiPercent)} return on {output.cashAddedLater > 0 ? `all the cash invested, with the ${formatCurrency(output.cashAddedLater)} added along the way` : "the cash invested"}.
       </p>
       <dl>
-        <CaseFigure label="Money left each month" value={`${formatSignedCurrency(output.monthlyCashFlow)}/mo`} color={TONE[signTone(output.monthlyCashFlow)].fg} />
-        <CaseFigure label="Yearly return on your cash" value={formatPercent(output.cashOnCashReturnPercent)} />
-        <CaseFigure label="Cash you put in" value={formatCurrency(output.totalCashInvested)} />
-        <CaseFigure label="Expected sale price" value={formatCurrency(output.projectedValueAtExit)} />
+        <CaseFigure label="Monthly cash flow" value={`${formatSignedCurrency(output.monthlyCashFlow)}/mo`} color={TONE[signTone(output.monthlyCashFlow)].fg} />
+        <CaseFigure label="Cash-on-cash return" value={formatPercent(output.cashOnCashReturnPercent)} />
+        <CaseFigure label="Cash invested" value={formatCurrency(output.totalCashInvested)} />
+        <CaseFigure label="Projected sale price" value={formatCurrency(output.projectedValueAtExit)} />
       </dl>
       <KeyAssumptions inputs={inputs} />
     </Card>
@@ -102,14 +102,14 @@ function CaseCard({ scenarioCase, inputs, output }: { scenarioCase: ScenarioCase
 
 function MoreFigures({ cases }: { cases: Record<ScenarioCase, InvestmentScenarioOutput> }) {
   const columns: DataTableColumn<MoreRow>[] = [
-    { key: "figure", label: "When you sell", isRowHeader: true, cell: (row) => row.label },
+    { key: "figure", label: "At sale", isRowHeader: true, cell: (row) => row.label },
     ...CASES.map((key) => ({ key, label: CASE_LABEL[key], isNumeric: true, color: COLORS.ink, cell: (row: MoreRow) => row.value(cases[key]) })),
   ];
   return (
     <Disclosure isOpenInPrint summary="Equity, sale proceeds and payback for each case">
       <DataTable caption="More figures for each case" columns={columns} rows={MORE_ROWS} rowKey={(row) => row.key} minWidth={MORE_TABLE_MIN_WIDTH_PX} />
       <p className="mt-3">
-        Money left from the sale is the price after selling costs and the loan. The years to pay you back count only the first year&apos;s rent, not the sale.
+        Net sale proceeds are the price after selling costs and the loan. Payback counts only the first year&apos;s rent, not the sale.
       </p>
     </Disclosure>
   );
@@ -123,7 +123,7 @@ export default function ScenarioCases({ inputs, spreadControl }: { inputs: Inves
       <SectionHeader
         id="scenario-cases-title"
         title={`Three cases, sold after ${yearCount(inputs.holdingYears)}`}
-        description="The expected case uses your own figures. The other two show a worse and a better result, with home prices, rent, upkeep and tax changed by the same amount."
+        description="The expected case uses your figures. The other two show a worse and a better result, with home prices, rent, upkeep and tax changed by the same amount."
         tag="Estimate"
         className="mb-4"
       />

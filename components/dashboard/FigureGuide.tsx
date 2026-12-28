@@ -1,7 +1,7 @@
 /**
  * components/dashboard/FigureGuide.tsx
  *
- * The key to the labels beside the figures, and where a homeowner can look up
+ * The key to the labels beside the figures, and where an agent can look up
  * figures they can rely on. Folded under every view that shows an analysis.
  */
 

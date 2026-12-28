@@ -3,7 +3,7 @@
 /**
  * components/dashboard/home/LocalMarket.tsx
  *
- * The ZIP code around the open home in three rows. Each opens to its last
+ * The ZIP code around the open property in three rows. Each opens to its last
  * two years, one at a time, when the source reported enough months to draw.
  */
 
@@ -110,7 +110,7 @@ export default function LocalMarket({ onNavigate, isSynced }: { onNavigate: Pane
         id="market-title"
         level="sub"
         className="mb-4"
-        title={market ? `Around ZIP code ${market.zip_code}` : "The market around your property"}
+        title={market ? `Around ZIP code ${market.zip_code}` : "The market around this property"}
         action={market ? <TextAction onClick={() => onNavigate("market_intelligence")}>Local market</TextAction> : undefined}
       />
       {report.isLoading ? (

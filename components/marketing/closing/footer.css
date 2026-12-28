@@ -41,10 +41,10 @@
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 18px 32px;
 }
-/* On a phone the long second list stands beside the two short ones. */
+/* On a phone the long first list stands beside the two short ones. */
 @media (max-width: 639px) {
-  .site-footer nav > :nth-child(2) {
-    grid-area: 1 / 2 / span 2;
+  .site-footer nav > :first-child {
+    grid-row: span 2;
   }
 }
 .site-footer__name {
@@ -79,7 +79,7 @@
     text-decoration-color: #d4af37;
   }
 }
-/* What is real today, in one row. */
+/* The facts, in one row. */
 .site-footer dl {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -89,7 +89,7 @@
   font-size: 14px;
   line-height: 1.5;
 }
-/* The plans need the width of two. */
+/* The plan needs the width of two. */
 .site-footer dl > :nth-child(3) {
   grid-column: span 2;
 }
@@ -104,6 +104,10 @@
   font-size: 14px;
   line-height: 1.6;
   text-wrap: pretty;
+}
+/* What Evalative is not: whole sentences, not small print. */
+.site-footer__small > div {
+  font-size: 16px;
 }
 .site-footer__small p + p {
   margin-top: 8px;
@@ -152,8 +156,8 @@
   }
 }
 @media (max-width: 1023px) {
-  /* The last line stays clear of the way back to the top in the corner. */
+  /* The last line stays clear of the two round buttons in the corner: the way back to the top (evening.css) and the helper's under it (assistant.css). */
   .site-footer__in {
-    padding-bottom: 76px;
+    padding-bottom: 136px;
   }
 }

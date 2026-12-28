@@ -198,17 +198,29 @@ export function assessAffordability(profile: AffordabilityProfile, loan: Afforda
 // Kept in this browser
 // ---------------------------------------------------------------------------
 
+/** One record per client. Figures for no client in particular keep a slot of their own, which no client is ever shown. */
 export const AFFORDABILITY_STORAGE_KEY = "evalative.affordability.profile.v1";
+const affordabilityKey = (clientId: string | null): string => (clientId === null ? AFFORDABILITY_STORAGE_KEY : `${AFFORDABILITY_STORAGE_KEY}:${encodeURIComponent(clientId)}`);
 
 export interface ProfileStore {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
 }
 
-/** The saved profile; any missing or invalid figure falls back to its empty default. */
-export function readProfile(store: ProfileStore): AffordabilityProfile {
+/** Forgets one client's figures, for when the client is removed. */
+export function removeProfile(store: { removeItem(key: string): void }, clientId: string): boolean {
   try {
-    const parsed: unknown = JSON.parse(store.getItem(AFFORDABILITY_STORAGE_KEY) ?? "null");
+    store.removeItem(affordabilityKey(clientId));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+/** The saved profile; any missing or invalid figure falls back to its empty default. */
+export function readProfile(store: ProfileStore, clientId: string | null = null): AffordabilityProfile {
+  try {
+    const parsed: unknown = JSON.parse(store.getItem(affordabilityKey(clientId)) ?? "null");
     if (typeof parsed !== "object" || parsed === null || Array.isArray(parsed)) return { ...EMPTY_PROFILE };
     const profile = { ...EMPTY_PROFILE };
     for (const key of Object.keys(EMPTY_PROFILE) as (keyof AffordabilityProfile)[]) {
@@ -221,9 +233,9 @@ export function readProfile(store: ProfileStore): AffordabilityProfile {
   }
 }
 
-export function writeProfile(store: ProfileStore, profile: AffordabilityProfile): boolean {
+export function writeProfile(store: ProfileStore, profile: AffordabilityProfile, clientId: string | null = null): boolean {
   try {
-    store.setItem(AFFORDABILITY_STORAGE_KEY, JSON.stringify(profile));
+    store.setItem(affordabilityKey(clientId), JSON.stringify(profile));
     return true;
   } catch {
     return false;

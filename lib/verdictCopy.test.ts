@@ -23,14 +23,14 @@ describe("why a Buy is capped", () => {
 
   test("gives the thin-valuation reason in the displayed words", () => {
     expect(verdictCapSentence({ isCapped: true, capReason: ASSESSMENT_CAP_REASON.low })).toBe(
-      "Shown as Investigate, not Buy. There is too little evidence for the home's value to say Buy.",
+      "Shown as Investigate, not Buy. There is too little evidence for the property's value to say Buy.",
     );
   });
 
   test("gives the sample-data reason, without blaming the valuation", () => {
     const sentence = verdictCapSentence({ isCapped: true, capReason: ASSESSMENT_CAP_REASON.sample });
 
-    expect(sentence).toBe("Shown as Investigate, not Buy. These are example figures, not a real home, so we can't say Buy.");
+    expect(sentence).toBe("Shown as Investigate, not Buy. These are example figures, not a real property, so we can't say Buy.");
     expect(sentence).not.toContain("too little");
   });
 
@@ -48,10 +48,10 @@ describe("why a Buy is capped", () => {
   });
 
   test("says that a verdict rests on a rent nobody gave", () => {
-    expect(startingRentSentence(2400)).toBe("This uses a starting rent of $2,400 a month, not this home's own. Enter the real rent before relying on it.");
+    expect(startingRentSentence(2400)).toBe("This uses a starting rent of $2,400 a month, not this property's own. Enter the real rent before relying on it.");
   });
 
   test("the legend line names both causes", () => {
-    expect(VERDICT_CAP_CAUSES).toBe("A Buy is shown as Investigate when there is too little evidence for the home's value, and whenever the figures are examples.");
+    expect(VERDICT_CAP_CAUSES).toBe("A Buy is shown as Investigate when there is too little evidence for the property's value, and whenever the figures are examples.");
   });
 });

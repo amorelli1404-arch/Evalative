@@ -1,15 +1,15 @@
 "use client";
 
-import { useRef, useState, type CSSProperties, type MouseEvent } from "react";
-import type { SampleDecision } from "../../lib/marketingSamples";
+import Link from "next/link";
+import { useRef, type CSSProperties } from "react";
+import { BOOK_DEMO, SEE_SAMPLE } from "../../lib/plan";
+import { AskLink } from "../assistant/AskButton";
 import { WORDMARK, WORDMARK_INK, WORDMARK_LETTERS } from "./brand/outlines";
 import CornerDetails from "./cover/CornerDetails";
 import DawnPhoto from "./cover/DawnPhoto";
 import SampleCard from "./cover/SampleCard";
 import { useCoverMotion } from "./cover/useCoverMotion";
 import DashboardLink from "./DashboardLink";
-import { OPEN_DASHBOARD, dashboardHref } from "./dashboard/links";
-import { isModifiedClick } from "./ProgressRail";
 import StageStrip from "./StageStrip";
 import { buttonProps } from "./ui";
 import "./cover/cover.css";
@@ -18,8 +18,9 @@ import "./cover/cover.css";
  * components/marketing/Hero.tsx
  *
  * The cover: Los Angeles at first light, with the team's name standing flat in
- * the open sky above the city, as wide as the page. One button with one quiet
- * link beside it, one glass card, two corner details.
+ * the open sky above the city, as wide as the page. One gold button (book a
+ * demo), the sample dashboard as an outlined one beside it, a quiet link to the
+ * site's helper, one glass card with the sample valuation, two corner details.
  *
  * Back to front, all in .cover-box (cover.css has the geometry):
  *   1. the photo; its sky runs out into the colour behind it (cover/DawnPhoto.tsx)
@@ -29,23 +30,30 @@ import "./cover/cover.css";
  * Everything is in the server's HTML; useCoverMotion only moves it.
  */
 
-export type HeroDecision = SampleDecision;
-
-const HEADLINE = ["Renovate, sell, rent or buy?", "We compare the costs,", "and show you the math."];
+const HEADLINE = ["Win the listing with", "a price you can defend."];
+const SUPPORT = "Turn comparable sales into a value range, three list prices and a presentation your client can follow.";
 
 const REST_SCRIPT = "document.documentElement.style.setProperty('--cover-rest',Math.min(0,innerHeight-document.getElementById('top').offsetHeight)+'px')";
 
-/** `onAsk`: hand the decision picked on the card over to the sample (chapter 02). */
-export default function Hero({ onAsk }: { onAsk: (decision: HeroDecision) => void }) {
-  const [decision, setDecision] = useState<HeroDecision>("rent_vs_buy");
+function Actions() {
+  const second = buttonProps("outlineDark");
+  return (
+    <p className="cover-actions">
+      <Link href={BOOK_DEMO.href} className={`${buttonProps("gold").className} cover-button`}>
+        <span>{BOOK_DEMO.label}</span>
+      </Link>
+      <DashboardLink href={SEE_SAMPLE.href} className={second.className} style={second.style}>
+        <span>{SEE_SAMPLE.label}</span>
+      </DashboardLink>
+      {/* Where the sample card stands in the corner; elsewhere the corner has a button of its own (Assistant.tsx). */}
+      <AskLink className="cover-link cover-ask" />
+    </p>
+  );
+}
+
+export default function Hero() {
   const rootRef = useRef<HTMLDivElement>(null);
   useCoverMotion(rootRef);
-
-  const ask = (e: MouseEvent) => {
-    if (isModifiedClick(e)) return;
-    e.preventDefault();
-    onAsk(decision);
-  };
 
   return (
     // The cover stays while the first chapter slides over it: .cover-act is one screen longer than the cover.
@@ -88,20 +96,13 @@ export default function Hero({ onAsk }: { onAsk: (decision: HeroDecision) => voi
                 <span key={line}>{line} </span>
               ))}
             </h1>
-            <p className="cover-actions">
-              <DashboardLink href={dashboardHref()} className={`${buttonProps("gold").className} cover-button`}>
-                <span>{OPEN_DASHBOARD}</span>
-              </DashboardLink>
-              {/* Without JS a link further down the page. */}
-              <a href={`/?decision=${decision}#demo`} className="cover-link" onClick={ask}>
-                See a sample answer
-              </a>
-            </p>
+            <p className="cover-support">{SUPPORT}</p>
+            <Actions />
           </div>
         </div>
 
         <div className="cover-card-slot">
-          <SampleCard decision={decision} onDecision={setDecision} />
+          <SampleCard />
         </div>
 
         <StageStrip />

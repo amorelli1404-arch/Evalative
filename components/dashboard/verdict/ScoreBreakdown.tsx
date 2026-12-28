@@ -64,14 +64,14 @@ export default function ScoreBreakdown({ metrics, className = "" }: { metrics: W
       <div className="mt-5">
         {evidence.isStartingPrice && (
           <p className="mb-4" style={{ ...TYPE.body, color: COLORS.ochre }}>
-            This scores the starting price of {formatCurrency(evidence.askingPrice)}, not this home. Enter the real price before relying on it.
+            This scores the starting price of {formatCurrency(evidence.askingPrice)}, not this property. Enter the real list price before relying on it.
           </p>
         )}
         <DecisionScale score={assessment.score} color={evidence.isStartingPrice ? COLORS.inkMuted : RATING_COPY[assessment.rating].color} />
       </div>
       <Disclosure summary="How the score is calculated">
         Each part earns points between a lowest and a highest mark: price vs. value from 15% above to 15% below the estimate (35 points),
-        yearly return on your cash from −6% to +10% a year (35 points), return before costs from 3% to 10% (30 points), {TOTAL_POINTS} in all. A factor
+        cash-on-cash return from −6% to +10% a year (35 points), gross yield from 3% to 10% (30 points), {TOTAL_POINTS} in all. A factor
         without data is left out and the rest rescaled to 100. {buy}+ reads as {VERDICT_WORD.buy}, {hold} to {buy - 1} as {VERDICT_WORD.hold},
         below {hold} as {VERDICT_WORD.avoid}. These bands are Evalative&apos;s own judgment, not a market standard. Change any figure and the
         score follows.

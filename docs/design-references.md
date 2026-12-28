@@ -26,15 +26,15 @@ Paths are inside `components/marketing/` unless they start with another folder.
 | 8.4 | [Olson Kundig](https://olsonkundig.com/) | Idea only | A still photograph and one sentence at a time. | "Independent by design": `independence/`, `independence.css` |
 | 8.0 | [Cover, process list](https://buildcover.com/) | Idea only | The steps stay together on the left, the current one at full strength; the picture on the right follows. | "How it works": `method/`, `method.css` |
 | 7.8 | [Luxury Presence, plans](https://www.luxurypresence.com/plans/) | Idea only | Plans without a glow and without a "most popular" badge: name, one line of purpose, limits. | Pricing: `PricingSection.tsx`, `pricing.css` |
-| 7.6 | [Homebound](https://www.homebound.com/) | Idea only | Four tall photographs of houses side by side; the chosen one opens, the others stay as strips. | "Choose your decision": `decisions/`, `decisions.css` |
+| 7.6 | [Homebound](https://www.homebound.com/) | Idea only | Four tall photographs of houses side by side; the chosen one opens, the others stay as strips. | No longer used: the part it was built for has left the homepage |
 | 7.5 | [Luxury Presence, home page](https://www.luxurypresence.com/) | Idea only | Warm black and gold on full-width pictures, darkened only where the words stand. | The colours in `evening.css` |
 | 7.3 | [Animations for Sticky Sections](https://github.com/codrops/StickySections), Codrops | MIT | The section stays and darkens while the next one slides over it. Tied to the scroll, so it runs backwards too. | The cover and the first chapter: `cover/useCoverMotion.ts` |
 | 6.9 | [Domain Money](https://www.domainmoney.com/) | Idea only | One claim, one figure, and the working right beside it. | The sample dashboard: `dashboard/DashboardSample.tsx` |
-| 6.2 | [Accordion Gallery](https://www.reactbits.dev/components/accordion-gallery), React Bits | MIT + Commons Clause | How wide the open photo is against the closed ones, and an opening of about 0.65 s. | `decisions/DecisionGallery.tsx` |
+| 6.2 | [Accordion Gallery](https://www.reactbits.dev/components/accordion-gallery), React Bits | MIT + Commons Clause | How wide the open photo is against the closed ones, and an opening of about 0.65 s. | No longer used, as above |
 | 7.0 | [Fogo Island Inn, footer](https://fogoislandinn.ca/) | Idea only | One building with its lights on in a photograph at nightfall, and the footer's text straight on the picture. Ours keeps the small print on the dark water, where it can be read. | The last page: `closing/LastPage.tsx`, `closing/last-page.css` |
 | 6.2 | [Footer 16 and 27](https://github.com/WatermelonCorp/watermellon-registry), Watermelon UI | MIT | A photograph at the end of the page, and the links quietly on it. | The last page: `closing/LastPage.tsx` |
 | 6.0 | [Primora](https://primora.xyz/) (found in the Osmo showcase) | Idea only | Open columns between hairlines on one baseline, instead of three boxes. | Pricing: `pricing.css` |
-| 6.0 | [Savvy Wealth, independence](https://www.savvywealth.com/independence) | Idea only | A sober comparison table with its own column only a shade lighter, and no red crosses. | `ComparisonMatrix.tsx` |
+| 6.0 | [Savvy Wealth, independence](https://www.savvywealth.com/independence) | Idea only | A sober comparison table with its own column only a shade lighter, and no red crosses. | No longer used: the comparison table has left the homepage |
 
 ## Pointer, menu and movement
 
@@ -63,7 +63,7 @@ All 825 designs in the [MotionSites](https://motionsites.ai) library were looked
 | 8.8 | [Halden](https://motionsites.ai/?prompt=atlas-nav) | One sheet serves the whole menu: it travels to the next item and takes its size while the content moves on; the photo follows the row one points at. | Built: `Header.tsx`, `nav.css` |
 | 8.3 | [Cumulus](https://motionsites.ai/?prompt=nimbus-pricing), premium | Prices as open type on hairlines, one line on who each plan is for. | Built: `PricingSection.tsx`, `pricing.css` |
 | 8.0 | [Solarly](https://motionsites.ai/?prompt=lumen-roof-hero) | A two-part switch under one house, each half with its own answer. | Not built: we have no honest before-and-after photo |
-| 8.0 | [Lume](https://motionsites.ai/?prompt=pet-diagnostics) | Our column of the comparison is one raised strip from head to last row. | Built: `ComparisonMatrix.tsx`, `independence.css` |
+| 8.0 | [Lume](https://motionsites.ai/?prompt=pet-diagnostics) | Our column of the comparison is one raised strip from head to last row. | No longer used: the comparison table has left the homepage |
 | 7.7 | [Aeris](https://motionsites.ai/?prompt=infinity-zoom) | A small card names the room that comes next. | Not built: beside the open room one already sees the next one |
 | 7.5 | [Driftbar](https://motionsites.ai/?prompt=macos-widget) | The large name sinks into the haze. | Built: the feet of the cover's name take the colour of the horizon, `Hero.tsx`, `cover/cover.css` |
 | 7.5 | [Cutora](https://motionsites.ai/?prompt=cutora) | A city at golden hour, one calm sheet with the form. | Built, with the city at night: `page/about/AuthPage.tsx`, `page/auth.css` |
@@ -73,7 +73,7 @@ All 825 designs in the [MotionSites](https://motionsites.ai) library were looked
 
 | Score | Reference | Licence | What we took | Where it is |
 |---|---|---|---|---|
-| | [Pause, Stop, Hide (WCAG 2.2.2)](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html), W3C WAI | W3C document: requirement cited | What moves by itself ends within five seconds. | Nothing goes on by itself: the photo in the flight's button moves only under the pointer or with the scroll (`flight/FlightButton.tsx`) |
+| | [Pause, Stop, Hide (WCAG 2.2.2)](https://www.w3.org/WAI/WCAG22/Understanding/pause-stop-hide.html), W3C WAI | W3C document: requirement cited | What moves by itself ends within five seconds. | Nothing goes on by itself: what moves follows the pointer, the scroll or a press |
 | | [Responsive design for motion: five vestibular triggers](https://webkit.org/blog/7551/responsive-design-for-motion/), WebKit blog | Not stated: guidance only | With reduced motion: no zoom, spin, parallax or tilt; colour and content stay. | `html.motion-ok` rules everywhere |
 | | [Tabs pattern, WAI-ARIA Authoring Practices](https://www.w3.org/WAI/ARIA/apg/patterns/tabs/) | W3C Software License | Arrow keys, roles and focus for tabs. | The tabs of the sample dashboard: `dashboard/Tabs.tsx` |
 | | [Design engineering rules by Emil Kowalski](https://aiforui.dev/skills/emil-design-eng) | Not stated: guidance only | Under 300 ms for controls, strong ease-out, nothing grows from zero, hover only with a mouse. | `--ease-enter`, `--ease-ui` and the timings of all controls |

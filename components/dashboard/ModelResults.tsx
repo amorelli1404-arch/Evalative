@@ -67,13 +67,13 @@ function KeyResults({ metrics }: { metrics: WorkspaceMetrics }) {
   const breakEvenPrice = breakEvenPriceSentence(breakEvenSalePrice(baseCase, assumptions.sellingCostPercent), hold);
   return (
     <dl className="mt-4">
-      <ResultRow label="Expected profit" detail={`If sold after ${hold}, before tax`} tone={signTone(baseCase.netProfit)}>
+      <ResultRow label="Projected profit" detail={`If sold after ${hold}, before tax`} tone={signTone(baseCase.netProfit)}>
         <ChangingFigure value={baseCase.netProfit} format={formatSignedCurrency} />
       </ResultRow>
-      <ResultRow label="Cash you put in" detail="Down payment, closing costs and renovation">
+      <ResultRow label="Cash invested" detail="Down payment, closing costs and renovation">
         <ChangingFigure value={baseCase.totalCashInvested} format={formatCurrency} />
       </ResultRow>
-      <ResultRow label="When a sale gets your money back" detail={later === null ? breakEvenPrice : `After you plan to sell. ${breakEvenPrice}`}>
+      <ResultRow label="Break-even sale year" detail={later === null ? breakEvenPrice : `After the planned sale. ${breakEvenPrice}`}>
         <BreakEvenYear inHold={inHold} later={later} />
       </ResultRow>
     </dl>
@@ -86,18 +86,18 @@ function MoreResults({ metrics }: { metrics: WorkspaceMetrics }) {
   const { baseCase, yields } = metrics;
   return (
     <>
-      <p className="mt-1" style={{ ...TYPE.caption, fontWeight: 600, color: COLORS.ink }}>Return on the money you put in</p>
+      <p className="mt-1" style={{ ...TYPE.caption, fontWeight: 600, color: COLORS.ink }}>Return on the cash invested</p>
       <StatRow label={`Total over ${yearCount(assumptions.holdingYears)}`} value={formatSignedPercent(baseCase.roiPercent)} color={TONE[signTone(baseCase.roiPercent ?? 0)].fg} />
       {baseCase.cashAddedLater > 0 && (
         <p style={{ ...TYPE.source, color: COLORS.inkMuted }}>
-          Counts the {formatCurrency(baseCase.totalCashInvested)} at the start and the {formatCurrency(baseCase.cashAddedLater)} you would add along the way to cover the costs.
+          Counts the {formatCurrency(baseCase.totalCashInvested)} at the start and the {formatCurrency(baseCase.cashAddedLater)} added along the way to cover the costs.
         </p>
       )}
-      <StatRow label="First year" value={formatSignedPercent(baseCase.cashOnCashReturnPercent)} color={TONE[signTone(baseCase.cashOnCashReturnPercent ?? 0)].fg} />
+      <StatRow label="First year (cash-on-cash)" value={formatSignedPercent(baseCase.cashOnCashReturnPercent)} color={TONE[signTone(baseCase.cashOnCashReturnPercent ?? 0)].fg} />
       <p className="mt-3" style={{ ...TYPE.caption, fontWeight: 600, color: COLORS.ink }}>Rent against the price</p>
-      <StatRow label="Return before costs" value={formatPercent(yields.grossYieldPercent)} />
-      <StatRow label="Return after costs" value={formatPercent(yields.netYieldPercent)} />
-      <StatRow label="Years for rent to pay you back" value={formatPayback(baseCase.breakevenYears)} />
+      <StatRow label="Gross yield" value={formatPercent(yields.grossYieldPercent)} />
+      <StatRow label="Net yield" value={formatPercent(yields.netYieldPercent)} />
+      <StatRow label="Payback from rent" value={formatPayback(baseCase.breakevenYears)} />
       <p className="mt-3">
         Cash flow, yields and payback use the first year&apos;s figures. Break-even counts selling costs, the loan and the cash
         flow up to the sale. All of it follows from your figures.
@@ -112,7 +112,7 @@ export default function ModelResults({ metrics, footer }: { metrics: WorkspaceMe
   const { baseCase } = metrics;
   return (
     <Card titleId="model-results-title" title="Results" tag="Estimate">
-      <p style={{ ...TYPE.fieldLabel, fontWeight: 500, color: COLORS.inkMuted }}>Money left each month, after the mortgage</p>
+      <p style={{ ...TYPE.fieldLabel, fontWeight: 500, color: COLORS.inkMuted }}>Monthly cash flow, after the mortgage</p>
       <p className="mt-1" style={{ ...TYPE.heroFigure, color: TONE[signTone(baseCase.monthlyCashFlow)].fg }}>
         <ChangingFigure value={baseCase.monthlyCashFlow} format={formatSignedCurrency} />
       </p>
@@ -130,6 +130,6 @@ export default function ModelResults({ metrics, footer }: { metrics: WorkspaceMe
 
 /** Reads the headline results out once the inputs have rested. Silent until something changes. */
 export function ResultAnnouncement({ output, holdingYears }: { output: InvestmentScenarioOutput; holdingYears: number }) {
-  const sentence = `Monthly cash flow: ${formatSignedCurrency(output.monthlyCashFlow)}. Expected profit if sold after ${yearCount(holdingYears)}: ${formatSignedCurrency(output.netProfit)}. Return on all the money you put in: ${formatSignedPercent(output.roiPercent)}.`;
+  const sentence = `Monthly cash flow: ${formatSignedCurrency(output.monthlyCashFlow)}. Projected profit if sold after ${yearCount(holdingYears)}: ${formatSignedCurrency(output.netProfit)}. Return on all the cash invested: ${formatSignedPercent(output.roiPercent)}.`;
   return <p role="status" aria-live="polite" className="sr-only no-print">{useDebouncedValue(sentence, ANNOUNCE_DELAY_MS)}</p>;
 }

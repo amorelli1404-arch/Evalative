@@ -119,23 +119,18 @@ for (const reducedMotion of ["no-preference", "reduce"] as const) {
 test("a footer link to a place on the page takes the keyboard there", async ({ page }, info) => {
   test.skip(info.project.name.startsWith("webkit"), "Tab skips links in WebKit");
   await page.goto("/", { waitUntil: "load" });
-  const links = page.locator(".last nav a[href^='/#']");
-  for (const [name, target] of [["Pricing", "pricing"], ["How it works", "how-it-works"], ["What you can do today", "works-today"]]) {
-    const link = links.filter({ hasText: name });
-    await link.focus();
-    await page.keyboard.press("Enter");
-    const inside = () => page.evaluate((id) => Boolean(document.activeElement?.id === `${id}-title` || document.activeElement?.closest(`#${id}`)), target);
-    await expect.poll(inside, { message: name, timeout: 15_000 }).toBe(true);
-    await expect(page.locator(`#${target}`)).toBeInViewport();
-  }
+  await page.locator("#site-links").getByRole("link", { name: "How it works" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.locator("#how-it-works-title")).toBeFocused({ timeout: 15_000 });
+  await expect(page.locator("#how-it-works")).toBeInViewport();
 });
 
-test("it says that the house is not the sample home, and its button opens the dashboard", async ({ page }) => {
+test("it names the place in its photo, and its second button opens the sample dashboard", async ({ page }) => {
   await page.goto("/", { waitUntil: "load" });
   await toLast(page);
-  await expect(page.locator(".last__ask")).toContainText("Photo: Essex, Massachusetts, not the sample home");
-  await page.locator(".last__ask").getByRole("link", { name: "Open the dashboard" }).click();
-  await expect(page).toHaveURL(/\/demo-dashboard-max\?view=capital_decision/);
+  await expect(page.locator(".last__ask")).toContainText("Photo: Essex, Massachusetts");
+  await page.locator(".last__ask").getByRole("link", { name: "See the sample dashboard" }).click();
+  await expect(page).toHaveURL(/\/sample-dashboard$/);
 });
 
 test("the photo is there when one arrives", async ({ page }, info) => {

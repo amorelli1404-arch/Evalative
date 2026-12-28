@@ -43,7 +43,7 @@ interface ComparableSalesMapProps {
   onSelect?: (id: string) => void;
   /** What the marker in the middle is. Say so when it is a demo location. */
   subjectLabel?: string;
-  /** Opens zoomed to every listing instead of at one fixed distance around the home. */
+  /** Opens zoomed to every listing instead of at one fixed distance around the property. */
   isFitted?: boolean;
 }
 
@@ -59,7 +59,7 @@ interface PlacedListing {
 }
 
 const DEFAULT_ZOOM = 13;
-/** Close enough to tell two listings on one street apart, far enough to keep the neighborhood in view. */
+/** Close enough to tell two listings on one street apart, far enough to keep the area in view. */
 const FITTED_MAX_ZOOM = 15;
 const FITTED_PADDING: Position = [44, 44];
 const MARK_PX = { home: 30, listing: 20, selected: 30 } as const;
@@ -197,7 +197,7 @@ function ListingMarker({ listing, state, size, canAnimate, onSelect }: ListingMa
 }
 
 export default function ComparableSalesMap({
-  subjectLatitude, subjectLongitude, saleComparables, rentalComparables, height = 360, selectedId = null, onSelect, subjectLabel = "Your property", isCompact = false, isFitted = false,
+  subjectLatitude, subjectLongitude, saleComparables, rentalComparables, height = 360, selectedId = null, onSelect, subjectLabel = "This property", isCompact = false, isFitted = false,
 }: ComparableSalesMapProps) {
   const listings = placeListings(saleComparables, rentalComparables);
   const selected = listings.find((listing) => listing.id === selectedId);

@@ -60,7 +60,7 @@ function dollars(value: number): string {
 function collectFactors(input: RiskGradeInput): RiskFactor[] {
   const factors: RiskFactor[] = [];
   if (input.monthlyCashFlow < 0) {
-    factors.push({ id: "cash_flow", points: 2, text: `Rent falls ${dollars(input.monthlyCashFlow)} a month short of the costs, so you would add your own money.` });
+    factors.push({ id: "cash_flow", points: 2, text: `Rent falls ${dollars(input.monthlyCashFlow)} a month short of the costs, so the owner would add money.` });
   }
   if (input.dscr !== null && input.dscr < RISK_LIMITS.dscrCovering) {
     factors.push({ id: "debt_cover", points: 2, text: `Net income covers ${input.dscr.toFixed(2)}x the mortgage payments, less than the payments themselves.` });
@@ -69,15 +69,15 @@ function collectFactors(input: RiskGradeInput): RiskFactor[] {
   }
   const gap = input.priceAboveValuePercent;
   if (gap !== null && gap > RISK_LIMITS.priceGapLarge) {
-    factors.push({ id: "price_gap", points: 2, text: `The asking price is ${gap.toFixed(1)}% above the estimated value.` });
+    factors.push({ id: "price_gap", points: 2, text: `The list price is ${gap.toFixed(1)}% above the estimated value.` });
   } else if (gap !== null && gap > RISK_LIMITS.priceGapNotable) {
-    factors.push({ id: "price_gap", points: 1, text: `The asking price is ${gap.toFixed(1)}% above the estimated value.` });
+    factors.push({ id: "price_gap", points: 1, text: `The list price is ${gap.toFixed(1)}% above the estimated value.` });
   }
   const ltv = input.loanToValuePercent;
   if (ltv !== null && ltv > RISK_LIMITS.loanToValueVeryHigh) {
-    factors.push({ id: "leverage", points: 2, text: `The loan is ${Math.round(ltv)}% of the price, so a small fall in value would leave you owning nothing.` });
+    factors.push({ id: "leverage", points: 2, text: `The loan is ${Math.round(ltv)}% of the price, so a small fall in value would wipe out the equity.` });
   } else if (ltv !== null && ltv > RISK_LIMITS.loanToValueHigh) {
-    factors.push({ id: "leverage", points: 1, text: `The loan is ${Math.round(ltv)}% of the price, so only a small part of the home is yours.` });
+    factors.push({ id: "leverage", points: 1, text: `The loan is ${Math.round(ltv)}% of the price, so the equity is thin.` });
   }
   if (input.vacancyPercent <= 0) {
     factors.push({ id: "vacancy", points: 1, text: "No empty months are counted, so the figures assume a tenant all year." });

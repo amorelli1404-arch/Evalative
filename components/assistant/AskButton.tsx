@@ -3,9 +3,8 @@
 /**
  * components/assistant/AskButton.tsx
  *
- * The two quiet ways into the assistant that stand in a page: a link under the
- * homepage's questions, which without JS leads to the FAQ, and a button in the
- * dashboard's top bar.
+ * The quiet way into the assistant that stands in a page: a link on the
+ * cover, which without JS leads to the FAQ.
  */
 
 import { useEffect, useState, type KeyboardEvent, type MouseEvent } from "react";
@@ -39,14 +38,5 @@ export function AskLink({ className }: { className: string }) {
     <a href="/faq" className={className} {...(isButton ? { role: "button", "aria-haspopup": "dialog" as const } : {})} {...WARMING} onClick={onClick} onKeyDown={onKeyDown}>
       Ask a question
     </a>
-  );
-}
-
-export function AskBarButton({ className }: { className: string }) {
-  return (
-    <button type="button" className={className} aria-label="Ask a question" aria-haspopup="dialog" {...WARMING} onClick={(event) => openAssistant(event.currentTarget)}>
-      <AskIcon />
-      <span>Ask</span>
-    </button>
   );
 }

@@ -85,7 +85,7 @@ export function AddPropertyAlert({ isConnected, address, isSaving, onInvalid, on
     onAdd(type, value);
   };
   return (
-    <Card titleId="add-market-alert-title" title="Market alert for your connected property" description={isConnected ? address : undefined}>
+    <Card titleId="add-market-alert-title" title="Market alert for the open property" description={isConnected ? address : undefined}>
       {isConnected ? (
         <FormFrame isSaving={isSaving} onSubmit={submit}>
           <Labeled label="What to watch">
@@ -97,7 +97,7 @@ export function AddPropertyAlert({ isConnected, address, isSaving, onInvalid, on
           <PercentField label="Change, % or more" step={0.1} value={threshold} onChange={setThreshold} />
         </FormFrame>
       ) : (
-        <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>{canConnect ? "Connect a property first, under My Properties." : "Market alerts follow a home added by address."}</p>
+        <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>{canConnect ? "Connect a property first, under All properties." : "Market alerts follow a property added by address."}</p>
       )}
     </Card>
   );

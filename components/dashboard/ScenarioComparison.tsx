@@ -26,6 +26,7 @@ import {
   type ScenarioMetric,
 } from "../../lib/scenarioCompare";
 import { useAssumptions } from "./AssumptionsContext";
+import { useIsShared } from "./agency/AgencyAccountProvider";
 import { Card } from "./cards";
 import { useInputProvenance } from "./Lever";
 import SaveScenarioForm from "./SaveScenarioForm";
@@ -42,7 +43,7 @@ interface InputSource {
 }
 
 function inputSources(isSampleHome: boolean): InputSource[] {
-  const untouched = isSampleHome ? { title: "Sample data", description: "Made up for the sample home, and not changed by you yet." } : { title: "Estimates", description: PROVENANCE_DESCRIPTION["model estimate"] };
+  const untouched = isSampleHome ? { title: "Sample data", description: "Made up for the sample property, and not changed by you yet." } : { title: "Estimates", description: PROVENANCE_DESCRIPTION["model estimate"] };
   return [
     { key: "market data", title: "External data", description: PROVENANCE_DESCRIPTION["market data"] },
     { key: "model estimate", ...untouched },
@@ -89,7 +90,7 @@ function ChangedInputs({ column, onLoad, onRemove }: { column: ScenarioColumn; o
         </span>
       </div>
       {column.changedInputs.length === 0 ? (
-        <p className="mt-1 text-[14px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>The same as your figures now.</p>
+        <p className="mt-1 text-[14px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>The same as the current figures.</p>
       ) : (
         <ul className="mt-2 flex flex-wrap gap-x-6 gap-y-1 text-[14px]" style={{ fontFamily: FONT_FAMILY.body, color: COLORS.inkMuted }}>
           {column.changedInputs.map((input) => (
@@ -138,6 +139,7 @@ function InputSources() {
 }
 
 export default function ScenarioComparison({ saved }: { saved: SavedScenarios }) {
+  const isShared = useIsShared();
   const { assumptions, applyAssumptions } = useAssumptions();
   const { scenarios, save, remove, storageWarning } = saved;
   const columns = buildScenarioComparison(assumptions, scenarios);
@@ -161,7 +163,7 @@ export default function ScenarioComparison({ saved }: { saved: SavedScenarios })
     <Card
       titleId="scenario-comparison-title"
       title="Compare plans side by side"
-      description={`Save the numbers as they stand, change something, and the saved version stays here to compare against. Up to ${MAX_SCENARIOS} per property, kept in this browser.`}
+      description={`Save the numbers as they stand, change something, and the saved version stays here to compare against. Up to ${MAX_SCENARIOS} per property, ${isShared ? "shared with your team" : "kept in this browser"}.`}
     >
       <SaveScenarioForm id={SAVE_CURRENT_FIELD_ID} label="Save these figures as" placeholder="e.g. 30% down payment" onSave={(name) => save(name, assumptions)} />
       {storageWarning && <p role="alert" className="mb-4" style={{ ...TYPE.caption, color: COLORS.ochre }}>{storageWarning}</p>}
@@ -173,7 +175,7 @@ export default function ScenarioComparison({ saved }: { saved: SavedScenarios })
       ) : (
         <div className="mt-2">
           <DataTable
-            caption="Saved plans compared with your figures now"
+            caption="Saved plans compared with the current figures"
             columns={tableColumns}
             rows={SCENARIO_METRICS}
             rowKey={(metric) => metric.key}

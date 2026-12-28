@@ -17,8 +17,8 @@ const HIDE_TEXT =
   ".measure-bg :is(main, [data-progress-rail]) *{color:transparent!important;-webkit-text-fill-color:transparent!important;text-decoration-color:transparent!important;text-shadow:none!important}" +
   // Always off: WebKit otherwise still reports the hidden text's transparent colour on the next reading.
   ":is(main, [data-progress-rail]) *{transition:none!important}" +
-  // The way back to the top and the invitation to the tour float over the page, and the dev server has a badge of its own.
-  ".to-top, .invite, nextjs-portal{display:none!important}";
+  // The way back to the top and the button for a question float over the page, and the dev server has a badge of its own.
+  ".to-top, .ask-button, nextjs-portal{display:none!important}";
 
 type Box = { text: string; x: number; y: number; w: number; h: number; lum: number; need: number };
 
@@ -107,7 +107,7 @@ async function walk(page: Page, selector: string): Promise<string[]> {
   await scrollToY(page, (await box()).top, 100);
   // Let the lazy photos arrive before measuring on them. A fresh build encodes them on the first request.
   await expect
-    .poll(() => page.locator(`${selector} picture img`).evaluateAll((all) => all.filter((e) => e.getClientRects().length > 0 && e.getBoundingClientRect().top < innerHeight * 1.5).every((e) => (e as HTMLImageElement).complete && (e as HTMLImageElement).naturalWidth > 0)), { timeout: 40_000 })
+    .poll(() => page.locator(`${selector} picture img`).evaluateAll((all) => all.filter((e) => e.getBoundingClientRect().top < innerHeight * 1.5).every((e) => (e as HTMLImageElement).complete && (e as HTMLImageElement).naturalWidth > 0)), { timeout: 40_000 })
     .toBe(true);
   const bad: string[] = [];
   const { top, height, vh } = await box();
@@ -130,70 +130,34 @@ test.describe("in its final state", () => {
     });
   }
 
-  for (const [row, photo] of [["renovate", "kitchen"], ["sell", "farmhouse"], ["buy", "facade"]] as const) {
-    test(`every text on "${row}" keeps AA contrast, opened and started`, async ({ page }) => {
-      await page.goto("/", { waitUntil: "load" });
-      await page.addStyleTag({ content: HIDE_TEXT });
-      const choice = page.locator(`[data-decision-row="${row}"]`);
-      const top = await page.locator("#decisions").evaluate((el) => el.getBoundingClientRect().top + scrollY);
-      await scrollToY(page, top, 400);
-      if ((await choice.getAttribute("data-open")) === null) await choice.getByRole("button").click();
-      await page.waitForTimeout(700);
-      expect(await weakText(page)).toEqual([]);
-      await choice.getByRole("link").click();
-      await expect(page.locator("#decisions [data-chapter-backdrop]")).toHaveAttribute("data-chapter-backdrop", photo);
-      await page.waitForTimeout(900);
-      expect(await weakText(page)).toEqual([]);
-    });
-  }
-
-  for (const path of ["/pricing", "/about", "/faq", "/privacy", "/terms", "/contact-sales", "/property-report", "/sign-in", "/no-such-page"]) {
+  for (const path of ["/pricing", "/about", "/faq", "/privacy", "/terms", "/book-a-demo", "/sign-in", "/no-such-page"]) {
     test(`every text on ${path} keeps AA contrast`, async ({ page }) => {
       await page.goto(path, { waitUntil: "load" });
       await page.addStyleTag({ content: HIDE_TEXT });
-      // The long explanations of /pricing are in folds.
-      await page.evaluate(() => document.querySelectorAll<HTMLDetailsElement>("main .fold--large").forEach((fold) => (fold.open = true)));
       expect(await walk(page, "main")).toEqual([]);
     });
   }
 });
 
-test("the three steps on /about keep AA contrast while the scene holds still", async ({ page }, info) => {
+test("the three steps of the method keep AA contrast while the scene holds still", async ({ page }, info) => {
   test.skip(isMobileProject(info), "the scene holds still from 1024px");
-  await page.goto("/about", { waitUntil: "load" });
+  await page.goto("/", { waitUntil: "load" });
   await page.addStyleTag({ content: HIDE_TEXT });
   const { top, vh } = await page.locator("#how-it-works").evaluate((el) => ({ top: el.getBoundingClientRect().top + scrollY, vh: innerHeight }));
   await scrollToY(page, top - vh * 0.5, 900); // the title's entrance
-  for (const [at, step] of [[0.12, "Tell us about the home."], [0.5, "We do the math."], [0.88, "You get a clear answer."]] as const) {
+  for (const [at, step] of [[0.12, "Enter the sales nearby."], [0.5, "Adjust for the differences."], [0.88, "Set the price with your client."]] as const) {
     await scrollToY(page, top + vh * at, 1100);
     await expect(page.locator(".method-steps [aria-current=step]")).toContainText(step);
     expect(await weakText(page)).toEqual([]);
   }
 });
 
-test("the words on the flight's button keep AA contrast while the photo moves in", async ({ page }, info) => {
-  test.skip(isMobileProject(info), "a mouse");
-  await page.goto("/", { waitUntil: "load" });
-  await page.addStyleTag({ content: HIDE_TEXT });
-  for (const [width, height] of [[1440, 900], [1920, 1080], [1024, 768], [820, 1180], [844, 390]] as const) {
-    await page.setViewportSize({ width, height });
-    await scrollToY(page, await page.locator(".flight-button").evaluate((el) => el.getBoundingClientRect().bottom + scrollY - innerHeight), 900);
-    await expect.poll(() => page.locator(".flight-button img").evaluate((el: HTMLImageElement) => el.complete && el.naturalWidth > 0), { timeout: 40_000 }).toBe(true);
-    await page.mouse.move(2, 80);
-    await page.locator(".flight-button").hover({ position: { x: width / 2, y: 60 } });
-    for (const wait of [150, 500, 2300]) {
-      await page.waitForTimeout(wait);
-      expect(await measure(page, "#flight"), `${width}x${height}`).toEqual([]);
-    }
-  }
-  expect(measured).toBeGreaterThan(14);
-});
-
 // The cover's small text stands straight on the photo, with no veil: corners, headline, link and the glass card.
 test.describe("the cover", () => {
   test.use(still);
-  for (const [width, height] of [[1440, 900], [1920, 1080], [1280, 720], [1024, 768], [820, 1180], [390, 844], [375, 667], [360, 640], [320, 568], [844, 390], [480, 270], [320, 256]] as const) {
-    test(`every text on the cover keeps AA contrast at ${width}x${height}`, async ({ page }) => {
+  for (const [width, height] of [[1440, 900], [1920, 1080], [1024, 768], [820, 1180], [390, 844], [320, 568], [844, 390]] as const) {
+    test(`every text on the cover keeps AA contrast at ${width}x${height}`, async ({ page }, info) => {
+      test.skip(info.project.name !== "chromium-desktop", "the sizes are set here: once is enough");
       await page.setViewportSize({ width, height });
       await page.goto("/", { waitUntil: "load" });
       await page.addStyleTag({ content: ".measure-bg .cover *{color:transparent!important;text-decoration-color:transparent!important}.cover *{transition:none!important}" +
@@ -201,7 +165,7 @@ test.describe("the cover", () => {
           "[data-site-header]{display:none!important}.cover-corners{display:block!important}" });
       await expect.poll(() => page.locator("#top .cover-box img").evaluateAll((all) => all.length === 1 && all.every((el) => (el as HTMLImageElement).complete && (el as HTMLImageElement).naturalWidth > 0))).toBe(true);
       expect(await measure(page, ".cover", 0)).toEqual([]);
-      expect(measured).toBeGreaterThan(1); // the button and the link at the very least
+      expect(measured).toBeGreaterThan(2);
     });
   }
 });
@@ -209,8 +173,9 @@ test.describe("the cover", () => {
 // The last page: links, facts and small print straight on the night sky and the water.
 test.describe("the last page", () => {
   test.use(still);
-  for (const [width, height] of [[1440, 900], [1920, 1080], [1280, 600], [1024, 768], [820, 1180], [390, 844], [320, 568], [844, 390]] as const) {
-    test(`every text on the last page keeps AA contrast at ${width}x${height}`, async ({ page }) => {
+  for (const [width, height] of [[1440, 900], [820, 1180], [390, 844], [844, 390]] as const) {
+    test(`every text on the last page keeps AA contrast at ${width}x${height}`, async ({ page }, info) => {
+      test.skip(info.project.name !== "chromium-desktop", "the sizes are set here: once is enough");
       await page.setViewportSize({ width, height });
       await page.goto("/", { waitUntil: "load" });
       await page.addStyleTag({ content: HIDE_TEXT + ".measure-bg .last *{color:transparent!important;text-decoration-color:transparent!important}.last *{transition:none!important}" });

@@ -3,7 +3,7 @@
 /**
  * components/dashboard/monitoring/useRecordEnteredValues.ts
  *
- * Keeps the prices the user saves for homes in this browser, so a later
+ * Keeps the prices saved for the properties in this browser, so a later
  * visit can show how they changed (rules in lib/monitoring.ts). Mount it once
  * in the workspace shell: a price saved from any view is then recorded.
  */

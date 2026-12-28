@@ -5,7 +5,7 @@
  *
  * The two trends drawn from the market-intelligence response: the state's
  * house price index, in a card that names the state as the area it covers,
- * and this home's own rent estimate over time.
+ * and this property's own rent estimate over time.
  */
 
 import { seriesChange } from "../../lib/chartScale";
@@ -58,7 +58,7 @@ export function PriceTrendPanel({ trend, isDemo = false, finding = null }: Price
     <Card
       titleId="state-prices-title"
       title={`House prices across ${isDemo ? "the state" : trend.state}`}
-      description="A state-wide index, quarter by quarter. It is not a figure for this neighborhood."
+      description="A state-wide index, quarter by quarter. It is not a figure for this area."
       action={<ScopeTag>Whole state</ScopeTag>}
     >
       <div className={finding ? "grid gap-6 xl:grid-cols-12" : undefined}>
@@ -78,7 +78,7 @@ export function PriceTrendPanel({ trend, isDemo = false, finding = null }: Price
         className="mt-3"
         source="FHFA House Price Index"
         asOf={trend.points.length > 0 ? trend.points[trend.points.length - 1].quarter_end : null}
-        limitation="It covers a whole state, not this neighborhood or ZIP code, and it is an index: read the movement, not the number as a price"
+        limitation="It covers a whole state, not this area or ZIP code, and it is an index: read the movement, not the number as a price"
         isDemo={isDemo}
       />
     </Card>

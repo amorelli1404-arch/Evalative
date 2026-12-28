@@ -26,7 +26,7 @@ import { ownDraftStore, useWorkspace } from "../workspace/WorkspaceProvider";
 const PARSE_OPTIONS = { limits: ASSUMPTION_FIELDS };
 const NO_WORK: FeedWork = { scenarios: [], renovationPlans: [], reports: [] };
 
-/** The selling costs a home would show if it were opened. */
+/** The selling costs a property would show if it were opened. */
 function storedSellingCostPercent(propertyId: string): number {
   if (!isLocalId(propertyId)) return assumptionsForProperty(browserStore, propertyId, PARSE_OPTIONS).sellingCostPercent;
   const own = readLocalProperties(browserStore, PARSE_OPTIONS).find((property) => property.id === propertyId);

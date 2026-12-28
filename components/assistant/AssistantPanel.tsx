@@ -24,7 +24,6 @@ export interface AssistantPanelProps {
 }
 
 const WALK: readonly TopicLink[] = [{ label: "Show me around", act: "walk" }];
-const GUIDE: readonly TopicLink[] = [{ label: "Show me around", act: "guide" }];
 
 function Questions({ topics, onPick }: { topics: readonly Topic[]; onPick: (topic: Topic) => void }) {
   return (
@@ -75,6 +74,7 @@ export default function AssistantPanel({ pathname, onClose, onWalk }: AssistantP
   const log = useRef<HTMLDivElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const isPhone = useSheet(panel);
+  const isInDashboard = isDashboard(pathname);
 
   // A finger gets the window first: the keyboard on the screen would cover half of it.
   useEffect(() => {
@@ -134,7 +134,7 @@ export default function AssistantPanel({ pathname, onClose, onWalk }: AssistantP
       <div className="ask-panel__head">
         <div>
           <h2 id={`${id}-title`}>Ask a question</h2>
-          <p id={`${id}-note`}>Ready answers from our own pages. No AI.</p>
+          <p id={`${id}-note`}>Ready answers from our own pages.</p>
         </div>
         <button type="button" className="ask-close" aria-label="Close" onClick={() => onClose(true)}>
           <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" strokeLinecap="round">
@@ -149,7 +149,7 @@ export default function AssistantPanel({ pathname, onClose, onWalk }: AssistantP
             {GROUPS_IN_ORDER.map((group) => (
               <details key={group}>
                 <summary>{GROUP_LABELS[group]}</summary>
-                <Questions topics={TOPICS.filter((topic) => topic.group === group)} onPick={pick} />
+                <Questions topics={TOPICS.filter((topic) => topic.group === group && (!isInDashboard || !topic.isPublicOnly))} onPick={pick} />
               </details>
             ))}
           </div>
@@ -157,7 +157,8 @@ export default function AssistantPanel({ pathname, onClose, onWalk }: AssistantP
           <>
             {turns.length === 0 && (
               <div className="ask-start">
-                <TopicLinks links={isDashboard(pathname) ? GUIDE : WALK} pathname={pathname} onWalk={onWalk} onLeave={leave} />
+                {/* The walk is through the homepage: from a dashboard it would lead away from the work. */}
+                {!isInDashboard && <TopicLinks links={WALK} pathname={pathname} onWalk={onWalk} onLeave={leave} />}
                 <p className="ask-label">Common questions</p>
                 <Questions topics={startersFor(pathname)} onPick={pick} />
               </div>

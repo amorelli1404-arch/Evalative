@@ -115,13 +115,9 @@ const VACANCY: Market = { name: "Empty months", unit: "percent", read: (a) => a.
 const RENT_VS_BUY: readonly Market[] = [GROWTH, { ...RENT, ...CHECK.rentPaid }, { ...RATE, ...CHECK.loan }, STAY, { ...PRICE, name: "The home's price", ...CHECK.price }, UPKEEP];
 const SELL_VS_RENT: readonly Market[] = [GROWTH, { ...RENT, ...CHECK.rentAsked }, { ...RATE, ...CHECK.statement }, STAY, UPKEEP, { ...PRICE, name: "The home's value today", ...CHECK.value }, VACANCY];
 
-type Work = Pick<RenovateVsSellInputs, "renovationCost" | "valueAdded">;
-const workLevers = <Inputs extends Work>(): readonly Lever<Inputs>[] => [
+const RENOVATE_VS_SELL: readonly Lever<RenovateVsSellInputs>[] = [
   { name: "The value the work adds", unit: "dollars", read: (i) => i.valueAdded, write: (i, v) => ({ ...i, valueAdded: v }), nudge: scaled(RENOVATION_CONSERVATIVE.valueAddedFactor, RENOVATION_OPTIMISTIC.valueAddedFactor), range: (v) => [0, Math.max(v, 1000) * 5], ...CHECK.valueAdded },
   { name: "The cost of the work", unit: "dollars", read: (i) => i.renovationCost, write: (i, v) => ({ ...i, renovationCost: v }), nudge: scaled(0.9, RENOVATION_CONSERVATIVE.costFactor), range: (v) => [v * 0.1, v * 3], ...CHECK.workCost },
-];
-const RENOVATE_VS_SELL: readonly Lever<RenovateVsSellInputs>[] = [
-  ...workLevers<RenovateVsSellInputs>(),
   { name: "How long the work takes", unit: "months", read: (i) => i.monthsOfWork, write: (i, v) => ({ ...i, monthsOfWork: v }), nudge: scaled(0.75, RENOVATION_CONSERVATIVE.durationFactor), range: (v) => [0, Math.max(v, 24)], ...CHECK.workTime },
 ];
 
@@ -141,8 +137,6 @@ const IN_A_SENTENCE: Record<string, string> = {
   renovate: "renovating first",
   keep: "keeping your mortgage",
   refinance: "refinancing",
-  wait: "waiting",
-  renovate_now: "renovating now",
 };
 
 /** How finely each unit is worth saying. A turning point is an estimate, not a threshold to the dollar. */
@@ -337,7 +331,3 @@ export const rentVsBuyInsight = (a: PropertyAssumptions): DecisionInsight => ins
 export const sellVsRentInsight = (a: PropertyAssumptions): DecisionInsight => insightFrom(sellVsRentPair, SELL_VS_RENT, sellVsRentReason, a);
 export const renovateVsSellInsight = (inputs: RenovateVsSellInputs): DecisionInsight => insightFrom(renovateVsSellPair, RENOVATE_VS_SELL, renovateVsSellReason, inputs);
 export const refinanceInsight = (inputs: RefinanceInputs): DecisionInsight => insightFrom((i: RefinanceInputs) => refinancePair(i), REFINANCE, refinanceReason, inputs);
-
-/** For the homepage's renovation sample, which weighs the cost of the work only against the value it adds. */
-export const renovateOrWaitInfluence = (work: Work): Influence =>
-  influenceFrom(({ renovationCost, valueAdded }) => [{ key: "wait", endPosition: 0 }, { key: "renovate_now", endPosition: valueAdded - renovationCost }], workLevers<Work>(), work);

@@ -16,7 +16,7 @@ import DistributionChart, { type DistributionMarker } from "./charts/Distributio
 import { COLORS, TYPE } from "./theme";
 import { SourceNote, formatCurrency } from "./ui";
 
-const CARD = { titleId: "selling-speed-title", title: "How long nearby homes have been for sale", className: "h-full" } as const;
+const CARD = { titleId: "selling-speed-title", title: "Days on market of the comparables", className: "h-full" } as const;
 
 const formatDays = (value: number) => `${Math.round(value)} day${Math.round(value) === 1 ? "" : "s"}`;
 
@@ -34,7 +34,7 @@ export default function SellingSpeed({ comparables, medianDaysOnMarket, isDemo =
     return (
       <Card {...CARD}>
         <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>
-          None of the similar listings report how long they have been for sale, so there is nothing to chart.
+          None of the comparable listings report how long they have been for sale, so there is nothing to chart.
         </p>
       </Card>
     );
@@ -70,7 +70,7 @@ export default function SellingSpeed({ comparables, medianDaysOnMarket, isDemo =
       <DistributionChart dots={dots} markers={markers} metric="Days on the market" axisCaption="Time listed so far, days" isDemo={isDemo} formatValue={formatDays} formatTick={(value) => `${Math.round(value)}`} tickStep={1} />
       <div className="mt-2">
         <SourceNote>
-          One dot per {isDemo ? "demo" : "RentCast"} similar listing that reports its days on market: {summary.count} listing{summary.count === 1 ? "" : "s"}, from{" "}
+          One dot per {isDemo ? "demo" : "RentCast"} comparable listing that reports its days on market: {summary.count} listing{summary.count === 1 ? "" : "s"}, from{" "}
           {formatDays(summary.shortest)} to {formatDays(summary.longest)}. This is time listed so far, not time taken to sell. The {MARKET_RULES.fastSaleDays} and{" "}
           {MARKET_RULES.slowSaleDays} day marks are the ones the market reading uses. Hover or tab to a dot for its details.
         </SourceNote>

@@ -29,8 +29,8 @@ function moveFoot(sheet: HTMLElement, fold: HTMLDetailsElement, before: number) 
 
 /**
  * Lets the answers of a list (closing/Question.tsx) and single folds
- * (closing/Fold.tsx) open and shut smoothly, as the billing questions of /pricing
- * do. The browser itself would show and hide them at once. While an answer closes,
+ * (closing/Fold.tsx) open and shut smoothly, as the questions about
+ * the plan on /pricing do. The browser itself would show and hide them at once. While an answer closes,
  * its <details> is still open and carries data-closing; a second press turns the
  * movement round from wherever it is. Where the root is a sheet of glass, its foot
  * moves along. With reduced motion the browser's own way stays.

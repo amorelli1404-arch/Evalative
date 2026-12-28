@@ -47,13 +47,13 @@ const PROJECTION_COLUMNS: DataTableColumn<ProjectionRow>[] = [
     label: "Sell after",
     isRowHeader: true,
     cell: ({ year, isHold }) => (
-      <>{year} yr{year === 1 ? "" : "s"}{isHold && <span className="ml-2" style={{ ...TYPE.source, color: COLORS.accent }}>Your plan</span>}</>
+      <>{year} yr{year === 1 ? "" : "s"}{isHold && <span className="ml-2" style={{ ...TYPE.source, color: COLORS.accent }}>Planned hold</span>}</>
     ),
   },
   { key: "value", label: "Property value", isNumeric: true, cell: ({ result }) => formatCurrency(result.projectedValueAtExit) },
   { key: "loan", label: "Loan left", isNumeric: true, cell: ({ result }) => formatCurrency(result.remainingLoanBalanceAtExit) },
   { key: "equity", label: "Equity", isNumeric: true, color: COLORS.ink, cell: ({ result }) => formatCurrency(result.totalEquityAtExit) },
-  { key: "cash-flow", label: "Money left so far", isNumeric: true, cell: ({ result }) => formatSignedCurrency(result.cumulativeCashFlow) },
+  { key: "cash-flow", label: "Cash flow to date", isNumeric: true, cell: ({ result }) => formatSignedCurrency(result.cumulativeCashFlow) },
   { key: "profit", label: "Net profit", isNumeric: true, cell: ({ result }) => <span style={{ color: TONE[signTone(result.netProfit)].fg }}>{formatSignedCurrency(result.netProfit)}</span> },
   { key: "return", label: "Return", isNumeric: true, color: COLORS.ink, cell: ({ result }) => formatSignedPercent(result.roiPercent, 0) },
 ];
@@ -68,8 +68,8 @@ function Projection() {
       <DataTable caption="Long-term projection by year of sale" columns={PROJECTION_COLUMNS} rows={rows} rowKey={(row) => String(row.year)} minWidth={PROJECTION_MIN_WIDTH_PX} isRowEmphasised={(row) => row.isHold} />
       <div className="mt-3">
         <SourceNote>
-          A projection, not a forecast: value grows at your {formatPercent(assumptions.annualAppreciationPercent)} a year, {rentAndCostClause(assumptions)},
-          and each row assumes a sale that year after {assumptions.sellingCostPercent}% selling costs. The return counts all the money you put in, with any you add along the way. Returns are not guaranteed.
+          A projection, not a forecast: value grows at {formatPercent(assumptions.annualAppreciationPercent)} a year, {rentAndCostClause(assumptions)},
+          and each row assumes a sale that year after {assumptions.sellingCostPercent}% selling costs. The return counts all the cash invested, with any added along the way. Returns are not guaranteed.
         </SourceNote>
       </div>
     </>
@@ -89,10 +89,10 @@ function AcquisitionStatement({ metrics: { acquisition }, assumptions }: Stateme
       <StatRow label="Renovation" value={formatCurrency(acquisition.renovationBudget)} />
       <StatRow label="Total cost to buy" value={formatCurrency(acquisition.totalAcquisitionCost)} strong />
       <StatRow label={`Down payment (${assumptions.downPaymentPercent}%)`} value={formatCurrency(acquisition.downPayment)} />
-      <StatRow label="Total cash you need (down payment + closing + renovation)" value={formatCurrency(acquisition.totalCapitalRequired)} strong />
+      <StatRow label="Total cash needed (down payment + closing + renovation)" value={formatCurrency(acquisition.totalCapitalRequired)} strong />
       {assumptions.closingCostPercent === 0 && (
         <div className="mt-3">
-          <SourceNote>Closing costs are set to 0%. Enter your own estimate in Your figures, under Purchase.</SourceNote>
+          <SourceNote>Closing costs are set to 0%. Enter an estimate in Your figures, under Purchase.</SourceNote>
         </div>
       )}
     </Statement>
@@ -107,7 +107,7 @@ function FinancingStatement({ metrics: { acquisition, financing, yields }, assum
       <StatRow label="Interest rate" value={`${assumptions.interestRatePercent}%`} />
       <StatRow label="Term" value={`${assumptions.loanTermYears} years`} />
       <StatRow label="Monthly mortgage payment" value={formatCurrency(financing.monthlyMortgagePayment)} strong />
-      <StatRow label="Mortgage payments a year" value={formatCurrency(yields.annualDebtService)} />
+      <StatRow label="Annual debt service" value={formatCurrency(yields.annualDebtService)} />
       <StatRow label={`Interest paid over ${assumptions.loanTermYears} years`} value={formatCurrency(Math.max(0, totalPaid - acquisition.loanAmount))} />
     </Statement>
   );
@@ -124,13 +124,13 @@ function OperatingStatement({ metrics: { financing, yields, baseCase }, assumpti
     <Statement title="Rent and running costs" defaultOpen>
       <StatRow label="Rent if never empty" value={`${formatCurrency(yields.annualRent)}/yr`} />
       <StatRow label={`Empty months (${assumptions.vacancyPercent}%)`} value={formatCost(yields.vacancyLossAnnual)} />
-      <StatRow label="Rent you would collect" value={`${formatCurrency(yields.effectiveGrossIncome)}/yr`} strong />
+      <StatRow label="Rent collected" value={`${formatCurrency(yields.effectiveGrossIncome)}/yr`} strong />
       <StatRow label={`Management (${assumptions.managementPercent}% of rent collected)`} value={formatCost(yields.managementAnnual)} />
       <StatRow label="Property tax" value={formatCost(financing.monthlyPropertyTax * 12)} />
       <StatRow label="Insurance" value={formatCost(financing.monthlyInsurance * 12)} />
       <StatRow label="HOA" value={formatCost(financing.monthlyHoa * 12)} />
       <StatRow label="Maintenance allowance" value={formatCost(financing.monthlyMaintenance * 12)} />
-      <StatRow label="Rent left after running costs (before mortgage)" value={<span className="block text-right">{formatCurrency(yields.noiAnnual)}/yr · {formatCurrency(yields.noiAnnual / 12)}/mo</span>} strong />
+      <StatRow label="Net operating income (before mortgage)" value={<span className="block text-right">{formatCurrency(yields.noiAnnual)}/yr · {formatCurrency(yields.noiAnnual / 12)}/mo</span>} strong />
       <StatRow label="Mortgage payments" value={formatCost(yields.annualDebtService)} />
       <StatRow label="Cash flow after the mortgage" value={`${formatSignedCurrency(baseCase.annualCashFlow)}/yr`} strong color={TONE[signTone(baseCase.annualCashFlow)].fg} />
     </Statement>

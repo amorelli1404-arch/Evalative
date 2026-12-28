@@ -287,7 +287,7 @@ export function DataTag({ kind, className = "" }: DataTagProps) {
   const color = DATA_TAG_COLOR[kind];
   return (
     <span
-      className={`inline-block whitespace-nowrap px-1.5 py-px ${className}`}
+      className={`inline-block whitespace-nowrap px-1.5 py-px ${kind === "Sample data" ? "ws-sample-mark" : ""} ${className}`}
       style={{ ...TYPE.eyebrow, lineHeight: 1.4, color, borderRadius: 6, border: `1px solid ${alpha(color, 0.5)}` }}
     >
       {kind}
@@ -350,7 +350,7 @@ export function SourceLine({ source, asOf = null, limitation = null, isDemo = fa
   );
 }
 
-export const DEMO_NOTICE_TEXT = "These figures are made up for the sample home. Connecting a property replaces them with its own data.";
+export const DEMO_NOTICE_TEXT = "These figures are made up for the sample property. Connecting a property replaces them with its own data.";
 
 interface DemoNoticeProps {
   /** One calm sentence. Defaults to DEMO_NOTICE_TEXT. */
@@ -363,7 +363,7 @@ interface DemoNoticeProps {
 /** The banner above anything running on demonstration data: the tag, one sentence and the way out of it. */
 export function DemoNotice({ children = DEMO_NOTICE_TEXT, action, className = "" }: DemoNoticeProps) {
   return (
-    <div role="note" className={`flex flex-wrap items-baseline gap-x-3 gap-y-1 ${className}`}>
+    <div role="note" className={`${action ? "" : "ws-sample-mark"} flex flex-wrap items-baseline gap-x-3 gap-y-1 ${className}`}>
       <DataTag kind="Sample data" />
       <p className="min-w-0 flex-1 basis-64" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{children}</p>
       {action && <div className="flex flex-wrap gap-x-5 gap-y-1">{action}</div>}

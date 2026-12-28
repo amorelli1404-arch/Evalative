@@ -9,10 +9,9 @@
 
 import Link from "next/link";
 import type { MouseEvent } from "react";
-import { DECISION_PARAM, VIEW_PARAM } from "../../lib/viewUrl";
-import { findView } from "./findView";
-import { isDashboard, leaveErrand, SAMPLE_DASHBOARD } from "./openAssistant";
-import { startQuickGuide } from "./startQuickGuide";
+import { SEE_SAMPLE } from "../../lib/plan";
+import { VIEW_PARAM } from "../../lib/viewUrl";
+import { isDashboard, leaveErrand } from "./openAssistant";
 import type { TopicLink } from "./topics";
 
 interface TopicLinksProps {
@@ -23,7 +22,7 @@ interface TopicLinksProps {
   onLeave: (isOnThisPage: boolean) => void;
 }
 
-export const isPlainClick = (event: MouseEvent) => !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0);
+const isPlainClick = (event: MouseEvent) => !(event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0);
 
 /** The dashboard's shell follows the address on popstate (lib/viewUrl.ts). */
 function openInPlace(href: string): void {
@@ -43,18 +42,16 @@ export default function TopicLinks({ links, pathname, onWalk, onLeave }: TopicLi
 
   function renderLink(link: TopicLink) {
     if ("act" in link) {
-      const isHere = link.act === "walk" ? pathname === "/" : isDashboard(pathname);
-      if (isHere) {
-        const run = link.act === "walk" ? onWalk : () => (onLeave(true), void startQuickGuide());
+      if (pathname === "/") {
         return (
-          <button type="button" onClick={run}>
+          <button type="button" onClick={onWalk}>
             {link.label}
           </button>
         );
       }
       return (
         <Link
-          href={link.act === "walk" ? "/" : SAMPLE_DASHBOARD}
+          href="/"
           prefetch={false}
           onClick={(event) => {
             if (!isPlainClick(event)) return; // a new tab: nothing is left behind for this one
@@ -67,10 +64,9 @@ export default function TopicLinks({ links, pathname, onWalk, onLeave }: TopicLi
       );
     }
     if ("view" in link) {
-      const query = `?${VIEW_PARAM}=${link.view}${link.decision ? `&${DECISION_PARAM}=${link.decision}` : ""}`;
-      // The Pro sample has no Max pages.
-      const isHere = isDashboard(pathname) && !(pathname.endsWith("-pro") && findView(link.view)?.maxOnly);
-      const href = `${isHere ? pathname : SAMPLE_DASHBOARD}${query}`;
+      const query = `?${VIEW_PARAM}=${link.view}`;
+      const isHere = isDashboard(pathname);
+      const href = `${isHere ? pathname : SEE_SAMPLE.href}${query}`;
       return (
         <Link
           href={href}
@@ -89,8 +85,8 @@ export default function TopicLinks({ links, pathname, onWalk, onLeave }: TopicLi
       );
     }
     const { href, label } = link;
-    // The flight is a page of its own, without the site's scripts; a mail address is no page at all.
-    if (href === "/flight" || href.startsWith("mailto:")) return <a href={href}>{label}</a>;
+    // A mail address is no page at all.
+    if (href.startsWith("mailto:")) return <a href={href}>{label}</a>;
     const hash = href.startsWith("/#") ? href.slice(2) : null;
     return (
       <Link

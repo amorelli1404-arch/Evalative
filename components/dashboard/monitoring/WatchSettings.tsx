@@ -3,7 +3,7 @@
 /**
  * components/dashboard/monitoring/WatchSettings.tsx
  *
- * Which figures the Monitoring view shows for one home. It only changes what
+ * Which figures this view shows for one property. It only changes what
  * is shown: nothing is checked or sent because of it.
  */
 
@@ -18,8 +18,8 @@ export default function WatchSettings({ home, onToggle }: { home: HomeMonitor; o
   return (
     <Card
       titleId="watch-settings-title"
-      title="What to show for this home"
-      description="Applies to the figures above and the summary. Changes apply right away and are kept in this browser. The table of all homes always shows the value."
+      title="What to show for this property"
+      description="Applies to the figures above and the summary. Changes apply right away and are kept in this browser. The table of all properties always shows the value."
     >
       <div role="group" aria-labelledby="watch-settings-title">
         <ul className="grid sm:grid-cols-2 gap-x-10">

@@ -295,8 +295,8 @@ function reliabilityOf(input: AssessmentInput): AssessmentReliability {
  * only ever shown on real figures with a valuation that can carry it.
  */
 export const ASSESSMENT_CAP_REASON: Record<"low" | "sample", string> = {
-  low: "There is too little evidence for the home's value to say Buy.",
-  sample: "These are example figures, not a real home, so we can't say Buy.",
+  low: "There is too little evidence for the property's value to say Buy.",
+  sample: "These are example figures, not a real property, so we can't say Buy.",
 };
 
 function capReasonFor(uncappedRating: AssessmentRating, reliability: AssessmentReliability): string | null {
@@ -314,31 +314,31 @@ function describeFindings(input: AssessmentInput, deltaPercent: number | null, r
   const risk = (key: AssessmentFindingKey, text: string) => findings.push({ key, direction: "against", text });
 
   if (deltaPercent !== null && deltaPercent >= NOTABLE_VALUE_GAP_PCT) {
-    positive("value_gap", `The estimated market value is ${formatPct(deltaPercent)} above the asking price.`);
+    positive("value_gap", `The estimated market value is ${formatPct(deltaPercent)} above the list price.`);
   } else if (deltaPercent !== null && deltaPercent <= -NOTABLE_VALUE_GAP_PCT) {
-    risk("value_gap", `The estimated market value is ${formatPct(deltaPercent)} below the asking price.`);
+    risk("value_gap", `The estimated market value is ${formatPct(deltaPercent)} below the list price.`);
   }
 
   if (input.monthlyCashFlow >= 0) {
     positive("cash_flow", "The rent covers the mortgage and running costs.");
   } else {
-    risk("cash_flow", "The rent does not cover the mortgage and running costs, so you would add your own money every month.");
+    risk("cash_flow", "The rent does not cover the mortgage and running costs, so the owner would add money every month.");
   }
 
   if (input.grossYieldPercent >= STRONG_GROSS_YIELD_PCT) {
-    positive("yield", `A year of rent is ${input.grossYieldPercent.toFixed(1)}% of the price, which is strong for a rental home.`);
+    positive("yield", `A year of rent is ${input.grossYieldPercent.toFixed(1)}% of the price, which is strong for a rental property.`);
   } else if (input.grossYieldPercent < WEAK_GROSS_YIELD_PCT) {
     risk("yield", `A year of rent is only ${input.grossYieldPercent.toFixed(1)}% of the price, which leaves little for empty months or repairs.`);
   }
 
   if (input.dscr !== null && input.dscr < LENDER_MIN_DSCR) {
-    risk("debt_cover", `The rent covers the mortgage ${input.dscr.toFixed(2)} times. Lenders usually want ${LENDER_MIN_DSCR.toFixed(2)} times.`);
+    risk("debt_cover", `The rent left after running costs covers the mortgage ${input.dscr.toFixed(2)} times (DSCR). Lenders usually want ${LENDER_MIN_DSCR.toFixed(2)} or more.`);
   }
 
   if (reliability === "sample") {
     risk("reliability", "These figures use sample data. Check them against the real property before relying on them.");
   } else if (reliability === "low") {
-    risk("reliability", "The home's value is only a rough estimate, so this may change as more data arrives.");
+    risk("reliability", "The property's value is only a rough estimate, so this may change as more data arrives.");
   }
 
   return findings;
@@ -377,18 +377,18 @@ export function calculateInvestmentAssessment(input: AssessmentInput): Investmen
           ? null
           : scaled(deltaPercent, VALUE_DELTA_FLOOR_PCT, VALUE_DELTA_CEILING_PCT, ASSESSMENT_MAX_POINTS.valuation),
       maxPoints: ASSESSMENT_MAX_POINTS.valuation,
-      measure: deltaPercent === null ? "No estimate" : `${deltaPercent >= 0 ? "+" : "−"}${formatPct(deltaPercent)} vs. asking`,
+      measure: deltaPercent === null ? "No estimate" : `${deltaPercent >= 0 ? "+" : "−"}${formatPct(deltaPercent)} vs. list price`,
     },
     {
       key: "cash_flow",
-      label: "Yearly return on your cash",
+      label: "Cash-on-cash return",
       points: cashFlowPoints(input),
       maxPoints: ASSESSMENT_MAX_POINTS.cashFlow,
       measure: cashFlowMeasure(input),
     },
     {
       key: "yield",
-      label: "Return before costs",
+      label: "Gross yield",
       points: scaled(input.grossYieldPercent, GROSS_YIELD_FLOOR_PCT, GROSS_YIELD_CEILING_PCT, ASSESSMENT_MAX_POINTS.yield),
       maxPoints: ASSESSMENT_MAX_POINTS.yield,
       measure: `${input.grossYieldPercent.toFixed(1)}%`,

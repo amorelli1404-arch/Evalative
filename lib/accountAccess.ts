@@ -50,7 +50,7 @@ export interface AccountMessage {
   canRetry: boolean;
 }
 
-const STILL_WORKS = "Homes kept in this browser and the sample analysis still work.";
+const STILL_WORKS = "Properties kept in this browser and the sample analysis still work.";
 
 /** What happened, what still works, and whether to offer another try. Null when there is nothing to say. */
 export function accountMessage(status: AccountStatus, error: unknown): AccountMessage | null {
@@ -59,7 +59,7 @@ export function accountMessage(status: AccountStatus, error: unknown): AccountMe
       return null;
     case "notSwitchedOn":
       return {
-        title: "Your homes are saved in this browser",
+        title: "Your properties are saved in this browser",
         detail: "Add one with your own figures, or look around the sample analysis first.",
         canRetry: false,
       };
@@ -85,5 +85,5 @@ export function accountMessage(status: AccountStatus, error: unknown): AccountMe
   }
 }
 
-/** The line under the greeting when there is no account service and no home kept in this browser. */
-export const NO_ACCOUNT_INTRO = "Save a home with your own figures, or open the sample analysis to look around first.";
+/** The line under the greeting when there is no account service and no property kept in this browser. */
+export const NO_ACCOUNT_INTRO = "Add a property with your own figures, or open the sample analysis to look around first.";

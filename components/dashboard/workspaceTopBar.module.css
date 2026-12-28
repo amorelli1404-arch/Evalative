@@ -1,0 +1,25 @@
+/* The assistant's button in the top bar: its icon alone on a phone, with its name from 480px. */
+.barButton {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  font-size: 0.875rem;
+  font-weight: 500;
+  white-space: nowrap;
+}
+.barButton > span {
+  display: none;
+}
+@media (min-width: 480px) {
+  .barButton {
+    width: auto;
+    padding: 0 14px 0 11px;
+  }
+  .barButton > span {
+    display: inline;
+  }
+}

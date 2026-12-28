@@ -89,10 +89,10 @@ export const REPORT_SOURCE_ORDER: ReportSourceId[] = ["valuation", "comparables"
 
 const SOURCE_COPY: Record<ReportSourceId, { name: string; supplies: string }> = {
   valuation: { name: "Computer estimate", supplies: "The estimated value and its range (part 2)" },
-  comparables: { name: "Similar listings", supplies: "The listings and the range they imply (part 4)" },
+  comparables: { name: "Comparable listings", supplies: "The listings and the range they imply (part 4)" },
   mortgage_rate: { name: "Mortgage rate", supplies: "The market rate the mortgage rate figure is compared with" },
   rent_estimate: { name: "Rent estimate", supplies: "The estimate the monthly rent is checked against (part 6)" },
-  market: { name: "Local market conditions", supplies: "ZIP-level asking price, homes for sale and days on market (part 8)" },
+  market: { name: "Local market conditions", supplies: "ZIP-level asking price, active listings and days on market (part 8)" },
 };
 
 export interface ExtraPartBody {
@@ -128,7 +128,7 @@ function formatMonth(iso: string): string | null {
 
 export interface RentalPartInput {
   isDemo: boolean;
-  /** With isDemo: the price, rent and loan are the user's own; only the comparables are sample data. */
+  /** With isDemo: the price, rent and loan were entered by hand; only the comparables are sample data. */
   hasOwnFigures?: boolean;
   monthlyRent: number;
   yields: YieldMetrics;
@@ -165,10 +165,10 @@ function rentCheckRows(isDemo: boolean, estimate: ReportRentEstimate | null): Re
 }
 
 function rentalComparableRows(isDemo: boolean, comparables: ReportRentalComparables | null): ReportRow[] {
-  const label = isDemo ? "Sample similar rentals" : "Similar rentals";
+  const label = isDemo ? "Sample comparable rentals" : "Comparable rentals";
   if (comparables === null || comparables.count <= 0) {
     return [
-      { label, value: NOT_AVAILABLE, note: "No similar rentals with an advertised rent are available for this property." },
+      { label, value: NOT_AVAILABLE, note: "No comparable rentals with an advertised rent are available for this property." },
       { label: "Advertised rent range", value: NOT_AVAILABLE },
     ];
   }
@@ -181,16 +181,16 @@ function rentalComparableRows(isDemo: boolean, comparables: ReportRentalComparab
 
 export function rentalPartBody(input: RentalPartInput): ExtraPartBody {
   const { isDemo, monthlyRent, yields, financing, assumptions, rental } = input;
-  const comparableNote = isDemo ? "Sample similar rentals, not real listings." : "Similar rentals are advertised rents, not signed leases.";
+  const comparableNote = isDemo ? "Sample comparable rentals, not real listings." : "Comparable rentals are advertised rents, not signed leases.";
   return {
     rows: [
       { label: "Monthly rent used", value: monthly(monthlyRent), note: isDemo && !input.hasOwnFigures ? "Sample data." : undefined },
       ...rentCheckRows(isDemo, rental.rentEstimate),
-      { label: "Return before costs", value: percent(yields.grossYieldPercent) },
-      { label: "Return after costs", value: percent(yields.netYieldPercent) },
+      { label: "Gross yield", value: percent(yields.grossYieldPercent) },
+      { label: "Net yield", value: percent(yields.netYieldPercent) },
       { label: "Allowance for empty months", value: `${percent(assumptions.vacancyPercent)} of rent, ${monthly(financing.monthlyVacancyLoss)}` },
       { label: "Management allowance", value: `${percent(assumptions.managementPercent)}, ${monthly(financing.monthlyManagement)}` },
-      { label: "Rented time needed to cover costs", value: percent(yields.breakEvenOccupancyPercent), note: "The share of the year the home must be rented to cover its costs." },
+      { label: "Rented time needed to cover costs", value: percent(yields.breakEvenOccupancyPercent), note: "The share of the year the property must be rented to cover its costs." },
       ...rentalComparableRows(isDemo, rental.comparables),
     ],
     notes: ["Yields and allowances are model estimates from the rent and figures in this report.", comparableNote],
@@ -210,7 +210,7 @@ export function marketPartBody(isDemo: boolean, market: ReportMarketInput | null
     columns: ["Measure", "Latest", "Change over a year"],
     rows: [
       ["Typical asking price", isNumber(market.medianListingPrice) ? formatMetricValue("currency", market.medianListingPrice) : NOT_AVAILABLE, yearlyChange(market.medianListingPriceYoyPct)],
-      ["Homes for sale", isNumber(market.activeListingCount) ? Math.round(market.activeListingCount).toLocaleString("en-US") : NOT_AVAILABLE, yearlyChange(market.activeListingCountYoyPct)],
+      ["Active listings", isNumber(market.activeListingCount) ? Math.round(market.activeListingCount).toLocaleString("en-US") : NOT_AVAILABLE, yearlyChange(market.activeListingCountYoyPct)],
       ["Typical days on market", isNumber(market.medianDaysOnMarket) ? String(Math.round(market.medianDaysOnMarket)) : NOT_AVAILABLE, yearlyChange(market.medianDaysOnMarketYoyPct)],
     ],
   };
@@ -270,13 +270,13 @@ export function sourcesPartBody(input: SourcesPartInput): ExtraPartBody {
       : [];
   const sourceNote = isDemo
     ? input.hasOwnFigures
-      ? "Price, rent and loan are the figures you entered; the similar homes and the value they imply are sample data. No live source was used."
+      ? "Price, rent and loan were entered by hand; the comparables and the value they imply are sample data. No live source was used."
       : "Every figure in this report is sample data. No live source was used."
     : "A source marked Not available supplied nothing to this report, and no figure was substituted for it.";
   return {
     tables: [table],
     lists: [
-      { title: "Your own figures", items: own },
+      { title: "Figures entered by hand", items: own },
       { title: "Starting values, not this property's data", items: starting },
     ],
     notes: [sourceNote, ...ownNote, "Yields, cash flow, projections, the risk grade and the verdict are calculated by Evalative from the figures above."],

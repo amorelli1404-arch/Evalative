@@ -102,7 +102,7 @@ export default function DataConfidenceCard({ confidence, reliabilityDetail, assu
       </Disclosure>
       <Disclosure summary="How we work this out">
         Each measure is rated strong, adequate or weak: an estimate that is 80% sure or more is strong and under 50% weak; five or more
-        similar homes is strong and fewer than three weak; a valuation up to 30 days old is strong and over 90 days weak. The level is the
+        comparables is strong and fewer than three weak; a valuation up to 30 days old is strong and over 90 days weak. The level is the
         average of the {confidence.measuredCount} of {confidence.measures.length} measures that could be made. One that could not be made is left out, not
         counted against the property.
       </Disclosure>

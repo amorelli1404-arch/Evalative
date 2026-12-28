@@ -65,6 +65,12 @@
     grid-column: 1;
     grid-row: 1;
   }
+  /* Settings without folding groups scroll as one. */
+  .scrolling {
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--ws-line-strong) transparent;
+  }
   /* Only the settings scroll; the print button stays put above them. */
   .groups {
     min-height: 0;

@@ -1,30 +1,34 @@
 // components/marketing/page/faq/homeQuestions.ts
 //
-// The four questions the homepage answers itself (HomeFaq.tsx), short and in
-// the same words as /faq (questions.ts). The site's assistant gives the same
-// answers (lib/assistant/topics.ts), so they stand here once.
+// The questions the homepage answers itself (HomeFaq.tsx), short and in
+// the same words as /faq (questions.ts). The site's helper gives the same
+// answers (components/assistant/topics.ts), so they stand here once.
 
 import { whenServiceIsOn } from "../../../../lib/api/config";
-import { REPORT_PRICE } from "../../../../lib/offers";
+import { PLAN_LINE, PLAN_NAME } from "../../../../lib/plan";
 
 export const HOME_QUESTIONS = {
-  ownHome: {
-    q: "Can I use my own home?",
+  data: {
+    q: "Where do the comparable sales come from?",
     a: whenServiceIsOn(
-      "Yes. With a free account you can add one home by its address, and the dashboard fills in its estimated value, size, rent and similar listings where we find them. Or type in your own numbers, with or without an account.",
-      "Yes. Type your price, loan, rent and costs into the dashboard, and it does the math for your home. Evalative doesn't look up addresses, so you type in the numbers yourself.",
+      "From you. Type them in, or import a CSV file you have the right to use, such as an export from your MLS. You can also look up a limited number of properties by their address. The dashboard shows where each figure comes from.",
+      "From you. Type them in, or import a CSV file you have the right to use, such as an export from your MLS. Evalative doesn't look up addresses. The dashboard shows where each figure comes from.",
     ),
-  },
-  accuracy: {
-    q: "How accurate is it?",
-    a: "The math is exact, you can check every line, and there's no AI in it. The answer is still an estimate: it's as good as the numbers you put in, such as the rent or how fast home prices rise. We haven't tested our answers against real home sales, so we don't quote an accuracy figure.",
   },
   appraisal: {
     q: "Is this an appraisal?",
-    a: "No. It helps you compare your choices before you decide. It isn't an appraisal, and it isn't financial, legal or tax advice. Check big decisions with a licensed professional.",
+    a: "No. It is a comparative market analysis that you prepare from the sales you choose. It isn't made by a licensed appraiser, and every report says so.",
+  },
+  accuracy: {
+    q: "How accurate is the value range?",
+    a: "The math is exact, you can check every line, and there's no AI in it. The range is still an estimate: it is as good as the sales you choose and the adjustments you make. We haven't tested it against final sale prices, so we don't quote an accuracy figure.",
+  },
+  client: {
+    q: "What can I give my client?",
+    a: "A listing presentation with your agency's name and logo. Once you approve a valuation, it shows the value range, the list price you recommend, the sales behind it and, from the costs you enter, what your client keeps at each price. Print it or save it as a PDF.",
   },
   cost: {
-    q: "What does it cost?",
-    a: `Nothing today. You can open every dashboard for free, without an account. Pro is $9.99 a month and Max is $19.99 a month, but you can't buy them yet, and you'll see the full terms before you ever pay. Need just one report? It's ${REPORT_PRICE}, arranged by email. Real estate professionals get custom pricing. We earn money only from our plans and reports, not from commissions or referral fees.`,
+    q: "What does it cost, and how do we start?",
+    a: `${PLAN_NAME} is ${PLAN_LINE}. To start, book a demo and we reply by email. You can't pay on this site, so nothing is charged when you ask.`,
   },
 } as const;

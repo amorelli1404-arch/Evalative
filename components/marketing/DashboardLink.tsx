@@ -7,7 +7,7 @@ import { useEffect, useRef, type ComponentProps } from "react";
 const RESTS = 160; // ms
 
 /**
- * A link to one of the dashboards. They are a large program of their own: a
+ * A link to the sample dashboard or to one's own, a large program by itself: a
  * plain <Link> would load and run it as soon as the link comes near the
  * screen, in the middle of a scroll. Here it is fetched once a mouse rests on
  * the link (not when the page scrolls it past the pointer) or the keyboard

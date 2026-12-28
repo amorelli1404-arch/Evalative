@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Builds the photo of chapter 01 (public/photos/long-beach-dusk-*) from one original.
+"""Builds the photo of chapter 05 (public/photos/long-beach-dusk-*) from one original.
 
 Photo: Logan Voss, Long Beach, Unsplash pd_sOWFYvnA (Unsplash License), the same
 frame as the dawn photo of build-photos.mjs. Save the full-size original as

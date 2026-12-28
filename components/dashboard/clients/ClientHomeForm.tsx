@@ -3,85 +3,129 @@
 /**
  * components/dashboard/clients/ClientHomeForm.tsx
  *
- * Adds a home for one client from the figures the agency has: the same
- * fields, limits and storage as the first-time setup. Nothing is looked up,
- * and a figure left blank is marked as not entered.
+ * Adds a property from the figures the agent has, for a client or on its own
+ * in All properties. Nothing is looked up, and a figure left blank is marked
+ * as not entered. The rules and limits are in lib/onboarding.ts.
  */
 
 import { useState } from "react";
+import { workspaceStorage } from "../../../lib/agency/workspaceStorage";
 import { confirmFigures } from "../../../lib/enteredFigures";
 import { MAX_LOCATION_LENGTH, MAX_NAME_LENGTH, readLocalProperties } from "../../../lib/localPortfolio";
-import { EMPTY_FIGURES_DRAFT, checkFiguresDraft, figureChanges, type FiguresDraft } from "../../../lib/onboarding";
+import { EMPTY_FIGURES_DRAFT, EMPTY_HOME_DRAFT, checkFiguresDraft, checkHomeDraft, figureChanges, withLivingArea, type FiguresDraft, type HomeDraft } from "../../../lib/onboarding";
 import { DEFAULT_ASSUMPTIONS } from "../../../lib/premiumTypes";
+import { PROPERTY_TYPE_OPTIONS, clearPropertyFacts, writePropertyFacts } from "../../../lib/propertyFacts";
+import { removePropertySlots } from "../../../lib/propertySlots";
 import LoanFields from "../addhome/LoanFields";
-import { TextField } from "../personal/fields";
+import { SelectField, TextField } from "../personal/fields";
 import { FIX_FIELDS, StepForm } from "../personal/stepParts";
 import { COLORS, TYPE } from "../theme";
+import { newDraftKey, useKeptDraft } from "../useKeptDraft";
 import { useLocalPortfolio } from "../useLocalPortfolio";
 import { FACTS_CHANGED_EVENT, factStore } from "../usePropertyFacts";
+import ReturnedNote from "./ReturnedNote";
 
-const NAME_MISSING = "Enter the home's address or a name for it.";
-const NOT_KEPT = "This browser refused to keep the home, so it was not added. Its storage may be full or blocked.";
+const NOT_KEPT = "This browser refused to keep the property, so it was not added. Its storage may be full or blocked.";
+const TYPE_OPTIONS = PROPERTY_TYPE_OPTIONS.map((value) => ({ value, label: value }));
 
-/** The portfolio lists a home for this visit even when the browser refused it. A client's home has to last. */
+/** The portfolio lists a property for this visit even when the browser refused it. A client's property has to last. */
 function isStored(propertyId: string): boolean {
   try {
-    return readLocalProperties(window.localStorage).some((property) => property.id === propertyId);
+    return readLocalProperties(workspaceStorage).some((property) => property.id === propertyId);
   } catch {
     return false;
   }
 }
 
-interface ClientHomeFormProps {
-  /** Files the new home under the client. Returns what went wrong, or null. */
-  onAdded: (propertyId: string, name: string) => string | null;
-  onCancel: () => void;
-}
+/** Files the new property where it belongs. Returns what went wrong, or null. */
+type OnAdded = (propertyId: string, name: string) => string | null;
 
-export default function ClientHomeForm({ onAdded, onCancel }: ClientHomeFormProps) {
+/** Keeps what was typed: the property, its figures and its details, or none of it. Returns what went wrong, or null. */
+function useAddTyped(onAdded: OnAdded) {
   const portfolio = useLocalPortfolio();
-  const [name, setName] = useState("");
-  const [location, setLocation] = useState("");
-  const [draft, setDraft] = useState<FiguresDraft>(EMPTY_FIGURES_DRAFT);
-  const [hasTried, setHasTried] = useState(false);
-  const [problem, setProblem] = useState<string | null>(null);
-  const checked = checkFiguresDraft(draft, new Date().getFullYear());
-  const errors = hasTried ? checked.errors : {};
-  const change = (next: Partial<FiguresDraft>) => setDraft((current) => ({ ...current, ...next }));
-
-  const add = (): string | null => {
-    if (name.trim() === "" || Object.keys(checked.errors).length > 0) return FIX_FIELDS;
-    const { figures, confirmed } = figureChanges(EMPTY_FIGURES_DRAFT, draft, checked);
-    const added = portfolio.add(name, location, { ...DEFAULT_ASSUMPTIONS, ...figures });
+  return (home: HomeDraft, draft: FiguresDraft): string | null => {
+    const year = new Date().getFullYear();
+    const { facts, livingAreaSqft } = checkHomeDraft(home, year);
+    const { figures, confirmed } = figureChanges(EMPTY_FIGURES_DRAFT, draft, checkFiguresDraft(draft, year));
+    const added = portfolio.add(home.name, home.location, withLivingArea({ ...DEFAULT_ASSUMPTIONS, ...figures }, livingAreaSqft));
     if ("error" in added) return added.error;
-    const wrong = isStored(added.id) ? onAdded(added.id, name.trim()) : NOT_KEPT;
+    const isKept =
+      isStored(added.id) &&
+      confirmFigures(factStore, added.id, { ...confirmed, livingAreaSqft: livingAreaSqft === DEFAULT_ASSUMPTIONS.livingAreaSqft }) &&
+      writePropertyFacts(factStore, added.id, facts, year);
+    const wrong = isKept ? onAdded(added.id, home.name.trim()) : NOT_KEPT;
     if (wrong !== null) {
       // Taken back whole, so that trying again does not find the name in use.
       portfolio.remove(added.id);
+      removePropertySlots(factStore, added.id);
+      clearPropertyFacts(factStore, added.id);
       return wrong;
     }
-    confirmFigures(factStore, added.id, confirmed);
-    // The list was announced before its notes were there.
+    // The list was announced before its details were there.
     window.dispatchEvent(new Event(FACTS_CHANGED_EVENT));
     return null;
   };
+}
+
+interface ClientHomeFormProps {
+  onAdded: OnAdded;
+  onCancel: () => void;
+  submitLabel?: string;
+  cancelLabel?: string;
+  /** Puts the cursor in the first field as the form opens. */
+  isFocusedOnOpen?: boolean;
+  /** What is typed is kept under this name until it is saved (useKeptDraft). Two places that add a property each have their own. */
+  draftName?: string;
+}
+
+interface Typed {
+  home: HomeDraft;
+  figures: FiguresDraft;
+}
+const NOTHING_TYPED: Typed = { home: EMPTY_HOME_DRAFT, figures: EMPTY_FIGURES_DRAFT };
+
+export default function ClientHomeForm({ onAdded, onCancel, submitLabel = "Add this property", cancelLabel = "Cancel", isFocusedOnOpen = true, draftName = newDraftKey("home", null) }: ClientHomeFormProps) {
+  const addTyped = useAddTyped(onAdded);
+  const { draft: { home, figures: draft }, setDraft, isReturned, isFresh, forget } = useKeptDraft<Typed>(draftName, () => NOTHING_TYPED);
+  const [hasTried, setHasTried] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
+  const year = new Date().getFullYear();
+  const foundInHome = checkHomeDraft(home, year).errors;
+  const foundInFigures = checkFiguresDraft(draft, year).errors;
+  const homeErrors = hasTried ? foundInHome : {};
+  const errors = hasTried ? foundInFigures : {};
+  const set = (key: keyof HomeDraft) => (value: string) => setDraft((current) => ({ ...current, home: { ...current.home, [key]: value } }));
+  const change = (next: Partial<FiguresDraft>) => setDraft((current) => ({ ...current, figures: { ...current.figures, ...next } }));
+
   const save = (): boolean => {
     setHasTried(true);
-    const wrong = add();
+    const wrong = Object.keys({ ...foundInHome, ...foundInFigures }).length > 0 ? FIX_FIELDS : addTyped(home, draft);
     setProblem(wrong);
+    if (wrong === null) forget();
     return wrong === null;
+  };
+  const cancel = () => {
+    forget();
+    onCancel();
   };
 
   return (
-    <StepForm isFocusedOnOpen submitLabel="Add this home" skipLabel="Cancel" onSubmit={save} onSaved={() => undefined} onNext={onCancel} onBack={null} problem={problem}>
+    <StepForm isFocusedOnOpen={isFocusedOnOpen && isFresh} submitLabel={submitLabel} skipLabel={cancelLabel} onSubmit={save} onSaved={() => undefined} onNext={cancel} onBack={null} problem={problem}>
+      <ReturnedNote isShown={isReturned} cancelLabel={cancelLabel} />
       <div className="grid sm:grid-cols-2 gap-x-6 gap-y-5">
-        <TextField label="Street address or name" value={name} onChange={setName} error={hasTried && name.trim() === "" ? NAME_MISSING : undefined} maxLength={MAX_NAME_LENGTH} />
-        <TextField label="City and state (optional)" value={location} onChange={setLocation} maxLength={MAX_LOCATION_LENGTH} />
-        <TextField label="What it is worth ($)" value={draft.value} onChange={(value) => change({ value })} error={errors.value} inputMode="decimal" hint="Your own figure, such as your market analysis. It is never shown as a valuation." />
-        <TextField label="Monthly rent ($)" value={draft.rent} onChange={(rent) => change({ rent })} error={errors.rent} inputMode="decimal" hint="What it earns, or could earn." />
+        <TextField label="Street address or name" value={home.name} onChange={set("name")} error={homeErrors.name} maxLength={MAX_NAME_LENGTH} />
+        <TextField label="City and state (optional)" value={home.location} onChange={set("location")} maxLength={MAX_LOCATION_LENGTH} />
+        <TextField label="Value ($)" value={draft.value} onChange={(value) => change({ value })} error={errors.value} inputMode="decimal" hint="Your own figure, such as from your CMA. It is never shown as a valuation." />
+        <TextField label="Monthly rent ($)" value={draft.rent} onChange={(rent) => change({ rent })} error={errors.rent} inputMode="decimal" hint="Current rent, or the market rent you expect." />
+      </div>
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-5">
+        <SelectField label="Property type" value={home.propertyType} onChange={set("propertyType")} error={homeErrors.propertyType} options={TYPE_OPTIONS} emptyLabel="Not entered" />
+        <TextField label="Bedrooms" value={home.bedrooms} onChange={set("bedrooms")} error={homeErrors.bedrooms} inputMode="numeric" />
+        <TextField label="Bathrooms" value={home.bathrooms} onChange={set("bathrooms")} error={homeErrors.bathrooms} inputMode="decimal" />
+        <TextField label="Living area (sq ft)" value={home.livingArea} onChange={set("livingArea")} error={homeErrors.livingArea} inputMode="numeric" />
       </div>
       <LoanFields draft={draft} errors={errors} onChange={change} />
-      <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Only the address is needed. You can fill in the rest later.</p>
+      <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Only the address is needed. A figure you leave blank is marked as not entered, and you can add it later.</p>
     </StepForm>
   );
 }

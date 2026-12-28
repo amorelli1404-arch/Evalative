@@ -11,7 +11,7 @@
    words, whatever their length, and .faq-sky's own colour goes on above. */
 .faq-sky {
   /* How much of the city is seen: never more than the photo has. */
-  --depth: min(clamp(170px, 26svh, 260px), calc(var(--ph) * (1 - var(--city))));
+  --depth: min(clamp(100px, 14svh, 180px), calc(var(--ph) * (1 - var(--city))));
   --strip: calc(var(--ph) * (var(--city) - var(--towers)) + var(--depth));
   padding-bottom: var(--strip);
 }
@@ -33,6 +33,17 @@
   height: var(--depth);
   background: linear-gradient(180deg, rgb(18 11 14 / 0) 0, rgb(18 11 14 / 0.4) 45%, #120b0e 100%);
 }
+/* A low sky: the search and the questions begin on the first screen. */
+.faq-sky .page-open__in {
+  min-height: 0;
+  padding-block: 112px 28px;
+}
+.evening .faq-sky .page-open h1 {
+  max-width: none;
+}
+.faq-sky .page-open__lede {
+  margin-top: 18px;
+}
 /* No veil: the words stand in the clear sky. */
 .faq-sky .page-open::before {
   display: none;
@@ -53,8 +64,8 @@
 }
 .faq {
   display: grid;
-  gap: 56px;
-  padding-block: 48px 40px;
+  gap: 40px;
+  padding-block: 32px 40px;
 }
 .faq__list {
   display: grid;
@@ -135,7 +146,7 @@
 }
 .faq-find [role="status"] {
   margin-top: 12px;
-  font-size: 15px;
+  font-size: 16px;
   font-weight: 500;
   line-height: 1.5;
   color: var(--soft);
@@ -143,7 +154,7 @@
 
 /* ---- The names of the groups ----------------------------------------------------- */
 .faq-groups {
-  margin-top: 28px;
+  margin-top: 16px;
 }
 .faq-groups ul {
   display: flex;
@@ -180,7 +191,7 @@
   .faq {
     grid-template-columns: minmax(0, 4fr) minmax(0, 8fr);
     gap: 48px;
-    padding-block: 72px 56px;
+    padding-block: 48px 56px;
   }
   .faq__side {
     position: -webkit-sticky;
@@ -191,6 +202,11 @@
   }
   .faq__list {
     gap: 96px;
+  }
+  /* While one searches the list keeps some height: the page does not get so short that its foot pulls the search down. */
+  .faq__list[data-searching] {
+    min-height: 60vh;
+    min-height: 60svh;
   }
   /* The first name stands level with the search beside it. */
   .faq-group h2 {

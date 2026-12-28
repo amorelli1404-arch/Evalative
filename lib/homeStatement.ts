@@ -1,46 +1,9 @@
 /**
  * lib/homeStatement.ts
  *
- * The plain sum behind one home: what it is worth, less what is owed, equals
- * what is the owner's; and today's value against the price they paid. A line
- * that would need a figure nobody has is null, never zero.
+ * Reads the mortgage as it is typed in: the balance in dollars and the yearly
+ * rate. What cannot be read is asked about, never guessed.
  */
-
-import type { PropertyRecord } from "./propertyRecords";
-import { roundEstimate } from "./workspaceAnalytics";
-
-const PERCENT = 100;
-
-export interface HomeStatement {
-  value: number | null;
-  owed: number | null;
-  /** Below zero when more is owed than the home is worth. */
-  yours: number | null;
-  paid: number | null;
-  /** Today's value less the price paid. */
-  change: { amount: number; percent: number } | null;
-}
-
-/** An estimate is rounded first, so the figures shown add up and claim no more precision than it has. */
-export function homeStatement({ status, value: recorded, equity, purchasePrice }: Pick<PropertyRecord, "status" | "value" | "equity" | "purchasePrice">): HomeStatement {
-  const value = recorded === null || status === "own" ? recorded : roundEstimate(recorded);
-  const owed = recorded === null || equity === null ? null : recorded - equity;
-  const paid = purchasePrice !== null && purchasePrice > 0 ? purchasePrice : null;
-  return {
-    value,
-    owed,
-    yours: value === null || owed === null ? null : value - owed,
-    paid,
-    change: value === null || paid === null ? null : { amount: value - paid, percent: ((value - paid) / paid) * PERCENT },
-  };
-}
-
-/** Where the estimate sits between the low and high the source reported, 0 to 100. Null when the three do not make a range. */
-export function positionInRange(low: number | null, value: number | null, high: number | null): number | null {
-  if (low === null || value === null || high === null || ![low, value, high].every(Number.isFinite)) return null;
-  if (low >= high || value < low || value > high) return null;
-  return ((value - low) / (high - low)) * PERCENT;
-}
 
 /** No US mortgage is under half a percent a year; a smaller figure is a rate typed as a fraction (0.065 for 6.5). */
 export const MORTGAGE_LIMITS = { maxBalance: 100_000_000, minRatePercent: 0.5, maxRatePercent: 25 } as const;
