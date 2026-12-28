@@ -22,7 +22,9 @@ import { PaperNotices, PaperSheet, WAITING_FOR_AREA, usePaperPrint } from "../pr
 import { COLORS, TYPE } from "../theme";
 import { PrimaryButton, SourceNote, TextAction, formatCurrency } from "../ui";
 import NextStepsCard from "./NextStepsCard";
+import { UnevenTreatment } from "./RatesCard";
 import type { PatchValuation } from "./useValuationDesk";
+import VersionChanges from "./VersionChanges";
 
 const UNSAVED = "Something on this page is not saved yet. Correct it first.";
 
@@ -117,6 +119,7 @@ function ApproveCard({ valuation, today, onApprove }: Pick<ApprovalStepProps, "v
     <Card title="Check it, then approve it" titleId="approve-title" description="Approving creates the listing presentation for your client.">
       <div className="flex flex-col gap-5">
         <Summary valuation={valuation} today={today} />
+        <UnevenTreatment valuation={valuation} />
         <p className="max-w-3xl" style={{ ...TYPE.body, color: COLORS.ink }}>By approving, you confirm that the comparables, adjustments, prices and costs are your own professional judgment.</p>
         <div><PrimaryButton onClick={() => setProblem(onApprove())}>Approve this valuation</PrimaryButton></div>
         {problem && <p role="alert" style={{ ...TYPE.body, color: COLORS.clay }}>{problem}</p>}
@@ -163,6 +166,7 @@ export default function ApprovalStep({ valuation, today, onOpen, onApprove, hasU
           {approvalGaps(valuation).length > 0 ? <Missing valuation={valuation} onOpen={onOpen} /> : <ApproveCard valuation={valuation} today={today} onApprove={approve} />}
         </div>
       )}
+      <VersionChanges valuation={valuation} />
       <NextStepsCard key={valuation.id} valuation={valuation} onPatch={onPatch} />
       {approval !== null && <Presentation valuation={valuation} onOpenSettings={onOpenSettings} hasUnsaved={hasUnsaved} onApproveAgain={showToApprove} />}
     </div>

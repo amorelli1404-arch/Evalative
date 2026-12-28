@@ -10,6 +10,7 @@
  * agent, not an appraisal.
  */
 
+import { totalFor } from "./adjustmentRates";
 import { PRICE_OPTION_KEYS } from "./listings";
 import { missingCosts } from "./netSheet";
 import { median, type PricingComparable } from "./pricingStrategy";
@@ -17,11 +18,13 @@ import { stepIndex, type Valuation, type ValuationComparable, type ValuationStep
 
 export const MIN_SALES = 3;
 
-export const totalAdjustment = ({ adjustments }: Pick<ValuationComparable, "adjustments">): number => adjustments.reduce((sum, { amount }) => sum + amount, 0);
+export const totalAdjustment = ({ adjustments }: Pick<ValuationComparable, "adjustments">): number => totalFor(adjustments);
 export const adjustedPrice = (comparable: Pick<ValuationComparable, "price" | "adjustments">): number => comparable.price + totalAdjustment(comparable);
 
+/** An included sale whose adjustments take away its whole price: they are wrong, and it says nothing about a value. */
+export const isUsedUp = (home: ValuationComparable): boolean => home.kind === "sold" && home.isIncluded && adjustedPrice(home) <= 0;
 /** The homes the range is made of. */
-export const usedSales = ({ comparables }: Pick<Valuation, "comparables">): ValuationComparable[] => comparables.filter(({ kind, isIncluded }) => kind === "sold" && isIncluded);
+export const usedSales = ({ comparables }: Pick<Valuation, "comparables">): ValuationComparable[] => comparables.filter((home) => home.kind === "sold" && home.isIncluded && !isUsedUp(home));
 /** Homes for sale now that the agent kept in: what the client competes with, never what a home is worth. */
 export const usedAsking = ({ comparables }: Pick<Valuation, "comparables">): ValuationComparable[] => comparables.filter(({ kind, isIncluded }) => kind === "asking" && isIncluded);
 
@@ -54,7 +57,7 @@ export type EvidenceLevel = keyof typeof EVIDENCE_LEVELS;
 const WEAKEST_FIRST: readonly EvidenceLevel[] = ["limited", "moderate", "strong"];
 
 /** The limits are Evalative's own, the same for every valuation. */
-const LIMITS = {
+export const LIMITS = {
   sales: { strong: 5, moderate: MIN_SALES },
   months: { strong: 6, moderate: 12 },
   sizePercent: { strong: 15, moderate: 25 },
@@ -181,6 +184,7 @@ export function approvalGaps(valuation: Valuation): ValuationGap[] {
   const costs = missingCosts(valuation.costs);
   return [
     ...(valuation.hasDataRights ? [] : [{ step: "comparables" as const, text: "Your confirmation that you may use the comparables' data" }]),
+    ...valuation.comparables.filter(isUsedUp).map(({ address }) => ({ step: "adjustments" as const, text: `Smaller adjustments for ${address}. They take away its whole price` })),
     ...(range.status === "ok" ? [] : [{ step: rangeGapStep(valuation), text: `At least ${MIN_SALES} included homes that sold. You have ${range.count}` }]),
     ...(missingPrices === 0 ? [] : [{ step: "prices" as const, text: missingPrices === 1 ? "One more list price" : `${missingPrices} list prices` }]),
     ...(valuation.recommended === null ? [{ step: "prices" as const, text: "The price you recommend" }] : []),

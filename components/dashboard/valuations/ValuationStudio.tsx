@@ -33,7 +33,7 @@ import type { PatchValuation, ValuationDesk } from "./useValuationDesk";
 
 const STEP_TEXT: Record<ValuationStep, string> = {
   property: "The home you are valuing, and for which client.",
-  comparables: "Homes like it that sold, typed in or imported from a CSV file.",
+  comparables: "Homes like it that sold: suggested from your records, typed in or imported from a CSV file.",
   adjustments: "Choose which homes count, and allow for how each differs from the property.",
   range: "What the adjusted sales say, and how strong they are as evidence.",
   prices: "Compare three list prices with the range.",
@@ -106,7 +106,7 @@ function Step({ valuation, desk, today, onNavigate, onClose, onOpen, onPatch, ha
           />
         </Card>
       );
-    case "comparables": return <ComparablesStep valuation={valuation} today={today} onPatch={onPatch} />;
+    case "comparables": return <ComparablesStep valuation={valuation} today={today} onPatch={onPatch} onNavigate={onNavigate} />;
     case "adjustments": return <AdjustmentsStep valuation={valuation} onPatch={onPatch} />;
     case "range": return <RangeStep valuation={valuation} today={today} onOpen={onOpen} />;
     case "prices": return <PricesStep valuation={valuation} onPatch={onPatch} onOpen={onOpen} />;

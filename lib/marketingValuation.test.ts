@@ -26,7 +26,7 @@ describe("the sample valuation on the public pages", () => {
 
   it("sets three prices beside the range, lowest first", () => {
     expect(SAMPLE_PRICES.map(({ label }) => label)).toEqual(["Lower price", "Middle price", "Higher price"]);
-    expect(SAMPLE_PRICES.map(({ place }) => place)).toEqual(["$8,000 below the lowest adjusted sale", "Inside the value range", "$15,000 above the highest adjusted sale"]);
+    expect(SAMPLE_PRICES.map(({ place }) => place)).toEqual(["$5,500 below the lowest adjusted sale", "Inside the value range", "$19,500 above the highest adjusted sale"]);
   });
 
   it("uses the same sales as the sample listing's own presentation", () => {

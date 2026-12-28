@@ -4,7 +4,8 @@
  * components/dashboard/valuations/ComparablesStep.tsx
  *
  * Step two: the comparable homes. The agent first confirms they may use the
- * data, then types homes in or reads them from a CSV file.
+ * data, then chooses from the suggested homes, types homes in or reads them
+ * from a CSV file.
  */
 
 import { useId, useRef, useState } from "react";
@@ -16,8 +17,10 @@ import { EmptyState } from "../states";
 import { COLORS, TYPE } from "../theme";
 import { DataTable, TextAction, formatCurrency, type DataTableColumn } from "../ui";
 import { draftKey, useDraftShelf, type DraftShelf } from "../useKeptDraft";
+import type { PanelProps } from "../PremiumDashboard";
 import ComparableEntry from "./ComparableEntry";
 import CsvImport from "./CsvImport";
+import SuggestedHomes from "./SuggestedHomes";
 import type { PatchValuation } from "./useValuationDesk";
 
 const withIds = (homes: readonly NewComparable[]) => homes.map((home) => ({ ...home, id: crypto.randomUUID() }));
@@ -63,7 +66,7 @@ function DataRights({ isConfirmed, problem, onChange }: { isConfirmed: boolean; 
   );
 }
 
-type Mode = { kind: "list" } | { kind: "add" } | { kind: "import" } | { kind: "edit"; id: string };
+type Mode = { kind: "list" } | { kind: "add" } | { kind: "import" } | { kind: "suggest" } | { kind: "edit"; id: string };
 const LIST: Mode = { kind: "list" };
 
 /** What is typed about one home is kept under its id, or under "new" for one that is being added. */
@@ -76,10 +79,18 @@ function firstMode(shelf: DraftShelf, { id, comparables }: Valuation): Mode {
   return home === undefined ? LIST : { kind: "edit", id: home.id };
 }
 
-export default function ComparablesStep({ valuation, today, onPatch }: { valuation: Valuation; today: string; onPatch: PatchValuation }) {
+interface ComparablesStepProps extends Pick<PanelProps, "onNavigate"> {
+  valuation: Valuation;
+  today: string;
+  onPatch: PatchValuation;
+}
+
+export default function ComparablesStep({ valuation, today, onPatch, onNavigate }: ComparablesStepProps) {
   const shelf = useDraftShelf();
   const [mode, setMode] = useState<Mode>(() => firstMode(shelf, valuation));
   const [problem, setProblem] = useState<string | null>(null);
+  /** Kept here, so looking at another form does not lose what was ticked. */
+  const [ticked, setTicked] = useState<readonly string[]>([]);
   const [removed, setRemoved] = useState<{ home: ValuationComparable; at: number } | null>(null);
   const listRef = useRef<HTMLDivElement>(null);
   const { comparables, hasDataRights, property } = valuation;
@@ -122,6 +133,7 @@ export default function ComparablesStep({ valuation, today, onPatch }: { valuati
     <div className="flex flex-col gap-5">
       <DataRights isConfirmed={hasDataRights} problem={hasDataRights ? null : problem} onChange={(isConfirmed) => setProblem(onPatch(() => ({ hasDataRights: isConfirmed }), isConfirmed ? "Confirmed." : "No longer confirmed."))} />
       {mode.kind === "add" && <Card title="Add a home" titleId="add-home-title"><ComparableEntry draftName={entryName(valuation.id, null)} home={null} others={comparables} subjectAddress={property.address} lastSource={lastSource} today={today} onSave={(home) => add([home])} onClose={close} /></Card>}
+      {mode.kind === "suggest" && <Card title="Suggested homes" titleId="suggested-homes-title"><SuggestedHomes valuation={valuation} today={today} ticked={ticked} onTick={setTicked} onAdd={add} onClose={() => { setTicked([]); close(); }} onNavigate={onNavigate} /></Card>}
       {mode.kind === "import" && <Card title="Import from a CSV file" titleId="import-title"><CsvImport valuation={valuation} lastSource={lastSource} today={today} onAdd={add} onClose={close} /></Card>}
       {editing !== null && (
         <Card title={`Edit ${editing.address}`} titleId="edit-home-title">
@@ -137,6 +149,7 @@ export default function ComparablesStep({ valuation, today, onPatch }: { valuati
           description={comparables.length === 0 ? undefined : `${soldCount} sold${leftOutCount > 0 ? `, ${leftOutCount} of them left out,` : ""} and ${comparables.length - soldCount} for sale. The value range needs at least ${MIN_SALES} included homes that sold.`}
           action={mode.kind === "list" ? (
             <div className="flex flex-wrap gap-2">
+              <SecondaryButton size="md" onClick={() => openForm({ kind: "suggest" })}>Suggest homes</SecondaryButton>
               <SecondaryButton size="md" onClick={() => openForm({ kind: "add" })}>Add a home</SecondaryButton>
               <SecondaryButton size="md" onClick={() => openForm({ kind: "import" })}>Import a CSV file</SecondaryButton>
             </div>

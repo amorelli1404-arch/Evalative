@@ -15,6 +15,7 @@
 import { ApiError, TIMEOUT_ERROR_NAME } from "../api/client";
 import type { AgencyApi, NewRecord, RecordChange, RecordState } from "../api/agency";
 import { canonical, mergeRecords, type MergeRule, type RecordData } from "./merge";
+import { settleValuation } from "./settleValuation";
 import {
   asRead, isRecordOf, mapRecordKey, partOfMapKey, sharedValueOf, slotRecord, storageKeyOf,
   type ListValue, type MapValue, type RecordKind, type RecordName,
@@ -395,7 +396,9 @@ export class SharedSession {
       return taken;
     }
     // What reading a record fills in is no change of anybody's, in an older one or in one that is new on both sides.
-    const { data, isClash } = mergeRecords(asRead(entry, entry.saved ?? { id: entry.data.id }), entry.data, asRead(entry, remote.data), rule);
+    const theirs = asRead(entry, remote.data);
+    const { data: merged, isClash } = mergeRecords(asRead(entry, entry.saved ?? { id: entry.data.id }), entry.data, theirs, rule);
+    const data = entry.kind === "valuation" ? settleValuation(merged, entry.data, theirs) : merged;
     if (isClash) say(clash);
     if (isCut(data, asRead(entry, data))) say(`You and a colleague both added to a ${noun}, and it now holds more than it can. The last ones added are left out, so please check it.`);
     return { ...taken, data };

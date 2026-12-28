@@ -56,7 +56,7 @@ export const SAMPLE_VALUATION = {
   low: usd(range.low),
   midpoint: usd(range.midpoint),
   high: usd(range.high),
-  /** "$417,000 to $430,000". */
+  /** "$414,500 to $425,500". */
   range: `${usd(range.low)} to ${usd(range.high)}`,
   saleCount: range.count,
   evidence: evidence === null ? null : EVIDENCE_LEVELS[evidence.level],

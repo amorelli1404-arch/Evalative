@@ -10,6 +10,7 @@
  * figures nobody entered; those are not written as if somebody had.
  */
 
+import { adjustmentText, ratesText } from "../adjustmentRates";
 import type { AgencyState, NewRecord } from "../api/agency";
 import type { Alert, DecisionJournalEntry, PortfolioSummary, Property, SavedReport } from "../api/client";
 import { CLIENT_GOALS, CLIENT_STAGES, clientOfProperty, parseClients, type Client } from "../clients";
@@ -150,11 +151,11 @@ function valuationTable({ valuations, clientName }: Library): Table {
     name: "valuations.csv",
     headers: [
       "Valuation ID", "Address", "City and state", "Property ID", "Client ID", "Client", "Agent", "Square feet", "Bedrooms", "Bathrooms", "Year built",
-      ...PRICE_HEADERS, "Recommended price", ...COST_HEADERS, "Comparables used", "Next steps", "Approved on", "Last approved on", "Added", "Changed",
+      ...PRICE_HEADERS, "Recommended price", ...COST_HEADERS, "Comparables used", "Your rates", "Next steps", "Approved on", "Last approved on", "Added", "Changed",
     ],
-    rows: valuations.map(({ id, property, propertyId, clientId, agent, prices, recommended, costs, comparables, nextSteps, approvedOn, approval, addedAt, updatedAt }) => [
+    rows: valuations.map(({ id, property, propertyId, clientId, agent, prices, recommended, costs, comparables, nextSteps, rates, approvedOn, approval, addedAt, updatedAt }) => [
       id, property.address, property.locality, propertyId, clientId, clientName(clientId), agent, property.sqft, property.bedrooms, property.bathrooms, property.yearBuilt,
-      ...priceCells(prices), recommended === null ? null : prices[recommended], ...costCells(costs), comparables.filter((comparable) => comparable.isIncluded).length, nextSteps.join("; "), approvedOn, approval?.on ?? null, addedAt, updatedAt,
+      ...priceCells(prices), recommended === null ? null : prices[recommended], ...costCells(costs), comparables.filter((comparable) => comparable.isIncluded).length, rates === undefined ? null : ratesText(rates), nextSteps.join("; "), approvedOn, approval?.on ?? null, addedAt, updatedAt,
     ]),
   };
 }
@@ -171,7 +172,7 @@ function comparableTable({ valuations }: Library): Table {
         id, property.address, home.address, SALE_KINDS[home.kind], home.price, home.soldOn, home.sqft, home.bedrooms, home.bathrooms, home.distanceMiles, home.source,
         home.isIncluded, home.leftOutReason, home.adjustments.length === 0 ? null : home.adjustments.reduce((total, { amount }) => total + amount, 0),
         // The reason comes first, so a deduction does not look like a formula.
-        home.adjustments.map(({ amount, reason }) => `${reason}: ${amount}`).join("; "),
+        home.adjustments.map((entry) => `${adjustmentText(entry)}: ${entry.amount}`).join("; "),
       ])),
   };
 }
@@ -179,9 +180,9 @@ function comparableTable({ valuations }: Library): Table {
 function marketTable({ source }: Library): Table {
   return {
     name: "market-records.csv",
-    headers: ["Record ID", "Address", "Area", "Status", "Price", "Sold on", "Square feet", "Days on market", "List price", "Original list price", "Price before", "Ended on", "Source", "Imported on"],
+    headers: ["Record ID", "Address", "Area", "Status", "Price", "Sold on", "Square feet", "Bedrooms", "Bathrooms", "Days on market", "List price", "Original list price", "Price before", "Ended on", "Source", "Imported on"],
     rows: parseMarketRecords(textOf(source.records, "market_record")).map((home) => [
-      home.id, home.address, home.area, home.kind === "off" ? home.offStatus && OFF_STATUSES[home.offStatus] : SALE_KINDS[home.kind], home.price, home.soldOn, home.sqft, home.daysOnMarket,
+      home.id, home.address, home.area, home.kind === "off" ? home.offStatus && OFF_STATUSES[home.offStatus] : SALE_KINDS[home.kind], home.price, home.soldOn, home.sqft, home.bedrooms, home.bathrooms, home.daysOnMarket,
       home.kind === "asking" ? home.price : home.listPrice, home.originalPrice, home.previousPrice, home.offOn, home.source, home.importedOn,
     ]),
   };

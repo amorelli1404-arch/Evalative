@@ -26,10 +26,10 @@ test("the presentation of a listing has the figures of its approved valuation, a
   expect(shown?.status).toEqual({ kind: "approved", on: TODAY });
   const paper = paperOf(approved[0]);
   expect(paper.mark).toBeUndefined();
-  expect(paper.summary).toMatchObject({ low: 417_000, midpoint: 422_000, high: 430_000, recommendedPlace: "Inside the value range" });
+  expect(paper.summary).toMatchObject({ low: 414_500, midpoint: 423_500, high: 425_500, recommendedPlace: "Inside the value range" });
   expect(paper.summary?.prices.find(({ isRecommended }) => isRecommended)?.price).toBe(425_000);
   // The prices are held against the adjusted sales, not against what those sold for.
-  expect(paper.sections[2].tables[0].rows[1].slice(0, 3)).toEqual(["Middle price (recommended)", "$425,000", "0.7% above"]);
+  expect(paper.sections[2].tables[0].rows[1].slice(0, 3)).toEqual(["Middle price (recommended)", "$425,000", "0.4% above"]);
 
   const changed = updateValuation(approved, first.id, () => ({ prices: { low: 409_000, middle: 429_000, high: 445_000 } }), NOW);
   const old = paperOf(changed[0]);

@@ -28,6 +28,8 @@ export const MARKET_FIELDS = [
   { key: "area", label: "ZIP code or town", isRequired: false },
   { key: "daysOnMarket", label: "Days on market", isRequired: false },
   { key: "sqft", label: "Living area (sq ft)", isRequired: false },
+  { key: "bedrooms", label: "Bedrooms", isRequired: false },
+  { key: "bathrooms", label: "Bathrooms", isRequired: false },
   { key: "status", label: "Status: sold, for sale, pending or expired", isRequired: false },
   { key: "askingPrice", label: "List price", isRequired: false },
   { key: "originalPrice", label: "Original list price", isRequired: false },
@@ -130,7 +132,7 @@ function readMarketRow(row: readonly string[], options: ReadOptions): Reading {
   // Both are read as homes for sale: the price is what was asked last.
   const cells = row.map((text, index) => (index === mapping.address ? withUnit(text, unit) : index === mapping.status && (offStatus !== null || isHeldRow) ? "Active" : text));
   const cell = (field: MarketField): string => { const at = mapping[field]; return at === null ? "" : cells[at] ?? ""; };
-  const { address, comparable: home, notes } = readRow(cells, { ...options, mapping: { ...mapping, askingPrice: mapping.askingPrice ?? mapping.originalPrice, bedrooms: null, bathrooms: null, distanceMiles: null } });
+  const { address, comparable: home, notes } = readRow(cells, { ...options, mapping: { ...mapping, askingPrice: mapping.askingPrice ?? mapping.originalPrice, distanceMiles: null } });
   const area = areaName(cell("area")) || areaName(defaultArea);
   const about = { address, home: homeKey({ address, area }), isWithBroker: mayHaveBroker(statusText, defaultKind) };
   if (home === null) return { ...about, comparable: null, notes };
@@ -144,7 +146,7 @@ function readMarketRow(row: readonly string[], options: ReadOptions): Reading {
   const offOn = endedOn !== null && endedOn <= today ? endedOn : null;
   const { days, notes: dayNotes } = readDays(cell, isSold ? null : offStatus === null ? today : offOn);
   const { prices, notes: priceNotes } = readListPrices(cell, options, isSold);
-  const base = { address, area, price: home.price, soldOn: home.soldOn, sqft: home.sqft, daysOnMarket: days, source, ...prices };
+  const base = { address, area, price: home.price, soldOn: home.soldOn, sqft: home.sqft, daysOnMarket: days, source, ...prices, ...(home.bedrooms !== null && { bedrooms: home.bedrooms }), ...(home.bathrooms !== null && { bathrooms: home.bathrooms }) };
   const comparable: NewMarketRecord = offStatus === null ? { ...base, kind: isHeldRow ? "held" : home.kind } : { ...base, kind: "off", offStatus, ...(offOn !== null && { offOn }) };
   return { ...about, comparable, notes: [...notes, ...dayNotes, ...priceNotes] };
 }
@@ -168,7 +170,8 @@ function goneOnSince(home: NewMarketRecord, brokerLines: ReadonlyMap<string, num
 const SAME_FIELDS = ["kind", "price", "sqft", "daysOnMarket", "originalPrice", "offStatus", "offOn"] as const;
 /** The same file read on a later day counts more days on market from the same list date, and says nothing new. */
 const isUnchanged = (home: NewMarketRecord, before: MarketRecord, fileKey: string): boolean =>
-  SAME_FIELDS.every((field) => (field === "daysOnMarket" && fileKeyIn(before.importId) === fileKey) || (home[field] ?? null) === (before[field] ?? null));
+  // A file without the rooms says nothing about them.
+  (["bedrooms", "bathrooms"] as const).every((field) => home[field] === undefined || home[field] === before[field]) && SAME_FIELDS.every((field) => (field === "daysOnMarket" && fileKeyIn(before.importId) === fileKey) || (home[field] ?? null) === (before[field] ?? null));
 
 /** Why a home that is listed in the file is not any more, by the sales on record. */
 function soldSince(home: NewMarketRecord, sales: readonly MarketRecord[], today: string): string | null {
@@ -184,6 +187,13 @@ function knownAlready(home: NewMarketRecord, existing: readonly MarketRecord[], 
   if (before === undefined) return null;
   if (home.kind === "off" && before.kind === "off" && (home.offOn ?? "") < (before.offOn ?? "")) return "Your records have a later listing of this home.";
   return isUnchanged(home, before, fileKey) ? "This listing is in your records already, and nothing about it changed." : null;
+}
+
+/** A sale does not change, so it is never replaced. One without its rooms can only get them with its whole file. */
+function knownSale(home: NewMarketRecord, before: MarketRecord | undefined): string | null {
+  if (before === undefined) return null;
+  const hasNewRooms = (home.bedrooms !== undefined && before.bedrooms === undefined) || (home.bathrooms !== undefined && before.bathrooms === undefined);
+  return `This sale is in your records already.${hasNewRooms ? " To add its bedrooms and bathrooms, remove the file it came in with and import this one." : ""}`;
 }
 
 const IS_LISTED_NOW = "9999";
@@ -210,7 +220,7 @@ export function checkMarketRows(table: CsvTable, options: MarketCheckOptions): C
   const { existing, today } = options;
   const fileKey = fileKeyOf(table);
   const onRecord = existing.filter(({ kind }) => kind === "sold");
-  const saleKeys = new Set(onRecord.map(recordKey));
+  const salesByKey = new Map(onRecord.map((sale) => [recordKey(sale), sale]));
   const listed = existing.filter(({ kind }) => kind !== "sold");
   const readings = table.rows.map(({ line, cells }) => ({ line, ...readMarketRow(cells, { ...options, headers: table.headers }) }));
   const brokerLines = new Map(readings.flatMap(({ line, home, isWithBroker }) => (isWithBroker ? [[home, line] as const] : [])));
@@ -225,7 +235,7 @@ export function checkMarketRows(table: CsvTable, options: MarketCheckOptions): C
     const [before] = replacedBy(comparable, listed);
     const countedLine = counted.get(standingKey(comparable)) ?? line;
     const duplicate = countedLine !== line ? `Same home as row ${countedLine}.`
-      : comparable.kind === "sold" ? (saleKeys.has(recordKey(comparable)) ? "This sale is in your records already." : null)
+      : comparable.kind === "sold" ? knownSale(comparable, salesByKey.get(recordKey(comparable)))
       : knownAlready(comparable, existing, before, fileKey);
     if (duplicate !== null) return { line, status: "duplicate", comparable, address, notes: [duplicate, ...notes] };
     return { line, status: "ready", comparable, address, notes: before === undefined ? notes : [...replacingNotes(comparable, before), ...notes] };
