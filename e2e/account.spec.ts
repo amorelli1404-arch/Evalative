@@ -146,7 +146,7 @@ test("a home's analysis starts from its own rent estimate, not from the sample's
   await page.goto("/dashboard?view=rental", { waitUntil: "load" });
   await expect(content(page).getByText(`${dollars(RENT)}/mo`).locator("visible=true").first()).toBeVisible();
   await expect(content(page).getByText("$2,400")).toHaveCount(0);
-  await expect(content(page).getByText("As of Dec 3, 2026").locator("visible=true").first()).toBeVisible();
+  await expect(content(page).getByText("Looked up Dec 3, 2026").locator("visible=true").first()).toBeVisible();
   await expect(content(page).getByText("Dec 2, 2026")).toHaveCount(0);
 });
 
@@ -156,7 +156,7 @@ test("a date from the service is the same day for every reader", async ({ page, 
   await addHome(page);
   await expect(card(page)).toContainText("last updated Dec 3, 2026");
   await page.goto("/dashboard?view=overview", { waitUntil: "load" });
-  await expect(content(page).getByText("Valued Dec 3, 2026")).toBeVisible();
+  await expect(content(page).getByText("Figures from Dec 3, 2026")).toBeVisible();
 });
 
 test("an address without data says so in the service's own words", async ({ page, context }) => {
