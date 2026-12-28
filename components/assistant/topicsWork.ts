@@ -33,7 +33,7 @@ export const WORK: readonly Topic[] = [
     group: "work",
     question: "How do I see what is due today?",
     asks: ["today's list", "my tasks", "to do list", "what should i do today", "follow ups", "reminders", "next steps with clients", "overdue calls"],
-    answer: ["The first page of the dashboard lists it under Today: next steps with clients, tasks for your listings, listings to review and reports still in draft. Under Pipeline, Tasks shows all of them, and there you add your own follow-ups. The dashboard sends no reminders."],
+    answer: ["The first page of the dashboard lists it under Today: next steps with clients, tasks for your listings and your own follow-ups that are due or overdue. Under Pipeline, Tasks also shows what has no date, such as a listing to review or a report still in draft. There you add your own follow-ups."],
     links: [{ label: "Open Dashboard", view: "home" }, { label: "Open Tasks", view: "tasks" }],
     next: ["what-are-opportunities", "clients-and-listings", "does-it-send-anything"],
   },

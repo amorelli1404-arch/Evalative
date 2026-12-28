@@ -45,7 +45,7 @@ const PLAN_GROUPS: readonly PlanGroup[] = [
     id: "know-what-to-do-next",
     title: "Know what to do next",
     lines: [
-      { title: "Today's list", body: "The first page shows the calls that are due, the listings to review and the reports still in draft." },
+      { title: "Today's list", body: "The first page shows what is due or overdue: next steps with clients, tasks for your listings and your own follow-ups." },
       { title: "Opportunities", body: "What you could act on, from your own records and the files you import. For example a lead without a valuation, or a listing that ended without a sale." },
       { title: "Evidence and a next step", body: "Each opportunity says why it is there. You can assign it to an agent, save it or dismiss it." },
     ],

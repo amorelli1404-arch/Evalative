@@ -98,6 +98,8 @@ async function heightsWhileLoading(page: Page) {
   await page.goto("/", { waitUntil: "load" });
   // React has taken the page over, then everything that comes late.
   await page.waitForFunction(() => Object.keys(document.querySelector("#top .cover-button") ?? {}).some((key) => key.startsWith("__reactProps")));
+  // On a busy computer the first look can come late.
+  await page.waitForFunction(() => (window as unknown as { __heights: string[] }).__heights.length > 0);
   await page.waitForTimeout(800);
   const heights = await page.evaluate(() => (window as unknown as { __heights: string[] }).__heights);
   return heights;

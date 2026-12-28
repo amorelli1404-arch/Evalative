@@ -25,7 +25,7 @@ export const DASHBOARD_VIEWS: readonly DashboardView[] = [
     id: "home",
     tab: "Today",
     title: "What needs you today?",
-    text: "Calls that are due, listings to review and reports still in draft, on the first page you open. Above the list stand your market\u2019s figures and your latest valuations.",
+    text: "Next steps with clients, tasks for your listings and your own follow-ups, on the day they are due. They stand on the first page you open, with your market\u2019s figures and your latest valuations.",
   },
   {
     id: "valuations",
