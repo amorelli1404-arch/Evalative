@@ -25,6 +25,7 @@ import { AssumptionsProvider, useConnectedProperty } from "./AssumptionsContext"
 import AgencyAccountProvider from "./agency/AgencyAccountProvider";
 import AgencyNotice from "./agency/AgencyNotice";
 import AgencyProvider, { useAgency } from "./agency/AgencyProvider";
+import { useBellFollowsLeads } from "./leads/useLeadDesk";
 import DashboardOverview from "./DashboardOverview";
 import Entrance from "./entrance/Entrance";
 import FigureGuide from "./FigureGuide";
@@ -64,6 +65,7 @@ const AlertsManager = dynamic<PanelProps>(() => import("./AlertsManager"), { loa
 const CapitalDecisionEngine = dynamic<PanelProps>(() => import("./CapitalDecisionEngine"), { loading: SectionLoading });
 const ComparativeMarketAnalysis = dynamic<PanelProps>(() => import("./ComparativeMarketAnalysis"), { loading: SectionLoading });
 const InvestmentAnalysisView = dynamic<PanelProps>(() => import("./CombinedViews").then((m) => m.InvestmentAnalysisView), { loading: SectionLoading });
+const LeadsView = dynamic<PanelProps>(() => import("./leads/LeadsView"), { loading: SectionLoading });
 const ListingsView = dynamic<PanelProps>(() => import("./listings/ListingsView"), { loading: SectionLoading });
 const ValuationsView = dynamic<PanelProps>(() => import("./valuations/ValuationsView"), { loading: SectionLoading });
 const OpportunitiesView = dynamic<PanelProps>(() => import("./opportunities/OpportunitiesView"), { loading: SectionLoading });
@@ -132,7 +134,9 @@ export type TabKey =
   | "market_records"
   | "help"
   | "agency_details"
-  | "team";
+  | "team"
+  | "leads"
+  | "leads_settings";
 
 export interface PanelProps {
   /** `decision` is the one the seller advice opens on; without it both answers are shown. */
@@ -145,7 +149,7 @@ export interface PanelProps {
 }
 
 /** Keys that open part of a view; see WORKSPACE_VIEW_ALIASES. */
-type AliasKey = "metrics" | "dynamic_renovation" | "scenario" | "setbacks" | "rental_comparables" | "rent_trend" | "saved_scenarios" | "portfolio" | "projects" | "kitchen" | "affordability" | "evaluate" | "advisor" | "agency_details" | "team";
+type AliasKey = "metrics" | "dynamic_renovation" | "scenario" | "setbacks" | "rental_comparables" | "rent_trend" | "saved_scenarios" | "portfolio" | "projects" | "kitchen" | "affordability" | "evaluate" | "advisor" | "agency_details" | "team" | "leads_settings";
 
 export type ViewKey = Exclude<TabKey, AliasKey>;
 
@@ -172,6 +176,7 @@ const VIEW_COMPONENTS: Record<ViewKey, ComponentType<PanelProps>> = {
   profile: ProfileView,
   monthly: MonthlyReportView,
   clients: ClientsView,
+  leads: LeadsView,
   listings: ListingsView,
   tasks: TasksView,
   valuations: ValuationsView,
@@ -325,6 +330,7 @@ function withVisited(visited: VisitedViews, propertyId: string | null, view: str
 }
 
 function WorkspaceShell({ initialView, openingView }: { initialView: ViewKey; openingView?: ViewKey }) {
+  useBellFollowsLeads();
   // The same on the server and at first paint; the address is read once mounted.
   const [activeTab, setActiveTab] = useState<ViewKey>(initialView);
   // Until then the view is only where most people arrive, not one this reader has opened.

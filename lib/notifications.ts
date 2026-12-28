@@ -31,6 +31,10 @@ const KINDS: Readonly<Record<string, NotificationKind | undefined>> = {
   member_joined: { label: "Team", setting: "Someone joins your agency (owners only)", view: "team", actionLabel: "See your team", isAboutProperty: false },
   member_left: { label: "Team", setting: "Someone leaves your agency (owners only)", view: "team", actionLabel: "See your team", isAboutProperty: false },
   opportunity_assigned: { label: "Opportunity", setting: "An opportunity is assigned to you", view: "opportunities", actionLabel: "Open Opportunities", isAboutProperty: false },
+  lead_assigned: { label: "Lead", setting: "You get a new lead", view: "leads", actionLabel: "Open the lead", isAboutProperty: false },
+  lead_moved: { label: "Lead", setting: "A lead of yours is passed on", view: "leads", actionLabel: "Open the lead", isAboutProperty: false },
+  lead_unanswered: { label: "Lead", setting: "A lead is waiting and nobody has answered it (owners only)", view: "leads", actionLabel: "Open the lead", isAboutProperty: false },
+  lead_message: { label: "Lead", setting: "There is news on a lead you have", view: "leads", actionLabel: "Open the lead", isAboutProperty: false },
 };
 
 export const notificationLabel = (kind: string): string => KINDS[kind]?.label ?? "Update";
@@ -47,7 +51,7 @@ export const isAlertKind = (kind: string): boolean => KINDS[kind]?.isAboutProper
 export interface NotificationTarget {
   view: WorkspaceViewKey;
   propertyId: string | null;
-  /** The client, listing or valuation to open there. */
+  /** The client, listing, valuation or lead to open there. */
   itemId: string | null;
   actionLabel: string;
 }

@@ -37,6 +37,8 @@ export interface WorkspaceSection {
   label: string;
   /** Where the sidebar lists it: with the agent's daily work, under Tools, or at its foot. */
   place: SectionPlace;
+  /** The view it opens on, where that is not its first one. */
+  opensOn?: WorkspaceViewKey;
   views: readonly WorkspaceView[];
 }
 
@@ -61,7 +63,10 @@ export const WORKSPACE_SECTIONS: readonly WorkspaceSection[] = [
     key: "pipeline",
     label: "Pipeline",
     place: "main",
+    // Leads come first in the list, but an agency that takes none must not land on them.
+    opensOn: "listings",
     views: [
+      { key: "leads", label: "Leads" },
       { key: "listings", label: "Listings" },
       { key: "tasks", label: "Tasks" },
       { key: "clients", label: "Clients" },
@@ -141,6 +146,7 @@ export const WORKSPACE_ANCHORS = {
   portfolio: "view-portfolio",
   agencyDetails: "view-agency-details",
   team: "view-team",
+  leadsSettings: "view-leads-settings",
 } as const;
 
 export interface WorkspaceViewAlias {
@@ -167,9 +173,10 @@ export const WORKSPACE_VIEW_ALIASES = {
   advisor: { view: "overview", anchor: null },
   saved_scenarios: { view: "simulator", anchor: WORKSPACE_ANCHORS.savedScenarios },
   portfolio: { view: PROPERTIES_VIEW_KEY, anchor: WORKSPACE_ANCHORS.portfolio },
-  /** Two cards of Settings, for whoever works in an agency. */
+  /** Three cards of Settings, for whoever works in an agency. */
   agency_details: { view: "profile", anchor: WORKSPACE_ANCHORS.agencyDetails },
   team: { view: "profile", anchor: WORKSPACE_ANCHORS.team },
+  leads_settings: { view: "profile", anchor: WORKSPACE_ANCHORS.leadsSettings },
 } as const satisfies Partial<Record<TabKey, WorkspaceViewAlias>>;
 
 export type WorkspaceAliasKey = keyof typeof WORKSPACE_VIEW_ALIASES;
@@ -223,6 +230,8 @@ const TAB_KEY_COVERAGE: Record<Exclude<TabKey, typeof PROPERTIES_VIEW_KEY>, true
   help: true,
   agency_details: true,
   team: true,
+  leads: true,
+  leads_settings: true,
 };
 
 /** Every view key, for checks that none is orphaned. */
@@ -296,8 +305,10 @@ export function sectionByKey(sectionKey: string): WorkspaceSection | null {
   return found.length > 0 ? found[0] : null;
 }
 
+export const openingViewOf = (section: WorkspaceSection): WorkspaceViewKey => section.opensOn ?? section.views[0].key;
+
 /** The view a section opens on. Null for an unknown section. */
 export function firstViewOfSection(sectionKey: string): WorkspaceViewKey | null {
   const section = sectionByKey(sectionKey);
-  return section ? section.views[0].key : null;
+  return section ? openingViewOf(section) : null;
 }

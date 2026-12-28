@@ -1,0 +1,186 @@
+/**
+ * lib/api/leads.ts
+ *
+ * The leads of the agency the signed-in person works in, and how they are
+ * handed out (routes/leads.py). Who may see and do what is decided there: an
+ * agent is sent only the leads that are theirs or open to anyone, and only
+ * their own row of the people in the settings. A backend that does not have
+ * these routes yet answers 404, and the dashboard then shows nothing about them.
+ *
+ * Every call names the agency on screen, so that a page left open is refused
+ * once the person works elsewhere.
+ */
+
+import { z } from "zod";
+import { deleteResource, request, type GetToken } from "./client";
+
+const LEADS_PATH = "/agency/leads";
+const SETTINGS_PATH = `${LEADS_PATH}/settings`;
+
+const MemberNameSchema = z.object({ id: z.string(), name: z.string().nullable() });
+export type LeadMemberName = z.infer<typeof MemberNameSchema>;
+
+export const CONTACT_KINDS = ["call", "email", "meeting"] as const;
+export type ContactKind = (typeof CONTACT_KINDS)[number];
+
+const LeadSchema = z.object({
+  id: z.string(),
+  name: z.string(),
+  email: z.string().nullable(),
+  phone: z.string().nullable(),
+  property_address: z.string().nullable(),
+  zip: z.string().nullable(),
+  source: z.enum(["form", "api"]),
+  status: z.enum(["waiting", "with_owner", "answered", "spam", "closed"]),
+  created_at: z.string(),
+  /** When it is passed on unless somebody answers. Null while nobody's timer runs. */
+  due_at: z.string().nullable(),
+  /** Office seconds since it arrived. Null once answered. */
+  waiting_seconds: z.number().nullable(),
+  holder: MemberNameSchema.nullable(),
+  held_by: z.array(MemberNameSchema.extend({ assigned_at: z.string(), ended_at: z.string().nullable(), outcome: z.string().nullable() })),
+  messages: z.array(z.object({ received_at: z.string(), message: z.string().nullable(), property_address: z.string().nullable(), page_url: z.string().nullable() })),
+  contacts: z.array(z.object({
+    kind: z.enum(CONTACT_KINDS),
+    note: z.string().nullable(),
+    recorded_at: z.string(),
+    /** Who recorded it; the name alone, or with its id. Null once that person has left. */
+    by: z.union([MemberNameSchema, z.string().transform((name) => ({ id: "", name }))]).nullable(),
+  })),
+  answered_at: z.string().nullable(),
+  answered_how: z.enum(CONTACT_KINDS).nullable(),
+  answered_by: MemberNameSchema.nullable(),
+  /** The record key of the client it belongs to: encodeURIComponent(client.id). */
+  client_key: z.string().nullable(),
+  /** The record key of the listing made from it. */
+  listing_key: z.string().nullable(),
+  /** Whether the automatic reply went out. It never counts as an answer. */
+  reply_status: z.enum(["none", "waiting", "sent", "failed"]),
+  /** Sent to owners only. */
+  spam_reason: z.string().nullish(),
+  is_yours: z.boolean(),
+  can_take: z.boolean(),
+  can_assign: z.boolean(),
+  version: z.number(),
+});
+export type Lead = z.output<typeof LeadSchema>;
+
+const LeadListSchema = z.object({
+  leads: z.array(LeadSchema),
+  unanswered_count: z.number(),
+  is_on: z.boolean(),
+  /** The server's clock: time left is measured from it, not from the reader's own. */
+  now: z.string(),
+});
+export type LeadList = z.output<typeof LeadListSchema>;
+export type LeadListStatus = "open" | "answered" | "spam" | "all";
+
+const LeadSummarySchema = z.object({
+  days: z.number(),
+  agents: z.array(z.object({ id: z.string(), name: z.string().nullable(), answered: z.number(), missed: z.number(), median_seconds: z.number().nullable() })),
+});
+export type LeadSummary = z.infer<typeof LeadSummarySchema>;
+
+/** One day's office hours, "09:00" to "17:00" in the agency's time zone. Null means closed. */
+const OfficeDaySchema = z.object({ opens: z.string(), closes: z.string() }).nullable();
+export type OfficeDay = z.infer<typeof OfficeDaySchema>;
+
+const LeadMemberSchema = MemberNameSchema.extend({
+  role: z.enum(["owner", "agent"]),
+  takes_leads: z.boolean(),
+  /** Away through that day, in the agency's time zone. */
+  away_until: z.string().nullable(),
+  lead_zips: z.array(z.string()),
+});
+export type LeadMember = z.infer<typeof LeadMemberSchema>;
+
+const LeadSettingsSchema = z.object({
+  is_on: z.boolean(),
+  /** The public address of the form. Owners only, like the key fields. */
+  form_id: z.string().nullish().transform((id) => id ?? null),
+  api_key_hint: z.string().nullish().transform((hint) => hint ?? null),
+  api_key_made_at: z.string().nullish().transform((madeAt) => madeAt ?? null),
+  rule: z.enum(["rotation", "area", "listing_agent"]),
+  answer_minutes: z.number(),
+  time_zone: z.string(),
+  /** Seven days, Monday first. */
+  office_hours: z.array(OfficeDaySchema).length(7),
+  after_hours: z.enum(["wait", "run", "owner"]),
+  reply_subject: z.string(),
+  reply_body: z.string(),
+  reply_approved_at: z.string().nullable(),
+  /** Whether the service can send email at all. */
+  email_available: z.boolean(),
+  members: z.array(LeadMemberSchema),
+});
+export type LeadSettings = z.output<typeof LeadSettingsSchema>;
+export type LeadRule = LeadSettings["rule"];
+export type AfterHours = LeadSettings["after_hours"];
+
+/** Any of these; a field left out stays as it is. Changing the reply's text takes its approval back unless it is approved again. */
+export type LeadSettingsChange = Partial<Pick<LeadSettings, "is_on" | "rule" | "answer_minutes" | "time_zone" | "office_hours" | "after_hours" | "reply_subject" | "reply_body">> & { approve_reply?: boolean };
+export type LeadMemberChange = Partial<Pick<LeadMember, "takes_leads" | "away_until" | "lead_zips">>;
+
+const NewLeadKeySchema = z.object({ api_key: z.string(), settings: LeadSettingsSchema });
+/** The key is sent this once and never again. */
+export type NewLeadKey = z.output<typeof NewLeadKeySchema>;
+
+const one = encodeURIComponent;
+const send = (method: "POST" | "PATCH" | "DELETE", body?: unknown): RequestInit => ({ method, ...(body === undefined ? {} : { body: JSON.stringify(body) }) });
+const inAgency = (path: string, agencyId: string): string => `${path}${path.includes("?") ? "&" : "?"}agency_id=${one(agencyId)}`;
+
+function changeLead(getToken: GetToken, agencyId: string, leadId: string, action: string, body?: unknown): Promise<Lead> {
+  return request<Lead>(getToken, inAgency(`${LEADS_PATH}/${one(leadId)}/${action}`, agencyId), LeadSchema, send("POST", body));
+}
+
+function settingsRequest(getToken: GetToken, path: string, agencyId: string, init?: RequestInit): Promise<LeadSettings> {
+  return request<LeadSettings>(getToken, inAgency(path, agencyId), LeadSettingsSchema, init);
+}
+
+export function getLeads(getToken: GetToken, agencyId: string, status: LeadListStatus = "open"): Promise<LeadList> {
+  return request<LeadList>(getToken, inAgency(`${LEADS_PATH}?status=${status}`, agencyId), LeadListSchema);
+}
+
+/** The first one recorded is what answers the lead and stops its timer. */
+export function recordLeadContact(getToken: GetToken, agencyId: string, leadId: string, kind: ContactKind, note?: string): Promise<Lead> {
+  return changeLead(getToken, agencyId, leadId, "contact", { kind, ...(note ? { note } : {}) });
+}
+
+/** For a lead that waits for anyone. The first person wins; the other is told who took it. */
+export const takeLead = (getToken: GetToken, agencyId: string, leadId: string): Promise<Lead> => changeLead(getToken, agencyId, leadId, "take");
+
+/** Owners only. */
+export const assignLead = (getToken: GetToken, agencyId: string, leadId: string, memberId: string): Promise<Lead> => changeLead(getToken, agencyId, leadId, "assign", { member_id: memberId });
+
+/** Remembers which listing was made from the lead, so that it is not made twice. */
+export const linkLeadListing = (getToken: GetToken, agencyId: string, leadId: string, listingKey: string): Promise<Lead> => changeLead(getToken, agencyId, leadId, "listing", { listing_key: listingKey });
+
+/** An owner's or the holder's. Ends the timer. */
+export const markLeadSpam = (getToken: GetToken, agencyId: string, leadId: string): Promise<Lead> => changeLead(getToken, agencyId, leadId, "spam");
+
+/** Owners only. It is handed out as if it had just arrived. */
+export const markLeadNotSpam = (getToken: GetToken, agencyId: string, leadId: string): Promise<Lead> => changeLead(getToken, agencyId, leadId, "not-spam");
+
+/** Owners only, and for good: ask first. */
+export const deleteLead = (getToken: GetToken, agencyId: string, leadId: string): Promise<void> => deleteResource(getToken, inAgency(`${LEADS_PATH}/${one(leadId)}`, agencyId));
+
+/** Owners only. */
+export function getLeadSummary(getToken: GetToken, agencyId: string): Promise<LeadSummary> {
+  return request(getToken, inAgency(`${LEADS_PATH}/summary`, agencyId), LeadSummarySchema);
+}
+
+export const getLeadSettings = (getToken: GetToken, agencyId: string): Promise<LeadSettings> => settingsRequest(getToken, SETTINGS_PATH, agencyId);
+
+/** Owners only. Resolves with all of the settings as they are now. */
+export const updateLeadSettings = (getToken: GetToken, agencyId: string, change: LeadSettingsChange): Promise<LeadSettings> => settingsRequest(getToken, SETTINGS_PATH, agencyId, send("PATCH", change));
+
+/** One's own row, or any row for an owner. A lead the person already has stays with them. */
+export const updateLeadMember = (getToken: GetToken, agencyId: string, memberId: string, change: LeadMemberChange): Promise<LeadSettings> => settingsRequest(getToken, `${LEADS_PATH}/members/${one(memberId)}`, agencyId, send("PATCH", change));
+
+/** Owners only. A key made before this one stops working at once. */
+export function createLeadKey(getToken: GetToken, agencyId: string): Promise<NewLeadKey> {
+  return request<NewLeadKey>(getToken, inAgency(`${SETTINGS_PATH}/key`, agencyId), NewLeadKeySchema, send("POST"));
+}
+
+/** Owners only. Whatever used the key can no longer send leads. */
+export const deleteLeadKey = (getToken: GetToken, agencyId: string): Promise<LeadSettings> => settingsRequest(getToken, `${SETTINGS_PATH}/key`, agencyId, send("DELETE"));

@@ -33,7 +33,10 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
         "Property information you submit: details you enter about a property, such as an address or answers about its condition, where a feature asks for them.",
       ),
       ...whenServiceIsOn(
-        ["Agency workspaces: the agency's name, logo and contact details, each member's name and contact details for reports, the email addresses of people who are invited, and the clients, listings, valuations, tasks, reports and figures that members add or bring in from their browser. Client records can hold a client's name, contact details and income."],
+        [
+          "Agency workspaces: the agency's name, logo and contact details, each member's name and contact details for reports, the email addresses of people who are invited, and the clients, listings, valuations, tasks, reports and figures that members add or bring in from their browser. Client records can hold a client's name, contact details and income.",
+          "Messages to an agency: when you write to an agency through its Evalative form or website, we store your contact details and message for that agency. Resend delivers any automatic reply. Spam is deleted after 30 days, other messages when the agency deletes them.",
+        ],
         [] as string[],
       ),
       "Technical data: our hosting provider handles your IP address and browser details to deliver the site. We don't track which pages you view or which features you use.",

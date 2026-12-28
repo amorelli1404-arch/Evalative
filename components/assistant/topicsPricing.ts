@@ -74,7 +74,7 @@ export const START: readonly Topic[] = [
     answer: ["The menu follows an agent's work. Help has the steps from the first meeting to a priced listing. The search field at the top finds any client, listing, valuation or page."],
     list: [
       { term: "Dashboard", text: "What needs your attention." },
-      { term: "Pipeline", text: "Your listings, clients and properties." },
+      { term: "Pipeline", text: "Your leads, listings, clients and properties." },
       { term: "Valuations", text: "Price a listing in seven steps." },
       { term: "Market", text: "Medians from the sales you import." },
       { term: "Deal Analyzer", text: "Rental figures for an investor." },

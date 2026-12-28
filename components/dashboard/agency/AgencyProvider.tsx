@@ -90,6 +90,9 @@ export interface AgencyValue {
   setChosenValuationId: (id: string | null) => void;
   valuationRequest: ListingStart | null;
   requestValuation: (start: ListingStart) => void;
+  /** The lead that is open. Leads themselves are read from the service (lib/api/hooks.ts). */
+  chosenLeadId: string | null;
+  setChosenLeadId: (id: string | null) => void;
 }
 
 const NOTHING: AgencyRecords = { clients: [], listings: [], valuations: [], marketRecords: [], decisions: [], watchedAreas: [] };
@@ -138,6 +141,7 @@ export default function AgencyProvider({ children, repository = browserAgencyRep
   const [listingRequest, setListingRequest] = useState<ListingStart | null>(null);
   const [chosenValuationId, setChosenValuation] = useState<string | null>(null);
   const [valuationRequest, setValuationRequest] = useState<ListingStart | null>(null);
+  const [chosenLeadId, setChosenLeadId] = useState<string | null>(null);
   const setChosenListingId = useCallback((id: string | null) => {
     setChosenListing(id);
     setListingRequest(null);
@@ -239,9 +243,9 @@ export default function AgencyProvider({ children, repository = browserAgencyRep
   const value = useMemo<AgencyValue>(
     () => ({
       ...shown, isReady, isSample, updateClients, updateListings, updateValuations, updateMarketRecords, updateDecisions, updateWatchedAreas, removeRecord, repository, chosenId, setChosenId, chosenListingId, setChosenListingId, stageFilter, setStageFilter, marketChoice, setMarketChoice, listingRequest, requestListing,
-      chosenValuationId, setChosenValuationId, valuationRequest, requestValuation,
+      chosenValuationId, setChosenValuationId, valuationRequest, requestValuation, chosenLeadId, setChosenLeadId,
     }),
-    [shown, isReady, isSample, repository, updateClients, updateListings, updateValuations, updateMarketRecords, updateDecisions, updateWatchedAreas, removeRecord, chosenId, chosenListingId, setChosenListingId, stageFilter, marketChoice, listingRequest, requestListing, chosenValuationId, setChosenValuationId, valuationRequest, requestValuation],
+    [shown, isReady, isSample, repository, updateClients, updateListings, updateValuations, updateMarketRecords, updateDecisions, updateWatchedAreas, removeRecord, chosenId, chosenListingId, setChosenListingId, stageFilter, marketChoice, listingRequest, requestListing, chosenValuationId, setChosenValuationId, valuationRequest, requestValuation, chosenLeadId],
   );
   return <AgencyContext.Provider value={value}><DraftShelfContext.Provider value={drafts}>{children}</DraftShelfContext.Provider></AgencyContext.Provider>;
 }

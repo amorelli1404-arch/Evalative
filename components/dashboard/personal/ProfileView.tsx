@@ -34,11 +34,13 @@ import JoinAgencyPart from "./agency/JoinAgencyPart";
 import MyContactPart from "./agency/MyContactPart";
 import PlanPart from "./agency/PlanPart";
 import TeamPart from "./agency/TeamPart";
+import LeadSettingsPart from "./leads/LeadSettingsPart";
+import MyLeadsPart from "./leads/MyLeadsPart";
 
 const AVATAR_PX = 88;
 const BODY = { ...TYPE.body, color: COLORS.inkMuted } as const;
 
-type PartKey = "agent" | "notifications" | "agency" | "me" | "team" | "import" | "export" | "deletion";
+type PartKey = "agent" | "notifications" | "agency" | "me" | "team" | "leads" | "import" | "export" | "deletion";
 interface Saved {
   part: PartKey;
   text: string;
@@ -139,6 +141,10 @@ function AgencyParts({ savedIn, sayIn, onOpenReport }: { savedIn: (part: PartKey
         <AgencyPart state={state} saved={savedIn("agency")} onStatus={sayIn("agency")} />
         <MyContactPart state={state} saved={savedIn("me")} onStatus={sayIn("me")} />
         <TeamPart state={state} saved={savedIn("team")} onStatus={sayIn("team")} />
+        {/* Below the team's card, because it grows once its settings arrive and would push that card away from whoever was sent to it. */}
+        {state.role === "owner"
+          ? <LeadSettingsPart agencyId={state.agency.id} agencyName={state.agency.agency_name} saved={savedIn("leads")} onStatus={sayIn("leads")} />
+          : <MyLeadsPart agencyId={state.agency.id} saved={savedIn("leads")} onStatus={sayIn("leads")} />}
         {state.billing && <PlanPart billing={state.billing} seatLimit={state.seat_limit} />}
         <div><SecondaryButton size="md" onClick={onOpenReport}>Open the property report</SecondaryButton></div>
         <DeleteAgencyPart state={state} saved={savedIn("deletion")} onStatus={sayIn("deletion")} />
