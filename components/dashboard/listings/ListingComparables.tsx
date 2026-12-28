@@ -92,6 +92,11 @@ export default function ListingComparables({ listing, record, market, onPatch }:
             <DataTable caption="Comparables" mobile="stack" columns={columnsFor(remove)} rows={[...market.comparables]} rowKey={(comp) => comp.id} />
           </div>
         )}
+        {market.replaced.length > 0 && (
+          <p style={{ ...TYPE.body, color: COLORS.ink }}>
+            The lookup also found {market.replaced.join("; ")}. Each home is counted once, with the figures you entered. If yours is a different home, add it again with its unit or ZIP code.
+          </p>
+        )}
         <MarketSource market={market} />
         {isAdding ? (
           <div className="no-print pt-4" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>

@@ -12,7 +12,7 @@ import { useEffect, useId, useRef, useState } from "react";
 import { clientOfProperty, type Client } from "../../../lib/clients";
 import {
   EMPTY_LISTING, LISTING_DATES, LISTING_DATE_KEYS, LISTING_STAGES, MAX_AGENT_LENGTH, MAX_LISTING_NOTES_LENGTH, MAX_NEXT_TASK_LENGTH,
-  listingErrors, type Listing, type ListingDetails, type ListingErrors, type ListingStage,
+  listingErrors, propertyFigures, type Listing, type ListingDetails, type ListingErrors, type ListingStage,
 } from "../../../lib/listings";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import { SecondaryButton } from "../cards";
@@ -57,10 +57,18 @@ function NewProperty({ draftName, onAdded, onCancel }: { draftName: string; onAd
   );
 }
 
+type OldFigures = "" | "remove" | "keep";
+const OLD_FIGURES: readonly SelectOption[] = [
+  { value: "remove", label: "Remove it: this is a different property" },
+  { value: "keep", label: "Keep it: this is the same property" },
+];
+
 interface Typed {
   details: ListingDetails;
   priceText: string;
   hasTypedAgent: boolean;
+  /** What happens to the figures of the property before. Neither is assumed. */
+  oldFigures: OldFigures;
 }
 
 interface ListingFormProps {
@@ -82,16 +90,16 @@ interface ListingFormProps {
   startsWithProperty?: boolean;
   today: string;
   /** Returns what went wrong, in words for the user, or null. */
-  onSave: (draft: ListingDetails, opened: ListingDetails) => string | null;
+  onSave: (draft: ListingDetails, opened: ListingDetails, isCleared: boolean) => string | null;
   onCancel: () => void;
 }
 
 export default function ListingForm({ draftName, listings, listing, records, clients, defaultAgent, start, canAddProperty, startsWithProperty = false, today, onSave, onCancel }: ListingFormProps) {
   const workspace = useWorkspace();
   const shelf = useDraftShelf();
-  const { opened: { details: opened }, draft: { details: draft, priceText, hasTypedAgent }, setDraft: setTyped, isReturned, isFresh, forget } = useKeptDraft<Typed>(draftName, () => {
+  const { opened: { details: opened }, draft: { details: draft, priceText, hasTypedAgent, oldFigures }, setDraft: setTyped, isReturned, isFresh, forget } = useKeptDraft<Typed>(draftName, () => {
     const details = listing ?? { ...EMPTY_LISTING, agent: defaultAgent, ...start };
-    return { details, priceText: amountText(details.listPrice), hasTypedAgent: listing !== null };
+    return { details, priceText: amountText(details.listPrice), hasTypedAgent: listing !== null, oldFigures: "" };
   });
   const setDraft = (change: (current: ListingDetails) => ListingDetails) => setTyped((current) => ({ ...current, details: change(current.details) }));
   // The agent's name can arrive after the form opens, so it is followed until one is typed.
@@ -111,19 +119,26 @@ export default function ListingForm({ draftName, listings, listing, records, cli
   const price = readRuled(priceText, PRICE_RULE);
   const details: ListingDetails = { ...draft, agent, listPrice: "error" in price ? null : price.value };
   const found: ListingErrors = { ...listingErrors(listings, details, listing?.id ?? null, today), ...("error" in price && { listPrice: price.error }) };
+  // The figures of the old property, once another is chosen here. Moved there in another tab already, they are the new one's.
+  const isMoving = listing !== null && draft.propertyId !== "" && draft.propertyId !== opened.propertyId && draft.propertyId !== listing.propertyId;
+  const figures = isMoving ? propertyFigures(listing) : [];
+  const isUndecided = figures.length > 0 && oldFigures === "";
   const errors: ListingErrors = hasTried ? found : {};
   const set = <Key extends keyof ListingDetails>(key: Key) => (value: ListingDetails[Key]) => setDraft((current) => ({ ...current, [key]: value }));
 
-  const chooseProperty = (propertyId: string) =>
+  const chooseProperty = (propertyId: string) => {
+    // The answer was given about the property chosen before.
+    if (propertyId !== draft.propertyId) setTyped((current) => ({ ...current, oldFigures: "" }));
     setDraft((current) => {
       const owner = clientOfProperty(clients, propertyId)?.id ?? null;
       // A client that only came with the property before goes with it.
       const cameAlong = current.clientId !== null && current.clientId === clientOfProperty(clients, current.propertyId)?.id;
       return { ...current, propertyId, clientId: owner ?? (cameAlong ? null : current.clientId) };
     });
+  };
   const save = (): boolean => {
     setHasTried(true);
-    const wrong = Object.keys(found).length > 0 ? found.list ?? FIX_FIELDS : onSave(details, opened);
+    const wrong = Object.keys(found).length > 0 || isUndecided ? found.list ?? FIX_FIELDS : onSave(details, opened, figures.length > 0 && oldFigures === "remove");
     setProblem(wrong);
     if (wrong === null) forget();
     return wrong === null;
@@ -151,6 +166,17 @@ export default function ListingForm({ draftName, listings, listing, records, cli
         <SelectField label="Stage" value={draft.stage === "lead" ? "" : draft.stage} onChange={(value) => set("stage")((value || "lead") as ListingStage)} options={STAGE_OPTIONS} emptyLabel={LISTING_STAGES.lead} />
         <TextField label="List price ($, optional)" value={priceText} onChange={(value) => setTyped((current) => ({ ...current, priceText: value }))} inputMode="decimal" error={errors.listPrice} />
       </div>
+      {figures.length > 0 && (
+        <SelectField
+          label="What was entered for the old property"
+          value={oldFigures}
+          onChange={(value) => setTyped((current) => ({ ...current, oldFigures: value as OldFigures }))}
+          options={OLD_FIGURES}
+          emptyLabel="Choose one"
+          error={hasTried && isUndecided ? "Choose whether to remove or keep it." : undefined}
+          hint={`This listing has: ${figures.join(", ")}. The list price, commission, dates, next task and notes stay either way, so check them.`}
+        />
+      )}
       <div className="grid sm:grid-cols-2 gap-x-6 gap-y-5">
         <TextField label="Next task (optional)" value={draft.nextTask} onChange={set("nextTask")} maxLength={MAX_NEXT_TASK_LENGTH} hint="For example: send the net sheet, book the photographer." />
         {draft.nextTask.trim() !== "" && <DateField label="Due (optional)" value={draft.nextTaskOn} onChange={set("nextTaskOn")} error={errors.nextTaskOn} hint="It shows on your Dashboard on this day." />}

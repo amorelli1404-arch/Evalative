@@ -26,6 +26,8 @@ interface Options {
   updating?: "fresh figures" | "too early";
   /** The account already has the home. */
   hasHome?: boolean;
+  /** What the lookup found for sale near the home. */
+  comparables?: readonly { address: string; price: number }[];
   /** The person owns an agency with nothing in it yet. Left out, they work in no agency. */
   ownsAgency?: boolean;
 }
@@ -40,11 +42,15 @@ function home(state: "synced" | "failed") {
   };
 }
 
-function marketData(value: number) {
+const comparable = ({ address, price }: { address: string; price: number }) => ({
+  formatted_address: address, listing_price: String(price), distance_miles: "0.4", square_footage: 1800, bedrooms: 3, bathrooms: "2.0", days_on_market: 20, listed_date: null, correlation: null, latitude: null, longitude: null,
+});
+
+function marketData(value: number, comparables: Options["comparables"] = []) {
   return {
     current_avm_value: String(value), current_avm_confidence: "0.820", current_avm_as_of: "2026-12-03",
     current_avm_value_low: String(value - 30_000), current_avm_value_high: String(value + 30_000), subject_latitude: null, subject_longitude: null,
-    comparables: [], market_velocity: { median_days_on_market: 24, comp_count: 6, estimated_inventory_level: "medium" },
+    comparables: comparables.map(comparable), market_velocity: { median_days_on_market: 24, comp_count: 6, estimated_inventory_level: "medium" },
     mortgage_rate: { rate_type: "30yr_fixed", current_rate_percent: "6.25", current_as_of: "2026-12-17", rate_30_days_ago_percent: null, change_30_days_percent: null },
   };
 }
@@ -81,7 +87,7 @@ const AN_AGENCY = {
 };
 
 /** Answers every request of the page to the service. Gives back what was asked, as "POST /properties". */
-export async function answerForTheService(page: Page, { adding = ["found"], updating = "fresh figures", hasHome = false, ownsAgency = false }: Options = {}): Promise<string[]> {
+export async function answerForTheService(page: Page, { adding = ["found"], updating = "fresh figures", hasHome = false, comparables, ownsAgency = false }: Options = {}): Promise<string[]> {
   const asked: string[] = [];
   let homes = hasHome ? [home("synced")] : [];
   let value = VALUE;
@@ -124,7 +130,7 @@ export async function answerForTheService(page: Page, { adding = ["found"], upda
       case "PATCH /properties/{id}/mortgage-info":
         homes = homes.map((one) => ({ ...one, ...request.postDataJSON() }));
         return answer(route, 200, homes[0]);
-      case "GET /properties/{id}/market-data": return answer(route, 200, marketData(value));
+      case "GET /properties/{id}/market-data": return answer(route, 200, marketData(value, comparables));
       case "GET /properties/{id}/market-intelligence": return answer(route, 200, marketIntelligence(rent));
       case "GET /portfolio": return answer(route, 200, portfolio(homes, value));
       case "GET /properties/{id}/decision-journal": return answer(route, 200, []);

@@ -15,6 +15,7 @@ import { getPropertyMarketData } from "../../../lib/api/client";
 import { useAccountService } from "../../../lib/api/accountService";
 import { usePropertyMarketData } from "../../../lib/api/hooks";
 import { localDay } from "../../../lib/followUps";
+import { joinComparables } from "../../../lib/listingComparables";
 import { isOpenListing, type EnteredComparable, type Listing, type TypicalDays } from "../../../lib/listings";
 import { typicalFromRecords } from "../../../lib/marketRecords";
 import type { PricingComparable } from "../../../lib/pricingStrategy";
@@ -29,6 +30,8 @@ export const LOOKUP_SOURCE = "Listings near the property, from the property data
 export interface ListingMarket {
   /** Sorted by distance, the agent's own first. */
   comparables: readonly PricingComparable[];
+  /** Looked-up homes the agent typed in too, by address: only the agent's own is counted. */
+  replaced: readonly string[];
   typical: TypicalDays | null;
   isLoading: boolean;
   hasFailed: boolean;
@@ -70,11 +73,11 @@ export function useListingMarket(listing: Listing | null, record: PropertyRecord
   const fromRecords = useRecordMedian();
   const { marketData, isLoading, error } = usePropertyMarketData(isSynced ? record.id : undefined, isSynced);
   return useMemo(() => {
-    if (listing === null) return { comparables: [], typical: null, isLoading: false, hasFailed: false, source: null };
+    if (listing === null) return { comparables: [], replaced: [], typical: null, isLoading: false, hasFailed: false, source: null };
     const isSample = isSampleId(listing.propertyId);
     const found = isSample ? sampleComparables(listing.propertyId) : (marketData?.comparables ?? []).flatMap(fromLookup);
     return {
-      comparables: [...listing.comparables.map(fromAgent), ...[...found].sort((a, b) => (a.distanceMiles ?? Infinity) - (b.distanceMiles ?? Infinity))],
+      ...joinComparables(listing.comparables.map(fromAgent), [...found].sort((a, b) => (a.distanceMiles ?? Infinity) - (b.distanceMiles ?? Infinity))),
       typical: typicalOf(listing, fromRecords(record), marketData),
       // A refresh that failed leaves what was loaded before in place, so nothing is missing then.
       isLoading: isSynced && isLoading && error === undefined,

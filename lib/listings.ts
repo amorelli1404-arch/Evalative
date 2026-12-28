@@ -176,6 +176,23 @@ export function updateListing(list: readonly Listing[], id: string, change: List
   return list.map((listing) => (listing.id === id ? parseListing({ ...listing, ...change, updatedAt: now.toISOString() }) ?? listing : listing));
 }
 
+/** What was entered for the listing's property, by name. The commission is agreed with the client, so it is not one of them. */
+export function propertyFigures({ prices, costs, comparables, typicalDaysEntered, presentation }: Listing): string[] {
+  return [
+    ...(PRICE_OPTION_KEYS.some((key) => prices[key] !== null) ? ["strategy prices"] : []),
+    ...(costs.mortgagePayoff !== null ? ["mortgage payoff"] : []),
+    ...(costs.closingCosts !== null ? ["closing costs"] : []),
+    ...(costs.otherCosts !== null ? ["other costs"] : []),
+    ...(comparables.length > 0 ? [comparables.length === 1 ? "1 comparable" : `${comparables.length} comparables`] : []),
+    ...(typicalDaysEntered !== null ? ["typical days on market"] : []),
+    ...(presentation !== "none" ? ["presentation status"] : []),
+  ];
+}
+
+/** The change that takes all of those away, for a listing that moves to another property. */
+export const withoutPropertyFigures = ({ costs }: Pick<Listing, "costs">): ListingChange =>
+  ({ prices: NO_PRICES, costs: { ...EMPTY_COSTS, commissionPercent: costs.commissionPercent }, comparables: [], typicalDaysEntered: null, presentation: "none", presentationOn: null });
+
 export const removeListing = (list: readonly Listing[], id: string): Listing[] => list.filter((listing) => listing.id !== id);
 
 // ---------------------------------------------------------------------------
