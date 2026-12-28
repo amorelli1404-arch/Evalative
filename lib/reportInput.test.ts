@@ -144,10 +144,11 @@ describe("reportMarket", () => {
 });
 
 describe("reportSources", () => {
-  test("lists only the sources that returned something", () => {
+  test("lists only the sources that returned something, each with its date", () => {
     const sources = reportSources({
       valuation: { value: 440000, asOf: "2026-12-01" },
-      comparableCount: 0,
+      comparableCount: 4,
+      comparablesAsOf: "2026-12-05T09:00:00Z",
       mortgageRate: { ratePercent: null, asOf: "2026-12-17", attribution: null },
       rentEstimate: null,
       market: { asOfMonth: "2026-11-01", attribution: "Realtor.com residential listings data." },
@@ -155,6 +156,7 @@ describe("reportSources", () => {
 
     expect(sources).toEqual([
       { id: "valuation", provider: "RentCast", asOf: "2026-12-01" },
+      { id: "comparables", provider: "RentCast", asOf: "2026-12-05T09:00:00Z" },
       { id: "market", provider: "Realtor.com residential listings data.", asOf: "2026-11-01" },
     ]);
   });

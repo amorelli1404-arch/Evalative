@@ -38,6 +38,7 @@ import {
   nextSyncPollInterval,
   shouldRetryRequest,
 } from "./client";
+import { notificationTarget } from "../notifications";
 
 const VALID_PAYLOAD = {
   gross_rental_yield_pct: "8.00",
@@ -611,9 +612,15 @@ describe("NotificationListSchema", () => {
     expect(parsed.notifications[0].property_id).toBeNull();
   });
 
-  it("accepts an empty list and rejects an unknown kind", () => {
+  it("keeps the whole list when a kind is unknown or an event has no figures, with or without what it opens", () => {
     expect(NotificationListSchema.parse({ unread_count: 0, notifications: [] }).notifications).toEqual([]);
-    expect(NotificationListSchema.safeParse({ unread_count: 0, notifications: [{ ...PRICE, kind: "weather" }] }).success).toBe(false);
+    const event = { ...PRICE, id: "n2", kind: "weather", property_id: null, previous_value: null, current_value: null, change_pct: null, target_view: "listings", target_id: "l1" };
+    const { notifications } = NotificationListSchema.parse({ unread_count: 2, notifications: [PRICE, event] });
+    expect(notifications.map((item) => notificationTarget(item, () => true))).toEqual([
+      { view: "valuation", propertyId: PRICE.property_id, itemId: null, actionLabel: "See the valuation" },
+      { view: "listings", propertyId: null, itemId: "l1", actionLabel: "Open Listings" },
+    ]);
+    expect(notifications[1].current_value).toBeNull();
   });
 });
 

@@ -12,6 +12,7 @@ import type { ComparableSale } from "../../lib/api/client";
 import { MARKET_RULES } from "../../lib/marketInterpretation";
 import { summarizeSellingSpeed } from "../../lib/sellingSpeed";
 import { Card, StatGrid, StatTile } from "./cards";
+import LookupLine from "./LookupLine";
 import DistributionChart, { type DistributionMarker } from "./charts/DistributionChart";
 import { COLORS, TYPE } from "./theme";
 import { SourceNote, formatCurrency } from "./ui";
@@ -24,10 +25,12 @@ interface SellingSpeedProps {
   comparables: ComparableSale[];
   /** The median the sync reported, so this chart and the statistic above it cannot disagree. */
   medianDaysOnMarket: number | null;
+  /** The day the listings were looked up. */
+  asOf: string | null;
   isDemo?: boolean;
 }
 
-export default function SellingSpeed({ comparables, medianDaysOnMarket, isDemo = false }: SellingSpeedProps) {
+export default function SellingSpeed({ comparables, medianDaysOnMarket, asOf, isDemo = false }: SellingSpeedProps) {
   const summary = summarizeSellingSpeed(comparables.map((c) => c.days_on_market), MARKET_RULES);
 
   if (!summary) {
@@ -74,6 +77,7 @@ export default function SellingSpeed({ comparables, medianDaysOnMarket, isDemo =
           {formatDays(summary.shortest)} to {formatDays(summary.longest)}. This is time listed so far, not time taken to sell. The {MARKET_RULES.fastSaleDays} and{" "}
           {MARKET_RULES.slowSaleDays} day marks are the ones the market reading uses. Hover or tab to a dot for its details.
         </SourceNote>
+        <LookupLine source="RentCast comparable listings" asOf={asOf} isDemo={isDemo} />
       </div>
     </Card>
   );

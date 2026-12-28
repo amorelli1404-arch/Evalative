@@ -300,7 +300,7 @@ export interface MissingInformationInput {
   assumptions: PropertyAssumptions;
   /** The live rent estimate for this address, to check the entered rent against. Null or omitted when there is none. */
   rentEstimate?: number | null;
-  /** The home is the user's own, kept in this browser: only its comparables are samples. */
+  /** The home is the user's own, typed in by hand: it has no comparables and no estimate yet. */
   hasOwnFigures?: boolean;
 }
 
@@ -313,7 +313,7 @@ const item = (key: MissingInformationKey, tab: TabKey, label: string, whyItMatte
 
 function missingPropertyData(evidence: EvidenceCompleteness, hasOwnFigures: boolean): MissingInformationItem[] {
   if (evidence.status === "sample" && hasOwnFigures) {
-    return [item("no_property", "properties", "No address connected", "The comparables are samples, so the price has not been checked against real listings nearby.")];
+    return [item("no_property", "properties", "No address connected", "There are no comparables for this home yet, so the price has not been checked against listings nearby.")];
   }
   if (evidence.status === "sample") {
     return [item("no_property", "properties", "No property connected", "Every figure here describes the sample property, not your client's.")];
@@ -479,9 +479,9 @@ const STATUS_ACTIONS: Partial<Record<EvidenceCompleteness["status"], NextAction>
 };
 
 /**
- * The step for a home on the user's own figures. The verdict compares the
- * price with sample comparables, so nothing here rests on it: only the cash
- * flow, which is the user's own arithmetic.
+ * The step for a home on the user's own figures. It has no comparables, so
+ * nothing here rests on its value: only the cash flow, which is the user's
+ * own arithmetic.
  */
 function ownFiguresAction({ monthlyCashFlow, missing = [] }: OwnFigures): NextAction {
   if (missing.length > 0) {
@@ -491,7 +491,7 @@ function ownFiguresAction({ monthlyCashFlow, missing = [] }: OwnFigures): NextAc
     return { kind: "review_assumptions", text, tab: "financial", change: null };
   }
   const monthly = Math.round(monthlyCashFlow);
-  const limit = "The comparables here are samples, so the price has not been checked against real listings.";
+  const limit = "There are no comparables for this home yet, so the price has not been checked against listings nearby.";
   if (monthly < 0) {
     return { kind: "review_assumptions", text: `Review the rent and costs. At the figures entered, the property runs ${dollars(-monthly)} short each month. ${limit}`, tab: "financial", change: null };
   }

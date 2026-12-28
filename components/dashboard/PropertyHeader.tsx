@@ -17,6 +17,7 @@
 
 import dynamic from "next/dynamic";
 import { useRef, useState } from "react";
+import { propertySyncState } from "../../lib/api/client";
 import { prefersReducedMotion, scrollBehaviorFor } from "../../lib/motion";
 import { DEMO_SUBJECT } from "../../lib/demo/demoSubject";
 import { DEFAULT_ASSUMPTIONS } from "../../lib/premiumTypes";
@@ -38,7 +39,7 @@ import { FitFigure, Notice, SecondaryButton } from "./cards";
 import { Collapse } from "./motion";
 import { PrimaryButton, TextAction, formatCompactCurrency, formatCurrency } from "./ui";
 import { usePropertyFacts } from "./usePropertyFacts";
-import { useValuationEvidence, type AnalysisStatus, type ValuationEvidence } from "./useValuationEvidence";
+import { noEstimateStep, useValuationEvidence, type AnalysisStatus, type ValuationEvidence } from "./useValuationEvidence";
 import type { TabKey } from "./PremiumDashboard";
 import PhotoButton from "./workspace/PhotoButton";
 import { useOpenProperty } from "./workspace/useOpenProperty";
@@ -52,8 +53,9 @@ const ComparableSalesMap = dynamic(() => import("./ComparableSalesMap"), {
 
 export const ASSESSMENT_ANCHOR = "view-assessment";
 
-/** A property kept in this browser: its price, rent and loan are the user's, the comparables around it are not. */
-const OWN_STATUS = { label: "Your figures · sample comparables", color: COLORS.accent };
+/** A property typed in by hand: its price, rent and loan are the user's, and nothing has been looked up. */
+const OWN_STATUS = { label: "Your figures", color: COLORS.accent };
+const REFRESH_FAILED_STATUS = { label: "The latest refresh did not work", color: COLORS.ochre };
 const STATUS_COPY: Record<AnalysisStatus, { label: string; color: string }> = {
   sample: { label: "Sample property · sample data", color: COLORS.ochre },
   syncing: { label: "Loading live data…", color: COLORS.ochre },
@@ -205,7 +207,8 @@ function HeadlineFigure({ label, children, note, provenance, tint }: HeadlineFig
   );
 }
 
-function valueNote(evidence: ValuationEvidence, canConnect: boolean): string {
+function valueNote(evidence: ValuationEvidence, canConnect: boolean, isOwn: boolean): string {
+  if (isOwn) return noEstimateStep(canConnect);
   if (evidence.estimatedValue === null) {
     return evidence.isSampleData ? `Include a comparable${canConnect ? ", or connect a property," : ""} to get an estimate.` : "No estimate for this address yet.";
   }
@@ -241,7 +244,10 @@ export default function PropertyHeader({ assessment, rankedReasons, onNavigate, 
   const { property, propertyId, disconnect, marketData } = connectedProperty;
   const { id: openId, ownRecord } = useOpenProperty();
   const { facts: enteredFacts } = usePropertyFacts(openId);
-  const status = ownRecord ? OWN_STATUS : STATUS_COPY[evidence.status];
+  const isRefreshFailed = property !== undefined && propertySyncState(property) === "synced_refresh_failed";
+  const status = ownRecord ? OWN_STATUS : isRefreshFailed ? REFRESH_FAILED_STATUS : STATUS_COPY[evidence.status];
+  const figuresFrom = evidence.status === "synced" ? formatMoment(property?.last_synced_at) : null;
+  const valuedOn = evidence.asOf === null ? null : formatDate(evidence.asOf);
   const rating = RATING_COPY[assessment.rating];
   const capSentence = evidence.isStartingPrice ? null : verdictCapSentence(assessment, ownRecord !== null);
   const reliability = RELIABILITY_COPY[assessment.reliability];
@@ -280,7 +286,7 @@ export default function PropertyHeader({ assessment, rankedReasons, onNavigate, 
   const askingProvenance = askingPriceProvenance({ ...evidence, isSampleData: evidence.isSampleData && ownRecord === null });
   const perSqFt = assumptions.livingAreaSqft > 0 && !evidence.isStartingPrice && !evidence.isStartingArea ? `${formatCurrency(Math.round(assumptions.homeValue / assumptions.livingAreaSqft))} per sq ft · ` : "";
   const askingNote = `${perSqFt}${evidence.isPriceFromValuation ? "filled in from the valuation, not the real list price" : evidence.isStartingPrice ? "Starting figure, not entered yet" : isSampleHome && assumptions.homeValue === DEFAULT_ASSUMPTIONS.homeValue ? "sample price" : perSqFt ? "your input" : "Your input"}`;
-  const liveRate = marketData?.mortgage_rate.current_rate_percent === assumptions.interestRatePercent ? " · live" : evidence.isSampleData ? "" : assumptions.interestRatePercent === DEFAULT_ASSUMPTIONS.interestRatePercent ? " · starting figure" : " · your input";
+  const liveRate = marketData?.mortgage_rate.current_rate_percent === assumptions.interestRatePercent ? " · live" : propertyId === null ? "" : assumptions.interestRatePercent === DEFAULT_ASSUMPTIONS.interestRatePercent ? " · starting figure" : " · your input";
 
   // The assessment may sit in a tab that is not open; the page opens it first when it can.
   const scrollToAssessment = () => {
@@ -306,13 +312,21 @@ export default function PropertyHeader({ assessment, rankedReasons, onNavigate, 
     setIsFormOpen(true);
     focusAddressForm();
   };
+  const lookUp = () => {
+    onNavigate("properties");
+    focusAddressForm();
+  };
   const primary = isSample
     ? canConnect
       ? { label: "Analyze a property", run: openForm }
       : { label: "Enter a property's figures", run: () => onNavigate("properties") }
     : evidence.isStartingPrice
       ? { label: "Enter the list price", run: () => onNavigate("financial") }
-      : { label: "See what drives the verdict", run: scrollToAssessment };
+      : ownRecord !== null
+        ? canConnect
+          ? { label: "Look up the address", run: lookUp }
+          : { label: "Start a valuation", run: () => onNavigate("valuations") }
+        : { label: "See what drives the verdict", run: scrollToAssessment };
 
   return (
     <section aria-labelledby="property-title">
@@ -327,7 +341,8 @@ export default function PropertyHeader({ assessment, rankedReasons, onNavigate, 
             <p className="flex flex-wrap items-center gap-x-2" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>
               <StatusDot color={status.color} size={8} />
               <span style={{ fontWeight: 600, color: COLORS.ink }}>{status.label}</span>
-              {evidence.asOf && <span>Valued {formatDate(evidence.asOf)}</span>}
+              {figuresFrom !== null && <span>Figures from {figuresFrom}</span>}
+              {valuedOn !== null && valuedOn !== figuresFrom && <span>Valued {valuedOn}</span>}
               <span>Mortgage rate {assumptions.interestRatePercent.toFixed(2)}%{liveRate}</span>
             </p>
             <div className="no-print flex items-center gap-4">
@@ -354,8 +369,8 @@ export default function PropertyHeader({ assessment, rankedReasons, onNavigate, 
                 </span>
               )}
             </HeadlineFigure>
-            <HeadlineFigure label="Estimated value" note={valueNote(evidence, canConnect)} provenance={evidence.estimatedValue === null ? null : { kind: "estimate", label: evidence.isSampleData ? "Sample data" : undefined }}>
-              {evidence.estimatedValue === null ? <span style={{ color: COLORS.inkMuted }}>None yet</span> : <FitFigure text={formatCurrency(roundEstimate(evidence.estimatedValue))}><AnimatedNumber value={roundEstimate(evidence.estimatedValue)} format={formatCurrency} /></FitFigure>}
+            <HeadlineFigure label="Estimated value" note={valueNote(evidence, canConnect, ownRecord !== null)} provenance={evidence.estimatedValue === null ? null : { kind: "estimate", label: evidence.isSampleData ? "Sample data" : undefined }}>
+              {evidence.estimatedValue === null ? <span style={{ ...TYPE.subTitle, color: COLORS.inkMuted }}>No estimate yet</span> : <FitFigure text={formatCurrency(roundEstimate(evidence.estimatedValue))}><AnimatedNumber value={roundEstimate(evidence.estimatedValue)} format={formatCurrency} /></FitFigure>}
             </HeadlineFigure>
             <HeadlineFigure label="List price" note={askingNote} provenance={evidence.isPriceFromValuation && askingProvenance ? { kind: askingProvenance.kind } : askingProvenance}>
               <FitFigure text={formatCurrency(assumptions.homeValue)}><AnimatedNumber value={assumptions.homeValue} format={formatCurrency} /></FitFigure>
@@ -367,8 +382,8 @@ export default function PropertyHeader({ assessment, rankedReasons, onNavigate, 
             {evidence.isStartingPrice ? "Enter the list price to get a verdict on this property." : `${rating.line} ${VERDICT_SCOPE_NOTE}`}
             {capSentence !== null && ` ${capSentence}`}
             {evidence.isStartingRent && !evidence.isStartingPrice && ` ${startingRentSentence(assumptions.monthlyRent)}`}
-            {/* The reason for a cap already says so, and the sample property says it beside every figure. */}
-            {capSentence === null && ownRecord !== null && " Your figures, judged against sample comparables rather than real ones nearby."}
+            {/* The reason for a cap already says that the value is not known. */}
+            {capSentence === null && ownRecord !== null && " These are your figures. The price has not been compared with other homes."}
           </p>
 
           <div className="no-print mt-3 flex flex-wrap items-center gap-2">

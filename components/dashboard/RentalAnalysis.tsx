@@ -25,12 +25,13 @@ import { useAssumptions } from "./AssumptionsContext";
 import { Card, ChangingFigure, Notice, StatGrid, StatTile } from "./cards";
 import FigureMark from "./FigureMark";
 import { useInputProvenance } from "./Lever";
+import LookupLine from "./LookupLine";
 import { RentalTrendPanel } from "./MarketIntelligence";
 import RentalStrategyComparison from "./RentalStrategyComparison";
 import Fold from "./Fold";
 import RentDistribution from "./RentDistribution";
 import SourcedContent from "./SourcedContent";
-import { DataTag, SourceLine } from "./states";
+import { DataTag } from "./states";
 import { useDebouncedValue } from "./useDebouncedValue";
 import { useInvestmentMetricsSource, useMarketIntelligenceSource, useRelevanceContext } from "./usePropertyData";
 import { COLORS, SPACE, TYPE } from "./theme";
@@ -94,10 +95,14 @@ function compColumns(subjectBeds: number | null, summaryOf: (comp: RentalCompara
   ];
 }
 
-function RentalComps({ comps, subjectBeds, isDemo }: { comps: RentalComparable[]; subjectBeds: number | null; isDemo: boolean }) {
+function RentalComps({ comps, subjectBeds, asOf, isDemo }: { comps: RentalComparable[]; subjectBeds: number | null; asOf: string | null; isDemo: boolean }) {
   const relevance = useRelevanceContext();
   if (comps.length === 0) {
-    return <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>RentCast returned no comparable rentals for this address.</p>;
+    return (
+      <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>
+        {asOf === null ? "No rent lookup has come back for this address yet, so there are no comparable rentals to show." : "RentCast returned no comparable rentals for this address."}
+      </p>
+    );
   }
   return (
     <>
@@ -108,9 +113,10 @@ function RentalComps({ comps, subjectBeds, isDemo }: { comps: RentalComparable[]
         rowKey={(comp, index) => `${comp.formatted_address}-${index}`}
         minWidth={COMPS_TABLE_MIN_WIDTH_PX}
       />
-      <SourceLine
+      <LookupLine
         className="mt-3"
         source="RentCast rental listings"
+        asOf={asOf}
         limitation="These are advertised rents, not signed leases. Bedroom counts in green match this property"
         isDemo={isDemo}
       />
@@ -176,11 +182,13 @@ function RentEvidence({ marketIntelligence, isDemo }: { marketIntelligence: Mark
   const comps = marketIntelligence.rental_comparables;
   const estimate = rentToCheckAgainst(metrics, connectedProperty.rentEstimate);
   const rentEstimate = estimate?.value ?? null;
+  // The listings are saved with the estimate, never without it.
+  const lookedUpOn = estimate?.asOf ?? null;
   const confidence = estimate?.confidence ?? null;
   const missingNote = rentMetrics.error ? "No rent estimate has loaded for this address yet." : rentMetrics.isLoading ? "Loading…" : "Not available with no cash invested.";
   const estimateNote = rentEstimate === null
     ? missingNote
-    : `As of ${formatDate(estimate?.asOf ?? null)}${confidence !== null ? ` · ${Math.round(confidence * 100)}% confidence` : ""}.`;
+    : `${isDemo ? "As of" : "Looked up"} ${formatDate(lookedUpOn)}${confidence !== null ? ` · ${Math.round(confidence * 100)}% confidence` : ""}.`;
 
   return (
     <div className={SPACE.stack}>
@@ -188,13 +196,13 @@ function RentEvidence({ marketIntelligence, isDemo }: { marketIntelligence: Mark
       {!isDemo && rentEstimate !== null && <EstimateOffer rentEstimate={rentEstimate} />}
 
       <Card titleId="rent-spread-title" title="Where this property&apos;s rent sits among the listings">
-        <RentDistribution comps={comps} rentAssumption={assumptions.monthlyRent} rentEstimate={rentEstimate} isDemo={isDemo} />
+        <RentDistribution comps={comps} rentAssumption={assumptions.monthlyRent} rentEstimate={rentEstimate} asOf={lookedUpOn} isDemo={isDemo} />
       </Card>
 
       <div className={SPACE.folds}>
         <Fold id={WORKSPACE_ANCHORS.rentalComparables} headingLevel={3} title={`Comparable rentals (${comps.length})`} detail="The listings behind these figures, with their rent, size and distance">
           <Card>
-            <RentalComps comps={comps} subjectBeds={isDemo ? DEMO_SUBJECT.bedrooms : connectedProperty.property?.bedrooms ?? null} isDemo={isDemo} />
+            <RentalComps comps={comps} subjectBeds={isDemo ? DEMO_SUBJECT.bedrooms : connectedProperty.property?.bedrooms ?? null} asOf={lookedUpOn} isDemo={isDemo} />
           </Card>
         </Fold>
         <Fold id={WORKSPACE_ANCHORS.rentTrend} headingLevel={3} title="Rent over time" detail="How this property’s rent estimate has moved, and what is not known about seasons">

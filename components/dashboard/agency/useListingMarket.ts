@@ -17,6 +17,7 @@ import { usePropertyMarketData } from "../../../lib/api/hooks";
 import { localDay } from "../../../lib/followUps";
 import { joinComparables } from "../../../lib/listingComparables";
 import { isOpenListing, type EnteredComparable, type Listing, type TypicalDays } from "../../../lib/listings";
+import { loadById, lookedUpOn } from "../../../lib/lookups";
 import { typicalFromRecords } from "../../../lib/marketRecords";
 import type { PricingComparable } from "../../../lib/pricingStrategy";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
@@ -26,6 +27,10 @@ import { useAgency } from "./AgencyProvider";
 
 /** Who published the looked-up listings, for the line beside them. */
 export const LOOKUP_SOURCE = "Listings near the property, from the property data provider (RentCast)";
+
+/** The same with the day of the lookup, once the listings have loaded. */
+/** The supplier and the day it was asked, for a line under the figures. */
+export const datedSource = (market: PropertyMarketData | undefined): string => (market === undefined ? LOOKUP_SOURCE : `${LOOKUP_SOURCE}, ${lookedUpOn(market.current_avm_as_of)}`);
 
 export interface ListingMarket {
   /** Sorted by distance, the agent's own first. */
@@ -51,7 +56,7 @@ function typicalFromLookup(market: PropertyMarketData | undefined): TypicalDays 
   const days = market?.market_velocity?.median_days_on_market ?? null;
   if (days === null) return null;
   const count = market?.market_velocity?.comp_count ?? 0;
-  return { days, basis: count > 0 ? `median of ${count} comparable listings` : "median of comparable listings", kind: "lookup" };
+  return { days, basis: `median of ${count > 0 ? `${count} ` : ""}comparable listings from RentCast, ${lookedUpOn(market?.current_avm_as_of)}`, kind: "lookup" };
 }
 
 const typicalFromAgent = (listing: Pick<Listing, "typicalDaysEntered">): TypicalDays | null =>
@@ -82,7 +87,7 @@ export function useListingMarket(listing: Listing | null, record: PropertyRecord
       // A refresh that failed leaves what was loaded before in place, so nothing is missing then.
       isLoading: isSynced && isLoading && error === undefined,
       hasFailed: isSynced && error !== undefined && marketData === undefined,
-      source: isSample ? "Sample data" : isSynced ? LOOKUP_SOURCE : null,
+      source: isSample ? "Sample data" : isSynced ? datedSource(marketData) : null,
     };
   }, [listing, record, fromRecords, marketData, isSynced, isLoading, error]);
 }
@@ -93,19 +98,30 @@ export function useOwnTypicalDays(recordOf: (propertyId: string | null) => Prope
   return (listing) => typicalOf(listing, fromRecords(recordOf(listing.propertyId)), undefined);
 }
 
+export interface TypicalDaysByListing {
+  typicalOf: (listing: Listing) => TypicalDays | null;
+  isLoading: boolean;
+  /** Its figure could not be read, which says nothing about whether there is one. */
+  isUnread: (listing: Listing) => boolean;
+  /** Reads them all again. What was looked up is saved, so this costs no lookup. */
+  retry: () => Promise<unknown>;
+}
+
 /** The typical days on market for every active listing at once, by listing id, for lists and counts. */
-export function useTypicalDays(listings: readonly Listing[], records: readonly PropertyRecord[]): { typicalOf: (listing: Listing) => TypicalDays | null; isLoading: boolean } {
+export function useTypicalDays(listings: readonly Listing[], records: readonly PropertyRecord[]): TypicalDaysByListing {
   const { isOn, getToken } = useAccountService();
   const fromRecords = useRecordMedian();
   const medianOf = (listing: Listing) => fromRecords(records.find((record) => record.id === listing.propertyId) ?? null);
+  const needsLookup = (listing: Listing) => isOpenListing(listing) && listing.stage === "active" && listing.typicalDaysEntered === null && medianOf(listing) === null && records.some((record) => record.id === listing.propertyId && record.status === "synced");
   const ids = listings
-    .filter((listing) => isOpenListing(listing) && listing.stage === "active" && listing.typicalDaysEntered === null && medianOf(listing) === null && records.some((record) => record.id === listing.propertyId && record.status === "synced"))
+    .filter(needsLookup)
     .map((listing) => listing.propertyId)
     .sort();
-  const { data, isLoading } = useSWR(isOn && ids.length > 0 ? ["agency:typical-days", ...ids] : null, async () => {
-    // One that cannot be loaded is missing; it does not take the others with it.
-    const answers = await Promise.all(ids.map((id) => getPropertyMarketData(getToken, id).then((market) => [id, market] as const, () => null)));
-    return Object.fromEntries(answers.filter((answer): answer is readonly [string, PropertyMarketData] => answer !== null));
-  });
-  return { typicalOf: (listing) => typicalOf(listing, medianOf(listing), data?.[listing.propertyId]), isLoading };
+  const { data, isLoading, mutate } = useSWR(isOn && ids.length > 0 ? ["agency:typical-days", ...ids] : null, () => loadById(ids, (id) => getPropertyMarketData(getToken, id)));
+  return {
+    typicalOf: (listing) => typicalOf(listing, medianOf(listing), data?.found[listing.propertyId]),
+    isLoading,
+    isUnread: (listing) => needsLookup(listing) && (data?.failed.includes(listing.propertyId) ?? false),
+    retry: () => mutate(),
+  };
 }

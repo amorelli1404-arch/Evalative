@@ -4,11 +4,10 @@
  * components/dashboard/AlertsManager.tsx
  *
  * Task 8: market + mortgage-rate alerts, plus historical scenario
- * comparison. Alerts are deliberately pull-based -- this panel just
- * displays each alert's live is_triggered status from GET /alerts
- * (routes/alerts.py), computed against already-synced data. There is no
- * email/push notification anywhere here; see schema/017_alert_preferences.sql
- * for why that's out of scope for this task. The forms that add an alert are
+ * comparison. This panel displays each alert's live is_triggered status
+ * from GET /alerts (routes/alerts.py), computed against already-synced data.
+ * The backend's daily job checks the same alerts and records a notification,
+ * which the bell lists (UpdatesPanel.tsx). The forms that add an alert are
  * in AlertForms.tsx.
  *
  * The scenario-history section needs no new backend endpoint -- it reuses
@@ -113,7 +112,7 @@ function AlertsSection({ onNavigate }: PanelProps) {
 
   return (
     <div className="flex flex-col gap-4">
-      <Card titleId="alerts-title" title="Alerts" description="Checked each time you open this page. They are shown here, not sent by email or as push notifications.">
+      <Card titleId="alerts-title" title="Alerts" description="Checked once a day, and each time you open this page. The bell at the top lists what the daily check found.">
         <p role="status" className="sr-only">{removedNote}</p>
         <div ref={listRef} tabIndex={-1} role="group" aria-label="Your alerts" style={{ outline: "none" }}>
         <SourcedContent sourced={sourced} subject="your alerts" skeleton={<Skeleton label="Loading your alerts" variant="rows" rows={3} />} onNavigate={onNavigate}>

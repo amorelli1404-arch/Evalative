@@ -6,6 +6,7 @@ import { forClientPaper } from "./clientWording";
 import {
   REPORT_DEMO_BANNER,
   REPORT_DEMO_TAG,
+  REPORT_ENTERED_BANNER,
   REPORT_DISCLAIMER,
   NO_VERDICT_REASON,
   REPORT_OWN_BANNER,
@@ -321,9 +322,18 @@ describe("a report on a property kept in the browser", () => {
     expect(allText(own)).not.toContain("example property");
   });
 
-  test("a connected property ignores it", () => {
-    const real = buildReportDocument(input({ ownProperty: { title: "77 Cedar Ln", locality: "Boise, ID" } }));
-    expect(allText(real)).not.toContain("77 Cedar Ln");
+  test("has no estimate, comparables or sample figure when its address was never looked up", () => {
+    const report = buildReportDocument(input({
+      ownProperty: { title: "77 Cedar Ln", locality: "Boise, ID" },
+      valuation: { ...input().valuation, estimatedValue: null, rangeLow: null, rangeHigh: null, deltaPercent: null, asOf: null },
+      comparables: { rows: [], impliedLow: null, impliedHigh: null, sourceNote: "" },
+      sources: [],
+    }));
+
+    expect(report).toMatchObject({ title: "Evalative report - 77 Cedar Ln", isDemo: false, banner: REPORT_ENTERED_BANNER });
+    expect(part(report, "valuation").chart).toBeNull();
+    expect(part(report, "comparables").tables).toEqual([]);
+    expect(allText(report)).not.toMatch(/[Ss]ample|NaN|12 Main St/);
   });
 });
 

@@ -67,6 +67,10 @@ describe("resolveAccountListSource", () => {
     expect(resolveAccountListSource({ propertyId: "prop-1", hasRealData: false, isLoading: false })).toBe("none");
   });
 
+  it("withholds demo rows when the reader's own list failed to load", () => {
+    expect(resolveAccountListSource({ propertyId: null, hasRealData: false, isLoading: false, hasFailed: true })).toBe("none");
+  });
+
   it("withholds demo rows when a joined list has real data", () => {
     const state = { propertyId: null, hasRealData: false, isLoading: false, relatedListHasRealData: true };
     expect(resolveAccountListSource(state)).toBe("none");

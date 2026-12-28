@@ -15,7 +15,7 @@
 
 import { createContext, useContext, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 
-interface Held<T> {
+export interface Held<T> {
   /** What the form opened with, for telling what was edited. */
   opened: T;
   draft: T;
@@ -88,15 +88,27 @@ export interface KeptDraft<T> extends Held<T> {
   forget: () => void;
 }
 
-/** A form's own state, held on the shelf under `key`. A null key keeps nothing, and a mounted form keeps the key it opened with. */
-export function useKeptDraft<T>(key: string | null, initial: () => T): KeptDraft<T> {
+/**
+ * A form's own state, held on the shelf under `key`. A null key keeps nothing, and a mounted form keeps the key it opened with.
+ * A form that saves as it goes says with `isUnsaved` when it cannot, and is held only then. It writes every field, so
+ * `upToDate` first takes in what a colleague saved meanwhile.
+ */
+export function useKeptDraft<T>(key: string | null, initial: () => T, isUnsaved: (draft: T) => boolean = () => true, upToDate: (held: Held<T>) => Held<T> = (held) => held): KeptDraft<T> {
   const shelf = useDraftShelf();
   const [name] = useState(key);
-  const [held] = useState(() => (name === null ? null : shelf.read<T>(name)));
+  const [held] = useState(() => {
+    const found = name === null ? null : shelf.read<T>(name);
+    return found && upToDate(found);
+  });
   const [opened] = useState<T>(() => held?.opened ?? initial());
   const [draft, setDraft] = useState<T>(() => held?.draft ?? opened);
   const [isReturned, setIsReturned] = useState(held !== null);
-  useEffect(() => { if (name !== null) shelf.keep(name, { opened, draft }); }, [shelf, name, opened, draft]);
+  const isHeld = isUnsaved(draft);
+  useEffect(() => {
+    if (name === null) return;
+    if (isHeld) shelf.keep(name, { opened, draft });
+    else shelf.forget(name);
+  }, [shelf, name, opened, draft, isHeld]);
   const forget = () => {
     if (name !== null) shelf.forget(name);
     setIsReturned(false);

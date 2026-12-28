@@ -71,7 +71,7 @@ test("the conversation goes along to the next page, and can be cleared", async (
   await expect(page.locator(".ask-turn")).toHaveCount(0);
 });
 
-test("the keyboard opens it, Escape closes it and comes back to where it was", async ({ page }, info) => {
+test("the keyboard opens it, Escape closes it and comes back to where it was, and it stays off the dashboard", async ({ page }, info) => {
   test.skip(isMobileProject(info), "a keyboard");
   await page.goto("/pricing");
   await expect(corner(page)).toHaveAttribute("data-shown", "true");
@@ -85,6 +85,13 @@ test("the keyboard opens it, Escape closes it and comes back to where it was", a
   await page.keyboard.press("Enter");
   await panel(page).getByRole("button", { name: "Close", exact: true }).click();
   await expect(corner(page)).toBeFocused();
+  // Left open, it does not come along to lie over the dashboard.
+  await page.goto("/faq");
+  await openIt(page);
+  await page.locator("main").getByRole("link", { name: SEE_SAMPLE.label }).last().press("Enter");
+  await expect(page).toHaveURL(/\/sample-dashboard/);
+  await expect(page.locator("#workspace-content")).toBeVisible({ timeout: 20_000 });
+  await expect(panel(page)).toHaveCount(0);
 });
 
 test("the walk goes through every chapter and hands over to the sample dashboard", async ({ page, context }) => {

@@ -13,7 +13,7 @@ import { addressKey } from "./valuations";
 /** A unit, lot or building with its number or letter. "Suite Street" and "Miami, FL 33101" have none. */
 const UNIT = /(?:\b(?:unit|apt|apartment|suite|ste|lot|bldg|building|trlr|trailer|floor|room|rm|ph|penthouse|space)\b\.?\s*#?|#)\s*([a-z]?\d[a-z0-9-]*|[a-z])\b/gi;
 
-const unitsOf = (address: string): string => Array.from(address.matchAll(UNIT), ([, unit]) => unit.toLowerCase()).join(" ");
+export const unitsOf = (address: string): string => Array.from(address.matchAll(UNIT), ([, unit]) => unit.toLowerCase()).join(" ");
 const withoutUnits = (address: string): string => address.replace(UNIT, " ");
 /** The words as they are compared, whether or not commas stood between them. */
 const wordsOf = (parts: readonly string[]): string => addressKey(parts.join(" ").replace(/,/g, " "));

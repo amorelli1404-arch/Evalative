@@ -3,8 +3,8 @@
 /**
  * components/dashboard/personal/ProfileView.tsx
  *
- * "Settings": who the agent is in the workspace, and the agency details
- * printed on every report. Each change is saved as it is made (the name when
+ * "Settings": who the agent is in the workspace, what they are told about,
+ * and the agency details printed on every report. Each change is saved as it is made (the name when
  * its field is left), announced, and confirmed in the card it was made in.
  */
 
@@ -25,6 +25,7 @@ import AgencyDetails from "./AgencyDetails";
 import Avatar from "./Avatar";
 import ExportPart from "./ExportPart";
 import { TextField } from "./fields";
+import NotificationsPart from "./NotificationsPart";
 import Part from "./Part";
 import AgencyPart from "./agency/AgencyPart";
 import DeleteAgencyPart from "./agency/DeleteAgencyPart";
@@ -37,7 +38,7 @@ import TeamPart from "./agency/TeamPart";
 const AVATAR_PX = 88;
 const BODY = { ...TYPE.body, color: COLORS.inkMuted } as const;
 
-type PartKey = "agent" | "agency" | "me" | "team" | "import" | "export" | "deletion";
+type PartKey = "agent" | "notifications" | "agency" | "me" | "team" | "import" | "export" | "deletion";
 interface Saved {
   part: PartKey;
   text: string;
@@ -186,6 +187,8 @@ export default function ProfileView({ onNavigate }: PanelProps) {
           <AgencyParts savedIn={savedIn} sayIn={sayIn} onOpenReport={() => onNavigate("export")} />
         </div>
         <div className={`min-w-0 ${SPACE.block}`}>
+          {/* In this column, because it comes a moment later and would push the team's card away from whoever was sent to it. */}
+          <NotificationsPart saved={savedIn("notifications")} onStatus={sayIn("notifications")} />
           <DataPart />
           <ExportPart saved={savedIn("export")} onStatus={sayIn("export")} />
         </div>

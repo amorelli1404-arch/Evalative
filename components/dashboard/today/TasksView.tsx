@@ -1,6 +1,6 @@
 "use client";
 
-/** components/dashboard/today/TasksView.tsx: everything that needs doing, and the agent's own follow-ups. The Dashboard shows the first five of it. */
+/** components/dashboard/today/TasksView.tsx: everything that needs doing, and the agent's own follow-ups. The Dashboard shows the first five that are due. */
 
 import { clientRows } from "../../../lib/clients";
 import { localDay } from "../../../lib/followUps";

@@ -545,6 +545,8 @@ export const ValuationReportSchema = z.object({
     in_special_flood_hazard_area: z.boolean().nullable(),
     base_flood_elevation_ft: numOrNull,
     flood_insurance_likely_required: z.boolean().nullable(),
+    /** The day the flood map was read. Older backends do not send it. */
+    location_enriched_at: z.string().nullish(),
   }),
   price_trend: z.object({
     neighborhood: TrendSeriesSchema.nullable(),
@@ -789,20 +791,25 @@ export const AlertSchema = z.object({
 });
 export type Alert = z.infer<typeof AlertSchema>;
 
-// What the backend's daily alert check recorded (routes/notifications.py).
-// title and body are finished sentences; the three figures are there for a
-// chart or a reformat, in dollars (or percent, for a mortgage rate).
+// What the backend's daily alert check and the agency's events recorded
+// (routes/notifications.py). title and body are finished sentences; the three
+// figures are there for a chart or a reformat, in dollars (or percent, for a
+// mortgage rate), and are null for an event without any. Any kind is accepted:
+// one this page does not know must not take the whole list with it.
 export const NotificationSchema = z.object({
   id: z.string(),
-  kind: z.enum(["price_change", "rent_change", "mortgage_rate"]),
+  kind: z.string(),
   property_id: z.string().nullable(),
   title: z.string(),
   body: z.string(),
   previous_value: z.coerce.number().nullable(),
-  current_value: z.coerce.number(),
+  current_value: z.coerce.number().nullable(),
   change_pct: z.coerce.number().nullable(),
   created_at: z.string(),
   read_at: z.string().nullable(),
+  /** The view it is about, and what to open there. Older backends send neither. */
+  target_view: z.string().nullish(),
+  target_id: z.string().nullish(),
 });
 export type Notification = z.infer<typeof NotificationSchema>;
 
@@ -869,7 +876,12 @@ export function deleteAlert(getToken: GetToken, alertId: string): Promise<void> 
 }
 
 /** For a DELETE that answers 204, with no body to read. lib/api/agency.ts uses it too. */
-export async function deleteResource(getToken: GetToken, path: string): Promise<void> {
+export function deleteResource(getToken: GetToken, path: string): Promise<void> {
+  return requestNoContent(getToken, path, { method: "DELETE" });
+}
+
+/** Any request that answers 204. */
+export async function requestNoContent(getToken: GetToken, path: string, init: { method: "DELETE" | "POST"; body?: string }): Promise<void> {
   if (!API_BASE_URL) {
     throw new Error(API_NOT_CONFIGURED_MESSAGE);
   }
@@ -878,8 +890,8 @@ export async function deleteResource(getToken: GetToken, path: string): Promise<
     throw new ApiError(401, NO_SESSION_MESSAGE);
   }
   const response = await fetch(`${API_BASE_URL}${path}`, {
-    method: "DELETE",
-    headers: { Authorization: `Bearer ${token}` },
+    ...init,
+    headers: { Authorization: `Bearer ${token}`, ...(init.body ? { "Content-Type": "application/json" } : {}) },
   });
   if (!response.ok) {
     const body = await response.text();

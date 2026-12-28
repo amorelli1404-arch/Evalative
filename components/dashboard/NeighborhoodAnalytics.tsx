@@ -19,6 +19,7 @@ import { MARKET_CONDITION_RULES, describeFloodZone, describeMarketConditions, de
 import { endSentence } from "../../lib/sentence";
 import { useAssumptions } from "./AssumptionsContext";
 import { Card, Notice, StatGrid, StatTile, TONE, type Tone } from "./cards";
+import LookupLine from "./LookupLine";
 import { MissingFigure, ScopeTag } from "./marketParts";
 import type { PanelProps } from "./PremiumDashboard";
 import SourcedContent from "./SourcedContent";
@@ -44,6 +45,9 @@ function signedPct(value: number | null): string | null {
   if (value === null) return null;
   return `${formatSignedPercent(value)} vs last year`;
 }
+
+/** The Census names its 5-year estimates after their last year. */
+const ACS_PERIOD_YEARS = 5;
 
 const money = (value: number): string => formatCurrency(Math.round(value));
 
@@ -74,6 +78,9 @@ const DEMO_FLOOD_READING = {
     "For a real address this comes from FEMA's flood map. A property inside the Special Flood Hazard Area usually needs flood insurance, which adds a running cost.",
 };
 
+/** The flood map gave an answer: only then does its date say how old the zone is. */
+const FLOOD_ANSWERS = ["zone_found", "no_mapped_hazard"];
+
 function FloodRisk({ flood, isDemo }: { flood: ValuationReport["flood"]; isDemo: boolean }) {
   const reading = isDemo ? { ...describeFloodZone(flood), ...DEMO_FLOOD_READING } : describeFloodZone(flood);
   const { tone, mark } = FLOOD_MARK[reading.tone];
@@ -87,7 +94,7 @@ function FloodRisk({ flood, isDemo }: { flood: ValuationReport["flood"]; isDemo:
       {flood.base_flood_elevation_ft !== null && (
         <p className="mt-2" style={{ ...TYPE.caption, color: COLORS.ink }}>Base flood elevation: {flood.base_flood_elevation_ft} ft</p>
       )}
-      <SourceLine className="mt-3" source="FEMA National Flood Hazard Layer" isDemo={isDemo} />
+      <LookupLine className="mt-3" source="FEMA National Flood Hazard Layer" asOf={FLOOD_ANSWERS.includes(flood.lookup_status ?? "") ? flood.location_enriched_at : null} isDemo={isDemo} />
     </Card>
   );
 }
@@ -119,7 +126,7 @@ function HousingFigures({ stats, homeValue, isDemo }: { stats: NeighborhoodStats
         owners&apos; estimates averaged over five years, so they lag the market. The effective tax rate is the tract&apos;s typical tax bill ÷ its
         typical home value; the actual bill depends on the assessed value and local exemptions.
       </Disclosure>
-      <SourceNote>{endSentence(stats.attribution)}</SourceNote>
+      <SourceNote>{!isDemo && `Figures for ${stats.acs_year - ACS_PERIOD_YEARS + 1} to ${stats.acs_year}. `}{endSentence(stats.attribution)}</SourceNote>
     </>
   );
 }
@@ -176,18 +183,21 @@ interface PriceTrendCardProps {
   area: string;
   series: TrendSeries | null;
   attribution: string;
+  isDemo: boolean;
 }
 
 /** One area's price movement in a card of its own, so a state's or a metro area's is never read as this census tract's. */
-function PriceTrendCard({ id, title, area, series, attribution }: PriceTrendCardProps) {
+function PriceTrendCard({ id, title, area, series, attribution, isDemo }: PriceTrendCardProps) {
   const yoy = series?.yoy_change_pct ?? null;
   const average = series?.annualized_5yr_pct ?? null;
   return (
-    <Card titleId={id} title={title} action={<ScopeTag>{area}</ScopeTag>} className="h-full">
+    <Card titleId={id} title={title} tag={isDemo ? "Sample data" : undefined} action={<ScopeTag>{area}</ScopeTag>} className="h-full">
       <p style={{ ...TYPE.figureLarge, color: COLORS.ink }}>{yoy === null ? <MissingFigure /> : `${yoy >= 0 ? "+" : ""}${yoy.toFixed(1)}%`}</p>
       {yoy !== null && <p className="mt-1" style={{ ...TYPE.caption, color: COLORS.ink }}>Change over the last year</p>}
       {average !== null && <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{average.toFixed(1)}% a year on average over 5 years</p>}
-      <div className="mt-3"><SourceNote>{endSentence(attribution)}</SourceNote></div>
+      <div className="mt-3">
+        {isDemo ? <SourceNote>{endSentence(attribution)}</SourceNote> : <SourceLine source="FHFA House Price Index" asOf={series?.points[series.points.length - 1]?.period_end} limitation={attribution} />}
+      </div>
     </Card>
   );
 }
@@ -232,8 +242,8 @@ export function NeighborhoodReport({ report, homeValue, isDemo = false }: { repo
     <div className={SPACE.stack}>
       <div className={`${SPACE.cards} md:grid-cols-2 xl:grid-cols-3`}>
         <div className="min-w-0 md:col-span-2 xl:col-span-1"><FloodRisk flood={report.flood} isDemo={isDemo} /></div>
-        <PriceTrendCard id="tract-prices-title" title="Home prices in this census tract" area="Census tract" series={neighborhood} attribution={attribution} />
-        <PriceTrendCard id="wider-prices-title" title="Home prices in the wider area" area={widerArea} series={metro} attribution={attribution} />
+        <PriceTrendCard id="tract-prices-title" title="Home prices in this census tract" area="Census tract" series={neighborhood} attribution={attribution} isDemo={isDemo} />
+        <PriceTrendCard id="wider-prices-title" title="Home prices in the wider area" area={widerArea} series={metro} attribution={attribution} isDemo={isDemo} />
       </div>
       <Card titleId="tract-title" title="Housing in this census tract" tag={tag} action={<ScopeTag>Census tract</ScopeTag>}>
         <HousingFigures stats={report.neighborhood} homeValue={homeValue} isDemo={isDemo} />

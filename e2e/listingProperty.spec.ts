@@ -5,7 +5,7 @@ import { expect, test } from "./fixtures";
 import { logInAs } from "./account";
 import { ADDRESS, answerForTheService } from "./service";
 
-// A listing that moves to another property, and a comparable that was both looked up and typed in.
+// A listing or a valuation that moves to another property, and a comparable that was both looked up and typed in.
 
 const content = (page: Page) => page.locator("#workspace-content");
 const card = (page: Page, name: string) => content(page).getByRole("region", { name });
@@ -60,4 +60,48 @@ test("a listing that moves asks about the old figures, and a home found twice co
   await expect(content(page).getByLabel("Commission (% of price)")).toHaveValue("5");
   await expect(card(page, "Comparables")).not.toContainText("12 Oak St,");
   await expect(card(page, "Comparables")).not.toContainText("The lookup also found");
+});
+
+test("a valuation with another address asks before anything is saved", async ({ page, context }, info) => {
+  await logInAs(context, { name: null });
+  await page.emulateMedia({ reducedMotion: "reduce" });
+  await page.addInitScript(() => sessionStorage.setItem("evalative.dashboard.entranceSeen.v1", "1"));
+  await page.goto("/sample-dashboard?view=valuations", { waitUntil: "load" });
+  await content(page).getByRole("button", { name: /^18 Sample Lane/ }).locator("visible=true").first().click();
+  const step = (name: string) => content(page).getByRole("navigation").getByRole("button", { name: new RegExp(name) }).locator("visible=true").first().click();
+  await step("Property");
+  const address = content(page).getByLabel("Street address");
+  const question = content(page).getByRole("alert").filter({ hasText: "Is this a different home?" });
+
+  // The same home, written another way, is saved without a question.
+  await address.fill("18 Sample Ln");
+  await address.blur();
+  await expect(content(page).getByRole("heading", { level: 2, name: "18 Sample Ln" })).toBeVisible();
+  await expect(question).toHaveCount(0);
+
+  await address.fill("9 Elm Street");
+  await address.blur();
+  await expect(question).toContainText("mortgage payoff");
+  await expect(content(page).getByRole("heading", { level: 2, name: "18 Sample Ln" })).toBeVisible();
+  expect(await problems(page)).toEqual([]);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  await page.screenshot({ path: info.outputPath("valuation.png"), fullPage: true });
+  await step("Comparables");
+  await expect(content(page).getByText("Something here is not saved yet")).toBeVisible();
+
+  // Undone, and typed again: it waits while another page is open.
+  await question.getByRole("button", { name: "Put the old address back" }).click();
+  await expect(address).toHaveValue("18 Sample Ln");
+  await expect(question).toHaveCount(0);
+  await address.fill("9 Elm Street");
+  await content(page).getByRole("button", { name: "All valuations", exact: true }).click();
+  await content(page).getByRole("button", { name: /^18 Sample Ln/ }).locator("visible=true").first().click();
+  await expect(address).toHaveValue("9 Elm Street");
+  await question.getByRole("button", { name: /^Different home/ }).click();
+  await expect(content(page).getByText("What was entered for 18 Sample Ln was removed.")).toBeFocused();
+  await expect(content(page).getByLabel("Living area (sq ft)")).toHaveValue("");
+  await expect(content(page).getByLabel("Saved property (optional)")).toHaveValue("");
+  await expect(content(page).getByRole("heading", { level: 2, name: "9 Elm Street" })).toBeVisible();
+  await step("Net proceeds");
+  await expect(content(page).getByLabel("Mortgage payoff ($)")).toHaveValue("");
 });

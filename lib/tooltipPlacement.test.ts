@@ -48,6 +48,14 @@ describe("placeTooltip", () => {
     expect(placed.top + TIP_HEIGHT).toBe(620 - TOOLTIP_GAP);
   });
 
+  test("counts a bar at the top or the bottom as no room", () => {
+    const withBars = { ...PHONE, topBar: 56, bottomBar: 60 };
+
+    expect(placeTooltip({ left: 100, top: 480, width: 60, height: 16 }, TIP_HEIGHT, PHONE).side).toBe("below");
+    expect(placeTooltip({ left: 100, top: 480, width: 60, height: 16 }, TIP_HEIGHT, withBars).side).toBe("above");
+    expect(placeTooltip({ left: 100, top: 400, width: 60, height: 16 }, 360, withBars).top).toBe(56 + TOOLTIP_MARGIN);
+  });
+
   test("stays below when there is even less room above", () => {
     const anchor = { left: 100, top: 20, width: 60, height: 16 };
 

@@ -28,9 +28,11 @@ import { formatPercent, median } from "../../lib/chartScale";
 import { formatMonthName, monthStartDate } from "../../lib/marketHistory";
 import { MARKET_RULES, interpretMarket, type MarketFinding } from "../../lib/marketInterpretation";
 import { farthestMiles, groupFindingsByArea } from "../../lib/marketOverview";
+import { latestRentEstimate } from "../../lib/rentEstimate";
 import { useAssumptions } from "./AssumptionsContext";
 import { Card, StatGrid, StatTile } from "./cards";
 import LocalMarketHistory from "./LocalMarketHistory";
+import LookupLine from "./LookupLine";
 import MarketMapExplorer, { DEMO_MAP_NOTE } from "./MarketMapExplorer";
 import { Finding, MissingFigure, ScopeTag } from "./marketParts";
 import { PriceTrendPanel } from "./MarketTrends";
@@ -86,10 +88,13 @@ function LocalFigures({ market, isDemo }: { market: PropertyMarketData; isDemo: 
           {inventory !== null ? inventory[0].toUpperCase() + inventory.slice(1) : <MissingFigure />}
         </StatTile>
       </StatGrid>
-      <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
-        From the {countOf(compCount, "comparable listing")} {isDemo ? "in the sample data" : "RentCast returned for this address"}. These are listing prices, not
-        confirmed sale prices. We do not have figures on how many properties were sold.
-      </p>
+      <LookupLine
+        className="mt-3"
+        source="RentCast comparable listings"
+        asOf={market.current_avm_as_of}
+        limitation={`From ${countOf(compCount, "listing")} ${isDemo ? "in the sample data" : "near this address"}. Asking prices, not confirmed sale prices. We do not have figures on how many properties were sold`}
+        isDemo={isDemo}
+      />
     </Card>
   );
 }
@@ -164,7 +169,9 @@ function ListingsCard({ market, intelligence, isDemo, onNavigate }: { market: Pr
         rentalComparables={intelligence.rental_comparables}
         isDemo={isDemo}
       />
-      <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>The source does not report a listing&apos;s property type or its status, so neither is shown.</p>
+      <LookupLine className="mt-3" source="RentCast comparable listings" asOf={market.current_avm_as_of} isDemo={isDemo} />
+      {!isDemo && intelligence.rental_comparables.length > 0 && <LookupLine source="RentCast rental listings" asOf={latestRentEstimate(intelligence.rental_trend)?.asOf} limitation="Advertised rents, not signed leases" />}
+      <p className="mt-1" style={{ ...TYPE.source, color: COLORS.inkMuted }}>The source does not report a listing&apos;s property type or its status, so neither is shown.</p>
       {isDemo && <p className="mt-1" style={{ ...TYPE.caption, color: COLORS.ochre }}>{DEMO_MAP_NOTE}</p>}
       <div className="no-print mt-3 flex flex-wrap gap-x-6">
         <TextAction onClick={() => onNavigate("valuation")}>Comparables in detail</TextAction>
@@ -220,7 +227,7 @@ export default function MarketIntelligence({ onNavigate }: PanelProps) {
               <div className={`${SPACE.cards} xl:grid-cols-12`}>
                 <div className="min-w-0 xl:col-span-5"><LocalReading findings={findings.nearby} /></div>
                 <div className="min-w-0 xl:col-span-7">
-                  <SellingSpeed comparables={market.comparables} medianDaysOnMarket={market.market_velocity.median_days_on_market} isDemo={isDemo} />
+                  <SellingSpeed comparables={market.comparables} medianDaysOnMarket={market.market_velocity.median_days_on_market} asOf={market.current_avm_as_of} isDemo={isDemo} />
                 </div>
               </div>
               <ListingsCard market={market} intelligence={intelligence} isDemo={isDemo} onNavigate={onNavigate} />

@@ -67,7 +67,7 @@ type Mode = { kind: "list" } | { kind: "add" } | { kind: "import" } | { kind: "e
 const LIST: Mode = { kind: "list" };
 
 /** What is typed about one home is kept under its id, or under "new" for one that is being added. */
-const entryName = (valuationId: string, homeId: string | null): string => `${draftKey("compared", valuationId)}/${homeId === null ? "new" : `home:${encodeURIComponent(homeId)}`}`;
+export const entryName = (valuationId: string, homeId: string | null): string => `${draftKey("compared", valuationId)}/${homeId === null ? "new" : `home:${encodeURIComponent(homeId)}`}`;
 
 /** Open again on the home where something was typed and not saved. */
 function firstMode(shelf: DraftShelf, { id, comparables }: Valuation): Mode {

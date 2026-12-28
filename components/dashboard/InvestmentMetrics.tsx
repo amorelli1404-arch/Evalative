@@ -17,6 +17,8 @@
 
 import { useState, type ReactNode } from "react";
 import { formatPercent as formatChartPercent } from "../../lib/chartScale";
+import LookupLine from "./LookupLine";
+import RateCredit from "./RateCredit";
 import SourcedContent from "./SourcedContent";
 import { useDebouncedValue } from "./useDebouncedValue";
 import { useInvestmentMetricsSource } from "./usePropertyData";
@@ -134,10 +136,24 @@ const holdMetrics = (metrics: InvestmentMetricsData): Metric[] => [
   },
 ];
 
+/** One line when the value and the rent were looked up on the same day, else one each. */
+function BasisSources({ valueOn, rentOn, rateOn }: { valueOn: string | null; rentOn: string | null; rateOn: string | null }) {
+  const lines = valueOn === rentOn
+    ? [{ source: "RentCast value and rent estimates", asOf: valueOn }]
+    : [{ source: "RentCast value estimate", asOf: valueOn }, { source: "RentCast rent estimate", asOf: rentOn }];
+  return (
+    <div className="mt-3">
+      {lines.map((line) => <LookupLine key={line.source} {...line} />)}
+      <RateCredit asOf={rateOn} />
+    </div>
+  );
+}
+
 /** The figures everything below is worked out from. */
 function Basis({ metrics, isDemo }: { metrics: InvestmentMetricsData; isDemo: boolean }) {
   const { marketData } = useConnectedProperty();
-  const rateDate = formatAsOf(marketData?.mortgage_rate.current_as_of);
+  const rateOn = marketData?.mortgage_rate.current_as_of ?? null;
+  const rateDate = formatAsOf(rateOn);
   const confidence = metrics.rent_estimate_confidence !== null ? `${Math.round(metrics.rent_estimate_confidence * 100)}%` : "not reported";
   return (
     <div>
@@ -149,8 +165,9 @@ function Basis({ metrics, isDemo }: { metrics: InvestmentMetricsData; isDemo: bo
       <p className="mt-2" style={{ ...TYPE.source, color: COLORS.inkMuted }}>
         {isDemo
           ? "The down payment is the only input you can change here. The value and rent above are demo figures."
-          : "The down payment is the only input you can change here. Every other figure above is live data, not a guess."}
+          : "The down payment is the only input you can change here. Every other figure above comes from the sources below."}
       </p>
+      {!isDemo && <BasisSources valueOn={marketData?.current_avm_as_of ?? null} rentOn={metrics.rent_estimate_as_of} rateOn={rateOn} />}
     </div>
   );
 }

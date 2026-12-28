@@ -17,7 +17,7 @@ import type { PropertyRecord } from "../../../lib/propertyRecords";
 import { isSampleId } from "../../../lib/sampleAgency";
 import { useAgency } from "../agency/AgencyProvider";
 import { useAgencyIdentity } from "../agency/useAgencyIdentity";
-import { useListingMarket } from "../agency/useListingMarket";
+import { datedSource, useListingMarket } from "../agency/useListingMarket";
 
 /** The listing chosen elsewhere; without one, a presentation being prepared, then one marked ready, then the first listing. */
 export function openListing(listings: readonly Listing[], chosenListingId: string | null): Listing | null {
@@ -67,6 +67,8 @@ export function useAreaFigures(record: PropertyRecord | null) {
   ];
   return {
     market,
+    /** The supplier and the day it was asked. */
+    source: datedSource(marketData),
     isLoading: area.some((source) => source.isLoading && source.error === undefined),
     hasFailed: isSynced && area.some((source) => source.error !== undefined && !source.hasData),
     retry: () => {

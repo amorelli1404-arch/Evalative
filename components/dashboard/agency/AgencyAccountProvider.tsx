@@ -20,6 +20,7 @@ import { announceStoredChange, setSharedRecords, sharedRecords } from "../../../
 import { useAccountService } from "../../../lib/api/accountService";
 import { agencyApi, type AgencyApi, type AgencyState } from "../../../lib/api/agency";
 import { ApiError, describeRequestError } from "../../../lib/api/client";
+import { useRereadOnReturn } from "../../../lib/api/hooks";
 import { BRANDING_FIELDS, BRANDING_STORAGE_KEY } from "../../../lib/reportPersonalisation";
 import { SecondaryButton } from "../cards";
 import { ErrorState, LoadingState } from "../states";
@@ -109,7 +110,7 @@ function useAgencyView(accountId: string | null, api: AgencyApi | null) {
       setView({ phase: "open", state, session: current, problem: null });
       return;
     }
-    const next = agencyId === null ? null : new SharedSession({ accountId, agencyId, api, browser: window.localStorage, onRemoteChange: announceStoredChange });
+    const next = agencyId === null ? null : new SharedSession({ accountId, agencyId, api, browser: window.localStorage, onRemoteChange: announceStoredChange, isHidden: () => document.hidden });
     if (next !== null) await next.open();
     if (turn.current !== mine) return;
     next?.setFixed(BRANDING_STORAGE_KEY, brandingText(state));
@@ -272,6 +273,7 @@ export default function AgencyAccountProvider({ children }: { children: ReactNod
   const session = view.phase === "open" ? view.session : null;
   const { isEnded } = useSyncStatus(session);
   useComingAndGoing(session, refresh);
+  useRereadOnReturn(isOn && accountId !== null);
 
   const isSignInLate = useIsLate(isOn && !isLoaded);
 

@@ -144,7 +144,7 @@ a:focus-visible {
 html {
   scroll-padding-top: 88px;
 }
-/* The workspace has no such header: its own scroll margins (.ws-anchor, [data-view-content]) do this. */
+/* The workspace has no such header: its own scroll margins (.ws-anchor and the controls in it) do this. */
 html:has(.ws-root) {
   scroll-padding-top: 0;
 }
@@ -646,8 +646,9 @@ html[data-other-view] [data-view-content="unread"] {
   visibility: hidden;
 }
 
-/* Moving by keyboard never leaves the focused control under the bars at the top or the phone tab bar at the bottom. */
-[data-view-content] :is(button, a, input, select, textarea, summary, [tabindex="0"]) {
+/* Moving by keyboard never leaves the focused control under the bars at the top or the phone tab bar at the bottom.
+   .ws-anchor is on the workspace's content and on the row above it: on a bar itself these margins would move the page. */
+:is(.ws-anchor, footer.ws-root) :is(button, a, input, select, textarea, summary, [tabindex="0"]) {
   scroll-margin-top: calc(var(--ws-header-h) + 16px);
   scroll-margin-bottom: 88px;
 }

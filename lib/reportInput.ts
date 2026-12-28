@@ -16,6 +16,7 @@ import type { CompProperty, PropertyAssumptions } from "./premiumTypes";
 import type { RentEstimate } from "./rentEstimate";
 import type { ReportComparable, ReportMarketInput, ReportRentalInput, ReportScenarioColumn, ReportSourceInput } from "./reportDocument";
 import { computeScenarioOutcome, stressToAssumptions, type NamedScenario } from "./scenarioCompare";
+import { formatAsOf } from "./sourceMeta";
 
 /** The workspace's copy of a listing, matched on what identifies it; demo listings are relabelled, so they match by position. */
 function findComp(listing: ComparableSale, index: number, comps: CompProperty[], isDemo: boolean): CompProperty | undefined {
@@ -111,6 +112,8 @@ export function reportMarket(conditions: MarketConditions | null | undefined): R
 export interface ReportSourceFacts {
   valuation: { value: number | null; asOf: string | null } | null;
   comparableCount: number;
+  /** When the listings were looked up; left out when that is not known. */
+  comparablesAsOf?: string | null;
   mortgageRate: { ratePercent: number | null; asOf: string | null; attribution: string | null } | null;
   rentEstimate: { asOf: string | null } | null;
   market: { asOfMonth: string; attribution: string } | null;
@@ -118,12 +121,19 @@ export interface ReportSourceFacts {
 
 export const VALUATION_PROVIDER = "RentCast";
 
+/** The line under the comparables: who supplied them, and when they were looked up where that is known. */
+export function comparablesSourceNote(isDemo: boolean, lookedUpOn: string | null): string {
+  if (isDemo) return "Source: Evalative example set.";
+  const date = formatAsOf(lookedUpOn);
+  return `Source: ${VALUATION_PROVIDER}.${date ? ` Looked up ${date}.` : ""}`;
+}
+
 /** The sources that supplied something, in no particular order; the report lists the rest as not available. */
 export function reportSources(facts: ReportSourceFacts): ReportSourceInput[] {
   const { valuation, mortgageRate, rentEstimate, market } = facts;
   const used: (ReportSourceInput | null)[] = [
     valuation && valuation.value !== null && valuation.value > 0 ? { id: "valuation", provider: VALUATION_PROVIDER, asOf: valuation.asOf } : null,
-    facts.comparableCount > 0 ? { id: "comparables", provider: VALUATION_PROVIDER, asOf: null } : null,
+    facts.comparableCount > 0 ? { id: "comparables", provider: VALUATION_PROVIDER, asOf: facts.comparablesAsOf ?? null } : null,
     mortgageRate && mortgageRate.ratePercent !== null ? { id: "mortgage_rate", provider: mortgageRate.attribution, asOf: mortgageRate.asOf } : null,
     rentEstimate ? { id: "rent_estimate", provider: VALUATION_PROVIDER, asOf: rentEstimate.asOf } : null,
     market ? { id: "market", provider: market.attribution, asOf: market.asOfMonth } : null,

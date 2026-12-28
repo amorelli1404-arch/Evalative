@@ -13,7 +13,9 @@
  * the real home value, living area, similar listings and the latest mortgage
  * rate fill in these same assumptions -- the user can still edit any of
  * them, and an edited figure is kept when the property syncs again. Each
- * property, the sample included, keeps its own numbers in this browser. Everything else
+ * property, the sample included, keeps its own numbers in this browser. A home
+ * typed in by hand has no comparables at all: the samples belong to the sample
+ * property only. Everything else
  * (price trend, neighborhood scores, rate history) has no real data
  * source yet and stays sample data regardless of connection state; see
  * PremiumDashboard's disclosure banner for exactly what's real.
@@ -21,7 +23,7 @@
 
 import { useAuth } from "@clerk/nextjs";
 import { useSWRConfig } from "swr";
-import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useDeferredValue, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from "react";
 import {
   ApiError,
   type CreatePropertyInput,
@@ -389,6 +391,20 @@ export function DeferredAssumptions({ children }: { children: ReactNode }) {
   return <AssumptionsContext.Provider value={model}>{children}</AssumptionsContext.Provider>;
 }
 
+/** Written by WorkspaceProvider: the typed-in home whose figures stand in the sample workspace. */
+const OPEN_OWN_KEY = "evalative.workspace.openOwn.v1";
+const NO_COMPS: CompProperty[] = [];
+/** The key is written just before the redraw that shows the home, and read again on every draw. */
+const subscribeToNothing = () => () => undefined;
+
+function isTypedHomeOpen(): boolean {
+  try {
+    return browserStore.getItem(OPEN_OWN_KEY) !== null;
+  } catch {
+    return false;
+  }
+}
+
 const OUTSIDE_PROVIDER_MESSAGE = "must be used inside <AssumptionsProvider>";
 
 /** The typed-in numbers and their derived values, without the connection. */
@@ -410,7 +426,9 @@ export function useAssumptions(): AssumptionsValue {
   const model = useContext(AssumptionsContext);
   const connectedProperty = useContext(ConnectedPropertyContext);
   if (!model || !connectedProperty) throw new Error(`useAssumptions ${OUTSIDE_PROVIDER_MESSAGE}`);
-  return useMemo(() => ({ ...model, connectedProperty }), [model, connectedProperty]);
+  const hasTypedHome = useSyncExternalStore(subscribeToNothing, isTypedHomeOpen, () => false);
+  const comps = hasTypedHome && connectedProperty.propertyId === null ? NO_COMPS : model.comps;
+  return useMemo(() => ({ ...model, comps, connectedProperty }), [model, comps, connectedProperty]);
 }
 
 /** Editable inputs for any subset of the shared assumptions. */

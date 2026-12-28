@@ -17,13 +17,14 @@ import { formatPercent } from "../../lib/chartScale";
 import { SALES_COMPARISON_RULES as RULES, reconciliationShares, timeAdjustmentLabel, weightShares } from "../../lib/salesComparison";
 import { formatAsOf } from "../../lib/sourceMeta";
 import { Card, StatGrid, StatTile } from "./cards";
+import LookupLine from "./LookupLine";
 import { MissingFigure } from "./marketParts";
 import printTable from "./printTable.module.css";
 import SourcedContent from "./SourcedContent";
 import { Skeleton } from "./states";
 import { COLORS, FONT_FAMILY, SPACE, TYPE } from "./theme";
 import { DataTable, Disclosure, SourceNote, formatCurrency, formatEstimate, type DataTableColumn } from "./ui";
-import { useValuationReportSource } from "./usePropertyData";
+import { useMarketDataSource, useValuationReportSource } from "./usePropertyData";
 
 type SalesComparison = ValuationReport["sales_comparison"];
 
@@ -179,10 +180,17 @@ function GridCard({ isDemo = false, children }: { isDemo?: boolean; children: Re
 /** Container: the connected property's report, or labelled sample data when none is connected. */
 export default function AdjustedComparisons() {
   const sourced = useValuationReportSource();
+  // The report is worked out from these figures and carries no date of its own.
+  const lookedUpOn = useMarketDataSource().data?.current_avm_as_of ?? null;
   if (sourced.isLoading) return <GridCard><Skeleton label="Loading the adjusted comparison" variant="table" rows={4} columns={6} /></GridCard>;
   return (
     <SourcedContent sourced={sourced} subject="the adjusted comparison">
-      {(report, isDemo) => <GridCard isDemo={isDemo}><AdjustedComparisonGrid sales={report.sales_comparison} isDemo={isDemo} /></GridCard>}
+      {(report, isDemo) => (
+        <GridCard isDemo={isDemo}>
+          <AdjustedComparisonGrid sales={report.sales_comparison} isDemo={isDemo} />
+          <LookupLine className="mt-3" source="RentCast value estimate and comparable listings" asOf={lookedUpOn} isDemo={isDemo} />
+        </GridCard>
+      )}
     </SourcedContent>
   );
 }

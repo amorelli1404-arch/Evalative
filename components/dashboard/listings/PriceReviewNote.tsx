@@ -9,7 +9,7 @@
  */
 
 import { daysOnMarket, priceReview, type Listing, type TypicalDays } from "../../../lib/listings";
-import { LOOKUP_SOURCE, type ListingMarket } from "../agency/useListingMarket";
+import type { ListingMarket } from "../agency/useListingMarket";
 import { Card, Notice, SecondaryButton, StatGrid, StatTile } from "../cards";
 import { DataTag } from "../states";
 import { COLORS, TYPE } from "../theme";
@@ -43,9 +43,10 @@ function Reading({ listing, market, today, onEdit }: Omit<PriceReviewNoteProps, 
   }
   if (review.status === "ok") return <p style={BODY}>{sentence(review.days, review.typical)} That is within the typical time.</p>;
   if (review.days !== null && market.isLoading) return <p role="status" style={BODY}>Loading the local typical days on market.</p>;
+  const isUnread = review.days !== null && review.typical === null && market.hasFailed;
   return (
     <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-      <p className="min-w-0" style={BODY}>{review.missing}</p>
+      <p className="min-w-0" style={BODY}>{isUnread ? "The local typical days on market could not be loaded. Reload the page to try again, or enter the figure from your MLS." : review.missing}</p>
       {review.days === null && <SecondaryButton onClick={onEdit}>Enter the date</SecondaryButton>}
     </div>
   );
@@ -74,7 +75,7 @@ export default function PriceReviewNote({ listing, market, today, onPatch, onEdi
             onCommit={(typicalDaysEntered) => onPatch(() => ({ typicalDaysEntered }), "Typical days on market saved.")}
           />
         </div>
-        {typical?.kind === "lookup" && <SourceNote>Source: {LOOKUP_SOURCE}.</SourceNote>}
+        {typical?.kind === "lookup" && market.source !== null && <SourceNote>Source: {market.source}.</SourceNote>}
       </div>
     </Card>
   );

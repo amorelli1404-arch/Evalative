@@ -12,6 +12,7 @@ import { useMemo } from "react";
 import { priceReview, type Listing } from "../../../lib/listings";
 import { TYPICAL_MONTHS, pastMedian, type MarketRecord, type PastMedianHome } from "../../../lib/marketRecords";
 import { useAgency } from "../agency/AgencyProvider";
+import NotChecked from "../agency/NotChecked";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
 import { useTypicalDays } from "../agency/useListingMarket";
 import { Card } from "../cards";
@@ -34,11 +35,13 @@ const COLUMNS: DataTableColumn<PastMedianHome>[] = [
 function OwnListings({ today, onOpen }: { today: string; onOpen: (listing: Listing) => void }) {
   const { listings } = useAgency();
   const { records, recordOf } = useAgencyProperties();
-  const { typicalOf, isLoading } = useTypicalDays(listings, records);
+  const { typicalOf, isLoading, isUnread, retry } = useTypicalDays(listings, records);
   const reviews = listings.filter(({ stage }) => stage === "active").map((listing) => ({ listing, review: priceReview(listing, typicalOf(listing), today) }));
   const past = reviews.flatMap(({ listing, review }) => (review.status === "review" ? [{ listing, review }] : []));
-  const unknown = reviews.filter(({ review }) => review.status === "missing");
-  const compared = reviews.length - unknown.length;
+  const missing = reviews.filter(({ review }) => review.status === "missing");
+  const compared = reviews.length - missing.length;
+  const unknown = missing.filter(({ listing }) => !isUnread(listing));
+  const unread = missing.filter(({ listing }) => isUnread(listing)).map(({ listing }) => recordOf(listing.propertyId)?.title ?? "Property not found");
   if (isLoading) return <p role="status" style={MUTED}>Loading the local figures of your listings.</p>;
   if (reviews.length === 0) return <p style={MUTED}>You have no active listings.</p>;
   return (
@@ -56,6 +59,7 @@ function OwnListings({ today, onOpen }: { today: string; onOpen: (listing: Listi
       ))}
     </ul>}
     {unknown.length > 0 && <p style={MUTED}>Not compared, because the list date or the local median is missing: {unknown.map(({ listing }) => recordOf(listing.propertyId)?.title ?? "Property not found").join("; ")}.</p>}
+    <NotChecked titles={unread} onRetry={retry} />
     </>
   );
 }
@@ -71,7 +75,7 @@ export default function PastMedian({ records, today, isSample, onOpenListing }: 
   const homes = useMemo(() => pastMedian(records, today), [records, today]);
   const hasActive = records.some(({ kind }) => kind === "asking");
   return (
-    <Card title="Active listings past the local median" titleId="past-median-title" tag={isSample ? "Sample data" : undefined} description={`On the market longer than homes that sold nearby in the last ${TYPICAL_MONTHS} months.`}>
+    <Card title="Active listings past the local median" titleId="past-median-title" tag={isSample ? "Sample data" : undefined} description={`On the market longer than is typical nearby. Homes in your files are compared with sales of the last ${TYPICAL_MONTHS} months.`}>
       <div className="flex flex-col gap-5">
         <section className="flex flex-col gap-2">
           <h4 style={{ ...TYPE.subTitle, color: COLORS.ink }}>Your listings</h4>

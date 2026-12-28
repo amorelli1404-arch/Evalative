@@ -12,13 +12,31 @@ import { rowsFromEstimatorComparables } from "../../lib/comparableRows";
 import { recalculateEstimateFromComps } from "../../lib/premiumTypes";
 import { AssumptionFields, useAssumptions } from "./AssumptionsContext";
 import ComparablesTable from "./ComparablesTable";
+import { EmptyState } from "./states";
 import { Eyebrow, Panel, SectionHeader, formatEstimate } from "./ui";
+import { noEstimateStep } from "./useValuationEvidence";
+import { useOpenProperty } from "./workspace/useOpenProperty";
+import { useWorkspace } from "./workspace/WorkspaceProvider";
+
+/** A home typed in by hand has nothing to compare it with yet. */
+function NoComparables() {
+  const { canConnect } = useWorkspace();
+  return (
+    <div className="flex flex-col gap-8">
+      <SectionHeader level="view" eyebrow="Comparables" title="Comparable listings and their asking prices" />
+      <EmptyState title="No estimate yet">There are no comparables for this home. {noEstimateStep(canConnect)}</EmptyState>
+      <div className="max-w-xl"><AssumptionFields keys={["livingAreaSqft", "homeValue"]} /></div>
+    </div>
+  );
+}
 
 export default function ComparativeMarketAnalysis() {
   const { assumptions, comps, toggleComp, connectedProperty } = useAssumptions();
+  const isTypedHome = useOpenProperty().ownRecord !== null;
   const isDemo = connectedProperty.propertyId === null;
   const estimatedValue = recalculateEstimateFromComps(comps, assumptions.livingAreaSqft);
   const includedCount = comps.filter((c) => c.included).length;
+  if (isTypedHome) return <NoComparables />;
 
   return (
     <div className="flex flex-col gap-10">

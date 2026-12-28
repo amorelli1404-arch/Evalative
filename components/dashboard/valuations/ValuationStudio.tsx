@@ -9,7 +9,8 @@
 
 import { useEffect, useRef, useState, type RefObject } from "react";
 import { flushSync } from "react-dom";
-import { VALUATION_STEPS, stepIndex, type Valuation, type ValuationStep } from "../../../lib/valuations";
+import { isSameHome } from "../../../lib/sameHome";
+import { VALUATION_STEPS, homeFigures, stepIndex, withoutHomeFigures, type Valuation, type ValuationDetails, type ValuationStep } from "../../../lib/valuations";
 import { useAgency } from "../agency/AgencyProvider";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
 import { Card, Notice, SecondaryButton } from "../cards";
@@ -20,9 +21,10 @@ import RemoveQuestion from "../removed/RemoveQuestion";
 import { DataTag } from "../states";
 import { COLORS, TYPE } from "../theme";
 import { PrimaryButton, TextAction } from "../ui";
+import { draftKey, useDraftShelf } from "../useKeptDraft";
 import AdjustmentsStep from "./AdjustmentsStep";
 import ApprovalStep from "./ApprovalStep";
-import ComparablesStep from "./ComparablesStep";
+import ComparablesStep, { entryName } from "./ComparablesStep";
 import PricesStep from "./PricesStep";
 import PropertyForm from "./PropertyForm";
 import RangeStep from "./RangeStep";
@@ -80,12 +82,26 @@ interface ValuationStudioProps extends Pick<PanelProps, "onNavigate"> {
 function Step({ valuation, desk, today, onNavigate, onClose, onOpen, onPatch, hasUnsaved }: Omit<ValuationStudioProps, "headingRef" | "onRemoved"> & { onOpen: (step: ValuationStep) => void; onPatch: PatchValuation; hasUnsaved: () => boolean }) {
   const { clients } = useAgency();
   const { records } = useAgencyProperties();
+  const shelf = useDraftShelf();
+  const changeHome = (details: ValuationDetails, isCleared: boolean): string | null => {
+    const wrong = onPatch((current) => {
+      // Turned to this home by a colleague already: what is there now was entered for it.
+      const isMoving = !isSameHome({ title: current.property.address, locality: current.property.locality }, { title: details.property.address, locality: details.property.locality });
+      return { ...(isCleared && isMoving && withoutHomeFigures(current)), ...details };
+    }, "Property saved.");
+    // Comparables that were half typed belong to the old home too.
+    if (wrong === null && isCleared) [null, ...valuation.comparables.map(({ id }) => id)].forEach((id) => shelf.forget(entryName(valuation.id, id)));
+    return wrong;
+  };
   switch (valuation.step) {
     case "property":
       return (
         <Card>
           <PropertyForm
             start={valuation} records={records} clients={clients} submitLabel="Continue to comparables" cancelLabel="Back to all valuations"
+            draftName={draftKey("valued", valuation.id)} onChangeHome={changeHome}
+            // A listing shows the valuation of its saved property, so that link belongs to the old home as well.
+            figures={[...homeFigures(valuation), ...(valuation.propertyId === null ? [] : ["link to the saved property"])]}
             onAutosave={(details) => onPatch(() => details, "Property saved.")} onSave={(details) => onPatch(() => details, "Property saved.")} onSaved={() => onOpen("comparables")} onCancel={onClose}
           />
         </Card>

@@ -53,13 +53,17 @@ const WHY_IT_MATTERS: Record<FeedKind, string> = {
   report: "A saved version does not change when the figures do, so what your client has in hand stays the same.",
 };
 
-const WHY_NOTICE_MATTERS: Record<Notification["kind"], string> = {
+const WHY_NOTICE_MATTERS: Readonly<Record<string, string | undefined>> = {
   price_change: WHY_IT_MATTERS.value,
   rent_change: WHY_IT_MATTERS.rent,
   mortgage_rate: "The rate sets the monthly payment on a new loan or a refinance, so it changes what a buyer can afford. The payment on an existing fixed-rate loan does not change with it.",
+  member_joined: "They now see your agency's clients, listings, valuations and reports, and can change them.",
+  member_left: "They can no longer open your agency's workspace. What they added stays with the agency.",
+  opportunity_assigned: "A colleague gave it to you to follow up. Opportunities shows the evidence it is based on.",
 };
 
-export const whyNotificationMatters = (kind: Notification["kind"]): string => WHY_NOTICE_MATTERS[kind];
+/** Empty for a kind this page does not know. */
+export const whyNotificationMatters = (kind: string): string => WHY_NOTICE_MATTERS[kind] ?? "";
 
 /** What is known about the open property from its last sync. Never sample data. */
 export interface OpenHome {
@@ -105,7 +109,7 @@ function newestFirst(a: string | null, b: string | null): number {
   return timeA === timeB ? 0 : timeB - timeA;
 }
 
-function isAlreadyNotified(notifications: readonly Notification[], kind: Notification["kind"], propertyId: string, value: number): boolean {
+function isAlreadyNotified(notifications: readonly Notification[], kind: string, propertyId: string, value: number): boolean {
   return notifications.some((item) => item.kind === kind && item.property_id === propertyId && item.current_value === value);
 }
 

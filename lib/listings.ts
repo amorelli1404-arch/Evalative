@@ -176,14 +176,19 @@ export function updateListing(list: readonly Listing[], id: string, change: List
   return list.map((listing) => (listing.id === id ? parseListing({ ...listing, ...change, updatedAt: now.toISOString() }) ?? listing : listing));
 }
 
+/** The costs and comparables that belong to one property, by name. */
+export const costAndCompFigures = (costs: NetSheetCosts, comparableCount: number): string[] => [
+  ...(costs.mortgagePayoff !== null ? ["mortgage payoff"] : []),
+  ...(costs.closingCosts !== null ? ["closing costs"] : []),
+  ...(costs.otherCosts !== null ? ["other costs"] : []),
+  ...(comparableCount > 0 ? [comparableCount === 1 ? "1 comparable" : `${comparableCount} comparables`] : []),
+];
+
 /** What was entered for the listing's property, by name. The commission is agreed with the client, so it is not one of them. */
 export function propertyFigures({ prices, costs, comparables, typicalDaysEntered, presentation }: Listing): string[] {
   return [
     ...(PRICE_OPTION_KEYS.some((key) => prices[key] !== null) ? ["strategy prices"] : []),
-    ...(costs.mortgagePayoff !== null ? ["mortgage payoff"] : []),
-    ...(costs.closingCosts !== null ? ["closing costs"] : []),
-    ...(costs.otherCosts !== null ? ["other costs"] : []),
-    ...(comparables.length > 0 ? [comparables.length === 1 ? "1 comparable" : `${comparables.length} comparables`] : []),
+    ...costAndCompFigures(costs, comparables.length),
     ...(typicalDaysEntered !== null ? ["typical days on market"] : []),
     ...(presentation !== "none" ? ["presentation status"] : []),
   ];

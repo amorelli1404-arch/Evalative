@@ -130,7 +130,7 @@ function ReportStudio({ onExport, onNavigate }: PanelProps) {
     setViewed(saved);
   };
 
-  const sampleNotice = id === null ? "Every section of a sample-property report is marked as sample data." : ownRecord ? "Every section says that the comparables are sample data." : "";
+  const sampleNotice = id === null ? "Every section of a sample-property report is marked as sample data." : ownRecord ? "This report has no comparables and no estimated value, and every section says that the figures were entered by hand." : "";
   const versions = id !== null && (
     <ReportVersions propertyId={id} entry={entry} canSave={!isLoading} onRefreshDate={refreshDate} viewedVersion={viewed?.version ?? null} onToggleView={toggleVersion} onPrint={print} isPrinting={isPrinting} />
   );

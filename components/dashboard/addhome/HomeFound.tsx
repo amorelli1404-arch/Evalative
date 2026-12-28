@@ -11,10 +11,11 @@
 import { useEffect, useRef, type ReactNode } from "react";
 import type { Property } from "../../../lib/api/client";
 import { useMarketIntelligence } from "../../../lib/api/hooks";
+import { formatAsOf } from "../../../lib/sourceMeta";
 import { roundEstimate } from "../../../lib/workspaceAnalytics";
 import { useConnectedProperty } from "../AssumptionsContext";
 import { SecondaryButton, StatGrid, StatTile } from "../cards";
-import { formatDate } from "../PropertyHeader";
+import LookupLine from "../LookupLine";
 import { COLORS, TYPE } from "../theme";
 import { formatCurrency } from "../ui";
 
@@ -47,7 +48,10 @@ export default function HomeFound({ property }: { property: Property }) {
     { label: "Type", value: property.property_type },
   ];
   const valueText = value !== null ? formatCurrency(roundEstimate(value)) : <Missing>{marketData ? "No estimate found" : marketDataError ? "Not loaded" : "Loading"}</Missing>;
-  const rentText = rentEstimate !== null ? `${formatCurrency(rentEstimate.value)}/mo` : <Missing>{rent.isLoading ? "Loading" : rent.error ? "Not loaded" : "No estimate found"}</Missing>;
+  const rentText = rentEstimate !== null ? `${formatCurrency(rentEstimate.value)}/mo` : <Missing>{rent.isLoading ? "Loading" : rent.error ? "Not loaded" : "None came back"}</Missing>;
+  const hasNoRent = rentEstimate === null && !rent.isLoading && !rent.error;
+  // A rent that was not renewed keeps its own, earlier day.
+  const rentDate = formatAsOf(rentEstimate?.asOf);
 
   return (
     <div>
@@ -55,13 +59,14 @@ export default function HomeFound({ property }: { property: Property }) {
       <div className="mt-4 flex flex-col gap-3">
         <StatGrid label="Estimates" minWidth={220}>
           <StatTile label="Estimated value" isMain detail={low !== null && high !== null ? `Likely between ${formatCurrency(roundEstimate(low))} and ${formatCurrency(roundEstimate(high))}` : undefined}>{valueText}</StatTile>
-          <StatTile label="Estimated rent" isMain>{rentText}</StatTile>
+          <StatTile label="Estimated rent" isMain detail={rentDate !== null && rentDate !== formatAsOf(asOf) ? `Looked up ${rentDate}` : undefined}>{rentText}</StatTile>
         </StatGrid>
         <StatGrid label="The property" minWidth={130}>
           {facts.map((fact) => <StatTile key={fact.label} label={fact.label}>{fact.value || <Missing>Not on record</Missing>}</StatTile>)}
         </StatGrid>
       </div>
-      <p className="mt-3" style={{ ...TYPE.source, color: COLORS.inkMuted }}>Computer estimates and records from RentCast{asOf ? `, ${formatDate(asOf)}` : ""}. Not an appraisal.</p>
+      {hasNoRent && <p className="mt-3" style={{ ...TYPE.body, color: COLORS.ink }}>No rent estimate came back. There may be none for this address, or the rent lookup may not have finished. You can enter the rent yourself.</p>}
+      <LookupLine className="mt-3" source="RentCast estimates and public records" asOf={asOf} limitation="Computer estimates, not an appraisal" />
       {(marketDataError || rent.error) && (
         <div className="mt-3 flex flex-wrap items-center gap-3">
           <p role="alert" style={{ ...TYPE.caption, color: COLORS.clay }}>{marketDataError ?? "The rent estimate could not be loaded."}</p>

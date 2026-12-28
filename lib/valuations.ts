@@ -19,7 +19,7 @@
  */
 
 import { MAX_KEPT } from "./keptLimit";
-import { NO_PRICES, PRICE_OPTION_KEYS, amount, asRecord, asText, isDay, price, tidy, type PriceOption } from "./listings";
+import { NO_PRICES, PRICE_OPTION_KEYS, amount, asRecord, asText, costAndCompFigures, isDay, price, tidy, type PriceOption } from "./listings";
 import { EMPTY_COSTS, MAX_COMMISSION_PERCENT, MAX_COST, type NetSheetCosts } from "./netSheet";
 
 export const MAX_VALUATIONS = 2000;
@@ -172,6 +172,14 @@ export function changeValuation(valuation: Valuation, change: ValuationChange, n
 
 export const updateValuation = (list: readonly Valuation[], id: string, change: (current: Valuation) => ValuationChange, now: Date): Valuation[] =>
   list.map((valuation) => (valuation.id === id ? changeValuation(valuation, change(valuation), now) : valuation));
+
+/** What was entered for the home being valued, by name. The commission and the next steps are agreed with the client, so they are not among them. */
+export const homeFigures = ({ prices, costs, comparables }: ValuationContent): string[] =>
+  [...(PRICE_OPTION_KEYS.some((key) => prices[key] !== null) ? ["list prices"] : []), ...costAndCompFigures(costs, comparables.length)];
+
+/** The change that takes all of those away, for a valuation that turns to another home. The right to use data is confirmed again with new homes. */
+export const withoutHomeFigures = ({ costs }: Pick<ValuationContent, "costs">): ValuationChange =>
+  ({ hasDataRights: false, comparables: [], prices: NO_PRICES, recommended: null, costs: { ...EMPTY_COSTS, commissionPercent: costs.commissionPercent } });
 
 /** `today` is the agent's own day. Call approvalGaps (lib/valuationRange.ts) first. */
 export const approveValuation = (list: readonly Valuation[], id: string, today: string, now: Date): Valuation[] =>

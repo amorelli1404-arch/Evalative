@@ -98,6 +98,8 @@ export interface SharedSessionOptions {
   browser: Pick<Storage, "getItem" | "setItem">;
   /** Called with the names of the stored values a colleague changed. */
   onRemoteChange: (storageKeys: readonly string[]) => void;
+  /** True while nobody can see the page. Nothing is fetched on a timer then; whoever opens the session calls sync() when the person is back. */
+  isHidden?: () => boolean;
 }
 
 const entryId = ({ kind, key }: RecordName): string => `${kind}/${key}`;
@@ -110,6 +112,10 @@ const readMap = (text: string | null): RecordData => {
     return {};
   }
 };
+
+/** The screens read fewer things from a list than it holds, because it is over its limit. */
+const isCut = (data: RecordData, read: RecordData): boolean =>
+  Object.entries(data).some(([key, value]) => { const shown = read[key]; return Array.isArray(value) && Array.isArray(shown) && shown.length < value.length; });
 
 export class SharedSession {
   private readonly options: SharedSessionOptions;
@@ -391,6 +397,7 @@ export class SharedSession {
     // What reading a record fills in is no change of anybody's, in an older one or in one that is new on both sides.
     const { data, isClash } = mergeRecords(asRead(entry, entry.saved ?? { id: entry.data.id }), entry.data, asRead(entry, remote.data), rule);
     if (isClash) say(clash);
+    if (isCut(data, asRead(entry, data))) say(`You and a colleague both added to a ${noun}, and it now holds more than it can. The last ones added are left out, so please check it.`);
     return { ...taken, data };
   }
 
@@ -423,7 +430,12 @@ export class SharedSession {
 
   private schedule(delay: number): void {
     this.stopTimer();
-    if (!this.isClosed && this.running === null) this.timer = setTimeout(() => { void this.sync(); }, delay);
+    if (!this.isClosed && this.running === null) this.timer = setTimeout(() => { if (!this.isResting()) void this.sync(); }, delay);
+  }
+
+  /** Out of sight with nothing to send. The server's database can sleep meanwhile. */
+  private isResting(): boolean {
+    return this.options.isHidden?.() === true && this.nextBatch().length === 0;
   }
 
   private stopTimer(): void {

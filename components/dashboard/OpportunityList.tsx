@@ -70,7 +70,7 @@ export default function OpportunityList({ metrics, onNavigate }: { metrics: Work
       <SectionHeader
         id="opportunity-list-title"
         title="What would improve the numbers"
-        description={isOwnFigures ? "Worked out from your own figures only. The sample comparables are not used here." : "Each line changes one thing and keeps the rest of your figures as they are."}
+        description={isOwnFigures ? "Worked out from your own figures only." : "Each line changes one thing and keeps the rest of your figures as they are."}
         className="mb-4"
       />
       <ul className="ws-panel">

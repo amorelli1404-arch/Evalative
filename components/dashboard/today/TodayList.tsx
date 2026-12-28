@@ -1,12 +1,12 @@
 "use client";
 
-/** components/dashboard/today/TodayList.tsx: the first of what needs doing today. All of it, with the agent's follow-ups, is on Tasks (TasksView.tsx). */
+/** components/dashboard/today/TodayList.tsx: the first of what is due today or overdue. What needs doing without a date, such as a price to review or a draft report, is on Tasks with the rest (TasksView.tsx). */
 
 import { useFollowUps } from "../home/useFollowUps";
 import { Card, TONE } from "../cards";
 import { COLORS, TYPE } from "../theme";
 import { TextAction } from "../ui";
-import { attentionList, type AttentionInput, type AttentionItem, type OpenableItem } from "./attentionItems";
+import { attentionList, dueItems, type AttentionInput, type AttentionItem, type OpenableItem } from "./attentionItems";
 import { openAttentionItem, type TodayActions } from "./useTodayActions";
 
 const SHOWN = 5;
@@ -26,20 +26,27 @@ const rowOf = (item: AttentionItem): TodayRow =>
     ? { key: item.id, label: "Your follow-up", title: item.item.text, detail: "", flag: item.due.label, tone: DUE_TONE[item.due.tone] }
     : { key: `${item.label}:${item.id}`, label: item.label, title: item.title, detail: item.details[0] ?? "", flag: item.flag, tone: item.tone };
 
+/** Says how many there are when some of them are not here. */
+function allTasksText(total: number, shown: number): string {
+  if (total <= shown) return "All tasks";
+  return total === 1 ? "1 task without a date" : `All ${total} tasks`;
+}
+
 interface TodayListProps extends Omit<AttentionInput, "followUps"> {
   isSample: boolean;
-  isLoadingTypical: boolean;
   actions: TodayActions;
 }
 
-export default function TodayList({ isSample, isLoadingTypical, actions, ...input }: TodayListProps) {
+export default function TodayList({ isSample, actions, ...input }: TodayListProps) {
   const followUps = useFollowUps();
-  const { items } = attentionList({ ...input, followUps: followUps.items });
+  const everything = { ...input, followUps: followUps.items };
+  const items = dueItems(everything).slice(0, SHOWN);
+  const total = attentionList(everything).items.length;
   return (
-    <Card headingLevel={2} titleId="today-title" title="Today" tag={isSample ? "Sample data" : undefined} action={<TextAction className="no-print" onClick={actions.openTasks}>{items.length > SHOWN ? `All ${items.length} tasks` : "All tasks"}</TextAction>}>
-      {items.length === 0 && !isLoadingTypical && <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>Nothing is due today.</p>}
+    <Card headingLevel={2} titleId="today-title" title="Today" tag={isSample ? "Sample data" : undefined} action={<TextAction className="no-print" onClick={actions.openTasks}>{allTasksText(total, items.length)}</TextAction>}>
+      {items.length === 0 && <p style={{ ...TYPE.body, color: COLORS.inkMuted }}>Nothing is due today.</p>}
       <ul>
-        {items.slice(0, SHOWN).map((item) => {
+        {items.map((item) => {
           const { key, label, title, detail, flag, tone } = rowOf(item);
           return (
             <li key={key} className="-mx-2" style={{ borderTop: `1px solid ${COLORS.hairline}` }}>

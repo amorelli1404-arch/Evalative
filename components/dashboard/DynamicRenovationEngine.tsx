@@ -38,7 +38,7 @@ function monthYear(iso: string): string {
 }
 
 /** Presentational: one cost index reading. Exported so it can be shown with a captured response. */
-export function CostAdjustedRenovation({ costs }: { costs: ConstructionCosts }) {
+export function CostAdjustedRenovation({ costs, isDemo = false }: { costs: ConstructionCosts; isDemo?: boolean }) {
   const [selectedType, setSelectedType] = useState<ProjectType>("kitchen_minor");
   const [prices2024, setPrices2024] = useState<Partial<Record<ProjectType, number>>>({});
   const price2024 = prices2024[selectedType] ?? NATIONAL_ROI_BY_PROJECT[selectedType].baselineCost;
@@ -46,7 +46,7 @@ export function CostAdjustedRenovation({ costs }: { costs: ConstructionCosts }) 
   const outOfPocket = result.todayCost - result.valueAdded;
 
   return (
-    <Card titleId="cost-adjusted-title" title={`Remodeling materials and labor now cost ${describeCostDrift(costs.cost_multiplier_vs_2024)}`}>
+    <Card titleId="cost-adjusted-title" title={`Remodeling materials and labor now cost ${describeCostDrift(costs.cost_multiplier_vs_2024)}`} tag={isDemo ? "Sample data" : undefined}>
       <ChoiceGroup label="Project type" value={selectedType} choices={PROJECT_CHOICES} onChange={setSelectedType} />
 
       <div className="mt-5 grid lg:grid-cols-12 gap-x-6 gap-y-5 items-start">
@@ -97,10 +97,10 @@ export default function DynamicRenovationEngine({ onNavigate }: PanelProps) {
   return (
     <div>
       {HEADER}
-      <SourcedContent sourced={sourced} subject="the construction cost index" lines={3} onNavigate={onNavigate}>
-        {(report) =>
+      <SourcedContent sourced={sourced} subject="the construction cost index" isForAnyHome lines={3} onNavigate={onNavigate}>
+        {(report, isDemo) =>
           report.construction_costs ? (
-            <CostAdjustedRenovation costs={report.construction_costs} />
+            <CostAdjustedRenovation costs={report.construction_costs} isDemo={isDemo} />
           ) : (
             <p style={{ ...TYPE.caption, color: COLORS.inkMuted }}>The construction cost index has not been loaded yet.</p>
           )

@@ -67,12 +67,13 @@ export default function Assistant() {
     return () => window.removeEventListener(ASK_EVENT, onAsk);
   }, []);
 
-  // What the last page asked this one to do. A walk ends where its page ends.
+  // What the last page asked this one to do. A walk ends where its page ends,
+  // and the window closes at the dashboard: it would lie over its content, and no button there opens it.
   useEffect(() => {
     if (pathname === "/") {
       if (takeErrand("walk")) startWalk();
     } else {
-      setOpen((now) => (now === "walk" ? null : now));
+      setOpen((now) => (now === "walk" || isDashboard(pathname) ? null : now));
     }
   }, [pathname, startWalk]);
 

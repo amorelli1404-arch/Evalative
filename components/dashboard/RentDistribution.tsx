@@ -16,7 +16,8 @@ import type { ReactNode } from "react";
 import type { RentalComparable } from "../../lib/api/client";
 import { MIN_RENTS_FOR_DISTRIBUTION, hasEnoughRents, rentDistributionDots, rentPosition } from "../../lib/rentDistribution";
 import DistributionChart, { type DistributionMarker } from "./charts/DistributionChart";
-import { SourceLine, StatusDot, UnavailableState } from "./states";
+import LookupLine from "./LookupLine";
+import { StatusDot, UnavailableState } from "./states";
 import { COLORS, METRIC_COLOR, TYPE } from "./theme";
 import { formatCurrency, formatPercent } from "./ui";
 
@@ -26,6 +27,8 @@ interface RentDistributionProps {
   rentAssumption: number;
   /** The sourced rent estimate for this property, when one has synced. */
   rentEstimate: number | null;
+  /** The day the listings were looked up; null when no rent lookup has come back. */
+  asOf: string | null;
   isDemo: boolean;
 }
 
@@ -45,7 +48,7 @@ function LegendItem({ swatch, children }: { swatch: ReactNode; children: ReactNo
   );
 }
 
-export default function RentDistribution({ comps, rentAssumption, rentEstimate, isDemo }: RentDistributionProps) {
+export default function RentDistribution({ comps, rentAssumption, rentEstimate, asOf, isDemo }: RentDistributionProps) {
   const dots = rentDistributionDots(comps);
   const rents = dots.map((dot) => dot.value);
   const position = rentPosition(rents, rentAssumption);
@@ -57,6 +60,10 @@ export default function RentDistribution({ comps, rentAssumption, rentEstimate, 
         {dots.length} rental listings came back, but this property's rent cannot be placed among them until a monthly rent above $0 is entered in the figures.
       </UnavailableState>
     );
+  }
+
+  if (comps.length === 0 && asOf === null && !isDemo) {
+    return <UnavailableState what="Spread of advertised rents">No rent lookup has come back for this address yet, so there are no advertised rents to show.</UnavailableState>;
   }
 
   if (!hasEnoughRents(dots.length) || position === null) {
@@ -101,8 +108,9 @@ export default function RentDistribution({ comps, rentAssumption, rentEstimate, 
         <LegendItem swatch={<LineSwatch color={COLORS.slate} isDashed />}>Dashed line: middle value of the listings</LegendItem>
       </ul>
       <div className="mt-3">
-        <SourceLine
+        <LookupLine
           source="RentCast rental listings"
+          asOf={asOf}
           limitation={`These are advertised rents, not signed leases${withoutRent > 0 ? `; ${withoutRent} listing${withoutRent === 1 ? "" : "s"} with no advertised rent ${withoutRent === 1 ? "is" : "are"} left out` : ""}`}
           isDemo={isDemo}
         />

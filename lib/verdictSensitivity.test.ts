@@ -219,11 +219,11 @@ describe("listMissingInformation", () => {
     expect(keysOf(failed)).toEqual(["sync_failed"]);
   });
 
-  test("does not say an own home's figures describe the sample, only that its similar homes do", () => {
+  test("does not say an own home's figures describe the sample, only that it has no comparables", () => {
     const [first] = listMissingInformation({ evidence: SAMPLE_EVIDENCE, assumptions: COMPLETE_ASSUMPTIONS, hasOwnFigures: true });
 
     expect(first.key).toBe("no_property");
-    expect(first.whyItMatters).toContain("samples");
+    expect(first.whyItMatters).toContain("no comparables");
     expect(first.whyItMatters).not.toContain("describes the sample property");
   });
 
@@ -331,7 +331,7 @@ describe("suggestNextAction", () => {
 
     expect(action).toMatchObject({ kind, tab, change: null });
     expect(action.text).toContain(says);
-    expect(action.text).toContain("comparables here are samples");
+    expect(action.text).toContain("no comparables for this home yet");
   });
 
   test("asks for the price and rent while both are still starting figures", () => {

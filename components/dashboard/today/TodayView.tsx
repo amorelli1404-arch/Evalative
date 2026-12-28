@@ -4,7 +4,7 @@
  * components/dashboard/today/TodayView.tsx
  *
  * The Dashboard: what changed in the agency's market, the first of its
- * opportunities, the valuations worked on last beside what needs doing today,
+ * opportunities, the other valuations worked on last beside what is due today,
  * the pipeline in one row, and for an owner the agency's month. While there
  * are no market records, a short way in takes the market's place. The one
  * main button starts a valuation.
@@ -27,9 +27,11 @@ import type { PanelProps } from "../PremiumDashboard";
 import { ErrorState, LoadingState, Skeleton, SkeletonShape } from "../states";
 import { COLORS, TYPE } from "../theme";
 import { useFollowUps } from "../home/useFollowUps";
+import { useMyId, useOpportunities } from "../opportunities/useOpportunities";
 import { SourceNote } from "../ui";
 import { useWorkspace } from "../workspace/WorkspaceProvider";
 import AgencyHeader from "./AgencyHeader";
+import { homeOpportunities } from "./homeOpportunities";
 import LatestValuations from "./LatestValuations";
 import ListingPipeline from "./ListingPipeline";
 import MarketSnapshot from "./MarketSnapshot";
@@ -83,13 +85,15 @@ function WaitingForAccount() {
 function TodayContent({ today, onNavigate }: { today: string } & Pick<PanelProps, "onNavigate">) {
   const { clients, listings, valuations, marketRecords, isSample, marketChoice, setMarketChoice } = useAgency();
   const { records, recordOf } = useAgencyProperties();
-  const { typicalOf, isLoading: isLoadingTypical } = useTypicalDays(listings, records);
+  const { typicalOf } = useTypicalDays(listings, records);
   const actions = useTodayActions(onNavigate);
   const { state } = useAgencyAccount();
   const isOwner = isSample || state?.role === "owner";
   const canSetUpAgency = state !== null && state.agency === null && state.invitations_for_you.length === 0;
   const market = shownMarket(marketRecords, marketChoice, today);
   const followUps = useFollowUps();
+  const myId = useMyId();
+  const opportunities = homeOpportunities(useOpportunities(today).items, myId);
   // An empty workspace shows the way in and nothing else.
   const hasWork = market !== null || clients.length + listings.length + valuations.length + followUps.items.length > 0;
   return (
@@ -99,10 +103,10 @@ function TodayContent({ today, onNavigate }: { today: string } & Pick<PanelProps
         : <MarketSnapshot snapshot={marketSnapshot(marketRecords, market.area, market.months, today)} isSample={isSample} onPeriod={(months) => setMarketChoice({ area: market.area, months })} onOpenMarket={actions.openMarket} />}
       {hasWork && (
         <>
-          <TopOpportunities today={today} onNavigate={onNavigate} />
+          <TopOpportunities opportunities={opportunities} myId={myId} onNavigate={onNavigate} />
           <div className="grid items-start gap-5 xl:grid-cols-[minmax(0,1fr)_340px]">
-            <LatestValuations valuations={valuations} clients={clients} today={today} isSample={isSample} actions={actions} />
-            <TodayList rows={clientRows(clients, records, today)} clients={clients} listings={listings} valuations={valuations} recordOf={recordOf} typicalOf={typicalOf} today={today} isSample={isSample} isLoadingTypical={isLoadingTypical} actions={actions} />
+            <LatestValuations valuations={valuations} leftOut={opportunities.valuationIds} clients={clients} today={today} isSample={isSample} actions={actions} />
+            <TodayList rows={clientRows(clients, records, today)} clients={clients} listings={listings} valuations={valuations} recordOf={recordOf} typicalOf={typicalOf} today={today} isSample={isSample} actions={actions} />
           </div>
           <ListingPipeline listings={listings} isSample={isSample} onOpenListings={actions.openListings} />
           {isOwner && <MonthSummary listings={listings} valuations={valuations} today={today} isSample={isSample} />}
