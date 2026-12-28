@@ -11,7 +11,7 @@ export const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://www.evalati
 export const SITE_NAME = "Evalative";
 export const SITE_TITLE = "Evalative | Listing Pricing for Real Estate Agencies";
 export const SITE_DESCRIPTION =
-  "Win listings with a price you can defend. Evalative turns comparable sales into a value range, three list prices and a listing presentation your client can follow. $499 a month per agency, up to 10 agents.";
+  "Win listings with a price you can defend. Evalative turns comparable sales into a value range, three list prices and a listing presentation your client can follow. $499 a month per agency, up to 10 agents, and custom pricing for bigger agencies.";
 export const SITE_SOCIAL_DESCRIPTION =
   "Win listings with a price you can defend: comparable sales, a value range, three list prices and a listing presentation, in one dashboard for your whole agency.";
 // For JSON-LD and other structured descriptions of the product.

@@ -10,6 +10,7 @@
 
 import { useCallback, useContext, useEffect, useRef, useState } from "react";
 import { describeSyncError } from "../../../lib/agency/sharedSession";
+import { nameToPick, sharedNames } from "../../../lib/agency/teamNames";
 import { useAccountService } from "../../../lib/api/accountService";
 import { useLeads, useRereadLeads, useRereadNotifications } from "../../../lib/api/hooks";
 import { leadChanges, type LeadChanges } from "../../../lib/api/leads";
@@ -33,11 +34,12 @@ export function useLeadAccount(): LeadAccount {
   const sample = useContext(SampleAnswersContext);
   if (sample !== null) return sample.account;
   if (!state?.agency) return { agencyId: null, isOwner: false, myId: null, team: [] };
+  const shared = sharedNames(state.team);
   return {
     agencyId: state.agency.id,
     isOwner: state.role === "owner",
     myId: state.team.find((person) => person.is_you)?.id ?? null,
-    team: state.team.map((person) => ({ id: person.id, name: person.name || person.email })),
+    team: state.team.map((person) => ({ id: person.id, name: nameToPick(person, shared) })),
   };
 }
 

@@ -10,7 +10,7 @@
 
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { PLAN_LINE, SEE_SAMPLE } from "../../lib/plan";
+import { PLAN_CUSTOM_LINE, PLAN_LINE, SEE_SAMPLE } from "../../lib/plan";
 import { CHAPTERS, type ChapterId } from "../marketing/chapters/chapters";
 import { flyTo } from "../marketing/light/scroll";
 
@@ -19,7 +19,7 @@ const ABOUT: Record<ChapterId, string> = {
   "how-it-works": "You bring the sales and give a reason for each adjustment. Evalative works out the value range.",
   dashboard: "These are pages of the sample dashboard. It opens without an account, and you can type in your own figures.",
   agency: "Your agents share clients, listings and valuations, and your presentations and reports carry your agency's name and logo.",
-  pricing: `One plan: ${PLAN_LINE}. To start, book a demo.`,
+  pricing: `One plan: ${PLAN_LINE}. ${PLAN_CUSTOM_LINE}. To start, book a demo.`,
   faq: "The questions agents ask most. For anything else, press the speech bubble.",
 };
 

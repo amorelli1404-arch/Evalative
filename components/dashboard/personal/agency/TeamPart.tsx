@@ -9,8 +9,11 @@
  * the address it was made for.
  */
 
+import Link from "next/link";
 import { useRef, useState } from "react";
 import type { AgencyInvitation, AgencyPerson, AgencyState } from "../../../../lib/api/agency";
+import { sharedNames } from "../../../../lib/agency/teamNames";
+import { BOOK_DEMO } from "../../../../lib/plan";
 import { SITE_URL } from "../../../../lib/site";
 import { WORKSPACE_ANCHORS } from "../../../../lib/workspaceNav";
 import { SecondaryButton } from "../../cards";
@@ -26,6 +29,12 @@ const BODY = { ...TYPE.body, color: COLORS.inkMuted } as const;
 const NAME = { ...TYPE.body, fontWeight: 550, color: COLORS.ink } as const;
 const ROW = { borderTop: `1px solid ${COLORS.hairline}` } as const;
 const day = (time: string): string => new Date(time).toLocaleDateString("en-US", { month: "short", day: "numeric" });
+
+/** "3 of 10 seats used", or only how many there are where the agency has no limit. */
+function seatsText(used: number, limit: number | null, hasOpenInvitations: boolean): string {
+  const count = limit === null ? `${used} ${used === 1 ? "person" : "people"}` : `${used} of ${limit} seats used`;
+  return `${count}${hasOpenInvitations ? ", open invitations included" : ""}.`;
+}
 
 /** Opens the owner's own email program with the message written; nothing is sent from here. */
 function mailTo(email: string, agencyName: string): string {
@@ -85,11 +94,11 @@ function InvitationRow({ invitation, agencyName, onStatus }: { invitation: Agenc
   );
 }
 
-function InviteForm({ isFull, seatLimit, onStatus }: { isFull: boolean; seatLimit: number; onStatus: (text: string) => void }) {
+function InviteForm({ isFull, seatLimit, onStatus }: { isFull: boolean; seatLimit: number | null; onStatus: (text: string) => void }) {
   const { act, isBusy, problem } = useAgencyAction();
   const [email, setEmail] = useState("");
   const [error, setError] = useState<string | undefined>(undefined);
-  if (isFull) return <p style={BODY}>All {seatLimit} seats are taken. Remove someone or withdraw an invitation to invite another person.</p>;
+  if (isFull) return <p style={BODY}>All {seatLimit} seats are taken. Remove someone or withdraw an invitation to invite another person. For more seats, <Link href={BOOK_DEMO.href} className="underline underline-offset-4" style={{ color: COLORS.ink }}>ask us for custom pricing</Link>.</p>;
   const invite = async () => {
     const address = email.trim();
     if (!EMAIL_SHAPE.test(address)) return setError("Enter an email address like name@example.com.");
@@ -127,12 +136,13 @@ export default function TeamPart({ state, saved, onStatus }: { state: AgencyStat
   const isOwner = role === "owner";
   const isOnlyOwner = team.filter((person) => person.role === "owner").length === 1;
   return (
-    <Part id={WORKSPACE_ANCHORS.team} title="Team" description={`${used} of ${limit} seats used${invitations.length > 0 ? ", open invitations included" : ""}.`} saved={saved}>
+    <Part id={WORKSPACE_ANCHORS.team} title="Team" description={seatsText(used, limit, invitations.length > 0)} saved={saved}>
+      {isOwner && <InviteForm isFull={limit !== null && used >= limit} seatLimit={limit} onStatus={onStatus} />}
+      {isOwner && sharedNames(team).map((name) => <p key={name} style={BODY}>Two people are called {name}. Ask one of them to add a middle initial to their name under “You on reports”, so leads and deals find the right person.</p>)}
       <ul ref={list} tabIndex={-1} aria-label="People in the workspace">
         {team.map((person) => <PersonRow key={person.id} person={person} isOwner={isOwner} isOnlyOwner={isOnlyOwner} agencyName={agency.agency_name} onStatus={say} />)}
         {invitations.map((invitation) => <InvitationRow key={invitation.id} invitation={invitation} agencyName={agency.agency_name} onStatus={say} />)}
       </ul>
-      {isOwner && <InviteForm isFull={used >= limit} seatLimit={limit} onStatus={onStatus} />}
     </Part>
   );
 }

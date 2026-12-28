@@ -40,6 +40,14 @@ describe("reading what was stored", () => {
 });
 
 describe("upsertMonthlyReport", () => {
+  test("an agency with many homes keeps them all, and nothing is saved again when nothing changed", () => {
+    const homes = Array.from({ length: 250 }, (_, index) => home(`h${index}`));
+    const read = parseMonthlyReports(JSON.stringify(upsertMonthlyReport([], update(homes))));
+
+    expect(read[0].homes).toHaveLength(250);
+    expect(upsertMonthlyReport(read, update(homes))).toBe(read);
+  });
+
   test("replaces the current month and leaves the input untouched", () => {
     const before = [monthReport("2026-11", [home("a")]), monthReport("2026-12", [home("a")])];
     const copy = JSON.stringify(before);

@@ -18,7 +18,7 @@ import { MAX_KEPT } from "./keptLimit";
 import { EMPTY_COSTS, MAX_COMMISSION_PERCENT, MAX_COST, type NetSheetCosts } from "./netSheet";
 import { parsePriceHistory, withPrice, type PricePoint } from "./priceHistory";
 
-export const MAX_LISTINGS = 2000;
+export const MAX_LISTINGS = MAX_KEPT;
 export const MAX_AGENT_LENGTH = 80;
 export const MAX_LISTING_NOTES_LENGTH = 2000;
 export const MAX_NEXT_TASK_LENGTH = 140;

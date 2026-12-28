@@ -9,7 +9,7 @@
 import { MAX_KEPT } from "./keptLimit";
 
 export const FOLLOW_UPS_KEY = "evalative.workspace.followUps.v1";
-export const MAX_FOLLOW_UPS = 2000;
+export const MAX_FOLLOW_UPS = MAX_KEPT;
 export const MAX_FOLLOW_UP_LENGTH = 140;
 
 export interface FollowUp {

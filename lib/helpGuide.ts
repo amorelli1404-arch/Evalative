@@ -62,7 +62,7 @@ export const HELP_QUESTIONS: readonly HelpQuestion[] = [
     question: "How do leads work?",
     about: "Who gets a new lead, and what counts as an answer",
     answer: [
-      "Somebody who writes through the form on your website becomes a lead. It goes to one agent, with a time to answer. If nobody records a call, an email or a meeting in time, it goes to the next agent. When no agent is left, the owners are told.",
+      "Somebody who writes through the form on your website becomes a lead. It goes to one agent, with a time to answer. If nobody records a call, an email or a meeting in time, it goes to the next agent. After ten agents, or when none is left, the owners are told.",
       "The automatic reply does not count as an answer. An owner sets up the form, the time and the reply in Settings.",
     ],
     answerInBrowser: ["Leads need your agency's workspace. Sign in to your own dashboard and set it up in Settings first."],

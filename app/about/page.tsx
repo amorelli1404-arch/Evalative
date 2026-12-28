@@ -12,7 +12,7 @@ import FigureRules from "../../components/marketing/page/about/FigureRules";
 import Seen from "../../components/marketing/page/about/Seen";
 import { StatusTag, buttonProps } from "../../components/marketing/ui";
 import { SAMPLE_PRICES, SAMPLE_VALUATION } from "../../lib/marketingValuation";
-import { BOOK_DEMO, PLAN_LINE, PLAN_MAX_AGENTS, PLAN_NAME, SEE_SAMPLE } from "../../lib/plan";
+import { BOOK_DEMO, PLAN_CUSTOM_LINE, PLAN_LINE, PLAN_NAME, SEE_SAMPLE } from "../../lib/plan";
 import { pageMetadata } from "../../lib/site";
 import "../../components/marketing/independence.css"; // .dusk, the photo behind the statement of how we earn
 import "../../components/marketing/page/about.css";
@@ -172,7 +172,7 @@ function HowWeEarn() {
         </h2>
         <StaggerRise className="about-stand__facts">
           <p data-rise="">
-            {PLAN_NAME} is {PLAN_LINE}. There is only this one plan, with everything included.
+            {PLAN_NAME} is {PLAN_LINE}. {PLAN_CUSTOM_LINE}. Everything is included either way.
           </p>
           <p data-rise="">We don&apos;t sell homes, loans or renovations. Nothing we earn depends on the price you recommend.</p>
         </StaggerRise>
@@ -230,7 +230,7 @@ export default function AboutPage() {
         <StaggerRise className="wrap about-lead">
           <p data-rise="">Your client will ask where your price comes from. With Evalative you show them: the sales, each adjustment and the reason for it.</p>
           <div data-rise="">
-            <p>Up to {PLAN_MAX_AGENTS} agents work from the same clients, listings and valuations, each with their own login.</p>
+            <p>All your agents work from the same clients, listings and valuations, each with their own login.</p>
           </div>
         </StaggerRise>
         <Uses />

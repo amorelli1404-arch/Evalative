@@ -7,7 +7,7 @@
 
 import { whenServiceIsOn } from "../../lib/api/config";
 import { COMPANY_EMAIL } from "../../lib/inquiry";
-import { BOOK_DEMO, PLAN_FEATURES, PLAN_LINE, PLAN_NAME, SEE_SAMPLE } from "../../lib/plan";
+import { BOOK_DEMO, PLAN_CUSTOM_LINE, PLAN_FEATURES, PLAN_LINE, PLAN_NAME, SEE_SAMPLE } from "../../lib/plan";
 import { faq, helpAnswer, type Topic } from "./topicParts";
 
 export const AGENCY: readonly Topic[] = [
@@ -93,7 +93,7 @@ export const PLAN: readonly Topic[] = [
   {
     ...faq("what-does-it-cost"),
     group: "plan",
-    asks: ["how much is it", "is it free", "price", "pricing", "how much does evalative cost", "is there a free version", "subscription price", "monthly fee", "which plans are there", "price per agent", "is there a discount"],
+    asks: ["how much is it", "is it free", "price", "pricing", "how much does evalative cost", "is there a free version", "subscription price", "monthly fee", "which plans are there", "price per agent", "is there a discount", "custom pricing", "price for a big agency"],
     links: [{ label: "See the plan", href: "/pricing" }, BOOK_DEMO],
     next: ["what-does-the-plan-include", "how-do-we-start", "how-many-agents"],
   },
@@ -102,7 +102,7 @@ export const PLAN: readonly Topic[] = [
     group: "plan",
     question: "What does the plan include?",
     asks: ["what is included", "what do we get", "what is in the plan", "plan features", "is everything included"],
-    answer: [`${PLAN_NAME} is ${PLAN_LINE}. It includes:`, ...PLAN_FEATURES],
+    answer: [`${PLAN_NAME} is ${PLAN_LINE}. ${PLAN_CUSTOM_LINE}. The plan includes:`, ...PLAN_FEATURES],
     links: [{ label: "See the plan", href: "/pricing" }, BOOK_DEMO],
     next: ["what-does-it-cost", "can-i-try-it-first", "how-many-agents"],
   },
@@ -116,7 +116,7 @@ export const PLAN: readonly Topic[] = [
   {
     ...faq("how-many-agents"),
     group: "plan",
-    asks: ["number of agents", "how many users", "how many people can use it", "seats", "maximum number of agents", "user limit", "is there a price per user"],
+    asks: ["number of agents", "how many users", "how many people can use it", "seats", "maximum number of agents", "user limit", "is there a price per user", "more than 10 agents", "unlimited agents", "we are a big agency", "enterprise plan"],
     links: [BOOK_DEMO],
     next: ["add-an-agent", "agency-workspace", "what-does-it-cost"],
   },

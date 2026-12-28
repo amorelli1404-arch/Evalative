@@ -32,6 +32,9 @@ export default function PricingSection() {
             <span className="figure">{PLAN_PRICE}</span> <span>{PLAN_PERIOD}</span>
           </p>
           <p className="tier__for">Up to {PLAN_MAX_AGENTS} agents</p>
+          <p className="tier__more">
+            More than {PLAN_MAX_AGENTS}? You get custom pricing. Tell us how many agents you have.
+          </p>
           <div className="tier__foot">
             <Link href={BOOK_DEMO.href} {...buttonProps("gold")}>
               <span>{BOOK_DEMO.label}</span>

@@ -23,7 +23,7 @@ import { MAX_KEPT } from "./keptLimit";
 import { NO_PRICES, PRICE_OPTION_KEYS, amount, asRecord, asText, costAndCompFigures, isDay, price, tidy, type PriceOption } from "./listings";
 import { EMPTY_COSTS, MAX_COMMISSION_PERCENT, MAX_COST, type NetSheetCosts } from "./netSheet";
 
-export const MAX_VALUATIONS = 2000;
+export const MAX_VALUATIONS = MAX_KEPT;
 export const MAX_VALUATION_COMPARABLES = 50;
 /** By hand, at one home. What the rates come to is beside it. */
 export const MAX_ADJUSTMENTS = 20;

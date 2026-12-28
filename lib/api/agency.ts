@@ -59,7 +59,8 @@ export const AgencyStateSchema = z.object({
   team: z.array(PersonSchema),
   invitations: z.array(InvitationSchema),
   invitations_for_you: z.array(z.object({ id: z.string(), agency_name: z.string() })),
-  seat_limit: z.number(),
+  /** Null: as many people as they like. */
+  seat_limit: z.number().nullable(),
   seats_used: z.number(),
   /** When an owner asked for the agency to be deleted. Nothing is deleted because of it. */
   deletion_requested_at: z.string().nullish(),

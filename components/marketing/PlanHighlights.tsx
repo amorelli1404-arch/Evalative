@@ -66,7 +66,7 @@ const PLAN_GROUPS: readonly PlanGroup[] = [
     id: "agency-workspace",
     title: "Your agency's workspace",
     lines: [
-      { title: `Up to ${PLAN_MAX_AGENTS} agents`, body: "The owner counts as one of them. Each agent has their own login, and everyone sees the same clients, listings and valuations." },
+      { title: `Up to ${PLAN_MAX_AGENTS} agents`, body: "The owner counts as one of them. A bigger agency can have more, with custom pricing. Each agent has their own login, and everyone sees the same clients, listings and valuations." },
       { title: "Your branding", body: "Set your agency's name and logo once. They are printed on your listing presentations, property reports, investor reports, market reports and client updates. Each agent can add their own contact details." },
       { title: "Know what each agent brings in", body: "Enter your deals, splits and costs. See what the agency keeps, by agent and by month. Only owners see it." },
       { title: "Your data is yours", body: "Download clients, leads, listings, valuations and opportunities as CSV files whenever you want. An owner can download all the agency's records in Settings." },

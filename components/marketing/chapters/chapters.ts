@@ -17,7 +17,7 @@
 //
 // Plain data: safe to import from server or client code.
 
-import { PLAN_LINE } from "../../../lib/plan";
+import { PLAN_CUSTOM_LINE, PLAN_LINE } from "../../../lib/plan";
 
 export type ChapterId = "how-it-works" | "dashboard" | "agency" | "pricing" | "faq";
 export type ChapterTheme = "ivory" | "white" | "ink";
@@ -66,7 +66,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
   {
     id: "pricing",
     name: "One plan",
-    promise: `${PLAN_LINE}. Everything is included.`,
+    promise: `${PLAN_LINE}. ${PLAN_CUSTOM_LINE}. Everything is included.`,
     theme: "ink",
     hour: "late",
     layout: "split",

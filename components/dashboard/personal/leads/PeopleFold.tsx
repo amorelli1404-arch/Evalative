@@ -45,11 +45,12 @@ export default function PeopleFold({ settings, onStatus }: { settings: LeadSetti
   const { members, time_zone: timeZone } = settings;
   const count = members.filter((member) => member.takes_leads).length;
   const nameOf = (member: LeadMember): string => member.name ?? state?.team.find((person) => person.id === member.id)?.email ?? "Somebody without a name";
+  const byName = [...members].sort((a, b) => nameOf(a).localeCompare(nameOf(b)));
   return (
     <Fold headingLevel={3} title="People" detail={count === 0 ? "Nobody takes leads yet" : `${count} of ${members.length} take new leads`}>
       <p style={BODY}>Ask everyone who takes leads to press “Email me about new leads” on their Leads page. Without it they only hear of a lead while the dashboard is open.</p>
       <ul>
-        {members.map((member, index) => (
+        {byName.map((member, index) => (
           <li key={member.id} className={index === 0 ? "pb-3" : "py-3"} style={index === 0 ? undefined : { borderTop: `1px solid ${COLORS.hairline}` }}>
             <p className="break-words" style={{ ...TYPE.body, fontWeight: 550, color: COLORS.ink }}>{nameOf(member)}</p>
             <p style={BODY}>{stateOf(member, timeZone)}</p>

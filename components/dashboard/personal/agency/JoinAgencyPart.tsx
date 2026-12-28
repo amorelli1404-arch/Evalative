@@ -28,7 +28,7 @@ export default function JoinAgencyPart({ state }: { state: AgencyState }) {
   const [isCreating, setIsCreating] = useState(false);
   const invitations = state.invitations_for_you;
   return (
-    <Part title="Your agency" description={`One workspace for your whole agency, for up to ${state.seat_limit} people. Everyone in it shares clients, listings, valuations, tasks and reports.`}>
+    <Part title="Your agency" description={`One workspace for your whole agency${state.seat_limit === null ? "" : `, for up to ${state.seat_limit} people, or more with custom pricing`}. Everyone in it shares clients, listings, valuations, tasks and reports.`}>
       {invitations.map((invitation) => (
         <Notice
           key={invitation.id}

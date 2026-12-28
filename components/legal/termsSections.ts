@@ -13,7 +13,7 @@ import type { LegalSection } from "../marketing/page/LegalDocument";
  */
 
 /** The day the terms last changed. */
-export const TERMS_UPDATED = "December 27, 2026";
+export const TERMS_UPDATED = "December 28, 2026";
 
 export const TERMS_SECTIONS: LegalSection[] = [
   {
@@ -44,7 +44,7 @@ export const TERMS_SECTIONS: LegalSection[] = [
   {
     heading: "4. Subscriptions & billing",
     body: [
-      "Evalative for Agencies, our one paid plan, is $499 a month per agency, for up to 10 agents. It can't be bought on this site: we arrange it with you after a demo. Nothing is charged today. Renewal, cancellation and refund terms will be published here before anyone is charged.",
+      "Evalative for Agencies, our one paid plan, is $499 a month per agency, for up to 10 agents. For a bigger agency, we agree a price with you. The plan can't be bought on this site: we arrange it with you after a demo. Nothing is charged today. Renewal, cancellation and refund terms will be published here before anyone is charged.",
     ],
   },
   {

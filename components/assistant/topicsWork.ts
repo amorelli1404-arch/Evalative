@@ -34,7 +34,7 @@ export const WORK: readonly Topic[] = [
     question: "How do leads work?",
     asks: ["leads", "new lead", "website form", "contact form on my website", "who gets a new lead", "lead routing", "unanswered lead", "how fast do my agents answer", "record first contact"],
     answer: [
-      "Somebody who writes through the form on your website becomes a lead under Pipeline. It goes to one agent, with a time to answer. If nobody records a call, an email or a meeting in time, it goes to the next agent. When no agent is left, the owners are told.",
+      "Somebody who writes through the form on your website becomes a lead under Pipeline. It goes to one agent, with a time to answer. If nobody records a call, an email or a meeting in time, it goes to the next agent. After ten agents, or when none is left, the owners are told.",
       "Leads need your agency's workspace. An owner sets them up in Settings.",
     ],
     links: [{ label: "Open Leads", view: "leads" }],

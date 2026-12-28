@@ -8,7 +8,7 @@ import PlanQuestions from "../../components/marketing/page/pricing/PlanQuestions
 import PlanHighlights from "../../components/marketing/PlanHighlights";
 import PricingSection from "../../components/marketing/PricingSection";
 import { buttonProps } from "../../components/marketing/ui";
-import { BOOK_DEMO, PLAN_LINE, PLAN_NAME, SEE_SAMPLE } from "../../lib/plan";
+import { BOOK_DEMO, PLAN_CUSTOM_LINE, PLAN_LINE, PLAN_NAME, SEE_SAMPLE } from "../../lib/plan";
 import { pageMetadata } from "../../lib/site";
 import "../../components/marketing/page/pricing-page.css";
 
@@ -28,7 +28,7 @@ import "../../components/marketing/page/pricing-page.css";
 
 export const metadata: Metadata = pageMetadata({
   title: "Pricing",
-  description: `One plan for your whole agency. ${PLAN_NAME} is ${PLAN_LINE}, with everything included. Book a demo or open the sample dashboard.`,
+  description: `One plan for your whole agency. ${PLAN_NAME} is ${PLAN_LINE}, with everything included. ${PLAN_CUSTOM_LINE}. Book a demo or open the sample dashboard.`,
   path: "/pricing",
 });
 
@@ -43,7 +43,7 @@ export default function PricingPage() {
   return (
     <EveningPage hour="dusk">
       <EveningSection hour="dusk" photo="lakeHouse" labelledBy="page-title" className="pricing-open">
-        <PageOpener title="One plan for your whole agency." lede={<p>Your clients, listings and valuations in one dashboard. {PLAN_LINE}.</p>}>
+        <PageOpener title="One plan for your whole agency." lede={<p>Your clients, listings and valuations in one dashboard. {PLAN_LINE}. {PLAN_CUSTOM_LINE}.</p>}>
           {/* Below 1280px the header has no button of its own (nav.css). */}
           <Link href={BOOK_DEMO.href} {...buttonProps("gold", "pricing-open__ask")}>
             <span>{BOOK_DEMO.label}</span>

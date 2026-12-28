@@ -25,7 +25,7 @@ import type { WorkspaceViewKey } from "./workspaceNav";
 
 export const clientsKey = (accountId: string | null): string => `evalative.clients.v1:${encodeURIComponent(accountId ?? "guest")}`;
 
-export const MAX_CLIENTS = 2000;
+export const MAX_CLIENTS = MAX_KEPT;
 export const MAX_CLIENT_NAME_LENGTH = 80;
 export const MAX_CONTACT_LENGTH = 120;
 export const MAX_NEXT_STEP_LENGTH = 140;

@@ -23,7 +23,7 @@ import { MAX_ADDRESS_LENGTH, MAX_ROOMS, MAX_SOURCE_LENGTH, MAX_SQFT, addressKey 
 
 /** Fewer homes than this and a median says more about them than about the area. */
 export const MIN_SAMPLE = 5;
-export const MAX_MARKET_RECORDS = 2000;
+export const MAX_MARKET_RECORDS = MAX_KEPT;
 export const MAX_AREA_LENGTH = 60;
 export const MAX_MARKET_DAYS = 10_000;
 /** How far back the local typical days on market looks. */
