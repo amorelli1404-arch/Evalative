@@ -10,7 +10,7 @@
 
 import { useState } from "react";
 import { assignProperty, clientOfProperty } from "../../../lib/clients";
-import { EMPTY_LISTING, addListing, updateListing, type Listing, type ListingDetails } from "../../../lib/listings";
+import { EMPTY_LISTING, addListing, updateListing, withoutPropertyFigures, type Listing, type ListingDetails } from "../../../lib/listings";
 import { useAgency, type Removal } from "../agency/AgencyProvider";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
 import { afterRemoval } from "../removed/removedText";
@@ -54,9 +54,16 @@ export function useListingDesk() {
     return null;
   };
 
-  const save = (id: string, opened: ListingDetails, draft: ListingDetails): string | null => {
-    if (!updateListings((list) => updateListing(list, id, editedDetails(opened, draft), new Date()))) return NOT_KEPT;
-    setStatus({ text: `The listing was saved.${fileProperty(draft)}`, isShown: true });
+  /** `isCleared`: what was entered for the property before goes, as the agent chose. */
+  const save = (id: string, opened: ListingDetails, draft: ListingDetails, isCleared: boolean): string | null => {
+    const isKept = updateListings((list) => {
+      const current = list.find((listing) => listing.id === id);
+      // Already moved in another tab: what is there now was entered for the new property.
+      const isMoving = current !== undefined && current.propertyId !== draft.propertyId;
+      return updateListing(list, id, { ...(isCleared && isMoving && withoutPropertyFigures(current)), ...editedDetails(opened, draft) }, new Date());
+    });
+    if (!isKept) return NOT_KEPT;
+    setStatus({ text: `The listing was saved.${isCleared ? " What was entered for the old property was removed." : ""}${fileProperty(draft)}`, isShown: true });
     return null;
   };
 

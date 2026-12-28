@@ -161,9 +161,13 @@ export default function ListingDetail({ listing, desk, headingRef, today, onNavi
             canAddProperty={!isSample}
             today={today}
             onCancel={close}
-            onSave={(draft, opened) => {
-              const problem = desk.save(listing.id, opened, draft);
-              if (problem === null) close();
+            onSave={(draft, opened, isCleared) => {
+              const problem = desk.save(listing.id, opened, draft, isCleared);
+              if (problem === null) {
+                // A comparable that was half typed belongs to the old property too.
+                if (isCleared) shelf.forget(draftKey("comparable", listing.id));
+                close();
+              }
               return problem;
             }}
           />
@@ -186,7 +190,7 @@ export default function ListingDetail({ listing, desk, headingRef, today, onNavi
             />
           )}
           {record === null && !isLoading && isNotLoaded && <Notice tone="warning" title="The property of this listing could not be loaded">The properties in your account did not answer. The listing itself is still here. Reload the page to try again.</Notice>}
-          {record === null && !isLoading && !isNotLoaded && <Notice tone="warning" title="The property of this listing is no longer saved">Choose another one under Edit details. Everything else about the listing is still here.</Notice>}
+          {record === null && !isLoading && !isNotLoaded && <Notice tone="warning" title="The property of this listing is no longer saved">Choose it again, or another one, under Edit details. Everything else about the listing is still here.</Notice>}
           <Card title="Listing" titleId="listing-facts-title" action={<div className="no-print"><OpenAnalysis propertyId={listing.propertyId} record={record} onNavigate={onNavigate} /></div>}>
             <div className="flex flex-col gap-5">
               <StageControl listing={listing} listings={desk.listings} today={today} onPatch={onPatch} />
