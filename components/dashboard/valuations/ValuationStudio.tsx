@@ -13,6 +13,7 @@ import { isSameHome } from "../../../lib/sameHome";
 import { VALUATION_STEPS, homeFigures, stepIndex, withoutHomeFigures, type Valuation, type ValuationDetails, type ValuationStep } from "../../../lib/valuations";
 import { useAgency } from "../agency/AgencyProvider";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
+import WorkPerson from "../agency/WorkPerson";
 import { Card, Notice, SecondaryButton } from "../cards";
 import NetSheetPanel from "../listings/NetSheetPanel";
 import { dayText } from "../listings/listingText";
@@ -161,6 +162,7 @@ export default function ValuationStudio(props: ValuationStudioProps) {
             {[property.locality, client?.name, approvedOn !== null ? `Approved ${dayText(approvedOn)}` : approval !== null ? "Changed after approval" : "In progress"].filter(Boolean).join(" \u00b7 ")}
             {isSample && <DataTag kind="Sample data" />}
           </p>
+          <WorkPerson key={valuation.id} kind="valuation" id={valuation.id} clientName={client?.name} />
         </div>
         <div className="no-print"><TextAction className="min-h-[44px]" onClick={() => setIsRemoving(true)}>Remove</TextAction></div>
       </header>

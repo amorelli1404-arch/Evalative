@@ -12,6 +12,7 @@ import { useState, type ReactNode, type RefObject } from "react";
 import { CLIENT_GOALS, CLIENT_STAGES, dialNumber, mailLink, type Client, type ClientDetails } from "../../../lib/clients";
 import { Card, SecondaryButton } from "../cards";
 import type { Removal } from "../agency/AgencyProvider";
+import WorkPerson from "../agency/WorkPerson";
 import RemoveQuestion from "../removed/RemoveQuestion";
 import { COLORS, TYPE } from "../theme";
 import { TextAction } from "../ui";
@@ -68,6 +69,7 @@ export default function ClientDetail({ headingRef, onSave, onRemove, listings, r
         <div className="min-w-0">
           <h3 ref={headingRef} tabIndex={-1} className="break-words" style={{ ...TYPE.sectionTitle, color: COLORS.ink }}>{client.name}</h3>
           <p className="mt-1" style={MUTED}>{CLIENT_STAGES[client.stage]}</p>
+          <WorkPerson key={client.id} kind="client" id={client.id} />
         </div>
         {mode === "view" && (
           <div className="no-print flex flex-wrap items-center gap-x-4 gap-y-2">

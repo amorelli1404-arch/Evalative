@@ -11,6 +11,7 @@
 
 import { useId, useRef, useState, type FormEvent } from "react";
 import { useIsShared } from "../agency/AgencyAccountProvider";
+import WorkPerson from "../agency/WorkPerson";
 import { MAX_FOLLOW_UPS, MAX_FOLLOW_UP_LENGTH, addFollowUp, dueState, removeFollowUp, sortFollowUps, type FollowUp } from "../../../lib/followUps";
 import type { PropertyRecord } from "../../../lib/propertyRecords";
 import { SecondaryButton } from "../cards";
@@ -31,13 +32,14 @@ interface FollowUpCheckProps {
 /** The box that finishes a follow-up, with its text and the way to its property. */
 export function FollowUpCheck({ item, record, onToggle, onOpenProperty }: FollowUpCheckProps) {
   return (
-    <span className="block min-w-0">
+    <div className="min-w-0">
       <label className="flex min-h-[44px] cursor-pointer items-start gap-3 py-2.5">
         <input id={item.id} type="checkbox" checked={item.isDone} onChange={() => onToggle(item)} className="mt-0.5 h-5 w-5 shrink-0" style={{ accentColor: COLORS.accent }} />
-        <span className="min-w-0 break-words" style={{ ...TYPE.body, fontWeight: item.isDone ? 400 : 600, color: item.isDone ? COLORS.inkMuted : COLORS.ink, textDecoration: item.isDone ? "line-through" : undefined }}>{item.text}</span>
+        <span id={`${item.id}-text`} className="min-w-0 break-words" style={{ ...TYPE.body, fontWeight: item.isDone ? 400 : 600, color: item.isDone ? COLORS.inkMuted : COLORS.ink, textDecoration: item.isDone ? "line-through" : undefined }}>{item.text}</span>
       </label>
       {record && <span className="block pl-8"><TextAction className="text-left" onClick={() => onOpenProperty(record.id)}>{record.title}</TextAction></span>}
-    </span>
+      {!item.isDone && <div className="pl-8"><WorkPerson kind="task" id={item.id} subjectId={`${item.id}-text`} /></div>}
+    </div>
   );
 }
 

@@ -16,6 +16,7 @@ import { AFFORDABILITY_STORAGE_KEY } from "../affordability";
 import { parseClients } from "../clients";
 import { FOLLOW_UPS_KEY, parseFollowUps } from "../followUps";
 import { LOCAL_PORTFOLIO_KEY, readLocalProperties } from "../localPortfolio";
+import { MONTHLY_HOMES_NAME } from "../monthlyReport/homeRecords";
 import { parseListings } from "../listings";
 import { parseMarketRecords } from "../marketRecords";
 import { DECISIONS_NAME, WATCHED_AREAS_NAME, parseDecisions, parseWatchedAreas } from "../opportunityDecisions";
@@ -61,7 +62,7 @@ export interface SlotValue {
 
 export type SharedValue = ListValue | MapValue | SlotValue;
 
-const parseObjects = (text: string): object[] => {
+export const parseObjects = (text: string): object[] => {
   try {
     const stored: unknown = JSON.parse(text);
     return Array.isArray(stored) ? stored.filter((item): item is object => typeof item === "object" && item !== null) : [];
@@ -105,6 +106,10 @@ const SLOTS: readonly SlotValue[] = [
   { shape: "slot", kind: "report", name: "evalative.propertyReport.v1" },
 ];
 
+/** The home's own record of its months; the screens read them as one report per month (monthlyReport/homeRecords.ts). */
+export const monthlyHomeRecord = (homeId: string): RecordName => ({ kind: "report", key: `${MONTHLY_HOMES_NAME}~${encodeURIComponent(homeId)}` });
+export const isMonthlyHome = ({ kind, key }: RecordName): boolean => kind === "report" && key.startsWith(`${MONTHLY_HOMES_NAME}~`);
+
 /** What a slot is called when it is the sample's, or nobody's in particular. */
 const PERSONAL_SUFFIXES: readonly string[] = ["", "sample"];
 
@@ -136,6 +141,7 @@ export function asRead(record: RecordName, data: RecordData): RecordData {
 
 /** The stored value a record is shown in, for telling the screens what changed. */
 export function storageKeyOf(record: RecordName, accountId: string): string {
+  if (isMonthlyHome(record)) return MONTHLY_REPORTS_KEY;
   const value = [...LISTS, ...MAPS].find((candidate) => isRecordOf(candidate, record));
   if (!value) return record.key;
   return value.shape === "list" && value.isPerAccount ? `${value.name}:${encodeURIComponent(accountId)}` : value.name;

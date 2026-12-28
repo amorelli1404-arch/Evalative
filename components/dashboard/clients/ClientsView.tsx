@@ -21,6 +21,7 @@ import { isSampleId } from "../../../lib/sampleAgency";
 import type { SellerChoice } from "../../../lib/viewUrl";
 import { useAgency, type Removal } from "../agency/AgencyProvider";
 import { useAgencyProperties } from "../agency/useAgencyProperties";
+import { useWorkPeople } from "../agency/WorkPerson";
 import { Card, SecondaryButton, StatGrid, StatTile } from "../cards";
 import DownloadCsv from "../DownloadCsv";
 import type { PanelProps, TabKey } from "../PremiumDashboard";
@@ -62,6 +63,7 @@ function Totals({ rows }: { rows: readonly ClientRow[] }) {
 function ClientList({ rows, chosenId, onChoose }: { rows: readonly ClientRow[]; chosenId: string | null; onChoose: (id: string) => void }) {
   const [search, setSearch] = useState("");
   const found = searchClients(rows, search);
+  const personOf = useWorkPeople();
   return (
     <div className="ws-panel p-2">
       {rows.length >= MIN_CLIENTS_TO_SEARCH && <div className="p-2 pb-3"><TextField label="Find a client or property" value={search} onChange={setSearch} /></div>}
@@ -70,11 +72,13 @@ function ClientList({ rows, chosenId, onChoose }: { rows: readonly ClientRow[]; 
         {found.map((row) => {
           const { client, due } = row;
           const isChosen = client.id === chosenId;
+          const person = personOf("client", client.id);
           return (
             <li key={client.id}>
               <button type="button" id={`client-${client.id}`} aria-current={isChosen ? "true" : undefined} onClick={() => onChoose(client.id)} className="ws-nav-item w-full min-w-0 px-3 py-3 text-left" style={{ borderRadius: "var(--ws-radius)", backgroundColor: isChosen ? COLORS.accentSoft : undefined }}>
                 <span className="block break-words" style={{ ...TYPE.body, fontWeight: 600, color: COLORS.ink }}>{client.name}</span>
                 <span className="block" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>{summaryOf(row)}</span>
+                {person && !person.is_you && <span className="block break-words" style={{ ...TYPE.caption, color: COLORS.inkMuted }}>Looked after by {person.name || person.email}</span>}
                 {due && client.stage !== "closed" && <DueText due={due} />}
               </button>
             </li>

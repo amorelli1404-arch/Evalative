@@ -21,7 +21,7 @@ import { SCENARIOS_STORAGE_KEY } from "../scenarioCompare";
 import { VALUATION_HISTORY_STORAGE_KEY } from "../valuationHistory";
 import type { NewRecord } from "../api/agency";
 import { canonical, type RecordData } from "./merge";
-import { LISTS, clientSlotKeys, mapRecordKey, propertySlotKeys, sharedValueOf, slotRecord, type RecordKind } from "./sharedKeys";
+import { LISTS, clientSlotKeys, mapRecordKey, parseObjects, propertySlotKeys, sharedValueOf, slotRecord, type RecordKind } from "./sharedKeys";
 import type { WorkspaceStorage } from "./workspaceStorage";
 
 export interface BrowserRecord extends NewRecord {
@@ -155,13 +155,19 @@ function fingerprint(text: string): string {
 /** Remembered for a record once it arrived, because colleagues change it from then on. */
 export const receiptOf = (record: NewRecord): string => `${recordId(record)}#${fingerprint(canonical(record.data))}`;
 
-const isMonthly = (record: NewRecord): boolean => record.key.startsWith(`${MONTHLY_REPORTS_KEY}~`);
+export const isMonthly = (record: NewRecord): boolean => record.key.startsWith(`${MONTHLY_REPORTS_KEY}~`);
 const isListedApart = ({ key }: NewRecord): boolean => [DECISIONS_NAME, WATCHED_AREAS_NAME, SETTINGS_NAME].some((name) => key.startsWith(`${name}~`));
 const homesOf = (data: RecordData | null | undefined): RecordData[] => (Array.isArray(data?.homes) ? (data.homes as RecordData[]) : []);
 const missingHomes = (held: RecordData | null, mine: RecordData): RecordData[] => {
   const ids = new Set(homesOf(held).map((home) => home.id));
   return homesOf(mine).filter((home) => !ids.has(home.id));
 };
+
+const reportsIn = (text: string | null): RecordData[] => parseObjects(text ?? "[]") as RecordData[];
+/** The agency's report of the month this record is about; undefined when it has none. */
+export const monthIn = (text: string | null, record: NewRecord): RecordData | undefined => reportsIn(text).find((report) => report.month === record.data.month);
+/** The stored reports with this one in place of the one of its month. */
+export const withMonth = (text: string | null, report: RecordData): string => JSON.stringify([...reportsIn(text).filter((other) => other.month !== report.month), report]);
 
 /** The agency's report of a month with this browser's homes added; the ones it has stay as they are. */
 export function withOwnHomes(record: NewRecord, held: RecordData | null): RecordData {
@@ -170,6 +176,8 @@ export function withOwnHomes(record: NewRecord, held: RecordData | null): Record
 
 /** `held` is the record as the agency has it: null when it was removed there, undefined when it never had it. */
 export function arrivalOf(record: NewRecord, held: RecordData | null | undefined, receipts: ReadonlySet<string>): Arrival {
+  // The agency has no month without homes. One that was brought in and emptied there since is not brought in again.
+  if (isMonthly(record) && receipts.has(receiptOf(record))) return "arrived";
   if (held === undefined) return "waiting";
   if (canonical(held) === canonical(record.data) || receipts.has(receiptOf(record))) return "arrived";
   // A dated value is the same in every browser that recorded it.

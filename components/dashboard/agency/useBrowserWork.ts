@@ -13,13 +13,15 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSWRConfig } from "swr";
 import {
-  arrivalOf, hasOtherAccount, inBatches, readBrowserWork, receiptOf, removableKeys, removeBrowserWork, withOwnHomes,
+  arrivalOf, hasOtherAccount, inBatches, isMonthly, monthIn, readBrowserWork, receiptOf, removableKeys, removeBrowserWork, withMonth, withOwnHomes,
   type BrowserRecord, type BrowserWork, type UnsureItem,
 } from "../../../lib/agency/browserImport";
 import { describeSyncError, type SharedSession } from "../../../lib/agency/sharedSession";
+import { announceStoredChange } from "../../../lib/agency/workspaceStorage";
 import type { AgencyApi, NewRecord } from "../../../lib/api/agency";
 import { ApiError, describeRequestError } from "../../../lib/api/client";
 import { useProperties } from "../../../lib/api/hooks";
+import { MONTHLY_REPORTS_KEY } from "../../../lib/personalSlots";
 import { removedKey } from "../../../lib/removedRecords";
 import { useProfile } from "../workspace/ProfileProvider";
 import { useAgencyAccount, useSyncStatus } from "./AgencyAccountProvider";
@@ -33,11 +35,13 @@ const RECEIPTS_PREFIX = "evalative.agency.broughtIn.v1";
 
 const isRefusal = (err: unknown): boolean => err instanceof ApiError && err.status >= CLIENT_ERROR_MIN && err.status < SERVER_ERROR_MIN && err.status !== TOO_MANY && err.status !== 401 && err.status !== 403;
 
-/** Sends one batch. When the server will not take it, halves it until only the records it means are left out. */
+const WITH_A_COLLEAGUE = "a colleague already works on that.";
+
+/** Sends one batch, and answers why some were left out. When the server will not take it, halves it until only the records it means are left out. */
 async function sendBatch(api: AgencyApi, agencyId: string, records: readonly NewRecord[]): Promise<string[]> {
   try {
-    await api.importRecords(agencyId, records.map(({ kind, key, data }) => ({ kind, key, data })));
-    return [];
+    const { with_colleague: left } = await api.importRecords(agencyId, records.map(({ kind, key, data }) => ({ kind, key, data })));
+    return left > 0 ? [WITH_A_COLLEAGUE] : [];
   } catch (err) {
     if (!isRefusal(err)) throw err;
     if (records.length === 1) return [describeRequestError(err)];
@@ -64,15 +68,15 @@ function writeReceipts(key: string, receipts: readonly string[]): void {
   }
 }
 
-const arrivalsOf = (session: SharedSession, records: readonly BrowserRecord[], receipts: ReadonlySet<string>) => records.map((record) => arrivalOf(record, session.dataOf(record), receipts));
+/** The record as the agency has it. A month is put together from its homes' records there. */
+const heldBy = (session: SharedSession, record: NewRecord) => (isMonthly(record) ? monthIn(session.getItem(MONTHLY_REPORTS_KEY), record) : session.dataOf(record));
+const arrivalsOf = (session: SharedSession, records: readonly BrowserRecord[], receipts: ReadonlySet<string>) => records.map((record) => arrivalOf(record, heldBy(session, record), receipts));
 
-/** Puts this browser's homes into the months the agency has a report of already. */
-function addToMonths(session: SharedSession, records: readonly BrowserRecord[]): boolean {
-  const months = records.flatMap((record) => {
-    const held = session.dataOf(record);
-    return held !== undefined && arrivalOf(record, held, NONE) === "waiting" ? [{ record, held }] : [];
-  });
-  months.forEach(({ record, held }) => session.change({ kind: record.kind, key: record.key }, withOwnHomes(record, held)));
+/** Puts this browser's homes into the agency's months. The ones it has stay as they are. */
+function addToMonths(session: SharedSession, records: readonly NewRecord[]): boolean {
+  const months = records.filter((record) => isMonthly(record) && arrivalOf(record, heldBy(session, record), NONE) === "waiting");
+  months.forEach((record) => session.setItem(MONTHLY_REPORTS_KEY, withMonth(session.getItem(MONTHLY_REPORTS_KEY), withOwnHomes(record, heldBy(session, record) ?? null))));
+  if (months.length > 0) announceStoredChange([MONTHLY_REPORTS_KEY]);
   return months.length > 0;
 }
 
@@ -136,7 +140,7 @@ export function useBrowserWork(): BrowserWorkState | null {
     setProblem(null);
     try {
       const refused: string[] = [];
-      for (const batch of inBatches(waiting.filter((record) => session.dataOf(record) === undefined))) refused.push(...(await sendBatch(api, agencyId, batch)));
+      for (const batch of inBatches(waiting.filter((record) => !isMonthly(record) && session.dataOf(record) === undefined))) refused.push(...(await sendBatch(api, agencyId, batch)));
       await api.importHomes();
       // Twice: the first may be one that was already under way before the records arrived.
       await session.sync();

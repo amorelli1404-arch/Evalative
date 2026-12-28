@@ -3,6 +3,8 @@ import { ApiError } from "../api/client";
 import type { AgencyApi, RecordState } from "../api/agency";
 import { EMPTY_CLIENT, addClient, clientsKey, parseClients } from "../clients";
 import { FOLLOW_UPS_KEY } from "../followUps";
+import { parseMonthlyReports, removeHomeFromMonthlyReports } from "../monthlyReport/store";
+import { homeSchema } from "../monthlyReport/types";
 import { MONTHLY_REPORTS_KEY } from "../personalSlots";
 import { arrivalOf, hasOtherAccount, inBatches, readBrowserWork, receiptOf, removableKeys, withOwnHomes } from "./browserImport";
 import { sampleAgency } from "../sampleAgency";
@@ -235,6 +237,57 @@ describe("the agency's shared records", () => {
     expect(server.records.get("client/two")?.data).toMatchObject({ name: "Okafor", phone: "" });
   });
 
+  test("a home's months are its own record, and nobody removes from a month what they cannot see", async () => {
+    const server = fakeServer();
+    const home = (id: string, title: string) => homeSchema.parse({ id, title, address: `${title}, Austin`, status: "synced" });
+    const report = (month: string, ...homes: object[]) => ({ accountId: "a1", month, updatedAt: `${month}-28T00:00:00.000Z`, homes });
+    const [one, two, three] = [home("one", "1 Oak St"), home("two", "2 Oak St"), home("three", "3 Oak St")];
+    const old = { kind: "report" as const, key: `${MONTHLY_REPORTS_KEY}~2026-11`, version: 1, created_at: "2026-11-28T00:00:00Z", data: report("2026-11", one, two) };
+    server.records.set(`report/${old.key}`, old);
+    const read = ({ session }: Awaited<ReturnType<typeof openFor>>) => parseMonthlyReports(session.getItem(MONTHLY_REPORTS_KEY)).map(({ month, homes }) => [month, homes.map(({ id }) => id)]);
+    const write = ({ session }: Awaited<ReturnType<typeof openFor>>, reports: object[]) => session.setItem(MONTHLY_REPORTS_KEY, JSON.stringify(reports));
+
+    const ann = await openFor("ann", server.api);
+    write(ann, [report("2026-11", one, two), report("2026-12", one, two)]);
+    await ann.session.sync();
+    // Only what is new was written, a record for each home, and the older month is as it was.
+    expect(Array.from(server.records.keys())).toEqual([`report/${old.key}`, "report/evalative.monthlyHomes.v1~one", "report/evalative.monthlyHomes.v1~two"]);
+    expect(server.records.get(`report/${old.key}`)?.version).toBe(1);
+
+    // Ben sees his home only. His month has no word of the others, and saving it leaves them alone.
+    server.showOnly("ben's", (id) => id === "report/evalative.monthlyHomes.v1~two");
+    const ben = await openFor("ben", server.api);
+    expect(read(ben)).toEqual([["2026-12", ["two"]]]);
+    write(ben, [report("2026-12", three)]);
+    await ben.session.sync();
+    server.showOnly("v1", () => true);
+    const all = await openFor("ann", server.api);
+    expect(read(all)).toEqual([["2026-11", ["one", "two"]], ["2026-12", ["one", "three"]]]);
+    // A home that is deleted leaves every month, the older ones too.
+    removeHomeFromMonthlyReports(all.session, "one");
+    await all.session.sync();
+    expect(read(all)).toEqual([["2026-11", ["two"]], ["2026-12", ["three"]]]);
+    expect(server.records.get("report/evalative.monthlyHomes.v1~one")?.data).toBeNull();
+  });
+
+  test("work that goes to a colleague is told of, also when nothing in it changed", async () => {
+    const server = fakeServer();
+    const ann = await openFor("ann", server.api);
+    ann.write(added(ann.read(), "Rivera", "one"));
+    await ann.session.sync();
+    const heard = vi.fn();
+    ann.session.subscribe(heard);
+    const client = { kind: "client" as const, key: "one" };
+    expect(ann.session.personOf(client)).toBeUndefined();
+    const held = server.records.get("client/one");
+    const again = { records: [{ ...held!, assigned_to: "ben" }], next_after: 9, has_more: false, view: "v1", restart: false };
+    vi.spyOn(server.api, "listRecords").mockResolvedValueOnce(again);
+    await ann.session.sync();
+    expect(ann.session.personOf(client)).toBe("ben");
+    expect(heard).toHaveBeenCalled();
+    expect(ann.session.getPeopleVersion()).toBe(1);
+  });
+
   test("only the person's own work is taken from the browser, which keeps its copy", () => {
     const own = JSON.stringify(added([], "Rivera", "one"));
     const other = JSON.stringify(added([], "Somebody else's", "two"));
@@ -267,6 +320,8 @@ describe("the agency's shared records", () => {
     const merged = withOwnHomes(report, theirs);
     expect(merged.homes).toEqual([{ id: "home-2" }, { id: "home-1" }]);
     expect(arrivalOf(report, merged, new Set())).toBe("arrived");
+    // A month the agency emptied after it was brought in is not offered again.
+    expect([arrivalOf(report, undefined, new Set()), arrivalOf(report, undefined, new Set([receiptOf(report)]))]).toEqual(["waiting", "arrived"]);
     // Once in, a colleague may change it without it counting as missing.
     expect(arrivalOf(notes, { text: "changed since" }, new Set([receiptOf(notes)]))).toBe("arrived");
   });

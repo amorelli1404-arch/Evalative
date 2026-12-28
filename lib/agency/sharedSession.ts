@@ -20,9 +20,11 @@
 import { ApiError, TIMEOUT_ERROR_NAME } from "../api/client";
 import type { AgencyApi, NewRecord, RecordChange, RecordState } from "../api/agency";
 import { canonical, mergeRecords, type MergeRule, type RecordData } from "./merge";
+import { changesTo, reportsFrom } from "../monthlyReport/homeRecords";
+import { MONTHLY_REPORTS_KEY } from "../personalSlots";
 import { settleValuation } from "./settleValuation";
 import {
-  asRead, isRecordOf, mapRecordKey, partOfMapKey, sharedValueOf, slotRecord, storageKeyOf,
+  asRead, isMonthlyHome, isRecordOf, mapRecordKey, monthlyHomeRecord, partOfMapKey, sharedValueOf, slotRecord, storageKeyOf,
   type ListValue, type MapValue, type RecordKind, type RecordName,
 } from "./sharedKeys";
 
@@ -77,6 +79,8 @@ interface Entry extends RecordName {
   /** As the server last had it. */
   saved: RecordData | null;
   version: number | null;
+  /** The member who looks after it, null for nobody. Undefined until the server has said. */
+  person: string | null | undefined;
   /** What the server would not take, so it is not sent again until it changes. */
   refused: string | null;
 }
@@ -113,6 +117,7 @@ export interface SharedSessionOptions {
   isHidden?: () => boolean;
 }
 
+const emptyEntry = ({ kind, key }: RecordName): Entry => ({ kind, key, data: null, saved: null, version: null, person: undefined, refused: null });
 const entryId = ({ kind, key }: RecordName): string => `${kind}/${key}`;
 const isDirty = (entry: Entry): boolean => canonical(entry.data) !== canonical(entry.saved);
 const readMap = (text: string | null): RecordData => {
@@ -141,6 +146,7 @@ export class SharedSession {
   private running: Promise<void> | null = null;
   private isClosed = false;
   private failures = 0;
+  private peopleVersion = 0;
 
   constructor(options: SharedSessionOptions) {
     this.options = options;
@@ -162,7 +168,8 @@ export class SharedSession {
     if (this.fixed.has(storageKey)) throw new Error("These details are changed in the agency's settings.");
     const value = sharedValueOf(storageKey);
     if (value === null || this.isClosed) return;
-    if (value.shape === "slot") this.put(slotRecord(value, storageKey), { text });
+    if (storageKey === MONTHLY_REPORTS_KEY) this.putMonthly(text);
+    else if (value.shape === "slot") this.put(slotRecord(value, storageKey), { text });
     else if (value.shape === "list") this.putList(value, storageKey, text);
     else this.putMap(value, storageKey, text);
     this.texts.delete(storageKey);
@@ -203,18 +210,17 @@ export class SharedSession {
     return entry === undefined || isDirty(entry) ? null : entry.version;
   }
 
+  /** The member who looks after a record: null for nobody, undefined while that is not known. */
+  personOf(record: RecordName): string | null | undefined {
+    return this.entries.get(entryId(record))?.person;
+  }
+
+  /** Another number whenever somebody else looks after something. subscribe() tells of it. */
+  readonly getPeopleVersion = (): number => this.peopleVersion;
+
   /** Every record as it is shown here, for taking all of it away in a file. What was removed is not among them. */
   records(): NewRecord[] {
     return Array.from(this.entries.values()).flatMap(({ kind, key, data }) => (data === null ? [] : [{ kind, key, data }]));
-  }
-
-  /** Changes one record by its own name, for work that is brought in from elsewhere. */
-  change(record: RecordName, data: RecordData): void {
-    if (this.isClosed) return;
-    this.put(record, data);
-    this.announce([storageKeyOf(record, this.options.accountId)]);
-    this.refreshStatus();
-    if (this.status.unsaved > 0) this.schedule(SAVE_DELAY_MS);
   }
 
   readonly subscribe = (listener: () => void): (() => void) => {
@@ -245,7 +251,7 @@ export class SharedSession {
       const now = this.entries.get(entryId(entry));
       if (now === undefined) this.put(entry, entry.data);
       // Nobody changed it meanwhile, so there is nothing to put together.
-      else if (now.version === entry.version) this.entries.set(entryId(entry), { ...entry, refused: null });
+      else if (now.version === entry.version) this.entries.set(entryId(entry), { ...entry, person: now.person, refused: null });
       else this.entries.set(entryId(entry), this.combine(entry, now));
     });
     if (unsent.some(isGone)) this.setStatus({ ...this.status, clash: WITH_A_COLLEAGUE });
@@ -317,7 +323,26 @@ export class SharedSession {
     return Array.from(this.entries.values()).filter((entry) => entry.data !== null && isRecordOf(value, entry));
   }
 
+  /** The agency's monthly reports: a record per home, and the ones of whole months from before. */
+  private monthlyEntries(): { homes: Entry[]; months: Entry[] } {
+    const value = sharedValueOf(MONTHLY_REPORTS_KEY) as ListValue;
+    return { homes: Array.from(this.entries.values()).filter((entry) => entry.data !== null && isMonthlyHome(entry)), months: this.recordsOf(value) };
+  }
+
+  private putMonthly(text: string): void {
+    const { homes, months } = this.monthlyEntries();
+    const dataOf = (entry: Entry): RecordData => entry.data ?? {};
+    const changes = changesTo(this.getItem(MONTHLY_REPORTS_KEY), text, months.map(dataOf), homes.map(dataOf));
+    changes.homes.forEach(({ homeId, data }) => this.put(monthlyHomeRecord(homeId), data));
+    changes.months.forEach(({ index, data }) => this.put(months[index], data));
+  }
+
   private buildText(storageKey: string): string | null {
+    if (storageKey === MONTHLY_REPORTS_KEY) {
+      const { homes, months } = this.monthlyEntries();
+      const reports = reportsFrom(months.map(({ data }) => data ?? {}), homes.map(({ data }) => data ?? {}));
+      return reports.length === 0 ? null : JSON.stringify(reports);
+    }
     const value = sharedValueOf(storageKey);
     if (value === null) return null;
     if (value.shape === "slot") {
@@ -356,7 +381,7 @@ export class SharedSession {
 
   private put(record: RecordName, data: RecordData | null): void {
     const id = entryId(record);
-    const entry = this.entries.get(id) ?? { ...record, data: null, saved: null, version: null, refused: null };
+    const entry = this.entries.get(id) ?? emptyEntry(record);
     if (canonical(entry.data) === canonical(data)) return;
     this.entries.set(id, { ...entry, data, refused: null });
   }
@@ -410,8 +435,10 @@ export class SharedSession {
         const result = results[index];
         const entry = this.entries.get(entryId(sent)) ?? sent;
         if (result?.current) return this.adopt(result.current);
-        if (typeof result?.version === "number") this.entries.set(entryId(sent), { ...entry, saved: sent.data, version: result.version });
-        else {
+        if (typeof result?.version === "number") {
+          this.entries.set(entryId(sent), { ...entry, saved: sent.data, version: result.version });
+          this.setPerson(sent, result.assigned_to);
+        } else {
           // Changed again meanwhile: the newer one is tried in its own right.
           if (canonical(entry.data) === canonical(sent.data)) this.entries.set(entryId(sent), { ...entry, refused: result?.refused ?? "It was not accepted." });
           this.setStatus({ ...this.status, refused: result?.refused ?? "It was not accepted." });
@@ -430,15 +457,29 @@ export class SharedSession {
   private adopt(remote: RecordState): string[] {
     const record: RecordName = { kind: remote.kind, key: remote.key };
     const id = entryId(record);
-    const entry = this.entries.get(id) ?? { ...record, data: null, saved: null, version: null, refused: null };
-    if (entry.version !== null && remote.version <= entry.version) return [];
-    const next = this.combine(entry, remote);
+    const entry = this.entries.get(id) ?? emptyEntry(record);
+    if (entry.version !== null && remote.version < entry.version) return [];
+    // Work can go to somebody else without a change to what is in it.
+    if (remote.version === entry.version) {
+      this.setPerson(record, remote.assigned_to);
+      return [];
+    }
+    const next = this.combine(entry, { data: remote.data, version: remote.version, person: entry.person });
     this.entries.set(id, next);
+    this.setPerson(record, remote.assigned_to);
     return canonical(next.data) === canonical(entry.data) ? [] : [storageKeyOf(record, this.options.accountId)];
   }
 
-  private combine(entry: Entry, remote: Pick<Entry, "data" | "version">): Entry {
-    const taken: Entry = { ...entry, data: remote.data, saved: remote.data, version: remote.version, refused: null };
+  private setPerson(record: RecordName, person: string | null | undefined): void {
+    const entry = this.entries.get(entryId(record));
+    if (entry === undefined || person === undefined || entry.person === person) return;
+    this.entries.set(entryId(record), { ...entry, person });
+    this.peopleVersion += 1;
+    this.listeners.forEach((listener) => listener());
+  }
+
+  private combine(entry: Entry, remote: Pick<Entry, "data" | "version" | "person">): Entry {
+    const taken: Entry = { ...entry, data: remote.data, saved: remote.data, version: remote.version, person: remote.person, refused: null };
     if (!isDirty(entry)) return taken;
     const { noun, rule, clash } = spokenOf(entry);
     const say = (text: string) => { if (noun !== null) this.setStatus({ ...this.status, clash: text }); };

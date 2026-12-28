@@ -81,7 +81,9 @@ function carryForward(home: HomeSnapshot, earlier: HomeSnapshot | undefined): Ho
   };
 }
 
-const inOrder = (homes: readonly HomeSnapshot[]): HomeSnapshot[] => [...homes].sort((a, b) => a.title.localeCompare(b.title, "en", { numeric: true }) || a.id.localeCompare(b.id));
+/** By title, so a report reads the same whoever recorded its homes. */
+export const inOrder = <T extends { id?: unknown; title?: unknown }>(homes: readonly T[]): T[] =>
+  [...homes].sort((a, b) => String(a.title ?? "").localeCompare(String(b.title ?? ""), "en", { numeric: true }) || String(a.id ?? "").localeCompare(String(b.id ?? "")));
 
 /** The account's newest months, with other accounts' left alone. */
 function withinLimit(reports: readonly MonthlyReport[], accountId: string | null): MonthlyReport[] {

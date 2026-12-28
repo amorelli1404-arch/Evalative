@@ -73,6 +73,8 @@ const RecordStateSchema = z.object({
   version: z.number(),
   created_at: z.string(),
   data: z.record(z.string(), z.unknown()).nullable(),
+  /** The member who looks after it; null for nobody. A service from before this sends nothing. */
+  assigned_to: z.string().nullish(),
 });
 
 const RecordPageSchema = z.object({
@@ -99,9 +101,11 @@ const RemovedListSchema = z.object({
   has_more: z.boolean().default(false),
 });
 const SaveResultSchema = z.object({
-  results: z.array(z.object({ version: z.number().nullish(), current: RecordStateSchema.nullish(), refused: z.string().nullish() })),
+  results: z.array(z.object({ version: z.number().nullish(), assigned_to: z.string().nullish(), current: RecordStateSchema.nullish(), refused: z.string().nullish() })),
 });
-const ImportResultSchema = z.object({ added: z.number(), already_there: z.number() });
+/** `with_colleague`: left out, because a colleague looks after them or works on their home. */
+const ImportResultSchema = z.object({ added: z.number(), already_there: z.number(), with_colleague: z.number().default(0) });
+const MoveResultSchema = z.object({ moved: z.number() });
 const HomesResultSchema = z.object({ homes: z.number(), reports: z.number() });
 
 export type AgencyState = z.infer<typeof AgencyStateSchema>;
@@ -151,6 +155,8 @@ export function agencyApi(getToken: GetToken) {
     /** Deletes a removed record for good. There is no undo: ask first. */
     deleteRemoved: (agencyId: string, kind: RecordKind, key: string) => deleteResource(getToken, `/agency/records/removed?kind=${one(kind)}&key=${one(key)}&agency_id=${one(agencyId)}`),
     importRecords: (agencyId: string, records: readonly NewRecord[]) => request(getToken, "/agency/import", ImportResultSchema, send("POST", { records, agency_id: agencyId })),
+    /** Gives work to one member, with all that goes along. All of it or none. */
+    moveWork: (agencyId: string, personId: string, items: readonly RecordName[]) => request(getToken, "/agency/work/move", MoveResultSchema, send("POST", { agency_id: agencyId, to: personId, items })),
     /** Shares the homes this account looked up, and its saved reports. */
     importHomes: () => request(getToken, "/agency/import/homes", HomesResultSchema, send("POST")),
     /** Records the owner's request. Nothing is deleted by it. */
