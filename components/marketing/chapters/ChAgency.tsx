@@ -2,7 +2,7 @@
 
 // components/marketing/chapters/ChAgency.tsx
 //
-// Chapter "For your whole agency".
+// Chapter "For your agency".
 //
 //   ChapterFrame #agency (ink, mk-focus-dark)
 //     the opening screen: Long Beach at dusk (DuskPhoto), low on it the

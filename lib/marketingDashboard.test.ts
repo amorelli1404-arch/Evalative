@@ -36,8 +36,8 @@ describe("the sample dashboard on the homepage", () => {
     expect(DASHBOARD_VIEWS.map(({ id }) => dashboardHref(id))).toEqual([
       "/sample-dashboard?view=home",
       "/sample-dashboard?view=valuations",
-      "/sample-dashboard?view=opportunities",
       "/sample-dashboard?view=listings",
+      "/sample-dashboard?view=opportunities",
       "/sample-dashboard?view=presentation",
     ]);
     expect(dashboardHref()).toBe("/sample-dashboard");

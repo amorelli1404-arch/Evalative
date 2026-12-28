@@ -6,7 +6,7 @@
 // photo and the opener): five pages of the real sample dashboard, one at a
 // time, each with the question it answers.
 //
-// - Five tabs, in the order of the dashboard's own menu. All pictures are in the page. The first one loads when one
+// - Five tabs (views.ts). All pictures are in the page. The first one loads when one
 //   gets near; the others follow it, so no tab opens on an empty frame.
 //   Without JS the pages follow one another.
 // - The picture and the button open that very page of the dashboard.

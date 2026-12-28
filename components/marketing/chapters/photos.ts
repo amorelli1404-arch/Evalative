@@ -43,7 +43,7 @@ export const PHOTOS: Record<PhotoKey, ChapterPhotoAsset> = {
   facade: { src: "/photos/shingle-dusk-2400.jpg", width: 2400, height: 1548, fpDesktop: "50% 42%", fpMobile: "50% 50%", mobile: portrait("shingle-dusk") },
   // Kevin Wu, Unsplash, Los Angeles. 01 "How it works".
   city: { src: "/photos/la-night-2400.jpg", width: 2400, height: 1248, fpDesktop: "30% 60%", fpMobile: "50% 50%", mobile: portrait("la-night") },
-  // Logan Voss, Unsplash, Long Beach, CA, at dusk (scripts/build-independence.py). 03 "For your whole agency".
+  // Logan Voss, Unsplash, Long Beach, CA, at dusk (scripts/build-independence.py). 03 "For your agency".
   dusk: { src: "/photos/long-beach-dusk-2400.jpg", width: 2400, height: 1440, fpDesktop: "50% 30%", fpMobile: "50% 30%", mobile: portrait("long-beach-dusk") },
   // Clay Banks, Unsplash, Owasco Lake, NY. 04 "Pricing".
   lakeHouse: { src: "/photos/lake-house-2400.jpg", width: 2400, height: 1600, fpDesktop: "50% 70%", fpMobile: "50% 60%", mobile: portrait("lake-house") },

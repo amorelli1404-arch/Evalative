@@ -33,7 +33,7 @@ export const AGENCY: readonly Topic[] = [
     id: "monthly-summary",
     group: "agency",
     question: "Can I see how my agency is doing?",
-    asks: ["team summary", "monthly summary", "how is my team doing", "owner overview", "listings won this month", "valuations approved this month", "agency performance"],
+    asks: ["team summary", "monthly summary", "how is my team doing", "owner overview", "signed listings this month", "valuations approved this month", "agency performance"],
     answer: ["Yes, if you are an owner. At the foot of the dashboard's first page you see how many valuations were approved, presentations created and listings won this month, and how many the month before. Agents don't see it."],
     links: [{ label: "Open Dashboard", view: "home" }],
     next: ["agency-workspace", "add-an-agent", "what-is-due-today"],

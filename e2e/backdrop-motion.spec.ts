@@ -1,7 +1,7 @@
 import { expect, scrollToY, test } from "./fixtures";
 import type { Page } from "@playwright/test";
 
-// For your whole agency: Long Beach drifts a little slower than the page.
+// For your agency: Long Beach drifts a little slower than the page.
 // How it works: the photo pulls back from a few roofs to the whole city.
 const top = (page: Page, id: string) => page.locator(`#${id}`).evaluate((el) => el.getBoundingClientRect().top + scrollY);
 const drift = (page: Page) => page.locator("#agency .dusk__drift").evaluate((el) => (getComputedStyle(el).transform === "none" ? null : new DOMMatrix(getComputedStyle(el).transform).f));

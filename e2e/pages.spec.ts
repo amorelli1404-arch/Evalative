@@ -6,7 +6,7 @@ import { expect, isMobileProject, scrollThrough, test } from "./fixtures";
 const PAGES = [
   { path: "/pricing", title: /One plan for your whole agency\./i },
   { path: "/about", title: /Software that helps your agency price and win listings/i },
-  { path: "/faq", title: /^Questions$/i },
+  { path: "/faq", title: /Questions and answers/i },
   { path: "/book-a-demo", title: /Book a demo/i },
   { path: "/privacy", title: /Privacy/i },
   { path: "/terms", title: /Terms/i },
@@ -132,7 +132,7 @@ test("prices and answers are labelled as what they are", async ({ page }) => {
   expect(about).not.toMatch(/\b(our team|founder|founded in|headquarter)/i);
 
   await page.goto("/faq");
-  expect(await page.locator("main details").count()).toBe(15);
+  expect(await page.locator("main details").count()).toBe(17);
 
   await page.goto("/sample-dashboard");
   expect(await page.locator("body").innerText()).toMatch(/sample/i);

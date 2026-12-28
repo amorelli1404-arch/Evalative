@@ -18,7 +18,7 @@ import { pageMetadata } from "../../lib/site";
  */
 
 export const metadata: Metadata = pageMetadata({
-  title: "Questions",
+  title: "Questions and answers",
   description: "Answers for real estate agencies: how a listing is priced, where the comparable sales come from, what the plan costs and how to start.",
   path: "/faq",
 });
@@ -32,7 +32,7 @@ export default function FaqPage() {
           <DawnPhoto first />
         </div>
         <div aria-hidden="true" data-hour="late" className="chapter faq-sky__foot" />
-        <PageOpener title="Questions" onDark={false} lede={<p>For agents and brokers. Press a question to read the answer.</p>} />
+        <PageOpener title="Questions and answers" onDark={false} lede={<p>For agents and brokers. Press a question to read the answer.</p>} />
       </section>
       <section aria-label="Questions" data-hour="late" data-theme="ink" className="chapter mk-focus-dark faq-ground">
         <FaqList />

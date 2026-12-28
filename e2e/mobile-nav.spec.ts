@@ -41,7 +41,7 @@ test("Previous and Next move one chapter at a time, and each end of the page has
   const step = (way: "previous" | "next") => list(page).locator(`[data-chapter-step="${way}"]`);
   await label(page).click();
   await expect(step("previous")).toHaveAccessibleName(/^Previous\s*: How it works$/);
-  await expect(step("next")).toHaveAccessibleName(/^Next\s*: For your whole agency$/);
+  await expect(step("next")).toHaveAccessibleName(/^Next\s*: For your agency$/);
   await step("next").click();
   await expect(list(page)).toHaveCount(0);
   await expect(label(page)).toHaveText(/03\/05/, { timeout: 8000 });

@@ -2,7 +2,7 @@
 
 // components/marketing/independence/Facts.tsx
 //
-// Two figures at the start of "For your whole agency". They are facts about
+// Two figures at the start of "For your agency". They are facts about
 // Evalative, not sample data: the plan is the whole price.
 //
 // Motion, once, when first seen: the lines are drawn and the figures rise out

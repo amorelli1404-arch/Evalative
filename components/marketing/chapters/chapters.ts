@@ -58,7 +58,7 @@ export const CHAPTERS: readonly ChapterDef[] = [
   },
   {
     id: "agency",
-    name: "For your whole agency",
+    name: "For your agency",
     promise: "Your agents work from the same clients, listings and valuations.",
     theme: "ink",
     hour: "night",
